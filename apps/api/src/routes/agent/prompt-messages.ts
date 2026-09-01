@@ -5,10 +5,19 @@ import { stripServerGenerationTaskClaims } from "./protocol-guard";
 const MAX_RECENT_HISTORY_MESSAGES = 20;
 const MAX_RECENT_HISTORY_CHARS = 24_000;
 const MAX_CANVAS_VISUALS = 6;
+const MAX_REFERENCE_CANDIDATES = 16;
 
 export interface AgentChatHistoryMessage {
   role: "user" | "assistant";
   content: string | AgentMessageSegment[];
+}
+
+export interface AgentReferenceCandidate {
+  id: string;
+  url: string;
+  label: string;
+  source: "attached" | "selected_shape" | "generated_result";
+  currentTurn: boolean;
 }
 
 export function buildMessages(
@@ -19,6 +28,7 @@ export function buildMessages(
     currentContent?: AgentMessageSegment[];
     dynamicContext?: string;
     referenceImages?: string[];
+    referenceCatalog?: AgentReferenceCandidate[];
     includeCanvasVisuals?: boolean;
     groundVisualRoles?: boolean;
     groundCanvasActions?: boolean;
@@ -59,11 +69,15 @@ function buildCurrentMessageContent(
     currentContent?: AgentMessageSegment[];
     dynamicContext?: string;
     referenceImages?: string[];
+    referenceCatalog?: AgentReferenceCandidate[];
     includeCanvasVisuals?: boolean;
     groundVisualRoles?: boolean;
     groundCanvasActions?: boolean;
   },
 ): AgentModelContentBlock[] {
+  const referenceCatalog =
+    options.referenceCatalog ?? buildCurrentContentReferenceCatalog(options.currentContent);
+  const availableReferenceIds = new Set(referenceCatalog.map((candidate) => candidate.id));
   const contextNote =
     canvasContext.shapes.length > 0
       ? `[Canvas: ${canvasContext.shapes.length} shapes on canvas]`
@@ -96,6 +110,12 @@ function buildCurrentMessageContent(
     if (segment.type !== "references") continue;
     for (const item of segment.items) {
       if (item.mediaType === "image" && item.url && !includedImages.has(item.url)) {
+        blocks.push({
+          type: "text",
+          text: availableReferenceIds.has(item.id)
+            ? `[Reference image: id=${JSON.stringify(item.id)}, label=${JSON.stringify(item.label || item.id)}, source=${item.source}. Use this exact id in a generation tool's referenceIds only when the current request intends to use this image.]`
+            : `[Reference image: label=${JSON.stringify(item.label || item.id)}, source=${item.source}. This image is visible for context but is not available to generation tools.]`,
+        });
         blocks.push({ type: "image", url: item.url });
         includedImages.add(item.url);
       }
@@ -108,12 +128,12 @@ function buildCurrentMessageContent(
     }
   }
   const referenceGrounding =
-    includedImages.size > 0
+    includedImages.size > 0 || referenceCatalog.length > 0
       ? `[Reference grounding for this turn]\n${
           options.groundVisualRoles
             ? "First identify the output artifact requested in this turn. Reference images provide source constraints or edit inputs; they do not replace the requested output artifact unless the current request explicitly says so.\n"
             : ""
-        }The current user request defines which subjects and objects are intended. Ignore every visible object it does not name as unrelated context: do not mention it or borrow its colors, style, identity, or features unless the request explicitly asks to use the overall scene.\n\n`
+        }The current user request defines which subjects and objects are intended. Ignore every visible object it does not name as unrelated context: do not mention it or borrow its colors, style, identity, or features unless the request explicitly asks to use the overall scene.\nGeneration tools receive no conversation image automatically. Choose zero, one, or more IDs from the catalog only when the user intends those images to constrain this generation; omit referenceIds for an independent new image.\n${formatReferenceCatalog(referenceCatalog)}\n\n`
       : "";
   const canvasActionGrounding = options.groundCanvasActions
     ? "[Canvas action grounding]\nRead-only observation tools are always allowed before a canvas mutation when exact target identity, content, version, or visual state is uncertain. Observation does not replace the mutation explicitly requested by the user, and inspecting the current canvas needs no extra user confirmation. For batch canvas actions, include only shapes required by the current request and leave unrelated or superseded shapes unchanged. Never invent names, logos, identity marks, or factual provenance that the user or provided Brand Kit did not supply.\n\n"
@@ -145,34 +165,125 @@ function getGeneratedAt(value: unknown) {
   return Number.isNaN(timestamp) ? 0 : timestamp;
 }
 
-export function resolveConversationReferenceImages(
-  currentImages: string[] | undefined,
-  chatHistory: AgentChatHistoryMessage[],
-  currentMessage: string,
-  latestGeneratedImages: string[] = [],
-): string[] {
-  if (currentImages?.length) return currentImages;
-  if (!hasReferenceContinuityIntent(currentMessage)) return [];
-  if (latestGeneratedImages.length > 0) return [...new Set(latestGeneratedImages)];
+export function buildConversationReferenceCatalog(input: {
+  currentContent: AgentMessageSegment[];
+  chatHistory: AgentChatHistoryMessage[];
+  generatedImages: Array<{ id: string; url: string; label?: string }>;
+  projectId: string;
+}): AgentReferenceCandidate[] {
+  const candidates: AgentReferenceCandidate[] = [];
+  const seenIds = new Set<string>();
+  const seenUrls = new Set<string>();
+  const add = (candidate: AgentReferenceCandidate) => {
+    if (
+      candidates.length >= MAX_REFERENCE_CANDIDATES ||
+      seenIds.has(candidate.id) ||
+      seenUrls.has(candidate.url) ||
+      !isReferenceUrlAllowedForProject(candidate.url, input.projectId)
+    ) {
+      return;
+    }
+    candidates.push(candidate);
+    seenIds.add(candidate.id);
+    seenUrls.add(candidate.url);
+  };
+  const addSegments = (segments: AgentMessageSegment[], currentTurn: boolean) => {
+    for (const segment of segments) {
+      if (segment.type !== "references") continue;
+      for (const item of segment.items) {
+        if (item.mediaType !== "image" || !item.url) continue;
+        add({
+          id: item.id,
+          url: item.url,
+          label: item.label || item.id,
+          source: item.source,
+          currentTurn,
+        });
+      }
+    }
+  };
 
-  for (let index = chatHistory.length - 1; index >= 0; index--) {
-    const message = chatHistory[index];
-    if (message.role !== "user" || typeof message.content === "string") continue;
-    const images = message.content.flatMap((segment) =>
-      segment.type === "references"
-        ? segment.items.flatMap((item) =>
-            item.mediaType === "image" && item.url ? [item.url] : [],
-          )
-        : [],
-    );
-    if (images.length > 0) return [...new Set(images)];
+  addSegments(input.currentContent, true);
+  for (const image of input.generatedImages) {
+    add({
+      id: image.id,
+      url: image.url,
+      label: image.label || "Generated image",
+      source: "generated_result",
+      currentTurn: false,
+    });
   }
-  return [];
+  for (let index = input.chatHistory.length - 1; index >= 0; index--) {
+    const message = input.chatHistory[index];
+    if (message.role === "user" && Array.isArray(message.content)) {
+      addSegments(message.content, false);
+    }
+  }
+  return candidates;
 }
 
-function hasReferenceContinuityIntent(message: string): boolean {
-  return /(?:按|沿用|沿着|延续|继续|基于|参考|同系列|保持|保留|刚才|当前|以当前|上一|前一|这张|这版|这个方向|在此基础上)|\b(?:based on|same series|same style|continue|keep|current|previous|last|that direction|another version|next version)\b/i.test(
-    message,
+export function resolveSelectedReferenceImages(
+  referenceIds: unknown,
+  catalog: AgentReferenceCandidate[] | undefined,
+): { images: string[]; unknownIds: string[] } {
+  if (!Array.isArray(referenceIds) || referenceIds.length === 0) {
+    return { images: [], unknownIds: [] };
+  }
+  const byId = new Map((catalog ?? []).map((candidate) => [candidate.id, candidate.url]));
+  const images: string[] = [];
+  const unknownIds: string[] = [];
+  for (const id of referenceIds) {
+    if (typeof id !== "string") continue;
+    const url = byId.get(id);
+    if (!url) {
+      unknownIds.push(id);
+      continue;
+    }
+    if (!images.includes(url)) images.push(url);
+  }
+  return { images, unknownIds };
+}
+
+function isReferenceUrlAllowedForProject(rawUrl: string, projectId: string) {
+  try {
+    const url = new URL(rawUrl);
+    const [, namespace, scopedProjectId] = url.pathname.split("/");
+    return namespace !== "projects" || scopedProjectId === projectId;
+  } catch {
+    return false;
+  }
+}
+
+function formatReferenceCatalog(catalog: AgentReferenceCandidate[] | undefined) {
+  if (!catalog?.length) return "Available reference IDs: none.";
+  return [
+    "Available reference IDs:",
+    ...catalog.map(
+      (candidate) =>
+        `- id=${JSON.stringify(candidate.id)}; label=${JSON.stringify(candidate.label)}; source=${candidate.source}; currentTurn=${candidate.currentTurn}`,
+    ),
+  ].join("\n");
+}
+
+function buildCurrentContentReferenceCatalog(
+  content: AgentMessageSegment[] | undefined,
+): AgentReferenceCandidate[] {
+  return (content ?? []).flatMap((segment) =>
+    segment.type === "references"
+      ? segment.items.flatMap((item) =>
+          item.mediaType === "image" && item.url
+            ? [
+                {
+                  id: item.id,
+                  url: item.url,
+                  label: item.label || item.id,
+                  source: item.source,
+                  currentTurn: true,
+                },
+              ]
+            : [],
+        )
+      : [],
   );
 }
 

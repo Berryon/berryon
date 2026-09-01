@@ -58,7 +58,7 @@ const ACTION_CLAIM_WITHOUT_TOOL =
 const COMPLETION_CLAIM_WITHOUT_TOOL =
   /(?:已|已经)(?:成功)?(?:重新)?(?:(?:把|将).{0,24})?(?:生成|创建|添加|更新|修改|改(?:了|好|完)?|移动|删除|移除|排列|整理|选择|选中|放置|放在|完成)|\b(?:has|have|is|are)\s+been\s+(?:generated|created|added|updated|moved|deleted|removed|arranged|selected|completed)\b/i;
 const TEXTUAL_TOOL_CALL =
-  /(?:<tool\b[^>]*>\s*)?(?:call|调用)\s+(?:arrange_shapes|create_character|create_script|delete_shape|generate_image|generate_video|move_shape|select_shape|update_script)\b/i;
+  /(?:<tool\b[^>]*>\s*)?(?:call|调用)\s+(?:arrange_shapes|create_character|create_script|generate_image|generate_video|move_shape|select_shape|update_script)\b/i;
 const INTERNAL_SHAPE_ID = /\bshape:[A-Za-z0-9_-]+(?:(?:\.{3}|…)[A-Za-z0-9_-]+)?/g;
 const INTERNAL_CANVAS_SCHEMA_LABEL =
   /[（(]\s*(?:primaryArtifact|committedIdentity|committedConstraints|artifactIntent|generationTaskId|contentLength|shapeCount|layoutFacts|missingShapeIds)\s*[）)]|`(?:primaryArtifact|committedIdentity|committedConstraints|artifactIntent|generationTaskId|contentLength|shapeCount|layoutFacts|missingShapeIds)`/g;
@@ -71,9 +71,9 @@ const INTERNAL_TOOL_ERROR_LINE =
 const INTERNAL_TOOL_RUNTIME_ERROR_LINE =
   /(?:superseded canvas shapes|not allowed for tool|MODEL_[A-Z_]+)/i;
 const INTERNAL_TOOL_NAME =
-  /\b(?:arrange_shapes|create_character|create_script|delete_shape|generate_image|generate_video|move_shape|read_canvas|select_shape|update_script)\b/g;
+  /\b(?:arrange_shapes|create_character|create_script|generate_image|generate_video|move_shape|read_canvas|select_shape|update_script)\b/g;
 const INTERNAL_TOOL_NAME_TEST =
-  /\b(?:arrange_shapes|create_character|create_script|delete_shape|generate_image|generate_video|move_shape|read_canvas|select_shape|update_script)\b/;
+  /\b(?:arrange_shapes|create_character|create_script|generate_image|generate_video|move_shape|read_canvas|select_shape|update_script)\b/;
 const INTERNAL_TOOL_REFERENCE = new RegExp(
   `(?:\\b(?:using|use|via|call)\\b|(?:使用|用|通过|调用))\\s*\`?${INTERNAL_TOOL_NAME.source}\`?\\s*`,
   "gi",

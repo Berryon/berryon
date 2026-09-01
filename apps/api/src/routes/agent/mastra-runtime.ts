@@ -33,7 +33,6 @@ import {
   extractCommittedConstraintAnchors,
   extractCommittedIdentityAnchors,
 } from "./protocol-guard";
-import { inferUpdateScriptMode } from "./required-tool-intent";
 const NATIVE_TOOL_INSTRUCTION = "Use native tools; never output tool-call XML or protocol tags.";
 const runtimeLogger = appLogger.child({ component: "mastra-agent-runtime" });
 export async function runMastraAgentRuntime({
@@ -49,7 +48,7 @@ export async function runMastraAgentRuntime({
   trustedUserText = userMessage,
   aiService,
   generationOverrides,
-  referenceImages,
+  referenceCatalog,
   brandContext,
   brandKitSnapshot,
   moodboardContext,
@@ -57,7 +56,6 @@ export async function runMastraAgentRuntime({
   canvasContext,
   taskSummaries,
   enableCanvasHarness = false,
-  guardrailResponseText,
   contextBudget,
   waitForCanvasActionAcknowledgements = false,
   timeoutMs = 120_000,
@@ -110,10 +108,9 @@ export async function runMastraAgentRuntime({
     userMessage,
     toolResultTexts: [],
     generationOverrides,
-    referenceImages,
+    referenceCatalog,
     brandContext,
     moodboardContext,
-    updateScriptMode: inferUpdateScriptMode(userMessage),
     canvasShapeIds: canvasShapeIds ? new Set(canvasShapeIds) : undefined,
     canvasContext,
     taskSummaries,
@@ -121,7 +118,6 @@ export async function runMastraAgentRuntime({
     trustedUserText,
     clearRequiredTool,
     beforeCanvasActionDispatch: canvasDispatch.beforeDispatch,
-    exclusiveToolName: request.exclusiveToolName,
   };
   try {
     if (brandKitSnapshot) {
@@ -139,26 +135,6 @@ export async function runMastraAgentRuntime({
         preflightMs: contextBudget?.preflightMs ?? null,
       }),
     });
-    if (guardrailResponseText) {
-      await writeTextSegment(stream, guardrailResponseText);
-      allMessageTexts.push(guardrailResponseText);
-      assistantSegments.push({ type: "text", content: guardrailResponseText });
-      const finalization = await finalizeAgentRun({
-        runId,
-        projectId,
-        userId,
-        status: "completed",
-        assistantSegments: brandKitSnapshot
-          ? [...assistantSegments, brandKitSnapshot]
-          : assistantSegments,
-      });
-      if (finalization.status === "deleted") return;
-      await stream.writeSSE({
-        event: "done",
-        data: JSON.stringify({ status: "completed", limitReason: null }),
-      });
-      return;
-    }
     const tools = buildMastraTools({
       request,
       emitCtx,
@@ -292,7 +268,7 @@ export async function runMastraAgentRuntime({
       previousIterationAt,
     });
     if (recovery.emptyResponseRetried) {
-      runtimeLogger.warn(logCtx, "Retried empty max-token Agent V2 response");
+      runtimeLogger.warn(logCtx, "Retried empty Agent V2 response");
     }
     ({ fullOutput, stepResults, finalText, finalViolation, firstChunkAt, previousIterationAt } =
       recovery);

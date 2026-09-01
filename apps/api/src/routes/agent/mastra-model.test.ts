@@ -213,12 +213,14 @@ describe("createMastraModel", () => {
   });
 
   it("uses low reasoning for chat and disables it for deterministic tool work", () => {
-    expect(getDeepSeekOptions()).toEqual({ openai: { reasoningEffort: "low" } });
+    expect(getDeepSeekOptions()).toEqual({
+      openai: { forceReasoning: true, reasoningEffort: "low", store: false },
+    });
     expect(getDeepSeekOptions("update_script")).toEqual({
-      openai: { reasoningEffort: "none" },
+      openai: { forceReasoning: true, reasoningEffort: "none", store: false },
     });
     expect(getDeepSeekOptions("arrange_shapes")).toEqual({
-      openai: { reasoningEffort: "none" },
+      openai: { forceReasoning: true, reasoningEffort: "none", store: false },
     });
     expect(getDeepSeekOptions(undefined, "openai-responses", true)).toEqual({
       openai: {

@@ -48,7 +48,7 @@ import { loadRecentAgentMessageHistory } from "./message-history";
 import { buildAgentSessionRequest } from "./model-request";
 import { prepareProjectMemory } from "./project-memory";
 import type { AgentRecentStepSummary } from "./prompt";
-import { resolveConversationReferenceImages } from "./prompt-messages";
+import { buildConversationReferenceCatalog } from "./prompt-messages";
 import {
   buildProductSkillChoiceMessage,
   buildProductSkillSystemBlock,
@@ -308,12 +308,13 @@ chatRoute.post("/", async (c) => {
     loadRecentGenerationTaskContext(body.projectId, session.user.id),
   ]);
   const taskSummaries = generationTaskContext.summaries;
-  const referenceImages = resolveConversationReferenceImages(
-    body.referenceImages,
+  const referenceImages = body.referenceImages;
+  const referenceCatalog = buildConversationReferenceCatalog({
+    currentContent: body.persistedContent,
     chatHistory,
-    body.message,
-    generationTaskContext.latestReferenceImages,
-  );
+    generatedImages: generationTaskContext.recentGeneratedImages,
+    projectId: body.projectId,
+  });
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
   const agentTools = await buildAgentTools({ includeV2CanvasTools: Boolean(mastraModel) });
   const routeTools = filterToolsForSkill(agentTools, skillRoute.skill);
@@ -335,6 +336,7 @@ chatRoute.post("/", async (c) => {
     taskSummaries,
     moodboardContext: moodboardContext ?? undefined,
     referenceImages,
+    referenceCatalog,
     projectMemory: preparedMemory.memory?.content,
     additionalSystemBlocks: skillSystemBlock ? [skillSystemBlock] : undefined,
     enableCanvasVision: Boolean(mastraModel),
@@ -408,7 +410,7 @@ chatRoute.post("/", async (c) => {
     userMessage: body.message,
     aiService: c.var.aiService,
     generationOverrides: body.generationOverrides,
-    referenceImages,
+    referenceCatalog,
     brandContext: brandContext ?? undefined,
     brandKitSnapshot: brandApplication?.snapshot,
     moodboardContext: moodboardContext ?? undefined,
@@ -416,7 +418,6 @@ chatRoute.post("/", async (c) => {
     canvasContext: body.canvasContext,
     taskSummaries,
     enableCanvasHarness: Boolean(mastraModel),
-    guardrailResponseText: sessionRequest.guardrailResponseText,
     contextBudget,
     waitForCanvasActionAcknowledgements: c.req.header("X-Agent-Canvas-Action-Ack") === "wait",
   };

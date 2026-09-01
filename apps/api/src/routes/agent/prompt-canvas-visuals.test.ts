@@ -69,7 +69,7 @@ describe("canvas visual context", () => {
     });
   });
 
-  it("uses read_canvas as the only visual channel for V2 layouts", () => {
+  it("keeps explicit reference images available in V2", () => {
     const referenceUrl = "https://img.berryon.art/projects/p/images/final.png";
     const { request } = buildAgentSessionRequest({
       chatHistory: [],
@@ -110,9 +110,9 @@ describe("canvas visual context", () => {
 
     const content = request.initialMessages[0]?.content;
     if (!Array.isArray(content)) throw new Error("Expected structured content");
-    expect(content).not.toContainEqual({ type: "image", url: referenceUrl });
+    expect(content).toContainEqual({ type: "image", url: referenceUrl });
     expect(JSON.stringify(content)).toContain(referenceUrl);
-    expect(request.requiredToolName).toBe("arrange_shapes");
+    expect(request.requiredToolName).toBeUndefined();
   });
 
   it("keeps visible superseded shapes in complete read-only inventories", () => {
@@ -148,8 +148,8 @@ describe("canvas visual context", () => {
     };
     const tools = [
       {
-        name: "delete_shape",
-        description: "Delete",
+        name: "read_canvas",
+        description: "Read canvas",
         inputSchema: { type: "object" as const },
         parallelSafe: false,
       },
@@ -172,7 +172,7 @@ describe("canvas visual context", () => {
 
     expect(JSON.stringify(current.request.initialMessages)).toContain("shape:final");
     expect(JSON.stringify(current.request.initialMessages)).toContain("shape:old");
-    expect(JSON.stringify(current.request.initialMessages)).not.toContain(
+    expect(JSON.stringify(current.request.initialMessages)).toContain(
       "hidden semantic product form",
     );
     expect(current.contextBudget.shapeCount).toBe(2);
@@ -181,7 +181,7 @@ describe("canvas visual context", () => {
       "hidden semantic product form",
     );
     expect(history.contextBudget.shapeCount).toBe(2);
-    expect(history.request.requiredToolName).toBe("delete_shape");
+    expect(history.request.requiredToolName).toBeUndefined();
   });
 
   it("requires the generation tool for an explicit V2 image revision", () => {
@@ -206,12 +206,12 @@ describe("canvas visual context", () => {
       enableCanvasHarness: true,
     });
 
-    expect(request.requiredToolName).toBe("generate_image");
+    expect(request.requiredToolName).toBeUndefined();
     expect(request.tools.map((tool) => tool.name)).toEqual(["generate_image"]);
   });
 
-  it("does not force a dependent canvas action past an unresolved generation failure", () => {
-    const { request, guardrailResponseText } = buildAgentSessionRequest({
+  it("keeps failed generation context without filtering the model's tools", () => {
+    const { request } = buildAgentSessionRequest({
       chatHistory: [],
       currentMessage: "把最终产品图和包装图排好",
       canvasContext: {
@@ -242,15 +242,12 @@ describe("canvas visual context", () => {
     });
 
     expect(request.requiredToolName).toBeUndefined();
-    expect(request.tools).toEqual([]);
+    expect(request.tools.map((tool) => tool.name)).toEqual(["arrange_shapes"]);
     expect(JSON.stringify(request.initialMessages)).toContain("Unavailable Generation Outputs");
-    expect(guardrailResponseText).toContain("生成失败 / TIMEOUT");
-    expect(guardrailResponseText).toContain("包装图");
-    expect(guardrailResponseText).toContain("重新生成包装图");
   });
 
-  it("explains an uncertain provider submission without offering an automatic replay", () => {
-    const { request, guardrailResponseText } = buildAgentSessionRequest({
+  it("keeps uncertain provider state in context without filtering tools", () => {
+    const { request } = buildAgentSessionRequest({
       chatHistory: [],
       currentMessage: "把刚才生成的包装图和产品图排好",
       canvasContext: {
@@ -280,15 +277,12 @@ describe("canvas visual context", () => {
       enableCanvasHarness: true,
     });
 
-    expect(request.tools).toEqual([]);
-    expect(guardrailResponseText).toContain("提交状态暂时无法确认");
-    expect(guardrailResponseText).toContain("不会自动重复提交");
-    expect(guardrailResponseText).toContain("等核对完成后再继续");
-    expect(guardrailResponseText).not.toContain("重新生成");
+    expect(request.tools.map((tool) => tool.name)).toEqual(["arrange_shapes"]);
+    expect(JSON.stringify(request.initialMessages)).toContain("submission_unknown");
   });
 
   it("allows an explicit request to continue with only existing canvas items", () => {
-    const { request, guardrailResponseText } = buildAgentSessionRequest({
+    const { request } = buildAgentSessionRequest({
       chatHistory: [],
       currentMessage: "先不管失败的包装图，只用现有元素排版",
       canvasContext: {
@@ -318,14 +312,13 @@ describe("canvas visual context", () => {
       enableCanvasHarness: true,
     });
 
-    expect(request.requiredToolName).toBe("arrange_shapes");
+    expect(request.requiredToolName).toBeUndefined();
     expect(request.tools.map((tool) => tool.name)).toEqual(["arrange_shapes"]);
     expect(JSON.stringify(request.system)).not.toContain("Generation Recovery Gate");
-    expect(guardrailResponseText).toBeUndefined();
   });
 
   it("does not block an unrelated canvas action after a generation failure", () => {
-    const { request, guardrailResponseText } = buildAgentSessionRequest({
+    const { request } = buildAgentSessionRequest({
       chatHistory: [],
       currentMessage: "把现有图片排成一行",
       canvasContext: {
@@ -354,11 +347,11 @@ describe("canvas visual context", () => {
       enableCanvasHarness: true,
     });
 
-    expect(request.requiredToolName).toBe("arrange_shapes");
-    expect(guardrailResponseText).toBeUndefined();
+    expect(request.requiredToolName).toBeUndefined();
+    expect(request.tools.map((tool) => tool.name)).toEqual(["arrange_shapes"]);
   });
 
-  it("removes every mutating tool from an explicit read-only critique", () => {
+  it("keeps the full tool set for the model to evaluate on a read-only request", () => {
     const { request } = buildAgentSessionRequest({
       chatHistory: [],
       currentMessage: "先别再动画布。只告诉我一个最影响阅读顺序、而且只靠移动位置就能修的问题。",
@@ -396,11 +389,16 @@ describe("canvas visual context", () => {
       enableCanvasHarness: true,
     });
 
-    expect(request.requiredToolName).toBe("read_canvas");
-    expect(request.tools.map((tool) => tool.name)).toEqual(["read_canvas"]);
+    expect(request.requiredToolName).toBeUndefined();
+    expect(request.tools.map((tool) => tool.name)).toEqual([
+      "read_canvas",
+      "arrange_shapes",
+      "update_script",
+      "generate_image",
+    ]);
   });
 
-  it("limits a localized correction to canvas reads and one move tool", () => {
+  it("keeps all canvas tools available for a localized correction", () => {
     const { request } = buildAgentSessionRequest({
       chatHistory: [],
       currentMessage: "仅调整这一处对齐问题，其他元素不要动。",
@@ -455,17 +453,20 @@ describe("canvas visual context", () => {
       enableCanvasHarness: true,
     });
 
-    expect(request.requiredToolName).toBe("move_shape");
-    expect(request.exclusiveToolName).toBe("move_shape");
-    expect(request.tools.map((tool) => tool.name)).toEqual(["read_canvas", "move_shape"]);
+    expect(request.requiredToolName).toBeUndefined();
+    expect(request.tools.map((tool) => tool.name)).toEqual([
+      "read_canvas",
+      "move_shape",
+      "arrange_shapes",
+      "update_script",
+    ]);
     expect(request.tools[1]?.inputSchema).toMatchObject({
-      required: ["shapeId", "relative"],
       properties: {
         shapeId: { type: "string" },
         relative: { type: "object" },
+        x: { type: "number" },
+        y: { type: "number" },
       },
     });
-    expect(request.tools[1]?.inputSchema.properties).not.toHaveProperty("x");
-    expect(request.tools[1]?.inputSchema.properties).not.toHaveProperty("y");
   });
 });

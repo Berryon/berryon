@@ -7,12 +7,7 @@ import type { AgentAction } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { executeGenerationTaskSubmitted } from "./image-actions";
 import { executeCreateScript, executeUpdateScript } from "./script-actions";
-import {
-  executeArrangeShapes,
-  executeDeleteShape,
-  executeMoveShape,
-  executeSelectShape,
-} from "./shape-actions";
+import { executeArrangeShapes, executeMoveShape, executeSelectShape } from "./shape-actions";
 
 interface ExecuteContext {
   editor: Editor;
@@ -33,9 +28,6 @@ export function executeAction(
 
     case "move_shape":
       return executeMoveShape(action, editor);
-
-    case "delete_shape":
-      return executeDeleteShape(action, editor);
 
     case "select_shape":
       return executeSelectShape(action, editor);

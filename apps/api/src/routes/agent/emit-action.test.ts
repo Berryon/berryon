@@ -26,12 +26,9 @@ afterEach(() => {
   context.canvasShapeIds = undefined;
   context.canvasContext = undefined;
   context.enableCanvasHarness = undefined;
-  context.updateScriptMode = undefined;
   context.userMessage = undefined;
   context.trustedUserText = undefined;
   context.clearRequiredTool = undefined;
-  context.exclusiveToolName = undefined;
-  context.exclusiveShapeId = undefined;
   vi.mocked(stream.writeSSE).mockClear();
 });
 
@@ -96,35 +93,6 @@ describe("emitToolAction input validation", () => {
       status: "success",
     });
     expect(context.toolResultTexts).toEqual([]);
-  });
-
-  it("keeps a localized correction on one tool and one shape", async () => {
-    context.exclusiveToolName = "move_shape";
-    context.canvasShapeIds = new Set(["shape:note", "shape:image"]);
-    const prepareMove = (toolUseId: string, shapeId: string, y: number) =>
-      prepareToolAction({ toolUseId, name: "move_shape", input: { shapeId, x: 100, y } }, context);
-    const firstMove = await prepareMove("tool-move-note", "note", 40);
-    const retrySameShape = await prepareMove("tool-retry-note", "shape:note", -80);
-    const moveOtherShape = await prepareMove("tool-move-image", "shape:image", 320);
-    const arrangeOtherShapes = await prepareToolAction(
-      {
-        toolUseId: "tool-arrange",
-        name: "arrange_shapes",
-        input: { layout: "free", positions: [{ shapeId: "shape:image", x: 100, y: 320 }] },
-      },
-      context,
-    );
-
-    expect(firstMove.success).toBe(true);
-    expect(retrySameShape.success).toBe(true);
-    expect(moveOtherShape).toMatchObject({
-      success: false,
-      status: { errorCode: "MODEL_CANVAS_SCOPE_VIOLATION" },
-    });
-    expect(arrangeOtherShapes).toMatchObject({
-      success: false,
-      status: { errorCode: "MODEL_CANVAS_SCOPE_VIOLATION" },
-    });
   });
 
   it("rejects case-mismatched canvas shape ids before any handler runs", async () => {
@@ -212,7 +180,7 @@ describe("emitToolAction input validation", () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
-  it("strips unauthorized arrange dimensions when the user requires unchanged sizes", async () => {
+  it("does not rewrite arrange parameters from user-message keywords", async () => {
     const handler = vi.fn<AgentToolHandler>().mockResolvedValue({ status: "success" });
     arrangeShapes.handler = handler;
     context.userMessage = "其他尺寸都保持现在这样";
@@ -237,7 +205,7 @@ describe("emitToolAction input validation", () => {
         name: "arrange_shapes",
         input: {
           layout: "free",
-          positions: [{ shapeId: "shape:note", x: 120, y: 80 }],
+          positions: [{ shapeId: "shape:note", x: 120, y: 80, w: 1260, h: 260 }],
         },
       },
       stream,
@@ -316,9 +284,8 @@ describe("emitToolAction input validation", () => {
     expect(context.toolResultTexts).toEqual([]);
   });
 
-  it("keeps the title unchanged when the request requires append mode", async () => {
+  it("honors the model-selected append mode", async () => {
     context.canvasShapeIds = new Set(["shape:checklist"]);
-    context.updateScriptMode = "append";
 
     const result = await emitToolAction(
       {
@@ -328,7 +295,7 @@ describe("emitToolAction input validation", () => {
           shapeId: "shape:checklist",
           title: "Unrequested new title",
           content: "Only the requested addition",
-          mode: "replace",
+          mode: "append",
         },
       },
       stream,

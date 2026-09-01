@@ -4,7 +4,7 @@ import type { AgentModelIdentity, AgentModelSessionRequest } from "../../lib/age
 import { CANVAS_READ_TOOL_NAME } from "./canvas-harness";
 import { type MastraAgentLanguageModel, deepSeekStep, hasImageInput } from "./mastra-model";
 import type { IterationSnapshot, ToolRecord } from "./mastra-runtime-result";
-import { normalizeFinishReason, toMastraMessages } from "./mastra-runtime-result";
+import { toMastraMessages } from "./mastra-runtime-result";
 import type { buildMastraTools } from "./mastra-tools";
 import {
   MAX_AGENT_PROTOCOL_CORRECTIONS,
@@ -15,7 +15,7 @@ import {
 const MAX_EMPTY_RESPONSE_RECOVERY_TOKENS = 1024;
 export const MAX_MASTRA_STEPS = 20;
 const EMPTY_RESPONSE_RECOVERY_INSTRUCTION =
-  "The previous model turn ended at its output limit without a usable answer. Answer the current user request directly and concisely from the recent messages and existing read-only tool results. Do not call tools, describe future actions, or exceed six sentences.";
+  "The previous model turn ended without a usable visible answer. Answer the current user request directly and concisely from the recent messages and existing read-only tool results. Do not call tools, describe future actions, or exceed six sentences.";
 
 type MastraFullOutput = FullOutput<undefined>;
 
@@ -91,10 +91,8 @@ export async function recoverMastraRuntimeOutput(input: {
   }
 
   const lastIteration = input.iterations.at(-1);
-  const shouldRecoverEmptyMaxTokens =
+  const shouldRecoverEmptyResponse =
     finalViolation === null &&
-    normalizeFinishReason(fullOutput.finishReason, (lastIteration?.toolCalls.length ?? 0) > 0) ===
-      "max_tokens" &&
     finalText.trim().length === 0 &&
     (lastIteration?.toolCalls.length ?? 0) === 0 &&
     !input.requiredToolName &&
@@ -102,7 +100,7 @@ export async function recoverMastraRuntimeOutput(input: {
     input.toolRecords.every(
       (record) => record.tool.name === CANVAS_READ_TOOL_NAME && record.status.status === "success",
     );
-  if (!shouldRecoverEmptyMaxTokens) {
+  if (!shouldRecoverEmptyResponse) {
     return {
       fullOutput,
       stepResults,

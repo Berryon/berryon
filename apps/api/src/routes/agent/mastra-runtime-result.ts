@@ -283,12 +283,6 @@ function buildVerifiedCanvasCompletion(
         : `Changed “${change.before}” to “${change.after}” in the text card; the rest is unchanged.`;
     }
   }
-  if (tool.name === "delete_shape" && shape?.type === "image") {
-    const target = usesChinese && userMessage.includes("旧参考图") ? "旧参考图" : "指定图片";
-    return usesChinese
-      ? `已删除${target}，其他画布内容保持不变。`
-      : "Deleted the specified image; the rest of the canvas is unchanged.";
-  }
   if (tool.name === "move_shape") {
     const target = shape?.type === "script" ? "文字卡片" : "指定元素";
     return usesChinese
@@ -300,7 +294,43 @@ function buildVerifiedCanvasCompletion(
       ? "已整理指定画布元素；文字和图片内容保持不变。"
       : "Arranged the specified canvas elements; text and image content are unchanged.";
   }
+  if (tool.name === "select_shape") {
+    const shapeIds = Array.isArray(tool.input.shapeIds)
+      ? tool.input.shapeIds.filter((id): id is string => typeof id === "string")
+      : [];
+    const selectedShapes = shapeIds.flatMap((id) => {
+      const selected = canvasContext?.shapes.find(
+        (candidate) => candidate.id === id || candidate.id === `shape:${id}`,
+      );
+      return selected ? [selected] : [];
+    });
+    if (selectedShapes.length === 1) {
+      const target = describeSelectedShape(selectedShapes[0], usesChinese);
+      return usesChinese
+        ? `已仅选中${target}；画布内容未改动。`
+        : `Selected only the ${target}; the canvas content is unchanged.`;
+    }
+    return usesChinese
+      ? `已仅选中 ${selectedShapes.length || shapeIds.length} 个指定元素；画布内容未改动。`
+      : `Selected only ${selectedShapes.length || shapeIds.length} specified elements; the canvas content is unchanged.`;
+  }
   return buildToolOnlyFallbackMessage([tool], userMessage, true);
+}
+
+function describeSelectedShape(
+  shape: AgentContextInput["shapes"][number],
+  usesChinese: boolean,
+): string {
+  if (typeof shape.props?.supersededByShapeId === "string") {
+    return usesChinese ? "旧参考图" : "obsolete reference image";
+  }
+  const label = [shape.props?.title, shape.props?.role, shape.props?.primaryArtifact].find(
+    (value): value is string => typeof value === "string" && value.trim().length > 0,
+  );
+  if (label) return label.trim().slice(0, 48);
+  if (shape.type === "image") return usesChinese ? "指定图片" : "specified image";
+  if (shape.type === "script") return usesChinese ? "文字卡片" : "text card";
+  return usesChinese ? "指定元素" : "specified element";
 }
 
 function readCanvasShapeText(shape: AgentContextInput["shapes"][number] | undefined) {

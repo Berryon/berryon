@@ -60,7 +60,6 @@ describe("agent tool registry contract", () => {
       "create_script",
       "update_script",
       "move_shape",
-      "delete_shape",
       "select_shape",
       "arrange_shapes",
     ];
@@ -148,7 +147,7 @@ describe("agent tool registry contract", () => {
     const imagePrompt = image?.properties?.prompt as { description?: string } | undefined;
     expect(imagePrompt?.description).toContain("exact deliverable");
     expect(imagePrompt?.description).toContain("observable category cues");
-    expect(imagePrompt?.description).toContain("visible structure");
+    expect(imagePrompt?.description).toContain("visible structural evidence");
     expect(imagePrompt?.description).toContain("critical invariants");
     expect(script?.properties).toMatchObject({
       position: {
@@ -180,7 +179,7 @@ describe("agent tool registry contract", () => {
     });
     expect(arrangeTool?.description).toContain("artifactIntent");
     expect(arrangeTool?.description).toContain("exact reading order");
-    expect(arrangeTool?.description).toContain("omit w and h");
+    expect(arrangeTool?.description).toContain("Omit w and h");
     expect(arrangeTool?.description).toContain("compact, centered reading group");
     expect(arrangeTool?.description).toContain(
       "fitting script, text, and note cards to their current content",

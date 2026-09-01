@@ -104,6 +104,80 @@ describe("Mastra protocol recovery", () => {
     });
   });
 
+  it("retries a completed model turn with no visible text or tool", async () => {
+    const { aiService } = createMockServices();
+    const request: AgentModelSessionRequest = {
+      system: [{ text: "Answer safely." }],
+      initialMessages: [{ role: "user", content: "Give me one useful sentence." }],
+      tools: [],
+      maxOutputTokens: 8192,
+      disableParallelToolCalls: false,
+    };
+    const { runId, userMessageId } = await startAgentRun({
+      projectId,
+      userId: "agent-v2-protocol-user",
+      model: "deepseek-v4-flash-vision-exp",
+      selectedSkillId: null,
+      userMessage: {
+        text: "Give me one useful sentence.",
+        content: [{ type: "text", content: "Give me one useful sentence." }],
+      },
+    });
+    let attempt = 0;
+    const model = new MastraLanguageModelV2Mock({
+      doStream: async () => ({
+        stream: streamParts(
+          attempt++ === 0
+            ? [
+                { type: "stream-start", warnings: [] },
+                {
+                  type: "finish",
+                  finishReason: "stop",
+                  usage: { inputTokens: 10, outputTokens: 2, totalTokens: 12 },
+                },
+              ]
+            : [
+                { type: "stream-start", warnings: [] },
+                { type: "text-start", id: "recovered-text" },
+                { type: "text-delta", id: "recovered-text", delta: "Recovered visible answer." },
+                { type: "text-end", id: "recovered-text" },
+                {
+                  type: "finish",
+                  finishReason: "stop",
+                  usage: { inputTokens: 12, outputTokens: 3, totalTokens: 15 },
+                },
+              ],
+        ),
+      }),
+    });
+    const writeSSE = vi.fn(async (_event: { event: string; data: string }) => undefined);
+
+    await runMastraAgentRuntime({
+      stream: { aborted: false, onAbort: vi.fn(), writeSSE },
+      model: model as unknown as MastraAgentLanguageModel,
+      identity: {
+        provider: "deepseek",
+        protocol: "openai-responses",
+        model: "deepseek-v4-flash-vision-exp",
+      },
+      request,
+      runId,
+      userMessageId,
+      projectId,
+      userId: "agent-v2-protocol-user",
+      userMessage: "Give me one useful sentence.",
+      aiService,
+    });
+
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect(
+      writeSSE.mock.calls.some(
+        ([event]) =>
+          event.event === "message_delta" && event.data.includes("Recovered visible answer."),
+      ),
+    ).toBe(true);
+  });
+
   it("fails instead of completing when a required tool keeps violating a committed constraint", async () => {
     const { aiService } = createMockServices();
     const tools = (await buildAgentTools({ includeV2CanvasTools: true })).filter(

@@ -9,7 +9,6 @@ import type { AgentToolHandler } from "./tool-execution";
 import {
   handleArrangeShapes,
   handleCreateScript,
-  handleDeleteShape,
   handleGenerateImage,
   handleGenerateVideo,
   handleMoveShape,
@@ -26,7 +25,6 @@ export type AgentRuntimeToolDefinition = AgentToolDefinition & {
 const handlersByName: Record<string, AgentToolHandler> = {
   arrange_shapes: handleArrangeShapes,
   create_script: handleCreateScript,
-  delete_shape: handleDeleteShape,
   generate_image: handleGenerateImage,
   generate_video: handleGenerateVideo,
   move_shape: handleMoveShape,

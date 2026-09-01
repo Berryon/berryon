@@ -370,6 +370,7 @@ describe("Agent Chat Route", () => {
               input: {
                 prompt: "A premium product hero image",
                 aspectRatio: "1:1",
+                referenceIds: ["attached:1"],
               },
             },
           ],

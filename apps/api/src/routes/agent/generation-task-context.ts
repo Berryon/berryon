@@ -51,12 +51,24 @@ export async function loadRecentGenerationTaskContext(projectId: string, userId:
       resultCount: row.results?.length ?? 0,
       updatedAt: row.updatedAt.toISOString(),
     })),
-    latestReferenceImages:
-      rows
-        .filter((row) => row.source === "agent" && row.status === "succeeded")
-        .map((row) => row.results?.filter((result) => result.mediaType === "image") ?? [])
-        .find((results) => results.length > 0)
-        ?.map((result) => result.url) ?? [],
+    recentGeneratedImages: rows
+      .filter((row) => row.source === "agent" && row.status === "succeeded")
+      .flatMap((row) =>
+        (row.results ?? []).flatMap((result, index) =>
+          result.mediaType === "image"
+            ? [
+                {
+                  id: `generation:${row.id}:${index + 1}`,
+                  taskId: row.id,
+                  url: result.url,
+                  label:
+                    readTaskArtifactIntent(row.requestPayload) ?? `Generated image ${index + 1}`,
+                },
+              ]
+            : [],
+        ),
+      )
+      .slice(0, 16),
   };
 }
 

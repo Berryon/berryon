@@ -16,7 +16,6 @@ import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AgentCandidateSelect } from "./agent-candidate-select";
 import { AgentIcon } from "./agent-icon";
 import {
   collectCanvasTaskPrompts,
@@ -358,7 +357,6 @@ function ChatPanelExpanded() {
           <BetaBadge label={t("chat.betaLabel")} />
         </div>
         <div className="flex items-center gap-1">
-          <AgentCandidateSelect />
           <button
             type="button"
             onClick={closePanel}

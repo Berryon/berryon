@@ -86,6 +86,10 @@ export function stripKnownCanvasMetadata(text: string, boundary: AgentVisibleTex
       .replace(
         /((?:上移|下移|左移|右移|移动|移動|挪动|挪動))(?:约|大约|大概)?\s*\d+(?:\.\d+)?(?:\s*[-–—~至到]\s*\d+(?:\.\d+)?)?\s*(?:px|像素)\s*/gi,
         "$1一些",
+      )
+      .replace(
+        /((?:向)?(?:左|右|上|下)偏(?:了|移)?)(?:约|大约|大概)?\s*\d+(?:\.\d+)?(?:\s*[-–—~至到]\s*\d+(?:\.\d+)?)?\s*(?:px|像素)\s*/gi,
+        "$1一些",
       );
     for (const shape of boundary.internalPositions ?? []) {
       if (!Number.isFinite(shape.w) || !Number.isFinite(shape.h)) continue;
@@ -93,6 +97,13 @@ export function stripKnownCanvasMetadata(text: string, boundary: AgentVisibleTex
       const h = escapeRegex(String(shape.h));
       const dimensions = `${w}\\s*[×xX*]\\s*${h}`;
       sanitized = sanitized
+        .replace(
+          new RegExp(
+            `(?:约|大约|大概)?\\s*(?:${w}|${h})\\s*(?:px|像素)\\s*的?\\s*(?=[^，,；;。.!！?？\\r\\n]{0,8}(?:图|图片|图像))`,
+            "gi",
+          ),
+          "",
+        )
         .replace(
           new RegExp(
             `(^|\\n)(\\s*[-*]?\\s*)${dimensions}\\s*(?=(?:方形|正方形|横版|橫版|竖版|豎版|square|landscape|portrait))`,

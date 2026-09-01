@@ -19,7 +19,7 @@ export interface AgentModelFactoryEnv {
 }
 
 export function createAgentModelAdapter(env: AgentModelFactoryEnv): AgentModelAdapter {
-  if (env.AGENT_MODEL_PROTOCOL === "openai-responses") {
+  if ((env.AGENT_MODEL_PROTOCOL ?? "openai-responses") === "openai-responses") {
     if (!env.DEEPSEEK_API_KEY) {
       throw new Error("[Agent Model] DEEPSEEK_API_KEY is required");
     }
@@ -53,7 +53,7 @@ export function createAgentModelAdapter(env: AgentModelFactoryEnv): AgentModelAd
 
 export function formatAgentModelBaseURLForLogs(
   configuredBaseURL: string | undefined,
-  protocol: AgentModelFactoryEnv["AGENT_MODEL_PROTOCOL"] = "anthropic-messages",
+  protocol: AgentModelFactoryEnv["AGENT_MODEL_PROTOCOL"] = "openai-responses",
 ): string {
   if (protocol === "openai-responses") return DEEPSEEK_RESPONSES_ORIGIN;
   try {

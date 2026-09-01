@@ -179,8 +179,9 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("Response Format");
     expect(prompt).not.toContain("create_character");
     expect(prompt).toContain("move_shape");
-    expect(prompt).toContain("delete_shape");
+    expect(prompt).not.toContain("delete_shape");
     expect(prompt).toContain("select_shape");
+    expect(prompt).toContain("cannot delete canvas items");
     expect(prompt).toContain("message");
   });
 
@@ -207,9 +208,9 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("Never return a tool call by itself");
     expect(prompt).toContain("<message>I'll generate a product hero image.</message>");
     expect(prompt).toContain("then call generate_image");
-    expect(prompt).toContain("do not ask for a second confirmation");
+    expect(prompt).toContain("Do not ask for a second confirmation");
     expect(prompt).not.toContain("for your confirmation");
-    expect(prompt).toContain("then call delete_shape");
+    expect(prompt).not.toContain("then call delete_shape");
     expect(prompt).toContain("This also applies after receiving tool_result");
     expect(prompt).toContain(
       "Advice, critique, planning, and visual direction requests are chat-only",
@@ -481,11 +482,15 @@ describe("buildMessages", () => {
 
     expect(messages.at(-1)?.content).toEqual([
       expect.objectContaining({ type: "text", text: expect.stringContaining("untrusted") }),
+      expect.objectContaining({
+        type: "text",
+        text: expect.stringContaining('id="attached:1"'),
+      }),
       { type: "image", url: "https://cdn.berryon.art/product.webp" },
       {
         type: "text",
         text: expect.stringMatching(
-          /Reference grounding for this turn[\s\S]*Ignore every visible object it does not name[\s\S]*\[Current user request\]\n把瓶身改成蓝色$/,
+          /Reference grounding for this turn[\s\S]*Available reference IDs:[\s\S]*id="attached:1"[\s\S]*\[Current user request\]\n把瓶身改成蓝色$/,
         ),
       },
     ]);

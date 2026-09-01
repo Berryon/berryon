@@ -32,7 +32,7 @@ export interface MastraModelConfig {
 
 export function getDeepSeekOptions(
   requiredToolName?: string,
-  protocol: AgentModelIdentity["protocol"] = "openai-chat-completions",
+  protocol: AgentModelIdentity["protocol"] = "openai-responses",
   hasVisualInput = false,
 ) {
   const reasoningEffort =

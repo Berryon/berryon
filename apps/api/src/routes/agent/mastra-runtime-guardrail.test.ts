@@ -20,62 +20,6 @@ describe("Mastra Agent guardrail response", () => {
     projectId = (await createTestProject(user.id)).id;
   });
 
-  it("returns the server response without calling the model", async () => {
-    const { aiService } = createMockServices();
-    const request: AgentModelSessionRequest = {
-      system: [],
-      initialMessages: [{ role: "user", content: "Arrange the missing image." }],
-      tools: [],
-      maxOutputTokens: 8192,
-      disableParallelToolCalls: false,
-    };
-    const { runId, userMessageId } = await startAgentRun({
-      projectId,
-      userId: "agent-v2-guardrail-user",
-      model: "deepseek-v4-flash-vision-exp",
-      selectedSkillId: null,
-      userMessage: {
-        text: "Arrange the missing image.",
-        content: [{ type: "text", content: "Arrange the missing image." }],
-      },
-    });
-    const model = new MastraLanguageModelV2Mock({
-      doStream: { stream: new ReadableStream() },
-    });
-    const writeSSE = vi.fn(async (_event: { event: string; data: string }) => undefined);
-
-    await runMastraAgentRuntime({
-      stream: { aborted: false, onAbort: vi.fn(), writeSSE },
-      model: model as unknown as MastraAgentLanguageModel,
-      identity: {
-        provider: "deepseek",
-        protocol: "openai-chat-completions",
-        model: "deepseek-v4-flash-vision-exp",
-      },
-      request,
-      runId,
-      userMessageId,
-      projectId,
-      userId: "agent-v2-guardrail-user",
-      userMessage: "Arrange the missing image.",
-      aiService,
-      guardrailResponseText: "The image is unavailable. Regenerate it or continue without it.",
-    });
-
-    expect(model.doStreamCalls).toHaveLength(0);
-    expect(writeSSE.mock.calls.map(([event]) => event.event)).toContain("message_delta");
-    const [assistant] = await db
-      .select({ content: agentMessages.content })
-      .from(agentMessages)
-      .where(eq(agentMessages.role, "assistant"));
-    expect(assistant.content).toEqual([
-      {
-        type: "text",
-        content: "The image is unavailable. Regenerate it or continue without it.",
-      },
-    ]);
-  });
-
   it("recovers once when a read-only turn reaches max tokens without an answer", async () => {
     const { aiService } = createMockServices();
     const tools = (await buildAgentTools({ includeV2CanvasTools: true })).filter(

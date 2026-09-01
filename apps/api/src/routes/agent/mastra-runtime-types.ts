@@ -7,6 +7,7 @@ import type { AgentModelIdentity, AgentModelSessionRequest } from "../../lib/age
 import type { ContextBudgetTelemetry } from "./context-budget";
 import type { EmitActionContext, GenerationOverrides } from "./emit-action";
 import type { MastraAgentLanguageModel } from "./mastra-model";
+import type { AgentReferenceCandidate } from "./prompt-messages";
 import type { SSEStream } from "./stream-turn";
 
 export interface RunMastraAgentRuntimeParams {
@@ -22,7 +23,7 @@ export interface RunMastraAgentRuntimeParams {
   trustedUserText?: string;
   aiService: EmitActionContext["aiService"];
   generationOverrides?: GenerationOverrides;
-  referenceImages?: string[];
+  referenceCatalog?: AgentReferenceCandidate[];
   brandContext?: EmitActionContext["brandContext"];
   brandKitSnapshot?: AgentMessageBrandKitSegment;
   moodboardContext?: EmitActionContext["moodboardContext"];
@@ -30,7 +31,6 @@ export interface RunMastraAgentRuntimeParams {
   canvasContext?: AgentContextInput;
   taskSummaries?: AgentTaskSummary[];
   enableCanvasHarness?: boolean;
-  guardrailResponseText?: string;
   contextBudget?: ContextBudgetTelemetry;
   waitForCanvasActionAcknowledgements?: boolean;
   timeoutMs?: number;

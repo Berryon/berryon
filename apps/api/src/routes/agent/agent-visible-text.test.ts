@@ -55,6 +55,11 @@ describe("agent visible text", () => {
         internalPositions: [{ x: 880, y: 100, w: 560, h: 560 }],
       }),
     ).toBe("两张主视觉同样是方形。");
+    expect(
+      stripServerGenerationTaskClaims("下方还有另一张约 320px 的产品渲染图。", {
+        internalPositions: [{ x: 1900, y: 760, w: 320, h: 320 }],
+      }),
+    ).toBe("下方还有另一张产品渲染图。");
     expect(requestsExactCanvasDimensions("请告诉我这张图的尺寸是多少")).toBe(true);
     expect(requestsExactCanvasDimensions("其他尺寸保持不变")).toBe(false);
   });
@@ -299,6 +304,51 @@ describe("agent visible text", () => {
     ]);
   });
 
+  it("names a verified single selection without exposing its shape ID", async () => {
+    const boundary = buildAgentVisibleTextBoundary(
+      {
+        shapes: [
+          {
+            id: "shape:old-reference",
+            type: "image",
+            x: 1900,
+            y: 760,
+            w: 320,
+            h: 320,
+            props: { supersededByShapeId: "shape:product" },
+          },
+          { id: "shape:product", type: "image", x: 640, y: 80, w: 560, h: 560 },
+        ],
+        selectedShapeIds: [],
+        viewportBounds: { x: 0, y: 0, w: 1600, h: 1000 },
+      },
+      "只选中右下角旧参考图。",
+      [
+        {
+          tool: {
+            toolUseId: "tool-select",
+            name: "select_shape",
+            input: { shapeIds: ["shape:old-reference"] },
+          },
+          status: {
+            toolCallId: "tool-select",
+            toolName: "select_shape",
+            status: "success",
+            mutatesCanvas: true,
+          },
+          resultText: "",
+        },
+      ],
+    );
+    const result = await streamFinalText(
+      "<message>元素已选中。</message>",
+      { aborted: false, writeSSE: () => Promise.resolve() },
+      boundary,
+    );
+
+    expect(result.messageTexts).toEqual(["已仅选中旧参考图；画布内容未改动。"]);
+  });
+
   it("reports verified append and delete effects without trusting model prose", () => {
     const canvas = {
       shapes: [
@@ -332,27 +382,9 @@ describe("agent visible text", () => {
         resultText: "",
       },
     ]);
-    const deletion = buildAgentVisibleTextBoundary(canvas, "删掉这张旧参考图。", [
-      {
-        tool: {
-          toolUseId: "tool-delete",
-          name: "delete_shape",
-          input: { shapeId: "shape:image" },
-        },
-        status: {
-          toolCallId: "tool-delete",
-          toolName: "delete_shape",
-          status: "success",
-          mutatesCanvas: true,
-        },
-        resultText: "",
-      },
-    ]);
-
     expect(append.verifiedCompletionText).toBe(
       "已在文字卡片末尾追加「交付检查」，前面的内容保持不变。",
     );
-    expect(deletion.verifiedCompletionText).toBe("已删除旧参考图，其他画布内容保持不变。");
   });
 
   it("removes unrequested movement distances and internal shape-type labels", () => {
@@ -381,6 +413,11 @@ describe("agent visible text", () => {
         },
       ),
     ).toBe("中间空隙偏大让眼睛往下跳一格，读图和读文阶段被打断。");
+    expect(
+      stripServerGenerationTaskClaims("文字卡中心向左偏了约 110px，导致阅读顺序不稳。", {
+        internalPositions: [{ x: 580, y: 700, w: 1380, h: 191 }],
+      }),
+    ).toBe("文字卡中心向左偏了一些，导致阅读顺序不稳。");
   });
 
   it("keeps a complete sentence when removing before-and-after coordinates", () => {

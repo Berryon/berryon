@@ -11,7 +11,6 @@ import {
 import { type EmitActionContext, emitPreparedToolAction, prepareToolAction } from "./emit-action";
 import type { ToolRecord } from "./mastra-runtime-result";
 import type { SSEStream } from "./stream-turn";
-import { relativeMoveOnlyInputSchema } from "./tool-definitions";
 import { agentToolRegistry } from "./tool-registry";
 import { type ToolUseAction, buildToolResult } from "./tool-result";
 
@@ -41,10 +40,7 @@ export function buildMastraTools(input: {
         createTool({
           id: toolSpec.name,
           description: toolSpec.description,
-          inputSchema:
-            toolSpec.name === "move_shape" && input.request.exclusiveToolName === "move_shape"
-              ? relativeMoveOnlyInputSchema
-              : definition.inputSchema,
+          inputSchema: definition.inputSchema,
           ...(toolSpec.name === CANVAS_READ_TOOL_NAME
             ? { toModelOutput: toCanvasReadModelOutput }
             : {}),

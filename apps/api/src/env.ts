@@ -78,10 +78,10 @@ const envSchema = z
     LAYERD_SERVICE_TOKEN: z.string().optional(),
     // Anthropic API key for AI Agent chat (direct or proxy)
     ANTHROPIC_API_KEY: z.string().optional(),
-    // Agent model transport. The default preserves the existing Anthropic-compatible path.
+    // Legacy adapter transport. Agent entry points default to DeepSeek Responses.
     AGENT_MODEL_PROTOCOL: z
       .enum(["anthropic-messages", "openai-responses"])
-      .default("anthropic-messages"),
+      .default("openai-responses"),
     // Independent V2 transport rollback switch. The legacy runtime keeps its own protocol.
     AGENT_V2_DEEPSEEK_PROTOCOL: z
       .enum(["openai-chat-completions", "openai-responses"])

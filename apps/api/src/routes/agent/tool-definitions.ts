@@ -32,11 +32,6 @@ const relativePlacementSchema = z.object({
     .describe("Exact non-negative gap to preserve or establish between the shapes."),
 });
 
-export const relativeMoveOnlyInputSchema = z.object({
-  shapeId: moveShapeIdSchema,
-  relative: relativePlacementSchema,
-});
-
 export const agentToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "generate_image",
@@ -45,7 +40,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
       prompt: z
         .string()
         .describe(
-          "English image prompt in this order: exact deliverable and transformation; observable category cues; key details; requested changes; critical invariants; composition and style. For work based on an existing definition or identity, repeat every exact identity-bearing name; generic placeholders such as 'the brand name' or 'same identity' are invalid. Physical packaging must show its form and visible structure rather than read as a poster unless the user explicitly requests flat artwork. With reference images, refer to each by position and role, avoid restating every visible detail, and repeat only critical invariants.",
+          "English production prompt: exact deliverable and intended use; observable category cues; requested pixel change; critical invariants; composition and style. Refer to input images by position and role. For physical packaging, include visible structural evidence unless flat artwork is explicitly requested.",
         ),
       aspectRatio: imageAspectRatioSchema
         .optional()
@@ -79,6 +74,13 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .optional()
         .describe(
           "Existing canvas shape IDs this new output replaces. Use only when the user asks to refine, revise, replace, or create a new final version from those shapes.",
+        ),
+      referenceIds: z
+        .array(z.string())
+        .max(14)
+        .optional()
+        .describe(
+          "Exact IDs from the available reference catalog to send to the image model. Choose zero, one, or more according to the user's current intent. Omit for a new independent image; never copy raw URLs into this field.",
         ),
     }),
     execution: "server",
@@ -115,6 +117,13 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .describe(
           "Optional video model ID. Use only an ID listed in the current request's Allowed video models; otherwise omit it.",
         ),
+      referenceIds: z
+        .array(z.string())
+        .max(14)
+        .optional()
+        .describe(
+          "Exact IDs from the available reference catalog to send to the video model. Choose only images the user intends to animate or use as visual constraints. Omit for an independent video.",
+        ),
     }),
     execution: "server",
     mutatesCanvas: true,
@@ -129,7 +138,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "create_script",
     description:
-      "Create a text note on the canvas. Use only when the user explicitly asks to place a script, definition, brief, specification, checklist, or other text document on the canvas; do not use it for discussion-only advice.",
+      "Create a new standalone editable text note or document on the canvas. Use only when the user explicitly asks to place a script, definition, brief, specification, checklist, or other text content on the canvas. Do not use for discussion-only advice or for changing text that is part of an image.",
     inputSchema: z.object({
       title: z.string().describe("Title of the script."),
       content: z.string().describe("Full text content of the script."),
@@ -172,7 +181,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "update_script",
     description:
-      "Update an existing script shape on the canvas. When the user asks to append or preserve existing content, use mode append, omit title, and send only the newly requested text. Do not restate, summarize, improve, or add sections that the current user request did not ask for. Otherwise replace only the supplied fields.",
+      "Edit an existing standalone text note or document shape on the canvas. Use append only to add new text after the existing content; otherwise replace only the supplied fields. Do not use for text embedded in image pixels, and do not add unrequested content.",
     inputSchema: z
       .object({
         shapeId: z.string().describe("The shape ID of the script to update (e.g. 'shape:abc123')."),
@@ -220,7 +229,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "move_shape",
     description:
-      "Move one shape while preserving every unrelated shape. Use x and y for an exact absolute destination. Prefer relative when the requested correction is above, below, left, or right of existing shapes: include every shape that defines the reference group, and let the harness calculate the final coordinates from authoritative bounds. For a side-only or reading-order correction, reuse the current neighboring gap from layoutFacts unless the user requests different spacing; do not create unnecessary empty space.",
+      "Move exactly one whole existing canvas shape while leaving unrelated shapes unchanged. Use for repositioning that shape, not for moving an object inside an image. Use arrange_shapes for coordinated placement of multiple shapes. Provide either an absolute x/y destination or one relative destination based on current canvas bounds.",
     inputSchema: z
       .object({
         shapeId: moveShapeIdSchema,
@@ -267,24 +276,9 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     },
   }),
   defineAgentTool({
-    name: "delete_shape",
-    description: "Delete a shape from the canvas.",
-    inputSchema: z.object({
-      shapeId: z.string().describe("The shape ID to delete (e.g. 'shape:abc123')."),
-    }),
-    execution: "client",
-    mutatesCanvas: true,
-    costsCredits: false,
-    parallelSafe: false,
-    renderHint: {
-      labelKey: "canvas.agent.tools.deleteShape",
-      icon: "trash",
-      resultCard: "canvas",
-    },
-  }),
-  defineAgentTool({
     name: "select_shape",
-    description: "Select one or more shapes on the canvas to highlight them for the user.",
+    description:
+      "Highlight one or more existing canvas shapes as the user's current selection. Use only when the user asks to select, highlight, or focus specific whole shapes. This does not read, edit, move, generate, or delete content.",
     inputSchema: z.object({
       shapeIds: z
         .array(z.string())
@@ -303,7 +297,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "arrange_shapes",
     description:
-      "Batch-move shapes to arrange them in a layout (grid, row, column, or free positioning). When the user names items in an explicit order, first match each item to a shape using artifactIntent, text content, and observed pixels, then place them in that exact reading order; never treat current coordinates or shape-list order as semantic order. The canvas is unbounded: viewport bounds describe only the current camera view, not a page boundary. For a proposal or presentation, submit one complete, compact, centered reading group with aligned edges and consistent gaps. Preserve media aspect ratios and resize media only when the request requires it. Treat fitting script, text, and note cards to their current content as part of layout authorization: after widening a card, reduce obsolete empty height with a compact content-appropriate w and h. If the user says sizes or dimensions must stay unchanged, omit w and h from every position. After reading the canvas, call this tool only when at least one effective position or size change satisfies every user constraint; otherwise explain which protected property would need permission to change before mutating anything.",
+      "Reposition multiple existing canvas shapes together in one operation; use move_shape for exactly one shape. Match named items by artifactIntent, text, and observed pixels, then preserve the user's exact reading order. For presentations, form one compact, centered reading group with aligned edges and consistent gaps. This changes whole-shape geometry, not pixels inside images. Preserve media aspect ratios. Omit w and h when sizes must stay unchanged; include both only for an authorized resize, including fitting script, text, and note cards to their current content.",
     inputSchema: z
       .object({
         layout: z
@@ -360,7 +354,7 @@ export const agentV2ToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "read_canvas",
     description:
-      "List or open the authoritative current canvas. Omit shapeIds to page through the current user-facing shape index; provide exact IDs to open shapes. A complete current-canvas inventory includes every visible shape, including visible superseded versions. Targeted multi-shape reads include deterministic layoutFacts; use their rows, bounds, and overlaps for geometric claims instead of guessing from image content. Do not infer or mention storage records outside the returned index. artifactIntent, primaryArtifact, committedIdentity, and committedConstraints are semantic metadata, not visible shape text; never present them as rendered content unless the same words occur in the returned text window. Opened image shapes are shown from verified CDN URLs, while text shapes return an exact bounded window with nextOffset for continuation. This is read-only and needs no user confirmation.",
+      "Read the authoritative current canvas without changing it. Omit shapeIds to list the canvas index; provide exact IDs to open specific shapes, inspect text windows, view images, or obtain deterministic layout facts. Use when the answer or next action depends on canvas content, IDs, or geometry that is not already known. Do not treat semantic metadata as visible text.",
     inputSchema: z.object({
       shapeIds: z
         .array(z.string())

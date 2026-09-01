@@ -96,8 +96,8 @@ describe("streamAndEmitTurn provider boundary", () => {
         toolCalls: [
           {
             toolCallId: "call-delete",
-            name: "delete_shape",
-            input: { shapeId: "shape:danger" },
+            name: "move_shape",
+            input: { shapeId: "shape:danger", x: 1, y: 2 },
           },
         ],
       },
@@ -111,7 +111,7 @@ describe("streamAndEmitTurn provider boundary", () => {
         stream: { aborted: false, writeSSE },
         ctx: createContext(),
         telemetry: { systemPromptChars: 10, messageCount: 1, toolCount: 1 },
-        allowedToolNames: new Set(["delete_shape"]),
+        allowedToolNames: new Set(["move_shape"]),
         abortSignal: controller.signal,
       }),
     ).rejects.toMatchObject({ name: "AbortError" });

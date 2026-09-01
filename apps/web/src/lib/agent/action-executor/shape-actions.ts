@@ -48,26 +48,6 @@ export async function executeMoveShape(
   }
 }
 
-export async function executeDeleteShape(
-  action: { shapeId: string },
-  editor: Editor,
-): Promise<boolean> {
-  try {
-    const shape = getShapeByAgentId(editor, action.shapeId);
-    if (!shape) {
-      console.warn("[Agent] Shape not found for delete:", action.shapeId);
-      return false;
-    }
-
-    editor.deleteShape(shape.id);
-    await requestCanvasSaveAndWait();
-    return true;
-  } catch (err) {
-    console.warn("[Agent] Failed to delete shape:", err);
-    return false;
-  }
-}
-
 export function executeSelectShape(action: { shapeIds: string[] }, editor: Editor): boolean {
   try {
     // Filter to only valid existing shape IDs

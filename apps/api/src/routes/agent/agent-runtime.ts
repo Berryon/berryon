@@ -17,11 +17,11 @@ import { buildAssistantActionSegments } from "./assistant-action-segments";
 import { type CanvasActionAckResult, waitForCanvasActionAcks } from "./canvas-action-ack-wait";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import type { EmitActionContext, GenerationOverrides, ToolExecutionStatus } from "./emit-action";
+import type { AgentReferenceCandidate } from "./prompt-messages";
 import {
   buildAgentProtocolCorrectionText,
   getAgentProtocolCorrectionLimit,
 } from "./protocol-guard";
-import { inferUpdateScriptMode } from "./required-tool-intent";
 import {
   type SSEStream,
   type TurnResult,
@@ -45,7 +45,7 @@ interface RunAgentRuntimeParams {
   userMessage: string;
   aiService: EmitActionContext["aiService"];
   generationOverrides?: GenerationOverrides;
-  referenceImages?: string[];
+  referenceCatalog?: AgentReferenceCandidate[];
   brandContext?: EmitActionContext["brandContext"];
   brandKitSnapshot?: AgentMessageBrandKitSegment;
   moodboardContext?: EmitActionContext["moodboardContext"];
@@ -66,7 +66,7 @@ export async function runAgentRuntime({
   userMessage,
   aiService,
   generationOverrides,
-  referenceImages,
+  referenceCatalog,
   brandContext,
   brandKitSnapshot,
   moodboardContext,
@@ -123,12 +123,10 @@ export async function runAgentRuntime({
       userMessage,
       toolResultTexts: [],
       generationOverrides,
-      referenceImages,
+      referenceCatalog,
       brandContext,
       moodboardContext,
-      updateScriptMode: inferUpdateScriptMode(userMessage),
       canvasShapeIds: canvasShapeIds ? new Set(canvasShapeIds) : undefined,
-      exclusiveToolName: request.exclusiveToolName,
     };
 
     let pendingToolResults: AgentModelToolResult[] | undefined;

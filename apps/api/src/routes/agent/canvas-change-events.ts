@@ -15,11 +15,6 @@ export function buildCanvasChangePayload(
     return shapeId ? { action: "move", shapeIds: [shapeId], toolCallId: tool.toolUseId } : null;
   }
 
-  if (tool.name === "delete_shape") {
-    const shapeId = getString(tool.input.shapeId);
-    return shapeId ? { action: "delete", shapeIds: [shapeId], toolCallId: tool.toolUseId } : null;
-  }
-
   if (tool.name === "select_shape") {
     const shapeIds = getStringArray(tool.input.shapeIds);
     return shapeIds.length > 0 ? { action: "select", shapeIds, toolCallId: tool.toolUseId } : null;

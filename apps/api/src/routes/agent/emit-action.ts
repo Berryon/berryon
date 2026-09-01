@@ -17,7 +17,6 @@ import {
   groundGenerationIdentityContinuity,
 } from "./protocol-guard";
 import { resolveRelativeMoveInput } from "./relative-placement";
-import { shouldPreserveArrangeShapeSizes } from "./required-tool-intent";
 import type {
   AgentToolHandler,
   EmitActionContext,
@@ -41,7 +40,6 @@ const MODEL_CANVAS_SHAPE_NOT_FOUND = "MODEL_CANVAS_SHAPE_NOT_FOUND";
 const MODEL_CANVAS_ACTION_NO_OP = "MODEL_CANVAS_ACTION_NO_OP";
 const MODEL_CANVAS_RELATION_INVALID = "MODEL_CANVAS_RELATION_INVALID";
 const MODEL_SUPERSEDED_SHAPE = "MODEL_SUPERSEDED_SHAPE";
-const MODEL_CANVAS_SCOPE_VIOLATION = "MODEL_CANVAS_SCOPE_VIOLATION";
 const MODEL_EXACT_LIST_INVALID = "MODEL_EXACT_LIST_INVALID";
 
 type ToolStatusBase = Omit<ToolExecutionStatus, "status" | "error" | "taskId" | "generationTask">;
@@ -249,11 +247,10 @@ export async function prepareToolAction(
     };
   }
 
-  const invariantInput = applyUserToolInvariants(tool.name, trustedInput, ctx);
   const guardedInput =
     tool.name === "move_shape"
-      ? resolveRelativeMoveInput(invariantInput, ctx.canvasContext?.shapes)
-      : invariantInput;
+      ? resolveRelativeMoveInput(trustedInput, ctx.canvasContext?.shapes)
+      : trustedInput;
   if (!guardedInput) {
     return rejectGuardedToolInput({
       baseStatus,
@@ -271,16 +268,6 @@ export async function prepareToolAction(
       ctx,
       errorCode: MODEL_CANVAS_ACTION_NO_OP,
       correction: `[System correction: The previous ${tool.name} input would not move or resize any shape. Make the smallest real position change that resolves the user-approved issue, or answer truthfully that no conforming change is needed. Do not claim the canvas was updated.]`,
-    });
-  }
-  const scopeCorrection = applyExclusiveCanvasScope(tool.name, guardedInput, ctx);
-  if (scopeCorrection) {
-    return rejectGuardedToolInput({
-      baseStatus,
-      tool,
-      ctx,
-      errorCode: MODEL_CANVAS_SCOPE_VIOLATION,
-      correction: scopeCorrection,
     });
   }
   return {
@@ -302,53 +289,8 @@ export async function emitPreparedToolAction(
   return { ...prepared.baseStatus, ...status };
 }
 
-function applyExclusiveCanvasScope(
-  toolName: string,
-  input: Record<string, unknown>,
-  ctx: EmitActionContext,
-): string | undefined {
-  if (!ctx.exclusiveToolName) return undefined;
-  const definition = getAgentToolDefinition(toolName);
-  if (definition?.mutatesCanvas && toolName !== ctx.exclusiveToolName) {
-    return `[System correction: This request authorizes only ${ctx.exclusiveToolName} as a canvas mutation. Use read_canvas to verify the result and retry ${ctx.exclusiveToolName} if needed. Do not mutate unrelated shapes.]`;
-  }
-  if (toolName !== "move_shape" || typeof input.shapeId !== "string") return undefined;
-  const shapeId = normalizeShapeId(input.shapeId);
-  if (ctx.exclusiveShapeId && ctx.exclusiveShapeId !== shapeId) {
-    return `[System correction: This localized correction is already scoped to ${ctx.exclusiveShapeId}. Retry move_shape on that same shape only, or finish truthfully without another mutation. Do not move unrelated shapes.]`;
-  }
-  ctx.exclusiveShapeId = shapeId;
-  return undefined;
-}
-
-function normalizeShapeId(shapeId: string) {
-  return shapeId.startsWith("shape:") ? shapeId : `shape:${shapeId}`;
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
-function applyUserToolInvariants(
-  toolName: string,
-  input: Record<string, unknown>,
-  ctx: EmitActionContext,
-): Record<string, unknown> {
-  if (
-    toolName !== "arrange_shapes" ||
-    !shouldPreserveArrangeShapeSizes(ctx.userMessage ?? "") ||
-    !Array.isArray(input.positions)
-  ) {
-    return input;
-  }
-  return {
-    ...input,
-    positions: input.positions.map((position) => {
-      if (!isRecord(position)) return position;
-      const { w: _width, h: _height, ...unchangedSizePosition } = position;
-      return unchangedSizePosition;
-    }),
-  };
 }
 
 function isNoOpPositionAction(
@@ -437,7 +379,7 @@ function getReferencedShapeIds(toolName: string, input: Record<string, unknown>)
         })
       : [];
   }
-  if (!["move_shape", "delete_shape", "update_script"].includes(toolName)) return [];
+  if (!["move_shape", "update_script"].includes(toolName)) return [];
   const shapeIds = typeof input.shapeId === "string" ? [input.shapeId] : [];
   if (toolName === "move_shape" && isRecord(input.relative)) {
     const referenceShapeIds = input.relative.referenceShapeIds;

@@ -171,15 +171,14 @@ describe("generation tool model preferences", () => {
     });
   });
 
-  it("only supersedes an artifact when the user explicitly requested a revision", async () => {
-    const input = {
+  it("honors the model-selected supersession field without text heuristics", async () => {
+    const baseInput = {
       prompt: "Restrained extension of the current product system",
       aspectRatio: "1:1",
       artifactIntent: "packaging front",
-      supersedesShapeIds: ["shape:product"],
     };
     await handleGenerateImage(
-      { toolUseId: "toolu_packaging", name: "generate_image", input },
+      { toolUseId: "toolu_packaging", name: "generate_image", input: baseInput },
       stream,
       { ...baseContext, userMessage: "再做一张同系列的包装正面。" } as any,
     );
@@ -191,7 +190,11 @@ describe("generation tool model preferences", () => {
       {
         toolUseId: "toolu_revision",
         name: "generate_image",
-        input: { ...input, artifactIntent: "refined final product render" },
+        input: {
+          ...baseInput,
+          artifactIntent: "refined final product render",
+          supersedesShapeIds: ["shape:product"],
+        },
       },
       stream,
       { ...baseContext, userMessage: "请基于当前效果图再精炼一版。" } as any,

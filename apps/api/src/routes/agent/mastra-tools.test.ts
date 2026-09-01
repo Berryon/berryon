@@ -4,10 +4,9 @@ import { createMockServices } from "../../test/mocks";
 import type { EmitActionContext } from "./emit-action";
 import type { ToolRecord } from "./mastra-runtime-result";
 import { buildMastraTools } from "./mastra-tools";
-import type { relativeMoveOnlyInputSchema } from "./tool-definitions";
 import { buildAgentTools } from "./tools";
 
-it("requires relative placement for an exclusive localized move", async () => {
+it("keeps the declared move schema without request-specific overrides", async () => {
   const { aiService } = createMockServices();
   const request: AgentModelSessionRequest = {
     system: [],
@@ -17,7 +16,6 @@ it("requires relative placement for an exclusive localized move", async () => {
     ),
     maxOutputTokens: 128,
     disableParallelToolCalls: false,
-    exclusiveToolName: "move_shape",
   };
   const tools = buildMastraTools({
     request,
@@ -35,10 +33,12 @@ it("requires relative placement for an exclusive localized move", async () => {
     clearRequiredObservationTool: vi.fn(),
     observeCanvasImages: vi.fn(),
   });
-  const inputSchema = tools.move_shape
-    ?.inputSchema as unknown as typeof relativeMoveOnlyInputSchema;
+  const inputSchema = tools.move_shape?.inputSchema as
+    | { safeParse(input: unknown): { success: boolean } }
+    | undefined;
+  if (!inputSchema) throw new Error("Expected move_shape input schema");
 
-  expect(inputSchema.safeParse({ shapeId: "shape:note", x: 1, y: 2 }).success).toBe(false);
+  expect(inputSchema.safeParse({ shapeId: "shape:note", x: 1, y: 2 }).success).toBe(true);
   expect(
     inputSchema.safeParse({
       shapeId: "shape:note",
@@ -58,7 +58,7 @@ it("preserves rejected model input in Mastra tool evidence", async () => {
     system: [],
     initialMessages: [],
     tools: (await buildAgentTools({ includeV2CanvasTools: true })).filter(
-      (tool) => tool.name === "delete_shape",
+      (tool) => tool.name === "move_shape",
     ),
     maxOutputTokens: 128,
     disableParallelToolCalls: false,
@@ -83,11 +83,11 @@ it("preserves rejected model input in Mastra tool evidence", async () => {
     observeCanvasImages: vi.fn(),
   });
 
-  await tools.delete_shape?.execute?.({ shapeId: "shape:missing" }, {
+  await tools.move_shape?.execute?.({ shapeId: "shape:missing", x: 1, y: 2 }, {
     agent: { toolCallId: "call-1" },
   } as never);
   await expect(
-    tools.delete_shape?.execute?.({ shapeId: "shape:missing" }, {
+    tools.move_shape?.execute?.({ shapeId: "shape:missing", x: 1, y: 2 }, {
       agent: { toolCallId: "call-2" },
     } as never),
   ).rejects.toThrow("Agent V2 protocol violation after repeated invalid tool input");
@@ -102,6 +102,59 @@ it("preserves rejected model input in Mastra tool evidence", async () => {
       status: { errorCode: "MODEL_CANVAS_SHAPE_NOT_FOUND" },
     },
   ]);
+});
+
+it("rejects unknown generation reference IDs before creating a paid task", async () => {
+  const { aiService } = createMockServices();
+  const request: AgentModelSessionRequest = {
+    system: [],
+    initialMessages: [],
+    tools: (await buildAgentTools()).filter((tool) => tool.name === "generate_image"),
+    maxOutputTokens: 128,
+    disableParallelToolCalls: false,
+  };
+  const toolRecords: ToolRecord[] = [];
+  const tools = buildMastraTools({
+    request,
+    emitCtx: {
+      aiService,
+      runId: "run-1",
+      userId: "user-1",
+      projectId: "project-1",
+      toolResultTexts: [],
+      referenceCatalog: [
+        {
+          id: "current",
+          url: "https://img.berryon.art/projects/project-1/current.png",
+          label: "current",
+          source: "attached",
+          currentTurn: true,
+        },
+      ],
+    },
+    stream: { aborted: false, writeSSE: vi.fn(async () => undefined) },
+    toolRecords,
+    stop: vi.fn(),
+    clearRequiredTool: vi.fn(),
+    clearRequiredObservationTool: vi.fn(),
+    observeCanvasImages: vi.fn(),
+  });
+
+  const result = await tools.generate_image?.execute?.(
+    {
+      prompt: "Create a product image.",
+      artifactIntent: "independent product hero image",
+      referenceIds: ["missing"],
+    },
+    { agent: { toolCallId: "call-generate" } } as never,
+  );
+
+  expect(result).toContain("reference IDs are unavailable");
+  expect(toolRecords[0]?.status).toMatchObject({
+    status: "error",
+    errorCode: "MODEL_REFERENCE_NOT_FOUND",
+    errorDetails: { unknownReferenceIds: ["missing"] },
+  });
 });
 
 it("returns confirmed post-layout canvas state to the model", async () => {

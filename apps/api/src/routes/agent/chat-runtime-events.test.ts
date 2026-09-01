@@ -86,52 +86,6 @@ function createMockStream() {
   };
 }
 
-function createMockDeleteStream() {
-  return {
-    finalMessage: vi.fn().mockResolvedValue({
-      id: "msg-confirm-delete",
-      type: "message",
-      role: "assistant",
-      model: "claude-sonnet-4-6",
-      content: [
-        { type: "text", text: "<message>I will delete it now.</message>" },
-        {
-          type: "tool_use",
-          id: "toolu_delete",
-          name: "delete_shape",
-          input: { shapeId: "shape:danger" },
-        },
-      ],
-      stop_reason: "tool_use",
-      stop_sequence: null,
-      usage: { input_tokens: 14, output_tokens: 21 },
-      container: null,
-    }),
-    [Symbol.asyncIterator]: async function* () {
-      yield {
-        type: "content_block_delta" as const,
-        index: 0,
-        delta: {
-          type: "text_delta" as const,
-          text: "<message>I will delete it now.</message>",
-        },
-      };
-      yield {
-        type: "content_block_start" as const,
-        index: 1,
-        content_block: { type: "tool_use" as const, id: "toolu_delete", name: "delete_shape" },
-      };
-      yield {
-        type: "content_block_delta" as const,
-        index: 1,
-        delta: { type: "input_json_delta" as const, partial_json: '{"shapeId":"shape:danger"}' },
-      };
-      yield { type: "content_block_stop" as const, index: 1 };
-      yield { type: "message_delta" as const, delta: { stop_reason: "tool_use" } };
-    },
-  };
-}
-
 function createMockVideoStream() {
   return {
     finalMessage: vi.fn().mockResolvedValue({
@@ -376,57 +330,6 @@ describe("Agent chat runtime events", () => {
       message: "Provider disconnected",
       retryable: true,
     });
-  });
-
-  it("executes destructive tools directly", async () => {
-    mockMessagesStream.mockImplementationOnce(() => createMockDeleteStream());
-
-    const app = createTestApp();
-    const res = await app.request("/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        agentEngine: "legacy",
-        projectId,
-        message: "Delete the selected shape",
-        canvasContext: {
-          shapes: [{ id: "shape:danger", type: "image", x: 0, y: 0, w: 200, h: 120 }],
-          selectedShapeIds: ["shape:danger"],
-          viewportBounds: { x: 0, y: 0, w: 1280, h: 720 },
-        },
-      }),
-    });
-
-    expect(res.status).toBe(200);
-    const streamText = await res.text();
-    expect(streamText).toContain("event: action");
-    expect(streamText).toContain('"_type":"delete_shape"');
-
-    const database = getDb();
-    const runs = (await database.execute(sql`
-      SELECT id, status
-      FROM "agent_runs"
-      WHERE project_id = ${projectId} AND user_id = 'test-user-id'
-    `)) as unknown as Array<{ id: string; status: string }>;
-    expect(runs).toHaveLength(1);
-    expect(runs[0].status).toBe("completed");
-
-    const events = (await database.execute(sql`
-      SELECT type, payload
-      FROM "agent_events"
-      WHERE run_id = ${runs[0].id}
-      ORDER BY sequence ASC
-    `)) as unknown as Array<{ type: string; payload: Record<string, unknown> }>;
-
-    const deleteStatus = events.find(
-      (event) => event.type === "tool_status" && event.payload.toolCallId === "toolu_delete",
-    );
-    expect(deleteStatus?.payload).toMatchObject({
-      toolCallId: "toolu_delete",
-      toolName: "delete_shape",
-      status: "dispatched",
-    });
-    expect(events.map((event) => event.type)).not.toContain("canvas_change");
   });
 
   it("records a high-cost generation submission", async () => {

@@ -1,6 +1,5 @@
 import type { AgentSkillMetadata } from "@repo/shared";
 import type { AgentSystemBlock } from "../../lib/agent-model/types";
-import { forbidsMediaGeneration } from "./required-tool-intent";
 import {
   type ProductSkillDefinition,
   getProductSkillDefinition,
@@ -8,7 +7,7 @@ import {
   productSkillRegistry,
 } from "./skill-registry";
 
-type ProductSkillRouteKind = "explicit" | "inferred" | "needs_choice" | "none";
+type ProductSkillRouteKind = "explicit" | "needs_choice" | "none";
 
 export type ProductSkillRouteResult = {
   kind: ProductSkillRouteKind;
@@ -24,10 +23,7 @@ type RouteProductSkillInput = {
   skills?: readonly ProductSkillDefinition[];
 };
 
-const INFERENCE_THRESHOLD = 0.8;
-
 export function routeProductSkill({
-  message,
   selectedSkillId,
   skills = productSkillRegistry,
 }: RouteProductSkillInput): ProductSkillRouteResult {
@@ -41,29 +37,6 @@ export function routeProductSkill({
       confidence: 0,
       candidates: getProductSkillMetadata([...skills]),
       reason: "unknown_selected_skill",
-    };
-  }
-
-  const normalizedMessage = message.toLowerCase();
-  if (forbidsMediaGeneration(normalizedMessage)) {
-    return { kind: "none", confidence: 0, candidates: [] };
-  }
-
-  const scored = skills
-    .map((skill) => ({ skill, confidence: scoreSkill(skill.id, normalizedMessage) }))
-    .sort((a, b) => b.confidence - a.confidence);
-  const best = scored[0];
-  const second = scored[1];
-  if (
-    best &&
-    best.confidence >= INFERENCE_THRESHOLD &&
-    best.confidence - (second?.confidence ?? 0) >= 0.2
-  ) {
-    return {
-      kind: "inferred",
-      confidence: best.confidence,
-      skill: best.skill,
-      candidates: [toMetadata(best.skill)],
     };
   }
 
@@ -82,7 +55,7 @@ export function filterToolsForSkill<T extends { name: string }>(
 export function buildProductSkillSystemBlock(
   routeResult: ProductSkillRouteResult,
 ): AgentSystemBlock | null {
-  if (routeResult.kind !== "explicit" && routeResult.kind !== "inferred") return null;
+  if (routeResult.kind !== "explicit") return null;
   if (!routeResult.skill) return null;
 
   const skill = routeResult.skill;
@@ -109,46 +82,4 @@ function toMetadata(skill: ProductSkillDefinition): AgentSkillMetadata {
   const metadata = getProductSkillMetadata([skill])[0];
   if (!metadata) throw new Error(`Missing Product Skill metadata for ${skill.id}`);
   return metadata;
-}
-
-function scoreSkill(skillId: string, message: string): number {
-  switch (skillId) {
-    case "logo_design":
-      return clampScore(
-        scorePatterns(message, ["logo", "logotype", "wordmark", "标志", "字标", "品牌标识"]),
-      );
-    case "instagram_post":
-      return clampScore(
-        scorePatterns(message, ["instagram", "ins", "ig", "帖子", "post"]) +
-          scorePatterns(message, ["社媒", "发布", "海报"]) * 0.5,
-      );
-    case "cross_platform_adaptation": {
-      const platformMentions = countPatterns(message, [
-        "小红书",
-        "xhs",
-        "rednote",
-        "instagram",
-        "tiktok",
-        "抖音",
-      ]);
-      const platformScore = platformMentions >= 2 ? 0.5 : 0;
-      return clampScore(
-        scorePatterns(message, ["适配", "跨平台", "多平台", "resize", "format"]) + platformScore,
-      );
-    }
-    default:
-      return 0;
-  }
-}
-
-function scorePatterns(message: string, patterns: string[]): number {
-  return countPatterns(message, patterns) * 0.45;
-}
-
-function countPatterns(message: string, patterns: string[]): number {
-  return patterns.filter((pattern) => message.includes(pattern)).length;
-}
-
-function clampScore(score: number): number {
-  return Math.min(0.95, score);
 }

@@ -7,6 +7,7 @@ import type {
   MoodboardContext,
 } from "@repo/shared";
 import type { IAIService } from "../../services/types";
+import type { AgentReferenceCandidate } from "./prompt-messages";
 import type { ToolUseAction } from "./tool-result";
 
 export type GenerationOverrides = AgentGenerationOverrides;
@@ -19,10 +20,9 @@ export interface EmitActionContext {
   userMessage?: string;
   toolResultTexts: ToolResultText[];
   generationOverrides?: GenerationOverrides;
-  referenceImages?: string[];
+  referenceCatalog?: AgentReferenceCandidate[];
   brandContext?: BrandContext;
   moodboardContext?: MoodboardContext;
-  updateScriptMode?: "append";
   canvasShapeIds?: ReadonlySet<string>;
   canvasContext?: AgentContextInput;
   taskSummaries?: AgentTaskSummary[];
@@ -30,8 +30,6 @@ export interface EmitActionContext {
   trustedUserText?: string;
   clearRequiredTool?: (toolName: string) => void;
   beforeCanvasActionDispatch?: (tool: ToolUseAction) => Promise<void>;
-  exclusiveToolName?: string;
-  exclusiveShapeId?: string;
 }
 
 export interface ToolResultText {

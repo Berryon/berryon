@@ -46,6 +46,7 @@ vi.mock("./openai-responses-adapter", () => ({
 import { createAgentModelAdapter, formatAgentModelBaseURLForLogs } from "./factory";
 
 const BASE_ENV = {
+  AGENT_MODEL_PROTOCOL: "anthropic-messages" as const,
   ANTHROPIC_API_KEY: "test-key",
   ANTHROPIC_MODEL: "claude-test",
 };
@@ -101,6 +102,19 @@ describe("createAgentModelAdapter", () => {
     expect(client.timeout).toBe(180_000);
     expect(model).toBe("deepseek-v4-flash-vision-exp");
     expect(provider).toBe("deepseek");
+  });
+
+  it("defaults an unspecified transport to DeepSeek Responses", () => {
+    const adapter = createAgentModelAdapter({
+      ANTHROPIC_MODEL: "claude-test",
+      DEEPSEEK_API_KEY: "deepseek-test-key",
+    });
+
+    expect(adapter.identity).toEqual({
+      provider: "deepseek",
+      protocol: "openai-responses",
+      model: "deepseek-v4-flash-vision-exp",
+    });
   });
 
   it.each([
@@ -173,7 +187,11 @@ describe("createAgentModelAdapter", () => {
 
   it("requires an Anthropic API key for the current protocol transport", () => {
     expect(() =>
-      createAgentModelAdapter({ ANTHROPIC_API_KEY: undefined, ANTHROPIC_MODEL: "claude-test" }),
+      createAgentModelAdapter({
+        AGENT_MODEL_PROTOCOL: "anthropic-messages",
+        ANTHROPIC_API_KEY: undefined,
+        ANTHROPIC_MODEL: "claude-test",
+      }),
     ).toThrow("[Agent Model] ANTHROPIC_API_KEY is required");
     expect(createAnthropicMessagesAdapterMock).not.toHaveBeenCalled();
   });
@@ -193,11 +211,12 @@ describe("createAgentModelAdapter", () => {
     expect(
       formatAgentModelBaseURLForLogs(
         "https://agent-user:agent-password@proxy.example/anthropic/?token=secret#fragment",
+        "anthropic-messages",
       ),
     ).toBe("https://proxy.example/anthropic");
-    expect(formatAgentModelBaseURLForLogs(undefined)).toBe("https://api.anthropic.com");
-    expect(formatAgentModelBaseURLForLogs(undefined, "openai-responses")).toBe(
-      "https://api.deepseek.com",
+    expect(formatAgentModelBaseURLForLogs(undefined, "anthropic-messages")).toBe(
+      "https://api.anthropic.com",
     );
+    expect(formatAgentModelBaseURLForLogs(undefined)).toBe("https://api.deepseek.com");
   });
 });

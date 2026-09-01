@@ -4,12 +4,6 @@ export const chat = {
   sendMessage: "发送消息",
   assistantName: "Berryon Agent",
   betaLabel: "Beta",
-  agentCandidate: {
-    label: "Agent 实验版本",
-    "legacy-minimax": "旧版 · MiniMax",
-    "mastra-minimax": "Mastra · MiniMax",
-    "mastra-deepseek": "Mastra · DeepSeek",
-  },
   composerMode: {
     agent: "Agent",
     generateImage: "生图",

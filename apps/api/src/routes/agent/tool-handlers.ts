@@ -7,7 +7,7 @@ import {
 } from "../../lib/generation-task-service";
 import { resolveAgentImageRequestDefaults } from "./generation-defaults";
 import { resolveAgentImageModel, resolveAgentVideoModel } from "./generation-model-preferences";
-import { shouldPreserveArrangeShapeSizes } from "./required-tool-intent";
+import { resolveSelectedReferenceImages } from "./prompt-messages";
 import type { AgentToolHandler, SSEStream } from "./tool-execution";
 
 async function emitCanvasAction(
@@ -61,9 +61,22 @@ function buildAgentTaskMetadata(
 }
 
 export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) => {
+  const selectedReferences = resolveSelectedReferenceImages(
+    tool.input.referenceIds,
+    ctx.referenceCatalog,
+  );
+  if (selectedReferences.unknownIds.length > 0) {
+    return rejectUnknownReferences(
+      tool,
+      stream,
+      ctx,
+      selectedReferences.unknownIds,
+      "图片生成失败",
+    );
+  }
   const compiled = compileGenerationContext({
     prompt: String(tool.input.prompt || ""),
-    referenceImages: ctx.referenceImages,
+    referenceImages: selectedReferences.images,
     brandContext: ctx.brandContext,
     moodboardContext: ctx.moodboardContext,
     referenceLimit: 14,
@@ -75,10 +88,9 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
   const imageDefaults = resolveAgentImageRequestDefaults(model, aspectRatio, numberOfImages);
   const artifactIntent =
     typeof tool.input.artifactIntent === "string" ? tool.input.artifactIntent : undefined;
-  const supersedesShapeIds =
-    allowsArtifactSupersession(ctx.userMessage) && Array.isArray(tool.input.supersedesShapeIds)
-      ? tool.input.supersedesShapeIds.filter((id): id is string => typeof id === "string")
-      : [];
+  const supersedesShapeIds = Array.isArray(tool.input.supersedesShapeIds)
+    ? tool.input.supersedesShapeIds.filter((id): id is string => typeof id === "string")
+    : [];
   const artifact = artifactIntent ? { intent: artifactIntent, supersedesShapeIds } : undefined;
 
   try {
@@ -162,14 +174,20 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
   }
 };
 
-function allowsArtifactSupersession(userMessage: string | undefined) {
-  if (!userMessage) return false;
-  return /(?:精炼|修订|重做|替换|取代|迭代|改.{0,8}(?:一版|这版|当前版本|原图)|基于.{0,24}(?:再|新).{0,8}版)|\b(?:refine|revise|replace|redo|rework|iterate|new version|another version|updated version)\b/i.test(
-    userMessage,
-  );
-}
-
 export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) => {
+  const selectedReferences = resolveSelectedReferenceImages(
+    tool.input.referenceIds,
+    ctx.referenceCatalog,
+  );
+  if (selectedReferences.unknownIds.length > 0) {
+    return rejectUnknownReferences(
+      tool,
+      stream,
+      ctx,
+      selectedReferences.unknownIds,
+      "视频生成失败",
+    );
+  }
   const model = resolveAgentVideoModel(tool.input.modelId, ctx.generationOverrides);
   const aspectRatio = String(tool.input.aspectRatio || "16:9");
   const duration = Number(tool.input.duration || 5);
@@ -177,7 +195,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
   const maxReferenceImages = modelConfig.maxReferenceImages ?? 1;
   const compiled = compileGenerationContext({
     prompt: String(tool.input.prompt || ""),
-    referenceImages: ctx.referenceImages,
+    referenceImages: selectedReferences.images,
     brandContext: ctx.brandContext,
     moodboardContext: ctx.moodboardContext,
     referenceLimit: maxReferenceImages,
@@ -255,6 +273,31 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
   }
 };
 
+async function rejectUnknownReferences(
+  tool: Parameters<AgentToolHandler>[0],
+  stream: SSEStream,
+  ctx: Parameters<AgentToolHandler>[2],
+  unknownReferenceIds: string[],
+  label: string,
+) {
+  const message = "One or more reference IDs are unavailable for this project";
+  await emitActionStatus(stream, tool.name, label, "error", {
+    error: message,
+    errorCode: "MODEL_REFERENCE_NOT_FOUND",
+    errorDetails: { unknownReferenceIds },
+  });
+  ctx.toolResultTexts.push({
+    toolCallId: tool.toolUseId,
+    text: `[${tool.name}] Error: ${message}. Choose exact IDs from the current reference catalog or omit referenceIds.`,
+  });
+  return {
+    status: "error" as const,
+    error: message,
+    errorCode: "MODEL_REFERENCE_NOT_FOUND",
+    errorDetails: { unknownReferenceIds },
+  };
+}
+
 export const handleCreateScript: AgentToolHandler = async (tool, stream, ctx) => {
   const shapeId = `shape:${randomUUID()}`;
   await emitCanvasAction(
@@ -293,7 +336,7 @@ export const handleCreateScript: AgentToolHandler = async (tool, stream, ctx) =>
 };
 
 export const handleUpdateScript: AgentToolHandler = async (tool, stream, ctx) => {
-  const append = ctx.updateScriptMode === "append" || tool.input.mode === "append";
+  const append = tool.input.mode === "append";
   await emitCanvasAction(
     stream,
     {
@@ -342,24 +385,6 @@ export const handleMoveShape: AgentToolHandler = async (tool, stream, ctx) => {
   return { status: "dispatched" };
 };
 
-export const handleDeleteShape: AgentToolHandler = async (tool, stream, ctx) => {
-  await emitCanvasAction(
-    stream,
-    {
-      _type: "delete_shape",
-      shapeId: String(tool.input.shapeId || ""),
-    },
-    ctx,
-    tool,
-  );
-  await emitActionStatus(stream, "delete_shape", "删除元素", "dispatched");
-  ctx.toolResultTexts.push({
-    toolCallId: tool.toolUseId,
-    text: `Dispatched deletion of shape ${tool.input.shapeId} to the canvas client`,
-  });
-  return { status: "dispatched" };
-};
-
 export const handleSelectShape: AgentToolHandler = async (tool, stream, ctx) => {
   await emitCanvasAction(
     stream,
@@ -385,7 +410,7 @@ export const handleArrangeShapes: AgentToolHandler = async (tool, stream, ctx) =
       _type: "arrange_shapes",
       layout: String(tool.input.layout || "grid"),
       gap: tool.input.gap != null ? Number(tool.input.gap) : undefined,
-      fitContent: !shouldPreserveArrangeShapeSizes(ctx.userMessage ?? ""),
+      fitContent: true,
       includeSuperseded: tool.input.includeSuperseded === true,
       positions: (tool.input.positions as unknown[]) || [],
     },

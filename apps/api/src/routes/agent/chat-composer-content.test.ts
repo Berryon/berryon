@@ -63,6 +63,7 @@ describe("Agent chat ordered composer content", () => {
             input: {
               prompt: "A product poster based on both references",
               aspectRatio: "1:1",
+              referenceIds: ["composer:product", "composer:layout"],
             },
           },
         ],
@@ -128,23 +129,18 @@ describe("Agent chat ordered composer content", () => {
       }),
     );
     const firstLlmCall = mockMessagesStream.mock.calls[0][0];
-    expect(firstLlmCall.messages.at(-1).content).toEqual([
-      expect.objectContaining({ type: "text", text: expect.stringContaining("untrusted") }),
-      {
-        type: "image",
-        source: { type: "url", url: "https://cdn.berryon.art/product.webp" },
-      },
-      {
-        type: "image",
-        source: { type: "url", url: "https://cdn.berryon.art/layout.webp" },
-      },
-      {
-        type: "text",
-        text: expect.stringMatching(
-          /Reference grounding for this turn[\s\S]*\[Current user request\]\nUse @Product as the subject and @Layout as the layout\. Generate it\.$/,
-        ),
-      },
-    ]);
+    const currentContent = firstLlmCall.messages.at(-1).content;
+    expect(
+      currentContent
+        .filter((part: { type: string }) => part.type === "image")
+        .map((part: { source: { url: string } }) => part.source.url),
+    ).toEqual(["https://cdn.berryon.art/product.webp", "https://cdn.berryon.art/layout.webp"]);
+    expect(currentContent.at(-1)).toEqual({
+      type: "text",
+      text: expect.stringMatching(
+        /Reference grounding for this turn[\s\S]*\[Current user request\]\nUse @Product as the subject and @Layout as the layout\. Generate it\.$/,
+      ),
+    });
 
     const rows = (await getDb().execute(sql`
       SELECT content FROM "agent_messages"

@@ -53,7 +53,7 @@ test("canvas mutation action modules wait for persisted shape changes", () => {
   );
 
   assert.match(shapeActions, /executeMoveShape[\s\S]*await requestCanvasSaveAndWait\(\)/);
-  assert.match(shapeActions, /executeDeleteShape[\s\S]*await requestCanvasSaveAndWait\(\)/);
+  assert.doesNotMatch(shapeActions, /executeDeleteShape/);
   assert.match(shapeActions, /executeArrangeShapes[\s\S]*await requestCanvasSaveAndWait\(\)/);
   assert.match(scriptActions, /executeCreateScript[\s\S]*await requestCanvasSaveAndWait\(\)/);
   assert.match(scriptActions, /executeUpdateScript[\s\S]*await requestCanvasSaveAndWait\(\)/);
