@@ -6,29 +6,16 @@ import test from "node:test";
 const pricingSource = readFileSync(resolve(import.meta.dirname, "./pricing.tsx"), "utf8");
 
 test("pricing presents subscriptions and credit packs as separate tabbed purchase modes", () => {
-  assert.match(
-    pricingSource,
-    /import \{ openSubscriptionDialog \} from "@\/stores\/use-subscription-store";/,
-  );
-  assert.match(
-    pricingSource,
-    /import \{ openRechargeDialog \} from "@\/stores\/use-recharge-store";/,
-  );
-  assert.match(pricingSource, /Tabs defaultValue="subscription"/);
+  assert.match(pricingSource, /import \{ SubscriptionPricingContent \}/);
+  assert.match(pricingSource, /import \{ RechargePricingContent \}/);
+  assert.match(pricingSource, /useState<PricingTab>\("subscription"\)/);
   assert.match(pricingSource, /TabsTrigger value="subscription"/);
   assert.match(pricingSource, /TabsTrigger value="credits"/);
-  assert.match(pricingSource, /<SubscriptionPlanChooser/);
-  assert.match(pricingSource, /selectedProPlanId=\{selectedProPlanId\}/);
-  assert.match(pricingSource, /openSubscriptionDialog\(\{ planId: plan\.id, billingInterval \}\)/);
-  assert.match(pricingSource, /onClick=\{\(\) => openRechargeDialog\(\)\}/);
-  assert.match(pricingSource, /public:pricingPage\.creditSection\.cta/);
-  assert.match(pricingSource, /pkg\.listPrice/);
-  assert.match(pricingSource, /pkg\.price/);
-  assert.match(pricingSource, /public:pricingPage\.badges\.earlyBird/);
-  assert.doesNotMatch(pricingSource, /disabled/);
-  assert.doesNotMatch(pricingSource, /common:actions\.comingSoon/);
-  assert.doesNotMatch(pricingSource, /common:subscription\.features\.premiumModels/);
-  assert.doesNotMatch(pricingSource, /formatCurrency\(monthlyPrice/);
-  assert.doesNotMatch(pricingSource, /api\.api\.checkout/);
-  assert.doesNotMatch(pricingSource, /window\.location\.replace\(data\.checkoutUrl\)/);
+  assert.match(
+    pricingSource,
+    /<SubscriptionPricingContent onOpenRecharge=\{\(\) => setTab\("credits"\)\} \/>/,
+  );
+  assert.match(pricingSource, /<RechargePricingContent/);
+  assert.match(pricingSource, /onOpenSubscription=\{\(\) => setTab\("subscription"\)\}/);
+  assert.doesNotMatch(pricingSource, /openSubscriptionDialog|openRechargeDialog/);
 });

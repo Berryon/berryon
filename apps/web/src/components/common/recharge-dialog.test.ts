@@ -24,7 +24,7 @@ test("recharge dialog places payment methods first in FAQ", () => {
 
 test("recharge dialog does not fetch private user data while signed out", () => {
   assert.match(dialogSource, /useSession/);
-  assert.match(dialogSource, /enabled: isOpen && isAuthenticated/);
+  assert.match(dialogSource, /enabled: isActive && isAuthenticated/);
 });
 
 test("recharge dialog launches credit checkout from package buttons", () => {

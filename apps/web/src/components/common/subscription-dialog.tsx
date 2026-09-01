@@ -22,6 +22,44 @@ type PaidSubscriptionPlan = BerryonSubscriptionPlan;
 
 export function SubscriptionDialog() {
   const { isOpen, close, preferredPlanId, preferredBillingInterval } = useSubscriptionStore();
+  const { t } = useTranslation("common");
+  const handleOpenRecharge = () => {
+    close();
+    openRechargeDialog();
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
+      <DialogContent
+        className="max-h-[94vh] w-[calc(100vw-1rem)] max-w-[1240px] overflow-hidden border-white/10 bg-[#050506] p-0 text-foreground shadow-[0_44px_140px_rgba(0,0,0,0.76)] sm:w-[min(98vw,1240px)] sm:max-w-[1240px]"
+        style={{ zIndex: 600 }}
+        srTitle={t("subscription.title")}
+        srDescription={t("subscription.subtitle")}
+      >
+        <SubscriptionPricingContent
+          preferredPlanId={preferredPlanId}
+          preferredBillingInterval={preferredBillingInterval}
+          onBeforeNavigate={close}
+          onOpenRecharge={handleOpenRecharge}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type SubscriptionPricingContentProps = {
+  preferredPlanId?: BerryonSubscriptionPlan["id"];
+  preferredBillingInterval?: SubscriptionBillingInterval;
+  onBeforeNavigate?: () => void;
+  onOpenRecharge: () => void;
+};
+
+export function SubscriptionPricingContent({
+  preferredPlanId = DEFAULT_PRO_CAPACITY_PLAN_ID,
+  preferredBillingInterval = "monthly",
+  onBeforeNavigate,
+  onOpenRecharge,
+}: SubscriptionPricingContentProps) {
   const { data: session } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
@@ -35,17 +73,11 @@ export function SubscriptionDialog() {
   const [checkoutPlanId, setCheckoutPlanId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isOpen) return;
     setBillingInterval(preferredBillingInterval);
     if (isProCapacityPlanId(preferredPlanId)) {
       setSelectedProPlanId(preferredPlanId);
     }
-  }, [isOpen, preferredBillingInterval, preferredPlanId]);
-
-  const handleOpenRecharge = () => {
-    close();
-    openRechargeDialog();
-  };
+  }, [preferredBillingInterval, preferredPlanId]);
 
   const handleStartSubscription = async (plan: PaidSubscriptionPlan) => {
     if (checkoutPlanId) return;
@@ -55,7 +87,7 @@ export function SubscriptionDialog() {
         location.pathname === ROUTES.LOGIN
           ? { pathname: ROUTES.HOME, search: "", hash: "" }
           : location;
-      close();
+      onBeforeNavigate?.();
       navigate(ROUTES.LOGIN, { state: { from: loginReturnLocation } });
       return;
     }
@@ -82,57 +114,46 @@ export function SubscriptionDialog() {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
-      <DialogContent
-        className="max-h-[94vh] w-[calc(100vw-1rem)] max-w-[1240px] overflow-hidden border-white/10 bg-[#050506] p-0 text-foreground shadow-[0_44px_140px_rgba(0,0,0,0.76)] sm:w-[min(98vw,1240px)] sm:max-w-[1240px]"
-        style={{ zIndex: 600 }}
-        srTitle={t("subscription.title")}
-        srDescription={t("subscription.subtitle")}
-      >
-        <div
-          className="max-h-[94vh] overflow-y-auto"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0.012) 24%, rgba(5,5,6,1) 58%), #050506",
-          }}
-        >
-          <div className="space-y-8 px-5 pt-5 pb-6 sm:px-8 sm:pt-6 lg:px-10">
-            <section aria-label={t("subscription.sections.plans.title")}>
-              <SubscriptionPlanChooser
-                billingInterval={billingInterval}
-                selectedProPlanId={selectedProPlanId}
-                onBillingIntervalChange={setBillingInterval}
-                onProPlanChange={setSelectedProPlanId}
-                onPaidCta={handleStartSubscription}
-                checkoutPlanId={checkoutPlanId}
-              />
-            </section>
-            <section className="space-y-4">
-              <SectionHeading
-                eyebrow={t("subscription.sections.planMatrix.eyebrow")}
-                title={t("subscription.sections.planMatrix.title")}
-                subtitle={t("subscription.sections.planMatrix.subtitle")}
-              />
-              <PlanMatrix language={language} billingInterval={billingInterval} />
-            </section>
-            <SubscriptionFaq />
-          </div>
+    <div
+      className="overflow-hidden rounded-2xl border border-white/10 bg-[#050506] text-foreground"
+      style={{
+        background:
+          "linear-gradient(180deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0.012) 24%, rgba(5,5,6,1) 58%), #050506",
+      }}
+    >
+      <div className="space-y-8 px-5 pt-5 pb-6 sm:px-8 sm:pt-6 lg:px-10">
+        <section aria-label={t("subscription.sections.plans.title")}>
+          <SubscriptionPlanChooser
+            billingInterval={billingInterval}
+            selectedProPlanId={selectedProPlanId}
+            onBillingIntervalChange={setBillingInterval}
+            onProPlanChange={setSelectedProPlanId}
+            onPaidCta={handleStartSubscription}
+            checkoutPlanId={checkoutPlanId}
+          />
+        </section>
+        <section className="space-y-4">
+          <SectionHeading
+            eyebrow={t("subscription.sections.planMatrix.eyebrow")}
+            title={t("subscription.sections.planMatrix.title")}
+            subtitle={t("subscription.sections.planMatrix.subtitle")}
+          />
+          <PlanMatrix language={language} billingInterval={billingInterval} />
+        </section>
+        <SubscriptionFaq />
+      </div>
 
-          <footer className="flex flex-col gap-3 border-t border-white/10 bg-black/20 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
-            <p className="text-xs leading-relaxed text-foreground/50">
-              {t("subscription.footerNote")}
-            </p>
-            <button
-              type="button"
-              onClick={handleOpenRecharge}
-              className="inline-flex min-h-9 items-center justify-center px-1 text-sm font-medium text-blue-400 underline decoration-blue-400/55 underline-offset-4 transition-colors hover:text-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {t("subscription.topUpCta")}
-            </button>
-          </footer>
-        </div>
-      </DialogContent>
-    </Dialog>
+      <footer className="flex flex-col gap-3 border-t border-white/10 bg-black/20 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
+        <p className="text-xs leading-relaxed text-foreground/50">{t("subscription.footerNote")}</p>
+        <button
+          type="button"
+          onClick={onOpenRecharge}
+          className="inline-flex min-h-9 items-center justify-center px-1 text-sm font-medium text-blue-400 underline decoration-blue-400/55 underline-offset-4 transition-colors hover:text-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {t("subscription.topUpCta")}
+        </button>
+      </footer>
+    </div>
   );
 }
 

@@ -4,13 +4,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
@@ -42,6 +36,46 @@ const FAQ_KEYS = [
 
 export function RechargeDialog() {
   const { isOpen, reason, close } = useRechargeStore();
+  const { t } = useTranslation("common");
+  const handleOpenSubscription = () => {
+    close();
+    openSubscriptionDialog();
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
+      <DialogContent
+        style={{ zIndex: 600 }}
+        className={cn(
+          "max-h-[92vh] overflow-y-auto border-border/60 bg-card p-0 sm:max-w-4xl",
+          "[background:radial-gradient(120%_60%_at_50%_-10%,hsl(var(--primary)/0.04),transparent_70%),hsl(var(--card))]",
+        )}
+        srTitle={t("recharge.title")}
+        srDescription={t("recharge.subtitle")}
+      >
+        <RechargePricingContent
+          reason={reason}
+          onBeforeNavigate={close}
+          onOpenSubscription={handleOpenSubscription}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type RechargePricingContentProps = {
+  isActive?: boolean;
+  reason?: string;
+  onBeforeNavigate?: () => void;
+  onOpenSubscription: () => void;
+};
+
+export function RechargePricingContent({
+  isActive = true,
+  reason,
+  onBeforeNavigate,
+  onOpenSubscription,
+}: RechargePricingContentProps) {
   const { t, i18n } = useTranslation(["common", "public"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const { data: session } = useSession();
@@ -59,17 +93,12 @@ export function RechargeDialog() {
       if (!json.success) throw new Error(json.error?.message);
       return json.data;
     },
-    enabled: isOpen && isAuthenticated,
+    enabled: isActive && isAuthenticated,
   });
 
   useEffect(() => {
-    if (!isOpen) setCheckoutPackageId(null);
-  }, [isOpen]);
-
-  const handleOpenSubscription = () => {
-    close();
-    openSubscriptionDialog();
-  };
+    if (!isActive) setCheckoutPackageId(null);
+  }, [isActive]);
 
   const handlePurchasePackage = async (pkg: CreditPackage) => {
     if (checkoutPackageId) return;
@@ -79,7 +108,7 @@ export function RechargeDialog() {
         location.pathname === ROUTES.LOGIN
           ? { pathname: ROUTES.HOME, search: "", hash: "" }
           : location;
-      close();
+      onBeforeNavigate?.();
       navigate(ROUTES.LOGIN, { state: { from: loginReturnLocation } });
       return;
     }
@@ -105,106 +134,95 @@ export function RechargeDialog() {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
-      <DialogContent
-        style={{ zIndex: 600 }}
-        className={cn(
-          "max-h-[92vh] overflow-y-auto border-border/60 bg-card p-0 sm:max-w-4xl",
-          // Subtle ambient glow at the top of the dialog
-          "[background:radial-gradient(120%_60%_at_50%_-10%,hsl(var(--primary)/0.04),transparent_70%),hsl(var(--card))]",
-        )}
-      >
-        <DialogHeader className="space-y-0 px-7 pt-7 pb-5 sm:px-8">
-          <div className="flex items-start justify-between gap-6">
-            <div>
+    <div>
+      <header className="space-y-0 px-7 pt-7 pb-5 sm:px-8">
+        <div className="flex items-start justify-between gap-6">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+              {t("common:recharge.eyebrow")}
+            </p>
+            <h2 className="mt-2 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+              {isInsufficient ? t("common:recharge.titleInsufficient") : t("common:recharge.title")}
+            </h2>
+            <p className="mt-3 max-w-lg text-sm leading-6 text-muted-foreground">
+              {isInsufficient
+                ? t("common:recharge.subtitleInsufficient")
+                : t("common:recharge.subtitle")}
+            </p>
+          </div>
+          {userData?.credits != null && (
+            <div className="shrink-0 text-right">
               <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                {t("common:recharge.eyebrow")}
+                {t("common:recharge.balanceLabel")}
               </p>
-              <DialogTitle className="mt-2 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-                {isInsufficient
-                  ? t("common:recharge.titleInsufficient")
-                  : t("common:recharge.title")}
-              </DialogTitle>
-              <DialogDescription className="mt-3 max-w-lg text-sm leading-6 text-muted-foreground">
-                {isInsufficient
-                  ? t("common:recharge.subtitleInsufficient")
-                  : t("common:recharge.subtitle")}
-              </DialogDescription>
-            </div>
-            {userData?.credits != null && (
-              <div className="shrink-0 text-right">
-                <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                  {t("common:recharge.balanceLabel")}
-                </p>
-                <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-primary">
-                  {formatCount(userData.credits, language)}
-                </p>
-                <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                  {t("common:recharge.balanceUnit")}
-                </p>
-              </div>
-            )}
-          </div>
-        </DialogHeader>
-
-        <SubscriptionRecommendation onClick={handleOpenSubscription} />
-
-        <section className="px-7 pt-6 sm:px-8">
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-foreground/85">
-                {t("common:recharge.packagesTitle")}
-              </h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {t("common:recharge.packagesDescription")}
+              <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-primary">
+                {formatCount(userData.credits, language)}
+              </p>
+              <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                {t("common:recharge.balanceUnit")}
               </p>
             </div>
+          )}
+        </div>
+      </header>
+
+      <SubscriptionRecommendation onClick={onOpenSubscription} />
+
+      <section className="px-7 pt-6 sm:px-8">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground/85">
+              {t("common:recharge.packagesTitle")}
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("common:recharge.packagesDescription")}
+            </p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {CREDIT_PACKAGES.map((pkg) => (
-              <PackageCard
-                key={pkg.id}
-                pkg={pkg}
-                language={language}
-                checkoutPackageId={checkoutPackageId}
-                onPurchase={handlePurchasePackage}
-              />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {CREDIT_PACKAGES.map((pkg) => (
+            <PackageCard
+              key={pkg.id}
+              pkg={pkg}
+              language={language}
+              checkoutPackageId={checkoutPackageId}
+              onPurchase={handlePurchasePackage}
+            />
+          ))}
+        </div>
+      </section>
+
+      <RechargeTrustStrip />
+
+      <section className="mx-7 mt-5 mb-7 rounded-xl border border-border sm:mx-8">
+        <header className="flex items-center justify-between px-5 py-3">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+            {t("common:recharge.faqTitle")}
+          </p>
+          <p className="text-[10px] text-muted-foreground/70">
+            {t("common:recharge.faqExpandHint")}
+          </p>
+        </header>
+        <div className="border-t border-border">
+          <Accordion type="single" collapsible className="w-full">
+            {FAQ_KEYS.map((key) => (
+              <AccordionItem
+                key={key}
+                value={key}
+                className="border-b border-border last:border-b-0"
+              >
+                <AccordionTrigger className="px-5 py-3 text-xs hover:no-underline data-[state=open]:bg-muted/30">
+                  {t(`common:recharge.faq.${key}Q`)}
+                </AccordionTrigger>
+                <AccordionContent className="max-w-2xl px-5 pb-3 text-xs leading-relaxed text-muted-foreground">
+                  {t(`common:recharge.faq.${key}A`)}
+                </AccordionContent>
+              </AccordionItem>
             ))}
-          </div>
-        </section>
-
-        <RechargeTrustStrip />
-
-        <section className="mx-7 mt-5 mb-7 rounded-xl border border-border sm:mx-8">
-          <header className="flex items-center justify-between px-5 py-3">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-              {t("common:recharge.faqTitle")}
-            </p>
-            <p className="text-[10px] text-muted-foreground/70">
-              {t("common:recharge.faqExpandHint")}
-            </p>
-          </header>
-          <div className="border-t border-border">
-            <Accordion type="single" collapsible className="w-full">
-              {FAQ_KEYS.map((key) => (
-                <AccordionItem
-                  key={key}
-                  value={key}
-                  className="border-b border-border last:border-b-0"
-                >
-                  <AccordionTrigger className="px-5 py-3 text-xs hover:no-underline data-[state=open]:bg-muted/30">
-                    {t(`common:recharge.faq.${key}Q`)}
-                  </AccordionTrigger>
-                  <AccordionContent className="max-w-2xl px-5 pb-3 text-xs leading-relaxed text-muted-foreground">
-                    {t(`common:recharge.faq.${key}A`)}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </div>
-        </section>
-      </DialogContent>
-    </Dialog>
+          </Accordion>
+        </div>
+      </section>
+    </div>
   );
 }
 
