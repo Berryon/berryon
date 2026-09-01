@@ -139,7 +139,7 @@ export async function copyR2Object(sourceKey: string, destinationKey: string): P
 
   const command = new CopyObjectCommand({
     Bucket: config.bucketName,
-    CopySource: `${config.bucketName}/${sourceKey}`,
+    CopySource: `${resolveR2Bucket(sourceKey)}/${sourceKey}`,
     Key: destinationKey,
   });
 
@@ -320,12 +320,14 @@ export async function readR2Object(key: string): Promise<string | null> {
 }
 
 /**
- * Choose the R2 bucket for a key. Agent diagnostic logs live in a dedicated
- * bucket (AGENT_LOG_R2_BUCKET, falling back to R2_BUCKET) so they stay out of
- * the media bucket; everything else uses the default bucket.
+ * Choose the R2 bucket for a key. Workflow generation results and agent
+ * diagnostic logs can live outside the API's default media bucket.
  */
 export function resolveR2Bucket(key: string): string {
   const config = getR2Config();
+  if (key.startsWith("generation-results/")) {
+    return process.env.GENERATION_MEDIA_R2_BUCKET || "berryon-medias";
+  }
   if (key.startsWith("agent-logs/")) {
     return process.env.AGENT_LOG_R2_BUCKET || config.bucketName;
   }

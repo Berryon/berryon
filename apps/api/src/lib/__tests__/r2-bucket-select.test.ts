@@ -5,6 +5,7 @@ const originalEnv = { ...process.env };
 
 beforeEach(() => {
   process.env.R2_BUCKET = "berryon-images";
+  process.env.GENERATION_MEDIA_R2_BUCKET = "berryon-medias";
   process.env.AGENT_LOG_R2_BUCKET = "berryon-agent-logs";
 });
 
@@ -13,6 +14,10 @@ afterEach(() => {
 });
 
 describe("resolveR2Bucket", () => {
+  it("routes Workflow generation results to the generation media bucket", () => {
+    expect(resolveR2Bucket("generation-results/task/attempt/0")).toBe("berryon-medias");
+  });
+
   it("routes agent-logs keys to the dedicated agent-log bucket", () => {
     expect(resolveR2Bucket("agent-logs/dev/run.json")).toBe("berryon-agent-logs");
   });
@@ -22,7 +27,7 @@ describe("resolveR2Bucket", () => {
     expect(resolveR2Bucket("agent-logs/dev/run.json")).toBe("berryon-images");
   });
 
-  it("keeps non-agent keys on the default bucket", () => {
+  it("keeps other keys on the default bucket", () => {
     expect(resolveR2Bucket("assets/abc.png")).toBe("berryon-images");
   });
 });

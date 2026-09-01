@@ -119,6 +119,7 @@ const envSchema = z
     R2_SECRET_ACCESS_KEY: z.string().optional(),
     R2_BUCKET: z.string().default("berryon-medias"),
     R2_CDN_DOMAIN: z.string().default("img.berryon.art"),
+    GENERATION_MEDIA_R2_BUCKET: z.string().default("berryon-medias"),
     // Generation/payment runtime migration. The default preserves the standalone Worker.
     GENERATION_EXECUTION_ENGINE: z
       .enum(["legacy_worker", "cloudflare_workflow", "canary"])
