@@ -4,7 +4,7 @@ import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
 import { cn } from "@/lib/utils";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import {
-  ArrowsOutIcon,
+  ArrowsOutSimpleIcon,
   CaretRightIcon,
   CheckCircleIcon,
   CircleNotchIcon,
@@ -257,7 +257,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
                   className="h-8 w-8 rounded-lg border border-border/70 bg-background/85 text-foreground shadow-md backdrop-blur hover:bg-accent"
                   onClick={() => setPreviewMediaId(result.mediaId)}
                 >
-                  <ArrowsOutIcon className="h-4 w-4" />
+                  <ArrowsOutSimpleIcon className="h-4 w-4" />
                 </Button>
                 <Button
                   type="button"
