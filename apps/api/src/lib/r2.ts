@@ -253,16 +253,39 @@ export async function existsInR2(key: string): Promise<boolean> {
 /**
  * Generate a unique key for an image
  */
-export function generateImageKey(_userId: string, projectId: string): string {
-  const timestamp = Date.now();
-  const random = Math.random().toString(36).substring(2, 8);
-  return `projects/${projectId}/images/${timestamp}-${random}.png`;
+const IMAGE_EXT_BY_MIME: Record<string, string> = {
+  "image/avif": "avif",
+  "image/gif": "gif",
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+function imageExtension(contentType: string): string {
+  const extension = IMAGE_EXT_BY_MIME[contentType.toLowerCase()];
+  if (!extension) {
+    throw new Error(`Unsupported image content type: ${contentType}`);
+  }
+  return extension;
 }
 
-export function generateProjectlessImageKey(userId: string, taskId: string): string {
+export function generateImageKey(_userId: string, projectId: string, contentType: string): string {
   const timestamp = Date.now();
   const random = Math.random().toString(36).substring(2, 8);
-  return `users/${userId}/marketing-tools/${taskId}/images/${timestamp}-${random}.png`;
+  return `projects/${projectId}/images/${timestamp}-${random}.${imageExtension(contentType)}`;
+}
+
+export function generateProjectlessImageKey(
+  userId: string,
+  taskId: string,
+  contentType: string,
+): string {
+  const timestamp = Date.now();
+  const random = Math.random().toString(36).substring(2, 8);
+  return `users/${userId}/marketing-tools/${taskId}/images/${timestamp}-${random}.${imageExtension(
+    contentType,
+  )}`;
 }
 
 /**

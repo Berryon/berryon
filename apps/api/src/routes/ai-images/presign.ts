@@ -78,7 +78,7 @@ const presignRoute = new Hono()
     }
 
     // Generate R2 key
-    const key = r2Service.generateImageKey(session.user.id, projectId);
+    const key = r2Service.generateImageKey(session.user.id, projectId, contentType);
 
     try {
       const result = await r2Service.generatePresignedUploadUrl(

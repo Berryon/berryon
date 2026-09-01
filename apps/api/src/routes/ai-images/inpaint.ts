@@ -77,7 +77,7 @@ const inpaintRoute = new Hono().post("/", zValidator("json", inpaintImageSchema)
   }
 
   // Upload to R2
-  const imageKey = r2Service.generateImageKey(session.user.id, projectId);
+  const imageKey = r2Service.generateImageKey(session.user.id, projectId, inpaintResult.mimeType);
   let uploadResult: UploadResult;
 
   try {

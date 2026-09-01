@@ -12,7 +12,13 @@ import type {
   RemoveBackgroundResult,
 } from "../lib/generation-types";
 import type { UpscaleImageParams, UpscaleImageResult } from "../lib/generation-types";
-import type { PresignedUploadResult, UploadOptions, UploadResult } from "../lib/r2";
+import {
+  type PresignedUploadResult,
+  type UploadOptions,
+  type UploadResult,
+  generateImageKey,
+  generateProjectlessImageKey,
+} from "../lib/r2";
 import type { IAIService, IR2Service } from "../services/types";
 import { DEFAULT_MOCK_DECOMPOSE_RESULT } from "./mock-fixtures";
 
@@ -372,16 +378,12 @@ export class MockR2Service implements IR2Service {
     }
   }
 
-  generateImageKey(userId: string, projectId: string): string {
-    const timestamp = Date.now();
-    const random = Math.random().toString(36).substring(2, 8);
-    return `projects/${projectId}/images/${timestamp}-${random}.png`;
+  generateImageKey(userId: string, projectId: string, contentType: string): string {
+    return generateImageKey(userId, projectId, contentType);
   }
 
-  generateProjectlessImageKey(userId: string, taskId: string): string {
-    const timestamp = Date.now();
-    const random = Math.random().toString(36).substring(2, 8);
-    return `users/${userId}/marketing-tools/${taskId}/images/${timestamp}-${random}.png`;
+  generateProjectlessImageKey(userId: string, taskId: string, contentType: string): string {
+    return generateProjectlessImageKey(userId, taskId, contentType);
   }
 
   generateUploadedVideoKey(userId: string, projectId: string, contentType: string): string {

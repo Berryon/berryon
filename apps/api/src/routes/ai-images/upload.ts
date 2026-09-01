@@ -159,7 +159,7 @@ const uploadRoute = new Hono().post("/", zValidator("form", uploadImageSchema), 
   }
 
   // Generate R2 key and upload
-  const imageKey = r2Service.generateImageKey(session.user.id, projectId);
+  const imageKey = r2Service.generateImageKey(session.user.id, projectId, file.type);
 
   let uploadResult: UploadResult;
   try {

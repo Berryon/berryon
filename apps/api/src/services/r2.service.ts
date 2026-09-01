@@ -33,12 +33,12 @@ export class R2Service implements IR2Service {
     return deleteFromR2(key);
   }
 
-  generateImageKey(userId: string, projectId: string): string {
-    return generateImageKey(userId, projectId);
+  generateImageKey(userId: string, projectId: string, contentType: string): string {
+    return generateImageKey(userId, projectId, contentType);
   }
 
-  generateProjectlessImageKey(userId: string, taskId: string): string {
-    return generateProjectlessImageKey(userId, taskId);
+  generateProjectlessImageKey(userId: string, taskId: string, contentType: string): string {
+    return generateProjectlessImageKey(userId, taskId, contentType);
   }
 
   generateUploadedVideoKey(userId: string, projectId: string, contentType: string): string {

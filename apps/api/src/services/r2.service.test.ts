@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { MockR2Service } from "../test/mocks";
+import { R2Service } from "./r2.service";
 
 describe("MockR2Service", () => {
   it("should upload a file successfully", async () => {
@@ -78,13 +79,20 @@ describe("MockR2Service", () => {
   it("should generate unique image keys", () => {
     const service = new MockR2Service();
 
-    const key1 = service.generateImageKey("user-1", "project-1");
-    const key2 = service.generateImageKey("user-1", "project-1");
+    const key1 = service.generateImageKey("user-1", "project-1", "image/png");
+    const key2 = service.generateImageKey("user-1", "project-1", "image/png");
 
     expect(key1).toMatch(/^projects\/project-1\/images\/\d+-[a-z0-9]+\.png$/);
     expect(key2).toMatch(/^projects\/project-1\/images\/\d+-[a-z0-9]+\.png$/);
     // Keys should be different due to timestamp and random suffix
     expect(key1).not.toBe(key2);
+  });
+
+  it("should match image key extensions to their content type", () => {
+    const service = new R2Service();
+
+    expect(service.generateImageKey("user-1", "project-1", "image/jpeg")).toMatch(/\.jpg$/);
+    expect(service.generateImageKey("user-1", "project-1", "image/png")).toMatch(/\.png$/);
   });
 
   it("should report configured status", () => {

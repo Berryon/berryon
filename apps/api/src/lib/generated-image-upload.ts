@@ -36,8 +36,8 @@ export async function uploadGeneratedImages(
       const results = await Promise.allSettled(
         batch.map(async (image) => {
           const key = task.projectId
-            ? r2Service.generateImageKey(task.userId, task.projectId)
-            : r2Service.generateProjectlessImageKey(task.userId, task.id);
+            ? r2Service.generateImageKey(task.userId, task.projectId, image.mimeType)
+            : r2Service.generateProjectlessImageKey(task.userId, task.id, image.mimeType);
           const upload = await r2Service.upload({
             key,
             data: image.imageData,

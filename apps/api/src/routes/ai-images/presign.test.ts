@@ -70,7 +70,7 @@ describe("Presigned Upload Routes", () => {
   });
 
   describe("POST /presign", () => {
-    it("should return presigned URL for valid request", async () => {
+    it("should return a JPEG presigned URL with a matching extension", async () => {
       const mockR2 = new MockR2Service();
       const { app } = createTestApp(mockR2);
 
@@ -79,8 +79,8 @@ describe("Presigned Upload Routes", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: testProject.id,
-          filename: "test-image.png",
-          contentType: "image/png",
+          filename: "test-image.jpg",
+          contentType: "image/jpeg",
           fileSize: 1024 * 1024, // 1MB
           width: 800,
           height: 600,
@@ -95,6 +95,7 @@ describe("Presigned Upload Routes", () => {
         expect(json.data.uploadUrl).toBeDefined();
         expect(json.data.cdnUrl).toBeDefined();
         expect(json.data.key).toContain(`projects/${testProject.id}/images/`);
+        expect(json.data.key).toMatch(/\.jpg$/);
         expect(json.data.expiresIn).toBeGreaterThan(0);
       }
     });
