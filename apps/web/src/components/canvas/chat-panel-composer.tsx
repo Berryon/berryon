@@ -337,12 +337,6 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
   }, [canvasEditor, insertReferences]);
 
   useEffect(() => {
-    if (!canvasEditor || disabled) return;
-    const frame = window.requestAnimationFrame(() => composerEditorRef.current?.focus("end"));
-    return () => window.cancelAnimationFrame(frame);
-  }, [canvasEditor, disabled]);
-
-  useEffect(() => {
     if (!draftStorageKey) return;
     const savedDraft = window.localStorage.getItem(draftStorageKey);
     if (savedDraft) setComposerDraft(savedDraft);

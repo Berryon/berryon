@@ -289,6 +289,7 @@ export function TldrawCanvas({
       editorRef.current = editor;
       useAgentStore.getState().setEditor(editor);
       editor.user.updateUserPreferences(getDefaultCanvasUserPreferences(resolvedTheme));
+      editor.getContainer().focus();
 
       const unsubscribeChanges = editor.store.listen(
         () => {

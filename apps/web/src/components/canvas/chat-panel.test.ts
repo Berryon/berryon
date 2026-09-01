@@ -430,12 +430,19 @@ test("chat panel hydrates Agent Runtime v2 events when a project is open", () =>
 
 test("chat panel releases tldraw focus and keeps clipboard events inside chat", () => {
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel.tsx"), "utf8");
+  const composerSource = readFileSync(
+    resolve(import.meta.dirname, "chat-panel-composer.tsx"),
+    "utf8",
+  );
+  const canvasSource = readFileSync(resolve(import.meta.dirname, "tldraw-canvas.tsx"), "utf8");
 
   assert.match(source, /editorRef\?\.blur\(\)/);
   assert.match(source, /onCopy=\{stopPanelEventPropagation\}/);
   assert.match(source, /onCut=\{stopPanelEventPropagation\}/);
   assert.match(source, /onPaste=\{stopPanelEventPropagation\}/);
   assert.match(source, /onDragStart=\{stopPanelEventPropagation\}/);
+  assert.doesNotMatch(composerSource, /composerEditorRef\.current\?\.focus\("end"\)/);
+  assert.match(canvasSource, /editor\.getContainer\(\)\.focus\(\)/);
 });
 
 test("chat panel mode-aware empty state keeps Product Skills out of starter scenarios", () => {
