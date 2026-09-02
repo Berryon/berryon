@@ -102,10 +102,6 @@ export function buildCanvasReadResult(
       missingShapeIds.push(requestedId);
       continue;
     }
-    if (!includeSuperseded && readString(shape.props?.supersededByShapeId)) {
-      filteredShapeIds.push(requestedId);
-      continue;
-    }
     const taskId = readString(shape.props?.generationTaskId);
     shapes.push({
       ...readShapeTextWindow(shape, textOffset, textLimit),

@@ -78,7 +78,7 @@ describe("canvas harness", () => {
     expect(result).not.toHaveProperty("viewportBounds");
   });
 
-  it("omits superseded shapes unless the user explicitly asks for history", () => {
+  it("returns explicitly requested superseded shapes while keeping them out of the default index", () => {
     const canvas = {
       shapes: [
         {
@@ -98,12 +98,19 @@ describe("canvas harness", () => {
 
     const current = buildCanvasReadResult(canvas, [], ["shape:old", "shape:final"]);
     expect(current).toMatchObject({
-      shapes: [{ id: "shape:final" }],
+      shapes: [{ id: "shape:old" }, { id: "shape:final" }],
       missingShapeIds: [],
-      filteredShapeIds: ["shape:old"],
+      filteredShapeIds: [],
     });
-    expect(JSON.stringify(current.shapes)).not.toContain("superseded");
-    expect(buildCanvasReadResult(canvas, [], ["shape:old"], true)).toMatchObject({
+    expect(buildCanvasReadResult(canvas, [], undefined)).toMatchObject({
+      mode: "index",
+      shapes: [{ id: "shape:final" }],
+    });
+    expect(buildCanvasReadResult(canvas, [], undefined, true)).toMatchObject({
+      mode: "index",
+      shapes: [{ id: "shape:old" }, { id: "shape:final" }],
+    });
+    expect(buildCanvasReadResult(canvas, [], ["shape:old"])).toMatchObject({
       shapes: [{ id: "shape:old" }],
       missingShapeIds: [],
       filteredShapeIds: [],

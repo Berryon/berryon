@@ -368,7 +368,7 @@ export const agentV2ToolDefinitions: AgentToolDefinition[] = [
         .boolean()
         .optional()
         .describe(
-          "Set true for a complete inventory of the visible canvas or when the user asks to inspect history, iterations, or comparisons. Otherwise superseded shapes are omitted.",
+          "When shapeIds is omitted, set true to include superseded shapes in the canvas index. Exact shapeIds are always returned when they exist.",
         ),
       textOffset: z
         .number()
