@@ -20,6 +20,22 @@ function resetAgentStore(): void {
 const fakeEditor = {} as Parameters<typeof processSSEEvent>[1];
 const noOpExecuteAction = () => true;
 
+test("processSSEEvent requests clearance only when generation is reached", async () => {
+  let requested = 0;
+
+  await processSSEEvent(
+    'event: generation_clearance_required\ndata: {"toolName":"generate_image"}',
+    fakeEditor,
+    {
+      requestGenerationClearance: async () => {
+        requested += 1;
+      },
+    },
+  );
+
+  assert.equal(requested, 1);
+});
+
 test("postCanvasActionAck retries transient failures before acknowledging success", async () => {
   const originalFetch = globalThis.fetch;
   let attempts = 0;

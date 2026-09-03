@@ -12,15 +12,21 @@ const canvasTopBarSource = readFileSync(
   resolve(import.meta.dirname, "../canvas/canvas-top-bar.tsx"),
   "utf8",
 );
+const agentClientSource = readFileSync(
+  resolve(import.meta.dirname, "../../lib/agent/agent-client.ts"),
+  "utf8",
+);
 const userRouteSource = readFileSync(
   resolve(import.meta.dirname, "../../../../api/src/routes/user.ts"),
   "utf8",
 );
 
-test("admin generation uses persistent pre-clearance instead of a token per command", () => {
+test("admin generation reuses server-side clearance instead of a token per command", () => {
   assert.match(widgetSource, /appearance: "interaction-only"/);
   assert.doesNotMatch(widgetSource, /setTimeout|verification timed out/);
   assert.match(widgetSource, /generationClearancePromise/);
+  assert.match(widgetSource, /generationClearanceExpiresAt/);
+  assert.match(widgetSource, /fetchGenerationClearanceExpiry/);
   assert.match(widgetSource, /\/api\/turnstile\/generation/);
   assert.match(widgetSource, /left-1\/2 top-1\/2/);
   assert.match(generationHeadersSource, /env\.VITE_TURNSTILE_SITE_KEY/);
@@ -33,10 +39,15 @@ test("admin generation uses persistent pre-clearance instead of a token per comm
   assert.match(canvasTopBarSource, /preloadGenerationTurnstile/);
   assert.doesNotMatch(generationHeadersSource, /CF-Turnstile-Response/);
   assert.doesNotMatch(generationHeadersSource, /generation-tickets|Generation-Ticket/);
+  assert.doesNotMatch(agentClientSource, /generationCommandHeaders/);
+  assert.match(agentClientSource, /requestGenerationClearance/);
 });
 
 test("successful generation verification removes the Turnstile widget", () => {
-  assert.match(widgetSource, /verified = true;\s*cleanup\(\);\s*resolve\(\)/);
+  assert.match(
+    widgetSource,
+    /verified = true;\s*generationClearanceExpiresAt = expiresAt;\s*cleanup\(\);\s*resolve\(\)/,
+  );
 });
 
 test("a failed Turnstile script load can be retried", () => {
@@ -57,7 +68,10 @@ test("successful generation verification removes its temporary widget", () => {
     widgetSource.indexOf('"expired-callback"', successStart),
   );
 
-  assert.match(successSource, /verified = true;\s*cleanup\(\);\s*resolve\(\);/);
+  assert.match(
+    successSource,
+    /verified = true;\s*generationClearanceExpiresAt = expiresAt;\s*cleanup\(\);\s*resolve\(\);/,
+  );
 });
 
 test("reset and unmount reject a pending Turnstile execution", () => {

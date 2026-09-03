@@ -33,5 +33,6 @@ export interface RunMastraAgentRuntimeParams {
   enableCanvasHarness?: boolean;
   contextBudget?: ContextBudgetTelemetry;
   waitForCanvasActionAcknowledgements?: boolean;
+  ensureGenerationClearance?: EmitActionContext["ensureGenerationClearance"];
   timeoutMs?: number;
 }

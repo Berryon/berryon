@@ -93,7 +93,7 @@ export const blockedIps = pgTable("blocked_ips", {
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-// Legacy table retained to avoid a destructive rollback of the applied migration.
+// Stores reusable, session-bound generation clearance.
 export const generationTickets = pgTable(
   "generation_tickets",
   {

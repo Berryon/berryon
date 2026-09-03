@@ -7,6 +7,8 @@ const TURNSTILE_SCRIPT_ID = "cloudflare-turnstile-script";
 
 let turnstileScriptPromise: Promise<void> | null = null;
 let generationClearancePromise: Promise<void> | null = null;
+let generationClearanceExpiresAt = 0;
+const GENERATION_CLEARANCE_EXPIRY_BUFFER_MS = 5_000;
 
 type TurnstileRenderOptions = {
   sitekey: string;
@@ -102,6 +104,28 @@ export function preloadGenerationTurnstile() {
   return loadTurnstileScript();
 }
 
+type GenerationClearanceResponse = {
+  success?: boolean;
+  data?: {
+    active?: boolean;
+    expiresAt?: string | null;
+  };
+};
+
+function readGenerationClearanceExpiry(payload: GenerationClearanceResponse): number {
+  if (!payload.success || !payload.data?.active || !payload.data.expiresAt) return 0;
+  const expiresAt = Date.parse(payload.data.expiresAt);
+  return Number.isFinite(expiresAt) ? expiresAt : 0;
+}
+
+async function fetchGenerationClearanceExpiry(apiUrl: string) {
+  const response = await fetch(new URL("/api/turnstile/generation", apiUrl), {
+    credentials: "include",
+  });
+  if (!response.ok) throw new Error("Generation verification status failed");
+  return readGenerationClearanceExpiry((await response.json()) as GenerationClearanceResponse);
+}
+
 async function verifyGenerationToken(apiUrl: string, token: string) {
   const response = await fetch(new URL("/api/turnstile/generation", apiUrl), {
     method: "POST",
@@ -109,6 +133,11 @@ async function verifyGenerationToken(apiUrl: string, token: string) {
     headers: { "CF-Turnstile-Response": token },
   });
   if (!response.ok) throw new Error("Turnstile verification failed");
+  const expiresAt = readGenerationClearanceExpiry(
+    (await response.json()) as GenerationClearanceResponse,
+  );
+  if (!expiresAt) throw new Error("Generation verification failed");
+  return expiresAt;
 }
 
 async function createGenerationClearance(siteKey: string, apiUrl: string) {
@@ -131,7 +160,6 @@ async function createGenerationClearance(siteKey: string, apiUrl: string) {
     };
     const fail = (message: string) => {
       cleanup();
-      generationClearancePromise = null;
       reject(new Error(message));
     };
 
@@ -143,9 +171,10 @@ async function createGenerationClearance(siteKey: string, apiUrl: string) {
       appearance: "interaction-only",
       callback: (token) => {
         void verifyGenerationToken(apiUrl, token)
-          .then(() => {
+          .then((expiresAt) => {
             if (!verified) {
               verified = true;
+              generationClearanceExpiresAt = expiresAt;
               cleanup();
               resolve();
             }
@@ -161,10 +190,20 @@ async function createGenerationClearance(siteKey: string, apiUrl: string) {
 }
 
 export function ensureGenerationTurnstileClearance(siteKey: string, apiUrl: string) {
+  if (Date.now() + GENERATION_CLEARANCE_EXPIRY_BUFFER_MS < generationClearanceExpiresAt) {
+    return Promise.resolve();
+  }
+
   if (!generationClearancePromise) {
-    generationClearancePromise = createGenerationClearance(siteKey, apiUrl).catch((error) => {
+    generationClearancePromise = (async () => {
+      const serverExpiresAt = await fetchGenerationClearanceExpiry(apiUrl);
+      if (Date.now() + GENERATION_CLEARANCE_EXPIRY_BUFFER_MS < serverExpiresAt) {
+        generationClearanceExpiresAt = serverExpiresAt;
+        return;
+      }
+      await createGenerationClearance(siteKey, apiUrl);
+    })().finally(() => {
       generationClearancePromise = null;
-      throw error;
     });
   }
   return generationClearancePromise;

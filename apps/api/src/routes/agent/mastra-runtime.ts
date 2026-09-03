@@ -58,6 +58,7 @@ export async function runMastraAgentRuntime({
   enableCanvasHarness = false,
   contextBudget,
   waitForCanvasActionAcknowledgements = false,
+  ensureGenerationClearance,
   timeoutMs = 120_000,
 }: RunMastraAgentRuntimeParams): Promise<void> {
   const startedAt = new Date().toISOString();
@@ -118,6 +119,7 @@ export async function runMastraAgentRuntime({
     trustedUserText,
     clearRequiredTool,
     beforeCanvasActionDispatch: canvasDispatch.beforeDispatch,
+    ensureGenerationClearance,
   };
   try {
     if (brandKitSnapshot) {

@@ -52,6 +52,7 @@ interface RunAgentRuntimeParams {
   canvasShapeIds?: string[];
   contextBudget?: ContextBudgetTelemetry;
   waitForCanvasActionAcknowledgements?: boolean;
+  ensureGenerationClearance?: EmitActionContext["ensureGenerationClearance"];
   timeoutMs?: number;
 }
 
@@ -73,6 +74,7 @@ export async function runAgentRuntime({
   canvasShapeIds,
   contextBudget,
   waitForCanvasActionAcknowledgements = false,
+  ensureGenerationClearance,
   timeoutMs = DEFAULT_RUNTIME_TIMEOUT_MS,
 }: RunAgentRuntimeParams): Promise<void> {
   const sessionId = projectId;
@@ -127,6 +129,7 @@ export async function runAgentRuntime({
       brandContext,
       moodboardContext,
       canvasShapeIds: canvasShapeIds ? new Set(canvasShapeIds) : undefined,
+      ensureGenerationClearance,
     };
 
     let pendingToolResults: AgentModelToolResult[] | undefined;

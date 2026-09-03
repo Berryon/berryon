@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { type GenerationTaskMetadata, getVideoModelConfig } from "@repo/shared";
+import { ERROR_CODES, type GenerationTaskMetadata, getVideoModelConfig } from "@repo/shared";
 import { compileGenerationContext } from "../../lib/generation-context-compiler";
 import {
   GenerationTaskSubmissionError,
@@ -60,6 +60,38 @@ function buildAgentTaskMetadata(
   };
 }
 
+async function requireAgentGenerationClearance(
+  tool: Parameters<AgentToolHandler>[0],
+  stream: SSEStream,
+  ctx: Parameters<AgentToolHandler>[2],
+  label: string,
+) {
+  if (!ctx.ensureGenerationClearance) return null;
+
+  const allowed = await ctx.ensureGenerationClearance(() =>
+    stream.writeSSE({
+      event: "generation_clearance_required",
+      data: JSON.stringify({ toolName: tool.name }),
+    }),
+  );
+  if (allowed) return null;
+
+  const error = "Generation verification timed out";
+  await emitActionStatus(stream, tool.name, label, "error", {
+    error,
+    errorCode: ERROR_CODES.GENERATION_CLEARANCE_REQUIRED,
+  });
+  ctx.toolResultTexts.push({
+    toolCallId: tool.toolUseId,
+    text: `[${tool.name}] Error: ${error}`,
+  });
+  return {
+    status: "error" as const,
+    error,
+    errorCode: ERROR_CODES.GENERATION_CLEARANCE_REQUIRED,
+  };
+}
+
 export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) => {
   const selectedReferences = resolveSelectedReferenceImages(
     tool.input.referenceIds,
@@ -74,6 +106,9 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       "图片生成失败",
     );
   }
+  const clearanceError = await requireAgentGenerationClearance(tool, stream, ctx, "图片生成失败");
+  if (clearanceError) return clearanceError;
+
   const compiled = compileGenerationContext({
     prompt: String(tool.input.prompt || ""),
     referenceImages: selectedReferences.images,
@@ -188,6 +223,9 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
       "视频生成失败",
     );
   }
+  const clearanceError = await requireAgentGenerationClearance(tool, stream, ctx, "视频生成失败");
+  if (clearanceError) return clearanceError;
+
   const model = resolveAgentVideoModel(tool.input.modelId, ctx.generationOverrides);
   const aspectRatio = String(tool.input.aspectRatio || "16:9");
   const duration = Number(tool.input.duration || 5);

@@ -36,6 +36,7 @@ export interface CanvasActionAck {
 interface ProcessSSEEventOptions {
   executeCanvasAction?: ExecuteCanvasAction;
   request?: { projectId: string; requestId: string };
+  requestGenerationClearance?: () => Promise<void>;
 }
 
 export async function processSSEEvent(
@@ -81,6 +82,10 @@ export async function processSSEEvent(
       } catch {
         // Skip malformed data
       }
+      break;
+    }
+    case "generation_clearance_required": {
+      await options.requestGenerationClearance?.();
       break;
     }
     case "text_segment_start": {

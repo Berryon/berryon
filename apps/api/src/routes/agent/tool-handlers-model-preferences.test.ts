@@ -171,6 +171,48 @@ describe("generation tool model preferences", () => {
     });
   });
 
+  it("waits for generation clearance before submitting an Agent task", async () => {
+    const ensureGenerationClearance = vi.fn(async (notifyRequired: () => Promise<void>) => {
+      await notifyRequired();
+      return true;
+    });
+
+    await handleGenerateImage(
+      {
+        toolUseId: "toolu_clearance",
+        name: "generate_image",
+        input: { prompt: "Verified image", aspectRatio: "1:1" },
+      },
+      stream,
+      { ...baseContext, ensureGenerationClearance } as any,
+    );
+
+    expect(ensureGenerationClearance).toHaveBeenCalledOnce();
+    expect(stream.writeSSE).toHaveBeenCalledWith({
+      event: "generation_clearance_required",
+      data: JSON.stringify({ toolName: "generate_image" }),
+    });
+    expect(mockSubmitGenerationTask).toHaveBeenCalledOnce();
+  });
+
+  it("does not submit an Agent task when generation clearance fails", async () => {
+    const result = await handleGenerateImage(
+      {
+        toolUseId: "toolu_no_clearance",
+        name: "generate_image",
+        input: { prompt: "Blocked image", aspectRatio: "1:1" },
+      },
+      stream,
+      { ...baseContext, ensureGenerationClearance: vi.fn().mockResolvedValue(false) } as any,
+    );
+
+    expect(result).toMatchObject({
+      status: "error",
+      errorCode: "GENERATION_CLEARANCE_REQUIRED",
+    });
+    expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
+  });
+
   it("honors the model-selected supersession field without text heuristics", async () => {
     const baseInput = {
       prompt: "Restrained extension of the current product system",

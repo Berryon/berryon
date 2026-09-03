@@ -9,11 +9,12 @@ describe("Turnstile rollback switch", () => {
     expect(source).toMatch(/requiresSignupVerification =\s+env\.TURNSTILE_ENABLED/);
   });
 
-  it("validates generation once before Cloudflare pre-clearance protects API commands", () => {
-    expect(source).toContain(
-      'baseApp.post("/api/turnstile/generation", requireTurnstile("generation", true)',
-    );
-    expect(source).not.toContain("const generationTurnstileRoutes =");
-    expect(source).toContain("const marketingGenerationTurnstileRoutes");
+  it("enforces reusable generation clearance at app and marketing generation routes", () => {
+    expect(source).toContain('.route("/api/turnstile/generation", generationClearanceRoute)');
+    expect(source).toContain("const appGenerationClearanceRoutes");
+    expect(source).toContain('requireGenerationClearance("app-canary")');
+    expect(source).toContain("const marketingGenerationClearanceRoutes");
+    expect(source).toContain('requireGenerationClearance("marketing")');
+    expect(source).not.toContain("marketingGenerationTurnstileRoutes");
   });
 });

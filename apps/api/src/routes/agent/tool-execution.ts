@@ -30,6 +30,7 @@ export interface EmitActionContext {
   trustedUserText?: string;
   clearRequiredTool?: (toolName: string) => void;
   beforeCanvasActionDispatch?: (tool: ToolUseAction) => Promise<void>;
+  ensureGenerationClearance?: (notifyRequired: () => Promise<void>) => Promise<boolean>;
 }
 
 export interface ToolResultText {

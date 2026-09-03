@@ -5,8 +5,8 @@
  * Supports message_delta (streaming text) and action (canvas operations) events
  */
 
+import { ensureGenerationTurnstileClearance } from "@/components/auth/turnstile-widget";
 import { env } from "@/env";
-import { generationCommandHeaders } from "@/lib/generation-command-headers";
 import { useAgentStore } from "@/stores/use-agent-store";
 import type { AgentComposerSegment, AgentMessageSegment } from "@repo/shared";
 import type { Editor } from "tldraw";
@@ -67,7 +67,6 @@ export async function sendAgentMessage({
       headers: {
         "Content-Type": "application/json",
         "X-Agent-Canvas-Action-Ack": "wait",
-        ...(await generationCommandHeaders()),
       },
       credentials: "include",
       signal: abortController.signal,
@@ -94,6 +93,7 @@ export async function sendAgentMessage({
     await parseSSEStream(response.body, abortController.signal, editor, { projectId, requestId });
     return true;
   } catch (err) {
+    abortController.abort();
     if (!store.isActiveRequest(projectId, requestId)) return false;
     if (err instanceof DOMException && err.name === "AbortError") {
       // Request was intentionally aborted, not an error
@@ -162,6 +162,8 @@ async function parseSSEStream(
         const ack = await processSSEEvent(event, editor, {
           executeCanvasAction: executeAction,
           request,
+          requestGenerationClearance: () =>
+            ensureGenerationTurnstileClearance(env.VITE_TURNSTILE_SITE_KEY, env.VITE_API_URL),
         });
         if (ack) await postCanvasActionAck(ack);
       }
@@ -172,6 +174,8 @@ async function parseSSEStream(
       const ack = await processSSEEvent(buffer, editor, {
         executeCanvasAction: executeAction,
         request,
+        requestGenerationClearance: () =>
+          ensureGenerationTurnstileClearance(env.VITE_TURNSTILE_SITE_KEY, env.VITE_API_URL),
       });
       if (ack) await postCanvasActionAck(ack);
     }

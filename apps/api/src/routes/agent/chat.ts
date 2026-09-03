@@ -25,11 +25,16 @@ import { env } from "../../env";
 import { createAgentModelAdapter } from "../../lib/agent-model/factory";
 import type { AgentModelAdapter } from "../../lib/agent-model/types";
 import { buildBrandContextForAgent, readBrandBrief } from "../../lib/brand-brief-store";
+import {
+  getGenerationClearanceExpiry,
+  waitForGenerationClearance,
+} from "../../lib/generation-clearance-service";
 import { appLogger } from "../../lib/logger";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
 import { AGENT_CHAT_LIMIT, checkRateLimit, getAgentChatRateLimitKey } from "../../lib/rate-limit";
 import { errors } from "../../lib/response";
+import { needsGenerationClearance } from "../../middleware/generation-clearance";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { type AgentRequestSnapshotRef, storeAgentRequestSnapshot } from "./agent-log-store";
 import { writeSessionLog } from "./agent-logger";
@@ -420,6 +425,20 @@ chatRoute.post("/", async (c) => {
     enableCanvasHarness: Boolean(mastraModel),
     contextBudget,
     waitForCanvasActionAcknowledgements: c.req.header("X-Agent-Canvas-Action-Ack") === "wait",
+    ensureGenerationClearance: needsGenerationClearance(session, "app-canary")
+      ? async (notifyRequired: () => Promise<void>) => {
+          const clearance = {
+            userId: session.user.id,
+            sessionId: session.session.id,
+          };
+          if (await getGenerationClearanceExpiry(clearance)) return true;
+          await notifyRequired();
+          return waitForGenerationClearance({
+            ...clearance,
+            signal: c.req.raw.signal,
+          });
+        }
+      : undefined,
   };
   return streamSSE(c, (stream) => {
     if (mastraModel) {

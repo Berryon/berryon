@@ -10,17 +10,17 @@ import { checkDatabaseHealth, closeDatabase } from "./db";
 import { env } from "./env";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT, getClientIp } from "./lib/rate-limit";
-import { errors, ok } from "./lib/response";
+import { errors } from "./lib/response";
 import {
   SIGNUP_REWARD_EVENT_COOKIE,
   consumeValidPendingSignupRewardEvent,
 } from "./lib/reward-event-service";
 import { createAuthAdminGuard } from "./middleware/auth-admin";
+import { requireGenerationClearance } from "./middleware/generation-clearance";
 import { rejectBlockedIp } from "./middleware/ip-block";
 import { ipRateLimit } from "./middleware/rate-limit";
 import { requestLogging } from "./middleware/request-logging";
 import { servicesMiddleware } from "./middleware/services";
-import { requireTurnstile } from "./middleware/turnstile";
 import adminRoute from "./routes/admin";
 import adminShowcaseRoute from "./routes/admin-showcase";
 import agentRoute from "./routes/agent/index";
@@ -32,6 +32,7 @@ import checkoutRoute from "./routes/checkout";
 import devRoute from "./routes/dev";
 import exploreRoute from "./routes/explore";
 import feedbackRoute from "./routes/feedback";
+import generationClearanceRoute from "./routes/generation-clearance";
 import generationTasksRoute from "./routes/generation-tasks";
 import marketingToolsRoute from "./routes/marketing-tools";
 import moodboardsRoute from "./routes/moodboards";
@@ -183,19 +184,32 @@ baseApp.on(["POST", "GET"], "/api/auth/*", (c) => {
 // Inject services into context for dependency injection
 baseApp.use("*", servicesMiddleware());
 
-baseApp.post("/api/turnstile/generation", requireTurnstile("generation", true), (c) =>
-  ok(c, { verified: true }),
-);
+const appGenerationClearanceRoutes = [
+  "/api/ai-images/decompose",
+  "/api/ai-images/edit-video",
+  "/api/ai-images/expand",
+  "/api/ai-images/generate",
+  "/api/ai-images/inpaint",
+  "/api/ai-images/remove-background",
+  "/api/ai-images/upscale",
+  "/api/ai-images/video",
+  "/api/generation-tasks/retry",
+  "/api/generation-tasks/submit",
+] as const;
 
-const marketingGenerationTurnstileRoutes = [
+for (const path of appGenerationClearanceRoutes) {
+  baseApp.use(path, requireGenerationClearance("app-canary"));
+}
+
+const marketingGenerationClearanceRoutes = [
   "/api/marketing-tools/generate",
   "/api/marketing-tools/layerize",
   "/api/marketing-tools/remove-background",
   "/api/marketing-tools/upscale",
 ] as const;
 
-for (const path of marketingGenerationTurnstileRoutes) {
-  baseApp.use(path, requireTurnstile("generation"));
+for (const path of marketingGenerationClearanceRoutes) {
+  baseApp.use(path, requireGenerationClearance("marketing"));
 }
 
 /**
@@ -230,6 +244,7 @@ const app = baseApp
   .route("/api/ai-videos", aiVideosRoute)
   .route("/api/marketing-tools", marketingToolsRoute)
   .route("/api/brand-briefs", brandBriefsRoute)
+  .route("/api/turnstile/generation", generationClearanceRoute)
   .route("/api/generation-tasks", generationTasksRoute)
   .route("/api/checkout", checkoutRoute)
   .route("/api/dev", devRoute)

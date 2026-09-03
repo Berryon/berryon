@@ -1,0 +1,102 @@
+import { createHash } from "node:crypto";
+import { and, eq, gt, lt } from "drizzle-orm";
+import { db } from "../db";
+import { generationTickets } from "../db/schema";
+
+export const GENERATION_CLEARANCE_TTL_MS = 15 * 60 * 1000;
+const GENERATION_CLEARANCE_ACTION = "generation-clearance";
+const GENERATION_CLEARANCE_PAYLOAD_HASH = "reusable";
+
+function clearanceKey(sessionId: string): string {
+  return createHash("sha256").update(`generation-clearance:${sessionId}`).digest("hex");
+}
+
+export async function grantGenerationClearance(input: {
+  userId: string;
+  sessionId: string;
+  now?: Date;
+}) {
+  const now = input.now ?? new Date();
+  const expiresAt = new Date(now.getTime() + GENERATION_CLEARANCE_TTL_MS);
+  const tokenHash = clearanceKey(input.sessionId);
+
+  await db.transaction(async (tx) => {
+    await tx.delete(generationTickets).where(lt(generationTickets.expiresAt, now));
+    await tx
+      .insert(generationTickets)
+      .values({
+        tokenHash,
+        userId: input.userId,
+        sessionId: input.sessionId,
+        action: GENERATION_CLEARANCE_ACTION,
+        payloadHash: GENERATION_CLEARANCE_PAYLOAD_HASH,
+        expiresAt,
+      })
+      .onConflictDoUpdate({
+        target: generationTickets.tokenHash,
+        set: {
+          userId: input.userId,
+          action: GENERATION_CLEARANCE_ACTION,
+          payloadHash: GENERATION_CLEARANCE_PAYLOAD_HASH,
+          expiresAt,
+          createdAt: now,
+        },
+      });
+  });
+
+  return expiresAt;
+}
+
+export async function getGenerationClearanceExpiry(input: {
+  userId: string;
+  sessionId: string;
+  now?: Date;
+}): Promise<Date | null> {
+  const [clearance] = await db
+    .select({ expiresAt: generationTickets.expiresAt })
+    .from(generationTickets)
+    .where(
+      and(
+        eq(generationTickets.tokenHash, clearanceKey(input.sessionId)),
+        eq(generationTickets.userId, input.userId),
+        eq(generationTickets.sessionId, input.sessionId),
+        eq(generationTickets.action, GENERATION_CLEARANCE_ACTION),
+        gt(generationTickets.expiresAt, input.now ?? new Date()),
+      ),
+    )
+    .limit(1);
+
+  return clearance?.expiresAt ?? null;
+}
+
+export async function waitForGenerationClearance(input: {
+  userId: string;
+  sessionId: string;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}): Promise<boolean> {
+  const deadline = Date.now() + (input.timeoutMs ?? 90_000);
+
+  while (!input.signal?.aborted && Date.now() < deadline) {
+    if (await getGenerationClearanceExpiry(input)) return true;
+    await wait(250, input.signal);
+  }
+
+  return false;
+}
+
+function wait(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const finish = () => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    };
+    const onAbort = () => {
+      clearTimeout(timer);
+      finish();
+    };
+    const timer = setTimeout(finish, ms);
+    timer.unref?.();
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
