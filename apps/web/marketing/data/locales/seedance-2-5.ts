@@ -7,6 +7,12 @@ type Faq = {
   answer: string;
 };
 
+export const SEEDANCE_25_OFFICIAL_VIDEO =
+  "https://lf3-static.bytednsdoc.com/obj/eden-cn/lapzild-tss/ljhwZthlaukjlkulzlp/user-upload/4xfa4ms8egv8p.mp4";
+export const SEEDANCE_25_OFFICIAL_POSTER = "/spreads/real/seedance-2-5-official-one-take.webp";
+export const SEEDANCE_20_BERRYON_VIDEO = "/spreads/real/cinematic-motion-test.mp4";
+export const SEEDANCE_20_BERRYON_POSTER = "/spreads/real/seedance-2-0-berryon.webp";
+
 export type Seedance25Copy = {
   seoTitle: string;
   seoDescription: string;
@@ -15,13 +21,14 @@ export type Seedance25Copy = {
   lede: string;
   primaryCta: string;
   secondaryCta: string;
-  factsEyebrow: string;
-  factsTitle: string;
-  factsBody: string;
-  facts: readonly { title: string; body: string }[];
+  officialEyebrow: string;
+  officialCaption: string;
+  officialMeta: string;
+  berryonEyebrow: string;
+  berryonCaption: string;
+  berryonMeta: string;
   sourcesEyebrow: string;
   sourcesTitle: string;
-  sourcesBody: string;
   sources: readonly { href: string; label: string; description: string }[];
   tableEyebrow: string;
   tableTitle: string;
@@ -29,13 +36,6 @@ export type Seedance25Copy = {
   tableHead: readonly string[];
   tableRows: readonly (readonly string[])[];
   tableNote: string;
-  whenEyebrow: string;
-  whenTitle: string;
-  whenBody: string;
-  whenBerryonTitle: string;
-  whenBerryon: readonly string[];
-  whenOfficialTitle: string;
-  whenOfficial: readonly string[];
   relatedTitle: string;
   relatedLinks: readonly { href: string; label: string }[];
   faqEyebrow: string;
@@ -43,9 +43,6 @@ export type Seedance25Copy = {
   faqBody: string;
   faqChips: readonly string[];
   faqs: readonly Faq[];
-  closeEyebrow: string;
-  closeTitle: string;
-  closeBody: string;
 };
 
 export const seedance25Copy: Record<"en" | "zh-CN", Seedance25Copy> = {
