@@ -20,7 +20,7 @@ export interface ChatComposerEditorHandle {
   focus: (position?: "start" | "end") => void;
   getDocument: () => SerializedComposerDocument | null;
   insertMentionTrigger: () => void;
-  insertReferences: (refs: RefImage[]) => void;
+  insertReferences: (refs: RefImage[], focus?: boolean) => void;
   insertText: (text: string) => void;
   replacePendingReferences: (refs: RefImage[]) => void;
   restore: (document: SerializedComposerDocument) => void;
@@ -186,7 +186,7 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
         insertMentionTrigger() {
           editor?.chain().focus().insertContent("@").run();
         },
-        insertReferences(refs) {
+        insertReferences(refs, focus = true) {
           if (!editor) return;
           const attrs = buildReferenceAttrs(
             editor.state.doc,
@@ -195,7 +195,9 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
             callbacksRef.current.getReferenceLabel,
           );
           if (attrs.length === 0) return;
-          editor.chain().focus().insertContent(buildComposerReferenceContent(attrs)).run();
+          const chain = editor.chain();
+          if (focus) chain.focus();
+          chain.insertContent(buildComposerReferenceContent(attrs)).run();
         },
         insertText(text) {
           if (!editor || !text) return;

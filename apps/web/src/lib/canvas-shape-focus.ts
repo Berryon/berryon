@@ -14,4 +14,5 @@ export function selectAndFocusCanvasShape(editor: Editor, shapeId: TLShapeId) {
       animation: { duration: 220 },
     });
   });
+  editor.focus();
 }

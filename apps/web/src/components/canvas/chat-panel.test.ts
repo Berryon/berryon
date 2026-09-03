@@ -434,7 +434,19 @@ test("chat panel releases tldraw focus and keeps clipboard events inside chat", 
     resolve(import.meta.dirname, "chat-panel-composer.tsx"),
     "utf8",
   );
+  const composerEditorSource = readFileSync(
+    resolve(import.meta.dirname, "chat-composer-editor.tsx"),
+    "utf8",
+  );
   const canvasSource = readFileSync(resolve(import.meta.dirname, "tldraw-canvas.tsx"), "utf8");
+  const focusSource = readFileSync(
+    resolve(import.meta.dirname, "../../lib/canvas-shape-focus.ts"),
+    "utf8",
+  );
+  const resultImageSource = readFileSync(
+    resolve(import.meta.dirname, "generation-task-result-image.tsx"),
+    "utf8",
+  );
 
   assert.match(source, /editorRef\?\.blur\(\)/);
   assert.match(source, /onCopy=\{stopPanelEventPropagation\}/);
@@ -442,7 +454,14 @@ test("chat panel releases tldraw focus and keeps clipboard events inside chat", 
   assert.match(source, /onPaste=\{stopPanelEventPropagation\}/);
   assert.match(source, /onDragStart=\{stopPanelEventPropagation\}/);
   assert.doesNotMatch(composerSource, /composerEditorRef\.current\?\.focus\("end"\)/);
-  assert.match(canvasSource, /editor\.getContainer\(\)\.focus\(\)/);
+  assert.match(composerSource, /insertReferences\(\[reference\], false\)/);
+  assert.match(composerEditorSource, /if \(focus\) chain\.focus\(\)/);
+  assert.match(canvasSource, /editor\.focus\(\)/);
+  assert.match(focusSource, /editor\.focus\(\)/);
+  assert.match(
+    resultImageSource,
+    /requestComposerReference\(shapeId\);\s*selectAndFocusCanvasShape\(editor, shapeId as TLShapeId\)/,
+  );
 });
 
 test("chat panel mode-aware empty state keeps Product Skills out of starter scenarios", () => {

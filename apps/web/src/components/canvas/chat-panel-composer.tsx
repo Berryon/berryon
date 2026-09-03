@@ -133,13 +133,13 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
   );
 
   const insertReferences = useCallback(
-    (references: RefImage[]) => {
+    (references: RefImage[], focus = true) => {
       const slots = MAX_AGENT_REFERENCE_IMAGES - document.references.length;
       if (slots <= 0) {
         toast.info(t("chat.referenceLimit", { count: MAX_AGENT_REFERENCE_IMAGES }));
         return;
       }
-      composerEditorRef.current?.insertReferences(references.slice(0, slots));
+      composerEditorRef.current?.insertReferences(references.slice(0, slots), focus);
       if (references.length > slots) {
         toast.info(t("chat.referenceLimit", { count: MAX_AGENT_REFERENCE_IMAGES }));
       }
@@ -332,7 +332,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     if (!canvasEditor) return;
     return onComposerReferenceRequest((shapeId) => {
       const reference = getCanvasReferenceImage(canvasEditor, shapeId);
-      if (reference) insertReferences([reference]);
+      if (reference) insertReferences([reference], false);
     });
   }, [canvasEditor, insertReferences]);
 

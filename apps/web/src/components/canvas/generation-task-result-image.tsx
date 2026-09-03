@@ -30,8 +30,8 @@ export function GenerationTaskResultImage({
       index,
     );
     if (!shapeId) return;
-    selectAndFocusCanvasShape(editor, shapeId as TLShapeId);
     requestComposerReference(shapeId);
+    selectAndFocusCanvasShape(editor, shapeId as TLShapeId);
   };
 
   return (
