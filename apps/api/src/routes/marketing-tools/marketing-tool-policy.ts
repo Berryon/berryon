@@ -5,12 +5,14 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "ai-watermark-remover",
   "ai-logo-generator",
   "photo-to-cartoon",
+  "ai-character-sheet-generator",
   "cut-paper-collage-maker",
 ]);
 
 const REFERENCE_IMAGE_TOOL_SLUGS = new Set([
   "ai-watermark-remover",
   "photo-to-cartoon",
+  "ai-character-sheet-generator",
   "cut-paper-collage-maker",
 ]);
 
