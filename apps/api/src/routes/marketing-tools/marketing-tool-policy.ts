@@ -5,9 +5,14 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "ai-watermark-remover",
   "ai-logo-generator",
   "photo-to-cartoon",
+  "cut-paper-collage-maker",
 ]);
 
-const REFERENCE_IMAGE_TOOL_SLUGS = new Set(["ai-watermark-remover", "photo-to-cartoon"]);
+const REFERENCE_IMAGE_TOOL_SLUGS = new Set([
+  "ai-watermark-remover",
+  "photo-to-cartoon",
+  "cut-paper-collage-maker",
+]);
 
 export function isImageGenerationMarketingTool(toolSlug: string) {
   return IMAGE_GENERATION_TOOL_SLUGS.has(toolSlug);

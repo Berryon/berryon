@@ -9,8 +9,10 @@ describe("marketing tool policy", () => {
   it("requires reference images for upload-driven inline generation tools", () => {
     expect(isImageGenerationMarketingTool("ai-watermark-remover")).toBe(true);
     expect(isImageGenerationMarketingTool("photo-to-cartoon")).toBe(true);
+    expect(isImageGenerationMarketingTool("cut-paper-collage-maker")).toBe(true);
     expect(isReferenceImageMarketingTool("ai-watermark-remover")).toBe(true);
     expect(isReferenceImageMarketingTool("photo-to-cartoon")).toBe(true);
+    expect(isReferenceImageMarketingTool("cut-paper-collage-maker")).toBe(true);
 
     expect(validateMarketingToolReferenceImages("ai-watermark-remover", undefined)).toBe(
       "Reference image is required",
@@ -21,6 +23,9 @@ describe("marketing tool policy", () => {
     expect(
       validateMarketingToolReferenceImages("photo-to-cartoon", ["data:image/png;base64,abc123"]),
     ).toBeNull();
+    expect(validateMarketingToolReferenceImages("cut-paper-collage-maker", [])).toBe(
+      "Reference image is required",
+    );
   });
 
   it("does not require uploads for prompt-only generation tools", () => {
