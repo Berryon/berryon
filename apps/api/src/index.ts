@@ -129,10 +129,7 @@ baseApp.use(
   }),
 );
 
-baseApp.use("/api/*", async (c, next) => {
-  if (!env.TURNSTILE_ENABLED) return next();
-  return rejectBlockedIp(c, next);
-});
+baseApp.use("/api/*", rejectBlockedIp);
 
 // Strict per-IP rate limit on all auth endpoints.
 // Must be applied before auth.handler, otherwise Better Auth processes the
