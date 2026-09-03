@@ -1,7 +1,6 @@
 import { useSaveFromCanvas } from "@/hooks/use-assets";
-import { requestCanvasSave } from "@/lib/canvas-events";
-import { placeNextToShape, placePlaceholderNextToShape } from "@/lib/canvas-placement";
-import { type ImageMeta, createPlaceholderShape } from "@/lib/image-assets";
+import { placeNextToShape } from "@/lib/canvas-placement";
+import type { ImageMeta } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
@@ -10,11 +9,9 @@ import {
   CropIcon,
   FloppyDisk,
   FrameCornersIcon,
-  SelectionForegroundIcon,
   SelectionIcon,
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
-import { quoteFixedOperationCredits } from "@repo/shared";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -34,6 +31,10 @@ import { MediaExportButton } from "./media-export-button";
 import { MultiSelectToolbar } from "./multi-select-toolbar";
 import { ToolbarDropdownButton } from "./toolbar-dropdown-button";
 import type { CanvasRemixStatus } from "./use-canvas-remix-session";
+import {
+  ToolbarRemoveBackgroundButton,
+  useToolbarRemoveBackground,
+} from "./use-toolbar-remove-background";
 import { useToolbarUpscale } from "./use-toolbar-upscale";
 type ToolbarShape = TLImageShape | TLVideoShape;
 interface FloatingToolbarProps {
@@ -58,8 +59,6 @@ export function FloatingToolbar({
   const { editMode } = useAIStore();
   const infoShapeId = useAIStore((s) => s.infoShapeId);
   const projectId = useAIStore((s) => s.projectId);
-  const submitBgRemoveTask = useGenerationTaskStore((s) => s.submitBgRemoveTask);
-  const bindTask = useGenerationTaskStore((s) => s.bindTask);
   const decomposeContext = useGenerationTaskStore((s) => s.decomposeContext);
   const saveFromCanvas = useSaveFromCanvas();
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
@@ -208,50 +207,6 @@ export function FloatingToolbar({
     onStartAnnotationEdit?.(shape.id);
   };
 
-  const handleRemoveBackground = async () => {
-    const imageData = getSelectedAssetUrl();
-    if (!imageData || !selectedImageId || !projectId) return;
-
-    const meta = getSelectedImageMeta();
-    if (meta?.source === "generating" || meta?.source === "decomposing") {
-      toast.error(t("floatingToolbar.removeBackgroundUnavailableGenerating"));
-      return;
-    }
-    if (meta?.source === "uploading") {
-      toast.error(t("floatingToolbar.removeBackgroundUnavailableUploading"));
-      return;
-    }
-
-    const shape = getSelectedShape();
-    if (!shape) return;
-
-    try {
-      const task = await submitBgRemoveTask({ projectId, imageData });
-      const aspectRatio = `${shape.props.w}:${shape.props.h}`;
-
-      const shapeId = createPlaceholderShape(editor, {
-        taskId: task.id,
-        outputIndex: 0,
-        aspectRatio,
-        modelId: "bria-rmbg-2.0",
-        modelName: "Remove Background",
-        prompt: "Remove background",
-        imageSize: "1K",
-        mediaType: "image",
-        source: "generating",
-        position: placePlaceholderNextToShape(editor, shape.id, aspectRatio),
-      });
-
-      bindTask(task, shapeId);
-      requestCanvasSave();
-      editor.selectNone();
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : t("floatingToolbar.removeBackgroundFailed");
-      toast.error(message);
-    }
-  };
-
   const handleDecompose = async () => {
     const shape = getSelectedShape();
     if (!shape || shape.type !== "image") return;
@@ -312,6 +267,14 @@ export function FloatingToolbar({
   };
 
   const { handleUpscale, getUpscaleOptions, isUpscaling } = useToolbarUpscale({
+    editor,
+    t,
+    getSelectedShape,
+    getSelectedAssetUrl,
+    getSelectedImageMeta,
+    selectedImageId,
+  });
+  const { handleRemoveBackground, isRemovingBackground } = useToolbarRemoveBackground({
     editor,
     t,
     getSelectedShape,
@@ -466,20 +429,11 @@ export function FloatingToolbar({
               onDecompose={handleDecompose}
             />
 
-            <button
-              type="button"
-              onClick={handleRemoveBackground}
-              className={toolbarPrimaryButtonClassName}
-              title={`${t("floatingToolbar.removeBackgroundTitle")} · ${t(
-                "floatingToolbar.removeBackgroundCost",
-                {
-                  count: quoteFixedOperationCredits("background-remove").finalCredits,
-                },
-              )}`}
-            >
-              <SelectionForegroundIcon className="h-4 w-4" />
-              <span>{t("floatingToolbar.removeBackground")}</span>
-            </button>
+            <ToolbarRemoveBackgroundButton
+              isRemoving={isRemovingBackground}
+              onRemove={handleRemoveBackground}
+              buttonClassName={toolbarPrimaryButtonClassName}
+            />
 
             <ToolbarDropdownButton
               icon={<CornersOutIcon className="h-4 w-4" />}
