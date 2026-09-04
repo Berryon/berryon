@@ -41,7 +41,7 @@ export function AnnotationEditModelSelect({
         side="top"
         align="end"
         sideOffset={8}
-        className="z-[300] w-[280px] rounded-[12px] border-border/80 bg-popover/95 shadow-[0_20px_50px_rgba(0,0,0,0.42)] backdrop-blur-xl"
+        className="z-300 w-[280px] rounded-[12px] border-border/80 bg-popover/95 shadow-[0_20px_50px_rgba(0,0,0,0.42)] backdrop-blur-xl"
       >
         {ANNOTATION_EDIT_MODEL_IDS.map((modelId) => {
           const model = getImageModelConfig(modelId);

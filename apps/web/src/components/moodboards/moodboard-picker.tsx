@@ -145,7 +145,7 @@ export function MoodboardPicker({
       <PopoverContent
         align="start"
         sideOffset={8}
-        className="z-[320] w-80 rounded-lg border-border/80 p-2 shadow-lg"
+        className="z-320 w-80 rounded-lg border-border/80 p-2 shadow-lg"
       >
         <div className="flex items-center justify-between gap-2 px-2 py-1.5">
           <div className="min-w-0">

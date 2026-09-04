@@ -21,7 +21,7 @@ export function UserReferenceChip({ item }: { item: ReferenceItem }) {
     <span
       data-user-reference-chip={item.id}
       tabIndex={imageUrl ? 0 : undefined}
-      className="group relative mx-0.5 inline-flex h-7 max-w-[156px] items-center gap-1 rounded-[9px] border border-border/80 bg-background/[0.86] py-0.5 pr-2 pl-0.5 align-middle text-foreground text-sm"
+      className="group relative mx-0.5 inline-flex h-7 max-w-[156px] items-center gap-1 rounded-[9px] border border-border/80 bg-background/86 py-0.5 pr-2 pl-0.5 align-middle text-foreground text-sm"
     >
       <span className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-muted">
         {imageUrl ? (
@@ -41,7 +41,7 @@ export function UserReferenceChip({ item }: { item: ReferenceItem }) {
       {imageUrl ? (
         <span
           data-user-reference-preview
-          className="pointer-events-none invisible absolute bottom-[calc(100%+8px)] left-1/2 z-[330] h-32 w-32 -translate-x-1/2 overflow-hidden rounded-xl border border-border/80 bg-popover opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100"
+          className="pointer-events-none invisible absolute bottom-[calc(100%+8px)] left-1/2 z-330 h-32 w-32 -translate-x-1/2 overflow-hidden rounded-xl border border-border/80 bg-popover opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100"
         >
           <OptimizedCdnImage
             src={imageUrl}

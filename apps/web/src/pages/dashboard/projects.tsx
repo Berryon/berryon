@@ -111,7 +111,7 @@ export function ProjectsPage() {
         initial="initial"
         animate="animate"
         transition={{ duration: 0.4 }}
-        className="rounded-2xl bg-white/[0.02] p-5 sm:p-6"
+        className="rounded-2xl bg-white/2 p-5 sm:p-6"
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -151,14 +151,11 @@ export function ProjectsPage() {
               "projects-skeleton-5",
               "projects-skeleton-6",
             ].map((skeletonId) => (
-              <Card
-                key={skeletonId}
-                className="h-48 animate-pulse border-white/10 bg-white/[0.04]"
-              />
+              <Card key={skeletonId} className="h-48 animate-pulse border-white/10 bg-white/4" />
             ))}
           </div>
         ) : !data?.projects || data.projects.length === 0 ? (
-          <Card className="flex flex-col items-center justify-center border-white/10 bg-white/[0.02] p-12 text-center">
+          <Card className="flex flex-col items-center justify-center border-white/10 bg-white/2 p-12 text-center">
             <FolderPlus className="h-12 w-12 text-muted-foreground" />
             <CardTitle className="mt-4 text-xl">{t("page.emptyTitle")}</CardTitle>
             <CardDescription className="mt-1">{t("page.emptyDescription")}</CardDescription>
@@ -171,8 +168,8 @@ export function ProjectsPage() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {data.projects.map((project) => (
               <Link key={project.id} to={getCanvasRoute(project.id)}>
-                <Card className="group overflow-hidden border-white/10 bg-white/[0.02] transition-colors hover:bg-white/[0.05]">
-                  <div className="relative aspect-[16/10] bg-muted/60">
+                <Card className="group overflow-hidden border-white/10 bg-white/2 transition-colors hover:bg-white/5">
+                  <div className="relative aspect-16/10 bg-muted/60">
                     {project.images?.[0]?.r2Url ? (
                       <CdnMediaPreview
                         src={project.images[0].r2Url}
@@ -191,7 +188,7 @@ export function ProjectsPage() {
                     )}
 
                     {/* Actions Dropdown */}
-                    <div className="absolute right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100 has-[[data-state=open]]:opacity-100">
+                    <div className="absolute right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100 has-data-[state=open]:opacity-100">
                       <DropdownMenu modal={false}>
                         <DropdownMenuTrigger asChild>
                           <Button

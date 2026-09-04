@@ -75,7 +75,7 @@ export const AnnotationPromptEditor = forwardRef<
     editorProps: {
       attributes: {
         class:
-          "w-full border-none bg-transparent text-sm leading-[1.55] text-foreground outline-none",
+          "w-full border-none bg-transparent text-sm leading-[1.55] text-foreground outline-hidden",
         style: "min-height: 72px; max-height: 150px; overflow-y: auto;",
       },
       handleKeyDown: (_view, event) => {

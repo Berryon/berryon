@@ -148,7 +148,7 @@ export function SubscriptionPricingContent({
         <button
           type="button"
           onClick={onOpenRecharge}
-          className="inline-flex min-h-9 items-center justify-center px-1 text-sm font-medium text-blue-400 underline decoration-blue-400/55 underline-offset-4 transition-colors hover:text-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-9 items-center justify-center px-1 text-sm font-medium text-blue-400 underline decoration-blue-400/55 underline-offset-4 transition-colors hover:text-blue-300 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           {t("subscription.topUpCta")}
         </button>

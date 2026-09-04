@@ -267,11 +267,11 @@ export function InpaintingOverlay() {
   return (
     <>
       {/* Semi-transparent overlay for the entire canvas */}
-      <div className="pointer-events-none fixed inset-0 z-[150] bg-black/35" />
+      <div className="pointer-events-none fixed inset-0 z-150 bg-black/35" />
 
       {/* Drawing canvas positioned over the image */}
       <div
-        className="pointer-events-auto fixed z-[151]"
+        className="pointer-events-auto fixed z-151"
         style={{
           left: imageBounds.x,
           top: imageBounds.y,
@@ -291,7 +291,7 @@ export function InpaintingOverlay() {
       </div>
 
       {/* Brush size controls */}
-      <div className="pointer-events-auto fixed left-4 top-1/2 z-[200] flex -translate-y-1/2 flex-col items-center gap-2 rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-2.5">
+      <div className="pointer-events-auto fixed left-4 top-1/2 z-200 flex -translate-y-1/2 flex-col items-center gap-2 rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-2.5">
         <button
           type="button"
           onClick={() => setBrushSize((s) => Math.min(MAX_BRUSH_SIZE, s + 5))}
@@ -324,7 +324,7 @@ export function InpaintingOverlay() {
       </div>
 
       {/* Instructions and cancel button */}
-      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-4 py-2.5">
+      <div className="pointer-events-auto fixed left-1/2 top-4 z-200 flex -translate-x-1/2 items-center gap-4 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-4 py-2.5">
         <span className="text-sm text-muted-foreground">{t("inpaintingOverlay.instruction")}</span>
         <button
           type="button"

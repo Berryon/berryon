@@ -123,7 +123,7 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
         attributes: {
           "data-agent-composer-input": "true",
           class:
-            "min-h-[96px] max-h-40 w-full overflow-y-auto border-none bg-transparent text-sm leading-relaxed text-foreground outline-none",
+            "min-h-[96px] max-h-40 w-full overflow-y-auto border-none bg-transparent text-sm leading-relaxed text-foreground outline-hidden",
         },
         handleKeyDown: (_view, event) => {
           if (suggestionStateRef.current.isOpen) return false;

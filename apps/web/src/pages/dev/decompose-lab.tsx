@@ -42,7 +42,7 @@ function SampleCard({
           : "border-border hover:border-foreground/30",
       )}
     >
-      <div className="aspect-[10/7] bg-muted/25">
+      <div className="aspect-10/7 bg-muted/25">
         <CdnImage src={sample.imageUrl} alt="" className="h-full w-full object-cover" />
       </div>
       <div className="space-y-2 p-3">

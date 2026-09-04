@@ -116,7 +116,7 @@ const ErrorFallback: NonNullable<TLEditorComponents["ErrorFallback"]> = ({ error
   }, [error]);
 
   return (
-    <div className="absolute inset-0 z-[60] flex items-center justify-center bg-background/80 backdrop-blur">
+    <div className="absolute inset-0 z-60 flex items-center justify-center bg-background/80 backdrop-blur-sm">
       <div className="max-w-md rounded-xl border border-border bg-card p-6 shadow-[0_28px_60px_rgba(0,0,0,0.36)]">
         <h2 className="text-lg font-semibold text-foreground">{t("errors.canvasError")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">{t("errors.canvasErrorDescription")}</p>

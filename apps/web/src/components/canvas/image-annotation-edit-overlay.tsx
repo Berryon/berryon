@@ -280,7 +280,7 @@ export function ImageAnnotationEditOverlay({
 
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-[120] overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-120 overflow-hidden"
       onWheel={(event) => {
         if (Math.abs(event.deltaX) > 0) event.preventDefault();
       }}
@@ -352,7 +352,7 @@ export function ImageAnnotationEditOverlay({
               onPointerDown={(event) => beginAnnotationDrag(event, annotation, "move")}
             >
               <span
-                className="pointer-events-none absolute -top-6 left-0 whitespace-nowrap rounded-[5px] bg-background/95 px-1.5 py-0.5 text-[11px] font-semibold shadow-sm"
+                className="pointer-events-none absolute -top-6 left-0 whitespace-nowrap rounded-[5px] bg-background/95 px-1.5 py-0.5 text-[11px] font-semibold shadow-xs"
                 style={{ color: annotation.color }}
               >
                 {annotation.label}
@@ -363,7 +363,7 @@ export function ImageAnnotationEditOverlay({
                       key={handle.corner}
                       type="button"
                       aria-label={t("annotationEdit.resizeHandle", { label: annotation.label })}
-                      className={`absolute h-3 w-3 rounded-full border border-background shadow-sm ${handle.className}`}
+                      className={`absolute h-3 w-3 rounded-full border border-background shadow-xs ${handle.className}`}
                       style={{ backgroundColor: annotation.color, cursor: handle.cursor }}
                       onPointerDown={(event) =>
                         beginAnnotationDrag(event, annotation, handle.corner)
@@ -376,7 +376,7 @@ export function ImageAnnotationEditOverlay({
         })}
         {draftRect ? (
           <div
-            className="pointer-events-none absolute border-2 border-dashed border-primary bg-primary/[0.08]"
+            className="pointer-events-none absolute border-2 border-dashed border-primary bg-primary/8"
             style={{
               left: `${draftRect.x * 100}%`,
               top: `${draftRect.y * 100}%`,

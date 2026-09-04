@@ -247,7 +247,7 @@ export function AssetDropOverlay({
   return (
     <div
       className={cn(
-        "pointer-events-none absolute inset-2 z-20 flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-ring bg-background/95 text-sm font-medium text-foreground shadow-sm backdrop-blur-sm",
+        "pointer-events-none absolute inset-2 z-20 flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-ring bg-background/95 text-sm font-medium text-foreground shadow-xs backdrop-blur-xs",
         className,
       )}
     >

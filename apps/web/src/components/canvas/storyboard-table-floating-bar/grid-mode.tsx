@@ -197,7 +197,7 @@ export function GridMode({ shape, refImages }: GridModeProps) {
         onPointerDown={stopEventPropagation}
         placeholder={t("storyboardBar.gridPromptPlaceholder")}
         rows={1}
-        className="w-full resize-none rounded-[9px] bg-muted/65 px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:bg-accent"
+        className="w-full resize-none rounded-[9px] bg-muted/65 px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground outline-hidden transition-colors focus:bg-accent"
         onFocus={(e) => {
           e.currentTarget.rows = 3;
         }}

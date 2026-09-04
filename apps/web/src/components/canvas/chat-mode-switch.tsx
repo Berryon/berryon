@@ -34,7 +34,7 @@ export function ChatModeSwitch({ disabled = false }: ChatModeSwitchProps) {
         <button
           type="button"
           disabled={disabled}
-          className="flex h-8 max-w-[132px] items-center gap-1.5 rounded-full bg-muted/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
+          className="flex h-8 max-w-[132px] items-center gap-1.5 rounded-full bg-muted/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
           aria-label={t("chat.composerMode.label")}
         >
           {chatComposerMode === "agent" ? (
@@ -59,7 +59,7 @@ export function ChatModeSwitch({ disabled = false }: ChatModeSwitchProps) {
         side="top"
         sideOffset={8}
         collisionPadding={16}
-        className="z-[300] w-56 overflow-hidden rounded-[14px] border-border/80 bg-popover/95 p-1 shadow-[0_16px_40px_rgba(0,0,0,0.35)] backdrop-blur-xl"
+        className="z-300 w-56 overflow-hidden rounded-[14px] border-border/80 bg-popover/95 p-1 shadow-[0_16px_40px_rgba(0,0,0,0.35)] backdrop-blur-xl"
       >
         {MODE_OPTIONS.map((option) => {
           const isActive = chatComposerMode === option.value;

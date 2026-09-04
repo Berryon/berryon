@@ -133,7 +133,7 @@ export function TaskGroupList({
               type="button"
               onClick={() => onSelectTask(task.id)}
               aria-label={title}
-              className="absolute inset-0 z-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="absolute inset-0 z-0 rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             />
             <div className="pointer-events-none relative z-10 flex gap-3">
               <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted/50 transition-colors">

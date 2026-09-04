@@ -41,16 +41,16 @@ function ExampleBrandKitCard() {
   return (
     <Link
       to={`${ROUTES.BRAND_KIT_NEW}?template=${BRAND_KIT_EXAMPLE_ID}`}
-      className="group overflow-hidden rounded-lg border border-border bg-card/70 shadow-sm transition-colors hover:border-border/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group overflow-hidden rounded-lg border border-border bg-card/70 shadow-xs transition-colors hover:border-border/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       aria-label={t("example.open")}
     >
-      <div className="relative aspect-[2/1] overflow-hidden bg-muted">
+      <div className="relative aspect-2/1 overflow-hidden bg-muted">
         <img
           src="/release-campaign/2026-08-brand-kits-agent-chat/brand-world-hero.webp"
           alt=""
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"
         />
-        <span className="absolute left-3 top-3 rounded-full border border-border bg-background/90 px-2.5 py-1 text-[10px] font-semibold text-foreground shadow-sm backdrop-blur-md">
+        <span className="absolute left-3 top-3 rounded-full border border-border bg-background/90 px-2.5 py-1 text-[10px] font-semibold text-foreground shadow-xs backdrop-blur-md">
           {t("example.badge")}
         </span>
       </div>
@@ -96,10 +96,10 @@ function BrandKitCard({
   const colors = brandKit.primaryColors.slice(0, 4);
 
   return (
-    <article className="group overflow-hidden rounded-lg border border-border bg-card/70 shadow-sm transition-colors hover:border-border/90">
+    <article className="group overflow-hidden rounded-lg border border-border bg-card/70 shadow-xs transition-colors hover:border-border/90">
       <button
         type="button"
-        className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="block w-full text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         onClick={() => navigate(detailRoute)}
       >
         <div className="flex h-28 bg-muted/70" aria-hidden="true">
@@ -123,7 +123,7 @@ function BrandKitCard({
         <div className="flex items-start justify-between gap-3">
           <button
             type="button"
-            className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-w-0 flex-1 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => navigate(detailRoute)}
           >
             <h2 className="truncate text-sm font-semibold text-foreground">{brandKit.name}</h2>

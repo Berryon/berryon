@@ -130,11 +130,11 @@ export function SidebarCommerceBeams() {
         aria-hidden={true}
         tabIndex={-1}
         data-sidebar-commerce-beams
-        className="pointer-events-none absolute -inset-[14%] z-0 h-[128%] w-[128%] opacity-95 [filter:saturate(1.08)] transition-opacity duration-300 group-hover:opacity-100"
+        className="pointer-events-none absolute inset-[-14%] z-0 h-[128%] w-[128%] opacity-95 filter-[saturate(1.08)] transition-opacity duration-300 group-hover:opacity-100"
       />
       <span
         aria-hidden={true}
-        className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(circle_at_16%_8%,rgba(69,181,208,0.13),transparent_42%),radial-gradient(circle_at_88%_86%,rgba(57,119,194,0.12),transparent_46%),linear-gradient(145deg,rgba(6,9,13,0.06),rgba(3,4,8,0.42))]"
+        className="pointer-events-none absolute inset-0 z-1 bg-[radial-gradient(circle_at_16%_8%,rgba(69,181,208,0.13),transparent_42%),radial-gradient(circle_at_88%_86%,rgba(57,119,194,0.12),transparent_46%),linear-gradient(145deg,rgba(6,9,13,0.06),rgba(3,4,8,0.42))]"
       />
     </>
   );

@@ -47,7 +47,7 @@ function CompositePreview({ result }: { result: LabRunResult }) {
 
   return (
     <div
-      className="relative w-full overflow-hidden rounded-md border border-border bg-[linear-gradient(45deg,hsl(var(--muted))_25%,transparent_25%),linear-gradient(-45deg,hsl(var(--muted))_25%,transparent_25%),linear-gradient(45deg,transparent_75%,hsl(var(--muted))_75%),linear-gradient(-45deg,transparent_75%,hsl(var(--muted))_75%)] [background-position:0_0,0_8px,8px_-8px,-8px_0] [background-size:16px_16px]"
+      className="relative w-full overflow-hidden rounded-md border border-border bg-[linear-gradient(45deg,hsl(var(--muted))_25%,transparent_25%),linear-gradient(-45deg,hsl(var(--muted))_25%,transparent_25%),linear-gradient(45deg,transparent_75%,hsl(var(--muted))_75%),linear-gradient(-45deg,transparent_75%,hsl(var(--muted))_75%)] bg-position-[0_0,0_8px,8px_-8px,-8px_0] bg-size-[16px_16px]"
       style={{ aspectRatio: `${background.width} / ${background.height}` }}
     >
       <CdnImage

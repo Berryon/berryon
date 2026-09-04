@@ -63,7 +63,7 @@ function ActionStatusCard({ action }: { action: ActionStatus }) {
 
   if (isActiveGenerationLimitError(action.errorCode)) {
     return (
-      <div className="flex w-full max-w-[320px] items-start gap-2.5 rounded-[12px] border border-border/70 bg-muted/[0.42] p-3 text-sm text-foreground">
+      <div className="flex w-full max-w-[320px] items-start gap-2.5 rounded-[12px] border border-border/70 bg-muted/42 p-3 text-sm text-foreground">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-background/70 text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.64)]">
           <WarningIcon className="h-3.5 w-3.5" />
         </span>
@@ -73,7 +73,7 @@ function ActionStatusCard({ action }: { action: ActionStatus }) {
   }
 
   return (
-    <div className="flex min-w-0 items-start gap-1.5 rounded-[10px] bg-muted/[0.52] px-3 py-2 text-xs text-muted-foreground">
+    <div className="flex min-w-0 items-start gap-1.5 rounded-[10px] bg-muted/52 px-3 py-2 text-xs text-muted-foreground">
       {action.status === "pending" && (
         <CircleNotchIcon className="h-3.5 w-3.5 shrink-0 animate-spin" />
       )}
@@ -83,7 +83,7 @@ function ActionStatusCard({ action }: { action: ActionStatus }) {
       {action.status === "error" && (
         <WarningIcon className="h-3.5 w-3.5 shrink-0 text-destructive" />
       )}
-      <span className="min-w-0 flex-1 whitespace-normal break-words leading-5">
+      <span className="min-w-0 flex-1 whitespace-normal wrap-break-word leading-5">
         <span>{action.label}</span>
         {action.attempt && action.attempt > 1 ? (
           <span className="ml-1 opacity-60">
@@ -154,7 +154,7 @@ function GenerationPromptPopover({ prompt }: { prompt: string }) {
         align="start"
         sideOffset={8}
         collisionPadding={16}
-        className="z-[330] flex max-h-[min(320px,var(--radix-popover-content-available-height))] w-[min(360px,calc(100vw-24px))] flex-col overflow-hidden rounded-[14px] border-border/80 p-0 shadow-[0_18px_38px_rgba(0,0,0,0.32)]"
+        className="z-330 flex max-h-[min(320px,var(--radix-popover-content-available-height))] w-[min(360px,calc(100vw-24px))] flex-col overflow-hidden rounded-[14px] border-border/80 p-0 shadow-[0_18px_38px_rgba(0,0,0,0.32)]"
       >
         <div className="flex items-center justify-between gap-3 border-b border-border/70 px-3 py-2.5">
           <p className="text-xs font-semibold text-foreground">{t("info.prompt")}</p>
@@ -170,7 +170,7 @@ function GenerationPromptPopover({ prompt }: { prompt: string }) {
           </Button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
-          <p className="whitespace-pre-wrap break-words pr-1 text-xs leading-5 text-foreground">
+          <p className="whitespace-pre-wrap wrap-break-word pr-1 text-xs leading-5 text-foreground">
             {trimmedPrompt}
           </p>
         </div>
@@ -254,7 +254,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
                   size="icon"
                   title={t("rail.taskCenter.openPreview", { index: index + 1 })}
                   aria-label={t("rail.taskCenter.openPreview", { index: index + 1 })}
-                  className="h-8 w-8 rounded-lg border border-border/70 bg-background/85 text-foreground shadow-md backdrop-blur hover:bg-accent"
+                  className="h-8 w-8 rounded-lg border border-border/70 bg-background/85 text-foreground shadow-md backdrop-blur-sm hover:bg-accent"
                   onClick={() => setPreviewMediaId(result.mediaId)}
                 >
                   <ArrowsOutSimpleIcon className="h-4 w-4" />
@@ -265,7 +265,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
                   size="icon"
                   title={t("rail.preview.download")}
                   aria-label={t("rail.preview.download")}
-                  className="h-8 w-8 rounded-lg border border-border/70 bg-background/85 text-foreground shadow-md backdrop-blur hover:bg-accent"
+                  className="h-8 w-8 rounded-lg border border-border/70 bg-background/85 text-foreground shadow-md backdrop-blur-sm hover:bg-accent"
                   onClick={() => void downloadTaskResult(result, index)}
                 >
                   <DownloadSimpleIcon className="h-4 w-4" />
@@ -277,7 +277,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
       ) : null}
 
       {task.status === "failed" ? (
-        <p className="mt-2 rounded-[10px] bg-destructive/[0.08] px-3 py-2 text-xs text-destructive">
+        <p className="mt-2 rounded-[10px] bg-destructive/8 px-3 py-2 text-xs text-destructive">
           {task.error || t("chat.generationTask.failedFallback")}
         </p>
       ) : null}
@@ -322,7 +322,7 @@ export function MessageBubble({
               return (
                 <span
                   key={`${message.id}-text-${segmentIndex}`}
-                  className="whitespace-pre-wrap break-words"
+                  className="whitespace-pre-wrap wrap-break-word"
                 >
                   {segment.content}
                 </span>
@@ -376,7 +376,7 @@ export function MessageBubble({
               <Markdown
                 remarkPlugins={[remarkGfm]}
                 components={{
-                  p: ({ children }) => <p className="mb-2 last:mb-0 break-words">{children}</p>,
+                  p: ({ children }) => <p className="mb-2 last:mb-0 wrap-break-word">{children}</p>,
                   strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
                   ul: ({ children }) => (
                     <ul className="mb-2 list-disc pl-4 last:mb-0">{children}</ul>

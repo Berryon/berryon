@@ -246,7 +246,7 @@ export function HomePromptPanel({
               }}
               placeholder={t("home.promptPlaceholder")}
               rows={3}
-              className="min-h-[84px] min-w-0 flex-1 resize-none bg-transparent text-sm leading-7 text-foreground outline-none placeholder:text-muted-foreground/70"
+              className="min-h-[84px] min-w-0 flex-1 resize-none bg-transparent text-sm leading-7 text-foreground outline-hidden placeholder:text-muted-foreground/70"
             />
           </div>
 
@@ -367,7 +367,7 @@ export function HomePromptPanel({
           </span>
           <Link
             to={ROUTES.BRAND_KITS}
-            className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             {t("home.brandKitIntro.action")}
             <ArrowRightIcon className="h-3 w-3" aria-hidden="true" />

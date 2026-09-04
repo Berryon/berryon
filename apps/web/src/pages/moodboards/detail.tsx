@@ -213,7 +213,7 @@ function EditableMoodboardTitle({
     return (
       <input
         ref={inputRef}
-        className="h-auto max-w-full border-0 bg-transparent p-0 text-center text-4xl font-semibold leading-tight tracking-tight text-foreground outline-none placeholder:text-muted-foreground"
+        className="h-auto max-w-full border-0 bg-transparent p-0 text-center text-4xl font-semibold leading-tight tracking-tight text-foreground outline-hidden placeholder:text-muted-foreground"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onBlur={() => {
@@ -239,10 +239,10 @@ function EditableMoodboardTitle({
   return (
     <button
       type="button"
-      className="max-w-full cursor-text rounded-md border-b border-dashed border-transparent px-1 pb-1 text-center text-4xl font-semibold leading-tight tracking-tight text-foreground transition-colors hover:border-muted-foreground/70 focus-visible:border-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="max-w-full cursor-text rounded-md border-b border-dashed border-transparent px-1 pb-1 text-center text-4xl font-semibold leading-tight tracking-tight text-foreground transition-colors hover:border-muted-foreground/70 focus-visible:border-muted-foreground/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       onClick={() => setEditing(true)}
     >
-      <span className="break-words">{displayValue}</span>
+      <span className="wrap-break-word">{displayValue}</span>
     </button>
   );
 }
@@ -344,7 +344,7 @@ function MoodboardImageGrid({
           </div>
           <button
             type="button"
-            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-md bg-background/90 text-muted-foreground opacity-0 shadow-sm transition-opacity hover:text-destructive group-hover:opacity-100"
+            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-md bg-background/90 text-muted-foreground opacity-0 shadow-xs transition-opacity hover:text-destructive group-hover:opacity-100"
             onClick={() => removeItem(item.id)}
             aria-label={t("moodboards.detail.removeImage")}
           >

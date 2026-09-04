@@ -82,7 +82,7 @@ export function TaskMediaStrip({
                 decoding="async"
               />
             </button>
-            <span className="pointer-events-none absolute left-2 top-2 inline-flex h-5 items-center gap-1 rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-foreground backdrop-blur">
+            <span className="pointer-events-none absolute left-2 top-2 inline-flex h-5 items-center gap-1 rounded-full bg-background/80 px-1.5 text-[10px] font-medium text-foreground backdrop-blur-sm">
               <Icon className="h-3 w-3" aria-hidden="true" />
               {index + 1}
             </span>
@@ -97,7 +97,7 @@ export function TaskMediaStrip({
                 }}
                 onKeyDown={(event) => event.stopPropagation()}
                 className={cn(
-                  "absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full border backdrop-blur transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full border backdrop-blur-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                   isSelectedForPublish
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border/80 bg-background/70 text-transparent hover:text-foreground",

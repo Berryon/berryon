@@ -13,7 +13,7 @@ export function EnterpriseContactCard() {
         <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
           {t("subscription.enterprise.eyebrow")}
         </span>
-        <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-white/60">
+        <span className="rounded-full border border-white/10 bg-white/4 px-2.5 py-1 text-xs font-semibold text-white/60">
           {t("subscription.badges.custom")}
         </span>
       </div>
@@ -50,7 +50,7 @@ export function EnterpriseContactCard() {
       </ul>
       <a
         href="mailto:hello@berryon.art?subject=Berryon%20Enterprise%20plan"
-        className="mt-auto inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-4 text-sm font-semibold text-white transition-colors hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="mt-auto inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/6 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         {t("subscription.enterprise.cta")}
         <EnvelopeSimple className="h-4 w-4" aria-hidden />
@@ -63,7 +63,7 @@ export function ValueStrip() {
   const { t } = useTranslation("common");
 
   return (
-    <div className="grid gap-2 rounded-2xl border border-white/10 bg-white/[0.025] p-2 md:grid-cols-3">
+    <div className="grid gap-2 rounded-2xl border border-white/10 bg-white/2.5 p-2 md:grid-cols-3">
       {VALUE_STRIP_KEYS.map((key) => (
         <div key={key} className="flex items-center gap-2 rounded-xl px-3 py-2">
           <Check className="h-3.5 w-3.5 shrink-0 text-white/75" aria-hidden />

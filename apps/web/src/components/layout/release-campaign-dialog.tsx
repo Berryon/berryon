@@ -139,7 +139,7 @@ export function ReleaseCampaignDialog() {
           type="button"
           variant="ghost"
           size="icon"
-          className="absolute right-4 top-4 z-10 rounded-full border border-border bg-background/90 text-muted-foreground shadow-sm backdrop-blur-md hover:bg-accent hover:text-foreground"
+          className="absolute right-4 top-4 z-10 rounded-full border border-border bg-background/90 text-muted-foreground shadow-xs backdrop-blur-md hover:bg-accent hover:text-foreground"
           onClick={dismiss}
           aria-label={t("releaseCampaign.dismiss")}
         >

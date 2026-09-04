@@ -42,7 +42,7 @@ export function ImpersonationBanner() {
 
   return (
     <aside
-      className="fixed inset-x-0 top-0 z-[60] flex items-center border-b border-border bg-card px-3 text-sm text-card-foreground shadow-sm sm:px-5"
+      className="fixed inset-x-0 top-0 z-60 flex items-center border-b border-border bg-card px-3 text-sm text-card-foreground shadow-xs sm:px-5"
       style={{ height: BAR_HEIGHT_PX }}
       aria-live="polite"
     >

@@ -155,7 +155,7 @@ function IconButton({ label, visibility, onClick, children }: IconButtonProps) {
       title={label}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={onClick}
-      className={`flex h-6 w-6 items-center justify-center rounded-[6px] text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${visibility}`}
+      className={`flex h-6 w-6 items-center justify-center rounded-[6px] text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring ${visibility}`}
     >
       {children}
     </button>

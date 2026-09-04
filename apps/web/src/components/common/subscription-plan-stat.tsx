@@ -14,7 +14,7 @@ export function PlanStat({
   }[tone];
 
   return (
-    <div className="min-h-[58px] overflow-hidden rounded-lg bg-white/[0.025] px-3 py-2">
+    <div className="min-h-[58px] overflow-hidden rounded-lg bg-white/2.5 px-3 py-2">
       <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">
         {label}
       </div>

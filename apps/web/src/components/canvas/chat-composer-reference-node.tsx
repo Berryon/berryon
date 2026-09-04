@@ -38,7 +38,7 @@ function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
         "group relative inline-flex h-7 max-w-[156px] cursor-pointer select-none items-center gap-1 rounded-[9px] border py-0.5 pr-2 pl-0.5 align-middle text-sm transition-[background-color,border-color,opacity] hover:border-border hover:bg-accent/60",
         attrs.pending
           ? "border-border/50 bg-muted/35 text-muted-foreground opacity-55"
-          : "border-border/80 bg-background/[0.9] text-foreground",
+          : "border-border/80 bg-background/90 text-foreground",
         isFailed && "border-destructive/55 text-destructive opacity-100",
       )}
     >
@@ -78,7 +78,7 @@ function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
             <TooltipContent
               side="top"
               sideOffset={8}
-              className="pointer-events-none z-[330] overflow-hidden rounded-xl border border-border/80 bg-popover p-0 shadow-lg"
+              className="pointer-events-none z-330 overflow-hidden rounded-xl border border-border/80 bg-popover p-0 shadow-lg"
             >
               <OptimizedCdnImage
                 src={src}
@@ -99,7 +99,7 @@ function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
           event.stopPropagation();
           deleteNode();
         }}
-        className="-right-1 -top-1 absolute grid h-[17px] w-[17px] place-items-center rounded-full border border-border/80 bg-popover text-muted-foreground opacity-0 shadow-sm transition-opacity hover:bg-accent hover:text-foreground group-hover:opacity-100"
+        className="-right-1 -top-1 absolute grid h-[17px] w-[17px] place-items-center rounded-full border border-border/80 bg-popover text-muted-foreground opacity-0 shadow-xs transition-opacity hover:bg-accent hover:text-foreground group-hover:opacity-100"
         aria-label={t("chat.removeReferenceImage")}
       >
         <XIcon className="h-2.5 w-2.5" weight="bold" />

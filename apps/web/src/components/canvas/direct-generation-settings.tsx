@@ -76,7 +76,7 @@ export function DirectGenerationSettings({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex h-8 items-center gap-1.5 rounded-full bg-muted/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-accent data-[state=open]:text-foreground"
+          className="flex h-8 items-center gap-1.5 rounded-full bg-muted/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-accent data-[state=open]:text-foreground"
           aria-label={t(
             mediaMode === "video" ? "chat.directVideoSettings" : "chat.directImageSettings",
           )}
@@ -91,7 +91,7 @@ export function DirectGenerationSettings({
         side="top"
         sideOffset={8}
         collisionPadding={16}
-        className="z-[250] max-h-[min(70vh,34rem)] w-72 overflow-y-auto rounded-[18px] border-border/80 bg-popover/95 p-0 shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+        className="z-250 max-h-[min(70vh,34rem)] w-72 overflow-y-auto rounded-[18px] border-border/80 bg-popover/95 p-0 shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl"
       >
         <div className="border-b border-border/70 p-2.5">
           <ModelSelect

@@ -28,12 +28,12 @@ export function MoodboardsPage() {
         <div className="grid gap-7 lg:grid-cols-[minmax(320px,420px)_minmax(0,1fr)] lg:items-center">
           <div className="relative h-60 w-full max-w-[420px]">
             <div
-              className="absolute left-4 top-8 h-48 w-36 rotate-[-6deg] overflow-hidden rounded-lg bg-muted bg-cover bg-center shadow-[0_18px_44px_rgba(15,23,42,0.18)]"
+              className="absolute left-4 top-8 h-48 w-36 -rotate-6 overflow-hidden rounded-lg bg-muted bg-cover bg-center shadow-[0_18px_44px_rgba(15,23,42,0.18)]"
               style={{ backgroundImage: `url(${heroImages[0]})` }}
               aria-hidden="true"
             />
             <div
-              className="absolute left-[6.75rem] top-6 z-10 h-52 w-40 rotate-[2deg] overflow-hidden rounded-lg bg-muted bg-cover bg-center shadow-[0_22px_52px_rgba(15,23,42,0.2)]"
+              className="absolute left-27 top-6 z-10 h-52 w-40 rotate-2 overflow-hidden rounded-lg bg-muted bg-cover bg-center shadow-[0_22px_52px_rgba(15,23,42,0.2)]"
               style={{ backgroundImage: `url(${heroImages[1]})` }}
               aria-hidden="true"
             />
@@ -47,7 +47,7 @@ export function MoodboardsPage() {
             </div>
             <button
               type="button"
-              className="absolute bottom-5 right-8 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background/90 text-primary shadow-[0_10px_24px_rgba(15,23,42,0.16)] backdrop-blur-md transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="absolute bottom-5 right-8 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background/90 text-primary shadow-[0_10px_24px_rgba(15,23,42,0.16)] backdrop-blur-md transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               onClick={() => setHeroSetIndex((current) => (current + 1) % HERO_IMAGE_SETS.length)}
               aria-label={t("moodboards.page.hero.switch")}
             >

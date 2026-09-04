@@ -303,7 +303,7 @@ export function LoginPage() {
           {/* Google OAuth */}
           <Button
             variant="outline"
-            className="w-full border-white/10 bg-white/[0.02] hover:bg-white/[0.06]"
+            className="w-full border-white/10 bg-white/2 hover:bg-white/6"
             onClick={handleGoogleLogin}
             disabled={isLoading}
           >

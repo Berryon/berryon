@@ -28,7 +28,7 @@ export function SidebarInviteCta({ expanded, onOpen }: SidebarInviteCtaProps) {
               type="button"
               onClick={onOpen}
               aria-label={label}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-border/70 bg-secondary/40 text-muted-foreground transition-[border-color,background-color,color] hover:border-border hover:bg-accent/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-border/70 bg-secondary/40 text-muted-foreground transition-[border-color,background-color,color] hover:border-border hover:bg-accent/70 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <Gift size={18} weight="duotone" aria-hidden={true} />
             </button>
@@ -44,7 +44,7 @@ export function SidebarInviteCta({ expanded, onOpen }: SidebarInviteCtaProps) {
       type="button"
       onClick={onOpen}
       data-sidebar-invite
-      className="group flex w-full items-center gap-3 rounded-xl border border-border/70 bg-secondary/35 px-3 py-2.5 text-left transition-[border-color,background-color] hover:border-border hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-1.5"
+      className="group flex w-full items-center gap-3 rounded-xl border border-border/70 bg-secondary/35 px-3 py-2.5 text-left transition-[border-color,background-color] hover:border-border hover:bg-accent/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-1.5"
     >
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-background/50 text-primary [@media(max-height:520px)]:h-7 [@media(max-height:520px)]:w-7">
         <Gift size={17} weight="duotone" aria-hidden={true} />

@@ -72,14 +72,14 @@ function SortableReferenceImage({
   return (
     <div
       ref={setNodeRef}
-      className={`group relative h-10 w-10 flex-shrink-0 ${isDragging ? "z-10" : ""}`}
+      className={`group relative h-10 w-10 shrink-0 ${isDragging ? "z-10" : ""}`}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
       <div
         {...attributes}
         {...listeners}
         aria-label={reorderLabel}
-        className={`h-full w-full cursor-grab overflow-hidden rounded-[7px] bg-accent outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-ring ${
+        className={`h-full w-full cursor-grab overflow-hidden rounded-[7px] bg-accent outline-hidden active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-ring ${
           isDragging ? "opacity-70" : ""
         }`}
       >
@@ -181,7 +181,7 @@ export function ReferenceImageRow({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[7px] border border-dashed border-border/80 text-muted-foreground transition-colors hover:border-border hover:bg-accent/60 hover:text-foreground"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[7px] border border-dashed border-border/80 text-muted-foreground transition-colors hover:border-border hover:bg-accent/60 hover:text-foreground"
               title={t("unifiedBar.addRef")}
             >
               <PlusIcon className="h-4 w-4" />
@@ -192,7 +192,7 @@ export function ReferenceImageRow({
             side="bottom"
             sideOffset={8}
             collisionPadding={16}
-            className="z-[300] w-44 rounded-[10px] bg-popover/75 p-1 backdrop-blur-md"
+            className="z-300 w-44 rounded-[10px] bg-popover/75 p-1 backdrop-blur-md"
           >
             <DropdownMenuItem
               onSelect={onUpload}
@@ -214,7 +214,7 @@ export function ReferenceImageRow({
         <button
           type="button"
           disabled
-          className="flex h-10 w-10 flex-shrink-0 cursor-not-allowed items-center justify-center rounded-[7px] border border-dashed border-border/60 text-muted-foreground/50"
+          className="flex h-10 w-10 shrink-0 cursor-not-allowed items-center justify-center rounded-[7px] border border-dashed border-border/60 text-muted-foreground/50"
           title={limitLabel ?? t("unifiedBar.addRef")}
         >
           <PlusIcon className="h-4 w-4" />

@@ -38,7 +38,7 @@ function StarterCard({ icon: Icon, title, description, onClick, active }: Starte
       type="button"
       aria-pressed={active}
       className={cn(
-        "group flex min-h-28 flex-col rounded-2xl border border-border/80 bg-popover/[0.82] p-4 text-left shadow-sm backdrop-blur-md transition-[transform,border-color,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:bg-popover hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "group flex min-h-28 flex-col rounded-2xl border border-border/80 bg-popover/82 p-4 text-left shadow-xs backdrop-blur-md transition-[transform,border-color,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:bg-popover hover:shadow-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         active && "border-foreground/25 bg-popover shadow-md",
       )}
       onClick={onClick}
@@ -95,7 +95,7 @@ export function CanvasEmptyState({ projectId, hydrated, suppressed }: CanvasEmpt
 
   return (
     <div
-      className="pointer-events-none absolute inset-0 z-40 flex items-start justify-center overflow-y-auto px-6 py-6 sm:py-24 md:left-20 md:right-[var(--canvas-empty-agent-offset)]"
+      className="pointer-events-none absolute inset-0 z-40 flex items-start justify-center overflow-y-auto px-6 py-6 sm:py-24 md:left-20 md:right-(--canvas-empty-agent-offset)"
       style={panelOffsetStyle}
     >
       <div
@@ -155,7 +155,7 @@ export function CanvasEmptyState({ projectId, hydrated, suppressed }: CanvasEmpt
           href={getFeatureGuideUrl("empty_canvas")}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-4 flex items-center gap-3 rounded-2xl border border-border/70 bg-popover/[0.68] px-4 py-3 text-left backdrop-blur-md transition-colors hover:border-foreground/20 hover:bg-popover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="mt-4 flex items-center gap-3 rounded-2xl border border-border/70 bg-popover/68 px-4 py-3 text-left backdrop-blur-md transition-colors hover:border-foreground/20 hover:bg-popover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-background/65 text-foreground">
             <PaletteIcon className="h-[18px] w-[18px]" aria-hidden="true" />

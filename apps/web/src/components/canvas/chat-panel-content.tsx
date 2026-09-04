@@ -219,7 +219,7 @@ export function ChatPanelContent({
                     key={promptKey}
                     disabled={isWorking || !editorRef}
                     onClick={() => handleStarterPrompt(prompt)}
-                    className="group flex w-full items-start gap-3 rounded-xl border border-border/70 bg-background/45 px-3 py-3 text-left transition-[border-color,background-color,transform] hover:-translate-y-px hover:border-foreground/20 hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                    className="group flex w-full items-start gap-3 rounded-xl border border-border/70 bg-background/45 px-3 py-3 text-left transition-[border-color,background-color,transform] hover:-translate-y-px hover:border-foreground/20 hover:bg-accent/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block text-xs font-medium text-foreground">{title}</span>
@@ -270,7 +270,7 @@ export function ChatPanelContent({
           onClick={handleJumpToBottom}
           aria-label={t("chat.scrollToBottom")}
           title={t("chat.scrollToBottom")}
-          className="absolute bottom-3 left-1/2 z-20 flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full border border-border/80 bg-popover text-foreground shadow-[0_8px_24px_hsl(var(--background)/0.35)] transition-all hover:bg-accent active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute bottom-3 left-1/2 z-20 flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full border border-border/80 bg-popover text-foreground shadow-[0_8px_24px_hsl(var(--background)/0.35)] transition-all hover:bg-accent active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowDownIcon className="h-4 w-4" />
         </button>

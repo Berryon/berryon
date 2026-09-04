@@ -15,7 +15,7 @@ export function PanelHeader({ title, onClose }: { title: string; onClose: () => 
         aria-label="Close panel"
         title="Close"
         onClick={onClose}
-        className="flex h-6 w-6 items-center justify-center rounded-[6px] text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        className="flex h-6 w-6 items-center justify-center rounded-[6px] text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
       >
         <XIcon className="h-3.5 w-3.5" weight="bold" />
       </button>

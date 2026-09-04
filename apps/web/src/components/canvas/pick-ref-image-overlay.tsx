@@ -95,12 +95,12 @@ export function PickRefImageOverlay() {
     <>
       {/* Semi-transparent overlay */}
       <div
-        className="pointer-events-auto fixed inset-0 z-[150] cursor-crosshair bg-black/35"
+        className="pointer-events-auto fixed inset-0 z-150 cursor-crosshair bg-black/35"
         onPointerDown={handleOverlayClick}
       />
 
       {/* Instruction bar */}
-      <div className="pointer-events-auto fixed left-1/2 top-4 z-[200] flex -translate-x-1/2 items-center gap-4 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-4 py-2.5">
+      <div className="pointer-events-auto fixed left-1/2 top-4 z-200 flex -translate-x-1/2 items-center gap-4 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-4 py-2.5">
         <span className="text-sm text-muted-foreground">{t("pickReference.instruction")}</span>
         <button
           type="button"

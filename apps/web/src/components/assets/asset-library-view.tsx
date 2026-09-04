@@ -294,7 +294,7 @@ export function AssetLibraryView({
                     "rounded-md px-3 py-1 text-xs font-medium transition-colors",
                     isPage && "rounded-full px-3.5",
                     typeFilter === tab.key
-                      ? "bg-background text-foreground shadow-sm"
+                      ? "bg-background text-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                   onClick={() => setTypeFilter(tab.key)}

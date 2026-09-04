@@ -88,7 +88,7 @@ function TaskMediaActionButton({
           }}
           disabled={disabled}
           aria-label={label}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
         >
           {children}
         </button>
@@ -135,8 +135,8 @@ function TaskMediaTile({
         aria-label={t("rail.taskCenter.openPreview", { index: index + 1 })}
         className={
           isSingleResult
-            ? "inline-flex max-w-full overflow-hidden rounded-lg bg-muted/30 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            : "block w-full overflow-hidden rounded-lg bg-muted/30 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            ? "inline-flex max-w-full overflow-hidden rounded-lg bg-muted/30 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            : "block w-full overflow-hidden rounded-lg bg-muted/30 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         }
       >
         <CdnMediaPreview
@@ -154,11 +154,11 @@ function TaskMediaTile({
           decoding="async"
         />
       </button>
-      <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1 rounded-md border border-border/70 bg-background/70 px-2 py-1 text-[11px] font-medium text-foreground backdrop-blur">
+      <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1 rounded-md border border-border/70 bg-background/70 px-2 py-1 text-[11px] font-medium text-foreground backdrop-blur-sm">
         <Icon className="h-3.5 w-3.5" />
         {index + 1}
       </span>
-      <div className="pointer-events-none absolute left-1/2 top-4 flex -translate-x-1/2 -translate-y-1 gap-1 rounded-xl bg-background/90 p-1.5 opacity-0 shadow-lg backdrop-blur transition-all group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100">
+      <div className="pointer-events-none absolute left-1/2 top-4 flex -translate-x-1/2 -translate-y-1 gap-1 rounded-xl bg-background/90 p-1.5 opacity-0 shadow-lg backdrop-blur-sm transition-all group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100">
         <TaskMediaActionButton label={t("rail.preview.download")} onClick={onDownload}>
           <DownloadSimpleIcon className="h-4 w-4" />
         </TaskMediaActionButton>

@@ -57,7 +57,7 @@ export function ChatModelPreferences() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex h-8 max-w-[132px] items-center gap-1.5 rounded-full bg-muted/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="flex h-8 max-w-[132px] items-center gap-1.5 rounded-full bg-muted/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
           aria-label={t("chat.modelPreferences")}
         >
           <SparkleIcon className="h-3.5 w-3.5 shrink-0" />
@@ -70,7 +70,7 @@ export function ChatModelPreferences() {
         side="top"
         sideOffset={8}
         collisionPadding={16}
-        className="z-[300] w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-[18px] border-border/80 bg-popover/95 p-0 shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+        className="z-300 w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-[18px] border-border/80 bg-popover/95 p-0 shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl"
       >
         <div className="flex items-center justify-between gap-4 border-b border-border/70 px-4 py-3.5">
           <div>

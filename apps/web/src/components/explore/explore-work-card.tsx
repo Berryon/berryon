@@ -64,9 +64,9 @@ export function ExploreWorkCard({ work, className, actions }: ExploreWorkCardPro
           type="button"
           onClick={handleOpen}
           aria-label={t("home.explore.openWork", { title: work.title })}
-          className="group block h-full w-full overflow-hidden rounded-xl border border-border/80 bg-card/80 text-left transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-border hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="group block h-full w-full overflow-hidden rounded-xl border border-border/80 bg-card/80 text-left transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-border hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
-          <div className="relative aspect-[4/3] overflow-hidden bg-muted/30">
+          <div className="relative aspect-4/3 overflow-hidden bg-muted/30">
             <ExploreCover work={work} />
           </div>
           <div className="p-3">
@@ -91,7 +91,7 @@ export function ExploreWorkCard({ work, className, actions }: ExploreWorkCardPro
 export function ExploreWorkCardSkeleton() {
   return (
     <div className="overflow-hidden rounded-xl border border-border/70 bg-card/70">
-      <div className="aspect-[4/3] animate-pulse bg-muted/40" />
+      <div className="aspect-4/3 animate-pulse bg-muted/40" />
       <div className="space-y-2 p-3">
         <div className="h-4 w-3/4 animate-pulse rounded bg-muted/50" />
         <div className="h-3 w-1/2 animate-pulse rounded bg-muted/40" />

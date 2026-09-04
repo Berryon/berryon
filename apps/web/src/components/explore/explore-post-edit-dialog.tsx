@@ -78,7 +78,7 @@ function VisibilityControl<TValue extends ExplorePromptVisibility | ExploreRefer
             aria-pressed={value === option.value}
             onClick={() => onChange(option.value as TValue)}
             className={cn(
-              "inline-flex h-8 items-center justify-center gap-1 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex h-8 items-center justify-center gap-1 rounded-md text-xs font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
               value === option.value
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -247,7 +247,7 @@ export function ExplorePostEditDialog({ work, open, onOpenChange }: ExplorePostE
               role="switch"
               aria-checked={draft.remixAllowed}
               onClick={() => updateDraft("remixAllowed", !draft.remixAllowed)}
-              className="flex w-full items-center justify-between gap-4 rounded-lg border border-border bg-card/70 px-3 py-3 text-left transition-colors hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex w-full items-center justify-between gap-4 rounded-lg border border-border bg-card/70 px-3 py-3 text-left transition-colors hover:bg-accent/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span>
                 <span className="block text-sm font-medium text-foreground">
@@ -284,7 +284,7 @@ export function ExplorePostEditDialog({ work, open, onOpenChange }: ExplorePostE
                     aria-pressed={draft.coverAssetId === asset.id}
                     onClick={() => updateDraft("coverAssetId", asset.id)}
                     className={cn(
-                      "group overflow-hidden rounded-lg border bg-muted/30 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "group overflow-hidden rounded-lg border bg-muted/30 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                       draft.coverAssetId === asset.id ? "border-primary" : "border-border",
                     )}
                   >

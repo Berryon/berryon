@@ -131,7 +131,7 @@ export function ShapeContainer({
     <div
       style={{ width, height, pointerEvents: "all" }}
       className={cn(
-        "tl-shape-content flex flex-col overflow-hidden rounded-xl border border-border shadow-sm",
+        "tl-shape-content flex flex-col overflow-hidden rounded-xl border border-border shadow-xs",
         className,
       )}
     >
@@ -334,7 +334,7 @@ function RenameDialog({
               handleSubmit();
             }
           }}
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ring focus:ring-1 focus:ring-ring"
+          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-hidden focus:border-ring focus:ring-1 focus:ring-ring"
         />
         <DialogFooter>
           <button

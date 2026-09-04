@@ -36,12 +36,14 @@ function EventCard({
   title: string;
 }) {
   return (
-    <div className="rounded-[12px] border border-border/70 bg-muted/[0.42] p-3 text-sm text-foreground">
+    <div className="rounded-[12px] border border-border/70 bg-muted/42 p-3 text-sm text-foreground">
       <div className="flex items-center gap-2">
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-background/70 text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.64)]">
           {icon}
         </span>
-        <span className="min-w-0 whitespace-normal break-words font-medium leading-5">{title}</span>
+        <span className="min-w-0 whitespace-normal wrap-break-word font-medium leading-5">
+          {title}
+        </span>
       </div>
       {children ? (
         <div className="mt-2 text-xs leading-relaxed text-muted-foreground">{children}</div>
@@ -133,7 +135,7 @@ function ToolStatusCard({
     >
       <div className="flex min-w-0 items-start gap-2">
         {event.payload.error ? (
-          <span className="min-w-0 flex-1 whitespace-normal break-words text-destructive">
+          <span className="min-w-0 flex-1 whitespace-normal wrap-break-word text-destructive">
             {event.payload.error}
           </span>
         ) : null}
@@ -301,7 +303,7 @@ export function AgentEventCards({ events, onAddMediaToCanvas, onRetry }: AgentEv
               icon={<SparkleIcon className="h-3.5 w-3.5" />}
               title={t(`agentEvents.role.${item.event.payload.role ?? "assistant"}`)}
             >
-              <p className="whitespace-pre-wrap break-words">{item.event.payload.text}</p>
+              <p className="whitespace-pre-wrap wrap-break-word">{item.event.payload.text}</p>
             </EventCard>
           );
         }

@@ -40,7 +40,7 @@ type AgentRunDetailSheetProps = {
 function ReadonlyJson({ value, className = "" }: { value: unknown; className?: string }) {
   return (
     <pre
-      className={`overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs leading-5 text-muted-foreground ${className}`}
+      className={`overflow-x-auto whitespace-pre-wrap wrap-break-word rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs leading-5 text-muted-foreground ${className}`}
     >
       {JSON.stringify(value, null, 2)}
     </pre>

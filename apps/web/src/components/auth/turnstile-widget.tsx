@@ -148,7 +148,7 @@ async function createGenerationClearance(siteKey: string, apiUrl: string) {
   if (!turnstile) throw new Error("Turnstile is not ready");
 
   const container = document.createElement("div");
-  container.className = "fixed left-1/2 top-1/2 z-[9999] -translate-x-1/2 -translate-y-1/2";
+  container.className = "fixed left-1/2 top-1/2 z-9999 -translate-x-1/2 -translate-y-1/2";
   document.body.appendChild(container);
 
   return new Promise<void>((resolve, reject) => {

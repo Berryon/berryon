@@ -121,7 +121,7 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
   const canAddToCanvas = !isPrompt && Boolean(onAddAssetToCanvas);
 
   const overlayBtnClass =
-    "flex h-7 w-7 items-center justify-center rounded-md bg-black/60 text-white backdrop-blur-sm transition-colors hover:bg-black/80";
+    "flex h-7 w-7 items-center justify-center rounded-md bg-black/60 text-white backdrop-blur-xs transition-colors hover:bg-black/80";
 
   return (
     <>

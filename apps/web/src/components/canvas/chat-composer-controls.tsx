@@ -58,7 +58,7 @@ export function ComposerControlRow({
           type="button"
           disabled={referenceDisabled}
           onClick={onInsertMentionTrigger}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
           aria-label={t("chat.mentionReference")}
           title={t("chat.mentionReference")}
         >
@@ -89,7 +89,7 @@ export function ComposerControlRow({
           <button
             type="button"
             onClick={onInterrupt}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-muted text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-muted text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
             aria-label={t("chat.stopGeneration")}
           >
             <SquareIcon className="h-4 w-4" weight="fill" />
@@ -99,7 +99,7 @@ export function ComposerControlRow({
             type="button"
             onClick={onSend}
             disabled={!canSend}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:bg-muted disabled:text-foreground disabled:opacity-70"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:bg-muted disabled:text-foreground disabled:opacity-70"
             aria-label={t("chat.sendMessage")}
           >
             {isSubmitting ? (

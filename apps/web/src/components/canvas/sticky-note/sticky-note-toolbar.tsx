@@ -201,7 +201,7 @@ export function StickyNoteToolbar() {
       <select
         value={currentFontSize}
         onChange={(e) => handleFontSizeChange(Number(e.target.value) as StickyNoteFontSize)}
-        className="h-7 rounded-md bg-transparent px-1 text-[13px] text-foreground outline-none hover:bg-accent"
+        className="h-7 rounded-md bg-transparent px-1 text-[13px] text-foreground outline-hidden hover:bg-accent"
       >
         {STICKY_NOTE_FONT_SIZES.map((size) => (
           <option key={size} value={size}>

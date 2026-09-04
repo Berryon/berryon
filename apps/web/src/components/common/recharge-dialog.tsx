@@ -230,7 +230,7 @@ function SubscriptionRecommendation({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation("common");
 
   return (
-    <aside className="mx-7 flex flex-col gap-3 rounded-xl border border-primary/20 bg-primary/[0.045] px-5 py-4 sm:mx-8 sm:flex-row sm:items-center sm:justify-between">
+    <aside className="mx-7 flex flex-col gap-3 rounded-xl border border-primary/20 bg-primary/4.5 px-5 py-4 sm:mx-8 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <p className="text-sm font-semibold text-foreground">{t("recharge.subscriptionTitle")}</p>
         <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">
@@ -240,7 +240,7 @@ function SubscriptionRecommendation({ onClick }: { onClick: () => void }) {
       <button
         type="button"
         onClick={onClick}
-        className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         {t("recharge.subscriptionCta")}
       </button>

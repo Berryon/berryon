@@ -66,7 +66,7 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="grid grid-cols-[112px_minmax(0,1fr)] gap-3 text-xs">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words font-mono text-foreground">{value}</dd>
+      <dd className="min-w-0 wrap-break-word font-mono text-foreground">{value}</dd>
     </div>
   );
 }
@@ -251,7 +251,7 @@ export function ExploreDetailContent({
                     type="button"
                     onClick={handlePrevious}
                     aria-label={t("explore.detail.actions.previous")}
-                    className="absolute left-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl border border-border/80 bg-popover/90 text-foreground backdrop-blur transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="absolute left-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl border border-border/80 bg-popover/90 text-foreground backdrop-blur-sm transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <CaretLeftIcon className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -259,7 +259,7 @@ export function ExploreDetailContent({
                     type="button"
                     onClick={handleNext}
                     aria-label={t("explore.detail.actions.next")}
-                    className="absolute right-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl border border-border/80 bg-popover/90 text-foreground backdrop-blur transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="absolute right-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl border border-border/80 bg-popover/90 text-foreground backdrop-blur-sm transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <CaretRightIcon className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -276,7 +276,7 @@ export function ExploreDetailContent({
                     onClick={() => setSelectedAssetId(asset.id)}
                     aria-label={t("explore.detail.actions.selectAsset", { index: index + 1 })}
                     className={cn(
-                      "h-16 w-20 shrink-0 overflow-hidden rounded-lg border bg-muted/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "h-16 w-20 shrink-0 overflow-hidden rounded-lg border bg-muted/30 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                       asset.id === selectedAsset?.id
                         ? "border-primary"
                         : "border-border/70 hover:border-border",
@@ -301,7 +301,7 @@ export function ExploreDetailContent({
             <div className="shrink-0 border-b border-border/70 p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h1 className="break-words text-xl font-semibold leading-tight text-foreground">
+                  <h1 className="wrap-break-word text-xl font-semibold leading-tight text-foreground">
                     {work.title}
                   </h1>
                 </div>
@@ -310,7 +310,7 @@ export function ExploreDetailContent({
                     type="button"
                     onClick={onClose}
                     aria-label={t("explore.detail.actions.close")}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <XIcon className="h-4 w-4" aria-hidden="true" />
                   </button>

@@ -393,7 +393,7 @@ export function FloatingActionBar({
   return (
     <div
       ref={barRef}
-      className="pointer-events-auto fixed z-[50]"
+      className="pointer-events-auto fixed z-50"
       style={{
         left: getViewportBoundedFloatingBarCenterX(
           screenPosition.centerX,

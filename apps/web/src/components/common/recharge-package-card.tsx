@@ -79,7 +79,7 @@ export function PackageCard({ pkg, language, checkoutPackageId, onPurchase }: Pa
           type="button"
           disabled={isCheckoutBlocked || isCheckingOut}
           onClick={() => onPurchase(pkg)}
-          className="mt-3 w-full rounded-md border border-border/70 bg-background/40 py-2 text-xs font-medium text-foreground/80 transition-colors hover:border-border hover:bg-background/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait disabled:opacity-70"
+          className="mt-3 w-full rounded-md border border-border/70 bg-background/40 py-2 text-xs font-medium text-foreground/80 transition-colors hover:border-border hover:bg-background/70 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait disabled:opacity-70"
         >
           {isCheckingOut ? t("common:actions.processing") : t("common:recharge.buyNow")}
         </button>

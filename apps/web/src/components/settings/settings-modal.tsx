@@ -76,11 +76,11 @@ export function SettingsModal({ open, onOpenChange, activeTab, onTabChange }: Se
                   className={cn(
                     "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap",
                     activeTab === tab.id
-                      ? "bg-background text-foreground shadow-sm"
+                      ? "bg-background text-foreground shadow-xs"
                       : "text-muted-foreground hover:bg-background/50 hover:text-foreground",
                   )}
                 >
-                  <tab.icon className="h-4 w-4 flex-shrink-0" />
+                  <tab.icon className="h-4 w-4 shrink-0" />
                   <span className="hidden md:inline">{tab.label}</span>
                 </button>
               ))}

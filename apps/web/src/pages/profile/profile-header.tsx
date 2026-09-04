@@ -57,7 +57,7 @@ export function ProfileHeader({ profile }: ProfileHeaderProps) {
           </div>
 
           <div className="min-w-0">
-            <h1 className="break-words text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="wrap-break-word text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
               {displayName}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">@{profile.handle}</p>
@@ -82,7 +82,7 @@ export function ProfileHeader({ profile }: ProfileHeaderProps) {
                   href={profile.website}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-w-0 items-center gap-1.5 rounded-md text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className="inline-flex min-w-0 items-center gap-1.5 rounded-md text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   <span className="truncate">{getWebsiteLabel(profile.website)}</span>
                   <ArrowSquareOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

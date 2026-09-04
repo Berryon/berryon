@@ -88,7 +88,7 @@ export function TaskResultPreviewDialog({
             type="button"
             onClick={() => onOpenChange(false)}
             aria-label={t("rail.preview.close")}
-            className="absolute right-6 top-6 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-background/85 text-foreground shadow-lg backdrop-blur transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="absolute right-6 top-6 z-20 flex h-10 w-10 items-center justify-center rounded-xl bg-background/85 text-foreground shadow-lg backdrop-blur-sm transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <XIcon className="h-4 w-4" />
           </button>
@@ -98,7 +98,7 @@ export function TaskResultPreviewDialog({
                 type="button"
                 onClick={() => setAdjacent("previous")}
                 aria-label={t("rail.preview.previous")}
-                className="absolute left-6 top-1/2 z-20 flex h-14 w-12 -translate-y-1/2 items-center justify-center rounded-2xl bg-background/80 text-foreground shadow-lg backdrop-blur transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="absolute left-6 top-1/2 z-20 flex h-14 w-12 -translate-y-1/2 items-center justify-center rounded-2xl bg-background/80 text-foreground shadow-lg backdrop-blur-sm transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <CaretLeftIcon className="h-5 w-5" />
               </button>
@@ -106,7 +106,7 @@ export function TaskResultPreviewDialog({
                 type="button"
                 onClick={() => setAdjacent("next")}
                 aria-label={t("rail.preview.next")}
-                className="absolute right-6 top-1/2 z-20 flex h-14 w-12 -translate-y-1/2 items-center justify-center rounded-2xl bg-background/80 text-foreground shadow-lg backdrop-blur transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="absolute right-6 top-1/2 z-20 flex h-14 w-12 -translate-y-1/2 items-center justify-center rounded-2xl bg-background/80 text-foreground shadow-lg backdrop-blur-sm transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <CaretRightIcon className="h-5 w-5" />
               </button>
@@ -114,16 +114,16 @@ export function TaskResultPreviewDialog({
           ) : null}
           {result ? (
             <div className="relative flex h-full w-full items-center justify-center">
-              <div className="absolute left-4 top-4 z-20 inline-flex h-10 min-w-16 items-center justify-center gap-2 rounded-xl bg-background/85 px-3 text-sm font-medium text-foreground shadow-lg backdrop-blur">
+              <div className="absolute left-4 top-4 z-20 inline-flex h-10 min-w-16 items-center justify-center gap-2 rounded-xl bg-background/85 px-3 text-sm font-medium text-foreground shadow-lg backdrop-blur-sm">
                 <ResultIcon className="h-4 w-4" />
                 {Math.max(0, resultIndex) + 1}
               </div>
-              <div className="absolute left-1/2 top-4 z-20 flex -translate-x-1/2 gap-1 rounded-2xl bg-background/90 p-2 shadow-xl backdrop-blur">
+              <div className="absolute left-1/2 top-4 z-20 flex -translate-x-1/2 gap-1 rounded-2xl bg-background/90 p-2 shadow-xl backdrop-blur-sm">
                 <button
                   type="button"
                   onClick={() => onDownload(result, Math.max(0, resultIndex))}
                   aria-label={t("rail.preview.download")}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <DownloadSimpleIcon className="h-5 w-5" />
                 </button>
@@ -133,7 +133,7 @@ export function TaskResultPreviewDialog({
                     onClick={() => onPlace(result, Math.max(0, resultIndex))}
                     disabled={isPlacing}
                     aria-label={t("rail.preview.placeOnCanvas")}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <PushPinIcon className="h-5 w-5" />
                   </button>

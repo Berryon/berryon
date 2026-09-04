@@ -71,7 +71,7 @@ export function PromptLibraryPopover({
         align="end"
         side="top"
         sideOffset={8}
-        className="z-[300] w-[min(420px,calc(100vw-32px))] overflow-hidden rounded-xl border-border/80 bg-popover/95 p-0 shadow-[0_24px_60px_rgba(0,0,0,0.5)] backdrop-blur-xl"
+        className="z-300 w-[min(420px,calc(100vw-32px))] overflow-hidden rounded-xl border-border/80 bg-popover/95 p-0 shadow-[0_24px_60px_rgba(0,0,0,0.5)] backdrop-blur-xl"
         onWheel={(e) => {
           if (Math.abs(e.deltaX) > 0) e.preventDefault();
         }}
@@ -80,7 +80,7 @@ export function PromptLibraryPopover({
           <div className="flex items-center gap-2 rounded-lg border border-input bg-background px-2.5 py-1.5">
             <MagnifyingGlassIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             <input
-              className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+              className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-hidden placeholder:text-muted-foreground"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder={t("promptLibrary.search")}

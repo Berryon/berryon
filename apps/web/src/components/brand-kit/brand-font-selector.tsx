@@ -80,7 +80,7 @@ export function BrandFontSelector({
         <SelectTrigger aria-label={t("brandSetup.font.label")} className="h-10 bg-background">
           <SelectValue placeholder={t("brandSetup.font.placeholder")} />
         </SelectTrigger>
-        <SelectContent className="z-[600]">
+        <SelectContent className="z-600">
           <SelectItem value={NO_FONT}>{t("brandSetup.font.placeholder")}</SelectItem>
           {fonts.map((font) => (
             <SelectItem key={font.id} value={font.id}>

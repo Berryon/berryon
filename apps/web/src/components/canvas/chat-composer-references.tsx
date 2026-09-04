@@ -98,13 +98,13 @@ export function ComposerReferenceMenu({
         <button
           type="button"
           disabled={disabled}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
           aria-label={t("chat.addReference")}
         >
           <PlusIcon className="h-4 w-4" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="top" sideOffset={8} className="z-[300] w-52">
+      <DropdownMenuContent align="start" side="top" sideOffset={8} className="z-300 w-52">
         <DropdownMenuItem onClick={onUpload}>
           <UploadSimpleIcon className="h-4 w-4" />
           {t("chat.uploadReference")}

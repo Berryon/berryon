@@ -23,7 +23,7 @@ export function AgentGenerationLimitNotice({
         <p className="font-medium leading-5 text-foreground">{t("chat.generationLimit.title")}</p>
       ) : null}
       <p
-        className={`${showTitle ? "mt-1" : ""} whitespace-normal break-words text-xs leading-5 text-muted-foreground`}
+        className={`${showTitle ? "mt-1" : ""} whitespace-normal wrap-break-word text-xs leading-5 text-muted-foreground`}
       >
         {t(
           hasCounts ? "chat.generationLimit.description" : "chat.generationLimit.fallback",

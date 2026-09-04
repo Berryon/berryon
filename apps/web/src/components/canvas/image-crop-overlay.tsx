@@ -177,7 +177,7 @@ export function ImageCropOverlay({ projectId, shapeId, onClose }: ImageCropOverl
 
   return (
     <div
-      className="pointer-events-auto fixed inset-0 z-[70] overflow-hidden"
+      className="pointer-events-auto fixed inset-0 z-70 overflow-hidden"
       onWheel={(event) => {
         if (Math.abs(event.deltaX) > 0) event.preventDefault();
       }}

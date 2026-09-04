@@ -231,7 +231,7 @@ function TableCell({
             }}
             onBlur={() => onEndEdit(localValue)}
             onKeyDown={handleKeyDown}
-            className="h-full w-full bg-background px-2 py-1 text-[10px] text-foreground outline-none"
+            className="h-full w-full bg-background px-2 py-1 text-[10px] text-foreground outline-hidden"
           >
             {shotTypeOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -253,7 +253,7 @@ function TableCell({
             onBlur={() => onEndEdit(localValue)}
             onKeyDown={handleKeyDown}
             rows={3}
-            className="h-full w-full resize-none bg-background px-2 py-1 text-[10px] leading-relaxed text-foreground outline-none"
+            className="h-full w-full resize-none bg-background px-2 py-1 text-[10px] leading-relaxed text-foreground outline-hidden"
           />
         </div>
       );
@@ -268,7 +268,7 @@ function TableCell({
           onChange={(e) => setLocalValue(e.target.value)}
           onBlur={() => onEndEdit(localValue)}
           onKeyDown={handleKeyDown}
-          className="h-full w-full bg-background px-2 py-1 text-[10px] text-foreground outline-none"
+          className="h-full w-full bg-background px-2 py-1 text-[10px] text-foreground outline-hidden"
         />
       </div>
     );

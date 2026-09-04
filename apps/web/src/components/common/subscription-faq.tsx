@@ -50,7 +50,7 @@ export function SubscriptionFaq() {
       >
         {FAQ_KEYS.map((key) => (
           <AccordionItem key={key} value={key} className="border-white/10 px-1">
-            <AccordionTrigger className="px-4 py-4 text-left text-sm font-medium text-foreground hover:no-underline data-[state=open]:bg-white/[0.03]">
+            <AccordionTrigger className="px-4 py-4 text-left text-sm font-medium text-foreground hover:no-underline data-[state=open]:bg-white/3">
               {t(`subscription.faq.items.${key}.question`)}
             </AccordionTrigger>
             <AccordionContent className="px-4 pb-4 text-sm leading-6 text-foreground/60">

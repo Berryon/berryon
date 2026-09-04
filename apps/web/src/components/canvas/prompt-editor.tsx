@@ -80,7 +80,7 @@ export function PromptEditor({
     editorProps: {
       attributes: {
         class:
-          "w-full resize-none border-none bg-transparent text-sm leading-[1.5] text-foreground outline-none",
+          "w-full resize-none border-none bg-transparent text-sm leading-normal text-foreground outline-hidden",
         style: "min-height: 60px; max-height: 100px; overflow-y: auto;",
       },
       handleKeyDown: (_view, event) => {
@@ -127,7 +127,7 @@ export function PromptEditor({
       <EditorContent editor={editor} />
       {/* Placeholder overlay — shown when editor is empty */}
       {editor?.isEmpty && (
-        <div className="pointer-events-none absolute inset-0 flex items-start text-sm leading-[1.5] text-muted-foreground">
+        <div className="pointer-events-none absolute inset-0 flex items-start text-sm leading-normal text-muted-foreground">
           {placeholder}
         </div>
       )}

@@ -47,7 +47,9 @@ function MessageSegmentView({ segment }: { segment: MessageSegment }) {
 
   switch (segment.type) {
     case "text":
-      return <p className="whitespace-pre-wrap break-words text-sm leading-6">{segment.content}</p>;
+      return (
+        <p className="whitespace-pre-wrap wrap-break-word text-sm leading-6">{segment.content}</p>
+      );
     case "action":
       return (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 p-3">

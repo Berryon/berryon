@@ -114,7 +114,7 @@ export function UploadingOverlay() {
             }}
           >
             {/* Frosted-glass overlay */}
-            <div className="absolute inset-0 backdrop-blur-sm bg-background/40" />
+            <div className="absolute inset-0 backdrop-blur-xs bg-background/40" />
 
             {/* Status */}
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">

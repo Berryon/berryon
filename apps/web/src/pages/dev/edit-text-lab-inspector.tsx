@@ -352,7 +352,7 @@ export function EditTextLabInspector({
                     onSelectRegion(region.id);
                   }}
                   className={cn(
-                    "absolute border-2 text-left shadow-sm transition-colors",
+                    "absolute border-2 text-left shadow-xs transition-colors",
                     region.id === selectedRegionId
                       ? "border-primary bg-primary/20 ring-1 ring-background"
                       : "border-amber-400/90 bg-amber-300/10 hover:bg-amber-300/20",

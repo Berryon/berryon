@@ -290,7 +290,7 @@ function ShapeStyleOpacityControl({
           >
             <span className="flex items-center gap-2">
               <OpacityPreview opacity={currentOpacity} color={activeColorTheme.solid} compact />
-              <span className="min-w-[2.25rem] text-center text-[11px] font-semibold tracking-[0.06em]">
+              <span className="min-w-9 text-center text-[11px] font-semibold tracking-[0.06em]">
                 {getOpacityButtonLabel(currentOpacity)}
               </span>
             </span>
@@ -324,7 +324,7 @@ function ShapeStyleOpacityControl({
               >
                 <span className="flex items-center gap-2 px-1">
                   <OpacityPreview opacity={opacity} color={activeColorTheme.solid} />
-                  <span className="min-w-[2.25rem] text-center text-[11px] font-semibold tracking-[0.06em]">
+                  <span className="min-w-9 text-center text-[11px] font-semibold tracking-[0.06em]">
                     {getOpacityButtonLabel(opacity)}
                   </span>
                 </span>
@@ -406,7 +406,7 @@ export function ShapeStyleToolbar() {
   return (
     <TooltipProvider delayDuration={120}>
       <div
-        className="pointer-events-auto fixed z-50 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border/80 bg-popover/[0.78] px-2 py-2 backdrop-blur-md shadow-[0_18px_48px_rgba(0,0,0,0.28)]"
+        className="pointer-events-auto fixed z-50 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border/80 bg-popover/78 px-2 py-2 backdrop-blur-md shadow-[0_18px_48px_rgba(0,0,0,0.28)]"
         style={{
           left: selectionState.x,
           top: selectionState.y,

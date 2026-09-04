@@ -88,7 +88,7 @@ function BillingToggle({
 
   return (
     <div className="flex justify-center">
-      <div className="inline-flex rounded-full border border-white/10 bg-white/[0.04] p-1 shadow-[0_18px_70px_rgba(0,0,0,0.26)]">
+      <div className="inline-flex rounded-full border border-white/10 bg-white/4 p-1 shadow-[0_18px_70px_rgba(0,0,0,0.26)]">
         {SUBSCRIPTION_BILLING_INTERVALS.map((interval) => {
           const active = billingInterval === interval;
 
@@ -400,7 +400,7 @@ function ProCapacitySlider({
   const style = { "--berryon-slider-progress": `${progress}%` } as CSSProperties;
 
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.025] px-4 py-4">
+    <div className="rounded-xl border border-white/10 bg-white/2.5 px-4 py-4">
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/45">
@@ -440,7 +440,7 @@ function ProCapacitySlider({
               type="button"
               aria-pressed={active}
               onClick={() => onPlanChange(capacityPlan.id as ProCapacityPlanId)}
-              className={`rounded-lg px-1 py-1.5 text-center text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`rounded-lg px-1 py-1.5 text-center text-xs font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                 active ? "text-[#f3dda0]" : "text-white/35 hover:text-white/65"
               }`}
             >

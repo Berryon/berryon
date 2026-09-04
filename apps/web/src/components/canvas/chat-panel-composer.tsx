@@ -369,7 +369,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
         onDrop={handleReferenceDrop}
         onFocusCapture={() => setIsComposerFocused(true)}
         onBlurCapture={() => setIsComposerFocused(false)}
-        className="relative overflow-hidden rounded-[24px] border border-border bg-background/[0.74] shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_18px_42px_hsl(var(--background)/0.46)] transition-colors focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/25"
+        className="relative overflow-hidden rounded-[24px] border border-border bg-background/74 shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_18px_42px_hsl(var(--background)/0.46)] transition-colors focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/25"
       >
         {chatComposerMode === "agent" && isComposerFocused ? (
           <ShineBorder
@@ -420,7 +420,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
         {isReferenceDragActive ? (
           <div
             data-agent-reference-drop-overlay
-            className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-[24px] border border-dashed border-ring bg-background/95 text-xs font-medium text-foreground shadow-sm backdrop-blur-sm"
+            className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-[24px] border border-dashed border-ring bg-background/95 text-xs font-medium text-foreground shadow-xs backdrop-blur-xs"
           >
             <UploadSimpleIcon className="h-5 w-5 text-muted-foreground" />
             <span>{t("chat.dropReferenceImages")}</span>

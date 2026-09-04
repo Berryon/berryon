@@ -142,7 +142,7 @@ export function AgentRunProcessView({
                     {summary.status ? <Badge variant="outline">{summary.status}</Badge> : null}
                   </div>
                   {summary.detail ? (
-                    <p className="break-words text-xs leading-5 text-muted-foreground">
+                    <p className="wrap-break-word text-xs leading-5 text-muted-foreground">
                       {summary.detail}
                     </p>
                   ) : null}

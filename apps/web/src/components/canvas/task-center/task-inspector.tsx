@@ -281,7 +281,7 @@ export function TaskInspector({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {hasInspectorActions ? (
-          <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border bg-card/95 px-4 py-3 backdrop-blur">
+          <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border bg-card/95 px-4 py-3 backdrop-blur-sm">
             {selectedResult ? (
               <Button
                 variant="ghost"
@@ -339,7 +339,7 @@ export function TaskInspector({
                   total: results.length,
                 })}
                 className={cn(
-                  "relative h-14 flex-shrink-0 overflow-hidden rounded-md border transition-transform hover:-translate-y-0.5",
+                  "relative h-14 shrink-0 overflow-hidden rounded-md border transition-transform hover:-translate-y-0.5",
                   result.mediaId === selectedResult?.mediaId
                     ? "border-foreground"
                     : "border-transparent",
@@ -356,7 +356,7 @@ export function TaskInspector({
                   loading="lazy"
                   decoding="async"
                 />
-                <span className="absolute left-1 top-1 rounded bg-background/80 px-1 text-[9px] font-semibold text-foreground backdrop-blur">
+                <span className="absolute left-1 top-1 rounded bg-background/80 px-1 text-[9px] font-semibold text-foreground backdrop-blur-sm">
                   {index + 1}
                 </span>
               </button>
@@ -379,7 +379,7 @@ export function TaskInspector({
                   </button>
                 }
               />
-              <pre className="mt-2 max-h-36 overflow-y-auto whitespace-pre-wrap rounded-lg border border-destructive/25 bg-destructive/[0.04] p-3 font-mono text-[12px] leading-5 text-destructive">
+              <pre className="mt-2 max-h-36 overflow-y-auto whitespace-pre-wrap rounded-lg border border-destructive/25 bg-destructive/4 p-3 font-mono text-[12px] leading-5 text-destructive">
                 {errorMessage}
               </pre>
             </section>
@@ -403,7 +403,7 @@ export function TaskInspector({
                 ) : null
               }
             />
-            <pre className="mt-2 h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-background/70 p-3 text-[12px] leading-5 text-foreground">
+            <pre className="mt-2 h-40 overflow-y-auto whitespace-pre-wrap wrap-break-word rounded-lg border border-border bg-background/70 p-3 text-[12px] leading-5 text-foreground">
               {prompt || (
                 <span className="text-muted-foreground">{t("rail.taskDetail.promptEmpty")}</span>
               )}

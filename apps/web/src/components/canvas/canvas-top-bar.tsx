@@ -162,7 +162,7 @@ function EditableProjectName({
         onChange={(e) => setEditValue(e.target.value)}
         onBlur={handleSubmit}
         onKeyDown={handleKeyDown}
-        className="h-8 w-32 min-w-0 bg-background/0 px-4 text-sm font-medium text-foreground outline-none selection:bg-primary/30 selection:text-foreground"
+        className="h-8 w-32 min-w-0 bg-background/0 px-4 text-sm font-medium text-foreground outline-hidden selection:bg-primary/30 selection:text-foreground"
         maxLength={50}
       />
     );
@@ -251,8 +251,8 @@ export function CanvasTopBar({
     <>
       <div
         className={cn(
-          "pointer-events-none fixed top-6 left-6 z-[300] transition-[right] duration-200 ease-out",
-          isAgentPanelOpen ? "right-6 md:right-[var(--agent-panel-offset)]" : "right-6",
+          "pointer-events-none fixed top-6 left-6 z-300 transition-[right] duration-200 ease-out",
+          isAgentPanelOpen ? "right-6 md:right-(--agent-panel-offset)" : "right-6",
         )}
         style={topBarStyle}
       >

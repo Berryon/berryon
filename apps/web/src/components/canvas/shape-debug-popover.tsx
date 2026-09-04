@@ -55,7 +55,7 @@ export function ShapeDebugPopover({
         align="start"
         sideOffset={6}
         collisionPadding={16}
-        className="z-[320] w-[420px] max-w-[calc(100vw-32px)] overflow-hidden rounded-xl border-border/80 bg-popover/95 p-0 shadow-[0_18px_44px_rgba(0,0,0,0.48)] backdrop-blur-xl"
+        className="z-320 w-[420px] max-w-[calc(100vw-32px)] overflow-hidden rounded-xl border-border/80 bg-popover/95 p-0 shadow-[0_18px_44px_rgba(0,0,0,0.48)] backdrop-blur-xl"
         onPointerDown={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
         onWheel={(e) => e.stopPropagation()}

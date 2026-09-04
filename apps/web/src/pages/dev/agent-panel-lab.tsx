@@ -274,7 +274,7 @@ function ResizableDockLab() {
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-background text-foreground">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,hsl(var(--foreground)/0.09)_1px,transparent_1px)] [background-size:56px_56px]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,hsl(var(--foreground)/0.09)_1px,transparent_1px)] bg-size-[56px_56px]" />
       <div className="absolute left-8 top-24 max-w-sm rounded-[14px] border border-border/70 bg-popover/70 p-4 text-sm shadow-[0_18px_48px_hsl(var(--background)/0.28)] backdrop-blur-md">
         <p className="font-medium text-foreground">Resizable dock lab</p>
         <p className="mt-1 text-muted-foreground">
@@ -339,7 +339,7 @@ export function AgentPanelLabPage() {
                 className={`w-full rounded-[10px] px-3 py-2 text-left text-sm transition-colors ${
                   scenario.id === activeId
                     ? "bg-primary text-primary-foreground"
-                    : "bg-muted/[0.36] text-muted-foreground hover:bg-muted/[0.58] hover:text-foreground"
+                    : "bg-muted/36 text-muted-foreground hover:bg-muted/[0.58] hover:text-foreground"
                 }`}
               >
                 {scenario.label}

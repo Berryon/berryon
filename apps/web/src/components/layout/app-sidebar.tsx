@@ -199,7 +199,7 @@ export function AppSidebar({
                     state={navigationState}
                     onClick={handleInternalNavigation}
                     aria-label={t("sidebar.home")}
-                    className="flex h-11 w-11 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-accent/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <LogoIcon size="lg" />
                   </Link>
@@ -213,7 +213,7 @@ export function AppSidebar({
                     state={navigationState}
                     onClick={handleInternalNavigation}
                     aria-label={t("sidebar.createProject")}
-                    className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Plus size={18} aria-hidden={true} />
                   </Link>
@@ -351,7 +351,7 @@ export function AppSidebar({
                   type="button"
                   onClick={handleExpand}
                   aria-label={t("sidebar.expand")}
-                  className="flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Sidebar size={18} aria-hidden={true} />
                 </button>

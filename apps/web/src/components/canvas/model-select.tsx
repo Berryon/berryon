@@ -315,7 +315,7 @@ export function ModelSelect({
                     {credits} {t("settings.creditsSuffix")}
                   </span>
                   {isLocked ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/[0.08] px-1.5 py-0.5 font-semibold text-[9px] text-primary uppercase tracking-[0.08em]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/8 px-1.5 py-0.5 font-semibold text-[9px] text-primary uppercase tracking-[0.08em]">
                       <LockSimpleIcon className="h-2.5 w-2.5" weight="bold" aria-hidden />
                       {premiumLabel}
                     </span>
@@ -329,7 +329,7 @@ export function ModelSelect({
             return (
               <Tooltip key={model.id}>
                 <TooltipTrigger asChild>{modelButton}</TooltipTrigger>
-                <TooltipContent side="right" sideOffset={8} className="z-[280]">
+                <TooltipContent side="right" sideOffset={8} className="z-280">
                   {memberOnlyLabel}
                 </TooltipContent>
               </Tooltip>
@@ -341,7 +341,7 @@ export function ModelSelect({
 
   return (
     <TooltipProvider delayDuration={160}>
-      <div className={cn("relative", open && "z-[260]")} ref={ref}>
+      <div className={cn("relative", open && "z-260")} ref={ref}>
         <button
           type="button"
           onClick={() => setOpen(!open)}

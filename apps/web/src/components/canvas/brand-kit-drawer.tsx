@@ -57,8 +57,8 @@ export function BrandKitDrawer({ brief, open, onOpenChange }: BrandKitDrawerProp
       }}
     >
       <SheetContent
-        overlayClassName="z-[340]"
-        className="z-[350] flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[620px]"
+        overlayClassName="z-340"
+        className="z-350 flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[620px]"
       >
         <SheetHeader className="shrink-0 border-b border-border/70 px-6 py-5 pr-14">
           <SheetTitle>{t("editor.editTitle", { name: brief.identity.name })}</SheetTitle>

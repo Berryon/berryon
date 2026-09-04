@@ -176,7 +176,7 @@ export function ExplorePostMediaDialog({ work, open, onOpenChange }: ExplorePost
                         })
                       }
                       className={cn(
-                        "group overflow-hidden rounded-lg border bg-background text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "group overflow-hidden rounded-lg border bg-background text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                         isSelected ? "border-primary" : "border-border hover:border-border/90",
                       )}
                     >
@@ -197,7 +197,7 @@ export function ExplorePostMediaDialog({ work, open, onOpenChange }: ExplorePost
                           </span>
                         ) : null}
                         {isCover ? (
-                          <span className="absolute bottom-2 left-2 rounded-full border border-border bg-background/90 px-2 py-1 text-[10px] font-medium text-foreground backdrop-blur">
+                          <span className="absolute bottom-2 left-2 rounded-full border border-border bg-background/90 px-2 py-1 text-[10px] font-medium text-foreground backdrop-blur-sm">
                             {t("profile.media.cover")}
                           </span>
                         ) : null}

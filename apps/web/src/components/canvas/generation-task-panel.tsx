@@ -54,7 +54,7 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
           />
         )}
         {extraResultCount > 0 ? (
-          <span className="pointer-events-none absolute right-[3px] bottom-[3px] rounded bg-background/80 px-1.5 py-0.5 text-[9px] font-semibold text-foreground backdrop-blur-sm">
+          <span className="pointer-events-none absolute right-[3px] bottom-[3px] rounded bg-background/80 px-1.5 py-0.5 text-[9px] font-semibold text-foreground backdrop-blur-xs">
             +{extraResultCount}
           </span>
         ) : null}
@@ -72,7 +72,7 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
 
   if (isFailed) {
     return (
-      <div className="flex h-full w-full items-center justify-center rounded-lg bg-destructive/[0.08]">
+      <div className="flex h-full w-full items-center justify-center rounded-lg bg-destructive/8">
         <WarningCircleIcon className="h-5 w-5 text-destructive" />
       </div>
     );
@@ -163,7 +163,7 @@ function TaskRow({
         type="button"
         onClick={onDetail}
         aria-label={title}
-        className="flex w-full cursor-pointer gap-2.5 rounded-[10px] bg-muted/35 p-2 text-left transition-colors hover:bg-muted/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full cursor-pointer gap-2.5 rounded-[10px] bg-muted/35 p-2 text-left transition-colors hover:bg-muted/55 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg transition-opacity group-hover:opacity-90">
           <TaskThumbnail task={task} />

@@ -217,7 +217,7 @@ export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBa
 
   return (
     <div
-      className="pointer-events-auto fixed z-[50]"
+      className="pointer-events-auto fixed z-50"
       style={{
         left: getViewportBoundedFloatingBarCenterX(
           screenPosition.centerX,

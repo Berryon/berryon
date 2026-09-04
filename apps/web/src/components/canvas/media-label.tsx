@@ -127,7 +127,7 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
                 setEditing(false);
               }
             }}
-            className="min-w-0 flex-1 border-none bg-transparent p-0 leading-tight outline-none"
+            className="min-w-0 flex-1 border-none bg-transparent p-0 leading-tight outline-hidden"
             style={{ fontSize: `${fontSize}px`, color: labelColor }}
           />
         </div>

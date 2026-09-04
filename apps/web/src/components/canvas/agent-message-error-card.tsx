@@ -26,7 +26,7 @@ export function AgentMessageErrorCard({
   return (
     <div
       data-agent-error-card
-      className="w-full rounded-[12px] border border-destructive/25 bg-destructive/[0.06] p-3 text-sm"
+      className="w-full rounded-[12px] border border-destructive/25 bg-destructive/6 p-3 text-sm"
     >
       <div className="flex items-center gap-2">
         <WarningIcon className="h-4 w-4 shrink-0 text-destructive" />
@@ -35,7 +35,9 @@ export function AgentMessageErrorCard({
           {t(`chat.agentError.kind.${kind}`)}
         </span>
       </div>
-      <p className="mt-2 break-words text-xs leading-5 text-muted-foreground">{error.message}</p>
+      <p className="mt-2 wrap-break-word text-xs leading-5 text-muted-foreground">
+        {error.message}
+      </p>
       {error.retryable && onRetry ? (
         <button
           type="button"

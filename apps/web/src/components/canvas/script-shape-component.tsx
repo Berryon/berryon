@@ -158,7 +158,7 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
                 setEditingTitle(false);
               }
             }}
-            className="w-full border-none bg-transparent p-0 text-[10px] uppercase leading-tight tracking-[0.18em] text-muted-foreground outline-none"
+            className="w-full border-none bg-transparent p-0 text-[10px] uppercase leading-tight tracking-[0.18em] text-muted-foreground outline-hidden"
           />
         ) : (
           <div

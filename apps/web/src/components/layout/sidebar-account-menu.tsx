@@ -96,7 +96,7 @@ export function SidebarAccountMenu({
         data-sidebar-account-trigger
         aria-label={expanded ? undefined : moreLabel}
         className={cn(
-          "flex items-center rounded-xl transition-colors hover:bg-accent/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          "flex items-center rounded-xl transition-colors hover:bg-accent/55 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           expanded
             ? "w-full gap-3 px-2 py-2 text-left [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:py-1"
             : "h-11 w-11 justify-center",

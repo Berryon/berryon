@@ -21,7 +21,7 @@ export function ContentLayout() {
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link
             to={ROUTES.HOME}
-            className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-md outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Logo />
           </Link>

@@ -231,7 +231,7 @@ export function ImageExpandOverlay({ projectId, shapeId, onClose }: ImageExpandO
 
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-[80] overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-80 overflow-hidden"
       onWheel={(event) => {
         if (Math.abs(event.deltaX) > 0) event.preventDefault();
       }}
@@ -242,19 +242,19 @@ export function ImageExpandOverlay({ projectId, shapeId, onClose }: ImageExpandO
       >
         {sourceInset.top > 0 ? (
           <div
-            className="absolute left-0 right-0 top-0 bg-blue-500/[0.08]"
+            className="absolute left-0 right-0 top-0 bg-blue-500/8"
             style={{ height: sourceInset.top }}
           />
         ) : null}
         {sourceInset.bottom > 0 ? (
           <div
-            className="absolute bottom-0 left-0 right-0 bg-blue-500/[0.08]"
+            className="absolute bottom-0 left-0 right-0 bg-blue-500/8"
             style={{ height: sourceInset.bottom }}
           />
         ) : null}
         {sourceInset.left > 0 ? (
           <div
-            className="absolute bg-blue-500/[0.08]"
+            className="absolute bg-blue-500/8"
             style={{
               left: 0,
               top: sourceInset.top,
@@ -265,7 +265,7 @@ export function ImageExpandOverlay({ projectId, shapeId, onClose }: ImageExpandO
         ) : null}
         {sourceInset.right > 0 ? (
           <div
-            className="absolute bg-blue-500/[0.08]"
+            className="absolute bg-blue-500/8"
             style={{
               right: 0,
               top: sourceInset.top,
@@ -322,7 +322,7 @@ export function ImageExpandOverlay({ projectId, shapeId, onClose }: ImageExpandO
           <SelectTrigger className="h-12 rounded-xl border-border/70 bg-background">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="z-[220]">
+          <SelectContent className="z-220">
             {EXPAND_SCALE_OPTIONS.map((option) => (
               <SelectItem key={option} value={option}>
                 {getScaleLabel(option)}
@@ -339,7 +339,7 @@ export function ImageExpandOverlay({ projectId, shapeId, onClose }: ImageExpandO
             <SelectTrigger className="h-11 flex-1 rounded-xl border-border/70 bg-background">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="z-[220]">
+            <SelectContent className="z-220">
               <SelectItem value="general">{t("floatingToolbar.expandPresetGeneral")}</SelectItem>
             </SelectContent>
           </Select>

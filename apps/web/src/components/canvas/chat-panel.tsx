@@ -43,7 +43,7 @@ function ChatTriggerButton() {
     <button
       type="button"
       onClick={openPanel}
-      className="pointer-events-auto fixed bottom-6 right-6 z-[200] flex h-12 w-12 items-center justify-center rounded-full bg-popover text-foreground transition-all hover:bg-accent active:scale-95"
+      className="pointer-events-auto fixed bottom-6 right-6 z-200 flex h-12 w-12 items-center justify-center rounded-full bg-popover text-foreground transition-all hover:bg-accent active:scale-95"
       aria-label={t("chat.openAssistant")}
     >
       <AgentIcon className="h-6 w-6" />
@@ -331,7 +331,7 @@ function ChatPanelExpanded() {
       onCut={stopPanelEventPropagation}
       onPaste={stopPanelEventPropagation}
       onDragStart={stopPanelEventPropagation}
-      className="pointer-events-auto fixed inset-y-0 right-0 z-[200] flex w-full max-w-full select-text flex-col border-border/80 border-l bg-popover/[0.82] shadow-[-18px_0_48px_hsl(var(--background)/0.28)] backdrop-blur-md overscroll-contain md:min-w-[320px]"
+      className="pointer-events-auto fixed inset-y-0 right-0 z-200 flex w-full max-w-full select-text flex-col border-border/80 border-l bg-popover/82 shadow-[-18px_0_48px_hsl(var(--background)/0.28)] backdrop-blur-md overscroll-contain md:min-w-[320px]"
       style={{ width: agentPanelWidth }}
     >
       <div
@@ -345,8 +345,8 @@ function ChatPanelExpanded() {
         onPointerDown={handleResizePointerDown}
         onKeyDown={handleResizeKeyDown}
         className={cn(
-          "absolute inset-y-0 -left-1.5 z-20 flex w-3 cursor-col-resize justify-center outline-none transition-colors before:my-3 before:w-px before:rounded-full before:bg-transparent before:transition-colors hover:bg-foreground/[0.02] hover:before:bg-border focus-visible:before:bg-ring",
-          isResizing && "bg-foreground/[0.03] before:bg-ring",
+          "absolute inset-y-0 -left-1.5 z-20 flex w-3 cursor-col-resize justify-center outline-hidden transition-colors before:my-3 before:w-px before:rounded-full before:bg-transparent before:transition-colors hover:bg-foreground/2 hover:before:bg-border focus-visible:before:bg-ring",
+          isResizing && "bg-foreground/3 before:bg-ring",
         )}
       />
       {/* Header */}

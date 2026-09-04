@@ -33,7 +33,7 @@ export function TaskPromptSummary({
     <div className={cn("group/prompt pointer-events-auto relative min-w-0", className)}>
       <p className="line-clamp-2 text-sm font-medium leading-5 text-foreground">{title}</p>
       {hasPrompt ? (
-        <div className="pointer-events-none absolute left-0 top-full z-30 mt-2 w-[min(760px,calc(100vw-4rem))] translate-y-1 rounded-lg border border-border bg-popover p-3 opacity-0 shadow-2xl backdrop-blur transition duration-150 group-hover/prompt:pointer-events-auto group-hover/prompt:translate-y-0 group-hover/prompt:opacity-100 group-focus-within/prompt:pointer-events-auto group-focus-within/prompt:translate-y-0 group-focus-within/prompt:opacity-100">
+        <div className="pointer-events-none absolute left-0 top-full z-30 mt-2 w-[min(760px,calc(100vw-4rem))] translate-y-1 rounded-lg border border-border bg-popover p-3 opacity-0 shadow-2xl backdrop-blur-sm transition duration-150 group-hover/prompt:pointer-events-auto group-hover/prompt:translate-y-0 group-hover/prompt:opacity-100 group-focus-within/prompt:pointer-events-auto group-focus-within/prompt:translate-y-0 group-focus-within/prompt:opacity-100">
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               {t("rail.taskDetail.section.prompt")}
@@ -52,7 +52,7 @@ export function TaskPromptSummary({
               {t("rail.taskDetail.action.copyPrompt")}
             </Button>
           </div>
-          <p className="max-h-56 overflow-y-auto whitespace-pre-wrap break-words text-sm leading-6 text-foreground">
+          <p className="max-h-56 overflow-y-auto whitespace-pre-wrap wrap-break-word text-sm leading-6 text-foreground">
             {trimmedPrompt}
           </p>
         </div>

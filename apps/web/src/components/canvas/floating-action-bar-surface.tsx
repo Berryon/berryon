@@ -177,7 +177,7 @@ export function FloatingActionBarSurface({
       {isRemixMode && !isInpaintMode && (
         <div className="relative flex items-center justify-between border-b border-border/70 px-3.5 py-2">
           <div className="flex min-w-0 items-center gap-2 text-xs text-foreground">
-            <ArrowsClockwiseIcon className="h-3.5 w-3.5 flex-shrink-0" />
+            <ArrowsClockwiseIcon className="h-3.5 w-3.5 shrink-0" />
             <span className="font-medium">{t("actionBar.remixMode")}</span>
             <span className="truncate text-muted-foreground">
               {t("actionBar.remixInheritedReferences", { count: remixReferenceCount })}
@@ -186,7 +186,7 @@ export function FloatingActionBarSurface({
           <button
             type="button"
             onClick={onExitRemix}
-            className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground"
             title={t("actionBar.exitRemix")}
             aria-label={t("actionBar.exitRemix")}
           >

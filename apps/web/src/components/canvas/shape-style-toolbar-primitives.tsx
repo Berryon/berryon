@@ -24,7 +24,7 @@ export const ShapeStyleTriggerButton = forwardRef<HTMLButtonElement, ShapeStyleT
           "flex h-9 min-w-9 items-center justify-center rounded-full border px-2.5 transition-colors",
           active
             ? "border-border/90 bg-background/95 text-foreground"
-            : "border-transparent bg-background/[0.08] text-foreground hover:bg-accent/85",
+            : "border-transparent bg-background/8 text-foreground hover:bg-accent/85",
           className,
         )}
         {...props}

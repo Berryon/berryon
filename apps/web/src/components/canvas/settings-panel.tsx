@@ -354,7 +354,7 @@ export function SettingsPanel({
       : "border-border/80 bg-popover/95 backdrop-blur-xl";
   const containerClass = embedded
     ? "relative w-full"
-    : `absolute z-[200] w-72 rounded-[12px] border ${surfaceClass} ${
+    : `absolute z-200 w-72 rounded-[12px] border ${surfaceClass} ${
         placement === "top" ? "bottom-full mb-3" : "top-full mt-3"
       } ${align === "right" ? "right-0" : "left-0"}`;
 

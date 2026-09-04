@@ -37,7 +37,7 @@ export function GenerationTaskResultImage({
   return (
     <button
       type="button"
-      className="block h-full w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className="block h-full w-full cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       onClick={handleClick}
       aria-label={alt}
     >

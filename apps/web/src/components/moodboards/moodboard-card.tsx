@@ -43,7 +43,7 @@ export function MoodboardCard({
   return (
     <article
       className={cn(
-        "group relative overflow-hidden rounded-lg border bg-card/70 shadow-sm transition-colors hover:border-border/90",
+        "group relative overflow-hidden rounded-lg border bg-card/70 shadow-xs transition-colors hover:border-border/90",
         selected ? "border-primary/70 ring-2 ring-primary/20" : "border-border",
       )}
     >
@@ -51,7 +51,7 @@ export function MoodboardCard({
         <button
           type="button"
           className={cn(
-            "absolute left-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-white/60 bg-black/45 text-white opacity-0 shadow-sm backdrop-blur-sm transition-opacity hover:bg-black/65 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "absolute left-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-white/60 bg-black/45 text-white opacity-0 shadow-xs backdrop-blur-xs transition-opacity hover:bg-black/65 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
             selected &&
               "border-primary bg-primary text-primary-foreground opacity-100 hover:bg-primary",
           )}
@@ -67,7 +67,7 @@ export function MoodboardCard({
       ) : null}
 
       <button type="button" className="block w-full text-left" onClick={() => onEdit(moodboard)}>
-        <div className="grid aspect-[4/3] grid-cols-2 grid-rows-2 gap-px bg-muted">
+        <div className="grid aspect-4/3 grid-cols-2 grid-rows-2 gap-px bg-muted">
           {images.length > 0 ? (
             images.map((image) => (
               <div key={image.assetId} className="relative overflow-hidden bg-muted">

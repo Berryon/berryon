@@ -109,7 +109,7 @@ export function GptImageSizeInput({
                   (e.target as HTMLInputElement).blur();
                 }
               }}
-              className="w-full bg-transparent text-xs outline-none disabled:cursor-not-allowed disabled:text-muted-foreground/70"
+              className="w-full bg-transparent text-xs outline-hidden disabled:cursor-not-allowed disabled:text-muted-foreground/70"
             />
           </div>
         </label>
@@ -145,7 +145,7 @@ export function GptImageSizeInput({
                   (e.target as HTMLInputElement).blur();
                 }
               }}
-              className="w-full bg-transparent text-xs outline-none disabled:cursor-not-allowed disabled:text-muted-foreground/70"
+              className="w-full bg-transparent text-xs outline-hidden disabled:cursor-not-allowed disabled:text-muted-foreground/70"
             />
           </div>
         </label>

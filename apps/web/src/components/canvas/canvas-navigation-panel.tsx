@@ -149,10 +149,10 @@ export function CanvasNavigationPanel() {
   }
 
   return (
-    <div ref={rootRef} className="pointer-events-auto absolute bottom-3 left-2 z-[260]">
+    <div ref={rootRef} className="pointer-events-auto absolute bottom-3 left-2 z-260">
       {breakpoint >= PORTRAIT_BREAKPOINT.TABLET && openPanel === "minimap" ? (
         <div className="absolute bottom-[calc(100%+8px)] left-0 rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-1">
-          <div className="[&_.tlui-minimap]:!m-0 [&_.tlui-minimap]:!h-[96px] [&_.tlui-minimap]:!min-h-[96px] [&_.tlui-minimap]:!w-[142px] [&_.tlui-minimap__canvas]:!h-full [&_.tlui-minimap__canvas]:!w-full">
+          <div className="[&_.tlui-minimap]:m-0! [&_.tlui-minimap]:h-[96px]! [&_.tlui-minimap]:min-h-[96px]! [&_.tlui-minimap]:w-[142px]! [&_.tlui-minimap__canvas]:h-full! [&_.tlui-minimap__canvas]:w-full!">
             <DefaultMinimap />
           </div>
         </div>
@@ -215,7 +215,7 @@ export function CanvasNavigationPanel() {
                   ].join(" ")}
                 >
                   <span
-                    className="block h-11 rounded-[7px] border border-white/[0.06]"
+                    className="block h-11 rounded-[7px] border border-white/6"
                     style={{
                       backgroundColor: theme.background,
                       backgroundImage: `radial-gradient(circle at 2px 2px, ${theme.dot} 1px, transparent 0)`,

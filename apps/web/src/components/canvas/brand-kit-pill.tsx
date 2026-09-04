@@ -165,7 +165,7 @@ export function BrandKitPill({ projectId, brandBrief, brandBindingStatus }: Bran
           type="button"
           disabled={isMutating}
           aria-haspopup={brandBrief?.brandKitId ? "dialog" : "menu"}
-          className="flex min-w-0 flex-1 items-center gap-2 px-3 font-medium transition-colors hover:bg-accent/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-50"
+          className="flex min-w-0 flex-1 items-center gap-2 px-3 font-medium transition-colors hover:bg-accent/85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-50"
           onClick={() => {
             if (brandBrief?.brandKitId) {
               setDrawerOpen(true);
@@ -183,7 +183,7 @@ export function BrandKitPill({ projectId, brandBrief, brandBindingStatus }: Bran
             <button
               type="button"
               aria-label={t("brandSetup.projectPicker.menu")}
-              className="flex w-8 shrink-0 items-center justify-center border-l border-current/10 transition-colors hover:bg-accent/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className="flex w-8 shrink-0 items-center justify-center border-l border-current/10 transition-colors hover:bg-accent/85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               <CaretDownIcon className="h-3 w-3" />
             </button>
@@ -191,7 +191,7 @@ export function BrandKitPill({ projectId, brandBrief, brandBindingStatus }: Bran
           <DropdownMenuContent
             align="end"
             sideOffset={8}
-            className="z-[320] max-h-[min(420px,var(--radix-dropdown-menu-content-available-height))] w-72 overflow-y-auto"
+            className="z-320 max-h-[min(420px,var(--radix-dropdown-menu-content-available-height))] w-72 overflow-y-auto"
           >
             <DropdownMenuLabel className="px-3 py-2">
               <span className="block text-xs font-semibold">

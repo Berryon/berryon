@@ -119,7 +119,7 @@ function ReferenceCard({
 
   return (
     <div className="relative overflow-hidden rounded-lg border border-border bg-muted">
-      <div className="aspect-[4/3]">
+      <div className="aspect-4/3">
         <CdnImage
           src={reference.url}
           alt={reference.note ?? ""}
