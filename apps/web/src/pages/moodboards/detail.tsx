@@ -26,7 +26,7 @@ import {
 import type { MoodboardDetail } from "@repo/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router";
 import { AddFromUrlDialog, AssetPickerDialog, type MoodboardAssetOption } from "./detail-dialogs";
 
 const IMAGE_ACCEPT = "image/png,image/jpeg,image/jpg,image/webp,image/gif";

@@ -11,7 +11,7 @@ import { authClient, useSession } from "@/lib/auth-client";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import { getLoginRedirectTarget } from "./login-redirect";
 
 export function LoginPage() {

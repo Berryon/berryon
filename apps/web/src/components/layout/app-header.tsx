@@ -39,7 +39,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { AppSidebar } from "./app-sidebar";
 
 const MARKETING_PRIVACY_URL = "https://berryon.art/privacy";

@@ -2,7 +2,7 @@ import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 import { useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { useTranslation } from "react-i18next";
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router";
 
 /**
  * Canvas layout - full screen without sidebar

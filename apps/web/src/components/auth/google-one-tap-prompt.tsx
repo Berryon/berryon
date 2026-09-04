@@ -2,7 +2,7 @@ import { env } from "@/env";
 import { authClient, useSession } from "@/lib/auth-client";
 import { getGoogleOneTapCallbackURL, shouldPromptGoogleOneTap } from "@/lib/google-one-tap";
 import { useEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 
 export function GoogleOneTapPrompt() {
   const { data: session, isPending } = useSession();

@@ -4,7 +4,7 @@ import { getCommunityLink } from "@/lib/community-link";
 import { ROUTES } from "@/lib/routes";
 import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 const MARKETING_IMAGE_TOOLS_URL = "https://berryon.art/image-tools";
 const MARKETING_PRIVACY_URL = "https://berryon.art/privacy";

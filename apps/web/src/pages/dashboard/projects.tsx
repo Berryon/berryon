@@ -38,7 +38,7 @@ import {
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 
 const fadeInUp = {
   initial: { opacity: 0, y: 20 },

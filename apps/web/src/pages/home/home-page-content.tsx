@@ -15,7 +15,7 @@ import { ROUTES, getCanvasRoute } from "@/lib/routes";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { CreativeRecipesSection } from "./creative-recipes-section";
 import { HomePromptPanel } from "./home-prompt-panel";

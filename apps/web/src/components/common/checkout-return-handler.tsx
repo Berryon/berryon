@@ -13,7 +13,7 @@ import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import confetti from "canvas-confetti";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 
 const USER_ME_QUERY_KEY = ["user", "me"] as const;
 const ORDERS_QUERY_KEY = ["orders"] as const;

@@ -12,7 +12,7 @@ import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import { List } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 const MARKETING_IMAGE_TOOLS_URL = "https://berryon.art/image-tools";
 

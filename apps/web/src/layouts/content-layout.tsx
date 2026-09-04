@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { useTranslation } from "react-i18next";
-import { Link, Outlet } from "react-router-dom";
+import { Link, Outlet } from "react-router";
 
 /**
  * Lightweight chrome for low-frequency content pages.

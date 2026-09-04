@@ -4,7 +4,7 @@ import { ROUTES, getCanvasRoute } from "@/lib/routes";
 import { ArrowClockwise, ArrowLeft, SpinnerGap } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router";
 
 export function CanvasNewPage() {
   const { t } = useTranslation(["projects", "canvas"]);

@@ -20,7 +20,7 @@ import {
 import type { BrandBrief, BrandManualParseResponse } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import {
   BRAND_KIT_EXAMPLE_ID,

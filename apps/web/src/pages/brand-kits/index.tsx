@@ -30,7 +30,7 @@ import {
 import { type BrandKitSummary, getBrandFont } from "@repo/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 import { BRAND_KIT_EXAMPLE_ID } from "./model";
 
 const EXAMPLE_COLORS = ["#171719", "#EEEAE1", "#2146C7", "#761532", "#D66A59"];

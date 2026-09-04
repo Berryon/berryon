@@ -7,7 +7,7 @@ import { SpinnerGapIcon, XIcon } from "@phosphor-icons/react";
 import type { PublishExploreWork } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useShallow } from "zustand/react/shallow";
 import { getDefaultCoverMediaId, togglePublishAsset } from "../publish-task-list-utils";

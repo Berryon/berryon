@@ -1,6 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, lazy, useEffect } from "react";
-import { type Location, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { type Location, Navigate, Route, Routes, useLocation } from "react-router";
 import { Toaster } from "sonner";
 import { GoogleOneTapPrompt } from "./components/auth/google-one-tap-prompt";
 import { CheckoutReturnHandler } from "./components/common/checkout-return-handler";

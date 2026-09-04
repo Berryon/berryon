@@ -17,7 +17,7 @@ import {
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Navigate } from "react-router-dom";
+import { Navigate } from "react-router";
 import { AgentConversationsPanel } from "./agent-conversations-panel";
 import { FeedbackPanel } from "./feedback-panel";
 import { PricingPanel } from "./pricing-panel";

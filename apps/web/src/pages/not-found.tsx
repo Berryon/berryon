@@ -3,7 +3,7 @@ import { ROUTES } from "@/lib/routes";
 import { House } from "@phosphor-icons/react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 export function NotFoundPage() {
   const { t } = useTranslation(["common", "public"]);

@@ -19,7 +19,7 @@ import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 
 interface ExploreMasonryGridProps {

@@ -27,7 +27,7 @@ import {
 import type { BrandBrief, BrandManualParseResponse } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 
 function toEditableBrief(brief: BrandBrief | null, projectId: string) {

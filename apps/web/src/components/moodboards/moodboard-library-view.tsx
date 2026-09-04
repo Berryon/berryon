@@ -22,7 +22,7 @@ import {
 import type { MoodboardSummary } from "@repo/shared";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { MoodboardCard } from "./moodboard-card";
 
 type MoodboardViewFilter = "all" | "selected";
