@@ -11,6 +11,7 @@
     "dev:media-processor": "pnpm --filter @repo/media-processor dev",
     "dev:worker": "pnpm --filter @repo/worker start",
     "build": "turbo run build",
+    "publish:production": "git fetch origin main production && git merge-base --is-ancestor origin/production origin/main && git push origin refs/remotes/origin/main:refs/heads/production",
     "worker": "pnpm --filter @repo/worker start",
     "lint": "turbo run lint",
     "format": "biome format --write .",
