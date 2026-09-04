@@ -4,7 +4,6 @@ import type { Context } from "hono";
 import { deleteCookie, getCookie } from "hono/cookie";
 import { db } from "../db";
 import { creditRecords, rewardEvents, user } from "../db/schema";
-import { env } from "../env";
 import { type CreditExecutor, addPermanentCredits } from "./credits-service";
 import {
   canonicalizeEmailForReward,
@@ -18,15 +17,6 @@ const DAILY_SIGNUP_BONUS_IP_LIMIT = 3;
 const WEEKLY_SIGNUP_BONUS_IP_LIMIT = 10;
 const ROLLING_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const NEW_ACCOUNT_REWARD_EVALUATION_WINDOW_MS = 60 * 60 * 1000;
-const SIGNUP_BONUS_COOLDOWN_MS = env.NODE_ENV === "production" ? 24 * 60 * 60 * 1000 : 0;
-
-export function isSignupBonusCooldownActive(
-  createdAt: Date,
-  now = new Date(),
-  cooldownMs = SIGNUP_BONUS_COOLDOWN_MS,
-): boolean {
-  return cooldownMs > 0 && now.getTime() - createdAt.getTime() < cooldownMs;
-}
 
 function getCurrentUtcDayStart(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -299,14 +289,6 @@ export async function ensureSignupBonusEvaluated(
           ipHash: requestIpHash,
           userCreatedAt,
         });
-        return;
-      }
-
-      if (isSignupBonusCooldownActive(event.createdAt)) {
-        await tx
-          .update(rewardEvents)
-          .set({ status: "pending", updatedAt: new Date() })
-          .where(eq(rewardEvents.id, event.id));
         return;
       }
 

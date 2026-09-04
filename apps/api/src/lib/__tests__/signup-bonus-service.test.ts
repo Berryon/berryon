@@ -8,7 +8,7 @@ import { createTestUser as createBaseTestUser } from "../../test/setup";
 import { addPermanentCredits } from "../credits-service";
 import { canonicalizeEmailForReward } from "../email-risk";
 import { SIGNUP_REWARD_EVENT_COOKIE, hashRewardIdentifier } from "../reward-event-service";
-import { ensureSignupBonusEvaluated, isSignupBonusCooldownActive } from "../signup-bonus-service";
+import { ensureSignupBonusEvaluated } from "../signup-bonus-service";
 
 function createTestUser(overrides?: Parameters<typeof createBaseTestUser>[0]) {
   return createBaseTestUser({
@@ -87,17 +87,6 @@ async function getSignupBonusRecords(userId: string) {
 }
 
 describe("ensureSignupBonusEvaluated", () => {
-  it("recognizes the production reward cooldown window", () => {
-    const now = new Date("2026-08-21T00:00:00Z");
-
-    expect(
-      isSignupBonusCooldownActive(new Date("2026-08-20T12:00:00Z"), now, 24 * 60 * 60 * 1000),
-    ).toBe(true);
-    expect(
-      isSignupBonusCooldownActive(new Date("2026-08-19T23:59:59Z"), now, 24 * 60 * 60 * 1000),
-    ).toBe(false);
-  });
-
   it("fails closed for a newly created user without a prepared event", async () => {
     const testUser = await createTestUser({
       email: "new-direct@gmail.com",
@@ -124,7 +113,7 @@ describe("ensureSignupBonusEvaluated", () => {
     });
   });
 
-  it("grants signup bonus once when a valid pending reward event exists and cookie is present", async () => {
+  it("grants signup bonus immediately when a valid pending reward event exists", async () => {
     const testUser = await createTestUser({
       email: "creator@gmail.com",
       dailyBalance: 0,
