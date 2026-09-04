@@ -92,7 +92,7 @@ export function AssetLibraryView({
   });
   const [promptDialogOpen, setPromptDialogOpen] = useState(false);
   const [searchInput, setSearchInput] = useState("");
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const handleSearchChange = (value: string) => {
     setSearchInput(value);

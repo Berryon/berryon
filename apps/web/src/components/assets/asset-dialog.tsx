@@ -27,7 +27,7 @@ export function AssetDialog({
   const dialogMode = useAssetStore((s) => s.mode);
   const closeDialog = useAssetStore((s) => s.closeDialog);
   const isOpen = open && dialogMode === mode;
-  const unmountCloseRef = useRef<ReturnType<typeof setTimeout>>();
+  const unmountCloseRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     clearTimeout(unmountCloseRef.current);

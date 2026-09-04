@@ -79,7 +79,7 @@ function getViewportForContainer(container: HTMLElement, root: ScrollRoot) {
   };
 }
 
-function useContainerWidth(ref: RefObject<HTMLElement>, active: boolean) {
+function useContainerWidth(ref: RefObject<HTMLElement | null>, active: boolean) {
   const [width, setWidth] = useState(0);
 
   useLayoutEffect(() => {

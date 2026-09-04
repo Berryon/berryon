@@ -28,7 +28,7 @@ export function FeedbackDialog({ open, onOpenChange, trigger }: FeedbackDialogPr
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const messageRef = useRef<HTMLTextAreaElement>(null);
-  const successTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const successTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const isControlled = open !== undefined;
   const dialogOpen = open ?? internalOpen;
 

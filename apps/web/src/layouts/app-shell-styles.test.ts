@@ -353,7 +353,7 @@ test("app frame owns the stable controlled feedback dialog", () => {
   );
   assert.match(
     feedbackSource,
-    /const successTimeoutRef = useRef<ReturnType<typeof setTimeout>>\(\)/,
+    /const successTimeoutRef = useRef<ReturnType<typeof setTimeout> \| undefined>\(undefined\)/,
   );
   assert.match(feedbackSource, /clearTimeout\(successTimeoutRef\.current\)/);
   assert.match(feedbackSource, /useEffect\(\(\) => clearSuccessTimeout, \[clearSuccessTimeout\]\)/);
@@ -479,7 +479,10 @@ test("asset dialog defers route-unmount close so StrictMode remount can cancel i
   const appRoot = resolve(import.meta.dirname, "..");
   const source = readFileSync(resolve(appRoot, "components/assets/asset-dialog.tsx"), "utf8");
 
-  assert.match(source, /const unmountCloseRef = useRef<ReturnType<typeof setTimeout>>\(\);/);
+  assert.match(
+    source,
+    /const unmountCloseRef = useRef<ReturnType<typeof setTimeout> \| undefined>\(undefined\);/,
+  );
   assert.match(source, /clearTimeout\(unmountCloseRef\.current\);/);
   assert.match(source, /unmountCloseRef\.current = setTimeout\(\(\) => \{/);
   assert.match(source, /state\.closeDialog\(\);/);

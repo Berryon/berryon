@@ -17,7 +17,7 @@ interface MediaLoadState {
   // Callback for image/video onLoad
   onLoad: () => void;
   // Ref to attach to img element for checking complete status
-  imgRef: React.RefObject<HTMLImageElement>;
+  imgRef: React.RefObject<HTMLImageElement | null>;
 }
 
 /**

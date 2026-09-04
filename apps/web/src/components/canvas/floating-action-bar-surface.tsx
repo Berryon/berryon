@@ -70,7 +70,7 @@ interface FloatingActionBarSurfaceProps {
   settingsSummary: string;
   showSettings: boolean;
   setShowSettings: (value: boolean) => void;
-  settingsRef: React.RefObject<HTMLDivElement>;
+  settingsRef: React.RefObject<HTMLDivElement | null>;
   handleImageAspectRatioChange: (value: AspectRatio) => void;
   handleVideoAspectRatioChange: (value: VideoAspectRatio) => void;
   isVideo: boolean;
