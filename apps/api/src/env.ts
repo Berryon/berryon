@@ -107,10 +107,6 @@ const envSchema = z
     // Optional local automation credential. Store only the SHA-256 hex digest in production env.
     ADMIN_AUTOMATION_TOKEN_SHA256: z.string().optional(),
     // Cloudflare Turnstile verification
-    TURNSTILE_ENABLED: z
-      .string()
-      .transform((v) => v === "true" || v === "1")
-      .default("false"),
     TURNSTILE_SECRET_KEY: z.string().optional(),
     TURNSTILE_EXPECTED_HOSTNAME: z.string().optional(),
     // Cloudflare R2 configuration

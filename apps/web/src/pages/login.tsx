@@ -33,7 +33,7 @@ export function LoginPage() {
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
 
-  const isTurnstileRequired = env.VITE_TURNSTILE_ENABLED && Boolean(env.VITE_TURNSTILE_SITE_KEY);
+  const isTurnstileRequired = Boolean(env.VITE_TURNSTILE_SITE_KEY);
 
   const handleTurnstileToken = useCallback(() => {}, []);
 
@@ -67,8 +67,6 @@ export function LoginPage() {
 
   const prepareSignupReward = useCallback(
     async (signupEmail?: string) => {
-      if (!env.VITE_TURNSTILE_ENABLED) return;
-
       const turnstileToken = await getCaptchaToken();
       const response = await api.api["signup-rewards"].prepare.$post({
         json: {

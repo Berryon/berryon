@@ -9,7 +9,6 @@ async function importService() {
 
 function restoreEnv(): void {
   process.env = { ...originalEnv, NODE_ENV: "test" };
-  process.env.TURNSTILE_ENABLED = "true";
   process.env.TURNSTILE_SECRET_KEY = undefined;
   process.env.TURNSTILE_EXPECTED_HOSTNAME = undefined;
 }
@@ -32,10 +31,8 @@ describe("verifyTurnstileToken", () => {
     vi.unstubAllGlobals();
   });
 
-  it("skips Siteverify when Turnstile is disabled", async () => {
+  it("skips Siteverify when no secret is configured", async () => {
     process.env.NODE_ENV = "production";
-    process.env.TURNSTILE_ENABLED = "false";
-    process.env.TURNSTILE_SECRET_KEY = "secret-key";
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const { verifyTurnstileToken } = await importService();
@@ -47,19 +44,20 @@ describe("verifyTurnstileToken", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("can verify a scoped flow while the global gate is disabled", async () => {
-    process.env.TURNSTILE_ENABLED = "false";
-    process.env.TURNSTILE_SECRET_KEY = "secret-key";
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(siteverifyResponse({ success: true, hostname: "berryon.art" }));
+  it("fails closed for a forced production flow without a secret", async () => {
+    process.env.NODE_ENV = "production";
+    const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const { verifyTurnstileToken } = await importService();
 
     await expect(
       verifyTurnstileToken({ token: "token", forceEnabled: true }),
-    ).resolves.toMatchObject({ enabled: true, success: true });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    ).resolves.toEqual({
+      enabled: true,
+      success: false,
+      reason: "not_configured",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("returns success with enabled false when no secret is configured outside production", async () => {

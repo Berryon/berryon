@@ -13,7 +13,7 @@ export function needsGenerationClearance(
   scope: GenerationClearanceScope,
 ): boolean {
   if (session.session.id.startsWith("automation-session-")) return false;
-  if (scope === "marketing") return env.TURNSTILE_ENABLED;
+  if (scope === "marketing") return Boolean(env.TURNSTILE_SECRET_KEY);
   return isAdminEmail(session.user.email);
 }
 

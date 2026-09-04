@@ -4,7 +4,7 @@ import { getGenerationClearanceExpiry } from "../lib/generation-clearance-servic
 import { getSessionOrMock } from "../lib/mock-session";
 import { requireGenerationClearance } from "./generation-clearance";
 
-vi.mock("../env", () => ({ env: { TURNSTILE_ENABLED: true } }));
+vi.mock("../env", () => ({ env: { TURNSTILE_SECRET_KEY: "secret-key" } }));
 vi.mock("../lib/generation-clearance-service", () => ({
   getGenerationClearanceExpiry: vi.fn(),
 }));

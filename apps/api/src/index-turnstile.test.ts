@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 
 const source = readFileSync(new URL("./index.ts", import.meta.url), "utf8");
 
-describe("Turnstile rollback switch", () => {
-  it("keeps manual IP blocks active while bypassing signup verification when disabled", () => {
+describe("Turnstile configuration", () => {
+  it("uses the secret key as the signup-verification switch", () => {
     expect(source).toContain('baseApp.use("/api/*", rejectBlockedIp);');
-    expect(source).toMatch(/requiresSignupVerification =\s+env\.TURNSTILE_ENABLED/);
+    expect(source).toMatch(
+      /requiresSignupVerification =\s+Boolean\(env\.TURNSTILE_SECRET_KEY\)/,
+    );
   });
 
   it("enforces reusable generation clearance at app and marketing generation routes", () => {

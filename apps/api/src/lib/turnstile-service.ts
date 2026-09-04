@@ -99,15 +99,8 @@ export async function verifyTurnstileToken({
   expectedAction,
   forceEnabled,
 }: VerifyTurnstileTokenInput): Promise<VerifyTurnstileTokenResult> {
-  if (!env.TURNSTILE_ENABLED && !forceEnabled) {
-    return {
-      enabled: false,
-      success: true,
-    };
-  }
-
   if (!env.TURNSTILE_SECRET_KEY) {
-    if (env.NODE_ENV === "production") {
+    if (forceEnabled && env.NODE_ENV === "production") {
       return {
         enabled: true,
         success: false,

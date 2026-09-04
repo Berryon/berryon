@@ -141,7 +141,7 @@ baseApp.use("/api/signup-rewards/*", ipRateLimit("signup-rewards", AUTH_IP_LIMIT
 baseApp.use("/api/auth/*", async (c, next) => {
   const path = c.req.path;
   const requiresSignupVerification =
-    env.TURNSTILE_ENABLED &&
+    Boolean(env.TURNSTILE_SECRET_KEY) &&
     env.NODE_ENV === "production" &&
     c.req.method === "POST" &&
     (path === "/api/auth/email-otp/send-verification-otp" || path === "/api/auth/sign-in/social");
