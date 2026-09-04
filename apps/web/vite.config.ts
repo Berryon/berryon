@@ -8,7 +8,7 @@ import {
   handleSentrySourcemapUploadError,
   resolveSentryRelease,
   shouldUploadSentrySourcemaps,
-} from "./src/lib/sentry-build";
+} from "./src/lib/sentry-build.ts";
 
 /**
  * Resolve the API server URL for local development.
@@ -133,10 +133,10 @@ export default defineConfig(({ command }) => {
     },
     resolve: {
       alias: {
-        "@": path.resolve(__dirname, "./src"),
-        "@repo/api/client": path.resolve(__dirname, "../api/src/client.ts"),
-        "@repo/api": path.resolve(__dirname, "../api/src/index.ts"),
-        "@repo/shared": path.resolve(__dirname, "../../packages/shared/src/index.ts"),
+        "@": path.resolve(import.meta.dirname, "./src"),
+        "@repo/api/client": path.resolve(import.meta.dirname, "../api/src/client.ts"),
+        "@repo/api": path.resolve(import.meta.dirname, "../api/src/index.ts"),
+        "@repo/shared": path.resolve(import.meta.dirname, "../../packages/shared/src/index.ts"),
       },
     },
     server: {
