@@ -50,9 +50,7 @@ describe("verifyTurnstileToken", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { verifyTurnstileToken } = await importService();
 
-    await expect(
-      verifyTurnstileToken({ token: "token", forceEnabled: true }),
-    ).resolves.toEqual({
+    await expect(verifyTurnstileToken({ token: "token", forceEnabled: true })).resolves.toEqual({
       enabled: true,
       success: false,
       reason: "not_configured",
