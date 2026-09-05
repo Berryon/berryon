@@ -2,7 +2,7 @@ import { AgentIcon } from "@/components/canvas/agent-icon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { type ChatComposerMode, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { CaretDownIcon, CheckIcon, ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, CheckIcon, FilmStripIcon, ImageIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -42,7 +42,7 @@ export function ChatModeSwitch({ disabled = false }: ChatModeSwitchProps) {
           ) : chatComposerMode === "generate-image" ? (
             <ImageIcon className="h-3.5 w-3.5 shrink-0" />
           ) : (
-            <VideoCameraIcon className="h-3.5 w-3.5 shrink-0" />
+            <FilmStripIcon className="h-3.5 w-3.5 shrink-0" />
           )}
           <span className="truncate">
             {chatComposerMode === "agent"
@@ -76,7 +76,7 @@ export function ChatModeSwitch({ disabled = false }: ChatModeSwitchProps) {
               ) : option.value === "generate-image" ? (
                 <ImageIcon className="h-4 w-4 shrink-0" weight="fill" />
               ) : (
-                <VideoCameraIcon className="h-4 w-4 shrink-0" weight="fill" />
+                <FilmStripIcon className="h-4 w-4 shrink-0" weight="fill" />
               )}
               <span className="flex min-w-0 flex-1 flex-col leading-tight">
                 <span className="text-[13px] font-medium text-foreground">

@@ -1,8 +1,8 @@
-import { ShineBorder } from "@/components/ui/shine-border";
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { onComposerReferenceRequest } from "@/lib/canvas-events";
+import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
@@ -73,7 +73,6 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
   const captureCanvasSelectionRef = useRef(false);
   const lastPendingSelectionKeyRef = useRef<string | null>(null);
   const [isReferenceDragActive, setIsReferenceDragActive] = useState(false);
-  const [isComposerFocused, setIsComposerFocused] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const queryClient = useQueryClient();
   const { t } = useTranslation("canvas");
@@ -278,6 +277,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     setDocument(EMPTY_DOCUMENT);
     setComposerDraft("");
     if (draftStorageKey) window.localStorage.removeItem(draftStorageKey);
+    canvasEditor.focus();
 
     if (chatComposerMode === "generate-image" || chatComposerMode === "generate-video") {
       setIsSubmitting(true);
@@ -367,17 +367,11 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
         onDragOver={handleReferenceDragOver}
         onDragLeave={handleReferenceDragLeave}
         onDrop={handleReferenceDrop}
-        onFocusCapture={() => setIsComposerFocused(true)}
-        onBlurCapture={() => setIsComposerFocused(false)}
-        className="relative overflow-hidden rounded-[24px] border border-border bg-background/74 shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_18px_42px_hsl(var(--background)/0.46)] transition-colors focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/25"
+        className={cn(
+          "relative overflow-hidden rounded-[24px] border border-border bg-background/74 shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_18px_42px_hsl(var(--background)/0.46)] transition-colors focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/25",
+          chatComposerMode === "agent" && "chat-composer-agent-surface",
+        )}
       >
-        {chatComposerMode === "agent" && isComposerFocused ? (
-          <ShineBorder
-            className="z-10"
-            shineColor={["#1da1f2", "#3490dc", "#adfa1d", "#ff6154"]}
-            duration={6}
-          />
-        ) : null}
         <div className="relative min-h-[138px] px-4 pb-2 pt-4">
           <ChatComposerEditor
             ref={composerEditorRef}

@@ -41,6 +41,31 @@ test("chat panel composer exposes stronger chat affordances", () => {
   assert.match(editorSource, /replacePendingNodes/);
 });
 
+test("chat composer makes generation modes visually unambiguous", () => {
+  const composerSource = readFileSync(
+    resolve(import.meta.dirname, "chat-panel-composer.tsx"),
+    "utf8",
+  );
+  const controlsSource = readFileSync(
+    resolve(import.meta.dirname, "chat-composer-controls.tsx"),
+    "utf8",
+  );
+  const modeSwitchSource = readFileSync(
+    resolve(import.meta.dirname, "chat-mode-switch.tsx"),
+    "utf8",
+  );
+  const globalStyles = readFileSync(resolve(import.meta.dirname, "../../index.css"), "utf8");
+
+  assert.match(composerSource, /chat-composer-agent-surface/);
+  assert.doesNotMatch(composerSource, /ShineBorder/);
+  assert.match(controlsSource, /chat-composer-agent-submit/);
+  assert.match(controlsSource, /chatComposerMode === "generate-image"[\s\S]*<ImageIcon/);
+  assert.match(controlsSource, /chatComposerMode === "generate-video"[\s\S]*<FilmStripIcon/);
+  assert.match(modeSwitchSource, /FilmStripIcon/);
+  assert.match(globalStyles, /@keyframes chat-composer-agent-button-flow/);
+  assert.match(globalStyles, /prefers-reduced-motion: reduce/);
+});
+
 test("chat panel model picker floats above the composer and keeps labels single-line", () => {
   const composerSource = readFileSync(
     resolve(import.meta.dirname, "chat-panel-composer.tsx"),
@@ -455,6 +480,10 @@ test("chat panel releases tldraw focus and keeps clipboard events inside chat", 
   assert.match(source, /onDragStart=\{stopPanelEventPropagation\}/);
   assert.doesNotMatch(composerSource, /composerEditorRef\.current\?\.focus\("end"\)/);
   assert.match(composerSource, /insertReferences\(\[reference\], false\)/);
+  assert.match(
+    composerSource,
+    /setComposerDraft\(""\);[\s\S]{0,160}canvasEditor\.focus\(\);[\s\S]{0,160}chatComposerMode === "generate-image"/,
+  );
   assert.match(composerEditorSource, /if \(focus\) chain\.focus\(\)/);
   assert.match(canvasSource, /editor\.focus\(\)/);
   assert.match(focusSource, /editor\.focus\(\)/);

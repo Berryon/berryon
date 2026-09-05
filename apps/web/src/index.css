@@ -482,6 +482,86 @@
   }
 }
 
+.chat-composer-agent-surface {
+  isolation: isolate;
+  background: radial-gradient(circle at 86% 130%, hsl(var(--primary) / 0.09), transparent 44%),
+    hsl(var(--background) / 0.74);
+  box-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.04), 0 18px 42px hsl(var(--background) / 0.46),
+    0 0 34px hsl(var(--primary) / 0.035);
+}
+
+.chat-composer-agent-surface::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    112deg,
+    transparent 24%,
+    hsl(var(--foreground) / 0.045) 38%,
+    hsl(var(--primary) / 0.105) 48%,
+    hsl(72 18% 62% / 0.07) 54%,
+    transparent 69%
+  );
+  background-position: 100% 0;
+  background-size: 300% 100%;
+  content: "";
+  pointer-events: none;
+  animation: chat-composer-agent-surface-flow 5.2s ease-in-out infinite alternate;
+}
+
+.chat-composer-agent-surface > :not([data-agent-reference-drop-overlay]) {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes chat-composer-agent-surface-flow {
+  to {
+    background-position: 0 0;
+  }
+}
+
+.chat-composer-agent-submit {
+  isolation: isolate;
+  border: 1px solid hsl(var(--primary) / 0.32);
+  background: hsl(var(--primary));
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.34), 0 5px 18px hsl(var(--primary) / 0.16);
+}
+
+.chat-composer-agent-submit::before {
+  position: absolute;
+  z-index: 0;
+  inset: -34%;
+  background: radial-gradient(circle at 22% 35%, hsl(56 100% 91%) 0 15%, transparent 38%),
+    radial-gradient(circle at 76% 68%, hsl(72 18% 62% / 0.9) 0 18%, transparent 43%),
+    linear-gradient(135deg, hsl(56 84% 73%), hsl(64 40% 84%), hsl(56 56% 60%));
+  content: "";
+  pointer-events: none;
+  animation: chat-composer-agent-button-flow 4.6s ease-in-out infinite alternate;
+}
+
+.chat-composer-agent-submit:disabled::before {
+  opacity: 0;
+  animation: none;
+}
+
+.chat-composer-agent-arrow {
+  transition: transform 220ms ease;
+}
+
+.chat-composer-agent-submit:hover:not(:disabled) .chat-composer-agent-arrow {
+  transform: translateY(-2px);
+}
+
+@keyframes chat-composer-agent-button-flow {
+  from {
+    transform: translate3d(-10%, -7%, 0) scale(1.02);
+  }
+  to {
+    transform: translate3d(10%, 8%, 0) scale(1.12);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .berryon-loader-animation {
     display: none;
@@ -507,6 +587,15 @@
 
   .agent-mark-wave-flow {
     animation: none;
+  }
+
+  .chat-composer-agent-surface::before,
+  .chat-composer-agent-submit::before {
+    animation: none;
+  }
+
+  .chat-composer-agent-arrow {
+    transition: none;
   }
 
   .berryon-placeholder-shine {
