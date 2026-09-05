@@ -9,11 +9,12 @@ import {
   getImageModelConfig,
   imageQualitySchema,
   imageSizeSchema,
+  marketingToolHistorySchema,
   midjourneyOptionsSchema,
   upscaleFactorSchema,
   validateGptImage2Dimensions,
 } from "@repo/shared";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../../db";
@@ -43,6 +44,16 @@ import { marketingToolUploadRoute, validateMarketingToolImageUrl } from "./uploa
 
 const UPSCALE_TOOL_SLUGS = new Set(["ai-image-upscaler"]);
 const REMOVE_BACKGROUND_TOOL_SLUGS = new Set(["ai-background-remover"]);
+const LAYERIZE_TOOL_SLUG = "seedream-5-pro-layerize";
+
+function isSupportedMarketingTool(toolSlug: string) {
+  return (
+    isImageGenerationMarketingTool(toolSlug) ||
+    UPSCALE_TOOL_SLUGS.has(toolSlug) ||
+    REMOVE_BACKGROUND_TOOL_SLUGS.has(toolSlug) ||
+    toolSlug === LAYERIZE_TOOL_SLUG
+  );
+}
 
 const marketingToolImageUrlSchema = z
   .string()
@@ -437,6 +448,46 @@ const marketingToolsRoute = new Hono()
       tasks: tasks
         .filter((task) => task.source === "marketing_tool")
         .map((task) => serializeMarketingToolTask(task)),
+    });
+  })
+  .post("/history", zValidator("json", marketingToolHistorySchema), async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) return errors.unauthorized(c);
+
+    const { toolSlug, limit } = c.req.valid("json");
+    if (!isSupportedMarketingTool(toolSlug)) {
+      return errors.badRequest(c, "Unsupported marketing tool");
+    }
+
+    const taskIds = await db
+      .select({ id: generationTasks.id })
+      .from(generationTasks)
+      .where(
+        and(
+          eq(generationTasks.userId, session.user.id),
+          eq(generationTasks.source, "marketing_tool"),
+          isNull(generationTasks.projectId),
+          isNull(generationTasks.deletedAt),
+          sql`${generationTasks.requestPayload}->'metadata'->'marketingTool'->>'toolSlug' = ${toolSlug}`,
+        ),
+      )
+      .orderBy(desc(generationTasks.updatedAt), desc(generationTasks.id))
+      .limit(limit);
+
+    if (taskIds.length === 0) return ok(c, { tasks: [] });
+
+    const tasks = await getGenerationTaskStatuses({
+      userId: session.user.id,
+      taskIds: taskIds.map((task) => task.id),
+      includeQueueMetadata: false,
+    });
+    const tasksById = new Map(tasks.map((task) => [task.id, task]));
+
+    return ok(c, {
+      tasks: taskIds.flatMap(({ id }) => {
+        const task = tasksById.get(id);
+        return task ? [serializeMarketingToolTask(task)] : [];
+      }),
     });
   })
   .post("/import-media", zValidator("json", continueMarketingToolSchema), async (c) => {

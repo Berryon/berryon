@@ -22,8 +22,23 @@ test("public navigation preserves the marketing groups and routes pricing to its
       assert.ok(html.includes(`href="${getLocalizedPath("/pricing", locale)}"`));
       assert.ok(html.includes('href="/app"'));
       if (component === PublicHeader) {
-        for (const item of getMainNavigation(locale)) assert.ok(html.includes(item.label));
+        const navigation = getMainNavigation(locale);
+        for (const item of navigation) assert.ok(html.includes(item.label));
         assert.ok(html.includes(commonCopy[locale].nav.openCanvas));
+        assert.ok(
+          navigation.some((item) =>
+            "links" in item ? item.links?.some((link) => link.href === "/#expand-canvas") : false,
+          ),
+        );
+        assert.ok(
+          navigation.some((item) =>
+            "groups" in item
+              ? item.groups?.some((group) =>
+                  group.links.some((link) => link.href === "/image-compressor"),
+                )
+              : false,
+          ),
+        );
       }
     }
   }

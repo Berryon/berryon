@@ -34,6 +34,10 @@ type NavigationItem = {
   label: string;
   href?: string;
   links?: readonly { href: string; label: string; localize?: boolean }[];
+  groups?: readonly {
+    title: string;
+    links: readonly { href: string; label: string; localize?: boolean }[];
+  }[];
 };
 
 function NavigationEntry({
@@ -55,9 +59,12 @@ function NavigationEntry({
   };
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
-  const active = item.href === currentPath || item.links?.some((link) => link.href === currentPath);
+  const menuGroups = item.groups ?? (item.links ? [{ title: "", links: item.links }] : []);
+  const active =
+    item.href === currentPath ||
+    menuGroups.some((group) => group.links.some((link) => link.href === currentPath));
   const classes = `inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 font-normal tracking-normal transition-colors hover:bg-foreground/4 hover:text-foreground ${mobile ? "text-[13px]" : "text-[14px]"} ${active ? "text-foreground" : "text-muted-foreground"}`;
-  if (!item.links?.length) {
+  if (!menuGroups.length) {
     return (
       <Link
         className={classes}
@@ -88,24 +95,39 @@ function NavigationEntry({
       <DropdownMenuContent
         align={mobile ? "start" : "center"}
         sideOffset={8}
-        className="w-64 max-h-[min(34rem,75vh)] overflow-y-auto rounded-2xl border-foreground/6 bg-popover p-1.5 shadow-[0_16px_40px_rgba(26,26,26,0.12)]"
+        className={`${item.groups ? "w-[min(34rem,calc(100vw-2rem))]" : "w-64"} max-h-[min(34rem,75vh)] overflow-y-auto rounded-2xl border-foreground/6 bg-popover p-1.5 shadow-[0_16px_40px_rgba(26,26,26,0.12)]`}
         onPointerEnter={cancelClose}
         onPointerLeave={closeSoon}
       >
-        {item.links.map((link) => (
-          <DropdownMenuItem
-            asChild
-            key={link.href}
-            className="rounded-xl px-3 py-2.5 text-[14px] text-muted-foreground focus:bg-foreground/4 focus:text-foreground"
-          >
-            <Link
-              data-testid="marketing-nav-menu-link"
-              to={link.localize === false ? link.href : getLocalizedPublicPath(link.href, locale)}
-            >
-              {link.label}
-            </Link>
-          </DropdownMenuItem>
-        ))}
+        <div className={item.groups ? "grid gap-1 sm:grid-cols-2" : ""}>
+          {menuGroups.map((group) => (
+            <div className="min-w-0 p-1" key={group.title || item.label}>
+              {group.title ? (
+                <p className="px-3 pt-2 pb-1 font-medium text-[11px] text-muted-foreground/70 uppercase tracking-[0.12em]">
+                  {group.title}
+                </p>
+              ) : null}
+              {group.links.map((link) => (
+                <DropdownMenuItem
+                  asChild
+                  key={link.href}
+                  className="rounded-xl px-3 py-2.5 text-[14px] text-muted-foreground focus:bg-foreground/4 focus:text-foreground"
+                >
+                  <Link
+                    data-testid="marketing-nav-menu-link"
+                    to={
+                      link.localize === false
+                        ? link.href
+                        : getLocalizedPublicPath(link.href, locale)
+                    }
+                  >
+                    {link.label}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </div>
+          ))}
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );

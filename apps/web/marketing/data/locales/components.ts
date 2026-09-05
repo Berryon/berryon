@@ -223,6 +223,13 @@ export const componentCopy = {
         cancelled: "Cancelled",
         failed: "Failed",
       },
+      history: {
+        title: "Recent runs",
+        layers: "layers",
+        results: "results",
+        preview: "Open this run",
+        loadFailed: "Recent runs could not be loaded.",
+      },
       errors: {
         startFailed: "Failed to start generation",
         generationFailed: "Generation failed",
@@ -461,6 +468,13 @@ export const componentCopy = {
         succeeded: "结果已就绪",
         cancelled: "已取消",
         failed: "失败",
+      },
+      history: {
+        title: "最近任务",
+        layers: "个图层",
+        results: "个结果",
+        preview: "打开这次任务",
+        loadFailed: "暂时无法加载最近任务。",
       },
       errors: {
         startFailed: "启动生成失败",

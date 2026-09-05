@@ -29,6 +29,7 @@ import {
   writeStorage,
 } from "../../lib/marketing-tools-api";
 import { MarketingAuthModal } from "./MarketingAuthModal";
+import { MarketingToolHistory } from "./MarketingToolHistory";
 import { MarketingToolReferenceUpload } from "./MarketingToolReferenceUpload";
 import { MarketingToolResultPanel } from "./MarketingToolResultPanel";
 import { fixedImageOperationComposerCopy } from "./fixed-image-operation-composer-copy";
@@ -356,6 +357,23 @@ export function FixedImageOperationTool({
     [pendingGenerateKey],
   );
 
+  const handleHistorySelect = useCallback(
+    (nextTask: MarketingToolTaskSummary) => {
+      restoredTaskRef.current = nextTask.id;
+      writeStorage(lastTaskKey, nextTask.id);
+      setTask(nextTask);
+      setError(
+        nextTask.status === "failed" || nextTask.status === "cancelled"
+          ? nextTask.errorMessage || copy.errors.generationFailed
+          : null,
+      );
+      if (nextTask.status === "succeeded") setStatus("succeeded");
+      else if (nextTask.status === "failed" || nextTask.status === "cancelled") setStatus("failed");
+      else setStatus("polling");
+    },
+    [copy.errors.generationFailed, lastTaskKey],
+  );
+
   const TitleTag = titleLevel;
 
   return (
@@ -457,6 +475,13 @@ export function FixedImageOperationTool({
           </div>
         ) : null}
       </div>
+      <MarketingToolHistory
+        isSignedIn={isSignedIn}
+        locale={locale}
+        onSelect={handleHistorySelect}
+        selectedTaskId={task?.id}
+        toolSlug={page.slug}
+      />
       <MarketingAuthModal
         copy={copy.auth}
         onAuthenticated={handleAuthenticated}

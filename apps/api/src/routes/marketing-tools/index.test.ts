@@ -209,6 +209,35 @@ describe("marketing-tools route", () => {
     );
   });
 
+  it("lists only the signed-in user's recent runs for the requested marketing tool", async () => {
+    await createSignedInUser();
+    const { app } = createTestApp();
+
+    const created = await post(app, "/marketing-tools/generate", {
+      toolSlug: "ai-logo-generator",
+      prompt: "Create a restrained berry mark.",
+      model: "gpt-image-2",
+      aspectRatio: "1:1",
+      imageSize: "1K",
+    });
+    expect(created.status).toBe(201);
+    const createdJson: any = await created.json();
+
+    const history = await post(app, "/marketing-tools/history", {
+      toolSlug: "ai-logo-generator",
+      limit: 6,
+    });
+    expect(history.status).toBe(200);
+    const historyJson: any = await history.json();
+    expect(historyJson.data.tasks).toHaveLength(1);
+    expect(historyJson.data.tasks[0]).toMatchObject({
+      id: createdJson.data.task.id,
+      projectId: null,
+      source: "marketing_tool",
+    });
+    expect(historyJson.data.tasks[0]).not.toHaveProperty("requestPayload");
+  });
+
   it("injects the watermark cleanup prompt on the server", async () => {
     const user = await createSignedInUser();
     const { app, r2Service } = createTestApp();

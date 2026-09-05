@@ -112,6 +112,13 @@ export const statusGenerationTasksSchema = z.object({
 
 export type StatusGenerationTasks = z.infer<typeof statusGenerationTasksSchema>;
 
+export const marketingToolHistorySchema = z.object({
+  toolSlug: z.string().trim().min(1).max(100),
+  limit: z.number().int().min(1).max(12).default(6),
+});
+
+export type MarketingToolHistory = z.infer<typeof marketingToolHistorySchema>;
+
 export const cancelGenerationTasksSchema = z.object({
   taskIds: generationTaskIdsSchema,
 });

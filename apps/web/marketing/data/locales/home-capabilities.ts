@@ -138,7 +138,7 @@ export const homeCapabilitiesCopy = {
         },
       },
       {
-        id: "outpaint",
+        id: "expand-canvas",
         eyebrow: "Expand canvas",
         title: "One square still. One genuinely wider frame.",
         body: "The complete square chair image stays intact. The 3:2 result continues the same plaster room, window light, floor, and shadow on both sides without stretching or redesigning the chair.",
@@ -217,7 +217,7 @@ export const homeCapabilitiesCopy = {
         },
       },
       {
-        id: "outpaint",
+        id: "expand-canvas",
         eyebrow: "扩图",
         title: "一张 1:1 成片，一张真正拉开的横版。",
         body: "左边保留完整的方形单椅成片，右边把同一面灰泥墙、窗光、地面和阴影向两侧补到 3:2，不拉伸，也不重新设计产品。",
@@ -296,7 +296,7 @@ export const homeCapabilitiesCopy = {
         },
       },
       {
-        id: "outpaint",
+        id: "expand-canvas",
         eyebrow: "キャンバス拡張",
         title: "1:1 の完成カットを、本当に横へ広げる。",
         body: "左は完成した正方形のラウンジチェア写真。右は椅子を変形させず、同じ漆喰の壁、窓光、床、影を両側へ補った 3:2 の結果です。",
@@ -375,7 +375,7 @@ export const homeCapabilitiesCopy = {
         },
       },
       {
-        id: "outpaint",
+        id: "expand-canvas",
         eyebrow: "캔버스 확장",
         title: "1:1 완성 컷을 실제 가로 프레임으로 넓힙니다.",
         body: "왼쪽은 완성된 정사각 라운지체어 사진입니다. 오른쪽은 의자를 늘리거나 다시 디자인하지 않고 같은 회벽, 창빛, 바닥과 그림자를 양옆으로 채운 3:2 결과입니다.",

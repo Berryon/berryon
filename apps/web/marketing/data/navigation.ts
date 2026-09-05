@@ -10,6 +10,7 @@ type MainNavigationItem = {
   label: string;
   href?: string;
   links?: readonly NavigationItem[];
+  groups?: readonly NavigationGroup[];
 };
 
 type NavigationGroup = {
@@ -18,6 +19,16 @@ type NavigationGroup = {
 };
 
 export const mainNavigation = [
+  {
+    label: "Features",
+    links: [
+      { label: "Remix", href: "/#remix" },
+      { label: "Expand Canvas", href: "/#expand-canvas" },
+      { label: "Remove Background", href: "/#remove-background" },
+      { label: "Image Upscale", href: "/#upscale" },
+      { label: "Image Layering", href: "/image-layer-separator" },
+    ],
+  },
   {
     label: "Models",
     links: [
@@ -29,19 +40,27 @@ export const mainNavigation = [
   },
   {
     label: "Tools",
-    links: [
-      { label: "Image Layer Separator", href: "/image-layer-separator" },
-      { label: "Background Remover", href: "/ai-background-remover" },
-      { label: "Watermark Remover", href: "/ai-watermark-remover" },
-      { label: "Image Upscaler", href: "/ai-image-upscaler" },
-      { label: "Logo Generator", href: "/ai-logo-generator" },
-      { label: "Character Sheet Generator", href: "/ai-character-sheet-generator" },
-      { label: "Photo to Cartoon", href: "/photo-to-cartoon" },
-      { label: "Cut Paper Collage Maker", href: "/cut-paper-collage-maker" },
-      { label: "Clumsy Scribble Generator", href: "/clumsy-scribble-generator" },
-      { label: "Free Image Tools", href: "/image-tools" },
-      { label: "Batch Image Cropper", href: "/batch-image-cropper" },
-      { label: "Image Converter", href: "/image-converter" },
+    groups: [
+      {
+        title: "AI generators",
+        links: [
+          { label: "Logo Generator", href: "/ai-logo-generator" },
+          { label: "Character Sheet Generator", href: "/ai-character-sheet-generator" },
+          { label: "Photo to Cartoon", href: "/photo-to-cartoon" },
+          { label: "Cut Paper Collage Maker", href: "/cut-paper-collage-maker" },
+          { label: "Clumsy Scribble Generator", href: "/clumsy-scribble-generator" },
+          { label: "Watermark Remover", href: "/ai-watermark-remover" },
+        ],
+      },
+      {
+        title: "Free image utilities",
+        links: [
+          { label: "Free Image Tools", href: "/image-tools" },
+          { label: "Batch Image Cropper", href: "/batch-image-cropper" },
+          { label: "Image Converter", href: "/image-converter" },
+          { label: "Image Compressor", href: "/image-compressor" },
+        ],
+      },
     ],
   },
   {
@@ -108,6 +127,16 @@ export const footerNavigation = [
 
 const zhMainNavigation = [
   {
+    label: "功能",
+    links: [
+      { label: "Remix", href: "/#remix" },
+      { label: "扩展画布", href: "/#expand-canvas" },
+      { label: "移除背景", href: "/#remove-background" },
+      { label: "图片放大", href: "/#upscale" },
+      { label: "图片分层", href: "/image-layer-separator" },
+    ],
+  },
+  {
     label: "模型",
     links: [
       { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
@@ -118,19 +147,27 @@ const zhMainNavigation = [
   },
   {
     label: "工具",
-    links: [
-      { label: "图层分离", href: "/image-layer-separator" },
-      { label: "背景移除", href: "/ai-background-remover" },
-      { label: "水印移除", href: "/ai-watermark-remover" },
-      { label: "图片放大", href: "/ai-image-upscaler" },
-      { label: "Logo 生成器", href: "/ai-logo-generator" },
-      { label: "角色设定表生成器", href: "/ai-character-sheet-generator" },
-      { label: "照片转卡通", href: "/photo-to-cartoon" },
-      { label: "极简解构拼贴生成器", href: "/cut-paper-collage-maker" },
-      { label: "笨拙涂鸦生成器", href: "/clumsy-scribble-generator" },
-      { label: "免费图片工具", href: "/image-tools" },
-      { label: "批量图片裁切", href: "/batch-image-cropper" },
-      { label: "图片格式转换", href: "/image-converter" },
+    groups: [
+      {
+        title: "AI 生成器",
+        links: [
+          { label: "Logo 生成器", href: "/ai-logo-generator" },
+          { label: "角色设定表生成器", href: "/ai-character-sheet-generator" },
+          { label: "照片转卡通", href: "/photo-to-cartoon" },
+          { label: "极简解构拼贴生成器", href: "/cut-paper-collage-maker" },
+          { label: "笨拙涂鸦生成器", href: "/clumsy-scribble-generator" },
+          { label: "水印移除", href: "/ai-watermark-remover" },
+        ],
+      },
+      {
+        title: "免费图片小工具",
+        links: [
+          { label: "免费图片工具", href: "/image-tools" },
+          { label: "批量图片裁切", href: "/batch-image-cropper" },
+          { label: "图片格式转换", href: "/image-converter" },
+          { label: "图片压缩", href: "/image-compressor" },
+        ],
+      },
     ],
   },
   {
@@ -197,6 +234,16 @@ const zhFooterNavigation = [
 
 const jaMainNavigation = [
   {
+    label: "機能",
+    links: [
+      { label: "Remix", href: "/#remix" },
+      { label: "キャンバス拡張", href: "/#expand-canvas" },
+      { label: "背景削除", href: "/#remove-background" },
+      { label: "画像アップスケール", href: "/#upscale" },
+      { label: "画像レイヤー分離", href: "/image-layer-separator" },
+    ],
+  },
+  {
     label: "モデル",
     links: [
       { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
@@ -207,19 +254,27 @@ const jaMainNavigation = [
   },
   {
     label: "ツール",
-    links: [
-      { label: "画像レイヤー分離", href: "/image-layer-separator" },
-      { label: "背景削除", href: "/ai-background-remover" },
-      { label: "ウォーターマーク削除", href: "/ai-watermark-remover" },
-      { label: "画像アップスケール", href: "/ai-image-upscaler" },
-      { label: "ロゴ生成", href: "/ai-logo-generator" },
-      { label: "キャラクター設定表生成", href: "/ai-character-sheet-generator" },
-      { label: "写真をカートゥーン化", href: "/photo-to-cartoon" },
-      { label: "切り絵コラージュ", href: "/cut-paper-collage-maker" },
-      { label: "Clumsy Scribble 画像生成", href: "/clumsy-scribble-generator" },
-      { label: "無料画像ツール", href: "/image-tools" },
-      { label: "一括画像クロップ", href: "/batch-image-cropper" },
-      { label: "画像変換", href: "/image-converter" },
+    groups: [
+      {
+        title: "AI ジェネレーター",
+        links: [
+          { label: "ロゴ生成", href: "/ai-logo-generator" },
+          { label: "キャラクター設定表生成", href: "/ai-character-sheet-generator" },
+          { label: "写真をカートゥーン化", href: "/photo-to-cartoon" },
+          { label: "切り絵コラージュ", href: "/cut-paper-collage-maker" },
+          { label: "Clumsy Scribble 画像生成", href: "/clumsy-scribble-generator" },
+          { label: "ウォーターマーク削除", href: "/ai-watermark-remover" },
+        ],
+      },
+      {
+        title: "無料画像ユーティリティ",
+        links: [
+          { label: "無料画像ツール", href: "/image-tools" },
+          { label: "一括画像クロップ", href: "/batch-image-cropper" },
+          { label: "画像変換", href: "/image-converter" },
+          { label: "画像圧縮", href: "/image-compressor" },
+        ],
+      },
     ],
   },
   {
@@ -286,6 +341,16 @@ const jaFooterNavigation = [
 
 const koMainNavigation = [
   {
+    label: "기능",
+    links: [
+      { label: "Remix", href: "/#remix" },
+      { label: "캔버스 확장", href: "/#expand-canvas" },
+      { label: "배경 제거", href: "/#remove-background" },
+      { label: "이미지 업스케일", href: "/#upscale" },
+      { label: "이미지 레이어 분리", href: "/image-layer-separator" },
+    ],
+  },
+  {
     label: "모델",
     links: [
       { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
@@ -296,19 +361,27 @@ const koMainNavigation = [
   },
   {
     label: "도구",
-    links: [
-      { label: "이미지 레이어 분리", href: "/image-layer-separator" },
-      { label: "배경 제거", href: "/ai-background-remover" },
-      { label: "워터마크 제거", href: "/ai-watermark-remover" },
-      { label: "이미지 업스케일", href: "/ai-image-upscaler" },
-      { label: "로고 생성기", href: "/ai-logo-generator" },
-      { label: "캐릭터 시트 생성기", href: "/ai-character-sheet-generator" },
-      { label: "사진을 카툰으로", href: "/photo-to-cartoon" },
-      { label: "컷 페이퍼 콜라주", href: "/cut-paper-collage-maker" },
-      { label: "Clumsy Scribble 이미지 생성기", href: "/clumsy-scribble-generator" },
-      { label: "무료 이미지 도구", href: "/image-tools" },
-      { label: "일괄 이미지 자르기", href: "/batch-image-cropper" },
-      { label: "이미지 변환기", href: "/image-converter" },
+    groups: [
+      {
+        title: "AI 생성기",
+        links: [
+          { label: "로고 생성기", href: "/ai-logo-generator" },
+          { label: "캐릭터 시트 생성기", href: "/ai-character-sheet-generator" },
+          { label: "사진을 카툰으로", href: "/photo-to-cartoon" },
+          { label: "컷 페이퍼 콜라주", href: "/cut-paper-collage-maker" },
+          { label: "Clumsy Scribble 이미지 생성기", href: "/clumsy-scribble-generator" },
+          { label: "워터마크 제거", href: "/ai-watermark-remover" },
+        ],
+      },
+      {
+        title: "무료 이미지 유틸리티",
+        links: [
+          { label: "무료 이미지 도구", href: "/image-tools" },
+          { label: "일괄 이미지 자르기", href: "/batch-image-cropper" },
+          { label: "이미지 변환기", href: "/image-converter" },
+          { label: "이미지 압축기", href: "/image-compressor" },
+        ],
+      },
     ],
   },
   {

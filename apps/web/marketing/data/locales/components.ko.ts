@@ -224,6 +224,13 @@ export const koComponentCopy = {
       cancelled: "취소됨",
       failed: "실패",
     },
+    history: {
+      title: "최근 작업",
+      layers: "개 레이어",
+      results: "개 결과",
+      preview: "이 작업 열기",
+      loadFailed: "최근 작업을 불러오지 못했습니다.",
+    },
     errors: {
       startFailed: "생성을 시작하지 못했습니다",
       generationFailed: "생성에 실패했습니다",

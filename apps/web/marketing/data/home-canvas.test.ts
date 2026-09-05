@@ -5,7 +5,13 @@ import { homeCanvasChatCopy } from "./locales/home-canvas-chat";
 import { type HomeCapabilitySectionCopy, homeCapabilitiesCopy } from "./locales/home-capabilities";
 import { homeToolsCopy } from "./locales/home-tools";
 
-const capabilityIds = ["remove-background", "remix", "outpaint", "compare", "upscale"] as const;
+const capabilityIds = [
+  "remove-background",
+  "remix",
+  "expand-canvas",
+  "compare",
+  "upscale",
+] as const;
 
 test("homepage canvas chat copy is localized and share a transcript shape", () => {
   const englishIds = homeCanvasChatCopy.en.examples.flatMap((example) =>
@@ -76,7 +82,7 @@ test("homepage capability visuals use distinct real assets, not a repeated serum
   const byId = Object.fromEntries(english.map((section) => [section.id, section]));
   assert.equal(byId["remove-background"]?.visual.kind, "pair");
   assert.equal(byId.remix?.visual.kind, "slider");
-  assert.equal(byId.outpaint?.visual.kind, "pair");
+  assert.equal(byId["expand-canvas"]?.visual.kind, "pair");
   assert.equal(byId.compare?.visual.kind, "pair");
   assert.equal(byId.upscale?.visual.kind, "slider");
 
@@ -99,9 +105,15 @@ test("homepage capability visuals use distinct real assets, not a repeated serum
     assert.equal(byId.remix.visual.beforeSrc, "/home-capabilities/remix-running-day.webp");
     assert.equal(byId.remix.visual.afterSrc, "/home-capabilities/remix-running-night.webp");
   }
-  if (byId.outpaint?.visual.kind === "pair") {
-    assert.equal(byId.outpaint.visual.leftSrc, "/home-capabilities/outpaint-chair-square.webp");
-    assert.equal(byId.outpaint.visual.rightSrc, "/home-capabilities/outpaint-chair-wide.webp");
+  if (byId["expand-canvas"]?.visual.kind === "pair") {
+    assert.equal(
+      byId["expand-canvas"].visual.leftSrc,
+      "/home-capabilities/outpaint-chair-square.webp",
+    );
+    assert.equal(
+      byId["expand-canvas"].visual.rightSrc,
+      "/home-capabilities/outpaint-chair-wide.webp",
+    );
   }
   if (byId.compare?.visual.kind === "pair") {
     assert.equal(byId.compare.visual.leftSrc, "/home-capabilities/compare-gpt-image-2.webp");

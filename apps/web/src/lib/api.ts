@@ -64,6 +64,7 @@ async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
     // detect the missing session and redirect to /login, so a toast would be redundant.
     // Other errors show a toast.
     if (isActiveGenerationLimitError(errorCode)) {
+      await i18n.loadNamespaces("canvas");
       const details = parseActiveGenerationLimitDetails(errorDetails);
       const hasCounts = details.limit !== null && details.activeCount !== null;
       const title = i18n.t("canvas:chat.generationLimit.title");

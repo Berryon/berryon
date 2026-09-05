@@ -2,7 +2,6 @@ import { isTaskCancellable, useTaskCancellable } from "@/hooks/use-task-cancella
 import { ApiError } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import {
-  type MarketingToolTask,
   cancelMarketingToolTask,
   getMarketingLayerResults,
   getMarketingLayerizeOffer,
@@ -16,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { LayerizeResultPanel } from "../../../marketing/components/marketing/LayerizeResultPanel";
 import { LayerizeUploadPanel } from "../../../marketing/components/marketing/LayerizeUploadPanel";
 import { MarketingAuthModal } from "../../../marketing/components/marketing/MarketingAuthModal";
+import { MarketingToolHistory } from "../../../marketing/components/marketing/MarketingToolHistory";
 import type { LayerizeToolStatus } from "../../../marketing/components/marketing/layerize-tool-types";
 import {
   type ReferenceImageState,
@@ -23,6 +23,8 @@ import {
 } from "../../../marketing/components/marketing/marketing-tool-reference-image";
 import { useMarketingToolAnalytics } from "../../../marketing/components/marketing/useMarketingToolAnalytics";
 import { componentCopy } from "../../../marketing/data/locales/components";
+import type { MarketingLocale } from "../../../marketing/lib/i18n";
+import type { MarketingToolTaskSummary } from "../../../marketing/lib/marketing-tools-api";
 
 const LAST_TASK_KEY = "berryon-marketing-tool:seedream-5-pro-layerize:last-task-id";
 const DEFAULT_CREDIT_CAP = 32;
@@ -49,15 +51,17 @@ function writeLastTask(taskId: string | null) {
   }
 }
 
-function taskStatus(task: MarketingToolTask): LayerizeToolStatus {
+function taskStatus(task: MarketingToolTaskSummary): LayerizeToolStatus {
   if (task.status === "succeeded") return "succeeded";
   if (task.status === "failed" || task.status === "cancelled") return "failed";
   return "polling";
 }
 
 export function LayerizeInteractiveTool({
+  locale = "en",
   presentation = "model",
 }: {
+  locale?: MarketingLocale;
   presentation?: "category" | "model";
 }) {
   const { data: session, isPending: sessionPending, refetch } = useSession();
@@ -70,7 +74,7 @@ export function LayerizeInteractiveTool({
   const restoredTaskRef = useRef<string | null>(null);
   const [referenceImage, setReferenceImage] = useState<ReferenceImageState | null>(null);
   const [referenceImageError, setReferenceImageError] = useState<string | null>(null);
-  const [task, setTask] = useState<MarketingToolTask | null>(null);
+  const [task, setTask] = useState<MarketingToolTaskSummary | null>(null);
   const [status, setStatus] = useState<LayerizeToolStatus>("idle");
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -86,7 +90,7 @@ export function LayerizeInteractiveTool({
   const layers = getMarketingLayerResults(task);
   const { trackMarketingToolEvent, trackResultReady } = useMarketingToolAnalytics({
     isSignedIn,
-    locale: "en",
+    locale,
     selectedPrompt: undefined,
     toolSlug: "seedream-5-pro-layerize",
   });
@@ -115,7 +119,7 @@ export function LayerizeInteractiveTool({
     }
   }, [isSignedIn]);
 
-  const applyTask = useCallback((nextTask: MarketingToolTask) => {
+  const applyTask = useCallback((nextTask: MarketingToolTaskSummary) => {
     if (!nextTask.id?.trim()) {
       submittingRef.current = false;
       setTask(null);
@@ -438,8 +442,20 @@ export function LayerizeInteractiveTool({
           />
         </div>
       </div>
+      <MarketingToolHistory
+        isSignedIn={isSignedIn}
+        locale={locale}
+        onSelect={(nextTask) => {
+          operationRef.current += 1;
+          restoredTaskRef.current = nextTask.id;
+          writeLastTask(nextTask.id);
+          applyTask(nextTask);
+        }}
+        selectedTaskId={task?.id}
+        toolSlug="seedream-5-pro-layerize"
+      />
       <MarketingAuthModal
-        copy={componentCopy.en.marketingToolRunner.auth}
+        copy={componentCopy[locale].marketingToolRunner.auth}
         onAuthenticated={handleAuthenticated}
         onOpenChange={(open) => {
           if (!open && pendingRef.current === authIntent) cancelAuth();

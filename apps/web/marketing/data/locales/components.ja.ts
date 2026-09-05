@@ -224,6 +224,13 @@ export const jaComponentCopy = {
       cancelled: "キャンセル済み",
       failed: "失敗",
     },
+    history: {
+      title: "最近のタスク",
+      layers: "レイヤー",
+      results: "件の結果",
+      preview: "このタスクを開く",
+      loadFailed: "最近のタスクを読み込めませんでした。",
+    },
     errors: {
       startFailed: "生成を開始できませんでした",
       generationFailed: "生成に失敗しました",

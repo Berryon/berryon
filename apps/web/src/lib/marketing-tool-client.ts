@@ -157,6 +157,13 @@ export async function getMarketingToolTask(taskId: string) {
   return data.tasks[0] ?? null;
 }
 
+export async function getMarketingToolHistory(toolSlug: string, limit = 6) {
+  const data = await unwrap(
+    api.api["marketing-tools"].history.$post({ json: { toolSlug, limit } }),
+  );
+  return data.tasks;
+}
+
 export async function cancelMarketingToolTask(taskId: string) {
   const data = await unwrap(
     api.api["generation-tasks"].cancel.$post({ json: { taskIds: [taskId] } }),

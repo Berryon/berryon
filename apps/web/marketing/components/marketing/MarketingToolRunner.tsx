@@ -32,6 +32,7 @@ import {
 import { extractPromptVariables } from "../../lib/prompt-quality";
 import { MarketingAuthModal } from "./MarketingAuthModal";
 import { MarketingToolComposer } from "./MarketingToolComposer";
+import { MarketingToolHistory } from "./MarketingToolHistory";
 import { getMarketingModelRoute } from "./marketing-model-routing";
 import { type ReferenceImageState, readReferenceImageFile } from "./marketing-tool-reference-image";
 import { useMarketingToolAnalytics } from "./useMarketingToolAnalytics";
@@ -461,6 +462,23 @@ export function MarketingToolRunner({
     [pendingGenerateKey],
   );
 
+  const handleHistorySelect = useCallback(
+    (nextTask: MarketingToolTaskSummary) => {
+      restoredTaskRef.current = nextTask.id;
+      writeStorage(lastTaskKey, nextTask.id);
+      setTask(nextTask);
+      setError(
+        nextTask.status === "failed" || nextTask.status === "cancelled"
+          ? nextTask.errorMessage || copy.errors.generationFailed
+          : null,
+      );
+      if (nextTask.status === "succeeded") setStatus("succeeded");
+      else if (nextTask.status === "failed" || nextTask.status === "cancelled") setStatus("failed");
+      else setStatus("polling");
+    },
+    [copy.errors.generationFailed, lastTaskKey],
+  );
+
   return (
     <>
       <MarketingToolComposer
@@ -504,6 +522,13 @@ export function MarketingToolRunner({
         task={task}
         titleLevel={titleLevel}
         unresolvedPromptVariables={unresolvedPromptVariables}
+      />
+      <MarketingToolHistory
+        isSignedIn={isSignedIn}
+        locale={locale}
+        onSelect={handleHistorySelect}
+        selectedTaskId={task?.id}
+        toolSlug={page.slug}
       />
       <MarketingAuthModal
         copy={copy.auth}
