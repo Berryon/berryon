@@ -1,0 +1,25 @@
+import { browserImageToolPages } from "../data/browser-image-tools";
+import { modelPages } from "../data/models";
+import { toolPages } from "../data/tools";
+
+export const STATIC_MARKETING_PATHS = [
+  "/",
+  "/pricing",
+  "/privacy",
+  "/terms",
+  "/changelog",
+  "/image-tools",
+  "/clumsy-scribble-generator",
+  "/prompts",
+  "/image-layer-separator",
+  "/seedream-5-pro-layerize",
+] as const;
+
+export function getMarketingRoutePaths() {
+  return [
+    ...STATIC_MARKETING_PATHS,
+    ...browserImageToolPages.map((page) => page.route),
+    ...toolPages.map((page) => page.route),
+    ...modelPages.map((page) => page.route),
+  ];
+}

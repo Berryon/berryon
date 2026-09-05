@@ -1,0 +1,240 @@
+{
+  "botanical-serum-studio": {
+    "id": "botanical-serum-studio",
+    "outputPath": "apps/web/public/prompts/real/botanical-serum-studio.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e017c-b56e-74c2-906e-e28df8a531d5",
+    "width": 1024,
+    "height": 1280,
+    "generatedAt": "2026-05-07T08:11:31.459Z",
+    "kind": "image"
+  },
+  "comparison-infographic": {
+    "id": "comparison-infographic",
+    "outputPath": "apps/web/public/prompts/real/comparison-infographic.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e017d-f475-7773-b6a0-cf7c79903bb9",
+    "width": 1024,
+    "height": 1280,
+    "generatedAt": "2026-05-07T08:13:15.932Z",
+    "kind": "image"
+  },
+  "social-ad-variant-board": {
+    "id": "social-ad-variant-board",
+    "outputPath": "apps/web/public/prompts/real/social-ad-variant-board.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e017f-d816-71c0-9fca-c79344f12524",
+    "width": 1536,
+    "height": 864,
+    "generatedAt": "2026-05-07T08:15:08.590Z",
+    "kind": "image"
+  },
+  "marketplace-detail-strip": {
+    "id": "marketplace-detail-strip",
+    "outputPath": "apps/web/public/prompts/real/marketplace-detail-strip.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e0181-4468-7e52-a9b1-3b3f8046728d",
+    "width": 1024,
+    "height": 1824,
+    "generatedAt": "2026-05-07T08:16:30.296Z",
+    "kind": "image"
+  },
+  "cinematic-product-push-in-poster": {
+    "id": "cinematic-product-push-in-poster",
+    "outputPath": "apps/web/public/prompts/real/cinematic-product-push-in-poster.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e0182-82cc-7760-a393-29a92e35a481",
+    "width": 1536,
+    "height": 864,
+    "generatedAt": "2026-05-07T08:17:31.786Z",
+    "kind": "image"
+  },
+  "motion-graphics-launch-poster": {
+    "id": "motion-graphics-launch-poster",
+    "outputPath": "apps/web/public/prompts/real/motion-graphics-launch-poster.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e0189-b5c2-7971-bc36-911936d76495",
+    "width": 1024,
+    "height": 1824,
+    "generatedAt": "2026-05-07T08:25:45.379Z",
+    "kind": "image"
+  },
+  "botanical-serum-launch-source": {
+    "id": "botanical-serum-launch-source",
+    "outputPath": "apps/web/public/spreads/real/botanical-serum-launch-source.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e0184-ac8e-7211-9815-dcd61d41ebeb",
+    "width": 1024,
+    "height": 1024,
+    "generatedAt": "2026-05-07T08:20:40.611Z",
+    "kind": "image"
+  },
+  "botanical-serum-launch-editorial": {
+    "id": "botanical-serum-launch-editorial",
+    "outputPath": "apps/web/public/spreads/real/botanical-serum-launch-editorial.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e0186-530b-7503-a4d4-495898effb45",
+    "width": 1024,
+    "height": 1280,
+    "generatedAt": "2026-05-07T08:22:05.650Z",
+    "kind": "image"
+  },
+  "botanical-serum-launch-ecommerce": {
+    "id": "botanical-serum-launch-ecommerce",
+    "outputPath": "apps/web/public/spreads/real/botanical-serum-launch-ecommerce.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e018b-8309-7a03-82ed-59a5b52c91f2",
+    "width": 1024,
+    "height": 1280,
+    "generatedAt": "2026-05-07T08:27:51.583Z",
+    "kind": "image"
+  },
+  "botanical-serum-launch-upscaled": {
+    "id": "botanical-serum-launch-upscaled",
+    "outputPath": "apps/web/public/spreads/real/botanical-serum-launch-upscaled.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e018c-e8b5-7ad2-9108-7cee5c5e8741",
+    "width": 1024,
+    "height": 1280,
+    "generatedAt": "2026-05-07T08:29:14.977Z",
+    "kind": "image"
+  },
+  "cinematic-motion-test-video": {
+    "id": "cinematic-motion-test-video",
+    "kind": "video",
+    "outputPath": "apps/web/public/spreads/real/cinematic-motion-test.mp4",
+    "model": "bytedance/seedance-2.0/fast/text-to-video",
+    "requestId": "019e01a0-a88e-73d3-95fb-339d042c5569",
+    "mimeType": "video/mp4",
+    "duration": 5,
+    "generatedAt": "2026-05-07T08:51:10.497Z"
+  },
+  "coffee-table-editorial": {
+    "id": "coffee-table-editorial",
+    "kind": "image",
+    "outputPath": "apps/web/public/prompts/real/coffee-table-editorial.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e01c4-4048-7a43-91af-ad07384f71af",
+    "width": 1536,
+    "height": 1024,
+    "generatedAt": "2026-05-07T09:29:20.814Z"
+  },
+  "process-map-infographic": {
+    "id": "process-map-infographic",
+    "kind": "image",
+    "outputPath": "apps/web/public/prompts/real/process-map-infographic.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e01c5-3338-7770-b80f-37fc4966b082",
+    "width": 1024,
+    "height": 1280,
+    "generatedAt": "2026-05-07T09:31:08.745Z"
+  },
+  "anatomy-breakdown-poster": {
+    "id": "anatomy-breakdown-poster",
+    "kind": "image",
+    "outputPath": "apps/web/public/prompts/real/anatomy-breakdown-poster.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e01c6-d8ad-78c0-a23e-406e2b5d70ba",
+    "width": 1024,
+    "height": 1365,
+    "generatedAt": "2026-05-07T09:32:50.524Z"
+  },
+  "framework-matrix-card": {
+    "id": "framework-matrix-card",
+    "kind": "image",
+    "outputPath": "apps/web/public/prompts/real/framework-matrix-card.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e01c8-6697-74a0-aade-f46de7183025",
+    "width": 1024,
+    "height": 1024,
+    "generatedAt": "2026-05-07T09:34:48.634Z"
+  },
+  "paid-social-hook-frame": {
+    "id": "paid-social-hook-frame",
+    "kind": "image",
+    "outputPath": "apps/web/public/prompts/real/paid-social-hook-frame.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e01cd-5dbc-7121-aa72-6bb03e06aa6c",
+    "width": 1024,
+    "height": 1824,
+    "generatedAt": "2026-05-07T09:39:25.134Z"
+  },
+  "moody-street-motion-poster": {
+    "id": "moody-street-motion-poster",
+    "kind": "image",
+    "outputPath": "apps/web/public/prompts/real/moody-street-motion-poster.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e01ce-6c7c-7543-a0a4-99745b93504e",
+    "width": 1536,
+    "height": 864,
+    "generatedAt": "2026-05-07T09:40:23.661Z"
+  },
+  "ugc-concept-shotlist": {
+    "id": "ugc-concept-shotlist",
+    "kind": "image",
+    "outputPath": "apps/web/public/prompts/real/ugc-concept-shotlist.webp",
+    "model": "openai/gpt-image-2",
+    "requestId": "019e01cf-508d-7b50-92cb-45f28293a01e",
+    "width": 1536,
+    "height": 864,
+    "generatedAt": "2026-05-07T09:41:46.736Z"
+  },
+  "home-background-removal-before": {
+    "id": "home-background-removal-before",
+    "kind": "image",
+    "outputPath": "apps/web/public/home-capabilities/background-removal-before.webp",
+    "model": "openai/imagegen-built-in",
+    "width": 1448,
+    "height": 1086,
+    "generatedAt": "2026-08-29T11:22:19Z"
+  },
+  "home-background-removal-after": {
+    "id": "home-background-removal-after",
+    "kind": "image",
+    "outputPath": "apps/web/public/home-capabilities/background-removal-after.webp",
+    "model": "fal-ai/bria/background/remove",
+    "requestId": "01a04d3b-ed5c-7f12-be23-7fb548ae2170",
+    "width": 1448,
+    "height": 1086,
+    "generatedAt": "2026-08-29T11:22:19Z"
+  },
+  "home-upscale-before": {
+    "id": "home-upscale-before",
+    "kind": "image",
+    "outputPath": "apps/web/public/home-capabilities/upscale-before.webp",
+    "model": "derived/384x288-webp",
+    "width": 384,
+    "height": 288,
+    "generatedAt": "2026-08-29T11:22:19Z"
+  },
+  "home-upscale-after": {
+    "id": "home-upscale-after",
+    "kind": "image",
+    "outputPath": "apps/web/public/home-capabilities/upscale-after.webp",
+    "model": "fal-ai/seedvr/upscale/image",
+    "requestId": "01a04d3c-1be3-7b23-a544-807858863087",
+    "width": 1536,
+    "height": 1152,
+    "generatedAt": "2026-08-29T11:22:19Z"
+  },
+  "home-compare-gpt-image-2": {
+    "id": "home-compare-gpt-image-2",
+    "kind": "image",
+    "outputPath": "apps/web/public/home-capabilities/compare-gpt-image-2.webp",
+    "model": "apimart/gpt-image-2-official",
+    "requestId": "task_01M16KSEQPGF58BFZ969M3S0QF",
+    "width": 1024,
+    "height": 768,
+    "generatedAt": "2026-08-29T11:22:19Z"
+  },
+  "home-compare-nano-banana-2": {
+    "id": "home-compare-nano-banana-2",
+    "kind": "image",
+    "outputPath": "apps/web/public/home-capabilities/compare-nano-banana-2.webp",
+    "model": "apimart/gemini-3.1-flash-image-preview",
+    "requestId": "task_01M16KSEQVS3NAVRJNR1VDASCM",
+    "width": 1200,
+    "height": 900,
+    "generatedAt": "2026-08-29T11:22:19Z"
+  }
+}

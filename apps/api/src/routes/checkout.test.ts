@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
 import { orders, user } from "../db/schema";
+import { env } from "../env";
 import { createTestUser } from "../test/setup";
 import checkoutRoute, {
   buildCheckoutCancelUrl,
@@ -70,52 +71,44 @@ describe("checkout route", () => {
     }
   });
 
-  it("builds checkout success urls for home and safe return paths", () => {
-    expect(buildCheckoutSuccessUrl("https://berryon.art/")).toBe(
-      "https://berryon.art/?recharge=success&session_id={CHECKOUT_SESSION_ID}",
+  describe.each([
+    [
+      "credit success",
+      buildCheckoutSuccessUrl,
+      "recharge=success&session_id={CHECKOUT_SESSION_ID}",
+    ],
+    ["credit cancel", buildCheckoutCancelUrl, "recharge=cancelled"],
+    [
+      "subscription success",
+      buildSubscriptionCheckoutSuccessUrl,
+      "subscription=success&session_id={CHECKOUT_SESSION_ID}",
+    ],
+    ["subscription cancel", buildSubscriptionCheckoutCancelUrl, "subscription=cancelled"],
+  ] as const)("%s return URL", (_name, buildUrl, query) => {
+    it.each([undefined, "", "//evil.test", "/\\evil:test", "https://evil.test", "pricing"])(
+      "falls back to /app for missing or unsafe returnPath %s",
+      (returnPath) => {
+        expect(buildUrl("https://berryon.art/", returnPath)).toBe(
+          `https://berryon.art/app?${query}`,
+        );
+      },
     );
-    expect(buildCheckoutSuccessUrl("https://berryon.art", "/canvas/project-1")).toBe(
-      "https://berryon.art/canvas/project-1?recharge=success&session_id={CHECKOUT_SESSION_ID}",
-    );
-    expect(buildCheckoutSuccessUrl("https://berryon.art", "/canvas/project-1?from=billing")).toBe(
-      "https://berryon.art/canvas/project-1?from=billing&recharge=success&session_id={CHECKOUT_SESSION_ID}",
-    );
-    expect(buildCheckoutSuccessUrl("https://berryon.art", "/canvas/project-1#shape-1")).toBe(
-      "https://berryon.art/canvas/project-1?recharge=success&session_id={CHECKOUT_SESSION_ID}#shape-1",
-    );
-  });
 
-  it("builds checkout cancel urls for home and safe return paths", () => {
-    expect(buildCheckoutCancelUrl("https://berryon.art/")).toBe(
-      "https://berryon.art/?recharge=cancelled",
-    );
-    expect(buildCheckoutCancelUrl("https://berryon.art", "/canvas/project-1?from=billing")).toBe(
-      "https://berryon.art/canvas/project-1?from=billing&recharge=cancelled",
-    );
-    expect(buildCheckoutCancelUrl("https://berryon.art", "/canvas/project-1#shape-1")).toBe(
-      "https://berryon.art/canvas/project-1?recharge=cancelled#shape-1",
-    );
-  });
-
-  it("falls back to home for unsafe return paths", () => {
-    expect(buildCheckoutSuccessUrl("https://berryon.art", "//evil.test")).toBe(
-      "https://berryon.art/?recharge=success&session_id={CHECKOUT_SESSION_ID}",
-    );
-    expect(buildCheckoutSuccessUrl("https://berryon.art", "/\\evil:test")).toBe(
-      "https://berryon.art/?recharge=success&session_id={CHECKOUT_SESSION_ID}",
-    );
-    expect(buildCheckoutCancelUrl("https://berryon.art", "https://evil.test")).toBe(
-      "https://berryon.art/?recharge=cancelled",
-    );
-  });
-
-  it("builds subscription checkout urls for safe return paths", () => {
-    expect(buildSubscriptionCheckoutSuccessUrl("https://berryon.art", "/canvas/project-1")).toBe(
-      "https://berryon.art/canvas/project-1?subscription=success&session_id={CHECKOUT_SESSION_ID}",
-    );
-    expect(
-      buildSubscriptionCheckoutCancelUrl("https://berryon.art", "/canvas/project-1?from=billing"),
-    ).toBe("https://berryon.art/canvas/project-1?from=billing&subscription=cancelled");
+    it("preserves explicit safe paths, queries, and hashes", () => {
+      expect(buildUrl("https://berryon.art", "/")).toBe(`https://berryon.art/?${query}`);
+      expect(buildUrl("https://berryon.art", "/pricing")).toBe(
+        `https://berryon.art/pricing?${query}`,
+      );
+      expect(buildUrl("https://berryon.art", "/canvas/project-1?from=billing")).toBe(
+        `https://berryon.art/canvas/project-1?from=billing&${query}`,
+      );
+      expect(buildUrl("https://berryon.art", "/canvas/project-1#shape-1")).toBe(
+        `https://berryon.art/canvas/project-1?${query}#shape-1`,
+      );
+      expect(buildUrl("https://berryon.art", "/app?tab=billing#plans")).toBe(
+        `https://berryon.art/app?tab=billing&${query}#plans`,
+      );
+    });
   });
 
   it("creates a Stripe subscription checkout session with a configured recurring price", async () => {
@@ -137,13 +130,19 @@ describe("checkout route", () => {
     const res = await app.request("/checkout/subscription", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tier: "pro", interval: "monthly", returnPath: "/pricing" }),
+      body: JSON.stringify({
+        tier: "pro",
+        interval: "monthly",
+        returnPath: "/pricing?from=billing#plans",
+      }),
     });
 
     expect(res.status).toBe(200);
     const [sessionCreateParams] = mocks.checkoutSessionsCreate.mock.calls[0];
     expect(sessionCreateParams).toMatchObject({
       mode: "subscription",
+      success_url: `${env.FRONTEND_URL.replace(/\/$/, "")}/pricing?from=billing&subscription=success&session_id={CHECKOUT_SESSION_ID}#plans`,
+      cancel_url: `${env.FRONTEND_URL.replace(/\/$/, "")}/pricing?from=billing&subscription=cancelled#plans`,
       line_items: [{ price: "price_pro_monthly", quantity: 1 }],
       discounts: [{ coupon: "coupon_early_bird_20" }],
       client_reference_id: account.id,
@@ -322,13 +321,15 @@ describe("checkout route", () => {
     const res = await app.request("/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ packageId: "starter", returnPath: "/pricing" }),
+      body: JSON.stringify({ packageId: "starter" }),
     });
 
     expect(res.status).toBe(200);
     const [sessionCreateParams] = mocks.checkoutSessionsCreate.mock.calls[0];
     expect(sessionCreateParams).toMatchObject({
       mode: "payment",
+      success_url: `${env.FRONTEND_URL.replace(/\/$/, "")}/app?recharge=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${env.FRONTEND_URL.replace(/\/$/, "")}/app?recharge=cancelled`,
       client_reference_id: account.id,
       metadata: {
         userId: account.id,
@@ -432,9 +433,10 @@ describe("checkout route", () => {
     expect(json.success).toBe(true);
     expect(json.data.portalUrl).toBe("https://billing.stripe.test/session");
     expect(mocks.checkoutSessionsRetrieve).toHaveBeenCalledWith("cs_test_completed");
-    expect(mocks.billingPortalSessionsCreate).toHaveBeenCalledWith(
-      expect.objectContaining({ customer: "cus_test_backfilled" }),
-    );
+    expect(mocks.billingPortalSessionsCreate).toHaveBeenCalledWith({
+      customer: "cus_test_backfilled",
+      return_url: `${env.FRONTEND_URL.replace(/\/$/, "")}/app?tab=billing`,
+    });
 
     const [updatedUser] = await db
       .select({ stripeCustomerId: user.stripeCustomerId })

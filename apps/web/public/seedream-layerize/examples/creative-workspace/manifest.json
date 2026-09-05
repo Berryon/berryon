@@ -1,0 +1,115 @@
+{
+  "id": "creative-workspace",
+  "title": "Camera and notebook workspace",
+  "category": "Object-rich flat lay",
+  "source": "/seedream-layerize/examples/creative-workspace/source.webp",
+  "sourceWidth": 1800,
+  "sourceHeight": 1200,
+  "outputWidth": 1248,
+  "outputHeight": 832,
+  "layerCount": 8,
+  "sourceCredit": "PNW Production",
+  "sourceCreditUrl": "https://www.pexels.com/@pnw-prod/",
+  "sourceLicense": "Pexels License",
+  "sourcePage": "https://www.pexels.com/photo/open-notebook-on-desk-with-camera-and-cup-of-coffee-8250977/",
+  "requestId": "01a000be-5e19-7103-8ec5-bbeb23ea0f36",
+  "generatedAt": "2026-08-14T14:50:51.302Z",
+  "layers": [
+    {
+      "src": "/seedream-layerize/examples/creative-workspace/layer-01.webp",
+      "name": "Layer 1",
+      "description": "Editable transparent image layer",
+      "zIndex": 0,
+      "width": 1248,
+      "height": 832,
+      "boundingBox": {
+        "absolute": [0, 0, 1248, 832],
+        "normalized": [0, 0, 1, 1]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/creative-workspace/layer-02.webp",
+      "name": "Silver laptop segment",
+      "description": "Extract the visible top portion of the silver laptop including trackpad and partial keyboard, exclude all other overlapping objects.",
+      "zIndex": 1,
+      "width": 1221,
+      "height": 507,
+      "boundingBox": {
+        "absolute": [0, 0, 528, 220],
+        "normalized": [0, 0, 422, 263]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/creative-workspace/layer-03.webp",
+      "name": "Open lined notebook",
+      "description": "Extract the open white lined notebook with printed multilingual header text, exclude any objects placed on top of it.",
+      "zIndex": 2,
+      "width": 1037,
+      "height": 677,
+      "boundingBox": {
+        "absolute": [35, 302, 849, 832],
+        "normalized": [28, 363, 679, 999]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/creative-workspace/layer-04.webp",
+      "name": "Black hardcover notebook",
+      "description": "Extract the solid black hardcover notebook, exclude any objects placed on top of its surface.",
+      "zIndex": 3,
+      "width": 643,
+      "height": 1011,
+      "boundingBox": {
+        "absolute": [905, 0, 1248, 539],
+        "normalized": [725, 0, 999, 647]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/creative-workspace/layer-05.webp",
+      "name": "Vintage analog camera",
+      "description": "Extract the silver and black vintage analog camera, no other objects are included in this layer.",
+      "zIndex": 4,
+      "width": 859,
+      "height": 570,
+      "boundingBox": {
+        "absolute": [555, 41, 802, 205],
+        "normalized": [445, 49, 642, 245]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/creative-workspace/layer-06.webp",
+      "name": "Grid pattern sticky note",
+      "description": "Extract the square white grid-patterned sticky note, no other objects included.",
+      "zIndex": 5,
+      "width": 729,
+      "height": 713,
+      "boundingBox": {
+        "absolute": [951, 317, 1096, 458],
+        "normalized": [762, 381, 877, 549]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/creative-workspace/layer-07.webp",
+      "name": "White coffee cup with black coffee",
+      "description": "Extract the ribbed white ceramic coffee cup filled with black coffee, no other objects included.",
+      "zIndex": 6,
+      "width": 795,
+      "height": 650,
+      "boundingBox": {
+        "absolute": [916, 603, 1145, 790],
+        "normalized": [734, 725, 917, 948]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/creative-workspace/layer-08.webp",
+      "name": "Sharpened black pencil",
+      "description": "Extract the sharpened black wooden pencil resting on the notebook spine, no other objects included.",
+      "zIndex": 7,
+      "width": 70,
+      "height": 1172,
+      "boundingBox": {
+        "absolute": [432, 457, 451, 775],
+        "normalized": [346, 549, 361, 930]
+      }
+    }
+  ]
+}

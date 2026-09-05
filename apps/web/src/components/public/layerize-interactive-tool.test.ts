@@ -1,0 +1,490 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
+
+// Execute the actual component handlers with isolated hooks and API stubs. No DOM or network.
+type Value = any;
+const code = ts.transpileModule(
+  readFileSync(new URL("./layerize-interactive-tool.tsx", import.meta.url), "utf8"),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
+).outputText;
+const clientCode = ts.transpileModule(
+  readFileSync(new URL("../../lib/marketing-tool-client.ts", import.meta.url), "utf8"),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS } },
+).outputText;
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
+  return { promise, resolve, reject };
+}
+
+function harness(signedIn = false) {
+  const slots: Value[] = [];
+  let cursor = 0;
+  let dirty = false;
+  let tree: Value;
+  const effects: (() => void)[] = [];
+  const uploads: File[] = [];
+  const runs: string[] = [];
+  const cancels: string[] = [];
+  const events: string[] = [];
+  const analytics = {
+    trackMarketingToolEvent: (name: string) => events.push(name),
+    trackResultReady: (task: Value) => {
+      if (task.status === "succeeded") events.push("marketing_tool_generate_result");
+    },
+  };
+  const storage = new Map<string, string>();
+  const state = {
+    signedIn,
+    cancel: async (id: string): Promise<Value> => ({ id, status: "cancelled" }),
+    upload: async (_file: File) => "uploaded.png",
+    run: async (_url: string): Promise<Value> => ({ task: { id: "task-1", status: "queued" } }),
+    getSession: async (): Promise<Value> => ({ data: { session: {} } }),
+    restored: async (_id: string): Promise<Value> => null,
+    pollStarts: 0,
+    onTask: (_task: Value) => {},
+  };
+  const hooks = {
+    useState(initial: Value) {
+      const index = cursor++;
+      slots[index] ??= { value: initial };
+      return [
+        slots[index].value,
+        (value: Value) => {
+          slots[index].value = typeof value === "function" ? value(slots[index].value) : value;
+          dirty = true;
+        },
+      ];
+    },
+    useRef(initial: Value) {
+      const index = cursor++;
+      slots[index] ??= { current: initial };
+      return slots[index];
+    },
+    useCallback(callback: Value, deps: Value[]) {
+      const index = cursor++;
+      if (!slots[index] || deps.some((dep, i) => !Object.is(dep, slots[index].deps[i]))) {
+        slots[index] = { deps, callback };
+      }
+      return slots[index].callback;
+    },
+    useEffect(callback: Value, deps: Value[]) {
+      const index = cursor++;
+      const previous = slots[index];
+      if (previous && deps.every((dep, i) => Object.is(dep, previous.deps[i]))) return;
+      slots[index] = { deps };
+      effects.push(() => {
+        previous?.cleanup?.();
+        slots[index].cleanup = callback();
+      });
+    },
+  };
+  const clients = {
+    cancelMarketingToolTask: (id: string) => {
+      cancels.push(id);
+      return state.cancel(id);
+    },
+    getMarketingLayerResults: () => [],
+    getMarketingLayerizeOffer: async () => ({ userChargeCap: 32 }),
+    getMarketingToolTask: (id: string) => state.restored(id),
+    uploadMarketingToolImage: (file: File) => {
+      uploads.push(file);
+      return state.upload(file);
+    },
+    runMarketingLayerize: (url: string) => {
+      runs.push(url);
+      return state.run(url);
+    },
+  };
+  const jsx = (type: Value, props: Value) => ({ type, props });
+  const exports: Value = {};
+  runInNewContext(code, {
+    Error,
+    exports,
+    URL: { revokeObjectURL() {} },
+    window: {
+      localStorage: {
+        getItem: (key: string) => storage.get(key) ?? null,
+        setItem: (key: string, value: string) => storage.set(key, value),
+        removeItem: (key: string) => storage.delete(key),
+      },
+    },
+    require(name: string) {
+      if (name.endsWith("/useMarketingToolAnalytics"))
+        return {
+          useMarketingToolAnalytics: (context: Value) => {
+            assert.equal(context.locale, "en");
+            return analytics;
+          },
+        };
+      if (name === "react") return hooks;
+      if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
+      if (name === "@/lib/api") return { ApiError: Error };
+      if (name === "@/lib/auth-client")
+        return {
+          authClient: { getSession: () => state.getSession() },
+          useSession: () => ({
+            data: state.signedIn ? {} : null,
+            isPending: false,
+            refetch: async () => {},
+          }),
+        };
+      if (name === "@/hooks/use-task-cancellable") {
+        const isTaskCancellable = (task: Value) =>
+          task?.status === "queued" ||
+          (task?.status === "running" &&
+            Boolean(task.startedAt) &&
+            Date.now() - Date.parse(task.startedAt) >= 3 * 60 * 1000);
+        return {
+          isTaskCancellable,
+          useTaskCancellable: (task: Value) =>
+            task?.status === "running" && isTaskCancellable(task),
+        };
+      }
+      if (name === "@/lib/marketing-tool-client") return clients;
+      if (name === "@/lib/poll-task")
+        return {
+          pollTask: (_get: Value, onTask: Value) => {
+            state.pollStarts += 1;
+            state.onTask = onTask;
+            return () => {
+              state.onTask = () => {};
+            };
+          },
+        };
+      if (name.endsWith("/components"))
+        return { componentCopy: { en: { marketingToolRunner: { auth: {} } } } };
+      if (name.endsWith("/marketing-tool-reference-image"))
+        return {
+          readReferenceImageFile: (file: File) => ({
+            file,
+            fileName: file.name,
+            previewUrl: "blob:image",
+            error: null,
+          }),
+        };
+      return new Proxy({}, { get: (_target, property) => property });
+    },
+  });
+  const render = () => {
+    let iterations = 0;
+    do {
+      assert.ok(iterations++ < 30, "render loop");
+      dirty = false;
+      cursor = 0;
+      tree = exports.LayerizeInteractiveTool({});
+      for (const effect of effects.splice(0)) effect();
+    } while (dirty);
+  };
+  function find(type: string, node = tree): Value {
+    if (!node || typeof node !== "object") return null;
+    if (node.type === type) return node.props;
+    for (const child of [node.props?.children].flat(Number.POSITIVE_INFINITY)) {
+      const result = find(type, child ?? null);
+      if (result) return result;
+    }
+    return null;
+  }
+  render();
+  return {
+    state,
+    uploads,
+    runs,
+    cancels,
+    events,
+    storage,
+    render,
+    find,
+    file: new File(["image"], "input.png", { type: "image/png" }),
+    select(file: File) {
+      find("LayerizeUploadPanel").onFileChange(file);
+      render();
+    },
+    click() {
+      find("button").onClick();
+    },
+    unmount() {
+      for (const slot of slots) slot?.cleanup?.();
+    },
+    async settle() {
+      for (let i = 0; i < 12; i++) {
+        await Promise.resolve();
+        render();
+      }
+    },
+  };
+}
+
+test("in-page authentication retains the File and consumes auto-continue once", async () => {
+  const h = harness();
+  h.select(h.file);
+  h.click();
+  h.render();
+  assert.equal(h.find("MarketingAuthModal").open, true);
+  assert.equal(h.uploads.length, 0);
+  await h.find("MarketingAuthModal").onAuthenticated();
+  h.state.signedIn = true;
+  await h.settle();
+  assert.deepEqual(h.uploads, [h.file]);
+  assert.equal(h.runs.length, 1);
+  assert.deepEqual(h.events, [
+    "marketing_tool_login_required",
+    "marketing_tool_authenticated",
+    "marketing_tool_generate_submit",
+    "marketing_tool_generate_accepted",
+  ]);
+});
+
+test("closing cancels a late login result and cannot transfer intent to a later image", async () => {
+  const h = harness();
+  const login = deferred<Value>();
+  h.state.getSession = () => login.promise;
+  h.select(h.file);
+  h.click();
+  h.render();
+  const completion = h.find("MarketingAuthModal").onAuthenticated();
+  h.find("MarketingAuthModal").onOpenChange(false);
+  h.render();
+  h.select(new File(["next"], "next.png"));
+  login.resolve({ data: { session: {} } });
+  await completion;
+  h.state.signedIn = true;
+  await h.settle();
+  assert.equal(h.uploads.length, 0);
+  assert.equal(h.runs.length, 0);
+});
+
+test("session changes auto-continue, while unmount cancels pending login and upload continuation", async () => {
+  const h = harness();
+  h.select(h.file);
+  h.click();
+  h.render();
+  h.state.signedIn = true;
+  await h.settle();
+  assert.equal(h.runs.length, 1);
+  const left = harness(true);
+  const upload = deferred<string>();
+  left.state.upload = () => upload.promise;
+  left.select(left.file);
+  left.click();
+  left.unmount();
+  upload.resolve("uploaded.png");
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(left.runs.length, 0);
+  const pending = harness();
+  pending.select(pending.file);
+  pending.click();
+  pending.render();
+  const callback = pending.find("MarketingAuthModal").onAuthenticated;
+  pending.unmount();
+  await callback();
+  assert.equal(pending.uploads.length, 0);
+});
+
+test("sync guard blocks duplicate clicks and active-task image changes; failed tasks can retry", async () => {
+  const h = harness(true);
+  h.select(h.file);
+  h.click();
+  h.click();
+  await h.settle();
+  assert.equal(h.runs.length, 1);
+  h.select(new File(["replacement"], "replacement.png"));
+  assert.equal(h.find("LayerizeUploadPanel").fileName, "input.png");
+  assert.equal(h.find("LayerizeResultPanel").status, "polling");
+  assert.equal(h.find("LayerizeResultPanel").canCancel, true);
+  h.state.onTask({ id: "task-1", status: "running", startedAt: new Date().toISOString() });
+  h.render();
+  assert.equal(h.find("LayerizeResultPanel").taskId, "task-1");
+  assert.equal(h.find("LayerizeResultPanel").canCancel, false);
+  h.state.onTask({
+    id: "task-1",
+    status: "running",
+    startedAt: new Date(Date.now() - 4 * 60 * 1000).toISOString(),
+  });
+  h.render();
+  assert.equal(h.find("LayerizeResultPanel").canCancel, true);
+  h.state.onTask({
+    cancellationRequestedAt: new Date().toISOString(),
+    id: "task-1",
+    status: "running",
+    startedAt: new Date(Date.now() - 4 * 60 * 1000).toISOString(),
+  });
+  h.render();
+  assert.equal(h.find("LayerizeResultPanel").cancellationRequested, true);
+  h.state.onTask({ id: "task-1", status: "failed", errorMessage: "Failed task" });
+  h.render();
+  assert.equal(h.find("LayerizeUploadPanel").disabled, false);
+  h.click();
+  await h.settle();
+  assert.equal(h.runs.length, 2);
+  assert.equal(h.find("LayerizeResultPanel").error, null);
+  h.state.onTask({ id: "task-1", status: "succeeded" });
+  assert.ok(h.events.includes("marketing_tool_generate_result"));
+});
+
+test("upload failure unlocks retry without automatic resubmission", async () => {
+  const h = harness(true);
+  h.state.upload = async () => {
+    throw new Error("Upload failed");
+  };
+  h.select(h.file);
+  h.click();
+  await h.settle();
+  assert.equal(h.find("LayerizeResultPanel").status, "failed");
+  assert.equal(h.find("LayerizeUploadPanel").disabled, false);
+  assert.equal(h.uploads.length, 1);
+  assert.ok(h.events.includes("marketing_tool_generate_error"));
+  h.state.upload = async () => "uploaded.png";
+  h.click();
+  await h.settle();
+  assert.equal(h.runs.length, 1);
+});
+
+test("old authentication completion and close cannot consume a replacement intent", async () => {
+  const h = harness();
+  const login = deferred<Value>();
+  h.state.getSession = () => login.promise;
+  h.select(h.file);
+  h.click();
+  h.render();
+  const oldModal = h.find("MarketingAuthModal");
+  const completion = oldModal.onAuthenticated();
+  oldModal.onOpenChange(false);
+  h.render();
+  h.select(new File(["next"], "next.png"));
+  h.click();
+  h.render();
+  login.resolve({ data: { session: {} } });
+  await completion;
+  oldModal.onOpenChange(false);
+  h.render();
+  assert.equal(h.find("MarketingAuthModal").open, true);
+  assert.equal(h.uploads.length, 0);
+});
+
+test("a late restored task cannot replace a newly submitted task", async () => {
+  const h = harness();
+  const restored = deferred<Value>();
+  h.storage.set("berryon-marketing-tool:seedream-5-pro-layerize:last-task-id", "old-task");
+  h.state.restored = () => restored.promise;
+  h.state.signedIn = true;
+  h.render();
+  h.select(h.file);
+  h.click();
+  await h.settle();
+  restored.resolve({ id: "old-task", status: "failed", errorMessage: "Old failure" });
+  await h.settle();
+  assert.equal(h.find("LayerizeResultPanel").status, "polling");
+  assert.equal(h.find("LayerizeResultPanel").error, null);
+});
+
+test("a task response without an id fails immediately and never starts polling", async () => {
+  const h = harness(true);
+  h.state.run = async () => ({ task: { id: "", status: "queued" } });
+  h.select(h.file);
+  h.click();
+  await h.settle();
+  assert.equal(h.find("LayerizeResultPanel").status, "failed");
+  assert.equal(h.find("LayerizeResultPanel").error, "The task could not be created.");
+  assert.equal(h.state.pollStarts, 0);
+  assert.equal(h.storage.size, 0);
+});
+
+test("cancelling applies the returned task, clears persistence, and blocks duplicate requests", async () => {
+  const h = harness(true);
+  const cancellation = deferred<Value>();
+  h.state.cancel = () => cancellation.promise;
+  h.select(h.file);
+  h.click();
+  await h.settle();
+  assert.equal(h.state.pollStarts, 1);
+  assert.equal(h.find("LayerizeResultPanel").taskId, "task-1");
+  const first = h.find("LayerizeResultPanel").onCancel();
+  const second = h.find("LayerizeResultPanel").onCancel();
+  assert.deepEqual(h.cancels, ["task-1"]);
+  cancellation.resolve({ id: "task-1", status: "cancelled" });
+  await Promise.all([first, second]);
+  await h.settle();
+  assert.equal(h.find("LayerizeResultPanel").status, "failed");
+  assert.equal(h.find("LayerizeResultPanel").error, "The task was cancelled.");
+  assert.equal(h.find("LayerizeResultPanel").taskId, null);
+  assert.equal(h.find("LayerizeUploadPanel").disabled, false);
+  assert.equal(h.storage.size, 0);
+});
+
+test("a failed cancellation keeps the active task and shows the error", async () => {
+  const h = harness(true);
+  h.state.cancel = async () => {
+    throw new Error("Cancel failed");
+  };
+  h.select(h.file);
+  h.click();
+  await h.settle();
+  await h.find("LayerizeResultPanel").onCancel();
+  await h.settle();
+  assert.deepEqual(h.cancels, ["task-1"]);
+  assert.equal(h.find("LayerizeResultPanel").status, "polling");
+  assert.equal(h.find("LayerizeResultPanel").taskId, "task-1");
+  assert.equal(h.find("LayerizeResultPanel").error, "Cancel failed");
+  assert.equal(
+    h.storage.get("berryon-marketing-tool:seedream-5-pro-layerize:last-task-id"),
+    "task-1",
+  );
+});
+
+test("a missing restored task clears persistence and remains idle", async () => {
+  const h = harness();
+  h.storage.set("berryon-marketing-tool:seedream-5-pro-layerize:last-task-id", "missing-task");
+  h.state.signedIn = true;
+  await h.settle();
+  assert.equal(h.storage.size, 0);
+  assert.equal(h.find("LayerizeResultPanel").status, "idle");
+});
+
+test("all marketing task entry points reject an empty task id at the shared client boundary", async () => {
+  const invalidResponse = { task: { id: " " } };
+  const post = async () => invalidResponse;
+  const exports: Value = {};
+  runInNewContext(clientCode, {
+    Error,
+    exports,
+    require(name: string) {
+      if (name === "@/lib/api") {
+        return {
+          api: {
+            api: {
+              "marketing-tools": {
+                generate: { $post: post },
+                layerize: { $post: post },
+                "remove-background": { $post: post },
+                upscale: { $post: post },
+              },
+            },
+          },
+          unwrap: async (response: Promise<Value>) => response,
+        };
+      }
+      if (name === "@/lib/generation-command-headers") {
+        return { generationCommandHeaders: async () => ({}) };
+      }
+      return new Proxy({}, { get: (_target, property) => property });
+    },
+  });
+
+  for (const call of [
+    () => exports.generateMarketingToolImage({ promptSlug: "test", toolSlug: "test" }),
+    () => exports.runMarketingToolOperation({ imageUrl: "test.png", operation: "upscale" }),
+    () => exports.runMarketingLayerize("test.png"),
+  ]) {
+    await assert.rejects(call, { message: "The task could not be created." });
+  }
+});

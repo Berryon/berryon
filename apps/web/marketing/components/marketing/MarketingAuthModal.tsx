@@ -1,0 +1,419 @@
+import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/auth/turnstile-widget";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { env } from "@/env";
+import { ApiError, api } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
+import { SignInIcon, SpinnerGapIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
+import type { FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  getResendSecondsRemaining,
+  isCurrentAuthAttempt,
+  useMarketingPopupLogin,
+} from "../../lib/marketing-popup-login";
+
+type Props = {
+  copy: MarketingAuthModalCopy;
+  onAuthenticated: () => Promise<void> | void;
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+};
+
+type EmailState = "idle" | "resending" | "sending" | "sent" | "verifying";
+
+const RESEND_COOLDOWN_SECONDS = 30;
+
+export type MarketingAuthModalCopy = {
+  alreadySignedIn: string;
+  body: string;
+  code: string;
+  codePlaceholder: string;
+  closeLogin: string;
+  continueWithGoogle: string;
+  email: string;
+  emailPlaceholder: string;
+  resendCode: string;
+  sendCode: string;
+  sendFailed: string;
+  sent: string;
+  separator: string;
+  title: string;
+  unsupportedEmailDomain: string;
+  verificationFailed: string;
+  verifyCode: string;
+};
+
+export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }: Props) {
+  const [email, setEmail] = useState("");
+  const [emailState, setEmailState] = useState<EmailState>("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [turnstileFailed, setTurnstileFailed] = useState(false);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [resendAvailableAt, setResendAvailableAt] = useState<number | null>(null);
+  const [resendSeconds, setResendSeconds] = useState(0);
+  const authAttemptRef = useRef(0);
+  const emailAbortRef = useRef<AbortController | null>(null);
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
+  const turnstileSiteKey = env.VITE_TURNSTILE_SITE_KEY.trim();
+
+  const resetTurnstile = useCallback(() => {
+    turnstileRef.current?.reset();
+  }, []);
+
+  const retryTurnstile = useCallback(() => {
+    setTurnstileFailed(false);
+    setError(null);
+    setTurnstileResetKey((key) => key + 1);
+  }, []);
+
+  const handleTurnstileError = useCallback(() => {
+    setTurnstileFailed(true);
+    setError(copy.verificationFailed);
+  }, [copy.verificationFailed]);
+
+  const handleTurnstileExpire = useCallback(() => {
+    setTurnstileFailed(true);
+    setError(copy.verificationFailed);
+  }, [copy.verificationFailed]);
+
+  const prepareAuth = useCallback(
+    async (signupEmail?: string, signal?: AbortSignal) => {
+      if (signal?.aborted) throw new DOMException("The operation was aborted", "AbortError");
+
+      let turnstileToken = "";
+      try {
+        if (turnstileSiteKey) {
+          turnstileToken = (await turnstileRef.current?.execute()) ?? "";
+          if (!turnstileToken) throw new Error(copy.verificationFailed);
+        }
+        if (signal?.aborted) throw new DOMException("The operation was aborted", "AbortError");
+
+        await api.api["signup-rewards"].prepare.$post(
+          {
+            json: {
+              ...(signupEmail ? { email: signupEmail } : {}),
+              ...(turnstileToken ? { turnstileToken } : {}),
+            },
+          },
+          { init: { signal } },
+        );
+      } catch (err) {
+        if (err instanceof ApiError) {
+          if (err.code === "EMAIL_DOMAIN_NOT_ALLOWED") {
+            throw new Error(copy.unsupportedEmailDomain);
+          }
+          throw new Error(copy.verificationFailed);
+        }
+        throw err;
+      } finally {
+        resetTurnstile();
+      }
+    },
+    [copy.unsupportedEmailDomain, copy.verificationFailed, resetTurnstile, turnstileSiteKey],
+  );
+
+  const prepareGoogleAuth = useCallback(
+    (signal: AbortSignal) => prepareAuth(undefined, signal),
+    [prepareAuth],
+  );
+
+  const cancelEmailAuth = useCallback(() => {
+    authAttemptRef.current += 1;
+    emailAbortRef.current?.abort();
+    emailAbortRef.current = null;
+  }, []);
+
+  useEffect(() => cancelEmailAuth, [cancelEmailAuth]);
+
+  const handleAuthenticated = useCallback(
+    async (attempt?: number) => {
+      await onAuthenticated();
+      if (attempt !== undefined && !isCurrentAuthAttempt(authAttemptRef.current, attempt)) return;
+      onOpenChange(false);
+    },
+    [onAuthenticated, onOpenChange],
+  );
+
+  const popupLogin = useMarketingPopupLogin({
+    onCancel: resetTurnstile,
+    onError: setError,
+    onSuccess: () => void handleAuthenticated(),
+    prepareAuth: prepareGoogleAuth,
+  });
+
+  useEffect(() => {
+    if (resendAvailableAt === null) {
+      setResendSeconds(0);
+      return;
+    }
+    const updateCountdown = () => {
+      setResendSeconds(getResendSecondsRemaining(resendAvailableAt));
+    };
+    updateCountdown();
+    if (getResendSecondsRemaining(resendAvailableAt) === 0) return;
+    const interval = window.setInterval(updateCountdown, 1000);
+    return () => window.clearInterval(interval);
+  }, [resendAvailableAt]);
+
+  useEffect(() => {
+    if (open) return;
+    cancelEmailAuth();
+    popupLogin.cancel();
+    setEmailState("idle");
+    setError(null);
+    setOtpCode("");
+    setTurnstileFailed(false);
+    setResendAvailableAt(null);
+  }, [cancelEmailAuth, open, popupLogin.cancel]);
+
+  const isGoogleLoading = popupLogin.isLoading === "google";
+  const isEmailLoading =
+    emailState === "sending" || emailState === "resending" || emailState === "verifying";
+  const isBusy = isGoogleLoading || isEmailLoading;
+  const resendDisabled =
+    isBusy ||
+    turnstileFailed ||
+    (resendAvailableAt !== null && getResendSecondsRemaining(resendAvailableAt) > 0);
+
+  const sendOtp = async (isResend = false) => {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) return;
+    const attempt = authAttemptRef.current + 1;
+    authAttemptRef.current = attempt;
+    emailAbortRef.current?.abort();
+    const controller = new AbortController();
+    emailAbortRef.current = controller;
+
+    setError(null);
+    setTurnstileFailed(false);
+    setEmailState(isResend ? "resending" : "sending");
+    try {
+      await prepareAuth(trimmedEmail, controller.signal);
+      if (!isCurrentAuthAttempt(authAttemptRef.current, attempt, controller.signal)) return;
+      const result = await authClient.emailOtp.sendVerificationOtp({
+        email: trimmedEmail,
+        type: "sign-in",
+        fetchOptions: { signal: controller.signal },
+      });
+      if (!isCurrentAuthAttempt(authAttemptRef.current, attempt, controller.signal)) return;
+      if (result.error) {
+        setError(result.error.message || copy.sendFailed);
+        setEmailState(isResend ? "sent" : "idle");
+        return;
+      }
+      setOtpCode("");
+      setEmailState("sent");
+      setResendAvailableAt(Date.now() + RESEND_COOLDOWN_SECONDS * 1000);
+    } catch (err) {
+      if (!isCurrentAuthAttempt(authAttemptRef.current, attempt, controller.signal)) return;
+      setError(err instanceof Error ? err.message : copy.sendFailed);
+      setEmailState(isResend ? "sent" : "idle");
+    } finally {
+      if (emailAbortRef.current === controller) emailAbortRef.current = null;
+    }
+  };
+
+  const handleSendOtp = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    await sendOtp();
+  };
+
+  const handleVerifyOtp = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (otpCode.length !== 6) return;
+    const attempt = authAttemptRef.current + 1;
+    authAttemptRef.current = attempt;
+    emailAbortRef.current?.abort();
+    const controller = new AbortController();
+    emailAbortRef.current = controller;
+
+    setError(null);
+    setEmailState("verifying");
+    try {
+      const result = await authClient.signIn.emailOtp({
+        email: email.trim(),
+        otp: otpCode,
+        fetchOptions: { signal: controller.signal },
+      });
+      if (!isCurrentAuthAttempt(authAttemptRef.current, attempt, controller.signal)) return;
+      if (result.error) {
+        setError(result.error.message || copy.verificationFailed);
+        setEmailState("sent");
+        return;
+      }
+      await handleAuthenticated(attempt);
+    } catch (err) {
+      if (!isCurrentAuthAttempt(authAttemptRef.current, attempt, controller.signal)) return;
+      setError(err instanceof Error ? err.message : copy.verificationFailed);
+      setEmailState("sent");
+    } finally {
+      if (emailAbortRef.current === controller) emailAbortRef.current = null;
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        aria-describedby="marketing-auth-description"
+        aria-labelledby="marketing-auth-title"
+        className="max-h-[calc(100dvh-3rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border-white/10 bg-card/95 p-6 text-card-foreground shadow-[0_34px_110px_rgba(0,0,0,0.72)] sm:max-h-[calc(100dvh-10rem)]"
+        hideCloseButton
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-background text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+              <SignInIcon className="h-4 w-4" />
+            </div>
+            <DialogTitle id="marketing-auth-title" className="font-serif text-2xl leading-tight">
+              {copy.title}
+            </DialogTitle>
+            <DialogDescription
+              id="marketing-auth-description"
+              className="mt-2 text-foreground/70 text-sm leading-6"
+            >
+              {copy.body}
+            </DialogDescription>
+          </div>
+          <DialogClose asChild>
+            <button
+              aria-label={copy.closeLogin}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-foreground/55 transition-colors hover:bg-muted/55 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              type="button"
+            >
+              <XIcon className="h-4 w-4" />
+            </button>
+          </DialogClose>
+        </div>
+
+        <button
+          className="mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-primary-foreground text-sm transition hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={isBusy || turnstileFailed}
+          onClick={() => void popupLogin.login("google")}
+          type="button"
+        >
+          {isGoogleLoading ? <SpinnerGapIcon className="h-4 w-4 animate-spin" /> : null}
+          {copy.continueWithGoogle}
+        </button>
+
+        <div className="my-5 flex items-center gap-3 text-foreground/50 text-xs">
+          <span className="h-px flex-1 bg-border" />
+          {copy.separator}
+          <span className="h-px flex-1 bg-border" />
+        </div>
+
+        {emailState === "sent" || emailState === "resending" || emailState === "verifying" ? (
+          <form className="grid gap-3" onSubmit={handleVerifyOtp}>
+            <p className="rounded-lg border border-white/10 bg-background p-3 text-foreground text-sm leading-6">
+              {copy.sent}
+            </p>
+            <label className="font-medium text-foreground text-sm" htmlFor="marketing-auth-code">
+              {copy.code}
+            </label>
+            <input
+              autoComplete="one-time-code"
+              className="h-11 rounded-lg border border-input bg-background px-3 text-foreground text-sm outline-hidden placeholder:text-foreground/45 focus-visible:ring-2 focus-visible:ring-foreground/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              disabled={isBusy}
+              id="marketing-auth-code"
+              inputMode="numeric"
+              maxLength={6}
+              onChange={(event) =>
+                setOtpCode(event.currentTarget.value.replace(/\D/g, "").slice(0, 6))
+              }
+              placeholder={copy.codePlaceholder}
+              value={otpCode}
+            />
+            <button
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/10 px-4 font-semibold text-foreground text-sm transition hover:bg-muted/55 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={isBusy || otpCode.length !== 6}
+              type="submit"
+            >
+              {emailState === "verifying" ? (
+                <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+              ) : null}
+              {copy.verifyCode}
+            </button>
+            <button
+              className="text-foreground/60 text-xs underline-offset-4 transition-colors hover:text-foreground hover:underline disabled:opacity-60"
+              disabled={resendDisabled}
+              onClick={() => void sendOtp(true)}
+              type="button"
+            >
+              {emailState === "resending" ? (
+                <SpinnerGapIcon className="mr-1 inline h-3.5 w-3.5 animate-spin" />
+              ) : null}
+              {resendSeconds > 0 ? `${copy.resendCode} (${resendSeconds}s)` : copy.resendCode}
+            </button>
+          </form>
+        ) : (
+          <form className="grid gap-3" onSubmit={handleSendOtp}>
+            <label className="font-medium text-foreground text-sm" htmlFor="marketing-auth-email">
+              {copy.email}
+            </label>
+            <input
+              className="h-11 rounded-lg border border-input bg-background px-3 text-foreground text-sm outline-hidden placeholder:text-foreground/45 focus-visible:ring-2 focus-visible:ring-foreground/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              disabled={isBusy}
+              id="marketing-auth-email"
+              onChange={(event) => setEmail(event.currentTarget.value)}
+              placeholder={copy.emailPlaceholder}
+              type="email"
+              value={email}
+            />
+            <button
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/10 px-4 font-semibold text-foreground text-sm transition hover:bg-muted/55 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={isBusy || turnstileFailed || !email.trim()}
+              type="submit"
+            >
+              {isEmailLoading ? <SpinnerGapIcon className="h-4 w-4 animate-spin" /> : null}
+              {copy.sendCode}
+            </button>
+          </form>
+        )}
+
+        {turnstileFailed ? (
+          <button
+            className="mt-4 flex items-start gap-2 text-left text-destructive text-sm leading-6 underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-destructive/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            onClick={retryTurnstile}
+            type="button"
+          >
+            <WarningCircleIcon className="mt-1 h-4 w-4 shrink-0" />
+            {copy.verificationFailed}
+          </button>
+        ) : error || popupLogin.error ? (
+          <p className="mt-4 flex items-start gap-2 text-destructive text-sm leading-6">
+            <WarningCircleIcon className="mt-1 h-4 w-4 shrink-0" />
+            {error || popupLogin.error}
+          </p>
+        ) : null}
+
+        <button
+          className="mt-4 text-foreground/60 text-xs underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+          onClick={() => void handleAuthenticated()}
+          type="button"
+        >
+          {copy.alreadySignedIn}
+        </button>
+        {turnstileSiteKey ? (
+          <TurnstileWidget
+            ref={turnstileRef}
+            key={turnstileResetKey}
+            siteKey={turnstileSiteKey}
+            action="signup"
+            execution="execute"
+            appearance="interaction-only"
+            onToken={() => undefined}
+            onExpire={handleTurnstileExpire}
+            onError={handleTurnstileError}
+            className="mt-4 min-h-0 border-0 bg-transparent p-0"
+          />
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}

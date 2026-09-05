@@ -6,8 +6,8 @@ import { ROUTES, getNewCanvasRoute } from "./routes";
 
 const appSource = readFileSync(resolve(import.meta.dirname, "../App.tsx"), "utf8");
 
-test("session-aware home is the root route", () => {
-  assert.equal(ROUTES.HOME, "/");
+test("session-aware home uses the app route", () => {
+  assert.equal(ROUTES.HOME, "/app");
 });
 
 test("explore index route is owned by the app", () => {

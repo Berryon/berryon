@@ -9,13 +9,13 @@ export function PlanStat({
 }) {
   const valueClass = {
     default: "text-foreground",
-    starter: "text-[#a9d8ff]",
-    pro: "text-[#f2dc98]",
+    starter: "text-[color:var(--subscription-starter,#a9d8ff)]",
+    pro: "text-[color:var(--subscription-pro,#f2dc98)]",
   }[tone];
 
   return (
-    <div className="min-h-[58px] overflow-hidden rounded-lg bg-white/2.5 px-3 py-2">
-      <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">
+    <div className="min-h-[58px] overflow-hidden rounded-lg bg-[var(--subscription-subtle,rgb(255_255_255/0.025))] px-3 py-2">
+      <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--subscription-muted,rgb(255_255_255/0.45))]">
         {label}
       </div>
       <div

@@ -7,9 +7,9 @@
 
 ```
 ┌─────────────┐     SSE / REST      ┌─────────────┐
-│  React SPA   │ ◄──────────────────► │  Hono API   │
-│  (Vite)      │    typed via RPC     │  (Node.js)  │
-│  + tldraw    │                      │             │
+│ React Router │ ◄──────────────────► │  Hono API   │
+│ Framework    │    typed via RPC     │  (Node.js)  │
+│ + SPA/tldraw │                      │             │
 └──────┬───────┘                      └──┬──┬──┬────┘
        │                                 │  │  │
        │ presigned PUT                   │  │  │
@@ -41,8 +41,7 @@
 berryon/
 ├── apps/
 │   ├── api/             # Hono backend — routes, services, DB, auth
-│   ├── web/             # Vite + React frontend — app shell, canvas, stores
-│   └── marketing/       # Astro static marketing site — public pages, launch intents
+│   └── web/             # React Router Framework Mode — prerendered public pages + SPA product
 ├── packages/
 │   └── shared/          # Zod schemas, types, config (pricing, models, credits)
 ├── scripts/             # check-file-lines.ts (pre-commit: max 800 lines/file)
@@ -59,18 +58,16 @@ automatically assigned port per git worktree.
 | App | Dev command | Main worktree URL | Branch worktree URL example |
 |-----|-------------|-------------------|-----------------------------|
 | API | `portless run --name api.berryon ...` | `https://api.berryon.localhost` | `https://fix-ui.api.berryon.localhost` |
-| Web app | `portless run --name berryon vite` | `https://berryon.localhost` | `https://fix-ui.berryon.localhost` |
-| Marketing | `portless run --name marketing.berryon astro dev` | `https://marketing.berryon.localhost` | `https://fix-ui.marketing.berryon.localhost` |
+| Web app | `portless run --name berryon react-router dev` | `https://berryon.localhost` | `https://fix-ui.berryon.localhost` |
 
 `PORTLESS_URL` is the canonical local public URL for a running app:
 - `apps/api/src/env.ts` derives `BETTER_AUTH_URL` and `FRONTEND_URL` from it.
 - `apps/web/vite.config.ts` derives the API proxy target from it when possible.
-- `apps/marketing/astro.config.mjs` reads the injected `PORT` and `HOST` so Astro binds to
-  the portless-assigned listener rather than its default port.
 
-The marketing app is static and does not call the API directly. It transfers user intent to
-the web app through URL launch payloads, which `apps/web` validates before pre-filling
-generation settings.
+`apps/web` owns both public discovery and product interaction on one origin. Public route modules
+are prerendered from `apps/web/public-routes.ts`; canvas, account, and authenticated product routes
+remain inside the noindex SPA catch-all. Public content data and reusable page components live
+under `apps/web/marketing`.
 
 ## R2 CDN Media Delivery
 

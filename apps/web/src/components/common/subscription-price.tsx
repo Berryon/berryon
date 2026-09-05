@@ -49,7 +49,7 @@ export function PlanCreditPill({
   if (priceUsd !== null && discountPercent <= 0) return null;
 
   return (
-    <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-xs font-medium text-foreground/60">
+    <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--subscription-border,rgb(255_255_255/0.1))] bg-[var(--subscription-subtle,rgb(0_0_0/0.2))] px-2.5 py-1 text-xs font-medium text-[color:var(--subscription-muted,hsl(var(--foreground)/0.6))]">
       {priceUsd === null
         ? t("subscription.free.planPill")
         : t("subscription.creditDiscount", { percent: discountPercent })}

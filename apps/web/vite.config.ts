@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
+import { reactRouter } from "@react-router/dev/vite";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
-import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import {
   handleSentrySourcemapUploadError,
@@ -83,7 +83,7 @@ function getSentryPlugins(sentrySourcemapsEnabled: boolean) {
         name: resolveSentryRelease(appVersion),
       },
       sourcemaps: {
-        filesToDeleteAfterUpload: "dist/**/*.map",
+        filesToDeleteAfterUpload: "build/client/**/*.map",
       },
       telemetry: false,
       errorHandler: handleSentrySourcemapUploadError,
@@ -97,7 +97,7 @@ export default defineConfig(({ command }) => {
   return {
     plugins: [
       tailwindcss(),
-      react(),
+      reactRouter(),
       {
         name: "portless-url",
         configureServer() {

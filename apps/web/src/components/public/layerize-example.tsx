@@ -1,0 +1,137 @@
+import layerizeManifest from "../../../public/seedream-layerize/examples/manifest.json";
+
+export type LayerizeExample = (typeof layerizeManifest)[number];
+
+export function LayerizeExampleCard({
+  eager = false,
+  example,
+}: {
+  eager?: boolean;
+  example: LayerizeExample;
+}) {
+  const background = example.layers[0];
+  const visibleLayers = example.layers.slice(1, 8);
+  const hiddenCount = Math.max(0, example.layers.length - 1 - visibleLayers.length);
+  if (!background) return null;
+
+  return (
+    <article
+      className="overflow-hidden rounded-3xl border border-border bg-card"
+      data-testid="layer-exploder"
+    >
+      <header className="flex flex-wrap items-end justify-between gap-4 px-5 py-5 sm:px-6">
+        <div>
+          <p className="text-[13px] text-muted-foreground">{example.category}</p>
+          <h3 className="mt-1 font-serif text-2xl tracking-[-0.03em] sm:text-3xl">
+            {example.title}
+          </h3>
+        </div>
+        <p className="flex items-center gap-2 font-medium text-muted-foreground text-sm">
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-primary font-bold text-primary-foreground text-xs">
+            {example.layerCount}
+          </span>
+          final layers
+        </p>
+      </header>
+
+      <div className="grid items-center gap-7 bg-muted px-5 py-6 lg:grid-cols-[minmax(0,0.92fr)_5.5rem_minmax(0,1.08fr)] lg:gap-5">
+        <figure className="min-w-0">
+          <figcaption className="mb-3 text-[12px] text-muted-foreground tracking-[0.08em]">
+            ORIGINAL IMAGE
+          </figcaption>
+          <div
+            className="overflow-hidden rounded-2xl border border-border bg-card"
+            style={{ aspectRatio: `${example.sourceWidth} / ${example.sourceHeight}` }}
+          >
+            <img
+              alt={`${example.title} before AI layer separation`}
+              className="h-full w-full object-cover"
+              decoding="async"
+              height={example.sourceHeight}
+              loading={eager ? "eager" : "lazy"}
+              src={example.source}
+              width={example.sourceWidth}
+            />
+          </div>
+          <p className="mt-2 text-[12px] text-muted-foreground">
+            Source:{" "}
+            <a
+              className="underline decoration-border underline-offset-4"
+              href={example.sourcePage}
+              rel="noreferrer"
+              target="_blank"
+            >
+              {example.sourceCredit} · {example.sourceLicense} ↗
+            </a>
+          </p>
+        </figure>
+
+        <div className="mx-auto text-center text-muted-foreground">
+          <p className="font-serif text-4xl">→</p>
+          <p className="mt-2 font-serif text-2xl">{example.layerCount}</p>
+          <p className="mt-1 text-[12px] uppercase tracking-[0.08em]">separate layers</p>
+        </div>
+
+        <section className="min-w-0" aria-label={`${example.layerCount} final separated layers`}>
+          <p className="mb-3 text-[12px] text-muted-foreground tracking-[0.08em]">FINAL LAYERS</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {visibleLayers.map((layer, index) => (
+              <figure className="group min-w-0" key={layer.src}>
+                <div className="layerize-checker relative aspect-square overflow-hidden rounded-xl border border-border shadow-sm">
+                  <span className="absolute top-2 left-2 z-10 rounded-full bg-primary px-2 py-0.5 font-bold text-[0.62rem] text-primary-foreground">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <img
+                    alt={`${layer.name}, isolated transparent layer`}
+                    className="h-full w-full object-contain p-3 transition duration-500 group-hover:scale-105"
+                    decoding="async"
+                    height={layer.height}
+                    loading="lazy"
+                    src={layer.src}
+                    title={layer.description}
+                    width={layer.width}
+                  />
+                </div>
+                <figcaption className="mt-2 truncate text-center font-medium text-[12px] text-muted-foreground">
+                  {layer.name}
+                </figcaption>
+              </figure>
+            ))}
+            {hiddenCount > 0 ? (
+              <div className="flex aspect-square items-center justify-center rounded-xl border border-border bg-card text-center">
+                <div>
+                  <p className="font-serif text-3xl">+{hiddenCount}</p>
+                  <p className="mt-1 text-[12px] text-muted-foreground">more layers</p>
+                </div>
+              </div>
+            ) : null}
+          </div>
+          <figure className="mt-5">
+            <div
+              className="relative overflow-hidden rounded-2xl border border-border bg-card"
+              style={{ aspectRatio: `${example.outputWidth} / ${example.outputHeight}` }}
+            >
+              <span className="absolute top-3 left-3 z-10 rounded-full bg-primary px-2.5 py-1 font-bold text-[0.62rem] text-primary-foreground">
+                {String(example.layerCount).padStart(2, "0")}
+              </span>
+              <img
+                alt={`Reconstructed background layer for ${example.title.toLowerCase()}`}
+                className="h-full w-full object-cover"
+                decoding="async"
+                height={background.height}
+                loading="lazy"
+                src={background.src}
+                width={background.width}
+              />
+            </div>
+            <figcaption className="mt-2 text-center font-medium text-[12px] text-muted-foreground">
+              Reconstructed background
+            </figcaption>
+          </figure>
+        </section>
+      </div>
+    </article>
+  );
+}
+
+export { layerizeManifest };

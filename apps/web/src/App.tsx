@@ -55,7 +55,6 @@ const CanvasNewPage = lazy(() =>
 const BrandSetupPage = lazy(() =>
   import("./pages/brand-setup/index").then((m) => ({ default: m.BrandSetupPage })),
 );
-const PricingPage = lazy(() => import("./pages/pricing").then((m) => ({ default: m.PricingPage })));
 const ExplorePage = lazy(() =>
   import("./pages/explore/index").then((m) => ({ default: m.ExplorePage })),
 );
@@ -177,14 +176,6 @@ function App() {
 
               {/* Low-frequency content pages */}
               <Route element={<ContentLayout />}>
-                <Route
-                  path={ROUTES.PRICING}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <PricingPage />
-                    </Suspense>
-                  }
-                />
                 <Route
                   path={ROUTES.PROFILE}
                   element={

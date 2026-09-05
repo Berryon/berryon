@@ -8,8 +8,11 @@ function isGenerationTurnstileCanaryUser() {
   return queryClient.getQueryData<{ isAdmin?: boolean }>(USER_ME_QUERY_KEY)?.isAdmin === true;
 }
 
-export async function generationCommandHeaders() {
-  if (env.VITE_TURNSTILE_SITE_KEY && isGenerationTurnstileCanaryUser()) {
+export async function generationCommandHeaders(options: { requireClearance?: boolean } = {}) {
+  if (
+    env.VITE_TURNSTILE_SITE_KEY &&
+    (options.requireClearance || isGenerationTurnstileCanaryUser())
+  ) {
     await ensureGenerationTurnstileClearance(env.VITE_TURNSTILE_SITE_KEY, env.VITE_API_URL);
   }
 

@@ -1,0 +1,199 @@
+import type { MarketingToolPage } from "../schemas";
+
+type ToolPageCopy = Pick<MarketingToolPage, "description" | "faqs" | "primaryKeyword" | "title"> & {
+  seo: Pick<MarketingToolPage["seo"], "description" | "title">;
+};
+
+export const zhToolPageCopy: Record<string, ToolPageCopy> = {
+  "ai-background-remover": {
+    title: "AI 背景移除工具",
+    description:
+      "上传一张不超过 20 MB 的 JPG、PNG 或 WebP，用 AI 移除背景，检查复杂边缘，再继续在 Berryon 编辑结果。",
+    primaryKeyword: "AI 背景移除工具",
+    faqs: [
+      {
+        question: "AI 背景移除工具支持哪些文件？",
+        answer: "支持一张不超过 20 MB 的 JPG、PNG 或 WebP。请只使用自己拥有或获准编辑的图片。",
+      },
+      {
+        question: "移除背景需要登录或消耗点数吗？",
+        answer:
+          "需要。选择文件时只生成本地预览，真正运行 AI 去背景任务需要登录并消耗 Berryon 点数。",
+      },
+      {
+        question: "结果会带透明背景吗？",
+        answer:
+          "任务会返回分离出的主体，用于透明背景工作流。发布前请把结果分别叠在明暗背景上检查。",
+      },
+      {
+        question: "哪些边缘最难处理干净？",
+        answer: "发丝、绒毛、玻璃、烟雾、细背带、辐条、柔和阴影和低反差边界都需要放大复核。",
+      },
+      {
+        question: "去背景后下一步应该做什么？",
+        answer:
+          "可以把同一个结果继续带进 Berryon。交付尺寸使用本地图片尺寸调整工具，只有确实缺少细节时才考虑 AI 放大。",
+      },
+    ],
+    seo: {
+      title: "AI 背景移除工具 – 在线移除图片背景 | Berryon",
+      description:
+        "上传 JPG、PNG 或 WebP，用 AI 移除图片背景，检查复杂边缘，再继续在 Berryon 编辑抠图。运行需要登录和点数。",
+    },
+  },
+  "ai-image-upscaler": {
+    title: "AI 图片放大器",
+    description: "上传图片，用 AI 放大并增强清晰度，再把结果带到 Berryon 画布继续编辑。",
+    primaryKeyword: "AI 图片放大器",
+    faqs: [
+      {
+        question: "我可以在这个页面放大图片吗？",
+        answer: "可以。上传图片、登录后即可在当前页运行一次 AI 图片放大任务。",
+      },
+      {
+        question: "这和浏览器本地 resize 一样吗？",
+        answer: "不一样。这里使用 AI 放大模型，因此需要登录和点数。",
+      },
+    ],
+    seo: {
+      title: "AI 图片放大器 | Berryon",
+      description: "放大选中的 AI 图片结果，得到更清晰的商品、广告和信息图导出素材。",
+    },
+  },
+  "ai-watermark-remover": {
+    title: "AI 水印移除工具",
+    description:
+      "上传你拥有或有权编辑的图片，清理斜向防盗水印、AI 生图角标或导出预览水印，并检查重建区域是否自然。",
+    primaryKeyword: "AI 水印移除工具",
+    faqs: [
+      {
+        question: "我可以在这个页面移除水印吗？",
+        answer:
+          "仅限你拥有或有权编辑的图片，例如后台斜向防盗水印、AI 生图标识、预览水印或自己的审核覆盖文字。",
+      },
+      {
+        question: "可以移除图库或创作者水印吗？",
+        answer:
+          "不可以。Berryon 不应用于移除第三方图片的版权标记、图库水印、创作者签名或权利声明。",
+      },
+    ],
+    seo: {
+      title: "AI 水印移除工具 | Berryon",
+      description:
+        "移除自有图片中的斜向防盗水印、AI 生图角标和预览水印，并继续在 Berryon 画布中编辑。",
+    },
+  },
+  "ai-logo-generator": {
+    title: "AI Logo 生成器",
+    description:
+      "从品牌 brief 和 Logo 类型出发，生成模块几何字标、单线字标、App 图标或剪影标志等真正的标志方向。",
+    primaryKeyword: "AI Logo 生成器",
+    faqs: [
+      {
+        question: "我可以在这个页面直接生成 logo 吗？",
+        answer:
+          "可以。选择具体的 logo 类型、填写品牌 brief、登录后即可在当前页面生成一版标志概念。",
+      },
+      {
+        question: "生成的 logo 可以直接商用吗？",
+        answer: "不建议直接当最终商标。请检查原创性，重建矢量稿，并在发布前做商标审查。",
+      },
+    ],
+    seo: {
+      title: "AI Logo 生成器 | Berryon",
+      description:
+        "根据品牌 brief 生成模块字标、字母标、App 图标和徽章等 logo 概念，并在 Berryon 画布中继续细化。",
+    },
+  },
+  "ai-character-sheet-generator": {
+    title: "AI 角色设定表生成器",
+    description:
+      "上传已有角色图，直接生成包含正面、侧面、背面、表情、服装细节和配色的统一角色设定表。",
+    primaryKeyword: "AI 角色设定表",
+    faqs: [
+      {
+        question: "AI 角色设定表生成器会生成什么？",
+        answer:
+          "它会在一张图片中生成同一个角色的正面、四分之三侧面、侧面、背面、表情特写和颜色材质栏。",
+      },
+      {
+        question: "可以用 AI 制作角色转面图吗？",
+        answer:
+          "可以。上传角色图、修改准备好的描述，并直接在当前页面生成；使用前请逐一检查各视图中的脸、服装、配件和比例。",
+      },
+      {
+        question: "怎样保持不同视图中的角色一致？",
+        answer:
+          "固定描述脸、发型、身体比例、服装结构、配件和配色，任何一个视图发生漂移时都应重新生成。",
+      },
+      {
+        question: "可以从已有图片生成角色设定表吗？",
+        answer:
+          "可以。上传你拥有或获准使用的角色图，保留准备好的多视图提示词，就能在当前页面生成第一版设定表。",
+      },
+      {
+        question: "生成结果可以直接用于动画或 3D 建模吗？",
+        answer:
+          "请把它当作视觉参考，而不是精确技术图。交付前应检查轮廓、比例、服装结构和视图对齐。",
+      },
+    ],
+    seo: {
+      title: "AI 角色设定表与转面图生成器 | Berryon",
+      description:
+        "生成包含正面、侧面、背面、表情和配色的统一 AI 角色设定表，编辑提示词后在 Berryon 中继续生成。",
+    },
+  },
+  "photo-to-cartoon": {
+    title: "照片转卡通",
+    description: "上传真人照片，转成 Q 版头像、复古美漫或黏土定格风格，再进入画布继续编辑。",
+    primaryKeyword: "照片转卡通",
+    faqs: [
+      {
+        question: "我可以在这个页面把照片卡通化吗？",
+        answer: "可以。上传图片、选择卡通方向、登录后即可在当前页面生成一版结果。",
+      },
+      {
+        question: "卡通结果会完全保留身份吗？",
+        answer: "卡通化会改变五官比例和部分细节。使用前请复查人脸、发型、姿势和手部。",
+      },
+    ],
+    seo: {
+      title: "照片转卡通 AI 生成器 | Berryon",
+      description: "把真人照片转成 Q 版头像、复古美漫或黏土定格风格，并继续在 Berryon 画布中编辑。",
+    },
+  },
+  "cut-paper-collage-maker": {
+    title: "AI 极简解构拼贴生成器",
+    description:
+      "上传一张照片，提取少量标志性元素，用克制色块、纸张纹理、干刷笔触和大量留白重新构成极简拼贴。",
+    primaryKeyword: "极简解构拼贴",
+    faqs: [
+      {
+        question: "AI 极简解构拼贴生成器如何使用？",
+        answer:
+          "上传一张图片后，Berryon 会提取少量标志性元素，删除次要背景，再用纸片和干刷色块重新构成主体。",
+      },
+      {
+        question: "什么照片最适合？",
+        answer: "主体明确、轮廓清楚的人像、风景、宠物或静物照片通常效果最好。",
+      },
+      {
+        question: "它和普通照片拼图一样吗？",
+        answer:
+          "不一样。它不会把多张照片排列在一起，而是把一张照片转成大幅留白的极简解构纸艺作品。",
+      },
+      {
+        question: "转绘会保留所有细节吗？",
+        answer: "不会。它会主动删除大部分细节，只保留少数有辨识度的形状、颜色和空间关系。",
+      },
+      {
+        question: "可以上传自己的照片吗？",
+        answer: "可以。请只上传你拥有或有权编辑的图片；生成需要登录并消耗 Berryon 点数。",
+      },
+    ],
+    seo: {
+      title: "AI 极简解构拼贴生成器 | Berryon",
+      description: "把照片在线转成少量色块、纸张纹理、干刷笔触和大幅留白构成的极简解构拼贴。",
+    },
+  },
+};

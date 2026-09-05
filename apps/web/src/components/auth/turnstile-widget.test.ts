@@ -32,6 +32,7 @@ test("admin generation reuses server-side clearance instead of a token per comma
   assert.match(generationHeadersSource, /env\.VITE_TURNSTILE_SITE_KEY/);
   assert.doesNotMatch(generationHeadersSource, /VITE_TURNSTILE_ENABLED/);
   assert.match(generationHeadersSource, /isGenerationTurnstileCanaryUser/);
+  assert.match(generationHeadersSource, /options\.requireClearance/);
   assert.match(generationHeadersSource, /queryClient\.getQueryData/);
   assert.doesNotMatch(generationHeadersSource, /fetchQuery|api\.api\.user\.me/);
   assert.match(userRouteSource, /isAdmin: isAdminEmail\(session\.user\.email\)/);

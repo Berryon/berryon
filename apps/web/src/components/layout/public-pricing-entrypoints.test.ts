@@ -1,27 +1,30 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
+import { getMainNavigation } from "../../../marketing/data";
+import { commonCopy } from "../../../marketing/data/locales/common";
+import { MARKETING_LOCALES, getLocalizedPath } from "../../../marketing/lib/i18n";
+import { PublicFooter } from "./public-footer";
+import { PublicHeader } from "./public-header";
 
-const headerSource = readFileSync(resolve(import.meta.dirname, "./public-header.tsx"), "utf8");
-const footerSource = readFileSync(resolve(import.meta.dirname, "./public-footer.tsx"), "utf8");
-const enPublicSource = readFileSync(
-  resolve(import.meta.dirname, "../../locales/en/public.ts"),
-  "utf8",
-);
-const zhPublicSource = readFileSync(
-  resolve(import.meta.dirname, "../../locales/zh-CN/public.ts"),
-  "utf8",
-);
-
-test("public pricing entrypoints open upgrade plans inside the app", () => {
-  for (const source of [headerSource, footerSource]) {
-    assert.match(source, /openSubscriptionDialog/);
-    assert.match(source, /public:header\.pricing/);
-    assert.doesNotMatch(source, /MARKETING_PRICING_URL/);
-    assert.doesNotMatch(source, /https:\/\/berryon\.art\/pricing/);
+test("public navigation preserves the marketing groups and routes pricing to its page", () => {
+  for (const locale of MARKETING_LOCALES) {
+    for (const component of [PublicHeader, PublicFooter]) {
+      const html = renderToStaticMarkup(
+        createElement(
+          MemoryRouter,
+          { initialEntries: [getLocalizedPath("/", locale)] },
+          createElement(component),
+        ),
+      );
+      assert.ok(html.includes(`href="${getLocalizedPath("/pricing", locale)}"`));
+      assert.ok(html.includes('href="/app"'));
+      if (component === PublicHeader) {
+        for (const item of getMainNavigation(locale)) assert.ok(html.includes(item.label));
+        assert.ok(html.includes(commonCopy[locale].nav.openCanvas));
+      }
+    }
   }
-
-  assert.match(enPublicSource, /pricing: "Upgrade plan"/);
-  assert.match(zhPublicSource, /pricing: "升级计划"/);
 });

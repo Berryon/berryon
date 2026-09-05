@@ -1,0 +1,51 @@
+export const koImageToolsCopy = {
+  errors: {
+    invalidFile: "이미지 파일을 업로드하세요.",
+    readFailed: "이 이미지를 읽을 수 없습니다. 다른 파일을 시도하세요.",
+    missingImage: "먼저 이미지를 업로드하세요.",
+    processingFailed: "처리에 실패했습니다. 더 작은 이미지나 다른 형식을 시도하세요.",
+    missingOutput: "먼저 출력 파일을 생성하세요.",
+  },
+  upload: {
+    title: "여기에 이미지 놓기",
+    body: "PNG, JPG, WebP 또는 브라우저가 읽을 수 있는 이미지. 파일은 로컬에 남습니다.",
+    selected: "선택됨",
+  },
+  mode: {
+    slice: "긴 이미지 자르기",
+    convert: "형식 변환",
+    sliceShort: "자르기",
+    convertShort: "변환",
+  },
+  controls: {
+    partHeight: "조각 높이",
+    pixels: "px",
+    outputFormat: "출력 형식",
+    formatHint: "무손실은 PNG, 작은 파일은 JPG, 웹 배포는 WebP를 선택하세요.",
+    outputHint: "출력은 다음 형식을 사용합니다:",
+    process: "이미지 처리",
+    processing: "처리 중...",
+    reset: "초기화",
+    downloadAll: "전체 다운로드",
+  },
+  slice: {
+    hint: "일반 소셜 형식 프리셋을 사용하거나 정확한 조각 높이를 입력하세요.",
+    convertHint: "형식 변환은 원래 크기를 유지하고 출력 유형만 바꿉니다.",
+    removeCut: "컷 제거",
+    parts: "조각",
+    cuts: "수동 컷",
+    preview: "미리보기에서 이미지가 어디에서 나뉘는지 확인할 수 있습니다.",
+  },
+  preview: {
+    empty: "이미지를 업로드하면 자르기나 변환을 로컬에서 미리볼 수 있습니다.",
+    convertAlt: "업로드한 원본 미리보기",
+    freeCropAlt: "자유 크롭 미리보기",
+  },
+  output: {
+    title: "출력",
+    generated: "개 파일 생성됨",
+    emptyTitle: "아직 출력 없음",
+    emptyBody: "이미지를 처리하면 다운로드 가능한 파일이 생성됩니다.",
+    download: "다운로드",
+  },
+} as const;

@@ -1,0 +1,90 @@
+import { browserImageToolPages } from "./marketing/data/browser-image-tools";
+
+export const LOCALIZED_PUBLIC_LOCALES = ["zh-CN", "ja", "ko"] as const;
+
+export const publicRouteEntries = [
+  { id: "home", path: "", module: "pages/public/home.tsx" },
+  {
+    id: "ai-background-remover",
+    path: "ai-background-remover",
+    module: "pages/public/ai-background-remover.tsx",
+  },
+  {
+    id: "ai-character-sheet-generator",
+    path: "ai-character-sheet-generator",
+    module: "pages/public/character-sheet-generator.tsx",
+  },
+  {
+    id: "ai-image-upscaler",
+    path: "ai-image-upscaler",
+    module: "pages/public/ai-image-upscaler.tsx",
+  },
+  {
+    id: "ai-logo-generator",
+    path: "ai-logo-generator",
+    module: "pages/public/ai-logo-generator.tsx",
+  },
+  {
+    id: "ai-watermark-remover",
+    path: "ai-watermark-remover",
+    module: "pages/public/ai-watermark-remover.tsx",
+  },
+  { id: "changelog", path: "changelog", module: "pages/public/changelog.tsx" },
+  {
+    id: "clumsy-scribble-generator",
+    path: "clumsy-scribble-generator",
+    module: "pages/public/clumsy-scribble-generator.tsx",
+  },
+  {
+    id: "cut-paper-collage-maker",
+    path: "cut-paper-collage-maker",
+    module: "pages/public/cut-paper-collage-maker.tsx",
+  },
+  { id: "gpt-image-2", path: "gpt-image-2", module: "pages/public/gpt-image-2.tsx" },
+  { id: "image-tools", path: "image-tools", module: "pages/public/image-tools.tsx" },
+  {
+    id: "image-layer-separator",
+    path: "image-layer-separator",
+    module: "pages/public/layerize.tsx",
+  },
+  {
+    id: "nano-banana-2",
+    path: "nano-banana-2",
+    module: "pages/public/model-page.tsx",
+  },
+  {
+    id: "photo-to-cartoon",
+    path: "photo-to-cartoon",
+    module: "pages/public/photo-to-cartoon.tsx",
+  },
+  { id: "pricing", path: "pricing", module: "pages/public/pricing.tsx" },
+  { id: "privacy", path: "privacy", module: "pages/public/legal-document.tsx" },
+  { id: "prompts", path: "prompts", module: "pages/public/prompt-library.tsx" },
+  {
+    id: "seedance-2-0",
+    path: "seedance-2-0",
+    module: "pages/public/model-page.tsx",
+  },
+  {
+    id: "seedream-5-pro-layerize",
+    path: "seedream-5-pro-layerize",
+    module: "pages/public/layerize.tsx",
+  },
+  { id: "terms", path: "terms", module: "pages/public/legal-document.tsx" },
+  ...browserImageToolPages.map((page) => ({
+    id: page.id,
+    path: page.route.slice(1),
+    module: "pages/public/browser-image-tool.tsx",
+  })),
+] as const;
+
+export const publicPrerenderPaths = [
+  ...publicRouteEntries.map(({ path }) => (path ? `/${path}` : "/")),
+  "/gpt-image-2-vs-nano-banana-2",
+  "/guides/canvas",
+  "/zh-CN/gpt-image-2-vs-nano-banana-2",
+  "/zh-CN/guides/canvas",
+  ...LOCALIZED_PUBLIC_LOCALES.flatMap((locale) =>
+    publicRouteEntries.map(({ path }) => (path ? `/${locale}/${path}` : `/${locale}`)),
+  ),
+];

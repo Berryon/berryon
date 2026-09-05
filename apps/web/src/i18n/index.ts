@@ -1,5 +1,6 @@
 import i18n, { type BackendModule, type ResourceKey } from "i18next";
 import { initReactI18next } from "react-i18next";
+import { getDocumentLanguage } from "../lib/public-locale";
 import { type AppLanguage, DEFAULT_LANGUAGE, FALLBACK_LANGUAGE } from "./config";
 import { detectInitialLanguage, normalizeLanguage, persistLanguage } from "./language";
 
@@ -71,7 +72,7 @@ function syncDocumentLanguage(language: string) {
     return;
   }
 
-  document.documentElement.lang = language;
+  document.documentElement.lang = getDocumentLanguage(window.location.pathname, language);
 }
 
 async function loadNamespace(language: AppLanguage, namespace: AppNamespace): Promise<ResourceKey> {

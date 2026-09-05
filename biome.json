@@ -32,6 +32,7 @@
       "node_modules",
       "dist",
       "build",
+      ".react-router",
       ".next",
       ".turbo",
       "coverage",
@@ -39,8 +40,8 @@
       ".local",
       "apps/web/public/animations",
       "public/animations",
-      "src/data/archive-prompts.generated.ts",
-      "apps/marketing/src/data/archive-prompts.generated.ts",
+      "marketing/data/archive-prompts.generated.ts",
+      "apps/web/marketing/data/archive-prompts.generated.ts",
       "**/worker-configuration.d.ts"
     ]
   }

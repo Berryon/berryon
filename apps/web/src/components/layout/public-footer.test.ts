@@ -1,14 +1,25 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
+import { getFooterNavigation } from "../../../marketing/data";
+import { MARKETING_LOCALES, getLocalizedPath } from "../../../marketing/lib/i18n";
+import { PublicFooter } from "./public-footer";
 
-const footerSource = readFileSync(resolve(import.meta.dirname, "./public-footer.tsx"), "utf8");
-
-test("public footer links to legal pages on the marketing apex", () => {
-  assert.match(footerSource, /MARKETING_PRIVACY_URL = "https:\/\/berryon\.art\/privacy"/);
-  assert.match(footerSource, /MARKETING_TERMS_URL = "https:\/\/berryon\.art\/terms"/);
-  assert.match(footerSource, /href=\{MARKETING_PRIVACY_URL\}/);
-  assert.match(footerSource, /href=\{MARKETING_TERMS_URL\}/);
-  assert.equal(footerSource.includes('<span className="text-sm text-muted-foreground"'), false);
+test("public footer preserves every navigation group and localized legal links", () => {
+  for (const locale of MARKETING_LOCALES) {
+    const html = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        { initialEntries: [getLocalizedPath("/", locale)] },
+        createElement(PublicFooter),
+      ),
+    );
+    assert.equal((html.match(/<section/g) ?? []).length, getFooterNavigation(locale).length);
+    assert.ok(html.includes(`href="${getLocalizedPath("/privacy", locale)}"`));
+    assert.ok(html.includes(`href="${getLocalizedPath("/terms", locale)}"`));
+    assert.ok(html.includes('href="/app"'));
+    assert.ok(!html.includes("https://app.berryon.art"));
+  }
 });

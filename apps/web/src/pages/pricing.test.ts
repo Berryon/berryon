@@ -11,6 +11,8 @@ test("pricing presents subscriptions and credit packs as separate tabbed purchas
   assert.match(pricingSource, /useState<PricingTab>\("subscription"\)/);
   assert.match(pricingSource, /TabsTrigger value="subscription"/);
   assert.match(pricingSource, /TabsTrigger value="credits"/);
+  assert.equal(pricingSource.match(/data-\[state=inactive\]:hidden/g)?.length, 2);
+  assert.equal(pricingSource.match(/forceMount/g)?.length, 2);
   assert.match(
     pricingSource,
     /<SubscriptionPricingContent onOpenRecharge=\{\(\) => setTab\("credits"\)\} \/>/,

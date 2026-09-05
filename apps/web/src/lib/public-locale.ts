@@ -1,0 +1,85 @@
+import {
+  MARKETING_LOCALES,
+  type MarketingLocale,
+  getAlternateLinks,
+  getLocaleFromPath,
+  getLocalizedPath,
+  isMarketingLocale,
+  stripLocaleFromPath,
+} from "../../marketing/lib/i18n";
+import { getMarketingRoutePaths } from "../../marketing/lib/marketing-routes";
+
+const SITE_URL = "https://berryon.art";
+const localizedPublicRoutes = new Set(getMarketingRoutePaths());
+const chineseOnlyRoutes = new Set(["/gpt-image-2-vs-nano-banana-2", "/guides/canvas"]);
+
+export function getPublicRouteLocales(pathname: string): readonly MarketingLocale[] {
+  const path = stripLocaleFromPath(pathname);
+  if (chineseOnlyRoutes.has(path)) return ["en", "zh-CN"];
+  return localizedPublicRoutes.has(path) ? MARKETING_LOCALES : [];
+}
+
+export function getPublicLocale(pathname: string): MarketingLocale {
+  return getLocaleFromPath(pathname);
+}
+
+export function getExplicitPublicLocale(pathname: string): MarketingLocale | undefined {
+  const firstSegment = pathname.split("/").filter(Boolean)[0];
+  return firstSegment && isMarketingLocale(firstSegment) ? firstSegment : undefined;
+}
+
+export function getPublicRoute(pathname: string): string {
+  return stripLocaleFromPath(pathname);
+}
+
+export function getDocumentLanguage(pathname: string, appLanguage: string): MarketingLocale {
+  const explicitLocale = getExplicitPublicLocale(pathname);
+  if (explicitLocale) return explicitLocale;
+
+  const publicPath = stripLocaleFromPath(pathname);
+  if (localizedPublicRoutes.has(publicPath) || chineseOnlyRoutes.has(publicPath)) return "en";
+  return appLanguage === "zh-CN" ? "zh-CN" : "en";
+}
+
+export function getLocalizedPublicPath(path: string, locale: MarketingLocale): string {
+  const pathname = stripLocaleFromPath(path.split("#")[0] || "/");
+  if (
+    !localizedPublicRoutes.has(pathname) &&
+    !(locale === "zh-CN" && chineseOnlyRoutes.has(pathname))
+  ) {
+    return path;
+  }
+  return getLocalizedPath(path, locale);
+}
+
+export function getLocalizedCanonical(path: string, pathname: string): string {
+  const localizedPath = getLocalizedPath(path, getLocaleFromPath(pathname));
+  return `${SITE_URL}${localizedPath === "/" ? "" : localizedPath}`;
+}
+
+export function createPublicLocaleLinks(
+  path: string,
+  pathname: string,
+  availableLocales?: readonly MarketingLocale[],
+) {
+  const links = getAlternateLinks(path, availableLocales).map(({ href, hreflang }) => ({
+    tagName: "link" as const,
+    rel: "alternate",
+    hrefLang: hreflang,
+    href: `${SITE_URL}${href === "/" ? "" : href}`,
+  }));
+  return [
+    {
+      tagName: "link" as const,
+      rel: "canonical",
+      href: getLocalizedCanonical(path, pathname),
+    },
+    ...links,
+    {
+      tagName: "link" as const,
+      rel: "alternate",
+      hrefLang: "x-default",
+      href: `${SITE_URL}${path === "/" ? "" : path}`,
+    },
+  ];
+}

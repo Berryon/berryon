@@ -1,0 +1,314 @@
+import { DEFAULT_LOCALE, type MarketingLocale } from "../lib/i18n";
+import { jaToolPageCopy } from "./locales/tools.ja";
+import { koToolPageCopy } from "./locales/tools.ko";
+import { zhToolPageCopy } from "./locales/tools.zh-CN";
+import { toolPageSchema } from "./schemas";
+
+export const inlineMarketingToolSlugs = [
+  "ai-watermark-remover",
+  "ai-logo-generator",
+  "ai-character-sheet-generator",
+  "photo-to-cartoon",
+  "cut-paper-collage-maker",
+] as const;
+
+export type InlineMarketingToolSlug = (typeof inlineMarketingToolSlugs)[number];
+
+const inlineMarketingToolSlugSet = new Set<string>(inlineMarketingToolSlugs);
+
+const rawToolPages = [
+  {
+    slug: "ai-background-remover",
+    route: "/ai-background-remover",
+    title: "AI Background Remover",
+    description:
+      "Upload one JPG, PNG, or WebP image up to 20 MB, remove its background with AI, inspect difficult edges, then continue with the result in Berryon.",
+    heroMode: "operation-upload",
+    primaryKeyword: "AI background remover",
+    relatedTools: ["ai-watermark-remover", "ai-image-upscaler", "photo-to-cartoon"],
+    promptPresetIds: [],
+    faqs: [
+      {
+        question: "Which files can I use with the AI background remover?",
+        answer:
+          "Use one JPG, PNG, or WebP image up to 20 MB. Choose an image you own or have permission to edit.",
+      },
+      {
+        question: "Does background removal require an account or credits?",
+        answer:
+          "Yes. You can preview the selected file locally, but running the AI background-removal task requires sign-in and Berryon credits.",
+      },
+      {
+        question: "Will the result have a transparent background?",
+        answer:
+          "The operation returns the isolated subject for a transparent-background workflow. Inspect the downloaded result over both light and dark backgrounds before publishing.",
+      },
+      {
+        question: "Which edges are hardest to remove cleanly?",
+        answer:
+          "Hair, fur, glass, smoke, thin straps, spokes, soft shadows, and low-contrast boundaries can need closer review or manual cleanup.",
+      },
+      {
+        question: "What should I do after removing the background?",
+        answer:
+          "Continue with the same result in Berryon. Use the local image resizer for delivery dimensions, or AI upscaling only when the selected result needs inferred detail.",
+      },
+    ],
+    seo: {
+      title: "AI Background Remover – Remove Image Background Online | Berryon",
+      description:
+        "Upload JPG, PNG, or WebP, remove the background with AI, inspect difficult edges, then continue editing the cutout in Berryon. Sign-in and credits apply.",
+      canonicalPath: "/ai-background-remover",
+    },
+  },
+  {
+    slug: "ai-watermark-remover",
+    route: "/ai-watermark-remover",
+    title: "AI Watermark Remover",
+    description:
+      "Upload an image you own, remove diagonal internal watermarks, AI-generated corner labels, or preview-only export marks, and inspect whether the reconstructed pixels still match the original scene.",
+    heroMode: "reference-redraw",
+    primaryKeyword: "AI watermark remover",
+    requiresReferenceImage: true,
+    relatedTools: ["ai-background-remover", "ai-image-upscaler", "photo-to-cartoon"],
+    promptPresetIds: ["automatic-watermark-cleanup"],
+    faqs: [
+      {
+        question: "Can I remove a watermark on this page?",
+        answer:
+          "Use this page only for images you own or have permission to edit, such as internal anti-leak overlays, AI-generated labels, preview-only marks, or your own review text.",
+      },
+      {
+        question: "Can I remove stock-photo or creator watermarks?",
+        answer:
+          "No. Berryon should not be used to remove rights notices, stock watermarks, creator signatures, or copyright markings from third-party images.",
+      },
+    ],
+    seo: {
+      title: "AI Watermark Remover for Owned Images | Berryon",
+      description:
+        "Remove diagonal internal watermarks, AI-generated corner labels, and preview-only marks from images you own, then continue editing the cleaned result in Berryon.",
+      canonicalPath: "/ai-watermark-remover",
+    },
+  },
+  {
+    slug: "ai-image-upscaler",
+    route: "/ai-image-upscaler",
+    title: "AI Image Upscaler",
+    description:
+      "Upload an image, upscale it with AI, and prepare sharper campaign exports before continuing in Berryon's canvas.",
+    heroMode: "operation-upload",
+    primaryKeyword: "AI image upscaler",
+    relatedTools: ["ai-background-remover", "ai-watermark-remover", "photo-to-cartoon"],
+    promptPresetIds: [],
+    faqs: [
+      {
+        question: "Can I upscale an image on this page?",
+        answer:
+          "Yes. Upload an image, sign in, and run one AI upscaling task before continuing in the full canvas.",
+      },
+      {
+        question: "Is this the same as a browser-only resizer?",
+        answer:
+          "No. Browser resize changes pixel dimensions locally. This page uses an AI upscaler model, so it requires login and credits.",
+      },
+    ],
+    seo: {
+      title: "AI Image Upscaler | Berryon",
+      description:
+        "Upscale selected AI image results for sharper product, ad, and infographic exports.",
+      canonicalPath: "/ai-image-upscaler",
+    },
+  },
+  {
+    slug: "ai-logo-generator",
+    route: "/ai-logo-generator",
+    title: "AI Logo Generator",
+    description:
+      "Choose a real logo type, write a focused brand brief, and generate a mark or wordmark direction before vector cleanup and brand-system refinement.",
+    heroMode: "prompt-composer",
+    primaryKeyword: "AI logo generator",
+    relatedTools: ["photo-to-cartoon", "ai-image-upscaler", "ai-background-remover"],
+    promptPresetIds: [],
+    faqs: [
+      {
+        question: "Can I generate a logo directly on this page?",
+        answer:
+          "Yes. Choose a logo type, write a brand brief, sign in, and generate one mark or wordmark concept before opening the full canvas.",
+      },
+      {
+        question: "Is the generated logo final trademark artwork?",
+        answer:
+          "No. Treat the first output as concept art. Check originality, rebuild final vectors, and do trademark review before publishing.",
+      },
+    ],
+    seo: {
+      title: "AI Logo Generator | Create Logo Concepts | Berryon",
+      description:
+        "Generate logo concepts from a focused brand brief, compare real mark and wordmark directions, and continue refining the selected logo in Berryon's canvas.",
+      canonicalPath: "/ai-logo-generator",
+    },
+  },
+  {
+    slug: "ai-character-sheet-generator",
+    route: "/ai-character-sheet-generator",
+    title: "AI Character Sheet Generator",
+    description:
+      "Upload an existing character, then generate one consistent sheet with front, side, back, expressions, costume details, and palette.",
+    heroMode: "reference-redraw",
+    primaryKeyword: "AI character sheet",
+    requiresReferenceImage: true,
+    relatedTools: ["photo-to-cartoon", "ai-logo-generator", "ai-image-upscaler"],
+    promptPresetIds: ["character-sheet-turnaround", "archive-official-character-reference-sheet"],
+    faqs: [
+      {
+        question: "What does an AI character sheet generator create?",
+        answer:
+          "It creates one structured image containing consistent views of the same character. This preset asks for front, three-quarter, side, and back views, expression close-ups, and a compact color and material palette.",
+      },
+      {
+        question: "Can I create a character turnaround with AI?",
+        answer:
+          "Yes. Upload your character, edit the prepared brief, and generate a turnaround sheet on this page. Review face, clothing, accessories, scale, and proportions across every panel before using it as a production reference.",
+      },
+      {
+        question: "How do I keep the character consistent across every view?",
+        answer:
+          "Describe fixed identity cues instead of changing poses and outfits independently. Keep the same face, hairstyle, proportions, clothing construction, accessories, and palette in the prompt, then regenerate when any panel drifts.",
+      },
+      {
+        question: "Can I make a character reference sheet from an existing image?",
+        answer:
+          "Yes. Upload an image you own or have permission to use, keep the prepared multi-view prompt, and generate the first sheet directly on this page.",
+      },
+      {
+        question: "Is the generated sheet ready for animation or 3D modeling?",
+        answer:
+          "Treat it as a visual reference, not a measured technical drawing. Check silhouette, proportions, costume construction, hidden details, and view alignment before handing it to an animator or 3D artist.",
+      },
+    ],
+    seo: {
+      title: "AI Character Sheet Generator & Turnaround Maker | Berryon",
+      description:
+        "Generate a consistent AI character sheet with front, side, back, expression, and palette views. Edit the prepared prompt and continue in Berryon.",
+      canonicalPath: "/ai-character-sheet-generator",
+    },
+  },
+  {
+    slug: "photo-to-cartoon",
+    route: "/photo-to-cartoon",
+    title: "Photo to Cartoon",
+    description:
+      "Upload a real portrait and turn it into a chibi avatar, retro comic panel, or handmade clay animation frame.",
+    heroMode: "reference-redraw",
+    primaryKeyword: "photo to cartoon",
+    requiresReferenceImage: true,
+    relatedTools: ["ai-character-sheet-generator", "ai-image-upscaler", "ai-watermark-remover"],
+    promptPresetIds: ["portrait-to-chibi", "portrait-to-retro-comic", "portrait-to-claymation"],
+    faqs: [
+      {
+        question: "Can I cartoonize a photo on this page?",
+        answer:
+          "Yes. Upload a source image, pick a cartoon direction, sign in, and generate one result on the page.",
+      },
+      {
+        question: "Will the cartoon preserve identity exactly?",
+        answer:
+          "Stylization can shift facial proportions and small details. Review the face, hair, pose, and hands before reuse.",
+      },
+    ],
+    seo: {
+      title: "Photo to Cartoon AI Generator | Berryon",
+      description:
+        "Turn real portraits into chibi avatars, retro comic panels, or handmade clay animation, then continue editing in Berryon's canvas.",
+      canonicalPath: "/photo-to-cartoon",
+    },
+  },
+  {
+    slug: "cut-paper-collage-maker",
+    route: "/cut-paper-collage-maker",
+    title: "AI Cut Paper Collage Maker",
+    description:
+      "Upload a photo and reduce it to a few recognizable shapes, muted paper colors, dry-brush texture, and generous negative space.",
+    heroMode: "reference-redraw",
+    primaryKeyword: "cut paper collage",
+    requiresReferenceImage: true,
+    relatedTools: ["photo-to-cartoon", "ai-character-sheet-generator", "ai-image-upscaler"],
+    promptPresetIds: ["photo-to-minimalist-cut-paper-collage"],
+    faqs: [
+      {
+        question: "How does the AI cut paper collage maker work?",
+        answer:
+          "Upload one image and Berryon identifies a few defining visual anchors, removes secondary scenery, and rebuilds the subject with sparse paper and dry-brush shapes.",
+      },
+      {
+        question: "What photos work best?",
+        answer:
+          "Use a portrait, landscape, pet, building, or still life with one clear subject and an easy-to-read silhouette.",
+      },
+      {
+        question: "Is this a normal photo collage maker?",
+        answer:
+          "No. It does not arrange several photos in a grid. It transforms one photo into a minimalist deconstructed cut-paper artwork.",
+      },
+      {
+        question: "Will the result preserve every detail?",
+        answer:
+          "No. The style deliberately removes most details and keeps only a few recognizable shapes, colors, and spatial relationships.",
+      },
+      {
+        question: "Can I use my own photo?",
+        answer:
+          "Yes. Upload an image you own or have permission to edit. Generation requires sign-in and Berryon credits.",
+      },
+    ],
+    seo: {
+      title: "AI Cut Paper Collage Maker | Berryon",
+      description:
+        "Turn one photo into a minimalist cut paper collage with sparse shapes, muted color, dry-brush texture, and generous negative space.",
+      canonicalPath: "/cut-paper-collage-maker",
+    },
+  },
+];
+
+export const toolPages = toolPageSchema.array().parse(rawToolPages);
+
+export function isInlineMarketingToolSlug(slug: string): slug is InlineMarketingToolSlug {
+  return inlineMarketingToolSlugSet.has(slug);
+}
+
+export function getInlineToolSlugForPrompt(promptSlug: string) {
+  void promptSlug;
+  return undefined;
+}
+
+const localizedToolPageCopy = {
+  "zh-CN": zhToolPageCopy,
+  ja: jaToolPageCopy,
+  ko: koToolPageCopy,
+} as const;
+
+export function getLocalizedToolPages(locale: MarketingLocale = DEFAULT_LOCALE) {
+  if (locale === "en") {
+    return toolPages;
+  }
+
+  return toolPages.map((page) => {
+    const copy = localizedToolPageCopy[locale][page.slug];
+    return copy
+      ? toolPageSchema.parse({
+          ...page,
+          ...copy,
+          seo: { ...page.seo, ...copy.seo },
+        })
+      : page;
+  });
+}
+
+export function getToolPageBySlug(slug: string, locale: MarketingLocale = DEFAULT_LOCALE) {
+  return getLocalizedToolPages(locale).find((page) => page.slug === slug);
+}
+
+export function getToolPageByRoute(route: string, locale: MarketingLocale = DEFAULT_LOCALE) {
+  return getLocalizedToolPages(locale).find((page) => page.route === route);
+}

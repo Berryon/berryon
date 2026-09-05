@@ -1,0 +1,40 @@
+# Apply to the unified Zeabur web service at /etc/caddy/Caddyfile.
+# Keep the platform's static file root and listening port.
+:8080 {
+  root * /usr/share/caddy
+  encode gzip zstd
+  header Cache-Control "no-cache"
+  header /assets/* Cache-Control "public, max-age=31536000, immutable"
+  header /version.json Cache-Control "no-store"
+
+  route {
+    @unsafe path /.git /.git/* /node_modules /node_modules/* /.env /.env.* /vendor/* /.venv/*
+    respond @unsafe 404
+
+    # Preserve launch/payment/attribution queries through legacy redirects.
+    map {http.request.uri.query} {legacy_query} {
+      "" ""
+      default "?{http.request.uri.query}"
+    }
+    import /usr/share/caddy/_redirects.caddy
+
+    @static file {path} {path}/index.html
+    handle @static {
+      rewrite * {http.matchers.file.relative}
+      file_server
+    }
+
+    # Never use the marketing index.html as the product shell.
+    @app path /app /login /register /oauth-callback /projects /projects/* /canvas/* /brand-setup/* /brand-kits /brand-kits/* /assets /moodboards /moodboards/* /admin /admin/* /explore/* /u/* /showcase/getting-started
+    handle @app {
+      rewrite * /__spa-fallback.html
+      file_server
+    }
+
+    # Missing public pages and assets must not become soft-404 homepages.
+    respond "Not Found" 404
+  }
+  log {
+    output stderr
+  }
+}

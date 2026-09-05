@@ -13,6 +13,6 @@ test("getLoginRedirectTarget preserves pathname search and hash", () => {
   );
 });
 
-test("getLoginRedirectTarget falls back to home without a pathname", () => {
-  assert.equal(getLoginRedirectTarget(null), "/");
+test("getLoginRedirectTarget falls back to the app home without a pathname", () => {
+  assert.equal(getLoginRedirectTarget(null), "/app");
 });

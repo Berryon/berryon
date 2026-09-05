@@ -11,10 +11,6 @@ interface StaticRedirect {
 const legacyPublicRoutes = [
   ["/landing", "https://berryon.art/"],
   ["/welcome", "https://berryon.art/"],
-  ["/changelog", "https://berryon.art/changelog"],
-  ["/image-tools", "https://berryon.art/image-tools"],
-  ["/privacy", "https://berryon.art/privacy"],
-  ["/terms", "https://berryon.art/terms"],
 ] as const;
 
 function readStaticRedirects() {
@@ -46,28 +42,22 @@ test("static redirects mirror legacy app public routes", () => {
   }
 });
 
-test("app host ships crawler noindex directives in static artifacts", () => {
+test("public pages are not globally noindexed while app routes keep their meta directive", () => {
   const headers = readFileSync(new URL("../../public/_headers", import.meta.url), "utf8");
-  const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../root.tsx", import.meta.url), "utf8");
 
-  assert.match(headers, /X-Robots-Tag:\s*noindex,\s*nofollow/);
-  assert.match(html, /<meta name="robots" content="noindex,nofollow" \/>/);
+  assert.doesNotMatch(headers, /X-Robots-Tag:\s*noindex,\s*nofollow/);
+  assert.match(html, /\{ name: "robots", content: "noindex,nofollow" \}/);
 });
 
-test("app host exposes social preview metadata with absolute image URLs", () => {
-  const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+test("app route exposes social preview metadata with absolute image URLs", () => {
+  const html = readFileSync(new URL("../root.tsx", import.meta.url), "utf8");
 
-  assert.match(html, /<meta property="og:url" content="https:\/\/app\.berryon\.art\/" \/>/);
-  assert.match(
-    html,
-    /<meta property="og:image" content="https:\/\/app\.berryon\.art\/assets\/og-image\.png" \/>/,
-  );
-  assert.match(html, /<meta property="og:image:width" content="1200" \/>/);
-  assert.match(html, /<meta property="og:image:height" content="630" \/>/);
-  assert.match(
-    html,
-    /<meta name="twitter:image" content="https:\/\/app\.berryon\.art\/assets\/og-image\.png" \/>/,
-  );
+  assert.match(html, /\{ property: "og:url", content: "https:\/\/berryon\.art\/app" \}/);
+  assert.match(html, /\{ property: "og:image", content: socialImage \}/);
+  assert.match(html, /\{ property: "og:image:width", content: "1200" \}/);
+  assert.match(html, /\{ property: "og:image:height", content: "630" \}/);
+  assert.match(html, /\{ name: "twitter:image", content: socialImage \}/);
 });
 
 test("app robots allow social previews while blocking unwanted training crawlers", () => {

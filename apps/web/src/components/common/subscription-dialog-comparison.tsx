@@ -45,25 +45,27 @@ const MATRIX_TONE_STYLES: Record<
   { header: string; title: string; cell: string; value: string; keyValue: string }
 > = {
   free: {
-    header: "bg-white/[0.012]",
-    title: "text-white/45",
-    cell: "bg-white/[0.008]",
-    value: "text-white/38",
-    keyValue: "font-medium text-white/48",
+    header: "bg-[var(--subscription-subtle,rgb(255_255_255/0.012))]",
+    title: "text-[color:var(--subscription-muted,rgb(255_255_255/0.45))]",
+    cell: "bg-[var(--subscription-surface,rgb(255_255_255/0.008))]",
+    value: "text-[color:var(--subscription-muted,rgb(255_255_255/0.38))]",
+    keyValue: "font-medium text-[color:var(--subscription-muted,rgb(255_255_255/0.48))]",
   },
   starter: {
-    header: "bg-[rgba(142,203,255,0.055)] shadow-[inset_0_1px_0_rgba(142,203,255,0.5)]",
-    title: "text-[#a9d8ff]",
-    cell: "bg-[rgba(142,203,255,0.025)]",
-    value: "text-[#b8ddff]/65",
-    keyValue: "font-semibold text-[#a9d8ff]",
+    header:
+      "bg-[var(--subscription-starter-soft,rgba(142,203,255,0.055))] shadow-[var(--subscription-shadow,inset_0_1px_0_rgba(142,203,255,0.5))]",
+    title: "text-[color:var(--subscription-starter,#a9d8ff)]",
+    cell: "bg-[var(--subscription-starter-soft,rgba(142,203,255,0.025))]",
+    value: "text-[color:var(--subscription-starter,rgb(184_221_255/0.65))]",
+    keyValue: "font-semibold text-[color:var(--subscription-starter,#a9d8ff)]",
   },
   pro: {
-    header: "bg-[rgba(232,207,121,0.055)] shadow-[inset_0_1px_0_rgba(232,207,121,0.48)]",
-    title: "text-[#f2dc98]",
-    cell: "bg-[rgba(232,207,121,0.025)]",
-    value: "text-[#f4e6b8]/65",
-    keyValue: "font-semibold text-[#f2dc98]",
+    header:
+      "bg-[var(--subscription-pro-soft,rgba(232,207,121,0.055))] shadow-[var(--subscription-shadow,inset_0_1px_0_rgba(232,207,121,0.48))]",
+    title: "text-[color:var(--subscription-pro,#f2dc98)]",
+    cell: "bg-[var(--subscription-pro-soft,rgba(232,207,121,0.025))]",
+    value: "text-[color:var(--subscription-pro,rgb(244_230_184/0.65))]",
+    keyValue: "font-semibold text-[color:var(--subscription-pro,#f2dc98)]",
   },
 };
 
@@ -213,12 +215,12 @@ export function PlanMatrix({
   ] as const;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#09090a] shadow-[0_28px_80px_rgba(0,0,0,0.42)]">
+    <div className="overflow-hidden rounded-2xl border border-[var(--subscription-border,rgb(255_255_255/0.1))] bg-[var(--subscription-surface,#09090a)] shadow-[var(--subscription-shadow,0_28px_80px_rgba(0,0,0,0.42))]">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1040px] border-separate border-spacing-0 text-sm">
           <thead>
             <tr className="text-left">
-              <th className="sticky left-0 z-10 w-[220px] border-b border-white/10 bg-[#09090a] px-5 py-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
+              <th className="sticky left-0 z-10 w-[220px] border-b border-[var(--subscription-border,rgb(255_255_255/0.1))] bg-[var(--subscription-surface,#09090a)] px-5 py-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--subscription-muted,rgb(255_255_255/0.45))]">
                 {t("subscription.planMatrix.headers.feature")}
               </th>
               {MATRIX_PLANS.map((plan) => {
@@ -226,7 +228,10 @@ export function PlanMatrix({
                 return (
                   <th
                     key={plan.id}
-                    className={cn("border-b border-white/10 px-5 py-4", toneStyles.header)}
+                    className={cn(
+                      "border-b border-[var(--subscription-border,rgb(255_255_255/0.1))] px-5 py-4",
+                      toneStyles.header,
+                    )}
                   >
                     <div
                       className={cn(
@@ -254,9 +259,12 @@ export function PlanMatrix({
           <tbody>
             {matrixRows.map((row) => (
               <tr key={row.key}>
-                <th className="sticky left-0 z-10 border-b border-white/10 bg-[#09090a] px-5 py-4 text-left text-sm font-medium text-foreground">
+                <th className="sticky left-0 z-10 border-b border-[var(--subscription-border,rgb(255_255_255/0.1))] bg-[var(--subscription-surface,#09090a)] px-5 py-4 text-left text-sm font-medium text-foreground">
                   <div className="flex items-center gap-3">
-                    <span className="h-1.5 w-1.5 rounded-full bg-white/75" aria-hidden />
+                    <span
+                      className="h-1.5 w-1.5 rounded-full bg-[var(--subscription-muted,rgb(255_255_255/0.75))]"
+                      aria-hidden
+                    />
                     {t(`subscription.planMatrix.rows.${row.key}`)}
                   </div>
                 </th>
@@ -266,7 +274,7 @@ export function PlanMatrix({
                     <td
                       key={`${row.key}-${plan.id}`}
                       className={cn(
-                        "border-b border-white/10 px-5 py-4 text-sm leading-6 tabular-nums",
+                        "border-b border-[var(--subscription-border,rgb(255_255_255/0.1))] px-5 py-4 text-sm leading-6 tabular-nums",
                         toneStyles.cell,
                         KEY_VALUE_ROWS.has(row.key) ? toneStyles.keyValue : toneStyles.value,
                       )}

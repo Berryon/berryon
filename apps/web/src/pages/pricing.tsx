@@ -40,11 +40,15 @@ export function PricingPage() {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="subscription" className="mt-0">
+          <TabsContent
+            value="subscription"
+            className="mt-0 data-[state=inactive]:hidden"
+            forceMount
+          >
             <SubscriptionPricingContent onOpenRecharge={() => setTab("credits")} />
           </TabsContent>
 
-          <TabsContent value="credits" className="mt-0">
+          <TabsContent value="credits" className="mt-0 data-[state=inactive]:hidden" forceMount>
             <RechargePricingContent
               isActive={tab === "credits"}
               onOpenSubscription={() => setTab("subscription")}

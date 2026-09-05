@@ -88,7 +88,7 @@ function BillingToggle({
 
   return (
     <div className="flex justify-center">
-      <div className="inline-flex rounded-full border border-white/10 bg-white/4 p-1 shadow-[0_18px_70px_rgba(0,0,0,0.26)]">
+      <div className="inline-flex rounded-full border border-[var(--subscription-border,rgb(255_255_255/0.1))] bg-[var(--subscription-subtle,rgb(255_255_255/0.04))] p-1 shadow-[var(--subscription-shadow,0_18px_70px_rgba(0,0,0,0.26))]">
         {SUBSCRIPTION_BILLING_INTERVALS.map((interval) => {
           const active = billingInterval === interval;
 
@@ -100,15 +100,17 @@ function BillingToggle({
               onClick={() => onBillingIntervalChange(interval)}
               className={`flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${
                 active
-                  ? "bg-white text-black shadow-[0_8px_22px_rgba(255,255,255,0.16)]"
-                  : "text-white/60 hover:text-white/80"
+                  ? "bg-[var(--subscription-selected,#fff)] text-black shadow-[var(--subscription-shadow,0_8px_22px_rgba(255,255,255,0.16))]"
+                  : "text-[color:var(--subscription-muted,rgb(255_255_255/0.6))] hover:text-[color:var(--subscription-text,rgb(255_255_255/0.8))]"
               }`}
             >
               <span>{t(`subscription.billing.${interval}`)}</span>
               {interval === "annual" ? (
                 <span
                   className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                    active ? "bg-black text-white" : "bg-white/10 text-white/60"
+                    active
+                      ? "bg-black text-white"
+                      : "bg-[var(--subscription-selected,rgb(255_255_255/0.1))] text-[color:var(--subscription-muted,rgb(255_255_255/0.6))]"
                   }`}
                 >
                   {t("subscription.billing.annualBadge")}
@@ -253,22 +255,24 @@ function PlanOfferCard({
     <article
       className={`relative flex min-h-[590px] flex-col overflow-hidden rounded-2xl border p-5 transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 ${
         highlighted
-          ? "border-white/25 bg-[linear-gradient(155deg,rgba(255,221,116,0.09),rgba(9,9,10,0.99)_34%,rgba(5,5,6,0.99))] shadow-[0_24px_90px_rgba(0,0,0,0.28)]"
-          : "border-[#8ecbff]/20 bg-[linear-gradient(155deg,rgba(105,183,255,0.07),rgba(9,9,10,0.99)_34%,rgba(5,5,6,0.99))] hover:border-[#8ecbff]/35"
+          ? "border-[var(--subscription-border,rgb(255_255_255/0.25))] [background:var(--subscription-surface,linear-gradient(155deg,rgba(255,221,116,0.09),rgba(9,9,10,0.99)_34%,rgba(5,5,6,0.99)))] shadow-[var(--subscription-shadow,0_24px_90px_rgba(0,0,0,0.28))]"
+          : "border-[var(--subscription-border,rgb(142_203_255/0.2))] [background:var(--subscription-surface,linear-gradient(155deg,rgba(105,183,255,0.07),rgba(9,9,10,0.99)_34%,rgba(5,5,6,0.99)))] hover:border-[var(--subscription-border,rgb(142_203_255/0.35))]"
       }`}
     >
       <div
         className={`pointer-events-none absolute inset-x-5 top-0 h-px ${
           highlighted
-            ? "bg-[linear-gradient(90deg,transparent,rgba(255,221,116,0.72),transparent)]"
-            : "bg-[linear-gradient(90deg,transparent,rgba(142,203,255,0.62),transparent)]"
+            ? "[background:var(--subscription-rule,linear-gradient(90deg,transparent,rgba(255,221,116,0.72),transparent))]"
+            : "[background:var(--subscription-rule,linear-gradient(90deg,transparent,rgba(142,203,255,0.62),transparent))]"
         }`}
       />
 
       <div className="flex h-7 items-start justify-between gap-3">
         <span
           className={`text-[10px] font-semibold uppercase tracking-[0.18em] ${
-            highlighted ? "text-[#e8cf79]/70" : "text-[#8ecbff]/70"
+            highlighted
+              ? "text-[color:var(--subscription-pro,rgb(232_207_121/0.7))]"
+              : "text-[color:var(--subscription-starter,rgb(142_203_255/0.7))]"
           }`}
         >
           {eyebrow}
@@ -276,8 +280,8 @@ function PlanOfferCard({
         <span
           className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
             highlighted
-              ? "border border-[#e8cf79]/30 bg-[#e8cf79] text-black"
-              : "border border-[#8ecbff]/25 bg-[#8ecbff]/10 text-[#a9d8ff]"
+              ? "border border-[var(--subscription-border,rgb(232_207_121/0.3))] bg-[var(--subscription-pro-soft,#e8cf79)] text-black"
+              : "border border-[var(--subscription-border,rgb(142_203_255/0.25))] bg-[var(--subscription-starter-soft,rgb(142_203_255/0.1))] text-[color:var(--subscription-starter,#a9d8ff)]"
           }`}
         >
           {badge}
@@ -287,26 +291,34 @@ function PlanOfferCard({
       <div className="mt-5 min-h-[58px]">
         <h3
           className={`text-xl font-semibold tracking-tight ${
-            highlighted ? "text-[#f2dc98]" : "text-[#a9d8ff]"
+            highlighted
+              ? "text-[color:var(--subscription-pro,#f2dc98)]"
+              : "text-[color:var(--subscription-starter,#a9d8ff)]"
           }`}
         >
           {name}
         </h3>
-        <p className="mt-1 text-sm leading-5 text-foreground/60">{tagline}</p>
+        <p className="mt-1 text-sm leading-5 text-[color:var(--subscription-muted,hsl(var(--foreground)/0.6))]">
+          {tagline}
+        </p>
       </div>
 
       <div className="mt-4 flex h-16 flex-wrap items-end gap-x-2 gap-y-1">
-        <span className="pb-1 text-sm font-medium text-foreground/40 line-through">
+        <span className="pb-1 text-sm font-medium text-[color:var(--subscription-muted,hsl(var(--foreground)/0.4))] line-through">
           {formatPlanPrice(listPriceUsd, language)}
         </span>
         <span
           className={`text-4xl font-semibold tracking-tight ${
-            highlighted ? "text-[#f2dc98]" : "text-[#a9d8ff]"
+            highlighted
+              ? "text-[color:var(--subscription-pro,#f2dc98)]"
+              : "text-[color:var(--subscription-starter,#a9d8ff)]"
           }`}
         >
           <PriceAmount priceUsd={priceUsd} language={language} />
         </span>
-        <span className="pb-1 text-xs text-foreground/50">{t("subscription.perMonth")}</span>
+        <span className="pb-1 text-xs text-[color:var(--subscription-muted,hsl(var(--foreground)/0.5))]">
+          {t("subscription.perMonth")}
+        </span>
       </div>
 
       <div className="mt-4">
@@ -316,8 +328,10 @@ function PlanOfferCard({
       {children ? <div className="mt-5">{children}</div> : null}
 
       <div
-        className={`mt-5 grid grid-cols-2 gap-2 rounded-xl border bg-black/25 p-3 ${
-          highlighted ? "border-[#e8cf79]/15" : "border-[#8ecbff]/15"
+        className={`mt-5 grid grid-cols-2 gap-2 rounded-xl border bg-[var(--subscription-subtle,rgb(0_0_0/0.25))] p-3 ${
+          highlighted
+            ? "border-[var(--subscription-border,rgb(232_207_121/0.15))]"
+            : "border-[var(--subscription-border,rgb(142_203_255/0.15))]"
         }`}
       >
         <PlanStat
@@ -352,10 +366,15 @@ function PlanOfferCard({
         </div>
         <ul className="space-y-2">
           {PAID_PLAN_FEATURE_KEYS.map((key) => (
-            <li key={key} className="flex gap-2 text-sm leading-5 text-foreground/60">
+            <li
+              key={key}
+              className="flex gap-2 text-sm leading-5 text-[color:var(--subscription-muted,hsl(var(--foreground)/0.6))]"
+            >
               <Check
                 className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
-                  highlighted ? "text-[#e8cf79]" : "text-[#8ecbff]"
+                  highlighted
+                    ? "text-[color:var(--subscription-pro,#e8cf79)]"
+                    : "text-[color:var(--subscription-starter,#8ecbff)]"
                 }`}
                 aria-hidden
               />
@@ -369,8 +388,8 @@ function PlanOfferCard({
           onClick={onCta}
           className={`mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-[background-color,color,border-color] disabled:cursor-wait disabled:opacity-70 ${
             highlighted
-              ? "border-[#e8cf79] bg-[#e8cf79] text-black hover:bg-[#f1dd94]"
-              : "border-[#8ecbff] bg-[#8ecbff] text-[#07131d] hover:bg-[#a9d8ff]"
+              ? "border-[var(--subscription-pro-soft,#e8cf79)] bg-[var(--subscription-pro-soft,#e8cf79)] text-black hover:bg-[var(--subscription-pro-hover,#f1dd94)]"
+              : "border-[var(--subscription-starter-soft,#8ecbff)] bg-[var(--subscription-starter-soft,#8ecbff)] text-[#07131d] hover:bg-[var(--subscription-starter-hover,#a9d8ff)]"
           }`}
         >
           {visibleCtaLabel}
@@ -400,19 +419,23 @@ function ProCapacitySlider({
   const style = { "--berryon-slider-progress": `${progress}%` } as CSSProperties;
 
   return (
-    <div className="rounded-xl border border-white/10 bg-white/2.5 px-4 py-4">
+    <div className="rounded-xl border border-[var(--subscription-border,rgb(255_255_255/0.1))] bg-[var(--subscription-subtle,rgb(255_255_255/0.025))] px-4 py-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/45">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[color:var(--subscription-muted,rgb(255_255_255/0.45))]">
             {t("subscription.capacity.eyebrow")}
           </p>
-          <p className="mt-1 text-sm font-medium text-white/80">
+          <p className="mt-1 text-sm font-medium text-[color:var(--subscription-text,rgb(255_255_255/0.8))]">
             {t("subscription.capacity.selected", {
               count: formatCount(selectedPlan.monthlyCredits, language),
             })}
           </p>
         </div>
-        <Sparkle className="h-4 w-4 shrink-0 text-[#e8cf79]" weight="fill" aria-hidden />
+        <Sparkle
+          className="h-4 w-4 shrink-0 text-[color:var(--subscription-pro,#e8cf79)]"
+          weight="fill"
+          aria-hidden
+        />
       </div>
       <input
         type="range"
@@ -441,7 +464,9 @@ function ProCapacitySlider({
               aria-pressed={active}
               onClick={() => onPlanChange(capacityPlan.id as ProCapacityPlanId)}
               className={`rounded-lg px-1 py-1.5 text-center text-xs font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
-                active ? "text-[#f3dda0]" : "text-white/35 hover:text-white/65"
+                active
+                  ? "text-[color:var(--subscription-pro,#f3dda0)]"
+                  : "text-[color:var(--subscription-muted,rgb(255_255_255/0.35))] hover:text-[color:var(--subscription-muted,rgb(255_255_255/0.65))]"
               }`}
             >
               {getPlanCapacityLabel(capacityPlan)}

@@ -1,0 +1,79 @@
+{
+  "id": "apollo-11",
+  "title": "Apollo 11 on the Moon",
+  "category": "Iconic documentary photography",
+  "source": "/seedream-layerize/examples/apollo-11/source.webp",
+  "sourceWidth": 1280,
+  "sourceHeight": 1267,
+  "outputWidth": 1072,
+  "outputHeight": 1056,
+  "layerCount": 5,
+  "sourceCredit": "NASA / Neil A. Armstrong",
+  "sourceCreditUrl": "https://www.nasa.gov/mission/apollo-11/",
+  "sourceLicense": "Public domain",
+  "sourcePage": "https://commons.wikimedia.org/wiki/File:Buzz_Aldrin_and_the_U.S._flag_on_the_Moon_-_GPN-2001-000012.jpg",
+  "requestId": "01a000cf-575f-7b10-b308-c730483f8d0e",
+  "generatedAt": "2026-08-14T15:09:08.258Z",
+  "layers": [
+    {
+      "src": "/seedream-layerize/examples/apollo-11/layer-01.webp",
+      "name": "Layer 1",
+      "description": "Editable transparent image layer",
+      "zIndex": 0,
+      "width": 1072,
+      "height": 1056,
+      "boundingBox": {
+        "absolute": [0, 0, 1072, 1056],
+        "normalized": [0, 0, 1, 1]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/apollo-11/layer-02.webp",
+      "name": "Deep space background",
+      "description": "Solid black deep space background above the lunar horizon, no other objects included.",
+      "zIndex": 1,
+      "width": 1392,
+      "height": 308,
+      "boundingBox": {
+        "absolute": [0, 0, 1072, 236],
+        "normalized": [0, 0, 999, 223]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/apollo-11/layer-03.webp",
+      "name": "Lunar module partial structure",
+      "description": "Partial visible section of the Apollo lunar lander including landing legs and equipment on the left edge of the frame, only include the lander structure, no other elements.",
+      "zIndex": 2,
+      "width": 554,
+      "height": 1137,
+      "boundingBox": {
+        "absolute": [0, 31, 253, 548],
+        "normalized": [0, 29, 235, 518]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/apollo-11/layer-04.webp",
+      "name": "United States flag with pole",
+      "description": "Wrinkled United States national flag mounted on a thin vertical metal pole, include only the flag fabric and pole, no other surrounding elements.",
+      "zIndex": 3,
+      "width": 483,
+      "height": 1003,
+      "boundingBox": {
+        "absolute": [289, 265, 466, 630],
+        "normalized": [270, 251, 434, 596]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/apollo-11/layer-05.webp",
+      "name": "Astronaut in spacesuit",
+      "description": "Full standing astronaut wearing white extravehicular spacesuit, portable life support system backpack and gold tinted visor, only include the astronaut, no other surrounding elements.",
+      "zIndex": 4,
+      "width": 464,
+      "height": 1039,
+      "boundingBox": {
+        "absolute": [619, 289, 799, 690],
+        "normalized": [577, 274, 744, 652]
+      }
+    }
+  ]
+}

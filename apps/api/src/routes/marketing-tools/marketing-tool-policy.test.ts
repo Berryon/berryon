@@ -8,15 +8,19 @@ import {
 describe("marketing tool policy", () => {
   it("requires reference images for upload-driven inline generation tools", () => {
     expect(isImageGenerationMarketingTool("ai-watermark-remover")).toBe(true);
-    expect(isImageGenerationMarketingTool("photo-to-cartoon")).toBe(true);
     expect(isImageGenerationMarketingTool("ai-character-sheet-generator")).toBe(true);
+    expect(isImageGenerationMarketingTool("photo-to-cartoon")).toBe(true);
     expect(isImageGenerationMarketingTool("cut-paper-collage-maker")).toBe(true);
+    expect(isReferenceImageMarketingTool("clumsy-scribble-generator")).toBe(true);
     expect(isReferenceImageMarketingTool("ai-watermark-remover")).toBe(true);
-    expect(isReferenceImageMarketingTool("photo-to-cartoon")).toBe(true);
     expect(isReferenceImageMarketingTool("ai-character-sheet-generator")).toBe(true);
+    expect(isReferenceImageMarketingTool("photo-to-cartoon")).toBe(true);
     expect(isReferenceImageMarketingTool("cut-paper-collage-maker")).toBe(true);
 
     expect(validateMarketingToolReferenceImages("ai-watermark-remover", undefined)).toBe(
+      "Reference image is required",
+    );
+    expect(validateMarketingToolReferenceImages("ai-character-sheet-generator", [])).toBe(
       "Reference image is required",
     );
     expect(validateMarketingToolReferenceImages("photo-to-cartoon", [])).toBe(
@@ -28,7 +32,7 @@ describe("marketing tool policy", () => {
     expect(validateMarketingToolReferenceImages("cut-paper-collage-maker", [])).toBe(
       "Reference image is required",
     );
-    expect(validateMarketingToolReferenceImages("ai-character-sheet-generator", [])).toBe(
+    expect(validateMarketingToolReferenceImages("clumsy-scribble-generator", [])).toBe(
       "Reference image is required",
     );
   });

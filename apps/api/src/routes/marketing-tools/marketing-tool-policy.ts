@@ -4,15 +4,16 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "clumsy-scribble-generator",
   "ai-watermark-remover",
   "ai-logo-generator",
-  "photo-to-cartoon",
   "ai-character-sheet-generator",
+  "photo-to-cartoon",
   "cut-paper-collage-maker",
 ]);
 
 const REFERENCE_IMAGE_TOOL_SLUGS = new Set([
+  "clumsy-scribble-generator",
   "ai-watermark-remover",
-  "photo-to-cartoon",
   "ai-character-sheet-generator",
+  "photo-to-cartoon",
   "cut-paper-collage-maker",
 ]);
 

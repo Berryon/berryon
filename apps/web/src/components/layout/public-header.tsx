@@ -1,149 +1,227 @@
-import { LanguageSwitcher } from "@/components/common/language-switcher";
-import { Logo } from "@/components/common/logo";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { env } from "@/env";
-import { useScroll } from "@/hooks/use-scroll";
-import { useSession } from "@/lib/auth-client";
-import { getCommunityLink } from "@/lib/community-link";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import type { AppLanguage } from "@/i18n/config";
+import {
+  getExplicitPublicLocale,
+  getLocalizedPublicPath,
+  getPublicLocale,
+  getPublicRouteLocales,
+} from "@/lib/public-locale";
 import { ROUTES } from "@/lib/routes";
-import { cn } from "@/lib/utils";
-import { openSubscriptionDialog } from "@/stores/use-subscription-store";
-import { List } from "@phosphor-icons/react";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { CaretDown } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router";
+import { MarketingLanguageSelect } from "../../../marketing/components/marketing/MarketingLanguageSelect";
+import { getMainNavigation } from "../../../marketing/data";
+import { commonCopy } from "../../../marketing/data/locales/common";
+import {
+  LOCALE_PREFERENCE_COOKIE_NAME,
+  LOCALE_PREFERENCE_STORAGE_KEY,
+  type MarketingLocale,
+  getLocalizedPath,
+  isMarketingLocale,
+  localeLabels,
+  resolveLocaleFromLanguageTags,
+  stripLocaleFromPath,
+} from "../../../marketing/lib/i18n";
 
-const MARKETING_IMAGE_TOOLS_URL = "https://berryon.art/image-tools";
+type NavigationItem = {
+  label: string;
+  href?: string;
+  links?: readonly { href: string; label: string; localize?: boolean }[];
+};
 
-interface PublicHeaderProps {
-  transparent?: boolean;
+function NavigationEntry({
+  item,
+  locale,
+  currentPath,
+  mobile,
+}: {
+  item: NavigationItem;
+  locale: MarketingLocale;
+  currentPath: string;
+  mobile: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancelClose = () => clearTimeout(closeTimer.current);
+  const closeSoon = () => {
+    closeTimer.current = setTimeout(() => setOpen(false), 150);
+  };
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+
+  const active = item.href === currentPath || item.links?.some((link) => link.href === currentPath);
+  const classes = `inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 font-normal tracking-normal transition-colors hover:bg-foreground/4 hover:text-foreground ${mobile ? "text-[13px]" : "text-[14px]"} ${active ? "text-foreground" : "text-muted-foreground"}`;
+  if (!item.links?.length) {
+    return (
+      <Link
+        className={classes}
+        data-testid="marketing-nav-link"
+        to={getLocalizedPath(item.href ?? ROUTES.PRICING, locale)}
+      >
+        {item.label}
+      </Link>
+    );
+  }
+  return (
+    <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger asChild>
+        <button
+          className={classes}
+          data-testid="marketing-nav-link"
+          type="button"
+          onPointerEnter={(event) => {
+            cancelClose();
+            if (!mobile && event.pointerType === "mouse") setOpen(true);
+          }}
+          onPointerLeave={closeSoon}
+        >
+          {item.label}
+          <CaretDown aria-hidden="true" className="h-3 w-3" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align={mobile ? "start" : "center"}
+        sideOffset={8}
+        className="w-64 max-h-[min(34rem,75vh)] overflow-y-auto rounded-2xl border-foreground/6 bg-popover p-1.5 shadow-[0_16px_40px_rgba(26,26,26,0.12)]"
+        onPointerEnter={cancelClose}
+        onPointerLeave={closeSoon}
+      >
+        {item.links.map((link) => (
+          <DropdownMenuItem
+            asChild
+            key={link.href}
+            className="rounded-xl px-3 py-2.5 text-[14px] text-muted-foreground focus:bg-foreground/4 focus:text-foreground"
+          >
+            <Link
+              data-testid="marketing-nav-menu-link"
+              to={link.localize === false ? link.href : getLocalizedPublicPath(link.href, locale)}
+            >
+              {link.label}
+            </Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
-export function PublicHeader({ transparent = false }: PublicHeaderProps) {
-  const { data: session, isPending } = useSession();
-  const scrolled = useScroll(10);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { t, i18n } = useTranslation(["common", "public"]);
+export function PublicHeader({
+  locale,
+  showLanguageSwitcher = true,
+}: {
+  language?: AppLanguage;
+  locale?: MarketingLocale;
+  showLanguageSwitcher?: boolean;
+}) {
+  const location = useLocation();
+  const { pathname } = location;
+  const activeLocale = locale ?? getPublicLocale(pathname);
+  const copy = commonCopy[activeLocale];
+  const currentPath = stripLocaleFromPath(pathname);
+  const navigation: readonly NavigationItem[] = getMainNavigation(activeLocale);
+  const languageOptions = getPublicRouteLocales(currentPath).map((optionLocale) => ({
+    href: getLocalizedPath(currentPath, optionLocale),
+    label: localeLabels[optionLocale],
+    locale: optionLocale,
+  }));
+  useEffect(() => {
+    if (getExplicitPublicLocale(pathname)) return;
 
-  const showSolid = !transparent || scrolled;
-  const communityLink = getCommunityLink({
-    locale: i18n.resolvedLanguage,
-    discordUrl: env.VITE_DISCORD_URL,
-  });
-  const handleOpenSubscription = () => {
-    setMobileMenuOpen(false);
-    openSubscriptionDialog();
-  };
+    let preferredLocale: MarketingLocale | undefined;
+    try {
+      const storedLocale = window.localStorage.getItem(LOCALE_PREFERENCE_STORAGE_KEY);
+      if (storedLocale && isMarketingLocale(storedLocale)) preferredLocale = storedLocale;
+    } catch {
+      // Browser language remains available when storage is blocked.
+    }
+    const cookieLocale = document.cookie
+      .split("; ")
+      .find((cookie) => cookie.startsWith(`${LOCALE_PREFERENCE_COOKIE_NAME}=`))
+      ?.split("=")[1];
+    if (!preferredLocale && cookieLocale) {
+      try {
+        const decodedLocale = decodeURIComponent(cookieLocale);
+        if (isMarketingLocale(decodedLocale)) preferredLocale = decodedLocale;
+      } catch {
+        // Ignore malformed preference cookies.
+      }
+    }
+    preferredLocale ??= resolveLocaleFromLanguageTags(
+      navigator.languages?.length ? navigator.languages : [navigator.language],
+    );
+    if (!preferredLocale || preferredLocale === "en") return;
+
+    const target = getLocalizedPublicPath(pathname, preferredLocale);
+    if (target === pathname) return;
+    window.location.replace(`${target}${location.search}${location.hash}`);
+  }, [location.hash, location.search, pathname]);
 
   return (
-    <header
-      className={cn(
-        "fixed top-0 z-50 w-full transition-all duration-300",
-        showSolid
-          ? "border-b border-white/10 bg-background/80 backdrop-blur-xl"
-          : "bg-transparent backdrop-blur-none",
-      )}
-    >
-      <div className="container mx-auto flex h-16 items-center justify-between px-4 sm:px-6">
-        <Link to={ROUTES.HOME}>
-          <Logo />
+    <header className="marketing-header sticky top-0 z-30 border-b border-foreground/6 bg-background/90 backdrop-blur-md">
+      <nav className="mx-auto flex h-[60px] w-full max-w-352 items-center justify-between gap-4 px-4 md:px-6">
+        <Link
+          className="flex shrink-0 items-center gap-2 rounded-full pr-1 hover:opacity-80"
+          to={getLocalizedPath("/", activeLocale)}
+          aria-label={copy.nav.homeLabel}
+        >
+          <img
+            className="h-7 w-7 object-contain"
+            src="/assets/logo.webp"
+            alt=""
+            width={28}
+            height={28}
+          />
+          <span className="font-medium text-[15px] tracking-[-0.01em] text-foreground">
+            Berryon
+          </span>
         </Link>
-
-        <nav className="hidden items-center gap-6 md:flex">
-          <a
-            href={MARKETING_IMAGE_TOOLS_URL}
-            className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {t("public:header.imageTools")}
-          </a>
-          <button
-            type="button"
-            onClick={handleOpenSubscription}
-            className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {t("public:header.pricing")}
-          </button>
-          <a
-            href={communityLink.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {t(communityLink.headerLabelKey)}
-          </a>
-        </nav>
-
-        <div className="flex items-center gap-2">
-          <LanguageSwitcher />
-
-          <div className="hidden items-center gap-2 md:flex">
-            {isPending ? (
-              <span className="text-sm text-muted-foreground">{t("common:status.loading")}</span>
-            ) : session ? (
-              <Button asChild size="sm">
-                <Link to={ROUTES.HOME}>{t("common:actions.goToApp")}</Link>
-              </Button>
-            ) : (
-              <Button size="sm" asChild>
-                <Link to={ROUTES.LOGIN}>{t("common:actions.signIn")}</Link>
-              </Button>
-            )}
-          </div>
-
-          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-            <SheetTrigger asChild className="md:hidden">
-              <Button variant="ghost" size="sm" className="h-10 w-10 rounded-xl px-0">
-                <List className="h-5 w-5" />
-                <span className="sr-only">{t("public:header.openMenu")}</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent
-              side="right"
-              className="w-[300px] border-white/10 bg-card/95 p-5 sm:w-[360px]"
-            >
-              <nav className="flex flex-col gap-4 pt-10">
-                <a
-                  href={MARKETING_IMAGE_TOOLS_URL}
-                  className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {t("public:header.imageTools")}
-                </a>
-                <button
-                  type="button"
-                  onClick={handleOpenSubscription}
-                  className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {t("public:header.pricing")}
-                </button>
-                <a
-                  href={communityLink.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {t(communityLink.headerLabelKey)}
-                </a>
-                <div className="my-4 h-px bg-white/10" />
-                <div className="pb-2">
-                  <LanguageSwitcher />
-                </div>
-                {isPending ? (
-                  <span className="text-muted-foreground">{t("common:status.loading")}</span>
-                ) : session ? (
-                  <Button asChild>
-                    <Link to={ROUTES.HOME}>{t("common:actions.goToApp")}</Link>
-                  </Button>
-                ) : (
-                  <Button asChild>
-                    <Link to={ROUTES.LOGIN}>{t("common:actions.signIn")}</Link>
-                  </Button>
-                )}
-              </nav>
-            </SheetContent>
-          </Sheet>
+        <div className="hidden items-center gap-0.5 md:flex" data-marketing-nav-root>
+          {navigation.map((item) => (
+            <NavigationEntry
+              key={`${currentPath}:${item.label}`}
+              item={item}
+              locale={activeLocale}
+              currentPath={currentPath}
+              mobile={false}
+            />
+          ))}
         </div>
-      </div>
+        <div className="flex items-center gap-2">
+          {showLanguageSwitcher && languageOptions.length > 1 ? (
+            <MarketingLanguageSelect
+              cookieName={LOCALE_PREFERENCE_COOKIE_NAME}
+              label={copy.nav.switchLanguageLabel}
+              locale={activeLocale}
+              options={languageOptions}
+              storageKey={LOCALE_PREFERENCE_STORAGE_KEY}
+            />
+          ) : null}
+          <Button asChild size="sm" className="rounded-full border-0 px-4 font-medium">
+            <Link to={ROUTES.HOME}>{copy.nav.openCanvas}</Link>
+          </Button>
+        </div>
+      </nav>
+      <nav
+        aria-label={copy.nav.mobileLabel}
+        className="relative flex flex-wrap gap-1 border-t border-foreground/6 px-3 py-2 md:hidden"
+        data-marketing-nav-root
+      >
+        {navigation.map((item) => (
+          <NavigationEntry
+            key={`${currentPath}:${item.label}`}
+            item={item}
+            locale={activeLocale}
+            currentPath={currentPath}
+            mobile
+          />
+        ))}
+      </nav>
     </header>
   );
 }

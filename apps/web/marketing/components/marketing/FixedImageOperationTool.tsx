@@ -1,0 +1,468 @@
+import { ApiError } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
+import {
+  continueMarketingToolTask,
+  getMarketingToolTask,
+  runMarketingToolOperation,
+  uploadMarketingToolImage,
+} from "@/lib/marketing-tool-client";
+import { pollTask } from "@/lib/poll-task";
+import { ImageSquareIcon, SparkleIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { MarketingToolPage } from "../../data";
+import { componentCopy } from "../../data/locales/components";
+import { DEFAULT_LOCALE, type MarketingLocale, getLocalizedPath } from "../../lib/i18n";
+import { buildLaunchIntentUrl } from "../../lib/launch-intent";
+import {
+  ACTIVE_TASK_STATUSES,
+  type MarketingToolTaskSummary,
+  TERMINAL_TASK_STATUSES,
+  canReplaceMarketingToolReference,
+  consumePendingMarketingGeneration,
+  getPrimaryImageResult,
+  getTaskAspectRatio,
+  getTaskModelId,
+  readStorage,
+  removeStorage,
+  storageKey,
+  toCssAspectRatio,
+  writeStorage,
+} from "../../lib/marketing-tools-api";
+import { MarketingAuthModal } from "./MarketingAuthModal";
+import { MarketingToolReferenceUpload } from "./MarketingToolReferenceUpload";
+import { MarketingToolResultPanel } from "./MarketingToolResultPanel";
+import { fixedImageOperationComposerCopy } from "./fixed-image-operation-composer-copy";
+import { getMarketingModelRoute } from "./marketing-model-routing";
+import { type ReferenceImageState, readReferenceImageFile } from "./marketing-tool-reference-image";
+import { useMarketingToolAnalytics } from "./useMarketingToolAnalytics";
+
+type Props = {
+  locale?: MarketingLocale;
+  page: MarketingToolPage;
+  titleLevel?: "h1" | "h2";
+};
+
+type ToolStatus = "idle" | "submitting" | "polling" | "succeeded" | "failed";
+
+const FIXED_OPERATION_SLUGS = new Set(["ai-background-remover", "ai-image-upscaler"]);
+
+function isFixedOperationSlug(slug: string): slug is "ai-background-remover" | "ai-image-upscaler" {
+  return FIXED_OPERATION_SLUGS.has(slug);
+}
+
+export function FixedImageOperationTool({
+  locale = DEFAULT_LOCALE,
+  page,
+  titleLevel = "h1",
+}: Props) {
+  const copy = componentCopy[locale].marketingToolRunner;
+  const [task, setTask] = useState<MarketingToolTaskSummary | null>(null);
+  const [status, setStatus] = useState<ToolStatus>("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [isContinuing, setIsContinuing] = useState(false);
+  const [referenceImage, setReferenceImage] = useState<ReferenceImageState | null>(null);
+  const [referenceImageError, setReferenceImageError] = useState<string | null>(null);
+  const { data: sessionData, isPending: sessionPending, refetch } = useSession();
+  const submittingRef = useRef(false);
+  const mountedRef = useRef(false);
+  const generationAttemptRef = useRef(0);
+  const pendingGenerateAttemptRef = useRef<string | null>(null);
+  const authenticatedCloseRef = useRef(false);
+  const restoredTaskRef = useRef<string | null>(null);
+  const runnerRef = useRef<HTMLElement | null>(null);
+  const lastTaskKey = useMemo(() => storageKey(page.slug, "last-task-id"), [page.slug]);
+  const pendingGenerateKey = useMemo(() => storageKey(page.slug, "pending-generate"), [page.slug]);
+  const isSignedIn = Boolean(sessionData);
+  const primaryResult = getPrimaryImageResult(task);
+  const hasActiveTask = task ? ACTIVE_TASK_STATUSES.has(task.status) : false;
+  const activeTaskId = task && !TERMINAL_TASK_STATUSES.has(task.status) ? task.id : null;
+  const canSubmit =
+    isFixedOperationSlug(page.slug) &&
+    Boolean(referenceImage?.file) &&
+    status !== "submitting" &&
+    !hasActiveTask;
+  const submitDisabledReason = !referenceImage?.file ? copy.addReferenceToGenerate : null;
+  const showResultPanel = status !== "idle" || Boolean(task);
+  const composerCopy = isFixedOperationSlug(page.slug)
+    ? fixedImageOperationComposerCopy[locale][page.slug]
+    : fixedImageOperationComposerCopy[locale]["ai-background-remover"];
+  const resultAspectRatio = toCssAspectRatio(getTaskAspectRatio(task) ?? "1:1");
+  const modelHref = useMemo(() => {
+    const modelRoute = getMarketingModelRoute(getTaskModelId(task));
+    return modelRoute ? getLocalizedPath(modelRoute, locale) : null;
+  }, [locale, task]);
+  const fullCanvasUrl = useMemo(
+    () => buildLaunchIntentUrl({ requiresUpload: true, toolSlug: page.slug }),
+    [page.slug],
+  );
+  const { trackMarketingToolEvent, trackResultReady } = useMarketingToolAnalytics({
+    isSignedIn,
+    locale,
+    selectedPrompt: undefined,
+    toolSlug: page.slug,
+  });
+
+  const requestAuth = useCallback(() => {
+    trackMarketingToolEvent("marketing_tool_login_required", { source: "fixed_operation" });
+    const attempt = crypto.randomUUID();
+    pendingGenerateAttemptRef.current = attempt;
+    writeStorage(pendingGenerateKey, attempt);
+    authenticatedCloseRef.current = false;
+    setAuthModalOpen(true);
+    setError(null);
+  }, [pendingGenerateKey, trackMarketingToolEvent]);
+
+  const submitOperation = useCallback(async () => {
+    if (
+      !isFixedOperationSlug(page.slug) ||
+      !referenceImage?.file ||
+      !canSubmit ||
+      sessionPending ||
+      submittingRef.current
+    ) {
+      return;
+    }
+    if (!isSignedIn) {
+      requestAuth();
+      return;
+    }
+
+    const attempt = generationAttemptRef.current + 1;
+    generationAttemptRef.current = attempt;
+    const isCurrentAttempt = () => mountedRef.current && generationAttemptRef.current === attempt;
+    submittingRef.current = true;
+    pendingGenerateAttemptRef.current = null;
+    removeStorage(pendingGenerateKey);
+    trackMarketingToolEvent("marketing_tool_generate_submit", { source: "fixed_operation" });
+    setStatus("submitting");
+    setError(null);
+    setTask(null);
+    try {
+      const imageUrl = await uploadMarketingToolImage(referenceImage.file);
+      if (!isCurrentAttempt()) return;
+      const data = await runMarketingToolOperation({
+        imageUrl,
+        operation: page.slug === "ai-image-upscaler" ? "upscale" : "remove-background",
+      });
+      if (!isCurrentAttempt()) return;
+      const nextTask = data.task as MarketingToolTaskSummary;
+      writeStorage(lastTaskKey, nextTask.id);
+      setTask(nextTask);
+      if (nextTask.status === "failed" || nextTask.status === "cancelled") {
+        setStatus("failed");
+        setError(nextTask.errorMessage || copy.errors.generationFailed);
+      } else {
+        setStatus(nextTask.status === "succeeded" ? "succeeded" : "polling");
+      }
+      removeStorage(pendingGenerateKey);
+      trackMarketingToolEvent("marketing_tool_generate_accepted", {
+        resultCount: nextTask.results?.length ?? 0,
+        source: "fixed_operation",
+        taskStatus: nextTask.status,
+      });
+      trackResultReady(nextTask, "submit");
+    } catch (submitError) {
+      if (!isCurrentAttempt()) return;
+      if (submitError instanceof ApiError && submitError.code === "UNAUTHORIZED") {
+        requestAuth();
+        setStatus("idle");
+        return;
+      }
+      setStatus("failed");
+      setError(submitError instanceof Error ? submitError.message : copy.errors.startFailed);
+    } finally {
+      submittingRef.current = false;
+    }
+  }, [
+    canSubmit,
+    copy.errors.generationFailed,
+    copy.errors.startFailed,
+    isSignedIn,
+    lastTaskKey,
+    page.slug,
+    pendingGenerateKey,
+    referenceImage?.file,
+    requestAuth,
+    sessionPending,
+    trackMarketingToolEvent,
+    trackResultReady,
+  ]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      generationAttemptRef.current += 1;
+      pendingGenerateAttemptRef.current = null;
+      removeStorage(pendingGenerateKey);
+    };
+  }, [pendingGenerateKey]);
+
+  const handleReferenceFileChange = (file: File | null) => {
+    if (!canReplaceMarketingToolReference(submittingRef.current, hasActiveTask)) return;
+    if (!file) {
+      setReferenceImage(null);
+      setReferenceImageError(null);
+      return;
+    }
+    const result = readReferenceImageFile(file);
+    if (result.error) {
+      setReferenceImage(null);
+      setReferenceImageError(copy.errors[result.error]);
+      return;
+    }
+    setReferenceImage(result);
+    setReferenceImageError(null);
+    setTask(null);
+    setStatus("idle");
+    setError(null);
+  };
+
+  useEffect(() => {
+    const shouldSubmit = consumePendingMarketingGeneration(pendingGenerateKey, {
+      ready: !sessionPending && isSignedIn && (!authModalOpen || authenticatedCloseRef.current),
+      canSubmit,
+      expectedToken: pendingGenerateAttemptRef.current,
+    });
+    if (!shouldSubmit) return;
+    setAuthModalOpen(false);
+    void submitOperation();
+  }, [authModalOpen, canSubmit, isSignedIn, pendingGenerateKey, sessionPending, submitOperation]);
+
+  useEffect(
+    () => () => {
+      if (referenceImage?.previewUrl) URL.revokeObjectURL(referenceImage.previewUrl);
+    },
+    [referenceImage?.previewUrl],
+  );
+
+  useEffect(() => {
+    if (!activeTaskId) return;
+
+    return pollTask(
+      () => getMarketingToolTask(activeTaskId),
+      (nextTask) => {
+        if (!nextTask) return;
+        const taskSummary = nextTask as MarketingToolTaskSummary;
+        setError(null);
+        setTask(taskSummary);
+        if (taskSummary.status === "succeeded") {
+          setStatus("succeeded");
+          trackResultReady(taskSummary, "poll");
+        } else if (taskSummary.status === "failed" || taskSummary.status === "cancelled") {
+          setStatus("failed");
+          setError(taskSummary.errorMessage || copy.errors.generationFailed);
+        } else {
+          setStatus("polling");
+        }
+      },
+      (pollError) =>
+        setError(pollError instanceof Error ? pollError.message : copy.errors.refreshFailed),
+      2500,
+    );
+  }, [activeTaskId, copy.errors, trackResultReady]);
+
+  useEffect(() => {
+    if (sessionPending || !isSignedIn || task || status === "submitting") return;
+    if (
+      pendingGenerateAttemptRef.current &&
+      readStorage(pendingGenerateKey) === pendingGenerateAttemptRef.current
+    )
+      return;
+
+    const savedTaskId = readStorage(lastTaskKey);
+    if (!savedTaskId || restoredTaskRef.current === savedTaskId) return;
+    restoredTaskRef.current = savedTaskId;
+    let cancelled = false;
+    const restoreTask = async () => {
+      try {
+        const restoredTask = await getMarketingToolTask(savedTaskId);
+        if (cancelled) return;
+        if (!restoredTask) {
+          removeStorage(lastTaskKey);
+          return;
+        }
+        const taskSummary = restoredTask as MarketingToolTaskSummary;
+        setTask(taskSummary);
+        if (taskSummary.status === "succeeded") {
+          setStatus("succeeded");
+          trackMarketingToolEvent("marketing_tool_result_restore", {
+            resultCount: taskSummary.results?.length ?? 0,
+            source: "local_storage",
+            taskStatus: taskSummary.status,
+          });
+        } else if (taskSummary.status === "failed" || taskSummary.status === "cancelled") {
+          setStatus("failed");
+          setError(taskSummary.errorMessage || copy.errors.generationFailed);
+        } else {
+          setStatus("polling");
+        }
+      } catch {
+        if (!cancelled) restoredTaskRef.current = null;
+      }
+    };
+    void restoreTask();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    copy.errors.generationFailed,
+    isSignedIn,
+    lastTaskKey,
+    pendingGenerateKey,
+    sessionPending,
+    status,
+    task,
+    trackMarketingToolEvent,
+  ]);
+
+  const handleContinue = async () => {
+    if (!task || !primaryResult) return;
+    setIsContinuing(true);
+    setError(null);
+    try {
+      const data = await continueMarketingToolTask(task.id, primaryResult.mediaId);
+      if (!mountedRef.current) return;
+      window.location.href = data.canvasUrl;
+    } catch (continueError) {
+      if (!mountedRef.current) return;
+      if (continueError instanceof ApiError && continueError.code === "UNAUTHORIZED") {
+        requestAuth();
+      } else {
+        setError(
+          continueError instanceof Error ? continueError.message : copy.errors.openCanvasFailed,
+        );
+      }
+      setIsContinuing(false);
+    }
+  };
+
+  const handleAuthenticated = useCallback(async () => {
+    const attempt = pendingGenerateAttemptRef.current;
+    await refetch?.();
+    if (!mountedRef.current || pendingGenerateAttemptRef.current !== attempt) return;
+    authenticatedCloseRef.current = true;
+  }, [refetch]);
+
+  const handleAuthOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open && !authenticatedCloseRef.current) {
+        pendingGenerateAttemptRef.current = null;
+        removeStorage(pendingGenerateKey);
+      }
+      setAuthModalOpen(open);
+    },
+    [pendingGenerateKey],
+  );
+
+  const TitleTag = titleLevel;
+
+  return (
+    <section
+      className="mx-auto w-full max-w-352 scroll-mt-8 px-4 py-12 md:px-6 md:py-16"
+      data-testid="fixed-image-operation-tool"
+      id="marketing-tool-runner"
+      ref={runnerRef}
+    >
+      <div className="mx-auto max-w-4xl text-center">
+        <p className="inline-flex rounded-md border border-border bg-card px-2.5 py-1 font-bold text-[0.68rem]">
+          {page.primaryKeyword}
+        </p>
+        <TitleTag className="mt-5 font-semibold font-serif text-5xl leading-[0.95] md:text-6xl">
+          {page.title}
+        </TitleTag>
+        <p className="mx-auto mt-5 max-w-2xl text-muted-foreground leading-7">{page.description}</p>
+        <div className="mt-7 flex flex-wrap justify-center gap-2 text-sm">
+          {composerCopy.heroChips.map((chip) => (
+            <span
+              className="rounded-full border border-border bg-card px-3 py-1.5 text-muted-foreground"
+              key={chip}
+            >
+              {chip}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="mx-auto mt-10 max-w-6xl rounded-[1.75rem] border border-border/75 bg-card/45 p-4 shadow-[0_28px_110px_rgba(0,0,0,0.28)]">
+        <div className="rounded-[1.35rem] bg-background/35 p-4">
+          <div className="mb-4 flex items-center gap-2 text-muted-foreground text-sm">
+            <ImageSquareIcon className="h-4 w-4" />
+            {copy.referenceUpload.title}
+          </div>
+          <MarketingToolReferenceUpload
+            copy={copy.referenceUpload}
+            error={referenceImageError}
+            fileName={referenceImage?.fileName ?? null}
+            onFileChange={handleReferenceFileChange}
+            previewUrl={referenceImage?.previewUrl ?? null}
+            size="large"
+          />
+        </div>
+
+        <div className="mt-4 flex flex-col gap-4 border-border/75 border-t pt-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap gap-2 text-sm">
+            {composerCopy.operationChips.map((chip, index) => (
+              <span
+                className="inline-flex items-center gap-2 rounded-full bg-background/70 px-3 py-2 text-muted-foreground"
+                key={chip}
+              >
+                {index === 0 ? <ImageSquareIcon className="h-4 w-4" /> : null}
+                {chip}
+              </span>
+            ))}
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <a
+              className="inline-flex h-11 items-center justify-center rounded-full border border-border px-5 font-semibold text-sm"
+              href={fullCanvasUrl}
+            >
+              {copy.openFullCanvas}
+            </a>
+            <button
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={!canSubmit || sessionPending}
+              onClick={() => void submitOperation()}
+              type="button"
+            >
+              {status === "submitting" || hasActiveTask ? (
+                <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+              ) : (
+                <SparkleIcon className="h-4 w-4" />
+              )}
+              {isSignedIn ? copy.generateResult : copy.signInToGenerate}
+            </button>
+          </div>
+        </div>
+
+        {submitDisabledReason ? (
+          <p className="mt-3 text-muted-foreground text-sm leading-6">{submitDisabledReason}</p>
+        ) : null}
+        {showResultPanel ? (
+          <div className="mt-5 border-border/75 border-t pt-5">
+            <MarketingToolResultPanel
+              copy={copy}
+              error={error}
+              hasActiveTask={hasActiveTask}
+              isContinuing={isContinuing}
+              modelHref={modelHref}
+              onContinue={() => void handleContinue()}
+              pageTitle={page.title}
+              primaryResult={primaryResult}
+              resultAspectRatio={resultAspectRatio}
+              status={status}
+              task={task}
+            />
+          </div>
+        ) : null}
+      </div>
+      <MarketingAuthModal
+        copy={copy.auth}
+        onAuthenticated={handleAuthenticated}
+        onOpenChange={handleAuthOpenChange}
+        open={authModalOpen && !isSignedIn}
+      />
+    </section>
+  );
+}

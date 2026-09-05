@@ -1,0 +1,539 @@
+import { ApiError } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
+import {
+  continueMarketingToolTask,
+  generateMarketingToolImage,
+  getMarketingToolTask,
+  uploadMarketingToolImage,
+} from "@/lib/marketing-tool-client";
+import { pollTask } from "@/lib/poll-task";
+import type { AIModel, AspectRatio } from "@repo/shared";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { MarketingPrompt, MarketingToolPage } from "../../data";
+import { componentCopy } from "../../data/locales/components";
+import { DEFAULT_LOCALE, type MarketingLocale, getLocalizedPath } from "../../lib/i18n";
+import { buildLaunchIntentUrl } from "../../lib/launch-intent";
+import {
+  ACTIVE_TASK_STATUSES,
+  type MarketingToolTaskSummary,
+  TERMINAL_TASK_STATUSES,
+  canReplaceMarketingToolReference,
+  consumePendingMarketingGeneration,
+  getPrimaryImageResult,
+  getPromptAspectRatio,
+  getTaskAspectRatio,
+  getTaskModelId,
+  readStorage,
+  removeStorage,
+  storageKey,
+  toCssAspectRatio,
+  writeStorage,
+} from "../../lib/marketing-tools-api";
+import { extractPromptVariables } from "../../lib/prompt-quality";
+import { MarketingAuthModal } from "./MarketingAuthModal";
+import { MarketingToolComposer } from "./MarketingToolComposer";
+import { getMarketingModelRoute } from "./marketing-model-routing";
+import { type ReferenceImageState, readReferenceImageFile } from "./marketing-tool-reference-image";
+import { useMarketingToolAnalytics } from "./useMarketingToolAnalytics";
+import { useMarketingToolPrompts } from "./useMarketingToolPrompts";
+type Props = {
+  locale?: MarketingLocale;
+  page: MarketingToolPage;
+  prompts: MarketingPrompt[];
+  showHeader?: boolean;
+  titleLevel?: "h1" | "h2";
+};
+type ToolStatus = "idle" | "submitting" | "polling" | "succeeded" | "failed";
+export function MarketingToolRunner({
+  locale = DEFAULT_LOCALE,
+  page,
+  prompts,
+  showHeader = true,
+  titleLevel = "h1",
+}: Props) {
+  const copy = componentCopy[locale].marketingToolRunner;
+  const [task, setTask] = useState<MarketingToolTaskSummary | null>(null);
+  const [status, setStatus] = useState<ToolStatus>("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [isContinuing, setIsContinuing] = useState(false);
+  const [referenceImage, setReferenceImage] = useState<ReferenceImageState | null>(null);
+  const [referenceImageError, setReferenceImageError] = useState<string | null>(null);
+  const { data: sessionData, isPending: sessionPending, refetch } = useSession();
+  const isLogoGenerator = page.slug === "ai-logo-generator";
+  const isAutomaticWatermarkTool = page.slug === "ai-watermark-remover";
+  const isFixedStyleTool = page.slug === "cut-paper-collage-maker";
+  const isInternalPromptTool = isAutomaticWatermarkTool || isFixedStyleTool;
+  const submittingRef = useRef(false);
+  const authenticatedCloseRef = useRef(false);
+  const pendingGenerateAttemptRef = useRef<string | null>(null);
+  const restoredTaskRef = useRef<string | null>(null);
+  const runnerRef = useRef<HTMLElement | null>(null);
+  const promptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const lastTaskKey = useMemo(() => storageKey(page.slug, "last-task-id"), [page.slug]);
+  const pendingGenerateKey = useMemo(() => storageKey(page.slug, "pending-generate"), [page.slug]);
+  useEffect(
+    () => () => {
+      removeStorage(pendingGenerateKey);
+      pendingGenerateAttemptRef.current = null;
+    },
+    [pendingGenerateKey],
+  );
+  const {
+    availablePrompts,
+    draftKey,
+    hydrated,
+    prompt,
+    selectPrompt,
+    selectedPrompt,
+    selectedPromptKey,
+    selectedPromptSlug,
+    setPrompt,
+  } = useMarketingToolPrompts({
+    pageSlug: page.slug,
+    persistDraft: !isInternalPromptTool,
+    promptDraftMode: isLogoGenerator ? "brief" : "prompt",
+    prompts,
+    promptTextareaRef,
+    runnerRef,
+  });
+  const isSignedIn = Boolean(sessionData);
+  const unresolvedPromptVariables = useMemo(
+    () => (isLogoGenerator || isInternalPromptTool ? [] : extractPromptVariables(prompt)),
+    [prompt, isLogoGenerator, isInternalPromptTool],
+  );
+  const primaryResult = getPrimaryImageResult(task);
+  const hasActiveTask = task ? ACTIVE_TASK_STATUSES.has(task.status) : false;
+  const activeTaskId = task && !TERMINAL_TASK_STATUSES.has(task.status) ? task.id : null;
+  const needsReferenceImage = page.requiresReferenceImage;
+  const canSubmit =
+    hydrated &&
+    (isInternalPromptTool || prompt.trim().length > 0) &&
+    (!needsReferenceImage || Boolean(referenceImage?.file)) &&
+    unresolvedPromptVariables.length === 0 &&
+    status !== "submitting" &&
+    !hasActiveTask;
+  const showResultPanel = status !== "idle" || Boolean(task) || Boolean(error);
+  let submitDisabledReason: string | null = null;
+  if (unresolvedPromptVariables.length > 0) {
+    submitDisabledReason = `${copy.fillVariablesToGenerate}: ${unresolvedPromptVariables.join(", ")}`;
+  } else if (needsReferenceImage && !referenceImage?.file) {
+    submitDisabledReason = copy.addReferenceToGenerate;
+  }
+  const resultAspectRatio = toCssAspectRatio(
+    getTaskAspectRatio(task) ?? getPromptAspectRatio(selectedPrompt),
+  );
+  const modelHref = useMemo(() => {
+    const modelRoute = getMarketingModelRoute(
+      getTaskModelId(task) ?? selectedPrompt?.recommendedModel,
+    );
+    return modelRoute ? getLocalizedPath(modelRoute, locale) : null;
+  }, [locale, selectedPrompt?.recommendedModel, task]);
+  const launchPrompt = useMemo(
+    () =>
+      buildSelectedToolPrompt({
+        isLogoGenerator,
+        prompt,
+        selectedPrompt,
+      }),
+    [isLogoGenerator, prompt, selectedPrompt],
+  );
+  const fullCanvasUrl = useMemo(
+    () =>
+      buildLaunchIntentUrl({
+        toolSlug: page.slug,
+        promptId: isInternalPromptTool ? undefined : selectedPrompt?.slug,
+        prompt: isInternalPromptTool ? undefined : launchPrompt,
+        modelId: selectedPrompt?.recommendedModel,
+        requiresUpload: page.requiresReferenceImage,
+        params: selectedPrompt?.suggestedParams,
+      }),
+    [isInternalPromptTool, launchPrompt, page.requiresReferenceImage, page.slug, selectedPrompt],
+  );
+  const { trackMarketingToolEvent, trackResultReady } = useMarketingToolAnalytics({
+    isSignedIn,
+    locale,
+    selectedPrompt,
+    toolSlug: page.slug,
+  });
+  const requestAuth = useCallback(
+    (draftPrompt: string) => {
+      trackMarketingToolEvent("marketing_tool_login_required", {
+        promptEdited: isInternalPromptTool
+          ? false
+          : draftPrompt.trim() !== selectedPrompt?.prompt.trim(),
+        source: "generate",
+      });
+      const attempt = crypto.randomUUID();
+      pendingGenerateAttemptRef.current = attempt;
+      writeStorage(pendingGenerateKey, attempt);
+      authenticatedCloseRef.current = false;
+      if (!isInternalPromptTool) writeStorage(draftKey, draftPrompt);
+      writeStorage(selectedPromptKey, selectedPromptSlug);
+      setAuthModalOpen(true);
+      setError(null);
+    },
+    [
+      draftKey,
+      isInternalPromptTool,
+      pendingGenerateKey,
+      selectedPrompt,
+      selectedPromptKey,
+      selectedPromptSlug,
+      trackMarketingToolEvent,
+    ],
+  );
+  const submitGeneration = useCallback(async () => {
+    if (!canSubmit || sessionPending || submittingRef.current) return;
+    const trimmedPrompt = prompt.trim();
+    if (!isSignedIn) {
+      requestAuth(trimmedPrompt);
+      return;
+    }
+    submittingRef.current = true;
+    pendingGenerateAttemptRef.current = null;
+    removeStorage(pendingGenerateKey);
+    const promptEdited =
+      isLogoGenerator || (!isInternalPromptTool && trimmedPrompt !== selectedPrompt?.prompt.trim());
+    trackMarketingToolEvent("marketing_tool_generate_submit", {
+      promptEdited,
+      source: "tool_runner",
+    });
+    setStatus("submitting");
+    setError(null);
+    setTask(null);
+    try {
+      const generationPrompt = buildSelectedToolPrompt({
+        isLogoGenerator,
+        prompt: trimmedPrompt,
+        selectedPrompt,
+      });
+      const referenceImageUrl = referenceImage?.file
+        ? await uploadMarketingToolImage(referenceImage.file)
+        : null;
+      const data = await generateMarketingToolImage({
+        toolSlug: page.slug,
+        prompt: isInternalPromptTool ? undefined : generationPrompt,
+        referenceImageUrl: referenceImageUrl ?? undefined,
+        promptSlug: selectedPromptSlug,
+        model: (selectedPrompt?.recommendedModel ?? "gpt-image-2") as AIModel,
+        aspectRatio: getPromptAspectRatio(selectedPrompt) as AspectRatio,
+      });
+      writeStorage(lastTaskKey, data.task.id);
+      setTask(data.task);
+      if (data.task.status === "failed" || data.task.status === "cancelled") {
+        setStatus("failed");
+        setError(data.task.errorMessage || copy.errors.generationFailed);
+      } else {
+        setStatus(data.task.status === "succeeded" ? "succeeded" : "polling");
+      }
+      removeStorage(pendingGenerateKey);
+      trackMarketingToolEvent("marketing_tool_generate_accepted", {
+        promptEdited,
+        resultCount: data.task.results?.length ?? 0,
+        source: "tool_runner",
+        taskStatus: data.task.status,
+      });
+      trackResultReady(data.task, "submit");
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "UNAUTHORIZED") {
+        requestAuth(trimmedPrompt);
+        setStatus("idle");
+        return;
+      }
+      trackMarketingToolEvent("marketing_tool_generate_error", {
+        errorCode: err instanceof ApiError ? err.code : null,
+        promptEdited,
+        source: "tool_runner",
+      });
+      setStatus("failed");
+      setError(err instanceof Error ? err.message : copy.errors.startFailed);
+    } finally {
+      submittingRef.current = false;
+    }
+  }, [
+    canSubmit,
+    copy.errors.generationFailed,
+    copy.errors.startFailed,
+    isInternalPromptTool,
+    isLogoGenerator,
+    isSignedIn,
+    lastTaskKey,
+    page.slug,
+    pendingGenerateKey,
+    prompt,
+    referenceImage?.file,
+    requestAuth,
+    selectedPrompt,
+    selectedPromptSlug,
+    sessionPending,
+    trackMarketingToolEvent,
+    trackResultReady,
+  ]);
+  const handleReferenceFileChange = (file: File | null) => {
+    if (!canReplaceMarketingToolReference(submittingRef.current, hasActiveTask)) return;
+    if (!file) {
+      setReferenceImage(null);
+      setReferenceImageError(null);
+      return;
+    }
+    const result = readReferenceImageFile(file);
+    if (result.error) {
+      setReferenceImage(null);
+      setReferenceImageError(copy.errors[result.error]);
+      return;
+    }
+    setReferenceImage(result);
+    setReferenceImageError(null);
+  };
+  useEffect(() => {
+    const shouldSubmit = consumePendingMarketingGeneration(pendingGenerateKey, {
+      ready:
+        hydrated &&
+        !sessionPending &&
+        isSignedIn &&
+        (!authModalOpen || authenticatedCloseRef.current),
+      canSubmit,
+      expectedToken: pendingGenerateAttemptRef.current,
+    });
+    if (!shouldSubmit) return;
+    setAuthModalOpen(false);
+    void submitGeneration();
+  }, [
+    authModalOpen,
+    canSubmit,
+    hydrated,
+    isSignedIn,
+    pendingGenerateKey,
+    sessionPending,
+    submitGeneration,
+  ]);
+  useEffect(
+    () => () => {
+      if (referenceImage?.previewUrl) URL.revokeObjectURL(referenceImage.previewUrl);
+    },
+    [referenceImage?.previewUrl],
+  );
+  useEffect(() => {
+    if (
+      !hydrated ||
+      sessionPending ||
+      !isSignedIn ||
+      task ||
+      status === "submitting" ||
+      submittingRef.current
+    )
+      return;
+    if (
+      pendingGenerateAttemptRef.current &&
+      readStorage(pendingGenerateKey) === pendingGenerateAttemptRef.current
+    )
+      return;
+
+    const savedTaskId = readStorage(lastTaskKey);
+    if (!savedTaskId || restoredTaskRef.current === savedTaskId) return;
+    restoredTaskRef.current = savedTaskId;
+    let cancelled = false;
+    let settled = false;
+    const restoreTask = async () => {
+      try {
+        const restoredTask = await getMarketingToolTask(savedTaskId);
+        if (cancelled) return;
+        settled = true;
+        if (!restoredTask) {
+          removeStorage(lastTaskKey);
+          return;
+        }
+        setTask(restoredTask);
+        if (restoredTask.status === "succeeded") {
+          setStatus("succeeded");
+          trackMarketingToolEvent("marketing_tool_result_restore", {
+            resultCount: restoredTask.results?.length ?? 0,
+            source: "local_storage",
+            taskStatus: restoredTask.status,
+          });
+        } else if (restoredTask.status === "failed" || restoredTask.status === "cancelled") {
+          setStatus("failed");
+          setError(restoredTask.errorMessage || copy.errors.generationFailed);
+        } else setStatus("polling");
+      } catch {
+        if (!cancelled) restoredTaskRef.current = null;
+      }
+    };
+    void restoreTask();
+    return () => {
+      cancelled = true;
+      if (!settled && restoredTaskRef.current === savedTaskId) restoredTaskRef.current = null;
+    };
+  }, [
+    copy.errors.generationFailed,
+    hydrated,
+    isSignedIn,
+    lastTaskKey,
+    pendingGenerateKey,
+    sessionPending,
+    status,
+    task,
+    trackMarketingToolEvent,
+  ]);
+  useEffect(() => {
+    if (!activeTaskId) return;
+
+    return pollTask(
+      () => getMarketingToolTask(activeTaskId),
+      (nextTask) => {
+        setError(null);
+        setTask(nextTask);
+        if (nextTask.status === "succeeded") {
+          setStatus("succeeded");
+          trackResultReady(nextTask, "poll");
+        } else if (nextTask.status === "failed" || nextTask.status === "cancelled") {
+          setStatus("failed");
+          setError(nextTask.errorMessage || copy.errors.generationFailed);
+        } else setStatus("polling");
+      },
+      (err) => {
+        setError(err instanceof Error ? err.message : copy.errors.refreshFailed);
+      },
+      2500,
+    );
+  }, [activeTaskId, copy.errors.generationFailed, copy.errors.refreshFailed, trackResultReady]);
+
+  const handlePromptSelectChange = (slug: string) => {
+    const nextPrompt = selectPrompt(slug);
+    if (!nextPrompt) return;
+
+    trackMarketingToolEvent(
+      "marketing_tool_prompt_select",
+      { source: "preset_select" },
+      nextPrompt,
+    );
+  };
+
+  const handleContinue = async () => {
+    if (!task || !primaryResult) return;
+    trackMarketingToolEvent("marketing_tool_continue_canvas_click", {
+      resultCount: task.results?.length ?? 0,
+      source: "result_panel",
+      taskStatus: task.status,
+    });
+    setIsContinuing(true);
+    setError(null);
+
+    try {
+      const data = await continueMarketingToolTask(task.id, primaryResult.mediaId);
+      trackMarketingToolEvent("marketing_tool_continue_canvas", {
+        resultCount: task.results?.length ?? 0,
+        source: "result_panel",
+        taskStatus: task.status,
+      });
+      window.location.href = data.canvasUrl;
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "UNAUTHORIZED") setAuthModalOpen(true);
+      else {
+        trackMarketingToolEvent("marketing_tool_continue_canvas_error", {
+          errorCode: err instanceof ApiError ? err.code : null,
+          source: "result_panel",
+          taskStatus: task.status,
+        });
+        setError(err instanceof Error ? err.message : copy.errors.openCanvasFailed);
+      }
+      setIsContinuing(false);
+    }
+  };
+
+  const handleAuthenticated = useCallback(async () => {
+    const attempt = pendingGenerateAttemptRef.current;
+    await refetch?.();
+    if (pendingGenerateAttemptRef.current !== attempt) return;
+    authenticatedCloseRef.current = true;
+    trackMarketingToolEvent("marketing_tool_authenticated", { source: "auth_modal" });
+  }, [refetch, trackMarketingToolEvent]);
+
+  const handleAuthOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open && !authenticatedCloseRef.current) {
+        pendingGenerateAttemptRef.current = null;
+        removeStorage(pendingGenerateKey);
+      }
+      setAuthModalOpen(open);
+    },
+    [pendingGenerateKey],
+  );
+
+  return (
+    <>
+      <MarketingToolComposer
+        availablePrompts={availablePrompts}
+        canSubmit={canSubmit}
+        copy={copy}
+        error={error}
+        fullCanvasUrl={fullCanvasUrl}
+        hasActiveTask={hasActiveTask}
+        hydrated={hydrated}
+        isContinuing={isContinuing}
+        isLogoGenerator={isLogoGenerator}
+        isAutomaticWatermarkTool={isAutomaticWatermarkTool}
+        isSignedIn={isSignedIn}
+        locale={locale}
+        modelHref={modelHref}
+        needsReferenceImage={needsReferenceImage}
+        onContinue={handleContinue}
+        onOpenCanvas={() =>
+          trackMarketingToolEvent("marketing_tool_open_canvas", { source: "secondary_cta" })
+        }
+        onPromptChange={setPrompt}
+        onPromptSelectChange={handlePromptSelectChange}
+        onReferenceFileChange={handleReferenceFileChange}
+        onSubmit={submitGeneration}
+        page={page}
+        primaryResult={primaryResult}
+        prompt={prompt}
+        promptTextareaRef={promptTextareaRef}
+        referenceImage={referenceImage}
+        referenceImageError={referenceImageError}
+        resultAspectRatio={resultAspectRatio}
+        runnerRef={runnerRef}
+        selectedPrompt={selectedPrompt}
+        selectedPromptSlug={selectedPromptSlug}
+        sessionPending={sessionPending}
+        showHeader={showHeader}
+        showResultPanel={showResultPanel}
+        status={status}
+        submitDisabledReason={submitDisabledReason}
+        task={task}
+        titleLevel={titleLevel}
+        unresolvedPromptVariables={unresolvedPromptVariables}
+      />
+      <MarketingAuthModal
+        copy={copy.auth}
+        onAuthenticated={handleAuthenticated}
+        onOpenChange={handleAuthOpenChange}
+        open={authModalOpen && !isSignedIn}
+      />
+    </>
+  );
+}
+
+function buildSelectedToolPrompt({
+  isLogoGenerator,
+  prompt,
+  selectedPrompt,
+}: {
+  isLogoGenerator: boolean;
+  prompt: string;
+  selectedPrompt: MarketingPrompt | undefined;
+}) {
+  const trimmedPrompt = prompt.trim();
+  if (!isLogoGenerator || !selectedPrompt?.prompt) return trimmedPrompt;
+
+  return `${selectedPrompt.prompt.trim()}
+
+Brand brief:
+${trimmedPrompt}
+
+Output requirements:
+- Deliver one logo concept only, not a layout board or advertising image.
+- Keep the design flat, scalable, and readable in monochrome.
+- Do not copy existing brands, stock marks, creator logos, or trademarked identities.`;
+}

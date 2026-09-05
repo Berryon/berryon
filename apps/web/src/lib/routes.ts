@@ -4,7 +4,7 @@
  */
 export const ROUTES = {
   // App/session-aware routes
-  HOME: "/",
+  HOME: "/app",
   PRICING: "/pricing",
   LOGIN: "/login",
   EXPLORE: "/explore",

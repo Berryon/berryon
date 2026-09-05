@@ -1,0 +1,219 @@
+import { api, unwrap } from "@/lib/api";
+import { generationCommandHeaders } from "@/lib/generation-command-headers";
+import {
+  type AIModel,
+  type AspectRatio,
+  type GenerationTaskResult,
+  getDefaultGptImage2Dimensions,
+  quoteImageCredits,
+} from "@repo/shared";
+
+export type MarketingToolImageContentType = "image/png" | "image/jpeg" | "image/webp";
+export type MarketingToolOperation = "remove-background" | "upscale";
+
+function requireMarketingToolTask<T extends { task: { id: string } }>(response: T): T {
+  if (typeof response.task?.id !== "string" || !response.task.id.trim()) {
+    throw new Error("The task could not be created.");
+  }
+  return response;
+}
+
+export function isMarketingToolImageContentType(
+  value: string,
+): value is MarketingToolImageContentType {
+  return value === "image/png" || value === "image/jpeg" || value === "image/webp";
+}
+
+export async function uploadMarketingToolImage(file: File) {
+  if (!isMarketingToolImageContentType(file.type)) {
+    throw new Error("Unsupported image type");
+  }
+  const contentType = file.type;
+  const presign = await unwrap(
+    api.api["marketing-tools"].upload.$post({
+      json: {
+        contentType,
+        fileSize: file.size,
+        filename: file.name,
+      },
+    }),
+  );
+  const upload = await fetch(presign.uploadUrl, {
+    method: "PUT",
+    body: file,
+    headers: { "Content-Type": file.type },
+  });
+  if (!upload.ok) throw new Error(`Upload failed with status ${upload.status}`);
+
+  const confirmed = await unwrap(
+    api.api["marketing-tools"].upload.confirm.$post({
+      json: {
+        contentType,
+        fileSize: file.size,
+        filename: file.name,
+        key: presign.key,
+      },
+    }),
+  );
+  return confirmed.cdnUrl;
+}
+
+export async function generateMarketingToolImage({
+  aspectRatio = "4:5",
+  model = "gpt-image-2",
+  prompt,
+  promptSlug,
+  referenceImageUrl,
+  toolSlug,
+}: {
+  aspectRatio?: AspectRatio;
+  model?: AIModel;
+  prompt?: string;
+  promptSlug: string;
+  referenceImageUrl?: string;
+  toolSlug: string;
+}) {
+  return requireMarketingToolTask(
+    await unwrap(
+      api.api["marketing-tools"].generate.$post(
+        {
+          json: {
+            toolSlug,
+            promptSlug,
+            ...(prompt ? { prompt } : {}),
+            model,
+            aspectRatio,
+            imageSize: "1K",
+            numberOfImages: 1,
+            quality: "medium",
+            ...(referenceImageUrl ? { referenceImages: [referenceImageUrl] } : {}),
+          },
+        },
+        { headers: await generationCommandHeaders({ requireClearance: true }) },
+      ),
+    ),
+  );
+}
+
+export function estimateMarketingToolImageCredits(model: AIModel, aspectRatio: AspectRatio) {
+  try {
+    return quoteImageCredits({
+      aspectRatio,
+      imageSize: "1K",
+      modelId: model,
+      numberOfImages: 1,
+      quality: "medium",
+      ...(model === "gpt-image-2" ? (getDefaultGptImage2Dimensions(aspectRatio) ?? {}) : {}),
+    }).finalCredits;
+  } catch {
+    return null;
+  }
+}
+
+export async function runMarketingToolOperation({
+  imageUrl,
+  operation,
+}: {
+  imageUrl: string;
+  operation: MarketingToolOperation;
+}) {
+  const headers = await generationCommandHeaders({ requireClearance: true });
+  if (operation === "upscale") {
+    return requireMarketingToolTask(
+      await unwrap(
+        api.api["marketing-tools"].upscale.$post(
+          {
+            json: {
+              imageUrl,
+              toolSlug: "ai-image-upscaler",
+              upscaleFactor: "x2",
+            },
+          },
+          { headers },
+        ),
+      ),
+    );
+  }
+
+  return requireMarketingToolTask(
+    await unwrap(
+      api.api["marketing-tools"]["remove-background"].$post(
+        {
+          json: {
+            imageUrl,
+            toolSlug: "ai-background-remover",
+          },
+        },
+        { headers },
+      ),
+    ),
+  );
+}
+
+export async function getMarketingToolTask(taskId: string) {
+  const data = await unwrap(
+    api.api["marketing-tools"].status.$post({ json: { taskIds: [taskId] } }),
+  );
+  return data.tasks[0] ?? null;
+}
+
+export async function cancelMarketingToolTask(taskId: string) {
+  const data = await unwrap(
+    api.api["generation-tasks"].cancel.$post({ json: { taskIds: [taskId] } }),
+  );
+  return data.tasks.find((task) => task.id === taskId) ?? null;
+}
+
+export async function continueMarketingToolTask(taskId: string, mediaId: string) {
+  return unwrap(
+    api.api["marketing-tools"].continue.$post({
+      json: { taskId, mediaId },
+    }),
+  );
+}
+
+export async function getMarketingLayerizeOffer() {
+  return unwrap(api.api["marketing-tools"].layerize.offer.$get());
+}
+
+export async function runMarketingLayerize(imageUrl: string) {
+  return requireMarketingToolTask(
+    await unwrap(
+      api.api["marketing-tools"].layerize.$post(
+        {
+          json: {
+            imageUrl,
+            mode: "fast",
+            toolSlug: "seedream-5-pro-layerize",
+          },
+        },
+        { headers: await generationCommandHeaders({ requireClearance: true }) },
+      ),
+    ),
+  );
+}
+
+export function getMarketingLayerResults(task: { results?: GenerationTaskResult[] | null } | null) {
+  return (task?.results ?? [])
+    .flatMap((result) => {
+      const metadata = result.layerMetadata;
+      if (result.mediaType !== "image" || !metadata) return [];
+      return [
+        {
+          description: metadata.description,
+          height: result.height,
+          index: metadata.layerIndex,
+          name: metadata.name,
+          type: metadata.layerType,
+          url: result.url,
+          width: result.width,
+        },
+      ];
+    })
+    .sort((left, right) => left.index - right.index);
+}
+
+type GeneratedMarketingToolTask = Awaited<ReturnType<typeof generateMarketingToolImage>>["task"];
+type PolledMarketingToolTask = NonNullable<Awaited<ReturnType<typeof getMarketingToolTask>>>;
+
+export type MarketingToolTask = GeneratedMarketingToolTask | PolledMarketingToolTask;

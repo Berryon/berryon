@@ -13,6 +13,7 @@ build
 .next
 .turbo
 .astro
+.react-router
 
 # Logs
 logs

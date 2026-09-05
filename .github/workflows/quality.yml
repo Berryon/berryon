@@ -41,3 +41,5 @@ jobs:
           cache: pnpm
       - run: corepack pnpm@9.15.0 install --frozen-lockfile
       - run: corepack pnpm@9.15.0 quality
+      - run: corepack pnpm@9.15.0 --filter @repo/web build
+      - run: corepack pnpm@9.15.0 check:domain-artifacts

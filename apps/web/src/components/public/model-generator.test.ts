@@ -1,0 +1,332 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
+
+type Value = any;
+const code = ts.transpileModule(
+  readFileSync(new URL("./model-generator.tsx", import.meta.url), "utf8"),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
+).outputText;
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
+  return { promise, resolve, reject };
+}
+
+class TestApiError extends Error {
+  code: string;
+
+  constructor(code: string) {
+    super(code);
+    this.code = code;
+  }
+}
+
+function harness(signedIn = false) {
+  const slots: Value[] = [];
+  let cursor = 0;
+  let dirty = false;
+  let tree: Value;
+  const effects: (() => void)[] = [];
+  const storage = new Map<string, string>();
+  const events: string[] = [];
+  const generate = deferred<Value>();
+  const refetch = deferred<Value>();
+  const state = { signedIn, continueError: false };
+  const prompt = {
+    aspectRatio: "1:1",
+    category: ["product-photography"],
+    description: "A prompt",
+    prompt: "Make a product image",
+    slug: "product",
+    suggestedParams: { aspectRatio: "1:1" },
+    title: "Product",
+  };
+  const page = {
+    bestFor: ["Product scenes"],
+    description: "A model",
+    limits: [],
+    modelId: "gpt-image-2",
+    referenceLinks: [],
+    relatedPrompts: [prompt.slug],
+    relatedTools: [],
+    route: "/models/gpt-image-2",
+    seo: { description: "A model", title: "A model" },
+    slug: "gpt-image-2",
+    title: "GPT Image 2",
+  };
+  const task = {
+    id: "task-1",
+    results: [{ mediaId: "media-1", mediaType: "image", url: "https://cdn.test/result.png" }],
+    status: "succeeded",
+  };
+  const hooks = {
+    useCallback(callback: Value, deps: Value[]) {
+      const index = cursor++;
+      if (!slots[index] || deps.some((dep, i) => !Object.is(dep, slots[index].deps[i]))) {
+        slots[index] = { callback, deps };
+      }
+      return slots[index].callback;
+    },
+    useEffect(callback: Value, deps: Value[]) {
+      const index = cursor++;
+      const previous = slots[index];
+      if (previous && deps.every((dep, i) => Object.is(dep, previous.deps[i]))) return;
+      slots[index] = { deps };
+      effects.push(() => {
+        previous?.cleanup?.();
+        slots[index].cleanup = callback();
+      });
+    },
+    useMemo(factory: Value, deps: Value[]) {
+      const index = cursor++;
+      if (!slots[index] || deps.some((dep, i) => !Object.is(dep, slots[index].deps[i]))) {
+        slots[index] = { deps, value: factory() };
+      }
+      return slots[index].value;
+    },
+    useRef(initial: Value) {
+      const index = cursor++;
+      slots[index] ??= { current: initial };
+      return slots[index];
+    },
+    useState(initial: Value) {
+      const index = cursor++;
+      slots[index] ??= { value: initial };
+      return [
+        slots[index].value,
+        (value: Value) => {
+          const nextValue = typeof value === "function" ? value(slots[index].value) : value;
+          if (!Object.is(slots[index].value, nextValue)) {
+            slots[index].value = nextValue;
+            dirty = true;
+          }
+        },
+      ];
+    },
+  };
+  const exports: Value = {};
+  const jsx = (type: Value, props: Value) => ({ type, props });
+  const client = {
+    continueMarketingToolTask: async () => {
+      if (state.continueError) throw new TestApiError("UNAUTHORIZED");
+      return { canvasUrl: "/app" };
+    },
+    estimateMarketingToolImageCredits: () => 4,
+    generateMarketingToolImage: () => generate.promise,
+    getMarketingToolTask: async () => null,
+  };
+
+  runInNewContext(code, {
+    crypto: { randomUUID: () => "pending-token" },
+    exports,
+    require(name: string) {
+      if (name === "react") return hooks;
+      if (name === "react/jsx-runtime") return { Fragment: "Fragment", jsx, jsxs: jsx };
+      if (name === "@/lib/api") return { ApiError: TestApiError };
+      if (name === "@/lib/auth-client") {
+        return {
+          useSession: () => ({
+            data: state.signedIn ? { user: { id: "user-1" } } : null,
+            isPending: false,
+            refetch: () => refetch.promise,
+          }),
+        };
+      }
+      if (name === "@/lib/marketing-tool-client") return client;
+      if (name === "@/lib/poll-task") return { pollTask: () => () => {} };
+      if (name.endsWith("/MarketingAuthModal")) return { MarketingAuthModal: "MarketingAuthModal" };
+      if (name.endsWith("/MarketingToolPromptVariables")) {
+        return { MarketingToolPromptVariables: "MarketingToolPromptVariables" };
+      }
+      if (name.endsWith("/MarketingToolResultPanel")) {
+        return { MarketingToolResultPanel: "MarketingToolResultPanel" };
+      }
+      if (name.endsWith("/marketing-model-generator-copy")) {
+        return {
+          modelGeneratorCopy: {
+            en: {
+              aspectRatio: "Aspect ratio",
+              console: "Model generator",
+              credits: "Estimated credits",
+              examples: "Prompt examples",
+              generate: "Generate",
+              prompt: "Prompt",
+              signIn: "Sign in to generate",
+            },
+          },
+        };
+      }
+      if (name.endsWith("/useMarketingToolAnalytics")) {
+        return {
+          useMarketingToolAnalytics: () => ({
+            trackMarketingToolEvent: (eventName: string) => events.push(eventName),
+            trackResultReady: (nextTask: Value) => {
+              if (nextTask.status === "succeeded") events.push("marketing_tool_generate_result");
+            },
+          }),
+        };
+      }
+      if (name.endsWith("/useMarketingToolPrompts")) {
+        return {
+          useMarketingToolPrompts: () => ({
+            availablePrompts: [prompt],
+            draftKey: "draft",
+            hydrated: true,
+            prompt: prompt.prompt,
+            selectPrompt: () => prompt,
+            selectedPrompt: prompt,
+            selectedPromptKey: "selected",
+            selectedPromptSlug: prompt.slug,
+            setPrompt: () => {},
+          }),
+        };
+      }
+      if (name.endsWith("/i18n")) return { getLocalizedPath: (route: string) => route };
+      if (name.endsWith("/components")) {
+        return {
+          componentCopy: {
+            en: {
+              marketingToolRunner: {
+                auth: {},
+                errors: {
+                  generationFailed: "Generation failed",
+                  openCanvasFailed: "Could not open canvas",
+                  refreshFailed: "Could not refresh",
+                  startFailed: "Could not start",
+                },
+                fillVariablesToGenerate: "Fill variables",
+                promptVariables: {},
+              },
+            },
+          },
+        };
+      }
+      if (name.endsWith("/marketing-tools-api")) {
+        return {
+          consumePendingMarketingGeneration: (key: string, options: Value) => {
+            if (!options.ready) return false;
+            const token = storage.get(key);
+            storage.delete(key);
+            return options.canSubmit && token === options.expectedToken;
+          },
+          getPrimaryImageResult: (nextTask: Value) => nextTask?.results?.[0] ?? null,
+          getTaskAspectRatio: () => "1:1",
+          readStorage: (key: string) => storage.get(key) ?? null,
+          removeStorage: (key: string) => storage.delete(key),
+          storageKey: (slug: string, suffix: string) => `${slug}:${suffix}`,
+          toCssAspectRatio: (ratio: string) => ratio,
+          writeStorage: (key: string, value: string) => storage.set(key, value),
+        };
+      }
+      if (name.endsWith("/prompt-quality")) return { extractPromptVariables: () => [] };
+      return {};
+    },
+  });
+
+  const render = () => {
+    let iterations = 0;
+    do {
+      assert.ok(iterations++ < 30, "render loop");
+      dirty = false;
+      cursor = 0;
+      tree = exports.ModelGenerator({
+        locale: "en",
+        page,
+        prompts: [prompt],
+        supportedAspectRatios: ["1:1"],
+      });
+      for (const effect of effects.splice(0)) effect();
+    } while (dirty);
+  };
+  function find(type: string, node = tree): Value {
+    if (!node || typeof node !== "object") return null;
+    if (node.type === type) return node.props;
+    for (const child of [node.props?.children].flat(Number.POSITIVE_INFINITY)) {
+      const result = find(type, child ?? null);
+      if (result) return result;
+    }
+    return null;
+  }
+  render();
+  return {
+    events,
+    find,
+    generate,
+    refetch,
+    render,
+    state,
+    storage,
+    task,
+    async settle() {
+      for (let i = 0; i < 12; i++) {
+        await Promise.resolve();
+        render();
+      }
+    },
+  };
+}
+
+test("authentication uses a matching token and successful modal close does not cancel generation", async () => {
+  const h = harness();
+  h.find("button").onClick();
+  h.render();
+  const modal = h.find("MarketingAuthModal");
+  assert.equal(h.storage.get("gpt-image-2:pending-generate"), "pending-token");
+
+  const authenticated = modal.onAuthenticated();
+  h.state.signedIn = true;
+  h.render();
+  assert.equal(h.events.includes("marketing_tool_generate_submit"), false);
+
+  h.refetch.resolve({});
+  await authenticated;
+  h.find("MarketingAuthModal").onOpenChange(false);
+  h.render();
+  assert.equal(h.events.includes("marketing_tool_generate_submit"), true);
+  assert.equal(h.storage.has("gpt-image-2:pending-generate"), false);
+
+  h.generate.resolve({ task: h.task });
+  await h.settle();
+  assert.equal(h.events.includes("marketing_tool_generate_accepted"), true);
+  assert.equal(h.events.includes("marketing_tool_generate_result"), true);
+});
+
+test("closing during authentication cancels generation intent and continuation auth stays separate", async () => {
+  const h = harness();
+  h.find("button").onClick();
+  h.render();
+  const modal = h.find("MarketingAuthModal");
+  const authenticated = modal.onAuthenticated();
+  modal.onOpenChange(false);
+  h.render();
+  assert.equal(h.storage.has("gpt-image-2:pending-generate"), false);
+  h.state.signedIn = true;
+  h.refetch.resolve({});
+  await authenticated;
+  await h.settle();
+  assert.equal(h.events.includes("marketing_tool_generate_submit"), false);
+
+  const signedIn = harness(true);
+  signedIn.state.continueError = true;
+  signedIn.generate.resolve({ task: signedIn.task });
+  signedIn.find("button").onClick();
+  await signedIn.settle();
+  signedIn.state.signedIn = false;
+  signedIn.render();
+  await signedIn.find("MarketingToolResultPanel").onContinue();
+  await signedIn.settle();
+  assert.equal(signedIn.find("MarketingAuthModal").open, true);
+  assert.equal(signedIn.storage.has("gpt-image-2:pending-generate"), false);
+  assert.equal(
+    signedIn.events.filter((event) => event === "marketing_tool_generate_submit").length,
+    1,
+  );
+});

@@ -10,7 +10,7 @@ export function PublicLayout() {
         <div className="absolute right-0 top-24 h-80 w-80 translate-x-1/3 rounded-full bg-white/4 blur-[120px]" />
       </div>
       <PublicHeader />
-      <main className="relative pt-16">
+      <main className="relative">
         <Outlet />
       </main>
       <div className="relative">

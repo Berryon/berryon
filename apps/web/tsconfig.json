@@ -16,6 +16,7 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
+    "rootDirs": [".", "./.react-router/types"],
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
@@ -24,5 +25,5 @@
       "@repo/api/client": ["../../apps/api/src/client.ts"]
     }
   },
-  "include": ["src"]
+  "include": [".react-router/types/**/*", "src", "marketing"]
 }

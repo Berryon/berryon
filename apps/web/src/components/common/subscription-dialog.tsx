@@ -115,10 +115,10 @@ export function SubscriptionPricingContent({
 
   return (
     <div
-      className="overflow-hidden rounded-2xl border border-white/10 bg-[#050506] text-foreground"
+      className="subscription-pricing dark overflow-hidden rounded-2xl border border-[var(--subscription-border,rgb(255_255_255/0.1))] bg-[var(--subscription-background,#050506)] text-foreground"
       style={{
         background:
-          "linear-gradient(180deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0.012) 24%, rgba(5,5,6,1) 58%), #050506",
+          "var(--subscription-background, linear-gradient(180deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0.012) 24%, rgba(5,5,6,1) 58%), #050506)",
       }}
     >
       <div className="space-y-8 px-5 pt-5 pb-6 sm:px-8 sm:pt-6 lg:px-10">
@@ -143,12 +143,14 @@ export function SubscriptionPricingContent({
         <SubscriptionFaq />
       </div>
 
-      <footer className="flex flex-col gap-3 border-t border-white/10 bg-black/20 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
-        <p className="text-xs leading-relaxed text-foreground/50">{t("subscription.footerNote")}</p>
+      <footer className="flex flex-col gap-3 border-t border-[var(--subscription-border,rgb(255_255_255/0.1))] bg-[var(--subscription-subtle,rgb(0_0_0/0.2))] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
+        <p className="text-xs leading-relaxed text-[color:var(--subscription-muted,hsl(var(--foreground)/0.5))]">
+          {t("subscription.footerNote")}
+        </p>
         <button
           type="button"
           onClick={onOpenRecharge}
-          className="inline-flex min-h-9 items-center justify-center px-1 text-sm font-medium text-blue-400 underline decoration-blue-400/55 underline-offset-4 transition-colors hover:text-blue-300 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-9 items-center justify-center px-1 text-sm font-medium text-[color:var(--subscription-link,var(--color-blue-400))] underline decoration-[var(--subscription-link,color-mix(in_oklab,var(--color-blue-400)_55%,transparent))] underline-offset-4 transition-colors hover:text-[color:var(--subscription-link-hover,var(--color-blue-300))] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           {t("subscription.topUpCta")}
         </button>
@@ -169,12 +171,14 @@ function SectionHeading({
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
+        <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[color:var(--subscription-muted,rgb(255_255_255/0.45))]">
           {eyebrow}
         </div>
         <h2 className="mt-1 text-xl font-semibold tracking-tight text-foreground">{title}</h2>
       </div>
-      <p className="max-w-xl text-sm leading-6 text-foreground/60">{subtitle}</p>
+      <p className="max-w-xl text-sm leading-6 text-[color:var(--subscription-muted,hsl(var(--foreground)/0.6))]">
+        {subtitle}
+      </p>
     </div>
   );
 }

@@ -1,0 +1,126 @@
+import { koHomeHero } from "./home-hero";
+
+export const koPageCopy = {
+  home: {
+    seo: {
+      title: "Berryon | 이미지와 영상을 위한 AI 크리에이티브 캔버스",
+      description:
+        "AI 이미지, 영상, 제품 사진, 광고, 비주얼 시스템을 Berryon의 무한 크리에이티브 캔버스에서 실제 결과물로 만드세요.",
+    },
+    hero: koHomeHero,
+    faqTitle: "시작하기 전에.",
+    faqs: [
+      {
+        question: "Berryon은 무엇에 쓰나요?",
+        answer:
+          "Berryon은 이미지와 영상 방향을 한 작업 공간에서 생성, 비교, 편집, 정리하는 AI 크리에이티브 캔버스입니다.",
+      },
+      {
+        question: "어떤 Berryon 페이지에서 시작하면 좋나요?",
+        answer:
+          "구조화된 이미지는 GPT Image 2, 빠른 이미지 방향 테스트는 Nano Banana 2, 모션 테스트는 Seedance 2.0, 재사용 가능한 브리프는 프롬프트 라이브러리에서 시작하세요.",
+      },
+      {
+        question: "브라우저에서만 실행되는 이미지 도구도 있나요?",
+        answer:
+          "있습니다. 배치 자르기, 리사이즈, 압축, 형식 변환, 메타데이터 제거, 이미지 분할을 업로드 없이 처리할 수 있습니다.",
+      },
+    ],
+  },
+  pricing: {
+    seo: {
+      title: "Berryon 가격 | 구독 플랜과 AI 크리에이티브 크레딧",
+      description:
+        "이미지, 영상, 크리에이티브 캔버스 작업을 위한 Berryon Starter, Pro 구독과 종량제 크레딧을 비교하세요.",
+    },
+    jsonLdName: "Berryon 플랜과 크레딧",
+    jsonLdDescription:
+      "AI 이미지, 영상, 크리에이티브 캔버스 작업을 위한 Berryon 구독과 종량제 크레딧.",
+    eyebrow: "플랜 및 크레딧",
+    title: "가격",
+    body: "꾸준한 제작에는 월간 구독을, 추가 용량이 필요할 때는 만료 없는 크레딧을 선택하세요. 결제는 Berryon 앱 안에서 안전하게 처리됩니다.",
+    subscriptionTitle: "구독 플랜",
+    subscriptionDescription:
+      "Starter는 낮은 부담으로 시작하고, Pro는 월간 크레딧과 저장 공간, 동시 작업을 세 단계로 확장합니다.",
+    subscriptionCta: "앱에서 플랜 선택",
+    monthlyCredits: "월간 크레딧",
+    monthlyBilling: "월간 결제",
+    annualBilling: "연간 결제",
+    perMonth: "/월",
+    enterpriseName: "Enterprise",
+    enterpriseDescription: "제작 팀을 위한 맞춤 크레딧, 온보딩 및 지원.",
+    enterpriseCta: "문의하기",
+    creditTitle: "종량제 크레딧",
+    creditDescription:
+      "추가 용량이 필요할 때 사용하는 만료 없는 충전입니다. 구독 혜택은 변경되지 않습니다.",
+    buyCta: "앱에서 크레딧 구매",
+    openCanvas: "캔버스 열기",
+    popular: "인기",
+    earlyBird: "베타 얼리버드 · 20% 할인",
+    credits: "크레딧",
+    bonus: "보너스",
+    baseline: "기준",
+    expiry: "만료",
+    neverExpires: "만료 없음",
+    packages: {
+      starter: { name: "Starter Pack", description: "플랫폼을 가볍게 시험하기 좋은 첫 구매" },
+      professional: { name: "Standard Pack", description: "반복 사용에 균형 잡힌 팩" },
+      enterprise: { name: "Power Pack", description: "많이 사용하는 크리에이터를 위한 대용량 팩" },
+    },
+    howEyebrow: "하나의 가격 데이터",
+    howTitle: "여기서 비교하고 앱에서 결제하세요.",
+    notes: [
+      "가격과 크레딧 수량은 앱과 동일한 공유 설정에서 표시됩니다.",
+      "구독과 크레딧 결제는 제품 앱 안에서만 처리됩니다.",
+      "생성 작업 전에 앱에서 모델별 비용을 확인할 수 있습니다.",
+    ],
+  },
+  changelog: {
+    seo: {
+      title: "Berryon 업데이트 | 제품 개선과 모델 출시",
+      description:
+        "Berryon의 최신 AI 크리에이티브 캔버스 업데이트, 모델 출시, 이미지 도구, 영상 기능, 제품 개선을 확인하세요.",
+    },
+    jsonLdName: "Berryon 업데이트",
+    jsonLdDescription: "Berryon AI 크리에이티브 캔버스의 제품 업데이트와 모델 출시.",
+    eyebrow: "제품 업데이트",
+    title: "새로운 소식",
+    body: "Berryon AI 크리에이티브 캔버스의 제품 업데이트, 모델 출시, 유틸리티 도구, 제품 변경입니다.",
+    cta: "캔버스 열기",
+    empty: "아직 업데이트가 없습니다. 나중에 다시 확인하세요.",
+    permalinkLabel: "{version} 업데이트 링크 복사",
+    permalinkCopied: "링크가 복사되었습니다",
+  },
+  imageTools: {
+    seo: {
+      title: "무료 이미지 도구: 긴 이미지 자르기와 형식 변환 | Berryon",
+      description:
+        "Berryon 크리에이티브 캔버스로 이동하기 전에 브라우저에서 긴 이미지를 나누고 컷 라인을 추가하며 PNG, JPG, WebP 파일을 변환하세요.",
+    },
+    eyebrow: "무료 이미지 도구",
+    title: "긴 이미지 자르기와 형식 변환",
+    body: "이미지를 브라우저에서 로컬로 처리하세요. 긴 스크린샷을 깔끔한 조각으로 나누고 수동 컷 라인을 추가하거나 PNG, JPG, WebP 사이에서 변환할 수 있습니다.",
+    asideEyebrow: "로컬 우선",
+    rows: [
+      ["파일", "브라우저에 유지"],
+      ["출력", "PNG, JPG, WebP"],
+      ["다음 단계", "캔버스 열기"],
+    ],
+  },
+  prompts: {
+    index: {
+      seoTitle: "AI 이미지 프롬프트 라이브러리 | Berryon",
+      seoDescription:
+        "Berryon의 AI 크리에이티브 캔버스를 위한 제품 사진, 인포그래픽, 광고 크리에이티브, 영상 프롬프트를 살펴보세요.",
+      eyebrow: "프롬프트 라이브러리",
+      title: "비주얼 반복을 위한 프롬프트 시스템.",
+      body: "제품 사진, 캠페인 보드, 인포그래픽, 모션 테스트의 구조화된 출발점으로 사용하세요. 각 프롬프트는 고립된 결과 하나가 아니라 Berryon에서 열리도록 설계되어 있습니다.",
+      browseCta: "프롬프트 라이브러리 보기",
+      categories: "카테고리",
+      all: "전체",
+      showingAll: "전체 표시",
+      showing: "표시 중",
+      prompts: "개 프롬프트",
+    },
+  },
+} as const;

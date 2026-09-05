@@ -51,9 +51,9 @@ test("Google One Tap prompt mounts inside the SPA shell", () => {
   assert.match(appSource, /<GoogleOneTapPrompt \/>[\s\S]*<CheckoutReturnHandler \/>/);
 });
 
-test("app pricing uses content chrome instead of public marketing chrome", () => {
+test("public pricing stays outside the SPA router", () => {
   assert.match(appSource, /import \{ ContentLayout \} from "\.\/layouts\/content-layout";/);
-  assert.match(appSource, /<Route element=\{<ContentLayout \/>\}>[\s\S]*path=\{ROUTES\.PRICING\}/);
+  assert.doesNotMatch(appSource, /path=\{ROUTES\.PRICING\}/);
   assert.doesNotMatch(appSource, /path=\{ROUTES\.CHANGELOG\}/);
   assert.doesNotMatch(appSource, /path=\{ROUTES\.IMAGE_TOOLS\}/);
   assert.doesNotMatch(appSource, /path=\{ROUTES\.PRIVACY\}/);
@@ -74,7 +74,6 @@ test("remaining app and content pages are lazy-loaded", () => {
     appSource,
     /const CanvasNewPage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/canvas\/new"\)/,
   );
-  assert.match(appSource, /const PricingPage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/pricing"\)/);
   assert.match(
     appSource,
     /const ExplorePage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/explore\/index"\)/,
@@ -88,6 +87,7 @@ test("remaining app and content pages are lazy-loaded", () => {
   assert.doesNotMatch(appSource, /import\("\.\/pages\/image-tools"\)/);
   assert.doesNotMatch(appSource, /import\("\.\/pages\/legal"\)/);
   assert.doesNotMatch(appSource, /import \{ PrivacyPage, TermsPage \} from "\.\/pages\/legal";/);
+  assert.doesNotMatch(appSource, /import\("\.\/pages\/pricing"\)/);
   assert.doesNotMatch(appSource, /import \{ PricingPage \} from "\.\/pages\/pricing";/);
 });
 

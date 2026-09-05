@@ -31,14 +31,14 @@ export function SubscriptionFaq() {
     <section className="space-y-4" aria-label={t("subscription.faq.title")}>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[color:var(--subscription-muted,rgb(255_255_255/0.45))]">
             {t("subscription.faq.eyebrow")}
           </div>
           <h2 className="mt-1 text-xl font-semibold tracking-tight text-foreground">
             {t("subscription.faq.title")}
           </h2>
         </div>
-        <p className="max-w-xl text-sm leading-6 text-foreground/60">
+        <p className="max-w-xl text-sm leading-6 text-[color:var(--subscription-muted,hsl(var(--foreground)/0.6))]">
           {t("subscription.faq.subtitle")}
         </p>
       </div>
@@ -46,14 +46,18 @@ export function SubscriptionFaq() {
       <Accordion
         type="single"
         collapsible
-        className="overflow-hidden rounded-2xl border border-white/10 bg-[#09090a]"
+        className="overflow-hidden rounded-2xl border border-[var(--subscription-border,rgb(255_255_255/0.1))] bg-[var(--subscription-surface,#09090a)]"
       >
         {FAQ_KEYS.map((key) => (
-          <AccordionItem key={key} value={key} className="border-white/10 px-1">
-            <AccordionTrigger className="px-4 py-4 text-left text-sm font-medium text-foreground hover:no-underline data-[state=open]:bg-white/3">
+          <AccordionItem
+            key={key}
+            value={key}
+            className="border-[var(--subscription-border,rgb(255_255_255/0.1))] px-1"
+          >
+            <AccordionTrigger className="px-4 py-4 text-left text-sm font-medium text-foreground hover:no-underline data-[state=open]:bg-[var(--subscription-subtle,rgb(255_255_255/0.03))]">
               {t(`subscription.faq.items.${key}.question`)}
             </AccordionTrigger>
-            <AccordionContent className="px-4 pb-4 text-sm leading-6 text-foreground/60">
+            <AccordionContent className="px-4 pb-4 text-sm leading-6 text-[color:var(--subscription-muted,hsl(var(--foreground)/0.6))]">
               {t(`subscription.faq.items.${key}.answer`, ACTIVE_TASK_LIMITS)}
             </AccordionContent>
           </AccordionItem>
