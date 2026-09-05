@@ -29,6 +29,11 @@ export const publicRouteEntries = [
     path: "ai-watermark-remover",
     module: "pages/public/ai-watermark-remover.tsx",
   },
+  {
+    id: "ai-vintage-poster-maker",
+    path: "ai-vintage-poster-maker",
+    module: "pages/public/ai-vintage-poster-maker.tsx",
+  },
   { id: "changelog", path: "changelog", module: "pages/public/changelog.tsx" },
   {
     id: "clumsy-scribble-generator",

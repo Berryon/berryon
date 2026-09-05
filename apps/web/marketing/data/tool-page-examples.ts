@@ -315,6 +315,146 @@ const sections: Record<string, RawExampleSection> = {
       },
     ],
   },
+  "ai-vintage-poster-maker": {
+    eyebrow: {
+      en: "PHOTO TO VINTAGE POSTER",
+      "zh-CN": "照片转复古海报",
+      ja: "写真からヴィンテージポスターへ",
+      ko: "사진을 빈티지 포스터로",
+    },
+    title: {
+      en: "Keep the subject. Change the visual language.",
+      "zh-CN": "保留主体，重做整套视觉语言。",
+      ja: "被写体を残し、ビジュアル言語を変える。",
+      ko: "피사체는 유지하고 시각 언어를 바꾸세요.",
+    },
+    body: {
+      en: "Each pair keeps the source photo visible, then shows the generated print beside it. Portrait, fashion, sport, food, travel, and still life make the range clear—without framed mockups.",
+      "zh-CN":
+        "每一组都保留源照片，再并排展示生成后的印刷海报。人像、穿搭、运动、食物、旅行和静物共同说明适用范围，不使用装裱样机。",
+      ja: "各例で元写真を残し、生成した印刷ポスターを並べて比較します。人物、ファッション、スポーツ、フード、旅行、静物まで、額装モックアップなしで幅を示します。",
+      ko: "각 사례는 원본 사진을 유지하고 생성된 인쇄 포스터를 나란히 보여줍니다. 인물, 패션, 스포츠, 음식, 여행, 정물까지 액자 목업 없이 활용 범위를 확인할 수 있습니다.",
+    },
+    beforeLabel: { en: "PHOTO", "zh-CN": "原始照片", ja: "元の写真", ko: "원본 사진" },
+    afterLabel: {
+      en: "VINTAGE PRINT",
+      "zh-CN": "复古印刷海报",
+      ja: "ヴィンテージ印刷",
+      ko: "빈티지 인쇄",
+    },
+    examples: [
+      {
+        title: {
+          en: "Tomato still life to offset poster",
+          "zh-CN": "番茄静物转胶印海报",
+          ja: "トマトの静物写真をオフセットポスターに",
+          ko: "토마토 정물을 오프셋 포스터로",
+        },
+        note: {
+          en: "The plate and tomato arrangement stay recognizable while the photograph is rebuilt with four-color shapes, coarse dots, uneven ink, and one strong headline.",
+          "zh-CN":
+            "盘子与番茄的排列仍然能被认出，但照片被重构成四色块、粗网点、不均匀墨色和一个明确标题。",
+          ja: "皿とトマトの配置を認識できるまま、4 色の形、粗い網点、インクのムラ、ひとつの強い見出しで再構成しています。",
+          ko: "접시와 토마토 배치는 알아볼 수 있게 유지하면서 네 가지 색상, 거친 망점, 고르지 않은 잉크, 하나의 강한 제목으로 재구성했습니다.",
+        },
+        beforeSrc: "/vintage-poster/tomato-original.webp",
+        beforeAlt: "Natural-light photograph of heirloom tomatoes on a ceramic plate",
+        afterSrc: "/vintage-poster/tomato-after.webp",
+        afterAlt: "Tomato still life transformed into a mid-century offset print poster",
+      },
+      {
+        title: {
+          en: "Musician portrait to concert poster",
+          "zh-CN": "音乐人肖像转演出海报",
+          ja: "ミュージシャンの肖像をライブポスターに",
+          ko: "뮤지션 인물을 공연 포스터로",
+        },
+        note: {
+          en: "The face, short hair, black shirt, and direct gaze remain recognizable while four inks and coarse halftone turn the portrait into a live-session print.",
+          "zh-CN":
+            "面孔、短发、黑色上衣和直视镜头的神态都被保留，再用四色油墨和粗网点重构成演出印刷海报。",
+          ja: "顔、短い髪、黒いシャツ、正面を見つめる表情を保ち、4 色インクと粗い網点でライブ告知の印刷物に再構成します。",
+          ko: "얼굴, 짧은 머리, 검은 셔츠와 정면 시선을 유지하면서 네 가지 잉크와 거친 망점으로 공연 인쇄물로 재구성합니다.",
+        },
+        beforeSrc: "/vintage-poster/portrait-original.webp",
+        beforeAlt: "Natural studio portrait of an East Asian female musician",
+        afterSrc: "/vintage-poster/portrait-after.webp",
+        afterAlt: "Musician portrait transformed into a limited-ink concert poster",
+      },
+      {
+        title: {
+          en: "Street style to editorial poster",
+          "zh-CN": "街头穿搭转编辑海报",
+          ja: "ストリートスナップをエディトリアルポスターに",
+          ko: "스트리트 패션을 에디토리얼 포스터로",
+        },
+        note: {
+          en: "The natural walking pose and cobalt jacket stay intact while the overpass becomes a restrained blue-and-red fashion print.",
+          "zh-CN": "自然步态和钴蓝外套保持不变，天桥场景则被重构成克制的蓝红双色时装印刷画。",
+          ja: "自然な歩き姿とコバルトブルーのジャケットを残し、歩道橋を抑制の効いた青と赤のファッション印刷に変えます。",
+          ko: "자연스러운 걸음과 코발트색 재킷은 유지하고 육교 장면은 절제된 파랑과 빨강의 패션 인쇄물로 바꿉니다.",
+        },
+        beforeSrc: "/vintage-poster/city-walk-original.webp",
+        beforeAlt: "Full-body urban fashion photograph on a concrete overpass",
+        afterSrc: "/vintage-poster/city-walk-after.webp",
+        afterAlt: "Urban fashion photograph transformed into a vintage editorial poster",
+      },
+      {
+        title: {
+          en: "Running photo to sports campaign",
+          "zh-CN": "跑步照片转运动海报",
+          ja: "ランニング写真をスポーツ広告に",
+          ko: "러닝 사진을 스포츠 캠페인으로",
+        },
+        note: {
+          en: "The runner, low camera angle, stadium steps, and shoe construction remain believable while graphic strokes add campaign energy.",
+          "zh-CN": "人物、低机位、看台台阶和跑鞋结构仍然可信，再以图形笔触增加运动广告的张力。",
+          ja: "ランナー、ローアングル、スタジアムの階段、シューズの構造を自然に保ち、グラフィックなストロークで広告の勢いを加えます。",
+          ko: "러너, 로우 앵글, 경기장 계단과 러닝화 구조를 자연스럽게 유지하고 그래픽 스트로크로 캠페인의 에너지를 더합니다.",
+        },
+        beforeSrc: "/vintage-poster/running-original.webp",
+        beforeAlt: "Low-angle photograph of an East Asian woman running stadium steps",
+        afterSrc: "/vintage-poster/running-after.webp",
+        afterAlt: "Running photograph transformed into a halftone athletic poster",
+      },
+      {
+        title: {
+          en: "Café still life to menu poster",
+          "zh-CN": "咖啡静物转咖啡馆海报",
+          ja: "カフェの静物写真をメニューポスターに",
+          ko: "카페 정물을 메뉴 포스터로",
+        },
+        note: {
+          en: "Iced coffee, citrus pastry, crumbs, and window shadows keep their arrangement while warm offset colors make a finished café graphic.",
+          "zh-CN": "冰咖啡、柑橘挞、碎屑和窗边阴影维持原有关系，再用暖色胶印语言完成咖啡馆海报。",
+          ja: "アイスコーヒー、柑橘のタルト、パンくず、窓辺の影の配置を保ち、暖色のオフセット印刷で完成したカフェグラフィックにします。",
+          ko: "아이스커피, 시트러스 타르트, 부스러기와 창가 그림자의 배치를 유지하면서 따뜻한 오프셋 색감의 카페 그래픽으로 완성합니다.",
+        },
+        beforeSrc: "/vintage-poster/coffee-original.webp",
+        beforeAlt: "Natural window-light photograph of iced coffee and a citrus pastry",
+        afterSrc: "/vintage-poster/coffee-after.webp",
+        afterAlt: "Coffee and pastry still life transformed into a mid-century café poster",
+      },
+      {
+        title: {
+          en: "Coastal street to travel poster",
+          "zh-CN": "海滨街景转旅行海报",
+          ja: "海辺の街並みを旅行ポスターに",
+          ko: "해안 거리 사진을 여행 포스터로",
+        },
+        note: {
+          en: "The descending street, utility lines, bus, pedestrians, and sea remain in place while the photograph becomes a restrained travel lithograph.",
+          "zh-CN": "下坡街道、电线、巴士、行人和海面的位置都被保留，照片则转化成克制的旅行石版画。",
+          ja: "坂道、電線、バス、歩行者、海の位置を保ったまま、写真を抑制の効いた旅行リトグラフに変換します。",
+          ko: "내리막길, 전선, 버스, 보행자와 바다의 위치를 유지한 채 사진을 절제된 여행 석판화로 바꿉니다.",
+        },
+        beforeSrc: "/vintage-poster/coastal-original.webp",
+        beforeAlt: "Natural travel photograph of a coastal street descending toward the sea",
+        afterSrc: "/vintage-poster/coastal-after.webp",
+        afterAlt: "Coastal street photograph transformed into a vintage travel poster",
+      },
+    ],
+  },
   "cut-paper-collage-maker": {
     eyebrow: { en: "CUT PAPER COLLAGE EXAMPLES", "zh-CN": "极简解构拼贴示例" },
     title: {

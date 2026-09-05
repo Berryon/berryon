@@ -18,6 +18,7 @@ export function ToolExampleSections({
   const gallery = getToolPageGallerySection(page.slug, locale);
   const isBackgroundRemover = page.slug === "ai-background-remover";
   const isStackedComparison = page.slug === "cut-paper-collage-maker";
+  const hasMultipleComparisonRows = (section?.examples.length ?? 0) > 3;
   const sectionTestId = isBackgroundRemover
     ? "background-remover-examples"
     : "tool-example-sections";
@@ -125,9 +126,22 @@ export function ToolExampleSections({
               ))}
             </div>
           ) : (
-            <div className="grid border-border border-y divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
+            <div
+              className={
+                hasMultipleComparisonRows
+                  ? "grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+                  : "grid border-border border-y divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0"
+              }
+            >
               {section.examples.map((example, index) => (
-                <article className="overflow-hidden py-4 md:px-4" key={example.beforeSrc}>
+                <article
+                  className={
+                    hasMultipleComparisonRows
+                      ? "overflow-hidden rounded-2xl border border-border p-4"
+                      : "overflow-hidden py-4 md:px-4"
+                  }
+                  key={example.beforeSrc}
+                >
                   <ImageComparisonSlider
                     after={{
                       alt: example.afterAlt,

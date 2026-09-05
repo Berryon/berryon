@@ -12,7 +12,10 @@ import {
 import { getInternalToolPrompts } from "../../../marketing/data/internal-tool-prompts";
 import { componentCopy } from "../../../marketing/data/locales/components";
 import { getLogoStylePrompts } from "../../../marketing/data/logo-styles";
-import { getToolPageGallerySection } from "../../../marketing/data/tool-page-examples";
+import {
+  getToolPageExampleSection,
+  getToolPageGallerySection,
+} from "../../../marketing/data/tool-page-examples";
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
 import { createToolPageJsonLd } from "../../../marketing/lib/tool-page-json-ld";
 import { ImageComparisonSlider } from "./image-comparison-slider";
@@ -29,7 +32,9 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
   if (page.slug === "ai-logo-generator") prompts = getLogoStylePrompts();
   else if (internalPrompts.length) prompts = internalPrompts;
   const hasSeparateHero =
-    page.slug === "ai-character-sheet-generator" || page.slug === "cut-paper-collage-maker";
+    page.slug === "ai-character-sheet-generator" ||
+    page.slug === "ai-vintage-poster-maker" ||
+    page.slug === "cut-paper-collage-maker";
   const jsonLd = createToolPageJsonLd({
     locale,
     page,
@@ -117,6 +122,46 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
             <p className="mt-4 text-muted-foreground text-sm leading-6">{example.note}</p>
           </figcaption>
         </figure>
+      </section>
+    );
+  }
+  if (page.slug === "ai-vintage-poster-maker") {
+    const section = getToolPageExampleSection(page.slug, locale);
+    const example = section?.examples[0];
+    if (!section || !example) throw new Error("Vintage poster hero example is missing");
+    return (
+      <section
+        className="mx-auto grid w-full max-w-352 gap-10 px-4 py-10 md:px-6 md:py-16 lg:grid-cols-[1.08fr_0.92fr] lg:items-center"
+        data-testid="vintage-poster-hero"
+      >
+        <div className="order-2 border-border border-y py-4 lg:order-1">
+          <ImageComparisonSlider
+            before={{ src: example.beforeSrc, alt: example.beforeAlt, loading: "eager" }}
+            after={{ src: example.afterSrc, alt: example.afterAlt, loading: "eager" }}
+            beforeLabel={section.beforeLabel}
+            afterLabel={section.afterLabel}
+            ariaLabel={`${page.title}: ${section.beforeLabel} to ${section.afterLabel}`}
+            aspectRatio="4 / 3"
+            className="border border-border"
+          />
+        </div>
+        <div className="order-1 lg:order-2">
+          <span className={badgeClass}>{page.primaryKeyword}</span>
+          <h1 className="mt-5 max-w-3xl font-serif text-5xl leading-[0.9] tracking-[-0.055em] md:text-7xl">
+            {page.title}
+          </h1>
+          <p className="mt-6 max-w-2xl text-muted-foreground text-lg leading-8">
+            {page.description}
+          </p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Button asChild className={primaryButtonClass}>
+              <a href="#marketing-tool-runner">{copy.marketingToolRunner.generateResult}</a>
+            </Button>
+            <Button asChild variant="secondary" className={secondaryButtonClass}>
+              <a href="#ai-vintage-poster-maker-examples">{copy.toolHero.seeExamples}</a>
+            </Button>
+          </div>
+        </div>
       </section>
     );
   }

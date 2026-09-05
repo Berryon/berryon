@@ -9,6 +9,7 @@ export const inlineMarketingToolSlugs = [
   "ai-logo-generator",
   "ai-character-sheet-generator",
   "photo-to-cartoon",
+  "ai-vintage-poster-maker",
   "cut-paper-collage-maker",
 ] as const;
 
@@ -222,6 +223,46 @@ const rawToolPages = [
       description:
         "Turn real portraits into chibi avatars, retro comic panels, or handmade clay animation, then continue editing in Berryon's canvas.",
       canonicalPath: "/photo-to-cartoon",
+    },
+  },
+  {
+    slug: "ai-vintage-poster-maker",
+    route: "/ai-vintage-poster-maker",
+    title: "AI Vintage Poster Maker",
+    description:
+      "Upload a photo and turn it into a tactile retro print poster with limited inks, halftone texture, and editable poster direction.",
+    heroMode: "reference-redraw",
+    primaryKeyword: "vintage poster maker",
+    requiresReferenceImage: true,
+    relatedTools: ["cut-paper-collage-maker", "photo-to-cartoon", "ai-logo-generator"],
+    promptPresetIds: ["photo-to-vintage-poster"],
+    faqs: [
+      {
+        question: "How does the AI vintage poster maker work?",
+        answer:
+          "Upload a photo and generate one retro print interpretation before continuing in Berryon. The poster direction is applied automatically.",
+      },
+      {
+        question: "What photos work best for a vintage poster?",
+        answer:
+          "Use a clear photo with one strong subject and readable shapes. Still lifes, food, portraits, travel scenes, and products usually translate well.",
+      },
+      {
+        question: "Will the poster keep the original composition?",
+        answer:
+          "The prompt asks the model to preserve the main subject and recognizable arrangement, but illustration, typography, and print texture can change details.",
+      },
+      {
+        question: "Do I need to write a vintage poster prompt?",
+        answer:
+          "No. Berryon applies the poster direction automatically. Use only photos you own or have permission to edit.",
+      },
+    ],
+    seo: {
+      title: "AI Vintage Poster Maker – Turn Photos into Retro Posters | Berryon",
+      description:
+        "Upload a photo and turn it into a vintage poster with limited inks, halftone texture, and editable art direction. Generate the first result in Berryon.",
+      canonicalPath: "/ai-vintage-poster-maker",
     },
   },
   {

@@ -35,6 +35,22 @@ const rawInternalToolPrompts = {
       featured: false,
     },
   ],
+  "ai-vintage-poster-maker": [
+    {
+      slug: "photo-to-vintage-poster",
+      title: "Vintage print poster",
+      description: "Turn one photo into a tactile mid-century print poster.",
+      mediaType: "image",
+      category: ["ad-creative"],
+      recommendedModel: "gpt-image-2",
+      compatibleModels: ["gpt-image-2"],
+      thumbnail: "/vintage-poster/tomato-after.webp",
+      prompt: "",
+      suggestedParams: { aspectRatio: "4:5", outputs: 1 },
+      aspectRatio: "4 / 5",
+      featured: false,
+    },
+  ],
 } satisfies Record<string, MarketingPrompt[]>;
 
 const internalToolPrompts = Object.fromEntries(

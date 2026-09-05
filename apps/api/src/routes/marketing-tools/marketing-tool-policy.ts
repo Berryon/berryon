@@ -6,6 +6,7 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "ai-logo-generator",
   "ai-character-sheet-generator",
   "photo-to-cartoon",
+  "ai-vintage-poster-maker",
   "cut-paper-collage-maker",
 ]);
 
@@ -14,6 +15,7 @@ const REFERENCE_IMAGE_TOOL_SLUGS = new Set([
   "ai-watermark-remover",
   "ai-character-sheet-generator",
   "photo-to-cartoon",
+  "ai-vintage-poster-maker",
   "cut-paper-collage-maker",
 ]);
 

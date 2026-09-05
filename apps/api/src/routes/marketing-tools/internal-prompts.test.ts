@@ -20,4 +20,17 @@ describe("internal marketing tool prompts", () => {
       }),
     ).toBeNull();
   });
+
+  it("keeps the vintage poster direction server-owned", () => {
+    expect(
+      buildInternalMarketingToolPrompt({
+        promptSlug: "photo-to-vintage-poster",
+        toolSlug: "ai-vintage-poster-maker",
+      }),
+    ).toMatchObject({
+      aspectRatio: "4:5",
+      model: "gpt-image-2",
+      promptSlug: "photo-to-vintage-poster",
+    });
+  });
 });

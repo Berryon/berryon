@@ -162,6 +162,36 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
       description: "把真人照片转成 Q 版头像、复古美漫或黏土定格风格，并继续在 Berryon 画布中编辑。",
     },
   },
+  "ai-vintage-poster-maker": {
+    title: "AI 复古海报生成器",
+    description: "上传一张照片，把它转成有限色油墨、网点纹理和可编辑海报方向构成的复古印刷海报。",
+    primaryKeyword: "复古海报生成器",
+    faqs: [
+      {
+        question: "AI 复古海报生成器如何使用？",
+        answer:
+          "上传照片即可生成一版复古印刷效果，海报方向会自动应用，满意后可继续在 Berryon 画布编辑。",
+      },
+      {
+        question: "什么照片适合转成复古海报？",
+        answer: "主体明确、形状易读的照片效果更稳定，例如静物、食物、人像、旅行场景和商品图。",
+      },
+      {
+        question: "生成的海报会保留原始构图吗？",
+        answer:
+          "提示词会要求保留主体和可辨认的排列关系，但插画语言、字体和印刷纹理可能改变部分细节。",
+      },
+      {
+        question: "需要自己写复古海报提示词吗？",
+        answer: "不需要。Berryon 会自动应用海报方向。请只使用自己拥有或获准编辑的照片。",
+      },
+    ],
+    seo: {
+      title: "AI 复古海报生成器 – 把照片转成复古印刷海报 | Berryon",
+      description:
+        "上传照片，用有限色油墨、网点纹理和可编辑的视觉方向生成复古海报，并在 Berryon 中继续创作。",
+    },
+  },
   "cut-paper-collage-maker": {
     title: "AI 极简解构拼贴生成器",
     description:

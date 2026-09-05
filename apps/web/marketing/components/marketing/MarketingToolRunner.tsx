@@ -63,7 +63,8 @@ export function MarketingToolRunner({
   const { data: sessionData, isPending: sessionPending, refetch } = useSession();
   const isLogoGenerator = page.slug === "ai-logo-generator";
   const isAutomaticWatermarkTool = page.slug === "ai-watermark-remover";
-  const isFixedStyleTool = page.slug === "cut-paper-collage-maker";
+  const isFixedStyleTool =
+    page.slug === "ai-vintage-poster-maker" || page.slug === "cut-paper-collage-maker";
   const isInternalPromptTool = isAutomaticWatermarkTool || isFixedStyleTool;
   const submittingRef = useRef(false);
   const authenticatedCloseRef = useRef(false);

@@ -104,7 +104,8 @@ export function MarketingToolComposer({
   const isCharacterSheet = page.slug === "ai-character-sheet-generator";
   const isClumsyScribble = page.slug === "clumsy-scribble-generator";
   const isFixedStyleTool = page.slug === "cut-paper-collage-maker";
-  const isUploadOnlyTool = isFixedStyleTool || isCharacterSheet;
+  const isUploadOnlyTool =
+    isFixedStyleTool || isCharacterSheet || page.slug === "ai-vintage-poster-maker";
   const showAutomaticWatermarkSummary = !isClumsyScribble && isAutomaticWatermarkTool;
   const showPromptPreview = !isClumsyScribble && !isAutomaticWatermarkTool;
   let generateLabel: string = copy.signInToGenerate;

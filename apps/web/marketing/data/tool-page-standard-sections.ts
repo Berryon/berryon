@@ -321,11 +321,177 @@ const enSections: Record<string, ToolPageStandardSections> = {
       },
     ],
   },
+  "ai-vintage-poster-maker": {
+    useCases: [
+      {
+        title: "Food and still-life posters",
+        body: "Turn an everyday fruit, drink, or tabletop photo into a tactile editorial print for social posts and campaigns.",
+      },
+      {
+        title: "Portrait and travel prints",
+        body: "Reinterpret a clear portrait or travel frame with a period palette, graphic shapes, and controlled poster type.",
+      },
+      {
+        title: "A real transformation reference",
+        body: "Keep the uploaded subject visible so the finished poster can be judged against an honest source image.",
+      },
+    ],
+    steps: [
+      {
+        title: "Upload one clear photo",
+        body: "Choose an image with one strong subject, readable edges, and enough room for a poster composition.",
+      },
+      {
+        title: "Set the print direction",
+        body: "Berryon automatically applies the vintage print direction after you upload a photo.",
+      },
+      {
+        title: "Inspect the finished print",
+        body: "Check subject fidelity, spelling, color separations, texture, and composition before continuing in canvas.",
+      },
+    ],
+    limits: [
+      {
+        title: "Typography needs checking",
+        body: "Generated lettering can misspell words or distort small type. Keep copy short and review every character.",
+      },
+      {
+        title: "Print texture changes detail",
+        body: "Halftone, ink spread, and simplified shapes deliberately remove photographic detail from the source.",
+      },
+      {
+        title: "Use permitted photos",
+        body: "Upload only images you own or have permission to transform, especially for portraits and commercial work.",
+      },
+    ],
+  },
+};
+
+const localizedVintagePosterSections: Record<MarketingLocale, ToolPageStandardSections> = {
+  en: enSections["ai-vintage-poster-maker"],
+  "zh-CN": {
+    useCases: [
+      {
+        title: "食物与静物海报",
+        body: "把水果、饮品或桌面静物照片转成适合社媒与活动传播的复古印刷成片。",
+      },
+      {
+        title: "人像与旅行印刷画",
+        body: "用年代配色、图形化造型和克制字体重新演绎清晰的人像或旅行照片。",
+      },
+      { title: "可核对的真实转换", body: "原始上传图始终保留，方便把生成海报与真实来源逐项比较。" },
+    ],
+    steps: [
+      { title: "上传一张清晰照片", body: "选择主体明确、边缘易读，并有足够版式空间的图片。" },
+      {
+        title: "设定印刷方向",
+        body: "照片上传后，Berryon 会自动应用复古印刷方向。",
+      },
+      { title: "检查最终成片", body: "进入画布前检查主体、拼写、分色、纹理与构图是否可信。" },
+    ],
+    limits: [
+      { title: "文字必须复核", body: "生成字体可能出现错字或小字变形，文案应尽量短，并逐字检查。" },
+      { title: "印刷纹理会损失细节", body: "网点、油墨扩散和简化色块会主动删除原照片中的细节。" },
+      {
+        title: "只使用有权处理的照片",
+        body: "尤其涉及人像和商业用途时，只上传自己拥有或获准转换的图片。",
+      },
+    ],
+  },
+  ja: {
+    useCases: [
+      {
+        title: "料理と静物のポスター",
+        body: "果物、飲み物、テーブルフォトを、SNS やキャンペーン向けの触感ある印刷作品に変換します。",
+      },
+      {
+        title: "人物と旅のプリント",
+        body: "時代の配色、グラフィックな形、控えめな文字組みで人物や旅の写真を再解釈します。",
+      },
+      {
+        title: "比較できる変換",
+        body: "元画像を残し、完成ポスターを実際の入力写真と見比べられます。",
+      },
+    ],
+    steps: [
+      {
+        title: "鮮明な写真を追加",
+        body: "主役が明確で輪郭を読みやすく、ポスター構成の余白がある画像を選びます。",
+      },
+      {
+        title: "印刷の方向性を設定",
+        body: "写真をアップロードすると、Berryon がヴィンテージ印刷の方向性を自動で適用します。",
+      },
+      {
+        title: "完成した印刷表現を確認",
+        body: "被写体、綴り、色分解、質感、構図を確認してからキャンバスへ進みます。",
+      },
+    ],
+    limits: [
+      {
+        title: "文字は必ず確認",
+        body: "生成文字には誤字や小さな文字の崩れがあり得ます。文言を短くし、1 文字ずつ確認してください。",
+      },
+      {
+        title: "印刷質感は細部を変える",
+        body: "網点、インクのにじみ、単純化した形により、写真の細部は意図的に減ります。",
+      },
+      {
+        title: "使用許可のある写真のみ",
+        body: "人物や商用利用では、所有または変換許可のある写真だけを使用してください。",
+      },
+    ],
+  },
+  ko: {
+    useCases: [
+      {
+        title: "음식과 정물 포스터",
+        body: "과일, 음료, 테이블 사진을 소셜 게시물과 캠페인에 쓸 수 있는 인쇄물로 바꾸세요.",
+      },
+      {
+        title: "인물과 여행 프린트",
+        body: "시대감 있는 색상, 그래픽 형태, 절제된 타이포그래피로 인물이나 여행 사진을 재해석하세요.",
+      },
+      {
+        title: "비교 가능한 변환",
+        body: "원본 업로드를 유지해 완성 포스터를 실제 입력 사진과 비교할 수 있습니다.",
+      },
+    ],
+    steps: [
+      {
+        title: "선명한 사진 업로드",
+        body: "주제가 분명하고 가장자리가 잘 보이며 포스터 구성을 위한 여백이 있는 이미지를 선택하세요.",
+      },
+      {
+        title: "인쇄 방향 설정",
+        body: "사진을 업로드하면 Berryon이 빈티지 인쇄 방향을 자동으로 적용합니다.",
+      },
+      {
+        title: "완성 인쇄물 확인",
+        body: "캔버스로 이동하기 전에 피사체, 철자, 색 분판, 질감, 구도를 확인하세요.",
+      },
+    ],
+    limits: [
+      {
+        title: "글자는 반드시 확인",
+        body: "생성된 글자는 철자가 틀리거나 작은 글자가 왜곡될 수 있습니다. 문구를 짧게 쓰고 한 글자씩 확인하세요.",
+      },
+      {
+        title: "인쇄 질감은 디테일을 바꿉니다",
+        body: "하프톤, 잉크 번짐, 단순화한 형태는 원본 사진의 디테일을 의도적으로 줄입니다.",
+      },
+      {
+        title: "허용된 사진만 사용",
+        body: "특히 인물과 상업 작업에는 소유했거나 변환 권한이 있는 사진만 업로드하세요.",
+      },
+    ],
+  },
 };
 
 export function getToolPageStandardSections(
   slug: string,
-  _locale: MarketingLocale,
+  locale: MarketingLocale,
 ): ToolPageStandardSections {
+  if (slug === "ai-vintage-poster-maker") return localizedVintagePosterSections[locale];
   return enSections[slug] ?? defaultSections;
 }

@@ -10,11 +10,13 @@ describe("marketing tool policy", () => {
     expect(isImageGenerationMarketingTool("ai-watermark-remover")).toBe(true);
     expect(isImageGenerationMarketingTool("ai-character-sheet-generator")).toBe(true);
     expect(isImageGenerationMarketingTool("photo-to-cartoon")).toBe(true);
+    expect(isImageGenerationMarketingTool("ai-vintage-poster-maker")).toBe(true);
     expect(isImageGenerationMarketingTool("cut-paper-collage-maker")).toBe(true);
     expect(isReferenceImageMarketingTool("clumsy-scribble-generator")).toBe(true);
     expect(isReferenceImageMarketingTool("ai-watermark-remover")).toBe(true);
     expect(isReferenceImageMarketingTool("ai-character-sheet-generator")).toBe(true);
     expect(isReferenceImageMarketingTool("photo-to-cartoon")).toBe(true);
+    expect(isReferenceImageMarketingTool("ai-vintage-poster-maker")).toBe(true);
     expect(isReferenceImageMarketingTool("cut-paper-collage-maker")).toBe(true);
 
     expect(validateMarketingToolReferenceImages("ai-watermark-remover", undefined)).toBe(
@@ -29,6 +31,9 @@ describe("marketing tool policy", () => {
     expect(
       validateMarketingToolReferenceImages("photo-to-cartoon", ["data:image/png;base64,abc123"]),
     ).toBeNull();
+    expect(validateMarketingToolReferenceImages("ai-vintage-poster-maker", [])).toBe(
+      "Reference image is required",
+    );
     expect(validateMarketingToolReferenceImages("cut-paper-collage-maker", [])).toBe(
       "Reference image is required",
     );

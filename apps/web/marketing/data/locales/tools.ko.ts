@@ -170,6 +170,39 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
         "인물 사진을 치비 아바타, 레트로 코믹 또는 클레이 애니메이션으로 바꾸고 Berryon에서 계속 편집하세요.",
     },
   },
+  "ai-vintage-poster-maker": {
+    title: "AI 빈티지 포스터 메이커",
+    description:
+      "사진을 업로드하고 제한된 잉크 색상, 하프톤 질감, 편집 가능한 아트 디렉션으로 레트로 인쇄 포스터를 만드세요.",
+    primaryKeyword: "빈티지 포스터 메이커",
+    faqs: [
+      {
+        question: "AI 빈티지 포스터 메이커는 어떻게 사용하나요?",
+        answer:
+          "사진을 업로드하면 포스터 방향이 자동으로 적용되고 첫 레트로 인쇄 결과를 생성할 수 있습니다.",
+      },
+      {
+        question: "어떤 사진이 빈티지 포스터에 잘 맞나요?",
+        answer:
+          "주제가 분명하고 형태가 잘 보이는 사진이 좋습니다. 정물, 음식, 인물, 여행 장면, 제품 사진이 잘 어울립니다.",
+      },
+      {
+        question: "원본 구도를 유지하나요?",
+        answer:
+          "주요 피사체와 알아볼 수 있는 배치를 유지하도록 요청하지만 일러스트, 타이포그래피, 인쇄 질감 때문에 일부 디테일은 달라질 수 있습니다.",
+      },
+      {
+        question: "빈티지 포스터 프롬프트를 직접 작성해야 하나요?",
+        answer:
+          "아니요. Berryon이 포스터 방향을 자동으로 적용합니다. 소유했거나 편집 권한이 있는 사진만 사용하세요.",
+      },
+    ],
+    seo: {
+      title: "AI 빈티지 포스터 메이커 | Berryon",
+      description:
+        "사진을 제한된 잉크 색상과 하프톤 질감의 레트로 인쇄 포스터로 바꾸고 Berryon에서 계속 편집하세요.",
+    },
+  },
   "cut-paper-collage-maker": {
     title: "AI 컷 페이퍼 콜라주 메이커",
     description:
