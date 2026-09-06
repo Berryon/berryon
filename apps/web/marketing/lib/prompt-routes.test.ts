@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getPromptsBySlugs, getToolPageBySlug } from "../data";
+import { getPromptBySlug, getToolPageBySlug } from "../data";
 import { MARKETING_LOCALES, getLocalizedPath } from "./i18n";
 import { getLocalizedPromptDetailPath } from "./prompt-routes";
 import { createToolPageJsonLd } from "./tool-page-json-ld";
@@ -8,7 +8,9 @@ import { createToolPageJsonLd } from "./tool-page-json-ld";
 test("prompt detail links and inline preset actions retain their distinct encoded hash protocols", () => {
   const page = getToolPageBySlug("photo-to-cartoon");
   assert.ok(page);
-  const prompt = { ...getPromptsBySlugs(page.promptPresetIds)[0], slug: "portrait / 日本語 & ink" };
+  const sourcePrompt = getPromptBySlug("botanical-serum-studio");
+  assert.ok(sourcePrompt);
+  const prompt = { ...sourcePrompt, slug: "portrait / 日本語 & ink" };
   for (const locale of MARKETING_LOCALES) {
     const jsonLd = createToolPageJsonLd({
       locale,
