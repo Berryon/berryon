@@ -36,7 +36,7 @@
     "marketing:generate-assets": "tsx scripts/generate-marketing-assets.ts",
     "notify:release": "tsx --import ./src/bootstrap.ts scripts/notifications/send-release.ts",
     "agent:eval": "tsx scripts/test-agent-flow.ts",
-    "agent:eval:faults": "corepack pnpm@9.15.0 db:push:test && vitest run src/routes/agent/mastra-runtime.test.ts src/routes/agent/mastra-runtime-protocol-recovery.test.ts src/routes/agent/mastra-tools.test.ts src/routes/agent/agent-runtime-portability.test.ts src/lib/provider-retry.test.ts src/lib/generation-task-workflow-submission.test.ts src/lib/agent-generation-task-outcome.test.ts --reporter=dot",
+    "agent:eval:faults": "corepack pnpm@11.25.0 db:push:test && vitest run src/routes/agent/mastra-runtime.test.ts src/routes/agent/mastra-runtime-protocol-recovery.test.ts src/routes/agent/mastra-tools.test.ts src/routes/agent/agent-runtime-portability.test.ts src/lib/provider-retry.test.ts src/lib/generation-task-workflow-submission.test.ts src/lib/agent-generation-task-outcome.test.ts --reporter=dot",
     "agent:eval:sandbox": "tsx scripts/test-agent-sandbox.ts",
     "agent:eval:typecheck": "tsc -p tsconfig.agent-eval.json",
     "agent:journey:capture": "tsx scripts/agent-journey-evidence.ts",

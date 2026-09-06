@@ -1,5 +1,5 @@
 run_pnpm() {
-  corepack pnpm@9.15.0 "$@"
+  corepack pnpm@11.25.0 "$@"
 }
 
 # Guard the running pnpm matches the repo-pinned version
