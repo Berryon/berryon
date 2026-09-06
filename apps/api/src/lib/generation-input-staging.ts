@@ -7,7 +7,8 @@ import type { UploadOptions, UploadResult } from "./r2";
 import { uploadToR2 } from "./r2";
 import { prepareLayerizeImageUrl } from "./seedream-layerize-adapter";
 
-const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+// Avoid repeated groups on multi-MB inputs; require the true end (including no trailing newline).
+const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}(?![\s\S])/;
 const IMAGE_FORMATS = {
   avif: { contentType: "image/avif", extension: "avif" },
   gif: { contentType: "image/gif", extension: "gif" },
@@ -49,6 +50,11 @@ function directHttpUrl(value: string): string | null {
 }
 
 function decodeStrictBase64(value: string): Buffer {
+  if (value.length > Math.ceil(MAX_UPLOAD_SIZE / 3) * 4) {
+    throw new GenerationInputStagingError(
+      `generation image input must be at most ${MAX_UPLOAD_SIZE} bytes`,
+    );
+  }
   if (!value || value.length % 4 !== 0 || !BASE64_PATTERN.test(value)) {
     throw new GenerationInputStagingError("generation image input contains invalid base64");
   }
