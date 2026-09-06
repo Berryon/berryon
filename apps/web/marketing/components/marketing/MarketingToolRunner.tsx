@@ -10,6 +10,7 @@ import { pollTask } from "@/lib/poll-task";
 import type { AIModel, AspectRatio } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MarketingPrompt, MarketingToolPage } from "../../data";
+import { isFixedStyleMarketingTool } from "../../data/internal-tool-prompts";
 import { componentCopy } from "../../data/locales/components";
 import { DEFAULT_LOCALE, type MarketingLocale, getLocalizedPath } from "../../lib/i18n";
 import { buildLaunchIntentUrl } from "../../lib/launch-intent";
@@ -63,8 +64,7 @@ export function MarketingToolRunner({
   const { data: sessionData, isPending: sessionPending, refetch } = useSession();
   const isLogoGenerator = page.slug === "ai-logo-generator";
   const isAutomaticWatermarkTool = page.slug === "ai-watermark-remover";
-  const isFixedStyleTool =
-    page.slug === "ai-vintage-poster-maker" || page.slug === "cut-paper-collage-maker";
+  const isFixedStyleTool = isFixedStyleMarketingTool(page.slug);
   const isInternalPromptTool = isAutomaticWatermarkTool || isFixedStyleTool;
   const submittingRef = useRef(false);
   const authenticatedCloseRef = useRef(false);

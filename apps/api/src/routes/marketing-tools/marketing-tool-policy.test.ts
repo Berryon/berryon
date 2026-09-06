@@ -18,6 +18,13 @@ describe("marketing tool policy", () => {
     expect(isReferenceImageMarketingTool("photo-to-cartoon")).toBe(true);
     expect(isReferenceImageMarketingTool("ai-vintage-poster-maker")).toBe(true);
     expect(isReferenceImageMarketingTool("cut-paper-collage-maker")).toBe(true);
+    for (const toolSlug of ["photo-to-anime", "photo-to-comic", "ai-claymation-filter"]) {
+      expect(isImageGenerationMarketingTool(toolSlug)).toBe(true);
+      expect(isReferenceImageMarketingTool(toolSlug)).toBe(true);
+      expect(validateMarketingToolReferenceImages(toolSlug, [])).toBe(
+        "Reference image is required",
+      );
+    }
 
     expect(validateMarketingToolReferenceImages("ai-watermark-remover", undefined)).toBe(
       "Reference image is required",

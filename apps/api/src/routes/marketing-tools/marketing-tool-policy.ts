@@ -8,6 +8,9 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "photo-to-cartoon",
   "ai-vintage-poster-maker",
   "cut-paper-collage-maker",
+  "photo-to-anime",
+  "photo-to-comic",
+  "ai-claymation-filter",
 ]);
 
 const REFERENCE_IMAGE_TOOL_SLUGS = new Set([
@@ -17,6 +20,9 @@ const REFERENCE_IMAGE_TOOL_SLUGS = new Set([
   "photo-to-cartoon",
   "ai-vintage-poster-maker",
   "cut-paper-collage-maker",
+  "photo-to-anime",
+  "photo-to-comic",
+  "ai-claymation-filter",
 ]);
 
 export function isImageGenerationMarketingTool(toolSlug: string) {

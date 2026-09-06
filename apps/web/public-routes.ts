@@ -62,6 +62,21 @@ export const publicRouteEntries = [
     path: "photo-to-cartoon",
     module: "pages/public/photo-to-cartoon.tsx",
   },
+  {
+    id: "photo-to-anime",
+    path: "photo-to-anime",
+    module: "pages/public/cartoon-style-generator.tsx",
+  },
+  {
+    id: "photo-to-comic",
+    path: "photo-to-comic",
+    module: "pages/public/cartoon-style-generator.tsx",
+  },
+  {
+    id: "ai-claymation-filter",
+    path: "ai-claymation-filter",
+    module: "pages/public/cartoon-style-generator.tsx",
+  },
   { id: "pricing", path: "pricing", module: "pages/public/pricing.tsx" },
   { id: "privacy", path: "privacy", module: "pages/public/legal-document.tsx" },
   { id: "prompts", path: "prompts", module: "pages/public/prompt-library.tsx" },

@@ -2,6 +2,9 @@ const AUTOMATIC_WATERMARK_PROMPT_SLUG = "automatic-watermark-cleanup";
 const MINIMALIST_CUT_PAPER_PROMPT_SLUG = "photo-to-minimalist-cut-paper-collage";
 const CLUMSY_SCRIBBLE_PROMPT_SLUG = "clumsy-scribble-ms-paint-redraw";
 const VINTAGE_POSTER_PROMPT_SLUG = "photo-to-vintage-poster";
+const ANIME_PROMPT_SLUG = "photo-to-anime-redraw";
+const WESTERN_COMIC_PROMPT_SLUG = "photo-to-western-comic";
+const CLAYMATION_PROMPT_SLUG = "photo-to-claymation";
 
 const automaticWatermarkCleanupPrompt =
   "Use the uploaded image as the only source. First identify removable watermark overlays that the user owns or has permission to edit, including repeated diagonal internal anti-leak text, operator email or timestamp overlays, AI-generated corner labels, platform-generated AI badges, preview-only proof marks, client-proof stamps, draft labels, or other temporary review overlays. Remove only those removable overlays. Reconstruct the covered pixels naturally so the result matches the original scene, background, UI, chart, texture, lighting, product geometry, shadows, faces, and surrounding color. Preserve the original crop, composition, aspect ratio, subject identity, product packaging, legitimate brand marks, copyright notices, creator signatures, stock-photo marks, owned product labels, and all intentional text. If an area is ambiguous, preserve it rather than deleting it. Do not invent new content, new labels, or redesigned details.";
@@ -14,6 +17,15 @@ const clumsyScribblePrompt =
 
 const vintagePosterPrompt =
   "Transform the uploaded photo into a mid-century vintage print poster. Preserve the main subject, recognizable arrangement, and important identity details. Rebuild the image with a limited ink palette, bold graphic shapes, coarse halftone dots, slightly uneven ink coverage, subtle registration shift, and warm uncoated paper. Avoid glossy 3D rendering, fake brand marks, excessive distressing, generic AI illustration, and invented text.";
+
+const animePrompt =
+  "Transform the uploaded photo into a polished contemporary anime illustration. Preserve the same person's recognizable identity, age, pose, expression, clothing, camera angle, composition, and environment. Use confident clean linework, nuanced cel shading, cinematic color, restrained background painting, and believable mature proportions. Make the result feel like a finished animated film frame. Do not use chibi or kawaii proportions, Western comic halftone, glossy 3D rendering, invented text, logos, watermarks, borders, or extra objects.";
+
+const westernComicPrompt =
+  "Transform the uploaded photo into premium Western comic-book art. Preserve the same person's recognizable identity, age, pose, expression, clothing, camera angle, composition, and environment. Use confident hand-inked contours, varied line weight, controlled halftone shadows, subtle paper grain, a restrained print palette, and believable mature proportions. Make the result feel like a composed graphic-novel panel. Do not use anime or chibi features, glossy 3D rendering, captions, speech bubbles, invented text, logos, watermarks, borders, or extra objects.";
+
+const claymationPrompt =
+  "Transform the uploaded photo into an unmistakably handmade stop-motion clay puppet or miniature scene, not a realistic photograph with clay texture. Preserve the subject, recognizable identity or species, pose, camera angle, composition, and environment, but simplify everything into chunky hand-sculpted forms. Use clearly modeled clay planes, thick individually shaped hair, fur, petals, leaves, and fabric where relevant, rounded joint construction, visible fingerprints, thumb dents, tool marks, seams, slightly irregular edges, a small tabletop set, practical stop-motion lighting, and shallow depth of field. Use matte plasticine only. Keep people mature and subjects recognizable. Do not use photoreal skin, fur, petals, or fabric, glossy plastic, generic 3D CGI, anime, chibi, or an imitation of a named character or studio. Do not add text, logos, watermarks, borders, or extra objects.";
 
 const internalToolPrompts = {
   "ai-watermark-remover": {
@@ -39,6 +51,24 @@ const internalToolPrompts = {
     model: "gpt-image-2",
     prompt: vintagePosterPrompt,
     promptSlug: VINTAGE_POSTER_PROMPT_SLUG,
+  },
+  "photo-to-anime": {
+    aspectRatio: "4:5",
+    model: "gpt-image-2",
+    prompt: animePrompt,
+    promptSlug: ANIME_PROMPT_SLUG,
+  },
+  "photo-to-comic": {
+    aspectRatio: "4:5",
+    model: "gpt-image-2",
+    prompt: westernComicPrompt,
+    promptSlug: WESTERN_COMIC_PROMPT_SLUG,
+  },
+  "ai-claymation-filter": {
+    aspectRatio: "4:5",
+    model: "gpt-image-2",
+    prompt: claymationPrompt,
+    promptSlug: CLAYMATION_PROMPT_SLUG,
   },
 } as const;
 

@@ -51,7 +51,63 @@ const rawInternalToolPrompts = {
       featured: false,
     },
   ],
+  "photo-to-anime": [
+    {
+      slug: "photo-to-anime-redraw",
+      title: "Photo to anime",
+      description: "Turn one portrait into a polished anime frame.",
+      mediaType: "image",
+      category: ["ad-creative"],
+      recommendedModel: "gpt-image-2",
+      compatibleModels: ["gpt-image-2"],
+      thumbnail: "/cartoon-styles/anime-studio.webp",
+      prompt: "",
+      suggestedParams: { aspectRatio: "4:5", outputs: 1 },
+      aspectRatio: "4 / 5",
+      featured: false,
+    },
+  ],
+  "photo-to-comic": [
+    {
+      slug: "photo-to-western-comic",
+      title: "Photo to Western comic",
+      description: "Turn one portrait into inked Western comic art.",
+      mediaType: "image",
+      category: ["ad-creative"],
+      recommendedModel: "gpt-image-2",
+      compatibleModels: ["gpt-image-2"],
+      thumbnail: "/cartoon-styles/comic-night.webp",
+      prompt: "",
+      suggestedParams: { aspectRatio: "4:5", outputs: 1 },
+      aspectRatio: "4 / 5",
+      featured: false,
+    },
+  ],
+  "ai-claymation-filter": [
+    {
+      slug: "photo-to-claymation",
+      title: "Photo to claymation",
+      description: "Turn a person, pet, or still life into a handmade stop-motion clay scene.",
+      mediaType: "image",
+      category: ["ad-creative"],
+      recommendedModel: "gpt-image-2",
+      compatibleModels: ["gpt-image-2"],
+      thumbnail: "/cartoon-styles/clay-pet.webp",
+      prompt: "",
+      suggestedParams: { aspectRatio: "4:5", outputs: 1 },
+      aspectRatio: "4 / 5",
+      featured: false,
+    },
+  ],
 } satisfies Record<string, MarketingPrompt[]>;
+
+const fixedStyleToolSlugs = new Set([
+  "ai-vintage-poster-maker",
+  "cut-paper-collage-maker",
+  "photo-to-anime",
+  "photo-to-comic",
+  "ai-claymation-filter",
+]);
 
 const internalToolPrompts = Object.fromEntries(
   Object.entries(rawInternalToolPrompts).map(([toolSlug, prompts]) => [
@@ -62,4 +118,8 @@ const internalToolPrompts = Object.fromEntries(
 
 export function getInternalToolPrompts(toolSlug: string) {
   return internalToolPrompts[toolSlug] ?? [];
+}
+
+export function isFixedStyleMarketingTool(toolSlug: string) {
+  return fixedStyleToolSlugs.has(toolSlug);
 }

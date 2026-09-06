@@ -6,6 +6,7 @@ import {
 } from "@phosphor-icons/react";
 import type { RefObject } from "react";
 import type { MarketingPrompt, MarketingToolPage } from "../../data";
+import { isFixedStyleMarketingTool } from "../../data/internal-tool-prompts";
 import type { MarketingLocale } from "../../lib/i18n";
 import type { MarketingToolTaskSummary } from "../../lib/marketing-tools-api";
 import { MarketingToolPromptPanel } from "./MarketingToolPromptPanel";
@@ -103,9 +104,8 @@ export function MarketingToolComposer({
   const TitleTag = titleLevel;
   const isCharacterSheet = page.slug === "ai-character-sheet-generator";
   const isClumsyScribble = page.slug === "clumsy-scribble-generator";
-  const isFixedStyleTool = page.slug === "cut-paper-collage-maker";
-  const isUploadOnlyTool =
-    isFixedStyleTool || isCharacterSheet || page.slug === "ai-vintage-poster-maker";
+  const isFixedStyleTool = isFixedStyleMarketingTool(page.slug);
+  const isUploadOnlyTool = isFixedStyleTool || isCharacterSheet;
   const showAutomaticWatermarkSummary = !isClumsyScribble && isAutomaticWatermarkTool;
   const showPromptPreview = !isClumsyScribble && !isAutomaticWatermarkTool;
   let generateLabel: string = copy.signInToGenerate;

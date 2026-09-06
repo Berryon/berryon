@@ -144,22 +144,23 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "photo-to-cartoon": {
-    title: "照片转卡通",
-    description: "上传真人照片，转成 Q 版头像、复古美漫或黏土定格风格，再进入画布继续编辑。",
+    title: "照片转卡通风格",
+    description: "选择独立的照片转动漫、欧美漫画或手工黏土动画工具。",
     primaryKeyword: "照片转卡通",
     faqs: [
       {
-        question: "我可以在这个页面把照片卡通化吗？",
-        answer: "可以。上传图片、选择卡通方向、登录后即可在当前页面生成一版结果。",
+        question: "这里有哪些卡通风格？",
+        answer: "你可以进入独立的动漫、欧美漫画或手工黏土动画工具，每页都会先展示准确效果。",
       },
       {
-        question: "卡通结果会完全保留身份吗？",
-        answer: "卡通化会改变五官比例和部分细节。使用前请复查人脸、发型、姿势和手部。",
+        question: "为什么要拆成三个页面？",
+        answer:
+          "三种视觉语言和搜索意图完全不同，拆开后无需面对含糊的 preset 菜单，也能立即看懂预期结果。",
       },
     ],
     seo: {
       title: "照片转卡通 AI 生成器 | Berryon",
-      description: "把真人照片转成 Q 版头像、复古美漫或黏土定格风格，并继续在 Berryon 画布中编辑。",
+      description: "选择独立的 AI 工具，把照片转成动漫、欧美漫画或手工黏土动画。",
     },
   },
   "ai-vintage-poster-maker": {

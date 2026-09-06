@@ -8,7 +8,6 @@ export const inlineMarketingToolSlugs = [
   "ai-watermark-remover",
   "ai-logo-generator",
   "ai-character-sheet-generator",
-  "photo-to-cartoon",
   "ai-vintage-poster-maker",
   "cut-paper-collage-maker",
 ] as const;
@@ -198,30 +197,29 @@ const rawToolPages = [
   {
     slug: "photo-to-cartoon",
     route: "/photo-to-cartoon",
-    title: "Photo to Cartoon",
+    title: "Photo to Cartoon Styles",
     description:
-      "Upload a real portrait and turn it into a chibi avatar, retro comic panel, or handmade clay animation frame.",
-    heroMode: "reference-redraw",
+      "Choose a dedicated photo-to-anime, Western comic, or handmade claymation generator.",
+    heroMode: "style-directory",
     primaryKeyword: "photo to cartoon",
-    requiresReferenceImage: true,
     relatedTools: ["ai-character-sheet-generator", "ai-image-upscaler", "ai-watermark-remover"],
-    promptPresetIds: ["portrait-to-chibi", "portrait-to-retro-comic", "portrait-to-claymation"],
+    promptPresetIds: [],
     faqs: [
       {
-        question: "Can I cartoonize a photo on this page?",
+        question: "Which cartoon styles can I choose?",
         answer:
-          "Yes. Upload a source image, pick a cartoon direction, sign in, and generate one result on the page.",
+          "Choose a dedicated anime, Western comic, or handmade claymation tool. Each page shows its exact treatment before you upload.",
       },
       {
-        question: "Will the cartoon preserve identity exactly?",
+        question: "Why are the styles on separate pages?",
         answer:
-          "Stylization can shift facial proportions and small details. Review the face, hair, pose, and hands before reuse.",
+          "They use different visual languages and search intent. Separate tools avoid an unclear preset menu and make the expected result visible immediately.",
       },
     ],
     seo: {
       title: "Photo to Cartoon AI Generator | Berryon",
       description:
-        "Turn real portraits into chibi avatars, retro comic panels, or handmade clay animation, then continue editing in Berryon's canvas.",
+        "Choose a dedicated AI tool for anime, Western comic, or handmade claymation photo transformations.",
       canonicalPath: "/photo-to-cartoon",
     },
   },

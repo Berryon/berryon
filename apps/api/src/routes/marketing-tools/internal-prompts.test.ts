@@ -33,4 +33,19 @@ describe("internal marketing tool prompts", () => {
       promptSlug: "photo-to-vintage-poster",
     });
   });
+
+  it("keeps each cartoon style fixed and server-owned", () => {
+    for (const [toolSlug, promptSlug] of [
+      ["photo-to-anime", "photo-to-anime-redraw"],
+      ["photo-to-comic", "photo-to-western-comic"],
+      ["ai-claymation-filter", "photo-to-claymation"],
+    ] as const) {
+      expect(buildInternalMarketingToolPrompt({ promptSlug, toolSlug })).toMatchObject({
+        aspectRatio: "4:5",
+        model: "gpt-image-2",
+        promptSlug,
+      });
+      expect(buildInternalMarketingToolPrompt({ promptSlug: "unknown", toolSlug })).toBeNull();
+    }
+  });
 });
