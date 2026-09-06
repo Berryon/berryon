@@ -15,8 +15,9 @@ test("login verifies Turnstile once before starting authentication", () => {
   assert.doesNotMatch(source, /x-captcha-response/);
 });
 
-test("login keeps the Managed widget visible without gating OTP verification again", () => {
-  assert.equal(source.match(/appearance="always"/g)?.length, 1);
+test("login shows the Managed widget when verification starts, not as an idle blank frame", () => {
+  assert.match(source, /execution="execute"\s+appearance="execute"/);
+  assert.doesNotMatch(source, /appearance="always"/);
   assert.equal(source.match(/appearance="interaction-only"/g)?.length, 1);
 });
 
