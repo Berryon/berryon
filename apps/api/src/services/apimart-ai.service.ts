@@ -40,9 +40,8 @@ import type { UpscaleImageParams, UpscaleImageResult } from "../lib/generation-t
 import type { IAIService } from "./types";
 
 /**
- * APIMart service. Only image generation is wired initially; unsupported
- * operations stay explicit so registry routing cannot silently use the wrong
- * supplier for tools like inpaint/upscale/video.
+ * APIMart service for registered image, Inpaint, decomposition and video tasks.
+ * Unsupported tools stay explicit; no silent supplier fallback.
  */
 export class ApimartAIService implements IAIService {
   private adapter: ApimartImageGenerationAdapter | null = null;
@@ -64,8 +63,8 @@ export class ApimartAIService implements IAIService {
     return this.getAdapter().generateImages(params);
   }
 
-  async inpaintImage(_params: InpaintImageParams): Promise<GenerateImageResult> {
-    throw new Error("Inpainting is not supported by the APIMart provider");
+  async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {
+    return this.getAdapter().inpaintImage(params);
   }
 
   async expandImage(_params: ExpandImageParams): Promise<GenerateImageResult> {
@@ -147,7 +146,8 @@ export class ApimartAIService implements IAIService {
     if (!this.isConfigured()) return false;
     return (
       findProviderForModel(modelId) === "apimart" &&
-      (canApimartExecuteImageModel(modelId) ||
+      (modelId === "gpt-image-2-official" ||
+        canApimartExecuteImageModel(modelId) ||
         canApimartMidjourneyExecuteModel(modelId) ||
         canApimartExecuteVideoModel(modelId))
     );

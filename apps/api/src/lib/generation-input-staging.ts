@@ -154,6 +154,82 @@ async function stageMetadata(
   };
 }
 
+async function readInpaintImage(value: string): Promise<Buffer> {
+  const direct = directHttpUrl(value);
+  if (!direct) {
+    const buffer = decodeImageInput(value);
+    await inspectImage(buffer);
+    return buffer;
+  }
+  const url = new URL(direct);
+  if (url.protocol !== "https:" || url.host !== env.R2_CDN_DOMAIN) {
+    throw new GenerationInputStagingError("Inpaint requires an uploaded CDN image");
+  }
+  const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(30_000) });
+  if (!response.ok || !response.body) throw new Error("Could not read Inpaint image");
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const next = await reader.read();
+      if (next.done) break;
+      size += next.value.byteLength;
+      if (size > MAX_UPLOAD_SIZE) throw new Error("Inpaint image exceeds upload limit");
+      chunks.push(next.value);
+    }
+  } finally {
+    await reader.cancel();
+  }
+  const buffer = Buffer.concat(chunks);
+  await inspectImage(buffer);
+  return buffer;
+}
+
+async function prepareInpaintInputs(imageData: string, maskData: string) {
+  const [image, mask] = await Promise.all([
+    readInpaintImage(imageData),
+    readInpaintImage(maskData),
+  ]);
+  const source = await sharp(image, { limitInputPixels: 100_000_000 })
+    .rotate()
+    .png()
+    .toBuffer({ resolveWithObject: true });
+  const maskImage = sharp(mask, { limitInputPixels: 100_000_000 });
+  const dimensions = await maskImage.metadata();
+  if (dimensions.width !== source.info.width || dimensions.height !== source.info.height) {
+    throw new Error("Inpaint mask dimensions must match the original image");
+  }
+  // Browser masks use white = edit; GPT edits transparent pixels, so invert luminance.
+  const alpha = await maskImage
+    .flatten({ background: "black" })
+    .greyscale()
+    .negate()
+    .raw()
+    .toBuffer();
+  if (alpha.every((value) => value === 255)) throw new Error("Inpaint mask selects no pixels");
+  const convertedMask = await sharp({
+    create: {
+      width: source.info.width,
+      height: source.info.height,
+      channels: 3,
+      background: "black",
+    },
+  })
+    .joinChannel(alpha, {
+      raw: {
+        width: source.info.width,
+        height: source.info.height,
+        channels: 1,
+      },
+    })
+    .png()
+    .toBuffer();
+  return [source.data, convertedMask].map(
+    (buffer) => `data:image/png;base64,${buffer.toString("base64")}`,
+  );
+}
+
 /**
  * Replace browser-local image payloads with deterministic R2 CDN URLs before
  * a Workflow task row is created. The content-addressed key makes retries and
@@ -174,11 +250,15 @@ export async function stageGenerationTaskInputs<
   }
 
   if (input.type === "image_inpaint") {
-    const [imageData, maskData] = await Promise.all([
-      stageImage(input.request.imageData),
-      stageImage(input.request.maskData),
-    ]);
-    return { ...stagedInput, request: { ...input.request, imageData, maskData } } as T;
+    try {
+      const prepared = await prepareInpaintInputs(input.request.imageData, input.request.maskData);
+      const [imageData, maskData] = await Promise.all(prepared.map(stageImage));
+      return { ...stagedInput, request: { ...input.request, imageData, maskData } } as T;
+    } catch (error) {
+      throw new GenerationInputStagingError(
+        error instanceof Error ? error.message : "Could not prepare Inpaint inputs",
+      );
+    }
   }
 
   if (input.type === "video_generate") {

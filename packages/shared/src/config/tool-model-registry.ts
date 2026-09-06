@@ -18,7 +18,7 @@ export type ToolModelId =
   | "fal-ai/seedvr/upscale/image"
   | "bria-rmbg-2.0"
   | "qwen-image-layered"
-  | "fal-ai/nano-banana-2/edit"
+  | "gpt-image-2-official"
   | "fal-ai/flux-2-pro/outpaint";
 
 export interface ToolModelEntry {
@@ -49,11 +49,11 @@ export const TOOL_MODEL_REGISTRY: Record<ToolModelId, ToolModelEntry> = {
     category: "decompose",
     displayName: "Qwen Image Layered",
   },
-  "fal-ai/nano-banana-2/edit": {
-    id: "fal-ai/nano-banana-2/edit",
-    provider: "fal",
+  "gpt-image-2-official": {
+    id: "gpt-image-2-official",
+    provider: "apimart",
     category: "inpaint",
-    displayName: "Nano Banana 2 Edit",
+    displayName: "GPT Image 2 Inpaint",
   },
   "fal-ai/flux-2-pro/outpaint": {
     id: "fal-ai/flux-2-pro/outpaint",

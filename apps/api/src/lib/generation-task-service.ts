@@ -211,7 +211,7 @@ export async function submitGenerationTask(
   });
 
   let preparedInput = input;
-  if (capabilityProvider) {
+  if (capabilityProvider || input.type === "image_inpaint") {
     try {
       preparedInput = await stageGenerationTaskInputs(input, {
         upload: options?.stageInputUpload,

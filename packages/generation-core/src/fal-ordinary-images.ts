@@ -298,30 +298,3 @@ export function parseFalOrdinaryImageResult(value: unknown): FalOrdinaryImageOut
 function positiveNumberOrNull(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
 }
-
-/** Inpaint is the existing image-edit channel with an original and a white-region mask. */
-export function buildFalInpaintSubmission(request: {
-  prompt: string;
-  imageData: string;
-  maskData: string;
-}): FalOrdinaryImageSubmission {
-  const prompt = requiredString(request.prompt, "prompt");
-  for (const [field, value] of [
-    ["imageData", request.imageData],
-    ["maskData", request.maskData],
-  ]) {
-    const url = new URL(requiredString(value, field));
-    if (!isHttpUrl(value) || url.username || url.password)
-      throw new Error(`${field} must be a safe HTTP(S) URL`);
-  }
-  return {
-    endpoint: getFalOrdinaryImageEditEndpoint("nano-banana-2"),
-    mode: "reference-image-edit",
-    input: {
-      prompt: `The first image is the original. The second image is a mask where white areas indicate the region to edit. Edit ONLY the masked (white) region in the original image: ${prompt}. Keep everything outside the masked region exactly the same.`,
-      image_urls: [request.imageData, request.maskData],
-      aspect_ratio: "auto",
-      output_format: "png",
-    },
-  };
-}

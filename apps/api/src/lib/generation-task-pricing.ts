@@ -40,7 +40,7 @@ import { getImageSizeFromBuffer, resolveImageToBuffer } from "./image-buffer";
 // Provider model IDs for upscale / bg-remove / decompose. These don't come from
 // the user's request — the route has no choice — so they're hard-coded here.
 export const UPSCALE_PROVIDER_MODEL = "fal-ai/seedvr/upscale/image";
-export const INPAINT_PROVIDER_MODEL = "fal-ai/nano-banana-2/edit";
+export const INPAINT_PROVIDER_MODEL = "gpt-image-2-official";
 export const BG_REMOVE_PROVIDER_MODEL = "bria-rmbg-2.0";
 export const DECOMPOSE_PROVIDER_MODEL = "seedream-5-pro";
 export const EXPAND_MODEL_ID = getDefaultExpandModelId();

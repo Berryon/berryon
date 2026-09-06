@@ -28,7 +28,7 @@ import type { IAIService } from "./types";
 // "what runs bg_remove?" is answered in exactly one place.
 const UPSCALE_TOOL_MODEL_ID = "fal-ai/seedvr/upscale/image";
 const BG_REMOVE_TOOL_MODEL_ID = "bria-rmbg-2.0";
-const INPAINT_TOOL_MODEL_ID = "fal-ai/nano-banana-2/edit";
+const INPAINT_TOOL_MODEL_ID = "gpt-image-2-official";
 
 // Default models used when a caller omits the `model` field on image/video
 // params. Matches the legacy defaults inside generation-types.ts / fal-ai.ts so

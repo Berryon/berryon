@@ -334,7 +334,8 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "1080p": durationCreditsFromSecondCost(0.56, DURATIONS_3_TO_15),
     },
   },
-  // Inpaint (nano-banana-2 edit, fal $0.08).
+  // Inpaint retail price retained at 12 credits (historical $0.08 anchor).
+  // APIMart GPT Image 2 uses medium/1K; this is not a current supplier-cost quote.
   "image-edit": {
     id: "image-edit",
     baseCredits: creditsFromUsdCost(0.08),

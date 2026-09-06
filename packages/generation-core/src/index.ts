@@ -1,4 +1,5 @@
 export * from "./idempotency";
+export * from "./apimart-inpaint";
 export * from "./fal-nano-banana";
 export * from "./fal-ordinary-images";
 export * from "./finalization";

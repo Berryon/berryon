@@ -164,6 +164,7 @@ export const taggedExpandPayloadSchema = z.object({
 export type TaggedExpandPayload = z.infer<typeof taggedExpandPayloadSchema>;
 
 export const taggedInpaintPayloadSchema = z.object({
+  // API staging converts the browser white-region mask to a GPT alpha mask before persistence.
   operation: z.literal("inpaint"),
   metadata: generationTaskMetadataSchema.optional(),
   payload: inpaintImageSchema,

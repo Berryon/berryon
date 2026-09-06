@@ -77,7 +77,8 @@ come from `packages/shared`, not this document.
 - Select an image → click Inpaint in floating toolbar
 - Full-screen overlay with freehand brush (adjustable size, `[`/`]` shortcuts)
 - Paint mask over region to regenerate → submit prompt → new image appears beside original
-- 60 credits per inpaint
+- APIMart GPT Image 2 official, native alpha-mask editing, medium quality / 1K tier
+- Fixed 12 credits per task; queued execution, failure refund and refresh recovery use the shared task lifecycle
 
 #### AI Image Upscaling
 

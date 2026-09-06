@@ -30,6 +30,7 @@ export interface GenerateMultipleImagesResult {
   providerRequestId?: string;
 }
 
+/** Provider-ready URLs: maskData is the staged GPT alpha mask, not the browser brush mask. */
 export interface InpaintImageParams {
   prompt: string;
   imageData: string;

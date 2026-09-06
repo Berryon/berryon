@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import {
   ApimartImageGenerationAdapter,
@@ -339,4 +340,45 @@ describe("APIMart image adapter", () => {
     expect(result.providerRequestId).toBe("seedream-task-1");
     expect(result.images).toHaveLength(3);
   });
+});
+
+it("submits a staged native Inpaint mask and preserves request identity and actual result dimensions", async () => {
+  const png = await sharp({ create: { width: 3, height: 2, channels: 3, background: "red" } })
+    .png()
+    .toBuffer();
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(JSON.stringify({ data: [{ task_id: "inpaint-1" }] })))
+    .mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: {
+            status: "completed",
+            result: { images: [{ url: "https://upload.apimart.ai/result.png" }] },
+          },
+        }),
+      ),
+    )
+    .mockResolvedValueOnce(
+      new Response(new Uint8Array(png), { headers: { "content-type": "image/png" } }),
+    );
+  const onProviderRequestId = vi.fn();
+  const adapter = new ApimartImageGenerationAdapter({ apiKey: "test", fetch: fetchMock });
+  const result = await adapter.inpaintImage({
+    prompt: "red hat",
+    imageData: "https://img.berryon.art/source.png",
+    maskData: "https://img.berryon.art/alpha.png",
+    onProviderRequestId,
+  });
+  expect(result).toMatchObject({ width: 3, height: 2, mimeType: "image/png" });
+  expect(onProviderRequestId).toHaveBeenCalledWith("inpaint-1");
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
+    model: "gpt-image-2-official",
+    image_urls: ["https://img.berryon.art/source.png"],
+    mask_url: "https://img.berryon.art/alpha.png",
+    quality: "medium",
+    resolution: "1k",
+    n: 1,
+  });
+  expect(fetchMock).toHaveBeenCalledTimes(3);
 });

@@ -15,7 +15,6 @@ import {
   expandFalImage,
   generateFalImages,
   generateFalVideo,
-  inpaintFalImage,
   isFalConfigured,
   removeFalBackground,
   upscaleFalImage,
@@ -36,7 +35,7 @@ import type { UpscaleImageParams, UpscaleImageResult } from "../lib/generation-t
 import type { IAIService } from "./types";
 
 /**
- * fal.ai service — supports image generation, inpainting, background removal,
+ * fal.ai service — supports image generation, background removal,
  * upscale (clarity-upscaler), and video.
  */
 export class FalAIService implements IAIService {
@@ -52,8 +51,8 @@ export class FalAIService implements IAIService {
     return generateFalImages(params);
   }
 
-  async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {
-    return inpaintFalImage(params);
+  async inpaintImage(_params: InpaintImageParams): Promise<GenerateImageResult> {
+    throw new Error("Inpaint requires the APIMart provider");
   }
 
   async expandImage(params: ExpandImageParams): Promise<GenerateImageResult> {

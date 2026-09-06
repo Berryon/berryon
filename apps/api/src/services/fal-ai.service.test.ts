@@ -13,7 +13,6 @@ async function createService() {
     editFalVideo: editFalVideoMock,
     generateFalImages: vi.fn(),
     generateFalVideo: vi.fn(),
-    inpaintFalImage: vi.fn(),
     isFalConfigured: () => true,
     removeFalBackground: vi.fn(),
     upscaleFalImage: vi.fn(),

@@ -1,5 +1,4 @@
 import { fal } from "@fal-ai/client";
-import { buildFalInpaintSubmission } from "@repo/generation-core";
 import { env } from "../env";
 import {
   buildFalInput,
@@ -21,7 +20,6 @@ import type {
   GenerateMultipleImagesResult,
   GenerateVideoParams,
   GenerateVideoResult,
-  InpaintImageParams,
   RemoveBackgroundParams,
   RemoveBackgroundResult,
 } from "./generation-types";
@@ -178,70 +176,6 @@ export async function generateFalImages(
   });
 
   return { images, totalDurationMs, providerRequestId: result.requestId };
-}
-
-const FAL_INPAINT_MODEL = "fal-ai/nano-banana-2/edit";
-const INPAINT_TIMEOUT_MS = 600_000; // 10 minutes — match image generation
-
-export async function inpaintFalImage(params: InpaintImageParams): Promise<GenerateImageResult> {
-  ensureFalInitialized();
-
-  const startTime = Date.now();
-
-  // Upload image and mask to fal temporary storage if they are base64/data URLs
-  const [imageUrl, maskUrl] = await Promise.all([
-    resolveToUrl(params.imageData),
-    resolveToUrl(params.maskData),
-  ]);
-
-  const submission = buildFalInpaintSubmission({
-    prompt: params.prompt,
-    imageData: imageUrl,
-    maskData: maskUrl,
-  });
-
-  console.log("[fal.ai] Starting inpainting", {
-    model: FAL_INPAINT_MODEL,
-    imageUrl: imageUrl.slice(0, 80),
-    maskUrl: maskUrl.slice(0, 80),
-  });
-
-  const result = await withRetry(
-    () =>
-      fal.subscribe(FAL_INPAINT_MODEL, {
-        input: submission.input,
-        timeout: INPAINT_TIMEOUT_MS,
-        onEnqueue: params.onProviderRequestId,
-      }),
-    "inpaint",
-  );
-  notifyProviderRequestId(params.onProviderRequestId, result.requestId);
-
-  const data = result.data as {
-    images: Array<{ url: string; width?: number; height?: number; content_type?: string }>;
-  };
-
-  if (!data.images || data.images.length === 0) {
-    throw new Error("No inpainted image returned from fal.ai");
-  }
-
-  const img = data.images[0];
-  const response = await downloadFalFile(img.url, "inpaint");
-  if (!response.ok) {
-    throw new Error(`Failed to download fal.ai inpainted image: ${response.status}`);
-  }
-  const buffer = Buffer.from(await response.arrayBuffer());
-
-  const durationMs = Date.now() - startTime;
-  console.log("[fal.ai] Inpainting complete", { durationMs, imageSizeBytes: buffer.length });
-
-  return {
-    imageData: buffer,
-    width: img.width || 1024,
-    height: img.height || 1024,
-    mimeType: img.content_type || "image/png",
-    durationMs,
-  };
 }
 
 // ---------------------------------------------------------------------------

@@ -43,7 +43,7 @@ export const WORKFLOW_CAPABILITY_KEYS = [
   ...APIMART_MIDJOURNEY_MODELS.map((model) => capabilityKey("generate", "apimart", model)),
   capabilityKey("upscale", "fal", "fal-ai/seedvr/upscale/image"),
   capabilityKey("bg_remove", "fal", "bria-rmbg-2.0"),
-  capabilityKey("inpaint", "fal", "fal-ai/nano-banana-2/edit"),
+  capabilityKey("inpaint", "apimart", "gpt-image-2-official"),
   capabilityKey("expand", "fal", "fal-ai/flux-2-pro/outpaint"),
   capabilityKey("decompose", "apimart", "seedream-5-pro"),
   ...APIMART_VIDEO_MODELS.map((model) => capabilityKey("video_generate", "apimart", model)),
@@ -56,7 +56,7 @@ export function getWorkflowCapabilityProvider(input: {
   mediaInputCount?: number;
 }): AIProvider | null {
   if (input.taskType === "image_inpaint") {
-    return input.providerModel === "fal-ai/nano-banana-2/edit" ? "fal" : null;
+    return input.providerModel === "gpt-image-2-official" ? "apimart" : null;
   }
   if (input.taskType === "image_decompose") {
     return input.providerModel === "seedream-5-pro" ? "apimart" : null;

@@ -1,4 +1,6 @@
+import { buildApimartInpaintBody } from "@repo/generation-core";
 import { APIMART_IMAGE_GENERATION_TIMEOUT_MS, APIMART_REQUEST_TIMEOUT_MS } from "@repo/shared";
+import sharp from "sharp";
 import {
   ApimartApiError,
   ApimartTimeoutError,
@@ -13,6 +15,7 @@ import type {
   GenerateImageParams,
   GenerateImageResult,
   GenerateMultipleImagesResult,
+  InpaintImageParams,
 } from "./generation-types";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
 
@@ -72,6 +75,8 @@ export interface ApimartImageGenerationBody {
   n: number;
   image_urls?: string[];
   quality?: string;
+  mask_url?: string;
+  output_format?: string;
 }
 
 interface ApimartSubmitResponse {
@@ -283,12 +288,29 @@ export class ApimartImageGenerationAdapter {
     return this.generateSingleRequest(params, startTime);
   }
 
+  async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {
+    const result = await this.generateSingleRequest(
+      {
+        prompt: params.prompt,
+        aspectRatio: "auto",
+        onProviderRequestId: params.onProviderRequestId,
+      },
+      Date.now(),
+      buildApimartInpaintBody(params),
+    );
+    const image = result.images[0];
+    const dimensions = await sharp(image.imageData).metadata();
+    if (!dimensions.width || !dimensions.height)
+      throw new Error("Invalid Inpaint result dimensions");
+    return { ...image, width: dimensions.width, height: dimensions.height };
+  }
+
   private async generateSingleRequest(
     params: GenerateImageParams,
     startTime: number,
+    requestBody = buildApimartImageGenerationBody(params),
   ): Promise<GenerateMultipleImagesResult> {
     const deadlineMs = startTime + this.timeoutMs;
-    const requestBody = buildApimartImageGenerationBody(params);
     const taskId = await this.submitGeneration(requestBody, deadlineMs);
     params.onProviderRequestId?.(taskId);
 

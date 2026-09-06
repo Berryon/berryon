@@ -272,3 +272,19 @@ describe("CompositeAIService", () => {
     expect(fal.getEditVideoCalls()).toEqual([]);
   });
 });
+
+it("routes Inpaint to APIMart without fal and never falls back when APIMart is absent", async () => {
+  const fal = new MockAIService();
+  const apimart = new MockAIService();
+  const params = {
+    prompt: "red hat",
+    imageData: "https://img.berryon.art/source.png",
+    maskData: "https://img.berryon.art/alpha.png",
+  };
+  await new CompositeAIService(null, apimart).inpaintImage(params);
+  expect(apimart.getInpaintCalls()).toEqual([params]);
+  await expect(new CompositeAIService(fal, null).inpaintImage(params)).rejects.toThrow(
+    "APIMART_API_KEY",
+  );
+  expect(fal.getInpaintCalls()).toEqual([]);
+});

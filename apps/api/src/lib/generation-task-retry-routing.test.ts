@@ -103,3 +103,32 @@ describe("generation task retry routing", () => {
     ).resolves.toMatchObject({ provider: "fal" });
   });
 });
+
+it("retries native Inpaint on APIMart using the stored alpha mask and the same retail quote", async () => {
+  const task = {
+    type: "image_generate" as const,
+    providerModel: "gpt-image-2-official",
+    requestPayload: {
+      operation: "inpaint",
+      payload: {
+        projectId: "00000000-0000-4000-8000-000000000001",
+        prompt: "red hat",
+        imageData: "https://img.berryon.art/source.png",
+        maskData: "https://img.berryon.art/alpha.png",
+      },
+    },
+  };
+  expect(resolveRetryTaskRouting(task, "cloudflare_workflow")).toEqual({
+    executionEngine: "cloudflare_workflow",
+    migratedProvider: "apimart",
+  });
+  expect(retryRequiresDurableInput(task, "cloudflare_workflow")).toBe(false);
+  expect(
+    await prepareStoredGenerationTaskSubmission({
+      task,
+      effectiveTier: "free",
+      aiService: { canExecuteModel: (model) => model === "gpt-image-2-official" },
+    }),
+  ).toEqual({ provider: "apimart", creditsToReserve: 12 });
+  expect(task.requestPayload.payload.maskData).toBe("https://img.berryon.art/alpha.png");
+});
