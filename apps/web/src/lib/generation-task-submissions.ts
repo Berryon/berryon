@@ -10,6 +10,7 @@ import type {
   GenerateImage,
   GenerateVideo,
   GenerationTaskSummary,
+  InpaintImage,
   RemoveBackgroundImage,
   UpscaleImage,
 } from "@repo/shared";
@@ -92,5 +93,15 @@ export async function submitExpandTask(input: ExpandImage) {
       { headers: await generationCommandHeaders() },
     ),
     i18n.t("canvas:floatingToolbar.expandFailed"),
+  );
+}
+
+export async function submitInpaintTask(input: InpaintImage) {
+  return readTask(
+    await api.api["ai-images"].inpaint.$post(
+      { json: input },
+      { headers: await generationCommandHeaders() },
+    ),
+    i18n.t("canvas:actionBar.inpaintFailed"),
   );
 }

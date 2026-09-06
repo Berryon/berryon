@@ -16,6 +16,7 @@ import {
   expandImageTaskPayloadSchema,
   generateImageSchema,
   generateVideoSchema,
+  inpaintImageSchema,
   removeBackgroundTaskPayloadSchema,
   upscaleImageTaskPayloadSchema,
 } from "./ai-image";
@@ -26,6 +27,7 @@ export const generationTaskOperationSchema = z.enum([
   "generate",
   "upscale",
   "bg_remove",
+  "inpaint",
   "decompose",
   "expand",
 ]);
@@ -161,10 +163,18 @@ export const taggedExpandPayloadSchema = z.object({
 });
 export type TaggedExpandPayload = z.infer<typeof taggedExpandPayloadSchema>;
 
+export const taggedInpaintPayloadSchema = z.object({
+  operation: z.literal("inpaint"),
+  metadata: generationTaskMetadataSchema.optional(),
+  payload: inpaintImageSchema,
+});
+export type TaggedInpaintPayload = z.infer<typeof taggedInpaintPayloadSchema>;
+
 export const taggedImageTaskPayloadSchema = z.discriminatedUnion("operation", [
   taggedGeneratePayloadSchema,
   taggedUpscalePayloadSchema,
   taggedBgRemovePayloadSchema,
+  taggedInpaintPayloadSchema,
   taggedDecomposePayloadSchema,
   taggedExpandPayloadSchema,
 ]);
@@ -207,6 +217,7 @@ export function extractImageTaskPayload(raw: unknown): TaggedImageTaskPayload {
     raw.operation === "generate" ||
     raw.operation === "upscale" ||
     raw.operation === "bg_remove" ||
+    raw.operation === "inpaint" ||
     raw.operation === "decompose" ||
     raw.operation === "expand"
   ) {

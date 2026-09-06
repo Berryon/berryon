@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
 import { type GenerationTaskMetadata, MAX_UPLOAD_SIZE } from "@repo/shared";
 import sharp from "sharp";
+import { env } from "../env";
 import type { SubmitGenerationRequest } from "./generation-task-pricing";
 import type { UploadOptions, UploadResult } from "./r2";
 import { uploadToR2 } from "./r2";
+import { prepareLayerizeImageUrl } from "./seedream-layerize-adapter";
 
 const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 const IMAGE_FORMATS = {
@@ -171,6 +173,14 @@ export async function stageGenerationTaskInputs<
     return { ...stagedInput, request: { ...input.request, referenceImages } } as T;
   }
 
+  if (input.type === "image_inpaint") {
+    const [imageData, maskData] = await Promise.all([
+      stageImage(input.request.imageData),
+      stageImage(input.request.maskData),
+    ]);
+    return { ...stagedInput, request: { ...input.request, imageData, maskData } } as T;
+  }
+
   if (input.type === "video_generate") {
     const referenceImages = input.request.referenceImages
       ? await Promise.all(input.request.referenceImages.map(stageImage))
@@ -211,5 +221,20 @@ export async function stageGenerationTaskInputs<
       "image decomposition requires an R2/CDN HTTP(S) image URL",
     );
   }
-  return stagedInput as T;
+  try {
+    const imageUrl = input.request.imageUrl;
+    if (/\.(?:png|jpe?g)$/i.test(new URL(imageUrl).pathname)) return stagedInput as T;
+    if (!imageUrl.startsWith(`https://${env.R2_CDN_DOMAIN}/`)) {
+      throw new GenerationInputStagingError("image decomposition requires a CDN-hosted image");
+    }
+    const normalized = await prepareLayerizeImageUrl(imageUrl, Date.now() + 30_000);
+    return {
+      ...stagedInput,
+      request: { ...input.request, imageUrl: await stageImage(normalized) },
+    } as T;
+  } catch (error) {
+    throw new GenerationInputStagingError(
+      error instanceof Error ? error.message : "Failed to prepare decomposition image",
+    );
+  }
 }

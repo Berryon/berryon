@@ -1,4 +1,5 @@
 import { fal } from "@fal-ai/client";
+import { buildFalInpaintSubmission } from "@repo/generation-core";
 import { env } from "../env";
 import {
   buildFalInput,
@@ -193,9 +194,11 @@ export async function inpaintFalImage(params: InpaintImageParams): Promise<Gener
     resolveToUrl(params.maskData),
   ]);
 
-  // Nano Banana 2 Edit has no mask parameter, but it's multimodal (Gemini).
-  // Pass both images and instruct it that the second image is a mask.
-  const inpaintPrompt = `The first image is the original. The second image is a mask where white areas indicate the region to edit. Edit ONLY the masked (white) region in the original image: ${params.prompt}. Keep everything outside the masked region exactly the same.`;
+  const submission = buildFalInpaintSubmission({
+    prompt: params.prompt,
+    imageData: imageUrl,
+    maskData: maskUrl,
+  });
 
   console.log("[fal.ai] Starting inpainting", {
     model: FAL_INPAINT_MODEL,
@@ -206,12 +209,7 @@ export async function inpaintFalImage(params: InpaintImageParams): Promise<Gener
   const result = await withRetry(
     () =>
       fal.subscribe(FAL_INPAINT_MODEL, {
-        input: {
-          prompt: inpaintPrompt,
-          image_urls: [imageUrl, maskUrl],
-          aspect_ratio: "auto",
-          output_format: "png",
-        },
+        input: submission.input,
         timeout: INPAINT_TIMEOUT_MS,
         onEnqueue: params.onProviderRequestId,
       }),

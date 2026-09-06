@@ -210,3 +210,23 @@ test("Midjourney controls survive retry placeholders and completed canvas metada
     referenceStrength: 1.7,
   });
 });
+
+test("Inpaint restores its task binding and prompt from the saved task after refresh", () => {
+  const task = makeTask({
+    providerModel: "fal-ai/nano-banana-2/edit",
+    requestPayload: {
+      operation: "inpaint",
+      payload: {
+        projectId: PROJECT_ID,
+        prompt: "red hat",
+        imageData: "https://img.berryon.art/original.png",
+        maskData: "https://img.berryon.art/mask.png",
+      },
+    },
+  });
+  const restored = buildPlaceholderOptionsFromTask(JSON.parse(JSON.stringify(task)), 0);
+  assert.equal(restored.taskId, TASK_ID);
+  assert.equal(restored.prompt, "red hat");
+  assert.equal(restored.modelId, "fal-ai/nano-banana-2/edit");
+  assert.equal(restored.mediaType, "image");
+});

@@ -15,6 +15,7 @@ import type {
   GenerateImage,
   GenerateVideo,
   GenerationTaskMetadata,
+  InpaintImage,
   RemoveBackgroundTaskPayload,
   TaggedImageTaskPayload,
   TaggedVideoGeneratePayload,
@@ -39,6 +40,7 @@ import { getImageSizeFromBuffer, resolveImageToBuffer } from "./image-buffer";
 // Provider model IDs for upscale / bg-remove / decompose. These don't come from
 // the user's request — the route has no choice — so they're hard-coded here.
 export const UPSCALE_PROVIDER_MODEL = "fal-ai/seedvr/upscale/image";
+export const INPAINT_PROVIDER_MODEL = "fal-ai/nano-banana-2/edit";
 export const BG_REMOVE_PROVIDER_MODEL = "bria-rmbg-2.0";
 export const DECOMPOSE_PROVIDER_MODEL = "seedream-5-pro";
 export const EXPAND_MODEL_ID = getDefaultExpandModelId();
@@ -50,7 +52,8 @@ export type SubmitGenerationTaskType =
   | "image_upscale"
   | "image_background_remove"
   | "image_decompose"
-  | "image_expand";
+  | "image_expand"
+  | "image_inpaint";
 
 export type GenerateImageTaskRequest = Omit<GenerateImage, "projectId"> & {
   projectId?: string;
@@ -60,6 +63,7 @@ export type RemoveBackgroundTaskRequest = RemoveBackgroundTaskPayload;
 export type ExpandImageTaskRequest = ExpandImageTaskPayload;
 
 export type SubmitGenerationRequest =
+  | { type: "image_inpaint"; request: InpaintImage; metadata?: GenerationTaskMetadata }
   | { type: "image_generate"; request: GenerateImageTaskRequest; metadata?: GenerationTaskMetadata }
   | { type: "video_edit"; request: EditVideo; metadata?: GenerationTaskMetadata }
   | { type: "video_generate"; request: GenerateVideo; metadata?: GenerationTaskMetadata }
@@ -78,6 +82,7 @@ export type SubmitGenerationRequest =
 
 export function getCreditRecordType(type: SubmitGenerationTaskType): CreditRecordType {
   if (type === "image_decompose") return "decompose";
+  if (type === "image_inpaint") return "inpaint";
   return type === "video_generate" || type === "video_edit" ? "video" : "generation";
 }
 
@@ -164,7 +169,9 @@ export async function getCreditsToReserve(input: SubmitGenerationRequest): Promi
     }).finalCredits;
   }
 
-  return quoteFixedOperationCredits("background-remove").finalCredits;
+  return quoteFixedOperationCredits(
+    input.type === "image_inpaint" ? "image-edit" : "background-remove",
+  ).finalCredits;
 }
 
 export function getProviderModel(input: SubmitGenerationRequest): string {
@@ -184,6 +191,7 @@ export function getProviderModel(input: SubmitGenerationRequest): string {
   if (input.type === "image_expand") {
     return EXPAND_MODEL_ID;
   }
+  if (input.type === "image_inpaint") return INPAINT_PROVIDER_MODEL;
   return BG_REMOVE_PROVIDER_MODEL;
 }
 
@@ -212,6 +220,13 @@ export function buildRequestPayload(
       operation: "generate",
       ...(input.metadata ? { metadata: input.metadata } : {}),
       payload: request,
+    };
+  }
+  if (input.type === "image_inpaint") {
+    return {
+      operation: "inpaint",
+      ...(input.metadata ? { metadata: input.metadata } : {}),
+      payload: input.request,
     };
   }
   if (input.type === "image_upscale") {

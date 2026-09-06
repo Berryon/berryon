@@ -77,6 +77,7 @@ interface CreateTaskRunnerOptions {
     | "upscaleImage"
     | "removeBackground"
     | "expandImage"
+    | "inpaintImage"
     | "decomposeImage"
   >;
   r2Service: Pick<
@@ -196,6 +197,14 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
               ],
               totalDurationMs: result.durationMs,
             };
+          }
+
+          if (tagged.operation === "inpaint") {
+            const result = await options.aiService.inpaintImage({
+              ...tagged.payload,
+              onProviderRequestId: providerRequest.record,
+            });
+            return { images: [result], totalDurationMs: result.durationMs };
           }
 
           if (tagged.operation === "expand") {

@@ -5,6 +5,7 @@ import type {
   EditVideo,
   GenerateVideo,
   GenerationTaskMetadata,
+  InpaintImage,
 } from "@repo/shared";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
@@ -77,6 +78,7 @@ type SubmitTaskCommon<T extends string, Request> = {
   source?: "ui" | "agent" | "marketing_tool";
 };
 type SubmitGenerationTaskInput =
+  | SubmitTaskCommon<"image_inpaint", InpaintImage>
   | SubmitTaskCommon<"image_generate", GenerateImageTaskRequest>
   | SubmitTaskCommon<"video_edit", EditVideo>
   | SubmitTaskCommon<"video_generate", GenerateVideo>
@@ -92,6 +94,7 @@ type SubmitGenerationTaskOptions = {
 };
 function getWorkflowMediaInputs(input: SubmitGenerationTaskInput): readonly string[] | undefined {
   if (input.type === "image_generate") return input.request.referenceImages;
+  if (input.type === "image_inpaint") return [input.request.imageData, input.request.maskData];
 
   if (input.type === "video_generate") {
     return [
@@ -232,6 +235,16 @@ export async function submitGenerationTask(
       preparedInput.type === "image_generate" ? preparedInput.request.referenceImages : undefined,
     mediaInputs: workflowMediaInputs,
   });
+  if (
+    desiredExecutionEngine === "cloudflare_workflow" &&
+    executionEngine !== desiredExecutionEngine
+  ) {
+    throw new GenerationTaskSubmissionError(
+      "Generation input is not supported by Workflow",
+      400,
+      "GENERATION_INPUT_STAGING_FAILED",
+    );
+  }
   const migratedProvider = getMigratedWorkflowProvider({
     taskType: preparedInput.type,
     providerModel,

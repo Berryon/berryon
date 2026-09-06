@@ -87,6 +87,9 @@ export function getMigratedWorkflowProvider(input: {
       : null;
   }
 
+  if (input.taskType === "image_inpaint") {
+    return mediaInputs?.length === 2 && allHttpUrls(mediaInputs) ? provider : null;
+  }
   if (input.taskType === "image_upscale" || input.taskType === "image_background_remove") {
     // Unlike text-only generation, these operations always have one source
     // image. Do not treat omitted media as an empty, valid input.

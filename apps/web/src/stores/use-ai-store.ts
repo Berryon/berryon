@@ -1,6 +1,6 @@
 import { i18n } from "@/i18n";
-import { ApiError, api } from "@/lib/api";
-import { generationCommandHeaders } from "@/lib/generation-command-headers";
+import { submitInpaintTask } from "@/lib/generation-task-submissions";
+import type { GenerationTaskSummary } from "@repo/shared";
 import { create } from "zustand";
 import type { EditMode } from "./ai-store-constants";
 import { type UploadSlice, type UploadTask, createUploadSlice } from "./upload-slice";
@@ -94,7 +94,7 @@ interface AIStoreCore {
     imageData: string,
     maskData: string,
     prompt: string,
-  ) => Promise<{ imageUrl: string; imageId: string }>;
+  ) => Promise<GenerationTaskSummary>;
   openInfoPanel: (shapeId: string) => void;
   closeInfoPanel: () => void;
 }
@@ -216,25 +216,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
     set({ isInpainting: true });
 
     try {
-      const body = { projectId, prompt, imageData, maskData };
-      const response = await api.api["ai-images"].inpaint.$post(
-        { json: body },
-        { headers: await generationCommandHeaders() },
-      );
-
-      const json = await response.json();
-      if (!json.success) throw new Error(i18n.t("canvas:actionBar.inpaintFailed"));
-
-      const { image } = json.data;
-      return { imageUrl: image.r2Url, imageId: image.id };
-    } catch (error) {
-      const errorMessage =
-        error instanceof ApiError
-          ? error.message
-          : error instanceof Error
-            ? error.message
-            : i18n.t("canvas:actionBar.inpaintFailed");
-      throw new Error(errorMessage);
+      return await submitInpaintTask({ projectId, prompt, imageData, maskData });
     } finally {
       set({ isInpainting: false });
     }

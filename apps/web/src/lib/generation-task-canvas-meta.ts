@@ -144,6 +144,18 @@ function getTaskCanvasDetails(task: GenerationTaskSummary): TaskCanvasDetails {
     };
   }
 
+  if (tagged.operation === "inpaint") {
+    return {
+      mediaType: "image",
+      modelId: task.providerModel,
+      modelName: getModelName(task.providerModel),
+      prompt: tagged.payload.prompt,
+      aspectRatio: "1:1",
+      imageSize: "1K",
+      outputCount: 1,
+    };
+  }
+
   if (tagged.operation === "bg_remove") {
     const modelId = task.providerModel;
     return {

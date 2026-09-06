@@ -116,5 +116,7 @@ async function quoteStoredGenerationTaskCredits(task: StoredGenerationTask) {
       targetHeight: tagged.payload.targetHeight,
     }).finalCredits;
   }
-  return quoteFixedOperationCredits("background-remove").finalCredits;
+  return quoteFixedOperationCredits(
+    tagged.operation === "inpaint" ? "image-edit" : "background-remove",
+  ).finalCredits;
 }

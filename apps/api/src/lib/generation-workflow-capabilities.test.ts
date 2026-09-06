@@ -1,3 +1,4 @@
+import { IMAGE_MODEL_REGISTRY, VIDEO_MODEL_REGISTRY } from "@repo/shared";
 import { describe, expect, it } from "vitest";
 import {
   WORKFLOW_CAPABILITY_KEYS,
@@ -6,6 +7,7 @@ import {
 
 const TASK_TYPE_BY_OPERATION: Record<string, string> = {
   generate: "image_generate",
+  inpaint: "image_inpaint",
   upscale: "image_upscale",
   bg_remove: "image_background_remove",
   expand: "image_expand",
@@ -16,7 +18,7 @@ const TASK_TYPE_BY_OPERATION: Record<string, string> = {
 
 describe("Workflow capability registry", () => {
   it("contains one stable key for every reviewed operation/provider/model combination", () => {
-    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(24);
+    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(25);
     expect(new Set(WORKFLOW_CAPABILITY_KEYS).size).toBe(WORKFLOW_CAPABILITY_KEYS.length);
   });
 
@@ -39,4 +41,30 @@ describe("Workflow capability registry", () => {
       ).toBe(expectedProvider);
     }
   });
+});
+
+it("covers every selectable image/video model, with and without reference media", () => {
+  for (const providerModel of Object.keys(IMAGE_MODEL_REGISTRY)) {
+    for (const mediaInputCount of [0, 1]) {
+      expect(
+        getWorkflowCapabilityProvider({
+          taskType: "image_generate",
+          providerModel,
+          mediaInputCount,
+        }),
+        providerModel,
+      ).not.toBeNull();
+    }
+  }
+  for (const model of Object.values(VIDEO_MODEL_REGISTRY)) {
+    expect(
+      getWorkflowCapabilityProvider({ taskType: "video_generate", providerModel: model.id }),
+      model.id,
+    ).toBe("apimart");
+    if (model.supportsVideoEdit)
+      expect(
+        getWorkflowCapabilityProvider({ taskType: "video_edit", providerModel: model.id }),
+        model.id,
+      ).toBe("apimart");
+  }
 });

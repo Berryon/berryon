@@ -28,8 +28,6 @@ import {
   findNonOverlappingPosition,
   getPlaceholderDimensions,
   getVideoPlaceholderDimensions,
-  removePlaceholderShape,
-  updatePlaceholderWithImage,
 } from "@/lib/image-assets";
 import { resizePlaceholderShape } from "@/lib/placeholder-shape";
 import { enhanceInpaintPrompt, enhancePrompt } from "@/lib/prompt-builder";
@@ -63,17 +61,8 @@ export function useGenerationHandlers({
 }: UseGenerationHandlersArgs) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const {
-    startGenerating,
-    completeGenerating,
-    failGenerating,
-    projectId,
-    editMode,
-    inpaintTarget,
-    exitInpaintMode,
-    inpaintImage,
-    isInpainting,
-  } = useAIStore();
+  const { projectId, editMode, inpaintTarget, exitInpaintMode, inpaintImage, isInpainting } =
+    useAIStore();
   const bindTask = useGenerationTaskStore((state) => state.bindTask);
   const submitImageTask = useGenerationTaskStore((state) => state.submitImageTask);
   const submitVideoTask = useGenerationTaskStore((state) => state.submitVideoTask);
@@ -414,76 +403,55 @@ export function useGenerationHandlers({
 
     const currentPrompt = prompt.trim();
 
-    // Phase 1: synchronous setup. Any throw here (exportMask is user code on
-    // window, createInpaintPlaceholder touches tldraw internals) becomes a
-    // toast and bails — no placeholder is created, no task is registered,
-    // so there's nothing to roll back.
-    let taskId: string;
-    let shapeId: string;
-    let currentImageData: string;
-    let maskData: string;
     try {
       const exportMask = (window as unknown as { __exportInpaintMask?: () => string })
         .__exportInpaintMask;
       if (!exportMask) return;
-
-      maskData = exportMask();
+      const maskData = exportMask();
       if (!maskData) {
-        alert(t("actionBar.missingMask"));
+        toast.error(t("actionBar.missingMask"));
         return;
       }
-
-      currentImageData = inpaintTarget.imageData;
-      const originalShapeId = inpaintTarget.shapeId;
-      const originalShape = editor.getShape(originalShapeId as TLShapeId);
-      const origProps = originalShape?.props as { w: number; h: number } | undefined;
-      const origW = origProps?.w || DEFAULT_MAX_IMAGE_SIZE;
-      const origH = origProps?.h || DEFAULT_MAX_IMAGE_SIZE;
-
-      taskId = `task-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      shapeId = createInpaintPlaceholder(editor, {
-        prompt: currentPrompt,
-        width: origW,
-        height: origH,
-        x: (originalShape?.x || 0) + origW + 20,
-        y: originalShape?.y || 0,
-      });
-
-      startGenerating(taskId, shapeId, currentPrompt, {
-        modelId: currentModel.id,
-        modelName: currentModel.name,
-        aspectRatio,
-        imageSize,
-      });
-      setPrompt("");
-      exitInpaintMode();
-
-      editor.selectNone();
-    } catch (err) {
-      console.error("Failed to set up inpaint:", err);
-      toast.dismiss();
-      toast.error(err instanceof Error ? err.message : t("actionBar.inpaintFailed"), {
-        duration: Number.POSITIVE_INFINITY,
-      });
-      return;
-    }
-
-    // Phase 2: the actual async inpaint call. Failure here rolls back the
-    // placeholder and task that Phase 1 created.
-    try {
-      const { imageUrl, imageId } = await inpaintImage(
-        currentImageData,
+      const originalShape = editor.getShape(inpaintTarget.shapeId as TLShapeId);
+      const props = originalShape?.props as { w: number; h: number } | undefined;
+      const width = props?.w || DEFAULT_MAX_IMAGE_SIZE;
+      const height = props?.h || DEFAULT_MAX_IMAGE_SIZE;
+      const x = (originalShape?.x || 0) + width + 20;
+      const y = originalShape?.y || 0;
+      const task = await inpaintImage(
+        inpaintTarget.imageData,
         maskData,
         enhanceInpaintPrompt(currentPrompt),
       );
-      await updatePlaceholderWithImage(editor, shapeId, imageUrl, imageId);
-      completeGenerating(taskId);
+      const shapeId = createInpaintPlaceholder(editor, {
+        prompt: currentPrompt,
+        width,
+        height,
+        x,
+        y,
+      });
+      const shape = editor.getShape(shapeId as TLShapeId);
+      editor.updateShape({
+        id: shapeId as TLShapeId,
+        type: "image",
+        meta: writeGenerationBinding(
+          { ...shape?.meta, taskId: task.id, modelId: task.providerModel },
+          {
+            version: 1,
+            taskId: task.id,
+            outputIndex: 0,
+            status: "pending",
+            mediaType: "image",
+          },
+        ),
+      });
+      bindTask(task, shapeId);
       requestCanvasSave();
+      setPrompt("");
+      exitInpaintMode();
+      editor.selectNone();
     } catch (err) {
-      console.error("Failed to inpaint image:", err);
-      removePlaceholderShape(editor, shapeId);
-      failGenerating(taskId);
-      toast.dismiss();
+      console.error("Failed to submit inpaint:", err);
       toast.error(err instanceof Error ? err.message : t("actionBar.inpaintFailed"), {
         duration: Number.POSITIVE_INFINITY,
       });
