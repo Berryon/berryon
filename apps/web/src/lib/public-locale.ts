@@ -4,6 +4,7 @@ import {
   getAlternateLinks,
   getLocaleFromPath,
   getLocalizedPath,
+  isEnglishOnlyToolPath,
   isMarketingLocale,
   stripLocaleFromPath,
 } from "../../marketing/lib/i18n";
@@ -15,6 +16,7 @@ const chineseOnlyRoutes = new Set(["/gpt-image-2-vs-nano-banana-2", "/guides/can
 
 export function getPublicRouteLocales(pathname: string): readonly MarketingLocale[] {
   const path = stripLocaleFromPath(pathname);
+  if (isEnglishOnlyToolPath(path)) return ["en"];
   if (chineseOnlyRoutes.has(path)) return ["en", "zh-CN"];
   return localizedPublicRoutes.has(path) ? MARKETING_LOCALES : [];
 }
@@ -33,6 +35,7 @@ export function getPublicRoute(pathname: string): string {
 }
 
 export function getDocumentLanguage(pathname: string, appLanguage: string): MarketingLocale {
+  if (isEnglishOnlyToolPath(pathname)) return "en";
   const explicitLocale = getExplicitPublicLocale(pathname);
   if (explicitLocale) return explicitLocale;
 

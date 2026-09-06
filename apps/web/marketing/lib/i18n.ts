@@ -1,3 +1,5 @@
+import { BROWSER_IMAGE_TOOL_IDS } from "../data/browser-image-tools";
+
 export const DEFAULT_LOCALE = "en";
 export const MARKETING_LOCALES = ["en", "zh-CN", "ja", "ko"] as const;
 export const LOCALE_PREFERENCE_COOKIE_NAME = "berryon_marketing_locale";
@@ -106,28 +108,38 @@ export function stripLocaleFromPath(pathname: string): string {
   return normalizeInternalPath(rest.length > 0 ? `/${rest.join("/")}` : "/");
 }
 
+// These tools share English-only content and controls. Keep legacy locale URLs
+// usable, but do not advertise them as translated pages until translations exist.
+export function isEnglishOnlyToolPath(pathname: string): boolean {
+  const route = stripLocaleFromPath(pathname.split(/[?#]/)[0] || "/");
+  return BROWSER_IMAGE_TOOL_IDS.some((id) => route === `/${id}`);
+}
+
 export function getLocalizedPath(path: string, locale: MarketingLocale): string {
   if (!isLocalizableHref(path)) {
     return path;
   }
 
-  const hashIndex = path.indexOf("#");
-  const pathname = hashIndex >= 0 ? path.slice(0, hashIndex) || "/" : path;
-  const hash = hashIndex >= 0 ? path.slice(hashIndex) : "";
+  const suffixIndex = path.search(/[?#]/);
+  const pathname = suffixIndex >= 0 ? path.slice(0, suffixIndex) || "/" : path;
+  const suffix = suffixIndex >= 0 ? path.slice(suffixIndex) : "";
   const pathWithoutLocale = stripLocaleFromPath(pathname);
-  if (locale === DEFAULT_LOCALE) {
-    return `${pathWithoutLocale}${hash}`;
+  if (locale === DEFAULT_LOCALE || isEnglishOnlyToolPath(pathWithoutLocale)) {
+    return `${pathWithoutLocale}${suffix}`;
   }
 
   const localizedPath = pathWithoutLocale === "/" ? `/${locale}` : `/${locale}${pathWithoutLocale}`;
-  return `${localizedPath}${hash}`;
+  return `${localizedPath}${suffix}`;
 }
 
 export function getAlternateLinks(
   canonicalPath: string,
   availableLocales: readonly MarketingLocale[] = MARKETING_LOCALES,
 ) {
-  return availableLocales.map((locale) => ({
+  const locales = isEnglishOnlyToolPath(canonicalPath)
+    ? ([DEFAULT_LOCALE] as const)
+    : availableLocales;
+  return locales.map((locale) => ({
     href: getLocalizedPath(canonicalPath, locale),
     hreflang: localeHtmlLang[locale],
     locale,

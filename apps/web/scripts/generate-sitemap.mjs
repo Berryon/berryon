@@ -9,7 +9,13 @@ function getIndexablePaths(directory) {
     .globSync("**/index.html", { cwd: directory })
     .filter((relativePath) => {
       const html = fs.readFileSync(path.join(directory, relativePath), "utf8");
-      return !html.includes('name="robots" content="noindex,nofollow"');
+      const canonical = html.match(/<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"/)?.[1];
+      const route = relativePath.replace(/\/?index\.html$/, "");
+      const url = route ? `${SITE_URL}/${route}` : SITE_URL;
+      return (
+        !html.includes('name="robots" content="noindex,nofollow"') &&
+        canonical?.replace(/\/$/, "") === url
+      );
     })
     .map((relativePath) => {
       const route = relativePath.replace(/\/?index\.html$/, "");

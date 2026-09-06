@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { BROWSER_IMAGE_TOOL_IDS } from "../data/browser-image-tools";
 import {
   getAlternateLinks,
   getLocalizedPath,
@@ -39,5 +40,21 @@ test("localizes paths without dropping prompt detail hashes", () => {
   assert.equal(
     getLocalizedPath("/zh-CN/prompts#prompt-grid-detail-comparison-infographic", "en"),
     "/prompts#prompt-grid-detail-comparison-infographic",
+  );
+});
+
+test("English-only browser tools have one canonical destination across all locales", () => {
+  for (const id of BROWSER_IMAGE_TOOL_IDS) {
+    for (const locale of ["en", "zh-CN", "ja", "ko"] as const) {
+      const path = `/${locale}/${id}?source=tools#output`;
+      assert.equal(getLocalizedPath(path, locale), `/${id}?source=tools#output`);
+      assert.deepEqual(getAlternateLinks(`/${id}`), [
+        { href: `/${id}`, hreflang: "en", locale: "en" },
+      ]);
+    }
+  }
+  assert.equal(
+    getLocalizedPath("/ai-character-sheet-generator", "ja"),
+    "/ja/ai-character-sheet-generator",
   );
 });
