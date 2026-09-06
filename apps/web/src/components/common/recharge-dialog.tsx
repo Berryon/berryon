@@ -19,6 +19,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
+import { trackCheckoutEvent } from "../../../marketing/lib/marketing-analytics";
 import { PackageCard } from "./recharge-package-card";
 
 const FAQ_KEYS = [
@@ -126,6 +127,7 @@ export function RechargePricingContent({
       if (!json.success) {
         throw new Error(json.error?.message || t("common:errors.checkoutFailed"));
       }
+      trackCheckoutEvent("checkout_started", { checkout_kind: "credits", item_id: pkg.id });
       window.location.assign(json.data.checkoutUrl);
     } catch (error) {
       setCheckoutPackageId(null);

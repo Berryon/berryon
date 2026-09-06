@@ -17,6 +17,7 @@ export const canvas = {
   topBar: {
     back: "返回",
     saveProject: "保存项目",
+    retrySave: "保存失败 · 重试",
     saving: "保存中",
     saved: "已保存",
     manualSave: "手动保存",
@@ -32,6 +33,7 @@ export const canvas = {
     loadingProject: "加载项目中...",
     loadProjectFailed: "加载项目失败",
     backToProjects: "返回项目列表",
+    saveFailed: "更改尚未保存，请重试后再离开。",
     saveSuccess: "保存成功",
     renameSuccess: "重命名成功",
     renameFailed: "重命名失败",

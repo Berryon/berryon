@@ -174,8 +174,11 @@ export async function decrementAssetStorageUsage(
     .where(eq(userStorageUsage.userId, userId));
 }
 
-export async function incrementCanvasUpload(userId: string, fileSize: number): Promise<void> {
-  const db = getDb();
+export async function incrementCanvasUpload(
+  userId: string,
+  fileSize: number,
+  db: Pick<ReturnType<typeof getDb>, "insert"> = getDb(),
+): Promise<void> {
   await db
     .insert(userStorageUsage)
     .values({

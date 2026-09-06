@@ -110,6 +110,7 @@ export async function processStripeWebhookEvent(
         await processStripeSubscription(
           event.data.object as Stripe.Subscription,
           subscriptionNotificationContext(event),
+          stripe ?? getStripe(),
         );
         break;
       default:
@@ -192,6 +193,7 @@ export async function processStripeSubscriptionWebhookEvent(
         await processStripeSubscription(
           event.data.object as Stripe.Subscription,
           subscriptionNotificationContext(event),
+          stripe ?? getStripe(),
         );
         break;
       default:
@@ -235,7 +237,9 @@ const webhooksRoute = new Hono()
     if (event instanceof Response) return event;
 
     try {
-      await processStripeCreditWebhookEvent(event);
+      const result = await processStripeCreditWebhookEvent(event);
+      if (result.status === "already_processing")
+        return errors.serviceUnavailable(c, "Webhook is still processing; retry later.");
     } catch (error) {
       console.error(`Webhook handler error for ${event.type}:`, error);
       return errors.internal(c, "Failed to process webhook event");
@@ -262,7 +266,9 @@ const webhooksRoute = new Hono()
     if (event instanceof Response) return event;
 
     try {
-      await processStripeSubscriptionWebhookEvent(event, stripe);
+      const result = await processStripeSubscriptionWebhookEvent(event, stripe);
+      if (result.status === "already_processing")
+        return errors.serviceUnavailable(c, "Webhook is still processing; retry later.");
     } catch (error) {
       console.error(`Subscription webhook handler error for ${event.type}:`, error);
       return errors.internal(c, "Failed to process webhook event");

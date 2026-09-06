@@ -71,24 +71,25 @@ const subscriptionCheckoutConfirmRoute = new Hono().post(
         return err(c, 409, "Checkout session is not complete yet.", "CHECKOUT_NOT_COMPLETE");
       }
 
-      const checkoutResult = await processSubscriptionCheckoutSession(checkoutSession);
       const subscription = await retrieveSubscriptionForCheckout(stripe, checkoutSession);
       if (!subscription) {
         return err(c, 409, "Checkout session has no subscription yet.", "CHECKOUT_NOT_COMPLETE");
       }
 
-      const entitlementResult = await processPaidSubscriptionEntitlement(subscription);
-      let confirmedUserId = session.user.id;
-      if (entitlementResult.status !== "skipped") {
-        confirmedUserId = entitlementResult.userId;
-      } else if (checkoutResult.status !== "skipped") {
-        confirmedUserId = checkoutResult.userId;
-      }
+      if (subscription.metadata?.userId !== session.user.id) return errors.forbidden(c);
+      const entitlementResult = await processPaidSubscriptionEntitlement(
+        subscription,
+        undefined,
+        stripe,
+      );
+      if (entitlementResult.status !== "granted")
+        return err(c, 409, "Subscription is not active yet.", "CHECKOUT_NOT_COMPLETE");
+      const checkoutResult = await processSubscriptionCheckoutSession(checkoutSession);
 
       return ok(c, {
         checkoutStatus: checkoutResult.status,
         entitlementStatus: entitlementResult.status,
-        userId: confirmedUserId,
+        userId: entitlementResult.userId,
         stripeSubscriptionId: entitlementResult.stripeSubscriptionId,
       });
     } catch (error) {

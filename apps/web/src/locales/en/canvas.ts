@@ -17,6 +17,7 @@ export const canvas = {
   topBar: {
     back: "Back",
     saveProject: "Save project",
+    retrySave: "Save failed · Retry",
     saving: "Saving",
     saved: "Saved",
     manualSave: "Save",
@@ -32,6 +33,7 @@ export const canvas = {
     loadingProject: "Loading project...",
     loadProjectFailed: "Failed to load project",
     backToProjects: "Back to projects",
+    saveFailed: "Your changes have not been saved. Retry before leaving.",
     saveSuccess: "Saved successfully",
     renameSuccess: "Renamed successfully",
     renameFailed: "Failed to rename",

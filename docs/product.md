@@ -17,22 +17,24 @@ Berryon is an AI-powered infinite canvas AIGC workspace for designers. Users wor
 
 | Page | Path | Purpose |
 |------|------|---------|
-| Marketing homepage | `https://berryon.art/` | Public, indexable Astro brand homepage |
-| Pricing | `https://berryon.art/pricing` | Public credit package comparison; checkout continues in the app |
+| Marketing homepage | `https://berryon.art/` | Public, prerendered React Router brand homepage |
+| Pricing | `https://berryon.art/pricing` | Public plan/credit comparison with authenticated checkout |
 | Image Tools | `https://berryon.art/image-tools` | Public browser utility and SEO tool route |
 | Changelog | `https://berryon.art/changelog` | Public product updates and model launch history |
 | Login / Register | `/login`, `/register` | Authentication |
-| Home | `https://app.berryon.art/` | App dashboard: quick-create via prompt, recent projects grid |
-| Credits Checkout | `https://app.berryon.art/pricing` | App-native credit purchase flow after public pricing discovery |
+| Home | `https://berryon.art/app` | App dashboard: quick-create via prompt, recent projects grid |
 | Projects | `/projects` | Full project list |
 | Settings | `/settings` | Legacy alias back to the app home; account and billing live in app surfaces |
 | Admin | `/admin` | User management, credit grants, feedback review (email-gated) |
 | Canvas | `/canvas/:id` | Full-screen canvas editor |
 
-Astro marketing owns public discovery on `berryon.art`. The React SPA is served from
-`app.berryon.art`, is marked `noindex`, and owns authenticated creation, projects, account flows,
-and canvas editing. App layouts: `PublicLayout` for auth/noindex utility pages, `AppLayout`
-(sidebar nav), and `CanvasLayout` (full-screen, no chrome).
+The repository now serves public pages and authenticated tools from the same React Router app on
+`berryon.art`; the dashboard lives at `/app`. Public pages are prerendered, while account and
+canvas routes remain session-aware and non-indexable. `app.berryon.art` is a legacy redirect host.
+These are repository routing contracts, not a claim that the hosted cutover has been verified.
+See `operations/domain-cutover-app-subdomain.md` for separate artifact and live checks.
+App layouts: `PublicLayout` for auth pages, `AppLayout` for workspace navigation, and
+`CanvasLayout` for the full-screen editor.
 
 ## Feature Inventory
 

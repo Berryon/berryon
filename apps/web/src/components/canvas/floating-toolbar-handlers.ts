@@ -179,10 +179,21 @@ export async function runDecompose(
   try {
     const store = useGenerationTaskStore.getState();
     const task = await store.submitDecomposeTask({ projectId, imageUrl: assetUrl });
-    store.setDecomposeContext(task.id, {
-      sourceShapeId: shapeId,
-      placeholderShapeId: placeholderId,
+    editor.updateShape({
+      id: placeholderId,
+      type: "image",
+      meta: sanitizeSerializableMeta({
+        source: "decomposing",
+        modelName: t("floatingToolbar.decompose"),
+        decompose: { taskId: task.id, sourceShapeId: shapeId },
+      }),
     });
+    if (useGenerationTaskStore.getState().currentProjectId === projectId) {
+      store.setDecomposeContext(task.id, {
+        sourceShapeId: shapeId,
+        placeholderShapeId: placeholderId,
+      });
+    }
     requestCanvasSave();
   } catch (error) {
     removePlaceholderShape(editor, placeholderId);

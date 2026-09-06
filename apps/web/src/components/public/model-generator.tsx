@@ -337,9 +337,9 @@ export function ModelGenerator({
       (nextTask) => {
         if (!nextTask || !mountedRef.current) return;
         setTask(nextTask);
+        trackResultReady(nextTask, "poll");
         if (nextTask.status === "succeeded") {
           setStatus("succeeded");
-          trackResultReady(nextTask, "poll");
         } else if (nextTask.status === "failed" || nextTask.status === "cancelled") {
           setStatus("failed");
           setError(nextTask.errorMessage || runnerCopy.errors.generationFailed);

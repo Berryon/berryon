@@ -59,6 +59,13 @@ export const jaComponentCopy = {
     loadingPromptDetails: "プロンプト詳細を読み込み中...",
   },
   modelPage: {
+    seedanceProof: {
+      eyebrow: "実際の SEEDANCE 出力",
+      title: "静止画ではなく、実際の動きを見る。",
+      body: "この約5秒の映像は Seedance 2.0 fast の text-to-video エンドポイントで生成した実際の出力です。",
+      promptLabel: "生成プロンプト",
+      videoLabel: "Seedance 2.0 ボタニカルセラムのモーションテスト",
+    },
     browsePrompts: "プロンプトを見る",
     registryFacts: "共有レジストリ情報",
     modelId: "モデル ID",

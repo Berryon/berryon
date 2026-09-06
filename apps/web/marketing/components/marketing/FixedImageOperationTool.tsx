@@ -248,9 +248,9 @@ export function FixedImageOperationTool({
         const taskSummary = nextTask as MarketingToolTaskSummary;
         setError(null);
         setTask(taskSummary);
+        trackResultReady(taskSummary, "poll");
         if (taskSummary.status === "succeeded") {
           setStatus("succeeded");
-          trackResultReady(taskSummary, "poll");
         } else if (taskSummary.status === "failed" || taskSummary.status === "cancelled") {
           setStatus("failed");
           setError(taskSummary.errorMessage || copy.errors.generationFailed);

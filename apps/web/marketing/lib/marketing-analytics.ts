@@ -38,12 +38,49 @@ export function buildMarketingToolAnalyticsParams(context: MarketingToolAnalytic
 }
 
 export function trackMarketingToolEvent(eventName: string, context: MarketingToolAnalyticsContext) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") return false;
+  try {
+    window.sessionStorage.setItem(
+      "berryon:marketing-source",
+      JSON.stringify({
+        tool_slug: context.toolSlug,
+        locale: context.locale,
+        model_id: context.modelId,
+      }),
+    );
+  } catch {
+    /* Storage can be disabled; analytics must not interrupt the tool. */
+  }
+  return trackAnalyticsEvent(eventName, buildMarketingToolAnalyticsParams(context));
+}
 
+export function trackAnalyticsEvent(eventName: string, params: Record<string, unknown>) {
+  if (typeof window === "undefined") return false;
   const gtag = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
-  if (typeof gtag !== "function") return;
+  if (typeof gtag !== "function") return false;
+  gtag("event", eventName, compactAnalyticsParams(params));
+  return true;
+}
 
-  gtag("event", eventName, buildMarketingToolAnalyticsParams(context));
+export function trackCheckoutEvent(eventName: string, params: Record<string, unknown>) {
+  let attribution: Record<string, unknown> = {};
+  try {
+    const source = JSON.parse(window.sessionStorage.getItem("berryon:marketing-source") ?? "null");
+    if (source && typeof source === "object") {
+      attribution = {
+        tool_slug: source.tool_slug,
+        locale: source.locale,
+        model_id: source.model_id,
+      };
+    }
+  } catch {
+    /* Optional attribution. */
+  }
+  return trackAnalyticsEvent(eventName, {
+    ...attribution,
+    ...params,
+    page_path: getCurrentPagePath(),
+  });
 }
 
 function compactAnalyticsParams(params: Record<string, unknown>) {

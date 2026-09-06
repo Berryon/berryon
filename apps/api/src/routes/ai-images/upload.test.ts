@@ -3,13 +3,14 @@
  * Tests for POST /api/ai-images/upload endpoint
  */
 
-import { MAX_UPLOAD_SIZE } from "@repo/shared";
+import { ERROR_CODES, MAX_UPLOAD_SIZE, getPlanEntitlements } from "@repo/shared";
 import type { ApiFailure, ApiSuccess } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { aiImages } from "../../db/schema";
+import { getWorkspaceStorageUsage, incrementCanvasUpload } from "../../lib/storage-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { MockR2Service, createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -178,6 +179,24 @@ describe("Image Upload Route", () => {
       const uploadCalls = mockR2.getUploadCalls();
       expect(uploadCalls).toHaveLength(1);
       expect(uploadCalls[0].contentType).toBe("image/png");
+      expect(await getWorkspaceStorageUsage(testUser.id)).toMatchObject({
+        canvasUploadBytes: 1000,
+        canvasUploadCount: 1,
+      });
+    });
+
+    it("rejects uploads beyond the shared workspace quota before contacting R2", async () => {
+      const { app, r2Service } = createTestApp();
+      const limit = getPlanEntitlements("free").workspaceStorageLimitBytes;
+      await incrementCanvasUpload(testUser.id, limit - 500);
+
+      const res = await uploadFile(app, testProject.id, createMockPngFile(1000));
+
+      expect(res.status).toBe(402);
+      expect(await res.json()).toMatchObject({ error: { code: ERROR_CODES.INSUFFICIENT_STORAGE } });
+      expect(r2Service.getUploadCalls()).toHaveLength(0);
+      expect(await getDb().select().from(aiImages)).toHaveLength(0);
+      expect((await getWorkspaceStorageUsage(testUser.id)).canvasUploadBytes).toBe(limit - 500);
     });
 
     it("should upload a valid JPEG image successfully", async () => {
@@ -301,6 +320,8 @@ describe("Image Upload Route", () => {
       const res = await uploadFile(app, testProject.id, createMockPngFile());
 
       expect(res.status).toBe(500);
+      expect((await getWorkspaceStorageUsage(testUser.id)).canvasUploadCount).toBe(0);
+      expect(await getDb().select().from(aiImages)).toHaveLength(0);
       const json = (await res.json()) as UploadResponse;
       expect(json.success).toBe(false);
     });

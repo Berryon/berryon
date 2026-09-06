@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
+import { trackCheckoutEvent } from "../../../marketing/lib/marketing-analytics";
 import { PlanMatrix } from "./subscription-dialog-comparison";
 import { SubscriptionFaq } from "./subscription-faq";
 import { SubscriptionPlanChooser } from "./subscription-plan-chooser";
@@ -106,6 +107,11 @@ export function SubscriptionPricingContent({
       if (!json.success) {
         throw new Error(json.error?.message || t("subscription.checkoutFailed"));
       }
+      trackCheckoutEvent("checkout_started", {
+        checkout_kind: "subscription",
+        item_id: plan.id,
+        billing_interval: billingInterval,
+      });
       window.location.assign(json.data.checkoutUrl);
     } catch (error) {
       setCheckoutPlanId(null);

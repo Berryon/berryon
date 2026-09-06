@@ -273,7 +273,7 @@ describe("Stripe payment notification outbox", () => {
       previousAttributes: { cancel_at_period_end: false },
     });
 
-    await processStripeSubscriptionWebhookEvent(event);
+    await processStripeSubscriptionWebhookEvent(event, subscriptionRetriever(subscription));
 
     const [notification] = await db.select().from(paymentNotifications);
     expect(notification).toMatchObject({ kind: "subscription_cancellation_scheduled" });
@@ -284,7 +284,7 @@ describe("Stripe payment notification outbox", () => {
     const subscription = stripeSubscription({ status: "canceled" });
     const event = stripeEvent("customer.subscription.deleted", subscription);
 
-    await processStripeSubscriptionWebhookEvent(event);
+    await processStripeSubscriptionWebhookEvent(event, subscriptionRetriever(subscription));
 
     const [notification] = await db.select().from(paymentNotifications);
     expect(notification).toMatchObject({ kind: "subscription_ended" });

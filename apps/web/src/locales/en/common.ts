@@ -101,6 +101,8 @@ export const common = {
     faqTitle: "Frequently Asked",
     faqExpandHint: "Click to expand",
     rechargeSuccess: "Credits added successfully!",
+    confirmationPending: "Payment confirmation is pending. Retry to check your payment.",
+    retryConfirmation: "Check payment again",
     paymentSuccess: "Payment succeeded. Credits usually arrive within a few seconds.",
     creditScopeLabel: "For models already unlocked",
     creditScopeText:

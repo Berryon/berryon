@@ -48,6 +48,7 @@ pnpm-debug.log*
 .pnpm-debug.log
 
 # Local development
+/.cindy-worktrees/
 .history
 i18n-profile.json
 

@@ -317,7 +317,7 @@ describe("Stripe webhook processing", () => {
       objectId: "in_test_subscription",
       processingStatus: "processed",
     });
-    expect(stripe.subscriptions.retrieve).toHaveBeenCalledTimes(1);
+    expect(stripe.subscriptions.retrieve).toHaveBeenCalledTimes(2);
   });
 
   it("activates Creator and grants 6,000 subscription credits once", async () => {
@@ -368,6 +368,7 @@ describe("Stripe webhook processing", () => {
 
     await processSubscriptionPaymentProblem(
       paidSubscriptionInvoice({ id: "in_failed_subscription", status: "open" }),
+      subscriptionRetriever(stripeSubscription({ status: "past_due" })),
     );
 
     const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));

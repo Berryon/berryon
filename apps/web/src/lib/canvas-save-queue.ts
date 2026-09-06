@@ -1,0 +1,32 @@
+/** One queue per mounted canvas; a completed older snapshot cannot clear newer edits. */
+export function createCanvasSaveQueue() {
+  let changeVersion = 0;
+  let savedVersion = 0;
+  let queue = Promise.resolve();
+  return {
+    markDirty() {
+      changeVersion += 1;
+    },
+    isDirty: () => changeVersion !== savedVersion,
+    save(persist: () => Promise<void>) {
+      const save = queue.then(async () => {
+        const version = changeVersion;
+        await persist();
+        savedVersion = version;
+      });
+      // A failed request remains observable to its caller without poisoning subsequent saves.
+      queue = save.catch(() => undefined);
+      return save;
+    },
+  };
+}
+
+export async function saveBeforeCanvasDeparture(
+  save: () => Promise<boolean>,
+  isDirty: () => boolean,
+  proceed: () => void,
+  stay: () => void,
+) {
+  if ((await save()) && !isDirty()) proceed();
+  else stay();
+}

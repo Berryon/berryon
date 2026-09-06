@@ -16,6 +16,12 @@ const mocks = vi.hoisted(() => ({
   getSessionOrMock: vi.fn(),
   checkoutSessionsCreate: vi.fn(),
   checkoutSessionsRetrieve: vi.fn(),
+  checkoutSessionsList: vi.fn(),
+  checkoutSessionsExpire: vi.fn(),
+  customersRetrieve: vi.fn(),
+  customersCreate: vi.fn(),
+  subscriptionsList: vi.fn(),
+  subscriptionsRetrieve: vi.fn(),
   billingPortalSessionsCreate: vi.fn(),
 }));
 
@@ -29,8 +35,12 @@ vi.mock("../lib/stripe", () => ({
       sessions: {
         create: mocks.checkoutSessionsCreate,
         retrieve: mocks.checkoutSessionsRetrieve,
+        list: mocks.checkoutSessionsList,
+        expire: mocks.checkoutSessionsExpire,
       },
     },
+    customers: { retrieve: mocks.customersRetrieve, create: mocks.customersCreate },
+    subscriptions: { list: mocks.subscriptionsList, retrieve: mocks.subscriptionsRetrieve },
     billingPortal: {
       sessions: {
         create: mocks.billingPortalSessionsCreate,
@@ -54,6 +64,12 @@ describe("checkout route", () => {
     mocks.checkoutSessionsCreate.mockReset();
     mocks.checkoutSessionsRetrieve.mockReset();
     mocks.billingPortalSessionsCreate.mockReset();
+    mocks.checkoutSessionsList.mockReset().mockImplementation(async function* () {});
+    mocks.subscriptionsRetrieve.mockReset().mockResolvedValue({ status: "active" });
+    mocks.subscriptionsList.mockReset().mockImplementation(async function* () {});
+    mocks.checkoutSessionsExpire.mockReset().mockResolvedValue({});
+    mocks.customersRetrieve.mockReset().mockImplementation(async (id) => ({ id }));
+    mocks.customersCreate.mockReset().mockResolvedValue({ id: "cus_stable_subscription" });
   });
 
   afterEach(() => {
@@ -177,18 +193,13 @@ describe("checkout route", () => {
       session: { id: "test-session-id", userId: account.id },
       user: { id: account.id, name: account.name, email: account.email },
     });
-    mocks.checkoutSessionsCreate
-      .mockRejectedValueOnce(
-        Object.assign(new Error("No such customer"), {
-          type: "StripeInvalidRequestError",
-          code: "resource_missing",
-          param: "customer",
-        }),
-      )
-      .mockResolvedValueOnce({
-        id: "cs_test_subscription_retry",
-        url: "https://checkout.stripe.test/subscription-retry",
-      });
+    mocks.customersRetrieve.mockRejectedValueOnce(
+      Object.assign(new Error("No such customer"), { code: "resource_missing" }),
+    );
+    mocks.checkoutSessionsCreate.mockResolvedValueOnce({
+      id: "cs_test_subscription_retry",
+      url: "https://checkout.stripe.test/subscription-retry",
+    });
 
     const app = new Hono();
     app.route("/checkout", checkoutRoute);
@@ -200,20 +211,185 @@ describe("checkout route", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(mocks.checkoutSessionsCreate).toHaveBeenCalledTimes(2);
+    expect(mocks.checkoutSessionsCreate).toHaveBeenCalledTimes(1);
     expect(mocks.checkoutSessionsCreate.mock.calls[0][0]).toMatchObject({
-      customer: "cus_stale",
+      customer: "cus_stable_subscription",
     });
-    expect(mocks.checkoutSessionsCreate.mock.calls[1][0]).toMatchObject({
-      customer: undefined,
-    });
-    expect(mocks.checkoutSessionsCreate.mock.calls[1][0]).not.toHaveProperty("customer_creation");
-
     const [updatedUser] = await db
       .select({ stripeCustomerId: user.stripeCustomerId })
       .from(user)
       .where(eq(user.id, account.id));
-    expect(updatedUser.stripeCustomerId).toBeNull();
+    expect(updatedUser.stripeCustomerId).toBe("cus_stable_subscription");
+  });
+
+  it("reuses one payable session for concurrent subscription checkout requests", async () => {
+    process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
+    process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
+    const account = await createTestUser({ id: "duplicate-checkout-user" });
+    mocks.getSessionOrMock.mockResolvedValue({ user: account });
+    let pending: Record<string, unknown> | undefined;
+    mocks.checkoutSessionsCreate.mockImplementation(async (params) => {
+      pending = {
+        id: "cs_one_payable",
+        url: "https://checkout.stripe.test/one",
+        mode: "subscription",
+        metadata: params.metadata,
+      };
+      return pending;
+    });
+    mocks.checkoutSessionsList.mockImplementation(async function* () {
+      if (pending) yield pending;
+    });
+    const app = new Hono().route("/checkout", checkoutRoute);
+    const request = () =>
+      app.request("/checkout/subscription", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tier: "pro", interval: "monthly" }),
+      });
+    const responses = await Promise.all([request(), request()]);
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    expect(mocks.checkoutSessionsCreate).toHaveBeenCalledTimes(1);
+    expect(mocks.customersCreate).toHaveBeenCalledTimes(1);
+    for (const response of responses)
+      expect(((await response.json()) as { data: { sessionId: string } }).data.sessionId).toBe(
+        "cs_one_payable",
+      );
+  });
+
+  it("blocks another checkout after Stripe payment completes before its webhook", async () => {
+    process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
+    process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
+    const account = await createTestUser({ id: "checkout-webhook-delay-user" });
+    mocks.getSessionOrMock.mockResolvedValue({ user: account });
+    mocks.subscriptionsList.mockImplementation(async function* () {
+      yield { status: "active" };
+    });
+    const app = new Hono().route("/checkout", checkoutRoute);
+    const response = await app.request("/checkout/subscription", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tier: "pro", interval: "monthly" }),
+    });
+    expect(response.status).toBe(409);
+    expect(mocks.checkoutSessionsCreate).not.toHaveBeenCalled();
+  });
+
+  it("retains the stable customer and releases the lock when Stripe checkout times out", async () => {
+    process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
+    process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
+    const account = await createTestUser({ id: "checkout-timeout-user" });
+    mocks.getSessionOrMock.mockResolvedValue({ user: account });
+    mocks.checkoutSessionsCreate
+      .mockRejectedValueOnce(new Error("Stripe request timed out"))
+      .mockResolvedValueOnce({ id: "cs_retry", url: "https://checkout.stripe.test/retry" });
+    const app = new Hono().route("/checkout", checkoutRoute);
+    const request = () =>
+      app.request("/checkout/subscription", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tier: "pro", interval: "monthly" }),
+      });
+    expect((await request()).status).toBe(500);
+    expect((await request()).status).toBe(200);
+    expect(mocks.customersCreate).toHaveBeenCalledTimes(1);
+    expect(mocks.checkoutSessionsCreate.mock.calls[1][0].customer).toBe("cus_stable_subscription");
+  });
+
+  it.each([false, true])(
+    "expires the old plan link before replacement (expiry failure: %s)",
+    async (expiryFails) => {
+      process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
+      process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
+      const account = await createTestUser({ id: `checkout-switch-${expiryFails}` });
+      mocks.getSessionOrMock.mockResolvedValue({ user: account });
+      mocks.checkoutSessionsList.mockImplementation(async function* () {
+        yield {
+          id: "cs_old_plan",
+          mode: "subscription",
+          url: "https://checkout.stripe.test/old",
+          metadata: { userId: account.id, planTier: "creator", billingInterval: "monthly" },
+        };
+      });
+      if (expiryFails)
+        mocks.checkoutSessionsExpire.mockRejectedValueOnce(new Error("Session already completed"));
+      mocks.checkoutSessionsCreate.mockResolvedValueOnce({
+        id: "cs_new_plan",
+        url: "https://checkout.stripe.test/new",
+      });
+      const response = await new Hono()
+        .route("/checkout", checkoutRoute)
+        .request("/checkout/subscription", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tier: "pro", interval: "monthly" }),
+        });
+      expect(mocks.checkoutSessionsExpire).toHaveBeenCalledWith(
+        "cs_old_plan",
+        {},
+        expect.any(Object),
+      );
+      expect(response.status).toBe(expiryFails ? 500 : 200);
+      expect(mocks.checkoutSessionsCreate).toHaveBeenCalledTimes(expiryFails ? 0 : 1);
+      if (!expiryFails)
+        expect(mocks.checkoutSessionsExpire.mock.invocationCallOrder[0]).toBeLessThan(
+          mocks.checkoutSessionsCreate.mock.invocationCallOrder[0],
+        );
+    },
+  );
+
+  it("allows a new checkout after an incomplete subscription actually expires", async () => {
+    process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
+    process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
+    const account = await createTestUser({
+      id: "checkout-incomplete-expired",
+      subscriptionStatus: "inactive",
+      stripeSubscriptionId: "sub_expired",
+    });
+    mocks.getSessionOrMock.mockResolvedValue({ user: account });
+    mocks.subscriptionsRetrieve.mockResolvedValue({ status: "incomplete_expired" });
+    mocks.checkoutSessionsCreate.mockResolvedValue({
+      id: "cs_new",
+      url: "https://checkout.stripe.test/new",
+    });
+    const response = await new Hono()
+      .route("/checkout", checkoutRoute)
+      .request("/checkout/subscription", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tier: "pro", interval: "monthly" }),
+      });
+    expect(response.status).toBe(200);
+  });
+
+  it("recovers a session created by Stripe when the create response times out", async () => {
+    process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
+    process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
+    const account = await createTestUser({ id: "checkout-ambiguous-timeout" });
+    mocks.getSessionOrMock.mockResolvedValue({ user: account });
+    let pending: Record<string, unknown> | undefined;
+    mocks.checkoutSessionsList.mockImplementation(async function* () {
+      if (pending) yield pending;
+    });
+    mocks.checkoutSessionsCreate.mockImplementation(async (params) => {
+      pending = {
+        id: "cs_recovered",
+        mode: "subscription",
+        url: "https://checkout.stripe.test/recovered",
+        metadata: params.metadata,
+      };
+      throw new Error("Response timed out after Stripe created the session");
+    });
+    const app = new Hono().route("/checkout", checkoutRoute);
+    const request = () =>
+      app.request("/checkout/subscription", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tier: "pro", interval: "monthly" }),
+      });
+    expect((await request()).status).toBe(500);
+    expect((await request()).status).toBe(200);
+    expect(mocks.checkoutSessionsCreate).toHaveBeenCalledTimes(1);
   });
 
   it("rejects subscription checkout when the user already has a managed subscription", async () => {

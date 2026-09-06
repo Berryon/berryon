@@ -1,5 +1,6 @@
 import { postCanvasActionAck } from "@/lib/agent/agent-action-ack";
 import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
+import { collectDecomposeRecovery } from "@/lib/decompose-recovery";
 import { buildCanvasMetaFromTaskResult } from "@/lib/generation-task-canvas-meta";
 import type { ImageMeta } from "@/lib/image-assets";
 import {
@@ -7,6 +8,10 @@ import {
   updatePlaceholderWithImage,
   updatePlaceholderWithVideo,
 } from "@/lib/image-assets";
+import {
+  finalizeDecomposeTask,
+  finalizeFailedDecomposeTask,
+} from "@/stores/generation-task-finalize";
 import { useAgentStore } from "@/stores/use-agent-store";
 import {
   selectActiveGenerationTaskIds,
@@ -35,6 +40,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const browseProjectTasks = useGenerationTaskStore((state) => state.browseProjectTasks);
   const refreshTasks = useGenerationTaskStore((state) => state.refreshTasks);
   const clearTaskBindings = useGenerationTaskStore((state) => state.clearTaskBindings);
+  const decomposeContext = useGenerationTaskStore((state) => state.decomposeContext);
   const chatHistoryLength = useAgentStore((state) => state.chatHistory.length);
   const previousTaskStatusesRef = useRef(new Map<string, (typeof tasks)[number]["status"]>());
   const consecutiveFailuresRef = useRef(0);
@@ -84,6 +90,39 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       }
     };
   }, [activeTaskIds, refreshTasks]);
+
+  useEffect(() => {
+    const requestedTaskIds = new Set<string>();
+    const recover = () => {
+      const store = useGenerationTaskStore.getState();
+      if (store.currentProjectId !== projectId) return;
+      for (const context of collectDecomposeRecovery(editor.getCurrentPageShapes())) {
+        const existing = store.decomposeContext.get(context.taskId);
+        if (existing?.placeholderShapeId !== context.placeholderShapeId) {
+          store.setDecomposeContext(context.taskId, context);
+        }
+        if (!store.tasks.has(context.taskId) && !requestedTaskIds.has(context.taskId)) {
+          requestedTaskIds.add(context.taskId);
+          void refreshTasks([context.taskId], { includePayload: true }).catch((error) => {
+            requestedTaskIds.delete(context.taskId);
+            console.error("Failed to recover decompose task", error);
+          });
+        }
+      }
+    };
+    recover();
+    return editor.store.listen(recover, { scope: "document" });
+  }, [editor, projectId, refreshTasks]);
+
+  useEffect(() => {
+    const store = useGenerationTaskStore.getState();
+    for (const task of tasks) {
+      if (!decomposeContext.has(task.id)) continue;
+      if (task.status === "succeeded") finalizeDecomposeTask(task, store);
+      if (task.status === "failed" || task.status === "cancelled")
+        finalizeFailedDecomposeTask(task, store);
+    }
+  }, [decomposeContext, tasks]);
 
   useEffect(() => {
     const shouldBridgeAgentTasks = chatHistoryLength > 0;

@@ -3,6 +3,7 @@ import "tldraw/tldraw.css";
 import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
 import type { BrandBindingStatus } from "@/lib/brand-brief";
 import { notifyCanvasSaveError, notifyCanvasSaved, onCanvasSaveRequest } from "@/lib/canvas-events";
+import { createCanvasSaveQueue, saveBeforeCanvasDeparture } from "@/lib/canvas-save-queue";
 import { handleExternalFiles } from "@/lib/canvas-upload-handler";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
@@ -29,6 +30,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { useBlocker } from "react-router";
 import { toast } from "sonner";
 import { AutoGenerateOnMount } from "./auto-generate-on-mount";
 import { CanvasAssetDialog } from "./canvas-asset-dialog";
@@ -39,7 +41,7 @@ import {
   CanvasImportMediaSeeder,
   type InitialCanvasImportMedia,
 } from "./canvas-import-media-seeder";
-import { CanvasInner, isValidSnapshot } from "./canvas-inner";
+import { CanvasInner } from "./canvas-inner";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
 import { CanvasRailToolbar } from "./canvas-rail-toolbar";
 import { CanvasStarterCaseSeeder } from "./canvas-starter-case-seeder";
@@ -78,7 +80,7 @@ interface TldrawCanvasProps {
   brandBindingStatus?: BrandBindingStatus;
 }
 
-type SaveStatus = "idle" | "saving" | "saved";
+type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 let canvasPropsStore: {
   projectId: string;
@@ -210,16 +212,14 @@ export function TldrawCanvas({
   const { t } = useTranslation("canvas");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [starterSeedReadyKey, setStarterSeedReadyKey] = useState<string | null>(null);
-  const starterSeedKey = `${projectId}:${isValidSnapshot(canvasData) ? "snapshot" : "empty"}`;
+  const starterSeedKey = projectId;
 
   const editorRef = useRef<Editor | null>(null);
   const hasInitialPendingGenerationDraftRef = useRef(hasPendingGenerationDraft(projectId));
   const [hasInitialPendingGenerationDraft, setHasInitialPendingGenerationDraft] = useState(
     hasInitialPendingGenerationDraftRef.current,
   );
-  const hasUnsavedChangesRef = useRef(false);
-  const changeVersionRef = useRef(0);
-  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const saveQueueRef = useRef(createCanvasSaveQueue());
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -234,34 +234,32 @@ export function TldrawCanvas({
   }, []);
 
   const performSave = useCallback(
-    (showToast: boolean, requestId?: string) => {
-      const save = saveQueueRef.current.then(async () => {
-        if (!editorRef.current) {
-          notifyCanvasSaveError(new Error("Canvas editor is not ready"), requestId);
-          return;
-        }
-        const saveVersion = changeVersionRef.current;
-        const { document, session } = getSnapshot(editorRef.current.store);
-        setSaveStatus("saving");
-        try {
+    async (showToast: boolean, requestId?: string) => {
+      if (savedStatusTimerRef.current) clearTimeout(savedStatusTimerRef.current);
+      try {
+        await saveQueueRef.current.save(async () => {
+          if (!editorRef.current) throw new Error("Canvas editor is not ready");
+          const { document, session } = getSnapshot(editorRef.current.store);
+          setSaveStatus("saving");
           await onSave({ document, session });
-          if (changeVersionRef.current === saveVersion) {
-            hasUnsavedChangesRef.current = false;
-          }
-          setSaveStatus("saved");
-          notifyCanvasSaved(requestId);
-          if (showToast) toast.success(t("page.saveSuccess"));
-          savedStatusTimerRef.current = setTimeout(() => setSaveStatus("idle"), 2000);
-        } catch (error) {
-          setSaveStatus("idle");
-          notifyCanvasSaveError(
-            error instanceof Error ? error : new Error("Canvas save failed"),
-            requestId,
-          );
-        }
-      });
-      saveQueueRef.current = save;
-      return save;
+        });
+        setSaveStatus(saveQueueRef.current.isDirty() ? "idle" : "saved");
+        notifyCanvasSaved(requestId);
+        if (showToast) toast.success(t("page.saveSuccess"));
+        savedStatusTimerRef.current = setTimeout(
+          () => setSaveStatus((status) => (status === "saved" ? "idle" : status)),
+          2000,
+        );
+        return true;
+      } catch (error) {
+        setSaveStatus("error");
+        toast.error(t("page.saveFailed"));
+        notifyCanvasSaveError(
+          error instanceof Error ? error : new Error("Canvas save failed"),
+          requestId,
+        );
+        return false;
+      }
     },
     [onSave, t],
   );
@@ -280,7 +278,7 @@ export function TldrawCanvas({
   const scheduleAutoSave = useCallback(() => {
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     autoSaveTimerRef.current = setTimeout(() => {
-      if (hasUnsavedChangesRef.current) performSave(false);
+      if (saveQueueRef.current.isDirty()) void performSave(false);
     }, AUTO_SAVE_DELAY);
   }, [performSave]);
 
@@ -293,8 +291,7 @@ export function TldrawCanvas({
 
       const unsubscribeChanges = editor.store.listen(
         () => {
-          changeVersionRef.current += 1;
-          hasUnsavedChangesRef.current = true;
+          saveQueueRef.current.markDirty();
           scheduleAutoSave();
         },
         { source: "user", scope: "document" },
@@ -388,14 +385,15 @@ export function TldrawCanvas({
         clearTimeout(autoSaveTimerRef.current);
         autoSaveTimerRef.current = null;
       }
-      performSave(false, requestId);
+      saveQueueRef.current.markDirty();
+      void performSave(false, requestId);
     });
   }, [performSave]);
 
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       const uploadingCount = selectUploadingCount(useAIStore.getState());
-      if (uploadingCount > 0) {
+      if (uploadingCount > 0 || saveQueueRef.current.isDirty()) {
         e.preventDefault();
         e.returnValue = "";
       }
@@ -403,6 +401,25 @@ export function TldrawCanvas({
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, []);
+
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      currentLocation.pathname !== nextLocation.pathname && saveQueueRef.current.isDirty(),
+  );
+  const departureRef = useRef(false);
+  useEffect(() => {
+    if (blocker.state !== "blocked" || departureRef.current) return;
+    departureRef.current = true;
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    void saveBeforeCanvasDeparture(
+      () => performSave(false),
+      () => saveQueueRef.current.isDirty(),
+      blocker.proceed,
+      blocker.reset,
+    ).finally(() => {
+      departureRef.current = false;
+    });
+  }, [blocker, performSave]);
 
   canvasPropsStore = {
     projectId,
@@ -456,7 +473,6 @@ export function TldrawCanvas({
         <CanvasInner
           key={starterSeedKey}
           canvasData={canvasData}
-          onSave={onSave}
           onStarterSeedReady={() => setStarterSeedReadyKey(starterSeedKey)}
         />
       </Tldraw>

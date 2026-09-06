@@ -1,6 +1,7 @@
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { runCheckoutConfettiFireworks } from "@/lib/checkout-confetti";
+import { readCheckoutConfirmation, trackConfirmedPurchase } from "@/lib/checkout-confirmation";
 import {
   cleanCheckoutReturnSearch,
   getCheckoutReturnSessionId,
@@ -14,6 +15,7 @@ import confetti from "canvas-confetti";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
+import { toast } from "sonner";
 
 const USER_ME_QUERY_KEY = ["user", "me"] as const;
 const ORDERS_QUERY_KEY = ["orders"] as const;
@@ -27,11 +29,6 @@ interface UserMeCacheData {
 
 function wait(ms: number) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
-}
-
-async function confirmReturnedSubscription(sessionId: string | null) {
-  if (!sessionId) return;
-  await api.api.checkout.subscription.confirm.$post({ json: { sessionId } });
 }
 
 async function refreshCheckoutQueries(queryClient: QueryClient, expectSubscription: boolean) {
@@ -79,19 +76,15 @@ export function CheckoutReturnHandler() {
 
     handledSearchRef.current = location.search;
     if (!isAuthenticated) {
-      const nextSearch = cleanCheckoutReturnSearch(location.search);
-      navigate(
-        {
-          pathname: location.pathname,
-          search: nextSearch ? `?${nextSearch}` : "",
-          hash: location.hash,
-        },
-        { replace: true },
-      );
+      handledSearchRef.current = null;
       return;
     }
 
+    let cancelled = false;
+    let confirming = false;
+    const pendingToastId = `checkout-confirmation:${getCheckoutReturnSessionId(location.search) ?? "missing"}`;
     const finishCheckoutReturn = () => {
+      if (cancelled) return;
       const nextSearch = cleanCheckoutReturnSearch(location.search);
       navigate(
         {
@@ -104,24 +97,42 @@ export function CheckoutReturnHandler() {
     };
 
     if (returnState === "success" || returnState === "subscription_success") {
-      showCheckoutSuccessToast(t("recharge.paymentSuccess"));
-
-      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (!prefersReducedMotion) {
-        runCheckoutConfettiFireworks(confetti);
-      }
-
       const sessionId = getCheckoutReturnSessionId(location.search);
-      void (async () => {
+      const confirmPayment = async () => {
+        if (cancelled || confirming) return;
+        confirming = true;
         try {
-          if (returnState === "subscription_success") {
-            await confirmReturnedSubscription(sessionId);
-          }
-          await refreshCheckoutQueries(queryClient, returnState === "subscription_success");
-        } finally {
-          finishCheckoutReturn();
+          if (!sessionId) throw new Error("Missing checkout session");
+          const response = await api.api.checkout.confirm.$post({ json: { sessionId } });
+          const confirmation = await readCheckoutConfirmation(response);
+          if (cancelled) return;
+          trackConfirmedPurchase(confirmation);
+        } catch {
+          confirming = false;
+          if (cancelled) return;
+          toast.error(t("recharge.confirmationPending"), {
+            id: pendingToastId,
+            duration: Number.POSITIVE_INFINITY,
+            action: {
+              label: t("recharge.retryConfirmation"),
+              onClick: () => void confirmPayment(),
+            },
+          });
+          return;
         }
-      })();
+        toast.dismiss(pendingToastId);
+        showCheckoutSuccessToast(t("recharge.paymentSuccess"));
+        const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!prefersReducedMotion) runCheckoutConfettiFireworks(confetti);
+        try {
+          await refreshCheckoutQueries(queryClient, returnState === "subscription_success");
+        } catch (error) {
+          console.error("Failed to refresh confirmed checkout", error);
+        }
+        confirming = false;
+        finishCheckoutReturn();
+      };
+      void confirmPayment();
     } else if (returnState === "subscription_cancelled") {
       openSubscriptionDialog();
       finishCheckoutReturn();
@@ -129,6 +140,11 @@ export function CheckoutReturnHandler() {
       openRechargeDialog();
       finishCheckoutReturn();
     }
+    return () => {
+      cancelled = true;
+      toast.dismiss(pendingToastId);
+      if (handledSearchRef.current === location.search) handledSearchRef.current = null;
+    };
   }, [
     isAuthenticated,
     isPending,

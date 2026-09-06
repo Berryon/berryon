@@ -99,6 +99,8 @@ export const common = {
     faqTitle: "常见问题",
     faqExpandHint: "点击展开",
     rechargeSuccess: "算力充值成功！",
+    confirmationPending: "尚未确认付款，请重试查询付款状态。",
+    retryConfirmation: "重新确认付款",
     paymentSuccess: "付款成功，算力通常会在几秒内到账。",
     creditScopeLabel: "用于当前已解锁模型",
     creditScopeText: "购买后的算力可用于你当前套餐已解锁的图像和视频模型，不会额外解锁模型。",

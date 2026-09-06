@@ -142,6 +142,7 @@ async function syncStripeSubscription(
     .select({
       subscriptionCurrentPeriodStart: user.subscriptionCurrentPeriodStart,
       subscriptionStatus: user.subscriptionStatus,
+      stripeSubscriptionId: user.stripeSubscriptionId,
     })
     .from(user)
     .where(eq(user.id, userId))
@@ -149,6 +150,14 @@ async function syncStripeSubscription(
 
   if (!currentUser) {
     return { status: "skipped", reason: "missing_user", stripeSubscriptionId };
+  }
+
+  if (
+    currentUser.stripeSubscriptionId &&
+    currentUser.stripeSubscriptionId !== stripeSubscriptionId &&
+    (currentUser.subscriptionStatus !== "canceled" || !remainsEntitled)
+  ) {
+    return { status: "skipped", reason: "superseded_subscription", stripeSubscriptionId };
   }
 
   const alreadyHasPaidPeriod = currentUser.subscriptionCurrentPeriodStart !== null;
@@ -188,11 +197,22 @@ async function syncStripeSubscription(
 }
 
 export async function processStripeSubscription(
-  subscription: Stripe.Subscription,
+  eventSubscription: Stripe.Subscription,
   notificationContext?: StripeSubscriptionNotificationContext,
+  stripe?: StripeSubscriptionRetriever,
 ): Promise<SubscriptionProcessResult> {
   let dispatchNotification: PaymentNotificationAfterCommit | undefined;
   const result: SubscriptionProcessResult = await db.transaction(async (tx) => {
+    if (eventSubscription.metadata?.userId) {
+      await tx
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.id, eventSubscription.metadata.userId))
+        .for("update");
+    }
+    const subscription = stripe
+      ? await stripe.subscriptions.retrieve(eventSubscription.id)
+      : eventSubscription;
     const result = await syncStripeSubscription(tx, subscription);
     if (result.status === "skipped" || !notificationContext) return result;
 
@@ -203,7 +223,9 @@ export async function processStripeSubscription(
       notificationContext.eventType === "customer.subscription.updated" &&
       notificationContext.previousAttributes?.cancel_at_period_end === false &&
       subscription.cancel_at_period_end === true;
-    const subscriptionEnded = notificationContext.eventType === "customer.subscription.deleted";
+    const subscriptionEnded =
+      notificationContext.eventType === "customer.subscription.deleted" &&
+      subscription.status === "canceled";
 
     if (wasCancellationScheduled || subscriptionEnded) {
       const enqueued = await enqueueStripePaymentNotification(
@@ -250,24 +272,33 @@ export async function processPaidSubscriptionInvoice(
     notificationContext && sendsPaymentNotification
       ? { ...notificationContext, invoice }
       : undefined,
+    stripe,
   );
 }
 
 export async function processPaidSubscriptionEntitlement(
-  subscription: Stripe.Subscription,
+  retrievedSubscription: Stripe.Subscription,
   notificationContext?: StripeInvoiceNotificationContext,
+  stripe?: StripeSubscriptionRetriever,
 ): Promise<InvoiceProcessResult> {
-  const stripeSubscriptionId = subscription.id;
-  const plan = getPlanFromSubscription(subscription);
-  if (!plan) {
-    return { status: "skipped", reason: "unknown_subscription_price", stripeSubscriptionId };
-  }
-
-  const { periodStart, periodEnd } = getSubscriptionPeriod(subscription);
-  const subscriptionStatus = toSubscriptionStatus(subscription.status);
-
+  const stripeSubscriptionId = retrievedSubscription.id;
   let dispatchNotification: PaymentNotificationAfterCommit | undefined;
   const result: InvoiceProcessResult = await db.transaction(async (tx) => {
+    if (retrievedSubscription.metadata?.userId) {
+      await tx
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.id, retrievedSubscription.metadata.userId))
+        .for("update");
+    }
+    const subscription = stripe
+      ? await stripe.subscriptions.retrieve(stripeSubscriptionId)
+      : retrievedSubscription;
+    const plan = getPlanFromSubscription(subscription);
+    if (!plan)
+      return { status: "skipped", reason: "unknown_subscription_price", stripeSubscriptionId };
+    const { periodStart, periodEnd } = getSubscriptionPeriod(subscription);
+    const subscriptionStatus = toSubscriptionStatus(subscription.status);
     const subscriptionResult = await syncStripeSubscription(tx, subscription);
     if (subscriptionResult.status === "skipped") return subscriptionResult;
     if (!isEntitledSubscriptionStatus(subscriptionStatus)) {
@@ -332,41 +363,28 @@ export async function processSubscriptionPaymentProblem(
     return { status: "skipped", reason: "missing_subscription", stripeSubscriptionId: invoice.id };
   }
 
-  let [subscriptionUser] = await db
+  const stripeClient = stripe ?? getStripe();
+  const [account] = await db
     .select({ id: user.id })
     .from(user)
     .where(eq(user.stripeSubscriptionId, stripeSubscriptionId))
     .limit(1);
-
-  let retrievedSubscription: Stripe.Subscription | null = null;
-  if (!subscriptionUser) {
-    retrievedSubscription = await resolveInvoiceSubscription(invoice, stripe ?? getStripe());
-    const metadataUserId = retrievedSubscription?.metadata?.userId;
-    if (metadataUserId) {
-      [subscriptionUser] = await db
-        .select({ id: user.id })
-        .from(user)
-        .where(eq(user.id, metadataUserId))
-        .limit(1);
-    }
-  }
-  if (!subscriptionUser) {
-    return { status: "skipped", reason: "missing_user", stripeSubscriptionId };
-  }
+  const userId =
+    account?.id ?? (await resolveInvoiceSubscription(invoice, stripeClient))?.metadata?.userId;
+  if (!userId) return { status: "skipped", reason: "missing_user", stripeSubscriptionId };
 
   let dispatchNotification: PaymentNotificationAfterCommit | undefined;
   const result: InvoiceProcessResult = await db.transaction(async (tx) => {
-    if (retrievedSubscription) {
-      const syncResult = await syncStripeSubscription(tx, retrievedSubscription);
-      if (syncResult.status === "skipped") return syncResult;
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for("update");
+    // Read Stripe after taking the same user lock as paid-event processing, so an
+    // older failed attempt cannot race a successfully reconciled payment.
+    const retrievedSubscription = await stripeClient.subscriptions.retrieve(stripeSubscriptionId);
+    if (retrievedSubscription.status === "active" || retrievedSubscription.status === "trialing") {
+      return { status: "skipped", reason: "subscription_payment_recovered", stripeSubscriptionId };
     }
-
-    await tx
-      .update(user)
-      .set({ subscriptionStatus: "past_due", updatedAt: new Date() })
-      .where(eq(user.id, subscriptionUser.id));
-
-    await ensureSubscriptionAllowance(tx, subscriptionUser.id);
+    const syncResult = await syncStripeSubscription(tx, retrievedSubscription);
+    if (syncResult.status === "skipped") return syncResult;
+    const subscriptionUser = { id: syncResult.userId };
 
     if (notificationContext) {
       const [account] = await tx

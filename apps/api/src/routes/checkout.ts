@@ -1,7 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import {
   BERRYON_EARLY_BIRD_DISCOUNT_PERCENT,
-  type SubscriptionStatus,
   createCheckoutSchema,
   createSubscriptionCheckoutSchema,
   getCreditPackage,
@@ -19,6 +18,8 @@ import { getStripe } from "../lib/stripe";
 import { getCheckoutSessionCustomerId } from "../lib/stripe-customer";
 import { getStripePriceId } from "../lib/stripe-prices";
 import { getStripeSubscriptionPriceId } from "../lib/stripe-subscription-prices";
+import { getOrCreateSubscriptionCheckout } from "../lib/subscription-checkout";
+import checkoutConfirmRoute from "./checkout-confirm";
 import subscriptionCheckoutConfirmRoute from "./checkout-subscription-confirm";
 
 function isSafeReturnPath(returnPath: string | undefined): returnPath is string {
@@ -42,14 +43,6 @@ function configuredStripeValue(value: string | undefined): string | undefined {
 
 function getEarlyBirdCouponId(): string | undefined {
   return configuredStripeValue(process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID);
-}
-
-function hasManagedSubscription(input: {
-  subscriptionStatus: SubscriptionStatus;
-  stripeSubscriptionId: string | null;
-}) {
-  if (!input.stripeSubscriptionId) return false;
-  return input.subscriptionStatus !== "canceled";
 }
 
 function isMissingStripeCustomerError(error: unknown): boolean {
@@ -307,22 +300,30 @@ const checkoutRoute = new Hono()
     try {
       const stripe = getStripe();
       const FRONTEND_URL = env.FRONTEND_URL;
-      const [userData] = await db
-        .select({
-          stripeCustomerId: user.stripeCustomerId,
-          stripeSubscriptionId: user.stripeSubscriptionId,
-          subscriptionStatus: user.subscriptionStatus,
-        })
-        .from(user)
-        .where(eq(user.id, session.user.id));
+      const checkoutSession = await getOrCreateSubscriptionCheckout(stripe, session.user.id, {
+        line_items: [{ price: priceId, quantity: 1 }],
+        mode: "subscription",
+        success_url: buildSubscriptionCheckoutSuccessUrl(FRONTEND_URL, returnPath),
+        cancel_url: buildSubscriptionCheckoutCancelUrl(FRONTEND_URL, returnPath),
+        discounts: [{ coupon: earlyBirdCouponId }],
+        client_reference_id: session.user.id,
+        metadata: {
+          userId: session.user.id,
+          planTier: tier,
+          billingInterval: interval,
+          earlyBirdDiscountPercent: String(BERRYON_EARLY_BIRD_DISCOUNT_PERCENT),
+        },
+        subscription_data: {
+          metadata: {
+            userId: session.user.id,
+            planTier: tier,
+            billingInterval: interval,
+            earlyBirdDiscountPercent: String(BERRYON_EARLY_BIRD_DISCOUNT_PERCENT),
+          },
+        },
+      });
 
-      if (
-        userData &&
-        hasManagedSubscription({
-          subscriptionStatus: userData.subscriptionStatus,
-          stripeSubscriptionId: userData.stripeSubscriptionId,
-        })
-      ) {
+      if (!checkoutSession) {
         return err(
           c,
           409,
@@ -330,35 +331,6 @@ const checkoutRoute = new Hono()
           "SUBSCRIPTION_ALREADY_EXISTS",
         );
       }
-
-      const checkoutSession = await createCheckoutSessionWithCustomerFallback(stripe, {
-        userId: session.user.id,
-        stripeCustomerId: userData?.stripeCustomerId,
-        buildParams: (stripeCustomerId) => ({
-          line_items: [{ price: priceId, quantity: 1 }],
-          mode: "subscription",
-          success_url: buildSubscriptionCheckoutSuccessUrl(FRONTEND_URL, returnPath),
-          cancel_url: buildSubscriptionCheckoutCancelUrl(FRONTEND_URL, returnPath),
-          customer: stripeCustomerId,
-          discounts: [{ coupon: earlyBirdCouponId }],
-          client_reference_id: session.user.id,
-          metadata: {
-            userId: session.user.id,
-            planTier: tier,
-            billingInterval: interval,
-            earlyBirdDiscountPercent: String(BERRYON_EARLY_BIRD_DISCOUNT_PERCENT),
-          },
-          subscription_data: {
-            metadata: {
-              userId: session.user.id,
-              planTier: tier,
-              billingInterval: interval,
-              earlyBirdDiscountPercent: String(BERRYON_EARLY_BIRD_DISCOUNT_PERCENT),
-            },
-          },
-        }),
-      });
-
       if (!checkoutSession.url) {
         return errors.internal(c, "Failed to create subscription checkout session");
       }
@@ -374,6 +346,7 @@ const checkoutRoute = new Hono()
   })
 
   .route("/subscription/confirm", subscriptionCheckoutConfirmRoute)
+  .route("/confirm", checkoutConfirmRoute)
 
   /**
    * POST /checkout/manage

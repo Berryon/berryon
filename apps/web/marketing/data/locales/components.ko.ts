@@ -59,6 +59,13 @@ export const koComponentCopy = {
     loadingPromptDetails: "프롬프트 상세를 불러오는 중...",
   },
   modelPage: {
+    seedanceProof: {
+      eyebrow: "실제 SEEDANCE 출력",
+      title: "포스터가 아닌 실제 움직임을 확인하세요.",
+      body: "이 약 5초 영상은 Seedance 2.0 fast text-to-video 엔드포인트로 생성한 실제 결과물입니다.",
+      promptLabel: "생성 프롬프트",
+      videoLabel: "Seedance 2.0 보태니컬 세럼 모션 테스트",
+    },
     browsePrompts: "프롬프트 보기",
     registryFacts: "공유 레지스트리 정보",
     modelId: "모델 ID",

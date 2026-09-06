@@ -45,23 +45,30 @@ export function useMarketingToolAnalytics({ isSignedIn, locale, selectedPrompt, 
       overrides: Partial<MarketingToolAnalyticsContext> = {},
       promptForContext = selectedPrompt,
     ) => {
-      trackAnalyticsEvent(eventName, getAnalyticsContext(overrides, promptForContext));
+      return trackAnalyticsEvent(eventName, getAnalyticsContext(overrides, promptForContext));
     },
     [getAnalyticsContext, selectedPrompt],
   );
 
   const trackResultReady = useCallback(
     (nextTask: MarketingToolTaskSummary, source: string) => {
-      if (nextTask.status !== "succeeded" || trackedResultTaskIdsRef.current.has(nextTask.id)) {
+      const eventName = {
+        succeeded: "marketing_tool_generate_result",
+        failed: "marketing_tool_generate_failed",
+        cancelled: "marketing_tool_generate_cancelled",
+      }[nextTask.status as "succeeded" | "failed" | "cancelled"];
+      const key = `${nextTask.id}:${nextTask.status}`;
+      if (!eventName || trackedResultTaskIdsRef.current.has(key)) {
         return;
       }
 
-      trackedResultTaskIdsRef.current.add(nextTask.id);
-      trackMarketingToolEvent("marketing_tool_generate_result", {
+      const sent = trackMarketingToolEvent(eventName, {
+        errorCode: nextTask.errorCode,
         resultCount: nextTask.results?.length ?? 0,
         source,
         taskStatus: nextTask.status,
       });
+      if (sent) trackedResultTaskIdsRef.current.add(key);
     },
     [trackMarketingToolEvent],
   );

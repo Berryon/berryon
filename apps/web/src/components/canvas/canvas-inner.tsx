@@ -7,7 +7,7 @@ import type { ImageMeta } from "@/lib/image-assets";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useCallback, useEffect, useRef } from "react";
-import { type TLAssetId, getSnapshot, loadSnapshot, useEditor } from "tldraw";
+import { type TLAssetId, loadSnapshot, useEditor } from "tldraw";
 
 export function isValidSnapshot(data: unknown): data is { document: unknown } {
   return (
@@ -87,11 +87,9 @@ function CanvasEventHandler() {
 
 export function CanvasInner({
   canvasData,
-  onSave,
   onStarterSeedReady,
 }: {
   canvasData?: unknown;
-  onSave: (data: { document: unknown; session: unknown }) => Promise<void>;
   onStarterSeedReady: () => void;
 }) {
   const editor = useEditor();
@@ -111,6 +109,7 @@ export function CanvasInner({
     }
 
     if (!isValidSnapshot(canvasData)) {
+      hasLoadedRef.current = true;
       markStarterSeedReady();
       return;
     }
@@ -134,21 +133,17 @@ export function CanvasInner({
   }, [editor, canvasData, markStarterSeedReady]);
 
   useEffect(() => {
-    const handleSave = async () => {
-      const { document, session } = getSnapshot(editor.store);
-      await onSave({ document, session });
-    };
     const handleKeyDown = (e: KeyboardEvent) => {
       const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
       const modifier = isMac ? e.metaKey : e.ctrlKey;
       if (modifier && e.key === "s") {
         e.preventDefault();
-        handleSave();
+        requestCanvasSave();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [editor, onSave]);
+  }, []);
 
   return <CanvasEventHandler />;
 }

@@ -1,5 +1,5 @@
 import { type SubscriptionBillingInterval, isPaidPlanTier } from "@repo/shared";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db } from "../db";
 import { orders, user } from "../db/schema";
@@ -60,11 +60,12 @@ export async function processPaidCheckoutSession(
   const stripeCustomerId = getCheckoutSessionCustomerId(session);
   let dispatchNotification: PaymentNotificationAfterCommit | undefined;
   const result: CheckoutProcessResult = await db.transaction(async (tx) => {
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for("update");
     if (stripeCustomerId) {
       await tx
         .update(user)
         .set({ stripeCustomerId, updatedAt: new Date() })
-        .where(eq(user.id, userId));
+        .where(and(eq(user.id, userId), isNull(user.stripeCustomerId)));
     }
 
     const existingOrder = await tx.query.orders.findFirst({
@@ -159,13 +160,22 @@ export async function processSubscriptionCheckoutSession(
   }
 
   const stripeCustomerId = getCheckoutSessionCustomerId(session);
-  await db.transaction(async (tx) => {
+  const accepted = await db.transaction(async (tx) => {
     const [currentUser] = await tx
-      .select({ subscriptionStatus: user.subscriptionStatus })
+      .select({
+        subscriptionStatus: user.subscriptionStatus,
+        stripeSubscriptionId: user.stripeSubscriptionId,
+      })
       .from(user)
       .where(eq(user.id, userId))
       .for("update");
-    if (!currentUser) return;
+    if (
+      !currentUser ||
+      (currentUser.stripeSubscriptionId &&
+        currentUser.stripeSubscriptionId !== stripeSubscriptionId &&
+        currentUser.subscriptionStatus !== "canceled")
+    )
+      return false;
 
     await tx
       .update(user)
@@ -180,7 +190,10 @@ export async function processSubscriptionCheckoutSession(
         updatedAt: new Date(),
       })
       .where(eq(user.id, userId));
+    return true;
   });
 
+  if (!accepted)
+    return { status: "skipped", reason: "superseded_subscription", stripeSubscriptionId };
   return { status: "updated", userId, stripeSubscriptionId };
 }

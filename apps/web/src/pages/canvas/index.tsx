@@ -14,7 +14,7 @@ import { shouldSuppressCanvasEmptyStateForImport } from "@/lib/canvas-empty-stat
 import { ROUTES, getBrandSetupRoute } from "@/lib/routes";
 import { ArrowLeft } from "@phosphor-icons/react";
 import type { ApiResponse } from "@repo/shared";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -40,7 +40,6 @@ export function CanvasPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const queryClient = useQueryClient();
   const { data: project, isLoading, error } = useProject(id || "");
   const {
     data: brandBriefData,
@@ -51,7 +50,6 @@ export function CanvasPage() {
   const starterCaseId = searchParams.get("starterCase");
   const importMediaId = searchParams.get("importMedia");
   const marketingTaskId = searchParams.get("marketingTask");
-  const rechargeSuccess = searchParams.get("recharge") === "success";
   const brandBindingStatus = getBrandBindingStatus(
     isBrandBriefFetching,
     isBrandBriefError,
@@ -93,16 +91,6 @@ export function CanvasPage() {
   const shouldRedirect =
     !!project &&
     shouldRedirectToBrandSetup(isBrandBriefFetching, isBrandBriefError, brandBriefData?.brief);
-
-  // Handle recharge success redirect from Stripe
-  useEffect(() => {
-    if (!rechargeSuccess) return;
-    toast.success(t("common:recharge.rechargeSuccess"));
-    void queryClient.invalidateQueries({ queryKey: ["user", "me"] });
-    const next = new URLSearchParams(searchParams);
-    next.delete("recharge");
-    setSearchParams(next, { replace: true });
-  }, [rechargeSuccess, searchParams, setSearchParams, queryClient, t]);
 
   const clearStarterCaseParam = useCallback(() => {
     if (!starterCaseId) return;

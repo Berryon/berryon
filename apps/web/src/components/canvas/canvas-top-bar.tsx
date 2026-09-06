@@ -31,7 +31,7 @@ import { useLocation, useNavigate } from "react-router";
 import { BrandKitPill } from "./brand-kit-pill";
 import { PublishModal } from "./publish-modal";
 
-type SaveStatus = "idle" | "saving" | "saved";
+type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 interface CanvasTopBarProps {
   projectId: string;
@@ -74,13 +74,15 @@ function SaveStateChip({
       disabled={isBusy}
       className={cn(
         "inline-flex h-8 shrink-0 items-center gap-2 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-3 text-[11px] font-medium shadow-[inset_0_1px_0_hsl(var(--background)/0.9)] transition-colors",
+        saveStatus === "error" && "text-destructive",
         isBusy
           ? "cursor-wait text-foreground/80"
           : isSaved
             ? "bg-emerald-500/12 text-emerald-600 shadow-[inset_0_0_0_1px_rgba(16,185,129,0.18)] hover:bg-emerald-500/16 dark:text-emerald-400"
             : "text-muted-foreground hover:bg-accent/85 hover:text-foreground",
       )}
-      title={t("topBar.saveProject")}
+      aria-live="polite"
+      title={t(saveStatus === "error" ? "page.saveFailed" : "topBar.saveProject")}
     >
       {isBusy ? (
         <>
@@ -95,7 +97,7 @@ function SaveStateChip({
       ) : (
         <>
           <FloppyDiskIcon className="h-3.5 w-3.5" />
-          {t("topBar.manualSave")}
+          {t(saveStatus === "error" ? "topBar.retrySave" : "topBar.manualSave")}
         </>
       )}
     </button>

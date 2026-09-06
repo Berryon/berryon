@@ -6,14 +6,16 @@
  */
 
 import { zValidator } from "@hono/zod-validator";
-import { ALLOWED_IMAGE_TYPES, MAX_UPLOAD_SIZE, uploadImageSchema } from "@repo/shared";
+import { ALLOWED_IMAGE_TYPES, ERROR_CODES, MAX_UPLOAD_SIZE, uploadImageSchema } from "@repo/shared";
 import { Hono } from "hono";
 import { db } from "../../db";
 import { aiImages } from "../../db/schema";
 import { getSessionOrMock } from "../../lib/mock-session";
 import type { UploadResult } from "../../lib/r2";
-import { errors, ok } from "../../lib/response";
+import { err, errors, ok } from "../../lib/response";
+import { checkWorkspaceStorageQuota, incrementCanvasUpload } from "../../lib/storage-service";
 import "../../services/types";
+import { rejectConfirmedUploadIfStorageQuotaExceeded } from "../upload-storage-quota";
 import { verifyProjectAccess } from "./helpers";
 
 /**
@@ -148,6 +150,11 @@ const uploadRoute = new Hono().post("/", zValidator("form", uploadImageSchema), 
   const { error: projectError } = await verifyProjectAccess(c, projectId, session.user.id);
   if (projectError) return projectError;
 
+  const quota = await checkWorkspaceStorageQuota(session.user.id, file.size);
+  if (!quota.allowed) {
+    return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
+  }
+
   // Read file into buffer
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
@@ -178,24 +185,37 @@ const uploadRoute = new Hono().post("/", zValidator("form", uploadImageSchema), 
     return errors.internal(c, "Failed to upload image");
   }
 
-  // Save to database
-  const [imageRecord] = await db
-    .insert(aiImages)
-    .values({
-      projectId,
-      userId: session.user.id,
-      source: "upload",
-      originalFileName: file.name,
-      r2Key: imageKey,
-      r2Url: uploadResult.url,
-      width: dimensions.width,
-      height: dimensions.height,
-      fileSize: uploadResult.size,
-      mimeType: file.type,
-      creditsUsed: 0,
-      status: "completed",
-    })
-    .returning();
+  const quotaError = await rejectConfirmedUploadIfStorageQuotaExceeded(c, {
+    userId: session.user.id,
+    key: imageKey,
+    actualSize: uploadResult.size,
+    r2Service,
+    logPrefix: "[Upload]",
+  });
+  if (quotaError) return quotaError;
+
+  // Keep the image and its storage accounting in one commit.
+  const imageRecord = await db.transaction(async (tx) => {
+    const [record] = await tx
+      .insert(aiImages)
+      .values({
+        projectId,
+        userId: session.user.id,
+        source: "upload",
+        originalFileName: file.name,
+        r2Key: imageKey,
+        r2Url: uploadResult.url,
+        width: dimensions.width,
+        height: dimensions.height,
+        fileSize: uploadResult.size,
+        mimeType: file.type,
+        creditsUsed: 0,
+        status: "completed",
+      })
+      .returning();
+    await incrementCanvasUpload(session.user.id, uploadResult.size, tx);
+    return record;
+  });
 
   return ok(
     c,

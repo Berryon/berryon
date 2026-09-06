@@ -38,6 +38,8 @@
       "coverage",
       "drizzle",
       ".local",
+      ".wrangler",
+      ".cindy-worktrees",
       "apps/web/public/animations",
       "public/animations",
       "marketing/data/archive-prompts.generated.ts",

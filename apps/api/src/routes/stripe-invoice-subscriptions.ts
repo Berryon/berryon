@@ -32,6 +32,7 @@ export async function resolveInvoiceSubscription(
 ) {
   const subscriptionReference = getInvoiceSubscriptionReference(invoice);
   if (!subscriptionReference) return null;
-  if (typeof subscriptionReference !== "string") return subscriptionReference;
-  return stripe.subscriptions.retrieve(subscriptionReference);
+  const subscriptionId =
+    typeof subscriptionReference === "string" ? subscriptionReference : subscriptionReference.id;
+  return stripe.subscriptions.retrieve(subscriptionId);
 }

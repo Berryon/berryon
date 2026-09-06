@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, lte, or } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db } from "../db";
 import { stripeWebhookEvents } from "../db/schema";
@@ -29,31 +29,31 @@ export async function reserveStripeWebhookEvent(
 
   if (inserted) return "reserved";
 
+  const [claimed] = await db
+    .update(stripeWebhookEvents)
+    .set({ processingStatus: "processing", errorMessage: null, updatedAt: now })
+    .where(
+      and(
+        eq(stripeWebhookEvents.stripeEventId, event.id),
+        or(
+          eq(stripeWebhookEvents.processingStatus, "failed"),
+          and(
+            eq(stripeWebhookEvents.processingStatus, "processing"),
+            lte(stripeWebhookEvents.updatedAt, staleProcessingBefore),
+          ),
+        ),
+      ),
+    )
+    .returning({ stripeEventId: stripeWebhookEvents.stripeEventId });
+  if (claimed) return "reserved";
+
   const [existingEvent] = await db
-    .select({
-      processingStatus: stripeWebhookEvents.processingStatus,
-      updatedAt: stripeWebhookEvents.updatedAt,
-    })
+    .select()
     .from(stripeWebhookEvents)
     .where(eq(stripeWebhookEvents.stripeEventId, event.id));
-
-  if (existingEvent?.processingStatus === "processed") return "already_processed";
-  if (existingEvent?.updatedAt && existingEvent.updatedAt > staleProcessingBefore) {
-    return "already_processing";
-  }
-
-  await db
-    .update(stripeWebhookEvents)
-    .set({
-      type: event.type,
-      objectId: getEventObjectId(event),
-      processingStatus: "processing",
-      errorMessage: null,
-      updatedAt: now,
-    })
-    .where(eq(stripeWebhookEvents.stripeEventId, event.id));
-
-  return "reserved";
+  return existingEvent?.processingStatus === "processed"
+    ? "already_processed"
+    : "already_processing";
 }
 
 export async function markStripeWebhookEventProcessed(stripeEventId: string) {
