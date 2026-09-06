@@ -2,38 +2,33 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import ts from "typescript";
+import { transformSync } from "esbuild";
+import { Visitor, parseSync } from "oxc-parser";
 
 // Execute the actual callbacks without mounting the runners' unrelated generation UI.
 function loadCallbacks(filename: string, context: Record<string, unknown>) {
-  const source = ts.createSourceFile(
-    filename,
-    readFileSync(new URL(filename, import.meta.url), "utf8"),
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  );
+  const source = readFileSync(new URL(filename, import.meta.url), "utf8");
+  const parsed = parseSync(filename, source);
+  assert.deepEqual(parsed.errors, []);
   const callbacks = new Map<string, string>();
-  const visit = (node: ts.Node) => {
-    if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      ["handleAuthenticated", "handleAuthOpenChange"].includes(node.name.text) &&
-      node.initializer &&
-      ts.isCallExpression(node.initializer)
-    ) {
-      callbacks.set(node.name.text, node.initializer.arguments[0].getText(source));
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
+  new Visitor({
+    VariableDeclarator(node) {
+      if (
+        node.id.type !== "Identifier" ||
+        !["handleAuthenticated", "handleAuthOpenChange"].includes(node.id.name) ||
+        node.init?.type !== "CallExpression"
+      )
+        return;
+      const callback = node.init.arguments[0];
+      assert.ok(callback);
+      callbacks.set(node.id.name, source.slice(callback.start, callback.end));
+    },
+  }).visit(parsed.program);
   const evaluate = (name: string) => {
     const callback = callbacks.get(name);
     assert.ok(callback, `${filename}: missing ${name}`);
-    const { outputText } = ts.transpileModule(`(${callback})`, {
-      compilerOptions: { target: ts.ScriptTarget.ES2022 },
-    });
-    return runInNewContext(outputText, context);
+    const { code } = transformSync(`(${callback})`, { loader: "tsx", target: "es2022" });
+    return runInNewContext(code, context);
   };
   return {
     authenticated: evaluate("handleAuthenticated") as () => Promise<void>,

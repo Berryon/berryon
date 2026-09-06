@@ -51,12 +51,12 @@
     "embla-carousel-autoplay": "^8.6.0",
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^12.23.26",
-    "i18next": "^25.9.0",
+    "i18next": "26.4.2",
     "isbot": "^5.2.2",
     "jszip": "^3.10.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-i18next": "^16.5.8",
+    "react-i18next": "17.0.13",
     "react-markdown": "^10.1.0",
     "react-router": "^8.3.1",
     "remark-gfm": "^4.0.1",
@@ -78,8 +78,10 @@
     "@types/canvas-confetti": "^1.9.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
+    "esbuild": "0.28.1",
+    "oxc-parser": "0.143.0",
     "tailwindcss": "^4.3.3",
-    "typescript": "^5.7.2",
+    "typescript": "7.0.2",
     "vite": "^8.2.2"
   }
 }

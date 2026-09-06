@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import ts from "typescript";
+import { transformSync } from "esbuild";
 
 function hydrationHarness() {
   const refs: Array<{ current: unknown }> = [];
@@ -11,12 +11,14 @@ function hydrationHarness() {
   const effects: Array<() => void> = [];
   const editor = { store: {}, history: { clear: () => {} } };
   const module = { exports: {} as { CanvasInner: (props: unknown) => void } };
-  const code = ts.transpileModule(
-    readFileSync(new URL("./canvas-inner.tsx", import.meta.url), "utf8"),
-    { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
-  ).outputText;
+  const code = transformSync(readFileSync(new URL("./canvas-inner.tsx", import.meta.url), "utf8"), {
+    loader: "tsx",
+    format: "cjs",
+    jsx: "automatic",
+    target: "es2022",
+  }).code;
   runInNewContext(code, {
-    exports: module.exports,
+    module,
     window: { addEventListener: () => {}, removeEventListener: () => {} },
     require: (name: string) => {
       if (name === "react")

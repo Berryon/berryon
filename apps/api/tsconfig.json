@@ -12,6 +12,8 @@
     "declaration": true,
     "declarationMap": true,
     "outDir": "./dist",
+    "rootDir": "../..",
+    "types": ["node"],
     "paths": {
       "@repo/generation-core": ["../../packages/generation-core/src/index.ts"],
       "@repo/shared": ["../../packages/shared/src/index.ts"]

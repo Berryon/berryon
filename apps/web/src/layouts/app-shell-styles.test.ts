@@ -2,143 +2,155 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
-import * as ts from "typescript";
+import { type Expression, type Program, type Statement, Visitor, parseSync } from "oxc-parser";
 
-type CallbackNode = ts.ArrowFunction | ts.FunctionDeclaration | ts.FunctionExpression;
-
-function unwrapExpression(expression: ts.Expression): ts.Expression {
-  if (
-    ts.isParenthesizedExpression(expression) ||
-    ts.isAsExpression(expression) ||
-    ts.isTypeAssertionExpression(expression) ||
-    ts.isSatisfiesExpression(expression) ||
-    ts.isNonNullExpression(expression)
-  ) {
-    return unwrapExpression(expression.expression);
+function unwrapExpression(expression: Expression): Expression {
+  switch (expression.type) {
+    case "ParenthesizedExpression":
+    case "TSAsExpression":
+    case "TSTypeAssertion":
+    case "TSSatisfiesExpression":
+    case "TSNonNullExpression":
+      return unwrapExpression(expression.expression);
+    default:
+      return expression;
   }
-  return expression;
 }
 
-function getCallbackFromInitializer(initializer: ts.Expression): CallbackNode | undefined {
+function getCallbackFromInitializer(initializer: Expression) {
   const expression = unwrapExpression(initializer);
-  if (ts.isArrowFunction(expression) || ts.isFunctionExpression(expression)) {
+  if (expression.type === "ArrowFunctionExpression" || expression.type === "FunctionExpression") {
     return expression;
   }
-  if (!ts.isCallExpression(expression)) return undefined;
-
-  const callee = unwrapExpression(expression.expression);
+  if (expression.type !== "CallExpression") return undefined;
+  const callee = unwrapExpression(expression.callee);
   const isUseCallback =
-    (ts.isIdentifier(callee) && callee.text === "useCallback") ||
-    (ts.isPropertyAccessExpression(callee) && callee.name.text === "useCallback");
-  if (!isUseCallback) return undefined;
-
-  const callbackArgument = expression.arguments[0];
-  if (!callbackArgument || ts.isSpreadElement(callbackArgument)) return undefined;
-  const callbackExpression = unwrapExpression(callbackArgument);
-  return ts.isArrowFunction(callbackExpression) || ts.isFunctionExpression(callbackExpression)
-    ? callbackExpression
+    (callee.type === "Identifier" && callee.name === "useCallback") ||
+    (callee.type === "MemberExpression" &&
+      !callee.computed &&
+      callee.property.type === "Identifier" &&
+      callee.property.name === "useCallback");
+  const argument = expression.arguments[0];
+  if (!isUseCallback || !argument || argument.type === "SpreadElement") return undefined;
+  const callback = unwrapExpression(argument);
+  return callback.type === "ArrowFunctionExpression" || callback.type === "FunctionExpression"
+    ? callback
     : undefined;
 }
 
-function findCallbackInStatements(
-  statements: ts.NodeArray<ts.Statement>,
-  callbackName: string,
-): CallbackNode | null | undefined {
+function findCallbackInStatements(statements: Statement[], name: string) {
   for (const statement of statements) {
-    if (ts.isFunctionDeclaration(statement) && statement.name?.text === callbackName) {
-      return statement;
-    }
-    if (!ts.isVariableStatement(statement)) continue;
-    for (const declaration of statement.declarationList.declarations) {
-      if (!ts.isIdentifier(declaration.name) || declaration.name.text !== callbackName) continue;
-      if (!declaration.initializer) return null;
-      return getCallbackFromInitializer(declaration.initializer) ?? null;
+    if (statement.type === "FunctionDeclaration" && statement.id?.name === name) return statement;
+    if (statement.type !== "VariableDeclaration") continue;
+    for (const declaration of statement.declarations) {
+      if (declaration.id.type !== "Identifier" || declaration.id.name !== name) continue;
+      return declaration.init ? (getCallbackFromInitializer(declaration.init) ?? null) : null;
     }
   }
   return undefined;
 }
 
-function resolveNamedCallback(identifier: ts.Identifier): CallbackNode {
-  let scope: ts.Node | undefined = identifier.parent;
-  while (scope) {
-    if (ts.isBlock(scope) || ts.isSourceFile(scope)) {
-      const callback = findCallbackInStatements(scope.statements, identifier.text);
-      if (callback === null) {
-        assert.fail(`Unsupported onOpen callback declaration ${identifier.text}`);
-      }
-      if (callback) return callback;
-    }
-    scope = scope.parent;
-  }
-  assert.fail(`Unable to resolve onOpen callback ${identifier.text}`);
-}
-
-function callbackOpensSettingsTab(callback: CallbackNode, settingsTab: string): boolean {
-  let found = false;
-  const visit = (node: ts.Node) => {
-    if (
-      ts.isCallExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      node.expression.text === "openSettingsModal" &&
-      node.arguments.length === 1 &&
-      ts.isStringLiteralLike(node.arguments[0]) &&
-      node.arguments[0].text === settingsTab
-    ) {
-      found = true;
-      return;
-    }
-    ts.forEachChild(node, visit);
-  };
-  if (callback.body) visit(callback.body);
-  return found;
-}
-
 function assertComponentOpensSettingsTab(
-  sourceFile: ts.SourceFile,
+  sourceFile: Program,
   componentName: string,
   settingsTab: "billing" | "referral",
 ) {
-  const onOpenIdentifiers: ts.Identifier[] = [];
-  const visit = (node: ts.Node) => {
-    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
-      if (ts.isIdentifier(node.tagName) && node.tagName.text === componentName) {
-        const onOpenAttribute = node.attributes.properties.find(
-          (property): property is ts.JsxAttribute =>
-            ts.isJsxAttribute(property) &&
-            ts.isIdentifier(property.name) &&
-            property.name.text === "onOpen",
-        );
-        assert.ok(onOpenAttribute, `${componentName} must receive onOpen`);
-        assert.ok(
-          onOpenAttribute.initializer && ts.isJsxExpression(onOpenAttribute.initializer),
-          `${componentName} onOpen must use a JSX expression`,
-        );
-        assert.ok(
-          onOpenAttribute.initializer.expression,
-          `${componentName} onOpen cannot be empty`,
-        );
-        const callbackExpression = unwrapExpression(onOpenAttribute.initializer.expression);
-        assert.ok(
-          ts.isIdentifier(callbackExpression),
-          `${componentName} onOpen must reference a named callback`,
-        );
-        onOpenIdentifiers.push(callbackExpression);
+  const scopes: Statement[][] = [];
+  const callbacks: { name: string; scopes: Statement[][] }[] = [];
+  const settingsCalls: number[] = [];
+  new Visitor({
+    Program(node) {
+      scopes.push(node.body);
+    },
+    "Program:exit"() {
+      scopes.pop();
+    },
+    BlockStatement(node) {
+      scopes.push(node.body);
+    },
+    "BlockStatement:exit"() {
+      scopes.pop();
+    },
+    CallExpression(node) {
+      if (
+        node.callee.type !== "Identifier" ||
+        node.callee.name !== "openSettingsModal" ||
+        node.arguments.length !== 1
+      )
+        return;
+      const argument = node.arguments[0];
+      let value: unknown;
+      if (argument.type === "Literal") value = argument.value;
+      if (argument.type === "TemplateLiteral" && argument.expressions.length === 0) {
+        value = argument.quasis[0]?.value.cooked;
       }
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(sourceFile);
-
-  assert.ok(onOpenIdentifiers.length > 0, `AppSidebar must render ${componentName}`);
-  for (const identifier of onOpenIdentifiers) {
-    const callback = resolveNamedCallback(identifier);
-    assert.equal(
-      callbackOpensSettingsTab(callback, settingsTab),
-      true,
-      `${componentName} onOpen callback ${identifier.text} must open ${settingsTab}`,
+      if (value === settingsTab) settingsCalls.push(node.start);
+    },
+    JSXOpeningElement(node) {
+      if (node.name.type !== "JSXIdentifier" || node.name.name !== componentName) return;
+      const attribute = node.attributes.find(
+        (property) =>
+          property.type === "JSXAttribute" &&
+          property.name.type === "JSXIdentifier" &&
+          property.name.name === "onOpen",
+      );
+      assert.ok(attribute?.type === "JSXAttribute", `${componentName} must receive onOpen`);
+      assert.ok(
+        attribute.value?.type === "JSXExpressionContainer",
+        `${componentName} onOpen must use a JSX expression`,
+      );
+      assert.notEqual(attribute.value.expression.type, "JSXEmptyExpression");
+      const expression = unwrapExpression(attribute.value.expression as Expression);
+      assert.ok(
+        expression.type === "Identifier",
+        `${componentName} onOpen must reference a named callback`,
+      );
+      callbacks.push({ name: expression.name, scopes: [...scopes].reverse() });
+    },
+  }).visit(sourceFile);
+  assert.ok(callbacks.length > 0, `AppSidebar must render ${componentName}`);
+  for (const { name, scopes } of callbacks) {
+    const callback = scopes
+      .map((scope) => findCallbackInStatements(scope, name))
+      .find((value) => value !== undefined);
+    assert.ok(callback?.body, `Unable to resolve onOpen callback ${name}`);
+    const { start, end } = callback.body;
+    assert.ok(
+      settingsCalls.some((position) => position >= start && position < end),
+      `${componentName} onOpen callback ${name} must open ${settingsTab}`,
     );
   }
 }
+
+function parseSidebar(source: string) {
+  const parsed = parseSync("app-sidebar.tsx", source);
+  assert.deepEqual(parsed.errors, []);
+  return parsed.program;
+}
+
+test("sidebar callback check preserves scopes and rejects incorrect wiring", () => {
+  for (const callback of [
+    'const open = () => openSettingsModal("billing");',
+    "const open = React.useCallback(() => openSettingsModal(`billing`), []);",
+    'function open() { openSettingsModal("billing"); }',
+  ]) {
+    const source = `${callback} function Sidebar() { return <SidebarCommerceCard onOpen={open} />; }`;
+    assertComponentOpensSettingsTab(parseSidebar(source), "SidebarCommerceCard", "billing");
+    assert.throws(() =>
+      assertComponentOpensSettingsTab(parseSidebar(source), "SidebarCommerceCard", "referral"),
+    );
+  }
+  assert.throws(() =>
+    assertComponentOpensSettingsTab(
+      parseSidebar(`
+    const open = () => openSettingsModal("billing");
+    function Sidebar() { const open = unrelated; return <SidebarCommerceCard onOpen={open} />; }
+  `),
+      "SidebarCommerceCard",
+      "billing",
+    ),
+  );
+});
 
 test("app layout shell avoids backdrop blur classes", () => {
   const appRoot = resolve(import.meta.dirname, "..");
@@ -252,13 +264,7 @@ test("app sidebar composes the unified commerce, invite, and account contract", 
   assert.match(sidebarSource, /<SidebarInviteCta\b/);
   assert.match(sidebarSource, /<SidebarInviteCta\b[^>]*\bonOpen=/);
   assert.match(sidebarSource, /<SidebarAccountMenu\b/);
-  const sidebarAst = ts.createSourceFile(
-    "app-sidebar.tsx",
-    sidebarSource,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  );
+  const sidebarAst = parseSidebar(sidebarSource);
   assertComponentOpensSettingsTab(sidebarAst, "SidebarCommerceCard", "billing");
   assertComponentOpensSettingsTab(sidebarAst, "SidebarInviteCta", "referral");
 

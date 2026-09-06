@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import ts from "typescript";
+import { transformSync } from "esbuild";
 import { collectDecomposeRecovery, readDecomposeRecovery } from "./decompose-recovery";
 
 test("persisted split context restores all layers exactly once after losing the task store", () => {
@@ -27,12 +27,12 @@ test("persisted split context restores all layers exactly once after losing the 
   const module = {
     exports: {} as { finalizeDecomposeTask: (task: unknown, store: unknown) => void },
   };
-  const code = ts.transpileModule(
+  const code = transformSync(
     readFileSync(new URL("../stores/generation-task-finalize.ts", import.meta.url), "utf8"),
-    { compilerOptions: { module: ts.ModuleKind.CommonJS } },
-  ).outputText;
+    { loader: "tsx", format: "cjs", target: "es2022" },
+  ).code;
   runInNewContext(code, {
-    exports: module.exports,
+    module,
     require: (name: string) => {
       if (name.includes("use-agent-store"))
         return { useAgentStore: { getState: () => ({ editorRef: editor }) } };

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import ts from "typescript";
+import { transformSync } from "esbuild";
 
 test("marketing terminal events distinguish async failure and cancellation and dedupe repeated polls", () => {
   const events: string[] = [];
@@ -13,12 +13,12 @@ test("marketing terminal events distinguish async failure and cancellation and d
       };
     },
   };
-  const code = ts.transpileModule(
+  const code = transformSync(
     readFileSync(new URL("./useMarketingToolAnalytics.ts", import.meta.url), "utf8"),
-    { compilerOptions: { module: ts.ModuleKind.CommonJS } },
-  ).outputText;
+    { loader: "tsx", format: "cjs", target: "es2022" },
+  ).code;
   runInNewContext(code, {
-    exports: module.exports,
+    module,
     require: (name: string) => {
       if (name === "react")
         return { useRef: (current: unknown) => ({ current }), useCallback: (fn: unknown) => fn };

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import ts from "typescript";
+import { transformSync } from "esbuild";
 import { readCheckoutConfirmation } from "../../lib/checkout-confirmation";
 import {
   cleanCheckoutReturnSearch,
@@ -10,10 +10,10 @@ import {
   getCheckoutReturnState,
 } from "../../lib/checkout-return";
 
-const code = ts.transpileModule(
+const code = transformSync(
   readFileSync(new URL("./checkout-return-handler.tsx", import.meta.url), "utf8"),
-  { compilerOptions: { module: ts.ModuleKind.CommonJS } },
-).outputText;
+  { loader: "tsx", format: "cjs", target: "es2022" },
+).code;
 
 async function runReturn(
   response: Response,
@@ -27,7 +27,7 @@ async function runReturn(
   const effects: Array<() => (() => void) | undefined> = [];
   const module = { exports: {} as { CheckoutReturnHandler: () => void } };
   runInNewContext(code, {
-    exports: module.exports,
+    module,
     console,
     window: { matchMedia: () => ({ matches: true }), setTimeout },
     require: (name: string) => {

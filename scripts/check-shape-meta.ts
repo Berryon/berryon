@@ -21,7 +21,8 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import * as ts from "typescript";
+import { fileURLToPath } from "node:url";
+import { type Expression, Visitor, parseSync } from "oxc-parser";
 
 const SCAN_ROOT = path.join(process.cwd(), "apps/web/src");
 const EXTENSIONS = [".ts", ".tsx"];
@@ -66,112 +67,79 @@ function walk(dir: string): string[] {
   return files;
 }
 
-function isMetaPropertyAssignment(node: ts.Node): node is ts.PropertyAssignment {
-  return ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === "meta";
-}
-
-function isShapeMethodCall(node: ts.Node): boolean {
-  if (!ts.isCallExpression(node)) return false;
-  const expr = node.expression;
-  if (!ts.isPropertyAccessExpression(expr)) return false;
-  const methodName = expr.name.text;
-  return methodName === "updateShape" || methodName === "createShape";
-}
-
-function isSanitizeCall(node: ts.Node): boolean {
-  if (!ts.isCallExpression(node)) return false;
-  const expr = node.expression;
-  if (ts.isIdentifier(expr)) {
-    return SANITIZE_FUNCTIONS.has(expr.text);
+function isSafeMetaValue(node: Expression): boolean {
+  switch (node.type) {
+    case "ParenthesizedExpression":
+    case "TSAsExpression":
+    case "TSTypeAssertion":
+    case "TSSatisfiesExpression":
+    case "TSNonNullExpression":
+      return isSafeMetaValue(node.expression);
+    case "ObjectExpression":
+      return node.properties.length === 0;
+    case "CallExpression":
+      return node.callee.type === "Identifier" && SANITIZE_FUNCTIONS.has(node.callee.name);
+    case "Identifier":
+      // Variables and property references are sanitized at their definition site.
+      return true;
+    case "MemberExpression":
+      return !node.computed;
+    default:
+      return false;
   }
-  return false;
 }
 
-function isEmptyObjectLiteral(node: ts.Node): boolean {
-  return ts.isObjectLiteralExpression(node) && node.properties.length === 0;
-}
-
-function isIdentifierOrPropertyAccess(node: ts.Node): boolean {
-  // Variables like `resolvedMeta`, `newMeta`, `next.meta` are assumed safe
-  // because they should be sanitized at their definition site
-  return ts.isIdentifier(node) || ts.isPropertyAccessExpression(node);
-}
-
-function isAsExpression(node: ts.Node): boolean {
-  // Type assertions like `sanitizeMeta({...}) as ImageMeta`
-  return ts.isAsExpression(node);
-}
-
-function isSafeMetaValue(node: ts.Node): boolean {
-  // Unwrap type assertions
-  if (isAsExpression(node)) {
-    return isSafeMetaValue((node as ts.AsExpression).expression);
+export function findShapeMetaViolations(sourceText: string, relative: string): Violation[] {
+  const parsed = parseSync(relative, sourceText);
+  if (parsed.errors.length > 0) {
+    throw new SyntaxError(`${relative}: ${parsed.errors.map((error) => error.message).join("; ")}`);
   }
-
-  // Safe: empty object {}
-  if (isEmptyObjectLiteral(node)) return true;
-
-  // Safe: sanitize function call
-  if (isSanitizeCall(node)) return true;
-
-  // Safe: variable reference (assumed sanitized elsewhere)
-  if (isIdentifierOrPropertyAccess(node)) return true;
-
-  return false;
-}
-
-function findViolations(sourceFile: ts.SourceFile, relative: string): Violation[] {
   const violations: Violation[] = [];
-  const sourceText = sourceFile.getFullText();
-
-  function visit(node: ts.Node) {
-    // Look for editor.updateShape({ ... }) or editor.createShape({ ... })
-    if (isShapeMethodCall(node)) {
-      const call = node as ts.CallExpression;
-      if (call.arguments.length > 0) {
-        const arg = call.arguments[0];
-        if (ts.isObjectLiteralExpression(arg)) {
-          // Find meta property
-          for (const prop of arg.properties) {
-            if (isMetaPropertyAssignment(prop)) {
-              const metaValue = (prop as ts.PropertyAssignment).initializer;
-
-              // Check if line has opt-out comment
-              const lineStart = sourceFile.getLineAndCharacterOfPosition(prop.getStart());
-              const lineEnd = sourceFile.getLineAndCharacterOfPosition(prop.getEnd());
-              const lineText = sourceText
-                .split("\n")
-                .slice(lineStart.line, lineEnd.line + 1)
-                .join("\n");
-              if (lineText.includes("shape-meta-ok")) continue;
-
-              if (!isSafeMetaValue(metaValue)) {
-                const { line } = sourceFile.getLineAndCharacterOfPosition(prop.getStart());
-                const lineContent = sourceText.split("\n")[line];
-                violations.push({
-                  file: relative,
-                  line: line + 1,
-                  text: lineContent.trim(),
-                  reason: "meta value is not wrapped with sanitizeMeta/sanitizeSerializableMeta",
-                });
-              }
-            }
-          }
+  const lines = sourceText.split("\n");
+  new Visitor({
+    CallExpression(call) {
+      if (call.callee.type !== "MemberExpression") return;
+      const { property, computed } = call.callee;
+      let method: string | undefined;
+      if (!computed && property.type === "Identifier") method = property.name;
+      if (computed && property.type === "Literal" && typeof property.value === "string") {
+        method = property.value;
+      }
+      if (method !== "updateShape" && method !== "createShape") return;
+      const arg = call.arguments[0];
+      if (arg?.type !== "ObjectExpression") return;
+      for (const prop of arg.properties) {
+        if (prop.type !== "Property") continue;
+        const key = prop.key;
+        const isMeta =
+          (!prop.computed && key.type === "Identifier" && key.name === "meta") ||
+          (key.type === "Literal" && key.value === "meta");
+        if (!isMeta) continue;
+        const line = sourceText.slice(0, prop.start).split("\n").length;
+        const endLine = sourceText.slice(0, prop.end).split("\n").length;
+        if (
+          lines
+            .slice(line - 1, endLine)
+            .join("\n")
+            .includes("shape-meta-ok")
+        )
+          continue;
+        if (!isSafeMetaValue(prop.value as Expression)) {
+          violations.push({
+            file: relative,
+            line,
+            text: lines[line - 1].trim(),
+            reason: "meta value is not wrapped with sanitizeMeta/sanitizeSerializableMeta",
+          });
         }
       }
-    }
-
-    ts.forEachChild(node, visit);
-  }
-
-  visit(sourceFile);
+    },
+  }).visit(parsed.program);
   return violations;
 }
 
 function scan(file: string, relative: string): Violation[] {
-  const sourceText = fs.readFileSync(file, "utf-8");
-  const sourceFile = ts.createSourceFile(file, sourceText, ts.ScriptTarget.Latest, true);
-  return findViolations(sourceFile, relative);
+  return findShapeMetaViolations(fs.readFileSync(file, "utf8"), relative);
 }
 
 function main() {
@@ -209,4 +177,4 @@ function main() {
   process.exit(1);
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

@@ -2,18 +2,18 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import ts from "typescript";
+import { transformSync } from "esbuild";
 
 // Execute the actual component handlers with isolated hooks and API stubs. No DOM or network.
 type Value = any;
-const code = ts.transpileModule(
+const code = transformSync(
   readFileSync(new URL("./layerize-interactive-tool.tsx", import.meta.url), "utf8"),
-  { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
-).outputText;
-const clientCode = ts.transpileModule(
+  { loader: "tsx", format: "cjs", jsx: "automatic", target: "es2022" },
+).code;
+const clientCode = transformSync(
   readFileSync(new URL("../../lib/marketing-tool-client.ts", import.meta.url), "utf8"),
-  { compilerOptions: { module: ts.ModuleKind.CommonJS } },
-).outputText;
+  { loader: "tsx", format: "cjs", target: "es2022" },
+).code;
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -105,10 +105,10 @@ function harness(signedIn = false) {
     },
   };
   const jsx = (type: Value, props: Value) => ({ type, props });
-  const exports: Value = {};
+  const module = { exports: {} as Value };
   runInNewContext(code, {
     Error,
-    exports,
+    module,
     URL: { revokeObjectURL() {} },
     window: {
       localStorage: {
@@ -180,7 +180,7 @@ function harness(signedIn = false) {
       assert.ok(iterations++ < 30, "render loop");
       dirty = false;
       cursor = 0;
-      tree = exports.LayerizeInteractiveTool({});
+      tree = module.exports.LayerizeInteractiveTool({});
       for (const effect of effects.splice(0)) effect();
     } while (dirty);
   };
@@ -453,10 +453,10 @@ test("a missing restored task clears persistence and remains idle", async () => 
 test("all marketing task entry points reject an empty task id at the shared client boundary", async () => {
   const invalidResponse = { task: { id: " " } };
   const post = async () => invalidResponse;
-  const exports: Value = {};
+  const module = { exports: {} as Value };
   runInNewContext(clientCode, {
     Error,
-    exports,
+    module,
     require(name: string) {
       if (name === "@/lib/api") {
         return {
@@ -481,9 +481,9 @@ test("all marketing task entry points reject an empty task id at the shared clie
   });
 
   for (const call of [
-    () => exports.generateMarketingToolImage({ promptSlug: "test", toolSlug: "test" }),
-    () => exports.runMarketingToolOperation({ imageUrl: "test.png", operation: "upscale" }),
-    () => exports.runMarketingLayerize("test.png"),
+    () => module.exports.generateMarketingToolImage({ promptSlug: "test", toolSlug: "test" }),
+    () => module.exports.runMarketingToolOperation({ imageUrl: "test.png", operation: "upscale" }),
+    () => module.exports.runMarketingLayerize("test.png"),
   ]) {
     await assert.rejects(call, { message: "The task could not be created." });
   }

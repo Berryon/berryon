@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import ts from "typescript";
+import { transformSync } from "esbuild";
 
 type Value = any;
-const code = ts.transpileModule(
+const code = transformSync(
   readFileSync(new URL("./model-generator.tsx", import.meta.url), "utf8"),
-  { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
-).outputText;
+  { loader: "tsx", format: "cjs", jsx: "automatic", target: "es2022" },
+).code;
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -112,7 +112,7 @@ function harness(signedIn = false) {
       ];
     },
   };
-  const exports: Value = {};
+  const module = { exports: {} as Value };
   const jsx = (type: Value, props: Value) => ({ type, props });
   const client = {
     continueMarketingToolTask: async () => {
@@ -126,7 +126,7 @@ function harness(signedIn = false) {
 
   runInNewContext(code, {
     crypto: { randomUUID: () => "pending-token" },
-    exports,
+    module,
     require(name: string) {
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return { Fragment: "Fragment", jsx, jsxs: jsx };
@@ -237,7 +237,7 @@ function harness(signedIn = false) {
       assert.ok(iterations++ < 30, "render loop");
       dirty = false;
       cursor = 0;
-      tree = exports.ModelGenerator({
+      tree = module.exports.ModelGenerator({
         locale: "en",
         page,
         prompts: [prompt],
