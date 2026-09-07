@@ -105,7 +105,9 @@ describe("startAgentRun", () => {
           content: [{ type: "text", content: "Persist this atomically" }],
         },
       }),
-    ).rejects.toThrow("forced agent run start failure");
+    ).rejects.toMatchObject({
+      cause: expect.objectContaining({ message: "forced agent run start failure" }),
+    });
 
     const database = getDb();
     const scope = and(eq(agentMessages.projectId, projectId), eq(agentMessages.userId, userId));
@@ -224,7 +226,9 @@ describe("finalizeAgentRun", () => {
         status: "completed",
         assistantSegments: [{ type: "text", content: "Keep this atomic" }],
       }),
-    ).rejects.toThrow(FINALIZATION_FAILURE);
+    ).rejects.toMatchObject({
+      cause: expect.objectContaining({ message: FINALIZATION_FAILURE }),
+    });
 
     const database = getDb();
     const [run, assistantMessages] = await Promise.all([
