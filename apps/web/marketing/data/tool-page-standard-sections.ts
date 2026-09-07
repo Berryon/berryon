@@ -365,6 +365,50 @@ const enSections: Record<string, ToolPageStandardSections> = {
       },
     ],
   },
+  "ai-risograph-generator": {
+    useCases: [
+      {
+        title: "Still-life and food prints",
+        body: "Turn fruit, tabletop, or everyday objects into fluorescent zine prints for social posts and editorial mockups.",
+      },
+      {
+        title: "Portrait and street frames",
+        body: "Reinterpret a clear portrait, cafe, or fashion photo with pink-and-teal spot inks and visible misregistration.",
+      },
+      {
+        title: "A real transformation reference",
+        body: "Keep the uploaded subject visible so the finished risograph can be judged against an honest source image.",
+      },
+    ],
+    steps: [
+      {
+        title: "Upload one clear photo",
+        body: "Choose an image with one strong subject, readable edges, and enough contrast for spot-ink separations.",
+      },
+      {
+        title: "Apply the risograph direction",
+        body: "Berryon automatically applies the fluorescent soy-ink, grain, and misregistration direction after you upload a photo.",
+      },
+      {
+        title: "Inspect the finished print",
+        body: "Check subject fidelity, ink offsets, grain, and overprint blends before continuing in canvas.",
+      },
+    ],
+    limits: [
+      {
+        title: "Not a vintage poster",
+        body: "This page is for risograph spot inks and misregistration, not mid-century offset posters or headline-heavy campaign type.",
+      },
+      {
+        title: "Print texture changes detail",
+        body: "Halftone grain, overprint, and offset layers deliberately remove photographic smoothness from the source.",
+      },
+      {
+        title: "Use permitted photos",
+        body: "Upload only images you own or have permission to transform, especially for portraits and commercial work.",
+      },
+    ],
+  },
 };
 
 const localizedVintagePosterSections: Record<MarketingLocale, ToolPageStandardSections> = {
@@ -488,10 +532,135 @@ const localizedVintagePosterSections: Record<MarketingLocale, ToolPageStandardSe
   },
 };
 
+const localizedRisographSections: Record<MarketingLocale, ToolPageStandardSections> = {
+  en: enSections["ai-risograph-generator"],
+  "zh-CN": {
+    useCases: [
+      {
+        title: "静物与食物印刷",
+        body: "把水果、桌面或日常物件转成适合社媒和编辑样稿的荧光独立刊物印刷。",
+      },
+      {
+        title: "人像与街景成片",
+        body: "用粉青专色和可见套印错位重新演绎清晰的人像、咖啡馆或穿搭照片。",
+      },
+      { title: "可核对的真实转换", body: "原始上传图始终保留，方便把孔版印刷成片与真实来源逐项比较。" },
+    ],
+    steps: [
+      { title: "上传一张清晰照片", body: "选择主体明确、边缘易读，并有足够反差做专色分色的图片。" },
+      {
+        title: "应用孔版印刷方向",
+        body: "照片上传后，Berryon 会自动应用荧光大豆油墨、颗粒和套印错位方向。",
+      },
+      { title: "检查最终成片", body: "进入画布前检查主体、油墨错位、颗粒与叠印混合是否可信。" },
+    ],
+    limits: [
+      {
+        title: "不是复古海报",
+        body: "这个页面面向孔版专色和套印错位，不是中世纪胶印海报或大标题广告字体。",
+      },
+      { title: "印刷纹理会损失细节", body: "网点颗粒、叠印和错位图层会主动去掉原照片中的光滑质感。" },
+      {
+        title: "只使用有权处理的照片",
+        body: "尤其涉及人像和商业用途时，只上传自己拥有或获准转换的图片。",
+      },
+    ],
+  },
+  ja: {
+    useCases: [
+      {
+        title: "静物とフードの印刷",
+        body: "果物、テーブルフォト、日常の物を SNS や編集用の蛍光ジン印刷に変換します。",
+      },
+      {
+        title: "人物と街のプリント",
+        body: "ピンクとティールのスポットインクと見当ずれで、人物、カフェ、ファッション写真を再解釈します。",
+      },
+      {
+        title: "比較できる変換",
+        body: "元画像を残し、完成したリソグラフを実際の入力写真と見比べられます。",
+      },
+    ],
+    steps: [
+      {
+        title: "鮮明な写真を追加",
+        body: "主役が明確で輪郭を読みやすく、スポットインク分解に十分なコントラストがある画像を選びます。",
+      },
+      {
+        title: "リソグラフの方向性を適用",
+        body: "写真をアップロードすると、Berryon が蛍光大豆インク、粒状感、見当ずれの方向性を自動で適用します。",
+      },
+      {
+        title: "完成した印刷表現を確認",
+        body: "被写体、インクのずれ、粒状感、重ね刷りを確認してからキャンバスへ進みます。",
+      },
+    ],
+    limits: [
+      {
+        title: "ヴィンテージポスターではない",
+        body: "このページはリソグラフのスポットインクと見当ずれ向けで、ミッドセンチュリーのオフセットポスターや見出し文字ではありません。",
+      },
+      {
+        title: "印刷質感は細部を変える",
+        body: "ハーフトーン粒状感、重ね刷り、見当ずれにより、写真の滑らかさは意図的に減ります。",
+      },
+      {
+        title: "使用許可のある写真のみ",
+        body: "人物や商用利用では、所有または変換許可のある写真だけを使用してください。",
+      },
+    ],
+  },
+  ko: {
+    useCases: [
+      {
+        title: "정물과 음식 인쇄",
+        body: "과일, 테이블, 일상 사물을 소셜 게시물과 편집용 형광 진 인쇄로 바꾸세요.",
+      },
+      {
+        title: "인물과 거리 프린트",
+        body: "핑크와 틸 스팟 잉크, 보이는 정합 오차로 인물, 카페, 패션 사진을 재해석하세요.",
+      },
+      {
+        title: "비교 가능한 변환",
+        body: "원본 업로드를 유지해 완성 리소그래프를 실제 입력 사진과 비교할 수 있습니다.",
+      },
+    ],
+    steps: [
+      {
+        title: "선명한 사진 업로드",
+        body: "주제가 분명하고 가장자리가 잘 보이며 스팟 잉크 분판에 충분한 대비가 있는 이미지를 선택하세요.",
+      },
+      {
+        title: "리소그래프 방향 적용",
+        body: "사진을 업로드하면 Berryon이 형광 대두 잉크, 입자, 정합 오차 방향을 자동으로 적용합니다.",
+      },
+      {
+        title: "완성 인쇄물 확인",
+        body: "캔버스로 이동하기 전에 피사체, 잉크 어긋남, 입자, 오버프린트를 확인하세요.",
+      },
+    ],
+    limits: [
+      {
+        title: "빈티지 포스터가 아닙니다",
+        body: "이 페이지는 리소그래프 스팟 잉크와 정합 오차용이며, 미드센추리 오프셋 포스터나 큰 제목 캠페인 글자가 아닙니다.",
+      },
+      {
+        title: "인쇄 질감은 디테일을 바꿉니다",
+        body: "하프톤 입자, 오버프린트, 오프셋 레이어는 원본 사진의 매끈함을 의도적으로 줄입니다.",
+      },
+      {
+        title: "허용된 사진만 사용",
+        body: "특히 인물과 상업 작업에는 소유했거나 변환 권한이 있는 사진만 업로드하세요.",
+      },
+    ],
+  },
+};
+
 export function getToolPageStandardSections(
   slug: string,
   locale: MarketingLocale,
 ): ToolPageStandardSections {
   if (slug === "ai-vintage-poster-maker") return localizedVintagePosterSections[locale];
+  if (slug === "ai-risograph-generator") return localizedRisographSections[locale];
   return enSections[slug] ?? defaultSections;
 }

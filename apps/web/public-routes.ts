@@ -31,6 +31,11 @@ export const publicRouteEntries = [
     module: "pages/public/ai-watermark-remover.tsx",
   },
   {
+    id: "ai-risograph-generator",
+    path: "ai-risograph-generator",
+    module: "pages/public/ai-risograph-generator.tsx",
+  },
+  {
     id: "ai-vintage-poster-maker",
     path: "ai-vintage-poster-maker",
     module: "pages/public/ai-vintage-poster-maker.tsx",

@@ -34,6 +34,25 @@ describe("internal marketing tool prompts", () => {
     });
   });
 
+  it("keeps the risograph direction server-owned", () => {
+    expect(
+      buildInternalMarketingToolPrompt({
+        promptSlug: "photo-to-risograph",
+        toolSlug: "ai-risograph-generator",
+      }),
+    ).toMatchObject({
+      aspectRatio: "4:5",
+      model: "gpt-image-2",
+      promptSlug: "photo-to-risograph",
+    });
+    expect(
+      buildInternalMarketingToolPrompt({
+        promptSlug: "unknown",
+        toolSlug: "ai-risograph-generator",
+      }),
+    ).toBeNull();
+  });
+
   it("keeps each cartoon style fixed and server-owned", () => {
     for (const [toolSlug, promptSlug] of [
       ["photo-to-anime", "photo-to-anime-redraw"],

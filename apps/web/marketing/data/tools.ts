@@ -9,6 +9,7 @@ export const inlineMarketingToolSlugs = [
   "ai-logo-generator",
   "ai-character-sheet-generator",
   "ai-vintage-poster-maker",
+  "ai-risograph-generator",
   "cut-paper-collage-maker",
 ] as const;
 
@@ -261,6 +262,51 @@ const rawToolPages = [
       description:
         "Upload a photo and turn it into a vintage poster with limited inks, halftone texture, and editable art direction. Generate the first result in Berryon.",
       canonicalPath: "/ai-vintage-poster-maker",
+    },
+  },
+  {
+    slug: "ai-risograph-generator",
+    route: "/ai-risograph-generator",
+    title: "AI Risograph Generator",
+    description:
+      "Upload a photo and turn it into a fluorescent risograph print with soy spot inks, halftone grain, and deliberate misregistration.",
+    heroMode: "reference-redraw",
+    primaryKeyword: "risograph generator",
+    requiresReferenceImage: true,
+    relatedTools: ["ai-vintage-poster-maker", "cut-paper-collage-maker", "photo-to-cartoon"],
+    promptPresetIds: ["photo-to-risograph"],
+    faqs: [
+      {
+        question: "How does the AI risograph generator work?",
+        answer:
+          "Upload a photo and generate one risograph print before continuing in Berryon. The fluorescent spot-ink direction is applied automatically.",
+      },
+      {
+        question: "How is a risograph print different from a vintage poster?",
+        answer:
+          "A vintage poster uses mid-century offset color and graphic lettering. A risograph print uses fluorescent soy spot inks, coarse grain, overprint blends, and visible misregistration on uncoated paper.",
+      },
+      {
+        question: "What photos work best for a risograph effect?",
+        answer:
+          "Use a clear photo with one strong subject and readable shapes. Still lifes, portraits, street scenes, fashion, flowers, and concert frames usually translate well.",
+      },
+      {
+        question: "Will the print keep the original subject?",
+        answer:
+          "The prompt asks the model to preserve the main subject and recognizable arrangement, but spot inks, grain, and offset layers can change photographic detail.",
+      },
+      {
+        question: "Do I need to write a risograph prompt?",
+        answer:
+          "No. Berryon applies the risograph direction automatically. Use only photos you own or have permission to edit.",
+      },
+    ],
+    seo: {
+      title: "AI Risograph Generator – Fluorescent Spot-Ink Prints | Berryon",
+      description:
+        "Upload a photo and generate a risograph print with fluorescent soy inks, halftone grain, and offset layers. Distinct from a vintage poster look.",
+      canonicalPath: "/ai-risograph-generator",
     },
   },
   {

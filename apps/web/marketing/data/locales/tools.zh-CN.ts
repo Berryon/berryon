@@ -193,6 +193,42 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
         "上传照片，用有限色油墨、网点纹理和可编辑的视觉方向生成复古海报，并在 Berryon 中继续创作。",
     },
   },
+  "ai-risograph-generator": {
+    title: "AI 孔版印刷 / Risograph 生成器",
+    description:
+      "上传一张照片，把它转成荧光专色油墨、网点颗粒和故意套印错位构成的孔版印刷（Risograph）成片。",
+    primaryKeyword: "孔版印刷生成器",
+    faqs: [
+      {
+        question: "AI 孔版印刷生成器如何使用？",
+        answer:
+          "上传照片即可生成一版 Risograph 孔版印刷效果，荧光专色方向会自动应用，满意后可继续在 Berryon 画布编辑。",
+      },
+      {
+        question: "孔版印刷和复古海报有什么不同？",
+        answer:
+          "复古海报偏向中世纪胶印配色和图形化标题。孔版印刷使用荧光大豆专色、粗颗粒、叠印混合，并在未经涂布的纸上留下可见的套印错位。",
+      },
+      {
+        question: "什么照片适合转成 Risograph 效果？",
+        answer: "主体明确、形状易读的照片效果更稳定，例如静物、人像、街景、穿搭、花束和演出场面。",
+      },
+      {
+        question: "生成结果会保留原始主体吗？",
+        answer:
+          "提示词会要求保留主体和可辨认的排列关系，但专色、颗粒和错位图层可能改变照片细节。",
+      },
+      {
+        question: "需要自己写 Risograph 提示词吗？",
+        answer: "不需要。Berryon 会自动应用孔版印刷方向。请只使用自己拥有或获准编辑的照片。",
+      },
+    ],
+    seo: {
+      title: "AI 孔版印刷 / Risograph 生成器 | Berryon",
+      description:
+        "上传照片，用荧光专色油墨、网点颗粒和套印错位生成孔版印刷成片，视觉语言不同于复古海报。",
+    },
+  },
   "cut-paper-collage-maker": {
     title: "AI 极简解构拼贴生成器",
     description:

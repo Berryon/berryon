@@ -51,6 +51,22 @@ const rawInternalToolPrompts = {
       featured: false,
     },
   ],
+  "ai-risograph-generator": [
+    {
+      slug: "photo-to-risograph",
+      title: "Risograph print",
+      description: "Turn one photo into a fluorescent risograph print with offset spot inks.",
+      mediaType: "image",
+      category: ["ad-creative"],
+      recommendedModel: "gpt-image-2",
+      compatibleModels: ["gpt-image-2"],
+      thumbnail: "/risograph/watermelon-after.webp",
+      prompt: "",
+      suggestedParams: { aspectRatio: "4:5", outputs: 1 },
+      aspectRatio: "4 / 5",
+      featured: false,
+    },
+  ],
   "photo-to-anime": [
     {
       slug: "photo-to-anime-redraw",
@@ -103,6 +119,7 @@ const rawInternalToolPrompts = {
 
 const fixedStyleToolSlugs = new Set([
   "ai-vintage-poster-maker",
+  "ai-risograph-generator",
   "cut-paper-collage-maker",
   "photo-to-anime",
   "photo-to-comic",

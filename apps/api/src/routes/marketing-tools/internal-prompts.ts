@@ -2,6 +2,7 @@ const AUTOMATIC_WATERMARK_PROMPT_SLUG = "automatic-watermark-cleanup";
 const MINIMALIST_CUT_PAPER_PROMPT_SLUG = "photo-to-minimalist-cut-paper-collage";
 const CLUMSY_SCRIBBLE_PROMPT_SLUG = "clumsy-scribble-ms-paint-redraw";
 const VINTAGE_POSTER_PROMPT_SLUG = "photo-to-vintage-poster";
+const RISOGRAPH_PROMPT_SLUG = "photo-to-risograph";
 const ANIME_PROMPT_SLUG = "photo-to-anime-redraw";
 const WESTERN_COMIC_PROMPT_SLUG = "photo-to-western-comic";
 const CLAYMATION_PROMPT_SLUG = "photo-to-claymation";
@@ -17,6 +18,9 @@ const clumsyScribblePrompt =
 
 const vintagePosterPrompt =
   "Transform the uploaded photo into a mid-century vintage print poster. Preserve the main subject, recognizable arrangement, and important identity details. Rebuild the image with a limited ink palette, bold graphic shapes, coarse halftone dots, slightly uneven ink coverage, subtle registration shift, and warm uncoated paper. Avoid glossy 3D rendering, fake brand marks, excessive distressing, generic AI illustration, and invented text.";
+
+const risographPrompt =
+  "Transform the uploaded photo into a risograph print. Preserve the main subject, recognizable arrangement, and important identity details. Rebuild the image with fluorescent soy spot inks in pink, teal, yellow, or green, coarse halftone grain, deliberate misregistration and offset color layers, overprint blends, and uncoated paper. Avoid glossy 3D rendering, serum or botanical bottle products, a mid-century vintage-poster look, fake brand marks, invented unreadable text walls, and generic AI illustration.";
 
 const animePrompt =
   "Transform the uploaded photo into a polished contemporary anime illustration. Preserve the same person's recognizable identity, age, pose, expression, clothing, camera angle, composition, and environment. Use confident clean linework, nuanced cel shading, cinematic color, restrained background painting, and believable mature proportions. Make the result feel like a finished animated film frame. Do not use chibi or kawaii proportions, Western comic halftone, glossy 3D rendering, invented text, logos, watermarks, borders, or extra objects.";
@@ -51,6 +55,12 @@ const internalToolPrompts = {
     model: "gpt-image-2",
     prompt: vintagePosterPrompt,
     promptSlug: VINTAGE_POSTER_PROMPT_SLUG,
+  },
+  "ai-risograph-generator": {
+    aspectRatio: "4:5",
+    model: "gpt-image-2",
+    prompt: risographPrompt,
+    promptSlug: RISOGRAPH_PROMPT_SLUG,
   },
   "photo-to-anime": {
     aspectRatio: "4:5",
