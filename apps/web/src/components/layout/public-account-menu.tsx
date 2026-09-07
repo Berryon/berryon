@@ -1,3 +1,14 @@
+import {
+  CaretDown,
+  ClockCounterClockwise,
+  Coins,
+  GearSix,
+  SignOut,
+  X,
+} from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { type ReactElement, type ReactNode, useEffect, useState } from "react";
+import { Link } from "react-router";
 import { CdnImage } from "@/components/common/cdn-image";
 import { PlanBadge } from "@/components/layout/plan-badge";
 import { Button } from "@/components/ui/button";
@@ -20,22 +31,11 @@ import { api, unwrap } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { queryClient } from "@/lib/query-client";
 import { ROUTES } from "@/lib/routes";
-import {
-  CaretDown,
-  ClockCounterClockwise,
-  Coins,
-  GearSix,
-  SignOut,
-  X,
-} from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
-import { type ReactElement, type ReactNode, useEffect, useState } from "react";
-import { Link } from "react-router";
 import { MarketingAuthModal } from "../../../marketing/components/marketing/MarketingAuthModal";
 import { MarketingToolHistory } from "../../../marketing/components/marketing/MarketingToolHistory";
 import { accountCopy } from "../../../marketing/data/locales/account";
 import { componentCopy } from "../../../marketing/data/locales/components";
-import { type MarketingLocale, getLocalizedPath } from "../../../marketing/lib/i18n";
+import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i18n";
 
 function AccountPanel({
   title,
@@ -84,7 +84,10 @@ function AccountPanel({
 export function PublicAccountMenu({
   locale,
   languageSelect,
-}: { locale: MarketingLocale; languageSelect?: ReactNode }) {
+}: {
+  locale: MarketingLocale;
+  languageSelect?: ReactNode;
+}) {
   const copy = accountCopy[locale];
   const { data: session, isPending, refetch } = useSession();
   const [hydrated, setHydrated] = useState(false);

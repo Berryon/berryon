@@ -1,5 +1,5 @@
 import { styleCollectionCopy } from "../../../marketing/data/style-collection";
-import { type MarketingLocale, getLocalizedPath } from "../../../marketing/lib/i18n";
+import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i18n";
 
 export function StyleCollectionLink({ locale }: { locale: MarketingLocale }) {
   return (
