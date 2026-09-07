@@ -1,8 +1,8 @@
 import { IMAGE_MODEL_REGISTRY, VIDEO_MODEL_REGISTRY } from "@repo/shared";
 import { describe, expect, it } from "vitest";
 import {
-  WORKFLOW_CAPABILITY_KEYS,
   getWorkflowCapabilityProvider,
+  WORKFLOW_CAPABILITY_KEYS,
 } from "./generation-workflow-capabilities";
 
 const TASK_TYPE_BY_OPERATION: Record<string, string> = {

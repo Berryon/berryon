@@ -1,7 +1,7 @@
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Gift } from "@phosphor-icons/react";
 import { REFERRED_REWARD, REFERRER_REWARD } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface SidebarInviteCtaProps {
   expanded: boolean;

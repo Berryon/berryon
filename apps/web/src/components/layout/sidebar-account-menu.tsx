@@ -1,3 +1,15 @@
+import {
+  ChatDots,
+  DotsThree,
+  FileText,
+  GearSix,
+  LockKey,
+  SidebarSimple,
+  SignOut,
+  UsersThree,
+} from "@phosphor-icons/react";
+import type { PlanTier } from "@repo/shared";
+import { useTranslation } from "react-i18next";
 import { PlanBadge } from "@/components/layout/plan-badge";
 import { useSettingsModal } from "@/components/settings/settings-context";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -15,18 +27,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { env } from "@/env";
 import { getCommunityLink } from "@/lib/community-link";
 import { cn } from "@/lib/utils";
-import {
-  ChatDots,
-  DotsThree,
-  FileText,
-  GearSix,
-  LockKey,
-  SidebarSimple,
-  SignOut,
-  UsersThree,
-} from "@phosphor-icons/react";
-import type { PlanTier } from "@repo/shared";
-import { useTranslation } from "react-i18next";
 
 const MARKETING_PRIVACY_URL = "https://berryon.art/privacy";
 const MARKETING_TERMS_URL = "https://berryon.art/terms";

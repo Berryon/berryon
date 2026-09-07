@@ -1,11 +1,11 @@
+import { forwardRef } from "react";
 import {
-  type CdnImageTransformPresetName,
-  type CdnVideoPosterPresetName,
   buildCdnImageUrl,
   buildCdnVideoPosterUrl,
+  type CdnImageTransformPresetName,
+  type CdnVideoPosterPresetName,
   isSupportedVideoUrl,
 } from "@/lib/cdn-transform";
-import { forwardRef } from "react";
 import { CdnImage, type CdnImageProps } from "./cdn-image";
 
 type OptimizedCdnImageProps = CdnImageProps & {

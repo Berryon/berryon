@@ -3,8 +3,8 @@ import test from "node:test";
 import { starterCases as enStarterCases } from "../locales/en/starter-cases";
 import { starterCases as zhStarterCases } from "../locales/zh-CN/starter-cases";
 import {
-  CANVAS_STARTER_CASES,
   buildCanvasStarterRoute,
+  CANVAS_STARTER_CASES,
   getCanvasStarterCase,
 } from "./canvas-starter-cases";
 

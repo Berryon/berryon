@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
-import { type GuideImage, REQUIRED_CANVAS_GUIDE_SECTION_IDS, canvasGuide } from "./canvas-guide";
+import { canvasGuide, type GuideImage, REQUIRED_CANVAS_GUIDE_SECTION_IDS } from "./canvas-guide";
 
 test("canvas guide ships the exact five-workflow launch set", () => {
   assert.deepEqual(

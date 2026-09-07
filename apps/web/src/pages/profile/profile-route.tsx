@@ -1,12 +1,12 @@
+import { ArrowLeftIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { profileHandleSchema } from "@repo/shared";
+import { useTranslation } from "react-i18next";
+import { Link, useParams } from "react-router";
 import { ExploreWorkCardSkeleton } from "@/components/explore/explore-work-card";
 import { Button } from "@/components/ui/button";
 import { useProfileDetail } from "@/hooks/use-profile";
 import { ApiError } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
-import { ArrowLeftIcon, SpinnerGapIcon } from "@phosphor-icons/react";
-import { profileHandleSchema } from "@repo/shared";
-import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
 import { ProfileHeader } from "./profile-header";
 import { ProfilePostGrid } from "./profile-post-grid";
 

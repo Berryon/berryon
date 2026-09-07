@@ -1,5 +1,3 @@
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
 import {
   ClockCounterClockwise,
   CreditCard,
@@ -9,6 +7,8 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 import { AccountTab } from "./tabs/account-tab";
 import { BillingTab } from "./tabs/billing-tab";
 import { ReferralTab } from "./tabs/referral-tab";

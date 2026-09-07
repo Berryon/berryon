@@ -4,10 +4,7 @@ import { db } from "../db";
 import { generationTasks } from "../db/schema";
 import { normalizeGenerationTaskResults } from "./generation-task-result-compat";
 
-export async function getGenerationTaskStatusUpdates(input: {
-  userId: string;
-  taskIds: string[];
-}) {
+export async function getGenerationTaskStatusUpdates(input: { userId: string; taskIds: string[] }) {
   const tasks = await db
     .select({
       id: generationTasks.id,

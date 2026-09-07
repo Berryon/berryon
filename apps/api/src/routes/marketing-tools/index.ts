@@ -2,11 +2,11 @@ import { zValidator } from "@hono/zod-validator";
 import {
   type AIModel,
   type AspectRatio,
-  type ImageQuality,
   aiModelSchema,
   aspectRatioSchema,
   getDefaultGptImage2Dimensions,
   getImageModelConfig,
+  type ImageQuality,
   imageQualitySchema,
   imageSizeSchema,
   marketingToolHistorySchema,
@@ -31,8 +31,8 @@ import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
 import { checkAIRateLimit } from "../ai-images/helpers";
 import {
-  type ResolvedMarketingGenerationData,
   normalizeMarketingGenerationData,
+  type ResolvedMarketingGenerationData,
 } from "./generation-prompts";
 import layerizeMarketingToolRoute from "./layerize";
 import {
@@ -84,12 +84,12 @@ const removeBackgroundMarketingToolSchema = z.object({
 });
 
 const statusMarketingToolSchema = z.object({
-  taskIds: z.array(z.string().uuid()).min(1).max(20),
+  taskIds: z.array(z.guid()).min(1).max(20),
 });
 
 const continueMarketingToolSchema = z.object({
-  taskId: z.string().uuid(),
-  mediaId: z.string().uuid(),
+  taskId: z.guid(),
+  mediaId: z.guid(),
 });
 
 function getDefaultDimensions(aspectRatio: AspectRatio): { width: number; height: number } {

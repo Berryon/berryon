@@ -16,7 +16,7 @@ export type AgentTaskOutcomeReconciliation =
   | "run_missing";
 
 const TERMINAL_TASK_STATUSES = new Set(["succeeded", "failed", "cancelled"]);
-const generationTaskIdSchema = z.string().uuid();
+const generationTaskIdSchema = z.guid();
 
 export async function reconcileAgentGenerationTaskOutcomeTx(
   tx: DbTransaction,

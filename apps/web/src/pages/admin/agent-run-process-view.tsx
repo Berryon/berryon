@@ -1,7 +1,7 @@
-import { Badge } from "@/components/ui/badge";
-import { formatCount, formatDateTime } from "@/i18n/format";
 import type { AdminAgentConversationEvent } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { Badge } from "@/components/ui/badge";
+import { formatCount, formatDateTime } from "@/i18n/format";
 import type { AgentConversationTimelineItem } from "./agent-conversation-format";
 
 type Language = "en" | "zh-CN";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  BERRYON_SUBSCRIPTION_PLANS,
   applyEarlyBirdDiscountCents,
+  BERRYON_SUBSCRIPTION_PLANS,
   getSubscriptionMonthlyPriceUsd,
 } from "./plans";
 import { CREDIT_PACKAGES } from "./pricing";

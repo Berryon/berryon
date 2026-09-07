@@ -1,3 +1,16 @@
+import type {
+  AspectRatio,
+  ImageQuality,
+  ImageSize,
+  MidjourneyOptions,
+  VideoAspectRatio,
+  VideoInputMode,
+  VideoResolution,
+} from "@repo/shared";
+import { quoteImageCredits, quoteVideoCredits, validateGptImage2Dimensions } from "@repo/shared";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useEditor } from "tldraw";
 import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
@@ -11,19 +24,6 @@ import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
-import { quoteImageCredits, quoteVideoCredits, validateGptImage2Dimensions } from "@repo/shared";
-import type {
-  AspectRatio,
-  ImageQuality,
-  ImageSize,
-  MidjourneyOptions,
-  VideoAspectRatio,
-  VideoInputMode,
-  VideoResolution,
-} from "@repo/shared";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useEditor } from "tldraw";
 import {
   createCanvasRemixParams,
   createCanvasRemixReferenceImages,
@@ -32,9 +32,9 @@ import {
 import { syncSelectedImagePlaceholderDimensions } from "./floating-action-bar-dimensions";
 import { FloatingActionBarSurface } from "./floating-action-bar-surface";
 import {
-  type DerivedParams,
   clampImageParamsForModel,
   clampVideoParamsForModel,
+  type DerivedParams,
   deriveInitialParams,
   getFloatingActionBarPlaceholder,
   shouldShowFloatingActionBar,

@@ -3,9 +3,9 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import type { GenerationTaskSummary } from "@repo/shared";
 import {
-  RUNNING_CANCEL_AFTER_MS,
   isRunningCancelEligible,
   isTaskCancellable,
+  RUNNING_CANCEL_AFTER_MS,
 } from "./use-task-cancellable";
 
 const NOW = Date.parse("2026-08-07T10:00:00.000Z");

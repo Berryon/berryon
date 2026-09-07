@@ -1,9 +1,9 @@
-import { type MentionItem, filterMentionItems } from "@/hooks/use-mention-items";
 import { computePosition, flip, offset, shift } from "@floating-ui/dom";
 import type { Editor, Range } from "@tiptap/core";
 import { Mention } from "@tiptap/extension-mention";
 import { ReactRenderer } from "@tiptap/react";
 import type { SuggestionOptions } from "@tiptap/suggestion";
+import { filterMentionItems, type MentionItem } from "@/hooks/use-mention-items";
 import { MentionList, type MentionListRef } from "./mention-list";
 
 /** Shared mutable flag that tracks whether the suggestion popup is open. */

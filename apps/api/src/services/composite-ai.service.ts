@@ -19,8 +19,9 @@ import type {
   InpaintImageParams,
   RemoveBackgroundParams,
   RemoveBackgroundResult,
+  UpscaleImageParams,
+  UpscaleImageResult,
 } from "../lib/generation-types";
-import type { UpscaleImageParams, UpscaleImageResult } from "../lib/generation-types";
 import { shouldUseFalForSeedream45 } from "../lib/image-provider-routing";
 import type { IAIService } from "./types";
 

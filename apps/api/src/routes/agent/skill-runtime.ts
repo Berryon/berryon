@@ -1,9 +1,9 @@
 import type { AgentSkillMetadata } from "@repo/shared";
 import type { AgentSystemBlock } from "../../lib/agent-model/types";
 import {
-  type ProductSkillDefinition,
   getProductSkillDefinition,
   getProductSkillMetadata,
+  type ProductSkillDefinition,
   productSkillRegistry,
 } from "./skill-registry";
 

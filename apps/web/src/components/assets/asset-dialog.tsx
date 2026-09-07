@@ -1,7 +1,7 @@
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { useAssetStore } from "@/stores/use-asset-store";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useAssetStore } from "@/stores/use-asset-store";
 import { AssetLibraryView } from "./asset-library-view";
 import type {
   AddAssetToCanvasHandler,

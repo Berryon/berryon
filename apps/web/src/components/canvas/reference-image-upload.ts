@@ -1,6 +1,6 @@
+import type { ConfirmUpload, ConfirmUploadResponse, PresignUploadResponse } from "@repo/shared";
 import { i18n } from "@/i18n";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
-import type { ConfirmUpload, ConfirmUploadResponse, PresignUploadResponse } from "@repo/shared";
 import type { RefImage } from "./reference-image-stack";
 
 type ReferenceImageContentType = ConfirmUpload["contentType"];

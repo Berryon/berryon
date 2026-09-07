@@ -1,3 +1,5 @@
+import type { AIModel, AspectRatio } from "@repo/shared";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import {
@@ -7,26 +9,24 @@ import {
   uploadMarketingToolImage,
 } from "@/lib/marketing-tool-client";
 import { pollTask } from "@/lib/poll-task";
-import type { AIModel, AspectRatio } from "@repo/shared";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MarketingPrompt, MarketingToolPage } from "../../data";
 import { isFixedStyleMarketingTool } from "../../data/internal-tool-prompts";
 import { componentCopy } from "../../data/locales/components";
-import { DEFAULT_LOCALE, type MarketingLocale, getLocalizedPath } from "../../lib/i18n";
+import { DEFAULT_LOCALE, getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
 import { buildLaunchIntentUrl } from "../../lib/launch-intent";
 import {
   ACTIVE_TASK_STATUSES,
-  type MarketingToolTaskSummary,
-  TERMINAL_TASK_STATUSES,
   canReplaceMarketingToolReference,
   consumePendingMarketingGeneration,
   getPrimaryImageResult,
   getPromptAspectRatio,
   getTaskAspectRatio,
   getTaskModelId,
+  type MarketingToolTaskSummary,
   readStorage,
   removeStorage,
   storageKey,
+  TERMINAL_TASK_STATUSES,
   toCssAspectRatio,
   writeStorage,
 } from "../../lib/marketing-tools-api";
@@ -38,6 +38,7 @@ import { getMarketingModelRoute } from "./marketing-model-routing";
 import { type ReferenceImageState, readReferenceImageFile } from "./marketing-tool-reference-image";
 import { useMarketingToolAnalytics } from "./useMarketingToolAnalytics";
 import { useMarketingToolPrompts } from "./useMarketingToolPrompts";
+
 type Props = {
   locale?: MarketingLocale;
   page: MarketingToolPage;

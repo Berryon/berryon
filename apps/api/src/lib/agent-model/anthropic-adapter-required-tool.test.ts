@@ -64,12 +64,17 @@ describe("Anthropic required tool continuation", () => {
       .final();
 
     expect(requests[0].tool_choice).toEqual({ type: "tool", name: "move_shape" });
-    expect(requests[0].tools?.map((tool) => tool.name)).toEqual(["move_shape"]);
+    expect(requests[0].tools?.map((tool) => ("name" in tool ? tool.name : undefined))).toEqual([
+      "move_shape",
+    ]);
     expect(requests[1].tool_choice).toEqual({
       type: "auto",
       disable_parallel_tool_use: true,
     });
-    expect(requests[1].tools?.map((tool) => tool.name)).toEqual(["move_shape", "select_shape"]);
+    expect(requests[1].tools?.map((tool) => ("name" in tool ? tool.name : undefined))).toEqual([
+      "move_shape",
+      "select_shape",
+    ]);
   });
 });
 
@@ -84,13 +89,14 @@ function stream(events: Anthropic.MessageStreamEvent[]) {
 function messageDelta(stopReason: Anthropic.StopReason): Anthropic.MessageStreamEvent {
   return {
     type: "message_delta",
-    delta: { stop_reason: stopReason, stop_sequence: null, container: null },
+    delta: { stop_reason: stopReason, stop_sequence: null, stop_details: null, container: null },
     usage: {
       input_tokens: null,
       output_tokens: 0,
       cache_read_input_tokens: null,
       cache_creation_input_tokens: null,
       server_tool_use: null,
+      output_tokens_details: null,
     },
   };
 }

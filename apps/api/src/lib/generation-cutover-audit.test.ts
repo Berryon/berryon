@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  evaluateGenerationCutover,
   type GenerationCutoverCounts,
   type GenerationCutoverSnapshot,
-  evaluateGenerationCutover,
 } from "./generation-cutover-audit";
 
 function zeroCounts(overrides: Partial<GenerationCutoverCounts> = {}): GenerationCutoverCounts {

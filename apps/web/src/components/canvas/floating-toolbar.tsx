@@ -1,8 +1,3 @@
-import { useSaveFromCanvas } from "@/hooks/use-assets";
-import { placeNextToShape } from "@/lib/canvas-placement";
-import type { ImageMeta } from "@/lib/image-assets";
-import { useAIStore } from "@/stores/use-ai-store";
-import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
   CopyIcon,
   CornersOutIcon,
@@ -16,12 +11,17 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
+  createShapeId,
   type TLImageShape,
   type TLShapeId,
   type TLVideoShape,
-  createShapeId,
   useEditor,
 } from "tldraw";
+import { useSaveFromCanvas } from "@/hooks/use-assets";
+import { placeNextToShape } from "@/lib/canvas-placement";
+import type { ImageMeta } from "@/lib/image-assets";
+import { useAIStore } from "@/stores/use-ai-store";
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { DecomposeToolbarAction } from "./decompose-toolbar-action";
 import { FloatingToolbarDivider } from "./floating-toolbar-divider";
 import { runDecompose } from "./floating-toolbar-handlers";
@@ -36,6 +36,7 @@ import {
   useToolbarRemoveBackground,
 } from "./use-toolbar-remove-background";
 import { useToolbarUpscale } from "./use-toolbar-upscale";
+
 type ToolbarShape = TLImageShape | TLVideoShape;
 interface FloatingToolbarProps {
   onStartCrop?: (shapeId: TLShapeId) => void;

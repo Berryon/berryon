@@ -4,12 +4,12 @@
  * re-render when selection changes elsewhere.
  */
 
+import { EyeIcon, EyeSlashIcon, LockIcon, LockOpenIcon, PlayIcon } from "@phosphor-icons/react";
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
+import { memo } from "react";
+import type { TLShapeId } from "tldraw";
 import { CdnImage } from "@/components/common/cdn-image";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
-import { EyeIcon, EyeSlashIcon, LockIcon, LockOpenIcon, PlayIcon } from "@phosphor-icons/react";
-import { memo } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
-import type { TLShapeId } from "tldraw";
 import type { LayerItem } from "./layer-item-utils";
 
 export interface LayerRowProps {

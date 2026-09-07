@@ -7,9 +7,9 @@ import { describe, expect, it } from "vitest";
 import type { UploadOptions } from "../r2";
 import { compositeEditTextLabImage, createEditTextLabMask } from "./mask";
 import {
-  EditTextLabIdentityError,
   aggregateVerificationText,
   createEditTextLabWorkflow,
+  EditTextLabIdentityError,
   normalizeText,
 } from "./workflow";
 

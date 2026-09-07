@@ -1,10 +1,10 @@
-import { createDraftBrandBrief, normalizeBrandBrief } from "@/lib/brand-brief";
 import {
   type BrandBrief,
   type BrandKitContent,
   type BrandKitDetail,
   brandKitContentSchema,
 } from "@repo/shared";
+import { createDraftBrandBrief, normalizeBrandBrief } from "@/lib/brand-brief";
 
 export const BRAND_KIT_EDITOR_PROJECT_ID = "00000000-0000-4000-8000-000000000000";
 export const BRAND_KIT_EXAMPLE_ID = "orbita";

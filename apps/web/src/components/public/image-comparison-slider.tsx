@@ -1,5 +1,5 @@
-import { CdnImage } from "@/components/common/cdn-image";
 import { type ImgHTMLAttributes, useEffect, useState } from "react";
+import { CdnImage } from "@/components/common/cdn-image";
 
 export function ImageComparisonSlider({
   after,

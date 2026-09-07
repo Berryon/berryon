@@ -1,3 +1,10 @@
+import { ArrowLeftIcon, CheckIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import type {
+  ExplorePromptVisibility,
+  ExploreReferencesVisibility,
+  PublishExploreAssetSelection,
+} from "@repo/shared";
+import { useTranslation } from "react-i18next";
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,13 +20,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useExploreCategories } from "@/hooks/use-explore";
 import { cn } from "@/lib/utils";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
-import { ArrowLeftIcon, CheckIcon, SpinnerGapIcon } from "@phosphor-icons/react";
-import type {
-  ExplorePromptVisibility,
-  ExploreReferencesVisibility,
-  PublishExploreAssetSelection,
-} from "@repo/shared";
-import { useTranslation } from "react-i18next";
 import { getGenerationTaskTitle } from "../generation-task-panel-utils";
 import { getTaskResult } from "./task-center-utils";
 

@@ -1,6 +1,6 @@
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ExploreDetailContent } from "./explore-detail-content";
 
 interface ExploreDetailRouteProps {

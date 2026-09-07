@@ -4,13 +4,13 @@ import {
   AGENT_RUN_STATUSES,
   type AgentRunStatus,
   type AgentRunTerminalStatus,
-  MAX_AGENT_COMPOSER_REFERENCES,
   agentComposerContentSchema,
   agentMediaResultEventSchema,
   agentMessageSegmentSchema,
   agentRunStatusSchema,
   agentToolStatusEventSchema,
   committedConstraintsSchema,
+  MAX_AGENT_COMPOSER_REFERENCES,
 } from "./agent";
 
 const baseEvent = {

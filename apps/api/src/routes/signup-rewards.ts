@@ -6,15 +6,15 @@ import { setCookie } from "hono/cookie";
 import { db } from "../db";
 import { user } from "../db/schema";
 import {
-  REGISTRATION_EMAIL_DOMAIN_ERROR,
   getRegistrationEmailBlockReason,
+  REGISTRATION_EMAIL_DOMAIN_ERROR,
 } from "../lib/email-risk";
 import { getClientIp } from "../lib/rate-limit";
 import { err, errors, ok } from "../lib/response";
 import {
-  SIGNUP_REWARD_EVENT_COOKIE,
   createPendingSignupRewardEvent,
   getSignupRewardEventCookieOptions,
+  SIGNUP_REWARD_EVENT_COOKIE,
 } from "../lib/reward-event-service";
 import { verifyTurnstileToken } from "../lib/turnstile-service";
 

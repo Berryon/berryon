@@ -1,3 +1,10 @@
+import { ArrowLeft } from "@phosphor-icons/react";
+import type { ApiResponse } from "@repo/shared";
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { toast } from "sonner";
 import type { InitialCanvasImportMedia } from "@/components/canvas/canvas-import-media-seeder";
 import { TldrawCanvas } from "@/components/canvas/tldraw-canvas";
 import { Button } from "@/components/ui/button";
@@ -11,14 +18,7 @@ import {
   shouldRedirectToBrandSetup,
 } from "@/lib/brand-brief";
 import { shouldSuppressCanvasEmptyStateForImport } from "@/lib/canvas-empty-state";
-import { ROUTES, getBrandSetupRoute } from "@/lib/routes";
-import { ArrowLeft } from "@phosphor-icons/react";
-import type { ApiResponse } from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo } from "react";
-import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { toast } from "sonner";
+import { getBrandSetupRoute, ROUTES } from "@/lib/routes";
 
 type MarketingImportMediaResponse = {
   media: InitialCanvasImportMedia;

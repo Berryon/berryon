@@ -1,4 +1,4 @@
-import { MastraLanguageModelV2Mock, createMockModel } from "@mastra/core/test-utils/llm-mock";
+import { createMockModel, MastraLanguageModelV2Mock } from "@mastra/core/test-utils/llm-mock";
 import { asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";

@@ -32,10 +32,10 @@ test("app sidebar commerce labels have matching English and Chinese locale keys"
   ];
   const missingKeys: string[] = [];
   for (const key of requiredKeys) {
-    if (!Object.prototype.hasOwnProperty.call(enApp.sidebar, key)) {
+    if (!Object.hasOwn(enApp.sidebar, key)) {
       missingKeys.push(`en.app.sidebar.${key}`);
     }
-    if (!Object.prototype.hasOwnProperty.call(zhCnApp.sidebar, key)) {
+    if (!Object.hasOwn(zhCnApp.sidebar, key)) {
       missingKeys.push(`zh-CN.app.sidebar.${key}`);
     }
   }

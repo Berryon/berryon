@@ -1,10 +1,10 @@
-import { SidebarCommerceBeams } from "@/components/layout/sidebar-commerce-beams";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatCount } from "@/i18n/format";
 import { ArrowRight, CrownSimple } from "@phosphor-icons/react";
 import type { PlanTier } from "@repo/shared";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { SidebarCommerceBeams } from "@/components/layout/sidebar-commerce-beams";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { formatCount } from "@/i18n/format";
 
 interface SidebarCommerceCardProps {
   expanded: boolean;

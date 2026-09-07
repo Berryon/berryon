@@ -1,7 +1,3 @@
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { MediaMode } from "@/stores/ai-store-constants";
-import { useAgentStore } from "@/stores/use-agent-store";
-import { useAIStore } from "@/stores/use-ai-store";
 import { CaretDownIcon, SlidersIcon } from "@phosphor-icons/react";
 import type {
   AspectRatio,
@@ -12,6 +8,10 @@ import type {
   VideoResolution,
 } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import type { MediaMode } from "@/stores/ai-store-constants";
+import { useAgentStore } from "@/stores/use-agent-store";
+import { useAIStore } from "@/stores/use-ai-store";
 import { ModelSelect } from "./model-select";
 import { SettingsPanel } from "./settings-panel";
 

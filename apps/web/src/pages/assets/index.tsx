@@ -1,7 +1,7 @@
+import { useEffect } from "react";
 import { AssetLibraryView } from "@/components/assets/asset-library-view";
 import { AppContentShell } from "@/components/layout/app-content-shell";
 import { useAssetStore } from "@/stores/use-asset-store";
-import { useEffect } from "react";
 
 export function AssetsPage() {
   useEffect(() => {

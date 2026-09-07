@@ -1,8 +1,20 @@
-import { type Editor, type TLAssetId, type TLUiComponents, Tldraw, getSnapshot } from "tldraw";
+import { type Editor, getSnapshot, type TLAssetId, type TLUiComponents, Tldraw } from "tldraw";
 import "tldraw/tldraw.css";
+import { type BrandBrief, type BrandContext, getBrandFont } from "@repo/shared";
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { useTranslation } from "react-i18next";
+import { useBlocker } from "react-router";
+import { toast } from "sonner";
 import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
 import type { BrandBindingStatus } from "@/lib/brand-brief";
-import { notifyCanvasSaveError, notifyCanvasSaved, onCanvasSaveRequest } from "@/lib/canvas-events";
+import { notifyCanvasSaved, notifyCanvasSaveError, onCanvasSaveRequest } from "@/lib/canvas-events";
 import { createCanvasSaveQueue, saveBeforeCanvasDeparture } from "@/lib/canvas-save-queue";
 import { handleExternalFiles } from "@/lib/canvas-upload-handler";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
@@ -20,18 +32,6 @@ import { useTheme } from "@/providers/theme-provider";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import { type BrandBrief, type BrandContext, getBrandFont } from "@repo/shared";
-import {
-  type CSSProperties,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
-import { useTranslation } from "react-i18next";
-import { useBlocker } from "react-router";
-import { toast } from "sonner";
 import { AutoGenerateOnMount } from "./auto-generate-on-mount";
 import { CanvasAssetDialog } from "./canvas-asset-dialog";
 import { useCanvasBackgroundTheme } from "./canvas-background-themes";

@@ -3,8 +3,6 @@
  * optional provider fallback is only for internal models without an override.
  */
 
-import type { ComponentType } from "react";
-
 import Alibaba from "@lobehub/icons/es/Alibaba";
 import Flux from "@lobehub/icons/es/Flux";
 import Google from "@lobehub/icons/es/Google";
@@ -13,6 +11,7 @@ import Midjourney from "@lobehub/icons/es/Midjourney";
 import NanoBanana from "@lobehub/icons/es/NanoBanana";
 import OpenAI from "@lobehub/icons/es/OpenAI";
 import Volcengine from "@lobehub/icons/es/Volcengine";
+import type { ComponentType } from "react";
 
 interface IconSet {
   Mono: ComponentType<{ size?: number | string; className?: string }>;

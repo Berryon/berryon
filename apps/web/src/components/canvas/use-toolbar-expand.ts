@@ -1,12 +1,12 @@
+import type { TFunction } from "i18next";
+import { useState } from "react";
+import { toast } from "sonner";
+import type { Editor, TLImageShape } from "tldraw";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { submitExpandTask } from "@/lib/generation-task-submissions";
 import { createPlaceholderShape } from "@/lib/image-assets";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import type { TFunction } from "i18next";
-import { useState } from "react";
-import { toast } from "sonner";
-import type { Editor, TLImageShape } from "tldraw";
 import { EXPAND_MODEL_ID, type ExpandGeometry, getExpandModelName } from "./image-expand-utils";
 
 interface SubmitImageExpandParams {

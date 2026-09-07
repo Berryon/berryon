@@ -4,12 +4,12 @@ import {
   editTextLabRecognizeRequestSchema,
   editTextLabRunRequestSchema,
 } from "@repo/shared";
-import { Hono } from "hono";
 import type { MiddlewareHandler } from "hono";
+import { Hono } from "hono";
 
 import {
-  EditTextLabIdentityError,
   createEditTextLabWorkflow,
+  EditTextLabIdentityError,
 } from "../../lib/edit-text-lab/workflow";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";

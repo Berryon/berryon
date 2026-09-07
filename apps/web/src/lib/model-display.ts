@@ -1,11 +1,11 @@
 import {
   type AIModel,
+  findToolModel,
   IMAGE_MODEL_REGISTRY,
   type ImageModelConfig,
   VIDEO_MODEL_REGISTRY,
   type VideoModel,
   type VideoModelConfig,
-  findToolModel,
 } from "@repo/shared";
 
 type ModelDisplay = {

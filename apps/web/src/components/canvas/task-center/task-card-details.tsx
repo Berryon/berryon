@@ -1,9 +1,9 @@
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import { CopyIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import { getReadableTaskParams } from "./task-center-utils";
 
 export function TaskPromptSummary({

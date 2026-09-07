@@ -1,3 +1,11 @@
+import { ArrowSquareOut, WarningCircle } from "@phosphor-icons/react";
+import type {
+  AdminAgentConversationProjectDetail,
+  AdminAgentConversationToolFilter,
+} from "@repo/shared";
+import { useQuery } from "@tanstack/react-query";
+import { type ReactNode, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -18,14 +26,6 @@ import {
 import { formatCount, formatDateTime } from "@/i18n/format";
 import { adminQueryKeys } from "@/lib/admin-query-cache";
 import { api, unwrap } from "@/lib/api";
-import { ArrowSquareOut, WarningCircle } from "@phosphor-icons/react";
-import type {
-  AdminAgentConversationProjectDetail,
-  AdminAgentConversationToolFilter,
-} from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
-import { useTranslation } from "react-i18next";
 import {
   type AgentProjectConversationTurn,
   buildProjectConversationTurns,

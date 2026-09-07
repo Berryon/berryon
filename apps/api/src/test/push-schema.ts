@@ -24,7 +24,7 @@ try {
   // drizzle.config.ts reads DATABASE_URL, so we override just for this call.
   // `--force` skips the interactive "this will delete data" prompt — the test
   // DB is throwaway so we don't care about destructive changes.
-  execFileSync("corepack", ["pnpm@11.25.0", "exec", "drizzle-kit", "push", "--force"], {
+  execFileSync("corepack", ["pnpm@12.3.4", "exec", "drizzle-kit", "push", "--force"], {
     cwd: apiRoot,
     stdio: "inherit",
     env: {

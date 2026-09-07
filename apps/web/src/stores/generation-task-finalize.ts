@@ -7,6 +7,9 @@
  * the canvas-side side effects via the editor obtained from useAgentStore.
  */
 
+import { type DecomposedLayer, ERROR_CODES, type GenerationTaskSummary } from "@repo/shared";
+import { toast } from "sonner";
+import type { TLImageShape, TLShapeId } from "tldraw";
 import { i18n } from "@/i18n";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placeNextToShape } from "@/lib/canvas-placement";
@@ -16,9 +19,6 @@ import {
   sortLayersForCreation,
 } from "@/lib/decompose-client";
 import { removePlaceholderShape } from "@/lib/image-assets";
-import { type DecomposedLayer, ERROR_CODES, type GenerationTaskSummary } from "@repo/shared";
-import { toast } from "sonner";
-import type { TLImageShape, TLShapeId } from "tldraw";
 import { useAgentStore } from "./use-agent-store";
 
 export interface DecomposeContextEntry {

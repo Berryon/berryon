@@ -3,9 +3,9 @@ import { eq } from "drizzle-orm";
 import { user } from "../../db/schema";
 import { type PaymentNotificationDatabase, PaymentNotificationRepository } from "./repository";
 import {
+  dispatchPendingPaymentNotification,
   type PaymentNotificationDispatchOptions,
   type PaymentNotificationDispatchResult,
-  dispatchPendingPaymentNotification,
 } from "./runtime-dispatch";
 import { type PaymentNotificationKind, paymentNotificationPayloadSchema } from "./types";
 

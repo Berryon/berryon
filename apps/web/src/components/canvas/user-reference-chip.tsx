@@ -1,7 +1,7 @@
-import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import { FileTextIcon, ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import type { AgentMessageSegment } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 
 type ReferenceSegment = Extract<AgentMessageSegment, { type: "references" }>;
 type ReferenceItem = ReferenceSegment["items"][number];

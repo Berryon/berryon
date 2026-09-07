@@ -1,3 +1,13 @@
+import type {
+  DecomposeImageRequest,
+  EditVideo,
+  GenerateImage,
+  GenerateVideo,
+  GenerationTaskSummary,
+  RemoveBackgroundImage,
+  UpscaleImage,
+} from "@repo/shared";
+import { create } from "zustand";
 import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { generationCommandHeaders } from "@/lib/generation-command-headers";
@@ -11,16 +21,6 @@ import {
   submitVideoTask,
 } from "@/lib/generation-task-submissions";
 import { queryClient } from "@/lib/query-client";
-import type {
-  DecomposeImageRequest,
-  EditVideo,
-  GenerateImage,
-  GenerateVideo,
-  GenerationTaskSummary,
-  RemoveBackgroundImage,
-  UpscaleImage,
-} from "@repo/shared";
-import { create } from "zustand";
 import {
   type DecomposeContextEntry,
   finalizeDecomposeTask,

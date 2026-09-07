@@ -1,3 +1,11 @@
+import { DotsThreeVertical, EyeSlashIcon, Image } from "@phosphor-icons/react";
+import type { ExploreWorkSummary } from "@repo/shared";
+import { useQuery } from "@tanstack/react-query";
+import { motion } from "framer-motion";
+import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router";
+import { toast } from "sonner";
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,14 +21,6 @@ import { useSession } from "@/lib/auth-client";
 import { buildExploreMasonryLayout, getVisibleExploreMasonryItems } from "@/lib/explore-masonry";
 import { getExploreWorkRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { DotsThreeVertical, EyeSlashIcon, Image } from "@phosphor-icons/react";
-import type { ExploreWorkSummary } from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
-import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router";
-import { toast } from "sonner";
 
 interface ExploreMasonryGridProps {
   works: ExploreWorkSummary[];

@@ -1,7 +1,7 @@
+import { useLocation } from "react-router";
 import { PublicFooter } from "@/components/layout/public-footer";
 import { PublicHeader } from "@/components/layout/public-header";
 import { getPublicLocale, getPublicRoute } from "@/lib/public-locale";
-import { useLocation } from "react-router";
 import { FixedImageOperationTool } from "../../../marketing/components/marketing/FixedImageOperationTool";
 import { getToolPageByRoute, getToolPageBySlug } from "../../../marketing/data";
 import { createToolPageJsonLd } from "../../../marketing/lib/tool-page-json-ld";

@@ -1,11 +1,3 @@
-import { AppContentShell } from "@/components/layout/app-content-shell";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { adminQueryKeys } from "@/lib/admin-query-cache";
-import { api } from "@/lib/api";
-import { useSession } from "@/lib/auth-client";
-import { ROUTES } from "@/lib/routes";
-import { captureException } from "@/lib/sentry";
 import {
   Bug,
   Calculator,
@@ -18,6 +10,14 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router";
+import { AppContentShell } from "@/components/layout/app-content-shell";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { adminQueryKeys } from "@/lib/admin-query-cache";
+import { api } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
+import { ROUTES } from "@/lib/routes";
+import { captureException } from "@/lib/sentry";
 import { AgentConversationsPanel } from "./agent-conversations-panel";
 import { FeedbackPanel } from "./feedback-panel";
 import { PricingPanel } from "./pricing-panel";

@@ -1,15 +1,3 @@
-import { useConfirm, usePrompt } from "@/components/common/dialogs";
-import { OptimizedCdnImage, VideoPosterImage } from "@/components/common/optimized-cdn-image";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
-import { cn } from "@/lib/utils";
-import { useAssetStore } from "@/stores/use-asset-store";
 import {
   ArrowsOutIcon,
   CheckIcon,
@@ -26,6 +14,18 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { useConfirm, usePrompt } from "@/components/common/dialogs";
+import { OptimizedCdnImage, VideoPosterImage } from "@/components/common/optimized-cdn-image";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
+import { cn } from "@/lib/utils";
+import { useAssetStore } from "@/stores/use-asset-store";
 import { AssetPreviewModal } from "./asset-preview-modal";
 import { MoveToFolderDialog } from "./move-to-folder-dialog";
 import type { AddAssetToCanvasHandler, AssetLibraryItem, UsePromptAssetHandler } from "./types";

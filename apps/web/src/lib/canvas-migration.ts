@@ -1,4 +1,4 @@
-import { AssetRecordType, type Editor, type TLShapeId, createShapeId } from "tldraw";
+import { AssetRecordType, createShapeId, type Editor, type TLShapeId } from "tldraw";
 import { requestCanvasSave } from "./canvas-events";
 import type { ImageMeta } from "./image-assets";
 

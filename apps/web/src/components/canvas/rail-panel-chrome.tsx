@@ -23,13 +23,7 @@ export function PanelHeader({ title, onClose }: { title: string; onClose: () => 
   );
 }
 
-export function PanelPlaceholder({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
+export function PanelPlaceholder({ title, description }: { title: string; description: string }) {
   return (
     <div className="rounded-[10px] bg-muted/40 px-3 py-3">
       <div className="text-[14px] font-semibold text-foreground">{title}</div>

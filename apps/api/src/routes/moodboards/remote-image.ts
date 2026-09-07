@@ -1,7 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { ALLOWED_IMAGE_TYPES, type AllowedImageType, MAX_ASSET_IMAGE_SIZE } from "@repo/shared";
-import sharp from "sharp";
+import sharp, { type Metadata } from "sharp";
 
 const MAX_REDIRECTS = 3;
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -245,7 +245,7 @@ export async function downloadRemoteImage(
 
   const data = await readLimitedBody(response);
 
-  let metadata: sharp.Metadata;
+  let metadata: Metadata;
   try {
     metadata = await sharp(data).metadata();
   } catch {

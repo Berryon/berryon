@@ -2,14 +2,14 @@ import { Agent } from "@mastra/core/agent";
 import type { FullOutput } from "@mastra/core/stream";
 import type { AgentModelIdentity, AgentModelSessionRequest } from "../../lib/agent-model/types";
 import { CANVAS_READ_TOOL_NAME } from "./canvas-harness";
-import { type MastraAgentLanguageModel, deepSeekStep, hasImageInput } from "./mastra-model";
+import { deepSeekStep, hasImageInput, type MastraAgentLanguageModel } from "./mastra-model";
 import type { IterationSnapshot, ToolRecord } from "./mastra-runtime-result";
 import { toMastraMessages } from "./mastra-runtime-result";
 import type { buildMastraTools } from "./mastra-tools";
 import {
-  MAX_AGENT_PROTOCOL_CORRECTIONS,
   buildMastraProtocolProcessor,
   detectMastraProtocolViolation,
+  MAX_AGENT_PROTOCOL_CORRECTIONS,
 } from "./protocol-guard";
 
 const MAX_EMPTY_RESPONSE_RECOVERY_TOKENS = 1024;

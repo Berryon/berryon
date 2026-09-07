@@ -1,11 +1,11 @@
+import { useCallback } from "react";
+import { useEditor } from "tldraw";
 import { AssetDialog } from "@/components/assets/asset-dialog";
 import type { AssetLibraryItem } from "@/components/assets/types";
 import { useCopyAssetToCanvas } from "@/hooks/use-assets";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { addImageFromUrl, addVideoFromUrl } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
-import { useCallback } from "react";
-import { useEditor } from "tldraw";
 
 export function CanvasAssetDialog() {
   const editor = useEditor();

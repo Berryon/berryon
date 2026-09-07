@@ -1,11 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useState } from "react";
+import { type TLImageShape, type TLShapeId, type TLVideoShape, useEditor } from "tldraw";
 import { adminQueryKeys } from "@/lib/admin-query-cache";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import type { ImageMeta } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
-import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
-import { type TLImageShape, type TLShapeId, type TLVideoShape, useEditor } from "tldraw";
 import { ShapeDebugPopover } from "./shape-debug-popover";
 import { InfoPopover } from "./toolbar-info-popover";
 

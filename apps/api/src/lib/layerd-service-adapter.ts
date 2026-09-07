@@ -22,7 +22,7 @@ const layerSchema = z.object({
 const responseSchema = z.object({
   layers: z.array(layerSchema).min(1),
   totalDurationMs: z.number().nonnegative(),
-  timings: z.record(z.number().nonnegative()).optional(),
+  timings: z.record(z.string(), z.number().nonnegative()).optional(),
 });
 
 export type LayerDServiceResult = z.infer<typeof responseSchema>;

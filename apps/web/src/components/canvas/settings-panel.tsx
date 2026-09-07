@@ -1,9 +1,3 @@
-import {
-  ASPECT_RATIOS,
-  type MediaMode,
-  VIDEO_ASPECT_RATIOS,
-  VIDEO_RESOLUTIONS,
-} from "@/stores/ai-store-constants";
 import type {
   AspectRatio,
   ImageModelConfig,
@@ -16,6 +10,12 @@ import type {
 } from "@repo/shared";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  ASPECT_RATIOS,
+  type MediaMode,
+  VIDEO_ASPECT_RATIOS,
+  VIDEO_RESOLUTIONS,
+} from "@/stores/ai-store-constants";
 import { AspectRatioIcon } from "./aspect-ratio-icon";
 import { GptImageSizeInput } from "./gpt-image-size-input";
 import { MidjourneySettings } from "./midjourney-settings";

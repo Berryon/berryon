@@ -15,7 +15,7 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor, useValue } from "tldraw";
-import { type LayerItem, buildLayerItems } from "./layer-item-utils";
+import { buildLayerItems, type LayerItem } from "./layer-item-utils";
 
 interface UseLayersListResult {
   items: LayerItem[];
@@ -42,27 +42,23 @@ export function useLayersList(): UseLayersListResult {
   // computes identical fields so row components stay stable.
   const cacheRef = useRef<Map<TLShapeId, LayerItem>>(new Map());
 
-  const items = useValue(
-    "layers-panel items",
-    () => {
-      const next = buildLayerItems(editor, t);
-      const cache = cacheRef.current;
-      const nextCache = new Map<TLShapeId, LayerItem>();
-      const stable: LayerItem[] = new Array(next.length);
+  const items = useValue("layers-panel items", () => {
+    const next = buildLayerItems(editor, t);
+    const cache = cacheRef.current;
+    const nextCache = new Map<TLShapeId, LayerItem>();
+    const stable: LayerItem[] = new Array(next.length);
 
-      for (let i = 0; i < next.length; i++) {
-        const fresh = next[i];
-        const prev = cache.get(fresh.id);
-        const reuse = prev && isSameItem(prev, fresh) ? prev : fresh;
-        stable[i] = reuse;
-        nextCache.set(fresh.id, reuse);
-      }
+    for (let i = 0; i < next.length; i++) {
+      const fresh = next[i];
+      const prev = cache.get(fresh.id);
+      const reuse = prev && isSameItem(prev, fresh) ? prev : fresh;
+      stable[i] = reuse;
+      nextCache.set(fresh.id, reuse);
+    }
 
-      cacheRef.current = nextCache;
-      return stable;
-    },
-    [editor, t],
-  );
+    cacheRef.current = nextCache;
+    return stable;
+  }, [editor, t]);
 
   const selectedIds = useValue(
     "layers-panel selection",

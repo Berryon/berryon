@@ -1,3 +1,10 @@
+import {
+  AssetRecordType,
+  createShapeId,
+  type Editor,
+  type TLImageShape,
+  type TLShapeId,
+} from "tldraw";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placeNextToShape } from "@/lib/canvas-placement";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
@@ -7,13 +14,6 @@ import {
   removePlaceholderShape,
 } from "@/lib/image-assets";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import {
-  AssetRecordType,
-  type Editor,
-  type TLImageShape,
-  type TLShapeId,
-  createShapeId,
-} from "tldraw";
 
 // Parameters shared by handlers
 interface HandlerDeps {

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PaymentNotificationRecord } from "./repository";
 import {
-  PAYMENT_RUNTIME_DISPATCH_TIMEOUT_MS,
   dispatchPendingPaymentNotification,
+  PAYMENT_RUNTIME_DISPATCH_TIMEOUT_MS,
 } from "./runtime-dispatch";
 
 const runtimeConfig = {

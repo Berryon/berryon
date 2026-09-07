@@ -1,18 +1,18 @@
-import type { MentionItem } from "@/hooks/use-mention-items";
-import { focusComposerEditor } from "@/lib/composer-focus";
 import type { Editor } from "@tiptap/core";
 import { Fragment, type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
 import { EditorContent, useEditor as useTiptapEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import type { MentionItem } from "@/hooks/use-mention-items";
+import { focusComposerEditor } from "@/lib/composer-focus";
 import {
-  type SerializedComposerDocument,
   buildComposerReferenceContent,
+  type SerializedComposerDocument,
   serializeComposerDocument,
 } from "./chat-composer-document";
 import { type ComposerReferenceAttrs, ComposerReferenceNode } from "./chat-composer-reference-node";
-import { type SuggestionState, createMentionExtension } from "./mention-extension";
+import { createMentionExtension, type SuggestionState } from "./mention-extension";
 import type { RefImage } from "./reference-image-row";
 
 export interface ChatComposerEditorHandle {

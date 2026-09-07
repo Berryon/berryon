@@ -10,14 +10,15 @@ import type {
   InpaintImageParams,
   RemoveBackgroundParams,
   RemoveBackgroundResult,
+  UpscaleImageParams,
+  UpscaleImageResult,
 } from "../lib/generation-types";
-import type { UpscaleImageParams, UpscaleImageResult } from "../lib/generation-types";
 import {
+  generateImageKey,
+  generateProjectlessImageKey,
   type PresignedUploadResult,
   type UploadOptions,
   type UploadResult,
-  generateImageKey,
-  generateProjectlessImageKey,
 } from "../lib/r2";
 import type { IAIService, IR2Service } from "../services/types";
 import { DEFAULT_MOCK_DECOMPOSE_RESULT } from "./mock-fixtures";

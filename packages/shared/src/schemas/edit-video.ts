@@ -3,7 +3,7 @@ import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION, videoResolutionSchema } from "./a
 import { mediaReferenceSchema } from "./media-reference";
 
 export const editVideoSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   prompt: z.string().min(1, "Prompt is required"),
   videoUrl: mediaReferenceSchema,
   inputDuration: z.coerce.number().int().min(3).max(60),

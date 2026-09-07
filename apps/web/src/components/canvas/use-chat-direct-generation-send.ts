@@ -1,14 +1,14 @@
+import type { AgentMessageSegment } from "@repo/shared";
+import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import type { Editor } from "tldraw";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import { clampImageParamsForModel } from "@/lib/generation-params";
 import { createPlaceholderShape } from "@/lib/image-assets";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import type { AgentMessageSegment } from "@repo/shared";
-import { useCallback } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
-import type { Editor } from "tldraw";
 import type { SerializedComposerDocument } from "./chat-composer-document";
 import { extractGenerationPrompt, extractGenerationReferenceUrls } from "./chat-generation-prompt";
 

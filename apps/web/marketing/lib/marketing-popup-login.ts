@@ -1,5 +1,5 @@
-import { authClient } from "@/lib/auth-client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { authClient } from "@/lib/auth-client";
 
 type Provider = "google";
 

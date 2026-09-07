@@ -1,3 +1,5 @@
+import { getImageModelConfig } from "@repo/shared";
+import { useTranslation } from "react-i18next";
 import {
   Select,
   SelectContent,
@@ -7,8 +9,6 @@ import {
 } from "@/components/ui/select";
 import { getModelDescriptionKey } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
-import { getImageModelConfig } from "@repo/shared";
-import { useTranslation } from "react-i18next";
 import { ANNOTATION_EDIT_MODEL_IDS, type AnnotationEditModelId } from "./annotation-edit-utils";
 
 export function AnnotationEditModelSelect({

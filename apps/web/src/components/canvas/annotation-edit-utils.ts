@@ -1,10 +1,10 @@
-import { clampImageParamsForModel } from "@/lib/generation-params";
 import {
   type AIModel,
   type GenerateImage,
   getImageModelConfig,
   quoteImageCredits,
 } from "@repo/shared";
+import { clampImageParamsForModel } from "@/lib/generation-params";
 import type {
   AnnotationKind,
   AnnotationPromptNode,

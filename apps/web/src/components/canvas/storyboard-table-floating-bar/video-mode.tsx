@@ -1,3 +1,10 @@
+import { CaretDownIcon, SpinnerGapIcon, VideoCameraIcon } from "@phosphor-icons/react";
+import type { VideoAspectRatio, VideoModel } from "@repo/shared";
+import { quoteVideoCredits, VIDEO_MODELS, type VideoModelConfig } from "@repo/shared";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { useEditor } from "tldraw";
 import { api } from "@/lib/api";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generationCommandHeaders } from "@/lib/generation-command-headers";
@@ -8,16 +15,11 @@ import {
   updatePlaceholderWithVideo,
 } from "@/lib/image-assets";
 import { getModelDescriptionKey } from "@/lib/model-display";
-import type { StoryboardRow } from "@/lib/shapes/storyboard-table/storyboard-table-types";
-import type { TLStoryboardTableShape } from "@/lib/shapes/storyboard-table/storyboard-table-types";
+import type {
+  StoryboardRow,
+  TLStoryboardTableShape,
+} from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useAIStore } from "@/stores/use-ai-store";
-import { CaretDownIcon, SpinnerGapIcon, VideoCameraIcon } from "@phosphor-icons/react";
-import type { VideoAspectRatio, VideoModel } from "@repo/shared";
-import { VIDEO_MODELS, type VideoModelConfig, quoteVideoCredits } from "@repo/shared";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
-import { useEditor } from "tldraw";
 import { AspectRatioIcon } from "../aspect-ratio-icon";
 import { VideoDurationSlider } from "../video-duration-slider";
 

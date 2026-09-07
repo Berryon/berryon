@@ -1,8 +1,8 @@
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { parseActiveGenerationLimitDetails } from "@/lib/active-generation-limit";
 import { openGenerationTasksPanel } from "@/stores/use-canvas-rail-store";
 import { openSubscriptionDialog } from "@/stores/use-subscription-store";
-import { useTranslation } from "react-i18next";
 
 interface AgentGenerationLimitNoticeProps {
   details?: Record<string, unknown>;

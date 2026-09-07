@@ -1,12 +1,12 @@
+import { CheckCircle, ImageSquare, Play, Stack, WarningCircle } from "@phosphor-icons/react";
+import { useEffect, useMemo, useState } from "react";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { api, unwrap } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { CheckCircle, ImageSquare, Play, Stack, WarningCircle } from "@phosphor-icons/react";
-import { useEffect, useMemo, useState } from "react";
-import { EvalSummary, ResultPanel, formatMs } from "./decompose-lab-results";
+import { EvalSummary, formatMs, ResultPanel } from "./decompose-lab-results";
 import {
   LAYER_OPTIONS,
   type LabNumLayers,

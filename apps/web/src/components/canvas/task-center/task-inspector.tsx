@@ -1,11 +1,3 @@
-import { CdnImage } from "@/components/common/cdn-image";
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
-import { Button } from "@/components/ui/button";
-import { useTaskCancellable } from "@/hooks/use-task-cancellable";
-import type { PlacedBox } from "@/lib/image-assets";
-import { cn } from "@/lib/utils";
-import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
   ArrowClockwiseIcon,
   CopyIcon,
@@ -22,6 +14,14 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
+import { CdnImage } from "@/components/common/cdn-image";
+import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { Button } from "@/components/ui/button";
+import { useTaskCancellable } from "@/hooks/use-task-cancellable";
+import type { PlacedBox } from "@/lib/image-assets";
+import { cn } from "@/lib/utils";
+import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
   getGenerationTaskModelDisplay,
   getGenerationTaskRawPrompt,
@@ -42,13 +42,7 @@ import {
   placeTaskResultOnCanvas,
 } from "./task-media-actions";
 
-function SectionHeader({
-  label,
-  actions,
-}: {
-  label: string;
-  actions?: React.ReactNode;
-}) {
+function SectionHeader({ label, actions }: { label: string; actions?: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2">
       <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">

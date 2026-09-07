@@ -1,6 +1,6 @@
 import type { GenerationTaskMoodboardMetadata, MidjourneyOptions } from "@repo/shared";
-import { type SerializableMetaValue, sanitizeSerializableMeta } from "../generation-binding";
 import type { GenerationBinding } from "../generation-binding";
+import { type SerializableMetaValue, sanitizeSerializableMeta } from "../generation-binding";
 
 /**
  * Strip undefined values from meta objects before passing to tldraw.

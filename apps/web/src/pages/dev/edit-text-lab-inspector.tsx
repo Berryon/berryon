@@ -1,8 +1,3 @@
-import { CdnImage } from "@/components/common/cdn-image";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
 import {
   ArrowsOutCardinal,
   MagnifyingGlassMinus,
@@ -12,6 +7,11 @@ import {
 import type { EditTextLabDimensions, NormalizedPoint, OcrRegion } from "@repo/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CdnImage } from "@/components/common/cdn-image";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 export type EditTextLabInspectorMode =
   | "source"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { calculateBackoffMs, decideProviderLaneLease } from "./lane";
 import type { ProviderLaneCandidate, ProviderLaneLease } from "./lane";
+import { calculateBackoffMs, decideProviderLaneLease } from "./lane";
 
 const candidate: ProviderLaneCandidate = {
   laneKey: "fal:image",

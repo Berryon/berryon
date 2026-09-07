@@ -1,3 +1,18 @@
+import {
+  CaretDownIcon,
+  ImageIcon,
+  LockSimpleIcon,
+  SparkleIcon,
+  VideoCameraIcon,
+} from "@phosphor-icons/react";
+import {
+  canUseModelWithPlan,
+  type ImageModelConfig,
+  type PlanTier,
+  type VideoModelConfig,
+} from "@repo/shared";
+import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -8,21 +23,6 @@ import { IMAGE_MODELS, VIDEO_MODELS } from "@/stores/ai-store-constants";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { openSubscriptionDialog } from "@/stores/use-subscription-store";
-import {
-  CaretDownIcon,
-  ImageIcon,
-  LockSimpleIcon,
-  SparkleIcon,
-  VideoCameraIcon,
-} from "@phosphor-icons/react";
-import {
-  type ImageModelConfig,
-  type PlanTier,
-  type VideoModelConfig,
-  canUseModelWithPlan,
-} from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
 
 type ModelConfig = ImageModelConfig | VideoModelConfig;
 

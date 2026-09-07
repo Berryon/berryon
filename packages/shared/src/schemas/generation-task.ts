@@ -72,7 +72,7 @@ export const layerMetadataSchema = z.object({
 export type LayerMetadata = z.infer<typeof layerMetadataSchema>;
 
 export const generationTaskResultSchema = z.object({
-  mediaId: z.string().uuid(),
+  mediaId: z.guid(),
   url: z.string().url(),
   mediaType: z.enum(["image", "video"]),
   width: z.number().int().positive().optional(),
@@ -82,10 +82,10 @@ export const generationTaskResultSchema = z.object({
 
 export type GenerationTaskResult = z.infer<typeof generationTaskResultSchema>;
 
-const generationTaskIdsSchema = z.array(z.string().uuid()).min(1).max(100);
+const generationTaskIdsSchema = z.array(z.guid()).min(1).max(100);
 
 export const submitGenerationTaskSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   type: generationTaskTypeSchema,
   requestPayload: generationTaskRequestPayloadSchema,
   provider: z.string().min(1),
@@ -96,7 +96,7 @@ export const submitGenerationTaskSchema = z.object({
 export type SubmitGenerationTask = z.infer<typeof submitGenerationTaskSchema>;
 
 export const browseGenerationTasksSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   size: z.number().int().positive().max(50).default(20),
   cursor: z.string().nullable().default(null),
   orderBy: z.enum(["updatedAt", "createdAt"]).default("updatedAt"),
@@ -128,7 +128,7 @@ export type CancelGenerationTasks = z.infer<typeof cancelGenerationTasksSchema>;
 
 export const retryGenerationTasksSchema = z.object({
   taskIds: generationTaskIdsSchema,
-  requestId: z.string().uuid().optional(),
+  requestId: z.guid().optional(),
 });
 
 export type RetryGenerationTasks = z.infer<typeof retryGenerationTasksSchema>;
@@ -143,8 +143,8 @@ export const generationTaskSourceSchema = z.enum(["ui", "agent", "marketing_tool
 export type GenerationTaskSource = z.infer<typeof generationTaskSourceSchema>;
 
 export const generationTaskSummarySchema = z.object({
-  id: z.string().uuid(),
-  projectId: z.string().uuid().nullable(),
+  id: z.guid(),
+  projectId: z.guid().nullable(),
   userId: z.string().min(1),
   type: generationTaskTypeSchema,
   source: generationTaskSourceSchema.default("ui"),

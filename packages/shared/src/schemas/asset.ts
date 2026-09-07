@@ -37,35 +37,35 @@ export const createPromptAssetSchema = z.object({
 export type CreatePromptAsset = z.infer<typeof createPromptAssetSchema>;
 
 export const saveFromCanvasSchema = z.object({
-  aiImageId: z.string().uuid(),
+  aiImageId: z.guid(),
   title: z.string().min(1).max(255).optional(),
 });
 export type SaveFromCanvas = z.infer<typeof saveFromCanvasSchema>;
 
 export const copyAssetToCanvasSchema = z.object({
-  assetId: z.string().uuid(),
-  projectId: z.string().uuid(),
+  assetId: z.guid(),
+  projectId: z.guid(),
 });
 export type CopyAssetToCanvas = z.infer<typeof copyAssetToCanvasSchema>;
 
 export const listAssetsSchema = z.object({
-  folderId: z.string().uuid().optional(),
+  folderId: z.guid().optional(),
   type: z.enum(ASSET_TYPES).optional(),
   search: z.string().max(255).optional(),
-  cursor: z.string().uuid().optional(),
+  cursor: z.guid().optional(),
   limit: z.number().int().min(1).max(100).optional().default(50),
 });
 export type ListAssets = z.infer<typeof listAssetsSchema>;
 
 export const updateAssetSchema = z.object({
-  assetId: z.string().uuid(),
+  assetId: z.guid(),
   title: z.string().min(1).max(255).optional(),
-  folderId: z.string().uuid().nullable().optional(),
+  folderId: z.guid().nullable().optional(),
 });
 export type UpdateAsset = z.infer<typeof updateAssetSchema>;
 
 export const assetIdsSchema = z.object({
-  assetIds: z.array(z.string().uuid()).min(1).max(50),
+  assetIds: z.array(z.guid()).min(1).max(50),
 });
 export type AssetIds = z.infer<typeof assetIdsSchema>;
 
@@ -75,13 +75,13 @@ export const createFolderSchema = z.object({
 export type CreateFolder = z.infer<typeof createFolderSchema>;
 
 export const updateFolderSchema = z.object({
-  folderId: z.string().uuid(),
+  folderId: z.guid(),
   name: z.string().min(1).max(100).optional(),
   sortOrder: z.number().int().min(0).optional(),
 });
 export type UpdateFolder = z.infer<typeof updateFolderSchema>;
 
 export const deleteFolderSchema = z.object({
-  folderId: z.string().uuid(),
+  folderId: z.guid(),
 });
 export type DeleteFolder = z.infer<typeof deleteFolderSchema>;

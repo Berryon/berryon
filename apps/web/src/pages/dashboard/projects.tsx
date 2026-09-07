@@ -1,3 +1,15 @@
+import {
+  DotsThreeVertical,
+  FolderPlus,
+  Image,
+  PencilSimple,
+  Plus,
+  Trash,
+} from "@phosphor-icons/react";
+import { motion } from "framer-motion";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useNavigate } from "react-router";
 import { useConfirm } from "@/components/common/dialogs";
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { AppContentShell } from "@/components/layout/app-content-shell";
@@ -27,18 +39,6 @@ import {
 } from "@/hooks/use-projects";
 import { formatDate } from "@/i18n/format";
 import { getCanvasRoute } from "@/lib/routes";
-import {
-  DotsThreeVertical,
-  FolderPlus,
-  Image,
-  PencilSimple,
-  Plus,
-  Trash,
-} from "@phosphor-icons/react";
-import { motion } from "framer-motion";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
 
 const fadeInUp = {
   initial: { opacity: 0, y: 20 },

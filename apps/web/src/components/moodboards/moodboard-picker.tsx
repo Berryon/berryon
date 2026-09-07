@@ -1,11 +1,3 @@
-import { CdnImage } from "@/components/common/cdn-image";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useMoodboardList, useUpdateMoodboard } from "@/hooks/use-moodboards";
-import { ROUTES } from "@/lib/routes";
-import { cn } from "@/lib/utils";
-import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import {
   CaretDownIcon,
   CheckIcon,
@@ -20,6 +12,14 @@ import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { toast } from "sonner";
+import { CdnImage } from "@/components/common/cdn-image";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useMoodboardList, useUpdateMoodboard } from "@/hooks/use-moodboards";
+import { ROUTES } from "@/lib/routes";
+import { cn } from "@/lib/utils";
+import { useMoodboardStore } from "@/stores/use-moodboard-store";
 
 interface MoodboardPickerProps {
   projectId: string | null;

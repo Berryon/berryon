@@ -10,7 +10,7 @@ import type {
   AgentModelToolResult,
 } from "../../lib/agent-model/types";
 import { appLogger } from "../../lib/logger";
-import { type TurnLog, createTurnLog, writeSessionLog } from "./agent-logger";
+import { createTurnLog, type TurnLog, writeSessionLog } from "./agent-logger";
 import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
 import { persistAgentTurn, writeAgentEvent } from "./agent-runtime-persistence";
 import { buildAssistantActionSegments } from "./assistant-action-segments";
@@ -23,12 +23,13 @@ import {
   getAgentProtocolCorrectionLimit,
 } from "./protocol-guard";
 import {
-  type SSEStream,
-  type TurnResult,
   buildToolActionSignature,
+  type SSEStream,
   streamAndEmitTurn,
+  type TurnResult,
 } from "./stream-turn";
 import { buildToolResult } from "./tool-result";
+
 const MAX_TURNS = 20;
 const DEFAULT_RUNTIME_TIMEOUT_MS = 120_000;
 const RUNTIME_TIMEOUT_REASON = "agent_runtime_timeout";

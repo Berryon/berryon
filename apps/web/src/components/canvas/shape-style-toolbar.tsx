@@ -1,19 +1,19 @@
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   DefaultColorStyle,
   DefaultDashStyle,
   DefaultFillStyle,
+  getDefaultColorTheme,
   type TLDefaultColorStyle,
   type TLDefaultColorThemeColor,
   type TLDefaultDashStyle,
   type TLDefaultFillStyle,
-  getDefaultColorTheme,
   useEditor,
   useValue,
 } from "tldraw";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   ColorSwatch,
   DashPreview,
@@ -345,27 +345,23 @@ export function ShapeStyleToolbar() {
   const isDarkMode = useValue("shape style dark mode", () => editor.user.getIsDarkMode(), [editor]);
   const sharedStyles = useValue("shape shared styles", () => editor.getSharedStyles(), [editor]);
   const sharedOpacity = useValue("shape shared opacity", () => editor.getSharedOpacity(), [editor]);
-  const selectionState = useValue(
-    "shape style selection",
-    () => {
-      const selectedShapes = editor.getSelectedShapes();
-      if (selectedShapes.length !== 1) return null;
+  const selectionState = useValue("shape style selection", () => {
+    const selectedShapes = editor.getSelectedShapes();
+    if (selectedShapes.length !== 1) return null;
 
-      const shape = selectedShapes[0];
-      if (shape.type !== "geo" && shape.type !== "line" && shape.type !== "arrow") return null;
-      if (editor.inputs.isDragging) return null;
-      if (editor.getEditingShapeId() !== null) return null;
-      if (editor.isIn("select.brushing") || editor.isIn("select.resizing")) return null;
-      if (editor.isIn("select.editing_shape") || editor.isIn("select.pointing_shape")) return null;
+    const shape = selectedShapes[0];
+    if (shape.type !== "geo" && shape.type !== "line" && shape.type !== "arrow") return null;
+    if (editor.inputs.isDragging) return null;
+    if (editor.getEditingShapeId() !== null) return null;
+    if (editor.isIn("select.brushing") || editor.isIn("select.resizing")) return null;
+    if (editor.isIn("select.editing_shape") || editor.isIn("select.pointing_shape")) return null;
 
-      const bounds = editor.getShapePageBounds(shape.id);
-      if (!bounds) return null;
+    const bounds = editor.getShapePageBounds(shape.id);
+    if (!bounds) return null;
 
-      const screenPoint = editor.pageToScreen({ x: bounds.x + bounds.w / 2, y: bounds.y });
-      return { family: shape.type as ShapeStyleFamily, x: screenPoint.x, y: screenPoint.y - 60 };
-    },
-    [editor],
-  );
+    const screenPoint = editor.pageToScreen({ x: bounds.x + bounds.w / 2, y: bounds.y });
+    return { family: shape.type as ShapeStyleFamily, x: screenPoint.x, y: screenPoint.y - 60 };
+  }, [editor]);
 
   useEffect(() => {
     if (!selectionState) {

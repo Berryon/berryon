@@ -1,8 +1,8 @@
-import { AppContentShell } from "@/components/layout/app-content-shell";
-import { MoodboardLibraryView } from "@/components/moodboards/moodboard-library-view";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AppContentShell } from "@/components/layout/app-content-shell";
+import { MoodboardLibraryView } from "@/components/moodboards/moodboard-library-view";
 
 const HERO_IMAGE_SETS = [
   [

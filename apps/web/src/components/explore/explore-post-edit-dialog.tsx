@@ -1,3 +1,12 @@
+import { CheckIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import type {
+  ExplorePromptVisibility,
+  ExploreReferencesVisibility,
+  ExploreWorkSummary,
+} from "@repo/shared";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,15 +22,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useExploreWorkDetail, useUpdateExploreWork } from "@/hooks/use-explore";
 import { cn } from "@/lib/utils";
-import { CheckIcon, SpinnerGapIcon } from "@phosphor-icons/react";
-import type {
-  ExplorePromptVisibility,
-  ExploreReferencesVisibility,
-  ExploreWorkSummary,
-} from "@repo/shared";
-import { type FormEvent, useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { parseExploreTags } from "./explore-media-selection";
 
 interface ExplorePostEditDialogProps {

@@ -83,7 +83,7 @@ describe("createMastraModel", () => {
             { type: "text", text: "Inspect this canvas image." },
             {
               type: "file",
-              data: new URL("https://img.berryon.art/project/final.webp"),
+              data: { type: "url", url: new URL("https://img.berryon.art/project/final.webp") },
               mediaType: "image/webp",
             },
           ],
@@ -135,7 +135,7 @@ describe("createMastraModel", () => {
             { type: "text", text: "Inspect this canvas image." },
             {
               type: "file",
-              data: new URL("https://img.berryon.art/project/final.webp"),
+              data: { type: "url", url: new URL("https://img.berryon.art/project/final.webp") },
               mediaType: "image/webp",
             },
           ],
@@ -198,7 +198,7 @@ describe("createMastraModel", () => {
             { type: "text", text: "Inspect this canvas image." },
             {
               type: "file",
-              data: new URL("https://img.berryon.art/project/final.webp"),
+              data: { type: "url", url: new URL("https://img.berryon.art/project/final.webp") },
               mediaType: "image/webp",
             },
           ],

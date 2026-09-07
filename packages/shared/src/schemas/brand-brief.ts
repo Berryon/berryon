@@ -18,7 +18,7 @@ export const brandKitExtractionSchema = z.object({
 });
 
 export const parseBrandManualSchema = z.object({
-  projectId: z.string().uuid().optional(),
+  projectId: z.guid().optional(),
   locale: z.enum(["zh-CN", "en"]).optional(),
   file: z.any(),
 });
@@ -38,8 +38,8 @@ export const brandReferenceSchema = z.object({
 
 export const brandBriefSchema = z.object({
   version: z.literal(1),
-  projectId: z.string().uuid(),
-  brandKitId: z.string().uuid().optional(),
+  projectId: z.guid(),
+  brandKitId: z.guid().optional(),
   status: z.enum(["draft", "ready"]),
   identity: z.object({
     name: z.string(),
@@ -173,23 +173,23 @@ export const brandContextSchema = z.object({
 });
 
 export const getBrandBriefSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
 });
 
 export const saveBrandBriefSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   brief: brandBriefSchema,
 });
 
 export const listBrandKitsSchema = z.object({});
 
 export const bindBrandKitSchema = z.object({
-  projectId: z.string().uuid(),
-  brandKitId: z.string().uuid(),
+  projectId: z.guid(),
+  brandKitId: z.guid(),
 });
 
 export const getBrandKitSchema = z.object({
-  brandKitId: z.string().uuid(),
+  brandKitId: z.guid(),
 });
 
 export const createBrandKitSchema = z.object({
@@ -197,20 +197,20 @@ export const createBrandKitSchema = z.object({
 });
 
 export const updateBrandKitSchema = z.object({
-  brandKitId: z.string().uuid(),
+  brandKitId: z.guid(),
   content: brandKitContentSchema,
 });
 
 export const deleteBrandKitSchema = z.object({
-  brandKitId: z.string().uuid(),
+  brandKitId: z.guid(),
 });
 
 export const unbindBrandKitSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
 });
 
 export const brandKitSummarySchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   name: z.string(),
   status: z.enum(["draft", "ready"]),
   primaryColors: z.array(brandColorSchema),
@@ -220,7 +220,7 @@ export const brandKitSummarySchema = z.object({
 });
 
 export const brandKitDetailSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   name: z.string(),
   content: brandKitContentSchema,
   projectCount: z.number().int().nonnegative(),

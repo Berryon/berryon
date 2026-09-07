@@ -12,8 +12,8 @@ import { verifyProjectAccess } from "../ai-images/helpers";
 import { buildCanvasChangePayload } from "./canvas-change-events";
 
 const actionAckSchema = z.object({
-  runId: z.string().uuid(),
-  projectId: z.string().uuid(),
+  runId: z.guid(),
+  projectId: z.guid(),
   toolCallId: z.string().min(1),
   success: z.boolean(),
   error: z.string().max(500).optional(),
@@ -22,7 +22,7 @@ const actionAckSchema = z.object({
     .object({
       action: z.enum(["create", "update", "delete"]),
       shapeIds: z.array(z.string().min(1).max(4_000)).min(1).max(16),
-      taskId: z.string().uuid().optional(),
+      taskId: z.guid().optional(),
     })
     .optional(),
 });

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  FAL_MODEL_CONFIGS,
   buildFalInput,
   calculateDimensions,
+  FAL_MODEL_CONFIGS,
   getFalEditEndpoint,
   getFalEndpoint,
 } from "./fal-ai-utils";

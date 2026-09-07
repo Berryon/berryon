@@ -1,8 +1,3 @@
-import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
-import { cn } from "@/lib/utils";
-import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import {
   ArrowsOutSimpleIcon,
   CaretRightIcon,
@@ -24,6 +19,11 @@ import { useTranslation } from "react-i18next";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
+import { cn } from "@/lib/utils";
+import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { AgentGenerationLimitNotice } from "./agent-generation-limit-notice";
 import {
   getAgentTaskFallbackAspectRatio,
@@ -40,6 +40,7 @@ import { MediaPlaceholder } from "./media-placeholder";
 import { downloadTaskResult } from "./task-center/task-center-utils";
 import { TaskResultPreviewDialog } from "./task-center/task-result-preview-dialog";
 import { UserReferenceChip } from "./user-reference-chip";
+
 type AgentMessageBrandKitSegment = Extract<AgentMessageSegment, { type: "brand_kit" }>;
 type VisibleAssistantSegment =
   | Extract<AgentMessageSegment, { type: "action" }>

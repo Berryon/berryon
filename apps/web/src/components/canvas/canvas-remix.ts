@@ -1,8 +1,3 @@
-import type { SelectionState } from "@/hooks/use-selection-state";
-import { readGenerationBinding } from "@/lib/generation-binding";
-import { DEFAULT_MIDJOURNEY_OPTIONS, type GenerationParams } from "@/lib/generation-params";
-import { IMAGE_MODELS } from "@/stores/ai-store-constants";
-import type { GenerationTaskStoreUpdate } from "@/stores/generation-task-store-utils";
 import type {
   AIModel,
   AspectRatio,
@@ -17,6 +12,11 @@ import {
   taggedGeneratePayloadSchema,
   validateGptImage2Dimensions,
 } from "@repo/shared";
+import type { SelectionState } from "@/hooks/use-selection-state";
+import { readGenerationBinding } from "@/lib/generation-binding";
+import { DEFAULT_MIDJOURNEY_OPTIONS, type GenerationParams } from "@/lib/generation-params";
+import { IMAGE_MODELS } from "@/stores/ai-store-constants";
+import type { GenerationTaskStoreUpdate } from "@/stores/generation-task-store-utils";
 import { getSelectedImageUrls } from "./floating-action-bar-utils";
 import { resolveReferenceImageUrls } from "./reference-image-resolver";
 import type { RefImage } from "./reference-image-row";

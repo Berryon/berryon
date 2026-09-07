@@ -1,3 +1,6 @@
+import { Calculator, CurrencyDollar } from "@phosphor-icons/react";
+import type { Dispatch, SetStateAction } from "react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,10 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Calculator, CurrencyDollar } from "@phosphor-icons/react";
-import type { Dispatch, SetStateAction } from "react";
-import { useTranslation } from "react-i18next";
-import { type PricingCurrency, SUPPORTED_CURRENCIES, getCurrencyLabel } from "./pricing-calculator";
+import { getCurrencyLabel, type PricingCurrency, SUPPORTED_CURRENCIES } from "./pricing-calculator";
 import { formatCurrency, formatNumber } from "./pricing-panel-format";
 
 type CostBasis = {

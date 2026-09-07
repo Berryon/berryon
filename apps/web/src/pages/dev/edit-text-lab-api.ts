@@ -1,4 +1,3 @@
-import { api, unwrap } from "@/lib/api";
 import {
   type EditTextLabPrepareRequest,
   type EditTextLabPrepareResponse,
@@ -10,6 +9,7 @@ import {
   editTextLabRecognizeResponseSchema,
   editTextLabRunResponseSchema,
 } from "@repo/shared";
+import { api, unwrap } from "@/lib/api";
 
 const editTextLabApi = api.api.dev["edit-text-lab"];
 

@@ -4,14 +4,14 @@ import type { Context } from "hono";
 import { deleteCookie, getCookie } from "hono/cookie";
 import { db } from "../db";
 import { creditRecords, rewardEvents, user } from "../db/schema";
-import { type CreditExecutor, addPermanentCredits } from "./credits-service";
+import { addPermanentCredits, type CreditExecutor } from "./credits-service";
 import {
   canonicalizeEmailForReward,
   getEmailDomain,
   getRegistrationEmailBlockReason,
 } from "./email-risk";
 import { getClientIp } from "./rate-limit";
-import { SIGNUP_REWARD_EVENT_COOKIE, hashRewardIdentifier } from "./reward-event-service";
+import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "./reward-event-service";
 
 const DAILY_SIGNUP_BONUS_IP_LIMIT = 3;
 const WEEKLY_SIGNUP_BONUS_IP_LIMIT = 10;

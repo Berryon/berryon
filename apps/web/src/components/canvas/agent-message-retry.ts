@@ -1,5 +1,5 @@
-import type { ChatMessage } from "@/stores/use-agent-store";
 import type { AgentComposerSegment } from "@repo/shared";
+import type { ChatMessage } from "@/stores/use-agent-store";
 
 export function getAgentRetryContent(
   messages: ChatMessage[],

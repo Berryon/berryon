@@ -21,8 +21,8 @@ export const agentRunStatusSchema = z.enum(AGENT_RUN_STATUSES);
 // --- Individual action schemas (LLM-outputtable) ---
 
 const canvasActionCorrelationSchema = {
-  runId: z.string().uuid().optional(),
-  projectId: z.string().uuid().optional(),
+  runId: z.guid().optional(),
+  projectId: z.guid().optional(),
   toolCallId: z.string().min(1).optional(),
 };
 
@@ -227,7 +227,7 @@ export const actionStatusSchema = z.object({
   status: z.enum(["pending", "dispatched", "success", "error"]),
   error: z.string().optional(),
   errorCode: z.string().optional(),
-  errorDetails: z.record(z.unknown()).optional(),
+  errorDetails: z.record(z.string(), z.unknown()).optional(),
   attempt: z.number().optional(),
   taskId: z.string().optional(),
 });
@@ -273,7 +273,7 @@ export const agentMessageGenerationTaskSegmentSchema = z.object({
 export const agentMessageBrandKitSegmentSchema = z.object({
   type: z.literal("brand_kit"),
   status: z.literal("applied"),
-  brandKitId: z.string().uuid(),
+  brandKitId: z.guid(),
   brandNameAtGeneration: z.string().trim().min(1),
 });
 
@@ -371,8 +371,8 @@ export const agentToolStatusEventSchema = agentEventBaseSchema.extend({
     labelKey: z.string().optional(),
     error: z.string().optional(),
     errorCode: z.string().optional(),
-    errorDetails: z.record(z.unknown()).optional(),
-    resultSummary: z.record(z.unknown()).optional(),
+    errorDetails: z.record(z.string(), z.unknown()).optional(),
+    resultSummary: z.record(z.string(), z.unknown()).optional(),
     attempt: z.number().int().positive().optional(),
     taskId: z.string().optional(),
     taskStatus: generationTaskStatusSchema.optional(),

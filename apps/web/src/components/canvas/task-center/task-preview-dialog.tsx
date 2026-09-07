@@ -1,5 +1,3 @@
-import type { PlacedBox } from "@/lib/image-assets";
-import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
   ImageIcon,
   SpinnerGapIcon,
@@ -10,6 +8,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
+import type { PlacedBox } from "@/lib/image-assets";
+import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import { getGenerationTaskTitle } from "../generation-task-panel-utils";
 import type { TaskPreviewState, TaskResult } from "./task-center-types";
 import { getTaskResults } from "./task-center-utils";

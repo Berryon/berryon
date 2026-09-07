@@ -1,3 +1,13 @@
+import {
+  TextAlignCenter,
+  TextAlignLeft,
+  TextAlignRight,
+  TextB,
+  TextItalic,
+  Trash,
+} from "@phosphor-icons/react";
+import { useCallback, useEffect, useState } from "react";
+import { type TLShapeId, useEditor } from "tldraw";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import {
@@ -10,16 +20,6 @@ import {
   type StickyNoteFontSize,
   type TLStickyNoteShape,
 } from "@/lib/shapes/sticky-note/sticky-note-types";
-import {
-  TextAlignCenter,
-  TextAlignLeft,
-  TextAlignRight,
-  TextB,
-  TextItalic,
-  Trash,
-} from "@phosphor-icons/react";
-import { useCallback, useEffect, useState } from "react";
-import { type TLShapeId, useEditor } from "tldraw";
 import { stickyNoteEditorMap } from "./sticky-note-editor-store";
 
 const colorEntries = Object.entries(STICKY_NOTE_COLORS) as [

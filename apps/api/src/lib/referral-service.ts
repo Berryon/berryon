@@ -7,7 +7,7 @@ import { MAX_WEEKLY_REFERRAL_REWARDS, REFERRED_REWARD, REFERRER_REWARD } from "@
 import { and, eq, gte, lt, sql, sum } from "drizzle-orm";
 import { db } from "../db";
 import { creditRecords, generationTasks, referrals, rewardEvents, user } from "../db/schema";
-import { type CreditExecutor, addPermanentCredits } from "./credits-service";
+import { addPermanentCredits, type CreditExecutor } from "./credits-service";
 
 const REFERRAL_SIGNUP_APPLY_WINDOW_MS = 15 * 60 * 1000;
 const REFERRAL_QUALIFICATION_AGE_MS = 24 * 60 * 60 * 1000;

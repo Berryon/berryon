@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import type { ExploreAssetDetail, ExploreMediaType, ExploreWorkSummary } from "@repo/shared";
 import { inArray } from "drizzle-orm";
 import { db } from "../db";
-import { exploreAssets, type exploreWorks } from "../db/schema";
 import type { user } from "../db/schema";
+import { exploreAssets, type exploreWorks } from "../db/schema";
 
 type ExploreWorkRow = typeof exploreWorks.$inferSelect;
 type ExploreAssetRow = typeof exploreAssets.$inferSelect;

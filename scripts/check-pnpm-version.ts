@@ -3,10 +3,10 @@
  * Guard that the pnpm currently driving the toolchain matches the version
  * pinned in the repo root package.json "packageManager" field.
  *
- * Background: Berryon pins pnpm@11.25.0 in "packageManager". Commands that
+ * Background: Berryon pins pnpm@12.3.4 in "packageManager". Commands that
  * invoke a bare pnpm resolve whatever is on the developer's PATH, so a
  * globally-installed pnpm of a different major (e.g. v11) makes local scripts
- * run under a different toolchain than CI (which pins 11.25.0 via
+ * run under a different toolchain than CI (which pins 12.3.4 via
  * pnpm/action-setup and corepack). That mismatch is the source of the
  * recurring "Playwright subprocess picked up system pnpm" failures.
  *
@@ -34,7 +34,7 @@ if (!managerMatch) {
 }
 const expected = managerMatch[1];
 
-// pnpm sets npm_config_user_agent for scripts it runs, e.g. "pnpm/11.25.0 npm/? node/24 ...".
+// pnpm sets npm_config_user_agent for scripts it runs, e.g. "pnpm/12.3.4 npm/? node/24 ...".
 function activePnpmVersion() {
   const ua = process.env.npm_config_user_agent ?? "";
   const m = /^pnpm\/(\S+)/.exec(ua);
@@ -49,7 +49,7 @@ if (!active) {
     active = execFileSync("pnpm", ["--version"], { encoding: "utf-8" }).trim();
   } catch {
     console.error("check-pnpm-version: could not determine the active pnpm version.");
-    console.error("  Run it via pnpm or corepack, e.g. corepack pnpm@11.25.0 check:pnpm.");
+    console.error("  Run it via pnpm or corepack, e.g. corepack pnpm@12.3.4 check:pnpm.");
     process.exit(1);
   }
 }

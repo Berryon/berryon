@@ -1,5 +1,3 @@
-import { cn } from "@/lib/utils";
-import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
   ClockIcon,
   ImageIcon,
@@ -9,6 +7,8 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
+import { cn } from "@/lib/utils";
+import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
   getGenerationTaskModelDisplay,
   getGenerationTaskRawPrompt,

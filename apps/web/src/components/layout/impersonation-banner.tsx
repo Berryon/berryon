@@ -1,11 +1,11 @@
-import { Button } from "@/components/ui/button";
-import { authClient, useSession } from "@/lib/auth-client";
-import { getImpersonationState } from "@/lib/impersonation-session";
-import { ROUTES } from "@/lib/routes";
 import { SignOut, WarningDiamond } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { authClient, useSession } from "@/lib/auth-client";
+import { getImpersonationState } from "@/lib/impersonation-session";
+import { ROUTES } from "@/lib/routes";
 
 const BAR_HEIGHT_PX = 44;
 

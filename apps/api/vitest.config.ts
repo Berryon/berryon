@@ -14,11 +14,8 @@ export default defineConfig({
     testTimeout: 30000,
     hookTimeout: 30000,
     pool: "forks",
-    poolOptions: {
-      forks: {
-        singleFork: true,
-      },
-    },
+    maxWorkers: 1,
+    fileParallelism: false,
     env: {
       DATABASE_URL:
         process.env.TEST_DATABASE_URL ||

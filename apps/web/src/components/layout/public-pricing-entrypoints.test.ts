@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { getMainNavigation } from "../../../marketing/data";
 import { accountCopy } from "../../../marketing/data/locales/account";
-import { MARKETING_LOCALES, getLocalizedPath } from "../../../marketing/lib/i18n";
+import { getLocalizedPath, MARKETING_LOCALES } from "../../../marketing/lib/i18n";
 import { PublicFooter } from "./public-footer";
 import { PublicHeader } from "./public-header";
 

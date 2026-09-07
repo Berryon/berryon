@@ -1,15 +1,15 @@
 import {
   type AIModel,
   type AspectRatio,
-  type ImageSize,
-  type VideoModel,
-  type VideoResolution,
   findProviderForModel,
   getImageModelConfig,
+  type ImageSize,
   quoteFixedOperationCredits,
   quoteImageCredits,
   quoteVideoCredits,
   resolveImageOutputCount,
+  type VideoModel,
+  type VideoResolution,
 } from "@repo/shared";
 import { env } from "../env";
 import {
@@ -35,8 +35,9 @@ import type {
   InpaintImageParams,
   RemoveBackgroundParams,
   RemoveBackgroundResult,
+  UpscaleImageParams,
+  UpscaleImageResult,
 } from "../lib/generation-types";
-import type { UpscaleImageParams, UpscaleImageResult } from "../lib/generation-types";
 import type { IAIService } from "./types";
 
 /**

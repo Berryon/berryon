@@ -15,8 +15,8 @@ import { stripServerGenerationTaskClaims } from "./protocol-guard";
 
 const eventsQuerySchema = z
   .object({
-    projectId: z.string().uuid().optional(),
-    runId: z.string().uuid().optional(),
+    projectId: z.guid().optional(),
+    runId: z.guid().optional(),
   })
   .refine((value) => Boolean(value.projectId) !== Boolean(value.runId), {
     message: "Provide exactly one of projectId or runId",

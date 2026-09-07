@@ -1,3 +1,9 @@
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import confetti from "canvas-confetti";
+import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router";
+import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { runCheckoutConfettiFireworks } from "@/lib/checkout-confetti";
@@ -10,12 +16,6 @@ import {
 import { showCheckoutSuccessToast } from "@/lib/checkout-success-feedback";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 import { openSubscriptionDialog } from "@/stores/use-subscription-store";
-import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import confetti from "canvas-confetti";
-import { useEffect, useRef } from "react";
-import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router";
-import { toast } from "sonner";
 
 const USER_ME_QUERY_KEY = ["user", "me"] as const;
 const ORDERS_QUERY_KEY = ["orders"] as const;

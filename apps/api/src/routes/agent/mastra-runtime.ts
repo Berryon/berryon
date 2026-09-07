@@ -1,38 +1,39 @@
 import { Agent } from "@mastra/core/agent";
 import type { AgentMessageSegment, AgentRunStatus, AgentRunTerminalStatus } from "@repo/shared";
 import { appLogger } from "../../lib/logger";
-import { type TurnLog, createTurnLog, writeSessionLog } from "./agent-logger";
+import { createTurnLog, type TurnLog, writeSessionLog } from "./agent-logger";
 import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
 import { persistAgentTurn, writeAgentEvent } from "./agent-runtime-persistence";
 import { buildAssistantActionSegments } from "./assistant-action-segments";
 import { waitForCanvasActionAcks } from "./canvas-action-ack-wait";
-import { CANVAS_READ_TOOL_NAME, buildCanvasImageObservationMessage } from "./canvas-harness";
+import { buildCanvasImageObservationMessage, CANVAS_READ_TOOL_NAME } from "./canvas-harness";
 import type { EmitActionContext } from "./emit-action";
 import { createCanvasDispatchPersistence } from "./mastra-canvas-dispatch-persistence";
 import { deepSeekStep, hasImageInput } from "./mastra-model";
 import { buildAgentRuntimeFailure } from "./mastra-runtime-error";
 import { MAX_MASTRA_STEPS, recoverMastraRuntimeOutput } from "./mastra-runtime-recovery";
 import {
-  type IterationSnapshot,
-  type ToolRecord,
   buildAgentVisibleTextBoundary,
   buildIterationSnapshots,
   buildMastraFallbackMessage,
   buildTurnResult,
+  type IterationSnapshot,
   normalizeFinishReason,
   streamFinalText,
+  type ToolRecord,
   toMastraMessages,
   writeTextSegment,
 } from "./mastra-runtime-result";
 import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
 import { buildMastraTools } from "./mastra-tools";
 import {
-  MAX_AGENT_PROTOCOL_CORRECTIONS,
   buildMastraProtocolProcessor,
   detectMastraProtocolViolation,
   extractCommittedConstraintAnchors,
   extractCommittedIdentityAnchors,
+  MAX_AGENT_PROTOCOL_CORRECTIONS,
 } from "./protocol-guard";
+
 const NATIVE_TOOL_INSTRUCTION = "Use native tools; never output tool-call XML or protocol tags.";
 const runtimeLogger = appLogger.child({ component: "mastra-agent-runtime" });
 export async function runMastraAgentRuntime({

@@ -5,11 +5,11 @@
  * Supports message_delta (streaming text) and action (canvas operations) events
  */
 
+import type { AgentComposerSegment, AgentMessageSegment } from "@repo/shared";
+import type { Editor } from "tldraw";
 import { ensureGenerationTurnstileClearance } from "@/components/auth/turnstile-widget";
 import { env } from "@/env";
 import { useAgentStore } from "@/stores/use-agent-store";
-import type { AgentComposerSegment, AgentMessageSegment } from "@repo/shared";
-import type { Editor } from "tldraw";
 import { executeAction } from "./action-executor";
 import { postCanvasActionAck } from "./agent-action-ack";
 import { processSSEEvent } from "./agent-sse-events";

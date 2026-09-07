@@ -1,10 +1,10 @@
 import type { OutputProcessor } from "@mastra/core/processors";
 import { type AgentVisibleTextBoundary, stripKnownCanvasMetadata } from "./agent-visible-text";
 import {
-  type CommittedConstraintAnchor,
   buildCommittedConstraintCorrection,
   buildDefinitionArtifactCorrection,
   buildExactListCorrection,
+  type CommittedConstraintAnchor,
   detectCommittedConstraintViolation,
   detectDefinitionArtifactViolation,
   detectExactListViolation,
@@ -19,9 +19,19 @@ import {
 } from "./generation-tool-guard";
 
 export {
-  type GenerationArtifactIntentViolation,
-  type GenerationIdentityContinuityViolation,
-  type GenerationProvenanceViolation,
+  buildCommittedConstraintCorrection,
+  buildDefinitionArtifactCorrection,
+  buildExactListCorrection,
+  type CommittedConstraintAnchor,
+  type CommittedConstraintViolation,
+  type DefinitionArtifactViolation,
+  detectCommittedConstraintViolation,
+  detectDefinitionArtifactViolation,
+  detectExactListViolation,
+  type ExactListViolation,
+  extractCommittedConstraintAnchors,
+} from "./definition-tool-guard";
+export {
   buildArtifactIntentCorrection,
   buildGenerationIdentityContinuityCorrection,
   buildGenerationProvenanceCorrection,
@@ -29,21 +39,11 @@ export {
   detectGenerationIdentityContinuityViolation,
   detectGenerationProvenanceViolation,
   extractCommittedIdentityAnchors,
+  type GenerationArtifactIntentViolation,
+  type GenerationIdentityContinuityViolation,
+  type GenerationProvenanceViolation,
   groundGenerationIdentityContinuity,
 } from "./generation-tool-guard";
-export {
-  type CommittedConstraintAnchor,
-  type CommittedConstraintViolation,
-  buildCommittedConstraintCorrection,
-  type DefinitionArtifactViolation,
-  detectCommittedConstraintViolation,
-  buildDefinitionArtifactCorrection,
-  detectDefinitionArtifactViolation,
-  type ExactListViolation,
-  buildExactListCorrection,
-  detectExactListViolation,
-  extractCommittedConstraintAnchors,
-} from "./definition-tool-guard";
 
 const GENERATION_TOOL_NAMES = new Set(["generate_image", "generate_video", "create_character"]);
 const SERVER_GENERATION_TASK_MARKER = /\[Generation task\b[^\]\r\n]*\]/i;

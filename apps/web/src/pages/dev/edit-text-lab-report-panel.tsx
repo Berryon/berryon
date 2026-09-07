@@ -1,3 +1,7 @@
+import { DownloadSimple, Trash } from "@phosphor-icons/react";
+import type { EditTextLabSample } from "@repo/shared";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -8,10 +12,6 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { DownloadSimple, Trash } from "@phosphor-icons/react";
-import type { EditTextLabSample } from "@repo/shared";
-import { useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { serializeEditTextLabJson, serializeEditTextLabMarkdown } from "./edit-text-lab-report";
 import { getSummaryAttempt, recordReview, selectSummaryAttempt } from "./edit-text-lab-state";
 import { EditTextLabSummary } from "./edit-text-lab-summary";

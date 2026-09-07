@@ -4,10 +4,7 @@ type ClaimableTask = ClaimedTaskExecutionPayload;
 
 interface WorkerLoopOptions<TTask extends ClaimableTask = ClaimableTask> {
   repository: {
-    claimNextQueuedTask: (options: {
-      staleAfterMs: number;
-      now?: Date;
-    }) => Promise<TTask | null>;
+    claimNextQueuedTask: (options: { staleAfterMs: number; now?: Date }) => Promise<TTask | null>;
   };
   executeTask: (task: TTask, options: { signal?: AbortSignal }) => Promise<void>;
   concurrency: number;

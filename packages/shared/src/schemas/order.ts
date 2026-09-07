@@ -39,7 +39,7 @@ export type ConfirmSubscriptionCheckout = z.infer<typeof confirmSubscriptionChec
  * Order entity schema
  */
 export const orderSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   userId: z.string(),
   packageId: z.string(),
   amount: z.number().int().positive(), // Amount in cents

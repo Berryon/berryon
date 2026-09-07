@@ -15,8 +15,9 @@ import type {
   InpaintImageParams,
   RemoveBackgroundParams,
   RemoveBackgroundResult,
+  UpscaleImageParams,
+  UpscaleImageResult,
 } from "../lib/generation-types";
-import type { UpscaleImageParams, UpscaleImageResult } from "../lib/generation-types";
 import type {
   PresignedUploadResult,
   R2HeadObjectResult,

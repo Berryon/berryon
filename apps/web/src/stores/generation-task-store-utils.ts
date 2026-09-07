@@ -1,5 +1,5 @@
-import { ApiError } from "@/lib/api";
 import type { GenerationTaskStatusUpdate, GenerationTaskSummary } from "@repo/shared";
+import { ApiError } from "@/lib/api";
 
 export interface CanvasGenerationTask extends GenerationTaskSummary {
   shapeIds: string[];

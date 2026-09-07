@@ -1,4 +1,15 @@
 import {
+  ArrowLeftIcon,
+  ImageSquareIcon,
+  LinkSimpleIcon,
+  TrashIcon,
+  UploadSimpleIcon,
+} from "@phosphor-icons/react";
+import type { MoodboardDetail } from "@repo/shared";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, Navigate, useParams } from "react-router";
+import {
   AssetDropOverlay,
   AssetUploadInput,
   useAssetDropZone,
@@ -16,17 +27,6 @@ import {
   useUpdateMoodboard,
 } from "@/hooks/use-moodboards";
 import { ROUTES } from "@/lib/routes";
-import {
-  ArrowLeftIcon,
-  ImageSquareIcon,
-  LinkSimpleIcon,
-  TrashIcon,
-  UploadSimpleIcon,
-} from "@phosphor-icons/react";
-import type { MoodboardDetail } from "@repo/shared";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Link, Navigate, useParams } from "react-router";
 import { AddFromUrlDialog, AssetPickerDialog, type MoodboardAssetOption } from "./detail-dialogs";
 
 const IMAGE_ACCEPT = "image/png,image/jpeg,image/jpg,image/webp,image/gif";

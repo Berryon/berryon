@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { creditRecords, generationTasks, user } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
-import { type MockAIService, type MockR2Service, createMockServices } from "../../test/mocks";
+import { createMockServices, type MockAIService, type MockR2Service } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `generate-test-user-${randomUUID()}`;
@@ -34,10 +34,7 @@ import generateRoute from "./generate";
 const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
 const CURRENT_MONTH_START = `${TODAY_LOCAL.slice(0, 7)}-01`;
 
-function createTestApp(overrides?: {
-  aiService?: MockAIService;
-  r2Service?: MockR2Service;
-}) {
+function createTestApp(overrides?: { aiService?: MockAIService; r2Service?: MockR2Service }) {
   const { aiService, r2Service } = createMockServices();
   const app = new Hono();
 

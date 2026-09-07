@@ -1,7 +1,3 @@
-import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
-import type { MentionItem } from "@/hooks/use-mention-items";
-import type { SelectionState } from "@/hooks/use-selection-state";
-import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import {
   ArrowRightIcon,
   ArrowsClockwiseIcon,
@@ -20,10 +16,14 @@ import type {
   VideoResolution,
 } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
+import type { MentionItem } from "@/hooks/use-mention-items";
+import type { SelectionState } from "@/hooks/use-selection-state";
+import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import { ModelSelect } from "./model-select";
 import { PromptEditor } from "./prompt-editor";
 import { PromptLibraryPopover } from "./prompt-library-popover";
-import { type RefImage, ReferenceImageRow } from "./reference-image-row";
+import { ReferenceImageRow, type RefImage } from "./reference-image-row";
 import { SettingsPanel } from "./settings-panel";
 import { StartEndFrameRow } from "./start-end-frame-row";
 import { VideoInputModeSelect } from "./video-input-mode-select";

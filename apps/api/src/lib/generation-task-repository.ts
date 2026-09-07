@@ -1,8 +1,8 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { db } from "../db";
-import { generationTasks } from "../db/schema";
 import type * as schema from "../db/schema";
+import { generationTasks } from "../db/schema";
 
 export type GenerationTaskRecord = typeof generationTasks.$inferSelect;
 export type ClaimedGenerationTask = GenerationTaskRecord & { status: "running" };

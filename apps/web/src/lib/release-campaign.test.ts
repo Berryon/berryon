@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   ACTIVE_RELEASE_CAMPAIGN,
-  MAX_SEEN_RELEASE_CAMPAIGNS,
-  RELEASE_CAMPAIGN_STORAGE_KEY,
   getReleaseCampaignStorage,
   isReleaseCampaignContentReady,
+  MAX_SEEN_RELEASE_CAMPAIGNS,
   markReleaseCampaignSeen,
+  RELEASE_CAMPAIGN_STORAGE_KEY,
   readSeenReleaseCampaignIds,
   shouldDismissReleaseCampaignAfterStorageChange,
   shouldShowReleaseCampaign,

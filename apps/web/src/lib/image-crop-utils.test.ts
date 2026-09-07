@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  DEFAULT_CROP_RECT,
   applyCropHandleDrag,
   clampCropRect,
+  DEFAULT_CROP_RECT,
   getCropOutputSize,
-  getCropSourceRect,
   getCroppedShapeBounds,
+  getCropSourceRect,
 } from "./image-crop-utils";
 
 test("clampCropRect keeps crop inside normalized bounds", () => {

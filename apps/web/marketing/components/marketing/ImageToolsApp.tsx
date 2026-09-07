@@ -9,10 +9,6 @@ import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } fro
 import { imageToolsCopy } from "../../data/locales/image-tools";
 import { DEFAULT_LOCALE, type MarketingLocale } from "../../lib/i18n";
 import {
-  IMAGE_FORMAT_OPTIONS,
-  type ImageFormatMime,
-  type ImageToolOutput,
-  type LoadedImageFile,
   buildImageToolFileName,
   calculateEqualCutYs,
   calculateSlices,
@@ -20,13 +16,17 @@ import {
   formatImageToolBytes,
   getHeightPresets,
   getImageFormatExtension,
+  IMAGE_FORMAT_OPTIONS,
+  type ImageFormatMime,
+  type ImageToolOutput,
+  type LoadedImageFile,
   loadImageFile,
   renderImageBlob,
 } from "../../lib/image-tools";
 import { ImageToolsOutputPanel } from "./ImageToolsOutputPanel";
 import { ImageToolsPreviewPanel } from "./ImageToolsPreviewPanel";
 import type { ImageToolMode } from "./image-tools-types";
-import { FOCUS_RING, SOFT_BUTTON, cx } from "./image-tools-ui";
+import { cx, FOCUS_RING, SOFT_BUTTON } from "./image-tools-ui";
 
 const DEFAULT_FORMAT: ImageFormatMime = "image/png";
 const EXPORT_QUALITY = 0.92;

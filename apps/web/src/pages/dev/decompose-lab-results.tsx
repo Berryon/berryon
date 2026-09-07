@@ -1,6 +1,6 @@
+import { CheckCircle, Clock, Stack, WarningCircle, XCircle } from "@phosphor-icons/react";
 import { CdnImage } from "@/components/common/cdn-image";
 import { cn } from "@/lib/utils";
-import { CheckCircle, Clock, Stack, WarningCircle, XCircle } from "@phosphor-icons/react";
 import type {
   LabArtifact,
   LabLayer,

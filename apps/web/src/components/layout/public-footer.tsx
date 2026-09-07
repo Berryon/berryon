@@ -1,13 +1,16 @@
+import { Link, useLocation } from "react-router";
 import type { AppLanguage } from "@/i18n/config";
 import { getLocalizedPublicPath, getPublicLocale } from "@/lib/public-locale";
-import { Link, useLocation } from "react-router";
 import { getFooterNavigation } from "../../../marketing/data";
 import { commonCopy } from "../../../marketing/data/locales/common";
-import { type MarketingLocale, getLocalizedPath } from "../../../marketing/lib/i18n";
+import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i18n";
 
 export function PublicFooter({
   locale,
-}: { language?: AppLanguage; locale?: MarketingLocale } = {}) {
+}: {
+  language?: AppLanguage;
+  locale?: MarketingLocale;
+} = {}) {
   const pathname = useLocation().pathname;
   const activeLocale = locale ?? getPublicLocale(pathname);
   const copy = commonCopy[activeLocale];

@@ -41,9 +41,11 @@ const mockUploadAgentLogJson = vi.hoisted(() =>
 const mockReadR2Object = vi.hoisted(() => vi.fn());
 
 vi.mock("@anthropic-ai/sdk", () => ({
-  default: vi.fn().mockImplementation(() => ({
-    messages: { create: (...args: unknown[]) => mockMessagesStream(...args) },
-  })),
+  default: vi.fn().mockImplementation(function MockAnthropic() {
+    return {
+      messages: { create: (...args: unknown[]) => mockMessagesStream(...args) },
+    };
+  }),
 }));
 
 vi.mock("../../lib/generation-task-service", () => ({
@@ -61,6 +63,7 @@ vi.mock("../../lib/r2", async (importOriginal) => {
 });
 
 import chatRoute from "./chat";
+
 function createTestApp() {
   const { aiService, r2Service } = createMockServices();
   const app = new Hono();

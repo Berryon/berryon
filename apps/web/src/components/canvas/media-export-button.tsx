@@ -1,12 +1,12 @@
-import {
-  IMAGE_EXPORT_FORMATS,
-  type ImageExportFormat,
-  downloadFileWithFallback,
-  exportImageAsFormatWithFallback,
-} from "@/lib/download-utils";
 import { DownloadIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import {
+  downloadFileWithFallback,
+  exportImageAsFormatWithFallback,
+  IMAGE_EXPORT_FORMATS,
+  type ImageExportFormat,
+} from "@/lib/download-utils";
 import { type DropdownOption, ToolbarDropdownButton } from "./toolbar-dropdown-button";
 
 interface MediaExportSource {

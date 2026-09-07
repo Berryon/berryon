@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, type MarketingLocale, getLocalizedPath } from "./i18n";
+import { DEFAULT_LOCALE, getLocalizedPath, type MarketingLocale } from "./i18n";
 import { siteUrl } from "./routes";
 
 export type PageMeta = {

@@ -1,4 +1,4 @@
-import { type GenerationTaskSnapshot, type TaskStatus, isTerminalTaskStatus } from "./types";
+import { type GenerationTaskSnapshot, isTerminalTaskStatus, type TaskStatus } from "./types";
 
 const LEGAL_TRANSITIONS: Readonly<Record<TaskStatus, readonly TaskStatus[]>> = {
   awaiting_submission: ["queued", "cancelled"],

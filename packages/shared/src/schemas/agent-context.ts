@@ -54,7 +54,7 @@ function validMediaProperties(value: unknown): boolean {
 }
 
 const agentContextPropsSchema = z
-  .record(z.unknown())
+  .record(z.string(), z.unknown())
   .refine(validMediaProperties, "Media fields must use uploaded HTTPS resource URLs")
   .refine((value) => Object.keys(value).length <= MAX_AGENT_CONTEXT_PROPS_KEYS, {
     message: `Shape props must have at most ${MAX_AGENT_CONTEXT_PROPS_KEYS} keys`,

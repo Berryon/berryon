@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { type LaunchIntent, buildLaunchIntentUrl, encodeLaunchIntent } from "./launch-intent";
+import { buildLaunchIntentUrl, encodeLaunchIntent, type LaunchIntent } from "./launch-intent";
 
 function decodeIntent(encoded: string) {
   return JSON.parse(decodeURIComponent(encoded)) as LaunchIntent;

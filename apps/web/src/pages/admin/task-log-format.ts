@@ -1,5 +1,5 @@
-import type { BadgeProps } from "@/components/ui/badge";
 import type { AdminGenerationTaskSummary } from "@repo/shared";
+import type { BadgeProps } from "@/components/ui/badge";
 
 type Language = "en" | "zh-CN";
 

@@ -2,11 +2,11 @@
  * Script agent actions — create and update script shapes on canvas
  */
 
+import { createShapeId, type Editor, type TLShapeId } from "tldraw";
 import { i18n } from "@/i18n";
 import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
-import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import type { ScriptCommittedConstraints } from "@/lib/shapes/script/script-types";
-import { type Editor, type TLShapeId, createShapeId } from "tldraw";
+import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { getShapeByAgentId } from "./shape-actions";
 
 export async function executeCreateScript(

@@ -1,13 +1,13 @@
+import { XIcon } from "@phosphor-icons/react";
+import { useCallback, useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { type TLShapeId, useEditor } from "tldraw";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import {
   STORYBOARD_TABLE_TYPE,
   type TLStoryboardTableShape,
 } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useAIStore } from "@/stores/use-ai-store";
-import { XIcon } from "@phosphor-icons/react";
-import { useCallback, useEffect } from "react";
-import { useTranslation } from "react-i18next";
-import { type TLShapeId, useEditor } from "tldraw";
 
 export function PickRefImageOverlay() {
   const editor = useEditor();

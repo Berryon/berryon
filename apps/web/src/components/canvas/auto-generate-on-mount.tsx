@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefImage } from "@/components/canvas/reference-image-row";
 import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
 import { submitPendingGenerationDraft } from "@/lib/auto-generation-submit";
@@ -11,7 +12,6 @@ import {
 } from "@/lib/pending-generation-draft-storage";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Consumes home-page generation intent on mount. New quick-create projects

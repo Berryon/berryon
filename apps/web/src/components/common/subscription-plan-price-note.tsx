@@ -6,7 +6,7 @@ import {
   getSubscriptionAnnualPriceUsd,
 } from "@repo/shared";
 import { useTranslation } from "react-i18next";
-import { type SubscriptionPriceLanguage, formatPlanPrice } from "./subscription-price";
+import { formatPlanPrice, type SubscriptionPriceLanguage } from "./subscription-price";
 
 export function PlanPriceNote({
   plan,

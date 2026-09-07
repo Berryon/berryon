@@ -1,6 +1,6 @@
 import type { AgentModelIdentity, AgentModelSessionRequest } from "../../lib/agent-model/types";
 import { persistAgentTurnEvents, persistCanvasDispatch } from "./agent-runtime-persistence";
-import { type IterationSnapshot, type ToolRecord, buildTurnResult } from "./mastra-runtime-result";
+import { buildTurnResult, type IterationSnapshot, type ToolRecord } from "./mastra-runtime-result";
 import type { ToolUseAction } from "./tool-result";
 
 export function createCanvasDispatchPersistence(

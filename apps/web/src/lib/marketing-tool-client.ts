@@ -1,5 +1,3 @@
-import { api, unwrap } from "@/lib/api";
-import { generationCommandHeaders } from "@/lib/generation-command-headers";
 import {
   type AIModel,
   type AspectRatio,
@@ -8,6 +6,8 @@ import {
   getDefaultGptImage2Dimensions,
   quoteImageCredits,
 } from "@repo/shared";
+import { api, unwrap } from "@/lib/api";
+import { generationCommandHeaders } from "@/lib/generation-command-headers";
 
 export type MarketingToolImageContentType = "image/png" | "image/jpeg" | "image/webp";
 export type MarketingToolOperation = "remove-background" | "upscale";

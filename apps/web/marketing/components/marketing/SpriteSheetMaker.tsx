@@ -1,7 +1,7 @@
 import {
   ArrowDownIcon,
-  ArrowUpIcon,
   ArrowsClockwiseIcon,
+  ArrowUpIcon,
   PlayIcon,
   UploadSimpleIcon,
   WarningCircleIcon,
@@ -11,15 +11,15 @@ import type { BrowserImageToolPage } from "../../data/browser-image-tools";
 import {
   type BrowserImageInput,
   type BrowserImageOutput,
-  type SpriteSheetOptions,
   createSpriteSheet,
   loadBrowserImageFiles,
   revokeBrowserImageInput,
   revokeBrowserImageOutput,
+  type SpriteSheetOptions,
 } from "../../lib/browser-image-tools";
 import { formatImageToolBytes } from "../../lib/image-tools";
 import { BrowserImageToolOutputGrid } from "./BrowserImageToolOutputGrid";
-import { FOCUS_RING, SOFT_BUTTON, cx } from "./image-tools-ui";
+import { cx, FOCUS_RING, SOFT_BUTTON } from "./image-tools-ui";
 
 const SUPPORTED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 const EXAMPLE_FRAMES = Array.from(

@@ -1,3 +1,15 @@
+import {
+  ArrowRightIcon,
+  DotsThreeIcon,
+  PaletteIcon,
+  PencilSimpleIcon,
+  PlusCircleIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
+import { type BrandKitSummary, getBrandFont } from "@repo/shared";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useNavigate } from "react-router";
 import { AppContentShell } from "@/components/layout/app-content-shell";
 import {
   AlertDialog,
@@ -18,19 +30,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useBrandKits, useDeleteBrandKit } from "@/hooks/use-brand-brief";
 import { formatDate } from "@/i18n/format";
-import { ROUTES, getBrandKitRoute } from "@/lib/routes";
-import {
-  ArrowRightIcon,
-  DotsThreeIcon,
-  PaletteIcon,
-  PencilSimpleIcon,
-  PlusCircleIcon,
-  TrashIcon,
-} from "@phosphor-icons/react";
-import { type BrandKitSummary, getBrandFont } from "@repo/shared";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { getBrandKitRoute, ROUTES } from "@/lib/routes";
 import { BRAND_KIT_EXAMPLE_ID } from "./model";
 
 const EXAMPLE_COLORS = ["#171719", "#EEEAE1", "#2146C7", "#761532", "#D66A59"];

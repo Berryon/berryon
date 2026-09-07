@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { brandFontIdSchema } from "../schemas/brand-brief";
 import {
-  BRAND_FONTS,
   BRAND_FONT_IDS,
+  BRAND_FONTS,
   buildBrandFontPrompt,
   getBrandFontsForLocale,
   resolveBrandFontFamily,

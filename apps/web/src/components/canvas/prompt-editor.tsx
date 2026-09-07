@@ -1,8 +1,8 @@
-import type { MentionItem } from "@/hooks/use-mention-items";
 import { EditorContent, useEditor as useTiptapEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useRef } from "react";
-import { type SuggestionState, createMentionExtension } from "./mention-extension";
+import type { MentionItem } from "@/hooks/use-mention-items";
+import { createMentionExtension, type SuggestionState } from "./mention-extension";
 
 interface PromptEditorProps {
   value: string;

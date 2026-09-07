@@ -1,10 +1,10 @@
-import { handleEmbeddedCanvasWheel } from "@/lib/canvas-embedded-wheel";
-import { requestCanvasSave } from "@/lib/canvas-events";
-import type { TLScriptShape } from "@/lib/shapes/script/script-types";
 import { EditorContent } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor, useValue } from "tldraw";
+import { handleEmbeddedCanvasWheel } from "@/lib/canvas-embedded-wheel";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import type { TLScriptShape } from "@/lib/shapes/script/script-types";
 import { getExpandedScriptHeight } from "./script-auto-height";
 import { scriptEditorMap } from "./script-editor/script-editor-store";
 import "./script-editor/script-editor.css";

@@ -1,7 +1,7 @@
-import type { SelectionState } from "@/hooks/use-selection-state";
-import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 import { validateGptImage2Dimensions } from "@repo/shared";
 import type { Editor } from "tldraw";
+import type { SelectionState } from "@/hooks/use-selection-state";
+import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 
 export function syncSelectedImagePlaceholderDimensions(
   editor: Editor,

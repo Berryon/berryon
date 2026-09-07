@@ -1,6 +1,3 @@
-import { OptimizedCdnImage, VideoPosterImage } from "@/components/common/optimized-cdn-image";
-import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
   ArrowClockwiseIcon,
   ImageIcon,
@@ -14,6 +11,9 @@ import type { GenerationTaskSummary } from "@repo/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { OptimizedCdnImage, VideoPosterImage } from "@/components/common/optimized-cdn-image";
+import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
   getGenerationTaskActionKind,
   getGenerationTaskModelDisplay,
@@ -86,11 +86,7 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
   );
 }
 
-function TaskStatusIndicator({
-  status,
-}: {
-  status: GenerationTaskSummary["status"];
-}) {
+function TaskStatusIndicator({ status }: { status: GenerationTaskSummary["status"] }) {
   const { t } = useTranslation("canvas");
   const config: Record<GenerationTaskSummary["status"], { dot: string; text: string }> = {
     awaiting_submission: { dot: "bg-muted-foreground/60", text: "text-muted-foreground" },
@@ -113,13 +109,7 @@ function TaskStatusIndicator({
   );
 }
 
-function TaskRow({
-  task,
-  onDetail,
-}: {
-  task: CanvasGenerationTask;
-  onDetail: () => void;
-}) {
+function TaskRow({ task, onDetail }: { task: CanvasGenerationTask; onDetail: () => void }) {
   const { t } = useTranslation("canvas");
   const cancelTasks = useGenerationTaskStore((state) => state.cancelTasks);
   const [isMutating, setIsMutating] = useState(false);

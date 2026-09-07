@@ -1,3 +1,9 @@
+import { ArrowRightIcon, LightningIcon, SpinnerGapIcon, XIcon } from "@phosphor-icons/react";
+import { getVideoModelConfig, quoteVideoEditCredits, type VideoResolution } from "@repo/shared";
+import { useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { useEditor } from "tldraw";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
 import { requestCanvasSave } from "@/lib/canvas-events";
@@ -11,17 +17,11 @@ import { enhancePrompt } from "@/lib/prompt-builder";
 import { DEFAULT_VIDEO_RESOLUTION, VIDEO_RESOLUTIONS } from "@/stores/ai-store-constants";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import { ArrowRightIcon, LightningIcon, SpinnerGapIcon, XIcon } from "@phosphor-icons/react";
-import { type VideoResolution, getVideoModelConfig, quoteVideoEditCredits } from "@repo/shared";
-import { useCallback, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
-import { useEditor } from "tldraw";
 import { getViewportBoundedFloatingBarCenterX } from "./floating-bar-position";
 import { PromptEditor } from "./prompt-editor";
 import { reorderReferenceImages } from "./reference-image-order";
 import { resolveReferenceImageUrls } from "./reference-image-resolver";
-import { type RefImage, ReferenceImageRow } from "./reference-image-row";
+import { ReferenceImageRow, type RefImage } from "./reference-image-row";
 import { createUploadingReferenceImage, uploadReferenceImageRefs } from "./reference-image-upload";
 
 const POSITION_GAP = 16;

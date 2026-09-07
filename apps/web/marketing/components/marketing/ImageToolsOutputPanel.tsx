@@ -1,6 +1,6 @@
 import { DownloadSimpleIcon, FileImageIcon, ImagesIcon } from "@phosphor-icons/react";
 import type { ImageToolsCopy } from "../../data/locales/image-tools";
-import { type ImageToolOutput, downloadBlob, formatImageToolBytes } from "../../lib/image-tools";
+import { downloadBlob, formatImageToolBytes, type ImageToolOutput } from "../../lib/image-tools";
 import type { ImageToolMode } from "./image-tools-types";
 import { FOCUS_RING, SOFT_BUTTON } from "./image-tools-ui";
 

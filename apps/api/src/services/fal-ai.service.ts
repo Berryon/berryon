@@ -3,13 +3,13 @@
  * Wraps fal-ai.ts functions into an injectable service
  */
 
+import type { AIModel, ImageSize, VideoModel } from "@repo/shared";
 import {
   findProviderForModel,
   quoteFixedOperationCredits,
   quoteImageCredits,
   quoteVideoCredits,
 } from "@repo/shared";
-import type { AIModel, ImageSize, VideoModel } from "@repo/shared";
 import {
   editFalVideo,
   expandFalImage,
@@ -30,8 +30,9 @@ import type {
   InpaintImageParams,
   RemoveBackgroundParams,
   RemoveBackgroundResult,
+  UpscaleImageParams,
+  UpscaleImageResult,
 } from "../lib/generation-types";
-import type { UpscaleImageParams, UpscaleImageResult } from "../lib/generation-types";
 import type { IAIService } from "./types";
 
 /**

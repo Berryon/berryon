@@ -1,6 +1,6 @@
 import { Link, LinkBreak } from "@phosphor-icons/react";
-import { validateGptImage2Dimensions } from "@repo/shared";
 import type { AspectRatio } from "@repo/shared";
+import { validateGptImage2Dimensions } from "@repo/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AspectRatioIcon } from "./aspect-ratio-icon";

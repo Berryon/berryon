@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { GenerationTaskSummary } from "@repo/shared";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import { createDefaultGenerationParams } from "@/lib/generation-params";
-import type { GenerationTaskSummary } from "@repo/shared";
 import {
   buildCanvasRemixDraft,
   createCanvasRemixParams,

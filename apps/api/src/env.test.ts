@@ -6,6 +6,15 @@ describe("agent model environment", () => {
     vi.resetModules();
   });
 
+  it("keeps absent boolean flags false after parsing defaults", async () => {
+    vi.stubEnv("DEV_MOCK_SESSION", undefined);
+    vi.stubEnv("BETA_MODE", undefined);
+    vi.resetModules();
+    const { env } = await import("./env");
+    expect(env.DEV_MOCK_SESSION).toBe(false);
+    expect(env.BETA_MODE).toBe(false);
+  });
+
   it("preserves an explicit model provider identity", async () => {
     vi.stubEnv("AGENT_MODEL_PROVIDER", "minimax");
     vi.resetModules();

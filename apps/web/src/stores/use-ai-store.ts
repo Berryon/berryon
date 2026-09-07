@@ -1,9 +1,9 @@
-import { i18n } from "@/i18n";
-import { submitInpaintTask, uploadInpaintMask } from "@/lib/generation-task-submissions";
 import type { GenerationTaskSummary } from "@repo/shared";
 import { create } from "zustand";
+import { i18n } from "@/i18n";
+import { submitInpaintTask, uploadInpaintMask } from "@/lib/generation-task-submissions";
 import type { EditMode } from "./ai-store-constants";
-import { type UploadSlice, type UploadTask, createUploadSlice } from "./upload-slice";
+import { createUploadSlice, type UploadSlice, type UploadTask } from "./upload-slice";
 
 // Re-export upload types and selectors
 export {
@@ -16,23 +16,23 @@ export {
   DEFAULT_VIDEO_DURATION,
   DEFAULT_VIDEO_MODEL,
   DEFAULT_VIDEO_RESOLUTION,
+  type EditMode,
   IMAGE_MODELS,
   IMAGE_SIZES,
+  type ImageModel,
+  type MediaMode,
   VIDEO_ASPECT_RATIOS,
   VIDEO_MODELS,
   VIDEO_RESOLUTIONS,
-  type EditMode,
-  type ImageModel,
-  type MediaMode,
   type VideoModelOption,
 } from "./ai-store-constants";
-export type { UploadTask };
 export {
   MAX_CONCURRENT_UPLOADS,
   selectCanStartNewUpload,
   selectHasFailedUploads,
   selectUploadingCount,
 } from "./upload-slice";
+export type { UploadTask };
 
 // Inpainting target info
 export interface InpaintTarget {

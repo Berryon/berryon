@@ -1,7 +1,7 @@
 import {
   type GenerationTaskSnapshot,
-  type TerminalTaskStatus,
   isTerminalTaskStatus,
+  type TerminalTaskStatus,
 } from "./types";
 
 export type FinalizationOutcome = "succeeded" | "failed";

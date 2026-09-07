@@ -25,7 +25,7 @@ import {
   loadMoodboardDetail,
   loadMoodboardSummaries,
 } from "./read-model";
-import { RemoteImageDownloadError, downloadRemoteImage } from "./remote-image";
+import { downloadRemoteImage, RemoteImageDownloadError } from "./remote-image";
 
 type MoodboardRow = typeof moodboards.$inferSelect;
 type MoodboardCursor = { updatedAt: Date; id: string };

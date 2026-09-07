@@ -4,14 +4,14 @@
  * into storyboard table rows, then creates a storyboard table shape on the canvas.
  */
 
-import { env } from "@/env";
-import { requestCanvasSave } from "@/lib/canvas-events";
-import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
-import type { StoryboardRow } from "@/lib/shapes/storyboard-table/storyboard-table-types";
-import { useAIStore } from "@/stores/use-ai-store";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type TLShapeId, createShapeId, useEditor } from "tldraw";
+import { createShapeId, type TLShapeId, useEditor } from "tldraw";
+import { env } from "@/env";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import type { StoryboardRow } from "@/lib/shapes/storyboard-table/storyboard-table-types";
+import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
+import { useAIStore } from "@/stores/use-ai-store";
 
 interface GenerateParams {
   scriptShapeId?: string;

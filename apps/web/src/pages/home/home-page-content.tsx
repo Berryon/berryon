@@ -1,9 +1,13 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router";
+import { toast } from "sonner";
 import { MAX_VISIBLE_REFERENCE_STACK_ITEMS } from "@/components/canvas/reference-image-stack";
 import { useCreateProject, useProjects } from "@/hooks/use-projects";
-import { type GenerationParams, createPendingGenerationDraft } from "@/lib/generation-params";
+import { createPendingGenerationDraft, type GenerationParams } from "@/lib/generation-params";
 import {
-  type HomeCreativeRecipe,
   buildCreativeRecipeGenerationParams,
+  type HomeCreativeRecipe,
 } from "@/lib/home-creative-recipes";
 import {
   createGenerationParamsFromMarketingIntent,
@@ -11,12 +15,8 @@ import {
 } from "@/lib/marketing-launch-intent";
 import { savePendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
 import { createProjectDescriptionPreview } from "@/lib/project-fields";
-import { ROUTES, getCanvasRoute } from "@/lib/routes";
+import { getCanvasRoute, ROUTES } from "@/lib/routes";
 import { useAIStore } from "@/stores/use-ai-store";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router";
-import { toast } from "sonner";
 import { CreativeRecipesSection } from "./creative-recipes-section";
 import { HomePromptPanel } from "./home-prompt-panel";
 import { uploadHomeReferenceFile } from "./home-reference-upload";

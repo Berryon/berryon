@@ -10,7 +10,7 @@ import { generationTasks } from "../db/schema";
 
 type GenerationTaskSegment = Extract<AgentMessageSegment, { type: "generation_task" }>;
 
-const generationTaskIdSchema = z.string().uuid();
+const generationTaskIdSchema = z.guid();
 
 function eventTaskId(event: AdminAgentConversationEvent): string | null {
   if (event.type !== "tool_call" && event.type !== "tool_status" && event.type !== "media_result") {
@@ -119,11 +119,7 @@ export async function loadAdminAgentGenerationEvidence(input: {
 
 export async function hydrateAdminAgentGenerationTaskMessages<
   TMessage extends AdminAgentConversationMessage,
->(input: {
-  messages: TMessage[];
-  projectId: string;
-  userId: string;
-}): Promise<TMessage[]> {
+>(input: { messages: TMessage[]; projectId: string; userId: string }): Promise<TMessage[]> {
   const taskIds = [
     ...new Set(
       input.messages.flatMap((message) =>

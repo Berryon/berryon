@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { ImageMeta } from "@/lib/image-assets";
 import type { TFunction } from "i18next";
 import type { TLAsset, TLAssetId, TLShape } from "tldraw";
-import { type LayerItem, buildLayerItems } from "./layer-item-utils";
+import type { ImageMeta } from "@/lib/image-assets";
+import { buildLayerItems, type LayerItem } from "./layer-item-utils";
 
 // Tests for the visibility (opacity) and lock fields on LayerItem.
 // Separate from layer-item-utils.test.ts to keep each file under the

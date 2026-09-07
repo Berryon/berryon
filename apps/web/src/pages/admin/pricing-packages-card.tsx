@@ -1,14 +1,14 @@
+import { Warning } from "@phosphor-icons/react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { Warning } from "@phosphor-icons/react";
-import { useTranslation } from "react-i18next";
 import {
-  DEFAULT_MIN_MARGIN,
-  type PricingCurrency,
   type calculatePayAsYouGoRows,
+  DEFAULT_MIN_MARGIN,
   getCurrencyLabel,
+  type PricingCurrency,
 } from "./pricing-calculator";
 import { formatCurrency, formatNumber, formatPercent } from "./pricing-panel-format";
 import type { PackageInput } from "./pricing-panel-types";

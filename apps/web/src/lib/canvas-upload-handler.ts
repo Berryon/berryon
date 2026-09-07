@@ -13,6 +13,9 @@
  * selection toolbars.
  */
 
+import { toast } from "sonner";
+import type { Editor, TLAssetId, TLShapeId, VecLike } from "tldraw";
+import { AssetRecordType, createShapeId } from "tldraw";
 import { i18n } from "@/i18n";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { ALLOWED_VIDEO_MIME, handleCanvasVideoUpload } from "@/lib/canvas-video-upload";
@@ -20,9 +23,6 @@ import { type ImageMeta, sanitizeMeta } from "@/lib/image-assets";
 import type { UploadTask } from "@/stores/upload-slice";
 import { MAX_CONCURRENT_UPLOADS } from "@/stores/upload-slice";
 import { useAIStore } from "@/stores/use-ai-store";
-import { toast } from "sonner";
-import type { Editor, TLAssetId, TLShapeId, VecLike } from "tldraw";
-import { AssetRecordType, createShapeId } from "tldraw";
 
 const ALLOWED_IMAGE_MIME = new Set([
   "image/png",

@@ -1,4 +1,4 @@
-import { type Editor, Node as TiptapNode, mergeAttributes } from "@tiptap/core";
+import { type Editor, mergeAttributes, Node as TiptapNode } from "@tiptap/core";
 import type { AnnotationKind } from "./annotation-edit-types";
 
 export interface AnnotationReferenceAttrs {

@@ -3,7 +3,7 @@ import type { MiddlewareHandler } from "hono";
 import { isAdminEmail } from "../auth-admin-ids";
 import { env } from "../env";
 import { getGenerationClearanceExpiry } from "../lib/generation-clearance-service";
-import { type SessionData, getSessionOrMock } from "../lib/mock-session";
+import { getSessionOrMock, type SessionData } from "../lib/mock-session";
 import { err } from "../lib/response";
 
 type GenerationClearanceScope = "app-canary" | "marketing";

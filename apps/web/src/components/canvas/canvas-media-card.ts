@@ -1,3 +1,4 @@
+import type { Editor, TLShapeId, VecLike } from "tldraw";
 import { i18n } from "@/i18n";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import {
@@ -12,7 +13,6 @@ import {
   DEFAULT_VIDEO_ASPECT_RATIO,
   DEFAULT_VIDEO_MODEL,
 } from "@/stores/ai-store-constants";
-import type { Editor, TLShapeId, VecLike } from "tldraw";
 
 export function createDraftMediaCard(
   editor: Editor,

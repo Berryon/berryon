@@ -1,7 +1,7 @@
+import type { AllowedAssetMediaType } from "@repo/shared";
 import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
-import type { AllowedAssetMediaType } from "@repo/shared";
 
 interface ImageDimensions {
   width: number;

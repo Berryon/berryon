@@ -1,27 +1,27 @@
-import { formatCount } from "@/i18n/format";
 import { ArrowRight, Check, Sparkle } from "@phosphor-icons/react";
 import {
   type BerryonSubscriptionPlan,
   GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR,
-  SUBSCRIPTION_BILLING_INTERVALS,
-  type SubscriptionBillingInterval,
   getPlanEntitlements,
   getSubscriptionListMonthlyPriceUsd,
   getSubscriptionMonthlyPriceUsd,
+  SUBSCRIPTION_BILLING_INTERVALS,
+  type SubscriptionBillingInterval,
 } from "@repo/shared";
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { formatCount } from "@/i18n/format";
 import {
   DEFAULT_PRO_CAPACITY_PLAN_ID,
+  getPlanCapacityLabel,
   PRO_CAPACITY_PLANS,
   type ProCapacityPlanId,
   STARTER_SUBSCRIPTION_PLAN,
-  getPlanCapacityLabel,
 } from "./subscription-plan-presentation";
 import { PlanPriceNote } from "./subscription-plan-price-note";
 import { PlanStat } from "./subscription-plan-stat";
 import { EnterpriseContactCard, ValueStrip } from "./subscription-plan-supporting";
-import { PlanCreditPill, PriceAmount, formatPlanPrice } from "./subscription-price";
+import { formatPlanPrice, PlanCreditPill, PriceAmount } from "./subscription-price";
 
 const PAID_PLAN_FEATURE_KEYS = ["premiumModels", "topUp"] as const;
 

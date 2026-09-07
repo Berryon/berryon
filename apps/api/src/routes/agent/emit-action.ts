@@ -427,7 +427,7 @@ function countSupersededArrangeTargets(
 
 function buildValidationError(
   toolName: string,
-  issues: ReadonlyArray<{ code: string; path: Array<string | number> }>,
+  issues: ReadonlyArray<{ code: string; path: PropertyKey[] }>,
 ): string {
   const details = issues
     .slice(0, 3)

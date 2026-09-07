@@ -16,7 +16,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { creditRecords, generationTasks, user } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
-import { type MockAIService, type MockR2Service, createMockServices } from "../../test/mocks";
+import { createMockServices, type MockAIService, type MockR2Service } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `bg-remove-test-user-${randomUUID()}`;
@@ -38,10 +38,7 @@ import removeBackgroundRoute from "./remove-background";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyJson = any;
 
-function createTestApp(overrides?: {
-  aiService?: MockAIService;
-  r2Service?: MockR2Service;
-}) {
+function createTestApp(overrides?: { aiService?: MockAIService; r2Service?: MockR2Service }) {
   const { aiService, r2Service } = createMockServices();
   const app = new Hono();
   app.use(

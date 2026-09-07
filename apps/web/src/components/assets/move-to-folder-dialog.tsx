@@ -1,10 +1,10 @@
-import { usePrompt } from "@/components/common/dialogs";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { useAssetFolders, useCreateFolder, useUpdateAsset } from "@/hooks/use-assets";
 import { Folder, FolderMinus, Plus } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { usePrompt } from "@/components/common/dialogs";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useAssetFolders, useCreateFolder, useUpdateAsset } from "@/hooks/use-assets";
 
 interface MoveToFolderDialogProps {
   open: boolean;

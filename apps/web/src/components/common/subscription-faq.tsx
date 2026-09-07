@@ -1,11 +1,11 @@
+import { getPlanEntitlements } from "@repo/shared";
+import { useTranslation } from "react-i18next";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { getPlanEntitlements } from "@repo/shared";
-import { useTranslation } from "react-i18next";
 
 const FAQ_KEYS = [
   "monthlyCredits",

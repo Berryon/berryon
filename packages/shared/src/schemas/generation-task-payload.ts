@@ -61,11 +61,11 @@ const notEditVideoLikeSchema = z.unknown().superRefine((value, ctx) => {
 
 const generationImageTaskPayloadSchema = notEditVideoLikeSchema.pipe(
   generateImageSchema.extend({
-    projectId: z.string().uuid().optional(),
+    projectId: z.guid().optional(),
   }),
 );
 const generationVideoTaskPayloadSchema = notEditVideoLikeSchema.pipe(generateVideoSchema);
-const legacyTaskPayloadSchema = z.record(z.unknown()).superRefine((value, ctx) => {
+const legacyTaskPayloadSchema = z.record(z.string(), z.unknown()).superRefine((value, ctx) => {
   if (hasNestedEditVideoSpecificKeys(value)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -83,7 +83,7 @@ export type GenerationTaskMarketingToolMetadata = z.infer<
 >;
 
 export const generationTaskMoodboardMetadataSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   name: z.string().min(1),
   styleSummary: z.string(),
   sourceReferenceImages: z.array(mediaReferenceSchema),
@@ -93,7 +93,7 @@ export const generationTaskMoodboardMetadataSchema = z.object({
 export type GenerationTaskMoodboardMetadata = z.infer<typeof generationTaskMoodboardMetadataSchema>;
 
 export const generationTaskAgentOriginSchema = z.object({
-  runId: z.string().uuid(),
+  runId: z.guid(),
   toolCallId: z.string().min(1).max(200),
   toolName: z.string().min(1).max(120),
 });

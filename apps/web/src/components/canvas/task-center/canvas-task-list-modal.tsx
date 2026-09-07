@@ -1,8 +1,3 @@
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { usePublishExploreWork } from "@/hooks/use-explore";
-import { getExploreWorkRoute } from "@/lib/routes";
-import { selectGenerationTasks, useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { SpinnerGapIcon, XIcon } from "@phosphor-icons/react";
 import type { PublishExploreWork } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -10,16 +5,21 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useShallow } from "zustand/react/shallow";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { usePublishExploreWork } from "@/hooks/use-explore";
+import { getExploreWorkRoute } from "@/lib/routes";
+import { selectGenerationTasks, useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { getDefaultCoverMediaId, togglePublishAsset } from "../publish-task-list-utils";
 import { type PublishDraft, PublishSettingsStep } from "./publish-settings-step";
 import type { PublishStep, TaskCenterPurpose, TaskSelectionState } from "./task-center-types";
 import {
-  TASK_CENTER_PAGE_SIZE,
   getInitialTaskSelection,
   getTaskResult,
   getTaskResults,
   getTaskSelectionForTaskClick,
   getTaskWindowState,
+  TASK_CENTER_PAGE_SIZE,
 } from "./task-center-utils";
 import { TaskFeed } from "./task-feed";
 import { TaskGroupList } from "./task-group-list";

@@ -5,12 +5,12 @@ import Anthropic from "@anthropic-ai/sdk";
 import { Model, PaddleOCRClient } from "@paddleocr/api-sdk";
 import {
   type BrandKitParseResult,
+  createRecognizedPage,
   type ExtractionInput,
   type OutputLocale,
-  type RecognizedPage,
-  createRecognizedPage,
   parseBrandKitSelection,
   prepareExtractionInput,
+  type RecognizedPage,
 } from "./brand-kit-extraction";
 
 export const MAX_BRAND_MANUAL_BYTES = 50 * 1024 * 1024;

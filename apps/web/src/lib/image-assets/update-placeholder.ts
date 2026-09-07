@@ -1,5 +1,5 @@
+import { AssetRecordType, createShapeId, type Editor, type TLShapeId } from "tldraw";
 import { i18n } from "@/i18n";
-import { AssetRecordType, type Editor, type TLShapeId, createShapeId } from "tldraw";
 import { normalizeAspectRatio } from "../aspect-ratio";
 import { writeGenerationBinding } from "../generation-binding";
 import { DEFAULT_MAX_IMAGE_SIZE, getImageDimensions } from "../image-assets-helpers";

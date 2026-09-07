@@ -1,6 +1,6 @@
+import { CheckCircle, Clock, ImageSquare, ListBullets, WarningCircle } from "@phosphor-icons/react";
 import { CdnImage } from "@/components/common/cdn-image";
 import { cn } from "@/lib/utils";
-import { CheckCircle, Clock, ImageSquare, ListBullets, WarningCircle } from "@phosphor-icons/react";
 import type { LayerAgentResult } from "./layer-agent-lab-types";
 
 function formatDuration(ms: number) {

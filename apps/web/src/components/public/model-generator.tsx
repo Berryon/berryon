@@ -1,16 +1,16 @@
+import { Sparkle, SpinnerGap } from "@phosphor-icons/react";
+import type { AIModel, AspectRatio } from "@repo/shared";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import {
-  type MarketingToolTask,
   continueMarketingToolTask,
   estimateMarketingToolImageCredits,
   generateMarketingToolImage,
   getMarketingToolTask,
+  type MarketingToolTask,
 } from "@/lib/marketing-tool-client";
 import { pollTask } from "@/lib/poll-task";
-import { Sparkle, SpinnerGap } from "@phosphor-icons/react";
-import type { AIModel, AspectRatio } from "@repo/shared";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MarketingAuthModal } from "../../../marketing/components/marketing/MarketingAuthModal";
 import { MarketingToolPromptVariables } from "../../../marketing/components/marketing/MarketingToolPromptVariables";
 import { MarketingToolResultPanel } from "../../../marketing/components/marketing/MarketingToolResultPanel";
@@ -19,7 +19,7 @@ import { useMarketingToolAnalytics } from "../../../marketing/components/marketi
 import { useMarketingToolPrompts } from "../../../marketing/components/marketing/useMarketingToolPrompts";
 import { componentCopy } from "../../../marketing/data/locales/components";
 import type { MarketingModelPage, MarketingPrompt } from "../../../marketing/data/schemas";
-import { type MarketingLocale, getLocalizedPath } from "../../../marketing/lib/i18n";
+import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i18n";
 import {
   consumePendingMarketingGeneration,
   getPrimaryImageResult,

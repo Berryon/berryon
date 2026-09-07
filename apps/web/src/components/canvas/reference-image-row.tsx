@@ -1,23 +1,16 @@
-import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
+  closestCenter,
   DndContext,
   type DragEndEvent,
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
-  closestCenter,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
 import {
-  SortableContext,
   horizontalListSortingStrategy,
+  SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
 } from "@dnd-kit/sortable";
@@ -31,6 +24,13 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
+import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { RefImage } from "./reference-image-stack";
 
 export type { RefImage } from "./reference-image-stack";

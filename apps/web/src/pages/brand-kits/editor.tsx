@@ -1,3 +1,14 @@
+import {
+  ArrowLeftIcon,
+  FilePdfIcon,
+  SpinnerGapIcon,
+  UploadSimpleIcon,
+} from "@phosphor-icons/react";
+import type { BrandBrief, BrandManualParseResponse } from "@repo/shared";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { toast } from "sonner";
 import { BrandBriefForm } from "@/components/brand-kit/brand-brief-form";
 import { AppContentShell } from "@/components/layout/app-content-shell";
 import { Button } from "@/components/ui/button";
@@ -10,18 +21,7 @@ import {
   useUpdateBrandKit,
 } from "@/hooks/use-brand-brief";
 import { applyBrandKitExtraction } from "@/lib/brand-brief";
-import { ROUTES, getBrandKitRoute, getCanvasRoute } from "@/lib/routes";
-import {
-  ArrowLeftIcon,
-  FilePdfIcon,
-  SpinnerGapIcon,
-  UploadSimpleIcon,
-} from "@phosphor-icons/react";
-import type { BrandBrief, BrandManualParseResponse } from "@repo/shared";
-import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { toast } from "sonner";
+import { getBrandKitRoute, getCanvasRoute, ROUTES } from "@/lib/routes";
 import {
   BRAND_KIT_EXAMPLE_ID,
   createBrandKitEditorBrief,

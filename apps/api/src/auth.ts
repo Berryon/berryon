@@ -6,7 +6,7 @@ import { Resend } from "resend";
 import { authAdminUserIds } from "./auth-admin-ids";
 import { db } from "./db";
 import { env } from "./env";
-import { REGISTRATION_EMAIL_DOMAIN_ERROR, getRegistrationEmailBlockReason } from "./lib/email-risk";
+import { getRegistrationEmailBlockReason, REGISTRATION_EMAIL_DOMAIN_ERROR } from "./lib/email-risk";
 
 /**
  * Build social providers config based on available environment variables

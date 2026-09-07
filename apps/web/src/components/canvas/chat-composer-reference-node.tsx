@@ -1,10 +1,10 @@
+import { SpinnerGapIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { mergeAttributes, Node as TiptapNode } from "@tiptap/core";
+import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
+import { useTranslation } from "react-i18next";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { SpinnerGapIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
-import { Node as TiptapNode, mergeAttributes } from "@tiptap/core";
-import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
-import { useTranslation } from "react-i18next";
 
 export type ComposerReferenceUploadState = "uploading" | "ready" | "failed";
 

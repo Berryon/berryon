@@ -45,7 +45,7 @@ export const adminGenerationTaskListInputSchema = z.object({
 });
 
 export const adminGenerationTaskDetailInputSchema = z.object({
-  taskId: z.string().uuid(),
+  taskId: z.guid(),
 });
 
 const adminGenerationTaskUserSchema = z.object({
@@ -61,7 +61,7 @@ const adminGenerationTaskUserSchema = z.object({
 });
 
 export const adminGenerationTaskSummarySchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   operation: z.string().min(1),
   source: generationTaskSourceSchema,
   status: generationTaskStatusSchema,
@@ -82,7 +82,7 @@ export const adminGenerationTaskSummarySchema = z.object({
 });
 
 export const adminGenerationTaskAttemptSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   number: z.number().int().positive(),
   status: z.string().min(1),
   providerRequestId: z.string().nullable(),

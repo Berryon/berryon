@@ -1,6 +1,6 @@
-import { Switch } from "@/components/ui/switch";
 import type { ImageModelConfig, ImageSize, MidjourneyOptions } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { Switch } from "@/components/ui/switch";
 
 export function getMidjourneySettingsVisibility(
   model: ImageModelConfig,

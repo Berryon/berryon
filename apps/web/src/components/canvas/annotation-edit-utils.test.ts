@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   ANNOTATION_EDIT_MODEL_IDS,
-  DEFAULT_ANNOTATION_EDIT_MODEL_ID,
   buildAnnotationEditRequest,
   compileAnnotationEditPrompt,
   createImageAnnotation,
+  DEFAULT_ANNOTATION_EDIT_MODEL_ID,
   getClosestSeedreamAspectRatio,
   getReferencedAnnotationIds,
   hasAnnotationEditInstructions,

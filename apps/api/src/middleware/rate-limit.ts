@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from "hono";
-import { type RateLimitConfig, checkRateLimit, getClientIp } from "../lib/rate-limit";
+import { checkRateLimit, getClientIp, type RateLimitConfig } from "../lib/rate-limit";
 import { errors } from "../lib/response";
 
 // Build a rate-limit middleware keyed by client IP.

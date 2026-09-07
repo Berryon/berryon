@@ -10,11 +10,11 @@ import { randomUUID } from "node:crypto";
 import {
   type AgentMessageBrandKitSegment,
   type AgentMessageSegment,
-  type BrandContext,
-  MAX_AGENT_COMPOSER_REFERENCES,
   agentComposerContentSchema,
   agentContextSchema,
   agentGenerationOverridesSchema,
+  type BrandContext,
+  MAX_AGENT_COMPOSER_REFERENCES,
   mediaReferenceSchema,
 } from "@repo/shared";
 import { and, desc, eq } from "drizzle-orm";
@@ -46,8 +46,8 @@ import type { ContextBudgetTelemetry } from "./context-budget";
 import { loadRecentGenerationTaskContext } from "./generation-task-context";
 import {
   AGENT_V2_MODELS,
-  type MastraModelConfig,
   createMastraModel,
+  type MastraModelConfig,
   resolveAgentRuntimeSelection,
 } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
@@ -74,7 +74,7 @@ const chatRequestSchema = z
     selectedSkillId: z.string().min(1).optional(),
     generationOverrides: agentGenerationOverridesSchema.optional(),
     referenceImages: z.array(mediaReferenceSchema).max(MAX_AGENT_COMPOSER_REFERENCES).optional(),
-    moodboardId: z.string().uuid().optional(),
+    moodboardId: z.guid().optional(),
     agentEngine: z.enum(["legacy", "mastra"]).optional(),
     agentV2Model: z.enum(AGENT_V2_MODELS).optional(),
   })

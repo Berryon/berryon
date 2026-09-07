@@ -3,8 +3,8 @@
  * Tests for POST /api/ai-images/upload endpoint
  */
 
-import { ERROR_CODES, MAX_UPLOAD_SIZE, getPlanEntitlements } from "@repo/shared";
 import type { ApiFailure, ApiSuccess } from "@repo/shared";
+import { ERROR_CODES, getPlanEntitlements, MAX_UPLOAD_SIZE } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +12,7 @@ import { getDb } from "../../db";
 import { aiImages } from "../../db/schema";
 import { getWorkspaceStorageUsage, incrementCanvasUpload } from "../../lib/storage-service";
 import { servicesMiddleware } from "../../middleware/services";
-import { MockR2Service, createMockServices } from "../../test/mocks";
+import { createMockServices, MockR2Service } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
 interface UploadImageResponse {

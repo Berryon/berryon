@@ -1,3 +1,9 @@
+import { CopyIcon, DotsThreeIcon, DownloadIcon, PenIcon, TrashIcon } from "@phosphor-icons/react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { stopEventPropagation, type TLShape, type TLShapeId, useEditor } from "tldraw";
 import {
   Dialog,
   DialogContent,
@@ -7,12 +13,6 @@ import {
 } from "@/components/ui/dialog";
 import { duplicateShapesWithOffset } from "@/lib/canvas-duplicate";
 import { cn } from "@/lib/utils";
-import { CopyIcon, DotsThreeIcon, DownloadIcon, PenIcon, TrashIcon } from "@phosphor-icons/react";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
-import { type TLShape, type TLShapeId, stopEventPropagation, useEditor } from "tldraw";
 
 /**
  * Wraps interactive areas inside custom shapes (buttons, inputs, selectors).

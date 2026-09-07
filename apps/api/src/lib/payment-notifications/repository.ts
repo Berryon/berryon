@@ -1,8 +1,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { db } from "../../db";
-import { paymentNotifications } from "../../db/schema";
 import type * as schema from "../../db/schema";
+import { paymentNotifications } from "../../db/schema";
 import type { PaymentNotificationInput } from "./types";
 
 export type PaymentNotificationRecord = typeof paymentNotifications.$inferSelect;

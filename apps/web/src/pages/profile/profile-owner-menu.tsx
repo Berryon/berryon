@@ -1,3 +1,6 @@
+import { CopyIcon, DotsThreeVertical, PencilSimple, SquaresFour } from "@phosphor-icons/react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -7,9 +10,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { getProfileRoute } from "@/lib/routes";
-import { CopyIcon, DotsThreeVertical, PencilSimple, SquaresFour } from "@phosphor-icons/react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 
 interface ProfileOwnerMenuProps {
   handle: string;

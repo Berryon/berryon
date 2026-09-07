@@ -1,10 +1,3 @@
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { api } from "@/lib/api";
-import { getModelDescriptionKey } from "@/lib/model-display";
-import { getModelIcon } from "@/lib/model-icons";
-import { cn } from "@/lib/utils";
-import { IMAGE_MODELS, type MediaMode, VIDEO_MODELS } from "@/stores/ai-store-constants";
-import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import {
   CaretDownIcon,
   ImageIcon,
@@ -13,18 +6,25 @@ import {
   VideoCameraIcon,
 } from "@phosphor-icons/react";
 import {
+  canUseModelWithPlan,
   type ImageModelConfig,
   type PlanTier,
-  type VideoModelConfig,
-  canUseModelWithPlan,
   quoteImageCredits,
   quoteVideoCredits,
   resolveImageOutputCount,
+  type VideoModelConfig,
 } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { api } from "@/lib/api";
+import { getModelDescriptionKey } from "@/lib/model-display";
+import { getModelIcon } from "@/lib/model-icons";
+import { cn } from "@/lib/utils";
+import { IMAGE_MODELS, type MediaMode, VIDEO_MODELS } from "@/stores/ai-store-constants";
+import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 
 const MENU_WIDTH = 320;
 const MENU_GAP = 10;

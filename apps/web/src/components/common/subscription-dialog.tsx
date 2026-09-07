@@ -1,22 +1,22 @@
+import type { BerryonSubscriptionPlan, SubscriptionBillingInterval } from "@repo/shared";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router";
+import { toast } from "sonner";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 import { useSubscriptionStore } from "@/stores/use-subscription-store";
-import type { BerryonSubscriptionPlan, SubscriptionBillingInterval } from "@repo/shared";
-import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router";
-import { toast } from "sonner";
 import { trackCheckoutEvent } from "../../../marketing/lib/marketing-analytics";
 import { PlanMatrix } from "./subscription-dialog-comparison";
 import { SubscriptionFaq } from "./subscription-faq";
 import { SubscriptionPlanChooser } from "./subscription-plan-chooser";
 import {
   DEFAULT_PRO_CAPACITY_PLAN_ID,
-  type ProCapacityPlanId,
   isProCapacityPlanId,
+  type ProCapacityPlanId,
 } from "./subscription-plan-presentation";
 
 type PaidSubscriptionPlan = BerryonSubscriptionPlan;

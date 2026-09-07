@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  type ExchangeRates,
   calculateCostBasis,
   calculatePayAsYouGoRows,
   calculateSubscriptionRows,
   convertCurrency,
+  type ExchangeRates,
 } from "./pricing-calculator";
 
 const exchangeRates: ExchangeRates = {

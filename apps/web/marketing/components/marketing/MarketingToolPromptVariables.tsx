@@ -2,10 +2,10 @@ import { useMemo, useState } from "react";
 import type { MarketingPrompt } from "../../data";
 import { extractPromptVariableDescriptors } from "../../lib/prompt-quality";
 import {
-  type PromptVariableValues,
   applyPromptVariableValues,
   createPromptVariableInputId,
   getPromptVariableDefaultValues,
+  type PromptVariableValues,
 } from "../../lib/prompt-variable-fill";
 
 type PromptVariablesCopy = {

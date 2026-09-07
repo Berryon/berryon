@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Suspense, lazy, useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { type Location, Navigate, Route, Routes, useLocation } from "react-router";
 import { Toaster } from "sonner";
 import { GoogleOneTapPrompt } from "./components/auth/google-one-tap-prompt";
@@ -13,17 +13,16 @@ import { ExternalReplaceRedirect } from "./components/routing/external-replace-r
 import { SettingsProvider } from "./components/settings/settings-context";
 import { useCanvasGestureGuard } from "./hooks/use-canvas-gesture-guard";
 import { useCaptureInviteCode } from "./hooks/use-capture-invite-code";
-import { getFeatureGuideUrl } from "./lib/feature-guide";
-import { queryClient } from "./lib/query-client";
-import { ROUTES } from "./lib/routes";
-import { useRechargeStore } from "./stores/use-recharge-store";
-import { useSubscriptionStore } from "./stores/use-subscription-store";
-
 // Layouts
 import { AppLayout } from "./layouts/app-layout";
 import { CanvasLayout } from "./layouts/canvas-layout";
 import { ContentLayout } from "./layouts/content-layout";
 import { PublicLayout } from "./layouts/public-layout";
+import { getFeatureGuideUrl } from "./lib/feature-guide";
+import { queryClient } from "./lib/query-client";
+import { ROUTES } from "./lib/routes";
+import { useRechargeStore } from "./stores/use-recharge-store";
+import { useSubscriptionStore } from "./stores/use-subscription-store";
 
 // Canvas Pages (lazy-loaded to keep tldraw out of initial bundle)
 const HomePage = lazy(() => import("./pages/home/index").then((m) => ({ default: m.HomePage })));

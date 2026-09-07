@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { ImageMeta } from "@/lib/image-assets";
 import type { TFunction } from "i18next";
 import type { TLAsset, TLAssetId, TLShape } from "tldraw";
+import type { ImageMeta } from "@/lib/image-assets";
 import {
-  type LayerItem,
   buildLayerItems,
   getLayerDisplayName,
   getLayerThumbnailUrl,
   getLayerType,
+  type LayerItem,
 } from "./layer-item-utils";
 
 // ---------------------------------------------------------------------------

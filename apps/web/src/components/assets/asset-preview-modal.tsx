@@ -1,16 +1,3 @@
-import { CdnImage } from "@/components/common/cdn-image";
-import { useConfirm, usePrompt } from "@/components/common/dialogs";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
-import { useAssetStore } from "@/stores/use-asset-store";
 import {
   CheckIcon,
   CopyIcon,
@@ -25,6 +12,19 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { CdnImage } from "@/components/common/cdn-image";
+import { useConfirm, usePrompt } from "@/components/common/dialogs";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
+import { useAssetStore } from "@/stores/use-asset-store";
 import { MoveToFolderDialog } from "./move-to-folder-dialog";
 import type { AddAssetToCanvasHandler, AssetLibraryItem, UsePromptAssetHandler } from "./types";
 

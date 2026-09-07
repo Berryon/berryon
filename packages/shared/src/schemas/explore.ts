@@ -33,14 +33,14 @@ export const listExploreCategoriesResponseSchema = z.object({
 export type ListExploreCategoriesResponse = z.infer<typeof listExploreCategoriesResponseSchema>;
 
 export const exploreWorkSummarySchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   slug: z.string().min(1),
   title: z.string(),
   description: z.string().nullable(),
   category: z.string().nullable(),
   publicCategorySlug: exploreCategorySlugSchema.nullable(),
   tags: z.array(z.string()),
-  coverAssetId: z.string().uuid().nullable(),
+  coverAssetId: z.guid().nullable(),
   coverUrl: z.string().url().nullable(),
   coverWidth: z.number().int().positive().nullable(),
   coverHeight: z.number().int().positive().nullable(),
@@ -57,7 +57,7 @@ export const exploreWorkSummarySchema = z.object({
 export type ExploreWorkSummary = z.infer<typeof exploreWorkSummarySchema>;
 
 export const exploreReferenceSummarySchema = z.object({
-  mediaId: z.string().uuid(),
+  mediaId: z.guid(),
   url: z.string().url(),
   mediaType: exploreMediaTypeSchema,
   width: z.number().int().positive().nullable(),
@@ -66,10 +66,10 @@ export const exploreReferenceSummarySchema = z.object({
 export type ExploreReferenceSummary = z.infer<typeof exploreReferenceSummarySchema>;
 
 export const exploreAssetDetailSchema = z.object({
-  id: z.string().uuid(),
-  workId: z.string().uuid(),
-  generationTaskId: z.string().uuid().nullable(),
-  mediaId: z.string().uuid(),
+  id: z.guid(),
+  workId: z.guid(),
+  generationTaskId: z.guid().nullable(),
+  mediaId: z.guid(),
   mediaType: exploreMediaTypeSchema,
   url: z.string().url(),
   width: z.number().int().positive(),
@@ -133,9 +133,9 @@ export const getProfileDetailResponseSchema = profileDetailSchema;
 export type GetProfileDetailResponse = z.infer<typeof getProfileDetailResponseSchema>;
 
 export const getExploreWorkDetailSchema = z.object({
-  workId: z.string().uuid().optional(),
+  workId: z.guid().optional(),
   slug: z.string().min(1).max(140).optional(),
-  assetId: z.string().uuid().optional(),
+  assetId: z.guid().optional(),
 });
 export type GetExploreWorkDetail = z.infer<typeof getExploreWorkDetailSchema>;
 
@@ -145,14 +145,14 @@ export const getExploreWorkDetailResponseSchema = z.object({
 export type GetExploreWorkDetailResponse = z.infer<typeof getExploreWorkDetailResponseSchema>;
 
 export const publishExploreAssetSelectionSchema = z.object({
-  taskId: z.string().uuid(),
-  mediaId: z.string().uuid(),
+  taskId: z.guid(),
+  mediaId: z.guid(),
   title: z.string().max(120).optional(),
 });
 export type PublishExploreAssetSelection = z.infer<typeof publishExploreAssetSelectionSchema>;
 
 export const publishExploreWorkSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   title: z.string().trim().min(1).max(120),
   description: z.string().trim().max(500).optional(),
   category: z.string().trim().max(80).optional(),
@@ -162,7 +162,7 @@ export const publishExploreWorkSchema = z.object({
   referencesVisibility: exploreReferencesVisibilitySchema.default("hidden"),
   remixAllowed: z.boolean().default(true),
   selectedAssets: z.array(publishExploreAssetSelectionSchema).min(1).max(24),
-  coverMediaId: z.string().uuid().optional(),
+  coverMediaId: z.guid().optional(),
 });
 export type PublishExploreWork = z.infer<typeof publishExploreWorkSchema>;
 
@@ -172,7 +172,7 @@ export const publishExploreWorkResponseSchema = z.object({
 export type PublishExploreWorkResponse = z.infer<typeof publishExploreWorkResponseSchema>;
 
 export const updateExploreWorkSchema = z.object({
-  workId: z.string().uuid(),
+  workId: z.guid(),
   title: z.string().trim().min(1).max(120).optional(),
   description: z.string().trim().max(500).nullable().optional(),
   category: z.string().trim().max(80).nullable().optional(),
@@ -181,17 +181,17 @@ export const updateExploreWorkSchema = z.object({
   promptVisibility: explorePromptVisibilitySchema.optional(),
   referencesVisibility: exploreReferencesVisibilitySchema.optional(),
   remixAllowed: z.boolean().optional(),
-  coverAssetId: z.string().uuid().nullable().optional(),
+  coverAssetId: z.guid().nullable().optional(),
 });
 export type UpdateExploreWork = z.infer<typeof updateExploreWorkSchema>;
 
 export const deleteExploreWorkSchema = z.object({
-  workId: z.string().uuid(),
+  workId: z.guid(),
 });
 export type DeleteExploreWork = z.infer<typeof deleteExploreWorkSchema>;
 
 export const listExploreProjectMediaSchema = z.object({
-  workId: z.string().uuid(),
+  workId: z.guid(),
   cursor: z.string().nullable().default(null),
   size: z.number().int().positive().max(50).default(20),
 });
@@ -199,17 +199,17 @@ export type ListExploreProjectMedia = z.infer<typeof listExploreProjectMediaSche
 
 export const updateExploreAssetsSchema = z
   .object({
-    workId: z.string().uuid(),
+    workId: z.guid(),
     selectedMedia: z
       .array(
         z.object({
-          mediaId: z.string().uuid(),
+          mediaId: z.guid(),
           title: z.string().trim().max(120).optional(),
         }),
       )
       .min(1)
       .max(24),
-    coverMediaId: z.string().uuid().optional(),
+    coverMediaId: z.guid().optional(),
   })
   .refine(
     (data) =>
@@ -220,27 +220,27 @@ export const updateExploreAssetsSchema = z
 export type UpdateExploreAssets = z.infer<typeof updateExploreAssetsSchema>;
 
 export const saveExploreWorkSchema = z.object({
-  workId: z.string().uuid(),
-  assetId: z.string().uuid().optional(),
+  workId: z.guid(),
+  assetId: z.guid().optional(),
 });
 export type SaveExploreWork = z.infer<typeof saveExploreWorkSchema>;
 
 export const saveExploreWorkResponseSchema = z.object({
   saved: z.boolean(),
   userId: z.string(),
-  workId: z.string().uuid(),
-  assetId: z.string().uuid().nullable(),
+  workId: z.guid(),
+  assetId: z.guid().nullable(),
 });
 export type SaveExploreWorkResponse = z.infer<typeof saveExploreWorkResponseSchema>;
 
 export const remixExploreAssetSchema = z.object({
-  assetId: z.string().uuid(),
+  assetId: z.guid(),
 });
 export type RemixExploreAsset = z.infer<typeof remixExploreAssetSchema>;
 
 export const remixExploreAssetResponseSchema = z.object({
-  assetId: z.string().uuid(),
-  projectId: z.string().uuid(),
+  assetId: z.guid(),
+  projectId: z.guid(),
   requestPayload: requiredUnknownSchema,
   provider: z.string(),
   providerModel: z.string(),

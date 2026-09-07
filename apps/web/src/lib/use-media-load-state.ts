@@ -1,6 +1,6 @@
-import type { ImageMeta } from "@/lib/image-assets";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type TLAssetId, type TLShapeId, useImageOrVideoAsset } from "tldraw";
+import type { ImageMeta } from "@/lib/image-assets";
 
 interface UseMediaLoadStateOptions {
   shapeId: TLShapeId;

@@ -26,6 +26,7 @@ vi.mock("../../lib/mock-session", () => ({
   })),
   isMockSessionEnabled: vi.fn().mockReturnValue(false),
 }));
+
 import marketingToolsRoute from ".";
 
 function createTestApp() {

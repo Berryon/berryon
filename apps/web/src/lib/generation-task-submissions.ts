@@ -1,6 +1,3 @@
-import { i18n } from "@/i18n";
-import { api } from "@/lib/api";
-import { generationCommandHeaders } from "@/lib/generation-command-headers";
 import type {
   ApiFailure,
   ApiSuccess,
@@ -14,6 +11,9 @@ import type {
   RemoveBackgroundImage,
   UpscaleImage,
 } from "@repo/shared";
+import { i18n } from "@/i18n";
+import { api } from "@/lib/api";
+import { generationCommandHeaders } from "@/lib/generation-command-headers";
 
 async function readTask(
   response: Response,

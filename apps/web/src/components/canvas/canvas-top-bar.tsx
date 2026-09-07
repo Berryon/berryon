@@ -1,13 +1,3 @@
-import { preloadGenerationTurnstile } from "@/components/auth/turnstile-widget";
-import { openSettingsModal } from "@/components/settings/settings-context";
-import { Button } from "@/components/ui/button";
-import { env } from "@/env";
-import { formatCount } from "@/i18n/format";
-import { api } from "@/lib/api";
-import type { BrandBindingStatus } from "@/lib/brand-brief";
-import { ROUTES } from "@/lib/routes";
-import { cn } from "@/lib/utils";
-import { AGENT_PANEL_TOP_BAR_GAP, useAgentStore } from "@/stores/use-agent-store";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -19,8 +9,8 @@ import {
 import type { BrandBrief } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import {
-  type CSSProperties,
   type ComponentProps,
+  type CSSProperties,
   useCallback,
   useEffect,
   useRef,
@@ -28,6 +18,16 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
+import { preloadGenerationTurnstile } from "@/components/auth/turnstile-widget";
+import { openSettingsModal } from "@/components/settings/settings-context";
+import { Button } from "@/components/ui/button";
+import { env } from "@/env";
+import { formatCount } from "@/i18n/format";
+import { api } from "@/lib/api";
+import type { BrandBindingStatus } from "@/lib/brand-brief";
+import { ROUTES } from "@/lib/routes";
+import { cn } from "@/lib/utils";
+import { AGENT_PANEL_TOP_BAR_GAP, useAgentStore } from "@/stores/use-agent-store";
 import { BrandKitPill } from "./brand-kit-pill";
 import { PublishModal } from "./publish-modal";
 

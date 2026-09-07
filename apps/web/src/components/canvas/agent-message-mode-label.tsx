@@ -1,6 +1,6 @@
-import type { ChatMessage } from "@/stores/use-agent-store";
 import { ImageIcon, SparkleIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
+import type { ChatMessage } from "@/stores/use-agent-store";
 
 const LABEL_KEYS = {
   agent: "chat.composerMode.agent",

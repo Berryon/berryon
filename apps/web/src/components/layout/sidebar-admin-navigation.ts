@@ -1,6 +1,6 @@
-import { ROUTES } from "@/lib/routes";
-import { ShieldCheck } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
+import { ShieldCheck } from "@phosphor-icons/react";
+import { ROUTES } from "@/lib/routes";
 
 export interface SidebarNavItem {
   title: string;

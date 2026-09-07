@@ -1,13 +1,13 @@
-import { requestCanvasSave } from "@/lib/canvas-events";
-import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
-import { createPlaceholderShape } from "@/lib/image-assets";
-import type { ImageMeta } from "@/lib/image-assets";
-import { useAIStore } from "@/stores/use-ai-store";
-import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { quoteUpscaleCredits } from "@repo/shared";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import type { Editor, TLImageShape, TLVideoShape } from "tldraw";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
+import type { ImageMeta } from "@/lib/image-assets";
+import { createPlaceholderShape } from "@/lib/image-assets";
+import { useAIStore } from "@/stores/use-ai-store";
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { DropdownOption } from "./toolbar-dropdown-button";
 
 type ToolbarShape = TLImageShape | TLVideoShape;

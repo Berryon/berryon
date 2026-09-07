@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  FAL_NANO_BANANA_2_ENDPOINT,
   buildNanoBanana2Submission,
+  FAL_NANO_BANANA_2_ENDPOINT,
   parseFalImageResult,
   parseFalQueueStatus,
   parseFalSubmissionResponse,

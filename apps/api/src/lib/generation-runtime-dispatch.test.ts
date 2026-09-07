@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  type GenerationRuntimeDispatchOptions,
   dispatchGenerationTask,
+  type GenerationRuntimeDispatchOptions,
 } from "./generation-runtime-dispatch";
 
 type DispatchableTask = Parameters<typeof dispatchGenerationTask>[0];

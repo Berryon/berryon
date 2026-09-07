@@ -1,8 +1,8 @@
-import { useAssetList } from "@/hooks/use-assets";
-import { useAssetStore } from "@/stores/use-asset-store";
 import { UploadSimple } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
+import { useAssetList } from "@/hooks/use-assets";
+import { useAssetStore } from "@/stores/use-asset-store";
 import { AssetCard } from "./asset-card";
 import type { AddAssetToCanvasHandler, UsePromptAssetHandler } from "./types";
 

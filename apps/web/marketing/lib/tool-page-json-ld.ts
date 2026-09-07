@@ -1,7 +1,7 @@
-import { type MarketingPrompt, type MarketingToolPage, getLocalizedModelPages } from "../data";
-import { type MarketingLocale, getLocalizedPath } from "./i18n";
+import { getLocalizedModelPages, type MarketingPrompt, type MarketingToolPage } from "../data";
+import { getLocalizedPath, type MarketingLocale } from "./i18n";
 import { getPromptAspectRatio } from "./marketing-tools-api";
-import { type JsonLd, createBreadcrumbJsonLd, createFaqJsonLd, getCanonicalUrl } from "./page-meta";
+import { createBreadcrumbJsonLd, createFaqJsonLd, getCanonicalUrl, type JsonLd } from "./page-meta";
 import { getLocalizedPromptDetailPath } from "./prompt-routes";
 import { appUrl, siteUrl } from "./routes";
 

@@ -1,10 +1,10 @@
+import { useTranslation } from "react-i18next";
+import { Link, Outlet } from "react-router";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { Logo } from "@/components/common/logo";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
-import { useTranslation } from "react-i18next";
-import { Link, Outlet } from "react-router";
 
 /**
  * Lightweight chrome for low-frequency content pages.

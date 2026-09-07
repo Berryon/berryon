@@ -1,3 +1,9 @@
+import { CaretDownIcon, TextAaIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
+import type { AssetType } from "@repo/shared";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { useShallow } from "zustand/react/shallow";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,12 +13,6 @@ import {
 import { useAssetList } from "@/hooks/use-assets";
 import { cn } from "@/lib/utils";
 import { useAssetStore } from "@/stores/use-asset-store";
-import { CaretDownIcon, TextAaIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
-import type { AssetType } from "@repo/shared";
-import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
-import { useShallow } from "zustand/react/shallow";
 import { AssetBulkBar } from "./asset-bulk-bar";
 import { AssetFoldersSidebar } from "./asset-folders-sidebar";
 import { AssetGrid } from "./asset-grid";

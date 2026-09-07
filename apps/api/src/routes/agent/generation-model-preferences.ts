@@ -1,4 +1,4 @@
-import { type AIModel, type VideoModel, aiModelSchema, videoModelSchema } from "@repo/shared";
+import { type AIModel, aiModelSchema, type VideoModel, videoModelSchema } from "@repo/shared";
 import { DEFAULT_VIDEO_MODEL } from "../ai-images/helpers";
 import { AGENT_AUTO_IMAGE_MODEL } from "./generation-defaults";
 import type { GenerationOverrides } from "./tool-execution";

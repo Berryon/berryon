@@ -1,13 +1,13 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
+import { IMAGE_MODEL_LIST, VIDEO_MODEL_LIST } from "@repo/shared";
 import { canvas as enCanvas } from "@/locales/en/canvas";
 import { canvas as zhCanvas } from "@/locales/zh-CN/canvas";
-import { IMAGE_MODEL_LIST, VIDEO_MODEL_LIST } from "@repo/shared";
 import {
-  IMAGE_MODEL_DISPLAY,
-  VIDEO_MODEL_DISPLAY,
   getModelDescriptionKey,
   getModelDisplayName,
+  IMAGE_MODEL_DISPLAY,
+  VIDEO_MODEL_DISPLAY,
 } from "./model-display";
 
 function getNestedValue(source: unknown, path: string): unknown {

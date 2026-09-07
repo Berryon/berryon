@@ -4,9 +4,7 @@ import type { AgentModelTool, AgentModelToolInputSchema } from "../../lib/agent-
 import { agentToolDefinitions, agentV2ToolDefinitions } from "./tool-definitions";
 
 export async function buildAgentTools(
-  options: {
-    includeV2CanvasTools?: boolean;
-  } = {},
+  options: { includeV2CanvasTools?: boolean } = {},
 ): Promise<AgentModelTool[]> {
   const definitions = options.includeV2CanvasTools
     ? [...agentToolDefinitions, ...agentV2ToolDefinitions]

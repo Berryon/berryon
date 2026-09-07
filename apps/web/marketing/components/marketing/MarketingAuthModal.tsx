@@ -1,3 +1,6 @@
+import { SignInIcon, SpinnerGapIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
+import type { FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/auth/turnstile-widget";
 import {
   Dialog,
@@ -9,9 +12,6 @@ import {
 import { env } from "@/env";
 import { ApiError, api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
-import { SignInIcon, SpinnerGapIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
-import type { FormEvent } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getResendSecondsRemaining,
   isCurrentAuthAttempt,

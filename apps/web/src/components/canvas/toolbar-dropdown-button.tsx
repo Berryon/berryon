@@ -1,6 +1,6 @@
-import { cn } from "@/lib/utils";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 
 export interface DropdownOption<T extends string> {
   value: T;

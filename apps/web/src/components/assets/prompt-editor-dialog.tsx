@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Dialog,
   DialogContent,
@@ -6,8 +8,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useCreatePromptAsset } from "@/hooks/use-assets";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
 
 interface PromptEditorDialogProps {
   open: boolean;

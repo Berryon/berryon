@@ -24,7 +24,7 @@ export const promptSchema = z.object({
   thumbnail: z.string(),
   aspectRatio: z.string().default("4 / 5"),
   prompt: z.string(),
-  suggestedParams: z.record(z.unknown()).default({}),
+  suggestedParams: z.record(z.string(), z.unknown()).default({}),
   featured: z.boolean().default(false),
 });
 

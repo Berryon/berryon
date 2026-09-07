@@ -1,3 +1,7 @@
+import { CheckCircle, Gift, LinkSimple, ShieldCheck, Users } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CardDescription, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -5,10 +9,6 @@ import { Label } from "@/components/ui/label";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { rewardPolicyI18nValues } from "@/lib/reward-policy-i18n";
-import { CheckCircle, Gift, LinkSimple, ShieldCheck, Users } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 
 export function ReferralTab() {
   const { t, i18n } = useTranslation("settings");

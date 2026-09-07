@@ -1,3 +1,14 @@
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CheckIcon,
+  SpinnerGapIcon,
+  StarIcon,
+} from "@phosphor-icons/react";
+import type { ExploreMediaType, ExploreWorkSummary } from "@repo/shared";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,19 +22,8 @@ import {
 import { useExploreProjectMedia, useUpdateExploreAssets } from "@/hooks/use-explore";
 import { cn } from "@/lib/utils";
 import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  CheckIcon,
-  SpinnerGapIcon,
-  StarIcon,
-} from "@phosphor-icons/react";
-import type { ExploreMediaType, ExploreWorkSummary } from "@repo/shared";
-import { useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
-import {
-  type ExploreMediaSelectionItem,
   createExploreMediaSelection,
+  type ExploreMediaSelectionItem,
   getExploreCoverMediaId,
   isExploreMediaSelected,
   moveExploreSelectedMedia,

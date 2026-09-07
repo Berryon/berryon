@@ -1,11 +1,3 @@
-import { useConfirm } from "@/components/common/dialogs";
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
-import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { useTaskCancellable } from "@/hooks/use-task-cancellable";
-import type { PlacedBox } from "@/lib/image-assets";
-import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
   ArrowClockwiseIcon,
   DownloadSimpleIcon,
@@ -23,6 +15,14 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
+import { useConfirm } from "@/components/common/dialogs";
+import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useTaskCancellable } from "@/hooks/use-task-cancellable";
+import type { PlacedBox } from "@/lib/image-assets";
+import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
   getGenerationTaskModelDisplay,
   getGenerationTaskRawPrompt,

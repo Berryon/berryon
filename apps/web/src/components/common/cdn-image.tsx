@@ -1,4 +1,4 @@
-import { type ImgHTMLAttributes, forwardRef } from "react";
+import { forwardRef, type ImgHTMLAttributes } from "react";
 
 export type CdnImageProps = Omit<ImgHTMLAttributes<HTMLImageElement>, "crossOrigin">;
 

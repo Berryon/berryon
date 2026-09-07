@@ -5,8 +5,8 @@ import type {
 } from "openai/resources/responses/responses";
 import { describe, expect, it } from "vitest";
 import {
-  type OpenAIResponsesClient,
   createOpenAIResponsesAdapter,
+  type OpenAIResponsesClient,
 } from "./openai-responses-adapter";
 import type { AgentModelSessionRequest, AgentModelTurn } from "./types";
 

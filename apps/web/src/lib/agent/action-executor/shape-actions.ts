@@ -2,10 +2,10 @@
  * Basic canvas shape manipulation actions
  */
 
+import type { createShapeId, Editor } from "tldraw";
 import { getFittedScriptHeight } from "@/components/canvas/script-auto-height";
 import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
-import type { Editor, createShapeId } from "tldraw";
 
 const AGENT_MOVE_VIEWPORT_INSET = 96;
 

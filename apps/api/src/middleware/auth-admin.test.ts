@@ -1,5 +1,5 @@
-import { Hono } from "hono";
 import type { MiddlewareHandler } from "hono";
+import { Hono } from "hono";
 import { afterEach, describe, expect, it } from "vitest";
 import { authAdminUserIds } from "../auth-admin-ids";
 

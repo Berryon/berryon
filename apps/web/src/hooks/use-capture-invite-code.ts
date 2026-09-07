@@ -1,5 +1,5 @@
-import { api } from "@/lib/api";
 import { useEffect } from "react";
+import { api } from "@/lib/api";
 
 /**
  * Reads `?ref=CODE` from the current URL, stores it server-side as registration

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  FAL_ORDINARY_IMAGE_MODEL_CONFIGS,
   buildFalOrdinaryImageSubmission,
+  FAL_ORDINARY_IMAGE_MODEL_CONFIGS,
   getFalOrdinaryImageEditEndpoint,
   getFalOrdinaryImageEndpoint,
   parseFalOrdinaryImageQueueStatus,

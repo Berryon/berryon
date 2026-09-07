@@ -1,10 +1,10 @@
+import type { GenerationTaskSummary } from "@repo/shared";
 import {
   type AIModel,
   type AspectRatio,
   getDefaultGptImage2Dimensions,
   quoteImageCredits,
 } from "@repo/shared";
-import type { GenerationTaskSummary } from "@repo/shared";
 import type { MarketingPrompt } from "../data";
 
 export type MarketingToolTaskSummary = Omit<GenerationTaskSummary, "requestPayload"> & {

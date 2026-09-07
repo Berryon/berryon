@@ -1,3 +1,8 @@
+import { SpinnerGapIcon } from "@phosphor-icons/react";
+import type { BrandBrief } from "@repo/shared";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { BrandBriefForm } from "@/components/brand-kit/brand-brief-form";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,11 +15,6 @@ import {
 } from "@/components/ui/sheet";
 import { useUpdateBrandKit } from "@/hooks/use-brand-brief";
 import { prepareBrandKitContent } from "@/pages/brand-kits/model";
-import { SpinnerGapIcon } from "@phosphor-icons/react";
-import type { BrandBrief } from "@repo/shared";
-import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 
 interface BrandKitDrawerProps {
   brief: BrandBrief;

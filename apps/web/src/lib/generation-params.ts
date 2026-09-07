@@ -1,3 +1,13 @@
+import type {
+  AspectRatio,
+  ImageQuality,
+  ImageSize,
+  MidjourneyOptions,
+  VideoAspectRatio,
+  VideoInputMode,
+  VideoResolution,
+} from "@repo/shared";
+import { resolveImageOutputCount, validateGptImage2Dimensions } from "@repo/shared";
 import {
   DEFAULT_GPT2_HEIGHT,
   DEFAULT_GPT2_WIDTH,
@@ -11,16 +21,6 @@ import {
   type MediaMode,
   type VideoModelOption,
 } from "@/stores/ai-store-constants";
-import type {
-  AspectRatio,
-  ImageQuality,
-  ImageSize,
-  MidjourneyOptions,
-  VideoAspectRatio,
-  VideoInputMode,
-  VideoResolution,
-} from "@repo/shared";
-import { resolveImageOutputCount, validateGptImage2Dimensions } from "@repo/shared";
 
 export const DEFAULT_MIDJOURNEY_OPTIONS: MidjourneyOptions = {
   hd: false,

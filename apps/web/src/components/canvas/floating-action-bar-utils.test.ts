@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getImageModelConfig } from "@repo/shared";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import type { ImageMeta } from "@/lib/image-assets";
 import {
@@ -12,7 +13,6 @@ import {
   DEFAULT_VIDEO_MODEL,
   DEFAULT_VIDEO_RESOLUTION,
 } from "@/stores/ai-store-constants";
-import { getImageModelConfig } from "@repo/shared";
 import {
   clampImageParamsForModel,
   deriveInitialParams,

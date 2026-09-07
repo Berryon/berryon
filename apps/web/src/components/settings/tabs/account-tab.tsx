@@ -1,3 +1,9 @@
+import { CheckCircle, User, XCircle } from "@phosphor-icons/react";
+import { profileHandleSchema, type UpdatePublicProfile } from "@repo/shared";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { PlanBadge } from "@/components/layout/plan-badge";
 import { Button } from "@/components/ui/button";
 import { CardDescription, CardTitle } from "@/components/ui/card";
@@ -14,12 +20,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useUpdateProfile } from "@/hooks/use-profile";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
-import { CheckCircle, User, XCircle } from "@phosphor-icons/react";
-import { type UpdatePublicProfile, profileHandleSchema } from "@repo/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { isValidProfileWebsiteInput } from "./account-profile-validation";
 
 export function AccountTab() {

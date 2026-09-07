@@ -22,8 +22,10 @@ import type {
   GenerateVideoResult,
   RemoveBackgroundParams,
   RemoveBackgroundResult,
+  UpscaleImageParams,
+  UpscaleImageResult,
 } from "./generation-types";
-import type { UpscaleImageParams, UpscaleImageResult } from "./generation-types";
+
 export { expandFalImage } from "./fal-expand-image";
 
 let falInitialized = false;

@@ -4,12 +4,12 @@
  * Double-click to edit the name inline.
  */
 
-import { getModelDisplayName } from "@/lib/model-display";
-import { getModelIcon } from "@/lib/model-icons";
 import { ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TLShapeId } from "tldraw";
 import { useEditor, useValue } from "tldraw";
+import { getModelDisplayName } from "@/lib/model-display";
+import { getModelIcon } from "@/lib/model-icons";
 
 interface MediaLabelProps {
   shapeId: TLShapeId;
@@ -24,7 +24,6 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
   const normalizedModelId = modelId?.trim();
   const modelLabel = normalizedModelId ? getModelDisplayName(normalizedModelId) : modelName?.trim();
   const ModelIcon = normalizedModelId ? getModelIcon(normalizedModelId).Mono : null;
-  if (!name && !modelLabel && !onRename) return null;
 
   const editor = useEditor();
   const Icon = type === "video" ? VideoCameraIcon : ImageIcon;
@@ -89,6 +88,8 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
     },
     [onRename],
   );
+
+  if (!name && !modelLabel && !onRename) return null;
 
   if (editing) {
     return (

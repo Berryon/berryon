@@ -1,5 +1,5 @@
-import { cn } from "@/lib/utils";
 import type { PlanTier } from "@repo/shared";
+import { cn } from "@/lib/utils";
 
 interface PlanBadgeProps {
   tier: PlanTier;

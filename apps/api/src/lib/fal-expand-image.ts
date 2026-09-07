@@ -5,9 +5,9 @@ import {
   DEFAULT_EXPAND_MODEL_ID,
   type ExpandMargins,
   type ExpandModelId,
-  LEGACY_EXPAND_MODEL_ID,
   getDefaultExpandModelId,
   isExpandModelId,
+  LEGACY_EXPAND_MODEL_ID,
 } from "./expand-model";
 import { downloadFalFile, withRetry } from "./fal-ai-utils";
 import type { ExpandImageParams, GenerateImageResult } from "./generation-types";

@@ -1,11 +1,11 @@
-import { CdnImage } from "@/components/common/cdn-image";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ApiError } from "@/lib/api";
 import { CheckCircle, Play, SpinnerGap, Stack, WarningCircle } from "@phosphor-icons/react";
 import type { EditTextLabPrepareResponse, EditTextLabSample } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CdnImage } from "@/components/common/cdn-image";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ApiError } from "@/lib/api";
 import { prepareEditTextLab, recognizeEditTextLab, runEditTextLab } from "./edit-text-lab-api";
 import { EditTextLabInspector } from "./edit-text-lab-inspector";
 import { EditTextLabRegions } from "./edit-text-lab-regions";
@@ -26,9 +26,9 @@ import {
 } from "./edit-text-lab-storage";
 import type { EditTextLabSampleId, EditTextLabState } from "./edit-text-lab-types";
 import {
-  type EditTextLabSampleWorkbench,
   claimAutomaticRecognition,
   createManualEditTextRegion,
+  type EditTextLabSampleWorkbench,
   isEditTextLabRunReady,
   makeEditTextLabWorkbench,
   runEditTextLabBatch,

@@ -122,9 +122,8 @@ export const api = hcWithType(env.VITE_API_URL, {
  * Since our API always returns { success: true, data: T } for success responses,
  * this extracts T from ApiSuccess<T>.
  */
-export type ExtractData<T> = Extract<T, ApiSuccess<unknown>> extends ApiSuccess<infer D>
-  ? D
-  : never;
+export type ExtractData<T> =
+  Extract<T, ApiSuccess<unknown>> extends ApiSuccess<infer D> ? D : never;
 
 type JsonResponse = {
   json: () => Promise<unknown>;

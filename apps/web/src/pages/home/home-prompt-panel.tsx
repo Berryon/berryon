@@ -1,19 +1,3 @@
-import { MediaModeSelect } from "@/components/canvas/media-mode-select";
-import { ModelSelect } from "@/components/canvas/model-select";
-import {
-  MAX_VISIBLE_REFERENCE_STACK_ITEMS,
-  type RefImage,
-  ReferenceImageStack,
-} from "@/components/canvas/reference-image-stack";
-import { SettingsPanel } from "@/components/canvas/settings-panel";
-import {
-  type GenerationParams,
-  clampImageParamsForModel,
-  clampVideoParamsForModel,
-  getGenerationSettingsSummary,
-  getVideoRequestResolution,
-} from "@/lib/generation-params";
-import { ROUTES } from "@/lib/routes";
 import {
   ArrowRightIcon,
   ArrowUp,
@@ -27,16 +11,32 @@ import {
   type AspectRatio,
   type ImageQuality,
   type ImageSize,
-  type VideoAspectRatio,
-  type VideoResolution,
   quoteImageCredits,
   quoteVideoCredits,
+  type VideoAspectRatio,
+  type VideoResolution,
 } from "@repo/shared";
 import { motion } from "framer-motion";
 import type { Dispatch, DragEvent, SetStateAction } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { MediaModeSelect } from "@/components/canvas/media-mode-select";
+import { ModelSelect } from "@/components/canvas/model-select";
+import {
+  MAX_VISIBLE_REFERENCE_STACK_ITEMS,
+  ReferenceImageStack,
+  type RefImage,
+} from "@/components/canvas/reference-image-stack";
+import { SettingsPanel } from "@/components/canvas/settings-panel";
+import {
+  clampImageParamsForModel,
+  clampVideoParamsForModel,
+  type GenerationParams,
+  getGenerationSettingsSummary,
+  getVideoRequestResolution,
+} from "@/lib/generation-params";
+import { ROUTES } from "@/lib/routes";
 import { isHomePromptDimensionsInvalid } from "./home-prompt-panel-utils";
 
 interface HomePromptPanelProps {

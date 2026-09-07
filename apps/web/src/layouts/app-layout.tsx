@@ -1,7 +1,7 @@
-import { useSession } from "@/lib/auth-client";
-import { ROUTES } from "@/lib/routes";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation } from "react-router";
+import { useSession } from "@/lib/auth-client";
+import { ROUTES } from "@/lib/routes";
 import { AppFrame } from "./app-frame";
 
 export function AppLayout() {

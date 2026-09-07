@@ -1,3 +1,6 @@
+import { CaretDown } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router";
 import { PublicAccountMenu } from "@/components/layout/public-account-menu";
 import {
   DropdownMenu,
@@ -13,19 +16,16 @@ import {
   getPublicRouteLocales,
 } from "@/lib/public-locale";
 import { ROUTES } from "@/lib/routes";
-import { CaretDown } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router";
 import { MarketingLanguageSelect } from "../../../marketing/components/marketing/MarketingLanguageSelect";
 import { getMainNavigation } from "../../../marketing/data";
 import { commonCopy } from "../../../marketing/data/locales/common";
 import {
-  LOCALE_PREFERENCE_COOKIE_NAME,
-  LOCALE_PREFERENCE_STORAGE_KEY,
-  type MarketingLocale,
   getLocalizedPath,
   isMarketingLocale,
+  LOCALE_PREFERENCE_COOKIE_NAME,
+  LOCALE_PREFERENCE_STORAGE_KEY,
   localeLabels,
+  type MarketingLocale,
   resolveLocaleFromLanguageTags,
   stripLocaleFromPath,
 } from "../../../marketing/lib/i18n";

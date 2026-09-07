@@ -1,11 +1,11 @@
-import { useAgentStore } from "@/stores/use-agent-store";
 import {
   type ActionStatus,
   type AgentAction,
   agentMessageBrandKitSegmentSchema,
 } from "@repo/shared";
 import type { Editor } from "tldraw";
-import { type CanvasContext, buildCanvasContext } from "./serialize-shapes";
+import { useAgentStore } from "@/stores/use-agent-store";
+import { buildCanvasContext, type CanvasContext } from "./serialize-shapes";
 
 const GENERATION_ACTION_STATUS_TYPES = new Set([
   "generate_image",

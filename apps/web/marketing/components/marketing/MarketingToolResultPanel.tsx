@@ -1,10 +1,10 @@
-import { CdnImage } from "@/components/common/cdn-image";
 import {
   ArrowRightIcon,
   ImageSquareIcon,
   SpinnerGapIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
+import { CdnImage } from "@/components/common/cdn-image";
 import type { MarketingToolTaskSummary } from "../../lib/marketing-tools-api";
 import { getLocalizedTaskStatusLabel } from "./marketing-tool-runner-helpers";
 import type { MarketingToolRunnerCopy } from "./marketing-tool-runner-types";

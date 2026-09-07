@@ -1,10 +1,9 @@
-import { serve } from "@hono/node-server";
 import type { ServerType } from "@hono/node-server";
+import { serve } from "@hono/node-server";
 import { sentry } from "@sentry/hono/node";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { getCookie } from "hono/cookie";
-import { cors } from "hono/cors";
 import { auth } from "./auth";
 import { initializeAuthAdminUserIds } from "./auth-admin-ids";
 import { checkDatabaseHealth, closeDatabase } from "./db";
@@ -14,10 +13,11 @@ import { cleanupAbandonedMediaUploads } from "./lib/media-upload-cleanup";
 import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT, getClientIp } from "./lib/rate-limit";
 import { errors } from "./lib/response";
 import {
-  SIGNUP_REWARD_EVENT_COOKIE,
   consumeValidPendingSignupRewardEvent,
+  SIGNUP_REWARD_EVENT_COOKIE,
 } from "./lib/reward-event-service";
 import { createAuthAdminGuard } from "./middleware/auth-admin";
+import { createCorsMiddleware } from "./middleware/cors";
 import { requireGenerationClearance } from "./middleware/generation-clearance";
 import { rejectBlockedIp } from "./middleware/ip-block";
 import { ipRateLimit } from "./middleware/rate-limit";
@@ -46,7 +46,7 @@ import referralRoute from "./routes/referral";
 import signupRewardsRoute from "./routes/signup-rewards";
 import userRoute from "./routes/user";
 import webhooksRoute from "./routes/webhooks";
-import { Sentry, isSentryConfigured } from "./sentry";
+import { isSentryConfigured, Sentry } from "./sentry";
 
 // Configure HTTP proxy for Node.js fetch (useful for local development).
 // Runs here, not at file top, so the proxy env vars are read only after
@@ -69,20 +69,6 @@ if (proxyUrl) {
       appLogger.warn("failed to configure http proxy: undici not available");
     });
 }
-
-// CORS configuration - supports both development and production
-const getAllowedOrigins = () => {
-  if (env.NODE_ENV === "production") {
-    const frontendUrl = env.FRONTEND_URL;
-    const marketingUrl = env.MARKETING_URL;
-    return [frontendUrl, marketingUrl].filter((origin): origin is string => Boolean(origin));
-  }
-  // Development: all localhost origins are accepted by the broad check
-  // in the cors() middleware below (origin.includes("localhost")).
-  // This covers both traditional ports (localhost:5174) and portless
-  // domains (*.localhost, e.g. berryon.localhost).
-  return [];
-};
 
 /**
  * Base Hono app with middleware
@@ -115,22 +101,7 @@ baseApp.use("*", requestLogging());
 // Unauthenticated and authenticated traffic both pass through this.
 baseApp.use("*", ipRateLimit("global", GLOBAL_IP_LIMIT));
 
-baseApp.use(
-  "*",
-  cors({
-    origin: (origin) => {
-      // Allow requests with no origin (like mobile apps or Postman)
-      if (!origin) return origin;
-
-      if (origin.includes("localhost") || origin.includes("127.0.0.1")) return origin;
-
-      const allowedOrigins = getAllowedOrigins();
-      // Return the origin if it's allowed, otherwise return null
-      return allowedOrigins.includes(origin) ? origin : null;
-    },
-    credentials: true,
-  }),
-);
+baseApp.use("*", createCorsMiddleware(env));
 
 baseApp.use("/api/*", rejectBlockedIp);
 

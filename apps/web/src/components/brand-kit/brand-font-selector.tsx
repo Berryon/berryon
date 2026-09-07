@@ -1,12 +1,4 @@
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { loadBrandFont } from "@/lib/brand-fonts";
-import {
   type BrandFont,
   type BrandFontId,
   getBrandFont,
@@ -14,6 +6,14 @@ import {
 } from "@repo/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { loadBrandFont } from "@/lib/brand-fonts";
 
 const NO_FONT = "__none";
 

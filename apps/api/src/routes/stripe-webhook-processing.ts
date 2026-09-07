@@ -1,30 +1,32 @@
 import {
-  type SubscriptionBillingInterval,
-  type SubscriptionStatus,
   getPlanEntitlements,
   isPaidPlanTier,
+  type SubscriptionBillingInterval,
+  type SubscriptionStatus,
 } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db } from "../db";
 import { user } from "../db/schema";
-import { ensureSubscriptionAllowance } from "../lib/credits-service";
 import type { CreditExecutor } from "../lib/credits-service";
+import { ensureSubscriptionAllowance } from "../lib/credits-service";
 import {
+  enqueueStripePaymentNotification,
   type PaymentNotificationAfterCommit,
   type StripePaymentNotificationContext,
-  enqueueStripePaymentNotification,
 } from "../lib/payment-notifications/enqueue";
 import { getStripe } from "../lib/stripe";
 import { getSubscriptionPlanByStripePriceId } from "../lib/stripe-subscription-prices";
+
 export {
   processPaidCheckoutSession,
   processSubscriptionCheckoutSession,
 } from "./stripe-checkout-processing";
+
 import {
-  type StripeSubscriptionRetriever,
   getInvoiceSubscriptionReference,
   resolveInvoiceSubscription,
+  type StripeSubscriptionRetriever,
 } from "./stripe-invoice-subscriptions";
 
 type SubscriptionProcessResult =

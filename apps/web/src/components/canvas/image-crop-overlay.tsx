@@ -1,18 +1,18 @@
-import { CdnImage } from "@/components/common/cdn-image";
-import type { ImageMeta } from "@/lib/image-assets";
-import { applyImageCrop } from "@/lib/image-crop-handler";
-import {
-  type CropHandle,
-  DEFAULT_CROP_RECT,
-  type NormalizedCropRect,
-  applyCropHandleDrag,
-  clampCropRect,
-} from "@/lib/image-crop-utils";
 import { CheckIcon, SpinnerGapIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
+import { CdnImage } from "@/components/common/cdn-image";
+import type { ImageMeta } from "@/lib/image-assets";
+import { applyImageCrop } from "@/lib/image-crop-handler";
+import {
+  applyCropHandleDrag,
+  type CropHandle,
+  clampCropRect,
+  DEFAULT_CROP_RECT,
+  type NormalizedCropRect,
+} from "@/lib/image-crop-utils";
 
 interface ScreenBounds {
   x: number;

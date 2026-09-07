@@ -1,7 +1,3 @@
-import { i18n } from "@/i18n";
-import { api } from "@/lib/api";
-import { uploadErrorMessage } from "@/lib/upload-error-message";
-import { cn } from "@/lib/utils";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
 import {
   ALLOWED_ASSET_MEDIA_TYPES,
@@ -12,6 +8,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type DragEventHandler, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { i18n } from "@/i18n";
+import { api } from "@/lib/api";
+import { uploadErrorMessage } from "@/lib/upload-error-message";
+import { cn } from "@/lib/utils";
 
 type UploadedAsset = {
   id: string;

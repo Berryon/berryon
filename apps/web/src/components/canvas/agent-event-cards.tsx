@@ -1,5 +1,3 @@
-import { CdnImage } from "@/components/common/cdn-image";
-import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
 import {
   CheckCircleIcon,
   CircleNotchIcon,
@@ -17,6 +15,8 @@ import type {
   AgentToolStatusEvent,
 } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { CdnImage } from "@/components/common/cdn-image";
+import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
 import { type AgentEventDisplayItem, getAgentEventDisplayItems } from "./agent-event-display";
 import { AgentGenerationLimitNotice } from "./agent-generation-limit-notice";
 

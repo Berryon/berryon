@@ -1,3 +1,15 @@
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+  PlusIcon,
+  UploadSimpleIcon,
+} from "@phosphor-icons/react";
+import type { BrandBrief, BrandManualParseResponse } from "@repo/shared";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useNavigate, useParams } from "react-router";
+import { toast } from "sonner";
 import { BrandBriefForm } from "@/components/brand-kit/brand-brief-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,18 +29,6 @@ import {
   normalizeBrandBrief,
 } from "@/lib/brand-brief";
 import { getCanvasRoute } from "@/lib/routes";
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  CheckCircleIcon,
-  PlusIcon,
-  UploadSimpleIcon,
-} from "@phosphor-icons/react";
-import type { BrandBrief, BrandManualParseResponse } from "@repo/shared";
-import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useNavigate, useParams } from "react-router";
-import { toast } from "sonner";
 
 function toEditableBrief(brief: BrandBrief | null, projectId: string) {
   return brief ?? createDraftBrandBrief(projectId);

@@ -1,13 +1,14 @@
 import type {
+  AIModel,
   AspectRatio,
   ImageQuality,
   ImageSize,
   MidjourneyOptions,
   VideoAspectRatio,
+  VideoModel,
   VideoResolution,
 } from "@repo/shared";
 import { getImageModelConfig, getVideoModelConfig } from "@repo/shared";
-import type { AIModel, VideoModel } from "@repo/shared";
 
 /**
  * Per-project persisted preferences for direct image/video generation.

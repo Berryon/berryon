@@ -1,9 +1,9 @@
-import type { ImageMeta } from "@/lib/image-assets";
-import { type UploadTask, useAIStore } from "@/stores/use-ai-store";
 import { CircleNotchIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
+import type { ImageMeta } from "@/lib/image-assets";
+import { type UploadTask, useAIStore } from "@/stores/use-ai-store";
 
 interface UploadingShapeInfo {
   id: string;

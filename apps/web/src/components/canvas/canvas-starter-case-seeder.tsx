@@ -1,10 +1,10 @@
+import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { type Editor, useEditor } from "tldraw";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { type CanvasStarterBlock, getCanvasStarterCase } from "@/lib/canvas-starter-cases";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { STICKY_NOTE_SHAPE_TYPE } from "@/lib/shapes/sticky-note/sticky-note-types";
-import { useEffect, useRef } from "react";
-import { useTranslation } from "react-i18next";
-import { type Editor, useEditor } from "tldraw";
 
 interface CanvasStarterCaseSeederProps {
   starterCaseId?: string | null;

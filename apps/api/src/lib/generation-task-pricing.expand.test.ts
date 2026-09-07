@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  type SubmitGenerationRequest,
   getCreditsToReserve,
   getProviderModel,
+  type SubmitGenerationRequest,
 } from "./generation-task-pricing";
 
 const expandRequest: SubmitGenerationRequest = {

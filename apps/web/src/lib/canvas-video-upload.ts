@@ -16,15 +16,15 @@
  * FloatingToolbar while the upload is in flight — same contract as images.
  */
 
+import { MAX_VIDEO_UPLOAD_SIZE } from "@repo/shared";
+import type { Editor, TLAssetId, TLShapeId, VecLike } from "tldraw";
+import { AssetRecordType, createShapeId } from "tldraw";
 import { i18n } from "@/i18n";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { fitPlacedSize } from "@/lib/canvas-upload-handler";
 import { type ImageMeta, sanitizeMeta } from "@/lib/image-assets";
 import { MAX_CONCURRENT_UPLOADS, type UploadTask } from "@/stores/upload-slice";
 import { useAIStore } from "@/stores/use-ai-store";
-import { MAX_VIDEO_UPLOAD_SIZE } from "@repo/shared";
-import type { Editor, TLAssetId, TLShapeId, VecLike } from "tldraw";
-import { AssetRecordType, createShapeId } from "tldraw";
 
 export const ALLOWED_VIDEO_MIME = new Set<string>([
   "video/mp4",

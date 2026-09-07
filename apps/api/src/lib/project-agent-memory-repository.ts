@@ -8,8 +8,8 @@ import {
   projectAgentMemoryContentSchema,
 } from "../db/schema-project-agent-memories";
 
-export { projectAgentMemoryContentSchema };
 export type { ProjectAgentMemoryContent };
+export { projectAgentMemoryContentSchema };
 
 type Database = PostgresJsDatabase<typeof schema>;
 

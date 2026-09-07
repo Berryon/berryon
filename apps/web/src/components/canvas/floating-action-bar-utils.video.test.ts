@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { VIDEO_ASPECT_RATIOS } from "@/stores/ai-store-constants";
 import { getVideoModelConfig } from "@repo/shared";
+import { VIDEO_ASPECT_RATIOS } from "@/stores/ai-store-constants";
 import { clampVideoParamsForModel } from "./floating-action-bar-utils";
 
 test("clampVideoParamsForModel: preserves supported Happy Horse resolution", () => {

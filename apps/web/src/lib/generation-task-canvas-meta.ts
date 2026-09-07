@@ -1,5 +1,8 @@
 import {
   type AIModel,
+  extractImageTaskPayload,
+  extractVideoTaskPayload,
+  findToolModel,
   type GenerationTaskMoodboardMetadata,
   type GenerationTaskResult,
   type GenerationTaskSummary,
@@ -7,9 +10,6 @@ import {
   type MidjourneyOptions,
   VIDEO_MODEL_REGISTRY,
   type VideoModel,
-  extractImageTaskPayload,
-  extractVideoTaskPayload,
-  findToolModel,
 } from "@repo/shared";
 import { normalizeAspectRatio } from "./aspect-ratio";
 import { writeGenerationBinding } from "./generation-binding";

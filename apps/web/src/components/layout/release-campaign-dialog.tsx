@@ -1,18 +1,18 @@
+import { GiftIcon, XIcon } from "@phosphor-icons/react";
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useSession } from "@/lib/auth-client";
 import {
   ACTIVE_RELEASE_CAMPAIGN,
-  RELEASE_CAMPAIGN_PRESENT_DELAY_MS,
   getReleaseCampaignStorage,
   isReleaseCampaignContentReady,
   markReleaseCampaignSeen,
+  RELEASE_CAMPAIGN_PRESENT_DELAY_MS,
   shouldDismissReleaseCampaignAfterStorageChange,
   shouldShowReleaseCampaign,
 } from "@/lib/release-campaign";
-import { GiftIcon, XIcon } from "@phosphor-icons/react";
-import { useCallback, useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { LayerizeHeroCarousel } from "./layerize-hero-carousel";
 
 const RELEASE_STEPS = ["discover", "edit", "free"] as const;

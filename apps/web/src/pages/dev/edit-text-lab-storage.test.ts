@@ -7,9 +7,9 @@ import {
   createSkippedAttempt,
 } from "./edit-text-lab-state";
 import {
-  EDIT_TEXT_LAB_STORAGE_KEY,
   clearEditTextLabSession,
   deserializeEditTextLabState,
+  EDIT_TEXT_LAB_STORAGE_KEY,
   loadEditTextLabState,
   saveEditTextLabState,
 } from "./edit-text-lab-storage";

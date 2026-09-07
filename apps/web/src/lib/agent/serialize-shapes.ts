@@ -1,8 +1,8 @@
 import {
   type AgentContext,
   type AgentContextShape,
-  MAX_AGENT_CONTEXT_PROP_STRING_VALUE,
   agentContextSchema,
+  MAX_AGENT_CONTEXT_PROP_STRING_VALUE,
   mediaReferenceSchema,
 } from "@repo/shared";
 import type { Editor } from "tldraw";

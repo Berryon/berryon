@@ -1,9 +1,9 @@
-import { Button } from "@/components/ui/button";
-import { ROUTES } from "@/lib/routes";
 import { House } from "@phosphor-icons/react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { Button } from "@/components/ui/button";
+import { ROUTES } from "@/lib/routes";
 
 export function NotFoundPage() {
   const { t } = useTranslation(["common", "public"]);

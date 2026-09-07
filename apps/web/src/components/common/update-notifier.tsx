@@ -1,3 +1,7 @@
+import { Info, X } from "@phosphor-icons/react";
+import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import {
   APP_VERSION,
   APP_VERSION_CHECK_INTERVAL_MS,
@@ -6,10 +10,6 @@ import {
   hasNewAppVersion,
   shouldCheckAppVersion,
 } from "@/lib/app-version";
-import { Info, X } from "@phosphor-icons/react";
-import { useEffect, useRef } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 
 const UPDATE_TOAST_ID = "app-update-available";
 

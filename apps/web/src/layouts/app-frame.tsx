@@ -1,10 +1,10 @@
+import { type ReactNode, useState } from "react";
+import { Outlet } from "react-router";
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 import { cn } from "@/lib/utils";
-import { type ReactNode, useState } from "react";
-import { Outlet } from "react-router";
 
 interface AppFrameProps {
   children?: ReactNode;

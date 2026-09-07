@@ -1,5 +1,5 @@
-import type { ImageMeta } from "@/lib/image-assets";
 import type { Editor, TLImageShape } from "tldraw";
+import type { ImageMeta } from "@/lib/image-assets";
 
 export type ExpandRatioPreset =
   | "original"

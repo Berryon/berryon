@@ -1,8 +1,8 @@
-import type { ImageMeta } from "@/lib/image-assets";
-import { useMediaLoadState } from "@/lib/use-media-load-state";
 import { PlayIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { type TLVideoShape, useIsEditing } from "tldraw";
+import type { ImageMeta } from "@/lib/image-assets";
+import { useMediaLoadState } from "@/lib/use-media-load-state";
 import { MediaPlaceholder } from "./media-placeholder";
 
 interface BerryonVideoComponentProps {

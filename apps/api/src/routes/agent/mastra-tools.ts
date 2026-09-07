@@ -3,8 +3,8 @@ import type { AgentContextInput } from "@repo/shared";
 import type { AgentModelSessionRequest } from "../../lib/agent-model/types";
 import type { CanvasActionAckResult } from "./canvas-action-ack-wait";
 import {
-  CANVAS_READ_TOOL_NAME,
   buildCanvasReadResult,
+  CANVAS_READ_TOOL_NAME,
   readCanvasImageUrls,
   toCanvasReadModelOutput,
 } from "./canvas-harness";
@@ -12,7 +12,7 @@ import { type EmitActionContext, emitPreparedToolAction, prepareToolAction } fro
 import type { ToolRecord } from "./mastra-runtime-result";
 import type { SSEStream } from "./stream-turn";
 import { agentToolRegistry } from "./tool-registry";
-import { type ToolUseAction, buildToolResult } from "./tool-result";
+import { buildToolResult, type ToolUseAction } from "./tool-result";
 
 const MAX_TARGETED_CANVAS_SHAPES = 6;
 const MAX_CANVAS_INDEX_SHAPES = 80;

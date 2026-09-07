@@ -29,13 +29,7 @@ function workflowClass(index: number) {
   }
 }
 
-export function ChangelogStory({
-  eager,
-  story,
-}: {
-  eager: boolean;
-  story: ChangelogStoryData;
-}) {
+export function ChangelogStory({ eager, story }: { eager: boolean; story: ChangelogStoryData }) {
   return (
     <div className="mt-10 border-border border-y" data-testid="rich-changelog-story">
       <figure className="py-5" data-testid="changelog-story-lead">

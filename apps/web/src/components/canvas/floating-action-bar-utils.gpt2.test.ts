@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getImageModelConfig } from "@repo/shared";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import type { ImageMeta } from "@/lib/image-assets";
-import { getImageModelConfig } from "@repo/shared";
 import { clampImageParamsForModel, deriveInitialParams } from "./floating-action-bar-utils";
 
 // Minimal helper — single-image selection with optional meta.

@@ -2,6 +2,8 @@
  * Generation task agent actions (unified image + video)
  */
 
+import type { GenerationTaskSubmittedAction } from "@repo/shared";
+import type { Editor } from "tldraw";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import {
   createPlaceholderShape,
@@ -10,8 +12,6 @@ import {
   getVideoPlaceholderDimensions,
 } from "@/lib/image-assets";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import type { GenerationTaskSubmittedAction } from "@repo/shared";
-import type { Editor } from "tldraw";
 import { getGenerationTaskPlaceholderIndexes } from "./generation-task-placeholder-indexes";
 
 const PLACEHOLDER_GAP = 24;

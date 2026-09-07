@@ -1,7 +1,7 @@
-import { cn } from "@/lib/utils";
 import { CaretDown, CaretUp, CaretUpDown, Check } from "@phosphor-icons/react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import * as React from "react";
+import { cn } from "@/lib/utils";
 
 const Select = SelectPrimitive.Root;
 

@@ -1,3 +1,17 @@
+import {
+  CaretDownIcon,
+  CheckIcon,
+  PaletteIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  SpinnerGapIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
+import type { BrandBrief, BrandColor } from "@repo/shared";
+import { type ReactNode, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { toast } from "sonner";
 import { BrandKitDrawer } from "@/components/canvas/brand-kit-drawer";
 import {
   DropdownMenu,
@@ -16,20 +30,6 @@ import {
 import type { BrandBindingStatus } from "@/lib/brand-brief";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import {
-  CaretDownIcon,
-  CheckIcon,
-  PaletteIcon,
-  PencilSimpleIcon,
-  PlusIcon,
-  SpinnerGapIcon,
-  WarningCircleIcon,
-} from "@phosphor-icons/react";
-import type { BrandBrief, BrandColor } from "@repo/shared";
-import { type ReactNode, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
-import { toast } from "sonner";
 
 type ReadyBrandBrief = BrandBrief & { status: "ready" };
 

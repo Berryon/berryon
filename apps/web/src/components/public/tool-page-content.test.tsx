@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Fragment, createElement } from "react";
+import { createElement, Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   getLocalizedToolPages,
@@ -16,7 +16,7 @@ import {
   getToolPageExampleSection,
   getToolPageGallerySection,
 } from "../../../marketing/data/tool-page-examples";
-import { MARKETING_LOCALES, getLocalizedPath } from "../../../marketing/lib/i18n";
+import { getLocalizedPath, MARKETING_LOCALES } from "../../../marketing/lib/i18n";
 import { ToolExampleSections } from "./tool-example-sections";
 import { RelatedTools, ToolPageFaq } from "./tool-page-footer";
 import { ToolStandardSections } from "./tool-standard-sections";

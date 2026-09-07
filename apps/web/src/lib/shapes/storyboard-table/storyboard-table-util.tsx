@@ -1,5 +1,5 @@
+import { BaseBoxShapeUtil, HTMLContainer, resizeBox, type TLResizeInfo } from "tldraw";
 import { StoryboardTableComponent } from "@/components/canvas/storyboard-table/storyboard-table-component";
-import { BaseBoxShapeUtil, HTMLContainer, type TLResizeInfo, resizeBox } from "tldraw";
 import { storyboardTableProps } from "./storyboard-table-props";
 import { STORYBOARD_TABLE_TYPE, type TLStoryboardTableShape } from "./storyboard-table-types";
 

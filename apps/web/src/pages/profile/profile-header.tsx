@@ -1,8 +1,8 @@
-import { CdnImage } from "@/components/common/cdn-image";
-import { cn } from "@/lib/utils";
 import { ArrowSquareOut, LinkSimple } from "@phosphor-icons/react";
 import type { ProfileDetail } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { CdnImage } from "@/components/common/cdn-image";
+import { cn } from "@/lib/utils";
 import { ProfileOwnerMenu } from "./profile-owner-menu";
 
 interface ProfileHeaderProps {

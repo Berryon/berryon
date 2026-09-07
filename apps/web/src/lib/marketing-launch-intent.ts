@@ -1,15 +1,15 @@
+import type { AspectRatio, VideoAspectRatio, VideoResolution } from "@repo/shared";
 import {
   IMAGE_MODELS,
   type ImageModel,
   VIDEO_MODELS,
   type VideoModelOption,
 } from "@/stores/ai-store-constants";
-import type { AspectRatio, VideoAspectRatio, VideoResolution } from "@repo/shared";
 import {
-  type GenerationParams,
   clampImageParamsForModel,
   clampVideoParamsForModel,
   createDefaultGenerationParams,
+  type GenerationParams,
 } from "./generation-params";
 
 type MarketingLaunchParams = Record<string, unknown>;

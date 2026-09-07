@@ -4,10 +4,10 @@ import { readFile } from "node:fs/promises";
 import {
   type EditTextLabDimensions,
   type EditTextLabSample,
-  type NormalizedBoundingBox,
-  type NormalizedPolygon,
   editTextLabDimensionsSchema,
   editTextLabSampleSchema,
+  type NormalizedBoundingBox,
+  type NormalizedPolygon,
 } from "@repo/shared";
 import sharp from "sharp";
 import type { IR2Service } from "../../services/types";

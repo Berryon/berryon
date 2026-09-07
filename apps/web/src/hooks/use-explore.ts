@@ -1,9 +1,3 @@
-import { api, unwrap } from "@/lib/api";
-import {
-  getMockExploreCategoriesWithDelay,
-  listMockExploreWorksWithDelay,
-  shouldUseMockExplore,
-} from "@/lib/mock-explore";
 import type {
   DeleteExploreWork,
   GetExploreWorkDetail,
@@ -16,6 +10,12 @@ import type {
   UpdateExploreWork,
 } from "@repo/shared";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, unwrap } from "@/lib/api";
+import {
+  getMockExploreCategoriesWithDelay,
+  listMockExploreWorksWithDelay,
+  shouldUseMockExplore,
+} from "@/lib/mock-explore";
 import { invalidateProfileQueries } from "./use-profile";
 
 export const exploreKeys = {

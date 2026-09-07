@@ -1,10 +1,10 @@
+import { EditorContent } from "@tiptap/react";
+import { useCallback, useEffect, useRef } from "react";
+import { useEditor, useValue } from "tldraw";
 import { handleEmbeddedCanvasWheel } from "@/lib/canvas-embedded-wheel";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { STICKY_NOTE_COLORS } from "@/lib/shapes/sticky-note/sticky-note-colors";
 import type { TLStickyNoteShape } from "@/lib/shapes/sticky-note/sticky-note-types";
-import { EditorContent } from "@tiptap/react";
-import { useCallback, useEffect, useRef } from "react";
-import { useEditor, useValue } from "tldraw";
 import { InteractiveZone } from "../shape-container";
 import { stickyNoteEditorMap } from "./sticky-note-editor-store";
 import { useStickyNoteEditor } from "./use-sticky-note-editor";

@@ -3,9 +3,9 @@
  * TanStack Query hooks for fetching and clearing agent chat history
  */
 
-import { env } from "@/env";
 import type { AgentMessageSegment } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
+import { env } from "@/env";
 
 export const agentMessageKeys = {
   all: ["agent-messages"] as const,

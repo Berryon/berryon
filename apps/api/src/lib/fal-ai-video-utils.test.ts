@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildFalVideoEditRequest,
+  buildFalVideoRequest,
   FAL_VIDEO_EDIT_MAP,
   FAL_VIDEO_I2V_MAP,
   FAL_VIDEO_R2V_MAP,
   FAL_VIDEO_T2V_MAP,
-  buildFalVideoEditRequest,
-  buildFalVideoRequest,
   resolveVideoToUrl,
 } from "./fal-ai-utils";
 

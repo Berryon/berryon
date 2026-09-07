@@ -1,3 +1,5 @@
+import { useCallback, useEffect, useRef } from "react";
+import { loadSnapshot, type TLAssetId, useEditor } from "tldraw";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { migrateVideoShapes } from "@/lib/canvas-migration";
@@ -6,8 +8,6 @@ import { removeTypographyShapesFromSnapshot } from "@/lib/canvas-snapshot-migrat
 import type { ImageMeta } from "@/lib/image-assets";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { useCallback, useEffect, useRef } from "react";
-import { type TLAssetId, loadSnapshot, useEditor } from "tldraw";
 
 export function isValidSnapshot(data: unknown): data is { document: unknown } {
   return (

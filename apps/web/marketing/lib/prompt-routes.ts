@@ -1,5 +1,5 @@
 import type { MarketingPrompt } from "../data/schemas";
-import { type MarketingLocale, getLocalizedPath } from "./i18n";
+import { getLocalizedPath, type MarketingLocale } from "./i18n";
 
 export function getPromptLibraryPath() {
   return "/prompts";

@@ -1,11 +1,10 @@
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
-import { cn } from "@/lib/utils";
 import { CheckIcon, FilmSlateIcon, ImageIcon } from "@phosphor-icons/react";
 import type { GenerationTaskSummary } from "@repo/shared";
 import type { WheelEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { TaskSelectionConfig } from "./task-center-types";
-import type { TaskResult } from "./task-center-types";
+import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { cn } from "@/lib/utils";
+import type { TaskResult, TaskSelectionConfig } from "./task-center-types";
 import {
   getTaskResultAspectRatio,
   shouldPreventHorizontalSwipeNavigation,

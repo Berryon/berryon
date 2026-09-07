@@ -1,11 +1,11 @@
-import { Button } from "@/components/ui/button";
-import { safeDeleteShape } from "@/lib/safe-tldraw";
-import { captureException } from "@/lib/sentry";
 import { CopyIcon, WarningIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLComponents, type TLEditorComponents, useEditor } from "tldraw";
+import { Button } from "@/components/ui/button";
+import { safeDeleteShape } from "@/lib/safe-tldraw";
+import { captureException } from "@/lib/sentry";
 
 // Module-level dedup so render-loop crashes do not spam toasts.
 const lastToastAt = new Map<string, number>();

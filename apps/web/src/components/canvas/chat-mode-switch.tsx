@@ -1,10 +1,10 @@
+import { CaretDownIcon, CheckIcon, FilmStripIcon, ImageIcon } from "@phosphor-icons/react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AgentIcon } from "@/components/canvas/agent-icon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { type ChatComposerMode, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { CaretDownIcon, CheckIcon, FilmStripIcon, ImageIcon } from "@phosphor-icons/react";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
 
 interface ChatModeSwitchProps {
   disabled?: boolean;

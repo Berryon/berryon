@@ -1,3 +1,7 @@
+import { type Dispatch, type SetStateAction, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { type TLShapeId, useEditor } from "tldraw";
 import {
   type CanvasRemixDraft,
   getCanvasImageRequestContext,
@@ -21,22 +25,18 @@ import {
   getVideoRequestResolution,
 } from "@/lib/generation-params";
 import {
-  DEFAULT_MAX_IMAGE_SIZE,
-  type ImageMeta,
   createInpaintPlaceholder,
   createPlaceholderShape,
+  DEFAULT_MAX_IMAGE_SIZE,
   findNonOverlappingPosition,
   getPlaceholderDimensions,
   getVideoPlaceholderDimensions,
+  type ImageMeta,
 } from "@/lib/image-assets";
 import { resizePlaceholderShape } from "@/lib/placeholder-shape";
 import { enhanceInpaintPrompt, enhancePrompt } from "@/lib/prompt-builder";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import { type Dispatch, type SetStateAction, useRef } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
-import { type TLShapeId, useEditor } from "tldraw";
 
 interface UseGenerationHandlersArgs {
   selection: SelectionState;

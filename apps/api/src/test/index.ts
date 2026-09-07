@@ -3,5 +3,5 @@
  * Re-exports all test utilities for convenience
  */
 
-export { cleanupDatabase, createTestUser, createTestProject, createTestSession } from "./setup";
-export { MockAIService, MockR2Service, createMockServices } from "./mocks";
+export { createMockServices, MockAIService, MockR2Service } from "./mocks";
+export { cleanupDatabase, createTestProject, createTestSession, createTestUser } from "./setup";

@@ -9,8 +9,8 @@ import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  EditTextLabIdentityError,
   type createEditTextLabWorkflow,
+  EditTextLabIdentityError,
 } from "../../lib/edit-text-lab/workflow";
 import { errors } from "../../lib/response";
 import { servicesMiddleware } from "../../middleware/services";

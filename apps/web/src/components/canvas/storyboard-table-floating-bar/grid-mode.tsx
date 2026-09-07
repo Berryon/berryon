@@ -1,3 +1,8 @@
+import { GridFourIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { stopEventPropagation, useEditor } from "tldraw";
 import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { requestCanvasSave } from "@/lib/canvas-events";
@@ -8,14 +13,11 @@ import {
   updatePlaceholderWithImage,
 } from "@/lib/image-assets";
 import { getStoryboardShotTypeLabelKey } from "@/lib/shapes/storyboard-table/storyboard-shot-types";
-import type { StoryboardRow } from "@/lib/shapes/storyboard-table/storyboard-table-types";
-import type { TLStoryboardTableShape } from "@/lib/shapes/storyboard-table/storyboard-table-types";
+import type {
+  StoryboardRow,
+  TLStoryboardTableShape,
+} from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useAIStore } from "@/stores/use-ai-store";
-import { GridFourIcon, SpinnerGapIcon } from "@phosphor-icons/react";
-import { useCallback, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
-import { stopEventPropagation, useEditor } from "tldraw";
 
 const PANEL_COUNT_OPTIONS = [6, 9, 12, 15] as const;
 

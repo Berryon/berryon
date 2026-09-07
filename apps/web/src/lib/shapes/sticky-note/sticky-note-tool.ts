@@ -1,4 +1,4 @@
-import { StateNode, type TLStateNodeConstructor, createShapeId } from "tldraw";
+import { createShapeId, StateNode, type TLStateNodeConstructor } from "tldraw";
 import { STICKY_NOTE_SHAPE_TYPE } from "./sticky-note-types";
 
 class Pointing extends StateNode {

@@ -1,12 +1,3 @@
-import { CdnImage } from "@/components/common/cdn-image";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
 import {
   CheckIcon,
   DotsThreeIcon,
@@ -16,6 +7,15 @@ import {
 } from "@phosphor-icons/react";
 import type { MoodboardSummary } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { CdnImage } from "@/components/common/cdn-image";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
 interface MoodboardCardProps {
   moodboard: MoodboardSummary;

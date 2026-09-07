@@ -1,3 +1,6 @@
+import { CursorClickIcon, ImagesIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { useTranslation } from "react-i18next";
+import type { Editor, TLShapeId } from "tldraw";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -6,9 +9,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
 import type { ImageMeta } from "@/lib/image-assets";
-import { CursorClickIcon, ImagesIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
-import { useTranslation } from "react-i18next";
-import type { Editor, TLShapeId } from "tldraw";
 import type { RefImage } from "./reference-image-row";
 
 export const MAX_AGENT_REFERENCE_IMAGES = 8;

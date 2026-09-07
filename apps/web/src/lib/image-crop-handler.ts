@@ -1,16 +1,16 @@
+import type { ConfirmUploadResponse, PresignUploadResponse } from "@repo/shared";
+import { AssetRecordType, type Editor, type TLImageShape } from "tldraw";
 import { api } from "@/lib/api";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { loadCdnImage } from "@/lib/cdn-image";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import type { ImageMeta } from "@/lib/image-assets";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
-import type { ConfirmUploadResponse, PresignUploadResponse } from "@repo/shared";
-import { AssetRecordType, type Editor, type TLImageShape } from "tldraw";
 import {
-  type NormalizedCropRect,
   getCropOutputSize,
-  getCropSourceRect,
   getCroppedShapeBounds,
+  getCropSourceRect,
+  type NormalizedCropRect,
 } from "./image-crop-utils";
 
 function waitForImage(img: HTMLImageElement): Promise<HTMLImageElement> {

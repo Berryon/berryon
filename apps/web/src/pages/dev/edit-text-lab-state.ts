@@ -1,9 +1,9 @@
 import {
   type EditTextLabRunResponse,
   type EditTextLabSample,
-  type OcrRegion,
   editTextLabRunResponseSchema,
   editTextLabSampleIdSchema,
+  type OcrRegion,
 } from "@repo/shared";
 import {
   EDIT_TEXT_LAB_STATE_VERSION,

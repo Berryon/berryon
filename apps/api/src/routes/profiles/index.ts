@@ -3,8 +3,8 @@ import { getProfileDetailSchema, updatePublicProfileSchema } from "@repo/shared"
 import { Hono } from "hono";
 import { getSessionOrMock } from "../../lib/mock-session";
 import {
-  ProfileServiceError,
   getProfileDetail,
+  ProfileServiceError,
   updatePublicProfile,
 } from "../../lib/profile-service";
 import { errors, ok } from "../../lib/response";

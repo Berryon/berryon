@@ -1,11 +1,11 @@
+import { useEffect, useRef } from "react";
+import { useEditor } from "tldraw";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import {
   createCanvasImportSeedLifecycle,
   runCanvasImportSeed,
 } from "@/lib/canvas-import-media-seed";
-import { type ImageMeta, addImageFromUrl, addVideoFromUrl } from "@/lib/image-assets";
-import { useEffect, useRef } from "react";
-import { useEditor } from "tldraw";
+import { addImageFromUrl, addVideoFromUrl, type ImageMeta } from "@/lib/image-assets";
 
 export interface InitialCanvasImportMedia {
   id: string;

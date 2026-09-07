@@ -1,6 +1,6 @@
-import { i18n as defaultI18n } from "@/i18n";
 import { toast as defaultToast } from "sonner";
 import type { Editor, TLShapeId, TLShapePartial } from "tldraw";
+import { i18n as defaultI18n } from "@/i18n";
 
 // TLAssetPartial is not re-exported by tldraw; derive it from the Editor method signature.
 type TLAssetPartial = Parameters<Editor["createAssets"]>[0][number];

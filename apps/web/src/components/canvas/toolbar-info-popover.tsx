@@ -1,10 +1,10 @@
-import { normalizeAspectRatio } from "@/lib/aspect-ratio";
-import type { ImageMeta } from "@/lib/image-assets";
-import { cn } from "@/lib/utils";
 import { CheckIcon, CopyIcon, InfoIcon, XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { normalizeAspectRatio } from "@/lib/aspect-ratio";
+import type { ImageMeta } from "@/lib/image-assets";
+import { cn } from "@/lib/utils";
 
 function formatRelativeTime(
   ts: number,

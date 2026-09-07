@@ -14,17 +14,17 @@ import {
   type BrowserImageInput,
   type BrowserImageOutput,
   type CropOptions,
-  type SplitOptions,
-  type TransformOptions,
   loadBrowserImageFiles,
   revokeBrowserImageInput,
   revokeBrowserImageOutput,
+  type SplitOptions,
+  type TransformOptions,
 } from "../../lib/browser-image-tools";
 import { formatImageToolBytes } from "../../lib/image-tools";
 import { FormatControls, ToolSpecificControls } from "./BrowserImageToolControls";
 import { BrowserImageToolOutputGrid } from "./BrowserImageToolOutputGrid";
 import { runBrowserImageToolForInput } from "./browser-image-tool-runner";
-import { FOCUS_RING, SOFT_BUTTON, cx } from "./image-tools-ui";
+import { cx, FOCUS_RING, SOFT_BUTTON } from "./image-tools-ui";
 
 interface BrowserImageToolWorkbenchProps {
   page: BrowserImageToolPage;

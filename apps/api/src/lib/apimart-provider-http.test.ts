@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   ApimartTimeoutError,
+  fetchWithTimeout,
   type ProviderFetch,
   type ProviderFetchInit,
-  fetchWithTimeout,
   readTimedResponseBody,
   readTimedResponseJson,
 } from "./apimart-provider-http";

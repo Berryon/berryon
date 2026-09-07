@@ -25,7 +25,7 @@ export type DecomposeImageTaskPayload = z.infer<typeof decomposeImageTaskPayload
  * directly to the decomposition provider without re-uploading the payload.
  */
 export const decomposeImageRequestSchema = decomposeImageTaskPayloadSchema.extend({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
 });
 
 export type DecomposeImageRequest = z.infer<typeof decomposeImageRequestSchema>;

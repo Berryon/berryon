@@ -1,6 +1,6 @@
-import { formatCount, formatCurrency } from "@/i18n/format";
 import { BERRYON_EARLY_BIRD_DISCOUNT_PERCENT, type CreditPackage } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { formatCount, formatCurrency } from "@/i18n/format";
 
 const STD_CREDITS_PER_IMAGE = 8;
 const PREMIUM_CREDITS_PER_IMAGE = 16;

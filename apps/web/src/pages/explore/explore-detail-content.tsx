@@ -1,11 +1,3 @@
-import { CdnImage } from "@/components/common/cdn-image";
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { useExploreWorkDetail } from "@/hooks/use-explore";
-import { getModelDisplayName } from "@/lib/model-display";
-import { getVisibleExploreCategory } from "@/lib/showcase";
-import { cn } from "@/lib/utils";
 import {
   ArrowLeftIcon,
   CaretLeftIcon,
@@ -20,6 +12,14 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
+import { CdnImage } from "@/components/common/cdn-image";
+import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { useExploreWorkDetail } from "@/hooks/use-explore";
+import { getModelDisplayName } from "@/lib/model-display";
+import { getVisibleExploreCategory } from "@/lib/showcase";
+import { cn } from "@/lib/utils";
 import { buildExploreDetailParams, getExploreRequestParamRows } from "./explore-detail-helpers";
 
 interface ExploreDetailContentProps {

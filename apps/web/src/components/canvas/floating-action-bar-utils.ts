@@ -1,15 +1,15 @@
+import type { AIModel, AspectRatio, ImageQuality, ImageSize } from "@repo/shared";
+import { getImageModelConfig, IMAGE_MODEL_REGISTRY } from "@repo/shared";
+import type { TFunction } from "i18next";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import {
-  type GenerationParams,
   clampImageParamsForModel,
   clampVideoParamsForModel,
   createDefaultGenerationParams,
+  type GenerationParams,
 } from "@/lib/generation-params";
 import type { ImageMeta } from "@/lib/image-assets";
 import type { EditMode } from "@/stores/ai-store-constants";
-import type { AIModel, AspectRatio, ImageQuality, ImageSize } from "@repo/shared";
-import { IMAGE_MODEL_REGISTRY, getImageModelConfig } from "@repo/shared";
-import type { TFunction } from "i18next";
 import { GPT2_PRESETS } from "./gpt-image-size-input-utils";
 
 export function getSelectedImageIds(selection: SelectionState): string[] {

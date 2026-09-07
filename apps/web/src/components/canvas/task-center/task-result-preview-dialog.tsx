@@ -1,5 +1,3 @@
-import { CdnImage } from "@/components/common/cdn-image";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
   CaretLeftIcon,
   CaretRightIcon,
@@ -11,6 +9,8 @@ import {
 } from "@phosphor-icons/react";
 import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { CdnImage } from "@/components/common/cdn-image";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { TaskResult } from "./task-center-types";
 import { getAdjacentTaskResult } from "./task-center-utils";
 

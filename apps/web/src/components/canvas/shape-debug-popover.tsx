@@ -1,21 +1,15 @@
-import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
 import { BracketsCurlyIcon, CheckIcon, CopyIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { TLImageShape, TLVideoShape } from "tldraw";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 type DebugShape = TLImageShape | TLVideoShape;
 
-export function ShapeDebugPopover({
-  shape,
-  className,
-}: {
-  shape: DebugShape;
-  className?: string;
-}) {
+export function ShapeDebugPopover({ shape, className }: { shape: DebugShape; className?: string }) {
   const { t } = useTranslation("canvas");
   const [copied, setCopied] = useState(false);
   const debugJson = useMemo(() => JSON.stringify(shape, null, 2), [shape]);

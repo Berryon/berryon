@@ -1,13 +1,3 @@
-import { i18n } from "@/i18n";
-import {
-  type ImageExportFormat,
-  downloadFileWithFallback,
-  exportImageAsFormatWithFallback,
-} from "@/lib/download-utils";
-import type { ImageMeta } from "@/lib/image-assets";
-import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
-import { STICKY_NOTE_SHAPE_TYPE } from "@/lib/shapes/sticky-note/sticky-note-types";
-import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import {
   ImageIcon,
   NoteIcon,
@@ -34,6 +24,16 @@ import {
   useEditor,
   useValue,
 } from "tldraw";
+import { i18n } from "@/i18n";
+import {
+  downloadFileWithFallback,
+  exportImageAsFormatWithFallback,
+  type ImageExportFormat,
+} from "@/lib/download-utils";
+import type { ImageMeta } from "@/lib/image-assets";
+import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
+import { STICKY_NOTE_SHAPE_TYPE } from "@/lib/shapes/sticky-note/sticky-note-types";
+import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
 
 type ContextTargetKind =

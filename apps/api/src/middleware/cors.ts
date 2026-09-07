@@ -1,0 +1,30 @@
+import { cors } from "hono/cors";
+
+export function createCorsMiddleware(config: {
+  NODE_ENV: string;
+  FRONTEND_URL: string;
+  MARKETING_URL?: string;
+}) {
+  return cors({
+    credentials: true,
+    origin: (origin) => {
+      if (config.NODE_ENV === "production") {
+        return [config.FRONTEND_URL, config.MARKETING_URL].includes(origin) ? origin : null;
+      }
+      try {
+        const url = new URL(origin);
+        const { hostname, protocol } = url;
+        const local =
+          hostname === "localhost" ||
+          hostname.endsWith(".localhost") ||
+          hostname === "127.0.0.1" ||
+          hostname === "[::1]";
+        return local && (protocol === "http:" || protocol === "https:") && url.origin === origin
+          ? origin
+          : null;
+      } catch {
+        return null;
+      }
+    },
+  });
+}

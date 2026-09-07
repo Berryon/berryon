@@ -7,7 +7,7 @@ import { rewardEvents, user } from "../../db/schema";
 import { createTestUser } from "../../test/setup";
 import { addPermanentCredits } from "../credits-service";
 import { canonicalizeEmailForReward } from "../email-risk";
-import { SIGNUP_REWARD_EVENT_COOKIE, hashRewardIdentifier } from "../reward-event-service";
+import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "../reward-event-service";
 import { ensureSignupBonusEvaluated } from "../signup-bonus-service";
 
 function createTestApp(userId: string, email: string) {

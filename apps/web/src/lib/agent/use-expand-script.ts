@@ -4,12 +4,12 @@
  * into a full screenplay, then updates the script shape content.
  */
 
+import { useCallback, useState } from "react";
+import { type TLShapeId, useEditor } from "tldraw";
 import { scriptEditorMap } from "@/components/canvas/script-editor/script-editor-store";
 import { env } from "@/env";
 import type { TLScriptShape } from "@/lib/shapes/script/script-types";
 import { useAIStore } from "@/stores/use-ai-store";
-import { useCallback, useState } from "react";
-import { type TLShapeId, useEditor } from "tldraw";
 
 export function useExpandScript() {
   const editor = useEditor();

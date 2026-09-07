@@ -3,15 +3,15 @@ import {
   type BrowserImageInput,
   type BrowserImageOutput,
   type CropOptions,
-  type SplitOptions,
-  type TransformOptions,
   compressImage,
   convertImage,
   createFaviconSet,
   cropImage,
   extractPalette,
   resizeImage,
+  type SplitOptions,
   splitImage,
+  type TransformOptions,
   transformImage,
 } from "../../lib/browser-image-tools";
 

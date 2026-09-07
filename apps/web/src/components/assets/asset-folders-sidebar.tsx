@@ -1,9 +1,9 @@
-import { useAssetFolders, useCreateFolder } from "@/hooks/use-assets";
-import { cn } from "@/lib/utils";
-import { useAssetStore } from "@/stores/use-asset-store";
 import { Folder, FolderOpen, Plus } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAssetFolders, useCreateFolder } from "@/hooks/use-assets";
+import { cn } from "@/lib/utils";
+import { useAssetStore } from "@/stores/use-asset-store";
 
 export function AssetFoldersSidebar() {
   const { t } = useTranslation("assets");

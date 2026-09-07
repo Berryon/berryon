@@ -1,10 +1,10 @@
 import {
   type AIModel,
   type AspectRatio,
-  type ImageQuality,
   aspectRatioSchema,
   getDefaultGptImage2Dimensions,
   getImageModelConfig,
+  type ImageQuality,
   resolveImageOutputCount,
 } from "@repo/shared";
 

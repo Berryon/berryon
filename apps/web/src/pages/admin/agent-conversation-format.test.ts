@@ -95,6 +95,7 @@ function detail(
   overrides: Partial<AdminAgentConversationDetail> = {},
 ): AdminAgentConversationDetail {
   return {
+    requestSnapshot: null,
     run: {
       id: RUN_ID,
       status: "completed",

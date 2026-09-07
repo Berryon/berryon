@@ -1,11 +1,11 @@
 import {
-  MARKETING_LOCALES,
-  type MarketingLocale,
   getAlternateLinks,
   getLocaleFromPath,
   getLocalizedPath,
   isEnglishOnlyToolPath,
   isMarketingLocale,
+  MARKETING_LOCALES,
+  type MarketingLocale,
   stripLocaleFromPath,
 } from "../../marketing/lib/i18n";
 import { getMarketingRoutePaths } from "../../marketing/lib/marketing-routes";

@@ -1,8 +1,8 @@
-import { useAIStore } from "@/stores/use-ai-store";
 import { MinusIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
+import { useAIStore } from "@/stores/use-ai-store";
 
 // Default brush size
 const DEFAULT_BRUSH_SIZE = 30;

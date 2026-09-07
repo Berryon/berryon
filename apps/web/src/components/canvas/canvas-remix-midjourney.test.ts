@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createDefaultGenerationParams } from "@/lib/generation-params";
 import type { GenerationTaskSummary } from "@repo/shared";
+import { createDefaultGenerationParams } from "@/lib/generation-params";
 import { buildCanvasRemixDraft, createCanvasRemixParams } from "./canvas-remix";
 
 const PROJECT_ID = "00000000-0000-4000-8000-000000000001";

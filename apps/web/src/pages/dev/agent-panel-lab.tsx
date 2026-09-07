@@ -1,10 +1,3 @@
-import { AgentEventCards } from "@/components/canvas/agent-event-cards";
-import { MessageBubble } from "@/components/canvas/agent-message-bubble";
-import { AgentThinkingIndicator } from "@/components/canvas/agent-thinking-indicator";
-import { CanvasTopBar } from "@/components/canvas/canvas-top-bar";
-import { ChatPanel } from "@/components/canvas/chat-panel";
-import { getVisibleAgentEvents } from "@/components/canvas/chat-panel-visible-events";
-import { type ChatMessage, type ChatMessageMode, useAgentStore } from "@/stores/use-agent-store";
 import {
   type AgentEvent,
   type AgentMessageSegment,
@@ -12,6 +5,13 @@ import {
   agentDisplayMessageFixtures,
 } from "@repo/shared";
 import { useEffect, useMemo, useState } from "react";
+import { AgentEventCards } from "@/components/canvas/agent-event-cards";
+import { MessageBubble } from "@/components/canvas/agent-message-bubble";
+import { AgentThinkingIndicator } from "@/components/canvas/agent-thinking-indicator";
+import { CanvasTopBar } from "@/components/canvas/canvas-top-bar";
+import { ChatPanel } from "@/components/canvas/chat-panel";
+import { getVisibleAgentEvents } from "@/components/canvas/chat-panel-visible-events";
+import { type ChatMessage, type ChatMessageMode, useAgentStore } from "@/stores/use-agent-store";
 
 type LabScenario = {
   id: string;

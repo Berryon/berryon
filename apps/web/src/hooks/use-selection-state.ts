@@ -1,7 +1,7 @@
-import type { ImageMeta } from "@/lib/image-assets";
-import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useCallback, useEffect, useState } from "react";
 import { type TLImageShape, type TLVideoShape, useEditor } from "tldraw";
+import type { ImageMeta } from "@/lib/image-assets";
+import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 
 export interface SelectedImage {
   id: string;

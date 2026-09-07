@@ -1,11 +1,11 @@
-import { readGenerationBinding } from "@/lib/generation-binding";
 import {
   type AgentMediaResultEvent,
-  type GenerationTaskAgentOrigin,
-  type GenerationTaskSummary,
   extractImageTaskPayload,
   extractVideoTaskPayload,
+  type GenerationTaskAgentOrigin,
+  type GenerationTaskSummary,
 } from "@repo/shared";
+import { readGenerationBinding } from "@/lib/generation-binding";
 import { getGenerationTaskErrorMessage } from "./generation-task-panel-utils";
 
 type ResolutionStatus = Extract<

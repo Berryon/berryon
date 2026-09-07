@@ -1,7 +1,3 @@
-import { agentEventKeys } from "@/hooks/use-agent-events";
-import { agentMessageKeys } from "@/hooks/use-agent-messages";
-import { sendAgentMessage } from "@/lib/agent/agent-client";
-import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import {
   ArrowDownIcon,
   ArrowRightIcon,
@@ -9,11 +5,14 @@ import {
   ImageIcon,
   VideoCameraIcon,
 } from "@phosphor-icons/react";
-import type { AgentEvent } from "@repo/shared";
-import type { AgentComposerSegment } from "@repo/shared";
+import type { AgentComposerSegment, AgentEvent } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { agentEventKeys } from "@/hooks/use-agent-events";
+import { agentMessageKeys } from "@/hooks/use-agent-messages";
+import { sendAgentMessage } from "@/lib/agent/agent-client";
+import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { AgentEventCards } from "./agent-event-cards";
 import { AgentIcon } from "./agent-icon";
 import { MessageBubble } from "./agent-message-bubble";

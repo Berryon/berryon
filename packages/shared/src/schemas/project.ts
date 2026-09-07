@@ -37,7 +37,7 @@ export const listProjectsSchema = paginationSchema;
 export type ListProjects = z.infer<typeof listProjectsSchema>;
 
 export const projectListImageSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   r2Url: z.string().url(),
   mediaType: z.string(),
   width: z.number().int().positive(),
@@ -47,7 +47,7 @@ export const projectListImageSchema = z.object({
 export type ProjectListImage = z.infer<typeof projectListImageSchema>;
 
 export const projectSummarySchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   userId: z.string(),
   name: z.string(),
   description: z.string().nullable(),
@@ -74,7 +74,7 @@ export type ListProjectsResponse = z.infer<typeof listProjectsResponseSchema>;
  * Schema for project ID parameter
  */
 export const projectIdSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 export type ProjectId = z.infer<typeof projectIdSchema>;
@@ -83,7 +83,7 @@ export type ProjectId = z.infer<typeof projectIdSchema>;
  * Schema for project ID in body (for PATCH operations)
  */
 export const projectIdBodySchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
 });
 
 export type ProjectIdBody = z.infer<typeof projectIdBodySchema>;

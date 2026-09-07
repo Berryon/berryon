@@ -24,11 +24,11 @@ import { stripServerGenerationTaskClaims } from "./protocol-guard";
 
 const messageCursorSchema = z.object({
   createdAt: z.string(),
-  id: z.string().uuid(),
+  id: z.guid(),
 });
 
 const querySchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   direction: z.enum(["older", "newer"]).default("older"),
   limit: z.coerce.number().int().min(1).max(AGENT_MESSAGE_PAGE_LIMIT_MAX).optional(),
   cursor: z

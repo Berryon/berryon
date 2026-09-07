@@ -1,8 +1,3 @@
-import { getCurrentPageShapeCount, shouldShowCanvasEmptyState } from "@/lib/canvas-empty-state";
-import { getFeatureGuideUrl } from "@/lib/feature-guide";
-import { cn } from "@/lib/utils";
-import { useAgentStore } from "@/stores/use-agent-store";
-import type { ChatComposerMode } from "@/stores/use-agent-store";
 import {
   ArrowSquareOutIcon,
   ImageSquareIcon,
@@ -11,10 +6,15 @@ import {
   UploadSimpleIcon,
   VideoCameraIcon,
 } from "@phosphor-icons/react";
-import type { CSSProperties, ComponentType, SVGProps } from "react";
+import type { ComponentType, CSSProperties, SVGProps } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
+import { getCurrentPageShapeCount, shouldShowCanvasEmptyState } from "@/lib/canvas-empty-state";
+import { getFeatureGuideUrl } from "@/lib/feature-guide";
+import { cn } from "@/lib/utils";
+import type { ChatComposerMode } from "@/stores/use-agent-store";
+import { useAgentStore } from "@/stores/use-agent-store";
 import { AgentIcon } from "./agent-icon";
 import { openCanvasUploadPicker } from "./canvas-media-card";
 

@@ -1,7 +1,7 @@
-import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import { LockSimpleIcon, PlusIcon, SpinnerGapIcon, XIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
+import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 
 export interface RefImage {
   id: string;

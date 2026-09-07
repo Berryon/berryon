@@ -1,5 +1,5 @@
+import { AssetRecordType, createShapeId, type Editor } from "tldraw";
 import { i18n } from "@/i18n";
-import { AssetRecordType, type Editor, createShapeId } from "tldraw";
 import { findNonOverlappingPosition } from "../canvas-position";
 import { generateNameFromFileName } from "../card-name-utils";
 import { sanitizeSerializableMeta } from "../generation-binding";

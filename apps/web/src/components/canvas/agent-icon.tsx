@@ -1,5 +1,5 @@
-import { useAgentStore } from "@/stores/use-agent-store";
 import { type SVGProps, useId } from "react";
+import { useAgentStore } from "@/stores/use-agent-store";
 
 interface AgentIconProps extends SVGProps<SVGSVGElement> {
   working?: boolean;

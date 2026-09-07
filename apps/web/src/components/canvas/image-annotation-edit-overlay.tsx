@@ -14,8 +14,8 @@ import { toast } from "sonner";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
 import { AnnotationEditModelSelect } from "./annotation-edit-model-select";
 import {
-  AREA_HANDLES,
   type AnnotationScreenBounds,
+  AREA_HANDLES,
   getAnnotationScreenBounds,
 } from "./annotation-edit-overlay-layout";
 import type {
@@ -27,8 +27,8 @@ import type {
 } from "./annotation-edit-types";
 import {
   type AnnotationEditModelId,
-  DEFAULT_ANNOTATION_EDIT_MODEL_ID,
   createImageAnnotation,
+  DEFAULT_ANNOTATION_EDIT_MODEL_ID,
   getAnnotationEditCredits,
   hasAnnotationEditInstructions,
   moveImageAnnotation,

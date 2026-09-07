@@ -1,10 +1,3 @@
-import { useAssetStore } from "@/stores/use-asset-store";
-import { type CanvasRailPanel, useCanvasRailStore } from "@/stores/use-canvas-rail-store";
-import {
-  selectActiveGenerationCount,
-  selectGenerationTasks,
-  useGenerationTaskStore,
-} from "@/stores/use-generation-task-store";
 import {
   ArrowFatDownIcon,
   ArrowFatLeftIcon,
@@ -49,6 +42,13 @@ import {
   useEditor,
 } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
+import { useAssetStore } from "@/stores/use-asset-store";
+import { type CanvasRailPanel, useCanvasRailStore } from "@/stores/use-canvas-rail-store";
+import {
+  selectActiveGenerationCount,
+  selectGenerationTasks,
+  useGenerationTaskStore,
+} from "@/stores/use-generation-task-store";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
 import { GenerationTaskPanel } from "./generation-task-panel";
 import { LayersPanel } from "./layers-panel/layers-panel";

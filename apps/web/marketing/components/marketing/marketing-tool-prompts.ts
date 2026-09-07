@@ -1,4 +1,4 @@
-import { type MarketingPrompt, getPromptBySlug } from "../../data";
+import { getPromptBySlug, type MarketingPrompt } from "../../data";
 
 export function mergeMarketingPrompts(
   basePrompts: MarketingPrompt[],

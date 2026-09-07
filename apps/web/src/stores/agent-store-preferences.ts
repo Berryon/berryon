@@ -1,13 +1,13 @@
-import { clampImageParamsForModel, clampVideoParamsForModel } from "@/lib/generation-params";
 import {
   type AIModel,
+  getImageModelConfig,
+  getVideoModelConfig,
   type ImageModelConfig,
   type VideoModel,
   type VideoModelConfig,
-  getImageModelConfig,
-  getVideoModelConfig,
 } from "@repo/shared";
 import type { StoreApi } from "zustand";
+import { clampImageParamsForModel, clampVideoParamsForModel } from "@/lib/generation-params";
 import {
   readDirectGenerationPreferences,
   writeDirectGenerationPreferences,

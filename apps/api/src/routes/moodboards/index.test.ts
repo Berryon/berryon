@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { assets, moodboardItems, moodboards } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
-import { MockR2Service, createMockServices } from "../../test/mocks";
+import { createMockServices, MockR2Service } from "../../test/mocks";
 import { cleanupDatabase, createTestUser } from "../../test/setup";
 import moodboardsRoute from "./index";
 

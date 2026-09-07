@@ -1,9 +1,9 @@
+import type { AgentMessageGenerationTaskSegment } from "@repo/shared";
+import type { TLShapeId } from "tldraw";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import { requestComposerReference } from "@/lib/canvas-events";
 import { selectAndFocusCanvasShape } from "@/lib/canvas-shape-focus";
 import { useAgentStore } from "@/stores/use-agent-store";
-import type { AgentMessageGenerationTaskSegment } from "@repo/shared";
-import type { TLShapeId } from "tldraw";
 import { findGenerationResultShapeId } from "./chat-direct-generation-history";
 
 type GenerationResult = NonNullable<AgentMessageGenerationTaskSegment["results"]>[number];

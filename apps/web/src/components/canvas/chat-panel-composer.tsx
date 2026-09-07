@@ -1,11 +1,3 @@
-import { agentEventKeys } from "@/hooks/use-agent-events";
-import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
-import { sendAgentMessage } from "@/lib/agent/agent-client";
-import { onComposerReferenceRequest } from "@/lib/canvas-events";
-import { cn } from "@/lib/utils";
-import { useAgentStore } from "@/stores/use-agent-store";
-import { useAIStore } from "@/stores/use-ai-store";
-import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -20,15 +12,23 @@ import {
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useValue } from "tldraw";
+import { agentEventKeys } from "@/hooks/use-agent-events";
+import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
+import { sendAgentMessage } from "@/lib/agent/agent-client";
+import { onComposerReferenceRequest } from "@/lib/canvas-events";
+import { cn } from "@/lib/utils";
+import { useAgentStore } from "@/stores/use-agent-store";
+import { useAIStore } from "@/stores/use-ai-store";
+import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import { ComposerControlRow } from "./chat-composer-controls";
-import { type SerializedComposerDocument, hasComposerContent } from "./chat-composer-document";
+import { hasComposerContent, type SerializedComposerDocument } from "./chat-composer-document";
 import { ChatComposerEditor, type ChatComposerEditorHandle } from "./chat-composer-editor";
 import {
-  MAX_AGENT_REFERENCE_IMAGES,
   addReferenceImages,
   getCanvasReferenceImage,
   getCanvasReferenceImages,
   getSelectedCanvasReferenceImages,
+  MAX_AGENT_REFERENCE_IMAGES,
 } from "./chat-composer-references";
 import { getChatModePlaceholderKey } from "./chat-mode-content";
 import type { RefImage } from "./reference-image-row";

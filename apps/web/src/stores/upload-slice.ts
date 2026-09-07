@@ -5,9 +5,6 @@
  * for videos) keep each path linear at the cost of some duplication.
  */
 
-import { i18n } from "@/i18n";
-import { ApiError, api } from "@/lib/api";
-import { uploadErrorMessage } from "@/lib/upload-error-message";
 import type {
   AllowedVideoType,
   ConfirmUploadResponse,
@@ -16,6 +13,9 @@ import type {
   PresignVideoUploadResponse,
 } from "@repo/shared";
 import type { StateCreator } from "zustand";
+import { i18n } from "@/i18n";
+import { ApiError, api } from "@/lib/api";
+import { uploadErrorMessage } from "@/lib/upload-error-message";
 
 // Maximum concurrent upload tasks (shared pool: image + video)
 export const MAX_CONCURRENT_UPLOADS = 3;

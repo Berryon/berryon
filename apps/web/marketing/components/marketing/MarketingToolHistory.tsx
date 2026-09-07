@@ -1,16 +1,3 @@
-import { CdnImage } from "@/components/common/cdn-image";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { useSession } from "@/lib/auth-client";
-import { downloadFile } from "@/lib/download-utils";
-import { cancelMarketingToolTask, getMarketingToolHistoryPage } from "@/lib/marketing-tool-client";
-import { queryClient } from "@/lib/query-client";
 import {
   ArrowUpRight,
   CaretLeft,
@@ -27,15 +14,28 @@ import type { MarketingToolHistory as HistoryInput } from "@repo/shared";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { CdnImage } from "@/components/common/cdn-image";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useSession } from "@/lib/auth-client";
+import { downloadFile } from "@/lib/download-utils";
+import { cancelMarketingToolTask, getMarketingToolHistoryPage } from "@/lib/marketing-tool-client";
+import { queryClient } from "@/lib/query-client";
 import { accountCopy } from "../../data/locales/account";
 import { componentCopy } from "../../data/locales/components";
 import { getFooterNavigation } from "../../data/navigation";
-import { type MarketingLocale, getLocalizedPath } from "../../lib/i18n";
+import { getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
 import { formatHistoryCredits, isHistoryQueueDelayed } from "../../lib/marketing-history";
 import {
   ACTIVE_TASK_STATUSES,
-  type MarketingToolTaskSummary,
   getTaskMarketingToolMetadata,
+  type MarketingToolTaskSummary,
 } from "../../lib/marketing-tools-api";
 import { MarketingAuthModal } from "./MarketingAuthModal";
 

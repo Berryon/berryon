@@ -9,9 +9,9 @@ import { env } from "../env";
 import {
   ApimartApiError,
   ApimartTimeoutError,
-  type ProviderFetch,
   defaultProviderFetch,
   fetchWithTimeout,
+  type ProviderFetch,
   readTimedResponseBody,
   readTimedResponseJson,
 } from "./apimart-provider-http";

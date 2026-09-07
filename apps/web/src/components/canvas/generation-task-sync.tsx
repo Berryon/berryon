@@ -1,3 +1,8 @@
+import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { type TLShapeId, useEditor } from "tldraw";
+import { useShallow } from "zustand/react/shallow";
 import { postCanvasActionAck } from "@/lib/agent/agent-action-ack";
 import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
 import { collectDecomposeRecovery } from "@/lib/decompose-recovery";
@@ -18,11 +23,6 @@ import {
   selectGenerationTasks,
   useGenerationTaskStore,
 } from "@/stores/use-generation-task-store";
-import { useEffect, useRef } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
-import { type TLShapeId, useEditor } from "tldraw";
-import { useShallow } from "zustand/react/shallow";
 import { getGenerationTaskErrorMessage } from "./generation-task-panel-utils";
 import {
   collectPendingGenerationBindings,

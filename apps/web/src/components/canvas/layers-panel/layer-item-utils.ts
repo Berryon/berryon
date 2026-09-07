@@ -6,10 +6,10 @@
  * subscription lifecycles and re-render scheduling.
  */
 
-import { buildCdnVideoPosterUrl } from "@/lib/cdn-transform";
-import type { ImageMeta } from "@/lib/image-assets";
 import type { TFunction } from "i18next";
 import type { Editor, TLAsset, TLAssetId, TLImageShape, TLShape, TLVideoShape } from "tldraw";
+import { buildCdnVideoPosterUrl } from "@/lib/cdn-transform";
+import type { ImageMeta } from "@/lib/image-assets";
 
 /** Shape types the layers panel surfaces. Everything else is filtered out. */
 export type LayerType = "image" | "video" | "text";

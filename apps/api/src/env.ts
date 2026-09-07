@@ -64,7 +64,7 @@ const envSchema = z
     DEV_MOCK_SESSION: z
       .string()
       .transform((v) => v === "true" || v === "1")
-      .default("false"),
+      .prefault("false"),
     // fal.ai API key (for SeedDream, Flux, etc.)
     FAL_KEY: z.string().optional(),
     // APIMart API key/base URL (for async image/video supplier adapters)
@@ -101,7 +101,7 @@ const envSchema = z
     BETA_MODE: z
       .string()
       .transform((v) => v === "true" || v === "1")
-      .default("false"),
+      .prefault("false"),
     // Admin configuration (comma-separated email addresses)
     ADMIN_EMAILS: z.string().optional(),
     // Optional local automation credential. Store only the SHA-256 hex digest in production env.

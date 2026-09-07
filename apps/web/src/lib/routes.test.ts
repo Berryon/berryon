@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
-import { ROUTES, getNewCanvasRoute } from "./routes";
+import { getNewCanvasRoute, ROUTES } from "./routes";
 
 const appSource = readFileSync(resolve(import.meta.dirname, "../App.tsx"), "utf8");
 

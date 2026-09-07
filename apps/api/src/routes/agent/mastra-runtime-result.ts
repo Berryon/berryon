@@ -15,7 +15,7 @@ import {
   createServerClaimFilteringWriter,
   stripServerGenerationTaskClaims,
 } from "./protocol-guard";
-import { type SSEStream, type TurnResult, buildToolOnlyFallbackMessage } from "./stream-turn";
+import { buildToolOnlyFallbackMessage, type SSEStream, type TurnResult } from "./stream-turn";
 import { AgentTextStreamParser, type AgentTextStreamResult } from "./stream-turn-parser";
 import type { ToolUseAction } from "./tool-result";
 import { buildTurnAnomalies } from "./turn-anomalies";

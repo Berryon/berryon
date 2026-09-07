@@ -1,9 +1,9 @@
 import type { Editor, TLShapeId } from "tldraw";
 import {
-  type PlaceholderDraftMeta,
-  type PlaceholderMediaType,
   getNextPlaceholderDraftState,
   getResizedPlaceholderFrame,
+  type PlaceholderDraftMeta,
+  type PlaceholderMediaType,
 } from "./placeholder-layout";
 import { safeUpdateShape } from "./safe-tldraw";
 

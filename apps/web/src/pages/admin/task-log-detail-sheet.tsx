@@ -1,3 +1,9 @@
+import { ArrowSquareOut, CopySimple, FilmStrip } from "@phosphor-icons/react";
+import type { AdminGenerationTaskDetail } from "@repo/shared";
+import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,12 +25,6 @@ import {
 import { formatCount } from "@/i18n/format";
 import { adminQueryKeys } from "@/lib/admin-query-cache";
 import { api, unwrap } from "@/lib/api";
-import { ArrowSquareOut, CopySimple, FilmStrip } from "@phosphor-icons/react";
-import type { AdminGenerationTaskDetail } from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { formatTaskDateTime, formatTaskDuration, getTaskStatusVariant } from "./task-log-format";
 
 type DetailTask = AdminGenerationTaskDetail["task"];

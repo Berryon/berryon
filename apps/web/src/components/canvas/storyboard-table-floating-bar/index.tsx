@@ -1,3 +1,7 @@
+import { GridFourIcon, PlusIcon, VideoCameraIcon, XIcon } from "@phosphor-icons/react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { stopEventPropagation, type TLShapeId, useEditor } from "tldraw";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import { useSelectionState } from "@/hooks/use-selection-state";
 import { requestCanvasSave } from "@/lib/canvas-events";
@@ -6,10 +10,6 @@ import {
   type TLStoryboardTableShape,
 } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useAIStore } from "@/stores/use-ai-store";
-import { GridFourIcon, PlusIcon, VideoCameraIcon, XIcon } from "@phosphor-icons/react";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import { type TLShapeId, stopEventPropagation, useEditor } from "tldraw";
 import { GridMode } from "./grid-mode";
 import { VideoMode } from "./video-mode";
 

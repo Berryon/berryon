@@ -1,3 +1,9 @@
+import { Copy, DownloadSimple } from "@phosphor-icons/react";
+import type { AdminAgentConversationDetail } from "@repo/shared";
+import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,12 +17,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDateTime } from "@/i18n/format";
 import { adminQueryKeys } from "@/lib/admin-query-cache";
 import { api, unwrap } from "@/lib/api";
-import { Copy, DownloadSimple } from "@phosphor-icons/react";
-import type { AdminAgentConversationDetail } from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import {
   type AgentConversationTranscriptEntry,
   buildConversationTimeline,
@@ -105,7 +105,10 @@ function GenerationEvidence({
 function RunSummary({
   detail,
   language,
-}: { detail: AdminAgentConversationDetail; language: Language }) {
+}: {
+  detail: AdminAgentConversationDetail;
+  language: Language;
+}) {
   const { t } = useTranslation("admin");
   const prompt = getPromptPreview(detail.userMessage?.content) ?? detail.run.userMessagePreview;
 

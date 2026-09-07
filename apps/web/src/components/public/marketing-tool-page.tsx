@@ -1,13 +1,13 @@
+import { useLocation } from "react-router";
 import { PublicFooter } from "@/components/layout/public-footer";
 import { PublicHeader } from "@/components/layout/public-header";
 import { Button } from "@/components/ui/button";
 import { getPublicLocale } from "@/lib/public-locale";
-import { useLocation } from "react-router";
 import { MarketingToolRunner } from "../../../marketing/components/marketing/MarketingToolRunner";
 import {
-  type MarketingToolPage as ToolPageData,
   getPromptsBySlugs,
   getToolPageBySlug,
+  type MarketingToolPage as ToolPageData,
 } from "../../../marketing/data";
 import { getInternalToolPrompts } from "../../../marketing/data/internal-tool-prompts";
 import { componentCopy } from "../../../marketing/data/locales/components";

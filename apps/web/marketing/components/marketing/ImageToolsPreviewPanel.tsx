@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import type { ImageToolsCopy } from "../../data/locales/image-tools";
-import { type LoadedImageFile, calculateSlices } from "../../lib/image-tools";
+import { calculateSlices, type LoadedImageFile } from "../../lib/image-tools";
 import type { ImageToolMode } from "./image-tools-types";
 import { FOCUS_RING, SOFT_BUTTON } from "./image-tools-ui";
 

@@ -39,14 +39,14 @@ const DIMENSION_ASPECT_RATIOS: readonly AspectRatio[] = [
 const showcasePublishTaskSchema = publishExploreWorkSchema
   .omit({ projectId: true, selectedAssets: true, coverMediaId: true })
   .extend({
-    taskId: z.string().uuid(),
+    taskId: z.guid(),
     category: z.string().trim().max(80).default("showcase"),
     assetTitles: z.array(z.string().trim().max(120)).max(24).optional(),
-    coverMediaId: z.string().uuid().optional(),
+    coverMediaId: z.guid().optional(),
   });
 
 const hideShowcaseWorkSchema = z.object({
-  workId: z.string().uuid(),
+  workId: z.guid(),
 });
 
 function deriveAspectRatioFromDimensions(width: number, height: number): AspectRatio {

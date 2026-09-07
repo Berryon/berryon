@@ -1,17 +1,17 @@
+import { FilmStripIcon } from "@phosphor-icons/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useEditor } from "tldraw";
 import { handleEmbeddedCanvasWheel } from "@/lib/canvas-embedded-wheel";
 import {
-  STORYBOARD_SHOT_TYPE_OPTIONS,
   getStoryboardShotTypeLabelKey,
   normalizeStoryboardShotType,
+  STORYBOARD_SHOT_TYPE_OPTIONS,
 } from "@/lib/shapes/storyboard-table/storyboard-shot-types";
 import type {
   StoryboardRow,
   TLStoryboardTableShape,
 } from "@/lib/shapes/storyboard-table/storyboard-table-types";
-import { FilmStripIcon } from "@phosphor-icons/react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useEditor } from "tldraw";
 import { InteractiveZone, ShapeContainer } from "../shape-container";
 
 interface Column {

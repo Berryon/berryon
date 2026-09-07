@@ -7,16 +7,16 @@
  * No AI calls, no credits.
  */
 
-import { api } from "@/lib/api";
-import { uploadErrorMessage } from "@/lib/upload-error-message";
 import type { ConfirmUploadResponse, PresignUploadResponse } from "@repo/shared";
 import {
   AssetRecordType,
+  createShapeId,
   type Editor,
   type TLImageShape,
   type TLShapeId,
-  createShapeId,
 } from "tldraw";
+import { api } from "@/lib/api";
+import { uploadErrorMessage } from "@/lib/upload-error-message";
 import { requestCanvasSave } from "./canvas-events";
 import { collectFlattenSources, flattenShapes } from "./flatten-shapes";
 import { sanitizeSerializableMeta } from "./generation-binding";

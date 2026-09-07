@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getPromptBySlug, getToolPageBySlug } from "../data";
-import { MARKETING_LOCALES, getLocalizedPath } from "./i18n";
+import { getLocalizedPath, MARKETING_LOCALES } from "./i18n";
 import { getLocalizedPromptDetailPath } from "./prompt-routes";
 import { createToolPageJsonLd } from "./tool-page-json-ld";
 

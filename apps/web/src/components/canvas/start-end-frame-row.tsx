@@ -1,4 +1,3 @@
-import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import {
   CursorClickIcon,
   LockSimpleIcon,
@@ -9,6 +8,7 @@ import {
 } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import type { RefImage } from "./reference-image-row";
 
 interface StartEndFrameRowProps {

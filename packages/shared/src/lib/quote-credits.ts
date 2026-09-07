@@ -1,9 +1,9 @@
 import { IMAGE_MODEL_PRICING_MAP, VIDEO_MODEL_PRICING_MAP } from "../config/model-pricing-map";
 import {
   COST_USD_TO_CREDITS_RATE,
-  type PricingProfileId,
   creditsFromUsdCost,
   getPricingProfile,
+  type PricingProfileId,
 } from "../config/pricing-profiles";
 import type {
   AIModel,

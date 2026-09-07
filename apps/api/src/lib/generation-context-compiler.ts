@@ -1,8 +1,8 @@
 import {
   type BrandContext,
+  buildBrandFontPrompt,
   type GenerationTaskMetadata,
   type MoodboardContext,
-  buildBrandFontPrompt,
 } from "@repo/shared";
 
 interface CompileGenerationContextInput {

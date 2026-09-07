@@ -1,10 +1,10 @@
+import { Flask, ImageSquare, Play, SpinnerGap, StackSimple } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { api, unwrap } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { Flask, ImageSquare, Play, SpinnerGap, StackSimple } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
 import { LayerAgentLabResult } from "./layer-agent-lab-result";
 import type {
   LayerAgentConfig,

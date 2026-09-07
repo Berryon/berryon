@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MAX_AGENT_CONTEXT_PROP_STRING_VALUE, agentContextSchema } from "@repo/shared";
+import { agentContextSchema, MAX_AGENT_CONTEXT_PROP_STRING_VALUE } from "@repo/shared";
 import type { Editor, TLShape } from "tldraw";
 import { buildCanvasContext, serializeShapesForAgent } from "./serialize-shapes";
 

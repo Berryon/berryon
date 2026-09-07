@@ -1,5 +1,5 @@
-import { cn } from "@/lib/utils";
 import type { HTMLAttributes } from "react";
+import { cn } from "@/lib/utils";
 
 interface BetaBadgeProps extends HTMLAttributes<HTMLSpanElement> {
   label: string;

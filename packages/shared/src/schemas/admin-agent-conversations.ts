@@ -46,7 +46,7 @@ export const adminAgentConversationListInputSchema = z
   });
 
 export const adminAgentConversationDetailInputSchema = z.object({
-  runId: z.string().uuid(),
+  runId: z.guid(),
 });
 
 export const adminAgentConversationProjectListInputSchema = z.object({
@@ -56,7 +56,7 @@ export const adminAgentConversationProjectListInputSchema = z.object({
 });
 
 export const adminAgentConversationProjectDetailInputSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   toolFilter: adminAgentConversationToolFilterSchema.optional(),
 });
 
@@ -68,7 +68,7 @@ export const adminAgentConversationTokenUsageSchema = z.object({
 });
 
 export const adminAgentConversationSummarySchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   status: agentRunStatusSchema,
   model: z.string().nullable(),
   requestId: z.string().nullable().optional(),
@@ -82,7 +82,7 @@ export const adminAgentConversationSummarySchema = z.object({
     email: z.string().email(),
   }),
   project: z.object({
-    id: z.string().uuid(),
+    id: z.guid(),
     name: z.string(),
     deletedAt: isoDateTimeSchema.nullable(),
   }),
@@ -107,7 +107,7 @@ export const adminAgentConversationListResponseSchema = z.object({
 });
 
 export const adminAgentConversationMessageSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   role: z.enum(["user", "assistant"]),
   content: z.array(agentMessageSegmentSchema),
   createdAt: isoDateTimeSchema,
@@ -115,16 +115,16 @@ export const adminAgentConversationMessageSchema = z.object({
 
 export const adminAgentConversationEventSchema = agentEventSchema.and(
   z.object({
-    id: z.string().uuid(),
-    runId: z.string().uuid(),
+    id: z.guid(),
+    runId: z.guid(),
     sequence: z.number().int().positive(),
     createdAt: isoDateTimeSchema,
   }),
 );
 
 export const adminAgentConversationStepSchema = z.object({
-  id: z.string().uuid(),
-  runId: z.string().uuid(),
+  id: z.guid(),
+  runId: z.guid(),
   turnIndex: z.number().int().nonnegative(),
   provider: z.string().min(1),
   model: z.string().nullable(),
@@ -146,7 +146,7 @@ export const adminAgentConversationDetailSchema = z.object({
 });
 
 export const adminAgentConversationProjectSummarySchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   name: z.string(),
   deletedAt: isoDateTimeSchema.nullable(),
   user: z.object({
@@ -175,7 +175,7 @@ export const adminAgentConversationProjectListResponseSchema = z.object({
 
 export const adminAgentConversationProjectDetailSchema = z.object({
   project: z.object({
-    id: z.string().uuid(),
+    id: z.guid(),
     name: z.string(),
     deletedAt: isoDateTimeSchema.nullable(),
   }),
@@ -187,7 +187,7 @@ export const adminAgentConversationProjectDetailSchema = z.object({
   runs: z.array(adminAgentConversationSummarySchema),
   messages: z.array(
     adminAgentConversationMessageSchema.extend({
-      runId: z.string().uuid().nullable(),
+      runId: z.guid().nullable(),
     }),
   ),
 });

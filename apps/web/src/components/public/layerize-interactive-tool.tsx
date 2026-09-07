@@ -1,22 +1,22 @@
+import { CheckCircle, Question, Sparkle, SpinnerGap } from "@phosphor-icons/react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { isTaskCancellable, useTaskCancellable } from "@/hooks/use-task-cancellable";
 import { ApiError } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import {
   cancelMarketingToolTask,
-  getMarketingLayerResults,
   getMarketingLayerizeOffer,
+  getMarketingLayerResults,
   getMarketingToolTask,
   runMarketingLayerize,
   uploadMarketingToolImage,
 } from "@/lib/marketing-tool-client";
 import { pollTask } from "@/lib/poll-task";
-import { CheckCircle, Question, Sparkle, SpinnerGap } from "@phosphor-icons/react";
-import { useCallback, useEffect, useRef, useState } from "react";
 import { LayerizeResultPanel } from "../../../marketing/components/marketing/LayerizeResultPanel";
 import { LayerizeUploadPanel } from "../../../marketing/components/marketing/LayerizeUploadPanel";
+import type { LayerizeToolStatus } from "../../../marketing/components/marketing/layerize-tool-types";
 import { MarketingAuthModal } from "../../../marketing/components/marketing/MarketingAuthModal";
 import { MarketingToolHistory } from "../../../marketing/components/marketing/MarketingToolHistory";
-import type { LayerizeToolStatus } from "../../../marketing/components/marketing/layerize-tool-types";
 import {
   type ReferenceImageState,
   readReferenceImageFile,

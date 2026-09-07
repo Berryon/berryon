@@ -17,8 +17,8 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@biomejs/biome": "^1.9.4",
+    "@biomejs/biome": "^2.5.12",
     "typescript": "7.0.2",
-    "vitest": "^3.0.0"
+    "vitest": "^4.1.11"
   }
 }

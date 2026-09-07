@@ -1,7 +1,7 @@
+import { forwardRef, type ReactNode } from "react";
+import type { TLDefaultColorThemeColor, TLDefaultDashStyle, TLDefaultFillStyle } from "tldraw";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { type ReactNode, forwardRef } from "react";
-import type { TLDefaultColorThemeColor, TLDefaultDashStyle, TLDefaultFillStyle } from "tldraw";
 
 type FillStyleValue = TLDefaultFillStyle;
 type DashStyleValue = TLDefaultDashStyle;
@@ -112,13 +112,7 @@ export function FillPreview({
   );
 }
 
-export function DashPreview({
-  dash,
-  stroke,
-}: {
-  dash: DashStyleValue;
-  stroke: string;
-}) {
+export function DashPreview({ dash, stroke }: { dash: DashStyleValue; stroke: string }) {
   const dashedStroke =
     dash === "solid"
       ? undefined
@@ -206,13 +200,7 @@ export function StyleOptionButton({
   );
 }
 
-export function TooltipWrap({
-  content,
-  children,
-}: {
-  content: string;
-  children: ReactNode;
-}) {
+export function TooltipWrap({ content, children }: { content: string; children: ReactNode }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>

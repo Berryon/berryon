@@ -1,5 +1,5 @@
+import { BaseBoxShapeUtil, HTMLContainer, resizeBox, type TLResizeInfo } from "tldraw";
 import { StickyNoteShapeComponent } from "@/components/canvas/sticky-note/sticky-note-component";
-import { BaseBoxShapeUtil, HTMLContainer, type TLResizeInfo, resizeBox } from "tldraw";
 import { DEFAULT_STICKY_NOTE_COLOR } from "./sticky-note-colors";
 import { stickyNoteProps } from "./sticky-note-props";
 import {

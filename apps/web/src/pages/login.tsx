@@ -1,3 +1,7 @@
+import { EnvelopeSimple } from "@phosphor-icons/react";
+import { useCallback, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import { isOtpCodeComplete, normalizeOtpCode } from "@/components/auth/otp-code";
 import { OtpCodeInput } from "@/components/auth/otp-code-input";
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/auth/turnstile-widget";
@@ -8,10 +12,6 @@ import { Input } from "@/components/ui/input";
 import { env } from "@/env";
 import { ApiError, api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
-import { EnvelopeSimple } from "@phosphor-icons/react";
-import { useCallback, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Navigate, useLocation, useNavigate } from "react-router";
 import { getLoginRedirectTarget } from "./login-redirect";
 
 export function LoginPage() {

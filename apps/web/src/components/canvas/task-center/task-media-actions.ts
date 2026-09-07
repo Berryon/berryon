@@ -1,14 +1,14 @@
+import type { GenerationTaskSummary } from "@repo/shared";
+import type { Editor } from "tldraw";
 import { i18n } from "@/i18n";
 import { requestCanvasSave } from "@/lib/canvas-events";
-import { type FileToDownload, downloadFilesAsZip } from "@/lib/download-utils";
+import { downloadFilesAsZip, type FileToDownload } from "@/lib/download-utils";
 import {
-  type PlacedBox,
   addImageFromUrl,
   addVideoFromUrl,
   generateNameFromPrompt,
+  type PlacedBox,
 } from "@/lib/image-assets";
-import type { GenerationTaskSummary } from "@repo/shared";
-import type { Editor } from "tldraw";
 import type { TaskResult } from "./task-center-types";
 import { fileNameFor, slugifyFileName } from "./task-center-utils";
 

@@ -1,10 +1,10 @@
+import { getImageModelConfig } from "@repo/shared";
+import { useCallback, useState } from "react";
+import type { Editor, TLImageShape } from "tldraw";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { createPlaceholderShape } from "@/lib/image-assets";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import { getImageModelConfig } from "@repo/shared";
-import { useCallback, useState } from "react";
-import type { Editor, TLImageShape } from "tldraw";
 import type { AnnotationPromptNode, ImageAnnotation } from "./annotation-edit-types";
 import { type AnnotationEditModelId, buildAnnotationEditRequest } from "./annotation-edit-utils";
 import { renderAnnotationGuideFile } from "./annotation-guide-renderer";

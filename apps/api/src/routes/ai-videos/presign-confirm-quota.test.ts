@@ -7,7 +7,7 @@ import { aiImages } from "../../db/schema";
 import { resetRateLimitStore } from "../../lib/rate-limit";
 import { incrementCanvasUpload } from "../../lib/storage-service";
 import { servicesMiddleware } from "../../middleware/services";
-import { MockR2Service, createMockServices } from "../../test/mocks";
+import { createMockServices, MockR2Service } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
 const FREE_WORKSPACE_LIMIT = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;

@@ -1,9 +1,3 @@
-import { requestCanvasSave } from "@/lib/canvas-events";
-import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
-import { writeGenerationBinding } from "@/lib/generation-binding";
-import { type ImageMeta, createPlaceholderShape, removePlaceholderShape } from "@/lib/image-assets";
-import { useAIStore } from "@/stores/use-ai-store";
-import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { SelectionForegroundIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import { quoteFixedOperationCredits } from "@repo/shared";
 import type { TFunction } from "i18next";
@@ -11,6 +5,12 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { Editor, TLImageShape, TLShapeId, TLVideoShape } from "tldraw";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
+import { writeGenerationBinding } from "@/lib/generation-binding";
+import { createPlaceholderShape, type ImageMeta, removePlaceholderShape } from "@/lib/image-assets";
+import { useAIStore } from "@/stores/use-ai-store";
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 
 type ToolbarShape = TLImageShape | TLVideoShape;
 

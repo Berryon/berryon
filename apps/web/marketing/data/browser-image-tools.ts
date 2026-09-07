@@ -60,6 +60,7 @@ export const BROWSER_IMAGE_FORMAT_LABELS: Record<BrowserImageFormat, string> = {
 };
 
 import { browserImageToolPages } from "./browser-image-tool-pages";
+
 export { browserImageToolPages };
 
 export function getBrowserImageToolPage(id: BrowserImageToolId) {

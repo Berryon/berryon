@@ -3,12 +3,12 @@ import {
   type AdminGenerationTaskDetail,
   type AdminGenerationTaskListInput,
   type AdminGenerationTaskListResponse,
-  type GenerationTaskResult,
   adminGenerationTaskDetailInputSchema,
   adminGenerationTaskListInputSchema,
+  type GenerationTaskResult,
   splitAdminGenerationTaskSearch,
 } from "@repo/shared";
-import { type SQL, and, asc, count, desc, eq, exists, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, ilike, inArray, or, type SQL, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db";
@@ -25,7 +25,7 @@ import { errors, ok } from "../lib/response";
 import { requireAdmin } from "../middleware/admin";
 import { sanitizeAgentConversationValue as sanitizeAdminValue } from "./admin-agent-conversation-sanitizer";
 
-const uuidSchema = z.string().uuid();
+const uuidSchema = z.guid();
 
 const taskSelection = {
   id: generationTasks.id,

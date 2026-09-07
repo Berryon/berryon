@@ -1,3 +1,17 @@
+import {
+  ChatDots,
+  CreditCard,
+  FileText,
+  GearSix,
+  Lightning,
+  List,
+  LockKey,
+  SignOut,
+} from "@phosphor-icons/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { PlanBadge } from "@/components/layout/plan-badge";
 import { useSettingsModal } from "@/components/settings/settings-context";
@@ -26,20 +40,6 @@ import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
-import {
-  ChatDots,
-  CreditCard,
-  FileText,
-  GearSix,
-  Lightning,
-  List,
-  LockKey,
-  SignOut,
-} from "@phosphor-icons/react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router";
 import { AppSidebar } from "./app-sidebar";
 
 const MARKETING_PRIVACY_URL = "https://berryon.art/privacy";

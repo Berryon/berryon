@@ -1,13 +1,13 @@
-import { type SubscriptionBillingInterval, isPaidPlanTier } from "@repo/shared";
+import { isPaidPlanTier, type SubscriptionBillingInterval } from "@repo/shared";
 import { and, eq, isNull } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db } from "../db";
 import { orders, user } from "../db/schema";
 import { addPermanentCredits } from "../lib/credits-service";
 import {
+  enqueueStripePaymentNotification,
   type PaymentNotificationAfterCommit,
   type StripePaymentNotificationContext,
-  enqueueStripePaymentNotification,
 } from "../lib/payment-notifications/enqueue";
 import { getCheckoutSessionCustomerId } from "../lib/stripe-customer";
 

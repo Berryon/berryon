@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
 import { rewardEvents } from "../db/schema";
-import { SIGNUP_REWARD_EVENT_COOKIE, hashRewardIdentifier } from "../lib/reward-event-service";
+import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "../lib/reward-event-service";
 import { verifyTurnstileToken } from "../lib/turnstile-service";
 import { createTestUser } from "../test/setup";
 import signupRewardsRoute from "./signup-rewards";

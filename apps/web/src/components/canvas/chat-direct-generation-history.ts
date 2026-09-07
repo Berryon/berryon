@@ -1,11 +1,11 @@
-import { readGenerationBinding } from "@/lib/generation-binding";
-import type { PersistedAgentMessage } from "@/stores/agent-store-types";
 import {
   type AgentMessageSegment,
-  type GenerationTaskSummary,
   extractImageTaskPayload,
   extractVideoTaskPayload,
+  type GenerationTaskSummary,
 } from "@repo/shared";
+import { readGenerationBinding } from "@/lib/generation-binding";
+import type { PersistedAgentMessage } from "@/stores/agent-store-types";
 
 type DirectGenerationReferenceItem = Extract<
   AgentMessageSegment,

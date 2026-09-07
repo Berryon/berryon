@@ -1,3 +1,18 @@
+import { CheckCircle, Flask, Lightning, WarningCircle } from "@phosphor-icons/react";
+import {
+  DAILY_GRANT_CREDITS,
+  type DevPlanBalancePreset,
+  type DevPlanScenario,
+  getPlanEntitlements,
+  PLAN_TIERS,
+  type PlanTier,
+  type SubscriptionBillingInterval,
+  type SubscriptionStatus,
+} from "@repo/shared";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { PlanBadge } from "@/components/layout/plan-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -6,21 +21,6 @@ import { adminQueryKeys } from "@/lib/admin-query-cache";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
-import { CheckCircle, Flask, Lightning, WarningCircle } from "@phosphor-icons/react";
-import {
-  DAILY_GRANT_CREDITS,
-  type DevPlanBalancePreset,
-  type DevPlanScenario,
-  PLAN_TIERS,
-  type PlanTier,
-  type SubscriptionBillingInterval,
-  type SubscriptionStatus,
-  getPlanEntitlements,
-} from "@repo/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 
 const PLAN_OPTIONS = PLAN_TIERS;
 const SCENARIO_OPTIONS = ["active", "canceling", "past_due"] as const;

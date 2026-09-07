@@ -1,13 +1,15 @@
-import { CdnImage } from "@/components/common/cdn-image";
-import { Badge } from "@/components/ui/badge";
 import type { AdminAgentConversationMessage } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { CdnImage } from "@/components/common/cdn-image";
+import { Badge } from "@/components/ui/badge";
 
 type MessageSegment = AdminAgentConversationMessage["content"][number];
 
 function GenerationResult({
   segment,
-}: { segment: Extract<MessageSegment, { type: "generation_task" }> }) {
+}: {
+  segment: Extract<MessageSegment, { type: "generation_task" }>;
+}) {
   if (!segment.results || segment.results.length === 0) return null;
 
   return (

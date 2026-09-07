@@ -1,6 +1,6 @@
-import { useSelectionState } from "@/hooks/use-selection-state";
 import { useCallback, useEffect, useState } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
+import { useSelectionState } from "@/hooks/use-selection-state";
 import { focusAnnotationShape } from "./annotation-edit-overlay-layout";
 import { FloatingActionBar } from "./floating-action-bar";
 import { getSelectionKey } from "./floating-action-bar-utils";

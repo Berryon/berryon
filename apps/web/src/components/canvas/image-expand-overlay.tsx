@@ -1,13 +1,4 @@
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import type { ImageMeta } from "@/lib/image-assets";
-import { cn } from "@/lib/utils";
-import {
   CheckIcon,
   FrameCornersIcon,
   ImageIcon,
@@ -21,12 +12,21 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { ImageMeta } from "@/lib/image-assets";
+import { cn } from "@/lib/utils";
+import {
+  buildExpandGeometry,
   EXPAND_RATIO_OPTIONS,
   EXPAND_SCALE_OPTIONS,
   type ExpandGeometry,
   type ExpandRatioPreset,
   type ExpandScale,
-  buildExpandGeometry,
   getExpandPreviewRects,
   getSourceDimensions,
   isExpandGeometryTooLarge,

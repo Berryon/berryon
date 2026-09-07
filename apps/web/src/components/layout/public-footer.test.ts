@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { getFooterNavigation } from "../../../marketing/data";
-import { MARKETING_LOCALES, getLocalizedPath } from "../../../marketing/lib/i18n";
+import { getLocalizedPath, MARKETING_LOCALES } from "../../../marketing/lib/i18n";
 import { PublicFooter } from "./public-footer";
 
 test("public footer preserves every navigation group and localized legal links", () => {

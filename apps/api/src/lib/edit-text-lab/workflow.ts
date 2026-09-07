@@ -14,10 +14,10 @@ import type {
 import type { IR2Service } from "../../services/types";
 import type { UploadOptions, UploadResult } from "../r2";
 import {
-  type EditTextLabCompositeResult,
-  EditTextLabOutputSizeError,
   compositeEditTextLabImage,
   createEditTextLabMask,
+  type EditTextLabCompositeResult,
+  EditTextLabOutputSizeError,
 } from "./mask";
 import { type EditTextLabImageResult, editTextLabImage } from "./model";
 import { type EditTextLabOcrResult, recognizeEditTextLabImage } from "./ocr";

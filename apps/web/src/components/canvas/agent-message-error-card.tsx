@@ -1,7 +1,7 @@
-import { useAgentStore } from "@/stores/use-agent-store";
 import { ArrowClockwiseIcon, WarningIcon } from "@phosphor-icons/react";
 import type { AgentMessageErrorSegment } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { useAgentStore } from "@/stores/use-agent-store";
 
 const ERROR_KIND_KEYS: Record<string, string> = {
   AGENT_PROTOCOL_VIOLATION: "protocol",

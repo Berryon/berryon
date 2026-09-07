@@ -1,12 +1,12 @@
-import { i18n } from "@/i18n";
 import type { MidjourneyOptions } from "@repo/shared";
-import { AssetRecordType, type Editor, type TLShapeId, createShapeId } from "tldraw";
+import { AssetRecordType, createShapeId, type Editor, type TLShapeId } from "tldraw";
+import { i18n } from "@/i18n";
 import { normalizeAspectRatio } from "../aspect-ratio";
 import { generateNameFromPrompt } from "../card-name-utils";
 import {
-  PLACEHOLDER_IMAGE,
   getPlaceholderDimensions,
   getVideoPlaceholderDimensions,
+  PLACEHOLDER_IMAGE,
 } from "../image-assets-helpers";
 import { safeCreateAssets, safeCreateShape, safeDeleteShape } from "../safe-tldraw";
 import { type ImageMeta, sanitizeMeta } from "./sanitize";

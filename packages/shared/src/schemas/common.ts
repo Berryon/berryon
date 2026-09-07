@@ -15,7 +15,7 @@ export const apiErrorDetailSchema = z.object({
   message: z.string(),
   code: z.string().optional(),
   issues: z.array(z.any()).optional(),
-  details: z.record(z.unknown()).optional(),
+  details: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type ApiErrorDetail = z.infer<typeof apiErrorDetailSchema>;

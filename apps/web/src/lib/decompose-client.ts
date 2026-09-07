@@ -1,6 +1,7 @@
-import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import type { DecomposedLayer } from "@repo/shared";
-import { AssetRecordType, type Editor, type TLShapeId, createShapeId } from "tldraw";
+import { AssetRecordType, createShapeId, type Editor, type TLShapeId } from "tldraw";
+import { sanitizeSerializableMeta } from "@/lib/generation-binding";
+
 export { pickTopSubjectLayer, sortLayersForCreation } from "./decompose-layer-utils";
 
 /**

@@ -1,12 +1,12 @@
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
-import { getExploreWorkRoute } from "@/lib/routes";
-import { getVisibleExploreCategory } from "@/lib/showcase";
 import { Image } from "@phosphor-icons/react";
 import type { ExploreWorkSummary } from "@repo/shared";
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
+import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { getExploreWorkRoute } from "@/lib/routes";
+import { getVisibleExploreCategory } from "@/lib/showcase";
 
 interface ExploreWorkCardProps {
   work: ExploreWorkSummary;

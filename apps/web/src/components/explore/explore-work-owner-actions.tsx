@@ -1,3 +1,6 @@
+import { DotsThreeVertical, ImageSquare, PencilSimple, Trash } from "@phosphor-icons/react";
+import type { ExploreWorkSummary } from "@repo/shared";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -6,9 +9,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { DotsThreeVertical, ImageSquare, PencilSimple, Trash } from "@phosphor-icons/react";
-import type { ExploreWorkSummary } from "@repo/shared";
-import { useTranslation } from "react-i18next";
 
 interface ExploreWorkOwnerActionsProps {
   work: ExploreWorkSummary;

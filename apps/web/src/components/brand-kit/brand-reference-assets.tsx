@@ -1,3 +1,6 @@
+import { ImageIcon, TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import type { BrandBrief, BrandReference } from "@repo/shared";
+import { useTranslation } from "react-i18next";
 import {
   AssetDropOverlay,
   AssetUploadInput,
@@ -7,9 +10,6 @@ import {
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ImageIcon, TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
-import type { BrandBrief, BrandReference } from "@repo/shared";
-import { useTranslation } from "react-i18next";
 
 interface BrandReferenceAssetsProps {
   title: string;

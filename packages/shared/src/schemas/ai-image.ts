@@ -97,7 +97,7 @@ export type MidjourneyOptions = z.infer<typeof midjourneyOptionsSchema>;
  * Schema for generating an AI image
  */
 export const generateImageSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   prompt: z.string().min(1, "Prompt is required"),
   negativePrompt: z.string().optional(),
   aspectRatio: aspectRatioSchema.default("1:1"),
@@ -118,7 +118,7 @@ export const generateImageSchema = z.object({
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
   midjourneyOptions: midjourneyOptionsSchema.optional(),
-  moodboardId: z.string().uuid().optional(),
+  moodboardId: z.guid().optional(),
 });
 
 export type GenerateImage = z.infer<typeof generateImageSchema>;
@@ -127,7 +127,7 @@ export type GenerateImage = z.infer<typeof generateImageSchema>;
  * Schema for generation history query
  */
 export const generationHistorySchema = z.object({
-  projectId: z.string().uuid().optional(),
+  projectId: z.guid().optional(),
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(20),
 });
@@ -139,7 +139,7 @@ export type GenerationHistory = z.infer<typeof generationHistorySchema>;
  * Inpainting replaces a masked region of an image with AI-generated content
  */
 export const inpaintImageSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   prompt: z.string().min(1, "Prompt is required"),
   // Original uploaded image URL
   imageData: mediaReferenceSchema,
@@ -210,7 +210,7 @@ function normalizeLegacyVideoReferenceImage(value: unknown): unknown {
  * Schema for generating an AI video
  */
 const generateVideoObjectSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   prompt: z.string().min(1, "Prompt is required"),
   aspectRatio: videoAspectRatioSchema.default("16:9"),
   model: videoModelSchema.default("veo-3.1-fast-generate-preview"),
@@ -224,7 +224,7 @@ const generateVideoObjectSchema = z.object({
   startImage: mediaReferenceSchema.optional(),
   endImage: mediaReferenceSchema.optional(),
   resolution: videoResolutionSchema.optional(),
-  moodboardId: z.string().uuid().optional(),
+  moodboardId: z.guid().optional(),
 });
 
 export const generateVideoSchema = z.preprocess(
@@ -294,7 +294,7 @@ export const expandImagePayloadSchema = expandImagePayloadBaseSchema.superRefine
 
 export const expandImageSchema = expandImagePayloadBaseSchema
   .extend({
-    projectId: z.string().uuid(),
+    projectId: z.guid(),
   })
   .superRefine(validateExpandImageGeometry);
 
@@ -302,7 +302,7 @@ export type ExpandImage = z.infer<typeof expandImageSchema>;
 
 export const expandImageTaskPayloadSchema = expandImagePayloadBaseSchema
   .extend({
-    projectId: z.string().uuid().optional(),
+    projectId: z.guid().optional(),
   })
   .superRefine(validateExpandImageGeometry);
 
@@ -330,7 +330,7 @@ export type AllowedImageType = (typeof ALLOWED_IMAGE_TYPES)[number];
  * Schema for uploading an image (legacy - used for form data)
  */
 export const uploadImageSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
 });
 
 export type UploadImage = z.infer<typeof uploadImageSchema>;
@@ -341,7 +341,7 @@ export type UploadImage = z.infer<typeof uploadImageSchema>;
  */
 export const presignUploadSchema = z.object({
   purpose: z.enum(["canvas", "mask"]).default("canvas"),
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   filename: z.string().min(1).max(255),
   contentType: z.enum(ALLOWED_IMAGE_TYPES),
   fileSize: z.number().int().positive().max(MAX_UPLOAD_SIZE),
@@ -357,7 +357,7 @@ export type PresignUpload = z.infer<typeof presignUploadSchema>;
  */
 export const confirmUploadSchema = z.object({
   purpose: z.enum(["canvas", "mask"]).default("canvas"),
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   key: z.string().min(1),
   filename: z.string().min(1).max(255),
   contentType: z.enum(ALLOWED_IMAGE_TYPES),
@@ -412,13 +412,13 @@ const upscaleImagePayloadSchema = z.object({
 });
 
 export const upscaleImageSchema = upscaleImagePayloadSchema.extend({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
 });
 
 export type UpscaleImage = z.infer<typeof upscaleImageSchema>;
 
 export const upscaleImageTaskPayloadSchema = upscaleImagePayloadSchema.extend({
-  projectId: z.string().uuid().optional(),
+  projectId: z.guid().optional(),
 });
 
 export type UpscaleImageTaskPayload = z.infer<typeof upscaleImageTaskPayloadSchema>;
@@ -433,13 +433,13 @@ const removeBackgroundPayloadSchema = z.object({
 });
 
 export const removeBackgroundSchema = removeBackgroundPayloadSchema.extend({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
 });
 
 export type RemoveBackgroundImage = z.infer<typeof removeBackgroundSchema>;
 
 export const removeBackgroundTaskPayloadSchema = removeBackgroundPayloadSchema.extend({
-  projectId: z.string().uuid().optional(),
+  projectId: z.guid().optional(),
 });
 
 export type RemoveBackgroundTaskPayload = z.infer<typeof removeBackgroundTaskPayloadSchema>;

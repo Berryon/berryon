@@ -22,8 +22,8 @@ import type {
   UpscaleImageTaskPayload,
 } from "@repo/shared";
 import {
-  LAYERIZE_USER_CREDIT_CAP,
   getImageModelConfig,
+  LAYERIZE_USER_CREDIT_CAP,
   quoteExpandCredits,
   quoteFixedOperationCredits,
   quoteImageCredits,

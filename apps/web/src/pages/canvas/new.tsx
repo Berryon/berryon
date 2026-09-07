@@ -1,10 +1,10 @@
-import { Button } from "@/components/ui/button";
-import { useCreateProject } from "@/hooks/use-projects";
-import { ROUTES, getCanvasRoute } from "@/lib/routes";
 import { ArrowClockwise, ArrowLeft, SpinnerGap } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
+import { Button } from "@/components/ui/button";
+import { useCreateProject } from "@/hooks/use-projects";
+import { getCanvasRoute, ROUTES } from "@/lib/routes";
 
 export function CanvasNewPage() {
   const { t } = useTranslation(["projects", "canvas"]);

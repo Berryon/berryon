@@ -24,7 +24,7 @@ export type AllowedVideoType = (typeof ALLOWED_VIDEO_TYPES)[number];
  * Client will use the returned URL to PUT directly to R2.
  */
 export const presignVideoUploadSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   filename: z.string().min(1).max(255),
   contentType: z.enum(ALLOWED_VIDEO_TYPES),
   fileSize: z.number().int().positive().max(MAX_VIDEO_UPLOAD_SIZE),
@@ -40,7 +40,7 @@ export type PresignVideoUpload = z.infer<typeof presignVideoUploadSchema>;
  * Called after the client successfully PUTs the video to R2.
  */
 export const confirmVideoUploadSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   key: z.string().min(1),
   filename: z.string().min(1).max(255),
   contentType: z.enum(ALLOWED_VIDEO_TYPES),

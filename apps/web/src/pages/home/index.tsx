@@ -1,12 +1,12 @@
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { Logo } from "@/components/common/logo";
 import { Button } from "@/components/ui/button";
 import { AppFrame } from "@/layouts/app-frame";
 import { useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
-import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { ExploreFeedSection } from "./explore-feed-section";
 import { HomePageContent } from "./home-page-content";
 

@@ -436,6 +436,7 @@ function messageStart(usage: Record<string, number>): Anthropic.MessageStreamEve
       content: [],
       stop_reason: null,
       stop_sequence: null,
+      stop_details: null,
       container: null,
       usage: {
         input_tokens: usage.input_tokens ?? 0,
@@ -445,6 +446,7 @@ function messageStart(usage: Record<string, number>): Anthropic.MessageStreamEve
         cache_creation: null,
         inference_geo: null,
         server_tool_use: null,
+        output_tokens_details: null,
         service_tier: null,
       },
     },
@@ -457,13 +459,14 @@ function messageDelta(
 ): Anthropic.MessageStreamEvent {
   return {
     type: "message_delta",
-    delta: { stop_reason: stopReason, stop_sequence: null, container: null },
+    delta: { stop_reason: stopReason, stop_sequence: null, stop_details: null, container: null },
     usage: {
       input_tokens: usage.input_tokens ?? null,
       output_tokens: usage.output_tokens ?? 0,
       cache_read_input_tokens: usage.cache_read_input_tokens ?? null,
       cache_creation_input_tokens: usage.cache_creation_input_tokens ?? null,
       server_tool_use: null,
+      output_tokens_details: null,
     },
   };
 }

@@ -1,6 +1,6 @@
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import type { MarketingPrompt, PromptCategory } from "../../data/schemas";
-import { DEFAULT_LOCALE, type MarketingLocale, getLocalizedPath } from "../../lib/i18n";
+import { DEFAULT_LOCALE, getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
 import { estimateMarketingToolCredits } from "../../lib/marketing-tools-api";
 import { getMarketingModelName, getMarketingModelRoute } from "./marketing-model-routing";
 

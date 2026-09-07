@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
-import { type Expression, type Program, type Statement, Visitor, parseSync } from "oxc-parser";
+import { type Expression, type Program, parseSync, type Statement, Visitor } from "oxc-parser";
 
 function unwrapExpression(expression: Expression): Expression {
   switch (expression.type) {

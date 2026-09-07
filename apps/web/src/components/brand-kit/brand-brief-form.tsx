@@ -1,3 +1,5 @@
+import type { BrandBrief, BrandFontId } from "@repo/shared";
+import { useTranslation } from "react-i18next";
 import { BrandFontSelector } from "@/components/brand-kit/brand-font-selector";
 import {
   ColorPaletteEditor,
@@ -14,8 +16,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import type { BrandBrief, BrandFontId } from "@repo/shared";
-import { useTranslation } from "react-i18next";
 
 interface BrandBriefFormProps {
   brief: BrandBrief;

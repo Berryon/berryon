@@ -1,11 +1,11 @@
-import { type FileToDownload, downloadFilesAsZip } from "@/lib/download-utils";
-import { runFlattenShapes } from "@/lib/flatten-shapes-handler";
-import type { ImageMeta } from "@/lib/image-assets";
-import { useAIStore } from "@/stores/use-ai-store";
 import { DownloadIcon, SpinnerGapIcon, StackIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Editor, TLImageShape, TLVideoShape } from "tldraw";
+import { downloadFilesAsZip, type FileToDownload } from "@/lib/download-utils";
+import { runFlattenShapes } from "@/lib/flatten-shapes-handler";
+import type { ImageMeta } from "@/lib/image-assets";
+import { useAIStore } from "@/stores/use-ai-store";
 import { AddToMoodboardDropdown } from "./add-to-moodboard-dropdown";
 
 type MediaShape = TLImageShape | TLVideoShape;

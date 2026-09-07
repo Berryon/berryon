@@ -1,9 +1,9 @@
-import { RechargePricingContent } from "@/components/common/recharge-dialog";
-import { SubscriptionPricingContent } from "@/components/common/subscription-dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Coins, Lightning } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
+import { RechargePricingContent } from "@/components/common/recharge-dialog";
+import { SubscriptionPricingContent } from "@/components/common/subscription-dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type PricingTab = "subscription" | "credits";
 

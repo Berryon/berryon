@@ -1,6 +1,6 @@
-import { duplicateShapesWithOffset } from "@/lib/canvas-duplicate";
 import { useEffect } from "react";
 import type { Editor } from "tldraw";
+import { duplicateShapesWithOffset } from "@/lib/canvas-duplicate";
 
 export const useKeyboardShortcuts = (editor: Editor | null) => {
   useEffect(() => {

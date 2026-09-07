@@ -6,6 +6,9 @@
  * 4. Replaces placeholders with real images
  */
 
+import { getAssetStyle } from "@repo/shared";
+import { useCallback, useState } from "react";
+import { type TLShapeId, useEditor } from "tldraw";
 import { env } from "@/env";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { writeGenerationBinding } from "@/lib/generation-binding";
@@ -16,9 +19,6 @@ import {
 } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import { getAssetStyle } from "@repo/shared";
-import { useCallback, useState } from "react";
-import { type TLShapeId, useEditor } from "tldraw";
 
 interface GenerateAssetsParams {
   scriptShapeId?: string;

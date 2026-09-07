@@ -1,5 +1,5 @@
+import { BaseBoxShapeUtil, HTMLContainer, resizeBox, type TLResizeInfo } from "tldraw";
 import { ScriptShapeComponent } from "@/components/canvas/script-shape-component";
-import { BaseBoxShapeUtil, HTMLContainer, type TLResizeInfo, resizeBox } from "tldraw";
 import { scriptProps } from "./script-props";
 import { SCRIPT_SHAPE_TYPE, type TLScriptShape } from "./script-types";
 

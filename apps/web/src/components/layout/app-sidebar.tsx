@@ -1,19 +1,3 @@
-import { BetaBadge } from "@/components/common/beta-badge";
-import { Logo, LogoIcon } from "@/components/common/logo";
-import { SidebarAccountMenu } from "@/components/layout/sidebar-account-menu";
-import { buildAdminSidebarNavItems } from "@/components/layout/sidebar-admin-navigation";
-import type { SidebarNavItem } from "@/components/layout/sidebar-admin-navigation";
-import { SidebarCommerceCard } from "@/components/layout/sidebar-commerce-card";
-import { SidebarInviteCta } from "@/components/layout/sidebar-invite-cta";
-import { useSettingsModal } from "@/components/settings/settings-context";
-import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { adminQueryKeys, clearAdminQueryCache } from "@/lib/admin-query-cache";
-import { api } from "@/lib/api";
-import { authClient, useSession } from "@/lib/auth-client";
-import { getFeatureGuideUrl } from "@/lib/feature-guide";
-import { ROUTES } from "@/lib/routes";
-import { cn } from "@/lib/utils";
 import {
   BookOpenText,
   FolderSimple,
@@ -30,6 +14,22 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
+import { BetaBadge } from "@/components/common/beta-badge";
+import { Logo, LogoIcon } from "@/components/common/logo";
+import { SidebarAccountMenu } from "@/components/layout/sidebar-account-menu";
+import type { SidebarNavItem } from "@/components/layout/sidebar-admin-navigation";
+import { buildAdminSidebarNavItems } from "@/components/layout/sidebar-admin-navigation";
+import { SidebarCommerceCard } from "@/components/layout/sidebar-commerce-card";
+import { SidebarInviteCta } from "@/components/layout/sidebar-invite-cta";
+import { useSettingsModal } from "@/components/settings/settings-context";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { adminQueryKeys, clearAdminQueryCache } from "@/lib/admin-query-cache";
+import { api } from "@/lib/api";
+import { authClient, useSession } from "@/lib/auth-client";
+import { getFeatureGuideUrl } from "@/lib/feature-guide";
+import { ROUTES } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
 const MARKETING_CHANGELOG_URL = "https://berryon.art/changelog";
 const MOBILE_SIDEBAR_NAVIGATION_STATE = { restoreMobileMenuFocus: true } as const;

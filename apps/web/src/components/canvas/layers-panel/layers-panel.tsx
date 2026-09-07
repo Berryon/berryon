@@ -8,10 +8,10 @@
  * / empty state), not the outer popover chrome.
  */
 
-import { selectAndFocusCanvasShape } from "@/lib/canvas-shape-focus";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
+import { selectAndFocusCanvasShape } from "@/lib/canvas-shape-focus";
 import { PanelHeader, PanelPlaceholder } from "../rail-panel-chrome";
 import { LayerRow } from "./layer-row";
 import { useLayersList } from "./use-layers-list";

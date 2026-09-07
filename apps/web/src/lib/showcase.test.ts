@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  SHOWCASE_CATEGORY,
   getShowcaseExploreListParams,
   getVisibleExploreCategory,
   isShowcaseCategory,
+  SHOWCASE_CATEGORY,
 } from "./showcase";
 
 test("showcase feed uses the existing Explore category filter", () => {

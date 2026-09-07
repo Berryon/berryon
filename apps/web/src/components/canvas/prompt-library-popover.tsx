@@ -1,9 +1,9 @@
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useAssetList } from "@/hooks/use-assets";
-import { cn } from "@/lib/utils";
 import { MagnifyingGlassIcon, PlusIcon, TextAaIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useAssetList } from "@/hooks/use-assets";
+import { cn } from "@/lib/utils";
 
 interface PromptLibraryPopoverProps {
   currentPrompt: string;

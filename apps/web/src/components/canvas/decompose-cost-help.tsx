@@ -1,10 +1,10 @@
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { api } from "@/lib/api";
-import { layerizeOfferQueryKey } from "@/lib/layerize-offer";
 import { QuestionIcon } from "@phosphor-icons/react";
 import { LAYERIZE_USER_CREDIT_CAP } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { api } from "@/lib/api";
+import { layerizeOfferQueryKey } from "@/lib/layerize-offer";
 
 export function useLayerizeOffer() {
   return useQuery({
@@ -19,11 +19,7 @@ export function useLayerizeOffer() {
   });
 }
 
-export function DecomposeCostHelp({
-  complimentaryAvailable,
-}: {
-  complimentaryAvailable: boolean;
-}) {
+export function DecomposeCostHelp({ complimentaryAvailable }: { complimentaryAvailable: boolean }) {
   const { t } = useTranslation("canvas");
 
   return (

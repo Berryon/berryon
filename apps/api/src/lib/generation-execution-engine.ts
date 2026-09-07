@@ -7,9 +7,8 @@ import { isAuthAdminUserId } from "../auth-admin-ids";
 import { env } from "../env";
 import { getWorkflowCapabilityProvider } from "./generation-workflow-capabilities";
 
-export { GENERATION_EXECUTION_ENGINES };
-export { getWorkflowCapabilityProvider };
 export type { GenerationExecutionEngine };
+export { GENERATION_EXECUTION_ENGINES, getWorkflowCapabilityProvider };
 export type GenerationExecutionMode = GenerationExecutionEngine | "canary";
 
 export function resolveGenerationExecutionEngine(input: {

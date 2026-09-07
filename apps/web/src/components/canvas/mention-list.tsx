@@ -1,8 +1,8 @@
-import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
-import type { MentionItem } from "@/hooks/use-mention-items";
 import { Image } from "@phosphor-icons/react";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
+import type { MentionItem } from "@/hooks/use-mention-items";
 
 export interface MentionListRef {
   onKeyDown: (props: { event: KeyboardEvent }) => boolean;

@@ -1,9 +1,9 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import {
-  MAX_VISIBLE_REFERENCE_STACK_ITEMS,
   getReferenceStackLayout,
   getVisibleReferenceStackItems,
+  MAX_VISIBLE_REFERENCE_STACK_ITEMS,
 } from "./reference-image-stack";
 
 test("getReferenceStackLayout returns stable collapsed and expanded transforms by index", () => {

@@ -1,8 +1,3 @@
-import { useExpandScript } from "@/lib/agent/use-expand-script";
-import { useGenerateAssets } from "@/lib/agent/use-generate-assets";
-import { useGenerateStoryboardTable } from "@/lib/agent/use-generate-storyboard-table";
-import { SCRIPT_SHAPE_TYPE, type TLScriptShape } from "@/lib/shapes/script/script-types";
-import { useAIStore } from "@/stores/use-ai-store";
 import {
   CaretDownIcon,
   CheckIcon,
@@ -25,6 +20,11 @@ import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
+import { useExpandScript } from "@/lib/agent/use-expand-script";
+import { useGenerateAssets } from "@/lib/agent/use-generate-assets";
+import { useGenerateStoryboardTable } from "@/lib/agent/use-generate-storyboard-table";
+import { SCRIPT_SHAPE_TYPE, type TLScriptShape } from "@/lib/shapes/script/script-types";
+import { useAIStore } from "@/stores/use-ai-store";
 import { scriptEditorMap } from "./script-editor/script-editor-store";
 
 function ToolbarButton({

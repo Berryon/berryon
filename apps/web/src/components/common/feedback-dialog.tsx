@@ -1,3 +1,8 @@
+import { ChatDots, CheckCircle } from "@phosphor-icons/react";
+import { FEEDBACK_TYPES, type FeedbackType } from "@repo/shared";
+import { useMutation } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -9,11 +14,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
-import { ChatDots, CheckCircle } from "@phosphor-icons/react";
-import { FEEDBACK_TYPES, type FeedbackType } from "@repo/shared";
-import { useMutation } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
 
 interface FeedbackDialogProps {
   open?: boolean;

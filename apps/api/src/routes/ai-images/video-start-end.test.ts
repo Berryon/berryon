@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { generationTasks } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
-import { type MockR2Service, createMockServices } from "../../test/mocks";
+import { createMockServices, type MockR2Service } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `video-start-end-test-user-${randomUUID()}`;

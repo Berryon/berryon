@@ -4,11 +4,11 @@
  * Images without a name render with the default tldraw behavior.
  */
 
+import type { TLImageShape } from "tldraw";
+import { HTMLContainer, ImageShapeUtil, useEditor } from "tldraw";
 import { MediaLabel } from "@/components/canvas/media-label";
 import { MediaPlaceholder } from "@/components/canvas/media-placeholder";
 import { CdnImage } from "@/components/common/cdn-image";
-import type { TLImageShape } from "tldraw";
-import { HTMLContainer, ImageShapeUtil, useEditor } from "tldraw";
 import { sanitizeSerializableMeta } from "./generation-binding";
 import type { ImageMeta } from "./image-assets";
 import { useMediaLoadState } from "./use-media-load-state";

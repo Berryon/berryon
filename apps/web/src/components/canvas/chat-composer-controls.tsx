@@ -1,7 +1,3 @@
-import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
-import { cn } from "@/lib/utils";
-import { useAgentStore } from "@/stores/use-agent-store";
-import { useAIStore } from "@/stores/use-ai-store";
 import {
   ArrowUpIcon,
   AtIcon,
@@ -11,6 +7,10 @@ import {
   SquareIcon,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
+import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
+import { cn } from "@/lib/utils";
+import { useAgentStore } from "@/stores/use-agent-store";
+import { useAIStore } from "@/stores/use-ai-store";
 import { ComposerReferenceMenu } from "./chat-composer-references";
 import { ChatModeSwitch } from "./chat-mode-switch";
 import { ChatModelPreferences } from "./chat-model-preferences";

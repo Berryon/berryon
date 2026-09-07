@@ -1,8 +1,8 @@
-import { type GenerationParams, getAllowedVideoInputModes } from "@/lib/generation-params";
-import type { VideoModelOption } from "@/stores/ai-store-constants";
 import { ImageIcon, ImagesIcon, ShuffleSimpleIcon } from "@phosphor-icons/react";
 import type { VideoInputMode } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { type GenerationParams, getAllowedVideoInputModes } from "@/lib/generation-params";
+import type { VideoModelOption } from "@/stores/ai-store-constants";
 
 const MODE_ICONS = {
   "first-frame": ImageIcon,

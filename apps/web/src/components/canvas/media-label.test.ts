@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
+import { transformSync } from "esbuild";
 
 const mediaLabelSource = readFileSync(resolve(import.meta.dirname, "./media-label.tsx"), "utf8");
 const imageShapeSource = readFileSync(
@@ -43,4 +45,50 @@ test("image and video shapes pass model metadata into the media label", () => {
   assert.match(imageShapeSource, /modelName=\{meta\?\.modelName\}/);
   assert.match(videoShapeSource, /modelId=\{meta\?\.modelId\}/);
   assert.match(videoShapeSource, /modelName=\{meta\?\.modelName\}/);
+});
+
+test("media label keeps hook order when a name appears or disappears", () => {
+  let calls: string[] = [];
+  const hook = (name: string, value: unknown) => {
+    calls.push(name);
+    return value;
+  };
+  const module = { exports: {} as { MediaLabel: (props: unknown) => unknown } };
+  const code = transformSync(readFileSync(new URL("./media-label.tsx", import.meta.url), "utf8"), {
+    loader: "tsx",
+    format: "cjs",
+    jsx: "automatic",
+    target: "es2022",
+  }).code;
+  runInNewContext(code, {
+    module,
+    require: (name: string) => {
+      if (name === "react")
+        return {
+          useState: (value: unknown) => hook("state", [value, () => {}]),
+          useRef: () => hook("ref", { current: null }),
+          useEffect: () => hook("effect", undefined),
+          useCallback: (fn: unknown) => hook("callback", fn),
+        };
+      if (name === "tldraw")
+        return {
+          useEditor: () => hook("editor", {}),
+          useValue: (label: string) => hook(label, label === "label zoom" ? 1 : false),
+        };
+      if (name === "react/jsx-runtime") return { jsx: () => ({}), jsxs: () => ({}) };
+      return {};
+    },
+  });
+  const render = (name: string) => {
+    calls = [];
+    const result = module.exports.MediaLabel({ shapeId: "shape:test", name, type: "image" });
+    return { result, hooks: [...calls] };
+  };
+  const hidden = render("");
+  const visible = render("Image");
+  assert.equal(hidden.result, null);
+  assert.notEqual(visible.result, null);
+  assert.ok(visible.hooks.length > 0);
+  assert.deepEqual(hidden.hooks, visible.hooks);
+  assert.deepEqual(render("").hooks, visible.hooks);
 });

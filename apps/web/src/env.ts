@@ -12,7 +12,7 @@ const envSchema = z.object({
     .string()
     .transform((v) => v === "true" || v === "1")
     .optional()
-    .default("false"),
+    .prefault("false"),
   // Community join URLs
   VITE_DISCORD_URL: z.string().url().optional().default("https://discord.gg/wtGHrbnwUF"),
   VITE_GOOGLE_CLIENT_ID: z.string().optional().default(""),

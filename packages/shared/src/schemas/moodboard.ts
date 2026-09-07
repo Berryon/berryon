@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const moodboardImageSchema = z.object({
-  assetId: z.string().uuid(),
+  assetId: z.guid(),
   title: z.string(),
   url: z.string().min(1),
   thumbnailUrl: z.string().nullable(),
@@ -10,7 +10,7 @@ export const moodboardImageSchema = z.object({
 });
 
 export const moodboardSummarySchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   name: z.string(),
   description: z.string(),
   tags: z.array(z.string()),
@@ -23,8 +23,8 @@ export const moodboardSummarySchema = z.object({
 });
 
 export const moodboardItemSchema = z.object({
-  id: z.string().uuid(),
-  assetId: z.string().uuid(),
+  id: z.guid(),
+  assetId: z.guid(),
   note: z.string(),
   sortOrder: z.number().int(),
   image: moodboardImageSchema,
@@ -37,7 +37,7 @@ export const moodboardDetailSchema = moodboardSummarySchema.extend({
 });
 
 export const moodboardContextSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   name: z.string(),
   styleSummary: z.string(),
   referenceImages: z.array(z.string().min(1)),
@@ -50,7 +50,7 @@ export const listMoodboardsSchema = z.object({
 });
 
 export const getMoodboardSchema = z.object({
-  moodboardId: z.string().uuid(),
+  moodboardId: z.guid(),
 });
 
 export const createMoodboardSchema = z.object({
@@ -58,50 +58,50 @@ export const createMoodboardSchema = z.object({
   description: z.string().trim().max(2000).optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
   styleSummary: z.string().trim().max(4000).optional(),
-  assetIds: z.array(z.string().uuid()).max(50).optional(),
-  coverAssetId: z.string().uuid().optional(),
+  assetIds: z.array(z.guid()).max(50).optional(),
+  coverAssetId: z.guid().optional(),
 });
 
 export const updateMoodboardSchema = z.object({
-  moodboardId: z.string().uuid(),
+  moodboardId: z.guid(),
   name: z.string().trim().min(1).max(120).optional(),
   description: z.string().trim().max(2000).optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
   styleSummary: z.string().trim().max(4000).optional(),
-  coverAssetId: z.string().uuid().nullable().optional(),
+  coverAssetId: z.guid().nullable().optional(),
 });
 
 export const deleteMoodboardSchema = z.object({
-  moodboardId: z.string().uuid(),
+  moodboardId: z.guid(),
 });
 
 export const duplicateMoodboardSchema = z.object({
-  moodboardId: z.string().uuid(),
+  moodboardId: z.guid(),
   name: z.string().trim().min(1).max(120).optional(),
 });
 
 export const addMoodboardItemsSchema = z.object({
-  moodboardId: z.string().uuid(),
-  assetIds: z.array(z.string().uuid()).min(1).max(50),
+  moodboardId: z.guid(),
+  assetIds: z.array(z.guid()).min(1).max(50),
 });
 
 export const addMoodboardFromUrlSchema = z.object({
-  moodboardId: z.string().uuid(),
+  moodboardId: z.guid(),
   url: z.string().trim().url().max(2048),
   title: z.string().trim().min(1).max(255).optional(),
 });
 
 export const removeMoodboardItemsSchema = z.object({
-  moodboardId: z.string().uuid(),
-  itemIds: z.array(z.string().uuid()).min(1).max(50),
+  moodboardId: z.guid(),
+  itemIds: z.array(z.guid()).min(1).max(50),
 });
 
 export const reorderMoodboardItemsSchema = z.object({
-  moodboardId: z.string().uuid(),
+  moodboardId: z.guid(),
   items: z
     .array(
       z.object({
-        itemId: z.string().uuid(),
+        itemId: z.guid(),
         sortOrder: z.number().int().min(0),
       }),
     )

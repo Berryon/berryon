@@ -18,6 +18,7 @@ import {
   marketingUploadKey,
   registerMarketingUpload,
 } from "./index.test-helpers";
+
 let currentSessionUserId = `marketing-tool-test-user-${randomUUID()}`;
 
 vi.mock("../../lib/mock-session", () => ({
@@ -33,6 +34,7 @@ vi.mock("../../lib/mock-session", () => ({
   })),
   isMockSessionEnabled: vi.fn().mockReturnValue(false),
 }));
+
 import marketingToolsRoute from ".";
 
 const TODAY_LOCAL = new Date().toISOString().slice(0, 10);

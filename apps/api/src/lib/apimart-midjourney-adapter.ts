@@ -4,10 +4,10 @@ import sharp from "sharp";
 import {
   ApimartApiError,
   ApimartTimeoutError,
-  type ProviderFetch,
-  type ProviderFetchInit,
   defaultProviderFetch,
   fetchWithTimeout,
+  type ProviderFetch,
+  type ProviderFetchInit,
   readTimedResponseBody,
   readTimedResponseJson,
 } from "./apimart-provider-http";

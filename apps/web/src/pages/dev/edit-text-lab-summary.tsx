@@ -1,6 +1,6 @@
-import { cn } from "@/lib/utils";
 import type { EditTextLabSample } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { cn } from "@/lib/utils";
 import { getSummaryAttempt } from "./edit-text-lab-state";
 import type { EditTextLabSampleId, EditTextLabState } from "./edit-text-lab-types";
 

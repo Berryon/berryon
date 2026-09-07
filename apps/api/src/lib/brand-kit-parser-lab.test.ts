@@ -5,9 +5,9 @@ import {
   prepareExtractionInput,
 } from "./brand-kit-extraction";
 import {
-  MAX_BRAND_MANUAL_BYTES,
   assertBrandManualPdf,
   extractBrandKitFromPages,
+  MAX_BRAND_MANUAL_BYTES,
 } from "./brand-kit-pdf-parser";
 
 function block(blockId: number, blockContent: string, blockLabel = "text") {

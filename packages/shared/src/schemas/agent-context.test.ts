@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  agentContextSchema,
   MAX_AGENT_CONTEXT_PROP_STRING_VALUE,
   MAX_AGENT_CONTEXT_TOTAL_PROP_CHARS,
-  agentContextSchema,
 } from "./agent-context";
 
 describe("agent context schema", () => {
@@ -92,7 +92,7 @@ describe("agent context schema", () => {
         ...base,
         shapes: Array.from({ length: 501 }, () => ({ ...shape, id: `shape:${Math.random()}` })),
       }),
-    ).toThrow(/at most 500/);
+    ).toThrow(/<=500/);
 
     expect(() =>
       agentContextSchema.parse({
@@ -100,7 +100,7 @@ describe("agent context schema", () => {
         shapes: [],
         selectedShapeIds: Array.from({ length: 101 }, (_, i) => `shape:${i}`),
       }),
-    ).toThrow(/at most 100/);
+    ).toThrow(/<=100/);
 
     expect(() =>
       agentContextSchema.parse({
@@ -121,7 +121,7 @@ describe("agent context schema", () => {
         shapes: [{ ...shape, id: "x".repeat(4_001) }],
         selectedShapeIds: ["shape:1"],
       }),
-    ).toThrow(/at most 4000/);
+    ).toThrow(/<=4000/);
   });
 
   it("bounds hidden canvas content without reducing the model-facing index budget", () => {

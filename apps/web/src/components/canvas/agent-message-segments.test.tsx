@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { ChatMessageMode } from "@/stores/agent-store-types";
 import { type AgentMessageSegment, agentDisplayMessageFixtures } from "@repo/shared";
 import { createInstance } from "i18next";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider, initReactI18next } from "react-i18next";
+import type { ChatMessageMode } from "@/stores/agent-store-types";
 import { canvas as canvasEn } from "../../locales/en/canvas";
 import { MessageBubble } from "./agent-message-bubble";
 

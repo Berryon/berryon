@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
-import { Visitor, parseSync } from "oxc-parser";
+import { parseSync, Visitor } from "oxc-parser";
 
 // Execute the actual callbacks without mounting the runners' unrelated generation UI.
 function loadCallbacks(filename: string, context: Record<string, unknown>) {
