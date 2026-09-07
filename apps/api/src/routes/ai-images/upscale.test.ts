@@ -1,3 +1,9 @@
+// This suite covers task/route business behavior; resource ownership is exercised in media-upload-service.test.ts.
+vi.mock("../../lib/media-resource-access", async (original) => ({
+  ...(await original<typeof import("../../lib/media-resource-access")>()),
+  assertMediaResourceAccess: vi.fn(async () => undefined),
+  readVerifiedImageDimensions: vi.fn(async () => ({ width: 1, height: 1 })),
+}));
 /**
  * AI Image Upscale Route Tests
  * POST /api/ai-images/upscale now enqueues a task — so the assertions mirror
@@ -77,8 +83,7 @@ describe("AI Image Upscale Route", () => {
         body: JSON.stringify({
           projectId: testProject.id,
           // 1x1 PNG — valid base64 data URL for the probe step.
-          imageData:
-            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          imageData: "https://img.berryon.art/fixture.png",
           upscaleFactor: "x2",
         }),
       });
@@ -124,8 +129,7 @@ describe("AI Image Upscale Route", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: testProject.id,
-          imageData:
-            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          imageData: "https://img.berryon.art/fixture.png",
           upscaleFactor: "x2",
         }),
       });
@@ -148,8 +152,7 @@ describe("AI Image Upscale Route", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: testProject.id,
-          imageData:
-            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          imageData: "https://img.berryon.art/fixture.png",
           upscaleFactor: "x2",
         }),
       });

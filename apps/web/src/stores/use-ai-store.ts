@@ -1,5 +1,5 @@
 import { i18n } from "@/i18n";
-import { submitInpaintTask } from "@/lib/generation-task-submissions";
+import { submitInpaintTask, uploadInpaintMask } from "@/lib/generation-task-submissions";
 import type { GenerationTaskSummary } from "@repo/shared";
 import { create } from "zustand";
 import type { EditMode } from "./ai-store-constants";
@@ -92,7 +92,7 @@ interface AIStoreCore {
   exitInpaintMode: () => void;
   inpaintImage: (
     imageData: string,
-    maskData: string,
+    maskData: Blob,
     prompt: string,
   ) => Promise<GenerationTaskSummary>;
   openInfoPanel: (shapeId: string) => void;
@@ -208,7 +208,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   openInfoPanel: (shapeId: string) => set({ infoShapeId: shapeId }),
   closeInfoPanel: () => set({ infoShapeId: null }),
 
-  inpaintImage: async (imageData: string, maskData: string, prompt: string) => {
+  inpaintImage: async (imageData: string, maskData: Blob, prompt: string) => {
     const { projectId } = get();
 
     if (!projectId) throw new Error(i18n.t("canvas:errors.projectIdMissing"));
@@ -216,7 +216,8 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
     set({ isInpainting: true });
 
     try {
-      return await submitInpaintTask({ projectId, prompt, imageData, maskData });
+      const maskUrl = await uploadInpaintMask(projectId, maskData);
+      return await submitInpaintTask({ projectId, prompt, imageData, maskData: maskUrl });
     } finally {
       set({ isInpainting: false });
     }

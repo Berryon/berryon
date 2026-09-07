@@ -241,23 +241,21 @@ describe("resolveVideoToUrl", () => {
 
   it("rejects data URLs without a comma separator", async () => {
     await expect(resolveVideoToUrl("data:video/mp4;base64AAAA")).rejects.toThrow(
-      "Invalid video data URL",
+      "HTTPS resource URL",
     );
   });
 
   it("rejects data URLs with empty payloads", async () => {
-    await expect(resolveVideoToUrl("data:video/mp4;base64,")).rejects.toThrow(
-      "Invalid video data URL",
-    );
+    await expect(resolveVideoToUrl("data:video/mp4;base64,")).rejects.toThrow("HTTPS resource URL");
   });
 
   it("rejects non-video data URL MIME types", async () => {
     await expect(resolveVideoToUrl("data:image/png;base64,AAAA")).rejects.toThrow(
-      "Unsupported video MIME type",
+      "HTTPS resource URL",
     );
   });
 
   it("rejects invalid raw base64", async () => {
-    await expect(resolveVideoToUrl("not base64!!!")).rejects.toThrow("Invalid video base64 data");
+    await expect(resolveVideoToUrl("not base64!!!")).rejects.toThrow();
   });
 });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mediaReferenceSchema } from "./media-reference";
 
 export const agentViewportBoundsSchema = z.object({
   x: z.number(),
@@ -18,8 +19,43 @@ export const MAX_AGENT_CONTEXT_TASK_SUMMARIES = 50;
 
 const agentContextStringSchema = z.string().max(MAX_AGENT_CONTEXT_STRING_VALUE);
 
+const mediaKeys = new Set([
+  "assetUrl",
+  "url",
+  "src",
+  "videoUrl",
+  "sourceVideoUrl",
+  "thumbnailUrl",
+  "localPreviewUrl",
+]);
+function validMediaProperties(value: unknown): boolean {
+  const pending: Array<{ value: unknown; field?: string }> = [{ value }];
+  while (pending.length) {
+    const current = pending.pop()!;
+    if (typeof current.value === "string") {
+      if (
+        current.field &&
+        mediaKeys.has(current.field) &&
+        !mediaReferenceSchema.safeParse(current.value).success
+      )
+        return false;
+    } else if (Array.isArray(current.value)) {
+      for (const item of current.value)
+        pending.push({
+          value: item,
+          field: current.field === "referenceUrls" ? "url" : current.field,
+        });
+    } else if (current.value && typeof current.value === "object") {
+      for (const [field, item] of Object.entries(current.value))
+        pending.push({ value: item, field });
+    }
+  }
+  return true;
+}
+
 const agentContextPropsSchema = z
   .record(z.unknown())
+  .refine(validMediaProperties, "Media fields must use uploaded HTTPS resource URLs")
   .refine((value) => Object.keys(value).length <= MAX_AGENT_CONTEXT_PROPS_KEYS, {
     message: `Shape props must have at most ${MAX_AGENT_CONTEXT_PROPS_KEYS} keys`,
   })
@@ -56,7 +92,7 @@ export const agentBrandKitSummarySchema = z.object({
 export const agentAssetMetadataSchema = z.object({
   id: agentContextStringSchema,
   mediaType: z.enum(["image", "video"]).optional(),
-  url: agentContextStringSchema.optional(),
+  url: mediaReferenceSchema.optional(),
   name: agentContextStringSchema.optional(),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),

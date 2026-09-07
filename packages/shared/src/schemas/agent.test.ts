@@ -57,7 +57,7 @@ describe("agent event schemas", () => {
           items: [
             {
               id: " product ",
-              url: " https://cdn.berryon.art/product.webp ",
+              url: "https://cdn.berryon.art/product.webp",
               label: " Product ",
             },
           ],

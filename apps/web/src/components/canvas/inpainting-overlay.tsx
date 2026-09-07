@@ -171,13 +171,13 @@ export function InpaintingOverlay() {
   }, []);
 
   // Export mask as base64 (white on black), scaled to original image dimensions
-  const exportMask = useCallback((): string => {
+  const exportMask = useCallback(async (): Promise<Blob | null> => {
     const canvas = canvasRef.current;
-    if (!canvas || !imageBounds || !inpaintTarget) return "";
+    if (!canvas || !imageBounds || !inpaintTarget) return null;
 
     // Get original image pixel dimensions from the asset (not shape — shape w/h changes on resize)
     const shape = editor.getShape(inpaintTarget.shapeId as TLShapeId);
-    if (!shape) return "";
+    if (!shape) return null;
     const shapeProps = shape.props as { assetId?: string; w?: number; h?: number };
     let origW = canvas.width;
     let origH = canvas.height;
@@ -195,7 +195,7 @@ export function InpaintingOverlay() {
     maskCanvas.height = origH;
 
     const ctx = maskCanvas.getContext("2d");
-    if (!ctx) return "";
+    if (!ctx) return null;
 
     // Fill with black (areas to keep)
     ctx.fillStyle = "black";
@@ -207,10 +207,10 @@ export function InpaintingOverlay() {
     tempCanvas.width = canvas.width;
     tempCanvas.height = canvas.height;
     const tempCtx = tempCanvas.getContext("2d");
-    if (!tempCtx) return "";
+    if (!tempCtx) return null;
 
     const originalCtx = canvas.getContext("2d");
-    if (!originalCtx) return "";
+    if (!originalCtx) return null;
 
     const imageData = originalCtx.getImageData(0, 0, canvas.width, canvas.height);
     const maskData = tempCtx.createImageData(canvas.width, canvas.height);
@@ -227,7 +227,7 @@ export function InpaintingOverlay() {
     // Draw scaled to original dimensions
     ctx.drawImage(tempCanvas, 0, 0, origW, origH);
 
-    return maskCanvas.toDataURL("image/png");
+    return new Promise<Blob | null>((resolve) => maskCanvas.toBlob(resolve, "image/png"));
   }, [editor, imageBounds, inpaintTarget]);
 
   // Handle keyboard shortcuts
@@ -252,10 +252,14 @@ export function InpaintingOverlay() {
   useEffect(() => {
     // Store the export function in window for access from BottomPromptPanel
     // This is a simple approach; could also use a ref or context
-    (window as unknown as { __exportInpaintMask?: () => string }).__exportInpaintMask = exportMask;
+    (
+      window as unknown as { __exportInpaintMask?: () => Promise<Blob | null> }
+    ).__exportInpaintMask = exportMask;
 
     return () => {
-      (window as unknown as { __exportInpaintMask?: () => string }).__exportInpaintMask = undefined;
+      (
+        window as unknown as { __exportInpaintMask?: () => Promise<Blob | null> }
+      ).__exportInpaintMask = undefined;
     };
   }, [exportMask]);
 

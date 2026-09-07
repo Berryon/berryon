@@ -46,10 +46,8 @@ describe("Cloudflare Workflow generation submission", () => {
     });
   });
 
-  it("rejects a missing idempotency key before uploading inline media", async () => {
+  it("rejects inline media before creating a task or reserving credits", async () => {
     const account = await createTestUser({ credits: 450 });
-    const stageInputUpload = vi.fn();
-
     await expect(
       submitGenerationTask(
         {
@@ -59,55 +57,15 @@ describe("Cloudflare Workflow generation submission", () => {
             referenceImages: ["data:image/png;base64,AAAA"],
           },
         },
-        { stageInputUpload },
+        { idempotencyKey: crypto.randomUUID() },
       ),
-    ).rejects.toMatchObject({
-      status: 400,
-      code: "IDEMPOTENCY_KEY_REQUIRED",
-    });
-    expect(stageInputUpload).not.toHaveBeenCalled();
-  });
-
-  it("stages inline references before persisting a Workflow command", async () => {
-    const db = getDb();
-    const account = await createTestUser({
-      credits: 450,
-      planTier: "pro",
-      subscriptionStatus: "active",
-      subscriptionGrantedAt: `${new Date().toISOString().slice(0, 7)}-01`,
-    });
-    const upload = vi.fn(async (input: { key: string; data: Buffer }) => ({
-      key: input.key,
-      url: `https://img.berryon.art/${input.key}`,
-      size: input.data.length,
-    }));
-    const inlineImage =
-      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
-
-    const task = await submitGenerationTask(
-      {
-        ...submission(account.id),
-        request: {
-          ...submission(account.id).request,
-          referenceImages: [inlineImage],
-        },
-      },
-      {
-        idempotencyKey: crypto.randomUUID(),
-        stageInputUpload: upload,
-      },
-    );
-
-    const [stored] = await db
-      .select({ requestPayload: generationTasks.requestPayload })
-      .from(generationTasks)
-      .where(eq(generationTasks.id, task.id));
-    expect(task.executionEngine).toBe("cloudflare_workflow");
-    expect(upload).toHaveBeenCalledOnce();
-    expect(JSON.stringify(stored?.requestPayload)).not.toContain("data:image");
-    expect(JSON.stringify(stored?.requestPayload)).toContain(
-      "https://img.berryon.art/generation-inputs/",
-    );
+    ).rejects.toMatchObject({ status: 400 });
+    expect(
+      await getDb().select().from(generationTasks).where(eq(generationTasks.userId, account.id)),
+    ).toHaveLength(0);
+    expect(
+      await getDb().select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
+    ).toHaveLength(0);
   });
 
   it("replays one task, credit reservation, and dispatch outbox row", async () => {

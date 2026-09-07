@@ -33,6 +33,7 @@ import {
   resolveLayerizeBillingForSubmissionTx,
   withLayerizeBillingMetadata,
 } from "./layerize-billing";
+import { assertMediaResourceAccess, readVerifiedImageDimensions } from "./media-resource-access";
 
 type RetriedTask = Pick<
   typeof generationTasks.$inferSelect,
@@ -135,6 +136,25 @@ export async function retryGenerationTasks(input: {
 }) {
   if (input.taskIds.length === 0) return [];
   const requestedExecutionEngine = getGenerationExecutionEngine(input.userId);
+
+  const retryInputs = await db
+    .select()
+    .from(generationTasks)
+    .where(
+      and(
+        eq(generationTasks.userId, input.userId),
+        inArray(generationTasks.id, input.taskIds),
+        inArray(generationTasks.status, ["failed", "cancelled"]),
+      ),
+    );
+  for (const task of retryInputs) {
+    await assertMediaResourceAccess(input.userId, getRetryCapability(task).mediaInputs ?? []);
+    if (task.type === "image_generate") {
+      const tagged = extractImageTaskPayload(task.requestPayload);
+      if (tagged.operation === "upscale")
+        await readVerifiedImageDimensions(tagged.payload.imageData);
+    }
+  }
 
   const insertedTasks = await db.transaction(async (tx) => {
     const plan = await getGenerationPlanEntitlementsTx(tx, input.userId);

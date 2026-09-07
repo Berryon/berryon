@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { createGenerationTaskSchema } from "./schema-generation-tasks";
 export * from "./schema-assets";
+export * from "./schema-media-uploads";
 export * from "./schema-agent-messages";
 export * from "./schema-agent-runtime";
 export * from "./schema-brand-kits";

@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { MAX_UPLOAD_SIZE } from "@repo/shared";
+import { eq } from "drizzle-orm";
 import { Hono } from "hono";
+import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
+import { mediaUploads } from "../../db/schema";
 import { generationTasks } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
@@ -100,7 +103,14 @@ describe("marketing tool upload and status contracts", () => {
     expect(presignJson.data.key).toContain(`users/${user.id}/marketing-tools/uploads/`);
     expect(presignJson.data.cdnUrl).toBe(`https://img.berryon.art/${presignJson.data.key}`);
 
-    r2Service.setHeadSize(presignJson.data.key, 2048);
+    const bytes = await sharp({ create: { width: 16, height: 8, channels: 3, background: "red" } })
+      .png()
+      .toBuffer();
+    const [receipt] = await getDb()
+      .select()
+      .from(mediaUploads)
+      .where(eq(mediaUploads.r2Key, presignJson.data.key));
+    r2Service.setObject(receipt!.stagingKey, bytes);
 
     const confirmRes = await post(app, "/marketing-tools/upload/confirm", {
       contentType: "image/png",
@@ -114,7 +124,7 @@ describe("marketing tool upload and status contracts", () => {
     expect(confirmJson.success).toBe(true);
     expect(confirmJson.data).toMatchObject({
       cdnUrl: presignJson.data.cdnUrl,
-      fileSize: 2048,
+      fileSize: bytes.length,
       key: presignJson.data.key,
     });
   });

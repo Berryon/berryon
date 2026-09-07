@@ -1,3 +1,11 @@
+import { vi } from "vitest";
+vi.mock("./r2", () => ({
+  uploadToR2: vi.fn(async ({ key, data }) => ({
+    key,
+    url: `https://img.berryon.art/${key}`,
+    size: data.length,
+  })),
+}));
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import sharp from "sharp";

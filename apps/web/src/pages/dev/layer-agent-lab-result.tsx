@@ -1,3 +1,4 @@
+import { CdnImage } from "@/components/common/cdn-image";
 import { cn } from "@/lib/utils";
 import { CheckCircle, Clock, ImageSquare, ListBullets, WarningCircle } from "@phosphor-icons/react";
 import type { LayerAgentResult } from "./layer-agent-lab-types";
@@ -16,8 +17,8 @@ function ImageResult({
   return (
     <article className="overflow-hidden rounded-md border border-border bg-background">
       <div className="flex min-h-64 items-center justify-center bg-muted/20 p-3">
-        <img
-          src={image.dataUrl}
+        <CdnImage
+          src={image.imageUrl}
           alt={`GPT-5.6 generation call ${index + 1}`}
           className="max-h-[520px] max-w-full object-contain"
         />
@@ -26,7 +27,7 @@ function ImageResult({
         <div className="flex items-center justify-between gap-3 text-sm">
           <span className="font-medium">Image call {index + 1}</span>
           <span className="text-muted-foreground text-xs">
-            {(image.base64Chars / 1024).toFixed(0)}K base64 chars
+            {(image.fileSize / 1024).toFixed(0)} KB
           </span>
         </div>
         {image.revisedPrompt ? (

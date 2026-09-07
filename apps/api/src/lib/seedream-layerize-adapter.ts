@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   APIMART_IMAGE_GENERATION_TIMEOUT_MS,
   APIMART_REQUEST_TIMEOUT_MS,
@@ -15,6 +16,7 @@ import {
   readTimedResponseJson,
 } from "./apimart-provider-http";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
+import { uploadToR2 } from "./r2";
 
 export const SEEDREAM_LAYERIZE_MODEL = "seedream-5-0-pro";
 const POLL_INTERVAL_MS = 5_000;
@@ -121,7 +123,13 @@ export async function prepareLayerizeImageUrl(
     label,
   });
   const png = await sharp(Buffer.from(source), { animated: false }).png().toBuffer();
-  return `data:image/png;base64,${png.toString("base64")}`;
+  const digest = createHash("sha256").update(png).digest("hex");
+  const result = await uploadToR2({
+    key: `generation-prepared/legacy/${digest}.png`,
+    data: png,
+    contentType: "image/png",
+  });
+  return result.url;
 }
 
 export function normalizeSeedreamLayerizeOutput(

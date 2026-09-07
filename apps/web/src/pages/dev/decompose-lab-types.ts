@@ -9,7 +9,7 @@ export type LabLayer = {
   type: LayerType;
   index: number;
   bbox: { x: number; y: number; w: number; h: number };
-  imageDataUrl: string;
+  imageUrl: string;
   mimeType: string;
   width: number;
   height: number;
@@ -23,7 +23,7 @@ export type LabLayer = {
 export type LabArtifact = {
   id: string;
   label: string;
-  imageDataUrl: string;
+  imageUrl: string;
   mimeType: string;
   width: number;
   height: number;

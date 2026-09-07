@@ -105,3 +105,26 @@ export async function submitInpaintTask(input: InpaintImage) {
     i18n.t("canvas:actionBar.inpaintFailed"),
   );
 }
+
+export async function uploadInpaintMask(projectId: string, mask: Blob): Promise<string> {
+  const input = {
+    projectId,
+    purpose: "mask" as const,
+    filename: "inpaint-mask.png",
+    contentType: "image/png" as const,
+    fileSize: mask.size,
+  };
+  const presign = await (await api.api["ai-images"].presign.$post({ json: input })).json();
+  if (!presign.success) throw new Error(presign.error.message);
+  const uploaded = await fetch(presign.data.uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": "image/png" },
+    body: mask,
+  });
+  if (!uploaded.ok) throw new Error(i18n.t("canvas:actionBar.inpaintFailed"));
+  const confirmed = await (
+    await api.api["ai-images"].presign.confirm.$post({ json: { ...input, key: presign.data.key } })
+  ).json();
+  if (!confirmed.success) throw new Error(confirmed.error.message);
+  return confirmed.data.r2Url;
+}

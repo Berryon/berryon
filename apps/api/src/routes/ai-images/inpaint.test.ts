@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { type GenerationTaskSummary, quoteFixedOperationCredits } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { creditRecords, generationDispatchOutbox, generationTasks } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
+import { createTestMediaReference } from "../../test/media-fixtures";
 import { createMockServices } from "../../test/mocks";
 import { createTestProject, createTestUser } from "../../test/setup";
 
@@ -30,16 +30,12 @@ let IMAGE = "";
 describe("queued Inpaint", () => {
   beforeEach(async () => {
     executionEngine = "cloudflare_workflow";
-    IMAGE = `data:image/png;base64,${(
-      await sharp({ create: { width: 2, height: 2, channels: 3, background: "white" } })
-        .png()
-        .toBuffer()
-    ).toString("base64")}`;
     userId = (await createTestUser({ credits: 1000 })).id;
+    IMAGE = await createTestMediaReference(userId);
   });
 
   it.each(["cloudflare_workflow", "legacy_worker"] as const)(
-    "stages native masks and replays one APIMart task and reservation on %s",
+    "retains original mask references and replays one APIMart task and reservation on %s",
     async (engine) => {
       executionEngine = engine;
       const project = await createTestProject(userId);
@@ -81,6 +77,7 @@ describe("queued Inpaint", () => {
       expect(tasks).toHaveLength(1);
       expect(tasks[0].requestPayload).toMatchObject({
         operation: "inpaint",
+        inputPreparation: "media-v1",
         payload: {
           imageData: expect.stringMatching(/^https:/),
           maskData: expect.stringMatching(/^https:/),

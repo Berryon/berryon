@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import type { DecomposeProcessingMode } from "@repo/shared";
 import sharp from "sharp";
 import type { IAIService } from "../services/types";
 import { isLayerDServiceConfigured, runLayerDService } from "./layerd-service-adapter";
+import { uploadToR2 } from "./r2";
 
 export const DECOMPOSE_LAB_STRATEGIES = ["seedream-layerize", "qwen-layered", "layerd"] as const;
 export const DECOMPOSE_LAB_NUM_LAYERS = [2, 3, 4, 5, 6, 7, 8] as const;
@@ -25,7 +27,7 @@ interface LabLayer {
   type: LabLayerType;
   index: number;
   bbox: LayerBoundingBox;
-  imageDataUrl: string;
+  imageUrl: string;
   mimeType: string;
   width: number;
   height: number;
@@ -39,7 +41,7 @@ interface LabLayer {
 interface LabArtifact {
   id: string;
   label: string;
-  imageDataUrl: string;
+  imageUrl: string;
   mimeType: string;
   width: number;
   height: number;
@@ -65,8 +67,13 @@ const STRATEGY_LABELS: Record<DecomposeLabStrategy, string> = {
   layerd: "LayerD pixel-preserving baseline",
 };
 
-function dataUrl(buffer: Buffer, mimeType: string): string {
-  return `data:${mimeType};base64,${buffer.toString("base64")}`;
+async function persistLabImage(buffer: Buffer, mimeType: string): Promise<string> {
+  const result = await uploadToR2({
+    key: `generation-staging/labs/${randomUUID()}.png`,
+    data: buffer,
+    contentType: mimeType,
+  });
+  return result.url;
 }
 
 function formatLabError(error: unknown): string {
@@ -113,7 +120,7 @@ async function runQwenLayered(
         type: layer.type,
         index: layer.index,
         bbox: layer.bbox,
-        imageDataUrl: dataUrl(layer.imageData, layer.mimeType),
+        imageUrl: await persistLabImage(layer.imageData, layer.mimeType),
         mimeType: layer.mimeType,
         width: size.width,
         height: size.height,
@@ -153,7 +160,7 @@ async function runSeedreamLayerize(
         type: layer.type,
         index: layer.index,
         bbox: layer.bbox,
-        imageDataUrl: dataUrl(layer.imageData, layer.mimeType),
+        imageUrl: await persistLabImage(layer.imageData, layer.mimeType),
         mimeType: layer.mimeType,
         width: size.width,
         height: size.height,
@@ -181,18 +188,23 @@ async function runLayerDForImage(imageUrl: string): Promise<Omit<LabRunResult, "
     strategy: "layerd",
     label: STRATEGY_LABELS.layerd,
     status: "succeeded",
-    layers: result.layers.map((layer) => ({
-      id: `layerd-${layer.index}`,
-      type: layer.type,
-      index: layer.index,
-      bbox: layer.bbox,
-      imageDataUrl: layer.imageDataUrl,
-      mimeType: "image/png",
-      width: layer.width,
-      height: layer.height,
-      areaPercent: layer.type === "background" ? 100 : layer.bbox.w * layer.bbox.h * 100,
-      quality: layer.quality,
-    })),
+    layers: await Promise.all(
+      result.layers.map(async (layer) => ({
+        id: `layerd-${layer.index}`,
+        type: layer.type,
+        index: layer.index,
+        bbox: layer.bbox,
+        imageUrl: await persistLabImage(
+          Buffer.from(layer.imageDataUrl.slice(layer.imageDataUrl.indexOf(",") + 1), "base64"),
+          "image/png",
+        ),
+        mimeType: "image/png",
+        width: layer.width,
+        height: layer.height,
+        areaPercent: layer.type === "background" ? 100 : layer.bbox.w * layer.bbox.h * 100,
+        quality: layer.quality,
+      })),
+    ),
     artifacts: [],
     timings: result.timings,
     summary:

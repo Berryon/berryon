@@ -76,6 +76,7 @@ export interface UploadOptions {
   data: Buffer;
   contentType: string;
   metadata?: Record<string, string>;
+  onlyIfAbsent?: boolean;
 }
 
 export interface UploadResult {
@@ -102,9 +103,15 @@ export async function uploadToR2(options: UploadOptions): Promise<UploadResult> 
     Body: options.data,
     ContentType: options.contentType,
     Metadata: options.metadata,
+    ...(options.onlyIfAbsent ? { IfNoneMatch: "*" } : {}),
   });
 
-  await client.send(command);
+  try {
+    await client.send(command);
+  } catch (error) {
+    const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+    if (!options.onlyIfAbsent || status !== 412) throw error;
+  }
 
   // Generate CDN URL
   const url = `https://${config.cdnDomain}/${options.key}`;
@@ -375,4 +382,31 @@ export async function uploadAgentLogJson(input: {
   });
   await client.send(command);
   return { key: input.key, size: Buffer.byteLength(body, "utf-8") };
+}
+
+/** Bounded authenticated binary read used only at upload/resource validation. */
+export async function readR2Bytes(key: string, maxBytes: number): Promise<Buffer> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30_000);
+  try {
+    const result = await getR2Client().send(
+      new GetObjectCommand({ Bucket: resolveR2Bucket(key), Key: key }),
+      { abortSignal: controller.signal },
+    );
+    if (!result.Body) throw new Error("Uploaded object is empty");
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for await (const chunk of result.Body as AsyncIterable<Uint8Array>) {
+      size += chunk.byteLength;
+      if (size > maxBytes) {
+        controller.abort();
+        throw new Error("Uploaded image exceeds size limit");
+      }
+      chunks.push(chunk);
+    }
+    if (size === 0) throw new Error("Uploaded object is empty");
+    return Buffer.concat(chunks, size);
+  } finally {
+    clearTimeout(timer);
+  }
 }

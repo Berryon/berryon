@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { MAX_UPLOAD_SIZE } from "@repo/shared";
 import {
   ApimartApiError,
   type ProviderFetch,
@@ -5,6 +7,7 @@ import {
   fetchWithTimeout,
   readTimedResponseJson,
 } from "./apimart-provider-http";
+import { uploadToR2 } from "./r2";
 
 const DEFAULT_BASE_URL = "https://api.apimart.ai";
 const LAB_TIMEOUT_MS = 4 * 60 * 1000;
@@ -177,9 +180,7 @@ export function parseLayerAgentResponse(
   };
 }
 
-export async function runLayerAgentLab(
-  options: RunLayerAgentLabOptions,
-): Promise<LayerAgentLabResult> {
+export async function runLayerAgentLab(options: RunLayerAgentLabOptions) {
   const startedAt = Date.now();
   const deadlineMs = startedAt + LAB_TIMEOUT_MS;
   const budget = {
@@ -212,9 +213,23 @@ export async function runLayerAgentLab(
     throw new ApimartApiError(message, timed.response.status);
   }
 
-  return parseLayerAgentResponse(body, {
+  const parsed = parseLayerAgentResponse(body, {
     model: options.model,
     strategy: options.strategy,
     durationMs: Date.now() - startedAt,
   });
+  const images = await Promise.all(
+    parsed.images.map(async ({ dataUrl, base64Chars, ...image }) => {
+      if (base64Chars > Math.ceil(MAX_UPLOAD_SIZE / 3) * 4)
+        throw new Error("Lab image exceeds upload limit");
+      const bytes = Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
+      const stored = await uploadToR2({
+        key: `generation-staging/labs/${randomUUID()}.png`,
+        data: bytes,
+        contentType: "image/png",
+      });
+      return { ...image, imageUrl: stored.url, fileSize: stored.size };
+    }),
+  );
+  return { ...parsed, images };
 }

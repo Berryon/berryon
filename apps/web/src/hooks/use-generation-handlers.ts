@@ -69,6 +69,7 @@ export function useGenerationHandlers({
   const hasShownVideoRefsTruncatedToast = useRef(false);
   const activeRemixDraftRef = useRef(remixDraft);
   const imageGenerationRequestTokenRef = useRef(0);
+  const inpaintSubmittingRef = useRef(false);
   activeRemixDraftRef.current = remixDraft;
 
   const {
@@ -399,15 +400,16 @@ export function useGenerationHandlers({
   };
 
   const handleInpaintAsync = async () => {
-    if (!prompt.trim() || !inpaintTarget || isInpainting) return;
+    if (!prompt.trim() || !inpaintTarget || isInpainting || inpaintSubmittingRef.current) return;
+    inpaintSubmittingRef.current = true;
 
     const currentPrompt = prompt.trim();
 
     try {
-      const exportMask = (window as unknown as { __exportInpaintMask?: () => string })
+      const exportMask = (window as unknown as { __exportInpaintMask?: () => Promise<Blob | null> })
         .__exportInpaintMask;
       if (!exportMask) return;
-      const maskData = exportMask();
+      const maskData = await exportMask();
       if (!maskData) {
         toast.error(t("actionBar.missingMask"));
         return;
@@ -455,6 +457,8 @@ export function useGenerationHandlers({
       toast.error(err instanceof Error ? err.message : t("actionBar.inpaintFailed"), {
         duration: Number.POSITIVE_INFINITY,
       });
+    } finally {
+      inpaintSubmittingRef.current = false;
     }
   };
   return {

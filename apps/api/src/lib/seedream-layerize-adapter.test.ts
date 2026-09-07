@@ -1,3 +1,11 @@
+import { vi } from "vitest";
+vi.mock("./r2", () => ({
+  uploadToR2: vi.fn(async ({ key, data }) => ({
+    key,
+    url: `https://img.berryon.art/${key}`,
+    size: data.length,
+  })),
+}));
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import {
@@ -46,8 +54,9 @@ describe("normalizeSeedreamLayerizeOutput", () => {
       async () => new Response(new Uint8Array(webp), { status: 200 }),
     );
 
-    expect(converted).toMatch(/^data:image\/png;base64,/);
-    expect(Buffer.from(converted.split(",")[1], "base64").subarray(1, 4).toString()).toBe("PNG");
+    expect(converted).toMatch(/^https:\/\/img\.berryon\.art\/generation-prepared\//);
+    const { uploadToR2 } = await import("./r2");
+    expect(vi.mocked(uploadToR2).mock.calls[0]![0].data.subarray(1, 4).toString()).toBe("PNG");
   });
 
   it("sorts layers by z-index and preserves semantic placement metadata", () => {

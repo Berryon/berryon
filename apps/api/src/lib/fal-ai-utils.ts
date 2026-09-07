@@ -1,4 +1,4 @@
-import { fal } from "@fal-ai/client";
+import { mediaReferenceSchema } from "@repo/shared";
 import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION } from "@repo/shared";
 import { EnvHttpProxyAgent, fetch as undiciFetch } from "undici";
 
@@ -38,14 +38,6 @@ export const FAL_VIDEO_R2V_MAP: Record<string, string> = {
 
 export const FAL_VIDEO_EDIT_MAP: Record<string, string> = {
   "happy-horse": "alibaba/happy-horse/video-edit",
-};
-
-const VIDEO_EXTENSION_BY_MIME: Record<string, string> = {
-  "video/mp4": "mp4",
-  "video/quicktime": "mov",
-  "video/webm": "webm",
-  "video/x-matroska": "mkv",
-  "video/x-msvideo": "avi",
 };
 
 function getFalVideoReferenceImages(params: {
@@ -376,73 +368,10 @@ export async function downloadFalFile(url: string, label: string) {
 }
 
 export async function resolveToUrl(image: string): Promise<string> {
-  if (image.startsWith("http://") || image.startsWith("https://")) {
-    return image;
-  }
-
-  let buffer: Buffer;
-  let mimeType = "image/png";
-  if (image.startsWith("data:")) {
-    const commaIndex = image.indexOf(",");
-    const meta = image.slice(0, commaIndex);
-    const mimeMatch = meta.match(/data:([^;]+)/);
-    if (mimeMatch) mimeType = mimeMatch[1];
-    buffer = Buffer.from(image.slice(commaIndex + 1), "base64");
-  } else {
-    buffer = Buffer.from(image, "base64");
-  }
-
-  const ext = mimeType.split("/")[1] || "png";
-  const uint8 = new Uint8Array(buffer);
-  const file = new File([uint8], `image.${ext}`, { type: mimeType });
-  return await fal.storage.upload(file);
+  return mediaReferenceSchema.parse(image);
 }
-
 export async function resolveVideoToUrl(video: string): Promise<string> {
-  if (video.startsWith("http://") || video.startsWith("https://")) {
-    return video;
-  }
-
-  let buffer: Buffer;
-  let mimeType = "video/mp4";
-  let ext = "mp4";
-  if (video.startsWith("data:")) {
-    const commaIndex = video.indexOf(",");
-    if (commaIndex === -1 || commaIndex === video.length - 1) {
-      throw new Error("Invalid video data URL");
-    }
-
-    const meta = video.slice(0, commaIndex);
-    if (!meta.includes(";base64")) {
-      throw new Error("Invalid video data URL");
-    }
-
-    const mimeMatch = meta.match(/data:([^;]+)/);
-    if (mimeMatch) mimeType = mimeMatch[1];
-    ext = getVideoExtensionForMime(mimeType);
-    buffer = decodeBase64VideoPayload(video.slice(commaIndex + 1));
-  } else {
-    buffer = decodeBase64VideoPayload(video);
-  }
-
-  const uint8 = new Uint8Array(buffer);
-  const file = new File([uint8], `video.${ext}`, { type: mimeType });
-  return await fal.storage.upload(file);
-}
-
-function getVideoExtensionForMime(mimeType: string): string {
-  if (!mimeType.startsWith("video/")) {
-    throw new Error(`Unsupported video MIME type: ${mimeType}`);
-  }
-  return VIDEO_EXTENSION_BY_MIME[mimeType] ?? mimeType.slice("video/".length).replace(/^x-/, "");
-}
-
-function decodeBase64VideoPayload(payload: string): Buffer {
-  const normalized = payload.replace(/\s/g, "");
-  if (!normalized || normalized.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(normalized)) {
-    throw new Error("Invalid video base64 data");
-  }
-  return Buffer.from(normalized, "base64");
+  return mediaReferenceSchema.parse(video);
 }
 
 export function buildFalInput(

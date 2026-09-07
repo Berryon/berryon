@@ -89,6 +89,7 @@ export interface IR2Service {
     expiresIn?: number,
     contentLength?: number,
   ): Promise<PresignedUploadResult>;
+  readBytes(key: string, maxBytes: number): Promise<Buffer>;
   headObject(key: string): Promise<R2HeadObjectResult | null>;
   copyObject(sourceKey: string, destinationKey: string): Promise<string>;
   generateAssetKey(userId: string, ext: string): string;

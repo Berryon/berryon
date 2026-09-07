@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mediaReferenceSchema } from "./media-reference";
 
 export const decomposeProcessingModeSchema = z.enum(["fast", "quality"]);
 export type DecomposeProcessingMode = z.infer<typeof decomposeProcessingModeSchema>;
@@ -9,7 +10,7 @@ export type DecomposeProcessingMode = z.infer<typeof decomposeProcessingModeSche
  * marketing tools reuse the same queue and billing path.
  */
 export const decomposeImageTaskPayloadSchema = z.object({
-  imageUrl: z.string().url(),
+  imageUrl: mediaReferenceSchema,
   /**
    * Fast is the product default: automatic semantic layer planning at 1K
    * with fast prompt enhancement. Quality requests the provider's 2K tier.

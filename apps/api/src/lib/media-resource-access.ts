@@ -1,0 +1,161 @@
+import { MAX_UPLOAD_SIZE, mediaReferenceSchema } from "@repo/shared";
+import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { db } from "../db";
+import { aiImages, assets, mediaUploads } from "../db/schema";
+import { exploreAssets, exploreWorks } from "../db/schema-explore";
+import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
+
+export function mediaResourceKey(value: string): string {
+  const parsed = mediaReferenceSchema.safeParse(value);
+  if (!parsed.success)
+    throw new GenerationTaskSubmissionError(
+      "Upload media before submitting the task",
+      400,
+      "GENERATION_INPUT_REUPLOAD_REQUIRED",
+    );
+  const url = new URL(parsed.data);
+  if (
+    ![process.env.R2_CDN_DOMAIN || "img.berryon.art", "media.berryon.art"].includes(url.hostname) ||
+    url.search ||
+    url.hash
+  ) {
+    throw new GenerationTaskSubmissionError(
+      "Use an uploaded Berryon media resource",
+      400,
+      "GENERATION_INPUT_REUPLOAD_REQUIRED",
+    );
+  }
+  try {
+    return decodeURIComponent(url.pathname.slice(1));
+  } catch {
+    throw new GenerationTaskSubmissionError(
+      "Invalid media resource URL",
+      400,
+      "GENERATION_INPUT_REUPLOAD_REQUIRED",
+    );
+  }
+}
+
+/** Resolve permission from persisted ownership/publication, never from path prefixes. */
+export async function assertMediaResourceAccess(
+  userId: string,
+  urls: readonly string[],
+): Promise<void> {
+  const keys = [...new Set(urls.map(mediaResourceKey))];
+  if (keys.length === 0) return;
+  const images = await db
+    .select({ key: aiImages.r2Key })
+    .from(aiImages)
+    .where(
+      and(
+        eq(aiImages.userId, userId),
+        eq(aiImages.status, "completed"),
+        inArray(aiImages.r2Key, keys),
+      ),
+    );
+  const library = await db
+    .select({ key: assets.r2Key })
+    .from(assets)
+    .where(and(eq(assets.userId, userId), inArray(assets.r2Key, keys)));
+  const uploads = await db
+    .select({ key: mediaUploads.r2Key })
+    .from(mediaUploads)
+    .where(
+      and(
+        eq(mediaUploads.userId, userId),
+        isNotNull(mediaUploads.confirmedAt),
+        inArray(mediaUploads.r2Key, keys),
+      ),
+    );
+  const owned = new Set([...images, ...library, ...uploads].map((row) => row.key));
+  const missing = keys.filter((key) => !owned.has(key));
+  if (missing.length === 0) return;
+  const published = await db
+    .select({ key: exploreAssets.r2Key })
+    .from(exploreAssets)
+    .innerJoin(exploreWorks, eq(exploreAssets.workId, exploreWorks.id))
+    .where(
+      and(
+        inArray(exploreAssets.r2Key, missing),
+        eq(exploreWorks.isPublic, true),
+        eq(exploreWorks.remixAllowed, true),
+        isNull(exploreWorks.deletedAt),
+      ),
+    );
+  const permitted = new Set(
+    [...images, ...library, ...uploads, ...published].map((row) => row.key),
+  );
+  if (keys.some((key) => !permitted.has(key)))
+    throw new GenerationTaskSubmissionError(
+      "Media is not confirmed or accessible to this account",
+      403,
+      "GENERATION_INPUT_REUPLOAD_REQUIRED",
+    );
+}
+
+/** Pricing uses resource metadata. Unknown dimensions are never quoted as a small image. */
+export async function readVerifiedImageDimensions(
+  url: string,
+): Promise<{ width: number; height: number }> {
+  const key = mediaResourceKey(url);
+  const [upload] = await db
+    .select({ width: mediaUploads.width, height: mediaUploads.height })
+    .from(mediaUploads)
+    .where(and(eq(mediaUploads.r2Key, key), isNotNull(mediaUploads.confirmedAt)));
+  if (upload?.width && upload.height) return { width: upload.width, height: upload.height };
+  const [image] = await db.select().from(aiImages).where(eq(aiImages.r2Key, key));
+  // Generated dimensions come from the materializer's byte inspection.
+  if (image?.source === "ai" && image.width > 0 && image.height > 0)
+    return { width: image.width, height: image.height };
+  // An existing resource predating upload receipts is inspected once, at the resource boundary.
+  const { readR2Bytes } = await import("./r2");
+  const { inspectUploadedImage } = await import("./media-upload-service");
+  const [asset] = image ? [] : await db.select().from(assets).where(eq(assets.r2Key, key));
+  const owner = image ?? asset;
+  if (!owner)
+    throw new GenerationTaskSubmissionError(
+      "Image metadata is unavailable; upload the image first",
+      400,
+      "GENERATION_INPUT_REUPLOAD_REQUIRED",
+    );
+  const metadata = await inspectUploadedImage(await readR2Bytes(key, MAX_UPLOAD_SIZE));
+  await db
+    .insert(mediaUploads)
+    .values({
+      userId: owner.userId,
+      purpose: "canvas",
+      r2Key: key,
+      stagingKey: `verified-existing/${key}`,
+      filename: "existing-image",
+      declaredSize: metadata.fileSize,
+      ...metadata,
+      confirmedAt: new Date(),
+    })
+    .onConflictDoNothing();
+  return metadata;
+}
+
+export function collectMediaReferences(value: unknown): string[] {
+  const fields = new Set([
+    "assetUrl",
+    "url",
+    "src",
+    "videoUrl",
+    "sourceVideoUrl",
+    "thumbnailUrl",
+    "localPreviewUrl",
+  ]);
+  const pending = [value];
+  const references: string[] = [];
+  while (pending.length) {
+    const current = pending.pop();
+    if (!current || typeof current !== "object") continue;
+    for (const [key, item] of Object.entries(current)) {
+      if (fields.has(key) && typeof item === "string") references.push(item);
+      else if (key === "referenceUrls" && Array.isArray(item))
+        references.push(...item.filter((v): v is string => typeof v === "string"));
+      else if (item && typeof item === "object") pending.push(item);
+    }
+  }
+  return references;
+}

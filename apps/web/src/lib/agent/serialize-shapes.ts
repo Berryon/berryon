@@ -3,6 +3,7 @@ import {
   type AgentContextShape,
   MAX_AGENT_CONTEXT_PROP_STRING_VALUE,
   agentContextSchema,
+  mediaReferenceSchema,
 } from "@repo/shared";
 import type { Editor } from "tldraw";
 
@@ -123,8 +124,8 @@ function extractMediaSummary(
   const assetProps = assetId ? getAssetProps(editor, assetId) : {};
   const assetUrl =
     mediaType === "video"
-      ? pickString(meta.videoUrl, assetProps.src, props.url, props.assetUrl)
-      : pickString(meta.localPreviewUrl, assetProps.src, props.url, props.assetUrl);
+      ? pickMediaUrl(meta.videoUrl, assetProps.src, props.url, props.assetUrl)
+      : pickMediaUrl(assetProps.src, props.url, props.assetUrl);
   const out: Record<string, unknown> = {};
   addValue(out, "assetUrl", assetUrl);
 
@@ -140,7 +141,7 @@ function extractMediaSummary(
   addValue(out, "quality", pickString(meta.quality));
   addValue(out, "duration", pickNumber(meta.duration));
   addValue(out, "resolution", pickString(meta.resolution));
-  addValue(out, "sourceVideoUrl", pickString(meta.sourceVideoUrl));
+  addValue(out, "sourceVideoUrl", pickMediaUrl(meta.sourceVideoUrl));
   addValue(out, "originalWidth", pickNumber(meta.originalWidth, assetProps.w));
   addValue(out, "originalHeight", pickNumber(meta.originalHeight, assetProps.h));
   addValue(out, "requestedWidth", pickNumber(meta.requestedWidth));
@@ -169,8 +170,8 @@ function extractSelectedMediaProps(
   addValue(out, "assetId", assetId);
   const assetUrl =
     mediaType === "video"
-      ? pickString(meta.videoUrl, assetProps.src, props.url, props.assetUrl)
-      : pickString(meta.localPreviewUrl, assetProps.src, props.url, props.assetUrl);
+      ? pickMediaUrl(meta.videoUrl, assetProps.src, props.url, props.assetUrl)
+      : pickMediaUrl(assetProps.src, props.url, props.assetUrl);
   addValue(out, "assetUrl", assetUrl);
   addValue(out, "name", pickString(meta.name, assetProps.name));
   addValue(out, "mimeType", pickString(assetProps.mimeType));
@@ -181,7 +182,7 @@ function extractSelectedMediaProps(
   addValue(out, "quality", pickString(meta.quality));
   addValue(out, "duration", pickNumber(meta.duration));
   addValue(out, "resolution", pickString(meta.resolution));
-  addValue(out, "sourceVideoUrl", pickString(meta.sourceVideoUrl));
+  addValue(out, "sourceVideoUrl", pickMediaUrl(meta.sourceVideoUrl));
   addValue(out, "originalWidth", pickNumber(meta.originalWidth, assetProps.w));
   addValue(out, "originalHeight", pickNumber(meta.originalHeight, assetProps.h));
   addValue(out, "requestedWidth", pickNumber(meta.requestedWidth));
@@ -229,9 +230,10 @@ function toStoryboardRow(value: unknown): Record<string, unknown> | null {
 function toStoryboardCharacter(value: unknown): Record<string, unknown> | null {
   const character = toRecordOrUndefined(value);
   if (!character) return null;
-  const result = pickRecordStrings(character, ["shapeId", "name", "thumbnailUrl"]);
+  const result = pickRecordStrings(character, ["shapeId", "name"]);
+  addValue(result, "thumbnailUrl", pickMediaUrl(character.thumbnailUrl));
   const referenceUrls = Array.isArray(character.referenceUrls)
-    ? character.referenceUrls.filter((url) => typeof url === "string")
+    ? character.referenceUrls.filter((url) => mediaReferenceSchema.safeParse(url).success)
     : [];
   if (referenceUrls.length > 0) result.referenceUrls = referenceUrls;
   return Object.keys(result).length > 0 ? result : null;
@@ -299,4 +301,8 @@ function toRecord(value: unknown): Record<string, unknown> {
 function toRecordOrUndefined(value: unknown): Record<string, unknown> | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   return value as Record<string, unknown>;
+}
+
+function pickMediaUrl(...values: unknown[]): string | undefined {
+  return values.find((value): value is string => mediaReferenceSchema.safeParse(value).success);
 }

@@ -1,3 +1,4 @@
+import { mediaReferenceSchema } from "./media-reference";
 /**
  * Operation-tagged request payloads for generation tasks.
  *
@@ -85,8 +86,8 @@ export const generationTaskMoodboardMetadataSchema = z.object({
   id: z.string().uuid(),
   name: z.string().min(1),
   styleSummary: z.string(),
-  sourceReferenceImages: z.array(z.string().min(1)),
-  appliedReferenceImages: z.array(z.string().min(1)),
+  sourceReferenceImages: z.array(mediaReferenceSchema),
+  appliedReferenceImages: z.array(mediaReferenceSchema),
   truncated: z.boolean(),
 });
 export type GenerationTaskMoodboardMetadata = z.infer<typeof generationTaskMoodboardMetadataSchema>;
@@ -144,6 +145,7 @@ export type TaggedBgRemovePayload = z.infer<typeof taggedBgRemovePayloadSchema>;
 
 export const taggedDecomposePayloadSchema = z.object({
   operation: z.literal("decompose"),
+  inputPreparation: z.literal("media-v1").optional(),
   metadata: generationTaskMetadataSchema.optional(),
   payload: decomposeImageTaskPayloadSchema,
 });
@@ -164,8 +166,9 @@ export const taggedExpandPayloadSchema = z.object({
 export type TaggedExpandPayload = z.infer<typeof taggedExpandPayloadSchema>;
 
 export const taggedInpaintPayloadSchema = z.object({
-  // API staging converts the browser white-region mask to a GPT alpha mask before persistence.
+  // New tasks retain the white-region mask; their execution engine prepares provider inputs.
   operation: z.literal("inpaint"),
+  inputPreparation: z.literal("media-v1").optional(),
   metadata: generationTaskMetadataSchema.optional(),
   payload: inpaintImageSchema,
 });

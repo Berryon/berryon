@@ -2,6 +2,7 @@ import { serve } from "@hono/node-server";
 import type { ServerType } from "@hono/node-server";
 import { sentry } from "@sentry/hono/node";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { getCookie } from "hono/cookie";
 import { cors } from "hono/cors";
 import { auth } from "./auth";
@@ -9,6 +10,7 @@ import { initializeAuthAdminUserIds } from "./auth-admin-ids";
 import { checkDatabaseHealth, closeDatabase } from "./db";
 import { env } from "./env";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
+import { cleanupAbandonedMediaUploads } from "./lib/media-upload-cleanup";
 import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT, getClientIp } from "./lib/rate-limit";
 import { errors } from "./lib/response";
 import {
@@ -20,6 +22,7 @@ import { requireGenerationClearance } from "./middleware/generation-clearance";
 import { rejectBlockedIp } from "./middleware/ip-block";
 import { ipRateLimit } from "./middleware/rate-limit";
 import { requestLogging } from "./middleware/request-logging";
+import { getDefaultR2Service } from "./middleware/services";
 import { servicesMiddleware } from "./middleware/services";
 import adminRoute from "./routes/admin";
 import adminShowcaseRoute from "./routes/admin-showcase";
@@ -195,6 +198,7 @@ const appGenerationClearanceRoutes = [
 ] as const;
 
 for (const path of appGenerationClearanceRoutes) {
+  baseApp.use(path, bodyLimit({ maxSize: 256 * 1024 }));
   baseApp.use(path, requireGenerationClearance("app-canary"));
 }
 
@@ -206,6 +210,7 @@ const marketingGenerationClearanceRoutes = [
 ] as const;
 
 for (const path of marketingGenerationClearanceRoutes) {
+  baseApp.use(path, bodyLimit({ maxSize: 256 * 1024 }));
   baseApp.use(path, requireGenerationClearance("marketing"));
 }
 
@@ -215,6 +220,9 @@ for (const path of marketingGenerationClearanceRoutes) {
  */
 // Track server shutdown state for health checks
 let isShuttingDown = false;
+
+// Canvas text context has a separate budget from generation commands.
+baseApp.use("/api/agent/chat", bodyLimit({ maxSize: 5 * 1024 * 1024 }));
 
 const app = baseApp
   .get("/", (c) => c.notFound())
@@ -285,7 +293,21 @@ async function startServer() {
   });
 }
 
+let uploadCleanup: Promise<unknown> | undefined;
+let uploadCleanupTimer: ReturnType<typeof setInterval> | undefined;
 if (process.env.NODE_ENV !== "test") {
+  uploadCleanupTimer = setInterval(
+    () => {
+      if (uploadCleanup || !getDefaultR2Service().isConfigured()) return;
+      uploadCleanup = cleanupAbandonedMediaUploads(getDefaultR2Service())
+        .catch((error) => appLogger.error({ error }, "abandoned upload cleanup failed"))
+        .finally(() => {
+          uploadCleanup = undefined;
+        });
+    },
+    60 * 60 * 1000,
+  );
+  uploadCleanupTimer.unref();
   void startServer().catch((error) => {
     appLogger.fatal({ error }, "server startup failed");
     process.exit(1);
@@ -299,6 +321,8 @@ if (process.env.NODE_ENV !== "test") {
 async function gracefulShutdown(signal: string) {
   appLogger.info({ signal }, "graceful shutdown started");
   isShuttingDown = true;
+  clearInterval(uploadCleanupTimer);
+  await uploadCleanup;
 
   // Give load balancer time to stop sending traffic (health check returns 503)
   const drainDelay = 5000;

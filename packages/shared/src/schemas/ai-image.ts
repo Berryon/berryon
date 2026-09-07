@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mediaReferenceSchema } from "./media-reference";
 
 /**
  * AI Image schemas
@@ -104,9 +105,9 @@ export const generateImageSchema = z.object({
   model: aiModelSchema.default("nano-banana-2"),
   // Number of images to generate (1-4, default 1). Per-model limit enforced in route.
   numberOfImages: z.coerce.number().int().min(1).max(4).default(1),
-  // Reference images for image-to-image generation (base64 strings, max 14 for pro)
+  // Reference images for image-to-image generation (uploaded URLs, max 14 for pro)
   referenceImages: z
-    .array(z.string().min(1))
+    .array(mediaReferenceSchema)
     .max(14, "Maximum 14 reference images allowed")
     .optional(),
   // Quality tier (only used by models with supportsQuality; ignored otherwise)
@@ -140,10 +141,10 @@ export type GenerationHistory = z.infer<typeof generationHistorySchema>;
 export const inpaintImageSchema = z.object({
   projectId: z.string().uuid(),
   prompt: z.string().min(1, "Prompt is required"),
-  // Original image data (base64 string)
-  imageData: z.string().min(1, "Image data is required"),
-  // Mask data (base64 string) - white pixels indicate areas to regenerate
-  maskData: z.string().min(1, "Mask data is required"),
+  // Original uploaded image URL
+  imageData: mediaReferenceSchema,
+  // Uploaded mask URL - white pixels indicate areas to regenerate
+  maskData: mediaReferenceSchema,
 });
 
 export type InpaintImage = z.infer<typeof inpaintImageSchema>;
@@ -214,14 +215,14 @@ const generateVideoObjectSchema = z.object({
   aspectRatio: videoAspectRatioSchema.default("16:9"),
   model: videoModelSchema.default("veo-3.1-fast-generate-preview"),
   duration: z.coerce.number().int().min(3).max(15).default(5),
-  // Reference images for image-to-video generation (base64 strings or URLs)
+  // Reference images for image-to-video generation (uploaded URLs)
   referenceImages: z
-    .array(z.string().min(1))
+    .array(mediaReferenceSchema)
     .max(9, "Maximum 9 reference images allowed")
     .optional(),
   videoInputMode: videoInputModeSchema.optional(),
-  startImage: z.string().min(1).optional(),
-  endImage: z.string().min(1).optional(),
+  startImage: mediaReferenceSchema.optional(),
+  endImage: mediaReferenceSchema.optional(),
   resolution: videoResolutionSchema.optional(),
   moodboardId: z.string().uuid().optional(),
 });
@@ -238,7 +239,7 @@ const EXPAND_MAX_DIMENSION = 8192;
 const EXPAND_MAX_PIXELS = 17_000_000;
 
 const expandImagePayloadBaseSchema = z.object({
-  imageData: z.string().min(1, "Image data is required"),
+  imageData: mediaReferenceSchema,
   prompt: z.string().trim().max(2000).optional(),
   sourceWidth: z.number().int().positive(),
   sourceHeight: z.number().int().positive(),
@@ -339,6 +340,7 @@ export type UploadImage = z.infer<typeof uploadImageSchema>;
  * Client will use this URL to upload directly to R2
  */
 export const presignUploadSchema = z.object({
+  purpose: z.enum(["canvas", "mask"]).default("canvas"),
   projectId: z.string().uuid(),
   filename: z.string().min(1).max(255),
   contentType: z.enum(ALLOWED_IMAGE_TYPES),
@@ -354,13 +356,14 @@ export type PresignUpload = z.infer<typeof presignUploadSchema>;
  * Called after client successfully uploads to R2
  */
 export const confirmUploadSchema = z.object({
+  purpose: z.enum(["canvas", "mask"]).default("canvas"),
   projectId: z.string().uuid(),
   key: z.string().min(1),
   filename: z.string().min(1).max(255),
   contentType: z.enum(ALLOWED_IMAGE_TYPES),
-  fileSize: z.number().int().positive(),
-  width: z.number().int().positive(),
-  height: z.number().int().positive(),
+  fileSize: z.number().int().positive().max(MAX_UPLOAD_SIZE),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
 });
 
 export type ConfirmUpload = z.infer<typeof confirmUploadSchema>;
@@ -402,8 +405,8 @@ export type UpscaleFactor = z.infer<typeof upscaleFactorSchema>;
  * Uses Imagen 4.0 Upscale API to increase image resolution
  */
 const upscaleImagePayloadSchema = z.object({
-  // Original image data (base64 string)
-  imageData: z.string().min(1, "Image data is required"),
+  // Original uploaded image URL
+  imageData: mediaReferenceSchema,
   // Upscale factor (default x2)
   upscaleFactor: upscaleFactorSchema.default("x2"),
 });
@@ -425,8 +428,8 @@ export type UpscaleImageTaskPayload = z.infer<typeof upscaleImageTaskPayloadSche
  * Uses fal.ai Bria RMBG 2.0 to produce a transparent-background PNG.
  */
 const removeBackgroundPayloadSchema = z.object({
-  // Source image as URL or base64 data URL (same contract as inpaint/upscale).
-  imageData: z.string().min(1, "Image data is required"),
+  // Uploaded source image URL.
+  imageData: mediaReferenceSchema,
 });
 
 export const removeBackgroundSchema = removeBackgroundPayloadSchema.extend({
@@ -440,3 +443,14 @@ export const removeBackgroundTaskPayloadSchema = removeBackgroundPayloadSchema.e
 });
 
 export type RemoveBackgroundTaskPayload = z.infer<typeof removeBackgroundTaskPayloadSchema>;
+
+// Task inputs use the same upload protocol without creating a gallery image.
+export const marketingToolUploadSchema = presignUploadSchema.omit({
+  projectId: true,
+  width: true,
+  height: true,
+  purpose: true,
+});
+export const marketingToolUploadConfirmSchema = marketingToolUploadSchema.extend({
+  key: z.string().min(1).max(512),
+});

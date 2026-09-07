@@ -1,3 +1,9 @@
+// This suite covers task/route business behavior; resource ownership is exercised in media-upload-service.test.ts.
+vi.mock("../../lib/media-resource-access", async (original) => ({
+  ...(await original<typeof import("../../lib/media-resource-access")>()),
+  assertMediaResourceAccess: vi.fn(async () => undefined),
+  readVerifiedImageDimensions: vi.fn(async () => ({ width: 1, height: 1 })),
+}));
 import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";

@@ -6,6 +6,7 @@ import {
   generationTaskResultSchema,
   generationTaskStatusSchema,
 } from "./generation-task";
+import { mediaReferenceSchema } from "./media-reference";
 
 export const AGENT_RUN_STATUSES = [
   "running",
@@ -247,7 +248,7 @@ export const agentMessageReferenceItemSchema = z.object({
   id: z.string(),
   source: z.enum(["attached", "selected_shape"]),
   mediaType: z.enum(["image", "video"]).optional(),
-  url: z.string().optional(),
+  url: mediaReferenceSchema.optional(),
   label: z.string().optional(),
   shapeId: z.string().optional(),
 });
@@ -287,7 +288,7 @@ export const MAX_AGENT_COMPOSER_REFERENCES = 14;
 
 export const agentComposerReferenceItemSchema = z.object({
   id: z.string().trim().min(1).max(200),
-  url: z.string().trim().min(1),
+  url: mediaReferenceSchema,
   label: z.string().trim().min(1).max(120),
 });
 
@@ -387,6 +388,7 @@ export const agentMediaResultEventSchema = agentEventBaseSchema.extend({
   type: z.literal("media_result"),
   payload: z.object({
     mediaType: z.enum(["image", "video"]),
+    // Display events also power local static UI fixtures; submitted references are strict above.
     url: z.string().min(1),
     taskId: z.string().optional(),
     mediaId: z.string().optional(),

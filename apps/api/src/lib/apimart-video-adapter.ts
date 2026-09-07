@@ -1,3 +1,4 @@
+import { mediaReferenceSchema } from "@repo/shared";
 import { APIMART_REQUEST_TIMEOUT_MS, APIMART_VIDEO_GENERATION_TIMEOUT_MS } from "@repo/shared";
 import {
   ApimartApiError,
@@ -69,16 +70,6 @@ function sleep(ms: number): Promise<void> {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function stripBase64Prefix(value: string): { mimeType: string; payload: string } {
-  const match = value.match(/^data:([^;]+);base64,(.+)$/);
-  if (match) return { mimeType: match[1], payload: match[2] };
-  return { mimeType: "image/png", payload: value };
-}
-
-function getImageExtension(mimeType: string): string {
-  return mimeType.split("/")[1]?.replace("jpeg", "jpg") || "png";
 }
 
 function getApiError(json: unknown): { code?: number; message: string; type?: string } | null {
@@ -171,34 +162,8 @@ export class ApimartVideoGenerationAdapter {
     );
     return { videoUrl: params.videoUrl, referenceImageUrls };
   }
-  private async resolveImageUrl(image: string, deadlineMs: number): Promise<string> {
-    if (
-      image.startsWith("http://") ||
-      image.startsWith("https://") ||
-      image.startsWith("asset://")
-    ) {
-      return image;
-    }
-
-    const { mimeType, payload } = stripBase64Prefix(image);
-    const buffer = Buffer.from(payload.replace(/\s/g, ""), "base64");
-    const file = new File([new Uint8Array(buffer)], `image.${getImageExtension(mimeType)}`, {
-      type: mimeType,
-    });
-    const formData = new FormData();
-    formData.append("file", file);
-    const json = await this.requestJson(
-      `${this.baseUrl}/v1/uploads/images`,
-      {
-        method: "POST",
-        headers: { Authorization: `Bearer ${this.options.apiKey}` },
-        body: formData,
-      },
-      deadlineMs,
-    );
-    const url = isRecord(json) && typeof json.url === "string" ? json.url : undefined;
-    if (!url) throw new ApimartApiError("APIMart image upload response did not include a URL");
-    return url;
+  private async resolveImageUrl(image: string, _deadlineMs: number): Promise<string> {
+    return mediaReferenceSchema.parse(image);
   }
 
   private async submitGeneration(

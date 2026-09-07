@@ -355,6 +355,16 @@ export class MockR2Service implements IR2Service {
   private _uploadCalls: UploadOptions[] = [];
   private _deleteCalls: string[] = [];
   private _headSizes = new Map<string, number>();
+  private _objects = new Map<string, UploadOptions>();
+  setObject(key: string, data: Buffer) {
+    this._objects.set(key, { key, data, contentType: "image/png" });
+    this._headSizes.set(key, data.length);
+  }
+  async readBytes(key: string, maxBytes: number): Promise<Buffer> {
+    const bytes = this._objects.get(key)?.data;
+    if (!bytes || bytes.length > maxBytes) throw new Error("Missing or oversized mock upload");
+    return bytes;
+  }
 
   async upload(options: UploadOptions): Promise<UploadResult> {
     this._uploadCalls.push(options);
@@ -363,6 +373,10 @@ export class MockR2Service implements IR2Service {
       throw new Error(this._failMessage);
     }
 
+    if (!options.onlyIfAbsent || !this._objects.has(options.key)) {
+      this._objects.set(options.key, options);
+      this._headSizes.set(options.key, options.data.length);
+    }
     return {
       key: options.key,
       url: `https://img.berryon.art/${options.key}`,
@@ -422,11 +436,13 @@ export class MockR2Service implements IR2Service {
     this._headSizes.set(key, size);
   }
 
-  async headObject(key: string): Promise<{ size: number } | null> {
+  async headObject(
+    key: string,
+  ): Promise<{ size: number; metadata?: Record<string, string> } | null> {
     if (this._shouldFail) throw new Error(this._failMessage);
     const size = this._headSizes.get(key);
     if (size === undefined) return null;
-    return { size };
+    return { size, metadata: this._objects.get(key)?.metadata };
   }
 
   async copyObject(sourceKey: string, destinationKey: string): Promise<string> {

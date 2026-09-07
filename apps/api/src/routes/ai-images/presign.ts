@@ -10,8 +10,6 @@
 import { zValidator } from "@hono/zod-validator";
 import { ERROR_CODES, confirmUploadSchema, presignUploadSchema } from "@repo/shared";
 import { Hono } from "hono";
-import { db } from "../../db";
-import { aiImages } from "../../db/schema";
 import { getSessionOrMock } from "../../lib/mock-session";
 import {
   PRESIGN_LIMIT_HOUR,
@@ -21,9 +19,13 @@ import {
   getPresignRateLimitKey,
 } from "../../lib/rate-limit";
 import { err, errors, ok } from "../../lib/response";
-import { checkWorkspaceStorageQuota, incrementCanvasUpload } from "../../lib/storage-service";
+import { checkWorkspaceStorageQuota } from "../../lib/storage-service";
 import "../../services/types";
-import { rejectConfirmedUploadIfStorageQuotaExceeded } from "../upload-storage-quota";
+import {
+  MediaUploadError,
+  confirmMediaUpload,
+  createMediaUpload,
+} from "../../lib/media-upload-service";
 import { verifyProjectAccess } from "./helpers";
 
 const presignRoute = new Hono()
@@ -42,7 +44,7 @@ const presignRoute = new Hono()
       return errors.serviceUnavailable(c, "Image storage is not configured");
     }
 
-    const { projectId, contentType, fileSize } = c.req.valid("json");
+    const { projectId, fileSize } = c.req.valid("json");
 
     // Rate limit — second window first (stops microsecond bursts), then minute, then hour
     const secondCheck = checkRateLimit(
@@ -77,27 +79,11 @@ const presignRoute = new Hono()
       return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
     }
 
-    // Generate R2 key
-    const key = r2Service.generateImageKey(session.user.id, projectId, contentType);
-
-    try {
-      const result = await r2Service.generatePresignedUploadUrl(
-        key,
-        contentType,
-        undefined,
-        fileSize,
-      );
-
-      return ok(c, {
-        uploadUrl: result.uploadUrl,
-        cdnUrl: result.cdnUrl,
-        key: result.key,
-        expiresIn: result.expiresIn,
-      });
-    } catch (error) {
-      console.error("[Presign] Failed to generate presigned URL:", error);
-      return errors.internal(c, "Failed to generate upload URL");
-    }
+    const result = await createMediaUpload(
+      { ...c.req.valid("json"), userId: session.user.id },
+      r2Service,
+    );
+    return ok(c, result);
   })
 
   /**
@@ -111,87 +97,27 @@ const presignRoute = new Hono()
       return errors.unauthorized(c);
     }
 
-    const { projectId, key, filename, contentType, fileSize, width, height } = c.req.valid("json");
-
-    // Verify project access
+    const { projectId, key, purpose } = c.req.valid("json");
     const { error: projectError } = await verifyProjectAccess(c, projectId, session.user.id);
     if (projectError) return projectError;
-
-    // Verify the key belongs to this project (security check)
-    if (!key.startsWith(`projects/${projectId}/images/`)) {
-      return errors.forbidden(c, "Invalid upload key for this project");
-    }
-
-    // HEAD audit — verify what R2 actually received
-    const r2Service = c.var.r2Service;
-    const head = await r2Service.headObject(key);
-    if (!head) {
-      return errors.badRequest(c, "Uploaded object not found in storage");
-    }
-
-    if (head.size > fileSize) {
-      // Actual upload is bigger than declared — refuse and clean up
-      try {
-        await r2Service.delete(key);
-      } catch (deleteErr) {
-        console.error("[Presign Confirm] Failed to delete oversize object:", deleteErr);
-      }
+    try {
+      return ok(
+        c,
+        await confirmMediaUpload(
+          { key, projectId, userId: session.user.id, purpose },
+          c.var.r2Service,
+        ),
+        201,
+      );
+    } catch (error) {
+      if (!(error instanceof MediaUploadError)) throw error;
       return err(
         c,
-        400,
-        "Uploaded file size does not match declared size",
-        ERROR_CODES.UPLOAD_SIZE_MISMATCH,
+        error.status,
+        error.message,
+        error.status === 402 ? ERROR_CODES.INSUFFICIENT_STORAGE : ERROR_CODES.VALIDATION_ERROR,
       );
     }
-
-    const actualSize = head.size; // equals or smaller than declared
-    const quotaError = await rejectConfirmedUploadIfStorageQuotaExceeded(c, {
-      userId: session.user.id,
-      key,
-      actualSize,
-      r2Service,
-      logPrefix: "[Presign Confirm]",
-    });
-    if (quotaError) return quotaError;
-
-    // Get CDN URL from key
-    const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.art";
-    const r2Url = `https://${cdnDomain}/${key}`;
-
-    // Save to database
-    const [imageRecord] = await db
-      .insert(aiImages)
-      .values({
-        projectId,
-        userId: session.user.id,
-        source: "upload",
-        originalFileName: filename,
-        r2Key: key,
-        r2Url,
-        width,
-        height,
-        fileSize: actualSize,
-        mimeType: contentType,
-        creditsUsed: 0,
-        status: "completed",
-      })
-      .returning();
-
-    await incrementCanvasUpload(session.user.id, actualSize);
-
-    return ok(
-      c,
-      {
-        id: imageRecord.id,
-        r2Url: imageRecord.r2Url,
-        width: imageRecord.width,
-        height: imageRecord.height,
-        fileSize: imageRecord.fileSize,
-        mimeType: imageRecord.mimeType,
-        originalFileName: imageRecord.originalFileName,
-      },
-      201,
-    );
   });
 
 export default presignRoute;

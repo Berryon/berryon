@@ -1,5 +1,12 @@
+// This suite covers task/route business behavior; resource ownership is exercised in media-upload-service.test.ts.
+vi.mock("./media-resource-access", async (original) => ({
+  ...(await original<typeof import("./media-resource-access")>()),
+  assertMediaResourceAccess: vi.fn(async () => undefined),
+  readVerifiedImageDimensions: vi.fn(async () => ({ width: 1, height: 1 })),
+}));
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
+import { vi } from "vitest";
 import { describe, expect, it } from "vitest";
 import { getDb } from "../db";
 import { aiImages, aiUsageHistory, creditRecords, generationTasks, user } from "../db/schema";
@@ -128,7 +135,7 @@ describe("generation-task-service submission", () => {
         aspectRatio: "1:1",
         imageSize: "2K",
         numberOfImages: 2,
-        referenceImages: ["data:image/png;base64,aW1hZ2U="],
+        referenceImages: ["https://img.berryon.art/fixture.png"],
       },
     });
 

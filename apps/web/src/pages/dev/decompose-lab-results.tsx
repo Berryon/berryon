@@ -51,14 +51,14 @@ function CompositePreview({ result }: { result: LabRunResult }) {
       style={{ aspectRatio: `${background.width} / ${background.height}` }}
     >
       <CdnImage
-        src={background.imageDataUrl}
+        src={background.imageUrl}
         alt=""
         className="absolute inset-0 h-full w-full object-fill"
       />
       {subjects.map((layer) => (
         <CdnImage
           key={layer.id}
-          src={layer.imageDataUrl}
+          src={layer.imageUrl}
           alt=""
           className="absolute object-fill"
           style={{
@@ -88,7 +88,7 @@ function LayerStrip({ layers }: { layers: LabLayer[] }) {
           >
             <div className="flex h-28 items-center justify-center bg-muted/25 p-2">
               <CdnImage
-                src={layer.imageDataUrl}
+                src={layer.imageUrl}
                 alt=""
                 className="max-h-full max-w-full object-contain"
               />
@@ -127,7 +127,7 @@ function ArtifactStrip({ artifacts }: { artifacts: LabArtifact[] }) {
         >
           <div className="flex h-40 items-center justify-center bg-muted/25 p-2">
             <CdnImage
-              src={artifact.imageDataUrl}
+              src={artifact.imageUrl}
               alt=""
               className="max-h-full max-w-full object-contain"
             />

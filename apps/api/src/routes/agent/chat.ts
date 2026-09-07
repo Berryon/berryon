@@ -1,3 +1,4 @@
+import { assertMediaResourceAccess, collectMediaReferences } from "../../lib/media-resource-access";
 /**
  * Agent Chat Route
  * POST / — SSE streaming endpoint for AI agent conversation
@@ -14,6 +15,7 @@ import {
   agentComposerContentSchema,
   agentContextSchema,
   agentGenerationOverridesSchema,
+  mediaReferenceSchema,
 } from "@repo/shared";
 import { and, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
@@ -71,7 +73,7 @@ const chatRequestSchema = z
     canvasContext: agentContextSchema,
     selectedSkillId: z.string().min(1).optional(),
     generationOverrides: agentGenerationOverridesSchema.optional(),
-    referenceImages: z.array(z.string().min(1)).max(MAX_AGENT_COMPOSER_REFERENCES).optional(),
+    referenceImages: z.array(mediaReferenceSchema).max(MAX_AGENT_COMPOSER_REFERENCES).optional(),
     moodboardId: z.string().uuid().optional(),
     agentEngine: z.enum(["legacy", "mastra"]).optional(),
     agentV2Model: z.enum(AGENT_V2_MODELS).optional(),
@@ -182,6 +184,18 @@ chatRoute.post("/", async (c) => {
 
   const { error } = await verifyProjectAccess(c, body.projectId, session.user.id);
   if (error) return error;
+
+  try {
+    await assertMediaResourceAccess(session.user.id, [
+      ...(body.referenceImages ?? []),
+      ...collectMediaReferences(body.canvasContext),
+    ]);
+  } catch {
+    return errors.forbidden(
+      c,
+      "Reference images must be confirmed resources accessible to this account",
+    );
+  }
 
   const moodboardContext = body.moodboardId
     ? await loadMoodboardContext(session.user.id, body.moodboardId)

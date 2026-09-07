@@ -17,6 +17,7 @@ import {
   generateUploadedVideoKey,
   headR2Object,
   isR2Configured,
+  readR2Bytes,
   uploadToR2,
 } from "../lib/r2";
 import type { IR2Service } from "./types";
@@ -52,6 +53,10 @@ export class R2Service implements IR2Service {
     contentLength?: number,
   ): Promise<PresignedUploadResult> {
     return generateUploadUrl(key, contentType, expiresIn, contentLength);
+  }
+
+  async readBytes(key: string, maxBytes: number): Promise<Buffer> {
+    return readR2Bytes(key, maxBytes);
   }
 
   async headObject(key: string): Promise<R2HeadObjectResult | null> {

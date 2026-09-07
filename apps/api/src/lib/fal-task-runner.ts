@@ -17,6 +17,7 @@ import type {
   GenerateMultipleImagesResult,
   GenerateVideoResult,
 } from "./generation-types";
+import { prepareInpaintInputs } from "./inpaint-input-preparation";
 import { getProviderTaskFailure } from "./provider-errors";
 import { createProviderRequestIdRecorder } from "./provider-request-id-recorder";
 import { getProviderRetryDelayMs, isRetryableProviderError } from "./provider-retry";
@@ -200,8 +201,17 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           }
 
           if (tagged.operation === "inpaint") {
+            const prepared =
+              tagged.inputPreparation === "media-v1"
+                ? await prepareInpaintInputs(
+                    tagged.payload.imageData,
+                    tagged.payload.maskData,
+                    task.id,
+                  )
+                : tagged.payload;
             const result = await options.aiService.inpaintImage({
               ...tagged.payload,
+              ...prepared,
               onProviderRequestId: providerRequest.record,
             });
             return { images: [result], totalDurationMs: result.durationMs };

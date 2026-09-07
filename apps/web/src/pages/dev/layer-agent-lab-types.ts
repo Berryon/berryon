@@ -16,10 +16,10 @@ export type LayerAgentResult = {
   durationMs: number;
   images: Array<{
     id: string;
-    dataUrl: string;
+    imageUrl: string;
     revisedPrompt: string | null;
     status: string | null;
-    base64Chars: number;
+    fileSize: number;
   }>;
   messages: string[];
   outputItems: Array<{

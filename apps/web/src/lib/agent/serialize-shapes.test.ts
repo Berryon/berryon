@@ -282,7 +282,9 @@ test("buildCanvasContext enriches selected script and storyboard props", () => {
           scene: "A product hero table",
         },
       ],
-      characters: [{ shapeId: "shape:hero", name: "Hero", thumbnailUrl: "thumb.webp" }],
+      characters: [
+        { shapeId: "shape:hero", name: "Hero", thumbnailUrl: "https://img.berryon.art/thumb.webp" },
+      ],
       refImageIds: ["shape:ref"],
       w: 720,
       h: 420,
@@ -327,7 +329,9 @@ test("buildCanvasContext enriches selected script and storyboard props", () => {
         scene: "A product hero table",
       },
     ],
-    characters: [{ shapeId: "shape:hero", name: "Hero", thumbnailUrl: "thumb.webp" }],
+    characters: [
+      { shapeId: "shape:hero", name: "Hero", thumbnailUrl: "https://img.berryon.art/thumb.webp" },
+    ],
     refImageIds: ["shape:ref"],
   });
 });
@@ -377,4 +381,26 @@ test("buildCanvasContext reports when a script exceeds the bounded read backing 
     (context.shapes[0].props as { contentLength: number }).contentLength,
     content.length,
   );
+});
+
+test("Agent media references exclude local previews and unfinished uploads", () => {
+  const shapes = [
+    makeShape({
+      id: "shape:ready",
+      type: "image",
+      props: { assetId: "asset:ready" },
+      meta: { localPreviewUrl: "blob:https://berryon.art/preview" },
+    }),
+    makeShape({ id: "shape:uploading", type: "image", props: { assetId: "asset:uploading" } }),
+  ];
+  const editor = makeEditor(shapes, {
+    assetsById: {
+      "asset:ready": { props: { src: "https://img.berryon.art/ready.png" } },
+      "asset:uploading": { props: { src: "blob:https://berryon.art/upload" } },
+    },
+  });
+  const context = buildCanvasContext(editor);
+  assert.equal(context.shapes[0]!.props?.assetUrl, "https://img.berryon.art/ready.png");
+  assert.equal(context.shapes[1]!.props?.assetUrl, undefined);
+  assert.ok(!JSON.stringify(context).includes("blob:"));
 });

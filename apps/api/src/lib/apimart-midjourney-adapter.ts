@@ -1,3 +1,4 @@
+import { mediaReferenceSchema } from "@repo/shared";
 import { APIMART_IMAGE_GENERATION_TIMEOUT_MS, APIMART_REQUEST_TIMEOUT_MS } from "@repo/shared";
 import sharp from "sharp";
 import {
@@ -68,10 +69,7 @@ export interface ApimartMidjourneyAdapterOptions {
 }
 
 function normalizeReference(image: string): string {
-  if (image.startsWith("http://") || image.startsWith("https://") || image.startsWith("data:")) {
-    return image;
-  }
-  return `data:image/png;base64,${image}`;
+  return mediaReferenceSchema.parse(image);
 }
 
 function getVersion(model: string | undefined): ApimartMidjourneyBody["version"] {

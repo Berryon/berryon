@@ -1,3 +1,5 @@
+import sharp from "sharp";
+import { mediaUploads } from "../../db/schema";
 /**
  * Presigned Upload URL Route Tests
  * Tests for POST /api/ai-images/presign and /api/ai-images/presign/confirm endpoints
@@ -8,12 +10,7 @@ import {
   MAX_UPLOAD_SIZE,
   PRESIGN_RATE_LIMIT,
 } from "@repo/shared";
-import type {
-  ApiFailure,
-  ApiSuccess,
-  ConfirmUploadResponse,
-  PresignUploadResponse,
-} from "@repo/shared";
+import type { ApiFailure, ApiSuccess, PresignUploadResponse } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,7 +23,6 @@ import { MockR2Service, createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
 
 type PresignResponse = ApiSuccess<PresignUploadResponse> | ApiFailure;
-type ConfirmResponse = ApiSuccess<ConfirmUploadResponse> | ApiFailure;
 const FREE_WORKSPACE_LIMIT = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;
 
 // Mock the mock-session module to return test user
@@ -262,50 +258,65 @@ describe("Presigned Upload Routes", () => {
   });
 
   describe("POST /presign/confirm", () => {
-    it("should create database record for confirmed upload", async () => {
-      const mockR2 = new MockR2Service();
-      const key = `projects/${testProject.id}/images/1234567890-abc123.png`;
-      mockR2.setHeadSize(key, 1024 * 1024);
-      const { app } = createTestApp(mockR2);
-
-      const res = await app.request("/presign/confirm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          key,
-          filename: "test-image.png",
-          contentType: "image/png",
-          fileSize: 1024 * 1024,
-          width: 800,
-          height: 600,
-        }),
-      });
-
-      expect(res.status).toBe(201);
-      const json = (await res.json()) as ConfirmResponse;
-      expect(json.success).toBe(true);
-
-      if (json.success) {
-        expect(json.data.id).toBeDefined();
-        expect(json.data.r2Url).toContain(key);
-        expect(json.data.width).toBe(800);
-        expect(json.data.height).toBe(600);
-        expect(json.data.fileSize).toBe(1024 * 1024);
-        expect(json.data.mimeType).toBe("image/png");
-        expect(json.data.originalFileName).toBe("test-image.png");
-
-        // Verify database record
-        const db = getDb();
-        const [record] = await db.select().from(aiImages).where(eq(aiImages.id, json.data.id));
-
-        expect(record).toBeDefined();
-        expect(record.source).toBe("upload");
-        expect(record.creditsUsed).toBe(0);
-        expect(record.status).toBe("completed");
-      }
+    async function preparedUpload(purpose: "canvas" | "mask" = "canvas") {
+      const { app, r2Service } = createTestApp();
+      const bytes = await sharp({
+        create: { width: 16, height: 8, channels: 3, background: "red" },
+      })
+        .png()
+        .toBuffer();
+      const input = {
+        projectId: testProject.id,
+        purpose,
+        filename: "test.png",
+        contentType: "image/png",
+        fileSize: bytes.length,
+      };
+      const presigned: any = await (
+        await app.request("/presign", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+        })
+      ).json();
+      const [receipt] = await getDb()
+        .select()
+        .from(mediaUploads)
+        .where(eq(mediaUploads.r2Key, presigned.data.key));
+      r2Service.setObject(receipt!.stagingKey, bytes);
+      const confirm = () =>
+        app.request("/presign/confirm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...input, key: receipt!.r2Key, width: 9999, height: 9999 }),
+        });
+      return { confirm, receipt: receipt!, r2Service, bytes };
+    }
+    it("uses measured dimensions, confirms twice without double counting", async () => {
+      const f = await preparedUpload();
+      const response = await f.confirm();
+      expect(response.status).toBe(201);
+      const first: any = await response.json();
+      expect(first.data).toMatchObject({ width: 16, height: 8, fileSize: f.bytes.length });
+      expect(await (await f.confirm()).json()).toEqual(first);
+      const images = await getDb().select().from(aiImages).where(eq(aiImages.userId, testUser.id));
+      expect(images).toHaveLength(1);
     });
-
+    it("keeps masks out of the canvas image gallery", async () => {
+      const f = await preparedUpload("mask");
+      expect((await f.confirm()).status).toBe(201);
+      expect(
+        await getDb().select().from(aiImages).where(eq(aiImages.userId, testUser.id)),
+      ).toHaveLength(0);
+    });
+    it("rechecks quota at confirmation", async () => {
+      const f = await preparedUpload();
+      await incrementCanvasUpload(testUser.id, FREE_WORKSPACE_LIMIT);
+      expect((await f.confirm()).status).toBe(402);
+      expect(
+        await getDb().select().from(aiImages).where(eq(aiImages.userId, testUser.id)),
+      ).toHaveLength(0);
+    });
     it("should reject key not matching project", async () => {
       const { app } = createTestApp();
 
@@ -369,123 +380,6 @@ describe("Presigned Upload Routes", () => {
       });
 
       expect(res.status).toBe(403);
-    });
-
-    it("rejects and DELETEs when HEAD reports a larger object than declared", async () => {
-      const mockR2 = new MockR2Service();
-      const key = `projects/${testProject.id}/images/x.png`;
-      mockR2.setHeadSize(key, 50 * 1024 * 1024);
-      const deleteSpy = vi.spyOn(mockR2, "delete");
-
-      const { app } = createTestApp(mockR2);
-
-      const res = await app.request("/presign/confirm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          key,
-          filename: "x.png",
-          contentType: "image/png",
-          fileSize: 1024 * 1024,
-          width: 100,
-          height: 100,
-        }),
-      });
-
-      expect(res.status).toBe(400);
-      const json = (await res.json()) as ApiFailure;
-      if (!json.success) expect(json.error.code).toBe("UPLOAD_SIZE_MISMATCH");
-      expect(deleteSpy).toHaveBeenCalledWith(key);
-
-      const db = getDb();
-      const rows = await db.select().from(aiImages).where(eq(aiImages.r2Key, key));
-      expect(rows).toHaveLength(0);
-    });
-
-    it("rejects and DELETEs when confirm would exceed workspace quota", async () => {
-      await incrementCanvasUpload(testUser.id, FREE_WORKSPACE_LIMIT - 100);
-      const mockR2 = new MockR2Service();
-      const key = `projects/${testProject.id}/images/quota.png`;
-      mockR2.setHeadSize(key, 200);
-      const deleteSpy = vi.spyOn(mockR2, "delete");
-
-      const { app } = createTestApp(mockR2);
-
-      const res = await app.request("/presign/confirm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          key,
-          filename: "quota.png",
-          contentType: "image/png",
-          fileSize: 200,
-          width: 100,
-          height: 100,
-        }),
-      });
-
-      expect(res.status).toBe(402);
-      const json = (await res.json()) as ApiFailure;
-      if (!json.success) expect(json.error.code).toBe("INSUFFICIENT_STORAGE");
-      expect(deleteSpy).toHaveBeenCalledWith(key);
-
-      const db = getDb();
-      const rows = await db.select().from(aiImages).where(eq(aiImages.r2Key, key));
-      expect(rows).toHaveLength(0);
-    });
-
-    it("accepts when HEAD reports a smaller object (partial upload), records actual size", async () => {
-      const mockR2 = new MockR2Service();
-      const key = `projects/${testProject.id}/images/y.png`;
-      mockR2.setHeadSize(key, 500_000);
-
-      const { app } = createTestApp(mockR2);
-
-      const res = await app.request("/presign/confirm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          key,
-          filename: "y.png",
-          contentType: "image/png",
-          fileSize: 1024 * 1024,
-          width: 100,
-          height: 100,
-        }),
-      });
-
-      expect(res.status).toBe(201);
-      const db = getDb();
-      const [row] = await db.select().from(aiImages).where(eq(aiImages.r2Key, key));
-      expect(row.fileSize).toBe(500_000);
-    });
-
-    it("increments workspace storage by actual canvas upload size on successful confirm", async () => {
-      const mockR2 = new MockR2Service();
-      const key = `projects/${testProject.id}/images/z.png`;
-      mockR2.setHeadSize(key, 700_000);
-
-      const { app } = createTestApp(mockR2);
-      await app.request("/presign/confirm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: testProject.id,
-          key,
-          filename: "z.png",
-          contentType: "image/png",
-          fileSize: 700_000,
-          width: 100,
-          height: 100,
-        }),
-      });
-
-      const { getWorkspaceStorageUsage } = await import("../../lib/storage-service");
-      const usage = await getWorkspaceStorageUsage(testUser.id);
-      expect(usage.canvasUploadBytes).toBe(700_000);
     });
   });
 });

@@ -35,7 +35,7 @@ import {
 } from "@repo/shared";
 import type { generationTasks } from "../db/schema";
 import { getDefaultExpandModelId } from "./expand-model";
-import { getImageSizeFromBuffer, resolveImageToBuffer } from "./image-buffer";
+import { readVerifiedImageDimensions } from "./media-resource-access";
 
 // Provider model IDs for upscale / bg-remove / decompose. These don't come from
 // the user's request — the route has no choice — so they're hard-coded here.
@@ -98,21 +98,7 @@ export function getRefundCreditRecordTypeForTaskType(
   return type === "image_generate" ? "generation_refund" : "video_refund";
 }
 
-/**
- * Probe image dimensions from a base64/URL. Returns {0,0} on failure so
- * quoteUpscaleCredits falls back to the MIN floor rather than throwing.
- */
-export async function probeImageDimensions(
-  imageData: string,
-): Promise<{ width: number; height: number }> {
-  try {
-    const buffer = await resolveImageToBuffer(imageData);
-    const dims = getImageSizeFromBuffer(buffer);
-    return dims ?? { width: 0, height: 0 };
-  } catch {
-    return { width: 0, height: 0 };
-  }
-}
+export const probeImageDimensions = readVerifiedImageDimensions;
 
 export async function getCreditsToReserve(input: SubmitGenerationRequest): Promise<number> {
   if (input.type === "image_generate") {
@@ -225,6 +211,7 @@ export function buildRequestPayload(
   if (input.type === "image_inpaint") {
     return {
       operation: "inpaint",
+      inputPreparation: "media-v1",
       ...(input.metadata ? { metadata: input.metadata } : {}),
       payload: input.request,
     };
@@ -246,6 +233,7 @@ export function buildRequestPayload(
   if (input.type === "image_decompose") {
     return {
       operation: "decompose",
+      inputPreparation: "media-v1",
       ...(input.metadata ? { metadata: input.metadata } : {}),
       payload: input.request,
     };

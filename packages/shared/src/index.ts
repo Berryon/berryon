@@ -86,3 +86,5 @@ export * from "./lib/gpt-image-2-validation";
 
 // Generation timeout windows (shared by API worker and web cancel UI)
 export * from "./config/generation-timeouts";
+
+export * from "./schemas/media-reference";

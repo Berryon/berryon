@@ -1,3 +1,11 @@
+import { vi } from "vitest";
+vi.mock("./r2", () => ({
+  uploadToR2: vi.fn(async ({ key, data }) => ({
+    key,
+    url: `https://img.berryon.art/${key}`,
+    size: data.length,
+  })),
+}));
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_LAYER_AGENT_PROMPTS,

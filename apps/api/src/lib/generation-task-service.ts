@@ -18,10 +18,11 @@ import {
 } from "./generation-execution-engine";
 import {
   GenerationInputStagingError,
-  type GenerationInputStagingOptions,
-  stageGenerationTaskInputs,
+  getGenerationMediaReferences,
+  validateGenerationMediaReferences,
 } from "./generation-input-staging";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
+import { assertMediaResourceAccess } from "./media-resource-access";
 export { cancelGenerationTasks } from "./generation-task-cancellation";
 import {
   assertIdempotentReplayMatches,
@@ -90,7 +91,6 @@ type SubmitGenerationTaskInput =
 type SubmitGenerationTaskOptions = {
   taskId?: string;
   idempotencyKey?: string;
-  stageInputUpload?: GenerationInputStagingOptions["upload"];
 };
 function getWorkflowMediaInputs(input: SubmitGenerationTaskInput): readonly string[] | undefined {
   if (input.type === "image_generate") return input.request.referenceImages;
@@ -185,6 +185,13 @@ export async function submitGenerationTask(
     }
   }
 
+  try {
+    validateGenerationMediaReferences(input);
+  } catch (error) {
+    if (!(error instanceof GenerationInputStagingError)) throw error;
+    throw new GenerationTaskSubmissionError(error.message, 400, "GENERATION_INPUT_STAGING_FAILED");
+  }
+  await assertMediaResourceAccess(input.userId, getGenerationMediaReferences(input));
   const standardCreditsToReserve = await getCreditsToReserve(input);
   const initialMediaInputs = getWorkflowMediaInputs(input);
   const capabilityProvider =
@@ -210,21 +217,7 @@ export async function submitGenerationTask(
     providerModel,
   });
 
-  let preparedInput = input;
-  if (capabilityProvider || input.type === "image_inpaint") {
-    try {
-      preparedInput = await stageGenerationTaskInputs(input, {
-        upload: options?.stageInputUpload,
-      });
-    } catch (error) {
-      if (!(error instanceof GenerationInputStagingError)) throw error;
-      throw new GenerationTaskSubmissionError(
-        error.message,
-        400,
-        "GENERATION_INPUT_STAGING_FAILED",
-      );
-    }
-  }
+  const preparedInput = input;
 
   const workflowMediaInputs = getWorkflowMediaInputs(preparedInput);
   const executionEngine = constrainGenerationExecutionEngineToMigratedCapabilities({

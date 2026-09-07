@@ -15,7 +15,10 @@ describe("APIMart image adapter", () => {
       aspectRatio: "16:9",
       imageSize: "2K",
       numberOfImages: 2,
-      referenceImages: ["abc123", "data:image/jpeg;base64,def456"],
+      referenceImages: [
+        "https://img.berryon.art/reference.png",
+        "https://img.berryon.art/reference2.jpg",
+      ],
     });
 
     expect(body).toEqual({
@@ -24,7 +27,10 @@ describe("APIMart image adapter", () => {
       size: "16:9",
       resolution: "2K",
       n: 2,
-      image_urls: ["data:image/png;base64,abc123", "data:image/jpeg;base64,def456"],
+      image_urls: [
+        "https://img.berryon.art/reference.png",
+        "https://img.berryon.art/reference2.jpg",
+      ],
     });
   });
 

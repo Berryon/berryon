@@ -90,6 +90,7 @@ export const exploreAssets = pgTable(
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    index("explore_assets_r2_key_idx").on(table.r2Key),
     index("explore_assets_work_sort_idx").on(table.workId, table.sortOrder),
     uniqueIndex("explore_assets_work_media_unique").on(table.workId, table.mediaId),
   ],
