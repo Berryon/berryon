@@ -215,8 +215,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
       },
       {
         question: "生成结果会保留原始主体吗？",
-        answer:
-          "提示词会要求保留主体和可辨认的排列关系，但专色、颗粒和错位图层可能改变照片细节。",
+        answer: "提示词会要求保留主体和可辨认的排列关系，但专色、颗粒和错位图层可能改变照片细节。",
       },
       {
         question: "需要自己写 Risograph 提示词吗？",

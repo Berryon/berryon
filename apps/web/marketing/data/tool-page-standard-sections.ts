@@ -544,7 +544,10 @@ const localizedRisographSections: Record<MarketingLocale, ToolPageStandardSectio
         title: "人像与街景成片",
         body: "用粉青专色和可见套印错位重新演绎清晰的人像、咖啡馆或穿搭照片。",
       },
-      { title: "可核对的真实转换", body: "原始上传图始终保留，方便把孔版印刷成片与真实来源逐项比较。" },
+      {
+        title: "可核对的真实转换",
+        body: "原始上传图始终保留，方便把孔版印刷成片与真实来源逐项比较。",
+      },
     ],
     steps: [
       { title: "上传一张清晰照片", body: "选择主体明确、边缘易读，并有足够反差做专色分色的图片。" },
@@ -559,7 +562,10 @@ const localizedRisographSections: Record<MarketingLocale, ToolPageStandardSectio
         title: "不是复古海报",
         body: "这个页面面向孔版专色和套印错位，不是中世纪胶印海报或大标题广告字体。",
       },
-      { title: "印刷纹理会损失细节", body: "网点颗粒、叠印和错位图层会主动去掉原照片中的光滑质感。" },
+      {
+        title: "印刷纹理会损失细节",
+        body: "网点颗粒、叠印和错位图层会主动去掉原照片中的光滑质感。",
+      },
       {
         title: "只使用有权处理的照片",
         body: "尤其涉及人像和商业用途时，只上传自己拥有或获准转换的图片。",
