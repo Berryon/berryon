@@ -2,9 +2,18 @@ export const zhGptImage2VsNanoBanana2Copy = {
   seoTitle: "GPT Image 2 vs 香蕉2：在同一张画布上并排看结果 | Berryon",
   seoDescription:
     "同一条提示词对比 GPT Image 2 和香蕉2（Google Gemini 3.1 Flash Image）。不排名次——在 Berryon 画布上并排生成，再进入图层分离或 Seedance 2.0。",
-  h1: "GPT Image 2 和香蕉2，在同一张画布上对比",
+  h1: "GPT Image 2 vs 香蕉2：看图对比",
   eyebrow: "模型对比",
-  lede: "两个 2026 年的生图模型，两件不同的事。OpenAI GPT Image 2（公开快照 gpt-image-2-2026-04-21）适合结构化草稿：商品图、广告、信息图、带标签的版式。Nano Banana 2（香蕉2）是 Google 的 Gemini 3.1 Flash Image，适合快速单图探索和非常规画幅。Berryon 把两者放在无限画布上，提示词、参考图和结果都还在眼前，而不是一堆匿名文件。本页不宣布赢家。",
+  lede: "选模型之前，先看两种成片方向。从下面同一条柚子气泡茶需求出发，查看两边的结果，再到 Berryon 画布上试自己的主体。",
+  exampleTitle: "同一个商品需求，两种视觉方向。",
+  exampleBrief: "需求：一张柚子气泡茶新品宣传图。比较罐身、水果、光线，以及能放标题的空间。",
+  exampleNote:
+    "这里复用 Berryon 首页已有示例，完整展示、不裁切。它们是效果示例，不是受控评测：素材未附原始提示词、生成日期、设置及尝试次数，不能据此判断速度、文字准确率或稳定的胜负。",
+  exampleOpen: "查看完整图片",
+  exampleObservations: [
+    "暖色影棚背景，罐身偏右，左侧留白较多。这张图方便后加标题，但没有展示文字标签的生成能力。",
+    "罐身居中，水果在左，背景是虚化的室内空间。这张图更接近生活场景；包装和构图也与另一张不同。",
+  ],
   primaryCta: "打开画布，同一条提示词跑两个模型。",
   secondaryGptCta: "阅读 GPT Image 2 使用笔记",
   secondaryNanoCta: "阅读香蕉2使用笔记",
@@ -20,7 +29,7 @@ export const zhGptImage2VsNanoBanana2Copy = {
   canvasEyebrow: "Berryon 的差别",
   canvasTitle: "同一条 brief，两张卡片，一块画板。",
   canvasBody:
-    "OpenArt、Decrypt、PonPon 已经占着「谁赢了」的搜索结果。Decrypt 做过 7 类编辑评测；其他评测会给出相反赢家，而且一条提示词就能翻盘。OpenArt 复述这些测试，再把你带到各自的模型页。PonPon 发 Elo 表，也承认没有绝对更好的模型。Flora 是节点图无限画布，模型和技术很多。Berryon 是画板，不是节点图：你并排看图，而不是连线。PonPon 和 Flora 也能跑两个模型——Berryon 不是唯一的画布。这里成立的是：输出、参考图和判断留在同一块板上，图层分离或 Seedance 2.0 也在这块板上继续，而不是再开一个 playground 标签。即梦是字节的消费级应用，不是本页的模型；视频对比请看 Seedance 页。",
+    "让需求、参考图和两边的结果留在同一块画布上。用相同的显示大小比较构图，查看细节，再继续编辑选中的方向。你可以把它拆成图层，或用静帧开始制作视频，不必把对比搬到另一个工作区。",
   canvasStepsTitle: "对比实际怎么跑",
   canvasSteps: [
     {
@@ -106,7 +115,7 @@ export const zhGptImage2VsNanoBanana2Copy = {
   howSteps: [
     {
       title: "打开画布",
-      body: "从 app.berryon.art 开始，把 brief 和参考图放在板上。",
+      body: "打开 Berryon 画布，准备好需求和参考图，再放到板上。",
     },
     {
       title: "跑 GPT Image 2",
@@ -118,7 +127,7 @@ export const zhGptImage2VsNanoBanana2Copy = {
     },
     {
       title: "仍在同一块板上继续",
-      body: "编辑留下的那张，用图层分离拆层，或用 Seedance 2.0 做运动测试。提示词库 /prompts 里有植物精华液、对比信息图和社媒广告板——不要用名人或强 IP 当主示例。",
+      body: "编辑留下的那张，把它拆成图层，或用作视频参考图。也可以去提示词库找下一个创作需求。",
     },
   ],
   relatedTitle: "从这里继续",

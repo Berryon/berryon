@@ -1,6 +1,6 @@
 export const enHomeHero = {
-  proofEyebrow: "Berryon canvas",
-  proofTitle: "Generate and edit on the same canvas.",
+  proofEyebrow: "Berryon · AI creative canvas",
+  proofTitle: "Generate and edit AI images on one canvas.",
   proofOpenCanvas: "Open canvas",
   proofItems: [
     { caption: "Perfume", alt: "Glass perfume bottle on black stone" },
@@ -29,8 +29,8 @@ export const enHomeHero = {
 } as const;
 
 export const zhCnHomeHero = {
-  proofEyebrow: "Berryon 画布",
-  proofTitle: "从生成到编辑，都在同一块画布上。",
+  proofEyebrow: "Berryon · AI 创作画布",
+  proofTitle: "AI 图片生成与编辑，都在同一块画布上。",
   proofOpenCanvas: "打开画布",
   proofItems: [
     { caption: "香水", alt: "黑石上的玻璃香水瓶" },
@@ -59,8 +59,8 @@ export const zhCnHomeHero = {
 } as const;
 
 export const jaHomeHero = {
-  proofEyebrow: "Berryon キャンバス",
-  proofTitle: "生成から編集まで、ひとつのキャンバスで。",
+  proofEyebrow: "Berryon · AI クリエイティブキャンバス",
+  proofTitle: "AI画像の生成から編集まで、ひとつのキャンバスで。",
   proofOpenCanvas: "キャンバスを開く",
   proofItems: [
     { caption: "香水", alt: "黒い石の上の香水瓶" },
@@ -89,8 +89,8 @@ export const jaHomeHero = {
 } as const;
 
 export const koHomeHero = {
-  proofEyebrow: "Berryon 캔버스",
-  proofTitle: "생성부터 편집까지, 하나의 캔버스에서.",
+  proofEyebrow: "Berryon · AI 크리에이티브 캔버스",
+  proofTitle: "AI 이미지 생성부터 편집까지, 하나의 캔버스에서.",
   proofOpenCanvas: "캔버스 열기",
   proofItems: [
     { caption: "향수", alt: "검은 돌 위 향수병" },

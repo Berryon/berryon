@@ -2,9 +2,19 @@ export const enGptImage2VsNanoBanana2Copy = {
   seoTitle: "GPT Image 2 vs Nano Banana 2: Which Fits the Job? | Berryon",
   seoDescription:
     "Compare GPT Image 2 and Nano Banana 2 for layouts, text, speed, and unusual aspect ratios. Run the same brief on Berryon canvas before choosing a model.",
-  h1: "GPT Image 2 vs Nano Banana 2 — see both on one canvas",
+  h1: "GPT Image 2 vs Nano Banana 2",
   eyebrow: "MODEL COMPARISON",
-  lede: "Two 2026 image models, two jobs. OpenAI GPT Image 2 (public snapshot gpt-image-2-2026-04-21) is a generate-and-edit model for structured drafts: product stills, ads, infographics, and labeled layouts. Nano Banana 2 is Google's Gemini 3.1 Flash Image, useful for fast single-image exploration and unusual aspect ratios. Berryon runs both on an infinite canvas so the comparison stays visible with the brief, instead of a folder of anonymous files. This page does not declare a winner.",
+  lede: "Compare two image directions before choosing a model. Start with the same yuzu sparkling tea brief below, inspect each output, then try your own subject on Berryon's canvas.",
+  exampleTitle: "One product brief. Two visual directions.",
+  exampleBrief:
+    "The brief: a launch image for yuzu sparkling tea. Compare the can, fruit, lighting, and space for a headline.",
+  exampleNote:
+    "These are the existing Berryon homepage examples, shown uncropped. They are illustrative outputs, not a controlled benchmark: the original prompt, generation date, settings, and run counts are not published with these assets. They do not establish speed, text accuracy, or a consistent winner.",
+  exampleOpen: "Inspect full image",
+  exampleObservations: [
+    "A warm studio backdrop, the can on the right, and open space on the left. This output leaves a clear area to add a headline; it does not demonstrate rendered label text.",
+    "A centered can, fruit on the left, and a softly blurred room. This output suggests a lifestyle setting; the packaging and composition differ from the other image.",
+  ],
   primaryCta: "Open the canvas and run the same prompt on both models",
   secondaryGptCta: "Read the GPT Image 2 field notes",
   secondaryNanoCta: "Read the Nano Banana 2 notes",
@@ -21,7 +31,7 @@ export const enGptImage2VsNanoBanana2Copy = {
   canvasEyebrow: "THE BERRYON DIFFERENCE",
   canvasTitle: "Same brief, two cards, one artboard.",
   canvasBody:
-    "OpenArt, Decrypt, and PonPon already occupy the “who won” SERP. Decrypt published a 7-category editorial shootout; other reviewers contradict those winners, and a single prompt can flip the result. OpenArt recaps those tests and points you at separate model pages. PonPon publishes Elo tables and also notes that no single model is better. Flora is a node-graph canvas with many models and reusable techniques. Berryon is an artboard, not a node graph: you look at pictures next to each other instead of wiring nodes. PonPon and Flora can also generate two models — Berryon is not the only canvas. What is true here: outputs, references, and the decision stay visible together, then Layerize or Seedance 2.0 continues on that same board instead of a new playground tab.",
+    "Keep your brief, references, and both outputs on one canvas. Compare the composition at the same display size, inspect the details, and keep editing the direction you choose. You can separate it into layers or use a still as the starting point for video without moving the comparison into another workspace.",
   canvasStepsTitle: "How the comparison actually runs",
   canvasSteps: [
     {
@@ -114,7 +124,7 @@ export const enGptImage2VsNanoBanana2Copy = {
   howSteps: [
     {
       title: "Open the canvas",
-      body: "Start from app.berryon.art with the brief and any references already on the board.",
+      body: "Open Berryon's canvas with your brief and any references ready to add to the board.",
     },
     {
       title: "Run GPT Image 2",
@@ -126,7 +136,7 @@ export const enGptImage2VsNanoBanana2Copy = {
     },
     {
       title: "Continue on the same board",
-      body: "Edit the keeper, split it with Layerize, or motion-test it with Seedance 2.0. Browse /prompts for botanical serum, comparison infographic, and social ad board briefs — skip celebrity and IP-heavy heroes.",
+      body: "Edit the keeper, split it into layers, or use it as a video reference. Browse the prompt library for another creative brief.",
     },
   ],
   relatedTitle: "Keep going from here",

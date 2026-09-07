@@ -122,6 +122,11 @@ test("homepage capability visuals use distinct real assets, not a repeated serum
   if (byId.upscale?.visual.kind === "slider") {
     assert.equal(byId.upscale.visual.beforeSrc, "/home-capabilities/upscale-before.webp");
     assert.equal(byId.upscale.visual.afterSrc, "/home-capabilities/upscale-after.webp");
+    assert.equal(byId.upscale.visual.aspectRatio, "4 / 3");
+    assert.equal(byId.upscale.visual.beforeWidth, 384);
+    assert.equal(byId.upscale.visual.beforeHeight, 288);
+    assert.equal(byId.upscale.visual.afterWidth, 1536);
+    assert.equal(byId.upscale.visual.afterHeight, 1152);
   }
 
   const joined = JSON.stringify(homeCapabilitiesCopy);

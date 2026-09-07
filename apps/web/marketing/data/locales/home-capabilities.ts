@@ -11,6 +11,10 @@ export type HomeCapabilityVisual =
       beforeLabel: string;
       afterLabel: string;
       aspectRatio: string;
+      beforeWidth: number;
+      beforeHeight: number;
+      afterWidth: number;
+      afterHeight: number;
     }
   | {
       kind: "pair";
@@ -71,6 +75,10 @@ const remixSlider = {
   beforeSrc: "/home-capabilities/remix-running-day.webp",
   afterSrc: "/home-capabilities/remix-running-night.webp",
   aspectRatio: "1 / 1",
+  beforeWidth: 1024,
+  beforeHeight: 1024,
+  afterWidth: 1024,
+  afterHeight: 1024,
 };
 
 const outpaintPair = {
@@ -102,6 +110,10 @@ const upscaleSlider = {
   beforeSrc: "/home-capabilities/upscale-before.webp",
   afterSrc: "/home-capabilities/upscale-after.webp",
   aspectRatio: "4 / 3",
+  beforeWidth: 384,
+  beforeHeight: 288,
+  afterWidth: 1536,
+  afterHeight: 1152,
 };
 
 export const homeCapabilitiesCopy = {

@@ -13,6 +13,11 @@ export type GptImage2VsNanoBanana2Copy = {
   h1: string;
   eyebrow: string;
   lede: string;
+  exampleTitle: string;
+  exampleBrief: string;
+  exampleNote: string;
+  exampleOpen: string;
+  exampleObservations: readonly string[];
   primaryCta: string;
   secondaryGptCta: string;
   secondaryNanoCta: string;
