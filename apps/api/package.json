@@ -54,6 +54,7 @@
     "@mastra/core": "1.61.0",
     "@paddleocr/api-sdk": "0.2.3",
     "@repo/generation-core": "workspace:*",
+    "@repo/media-processor": "workspace:*",
     "@repo/shared": "workspace:*",
     "@sentry/hono": "^10.52.0",
     "@sentry/node": "^10.52.0",

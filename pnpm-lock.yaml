@@ -65,6 +65,9 @@ importers:
       '@repo/generation-core':
         specifier: workspace:*
         version: link:../../packages/generation-core
+      '@repo/media-processor':
+        specifier: workspace:*
+        version: link:../media-processor
       '@repo/shared':
         specifier: workspace:*
         version: link:../../packages/shared
