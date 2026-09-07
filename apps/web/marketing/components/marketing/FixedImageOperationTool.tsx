@@ -357,23 +357,6 @@ export function FixedImageOperationTool({
     [pendingGenerateKey],
   );
 
-  const handleHistorySelect = useCallback(
-    (nextTask: MarketingToolTaskSummary) => {
-      restoredTaskRef.current = nextTask.id;
-      writeStorage(lastTaskKey, nextTask.id);
-      setTask(nextTask);
-      setError(
-        nextTask.status === "failed" || nextTask.status === "cancelled"
-          ? nextTask.errorMessage || copy.errors.generationFailed
-          : null,
-      );
-      if (nextTask.status === "succeeded") setStatus("succeeded");
-      else if (nextTask.status === "failed" || nextTask.status === "cancelled") setStatus("failed");
-      else setStatus("polling");
-    },
-    [copy.errors.generationFailed, lastTaskKey],
-  );
-
   const TitleTag = titleLevel;
 
   return (
@@ -478,8 +461,8 @@ export function FixedImageOperationTool({
       <MarketingToolHistory
         isSignedIn={isSignedIn}
         locale={locale}
-        onSelect={handleHistorySelect}
         selectedTaskId={task?.id}
+        selectedTaskStatus={task?.status}
         toolSlug={page.slug}
       />
       <MarketingAuthModal

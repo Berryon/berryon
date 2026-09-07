@@ -106,7 +106,7 @@ export const uglyStylePageCopy = {
     examples: [
       {
         title: "Mouse-drawn redraw",
-        note: "Keeps the couple readable while making the anatomy, hair, and clothing feel awkwardly mouse-drawn.",
+        note: "The cat's green eyes and grumpy expression survive the shaky lines and awkward cat tree.",
       },
       {
         title: "Awkward product objects",
@@ -182,7 +182,7 @@ export const uglyStylePageCopy = {
     examples: [
       {
         title: "鼠标手绘重绘",
-        note: "情侣仍然可识别，但人体、头发和服装都变得像笨拙鼠标画。",
+        note: "保留猫咪的绿眼睛和嫌弃表情，把猫爬架和轮廓画得歪歪扭扭。",
       },
       {
         title: "尴尬商品物件",

@@ -135,7 +135,7 @@ export const koComponentCopy = {
     prompt: "프롬프트",
     fixedStyle: {
       source: "원본 이미지",
-      generate: "컷 페이퍼 콜라주 생성",
+      generate: "이미지 생성",
     },
     logoStyle: {
       style: "스타일",

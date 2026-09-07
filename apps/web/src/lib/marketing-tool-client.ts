@@ -4,6 +4,7 @@ import {
   type AIModel,
   type AspectRatio,
   type GenerationTaskResult,
+  type MarketingToolHistory,
   getDefaultGptImage2Dimensions,
   quoteImageCredits,
 } from "@repo/shared";
@@ -157,11 +158,8 @@ export async function getMarketingToolTask(taskId: string) {
   return data.tasks[0] ?? null;
 }
 
-export async function getMarketingToolHistory(toolSlug: string, limit = 6) {
-  const data = await unwrap(
-    api.api["marketing-tools"].history.$post({ json: { toolSlug, limit } }),
-  );
-  return data.tasks;
+export async function getMarketingToolHistoryPage(input: MarketingToolHistory) {
+  return unwrap(api.api["marketing-tools"].history.$post({ json: input }));
 }
 
 export async function cancelMarketingToolTask(taskId: string) {

@@ -29,6 +29,13 @@ export function isImageGenerationMarketingTool(toolSlug: string) {
   return IMAGE_GENERATION_TOOL_SLUGS.has(toolSlug);
 }
 
+export function isSupportedMarketingTool(toolSlug: string) {
+  return (
+    isImageGenerationMarketingTool(toolSlug) ||
+    ["ai-image-upscaler", "ai-background-remover", "seedream-5-pro-layerize"].includes(toolSlug)
+  );
+}
+
 export function isReferenceImageMarketingTool(toolSlug: string) {
   return REFERENCE_IMAGE_TOOL_SLUGS.has(toolSlug);
 }

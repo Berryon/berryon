@@ -47,8 +47,8 @@ export const cartoonStylePages = [
     promptSlug: "photo-to-anime-redraw",
     examples: [
       {
-        beforeSrc: "/cartoon-styles/anime-studio-source.webp",
-        afterSrc: "/cartoon-styles/anime-studio.webp",
+        beforeSrc: "/style-collection/anime-before.webp",
+        afterSrc: "/style-collection/anime-after.webp",
       },
       {
         beforeSrc: "/cartoon-styles/anime-city-source.webp",
@@ -110,8 +110,8 @@ export const cartoonStylePages = [
         ],
         examples: [
           {
-            title: "Studio portrait",
-            note: "Soft light becomes a clean illustrated portrait without changing the subject.",
+            title: "Iceland travel",
+            note: "The orange dress, wind and mountain slope become an animated travel scene.",
           },
           {
             title: "City walk",
@@ -143,7 +143,7 @@ export const cartoonStylePages = [
         styleRuleBody: "清晰线稿、电影感色彩、自然的成人比例，以及可辨认的人物特征。",
         resultBody: "得到一张完整动漫人像，而不是套上普通卡通滤镜。",
         examplesTitle: "同一种动漫语言，不同的人和场景。",
-        examplesBody: "棚拍、街头和运动照片都保留原构图，再统一转成成熟、连贯的动漫画面。",
+        examplesBody: "旅行、街头和运动照片都保留原构图，再统一转成成熟、连贯的动漫画面。",
         steps: [
           ["1", "选择清晰人像", "脸、姿势和人物轮廓越清楚，结果越稳定。"],
           ["2", "上传照片", "不用选择 preset，也不用编写提示词。"],
@@ -161,7 +161,7 @@ export const cartoonStylePages = [
           ],
         ],
         examples: [
-          { title: "棚拍人像", note: "柔和光线转成干净插画，同时保留人物气质。" },
+          { title: "冰岛旅行", note: "橙色裙摆、风和山坡，一起变成动漫电影里的旅行瞬间。" },
           { title: "城市街拍", note: "街景、姿态和蓝色外套都保留在电影感画面里。" },
           { title: "跑步动态", note: "仰视角和跨步动作仍然成立，不会变成静态头像。" },
         ],
@@ -186,8 +186,7 @@ export const cartoonStylePages = [
         styleRuleBody: "明快な線、映画的な色、自然な大人の比率、識別できる人物像。",
         resultBody: "単純なフィルターではなく、完成したアニメの一場面に仕上げます。",
         examplesTitle: "同じ表現で、異なる人物と場面を。",
-        examplesBody:
-          "スタジオ、街、ランニングの構図を保ちながら、統一したアニメ表現へ変換します。",
+        examplesBody: "旅先、街、ランニングの構図を保ちながら、統一したアニメ表現へ変換します。",
         steps: [
           ["1", "鮮明な写真を選ぶ", "顔とポーズが分かる写真が適しています。"],
           ["2", "アップロード", "プリセットも文章入力も不要です。"],
@@ -202,7 +201,7 @@ export const cartoonStylePages = [
           ["プロンプトは必要ですか？", "不要です。固定されたアニメ表現を自動で適用します。"],
         ],
         examples: [
-          { title: "スタジオ", note: "人物の雰囲気を保った端正なアニメ画。" },
+          { title: "アイスランドの旅", note: "オレンジのドレスと山の景色をアニメ映画の一場面へ。" },
           { title: "街歩き", note: "街並みと青いジャケットを映画的に再構成。" },
           { title: "ランニング", note: "ローアングルと動きをそのまま活かします。" },
         ],
@@ -227,8 +226,7 @@ export const cartoonStylePages = [
         styleRuleBody: "깔끔한 선, 영화 같은 색감, 자연스러운 성인 비율과 알아볼 수 있는 인물.",
         resultBody: "흔한 카툰 필터가 아닌 완성된 애니메이션 장면을 만듭니다.",
         examplesTitle: "하나의 스타일, 서로 다른 인물과 장면.",
-        examplesBody:
-          "스튜디오, 거리, 러닝 사진의 구도를 유지하며 같은 애니메이션 언어로 바꿉니다.",
+        examplesBody: "여행, 거리, 러닝 사진의 구도를 유지하며 같은 애니메이션 언어로 바꿉니다.",
         steps: [
           ["1", "선명한 인물 선택", "얼굴과 포즈가 잘 보이는 사진이 좋습니다."],
           ["2", "사진 업로드", "프리셋이나 프롬프트 작성이 필요 없습니다."],
@@ -246,7 +244,7 @@ export const cartoonStylePages = [
           ["프롬프트가 필요한가요?", "필요 없습니다. 사진만 올리면 됩니다."],
         ],
         examples: [
-          { title: "스튜디오 인물", note: "인물의 분위기를 유지한 깔끔한 일러스트." },
+          { title: "아이슬란드 여행", note: "주황색 원피스와 산 풍경을 애니메이션의 한 장면으로." },
           { title: "도시 산책", note: "거리와 파란 재킷을 영화적인 프레임으로 유지합니다." },
           { title: "러닝 동작", note: "로우 앵글과 보폭을 그대로 살립니다." },
         ],
@@ -261,8 +259,8 @@ export const cartoonStylePages = [
     promptSlug: "photo-to-western-comic",
     examples: [
       {
-        beforeSrc: "/cartoon-styles/comic-night-source.webp",
-        afterSrc: "/cartoon-styles/comic-night.webp",
+        beforeSrc: "/style-collection/comic-before.webp",
+        afterSrc: "/style-collection/comic-after.webp",
       },
       {
         beforeSrc: "/cartoon-styles/comic-editorial-source.webp",
@@ -324,8 +322,8 @@ export const cartoonStylePages = [
         ],
         examples: [
           {
-            title: "Street portrait",
-            note: "Urban light becomes a clear comic panel with bold edges.",
+            title: "Skate park motion",
+            note: "A skate park trick becomes a graphic-novel frame with inked edges and halftone.",
           },
           {
             title: "Editorial fashion",
@@ -369,7 +367,7 @@ export const cartoonStylePages = [
           ["需要自己写漫画提示词吗？", "不需要，上传一张照片即可自动应用固定风格。"],
         ],
         examples: [
-          { title: "城市人像", note: "城市光线变成边缘有力的漫画分镜。" },
+          { title: "滑板瞬间", note: "海边滑板腾空的一刻，用有力墨线与网点定格。" },
           { title: "时装编辑", note: "强烈造型获得更重的墨线和旧印刷肌理。" },
           { title: "咖啡馆人像", note: "暖木空间和安静姿态转成当代图像小说画面。" },
         ],
@@ -407,7 +405,7 @@ export const cartoonStylePages = [
           ["プロンプトは必要ですか？", "不要です。写真をアップロードするだけです。"],
         ],
         examples: [
-          { title: "ストリート", note: "都市の光を力強い線画へ。" },
+          { title: "スケートパーク", note: "空中の一瞬を、インク線と網点で描いた一コマに。" },
           { title: "ファッション", note: "スタイリングを重いインクと印刷質感で表現。" },
           { title: "カフェ", note: "暖かな空間を現代的なコミックの一場面へ。" },
         ],
@@ -447,7 +445,7 @@ export const cartoonStylePages = [
           ["프롬프트가 필요한가요?", "필요 없습니다. 사진만 업로드하면 됩니다."],
         ],
         examples: [
-          { title: "거리 인물", note: "도시의 빛을 강한 코믹 패널로 바꿉니다." },
+          { title: "스케이트 파크", note: "공중에 뜬 순간을 잉크 선과 망점으로 포착합니다." },
           { title: "에디토리얼 패션", note: "스타일링을 묵직한 잉크와 인쇄 질감으로 표현합니다." },
           { title: "카페 인물", note: "따뜻한 공간을 현대적인 그래픽 노블 장면으로 바꿉니다." },
         ],
@@ -462,8 +460,8 @@ export const cartoonStylePages = [
     promptSlug: "photo-to-claymation",
     examples: [
       {
-        beforeSrc: "/cartoon-styles/clay-coast-source.webp",
-        afterSrc: "/cartoon-styles/clay-coast.webp",
+        beforeSrc: "/style-collection/clay-before.webp",
+        afterSrc: "/style-collection/clay-after.webp",
       },
       {
         beforeSrc: "/cartoon-styles/clay-pet-source.webp",
@@ -495,7 +493,7 @@ export const cartoonStylePages = [
         resultBody: "A tactile stop-motion scene rather than glossy 3D plastic or a toy filter.",
         examplesTitle: "People, pets, and flowers all work in clay.",
         examplesBody:
-          "A coastal portrait, a family dog, and a flower arrangement become small handcrafted worlds while preserving their original subject and composition.",
+          "A meadow lamb, a family dog, and a flower arrangement become small handcrafted worlds while preserving their original subject and composition.",
         steps: [
           [
             "1",
@@ -521,8 +519,8 @@ export const cartoonStylePages = [
         ],
         examples: [
           {
-            title: "Coastal portrait",
-            note: "The person and coastline become a visibly sculpted miniature set.",
+            title: "Lamb in the meadow",
+            note: "Wool and grass become individually sculpted pieces of matte clay.",
           },
           {
             title: "Family pet",
@@ -553,8 +551,8 @@ export const cartoonStylePages = [
         afterLabel: "黏土",
         styleRuleBody: "哑光黏土、可见塑形痕迹、微缩布光，以及自然的成人比例。",
         resultBody: "得到有触感的定格动画场景，而不是油亮 3D 塑料或玩具滤镜。",
-        examplesTitle: "人物、宠物和花卉都可以变成黏土。",
-        examplesBody: "海边人像、家养宠物和花艺静物都会变成小型手工世界，同时保留原主体与构图。",
+        examplesTitle: "动物、宠物和花卉都可以变成黏土。",
+        examplesBody: "草地小羊、家养宠物和花艺静物都会变成小型手工世界，同时保留原主体与构图。",
         steps: [
           ["1", "选择容易识别的照片", "脸、服装和轮廓清楚时，黏土转化更稳定。"],
           ["2", "上传照片", "手工材质方向已经固定。"],
@@ -566,7 +564,7 @@ export const cartoonStylePages = [
           ["需要自己写黏土风提示词吗？", "不需要，上传一张照片即可自动生成。"],
         ],
         examples: [
-          { title: "海边人像", note: "人物和海岸被做成塑形痕迹清楚的微缩布景。" },
+          { title: "草地上的小羊", note: "羊毛和草叶变成一块块捏出来的哑光黏土。" },
           { title: "家养宠物", note: "卷出的黏土毛发和概括爪子让狗真正像定格动画偶。" },
           { title: "花艺静物", note: "压出的花瓣和不规则枝干让手工感一眼可见。" },
         ],
@@ -591,7 +589,7 @@ export const cartoonStylePages = [
         styleRuleBody: "マットな粘土、造形跡、ミニチュア照明、自然な大人の比率。",
         resultBody: "光沢のある3Dではなく、触感のあるストップモーションの一場面。",
         examplesTitle: "人物も、ペットも、花もクレイに。",
-        examplesBody: "海辺の人物、犬、花の静物を、元の構図を保った小さな手作り世界へ変換します。",
+        examplesBody: "草原の子羊、犬、花の静物を、元の構図を保った小さな手作り世界へ変換します。",
         steps: [
           ["1", "分かりやすい写真", "顔、服、輪郭が明快な写真が適しています。"],
           ["2", "アップロード", "粘土の質感は自動で適用されます。"],
@@ -609,7 +607,7 @@ export const cartoonStylePages = [
           ["プロンプトは必要ですか？", "不要です。写真を1枚アップロードするだけです。"],
         ],
         examples: [
-          { title: "海辺の人物", note: "人物と海岸を造形跡の見えるミニチュアへ。" },
+          { title: "草原の子羊", note: "羊毛と草を、一つずつこねたマットな粘土に。" },
           { title: "家族のペット", note: "丸めた毛と簡略化した足でストップモーションの犬に。" },
           { title: "花の静物", note: "押し出した花びらと不揃いな茎で手作り感を出します。" },
         ],
@@ -634,7 +632,8 @@ export const cartoonStylePages = [
         styleRuleBody: "무광 점토, 보이는 조형 자국, 미니어처 조명과 자연스러운 성인 비율.",
         resultBody: "반짝이는 3D 장난감이 아닌 촉감 있는 스톱모션 장면.",
         examplesTitle: "사람, 반려동물과 꽃도 모두 클레이로.",
-        examplesBody: "해변 인물, 반려견과 꽃 정물을 원래 구도를 살린 작은 수제 세계로 바꿉니다.",
+        examplesBody:
+          "풀밭의 아기 양, 반려견과 꽃 정물을 원래 구도를 살린 작은 수제 세계로 바꿉니다.",
         steps: [
           ["1", "알아보기 쉬운 사진", "얼굴, 의상과 실루엣이 선명한 사진이 좋습니다."],
           ["2", "사진 업로드", "수제 점토 방향은 이미 설정되어 있습니다."],
@@ -649,7 +648,7 @@ export const cartoonStylePages = [
           ["프롬프트가 필요한가요?", "필요 없습니다. 사진 한 장만 업로드하세요."],
         ],
         examples: [
-          { title: "해변 인물", note: "인물과 해안을 조형 흔적이 보이는 미니어처로 바꿉니다." },
+          { title: "풀밭의 아기 양", note: "양털과 풀잎을 하나씩 빚은 무광 점토로 바꿉니다." },
           { title: "반려동물", note: "말아 만든 털과 단순한 발로 스톱모션 강아지를 만듭니다." },
           { title: "꽃 정물", note: "눌러 만든 꽃잎과 불규칙한 줄기로 수제 감각을 보여 줍니다." },
         ],

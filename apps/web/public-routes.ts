@@ -4,6 +4,7 @@ export const LOCALIZED_PUBLIC_LOCALES = ["zh-CN", "ja", "ko"] as const;
 
 export const publicRouteEntries = [
   { id: "home", path: "", module: "pages/public/home.tsx" },
+  { id: "styles", path: "styles", module: "pages/public/styles.tsx" },
   {
     id: "ai-background-remover",
     path: "ai-background-remover",

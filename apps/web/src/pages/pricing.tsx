@@ -2,14 +2,23 @@ import { RechargePricingContent } from "@/components/common/recharge-dialog";
 import { SubscriptionPricingContent } from "@/components/common/subscription-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Coins, Lightning } from "@phosphor-icons/react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router";
 
 type PricingTab = "subscription" | "credits";
 
 export function PricingPage() {
   const { t } = useTranslation("public");
-  const [tab, setTab] = useState<PricingTab>("subscription");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab: PricingTab = searchParams.get("tab") === "credits" ? "credits" : "subscription";
+  const setTab = (value: PricingTab) =>
+    setSearchParams(
+      (params) => {
+        params.set("tab", value);
+        return params;
+      },
+      { replace: true },
+    );
 
   return (
     <div className="container mx-auto px-4 py-10 sm:px-6">

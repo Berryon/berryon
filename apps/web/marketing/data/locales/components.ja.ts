@@ -135,7 +135,7 @@ export const jaComponentCopy = {
     prompt: "プロンプト",
     fixedStyle: {
       source: "元画像",
-      generate: "切り絵コラージュを生成",
+      generate: "画像を生成",
     },
     logoStyle: {
       style: "スタイル",

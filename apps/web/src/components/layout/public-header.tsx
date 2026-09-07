@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { PublicAccountMenu } from "@/components/layout/public-account-menu";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -186,7 +186,7 @@ export function PublicHeader({
 
   return (
     <header className="marketing-header sticky top-0 z-30 border-b border-foreground/6 bg-background/90 backdrop-blur-md">
-      <nav className="mx-auto flex h-[60px] w-full max-w-352 items-center justify-between gap-4 px-4 md:px-6">
+      <nav className="mx-auto flex h-[60px] w-full max-w-352 items-center justify-between gap-2 px-4 md:px-6">
         <Link
           className="flex shrink-0 items-center gap-2 rounded-full pr-1 hover:opacity-80"
           to={getLocalizedPath("/", activeLocale)}
@@ -203,7 +203,7 @@ export function PublicHeader({
             Berryon
           </span>
         </Link>
-        <div className="hidden items-center gap-0.5 md:flex" data-marketing-nav-root>
+        <div className="hidden items-center gap-0.5 lg:flex" data-marketing-nav-root>
           {navigation.map((item) => (
             <NavigationEntry
               key={`${currentPath}:${item.label}`}
@@ -214,24 +214,24 @@ export function PublicHeader({
             />
           ))}
         </div>
-        <div className="flex items-center gap-2">
-          {showLanguageSwitcher && languageOptions.length > 1 ? (
-            <MarketingLanguageSelect
-              cookieName={LOCALE_PREFERENCE_COOKIE_NAME}
-              label={copy.nav.switchLanguageLabel}
-              locale={activeLocale}
-              options={languageOptions}
-              storageKey={LOCALE_PREFERENCE_STORAGE_KEY}
-            />
-          ) : null}
-          <Button asChild size="sm" className="rounded-full border-0 px-4 font-medium">
-            <Link to={ROUTES.HOME}>{copy.nav.openCanvas}</Link>
-          </Button>
-        </div>
+        <PublicAccountMenu
+          locale={activeLocale}
+          languageSelect={
+            showLanguageSwitcher && languageOptions.length > 1 ? (
+              <MarketingLanguageSelect
+                cookieName={LOCALE_PREFERENCE_COOKIE_NAME}
+                label={copy.nav.switchLanguageLabel}
+                locale={activeLocale}
+                options={languageOptions}
+                storageKey={LOCALE_PREFERENCE_STORAGE_KEY}
+              />
+            ) : null
+          }
+        />
       </nav>
       <nav
         aria-label={copy.nav.mobileLabel}
-        className="relative flex flex-wrap gap-1 border-t border-foreground/6 px-3 py-2 md:hidden"
+        className="relative flex flex-wrap gap-1 border-t border-foreground/6 px-3 py-2 lg:hidden"
         data-marketing-nav-root
       >
         {navigation.map((item) => (

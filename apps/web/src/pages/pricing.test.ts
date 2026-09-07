@@ -8,7 +8,11 @@ const pricingSource = readFileSync(resolve(import.meta.dirname, "./pricing.tsx")
 test("pricing presents subscriptions and credit packs as separate tabbed purchase modes", () => {
   assert.match(pricingSource, /import \{ SubscriptionPricingContent \}/);
   assert.match(pricingSource, /import \{ RechargePricingContent \}/);
-  assert.match(pricingSource, /useState<PricingTab>\("subscription"\)/);
+  assert.match(
+    pricingSource,
+    /searchParams.get\("tab"\) === "credits" \? "credits" : "subscription"/,
+  );
+  assert.match(pricingSource, /params.set\("tab", value\)/);
   assert.match(pricingSource, /TabsTrigger value="subscription"/);
   assert.match(pricingSource, /TabsTrigger value="credits"/);
   assert.equal(pricingSource.match(/data-\[state=inactive\]:hidden/g)?.length, 2);

@@ -42,11 +42,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
-    if (params.get("tab") !== "billing") {
+    const tab = params.get("tab");
+    if (tab !== "billing" && tab !== "account") {
       return;
     }
 
-    openSettingsModal("billing");
+    openSettingsModal(tab);
     params.delete("tab");
     const search = params.toString();
     navigate(

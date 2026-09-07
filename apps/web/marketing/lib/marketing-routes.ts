@@ -4,6 +4,7 @@ import { toolPages } from "../data/tools";
 
 export const STATIC_MARKETING_PATHS = [
   "/",
+  "/styles",
   "/pricing",
   "/privacy",
   "/terms",

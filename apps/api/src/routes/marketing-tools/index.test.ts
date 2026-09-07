@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
@@ -234,8 +234,91 @@ describe("marketing-tools route", () => {
       id: createdJson.data.task.id,
       projectId: null,
       source: "marketing_tool",
+      marketingTool: { toolSlug: "ai-logo-generator" },
     });
     expect(historyJson.data.tasks[0]).not.toHaveProperty("requestPayload");
+  });
+
+  it("paginates private history across tools without membership or retention gates", async () => {
+    const owner = await createSignedInUser();
+    const other = await createTestUser();
+    const { app } = createTestApp();
+    const ids: string[] = [];
+    for (const [index, slug] of ["photo-to-anime", "photo-to-comic", "photo-to-anime"].entries()) {
+      const { db, taskId } = await createSucceededMarketingImage(owner.id);
+      await db
+        .update(generationTasks)
+        .set({
+          requestPayload: { metadata: { marketingTool: { toolSlug: slug } } },
+          createdAt: sql`'2026-01-01 00:00:00.000123+00'::timestamptz`,
+          status: index === 1 ? "failed" : "succeeded",
+        })
+        .where(eq(generationTasks.id, taskId));
+      ids.push(taskId);
+    }
+    await createSucceededMarketingImage(other.id);
+    const canvas = await createSucceededMarketingImage(owner.id);
+    await canvas.db
+      .update(generationTasks)
+      .set({ source: "ui" })
+      .where(eq(generationTasks.id, canvas.taskId));
+    const deleted = await createSucceededMarketingImage(owner.id);
+    await deleted.db
+      .update(generationTasks)
+      .set({ deletedAt: new Date() })
+      .where(eq(generationTasks.id, deleted.taskId));
+    const seen: string[] = [];
+    let cursor: unknown = null;
+    do {
+      const response = await post(app, "/marketing-tools/history", { limit: 1, cursor });
+      expect(response.status).toBe(200);
+      const { data }: any = await response.json();
+      seen.push(...data.tasks.map((task: { id: string }) => task.id));
+      expect(data.tasks.every((task: object) => !("requestPayload" in task))).toBe(true);
+      cursor = data.nextCursor;
+    } while (cursor && seen.length < 5);
+    expect(seen).toEqual(ids.sort().reverse());
+    const filtered = await post(app, "/marketing-tools/history", { toolSlug: "photo-to-anime" });
+    expect(((await filtered.json()) as any).data.tasks).toHaveLength(2);
+    // A second account cannot see the first account's tasks.
+    currentSessionUserId = other.id;
+    const isolated = await post(app, "/marketing-tools/history", {});
+    const isolatedData: any = await isolated.json();
+    expect(isolatedData.data.tasks).toHaveLength(1);
+    expect(isolatedData.data.tasks[0].marketingTool).toBeNull();
+    expect(ids).not.toContain(isolatedData.data.tasks[0].id);
+    expect((await post(app, "/marketing-tools/history", { limit: 1000 })).status).toBe(400);
+    expect(
+      (await post(app, "/marketing-tools/history", { cursor: { id: "bad", createdAt: "bad" } }))
+        .status,
+    ).toBe(400);
+  });
+
+  it("returns only safe tool provenance without exposing internal prompts", async () => {
+    const owner = await createSignedInUser();
+    const { app } = createTestApp();
+    for (const slug of ["photo-to-anime", "app", "../../app", null]) {
+      const { db, taskId } = await createSucceededMarketingImage(owner.id);
+      await db
+        .update(generationTasks)
+        .set({
+          requestPayload: {
+            metadata: {
+              marketingTool: {
+                toolSlug: slug,
+                promptSlug: "private-preset",
+                prompt: "private instruction",
+              },
+            },
+          },
+        })
+        .where(eq(generationTasks.id, taskId));
+      const response = await post(app, "/marketing-tools/history", {});
+      const json: any = await response.json();
+      const task = json.data.tasks.find((item: { id: string }) => item.id === taskId);
+      expect(task.marketingTool).toEqual(slug === "photo-to-anime" ? { toolSlug: slug } : null);
+      expect(task).not.toHaveProperty("requestPayload");
+    }
   });
 
   it("injects the watermark cleanup prompt on the server", async () => {
@@ -480,7 +563,7 @@ describe("marketing-tools route", () => {
     expect(json.success).toBe(true);
     expect(json.data.media).toMatchObject({
       id: mediaId,
-      r2Url: "https://img.berryon.art/marketing-tools/task/image.png",
+      r2Url: `https://img.berryon.art/marketing-tools/task/${mediaId}.png`,
       mediaType: "image",
       prompt: "Create a comparison infographic",
       model: "gpt-image-2",

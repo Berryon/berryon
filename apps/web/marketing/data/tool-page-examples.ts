@@ -345,22 +345,21 @@ const sections: Record<string, RawExampleSection> = {
     examples: [
       {
         title: {
-          en: "Tomato still life to offset poster",
-          "zh-CN": "番茄静物转胶印海报",
-          ja: "トマトの静物写真をオフセットポスターに",
-          ko: "토마토 정물을 오프셋 포스터로",
+          en: "Lemons to vintage print",
+          "zh-CN": "柠檬静物转复古印刷",
+          ja: "レモンの静物写真をレトロ印刷に",
+          ko: "레몬 정물을 빈티지 인쇄물로",
         },
         note: {
-          en: "The plate and tomato arrangement stay recognizable while the photograph is rebuilt with four-color shapes, coarse dots, uneven ink, and one strong headline.",
-          "zh-CN":
-            "盘子与番茄的排列仍然能被认出，但照片被重构成四色块、粗网点、不均匀墨色和一个明确标题。",
-          ja: "皿とトマトの配置を認識できるまま、4 色の形、粗い網点、インクのムラ、ひとつの強い見出しで再構成しています。",
-          ko: "접시와 토마토 배치는 알아볼 수 있게 유지하면서 네 가지 색상, 거친 망점, 고르지 않은 잉크, 하나의 강한 제목으로 재구성했습니다.",
+          en: "The lemons and striped bowl keep their arrangement while grainy ink and warm paper transform the photograph.",
+          "zh-CN": "保留柠檬与条纹碗的排列，用粗网点、油墨和暖色纸张重构照片。",
+          ja: "レモンと縞模様の器の配置を残し、粗い網点と温かな紙の質感で再構成します。",
+          ko: "레몬과 줄무늬 그릇의 배치는 유지하고 거친 망점과 따뜻한 종이 질감으로 재구성합니다.",
         },
-        beforeSrc: "/vintage-poster/tomato-original.webp",
-        beforeAlt: "Natural-light photograph of heirloom tomatoes on a ceramic plate",
-        afterSrc: "/vintage-poster/tomato-after.webp",
-        afterAlt: "Tomato still life transformed into a mid-century offset print poster",
+        beforeSrc: "/style-collection/vintage-before.webp",
+        beforeAlt: "Photograph of lemons in a striped bowl against a blue background",
+        afterSrc: "/style-collection/vintage-after.webp",
+        afterAlt: "Lemons and striped bowl transformed into a vintage print",
       },
       {
         title: {
@@ -471,15 +470,20 @@ const sections: Record<string, RawExampleSection> = {
     // Original photos: Pexels IDs 38290951, 34172424, 35536955, 37544024, 17228051, 24604400.
     examples: [
       {
-        title: { en: "Monochrome fashion portrait", "zh-CN": "黑白时装肖像" },
-        note: {
-          en: "The face angle, raised glove, tailoring, and pole survive while the entire street disappears.",
-          "zh-CN": "只留下脸部角度、抬起的手套、西装和立柱，街景被全部删除。",
+        title: {
+          en: "Tulips in cut paper",
+          "zh-CN": "郁金香纸艺",
+          ja: "チューリップの切り紙",
+          ko: "튤립 종이 콜라주",
         },
-        beforeSrc: "/cut-paper-collage/editorial-original.webp",
-        beforeAlt: "Black and white fashion portrait before minimalist cut paper conversion",
-        afterSrc: "/cut-paper-collage/editorial-after.webp",
-        afterAlt: "Fashion portrait reduced to a sparse cut paper collage",
+        note: {
+          en: "Tulips, a glass vase and a basket remain as paper shapes against a quiet background.",
+          "zh-CN": "留下郁金香、玻璃瓶和篮子的形状，把繁杂背景变成纸面的留白。",
+        },
+        beforeSrc: "/style-collection/collage-before.webp",
+        beforeAlt: "Pink tulips in a glass vase before cut-paper conversion",
+        afterSrc: "/style-collection/collage-after.webp",
+        afterAlt: "Tulips, vase and basket transformed into paper collage",
       },
       {
         title: { en: "Warm cafe portrait", "zh-CN": "暖调咖啡馆肖像" },

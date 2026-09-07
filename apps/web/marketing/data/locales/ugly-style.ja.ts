@@ -72,7 +72,7 @@ export const jaUglyStylePageCopy = {
   examples: [
     {
       title: "マウス描きの描き直し",
-      note: "人物は読めるまま、体、髪、服をぎこちないマウス描きに見せます。",
+      note: "緑の目と不機嫌な表情を残し、猫とキャットタワーをぎこちない線で描きます。",
     },
     {
       title: "気まずい商品オブジェクト",

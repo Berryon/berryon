@@ -48,9 +48,10 @@ test("settings bridge documents why it exists", () => {
   assert.match(settingsContextSource, /Bridge for tldraw injected components and portals/);
 });
 
-test("settings context consumes billing tab return URLs", () => {
-  assert.match(settingsContextSource, /params\.get\("tab"\) !== "billing"/);
-  assert.match(settingsContextSource, /openSettingsModal\("billing"\)/);
+test("settings context consumes account and billing tab return URLs", () => {
+  assert.match(settingsContextSource, /const tab = params.get\("tab"\)/);
+  assert.match(settingsContextSource, /tab !== "billing" && tab !== "account"/);
+  assert.match(settingsContextSource, /openSettingsModal\(tab\)/);
   assert.match(settingsContextSource, /params\.delete\("tab"\)/);
 });
 

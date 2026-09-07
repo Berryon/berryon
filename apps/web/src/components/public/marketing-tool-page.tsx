@@ -19,6 +19,7 @@ import {
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
 import { createToolPageJsonLd } from "../../../marketing/lib/tool-page-json-ld";
 import { ImageComparisonSlider } from "./image-comparison-slider";
+import { StyleCollectionLink } from "./style-collection-link";
 import { ToolExampleSections } from "./tool-example-sections";
 import { RelatedTools, ToolPageFaq } from "./tool-page-footer";
 import { ToolStandardSections } from "./tool-standard-sections";
@@ -46,6 +47,9 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
     <div className="min-h-screen text-foreground">
       <PublicHeader />
       <main>
+        {(page.slug === "ai-vintage-poster-maker" || page.slug === "cut-paper-collage-maker") && (
+          <StyleCollectionLink locale={locale} />
+        )}
         <ToolPageHero page={page} locale={locale} />
         <MarketingToolRunner
           key={page.slug}
@@ -171,12 +175,12 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
       <div className="order-2 border-border border-y py-4 lg:order-1">
         <ImageComparisonSlider
           before={{
-            src: "/cut-paper-collage/editorial-original.webp",
+            src: "/style-collection/collage-before.webp",
             alt: `${page.title} source photograph`,
             loading: "eager",
           }}
           after={{
-            src: "/cut-paper-collage/editorial-after.webp",
+            src: "/style-collection/collage-after.webp",
             alt: `${page.title} example result`,
             loading: "eager",
           }}

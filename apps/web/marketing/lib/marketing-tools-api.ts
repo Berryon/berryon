@@ -9,6 +9,7 @@ import type { MarketingPrompt } from "../data";
 
 export type MarketingToolTaskSummary = Omit<GenerationTaskSummary, "requestPayload"> & {
   requestPayload?: GenerationTaskSummary["requestPayload"];
+  marketingTool?: { toolSlug: string } | null;
 };
 
 export type GenerateMarketingToolResponse = {
@@ -159,6 +160,7 @@ export function getTaskModelId(task: MarketingToolTaskSummary | null) {
 }
 
 export function getTaskMarketingToolMetadata(task: MarketingToolTaskSummary | null) {
+  if (task?.marketingTool) return { toolSlug: task.marketingTool.toolSlug, promptSlug: null };
   const requestPayload = task?.requestPayload;
   if (!isRecord(requestPayload)) return null;
 

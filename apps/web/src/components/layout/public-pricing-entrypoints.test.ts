@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { getMainNavigation } from "../../../marketing/data";
-import { commonCopy } from "../../../marketing/data/locales/common";
+import { accountCopy } from "../../../marketing/data/locales/account";
 import { MARKETING_LOCALES, getLocalizedPath } from "../../../marketing/lib/i18n";
 import { PublicFooter } from "./public-footer";
 import { PublicHeader } from "./public-header";
@@ -24,7 +24,8 @@ test("public navigation preserves the marketing groups and routes pricing to its
       if (component === PublicHeader) {
         const navigation = getMainNavigation(locale);
         for (const item of navigation) assert.ok(html.includes(item.label));
-        assert.ok(html.includes(commonCopy[locale].nav.openCanvas));
+        assert.ok(html.includes(accountCopy[locale].canvas));
+        assert.ok(html.includes(accountCopy[locale].signIn));
         assert.ok(
           navigation.some((item) =>
             "links" in item ? item.links?.some((link) => link.href === "/#expand-canvas") : false,

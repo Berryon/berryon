@@ -134,7 +134,7 @@ export const componentCopy = {
       prompt: "Prompt",
       fixedStyle: {
         source: "Source image",
-        generate: "Generate cut paper collage",
+        generate: "Generate image",
       },
       logoStyle: {
         style: "Style",
@@ -390,7 +390,7 @@ export const componentCopy = {
       prompt: "提示词",
       fixedStyle: {
         source: "源图片",
-        generate: "生成极简解构拼贴",
+        generate: "生成图片",
       },
       logoStyle: {
         style: "风格",

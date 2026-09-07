@@ -445,13 +445,8 @@ export function LayerizeInteractiveTool({
       <MarketingToolHistory
         isSignedIn={isSignedIn}
         locale={locale}
-        onSelect={(nextTask) => {
-          operationRef.current += 1;
-          restoredTaskRef.current = nextTask.id;
-          writeLastTask(nextTask.id);
-          applyTask(nextTask);
-        }}
         selectedTaskId={task?.id}
+        selectedTaskStatus={task?.status}
         toolSlug="seedream-5-pro-layerize"
       />
       <MarketingAuthModal

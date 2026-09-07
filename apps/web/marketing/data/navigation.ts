@@ -46,6 +46,7 @@ export const mainNavigation = [
         links: [
           { label: "Logo Generator", href: "/ai-logo-generator" },
           { label: "Character Sheet Generator", href: "/ai-character-sheet-generator" },
+          { label: "Photo Styles", href: "/styles" },
           { label: "Photo to Cartoon", href: "/photo-to-cartoon" },
           { label: "Photo to Anime", href: "/photo-to-anime" },
           { label: "AI Comic Filter", href: "/photo-to-comic" },
@@ -94,6 +95,7 @@ export const footerNavigation = [
       { label: "Image Upscaler", href: "/ai-image-upscaler" },
       { label: "Logo Generator", href: "/ai-logo-generator" },
       { label: "Character Sheet Generator", href: "/ai-character-sheet-generator" },
+      { label: "Photo Styles", href: "/styles" },
       { label: "Photo to Cartoon", href: "/photo-to-cartoon" },
       { label: "Photo to Anime", href: "/photo-to-anime" },
       { label: "AI Comic Filter", href: "/photo-to-comic" },
@@ -161,6 +163,7 @@ const zhMainNavigation = [
         links: [
           { label: "Logo 生成器", href: "/ai-logo-generator" },
           { label: "角色设定表生成器", href: "/ai-character-sheet-generator" },
+          { label: "照片风格集合", href: "/styles" },
           { label: "照片转卡通", href: "/photo-to-cartoon" },
           { label: "照片转动漫", href: "/photo-to-anime" },
           { label: "AI 漫画滤镜", href: "/photo-to-comic" },
@@ -209,6 +212,7 @@ const zhFooterNavigation = [
       { label: "图片放大器", href: "/ai-image-upscaler" },
       { label: "Logo 生成器", href: "/ai-logo-generator" },
       { label: "角色设定表生成器", href: "/ai-character-sheet-generator" },
+      { label: "照片风格集合", href: "/styles" },
       { label: "照片转卡通", href: "/photo-to-cartoon" },
       { label: "照片转动漫", href: "/photo-to-anime" },
       { label: "AI 漫画滤镜", href: "/photo-to-comic" },
@@ -276,6 +280,7 @@ const jaMainNavigation = [
         links: [
           { label: "ロゴ生成", href: "/ai-logo-generator" },
           { label: "キャラクター設定表生成", href: "/ai-character-sheet-generator" },
+          { label: "写真スタイル集", href: "/styles" },
           { label: "写真をカートゥーン化", href: "/photo-to-cartoon" },
           { label: "写真をアニメ化", href: "/photo-to-anime" },
           { label: "AIコミックフィルター", href: "/photo-to-comic" },
@@ -324,6 +329,7 @@ const jaFooterNavigation = [
       { label: "画像アップスケーラー", href: "/ai-image-upscaler" },
       { label: "ロゴ生成", href: "/ai-logo-generator" },
       { label: "キャラクター設定表生成", href: "/ai-character-sheet-generator" },
+      { label: "写真スタイル集", href: "/styles" },
       { label: "写真をカートゥーン化", href: "/photo-to-cartoon" },
       { label: "写真をアニメ化", href: "/photo-to-anime" },
       { label: "AIコミックフィルター", href: "/photo-to-comic" },
@@ -391,6 +397,7 @@ const koMainNavigation = [
         links: [
           { label: "로고 생성기", href: "/ai-logo-generator" },
           { label: "캐릭터 시트 생성기", href: "/ai-character-sheet-generator" },
+          { label: "사진 스타일 모음", href: "/styles" },
           { label: "사진을 카툰으로", href: "/photo-to-cartoon" },
           { label: "사진을 애니메이션으로", href: "/photo-to-anime" },
           { label: "AI 코믹 필터", href: "/photo-to-comic" },
@@ -439,6 +446,7 @@ const koFooterNavigation = [
       { label: "이미지 업스케일러", href: "/ai-image-upscaler" },
       { label: "로고 생성기", href: "/ai-logo-generator" },
       { label: "캐릭터 시트 생성기", href: "/ai-character-sheet-generator" },
+      { label: "사진 스타일 모음", href: "/styles" },
       { label: "사진을 카툰으로", href: "/photo-to-cartoon" },
       { label: "사진을 애니메이션으로", href: "/photo-to-anime" },
       { label: "AI 코믹 필터", href: "/photo-to-comic" },

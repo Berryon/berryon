@@ -37,6 +37,7 @@ import {
 import layerizeMarketingToolRoute from "./layerize";
 import {
   isImageGenerationMarketingTool,
+  isSupportedMarketingTool,
   validateMarketingToolReferenceImages,
 } from "./marketing-tool-policy";
 import { serializeMarketingToolTask, validateMarketingToolUrls } from "./task-response";
@@ -44,16 +45,6 @@ import { marketingToolUploadRoute, validateMarketingToolImageUrl } from "./uploa
 
 const UPSCALE_TOOL_SLUGS = new Set(["ai-image-upscaler"]);
 const REMOVE_BACKGROUND_TOOL_SLUGS = new Set(["ai-background-remover"]);
-const LAYERIZE_TOOL_SLUG = "seedream-5-pro-layerize";
-
-function isSupportedMarketingTool(toolSlug: string) {
-  return (
-    isImageGenerationMarketingTool(toolSlug) ||
-    UPSCALE_TOOL_SLUGS.has(toolSlug) ||
-    REMOVE_BACKGROUND_TOOL_SLUGS.has(toolSlug) ||
-    toolSlug === LAYERIZE_TOOL_SLUG
-  );
-}
 
 const marketingToolImageUrlSchema = z
   .string()
@@ -454,13 +445,17 @@ const marketingToolsRoute = new Hono()
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
 
-    const { toolSlug, limit } = c.req.valid("json");
-    if (!isSupportedMarketingTool(toolSlug)) {
+    const { toolSlug, limit, cursor } = c.req.valid("json");
+    if (toolSlug && !isSupportedMarketingTool(toolSlug)) {
       return errors.badRequest(c, "Unsupported marketing tool");
     }
 
     const taskIds = await db
-      .select({ id: generationTasks.id })
+      .select({
+        id: generationTasks.id,
+        // Preserve PostgreSQL microseconds so pagination cannot skip same-millisecond tasks.
+        createdAt: sql<string>`to_char(${generationTasks.createdAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+      })
       .from(generationTasks)
       .where(
         and(
@@ -468,23 +463,33 @@ const marketingToolsRoute = new Hono()
           eq(generationTasks.source, "marketing_tool"),
           isNull(generationTasks.projectId),
           isNull(generationTasks.deletedAt),
-          sql`${generationTasks.requestPayload}->'metadata'->'marketingTool'->>'toolSlug' = ${toolSlug}`,
+          toolSlug
+            ? sql`${generationTasks.requestPayload}->'metadata'->'marketingTool'->>'toolSlug' = ${toolSlug}`
+            : undefined,
+          cursor
+            ? sql`(${generationTasks.createdAt}, ${generationTasks.id}) < (${cursor.createdAt}::timestamptz, ${cursor.id}::uuid)`
+            : undefined,
         ),
       )
-      .orderBy(desc(generationTasks.updatedAt), desc(generationTasks.id))
-      .limit(limit);
+      .orderBy(desc(generationTasks.createdAt), desc(generationTasks.id))
+      .limit(limit + 1);
 
-    if (taskIds.length === 0) return ok(c, { tasks: [] });
+    const page = taskIds.slice(0, limit);
+    const last = page.at(-1);
+    const nextCursor =
+      taskIds.length > limit && last ? { createdAt: last.createdAt, id: last.id } : null;
+    if (page.length === 0) return ok(c, { tasks: [], nextCursor: null });
 
     const tasks = await getGenerationTaskStatuses({
       userId: session.user.id,
-      taskIds: taskIds.map((task) => task.id),
+      taskIds: page.map((task) => task.id),
       includeQueueMetadata: false,
     });
     const tasksById = new Map(tasks.map((task) => [task.id, task]));
 
     return ok(c, {
-      tasks: taskIds.flatMap(({ id }) => {
+      nextCursor,
+      tasks: page.flatMap(({ id }) => {
         const task = tasksById.get(id);
         return task ? [serializeMarketingToolTask(task)] : [];
       }),

@@ -22,6 +22,7 @@ export async function createSucceededMarketingImage(userId: string) {
   const db = getDb();
   const taskId = randomUUID();
   const mediaId = randomUUID();
+  const r2Key = `marketing-tools/task/${mediaId}.png`;
 
   await db.insert(generationTasks).values({
     id: taskId,
@@ -48,7 +49,7 @@ export async function createSucceededMarketingImage(userId: string) {
     results: [
       {
         mediaId,
-        url: "https://img.berryon.art/marketing-tools/task/image.png",
+        url: `https://img.berryon.art/${r2Key}`,
         mediaType: "image",
       },
     ],
@@ -66,8 +67,8 @@ export async function createSucceededMarketingImage(userId: string) {
     model: "gpt-image-2",
     aspectRatio: "4:5",
     imageSize: "1K",
-    r2Key: "marketing-tools/task/image.png",
-    r2Url: "https://img.berryon.art/marketing-tools/task/image.png",
+    r2Key,
+    r2Url: `https://img.berryon.art/${r2Key}`,
     width: 1024,
     height: 1280,
     fileSize: 123,
