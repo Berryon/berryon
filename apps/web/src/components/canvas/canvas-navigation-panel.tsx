@@ -282,7 +282,10 @@ export function CanvasNavigationPanel() {
         <NavButton
           title={modeLabel}
           active={isHandMode}
-          onClick={() => editor.setCurrentTool(isHandMode ? "select" : "hand")}
+          onClick={() => {
+            editor.setCurrentTool(isHandMode ? "select" : "hand");
+            editor.focus();
+          }}
         >
           {isHandMode ? (
             <HandIcon size={18} weight="regular" />

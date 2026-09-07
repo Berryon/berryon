@@ -289,6 +289,27 @@ export function TldrawCanvas({
       editor.user.updateUserPreferences(getDefaultCanvasUserPreferences(resolvedTheme));
       editor.focus();
 
+      const container = editor.getContainer();
+      const focusOnCanvasInteraction = (event: Event) => {
+        const target = event.target;
+        if (!(target instanceof Element) || !target.closest(".tl-canvas")) return;
+        if (
+          target.closest(
+            "input, textarea, select, button, a, [role='button'], video[controls], audio[controls]",
+          ) ||
+          target.closest<HTMLElement>("[contenteditable]")?.isContentEditable
+        ) {
+          return;
+        }
+        editor.focus();
+      };
+      // Restore focus before tldraw handles the event. Trackpad pans emit wheel without a click.
+      container.addEventListener("pointerdown", focusOnCanvasInteraction, true);
+      container.addEventListener("wheel", focusOnCanvasInteraction, {
+        capture: true,
+        passive: true,
+      });
+
       const unsubscribeChanges = editor.store.listen(
         () => {
           saveQueueRef.current.markDirty();
@@ -359,6 +380,8 @@ export function TldrawCanvas({
       });
 
       return () => {
+        container.removeEventListener("pointerdown", focusOnCanvasInteraction, true);
+        container.removeEventListener("wheel", focusOnCanvasInteraction, true);
         unsubscribeChanges();
         unsubscribeResize();
         useAgentStore.getState().setEditor(null);

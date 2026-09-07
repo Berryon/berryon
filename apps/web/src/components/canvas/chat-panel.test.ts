@@ -484,7 +484,7 @@ test("chat panel releases tldraw focus and keeps clipboard events inside chat", 
     composerSource,
     /setComposerDraft\(""\);[\s\S]{0,160}canvasEditor\.focus\(\);[\s\S]{0,160}chatComposerMode === "generate-image"/,
   );
-  assert.match(composerEditorSource, /if \(focus\) chain\.focus\(\)/);
+  assert.match(composerEditorSource, /if \(focus\) focusComposerEditor\(editor\)/);
   assert.match(canvasSource, /editor\.focus\(\)/);
   assert.match(focusSource, /editor\.focus\(\)/);
   assert.match(

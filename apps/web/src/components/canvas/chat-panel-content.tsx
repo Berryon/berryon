@@ -130,8 +130,10 @@ export function ChatPanelContent({
   }, [updateFollowEnabled]);
 
   const handleStarterPrompt = (prompt: string) => {
+    const activeElement = document.activeElement;
     setComposerDraft(prompt);
     window.requestAnimationFrame(() => {
+      if (document.activeElement !== activeElement) return;
       document.querySelector<HTMLElement>("[data-agent-composer-input]")?.focus();
     });
   };

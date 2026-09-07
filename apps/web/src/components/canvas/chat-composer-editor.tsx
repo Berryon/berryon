@@ -1,4 +1,5 @@
 import type { MentionItem } from "@/hooks/use-mention-items";
+import { focusComposerEditor } from "@/lib/composer-focus";
 import type { Editor } from "@tiptap/core";
 import { Fragment, type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
@@ -84,10 +85,10 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
           );
           currentEditor
             .chain()
-            .focus()
             .deleteRange(range)
             .insertContent(buildComposerReferenceContent(attrs))
             .run();
+          focusComposerEditor(currentEditor);
           return true;
         },
       }),
@@ -162,7 +163,6 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
       const current = serializeComposerDocument(editor.getJSON()).text;
       if (current !== value) {
         editor.commands.setContent(value || "");
-        editor.commands.focus("end");
       }
     }, [editor, value]);
 
@@ -178,13 +178,15 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
           return serializeComposerDocument(editor.getJSON());
         },
         focus(position) {
-          editor?.commands.focus(position);
+          if (editor) focusComposerEditor(editor, position);
         },
         getDocument() {
           return editor ? serializeComposerDocument(editor.getJSON()) : null;
         },
         insertMentionTrigger() {
-          editor?.chain().focus().insertContent("@").run();
+          if (!editor) return;
+          editor.commands.insertContent("@");
+          focusComposerEditor(editor);
         },
         insertReferences(refs, focus = true) {
           if (!editor) return;
@@ -195,13 +197,13 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
             callbacksRef.current.getReferenceLabel,
           );
           if (attrs.length === 0) return;
-          const chain = editor.chain();
-          if (focus) chain.focus();
-          chain.insertContent(buildComposerReferenceContent(attrs)).run();
+          editor.commands.insertContent(buildComposerReferenceContent(attrs));
+          if (focus) focusComposerEditor(editor);
         },
         insertText(text) {
           if (!editor || !text) return;
-          editor.chain().focus().insertContent(text).run();
+          editor.commands.insertContent(text);
+          focusComposerEditor(editor);
         },
         replacePendingReferences(refs) {
           if (!editor) return;
@@ -216,7 +218,6 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
           if (!editor) return;
           editor.commands.setContent(document.editorJson);
           callbacksRef.current.onChange(document);
-          editor.commands.focus("end");
         },
         updateReference(id, patch) {
           if (!editor) return;
