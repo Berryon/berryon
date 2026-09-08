@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
+import { grantGenerationClearance } from "../../lib/generation-clearance-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -62,6 +63,7 @@ describe("Agent reference continuity", () => {
   beforeEach(async () => {
     await cleanupDatabase();
     await createTestUser({ id: "test-user-id", credits: 1000 });
+    await grantGenerationClearance({ userId: "test-user-id", sessionId: "test-session-id" });
     mockMessagesStream.mockReset();
     mockSubmitGenerationTask.mockReset();
     mockSubmitGenerationTask.mockResolvedValue({

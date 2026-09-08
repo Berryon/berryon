@@ -9,6 +9,7 @@ import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
+import { grantGenerationClearance } from "../../lib/generation-clearance-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -54,6 +55,7 @@ describe("Agent chat ordered composer content", () => {
   beforeEach(async () => {
     await cleanupDatabase();
     const testUser = await createTestUser({ id: "test-user-id", credits: 1000 });
+    await grantGenerationClearance({ userId: "test-user-id", sessionId: "test-session-id" });
     testProject = await createTestProject(testUser.id);
     process.env.ANTHROPIC_API_KEY = "test-api-key";
     mockMessagesStream.mockReset();

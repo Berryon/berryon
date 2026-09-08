@@ -10,6 +10,7 @@ import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { env } from "../../env";
+import { grantGenerationClearance } from "../../lib/generation-clearance-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -90,6 +91,7 @@ describe("Agent Chat Route", () => {
   beforeEach(async () => {
     await cleanupDatabase();
     testUser = await createTestUser({ id: "test-user-id", credits: 1000 });
+    await grantGenerationClearance({ userId: "test-user-id", sessionId: "test-session-id" });
     testProject = await createTestProject(testUser.id);
     validRequestBody.projectId = testProject.id;
     env.ANTHROPIC_API_KEY = "test-api-key";

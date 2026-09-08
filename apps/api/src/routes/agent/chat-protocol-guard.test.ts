@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
+import { grantGenerationClearance } from "../../lib/generation-clearance-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -94,7 +95,21 @@ describe("Agent chat protocol guard", () => {
       );
 
     const response = await send(projectId, "直接生成一张海报");
-    const streamText = await response.text();
+    const reader = response.body!.getReader();
+    const decoder = new TextDecoder();
+    let streamText = "";
+    let verified = false;
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      streamText += decoder.decode(chunk.value, { stream: true });
+      if (!verified && streamText.includes("event: generation_clearance_required")) {
+        expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
+        await grantGenerationClearance({ userId: "test-user-id", sessionId: "test-session-id" });
+        verified = true;
+      }
+    }
+    expect(verified).toBe(true);
     expect(mockMessagesStream).toHaveBeenCalledTimes(2);
     expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
     expect(streamText).not.toContain("old-id");

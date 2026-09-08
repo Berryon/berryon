@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { agentMessages, brandKits, projects } from "../../db/schema";
 import { writeBrandBrief } from "../../lib/brand-brief-store";
+import { grantGenerationClearance } from "../../lib/generation-clearance-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -136,6 +137,7 @@ describe("agent chat server-side brand context", () => {
   beforeEach(async () => {
     await cleanupDatabase();
     await createTestUser({ id: "test-user-id", credits: 1000 });
+    await grantGenerationClearance({ userId: "test-user-id", sessionId: "test-session-id" });
     const project = await createTestProject("test-user-id");
     projectId = project.id;
     mockSubmitGenerationTask.mockReset();

@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { agentEvents, agentMessages, agentRuns } from "../../db/schema";
+import { grantGenerationClearance } from "../../lib/generation-clearance-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { seedTestMoodboard } from "../../test/moodboard-fixtures";
@@ -103,6 +104,7 @@ describe("Agent Chat moodboard context", () => {
   beforeEach(async () => {
     await cleanupDatabase();
     testUser = await createTestUser({ id: "test-user-id", credits: 1000 });
+    await grantGenerationClearance({ userId: "test-user-id", sessionId: "test-session-id" });
     testProject = await createTestProject(testUser.id);
     validRequestBody.projectId = testProject.id;
     mockMessagesStream.mockReset();
