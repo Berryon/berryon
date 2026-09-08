@@ -36,6 +36,11 @@ export const publicRouteEntries = [
     module: "pages/public/ai-risograph-generator.tsx",
   },
   {
+    id: "ai-cyanotype-generator",
+    path: "ai-cyanotype-generator",
+    module: "pages/public/ai-cyanotype-generator.tsx",
+  },
+  {
     id: "ai-vintage-poster-maker",
     path: "ai-vintage-poster-maker",
     module: "pages/public/ai-vintage-poster-maker.tsx",

@@ -1,5 +1,6 @@
 import type { MarketingLocale } from "../lib/i18n";
 import { risographExampleSection } from "./tool-page-risograph-examples";
+import { cyanotypeExampleSection } from "./tool-page-cyanotype-examples";
 
 type LocalizedText = {
   en: string;
@@ -456,6 +457,7 @@ const sections: Record<string, RawExampleSection> = {
     ],
   },
   "ai-risograph-generator": risographExampleSection,
+  "ai-cyanotype-generator": cyanotypeExampleSection,
   "cut-paper-collage-maker": {
     eyebrow: { en: "CUT PAPER COLLAGE EXAMPLES", "zh-CN": "极简解构拼贴示例" },
     title: {

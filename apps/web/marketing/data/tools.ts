@@ -10,6 +10,7 @@ export const inlineMarketingToolSlugs = [
   "ai-character-sheet-generator",
   "ai-vintage-poster-maker",
   "ai-risograph-generator",
+  "ai-cyanotype-generator",
   "cut-paper-collage-maker",
 ] as const;
 
@@ -307,6 +308,51 @@ const rawToolPages = [
       description:
         "Upload a photo and generate a risograph print with fluorescent soy inks, halftone grain, and offset layers. Distinct from a vintage poster look.",
       canonicalPath: "/ai-risograph-generator",
+    },
+  },
+  {
+    slug: "ai-cyanotype-generator",
+    route: "/ai-cyanotype-generator",
+    title: "AI Cyanotype Generator",
+    description:
+      "Upload a photo and turn it into a Prussian-blue cyanotype photogram with paper grain, UV-print wash, and silhouette fidelity.",
+    heroMode: "reference-redraw",
+    primaryKeyword: "cyanotype generator",
+    requiresReferenceImage: true,
+    relatedTools: ["ai-vintage-poster-maker", "cut-paper-collage-maker", "photo-to-cartoon"],
+    promptPresetIds: ["photo-to-cyanotype"],
+    faqs: [
+      {
+        question: "How does the AI cyanotype generator work?",
+        answer:
+          "Upload a photo and generate one blueprint-blue cyanotype before continuing in Berryon. The photogram direction is applied automatically.",
+      },
+      {
+        question: "How is a cyanotype different from a vintage poster?",
+        answer:
+          "A vintage poster uses mid-century offset color and graphic lettering. A cyanotype is a 19th-century photographic process: Prussian blue wash, paper texture, and pale silhouettes—not fluorescent risograph inks.",
+      },
+      {
+        question: "What photos work best for a cyanotype effect?",
+        answer:
+          "Use a clear photo with readable silhouettes. Lace, architecture, ferns, leaves, shells, glassware, profile portraits, and botanical flat-lays usually translate well.",
+      },
+      {
+        question: "Will the print keep the original subject?",
+        answer:
+          "The prompt asks the model to preserve the main subject and silhouette fidelity, but chemical wash and photogram contrast can change photographic detail.",
+      },
+      {
+        question: "Do I need to write a cyanotype prompt?",
+        answer:
+          "No. Berryon applies the cyanotype direction automatically. Use only photos you own or have permission to edit.",
+      },
+    ],
+    seo: {
+      title: "Cyanotype Generator – Photo to Prussian Blue Prints | Berryon",
+      description:
+        "Upload a photo and generate a cyanotype photogram with Prussian blue, paper grain, and silhouette fidelity. Distinct from vintage posters and risograph inks.",
+      canonicalPath: "/ai-cyanotype-generator",
     },
   },
   {

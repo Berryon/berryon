@@ -12,6 +12,7 @@ describe("marketing tool policy", () => {
     expect(isImageGenerationMarketingTool("photo-to-cartoon")).toBe(true);
     expect(isImageGenerationMarketingTool("ai-vintage-poster-maker")).toBe(true);
     expect(isImageGenerationMarketingTool("ai-risograph-generator")).toBe(true);
+    expect(isImageGenerationMarketingTool("ai-cyanotype-generator")).toBe(true);
     expect(isImageGenerationMarketingTool("cut-paper-collage-maker")).toBe(true);
     expect(isReferenceImageMarketingTool("clumsy-scribble-generator")).toBe(true);
     expect(isReferenceImageMarketingTool("ai-watermark-remover")).toBe(true);
@@ -19,6 +20,7 @@ describe("marketing tool policy", () => {
     expect(isReferenceImageMarketingTool("photo-to-cartoon")).toBe(true);
     expect(isReferenceImageMarketingTool("ai-vintage-poster-maker")).toBe(true);
     expect(isReferenceImageMarketingTool("ai-risograph-generator")).toBe(true);
+    expect(isReferenceImageMarketingTool("ai-cyanotype-generator")).toBe(true);
     expect(isReferenceImageMarketingTool("cut-paper-collage-maker")).toBe(true);
     for (const toolSlug of ["photo-to-anime", "photo-to-comic", "ai-claymation-filter"]) {
       expect(isImageGenerationMarketingTool(toolSlug)).toBe(true);
@@ -44,6 +46,9 @@ describe("marketing tool policy", () => {
       "Reference image is required",
     );
     expect(validateMarketingToolReferenceImages("ai-risograph-generator", [])).toBe(
+      "Reference image is required",
+    );
+    expect(validateMarketingToolReferenceImages("ai-cyanotype-generator", [])).toBe(
       "Reference image is required",
     );
     expect(validateMarketingToolReferenceImages("cut-paper-collage-maker", [])).toBe(

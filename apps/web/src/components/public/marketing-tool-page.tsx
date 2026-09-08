@@ -36,6 +36,7 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
     page.slug === "ai-character-sheet-generator" ||
     page.slug === "ai-vintage-poster-maker" ||
     page.slug === "ai-risograph-generator" ||
+    page.slug === "ai-cyanotype-generator" ||
     page.slug === "cut-paper-collage-maker";
   const jsonLd = createToolPageJsonLd({
     locale,
@@ -204,6 +205,46 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
             </Button>
             <Button asChild variant="secondary" className={secondaryButtonClass}>
               <a href="#ai-risograph-generator-examples">{copy.toolHero.seeExamples}</a>
+            </Button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+  if (page.slug === "ai-cyanotype-generator") {
+    const section = getToolPageExampleSection(page.slug, locale);
+    const example = section?.examples[0];
+    if (!section || !example) throw new Error("Cyanotype hero example is missing");
+    return (
+      <section
+        className="mx-auto grid w-full max-w-352 gap-10 px-4 py-10 md:px-6 md:py-16 lg:grid-cols-[1.08fr_0.92fr] lg:items-center"
+        data-testid="cyanotype-hero"
+      >
+        <div className="order-2 border-border border-y py-4 lg:order-1">
+          <ImageComparisonSlider
+            before={{ src: example.beforeSrc, alt: example.beforeAlt, loading: "eager" }}
+            after={{ src: example.afterSrc, alt: example.afterAlt, loading: "eager" }}
+            beforeLabel={section.beforeLabel}
+            afterLabel={section.afterLabel}
+            ariaLabel={`${page.title}: ${section.beforeLabel} to ${section.afterLabel}`}
+            aspectRatio="4 / 3"
+            className="border border-border"
+          />
+        </div>
+        <div className="order-1 lg:order-2">
+          <span className={badgeClass}>{page.primaryKeyword}</span>
+          <h1 className="mt-5 max-w-3xl font-serif text-5xl leading-[0.9] tracking-[-0.055em] md:text-7xl">
+            {page.title}
+          </h1>
+          <p className="mt-6 max-w-2xl text-muted-foreground text-lg leading-8">
+            {page.description}
+          </p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Button asChild className={primaryButtonClass}>
+              <a href="#marketing-tool-runner">{copy.marketingToolRunner.generateResult}</a>
+            </Button>
+            <Button asChild variant="secondary" className={secondaryButtonClass}>
+              <a href="#ai-cyanotype-generator-examples">{copy.toolHero.seeExamples}</a>
             </Button>
           </div>
         </div>
