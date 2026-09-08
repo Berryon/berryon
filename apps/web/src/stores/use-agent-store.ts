@@ -217,7 +217,12 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
 
   hydrateMessages: (projectId, messages) => {
     if (get().activeProjectId !== projectId) return;
-    set({ chatHistory: sortMessages(messages.map(toChatMessage)) });
+    set((state) => ({
+      chatHistory: mergeMessages(
+        state.chatHistory.filter((message) => message.id.startsWith("msg-")),
+        messages.map(toChatMessage),
+      ),
+    }));
   },
 
   prependOlderMessages: (projectId, messages) => {

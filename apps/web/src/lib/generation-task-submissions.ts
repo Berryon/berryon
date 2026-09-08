@@ -12,8 +12,9 @@ import type {
   UpscaleImage,
 } from "@repo/shared";
 import { i18n } from "@/i18n";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { generationCommandHeaders } from "@/lib/generation-command-headers";
+import { getGenerationSubmissionKey } from "@/lib/generation-submission-attempt";
 
 async function readTask(
   response: Response,
@@ -26,23 +27,44 @@ async function readTask(
   return json.data.task;
 }
 
-export async function submitImageTask(input: GenerateImage) {
-  return readTask(
-    await api.api["ai-images"].generate.$post(
-      { json: input },
-      { headers: await generationCommandHeaders() },
+async function submitDirectTask(
+  input: GenerateImage | GenerateVideo,
+  mediaType: "image" | "video",
+  send: (headers: Record<string, string>) => Promise<Response>,
+) {
+  const headers: Record<string, string> = await generationCommandHeaders();
+  const attempt = getGenerationSubmissionKey(input, mediaType);
+  headers["Idempotency-Key"] = attempt.id;
+  let response: Response;
+  try {
+    response = await send(headers);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.code !== "GENERATION_CLEARANCE_REQUIRED") throw error;
+    // Only a verified rejection is retried automatically; never a network timeout.
+    await generationCommandHeaders({ refreshClearance: true });
+    response = await send(headers);
+  }
+  const task = await readTask(
+    response,
+    i18n.t(
+      mediaType === "image"
+        ? "canvas:actionBar.generateFailed"
+        : "canvas:actionBar.generateVideoFailed",
     ),
-    i18n.t("canvas:actionBar.generateFailed"),
+  );
+  attempt.complete();
+  return task;
+}
+
+export async function submitImageTask(input: GenerateImage) {
+  return submitDirectTask(input, "image", (headers) =>
+    api.api["ai-images"].generate.$post({ json: input }, { headers }),
   );
 }
 
 export async function submitVideoTask(input: GenerateVideo) {
-  return readTask(
-    await api.api["ai-images"].video.$post(
-      { json: input },
-      { headers: await generationCommandHeaders() },
-    ),
-    i18n.t("canvas:actionBar.generateVideoFailed"),
+  return submitDirectTask(input, "video", (headers) =>
+    api.api["ai-images"].video.$post({ json: input }, { headers }),
   );
 }
 

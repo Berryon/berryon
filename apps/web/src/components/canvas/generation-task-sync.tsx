@@ -297,8 +297,9 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
 
     void resolveTasks().catch((error) => {
       console.error("Failed to persist generation results on canvas", error);
+      toast.error(t("errors.generationCanvasFailed"), { id: `generation-canvas:${projectId}` });
     });
-  }, [clearTaskBindings, editor, projectId, tasks]);
+  }, [clearTaskBindings, editor, projectId, t, tasks]);
 
   return null;
 }

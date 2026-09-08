@@ -16,12 +16,18 @@ import { agentEventKeys } from "@/hooks/use-agent-events";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { onComposerReferenceRequest } from "@/lib/canvas-events";
+import { discardPendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
+import { useHomeGenerationDraft } from "./auto-generate-on-mount";
 import { ComposerControlRow } from "./chat-composer-controls";
-import { hasComposerContent, type SerializedComposerDocument } from "./chat-composer-document";
+import {
+  hasComposerContent,
+  type SerializedComposerDocument,
+  serializeComposerDocument,
+} from "./chat-composer-document";
 import { ChatComposerEditor, type ChatComposerEditorHandle } from "./chat-composer-editor";
 import {
   addReferenceImages,
@@ -50,7 +56,13 @@ function getChatDraftStorageKey(projectId: string | null) {
   return projectId ? `berryon-chat-draft:${projectId}` : null;
 }
 
-export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) {
+export function ChatPanelComposer({
+  disabled = false,
+  onInitialDraftHandled,
+}: {
+  disabled?: boolean;
+  onInitialDraftHandled?: () => void;
+}) {
   const canvasEditor = useAgentStore((state) => state.editorRef);
   const composerDraft = useAgentStore((state) => state.composerDraft);
   const isWorking = useAgentStore((state) => state.isWorking);
@@ -74,6 +86,8 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
   const lastPendingSelectionKeyRef = useRef<string | null>(null);
   const [isReferenceDragActive, setIsReferenceDragActive] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const restoredStorageRef = useRef(false);
   const queryClient = useQueryClient();
   const { t } = useTranslation("canvas");
   const draftStorageKey = useMemo(() => getChatDraftStorageKey(projectId), [projectId]);
@@ -260,7 +274,7 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
   }, [insertReferences, selectedCanvasReferences, t]);
 
   const handleSend = useCallback(async () => {
-    if (isSubmitting) return;
+    if (submittingRef.current) return;
     if (composerDisabled || !projectId || !canvasEditor) return;
     const snapshot = composerEditorRef.current?.confirmPending();
     if (!snapshot || !hasComposerContent(snapshot.content)) return;
@@ -273,13 +287,20 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
       return;
     }
 
+    submittingRef.current = true;
+    try {
+      if (draftStorageKey)
+        window.localStorage.setItem(draftStorageKey, JSON.stringify(snapshot.editorJson));
+    } catch {
+      /* The in-memory snapshot remains available for retry. */
+    }
     composerEditorRef.current?.clear();
     setDocument(EMPTY_DOCUMENT);
     setComposerDraft("");
-    if (draftStorageKey) window.localStorage.removeItem(draftStorageKey);
     canvasEditor.focus();
 
     if (chatComposerMode === "generate-image" || chatComposerMode === "generate-video") {
+      submittingRef.current = true;
       setIsSubmitting(true);
       try {
         const sent = await handleDirectGenerationSend(snapshot);
@@ -287,8 +308,15 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
           composerEditorRef.current?.restore(snapshot);
           return;
         }
+        discardPendingGenerationDraft(projectId);
+        try {
+          if (draftStorageKey) window.localStorage.removeItem(draftStorageKey);
+        } catch {
+          /* Best-effort cleanup. */
+        }
         queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
       } finally {
+        submittingRef.current = false;
         setIsSubmitting(false);
       }
       return;
@@ -302,7 +330,17 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
       content: snapshot.content,
       moodboardId: activeMoodboardId,
     });
-    if (!sent) return;
+    submittingRef.current = false;
+    if (!sent) {
+      composerEditorRef.current?.restore(snapshot);
+      return;
+    }
+    discardPendingGenerationDraft(projectId);
+    try {
+      if (draftStorageKey) window.localStorage.removeItem(draftStorageKey);
+    } catch {
+      /* Best-effort cleanup. */
+    }
 
     queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
     queryClient.invalidateQueries({ queryKey: agentEventKeys.detail(projectId) });
@@ -313,7 +351,6 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
     composerDisabled,
     draftStorageKey,
     handleDirectGenerationSend,
-    isSubmitting,
     projectId,
     queryClient,
     requestChatScrollToBottom,
@@ -337,19 +374,46 @@ export function ChatPanelComposer({ disabled = false }: { disabled?: boolean }) 
   }, [canvasEditor, insertReferences]);
 
   useEffect(() => {
-    if (!draftStorageKey) return;
-    const savedDraft = window.localStorage.getItem(draftStorageKey);
-    if (savedDraft) setComposerDraft(savedDraft);
-  }, [draftStorageKey, setComposerDraft]);
+    if (disabled || restoredStorageRef.current || !composerEditorRef.current?.getDocument()) return;
+    restoredStorageRef.current = true;
+    try {
+      const savedDraft = draftStorageKey && window.localStorage.getItem(draftStorageKey);
+      if (!savedDraft) return;
+      try {
+        const json = JSON.parse(savedDraft);
+        if (json?.type === "doc") {
+          composerEditorRef.current.restore(serializeComposerDocument(json));
+          return;
+        }
+      } catch {
+        /* Existing drafts were stored as plain text. */
+      }
+      setComposerDraft(savedDraft);
+    } catch {
+      /* Storage can be disabled; editing must remain available. */
+    }
+  }, [disabled, draftStorageKey, setComposerDraft]);
 
   useEffect(() => {
-    if (!draftStorageKey) return;
-    if (composerDraft.trim()) {
-      window.localStorage.setItem(draftStorageKey, composerDraft);
-    } else {
-      window.localStorage.removeItem(draftStorageKey);
+    if (!restoredStorageRef.current || !draftStorageKey || submittingRef.current) return;
+    // Read the editor, since another hydration effect may have just restored it.
+    const snapshot = composerEditorRef.current?.getDocument() ?? document;
+    try {
+      if (hasComposerContent(snapshot.content))
+        window.localStorage.setItem(draftStorageKey, JSON.stringify(snapshot.editorJson));
+      else window.localStorage.removeItem(draftStorageKey);
+    } catch {
+      /* Best-effort editing backup. */
     }
-  }, [composerDraft, draftStorageKey]);
+  }, [document, draftStorageKey]);
+
+  useHomeGenerationDraft({
+    projectId,
+    disabled,
+    composer: composerEditorRef,
+    onSend: handleSend,
+    onInitialDraftHandled,
+  });
 
   return (
     <div className="px-3 pb-3 pt-2">

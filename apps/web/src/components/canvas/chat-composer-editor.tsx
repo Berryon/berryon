@@ -128,7 +128,13 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
         },
         handleKeyDown: (_view, event) => {
           if (suggestionStateRef.current.isOpen) return false;
-          if (event.key === "Enter" && !event.shiftKey) {
+          if (
+            event.key === "Enter" &&
+            !event.shiftKey &&
+            !event.isComposing &&
+            event.keyCode !== 229 &&
+            !event.repeat
+          ) {
             event.preventDefault();
             callbacksRef.current.onSubmit();
             return true;

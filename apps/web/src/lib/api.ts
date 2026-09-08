@@ -98,7 +98,8 @@ async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
     } else if (
       response.status !== 401 &&
       errorCode !== "UNAUTHORIZED" &&
-      errorCode !== "EMAIL_DOMAIN_NOT_ALLOWED"
+      errorCode !== "EMAIL_DOMAIN_NOT_ALLOWED" &&
+      errorCode !== "GENERATION_CLEARANCE_REQUIRED"
     ) {
       toast.error(errorMessage);
     }

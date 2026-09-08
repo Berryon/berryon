@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLComponents, type TLEditorComponents, useEditor } from "tldraw";
 import { Button } from "@/components/ui/button";
+import { requestCanvasSave } from "@/lib/canvas-events";
 import { safeDeleteShape } from "@/lib/safe-tldraw";
 import { captureException } from "@/lib/sentry";
 
@@ -85,6 +86,7 @@ const ShapeErrorFallback: NonNullable<TLEditorComponents["ShapeErrorFallback"]> 
     const ids = editor.getSelectedShapeIds();
     if (ids.length === 0) return;
     for (const id of ids) safeDeleteShape(editor, id);
+    requestCanvasSave();
   }
 
   return (

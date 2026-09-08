@@ -439,7 +439,7 @@ chatRoute.post("/", async (c) => {
     enableCanvasHarness: Boolean(mastraModel),
     contextBudget,
     waitForCanvasActionAcknowledgements: c.req.header("X-Agent-Canvas-Action-Ack") === "wait",
-    ensureGenerationClearance: needsGenerationClearance(session, "app-canary")
+    ensureGenerationClearance: needsGenerationClearance(session, "app")
       ? async (notifyRequired: () => Promise<void>) => {
           const clearance = {
             userId: session.user.id,

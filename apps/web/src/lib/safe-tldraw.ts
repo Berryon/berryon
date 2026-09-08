@@ -39,8 +39,9 @@ export function __resetSafeTldrawDedupForTesting() {
   lastToastByMessage.clear();
 }
 
-function reportFailure(op: string, error: unknown, payload: unknown) {
+function reportFailure(op: string, error: unknown, payload: unknown, notify = true) {
   reporters.consoleError(`[safe-tldraw] ${op} failed`, error, payload);
+  if (!notify) return;
   const message =
     error instanceof Error ? error.message : typeof error === "string" ? error : "unknown";
   const now = reporters.getNow();
@@ -50,42 +51,42 @@ function reportFailure(op: string, error: unknown, payload: unknown) {
   reporters.toastError(reporters.translate("common:errors.operationFailed"));
 }
 
-export function safeCreateShape(editor: Editor, partial: TLShapePartial): boolean {
+export function safeCreateShape(editor: Editor, partial: TLShapePartial, notify = true): boolean {
   try {
     editor.createShape(partial);
     return true;
   } catch (error) {
-    reportFailure("createShape", error, partial);
+    reportFailure("createShape", error, partial, notify);
     return false;
   }
 }
 
-export function safeUpdateShape(editor: Editor, partial: TLShapePartial): boolean {
+export function safeUpdateShape(editor: Editor, partial: TLShapePartial, notify = true): boolean {
   try {
     editor.updateShape(partial);
     return true;
   } catch (error) {
-    reportFailure("updateShape", error, partial);
+    reportFailure("updateShape", error, partial, notify);
     return false;
   }
 }
 
-export function safeCreateAssets(editor: Editor, assets: TLAssetPartial[]): boolean {
+export function safeCreateAssets(editor: Editor, assets: TLAssetPartial[], notify = true): boolean {
   try {
     editor.createAssets(assets);
     return true;
   } catch (error) {
-    reportFailure("createAssets", error, assets);
+    reportFailure("createAssets", error, assets, notify);
     return false;
   }
 }
 
-export function safeDeleteShape(editor: Editor, id: TLShapeId): boolean {
+export function safeDeleteShape(editor: Editor, id: TLShapeId, notify = true): boolean {
   try {
     editor.deleteShape(id);
     return true;
   } catch (error) {
-    reportFailure("deleteShape", error, id);
+    reportFailure("deleteShape", error, id, notify);
     return false;
   }
 }

@@ -3,6 +3,7 @@ export const projects = {
     title: "今天想做什么？",
     description: "描述你的创意方向，AI 在画布上把它变成可视化的素材",
     quickPromptPlaceholder: "一张极简风格的品牌主视觉……",
+    draftSaveFailed: "无法保存生成草稿，输入内容已保留，请重试。",
     untitled: "未命名",
     untitledBrandCanvas: "未命名品牌画布",
     untitledProject: "未命名项目",

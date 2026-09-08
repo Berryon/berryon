@@ -16,12 +16,8 @@ const agentClientSource = readFileSync(
   resolve(import.meta.dirname, "../../lib/agent/agent-client.ts"),
   "utf8",
 );
-const userRouteSource = readFileSync(
-  resolve(import.meta.dirname, "../../../../api/src/routes/user.ts"),
-  "utf8",
-);
 
-test("admin generation reuses server-side clearance instead of a token per command", () => {
+test("generation for all users reuses server-side clearance instead of a token per command", () => {
   assert.match(widgetSource, /appearance: "interaction-only"/);
   assert.doesNotMatch(widgetSource, /setTimeout|verification timed out/);
   assert.match(widgetSource, /generationClearancePromise/);
@@ -31,11 +27,7 @@ test("admin generation reuses server-side clearance instead of a token per comma
   assert.match(widgetSource, /left-1\/2 top-1\/2/);
   assert.match(generationHeadersSource, /env\.VITE_TURNSTILE_SITE_KEY/);
   assert.doesNotMatch(generationHeadersSource, /VITE_TURNSTILE_ENABLED/);
-  assert.match(generationHeadersSource, /isGenerationTurnstileCanaryUser/);
-  assert.match(generationHeadersSource, /options\.requireClearance/);
-  assert.match(generationHeadersSource, /queryClient\.getQueryData/);
-  assert.doesNotMatch(generationHeadersSource, /fetchQuery|api\.api\.user\.me/);
-  assert.match(userRouteSource, /isAdmin: isAdminEmail\(session\.user\.email\)/);
+  assert.doesNotMatch(generationHeadersSource, /isAdmin|queryClient|user\.me/);
   assert.match(generationHeadersSource, /ensureGenerationTurnstileClearance/);
   assert.match(canvasTopBarSource, /preloadGenerationTurnstile/);
   assert.doesNotMatch(generationHeadersSource, /CF-Turnstile-Response/);

@@ -4,10 +4,11 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
 
-function hydrationHarness() {
+function hydrationHarness(failLoad = false) {
   const refs: Array<{ current: unknown }> = [];
   let cursor = 0;
   let loads = 0;
+  let ready = 0;
   const effects: Array<() => void> = [];
   const editor = { store: {}, history: { clear: () => {} } };
   const module = { exports: {} as { CanvasInner: (props: unknown) => void } };
@@ -19,6 +20,7 @@ function hydrationHarness() {
   }).code;
   runInNewContext(code, {
     module,
+    console: { error: () => {} },
     window: { addEventListener: () => {}, removeEventListener: () => {} },
     require: (name: string) => {
       if (name === "react")
@@ -27,6 +29,16 @@ function hydrationHarness() {
             const index = cursor++;
             refs[index] ??= { current };
             return refs[index];
+          },
+          useState: (value: unknown) => {
+            const index = cursor++;
+            refs[index] ??= { current: value };
+            return [
+              refs[index].current,
+              (next: unknown) => {
+                refs[index].current = next;
+              },
+            ];
           },
           useCallback: (fn: unknown) => fn,
           useEffect: (fn: () => void) => effects.push(fn),
@@ -37,6 +49,7 @@ function hydrationHarness() {
           useEditor: () => editor,
           loadSnapshot: () => {
             loads++;
+            if (failLoad) throw new Error("Invalid snapshot");
           },
         };
       if (name.includes("snapshot-migration"))
@@ -56,10 +69,16 @@ function hydrationHarness() {
   return {
     render(canvasData: unknown) {
       cursor = 0;
-      module.exports.CanvasInner({ canvasData, onStarterSeedReady: () => {} });
+      module.exports.CanvasInner({
+        canvasData,
+        onStarterSeedReady: () => {
+          ready++;
+        },
+      });
       for (const effect of effects.splice(0)) effect();
     },
     loads: () => loads,
+    ready: () => ready,
   };
 }
 
@@ -74,5 +93,14 @@ test("existing canvas hydrates once and ignores later save response snapshots", 
   const canvas = hydrationHarness();
   canvas.render({ document: { shapes: ["initial shape"] } });
   canvas.render({ document: { shapes: ["old save response"] } });
+  assert.equal(canvas.loads(), 1);
+});
+
+test("invalid snapshots reach the error boundary without allowing generation", () => {
+  const canvas = hydrationHarness(true);
+  const snapshot = { document: { shapes: ["invalid"] } };
+  canvas.render(snapshot);
+  assert.equal(canvas.ready(), 0);
+  assert.throws(() => canvas.render(snapshot), /Failed to load canvas data/);
   assert.equal(canvas.loads(), 1);
 });

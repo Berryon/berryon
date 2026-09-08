@@ -83,3 +83,16 @@ describe("safe-tldraw wrappers", () => {
     assert.equal(toastCalls.length, 2);
   });
 });
+
+it("context-aware callers can report a failure without a contradictory generic retry toast", () => {
+  assert.equal(
+    safeCreateShape(
+      makeEditor({ throwing: true }),
+      { id: "shape:a", type: "image" } as never,
+      false,
+    ),
+    false,
+  );
+  assert.equal(consoleErrorCalls.length, 1);
+  assert.deepEqual(toastCalls, []);
+});

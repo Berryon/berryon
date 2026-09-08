@@ -29,22 +29,29 @@ export const updatePlaceholderWithImage = async (
 
   // Create new asset with real image
   const newAssetId = AssetRecordType.createId();
-  safeCreateAssets(editor, [
-    {
-      id: newAssetId,
-      type: "image",
-      typeName: "asset",
-      props: {
-        name: "generated-image.png",
-        src: imageUrl,
-        w: dimensions.width,
-        h: dimensions.height,
-        mimeType: "image/png",
-        isAnimated: false,
-      },
-      meta: {},
-    },
-  ]);
+  if (
+    !safeCreateAssets(
+      editor,
+      [
+        {
+          id: newAssetId,
+          type: "image",
+          typeName: "asset",
+          props: {
+            name: "generated-image.png",
+            src: imageUrl,
+            w: dimensions.width,
+            h: dimensions.height,
+            mimeType: "image/png",
+            isAnimated: false,
+          },
+          meta: {},
+        },
+      ],
+      false,
+    )
+  )
+    throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
 
   // Get current meta and update it
   const currentMeta = shape.meta as ImageMeta;
@@ -96,14 +103,19 @@ export const updatePlaceholderWithImage = async (
       : newMeta;
 
   // Update shape with new asset and meta
-  const updated = safeUpdateShape(editor, {
-    id: shapeId as TLShapeId,
-    type: "image",
-    props: {
-      assetId: newAssetId,
+  const updated = safeUpdateShape(
+    editor,
+    {
+      id: shapeId as TLShapeId,
+      type: "image",
+      props: {
+        assetId: newAssetId,
+      },
+      meta: resolvedMeta,
     },
-    meta: resolvedMeta,
-  });
+    false,
+  );
+  if (!updated) throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
   if (updated) {
     for (const update of buildSupersededShapeUpdates(
       editor,
@@ -134,22 +146,29 @@ export const updatePlaceholderWithVideo = (
 
   // Create video asset
   const newAssetId = AssetRecordType.createId();
-  safeCreateAssets(editor, [
-    {
-      id: newAssetId,
-      type: "video",
-      typeName: "asset",
-      props: {
-        name: "generated-video.mp4",
-        src: videoUrl,
-        w,
-        h,
-        mimeType: "video/mp4",
-        isAnimated: true,
-      },
-      meta: {},
-    },
-  ]);
+  if (
+    !safeCreateAssets(
+      editor,
+      [
+        {
+          id: newAssetId,
+          type: "video",
+          typeName: "asset",
+          props: {
+            name: "generated-video.mp4",
+            src: videoUrl,
+            w,
+            h,
+            mimeType: "video/mp4",
+            isAnimated: true,
+          },
+          meta: {},
+        },
+      ],
+      false,
+    )
+  )
+    throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
 
   const newMeta = sanitizeMeta({
     source: "ai-generated",
@@ -184,17 +203,25 @@ export const updatePlaceholderWithVideo = (
 
   // Replace placeholder image shape with video shape
   const newShapeId = createShapeId();
-  safeDeleteShape(editor, shapeId as TLShapeId);
-  safeCreateShape(editor, {
-    id: newShapeId,
-    type: "video",
-    x,
-    y,
-    props: {
-      assetId: newAssetId,
-      w,
-      h,
-    },
-    meta: resolvedMeta,
-  });
+  if (
+    !safeCreateShape(
+      editor,
+      {
+        id: newShapeId,
+        type: "video",
+        x,
+        y,
+        props: {
+          assetId: newAssetId,
+          w,
+          h,
+        },
+        meta: resolvedMeta,
+      },
+      false,
+    )
+  )
+    throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
+  if (!safeDeleteShape(editor, shapeId as TLShapeId, false))
+    throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
 };

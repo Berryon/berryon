@@ -35,6 +35,7 @@ export interface PersistedImagePreferences {
 export interface PersistedVideoPreferences {
   modelId: string;
   videoAspectRatio: VideoAspectRatio;
+  videoInputMode?: import("@repo/shared").VideoInputMode;
   videoDuration: number;
   videoResolution?: VideoResolution;
 }
@@ -144,6 +145,12 @@ function parseVideoPreferences(raw: unknown): PersistedVideoPreferences | null {
   return {
     modelId: value.modelId,
     videoAspectRatio: value.videoAspectRatio,
+    videoInputMode:
+      value.videoInputMode === "start-end" ||
+      value.videoInputMode === "reference" ||
+      value.videoInputMode === "first-frame"
+        ? value.videoInputMode
+        : undefined,
     videoDuration: Math.floor(value.videoDuration),
     videoResolution: isVideoResolution(value.videoResolution) ? value.videoResolution : undefined,
   };
@@ -160,7 +167,11 @@ function isStoredPreferences(value: unknown): value is StoredDirectGenerationPre
 
 function getStorage(): Pick<Storage, "getItem" | "setItem"> | null {
   if (typeof window === "undefined") return null;
-  return window.localStorage;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
 }
 
 export function readDirectGenerationPreferences(): StoredDirectGenerationPreferences {

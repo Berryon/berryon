@@ -48,6 +48,7 @@ function persistDirectGenerationPreferences(projectId: string | null, state: Age
     video: {
       modelId: state.directVideoModel.id,
       videoAspectRatio: state.directVideoAspectRatio,
+      videoInputMode: state.directVideoInputMode,
       videoDuration: state.directVideoDuration,
       videoResolution: state.directVideoResolution,
     },
@@ -68,6 +69,7 @@ function getDefaultDirectGenerationState() {
     directImageHeight: imageDefaults.height,
     directMidjourneyOptions: imageDefaults.midjourneyOptions,
     directVideoAspectRatio: videoDefaults.videoAspectRatio,
+    directVideoInputMode: undefined,
     directVideoDuration: videoDefaults.videoDuration,
     directVideoResolution: videoDefaults.videoResolution,
   };
@@ -239,11 +241,13 @@ export function createAgentPreferenceState(
       const state = get();
       const clamped = clampVideoParamsForModel(model, {
         videoAspectRatio: state.directVideoAspectRatio,
+        videoInputMode: state.directVideoInputMode,
         videoDuration: state.directVideoDuration,
         videoResolution: state.directVideoResolution,
       });
       set({
         directVideoModel: model,
+        directVideoInputMode: state.directVideoInputMode ? clamped.videoInputMode : undefined,
         directVideoAspectRatio: clamped.videoAspectRatio,
         directVideoDuration: clamped.videoDuration,
         directVideoResolution: clamped.videoResolution,
@@ -352,6 +356,7 @@ export function createAgentPreferenceState(
         directImageHeight: imageClamped.height,
         directMidjourneyOptions: imageClamped.midjourneyOptions,
         directVideoModel: videoModel,
+        directVideoInputMode: preferences.video.videoInputMode,
         directVideoAspectRatio: videoClamped.videoAspectRatio,
         directVideoDuration: videoClamped.videoDuration,
         directVideoResolution: videoClamped.videoResolution,

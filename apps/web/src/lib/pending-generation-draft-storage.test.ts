@@ -4,8 +4,8 @@ import { createDefaultGenerationParams, createPendingGenerationDraft } from "./g
 import {
   discardPendingGenerationDraft,
   hasPendingGenerationDraft,
+  readPendingGenerationDraft,
   savePendingGenerationDraft,
-  takePendingGenerationDraft,
 } from "./pending-generation-draft-storage";
 
 class MemoryStorage {
@@ -24,7 +24,7 @@ class MemoryStorage {
   }
 }
 
-test("pending generation drafts survive a route reload boundary once", () => {
+test("pending generation drafts survive reads and reloads until explicitly completed", () => {
   const storage = new MemoryStorage();
   const draft = createPendingGenerationDraft(
     "make a cinematic product board",
@@ -34,11 +34,11 @@ test("pending generation drafts survive a route reload boundary once", () => {
   savePendingGenerationDraft("project-1", draft, storage);
 
   assert.equal(hasPendingGenerationDraft("project-1", storage), true);
-  const restored = takePendingGenerationDraft("project-1", storage);
+  const restored = readPendingGenerationDraft("project-1", storage);
   assert.equal(restored?.prompt, draft.prompt);
   assert.equal(restored?.params.currentModel.id, draft.params.currentModel.id);
-  assert.equal(hasPendingGenerationDraft("project-1", storage), false);
-  assert.equal(takePendingGenerationDraft("project-1", storage), null);
+  assert.equal(hasPendingGenerationDraft("project-1", storage), true);
+  assert.deepEqual(readPendingGenerationDraft("project-1", storage), restored);
 });
 
 test("pending generation draft storage keeps serializable reference image URLs", () => {
@@ -55,7 +55,7 @@ test("pending generation draft storage keeps serializable reference image URLs",
 
   savePendingGenerationDraft("project-1", draft, storage);
 
-  const restored = takePendingGenerationDraft("project-1", storage);
+  const restored = readPendingGenerationDraft("project-1", storage);
   assert.equal(restored?.prompt, draft.prompt);
   assert.equal(restored?.recipe?.inputKind, "image-required");
   assert.deepEqual(restored?.referenceImages, referenceImages);
@@ -75,7 +75,7 @@ test("pending generation draft storage preserves Midjourney controls", () => {
   );
 
   assert.deepEqual(
-    takePendingGenerationDraft("project-midjourney", storage)?.params.midjourneyOptions,
+    readPendingGenerationDraft("project-midjourney", storage)?.params.midjourneyOptions,
     { hd: true, raw: true, referenceStrength: 2.4 },
   );
 });
@@ -90,5 +90,41 @@ test("pending generation drafts can be discarded before route restoration", () =
   savePendingGenerationDraft("project-1", draft, storage);
   discardPendingGenerationDraft("project-1", storage);
 
-  assert.equal(takePendingGenerationDraft("project-1", storage), null);
+  assert.equal(readPendingGenerationDraft("project-1", storage), null);
+});
+
+test("storage failure is explicit and blocked reads do not crash the canvas", () => {
+  const storage = {
+    getItem() {
+      throw new Error("denied");
+    },
+    setItem() {
+      throw new Error("full");
+    },
+    removeItem() {
+      throw new Error("denied");
+    },
+  };
+  assert.equal(
+    savePendingGenerationDraft(
+      "p",
+      createPendingGenerationDraft("prompt", createDefaultGenerationParams()),
+      storage,
+    ),
+    false,
+  );
+  assert.equal(hasPendingGenerationDraft("p", storage), false);
+  assert.doesNotThrow(() => discardPendingGenerationDraft("p", storage));
+});
+
+test("claimed drafts retain every field but cannot automatically submit on reload", () => {
+  const storage = new MemoryStorage();
+  const draft = {
+    ...createPendingGenerationDraft("prompt", createDefaultGenerationParams(), {
+      referenceImages: ["https://example.com/image.png"],
+    }),
+    autoSubmit: false,
+  };
+  savePendingGenerationDraft("p", draft, storage);
+  assert.deepEqual(readPendingGenerationDraft("p", storage), draft);
 });

@@ -51,6 +51,7 @@ export interface GenerationParams {
 }
 
 export interface PendingGenerationDraft {
+  autoSubmit?: boolean;
   prompt: string;
   params: GenerationParams;
   recipe?: PendingGenerationRecipe;

@@ -1,3 +1,4 @@
+import { getImageModelConfig, getVideoModelConfig } from "@repo/shared";
 import type { PendingGenerationDraft } from "@/lib/generation-params";
 
 const STORAGE_PREFIX = "berryon:pending-generation-draft:";
@@ -16,7 +17,11 @@ function getStorageKey(projectId: string) {
 
 function getSessionStorage(): DraftStorage | null {
   if (typeof window === "undefined") return null;
-  return window.sessionStorage;
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
 }
 
 function isStoredPendingGenerationDraft(value: unknown): value is StoredPendingGenerationDraft {
@@ -30,42 +35,59 @@ export function savePendingGenerationDraft(
   draft: PendingGenerationDraft,
   storage = getSessionStorage(),
 ) {
-  if (!storage) return;
+  if (!storage) return false;
 
   const storedDraft: StoredPendingGenerationDraft = {
     prompt: draft.prompt,
     params: draft.params,
     recipe: draft.recipe,
     referenceImages: draft.referenceImages,
+    autoSubmit: draft.autoSubmit,
   };
 
   try {
     storage.setItem(getStorageKey(projectId), JSON.stringify(storedDraft));
+    return true;
   } catch {
-    // Session storage may be unavailable in private or constrained contexts.
+    return false;
   }
 }
 
 export function hasPendingGenerationDraft(projectId: string, storage = getSessionStorage()) {
   if (!storage) return false;
-  return storage.getItem(getStorageKey(projectId)) !== null;
+  return readPendingGenerationDraft(projectId, storage) !== null;
 }
 
-export function takePendingGenerationDraft(
+export function readPendingGenerationDraft(
   projectId: string,
   storage = getSessionStorage(),
 ): PendingGenerationDraft | null {
   if (!storage) return null;
 
   const key = getStorageKey(projectId);
-  const raw = storage.getItem(key);
-  storage.removeItem(key);
-  if (!raw) return null;
-
   try {
+    const raw = storage.getItem(key);
+    if (!raw) return null;
     const parsed = JSON.parse(raw) as unknown;
     if (!isStoredPendingGenerationDraft(parsed)) return null;
-    return parsed;
+    if (parsed.params.mediaMode !== "image" && parsed.params.mediaMode !== "video") return null;
+    if (
+      parsed.referenceImages &&
+      (!Array.isArray(parsed.referenceImages) ||
+        !parsed.referenceImages.every((url) => typeof url === "string" && /^https?:\/\//.test(url)))
+    )
+      return null;
+    // Models come from the current registry, never from a stale serialized config.
+    const currentModel = getImageModelConfig(parsed.params.currentModel.id);
+    const currentVideoModel = getVideoModelConfig(parsed.params.currentVideoModel.id);
+    return {
+      ...parsed,
+      params: {
+        ...parsed.params,
+        currentModel,
+        currentVideoModel,
+      },
+    };
   } catch {
     return null;
   }
@@ -73,5 +95,9 @@ export function takePendingGenerationDraft(
 
 export function discardPendingGenerationDraft(projectId: string, storage = getSessionStorage()) {
   if (!storage) return;
-  storage.removeItem(getStorageKey(projectId));
+  try {
+    storage.removeItem(getStorageKey(projectId));
+  } catch {
+    /* Storage may be blocked. */
+  }
 }

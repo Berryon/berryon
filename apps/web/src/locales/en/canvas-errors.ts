@@ -34,8 +34,11 @@ export const canvasErrors = {
   shapeRenderFailed: "Render failed",
   deleteShape: "Delete shape",
   showDetails: "Show details",
+  generationCanvasFailed:
+    "Generation was submitted, but could not be added to the canvas. Check the task results; you do not need to generate again.",
   canvasError: "Canvas error",
-  canvasErrorDescription: "Your work is safe. Refresh the page to recover.",
+  canvasErrorDescription:
+    "Refresh to reload the last saved canvas. Recent unsaved changes may not be recoverable.",
   copy: "Copy",
   copied: "Copied",
   refreshPage: "Refresh page",

@@ -32,7 +32,6 @@ import { useTheme } from "@/providers/theme-provider";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import { AutoGenerateOnMount } from "./auto-generate-on-mount";
 import { CanvasAssetDialog } from "./canvas-asset-dialog";
 import { useCanvasBackgroundTheme } from "./canvas-background-themes";
 import { CanvasContextMenu } from "./canvas-context-menu";
@@ -91,7 +90,6 @@ let canvasPropsStore: {
   saveStatus: SaveStatus;
   emptyStateHydrated: boolean;
   emptyStateSuppressed: boolean;
-  onInitialPendingDraftHandled: () => void;
   starterCaseId: string | null;
   canSeedStarterCase: boolean;
   onStarterCaseSeeded: () => void;
@@ -108,7 +106,6 @@ function InFrontOfTheCanvas() {
   return (
     <>
       {props?.projectId ? <GenerationTaskSync projectId={props.projectId} /> : null}
-      <AutoGenerateOnMount onInitialDraftHandled={props?.onInitialPendingDraftHandled} />
       <CanvasStarterCaseSeeder
         starterCaseId={props?.starterCaseId}
         canSeed={props?.canSeedStarterCase}
@@ -457,7 +454,6 @@ export function TldrawCanvas({
       Boolean(initialImportMedia) ||
       Boolean(initialImportPending) ||
       hasInitialPendingGenerationDraft,
-    onInitialPendingDraftHandled: handleInitialPendingDraftHandled,
     starterCaseId,
     canSeedStarterCase: starterSeedReadyKey === starterSeedKey,
     onStarterCaseSeeded: onStarterCaseSeeded ?? (() => undefined),
@@ -499,7 +495,10 @@ export function TldrawCanvas({
           onStarterSeedReady={() => setStarterSeedReadyKey(starterSeedKey)}
         />
       </Tldraw>
-      <ChatPanel />
+      <ChatPanel
+        canvasReady={starterSeedReadyKey === starterSeedKey}
+        onInitialDraftHandled={handleInitialPendingDraftHandled}
+      />
     </div>
   );
 }

@@ -51,7 +51,12 @@ function ChatTriggerButton() {
   );
 }
 
-function ChatPanelExpanded() {
+interface ChatPanelProps {
+  canvasReady?: boolean;
+  onInitialDraftHandled?: () => void;
+}
+
+function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPanelProps) {
   const {
     closePanel,
     clearHistory,
@@ -107,7 +112,12 @@ function ChatPanelExpanded() {
       setHasMoreOlder(false);
       setHasMoreOlderTasks(false);
       setHasMoreNewer(false);
-      const savedMode = window.localStorage.getItem("berryon-chat-composer-mode");
+      let savedMode: string | null = null;
+      try {
+        savedMode = window.localStorage.getItem("berryon-chat-composer-mode");
+      } catch {
+        /* Fall back to image mode when storage is blocked. */
+      }
       if (savedMode) {
         try {
           const byProject = JSON.parse(savedMode) as Record<string, string>;
@@ -381,15 +391,19 @@ function ChatPanelExpanded() {
       <div className="relative border-t border-border/80 bg-[linear-gradient(180deg,hsl(var(--popover)/0.96),hsl(var(--popover)/0.9))]">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-[linear-gradient(180deg,hsl(var(--background)/0.12),transparent)]" />
         <div className="relative">
-          <ChatPanelComposer disabled={!isMessageHistoryReady} />
+          <ChatPanelComposer
+            key={projectId}
+            disabled={!isMessageHistoryReady || !canvasReady}
+            onInitialDraftHandled={onInitialDraftHandled}
+          />
         </div>
       </div>
     </div>
   );
 }
 
-export function ChatPanel() {
+export function ChatPanel(props: ChatPanelProps) {
   const isOpen = useAgentStore((s) => s.isOpen);
 
-  return isOpen ? <ChatPanelExpanded /> : <ChatTriggerButton />;
+  return isOpen ? <ChatPanelExpanded {...props} /> : <ChatTriggerButton />;
 }

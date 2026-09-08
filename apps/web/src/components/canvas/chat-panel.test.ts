@@ -12,7 +12,7 @@ test("chat panel keeps composer visually separated from the message stream", () 
   assert.match(source, /import \{ ChatPanelComposer \} from "\.\/chat-panel-composer"/);
   assert.match(source, /import \{ ChatPanelContent \} from "\.\/chat-panel-content"/);
   assert.match(source, /<ChatPanelContent/);
-  assert.match(source, /<ChatPanelComposer disabled=\{!isMessageHistoryReady\} \/>/);
+  assert.match(source, /disabled=\{!isMessageHistoryReady \|\| !canvasReady\}/);
   assert.match(source, /setIsMessageHistoryReady\(true\)/);
   assert.match(source, /<BetaBadge label=\{t\("chat\.betaLabel"\)\} \/>/);
   assert.match(source, /border-t border-border\/80/);
@@ -204,7 +204,7 @@ test("chat panel composer guards direct generation against double submit", () =>
   );
 
   assert.match(source, /const \[isSubmitting, setIsSubmitting\] = useState\(false\)/);
-  assert.match(source, /if \(isSubmitting\) return;/);
+  assert.match(source, /if \(submittingRef.current\) return;/);
   assert.match(source, /!isSubmitting &&/);
   assert.match(source, /setIsSubmitting\(true\)/);
   assert.match(source, /finally \{[\s\S]*?setIsSubmitting\(false\)/);
@@ -245,8 +245,8 @@ test("chat panel composer reuses the confirmed snapshot for direct generation", 
 test("home prompt fallbacks restore into the Agent composer", () => {
   const source = readFileSync(resolve(import.meta.dirname, "auto-generate-on-mount.tsx"), "utf8");
 
-  assert.match(source, /useAgentStore/);
-  assert.match(source, /setComposerDraft/);
+  assert.match(source, /restoreHomeGenerationPreferences/);
+  assert.match(source, /createHomeComposerDocument/);
   assert.doesNotMatch(source, /setCurrentPrompt/);
 });
 

@@ -189,7 +189,12 @@ async function createGenerationClearance(siteKey: string, apiUrl: string) {
   });
 }
 
-export function ensureGenerationTurnstileClearance(siteKey: string, apiUrl: string) {
+export function ensureGenerationTurnstileClearance(
+  siteKey: string,
+  apiUrl: string,
+  refresh = false,
+) {
+  if (refresh) generationClearanceExpiresAt = 0;
   if (Date.now() + GENERATION_CLEARANCE_EXPIRY_BUFFER_MS < generationClearanceExpiresAt) {
     return Promise.resolve();
   }

@@ -37,7 +37,7 @@ import {
   getVideoRequestResolution,
 } from "@/lib/generation-params";
 import { ROUTES } from "@/lib/routes";
-import { isHomePromptDimensionsInvalid } from "./home-prompt-panel-utils";
+import { isHomePromptDimensionsInvalid, shouldSubmitHomePrompt } from "./home-prompt-panel-utils";
 
 interface HomePromptPanelProps {
   currentPrompt: string;
@@ -167,12 +167,14 @@ export function HomePromptPanel({
         height,
       }).finalCredits;
 
-  const dimsInvalid = isHomePromptDimensionsInvalid({
-    supportsCustomDimensions: currentModel.supportsCustomDimensions === true,
-    aspectRatio,
-    width,
-    height,
-  });
+  const dimsInvalid =
+    !isVideo &&
+    isHomePromptDimensionsInvalid({
+      supportsCustomDimensions: currentModel.supportsCustomDimensions === true,
+      aspectRatio,
+      width,
+      height,
+    });
   const canCreate = currentPrompt.trim().length > 0 && !isCreating && !dimsInvalid;
   const settingsSummary = getGenerationSettingsSummary(generationParams);
   const promptSurfaceClass = isDraggingReference
@@ -219,7 +221,7 @@ export function HomePromptPanel({
       </div>
 
       {/* Prompt input */}
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto max-w-2xl" inert={isCreating} aria-busy={isCreating}>
         <div
           className={`relative z-20 rounded-2xl border p-3 shadow-[0_24px_70px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-colors ${promptSurfaceClass}`}
           onDragOver={handleDragOver}
@@ -239,7 +241,7 @@ export function HomePromptPanel({
               value={currentPrompt}
               onChange={(e) => setCurrentPrompt(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && currentPrompt.trim()) {
+                if (shouldSubmitHomePrompt(e.nativeEvent, canCreate)) {
                   e.preventDefault();
                   onCreate();
                 }

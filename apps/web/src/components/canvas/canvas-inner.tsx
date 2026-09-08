@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { loadSnapshot, type TLAssetId, useEditor } from "tldraw";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { requestCanvasSave } from "@/lib/canvas-events";
@@ -94,6 +94,7 @@ export function CanvasInner({
 }) {
   const editor = useEditor();
   const hasLoadedRef = useRef(false);
+  const [loadError, setLoadError] = useState<Error | null>(null);
   const hasMarkedStarterReadyRef = useRef(false);
 
   const markStarterSeedReady = useCallback(() => {
@@ -126,6 +127,7 @@ export function CanvasInner({
       editor.history.clear();
     } catch (e) {
       console.error("Failed to load canvas data:", e);
+      setLoadError(e instanceof Error ? e : new Error("Failed to load canvas data"));
       return;
     }
 
@@ -145,5 +147,6 @@ export function CanvasInner({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  if (loadError) throw loadError;
   return <CanvasEventHandler />;
 }

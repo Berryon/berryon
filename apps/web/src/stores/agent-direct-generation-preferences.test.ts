@@ -51,6 +51,7 @@ test("direct generation preferences persist per project and round-trip", () => {
       video: {
         modelId: DEFAULT_VIDEO_MODEL.id,
         videoAspectRatio: "16:9",
+        videoInputMode: "first-frame",
         videoDuration: 5,
         videoResolution: "720p",
       },
@@ -71,6 +72,7 @@ test("direct generation preferences persist per project and round-trip", () => {
       video: {
         modelId: DEFAULT_VIDEO_MODEL.id,
         videoAspectRatio: "16:9",
+        videoInputMode: "first-frame",
         videoDuration: 5,
         videoResolution: "720p",
       },
@@ -95,6 +97,7 @@ test("direct generation preferences drop corrupt entries", () => {
             video: {
               modelId: DEFAULT_VIDEO_MODEL.id,
               videoAspectRatio: "auto",
+              videoInputMode: "first-frame",
               videoDuration: 5,
             },
           },
@@ -108,6 +111,7 @@ test("direct generation preferences drop corrupt entries", () => {
             video: {
               modelId: DEFAULT_VIDEO_MODEL.id,
               videoAspectRatio: "auto",
+              videoInputMode: "first-frame",
               videoDuration: 5,
             },
           },

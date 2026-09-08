@@ -74,22 +74,29 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
 
   // Create asset for placeholder
   const assetId = AssetRecordType.createId();
-  safeCreateAssets(editor, [
-    {
-      id: assetId,
-      type: "image",
-      typeName: "asset",
-      props: {
-        name: "placeholder",
-        src: PLACEHOLDER_IMAGE,
-        w: 1,
-        h: 1,
-        mimeType: "image/png",
-        isAnimated: false,
-      },
-      meta: {},
-    },
-  ]);
+  if (
+    !safeCreateAssets(
+      editor,
+      [
+        {
+          id: assetId,
+          type: "image",
+          typeName: "asset",
+          props: {
+            name: "placeholder",
+            src: PLACEHOLDER_IMAGE,
+            w: 1,
+            h: 1,
+            mimeType: "image/png",
+            isAnimated: false,
+          },
+          meta: {},
+        },
+      ],
+      false,
+    )
+  )
+    throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
 
   // Create placeholder shape
   const shapeId = createShapeId();
@@ -104,46 +111,53 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
         }
       : undefined;
 
-  safeCreateShape(editor, {
-    id: shapeId,
-    type: "image",
-    x: finalX,
-    y: finalY,
-    props: {
-      assetId,
-      w: width,
-      h: height,
-    },
-    meta: sanitizeMeta({
-      source,
-      name:
-        name ??
-        generateNameFromPrompt(
+  if (
+    !safeCreateShape(
+      editor,
+      {
+        id: shapeId,
+        type: "image",
+        x: finalX,
+        y: finalY,
+        props: {
+          assetId,
+          w: width,
+          h: height,
+        },
+        meta: sanitizeMeta({
+          source,
+          name:
+            name ??
+            generateNameFromPrompt(
+              prompt,
+              mediaType === "video"
+                ? i18n.t("canvas:actionBar.videoCardName")
+                : i18n.t("canvas:actionBar.imageCardName"),
+            ),
+          mediaType,
+          taskId,
+          modelId,
+          modelName,
           prompt,
-          mediaType === "video"
-            ? i18n.t("canvas:actionBar.videoCardName")
-            : i18n.t("canvas:actionBar.imageCardName"),
-        ),
-      mediaType,
-      taskId,
-      modelId,
-      modelName,
-      prompt,
-      artifactIntent,
-      supersedesShapeIds,
-      aspectRatio: normalizedAspectRatio,
-      imageSize,
-      quality,
-      requestedWidth,
-      requestedHeight,
-      midjourneyOptions,
-      duration,
-      resolution,
-      sourceVideoUrl,
-      createdAt: Date.now(),
-      generation,
-    }) as ImageMeta,
-  });
+          artifactIntent,
+          supersedesShapeIds,
+          aspectRatio: normalizedAspectRatio,
+          imageSize,
+          quality,
+          requestedWidth,
+          requestedHeight,
+          midjourneyOptions,
+          duration,
+          resolution,
+          sourceVideoUrl,
+          createdAt: Date.now(),
+          generation,
+        }) as ImageMeta,
+      },
+      false,
+    )
+  )
+    throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
 
   return shapeId;
 };
@@ -162,38 +176,52 @@ export const createInpaintPlaceholder = (
   const { prompt, width, height, x, y } = options;
 
   const assetId = AssetRecordType.createId();
-  safeCreateAssets(editor, [
-    {
-      id: assetId,
-      type: "image",
-      typeName: "asset",
-      props: {
-        name: "placeholder",
-        src: PLACEHOLDER_IMAGE,
-        w: 1,
-        h: 1,
-        mimeType: "image/png",
-        isAnimated: false,
-      },
-      meta: {},
-    },
-  ]);
+  if (
+    !safeCreateAssets(
+      editor,
+      [
+        {
+          id: assetId,
+          type: "image",
+          typeName: "asset",
+          props: {
+            name: "placeholder",
+            src: PLACEHOLDER_IMAGE,
+            w: 1,
+            h: 1,
+            mimeType: "image/png",
+            isAnimated: false,
+          },
+          meta: {},
+        },
+      ],
+      false,
+    )
+  )
+    throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
 
   const shapeId = createShapeId();
-  safeCreateShape(editor, {
-    id: shapeId,
-    type: "image",
-    x,
-    y,
-    props: { assetId, w: width, h: height },
-    meta: sanitizeMeta({
-      source: "generating",
-      name: i18n.t("canvas:defaults.inpaint"),
-      modelId: "inpaint",
-      modelName: i18n.t("canvas:defaults.inpaint"),
-      prompt,
-    }) as ImageMeta,
-  });
+  if (
+    !safeCreateShape(
+      editor,
+      {
+        id: shapeId,
+        type: "image",
+        x,
+        y,
+        props: { assetId, w: width, h: height },
+        meta: sanitizeMeta({
+          source: "generating",
+          name: i18n.t("canvas:defaults.inpaint"),
+          modelId: "inpaint",
+          modelName: i18n.t("canvas:defaults.inpaint"),
+          prompt,
+        }) as ImageMeta,
+      },
+      false,
+    )
+  )
+    throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
 
   return shapeId;
 };

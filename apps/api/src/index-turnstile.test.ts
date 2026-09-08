@@ -12,7 +12,7 @@ describe("Turnstile configuration", () => {
   it("enforces reusable generation clearance at app and marketing generation routes", () => {
     expect(source).toContain('.route("/api/turnstile/generation", generationClearanceRoute)');
     expect(source).toContain("const appGenerationClearanceRoutes");
-    expect(source).toContain('requireGenerationClearance("app-canary")');
+    expect(source).toContain('requireGenerationClearance("app")');
     expect(source).toContain("const marketingGenerationClearanceRoutes");
     expect(source).toContain('requireGenerationClearance("marketing")');
     expect(source).not.toContain("marketingGenerationTurnstileRoutes");

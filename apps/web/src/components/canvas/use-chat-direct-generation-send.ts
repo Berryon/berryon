@@ -1,12 +1,22 @@
-import type { AgentMessageSegment } from "@repo/shared";
+import type { AgentMessageSegment, GenerationTaskSummary } from "@repo/shared";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { Editor } from "tldraw";
+import { normalizeAspectRatio } from "@/lib/aspect-ratio";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
-import { clampImageParamsForModel } from "@/lib/generation-params";
-import { createPlaceholderShape } from "@/lib/image-assets";
+import {
+  clampImageParamsForModel,
+  getVideoInputReferenceLimit,
+  getVideoRequestResolution,
+} from "@/lib/generation-params";
+import {
+  createPlaceholderShape,
+  findNonOverlappingPosition,
+  getPlaceholderDimensions,
+  getVideoPlaceholderDimensions,
+} from "@/lib/image-assets";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { SerializedComposerDocument } from "./chat-composer-document";
@@ -34,6 +44,7 @@ export function useChatDirectGenerationSend({
   const imageHeight = useAgentStore((state) => state.directImageHeight);
   const midjourneyOptions = useAgentStore((state) => state.directMidjourneyOptions);
   const videoAspectRatio = useAgentStore((state) => state.directVideoAspectRatio);
+  const preferredVideoInputMode = useAgentStore((state) => state.directVideoInputMode);
   const videoDuration = useAgentStore((state) => state.directVideoDuration);
   const videoResolution = useAgentStore((state) => state.directVideoResolution);
   const addMessageSegments = useAgentStore((state) => state.addMessageSegments);
@@ -72,37 +83,44 @@ export function useChatDirectGenerationSend({
       const userMessageId = addMessageSegments("user", userSegments, mediaType);
       requestChatScrollToBottom();
 
+      let task: GenerationTaskSummary | undefined;
+      const clamped = clampImageParamsForModel(imageModel, {
+        aspectRatio: imageAspectRatio,
+        imageSize,
+        numberOfImages: imageCount,
+        quality: imageQuality,
+        width: imageWidth,
+        height: imageHeight,
+        midjourneyOptions,
+      });
       try {
-        let task:
-          | Awaited<ReturnType<typeof submitImageTask>>
-          | Awaited<ReturnType<typeof submitVideoTask>>;
         if (isVideo) {
-          const referenceLimit = videoModel.maxReferenceImages ?? 1;
+          const videoInputMode =
+            preferredVideoInputMode ?? (referenceImages.length > 0 ? "reference" : "first-frame");
+          const referenceLimit = getVideoInputReferenceLimit(videoModel, videoInputMode);
           const limitedReferences = referenceImages.slice(0, referenceLimit);
           if (limitedReferences.length < referenceImages.length) {
             toast.info(t("actionBar.videoReferenceImagesTruncated", { count: referenceLimit }));
           }
+          if (videoInputMode === "start-end" && limitedReferences.length < 2)
+            throw new Error(t("actionBar.startEndFramesRequired"));
           task = await submitVideoTask({
             projectId,
             prompt,
             model: videoModel.id,
             aspectRatio: videoAspectRatio,
             duration: videoDuration,
-            videoInputMode: limitedReferences.length > 0 ? "reference" : "first-frame",
-            referenceImages: limitedReferences.length > 0 ? limitedReferences : undefined,
-            resolution: videoResolution,
+            videoInputMode,
+            referenceImages:
+              videoInputMode !== "start-end" && limitedReferences.length > 0
+                ? limitedReferences
+                : undefined,
+            startImage: videoInputMode === "start-end" ? limitedReferences[0] : undefined,
+            endImage: videoInputMode === "start-end" ? limitedReferences[1] : undefined,
+            resolution: getVideoRequestResolution(videoModel, videoResolution),
             moodboardId: moodboardId ?? undefined,
           });
         } else {
-          const clamped = clampImageParamsForModel(imageModel, {
-            aspectRatio: imageAspectRatio,
-            imageSize,
-            numberOfImages: imageCount,
-            quality: imageQuality,
-            width: imageWidth,
-            height: imageHeight,
-            midjourneyOptions,
-          });
           task = await submitImageTask({
             projectId,
             prompt,
@@ -119,22 +137,11 @@ export function useChatDirectGenerationSend({
           });
         }
 
-        const aspectRatio = isVideo ? videoAspectRatio : imageAspectRatio;
+        if (useAgentStore.getState().activeProjectId !== projectId) return true;
+        const aspectRatio = isVideo ? videoAspectRatio : clamped.aspectRatio;
         const model = isVideo ? videoModel : imageModel;
         const name = generateNameFromPrompt(prompt, t("actionBar.imageCardName"));
-        const shapeId = createPlaceholderShape(editor, {
-          taskId: task.id,
-          aspectRatio,
-          modelId: model.id,
-          modelName: model.name,
-          prompt,
-          imageSize,
-          mediaType,
-          name,
-        });
-        bindTask(task, shapeId);
-        requestCanvasSave();
-
+        // The task already exists. Keep its chat card even if canvas rendering fails.
         addMessage("assistant", "", mediaType);
         addGenerationTask({
           taskId: task.id,
@@ -144,8 +151,54 @@ export function useChatDirectGenerationSend({
           aspectRatio,
           name,
         });
+        const geometry =
+          !isVideo && imageModel.supportsCustomDimensions && clamped.width && clamped.height
+            ? normalizeAspectRatio(`${clamped.width}:${clamped.height}`)
+            : aspectRatio;
+        const count = isVideo ? 1 : clamped.numberOfImages;
+        const dimensions = isVideo
+          ? getVideoPlaceholderDimensions(geometry)
+          : getPlaceholderDimensions(geometry);
+        const position = findNonOverlappingPosition(
+          editor,
+          [],
+          dimensions.width,
+          dimensions.height,
+        );
+        for (let outputIndex = 0; outputIndex < count; outputIndex++) {
+          const shapeId = createPlaceholderShape(editor, {
+            taskId: task.id,
+            outputIndex,
+            aspectRatio: geometry,
+            modelId: model.id,
+            modelName: model.name,
+            prompt,
+            imageSize: clamped.imageSize,
+            mediaType,
+            name,
+            quality: clamped.quality,
+            requestedWidth: clamped.width,
+            requestedHeight: clamped.height,
+            midjourneyOptions: clamped.midjourneyOptions,
+            duration: isVideo ? videoDuration : undefined,
+            resolution: isVideo ? videoResolution : undefined,
+            position: {
+              x: position.x + outputIndex * (dimensions.width + 20),
+              y: position.y + dimensions.height / 2,
+              anchorLeft: true,
+            },
+          });
+          bindTask(task, shapeId);
+        }
+        requestCanvasSave();
+
         return true;
       } catch (error) {
+        if (task) {
+          requestCanvasSave();
+          toast.error(t("errors.generationCanvasFailed"));
+          return true; // Accepted tasks must never be resubmitted as a canvas-repair retry.
+        }
         removeMessage(userMessageId);
         console.error("Failed direct generation:", error);
         toast.error(error instanceof Error ? error.message : t("actionBar.generateFailed"));
@@ -175,6 +228,7 @@ export function useChatDirectGenerationSend({
       submitVideoTask,
       t,
       videoAspectRatio,
+      preferredVideoInputMode,
       videoDuration,
       videoModel,
       videoResolution,

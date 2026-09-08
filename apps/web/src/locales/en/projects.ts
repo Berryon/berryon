@@ -3,6 +3,8 @@ export const projects = {
     title: "What are you creating today?",
     description: "Describe your direction, and AI brings it to life on the canvas",
     quickPromptPlaceholder: "A minimal brand hero image...",
+    draftSaveFailed:
+      "Could not save your generation draft. Your input is still here; please retry.",
     untitled: "Untitled",
     untitledBrandCanvas: "Untitled Brand Canvas",
     untitledProject: "Untitled Project",

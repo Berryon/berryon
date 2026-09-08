@@ -99,7 +99,7 @@ export function toDirectGenerationMessages(
   for (const task of tasks) {
     const details = getDirectGenerationDetails(task);
     if (!details) continue;
-    const userPrompt = canvasPrompts.get(task.id)?.trim();
+    const userPrompt = canvasPrompts.get(task.id)?.trim() || details.prompt?.trim();
     const providerPrompt = details.prompt?.trim();
     const mode = task.type === "video_generate" ? "video" : "image";
     const createdAt = Date.parse(task.createdAt);

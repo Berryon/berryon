@@ -51,9 +51,10 @@ function task(overrides: Partial<GenerationTaskSummary> = {}): GenerationTaskSum
 
 test("restores the provider prompt on the direct generation task card", () => {
   const restored = toDirectGenerationMessages([task()]);
-  assert.equal(restored.length, 1);
+  assert.equal(restored.length, 2);
   assert.equal(restored[0]?.mode, "image");
-  assert.deepEqual(restored[0]?.content[0], {
+  assert.deepEqual(restored[0]?.content[0], { type: "text", content: "compiled prompt" });
+  assert.deepEqual(restored[1]?.content[0], {
     type: "generation_task",
     taskId: "11111111-1111-4111-8111-111111111111",
     mediaType: "image",
@@ -131,7 +132,7 @@ test("excludes Agent and non-generation UI tasks and keeps mixed history chronol
   };
   assert.deepEqual(
     mergeProjectActivityMessages([agent], direct).map((message) => message.id),
-    [direct[0]?.id, agent.id],
+    [direct[0]?.id, direct[1]?.id, agent.id],
   );
 });
 

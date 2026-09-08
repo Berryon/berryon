@@ -90,7 +90,7 @@ export async function generateMarketingToolImage({
             ...(referenceImageUrl ? { referenceImages: [referenceImageUrl] } : {}),
           },
         },
-        { headers: await generationCommandHeaders({ requireClearance: true }) },
+        { headers: await generationCommandHeaders() },
       ),
     ),
   );
@@ -118,7 +118,7 @@ export async function runMarketingToolOperation({
   imageUrl: string;
   operation: MarketingToolOperation;
 }) {
-  const headers = await generationCommandHeaders({ requireClearance: true });
+  const headers = await generationCommandHeaders();
   if (operation === "upscale") {
     return requireMarketingToolTask(
       await unwrap(
@@ -192,7 +192,7 @@ export async function runMarketingLayerize(imageUrl: string) {
             toolSlug: "seedream-5-pro-layerize",
           },
         },
-        { headers: await generationCommandHeaders({ requireClearance: true }) },
+        { headers: await generationCommandHeaders() },
       ),
     ),
   );

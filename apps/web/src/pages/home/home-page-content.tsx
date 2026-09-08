@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { MAX_VISIBLE_REFERENCE_STACK_ITEMS } from "@/components/canvas/reference-image-stack";
 import { useCreateProject, useProjects } from "@/hooks/use-projects";
+import { ensureAppGenerationClearance } from "@/lib/generation-command-headers";
 import { createPendingGenerationDraft, type GenerationParams } from "@/lib/generation-params";
 import {
   buildCreativeRecipeGenerationParams,
@@ -19,6 +20,7 @@ import { getCanvasRoute, ROUTES } from "@/lib/routes";
 import { useAIStore } from "@/stores/use-ai-store";
 import { CreativeRecipesSection } from "./creative-recipes-section";
 import { HomePromptPanel } from "./home-prompt-panel";
+import { isHomePromptDimensionsInvalid } from "./home-prompt-panel-utils";
 import { uploadHomeReferenceFile } from "./home-reference-upload";
 import { RecentProjectsSection } from "./recent-projects-section";
 
@@ -51,6 +53,9 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
     enabled: isAuthenticated,
   });
   const createProject = useCreateProject();
+  const submittingRef = useRef(false);
+  const [isPreparing, setIsPreparing] = useState(false);
+  const pendingProjectRef = useRef<string | null>(null);
   const { t } = useTranslation(["projects", "homeCreativeRecipes"]);
   const { currentPrompt, setCurrentPrompt } = useAIStore();
   const marketingIntent = useMemo(() => {
@@ -188,6 +193,17 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
     recipe: HomeCreativeRecipe | null,
     references: HomeReferenceFile[],
   ) => {
+    if (submittingRef.current) return;
+    if (
+      params.mediaMode === "image" &&
+      isHomePromptDimensionsInvalid({
+        supportsCustomDimensions: params.currentModel.supportsCustomDimensions === true,
+        aspectRatio: params.aspectRatio,
+        width: params.width,
+        height: params.height,
+      })
+    )
+      return;
     const recipeInput = recipe
       ? {
           recipeId: recipe.id,
@@ -215,19 +231,30 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
       return;
     }
 
+    submittingRef.current = true;
+    setIsPreparing(true);
     try {
-      const project = await createProject.mutateAsync({
-        name: draft.prompt.slice(0, 50) || t("home.untitled"),
-        description: createProjectDescriptionPreview(draft.prompt),
-        isPublic: false,
-      });
-      savePendingGenerationDraft(project.id, draft);
+      await ensureAppGenerationClearance();
+      const project = pendingProjectRef.current
+        ? { id: pendingProjectRef.current }
+        : await createProject.mutateAsync({
+            name: draft.prompt.slice(0, 50) || t("home.untitled"),
+            description: createProjectDescriptionPreview(draft.prompt),
+            isPublic: false,
+          });
+      pendingProjectRef.current = project.id;
+      if (!savePendingGenerationDraft(project.id, draft)) {
+        throw new Error(t("home.draftSaveFailed"));
+      }
       setCurrentPrompt("");
       setSelectedRecipe(null);
       clearReferenceFiles();
       navigate(getCanvasRoute(project.id));
-    } catch {
-      // Error is handled by the mutation
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("home.createCanvasFailed"));
+    } finally {
+      submittingRef.current = false;
+      setIsPreparing(false);
     }
   };
 
@@ -258,7 +285,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   };
 
   const recentProjects = projectsData?.projects || [];
-  const isCreatingProject = createProject.isPending;
+  const isCreatingProject = isPreparing || createProject.isPending;
   const shouldShowRecentProjects = isAuthenticated && recentProjects.length > 0;
 
   return (

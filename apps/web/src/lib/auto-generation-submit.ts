@@ -1,17 +1,79 @@
+import {
+  buildComposerReferenceContent,
+  serializeComposerDocument,
+} from "@/components/canvas/chat-composer-document";
+import { writeDirectGenerationPreferences } from "@/stores/agent-direct-generation-preferences";
+import { useAgentStore } from "@/stores/use-agent-store";
 import type { PendingGenerationDraft } from "./generation-params";
 
-export async function submitPendingGenerationDraft({
-  draft,
-  handleGenerate,
-  restorePrompt,
-}: {
-  draft: Pick<PendingGenerationDraft, "prompt">;
-  handleGenerate: () => Promise<boolean>;
-  restorePrompt: (prompt: string) => void;
-}): Promise<"submitted" | "restored"> {
-  const submitted = await handleGenerate();
-  if (submitted) return "submitted";
+export function createHomeComposerDocument(
+  draft: PendingGenerationDraft,
+  label: (index: number) => string,
+) {
+  const references = (draft.referenceImages ?? []).map((url, index) => ({
+    id: `home-reference-${index}`,
+    url,
+    uploadedUrl: url,
+    label: label(index + 1),
+    pending: false,
+    uploadState: "ready" as const,
+  }));
+  return serializeComposerDocument({
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          ...buildComposerReferenceContent(references),
+          ...(draft.prompt ? [{ type: "text", text: draft.prompt }] : []),
+        ],
+      },
+    ],
+  });
+}
 
-  restorePrompt(draft.prompt);
-  return "restored";
+export function restoreHomeGenerationPreferences(
+  projectId: string,
+  { params }: PendingGenerationDraft,
+) {
+  useAgentStore.setState({
+    directImageModel: params.currentModel,
+    directVideoModel: params.currentVideoModel,
+    directImageAspectRatio: params.aspectRatio,
+    directImageSize: params.imageSize,
+    directImageCount: params.numberOfImages,
+    directImageQuality: params.quality,
+    directImageWidth: params.width,
+    directImageHeight: params.height,
+    directMidjourneyOptions: params.midjourneyOptions,
+    directVideoAspectRatio: params.videoAspectRatio,
+    directVideoDuration: params.videoDuration,
+    directVideoResolution: params.videoResolution,
+    directVideoInputMode: params.videoInputMode,
+  });
+  useAgentStore
+    .getState()
+    .setChatComposerMode(
+      params.mediaMode === "video" ? "generate-video" : "generate-image",
+      projectId,
+    );
+  writeDirectGenerationPreferences(projectId, {
+    image: {
+      modelId: params.currentModel.id,
+      aspectRatio: params.aspectRatio,
+      imageSize: params.imageSize,
+      numberOfImages: params.numberOfImages,
+      quality: params.quality,
+      width: params.width,
+      height: params.height,
+      midjourneyOptions: params.midjourneyOptions,
+    },
+    video: {
+      modelId: params.currentVideoModel.id,
+      videoAspectRatio: params.videoAspectRatio,
+      videoDuration: params.videoDuration,
+      videoResolution: params.videoResolution,
+      videoInputMode: params.videoInputMode,
+    },
+  });
 }

@@ -108,6 +108,7 @@ export function useGenerationHandlers({
         : currentAspectRatio;
 
     setPrompt("");
+    let submitted = false;
 
     try {
       const orderedUrls =
@@ -151,6 +152,7 @@ export function useGenerationHandlers({
         midjourneyOptions,
       });
 
+      submitted = true;
       for (let i = 0; i < currentNumberOfImages; i++) {
         const position = {
           x: lastPosition.x + i * (placeholderWidth + 20),
@@ -224,6 +226,11 @@ export function useGenerationHandlers({
       editor.selectNone();
       return true;
     } catch (err) {
+      if (submitted) {
+        requestCanvasSave();
+        toast.error(t("errors.generationCanvasFailed"));
+        return true;
+      }
       if (remixDraft) {
         setPrompt((current) =>
           shouldRestoreCanvasRemixPrompt({
@@ -247,6 +254,7 @@ export function useGenerationHandlers({
   };
 
   const handleGenerateVideo = async (): Promise<boolean> => {
+    let submitted = false;
     if (!prompt.trim() || !projectId) return false;
 
     const currentPrompt = prompt.trim();
@@ -315,6 +323,7 @@ export function useGenerationHandlers({
         ...(requestResolution ? { resolution: requestResolution } : {}),
       });
 
+      submitted = true;
       const draftStillExists = reusableDraft ? editor.getShape(reusableDraft.id) : null;
 
       let shapeId: string;
@@ -379,6 +388,11 @@ export function useGenerationHandlers({
       editor.selectNone();
       return true;
     } catch (err) {
+      if (submitted) {
+        requestCanvasSave();
+        toast.error(t("errors.generationCanvasFailed"));
+        return true;
+      }
       console.error("Failed to generate video:", err);
       toast.dismiss();
       toast.error(err instanceof Error ? err.message : t("actionBar.generateVideoFailed"), {

@@ -79,6 +79,7 @@ export interface AgentState {
   directImageHeight: number | undefined;
   directMidjourneyOptions: MidjourneyOptions;
   directVideoAspectRatio: VideoAspectRatio;
+  directVideoInputMode: import("@repo/shared").VideoInputMode | undefined;
   directVideoDuration: number;
   directVideoResolution: VideoResolution | undefined;
   setEditor: (editor: Editor | null) => void;

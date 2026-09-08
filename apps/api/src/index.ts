@@ -169,7 +169,7 @@ const appGenerationClearanceRoutes = [
 
 for (const path of appGenerationClearanceRoutes) {
   baseApp.use(path, bodyLimit({ maxSize: 256 * 1024 }));
-  baseApp.use(path, requireGenerationClearance("app-canary"));
+  baseApp.use(path, requireGenerationClearance("app"));
 }
 
 const marketingGenerationClearanceRoutes = [
