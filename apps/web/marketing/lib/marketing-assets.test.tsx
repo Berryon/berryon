@@ -1,9 +1,21 @@
 import assert from "node:assert/strict";
+import { globSync } from "node:fs";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CdnImage } from "../../src/components/common/cdn-image";
 import { marketingAssetSrcSet, marketingAssets, marketingAssetUrl } from "./marketing-assets";
+
+test("marketing examples are published to R2 instead of shipped in public", () => {
+  const files = globSync("**/*", { cwd: new URL("../../public/", import.meta.url) })
+    .filter((file) => file.includes("/") && !/^(assets|fonts|animations)\//.test(file))
+    .filter((file) => /\.(webp|png|jpe?g|avif|gif|svg|mp4|webm)$/i.test(file));
+  assert.deepEqual(
+    files,
+    [],
+    "Publish marketing media with publish-marketing-assets.ts, verify it, then archive the local files. See the Web AGENTS media checklist.",
+  );
+});
 
 test("published media uses immutable CDN URLs in src and srcset without changing other URLs", () => {
   const src = "/photo-to-illustration/burano-original.webp";
