@@ -1,4 +1,4 @@
-import type { MarketingLocale } from "../lib/i18n";
+import { type MarketingLocale, stripLocaleFromPath } from "../lib/i18n";
 
 export type CartoonStyleSlug = "photo-to-anime" | "photo-to-comic" | "ai-claymation-filter";
 
@@ -664,5 +664,6 @@ export function getCartoonStylePageBySlug(slug: string) {
 }
 
 export function getCartoonStylePageByPathname(pathname: string) {
-  return cartoonStylePages.find((page) => pathname.endsWith(page.route));
+  const route = stripLocaleFromPath(pathname.split(/[?#]/)[0] || "/");
+  return cartoonStylePages.find((page) => page.route === route);
 }
