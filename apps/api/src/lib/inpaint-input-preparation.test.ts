@@ -6,6 +6,7 @@ const storage = vi.hoisted(() => {
   return { read: vi.fn(), upload: vi.fn() };
 });
 vi.mock("./r2", () => ({ readR2Bytes: storage.read, uploadToR2: storage.upload }));
+
 import { prepareInpaintInputs, prepareReferenceImages } from "./inpaint-input-preparation";
 
 it("normalizes WebP and GIF references to real PNGs with stable retry URLs", async () => {

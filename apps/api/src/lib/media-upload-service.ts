@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { MAX_UPLOAD_SIZE, getEffectivePlanTier, getPlanEntitlements } from "@repo/shared";
+import { getEffectivePlanTier, getPlanEntitlements, MAX_UPLOAD_SIZE } from "@repo/shared";
 import { and, eq, sql } from "drizzle-orm";
-import sharp from "sharp";
+import sharp, { type Metadata } from "sharp";
 import { db } from "../db";
 import { aiImages, mediaUploads, user, userStorageUsage } from "../db/schema";
 import type { IR2Service } from "../services/types";
@@ -26,7 +26,7 @@ const imageTypes: Record<string, string> = {
 export async function inspectUploadedImage(bytes: Buffer) {
   if (!bytes.length || bytes.length > MAX_UPLOAD_SIZE)
     throw new MediaUploadError("Image exceeds upload size limit");
-  let metadata: sharp.Metadata;
+  let metadata: Metadata;
   try {
     metadata = await sharp(bytes, { limitInputPixels: 100_000_000 }).metadata();
   } catch {

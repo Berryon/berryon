@@ -4,6 +4,7 @@ vi.mock("../../lib/media-resource-access", async (original) => ({
   assertMediaResourceAccess: vi.fn(async () => undefined),
   readVerifiedImageDimensions: vi.fn(async () => ({ width: 1, height: 1 })),
 }));
+
 /**
  * AI Image Upscale Route Tests
  * POST /api/ai-images/upscale now enqueues a task — so the assertions mirror

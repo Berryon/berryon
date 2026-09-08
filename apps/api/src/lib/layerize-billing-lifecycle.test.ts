@@ -4,9 +4,9 @@ vi.mock("./media-resource-access", async (original) => ({
   assertMediaResourceAccess: vi.fn(async () => undefined),
   readVerifiedImageDimensions: vi.fn(async () => ({ width: 1, height: 1 })),
 }));
+
 import { eq } from "drizzle-orm";
-import { vi } from "vitest";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../db";
 import { creditRecords, generationTasks, user } from "../db/schema";
 import { createTestProject, createTestUser } from "../test/setup";

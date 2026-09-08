@@ -4,6 +4,7 @@ vi.mock("../../lib/media-resource-access", async (original) => ({
   assertMediaResourceAccess: vi.fn(async () => undefined),
   readVerifiedImageDimensions: vi.fn(async () => ({ width: 1, height: 1 })),
 }));
+
 /**
  * AI Image Background Removal Route Tests
  * POST /api/ai-images/remove-background now enqueues a task.

@@ -4,6 +4,7 @@ vi.mock("../../lib/media-resource-access", async (original) => ({
   assertMediaResourceAccess: vi.fn(async () => undefined),
   readVerifiedImageDimensions: vi.fn(async () => ({ width: 1, height: 1 })),
 }));
+
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { Hono } from "hono";

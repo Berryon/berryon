@@ -4,6 +4,7 @@ vi.mock("../../lib/media-resource-access", async (original) => ({
   assertMediaResourceAccess: vi.fn(async () => undefined),
   readVerifiedImageDimensions: vi.fn(async () => ({ width: 1, height: 1 })),
 }));
+
 /**
  * AI Video Edit Route Tests
  * Tests for POST /api/ai-images/edit-video enqueue behavior

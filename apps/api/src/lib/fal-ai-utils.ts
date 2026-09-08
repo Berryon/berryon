@@ -1,5 +1,4 @@
-import { mediaReferenceSchema } from "@repo/shared";
-import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION } from "@repo/shared";
+import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION, mediaReferenceSchema } from "@repo/shared";
 import { EnvHttpProxyAgent, fetch as undiciFetch } from "undici";
 
 const IMAGE_SIZE_PIXELS: Record<string, number> = {
