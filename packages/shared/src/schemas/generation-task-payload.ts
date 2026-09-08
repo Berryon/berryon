@@ -233,8 +233,14 @@ export function extractImageTaskPayload(raw: unknown): TaggedImageTaskPayload {
     const metadata = isPlainObject(raw.metadata)
       ? (raw.metadata as GenerationTaskMetadata)
       : undefined;
+    const inputPreparation =
+      raw.inputPreparation === "media-v1" &&
+      (raw.operation === "generate" || raw.operation === "inpaint" || raw.operation === "decompose")
+        ? "media-v1"
+        : undefined;
     return {
       operation: raw.operation,
+      ...(inputPreparation ? { inputPreparation } : {}),
       ...(metadata ? { metadata } : {}),
       payload: payload as TaggedImageTaskPayload["payload"],
     } as TaggedImageTaskPayload;

@@ -5,6 +5,7 @@ describe("extractImageTaskPayload", () => {
   it("preserves tagged generation metadata", () => {
     const tagged = extractImageTaskPayload({
       operation: "generate",
+      inputPreparation: "media-v1",
       metadata: {
         agent: {
           runId: "00000000-0000-4000-8000-000000000003",
@@ -38,6 +39,7 @@ describe("extractImageTaskPayload", () => {
     if (tagged.operation !== "generate") {
       throw new Error("Expected tagged generate payload");
     }
+    expect(tagged.inputPreparation).toBe("media-v1");
     expect(tagged.metadata?.moodboard?.name).toBe("Editorial Glass");
     expect(tagged.metadata?.moodboard?.appliedReferenceImages).toEqual([
       "https://img.berryon.art/source.png",
