@@ -1,3 +1,4 @@
+import { CdnImage } from "@/components/common/cdn-image";
 import layerizeManifest from "../../../public/seedream-layerize/examples/manifest.json";
 
 export type LayerizeExample = (typeof layerizeManifest)[number];
@@ -43,7 +44,7 @@ export function LayerizeExampleCard({
             className="overflow-hidden rounded-2xl border border-border bg-card"
             style={{ aspectRatio: `${example.sourceWidth} / ${example.sourceHeight}` }}
           >
-            <img
+            <CdnImage
               alt={`${example.title} before AI layer separation`}
               className="h-full w-full object-cover"
               decoding="async"
@@ -81,7 +82,7 @@ export function LayerizeExampleCard({
                   <span className="absolute top-2 left-2 z-10 rounded-full bg-primary px-2 py-0.5 font-bold text-[0.62rem] text-primary-foreground">
                     {String(index + 1).padStart(2, "0")}
                   </span>
-                  <img
+                  <CdnImage
                     alt={`${layer.name}, isolated transparent layer`}
                     className="h-full w-full object-contain p-3 transition duration-500 group-hover:scale-105"
                     decoding="async"
@@ -114,7 +115,7 @@ export function LayerizeExampleCard({
               <span className="absolute top-3 left-3 z-10 rounded-full bg-primary px-2.5 py-1 font-bold text-[0.62rem] text-primary-foreground">
                 {String(example.layerCount).padStart(2, "0")}
               </span>
-              <img
+              <CdnImage
                 alt={`Reconstructed background layer for ${example.title.toLowerCase()}`}
                 className="h-full w-full object-cover"
                 decoding="async"

@@ -17,11 +17,13 @@ import {
   getToolPageGallerySection,
 } from "../../../marketing/data/tool-page-examples";
 import { getLocalizedPath, MARKETING_LOCALES } from "../../../marketing/lib/i18n";
+import { marketingAssetUrl } from "../../../marketing/lib/marketing-assets";
 import { ToolExampleSections } from "./tool-example-sections";
 import { RelatedTools, ToolPageFaq } from "./tool-page-footer";
 import { ToolStandardSections } from "./tool-standard-sections";
 
 function assertRendered(html: string, value: string, message: string) {
+  value = marketingAssetUrl(value);
   const escaped = value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -32,6 +34,7 @@ function assertRendered(html: string, value: string, message: string) {
 }
 
 function assertNotRendered(html: string, value: string, message: string) {
+  value = marketingAssetUrl(value);
   const escaped = value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")

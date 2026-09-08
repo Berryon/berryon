@@ -1,4 +1,5 @@
 import { useLocation } from "react-router";
+import { CdnImage } from "@/components/common/cdn-image";
 import { PublicFooter } from "@/components/layout/public-footer";
 import { PublicHeader } from "@/components/layout/public-header";
 import { Button } from "@/components/ui/button";
@@ -116,7 +117,7 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
         </div>
         <figure className="grid gap-4 border-border border-y py-4 md:grid-cols-[minmax(0,1fr)_13rem]">
           <div className="aspect-3/2 overflow-hidden rounded-2xl border border-border bg-muted">
-            <img
+            <CdnImage
               src={example.src}
               alt={example.alt}
               className="h-full w-full object-cover"

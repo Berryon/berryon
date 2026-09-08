@@ -211,7 +211,7 @@ export function HomeProofCanvas({ locale, tiles }: Props) {
                     setSelectedIndex(index);
                   }}
                 >
-                  <img
+                  <CdnImage
                     className="w-full select-none object-cover"
                     style={{ aspectRatio: tile.aspect }}
                     src={tile.src}
@@ -230,3 +230,5 @@ export function HomeProofCanvas({ locale, tiles }: Props) {
     </div>
   );
 }
+
+import { CdnImage } from "@/components/common/cdn-image";

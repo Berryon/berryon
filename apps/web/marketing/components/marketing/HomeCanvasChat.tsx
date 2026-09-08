@@ -237,10 +237,11 @@ export function HomeCanvasChat({ locale }: Props) {
                                   muted
                                   playsInline
                                   preload="metadata"
-                                  src={message.media.src}
+                                  src={marketingAssetUrl(message.media.src)}
+                                  crossOrigin="anonymous"
                                 />
                               ) : (
-                                <img
+                                <CdnImage
                                   src={message.media.src}
                                   alt={message.media.alt}
                                   className="aspect-4/5 w-full object-cover"
@@ -330,3 +331,6 @@ export function HomeCanvasChat({ locale }: Props) {
     </aside>
   );
 }
+
+import { CdnImage } from "@/components/common/cdn-image";
+import { marketingAssetUrl } from "../../lib/marketing-assets";

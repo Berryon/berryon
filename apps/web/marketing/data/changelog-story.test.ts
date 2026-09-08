@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
 import test from "node:test";
+import { marketingAssets } from "../lib/marketing-assets";
 import { story as releaseStory } from "./changelog-entries/v0-24-0-midjourney-and-seedream";
 import { type EntryModule, loadChangelogEntries } from "./changelog-loader";
 import {
@@ -146,40 +145,20 @@ test("loads rich and legacy changelog modules without changing sort order", () =
   assert.equal(entries[1]?.story, undefined);
 });
 
-function readWebpDimensions(filePath: string): { width: number; height: number } {
-  const buffer = readFileSync(filePath);
-  assert.equal(buffer.toString("ascii", 0, 4), "RIFF");
-  assert.equal(buffer.toString("ascii", 8, 12), "WEBP");
-
-  const chunkType = buffer.toString("ascii", 12, 16);
-  if (chunkType === "VP8X") {
-    return {
-      width: buffer.readUIntLE(24, 3) + 1,
-      height: buffer.readUIntLE(27, 3) + 1,
-    };
-  }
-
-  const marker = buffer.indexOf(Buffer.from([0x9d, 0x01, 0x2a]));
-  assert.notEqual(marker, -1, `Unsupported WebP encoding in ${filePath}`);
-  return {
-    width: buffer.readUInt16LE(marker + 3) & 0x3fff,
-    height: buffer.readUInt16LE(marker + 5) & 0x3fff,
-  };
-}
-
 test("ships every v0.24.0 story asset at its declared dimensions", () => {
-  const publicRoot = path.resolve(import.meta.dirname, "../../public");
-
   for (const assetPath of getStoryAssetPaths(releaseStory)) {
-    const filePath = path.join(publicRoot, assetPath.replace(/^\//, ""));
-    assert.equal(existsSync(filePath), true, `Missing changelog asset: ${assetPath}`);
+    assert.ok(marketingAssets[assetPath]?.bytes > 0, `Unpublished changelog asset: ${assetPath}`);
   }
 
   for (const image of getStoryImages(releaseStory)) {
-    const filePath = path.join(publicRoot, image.src.replace(/^\//, ""));
-    assert.deepEqual(readWebpDimensions(filePath), {
-      width: image.width,
-      height: image.height,
-    });
+    const asset = marketingAssets[image.src];
+    assert.ok(asset);
+    assert.deepEqual(
+      { width: asset.width, height: asset.height },
+      {
+        width: image.width,
+        height: image.height,
+      },
+    );
   }
 });

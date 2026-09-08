@@ -15,7 +15,7 @@ export function createPublicPageMeta({
   imagePath: string;
   title: string;
 }): MetaFunction {
-  const image = `${SITE_URL}${imagePath}`;
+  const image = new URL(marketingAssetUrl(imagePath), SITE_URL).href;
   return ({ location }) => {
     const canonical = getLocalizedCanonical(canonicalPath, location.pathname);
     return [
@@ -54,3 +54,5 @@ export function createMarketingToolPageMeta({
     })(args);
   };
 }
+
+import { marketingAssetUrl } from "../../marketing/lib/marketing-assets";

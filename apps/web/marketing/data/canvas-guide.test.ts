@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import { existsSync, statSync } from "node:fs";
-import { resolve } from "node:path";
 import test from "node:test";
+import { marketingAssets } from "../lib/marketing-assets";
 import { canvasGuide, type GuideImage, REQUIRED_CANVAS_GUIDE_SECTION_IDS } from "./canvas-guide";
 
 test("canvas guide ships the exact five-workflow launch set", () => {
@@ -12,8 +11,6 @@ test("canvas guide ships the exact five-workflow launch set", () => {
 });
 
 test("every guide section is backed by reviewed local evidence", () => {
-  const publicRoot = resolve(import.meta.dirname, "../../public");
-
   for (const section of canvasGuide.sections) {
     const { evidence } = section;
     assert.ok(evidence.operationSummary);
@@ -36,7 +33,7 @@ test("every guide section is backed by reviewed local evidence", () => {
       assert.ok(image.caption);
       assert.ok(image.width > 0);
       assert.ok(image.height > 0);
-      assert.ok(existsSync(resolve(publicRoot, image.src.slice(1))), `missing ${image.src}`);
+      assert.ok(marketingAssets[image.src]?.bytes > 0, `missing ${image.src}`);
     }
   }
 });
@@ -106,7 +103,6 @@ test("product-state screenshots retain enough pixels for the full-width guide an
 });
 
 test("canvas guide serves the largest first-section preview within its route image budget", () => {
-  const publicRoot = resolve(import.meta.dirname, "../../public");
   const generateSection = canvasGuide.sections.find((section) => section.id === "generate");
   assert.ok(generateSection);
 
@@ -136,7 +132,7 @@ test("canvas guide serves the largest first-section preview within its route ima
     const byteBudget = previewBudgets.get(width);
     assert.ok(byteBudget, `unexpected responsive width ${widthDescriptor}`);
     assert.ok(
-      statSync(resolve(publicRoot, src.slice(1))).size <= byteBudget,
+      marketingAssets[src]?.bytes <= byteBudget,
       `${src} exceeds its ${byteBudget}-byte route preview budget`,
     );
     previewBudgets.delete(width);

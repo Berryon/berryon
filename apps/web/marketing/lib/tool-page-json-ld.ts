@@ -1,5 +1,6 @@
 import { getLocalizedModelPages, type MarketingPrompt, type MarketingToolPage } from "../data";
 import { getLocalizedPath, type MarketingLocale } from "./i18n";
+import { marketingAssetUrl } from "./marketing-assets";
 import { getPromptAspectRatio } from "./marketing-tools-api";
 import { createBreadcrumbJsonLd, createFaqJsonLd, getCanonicalUrl, type JsonLd } from "./page-meta";
 import { getLocalizedPromptDetailPath } from "./prompt-routes";
@@ -369,5 +370,5 @@ function getPromptDetailUrl(prompt: MarketingPrompt, locale: MarketingLocale) {
 }
 
 function absoluteAssetUrl(src: string) {
-  return src.startsWith("http://") || src.startsWith("https://") ? src : siteUrl(src);
+  return new URL(marketingAssetUrl(src), siteUrl("/")).href;
 }

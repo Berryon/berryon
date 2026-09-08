@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { CdnImage } from "../../src/components/common/cdn-image";
+import { marketingAssetSrcSet, marketingAssets, marketingAssetUrl } from "./marketing-assets";
+
+test("published media uses immutable CDN URLs in src and srcset without changing other URLs", () => {
+  const src = "/photo-to-illustration/burano-original.webp";
+  const result = "/photo-to-illustration/example-1.webp";
+  const url = marketingAssets[src].url;
+  assert.match(url, /^https:\/\/img\.berryon\.art\/marketing\/seo\/[a-f0-9]{16}\//);
+  assert.equal(marketingAssetUrl(src), url);
+  for (const unchanged of [
+    "/favicon.svg",
+    "/future-image.webp",
+    "blob:test",
+    "data:image/png;base64,AAAA",
+    "https://example.com/photo.webp",
+  ]) {
+    assert.equal(marketingAssetUrl(unchanged), unchanged);
+  }
+  const srcSet = `${src} 640w, ${result} 1280w`;
+  assert.equal(marketingAssetSrcSet(srcSet), `${url} 640w, ${marketingAssetUrl(result)} 1280w`);
+  assert.equal(
+    marketingAssetSrcSet("data:image/png;base64,AAAA 1x"),
+    "data:image/png;base64,AAAA 1x",
+  );
+  const html = renderToStaticMarkup(createElement(CdnImage, { src, srcSet, alt: "Artwork" }));
+  assert.ok(html.includes(`src="${url}"`));
+  assert.ok(html.includes(`srcSet="${marketingAssetSrcSet(srcSet)}"`));
+  assert.ok(html.includes('crossorigin="anonymous"'));
+});

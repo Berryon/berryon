@@ -76,6 +76,7 @@ export interface UploadOptions {
   data: Buffer;
   contentType: string;
   metadata?: Record<string, string>;
+  cacheControl?: string;
   onlyIfAbsent?: boolean;
 }
 
@@ -103,6 +104,7 @@ export async function uploadToR2(options: UploadOptions): Promise<UploadResult> 
     Body: options.data,
     ContentType: options.contentType,
     Metadata: options.metadata,
+    CacheControl: options.cacheControl,
     ...(options.onlyIfAbsent ? { IfNoneMatch: "*" } : {}),
   });
 

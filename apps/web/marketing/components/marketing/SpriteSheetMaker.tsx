@@ -18,6 +18,7 @@ import {
   type SpriteSheetOptions,
 } from "../../lib/browser-image-tools";
 import { formatImageToolBytes } from "../../lib/image-tools";
+import { marketingAssetUrl } from "../../lib/marketing-assets";
 import { BrowserImageToolOutputGrid } from "./BrowserImageToolOutputGrid";
 import { cx, FOCUS_RING, SOFT_BUTTON } from "./image-tools-ui";
 
@@ -109,7 +110,7 @@ export function SpriteSheetMaker({ page }: { page: BrowserImageToolPage }) {
     try {
       const files = await Promise.all(
         EXAMPLE_FRAMES.map(async (src, index) => {
-          const response = await fetch(src);
+          const response = await fetch(marketingAssetUrl(src));
           if (!response.ok) throw new Error("EXAMPLE_LOAD_FAILED");
           return new File([await response.blob()], `raccoon-frame-${index + 1}.webp`, {
             type: "image/webp",
