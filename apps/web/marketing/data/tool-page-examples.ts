@@ -1,6 +1,6 @@
 import type { MarketingLocale } from "../lib/i18n";
-import { risographExampleSection } from "./tool-page-risograph-examples";
 import { cyanotypeExampleSection } from "./tool-page-cyanotype-examples";
+import { risographExampleSection } from "./tool-page-risograph-examples";
 
 type LocalizedText = {
   en: string;

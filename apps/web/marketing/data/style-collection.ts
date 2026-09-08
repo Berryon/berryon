@@ -61,6 +61,8 @@ export const styleCollectionCopy = {
 export const styleCollection = [
   {
     id: "anime",
+    beforeSrc: "/style-collection/anime-before.webp",
+    afterSrc: "/style-collection/anime-after.webp",
     route: "/photo-to-anime",
     position: "53% 50%",
     photographer: "Karsten Winegeart",
@@ -74,6 +76,8 @@ export const styleCollection = [
   },
   {
     id: "clay",
+    beforeSrc: "/style-collection/clay-before.webp",
+    afterSrc: "/style-collection/clay-after.webp",
     route: "/ai-claymation-filter",
     position: "70% 50%",
     photographer: "Wolfgang Weiser",
@@ -87,6 +91,8 @@ export const styleCollection = [
   },
   {
     id: "collage",
+    beforeSrc: "/style-collection/collage-before.webp",
+    afterSrc: "/style-collection/collage-after.webp",
     route: "/cut-paper-collage-maker",
     position: "43% 50%",
     photographer: "Jez Timms",
@@ -100,6 +106,8 @@ export const styleCollection = [
   },
   {
     id: "vintage",
+    beforeSrc: "/style-collection/vintage-before.webp",
+    afterSrc: "/style-collection/vintage-after.webp",
     route: "/ai-vintage-poster-maker",
     position: "50% 50%",
     photographer: "Saber Bakhtiari",
@@ -113,6 +121,8 @@ export const styleCollection = [
   },
   {
     id: "comic",
+    beforeSrc: "/style-collection/comic-before.webp",
+    afterSrc: "/style-collection/comic-after.webp",
     route: "/photo-to-comic",
     position: "27% 50%",
     photographer: "Justin Snyder Photo",
@@ -126,6 +136,8 @@ export const styleCollection = [
   },
   {
     id: "scribble",
+    beforeSrc: "/style-collection/scribble-before.webp",
+    afterSrc: "/style-collection/scribble-after.webp",
     route: "/clumsy-scribble-generator",
     position: "50% 55%",
     photographer: "Erica Marsland Huynh",
@@ -135,6 +147,32 @@ export const styleCollection = [
       "zh-CN": ["笨拙涂鸦", "猫还是那只猫，画工就不一定了。"],
       ja: ["へたうま落書き", "同じ不機嫌な猫を、わざと不器用な線で。"],
       ko: ["서툰 낙서", "심통 난 고양이는 그대로, 그림 솜씨는 엉뚱하게."],
+    },
+  },
+  {
+    id: "risograph",
+    route: "/ai-risograph-generator",
+    beforeSrc: "/risograph/watermelon-original.webp",
+    afterSrc: "/risograph/watermelon-after.webp",
+    position: "50% 50%",
+    copy: {
+      en: ["Risograph print", "Watermelon, fluorescent inks, and playful overprints."],
+      "zh-CN": ["荧光孔版印刷", "把西瓜的清甜，印成荧光专色与错位叠印。"],
+      ja: ["リソグラフ印刷", "スイカを、蛍光インクと重ね刷りで鮮やかに。"],
+      ko: ["리소그래프 인쇄", "수박을 형광 잉크와 어긋난 겹침으로 새롭게."],
+    },
+  },
+  {
+    id: "cyanotype",
+    route: "/ai-cyanotype-generator",
+    beforeSrc: "/cyanotype/lace-original.webp",
+    afterSrc: "/cyanotype/lace-after.webp",
+    position: "50% 50%",
+    copy: {
+      en: ["Cyanotype", "Lace and window light, preserved in Prussian blue."],
+      "zh-CN": ["蓝晒印相", "把蕾丝与窗光，留在普鲁士蓝的纸面上。"],
+      ja: ["サイアノタイプ", "レースと窓の光を、プルシアンブルーの紙に。"],
+      ko: ["시아노타입", "레이스와 창가의 빛을 프러시안 블루 종이에 담아요."],
     },
   },
 ] as const;
