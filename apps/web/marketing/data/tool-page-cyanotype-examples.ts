@@ -125,7 +125,8 @@ export const cyanotypeExampleSection = {
       },
       note: {
         en: "Eucalyptus, wildflowers, rosemary, clover, and daisy keep their herbarium placement while each stem prints as a white silhouette on handmade paper.",
-        "zh-CN": "尤加利、野花、迷迭香、三叶草和雏菊的标本位置都被保留，每根茎叶则以白色剪影印在手工纸上。",
+        "zh-CN":
+          "尤加利、野花、迷迭香、三叶草和雏菊的标本位置都被保留，每根茎叶则以白色剪影印在手工纸上。",
         ja: "ユーカリ、野花、ローズマリー、クローバー、デイジーの標本配置を保ち、各茎を手漉き紙上の白いシルエットとして焼き付けます。",
         ko: "유칼립투스, 들꽃, 로즈메리, 클로버, 데이지의 표본 배치는 유지하고 각 줄기를 수제지 위의 흰 실루엣으로 인화합니다.",
       },

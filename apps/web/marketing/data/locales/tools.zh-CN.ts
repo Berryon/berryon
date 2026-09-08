@@ -230,8 +230,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
   },
   "ai-cyanotype-generator": {
     title: "AI 蓝晒生成器",
-    description:
-      "上传一张照片，把它转成普鲁士蓝、纸纹和紫外晒印层次构成的氰版摄影（蓝晒）光影图。",
+    description: "上传一张照片，把它转成普鲁士蓝、纸纹和紫外晒印层次构成的氰版摄影（蓝晒）光影图。",
     primaryKeyword: "蓝晒生成器",
     faqs: [
       {
@@ -260,8 +259,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     ],
     seo: {
       title: "AI 蓝晒生成器 – 照片转氰版摄影风格 | Berryon",
-      description:
-        "上传照片，用普鲁士蓝、纸纹和剪影层次生成蓝晒光影图，视觉语言不同于复古海报。",
+      description: "上传照片，用普鲁士蓝、纸纹和剪影层次生成蓝晒光影图，视觉语言不同于复古海报。",
     },
   },
   "cut-paper-collage-maker": {
