@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../lib/i18n";
+import { getPhotoArtSections } from "./photo-art-tools";
 import { localizedCyanotypeSections } from "./tool-page-cyanotype-sections";
 
 type StandardSectionItem = {
@@ -251,8 +252,8 @@ const enSections: Record<string, ToolPageStandardSections> = {
     ],
     steps: [
       {
-        title: "Replace the character brief",
-        body: "Describe one original character with fixed identity, clothing, accessory, proportion, and color details.",
+        title: "Upload your character reference",
+        body: "Choose a clear image showing the character's face, clothing, accessories, proportions, and colors. No prompt editing is needed on this page.",
       },
       {
         title: "Generate one complete sheet",
@@ -667,6 +668,8 @@ export function getToolPageStandardSections(
   slug: string,
   locale: MarketingLocale,
 ): ToolPageStandardSections {
+  const photoArtSections = getPhotoArtSections(slug, locale);
+  if (photoArtSections) return photoArtSections;
   if (slug === "ai-vintage-poster-maker") return localizedVintagePosterSections[locale];
   if (slug === "ai-risograph-generator") return localizedRisographSections[locale];
   if (slug === "ai-cyanotype-generator") return localizedCyanotypeSections[locale];

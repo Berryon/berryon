@@ -26,17 +26,31 @@ export function ImageComparisonSlider({
 
   if (!hydrated) {
     return (
-      <figure className={`overflow-hidden rounded-xl bg-card ${className}`} data-testid={testId}>
-        <div className="grid grid-cols-2 gap-px bg-border" data-testid="image-comparison-fallback">
+      <figure
+        className={`overflow-hidden rounded-xl bg-card ${className}`}
+        style={{ aspectRatio }}
+        data-testid={testId}
+      >
+        <div
+          className="grid h-full grid-cols-2 gap-px bg-border"
+          data-testid="image-comparison-fallback"
+        >
           {[
             { image: before, label: beforeLabel },
             { image: after, label: afterLabel },
           ].map(({ image, label }, index) => (
-            <figure className="min-w-0 bg-card" key={index === 0 ? "before" : "after"}>
-              <div className="overflow-hidden" style={{ aspectRatio }}>
-                <CdnImage {...image} alt={image.alt ?? ""} className="h-full w-full object-cover" />
+            <figure
+              className="relative min-h-0 min-w-0 bg-card"
+              key={index === 0 ? "before" : "after"}
+            >
+              <div className="h-full overflow-hidden">
+                <CdnImage
+                  {...image}
+                  alt={image.alt ?? ""}
+                  className="h-full w-full object-contain"
+                />
               </div>
-              <figcaption className="px-3 py-2 font-bold text-[0.68rem] text-muted-foreground">
+              <figcaption className="absolute inset-x-0 bottom-0 bg-background/80 px-3 py-2 font-bold text-[0.68rem] text-muted-foreground">
                 {label}
               </figcaption>
             </figure>

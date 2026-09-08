@@ -74,6 +74,16 @@ export const homeToolsCopy = {
         body: "Reduce a photo to a few paper shapes, a restrained palette, and generous negative space.",
       },
       {
+        label: "Photo to Illustration",
+        href: "/photo-to-illustration",
+        body: "Redraw a photo with hand-painted gouache shapes, pencil accents, and storybook texture.",
+      },
+      {
+        label: "Photo to Oil Painting",
+        href: "/photo-to-oil-painting",
+        body: "Turn portraits, pets, and still lifes into digital paintings with visible brushwork.",
+      },
+      {
         label: "Free Image Tools",
         href: "/image-tools",
         body: "Crop, convert, compress, and split files locally before they enter the creative canvas.",
@@ -124,6 +134,16 @@ export const homeToolsCopy = {
         label: "极简解构拼贴生成器",
         href: "/cut-paper-collage-maker",
         body: "把照片提炼成少量纸片形状、克制配色和大片留白。",
+      },
+      {
+        label: "照片转插画",
+        href: "/photo-to-illustration",
+        body: "用水粉色块、彩铅笔触和故事书质感，重新画出你的照片。",
+      },
+      {
+        label: "照片转油画",
+        href: "/photo-to-oil-painting",
+        body: "把人像、宠物和静物转成看得见画笔痕迹的数字油画。",
       },
       {
         label: "免费图片工具",
@@ -178,6 +198,16 @@ export const homeToolsCopy = {
         body: "写真を少数の紙形、控えめな配色、大きな余白へと削ぎ落とします。",
       },
       {
+        label: "写真をイラストに",
+        href: "/photo-to-illustration",
+        body: "ガッシュの色面、色鉛筆の線、絵本の質感で写真を描き直します。",
+      },
+      {
+        label: "写真を油絵に",
+        href: "/photo-to-oil-painting",
+        body: "人物、ペット、静物を、筆のタッチが見えるデジタル油絵に。",
+      },
+      {
         label: "無料画像ツール",
         href: "/image-tools",
         body: "クリエイティブキャンバスに入る前に、切り抜き、変換、圧縮、分割をローカルで処理します。",
@@ -228,6 +258,16 @@ export const homeToolsCopy = {
         label: "컷 페이퍼 콜라주",
         href: "/cut-paper-collage-maker",
         body: "사진을 몇 개의 종이 모양, 절제된 색상, 넓은 여백으로 단순화합니다.",
+      },
+      {
+        label: "사진을 일러스트로",
+        href: "/photo-to-illustration",
+        body: "과슈 색면과 색연필 디테일, 동화책 질감으로 사진을 다시 그려요.",
+      },
+      {
+        label: "사진을 유화로",
+        href: "/photo-to-oil-painting",
+        body: "인물, 반려동물, 정물을 붓 자국이 보이는 디지털 유화로 바꿔요.",
       },
       {
         label: "무료 이미지 도구",

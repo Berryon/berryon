@@ -12,6 +12,7 @@ import {
 import { getInternalToolPrompts } from "../../../marketing/data/internal-tool-prompts";
 import { componentCopy } from "../../../marketing/data/locales/components";
 import { getLogoStylePrompts } from "../../../marketing/data/logo-styles";
+import { photoArtSlugs } from "../../../marketing/data/photo-art-tools";
 import { styleCollection } from "../../../marketing/data/style-collection";
 import {
   getToolPageExampleSection,
@@ -34,16 +35,19 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
   if (page.slug === "ai-logo-generator") prompts = getLogoStylePrompts();
   else if (internalPrompts.length) prompts = internalPrompts;
   const hasSeparateHero =
+    photoArtSlugs.some((slug) => slug === page.slug) ||
     page.slug === "ai-character-sheet-generator" ||
     page.slug === "ai-vintage-poster-maker" ||
     page.slug === "ai-risograph-generator" ||
     page.slug === "ai-cyanotype-generator" ||
     page.slug === "cut-paper-collage-maker";
+  const usesUploadInstructions =
+    page.slug === "ai-character-sheet-generator" || internalPrompts.length > 0;
   const jsonLd = createToolPageJsonLd({
     locale,
     page,
-    prompts: page.slug === "ai-logo-generator" || internalPrompts.length ? [] : prompts,
-    structuredDataMode: internalPrompts.length ? "operation" : "prompt",
+    prompts: page.slug === "ai-logo-generator" || usesUploadInstructions ? [] : prompts,
+    structuredDataMode: usesUploadInstructions ? "operation" : "prompt",
     usesInlineToolRunner: true,
   });
   return (
@@ -133,6 +137,8 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
     );
   }
   const printHeroTestId: Record<string, string> = {
+    "photo-to-illustration": "illustration-hero",
+    "photo-to-oil-painting": "oil-painting-hero",
     "ai-vintage-poster-maker": "vintage-poster-hero",
     "ai-risograph-generator": "risograph-hero",
     "ai-cyanotype-generator": "cyanotype-hero",
@@ -153,7 +159,7 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
             beforeLabel={section.beforeLabel}
             afterLabel={section.afterLabel}
             ariaLabel={`${page.title}: ${section.beforeLabel} to ${section.afterLabel}`}
-            aspectRatio="4 / 3"
+            aspectRatio={photoArtSlugs.some((slug) => slug === page.slug) ? "3 / 2" : "4 / 3"}
             className="border border-border"
           />
         </div>

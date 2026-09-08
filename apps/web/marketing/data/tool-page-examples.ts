@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../lib/i18n";
+import { getPhotoArtExamples } from "./photo-art-tools";
 import { cyanotypeExampleSection } from "./tool-page-cyanotype-examples";
 import { risographExampleSection } from "./tool-page-risograph-examples";
 
@@ -42,6 +43,7 @@ type RawGallerySection = {
 };
 
 export type ToolPageExample = {
+  aspectRatio?: string;
   afterAlt: string;
   afterSrc: string;
   beforeAlt: string;
@@ -642,7 +644,12 @@ const gallerySections: Record<string, RawGallerySection> = {
   },
 };
 
-export function getToolPageExampleSection(slug: string, locale: MarketingLocale) {
+export function getToolPageExampleSection(
+  slug: string,
+  locale: MarketingLocale,
+): ToolPageExampleSection | null {
+  const photoArtExamples = getPhotoArtExamples(slug, locale);
+  if (photoArtExamples) return photoArtExamples;
   const section = sections[slug];
   if (!section) return null;
 

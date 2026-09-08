@@ -1,6 +1,28 @@
+import { photoArtSlugs } from "./photo-art-tools";
 import { type MarketingPrompt, promptSchema } from "./schemas";
 
 const rawInternalToolPrompts = {
+  ...Object.fromEntries(
+    photoArtSlugs.map((slug) => [
+      slug,
+      [
+        {
+          slug,
+          title: slug,
+          description: "Transform your photo into a painted image.",
+          mediaType: "image",
+          category: ["ad-creative"],
+          recommendedModel: "gpt-image-2",
+          compatibleModels: ["gpt-image-2"],
+          thumbnail: `/${slug}/example-1.webp`,
+          prompt: "",
+          suggestedParams: { aspectRatio: "auto", outputs: 1 },
+          aspectRatio: "3 / 2",
+          featured: false,
+        } satisfies MarketingPrompt,
+      ],
+    ]),
+  ),
   "ai-watermark-remover": [
     {
       slug: "automatic-watermark-cleanup",
@@ -134,6 +156,7 @@ const rawInternalToolPrompts = {
 } satisfies Record<string, MarketingPrompt[]>;
 
 const fixedStyleToolSlugs = new Set([
+  ...photoArtSlugs,
   "ai-vintage-poster-maker",
   "ai-risograph-generator",
   "ai-cyanotype-generator",

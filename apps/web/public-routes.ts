@@ -3,6 +3,16 @@ import { browserImageToolPages } from "./marketing/data/browser-image-tools";
 export const LOCALIZED_PUBLIC_LOCALES = ["zh-CN", "ja", "ko"] as const;
 
 export const publicRouteEntries = [
+  {
+    id: "photo-to-illustration",
+    path: "photo-to-illustration",
+    module: "pages/public/photo-to-illustration.tsx",
+  },
+  {
+    id: "photo-to-oil-painting",
+    path: "photo-to-oil-painting",
+    module: "pages/public/photo-to-oil-painting.tsx",
+  },
   { id: "home", path: "", module: "pages/public/home.tsx" },
   { id: "styles", path: "styles", module: "pages/public/styles.tsx" },
   {

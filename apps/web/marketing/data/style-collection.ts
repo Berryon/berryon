@@ -60,6 +60,32 @@ export const styleCollectionCopy = {
 // Photography credits, license and generation provenance: docs/marketing/style-collection-assets.md.
 export const styleCollection = [
   {
+    id: "illustration",
+    route: "/photo-to-illustration",
+    beforeSrc: "/cut-paper-collage/alpine-original.webp",
+    afterSrc: "/photo-to-illustration/example-4.webp",
+    position: "50% 50%",
+    copy: {
+      en: ["Storybook illustration", "Mountains, a quiet lake, and painted color shapes."],
+      "zh-CN": ["故事书插画", "把群山与湖水，画成一页彩色故事。"],
+      ja: ["絵本イラスト", "山と湖を、色鮮やかな物語の一場面に。"],
+      ko: ["동화책 일러스트", "산과 호수를 색색의 이야기 한 장면으로."],
+    },
+  },
+  {
+    id: "oil-painting",
+    route: "/photo-to-oil-painting",
+    beforeSrc: "/cut-paper-collage/coast-original.webp",
+    afterSrc: "/photo-to-oil-painting/example-2.webp",
+    position: "50% 50%",
+    copy: {
+      en: ["Oil painting", "A coastal portrait, rich pigments, and visible brushstrokes."],
+      "zh-CN": ["油画笔触", "用厚涂与笔触，留住海风中的人像。"],
+      ja: ["油絵の筆使い", "海辺の肖像を、豊かな絵の具と筆の跡に。"],
+      ko: ["유화 붓 자국", "해변의 인물을 풍부한 물감과 붓질로 담아요."],
+    },
+  },
+  {
     id: "anime",
     beforeSrc: "/style-collection/anime-before.webp",
     afterSrc: "/style-collection/anime-after.webp",

@@ -36,7 +36,12 @@ test("comparison renders both labelled images without JavaScript and retains eac
     assert.equal((html.match(/<figcaption\b/g) ?? []).length, 2);
     assert.ok(html.includes("Before") && html.includes("After"));
     assert.ok(html.includes("Original source") && html.includes("Generated result"));
-    assert.equal(html.split(`aspect-ratio:${aspectRatio ?? "1 / 1"}`).length - 1, 2);
+    assert.equal(html.split(`aspect-ratio:${aspectRatio ?? "1 / 1"}`).length - 1, 1);
+    assert.match(
+      html,
+      new RegExp(`<figure[^>]*style="aspect-ratio:${aspectRatio ?? "1 / 1"}"`),
+      "reserve the hydrated slider height on the outer frame",
+    );
     assert.ok(!html.includes('type="range"'), "do not show an inert control before hydration");
   }
 });

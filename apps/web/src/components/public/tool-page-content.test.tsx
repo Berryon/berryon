@@ -104,8 +104,16 @@ test("SSR preserves every localized tool-page section asset, caption, item, FAQ,
       }
 
       const standardSections = getToolPageStandardSections(page.slug, locale);
-      for (const value of Object.values(toolPageSectionsCopy[locale])) {
-        assertRendered(html, value, `${locale}/${page.slug} missing standard copy: ${value}`);
+      const standardCopy = toolPageSectionsCopy[locale];
+      for (const [section, values] of [
+        ["useCases", [standardCopy.useCases, standardCopy.useCasesTitle]],
+        ["steps", [standardCopy.steps, standardCopy.stepsTitle]],
+        ["limits", [standardCopy.limits, standardCopy.limitsTitle]],
+      ] as const) {
+        for (const value of values) {
+          const check = standardSections[section].length ? assertRendered : assertNotRendered;
+          check(html, value, `${locale}/${page.slug} incorrect ${section} copy: ${value}`);
+        }
       }
       for (const item of [
         ...standardSections.useCases,

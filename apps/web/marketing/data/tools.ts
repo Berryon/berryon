@@ -2,9 +2,11 @@ import { DEFAULT_LOCALE, type MarketingLocale } from "../lib/i18n";
 import { jaToolPageCopy } from "./locales/tools.ja";
 import { koToolPageCopy } from "./locales/tools.ko";
 import { zhToolPageCopy } from "./locales/tools.zh-CN";
+import { getPhotoArtPage, photoArtSlugs } from "./photo-art-tools";
 import { toolPageSchema } from "./schemas";
 
 export const inlineMarketingToolSlugs = [
+  ...photoArtSlugs,
   "ai-watermark-remover",
   "ai-logo-generator",
   "ai-character-sheet-generator",
@@ -19,6 +21,7 @@ export type InlineMarketingToolSlug = (typeof inlineMarketingToolSlugs)[number];
 const inlineMarketingToolSlugSet = new Set<string>(inlineMarketingToolSlugs);
 
 const rawToolPages = [
+  ...photoArtSlugs.map((slug) => getPhotoArtPage(slug, "en")),
   {
     slug: "ai-background-remover",
     route: "/ai-background-remover",
@@ -171,17 +174,17 @@ const rawToolPages = [
       {
         question: "Can I create a character turnaround with AI?",
         answer:
-          "Yes. Upload your character, edit the prepared brief, and generate a turnaround sheet on this page. Review face, clothing, accessories, scale, and proportions across every panel before using it as a production reference.",
+          "Yes. Upload your character reference and generate a turnaround sheet on this page. No prompt editing is needed. Review face, clothing, accessories, scale, and proportions across every panel before using it as a production reference.",
       },
       {
         question: "How do I keep the character consistent across every view?",
         answer:
-          "Describe fixed identity cues instead of changing poses and outfits independently. Keep the same face, hairstyle, proportions, clothing construction, accessories, and palette in the prompt, then regenerate when any panel drifts.",
+          "Upload a clear reference showing the face, hairstyle, proportions, clothing, accessories, and palette. The tool uses one prepared multi-view direction. Inspect every panel and regenerate if identity or details drift.",
       },
       {
         question: "Can I make a character reference sheet from an existing image?",
         answer:
-          "Yes. Upload an image you own or have permission to use, keep the prepared multi-view prompt, and generate the first sheet directly on this page.",
+          "Yes. Upload an image you own or have permission to use, sign in, review the credit estimate, and generate the first sheet directly on this page.",
       },
       {
         question: "Is the generated sheet ready for animation or 3D modeling?",
@@ -192,7 +195,7 @@ const rawToolPages = [
     seo: {
       title: "AI Character Sheet Generator & Turnaround Maker | Berryon",
       description:
-        "Generate a consistent AI character sheet with front, side, back, expression, and palette views. Edit the prepared prompt and continue in Berryon.",
+        "Upload a character reference and generate front, side, back, expression, and palette views on one AI character sheet. Sign-in and credits required.",
       canonicalPath: "/ai-character-sheet-generator",
     },
   },
@@ -425,6 +428,8 @@ export function getLocalizedToolPages(locale: MarketingLocale = DEFAULT_LOCALE) 
   }
 
   return toolPages.map((page) => {
+    const photoArtPage = getPhotoArtPage(page.slug, locale);
+    if (photoArtPage) return photoArtPage;
     const copy = localizedToolPageCopy[locale][page.slug];
     return copy
       ? toolPageSchema.parse({

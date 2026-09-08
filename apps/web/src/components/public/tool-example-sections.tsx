@@ -150,7 +150,7 @@ export function ToolExampleSections({
                     }}
                     afterLabel={section.afterLabel}
                     ariaLabel={`Compare before and after: ${example.title}`}
-                    aspectRatio="4 / 3"
+                    aspectRatio={example.aspectRatio ?? "4 / 3"}
                     beforeLabel={section.beforeLabel}
                     before={{
                       alt: example.beforeAlt,

@@ -15,29 +15,31 @@ export function ToolStandardSections({
 
   return (
     <>
-      <section className="py-16" data-testid="tool-standard-sections" id="examples">
-        <div className="mx-auto grid w-full max-w-352 gap-8 px-4 md:px-6 lg:grid-cols-[0.7fr_1.3fr]">
-          <div>
-            <span className="inline-flex items-center rounded-md border border-border bg-muted px-2.5 py-1 font-medium text-muted-foreground text-xs">
-              {copy.useCases}
-            </span>
-            <h2 className="mt-5 font-serif text-4xl leading-none tracking-normal md:text-5xl">
-              {copy.useCasesTitle}
-            </h2>
+      {sections.useCases.length ? (
+        <section className="py-16" data-testid="tool-standard-sections" id="examples">
+          <div className="mx-auto grid w-full max-w-352 gap-8 px-4 md:px-6 lg:grid-cols-[0.7fr_1.3fr]">
+            <div>
+              <span className="inline-flex items-center rounded-md border border-border bg-muted px-2.5 py-1 font-medium text-muted-foreground text-xs">
+                {copy.useCases}
+              </span>
+              <h2 className="mt-5 font-serif text-4xl leading-none tracking-normal md:text-5xl">
+                {copy.useCasesTitle}
+              </h2>
+            </div>
+            <div className="grid border-border/75 border-t md:grid-cols-3">
+              {sections.useCases.map((item) => (
+                <article
+                  className="border-border/75 border-b py-5 md:px-5 md:not-last:border-r"
+                  key={item.title}
+                >
+                  <h3 className="font-medium text-sm leading-6">{item.title}</h3>
+                  <p className="mt-3 text-muted-foreground text-sm leading-6">{item.body}</p>
+                </article>
+              ))}
+            </div>
           </div>
-          <div className="grid border-border/75 border-t md:grid-cols-3">
-            {sections.useCases.map((item) => (
-              <article
-                className="border-border/75 border-b py-5 md:px-5 md:not-last:border-r"
-                key={item.title}
-              >
-                <h3 className="font-medium text-sm leading-6">{item.title}</h3>
-                <p className="mt-3 text-muted-foreground text-sm leading-6">{item.body}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       <section className="mx-auto grid w-full max-w-352 gap-8 px-4 py-16 md:px-6 lg:grid-cols-[0.7fr_1.3fr]">
         <div>
@@ -64,29 +66,31 @@ export function ToolStandardSections({
         </div>
       </section>
 
-      <section className="py-16" data-testid="tool-result-boundaries">
-        <div className="mx-auto grid w-full max-w-352 gap-8 px-4 md:px-6 lg:grid-cols-[0.7fr_1.3fr]">
-          <div>
-            <span className="inline-flex items-center rounded-md border border-border bg-muted px-2.5 py-1 font-medium text-muted-foreground text-xs">
-              {copy.limits}
-            </span>
-            <h2 className="mt-5 font-serif text-4xl leading-none tracking-normal md:text-5xl">
-              {copy.limitsTitle}
-            </h2>
+      {sections.limits.length ? (
+        <section className="py-16" data-testid="tool-result-boundaries">
+          <div className="mx-auto grid w-full max-w-352 gap-8 px-4 md:px-6 lg:grid-cols-[0.7fr_1.3fr]">
+            <div>
+              <span className="inline-flex items-center rounded-md border border-border bg-muted px-2.5 py-1 font-medium text-muted-foreground text-xs">
+                {copy.limits}
+              </span>
+              <h2 className="mt-5 font-serif text-4xl leading-none tracking-normal md:text-5xl">
+                {copy.limitsTitle}
+              </h2>
+            </div>
+            <div className="grid border-border/75 border-t md:grid-cols-3">
+              {sections.limits.map((item) => (
+                <article
+                  className="border-border/75 border-b py-5 md:px-5 md:not-last:border-r"
+                  key={item.title}
+                >
+                  <h3 className="font-medium text-sm leading-6">{item.title}</h3>
+                  <p className="mt-3 text-muted-foreground text-sm leading-6">{item.body}</p>
+                </article>
+              ))}
+            </div>
           </div>
-          <div className="grid border-border/75 border-t md:grid-cols-3">
-            {sections.limits.map((item) => (
-              <article
-                className="border-border/75 border-b py-5 md:px-5 md:not-last:border-r"
-                key={item.title}
-              >
-                <h3 className="font-medium text-sm leading-6">{item.title}</h3>
-                <p className="mt-3 text-muted-foreground text-sm leading-6">{item.body}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
     </>
   );
 }

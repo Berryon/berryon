@@ -36,6 +36,20 @@ const claymationPrompt =
   "Transform the uploaded photo into an unmistakably handmade stop-motion clay puppet or miniature scene, not a realistic photograph with clay texture. Preserve the subject, recognizable identity or species, pose, camera angle, composition, and environment, but simplify everything into chunky hand-sculpted forms. Use clearly modeled clay planes, thick individually shaped hair, fur, petals, leaves, and fabric where relevant, rounded joint construction, visible fingerprints, thumb dents, tool marks, seams, slightly irregular edges, a small tabletop set, practical stop-motion lighting, and shallow depth of field. Use matte plasticine only. Keep people mature and subjects recognizable. Do not use photoreal skin, fur, petals, or fabric, glossy plastic, generic 3D CGI, anime, chibi, or an imitation of a named character or studio. Do not add text, logos, watermarks, borders, or extra objects.";
 
 const internalToolPrompts = {
+  "photo-to-illustration": {
+    aspectRatio: "auto",
+    model: "gpt-image-2",
+    promptSlug: "photo-to-illustration",
+    prompt:
+      "Transform the uploaded photo into a hand-painted editorial storybook illustration. Preserve the complete source composition, camera angle, recognizable subject identity, age, pose, clothing, objects, framing and aspect ratio. Use opaque gouache color shapes, delicate colored-pencil accents, tactile paper grain, confident simplified forms and restrained colors sampled from the source. Clearly illustrated, not a photograph with a filter. Do not use anime, chibi, comic halftone, 3D, added objects, invented text, signatures, frames or a before-and-after layout. Output only the illustrated image.",
+  },
+  "photo-to-oil-painting": {
+    aspectRatio: "auto",
+    model: "gpt-image-2",
+    promptSlug: "photo-to-oil-painting",
+    prompt:
+      "Transform the uploaded photo into a hand-painted oil painting on linen. Preserve the complete source composition, camera angle, recognizable subject identity, age, proportions, pose, clothing, objects, lighting, framing and aspect ratio. Use visible directional brushstrokes, painterly edges, thick impasto highlights, thin glazed shadows and natural pigments. Render the entire scene as paint rather than overlaying a canvas texture on a photograph. Do not use flat gouache, cartoon outlines, 3D, added objects, signatures, invented text, frames or a before-and-after layout. Output only the digital oil painting.",
+  },
   "ai-watermark-remover": {
     aspectRatio: "4:3",
     model: "gpt-image-2",

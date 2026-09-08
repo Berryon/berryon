@@ -1,7 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { buildInternalMarketingToolPrompt } from "./internal-prompts";
+import {
+  isImageGenerationMarketingTool,
+  isReferenceImageMarketingTool,
+  validateMarketingToolReferenceImages,
+} from "./marketing-tool-policy";
 
 describe("internal marketing tool prompts", () => {
+  it("requires references and locks distinct photo art prompts on the server", () => {
+    for (const toolSlug of ["photo-to-illustration", "photo-to-oil-painting"]) {
+      expect(isImageGenerationMarketingTool(toolSlug)).toBe(true);
+      expect(isReferenceImageMarketingTool(toolSlug)).toBe(true);
+      expect(validateMarketingToolReferenceImages(toolSlug, [])).toBe(
+        "Reference image is required",
+      );
+      expect(
+        validateMarketingToolReferenceImages(toolSlug, ["https://cdn.berryon.art/source.webp"]),
+      ).toBeNull();
+      expect(buildInternalMarketingToolPrompt({ toolSlug })).toMatchObject({
+        model: "gpt-image-2",
+        aspectRatio: "auto",
+        promptSlug: toolSlug,
+      });
+      expect(buildInternalMarketingToolPrompt({ toolSlug, promptSlug: "wrong-style" })).toBeNull();
+    }
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "photo-to-illustration" })?.prompt,
+    ).toContain("gouache");
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "photo-to-oil-painting" })?.prompt,
+    ).toContain("impasto");
+  });
   it("keeps the clumsy scribble direction server-owned", () => {
     expect(
       buildInternalMarketingToolPrompt({
