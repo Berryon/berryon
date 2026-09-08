@@ -8,8 +8,10 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { CdnImage } from "@/components/common/cdn-image";
 import { type HomeCanvasMode, homeCanvasChatCopy } from "../../data/locales/home-canvas-chat";
 import type { MarketingLocale } from "../../lib/i18n";
+import { marketingAssetUrl } from "../../lib/marketing-assets";
 
 type Props = {
   locale: MarketingLocale;
@@ -331,6 +333,3 @@ export function HomeCanvasChat({ locale }: Props) {
     </aside>
   );
 }
-
-import { CdnImage } from "@/components/common/cdn-image";
-import { marketingAssetUrl } from "../../lib/marketing-assets";

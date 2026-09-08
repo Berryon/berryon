@@ -1,5 +1,6 @@
 import type { MetaFunction } from "react-router";
 import { getToolPageBySlug } from "../../marketing/data";
+import { marketingAssetUrl } from "../../marketing/lib/marketing-assets";
 import { createPublicLocaleLinks, getLocalizedCanonical, getPublicLocale } from "./public-locale";
 
 const SITE_URL = "https://berryon.art";
@@ -54,5 +55,3 @@ export function createMarketingToolPageMeta({
     })(args);
   };
 }
-
-import { marketingAssetUrl } from "../../marketing/lib/marketing-assets";
