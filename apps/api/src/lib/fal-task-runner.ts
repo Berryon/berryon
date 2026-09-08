@@ -17,7 +17,7 @@ import type {
   GenerateMultipleImagesResult,
   GenerateVideoResult,
 } from "./generation-types";
-import { prepareInpaintInputs } from "./inpaint-input-preparation";
+import { prepareInpaintInputs, prepareReferenceImages } from "./inpaint-input-preparation";
 import { getProviderTaskFailure } from "./provider-errors";
 import { createProviderRequestIdRecorder } from "./provider-request-id-recorder";
 import { getProviderRetryDelayMs, isRetryableProviderError } from "./provider-retry";
@@ -282,6 +282,14 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           logImageGenerationProviderRequest(task, tagged, logger);
           const result = await options.aiService.generateImages({
             ...tagged.payload,
+            ...(tagged.inputPreparation === "media-v1"
+              ? {
+                  referenceImages: await prepareReferenceImages(
+                    tagged.payload.referenceImages ?? [],
+                    task.id,
+                  ),
+                }
+              : {}),
             onProviderRequestId: providerRequest.record,
           });
           providerRequest.record(result.providerRequestId);

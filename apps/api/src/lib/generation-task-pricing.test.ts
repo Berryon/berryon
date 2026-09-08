@@ -2,6 +2,27 @@ import { describe, expect, it } from "vitest";
 import { buildRequestPayload, getCreditsToReserve } from "./generation-task-pricing";
 
 describe("generation task pricing payload helpers", () => {
+  it("prepares APIMart references while leaving text-only tasks unchanged", () => {
+    const request = {
+      prompt: "edit reference",
+      model: "gpt-image-2" as const,
+      aspectRatio: "1:1" as const,
+      imageSize: "1K" as const,
+      numberOfImages: 1,
+    };
+    expect(buildRequestPayload({ type: "image_generate", request })).not.toHaveProperty(
+      "inputPreparation",
+    );
+    expect(
+      buildRequestPayload({
+        type: "image_generate",
+        request: { ...request, referenceImages: ["https://img.berryon.art/source.gif"] },
+      }),
+    ).toMatchObject({
+      inputPreparation: "media-v1",
+      payload: { referenceImages: ["https://img.berryon.art/source.gif"] },
+    });
+  });
   it("caps the user reservation for automatic layerize at 32 credits", async () => {
     await expect(
       getCreditsToReserve({

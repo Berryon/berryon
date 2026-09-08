@@ -124,6 +124,7 @@ export type GenerationTaskMetadata = z.infer<typeof generationTaskMetadataSchema
 
 export const taggedGeneratePayloadSchema = z.object({
   operation: z.literal("generate"),
+  inputPreparation: z.literal("media-v1").optional(),
   metadata: generationTaskMetadataSchema.optional(),
   payload: generationImageTaskPayloadSchema,
 });
