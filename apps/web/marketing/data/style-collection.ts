@@ -68,10 +68,13 @@ export const styleCollection = [
     photographer: "Kevin Schmid",
     sourceUrl: "https://unsplash.com/photos/9WicLhY0tI8",
     copy: {
-      en: ["Storybook illustration", "Sunlit facades become painted blocks of color."],
-      "zh-CN": ["故事书插画", "让阳光下的彩色外墙，变成手绘故事的一页。"],
-      ja: ["絵本イラスト", "陽光の街並みを、手描きの色面に。"],
-      ko: ["동화책 일러스트", "햇빛 아래 건물들을 손으로 그린 색면으로."],
+      en: [
+        "Hand-drawn illustration",
+        "Clear color shapes and selective lines simplify a sunlit street.",
+      ],
+      "zh-CN": ["手绘插画", "用清晰色块与精简线条，重新组织阳光下的街道。"],
+      ja: ["手描きイラスト", "明快な色面と必要な線で、陽光の街並みをすっきりと。"],
+      ko: ["손그림 일러스트", "선명한 색면과 간결한 선으로 햇빛 아래 거리를 표현해요."],
     },
   },
   {

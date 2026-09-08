@@ -19,10 +19,10 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
     "photo-to-illustration": {
       title: "Photo to Illustration",
       description:
-        "Turn a photo into a hand-painted storybook illustration: soft gouache shapes, colored-pencil details, and paper texture. Upload your photo to begin.",
+        "Redraw your photo as a clean, hand-drawn illustration with simple color shapes, selective lines, and a quieter background. Upload a photo to begin—no prompt needed.",
       difference: [
         "How is this different from photo to cartoon?",
-        "This tool uses a painted editorial and storybook look, not anime faces, comic outlines, or clay characters. The source composition guides the result; small details can change.",
+        "This tool focuses on clean 2D editorial illustration: simplified shapes, coordinated colors, and selective hand-drawn lines. It does not aim for anime, exaggerated cartoon faces, or thick paint texture. The subject stays recognizable, but details can change.",
       ],
       output: [
         "Will I get an editable vector illustration?",
@@ -30,12 +30,12 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
       ],
       examples: [
         [
-          "A street becomes a story",
-          "Red and yellow Burano facades turn into gouache color blocks; shutters, flowers, and roof tiles become pencil details.",
+          "Architecture in color shapes",
+          "Burano's red and yellow facades become clear geometric forms; grouped flowers and simplified shadows keep the street readable without photographic texture.",
         ],
         [
           "A small coastal character",
-          "The puffin's orange beak and simple silhouette stand out against a softly painted sea and grassy cliff.",
+          "Broad blue shapes quiet the sea while the puffin's orange beak and dark silhouette remain the focal point above the grassy cliff.",
         ],
         [
           "Fur becomes a character study",
@@ -43,7 +43,7 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
         ],
         [
           "A woodland miniature",
-          "A pale mushroom against dark moss shows how a quiet macro photo can become a layered storybook scene.",
+          "The pale mushroom remains the focal point as moss and bark become layers of simpler shapes, with fewer surface details competing for attention.",
         ],
       ],
     },
@@ -79,23 +79,26 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
     "photo-to-illustration": {
       title: "照片转插画",
       description:
-        "把照片画成手绘故事书插画：柔和的水粉色块、彩铅细节和纸张纹理。上传照片即可开始，无需填写提示词。",
+        "保留照片中主体的主要特征，用简洁色块、手绘线条和更清晰的层次重新画成插画。上传照片即可开始，无需填写提示词。",
       difference: [
         "这和照片转卡通有什么区别？",
-        "这里采用手绘编辑插画与故事书画风，不是动漫脸、漫画墨线或黏土角色。结果以原图构图为参考，细节可能发生变化。",
+        "这里采用清晰的二维插画表达：简化形状、协调配色，并用少量手绘线条勾勒细节，不追求动漫脸、夸张卡通比例或厚重颜料纹理。主体仍可辨认，但细节可能发生变化。",
       ],
       output: [
         "会得到可编辑的矢量插画吗？",
         "不会。生成结果是位图，不是 SVG、矢量路径或独立绘画图层。你可以下载，也可以进入 Berryon 画布继续编辑。",
       ],
       examples: [
-        ["让街道成为故事", "布拉诺红黄相间的外墙变成水粉色块，百叶窗、花盆与屋瓦化为彩铅细节。"],
-        ["海岸边的小主角", "海鹦的橙色鸟喙与简洁轮廓，在柔和的海面和草坡之间格外鲜明。"],
+        [
+          "用色块重画街道",
+          "布拉诺红黄相间的外墙变成清晰的几何形状，花草与阴影被简化，不再依赖照片纹理。",
+        ],
+        ["海岸边的小主角", "海面被归纳成大块蓝色，海鹦的橙色鸟喙与深色轮廓成为草坡上的视觉重点。"],
         [
           "把毛发画成角色感",
           "小熊猫的面部花纹与圆耳朵，被重新组织成明确的形状，而非一根根写实毛发。",
         ],
-        ["林间的微小世界", "暗色苔藓衬托浅色蘑菇，让一张安静的微距照片变成有层次的故事书场景。"],
+        ["林间的微小世界", "苔藓和树皮被归纳成简洁的前后层次，减少表面细节，让浅色蘑菇更突出。"],
       ],
     },
     "photo-to-oil-painting": {
@@ -121,10 +124,10 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
     "photo-to-illustration": {
       title: "写真をイラストに変換",
       description:
-        "写真を、柔らかなガッシュの色面、色鉛筆の線、紙の質感を持つ絵本風イラストに。写真をアップロードするだけで始められます。",
+        "被写体の特徴を残し、シンプルな色面と手描きの線、すっきりした背景で写真をイラストに。アップロードするだけで、プロンプトは不要です。",
       difference: [
         "カートゥーン変換との違いは？",
-        "アニメ顔、コミックの輪郭線、クレイ人形ではなく、手描きの絵本・エディトリアル表現です。元の構図を参考にしますが、細部は変わる場合があります。",
+        "形を整理し、配色と必要な手描きの線で表現する2Dイラストです。アニメ顔、誇張したカートゥーンの比率、厚い絵の具の質感は目指しません。被写体の特徴は残しますが、細部は変わる場合があります。",
       ],
       output: [
         "編集可能なベクター画像ですか？",
@@ -132,18 +135,18 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
       ],
       examples: [
         [
-          "街角を物語に",
-          "ブラーノの赤と黄色の壁をガッシュの色面に、雨戸や花、屋根瓦を色鉛筆の線に。",
+          "色面で描く街角",
+          "ブラーノの赤と黄色の壁を明確な形に。花や影を整理し、写真の質感に頼らず街並みを表現します。",
         ],
         [
           "海辺の小さな主人公",
-          "柔らかく描いた海と草地に、パフィンの橙色のくちばしと輪郭が映えます。",
+          "海を大きな青い色面に整理し、草地に立つパフィンの橙色のくちばしと暗い輪郭を引き立てます。",
         ],
         [
           "毛並みをキャラクターに",
           "レッサーパンダの顔の模様と丸い耳を、細かな毛ではなく明確な形で表現。",
         ],
-        ["森の小さな世界", "暗い苔と淡いキノコの対比から、奥行きのある絵本の一場面を描きます。"],
+        ["森の小さな世界", "苔と樹皮を前後のシンプルな形に整理し、淡いキノコに視線を集めます。"],
       ],
     },
     "photo-to-oil-painting": {
@@ -175,10 +178,10 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
     "photo-to-illustration": {
       title: "사진을 일러스트로 변환",
       description:
-        "사진을 부드러운 과슈 색면, 색연필 디테일, 종이 질감의 동화책 일러스트로 바꿔보세요. 사진을 업로드하면 시작할 수 있어요.",
+        "피사체의 특징을 살리면서 단순한 색면과 손그림 선, 정돈된 배경으로 사진을 일러스트로 바꿔보세요. 프롬프트 없이 사진을 업로드하면 시작할 수 있어요.",
       difference: [
         "카툰 변환과 무엇이 다른가요?",
-        "애니메이션 얼굴, 만화 윤곽선, 클레이 캐릭터 대신 손으로 그린 동화책과 에디토리얼 표현을 사용합니다. 원본 구도를 참고하지만 세부 요소는 달라질 수 있어요.",
+        "단순한 형태와 조화로운 색, 필요한 곳의 손그림 선으로 표현하는 깔끔한 2D 일러스트입니다. 애니메이션 얼굴이나 과장된 비율, 두꺼운 물감 질감을 목표로 하지 않아요. 피사체는 알아볼 수 있게 표현하지만 세부 요소는 달라질 수 있어요.",
       ],
       output: [
         "편집 가능한 벡터 이미지인가요?",
@@ -186,12 +189,12 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
       ],
       examples: [
         [
-          "거리를 이야기로",
-          "부라노의 빨강과 노랑 벽은 과슈 색면으로, 덧문과 꽃과 기와는 색연필 디테일로 바꿔요.",
+          "색면으로 그린 거리",
+          "부라노의 빨강과 노랑 벽을 명확한 형태로 정리하고 꽃과 그림자를 단순화해 사진 질감 없이 거리를 표현해요.",
         ],
         [
           "해안의 작은 주인공",
-          "부드럽게 그린 바다와 풀밭 위로 퍼핀의 주황색 부리와 단순한 실루엣이 돋보여요.",
+          "바다를 넓은 파란 색면으로 정리해 풀밭 위 퍼핀의 주황색 부리와 짙은 실루엣을 돋보이게 해요.",
         ],
         [
           "털에서 캐릭터로",
@@ -199,7 +202,7 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
         ],
         [
           "숲속의 작은 세계",
-          "짙은 이끼와 밝은 버섯의 대비로 조용한 접사 사진에 동화책 같은 깊이를 더해요.",
+          "이끼와 나무껍질을 단순한 앞뒤 형태로 정리해 표면 디테일보다 밝은 버섯에 시선이 모이게 해요.",
         ],
       ],
     },
@@ -238,7 +241,7 @@ const shared = {
     before: "Original photo",
     after: "AI style study",
     examples: "See the transformation",
-    eyebrow: "PHOTO → PAINTED IMAGE",
+    eyebrow: "PHOTO → ARTWORK",
     note: "These AI-generated style studies use the source photos shown here. They illustrate the intended treatment, not guaranteed Berryon outputs; your result will vary.",
     upload: [
       "Upload one photo",
@@ -269,7 +272,7 @@ const shared = {
     before: "原始照片",
     after: "AI 风格示意",
     examples: "先看照片如何变化",
-    eyebrow: "照片 → 手绘画面",
+    eyebrow: "照片 → 艺术表达",
     note: "这些 AI 风格示意由展示的原图生成，用于说明预期画风，不是 Berryon 输出效果的保证；你的生成结果会有所不同。",
     upload: [
       "上传一张照片",
@@ -297,7 +300,7 @@ const shared = {
     before: "元の写真",
     after: "AI表現サンプル",
     examples: "写真の変化を確認",
-    eyebrow: "写真 → 絵画表現",
+    eyebrow: "写真 → アート表現",
     note: "表示した元写真から生成したAI表現サンプルです。画風の方向を示すもので、Berryonでの出力を保証するものではありません。",
     upload: [
       "写真を1枚アップロード",
@@ -328,7 +331,7 @@ const shared = {
     before: "원본 사진",
     after: "AI 스타일 예시",
     examples: "사진의 변화를 확인하세요",
-    eyebrow: "사진 → 손으로 그린 이미지",
+    eyebrow: "사진 → 아트워크",
     note: "표시된 원본 사진으로 만든 AI 스타일 예시입니다. 의도한 화풍을 보여주며 Berryon의 실제 출력 결과를 보장하지 않습니다.",
     upload: [
       "사진 한 장 업로드",

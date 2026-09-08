@@ -76,7 +76,7 @@ export const homeToolsCopy = {
       {
         label: "Photo to Illustration",
         href: "/photo-to-illustration",
-        body: "Redraw a photo with hand-painted gouache shapes, pencil accents, and storybook texture.",
+        body: "Redraw a photo with clean color shapes, hand-drawn lines, and a clear focal point.",
       },
       {
         label: "Photo to Oil Painting",
@@ -138,7 +138,7 @@ export const homeToolsCopy = {
       {
         label: "照片转插画",
         href: "/photo-to-illustration",
-        body: "用水粉色块、彩铅笔触和故事书质感，重新画出你的照片。",
+        body: "用简洁色块、手绘线条与清晰的视觉主次，重新画出你的照片。",
       },
       {
         label: "照片转油画",
@@ -200,7 +200,7 @@ export const homeToolsCopy = {
       {
         label: "写真をイラストに",
         href: "/photo-to-illustration",
-        body: "ガッシュの色面、色鉛筆の線、絵本の質感で写真を描き直します。",
+        body: "すっきりした色面と手描きの線で、主役が伝わるイラストに。",
       },
       {
         label: "写真を油絵に",
@@ -262,7 +262,7 @@ export const homeToolsCopy = {
       {
         label: "사진을 일러스트로",
         href: "/photo-to-illustration",
-        body: "과슈 색면과 색연필 디테일, 동화책 질감으로 사진을 다시 그려요.",
+        body: "깔끔한 색면과 손그림 선으로 피사체가 돋보이는 일러스트를 만들어요.",
       },
       {
         label: "사진을 유화로",

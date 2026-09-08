@@ -26,7 +26,7 @@ describe("internal marketing tool prompts", () => {
     }
     expect(
       buildInternalMarketingToolPrompt({ toolSlug: "photo-to-illustration" })?.prompt,
-    ).toContain("gouache");
+    ).toContain("clear visual hierarchy");
     expect(
       buildInternalMarketingToolPrompt({ toolSlug: "photo-to-oil-painting" })?.prompt,
     ).toContain("impasto");
