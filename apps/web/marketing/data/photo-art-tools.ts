@@ -30,20 +30,20 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
       ],
       examples: [
         [
-          "Travel, redrawn",
-          "Keep the windblown dress and mountain silhouette; trade photographic detail for painted color shapes.",
+          "A street becomes a story",
+          "Red and yellow Burano facades turn into gouache color blocks; shutters, flowers, and roof tiles become pencil details.",
         ],
         [
-          "An illustrated still life",
-          "A striped bowl and yellow lemons become a compact editorial illustration with visible pencil marks.",
+          "A small coastal character",
+          "The puffin's orange beak and simple silhouette stand out against a softly painted sea and grassy cliff.",
         ],
         [
-          "A familiar expression",
-          "Keep the cat's expression and surroundings recognizable while simplifying fur and fabric into brushwork.",
+          "Fur becomes a character study",
+          "The red panda's face markings and rounded ears translate into deliberate shapes rather than photographic strands of fur.",
         ],
         [
-          "Mountains in color",
-          "Turn the lake and mountain silhouettes into layered gouache shapes and pencil contours.",
+          "A woodland miniature",
+          "A pale mushroom against dark moss shows how a quiet macro photo can become a layered storybook scene.",
         ],
       ],
     },
@@ -61,16 +61,16 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
       ],
       examples: [
         [
-          "Wool, light, and brushwork",
-          "A lamb's face remains the focal point while wool and grass become directional strokes of paint.",
+          "Sunset in broad strokes",
+          "The sailboat silhouette anchors a warm seascape; horizontal brushwork separates glowing water from the lavender sky.",
         ],
         [
-          "A painted coastal portrait",
-          "Translate leather, flowing fabric, and beach stones into distinct painted textures without changing the pose.",
+          "A portrait in two temperatures",
+          "Warm red and cool blue light become painted facial planes, with richer strokes describing the red headpiece.",
         ],
         [
-          "Window-light still life",
-          "Tulips, glass, and wicker show how brushwork can describe different materials in one scene.",
+          "Figs, linen, and side light",
+          "Glossy fruit, pale ceramic, and folded linen offer three distinct textures for oil-painted edges and highlights.",
         ],
       ],
     },
@@ -89,10 +89,13 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
         "不会。生成结果是位图，不是 SVG、矢量路径或独立绘画图层。你可以下载，也可以进入 Berryon 画布继续编辑。",
       ],
       examples: [
-        ["把旅行画成一页故事", "保留随风扬起的裙摆与山体轮廓，用手绘色块重新表达照片细节。"],
-        ["静物也能成为插画", "条纹碗与黄色柠檬，变成带彩铅笔触的编辑插画。"],
-        ["还是那个熟悉的表情", "保留猫的表情与环境，把毛发与织物简化成画笔痕迹。"],
-        ["把山色画进纸上", "用层叠的水粉色块和彩铅轮廓，重新表达湖面与群山。"],
+        ["让街道成为故事", "布拉诺红黄相间的外墙变成水粉色块，百叶窗、花盆与屋瓦化为彩铅细节。"],
+        ["海岸边的小主角", "海鹦的橙色鸟喙与简洁轮廓，在柔和的海面和草坡之间格外鲜明。"],
+        [
+          "把毛发画成角色感",
+          "小熊猫的面部花纹与圆耳朵，被重新组织成明确的形状，而非一根根写实毛发。",
+        ],
+        ["林间的微小世界", "暗色苔藓衬托浅色蘑菇，让一张安静的微距照片变成有层次的故事书场景。"],
       ],
     },
     "photo-to-oil-painting": {
@@ -108,9 +111,9 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
         "可以下载后自行安排打印。请按预期打印尺寸检查像素、面部与笔触细节；生成图片不等于已经达到印刷要求。",
       ],
       examples: [
-        ["羊毛、光线与笔触", "保留小羊的面部焦点，用有方向的笔触表现羊毛和草地。"],
-        ["海边的人像油画", "在保留姿势的同时，用不同笔触区分皮革、轻薄裙摆和海滩卵石。"],
-        ["窗边的静物", "同一画面中的郁金香、玻璃与藤编，让你看清不同材质的油画表达。"],
+        ["用宽笔触画出日落", "帆船剪影稳住画面，横向笔触把发光的水面与淡紫色天空区分开。"],
+        ["冷暖光下的人像", "暖红与冷蓝光转化成面部的色彩平面，红色头饰用更厚的笔触表现。"],
+        ["无花果、亚麻与侧光", "果肉、浅色陶盘与褶皱亚麻，分别展现油画对材质、边缘和高光的处理。"],
       ],
     },
   },
@@ -129,12 +132,18 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
       ],
       examples: [
         [
-          "旅を絵本の一場面に",
-          "風に揺れるドレスと山の輪郭を残し、写真の細部を絵の色面に置き換えます。",
+          "街角を物語に",
+          "ブラーノの赤と黄色の壁をガッシュの色面に、雨戸や花、屋根瓦を色鉛筆の線に。",
         ],
-        ["静物をイラストに", "縞模様の器とレモンを、色鉛筆の跡が見えるイラストに。"],
-        ["おなじみの表情", "猫の表情と周囲を残しながら、毛並みと布地を筆のタッチで表現します。"],
-        ["山並みを色面に", "湖と山の輪郭を、重ねたガッシュの色面と色鉛筆の線で表現します。"],
+        [
+          "海辺の小さな主人公",
+          "柔らかく描いた海と草地に、パフィンの橙色のくちばしと輪郭が映えます。",
+        ],
+        [
+          "毛並みをキャラクターに",
+          "レッサーパンダの顔の模様と丸い耳を、細かな毛ではなく明確な形で表現。",
+        ],
+        ["森の小さな世界", "暗い苔と淡いキノコの対比から、奥行きのある絵本の一場面を描きます。"],
       ],
     },
     "photo-to-oil-painting": {
@@ -150,9 +159,15 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
         "ダウンロードしてご自身で印刷を手配できます。印刷サイズに合わせて画素数、顔、筆の細部を確認してください。生成だけで印刷品質が保証されるわけではありません。",
       ],
       examples: [
-        ["羊毛と光と筆の跡", "子羊の顔を中心に、羊毛と草を方向のある筆のタッチで表現。"],
-        ["海辺の肖像画", "ポーズを保ちながら、革、柔らかな布、海岸の石を異なる筆使いに。"],
-        ["窓辺の静物", "チューリップ、ガラス、籐のかごで、素材ごとの油彩表現を確認できます。"],
+        [
+          "大きな筆使いで描く夕景",
+          "帆船のシルエットを中心に、横方向の筆の跡で輝く海と薄紫の空を描き分けます。",
+        ],
+        ["暖色と寒色の肖像", "赤と青の光を顔の色面に置き換え、赤い髪飾りを厚い筆使いで表現。"],
+        [
+          "イチジクとリネンと斜光",
+          "果実、淡い陶器、折り重なる布で、油彩の質感と輪郭、光の違いを確認できます。",
+        ],
       ],
     },
   },
@@ -171,15 +186,21 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
       ],
       examples: [
         [
-          "여행을 그림으로",
-          "바람에 날리는 드레스와 산의 윤곽을 유지하고 사진 디테일을 색면으로 바꿔요.",
+          "거리를 이야기로",
+          "부라노의 빨강과 노랑 벽은 과슈 색면으로, 덧문과 꽃과 기와는 색연필 디테일로 바꿔요.",
         ],
-        ["일러스트 정물화", "줄무늬 그릇과 노란 레몬을 색연필 자국이 보이는 그림으로 만들어요."],
         [
-          "익숙한 표정 그대로",
-          "고양이의 표정과 주변을 유지하며 털과 천을 붓의 흔적으로 단순화해요.",
+          "해안의 작은 주인공",
+          "부드럽게 그린 바다와 풀밭 위로 퍼핀의 주황색 부리와 단순한 실루엣이 돋보여요.",
         ],
-        ["색으로 그린 산", "호수와 산의 윤곽을 겹겹의 과슈 색면과 색연필 선으로 바꿔요."],
+        [
+          "털에서 캐릭터로",
+          "레서판다의 얼굴 무늬와 둥근 귀를 사진 속 털 한 올 대신 분명한 형태로 표현해요.",
+        ],
+        [
+          "숲속의 작은 세계",
+          "짙은 이끼와 밝은 버섯의 대비로 조용한 접사 사진에 동화책 같은 깊이를 더해요.",
+        ],
       ],
     },
     "photo-to-oil-painting": {
@@ -196,16 +217,16 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
       ],
       examples: [
         [
-          "양털과 빛, 붓 자국",
-          "아기 양의 얼굴을 중심으로 양털과 풀을 방향성 있는 붓 자국으로 표현해요.",
+          "넓은 붓질로 그린 노을",
+          "돛배의 실루엣을 중심으로 가로 붓질이 빛나는 수면과 연보라 하늘을 구분해요.",
         ],
         [
-          "해변의 유화 초상",
-          "자세를 유지하면서 가죽, 얇은 치맛자락, 해변 돌을 다른 붓질로 표현해요.",
+          "차갑고 따뜻한 빛의 초상",
+          "빨강과 파랑 조명을 얼굴의 색면으로 바꾸고 붉은 머리 장식은 두꺼운 붓질로 표현해요.",
         ],
         [
-          "창가의 정물",
-          "튤립, 유리, 바구니를 통해 한 장면 속 다양한 재질의 유화 표현을 확인하세요.",
+          "무화과, 리넨과 옆빛",
+          "과육과 밝은 도자기, 접힌 리넨을 통해 유화의 재질과 가장자리, 하이라이트를 살펴보세요.",
         ],
       ],
     },
@@ -353,20 +374,20 @@ const shared = {
 
 const sources = {
   "photo-to-illustration": [
-    "/style-collection/anime-before.webp",
-    "/style-collection/vintage-before.webp",
-    "/style-collection/scribble-before.webp",
-    "/cut-paper-collage/alpine-original.webp",
+    "/photo-to-illustration/burano-original.webp",
+    "/photo-to-illustration/puffin-original.webp",
+    "/photo-to-illustration/red-panda-original.webp",
+    "/photo-to-illustration/mushroom-original.webp",
   ],
   "photo-to-oil-painting": [
-    "/style-collection/clay-before.webp",
-    "/cut-paper-collage/coast-original.webp",
-    "/style-collection/collage-before.webp",
+    "/photo-to-oil-painting/sailboat-original.webp",
+    "/photo-to-oil-painting/portrait-original.webp",
+    "/photo-to-oil-painting/figs-original.webp",
   ],
 };
 const exampleRatios = {
-  "photo-to-illustration": ["3 / 2", "4 / 3", "3 / 4", "3 / 2"],
-  "photo-to-oil-painting": ["3 / 2", "2 / 3", "3 / 2"],
+  "photo-to-illustration": ["3 / 2", "3 / 2", "9 / 16", "4 / 5"],
+  "photo-to-oil-painting": ["3 / 2", "150 / 173", "2 / 3"],
 };
 
 export function getPhotoArtPage(
