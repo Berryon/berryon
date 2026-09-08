@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
 import type { AgentEvent } from "@repo/shared";
 import { getVisibleAgentEvents } from "./chat-panel-visible-events";
 
@@ -512,4 +513,66 @@ test("agent client sends selected Product Skill with the chat request", () => {
 
   assert.match(source, /selectedSkillId/);
   assert.match(source, /setSelectedSkillId\(null\)/);
+});
+
+test("composer releases submission locks and restores only unaccepted requests on errors", async () => {
+  const source = readFileSync(resolve(import.meta.dirname, "chat-panel-composer.tsx"), "utf8");
+  const start = source.indexOf("  const handleSend = useCallback(async () => {");
+  const body = source.slice(start, source.indexOf("\n  }, [", start)).split("async () => {")[1];
+  for (const mode of ["agent", "generate-image"]) {
+    for (const outcome of ["throw", "rejected", "accepted-cleanup-error"]) {
+      const snapshot = {
+        content: [{ type: "text", text: "prompt" }],
+        references: [],
+        editorJson: { type: "doc" },
+      };
+      const submittingRef = { current: false };
+      const restored: unknown[] = [];
+      let submitting = false;
+      const send = async () => {
+        if (outcome === "throw") throw new Error("canvas context unavailable");
+        return outcome !== "rejected";
+      };
+      const handleSend = runInNewContext(`async () => {${body}\n}`, {
+        submittingRef,
+        composerDisabled: false,
+        projectId: "project",
+        canvasEditor: { focus() {} },
+        composerEditorRef: {
+          current: {
+            confirmPending: () => snapshot,
+            clear() {},
+            restore: (value: unknown) => restored.push(value),
+          },
+        },
+        hasComposerContent: () => true,
+        draftStorageKey: "draft",
+        window: { localStorage: { setItem() {}, removeItem() {} } },
+        setDocument() {},
+        EMPTY_DOCUMENT: {},
+        setComposerDraft() {},
+        chatComposerMode: mode,
+        setIsSubmitting: (value: boolean) => {
+          submitting = value;
+        },
+        handleDirectGenerationSend: send,
+        sendAgentMessage: send,
+        requestChatScrollToBottom() {},
+        activeMoodboardId: null,
+        discardPendingGenerationDraft() {},
+        queryClient: {
+          invalidateQueries() {
+            throw new Error("cleanup failed");
+          },
+        },
+        agentEventKeys: { detail: () => [] },
+        toast: { error() {} },
+        t: (key: string) => key,
+      });
+      await handleSend();
+      assert.equal(submittingRef.current, false);
+      assert.equal(submitting, false);
+      assert.deepEqual(restored, outcome === "accepted-cleanup-error" ? [] : [snapshot]);
+    }
+  }
 });

@@ -288,62 +288,50 @@ export function ChatPanelComposer({
     }
 
     submittingRef.current = true;
+    let sent = false;
     try {
-      if (draftStorageKey)
-        window.localStorage.setItem(draftStorageKey, JSON.stringify(snapshot.editorJson));
-    } catch {
-      /* The in-memory snapshot remains available for retry. */
-    }
-    composerEditorRef.current?.clear();
-    setDocument(EMPTY_DOCUMENT);
-    setComposerDraft("");
-    canvasEditor.focus();
-
-    if (chatComposerMode === "generate-image" || chatComposerMode === "generate-video") {
-      submittingRef.current = true;
-      setIsSubmitting(true);
       try {
-        const sent = await handleDirectGenerationSend(snapshot);
-        if (!sent) {
-          composerEditorRef.current?.restore(snapshot);
-          return;
-        }
-        discardPendingGenerationDraft(projectId);
-        try {
-          if (draftStorageKey) window.localStorage.removeItem(draftStorageKey);
-        } catch {
-          /* Best-effort cleanup. */
-        }
-        queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
-      } finally {
-        submittingRef.current = false;
-        setIsSubmitting(false);
+        if (draftStorageKey)
+          window.localStorage.setItem(draftStorageKey, JSON.stringify(snapshot.editorJson));
+      } catch {
+        /* The in-memory snapshot remains available for retry. */
       }
-      return;
-    }
+      composerEditorRef.current?.clear();
+      setDocument(EMPTY_DOCUMENT);
+      setComposerDraft("");
+      canvasEditor.focus();
 
-    requestChatScrollToBottom();
-
-    const sent = await sendAgentMessage({
-      editor: canvasEditor,
-      projectId,
-      content: snapshot.content,
-      moodboardId: activeMoodboardId,
-    });
-    submittingRef.current = false;
-    if (!sent) {
-      composerEditorRef.current?.restore(snapshot);
-      return;
+      if (chatComposerMode === "generate-image" || chatComposerMode === "generate-video") {
+        setIsSubmitting(true);
+        sent = await handleDirectGenerationSend(snapshot);
+      } else {
+        requestChatScrollToBottom();
+        sent = await sendAgentMessage({
+          editor: canvasEditor,
+          projectId,
+          content: snapshot.content,
+          moodboardId: activeMoodboardId,
+        });
+      }
+      if (!sent) {
+        composerEditorRef.current?.restore(snapshot);
+        return;
+      }
+      discardPendingGenerationDraft(projectId);
+      try {
+        if (draftStorageKey) window.localStorage.removeItem(draftStorageKey);
+      } catch {
+        /* Best-effort cleanup. */
+      }
+      queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
+      queryClient.invalidateQueries({ queryKey: agentEventKeys.detail(projectId) });
+    } catch (error) {
+      if (!sent) composerEditorRef.current?.restore(snapshot);
+      toast.error(error instanceof Error ? error.message : t("common:errors.operationFailed"));
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
     }
-    discardPendingGenerationDraft(projectId);
-    try {
-      if (draftStorageKey) window.localStorage.removeItem(draftStorageKey);
-    } catch {
-      /* Best-effort cleanup. */
-    }
-
-    queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
-    queryClient.invalidateQueries({ queryKey: agentEventKeys.detail(projectId) });
   }, [
     activeMoodboardId,
     canvasEditor,
