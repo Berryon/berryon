@@ -6,6 +6,7 @@ import {
   compileAnnotationEditPrompt,
   createImageAnnotation,
   DEFAULT_ANNOTATION_EDIT_MODEL_ID,
+  getAnnotationUserPrompt,
   getClosestSeedreamAspectRatio,
   getReferencedAnnotationIds,
   hasAnnotationEditInstructions,
@@ -306,6 +307,7 @@ test("freehand guides describe the intended shape without painting guide marks i
     ],
   };
   assert.equal(hasAnnotationEditInstructions(doc, [stroke]), true);
+  assert.equal(getAnnotationUserPrompt(doc, [stroke]), "[Sketch 1]Place a red apple here");
   const prompt = compileAnnotationEditPrompt(doc, [stroke]);
   assert.match(prompt, /violet freehand sketch/);
   assert.match(prompt, /intended shapes and proportions/);

@@ -278,7 +278,7 @@ export function compileAnnotationEditPrompt(
   doc: AnnotationPromptNode,
   annotations: readonly ImageAnnotation[],
 ): string {
-  const instructions = getAnnotationUserPrompt(doc, annotations);
+  const instructions = getAnnotationUserPrompt(doc, annotations, true);
 
   return [
     "Reference image 1 is the untouched source image and is the fidelity source.",
@@ -295,6 +295,7 @@ export type { AnnotationKind };
 export function getAnnotationUserPrompt(
   doc: AnnotationPromptNode,
   annotations: readonly ImageAnnotation[],
+  includeGuideDetails = false,
 ): string {
   const byId = new Map(annotations.map((annotation) => [annotation.id, annotation]));
   return walkPrompt(doc, (node) => {
@@ -303,6 +304,7 @@ export function getAnnotationUserPrompt(
     const id = node.attrs?.annotationId;
     const annotation = typeof id === "string" ? byId.get(id) : undefined;
     if (!annotation) return "";
+    if (!includeGuideDetails) return `[${annotation.label}]`;
     const marker = { area: "rectangle", point: "point", stroke: "freehand sketch" }[
       annotation.kind
     ];
