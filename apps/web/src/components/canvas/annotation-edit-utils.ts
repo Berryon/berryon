@@ -80,6 +80,21 @@ export function moveImageAnnotation(
       },
     };
   }
+  if (annotation.kind === "stroke") {
+    const points = annotation.paths.flat();
+    const dx = Math.max(
+      -Math.min(...points.map((p) => p.x)),
+      Math.min(delta.x, 1 - Math.max(...points.map((p) => p.x))),
+    );
+    const dy = Math.max(
+      -Math.min(...points.map((p) => p.y)),
+      Math.min(delta.y, 1 - Math.max(...points.map((p) => p.y))),
+    );
+    return {
+      ...annotation,
+      paths: annotation.paths.map((path) => path.map((p) => ({ x: p.x + dx, y: p.y + dy }))),
+    };
+  }
   return {
     ...annotation,
     rect: {
@@ -118,6 +133,12 @@ export function resizeNormalizedRect(
 type CreateAnnotationInput =
   | {
       id: string;
+      kind: "stroke";
+      geometry: NormalizedPoint[][];
+      existing: readonly ImageAnnotation[];
+    }
+  | {
+      id: string;
       kind: "point";
       geometry: NormalizedPoint;
       existing: readonly ImageAnnotation[];
@@ -132,9 +153,10 @@ type CreateAnnotationInput =
 export function createImageAnnotation(input: CreateAnnotationInput): ImageAnnotation {
   const ordinal = input.existing.filter((item) => item.kind === input.kind).length + 1;
   const color = ANNOTATION_COLORS[input.existing.length % ANNOTATION_COLORS.length];
-  const label = `${input.kind === "area" ? "Area" : "Point"} ${ordinal}`;
+  const label = `${{ area: "Area", point: "Point", stroke: "Sketch" }[input.kind]} ${ordinal}`;
   const base = { id: input.id, label, color: color.value, colorName: color.name };
 
+  if (input.kind === "stroke") return { ...base, kind: "stroke", paths: input.geometry };
   if (input.kind === "area") {
     return { ...base, kind: "area", rect: input.geometry };
   }
@@ -256,25 +278,34 @@ export function compileAnnotationEditPrompt(
   doc: AnnotationPromptNode,
   annotations: readonly ImageAnnotation[],
 ): string {
+  const instructions = getAnnotationUserPrompt(doc, annotations);
+
+  return [
+    "Reference image 1 is the untouched source image and is the fidelity source.",
+    "Reference image 2 is the same image with visual edit annotations used to locate edits and indicate intended shapes and proportions.",
+    "Apply the following edit instructions:",
+    instructions,
+    "Keep all unmarked regions, composition, identity, lighting, and texture unchanged.",
+    "Do not reproduce any annotation marks, labels, points, rectangles, freehand strokes, or guide colors in the final image.",
+  ].join("\n");
+}
+
+export type { AnnotationKind };
+
+export function getAnnotationUserPrompt(
+  doc: AnnotationPromptNode,
+  annotations: readonly ImageAnnotation[],
+): string {
   const byId = new Map(annotations.map((annotation) => [annotation.id, annotation]));
-  const instructions = walkPrompt(doc, (node) => {
+  return walkPrompt(doc, (node) => {
     if (node.type === "text") return node.text ?? "";
     if (node.type !== "annotationReference") return "";
     const id = node.attrs?.annotationId;
     const annotation = typeof id === "string" ? byId.get(id) : undefined;
     if (!annotation) return "";
-    const marker = annotation.kind === "area" ? "rectangle" : "point";
+    const marker = { area: "rectangle", point: "point", stroke: "freehand sketch" }[
+      annotation.kind
+    ];
     return `[${annotation.label}, marked by the ${annotation.colorName} ${marker}]`;
   }).trim();
-
-  return [
-    "Reference image 1 is the untouched source image and is the fidelity source.",
-    "Reference image 2 is the same image with visual edit annotations used only to locate edits.",
-    "Apply the following edit instructions:",
-    instructions,
-    "Keep all unmarked regions, composition, identity, lighting, and texture unchanged.",
-    "Do not reproduce any annotation marks, labels, points, rectangles, or guide colors in the final image.",
-  ].join("\n");
 }
-
-export type { AnnotationKind };

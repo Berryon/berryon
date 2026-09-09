@@ -54,6 +54,10 @@ test("renders the untouched image before guide marks and returns a q90 WebP file
   const encodings: Array<{ type: string | undefined; quality: number | undefined }> = [];
   const fakeImage = { naturalWidth: 1200, naturalHeight: 800 };
   const fakeContext = {
+    moveTo: () => {},
+    lineTo: () => {},
+    lineCap: "round" as CanvasLineCap,
+    lineJoin: "round" as CanvasLineJoin,
     strokeStyle: "",
     fillStyle: "",
     lineWidth: 0,
@@ -101,6 +105,10 @@ test("renders the untouched image before guide marks and returns a q90 WebP file
 
 function createNoopGuideContext() {
   return {
+    moveTo: () => {},
+    lineTo: () => {},
+    lineCap: "round" as CanvasLineCap,
+    lineJoin: "round" as CanvasLineJoin,
     strokeStyle: "",
     fillStyle: "",
     lineWidth: 0,
@@ -164,4 +172,48 @@ test("falls back to PNG when WebP encoding fails", async () => {
   assert.equal(file.name, "seedream-annotation-guide.png");
   assert.equal(file.type, "image/png");
   assert.deepEqual(encodings, ["image/webp", "image/png"]);
+});
+
+test("freehand paths retain their positions and separate pen lifts in the source image", () => {
+  const result = buildAnnotationGuideCommands(
+    [
+      {
+        id: "sketch-1",
+        kind: "stroke",
+        label: "Sketch 1",
+        color: "#8b5cf6",
+        colorName: "violet",
+        paths: [
+          [
+            { x: 0.1, y: 0.2 },
+            { x: 0.4, y: 0.5 },
+          ],
+          [
+            { x: 0.3, y: 0.1 },
+            { x: 0.3, y: 0.2 },
+          ],
+        ],
+      },
+    ],
+    2000,
+    1000,
+  );
+  assert.deepEqual(result[0], {
+    kind: "stroke",
+    label: "Sketch 1",
+    color: "#8b5cf6",
+    x: 200,
+    y: 200,
+    lineWidth: 8,
+    paths: [
+      [
+        { x: 200, y: 200 },
+        { x: 800, y: 500 },
+      ],
+      [
+        { x: 600, y: 100 },
+        { x: 600, y: 200 },
+      ],
+    ],
+  });
 });

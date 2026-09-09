@@ -164,8 +164,9 @@ export function collectCanvasTaskPrompts(
   for (const shape of shapes) {
     if (!shape.meta || typeof shape.meta !== "object" || Array.isArray(shape.meta)) continue;
     const meta = shape.meta as Record<string, unknown>;
-    if (typeof meta.taskId === "string" && typeof meta.prompt === "string") {
-      prompts.set(meta.taskId, meta.prompt);
+    const taskId = readGenerationBinding(meta)?.taskId ?? meta.taskId;
+    if (typeof taskId === "string" && typeof meta.prompt === "string") {
+      prompts.set(taskId, meta.prompt);
     }
   }
   return prompts;

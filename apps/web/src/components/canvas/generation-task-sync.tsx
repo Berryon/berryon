@@ -238,6 +238,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
                 result: taskResult,
                 outputIndex: binding.outputIndex,
                 name: currentMeta?.name ?? "",
+                userPrompt: currentMeta?.prompt,
               })
             : undefined;
 

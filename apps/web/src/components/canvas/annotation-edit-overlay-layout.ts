@@ -1,4 +1,5 @@
 import type { Editor, TLShapeId } from "tldraw";
+import { useAgentStore } from "@/stores/use-agent-store";
 import type { ResizeCorner } from "./annotation-edit-types";
 
 export interface AnnotationScreenBounds {
@@ -35,16 +36,32 @@ export function getAnnotationScreenBounds(
   };
 }
 
+export function getEditingViewport(editor: Editor) {
+  const viewport = editor.getViewportScreenBounds();
+  const { isOpen, agentPanelWidth } = useAgentStore.getState();
+  const panelWidth = isOpen ? Math.min(agentPanelWidth, viewport.w) : 0;
+  return { ...viewport, w: Math.max(240, viewport.w - panelWidth) };
+}
+
 export function focusAnnotationShape(editor: Editor, shapeId: TLShapeId, duration = 0) {
   const bounds = editor.getShapePageBounds(shapeId);
   if (!bounds) return false;
-  const margin = Math.max(bounds.w, bounds.h) * 0.22;
-  editor.zoomToBounds(
+  const viewport = getEditingViewport(editor);
+  const zoom = Math.min(
+    1.5,
+    Math.max(
+      0.05,
+      Math.min(
+        Math.max(100, viewport.w - 48) / bounds.w,
+        Math.max(100, viewport.h - 384) / bounds.h,
+      ),
+    ),
+  );
+  editor.setCamera(
     {
-      x: bounds.x - margin,
-      y: bounds.y - margin * 0.8,
-      w: bounds.w + margin * 2,
-      h: bounds.h + margin * 2.2,
+      x: viewport.w / (2 * zoom) - (bounds.x + bounds.w / 2),
+      y: (142 + Math.max(100, viewport.h - 384) / 2) / zoom - (bounds.y + bounds.h / 2),
+      z: zoom,
     },
     duration > 0 ? { animation: { duration } } : undefined,
   );

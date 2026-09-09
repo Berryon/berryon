@@ -1,5 +1,5 @@
 import { loadCdnImage } from "@/lib/cdn-image";
-import type { ImageAnnotation } from "./annotation-edit-types";
+import type { ImageAnnotation, NormalizedPoint } from "./annotation-edit-types";
 
 interface AreaGuideCommand {
   kind: "area";
@@ -22,7 +22,16 @@ interface PointGuideCommand {
   lineWidth: number;
 }
 
-type AnnotationGuideCommand = AreaGuideCommand | PointGuideCommand;
+interface StrokeGuideCommand {
+  kind: "stroke";
+  label: string;
+  color: string;
+  x: number;
+  y: number;
+  paths: NormalizedPoint[][];
+  lineWidth: number;
+}
+type AnnotationGuideCommand = AreaGuideCommand | PointGuideCommand | StrokeGuideCommand;
 
 interface GuideImage {
   naturalWidth: number;
@@ -30,6 +39,10 @@ interface GuideImage {
 }
 
 interface GuideContext {
+  moveTo: (x: number, y: number) => void;
+  lineTo: (x: number, y: number) => void;
+  lineCap: CanvasLineCap;
+  lineJoin: CanvasLineJoin;
   strokeStyle: string | CanvasGradient | CanvasPattern;
   fillStyle: string | CanvasGradient | CanvasPattern;
   lineWidth: number;
@@ -70,6 +83,20 @@ export function buildAnnotationGuideCommands(
   const pointRadius = Math.round(clamp(shortestEdge * 0.018, 10, 36));
 
   return annotations.map((annotation) => {
+    if (annotation.kind === "stroke") {
+      const paths = annotation.paths.map((path) =>
+        path.map((p) => ({ x: Math.round(p.x * width), y: Math.round(p.y * height) })),
+      );
+      return {
+        kind: "stroke",
+        label: annotation.label,
+        color: annotation.color,
+        paths,
+        x: paths[0]?.[0]?.x ?? 0,
+        y: paths[0]?.[0]?.y ?? 0,
+        lineWidth,
+      };
+    }
     if (annotation.kind === "area") {
       return {
         kind: "area",
@@ -101,8 +128,8 @@ function drawLabel(ctx: GuideContext, command: AnnotationGuideCommand, imageHeig
   ctx.font = `600 ${fontSize}px sans-serif`;
   ctx.textBaseline = "middle";
   const labelWidth = Math.ceil(ctx.measureText(command.label).width + paddingX * 2);
-  const anchorX = command.kind === "area" ? command.x : command.x + command.radius;
-  const anchorY = command.kind === "area" ? command.y : command.y - command.radius;
+  const anchorX = command.kind === "point" ? command.x + command.radius : command.x;
+  const anchorY = command.kind === "point" ? command.y - command.radius : command.y;
   const labelX = Math.max(0, anchorX);
   const labelY = Math.max(0, anchorY - labelHeight);
   ctx.fillStyle = "rgba(0, 0, 0, 0.82)";
@@ -116,7 +143,17 @@ function drawGuideCommand(ctx: GuideContext, command: AnnotationGuideCommand, im
   ctx.strokeStyle = command.color;
   ctx.fillStyle = `${command.color}18`;
 
-  if (command.kind === "area") {
+  if (command.kind === "stroke") {
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (const path of command.paths) {
+      if (!path.length) continue;
+      ctx.beginPath();
+      ctx.moveTo(path[0].x, path[0].y);
+      for (const point of path.slice(1)) ctx.lineTo(point.x, point.y);
+      ctx.stroke();
+    }
+  } else if (command.kind === "area") {
     ctx.fillRect(command.x, command.y, command.w, command.h);
     ctx.strokeRect(command.x, command.y, command.w, command.h);
   } else {

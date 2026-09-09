@@ -13,7 +13,7 @@ export const floatingToolbar = {
   exportFailed: "Export failed",
   remix: "Remix",
   inpaint: "Inpaint",
-  annotationEdit: "Annotate & edit",
+  annotationEdit: "Draw on image",
   crop: "Crop",
   inpaintUnavailableGenerating: "Please wait for the image to finish generating",
   inpaintUnavailableUploading: "Please wait for the image to finish uploading",

@@ -8,6 +8,8 @@ import { FloatingToolbar } from "./floating-toolbar";
 import { ImageAnnotationEditOverlay } from "./image-annotation-edit-overlay";
 import { ImageCropOverlay } from "./image-crop-overlay";
 import { ImageExpandOverlay } from "./image-expand-overlay";
+import { ShapeInfoButton } from "./shape-info-button";
+import { SketchBoardPanel } from "./sketch-board-panel";
 import { useCanvasRemixSession } from "./use-canvas-remix-session";
 
 interface CropAwareCanvasToolsProps {
@@ -16,6 +18,7 @@ interface CropAwareCanvasToolsProps {
 
 export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
   const editor = useEditor();
+  const [sketchEditing, setSketchEditing] = useState(false);
   const { selection, screenPosition, isDragging } = useSelectionState();
   const selectionKey = getSelectionKey(selection);
   const remixSession = useCanvasRemixSession(selection, selectionKey);
@@ -131,10 +134,18 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
     [annotationEditMode, editor],
   );
 
-  const isEditingImage = cropMode || expandMode || annotationEditMode;
+  const isEditingImage = cropMode || expandMode || annotationEditMode || sketchEditing;
 
   return (
     <>
+      {!cropMode && !expandMode && !annotationEditMode && projectId ? (
+        <SketchBoardPanel
+          key={projectId}
+          projectId={projectId}
+          onEditingChange={setSketchEditing}
+        />
+      ) : null}
+      {!isEditingImage && <ShapeInfoButton />}
       {!isEditingImage && (
         <FloatingToolbar
           onStartCrop={startImageCrop}
@@ -172,6 +183,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
       ) : null}
       {projectId && annotationEditMode ? (
         <ImageAnnotationEditOverlay
+          key={annotationEditMode.shapeId}
           projectId={projectId}
           shapeId={annotationEditMode.shapeId}
           onClose={closeAnnotationEdit}

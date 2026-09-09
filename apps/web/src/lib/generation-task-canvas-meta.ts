@@ -39,6 +39,7 @@ interface TaskCanvasDetails {
 }
 
 interface BuildCanvasMetaOptions {
+  userPrompt?: string;
   result: GenerationTaskResult;
   outputIndex: number;
   name: string;
@@ -247,7 +248,7 @@ export function buildCanvasMetaFromTaskResult(
     ...mediaIdField,
     modelId: details.modelId,
     modelName: details.modelName,
-    prompt: details.prompt,
+    prompt: options.userPrompt ?? details.prompt,
     aspectRatio: details.aspectRatio,
     imageSize: details.imageSize,
     quality: details.quality,

@@ -9,7 +9,7 @@ import {
 } from "./annotation-reference-extension";
 
 export interface AnnotationPromptEditorHandle {
-  insertAnnotation: (annotation: ImageAnnotation) => void;
+  insertAnnotation: (annotation: ImageAnnotation, focus?: boolean) => void;
   removeAnnotation: (annotationId: string) => void;
   focusAnnotation: (annotationId: string) => boolean;
   hasAnnotation: (annotationId: string) => boolean;
@@ -20,6 +20,7 @@ interface AnnotationPromptEditorProps {
   onSubmit: () => void;
   onSelectAnnotation: (annotationId: string) => void;
   placeholder: string;
+  initialContent?: AnnotationPromptNode;
 }
 
 function findAnnotationPosition(
@@ -40,7 +41,10 @@ function findAnnotationPosition(
 export const AnnotationPromptEditor = forwardRef<
   AnnotationPromptEditorHandle,
   AnnotationPromptEditorProps
->(function AnnotationPromptEditor({ onChange, onSubmit, onSelectAnnotation, placeholder }, ref) {
+>(function AnnotationPromptEditor(
+  { onChange, onSubmit, onSelectAnnotation, placeholder, initialContent },
+  ref,
+) {
   const onSubmitRef = useRef(onSubmit);
   onSubmitRef.current = onSubmit;
   const onChangeRef = useRef(onChange);
@@ -71,7 +75,9 @@ export const AnnotationPromptEditor = forwardRef<
       }),
       AnnotationReference,
     ],
-    content: "",
+    content: initialContent ?? "",
+    onCreate: ({ editor: currentEditor }) =>
+      onChangeRef.current(currentEditor.getJSON() as AnnotationPromptNode, currentEditor.getText()),
     editorProps: {
       attributes: {
         class:
@@ -114,7 +120,7 @@ export const AnnotationPromptEditor = forwardRef<
   useImperativeHandle(
     ref,
     () => ({
-      insertAnnotation(annotation) {
+      insertAnnotation(annotation, focus = true) {
         if (!editor) return;
         if (focusAnnotation(annotation.id)) return;
         insertAnnotationReferenceAtEnd(editor, {
@@ -123,7 +129,7 @@ export const AnnotationPromptEditor = forwardRef<
           kind: annotation.kind,
           color: annotation.color,
         });
-        editor.commands.focus("end");
+        if (focus) editor.commands.focus("end");
       },
       removeAnnotation(annotationId) {
         if (!editor) return;

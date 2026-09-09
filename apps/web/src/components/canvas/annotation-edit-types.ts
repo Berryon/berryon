@@ -1,4 +1,4 @@
-export type AnnotationKind = "point" | "area";
+export type AnnotationKind = "point" | "area" | "stroke";
 
 export interface NormalizedPoint {
   x: number;
@@ -27,7 +27,12 @@ export interface AreaAnnotation extends AnnotationBase {
   rect: NormalizedRect;
 }
 
-export type ImageAnnotation = PointAnnotation | AreaAnnotation;
+export interface StrokeAnnotation extends AnnotationBase {
+  kind: "stroke";
+  paths: NormalizedPoint[][];
+}
+
+export type ImageAnnotation = PointAnnotation | AreaAnnotation | StrokeAnnotation;
 
 export type ResizeCorner = "top-left" | "top-right" | "bottom-right" | "bottom-left";
 

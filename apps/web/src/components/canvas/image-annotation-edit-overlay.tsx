@@ -1,28 +1,35 @@
 import {
   ArrowCounterClockwiseIcon,
   ArrowRightIcon,
+  CheckIcon,
+  EraserIcon,
   LightningIcon,
   MapPinIcon,
+  PencilSimpleIcon,
   RectangleDashedIcon,
   SpinnerGapIcon,
   TrashIcon,
-  XIcon,
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import { sanitizeSerializableMeta } from "@/lib/generation-binding";
+import { readAnnotationDraft } from "./annotation-edit-draft";
 import { AnnotationEditModelSelect } from "./annotation-edit-model-select";
 import {
   type AnnotationScreenBounds,
   AREA_HANDLES,
   getAnnotationScreenBounds,
+  getEditingViewport,
 } from "./annotation-edit-overlay-layout";
 import type {
   AnnotationDrag,
   AnnotationKind,
   AnnotationPromptNode,
   ImageAnnotation,
+  NormalizedPoint,
   NormalizedRect,
 } from "./annotation-edit-types";
 import {
@@ -61,12 +68,25 @@ export function ImageAnnotationEditOverlay({
 }: ImageAnnotationEditOverlayProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const [tool, setTool] = useState<AnnotationKind>("area");
-  const [annotations, setAnnotations] = useState<ImageAnnotation[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [promptDoc, setPromptDoc] = useState<AnnotationPromptNode>(EMPTY_DOC);
+  const [initialDraft] = useState(() =>
+    readAnnotationDraft(editor.getShape(shapeId)?.meta.annotationDraft),
+  );
+  const [tool, setTool] = useState<AnnotationKind | "erase">("stroke");
+  const [annotations, setAnnotations] = useState<ImageAnnotation[]>(
+    initialDraft?.annotations ?? [],
+  );
+  const [selectedId, setSelectedId] = useState<string | null>(
+    initialDraft?.annotations.at(-1)?.id ?? null,
+  );
+  const [promptDoc, setPromptDoc] = useState<AnnotationPromptNode>(
+    initialDraft?.promptDoc ?? EMPTY_DOC,
+  );
   const [promptText, setPromptText] = useState("");
-  const [modelId, setModelId] = useState<AnnotationEditModelId>(DEFAULT_ANNOTATION_EDIT_MODEL_ID);
+  const [modelId, setModelId] = useState<AnnotationEditModelId>(
+    initialDraft?.modelId ?? DEFAULT_ANNOTATION_EDIT_MODEL_ID,
+  );
+  const [draftStroke, setDraftStroke] = useState<NormalizedPoint[]>([]);
+  const strokeRef = useRef<NormalizedPoint[] | null>(null);
   const [draftRect, setDraftRect] = useState<NormalizedRect | null>(null);
   const [screenBounds, setScreenBounds] = useState<AnnotationScreenBounds | null>(() =>
     getAnnotationScreenBounds(editor, shapeId),
@@ -87,6 +107,20 @@ export function ImageAnnotationEditOverlay({
   const credits = getAnnotationEditCredits(modelId, sourceWidth ?? 1, sourceHeight ?? 1);
 
   useEffect(() => {
+    const current = editor.getShape(shapeId);
+    if (!current) return;
+    editor.updateShape({
+      id: current.id,
+      type: current.type,
+      meta: sanitizeSerializableMeta({
+        ...current.meta,
+        annotationDraft: { annotations, promptDoc, modelId },
+      }),
+    });
+    requestCanvasSave();
+  }, [editor, shapeId, annotations, promptDoc, modelId]);
+
+  useEffect(() => {
     const refreshBounds = () => {
       const next = getAnnotationScreenBounds(editor, shapeId);
       setScreenBounds(next);
@@ -103,21 +137,51 @@ export function ImageAnnotationEditOverlay({
 
   useResponsiveAnnotationFocus(editor, shapeId);
 
+  const undoAnnotation = useCallback(() => {
+    const last = annotations.at(-1);
+    if (!last || isSubmitting) return;
+    if (last.kind === "stroke" && last.paths.length > 1) {
+      setAnnotations((items) =>
+        items.map((item) =>
+          item.id === last.id ? { ...last, paths: last.paths.slice(0, -1) } : item,
+        ),
+      );
+    } else {
+      promptEditorRef.current?.removeAnnotation(last.id);
+      setAnnotations((items) => items.filter((item) => item.id !== last.id));
+      setSelectedId(null);
+    }
+  }, [annotations, isSubmitting]);
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !isSubmitting) onClose({ restoreView: true });
-      if ((event.key === "Backspace" || event.key === "Delete") && selectedId) {
-        const target = event.target as HTMLElement | null;
-        if (target?.closest(".annotation-prompt-editor")) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("[data-radix-popper-content-wrapper]")) return;
+      if (event.key === "Escape" && !isSubmitting) {
         event.preventDefault();
+        event.stopPropagation();
+        onClose({ restoreView: true });
+        return;
+      }
+      if (target?.closest(".annotation-prompt-editor")) return;
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z" && !event.shiftKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        undoAnnotation();
+        return;
+      }
+      if (event.key === "Backspace" || event.key === "Delete") {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!selectedId || isSubmitting) return;
         promptEditorRef.current?.removeAnnotation(selectedId);
         setAnnotations((items) => items.filter((item) => item.id !== selectedId));
         setSelectedId(null);
       }
     };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isSubmitting, onClose, selectedId]);
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [isSubmitting, onClose, selectedId, undoAnnotation]);
 
   useEffect(() => {
     const handlePointerMove = (event: PointerEvent) => {
@@ -151,7 +215,7 @@ export function ImageAnnotationEditOverlay({
   }, [screenBounds]);
 
   const addAnnotation = useCallback(
-    (kind: AnnotationKind, geometry: { x: number; y: number } | NormalizedRect) => {
+    (kind: "point" | "area", geometry: { x: number; y: number } | NormalizedRect) => {
       const annotation = createImageAnnotation(
         kind === "area"
           ? {
@@ -183,7 +247,16 @@ export function ImageAnnotationEditOverlay({
 
   const handleImagePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!screenBounds || isSubmitting) return;
+    if (event.button !== 0) return;
     event.preventDefault();
+    if (tool === "erase") return;
+    if (tool === "stroke") {
+      const point = normalizeImagePoint({ x: event.clientX, y: event.clientY }, screenBounds);
+      strokeRef.current = [point];
+      setDraftStroke([point]);
+      event.currentTarget.setPointerCapture(event.pointerId);
+      return;
+    }
     if (tool === "point") {
       addAnnotation(
         "point",
@@ -197,7 +270,22 @@ export function ImageAnnotationEditOverlay({
   };
 
   const handleImagePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!screenBounds || !createStartRef.current) return;
+    if (!screenBounds) return;
+    if (strokeRef.current) {
+      const point = normalizeImagePoint({ x: event.clientX, y: event.clientY }, screenBounds);
+      const previous = strokeRef.current.at(-1)!;
+      if (
+        Math.hypot(
+          (point.x - previous.x) * screenBounds.w,
+          (point.y - previous.y) * screenBounds.h,
+        ) < 2
+      )
+        return;
+      strokeRef.current.push(point);
+      setDraftStroke([...strokeRef.current]);
+      return;
+    }
+    if (!createStartRef.current) return;
     setDraftRect(
       normalizeDragRect(
         createStartRef.current,
@@ -208,6 +296,31 @@ export function ImageAnnotationEditOverlay({
   };
 
   const finishAreaCreation = (event: React.PointerEvent<HTMLDivElement>) => {
+    const path = strokeRef.current;
+    if (path) {
+      strokeRef.current = null;
+      setDraftStroke([]);
+      if (path.length < 2) return;
+      const current = annotations.find((item) => item.id === selectedId && item.kind === "stroke");
+      if (current?.kind === "stroke") {
+        setAnnotations((items) =>
+          items.map((item) =>
+            item.id === current.id ? { ...current, paths: [...current.paths, path] } : item,
+          ),
+        );
+      } else {
+        const annotation = createImageAnnotation({
+          id: createAnnotationId("stroke"),
+          kind: "stroke",
+          geometry: [path],
+          existing: annotations,
+        });
+        setAnnotations((items) => [...items, annotation]);
+        setSelectedId(annotation.id);
+        promptEditorRef.current?.insertAnnotation(annotation, false);
+      }
+      return;
+    }
     if (!screenBounds || !createStartRef.current) return;
     const rect = normalizeDragRect(
       createStartRef.current,
@@ -226,6 +339,7 @@ export function ImageAnnotationEditOverlay({
   ) => {
     event.preventDefault();
     event.stopPropagation();
+    if (isSubmitting) return;
     selectAnnotation(annotation);
     dragRef.current = {
       annotation,
@@ -280,6 +394,8 @@ export function ImageAnnotationEditOverlay({
 
   return (
     <div
+      style={{ overscrollBehavior: "contain" }}
+      onPointerDown={(event) => event.stopPropagation()}
       className="pointer-events-none fixed inset-0 z-120 overflow-hidden"
       onWheel={(event) => {
         if (Math.abs(event.deltaX) > 0) event.preventDefault();
@@ -307,14 +423,74 @@ export function ImageAnnotationEditOverlay({
       />
 
       <div
-        className="pointer-events-auto absolute overflow-hidden rounded-xl border border-border/80 shadow-[0_24px_70px_rgba(0,0,0,0.45)]"
+        className="pointer-events-auto absolute touch-none overflow-hidden rounded-xl border border-border/80 shadow-[0_24px_70px_rgba(0,0,0,0.45)]"
         style={markerStyle}
         onPointerDown={handleImagePointerDown}
         onPointerMove={handleImagePointerMove}
         onPointerUp={finishAreaCreation}
-        onPointerCancel={finishAreaCreation}
+        onPointerCancel={() => {
+          strokeRef.current = null;
+          setDraftStroke([]);
+          createStartRef.current = null;
+          setDraftRect(null);
+        }}
       >
+        <svg
+          className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+          viewBox="0 0 1000 1000"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {annotations
+            .filter((item) => item.kind === "stroke")
+            .map((annotation) =>
+              annotation.paths.map((path, index) => (
+                <polyline
+                  // biome-ignore lint/suspicious/noArrayIndexKey: Stateless SVG paths have no component state to preserve.
+                  key={`${annotation.id}-${index}`}
+                  points={path.map((p) => `${p.x * 1000},${p.y * 1000}`).join(" ")}
+                  fill="none"
+                  stroke={annotation.color}
+                  strokeWidth={4}
+                  vectorEffect="non-scaling-stroke"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{
+                    pointerEvents: tool === "erase" ? "stroke" : "none",
+                    cursor: "crosshair",
+                  }}
+                  onPointerDown={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (isSubmitting) return;
+                    if (annotation.paths.length === 1) removeAnnotation(annotation);
+                    else
+                      setAnnotations((items) =>
+                        items.map((item) =>
+                          item.id === annotation.id
+                            ? {
+                                ...annotation,
+                                paths: annotation.paths.filter((_, i) => i !== index),
+                              }
+                            : item,
+                        ),
+                      );
+                  }}
+                />
+              )),
+            )}
+          <polyline
+            points={draftStroke.map((p) => `${p.x * 1000},${p.y * 1000}`).join(" ")}
+            fill="none"
+            stroke={annotations.find((item) => item.id === selectedId)?.color ?? "#8b5cf6"}
+            strokeWidth={4}
+            vectorEffect="non-scaling-stroke"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
         {annotations.map((annotation) => {
+          if (annotation.kind === "stroke") return null;
           const selected = annotation.id === selectedId;
           if (annotation.kind === "point") {
             return (
@@ -323,6 +499,7 @@ export function ImageAnnotationEditOverlay({
                 type="button"
                 className="absolute z-20 h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background shadow-[0_4px_14px_rgba(0,0,0,0.5)] transition-transform hover:scale-110"
                 style={{
+                  pointerEvents: tool === "stroke" ? "none" : "auto",
                   left: `${annotation.point.x * 100}%`,
                   top: `${annotation.point.y * 100}%`,
                   backgroundColor: annotation.color,
@@ -341,6 +518,7 @@ export function ImageAnnotationEditOverlay({
               key={annotation.id}
               className="absolute z-10 cursor-move border-2"
               style={{
+                pointerEvents: tool === "stroke" ? "none" : "auto",
                 left: `${annotation.rect.x * 100}%`,
                 top: `${annotation.rect.y * 100}%`,
                 width: `${annotation.rect.w * 100}%`,
@@ -389,8 +567,32 @@ export function ImageAnnotationEditOverlay({
 
       <div
         className="pointer-events-auto absolute left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-[12px] border border-border/80 bg-popover/95 p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.38)] backdrop-blur-xl"
-        style={{ top: Math.max(12, screenBounds.y - 54) }}
+        style={{
+          top: Math.max(12, screenBounds.y - 54),
+          left: getEditingViewport(editor).x + getEditingViewport(editor).w / 2,
+        }}
       >
+        <span className="px-2 text-xs text-muted-foreground max-sm:hidden">
+          {t("annotationEdit.editing")}
+        </span>
+        <button
+          type="button"
+          aria-pressed={tool === "stroke"}
+          title={t("annotationEdit.drawTool")}
+          onClick={() => setTool("stroke")}
+          className={`flex h-8 w-8 items-center justify-center rounded-lg ${tool === "stroke" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}
+        >
+          <PencilSimpleIcon />
+        </button>
+        <button
+          type="button"
+          aria-pressed={tool === "erase"}
+          title={t("annotationEdit.eraseTool")}
+          onClick={() => setTool("erase")}
+          className={`flex h-8 w-8 items-center justify-center rounded-lg ${tool === "erase" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}
+        >
+          <EraserIcon />
+        </button>
         <button
           type="button"
           aria-pressed={tool === "area"}
@@ -412,7 +614,7 @@ export function ImageAnnotationEditOverlay({
         <div className="mx-1 h-5 w-px bg-border" />
         {selectedAnnotation ? (
           <span
-            className="max-w-[120px] truncate px-1.5 text-xs font-medium"
+            className="max-w-[120px] max-sm:hidden truncate px-1.5 text-xs font-medium"
             style={{ color: selectedAnnotation.color }}
           >
             {selectedAnnotation.label}
@@ -422,7 +624,7 @@ export function ImageAnnotationEditOverlay({
           type="button"
           disabled={!lastAnnotation || isSubmitting}
           title={t("annotationEdit.undo")}
-          onClick={() => removeAnnotation(lastAnnotation)}
+          onClick={undoAnnotation}
           className="flex h-8 w-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-35"
         >
           <ArrowCounterClockwiseIcon className="h-4 w-4" />
@@ -440,17 +642,26 @@ export function ImageAnnotationEditOverlay({
           type="button"
           disabled={isSubmitting}
           title={t("annotationEdit.cancel")}
+          aria-label={t("sketchBoard.done")}
           onClick={() => onClose({ restoreView: true })}
-          className="flex h-8 w-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-35"
+          className="flex h-8 gap-1 px-2 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-35"
         >
-          <XIcon className="h-4 w-4" />
+          <CheckIcon className="h-4 w-4" />
+          <span className="text-xs">{t("sketchBoard.done")}</span>
         </button>
       </div>
 
-      <div className="pointer-events-auto absolute bottom-4 left-1/2 w-[min(720px,calc(100vw-24px))] -translate-x-1/2 rounded-[14px] border border-border/80 bg-popover/95 p-2.5 shadow-[0_24px_70px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+      <div
+        className="pointer-events-auto absolute bottom-16 -translate-x-1/2 rounded-xl border border-border bg-popover p-2.5 shadow-lg"
+        style={{
+          left: getEditingViewport(editor).x + getEditingViewport(editor).w / 2,
+          width: Math.min(640, getEditingViewport(editor).w - 24),
+        }}
+      >
         <div className="rounded-[10px] bg-muted/60 px-3.5 py-2.5 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.7)]">
           <AnnotationPromptEditor
             ref={promptEditorRef}
+            initialContent={initialDraft?.promptDoc}
             placeholder={t("annotationEdit.placeholder")}
             onChange={(doc, text) => {
               setPromptDoc(doc);

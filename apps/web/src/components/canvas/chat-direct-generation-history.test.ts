@@ -163,3 +163,22 @@ test("finds the canvas image bound to the clicked generation result", () => {
   assert.equal(findGenerationResultShapeId(shapes, "task-1", "media-2", 1), "shape:second");
   assert.equal(findGenerationResultShapeId(shapes, "task-1", "missing", 2), null);
 });
+
+test("recovers the original prompt from a completed canvas binding without a legacy taskId", () => {
+  const prompts = collectCanvasTaskPrompts([
+    {
+      meta: {
+        prompt: "Add an apple here",
+        generation: {
+          version: 1,
+          taskId: "task-1",
+          outputIndex: 0,
+          status: "applied",
+          mediaType: "image",
+          mediaId: "image-1",
+        },
+      },
+    },
+  ]);
+  assert.equal(prompts.get("task-1"), "Add an apple here");
+});

@@ -1,4 +1,8 @@
 export const sketchBoard = {
+  edit: "Edit sketch",
+  editing: "Sketch board · Editing",
+  done: "Done",
+
   title: "Sketch board",
   hint: "Draw inside the frame. Shapes and colors are available in the drawing tools. Your sketch stays editable.",
   draw: "Draw",

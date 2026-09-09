@@ -4,10 +4,16 @@ import type { Editor, TLImageShape } from "tldraw";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { createPlaceholderShape } from "@/lib/image-assets";
+import { useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { AnnotationPromptNode, ImageAnnotation } from "./annotation-edit-types";
-import { type AnnotationEditModelId, buildAnnotationEditRequest } from "./annotation-edit-utils";
+import {
+  type AnnotationEditModelId,
+  buildAnnotationEditRequest,
+  getAnnotationUserPrompt,
+} from "./annotation-edit-utils";
 import { renderAnnotationGuideFile } from "./annotation-guide-renderer";
+import { toDirectGenerationMessages } from "./chat-direct-generation-history";
 import { uploadReferenceImageFile } from "./reference-image-upload";
 
 interface SubmitAnnotationEditInput {
@@ -63,13 +69,22 @@ export function useSubmitAnnotationEdit(editor: Editor) {
           aspectRatio: request.aspectRatio,
           modelId: request.model,
           modelName: getImageModelConfig(request.model).name,
-          prompt: request.prompt,
+          prompt: getAnnotationUserPrompt(input.promptDoc, input.annotations),
           imageSize: request.imageSize,
           mediaType: "image",
           source: "generating",
           position: placePlaceholderNextToShape(editor, input.sourceShape.id, request.aspectRatio),
         });
         bindTask(task, shapeId);
+        useAgentStore
+          .getState()
+          .appendNewerMessages(
+            input.projectId,
+            toDirectGenerationMessages(
+              [task],
+              new Map([[task.id, getAnnotationUserPrompt(input.promptDoc, input.annotations)]]),
+            ),
+          );
         requestCanvasSave();
         editor.selectNone();
         return true;

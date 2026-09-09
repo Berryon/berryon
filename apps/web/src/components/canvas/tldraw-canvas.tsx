@@ -1,5 +1,4 @@
 import { type Editor, getSnapshot, type TLAssetId, type TLUiComponents, Tldraw } from "tldraw";
-import { SketchBoardPanel } from "./sketch-board-panel";
 import "tldraw/tldraw.css";
 import { type BrandBrief, type BrandContext, getBrandFont } from "@repo/shared";
 import {
@@ -54,7 +53,6 @@ import { GenerationTaskSync } from "./generation-task-sync";
 import { InpaintingOverlay } from "./inpainting-overlay";
 import { PickRefImageOverlay } from "./pick-ref-image-overlay";
 import { ScriptToolbar } from "./script-toolbar";
-import { ShapeInfoButton } from "./shape-info-button";
 import { ShapeStyleToolbar } from "./shape-style-toolbar";
 import { StickyNoteToolbar } from "./sticky-note/sticky-note-toolbar";
 import { StoryboardTableFloatingBar } from "./storyboard-table-floating-bar";
@@ -117,12 +115,8 @@ function InFrontOfTheCanvas() {
         onSettled={props?.onInitialImportMediaHandled ?? (() => undefined)}
       />
       <CanvasRailToolbar />
-      {props?.projectId ? (
-        <SketchBoardPanel key={props.projectId} projectId={props.projectId} />
-      ) : null}
       <ShapeStyleToolbar />
       <CropAwareCanvasTools projectId={props?.projectId} />
-      <ShapeInfoButton />
       <ScriptToolbar />
       <StickyNoteToolbar />
       <StoryboardTableFloatingBar />

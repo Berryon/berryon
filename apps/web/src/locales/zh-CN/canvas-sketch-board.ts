@@ -1,4 +1,8 @@
 export const sketchBoard = {
+  edit: "编辑草图",
+  editing: "草图板 · 正在编辑",
+  done: "完成",
+
   title: "草图板",
   hint: "在画框内绘制，可使用绘图工具中的形状和颜色。原始草图会保留。",
   draw: "画笔",

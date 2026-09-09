@@ -230,3 +230,14 @@ test("Inpaint restores its task binding and prompt from the saved task after ref
   assert.equal(restored.modelId, "fal-ai/nano-banana-2/edit");
   assert.equal(restored.mediaType, "image");
 });
+
+test("keeps the user's canvas prompt when applying a task with provider instructions", () => {
+  const task = makeTask({});
+  const meta = buildCanvasMetaFromTaskResult(task, {
+    result: { mediaId: MEDIA_ID, mediaType: "image", url: "https://example.com/result.png" },
+    outputIndex: 0,
+    name: "Lamp",
+    userPrompt: "A terracotta lamp",
+  });
+  assert.equal(meta.prompt, "A terracotta lamp");
+});

@@ -271,3 +271,43 @@ test("builds valid requests for the supported annotation edit models", () => {
     ],
   );
 });
+
+test("freehand guides describe the intended shape without painting guide marks into the result", () => {
+  const stroke = createImageAnnotation({
+    id: "stroke-1",
+    kind: "stroke",
+    existing: [],
+    geometry: [
+      [
+        { x: 0.8, y: 0.1 },
+        { x: 1, y: 0.3 },
+      ],
+    ],
+  });
+  const moved = moveImageAnnotation(stroke, { x: 0.5, y: -0.5 });
+  assert.equal(moved.kind, "stroke");
+  if (moved.kind === "stroke")
+    assert.deepEqual(moved.paths, [
+      [
+        { x: 0.8, y: 0 },
+        { x: 1, y: 0.19999999999999998 },
+      ],
+    ]);
+  const doc = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "annotationReference", attrs: { annotationId: stroke.id } },
+          { type: "text", text: "Place a red apple here" },
+        ],
+      },
+    ],
+  };
+  assert.equal(hasAnnotationEditInstructions(doc, [stroke]), true);
+  const prompt = compileAnnotationEditPrompt(doc, [stroke]);
+  assert.match(prompt, /violet freehand sketch/);
+  assert.match(prompt, /intended shapes and proportions/);
+  assert.match(prompt, /Do not reproduce.*freehand strokes/);
+});
