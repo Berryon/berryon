@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type TLShapeId, useEditor, useValue } from "tldraw";
 import { requestCanvasSave } from "@/lib/canvas-events";
-import { isSketchBoard, SKETCH_EDIT_EVENT } from "@/lib/sketch-board";
+import { isSketchBoard } from "@/lib/sketch-board";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { focusAnnotationShape, getAnnotationScreenBounds } from "./annotation-edit-overlay-layout";
 
@@ -16,8 +16,8 @@ export function useSketchEditSession(onEditingChange: (editing: boolean) => void
   }, [editor]);
   const board = useValue(
     "editing sketch",
-    () => (activeId ? editor.getShape(activeId) : undefined),
-    [editor, activeId],
+    () => (activeId ? editor.getShape(activeId) : selectedBoard),
+    [editor, activeId, selectedBoard],
   );
   const screenBounds = useValue("sketch screen bounds", () => {
     const id = activeId ?? selectedBoard?.id;
@@ -25,7 +25,7 @@ export function useSketchEditSession(onEditingChange: (editing: boolean) => void
   }, [editor, activeId, selectedBoard]);
 
   const startEditing = useCallback(
-    (id: TLShapeId) => {
+    (id: TLShapeId, tool: "draw" | "eraser") => {
       if (!isSketchBoard(editor.getShape(id))) return;
       const viewport = editor.getViewportPageBounds();
       restoreBounds.current ??= { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h };
@@ -35,7 +35,7 @@ export function useSketchEditSession(onEditingChange: (editing: boolean) => void
       editor.markHistoryStoppingPoint("edit-sketch");
       setActiveId(id);
       focusAnnotationShape(editor, id, 180);
-      editor.setCurrentTool("draw");
+      editor.setCurrentTool(tool);
       editor.focus();
     },
     [editor],
@@ -44,42 +44,19 @@ export function useSketchEditSession(onEditingChange: (editing: boolean) => void
   const finishEditing = useCallback(() => {
     editor.complete();
     editor.setCurrentTool("select");
-    if (activeId && editor.getShape(activeId)) editor.select(activeId);
+    editor.selectNone();
     if (restoreBounds.current)
       editor.zoomToBounds(restoreBounds.current, { animation: { duration: 180 }, inset: 0 });
     restoreBounds.current = null;
     setActiveId(null);
     requestCanvasSave();
-  }, [editor, activeId]);
+  }, [editor]);
 
+  const hasBoard = Boolean(board);
   useEffect(() => {
-    onEditingChange(Boolean(activeId));
+    onEditingChange(hasBoard);
     return () => onEditingChange(false);
-  }, [activeId, onEditingChange]);
-
-  useEffect(() => {
-    const begin = (event: Event) => startEditing((event as CustomEvent<TLShapeId>).detail);
-    window.addEventListener(SKETCH_EDIT_EVENT, begin);
-    const container = editor.getContainer();
-    const onDoubleClick = (event: MouseEvent) => {
-      if (activeId || (event.target as HTMLElement)?.closest("button, input, textarea")) return;
-      const point = editor.screenToPage({ x: event.clientX, y: event.clientY });
-      const target = editor
-        .getCurrentPageShapesSorted()
-        .filter(isSketchBoard)
-        .reverse()
-        .find((shape) => editor.getShapePageBounds(shape.id)?.containsPoint(point));
-      if (!target) return;
-      event.preventDefault();
-      event.stopPropagation();
-      startEditing(target.id);
-    };
-    container.addEventListener("dblclick", onDoubleClick, true);
-    return () => {
-      container.removeEventListener("dblclick", onDoubleClick, true);
-      window.removeEventListener(SKETCH_EDIT_EVENT, begin);
-    };
-  }, [editor, startEditing, activeId]);
+  }, [hasBoard, onEditingChange]);
 
   useEffect(() => {
     if (!activeId) return;
@@ -133,7 +110,6 @@ export function useSketchEditSession(onEditingChange: (editing: boolean) => void
   );
   return {
     board,
-    selectedBoard,
     screenBounds,
     editing: Boolean(activeId),
     startEditing,

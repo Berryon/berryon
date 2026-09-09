@@ -11,8 +11,6 @@ import { requestCanvasSave } from "./canvas-events";
 import { findNonOverlappingPosition } from "./canvas-position";
 import { sanitizeSerializableMeta } from "./generation-binding";
 
-export const SKETCH_EDIT_EVENT = "canvas:editSketch";
-
 export const SKETCH_RATIOS = ["1:1", "4:5", "16:9"] as const satisfies readonly AspectRatio[];
 export const SKETCH_MODELS = ["gpt-image-2.5-flare", "gpt-image-2.5-sunburst"] as const;
 
@@ -52,7 +50,6 @@ export function createSketchBoard(editor: Editor) {
   editor.select(id);
   editor.setStyleForNextShapes(DefaultColorStyle, "black");
   editor.setCurrentTool("select");
-  queueMicrotask(() => window.dispatchEvent(new CustomEvent(SKETCH_EDIT_EVENT, { detail: id })));
   editor.focus();
   requestCanvasSave();
   return id;

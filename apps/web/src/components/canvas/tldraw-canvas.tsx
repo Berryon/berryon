@@ -18,6 +18,7 @@ import { notifyCanvasSaved, notifyCanvasSaveError, onCanvasSaveRequest } from "@
 import { createCanvasSaveQueue, saveBeforeCanvasDeparture } from "@/lib/canvas-save-queue";
 import { handleExternalFiles } from "@/lib/canvas-upload-handler";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
+import { BerryonFrameShapeUtil } from "@/lib/frame-shape-util";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { DEFAULT_MAX_IMAGE_SIZE, type ImageMeta } from "@/lib/image-assets";
 import { getArtifactShapeVisibility } from "@/lib/image-assets/superseded-shapes";
@@ -154,6 +155,7 @@ const uiComponents: Partial<TLUiComponents> = {
 
 // Custom shape utils
 const customShapeUtils = [
+  BerryonFrameShapeUtil,
   BerryonImageShapeUtil,
   BerryonVideoShapeUtil,
   ScriptShapeUtil,

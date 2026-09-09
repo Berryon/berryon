@@ -55,7 +55,7 @@ export function SketchBoardPanel({
 }) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const { board, selectedBoard, screenBounds, editing, startEditing, finishEditing } =
+  const { board, screenBounds, editing, startEditing, finishEditing } =
     useSketchEditSession(onEditingChange);
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
@@ -73,25 +73,13 @@ export function SketchBoardPanel({
     () => (board ? editor.getShapeAndDescendantIds([board.id]).size - 1 : 0),
     [editor, board],
   );
-  if (!editing) {
-    if (!selectedBoard || !screenBounds) return null;
-    return (
-      <div
-        className="pointer-events-auto fixed z-50 flex gap-2 rounded-xl border border-border bg-popover p-1.5 shadow-lg"
-        style={{
-          left: Math.max(12, Math.min(screenBounds.x, window.innerWidth - 210)),
-          top: Math.max(12, screenBounds.y - 48),
-        }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <Button size="sm" onClick={() => startEditing(selectedBoard.id)}>
-          <PencilSimpleIcon />
-          {t("sketchBoard.edit")}
-        </Button>
-      </div>
-    );
-  }
   if (!isSketchBoard(board) || !screenBounds) return null;
+  const viewport = getEditingViewport(editor);
+  const panelWidth = Math.min(640, viewport.w - 24);
+  const centerX = Math.max(
+    viewport.x + 12 + panelWidth / 2,
+    Math.min(screenBounds.x + screenBounds.w / 2, viewport.x + viewport.w - 12 - panelWidth / 2),
+  );
   const prompt = typeof board.meta.sketchPrompt === "string" ? board.meta.sketchPrompt : "";
   const model = SKETCH_MODELS.find((id) => id === board.meta.sketchModel) ?? SKETCH_MODELS[0];
   const dimensions = getSketchDimensions(board.props.w, board.props.h);
@@ -158,7 +146,7 @@ export function SketchBoardPanel({
 
   return (
     <section
-      aria-label={t("sketchBoard.editing")}
+      aria-label={t("sketchBoard.title")}
       className="pointer-events-none fixed inset-0 z-120"
       style={{ overscrollBehavior: "contain" }}
       onPointerDown={(event) => event.stopPropagation()}
@@ -169,36 +157,44 @@ export function SketchBoardPanel({
         }
       }}
     >
-      <div
-        className="pointer-events-auto absolute inset-x-0 top-0 bg-background/60"
-        style={{ height: Math.max(0, screenBounds.y) }}
-      />
-      <div
-        className="pointer-events-auto absolute inset-x-0 bottom-0 bg-background/60"
-        style={{ top: screenBounds.y + screenBounds.h }}
-      />
-      <div
-        className="pointer-events-auto absolute left-0 bg-background/60"
-        style={{ top: screenBounds.y, width: Math.max(0, screenBounds.x), height: screenBounds.h }}
-      />
-      <div
-        className="pointer-events-auto absolute right-0 bg-background/60"
-        style={{
-          top: screenBounds.y,
-          left: screenBounds.x + screenBounds.w,
-          height: screenBounds.h,
-        }}
-      />
+      {editing && (
+        <>
+          <div
+            className="pointer-events-auto absolute inset-x-0 top-0 bg-background/60"
+            style={{ height: Math.max(0, screenBounds.y) }}
+          />
+          <div
+            className="pointer-events-auto absolute inset-x-0 bottom-0 bg-background/60"
+            style={{ top: screenBounds.y + screenBounds.h }}
+          />
+          <div
+            className="pointer-events-auto absolute left-0 bg-background/60"
+            style={{
+              top: screenBounds.y,
+              width: Math.max(0, screenBounds.x),
+              height: screenBounds.h,
+            }}
+          />
+          <div
+            className="pointer-events-auto absolute right-0 bg-background/60"
+            style={{
+              top: screenBounds.y,
+              left: screenBounds.x + screenBounds.w,
+              height: screenBounds.h,
+            }}
+          />
+        </>
+      )}
       <div
         className="pointer-events-auto absolute flex w-max max-w-[calc(100vw-24px)] flex-wrap items-center justify-center gap-1 rounded-xl border border-border bg-popover p-1.5 shadow-lg"
         style={{
-          left: getEditingViewport(editor).x + getEditingViewport(editor).w / 2,
+          left: centerX,
           transform: "translateX(-50%)",
           top: Math.max(12, screenBounds.y - 60),
         }}
       >
         <span className="px-2 text-xs text-muted-foreground max-sm:hidden">
-          {t("sketchBoard.editing")}
+          {t(editing ? "sketchBoard.editing" : "sketchBoard.title")}
         </span>
         <div className="flex gap-0.5">
           {(
@@ -215,8 +211,11 @@ export function SketchBoardPanel({
               aria-label={t(`sketchBoard.${id}`)}
               title={t(`sketchBoard.${id}`)}
               onClick={() => {
-                editor.setCurrentTool(id);
-                editor.focus();
+                if (!editing && id !== "select") startEditing(board.id, id);
+                else {
+                  editor.setCurrentTool(id);
+                  editor.focus();
+                }
               }}
             >
               <Icon />
@@ -263,8 +262,8 @@ export function SketchBoardPanel({
       <div
         className="pointer-events-auto absolute bottom-16 -translate-x-1/2 rounded-xl border border-border bg-popover p-3 shadow-lg"
         style={{
-          left: getEditingViewport(editor).x + getEditingViewport(editor).w / 2,
-          width: Math.min(640, getEditingViewport(editor).w - 24),
+          left: centerX,
+          width: panelWidth,
         }}
       >
         <Textarea
@@ -302,7 +301,7 @@ export function SketchBoardPanel({
                 type: "frame",
                 props: { h: (board.props.w * h) / w },
               });
-              focusAnnotationShape(editor, board.id);
+              if (editing) focusAnnotationShape(editor, board.id);
               requestCanvasSave();
             }}
           >
