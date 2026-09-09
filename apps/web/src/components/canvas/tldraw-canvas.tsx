@@ -206,7 +206,9 @@ export function TldrawCanvas({
   const { setProjectId } = useAIStore();
   const setGenerationTaskProjectId = useGenerationTaskStore((state) => state.setProjectId);
   const { resolvedTheme } = useTheme();
-  const { t } = useTranslation("canvas");
+  // Descendant namespace loading must suspend before tldraw mounts. Suspending its
+  // effect-created editor during initialization can repeatedly recreate the store.
+  const { t } = useTranslation(["canvas", "projects", "starterCases", "assets", "brandKits"]);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [starterSeedReadyKey, setStarterSeedReadyKey] = useState<string | null>(null);
   const starterSeedKey = projectId;
