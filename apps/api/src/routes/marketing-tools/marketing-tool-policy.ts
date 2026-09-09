@@ -1,4 +1,5 @@
 const IMAGE_GENERATION_TOOL_SLUGS = new Set([
+  "photo-to-crayon",
   "photo-to-illustration",
   "photo-to-oil-painting",
   "gpt-image-2",
@@ -18,6 +19,7 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
 ]);
 
 const REFERENCE_IMAGE_TOOL_SLUGS = new Set([
+  "photo-to-crayon",
   "photo-to-illustration",
   "photo-to-oil-painting",
   "clumsy-scribble-generator",

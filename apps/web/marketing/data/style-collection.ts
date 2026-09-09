@@ -60,6 +60,21 @@ export const styleCollectionCopy = {
 // Photography credits, license and generation provenance: docs/marketing/style-collection-assets.md.
 export const styleCollection = [
   {
+    id: "crayon",
+    route: "/photo-to-crayon",
+    beforeSrc: "/photo-to-crayon/bicycle-original.webp",
+    afterSrc: "/photo-to-crayon/example-1.webp",
+    position: "50% 50%",
+    photographer: "Mehmet Guzel",
+    sourceUrl: "https://unsplash.com/photos/yG_Iv4a1HO4",
+    copy: {
+      en: ["Pastel crayon", "A flower-filled bicycle, a few grainy lines, and open paper."],
+      "zh-CN": ["粉彩蜡笔", "一辆载花单车，几笔颗粒线条，留在空白纸上。"],
+      ja: ["パステルクレヨン", "花かごの自転車を、粒のある線と白い余白に。"],
+      ko: ["파스텔 크레용", "꽃바구니 자전거를 거친 선과 하얀 여백으로 담아요."],
+    },
+  },
+  {
     id: "illustration",
     route: "/photo-to-illustration",
     beforeSrc: "/photo-to-illustration/burano-original.webp",

@@ -4,6 +4,11 @@ export const LOCALIZED_PUBLIC_LOCALES = ["zh-CN", "ja", "ko"] as const;
 
 export const publicRouteEntries = [
   {
+    id: "photo-to-crayon",
+    path: "photo-to-crayon",
+    module: "pages/public/photo-to-crayon.tsx",
+  },
+  {
     id: "photo-to-illustration",
     path: "photo-to-illustration",
     module: "pages/public/photo-to-illustration.tsx",

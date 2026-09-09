@@ -3,7 +3,11 @@ import type { MarketingToolPage } from "./schemas";
 import type { ToolPageExampleSection } from "./tool-page-examples";
 import type { ToolPageStandardSections } from "./tool-page-standard-sections";
 
-export const photoArtSlugs = ["photo-to-illustration", "photo-to-oil-painting"] as const;
+export const photoArtSlugs = [
+  "photo-to-illustration",
+  "photo-to-oil-painting",
+  "photo-to-crayon",
+] as const;
 type PhotoArtSlug = (typeof photoArtSlugs)[number];
 
 type ArtCopy = {
@@ -16,6 +20,33 @@ type ArtCopy = {
 
 const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
   en: {
+    "photo-to-crayon": {
+      title: "Photo to Crayon Drawing",
+      description:
+        "Turn a photo into a light pastel crayon drawing with grainy lines, a few soft colors, and room to breathe. Upload your photo to apply the AI crayon effect—no prompt needed.",
+      difference: [
+        "What does this crayon filter do?",
+        "It redraws the subject with loose, broken crayon lines and simplifies the surroundings on near-white paper. It keeps recognizable visual cues rather than tracing every detail or applying a texture overlay.",
+      ],
+      output: [
+        "Will I get the original photo and drawing in one poster?",
+        "The tool generates one standalone crayon illustration. Download it or open it in Berryon's canvas to arrange it beside your original photo and add your own text.",
+      ],
+      examples: [
+        [
+          "A bicycle, remembered in a few lines",
+          "Yellow tubing, blue wheel rims, and a flower basket remain recognizable while spokes and the wooden doorway become a few rough marks.",
+        ],
+        [
+          "A familiar face and red bandana",
+          "The dog's floppy ears, face markings, and red scarf carry its character; loose pigment replaces individual hairs and fabric patterns.",
+        ],
+        [
+          "A rainy afternoon in Busan",
+          "A yellow umbrella and the traveler's silhouette anchor a small sketch, with the railing and falling rain reduced to a few loose marks.",
+        ],
+      ],
+    },
     "photo-to-illustration": {
       title: "Photo to Illustration",
       description:
@@ -76,6 +107,33 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
     },
   },
   "zh-CN": {
+    "photo-to-crayon": {
+      title: "照片转蜡笔画",
+      description:
+        "用粗颗粒线条、柔和粉彩与大面积留白，把照片画成轻盈的蜡笔插画。上传一张照片即可生成，无需填写提示词。",
+      difference: [
+        "这个蜡笔滤镜会怎样处理照片？",
+        "它会用松弛、断续的蜡笔线条重新描绘主体，把周围环境简化在近白纸面上。画面保留辨识特征，不会逐个临摹细节或只叠加一层纹理。",
+      ],
+      output: [
+        "会把原图和蜡笔画拼在同一张海报里吗？",
+        "工具生成一张独立蜡笔插画。你可以下载，或进入 Berryon 画布，将结果与原始照片排在一起，再添加自己的文字。",
+      ],
+      examples: [
+        [
+          "用几笔记住一辆单车",
+          "黄色车架、蓝色轮圈和花篮依然可辨，辐条与木门被简化成几笔粗糙的线条。",
+        ],
+        [
+          "熟悉的表情与红领巾",
+          "垂耳、面部花纹和红色领巾保留了小狗的特点，松散的颜料颗粒代替毛发与布料图案。",
+        ],
+        [
+          "釜山的雨天片刻",
+          "黄伞与旅行者的身影成为小幅画作的重点，栏杆与雨滴被归纳成几笔松散的线条。",
+        ],
+      ],
+    },
     "photo-to-illustration": {
       title: "照片转插画",
       description:
@@ -121,6 +179,33 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
     },
   },
   ja: {
+    "photo-to-crayon": {
+      title: "写真をクレヨン画に変換",
+      description:
+        "粒のある線、やわらかなパステル色、たっぷりの余白で写真を軽やかなクレヨン画に。写真を1枚アップロードするだけで、プロンプトは不要です。",
+      difference: [
+        "クレヨンフィルターはどのように写真を変えますか？",
+        "かすれたゆるいクレヨンの線で被写体を描き直し、背景を白に近い紙の上で簡略化します。特徴を残しつつ細部を省き、単なる質感の重ね合わせにはしません。",
+      ],
+      output: [
+        "元の写真と絵を1枚のポスターにできますか？",
+        "生成されるのは独立したクレヨン画1枚です。ダウンロードするか、Berryonのキャンバスで元の写真と並べ、自分の言葉を添えられます。",
+      ],
+      examples: [
+        [
+          "数本の線で思い出す自転車",
+          "黄色のフレーム、青い車輪、花かごを残し、スポークと木の扉をラフな線に整理。",
+        ],
+        [
+          "いつもの表情と赤いバンダナ",
+          "垂れた耳、顔の模様、赤いスカーフで犬らしさを残し、細かな毛や布の柄を粗い顔料に置き換えます。",
+        ],
+        [
+          "釜山の雨の午後",
+          "黄色い傘と旅人の姿を小さな絵の中心に。手すりと雨粒は少しのラフな線で表現します。",
+        ],
+      ],
+    },
     "photo-to-illustration": {
       title: "写真をイラストに変換",
       description:
@@ -175,6 +260,33 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
     },
   },
   ko: {
+    "photo-to-crayon": {
+      title: "사진을 크레용 그림으로 변환",
+      description:
+        "거친 입자의 선, 부드러운 파스텔 색, 넉넉한 여백으로 사진을 가벼운 크레용 그림으로 바꿔보세요. 프롬프트 없이 사진 한 장을 업로드하면 됩니다.",
+      difference: [
+        "크레용 필터는 사진을 어떻게 바꾸나요?",
+        "끊어지고 느슨한 크레용 선으로 피사체를 다시 그리고 배경은 흰색에 가까운 종이 위에 단순화합니다. 세부를 모두 따라 그리거나 질감만 덧씌우지 않고 알아볼 수 있는 특징을 남겨요.",
+      ],
+      output: [
+        "원본과 그림을 한 장의 포스터로 만들 수 있나요?",
+        "도구는 독립된 크레용 그림 한 장을 생성합니다. 다운로드하거나 Berryon 캔버스에서 원본과 나란히 배치하고 직접 글을 더할 수 있어요.",
+      ],
+      examples: [
+        [
+          "몇 개의 선으로 기억하는 자전거",
+          "노란 프레임, 파란 바퀴 테두리, 꽃바구니는 남기고 바퀴살과 나무 문은 거친 선으로 줄여요.",
+        ],
+        [
+          "익숙한 표정과 빨간 반다나",
+          "늘어진 귀와 얼굴 무늬, 빨간 스카프로 강아지의 특징을 살리고 털과 천의 패턴은 느슨한 입자로 표현해요.",
+        ],
+        [
+          "부산의 비 오는 오후",
+          "노란 우산과 여행자의 실루엣을 작은 그림의 중심으로 삼고 난간과 빗방울은 몇 개의 느슨한 선으로 정리해요.",
+        ],
+      ],
+    },
     "photo-to-illustration": {
       title: "사진을 일러스트로 변환",
       description:
@@ -376,6 +488,11 @@ const shared = {
 >;
 
 const sources = {
+  "photo-to-crayon": [
+    "/photo-to-crayon/bicycle-original.webp",
+    "/photo-to-crayon/dog-original.webp",
+    "/photo-to-crayon/umbrella-original.webp",
+  ],
   "photo-to-illustration": [
     "/photo-to-illustration/burano-original.webp",
     "/photo-to-illustration/puffin-original.webp",
@@ -389,6 +506,7 @@ const sources = {
   ],
 };
 const exampleRatios = {
+  "photo-to-crayon": ["1200 / 1041", "2 / 3", "758 / 1200"],
   "photo-to-illustration": ["3 / 2", "3 / 2", "9 / 16", "4 / 5"],
   "photo-to-oil-painting": ["3 / 2", "150 / 173", "2 / 3"],
 };

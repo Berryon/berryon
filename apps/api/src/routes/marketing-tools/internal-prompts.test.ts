@@ -8,7 +8,7 @@ import {
 
 describe("internal marketing tool prompts", () => {
   it("requires references and locks distinct photo art prompts on the server", () => {
-    for (const toolSlug of ["photo-to-illustration", "photo-to-oil-painting"]) {
+    for (const toolSlug of ["photo-to-illustration", "photo-to-oil-painting", "photo-to-crayon"]) {
       expect(isImageGenerationMarketingTool(toolSlug)).toBe(true);
       expect(isReferenceImageMarketingTool(toolSlug)).toBe(true);
       expect(validateMarketingToolReferenceImages(toolSlug, [])).toBe(

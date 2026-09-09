@@ -36,6 +36,13 @@ const claymationPrompt =
   "Transform the uploaded photo into an unmistakably handmade stop-motion clay puppet or miniature scene, not a realistic photograph with clay texture. Preserve the subject, recognizable identity or species, pose, camera angle, composition, and environment, but simplify everything into chunky hand-sculpted forms. Use clearly modeled clay planes, thick individually shaped hair, fur, petals, leaves, and fabric where relevant, rounded joint construction, visible fingerprints, thumb dents, tool marks, seams, slightly irregular edges, a small tabletop set, practical stop-motion lighting, and shallow depth of field. Use matte plasticine only. Keep people mature and subjects recognizable. Do not use photoreal skin, fur, petals, or fabric, glossy plastic, generic 3D CGI, anime, chibi, or an imitation of a named character or studio. Do not add text, logos, watermarks, borders, or extra objects.";
 
 const internalToolPrompts = {
+  "photo-to-crayon": {
+    aspectRatio: "auto",
+    model: "gpt-image-2",
+    promptSlug: "photo-to-crayon",
+    prompt:
+      "Interpret the uploaded photograph as a minimal pastel crayon memory sketch on bright near-white paper. Keep the source aspect ratio. Preserve the subject's recognizable silhouette, direction, pose and relationships, but reduce it to just two or three defining visual memory points. Deliberately omit small parts, patterns, individual spokes, woven textures, individual hairs and background clutter. Use loose, blunt, grainy wax-crayon contours with broken pigment, uneven pressure, trembling open edges and very few interior marks. No carefully traced outlines. Pick only two to four gentle pastel colors from the photo and use slightly stronger versions for readable contours. Mostly draw outlines; add only a few small flat dabs of color. Keep any person their original age and retain distinctive clothing or animal markings without big cartoon eyes. Arrange the simplified subject as a modest off-center sketch, at most about 60 percent of the page width and half its height. Leave at least 60 percent of the entire image as unmarked, bright ivory-white paper with barely visible grain. Essential surroundings become just two or three loose marks in the same crayon language. Think of a small travel-journal doodle, with lightness, visual pauses and imperfect childlike economy. No realistic volume, full scene rendering, dense hatching, photographic textures, watercolor, thick oil pastel fills, 3D, vector precision, brown aged paper, added decorative objects, stickers, lettering, signature, frame or photo inset. Output only one finished crayon illustration.",
+  },
   "photo-to-illustration": {
     aspectRatio: "auto",
     model: "gpt-image-2",

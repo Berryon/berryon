@@ -138,6 +138,7 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
     );
   }
   const printHeroTestId: Record<string, string> = {
+    "photo-to-crayon": "crayon-hero",
     "photo-to-illustration": "illustration-hero",
     "photo-to-oil-painting": "oil-painting-hero",
     "ai-vintage-poster-maker": "vintage-poster-hero",

@@ -59,6 +59,11 @@ export const homeToolsCopy = {
     ],
     supportingTools: [
       {
+        label: "Photo to Crayon Drawing",
+        href: "/photo-to-crayon",
+        body: "Make a light crayon sketch with grainy pastel lines and generous white space.",
+      },
+      {
         label: "AI Character Sheet Generator",
         href: "/ai-character-sheet-generator",
         body: "Upload one character reference and generate consistent views, expressions, costume details, and a color palette.",
@@ -120,6 +125,11 @@ export const homeToolsCopy = {
       },
     ],
     supportingTools: [
+      {
+        label: "照片转蜡笔画",
+        href: "/photo-to-crayon",
+        body: "用颗粒粉彩线条与大片留白，记住照片里的主角。",
+      },
       {
         label: "AI 角色设定表生成器",
         href: "/ai-character-sheet-generator",
@@ -183,6 +193,11 @@ export const homeToolsCopy = {
     ],
     supportingTools: [
       {
+        label: "写真をクレヨン画に",
+        href: "/photo-to-crayon",
+        body: "粒のあるパステルの線とたっぷりの余白で、写真を軽やかな絵に。",
+      },
+      {
         label: "AI キャラクター設定表生成",
         href: "/ai-character-sheet-generator",
         body: "キャラクター画像を1枚アップロードして、一貫した多視点、表情、衣装の詳細、配色表を生成します。",
@@ -244,6 +259,11 @@ export const homeToolsCopy = {
       },
     ],
     supportingTools: [
+      {
+        label: "사진을 크레용 그림으로",
+        href: "/photo-to-crayon",
+        body: "거친 파스텔 선과 넉넉한 여백으로 사진 속 주인공을 그려요.",
+      },
       {
         label: "AI 캐릭터 시트 생성기",
         href: "/ai-character-sheet-generator",
