@@ -26,7 +26,10 @@ function readStaticRedirects() {
 }
 
 test("hosting generator keeps CDN media redirects out of Zeabur _redirects", () => {
-  const source = readFileSync(new URL("../../scripts/generate-hosting.mjs", import.meta.url), "utf8");
+  const source = readFileSync(
+    new URL("../../scripts/generate-hosting.mjs", import.meta.url),
+    "utf8",
+  );
 
   assert.match(source, /mediaRedirects/);
   assert.match(source, /build\/client\/_redirects\.caddy/);
