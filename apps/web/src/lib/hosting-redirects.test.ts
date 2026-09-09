@@ -25,6 +25,17 @@ function readStaticRedirects() {
     });
 }
 
+test("hosting generator keeps CDN media redirects out of Zeabur _redirects", () => {
+  const source = readFileSync(new URL("../../scripts/generate-hosting.mjs", import.meta.url), "utf8");
+
+  assert.match(source, /mediaRedirects/);
+  assert.match(source, /build\/client\/_redirects\.caddy/);
+  assert.match(source, /fs\.writeFileSync\(new URL\("\.\.\/build\/client\/_redirects"/);
+  assert.match(source, /source\.trimEnd\(\)/);
+  assert.doesNotMatch(source, /# Migrated marketing media/);
+  assert.doesNotMatch(source, /mediaRules/);
+});
+
 test("static redirects mirror legacy app public routes", () => {
   const redirects = readStaticRedirects();
 

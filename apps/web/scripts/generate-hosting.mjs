@@ -1,8 +1,10 @@
 import fs from "node:fs";
 
-// Page redirects live in _redirects; migrated media redirects come from the manifest.
-// Caddy's native redirects preserve
-// query strings; Zeabur's _redirects extension drops them on legacy paths.
+// Page redirects live in _redirects (Zeabur's native extension). Migrated media
+// redirects belong only in _redirects.caddy: the custom Caddyfile imports that
+// file, preserves query strings, and accepts cross-origin destinations.
+// Dumping hundreds of img.berryon.art rules into _redirects is redundant and can
+// prevent the static service from publishing a new artifact.
 const source = fs.readFileSync(new URL("../public/_redirects", import.meta.url), "utf8");
 const rules = source.split(/\r?\n/).filter((line) => line.trim() && !line.trim().startsWith("#"));
 const redirects = rules.map((line) => {
@@ -22,7 +24,7 @@ const redirects = rules.map((line) => {
 const assets = JSON.parse(
   fs.readFileSync(new URL("../marketing/data/asset-manifest.json", import.meta.url), "utf8"),
 );
-const mediaRules = Object.entries(assets).map(([from, asset]) => {
+const mediaRedirects = Object.entries(assets).map(([from, asset]) => {
   if (
     !/^\/[\w/.-]+$/.test(from) ||
     from.includes("..") ||
@@ -30,18 +32,12 @@ const mediaRules = Object.entries(assets).map(([from, asset]) => {
   ) {
     throw new Error(`Invalid marketing asset redirect: ${from}`);
   }
-  return `${from} ${asset.url} 301`;
+  return `redir ${from} ${asset.url}{legacy_query} 301`;
 });
-redirects.push(
-  ...mediaRules.map((rule) => {
-    const [from, to] = rule.split(" ");
-    return `redir ${from} ${to}{legacy_query} 301`;
-  }),
-);
-fs.writeFileSync(
-  new URL("../build/client/_redirects", import.meta.url),
-  `${source.trimEnd()}\n\n# Migrated marketing media\n${mediaRules.join("\n")}\n`,
-);
+redirects.push(...mediaRedirects);
+fs.writeFileSync(new URL("../build/client/_redirects", import.meta.url), `${source.trimEnd()}\n`);
 const output = new URL("../build/client/_redirects.caddy", import.meta.url);
 fs.writeFileSync(output, `${redirects.join("\n")}\n`);
-console.log(`[hosting] wrote ${redirects.length} query-preserving redirects`);
+console.log(
+  `[hosting] wrote ${rules.length} page redirects and ${mediaRedirects.length} media redirects`,
+);

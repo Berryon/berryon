@@ -16,9 +16,16 @@ export function checkMarketingAssets(root: string): void {
     );
     assert.ok(asset.bytes > 0, `${src}: missing size`);
     assert.ok(!existsSync(path.join(client, src)), `${src}: still in deployment`);
-    assert.ok(redirects.includes(`${src} ${asset.url} 301\n`), `${src}: missing redirect`);
+    assert.ok(
+      !redirects.includes(`${src} ${asset.url} 301`),
+      `${src}: CDN media must not use Zeabur _redirects`,
+    );
     assert.ok(caddy.includes(`redir ${src} ${asset.url}{legacy_query} 301\n`), src);
   }
+  assert.ok(
+    !redirects.includes("img.berryon.art/marketing/seo/"),
+    "Zeabur _redirects must not ingest CDN media rules",
+  );
   for (const file of globSync("**/*.html", { cwd: client })) {
     const html = readFileSync(path.join(client, file), "utf8");
     const markup = (html.match(/<(?:img|source|video|link|meta)\b[^>]*>/g) ?? []).join("\n");
