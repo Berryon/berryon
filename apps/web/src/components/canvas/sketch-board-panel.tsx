@@ -75,11 +75,7 @@ export function SketchBoardPanel({
   );
   if (!isSketchBoard(board) || !screenBounds) return null;
   const viewport = getEditingViewport(editor);
-  const panelWidth = Math.min(640, viewport.w - 24);
-  const centerX = Math.max(
-    viewport.x + 12 + panelWidth / 2,
-    Math.min(screenBounds.x + screenBounds.w / 2, viewport.x + viewport.w - 12 - panelWidth / 2),
-  );
+  const panelWidth = Math.min(640, Math.max(360, screenBounds.w), viewport.w - 24);
   const prompt = typeof board.meta.sketchPrompt === "string" ? board.meta.sketchPrompt : "";
   const model = SKETCH_MODELS.find((id) => id === board.meta.sketchModel) ?? SKETCH_MODELS[0];
   const dimensions = getSketchDimensions(board.props.w, board.props.h);
@@ -186,143 +182,154 @@ export function SketchBoardPanel({
         </>
       )}
       <div
-        className="pointer-events-auto absolute flex w-max max-w-[calc(100vw-24px)] flex-wrap items-center justify-center gap-1 rounded-xl border border-border bg-popover p-1.5 shadow-lg"
+        className="absolute"
         style={{
-          left: centerX,
-          transform: "translateX(-50%)",
-          top: Math.max(12, screenBounds.y - 60),
+          left: screenBounds.x,
+          top: screenBounds.y,
+          width: screenBounds.w,
+          height: screenBounds.h,
         }}
       >
-        <span className="px-2 text-xs text-muted-foreground max-sm:hidden">
-          {t(editing ? "sketchBoard.editing" : "sketchBoard.title")}
-        </span>
-        <div className="flex gap-0.5">
-          {(
-            [
-              { id: "draw", Icon: PencilSimpleIcon },
-              { id: "eraser", Icon: EraserIcon },
-              { id: "select", Icon: CursorIcon },
-            ] as const
-          ).map(({ id, Icon }) => (
+        <div
+          className="pointer-events-auto absolute flex w-max max-w-[calc(100vw-24px)] flex-wrap items-center justify-center gap-1 rounded-xl border border-border bg-popover p-1.5 shadow-lg"
+          style={{
+            left: "50%",
+            transform: "translateX(-50%)",
+            bottom: "calc(100% + 12px)",
+          }}
+        >
+          <span className="px-2 text-xs text-muted-foreground max-sm:hidden">
+            {t(editing ? "sketchBoard.editing" : "sketchBoard.title")}
+          </span>
+          <div className="flex gap-0.5">
+            {(
+              [
+                { id: "draw", Icon: PencilSimpleIcon },
+                { id: "eraser", Icon: EraserIcon },
+                { id: "select", Icon: CursorIcon },
+              ] as const
+            ).map(({ id, Icon }) => (
+              <Button
+                key={id}
+                size="icon"
+                variant={tool === id ? "secondary" : "ghost"}
+                aria-label={t(`sketchBoard.${id}`)}
+                title={t(`sketchBoard.${id}`)}
+                onClick={() => {
+                  if (!editing && id !== "select") startEditing(board.id, id);
+                  else {
+                    editor.setCurrentTool(id);
+                    editor.focus();
+                  }
+                }}
+              >
+                <Icon />
+              </Button>
+            ))}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button size="icon" variant="ghost" aria-label={t("sketchBoard.style")}>
+                  <PaletteIcon />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent side="bottom" className="w-auto p-2">
+                <DefaultStylePanelContent styles={styles} />
+              </PopoverContent>
+            </Popover>
             <Button
-              key={id}
               size="icon"
-              variant={tool === id ? "secondary" : "ghost"}
-              aria-label={t(`sketchBoard.${id}`)}
-              title={t(`sketchBoard.${id}`)}
+              variant="ghost"
+              aria-label={t("sketchBoard.undo")}
               onClick={() => {
-                if (!editing && id !== "select") startEditing(board.id, id);
-                else {
-                  editor.setCurrentTool(id);
-                  editor.focus();
-                }
+                editor.undo();
+                requestCanvasSave();
               }}
             >
-              <Icon />
+              <ArrowCounterClockwiseIcon />
             </Button>
-          ))}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button size="icon" variant="ghost" aria-label={t("sketchBoard.style")}>
-                <PaletteIcon />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent side="bottom" className="w-auto p-2">
-              <DefaultStylePanelContent styles={styles} />
-            </PopoverContent>
-          </Popover>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={t("sketchBoard.undo")}
-            onClick={() => {
-              editor.undo();
-              requestCanvasSave();
-            }}
-          >
-            <ArrowCounterClockwiseIcon />
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={t("sketchBoard.redo")}
-            onClick={() => {
-              editor.redo();
-              requestCanvasSave();
-            }}
-          >
-            <ArrowClockwiseIcon />
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={t("sketchBoard.redo")}
+              onClick={() => {
+                editor.redo();
+                requestCanvasSave();
+              }}
+            >
+              <ArrowClockwiseIcon />
+            </Button>
+          </div>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={finishEditing}>
+            <CheckIcon />
+            {t("sketchBoard.done")}
           </Button>
         </div>
-        <Button size="sm" variant="secondary" disabled={busy} onClick={finishEditing}>
-          <CheckIcon />
-          {t("sketchBoard.done")}
-        </Button>
-      </div>
-      <div
-        className="pointer-events-auto absolute bottom-16 -translate-x-1/2 rounded-xl border border-border bg-popover p-3 shadow-lg"
-        style={{
-          left: centerX,
-          width: panelWidth,
-        }}
-      >
-        <Textarea
-          aria-label={t("sketchBoard.prompt")}
-          placeholder={t("sketchBoard.placeholder")}
-          value={prompt}
-          disabled={busy}
-          className="mb-2 min-h-16 max-h-32 resize-none border-0 bg-background text-sm"
-          onChange={(event) => updateMeta({ sketchPrompt: event.target.value })}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <Select
-            value={model}
+        <div
+          className="pointer-events-auto absolute -translate-x-1/2 rounded-xl border border-border bg-popover p-3 shadow-lg"
+          style={{
+            left: "50%",
+            top: "calc(100% + 12px)",
+            width: panelWidth,
+          }}
+        >
+          <Textarea
+            aria-label={t("sketchBoard.prompt")}
+            placeholder={t("sketchBoard.placeholder")}
+            value={prompt}
             disabled={busy}
-            onValueChange={(value) => updateMeta({ sketchModel: value })}
-          >
-            <SelectTrigger aria-label={t("sketchBoard.model")} className="min-w-0 flex-1 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SKETCH_MODELS.map((id) => (
-                <SelectItem key={id} value={id}>
-                  {getImageModelConfig(id).name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={dimensions.aspectRatio}
-            disabled={busy}
-            onValueChange={(value) => {
-              const [w, h] = value.split(":").map(Number);
-              editor.updateShape<TLFrameShape>({
-                id: board.id,
-                type: "frame",
-                props: { h: (board.props.w * h) / w },
-              });
-              if (editing) focusAnnotationShape(editor, board.id);
-              requestCanvasSave();
-            }}
-          >
-            <SelectTrigger aria-label={t("sketchBoard.ratio")} className="w-20 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SKETCH_RATIOS.map((ratio) => (
-                <SelectItem key={ratio} value={ratio}>
-                  {ratio}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            className="ml-auto"
-            disabled={busy || !prompt.trim() || shapeCount < 1}
-            onClick={() => void submit()}
-          >
-            {busy ? t("sketchBoard.submitting") : t("sketchBoard.generate", { credits })}
-          </Button>
+            className="mb-2 min-h-16 max-h-32 resize-none border-0 bg-background text-sm"
+            onChange={(event) => updateMeta({ sketchPrompt: event.target.value })}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              value={model}
+              disabled={busy}
+              onValueChange={(value) => updateMeta({ sketchModel: value })}
+            >
+              <SelectTrigger aria-label={t("sketchBoard.model")} className="min-w-0 flex-1 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SKETCH_MODELS.map((id) => (
+                  <SelectItem key={id} value={id}>
+                    {getImageModelConfig(id).name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={dimensions.aspectRatio}
+              disabled={busy}
+              onValueChange={(value) => {
+                const [w, h] = value.split(":").map(Number);
+                editor.updateShape<TLFrameShape>({
+                  id: board.id,
+                  type: "frame",
+                  props: { h: (board.props.w * h) / w },
+                });
+                if (editing) focusAnnotationShape(editor, board.id);
+                requestCanvasSave();
+              }}
+            >
+              <SelectTrigger aria-label={t("sketchBoard.ratio")} className="w-20 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SKETCH_RATIOS.map((ratio) => (
+                  <SelectItem key={ratio} value={ratio}>
+                    {ratio}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              className="ml-auto"
+              disabled={busy || !prompt.trim() || shapeCount < 1}
+              onClick={() => void submit()}
+            >
+              {busy ? t("sketchBoard.submitting") : t("sketchBoard.generate", { credits })}
+            </Button>
+          </div>
         </div>
       </div>
     </section>
