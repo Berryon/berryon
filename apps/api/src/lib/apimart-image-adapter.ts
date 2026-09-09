@@ -63,6 +63,20 @@ const APIMART_IMAGE_MODEL_CONFIGS: Record<string, ApimartModelConfig> = {
     supportsQuality: true,
     omitResolution: true,
   },
+  "gpt-image-2.5-flare": {
+    model: "gpt-image-2.5-flare",
+    supportsQuality: true,
+    lowerCaseResolution: true,
+    useCustomDimensions: true,
+    sendAutoSize: true,
+  },
+  "gpt-image-2.5-sunburst": {
+    model: "gpt-image-2.5-sunburst",
+    supportsQuality: true,
+    lowerCaseResolution: true,
+    useCustomDimensions: true,
+    sendAutoSize: true,
+  },
   "gpt-image-2": {
     model: "gpt-image-2-official",
     supportsQuality: true,

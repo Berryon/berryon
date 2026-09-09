@@ -2,6 +2,7 @@ import {
   ArrowSquareOutIcon,
   ImageSquareIcon,
   PaletteIcon,
+  PencilSimpleIcon,
   SparkleIcon,
   UploadSimpleIcon,
   VideoCameraIcon,
@@ -12,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
 import { getCurrentPageShapeCount, shouldShowCanvasEmptyState } from "@/lib/canvas-empty-state";
 import { getFeatureGuideUrl } from "@/lib/feature-guide";
+import { createSketchBoard } from "@/lib/sketch-board";
 import { cn } from "@/lib/utils";
 import type { ChatComposerMode } from "@/stores/use-agent-store";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -148,6 +150,15 @@ export function CanvasEmptyState({ projectId, hydrated, suppressed }: CanvasEmpt
             title={t("emptyState.actions.upload.title")}
             description={t("emptyState.actions.upload.description")}
             onClick={() => openCanvasUploadPicker(editor)}
+          />
+          <StarterCard
+            icon={PencilSimpleIcon}
+            title={t("sketchBoard.title")}
+            description={t("sketchBoard.hint")}
+            onClick={() => {
+              useAgentStore.getState().closePanel();
+              createSketchBoard(editor);
+            }}
           />
         </div>
 

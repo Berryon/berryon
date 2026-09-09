@@ -3,6 +3,7 @@ import {
   type AspectRatio,
   type GenerationTaskResult,
   getDefaultGptImage2Dimensions,
+  getImageModelConfig,
   type MarketingToolHistory,
   quoteImageCredits,
 } from "@repo/shared";
@@ -104,7 +105,9 @@ export function estimateMarketingToolImageCredits(model: AIModel, aspectRatio: A
       modelId: model,
       numberOfImages: 1,
       quality: "medium",
-      ...(model === "gpt-image-2" ? (getDefaultGptImage2Dimensions(aspectRatio) ?? {}) : {}),
+      ...(getImageModelConfig(model).supportsCustomDimensions
+        ? (getDefaultGptImage2Dimensions(aspectRatio) ?? {})
+        : {}),
     }).finalCredits;
   } catch {
     return null;

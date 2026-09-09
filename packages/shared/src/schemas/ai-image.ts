@@ -78,6 +78,8 @@ export const aiModelSchema = z.enum([
   "flux-2-pro",
   "gpt-image-1.5",
   "gpt-image-2",
+  "gpt-image-2.5-flare",
+  "gpt-image-2.5-sunburst",
   "midjourney-v8.2",
   "midjourney-v8.1",
   "midjourney-v7",

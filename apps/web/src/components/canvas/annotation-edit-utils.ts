@@ -17,6 +17,8 @@ import type {
 export const ANNOTATION_EDIT_MODEL_IDS = [
   "seedream-5-pro",
   "gpt-image-2",
+  "gpt-image-2.5-flare",
+  "gpt-image-2.5-sunburst",
   "nano-banana-2",
 ] as const satisfies readonly AIModel[];
 export type AnnotationEditModelId = (typeof ANNOTATION_EDIT_MODEL_IDS)[number];
@@ -225,8 +227,9 @@ export function getAnnotationEditGenerationParams(
 ) {
   const model = getImageModelConfig(modelId);
   return clampImageParamsForModel(model, {
-    aspectRatio:
-      modelId === "gpt-image-2" ? "auto" : getClosestSeedreamAspectRatio(sourceWidth, sourceHeight),
+    aspectRatio: model.supportsCustomDimensions
+      ? "auto"
+      : getClosestSeedreamAspectRatio(sourceWidth, sourceHeight),
     imageSize: "2K",
     numberOfImages: 1,
   });

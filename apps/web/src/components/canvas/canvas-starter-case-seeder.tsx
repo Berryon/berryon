@@ -5,6 +5,8 @@ import { requestCanvasSave } from "@/lib/canvas-events";
 import { type CanvasStarterBlock, getCanvasStarterCase } from "@/lib/canvas-starter-cases";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { STICKY_NOTE_SHAPE_TYPE } from "@/lib/shapes/sticky-note/sticky-note-types";
+import { createSketchBoard } from "@/lib/sketch-board";
+import { useAgentStore } from "@/stores/use-agent-store";
 
 interface CanvasStarterCaseSeederProps {
   starterCaseId?: string | null;
@@ -62,6 +64,13 @@ export function CanvasStarterCaseSeeder({
   useEffect(() => {
     if (!canSeed) return;
     if (seededRef.current) return;
+    if (starterCaseId === "sketch" && shouldSeedStarterCase(editor)) {
+      seededRef.current = true;
+      useAgentStore.getState().closePanel();
+      createSketchBoard(editor);
+      onSeeded?.();
+      return;
+    }
     const starterCase = getCanvasStarterCase(starterCaseId);
     if (!starterCase || !shouldSeedStarterCase(editor)) {
       onSeeded?.();

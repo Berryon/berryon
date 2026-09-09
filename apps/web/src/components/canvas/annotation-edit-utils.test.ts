@@ -196,7 +196,13 @@ test("builds valid requests for the supported annotation edit models", () => {
   };
 
   assert.equal(DEFAULT_ANNOTATION_EDIT_MODEL_ID, "seedream-5-pro");
-  assert.deepEqual(ANNOTATION_EDIT_MODEL_IDS, ["seedream-5-pro", "gpt-image-2", "nano-banana-2"]);
+  assert.deepEqual(ANNOTATION_EDIT_MODEL_IDS, [
+    "seedream-5-pro",
+    "gpt-image-2",
+    "gpt-image-2.5-flare",
+    "gpt-image-2.5-sunburst",
+    "nano-banana-2",
+  ]);
 
   const requests = ANNOTATION_EDIT_MODEL_IDS.map((modelId) =>
     buildAnnotationEditRequest({
@@ -246,6 +252,14 @@ test("builds valid requests for the supported annotation edit models", () => {
         width: undefined,
         height: undefined,
       },
+      ...["gpt-image-2.5-flare", "gpt-image-2.5-sunburst"].map((model) => ({
+        model,
+        aspectRatio: "auto",
+        imageSize: "1K",
+        quality: "medium",
+        width: undefined,
+        height: undefined,
+      })),
       {
         model: "nano-banana-2",
         aspectRatio: "16:9",

@@ -33,6 +33,7 @@ export const mainNavigation = [
     label: "Models",
     links: [
       { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
+      { label: "GPT Image 2.5", href: "/gpt-image-2-5" },
       { label: "GPT Image 2", href: "/gpt-image-2" },
       { label: "Nano Banana 2", href: "/nano-banana-2" },
       { label: "Seedance 2.0", href: "/seedance-2-0" },
@@ -44,6 +45,7 @@ export const mainNavigation = [
       {
         title: "AI generators",
         links: [
+          { label: "Sketch to Image", href: "/sketch-to-image" },
           { label: "Logo Generator", href: "/ai-logo-generator" },
           { label: "Character Sheet Generator", href: "/ai-character-sheet-generator" },
           { label: "Photo Styles", href: "/styles" },
@@ -95,6 +97,7 @@ export const footerNavigation = [
       { label: "Background Remover", href: "/ai-background-remover" },
       { label: "Watermark Remover", href: "/ai-watermark-remover" },
       { label: "Image Upscaler", href: "/ai-image-upscaler" },
+      { label: "Sketch to Image", href: "/sketch-to-image" },
       { label: "Logo Generator", href: "/ai-logo-generator" },
       { label: "Character Sheet Generator", href: "/ai-character-sheet-generator" },
       { label: "Photo Styles", href: "/styles" },
@@ -124,6 +127,7 @@ export const footerNavigation = [
     title: "Models",
     links: [
       { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
+      { label: "GPT Image 2.5", href: "/gpt-image-2-5" },
       { label: "GPT Image 2", href: "/gpt-image-2" },
       { label: "Nano Banana 2", href: "/nano-banana-2" },
       { label: "Seedance 2.0", href: "/seedance-2-0" },
@@ -154,6 +158,7 @@ const zhMainNavigation = [
     label: "模型",
     links: [
       { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
+      { label: "GPT Image 2.5", href: "/gpt-image-2-5" },
       { label: "GPT Image 2", href: "/gpt-image-2" },
       { label: "Nano Banana 2", href: "/nano-banana-2" },
       { label: "Seedance 2.0", href: "/seedance-2-0" },
@@ -165,6 +170,7 @@ const zhMainNavigation = [
       {
         title: "AI 生成器",
         links: [
+          { label: "草图生成图片", href: "/sketch-to-image" },
           { label: "Logo 生成器", href: "/ai-logo-generator" },
           { label: "角色设定表生成器", href: "/ai-character-sheet-generator" },
           { label: "照片风格集合", href: "/styles" },
@@ -216,6 +222,7 @@ const zhFooterNavigation = [
       { label: "背景移除器", href: "/ai-background-remover" },
       { label: "水印移除器", href: "/ai-watermark-remover" },
       { label: "图片放大器", href: "/ai-image-upscaler" },
+      { label: "草图生成图片", href: "/sketch-to-image" },
       { label: "Logo 生成器", href: "/ai-logo-generator" },
       { label: "角色设定表生成器", href: "/ai-character-sheet-generator" },
       { label: "照片风格集合", href: "/styles" },
@@ -245,6 +252,7 @@ const zhFooterNavigation = [
     title: "模型",
     links: [
       { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
+      { label: "GPT Image 2.5", href: "/gpt-image-2-5" },
       { label: "GPT Image 2", href: "/gpt-image-2" },
       { label: "Nano Banana 2", href: "/nano-banana-2" },
       { label: "Seedance 2.0", href: "/seedance-2-0" },
@@ -275,6 +283,7 @@ const jaMainNavigation = [
     label: "モデル",
     links: [
       { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
+      { label: "GPT Image 2.5", href: "/gpt-image-2-5" },
       { label: "GPT Image 2", href: "/gpt-image-2" },
       { label: "Nano Banana 2", href: "/nano-banana-2" },
       { label: "Seedance 2.0", href: "/seedance-2-0" },
@@ -287,6 +296,7 @@ const jaMainNavigation = [
         title: "AI ジェネレーター",
         links: [
           { label: "ロゴ生成", href: "/ai-logo-generator" },
+          { label: "スケッチから画像生成", href: "/sketch-to-image" },
           { label: "キャラクター設定表生成", href: "/ai-character-sheet-generator" },
           { label: "写真スタイル集", href: "/styles" },
           { label: "写真をカートゥーン化", href: "/photo-to-cartoon" },
@@ -338,6 +348,7 @@ const jaFooterNavigation = [
       { label: "ウォーターマーク削除", href: "/ai-watermark-remover" },
       { label: "画像アップスケーラー", href: "/ai-image-upscaler" },
       { label: "ロゴ生成", href: "/ai-logo-generator" },
+      { label: "スケッチから画像生成", href: "/sketch-to-image" },
       { label: "キャラクター設定表生成", href: "/ai-character-sheet-generator" },
       { label: "写真スタイル集", href: "/styles" },
       { label: "写真をカートゥーン化", href: "/photo-to-cartoon" },
@@ -366,6 +377,7 @@ const jaFooterNavigation = [
     title: "モデル",
     links: [
       { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
+      { label: "GPT Image 2.5", href: "/gpt-image-2-5" },
       { label: "GPT Image 2", href: "/gpt-image-2" },
       { label: "Nano Banana 2", href: "/nano-banana-2" },
       { label: "Seedance 2.0", href: "/seedance-2-0" },
@@ -396,6 +408,7 @@ const koMainNavigation = [
     label: "모델",
     links: [
       { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
+      { label: "GPT Image 2.5", href: "/gpt-image-2-5" },
       { label: "GPT Image 2", href: "/gpt-image-2" },
       { label: "Nano Banana 2", href: "/nano-banana-2" },
       { label: "Seedance 2.0", href: "/seedance-2-0" },
@@ -407,6 +420,7 @@ const koMainNavigation = [
       {
         title: "AI 생성기",
         links: [
+          { label: "스케치 이미지 생성", href: "/sketch-to-image" },
           { label: "로고 생성기", href: "/ai-logo-generator" },
           { label: "캐릭터 시트 생성기", href: "/ai-character-sheet-generator" },
           { label: "사진 스타일 모음", href: "/styles" },
@@ -458,6 +472,7 @@ const koFooterNavigation = [
       { label: "배경 제거기", href: "/ai-background-remover" },
       { label: "워터마크 제거기", href: "/ai-watermark-remover" },
       { label: "이미지 업스케일러", href: "/ai-image-upscaler" },
+      { label: "스케치 이미지 생성", href: "/sketch-to-image" },
       { label: "로고 생성기", href: "/ai-logo-generator" },
       { label: "캐릭터 시트 생성기", href: "/ai-character-sheet-generator" },
       { label: "사진 스타일 모음", href: "/styles" },
@@ -487,6 +502,7 @@ const koFooterNavigation = [
     title: "모델",
     links: [
       { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
+      { label: "GPT Image 2.5", href: "/gpt-image-2-5" },
       { label: "GPT Image 2", href: "/gpt-image-2" },
       { label: "Nano Banana 2", href: "/nano-banana-2" },
       { label: "Seedance 2.0", href: "/seedance-2-0" },

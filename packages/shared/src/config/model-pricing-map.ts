@@ -24,6 +24,8 @@ export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
   // GPT Image 1.5: see image-matrix profile.
   "gpt-image-1.5": { profileId: "image-matrix" },
   // GPT Image 2: see image-gpt2 profile.
+  "gpt-image-2.5-flare": { profileId: "image-gpt25" },
+  "gpt-image-2.5-sunburst": { profileId: "image-gpt25" },
   "gpt-image-2": { profileId: "image-gpt2" },
   "midjourney-v8.2": { profileId: "image-midjourney" },
   "midjourney-v8.1": { profileId: "image-midjourney" },

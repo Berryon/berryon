@@ -7,6 +7,32 @@ import {
 import type { ProviderFetchInit } from "./apimart-provider-http";
 
 describe("APIMart image adapter", () => {
+  it.each(["gpt-image-2.5-flare", "gpt-image-2.5-sunburst"] as const)(
+    "maps %s without falling back to GPT Image 2",
+    (model) => {
+      expect(
+        buildApimartImageGenerationBody({
+          model,
+          prompt: "Render sketch",
+          aspectRatio: "1:1",
+          imageSize: "1K",
+          width: 1024,
+          height: 1024,
+          quality: "medium",
+          referenceImages: ["https://img.berryon.art/sketch.png"],
+        }),
+      ).toEqual({
+        model,
+        prompt: "Render sketch",
+        size: "1024x1024",
+        resolution: "1k",
+        n: 1,
+        quality: "medium",
+        image_urls: ["https://img.berryon.art/sketch.png"],
+      });
+    },
+  );
+
   it("maps Berryon image params to APIMart generation body", () => {
     const body = buildApimartImageGenerationBody({
       model: "nano-banana-2",

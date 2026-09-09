@@ -3,6 +3,8 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "photo-to-illustration",
   "photo-to-oil-painting",
   "gpt-image-2",
+  "gpt-image-2-5",
+  "sketch-to-image",
   "nano-banana-2",
   "clumsy-scribble-generator",
   "ai-watermark-remover",
@@ -20,6 +22,7 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
 
 const REFERENCE_IMAGE_TOOL_SLUGS = new Set([
   "photo-to-crayon",
+  "sketch-to-image",
   "photo-to-illustration",
   "photo-to-oil-painting",
   "clumsy-scribble-generator",

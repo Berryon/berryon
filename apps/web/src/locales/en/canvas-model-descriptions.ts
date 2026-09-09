@@ -1,5 +1,7 @@
 export const modelDescriptions = {
   image: {
+    gpt_image_25_flare: "Fast sketch rendering and reference-led image creation",
+    gpt_image_25_sunburst: "Precise image editing and detailed refinements",
     gpt_image_2: "Final-quality renders with steadier text",
     nano_banana_2: "Fast drafts for rapid iteration",
     nano_banana_pro: "Polished texture for hero visuals",

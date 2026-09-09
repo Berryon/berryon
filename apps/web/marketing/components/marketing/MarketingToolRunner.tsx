@@ -45,6 +45,7 @@ type Props = {
   prompts: MarketingPrompt[];
   showHeader?: boolean;
   titleLevel?: "h1" | "h2";
+  referenceExamples?: readonly { src: string; label: string; promptSlug: string }[];
 };
 type ToolStatus = "idle" | "submitting" | "polling" | "succeeded" | "failed";
 export function MarketingToolRunner({
@@ -53,6 +54,7 @@ export function MarketingToolRunner({
   prompts,
   showHeader = true,
   titleLevel = "h1",
+  referenceExamples,
 }: Props) {
   const copy = componentCopy[locale].marketingToolRunner;
   const [task, setTask] = useState<MarketingToolTaskSummary | null>(null);
@@ -68,6 +70,10 @@ export function MarketingToolRunner({
   const isFixedStyleTool = isFixedStyleMarketingTool(page.slug);
   const isInternalPromptTool = isAutomaticWatermarkTool || isFixedStyleTool;
   const submittingRef = useRef(false);
+  const referenceLoadAttempt = useRef(0);
+  const [loadingReference, setLoadingReference] = useState(false);
+  const referenceSelectionAllowed = useRef(true);
+
   const authenticatedCloseRef = useRef(false);
   const pendingGenerateAttemptRef = useRef<string | null>(null);
   const restoredTaskRef = useRef<string | null>(null);
@@ -107,6 +113,7 @@ export function MarketingToolRunner({
   );
   const primaryResult = getPrimaryImageResult(task);
   const hasActiveTask = task ? ACTIVE_TASK_STATUSES.has(task.status) : false;
+  referenceSelectionAllowed.current = !submittingRef.current && !hasActiveTask;
   const activeTaskId = task && !TERMINAL_TASK_STATUSES.has(task.status) ? task.id : null;
   const needsReferenceImage = page.requiresReferenceImage;
   const canSubmit =
@@ -115,6 +122,7 @@ export function MarketingToolRunner({
     (!needsReferenceImage || Boolean(referenceImage?.file)) &&
     unresolvedPromptVariables.length === 0 &&
     status !== "submitting" &&
+    !loadingReference &&
     !hasActiveTask;
   const showResultPanel = status !== "idle" || Boolean(task) || Boolean(error);
   let submitDisabledReason: string | null = null;
@@ -274,6 +282,8 @@ export function MarketingToolRunner({
     trackResultReady,
   ]);
   const handleReferenceFileChange = (file: File | null) => {
+    referenceLoadAttempt.current += 1;
+    setLoadingReference(false);
     if (!canReplaceMarketingToolReference(submittingRef.current, hasActiveTask)) return;
     if (!file) {
       setReferenceImage(null);
@@ -413,6 +423,26 @@ export function MarketingToolRunner({
     );
   };
 
+  const loadReferenceExample = async (example: { src: string; promptSlug: string }) => {
+    if (!referenceSelectionAllowed.current) return;
+    const attempt = ++referenceLoadAttempt.current;
+    setLoadingReference(true);
+    setReferenceImageError(null);
+    try {
+      const response = await fetch(example.src);
+      if (!response.ok) throw new Error(copy.errors.referenceReadFailed);
+      const blob = await response.blob();
+      if (attempt !== referenceLoadAttempt.current || !referenceSelectionAllowed.current) return;
+      handleReferenceFileChange(new File([blob], "example.webp", { type: blob.type }));
+      handlePromptSelectChange(example.promptSlug);
+    } catch {
+      if (attempt === referenceLoadAttempt.current)
+        setReferenceImageError(copy.errors.referenceReadFailed);
+    } finally {
+      if (attempt === referenceLoadAttempt.current) setLoadingReference(false);
+    }
+  };
+
   const handleContinue = async () => {
     if (!task || !primaryResult) return;
     trackMarketingToolEvent("marketing_tool_continue_canvas_click", {
@@ -466,6 +496,21 @@ export function MarketingToolRunner({
 
   return (
     <>
+      {referenceExamples?.length ? (
+        <div className="mx-auto mb-4 flex max-w-4xl flex-wrap justify-center gap-2">
+          {referenceExamples.map((example) => (
+            <button
+              key={example.promptSlug}
+              type="button"
+              disabled={loadingReference || status === "submitting" || hasActiveTask}
+              className="rounded-full border border-border bg-background px-4 py-2 text-sm hover:bg-muted disabled:opacity-50"
+              onClick={() => void loadReferenceExample(example)}
+            >
+              {example.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <MarketingToolComposer
         availablePrompts={availablePrompts}
         canSubmit={canSubmit}
@@ -480,7 +525,7 @@ export function MarketingToolRunner({
         isSignedIn={isSignedIn}
         locale={locale}
         modelHref={modelHref}
-        needsReferenceImage={needsReferenceImage}
+        needsReferenceImage={needsReferenceImage || Boolean(referenceExamples?.length)}
         onContinue={handleContinue}
         onOpenCanvas={() =>
           trackMarketingToolEvent("marketing_tool_open_canvas", { source: "secondary_cta" })

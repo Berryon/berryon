@@ -9,11 +9,13 @@ import { canvasErrors } from "./canvas-errors";
 import { floatingToolbar } from "./canvas-floating-toolbar";
 import { modelDescriptions } from "./canvas-model-descriptions";
 import { canvasPublish } from "./canvas-publish";
+import { sketchBoard } from "./canvas-sketch-board";
 import { storyboardTable } from "./canvas-storyboard";
 import { taskCenter } from "./canvas-task-center";
 import { taskDetail } from "./canvas-task-detail";
 
 export const canvas = {
+  sketchBoard,
   topBar: {
     back: "Back",
     saveProject: "Save project",

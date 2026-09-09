@@ -42,6 +42,8 @@ import {
   useEditor,
 } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
+import { createSketchBoard } from "@/lib/sketch-board";
+import { useAgentStore } from "@/stores/use-agent-store";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { type CanvasRailPanel, useCanvasRailStore } from "@/stores/use-canvas-rail-store";
 import {
@@ -378,6 +380,15 @@ export function CanvasRailToolbar() {
                     {t("rail.copy.title")}
                   </div>
                   <div className="space-y-0.5">
+                    <PanelItem
+                      icon={PencilSimpleIcon}
+                      title={t("sketchBoard.title")}
+                      onClick={() => {
+                        useAgentStore.getState().closePanel();
+                        createSketchBoard(editor);
+                        dismissPanel();
+                      }}
+                    />
                     <PanelItem
                       icon={TextTIcon}
                       title={t("rail.copy.text")}

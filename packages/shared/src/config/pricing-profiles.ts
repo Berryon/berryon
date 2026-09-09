@@ -8,6 +8,7 @@ export type PricingProfileId =
   | "image-seedream-pro"
   | "image-matrix"
   | "image-gpt2"
+  | "image-gpt25"
   | "image-midjourney"
   | "video-fast"
   | "video-kling"
@@ -179,6 +180,43 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
         "3:2": creditsFromUsdCost(0.199),
         "2:3": creditsFromUsdCost(0.2),
       },
+    },
+  },
+  // GPT Image 2.5: official output-token price ($30/M), plus a $0.02 input
+  // allowance per output. Reference input above that allowance is absorbed.
+  // Conservative pixel buckets; see docs/pricing/2026-09-09-gpt-image-25.md.
+  "image-gpt25": {
+    id: "image-gpt25",
+    baseCredits: 6,
+    roundingUnit: 2,
+    sizeQualityMatrix: {
+      autoMaxPixels: 1_048_576,
+      buckets: [
+        {
+          maxPixels: 1048576,
+          credits: {
+            low: creditsFromUsdCost(196 * 0.00003 + 0.02),
+            medium: creditsFromUsdCost(439 * 0.00003 + 0.02),
+            high: creditsFromUsdCost(1756 * 0.00003 + 0.02),
+          },
+        },
+        {
+          maxPixels: 4194304,
+          credits: {
+            low: creditsFromUsdCost(397 * 0.00003 + 0.02),
+            medium: creditsFromUsdCost(892 * 0.00003 + 0.02),
+            high: creditsFromUsdCost(3568 * 0.00003 + 0.02),
+          },
+        },
+        {
+          maxPixels: 8294400,
+          credits: {
+            low: creditsFromUsdCost(659 * 0.00003 + 0.02),
+            medium: creditsFromUsdCost(1483 * 0.00003 + 0.02),
+            high: creditsFromUsdCost(5930 * 0.00003 + 0.02),
+          },
+        },
+      ],
     },
   },
   // gpt-image-2: historical per-size/per-quality credit table. User picks free W×H; we

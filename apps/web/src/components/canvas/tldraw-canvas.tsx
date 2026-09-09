@@ -1,4 +1,5 @@
 import { type Editor, getSnapshot, type TLAssetId, type TLUiComponents, Tldraw } from "tldraw";
+import { SketchBoardPanel } from "./sketch-board-panel";
 import "tldraw/tldraw.css";
 import { type BrandBrief, type BrandContext, getBrandFont } from "@repo/shared";
 import {
@@ -116,6 +117,9 @@ function InFrontOfTheCanvas() {
         onSettled={props?.onInitialImportMediaHandled ?? (() => undefined)}
       />
       <CanvasRailToolbar />
+      {props?.projectId ? (
+        <SketchBoardPanel key={props.projectId} projectId={props.projectId} />
+      ) : null}
       <ShapeStyleToolbar />
       <CropAwareCanvasTools projectId={props?.projectId} />
       <ShapeInfoButton />

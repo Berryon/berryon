@@ -1,5 +1,7 @@
 export const modelDescriptions = {
   image: {
+    gpt_image_25_flare: "快速将草图与参考图变成成品",
+    gpt_image_25_sunburst: "适合精细图像编辑与细节调整",
     gpt_image_2: "成稿级画面，文字细节更稳",
     nano_banana_2: "快速试方向，适合多轮迭代",
     nano_banana_pro: "更稳质感，适合主视觉",
