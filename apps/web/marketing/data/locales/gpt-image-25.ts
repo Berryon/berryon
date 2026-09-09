@@ -4,7 +4,7 @@ const en = {
   model: {
     title: "GPT Image 2.5: from a rough idea to a finished image",
     description:
-      "Generate and edit images with GPT Image 2.5 Flare and Sunburst. Explore original sketch-to-photo examples, try the inputs, and continue refining in Berryon Canvas.",
+      "Generate and edit images with GPT Image 2.5 Flare and Sunburst. Compare sketch-to-photo results, follow multi-turn edits, explore four visual styles and try a typography poster brief.",
     seoTitle: "GPT Image 2.5 Image Generator & Editor | Berryon",
   },
   sketch: {
@@ -81,7 +81,7 @@ export const gpt25Copy = {
     model: {
       title: "GPT Image 2.5：让粗略想法成为完整画面",
       description:
-        "使用 GPT Image 2.5 Flare 与 Sunburst 生成和编辑图片。查看原创草图转实拍案例，载入示例亲自尝试，再到 Berryon 画布中继续调整。",
+        "使用 GPT Image 2.5 Flare 与 Sunburst 生成和编辑图片。对比草图转实拍与连续编辑，探索摄影、剪纸、黏土和孔版印刷风格，试用文字海报提示词。",
       seoTitle: "GPT Image 2.5 图片生成与编辑工具 | Berryon",
     },
     sketch: {
@@ -153,7 +153,7 @@ export const gpt25Copy = {
     model: {
       title: "GPT Image 2.5：ラフなアイデアを完成した画像へ",
       description:
-        "GPT Image 2.5 Flare と Sunburst で画像を生成・編集。オリジナルのスケッチ実例を試し、Berryon Canvas で調整を続けられます。",
+        "GPT Image 2.5 Flare と Sunburst で画像を生成・編集。スケッチと写真の比較、連続編集、4つのスタイル、文字入りポスターの実例とプロンプトを試せます。",
       seoTitle: "GPT Image 2.5 画像生成・編集ツール | Berryon",
     },
     sketch: {
@@ -227,7 +227,7 @@ export const gpt25Copy = {
     model: {
       title: "GPT Image 2.5: 거친 아이디어를 완성된 이미지로",
       description:
-        "GPT Image 2.5 Flare와 Sunburst로 이미지를 생성하고 편집하세요. 직접 제작한 스케치 사례를 사용해 보고 Berryon Canvas에서 계속 다듬을 수 있습니다.",
+        "GPT Image 2.5 Flare와 Sunburst로 이미지를 생성하고 편집하세요. 스케치와 사진 비교, 연속 편집, 네 가지 스타일과 글자가 있는 포스터 예시를 확인하고 프롬프트를 사용해 보세요.",
       seoTitle: "GPT Image 2.5 이미지 생성 및 편집 도구 | Berryon",
     },
     sketch: {

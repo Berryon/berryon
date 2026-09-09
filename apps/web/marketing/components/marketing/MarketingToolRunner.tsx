@@ -1,5 +1,5 @@
 import type { AIModel, AspectRatio } from "@repo/shared";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import {
@@ -36,6 +36,7 @@ import { MarketingToolComposer } from "./MarketingToolComposer";
 import { MarketingToolHistory } from "./MarketingToolHistory";
 import { getMarketingModelRoute } from "./marketing-model-routing";
 import { type ReferenceImageState, readReferenceImageFile } from "./marketing-tool-reference-image";
+import { readPromptSlugFromHash } from "./marketing-tool-runner-helpers";
 import { useMarketingToolAnalytics } from "./useMarketingToolAnalytics";
 import { useMarketingToolPrompts } from "./useMarketingToolPrompts";
 
@@ -427,6 +428,7 @@ export function MarketingToolRunner({
     if (!referenceSelectionAllowed.current) return;
     const attempt = ++referenceLoadAttempt.current;
     setLoadingReference(true);
+    setReferenceImage(null);
     setReferenceImageError(null);
     try {
       const response = await fetch(example.src);
@@ -442,6 +444,23 @@ export function MarketingToolRunner({
       if (attempt === referenceLoadAttempt.current) setLoadingReference(false);
     }
   };
+
+  const hasReferenceExamples = Boolean(referenceExamples?.length);
+  const selectExampleFromHash = useEffectEvent(() => {
+    const slug = readPromptSlugFromHash();
+    if (!referenceSelectionAllowed.current || !availablePrompts.some((item) => item.slug === slug))
+      return;
+    const example = referenceExamples?.find((item) => item.promptSlug === slug);
+    if (example) void loadReferenceExample(example);
+    else handleReferenceFileChange(null);
+  });
+  useEffect(() => {
+    if (!hasReferenceExamples || !hydrated) return;
+    const syncReference = () => selectExampleFromHash();
+    syncReference();
+    window.addEventListener("hashchange", syncReference);
+    return () => window.removeEventListener("hashchange", syncReference);
+  }, [hasReferenceExamples, hydrated]);
 
   const handleContinue = async () => {
     if (!task || !primaryResult) return;

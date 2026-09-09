@@ -34,3 +34,54 @@ export const gpt25Examples = [
 ] as const;
 
 export const gpt25Asset = (name: string) => `/gpt-image-25/${name}.webp`;
+
+export const gpt25ShowcaseExamples = [
+  {
+    id: "ibis-photo",
+    model: "gpt-image-2.5-flare",
+    prompt:
+      "A scarlet ibis standing on one leg in a shallow cobalt-blue tidal pool, a small crescent moon above, a curved reed entering from the left. Side profile facing right, generous open space, square composition. No text. Create a cinematic wildlife photograph at blue hour. Vivid scarlet feathers with fine natural barbs, slender curved black beak, subtle ripples and a mirror reflection. Long lens, believable anatomy, restrained film grain, intense blue and red color contrast. The bird occupies half the image height.",
+    after: "ibis-photo",
+    before: null,
+  },
+  {
+    id: "ibis-paper",
+    model: "gpt-image-2.5-flare",
+    prompt:
+      "A scarlet ibis standing on one leg in a shallow cobalt-blue tidal pool, a small crescent moon above, a curved reed entering from the left. Side profile facing right, generous open space, square composition. No text. Create a meticulously handmade layered cut-paper illustration. Coral-red paper bird, ultramarine and pale turquoise water layers, butter-yellow moon. Visible fibrous paper edges, offset layers with real soft shadows, bold flat shapes, playful editorial composition. No photographic feathers.",
+    after: "ibis-paper",
+    before: null,
+  },
+  {
+    id: "ibis-clay",
+    model: "gpt-image-2.5-flare",
+    prompt:
+      "A scarlet ibis standing on one leg in a shallow cobalt-blue tidal pool, a small crescent moon above, a curved reed entering from the left. Side profile facing right, generous open space, square composition. No text. Create a whimsical handcrafted stop-motion clay set, not an actual bird photograph. Sculpted vermilion bird with visible finger impressions and a charming oversized curved charcoal beak. Indigo clay pool on a pale lilac tabletop, tiny clay ripple rings, soft miniature studio lighting. The moon is a hanging pale yellow clay prop.",
+    after: "ibis-clay",
+    before: null,
+  },
+  {
+    id: "ibis-ink",
+    model: "gpt-image-2.5-flare",
+    prompt:
+      "A scarlet ibis standing on one leg in a shallow cobalt-blue tidal pool, a small crescent moon above, a curved reed entering from the left. Side profile facing right, generous open space, square composition. No text. Create a graphic two-ink risograph art print on warm ivory uncoated paper. Vermilion and cobalt-blue spot inks only, expressive uneven ink coverage, visible halftone texture, deliberate slight registration offset, sparse bold silhouettes and open paper margins. Flat print, no mockup frame.",
+    after: "ibis-ink",
+    before: null,
+  },
+  {
+    id: "night-market",
+    model: "gpt-image-2.5-sunburst",
+    prompt:
+      'Design an original square typographic poster for a fictional late-night flower market. Exact readable text, no additional words: "AFTER HOURS" large at top; "FLOWER MARKET" on the next line; "FRIDAY 18 SEPTEMBER"; "18:00 \u2014 23:00"; "RIVERSIDE HALL"; "ENTRY FREE" small at bottom. Composition: electric cobalt blue background, dramatic scarlet anthurium flowers and lime-green stems at lower right, off-white oversized condensed sans serif typography at upper left. Clear editorial hierarchy, precise grid alignment, generous spacing, beautifully typeset crisp lettering, subtle offset-printed paper texture. The flowers must not obscure text. Flat full-bleed poster, no frame or mockup.',
+    after: "night-market",
+    before: null,
+  },
+  {
+    id: "lamp-apple",
+    model: "gpt-image-2.5-sunburst",
+    before: "lamp-edit",
+    prompt:
+      "Add one small realistic red apple in front of the lamp base, slightly to its left, resting on the same surface with a natural contact shadow. Preserve the frosted ivory glass lampshade from the input, terracotta stem and base, camera viewpoint, framing, background and lighting. Keep the entire lamp visible. Change nothing else. Photorealistic product photograph. No text.",
+    after: "lamp-apple",
+  },
+] as const;

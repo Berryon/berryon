@@ -17,6 +17,8 @@ export const STATIC_MARKETING_PATHS = [
   "/prompts",
   "/image-layer-separator",
   "/seedream-5-pro-layerize",
+  "/gpt-image-2-5",
+  "/sketch-to-image",
 ] as const;
 
 export function getMarketingRoutePaths() {
