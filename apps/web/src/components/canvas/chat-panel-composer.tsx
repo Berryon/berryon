@@ -39,6 +39,7 @@ import {
 import { getChatModePlaceholderKey } from "./chat-mode-content";
 import type { RefImage } from "./reference-image-row";
 import { createUploadingReferenceImage, uploadReferenceImageFile } from "./reference-image-upload";
+import { resolveSketchComposerReferences } from "./sketch-composer-references";
 import { useChatDirectGenerationSend } from "./use-chat-direct-generation-send";
 
 const EMPTY_DOCUMENT: SerializedComposerDocument = {
@@ -82,7 +83,7 @@ export function ChatPanelComposer({
   const composerEditorRef = useRef<ChatComposerEditorHandle>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
   const referenceDragDepthRef = useRef(0);
-  const captureCanvasSelectionRef = useRef(false);
+  const captureCanvasSelectionRef = useRef(true);
   const lastPendingSelectionKeyRef = useRef<string | null>(null);
   const [isReferenceDragActive, setIsReferenceDragActive] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -261,7 +262,7 @@ export function ChatPanelComposer({
           ? [reference]
           : [{ id: `canvas-${shapeId}`, src, uploadedSrc: src, locked: false, status: "ready" }],
       );
-    });
+    }, "composer");
   }, [canvasEditor, enterPickRefImageModeForGeneration, insertReferences]);
 
   const handleUseSelectedCanvasReferences = useCallback(() => {
@@ -276,7 +277,7 @@ export function ChatPanelComposer({
   const handleSend = useCallback(async () => {
     if (submittingRef.current) return;
     if (composerDisabled || !projectId || !canvasEditor) return;
-    const snapshot = composerEditorRef.current?.confirmPending();
+    let snapshot = composerEditorRef.current?.confirmPending();
     if (!snapshot || !hasComposerContent(snapshot.content)) return;
     if (snapshot.references.some((reference) => reference.uploadState === "uploading")) {
       toast.info(t("chat.referencesUploading"));
@@ -288,8 +289,11 @@ export function ChatPanelComposer({
     }
 
     submittingRef.current = true;
+    setIsSubmitting(true);
     let sent = false;
     try {
+      snapshot = await resolveSketchComposerReferences(canvasEditor, projectId, snapshot);
+      if (useAIStore.getState().projectId !== projectId) return;
       try {
         if (draftStorageKey)
           window.localStorage.setItem(draftStorageKey, JSON.stringify(snapshot.editorJson));
@@ -302,7 +306,6 @@ export function ChatPanelComposer({
       canvasEditor.focus();
 
       if (chatComposerMode === "generate-image" || chatComposerMode === "generate-video") {
-        setIsSubmitting(true);
         sent = await handleDirectGenerationSend(snapshot);
       } else {
         requestChatScrollToBottom();
@@ -326,7 +329,8 @@ export function ChatPanelComposer({
       queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
       queryClient.invalidateQueries({ queryKey: agentEventKeys.detail(projectId) });
     } catch (error) {
-      if (!sent) composerEditorRef.current?.restore(snapshot);
+      if (!sent && useAIStore.getState().projectId === projectId)
+        composerEditorRef.current?.restore(snapshot);
       toast.error(error instanceof Error ? error.message : t("common:errors.operationFailed"));
     } finally {
       submittingRef.current = false;

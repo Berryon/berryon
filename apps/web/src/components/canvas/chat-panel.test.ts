@@ -546,6 +546,8 @@ test("composer releases submission locks and restores only unaccepted requests o
           },
         },
         hasComposerContent: () => true,
+        resolveSketchComposerReferences: async () => snapshot,
+        useAIStore: { getState: () => ({ projectId: "project" }) },
         draftStorageKey: "draft",
         window: { localStorage: { setItem() {}, removeItem() {} } },
         setDocument() {},

@@ -307,7 +307,8 @@ function buildReferenceAttrs(
     if (node.type.name !== "composerReference" || node.attrs.pending === true) return;
     confirmedCount += 1;
     existingIds.add(String(node.attrs.id));
-    existingUrls.add(String(node.attrs.uploadedUrl || node.attrs.url));
+    const url = node.attrs.uploadedUrl || node.attrs.url;
+    if (url) existingUrls.add(String(url));
   });
 
   return refs

@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
 import type { ImageMeta } from "@/lib/image-assets";
+import { isSketchBoard } from "@/lib/sketch-board";
 import type { RefImage } from "./reference-image-row";
 
 export const MAX_AGENT_REFERENCE_IMAGES = 8;
@@ -21,7 +22,7 @@ export function addReferenceImages(
   const merged = [...current];
   for (const ref of next) {
     if (merged.length >= limit) break;
-    if (merged.some((item) => item.id === ref.id || item.src === ref.src)) continue;
+    if (merged.some((item) => item.id === ref.id || (ref.src && item.src === ref.src))) continue;
     merged.push(ref);
   }
   return merged;
@@ -29,7 +30,18 @@ export function addReferenceImages(
 
 export function getCanvasReferenceImage(editor: Editor, shapeId: string): RefImage | null {
   const shape = editor.getShape(shapeId as TLShapeId);
-  if (!shape || shape.type !== "image") return null;
+  if (!shape) return null;
+  let board = isSketchBoard(shape) ? shape : undefined;
+  if (!board && shape.type !== "image") board = editor.getShapeAncestors(shape).find(isSketchBoard);
+  if (board)
+    return {
+      id: `sketch-${board.id}`,
+      src: "",
+      name: board.props.name,
+      locked: false,
+      status: "ready",
+    };
+  if (shape.type !== "image") return null;
 
   const meta = shape.meta as ImageMeta | undefined;
   if (
@@ -65,17 +77,24 @@ export function getCanvasReferenceImage(editor: Editor, shapeId: string): RefIma
 }
 
 export function getCanvasReferenceImages(editor: Editor): RefImage[] {
-  return [...editor.getCurrentPageShapesSorted()]
-    .reverse()
-    .map((shape) => getCanvasReferenceImage(editor, String(shape.id)))
-    .filter((ref): ref is RefImage => Boolean(ref));
+  return addReferenceImages(
+    [],
+    [...editor.getCurrentPageShapesSorted()]
+      .reverse()
+      .map((shape) => getCanvasReferenceImage(editor, String(shape.id)))
+      .filter((ref): ref is RefImage => Boolean(ref)),
+    Number.POSITIVE_INFINITY,
+  );
 }
 
 export function getSelectedCanvasReferenceImages(editor: Editor): RefImage[] {
-  return editor
-    .getSelectedShapeIds()
-    .map((shapeId) => getCanvasReferenceImage(editor, String(shapeId)))
-    .filter((ref): ref is RefImage => Boolean(ref));
+  return addReferenceImages(
+    [],
+    editor
+      .getSelectedShapeIds()
+      .map((shapeId) => getCanvasReferenceImage(editor, String(shapeId)))
+      .filter((ref): ref is RefImage => Boolean(ref)),
+  );
 }
 
 export function ComposerReferenceMenu({

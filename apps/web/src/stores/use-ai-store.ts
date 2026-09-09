@@ -62,7 +62,7 @@ interface AIStoreCore {
   isInpainting: boolean;
   pickRefImageMode: boolean;
   pickTargetTableId: string | null;
-  pickRefImageTarget: "storyboard" | "generation" | null;
+  pickRefImageTarget: "storyboard" | "generation" | "composer" | null;
   onPickRefForGeneration: ((shapeId: string, src: string) => void) | null;
   assetStyleId: string;
   // Shape id whose info panel is currently open in view-mode. When set, the
@@ -86,7 +86,10 @@ interface AIStoreCore {
   completeGenerating: (taskId: string) => void;
   failGenerating: (taskId: string) => void;
   enterPickRefImageMode: (tableId: string) => void;
-  enterPickRefImageModeForGeneration: (callback: (shapeId: string, src: string) => void) => void;
+  enterPickRefImageModeForGeneration: (
+    callback: (shapeId: string, src: string) => void,
+    target?: "generation" | "composer",
+  ) => void;
   exitPickRefImageMode: () => void;
   enterInpaintMode: (shapeId: string, imageData: string) => void;
   exitInpaintMode: () => void;
@@ -180,11 +183,11 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
       onPickRefForGeneration: null,
     });
   },
-  enterPickRefImageModeForGeneration: (callback: (shapeId: string, src: string) => void) => {
+  enterPickRefImageModeForGeneration: (callback, target = "generation") => {
     set({
       pickRefImageMode: true,
       pickTargetTableId: null,
-      pickRefImageTarget: "generation",
+      pickRefImageTarget: target,
       onPickRefForGeneration: callback,
     });
   },

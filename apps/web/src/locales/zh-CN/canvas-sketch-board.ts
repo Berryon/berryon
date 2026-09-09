@@ -1,4 +1,5 @@
 export const sketchBoard = {
+  pickReference: "点击画布上的图片或草图板",
   edit: "编辑草图",
   editing: "草图板 · 正在编辑",
   done: "完成",

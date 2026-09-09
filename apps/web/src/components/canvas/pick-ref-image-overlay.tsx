@@ -7,7 +7,9 @@ import {
   STORYBOARD_TABLE_TYPE,
   type TLStoryboardTableShape,
 } from "@/lib/shapes/storyboard-table/storyboard-table-types";
+import { isSketchBoard } from "@/lib/sketch-board";
 import { useAIStore } from "@/stores/use-ai-store";
+import { getCanvasReferenceImage } from "./chat-composer-references";
 
 export function PickRefImageOverlay() {
   const editor = useEditor();
@@ -49,10 +51,19 @@ export function PickRefImageOverlay() {
       const point = editor.screenToPage({ x: e.clientX, y: e.clientY });
       const shapeAtPoint = editor.getShapeAtPoint(point, {
         hitInside: true,
-        filter: (shape) => shape.type === "image",
+        filter: (shape) =>
+          shape.type === "image" || (pickRefImageTarget === "composer" && isSketchBoard(shape)),
       });
 
-      if (!shapeAtPoint || shapeAtPoint.type !== "image") return;
+      if (!shapeAtPoint) return;
+      if (pickRefImageTarget === "composer" && onPickRefForGeneration) {
+        const reference = getCanvasReferenceImage(editor, shapeAtPoint.id);
+        if (!reference) return;
+        onPickRefForGeneration(shapeAtPoint.id, reference.src);
+        exitPickRefImageMode();
+        return;
+      }
+      if (shapeAtPoint.type !== "image") return;
 
       // Handle generation bar pick mode
       if (pickRefImageTarget === "generation" && onPickRefForGeneration) {
@@ -101,7 +112,13 @@ export function PickRefImageOverlay() {
 
       {/* Instruction bar */}
       <div className="pointer-events-auto fixed left-1/2 top-4 z-200 flex -translate-x-1/2 items-center gap-4 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-4 py-2.5">
-        <span className="text-sm text-muted-foreground">{t("pickReference.instruction")}</span>
+        <span className="text-sm text-muted-foreground">
+          {t(
+            pickRefImageTarget === "composer"
+              ? "sketchBoard.pickReference"
+              : "pickReference.instruction",
+          )}
+        </span>
         <button
           type="button"
           onClick={exitPickRefImageMode}

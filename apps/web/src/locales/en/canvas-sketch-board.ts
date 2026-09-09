@@ -1,4 +1,5 @@
 export const sketchBoard = {
+  pickReference: "Click an image or sketch board on the canvas",
   edit: "Edit sketch",
   editing: "Sketch board · Editing",
   done: "Done",

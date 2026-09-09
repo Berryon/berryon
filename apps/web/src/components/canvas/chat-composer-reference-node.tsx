@@ -1,10 +1,11 @@
-import { SpinnerGapIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { PencilSimpleIcon, SpinnerGapIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { mergeAttributes, Node as TiptapNode } from "@tiptap/core";
 import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { useSketchReferencePreview } from "./use-sketch-reference-preview";
 
 export type ComposerReferenceUploadState = "uploading" | "ready" | "failed";
 
@@ -24,7 +25,8 @@ function referenceText(attrs: ComposerReferenceAttrs) {
 function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
   const attrs = node.attrs as ComposerReferenceAttrs;
   const { t } = useTranslation("canvas");
-  const src = attrs.uploadedUrl || attrs.url;
+  const sketchPreview = useSketchReferencePreview(attrs.id);
+  const src = sketchPreview || attrs.uploadedUrl || attrs.url;
   const isUploading = attrs.uploadState === "uploading";
   const isFailed = attrs.uploadState === "failed";
 
@@ -56,7 +58,9 @@ function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
                     loading="lazy"
                     decoding="async"
                   />
-                ) : null}
+                ) : (
+                  <PencilSimpleIcon className="h-3.5 w-3.5" />
+                )}
                 {isUploading ? (
                   <span className="absolute inset-0 grid place-items-center bg-background/70">
                     <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />

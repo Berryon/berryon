@@ -41,7 +41,7 @@ export const chat = {
       emptyTitle: "描述你想生成的图片",
       emptyDescription: "从一个具体画面开始，生成后还可以在画布上继续调整。",
       placeholderDefault: "描述画面主体、场景和风格，或用 @ 添加参考图…",
-      placeholderWithSelection: "描述如何基于选中图片重新生成…",
+      placeholderWithSelection: "描述如何基于选中内容重新生成…",
       starterPrompts: {
         productVisual: {
           title: "创建产品主视觉",
@@ -93,7 +93,7 @@ export const chat = {
   scrollToBottom: "回到最新",
   loadingOlderMessages: "正在加载更早的消息…",
   pickCanvasReference: "从画布选择",
-  useSelectedCanvasReferences: "使用选中的画布图片",
+  useSelectedCanvasReferences: "使用选中的图片或草图",
   referenceImageLabel: "参考图",
   referenceMentionLabel: "参考图 {{index}}",
   referencePending: "待添加",
@@ -105,7 +105,7 @@ export const chat = {
   referenceUploadFailed: "参考图上传失败。",
   referencesUploading: "参考图仍在上传中。",
   referencesFailed: "发送前请先移除上传失败的参考图。",
-  noCanvasReferenceSelection: "请先在画布上选中一张图片。",
+  noCanvasReferenceSelection: "请先在画布上选中图片或草图板。",
   workingLabel: "Agent 思考中…",
   stopGenerationHint: "停止",
   starterPromptCreate: "帮我做一张封面图",

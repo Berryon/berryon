@@ -41,7 +41,7 @@ export const chat = {
       emptyTitle: "Describe the image you want",
       emptyDescription: "Start with a concrete prompt. You can refine the result on the canvas.",
       placeholderDefault: "Describe the subject, setting, and style, or @ add a reference image…",
-      placeholderWithSelection: "Describe how to regenerate from the selected image…",
+      placeholderWithSelection: "Describe how to regenerate from the selection…",
       starterPrompts: {
         productVisual: {
           title: "Create a product hero",
@@ -99,7 +99,7 @@ export const chat = {
   scrollToBottom: "Jump to latest",
   loadingOlderMessages: "Loading earlier messages…",
   pickCanvasReference: "Pick from canvas",
-  useSelectedCanvasReferences: "Use selected canvas images",
+  useSelectedCanvasReferences: "Use selected images or sketches",
   referenceImageLabel: "Reference",
   referenceMentionLabel: "Reference {{index}}",
   referencePending: "Pending",
@@ -111,7 +111,7 @@ export const chat = {
   referenceUploadFailed: "Failed to upload reference image.",
   referencesUploading: "Reference images are still uploading.",
   referencesFailed: "Remove failed reference images before sending.",
-  noCanvasReferenceSelection: "Select an image on the canvas first.",
+  noCanvasReferenceSelection: "Select an image or sketch board on the canvas first.",
   workingLabel: "Agent thinking…",
   stopGenerationHint: "Stop",
   starterPromptCreate: "Help me create a cover image",
