@@ -40,6 +40,7 @@ export function LayerRow({
   const drag = useDraggable({ id: item.id, disabled: locked });
   const target = useDroppable({ id: item.id });
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard actions use capture to precede tldraw's native listener
     <div
       role="treeitem"
       aria-selected={active}
