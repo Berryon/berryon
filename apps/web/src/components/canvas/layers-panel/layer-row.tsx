@@ -57,23 +57,28 @@ export function LayerRow({
         drag.listeners?.onPointerDown?.(event);
       }}
       onClick={onSelect}
-      onKeyDown={(e) => {
+      // Capture before tldraw's native container listener can nudge the artwork.
+      onKeyDownCapture={(e) => {
         if (e.target !== e.currentTarget) return;
         if (e.key === "F2") {
           e.preventDefault();
+          e.stopPropagation();
           const name = window.prompt(t("layers.rename"), item.name);
           if (name !== null) onRename(name);
         }
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
+          e.stopPropagation();
           onSelect(e);
         }
         if ((e.key === "ArrowLeft" && !collapsed) || (e.key === "ArrowRight" && collapsed)) {
           e.preventDefault();
+          e.stopPropagation();
           onToggle();
         }
         if (e.key === "ArrowDown" || e.key === "ArrowUp") {
           e.preventDefault();
+          e.stopPropagation();
           const rows = Array.from(
             e.currentTarget.parentElement!.querySelectorAll<HTMLElement>('[role="treeitem"]'),
           );
