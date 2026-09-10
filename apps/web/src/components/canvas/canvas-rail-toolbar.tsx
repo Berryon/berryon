@@ -43,8 +43,8 @@ import {
   useValue,
 } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
-import { createSketchBoard } from "@/lib/sketch-board";
 import { activateCanvasTextTool } from "@/lib/canvas-layer-actions";
+import { createSketchBoard } from "@/lib/sketch-board";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { type CanvasRailPanel, useCanvasRailStore } from "@/stores/use-canvas-rail-store";
