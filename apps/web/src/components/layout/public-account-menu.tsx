@@ -163,9 +163,6 @@ export function PublicAccountMenu({
         >
           {copy.signIn}
         </Button>
-        <Button asChild className="hidden rounded-full sm:inline-flex">
-          <Link to={ROUTES.HOME}>{copy.canvas}</Link>
-        </Button>
         {loginOpen ? (
           <MarketingAuthModal
             copy={componentCopy[locale].marketingToolRunner.auth}

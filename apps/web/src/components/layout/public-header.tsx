@@ -1,7 +1,8 @@
-import { CaretDown } from "@phosphor-icons/react";
+import { ArrowUpRight, CaretDown } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { PublicAccountMenu } from "@/components/layout/public-account-menu";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -201,7 +202,7 @@ export function PublicHeader({
             width={28}
             height={28}
           />
-          <span className="font-medium text-[15px] tracking-[-0.01em] text-foreground">
+          <span className="hidden min-[420px]:inline font-medium text-[15px] tracking-[-0.01em] text-foreground">
             Berryon
           </span>
         </Link>
@@ -216,20 +217,31 @@ export function PublicHeader({
             />
           ))}
         </div>
-        <PublicAccountMenu
-          locale={activeLocale}
-          languageSelect={
-            showLanguageSwitcher && languageOptions.length > 1 ? (
-              <MarketingLanguageSelect
-                cookieName={LOCALE_PREFERENCE_COOKIE_NAME}
-                label={copy.nav.switchLanguageLabel}
-                locale={activeLocale}
-                options={languageOptions}
-                storageKey={LOCALE_PREFERENCE_STORAGE_KEY}
+        <div className="flex shrink-0 items-center gap-2">
+          <PublicAccountMenu
+            locale={activeLocale}
+            languageSelect={
+              showLanguageSwitcher && languageOptions.length > 1 ? (
+                <MarketingLanguageSelect
+                  cookieName={LOCALE_PREFERENCE_COOKIE_NAME}
+                  label={copy.nav.switchLanguageLabel}
+                  locale={activeLocale}
+                  options={languageOptions}
+                  storageKey={LOCALE_PREFERENCE_STORAGE_KEY}
+                />
+              ) : null
+            }
+          />
+          <Button asChild className="group rounded-full px-3 sm:px-4">
+            <Link to={ROUTES.HOME} data-testid="header-open-app">
+              {copy.nav.openCanvas}
+              <ArrowUpRight
+                aria-hidden
+                className="hidden sm:block motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5"
               />
-            ) : null
-          }
-        />
+            </Link>
+          </Button>
+        </div>
       </nav>
       <nav
         aria-label={copy.nav.mobileLabel}

@@ -43,9 +43,14 @@ export function MarketingLanguageSelect({ cookieName, label, locale, options, st
         data-value={selected.href}
       >
         <GlobeHemisphereWestIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
-        <SelectPrimitive.Value />
+        <span className="max-[420px]:sr-only">
+          <SelectPrimitive.Value />
+        </span>
         <SelectPrimitive.Icon asChild>
-          <CaretUpDownIcon aria-hidden="true" className="h-3.5 w-3.5 opacity-50" />
+          <CaretUpDownIcon
+            aria-hidden="true"
+            className="h-3.5 w-3.5 opacity-50 max-[420px]:hidden"
+          />
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
 
