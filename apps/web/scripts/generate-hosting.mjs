@@ -22,7 +22,10 @@ const redirects = rules.map((line) => {
   return `redir ${from} ${to}{legacy_query} ${status}`;
 });
 const assets = JSON.parse(
-  fs.readFileSync(new URL("../marketing/data/asset-manifest.json", import.meta.url), "utf8"),
+  fs.readFileSync(
+    new URL("../../../packages/shared/src/config/public-media-assets.json", import.meta.url),
+    "utf8",
+  ),
 );
 const mediaRedirects = Object.entries(assets).map(([from, asset]) => {
   if (

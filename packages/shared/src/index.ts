@@ -13,6 +13,7 @@ export * from "./config/plans";
 // Pricing config
 export * from "./config/pricing";
 export * from "./config/pricing-profiles";
+export * from "./config/public-media-assets";
 // Referral config
 export * from "./config/referrals";
 // Style config

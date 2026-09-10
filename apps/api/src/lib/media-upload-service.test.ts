@@ -1,3 +1,4 @@
+import { publicMediaAssets } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
@@ -43,6 +44,33 @@ async function uploadFixture(purpose: "canvas" | "mask" | "marketing" = "mask") 
 }
 
 describe("media upload resource lifecycle", () => {
+  it("shares official examples without per-account uploads while rejecting unlisted resources", async () => {
+    const example = publicMediaAssets["/gpt-image-25/lamp-sketch.webp"]!;
+    const first = await createTestUser();
+    const second = await createTestUser();
+    for (const account of [first, second]) {
+      await expect(assertMediaResourceAccess(account.id, [example.url])).resolves.toBeUndefined();
+      expect(
+        await db.select().from(mediaUploads).where(eq(mediaUploads.userId, account.id)),
+      ).toHaveLength(0);
+    }
+    await expect(readVerifiedImageDimensions(example.url)).resolves.toEqual({
+      width: 1024,
+      height: 1024,
+    });
+    for (const unlisted of [
+      example.url.replace("lamp-sketch.webp", "unregistered.webp"),
+      example.url.replace(example.sha256.slice(0, 16), "0000000000000000"),
+      "https://img.berryon.art/users/someone-else/media-inputs/private.webp",
+    ]) {
+      await expect(
+        assertMediaResourceAccess(first.id, [example.url, unlisted]),
+      ).rejects.toMatchObject({ status: 403 });
+    }
+    await expect(
+      assertMediaResourceAccess(first.id, [example.url.replace("img.berryon.art", "example.com")]),
+    ).rejects.toMatchObject({ status: 400 });
+  });
   it("rejects malformed and external resource URLs at admission", () => {
     for (const url of [
       "https://img.berryon.art/%ZZ",

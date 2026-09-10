@@ -1,9 +1,13 @@
-import { MAX_UPLOAD_SIZE, mediaReferenceSchema } from "@repo/shared";
+import { MAX_UPLOAD_SIZE, mediaReferenceSchema, publicMediaAssets } from "@repo/shared";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, assets, mediaUploads } from "../db/schema";
 import { exploreAssets, exploreWorks } from "../db/schema-explore";
 import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
+
+const publicResources = new Map(
+  Object.values(publicMediaAssets).map((asset) => [new URL(asset.url).pathname.slice(1), asset]),
+);
 
 export function mediaResourceKey(value: string): string {
   const parsed = mediaReferenceSchema.safeParse(value);
@@ -36,12 +40,12 @@ export function mediaResourceKey(value: string): string {
   }
 }
 
-/** Resolve permission from persisted ownership/publication, never from path prefixes. */
+/** Resolve permission from the official resource pool or persisted ownership/publication. */
 export async function assertMediaResourceAccess(
   userId: string,
   urls: readonly string[],
 ): Promise<void> {
-  const keys = [...new Set(urls.map(mediaResourceKey))];
+  const keys = [...new Set(urls.map(mediaResourceKey))].filter((key) => !publicResources.has(key));
   if (keys.length === 0) return;
   const images = await db
     .select({ key: aiImages.r2Key })
@@ -98,6 +102,9 @@ export async function readVerifiedImageDimensions(
   url: string,
 ): Promise<{ width: number; height: number }> {
   const key = mediaResourceKey(url);
+  const official = publicResources.get(key);
+  if (official?.contentType.startsWith("image/") && official.width && official.height)
+    return { width: official.width, height: official.height };
   const [upload] = await db
     .select({ width: mediaUploads.width, height: mediaUploads.height })
     .from(mediaUploads)
