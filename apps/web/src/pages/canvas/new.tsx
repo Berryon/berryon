@@ -1,9 +1,11 @@
 import { ArrowClockwise, ArrowLeft, SpinnerGap } from "@phosphor-icons/react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { useCreateProject } from "@/hooks/use-projects";
+import { createGpt25TrialDraft } from "@/lib/gpt25-launch";
+import { savePendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
 import { getCanvasRoute, ROUTES } from "@/lib/routes";
 
 export function CanvasNewPage() {
@@ -11,6 +13,8 @@ export function CanvasNewPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const createProject = useCreateProject();
+  const [draftSaveFailed, setDraftSaveFailed] = useState(false);
+  const createdProjectRef = useRef<string | null>(null);
   const hasStartedRef = useRef(false);
   const isMountedRef = useRef(false);
   const activeAttemptRef = useRef(0);
@@ -26,14 +30,27 @@ export function CanvasNewPage() {
     const attempt = activeAttemptRef.current + 1;
     activeAttemptRef.current = attempt;
     createProject.reset();
+    setDraftSaveFailed(false);
 
     try {
-      const project = await createProject.mutateAsync({
-        name: t("home.untitled"),
-        isPublic: false,
-      });
+      const project = createdProjectRef.current
+        ? { id: createdProjectRef.current }
+        : await createProject.mutateAsync({
+            name: t("home.untitled"),
+            isPublic: false,
+          });
+      createdProjectRef.current = project.id;
       if (!isMountedRef.current || activeAttemptRef.current !== attempt) return;
-      navigate(`${getCanvasRoute(project.id)}${location.search}`, { replace: true });
+      const search = new URLSearchParams(location.search);
+      if (search.get("example") === "gpt-image-25") {
+        if (!savePendingGenerationDraft(project.id, createGpt25TrialDraft())) {
+          setDraftSaveFailed(true);
+          return;
+        }
+        search.delete("example");
+      }
+      const query = search.toString();
+      navigate(`${getCanvasRoute(project.id)}${query ? `?${query}` : ""}`, { replace: true });
     } catch {
       // The mutation state renders the recoverable error UI.
     }
@@ -45,13 +62,13 @@ export function CanvasNewPage() {
     void createCanvas();
   }, [createCanvas]);
 
-  if (createProject.isError) {
+  if (createProject.isError || draftSaveFailed) {
     return (
       <div className="flex h-full items-center justify-center bg-background px-6">
         <div className="flex max-w-sm flex-col items-center text-center">
           <p className="text-lg font-medium text-foreground">{t("home.createCanvasFailed")}</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            {t("home.createCanvasFailedDescription")}
+            {draftSaveFailed ? t("home.draftSaveFailed") : t("home.createCanvasFailedDescription")}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Button type="button" onClick={() => void createCanvas()}>

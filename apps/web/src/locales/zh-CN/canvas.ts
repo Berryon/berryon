@@ -15,6 +15,7 @@ import { taskCenter } from "./canvas-task-center";
 import { taskDetail } from "./canvas-task-detail";
 
 export const canvas = {
+  newModel: "NEW",
   sketchBoard,
   topBar: {
     back: "返回",

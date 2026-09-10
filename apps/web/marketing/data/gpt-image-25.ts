@@ -85,3 +85,11 @@ export const gpt25ShowcaseExamples = [
     after: "lamp-apple",
   },
 ] as const;
+
+// Update this date if the public release moves. Cards expire after 14 days; badges after 30.
+const RELEASE_AT = Date.parse("2026-09-10T00:00:00+08:00");
+export const GPT25_DISMISSED_KEY = "berryon:gpt25-launch-dismissed";
+
+export function isGpt25LaunchActive(days: number, now = Date.now()) {
+  return now >= RELEASE_AT && now < RELEASE_AT + days * 86_400_000;
+}

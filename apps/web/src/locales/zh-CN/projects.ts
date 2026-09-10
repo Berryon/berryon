@@ -1,5 +1,15 @@
 export const projects = {
   home: {
+    gpt25: {
+      "new": "NEW",
+      title: "GPT Image 2.5，现已加入 Berryon",
+      description: "从草图开始，或在现有图片上画出你的修改想法。",
+      try: "试用示例",
+      hint: "在新标签页打开画布，准备好后再点生成。",
+      before: "台灯的手绘草图",
+      after: "GPT Image 2.5 根据草图生成的台灯实拍效果",
+      dismiss: "关闭 GPT Image 2.5 上线提示",
+    },
     title: "今天想做什么？",
     description: "描述你的创意方向，AI 在画布上把它变成可视化的素材",
     quickPromptPlaceholder: "一张极简风格的品牌主视觉……",
