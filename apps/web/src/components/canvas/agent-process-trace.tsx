@@ -1,12 +1,4 @@
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import { Shimmer } from "@/components/ui/shimmer";
-import { cn } from "@/lib/utils";
-import {
   BrainIcon,
   CircleIcon,
   EyeIcon,
@@ -17,6 +9,14 @@ import {
 } from "@phosphor-icons/react";
 import type { ActionStatus } from "@repo/shared";
 import { useState } from "react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Shimmer } from "@/components/ui/shimmer";
+import { cn } from "@/lib/utils";
 import { getToolLabel } from "./agent-event-cards";
 
 export type AgentProcessStep = {

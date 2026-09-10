@@ -1,5 +1,5 @@
-import { Shimmer } from "@/components/ui/shimmer";
 import { useTranslation } from "react-i18next";
+import { Shimmer } from "@/components/ui/shimmer";
 import { AgentIcon } from "./agent-icon";
 
 export function AgentThinkingIndicator() {
