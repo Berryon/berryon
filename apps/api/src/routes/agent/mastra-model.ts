@@ -1,6 +1,6 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
-import type { AgentModelIdentity, AgentModelSessionRequest } from "../../lib/agent-model/types";
+import type { AgentModelIdentity } from "../../lib/agent-model/types";
 
 export const AGENT_V2_MODELS = ["minimax-m3", "deepseek-v4-flash-vision"] as const;
 export type AgentV2Model = (typeof AGENT_V2_MODELS)[number];
@@ -33,10 +33,8 @@ export interface MastraModelConfig {
 export function getDeepSeekOptions(
   requiredToolName?: string,
   protocol: AgentModelIdentity["protocol"] = "openai-responses",
-  hasVisualInput = false,
 ) {
-  const reasoningEffort =
-    requiredToolName || (protocol === "openai-responses" && hasVisualInput) ? "none" : "low";
+  const reasoningEffort = requiredToolName ? "none" : "low";
   return {
     openai: {
       reasoningEffort,
@@ -45,21 +43,10 @@ export function getDeepSeekOptions(
   };
 }
 
-export function deepSeekStep(
-  identity: AgentModelIdentity,
-  requiredToolName?: string,
-  hasVisualInput = false,
-) {
+export function deepSeekStep(identity: AgentModelIdentity, requiredToolName?: string) {
   return identity.provider === "deepseek"
-    ? { providerOptions: getDeepSeekOptions(requiredToolName, identity.protocol, hasVisualInput) }
+    ? { providerOptions: getDeepSeekOptions(requiredToolName, identity.protocol) }
     : {};
-}
-
-export function hasImageInput(messages: AgentModelSessionRequest["initialMessages"]) {
-  return messages.some(
-    (message) =>
-      Array.isArray(message.content) && message.content.some((block) => block.type === "image"),
-  );
 }
 
 export function resolveAgentRuntimeSelection(input: {

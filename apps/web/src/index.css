@@ -457,7 +457,7 @@
   }
 }
 
-.agent-thinking-shimmer {
+.text-shimmer {
   display: inline-block;
   background-image: linear-gradient(
     90deg,
@@ -473,10 +473,10 @@
   color: transparent;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: agent-thinking-shimmer 2s linear infinite;
+  animation: text-shimmer 2s linear infinite;
 }
 
-@keyframes agent-thinking-shimmer {
+@keyframes text-shimmer {
   0% {
     background-position: 100% 0;
   }
@@ -602,8 +602,11 @@
     animation: none;
   }
 
-  .agent-thinking-shimmer {
+  .text-shimmer {
     animation: none;
+    background-image: none;
+    color: inherit;
+    -webkit-text-fill-color: currentColor;
   }
 
   .agent-mark-wave-flow {

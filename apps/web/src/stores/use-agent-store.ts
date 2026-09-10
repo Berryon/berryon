@@ -350,7 +350,11 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       const segments = [...last.segments];
       for (let i = segments.length - 1; i >= 0; i--) {
         const seg = segments[i];
-        if (seg.type === "action" && seg.action.type === type) {
+        if (
+          seg.type === "action" &&
+          seg.action.type === type &&
+          (!updates.toolCallId || seg.action.toolCallId === updates.toolCallId)
+        ) {
           segments[i] = { type: "action", action: { ...seg.action, ...updates } };
           didUpdate = true;
           break;

@@ -1,6 +1,6 @@
 import {
-  type ActionStatus,
   type AgentAction,
+  actionStatusSchema,
   agentMessageBrandKitSegmentSchema,
 } from "@repo/shared";
 import type { Editor } from "tldraw";
@@ -156,7 +156,13 @@ export async function processSSEEvent(
     }
     case "action_status": {
       try {
-        const status = JSON.parse(data) as ActionStatus;
+        const status = actionStatusSchema.parse(JSON.parse(data));
+        if (status.toolCallId) {
+          if (!store.updateLastAssistantAction(status.type, status)) {
+            store.addActionToLastAssistant(status);
+          }
+          break;
+        }
         if (status.taskId && GENERATION_ACTION_STATUS_TYPES.has(status.type)) {
           if (status.status === "error") {
             store.updateGenerationTaskByTaskId(status.taskId, {

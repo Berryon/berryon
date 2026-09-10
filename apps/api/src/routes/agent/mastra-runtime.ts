@@ -9,7 +9,7 @@ import { waitForCanvasActionAcks } from "./canvas-action-ack-wait";
 import { buildCanvasImageObservationMessage, CANVAS_READ_TOOL_NAME } from "./canvas-harness";
 import type { EmitActionContext } from "./emit-action";
 import { createCanvasDispatchPersistence } from "./mastra-canvas-dispatch-persistence";
-import { deepSeekStep, hasImageInput } from "./mastra-model";
+import { deepSeekStep } from "./mastra-model";
 import { buildAgentRuntimeFailure } from "./mastra-runtime-error";
 import { MAX_MASTRA_STEPS, recoverMastraRuntimeOutput } from "./mastra-runtime-recovery";
 import {
@@ -85,7 +85,7 @@ export async function runMastraAgentRuntime({
   const hasSuccessfulToolResult = () => toolRecords.some((x) => x.status.status === "success");
   const modelSettings = {
     maxOutputTokens: request.maxOutputTokens,
-    ...deepSeekStep(identity, request.requiredToolName, hasImageInput(request.initialMessages)),
+    ...deepSeekStep(identity, request.requiredToolName),
   };
   let requiredObservationToolName =
     enableCanvasHarness &&
@@ -209,11 +209,7 @@ export async function runMastraAgentRuntime({
             : {}),
           modelSettings: {
             ...modelSettings,
-            ...deepSeekStep(
-              identity,
-              requiredObservationToolName ?? requiredToolName,
-              canvasImages.length > 0 || hasImageInput(request.initialMessages),
-            ),
+            ...deepSeekStep(identity, requiredObservationToolName ?? requiredToolName),
           },
         };
         if (requiredObservationToolName) {
@@ -377,6 +373,16 @@ export async function runMastraAgentRuntime({
       data: JSON.stringify({ status: finalRunStatus, limitReason }),
     });
   } catch (error) {
+    if (assistantSegments.length === 0) {
+      assistantSegments.push(
+        ...buildAssistantActionSegments(toolRecords.map((record) => record.status)),
+      );
+      for (const record of toolRecords) {
+        if (record.status.generationTask) {
+          assistantSegments.push({ type: "generation_task", ...record.status.generationTask });
+        }
+      }
+    }
     const timedOut = abort.signal.reason === "agent_v2_runtime_timeout";
     if (abort.signal.aborted && !timedOut) {
       await finalizeAgentRun({

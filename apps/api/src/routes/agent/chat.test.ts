@@ -112,6 +112,23 @@ describe("Agent Chat Route", () => {
   });
 
   describe("POST /chat", () => {
+    it("finalizes a request stopped during preflight without calling the model", async () => {
+      const abort = new AbortController();
+      abort.abort();
+      const response = await createTestApp().request("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: abort.signal,
+        body: JSON.stringify(validRequestBody),
+      });
+      expect(response.status).toBe(499);
+      expect(mockMessagesStream).not.toHaveBeenCalled();
+      const rows = await getDb().execute(
+        sql`SELECT status FROM agent_runs WHERE project_id = ${testProject.id}`,
+      );
+      expect(rows).toMatchObject([{ status: "cancelled" }]);
+    });
+
     it("should return 401 when not authenticated", async () => {
       const { getSessionOrMock } = await import("../../lib/mock-session");
       (getSessionOrMock as ReturnType<typeof vi.fn>).mockResolvedValueOnce(null);

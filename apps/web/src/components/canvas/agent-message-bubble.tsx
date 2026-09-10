@@ -2,7 +2,6 @@ import {
   ArrowsOutSimpleIcon,
   CaretRightIcon,
   CheckCircleIcon,
-  CircleNotchIcon,
   CopyIcon,
   DownloadSimpleIcon,
   ImageIcon,
@@ -14,13 +13,14 @@ import type {
   AgentMessageGenerationTaskSegment,
   AgentMessageSegment,
 } from "@repo/shared";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Shimmer } from "@/components/ui/shimmer";
 import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
 import { cn } from "@/lib/utils";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
@@ -34,6 +34,7 @@ import {
 import { AgentMessageErrorCard } from "./agent-message-error-card";
 import { AgentMessageModeLabel } from "./agent-message-mode-label";
 import { AgentMessageRoleLabel } from "./agent-message-role-label";
+import { AgentProcessTrace, buildAgentProcessTrace } from "./agent-process-trace";
 import { GenerationTaskResultImage } from "./generation-task-result-image";
 import { GenerationTaskRetryButton } from "./generation-task-retry-button";
 import { MediaPlaceholder } from "./media-placeholder";
@@ -75,9 +76,6 @@ function ActionStatusCard({ action }: { action: ActionStatus }) {
 
   return (
     <div className="flex min-w-0 items-start gap-1.5 rounded-[10px] bg-muted/52 px-3 py-2 text-xs text-muted-foreground">
-      {action.status === "pending" && (
-        <CircleNotchIcon className="h-3.5 w-3.5 shrink-0 animate-spin" />
-      )}
       {action.status === "success" && (
         <CheckCircleIcon className="h-3.5 w-3.5 shrink-0 text-[#22C55E]" />
       )}
@@ -85,7 +83,7 @@ function ActionStatusCard({ action }: { action: ActionStatus }) {
         <WarningIcon className="h-3.5 w-3.5 shrink-0 text-destructive" />
       )}
       <span className="min-w-0 flex-1 whitespace-normal wrap-break-word leading-5">
-        <span>{action.label}</span>
+        <Shimmer active={action.status === "pending"}>{action.label}</Shimmer>
         {action.attempt && action.attempt > 1 ? (
           <span className="ml-1 opacity-60">
             {t("chat.retryAttempt", { count: action.attempt })}
@@ -118,7 +116,7 @@ function getGenerationTaskStatusIcon(status: AgentMessageGenerationTaskSegment["
   if (status === "failed" || status === "cancelled") {
     return <WarningIcon className="h-3.5 w-3.5 text-destructive" />;
   }
-  return <CircleNotchIcon className="h-3.5 w-3.5 animate-spin text-muted-foreground" />;
+  return null;
 }
 
 function GenerationPromptPopover({ prompt }: { prompt: string }) {
@@ -202,7 +200,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
         </div>
         <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-background/65 px-2 py-1 text-[11px] text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.56)]">
           {getGenerationTaskStatusIcon(task.status)}
-          {statusLabel}
+          <Shimmer active={isActive}>{statusLabel}</Shimmer>
         </span>
       </div>
 
@@ -300,9 +298,13 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
 export function MessageBubble({
   message,
   onRetry,
+  assistantDetail,
+  isWorking = false,
 }: {
   message: ChatMessage;
   onRetry?: () => void;
+  assistantDetail?: ReactNode;
+  isWorking?: boolean;
 }) {
   const { t } = useTranslation("canvas");
   const isUser = message.role === "user";
@@ -353,13 +355,28 @@ export function MessageBubble({
   const brandKitSegment = message.segments.find(
     (segment): segment is AgentMessageBrandKitSegment => segment.type === "brand_kit",
   );
-  if (visibleSegments.length === 0) return null;
+  const processActions = message.segments.flatMap((segment) =>
+    segment.type === "action" && segment.action.toolCallId ? [segment.action] : [],
+  );
+  const processTrace = buildAgentProcessTrace(
+    processActions,
+    isWorking,
+    message.segments.some((segment) => segment.type === "error"),
+    t,
+  );
+  if (visibleSegments.length === 0 && !isWorking) return null;
 
   return (
     <div data-chat-message-role="assistant" className="flex w-full flex-col items-start gap-2">
       <AgentMessageRoleLabel />
+      {assistantDetail ?? (processTrace ? <AgentProcessTrace trace={processTrace} /> : null)}
+      {isWorking && !processTrace ? (
+        <Shimmer className="px-1 text-xs text-muted-foreground">{t("chat.workingLabel")}</Shimmer>
+      ) : null}
       {visibleSegments.map((seg, i) => {
         const segKey = `${message.id}-seg-${i}`;
+        if (seg.type === "action" && seg.action.toolCallId && seg.action.status !== "error")
+          return null;
         if (
           seg.type === "action" &&
           isActiveGenerationLimitError(seg.action.errorCode) &&

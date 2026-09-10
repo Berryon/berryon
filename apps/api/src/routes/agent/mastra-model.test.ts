@@ -13,7 +13,7 @@ const BASE_ENV = {
   ANTHROPIC_MODEL: "MiniMax-M3",
   DEEPSEEK_API_KEY: "deepseek-key",
   DEEPSEEK_BASE_URL: "https://api.deepseek.example/v1/",
-  DEEPSEEK_MODEL: "deepseek-v4-flash-vision-exp",
+  DEEPSEEK_MODEL: "deepseek-flash",
 };
 
 describe("createMastraModel", () => {
@@ -41,10 +41,10 @@ describe("createMastraModel", () => {
     expect(config.identity).toEqual({
       provider: "deepseek",
       protocol: "openai-chat-completions",
-      model: "deepseek-v4-flash-vision-exp",
+      model: "deepseek-flash",
     });
     expect(config.model.provider).toBe("deepseek.chat");
-    expect(config.model.modelId).toBe("deepseek-v4-flash-vision-exp");
+    expect(config.model.modelId).toBe("deepseek-flash");
     expect(config.model.supportedUrls).toEqual({
       "image/*": [expect.any(RegExp)],
     });
@@ -56,7 +56,7 @@ describe("createMastraModel", () => {
         JSON.stringify({
           id: "response-1",
           created_at: 1,
-          model: "deepseek-v4-flash-vision-exp",
+          model: "deepseek-flash",
           output: [],
           usage: {
             input_tokens: 1,
@@ -89,7 +89,7 @@ describe("createMastraModel", () => {
           ],
         },
       ],
-      providerOptions: getDeepSeekOptions(undefined, "openai-responses", true),
+      providerOptions: getDeepSeekOptions(undefined, "openai-responses"),
     });
 
     expect(config.identity.protocol).toBe("openai-responses");
@@ -100,7 +100,8 @@ describe("createMastraModel", () => {
       type: "input_image",
       image_url: "https://img.berryon.art/project/final.webp",
     });
-    expect(request.reasoning).toEqual({ effort: "none" });
+    expect(request.model).toBe("deepseek-flash");
+    expect(request.reasoning).toEqual({ effort: "low" });
     expect(request.store).toBe(false);
     expect(JSON.stringify(request)).not.toContain("base64");
   });
@@ -111,7 +112,7 @@ describe("createMastraModel", () => {
         JSON.stringify({
           id: "completion-1",
           created: 1,
-          model: "deepseek-v4-flash-vision-exp",
+          model: "deepseek-flash",
           choices: [
             {
               index: 0,
@@ -174,7 +175,7 @@ describe("createMastraModel", () => {
           JSON.stringify({
             id: "completion-2",
             created: 1,
-            model: "deepseek-v4-flash-vision-exp",
+            model: "deepseek-flash",
             choices: [
               {
                 index: 0,
@@ -221,13 +222,6 @@ describe("createMastraModel", () => {
     });
     expect(getDeepSeekOptions("arrange_shapes")).toEqual({
       openai: { forceReasoning: true, reasoningEffort: "none", store: false },
-    });
-    expect(getDeepSeekOptions(undefined, "openai-responses", true)).toEqual({
-      openai: {
-        forceReasoning: true,
-        reasoningEffort: "none",
-        store: false,
-      },
     });
   });
 

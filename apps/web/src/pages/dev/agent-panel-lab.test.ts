@@ -11,6 +11,7 @@ test("Agent Panel Lab reuses shared fixtures and production render components", 
   assert.match(source, /MessageBubble/);
   assert.match(source, /AgentEventCards/);
   assert.match(source, /AgentThinkingIndicator/);
+  assert.match(source, /AgentProcessTrace/);
   assert.match(source, /getVisibleAgentEvents/);
 });
 
@@ -21,6 +22,7 @@ test("Agent Panel Lab keeps the core display eval scenarios visible", () => {
     "Empty state",
     "Agent thinking",
     "Normal chat",
+    "Execution trace",
     "Image queued",
     "Image running",
     "Image succeeded",

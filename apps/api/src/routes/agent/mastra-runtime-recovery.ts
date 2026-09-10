@@ -2,7 +2,7 @@ import { Agent } from "@mastra/core/agent";
 import type { FullOutput } from "@mastra/core/stream";
 import type { AgentModelIdentity, AgentModelSessionRequest } from "../../lib/agent-model/types";
 import { CANVAS_READ_TOOL_NAME } from "./canvas-harness";
-import { deepSeekStep, hasImageInput, type MastraAgentLanguageModel } from "./mastra-model";
+import { deepSeekStep, type MastraAgentLanguageModel } from "./mastra-model";
 import type { IterationSnapshot, ToolRecord } from "./mastra-runtime-result";
 import { toMastraMessages } from "./mastra-runtime-result";
 import type { buildMastraTools } from "./mastra-tools";
@@ -128,7 +128,7 @@ export async function recoverMastraRuntimeOutput(input: {
     toolCallConcurrency: 1,
     modelSettings: {
       maxOutputTokens: Math.min(input.request.maxOutputTokens, MAX_EMPTY_RESPONSE_RECOVERY_TOKENS),
-      ...deepSeekStep(input.identity, undefined, hasImageInput(input.request.initialMessages)),
+      ...deepSeekStep(input.identity),
     },
     onIterationComplete: (iteration) => {
       const now = performance.now();

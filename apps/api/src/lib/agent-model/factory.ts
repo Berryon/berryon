@@ -6,7 +6,7 @@ import type { AgentModelAdapter } from "./types";
 
 const DEFAULT_ANTHROPIC_ORIGIN = "https://api.anthropic.com";
 const DEEPSEEK_RESPONSES_ORIGIN = "https://api.deepseek.com";
-const DEEPSEEK_VISION_MODEL = "deepseek-v4-flash-vision-exp";
+const DEEPSEEK_VISION_MODEL = "deepseek-flash";
 const MODEL_REQUEST_TIMEOUT_MS = 180_000;
 
 export interface AgentModelFactoryEnv {

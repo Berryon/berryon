@@ -281,7 +281,7 @@ test("chat panel content offers mode-aware starter scenarios", () => {
   assert.match(bubbleSource, /max-w-\[80%\]|max-w-\[78%\]/);
 });
 
-test("chat panel presents one Agent thinking pill with the animated Agent mark", () => {
+test("Agent loading labels use shared shimmer with reduced-motion support", () => {
   const controlsSource = readFileSync(
     resolve(import.meta.dirname, "chat-composer-controls.tsx"),
     "utf8",
@@ -309,18 +309,14 @@ test("chat panel presents one Agent thinking pill with the animated Agent mark",
     "utf8",
   );
 
-  assert.match(panelContentSource, /<AgentThinkingIndicator \/>/);
-  assert.match(panelContentSource, /showThinking = isWorking && !hasVisibleAssistantResponse/);
-  assert.match(panelContentSource, /segment\.type === "text" && segment\.content\.trim\(\)/);
-  assert.match(panelContentSource, /showThinking \? <AgentThinkingIndicator \/>/);
   assert.match(thinkingIndicatorSource, /<AgentIcon working/);
   assert.doesNotMatch(thinkingIndicatorSource, /ThinkingOrb|thinking-orbs/);
   assert.match(thinkingIndicatorSource, /chat\.workingLabel/);
-  assert.match(thinkingIndicatorSource, /className="agent-thinking-shimmer"/);
+  assert.match(thinkingIndicatorSource, /<Shimmer>/);
   assert.doesNotMatch(thinkingIndicatorSource, /data-text/);
-  assert.doesNotMatch(globalStyles, /\.agent-thinking-shimmer::before/);
+  assert.doesNotMatch(globalStyles, /\.text-shimmer::before/);
   assert.match(globalStyles, /background-clip: text/);
-  assert.match(globalStyles, /@keyframes agent-thinking-shimmer/);
+  assert.match(globalStyles, /@keyframes text-shimmer/);
   assert.match(globalStyles, /agent-mark-wave-flow/);
   assert.match(globalStyles, /agent-mark-phase-flow 5s linear infinite/);
   assert.match(globalStyles, /prefers-reduced-motion: reduce/);

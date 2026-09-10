@@ -64,7 +64,7 @@ const TOOL_NAME_LABEL_KEYS: Record<string, string> = {
   arrange_shapes: "agent.tools.arrangeShapes",
 };
 
-function getToolLabel(
+export function getToolLabel(
   toolName: string,
   labelKey: string | undefined,
   t: (key: string, options?: Record<string, unknown>) => string,

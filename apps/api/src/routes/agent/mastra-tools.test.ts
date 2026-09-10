@@ -1,10 +1,77 @@
 import { expect, it, vi } from "vitest";
 import type { AgentModelSessionRequest } from "../../lib/agent-model/types";
 import { createMockServices } from "../../test/mocks";
+import { buildAssistantActionSegments } from "./assistant-action-segments";
 import type { EmitActionContext } from "./emit-action";
 import type { ToolRecord } from "./mastra-runtime-result";
 import { buildMastraTools } from "./mastra-tools";
 import { buildAgentTools } from "./tools";
+
+it("streams each tool lifecycle through acknowledgement and persists success or failure", async () => {
+  for (const acknowledgement of ["success", "error", "timeout"] as const) {
+    const events: Array<{ event: string; data: string }> = [];
+    const records: ToolRecord[] = [];
+    const tools = buildMastraTools({
+      request: {
+        system: [],
+        initialMessages: [],
+        tools: (await buildAgentTools()).filter((tool) => tool.name === "create_script"),
+        maxOutputTokens: 128,
+        disableParallelToolCalls: false,
+      },
+      emitCtx: {
+        aiService: createMockServices().aiService,
+        runId: "run",
+        projectId: "project",
+        userId: "user",
+        toolResultTexts: [],
+      },
+      stream: {
+        aborted: false,
+        writeSSE: async (event) => {
+          events.push(event);
+        },
+      },
+      toolRecords: records,
+      stop: vi.fn(),
+      clearRequiredTool: vi.fn(),
+      clearRequiredObservationTool: vi.fn(),
+      observeCanvasImages: vi.fn(),
+      confirmCanvasAction: async () => {
+        const statuses = events
+          .filter((event) => event.event === "action_status")
+          .map((event) => JSON.parse(event.data));
+        expect(statuses.map((status) => status.status)).toEqual(["pending"]);
+        if (acknowledgement === "timeout") return null;
+        return {
+          status: acknowledgement,
+          error: acknowledgement === "error" ? "Save failed" : undefined,
+        } as never;
+      },
+    });
+    const execution = tools.create_script!.execute!(
+      { title: "Test", content: "Hello", position: { x: 0, y: 0 } },
+      {
+        agent: { toolCallId: "call-1" },
+      } as never,
+    );
+    if (acknowledgement === "timeout")
+      await expect(execution).rejects.toThrow("acknowledgement timed out");
+    else await execution;
+    const statuses = events
+      .filter((event) => event.event === "action_status")
+      .map((event) => JSON.parse(event.data));
+    expect(statuses).toHaveLength(2);
+    expect(statuses[1]).toMatchObject({
+      toolCallId: "call-1",
+      status: acknowledgement === "success" ? "success" : "error",
+      durationMs: expect.any(Number),
+    });
+    expect(buildAssistantActionSegments(records.map((record) => record.status))).toEqual([
+      { type: "action", action: statuses[1] },
+    ]);
+  }
+});
 
 it("keeps the declared move schema without request-specific overrides", async () => {
   const { aiService } = createMockServices();

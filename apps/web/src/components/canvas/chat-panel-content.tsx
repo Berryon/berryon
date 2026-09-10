@@ -12,12 +12,11 @@ import { useTranslation } from "react-i18next";
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { agentMessageKeys } from "@/hooks/use-agent-messages";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
-import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
+import { useAgentStore } from "@/stores/use-agent-store";
 import { AgentEventCards } from "./agent-event-cards";
 import { AgentIcon } from "./agent-icon";
 import { MessageBubble } from "./agent-message-bubble";
 import { getAgentRetryContent } from "./agent-message-retry";
-import { AgentThinkingIndicator } from "./agent-thinking-indicator";
 import { CHAT_MODE_CONTENT } from "./chat-mode-content";
 import { getVisibleAgentEvents } from "./chat-panel-visible-events";
 
@@ -39,19 +38,6 @@ interface ChatPanelContentProps {
   onLoadOlder: () => void;
   onLoadNewer: () => void;
   olderMergeCount: number;
-}
-
-function hasVisibleAssistantResponse(message: ChatMessage | undefined) {
-  if (!message || message.role !== "assistant") {
-    return false;
-  }
-
-  return message.segments.some(
-    (segment) =>
-      segment.type === "action" ||
-      segment.type === "generation_task" ||
-      (segment.type === "text" && segment.content.trim().length > 0),
-  );
 }
 
 export function ChatPanelContent({
@@ -87,8 +73,6 @@ export function ChatPanelContent({
   const visibleAgentEvents = getVisibleAgentEvents(agentEvents, chatHistory.length > 0);
   const modeContent = CHAT_MODE_CONTENT[chatComposerMode];
   const EmptyStateIcon = EMPTY_STATE_ICONS[modeContent.contentKey];
-  const lastMessage = chatHistory[chatHistory.length - 1];
-  const showThinking = isWorking && !hasVisibleAssistantResponse(lastMessage);
   const hasChatContent = chatHistory.length > 0 || visibleAgentEvents.length > 0;
 
   const updateFollowEnabled = useCallback((enabled: boolean) => {
@@ -257,12 +241,14 @@ export function ChatPanelContent({
               <MessageBubble
                 key={msg.id}
                 message={msg}
+                isWorking={
+                  isWorking && index === chatHistory.length - 1 && msg.role === "assistant"
+                }
                 onRetry={retryContent.length > 0 ? () => void handleRetry(retryContent) : undefined}
               />
             );
           })}
           {visibleAgentEvents.length > 0 ? <AgentEventCards events={visibleAgentEvents} /> : null}
-          {showThinking ? <AgentThinkingIndicator /> : null}
         </div>
       </div>
       {!isFollowEnabled ? (

@@ -224,6 +224,9 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
 export const actionStatusSchema = z.object({
   type: z.string(),
   label: z.string(),
+  toolCallId: z.string().optional(),
+  labelKey: z.string().optional(),
+  durationMs: z.number().nonnegative().optional(),
   status: z.enum(["pending", "dispatched", "success", "error"]),
   error: z.string().optional(),
   errorCode: z.string().optional(),

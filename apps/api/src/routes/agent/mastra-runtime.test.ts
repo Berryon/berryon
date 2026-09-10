@@ -321,6 +321,14 @@ describe("Mastra Agent runtime", () => {
       .where(eq(agentMessages.role, "assistant"));
     expect(assistantMessage.content).toEqual([
       { type: "text", content: "I will arrange the notes." },
+      {
+        type: "action",
+        action: expect.objectContaining({ toolCallId: "call-read", status: "success" }),
+      },
+      {
+        type: "action",
+        action: expect.objectContaining({ toolCallId: "call-arrange", status: "dispatched" }),
+      },
     ]);
   });
 

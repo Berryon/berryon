@@ -1,6 +1,7 @@
 import { createTool } from "@mastra/core/tools";
 import type { AgentContextInput } from "@repo/shared";
 import type { AgentModelSessionRequest } from "../../lib/agent-model/types";
+import { buildAssistantActionSegments } from "./assistant-action-segments";
 import type { CanvasActionAckResult } from "./canvas-action-ack-wait";
 import {
   buildCanvasReadResult,
@@ -78,77 +79,117 @@ export function buildMastraTools(input: {
               return resultText;
             }
 
-            let status = await emitPreparedToolAction(prepared.action, input.stream, input.emitCtx);
-            let resultText = buildToolResult(prepared.action.tool, input.emitCtx.toolResultTexts);
-            let toolSucceeded = status.status !== "error";
-            if (status.status === "dispatched" && input.confirmCanvasAction) {
-              const acknowledgement = await input.confirmCanvasAction(status.toolCallId);
-              if (!acknowledgement) throw new Error("Canvas action acknowledgement timed out");
-              if (acknowledgement.status === "error") {
-                toolSucceeded = false;
-                resultText = `[${toolSpec.name}] Error: ${acknowledgement.error || "Canvas action failed"}`;
-                status = {
-                  ...status,
-                  status: "error",
-                  error: acknowledgement.error || "Canvas action failed",
-                };
-              } else {
-                status = { ...status, status: "success" };
-                resultText = `[${toolSpec.name}] Canvas action succeeded`;
-                if (acknowledgement.canvasContext) {
-                  input.emitCtx.canvasContext = acknowledgement.canvasContext;
-                  if (isPositionAction(toolSpec.name)) {
-                    resultText = buildVerifiedPositionResult(
-                      toolSpec.name,
-                      acknowledgement.canvasContext,
-                      input.emitCtx.taskSummaries,
-                    );
-                    const layoutIssue = findPresentationLayoutIssue(
-                      toolSpec.name,
-                      input.emitCtx.userMessage ?? "",
-                      prepared.action.tool.input,
-                      acknowledgement.canvasContext,
-                    );
-                    if (layoutIssue) {
-                      const priorCorrections = input.toolRecords.filter(
-                        (record) => record.status.errorCode === MODEL_LAYOUT_POSTCONDITION_UNMET,
-                      ).length;
-                      toolSucceeded = false;
-                      status = {
-                        ...status,
-                        status: priorCorrections === 0 ? "retry" : "error",
-                        error: "Presentation layout postcondition remains unmet",
-                        errorCode: MODEL_LAYOUT_POSTCONDITION_UNMET,
-                        errorDetails: layoutIssue,
-                      };
-                      if (priorCorrections === 0) {
-                        resultText = buildPresentationLayoutCorrection(layoutIssue);
-                      } else {
-                        input.clearRequiredTool(toolSpec.name);
-                        resultText = `[${toolSpec.name}] Error: The canvas changes persisted, but the verified final layout remains geometrically imbalanced after one correction. Do not claim it is presentation-ready; report the remaining layout issue truthfully.`;
+            const startedAt = performance.now();
+            const record: ToolRecord = {
+              tool: prepared.action.tool,
+              status: { ...prepared.action.baseStatus, status: "pending" },
+              resultText: "",
+            };
+            input.toolRecords.push(record);
+            const emitStatus = async () => {
+              const segment = buildAssistantActionSegments([record.status])[0];
+              if (segment?.type === "action") {
+                await input.stream.writeSSE({
+                  event: "action_status",
+                  data: JSON.stringify(segment.action),
+                });
+              }
+            };
+            await emitStatus();
+            try {
+              // This boundary owns tool lifecycle status, including canvas acknowledgements.
+              const toolStream: SSEStream = {
+                get aborted() {
+                  return input.stream.aborted;
+                },
+                writeSSE: (event) =>
+                  event.event === "action_status"
+                    ? Promise.resolve()
+                    : input.stream.writeSSE(event),
+              };
+              let status = await emitPreparedToolAction(prepared.action, toolStream, input.emitCtx);
+              let resultText = buildToolResult(prepared.action.tool, input.emitCtx.toolResultTexts);
+              let toolSucceeded = status.status !== "error";
+              if (status.status === "dispatched" && input.confirmCanvasAction) {
+                const acknowledgement = await input.confirmCanvasAction(status.toolCallId);
+                if (!acknowledgement) throw new Error("Canvas action acknowledgement timed out");
+                if (acknowledgement.status === "error") {
+                  toolSucceeded = false;
+                  resultText = `[${toolSpec.name}] Error: ${acknowledgement.error || "Canvas action failed"}`;
+                  status = {
+                    ...status,
+                    status: "error",
+                    error: acknowledgement.error || "Canvas action failed",
+                  };
+                } else {
+                  status = { ...status, status: "success" };
+                  resultText = `[${toolSpec.name}] Canvas action succeeded`;
+                  if (acknowledgement.canvasContext) {
+                    input.emitCtx.canvasContext = acknowledgement.canvasContext;
+                    if (isPositionAction(toolSpec.name)) {
+                      resultText = buildVerifiedPositionResult(
+                        toolSpec.name,
+                        acknowledgement.canvasContext,
+                        input.emitCtx.taskSummaries,
+                      );
+                      const layoutIssue = findPresentationLayoutIssue(
+                        toolSpec.name,
+                        input.emitCtx.userMessage ?? "",
+                        prepared.action.tool.input,
+                        acknowledgement.canvasContext,
+                      );
+                      if (layoutIssue) {
+                        const priorCorrections = input.toolRecords.filter(
+                          (record) => record.status.errorCode === MODEL_LAYOUT_POSTCONDITION_UNMET,
+                        ).length;
+                        toolSucceeded = false;
+                        status = {
+                          ...status,
+                          status: priorCorrections === 0 ? "retry" : "error",
+                          error: "Presentation layout postcondition remains unmet",
+                          errorCode: MODEL_LAYOUT_POSTCONDITION_UNMET,
+                          errorDetails: layoutIssue,
+                        };
+                        if (priorCorrections === 0) {
+                          resultText = buildPresentationLayoutCorrection(layoutIssue);
+                        } else {
+                          input.clearRequiredTool(toolSpec.name);
+                          resultText = `[${toolSpec.name}] Error: The canvas changes persisted, but the verified final layout remains geometrically imbalanced after one correction. Do not claim it is presentation-ready; report the remaining layout issue truthfully.`;
+                        }
                       }
                     }
+                  } else {
+                    input.stop();
                   }
-                } else {
-                  input.stop();
                 }
               }
+              record.status = status;
+              record.resultText = resultText;
+              if (toolSpec.name === CANVAS_READ_TOOL_NAME && status.status === "success") {
+                input.observeCanvasImages(readCanvasImageUrls(resultText));
+              }
+              if (toolSucceeded) input.clearRequiredTool(toolSpec.name);
+              if (status.status === "success") {
+                input.clearRequiredObservationTool(toolSpec.name);
+              }
+              if (
+                status.status === "pending" ||
+                (status.status === "dispatched" && !input.confirmCanvasAction)
+              ) {
+                input.stop();
+              }
+              return resultText;
+            } catch (error) {
+              record.status = {
+                ...record.status,
+                status: "error",
+                error: "Tool execution did not complete",
+              };
+              throw error;
+            } finally {
+              record.status.durationMs = performance.now() - startedAt;
+              await emitStatus();
             }
-            input.toolRecords.push({ tool: prepared.action.tool, status, resultText });
-            if (toolSpec.name === CANVAS_READ_TOOL_NAME && status.status === "success") {
-              input.observeCanvasImages(readCanvasImageUrls(resultText));
-            }
-            if (toolSucceeded) input.clearRequiredTool(toolSpec.name);
-            if (status.status === "success") {
-              input.clearRequiredObservationTool(toolSpec.name);
-            }
-            if (
-              status.status === "pending" ||
-              (status.status === "dispatched" && !input.confirmCanvasAction)
-            ) {
-              input.stop();
-            }
-            return resultText;
           },
         }),
       ];

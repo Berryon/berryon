@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { buildAgentProcessTrace } from "./agent-process-trace";
+
+const t = (key: string) => key;
+test("trace stops animating on interruption and does not confuse submission with generation", () => {
+  const action = {
+    type: "read_canvas",
+    label: "Read",
+    toolCallId: "read-1",
+    status: "pending" as const,
+  };
+  const live = buildAgentProcessTrace([action], true, false, t)!;
+  assert.equal(live.status, "active");
+  assert.equal(live.steps[0].status, "active");
+  const stopped = buildAgentProcessTrace([action], false, false, t)!;
+  assert.equal(stopped.status, "complete");
+  assert.equal(stopped.steps[0].status, "pending");
+  assert.equal(stopped.steps[0].description, "agentEvents.process.unconfirmed");
+  const submitted = buildAgentProcessTrace(
+    [{ ...action, type: "generate_image", status: "success", taskId: "task" }],
+    false,
+    false,
+    t,
+  )!;
+  assert.equal(submitted.steps[0].description, "agentEvents.process.submitted");
+  assert.equal(buildAgentProcessTrace([action], false, true, t)!.status, "error");
+  assert.equal(buildAgentProcessTrace([], false, false, t), null);
+});

@@ -90,7 +90,7 @@ describe("createAgentModelAdapter", () => {
     expect(adapter.identity).toEqual({
       provider: "deepseek",
       protocol: "openai-responses",
-      model: "deepseek-v4-flash-vision-exp",
+      model: "deepseek-flash",
     });
     expect(createAnthropicMessagesAdapterMock).not.toHaveBeenCalled();
     expect(createOpenAIResponsesAdapterMock).toHaveBeenCalledOnce();
@@ -100,7 +100,7 @@ describe("createAgentModelAdapter", () => {
     expect(client.apiKey).toBe("deepseek-test-key");
     expect(client.baseURL).toBe("https://api.deepseek.com");
     expect(client.timeout).toBe(180_000);
-    expect(model).toBe("deepseek-v4-flash-vision-exp");
+    expect(model).toBe("deepseek-flash");
     expect(provider).toBe("deepseek");
   });
 
@@ -113,7 +113,7 @@ describe("createAgentModelAdapter", () => {
     expect(adapter.identity).toEqual({
       provider: "deepseek",
       protocol: "openai-responses",
-      model: "deepseek-v4-flash-vision-exp",
+      model: "deepseek-flash",
     });
   });
 

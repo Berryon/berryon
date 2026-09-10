@@ -40,7 +40,7 @@ import { needsGenerationClearance } from "../../middleware/generation-clearance"
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { type AgentRequestSnapshotRef, storeAgentRequestSnapshot } from "./agent-log-store";
 import { writeSessionLog } from "./agent-logger";
-import { startAgentRun } from "./agent-run-persistence";
+import { finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
 import { runAgentRuntime } from "./agent-runtime";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import { loadRecentGenerationTaskContext } from "./generation-task-context";
@@ -150,6 +150,7 @@ function toRecord(value: unknown): Record<string, unknown> {
 
 chatRoute.post("/", async (c) => {
   const requestReceivedAt = performance.now();
+  const requestSignal = c.req.raw.signal;
   const session = await getSessionOrMock(c);
   if (!session) return errors.unauthorized(c);
 
@@ -419,6 +420,18 @@ chatRoute.post("/", async (c) => {
     },
     ...(persistedRequestSnapshot ? { requestSnapshot: persistedRequestSnapshot } : {}),
   });
+
+  // A user can stop during preflight, before an SSE abort listener exists.
+  if (requestSignal.aborted) {
+    await finalizeAgentRun({
+      runId,
+      projectId: body.projectId,
+      userId: session.user.id,
+      status: "cancelled",
+      assistantSegments: [],
+    });
+    return new Response(null, { status: 499 });
+  }
 
   const runtimeInput = {
     request: modelRequest,

@@ -20,6 +20,35 @@ function resetAgentStore(): void {
 const fakeEditor = {} as Parameters<typeof processSSEEvent>[1];
 const noOpExecuteAction = () => true;
 
+test("tool statuses match invocation IDs, deduplicate, and ignore stale requests", async () => {
+  resetAgentStore();
+  const store = useAgentStore.getState();
+  store.beginRequest("project", "request", new AbortController());
+  store.addMessage("assistant", "");
+  const emit = (toolCallId: string, status: string, requestId = "request") =>
+    processSSEEvent(
+      `event: action_status\ndata: ${JSON.stringify({ toolCallId, type: "read_canvas", label: "Read", status })}`,
+      fakeEditor,
+      { request: { projectId: "project", requestId } },
+    );
+  await emit("first", "pending");
+  await emit("second", "pending");
+  await emit("first", "success");
+  await emit("first", "success");
+  await emit("third", "pending", "stale");
+  const actions = useAgentStore
+    .getState()
+    .chatHistory[0].segments.filter((segment) => segment.type === "action");
+  assert.deepEqual(
+    actions.map((segment) => [segment.action.toolCallId, segment.action.status]),
+    [
+      ["first", "success"],
+      ["second", "pending"],
+    ],
+  );
+  store.finishRequest("request");
+});
+
 test("processSSEEvent requests clearance only when generation is reached", async () => {
   let requested = 0;
 

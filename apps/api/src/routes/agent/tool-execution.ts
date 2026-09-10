@@ -44,6 +44,7 @@ export type SSEStream = {
 
 export interface ToolExecutionStatus {
   toolCallId: string;
+  durationMs?: number;
   toolName: string;
   status: "pending" | "dispatched" | "success" | "error" | "retry";
   labelKey?: string;

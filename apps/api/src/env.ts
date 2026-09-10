@@ -96,7 +96,7 @@ const envSchema = z
     DEEPSEEK_API_KEY: z.string().optional(),
     // OpenAI-compatible DeepSeek endpoint used only by the Agent V2 pilot.
     DEEPSEEK_BASE_URL: optionalUrlEnv,
-    DEEPSEEK_MODEL: z.string().default("deepseek-v4-flash-vision-exp"),
+    DEEPSEEK_MODEL: z.string().default("deepseek-flash"),
     // Beta mode: enables invite code gate and daily credits
     BETA_MODE: z
       .string()
