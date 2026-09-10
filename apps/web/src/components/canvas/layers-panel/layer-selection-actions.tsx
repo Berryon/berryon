@@ -1,13 +1,16 @@
+import { CaretDownIcon, PlusIcon, StackIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { createShapeId, type TLShapeId, toRichText, useEditor, useValue } from "tldraw";
 import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import {
   canMoveLayers,
@@ -17,7 +20,6 @@ import {
   selectionRoots,
   ungroupLayers,
 } from "@/lib/canvas-layer-actions";
-import { ArtworkExportControls } from "./artwork-export-controls";
 
 export function LayerSelectionActions() {
   const editor = useEditor();
@@ -33,6 +35,9 @@ export function LayerSelectionActions() {
     shapes.map((s) => s.id),
   );
   const canEdit = editableSiblings(editor, ids);
+  const destinations = groups.filter(
+    (s) => canMoveLayers(editor, ids, s.id) && s.id !== shapes[0]?.parentId,
+  );
   const parent = shapes[0] && editor.getShape(shapes[0].parentId);
   const mutate = (fn: () => void) => {
     editor.markHistoryStoppingPoint();
@@ -69,68 +74,82 @@ export function LayerSelectionActions() {
     });
   };
   return (
-    <div className="space-y-2 border-t border-border pt-2 mt-2">
-      <div className="flex flex-wrap gap-1">
+    <div className="mt-3 space-y-2 border-t border-border/60 pt-3">
+      <div className="grid grid-cols-2 gap-2">
         <Button
           size="sm"
-          variant="ghost"
+          variant="outline"
+          className="h-8 min-w-0 rounded-[6px] px-2 text-xs"
           disabled={shapes.some((s) => editor.isShapeOrAncestorLocked(s))}
           onClick={addText}
         >
+          <PlusIcon />
           {t("contextMenu.addText")}
         </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={!canEdit || ids.length < 2}
-          onClick={() => {
-            groupLayers(editor, () => window.confirm(t("layers.groupOrderWarning")));
-          }}
-        >
-          {t("layers.group")}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={!canEdit || !shapes.every((s) => s.type === "group")}
-          onClick={() => ungroupLayers(editor)}
-        >
-          {t("layers.ungroup")}
-        </Button>
-        {parent?.type === "group" && (
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={!canEdit}
-            onClick={() => moveLayers(editor, ids, parent.parentId)}
-          >
-            {t("layers.moveOut")}
-          </Button>
-        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-8 min-w-0 rounded-[6px] px-2 text-xs"
+              disabled={!ids.length}
+            >
+              <StackIcon />
+              {t("layers.organize")}
+              <CaretDownIcon />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              disabled={!canEdit || ids.length < 2}
+              onSelect={() =>
+                groupLayers(editor, () => window.confirm(t("layers.groupOrderWarning")))
+              }
+            >
+              {t("layers.group")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!canEdit || !shapes.every((s) => s.type === "group")}
+              onSelect={() => ungroupLayers(editor)}
+            >
+              {t("layers.ungroup")}
+            </DropdownMenuItem>
+            {parent?.type === "group" && (
+              <DropdownMenuItem
+                disabled={!canEdit}
+                onSelect={() => moveLayers(editor, ids, parent.parentId)}
+              >
+                {t("layers.moveOut")}
+              </DropdownMenuItem>
+            )}
+            {destinations.length > 0 && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>{t("layers.moveInto")}</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="max-w-[min(240px,calc(100vw-32px))]">
+                  {destinations.map((s) => (
+                    <DropdownMenuItem
+                      key={s.id}
+                      onSelect={() => moveLayers(editor, ids, s.id as TLShapeId)}
+                    >
+                      <span className="truncate">
+                        {typeof s.meta.name === "string" ? s.meta.name : t("layers.untitled.group")}
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-      {!!ids.length && (
-        <Select value="" onValueChange={(value) => moveLayers(editor, ids, value as TLShapeId)}>
-          <SelectTrigger className="h-8" aria-label={t("layers.moveInto")}>
-            <SelectValue placeholder={t("layers.moveInto")} />
-          </SelectTrigger>
-          <SelectContent>
-            {groups
-              .filter((s) => canMoveLayers(editor, ids, s.id) && s.id !== shapes[0]?.parentId)
-              .map((s) => (
-                <SelectItem key={s.id} value={s.id}>
-                  {typeof s.meta.name === "string" ? s.meta.name : t("layers.untitled.group")}
-                </SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
-      )}
       {ids.length > 1 && (
-        <div className="flex flex-wrap gap-1">
+        <div className="grid grid-cols-3 gap-1 rounded-[8px] bg-background/40 p-1">
           {(
             ["left", "center-horizontal", "right", "top", "center-vertical", "bottom"] as const
           ).map((operation) => (
             <Button
               key={operation}
+              className="h-8 min-w-0 rounded-[6px] px-1 text-[11px]"
               size="sm"
               variant="ghost"
               disabled={!canEdit}
@@ -142,6 +161,7 @@ export function LayerSelectionActions() {
           {(["horizontal", "vertical"] as const).map((direction) => (
             <Button
               key={direction}
+              className="h-8 min-w-0 rounded-[6px] px-1 text-[11px]"
               size="sm"
               variant="ghost"
               disabled={!canEdit || ids.length < 3}
@@ -152,7 +172,6 @@ export function LayerSelectionActions() {
           ))}
         </div>
       )}
-      <ArtworkExportControls shapes={shapes} />
     </div>
   );
 }

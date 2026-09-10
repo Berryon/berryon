@@ -490,6 +490,10 @@ export const canvas = {
     resizeHint: "拖侧边改变换行；拖角点等比缩放文字。",
   },
   layers: {
+    up: "上移",
+    down: "下移",
+    organize: "编组操作",
+    exportFormat: "导出格式",
     mergeTransparentParent: "请选择设置了透明度的上级组一起合并，以保留原来的透明效果。",
     frontInGroup: "置于组内顶层",
     backInGroup: "置于组内底层",

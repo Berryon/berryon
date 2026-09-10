@@ -489,6 +489,10 @@ export const canvas = {
     resizeHint: "Drag a side to change wrapping; drag a corner to scale the text.",
   },
   layers: {
+    up: "Up",
+    down: "Down",
+    organize: "Organize",
+    exportFormat: "Export format",
     mergeTransparentParent:
       "Select the enclosing group to merge without changing its transparency.",
     frontInGroup: "Front of group",

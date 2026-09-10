@@ -9,7 +9,7 @@ import {
 } from "@dnd-kit/core";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type TLShapeId, useEditor } from "tldraw";
+import { type TLShapeId, useEditor, useValue } from "tldraw";
 import { Button } from "@/components/ui/button";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import {
@@ -24,6 +24,7 @@ import { selectAndFocusCanvasShape } from "@/lib/canvas-shape-focus";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { PanelHeader, PanelPlaceholder } from "../rail-panel-chrome";
 import { TextLayoutPanel } from "../text-layout-panel";
+import { ArtworkExportControls } from "./artwork-export-controls";
 import { LayerRow } from "./layer-row";
 import { LayerSelectionActions } from "./layer-selection-actions";
 import { useLayersList } from "./use-layers-list";
@@ -32,6 +33,7 @@ export function LayersPanel({ onClose }: { onClose?: () => void } = {}) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const { items, selectedIds } = useLayersList();
+  const shapes = useValue("layer export selection", () => editor.getSelectedShapes(), [editor]);
   const [collapsed, setCollapsed] = useState<Set<TLShapeId>>(new Set());
   const [drop, setDropPreview] = useState<{
     id: TLShapeId;
@@ -58,7 +60,7 @@ export function LayersPanel({ onClose }: { onClose?: () => void } = {}) {
     requestAnimationFrame(() =>
       root.current
         ?.querySelector(`[data-layer-id="${first}"]`)
-        ?.scrollIntoView({ block: "nearest" }),
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" }),
     );
   }, [editor, first]);
   useEffect(
@@ -142,118 +144,132 @@ export function LayersPanel({ onClose }: { onClose?: () => void } = {}) {
     >
       <div
         ref={root}
-        className="flex max-h-[75vh] flex-col overscroll-contain"
+        data-testid="layers-panel"
+        className="flex max-h-[min(75dvh,calc(100dvh-220px))] md:max-h-[min(75dvh,calc(100dvh-280px))] min-w-0 flex-col overflow-hidden overscroll-contain"
         onWheel={(e) => {
           if (Math.abs(e.deltaX) > 0) e.preventDefault();
           e.stopPropagation();
         }}
       >
         <PanelHeader title={t("rail.layers")} onClose={onClose ?? (() => {})} />
-        {first && (
-          <div className="flex items-center justify-between gap-2 px-1 pb-2 text-xs text-muted-foreground">
-            <span className="truncate">
-              {editor
-                .getShapeAncestors(first)
-                .reverse()
-                .map((s) => items.find((item) => item.id === s.id)?.name)
-                .filter(Boolean)
-                .join(" / ") || t("layers.page")}
-            </span>
-            <button
-              type="button"
-              className="shrink-0"
-              onClick={() => selectAndFocusCanvasShape(editor, first)}
-            >
-              {t("layers.locate")}
-            </button>
-          </div>
-        )}
-        <div className="mb-2 flex flex-wrap gap-1">
-          {(["front", "forward", "backward", "back"] as const).map((action) => (
-            <Button
-              key={action}
-              variant="ghost"
-              size="sm"
-              disabled={!canOrder}
-              onClick={() => reorderLayers(editor, action)}
-            >
-              {t(`layers.${action}`)}
-            </Button>
-          ))}
-        </div>
-        {items.length === 0 ? (
-          <PanelPlaceholder
-            title={t("rail.placeholders.layers")}
-            description={t("rail.placeholders.layersDesc")}
-          />
-        ) : (
-          <div
-            role="tree"
-            aria-label={t("rail.layers")}
-            aria-multiselectable
-            className="min-h-20 max-h-[36vh] overflow-y-auto overscroll-contain"
+        <div className="min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain px-1 pb-1 [scrollbar-gutter:stable]">
+          {first && (
+            <div className="flex items-center justify-between gap-2 px-1 pb-2 text-xs text-muted-foreground">
+              <span className="truncate">
+                {editor
+                  .getShapeAncestors(first)
+                  .reverse()
+                  .map((s) => items.find((item) => item.id === s.id)?.name)
+                  .filter(Boolean)
+                  .join(" / ") || t("layers.page")}
+              </span>
+              <button
+                type="button"
+                className="shrink-0 rounded px-1 py-1 text-[11px] hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+                onClick={() => selectAndFocusCanvasShape(editor, first)}
+              >
+                {t("layers.locate")}
+              </button>
+            </div>
+          )}
+          <fieldset
+            className="mb-3 grid min-w-0 grid-cols-4 gap-1 rounded-[8px] border border-border/60 bg-background/40 p-1"
+            aria-label={t("contextMenu.layer")}
           >
-            {visible.map((item) => (
-              <LayerRow
-                key={item.id}
-                item={item}
-                active={selectedIds.has(item.id)}
-                collapsed={collapsed.has(item.id)}
-                drop={drop?.id === item.id ? drop.zone : undefined}
-                onSelect={(e) => {
-                  let next = [item.id];
-                  if (e.metaKey || e.ctrlKey)
-                    next = selectedIds.has(item.id)
-                      ? ids.filter((id) => id !== item.id)
-                      : [...ids, item.id];
-                  else if (e.shiftKey && anchor.current) {
-                    const start = visible.findIndex((s) => s.id === anchor.current);
-                    const end = visible.findIndex((s) => s.id === item.id);
-                    if (start >= 0 && visible[start].parentId === item.parentId)
-                      next = visible
-                        .slice(Math.min(start, end), Math.max(start, end) + 1)
-                        .filter((s) => s.parentId === item.parentId)
-                        .map((s) => s.id);
-                  }
-                  anchor.current = item.id;
-                  editor.setSelectedShapes(selectionRoots(editor, next));
-                }}
-                onToggle={() =>
-                  setCollapsed((prev) => {
-                    const next = new Set(prev);
-                    if (next.has(item.id)) next.delete(item.id);
-                    else next.add(item.id);
-                    return next;
-                  })
-                }
-                onHidden={() => toggleLayerHidden(editor, item.id)}
-                onLock={() => {
-                  const s = editor.getShape(item.id);
-                  if (!s || item.ancestorLocked) return;
-                  editor.markHistoryStoppingPoint();
-                  editor.run(
-                    () => editor.updateShape({ id: s.id, type: s.type, isLocked: !s.isLocked }),
-                    { ignoreShapeLock: true },
-                  );
-                  requestCanvasSave();
-                }}
-                onRename={(name) => {
-                  const s = editor.getShape(item.id);
-                  if (!s || editor.isShapeOrAncestorLocked(s)) return;
-                  editor.markHistoryStoppingPoint();
-                  editor.updateShape({
-                    id: s.id,
-                    type: s.type,
-                    meta: sanitizeSerializableMeta({ ...s.meta, name: name.trim() }),
-                  });
-                  requestCanvasSave();
-                }}
-              />
+            {(["front", "forward", "backward", "back"] as const).map((action) => (
+              <Button
+                key={action}
+                variant="ghost"
+                size="sm"
+                className="h-8 min-w-0 rounded-[6px] px-1 text-[11px] disabled:opacity-35"
+                title={t(`layers.${action}`)}
+                aria-label={t(`layers.${action}`)}
+                disabled={!canOrder}
+                onClick={() => reorderLayers(editor, action)}
+              >
+                <span>
+                  {t(
+                    `layers.${({ front: "front", forward: "up", backward: "down", back: "back" } as const)[action]}`,
+                  )}
+                </span>
+              </Button>
             ))}
-          </div>
-        )}
-        <LayerSelectionActions />
-        <TextLayoutPanel />
+          </fieldset>
+          {items.length === 0 ? (
+            <PanelPlaceholder
+              title={t("rail.placeholders.layers")}
+              description={t("rail.placeholders.layersDesc")}
+            />
+          ) : (
+            <div
+              role="tree"
+              aria-label={t("rail.layers")}
+              aria-multiselectable
+              className="min-w-0 space-y-0.5"
+            >
+              {visible.map((item) => (
+                <LayerRow
+                  key={item.id}
+                  item={item}
+                  active={selectedIds.has(item.id)}
+                  collapsed={collapsed.has(item.id)}
+                  drop={drop?.id === item.id ? drop.zone : undefined}
+                  onSelect={(e) => {
+                    let next = [item.id];
+                    if (e.metaKey || e.ctrlKey)
+                      next = selectedIds.has(item.id)
+                        ? ids.filter((id) => id !== item.id)
+                        : [...ids, item.id];
+                    else if (e.shiftKey && anchor.current) {
+                      const start = visible.findIndex((s) => s.id === anchor.current);
+                      const end = visible.findIndex((s) => s.id === item.id);
+                      if (start >= 0 && visible[start].parentId === item.parentId)
+                        next = visible
+                          .slice(Math.min(start, end), Math.max(start, end) + 1)
+                          .filter((s) => s.parentId === item.parentId)
+                          .map((s) => s.id);
+                    }
+                    anchor.current = item.id;
+                    editor.setSelectedShapes(selectionRoots(editor, next));
+                  }}
+                  onToggle={() =>
+                    setCollapsed((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(item.id)) next.delete(item.id);
+                      else next.add(item.id);
+                      return next;
+                    })
+                  }
+                  onHidden={() => toggleLayerHidden(editor, item.id)}
+                  onLock={() => {
+                    const s = editor.getShape(item.id);
+                    if (!s || item.ancestorLocked) return;
+                    editor.markHistoryStoppingPoint();
+                    editor.run(
+                      () => editor.updateShape({ id: s.id, type: s.type, isLocked: !s.isLocked }),
+                      { ignoreShapeLock: true },
+                    );
+                    requestCanvasSave();
+                  }}
+                  onRename={(name) => {
+                    const s = editor.getShape(item.id);
+                    if (!s || editor.isShapeOrAncestorLocked(s)) return;
+                    editor.markHistoryStoppingPoint();
+                    editor.updateShape({
+                      id: s.id,
+                      type: s.type,
+                      meta: sanitizeSerializableMeta({ ...s.meta, name: name.trim() }),
+                    });
+                    requestCanvasSave();
+                  }}
+                />
+              ))}
+            </div>
+          )}
+          <LayerSelectionActions />
+          <TextLayoutPanel />
+        </div>
+        <ArtworkExportControls shapes={shapes} />
       </div>
       <DragOverlay dropAnimation={null}>
         {dragName ? (

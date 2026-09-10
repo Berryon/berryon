@@ -1,3 +1,4 @@
+import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -35,6 +36,7 @@ export function ArtworkExportControls({ shapes }: { shapes: TLShape[] }) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const projectId = useAIStore((s) => s.projectId);
+  const [format, setFormat] = useState<"png" | "jpeg">("png");
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -112,13 +114,19 @@ export function ArtworkExportControls({ shapes }: { shapes: TLShape[] }) {
   };
   if (!ids.length) return null;
   return (
-    <>
+    <div
+      className="shrink-0 space-y-2 border-t border-border/60 px-1 pt-3 mt-3"
+      data-testid="layer-export-controls"
+    >
       {shapes.length === 1 && shapes[0].meta.exportBounds && (
         <Select
           value={boundsMode}
           onValueChange={(v) => setBoundsMode(v === "original" ? "original" : "content")}
         >
-          <SelectTrigger className="h-8" aria-label={t("layers.exportBounds")}>
+          <SelectTrigger
+            className="h-8 min-w-0 rounded-[6px] bg-background px-2 text-xs"
+            aria-label={t("layers.exportBounds")}
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -127,27 +135,40 @@ export function ArtworkExportControls({ shapes }: { shapes: TLShape[] }) {
           </SelectContent>
         </Select>
       )}
-      <div className="flex flex-wrap gap-1">
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => prepare("png")}>
-          {t("layers.exportPng")}
+      <div className="grid grid-cols-[80px_minmax(0,1fr)] gap-2">
+        <Select value={format} onValueChange={(v) => setFormat(v === "jpeg" ? "jpeg" : "png")}>
+          <SelectTrigger
+            className="h-8 min-w-0 rounded-[6px] bg-background px-2 text-xs"
+            aria-label={t("layers.exportFormat")}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="png">PNG</SelectItem>
+            <SelectItem value="jpeg">JPG</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button
+          size="sm"
+          className="h-8 min-w-0 rounded-[6px] border-transparent bg-foreground px-2 text-xs text-background hover:bg-foreground/90"
+          disabled={busy}
+          onClick={() => prepare(format)}
+        >
+          <DownloadSimpleIcon />
+          {t("contextMenu.export")}
         </Button>
-        <Button size="sm" variant="ghost" disabled={busy} onClick={() => prepare("jpeg")}>
-          {t("layers.exportJpeg")}
-        </Button>
+      </div>
+      {(ids.length > 1 || shapes[0]?.type === "group") && (
         <Button
           size="sm"
           variant="ghost"
-          disabled={
-            busy ||
-            !projectId ||
-            !editableSiblings(editor, ids) ||
-            (ids.length < 2 && shapes[0]?.type !== "group")
-          }
+          className="h-8 w-full rounded-[6px] text-xs"
+          disabled={busy || !projectId || !editableSiblings(editor, ids)}
           onClick={() => prepare("merge")}
         >
           {t(busy ? "floatingToolbar.merging" : "layers.merge")}
         </Button>
-      </div>
+      )}
       <Dialog
         open={!!preview}
         onOpenChange={(open) => {
@@ -188,6 +209,6 @@ export function ArtworkExportControls({ shapes }: { shapes: TLShape[] }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 }

@@ -81,9 +81,16 @@ export function TextLayoutPanel() {
   };
   if (!layout)
     return (
-      <Button disabled={locked} onClick={() => update(defaultTextLayout)}>
-        {t("textLayout.enable")}
-      </Button>
+      <div className="mt-3 border-t border-border/60 pt-3">
+        <Button
+          className="h-8 w-full rounded-[6px] text-xs"
+          variant="outline"
+          disabled={locked}
+          onClick={() => update(defaultTextLayout)}
+        >
+          {t("textLayout.enable")}
+        </Button>
+      </div>
     );
   const shared = (key: keyof TextLayout) =>
     texts.every((s) => getTextLayout(s)?.[key] === layout[key]);
@@ -116,7 +123,7 @@ export function TextLayoutPanel() {
     }
     return (
       <label
-        className="grid grid-cols-[1fr_88px] items-center gap-2 text-xs text-muted-foreground"
+        className="grid min-w-0 gap-1.5 text-[11px] text-muted-foreground"
         key={key}
         htmlFor={`text-layout-${key}`}
       >
@@ -125,7 +132,7 @@ export function TextLayoutPanel() {
           key={`${texts.map((s) => s.id).join()}-${value}`}
           id={`text-layout-${key}`}
           type="number"
-          className="h-8"
+          className="h-8 min-w-0 rounded-[6px] bg-background px-2 text-xs tabular-nums"
           aria-label={t(`textLayout.${key}`)}
           defaultValue={value}
           min={min}
@@ -172,13 +179,13 @@ export function TextLayoutPanel() {
     );
   };
   return (
-    <div className="mt-3 min-h-0 overflow-y-auto border-t border-border px-1 pt-3 pb-1">
+    <div className="mt-3 min-w-0 border-t border-border/60 pt-3 pb-1">
       <fieldset
         disabled={locked || loading}
-        className="min-w-0 space-y-2"
+        className="min-w-0 space-y-3"
         data-testid="text-layout-panel"
       >
-        <legend className="px-1 text-sm font-medium">{t("textLayout.title")}</legend>
+        <legend className="mb-2 text-xs font-semibold">{t("textLayout.title")}</legend>
         {fontStatus !== "ready" && (
           <p role="status" className="text-xs text-muted-foreground">
             {t(fontStatus === "error" ? "textLayout.fontFailed" : "textLayout.fontLoading")}
@@ -189,95 +196,125 @@ export function TextLayoutPanel() {
             )}
           </p>
         )}
-        <Select value={shared("fontId") ? layout.fontId : ""} onValueChange={changeFont}>
-          <SelectTrigger className="h-8" aria-label={t("textLayout.font")}>
-            <SelectValue placeholder={t("textLayout.mixed")} />
-          </SelectTrigger>
-          <SelectContent>
-            {BRAND_FONTS.map((font) => (
-              <SelectItem key={font.id} value={font.id}>
-                {font.familyName}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {numeric("fontSize", 1, 2048)}
-        {numeric("fontWeight", 100, 900, 100)}
-        <label className="flex items-center justify-between text-xs text-muted-foreground">
+        <div className="space-y-1.5">
+          <span className="text-[11px] text-muted-foreground">{t("textLayout.font")}</span>
+          <Select value={shared("fontId") ? layout.fontId : ""} onValueChange={changeFont}>
+            <SelectTrigger
+              className="h-8 min-w-0 rounded-[6px] bg-background px-2 text-xs tabular-nums"
+              aria-label={t("textLayout.font")}
+            >
+              <SelectValue placeholder={t("textLayout.mixed")} />
+            </SelectTrigger>
+            <SelectContent>
+              {BRAND_FONTS.map((font) => (
+                <SelectItem key={font.id} value={font.id}>
+                  {font.familyName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {numeric("fontSize", 1, 2048)}
+          {numeric("fontWeight", 100, 900, 100)}
+        </div>
+        <label className="flex min-w-0 items-center justify-between gap-2 text-[11px] text-muted-foreground">
           {t("textLayout.color")}
           <input
             type="color"
             aria-label={t("textLayout.color")}
-            className="h-8 w-16 bg-background"
+            className="h-8 w-16 shrink-0 cursor-pointer appearance-none rounded-[6px] border border-input bg-background p-1 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-[3px] [&::-webkit-color-swatch]:border-0"
             value={layout.color}
             onChange={(e) => update({ color: e.target.value })}
           />
         </label>
-        <Select
-          value={
-            texts.every((s) => s.props.textAlign === texts[0].props.textAlign)
-              ? texts[0].props.textAlign
-              : ""
-          }
-          onValueChange={(value) => {
-            if (value !== "start" && value !== "middle" && value !== "end") return;
-            editor.markHistoryStoppingPoint();
-            editor.updateShapes(
-              texts.map((s) => ({ id: s.id, type: "text" as const, props: { textAlign: value } })),
-            );
-            requestCanvasSave();
-          }}
-        >
-          <SelectTrigger className="h-8" aria-label={t("textLayout.align")}>
-            <SelectValue placeholder={t("textLayout.mixed")} />
-          </SelectTrigger>
-          <SelectContent>
-            {(["start", "middle", "end"] as const).map((v) => (
-              <SelectItem key={v} value={v}>
-                {t(`textLayout.${v}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {numeric("lineHeight", 0.5, 5, 0.1)}
-        {numeric("letterSpacing", -100, 500, 0.5)}
-        <Select
-          value={texts[0].props.autoSize ? "auto" : "fixed"}
-          onValueChange={(v) => {
-            editor.markHistoryStoppingPoint();
-            editor.updateShapes(
-              texts.map((s) => ({
-                id: s.id,
-                type: "text" as const,
-                props: {
-                  autoSize: v === "auto",
-                  w: editor.getShapeGeometry(s).bounds.w / s.props.scale,
-                },
-              })),
-            );
-            requestCanvasSave();
-          }}
-        >
-          <SelectTrigger className="h-8" aria-label={t("textLayout.box")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="auto">{t("textLayout.autoWidth")}</SelectItem>
-            <SelectItem value="fixed">{t("textLayout.autoHeight")}</SelectItem>
-          </SelectContent>
-        </Select>
-        <details>
-          <summary className="cursor-pointer py-1 text-xs text-muted-foreground">
+        <div className="space-y-1.5">
+          <span className="text-[11px] text-muted-foreground">{t("textLayout.align")}</span>
+          <Select
+            value={
+              texts.every((s) => s.props.textAlign === texts[0].props.textAlign)
+                ? texts[0].props.textAlign
+                : ""
+            }
+            onValueChange={(value) => {
+              if (value !== "start" && value !== "middle" && value !== "end") return;
+              editor.markHistoryStoppingPoint();
+              editor.updateShapes(
+                texts.map((s) => ({
+                  id: s.id,
+                  type: "text" as const,
+                  props: { textAlign: value },
+                })),
+              );
+              requestCanvasSave();
+            }}
+          >
+            <SelectTrigger
+              className="h-8 min-w-0 rounded-[6px] bg-background px-2 text-xs tabular-nums"
+              aria-label={t("textLayout.align")}
+            >
+              <SelectValue placeholder={t("textLayout.mixed")} />
+            </SelectTrigger>
+            <SelectContent>
+              {(["start", "middle", "end"] as const).map((v) => (
+                <SelectItem key={v} value={v}>
+                  {t(`textLayout.${v}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {numeric("lineHeight", 0.5, 5, 0.1)}
+          {numeric("letterSpacing", -100, 500, 0.5)}
+        </div>
+        <div className="space-y-1.5">
+          <span className="text-[11px] text-muted-foreground">{t("textLayout.box")}</span>
+          <Select
+            value={texts[0].props.autoSize ? "auto" : "fixed"}
+            onValueChange={(v) => {
+              editor.markHistoryStoppingPoint();
+              editor.updateShapes(
+                texts.map((s) => ({
+                  id: s.id,
+                  type: "text" as const,
+                  props: {
+                    autoSize: v === "auto",
+                    w: editor.getShapeGeometry(s).bounds.w / s.props.scale,
+                  },
+                })),
+              );
+              requestCanvasSave();
+            }}
+          >
+            <SelectTrigger
+              className="h-8 min-w-0 rounded-[6px] bg-background px-2 text-xs tabular-nums"
+              aria-label={t("textLayout.box")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="auto">{t("textLayout.autoWidth")}</SelectItem>
+              <SelectItem value="fixed">{t("textLayout.autoHeight")}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <details className="border-t border-border/60 pt-2">
+          <summary className="cursor-pointer rounded py-1 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring">
             {t("textLayout.effects")}
           </summary>
-          <div className="space-y-2 pt-2">
+          <div className="grid grid-cols-2 gap-2 pt-2">
             {numeric("strokeWidth", 0, 30)}
-            <input
-              type="color"
-              aria-label={t("textLayout.strokeColor")}
-              value={layout.strokeColor}
-              onChange={(e) => update({ strokeColor: e.target.value })}
-            />
+            <label className="grid gap-1.5 text-[11px] text-muted-foreground">
+              {t("textLayout.strokeColor")}
+              <input
+                className="h-8 w-full min-w-0 cursor-pointer appearance-none rounded-[6px] border border-input bg-background p-1 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-[3px] [&::-webkit-color-swatch]:border-0"
+                type="color"
+                aria-label={t("textLayout.strokeColor")}
+                value={layout.strokeColor}
+                onChange={(e) => update({ strokeColor: e.target.value })}
+              />
+            </label>
             {numeric("shadowBlur", 0, 100)}
           </div>
         </details>
