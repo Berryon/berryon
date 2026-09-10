@@ -109,7 +109,7 @@ describe("internal marketing tool prompts", () => {
       }),
     ).toMatchObject({
       aspectRatio: "4:5",
-      model: "gpt-image-2",
+      model: "gpt-image-2.5-flare",
       promptSlug: "photo-to-stipple",
     });
     expect(

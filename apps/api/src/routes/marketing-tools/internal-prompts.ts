@@ -99,7 +99,7 @@ const internalToolPrompts = {
   },
   "ai-stipple-generator": {
     aspectRatio: "4:5",
-    model: "gpt-image-2",
+    model: "gpt-image-2.5-flare",
     prompt: stipplePrompt,
     promptSlug: STIPPLE_PROMPT_SLUG,
   },
