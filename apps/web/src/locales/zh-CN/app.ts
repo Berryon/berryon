@@ -57,7 +57,8 @@ export const app = {
   },
   releaseCampaign: {
     dismiss: "关闭发布公告",
-    bar: "NEW · GPT Image 2.5 已上线",
+    newLabel: "NEW",
+    bar: "GPT Image 2.5",
     learn: "了解新功能",
     eyebrow: "草图板 × GPT Image 2.5",
     title: "画出你的想法，让它变成真实画面",

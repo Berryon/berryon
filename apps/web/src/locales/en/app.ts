@@ -58,8 +58,9 @@ export const app = {
   },
   releaseCampaign: {
     dismiss: "Dismiss announcement",
-    bar: "NEW · GPT Image 2.5 is here",
-    learn: "See what’s new",
+    newLabel: "NEW",
+    bar: "GPT Image 2.5",
+    learn: "Explore",
     eyebrow: "Sketch boards × GPT Image 2.5",
     title: "Draw an idea. Make it real.",
     description:
