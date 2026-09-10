@@ -107,9 +107,10 @@ export function TextLayoutPanel() {
     step = 1,
   ) => {
     let value: number | string = shared(key) ? layout[key] : "";
-    if (key === "fontSize") {
-      const size = layout.fontSize * texts[0].props.scale;
-      value = texts.every((s) => (getTextLayout(s)?.fontSize ?? 0) * s.props.scale === size)
+    const scaled = ["fontSize", "letterSpacing", "strokeWidth", "shadowBlur"].includes(key);
+    if (scaled) {
+      const size = layout[key] * texts[0].props.scale;
+      value = texts.every((s) => (getTextLayout(s)?.[key] ?? 0) * s.props.scale === size)
         ? Math.round(size * 100) / 100
         : "";
     }
@@ -141,13 +142,13 @@ export function TextLayoutPanel() {
               e.currentTarget.value = String(value);
               return;
             }
-            if (key === "fontSize") {
+            if (scaled) {
               const current = texts.map((s) => editor.getShape<TLTextShape>(s.id));
               if (current.some((s) => !s || editor.isShapeOrAncestorLocked(s))) return;
               const patches = current.map((s) => {
                 const next = textLayoutSchema.safeParse({
                   ...(getTextLayout(s!) ?? defaultTextLayout),
-                  fontSize: n / s!.props.scale,
+                  [key]: n / s!.props.scale,
                 });
                 return next.success
                   ? {
