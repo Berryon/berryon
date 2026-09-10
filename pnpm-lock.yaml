@@ -221,6 +221,9 @@ importers:
       '@lottiefiles/dotlottie-react':
         specifier: ^0.19.16
         version: 0.19.16(react@19.2.8)
+      '@paper-design/shaders':
+        specifier: 0.0.80
+        version: 0.0.80
       '@phosphor-icons/react':
         specifier: ^2.1.10
         version: 2.1.10(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -2600,6 +2603,9 @@ packages:
   '@paddleocr/api-sdk@0.2.3':
     resolution: {integrity: sha512-kCwSqJBtJaATGEIgo6QpxZyZlstOT14dodi6kV1tpg0ZIdJyuT37sEfqtIUkC4a6H03YE1f5ZWC1D5Ti9obR4A==}
     engines: {node: '>=18'}
+
+  '@paper-design/shaders@0.0.80':
+    resolution: {integrity: sha512-pcabvt5xDlFoEhpjUj4b1tGJMfqb0i5mXifWMNQf6z7FoOJYxYDo7F8R6k0JAh5D/7ouxjX5+N0cIq5WURyQ1Q==}
 
   '@phosphor-icons/react@2.1.10':
     resolution: {integrity: sha512-vt8Tvq8GLjheAZZYa+YG/pW7HDbov8El/MANW8pOAz4eGxrwhnbfrQZq0Cp4q8zBEu8NIhHdnr+r8thnfRSNYA==}
@@ -9909,6 +9915,8 @@ snapshots:
     optional: true
 
   '@paddleocr/api-sdk@0.2.3': {}
+
+  '@paper-design/shaders@0.0.80': {}
 
   '@phosphor-icons/react@2.1.10(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
