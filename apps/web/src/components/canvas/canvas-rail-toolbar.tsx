@@ -40,7 +40,6 @@ import {
   type TLDefaultSizeStyle,
   type TLGeoShapeGeoStyle,
   useEditor,
-  useValue,
 } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
 import { activateCanvasTextTool } from "@/lib/canvas-layer-actions";
@@ -170,15 +169,6 @@ export function CanvasRailToolbar() {
       useAgentStore.getState().closePanel();
   }, [activePanel]);
   const rootRef = useRef<HTMLDivElement | null>(null);
-
-  const editingTextId = useValue("rail editing text", () => {
-    const id = editor.getEditingShapeId();
-    const shape = id ? editor.getShape(id) : undefined;
-    return shape?.type === "text" ? shape.id : null;
-  }, [editor]);
-  useEffect(() => {
-    if (editingTextId) setActivePanel("layers");
-  }, [editingTextId]);
 
   const navItems = useMemo(
     () =>

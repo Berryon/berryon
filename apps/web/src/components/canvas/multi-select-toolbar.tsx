@@ -7,6 +7,7 @@ import { runFlattenShapes } from "@/lib/flatten-shapes-handler";
 import type { ImageMeta } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
 import { AddToMoodboardDropdown } from "./add-to-moodboard-dropdown";
+import { SelectionLayerMenu } from "./selection-layer-menu";
 
 type MediaShape = TLImageShape | TLVideoShape;
 
@@ -23,7 +24,7 @@ export function MultiSelectToolbar({ editor, shapes, position }: MultiSelectTool
   const [isMerging, setIsMerging] = useState(false);
 
   const toolbarButtonClassName =
-    "inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-transparent px-3.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground";
+    "inline-flex h-9 items-center justify-center gap-1.5 rounded-[6px] bg-transparent px-3.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground";
 
   // Merge only makes sense when all selected shapes are images and there are
   // at least two. Videos or uploading placeholders block the action.
@@ -119,12 +120,23 @@ export function MultiSelectToolbar({ editor, shapes, position }: MultiSelectTool
     }
   };
 
+  const viewport = editor.getViewportScreenBounds();
+  const maxWidth = Math.min(600, viewport.w - 16);
   return (
     <div
-      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-border/80 bg-popover/75 px-2 py-2 backdrop-blur-md"
+      className="pointer-events-auto fixed z-50 flex w-max max-w-full flex-wrap items-center gap-1 whitespace-nowrap rounded-[10px] border border-border/80 bg-popover/75 px-2 py-2 backdrop-blur-md"
+      onWheel={(e) => {
+        if (e.deltaX) e.preventDefault();
+        e.stopPropagation();
+      }}
       style={{
-        left: position.x,
-        top: position.y,
+        overscrollBehavior: "contain",
+        maxWidth,
+        left: Math.max(
+          viewport.x + maxWidth / 2 + 8,
+          Math.min(position.x, viewport.maxX - maxWidth / 2 - 8),
+        ),
+        top: Math.max(viewport.y + 72, Math.min(position.y, viewport.maxY - 130)),
         transform: "translateX(-50%)",
       }}
     >
@@ -132,6 +144,8 @@ export function MultiSelectToolbar({ editor, shapes, position }: MultiSelectTool
       <span className="px-2 text-[13px] text-muted-foreground">
         {t("floatingToolbar.selectedCount", { count: shapes.length })}
       </span>
+
+      <SelectionLayerMenu />
 
       {/* Merge (flatten) — only for 2+ image shapes, no videos / placeholders */}
       {canMerge && (

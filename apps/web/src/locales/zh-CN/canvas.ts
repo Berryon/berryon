@@ -464,6 +464,8 @@ export const canvas = {
     untitled: "未命名脚本",
   },
   textLayout: {
+    nativeFonts: { draw: "手写体", sans: "无衬线体", serif: "衬线体", mono: "等宽字体" },
+    more: "更多文字属性",
     fontLoading: "正在加载字体…",
     retryFont: "重试加载",
     title: "文字排版",
@@ -490,6 +492,8 @@ export const canvas = {
     resizeHint: "拖侧边改变换行；拖角点等比缩放文字。",
   },
   layers: {
+    viewInLayers: "在图层中查看",
+    selectionActions: "图层操作",
     up: "上移",
     down: "下移",
     organize: "编组操作",

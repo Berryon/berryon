@@ -1,10 +1,12 @@
+import { SlidersHorizontalIcon } from "@phosphor-icons/react";
 import { BRAND_FONTS } from "@repo/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { type TLTextShape, useEditor, useValue } from "tldraw";
+import { FONT_SIZES, getDefaultColorTheme, type TLTextShape, useEditor, useValue } from "tldraw";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -23,7 +25,8 @@ import {
   textLayoutSchema,
 } from "@/lib/shapes/text/text-layout";
 
-export function TextLayoutPanel() {
+export function TextLayoutPanel({ compact = false }: { compact?: boolean } = {}) {
+  const fieldId = useId();
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const selected = useValue("text layout selection", () => editor.getSelectedShapes(), [editor]);
@@ -66,7 +69,13 @@ export function TextLayoutPanel() {
     editor.markHistoryStoppingPoint();
     editor.run(() => {
       for (const shape of current) {
-        const existing = getTextLayout(shape) ?? defaultTextLayout;
+        const existing = getTextLayout(shape) ?? {
+          ...defaultTextLayout,
+          fontSize: FONT_SIZES[shape.props.size],
+          color: getDefaultColorTheme({ isDarkMode: editor.user.getIsDarkMode() })[
+            shape.props.color
+          ].solid,
+        };
         const next = textLayoutSchema.safeParse({ ...existing, ...patch });
         if (!next.success) continue;
         next.data.fontWeight = supportedWeight(next.data.fontId, next.data.fontWeight);
@@ -79,21 +88,8 @@ export function TextLayoutPanel() {
     });
     requestCanvasSave();
   };
-  if (!layout)
-    return (
-      <div className="mt-3 border-t border-border/60 pt-3">
-        <Button
-          className="h-8 w-full rounded-[6px] text-xs"
-          variant="outline"
-          disabled={locked}
-          onClick={() => update(defaultTextLayout)}
-        >
-          {t("textLayout.enable")}
-        </Button>
-      </div>
-    );
   const shared = (key: keyof TextLayout) =>
-    texts.every((s) => getTextLayout(s)?.[key] === layout[key]);
+    texts.every((s) => getTextLayout(s)?.[key] === layout?.[key]);
   const changeFont = async (fontId: string) => {
     const parsed = textLayoutSchema.shape.fontId.safeParse(fontId);
     if (!parsed.success) return;
@@ -107,6 +103,8 @@ export function TextLayoutPanel() {
       setLoading(false);
     }
   };
+  if (!layout || texts.some((s) => !getTextLayout(s)))
+    return <NativeTextControls texts={texts} locked={locked || loading} onFont={changeFont} />;
   const numeric = (
     key: "fontSize" | "fontWeight" | "lineHeight" | "letterSpacing" | "strokeWidth" | "shadowBlur",
     min: number,
@@ -125,12 +123,12 @@ export function TextLayoutPanel() {
       <label
         className="grid min-w-0 gap-1.5 text-[11px] text-muted-foreground"
         key={key}
-        htmlFor={`text-layout-${key}`}
+        htmlFor={`${fieldId}-${key}`}
       >
-        {t(`textLayout.${key}`)}
+        <span className={compact ? "sr-only" : undefined}>{t(`textLayout.${key}`)}</span>
         <Input
           key={`${texts.map((s) => s.id).join()}-${value}`}
-          id={`text-layout-${key}`}
+          id={`${fieldId}-${key}`}
           type="number"
           className="h-8 min-w-0 rounded-[6px] bg-background px-2 text-xs tabular-nums"
           aria-label={t(`textLayout.${key}`)}
@@ -178,8 +176,72 @@ export function TextLayoutPanel() {
       </label>
     );
   };
+  if (compact)
+    return (
+      <fieldset
+        disabled={locked || loading}
+        aria-label={t("textLayout.title")}
+        data-testid="text-layout-toolbar"
+        className="flex min-w-0 items-center gap-1.5"
+      >
+        <div className="min-w-0 flex-1">
+          {" "}
+          <Select value={shared("fontId") ? layout.fontId : ""} onValueChange={changeFont}>
+            <SelectTrigger
+              className="h-8 min-w-0 rounded-[6px] bg-background px-2 text-xs tabular-nums"
+              aria-label={t("textLayout.font")}
+            >
+              <SelectValue placeholder={t("textLayout.mixed")} />
+            </SelectTrigger>
+            <SelectContent className="z-[310]">
+              {BRAND_FONTS.map((font) => (
+                <SelectItem key={font.id} value={font.id}>
+                  {font.familyName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="w-16 shrink-0">{numeric("fontSize", 1, 2048)}</div>
+        <input
+          type="color"
+          aria-label={t("textLayout.color")}
+          className="h-8 w-8 shrink-0 cursor-pointer appearance-none rounded-[6px] border border-input bg-background p-1 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-[3px] [&::-webkit-color-swatch]:border-0"
+          value={layout.color}
+          onChange={(e) => update({ color: e.target.value })}
+        />
+
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-8 w-8 shrink-0 rounded-[6px] p-0"
+              aria-label={t("textLayout.more")}
+              title={t("textLayout.more")}
+            >
+              <SlidersHorizontalIcon />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            side="bottom"
+            align="end"
+            collisionPadding={8}
+            className="z-[300] w-72 max-w-[calc(100vw-16px)] max-h-[min(65dvh,var(--radix-popover-content-available-height))] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[10px] p-3"
+            onOpenAutoFocus={(e) => e.preventDefault()}
+            onCloseAutoFocus={(e) => e.preventDefault()}
+            onWheel={(e) => {
+              if (e.deltaX) e.preventDefault();
+              e.stopPropagation();
+            }}
+          >
+            <TextLayoutPanel />
+          </PopoverContent>
+        </Popover>
+      </fieldset>
+    );
   return (
-    <div className="mt-3 min-w-0 border-t border-border/60 pt-3 pb-1">
+    <div className="min-w-0">
       <fieldset
         disabled={locked || loading}
         className="min-w-0 space-y-3"
@@ -205,7 +267,7 @@ export function TextLayoutPanel() {
             >
               <SelectValue placeholder={t("textLayout.mixed")} />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="z-[310]">
               {BRAND_FONTS.map((font) => (
                 <SelectItem key={font.id} value={font.id}>
                   {font.familyName}
@@ -255,7 +317,7 @@ export function TextLayoutPanel() {
             >
               <SelectValue placeholder={t("textLayout.mixed")} />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="z-[310]">
               {(["start", "middle", "end"] as const).map((v) => (
                 <SelectItem key={v} value={v}>
                   {t(`textLayout.${v}`)}
@@ -293,7 +355,7 @@ export function TextLayoutPanel() {
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="z-[310]">
               <SelectItem value="auto">{t("textLayout.autoWidth")}</SelectItem>
               <SelectItem value="fixed">{t("textLayout.autoHeight")}</SelectItem>
             </SelectContent>
@@ -321,5 +383,107 @@ export function TextLayoutPanel() {
         <p className="text-[11px] leading-4 text-muted-foreground">{t("textLayout.resizeHint")}</p>
       </fieldset>
     </div>
+  );
+}
+
+function NativeTextControls({
+  texts,
+  locked,
+  onFont,
+}: {
+  texts: TLTextShape[];
+  locked: boolean;
+  onFont: (id: string) => void;
+}) {
+  const editor = useEditor();
+  const { t } = useTranslation("canvas");
+  const size =
+    (getTextLayout(texts[0])?.fontSize ?? FONT_SIZES[texts[0].props.size]) * texts[0].props.scale;
+  const sharedSize = texts.every(
+    (s) => (getTextLayout(s)?.fontSize ?? FONT_SIZES[s.props.size]) * s.props.scale === size,
+  );
+  return (
+    <fieldset
+      disabled={locked}
+      className="flex min-w-0 items-center gap-2"
+      aria-label={t("textLayout.title")}
+      data-testid="text-layout-toolbar"
+    >
+      <Select value="native" onValueChange={onFont}>
+        <SelectTrigger
+          className="h-8 min-w-0 flex-1 rounded-[6px] bg-background px-2 text-xs"
+          aria-label={t("textLayout.font")}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent className="z-[310]">
+          <SelectItem value="native" disabled>
+            {texts.every((s) => !getTextLayout(s) && s.props.font === texts[0].props.font)
+              ? t(`textLayout.nativeFonts.${texts[0].props.font}`)
+              : t("textLayout.mixed")}
+          </SelectItem>
+          {BRAND_FONTS.map((font) => (
+            <SelectItem key={font.id} value={font.id}>
+              {font.familyName}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Input
+        key={`${texts.map((s) => s.id).join()}-${size}`}
+        className="h-8 w-20 shrink-0 rounded-[6px] bg-background px-2 text-xs"
+        type="number"
+        aria-label={t("textLayout.fontSize")}
+        min={1}
+        max={2048}
+        defaultValue={sharedSize ? Math.round(size * 100) / 100 : ""}
+        placeholder={t("textLayout.mixed")}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        onBlur={(e) => {
+          const n = Number(e.currentTarget.value);
+          if (!Number.isFinite(n) || n < 1 || n > 2048) {
+            e.currentTarget.value = sharedSize ? String(size) : "";
+            return;
+          }
+          const current = texts.map((s) => editor.getShape<TLTextShape>(s.id));
+          if (current.some((s) => !s || editor.isShapeOrAncestorLocked(s))) return;
+          if (
+            current.some(
+              (s) =>
+                getTextLayout(s!) &&
+                !textLayoutSchema.shape.fontSize.safeParse(n / s!.props.scale).success,
+            )
+          ) {
+            e.currentTarget.value = sharedSize ? String(size) : "";
+            return;
+          }
+          editor.markHistoryStoppingPoint();
+          editor.updateShapes(
+            current.map((s) => {
+              const layout = getTextLayout(s!);
+              if (layout)
+                return {
+                  id: s!.id,
+                  type: "text" as const,
+                  meta: sanitizeSerializableMeta({
+                    ...s!.meta,
+                    textLayout: { ...layout, fontSize: n / s!.props.scale },
+                  }),
+                };
+              const scale = n / FONT_SIZES[s!.props.size];
+              return {
+                id: s!.id,
+                type: "text" as const,
+                props: { scale, w: (s!.props.w * s!.props.scale) / scale },
+              };
+            }),
+          );
+          requestCanvasSave();
+        }}
+      />
+    </fieldset>
   );
 }

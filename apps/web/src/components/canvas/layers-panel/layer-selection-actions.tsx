@@ -21,7 +21,7 @@ import {
   ungroupLayers,
 } from "@/lib/canvas-layer-actions";
 
-export function LayerSelectionActions() {
+export function LayerSelectionActions({ showAddText = true }: { showAddText?: boolean } = {}) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const shapes = useValue("layer selection actions", () => editor.getSelectedShapes(), [editor]);
@@ -74,18 +74,20 @@ export function LayerSelectionActions() {
     });
   };
   return (
-    <div className="mt-3 space-y-2 border-t border-border/60 pt-3">
-      <div className="grid grid-cols-2 gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-8 min-w-0 rounded-[6px] px-2 text-xs"
-          disabled={shapes.some((s) => editor.isShapeOrAncestorLocked(s))}
-          onClick={addText}
-        >
-          <PlusIcon />
-          {t("contextMenu.addText")}
-        </Button>
+    <div className={showAddText ? "mt-3 space-y-2 border-t border-border/60 pt-3" : "space-y-2"}>
+      <div className={showAddText ? "grid grid-cols-2 gap-2" : "grid grid-cols-1"}>
+        {showAddText && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 min-w-0 rounded-[6px] px-2 text-xs"
+            disabled={shapes.some((s) => editor.isShapeOrAncestorLocked(s))}
+            onClick={addText}
+          >
+            <PlusIcon />
+            {t("contextMenu.addText")}
+          </Button>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -99,7 +101,7 @@ export function LayerSelectionActions() {
               <CaretDownIcon />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="z-[310]">
             <DropdownMenuItem
               disabled={!canEdit || ids.length < 2}
               onSelect={() =>
@@ -125,7 +127,7 @@ export function LayerSelectionActions() {
             {destinations.length > 0 && (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>{t("layers.moveInto")}</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="max-w-[min(240px,calc(100vw-32px))]">
+                <DropdownMenuSubContent className="z-[320] max-w-[min(240px,calc(100vw-32px))]">
                   {destinations.map((s) => (
                     <DropdownMenuItem
                       key={s.id}

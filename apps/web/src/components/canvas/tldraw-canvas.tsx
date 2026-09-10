@@ -60,6 +60,7 @@ import { ScriptToolbar } from "./script-toolbar";
 import { ShapeStyleToolbar } from "./shape-style-toolbar";
 import { StickyNoteToolbar } from "./sticky-note/sticky-note-toolbar";
 import { StoryboardTableFloatingBar } from "./storyboard-table-floating-bar";
+import { TextSelectionToolbar } from "./text-selection-toolbar";
 import { tldrawErrorComponents } from "./tldraw-error-fallbacks";
 import { UploadingOverlay } from "./uploading-overlay";
 
@@ -120,6 +121,7 @@ function InFrontOfTheCanvas() {
       />
       <CanvasRailToolbar />
       <ShapeStyleToolbar />
+      <TextSelectionToolbar />
       <CropAwareCanvasTools projectId={props?.projectId} />
       <ScriptToolbar />
       <StickyNoteToolbar />

@@ -20,6 +20,7 @@ import {
 import { useSaveFromCanvas } from "@/hooks/use-assets";
 import { placeNextToShape } from "@/lib/canvas-placement";
 import type { ImageMeta } from "@/lib/image-assets";
+import { getSelectionTools } from "@/lib/selection-tools";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { DecomposeToolbarAction } from "./decompose-toolbar-action";
@@ -83,6 +84,13 @@ export function FloatingToolbar({
       (s) => s.type === "image" || s.type === "video",
     ) as ToolbarShape[];
 
+    // Mixed selections use the common object tools, never a toolbar for one image inside them.
+    if (getSelectionTools(selectedShapes) !== "media") {
+      setSelectedMediaShapes([]);
+      setSelectedImageId(null);
+      setToolbarPosition(null);
+      return;
+    }
     setSelectedMediaShapes(mediaShapes);
 
     if (mediaShapes.length === 1) {

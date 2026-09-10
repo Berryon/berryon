@@ -463,6 +463,8 @@ export const canvas = {
   storyboardTable,
   scriptShape: { untitled: "Untitled script" },
   textLayout: {
+    nativeFonts: { draw: "Handwritten", sans: "Sans serif", serif: "Serif", mono: "Monospace" },
+    more: "More text properties",
     fontLoading: "Loading font…",
     retryFont: "Retry font",
     title: "Text layout",
@@ -489,6 +491,8 @@ export const canvas = {
     resizeHint: "Drag a side to change wrapping; drag a corner to scale the text.",
   },
   layers: {
+    viewInLayers: "View in layers",
+    selectionActions: "Layer actions",
     up: "Up",
     down: "Down",
     organize: "Organize",

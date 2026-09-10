@@ -41,6 +41,7 @@ import type { ImageMeta } from "@/lib/image-assets";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { STICKY_NOTE_SHAPE_TYPE } from "@/lib/shapes/sticky-note/sticky-note-types";
 import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
+import { useCanvasRailStore } from "@/stores/use-canvas-rail-store";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
 
 type ContextTargetKind =
@@ -220,6 +221,11 @@ function LayerMenu() {
   return (
     <TldrawUiMenuSubmenu id="berryon-layer" label={i18n.t("canvas:contextMenu.layer")} size="small">
       <TldrawUiMenuGroup id="berryon-layer-group">
+        <TldrawUiMenuItem
+          id="berryon-view-in-layers"
+          label={i18n.t("canvas:layers.viewInLayers")}
+          onSelect={() => useCanvasRailStore.getState().requestPanel("layers")}
+        />
         <TldrawUiMenuItem
           id="berryon-layer-front"
           label={i18n.t(inGroup ? "canvas:layers.frontInGroup" : "canvas:contextMenu.bringToFront")}

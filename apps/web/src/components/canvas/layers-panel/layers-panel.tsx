@@ -23,7 +23,6 @@ import {
 import { selectAndFocusCanvasShape } from "@/lib/canvas-shape-focus";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { PanelHeader, PanelPlaceholder } from "../rail-panel-chrome";
-import { TextLayoutPanel } from "../text-layout-panel";
 import { ArtworkExportControls } from "./artwork-export-controls";
 import { LayerRow } from "./layer-row";
 import { LayerSelectionActions } from "./layer-selection-actions";
@@ -267,7 +266,6 @@ export function LayersPanel({ onClose }: { onClose?: () => void } = {}) {
             </div>
           )}
           <LayerSelectionActions />
-          <TextLayoutPanel />
         </div>
         <ArtworkExportControls shapes={shapes} />
       </div>
