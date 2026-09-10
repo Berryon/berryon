@@ -9,6 +9,20 @@ import { PublicFooter } from "./public-footer";
 
 test("public footer preserves every navigation group and localized legal links", () => {
   for (const locale of MARKETING_LOCALES) {
+    const groups = getFooterNavigation(locale);
+    const utilities = groups.find((group) =>
+      group.links.some((link) => link.href === "/image-tools"),
+    );
+    assert.deepEqual(
+      utilities?.links.map((link) => link.href),
+      ["/image-tools", "/batch-image-cropper", "/image-converter", "/image-compressor"],
+    );
+    const aiTools = groups.find((group) =>
+      group.links.some((link) => link.href === "/sketch-to-image"),
+    );
+    assert.ok(aiTools);
+    assert.notEqual(aiTools, utilities);
+    assert.equal(aiTools.links.length, 18);
     const html = renderToStaticMarkup(
       createElement(
         MemoryRouter,

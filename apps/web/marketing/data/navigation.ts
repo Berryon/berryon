@@ -92,7 +92,7 @@ export const footerNavigation = [
     ],
   },
   {
-    title: "Tools",
+    title: "AI Creation & Editing",
     links: [
       { label: "Image Layer Separator", href: "/image-layer-separator" },
       { label: "Background Remover", href: "/ai-background-remover" },
@@ -112,6 +112,11 @@ export const footerNavigation = [
       { label: "Stipple Generator", href: "/ai-stipple-generator" },
       { label: "Cut Paper Collage Maker", href: "/cut-paper-collage-maker" },
       { label: "Clumsy Scribble Generator", href: "/clumsy-scribble-generator" },
+    ],
+  },
+  {
+    title: "Image Utilities",
+    links: [
       { label: "Free Image Tools", href: "/image-tools" },
       { label: "Batch Image Cropper", href: "/batch-image-cropper" },
       { label: "Image Converter", href: "/image-converter" },
@@ -219,7 +224,7 @@ const zhFooterNavigation = [
     ],
   },
   {
-    title: "工具",
+    title: "AI 创作与编辑",
     links: [
       { label: "图层分离", href: "/image-layer-separator" },
       { label: "背景移除器", href: "/ai-background-remover" },
@@ -239,6 +244,11 @@ const zhFooterNavigation = [
       { label: "点绘生成器", href: "/ai-stipple-generator" },
       { label: "极简解构拼贴生成器", href: "/cut-paper-collage-maker" },
       { label: "笨拙涂鸦生成器", href: "/clumsy-scribble-generator" },
+    ],
+  },
+  {
+    title: "基础图片工具",
+    links: [
       { label: "免费图片工具", href: "/image-tools" },
       { label: "批量图片裁切", href: "/batch-image-cropper" },
       { label: "图片格式转换", href: "/image-converter" },
@@ -346,7 +356,7 @@ const jaFooterNavigation = [
     ],
   },
   {
-    title: "ツール",
+    title: "AI 生成・編集",
     links: [
       { label: "画像レイヤー分離", href: "/image-layer-separator" },
       { label: "背景削除", href: "/ai-background-remover" },
@@ -366,6 +376,11 @@ const jaFooterNavigation = [
       { label: "スティップルジェネレーター", href: "/ai-stipple-generator" },
       { label: "切り絵コラージュ", href: "/cut-paper-collage-maker" },
       { label: "Clumsy Scribble 画像生成", href: "/clumsy-scribble-generator" },
+    ],
+  },
+  {
+    title: "基本画像ツール",
+    links: [
       { label: "無料画像ツール", href: "/image-tools" },
       { label: "一括画像クロップ", href: "/batch-image-cropper" },
       { label: "画像変換", href: "/image-converter" },
@@ -473,7 +488,7 @@ const koFooterNavigation = [
     ],
   },
   {
-    title: "도구",
+    title: "AI 생성 및 편집",
     links: [
       { label: "이미지 레이어 분리", href: "/image-layer-separator" },
       { label: "배경 제거기", href: "/ai-background-remover" },
@@ -493,6 +508,11 @@ const koFooterNavigation = [
       { label: "스티플 생성기", href: "/ai-stipple-generator" },
       { label: "컷 페이퍼 콜라주", href: "/cut-paper-collage-maker" },
       { label: "Clumsy Scribble 이미지 생성기", href: "/clumsy-scribble-generator" },
+    ],
+  },
+  {
+    title: "기본 이미지 도구",
+    links: [
       { label: "무료 이미지 도구", href: "/image-tools" },
       { label: "일괄 이미지 자르기", href: "/batch-image-cropper" },
       { label: "이미지 변환기", href: "/image-converter" },

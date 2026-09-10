@@ -17,10 +17,10 @@ export function PublicFooter({
   const navigation = getFooterNavigation(activeLocale);
   return (
     <footer
-      className="bg-[#141414] px-4 py-16 text-[#f4f3f1] md:px-6 md:py-20"
+      className="marketing-footer px-4 py-16 text-foreground md:px-6 md:py-20"
       data-testid="marketing-footer"
     >
-      <div className="mx-auto w-full max-w-352">
+      <div className="relative z-10 mx-auto w-full max-w-352">
         <Link
           className="inline-flex items-center gap-2 rounded-full hover:opacity-80"
           to={getLocalizedPath("/", activeLocale)}
@@ -41,16 +41,19 @@ export function PublicFooter({
         </p>
         <nav
           aria-label={copy.footer.navigationLabel}
-          className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-5"
+          className="marketing-footer-nav mt-12 grid grid-cols-2 gap-x-6 gap-y-9"
         >
           {navigation.map((group) => (
-            <section key={group.title}>
-              <h2 className="font-medium text-[13px] text-[#f4f3f1]/55">{group.title}</h2>
+            <section
+              key={group.title}
+              className={group.links.length > 8 ? "marketing-footer-tools" : undefined}
+            >
+              <h2 className="font-semibold text-[13px] text-foreground">{group.title}</h2>
               <ul className="mt-4 grid gap-2.5">
                 {group.links.map((link) => (
                   <li key={link.href}>
                     <Link
-                      className="text-[14px] leading-6 text-[#f4f3f1]/70 hover:text-white"
+                      className="rounded-sm text-[13px] leading-6 text-foreground/75 hover:text-foreground hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                       data-testid="marketing-footer-link"
                       to={getLocalizedPublicPath(link.href, activeLocale)}
                       rel={link.href.startsWith("mailto:") ? "nofollow" : undefined}
@@ -63,7 +66,7 @@ export function PublicFooter({
             </section>
           ))}
         </nav>
-        <div className="mt-14 flex flex-col gap-2 border-t border-[#f4f3f1]/10 pt-6 text-xs leading-6 text-[#f4f3f1]/45 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-14 flex flex-col gap-2 border-t border-foreground/15 pt-6 text-xs leading-6 text-foreground/65 sm:flex-row sm:items-center sm:justify-between">
           <p>{copy.footer.rights}</p>
           <p>{copy.footer.note}</p>
         </div>
