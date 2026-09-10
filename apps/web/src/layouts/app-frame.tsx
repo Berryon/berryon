@@ -3,6 +3,7 @@ import { Outlet } from "react-router";
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { Gpt25LaunchBar } from "@/components/layout/gpt25-launch-bar";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 import { cn } from "@/lib/utils";
 
@@ -10,7 +11,7 @@ interface AppFrameProps {
   children?: ReactNode;
 }
 
-const SHELL_TOP = "var(--impersonation-height, 0px)";
+const SHELL_TOP = "calc(var(--impersonation-height, 0px) + var(--launch-bar-height, 0px))";
 
 export function AppFrame({ children }: AppFrameProps) {
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
@@ -22,6 +23,7 @@ export function AppFrame({ children }: AppFrameProps) {
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
       <ImpersonationBanner />
+      <Gpt25LaunchBar fixed />
       <div className="relative flex min-h-screen" style={{ paddingTop: SHELL_TOP }}>
         <div
           className={cn(

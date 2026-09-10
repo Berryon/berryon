@@ -3,19 +3,22 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { Logo } from "@/components/common/logo";
+import { Gpt25LaunchBar } from "@/components/layout/gpt25-launch-bar";
 import { Button } from "@/components/ui/button";
 import { AppFrame } from "@/layouts/app-frame";
 import { useSession } from "@/lib/auth-client";
+import { getDocumentLanguage } from "@/lib/public-locale";
 import { ROUTES } from "@/lib/routes";
 import { ExploreFeedSection } from "./explore-feed-section";
 import { HomePageContent } from "./home-page-content";
 
 function SignedOutHomeFrame({ children }: { children: ReactNode }) {
-  const { t } = useTranslation(["projects", "common"]);
+  const { t, i18n } = useTranslation(["projects", "common"]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border/70 bg-background/95">
+      <header className="sticky top-0 z-50 border-b border-border/70 bg-background/95">
+        <Gpt25LaunchBar locale={getDocumentLanguage("/app", i18n.resolvedLanguage ?? "en")} />
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-6">
           <Link to={ROUTES.HOME} aria-label={t("projects:home.public.logoLabel")}>
             <Logo />

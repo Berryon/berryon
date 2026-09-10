@@ -1,6 +1,7 @@
 import type { AspectRatio, ImageSize, VideoAspectRatio, VideoResolution } from "@repo/shared";
 import {
   DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION,
+  getImageModelConfig,
   IMAGE_MODEL_LIST,
   type ImageModelConfig,
   VIDEO_MODEL_LIST,
@@ -12,7 +13,7 @@ export type VideoModelOption = VideoModelConfig;
 
 export const IMAGE_MODELS = IMAGE_MODEL_LIST;
 export const VIDEO_MODELS = VIDEO_MODEL_LIST;
-export const DEFAULT_MODEL = IMAGE_MODELS[0];
+export const DEFAULT_MODEL = getImageModelConfig("gpt-image-2.5-flare");
 export const DEFAULT_VIDEO_MODEL = VIDEO_MODELS[0];
 
 export const ASPECT_RATIOS: readonly { value: AspectRatio; label: string; description: string }[] =
@@ -46,9 +47,9 @@ export const IMAGE_SIZES: readonly { value: ImageSize; label: string; descriptio
 export const DEFAULT_IMAGE_SIZE: ImageSize = "1K";
 export const DEFAULT_NUMBER_OF_IMAGES = 1;
 
-/** Default width for gpt-image-2 (a multiple of 16, satisfies all constraints). */
+/** Default width for GPT Image 2.5 (a multiple of 16, satisfies all constraints). */
 export const DEFAULT_GPT2_WIDTH = 1024;
-/** Default height for gpt-image-2. */
+/** Default height for GPT Image 2.5. */
 export const DEFAULT_GPT2_HEIGHT = 1024;
 
 export type MediaMode = "image" | "video";

@@ -1,12 +1,14 @@
+export const OPEN_RELEASE_CAMPAIGN_EVENT = "berryon:open-release-campaign";
+
 export const RELEASE_CAMPAIGN_STORAGE_KEY = "berryon.releaseCampaign.seenIds";
 export const MAX_SEEN_RELEASE_CAMPAIGNS = 20;
 export const RELEASE_CAMPAIGN_PRESENT_DELAY_MS = 700;
 
 export const ACTIVE_RELEASE_CAMPAIGN = {
-  id: "2026-08-layerize",
-  features: ["automatic-layer-count", "editable-layers", "first-split-free"],
-  heroSrc: "/release-campaign/2026-08-layerize/layerize-hero.webp",
-  entrySrc: "/release-campaign/2026-08-layerize/layerize-entry.webp",
+  id: "2026-09-sketch-gpt25",
+  features: ["sketch-to-image", "draw-on-photo", "gpt-image-25"],
+  heroSrc: "/release-campaign/sketch-20260910/sketch-canvas.webp",
+  entrySrc: "/release-campaign/sketch-20260910/draw-on-photo.webp",
 } as const;
 
 export function isReleaseCampaignContentReady(

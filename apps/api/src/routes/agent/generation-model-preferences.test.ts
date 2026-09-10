@@ -34,10 +34,10 @@ describe("agent generation model preferences", () => {
         imageModelIds: [],
       }),
     ).toBe("midjourney-v8.2");
-    expect(resolveAgentImageModel("midjourney-v8.2")).toBe("gpt-image-2");
+    expect(resolveAgentImageModel("midjourney-v8.2")).toBe("gpt-image-2.5-flare");
     expect(resolveAgentVideoModel("seedance-2.0")).toBe("veo-3.1-fast-generate-preview");
     expect(resolveAgentImageModel(undefined, { imageModelId: "future-image-model" })).toBe(
-      "gpt-image-2",
+      "gpt-image-2.5-flare",
     );
   });
 

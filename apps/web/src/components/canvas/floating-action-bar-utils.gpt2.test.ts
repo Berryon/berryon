@@ -81,7 +81,7 @@ test("deriveInitialParams: uploaded image without modelId uses original dimensio
     originalHeight: 1536,
   };
   const params = deriveInitialParams(makeSingleImage("shape-1", meta));
-  assert.equal(params.currentModel.id, "gpt-image-2");
+  assert.equal(params.currentModel.id, "gpt-image-2.5-flare");
   assert.equal(params.width, 1024);
   assert.equal(params.height, 1536);
   assert.equal(params.aspectRatio, "2:3");
@@ -254,7 +254,7 @@ test("clampImageParamsForModel: non-gpt-image-2 model returns undefined width/he
 
 // ---------------------------------------------------------------------------
 // HARDCODED_DEFAULTS regression — when a selection has no meta and we fall
-// back to defaults, the default model (currently gpt-image-2) requires quality
+// back to defaults, the default model (currently gpt-image-2.5-flare) requires quality
 // AND width/height. Previously HARDCODED_DEFAULTS was a static literal with
 // quality/width/height hardcoded to undefined, which made the backend reject
 // these submits with "Model GPT Image 2 requires quality". All fallback paths
@@ -262,30 +262,30 @@ test("clampImageParamsForModel: non-gpt-image-2 model returns undefined width/he
 // both supportsQuality and supportsCustomDimensions.
 // ---------------------------------------------------------------------------
 
-test("deriveInitialParams: placeholder without meta carries quality + W/H for gpt-image-2 default", () => {
+test("deriveInitialParams: placeholder without meta carries quality + W/H for gpt-image-2.5-flare default", () => {
   const selection: SelectionState = {
     type: "single-placeholder",
     shapeId: "shape-1",
     mediaType: "image",
   };
   const params = deriveInitialParams(selection);
-  assert.equal(params.currentModel.id, "gpt-image-2");
+  assert.equal(params.currentModel.id, "gpt-image-2.5-flare");
   assert.equal(params.quality, "medium");
   assert.equal(params.width, 1024);
   assert.equal(params.height, 1024);
 });
 
-test("deriveInitialParams: single-image without meta carries quality + W/H for gpt-image-2 default", () => {
+test("deriveInitialParams: single-image without meta carries quality + W/H for gpt-image-2.5-flare default", () => {
   const params = deriveInitialParams(makeSingleImage("shape-1"));
-  assert.equal(params.currentModel.id, "gpt-image-2");
+  assert.equal(params.currentModel.id, "gpt-image-2.5-flare");
   assert.equal(params.quality, "medium");
   assert.equal(params.width, 1024);
   assert.equal(params.height, 1024);
 });
 
-test("deriveInitialParams: none selection carries quality + W/H for gpt-image-2 default", () => {
+test("deriveInitialParams: none selection carries quality + W/H for gpt-image-2.5-flare default", () => {
   const params = deriveInitialParams({ type: "none" });
-  assert.equal(params.currentModel.id, "gpt-image-2");
+  assert.equal(params.currentModel.id, "gpt-image-2.5-flare");
   assert.equal(params.quality, "medium");
   assert.equal(params.width, 1024);
   assert.equal(params.height, 1024);

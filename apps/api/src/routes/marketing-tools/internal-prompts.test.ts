@@ -18,7 +18,7 @@ describe("internal marketing tool prompts", () => {
         validateMarketingToolReferenceImages(toolSlug, ["https://cdn.berryon.art/source.webp"]),
       ).toBeNull();
       expect(buildInternalMarketingToolPrompt({ toolSlug })).toMatchObject({
-        model: toolSlug === "photo-to-crayon" ? "gpt-image-2" : "gpt-image-2.5-flare",
+        model: "gpt-image-2.5-flare",
         aspectRatio: "auto",
         promptSlug: toolSlug,
       });

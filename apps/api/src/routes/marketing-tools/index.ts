@@ -57,7 +57,7 @@ const generateMarketingToolSchema = z.object({
   toolSlug: z.string().min(1),
   promptSlug: z.string().trim().min(1).max(180).optional(),
   prompt: z.string().trim().min(1).max(6000).optional(),
-  model: aiModelSchema.default("gpt-image-2"),
+  model: aiModelSchema.default("gpt-image-2.5-flare"),
   aspectRatio: aspectRatioSchema.default("4:5"),
   imageSize: imageSizeSchema.default("1K"),
   numberOfImages: z.coerce.number().int().min(1).max(4).default(1),

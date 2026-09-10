@@ -1,21 +1,24 @@
-import { GiftIcon, XIcon } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useSession } from "@/lib/auth-client";
+import { loadCdnImage } from "@/lib/cdn-image";
+import { GPT25_TRIAL_URL } from "@/lib/gpt25-launch";
 import {
   ACTIVE_RELEASE_CAMPAIGN,
   getReleaseCampaignStorage,
   isReleaseCampaignContentReady,
   markReleaseCampaignSeen,
+  OPEN_RELEASE_CAMPAIGN_EVENT,
   RELEASE_CAMPAIGN_PRESENT_DELAY_MS,
   shouldDismissReleaseCampaignAfterStorageChange,
   shouldShowReleaseCampaign,
 } from "@/lib/release-campaign";
-import { LayerizeHeroCarousel } from "./layerize-hero-carousel";
+import { ReleaseCampaignCarousel } from "./release-campaign-carousel";
 
-const RELEASE_STEPS = ["discover", "edit", "free"] as const;
+const RELEASE_STEPS = ["discover", "edit", "model"] as const;
 
 export function ReleaseCampaignDialog() {
   const { data: session, isPending } = useSession();
@@ -35,6 +38,15 @@ export function ReleaseCampaignDialog() {
     }
     setIsOpen(false);
     setIsEligible(false);
+  }, []);
+
+  useEffect(() => {
+    const open = () => {
+      setIsEligible(true);
+      setIsOpen(true);
+    };
+    window.addEventListener(OPEN_RELEASE_CAMPAIGN_EVENT, open);
+    return () => window.removeEventListener(OPEN_RELEASE_CAMPAIGN_EVENT, open);
   }, []);
 
   useEffect(() => {
@@ -66,7 +78,7 @@ export function ReleaseCampaignDialog() {
     let revealScheduled = false;
     let heroReady = false;
     const releaseImages = [ACTIVE_RELEASE_CAMPAIGN.heroSrc, ACTIVE_RELEASE_CAMPAIGN.entrySrc].map(
-      () => new Image(), // cdn-image-ok: local release campaign assets
+      (src) => loadCdnImage(src),
     );
     const pendingImages = new Set(releaseImages);
     const imageReadyHandlers = new Map<HTMLImageElement, () => void>();
@@ -97,13 +109,11 @@ export function ReleaseCampaignDialog() {
         scheduleReveal();
       }
     };
-    const imageSources = [ACTIVE_RELEASE_CAMPAIGN.heroSrc, ACTIVE_RELEASE_CAMPAIGN.entrySrc];
-    for (const [index, image] of releaseImages.entries()) {
+    for (const image of releaseImages) {
       const handleReady = () => markImageReady(image);
       imageReadyHandlers.set(image, handleReady);
       image.addEventListener("load", handleReady, { once: true });
       image.addEventListener("error", handleReady, { once: true });
-      image.src = imageSources[index];
       if (image.complete) handleReady();
     }
 
@@ -133,7 +143,7 @@ export function ReleaseCampaignDialog() {
       <DialogContent
         hideCloseButton
         style={{ zIndex: 600 }}
-        className="max-h-[calc(100vh-2rem)] gap-0 overflow-y-auto border-border bg-background p-0 shadow-[0_32px_96px_hsl(var(--background)/0.72)] sm:max-w-3xl sm:rounded-[28px]"
+        className="max-h-[calc(100vh-2rem)] gap-0 overflow-y-auto border-border bg-background p-0 shadow-[0_32px_96px_hsl(var(--background)/0.72)] sm:max-w-4xl sm:rounded-[28px]"
       >
         <Button
           type="button"
@@ -146,7 +156,7 @@ export function ReleaseCampaignDialog() {
           <XIcon className="h-4 w-4" aria-hidden="true" />
         </Button>
 
-        <LayerizeHeroCarousel
+        <ReleaseCampaignCarousel
           label={t("releaseCampaign.carousel.label")}
           previousLabel={t("releaseCampaign.carousel.previous")}
           nextLabel={t("releaseCampaign.carousel.next")}
@@ -154,6 +164,10 @@ export function ReleaseCampaignDialog() {
             t("releaseCampaign.carousel.goToSlide", { number: slideNumber })
           }
           entryLabel={t("releaseCampaign.entryGuide.title")}
+          sketchLabel={t("releaseCampaign.sketchLabel")}
+          photoLabel={t("releaseCampaign.photoLabel")}
+          drawLabel={t("releaseCampaign.drawLabel")}
+          modelLabel={t("releaseCampaign.modelLabel")}
           entryImageAlt={t("releaseCampaign.entryGuide.imageAlt")}
         />
 
@@ -184,12 +198,12 @@ export function ReleaseCampaignDialog() {
             ))}
           </ol>
 
-          <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-border/70 bg-muted/40 px-3.5 py-3 text-sm text-muted-foreground">
-            <GiftIcon className="mt-0.5 h-4 w-4 shrink-0 text-foreground" aria-hidden="true" />
-            <p className="leading-5">{t("releaseCampaign.billingNote")}</p>
-          </div>
-
-          <div className="mt-5 flex justify-end">
+          <div className="mt-5 flex flex-wrap justify-end gap-3">
+            <Button asChild>
+              <a href={GPT25_TRIAL_URL} target="_blank" rel="noopener noreferrer" onClick={dismiss}>
+                {t("releaseCampaign.try")}
+              </a>
+            </Button>
             <Button variant="secondary" className="sm:min-w-32" onClick={dismiss}>
               {t("releaseCampaign.gotIt")}
             </Button>

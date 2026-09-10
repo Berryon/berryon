@@ -57,38 +57,45 @@ export const app = {
     community: "Discord",
   },
   releaseCampaign: {
-    dismiss: "Dismiss launch announcement",
-    eyebrow: "A NEW GENERATION OF SPLIT LAYERS · NOW LIVE",
-    title: "A stronger model for cleaner, smarter layers",
+    dismiss: "Dismiss announcement",
+    bar: "NEW · GPT Image 2.5 is here",
+    learn: "See what’s new",
+    eyebrow: "Sketch boards × GPT Image 2.5",
+    title: "Draw an idea. Make it real.",
     description:
-      "Split Layers now runs on a stronger model. It chooses the layer count for each image, separates subjects, objects, and backgrounds more reliably, and keeps every layer ready to edit.",
+      "Start with a blank sketch, or draw your changes on an existing image. Describe the result and keep refining it on the canvas.",
     steps: {
       discover: {
-        title: "Smart layer count",
-        description: "Berryon finds the number of meaningful layers instead of forcing a preset.",
+        title: "Start with a few lines",
+        description:
+          "Add a sketch board, draw the shape and composition, then describe materials, light and style.",
       },
       edit: {
-        title: "Cleaner separation",
-        description: "Subjects, objects, and backgrounds are easier to move and recombine.",
+        title: "Draw changes on a photo",
+        description:
+          "Sketch an apple on a photo and say “Place an apple here” to guide the next result.",
       },
-      free: {
-        title: "First split is free",
-        description: "Your first successful split costs 0 credits. Failed attempts stay free.",
+      model: {
+        title: "GPT Image 2.5 by default",
+        description:
+          "Existing GPT Image 2 defaults now use 2.5 Flare. Sunburst is also available in the model menu.",
       },
     },
-    billingNote:
-      "After the free split, billing follows the number of layers created. We reserve 32 credits, return any unused amount, and never charge more than 32.",
     carousel: {
-      label: "New Split Layers feature preview",
-      previous: "Show previous image",
-      next: "Show next image",
-      goToSlide: "Show image {{number}}",
+      label: "Sketch workflows and GPT Image 2.5 preview",
+      previous: "Previous image",
+      next: "Next image",
+      goToSlide: "View image {{number}}",
     },
     entryGuide: {
-      title: "Where to find Split Layers",
-      imageAlt:
-        "Berryon canvas with an image selected and the Split Layers control highlighted in the image toolbar",
+      title: "GPT Image 2.5 · Now available",
+      imageAlt: "A night market typography poster generated with GPT Image 2.5",
     },
+    sketchLabel: "① Sketch a shape. Make it real.",
+    photoLabel: "② Draw your changes on a photo",
+    drawLabel: "Draw here →",
+    modelLabel: "A new model for your ideas",
+    try: "Try the sketch example ↗",
     gotIt: "Got it",
   },
 } as const;

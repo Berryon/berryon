@@ -19,7 +19,6 @@ import { createProjectDescriptionPreview } from "@/lib/project-fields";
 import { getCanvasRoute, ROUTES } from "@/lib/routes";
 import { useAIStore } from "@/stores/use-ai-store";
 import { CreativeRecipesSection } from "./creative-recipes-section";
-import { Gpt25LaunchCard } from "./gpt25-launch-card";
 import { HomePromptPanel } from "./home-prompt-panel";
 import { isHomePromptDimensionsInvalid } from "./home-prompt-panel-utils";
 import { uploadHomeReferenceFile } from "./home-reference-upload";
@@ -318,7 +317,6 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         onReferenceFilesDrop={acceptReferenceFiles}
         onRemoveReferenceFile={removeReferenceFile}
       />
-      <Gpt25LaunchCard />
       <CreativeRecipesSection
         selectedRecipeId={selectedRecipe?.id ?? null}
         onSelectRecipe={handleSelectRecipe}

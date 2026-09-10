@@ -1,15 +1,5 @@
 export const projects = {
   home: {
-    gpt25: {
-      "new": "NEW",
-      title: "GPT Image 2.5 is now in Berryon",
-      description: "Start with a sketch, or draw your changes on an existing image.",
-      try: "Try the example",
-      hint: "Opens a new canvas. Generate when you’re ready.",
-      before: "Rough table lamp sketch",
-      after: "Photorealistic lamp generated with GPT Image 2.5",
-      dismiss: "Dismiss GPT Image 2.5 announcement",
-    },
     title: "What are you creating today?",
     description: "Describe your direction, and AI brings it to life on the canvas",
     quickPromptPlaceholder: "A minimal brand hero image...",

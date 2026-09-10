@@ -29,6 +29,7 @@ import {
   resolveLocaleFromLanguageTags,
   stripLocaleFromPath,
 } from "../../../marketing/lib/i18n";
+import { Gpt25LaunchBar } from "./gpt25-launch-bar";
 
 type NavigationItem = {
   label: string;
@@ -186,6 +187,7 @@ export function PublicHeader({
 
   return (
     <header className="marketing-header sticky top-0 z-30 border-b border-foreground/6 bg-background/90 backdrop-blur-md">
+      <Gpt25LaunchBar locale={activeLocale} />
       <nav className="mx-auto flex h-[60px] w-full max-w-352 items-center justify-between gap-2 px-4 md:px-6">
         <Link
           className="flex shrink-0 items-center gap-2 rounded-full pr-1 hover:opacity-80"

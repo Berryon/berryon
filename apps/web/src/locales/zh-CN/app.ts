@@ -57,36 +57,41 @@ export const app = {
   },
   releaseCampaign: {
     dismiss: "关闭发布公告",
-    eyebrow: "新一代图层分离 · 已上线",
-    title: "更强模型，拆得更准、更干净",
+    bar: "NEW · GPT Image 2.5 已上线",
+    learn: "了解新功能",
+    eyebrow: "草图板 × GPT Image 2.5",
+    title: "画出你的想法，让它变成真实画面",
     description:
-      "我们换上了更强的分层模型。现在会根据画面自动决定该拆几层，更完整地分离人物、物体和背景，拆完就能继续编辑。",
+      "从空白草图开始，或直接在已有图片上画出修改意图。写下要求，生成新结果，继续留在画布里调整。",
     steps: {
       discover: {
-        title: "自动判断图层数",
-        description: "不再强制固定数量，而是识别图片里真正有意义的图层。",
+        title: "从几笔草图开始",
+        description: "添加草图板，画出轮廓和构图，再描述材质、光线与风格。",
       },
       edit: {
-        title: "分离更完整",
-        description: "人物、物体和背景拆得更干净，移动、重组都更顺手。",
+        title: "在图片上画修改",
+        description: "在照片上画一个苹果、圈出位置，告诉模型“这里放一个苹果”。",
       },
-      free: {
-        title: "首次成功免费",
-        description: "第一次成功拆分不扣算力；失败或取消后仍可免费重试。",
+      model: {
+        title: "默认升级到 GPT Image 2.5",
+        description: "原 GPT Image 2 默认入口升级为 2.5 Flare，也可在模型菜单选择 Sunburst。",
       },
     },
-    billingNote:
-      "第一次拆分免费。之后每次会先扣 32 算力，完成后按实际拆出的图层数计费，多扣的算力会自动退回。一次最多扣 32 算力。",
     carousel: {
-      label: "新一代图层分离功能预览",
+      label: "草图创作与 GPT Image 2.5 功能预览",
       previous: "查看上一张图片",
       next: "查看下一张图片",
       goToSlide: "查看第 {{number}} 张图片",
     },
     entryGuide: {
-      title: "拆分图层入口在哪里？",
-      imageAlt: "Berryon 画布中选中一张图片，并在图片操作栏里框出拆分图层入口",
+      title: "GPT Image 2.5 · 现已上线",
+      imageAlt: "GPT Image 2.5 生成的夜市文字海报，展示画面风格与文字排版",
     },
+    sketchLabel: "① 画轮廓，生成真实画面",
+    photoLabel: "② 在原图上画出修改意图",
+    drawLabel: "画在这里 →",
+    modelLabel: "新模型，新创作",
+    try: "试用草图示例 ↗",
     gotIt: "知道了",
   },
 } as const;

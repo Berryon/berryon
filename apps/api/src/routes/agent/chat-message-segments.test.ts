@@ -117,7 +117,7 @@ describe("Agent chat message segments", () => {
     expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
       expect.objectContaining({
         request: expect.objectContaining({
-          model: "gpt-image-2",
+          model: "gpt-image-2.5-flare",
           quality: "medium",
           width: 1024,
           height: 1024,
@@ -245,7 +245,7 @@ describe("Agent chat message segments", () => {
     }
   });
 
-  it("normalizes GPT Image 2 dimensions for agent image tasks", async () => {
+  it("normalizes GPT Image 2.5 dimensions for agent image tasks", async () => {
     const taskId = "77777777-7777-4777-8777-777777777777";
     const prompt = "Wide cinematic sunscreen campaign";
     mockSubmitGenerationTask.mockResolvedValueOnce({ id: taskId, status: "queued" });
@@ -273,7 +273,7 @@ describe("Agent chat message segments", () => {
     expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
       expect.objectContaining({
         request: expect.objectContaining({
-          model: "gpt-image-2",
+          model: "gpt-image-2.5-flare",
           aspectRatio: "16:9",
           quality: "medium",
           width: 1536,

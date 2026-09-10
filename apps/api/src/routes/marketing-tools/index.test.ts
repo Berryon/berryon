@@ -335,7 +335,7 @@ describe("marketing-tools route", () => {
     const res = await post(app, "/marketing-tools/generate", {
       toolSlug: "ai-watermark-remover",
       promptSlug: "automatic-watermark-cleanup",
-      model: "gpt-image-2",
+      model: "gpt-image-2.5-flare",
       aspectRatio: "4:3",
       imageSize: "1K",
       referenceImages: [referenceImage],
@@ -352,7 +352,7 @@ describe("marketing-tools route", () => {
       },
       payload: {
         aspectRatio: "4:3",
-        model: "gpt-image-2",
+        model: "gpt-image-2.5-flare",
         referenceImages: [referenceImage],
       },
     });

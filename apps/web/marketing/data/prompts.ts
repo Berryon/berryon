@@ -333,7 +333,20 @@ const rawPrompts = [
   },
 ];
 
-export const prompts = promptSchema.array().parse([...rawPrompts, ...archivePrompts]);
+export const prompts = promptSchema.array().parse(
+  [...rawPrompts, ...archivePrompts].map((prompt) => ({
+    ...prompt,
+    recommendedModel:
+      prompt.recommendedModel === "gpt-image-2" ? "gpt-image-2.5-flare" : prompt.recommendedModel,
+    compatibleModels: [
+      ...new Set(
+        prompt.compatibleModels.flatMap((model) =>
+          model === "gpt-image-2" ? ["gpt-image-2.5-flare", model] : [model],
+        ),
+      ),
+    ],
+  })),
+);
 
 export function getPromptBySlug(slug: string) {
   return prompts.find((prompt) => prompt.slug === slug);

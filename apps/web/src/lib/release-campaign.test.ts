@@ -37,12 +37,12 @@ function createMemoryStorage(initial: Record<string, string> = {}): Storage {
   };
 }
 
-test("active release campaign announces automatic layer splitting", () => {
-  assert.equal(ACTIVE_RELEASE_CAMPAIGN.id, "2026-08-layerize");
+test("active release campaign announces sketch creation and the new model", () => {
+  assert.equal(ACTIVE_RELEASE_CAMPAIGN.id, "2026-09-sketch-gpt25");
   assert.deepEqual(ACTIVE_RELEASE_CAMPAIGN.features, [
-    "automatic-layer-count",
-    "editable-layers",
-    "first-split-free",
+    "sketch-to-image",
+    "draw-on-photo",
+    "gpt-image-25",
   ]);
 });
 

@@ -228,7 +228,7 @@ export function MarketingToolRunner({
         prompt: isInternalPromptTool ? undefined : generationPrompt,
         referenceImageUrl: referenceImageUrl ?? undefined,
         promptSlug: selectedPromptSlug,
-        model: (selectedPrompt?.recommendedModel ?? "gpt-image-2") as AIModel,
+        model: (selectedPrompt?.recommendedModel ?? "gpt-image-2.5-flare") as AIModel,
         aspectRatio: getPromptAspectRatio(selectedPrompt) as AspectRatio,
       });
       writeStorage(lastTaskKey, data.task.id);
