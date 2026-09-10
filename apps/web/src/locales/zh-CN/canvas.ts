@@ -119,6 +119,8 @@ export const canvas = {
   errors: canvasErrors,
   actionBar,
   nav: {
+    undo: "撤销",
+    redo: "重做",
     closeMap: "收起地图",
     openMap: "打开地图",
     switchToSelect: "切换到选择模式",

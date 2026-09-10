@@ -1,4 +1,6 @@
 import {
+  ArrowClockwiseIcon,
+  ArrowCounterClockwiseIcon,
   CursorIcon,
   HandIcon,
   MapTrifoldIcon,
@@ -8,7 +10,18 @@ import {
 } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { DefaultMinimap, PORTRAIT_BREAKPOINT, useBreakpoint, useEditor, useValue } from "tldraw";
+import {
+  DefaultMinimap,
+  PORTRAIT_BREAKPOINT,
+  useActions,
+  useBreakpoint,
+  useCanRedo,
+  useCanUndo,
+  useEditor,
+  useReadonly,
+  useValue,
+} from "tldraw";
+import { requestCanvasSave } from "@/lib/canvas-events";
 import { CANVAS_BACKGROUND_THEMES, useCanvasBackgroundTheme } from "./canvas-background-themes";
 
 const ZOOM_STEP = 1.08;
@@ -41,11 +54,13 @@ function persistMinimapState(isOpen: boolean) {
 function NavButton({
   title,
   active,
+  disabled,
   onClick,
   children,
 }: {
   title: string;
   active?: boolean;
+  disabled?: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }) {
@@ -55,8 +70,9 @@ function NavButton({
       aria-label={title}
       title={title}
       onClick={onClick}
+      disabled={disabled}
       className={[
-        "flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors",
+        "flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors disabled:pointer-events-none disabled:opacity-35",
         active ? "bg-background/95 text-foreground" : "hover:bg-accent/85 hover:text-foreground",
       ].join(" ")}
     >
@@ -67,6 +83,10 @@ function NavButton({
 
 export function CanvasNavigationPanel() {
   const editor = useEditor();
+  const actions = useActions();
+  const canUndo = useCanUndo();
+  const canRedo = useCanRedo();
+  const isReadonly = useReadonly();
   const breakpoint = useBreakpoint();
   const { t } = useTranslation("canvas");
   const currentTool = useValue("currentTool", () => editor.getCurrentToolId(), [editor]);
@@ -144,12 +164,13 @@ export function CanvasNavigationPanel() {
     setOpenPanel(null);
   };
 
-  if (breakpoint < PORTRAIT_BREAKPOINT.MOBILE) {
-    return null;
-  }
+  const showNavigation = breakpoint >= PORTRAIT_BREAKPOINT.MOBILE;
 
   return (
-    <div ref={rootRef} className="pointer-events-auto absolute bottom-3 left-2 z-260">
+    <div
+      ref={rootRef}
+      className="pointer-events-auto absolute bottom-3 left-2 z-260 flex items-center gap-1.5"
+    >
       {breakpoint >= PORTRAIT_BREAKPOINT.TABLET && openPanel === "minimap" ? (
         <div className="absolute bottom-[calc(100%+8px)] left-0 rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-1">
           <div className="[&_.tlui-minimap]:m-0! [&_.tlui-minimap]:h-[96px]! [&_.tlui-minimap]:min-h-[96px]! [&_.tlui-minimap]:w-[142px]! [&_.tlui-minimap__canvas]:h-full! [&_.tlui-minimap__canvas]:w-full!">
@@ -158,7 +179,7 @@ export function CanvasNavigationPanel() {
         </div>
       ) : null}
 
-      {openPanel === "zoom" ? (
+      {showNavigation && openPanel === "zoom" ? (
         <div className="absolute bottom-[calc(100%+8px)] left-[44px] min-w-[116px] rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-1">
           <div className="space-y-0.5">
             {ZOOM_PRESETS.map((preset) => (
@@ -190,7 +211,7 @@ export function CanvasNavigationPanel() {
         </div>
       ) : null}
 
-      {openPanel === "theme" ? (
+      {showNavigation && openPanel === "theme" ? (
         <div className="absolute bottom-[calc(100%+8px)] left-0 w-[264px] rounded-[14px] border border-border/80 bg-popover/90 p-2.5 shadow-[0_16px_38px_rgba(0,0,0,0.28)] backdrop-blur-xl">
           <div className="px-1 pb-2">
             <p className="text-[12px] font-medium text-foreground">{t("backgroundTheme.title")}</p>
@@ -238,62 +259,86 @@ export function CanvasNavigationPanel() {
         </div>
       ) : null}
 
-      <div className="flex h-9 items-center gap-0.5 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-1.5">
+      <div className="flex h-9 items-center gap-0.5 rounded-full border border-border/80 bg-popover/75 px-1.5 backdrop-blur-md">
         <NavButton
-          title={openPanel === "minimap" ? t("nav.closeMap") : t("nav.openMap")}
-          active={openPanel === "minimap"}
+          title={t("nav.undo")}
+          disabled={isReadonly || !canUndo}
           onClick={() => {
-            setOpenPanel((value) => {
-              const next = value === "minimap" ? null : "minimap";
-              persistMinimapState(next === "minimap");
-              return next;
-            });
+            actions.undo.onSelect("quick-actions");
+            requestCanvasSave();
           }}
         >
-          <MapTrifoldIcon size={18} weight="regular" />
+          <ArrowCounterClockwiseIcon size={18} />
         </NavButton>
         <NavButton
-          title={t("backgroundTheme.trigger")}
-          active={openPanel === "theme"}
-          onClick={() => setOpenPanel((value) => (value === "theme" ? null : "theme"))}
-        >
-          <PaletteIcon size={18} weight="regular" />
-        </NavButton>
-        <span className="mx-0.5 h-3.5 w-px bg-border/80" aria-hidden="true" />
-        <NavButton title={t("nav.zoomOut")} onClick={() => stepZoom("out")}>
-          <MinusIcon size={18} weight="regular" />
-        </NavButton>
-        <button
-          type="button"
-          title={t("nav.zoomOptions")}
-          onClick={() => setOpenPanel((value) => (value === "zoom" ? null : "zoom"))}
-          className={`flex h-7 min-w-[42px] items-center justify-center rounded-full px-2 text-[12px] font-medium transition-colors ${
-            openPanel === "zoom"
-              ? "bg-background/95 text-foreground"
-              : "text-foreground/90 hover:bg-accent/85"
-          }`}
-        >
-          {zoomPercent}
-        </button>
-        <NavButton title={t("nav.zoomIn")} onClick={() => stepZoom("in")}>
-          <PlusIcon size={18} weight="regular" />
-        </NavButton>
-        <span className="mx-0.5 h-3.5 w-px bg-border/80" aria-hidden="true" />
-        <NavButton
-          title={modeLabel}
-          active={isHandMode}
+          title={t("nav.redo")}
+          disabled={isReadonly || !canRedo}
           onClick={() => {
-            editor.setCurrentTool(isHandMode ? "select" : "hand");
-            editor.focus();
+            actions.redo.onSelect("quick-actions");
+            requestCanvasSave();
           }}
         >
-          {isHandMode ? (
-            <HandIcon size={18} weight="regular" />
-          ) : (
-            <CursorIcon size={18} weight="regular" />
-          )}
+          <ArrowClockwiseIcon size={18} />
         </NavButton>
       </div>
+      {showNavigation && (
+        <div className="flex h-9 items-center gap-0.5 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-1.5">
+          <NavButton
+            title={openPanel === "minimap" ? t("nav.closeMap") : t("nav.openMap")}
+            active={openPanel === "minimap"}
+            onClick={() => {
+              setOpenPanel((value) => {
+                const next = value === "minimap" ? null : "minimap";
+                persistMinimapState(next === "minimap");
+                return next;
+              });
+            }}
+          >
+            <MapTrifoldIcon size={18} weight="regular" />
+          </NavButton>
+          <NavButton
+            title={t("backgroundTheme.trigger")}
+            active={openPanel === "theme"}
+            onClick={() => setOpenPanel((value) => (value === "theme" ? null : "theme"))}
+          >
+            <PaletteIcon size={18} weight="regular" />
+          </NavButton>
+          <span className="mx-0.5 h-3.5 w-px bg-border/80" aria-hidden="true" />
+          <NavButton title={t("nav.zoomOut")} onClick={() => stepZoom("out")}>
+            <MinusIcon size={18} weight="regular" />
+          </NavButton>
+          <button
+            type="button"
+            title={t("nav.zoomOptions")}
+            onClick={() => setOpenPanel((value) => (value === "zoom" ? null : "zoom"))}
+            className={`flex h-7 min-w-[42px] items-center justify-center rounded-full px-2 text-[12px] font-medium transition-colors ${
+              openPanel === "zoom"
+                ? "bg-background/95 text-foreground"
+                : "text-foreground/90 hover:bg-accent/85"
+            }`}
+          >
+            {zoomPercent}
+          </button>
+          <NavButton title={t("nav.zoomIn")} onClick={() => stepZoom("in")}>
+            <PlusIcon size={18} weight="regular" />
+          </NavButton>
+          <span className="mx-0.5 h-3.5 w-px bg-border/80" aria-hidden="true" />
+          <NavButton
+            title={modeLabel}
+            active={isHandMode}
+            onClick={() => {
+              editor.setCurrentTool(isHandMode ? "select" : "hand");
+              editor.focus();
+            }}
+          >
+            {isHandMode ? (
+              <HandIcon size={18} weight="regular" />
+            ) : (
+              <CursorIcon size={18} weight="regular" />
+            )}
+          </NavButton>
+        </div>
+      )}
     </div>
   );
 }

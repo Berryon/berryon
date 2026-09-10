@@ -120,6 +120,8 @@ export const canvas = {
   errors: canvasErrors,
   actionBar,
   nav: {
+    undo: "Undo",
+    redo: "Redo",
     closeMap: "Close map",
     openMap: "Open map",
     switchToSelect: "Switch to select mode",
