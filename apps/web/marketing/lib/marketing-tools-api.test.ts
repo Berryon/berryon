@@ -3,11 +3,24 @@ import test from "node:test";
 import {
   canReplaceMarketingToolReference,
   consumePendingMarketingGeneration,
+  estimateMarketingToolCredits,
   readStorage,
   removeStorage,
   storageKey,
   writeStorage,
 } from "./marketing-tools-api";
+
+test("marketing quotes use the same default dimensions as generation for GPT Image models", () => {
+  for (const modelId of ["gpt-image-2.5-flare", "gpt-image-2.5-sunburst"]) {
+    assert.equal(estimateMarketingToolCredits(undefined, { modelId, aspectRatio: "auto" }), 6);
+    assert.equal(estimateMarketingToolCredits(undefined, { modelId, aspectRatio: "1:1" }), 6);
+    assert.equal(estimateMarketingToolCredits(undefined, { modelId, aspectRatio: "4:5" }), 8);
+  }
+  assert.equal(
+    estimateMarketingToolCredits(undefined, { modelId: "gpt-image-2", aspectRatio: "auto" }),
+    8,
+  );
+});
 
 test("reference replacement is allowed only when no submission or task is in flight", () => {
   assert.equal(canReplaceMarketingToolReference(false, false), true);

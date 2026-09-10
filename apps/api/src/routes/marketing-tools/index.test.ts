@@ -14,11 +14,7 @@ import { aiImages, generationTasks, projects } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { createTestUser } from "../../test/setup";
-import {
-  createSucceededMarketingImage,
-  marketingUploadKey,
-  registerMarketingUpload,
-} from "./index.test-helpers";
+import { createSucceededMarketingImage, registerMarketingUpload } from "./index.test-helpers";
 
 let currentSessionUserId = `marketing-tool-test-user-${randomUUID()}`;
 
@@ -179,6 +175,7 @@ describe("marketing-tools route", () => {
         },
       },
       payload: {
+        model: "gpt-image-2.5-flare",
         referenceImages: [referenceImage],
       },
     });
@@ -390,7 +387,7 @@ describe("marketing-tools route", () => {
       },
       payload: {
         aspectRatio: "4:5",
-        model: "gpt-image-2",
+        model: "gpt-image-2.5-flare",
         referenceImages: [referenceImage],
       },
     });

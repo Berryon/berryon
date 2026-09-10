@@ -18,7 +18,7 @@ describe("internal marketing tool prompts", () => {
         validateMarketingToolReferenceImages(toolSlug, ["https://cdn.berryon.art/source.webp"]),
       ).toBeNull();
       expect(buildInternalMarketingToolPrompt({ toolSlug })).toMatchObject({
-        model: "gpt-image-2",
+        model: toolSlug === "photo-to-crayon" ? "gpt-image-2" : "gpt-image-2.5-flare",
         aspectRatio: "auto",
         promptSlug: toolSlug,
       });
@@ -39,7 +39,7 @@ describe("internal marketing tool prompts", () => {
       }),
     ).toMatchObject({
       aspectRatio: "1:1",
-      model: "gpt-image-2",
+      model: "gpt-image-2.5-flare",
       promptSlug: "clumsy-scribble-ms-paint-redraw",
     });
     expect(
@@ -58,7 +58,7 @@ describe("internal marketing tool prompts", () => {
       }),
     ).toMatchObject({
       aspectRatio: "4:5",
-      model: "gpt-image-2",
+      model: "gpt-image-2.5-flare",
       promptSlug: "photo-to-vintage-poster",
     });
   });
@@ -71,7 +71,7 @@ describe("internal marketing tool prompts", () => {
       }),
     ).toMatchObject({
       aspectRatio: "4:5",
-      model: "gpt-image-2",
+      model: "gpt-image-2.5-flare",
       promptSlug: "photo-to-risograph",
     });
     expect(
@@ -90,7 +90,7 @@ describe("internal marketing tool prompts", () => {
       }),
     ).toMatchObject({
       aspectRatio: "4:5",
-      model: "gpt-image-2",
+      model: "gpt-image-2.5-flare",
       promptSlug: "photo-to-cyanotype",
     });
     expect(
@@ -109,7 +109,7 @@ describe("internal marketing tool prompts", () => {
     ] as const) {
       expect(buildInternalMarketingToolPrompt({ promptSlug, toolSlug })).toMatchObject({
         aspectRatio: "4:5",
-        model: "gpt-image-2",
+        model: "gpt-image-2.5-flare",
         promptSlug,
       });
       expect(buildInternalMarketingToolPrompt({ promptSlug: "unknown", toolSlug })).toBeNull();

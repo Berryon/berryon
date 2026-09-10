@@ -3,6 +3,7 @@ import {
   type AIModel,
   type AspectRatio,
   getDefaultGptImage2Dimensions,
+  getImageModelConfig,
   quoteImageCredits,
 } from "@repo/shared";
 import type { MarketingPrompt } from "../data";
@@ -270,7 +271,7 @@ function normalizeAspectRatio(raw: unknown) {
 }
 
 function getMarketingToolDimensions(model: string, aspectRatio: AspectRatio) {
-  if (model !== "gpt-image-2" || aspectRatio === "auto") {
+  if (!getImageModelConfig(model as AIModel).supportsCustomDimensions || aspectRatio === "auto") {
     return {};
   }
 
