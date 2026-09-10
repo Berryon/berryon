@@ -101,7 +101,7 @@ describe("createMastraModel", () => {
       image_url: "https://img.berryon.art/project/final.webp",
     });
     expect(request.model).toBe("deepseek-flash");
-    expect(request.reasoning).toEqual({ effort: "low" });
+    expect(request.reasoning).toEqual({ effort: "low", summary: "detailed" });
     expect(request.store).toBe(false);
     expect(JSON.stringify(request)).not.toContain("base64");
   });
