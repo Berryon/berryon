@@ -144,6 +144,17 @@ describe("Agent chat message segments", () => {
         prompt,
         aspectRatio: "1:1",
       },
+      {
+        type: "action",
+        action: {
+          type: "generate_image",
+          toolCallId: "toolu_01",
+          label: "生成图片",
+          labelKey: "canvas.agent.tools.generateImage",
+          status: "success",
+          taskId,
+        },
+      },
     ]);
     for (const segment of messageRows[0].content) {
       expect(() => agentMessageSegmentSchema.parse(segment)).not.toThrow();
@@ -373,7 +384,9 @@ describe("Agent chat message segments", () => {
       type: "action",
       action: {
         type: "generate_image",
+        toolCallId: "toolu_01",
         label: "生成图片",
+        labelKey: "canvas.agent.tools.generateImage",
         status: "error",
         error: "generation queue unavailable",
       },
