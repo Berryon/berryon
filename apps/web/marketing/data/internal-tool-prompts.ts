@@ -105,6 +105,22 @@ const rawInternalToolPrompts = {
       featured: false,
     },
   ],
+  "ai-stipple-generator": [
+    {
+      slug: "photo-to-stipple",
+      title: "Ink stipple drawing",
+      description: "Turn one photo into classical ink stipple / pointillism on paper.",
+      mediaType: "image",
+      category: ["ad-creative"],
+      recommendedModel: "gpt-image-2",
+      compatibleModels: ["gpt-image-2"],
+      thumbnail: "/stipple/portrait-after.webp",
+      prompt: "",
+      suggestedParams: { aspectRatio: "4:5", outputs: 1 },
+      aspectRatio: "4 / 5",
+      featured: false,
+    },
+  ],
   "photo-to-anime": [
     {
       slug: "photo-to-anime-redraw",
@@ -160,6 +176,7 @@ const fixedStyleToolSlugs = new Set([
   "ai-vintage-poster-maker",
   "ai-risograph-generator",
   "ai-cyanotype-generator",
+  "ai-stipple-generator",
   "cut-paper-collage-maker",
   "photo-to-anime",
   "photo-to-comic",

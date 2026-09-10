@@ -1,6 +1,7 @@
 import type { MarketingLocale } from "../lib/i18n";
 import { getPhotoArtSections } from "./photo-art-tools";
 import { localizedCyanotypeSections } from "./tool-page-cyanotype-sections";
+import { localizedStippleSections } from "./tool-page-stipple-sections";
 
 type StandardSectionItem = {
   body: string;
@@ -673,5 +674,6 @@ export function getToolPageStandardSections(
   if (slug === "ai-vintage-poster-maker") return localizedVintagePosterSections[locale];
   if (slug === "ai-risograph-generator") return localizedRisographSections[locale];
   if (slug === "ai-cyanotype-generator") return localizedCyanotypeSections[locale];
+  if (slug === "ai-stipple-generator") return localizedStippleSections[locale];
   return enSections[slug] ?? defaultSections;
 }

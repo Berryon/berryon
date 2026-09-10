@@ -13,6 +13,7 @@ export const inlineMarketingToolSlugs = [
   "ai-vintage-poster-maker",
   "ai-risograph-generator",
   "ai-cyanotype-generator",
+  "ai-stipple-generator",
   "cut-paper-collage-maker",
 ] as const;
 
@@ -356,6 +357,51 @@ const rawToolPages = [
       description:
         "Upload a photo and generate a cyanotype photogram with Prussian blue, paper grain, and silhouette fidelity. Distinct from vintage posters and risograph inks.",
       canonicalPath: "/ai-cyanotype-generator",
+    },
+  },
+  {
+    slug: "ai-stipple-generator",
+    route: "/ai-stipple-generator",
+    title: "AI Stipple Generator",
+    description:
+      "Upload a photo and turn it into classical ink stipple / pointillism with black dots on paper and density as shading.",
+    heroMode: "reference-redraw",
+    primaryKeyword: "ai stipple generator",
+    requiresReferenceImage: true,
+    relatedTools: ["ai-cyanotype-generator", "ai-risograph-generator", "ai-vintage-poster-maker"],
+    promptPresetIds: ["photo-to-stipple"],
+    faqs: [
+      {
+        question: "How does the AI stipple generator work?",
+        answer:
+          "Upload a photo and generate one stipple / pointillism drawing before continuing in Berryon. The ink-dot direction is applied automatically.",
+      },
+      {
+        question: "How is stipple different from risograph, cyanotype, or a vintage poster?",
+        answer:
+          "A risograph uses fluorescent spot inks and misregistration. A cyanotype is Prussian-blue photogram. A vintage poster uses mid-century offset color. Stipple is classical ink dots on paper, with density as shading.",
+      },
+      {
+        question: "What photos work best for a stipple generator?",
+        answer:
+          "Use a clear photo with one strong subject and readable edges. Portrait close-ups, sneakers, cafe still lifes, city night lights, wildlife, and watches usually translate well.",
+      },
+      {
+        question: "Will the drawing keep the original subject?",
+        answer:
+          "The prompt asks the model to preserve the main subject and recognizable arrangement, but ink-dot density and paper grain can change photographic detail.",
+      },
+      {
+        question: "Do I need to write a stipple prompt?",
+        answer:
+          "No. Berryon applies the stipple direction automatically. Use only photos you own or have permission to edit.",
+      },
+    ],
+    seo: {
+      title: "AI Stipple Generator – Photo to Dot / Pointillism Art | Berryon",
+      description:
+        "Upload a photo and generate stipple / pointillism art with ink-dot shading. An AI stipple generator distinct from risograph, cyanotype, and vintage posters.",
+      canonicalPath: "/ai-stipple-generator",
     },
   },
   {

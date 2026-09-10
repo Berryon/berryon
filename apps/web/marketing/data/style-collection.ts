@@ -223,4 +223,17 @@ export const styleCollection = [
       ko: ["시아노타입", "레이스와 창가의 빛을 프러시안 블루 종이에 담아요."],
     },
   },
+  {
+    id: "stipple",
+    route: "/ai-stipple-generator",
+    beforeSrc: "/stipple/portrait-original.webp",
+    afterSrc: "/stipple/portrait-after.webp",
+    position: "50% 50%",
+    copy: {
+      en: ["Ink stipple", "A portrait rebuilt as classical dots on paper."],
+      "zh-CN": ["墨点点绘", "把人像特写，用点的疏密重新画在纸上。"],
+      ja: ["インク点描", "肖像を、紙の上の古典的な点で描き直す。"],
+      ko: ["잉크 점묘", "인물을 종이 위 고전적인 점으로 다시 그립니다."],
+    },
+  },
 ] as const;

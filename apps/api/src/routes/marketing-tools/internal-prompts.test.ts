@@ -101,6 +101,25 @@ describe("internal marketing tool prompts", () => {
     ).toBeNull();
   });
 
+  it("keeps the stipple direction server-owned", () => {
+    expect(
+      buildInternalMarketingToolPrompt({
+        promptSlug: "photo-to-stipple",
+        toolSlug: "ai-stipple-generator",
+      }),
+    ).toMatchObject({
+      aspectRatio: "4:5",
+      model: "gpt-image-2",
+      promptSlug: "photo-to-stipple",
+    });
+    expect(
+      buildInternalMarketingToolPrompt({
+        promptSlug: "unknown",
+        toolSlug: "ai-stipple-generator",
+      }),
+    ).toBeNull();
+  });
+
   it("keeps each cartoon style fixed and server-owned", () => {
     for (const [toolSlug, promptSlug] of [
       ["photo-to-anime", "photo-to-anime-redraw"],

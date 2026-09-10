@@ -58,6 +58,11 @@ export const publicRouteEntries = [
     module: "pages/public/ai-cyanotype-generator.tsx",
   },
   {
+    id: "ai-stipple-generator",
+    path: "ai-stipple-generator",
+    module: "pages/public/ai-stipple-generator.tsx",
+  },
+  {
     id: "ai-vintage-poster-maker",
     path: "ai-vintage-poster-maker",
     module: "pages/public/ai-vintage-poster-maker.tsx",

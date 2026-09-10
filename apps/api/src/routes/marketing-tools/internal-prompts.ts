@@ -4,6 +4,7 @@ const CLUMSY_SCRIBBLE_PROMPT_SLUG = "clumsy-scribble-ms-paint-redraw";
 const VINTAGE_POSTER_PROMPT_SLUG = "photo-to-vintage-poster";
 const RISOGRAPH_PROMPT_SLUG = "photo-to-risograph";
 const CYANOTYPE_PROMPT_SLUG = "photo-to-cyanotype";
+const STIPPLE_PROMPT_SLUG = "photo-to-stipple";
 const ANIME_PROMPT_SLUG = "photo-to-anime-redraw";
 const WESTERN_COMIC_PROMPT_SLUG = "photo-to-western-comic";
 const CLAYMATION_PROMPT_SLUG = "photo-to-claymation";
@@ -25,6 +26,9 @@ const risographPrompt =
 
 const cyanotypePrompt =
   "Transform the uploaded photo into a classic cyanotype photogram print. Preserve the main subject, recognizable arrangement, and silhouette fidelity. Rebuild the image as a 19th-century Prussian-blue blueprint on textured watercolor paper: deep blueprint wash, chemical mottling, paper grain, UV-print unevenness, and pale cream-white silhouettes. Avoid glossy 3D rendering, fluorescent risograph spot inks, mid-century vintage-poster offset color, fake UI chrome, serum or botanical bottle products, fake brand marks, and invented text.";
+
+const stipplePrompt =
+  "Transform the uploaded photo into classical hand-inked stipple / pointillism on paper. Preserve the main subject, recognizable arrangement, and important identity details. Rebuild the image as black or limited ink dots on warm uncoated paper, using dot density as shading: denser dots in shadows, sparse dots in lights, readable contours from accumulated points. Keep the source identity readable. Avoid fluorescent risograph spot inks and misregistration, Prussian-blue cyanotype photograms, mid-century vintage-poster offset color, clumsy scribble, cut-paper collage, claymation, glossy 3D rendering, serum or botanical bottle products, fake brand marks, invented text walls, and generic AI illustration.";
 
 const animePrompt =
   "Transform the uploaded photo into a polished contemporary anime illustration. Preserve the same person's recognizable identity, age, pose, expression, clothing, camera angle, composition, and environment. Use confident clean linework, nuanced cel shading, cinematic color, restrained background painting, and believable mature proportions. Make the result feel like a finished animated film frame. Do not use chibi or kawaii proportions, Western comic halftone, glossy 3D rendering, invented text, logos, watermarks, borders, or extra objects.";
@@ -92,6 +96,12 @@ const internalToolPrompts = {
     model: "gpt-image-2.5-flare",
     prompt: cyanotypePrompt,
     promptSlug: CYANOTYPE_PROMPT_SLUG,
+  },
+  "ai-stipple-generator": {
+    aspectRatio: "4:5",
+    model: "gpt-image-2",
+    prompt: stipplePrompt,
+    promptSlug: STIPPLE_PROMPT_SLUG,
   },
   "photo-to-anime": {
     aspectRatio: "4:5",

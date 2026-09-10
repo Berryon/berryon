@@ -262,6 +262,42 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
       description: "上传照片，用普鲁士蓝、纸纹和剪影层次生成蓝晒光影图，视觉语言不同于复古海报。",
     },
   },
+  "ai-stipple-generator": {
+    title: "AI 点绘生成器",
+    description:
+      "上传一张照片，把它转成纸面上的古典墨点点绘 / 点彩，用点的疏密塑造明暗并保留主体。",
+    primaryKeyword: "点绘生成器",
+    faqs: [
+      {
+        question: "AI 点绘生成器如何使用？",
+        answer:
+          "上传照片即可生成一版点绘 / 点彩效果，墨点方向会自动应用，满意后可继续在 Berryon 画布编辑。",
+      },
+      {
+        question: "点绘和孔版印刷、蓝晒、复古海报有什么不同？",
+        answer:
+          "孔版印刷使用荧光专色和套印错位。蓝晒是普鲁士蓝光影图。复古海报偏向中世纪胶印配色。点绘是纸上的古典墨点，用密度当明暗。",
+      },
+      {
+        question: "什么照片适合转成点绘效果？",
+        answer:
+          "主体明确、边缘易读的照片效果更稳定，例如人像特写、运动鞋、咖啡馆静物、城市夜灯、野生动物和腕表。",
+      },
+      {
+        question: "生成结果会保留原始主体吗？",
+        answer: "提示词会要求保留主体和可辨认的排列关系，但墨点密度和纸纹可能改变照片细节。",
+      },
+      {
+        question: "需要自己写点绘提示词吗？",
+        answer: "不需要。Berryon 会自动应用点绘方向。请只使用自己拥有或获准编辑的照片。",
+      },
+    ],
+    seo: {
+      title: "AI 点绘 / 点彩生成器 – 照片转点描风格 | Berryon",
+      description:
+        "上传照片，用墨点疏密生成点绘 / 点彩成片。这是 AI 点绘生成器，视觉语言不同于孔版印刷、蓝晒和复古海报。",
+    },
+  },
   "cut-paper-collage-maker": {
     title: "AI 极简解构拼贴生成器",
     description:
