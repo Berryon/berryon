@@ -138,6 +138,7 @@ export const jaComponentCopy = {
       generate: "画像を生成",
     },
     logoStyle: {
+      useExample: "例のブリーフを使う",
       style: "スタイル",
       brief: "ブランドブリーフ",
       placeholder:

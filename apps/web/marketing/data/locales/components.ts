@@ -137,6 +137,7 @@ export const componentCopy = {
         generate: "Generate image",
       },
       logoStyle: {
+        useExample: "Use example brief",
         style: "Style",
         brief: "Brand brief",
         placeholder:
@@ -393,6 +394,7 @@ export const componentCopy = {
         generate: "生成图片",
       },
       logoStyle: {
+        useExample: "使用示例描述",
         style: "风格",
         brief: "品牌 brief",
         placeholder:

@@ -224,54 +224,6 @@ const sections: Record<string, RawExampleSection> = {
       },
     ],
   },
-  "ai-logo-generator": {
-    eyebrow: { en: "LOGO DIRECTION EXAMPLES", "zh-CN": "Logo 方向示例" },
-    title: {
-      en: "Logo examples should be real marks, not ad layouts.",
-      "zh-CN": "Logo 示例应该是真正的标志方向，不是广告画面。",
-    },
-    body: {
-      en: "Start with a concrete brand brief, choose the logo type, then generate one mark or wordmark direction that can be rebuilt as vector artwork.",
-      "zh-CN": "先写清楚品牌 brief，再选择 Logo 类型，产出一版可以继续矢量重建的标志或字标方向。",
-    },
-    beforeLabel: { en: "BRIEF", "zh-CN": "Brief" },
-    afterLabel: { en: "DIRECTION", "zh-CN": "方向" },
-    examples: [
-      {
-        title: { en: "Modular geometric wordmark", "zh-CN": "模块几何字标" },
-        note: {
-          en: "A B2B mark should rely on repeatable geometry, spacing, and a readable wordmark instead of decorative mockups.",
-          "zh-CN": "B2B 标志要靠可复用几何、留白和清晰字标成立，而不是靠装饰性样机。",
-        },
-        beforeSrc: "/tool-examples/logo-modular-before.svg",
-        beforeAlt: "Modular geometric wordmark brief",
-        afterSrc: "/tool-examples/logo-modular-after.svg",
-        afterAlt: "Modular geometric wordmark logo direction",
-      },
-      {
-        title: { en: "Monoline constructed wordmark", "zh-CN": "单线构造字标" },
-        note: {
-          en: "Typography-led logos need custom stroke rhythm and clear letterforms, not a random font render.",
-          "zh-CN": "字体型 Logo 需要有定制笔画节奏和清晰字形，不能只是随机字体渲染。",
-        },
-        beforeSrc: "/tool-examples/logo-monoline-before.svg",
-        beforeAlt: "Monoline constructed wordmark brief",
-        afterSrc: "/tool-examples/logo-monoline-after.svg",
-        afterAlt: "Monoline constructed wordmark logo direction",
-      },
-      {
-        title: { en: "Storybook silhouette mark", "zh-CN": "故事剪影标志" },
-        note: {
-          en: "A symbolic logo should stay simple enough to survive favicon, packaging, and monochrome use.",
-          "zh-CN": "符号型 Logo 要足够简单，才能在 favicon、包装和单色场景里继续成立。",
-        },
-        beforeSrc: "/tool-examples/logo-storybook-before.svg",
-        beforeAlt: "Storybook silhouette logo brief",
-        afterSrc: "/tool-examples/logo-storybook-after.svg",
-        afterAlt: "Storybook silhouette logo direction",
-      },
-    ],
-  },
   "photo-to-cartoon": {
     eyebrow: { en: "PHOTO TO CARTOON EXAMPLES", "zh-CN": "照片转卡通示例" },
     title: {

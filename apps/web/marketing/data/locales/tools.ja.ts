@@ -92,7 +92,7 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
   "ai-logo-generator": {
     title: "AI ロゴジェネレーター",
     description:
-      "明確なブランドブリーフから最初のロゴ方向を生成し、Berryon キャンバスでバリエーションや書き出し準備を進めます。",
+      "彫刻的なイニシャル、遊び心ある文字、記憶に残るシンボル。GPT Image 2.5 と GPT Image 2 で8つの方向を探り、自分のブランドへ。",
     primaryKeyword: "AI ロゴジェネレーター",
     faqs: [
       {

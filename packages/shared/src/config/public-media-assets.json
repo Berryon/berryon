@@ -2508,5 +2508,133 @@
     "contentType": "image/webp",
     "width": 1454,
     "height": 1012
+  },
+  "/logo-generator/atelier-r-thumb.webp": {
+    "url": "https://img.berryon.art/marketing/seo/0babdc44ca3e983b/logo-generator/atelier-r-thumb.webp",
+    "sha256": "0babdc44ca3e983bb5a468ce5d9ff3bea76835c028c013f4b6575f008183ee9f",
+    "bytes": 4894,
+    "contentType": "image/webp",
+    "width": 400,
+    "height": 400
+  },
+  "/logo-generator/atelier-r.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b010fac662f20574/logo-generator/atelier-r.webp",
+    "sha256": "b010fac662f20574b857fa6339b72fcd3c0aaddd536f3cfb197e8370618817b0",
+    "bytes": 16660,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/logo-generator/common-ground-thumb.webp": {
+    "url": "https://img.berryon.art/marketing/seo/07a2228585f93fbc/logo-generator/common-ground-thumb.webp",
+    "sha256": "07a2228585f93fbc163725f57598e1544e4d8259e9ba000c4dd52e087479754e",
+    "bytes": 19144,
+    "contentType": "image/webp",
+    "width": 400,
+    "height": 400
+  },
+  "/logo-generator/common-ground.webp": {
+    "url": "https://img.berryon.art/marketing/seo/9ae3085e79e2e163/logo-generator/common-ground.webp",
+    "sha256": "9ae3085e79e2e163b19d7affa6debfe37e0a81875fd5cd499021d5502c879fb9",
+    "bytes": 66792,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/logo-generator/knot-thumb.webp": {
+    "url": "https://img.berryon.art/marketing/seo/a565c74b05b7cdfd/logo-generator/knot-thumb.webp",
+    "sha256": "a565c74b05b7cdfd62edf298b6995995d1b23d69abdf733abf31cb273582d733",
+    "bytes": 6306,
+    "contentType": "image/webp",
+    "width": 400,
+    "height": 400
+  },
+  "/logo-generator/knot.webp": {
+    "url": "https://img.berryon.art/marketing/seo/e48652fb323e6f2a/logo-generator/knot.webp",
+    "sha256": "e48652fb323e6f2a2205042385a99b71d80af3f03a7e55e2cc493ca06c57b707",
+    "bytes": 20942,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/logo-generator/loop-thumb.webp": {
+    "url": "https://img.berryon.art/marketing/seo/906213f4be51ddd1/logo-generator/loop-thumb.webp",
+    "sha256": "906213f4be51ddd100572aeb581f790a46e62dd9b8db7b3604918299a3a1faaf",
+    "bytes": 4942,
+    "contentType": "image/webp",
+    "width": 400,
+    "height": 400
+  },
+  "/logo-generator/loop.webp": {
+    "url": "https://img.berryon.art/marketing/seo/d24f2eadacf19243/logo-generator/loop.webp",
+    "sha256": "d24f2eadacf19243cfa1cfb83ae3fd7cb2f4ad7a211fd2279a1fece2f5c6e0eb",
+    "bytes": 16920,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/logo-generator/moss-moon-thumb.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5ad768cd0d354958/logo-generator/moss-moon-thumb.webp",
+    "sha256": "5ad768cd0d35495838ada85effd99e8fcddf6e54af108a81a46c9eb55dd84d7f",
+    "bytes": 8512,
+    "contentType": "image/webp",
+    "width": 400,
+    "height": 400
+  },
+  "/logo-generator/moss-moon.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5b5e9627b65a5e9b/logo-generator/moss-moon.webp",
+    "sha256": "5b5e9627b65a5e9b24058561359b39097431a7b52cead6a2bce4adacc4b8d3e7",
+    "bytes": 28438,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/logo-generator/porto-thumb.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5926745fc9cc7764/logo-generator/porto-thumb.webp",
+    "sha256": "5926745fc9cc77640689715933f2418c0b743062258afca43fe19c2ac0d87a4c",
+    "bytes": 3534,
+    "contentType": "image/webp",
+    "width": 400,
+    "height": 400
+  },
+  "/logo-generator/porto.webp": {
+    "url": "https://img.berryon.art/marketing/seo/98054244e76f8162/logo-generator/porto.webp",
+    "sha256": "98054244e76f81621e581cabe7769e68d2aa841bea970b61d24079b1ac2c0815",
+    "bytes": 12210,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/logo-generator/squish-thumb.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5e43477bc1bd2321/logo-generator/squish-thumb.webp",
+    "sha256": "5e43477bc1bd23211b3e31d838163bc7c4cf461a9b5cec2e054c3c33a335ebb5",
+    "bytes": 7992,
+    "contentType": "image/webp",
+    "width": 400,
+    "height": 400
+  },
+  "/logo-generator/squish.webp": {
+    "url": "https://img.berryon.art/marketing/seo/9ed5299b94284c38/logo-generator/squish.webp",
+    "sha256": "9ed5299b94284c38f2545f5e55d32ba8d35cdc9d2b538afafeb0bed5551e285e",
+    "bytes": 25896,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/logo-generator/tidal-thumb.webp": {
+    "url": "https://img.berryon.art/marketing/seo/0b4d27cde65579fc/logo-generator/tidal-thumb.webp",
+    "sha256": "0b4d27cde65579fcb918714225965e0b6e68cc16192b9b5e5ae381ae72edb758",
+    "bytes": 4502,
+    "contentType": "image/webp",
+    "width": 400,
+    "height": 400
+  },
+  "/logo-generator/tidal.webp": {
+    "url": "https://img.berryon.art/marketing/seo/451ffe8658dc5404/logo-generator/tidal.webp",
+    "sha256": "451ffe8658dc54045304bb3168fcc336aecb4321501851ef9e36b82a4e223fba",
+    "bytes": 15174,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
   }
 }

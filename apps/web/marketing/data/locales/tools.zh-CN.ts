@@ -86,7 +86,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
   "ai-logo-generator": {
     title: "AI Logo 生成器",
     description:
-      "从品牌 brief 和 Logo 类型出发，生成模块几何字标、单线字标、App 图标或剪影标志等真正的标志方向。",
+      "雕塑感字母、趣味字标、让人记住的符号。用 GPT Image 2.5 或 GPT Image 2 探索八种鲜明方向，再把它变成你的品牌。",
     primaryKeyword: "AI Logo 生成器",
     faqs: [
       {

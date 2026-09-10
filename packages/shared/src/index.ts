@@ -5,6 +5,13 @@ export * from "./config/brand-fonts";
 export * from "./config/credits";
 // Generation timeout windows (shared by API worker and web cancel UI)
 export * from "./config/generation-timeouts";
+export {
+  buildLogoGenerationPrompt,
+  DEFAULT_LOGO_STYLE_SLUG,
+  LOGO_MODELS,
+  LOGO_STYLE_DIRECTIONS,
+  type LogoStyleSlug,
+} from "./config/logo-generation";
 export * from "./config/model-pricing-map";
 export * from "./config/model-registry";
 // Model config

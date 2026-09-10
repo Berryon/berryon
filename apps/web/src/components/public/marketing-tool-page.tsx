@@ -22,6 +22,7 @@ import {
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
 import { createToolPageJsonLd } from "../../../marketing/lib/tool-page-json-ld";
 import { ImageComparisonSlider } from "./image-comparison-slider";
+import { LogoGeneratorExamples, LogoGeneratorHero } from "./logo-generator-showcase";
 import { StyleCollectionLink } from "./style-collection-link";
 import { ToolExampleSections } from "./tool-example-sections";
 import { RelatedTools, ToolPageFaq } from "./tool-page-footer";
@@ -33,9 +34,10 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
   if (!page) throw new Error(`Unknown marketing tool: ${toolSlug}`);
   const internalPrompts = getInternalToolPrompts(page.slug);
   let prompts = getPromptsBySlugs(page.promptPresetIds);
-  if (page.slug === "ai-logo-generator") prompts = getLogoStylePrompts();
+  if (page.slug === "ai-logo-generator") prompts = getLogoStylePrompts(locale);
   else if (internalPrompts.length) prompts = internalPrompts;
   const hasSeparateHero =
+    page.slug === "ai-logo-generator" ||
     photoArtSlugs.some((slug) => slug === page.slug) ||
     page.slug === "ai-character-sheet-generator" ||
     page.slug === "ai-vintage-poster-maker" ||
@@ -67,7 +69,11 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
           prompts={prompts}
           showHeader={!hasSeparateHero}
         />
-        <ToolExampleSections page={page} locale={locale} />
+        {page.slug === "ai-logo-generator" ? (
+          <LogoGeneratorExamples locale={locale} />
+        ) : (
+          <ToolExampleSections page={page} locale={locale} />
+        )}
         <ToolStandardSections page={page} locale={locale} />
         <ToolPageFaq page={page} locale={locale} />
         <RelatedTools page={page} locale={locale} />
@@ -84,6 +90,8 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
 
 function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingLocale }) {
   const copy = componentCopy[locale];
+  if (page.slug === "ai-logo-generator")
+    return <LogoGeneratorHero locale={locale} title={page.title} />;
   const buttonClass = "h-11 rounded-full border-0 px-5 py-0 font-medium text-sm";
   const primaryButtonClass = `${buttonClass} bg-primary text-primary-foreground hover:bg-black`;
   const secondaryButtonClass = `${buttonClass} bg-black/6 text-foreground hover:bg-black/10`;

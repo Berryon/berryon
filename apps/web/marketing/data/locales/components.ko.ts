@@ -138,6 +138,7 @@ export const koComponentCopy = {
       generate: "이미지 생성",
     },
     logoStyle: {
+      useExample: "예시 설명 사용",
       style: "스타일",
       brief: "브랜드 브리프",
       placeholder:

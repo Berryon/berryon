@@ -90,7 +90,7 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
   "ai-logo-generator": {
     title: "AI 로고 생성기",
     description:
-      "명확한 브랜드 브리프로 첫 로고 방향을 만들고 Berryon 캔버스에서 변형과 내보내기 준비를 이어가세요.",
+      "조각적인 이니셜, 유쾌한 글자, 기억에 남는 심볼. GPT Image 2.5와 GPT Image 2로 여덟 가지 방향을 탐색하고 나만의 브랜드로 만드세요.",
     primaryKeyword: "AI 로고 생성기",
     faqs: [
       {

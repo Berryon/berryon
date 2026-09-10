@@ -4,6 +4,7 @@ import {
   SparkleIcon,
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
+import type { AIModel } from "@repo/shared";
 import type { RefObject } from "react";
 import type { MarketingPrompt, MarketingToolPage } from "../../data";
 import { isFixedStyleMarketingTool } from "../../data/internal-tool-prompts";
@@ -37,6 +38,7 @@ type Props = {
   needsReferenceImage: boolean;
   onContinue: () => void;
   onOpenCanvas: () => void;
+  onModelChange?: (model: AIModel) => void;
   onPromptChange: (prompt: string) => void;
   onPromptSelectChange: (slug: string) => void;
   onReferenceFileChange: (file: File | null) => void;
@@ -78,6 +80,7 @@ export function MarketingToolComposer({
   needsReferenceImage,
   onContinue,
   onOpenCanvas,
+  onModelChange,
   onPromptChange,
   onPromptSelectChange,
   onReferenceFileChange,
@@ -115,7 +118,7 @@ export function MarketingToolComposer({
 
   return (
     <section
-      className={`mx-auto w-full max-w-352 scroll-mt-8 px-4 md:px-6 ${
+      className={`mx-auto w-full max-w-352 px-4 md:px-6 ${isLogoGenerator ? "scroll-mt-40 md:scroll-mt-28" : "scroll-mt-8"} ${
         showHeader ? "py-12 md:py-16" : "py-8 md:py-12"
       }`}
       data-hydrated={hydrated ? "true" : "false"}
@@ -138,7 +141,7 @@ export function MarketingToolComposer({
       ) : null}
 
       <div
-        className={`mx-auto rounded-[1.75rem] border border-border/75 bg-card/45 p-4 shadow-[0_28px_110px_rgba(0,0,0,0.28)] ${
+        className={`mx-auto rounded-[1.75rem] border border-border/75 bg-card/45 p-4 ${isLogoGenerator ? "shadow-sm" : "shadow-[0_28px_110px_rgba(0,0,0,0.28)]"} ${
           isClumsyScribble || isCharacterSheet ? "max-w-4xl" : "max-w-6xl"
         } ${showHeader ? "mt-10" : ""}`}
         data-testid="tool-workspace-preview"
@@ -190,7 +193,7 @@ export function MarketingToolComposer({
             data-testid="marketing-tool-composer"
           >
             <div
-              className="rounded-[1.35rem] bg-background/35 p-4"
+              className={`rounded-[1.35rem] bg-background/35 p-4 ${isLogoGenerator ? "hidden lg:block" : ""}`}
               data-testid="marketing-tool-reference-column"
             >
               <div>
@@ -232,6 +235,7 @@ export function MarketingToolComposer({
                     copy={copy}
                     locale={locale}
                     mode={isLogoGenerator ? "logo-style" : "prompt"}
+                    onModelChange={onModelChange}
                     onPromptChange={onPromptChange}
                     onPromptSelectChange={onPromptSelectChange}
                     pageSlug={page.slug}

@@ -131,7 +131,7 @@ const rawToolPages = [
     route: "/ai-logo-generator",
     title: "AI Logo Generator",
     description:
-      "Choose a real logo type, write a focused brand brief, and generate a mark or wordmark direction before vector cleanup and brand-system refinement.",
+      "Sculptural initials, playful lettering, a symbol you remember. Explore eight distinct directions with GPT Image 2.5 or GPT Image 2, then make one your own.",
     heroMode: "prompt-composer",
     primaryKeyword: "AI logo generator",
     relatedTools: ["photo-to-cartoon", "ai-image-upscaler", "ai-background-remover"],

@@ -1,4 +1,9 @@
-import type { AIModel, AspectRatio } from "@repo/shared";
+import {
+  type AIModel,
+  type AspectRatio,
+  buildLogoGenerationPrompt,
+  LOGO_MODELS,
+} from "@repo/shared";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
@@ -67,6 +72,7 @@ export function MarketingToolRunner({
   const [referenceImageError, setReferenceImageError] = useState<string | null>(null);
   const { data: sessionData, isPending: sessionPending, refetch } = useSession();
   const isLogoGenerator = page.slug === "ai-logo-generator";
+  const [logoModel, setLogoModel] = useState<AIModel>(LOGO_MODELS[0]);
   const isAutomaticWatermarkTool = page.slug === "ai-watermark-remover";
   const isFixedStyleTool = isFixedStyleMarketingTool(page.slug);
   const isInternalPromptTool = isAutomaticWatermarkTool || isFixedStyleTool;
@@ -95,7 +101,7 @@ export function MarketingToolRunner({
     hydrated,
     prompt,
     selectPrompt,
-    selectedPrompt,
+    selectedPrompt: baseSelectedPrompt,
     selectedPromptKey,
     selectedPromptSlug,
     setPrompt,
@@ -107,6 +113,10 @@ export function MarketingToolRunner({
     promptTextareaRef,
     runnerRef,
   });
+  const selectedPrompt = useMemo(() => {
+    if (!baseSelectedPrompt || !isLogoGenerator) return baseSelectedPrompt;
+    return { ...baseSelectedPrompt, recommendedModel: logoModel };
+  }, [baseSelectedPrompt, isLogoGenerator, logoModel]);
   const isSignedIn = Boolean(sessionData);
   const unresolvedPromptVariables = useMemo(
     () => (isLogoGenerator || isInternalPromptTool ? [] : extractPromptVariables(prompt)),
@@ -215,17 +225,12 @@ export function MarketingToolRunner({
     setError(null);
     setTask(null);
     try {
-      const generationPrompt = buildSelectedToolPrompt({
-        isLogoGenerator,
-        prompt: trimmedPrompt,
-        selectedPrompt,
-      });
       const referenceImageUrl = referenceImage?.file
         ? await uploadMarketingToolImage(referenceImage.file)
         : null;
       const data = await generateMarketingToolImage({
         toolSlug: page.slug,
-        prompt: isInternalPromptTool ? undefined : generationPrompt,
+        prompt: isInternalPromptTool ? undefined : trimmedPrompt,
         referenceImageUrl: referenceImageUrl ?? undefined,
         promptSlug: selectedPromptSlug,
         model: (selectedPrompt?.recommendedModel ?? "gpt-image-2.5-flare") as AIModel,
@@ -549,6 +554,7 @@ export function MarketingToolRunner({
         onOpenCanvas={() =>
           trackMarketingToolEvent("marketing_tool_open_canvas", { source: "secondary_cta" })
         }
+        onModelChange={isLogoGenerator ? setLogoModel : undefined}
         onPromptChange={setPrompt}
         onPromptSelectChange={handlePromptSelectChange}
         onReferenceFileChange={handleReferenceFileChange}
@@ -601,13 +607,8 @@ function buildSelectedToolPrompt({
   const trimmedPrompt = prompt.trim();
   if (!isLogoGenerator || !selectedPrompt?.prompt) return trimmedPrompt;
 
-  return `${selectedPrompt.prompt.trim()}
-
-Brand brief:
-${trimmedPrompt}
-
-Output requirements:
-- Deliver one logo concept only, not a layout board or advertising image.
-- Keep the design flat, scalable, and readable in monochrome.
-- Do not copy existing brands, stock marks, creator logos, or trademarked identities.`;
+  return (
+    buildLogoGenerationPrompt({ promptSlug: selectedPrompt.slug, userBrief: trimmedPrompt })
+      ?.prompt ?? trimmedPrompt
+  );
 }
