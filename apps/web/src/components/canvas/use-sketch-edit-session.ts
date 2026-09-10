@@ -61,7 +61,11 @@ export function useSketchEditSession(onEditingChange: (editing: boolean) => void
   useEffect(() => {
     if (!activeId) return;
     const releaseDeleteGuard = editor.sideEffects.registerBeforeDeleteHandler("shape", (shape) => {
-      if (shape.id === activeId) return false;
+      if (
+        shape.id === activeId ||
+        !editor.getShapeAncestors(shape).some((parent) => parent.id === activeId)
+      )
+        return false;
     });
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
