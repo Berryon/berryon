@@ -56,6 +56,7 @@ export function createDecomposedLayerShape(
   editor.createShape({
     id: layerShapeId,
     type: "image",
+    parentId: editor.getCurrentPageId(),
     x: layerX,
     y: layerY,
     props: { assetId, w: layerW, h: layerH },

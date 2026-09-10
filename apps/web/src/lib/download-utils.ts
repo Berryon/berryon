@@ -137,7 +137,7 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
   });
 }
 
-async function encodeImageBlob(blob: Blob, format: ImageExportFormat): Promise<Blob> {
+export async function encodeImageBlob(blob: Blob, format: ImageExportFormat): Promise<Blob> {
   const objectUrl = URL.createObjectURL(blob);
 
   try {

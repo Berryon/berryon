@@ -26,6 +26,10 @@ interface UseLayersListResult {
 function isSameItem(a: LayerItem, b: LayerItem): boolean {
   return (
     a.id === b.id &&
+    a.parentId === b.parentId &&
+    a.depth === b.depth &&
+    a.ancestorHidden === b.ancestorHidden &&
+    a.ancestorLocked === b.ancestorLocked &&
     a.type === b.type &&
     a.name === b.name &&
     a.thumbnailUrl === b.thumbnailUrl &&

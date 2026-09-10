@@ -23,7 +23,21 @@ test("persisted split context restores all layers exactly once after losing the 
   );
   const created: unknown[] = [];
   let saves = 0;
-  const editor = { getShape: (id: string) => shapes.get(id), select: () => {} };
+  const grouped: string[][] = [];
+  const editor = {
+    getShape: (id: string) => shapes.get(id),
+    select: () => {},
+    markHistoryStoppingPoint: () => {},
+    getCurrentPageId: () => "page:p",
+    getShapePageTransform: (shape: { x: number; y: number }) => ({
+      point: () => ({ x: shape.x, y: shape.y }),
+    }),
+    getCurrentToolId: () => "text",
+    getEditingShapeId: () => "shape:editing",
+    run: (fn: () => void) => fn(),
+    createShape: () => {},
+    reparentShapes: (ids: string[]) => grouped.push(ids),
+  };
   const module = {
     exports: {} as { finalizeDecomposeTask: (task: unknown, store: unknown) => void },
   };
@@ -34,6 +48,10 @@ test("persisted split context restores all layers exactly once after losing the 
   runInNewContext(code, {
     module,
     require: (name: string) => {
+      if (name.includes("generation-binding"))
+        return { sanitizeSerializableMeta: (meta: unknown) => meta };
+      if (name.endsWith("/i18n")) return { i18n: { t: (key: string) => key } };
+      if (name === "tldraw") return { createShapeId: () => "shape:group" };
       if (name.includes("use-agent-store"))
         return { useAgentStore: { getState: () => ({ editorRef: editor }) } };
       if (name.includes("canvas-events"))
@@ -71,6 +89,10 @@ test("persisted split context restores all layers exactly once after losing the 
   module.exports.finalizeDecomposeTask(task, store);
   assert.equal(created.length, 2);
   assert.equal(saves, 1);
+  assert.deepEqual(
+    grouped.map((ids) => Array.from(ids)),
+    [["shape:layer1", "shape:layer2"]],
+  );
   assert.equal(shapes.has(placeholder.id), false);
   assert.deepEqual(collectDecomposeRecovery([...shapes.values()]), []);
   assert.equal(

@@ -40,9 +40,11 @@ import {
   type TLDefaultSizeStyle,
   type TLGeoShapeGeoStyle,
   useEditor,
+  useValue,
 } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
 import { createSketchBoard } from "@/lib/sketch-board";
+import { activateCanvasTextTool } from "@/lib/canvas-layer-actions";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { type CanvasRailPanel, useCanvasRailStore } from "@/stores/use-canvas-rail-store";
@@ -163,7 +165,20 @@ export function CanvasRailToolbar() {
   const requestedPanel = useCanvasRailStore((state) => state.requestedPanel);
   const clearPanelRequest = useCanvasRailStore((state) => state.clearRequest);
   const [activePanel, setActivePanel] = useState<PanelKey>(null);
+  useEffect(() => {
+    if (activePanel && window.matchMedia("(max-width: 767px)").matches)
+      useAgentStore.getState().closePanel();
+  }, [activePanel]);
   const rootRef = useRef<HTMLDivElement | null>(null);
+
+  const editingTextId = useValue("rail editing text", () => {
+    const id = editor.getEditingShapeId();
+    const shape = id ? editor.getShape(id) : undefined;
+    return shape?.type === "text" ? shape.id : null;
+  }, [editor]);
+  useEffect(() => {
+    if (editingTextId) setActivePanel("layers");
+  }, [editingTextId]);
 
   const navItems = useMemo(
     () =>
@@ -188,7 +203,7 @@ export function CanvasRailToolbar() {
   }, [clearPanelRequest, requestedPanel]);
 
   useEffect(() => {
-    if (!activePanel || isHoverPanel(activePanel)) return;
+    if (!activePanel || activePanel === "layers" || isHoverPanel(activePanel)) return;
 
     const handlePointerDown = (event: PointerEvent) => {
       const root = rootRef.current;
@@ -224,7 +239,7 @@ export function CanvasRailToolbar() {
 
   const selectTextTool = () => {
     editor.setStyleForNextShapes(DefaultSizeStyle, getTextSizeForZoom(editor.getZoomLevel()));
-    editor.setCurrentTool("text");
+    activateCanvasTextTool(editor);
     dismissPanel();
   };
 
@@ -310,10 +325,10 @@ export function CanvasRailToolbar() {
 
   return (
     <>
-      <div className="pointer-events-none fixed inset-y-0 left-2 z-260 hidden items-center md:flex">
+      <div className="pointer-events-none fixed bottom-16 left-2 z-260 flex items-center md:inset-y-0 md:bottom-0">
         <div
           ref={rootRef}
-          className="pointer-events-auto flex items-center gap-4"
+          className="pointer-events-auto relative flex items-center gap-4"
           // Hover-type panels auto-dismiss when the pointer leaves the rail +
           // card area entirely. Click-type panels ignore this — they're
           // dismissed via the click-outside listener instead.
@@ -322,7 +337,7 @@ export function CanvasRailToolbar() {
           }}
         >
           <div className="flex w-auto flex-col items-center rounded-full border border-border/80 bg-popover/75 backdrop-blur-md p-2">
-            <div className="flex flex-col items-center gap-2">
+            <div className="flex items-center gap-2 md:flex-col">
               {navItems.map(({ key, label, icon: Icon, groupEnd }, index) => {
                 const hoverPanel = isHoverPanel(key);
                 return (
@@ -373,7 +388,9 @@ export function CanvasRailToolbar() {
           </div>
 
           {activePanel ? (
-            <div className="w-[332px] rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-3">
+            <div
+              className={`absolute bottom-16 left-0 w-[calc(100vw-16px)] max-w-[380px] md:w-[332px] rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-3 ${activePanel === "layers" ? "md:fixed md:bottom-auto md:top-24 md:left-[82px]" : "md:static"}`}
+            >
               {activePanel === "add" ? (
                 <>
                   <div className="mb-2.5 px-1 text-[13px] font-semibold text-foreground">
@@ -397,7 +414,7 @@ export function CanvasRailToolbar() {
                           DefaultSizeStyle,
                           getTextSizeForZoom(editor.getZoomLevel()),
                         );
-                        editor.setCurrentTool("text");
+                        activateCanvasTextTool(editor);
                         dismissPanel();
                       }}
                     />

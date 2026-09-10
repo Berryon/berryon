@@ -106,12 +106,12 @@ test("getLayerType: text shape returns text", () => {
   assert.equal(getLayerType({ type: "text" }), "text");
 });
 
-test("getLayerType: unsupported shape types return null", () => {
-  assert.equal(getLayerType({ type: "geo" }), null);
-  assert.equal(getLayerType({ type: "draw" }), null);
-  assert.equal(getLayerType({ type: "arrow" }), null);
-  assert.equal(getLayerType({ type: "note" }), null);
-  assert.equal(getLayerType({ type: "typography" }), null);
+test("getLayerType: other shape types remain visible", () => {
+  assert.equal(getLayerType({ type: "geo" }), "shape");
+  assert.equal(getLayerType({ type: "draw" }), "shape");
+  assert.equal(getLayerType({ type: "arrow" }), "shape");
+  assert.equal(getLayerType({ type: "note" }), "shape");
+  assert.equal(getLayerType({ type: "typography" }), "shape");
 });
 
 // ---------------------------------------------------------------------------
@@ -350,7 +350,7 @@ test("buildLayerItems: returns items in topmost-first order", () => {
   );
 });
 
-test("buildLayerItems: filters out unsupported shape types", () => {
+test("buildLayerItems: includes every shape type", () => {
   const imageAsset = makeImageAsset("asset:a", "https://cdn.example/a.png");
 
   const shapeImage = makeShape({
@@ -373,10 +373,10 @@ test("buildLayerItems: filters out unsupported shape types", () => {
   };
 
   const items = buildLayerItems(editor, mockT);
-  assert.equal(items.length, 2);
+  assert.equal(items.length, 4);
   assert.deepEqual(
     items.map((i) => i.id),
-    ["shape:txt", "shape:img"],
+    ["shape:txt", "shape:draw", "shape:img", "shape:geo"],
   );
 });
 
@@ -457,4 +457,29 @@ test("buildLayerItems: empty canvas returns empty array", () => {
     getAssets: () => [],
   };
   assert.deepEqual(buildLayerItems(editor, mockT), []);
+});
+
+test("groups precede descendants, retain sibling stacking and expose inherited visibility/locking", () => {
+  const g = {
+    ...makeShape({ id: "shape:g", type: "group", opacity: 0, isLocked: true }),
+    parentId: "page:p",
+  } as TLShape;
+  const a = { ...makeShape({ id: "shape:a", type: "image" }), parentId: g.id } as TLShape;
+  const b = { ...makeShape({ id: "shape:b", type: "text" }), parentId: g.id } as TLShape;
+  const outside = { ...makeShape({ id: "shape:c", type: "geo" }), parentId: "page:p" } as TLShape;
+  const rows = buildLayerItems(
+    { getCurrentPageShapesSorted: () => [g, a, b, outside], getAssets: () => [] },
+    mockT,
+  );
+  assert.deepEqual(
+    rows.map((s) => [s.id, s.depth]),
+    [
+      [outside.id, 0],
+      [g.id, 0],
+      [b.id, 1],
+      [a.id, 1],
+    ],
+  );
+  assert.equal(rows[2].ancestorHidden, true);
+  assert.equal(rows[2].ancestorLocked, true);
 });

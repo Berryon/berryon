@@ -5,6 +5,7 @@ import {
   UploadSimpleIcon,
   VideoCameraIcon,
 } from "@phosphor-icons/react";
+import { useLayoutEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   DefaultContextMenu,
@@ -25,6 +26,12 @@ import {
   useValue,
 } from "tldraw";
 import { i18n } from "@/i18n";
+import {
+  activateCanvasTextTool,
+  editableSiblings,
+  reorderLayers,
+  selectContextTarget,
+} from "@/lib/canvas-layer-actions";
 import {
   downloadFileWithFallback,
   exportImageAsFormatWithFallback,
@@ -51,11 +58,9 @@ interface ContextTarget {
 }
 
 function getContextTarget(editor: ReturnType<typeof useEditor>): ContextTarget {
-  const shapeAtPoint = editor.getShapeAtPoint(editor.inputs.currentPagePoint, {
-    hitInside: true,
-    margin: 0,
-  });
+  const shapeAtPoint = editor.getOnlySelectedShape();
 
+  if (editor.getSelectedShapeIds().length > 1) return { kind: "shape", shape: null };
   if (!shapeAtPoint) {
     return { kind: "canvas", shape: null };
   }
@@ -207,17 +212,20 @@ function LayerMenu() {
     [editor],
   );
 
-  const hasSelection = selectedShapeIds.length > 0;
+  const hasSelection = editableSiblings(editor, selectedShapeIds);
+  const inGroup =
+    editor.getShape(editor.getSelectedShapes()[0]?.parentId ?? editor.getCurrentPageId())?.type ===
+    "group";
 
   return (
     <TldrawUiMenuSubmenu id="berryon-layer" label={i18n.t("canvas:contextMenu.layer")} size="small">
       <TldrawUiMenuGroup id="berryon-layer-group">
         <TldrawUiMenuItem
           id="berryon-layer-front"
-          label={i18n.t("canvas:contextMenu.bringToFront")}
+          label={i18n.t(inGroup ? "canvas:layers.frontInGroup" : "canvas:contextMenu.bringToFront")}
           disabled={!hasSelection}
           onSelect={() => {
-            editor.bringToFront(selectedShapeIds);
+            reorderLayers(editor, "front", selectedShapeIds);
           }}
         />
         <TldrawUiMenuItem
@@ -225,7 +233,7 @@ function LayerMenu() {
           label={i18n.t("canvas:contextMenu.bringForward")}
           disabled={!hasSelection}
           onSelect={() => {
-            editor.bringForward(selectedShapeIds);
+            reorderLayers(editor, "forward", selectedShapeIds);
           }}
         />
         <TldrawUiMenuItem
@@ -233,15 +241,15 @@ function LayerMenu() {
           label={i18n.t("canvas:contextMenu.sendBackward")}
           disabled={!hasSelection}
           onSelect={() => {
-            editor.sendBackward(selectedShapeIds);
+            reorderLayers(editor, "backward", selectedShapeIds);
           }}
         />
         <TldrawUiMenuItem
           id="berryon-layer-back"
-          label={i18n.t("canvas:contextMenu.sendToBack")}
+          label={i18n.t(inGroup ? "canvas:layers.backInGroup" : "canvas:contextMenu.sendToBack")}
           disabled={!hasSelection}
           onSelect={() => {
-            editor.sendToBack(selectedShapeIds);
+            reorderLayers(editor, "back", selectedShapeIds);
           }}
         />
       </TldrawUiMenuGroup>
@@ -256,7 +264,13 @@ function BerryonContextMenuContent() {
     () => editor.getCurrentToolId() === "select",
     [editor],
   );
+  const [ready, setReady] = useState(false);
+  useLayoutEffect(() => {
+    selectContextTarget(editor);
+    setReady(true);
+  }, [editor]);
   const target = useValue("berryon-context-target", () => getContextTarget(editor), [editor]);
+  if (!ready) return null;
   if (!selectToolActive) return null;
 
   if (target.kind === "canvas") {
@@ -268,7 +282,7 @@ function BerryonContextMenuContent() {
             label={i18n.t("canvas:contextMenu.addText")}
             iconLeft={<TextTIcon />}
             onSelect={() => {
-              editor.setCurrentTool("text");
+              activateCanvasTextTool(editor);
             }}
           />
           <TldrawUiMenuItem

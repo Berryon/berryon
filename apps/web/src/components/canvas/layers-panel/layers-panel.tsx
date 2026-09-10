@@ -1,151 +1,268 @@
-/**
- * Layers panel — read-only list of canvas shapes in z-order. Click a row to
- * select the shape and pan the canvas to frame it. Selection on the canvas
- * highlights the matching row and scrolls it into view.
- *
- * The panel is rendered inside the rail-toolbar's existing card shell (Task 3
- * wires it in); this component renders only the panel contents (title + list
- * / empty state), not the outer popover chrome.
- */
-
-import { useCallback, useEffect, useRef } from "react";
+import {
+  DndContext,
+  type DragMoveEvent,
+  DragOverlay,
+  PointerSensor,
+  pointerWithin,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
+import { Button } from "@/components/ui/button";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import {
+  canMoveLayers,
+  editableSiblings,
+  moveLayers,
+  reorderLayers,
+  selectionRoots,
+  toggleLayerHidden,
+} from "@/lib/canvas-layer-actions";
 import { selectAndFocusCanvasShape } from "@/lib/canvas-shape-focus";
+import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { PanelHeader, PanelPlaceholder } from "../rail-panel-chrome";
+import { TextLayoutPanel } from "../text-layout-panel";
 import { LayerRow } from "./layer-row";
+import { LayerSelectionActions } from "./layer-selection-actions";
 import { useLayersList } from "./use-layers-list";
 
-interface LayersPanelProps {
-  onClose?: () => void;
-}
-
-export function LayersPanel({ onClose }: LayersPanelProps = {}) {
+export function LayersPanel({ onClose }: { onClose?: () => void } = {}) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const { items, selectedIds } = useLayersList();
-
-  // Stable registry of row DOM nodes for auto-scroll-into-view. A ref map,
-  // not state — registering a row must never trigger a re-render.
-  const rowElementsRef = useRef<Map<TLShapeId, HTMLDivElement>>(new Map());
-
-  // Cache per-id ref callbacks so each `LayerRow` keeps receiving the same
-  // function reference across renders. This is load-bearing: `React.memo` on
-  // `LayerRow` compares `rowRef` by identity, so a fresh closure per render
-  // would defeat the memoization.
-  const rowRefCallbacksRef = useRef<Map<TLShapeId, (el: HTMLDivElement | null) => void>>(new Map());
-
-  const getRegisterRow = useCallback((id: TLShapeId) => {
-    const cache = rowRefCallbacksRef.current;
-    const existing = cache.get(id);
-    if (existing) return existing;
-    const cb = (el: HTMLDivElement | null) => {
-      const map = rowElementsRef.current;
-      if (el) {
-        map.set(id, el);
-      } else {
-        map.delete(id);
-      }
-    };
-    cache.set(id, cb);
-    return cb;
-  }, []);
-
-  // Single-click selects the shape AND pans the canvas to frame it.
-  // Runs unconditionally — clicking the same row twice re-centers the
-  // viewport, which is the point of the gesture after the user has
-  // dragged the canvas away.
-  const handleSelectAndFocus = useCallback(
-    (id: TLShapeId) => {
-      selectAndFocusCanvasShape(editor, id);
-    },
-    [editor],
-  );
-
-  // Toggle shape.opacity between 0 (hidden) and 1 (visible). Read-modify-write
-  // from the authoritative editor state, not the panel's cached LayerItem, so
-  // we can't get out of sync with a stale value.
-  const handleToggleHidden = useCallback(
-    (id: TLShapeId) => {
-      const shape = editor.getShape(id);
-      if (!shape) return;
-      editor.updateShape({
-        id,
-        type: shape.type,
-        opacity: shape.opacity === 0 ? 1 : 0,
-      });
-    },
-    [editor],
-  );
-
-  const handleToggleLocked = useCallback(
-    (id: TLShapeId) => {
-      const shape = editor.getShape(id);
-      if (!shape) return;
-      editor.updateShape({
-        id,
-        type: shape.type,
-        isLocked: !shape.isLocked,
-      });
-    },
-    [editor],
-  );
-
-  // Primitive dep: the first selected id (or null). Using a string avoids
-  // re-running the effect for identity-only changes of the Set.
-  const firstSelectedId: TLShapeId | null = selectedIds.values().next().value ?? null;
-
-  // The only legitimate useEffect in this file: scroll the selected row into
-  // view whenever the first-selected id changes. Does not mirror state.
+  const [collapsed, setCollapsed] = useState<Set<TLShapeId>>(new Set());
+  const [drop, setDropPreview] = useState<{
+    id: TLShapeId;
+    zone: "above" | "inside" | "below";
+  } | null>(null);
+  const dropRef = useRef<typeof drop>(null);
+  const setDrop = (next: typeof drop) => {
+    dropRef.current = next;
+    setDropPreview(next);
+  };
+  const dragging = useRef<TLShapeId[]>([]);
+  const [dragName, setDragName] = useState("");
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const anchor = useRef<TLShapeId | null>(null);
+  const hover = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const first = selectedIds.values().next().value;
   useEffect(() => {
-    if (!firstSelectedId) return;
-    const el = rowElementsRef.current.get(firstSelectedId);
-    if (!el) return;
-    el.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [firstSelectedId]);
-
-  const isEmpty = items.length === 0;
-
+    if (!first) return;
+    const ancestors = editor.getShapeAncestors(first);
+    setCollapsed(
+      (previous) => new Set([...previous].filter((id) => !ancestors.some((s) => s.id === id))),
+    );
+    requestAnimationFrame(() =>
+      root.current
+        ?.querySelector(`[data-layer-id="${first}"]`)
+        ?.scrollIntoView({ block: "nearest" }),
+    );
+  }, [editor, first]);
+  useEffect(
+    () => () => {
+      if (hover.current) clearTimeout(hover.current);
+    },
+    [],
+  );
+  const visible = items.filter(
+    (item) => !editor.getShapeAncestors(item.id).some((s) => collapsed.has(s.id)),
+  );
+  const ids = [...selectedIds];
+  const canOrder = editableSiblings(editor, ids);
+  const resetDrag = () => {
+    dragging.current = [];
+    setDragName("");
+    setDrop(null);
+    if (hover.current) clearTimeout(hover.current);
+  };
+  const previewDrop = (event: DragMoveEvent) => {
+    const item = items.find((s) => s.id === event.over?.id);
+    if (!item || !event.over || !dragging.current.length) {
+      setDrop(null);
+      return;
+    }
+    const original = event.activatorEvent as PointerEvent;
+    const ratio = (original.clientY + event.delta.y - event.over.rect.top) / event.over.rect.height;
+    let zone: "above" | "inside" | "below" = ratio < 0.5 ? "above" : "below";
+    if (item.type === "group" && ratio > 0.25 && ratio < 0.75) zone = "inside";
+    const parent = zone === "inside" ? item.id : item.parentId;
+    if (dragging.current.includes(item.id) || !canMoveLayers(editor, dragging.current, parent)) {
+      setDrop(null);
+      return;
+    }
+    if (dropRef.current?.id === item.id && dropRef.current.zone === zone) return;
+    if (hover.current) clearTimeout(hover.current);
+    setDrop({ id: item.id, zone });
+    if (zone === "inside" && collapsed.has(item.id))
+      hover.current = setTimeout(
+        () =>
+          setCollapsed((prev) => {
+            const next = new Set(prev);
+            next.delete(item.id);
+            return next;
+          }),
+        600,
+      );
+  };
+  const finishDrop = () => {
+    const target = dropRef.current;
+    const item = items.find((s) => s.id === target?.id);
+    if (target && item) {
+      const siblings = editor
+        .getSortedChildIdsForParent(item.parentId)
+        .filter((id) => !dragging.current.includes(id));
+      let before: TLShapeId | undefined;
+      if (target.zone === "below") before = item.id;
+      if (target.zone === "above") before = siblings[siblings.indexOf(item.id) + 1];
+      moveLayers(
+        editor,
+        dragging.current,
+        target.zone === "inside" ? item.id : item.parentId,
+        before,
+      );
+    }
+    resetDrag();
+  };
   return (
-    <div
-      // Prevent macOS trackpad horizontal swipes from triggering browser
-      // history navigation when the user scrolls inside the panel. Matches the
-      // `overscroll-behavior: contain` + horizontal-wheel guard convention.
-      onWheel={(event) => {
-        if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
-          event.preventDefault();
-        }
+    <DndContext
+      sensors={sensors}
+      collisionDetection={pointerWithin}
+      onDragStart={(event) => {
+        const id = event.active.id as TLShapeId;
+        dragging.current = selectedIds.has(id) ? selectionRoots(editor, ids) : [id];
+        setDragName(items.find((s) => s.id === id)?.name ?? "");
       }}
-      style={{ overscrollBehavior: "contain" }}
-      className="flex max-h-[60vh] flex-col"
+      onDragMove={previewDrop}
+      onDragOver={previewDrop}
+      onDragEnd={finishDrop}
+      onDragCancel={resetDrag}
     >
-      {onClose ? (
-        <PanelHeader title={t("rail.layers")} onClose={onClose} />
-      ) : (
-        <div className="mb-2 px-1 text-[13px] font-semibold text-foreground">
-          {t("rail.layers")}
-        </div>
-      )}
-      {isEmpty ? (
-        <PanelPlaceholder
-          title={t("rail.placeholders.layers")}
-          description={t("rail.placeholders.layersDesc")}
-        />
-      ) : (
-        <div className="flex flex-col gap-0.5 overflow-y-auto">
-          {items.map((item) => (
-            <LayerRow
-              key={item.id}
-              item={item}
-              isActive={selectedIds.has(item.id)}
-              onSelect={handleSelectAndFocus}
-              onToggleHidden={handleToggleHidden}
-              onToggleLocked={handleToggleLocked}
-              rowRef={getRegisterRow(item.id)}
-            />
+      <div
+        ref={root}
+        className="flex max-h-[75vh] flex-col overscroll-contain"
+        onWheel={(e) => {
+          if (Math.abs(e.deltaX) > 0) e.preventDefault();
+          e.stopPropagation();
+        }}
+      >
+        <PanelHeader title={t("rail.layers")} onClose={onClose ?? (() => {})} />
+        {first && (
+          <div className="flex items-center justify-between gap-2 px-1 pb-2 text-xs text-muted-foreground">
+            <span className="truncate">
+              {editor
+                .getShapeAncestors(first)
+                .reverse()
+                .map((s) => items.find((item) => item.id === s.id)?.name)
+                .filter(Boolean)
+                .join(" / ") || t("layers.page")}
+            </span>
+            <button
+              type="button"
+              className="shrink-0"
+              onClick={() => selectAndFocusCanvasShape(editor, first)}
+            >
+              {t("layers.locate")}
+            </button>
+          </div>
+        )}
+        <div className="mb-2 flex flex-wrap gap-1">
+          {(["front", "forward", "backward", "back"] as const).map((action) => (
+            <Button
+              key={action}
+              variant="ghost"
+              size="sm"
+              disabled={!canOrder}
+              onClick={() => reorderLayers(editor, action)}
+            >
+              {t(`layers.${action}`)}
+            </Button>
           ))}
         </div>
-      )}
-    </div>
+        {items.length === 0 ? (
+          <PanelPlaceholder
+            title={t("rail.placeholders.layers")}
+            description={t("rail.placeholders.layersDesc")}
+          />
+        ) : (
+          <div
+            role="tree"
+            aria-label={t("rail.layers")}
+            aria-multiselectable
+            className="min-h-20 max-h-[36vh] overflow-y-auto overscroll-contain"
+          >
+            {visible.map((item) => (
+              <LayerRow
+                key={item.id}
+                item={item}
+                active={selectedIds.has(item.id)}
+                collapsed={collapsed.has(item.id)}
+                drop={drop?.id === item.id ? drop.zone : undefined}
+                onSelect={(e) => {
+                  let next = [item.id];
+                  if (e.metaKey || e.ctrlKey)
+                    next = selectedIds.has(item.id)
+                      ? ids.filter((id) => id !== item.id)
+                      : [...ids, item.id];
+                  else if (e.shiftKey && anchor.current) {
+                    const start = visible.findIndex((s) => s.id === anchor.current);
+                    const end = visible.findIndex((s) => s.id === item.id);
+                    if (start >= 0 && visible[start].parentId === item.parentId)
+                      next = visible
+                        .slice(Math.min(start, end), Math.max(start, end) + 1)
+                        .filter((s) => s.parentId === item.parentId)
+                        .map((s) => s.id);
+                  }
+                  anchor.current = item.id;
+                  editor.setSelectedShapes(selectionRoots(editor, next));
+                }}
+                onToggle={() =>
+                  setCollapsed((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(item.id)) next.delete(item.id);
+                    else next.add(item.id);
+                    return next;
+                  })
+                }
+                onHidden={() => toggleLayerHidden(editor, item.id)}
+                onLock={() => {
+                  const s = editor.getShape(item.id);
+                  if (!s || item.ancestorLocked) return;
+                  editor.markHistoryStoppingPoint();
+                  editor.run(
+                    () => editor.updateShape({ id: s.id, type: s.type, isLocked: !s.isLocked }),
+                    { ignoreShapeLock: true },
+                  );
+                  requestCanvasSave();
+                }}
+                onRename={(name) => {
+                  const s = editor.getShape(item.id);
+                  if (!s || editor.isShapeOrAncestorLocked(s)) return;
+                  editor.markHistoryStoppingPoint();
+                  editor.updateShape({
+                    id: s.id,
+                    type: s.type,
+                    meta: sanitizeSerializableMeta({ ...s.meta, name: name.trim() }),
+                  });
+                  requestCanvasSave();
+                }}
+              />
+            ))}
+          </div>
+        )}
+        <LayerSelectionActions />
+        <TextLayoutPanel />
+      </div>
+      <DragOverlay dropAnimation={null}>
+        {dragName ? (
+          <div className="pointer-events-none max-w-60 truncate rounded border border-border bg-popover px-3 py-2 text-sm text-foreground shadow-lg">
+            {dragName}
+            {dragging.current.length > 1 ? ` × ${dragging.current.length}` : ""}
+          </div>
+        ) : null}
+      </DragOverlay>
+    </DndContext>
   );
 }

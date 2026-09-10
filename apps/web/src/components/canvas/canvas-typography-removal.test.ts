@@ -10,7 +10,7 @@ function readCanvasSource(path: string) {
 test("canvas keeps native text but removes typography shape entry points", () => {
   const railSource = readCanvasSource("canvas-rail-toolbar.tsx");
 
-  assert.match(railSource, /editor\.setCurrentTool\("text"\)/);
+  assert.match(railSource, /activateCanvasTextTool\(editor\)/);
   assert.doesNotMatch(railSource, /createTypographyShapeAtViewportCenter/);
   assert.doesNotMatch(railSource, /rail\.copy\.typography/);
   assert.doesNotMatch(railSource, /rail\.shapeTools\.typography/);

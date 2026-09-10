@@ -9,15 +9,12 @@
 
 import { type DecomposedLayer, ERROR_CODES, type GenerationTaskSummary } from "@repo/shared";
 import { toast } from "sonner";
-import type { TLImageShape, TLShapeId } from "tldraw";
+import { createShapeId, type TLImageShape, type TLShapeId } from "tldraw";
 import { i18n } from "@/i18n";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placeNextToShape } from "@/lib/canvas-placement";
-import {
-  createDecomposedLayerShape,
-  pickTopSubjectLayer,
-  sortLayersForCreation,
-} from "@/lib/decompose-client";
+import { createDecomposedLayerShape, sortLayersForCreation } from "@/lib/decompose-client";
+import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { removePlaceholderShape } from "@/lib/image-assets";
 import { useAgentStore } from "./use-agent-store";
 
@@ -67,7 +64,7 @@ export function finalizeDecomposeTask(
   // we drop the placeholder and abandon finalization.
   const anchorShapeId = sourceShape ? ctx.sourceShapeId : ctx.placeholderShapeId;
   const anchorShape = sourceShape ?? editor.getShape(ctx.placeholderShapeId as TLShapeId);
-  if (!anchorShape || anchorShape.type !== "image") {
+  if (anchorShape?.type !== "image") {
     removePlaceholderShape(editor, ctx.placeholderShapeId);
     store.clearDecomposeContext(task.id);
     return;
@@ -100,11 +97,12 @@ export function finalizeDecomposeTask(
     | undefined;
   const pos =
     placeholder && placeholder.type === "image"
-      ? { x: placeholder.x, y: placeholder.y }
+      ? editor.getShapePageTransform(placeholder).point()
       : placeNextToShape(editor, anchorShapeId, { width: sourceW, height: sourceH });
 
   // Track the (layer -> shape id) mapping so we can select the top subject
   // after creation. Sync version did this; the migration dropped it.
+  editor.markHistoryStoppingPoint();
   const createdByLayer = new Map<DecomposedLayer, TLShapeId>();
   for (const layer of ordered) {
     const layerShapeId = createDecomposedLayerShape(
@@ -115,21 +113,54 @@ export function finalizeDecomposeTask(
       sourceH,
       ctx.sourceShapeId,
     );
+    const metadata = results.find(
+      (r) => r.layerMetadata?.layerIndex === layer.index,
+    )?.layerMetadata;
+    const created = editor.getShape(layerShapeId);
+    if (created && metadata?.name)
+      editor.updateShape({
+        id: layerShapeId,
+        type: created.type,
+        meta: sanitizeSerializableMeta({
+          ...created.meta,
+          name: metadata.name,
+          description: metadata.description,
+        }),
+      });
     createdByLayer.set(layer, layerShapeId);
   }
 
   removePlaceholderShape(editor, ctx.placeholderShapeId);
   store.clearDecomposeContext(task.id);
 
-  // Auto-select the top subject layer (highest-index subject, sits on top).
-  // No-op when there are no subjects (e.g. background-only result).
-  const topSubject = pickTopSubjectLayer(ordered);
-  if (topSubject) {
-    const topShapeId = createdByLayer.get(topSubject);
-    if (topShapeId) {
-      editor.select(topShapeId);
-    }
-  }
+  const createdIds = [...createdByLayer.values()];
+  if (createdIds.length > 1) {
+    const groupId = createShapeId();
+    // Results can arrive while a text/drawing tool is active. Native groupShapes
+    // only runs in the select tool; build the same native group in one transaction.
+    editor.run(() => {
+      editor.createShape({
+        id: groupId,
+        type: "group",
+        parentId: editor.getCurrentPageId(),
+        x: pos.x,
+        y: pos.y,
+        meta: sanitizeSerializableMeta({
+          name: i18n.t("canvas:layers.decomposedGroup"),
+          decompositionSourceId: ctx.sourceShapeId,
+          exportBounds: { x: 0, y: 0, w: sourceW, h: sourceH },
+        }),
+      });
+      editor.reparentShapes(createdIds, groupId);
+    });
+    if (editor.getCurrentToolId() === "select" && !editor.getEditingShapeId())
+      editor.select(groupId);
+  } else if (
+    createdIds.length &&
+    editor.getCurrentToolId() === "select" &&
+    !editor.getEditingShapeId()
+  )
+    editor.select(createdIds[0]);
 
   // Persist the new layer shapes so they survive a reload. Mirrors the call
   // in `generation-task-sync.tsx` after binding-driven placeholder updates.

@@ -1,4 +1,6 @@
 import { type Editor, getSnapshot, type TLAssetId, type TLUiComponents, Tldraw } from "tldraw";
+import { BerryonTextShapeUtil } from "@/lib/shapes/text/berryon-text-util";
+import { canvasLayerOverrides } from "./canvas-layer-overrides";
 import "tldraw/tldraw.css";
 import { type BrandBrief, type BrandContext, getBrandFont } from "@repo/shared";
 import {
@@ -15,6 +17,7 @@ import { toast } from "sonner";
 import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
 import type { BrandBindingStatus } from "@/lib/brand-brief";
 import { notifyCanvasSaved, notifyCanvasSaveError, onCanvasSaveRequest } from "@/lib/canvas-events";
+import { registerGroupDeleteProtection } from "@/lib/canvas-layer-actions";
 import { createCanvasSaveQueue, saveBeforeCanvasDeparture } from "@/lib/canvas-save-queue";
 import { handleExternalFiles } from "@/lib/canvas-upload-handler";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
@@ -156,6 +159,7 @@ const uiComponents: Partial<TLUiComponents> = {
 // Custom shape utils
 const customShapeUtils = [
   BerryonFrameShapeUtil,
+  BerryonTextShapeUtil,
   BerryonImageShapeUtil,
   BerryonVideoShapeUtil,
   ScriptShapeUtil,
@@ -287,6 +291,7 @@ export function TldrawCanvas({
       useAgentStore.getState().setEditor(editor);
       editor.user.updateUserPreferences(getDefaultCanvasUserPreferences(resolvedTheme));
       editor.focus();
+      const unsubscribeGroupProtection = registerGroupDeleteProtection(editor);
 
       const container = editor.getContainer();
       const focusOnCanvasInteraction = (event: Event) => {
@@ -383,6 +388,7 @@ export function TldrawCanvas({
         container.removeEventListener("wheel", focusOnCanvasInteraction, true);
         unsubscribeChanges();
         unsubscribeResize();
+        unsubscribeGroupProtection();
         useAgentStore.getState().setEditor(null);
       };
     },
@@ -483,6 +489,7 @@ export function TldrawCanvas({
       style={canvasBackgroundStyle}
     >
       <Tldraw
+        overrides={canvasLayerOverrides}
         assetUrls={canvasAssetUrls}
         shapeUtils={customShapeUtils}
         tools={customTools}

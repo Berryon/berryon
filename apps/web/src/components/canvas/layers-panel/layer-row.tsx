@@ -1,214 +1,155 @@
-/**
- * Presentational row for the layers panel. Pure — it receives stable props
- * from the panel and is wrapped in `React.memo` so unchanged rows skip
- * re-render when selection changes elsewhere.
- */
-
-import { EyeIcon, EyeSlashIcon, LockIcon, LockOpenIcon, PlayIcon } from "@phosphor-icons/react";
-import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
-import { memo } from "react";
-import type { TLShapeId } from "tldraw";
-import { CdnImage } from "@/components/common/cdn-image";
+import { useDraggable, useDroppable } from "@dnd-kit/core";
+import {
+  CaretDownIcon,
+  CaretRightIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  LockIcon,
+  LockOpenIcon,
+  StackIcon,
+} from "@phosphor-icons/react";
+import type { MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import type { LayerItem } from "./layer-item-utils";
 
-export interface LayerRowProps {
-  item: LayerItem;
-  isActive: boolean;
-  onSelect: (id: TLShapeId) => void;
-  onToggleHidden: (id: TLShapeId) => void;
-  onToggleLocked: (id: TLShapeId) => void;
-  rowRef: (el: HTMLDivElement | null) => void;
-}
-
-// `content-visibility: auto` lets off-screen rows skip paint work without
-// introducing virtualization. `contain-intrinsic-size` gives the browser a
-// layout hint so scrollbar math stays stable while rows are skipped.
-const ROW_STYLE = {
-  contentVisibility: "auto",
-  containIntrinsicSize: "48px auto",
-} as const;
-
-function LayerRowImpl({
+export function LayerRow({
   item,
-  isActive,
+  active,
+  collapsed,
   onSelect,
-  onToggleHidden,
-  onToggleLocked,
-  rowRef,
-}: LayerRowProps) {
-  // Two distinct states: hover is a light dwell indicator, active is the
-  // current canvas selection and gets heavier treatment — both a deeper bg
-  // and a left-side accent bar rendered as a pseudo-element inside the row.
-  const stateClass = isActive
-    ? "bg-accent/65 before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded-r-full before:bg-foreground"
-    : "hover:bg-accent/55";
-  // Hidden shapes dim only the name; thumbnail + icons stay at full contrast
-  // so users can still scan the list visually and tell which row is which.
-  const nameToneClass = item.isHidden ? "text-muted-foreground" : "text-foreground";
-  const nameWeightClass = isActive ? "font-medium" : "";
-
-  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      onSelect(item.id);
-    }
-  };
-
+  onToggle,
+  onHidden,
+  onLock,
+  onRename,
+  drop,
+}: {
+  item: LayerItem;
+  active: boolean;
+  collapsed: boolean;
+  drop?: "above" | "inside" | "below";
+  onSelect: (event: MouseEvent | React.KeyboardEvent) => void;
+  onToggle: () => void;
+  onHidden: () => void;
+  onLock: () => void;
+  onRename: (name: string) => void;
+}) {
+  const { t } = useTranslation("canvas");
+  const hidden = item.isHidden || item.ancestorHidden;
+  const locked = item.isLocked || item.ancestorLocked;
+  const drag = useDraggable({ id: item.id, disabled: locked });
+  const target = useDroppable({ id: item.id });
   return (
     <div
-      ref={rowRef}
-      // The row needs nested <button>s for the eye/lock toggles. Nesting
-      // real buttons is invalid HTML, so the row itself is a role=button div.
-      // biome-ignore lint/a11y/useSemanticElements: see comment above
-      role="button"
+      role="treeitem"
+      aria-selected={active}
+      aria-level={item.depth + 1}
+      aria-expanded={item.type === "group" ? !collapsed : undefined}
       tabIndex={0}
-      onClick={() => onSelect(item.id)}
-      onKeyDown={handleKeyDown}
-      title={item.name}
-      className={`group relative flex w-full cursor-default items-center gap-2 rounded-[8px] px-1.5 py-1 text-left transition-colors ${stateClass}`}
-      style={ROW_STYLE}
+      data-layer-id={item.id}
+      ref={(node) => {
+        drag.setNodeRef(node);
+        target.setNodeRef(node);
+      }}
+      onPointerDown={(event) => {
+        if ((event.target as Element).closest("button, input")) return;
+        event.stopPropagation();
+        drag.listeners?.onPointerDown?.(event);
+      }}
+      onClick={onSelect}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "F2") {
+          e.preventDefault();
+          const name = window.prompt(t("layers.rename"), item.name);
+          if (name !== null) onRename(name);
+        }
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect(e);
+        }
+        if ((e.key === "ArrowLeft" && !collapsed) || (e.key === "ArrowRight" && collapsed)) {
+          e.preventDefault();
+          onToggle();
+        }
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          const rows = Array.from(
+            e.currentTarget.parentElement!.querySelectorAll<HTMLElement>('[role="treeitem"]'),
+          );
+          rows[rows.indexOf(e.currentTarget) + (e.key === "ArrowDown" ? 1 : -1)]?.focus();
+        }
+      }}
+      className={`relative flex min-h-10 items-center gap-1 border-y text-[13px] ${active || drop === "inside" ? "bg-accent" : "hover:bg-accent/50"} ${drop === "above" ? "border-t-foreground" : "border-t-transparent"} ${drop === "below" ? "border-b-foreground" : "border-b-transparent"}`}
+      style={{ paddingLeft: 4 + item.depth * 14 }}
     >
-      <LayerThumbnail item={item} />
+      <button
+        type="button"
+        className="h-6 w-5 shrink-0"
+        aria-label={t(collapsed ? "layers.expand" : "layers.collapse")}
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggle();
+        }}
+        disabled={item.type !== "group"}
+      >
+        {item.type === "group" && (collapsed ? <CaretRightIcon /> : <CaretDownIcon />)}
+      </button>
+      {item.thumbnailUrl ? (
+        <OptimizedCdnImage
+          src={item.thumbnailUrl}
+          preset="tiny"
+          alt=""
+          draggable={false}
+          className="h-7 w-7 rounded object-cover"
+        />
+      ) : (
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center text-muted-foreground">
+          {item.type === "group" ? (
+            <StackIcon />
+          ) : (
+            { text: "T", image: "◇", video: "◇", shape: "◇" }[item.type]
+          )}
+        </span>
+      )}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: F2 on the tree row provides keyboard renaming */}
       <span
-        className={`min-w-0 flex-1 truncate text-[13px] leading-[18px] ${nameToneClass} ${nameWeightClass}`}
+        className={`min-w-0 flex-1 truncate ${hidden ? "text-muted-foreground" : "text-foreground"}`}
+        title={item.name}
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          const name = window.prompt(t("layers.rename"), item.name);
+          if (name !== null) onRename(name);
+        }}
       >
         {item.name}
       </span>
-      <LayerActions
-        id={item.id}
-        isHidden={item.isHidden}
-        isLocked={item.isLocked}
-        onToggleHidden={onToggleHidden}
-        onToggleLocked={onToggleLocked}
-      />
-    </div>
-  );
-}
-
-interface LayerActionsProps {
-  id: TLShapeId;
-  isHidden: boolean;
-  isLocked: boolean;
-  onToggleHidden: (id: TLShapeId) => void;
-  onToggleLocked: (id: TLShapeId) => void;
-}
-
-function LayerActions({
-  id,
-  isHidden,
-  isLocked,
-  onToggleHidden,
-  onToggleLocked,
-}: LayerActionsProps) {
-  // Active state shows permanently; inactive state only appears on row hover.
-  // `group-hover` is driven by the row wrapper's `group` class.
-  const hiddenVisibility = isHidden ? "opacity-100" : "opacity-0 group-hover:opacity-100";
-  const lockedVisibility = isLocked ? "opacity-100" : "opacity-0 group-hover:opacity-100";
-
-  return (
-    <div className="flex shrink-0 items-center gap-0.5">
-      <IconButton
-        label={isHidden ? "Show" : "Hide"}
-        visibility={hiddenVisibility}
-        onClick={(event) => {
-          event.stopPropagation();
-          onToggleHidden(id);
+      <button
+        type="button"
+        className="h-8 w-7 shrink-0 text-muted-foreground"
+        disabled={item.ancestorLocked || item.ancestorHidden}
+        title={t(item.ancestorHidden ? "layers.hiddenByGroup" : "layers.visibility")}
+        aria-label={t(hidden ? "layers.show" : "layers.hide")}
+        onClick={(e) => {
+          e.stopPropagation();
+          onHidden();
         }}
       >
-        {isHidden ? (
-          <EyeSlashIcon className="h-3.5 w-3.5" weight="regular" />
-        ) : (
-          <EyeIcon className="h-3.5 w-3.5" weight="regular" />
-        )}
-      </IconButton>
-      <IconButton
-        label={isLocked ? "Unlock" : "Lock"}
-        visibility={lockedVisibility}
-        onClick={(event) => {
-          event.stopPropagation();
-          onToggleLocked(id);
+        {hidden ? <EyeSlashIcon /> : <EyeIcon />}
+      </button>
+      <button
+        type="button"
+        className="h-8 w-7 shrink-0 text-muted-foreground"
+        disabled={item.ancestorLocked}
+        title={t(item.ancestorLocked ? "layers.lockedByGroup" : "layers.lock")}
+        aria-label={t(locked ? "layers.unlock" : "layers.lock")}
+        onClick={(e) => {
+          e.stopPropagation();
+          onLock();
         }}
       >
-        {isLocked ? (
-          <LockIcon className="h-3.5 w-3.5" weight="regular" />
-        ) : (
-          <LockOpenIcon className="h-3.5 w-3.5" weight="regular" />
-        )}
-      </IconButton>
+        {locked ? <LockIcon /> : <LockOpenIcon />}
+      </button>
     </div>
   );
 }
-
-interface IconButtonProps {
-  label: string;
-  visibility: string;
-  onClick: (event: ReactMouseEvent<HTMLButtonElement>) => void;
-  children: React.ReactNode;
-}
-
-function IconButton({ label, visibility, onClick, children }: IconButtonProps) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onPointerDown={(event) => event.stopPropagation()}
-      onClick={onClick}
-      className={`flex h-6 w-6 items-center justify-center rounded-[6px] text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring ${visibility}`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function LayerThumbnail({ item }: { item: LayerItem }) {
-  const frameClass =
-    "relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-border/70 bg-muted/40";
-
-  if (item.type === "text") {
-    return (
-      <div className={frameClass}>
-        <span className="text-[14px] font-semibold leading-none text-muted-foreground">T</span>
-      </div>
-    );
-  }
-
-  const hasThumb = item.thumbnailUrl !== null;
-
-  return (
-    <div className={frameClass}>
-      {hasThumb ? (
-        item.type === "video" ? (
-          <CdnImage
-            src={item.thumbnailUrl ?? undefined}
-            alt=""
-            className="h-full w-full object-cover"
-            draggable={false}
-          />
-        ) : (
-          <OptimizedCdnImage
-            src={item.thumbnailUrl ?? undefined}
-            preset="tiny"
-            alt=""
-            className="h-full w-full object-cover"
-            draggable={false}
-            loading="lazy"
-            decoding="async"
-          />
-        )
-      ) : (
-        <span className="text-[10px] font-medium leading-none text-muted-foreground">
-          {item.type === "video" ? "VIDEO" : "IMG"}
-        </span>
-      )}
-      {item.type === "video" ? (
-        <span className="pointer-events-none absolute bottom-0.5 right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-background/85 text-foreground">
-          <PlayIcon weight="fill" className="h-2 w-2" />
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
-export const LayerRow = memo(LayerRowImpl);

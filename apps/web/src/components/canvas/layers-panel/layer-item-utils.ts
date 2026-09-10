@@ -11,12 +11,16 @@ import type { Editor, TLAsset, TLAssetId, TLImageShape, TLShape, TLVideoShape } 
 import { buildCdnVideoPosterUrl } from "@/lib/cdn-transform";
 import type { ImageMeta } from "@/lib/image-assets";
 
-/** Shape types the layers panel surfaces. Everything else is filtered out. */
-export type LayerType = "image" | "video" | "text";
+/** Every canvas shape participates in the same stacking tree. */
+export type LayerType = "image" | "video" | "text" | "group" | "shape";
 
 /** Normalized row data rendered by the panel. */
 export interface LayerItem {
   id: TLShape["id"];
+  parentId: TLShape["parentId"];
+  depth: number;
+  ancestorHidden: boolean;
+  ancestorLocked: boolean;
   type: LayerType;
   /** Non-empty after fallback. Always safe to render. */
   name: string;
@@ -46,14 +50,15 @@ interface RichTextNode {
 }
 
 /**
- * Detect which `LayerType` a shape belongs to, or null if it's not one we list.
+ * Detect the row presentation, retaining other canvas objects as generic shapes.
  * Driven purely by `shape.type`; no prop inspection required.
  */
-export function getLayerType(shape: Pick<TLShape, "type">): LayerType | null {
+export function getLayerType(shape: Pick<TLShape, "type">): LayerType {
   if (shape.type === "image") return "image";
   if (shape.type === "video") return "video";
   if (shape.type === "text") return "text";
-  return null;
+  if (shape.type === "group") return "group";
+  return "shape";
 }
 
 /**
@@ -81,7 +86,7 @@ export function getLayerThumbnailUrl(
   type: LayerType,
   assets: Map<TLAssetId, TLAsset>,
 ): string | null {
-  if (type === "text") return null;
+  if (type !== "image" && type !== "video") return null;
 
   const assetId = (shape as TLImageShape | TLVideoShape).props.assetId;
   if (!assetId) return null;
@@ -152,6 +157,9 @@ function normalizeDisplayName(raw: string): string {
 export function getLayerDisplayName(shape: TLShape, type: LayerType, t: TFunction): string {
   let raw = "";
 
+  if (typeof shape.meta?.name === "string" && shape.meta.name.trim()) {
+    return normalizeDisplayName(shape.meta.name);
+  }
   if (type === "image" || type === "video") {
     const meta = (shape.meta ?? {}) as ImageMeta;
     raw = typeof meta.name === "string" ? meta.name : "";
@@ -181,23 +189,33 @@ export function buildLayerItems(
   const shapes = editor.getCurrentPageShapesSorted();
   const assets = buildAssetMap(editor.getAssets());
 
-  const items: LayerItem[] = [];
-  // `getCurrentPageShapesSorted` is bottom-to-top; walk it in reverse so the
-  // topmost shape on the canvas appears at index 0 (Figma/PS convention).
-  for (let i = shapes.length - 1; i >= 0; i--) {
-    const shape = shapes[i];
-    const type = getLayerType(shape);
-    if (!type) continue;
-
-    items.push({
-      id: shape.id,
-      type,
-      name: getLayerDisplayName(shape, type, t),
-      thumbnailUrl: getLayerThumbnailUrl(shape, type, assets),
-      isHidden: shape.opacity === 0,
-      isLocked: shape.isLocked === true,
-    });
+  const children = new Map<string | undefined, TLShape[]>();
+  const byId = new Map(shapes.map((shape) => [shape.id, shape]));
+  for (const shape of shapes) {
+    const parent = byId.has(shape.parentId as TLShape["id"]) ? shape.parentId : undefined;
+    const siblings = children.get(parent) ?? [];
+    siblings.push(shape);
+    children.set(parent, siblings);
   }
-
+  const items: LayerItem[] = [];
+  function visit(parent: string | undefined, depth: number, hidden: boolean, locked: boolean) {
+    for (const shape of [...(children.get(parent) ?? [])].reverse()) {
+      const type = getLayerType(shape);
+      items.push({
+        id: shape.id,
+        parentId: shape.parentId,
+        depth,
+        ancestorHidden: hidden,
+        ancestorLocked: locked,
+        type,
+        name: getLayerDisplayName(shape, type, t),
+        thumbnailUrl: getLayerThumbnailUrl(shape, type, assets),
+        isHidden: shape.opacity === 0,
+        isLocked: shape.isLocked === true,
+      });
+      visit(shape.id, depth + 1, hidden || shape.opacity === 0, locked || shape.isLocked);
+    }
+  }
+  visit(undefined, 0, false, false);
   return items;
 }
