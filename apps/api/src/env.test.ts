@@ -3,7 +3,47 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 describe("agent model environment", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.restoreAllMocks();
     vi.resetModules();
+  });
+
+  it("parses and normalizes the optional CSV origin allowlist", async () => {
+    vi.stubEnv(
+      "ALLOWED_ORIGINS",
+      " https://BERRYON.art:443/, https://berryon.ai,https://berryon.art ",
+    );
+    vi.resetModules();
+    const { env } = await import("./env");
+    expect(env.ALLOWED_ORIGINS).toEqual(["https://berryon.art", "https://berryon.ai"]);
+  });
+
+  it("leaves the allowlist absent for backwards compatibility", async () => {
+    vi.stubEnv("ALLOWED_ORIGINS", undefined);
+    vi.resetModules();
+    expect((await import("./env")).env.ALLOWED_ORIGINS).toBeUndefined();
+  });
+
+  it.each([
+    "",
+    " ",
+    ",",
+    "https://berryon.art,",
+    "berryon.art",
+    "*",
+    "https://*.berryon.art",
+    "https://berryon.art/path",
+    "https://berryon.art/?",
+    "https://berryon.art/#",
+    "https://user:pass@berryon.art",
+    "ftp://berryon.art",
+    "null",
+    "https://berryon.art/../",
+    "https://berryon.\nart",
+  ])("rejects invalid ALLOWED_ORIGINS at startup: %j", async (value) => {
+    vi.stubEnv("ALLOWED_ORIGINS", value);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.resetModules();
+    await expect(import("./env")).rejects.toThrow("Invalid environment variables");
   });
 
   it("keeps absent boolean flags false after parsing defaults", async () => {

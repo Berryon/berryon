@@ -6,6 +6,7 @@ import { Resend } from "resend";
 import { authAdminUserIds } from "./auth-admin-ids";
 import { db } from "./db";
 import { env } from "./env";
+import { getAllowedOrigins } from "./lib/allowed-origins";
 import { getRegistrationEmailBlockReason, REGISTRATION_EMAIL_DOMAIN_ERROR } from "./lib/email-risk";
 
 /**
@@ -116,14 +117,13 @@ export const auth = betterAuth({
   session: { expiresIn: 60 * 60 * 24 * 7 },
   trustedOrigins:
     env.NODE_ENV === "production"
-      ? [env.FRONTEND_URL, env.MARKETING_URL]
+      ? getAllowedOrigins(env)
       : [
           // Portless domains (*.localhost) — covers all worktree subdomains
           "https://*.localhost",
           "http://*.localhost",
           // Traditional localhost with any port
-          env.FRONTEND_URL,
-          env.MARKETING_URL,
+          ...getAllowedOrigins(env),
         ],
   databaseHooks: {
     user: {

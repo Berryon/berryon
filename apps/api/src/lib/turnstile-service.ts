@@ -16,6 +16,9 @@ type TurnstileSiteverifyResponse = {
 };
 
 function getExpectedHostnames(): Set<string> {
+  if (env.ALLOWED_ORIGINS) {
+    return new Set(env.ALLOWED_ORIGINS.map((origin) => new URL(origin).hostname));
+  }
   const hostnames = new Set(
     (env.TURNSTILE_EXPECTED_HOSTNAME ?? "")
       .split(",")

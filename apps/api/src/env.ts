@@ -13,6 +13,7 @@
  */
 
 import { z } from "zod";
+import { allowedOriginsEnv } from "./lib/allowed-origins";
 
 const optionalUrlEnv = z.preprocess(
   (value) => (value === "" ? undefined : value),
@@ -31,6 +32,7 @@ const envSchema = z
     BETTER_AUTH_URL: z.string().url(),
     FRONTEND_URL: z.string().url().default("http://localhost:5173"),
     MARKETING_URL: z.string().url().default("https://berryon.art"),
+    ALLOWED_ORIGINS: allowedOriginsEnv,
     PORT: z.coerce.number().default(3000),
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
     // OAuth providers (optional in development, required in production)

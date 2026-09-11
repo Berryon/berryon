@@ -11,6 +11,7 @@ function restoreEnv(): void {
   process.env = { ...originalEnv, NODE_ENV: "test" };
   process.env.TURNSTILE_SECRET_KEY = undefined;
   process.env.TURNSTILE_EXPECTED_HOSTNAME = undefined;
+  delete process.env.ALLOWED_ORIGINS;
 }
 
 function siteverifyResponse(body: object, ok = true) {
@@ -21,6 +22,30 @@ function siteverifyResponse(body: object, ok = true) {
 }
 
 describe("verifyTurnstileToken", () => {
+  it.each([
+    ["berryon.art", true],
+    ["berryon.ai", true],
+    ["BERRYON.AI", true],
+    ["legacy.example", false],
+    ["marketing.example", false],
+    ["override.example", false],
+    ["berryon.ai.attacker.example", false],
+  ])("checks %s against explicit origins (allowed: %s)", async (hostname, success) => {
+    process.env.ALLOWED_ORIGINS = "https://berryon.art, https://berryon.ai";
+    process.env.FRONTEND_URL = "https://legacy.example";
+    process.env.MARKETING_URL = "https://marketing.example";
+    process.env.TURNSTILE_EXPECTED_HOSTNAME = "override.example";
+    process.env.TURNSTILE_SECRET_KEY = "secret-key";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(siteverifyResponse({ success: true, hostname })),
+    );
+    const { verifyTurnstileToken } = await importService();
+    const result = await verifyTurnstileToken({ token: "token" });
+    expect(result.success).toBe(success);
+    if (!success) expect(result.reason).toBe("hostname_mismatch");
+  });
+
   beforeEach(() => {
     restoreEnv();
     vi.unstubAllGlobals();

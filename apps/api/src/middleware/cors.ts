@@ -1,15 +1,18 @@
 import { cors } from "hono/cors";
+import { getAllowedOrigins } from "../lib/allowed-origins";
 
 export function createCorsMiddleware(config: {
   NODE_ENV: string;
   FRONTEND_URL: string;
   MARKETING_URL?: string;
+  ALLOWED_ORIGINS?: string[];
 }) {
+  const allowedOrigins = getAllowedOrigins(config);
   return cors({
     credentials: true,
     origin: (origin) => {
       if (config.NODE_ENV === "production") {
-        return [config.FRONTEND_URL, config.MARKETING_URL].includes(origin) ? origin : null;
+        return allowedOrigins.includes(origin) ? origin : null;
       }
       try {
         const url = new URL(origin);

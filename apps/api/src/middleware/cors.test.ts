@@ -3,6 +3,44 @@ import { describe, expect, it } from "vitest";
 import { createCorsMiddleware } from "./cors";
 
 describe("credentialed CORS origins", () => {
+  it("uses the explicit list without trusting legacy origins or lookalikes", async () => {
+    const app = new Hono()
+      .use(
+        "*",
+        createCorsMiddleware({
+          NODE_ENV: "production",
+          FRONTEND_URL: "https://legacy.example",
+          MARKETING_URL: "https://marketing.example",
+          ALLOWED_ORIGINS: ["https://berryon.art", "https://berryon.ai"],
+        }),
+      )
+      .get("/", (c) => c.text("ok"));
+    for (const origin of [
+      "https://berryon.art",
+      "https://berryon.ai",
+      "https://legacy.example",
+      "https://marketing.example",
+      "https://berryon.ai.attacker.example",
+      "https://berryon.ai:8443",
+      "http://berryon.ai",
+      "https://berryon.ai/path",
+      "https://berryon.ai@attacker.example",
+      "null",
+    ]) {
+      for (const method of ["GET", "OPTIONS"]) {
+        const response = await app.request("/", {
+          method,
+          headers: { Origin: origin, "Access-Control-Request-Method": "POST" },
+        });
+        const allowed = ["https://berryon.art", "https://berryon.ai"].includes(origin);
+        expect(response.headers.get("access-control-allow-origin"), origin).toBe(
+          allowed ? origin : null,
+        );
+        if (allowed) expect(response.headers.get("access-control-allow-credentials")).toBe("true");
+      }
+    }
+  });
+
   for (const NODE_ENV of ["production", "development"]) {
     it(`enforces the ${NODE_ENV} origin boundary`, async () => {
       const app = new Hono()

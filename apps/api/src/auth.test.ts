@@ -8,6 +8,45 @@ afterEach(() => {
   vi.resetModules();
 });
 
+describe("auth trusted origins", () => {
+  it.each(["production", "development"] as const)(
+    "uses the CSV list in %s without changing baseURL",
+    async (mode) => {
+      vi.stubEnv("NODE_ENV", mode);
+      vi.stubEnv("ALLOWED_ORIGINS", "https://berryon.art, https://berryon.ai");
+      vi.stubEnv("FRONTEND_URL", "https://legacy.example");
+      vi.stubEnv("MARKETING_URL", "https://marketing.example");
+      vi.stubEnv("BETTER_AUTH_URL", "https://api.berryon.art");
+      vi.resetModules();
+      const { auth } = await import("./auth");
+      expect(auth.options.trustedOrigins).toEqual(
+        mode === "production"
+          ? ["https://berryon.art", "https://berryon.ai"]
+          : [
+              "https://*.localhost",
+              "http://*.localhost",
+              "https://berryon.art",
+              "https://berryon.ai",
+            ],
+      );
+      expect(auth.options.baseURL).toBe("https://api.berryon.art");
+    },
+  );
+
+  it("keeps legacy trusted origins when ALLOWED_ORIGINS is absent", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOWED_ORIGINS", undefined);
+    vi.stubEnv("FRONTEND_URL", "https://legacy.example");
+    vi.stubEnv("MARKETING_URL", "https://marketing.example");
+    vi.resetModules();
+    const { auth } = await import("./auth");
+    expect(auth.options.trustedOrigins).toEqual([
+      "https://legacy.example",
+      "https://marketing.example",
+    ]);
+  });
+});
+
 describe("auth signup verification", () => {
   it("does not repeat Turnstile after the verified signup preparation flow", async () => {
     vi.stubEnv("TURNSTILE_SECRET_KEY", "test-turnstile-secret");
