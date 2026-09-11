@@ -49,7 +49,12 @@ export function isImageGenerationMarketingTool(toolSlug: string) {
 export function isSupportedMarketingTool(toolSlug: string) {
   return (
     isImageGenerationMarketingTool(toolSlug) ||
-    ["ai-image-upscaler", "ai-background-remover", "seedream-5-pro-layerize"].includes(toolSlug)
+    [
+      "ai-image-upscaler",
+      "ai-background-remover",
+      "image-layer-separator",
+      "seedream-5-pro-layerize",
+    ].includes(toolSlug)
   );
 }
 

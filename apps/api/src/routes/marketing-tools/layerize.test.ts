@@ -69,49 +69,52 @@ function post(app: Hono, body: Record<string, unknown>) {
 }
 
 describe("marketing Layerize route", () => {
-  it("submits a projectless Seedream layer-separation task", async () => {
-    const user = await createSignedInUser();
-    const { app, r2Service } = createTestApp();
-    const key = `users/${user.id}/marketing-tools/uploads/source.png`;
-    const imageUrl = `https://img.berryon.art/${key}`;
-    r2Service.setHeadSize(key, 2048);
+  it.each(["image-layer-separator", "seedream-5-pro-layerize"])(
+    "normalizes %s submissions to the generic tool",
+    async (toolSlug) => {
+      const user = await createSignedInUser();
+      const { app, r2Service } = createTestApp();
+      const key = `users/${user.id}/marketing-tools/uploads/source.png`;
+      const imageUrl = `https://img.berryon.art/${key}`;
+      r2Service.setHeadSize(key, 2048);
 
-    const response = await post(app, {
-      toolSlug: "seedream-5-pro-layerize",
-      imageUrl,
-      mode: "fast",
-    });
-
-    expect(response.status).toBe(201);
-    const json: any = await response.json();
-    expect(json.success).toBe(true);
-    expect(json.data.task).toMatchObject({
-      projectId: null,
-      userId: user.id,
-      source: "marketing_tool",
-      status: "queued",
-      provider: "apimart",
-      providerModel: "seedream-5-pro",
-      creditsReserved: 0,
-    });
-    expect(json.data.task.requestPayload).toMatchObject({
-      operation: "decompose",
-      metadata: {
-        marketingTool: {
-          toolSlug: "seedream-5-pro-layerize",
-        },
-        layerizeBilling: {
-          complimentary: true,
-          userChargeCap: 0,
-        },
-      },
-      payload: {
+      const response = await post(app, {
+        toolSlug,
         imageUrl,
         mode: "fast",
-      },
-    });
-    expect(json.data.task.requestPayload.payload).not.toHaveProperty("projectId");
-  });
+      });
+
+      expect(response.status).toBe(201);
+      const json: any = await response.json();
+      expect(json.success).toBe(true);
+      expect(json.data.task).toMatchObject({
+        projectId: null,
+        userId: user.id,
+        source: "marketing_tool",
+        status: "queued",
+        provider: "apimart",
+        providerModel: "seedream-5-pro",
+        creditsReserved: 0,
+      });
+      expect(json.data.task.requestPayload).toMatchObject({
+        operation: "decompose",
+        metadata: {
+          marketingTool: {
+            toolSlug: "image-layer-separator",
+          },
+          layerizeBilling: {
+            complimentary: true,
+            userChargeCap: 0,
+          },
+        },
+        payload: {
+          imageUrl,
+          mode: "fast",
+        },
+      });
+      expect(json.data.task.requestPayload.payload).not.toHaveProperty("projectId");
+    },
+  );
 
   it("rejects an image outside the signed-in user's marketing upload prefix", async () => {
     await createSignedInUser();

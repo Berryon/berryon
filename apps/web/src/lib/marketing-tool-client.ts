@@ -192,7 +192,7 @@ export async function runMarketingLayerize(imageUrl: string) {
           json: {
             imageUrl,
             mode: "fast",
-            toolSlug: "seedream-5-pro-layerize",
+            toolSlug: "image-layer-separator",
           },
         },
         { headers: await generationCommandHeaders() },

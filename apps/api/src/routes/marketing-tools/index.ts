@@ -14,7 +14,7 @@ import {
   upscaleFactorSchema,
   validateGptImage2Dimensions,
 } from "@repo/shared";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../../db";
@@ -450,6 +450,12 @@ const marketingToolsRoute = new Hono()
       return errors.badRequest(c, "Unsupported marketing tool");
     }
 
+    const historySlugs = ["image-layer-separator", "seedream-5-pro-layerize"].includes(
+      toolSlug ?? "",
+    )
+      ? ["image-layer-separator", "seedream-5-pro-layerize"]
+      : [toolSlug ?? ""];
+
     const taskIds = await db
       .select({
         id: generationTasks.id,
@@ -464,7 +470,10 @@ const marketingToolsRoute = new Hono()
           isNull(generationTasks.projectId),
           isNull(generationTasks.deletedAt),
           toolSlug
-            ? sql`${generationTasks.requestPayload}->'metadata'->'marketingTool'->>'toolSlug' = ${toolSlug}`
+            ? inArray(
+                sql`${generationTasks.requestPayload}->'metadata'->'marketingTool'->>'toolSlug'`,
+                historySlugs,
+              )
             : undefined,
           cursor
             ? sql`(${generationTasks.createdAt}, ${generationTasks.id}) < (${cursor.createdAt}::timestamptz, ${cursor.id}::uuid)`

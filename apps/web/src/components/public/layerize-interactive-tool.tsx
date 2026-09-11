@@ -26,6 +26,7 @@ import { componentCopy } from "../../../marketing/data/locales/components";
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
 import type { MarketingToolTaskSummary } from "../../../marketing/lib/marketing-tools-api";
 
+// Keep the existing browser key so previously opened tasks still resume.
 const LAST_TASK_KEY = "berryon-marketing-tool:seedream-5-pro-layerize:last-task-id";
 const DEFAULT_CREDIT_CAP = 32;
 const referenceErrors = {
@@ -92,7 +93,7 @@ export function LayerizeInteractiveTool({
     isSignedIn,
     locale,
     selectedPrompt: undefined,
-    toolSlug: "seedream-5-pro-layerize",
+    toolSlug: "image-layer-separator",
   });
 
   const cancelAuth = useCallback(() => {
@@ -450,7 +451,7 @@ export function LayerizeInteractiveTool({
         locale={locale}
         selectedTaskId={task?.id}
         selectedTaskStatus={task?.status}
-        toolSlug="seedream-5-pro-layerize"
+        toolSlug="image-layer-separator"
       />
       <MarketingAuthModal
         copy={componentCopy[locale].marketingToolRunner.auth}

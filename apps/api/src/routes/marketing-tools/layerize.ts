@@ -14,7 +14,7 @@ import { checkAIRateLimit } from "../ai-images/helpers";
 import { validateMarketingToolImageUrl } from "./upload";
 
 const layerizeMarketingToolSchema = z.object({
-  toolSlug: z.literal("seedream-5-pro-layerize"),
+  toolSlug: z.enum(["image-layer-separator", "seedream-5-pro-layerize"]),
   imageUrl: z
     .string()
     .url("Image must be uploaded before layer separation")
@@ -61,7 +61,7 @@ const layerizeMarketingToolRoute = new Hono()
           source: "marketing_tool",
           metadata: {
             marketingTool: {
-              toolSlug: data.toolSlug,
+              toolSlug: "image-layer-separator",
             },
           },
           request: {

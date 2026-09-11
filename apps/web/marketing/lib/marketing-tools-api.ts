@@ -50,7 +50,7 @@ export type MarketingToolFixedOperationRequest = {
 export type LayerizeMarketingToolRequest = {
   imageUrl: string;
   mode: "fast" | "quality";
-  toolSlug: "seedream-5-pro-layerize";
+  toolSlug: "image-layer-separator" | "seedream-5-pro-layerize";
 };
 
 export type LayerizeOfferResponse = {

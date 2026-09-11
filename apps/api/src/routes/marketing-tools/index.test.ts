@@ -245,6 +245,32 @@ describe("marketing-tools route", () => {
     expect(historyJson.data.tasks[0]).not.toHaveProperty("requestPayload");
   });
 
+  it("finds old and new layer tool tasks through either history slug", async () => {
+    const owner = await createSignedInUser();
+    const other = await createTestUser();
+    const { app } = createTestApp();
+    const ids: string[] = [];
+    for (const userId of [owner.id, other.id]) {
+      for (const toolSlug of ["seedream-5-pro-layerize", "image-layer-separator"]) {
+        const { db, taskId } = await createSucceededMarketingImage(userId);
+        await db
+          .update(generationTasks)
+          .set({ requestPayload: { metadata: { marketingTool: { toolSlug } } } })
+          .where(eq(generationTasks.id, taskId));
+        if (userId === owner.id) ids.push(taskId);
+      }
+    }
+    for (const toolSlug of ["seedream-5-pro-layerize", "image-layer-separator"]) {
+      const response = await post(app, "/marketing-tools/history", { toolSlug });
+      expect(response.status).toBe(200);
+      const { data }: any = await response.json();
+      expect(data.tasks.map((task: any) => task.id).sort()).toEqual([...ids].sort());
+      expect(
+        data.tasks.every((task: any) => task.marketingTool.toolSlug === "image-layer-separator"),
+      ).toBe(true);
+    }
+  });
+
   it("paginates private history across tools without membership or retention gates", async () => {
     const owner = await createSignedInUser();
     const other = await createTestUser();

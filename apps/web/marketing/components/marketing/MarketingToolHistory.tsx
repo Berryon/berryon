@@ -130,7 +130,8 @@ export function MarketingToolHistory({
   );
   function toolLink(task: MarketingToolTaskSummary) {
     const slug = getTaskMarketingToolMetadata(task)?.toolSlug;
-    return slug ? links.find((link) => link.href === `/${slug}`) : undefined;
+    const toolPath = slug === "seedream-5-pro-layerize" ? "image-layer-separator" : slug;
+    return toolPath ? links.find((link) => link.href === `/${toolPath}`) : undefined;
   }
   const origin = preview ? toolLink(preview) : undefined;
   const dateFormatter = new Intl.DateTimeFormat(locale, {

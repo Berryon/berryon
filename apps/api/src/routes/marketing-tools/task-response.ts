@@ -14,12 +14,16 @@ const toolOriginSchema = z.object({
 export function serializeMarketingToolTask(task: MarketingToolTaskSummary) {
   const { requestPayload: _requestPayload, ...summary } = task;
   const origin = toolOriginSchema.safeParse(_requestPayload);
+  let marketingTool: { toolSlug: string } | null = null;
+  if (task.source === "marketing_tool" && task.projectId === null && origin.success) {
+    const slug = origin.data.metadata.marketingTool.toolSlug;
+    marketingTool = {
+      toolSlug: slug === "seedream-5-pro-layerize" ? "image-layer-separator" : slug,
+    };
+  }
   return {
     ...summary,
-    marketingTool:
-      task.source === "marketing_tool" && task.projectId === null && origin.success
-        ? origin.data.metadata.marketingTool
-        : null,
+    marketingTool,
     queuePosition: null,
     etaSeconds: null,
   };
