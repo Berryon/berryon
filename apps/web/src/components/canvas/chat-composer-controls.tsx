@@ -101,10 +101,10 @@ export function ComposerControlRow({
             onClick={onSend}
             disabled={!canSend}
             aria-busy={isSubmitting || undefined}
-            className="liquid-metal-button relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-45"
+            className="liquid-metal-button relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:[&_svg]:opacity-40"
             aria-label={t("chat.sendMessage")}
           >
-            <LiquidMetalSurface active={canSend} />
+            <LiquidMetalSurface />
             {isSubmitting ? (
               <SpinnerGapIcon className="relative z-1 h-5 w-5 animate-spin" />
             ) : (

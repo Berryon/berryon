@@ -2,12 +2,12 @@ import type { ShaderMount } from "@paper-design/shaders";
 import { useEffect, useRef } from "react";
 import "./liquid-metal-surface.css";
 
-export function LiquidMetalSurface({ active = true }: { active?: boolean }) {
+export function LiquidMetalSurface() {
   const surfaceRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const surface = surfaceRef.current;
-    if (!surface || !active) return;
+    if (!surface) return;
 
     const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
     let mount: ShaderMount | undefined;
@@ -61,7 +61,7 @@ export function LiquidMetalSurface({ active = true }: { active?: boolean }) {
       motion.removeEventListener("change", update);
       mount?.dispose();
     };
-  }, [active]);
+  }, []);
 
   return <span ref={surfaceRef} className="liquid-metal-surface" aria-hidden />;
 }

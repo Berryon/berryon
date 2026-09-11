@@ -6,11 +6,7 @@ import { transformSync } from "esbuild";
 
 // Exercise the actual effect, including a shader chunk that arrives after navigation.
 test("metal autoplays, respects reduced motion and disposes safely", async () => {
-  for (const { active, unmountBeforeLoad } of [
-    { active: true, unmountBeforeLoad: false },
-    { active: true, unmountBeforeLoad: true },
-    { active: false, unmountBeforeLoad: false },
-  ]) {
+  for (const unmountBeforeLoad of [false, true]) {
     const motion = Object.assign(new EventTarget(), { matches: true });
     let effect: () => () => void = () => () => {};
     let speed = -1;
@@ -46,7 +42,7 @@ test("metal autoplays, respects reduced motion and disposes safely", async () =>
       },
     };
     const module = {
-      exports: {} as { LiquidMetalSurface: (props: { active?: boolean }) => unknown },
+      exports: {} as { LiquidMetalSurface: () => unknown },
     };
     runInNewContext(
       transformSync(readFileSync(new URL("./liquid-metal-surface.tsx", import.meta.url), "utf8"), {
@@ -66,13 +62,8 @@ test("metal autoplays, respects reduced motion and disposes safely", async () =>
         },
       },
     );
-    module.exports.LiquidMetalSurface({ active });
+    module.exports.LiquidMetalSurface();
     const cleanup = effect();
-    if (!active) {
-      await new Promise<void>((resolve) => setImmediate(resolve));
-      assert.equal(mounted, 0, "disabled buttons do not allocate a shader");
-      continue;
-    }
     if (unmountBeforeLoad) cleanup();
     await new Promise<void>((resolve) => setImmediate(resolve));
     if (unmountBeforeLoad) {
