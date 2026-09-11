@@ -77,3 +77,35 @@ test("counts current-page shape ids without materializing shapes", () => {
   assert.equal(getCurrentPageShapeCount(editor), 3);
   assert.equal(materializedShapes, false);
 });
+
+test("agent engagement is project scoped and includes drafts, history, active work and recovered runs", async () => {
+  const { hasCanvasAgentActivity } = await import("./canvas-empty-state");
+  const idle = {
+    activeProjectId: "project-a",
+    composerDraft: "",
+    chatHistory: [],
+    isWorking: false,
+    activeRunId: null,
+  };
+  assert.equal(hasCanvasAgentActivity("project-a", idle), false);
+  assert.equal(hasCanvasAgentActivity("project-a", { ...idle, composerDraft: "  " }), false);
+  for (const activity of [
+    { composerDraft: "Create a poster" },
+    {
+      chatHistory: [
+        {
+          id: "message",
+          role: "user" as const,
+          mode: "agent" as const,
+          segments: [],
+          timestamp: 1,
+        },
+      ],
+    },
+    { isWorking: true },
+    { activeRunId: "recovered-run" },
+  ]) {
+    assert.equal(hasCanvasAgentActivity("project-a", { ...idle, ...activity }), true);
+    assert.equal(hasCanvasAgentActivity("project-b", { ...idle, ...activity }), false);
+  }
+});

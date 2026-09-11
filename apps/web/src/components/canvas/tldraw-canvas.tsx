@@ -142,6 +142,7 @@ function InFrontOfTheCanvas() {
         brandBindingStatus={props?.brandBindingStatus ?? "checking"}
       />
       <CanvasEmptyState
+        key={props?.projectId}
         projectId={props?.projectId ?? ""}
         hydrated={props?.emptyStateHydrated ?? false}
         suppressed={props?.emptyStateSuppressed ?? true}

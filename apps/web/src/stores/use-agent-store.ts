@@ -82,6 +82,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   selectedSkillId: null,
   chatScrollRequest: 0,
   activeProjectId: null,
+  historyHydratedProjectId: null,
   activeRequestId: null,
   activeRunId: null,
   agentEventsByRunId: {},
@@ -178,6 +179,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     state.abortController?.abort();
     set({
       activeProjectId: projectId,
+      historyHydratedProjectId: null,
       activeRequestId: null,
       activeRunId: null,
       abortController: null,
@@ -208,6 +210,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
 
   clearHistory: () =>
     set({
+      historyHydratedProjectId: null,
       chatHistory: [],
       composerDraft: "",
       selectedSkillId: null,
@@ -218,6 +221,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   hydrateMessages: (projectId, messages) => {
     if (get().activeProjectId !== projectId) return;
     set((state) => ({
+      historyHydratedProjectId: projectId,
       chatHistory: mergeMessages(
         state.chatHistory.filter((message) => message.id.startsWith("msg-")),
         messages.map(toChatMessage),

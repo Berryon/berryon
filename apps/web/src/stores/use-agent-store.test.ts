@@ -497,3 +497,16 @@ test("useAgentStore hydrates per-project direct generation preferences", () => {
     else Object.defineProperty(globalThis, "window", { configurable: true, value: undefined });
   }
 });
+
+test("canvas onboarding waits for the current project's history, including an empty result", () => {
+  resetAgentStore();
+  const store = useAgentStore.getState();
+  store.clearHistory();
+  assert.equal(useAgentStore.getState().historyHydratedProjectId, null);
+  store.hydrateMessages("stale-project", []);
+  assert.equal(useAgentStore.getState().historyHydratedProjectId, null);
+  store.hydrateMessages(TEST_PROJECT_ID, []);
+  assert.equal(useAgentStore.getState().historyHydratedProjectId, TEST_PROJECT_ID);
+  store.setActiveProject("another-project");
+  assert.equal(useAgentStore.getState().historyHydratedProjectId, null);
+});

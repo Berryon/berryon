@@ -11,7 +11,11 @@ import type { ComponentType, CSSProperties, SVGProps } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
-import { getCurrentPageShapeCount, shouldShowCanvasEmptyState } from "@/lib/canvas-empty-state";
+import {
+  getCurrentPageShapeCount,
+  hasCanvasAgentActivity,
+  shouldShowCanvasEmptyState,
+} from "@/lib/canvas-empty-state";
 import { getFeatureGuideUrl } from "@/lib/feature-guide";
 import { createSketchBoard } from "@/lib/sketch-board";
 import { cn } from "@/lib/utils";
@@ -62,6 +66,9 @@ export function CanvasEmptyState({ projectId, hydrated, suppressed }: CanvasEmpt
   const isAgentOpen = useAgentStore((state) => state.isOpen);
   const agentPanelWidth = useAgentStore((state) => state.agentPanelWidth);
   const chatComposerMode = useAgentStore((state) => state.chatComposerMode);
+  const historyReady = useAgentStore((state) => state.historyHydratedProjectId === projectId);
+  const hasAgentActivity = useAgentStore((state) => hasCanvasAgentActivity(projectId, state));
+  const [dismissed, setDismissed] = useState(false);
   const [shapeCount, setShapeCount] = useState(() => getCurrentPageShapeCount(editor));
 
   const syncShapeCount = useCallback(() => {
@@ -77,8 +84,23 @@ export function CanvasEmptyState({ projectId, hydrated, suppressed }: CanvasEmpt
     if (hydrated) syncShapeCount();
   }, [hydrated, syncShapeCount]);
 
+  useEffect(() => {
+    if (hasAgentActivity || (hydrated && shapeCount > 0)) setDismissed(true);
+  }, [hasAgentActivity, hydrated, shapeCount]);
+
+  useEffect(() => {
+    const dismissOnComposerFocus = (event: FocusEvent) => {
+      if (event.target instanceof Element && event.target.closest("[data-agent-composer-input]")) {
+        setDismissed(true);
+      }
+    };
+    document.addEventListener("focusin", dismissOnComposerFocus);
+    return () => document.removeEventListener("focusin", dismissOnComposerFocus);
+  }, []);
+
   const openComposerMode = useCallback(
     (mode: ChatComposerMode) => {
+      setDismissed(true);
       const agentStore = useAgentStore.getState();
       agentStore.setChatComposerMode(mode, projectId);
       agentStore.openPanel();
@@ -89,7 +111,14 @@ export function CanvasEmptyState({ projectId, hydrated, suppressed }: CanvasEmpt
     [projectId],
   );
 
-  if (!shouldShowCanvasEmptyState({ shapeCount, hydrated, suppressed })) return null;
+  if (
+    !shouldShowCanvasEmptyState({
+      shapeCount,
+      hydrated: hydrated && historyReady,
+      suppressed: suppressed || dismissed || hasAgentActivity,
+    })
+  )
+    return null;
 
   const panelOffsetStyle = {
     "--canvas-empty-agent-offset": isAgentOpen ? `${agentPanelWidth}px` : "0px",

@@ -55,6 +55,7 @@ export interface AgentState {
   selectedSkillId: string | null;
   chatScrollRequest: number;
   activeProjectId: string | null;
+  historyHydratedProjectId: string | null;
   activeRequestId: string | null;
   activeRunId: string | null;
   agentEventsByRunId: Record<string, AgentEvent[]>;
