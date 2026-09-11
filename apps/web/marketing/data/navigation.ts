@@ -1,4 +1,6 @@
+import { IMAGE_MODEL_LIST, VIDEO_MODEL_LIST } from "@repo/shared";
 import type { MarketingLocale } from "../lib/i18n";
+import { buildLaunchIntentUrl } from "../lib/launch-intent";
 
 type NavigationItem = {
   label: string;
@@ -18,6 +20,42 @@ type NavigationGroup = {
   links: readonly NavigationItem[];
 };
 
+// Use the same selectable model lists as the app so new models cannot be omitted.
+const modelPageRoutes: Record<string, string> = {
+  "gpt-image-2.5-flare": "/gpt-image-2-5",
+  "gpt-image-2": "/gpt-image-2",
+  "nano-banana-2": "/nano-banana-2",
+  "seedance-2.0": "/seedance-2-0",
+};
+const modelGroupLabels = {
+  en: ["Image models", "Video models"],
+  "zh-CN": ["图片模型", "视频模型"],
+  ja: ["画像モデル", "動画モデル"],
+  ko: ["이미지 모델", "동영상 모델"],
+} as const;
+
+function modelLink(model: { id: string; name: string }): NavigationItem {
+  const page = modelPageRoutes[model.id];
+  return {
+    label: model.name,
+    href: page ?? buildLaunchIntentUrl({ modelId: model.id }),
+    localize: Boolean(page),
+  };
+}
+
+function modelGroups(locale: MarketingLocale): NavigationGroup[] {
+  return [
+    {
+      title: modelGroupLabels[locale][0],
+      links: [
+        ...IMAGE_MODEL_LIST.map(modelLink),
+        { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
+      ],
+    },
+    { title: modelGroupLabels[locale][1], links: VIDEO_MODEL_LIST.map(modelLink) },
+  ];
+}
+
 export const mainNavigation = [
   {
     label: "Features",
@@ -31,13 +69,7 @@ export const mainNavigation = [
   },
   {
     label: "Models",
-    links: [
-      { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
-      { label: "GPT Image 2.5", href: "/gpt-image-2-5" },
-      { label: "GPT Image 2", href: "/gpt-image-2" },
-      { label: "Nano Banana 2", href: "/nano-banana-2" },
-      { label: "Seedance 2.0", href: "/seedance-2-0" },
-    ],
+    groups: modelGroups("en"),
   },
   {
     label: "Tools",
@@ -163,13 +195,7 @@ const zhMainNavigation = [
   },
   {
     label: "模型",
-    links: [
-      { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
-      { label: "GPT Image 2.5", href: "/gpt-image-2-5" },
-      { label: "GPT Image 2", href: "/gpt-image-2" },
-      { label: "Nano Banana 2", href: "/nano-banana-2" },
-      { label: "Seedance 2.0", href: "/seedance-2-0" },
-    ],
+    groups: modelGroups("zh-CN"),
   },
   {
     label: "工具",
@@ -295,13 +321,7 @@ const jaMainNavigation = [
   },
   {
     label: "モデル",
-    links: [
-      { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
-      { label: "GPT Image 2.5", href: "/gpt-image-2-5" },
-      { label: "GPT Image 2", href: "/gpt-image-2" },
-      { label: "Nano Banana 2", href: "/nano-banana-2" },
-      { label: "Seedance 2.0", href: "/seedance-2-0" },
-    ],
+    groups: modelGroups("ja"),
   },
   {
     label: "ツール",
@@ -427,13 +447,7 @@ const koMainNavigation = [
   },
   {
     label: "모델",
-    links: [
-      { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
-      { label: "GPT Image 2.5", href: "/gpt-image-2-5" },
-      { label: "GPT Image 2", href: "/gpt-image-2" },
-      { label: "Nano Banana 2", href: "/nano-banana-2" },
-      { label: "Seedance 2.0", href: "/seedance-2-0" },
-    ],
+    groups: modelGroups("ko"),
   },
   {
     label: "도구",
