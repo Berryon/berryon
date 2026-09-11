@@ -1,0 +1,38 @@
+.liquid-metal-button {
+  position: relative;
+  isolation: isolate;
+  color: #fff;
+  background: #151515;
+  box-shadow:
+    0 2px 5px #0003,
+    0 9px 12px #00000014;
+}
+
+.liquid-metal-button:hover {
+  color: #fff;
+  background: #151515;
+}
+
+.liquid-metal-surface {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(135deg, #f6f6f6, #777 20%, #eee 38%, #333 55%, #ddd 75%, #888);
+}
+
+.liquid-metal-surface canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.liquid-metal-surface::after {
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #242424, #070707);
+  box-shadow: inset 0 1px 0 #ffffff14;
+  content: "";
+}

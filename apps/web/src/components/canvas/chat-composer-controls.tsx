@@ -1,14 +1,7 @@
-import {
-  ArrowUpIcon,
-  AtIcon,
-  FilmStripIcon,
-  ImageIcon,
-  SpinnerGapIcon,
-  SquareIcon,
-} from "@phosphor-icons/react";
+import { ArrowUpIcon, AtIcon, SpinnerGapIcon, SquareIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
-import { cn } from "@/lib/utils";
+import { LiquidMetalSurface } from "@/components/ui/liquid-metal-surface";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { ComposerReferenceMenu } from "./chat-composer-references";
@@ -108,20 +101,14 @@ export function ComposerControlRow({
             onClick={onSend}
             disabled={!canSend}
             aria-busy={isSubmitting || undefined}
-            className={cn(
-              "relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:bg-muted disabled:text-foreground disabled:opacity-70",
-              isAgentMode && "chat-composer-agent-submit",
-            )}
+            className="liquid-metal-button relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-45"
             aria-label={t("chat.sendMessage")}
           >
+            <LiquidMetalSurface active={canSend} />
             {isSubmitting ? (
               <SpinnerGapIcon className="relative z-1 h-5 w-5 animate-spin" />
-            ) : chatComposerMode === "generate-image" ? (
-              <ImageIcon className="relative z-1 h-5 w-5" weight="bold" />
-            ) : chatComposerMode === "generate-video" ? (
-              <FilmStripIcon className="relative z-1 h-5 w-5" weight="bold" />
             ) : (
-              <ArrowUpIcon className="chat-composer-agent-arrow relative z-1 h-5 w-5" />
+              <ArrowUpIcon className="relative z-1 h-5 w-5" />
             )}
           </button>
         )}

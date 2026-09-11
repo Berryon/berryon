@@ -59,11 +59,9 @@ test("chat composer makes generation modes visually unambiguous", () => {
 
   assert.match(composerSource, /chat-composer-agent-surface/);
   assert.doesNotMatch(composerSource, /ShineBorder/);
-  assert.match(controlsSource, /chat-composer-agent-submit/);
-  assert.match(controlsSource, /chatComposerMode === "generate-image"[\s\S]*<ImageIcon/);
-  assert.match(controlsSource, /chatComposerMode === "generate-video"[\s\S]*<FilmStripIcon/);
+  assert.match(controlsSource, /<LiquidMetalSurface active=\{canSend\}/);
+  assert.match(controlsSource, /<ArrowUpIcon/);
   assert.match(modeSwitchSource, /FilmStripIcon/);
-  assert.match(globalStyles, /@keyframes chat-composer-agent-button-flow/);
   assert.match(globalStyles, /prefers-reduced-motion: reduce/);
 });
 
