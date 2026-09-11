@@ -18,6 +18,7 @@ import { probeImageDimensions } from "./generation-task-pricing";
 import {
   assertCanExecuteGenerationTaskProvider,
   assertCanUseGenerationTaskModel,
+  assertVideoGenerationParameters,
 } from "./generation-task-service-helpers";
 import {
   getGenerationTaskProvider,
@@ -36,6 +37,9 @@ export async function prepareStoredGenerationTaskSubmission(input: {
   providerOverride?: AIProvider;
 }) {
   const { task } = input;
+  if (task.type === "video_generate") {
+    assertVideoGenerationParameters(extractVideoTaskPayload(task.requestPayload).payload);
+  }
   const imageRequest = (() => {
     if (task.type !== "image_generate") return undefined;
     const tagged = extractImageTaskPayload(task.requestPayload);

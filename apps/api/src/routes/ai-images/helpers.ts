@@ -15,7 +15,7 @@ import {
 import { err, errors } from "../../lib/response";
 
 export const DEFAULT_MODEL = "nano-banana-2";
-export const DEFAULT_VIDEO_MODEL = "veo-3.1-fast-generate-preview";
+export const DEFAULT_VIDEO_MODEL = "seedance-2.0-fast";
 
 export interface SessionUser {
   id: string;

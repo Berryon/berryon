@@ -442,7 +442,7 @@ describe("AI Video Generation Route", () => {
 
       const json: any = await res.json();
       expect(json.success).toBe(false);
-      expect(json.error.message).toContain("does not support multiple reference images");
+      expect(json.error.message).toContain("supports at most 1 reference images");
 
       const db = getDb();
       const tasks = await db

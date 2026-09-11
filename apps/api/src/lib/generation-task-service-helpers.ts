@@ -2,9 +2,11 @@ import {
   type CreditRecordType,
   canUseModelWithPlan,
   ERROR_CODES,
+  type GenerateVideo,
   getEffectivePlanTier,
   getPlanEntitlements,
   getRequiredPlanTierForModel,
+  getVideoModelConfig,
   type PlanTier,
   type SubscriptionStatus,
 } from "@repo/shared";
@@ -37,6 +39,55 @@ export class GenerationTaskSubmissionError extends Error {
   ) {
     super(message);
     this.name = "GenerationTaskSubmissionError";
+  }
+}
+
+export function assertVideoGenerationParameters(request: GenerateVideo) {
+  const model = getVideoModelConfig(request.model);
+  const reject = (field: string, message: string, supported?: readonly unknown[]) => {
+    throw new GenerationTaskSubmissionError(message, 400, "INVALID_VIDEO_PARAMETERS", {
+      model: request.model,
+      field,
+      ...(supported ? { supported } : {}),
+    });
+  };
+  if (!model) reject("model", `Unknown video model: ${request.model}`);
+  if (!model.supportedDurations.includes(request.duration)) {
+    reject(
+      "duration",
+      `Model ${model.name} does not support duration ${request.duration}. Supported durations: ${model.supportedDurations.join(", ")} seconds.`,
+      model.supportedDurations,
+    );
+  }
+  if (!model.supportedAspectRatios.includes(request.aspectRatio)) {
+    reject(
+      "aspectRatio",
+      `Model ${model.name} does not support aspect ratio ${request.aspectRatio}. Supported aspect ratios: ${model.supportedAspectRatios.join(", ")}.`,
+      model.supportedAspectRatios,
+    );
+  }
+  if ((request.referenceImages?.length ?? 0) > (model.maxReferenceImages ?? 1)) {
+    reject(
+      "referenceImages",
+      `Model ${model.name} supports at most ${model.maxReferenceImages ?? 1} reference images.`,
+    );
+  }
+  const usesStartEndFrames = request.videoInputMode === "start-end" || Boolean(request.endImage);
+  if (usesStartEndFrames && !model.supportsStartEndFrames) {
+    reject("videoInputMode", `Model ${model.name} does not support start/end frame generation`);
+  }
+  if (usesStartEndFrames && (!request.startImage || !request.endImage)) {
+    reject("startImage", "Start/end frame generation requires both startImage and endImage");
+  }
+  if (usesStartEndFrames && request.referenceImages?.length) {
+    reject("referenceImages", "Start/end frame generation cannot include referenceImages");
+  }
+  if (request.resolution && !model.supportedResolutions?.includes(request.resolution)) {
+    reject(
+      "resolution",
+      `Model ${model.name} does not support resolution ${request.resolution}. Supported resolutions: ${model.supportedResolutions?.join(", ") || "omit resolution"}.`,
+      model.supportedResolutions,
+    );
   }
 }
 

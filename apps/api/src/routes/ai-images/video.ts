@@ -11,6 +11,7 @@ import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
 } from "../../lib/generation-task-service";
+import { assertVideoGenerationParameters } from "../../lib/generation-task-service-helpers";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
 import { err, errors, ok } from "../../lib/response";
@@ -44,43 +45,12 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
   } = data;
   const modelConfig = getVideoModelConfig(model);
 
-  if (!modelConfig.supportedDurations.includes(duration)) {
-    return errors.badRequest(c, `Model ${modelConfig.name} does not support duration ${duration}`);
-  }
-
-  if (!modelConfig.supportedAspectRatios.includes(aspectRatio)) {
-    return errors.badRequest(
-      c,
-      `Model ${modelConfig.name} does not support aspect ratio ${aspectRatio}`,
-    );
-  }
-
-  if ((referenceImages?.length ?? 0) > (modelConfig.maxReferenceImages ?? 1)) {
-    return errors.badRequest(
-      c,
-      `Model ${modelConfig.name} does not support multiple reference images`,
-    );
-  }
-
   const usesStartEndFrames = videoInputMode === "start-end" || Boolean(endImage);
-  if (usesStartEndFrames && !modelConfig.supportsStartEndFrames) {
-    return errors.badRequest(
-      c,
-      `Model ${modelConfig.name} does not support start/end frame generation`,
-    );
-  }
-  if (usesStartEndFrames && (!startImage || !endImage)) {
-    return errors.badRequest(c, "Start/end frame generation requires both startImage and endImage");
-  }
-  if (usesStartEndFrames && referenceImages?.length) {
-    return errors.badRequest(c, "Start/end frame generation cannot include referenceImages");
-  }
-
-  if (resolution && !modelConfig.supportedResolutions?.includes(resolution)) {
-    return errors.badRequest(
-      c,
-      `Model ${modelConfig.name} does not support resolution ${resolution}`,
-    );
+  try {
+    assertVideoGenerationParameters(data);
+  } catch (error) {
+    if (!(error instanceof GenerationTaskSubmissionError)) throw error;
+    return err(c, error.status, error.message, error.code, undefined, error.details);
   }
 
   // Rate limiting

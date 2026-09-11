@@ -1,4 +1,8 @@
-import type { AgentGenerationOverrides } from "@repo/shared";
+import {
+  type AgentGenerationOverrides,
+  canUseModelWithPlan,
+  getVideoModelConfig,
+} from "@repo/shared";
 import { describe, expect, it } from "vitest";
 import {
   formatAgentModelPreferences,
@@ -35,10 +39,20 @@ describe("agent generation model preferences", () => {
       }),
     ).toBe("midjourney-v8.2");
     expect(resolveAgentImageModel("midjourney-v8.2")).toBe("gpt-image-2.5-flare");
-    expect(resolveAgentVideoModel("seedance-2.0")).toBe("veo-3.1-fast-generate-preview");
+    expect(resolveAgentVideoModel("seedance-2.0")).toBe("seedance-2.0-fast");
     expect(resolveAgentImageModel(undefined, { imageModelId: "future-image-model" })).toBe(
       "gpt-image-2.5-flare",
     );
+  });
+
+  it("defaults automatic video generation to Seedance Fast without overriding user preferences", () => {
+    const model = resolveAgentVideoModel(undefined);
+    expect(model).toBe("seedance-2.0-fast");
+    expect(getVideoModelConfig(model).supportedDurations).toContain(5);
+    expect(canUseModelWithPlan("free", model)).toBe(true);
+    expect(
+      resolveAgentVideoModel(undefined, { videoModelIds: ["veo-3.1-fast-generate-preview"] }),
+    ).toBe("veo-3.1-fast-generate-preview");
   });
 
   it("formats ordered allowlists and keeps singular preference copy compatible", () => {

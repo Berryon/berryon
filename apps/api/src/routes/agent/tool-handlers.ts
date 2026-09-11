@@ -228,8 +228,11 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
 
   const model = resolveAgentVideoModel(tool.input.modelId, ctx.generationOverrides);
   const aspectRatio = String(tool.input.aspectRatio || "16:9");
-  const duration = Number(tool.input.duration || 5);
   const modelConfig = getVideoModelConfig(model);
+  const defaultDuration = modelConfig.supportedDurations.includes(5)
+    ? 5
+    : Math.min(...modelConfig.supportedDurations);
+  const duration = Number(tool.input.duration ?? defaultDuration);
   const maxReferenceImages = modelConfig.maxReferenceImages ?? 1;
   const compiled = compileGenerationContext({
     prompt: String(tool.input.prompt || ""),

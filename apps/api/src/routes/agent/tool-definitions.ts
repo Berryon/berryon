@@ -110,7 +110,9 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .int()
         .positive()
         .optional()
-        .describe("Video duration in seconds. Omit to use 5 seconds."),
+        .describe(
+          "Video duration in seconds; choose a supported duration for the selected model. Omit to use 5 seconds if supported, otherwise the shortest supported duration. Do not silently change an explicit user duration; explain incompatible constraints instead.",
+        ),
       modelId: z
         .string()
         .optional()

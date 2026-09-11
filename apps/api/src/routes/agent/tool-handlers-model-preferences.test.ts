@@ -141,6 +141,56 @@ describe("generation tool model preferences", () => {
     );
   });
 
+  it.each([
+    ["veo-3.1-fast-generate-preview", undefined, 4],
+    ["seedance-2.0-fast", undefined, 5],
+    ["veo-3.1-fast-generate-preview", 5, 5],
+    ["seedance-2.0-fast", 0, 0],
+  ])("defaults only an omitted duration for %s (%s)", async (model, duration, expected) => {
+    await handleGenerateVideo(
+      {
+        toolUseId: "toolu_video",
+        name: "generate_video",
+        input: { prompt: "Product animation", duration },
+      },
+      stream,
+      { ...baseContext, generationOverrides: { videoModelIds: [model] } } as any,
+    );
+    expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
+      expect.objectContaining({ request: expect.objectContaining({ model, duration: expected }) }),
+      expect.anything(),
+    );
+  });
+
+  it("returns model constraints to the Agent without emitting a submitted task", async () => {
+    mockSubmitGenerationTask.mockRejectedValueOnce(
+      new MockGenerationTaskSubmissionError(
+        "Supported durations: 4, 6, 8 seconds.",
+        400,
+        "INVALID_VIDEO_PARAMETERS",
+        { field: "duration", supported: [4, 6, 8] },
+      ),
+    );
+    const result = await handleGenerateVideo(
+      {
+        toolUseId: "toolu_video",
+        name: "generate_video",
+        input: { prompt: "Product animation", duration: 5 },
+      },
+      stream,
+      baseContext as any,
+    );
+    expect(result).toMatchObject({
+      status: "error",
+      errorCode: "INVALID_VIDEO_PARAMETERS",
+      errorDetails: { field: "duration", supported: [4, 6, 8] },
+    });
+    expect(baseContext.toolResultTexts).toEqual([
+      expect.objectContaining({ text: expect.stringContaining("4, 6, 8") }),
+    ]);
+    expect(stream.writeSSE.mock.calls.some(([event]) => event.event === "action")).toBe(false);
+  });
+
   it("emits a queued task immediately after submission", async () => {
     mockSubmitGenerationTask.mockResolvedValueOnce({
       id: "task-queued",

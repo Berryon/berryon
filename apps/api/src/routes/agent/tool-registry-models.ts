@@ -37,6 +37,11 @@ export function buildVideoDescription(): string {
     "Do not use for video analysis, motion advice, still-image generation, or moving whole canvas shapes.",
     "Reference images are opt-in: choose their exact IDs from the available reference catalog only when the user intends to use them; omit referenceIds for an independent video.",
     "This is a paid asynchronous submission and is not safe to retry automatically after an uncertain result.",
+    "Model capabilities (not permission to select models outside the user's allowed models):",
+    ...VIDEO_MODEL_LIST.map(
+      (model) =>
+        `${model.id}: durations ${model.supportedDurations.join("/")} seconds; aspect ratios ${model.supportedAspectRatios.join(", ")}; max ${model.maxReferenceImages ?? 1} reference images.`,
+    ),
   ].join(" ");
 }
 

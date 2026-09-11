@@ -48,6 +48,7 @@ import {
   assertCanExecuteGenerationTaskProvider,
   assertCanUseGenerationTaskModel,
   assertProjectAccessTx,
+  assertVideoGenerationParameters,
   createActiveGenerationLimitError,
   GenerationTaskSubmissionError,
   getActiveTaskCountTx,
@@ -154,6 +155,7 @@ export async function submitGenerationTask(
   input: SubmitGenerationTaskInput,
   options?: SubmitGenerationTaskOptions,
 ) {
+  if (input.type === "video_generate") assertVideoGenerationParameters(input.request);
   const providerModel = getProviderModel(input);
   const creditRecordType = getCreditRecordType(input.type);
   const dbTaskType = getDbTaskType(input.type);
