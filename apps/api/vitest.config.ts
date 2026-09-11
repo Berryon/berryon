@@ -5,12 +5,50 @@ import { defineConfig } from "vitest/config";
 // Load .env from current directory (apps/api/.env) before config is read
 dotenv.config({ path: path.resolve(__dirname, ".env") });
 
+// Opt in only tests that do not use the database or database test helpers.
+// All other tests retain the existing cleanup and serial execution.
+const unitTests = [
+  "local-date",
+  "fal-ai-utils",
+  "fal-ai-video-utils",
+  "generation-workflow-capabilities",
+  "stripe-subscription-prices",
+  "credit-history-filter",
+  "email-risk",
+  "generation-task-worker-logging",
+  "provider-errors",
+  "generation-context-compiler",
+  "provider-retry",
+  "apimart-provider-http",
+  "rate-limit",
+  "pricing/quote-credits",
+  "pricing/quote-credits-gpt2-auto",
+  "pricing/quote-video-seedance",
+].map((name) => `src/lib/${name}.test.ts`);
+
 export default defineConfig({
   test: {
     globals: true,
     environment: "node",
-    include: ["src/**/*.test.ts"],
-    setupFiles: ["./src/test/setup.ts"],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          include: unitTests,
+          setupFiles: ["./src/test/unit-setup.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "database",
+          include: ["src/**/*.test.ts"],
+          exclude: unitTests,
+          setupFiles: ["./src/test/setup.ts"],
+        },
+      },
+    ],
     testTimeout: 30000,
     hookTimeout: 30000,
     pool: "forks",

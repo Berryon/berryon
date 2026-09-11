@@ -40,7 +40,8 @@
     "agent:eval:sandbox": "tsx scripts/test-agent-sandbox.ts",
     "agent:eval:typecheck": "tsc -p tsconfig.agent-eval.json",
     "agent:journey:capture": "tsx scripts/agent-journey-evidence.ts",
-    "stripe:reconcile": "tsx --import ./src/bootstrap.ts scripts/reconcile-stripe-checkout.ts"
+    "stripe:reconcile": "tsx --import ./src/bootstrap.ts scripts/reconcile-stripe-checkout.ts",
+    "db:migrate:test": "tsx src/test/push-schema.ts --migrations"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.49",

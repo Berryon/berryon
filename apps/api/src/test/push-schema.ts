@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-// Pushes the Drizzle schema to the test database.
+// Prepares the test database from the schema, or checks reviewed migrations with --migrations.
 // Mirrors what `drizzle-kit push` does for the dev DB, but targets
 // TEST_DATABASE_URL (defaulting to berryon_test on the local docker instance).
 // Invoked automatically before `test`/`test:run`/`test:coverage` so the test
@@ -14,6 +14,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const apiRoot = path.resolve(__dirname, "../..");
 
+const useMigrations = process.argv.includes("--migrations");
+
 const testDbUrl =
   process.env.TEST_DATABASE_URL || "postgresql://postgres:postgres@localhost:5434/berryon_test";
 
@@ -21,17 +23,18 @@ console.log(`[db:push:test] syncing schema to ${maskUrl(testDbUrl)}`);
 
 try {
   await resetTestSchema(testDbUrl);
-  // drizzle.config.ts reads DATABASE_URL, so we override just for this call.
-  // `--force` skips the interactive "this will delete data" prompt — the test
-  // DB is throwaway so we don't care about destructive changes.
-  execFileSync("corepack", ["pnpm@11.25.0", "exec", "drizzle-kit", "push", "--force"], {
-    cwd: apiRoot,
-    stdio: "inherit",
-    env: {
-      ...process.env,
-      DATABASE_URL: testDbUrl,
-    },
-  });
+  const args = useMigrations
+    ? ["exec", "tsx", "src/db/migrate.ts"]
+    : ["exec", "drizzle-kit", "push", "--force"];
+  // Reuse the production migrator; running it twice also verifies the journal
+  // prevents already-applied migrations from being executed again.
+  for (let attempt = 0; attempt < (useMigrations ? 2 : 1); attempt++) {
+    execFileSync("corepack", ["pnpm@11.25.0", ...args], {
+      cwd: apiRoot,
+      stdio: "inherit",
+      env: { ...process.env, DATABASE_URL: testDbUrl },
+    });
+  }
 } catch {
   console.error("[db:push:test] failed");
   process.exit(1);
@@ -46,6 +49,7 @@ async function resetTestSchema(url: string) {
   const sql = postgres(url, { max: 1, onnotice: () => {} });
   try {
     await sql`DROP SCHEMA IF EXISTS public CASCADE`;
+    await sql`DROP SCHEMA IF EXISTS drizzle CASCADE`;
     await sql`CREATE SCHEMA public`;
   } finally {
     await sql.end();

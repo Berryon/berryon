@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "portless run --name berryon react-router dev",
-    "build": "react-router typegen && tsc --noEmit && react-router build && node scripts/generate-sitemap.mjs && node scripts/generate-hosting.mjs",
+    "build": "react-router typegen && tsc --noEmit && pnpm build:bundle",
     "preview": "vite preview --outDir build/client",
     "og:generate": "node scripts/generate-og-image.mjs",
     "lint": "biome check .",
     "i18n:check": "../../scripts/check-web-i18n.sh",
     "test": "find src marketing -type f \\( -name '*.test.ts' -o -name '*.test.tsx' \\) -print0 | xargs -0 node --import tsx --test --test-force-exit",
-    "test:run": "find src marketing -type f \\( -name '*.test.ts' -o -name '*.test.tsx' \\) -print0 | xargs -0 node --import tsx --test --test-force-exit"
+    "test:run": "find src marketing -type f \\( -name '*.test.ts' -o -name '*.test.tsx' \\) -print0 | xargs -0 node --import tsx --test --test-force-exit",
+    "build:bundle": "react-router build && node scripts/generate-sitemap.mjs && node scripts/generate-hosting.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

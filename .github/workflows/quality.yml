@@ -6,8 +6,41 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
+      migrations: ${{ steps.scope.outputs.migrations }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Fetch comparison commit
+        env:
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -n "$CI_BASE_SHA" && ! "$CI_BASE_SHA" =~ ^0+$ ]]; then
+            git cat-file -e "$CI_BASE_SHA" || git fetch --depth=1 origin "$CI_BASE_SHA" || true
+          fi
+      - run: node --test scripts/ci-scope.test.mjs
+      - id: scope
+        env:
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/ci-scope.mjs
+
   quality:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    timeout-minutes: 25
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -40,6 +73,25 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: corepack pnpm@11.25.0 install --frozen-lockfile
+      - name: Verify reviewed migrations on the test database
+        if: needs.changes.outputs.migrations == 'true'
+        run: corepack pnpm@11.25.0 --filter @repo/api db:migrate:test
       - run: corepack pnpm@11.25.0 quality
-      - run: corepack pnpm@11.25.0 --filter @repo/web build
+      - run: corepack pnpm@11.25.0 --filter @repo/web build:bundle
       - run: corepack pnpm@11.25.0 check:domain-artifacts
+
+  quality-gate:
+    if: always()
+    needs: [changes, quality]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require successful checks or an explicit documentation-only diff
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          QUALITY_RESULT: ${{ needs.quality.result }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+        run: |
+          [[ "$CHANGES_RESULT" == success ]] &&
+          { [[ "$QUALITY_RESULT" == success ]] ||
+            { [[ "$DOCS_ONLY" == true ]] && [[ "$QUALITY_RESULT" == skipped ]]; }; }
