@@ -14,6 +14,7 @@ export const inlineMarketingToolSlugs = [
   "ai-risograph-generator",
   "ai-cyanotype-generator",
   "ai-stipple-generator",
+  "ai-woodcut-generator",
   "cut-paper-collage-maker",
 ] as const;
 
@@ -402,6 +403,57 @@ const rawToolPages = [
       description:
         "Upload a photo and generate stipple / pointillism art with ink-dot shading. An AI stipple generator distinct from risograph, cyanotype, and vintage posters.",
       canonicalPath: "/ai-stipple-generator",
+    },
+  },
+  {
+    slug: "ai-woodcut-generator",
+    route: "/ai-woodcut-generator",
+    title: "AI Woodcut Generator",
+    description:
+      "Upload a photo and turn it into a classical woodcut / relief print with carved gouge lines, cross-hatching, and wood grain on cream paper.",
+    heroMode: "reference-redraw",
+    primaryKeyword: "ai woodcut generator",
+    requiresReferenceImage: true,
+    relatedTools: [
+      "ai-cyanotype-generator",
+      "ai-risograph-generator",
+      "ai-stipple-generator",
+      "ai-vintage-poster-maker",
+    ],
+    promptPresetIds: ["photo-to-woodcut"],
+    faqs: [
+      {
+        question: "How does the AI woodcut generator work?",
+        answer:
+          "Upload a photo and generate one woodcut / relief print before continuing in Berryon. The carved-line direction is applied automatically.",
+      },
+      {
+        question:
+          "How is a woodcut different from stipple, cyanotype, risograph, or a vintage poster?",
+        answer:
+          "Stipple uses ink dots as shading. A cyanotype is Prussian-blue photogram. A risograph uses fluorescent spot inks and misregistration. A vintage poster uses mid-century offset color. A woodcut is classical relief: bold gouge lines and wood grain on cream paper.",
+      },
+      {
+        question: "What photos work best for a woodcut generator?",
+        answer:
+          "Use a clear photo with one strong subject and readable edges. Coastal landmarks, ceramic still lifes, helmets, wildlife, typewriters, and ships usually translate well.",
+      },
+      {
+        question: "Will the print keep the original subject?",
+        answer:
+          "The prompt asks the model to preserve the main subject and recognizable arrangement, but carved hatching and paper grain can change photographic detail.",
+      },
+      {
+        question: "Do I need to write a woodcut prompt?",
+        answer:
+          "No. Berryon applies the woodcut direction automatically. Use only photos you own or have permission to edit.",
+      },
+    ],
+    seo: {
+      title: "AI Woodcut Generator – Photo to Relief Print | Berryon",
+      description:
+        "Upload a photo and generate a woodcut relief print with gouge lines and wood grain. An AI woodcut generator distinct from stipple, cyanotype, risograph, and vintage posters.",
+      canonicalPath: "/ai-woodcut-generator",
     },
   },
   {

@@ -3,6 +3,7 @@ import { getPhotoArtExamples } from "./photo-art-tools";
 import { cyanotypeExampleSection } from "./tool-page-cyanotype-examples";
 import { risographExampleSection } from "./tool-page-risograph-examples";
 import { stippleExampleSection } from "./tool-page-stipple-examples";
+import { woodcutExampleSection } from "./tool-page-woodcut-examples";
 
 type LocalizedText = {
   en: string;
@@ -414,6 +415,7 @@ const sections: Record<string, RawExampleSection> = {
   "ai-risograph-generator": risographExampleSection,
   "ai-cyanotype-generator": cyanotypeExampleSection,
   "ai-stipple-generator": stippleExampleSection,
+  "ai-woodcut-generator": woodcutExampleSection,
   "cut-paper-collage-maker": {
     eyebrow: { en: "CUT PAPER COLLAGE EXAMPLES", "zh-CN": "极简解构拼贴示例" },
     title: {

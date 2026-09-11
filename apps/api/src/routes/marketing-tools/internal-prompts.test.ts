@@ -120,6 +120,25 @@ describe("internal marketing tool prompts", () => {
     ).toBeNull();
   });
 
+  it("keeps the woodcut direction server-owned", () => {
+    expect(
+      buildInternalMarketingToolPrompt({
+        promptSlug: "photo-to-woodcut",
+        toolSlug: "ai-woodcut-generator",
+      }),
+    ).toMatchObject({
+      aspectRatio: "4:5",
+      model: "gpt-image-2.5-flare",
+      promptSlug: "photo-to-woodcut",
+    });
+    expect(
+      buildInternalMarketingToolPrompt({
+        promptSlug: "unknown",
+        toolSlug: "ai-woodcut-generator",
+      }),
+    ).toBeNull();
+  });
+
   it("keeps each cartoon style fixed and server-owned", () => {
     for (const [toolSlug, promptSlug] of [
       ["photo-to-anime", "photo-to-anime-redraw"],

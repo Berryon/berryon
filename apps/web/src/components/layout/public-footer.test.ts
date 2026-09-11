@@ -30,7 +30,7 @@ test("public footer preserves every navigation group and localized legal links",
     );
     assert.ok(aiTools);
     assert.notEqual(aiTools, utilities);
-    assert.equal(aiTools.links.length, 18);
+    assert.equal(aiTools.links.length, 19);
     const html = renderToStaticMarkup(
       createElement(
         MemoryRouter,

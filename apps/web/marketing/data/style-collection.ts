@@ -236,4 +236,17 @@ export const styleCollection = [
       ko: ["잉크 점묘", "인물을 종이 위 고전적인 점으로 다시 그립니다."],
     },
   },
+  {
+    id: "woodcut",
+    route: "/ai-woodcut-generator",
+    beforeSrc: "/woodcut/lighthouse-original.webp",
+    afterSrc: "/woodcut/lighthouse-after.webp",
+    position: "62% 45%",
+    copy: {
+      en: ["Woodcut relief", "A storm lighthouse rebuilt as carved ink on cream paper."],
+      "zh-CN": ["木刻版画", "把风暴中的灯塔，用刻刀线条印在米色纸上。"],
+      ja: ["ウッドカット", "嵐の灯台を、クリーム色の紙の彫りインクに。"],
+      ko: ["우드컷 판화", "폭풍 속 등대를 크림색 종이 위 조각 잉크로."],
+    },
+  },
 ] as const;
