@@ -180,7 +180,7 @@ export const enSeedreamLayerizeCopy = {
     "Seedream 5.0 Pro Layerize is an AI image layer separator that turns a flat image into a reconstructed background and independent transparent elements. We tested it on real product photos, posters, scenes, and information design. For the tool-first workflow, open the",
   ledeLinkLabel: "AI Image Layer Separator",
   ledeAfter: ".",
-  primaryCta: "Try it here · first split free",
+  primaryCta: "Open layer separator · first split free",
   secondaryCta: "See all real tests ↓",
   factDetails: [
     ["2–17", "layers per API call", "Documented by the fal endpoint"],
@@ -281,12 +281,12 @@ export const enSeedreamLayerizeCopy = {
     {
       question: "Can I download the separated image layers?",
       answer:
-        "Yes. The interactive tool on this page lets you download each returned layer as a PNG or download the complete result as a ZIP archive with a layer manifest.",
+        "Yes. The Image Layer Separator tool lets you download each returned layer as a PNG or download the complete result as a ZIP archive with a layer manifest.",
     },
     {
       question: "Is the first split free?",
       answer:
-        "First successful split is free for eligible accounts. After that, paid runs reserve up to 32 credits and charge for layers created. Confirm live copy on this page before publishing a budget.",
+        "First successful split is free for eligible accounts. After that, paid runs reserve up to 32 credits and charge for layers created. Check the current offer in the Image Layer Separator tool before starting.",
     },
     {
       question: "Are the separated layers pixel-perfect copies?",
@@ -302,6 +302,6 @@ export const enSeedreamLayerizeCopy = {
   closeEyebrow: "FIRST SUCCESSFUL SPLIT IS FREE",
   closeTitle: "Bring your flat image back into an editable workflow.",
   closeBody:
-    "Drop an image into the tool above and run the real model here. Download each transparent layer separately or save the complete result as a ZIP archive.",
-  closeCta: "Split an image now ↑",
+    "Open Image Layer Separator and upload your image. Download each transparent layer separately or save the complete result as a ZIP archive.",
+  closeCta: "Open Image Layer Separator →",
 } as const;

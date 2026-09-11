@@ -169,7 +169,7 @@ export const koSeedreamLayerizeCopy = {
   ledeLinkLabel: "AI 레이어 분리",
   ledeAfter:
     "를 여세요. 즉몽(Jimeng)은 ByteDance 소비자용 앱입니다. 여기서 실행하는 것은 Seedream Layerize입니다.",
-  primaryCta: "여기서 시험 · 첫 성공 분리는 무료",
+  primaryCta: "이미지 레이어 분리 열기 · 첫 성공 분리는 무료",
   secondaryCta: "모든 실제 테스트 보기 ↓",
   factDetails: [
     ["2–17", "API 호출당 레이어", "fal 엔드포인트 문서"],
@@ -268,12 +268,12 @@ export const koSeedreamLayerizeCopy = {
     {
       question: "분리된 이미지 레이어를 받을 수 있나요?",
       answer:
-        "네. 이 페이지의 인터랙티브 도구에서 각 레이어를 PNG로 받거나, 매니페스트가 있는 ZIP으로 전체를 받을 수 있습니다.",
+        "네. 이미지 레이어 분리 도구에서 각 레이어를 PNG로 받거나, 매니페스트가 있는 ZIP으로 전체를 받을 수 있습니다.",
     },
     {
       question: "첫 분리는 무료인가요?",
       answer:
-        "대상 계정의 첫 성공 분리는 무료입니다. 이후 유료 실행은 최대 32크레딧을 예약하고 생성된 레이어 수만큼 과금합니다. 예산을 잡기 전에 이 페이지의 실시간 문구를 확인하세요.",
+        "대상 계정의 첫 성공 분리는 무료입니다. 이후 유료 실행은 최대 32크레딧을 예약하고 생성된 레이어 수만큼 과금합니다. 시작하기 전에 이미지 레이어 분리 도구의 최신 안내를 확인하세요.",
     },
     {
       question: "분리 레이어는 픽셀 퍼펙트 복제인가요?",
@@ -289,6 +289,6 @@ export const koSeedreamLayerizeCopy = {
   closeEyebrow: "대상 계정의 첫 성공 분리는 무료",
   closeTitle: "평면 이미지를 편집 가능한 워크플로로 되돌리세요.",
   closeBody:
-    "위 도구에 이미지를 넣고 실제 모델을 실행하세요. 투명 레이어를 따로 받거나 전체 결과를 ZIP으로 저장하세요.",
-  closeCta: "지금 이미지 분리 ↑",
+    "이미지 레이어 분리 도구를 열고 이미지를 업로드하세요. 투명 레이어를 따로 받거나 전체 결과를 ZIP으로 저장하세요.",
+  closeCta: "이미지 레이어 분리 열기 →",
 } as const;

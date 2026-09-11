@@ -150,7 +150,7 @@ export const zhSeedreamLayerizeCopy = {
     "Seedream 5.0 Pro Layerize 是 AI 图层分离能力：把平图变成重建背景和独立透明元素。我们在真实商品图、海报、场景和信息设计上测过。工具优先的工作流请打开",
   ledeLinkLabel: "AI 图层分离",
   ledeAfter: "。即梦是字节消费级应用；这里跑的是 Seedream Layerize。",
-  primaryCta: "在这里试 · 首次成功拆层免费",
+  primaryCta: "打开图层分离工具 · 首次成功拆层免费",
   secondaryCta: "查看全部真实测试 ↓",
   factDetails: [
     ["2–17", "每次 API 调用的层数", "fal 接口文档范围"],
@@ -245,12 +245,12 @@ export const zhSeedreamLayerizeCopy = {
     },
     {
       question: "可以下载分开的图层吗？",
-      answer: "可以。本页的交互工具支持每层 PNG，或带图层清单的完整 ZIP。",
+      answer: "可以。图层分离工具支持每层 PNG，或带图层清单的完整 ZIP。",
     },
     {
       question: "第一次拆层免费吗？",
       answer:
-        "符合条件的账号首次成功拆层免费。之后的付费运行最多预留 32 点数，按生成层数计费。预算前请核对本页实时文案。",
+        "符合条件的账号首次成功拆层免费。之后的付费运行最多预留 32 点数，按生成层数计费。开始前请查看图层分离工具中的实时说明。",
     },
     {
       question: "即梦和 Seedream Layerize 是一回事吗？",
@@ -265,6 +265,6 @@ export const zhSeedreamLayerizeCopy = {
   ],
   closeEyebrow: "符合条件的账号首次成功拆层免费",
   closeTitle: "把平图带回可编辑的工作流。",
-  closeBody: "把图放到上面的工具里，跑真正的模型。逐层下载透明 PNG，或保存完整 ZIP。",
-  closeCta: "现在拆一张图 ↑",
+  closeBody: "打开图层分离工具，上传你自己的图片。逐层下载透明 PNG，或保存完整 ZIP。",
+  closeCta: "打开图层分离工具 →",
 } as const;

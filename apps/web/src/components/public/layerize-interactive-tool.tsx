@@ -380,19 +380,21 @@ export function LayerizeInteractiveTool({
       data-testid="layerize-interactive-tool"
       id="try-layerize"
     >
-      <div className="mb-8 grid gap-5 lg:grid-cols-[0.78fr_1.22fr] lg:items-end">
-        <div>
-          <p className="text-[13px] text-muted-foreground">
-            {categoryPage ? "TRY THE IMAGE LAYER SEPARATOR" : "TRY THE REAL MODEL"}
+      {!categoryPage && (
+        <div className="mb-8 grid gap-5 lg:grid-cols-[0.78fr_1.22fr] lg:items-end">
+          <div>
+            <p className="text-[13px] text-muted-foreground">
+              {categoryPage ? "TRY THE IMAGE LAYER SEPARATOR" : "TRY THE REAL MODEL"}
+            </p>
+            <h2 className="mt-4 font-serif text-4xl leading-tight tracking-[-0.03em] md:text-5xl">
+              {sectionTitle}
+            </h2>
+          </div>
+          <p className="max-w-2xl text-muted-foreground text-sm leading-7 lg:justify-self-end">
+            {sectionBody}
           </p>
-          <h2 className="mt-4 font-serif text-4xl leading-tight tracking-[-0.03em] md:text-5xl">
-            {sectionTitle}
-          </h2>
         </div>
-        <p className="max-w-2xl text-muted-foreground text-sm leading-7 lg:justify-self-end">
-          {sectionBody}
-        </p>
-      </div>
+      )}
 
       <div className="overflow-hidden rounded-[1.75rem] border border-border bg-card">
         <div className="grid gap-4 p-4 lg:grid-cols-[0.92fr_1.08fr] lg:p-5">
