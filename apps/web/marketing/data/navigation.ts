@@ -41,8 +41,8 @@ function modelGroups(locale: MarketingLocale): NavigationGroup[] {
     {
       title: modelGroupLabels[locale][0],
       links: [
-        ...modelLinks(IMAGE_MODEL_LIST),
         { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
+        ...modelLinks(IMAGE_MODEL_LIST),
       ],
     },
     { title: modelGroupLabels[locale][1], links: modelLinks(VIDEO_MODEL_LIST) },
