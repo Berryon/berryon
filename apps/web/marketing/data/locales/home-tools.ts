@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../../lib/i18n";
+import { getHomeSupportingTools } from "../home-tools";
 
 type HomeToolsCopy = {
   eyebrow: string;
@@ -31,7 +32,7 @@ export const homeToolsCopy = {
   en: {
     eyebrow: "TOOLS",
     title: "Turn finished images back into working material.",
-    body: "Berryon tools are focused entry points into real creative jobs. Extract layers, redraw a photo into a clumsy doodle, reduce it to cut paper, or prepare files locally.",
+    body: "Berryon tools are focused entry points into real creative jobs. Extract layers, redraw a photo into a clumsy doodle, reduce it to cut paper, or explore a new visual style.",
     featured: {
       eyebrow: "FEATURED · AI IMAGE LAYER SEPARATOR",
       title: "One desk flat lay. A real editable layer stack.",
@@ -57,7 +58,7 @@ export const homeToolsCopy = {
         alt: "Separated white coffee cup layer",
       },
     ],
-    supportingTools: [
+    supportingTools: getHomeSupportingTools("en", [
       {
         label: "Photo to Crayon Drawing",
         href: "/photo-to-crayon",
@@ -93,17 +94,12 @@ export const homeToolsCopy = {
         href: "/ai-woodcut-generator",
         body: "Carve a photo into relief ink on cream paper.",
       },
-      {
-        label: "Free Image Tools",
-        href: "/image-tools",
-        body: "Crop, convert and compress, all locally.",
-      },
-    ],
+    ]),
   },
   "zh-CN": {
     eyebrow: "工具",
     title: "把一张成图，重新变成可以继续编辑的素材。",
-    body: "Berryon 的每个工具都对应一个真实的创作任务。你可以拆图层，把照片画成笨拙涂鸦，提炼成剪纸拼贴，或者在本地整理文件。",
+    body: "Berryon 的每个工具都对应一个真实的创作任务。你可以拆图层，把照片画成笨拙涂鸦，提炼成剪纸拼贴，或者探索新的视觉风格。",
     featured: {
       eyebrow: "重点功能 · AI 图片分层",
       title: "一张书桌平铺，拆成可继续编辑的透明层。",
@@ -129,7 +125,7 @@ export const homeToolsCopy = {
         alt: "分离出的白咖啡杯图层",
       },
     ],
-    supportingTools: [
+    supportingTools: getHomeSupportingTools("zh-CN", [
       {
         label: "照片转蜡笔画",
         href: "/photo-to-crayon",
@@ -165,17 +161,12 @@ export const homeToolsCopy = {
         href: "/ai-woodcut-generator",
         body: "把照片刻成米色纸上的凸版墨线。",
       },
-      {
-        label: "免费图片工具",
-        href: "/image-tools",
-        body: "裁切、转换、压缩，都在本地完成。",
-      },
-    ],
+    ]),
   },
   ja: {
     eyebrow: "ツール",
     title: "完成画像を、もう一度編集できる素材へ。",
-    body: "Berryon のツールは実際の制作タスクに直結しています。レイヤー抽出、Clumsy Scribble、切り絵コラージュ、ローカルでのファイル整理から始められます。",
+    body: "Berryon のツールは実際の制作タスクに直結しています。レイヤー抽出、Clumsy Scribble、切り絵コラージュ、新しいビジュアル表現から始められます。",
     featured: {
       eyebrow: "注目機能 · AI 画像レイヤー分離",
       title: "1枚のデスク俯瞰を、本当に編集できるレイヤーへ。",
@@ -201,7 +192,7 @@ export const homeToolsCopy = {
         alt: "分離された白いコーヒーカップのレイヤー",
       },
     ],
-    supportingTools: [
+    supportingTools: getHomeSupportingTools("ja", [
       {
         label: "写真をクレヨン画に",
         href: "/photo-to-crayon",
@@ -237,17 +228,12 @@ export const homeToolsCopy = {
         href: "/ai-woodcut-generator",
         body: "写真をクリーム色の紙の彫りインクに。",
       },
-      {
-        label: "無料画像ツール",
-        href: "/image-tools",
-        body: "切り抜き・変換・圧縮をローカルで。",
-      },
-    ],
+    ]),
   },
   ko: {
     eyebrow: "도구",
     title: "완성 이미지를 다시 편집 가능한 작업 재료로.",
-    body: "Berryon 도구는 실제 제작 작업에 바로 연결됩니다. 레이어 분리, 서툰 낙서 변환, 컷 페이퍼 콜라주, 로컬 파일 정리 중 필요한 작업부터 시작하세요.",
+    body: "Berryon 도구는 실제 제작 작업에 바로 연결됩니다. 레이어 분리, 서툰 낙서 변환, 컷 페이퍼 콜라주, 새로운 비주얼 스타일 중 필요한 작업부터 시작하세요.",
     featured: {
       eyebrow: "주요 기능 · AI 이미지 레이어 분리",
       title: "책상 플랫레이 한 장을 실제 편집 가능한 레이어로.",
@@ -273,7 +259,7 @@ export const homeToolsCopy = {
         alt: "분리된 흰 커피잔 레이어",
       },
     ],
-    supportingTools: [
+    supportingTools: getHomeSupportingTools("ko", [
       {
         label: "사진을 크레용 그림으로",
         href: "/photo-to-crayon",
@@ -309,11 +295,6 @@ export const homeToolsCopy = {
         href: "/ai-woodcut-generator",
         body: "사진을 크림색 종이 위 부조 잉크로.",
       },
-      {
-        label: "무료 이미지 도구",
-        href: "/image-tools",
-        body: "자르기, 변환, 압축을 모두 로컬에서.",
-      },
-    ],
+    ]),
   },
 } as const satisfies Record<MarketingLocale, HomeToolsCopy>;
