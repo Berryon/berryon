@@ -27,7 +27,7 @@ test("keeps only image layer results and sorts them by layer index", () => {
         layerMetadata: {
           layerIndex: 2,
           layerType: "subject",
-          bbox: { x: 0, y: 0, w: 1, h: 1 },
+          bbox: { x: 0.2, y: 0.3, w: 0.4, h: 0.5 },
         },
       },
       {
@@ -48,6 +48,7 @@ test("keeps only image layer results and sorts them by layer index", () => {
     ],
   });
 
+  assert.deepEqual(results[1].bbox, { x: 0.2, y: 0.3, w: 0.4, h: 0.5 });
   assert.deepEqual(
     results.map(({ index, type }) => ({ index, type })),
     [

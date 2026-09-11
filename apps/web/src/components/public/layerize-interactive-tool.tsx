@@ -397,7 +397,7 @@ export function LayerizeInteractiveTool({
       )}
 
       <div className="overflow-hidden rounded-[1.75rem] border border-border bg-card">
-        <div className="grid gap-4 p-4 lg:grid-cols-[0.92fr_1.08fr] lg:p-5">
+        <div className="grid gap-4 p-4 lg:grid-cols-[minmax(240px,0.65fr)_minmax(0,1.65fr)] lg:p-5">
           <div className="rounded-2xl border border-border bg-muted p-4 sm:p-5">
             <LayerizeUploadPanel
               disabled={busy}
@@ -433,6 +433,7 @@ export function LayerizeInteractiveTool({
             </button>
           </div>
           <LayerizeResultPanel
+            locale={locale}
             canCancel={canCancel}
             cancelling={cancelling}
             cancellationRequested={Boolean(task?.cancellationRequestedAt)}

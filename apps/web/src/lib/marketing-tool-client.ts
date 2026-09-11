@@ -208,6 +208,7 @@ export function getMarketingLayerResults(task: { results?: GenerationTaskResult[
       if (result.mediaType !== "image" || !metadata) return [];
       return [
         {
+          bbox: metadata.bbox,
           description: metadata.description,
           height: result.height,
           index: metadata.layerIndex,
