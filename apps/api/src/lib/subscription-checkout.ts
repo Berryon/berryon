@@ -84,11 +84,13 @@ export async function getOrCreateSubscriptionCheckout(
         !reusable &&
         session.url &&
         session.metadata.planTier === params.metadata?.planTier &&
-        session.metadata.billingInterval === params.metadata?.billingInterval
+        session.metadata.billingInterval === params.metadata?.billingInterval &&
+        session.success_url === params.success_url &&
+        session.cancel_url === params.cancel_url
       ) {
         reusable = session;
       } else {
-        // An old payable link must stop working before a different plan can be created.
+        // Expire old links before changing plan or return URL (including the site's domain).
         await stripe.checkout.sessions.expire(session.id, {}, stripeRequestOptions);
       }
     }

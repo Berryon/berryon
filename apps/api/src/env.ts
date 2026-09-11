@@ -29,7 +29,7 @@ const envSchema = z
   .object({
     DATABASE_URL: z.string().url(),
     BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
-    BETTER_AUTH_URL: z.string().url(),
+    BETTER_AUTH_URL: optionalUrlEnv,
     FRONTEND_URL: z.string().url().default("http://localhost:5173"),
     MARKETING_URL: z.string().url().default("https://berryon.art"),
     ALLOWED_ORIGINS: allowedOriginsEnv,
@@ -136,6 +136,13 @@ const envSchema = z
     SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0),
   })
   .superRefine((values, context) => {
+    if (!values.BETTER_AUTH_URL && !(values.NODE_ENV === "production" && values.ALLOWED_ORIGINS)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["BETTER_AUTH_URL"],
+        message: "BETTER_AUTH_URL is required unless production ALLOWED_ORIGINS is configured",
+      });
+    }
     if (values.GENERATION_EXECUTION_ENGINE === "legacy_worker") return;
 
     if (!values.GENERATION_RUNTIME_URL) {

@@ -1,3 +1,4 @@
+import { getApiOrigin } from "@repo/shared";
 import { APIError, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { admin, oneTap } from "better-auth/plugins";
@@ -113,7 +114,13 @@ export const auth = betterAuth({
   }),
   socialProviders: buildSocialProviders(),
   secret: env.BETTER_AUTH_SECRET,
-  baseURL: env.BETTER_AUTH_URL,
+  baseURL:
+    env.NODE_ENV === "production" && env.ALLOWED_ORIGINS
+      ? {
+          allowedHosts: env.ALLOWED_ORIGINS.map((origin) => new URL(getApiOrigin(origin)).host),
+          protocol: "https",
+        }
+      : env.BETTER_AUTH_URL,
   session: { expiresIn: 60 * 60 * 24 * 7 },
   trustedOrigins:
     env.NODE_ENV === "production"

@@ -620,7 +620,7 @@ describe("marketing-tools route", () => {
     const json: any = await res.json();
     expect(json.success).toBe(true);
     expect(json.data).not.toHaveProperty("projectId");
-    expect(json.data.canvasUrl).toContain("/canvas/new");
+    expect(json.data.canvasUrl).toBe(`/canvas/new?importMedia=${mediaId}&marketingTask=${taskId}`);
     expect(json.data.mediaId).toBe(mediaId);
     expect(json.data.canvasUrl).toContain(`importMedia=${mediaId}`);
     expect(json.data.canvasUrl).toContain(`marketingTask=${taskId}`);

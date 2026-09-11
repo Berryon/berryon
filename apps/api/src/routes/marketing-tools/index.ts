@@ -19,7 +19,6 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../../db";
 import { aiImages, generationTasks } from "../../db/schema";
-import { env } from "../../env";
 import type { GenerateImageTaskRequest } from "../../lib/generation-task-pricing";
 import {
   GenerationTaskSubmissionError,
@@ -236,10 +235,7 @@ function serializeImportMedia(media: typeof aiImages.$inferSelect) {
 }
 
 function getCanvasUrl(taskId: string, mediaId: string) {
-  const url = new URL("/canvas/new", env.FRONTEND_URL);
-  url.searchParams.set("importMedia", mediaId);
-  url.searchParams.set("marketingTask", taskId);
-  return url.toString();
+  return `/canvas/new?${new URLSearchParams({ importMedia: mediaId, marketingTask: taskId })}`;
 }
 
 const marketingToolsRoute = new Hono()

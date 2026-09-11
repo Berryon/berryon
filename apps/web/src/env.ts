@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { resolveRuntimeApiUrl } from "./lib/runtime-api-url";
 
 const optionalUrlEnv = z.preprocess(
   (value) => (value === "" ? undefined : value),
@@ -6,7 +7,7 @@ const optionalUrlEnv = z.preprocess(
 );
 
 const envSchema = z.object({
-  VITE_API_URL: z.string().url().default("http://localhost:3060"),
+  VITE_API_URL: z.union([z.string().url(), z.literal("")]),
   // Development mock session (set to "true" to enable)
   VITE_DEV_MOCK_SESSION: z
     .string()
@@ -31,8 +32,16 @@ export type ClientEnv = z.infer<typeof envSchema>;
  * Vite exposes env vars through import.meta.env
  */
 function validateEnv(): ClientEnv {
-  const viteEnv = (import.meta as ImportMeta & { env?: unknown }).env ?? {};
-  const result = envSchema.safeParse(viteEnv);
+  const viteEnv = import.meta.env ?? {};
+  const result = envSchema.safeParse({
+    ...viteEnv,
+    // Keep the existing client property; production no longer reads this environment variable.
+    VITE_API_URL: resolveRuntimeApiUrl(
+      viteEnv.PROD === true,
+      typeof window === "undefined" ? undefined : window.location.origin,
+      viteEnv.VITE_API_URL,
+    ),
+  });
 
   if (!result.success) {
     console.error("❌ Invalid environment variables:");

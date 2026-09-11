@@ -26,6 +26,7 @@ export * from "./config/referrals";
 // Style config
 export * from "./config/styles";
 export * from "./config/tool-model-registry";
+export * from "./lib/api-origin";
 // GPT Image 2 validation
 export * from "./lib/gpt-image-2-validation";
 // Shared pricing helpers

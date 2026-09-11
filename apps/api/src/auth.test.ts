@@ -10,7 +10,7 @@ afterEach(() => {
 
 describe("auth trusted origins", () => {
   it.each(["production", "development"] as const)(
-    "uses the CSV list in %s without changing baseURL",
+    "uses the CSV list in %s and derives production API hosts",
     async (mode) => {
       vi.stubEnv("NODE_ENV", mode);
       vi.stubEnv("ALLOWED_ORIGINS", "https://berryon.art, https://berryon.ai");
@@ -29,7 +29,11 @@ describe("auth trusted origins", () => {
               "https://berryon.ai",
             ],
       );
-      expect(auth.options.baseURL).toBe("https://api.berryon.art");
+      expect(auth.options.baseURL).toEqual(
+        mode === "production"
+          ? { allowedHosts: ["api.berryon.art", "api.berryon.ai"], protocol: "https" }
+          : "https://api.berryon.art",
+      );
     },
   );
 
@@ -99,6 +103,54 @@ describe("auth email OTP", () => {
 });
 
 describe("auth session", () => {
+  it("resolves concurrent OAuth requests per host without a fixed baseURL", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOWED_ORIGINS", "https://berryon.art,https://berryon.ai");
+    vi.stubEnv("BETTER_AUTH_URL", undefined);
+    vi.stubEnv("PORTLESS_URL", undefined);
+    vi.stubEnv("GOOGLE_CLIENT_ID", "test-google-client-id");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "test-google-client-secret");
+    vi.resetModules();
+    const { auth } = await import("./auth");
+    await Promise.all(
+      ["berryon.art", "berryon.ai"].map(async (domain) => {
+        const response = await auth.handler(
+          new Request(`https://api.${domain}/api/auth/sign-in/social`, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              origin: `https://${domain}`,
+              host: `api.${domain}`,
+            },
+            body: JSON.stringify({
+              provider: "google",
+              callbackURL: `https://${domain}/oauth-callback`,
+              disableRedirect: true,
+            }),
+          }),
+        );
+        expect(response.status).toBe(200);
+        const data = (await response.json()) as { url: string };
+        expect(new URL(data.url).searchParams.get("redirect_uri")).toBe(
+          `https://api.${domain}/api/auth/callback/google`,
+        );
+        expect(response.headers.get("set-cookie")).toContain("__Secure-");
+        expect(response.headers.get("set-cookie")).toContain("Secure");
+        expect(response.headers.get("set-cookie")).not.toMatch(/domain=/i);
+        expect(
+          await auth.api.getSession({ headers: new Headers({ host: `api.${domain}` }) }),
+        ).toBeNull();
+      }),
+    );
+    await expect(
+      auth.handler(
+        new Request("https://api.evil.example/api/auth/get-session", {
+          headers: { "x-forwarded-host": "api.berryon.ai" },
+        }),
+      ),
+    ).rejects.toThrow("not in the allowed hosts list");
+  });
+
   it("keeps users signed in for seven days", async () => {
     const { auth } = await import("./auth");
 

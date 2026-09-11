@@ -59,17 +59,10 @@ function resolveApiUrl(): string {
   return "http://localhost:3060";
 }
 
-const apiUrl = resolveApiUrl();
-
 // Generated once per build and embedded in both the bundle and version.json.
 // This must not depend on Git metadata being available in the hosting environment.
 const builtAt = new Date().toISOString();
 const appVersion = builtAt;
-
-// Expose derived VITE_API_URL to client code via import.meta.env
-if (!process.env.VITE_API_URL) {
-  process.env.VITE_API_URL = apiUrl;
-}
 
 function getSentryPlugins(sentrySourcemapsEnabled: boolean) {
   if (!sentrySourcemapsEnabled) return [];
@@ -92,6 +85,8 @@ function getSentryPlugins(sentrySourcemapsEnabled: boolean) {
 }
 
 export default defineConfig(({ command }) => {
+  const apiUrl = command === "serve" ? resolveApiUrl() : undefined;
+  if (apiUrl && !process.env.VITE_API_URL) process.env.VITE_API_URL = apiUrl;
   const sentrySourcemapsEnabled = shouldUploadSentrySourcemaps(command, process.env);
 
   return {
@@ -142,13 +137,15 @@ export default defineConfig(({ command }) => {
     server: {
       // Port is injected by portless via --port flag; fallback to 5174 for non-portless use
       port: Number(process.env.PORT) || 5174,
-      proxy: {
-        "/api": {
-          target: apiUrl,
-          changeOrigin: true,
-          ws: true,
-        },
-      },
+      proxy: apiUrl
+        ? {
+            "/api": {
+              target: apiUrl,
+              changeOrigin: true,
+              ws: true,
+            },
+          }
+        : undefined,
     },
   };
 });

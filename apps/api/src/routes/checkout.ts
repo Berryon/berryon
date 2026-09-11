@@ -11,6 +11,7 @@ import type Stripe from "stripe";
 import { db } from "../db";
 import { orders, user } from "../db/schema";
 import { env } from "../env";
+import { getRequestFrontendOrigin } from "../lib/allowed-origins";
 import { getSessionOrMock } from "../lib/mock-session";
 import { CHECKOUT_LIMIT, checkRateLimit, getCheckoutRateLimitKey } from "../lib/rate-limit";
 import { err, errors, ok } from "../lib/response";
@@ -24,7 +25,7 @@ import subscriptionCheckoutConfirmRoute from "./checkout-subscription-confirm";
 
 function isSafeReturnPath(returnPath: string | undefined): returnPath is string {
   return Boolean(
-    returnPath?.startsWith("/") && !returnPath.includes("//") && !returnPath.includes(":"),
+    returnPath?.startsWith("/") && !returnPath.includes("//") && !/[\\:\s]/.test(returnPath),
   );
 }
 
@@ -195,7 +196,8 @@ const checkoutRoute = new Hono()
 
     try {
       const stripe = getStripe();
-      const FRONTEND_URL = env.FRONTEND_URL;
+      const FRONTEND_URL = getRequestFrontendOrigin(c.req.raw, env);
+      if (!FRONTEND_URL) return errors.forbidden(c, "Untrusted return origin");
       const [userData] = await db
         .select({ stripeCustomerId: user.stripeCustomerId })
         .from(user)
@@ -299,7 +301,8 @@ const checkoutRoute = new Hono()
 
     try {
       const stripe = getStripe();
-      const FRONTEND_URL = env.FRONTEND_URL;
+      const FRONTEND_URL = getRequestFrontendOrigin(c.req.raw, env);
+      if (!FRONTEND_URL) return errors.forbidden(c, "Untrusted return origin");
       const checkoutSession = await getOrCreateSubscriptionCheckout(stripe, session.user.id, {
         line_items: [{ price: priceId, quantity: 1 }],
         mode: "subscription",
@@ -369,7 +372,8 @@ const checkoutRoute = new Hono()
 
     try {
       const stripe = getStripe();
-      const FRONTEND_URL = env.FRONTEND_URL;
+      const FRONTEND_URL = getRequestFrontendOrigin(c.req.raw, env);
+      if (!FRONTEND_URL) return errors.forbidden(c, "Untrusted return origin");
       const stripeCustomerId = await resolveStripeCustomerIdForPortal(
         session.user.id,
         userData?.stripeCustomerId,

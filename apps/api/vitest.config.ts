@@ -8,6 +8,7 @@ dotenv.config({ path: path.resolve(__dirname, ".env") });
 // Opt in only tests that do not use the database or database test helpers.
 // All other tests retain the existing cleanup and serial execution.
 const unitTests = [
+  "allowed-origins",
   "local-date",
   "fal-ai-utils",
   "fal-ai-video-utils",

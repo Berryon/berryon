@@ -54,6 +54,7 @@ describe("checkout route", () => {
   const originalStarterPrice = process.env.STRIPE_PRICE_STARTER;
   const originalProMonthlyPrice = process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY;
   const originalEarlyBirdCoupon = process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID;
+  const originalAllowedOrigins = env.ALLOWED_ORIGINS;
 
   beforeEach(() => {
     process.env.STRIPE_SECRET_KEY = "sk_test_mock";
@@ -73,6 +74,7 @@ describe("checkout route", () => {
   });
 
   afterEach(() => {
+    env.ALLOWED_ORIGINS = originalAllowedOrigins;
     process.env.STRIPE_SECRET_KEY = originalStripeSecretKey;
     process.env.STRIPE_PRICE_STARTER = originalStarterPrice;
     if (originalProMonthlyPrice === undefined) {
@@ -101,14 +103,18 @@ describe("checkout route", () => {
     ],
     ["subscription cancel", buildSubscriptionCheckoutCancelUrl, "subscription=cancelled"],
   ] as const)("%s return URL", (_name, buildUrl, query) => {
-    it.each([undefined, "", "//evil.test", "/\\evil:test", "https://evil.test", "pricing"])(
-      "falls back to /app for missing or unsafe returnPath %s",
-      (returnPath) => {
-        expect(buildUrl("https://berryon.art/", returnPath)).toBe(
-          `https://berryon.art/app?${query}`,
-        );
-      },
-    );
+    it.each([
+      undefined,
+      "",
+      "//evil.test",
+      "/\\evil:test",
+      "/\\evil.test",
+      "/\n/evil.test",
+      "https://evil.test",
+      "pricing",
+    ])("falls back to /app for missing or unsafe returnPath %s", (returnPath) => {
+      expect(buildUrl("https://berryon.art/", returnPath)).toBe(`https://berryon.art/app?${query}`);
+    });
 
     it("preserves explicit safe paths, queries, and hashes", () => {
       expect(buildUrl("https://berryon.art", "/")).toBe(`https://berryon.art/?${query}`);
@@ -234,6 +240,8 @@ describe("checkout route", () => {
         url: "https://checkout.stripe.test/one",
         mode: "subscription",
         metadata: params.metadata,
+        success_url: params.success_url,
+        cancel_url: params.cancel_url,
       };
       return pending;
     });
@@ -255,6 +263,98 @@ describe("checkout route", () => {
       expect(((await response.json()) as { data: { sessionId: string } }).data.sessionId).toBe(
         "cs_one_payable",
       );
+  });
+
+  describe.each([
+    ["", { packageId: "starter" }],
+    ["/subscription", { tier: "pro", interval: "monthly" }],
+    ["/manage", {}],
+  ])("domain-aware checkout %s", (route, body) => {
+    it.each(["https://berryon.art", "https://berryon.ai", "https://evil.example", "null"])(
+      "uses only an allowlisted return origin (%s)",
+      async (origin) => {
+        env.ALLOWED_ORIGINS = ["https://berryon.art", "https://berryon.ai"];
+        process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
+        process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
+        const account = await createTestUser({ id: `domain-checkout:${route}:${origin}` });
+        await db
+          .update(user)
+          .set({ stripeCustomerId: "cus_domain" })
+          .where(eq(user.id, account.id));
+        mocks.getSessionOrMock.mockResolvedValue({ user: account });
+        mocks.checkoutSessionsCreate.mockResolvedValue({
+          id: "cs_domain",
+          url: "https://checkout.stripe.test/domain",
+        });
+        mocks.billingPortalSessionsCreate.mockResolvedValue({
+          url: "https://billing.stripe.test/domain",
+        });
+        const response = await new Hono()
+          .route("/checkout", checkoutRoute)
+          .request(`https://api.berryon.ai/checkout${route}`, {
+            method: "POST",
+            headers: { origin, "content-type": "application/json" },
+            body: JSON.stringify(body),
+          });
+        if (!env.ALLOWED_ORIGINS.includes(origin)) {
+          expect(response.status).toBe(403);
+          expect(mocks.checkoutSessionsCreate).not.toHaveBeenCalled();
+          expect(mocks.billingPortalSessionsCreate).not.toHaveBeenCalled();
+          return;
+        }
+        expect(response.status).toBe(200);
+        if (route === "/manage") {
+          expect(mocks.billingPortalSessionsCreate.mock.calls[0][0].return_url).toBe(
+            `${origin}/app?tab=billing`,
+          );
+        } else {
+          const params = mocks.checkoutSessionsCreate.mock.calls[0][0];
+          expect(new URL(params.success_url).origin).toBe(origin);
+          expect(new URL(params.cancel_url).origin).toBe(origin);
+        }
+      },
+    );
+  });
+
+  it("expires a same-plan session when its return domain differs", async () => {
+    env.ALLOWED_ORIGINS = ["https://berryon.art", "https://berryon.ai"];
+    process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
+    process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
+    const account = await createTestUser({ id: "checkout-domain-switch" });
+    mocks.getSessionOrMock.mockResolvedValue({ user: account });
+    mocks.checkoutSessionsList.mockImplementation(async function* () {
+      yield {
+        id: "cs_old_domain",
+        mode: "subscription",
+        url: "https://checkout.stripe.test/old",
+        metadata: { userId: account.id, planTier: "pro", billingInterval: "monthly" },
+        success_url: buildSubscriptionCheckoutSuccessUrl("https://berryon.art"),
+        cancel_url: buildSubscriptionCheckoutCancelUrl("https://berryon.art"),
+      };
+    });
+    mocks.checkoutSessionsCreate.mockResolvedValue({
+      id: "cs_new_domain",
+      url: "https://checkout.stripe.test/new",
+    });
+    const response = await new Hono()
+      .route("/checkout", checkoutRoute)
+      .request("https://api.berryon.ai/checkout/subscription", {
+        method: "POST",
+        headers: { origin: "https://berryon.ai", "content-type": "application/json" },
+        body: JSON.stringify({ tier: "pro", interval: "monthly" }),
+      });
+    expect(response.status).toBe(200);
+    expect(mocks.checkoutSessionsExpire).toHaveBeenCalledWith(
+      "cs_old_domain",
+      {},
+      expect.any(Object),
+    );
+    expect(mocks.checkoutSessionsCreate.mock.calls[0][0].success_url).toBe(
+      buildSubscriptionCheckoutSuccessUrl("https://berryon.ai"),
+    );
+    expect(mocks.checkoutSessionsExpire.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.checkoutSessionsCreate.mock.invocationCallOrder[0],
+    );
   });
 
   it("blocks another checkout after Stripe payment completes before its webhook", async () => {
@@ -377,6 +477,8 @@ describe("checkout route", () => {
         mode: "subscription",
         url: "https://checkout.stripe.test/recovered",
         metadata: params.metadata,
+        success_url: params.success_url,
+        cancel_url: params.cancel_url,
       };
       throw new Error("Response timed out after Stripe created the session");
     });

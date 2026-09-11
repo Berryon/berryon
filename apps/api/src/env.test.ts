@@ -23,6 +23,31 @@ describe("agent model environment", () => {
     expect((await import("./env")).env.ALLOWED_ORIGINS).toBeUndefined();
   });
 
+  it.each(["production", "development"] as const)(
+    "only allows removing BETTER_AUTH_URL in production allowlist mode (%s)",
+    async (mode) => {
+      vi.stubEnv("NODE_ENV", mode);
+      vi.stubEnv("PORTLESS_URL", undefined);
+      vi.stubEnv("BETTER_AUTH_URL", undefined);
+      vi.stubEnv("ALLOWED_ORIGINS", "https://berryon.art,https://berryon.ai");
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.resetModules();
+      if (mode === "production")
+        expect((await import("./env")).env.BETTER_AUTH_URL).toBeUndefined();
+      else await expect(import("./env")).rejects.toThrow("Invalid environment variables");
+    },
+  );
+
+  it("rejects missing BETTER_AUTH_URL without production ALLOWED_ORIGINS", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("PORTLESS_URL", undefined);
+    vi.stubEnv("BETTER_AUTH_URL", undefined);
+    vi.stubEnv("ALLOWED_ORIGINS", undefined);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.resetModules();
+    await expect(import("./env")).rejects.toThrow("Invalid environment variables");
+  });
+
   it.each([
     "",
     " ",

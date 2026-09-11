@@ -1,3 +1,4 @@
+import { getApiOrigin } from "@repo/shared";
 import { z } from "zod";
 
 const originSchema = z
@@ -31,4 +32,19 @@ export function getAllowedOrigins(config: {
       ...(config.MARKETING_URL ? [config.MARKETING_URL] : []),
     ]
   );
+}
+
+/** Never reflect an untrusted Origin into payment return URLs. */
+export function getRequestFrontendOrigin(
+  request: Request,
+  config: { ALLOWED_ORIGINS?: string[]; FRONTEND_URL: string },
+): string | undefined {
+  if (!config.ALLOWED_ORIGINS) return config.FRONTEND_URL;
+  const origin = request.headers.get("origin");
+  if (origin !== null) {
+    return config.ALLOWED_ORIGINS.find((allowed) => allowed === origin);
+  }
+  // Non-browser clients may omit Origin. Match the API host to an explicitly allowed web origin.
+  const host = new URL(request.url).host;
+  return config.ALLOWED_ORIGINS.find((allowed) => new URL(getApiOrigin(allowed)).host === host);
 }
