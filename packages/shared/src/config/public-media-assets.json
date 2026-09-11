@@ -2636,5 +2636,101 @@
     "contentType": "image/webp",
     "width": 1024,
     "height": 1024
+  },
+  "/woodcut/helmet-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/887711ce683facab/woodcut/helmet-after.webp",
+    "sha256": "887711ce683facab85b918b06ba0bb68e2b74b25bac0446487efa3d3fac02409",
+    "bytes": 190950,
+    "contentType": "image/webp",
+    "width": 1100,
+    "height": 618
+  },
+  "/woodcut/helmet-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/d5b975ac1cddd1fd/woodcut/helmet-original.webp",
+    "sha256": "d5b975ac1cddd1fdc65adfc92d0f418ea496554dc9059089fb2addb7f38c2649",
+    "bytes": 53724,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 720
+  },
+  "/woodcut/lighthouse-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/6b009760028d61bc/woodcut/lighthouse-after.webp",
+    "sha256": "6b009760028d61bc06e0819783b5d19cc64c78e75b49d32d8b5fff47e9dae3e8",
+    "bytes": 182832,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 576
+  },
+  "/woodcut/lighthouse-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/2aff1fbfda0e2c8f/woodcut/lighthouse-original.webp",
+    "sha256": "2aff1fbfda0e2c8f5c2950b0648636a8c92431060c952ee7cfaced48d9e6c9f5",
+    "bytes": 81968,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 720
+  },
+  "/woodcut/raven-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/76a17eed368b7326/woodcut/raven-after.webp",
+    "sha256": "76a17eed368b732630b3ae3706676bbbef362d610b580de33afe01827720e632",
+    "bytes": 179526,
+    "contentType": "image/webp",
+    "width": 1100,
+    "height": 618
+  },
+  "/woodcut/raven-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/c5111095b1434ac6/woodcut/raven-original.webp",
+    "sha256": "c5111095b1434ac6b8f5529bbf4ae7df6cda6dc3f27d8262883f9b862f034164",
+    "bytes": 86526,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 720
+  },
+  "/woodcut/ship-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/577452911f055670/woodcut/ship-after.webp",
+    "sha256": "577452911f055670f00c8eeb6371b847285c8cfa237180ebfbad40a457a1cd61",
+    "bytes": 193212,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 576
+  },
+  "/woodcut/ship-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/2fce75f8cafdd5e5/woodcut/ship-original.webp",
+    "sha256": "2fce75f8cafdd5e5cd55a84f8e4bde6a963de3ca58710c2ddac12a412a5b8920",
+    "bytes": 70184,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 720
+  },
+  "/woodcut/teapot-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/6a11f6c684e8b54f/woodcut/teapot-after.webp",
+    "sha256": "6a11f6c684e8b54f76ee2d90933c18fb6661f8d6baab765122ec53594c4341a7",
+    "bytes": 180162,
+    "contentType": "image/webp",
+    "width": 1100,
+    "height": 618
+  },
+  "/woodcut/teapot-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/6c6e1fdb3f54a302/woodcut/teapot-original.webp",
+    "sha256": "6c6e1fdb3f54a3029978685333f876dbb4624b713fb2d0615435341063de881a",
+    "bytes": 40102,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 720
+  },
+  "/woodcut/typewriter-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ea06b257c5e7d13b/woodcut/typewriter-after.webp",
+    "sha256": "ea06b257c5e7d13bc24c6a9d4fa9aa1b7fc28d0eb7104583218419057be04e18",
+    "bytes": 196576,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 720
+  },
+  "/woodcut/typewriter-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/705b35605215d94d/woodcut/typewriter-original.webp",
+    "sha256": "705b35605215d94d33f701022b7fc27e0bcd79d5448fcc647bd8b0963e36ee2e",
+    "bytes": 54268,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 720
   }
 }
