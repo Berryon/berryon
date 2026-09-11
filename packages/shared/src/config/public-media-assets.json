@@ -2732,5 +2732,181 @@
     "contentType": "image/webp",
     "width": 1280,
     "height": 720
+  },
+  "/model-profiles/flux-2-poster-contrast.webp": {
+    "url": "https://img.berryon.art/marketing/seo/9f92e1b88de49d3f/model-profiles/flux-2-poster-contrast.webp",
+    "sha256": "9f92e1b88de49d3f8f7f35d8d810ff2e343c6ffe0c53412c0d1520ffa292197e",
+    "bytes": 47132,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 670
+  },
+  "/model-profiles/flux-2-studio.webp": {
+    "url": "https://img.berryon.art/marketing/seo/96c78f727797ad59/model-profiles/flux-2-studio.webp",
+    "sha256": "96c78f727797ad5971de7f17343a1800e04a57b3d9323d587ce6783c79dd11f8",
+    "bytes": 91340,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 670
+  },
+  "/model-profiles/gpt-image-1-5-ad.webp": {
+    "url": "https://img.berryon.art/marketing/seo/68faf31918611c55/model-profiles/gpt-image-1-5-ad.webp",
+    "sha256": "68faf31918611c55c2eaf3fcd2af5c7c4c519d5f300923e2e854a2a6ad9666b1",
+    "bytes": 82504,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/model-profiles/gpt-image-1-5-paper.webp": {
+    "url": "https://img.berryon.art/marketing/seo/254b88477fe0fcaa/model-profiles/gpt-image-1-5-paper.webp",
+    "sha256": "254b88477fe0fcaae2913ba8401867c7f65eb4c15c48f0667e9f0b536e7e88fb",
+    "bytes": 157022,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/model-profiles/happy-horse-motion-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5ac40e2a78070c4e/model-profiles/happy-horse-motion-poster.webp",
+    "sha256": "5ac40e2a78070c4ea545c35cecddeafa2928928147d5a0e48f14811b79d271fa",
+    "bytes": 23096,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 675
+  },
+  "/model-profiles/happy-horse-motion.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/ed4a0cb03ee284e6/model-profiles/happy-horse-motion.mp4",
+    "sha256": "ed4a0cb03ee284e64b5aa3784ed4a375a1c289c5f20726b3209d105f8234d63a",
+    "bytes": 1074304,
+    "contentType": "video/mp4"
+  },
+  "/model-profiles/kling-3-0-motion-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/622202e885f26a73/model-profiles/kling-3-0-motion-poster.webp",
+    "sha256": "622202e885f26a7361c5a68388c93cccdb016c06d0a3b1c67c6df8af26ff8b8c",
+    "bytes": 54082,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 675
+  },
+  "/model-profiles/kling-3-0-motion.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/7a74b24e37276f5d/model-profiles/kling-3-0-motion.mp4",
+    "sha256": "7a74b24e37276f5d179e51d7de02fc49a27327ac8b69264356c90cc10a6baed1",
+    "bytes": 3286306,
+    "contentType": "video/mp4"
+  },
+  "/model-profiles/midjourney-7.webp": {
+    "url": "https://img.berryon.art/marketing/seo/90a60c7c4202e376/model-profiles/midjourney-7.webp",
+    "sha256": "90a60c7c4202e376124f2edbbde6e7a0d28e112356ec713804a6763af078fa46",
+    "bytes": 100158,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 673
+  },
+  "/model-profiles/midjourney-8-1.webp": {
+    "url": "https://img.berryon.art/marketing/seo/3812fa715e958f82/model-profiles/midjourney-8-1.webp",
+    "sha256": "3812fa715e958f824a8672f54eacf8cc75f24099e046943843858ab3c7663cfb",
+    "bytes": 61384,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 673
+  },
+  "/model-profiles/midjourney-8-2.webp": {
+    "url": "https://img.berryon.art/marketing/seo/698dd033c74c79ba/model-profiles/midjourney-8-2.webp",
+    "sha256": "698dd033c74c79bafb2ff0c74a986d55bc800bc256a028ec7887cf1eeeb3fc3a",
+    "bytes": 78404,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 673
+  },
+  "/model-profiles/nano-banana-pro-coffee.webp": {
+    "url": "https://img.berryon.art/marketing/seo/de3a643bce808536/model-profiles/nano-banana-pro-coffee.webp",
+    "sha256": "de3a643bce808536dd8f92a62a90d99d093c2c83ccfb09e8f3ddeeec49992ca2",
+    "bytes": 43162,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 670
+  },
+  "/model-profiles/nano-banana-pro-still-life.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f95cf55f83ec31e3/model-profiles/nano-banana-pro-still-life.webp",
+    "sha256": "f95cf55f83ec31e38424dca17a453377f63724029d3ed24e1cf71233f65de4de",
+    "bytes": 74022,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 670
+  },
+  "/model-profiles/seedance-1-5-pro-motion-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/70ad94c098bf886b/model-profiles/seedance-1-5-pro-motion-poster.webp",
+    "sha256": "70ad94c098bf886b03cf37acc455f736ec77e3aa21d6893ecd10d7c92487a366",
+    "bytes": 49722,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 675
+  },
+  "/model-profiles/seedance-1-5-pro-motion.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/7c645224b19b6381/model-profiles/seedance-1-5-pro-motion.mp4",
+    "sha256": "7c645224b19b6381a32cc3342aa849eef5e738c3e6bf3ca21b9408233241bb68",
+    "bytes": 920630,
+    "contentType": "video/mp4"
+  },
+  "/model-profiles/seedream-4-5-fashion.webp": {
+    "url": "https://img.berryon.art/marketing/seo/d1778e26006de9d4/model-profiles/seedream-4-5-fashion.webp",
+    "sha256": "d1778e26006de9d4e7dbb8aedc3cfdf38f723eaa8a288a3b63cd2f5d79e19972",
+    "bytes": 45736,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 674
+  },
+  "/model-profiles/seedream-4-5-product.webp": {
+    "url": "https://img.berryon.art/marketing/seo/45ab1a22598ecbc5/model-profiles/seedream-4-5-product.webp",
+    "sha256": "45ab1a22598ecbc59a033ec32d0dd8f508c3acc9d17739b40e33a8205cc6a6a5",
+    "bytes": 44144,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 674
+  },
+  "/model-profiles/seedream-5-lite-layout.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5ae08d466678a06f/model-profiles/seedream-5-lite-layout.webp",
+    "sha256": "5ae08d466678a06f372068f5b84d66534cb5fedcf2ff30c42d80368892a10d62",
+    "bytes": 113640,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 674
+  },
+  "/model-profiles/seedream-5-lite-room.webp": {
+    "url": "https://img.berryon.art/marketing/seo/fabd1d14afafd508/model-profiles/seedream-5-lite-room.webp",
+    "sha256": "fabd1d14afafd50839e1f8a5a3cd41bd4cb305d92cf2a756905f3e3e0ba10eba",
+    "bytes": 84318,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 674
+  },
+  "/model-profiles/seedream-5-pro-material.webp": {
+    "url": "https://img.berryon.art/marketing/seo/a68955524bb4e779/model-profiles/seedream-5-pro-material.webp",
+    "sha256": "a68955524bb4e779ae515172174de226faee341233a3bd37f87f7e38babb2009",
+    "bytes": 56324,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 673
+  },
+  "/model-profiles/seedream-5-pro-type.webp": {
+    "url": "https://img.berryon.art/marketing/seo/06025d3f0d27f1a4/model-profiles/seedream-5-pro-type.webp",
+    "sha256": "06025d3f0d27f1a44170ba8406150bbbdfdd9ae9c9f99507b97a8b89b531f93e",
+    "bytes": 28984,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 673
+  },
+  "/model-profiles/veo-3-1-motion-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/a8684d4691e73bc8/model-profiles/veo-3-1-motion-poster.webp",
+    "sha256": "a8684d4691e73bc89278ff4c67cd739346614b36f75d942f1bfc0ae91b97744b",
+    "bytes": 66548,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 675
+  },
+  "/model-profiles/veo-3-1-motion.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/9fac87af6b4f4f26/model-profiles/veo-3-1-motion.mp4",
+    "sha256": "9fac87af6b4f4f26aa9160a4d702064b6d92811969ac57165724380b8a44925d",
+    "bytes": 1840184,
+    "contentType": "video/mp4"
   }
 }

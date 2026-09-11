@@ -1,8 +1,14 @@
 import { browserImageToolPages } from "./marketing/data/browser-image-tools";
+import { newModelPageSlugs } from "./marketing/data/model-routes";
 
 export const LOCALIZED_PUBLIC_LOCALES = ["zh-CN", "ja", "ko"] as const;
 
 export const publicRouteEntries = [
+  ...newModelPageSlugs.map((slug) => ({
+    id: slug,
+    path: slug,
+    module: "pages/public/model-introduction.tsx",
+  })),
   { id: "gpt-image-2-5", path: "gpt-image-2-5", module: "pages/public/gpt-image-25.tsx" },
   { id: "sketch-to-image", path: "sketch-to-image", module: "pages/public/gpt-image-25.tsx" },
   {
