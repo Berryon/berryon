@@ -147,6 +147,26 @@ test("homepage capability visuals use distinct real assets, not a repeated serum
   }
 });
 
+test("homepage supporting tools keep the same hrefs and include woodcut", () => {
+  const hrefs = homeToolsCopy.en.supportingTools.map((tool) => tool.href);
+  assert.ok(hrefs.includes("/ai-woodcut-generator"));
+  assert.ok(hrefs.indexOf("/ai-woodcut-generator") > hrefs.indexOf("/photo-to-oil-painting"));
+  for (const locale of MARKETING_LOCALES) {
+    assert.deepEqual(
+      homeToolsCopy[locale].supportingTools.map((tool) => tool.href),
+      hrefs,
+    );
+    assert.equal(
+      /serum|精华|セラム|세럼/i.test(
+        homeToolsCopy[locale].supportingTools
+          .map((tool) => `${tool.label}\n${tool.body}`)
+          .join("\n"),
+      ),
+      false,
+    );
+  }
+});
+
 test("homepage layerize spotlight copy describes the desk workspace, not skincare", () => {
   for (const locale of MARKETING_LOCALES) {
     const featured = `${homeToolsCopy[locale].featured.title}\n${homeToolsCopy[locale].featured.body}\n${homeToolsCopy[locale].featured.sourceAlt}`;

@@ -89,6 +89,11 @@ export const homeToolsCopy = {
         body: "Turn your photo into rich, visible brushwork.",
       },
       {
+        label: "AI Woodcut Generator",
+        href: "/ai-woodcut-generator",
+        body: "Carve a photo into relief ink on cream paper.",
+      },
+      {
         label: "Free Image Tools",
         href: "/image-tools",
         body: "Crop, convert and compress, all locally.",
@@ -154,6 +159,11 @@ export const homeToolsCopy = {
         label: "照片转油画",
         href: "/photo-to-oil-painting",
         body: "把照片变成看得见笔触的油画。",
+      },
+      {
+        label: "AI 木刻生成器",
+        href: "/ai-woodcut-generator",
+        body: "把照片刻成米色纸上的凸版墨线。",
       },
       {
         label: "免费图片工具",
@@ -223,6 +233,11 @@ export const homeToolsCopy = {
         body: "写真を、筆のタッチが伝わる油絵に。",
       },
       {
+        label: "AI ウッドカットジェネレーター",
+        href: "/ai-woodcut-generator",
+        body: "写真をクリーム色の紙の彫りインクに。",
+      },
+      {
         label: "無料画像ツール",
         href: "/image-tools",
         body: "切り抜き・変換・圧縮をローカルで。",
@@ -288,6 +303,11 @@ export const homeToolsCopy = {
         label: "사진을 유화로",
         href: "/photo-to-oil-painting",
         body: "사진을 붓 자국이 살아 있는 유화로.",
+      },
+      {
+        label: "AI 우드컷 생성기",
+        href: "/ai-woodcut-generator",
+        body: "사진을 크림색 종이 위 부조 잉크로.",
       },
       {
         label: "무료 이미지 도구",
