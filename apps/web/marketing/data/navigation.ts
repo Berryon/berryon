@@ -162,16 +162,7 @@ export const footerNavigation = [
       { label: "Changelog", href: "/changelog" },
     ],
   },
-  {
-    title: "Models",
-    links: [
-      { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
-      { label: "GPT Image 2.5", href: "/gpt-image-2-5" },
-      { label: "GPT Image 2", href: "/gpt-image-2" },
-      { label: "Nano Banana 2", href: "/nano-banana-2" },
-      { label: "Seedance 2.0", href: "/seedance-2-0" },
-    ],
-  },
+  ...modelGroups("en"),
   {
     title: "Company",
     links: [
@@ -288,16 +279,7 @@ const zhFooterNavigation = [
       { label: "更新日志", href: "/changelog" },
     ],
   },
-  {
-    title: "模型",
-    links: [
-      { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
-      { label: "GPT Image 2.5", href: "/gpt-image-2-5" },
-      { label: "GPT Image 2", href: "/gpt-image-2" },
-      { label: "Nano Banana 2", href: "/nano-banana-2" },
-      { label: "Seedance 2.0", href: "/seedance-2-0" },
-    ],
-  },
+  ...modelGroups("zh-CN"),
   {
     title: "公司",
     links: [
@@ -414,16 +396,7 @@ const jaFooterNavigation = [
       { label: "更新情報", href: "/changelog" },
     ],
   },
-  {
-    title: "モデル",
-    links: [
-      { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
-      { label: "GPT Image 2.5", href: "/gpt-image-2-5" },
-      { label: "GPT Image 2", href: "/gpt-image-2" },
-      { label: "Nano Banana 2", href: "/nano-banana-2" },
-      { label: "Seedance 2.0", href: "/seedance-2-0" },
-    ],
-  },
+  ...modelGroups("ja"),
   {
     title: "会社",
     links: [
@@ -540,16 +513,7 @@ const koFooterNavigation = [
       { label: "업데이트", href: "/changelog" },
     ],
   },
-  {
-    title: "모델",
-    links: [
-      { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
-      { label: "GPT Image 2.5", href: "/gpt-image-2-5" },
-      { label: "GPT Image 2", href: "/gpt-image-2" },
-      { label: "Nano Banana 2", href: "/nano-banana-2" },
-      { label: "Seedance 2.0", href: "/seedance-2-0" },
-    ],
-  },
+  ...modelGroups("ko"),
   {
     title: "회사",
     links: [

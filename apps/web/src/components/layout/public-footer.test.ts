@@ -3,13 +3,21 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
-import { getFooterNavigation } from "../../../marketing/data";
+import { getFooterNavigation, getMainNavigation } from "../../../marketing/data";
 import { getLocalizedPath, MARKETING_LOCALES } from "../../../marketing/lib/i18n";
 import { PublicFooter } from "./public-footer";
 
 test("public footer preserves every navigation group and localized legal links", () => {
   for (const locale of MARKETING_LOCALES) {
     const groups = getFooterNavigation(locale);
+    const modelMenu = getMainNavigation(locale)[1];
+    assert.ok("groups" in modelMenu);
+    for (const modelGroup of modelMenu.groups) {
+      assert.deepEqual(
+        groups.find((group) => group.title === modelGroup.title),
+        modelGroup,
+      );
+    }
     const utilities = groups.find((group) =>
       group.links.some((link) => link.href === "/image-tools"),
     );

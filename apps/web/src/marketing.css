@@ -108,9 +108,9 @@
   column-gap: 1.5rem;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1280px) {
   .marketing-footer-nav {
-    grid-template-columns: 1fr 2.5fr 1.1fr 0.9fr 1.4fr 0.8fr;
+    grid-template-columns: 1fr 2.3fr 1.1fr 0.9fr 2.2fr 1.2fr 0.8fr;
   }
 
   .marketing-footer-tools {
