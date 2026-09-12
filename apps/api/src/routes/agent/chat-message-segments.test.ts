@@ -10,6 +10,7 @@ import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
+import { agentRuns } from "../../db/schema";
 import { grantGenerationClearance } from "../../lib/generation-clearance-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
@@ -65,6 +66,40 @@ describe("Agent chat message segments", () => {
     testProject = await createTestProject(testUser.id);
     mockMessagesStream.mockReset();
     mockSubmitGenerationTask.mockReset();
+  });
+
+  it("reconciles an accepted submission before any model or generation work", async () => {
+    const clientSubmissionId = "ba118164-9788-48e8-9b17-3132ad2d6495";
+    const [run] = await getDb()
+      .insert(agentRuns)
+      .values({
+        projectId: testProject.id,
+        userId: "test-user-id",
+        model: "previous-provider",
+        status: "completed",
+        clientSubmissionId,
+      })
+      .returning({ id: agentRuns.id });
+    const response = await createTestApp().request("/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        projectId: testProject.id,
+        clientSubmissionId,
+        message: "Retry the same request",
+        canvasContext: {
+          shapes: [],
+          selectedShapeIds: [],
+          viewportBounds: { x: 0, y: 0, w: 100, h: 100 },
+        },
+      }),
+    });
+    expect(await response.json()).toMatchObject({
+      success: true,
+      data: { runId: run.id, duplicate: true },
+    });
+    expect(mockMessagesStream).not.toHaveBeenCalled();
+    expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
   });
 
   it("streams a generation task contract while persisting message-owned task data", async () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getProductSkillDefinition, getProductSkillMetadata } from "./skill-registry";
 import { normalizeUserMessage } from "./user-message-content";
 
 const emptyCanvasContext = {
@@ -123,5 +124,28 @@ describe("normalizeUserMessage", () => {
         ],
       },
     ]);
+  });
+
+  it("serializes known skills as registry metadata while preserving mixed order", () => {
+    const normalized = normalizeUserMessage({
+      content: [
+        { type: "text", content: "Before " },
+        { type: "skill", skillId: "photo-to-crayon" },
+        { type: "text", content: " after" },
+        { type: "skill", skillId: "unknown-skill" },
+      ],
+      canvasContext: emptyCanvasContext,
+    });
+    const skill = getProductSkillDefinition("photo-to-crayon")!;
+    expect(normalized.message).toBe("Before @Crayon Drawing after@unknown-skill");
+    expect(normalized.persistedContent).toEqual([
+      { type: "text", content: "Before " },
+      { type: "skill", skill: getProductSkillMetadata([skill])[0] },
+      { type: "text", content: " after" },
+    ]);
+    expect(normalized.persistedContent).not.toContainEqual({
+      type: "skill",
+      skill: expect.objectContaining({ id: "unknown-skill" }),
+    });
   });
 });

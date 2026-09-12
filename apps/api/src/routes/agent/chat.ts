@@ -35,7 +35,7 @@ import { appLogger } from "../../lib/logger";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
 import { AGENT_CHAT_LIMIT, checkRateLimit, getAgentChatRateLimitKey } from "../../lib/rate-limit";
-import { errors } from "../../lib/response";
+import { errors, ok } from "../../lib/response";
 import { needsGenerationClearance } from "../../middleware/generation-clearance";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { type AgentRequestSnapshotRef, storeAgentRequestSnapshot } from "./agent-log-store";
@@ -56,6 +56,8 @@ import { buildAgentSessionRequest } from "./model-request";
 import { prepareProjectMemory } from "./project-memory";
 import type { AgentRecentStepSummary } from "./prompt";
 import { buildConversationReferenceCatalog } from "./prompt-messages";
+import { loadAgentSkillVersion, loadSkillForSource } from "./skill-history";
+import { getProductSkillMetadata } from "./skill-registry";
 import {
   buildProductSkillChoiceMessage,
   buildProductSkillSystemBlock,
@@ -70,7 +72,9 @@ const chatRequestSchema = z
     message: z.string().max(10_000).optional(),
     content: agentComposerContentSchema.optional(),
     canvasContext: agentContextSchema,
-    selectedSkillId: z.string().min(1).optional(),
+    selectedSkillId: z.string().min(1).max(64).optional(),
+    clientSubmissionId: z.guid().optional(),
+    selectedSkillVersion: z.string().min(1).max(128).optional(),
     generationOverrides: agentGenerationOverridesSchema.optional(),
     referenceImages: z.array(mediaReferenceSchema).max(MAX_AGENT_COMPOSER_REFERENCES).optional(),
     moodboardId: z.guid().optional(),
@@ -168,12 +172,17 @@ chatRoute.post("/", async (c) => {
     if (!result.success) {
       return errors.badRequest(c, "Invalid request body", result.error.issues);
     }
+    const capsuleId = result.data.content?.find((segment) => segment.type === "skill")?.skillId;
+    if (capsuleId && result.data.selectedSkillId && capsuleId !== result.data.selectedSkillId) {
+      return errors.badRequest(c, "Conflicting Skill selections");
+    }
     const normalized = normalizeUserMessage(result.data);
     if (!normalized.message || normalized.message.length > 10_000) {
       return errors.badRequest(c, "Message content must be between 1 and 10000 characters");
     }
     body = {
       ...result.data,
+      selectedSkillId: capsuleId ?? result.data.selectedSkillId,
       message: normalized.message,
       referenceImages: normalized.referenceImages,
       persistedContent: normalized.persistedContent,
@@ -184,6 +193,21 @@ chatRoute.post("/", async (c) => {
 
   const { error } = await verifyProjectAccess(c, body.projectId, session.user.id);
   if (error) return error;
+
+  // Reconcile an accepted request before model setup, compaction, or diagnostic uploads.
+  if (body.clientSubmissionId) {
+    const [existing] = await db
+      .select({ runId: agentRuns.id })
+      .from(agentRuns)
+      .where(
+        and(
+          eq(agentRuns.userId, session.user.id),
+          eq(agentRuns.projectId, body.projectId),
+          eq(agentRuns.clientSubmissionId, body.clientSubmissionId),
+        ),
+      );
+    if (existing) return ok(c, { runId: existing.runId, duplicate: true });
+  }
 
   try {
     await assertMediaResourceAccess(session.user.id, [
@@ -204,19 +228,57 @@ chatRoute.post("/", async (c) => {
     return errors.notFound(c, "Moodboard not found");
   }
 
+  const retrySkill =
+    body.selectedSkillVersion && body.selectedSkillId
+      ? await loadAgentSkillVersion(
+          body.projectId,
+          session.user.id,
+          body.selectedSkillId,
+          body.selectedSkillVersion,
+        )
+      : undefined;
+  if (body.selectedSkillVersion && !retrySkill)
+    return errors.badRequest(c, "Skill version is not available in this project's history");
+
+  const sourceUrls = [...(body.referenceImages ?? [])];
+  if (sourceUrls.length === 0) {
+    for (const shape of body.canvasContext.shapes) {
+      if (!body.canvasContext.selectedShapeIds.includes(shape.id)) continue;
+      const url = toRecord(shape.props).assetUrl;
+      if (typeof url === "string") sourceUrls.push(url);
+    }
+  }
+  const sourceSkill = !body.selectedSkillId
+    ? await loadSkillForSource(body.projectId, session.user.id, sourceUrls)
+    : undefined;
+  const restoredSkill = retrySkill ?? sourceSkill;
   const skillRoute = routeProductSkill({
     message: body.message,
-    selectedSkillId: body.selectedSkillId,
+    selectedSkillId: body.selectedSkillId ?? sourceSkill?.id,
+    ...(restoredSkill ? { skills: [restoredSkill] } : {}),
   });
+  if (skillRoute.skill) {
+    const skillSegment: AgentMessageSegment = {
+      type: "skill",
+      skill: getProductSkillMetadata([skillRoute.skill])[0]!,
+      source: sourceSkill ? "inherited" : "user_selected",
+    };
+    if (body.persistedContent.some((segment) => segment.type === "skill")) {
+      body.persistedContent = body.persistedContent.map((segment) =>
+        segment.type === "skill" ? skillSegment : segment,
+      );
+    } else body.persistedContent.push(skillSegment);
+  }
   if (skillRoute.kind === "needs_choice") {
     const startedAt = new Date().toISOString();
     const startMs = performance.now();
     const choiceMessage = buildProductSkillChoiceMessage(skillRoute);
-    const { runId, userMessageId } = await startAgentRun({
+    const started = await startAgentRun({
       projectId: body.projectId,
       userId: session.user.id,
       model: "skill-router",
       requestId: c.var.requestId,
+      clientSubmissionId: body.clientSubmissionId,
       selectedSkillId: null,
       userMessage: {
         text: body.message,
@@ -227,6 +289,8 @@ chatRoute.post("/", async (c) => {
         content: [{ type: "text", content: choiceMessage }],
       },
     });
+    if (started.duplicate) return ok(c, { runId: started.runId, duplicate: true });
+    const { runId, userMessageId } = started;
     writeSessionLog({
       sessionId: body.projectId,
       projectId: body.projectId,
@@ -261,7 +325,7 @@ chatRoute.post("/", async (c) => {
 
   let adapter: AgentModelAdapter | null = null;
   let mastraModel: MastraModelConfig | null = null;
-  const runtimeSelection = resolveAgentRuntimeSelection(body);
+  const runtimeSelection = resolveAgentRuntimeSelection(body, env);
   if (runtimeSelection.engine === "mastra") {
     try {
       mastraModel = createMastraModel(runtimeSelection.model, env);
@@ -400,19 +464,25 @@ chatRoute.post("/", async (c) => {
       "failed to store agent request snapshot; continuing without it",
     );
   }
-  const { userMessageId } = await startAgentRun({
+  const started = await startAgentRun({
     runId,
     projectId: body.projectId,
     userId: session.user.id,
     model: runtimeIdentity.model,
     requestId: c.var.requestId,
     selectedSkillId: skillRoute.skill?.id ?? null,
+    skillSnapshot: skillRoute.skill,
+    clientSubmissionId: body.clientSubmissionId,
     userMessage: {
       text: body.message,
       content: body.persistedContent,
     },
     ...(persistedRequestSnapshot ? { requestSnapshot: persistedRequestSnapshot } : {}),
   });
+
+  if (started.duplicate) return ok(c, { runId: started.runId, duplicate: true });
+  const { userMessageId } = started;
+  c.header("X-Agent-Run-Id", runId);
 
   // A user can stop during preflight, before an SSE abort listener exists.
   if (requestSignal.aborted) {

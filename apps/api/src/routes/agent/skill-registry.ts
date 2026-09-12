@@ -13,6 +13,16 @@ const officialEffects = [
   ["photo-to-crayon", "Crayon Drawing"],
   ["photo-to-oil-painting", "Oil Painting"],
   ["cut-paper-collage-maker", "Cut-paper Collage"],
+  ["photo-to-illustration", "Hand-drawn Illustration"],
+  ["photo-to-anime", "Anime"],
+  ["ai-claymation-filter", "Claymation"],
+  ["ai-vintage-poster-maker", "Vintage Poster"],
+  ["photo-to-comic", "Comic"],
+  ["clumsy-scribble-generator", "Clumsy Scribble"],
+  ["ai-risograph-generator", "Risograph"],
+  ["ai-cyanotype-generator", "Cyanotype"],
+  ["ai-stipple-generator", "Stipple"],
+  ["ai-woodcut-generator", "Woodcut"],
 ] as const;
 
 export const productSkillRegistry: ProductSkillDefinition[] = officialEffects.map(([id, title]) => {

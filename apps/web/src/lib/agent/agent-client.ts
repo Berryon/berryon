@@ -13,6 +13,11 @@ import { useAgentStore } from "@/stores/use-agent-store";
 import { executeAction } from "./action-executor";
 import { postCanvasActionAck } from "./agent-action-ack";
 import { processSSEEvent } from "./agent-sse-events";
+import {
+  clearAgentSubmission,
+  createAgentSubmissionFingerprint,
+  getAgentSubmissionId,
+} from "./agent-submission";
 import { buildCanvasContext } from "./serialize-shapes";
 
 interface SendMessageOptions {
@@ -20,6 +25,8 @@ interface SendMessageOptions {
   projectId: string;
   content: AgentComposerSegment[];
   moodboardId?: string | null;
+  skillTitle?: string;
+  skillVersion?: string;
 }
 
 /**
@@ -30,6 +37,8 @@ export async function sendAgentMessage({
   projectId,
   content,
   moodboardId,
+  skillTitle,
+  skillVersion,
 }: SendMessageOptions): Promise<boolean> {
   const store = useAgentStore.getState();
 
@@ -38,17 +47,25 @@ export async function sendAgentMessage({
 
   // Get generation overrides from chat composer state
   const generationOverrides = store.getChatGenerationOverrides();
-  const selectedSkillId = store.selectedSkillId;
+  const selectedSkillId =
+    content.find((segment) => segment.type === "skill")?.skillId ?? store.selectedSkillId;
+  const clientSubmissionId = getAgentSubmissionId(
+    projectId,
+    createAgentSubmissionFingerprint({
+      content,
+      selectedSkillId,
+    }),
+  );
+  let accepted = false;
   const requestId = crypto.randomUUID();
 
   // Create abort controller for this request
   const abortController = new AbortController();
   store.beginRequest(projectId, requestId, abortController);
   store.clearExecutedActions();
-  store.setSelectedSkillId(null);
 
   // Add user message
-  store.addMessageSegments("user", toOptimisticMessageSegments(content));
+  store.addMessageSegments("user", toOptimisticMessageSegments(content, skillTitle));
 
   // Add empty assistant message that we'll stream into
   store.addMessage("assistant", "");
@@ -56,10 +73,12 @@ export async function sendAgentMessage({
   try {
     const body = {
       projectId,
+      clientSubmissionId,
       content,
       canvasContext,
       generationOverrides,
       ...(selectedSkillId ? { selectedSkillId } : {}),
+      ...(skillVersion && skillVersion !== "pending" ? { selectedSkillVersion: skillVersion } : {}),
       ...(moodboardId ? { moodboardId } : {}),
     };
     const response = await fetch(`${env.VITE_API_URL}/api/agent/chat`, {
@@ -85,16 +104,35 @@ export async function sendAgentMessage({
       throw new Error(errorMessage);
     }
 
+    if (response.headers.get("Content-Type")?.includes("application/json")) {
+      const json = await response.json();
+      if (!json.success || !json.data?.duplicate || !json.data?.runId)
+        throw new Error("Invalid Agent response");
+      store.setActiveRunId(json.data.runId);
+      accepted = true;
+      return true;
+    }
     if (!response.body) {
       throw new Error("No response body");
     }
 
     // Parse SSE stream
-    await parseSSEStream(response.body, abortController.signal, editor, { projectId, requestId });
+    await parseSSEStream(
+      response.body,
+      abortController.signal,
+      editor,
+      { projectId, requestId },
+      () => {
+        accepted = true;
+      },
+    );
+    if (!accepted)
+      throw new Error("Agent did not acknowledge the submission. Your draft is preserved.");
     return true;
   } catch (err) {
     abortController.abort();
     if (!store.isActiveRequest(projectId, requestId)) return false;
+    if (accepted) return true;
     if (err instanceof DOMException && err.name === "AbortError") {
       // Request was intentionally aborted, not an error
       return false;
@@ -110,13 +148,30 @@ export async function sendAgentMessage({
     });
     return false;
   } finally {
+    if (accepted) {
+      clearAgentSubmission(projectId);
+      store.setSelectedSkillId(null);
+    }
     store.finishRequest(requestId);
   }
 }
 
-function toOptimisticMessageSegments(content: AgentComposerSegment[]): AgentMessageSegment[] {
+function toOptimisticMessageSegments(
+  content: AgentComposerSegment[],
+  skillTitle?: string,
+): AgentMessageSegment[] {
   return content.map((segment) => {
     if (segment.type === "text") return segment;
+    if (segment.type === "skill")
+      return {
+        type: "skill",
+        skill: {
+          id: segment.skillId,
+          title: skillTitle || segment.skillId,
+          description: "Skill",
+          version: "pending",
+        },
+      };
     return {
       type: "references",
       items: segment.items.map((item) => ({
@@ -138,6 +193,7 @@ async function parseSSEStream(
   signal: AbortSignal,
   editor: Editor,
   request: { projectId: string; requestId: string },
+  onAccepted: () => void,
 ): Promise<void> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -159,6 +215,7 @@ async function parseSSEStream(
 
       for (const event of events) {
         if (!event.trim()) continue;
+        if (/^event: run_started$/m.test(event)) onAccepted();
         const ack = await processSSEEvent(event, editor, {
           executeCanvasAction: executeAction,
           request,
@@ -171,6 +228,7 @@ async function parseSSEStream(
 
     // Process any remaining buffer
     if (buffer.trim()) {
+      if (/^event: run_started$/m.test(buffer)) onAccepted();
       const ack = await processSSEEvent(buffer, editor, {
         executeCanvasAction: executeAction,
         request,

@@ -1,4 +1,4 @@
-import type { AgentEvent, AgentRunStatus } from "@repo/shared";
+import type { AgentEvent, AgentRunStatus, AgentSkillSnapshot } from "@repo/shared";
 import { relations, sql } from "drizzle-orm";
 import {
   bigserial,
@@ -33,6 +33,8 @@ export const agentRuns = pgTable(
       onDelete: "set null",
     }),
     selectedSkillId: text("selected_skill_id"),
+    skillSnapshot: jsonb("skill_snapshot").$type<AgentSkillSnapshot | null>(),
+    clientSubmissionId: uuid("client_submission_id"),
     model: text("model"),
     requestId: text("request_id"),
     requestSnapshot: jsonb("request_snapshot").$type<
@@ -48,6 +50,11 @@ export const agentRuns = pgTable(
     index("agent_runs_user_message_id_idx").on(table.userMessageId),
     index("agent_runs_assistant_message_id_idx").on(table.assistantMessageId),
     index("agent_runs_request_id_idx").on(table.requestId),
+    uniqueIndex("agent_runs_submission_unique").on(
+      table.userId,
+      table.projectId,
+      table.clientSubmissionId,
+    ),
   ],
 );
 

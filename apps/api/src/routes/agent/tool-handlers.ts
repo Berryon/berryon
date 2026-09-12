@@ -13,6 +13,7 @@ import {
 import { resolveAgentImageRequestDefaults } from "./generation-defaults";
 import { resolveAgentImageModel, resolveAgentVideoModel } from "./generation-model-preferences";
 import { resolveSelectedReferenceImages } from "./prompt-messages";
+import { loadSkillForSource, recordAgentSkillUsage } from "./skill-history";
 import { getProductSkillDefinition } from "./skill-registry";
 import type { AgentToolHandler, SSEStream } from "./tool-execution";
 
@@ -112,11 +113,14 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       "图片生成失败",
     );
   }
-  const effectId = tool.input.effectSkillId ?? ctx.selectedSkill?.id;
-  const effect =
-    typeof effectId === "string"
-      ? (ctx.selectedSkill ?? getProductSkillDefinition(effectId))
-      : undefined;
+  const sourceSkill = ctx.selectedSkill
+    ? undefined
+    : await loadSkillForSource(ctx.projectId, ctx.userId, selectedReferences.images);
+  const effectId = tool.input.effectSkillId ?? ctx.selectedSkill?.id ?? sourceSkill?.id;
+  let effect = ctx.selectedSkill;
+  if (!effect && typeof effectId === "string") {
+    effect = sourceSkill?.id === effectId ? sourceSkill : getProductSkillDefinition(effectId);
+  }
   if (
     effectId !== undefined &&
     (!effect || effect.id !== effectId || selectedReferences.images.length !== 1)
@@ -133,6 +137,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
 
   let prompt = String(tool.input.prompt || "");
   if (effect) {
+    if (!ctx.selectedSkill) await recordAgentSkillUsage(ctx.runId, ctx.userId, effect);
     const refinement = prompt ? `\n\nUser refinements (preserve the effect): ${prompt}` : "";
     prompt = effect.recipe.prompt + refinement;
   }

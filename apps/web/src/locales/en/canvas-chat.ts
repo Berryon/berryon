@@ -107,6 +107,7 @@ export const chat = {
   addAsReference: "Add as reference",
   mentionMenuLabel: "Reference suggestions",
   removeReferenceImage: "Remove reference image",
+  removeSkill: "Remove skill",
   referenceLimit: "You can add up to {{count}} reference images.",
   referenceUploadFailed: "Failed to upload reference image.",
   referencesUploading: "Reference images are still uploading.",
@@ -166,6 +167,9 @@ export const chat = {
     },
   },
   skills: {
+    title: "Skill",
+    loading: "Loading skills…",
+    empty: "No skills available",
     label: "Product Skills",
     logoDesign: "Logo design",
     logoDesignDescription: "Generate logo directions from your brand and references.",

@@ -11,6 +11,10 @@ test("retry replays the preceding user turn with references in order", () => {
       mode: "agent",
       timestamp: 1,
       segments: [
+        {
+          type: "skill",
+          skill: { id: "photo-to-crayon", title: "Crayon", description: "Effect", version: "old" },
+        },
         { type: "text", content: "Keep the bottle, " },
         {
           type: "references",
@@ -44,6 +48,7 @@ test("retry replays the preceding user turn with references in order", () => {
   ];
 
   assert.deepEqual(getAgentRetryContent(messages, 1), [
+    { type: "skill", skillId: "photo-to-crayon" },
     { type: "text", content: "Keep the bottle, " },
     {
       type: "references",

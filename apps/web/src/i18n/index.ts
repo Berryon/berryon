@@ -11,7 +11,6 @@ const ALL_NAMESPACES = [
   "app",
   "settings",
   "projects",
-  "homeCreativeRecipes",
   "starterCases",
   "admin",
   "canvas",
@@ -34,8 +33,6 @@ const namespaceLoaders: Record<AppLanguage, Record<AppNamespace, NamespaceLoader
     app: () => import("../locales/en/app").then((m) => m.app),
     settings: () => import("../locales/en/settings").then((m) => m.settings),
     projects: () => import("../locales/en/projects").then((m) => m.projects),
-    homeCreativeRecipes: () =>
-      import("../locales/en/home-creative-recipes").then((m) => m.homeCreativeRecipes),
     starterCases: () => import("../locales/en/starter-cases").then((m) => m.starterCases),
     admin: () => import("../locales/en/admin").then((m) => m.admin),
     canvas: () => import("../locales/en/canvas").then((m) => m.canvas),
@@ -50,8 +47,6 @@ const namespaceLoaders: Record<AppLanguage, Record<AppNamespace, NamespaceLoader
     app: () => import("../locales/zh-CN/app").then((m) => m.app),
     settings: () => import("../locales/zh-CN/settings").then((m) => m.settings),
     projects: () => import("../locales/zh-CN/projects").then((m) => m.projects),
-    homeCreativeRecipes: () =>
-      import("../locales/zh-CN/home-creative-recipes").then((m) => m.homeCreativeRecipes),
     starterCases: () => import("../locales/zh-CN/starter-cases").then((m) => m.starterCases),
     admin: () => import("../locales/zh-CN/admin").then((m) => m.admin),
     canvas: () => import("../locales/zh-CN/canvas").then((m) => m.canvas),

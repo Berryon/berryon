@@ -122,10 +122,16 @@ export function ChatPanelContent({
   };
 
   const handleRetry = useCallback(
-    async (content: AgentComposerSegment[]) => {
+    async (content: AgentComposerSegment[], skill?: { title: string; version: string }) => {
       if (!editorRef || !projectId || isWorking || content.length === 0) return;
       requestChatScrollToBottom();
-      const sent = await sendAgentMessage({ editor: editorRef, projectId, content });
+      const sent = await sendAgentMessage({
+        editor: editorRef,
+        projectId,
+        content,
+        skillTitle: skill?.title,
+        skillVersion: skill?.version,
+      });
       if (!sent) return;
       queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) });
       queryClient.invalidateQueries({ queryKey: agentEventKeys.detail(projectId) });
@@ -237,6 +243,11 @@ export function ChatPanelContent({
         <div ref={contentRef} className="space-y-3">
           {chatHistory.map((msg, index) => {
             const retryContent = getAgentRetryContent(chatHistory, index);
+            const retrySkill = chatHistory
+              .slice(0, index)
+              .reverse()
+              .find((message) => message.role === "user")
+              ?.segments.find((segment) => segment.type === "skill")?.skill;
             return (
               <MessageBubble
                 key={msg.id}
@@ -244,7 +255,11 @@ export function ChatPanelContent({
                 isWorking={
                   isWorking && index === chatHistory.length - 1 && msg.role === "assistant"
                 }
-                onRetry={retryContent.length > 0 ? () => void handleRetry(retryContent) : undefined}
+                onRetry={
+                  retryContent.length > 0
+                    ? () => void handleRetry(retryContent, retrySkill)
+                    : undefined
+                }
               />
             );
           })}

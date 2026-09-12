@@ -260,6 +260,20 @@
       "when": 1788740923419,
       "tag": "0036_media_reference_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1789231724696,
+      "tag": "0037_agent_skill_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1789232238959,
+      "tag": "0038_new_project_agent_mode",
+      "breakpoints": true
     }
   ]
 }

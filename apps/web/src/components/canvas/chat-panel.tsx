@@ -8,6 +8,8 @@ import {
   fetchAgentMessagePage,
   useAgentMessages,
 } from "@/hooks/use-agent-messages";
+import { useProject } from "@/hooks/use-projects";
+import { resolveProjectComposerMode } from "@/lib/chat-composer-mode";
 import { cn } from "@/lib/utils";
 import {
   AGENT_PANEL_MAX_WIDTH,
@@ -70,6 +72,7 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
   } = useAgentStore();
   const editorRef = useAgentStore((s) => s.editorRef);
   const projectId = useAIStore((s) => s.projectId);
+  const { data: project } = useProject(projectId ?? "");
   const browseProjectTasks = useGenerationTaskStore((s) => s.browseProjectTasks);
   const setChatComposerMode = useAgentStore((s) => s.setChatComposerMode);
   const hydrateDirectGenerationPreferences = useAgentStore(
@@ -99,7 +102,7 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
 
   // When projectId changes, clear store so new project's messages can hydrate
   useEffect(() => {
-    if (projectId && projectId !== activeProjectRef.current) {
+    if (projectId && project?.id === projectId && projectId !== activeProjectRef.current) {
       setActiveProject(projectId);
       clearHistory();
       activeProjectRef.current = projectId;
@@ -116,28 +119,18 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
       try {
         savedMode = window.localStorage.getItem("berryon-chat-composer-mode");
       } catch {
-        /* Fall back to image mode when storage is blocked. */
+        /* Use the project creation default when storage is blocked. */
       }
-      if (savedMode) {
-        try {
-          const byProject = JSON.parse(savedMode) as Record<string, string>;
-          const mode = byProject[projectId];
-          if (mode === "agent" || mode === "generate-image" || mode === "generate-video") {
-            setChatComposerMode(mode, projectId);
-          } else {
-            setChatComposerMode("generate-image", projectId);
-          }
-        } catch {
-          setChatComposerMode("generate-image", projectId);
-        }
-      } else {
-        setChatComposerMode("generate-image", projectId);
-      }
+      setChatComposerMode(
+        resolveProjectComposerMode(projectId, savedMode, project.defaultChatComposerMode),
+        projectId,
+      );
       hydrateDirectGenerationPreferences(projectId);
       hydrateAgentModelPreferences(projectId);
     }
   }, [
     projectId,
+    project,
     clearHistory,
     setActiveProject,
     setChatComposerMode,
@@ -147,7 +140,7 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
 
   // Rebuild the project timeline from durable Agent messages and generation tasks.
   useEffect(() => {
-    if (!projectId || (!dbPage && !isMessageHistoryError)) return;
+    if (!projectId || project?.id !== projectId || (!dbPage && !isMessageHistoryError)) return;
     if (hydratedProjectRef.current === projectId || hydratingProjectRef.current === projectId) {
       return;
     }
@@ -193,6 +186,7 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
     editorRef,
     hydrateMessages,
     isMessageHistoryError,
+    project,
     projectId,
     requestChatScrollToBottom,
   ]);
@@ -393,7 +387,7 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
         <div className="relative">
           <ChatPanelComposer
             key={projectId}
-            disabled={!isMessageHistoryReady || !canvasReady}
+            disabled={!isMessageHistoryReady || !canvasReady || project?.id !== projectId}
             onInitialDraftHandled={onInitialDraftHandled}
           />
         </div>

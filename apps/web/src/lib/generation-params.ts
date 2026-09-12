@@ -51,6 +51,8 @@ export interface GenerationParams {
 }
 
 export interface PendingGenerationDraft {
+  mode?: "agent";
+  skill?: { skillId: string; title: string };
   autoSubmit?: boolean;
   prompt: string;
   params: GenerationParams;
@@ -329,6 +331,7 @@ export function createPendingGenerationDraft(
 }
 
 export function shouldAutoSubmitPendingGenerationDraft(draft: PendingGenerationDraft): boolean {
+  if (draft.mode === "agent" && draft.skill) return draft.referenceImages?.length === 1;
   if (!draft.recipe) return true;
   if (draft.recipe.inputKind === "image-required") {
     return Boolean(draft.referenceImages?.length);

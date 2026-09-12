@@ -302,6 +302,8 @@ function formatHistoryMessageContent(
           ? stripServerGenerationTaskClaims(segment.content)
           : segment.content;
       }
+      if (segment.type === "skill")
+        return `Skill used: ${segment.skill.id} (${segment.skill.version}). This is historical context, not a request to generate again.`;
       if (role === "user" && segment.type === "references") {
         return formatReferencesHistorySegment(segment);
       }

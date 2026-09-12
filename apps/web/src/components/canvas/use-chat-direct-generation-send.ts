@@ -59,26 +59,29 @@ export function useChatDirectGenerationSend({
 
   return useCallback(
     async (snapshot: SerializedComposerDocument) => {
-      if (!projectId || !editor) return false;
+      if (!projectId || !editor || snapshot.content.some((segment) => segment.type === "skill"))
+        return false;
       const prompt = extractGenerationPrompt(snapshot.content);
       if (!prompt) return false;
 
       const referenceImages = extractGenerationReferenceUrls(snapshot.references);
       const isVideo = mode === "generate-video";
       const mediaType = isVideo ? "video" : "image";
-      const userSegments: AgentMessageSegment[] = snapshot.content.map((segment) => {
-        if (segment.type === "text") return segment;
-        return {
-          type: "references",
-          items: segment.items.map((item) => ({
-            id: `composer:${item.id}`,
-            source: "attached",
-            mediaType: "image",
-            url: item.url,
-            label: item.label,
-          })),
-        };
-      });
+      const userSegments: AgentMessageSegment[] = snapshot.content
+        .filter((segment) => segment.type !== "skill")
+        .map((segment) => {
+          if (segment.type === "text") return segment;
+          return {
+            type: "references",
+            items: segment.items.map((item) => ({
+              id: `composer:${item.id}`,
+              source: "attached",
+              mediaType: "image",
+              url: item.url,
+              label: item.label,
+            })),
+          };
+        });
 
       const userMessageId = addMessageSegments("user", userSegments, mediaType);
       requestChatScrollToBottom();

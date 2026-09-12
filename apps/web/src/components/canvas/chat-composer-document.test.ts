@@ -83,3 +83,27 @@ test("a reference-only composer document can be sent", () => {
     true,
   );
 });
+
+test("skill serialization sends only its id and keeps the display title", () => {
+  const result = serializeComposerDocument({
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Make this " },
+          { type: "composerSkill", attrs: { skillId: "photo-to-crayon", title: "Crayon Drawing" } },
+          { type: "text", text: " please" },
+        ],
+      },
+    ],
+  });
+
+  assert.deepEqual(result.content, [
+    { type: "text", content: "Make this " },
+    { type: "skill", skillId: "photo-to-crayon" },
+    { type: "text", content: " please" },
+  ]);
+  assert.equal(result.text, "Make this @Crayon Drawing please");
+  assert.deepEqual(result.skill, { skillId: "photo-to-crayon", title: "Crayon Drawing" });
+});

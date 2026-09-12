@@ -286,6 +286,7 @@ export function ReferenceImageStack({
               transform: addButtonTransform,
             }}
             title={addButtonTitle}
+            aria-label={addButtonTitle}
           >
             <PlusIcon className="h-4 w-4" />
           </button>

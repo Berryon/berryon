@@ -46,3 +46,20 @@ test("late history hydration preserves locally submitted content", () => {
   store.hydrateMessages("p", []);
   assert.equal(useAgentStore.getState().chatHistory[0]?.id, id);
 });
+
+test("Agent Skill startup restores the capsule and mode without changing direct preferences", () => {
+  const draft = {
+    ...createPendingGenerationDraft("", createDefaultGenerationParams(), {
+      referenceImages: ["https://example.com/source.png"],
+    }),
+    mode: "agent" as const,
+    skill: { skillId: "photo-to-crayon", title: "Crayon" },
+  };
+  const before = useAgentStore.getState().directVideoInputMode;
+  const snapshot = createHomeComposerDocument(draft, (index) => `Image ${index}`);
+  assert.deepEqual(snapshot.skill, draft.skill);
+  assert.equal(snapshot.content[0]?.type, "skill");
+  restoreHomeGenerationPreferences("agent-startup", draft);
+  assert.equal(useAgentStore.getState().chatComposerMode, "agent");
+  assert.equal(useAgentStore.getState().directVideoInputMode, before);
+});

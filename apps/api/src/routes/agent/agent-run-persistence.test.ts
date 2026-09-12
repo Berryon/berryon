@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "../../db";
@@ -148,6 +149,66 @@ describe("startAgentRun", () => {
       .from(agentRuns)
       .where(eq(agentRuns.id, runId));
     expect(run.requestId).toBe("request-123");
+  });
+
+  it("deduplicates concurrent submissions within the user and project scope", async () => {
+    const clientSubmissionId = randomUUID();
+    const input = {
+      projectId,
+      userId,
+      model: "dedupe-model",
+      clientSubmissionId,
+      selectedSkillId: null,
+      userMessage: {
+        text: "Submit once",
+        content: [{ type: "text" as const, content: "Submit once" }],
+      },
+    };
+
+    const results = await Promise.all([startAgentRun(input), startAgentRun(input)]);
+    expect(new Set(results.map((result) => result.runId)).size).toBe(1);
+    expect(results.map((result) => result.duplicate).sort()).toEqual([false, true]);
+
+    const rows = await getDb()
+      .select({ runId: agentRuns.id, userMessageId: agentRuns.userMessageId })
+      .from(agentRuns)
+      .where(and(eq(agentRuns.projectId, projectId), eq(agentRuns.userId, userId)));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.userMessageId).toBe(results[0].userMessageId);
+    expect(
+      await getDb().select().from(agentMessages).where(eq(agentMessages.projectId, projectId)),
+    ).toHaveLength(1);
+  });
+
+  it("persists the server skill snapshot with the first submission", async () => {
+    const skillSnapshot = {
+      id: "photo-to-crayon",
+      title: "Crayon Drawing",
+      description: "A tested drawing effect",
+      version: "old-version",
+      instructions: "Use the saved recipe.",
+      references: { "recipe.md": "old recipe" },
+      recipe: {
+        prompt: "old prompt",
+        promptSlug: "photo-to-crayon",
+        model: "seedream",
+        aspectRatio: "1:1",
+      },
+    } as const;
+    const result = await startAgentRun({
+      projectId,
+      userId,
+      model: "snapshot-model",
+      selectedSkillId: skillSnapshot.id,
+      skillSnapshot,
+      userMessage: { text: "Use crayon", content: [{ type: "text", content: "Use crayon" }] },
+    });
+
+    const [run] = await getDb()
+      .select({ skillSnapshot: agentRuns.skillSnapshot })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, result.runId));
+    expect(run.skillSnapshot).toEqual(skillSnapshot);
   });
 
   it("expires stale running attempts before starting a new run", async () => {

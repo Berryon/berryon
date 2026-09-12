@@ -1,4 +1,9 @@
-import type { PlanTier, SubscriptionBillingInterval, SubscriptionStatus } from "@repo/shared";
+import type {
+  ChatComposerMode,
+  PlanTier,
+  SubscriptionBillingInterval,
+  SubscriptionStatus,
+} from "@repo/shared";
 import { relations, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -180,6 +185,7 @@ export const projects = pgTable("projects", {
   brandKitId: uuid("brand_kit_id").references(() => brandKits.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   description: text("description"),
+  defaultChatComposerMode: text("default_chat_composer_mode").$type<ChatComposerMode>(),
   // tldraw canvas state stored as JSON
   canvasData: json("canvas_data").notNull().default([]),
   // Optional preview thumbnail (R2 URL)

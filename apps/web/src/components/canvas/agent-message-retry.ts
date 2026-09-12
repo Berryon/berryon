@@ -12,6 +12,7 @@ export function getAgentRetryContent(
       if (segment.type === "text") {
         return segment.content ? [{ type: "text", content: segment.content }] : [];
       }
+      if (segment.type === "skill") return [{ type: "skill", skillId: segment.skill.id }];
       if (segment.type !== "references") return [];
       const items = segment.items.flatMap((item) =>
         item.url

@@ -1,5 +1,5 @@
-import type { AgentMessageSegment, AgentRunTerminalStatus } from "@repo/shared";
-import { and, eq, lt } from "drizzle-orm";
+import type { AgentMessageSegment, AgentRunTerminalStatus, AgentSkillSnapshot } from "@repo/shared";
+import { and, eq, lt, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { agentEvents, agentMessages, agentRuns } from "../../db/schema";
 
@@ -15,6 +15,8 @@ interface StartAgentRunInput {
   model: string;
   requestId?: string;
   selectedSkillId: string | null;
+  skillSnapshot?: AgentSkillSnapshot;
+  clientSubmissionId?: string;
   userMessage: PersistedMessageInput;
   assistantCompletion?: PersistedMessageInput;
   // Either the legacy inline snapshot or an R2-backed reference
@@ -52,6 +54,27 @@ export async function startAgentRun(input: StartAgentRunInput) {
   const assistantMessageCreatedAt = new Date(userMessageCreatedAt.getTime() + 1);
 
   return db.transaction(async (tx) => {
+    if (input.clientSubmissionId) {
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${input.userId}:${input.projectId}:${input.clientSubmissionId}`}, 0))`,
+      );
+      const [existing] = await tx
+        .select({ runId: agentRuns.id, userMessageId: agentRuns.userMessageId })
+        .from(agentRuns)
+        .where(
+          and(
+            eq(agentRuns.userId, input.userId),
+            eq(agentRuns.projectId, input.projectId),
+            eq(agentRuns.clientSubmissionId, input.clientSubmissionId),
+          ),
+        );
+      if (existing)
+        return {
+          runId: existing.runId,
+          userMessageId: existing.userMessageId ?? "",
+          duplicate: true as const,
+        };
+    }
     const staleRuns = await tx
       .update(agentRuns)
       .set({ status: "failed", updatedAt: userMessageCreatedAt })
@@ -115,6 +138,8 @@ export async function startAgentRun(input: StartAgentRunInput) {
         userMessageId: userMessage.id,
         assistantMessageId,
         selectedSkillId: input.selectedSkillId,
+        skillSnapshot: input.skillSnapshot,
+        clientSubmissionId: input.clientSubmissionId,
         model: input.model,
         requestId: input.requestId,
         ...(input.requestSnapshot ? { requestSnapshot: input.requestSnapshot } : {}),
@@ -144,7 +169,7 @@ export async function startAgentRun(input: StartAgentRunInput) {
         : []),
     ]);
 
-    return { runId: agentRun.id, userMessageId: userMessage.id };
+    return { runId: agentRun.id, userMessageId: userMessage.id, duplicate: false as const };
   });
 }
 

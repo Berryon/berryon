@@ -40,6 +40,7 @@ import { getChatModePlaceholderKey } from "./chat-mode-content";
 import type { RefImage } from "./reference-image-row";
 import { createUploadingReferenceImage, uploadReferenceImageFile } from "./reference-image-upload";
 import { resolveSketchComposerReferences } from "./sketch-composer-references";
+import { SkillPicker } from "./skill-picker";
 import { useChatDirectGenerationSend } from "./use-chat-direct-generation-send";
 
 const EMPTY_DOCUMENT: SerializedComposerDocument = {
@@ -274,6 +275,11 @@ export function ChatPanelComposer({
     insertReferences(selectedCanvasReferences);
   }, [insertReferences, selectedCanvasReferences, t]);
 
+  useEffect(() => {
+    if (chatComposerMode !== "agent" && document.skill)
+      composerEditorRef.current?.insertSkill(null);
+  }, [chatComposerMode, document.skill]);
+
   const handleSend = useCallback(async () => {
     if (submittingRef.current) return;
     if (composerDisabled || !projectId || !canvasEditor) return;
@@ -305,7 +311,10 @@ export function ChatPanelComposer({
       setComposerDraft("");
       canvasEditor.focus();
 
-      if (chatComposerMode === "generate-image" || chatComposerMode === "generate-video") {
+      if (
+        !snapshot.skill &&
+        (chatComposerMode === "generate-image" || chatComposerMode === "generate-video")
+      ) {
         sent = await handleDirectGenerationSend(snapshot);
       } else {
         requestChatScrollToBottom();
@@ -313,6 +322,7 @@ export function ChatPanelComposer({
           editor: canvasEditor,
           projectId,
           content: snapshot.content,
+          skillTitle: snapshot.skill?.title,
           moodboardId: activeMoodboardId,
         });
       }
@@ -445,6 +455,15 @@ export function ChatPanelComposer({
               captureCanvasSelectionRef.current = false;
             }}
             onSubmit={() => void handleSend()}
+          />
+        </div>
+        <div className="px-3 pb-1">
+          <SkillPicker
+            disabled={composerDisabled}
+            onSelect={(skill) => {
+              useAgentStore.getState().setChatComposerMode("agent", projectId);
+              composerEditorRef.current?.insertSkill(skill);
+            }}
           />
         </div>
         <ComposerControlRow

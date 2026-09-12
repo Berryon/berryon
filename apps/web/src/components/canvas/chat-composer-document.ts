@@ -7,6 +7,7 @@ export interface SerializedComposerDocument {
   text: string;
   references: ComposerReferenceAttrs[];
   editorJson: JSONContent;
+  skill?: { skillId: string; title: string };
 }
 
 export function buildComposerReferenceContent(attrs: ComposerReferenceAttrs[]): JSONContent[] {
@@ -20,6 +21,13 @@ export function serializeComposerDocument(doc: JSONContent): SerializedComposerD
   const content: AgentComposerSegment[] = [];
   const references: ComposerReferenceAttrs[] = [];
   const blocks = doc.content ?? [];
+  const skillNode = findNode(doc, "composerSkill");
+  const skill = skillNode
+    ? {
+        skillId: stringAttr(skillNode.attrs?.skillId),
+        title: stringAttr(skillNode.attrs?.title) || stringAttr(skillNode.attrs?.skillId),
+      }
+    : undefined;
 
   for (const [index, block] of blocks.entries()) {
     if (index > 0) appendText(content, "\n");
@@ -27,25 +35,31 @@ export function serializeComposerDocument(doc: JSONContent): SerializedComposerD
   }
 
   return {
-    content: content.filter((segment) =>
-      segment.type === "text" ? segment.content.length > 0 : segment.items.length > 0,
-    ),
+    content: content.filter((segment) => {
+      if (segment.type === "text") return segment.content.length > 0;
+      if (segment.type === "references") return segment.items.length > 0;
+      return Boolean(segment.skillId);
+    }),
     text: content
-      .map((segment) =>
-        segment.type === "text"
-          ? segment.content
-          : segment.items.map((item) => `@${item.label}`).join(""),
-      )
+      .map((segment) => {
+        if (segment.type === "text") return segment.content;
+        if (segment.type === "references")
+          return segment.items.map((item) => `@${item.label}`).join("");
+        return `@${skill?.title ?? segment.skillId}`;
+      })
       .join(""),
     references,
     editorJson: doc,
+    ...(skill?.skillId ? { skill } : {}),
   };
 }
 
 export function hasComposerContent(content: AgentComposerSegment[]): boolean {
-  return content.some((segment) =>
-    segment.type === "text" ? segment.content.trim().length > 0 : segment.items.length > 0,
-  );
+  return content.some((segment) => {
+    if (segment.type === "text") return segment.content.trim().length > 0;
+    if (segment.type === "references") return segment.items.length > 0;
+    return Boolean(segment.skillId);
+  });
 }
 
 function walkNode(
@@ -67,7 +81,25 @@ function walkNode(
     appendReference(content, attrs);
     return;
   }
+  if (node.type === "composerSkill") {
+    const skillId = stringAttr(node.attrs?.skillId);
+    if (skillId) {
+      if (!content.some((segment) => segment.type === "skill")) {
+        content.push({ type: "skill", skillId });
+      }
+    }
+    return;
+  }
   for (const child of node.content ?? []) walkNode(child, content, references);
+}
+
+function findNode(node: JSONContent, type: string): JSONContent | undefined {
+  if (node.type === type) return node;
+  for (const child of node.content ?? []) {
+    const found = findNode(child, type);
+    if (found) return found;
+  }
+  return undefined;
 }
 
 function appendText(content: AgentComposerSegment[], text: string) {

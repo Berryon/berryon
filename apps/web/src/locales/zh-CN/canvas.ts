@@ -72,6 +72,21 @@ export const canvas = {
   brandSetup,
   chat,
   agent: {
+    skills: {
+      "photo-to-crayon": "蜡笔画",
+      "photo-to-oil-painting": "油画",
+      "cut-paper-collage-maker": "剪纸拼贴",
+      "photo-to-illustration": "手绘插画",
+      "photo-to-anime": "动漫电影感",
+      "ai-claymation-filter": "手捏黏土",
+      "ai-vintage-poster-maker": "复古海报",
+      "photo-to-comic": "漫画风格",
+      "clumsy-scribble-generator": "笨拙涂鸦",
+      "ai-risograph-generator": "孔版印刷",
+      "ai-cyanotype-generator": "蓝晒印相",
+      "ai-stipple-generator": "点描画",
+      "ai-woodcut-generator": "木刻版画",
+    },
     tools: {
       generateImage: "图片生成",
       generateVideo: "视频生成",

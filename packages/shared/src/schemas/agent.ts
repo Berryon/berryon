@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { agentContextSchema } from "./agent-context";
+import { agentSkillMetadataSchema } from "./agent-skills";
 import { aiModelSchema, videoModelSchema } from "./ai-image";
 import {
   generationTaskCreditsReservationStatusSchema,
@@ -305,9 +306,21 @@ export const agentComposerReferencesSegmentSchema = z.object({
   items: z.array(agentComposerReferenceItemSchema).min(1).max(MAX_AGENT_COMPOSER_REFERENCES),
 });
 
+export const agentComposerSkillSegmentSchema = z.object({
+  type: z.literal("skill"),
+  skillId: z.string().min(1).max(64),
+});
+
+export const agentMessageSkillSegmentSchema = z.object({
+  type: z.literal("skill"),
+  skill: agentSkillMetadataSchema,
+  source: z.enum(["user_selected", "inherited"]).optional(),
+});
+
 export const agentComposerSegmentSchema = z.discriminatedUnion("type", [
   agentComposerTextSegmentSchema,
   agentComposerReferencesSegmentSchema,
+  agentComposerSkillSegmentSchema,
 ]);
 
 export const agentComposerContentSchema = z
@@ -315,6 +328,9 @@ export const agentComposerContentSchema = z
   .min(1)
   .max(64)
   .superRefine((segments, context) => {
+    if (segments.filter((segment) => segment.type === "skill").length > 1) {
+      context.addIssue({ code: "custom", message: "Choose one effect Skill per message" });
+    }
     const referenceCount = segments.reduce(
       (count, segment) => count + (segment.type === "references" ? segment.items.length : 0),
       0,
@@ -333,6 +349,7 @@ export const agentMessageSegmentSchema = z.discriminatedUnion("type", [
   agentMessageGenerationTaskSegmentSchema,
   agentMessageBrandKitSegmentSchema,
   agentMessageErrorSegmentSchema,
+  agentMessageSkillSegmentSchema,
 ]);
 
 // --- Agent Runtime v2 event schemas ---

@@ -43,7 +43,13 @@ export function CanvasNewPage() {
       if (!isMountedRef.current || activeAttemptRef.current !== attempt) return;
       const search = new URLSearchParams(location.search);
       if (search.get("example") === "gpt-image-25") {
-        if (!savePendingGenerationDraft(project.id, createGpt25TrialDraft())) {
+        if (
+          !savePendingGenerationDraft(project.id, {
+            ...createGpt25TrialDraft(),
+            mode: "agent",
+            autoSubmit: false,
+          })
+        ) {
           setDraftSaveFailed(true);
           return;
         }

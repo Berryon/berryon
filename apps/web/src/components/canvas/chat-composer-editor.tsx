@@ -12,6 +12,7 @@ import {
   serializeComposerDocument,
 } from "./chat-composer-document";
 import { type ComposerReferenceAttrs, ComposerReferenceNode } from "./chat-composer-reference-node";
+import { ComposerSkillNode } from "./chat-composer-skill-node";
 import { createMentionExtension, type SuggestionState } from "./mention-extension";
 import type { RefImage } from "./reference-image-row";
 
@@ -22,6 +23,7 @@ export interface ChatComposerEditorHandle {
   getDocument: () => SerializedComposerDocument | null;
   insertMentionTrigger: () => void;
   insertReferences: (refs: RefImage[], focus?: boolean) => void;
+  insertSkill: (skill: { skillId: string; title: string } | null) => void;
   insertText: (text: string) => void;
   replacePendingReferences: (refs: RefImage[]) => void;
   restore: (document: SerializedComposerDocument) => void;
@@ -117,6 +119,7 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
         }),
         mentionExtension,
         ComposerReferenceNode,
+        ComposerSkillNode,
       ],
       content: value || "",
       editable: !disabled,
@@ -205,6 +208,24 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
           if (attrs.length === 0) return;
           editor.commands.insertContent(buildComposerReferenceContent(attrs));
           if (focus) focusComposerEditor(editor);
+        },
+        insertSkill(skill) {
+          if (!editor) return;
+          const transaction = editor.state.tr;
+          const ranges: Array<{ from: number; to: number }> = [];
+          transaction.doc.descendants((node, position) => {
+            if (node.type.name === "composerSkill") {
+              ranges.push({ from: position, to: position + node.nodeSize });
+            }
+          });
+          for (const range of ranges.reverse()) transaction.delete(range.from, range.to);
+          if (skill?.skillId) {
+            const node = editor.schema.nodes.composerSkill.create(skill);
+            const position = Math.min(transaction.selection.from, transaction.doc.content.size);
+            transaction.insert(position, node);
+          }
+          editor.view.dispatch(transaction);
+          focusComposerEditor(editor);
         },
         insertText(text) {
           if (!editor || !text) return;

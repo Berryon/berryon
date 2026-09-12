@@ -136,6 +136,7 @@ const projectsRoute = new Hono()
       .insert(projects)
       .values({
         ...data,
+        defaultChatComposerMode: data.defaultChatComposerMode ?? "agent",
         userId: session.user.id,
         // canvasData uses default value from schema (empty object)
       })

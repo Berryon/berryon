@@ -73,6 +73,21 @@ export const canvas = {
   brandSetup,
   chat,
   agent: {
+    skills: {
+      "photo-to-crayon": "Crayon Drawing",
+      "photo-to-oil-painting": "Oil Painting",
+      "cut-paper-collage-maker": "Cut-paper Collage",
+      "photo-to-illustration": "Hand-drawn Illustration",
+      "photo-to-anime": "Anime Film",
+      "ai-claymation-filter": "Handmade Clay",
+      "ai-vintage-poster-maker": "Vintage Poster",
+      "photo-to-comic": "Comic Book",
+      "clumsy-scribble-generator": "Clumsy Scribble",
+      "ai-risograph-generator": "Risograph Print",
+      "ai-cyanotype-generator": "Cyanotype",
+      "ai-stipple-generator": "Stipple Drawing",
+      "ai-woodcut-generator": "Woodcut Print",
+    },
     tools: {
       generateImage: "Image generation",
       generateVideo: "Video generation",

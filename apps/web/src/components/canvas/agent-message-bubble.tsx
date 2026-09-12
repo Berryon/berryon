@@ -5,6 +5,7 @@ import {
   CopyIcon,
   DownloadSimpleIcon,
   ImageIcon,
+  SparkleIcon,
   VideoCameraIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
@@ -47,6 +48,7 @@ type VisibleAssistantSegment =
   | Extract<AgentMessageSegment, { type: "action" }>
   | Extract<AgentMessageSegment, { type: "error" }>
   | Extract<AgentMessageSegment, { type: "generation_task" }>
+  | Extract<AgentMessageSegment, { type: "skill" }>
   | Extract<AgentMessageSegment, { type: "text" }>;
 
 function isVisibleAssistantSegment(
@@ -56,7 +58,8 @@ function isVisibleAssistantSegment(
     segment.type === "action" ||
     segment.type === "error" ||
     segment.type === "generation_task" ||
-    (segment.type === "text" && segment.content.trim().length > 0)
+    (segment.type === "text" && segment.content.trim().length > 0) ||
+    segment.type === "skill"
   );
 }
 function ActionStatusCard({ action }: { action: ActionStatus }) {
@@ -313,7 +316,8 @@ export function MessageBubble({
     const hasVisibleContent = message.segments.some(
       (segment) =>
         (segment.type === "text" && segment.content.trim().length > 0) ||
-        (segment.type === "references" && segment.items.length > 0),
+        (segment.type === "references" && segment.items.length > 0) ||
+        segment.type === "skill",
     );
     if (!hasVisibleContent) return null;
 
@@ -338,6 +342,18 @@ export function MessageBubble({
                   item={item}
                 />
               ));
+            }
+            if (segment.type === "skill") {
+              return (
+                <span
+                  key={`${message.id}-skill-${segmentIndex}`}
+                  data-agent-message-skill
+                  className="mr-1 inline-flex max-w-[190px] items-center gap-1 rounded-[9px] border border-border/80 bg-background/70 px-2 py-1 align-middle text-xs font-medium"
+                >
+                  <SparkleIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
+                  <span className="truncate">@{segment.skill.title}</span>
+                </span>
+              );
             }
             return null;
           })}
@@ -463,6 +479,19 @@ export function MessageBubble({
 
         if (seg.type === "generation_task") {
           return <GenerationTaskSegmentCard key={segKey} task={seg} />;
+        }
+
+        if (seg.type === "skill") {
+          return (
+            <span
+              key={segKey}
+              data-agent-message-skill
+              className="inline-flex max-w-[190px] items-center gap-1 rounded-[9px] border border-border/80 bg-background/70 px-2 py-1 text-xs font-medium"
+            >
+              <SparkleIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
+              <span className="truncate">@{seg.skill.title}</span>
+            </span>
+          );
         }
 
         return <ActionStatusCard key={segKey} action={seg.action} />;

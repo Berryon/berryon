@@ -255,6 +255,24 @@ describe("createMastraModel", () => {
     expect(config.model.provider).toBe("deepseek.responses");
   });
 
+  it("uses the configured native provider for automatic selection and preserves explicit choices", () => {
+    const configured = { ...BASE_ENV, DEEPSEEK_API_KEY: undefined };
+    expect(resolveAgentRuntimeSelection({}, configured)).toEqual({
+      engine: "mastra",
+      model: "minimax-m3",
+    });
+    expect(resolveAgentRuntimeSelection({}, BASE_ENV)).toEqual({
+      engine: "mastra",
+      model: "deepseek-v4-flash-vision",
+    });
+    expect(
+      resolveAgentRuntimeSelection(
+        { agentEngine: "mastra", agentV2Model: "deepseek-v4-flash-vision" },
+        configured,
+      ).model,
+    ).toBe("deepseek-v4-flash-vision");
+  });
+
   it("defaults omitted runtime selection to Mastra DeepSeek", () => {
     expect(resolveAgentRuntimeSelection({})).toEqual({
       engine: "mastra",

@@ -101,6 +101,7 @@ export const chat = {
   addAsReference: "添加为参考图",
   mentionMenuLabel: "参考图建议",
   removeReferenceImage: "移除参考图",
+  removeSkill: "移除技能",
   referenceLimit: "最多可添加 {{count}} 张参考图。",
   referenceUploadFailed: "参考图上传失败。",
   referencesUploading: "参考图仍在上传中。",
@@ -160,6 +161,9 @@ export const chat = {
     },
   },
   skills: {
+    title: "技能",
+    loading: "正在加载技能…",
+    empty: "暂无可用技能",
     label: "产品 Skill",
     logoDesign: "Logo 设计",
     logoDesignDescription: "基于品牌和参考图生成 Logo 方向。",

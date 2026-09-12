@@ -24,6 +24,7 @@ export function createHomeComposerDocument(
       {
         type: "paragraph",
         content: [
+          ...(draft.skill ? [{ type: "composerSkill", attrs: draft.skill }] : []),
           ...buildComposerReferenceContent(references),
           ...(draft.prompt ? [{ type: "text", text: draft.prompt }] : []),
         ],
@@ -34,8 +35,12 @@ export function createHomeComposerDocument(
 
 export function restoreHomeGenerationPreferences(
   projectId: string,
-  { params }: PendingGenerationDraft,
+  { params, mode }: PendingGenerationDraft,
 ) {
+  if (mode === "agent") {
+    useAgentStore.getState().setChatComposerMode("agent", projectId);
+    return;
+  }
   useAgentStore.setState({
     directImageModel: params.currentModel,
     directVideoModel: params.currentVideoModel,

@@ -1,6 +1,10 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { createDefaultGenerationParams, createPendingGenerationDraft } from "./generation-params";
+import {
+  createDefaultGenerationParams,
+  createPendingGenerationDraft,
+  shouldAutoSubmitPendingGenerationDraft,
+} from "./generation-params";
 import {
   discardPendingGenerationDraft,
   hasPendingGenerationDraft,
@@ -127,4 +131,26 @@ test("claimed drafts retain every field but cannot automatically submit on reloa
   };
   savePendingGenerationDraft("p", draft, storage);
   assert.deepEqual(readPendingGenerationDraft("p", storage), draft);
+});
+
+test("Agent Skill drafts survive the startup handoff and require one source before auto send", () => {
+  const storage = new MemoryStorage();
+  const draft = {
+    ...createPendingGenerationDraft("", createDefaultGenerationParams()),
+    mode: "agent" as const,
+    skill: { skillId: "photo-to-crayon", title: "Crayon" },
+    referenceImages: ["https://example.com/photo.png"],
+  };
+  assert.equal(savePendingGenerationDraft("agent", draft, storage), true);
+  assert.deepEqual(readPendingGenerationDraft("agent", storage)?.skill, draft.skill);
+  assert.equal(readPendingGenerationDraft("agent", storage)?.mode, "agent");
+  assert.equal(shouldAutoSubmitPendingGenerationDraft(draft), true);
+  assert.equal(shouldAutoSubmitPendingGenerationDraft({ ...draft, referenceImages: [] }), false);
+  assert.equal(
+    shouldAutoSubmitPendingGenerationDraft({
+      ...draft,
+      referenceImages: [...draft.referenceImages, "https://example.com/second.png"],
+    }),
+    false,
+  );
 });

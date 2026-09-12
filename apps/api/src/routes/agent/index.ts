@@ -4,6 +4,7 @@
  */
 
 import { Hono } from "hono";
+import { ok } from "../../lib/response";
 import actionsRoute from "./actions";
 import chatRoute from "./chat";
 import eventsRoute from "./events";
@@ -11,8 +12,10 @@ import expandScriptRoute from "./expand-script";
 import extractAssetsRoute from "./extract-assets";
 import generateStoryboardTableRoute from "./generate-storyboard-table";
 import messagesRoute from "./messages";
+import { getProductSkillMetadata } from "./skill-registry";
 
 const agentRoute = new Hono()
+  .post("/skills/list", (c) => ok(c, { skills: getProductSkillMetadata() }))
   .route("/chat", chatRoute)
   .route("/actions", actionsRoute)
   .route("/events", eventsRoute)

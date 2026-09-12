@@ -49,6 +49,22 @@ describe("projects routes", () => {
     await cleanupDatabase();
   });
 
+  it("defaults new projects to Agent without backfilling existing projects", async () => {
+    const user = await createTestUser();
+    const oldProject = await createTestProject(user.id);
+    sessionState.userId = user.id;
+    const response = await createTestApp().request("/api/projects", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "New Agent canvas", isPublic: false }),
+    });
+    expect(response.status).toBe(201);
+    const result = (await response.json()) as { data: { defaultChatComposerMode: string } };
+    expect(result.data.defaultChatComposerMode).toBe("agent");
+    const [old] = await db.select().from(projects).where(eq(projects.id, oldProject.id));
+    expect(old.defaultChatComposerMode).toBeNull();
+  });
+
   it("lists project summaries with POST without returning canvas data", async () => {
     const user = await createTestUser();
     const project = await createTestProject(user.id, { name: "Heavy Canvas Project" });

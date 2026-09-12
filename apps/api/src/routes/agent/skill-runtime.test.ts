@@ -1,6 +1,6 @@
 import { formatSkillActivation } from "@mastra/core/workspace";
 import { describe, expect, it } from "vitest";
-import { getNativeSkills, getProductSkillDefinition } from "./skill-registry";
+import { getNativeSkills, getProductSkillDefinition, productSkillRegistry } from "./skill-registry";
 import { buildProductSkillSystemBlock, routeProductSkill } from "./skill-runtime";
 
 describe("native skill runtime router", () => {
@@ -24,11 +24,9 @@ describe("native skill runtime router", () => {
     const result = routeProductSkill({ message: "继续", selectedSkillId: "missing_skill" });
     expect(result.kind).toBe("needs_choice");
     expect(result.reason).toBe("unknown_selected_skill");
-    expect(result.candidates.map((skill) => skill.id)).toEqual([
-      "photo-to-crayon",
-      "photo-to-oil-painting",
-      "cut-paper-collage-maker",
-    ]);
+    expect(result.candidates.map((skill) => skill.id)).toEqual(
+      productSkillRegistry.map((skill) => skill.id),
+    );
     expect(getProductSkillDefinition("missing_skill")).toBeUndefined();
   });
 });

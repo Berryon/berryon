@@ -1,4 +1,5 @@
 import type { AgentComposerSegment, AgentContextInput, AgentMessageSegment } from "@repo/shared";
+import { getProductSkillDefinition, getProductSkillMetadata } from "./skill-registry";
 
 interface NormalizeUserMessageInput {
   message?: string;
@@ -28,6 +29,14 @@ function normalizeComposerContent(content: AgentComposerSegment[]): NormalizedUs
       if (!segment.content) continue;
       persistedContent.push(segment);
       messageParts.push(segment.content);
+      continue;
+    }
+
+    if (segment.type === "skill") {
+      const skill = getProductSkillDefinition(segment.skillId);
+      messageParts.push(`@${skill?.title ?? segment.skillId}`);
+      if (skill)
+        persistedContent.push({ type: "skill", skill: getProductSkillMetadata([skill])[0]! });
       continue;
     }
 

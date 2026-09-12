@@ -39,6 +39,8 @@ export function savePendingGenerationDraft(
 
   const storedDraft: StoredPendingGenerationDraft = {
     prompt: draft.prompt,
+    mode: draft.mode,
+    skill: draft.skill,
     params: draft.params,
     recipe: draft.recipe,
     referenceImages: draft.referenceImages,
@@ -70,6 +72,14 @@ export function readPendingGenerationDraft(
     if (!raw) return null;
     const parsed = JSON.parse(raw) as unknown;
     if (!isStoredPendingGenerationDraft(parsed)) return null;
+    if (parsed.mode !== undefined && parsed.mode !== "agent") return null;
+    if (
+      parsed.skill &&
+      (typeof parsed.skill.skillId !== "string" ||
+        !parsed.skill.skillId ||
+        typeof parsed.skill.title !== "string")
+    )
+      return null;
     if (parsed.params.mediaMode !== "image" && parsed.params.mediaMode !== "video") return null;
     if (
       parsed.referenceImages &&

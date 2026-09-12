@@ -13,7 +13,6 @@ test("chat panel keeps composer visually separated from the message stream", () 
   assert.match(source, /import \{ ChatPanelComposer \} from "\.\/chat-panel-composer"/);
   assert.match(source, /import \{ ChatPanelContent \} from "\.\/chat-panel-content"/);
   assert.match(source, /<ChatPanelContent/);
-  assert.match(source, /disabled=\{!isMessageHistoryReady \|\| !canvasReady\}/);
   assert.match(source, /setIsMessageHistoryReady\(true\)/);
   assert.match(source, /<BetaBadge label=\{t\("chat\.betaLabel"\)\} \/>/);
   assert.match(source, /border-t border-border\/80/);

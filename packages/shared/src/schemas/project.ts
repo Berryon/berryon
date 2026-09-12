@@ -11,10 +11,14 @@ import { paginationSchema } from "./common";
  */
 export const PROJECT_DESCRIPTION_MAX_LENGTH = 500;
 
+export const chatComposerModeSchema = z.enum(["agent", "generate-image", "generate-video"]);
+export type ChatComposerMode = z.infer<typeof chatComposerModeSchema>;
+
 export const createProjectSchema = z.object({
   name: z.string().min(1, "Project name is required").max(100),
   description: z.string().max(PROJECT_DESCRIPTION_MAX_LENGTH).optional(),
   isPublic: z.boolean().default(false),
+  defaultChatComposerMode: chatComposerModeSchema.optional(),
 });
 
 export type CreateProject = z.infer<typeof createProjectSchema>;
@@ -51,6 +55,7 @@ export const projectSummarySchema = z.object({
   userId: z.string(),
   name: z.string(),
   description: z.string().nullable(),
+  defaultChatComposerMode: chatComposerModeSchema.nullable().optional(),
   thumbnail: z.string().url().nullable(),
   isPublic: z.boolean(),
   createdAt: z.string().datetime({ offset: true }),
