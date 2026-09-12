@@ -45,7 +45,7 @@ export function getDocumentLanguage(pathname: string, appLanguage: string): Mark
 }
 
 export function getLocalizedPublicPath(path: string, locale: MarketingLocale): string {
-  const pathname = stripLocaleFromPath(path.split("#")[0] || "/");
+  const pathname = stripLocaleFromPath(path.split(/[?#]/)[0] || "/");
   if (
     !localizedPublicRoutes.has(pathname) &&
     !(locale === "zh-CN" && chineseOnlyRoutes.has(pathname))

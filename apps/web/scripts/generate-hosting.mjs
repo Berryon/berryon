@@ -1,4 +1,25 @@
+import assert from "node:assert/strict";
 import fs from "node:fs";
+
+// Cloudflare's documented per-address opt-out preserves native mailto links.
+// ponytail: only generated HTML anchors; no arbitrary user HTML is processed here.
+function preserveEmailLinks(html) {
+  return html.replace(
+    /(?<!<!--email_off-->)<a\b[^>]*\bhref="mailto:[^"]*"[^>]*>[\s\S]*?<\/a>/gi,
+    (link) => `<!--email_off-->${link}<!--/email_off-->`,
+  );
+}
+const contact = '<a href="mailto:hello@berryon.art">Contact</a>';
+assert.equal(preserveEmailLinks(contact), `<!--email_off-->${contact}<!--/email_off-->`);
+assert.equal(preserveEmailLinks(preserveEmailLinks(contact)), preserveEmailLinks(contact));
+assert.equal(preserveEmailLinks('<a href="/pricing">Plans</a>'), '<a href="/pricing">Plans</a>');
+const clientDirectory = new URL("../build/client/", import.meta.url);
+for (const file of fs.globSync("**/*.html", { cwd: clientDirectory })) {
+  const url = new URL(file, clientDirectory);
+  const html = fs.readFileSync(url, "utf8");
+  const transformed = preserveEmailLinks(html);
+  if (transformed !== html) fs.writeFileSync(url, transformed);
+}
 
 // Page redirects live in _redirects (Zeabur's native extension). Migrated media
 // redirects belong only in _redirects.caddy: the custom Caddyfile imports that

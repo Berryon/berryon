@@ -1,6 +1,7 @@
 import type { MarketingLocale } from "../lib/i18n";
 import { getPhotoArtSections } from "./photo-art-tools";
 import { localizedCyanotypeSections } from "./tool-page-cyanotype-sections";
+import { localizedOperationSections } from "./tool-page-operation-locales";
 import { localizedStippleSections } from "./tool-page-stipple-sections";
 import { localizedWoodcutSections } from "./tool-page-woodcut-sections";
 
@@ -670,6 +671,9 @@ export function getToolPageStandardSections(
   slug: string,
   locale: MarketingLocale,
 ): ToolPageStandardSections {
+  if (locale !== "en" && localizedOperationSections[locale][slug]) {
+    return localizedOperationSections[locale][slug];
+  }
   const photoArtSections = getPhotoArtSections(slug, locale);
   if (photoArtSections) return photoArtSections;
   if (slug === "ai-vintage-poster-maker") return localizedVintagePosterSections[locale];

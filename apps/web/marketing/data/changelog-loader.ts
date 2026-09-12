@@ -1,3 +1,4 @@
+import type { MarketingLocale } from "../lib/i18n";
 import type { ChangelogStory } from "./changelog-story";
 
 export type ChangelogMeta = {
@@ -15,6 +16,14 @@ export type ChangelogEntry = {
 };
 
 export type EntryModule = ChangelogEntry;
+
+export function getChangelogContent(entry: ChangelogEntry, locale: MarketingLocale) {
+  if (locale === "zh-CN") {
+    return { title: entry.meta.titleZh, body: entry.bodyZh, lang: "zh-CN" };
+  }
+  // Historical releases currently have only English and Chinese editions.
+  return { title: entry.meta.title, body: entry.body, lang: "en" };
+}
 
 function parseVersion(version: string): number[] {
   return version

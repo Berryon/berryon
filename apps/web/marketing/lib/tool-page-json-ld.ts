@@ -18,7 +18,6 @@ const toolPageStructuredDataCopy = {
   en: {
     breadcrumbRoot: "AI tools",
     softwareCategory: "AI visual creation tool",
-    freeOffer: "Public tool page with credit-based generation after sign-in",
     browserRequirements: "Modern web browser. AI generation requires a Berryon account.",
     inlineAction: "Generate the first result on this tool page",
     canvasAction: "Open the prepared Berryon canvas",
@@ -54,7 +53,6 @@ const toolPageStructuredDataCopy = {
   "zh-CN": {
     breadcrumbRoot: "AI 工具",
     softwareCategory: "AI 视觉创作工具",
-    freeOffer: "公开工具页；登录后按点数生成",
     browserRequirements: "现代浏览器。AI 生成需要 Berryon 账号。",
     inlineAction: "在当前工具页生成第一张结果",
     canvasAction: "打开已准备好的 Berryon 画布",
@@ -82,7 +80,6 @@ const toolPageStructuredDataCopy = {
   ja: {
     breadcrumbRoot: "AI ツール",
     softwareCategory: "AI ビジュアル制作ツール",
-    freeOffer: "公開ツールページ。ログイン後はクレジットで生成",
     browserRequirements: "モダンブラウザ。AI 生成には Berryon アカウントが必要です。",
     inlineAction: "このツールページで最初の結果を生成",
     canvasAction: "準備済みの Berryon キャンバスを開く",
@@ -114,7 +111,6 @@ const toolPageStructuredDataCopy = {
   ko: {
     breadcrumbRoot: "AI 도구",
     softwareCategory: "AI 비주얼 제작 도구",
-    freeOffer: "공개 도구 페이지. 로그인 후 크레딧 기반 생성",
     browserRequirements: "최신 웹 브라우저. AI 생성에는 Berryon 계정이 필요합니다.",
     inlineAction: "이 도구 페이지에서 첫 결과 생성",
     canvasAction: "준비된 Berryon 캔버스 열기",
@@ -205,7 +201,7 @@ function createSoftwareApplicationJsonLd({
 }): JsonLd {
   return {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
+    "@type": "WebApplication",
     "@id": `${pageUrl}#tool`,
     name: page.title,
     description: page.description,
@@ -214,12 +210,8 @@ function createSoftwareApplicationJsonLd({
     applicationSubCategory: copy.softwareCategory,
     operatingSystem: "Web",
     browserRequirements: copy.browserRequirements,
-    isAccessibleForFree: true,
-    offers: {
-      "@type": "Offer",
-      category: copy.freeOffer,
-      url: pageUrl,
-    },
+    // Generation is credit-priced; page access alone is not a free software offer.
+    // Do not invent a fixed price or review to qualify for software rich results.
     featureList: [
       page.primaryKeyword,
       ...(usesPromptWorkflow

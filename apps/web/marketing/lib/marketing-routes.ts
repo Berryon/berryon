@@ -1,4 +1,5 @@
 import { browserImageToolPages } from "../data/browser-image-tools";
+import { newModelPageSlugs } from "../data/model-routes";
 import { modelPages } from "../data/models";
 import { toolPages } from "../data/tools";
 
@@ -24,6 +25,7 @@ export const STATIC_MARKETING_PATHS = [
 export function getMarketingRoutePaths() {
   return [
     ...STATIC_MARKETING_PATHS,
+    ...newModelPageSlugs.map((slug) => `/${slug}`),
     ...browserImageToolPages.map((page) => page.route),
     ...toolPages.map((page) => page.route),
     ...modelPages.map((page) => page.route),
