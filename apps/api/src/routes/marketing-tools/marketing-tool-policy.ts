@@ -1,4 +1,5 @@
 const IMAGE_GENERATION_TOOL_SLUGS = new Set([
+  "ai-thumbnail-generator",
   "photo-to-crayon",
   "photo-to-illustration",
   "photo-to-oil-painting",
@@ -23,6 +24,7 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
 ]);
 
 const REFERENCE_IMAGE_TOOL_SLUGS = new Set([
+  "ai-thumbnail-generator",
   "photo-to-crayon",
   "sketch-to-image",
   "photo-to-illustration",

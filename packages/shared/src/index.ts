@@ -72,5 +72,6 @@ export * from "./schemas/project";
 export * from "./schemas/signup-rewards";
 // Storage usage contracts + presign rate limits
 export * from "./schemas/storage";
+export * from "./schemas/thumbnail-generation";
 // User schemas
 export * from "./schemas/user";

@@ -68,7 +68,10 @@ export function Layout({ children }: { children: ReactNode }) {
   const isFallback = isValidElement(children) && children.type === HydrateFallback;
   const isMarketing =
     !isFallback &&
-    matches.some((match) => (match.handle as { indexable?: boolean } | undefined)?.indexable);
+    matches.some((match) => {
+      const handle = match.handle as { indexable?: boolean; marketing?: boolean } | undefined;
+      return handle?.indexable || handle?.marketing;
+    });
   return (
     <html
       lang={locale}

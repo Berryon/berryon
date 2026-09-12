@@ -3,12 +3,15 @@ import {
   type AspectRatio,
   buildLogoGenerationPrompt,
   LOGO_MODELS,
+  type ThumbnailOptions,
+  type ThumbnailRatio,
 } from "@repo/shared";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import {
   continueMarketingToolTask,
+  estimateMarketingToolImageCredits,
   generateMarketingToolImage,
   getMarketingToolTask,
   uploadMarketingToolImage,
@@ -17,6 +20,7 @@ import { pollTask } from "@/lib/poll-task";
 import type { MarketingPrompt, MarketingToolPage } from "../../data";
 import { isFixedStyleMarketingTool } from "../../data/internal-tool-prompts";
 import { componentCopy } from "../../data/locales/components";
+import { thumbnailCopy } from "../../data/locales/thumbnail";
 import { DEFAULT_LOCALE, getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
 import { buildLaunchIntentUrl } from "../../lib/launch-intent";
 import {
@@ -42,6 +46,7 @@ import { MarketingToolHistory } from "./MarketingToolHistory";
 import { getMarketingModelRoute } from "./marketing-model-routing";
 import { type ReferenceImageState, readReferenceImageFile } from "./marketing-tool-reference-image";
 import { readPromptSlugFromHash } from "./marketing-tool-runner-helpers";
+import { ThumbnailControls } from "./ThumbnailControls";
 import { useMarketingToolAnalytics } from "./useMarketingToolAnalytics";
 import { useMarketingToolPrompts } from "./useMarketingToolPrompts";
 
@@ -72,6 +77,14 @@ export function MarketingToolRunner({
   const [referenceImageError, setReferenceImageError] = useState<string | null>(null);
   const { data: sessionData, isPending: sessionPending, refetch } = useSession();
   const isLogoGenerator = page.slug === "ai-logo-generator";
+  const isThumbnail = page.slug === "ai-thumbnail-generator";
+  const [thumbnail, setThumbnail] = useState<ThumbnailOptions>({
+    style: "editorial",
+    headline: "",
+    mode: "create",
+  });
+  const [thumbnailRatio, setThumbnailRatio] = useState<ThumbnailRatio>("16:9");
+  const thumbnailCredits = estimateMarketingToolImageCredits("gpt-image-2.5-flare", thumbnailRatio);
   const [logoModel, setLogoModel] = useState<AIModel>(LOGO_MODELS[0]);
   const isAutomaticWatermarkTool = page.slug === "ai-watermark-remover";
   const isFixedStyleTool = isFixedStyleMarketingTool(page.slug);
@@ -108,19 +121,26 @@ export function MarketingToolRunner({
   } = useMarketingToolPrompts({
     pageSlug: page.slug,
     persistDraft: !isInternalPromptTool,
-    promptDraftMode: isLogoGenerator ? "brief" : "prompt",
+    promptDraftMode: isLogoGenerator || isThumbnail ? "brief" : "prompt",
     prompts,
     promptTextareaRef,
     runnerRef,
   });
   const selectedPrompt = useMemo(() => {
+    if (baseSelectedPrompt && isThumbnail)
+      return {
+        ...baseSelectedPrompt,
+        recommendedModel: "gpt-image-2.5-flare",
+        suggestedParams: { aspectRatio: thumbnailRatio },
+      };
     if (!baseSelectedPrompt || !isLogoGenerator) return baseSelectedPrompt;
     return { ...baseSelectedPrompt, recommendedModel: logoModel };
-  }, [baseSelectedPrompt, isLogoGenerator, logoModel]);
+  }, [baseSelectedPrompt, isLogoGenerator, isThumbnail, logoModel, thumbnailRatio]);
   const isSignedIn = Boolean(sessionData);
   const unresolvedPromptVariables = useMemo(
-    () => (isLogoGenerator || isInternalPromptTool ? [] : extractPromptVariables(prompt)),
-    [prompt, isLogoGenerator, isInternalPromptTool],
+    () =>
+      isLogoGenerator || isInternalPromptTool || isThumbnail ? [] : extractPromptVariables(prompt),
+    [prompt, isLogoGenerator, isInternalPromptTool, isThumbnail],
   );
   const primaryResult = getPrimaryImageResult(task);
   const hasActiveTask = task ? ACTIVE_TASK_STATUSES.has(task.status) : false;
@@ -129,6 +149,7 @@ export function MarketingToolRunner({
   const needsReferenceImage = page.requiresReferenceImage;
   const canSubmit =
     hydrated &&
+    (!isThumbnail || (prompt.trim().length <= 1000 && thumbnailCredits !== null)) &&
     (isInternalPromptTool || prompt.trim().length > 0) &&
     (!needsReferenceImage || Boolean(referenceImage?.file)) &&
     unresolvedPromptVariables.length === 0 &&
@@ -230,6 +251,7 @@ export function MarketingToolRunner({
         : null;
       const data = await generateMarketingToolImage({
         toolSlug: page.slug,
+        ...(isThumbnail ? { thumbnail } : {}),
         prompt: isInternalPromptTool ? undefined : trimmedPrompt,
         referenceImageUrl: referenceImageUrl ?? undefined,
         promptSlug: selectedPromptSlug,
@@ -274,6 +296,8 @@ export function MarketingToolRunner({
     copy.errors.startFailed,
     isInternalPromptTool,
     isLogoGenerator,
+    isThumbnail,
+    thumbnail,
     isSignedIn,
     lastTaskKey,
     page.slug,
@@ -287,23 +311,26 @@ export function MarketingToolRunner({
     trackMarketingToolEvent,
     trackResultReady,
   ]);
-  const handleReferenceFileChange = (file: File | null) => {
+  const handleReferenceFileChange = (file: File | null, preserveOnError = false) => {
     referenceLoadAttempt.current += 1;
     setLoadingReference(false);
-    if (!canReplaceMarketingToolReference(submittingRef.current, hasActiveTask)) return;
+    if (!canReplaceMarketingToolReference(submittingRef.current, hasActiveTask)) return false;
     if (!file) {
+      if (isThumbnail) setThumbnail((current) => ({ ...current, mode: "create" }));
       setReferenceImage(null);
       setReferenceImageError(null);
-      return;
+      return true;
     }
     const result = readReferenceImageFile(file);
     if (result.error) {
-      setReferenceImage(null);
+      if (!preserveOnError) setReferenceImage(null);
       setReferenceImageError(copy.errors[result.error]);
-      return;
+      return false;
     }
+    if (isThumbnail) setThumbnail((current) => ({ ...current, mode: "create" }));
     setReferenceImage(result);
     setReferenceImageError(null);
+    return true;
   };
   useEffect(() => {
     const shouldSubmit = consumePendingMarketingGeneration(pendingGenerateKey, {
@@ -429,19 +456,33 @@ export function MarketingToolRunner({
     );
   };
 
-  const loadReferenceExample = async (example: { src: string; promptSlug: string }) => {
+  const loadReferenceExample = async (
+    example: { src: string; promptSlug: string },
+    adaptCover = false,
+  ) => {
     if (!referenceSelectionAllowed.current) return;
     const attempt = ++referenceLoadAttempt.current;
     setLoadingReference(true);
-    setReferenceImage(null);
+    if (!adaptCover) setReferenceImage(null);
     setReferenceImageError(null);
     try {
       const response = await fetch(example.src);
       if (!response.ok) throw new Error(copy.errors.referenceReadFailed);
       const blob = await response.blob();
       if (attempt !== referenceLoadAttempt.current || !referenceSelectionAllowed.current) return;
-      handleReferenceFileChange(new File([blob], "example.webp", { type: blob.type }));
+      if (
+        !handleReferenceFileChange(
+          new File([blob], "reference.webp", { type: blob.type }),
+          adaptCover,
+        )
+      )
+        return;
       handlePromptSelectChange(example.promptSlug);
+      if (adaptCover) {
+        // ponytail: reuse confirmed upload ownership; direct result references can avoid a copy later.
+        setThumbnail((current) => ({ ...current, mode: "adapt" }));
+        if (!prompt.trim()) setPrompt(page.description);
+      }
     } catch {
       if (attempt === referenceLoadAttempt.current)
         setReferenceImageError(copy.errors.referenceReadFailed);
@@ -536,6 +577,58 @@ export function MarketingToolRunner({
         </div>
       ) : null}
       <MarketingToolComposer
+        thumbnailControls={
+          isThumbnail ? (
+            <ThumbnailControls
+              locale={locale}
+              options={thumbnail}
+              ratio={thumbnailRatio}
+              brief={prompt}
+              disabled={loadingReference || status === "submitting" || hasActiveTask}
+              onOptions={setThumbnail}
+              onRatio={setThumbnailRatio}
+              onBrief={setPrompt}
+              onReset={() => handleReferenceFileChange(null)}
+            />
+          ) : undefined
+        }
+        thumbnailCost={
+          isThumbnail ? (
+            <div className="max-w-xl text-sm">
+              <p className="font-medium">
+                {thumbnailCredits === null
+                  ? thumbnailCopy[locale].costUnavailable
+                  : `${thumbnailCopy[locale].cost} ${thumbnailCredits}`}
+              </p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                {thumbnailCopy[locale].paymentNote}
+              </p>
+              <a
+                className="mt-2 inline-block text-xs underline underline-offset-4"
+                href={`${getLocalizedPath("/pricing", locale)}?tab=subscription`}
+              >
+                {thumbnailCopy[locale].plans}
+              </a>
+            </div>
+          ) : undefined
+        }
+        thumbnailResultAction={
+          isThumbnail && primaryResult && task?.status === "succeeded" ? (
+            <button
+              type="button"
+              disabled={loadingReference || hasActiveTask || status === "submitting"}
+              className="mt-4 rounded-full border border-border px-5 py-3 text-sm font-semibold disabled:opacity-50"
+              onClick={() =>
+                void loadReferenceExample(
+                  { src: primaryResult.url, promptSlug: selectedPromptSlug },
+                  true,
+                )
+              }
+            >
+              {thumbnailCopy[locale].adapt}
+            </button>
+          ) : undefined
+        }
         availablePrompts={availablePrompts}
         canSubmit={canSubmit}
         copy={copy}
@@ -548,7 +641,7 @@ export function MarketingToolRunner({
         isAutomaticWatermarkTool={isAutomaticWatermarkTool}
         isSignedIn={isSignedIn}
         locale={locale}
-        modelHref={modelHref}
+        modelHref={isThumbnail ? null : modelHref}
         needsReferenceImage={needsReferenceImage || Boolean(referenceExamples?.length)}
         onContinue={handleContinue}
         onOpenCanvas={() =>

@@ -74,6 +74,56 @@ function post(app: Hono, path: string, body: Record<string, unknown>) {
 }
 
 describe("marketing-tools route", () => {
+  it("submits one priced thumbnail with private history and idempotent retries", async () => {
+    const user = await createSignedInUser();
+    const { app, r2Service } = createTestApp();
+    const reference = registerMarketingUpload(r2Service, user.id, "cover.png");
+    const body = {
+      toolSlug: "ai-thumbnail-generator",
+      prompt: "A pocket console review",
+      aspectRatio: "9:16",
+      thumbnail: { mode: "adapt", style: "editorial", headline: "ONE WEEK IN" },
+      referenceImages: [reference],
+      numberOfImages: 4,
+      model: "gpt-image-2",
+    };
+    const idempotencyKey = randomUUID();
+    const submit = () =>
+      app.request("/marketing-tools/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
+        body: JSON.stringify(body),
+      });
+    const response = await submit();
+    expect(response.status).toBe(201);
+    const { data }: any = await response.json();
+    expect(data.task.requestPayload.payload).toMatchObject({
+      model: "gpt-image-2.5-flare",
+      numberOfImages: 1,
+      aspectRatio: "9:16",
+      referenceImages: [reference],
+    });
+    expect(data.task.requestPayload.payload.prompt).toContain("approved cover");
+    expect(data.task.creditsReserved).toBeGreaterThan(0);
+    const retried: any = await (await submit()).json();
+    expect(retried.data.task.id).toBe(data.task.id);
+    const history: any = await (
+      await post(app, "/marketing-tools/history", { toolSlug: body.toolSlug })
+    ).json();
+    expect(history.data.tasks).toHaveLength(1);
+    expect(history.data.tasks[0]).not.toHaveProperty("requestPayload");
+    for (const patch of [
+      { referenceImages: [] },
+      { referenceImages: ["https://example.com/source.png"] },
+      { referenceImages: [reference.replace(user.id, "another-user")] },
+      { thumbnail: { ...body.thumbnail, style: "unknown" } },
+      { aspectRatio: "1:1" },
+    ])
+      expect((await post(app, "/marketing-tools/generate", { ...body, ...patch })).status).toBe(
+        400,
+      );
+  });
+
   it("submits a projectless image generation task for a marketing model page", async () => {
     const user = await createSignedInUser();
     const { app } = createTestApp();

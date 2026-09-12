@@ -5,7 +5,7 @@ import {
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
 import type { AIModel } from "@repo/shared";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import type { MarketingPrompt, MarketingToolPage } from "../../data";
 import { isFixedStyleMarketingTool } from "../../data/internal-tool-prompts";
 import type { MarketingLocale } from "../../lib/i18n";
@@ -22,6 +22,9 @@ type ToolStatus = "idle" | "submitting" | "polling" | "succeeded" | "failed";
 type PrimaryResult = NonNullable<MarketingToolTaskSummary["results"]>[number] | null;
 
 type Props = {
+  thumbnailControls?: ReactNode;
+  thumbnailCost?: ReactNode;
+  thumbnailResultAction?: ReactNode;
   availablePrompts: MarketingPrompt[];
   canSubmit: boolean;
   copy: MarketingToolRunnerCopy;
@@ -64,6 +67,9 @@ type Props = {
 };
 
 export function MarketingToolComposer({
+  thumbnailControls,
+  thumbnailCost,
+  thumbnailResultAction,
   availablePrompts,
   canSubmit,
   copy,
@@ -105,12 +111,13 @@ export function MarketingToolComposer({
   unresolvedPromptVariables,
 }: Props) {
   const TitleTag = titleLevel;
+  const isThumbnail = page.slug === "ai-thumbnail-generator";
   const isCharacterSheet = page.slug === "ai-character-sheet-generator";
   const isClumsyScribble = page.slug === "clumsy-scribble-generator";
   const isFixedStyleTool = isFixedStyleMarketingTool(page.slug);
   const isUploadOnlyTool = isFixedStyleTool || isCharacterSheet;
   const showAutomaticWatermarkSummary = !isClumsyScribble && isAutomaticWatermarkTool;
-  const showPromptPreview = !isClumsyScribble && !isAutomaticWatermarkTool;
+  const showPromptPreview = !isClumsyScribble && !isAutomaticWatermarkTool && !isThumbnail;
   let generateLabel: string = copy.signInToGenerate;
   if (isSignedIn) {
     generateLabel = isFixedStyleTool ? copy.fixedStyle.generate : copy.generateResult;
@@ -141,7 +148,7 @@ export function MarketingToolComposer({
       ) : null}
 
       <div
-        className={`mx-auto rounded-[1.75rem] border border-border/75 bg-card/45 p-4 ${isLogoGenerator ? "shadow-sm" : "shadow-[0_28px_110px_rgba(0,0,0,0.28)]"} ${
+        className={`mx-auto rounded-[1.75rem] border border-border/75 bg-card/45 p-4 ${isLogoGenerator || isThumbnail ? "shadow-sm" : "shadow-[0_28px_110px_rgba(0,0,0,0.28)]"} ${
           isClumsyScribble || isCharacterSheet ? "max-w-4xl" : "max-w-6xl"
         } ${showHeader ? "mt-10" : ""}`}
         data-testid="tool-workspace-preview"
@@ -228,28 +235,30 @@ export function MarketingToolComposer({
 
             {isClumsyScribble ? null : (
               <div className="rounded-[1.35rem] bg-background/35 p-4">
-                {isAutomaticWatermarkTool ? (
-                  <AutomaticWatermarkPanel copy={copy.automaticWatermark} />
-                ) : (
-                  <MarketingToolPromptPanel
-                    copy={copy}
-                    locale={locale}
-                    mode={isLogoGenerator ? "logo-style" : "prompt"}
-                    onModelChange={onModelChange}
-                    onPromptChange={onPromptChange}
-                    onPromptSelectChange={onPromptSelectChange}
-                    pageSlug={page.slug}
-                    prompt={prompt}
-                    promptTextareaRef={promptTextareaRef}
-                    prompts={availablePrompts}
-                    selectedPrompt={selectedPrompt}
-                    selectedPromptSlug={selectedPromptSlug}
-                    showEvidence={false}
-                    showRunSettings={false}
-                    unresolvedVariables={unresolvedPromptVariables}
-                    variant="composer"
-                  />
-                )}
+                {thumbnailControls}
+                {!isThumbnail &&
+                  (isAutomaticWatermarkTool ? (
+                    <AutomaticWatermarkPanel copy={copy.automaticWatermark} />
+                  ) : (
+                    <MarketingToolPromptPanel
+                      copy={copy}
+                      locale={locale}
+                      mode={isLogoGenerator ? "logo-style" : "prompt"}
+                      onModelChange={onModelChange}
+                      onPromptChange={onPromptChange}
+                      onPromptSelectChange={onPromptSelectChange}
+                      pageSlug={page.slug}
+                      prompt={prompt}
+                      promptTextareaRef={promptTextareaRef}
+                      prompts={availablePrompts}
+                      selectedPrompt={selectedPrompt}
+                      selectedPromptSlug={selectedPromptSlug}
+                      showEvidence={false}
+                      showRunSettings={false}
+                      unresolvedVariables={unresolvedPromptVariables}
+                      variant="composer"
+                    />
+                  ))}
               </div>
             )}
           </div>
@@ -262,7 +271,8 @@ export function MarketingToolComposer({
               : "mt-4 flex flex-col gap-4 border-border/75 border-t pt-4 lg:flex-row lg:items-center lg:justify-between"
           }
         >
-          {isUploadOnlyTool ? null : (
+          {thumbnailCost}
+          {isUploadOnlyTool || isThumbnail ? null : (
             <MarketingToolRunSettings
               copy={copy.runSettings}
               locale={locale}
@@ -277,7 +287,7 @@ export function MarketingToolComposer({
                 : "flex flex-col gap-3 sm:flex-row sm:items-center"
             }
           >
-            {isUploadOnlyTool ? null : (
+            {isUploadOnlyTool || isThumbnail ? null : (
               <a
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border px-5 font-semibold text-sm"
                 href={fullCanvasUrl}
@@ -310,7 +320,9 @@ export function MarketingToolComposer({
         ) : null}
 
         {showResultPanel && !isUploadOnlyTool ? (
-          <div className="mt-5 border-border/75 border-t pt-5">
+          <div
+            className={`mt-5 border-border/75 border-t pt-5 ${isThumbnail ? "[&_[data-testid=marketing-tool-result-frame]]:max-h-128 [&_img]:object-contain" : ""}`}
+          >
             <MarketingToolResultPanel
               copy={copy}
               error={error}
@@ -324,6 +336,7 @@ export function MarketingToolComposer({
               status={status}
               task={task}
             />
+            {thumbnailResultAction}
           </div>
         ) : null}
       </div>

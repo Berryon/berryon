@@ -6,6 +6,7 @@ import {
   getImageModelConfig,
   type MarketingToolHistory,
   quoteImageCredits,
+  type ThumbnailOptions,
 } from "@repo/shared";
 import { api, unwrap } from "@/lib/api";
 import { generationCommandHeaders } from "@/lib/generation-command-headers";
@@ -67,6 +68,7 @@ export async function generateMarketingToolImage({
   promptSlug,
   referenceImageUrl,
   toolSlug,
+  thumbnail,
 }: {
   aspectRatio?: AspectRatio;
   model?: AIModel;
@@ -74,6 +76,7 @@ export async function generateMarketingToolImage({
   promptSlug: string;
   referenceImageUrl?: string;
   toolSlug: string;
+  thumbnail?: ThumbnailOptions;
 }) {
   return requireMarketingToolTask(
     await unwrap(
@@ -81,6 +84,7 @@ export async function generateMarketingToolImage({
         {
           json: {
             toolSlug,
+            ...(thumbnail ? { thumbnail } : {}),
             promptSlug,
             ...(prompt ? { prompt } : {}),
             model,

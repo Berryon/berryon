@@ -2924,5 +2924,29 @@
     "contentType": "image/webp",
     "width": 1000,
     "height": 1000
+  },
+  "/ai-thumbnail-generator/source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/01d6a9653203f857/ai-thumbnail-generator/source.webp",
+    "sha256": "01d6a9653203f857ada14e7a8fb88423fef66016a22733057ff2cd9f5ee00d8a",
+    "bytes": 74568,
+    "contentType": "image/webp",
+    "width": 1536,
+    "height": 1024
+  },
+  "/ai-thumbnail-generator/tall.webp": {
+    "url": "https://img.berryon.art/marketing/seo/2677e57d23f4670f/ai-thumbnail-generator/tall.webp",
+    "sha256": "2677e57d23f4670fb69f5c65888748b97e40bd3aae95b32a74ea7eabaef41df2",
+    "bytes": 97238,
+    "contentType": "image/webp",
+    "width": 941,
+    "height": 1672
+  },
+  "/ai-thumbnail-generator/wide.webp": {
+    "url": "https://img.berryon.art/marketing/seo/087e18677a8969ba/ai-thumbnail-generator/wide.webp",
+    "sha256": "087e18677a8969ba477b48aeeb7cee697482c03ff68db8fb0eac32d0e4e37275",
+    "bytes": 104188,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
   }
 }

@@ -11,6 +11,7 @@ import {
   imageSizeSchema,
   marketingToolHistorySchema,
   midjourneyOptionsSchema,
+  thumbnailOptionsSchema,
   upscaleFactorSchema,
   validateGptImage2Dimensions,
 } from "@repo/shared";
@@ -53,6 +54,7 @@ const marketingToolImageUrlSchema = z
   });
 
 const generateMarketingToolSchema = z.object({
+  thumbnail: thumbnailOptionsSchema.optional(),
   toolSlug: z.string().min(1),
   promptSlug: z.string().trim().min(1).max(180).optional(),
   prompt: z.string().trim().min(1).max(6000).optional(),
@@ -274,7 +276,7 @@ const marketingToolsRoute = new Hono()
 
     const generationData = normalizeMarketingGenerationData(data);
     if (!generationData) {
-      return errors.badRequest(c, "Unsupported logo style");
+      return errors.badRequest(c, "Invalid tool options or creative brief");
     }
 
     const rateLimitError = checkAIRateLimit(c, session.user.id);

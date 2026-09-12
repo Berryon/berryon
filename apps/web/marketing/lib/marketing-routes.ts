@@ -4,6 +4,7 @@ import { modelPages } from "../data/models";
 import { toolPages } from "../data/tools";
 
 export const STATIC_MARKETING_PATHS = [
+  "/ai-thumbnail-generator",
   "/",
   "/styles",
   "/pricing",

@@ -3,7 +3,17 @@ import { newModelPageSlugs } from "./marketing/data/model-routes";
 
 export const LOCALIZED_PUBLIC_LOCALES = ["zh-CN", "ja", "ko"] as const;
 
+export const publicPreviewPaths = [
+  "/ai-thumbnail-generator",
+  ...LOCALIZED_PUBLIC_LOCALES.map((locale) => `/${locale}/ai-thumbnail-generator`),
+];
+
 export const publicRouteEntries = [
+  {
+    id: "ai-thumbnail-generator",
+    path: "ai-thumbnail-generator",
+    module: "pages/public/ai-thumbnail-generator.tsx",
+  },
   ...newModelPageSlugs.map((slug) => ({
     id: slug,
     path: slug,
