@@ -189,7 +189,7 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   URL.revokeObjectURL(url);
 }
 
-async function canvasToBlob(
+export async function canvasToBlob(
   canvas: HTMLCanvasElement,
   mimeType: ImageFormatMime,
   quality = 0.92,

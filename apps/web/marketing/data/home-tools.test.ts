@@ -5,16 +5,18 @@ import { MARKETING_LOCALES } from "../lib/i18n";
 import { marketingAssets } from "../lib/marketing-assets";
 import { cartoonStylePages } from "./cartoon-style-pages";
 import { getHomeToolPreview } from "./home-tools";
+import { beforeAfterRoute } from "./locales/before-after";
 import { homeToolsCopy } from "./locales/home-tools";
 import { styleCollection } from "./style-collection";
 import { toolPages } from "./tools";
 
-test("home AI tool cards cover published tools with real previews and exclude local utilities", () => {
+test("home tool cards cover published creative tools and the visual comparison maker", () => {
   const expected = new Set([
     ...toolPages.map((page) => page.route),
     ...cartoonStylePages.map((page) => page.route),
     ...styleCollection.map((style) => style.route),
     "/sketch-to-image",
+    beforeAfterRoute,
   ]);
   for (const locale of MARKETING_LOCALES) {
     const cards = homeToolsCopy[locale].supportingTools;

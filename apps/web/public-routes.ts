@@ -92,6 +92,11 @@ export const publicRouteEntries = [
   { id: "gpt-image-2", path: "gpt-image-2", module: "pages/public/gpt-image-2.tsx" },
   { id: "image-tools", path: "image-tools", module: "pages/public/image-tools.tsx" },
   {
+    id: "before-after-image-maker",
+    path: "before-after-image-maker",
+    module: "pages/public/before-after-image-maker.tsx",
+  },
+  {
     id: "image-layer-separator",
     path: "image-layer-separator",
     module: "pages/public/layerize.tsx",

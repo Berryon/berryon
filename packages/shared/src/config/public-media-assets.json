@@ -2908,5 +2908,21 @@
     "sha256": "9fac87af6b4f4f26aa9160a4d702064b6d92811969ac57165724380b8a44925d",
     "bytes": 1840184,
     "contentType": "video/mp4"
+  },
+  "/before-after-image-maker/music-desk-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/fd39d0d3c725d36b/before-after-image-maker/music-desk-after.webp",
+    "sha256": "fd39d0d3c725d36b0fa79a72740c706b71a3ec680ed4cf7cd8b7b30f1d355880",
+    "bytes": 99452,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 1000
+  },
+  "/before-after-image-maker/music-desk-before.webp": {
+    "url": "https://img.berryon.art/marketing/seo/c755b8815ebdec6d/before-after-image-maker/music-desk-before.webp",
+    "sha256": "c755b8815ebdec6dbef3964efc5fddb528491dd496bb58ce39ae14037da32cd0",
+    "bytes": 131976,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 1000
   }
 }

@@ -1,6 +1,7 @@
 import type { MarketingLocale } from "../lib/i18n";
 import { cartoonStylePages } from "./cartoon-style-pages";
 import { gpt25Asset, gpt25Examples } from "./gpt-image-25";
+import { beforeAfterAssets, beforeAfterCopy, beforeAfterRoute } from "./locales/before-after";
 import { gpt25Copy } from "./locales/gpt-image-25";
 import { logoExamples } from "./logo-styles";
 import { styleCollection } from "./style-collection";
@@ -12,6 +13,11 @@ type HomeTool = { label: string; href: string; body: string };
 export function getHomeSupportingTools(locale: MarketingLocale, featured: readonly HomeTool[]) {
   const tools = [
     ...featured,
+    {
+      label: beforeAfterCopy[locale].title,
+      href: beforeAfterRoute,
+      body: beforeAfterCopy[locale].shortDescription,
+    },
     ...getLocalizedToolPages(locale).map((page) => ({
       label: page.title,
       href: page.route,
@@ -37,6 +43,8 @@ export function getHomeSupportingTools(locale: MarketingLocale, featured: readon
 }
 
 export function getHomeToolPreview(href: string) {
+  if (href === beforeAfterRoute)
+    return { beforeSrc: beforeAfterAssets.before, afterSrc: beforeAfterAssets.after };
   if (href === "/ai-logo-generator") {
     return { afterSrc: `/logo-generator/${logoExamples[0].id}-thumb.webp` };
   }
