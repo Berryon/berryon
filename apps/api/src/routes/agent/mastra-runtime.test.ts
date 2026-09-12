@@ -95,6 +95,97 @@ describe("Mastra Agent runtime", () => {
     expect(writeSSE.mock.calls.map(([event]) => event.event)).not.toContain("action");
   });
 
+  it("persists an actual native skill call and makes its instructions available to the next model step", async () => {
+    const { aiService } = createMockServices();
+    const { runId, userMessageId } = await startAgentRun({
+      projectId,
+      userId: "agent-v2-user",
+      model: "mock",
+      selectedSkillId: null,
+      userMessage: {
+        text: "Explain the crayon effect",
+        content: [{ type: "text", content: "Explain the crayon effect" }],
+      },
+    });
+    let calls = 0;
+    const model = new MastraLanguageModelV2Mock({
+      doStream: async () => ({
+        stream: streamParts(
+          calls++ === 0
+            ? [
+                { type: "stream-start", warnings: [] },
+                { type: "tool-input-start", id: "load-skill", toolName: "skill" },
+                { type: "tool-input-delta", id: "load-skill", delta: '{"name":"photo-to-crayon"}' },
+                { type: "tool-input-end", id: "load-skill" },
+                {
+                  type: "finish",
+                  finishReason: "tool-calls",
+                  usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+                },
+              ]
+            : [
+                { type: "stream-start", warnings: [] },
+                { type: "text-start", id: "answer" },
+                {
+                  type: "text-delta",
+                  id: "answer",
+                  delta: "The effect redraws your source image in crayon.",
+                },
+                { type: "text-end", id: "answer" },
+                {
+                  type: "finish",
+                  finishReason: "stop",
+                  usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+                },
+              ],
+        ),
+      }),
+    });
+    const writeSSE = vi.fn(async (_event: { event: string; data: string }) => undefined);
+    await runMastraAgentRuntime({
+      stream: { aborted: false, onAbort: vi.fn(), writeSSE },
+      model: model as unknown as MastraAgentLanguageModel,
+      identity: { provider: "mock", protocol: "openai-chat-completions", model: "mock" },
+      request: {
+        system: [{ text: "Explain the requested effect without generating." }],
+        initialMessages: [{ role: "user", content: "Explain the crayon effect" }],
+        tools: [],
+        maxOutputTokens: 8192,
+        disableParallelToolCalls: true,
+      },
+      runId,
+      userMessageId,
+      projectId,
+      userId: "agent-v2-user",
+      userMessage: "Explain the crayon effect",
+      aiService,
+    });
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect(JSON.stringify(model.doStreamCalls[1]?.prompt)).toContain("effectSkillId");
+    const events = await db
+      .select({ type: agentEvents.type, payload: agentEvents.payload })
+      .from(agentEvents)
+      .where(eq(agentEvents.runId, runId));
+    expect(events).toContainEqual({
+      type: "tool_call",
+      payload: expect.objectContaining({ toolCallId: "load-skill", toolName: "skill" }),
+    });
+    expect(events).toContainEqual({
+      type: "tool_status",
+      payload: expect.objectContaining({
+        toolCallId: "load-skill",
+        status: "success",
+        costsCredits: false,
+      }),
+    });
+    const steps = await db
+      .select({ response: agentSteps.responseContent })
+      .from(agentSteps)
+      .where(eq(agentSteps.runId, runId));
+    expect(JSON.stringify(steps)).toContain("effectSkillId");
+    expect(writeSSE.mock.calls.some(([event]) => event.event === "action")).toBe(false);
+  });
+
   it("executes a required Berryon tool with DeepSeek thinking disabled", async () => {
     const { aiService } = createMockServices();
     const request: AgentModelSessionRequest = {

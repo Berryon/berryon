@@ -1,3 +1,4 @@
+import { formatSkillActivation } from "@mastra/core/workspace";
 import type { AgentSkillMetadata } from "@repo/shared";
 import type { AgentSystemBlock } from "../../lib/agent-model/types";
 import {
@@ -5,6 +6,7 @@ import {
   getProductSkillMetadata,
   type ProductSkillDefinition,
   productSkillRegistry,
+  toNativeSkill,
 } from "./skill-registry";
 
 type ProductSkillRouteKind = "explicit" | "needs_choice" | "none";
@@ -43,33 +45,14 @@ export function routeProductSkill({
   return { kind: "none", confidence: 0, candidates: [] };
 }
 
-export function filterToolsForSkill<T extends { name: string }>(
-  tools: readonly T[],
-  skill: ProductSkillDefinition | undefined,
-): T[] {
-  if (!skill) return [...tools];
-  const allowed = new Set(skill.allowedTools);
-  return tools.filter((tool) => tool.name === "read_canvas" || allowed.has(tool.name));
-}
-
 export function buildProductSkillSystemBlock(
   routeResult: ProductSkillRouteResult,
 ): AgentSystemBlock | null {
   if (routeResult.kind !== "explicit") return null;
   if (!routeResult.skill) return null;
 
-  const skill = routeResult.skill;
   return {
-    text: [
-      "## Product Skill",
-      `- id: ${skill.id}`,
-      `- title: ${skill.title}`,
-      `- route: ${routeResult.kind}`,
-      `- confidence: ${routeResult.confidence}`,
-      `- allowed tools: ${skill.allowedTools.join(", ")}`,
-      `- description: ${skill.description}`,
-      "Use this Product Skill as the task frame. Stay within its allowed tools unless the user explicitly changes direction.",
-    ].join("\n"),
+    text: `## User-selected Skill\n${formatSkillActivation(toNativeSkill(routeResult.skill))}`,
   };
 }
 

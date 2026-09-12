@@ -124,6 +124,7 @@ export async function runAgentRuntime({
       userId,
       projectId,
       userMessage,
+      selectedSkill: request.selectedSkill,
       toolResultTexts: [],
       generationOverrides,
       referenceCatalog,

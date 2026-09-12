@@ -19,6 +19,7 @@ import {
   buildTurnResult,
   type IterationSnapshot,
   normalizeFinishReason,
+  recordNativeSkillResults,
   streamFinalText,
   type ToolRecord,
   toMastraMessages,
@@ -33,6 +34,7 @@ import {
   extractCommittedIdentityAnchors,
   MAX_AGENT_PROTOCOL_CORRECTIONS,
 } from "./protocol-guard";
+import { getNativeSkills } from "./skill-registry";
 
 const NATIVE_TOOL_INSTRUCTION = "Use native tools; never output tool-call XML or protocol tags.";
 const runtimeLogger = appLogger.child({ component: "mastra-agent-runtime" });
@@ -108,6 +110,7 @@ export async function runMastraAgentRuntime({
     userId,
     projectId,
     userMessage,
+    selectedSkill: request.selectedSkill,
     toolResultTexts: [],
     generationOverrides,
     referenceCatalog,
@@ -184,6 +187,7 @@ export async function runMastraAgentRuntime({
         "\n\n",
       ),
       model,
+      skills: getNativeSkills(request.selectedSkill),
       tools,
       outputProcessors: [buildMastraProtocolProcessor(protocolProcessorInput)],
       maxProcessorRetries: MAX_AGENT_PROTOCOL_CORRECTIONS,
@@ -228,6 +232,7 @@ export async function runMastraAgentRuntime({
       },
       onIterationComplete: (iteration) => {
         const now = performance.now();
+        recordNativeSkillResults(iteration, toolRecords);
         iterations.push({ ...iteration, durationMs: now - previousIterationAt });
         previousIterationAt = now;
         if (stopAfterIteration) return { continue: false };

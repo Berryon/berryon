@@ -20,6 +20,7 @@ vi.mock("../../lib/generation-task-service", () => ({
   submitGenerationTask: (...args: unknown[]) => mockSubmitGenerationTask(...args),
 }));
 
+import { productSkillRegistry } from "./skill-registry";
 import { handleGenerateImage, handleGenerateVideo } from "./tool-handlers";
 
 const stream = { writeSSE: vi.fn().mockResolvedValue(undefined) };
@@ -38,6 +39,69 @@ describe("generation tool model preferences", () => {
     mockSubmitGenerationTask.mockResolvedValue({ id: "task-1", status: "queued" });
     stream.writeSSE.mockClear();
     baseContext.toolResultTexts.length = 0;
+  });
+
+  it.each(productSkillRegistry)(
+    "applies the shared $id recipe even if the model omits the effect ID",
+    async (skill) => {
+      await handleGenerateImage(
+        {
+          toolUseId: "effect",
+          name: "generate_image",
+          input: { prompt: "", referenceIds: ["source"], modelId: "nano-banana-2" },
+        },
+        stream,
+        {
+          ...baseContext,
+          selectedSkill: skill,
+          brandContext: {
+            agentSummary: { promptPrefix: "Unrelated brand direction" },
+            references: [],
+          },
+          moodboardContext: {
+            id: "board",
+            name: "Unrelated style",
+            styleSummary: "Neon photo",
+            referenceImages: ["https://example.com/moodboard.png"],
+          },
+          referenceCatalog: [
+            {
+              id: "source",
+              url: "https://example.com/source.png",
+              label: "Source",
+              source: "attached",
+              currentTurn: true,
+            },
+          ],
+        } as any,
+      );
+      expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
+        expect.objectContaining({
+          request: expect.objectContaining({
+            prompt: skill.recipe.prompt,
+            model: skill.recipe.model,
+            aspectRatio: skill.recipe.aspectRatio,
+            referenceImages: ["https://example.com/source.png"],
+            numberOfImages: 1,
+          }),
+        }),
+        { idempotencyKey: `agent:${baseContext.runId}:effect` },
+      );
+    },
+  );
+
+  it.each([
+    { effectSkillId: "missing", referenceIds: ["source"] },
+    { effectSkillId: "photo-to-crayon" },
+    { effectSkillId: "photo-to-crayon", referenceIds: ["unknown"] },
+  ])("rejects invalid effect input before any paid submission: %j", async (input) => {
+    const result = await handleGenerateImage(
+      { toolUseId: "invalid-effect", name: "generate_image", input: { prompt: "", ...input } },
+      stream,
+      baseContext as any,
+    );
+    expect(result.status).toBe("error");
+    expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
   });
 
   it("uses an image model requested from the allowlist", async () => {

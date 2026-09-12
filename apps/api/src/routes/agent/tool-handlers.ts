@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { ERROR_CODES, type GenerationTaskMetadata, getVideoModelConfig } from "@repo/shared";
+import {
+  aiModelSchema,
+  ERROR_CODES,
+  type GenerationTaskMetadata,
+  getVideoModelConfig,
+} from "@repo/shared";
 import { compileGenerationContext } from "../../lib/generation-context-compiler";
 import {
   GenerationTaskSubmissionError,
@@ -8,6 +13,7 @@ import {
 import { resolveAgentImageRequestDefaults } from "./generation-defaults";
 import { resolveAgentImageModel, resolveAgentVideoModel } from "./generation-model-preferences";
 import { resolveSelectedReferenceImages } from "./prompt-messages";
+import { getProductSkillDefinition } from "./skill-registry";
 import type { AgentToolHandler, SSEStream } from "./tool-execution";
 
 async function emitCanvasAction(
@@ -106,18 +112,41 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       "图片生成失败",
     );
   }
+  const effectId = tool.input.effectSkillId ?? ctx.selectedSkill?.id;
+  const effect =
+    typeof effectId === "string"
+      ? (ctx.selectedSkill ?? getProductSkillDefinition(effectId))
+      : undefined;
+  if (
+    effectId !== undefined &&
+    (!effect || effect.id !== effectId || selectedReferences.images.length !== 1)
+  ) {
+    const error = "Choose a valid effect Skill and exactly one source image before generating.";
+    ctx.toolResultTexts.push({
+      toolCallId: tool.toolUseId,
+      text: `[generate_image] Error: ${error}`,
+    });
+    return { status: "error", error, errorCode: "INVALID_EFFECT_SKILL_INPUT" };
+  }
   const clearanceError = await requireAgentGenerationClearance(tool, stream, ctx, "图片生成失败");
   if (clearanceError) return clearanceError;
 
+  let prompt = String(tool.input.prompt || "");
+  if (effect) {
+    const refinement = prompt ? `\n\nUser refinements (preserve the effect): ${prompt}` : "";
+    prompt = effect.recipe.prompt + refinement;
+  }
   const compiled = compileGenerationContext({
-    prompt: String(tool.input.prompt || ""),
+    prompt,
     referenceImages: selectedReferences.images,
-    brandContext: ctx.brandContext,
-    moodboardContext: ctx.moodboardContext,
+    brandContext: effect ? undefined : ctx.brandContext,
+    moodboardContext: effect ? undefined : ctx.moodboardContext,
     referenceLimit: 14,
   });
-  const model = resolveAgentImageModel(tool.input.modelId, ctx.generationOverrides);
-  const aspectRatio = String(tool.input.aspectRatio || "1:1");
+  const model = effect
+    ? aiModelSchema.parse(effect.recipe.model)
+    : resolveAgentImageModel(tool.input.modelId, ctx.generationOverrides);
+  const aspectRatio = String(tool.input.aspectRatio || effect?.recipe.aspectRatio || "1:1");
   const imageSize = "1K";
   const numberOfImages = Number(tool.input.numberOfImages ?? 1);
   const imageDefaults = resolveAgentImageRequestDefaults(model, aspectRatio, numberOfImages);

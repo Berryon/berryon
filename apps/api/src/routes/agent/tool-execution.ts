@@ -2,6 +2,7 @@ import type {
   AgentContextInput,
   AgentGenerationOverrides,
   AgentMessageGenerationTaskSegment,
+  AgentSkillSnapshot,
   AgentTaskSummary,
   BrandContext,
   MoodboardContext,
@@ -18,6 +19,7 @@ export interface EmitActionContext {
   userId: string;
   projectId: string;
   userMessage?: string;
+  selectedSkill?: AgentSkillSnapshot;
   toolResultTexts: ToolResultText[];
   generationOverrides?: GenerationOverrides;
   referenceCatalog?: AgentReferenceCandidate[];

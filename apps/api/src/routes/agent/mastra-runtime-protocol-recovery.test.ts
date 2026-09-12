@@ -9,6 +9,8 @@ import { cleanupDatabase, createTestProject, createTestUser } from "../../test/s
 import { startAgentRun } from "./agent-run-persistence";
 import type { MastraAgentLanguageModel } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
+import { getProductSkillDefinition } from "./skill-registry";
+import { buildProductSkillSystemBlock, routeProductSkill } from "./skill-runtime";
 import { buildAgentTools } from "./tools";
 
 describe("Mastra protocol recovery", () => {
@@ -107,7 +109,12 @@ describe("Mastra protocol recovery", () => {
   it("retries a completed model turn with no visible text or tool", async () => {
     const { aiService } = createMockServices();
     const request: AgentModelSessionRequest = {
-      system: [{ text: "Answer safely." }],
+      selectedSkill: getProductSkillDefinition("photo-to-crayon"),
+      system: [
+        buildProductSkillSystemBlock(
+          routeProductSkill({ message: "Explain this effect", selectedSkillId: "photo-to-crayon" }),
+        )!,
+      ],
       initialMessages: [{ role: "user", content: "Give me one useful sentence." }],
       tools: [],
       maxOutputTokens: 8192,
@@ -170,6 +177,8 @@ describe("Mastra protocol recovery", () => {
     });
 
     expect(model.doStreamCalls).toHaveLength(2);
+    for (const call of model.doStreamCalls)
+      expect(JSON.stringify(call.prompt)).toContain("effectSkillId");
     expect(
       writeSSE.mock.calls.some(
         ([event]) =>

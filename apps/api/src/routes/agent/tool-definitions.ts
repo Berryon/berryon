@@ -37,6 +37,12 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     name: "generate_image",
     description: buildImageDescription(),
     inputSchema: z.object({
+      effectSkillId: z
+        .string()
+        .optional()
+        .describe(
+          "Official image effect Skill ID. Use the loaded Skill name when applying its recipe; omit for an ordinary image.",
+        ),
       prompt: z
         .string()
         .describe(

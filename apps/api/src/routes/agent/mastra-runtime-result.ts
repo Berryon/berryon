@@ -26,6 +26,41 @@ export interface ToolRecord {
   resultText: string;
 }
 
+const NATIVE_SKILL_TOOLS = new Set(["skill", "skill_read", "skill_search"]);
+
+export function isNativeSkillTool(name: string) {
+  return NATIVE_SKILL_TOOLS.has(name);
+}
+
+// Native Mastra tools bypass the business-tool adapter; retain their real call/result IDs.
+export function recordNativeSkillResults(
+  iteration: IterationCompleteContext,
+  records: ToolRecord[],
+) {
+  for (const result of iteration.toolResults) {
+    if (
+      !isNativeSkillTool(result.name) ||
+      records.some((record) => record.tool.toolUseId === result.id)
+    )
+      continue;
+    const call = iteration.toolCalls.find((tool) => tool.id === result.id);
+    if (!call) continue;
+    records.push({
+      tool: { toolUseId: call.id, name: call.name, input: call.args },
+      status: {
+        toolCallId: call.id,
+        toolName: call.name,
+        status: result.error ? "error" : "success",
+        ...(result.error ? { error: result.error.message } : {}),
+        mutatesCanvas: false,
+        costsCredits: false,
+      },
+      resultText:
+        typeof result.result === "string" ? result.result : JSON.stringify(result.result ?? null),
+    });
+  }
+}
+
 export interface IterationSnapshot extends IterationCompleteContext {
   durationMs: number;
 }

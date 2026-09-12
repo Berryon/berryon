@@ -56,6 +56,7 @@ export async function persistAgentTurn({
         messageTexts: turnResult.messageTexts,
         modelToolUseBlocks: turnResult.completion.toolCalls,
         toolUseBlocks: turnResult.toolUseBlocks,
+        toolResultTexts: turnResult.toolResultTexts,
         abortedAfterDispatch: turnResult.abortedAfterDispatch,
         finishReason: turnResult.completion.finishReason,
         providerFinishReason: turnResult.completion.providerFinishReason,

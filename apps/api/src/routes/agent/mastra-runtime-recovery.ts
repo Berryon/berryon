@@ -4,13 +4,18 @@ import type { AgentModelIdentity, AgentModelSessionRequest } from "../../lib/age
 import { CANVAS_READ_TOOL_NAME } from "./canvas-harness";
 import { deepSeekStep, type MastraAgentLanguageModel } from "./mastra-model";
 import type { IterationSnapshot, ToolRecord } from "./mastra-runtime-result";
-import { toMastraMessages } from "./mastra-runtime-result";
+import {
+  isNativeSkillTool,
+  recordNativeSkillResults,
+  toMastraMessages,
+} from "./mastra-runtime-result";
 import type { buildMastraTools } from "./mastra-tools";
 import {
   buildMastraProtocolProcessor,
   detectMastraProtocolViolation,
   MAX_AGENT_PROTOCOL_CORRECTIONS,
 } from "./protocol-guard";
+import { getNativeSkills } from "./skill-registry";
 
 const MAX_EMPTY_RESPONSE_RECOVERY_TOKENS = 1024;
 export const MAX_MASTRA_STEPS = 20;
@@ -47,9 +52,12 @@ export async function recoverMastraRuntimeOutput(input: {
     const recoveryAgent = new Agent({
       id: "berryon-agent-v2-required-tool-recovery",
       name: "Berryon Agent V2 Required Tool Recovery",
-      instructions:
+      instructions: [
+        ...input.request.system.map((block) => block.text),
         "Execute the current user request with the single provided native tool. Return no prose-only answer. Use the recent messages only as context for the tool arguments.",
+      ].join("\n\n"),
       model: input.model,
+      skills: getNativeSkills(input.request.selectedSkill),
       tools: input.tools,
       outputProcessors: [buildMastraProtocolProcessor(input.protocolProcessorInput)],
       maxProcessorRetries: MAX_AGENT_PROTOCOL_CORRECTIONS,
@@ -69,6 +77,7 @@ export async function recoverMastraRuntimeOutput(input: {
         },
         onIterationComplete: (iteration) => {
           const now = performance.now();
+          recordNativeSkillResults(iteration, input.toolRecords);
           input.iterations.push({ ...iteration, durationMs: now - previousIterationAt });
           previousIterationAt = now;
           if (input.stopAfterIteration()) return { continue: false };
@@ -98,7 +107,9 @@ export async function recoverMastraRuntimeOutput(input: {
     !input.requiredToolName &&
     !input.signal.aborted &&
     input.toolRecords.every(
-      (record) => record.tool.name === CANVAS_READ_TOOL_NAME && record.status.status === "success",
+      (record) =>
+        (record.tool.name === CANVAS_READ_TOOL_NAME || isNativeSkillTool(record.tool.name)) &&
+        record.status.status === "success",
     );
   if (!shouldRecoverEmptyResponse) {
     return {

@@ -21,7 +21,7 @@ vi.mock("../../lib/mock-session", () => ({
 
 const mockMessagesStream = vi.fn();
 const mockUploadAgentLogJson = vi.hoisted(() =>
-  vi.fn(async ({ key, value }: { key: string; value: unknown }) => ({ key, size: 123 })),
+  vi.fn(async ({ key }: { key: string; value: unknown }) => ({ key, size: 123 })),
 );
 const mockReadR2Object = vi.hoisted(() => vi.fn());
 
@@ -104,24 +104,25 @@ describe("Agent Chat Skill Runtime", () => {
     );
   });
 
-  it("passes explicit Product Skill context to Anthropic SDK", async () => {
+  it("passes explicit User-selected Skill context to Anthropic SDK", async () => {
     const app = createTestApp();
     const res = await app.request("/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...validRequestBody, selectedSkillId: "logo_design" }),
+      body: JSON.stringify({ ...validRequestBody, selectedSkillId: "photo-to-crayon" }),
     });
     await res.text();
 
     expect(mockMessagesStream).toHaveBeenCalledTimes(1);
     const call = mockMessagesStream.mock.calls[0][0];
     expect(call.system).toHaveLength(2);
-    expect(call.system[1].text).toContain("Product Skill");
-    expect(call.system[1].text).toContain("logo_design");
-    expect(call.system[1].text).toContain("confidence: 1");
+    expect(call.system[1].text).toContain("User-selected Skill");
+    expect(call.system[1].text).toContain("photo-to-crayon");
+    expect(call.system[1].text).toContain("Use only when the user requests this effect");
+    expect(call.system[1].text).toContain("recipe.md");
   });
 
-  it("lets low-confidence creative requests continue as normal chat", async () => {
+  it("lets creative requests continue as normal chat", async () => {
     const app = createTestApp();
     const res = await app.request("/chat", {
       method: "POST",
@@ -136,7 +137,7 @@ describe("Agent Chat Skill Runtime", () => {
     expect(mockMessagesStream).toHaveBeenCalledTimes(1);
   });
 
-  it("does not force a Product Skill when the user asks for design consultation only", async () => {
+  it("does not force a Skill when the user asks for design consultation only", async () => {
     const app = createTestApp();
     const res = await app.request("/chat", {
       method: "POST",

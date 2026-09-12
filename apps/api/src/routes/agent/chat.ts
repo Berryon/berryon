@@ -59,7 +59,6 @@ import { buildConversationReferenceCatalog } from "./prompt-messages";
 import {
   buildProductSkillChoiceMessage,
   buildProductSkillSystemBlock,
-  filterToolsForSkill,
   routeProductSkill,
 } from "./skill-runtime";
 import { buildAgentTools } from "./tools";
@@ -337,19 +336,12 @@ chatRoute.post("/", async (c) => {
   });
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
   const agentTools = await buildAgentTools({ includeV2CanvasTools: Boolean(mastraModel) });
-  const routeTools = filterToolsForSkill(agentTools, skillRoute.skill);
-  if (skillRoute.skill && routeTools.length === 0) {
-    chatLogger.warn(
-      { skillId: skillRoute.skill.id, allowedTools: skillRoute.skill.allowedTools },
-      "product skill matched no registered tools; falling back to full tool set",
-    );
-  }
   const sessionRequest = buildAgentSessionRequest({
     chatHistory,
     currentMessage: body.message,
     persistedContent: body.persistedContent,
     canvasContext: body.canvasContext,
-    tools: routeTools.length > 0 ? routeTools : agentTools,
+    tools: agentTools,
     brandContext: brandContext ?? undefined,
     modelPreferences: body.generationOverrides,
     recentSteps,
@@ -363,6 +355,7 @@ chatRoute.post("/", async (c) => {
     enableCanvasHarness: Boolean(mastraModel),
   });
   const modelRequest = sessionRequest.request;
+  modelRequest.selectedSkill = skillRoute.skill;
   const requestSnapshot = {
     system: modelRequest.system.map((block) => ({
       text: block.text,
