@@ -293,6 +293,11 @@ routes.
 
 ## Agent System
 
+**Planned native Skills integration (not implemented):** See the
+[technical manual](plans/2026-09-13-agent-skills-technical.md) for Mastra-native definitions,
+shared effect recipes, run snapshots, and new-project defaults, and the
+[phased plan](plans/2026-09-13-agent-skills-implementation.md) for verification and delivery status.
+
 **Backend:** `apps/api/src/routes/agent/`
 **Frontend:** `apps/web/src/lib/agent/`
 
