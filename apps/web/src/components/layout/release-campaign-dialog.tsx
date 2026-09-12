@@ -20,7 +20,7 @@ import { ReleaseCampaignCarousel } from "./release-campaign-carousel";
 
 const RELEASE_STEPS = ["discover", "edit", "model"] as const;
 
-export function ReleaseCampaignDialog() {
+export function ReleaseCampaignDialog({ blocked = false }: { blocked?: boolean }) {
   const { data: session, isPending } = useSession();
   const { t } = useTranslation("app");
   const [isEligible, setIsEligible] = useState(() => {
@@ -42,12 +42,13 @@ export function ReleaseCampaignDialog() {
 
   useEffect(() => {
     const open = () => {
+      if (blocked) return;
       setIsEligible(true);
       setIsOpen(true);
     };
     window.addEventListener(OPEN_RELEASE_CAMPAIGN_EVENT, open);
     return () => window.removeEventListener(OPEN_RELEASE_CAMPAIGN_EVENT, open);
-  }, []);
+  }, [blocked]);
 
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
@@ -70,7 +71,7 @@ export function ReleaseCampaignDialog() {
   }, []);
 
   useEffect(() => {
-    if (isPending || !session || !isEligible || isOpen) return;
+    if (blocked || isPending || !session || !isEligible || isOpen) return;
 
     let firstFrame = 0;
     let secondFrame = 0;
@@ -134,9 +135,9 @@ export function ReleaseCampaignDialog() {
       window.cancelAnimationFrame(secondFrame);
       window.clearTimeout(revealTimer);
     };
-  }, [isEligible, isOpen, isPending, session]);
+  }, [blocked, isEligible, isOpen, isPending, session]);
 
-  if (isPending || !session || !isEligible || !isOpen) return null;
+  if (blocked || isPending || !session || !isEligible || !isOpen) return null;
 
   return (
     <Dialog open={isOpen} onOpenChange={(nextOpen) => !nextOpen && dismiss()}>

@@ -157,6 +157,16 @@ export const common = {
     },
   },
   subscription: {
+    welcome: {
+      title: "Welcome to Berryon. Thanks for being here early.",
+      subtitle:
+        "We're still in Beta. All subscription plans are {{percent}}% off throughout the beta period. Pick a plan that fits and start creating.",
+      badge: "Beta · Early Access −{{percent}}%",
+      terms:
+        "USD. Renews automatically at your selected billing interval; cancel anytime. Review the full amount at checkout.",
+      explore: "I'll explore first",
+      compare: "Compare all plans",
+    },
     eyebrow: "Plans · USD",
     title: "Plans for image and video work",
     subtitle:

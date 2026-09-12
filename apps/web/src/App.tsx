@@ -7,7 +7,7 @@ import { CheckoutReturnHandler } from "./components/common/checkout-return-handl
 import { DialogsProvider } from "./components/common/dialogs";
 import { UpdateNotifier } from "./components/common/update-notifier";
 import { ErrorBoundary } from "./components/error-boundary";
-import { ReleaseCampaignDialog } from "./components/layout/release-campaign-dialog";
+import { AppEntryDialogs } from "./components/layout/app-entry-dialogs";
 import { LoadingScreen } from "./components/loading-screen";
 import { ExternalReplaceRedirect } from "./components/routing/external-replace-redirect";
 import { SettingsProvider } from "./components/settings/settings-context";
@@ -359,7 +359,7 @@ function App() {
               {/* 404 */}
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
-            <ReleaseCampaignDialog />
+            <AppEntryDialogs />
             {backgroundLocation ? (
               <Routes>
                 <Route

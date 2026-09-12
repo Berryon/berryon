@@ -49,6 +49,7 @@ export function SubscriptionDialog() {
 }
 
 type SubscriptionPricingContentProps = {
+  plansOnly?: boolean;
   preferredPlanId?: BerryonSubscriptionPlan["id"];
   preferredBillingInterval?: SubscriptionBillingInterval;
   onBeforeNavigate?: () => void;
@@ -56,6 +57,7 @@ type SubscriptionPricingContentProps = {
 };
 
 export function SubscriptionPricingContent({
+  plansOnly = false,
   preferredPlanId = DEFAULT_PRO_CAPACITY_PLAN_ID,
   preferredBillingInterval = "monthly",
   onBeforeNavigate,
@@ -112,12 +114,26 @@ export function SubscriptionPricingContent({
         item_id: plan.id,
         billing_interval: billingInterval,
       });
+      onBeforeNavigate?.();
       window.location.assign(json.data.checkoutUrl);
     } catch (error) {
       setCheckoutPlanId(null);
       toast.error(error instanceof Error ? error.message : t("subscription.checkoutFailed"));
     }
   };
+
+  const planChooser = (
+    <SubscriptionPlanChooser
+      billingInterval={billingInterval}
+      selectedProPlanId={selectedProPlanId}
+      onBillingIntervalChange={setBillingInterval}
+      onProPlanChange={setSelectedProPlanId}
+      onPaidCta={handleStartSubscription}
+      checkoutPlanId={checkoutPlanId}
+    />
+  );
+
+  if (plansOnly) return planChooser;
 
   return (
     <div
@@ -128,16 +144,7 @@ export function SubscriptionPricingContent({
       }}
     >
       <div className="space-y-8 px-5 pt-5 pb-6 sm:px-8 sm:pt-6 lg:px-10">
-        <section aria-label={t("subscription.sections.plans.title")}>
-          <SubscriptionPlanChooser
-            billingInterval={billingInterval}
-            selectedProPlanId={selectedProPlanId}
-            onBillingIntervalChange={setBillingInterval}
-            onProPlanChange={setSelectedProPlanId}
-            onPaidCta={handleStartSubscription}
-            checkoutPlanId={checkoutPlanId}
-          />
-        </section>
+        <section aria-label={t("subscription.sections.plans.title")}>{planChooser}</section>
         <section className="space-y-4">
           <SectionHeading
             eyebrow={t("subscription.sections.planMatrix.eyebrow")}

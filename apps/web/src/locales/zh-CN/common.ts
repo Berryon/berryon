@@ -149,6 +149,15 @@ export const common = {
     },
   },
   subscription: {
+    welcome: {
+      title: "欢迎加入 Berryon，感谢你愿意尝鲜",
+      subtitle:
+        "我们仍在 Beta 测试阶段，整个内测期间，所有订阅方案均享 {{percent}}% 优惠。选一个适合你的方案，开始创作。",
+      badge: "Beta · Early Access −{{percent}}%",
+      terms: "美元计价，按所选周期自动续订，可随时取消。完整金额将在结算页确认。",
+      explore: "先逛逛",
+      compare: "查看完整方案",
+    },
     eyebrow: "会员订阅 · 美元",
     title: "选择你的创作档位",
     subtitle: "Free 有算力时可用标准模型。付费档位增加月度算力、存储空间和高级模型权限。",
