@@ -234,6 +234,12 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
     const tokenRef = useRef("");
     const readyPromiseRef = useRef<Promise<string> | null>(null);
     const pendingExecutionRef = useRef<PendingExecution | null>(null);
+    const callbacksRef = useRef({ onToken, onExpire, onError });
+
+    // Parent state changes must update callbacks without recreating an in-flight widget.
+    useEffect(() => {
+      callbacksRef.current = { onToken, onExpire, onError };
+    }, [onToken, onExpire, onError]);
 
     const clearPendingExecution = useCallback(() => {
       const pending = pendingExecutionRef.current;
@@ -265,7 +271,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
     const handleToken = useCallback(
       (token: string) => {
         tokenRef.current = token;
-        onToken(token);
+        callbacksRef.current.onToken(token);
 
         const pending = pendingExecutionRef.current;
         if (pending) {
@@ -273,19 +279,19 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
           clearPendingExecution();
         }
       },
-      [clearPendingExecution, onToken],
+      [clearPendingExecution],
     );
 
     const handleExpire = useCallback(() => {
       tokenRef.current = "";
-      onExpire();
-    }, [onExpire]);
+      callbacksRef.current.onExpire();
+    }, []);
 
     const handleFailure = useCallback(() => {
       tokenRef.current = "";
       rejectPendingExecution("Turnstile verification failed");
-      onError();
-    }, [onError, rejectPendingExecution]);
+      callbacksRef.current.onError();
+    }, [rejectPendingExecution]);
 
     const renderTurnstile = useCallback(async () => {
       const container = containerRef.current;
