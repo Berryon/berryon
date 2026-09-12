@@ -10,6 +10,7 @@ import {
   useMatches,
 } from "react-router";
 import { GoogleAnalytics } from "./components/analytics/google-analytics";
+import { GoogleOneTapPrompt } from "./components/auth/google-one-tap-prompt";
 import "./index.css";
 import "./marketing.css";
 import { i18n, i18nReady } from "./i18n";
@@ -126,6 +127,7 @@ export function HydrateFallback() {
 export default function Root() {
   return (
     <ThemeProvider>
+      <GoogleOneTapPrompt />
       <Outlet />
     </ThemeProvider>
   );

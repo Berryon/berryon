@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import test from "node:test";
 
 const appSource = readFileSync(resolve(import.meta.dirname, "./App.tsx"), "utf8");
+const rootSource = readFileSync(resolve(import.meta.dirname, "./root.tsx"), "utf8");
 
 test("toaster mounts before checkout return handler so redirect toasts are not missed", () => {
   const toasterIndex = appSource.indexOf("<Toaster");
@@ -43,12 +44,17 @@ test("app shell lazy-loads payment dialogs only when opened", () => {
   );
 });
 
-test("Google One Tap prompt mounts inside the SPA shell", () => {
+test("Google One Tap mounts once in the shared root for public and SPA routes", () => {
   assert.match(
-    appSource,
+    rootSource,
     /import \{ GoogleOneTapPrompt \} from "\.\/components\/auth\/google-one-tap-prompt";/,
   );
-  assert.match(appSource, /<GoogleOneTapPrompt \/>[\s\S]*<CheckoutReturnHandler \/>/);
+  assert.match(
+    rootSource,
+    /export default function Root\(\)[\s\S]*<GoogleOneTapPrompt \/>[\s\S]*<Outlet \/>/,
+  );
+  assert.equal(rootSource.match(/<GoogleOneTapPrompt \/>/g)?.length, 1);
+  assert.doesNotMatch(appSource, /GoogleOneTapPrompt/);
 });
 
 test("public pricing stays outside the SPA router", () => {

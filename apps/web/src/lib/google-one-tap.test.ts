@@ -69,16 +69,28 @@ test("shouldPromptGoogleOneTap does not prompt authenticated, pending, mock, or 
   );
 });
 
-test("getGoogleOneTapCallbackURL preserves the current public route", () => {
-  assert.equal(
-    getGoogleOneTapCallbackURL({
-      pathname: "/pricing",
-      search: "?plan=pro",
-      hash: "#compare",
-      state: null,
-    }),
-    "/pricing?plan=pro#compare",
-  );
+test("public and SPA routes prompt and preserve their current callback URL", () => {
+  for (const pathname of ["/", "/zh-CN", "/ja", "/ko", "/pricing", "/app"]) {
+    assert.equal(
+      shouldPromptGoogleOneTap({
+        clientId: "google-client-id",
+        devMockSession: false,
+        hasSession: false,
+        isPending: false,
+        pathname,
+      }),
+      true,
+    );
+    assert.equal(
+      getGoogleOneTapCallbackURL({
+        pathname,
+        search: "?plan=pro",
+        hash: "#compare",
+        state: null,
+      }),
+      `${pathname}?plan=pro#compare`,
+    );
+  }
 });
 
 test("getGoogleOneTapCallbackURL uses the protected login redirect target on login", () => {
