@@ -1,3 +1,9 @@
+import type { AgentComposerSegment } from "@repo/shared";
+
+export function getHomePromptText(content: AgentComposerSegment[]) {
+  return content.flatMap((segment) => (segment.type === "text" ? [segment.content] : [])).join("");
+}
+
 export function shouldSubmitHomePrompt(
   event: {
     key: string;

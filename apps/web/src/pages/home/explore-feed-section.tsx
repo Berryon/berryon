@@ -23,10 +23,7 @@ export function ExploreFeedSection({ className }: ExploreFeedSectionProps) {
     <section className={cn("mt-14", className)}>
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            {t("home.explore.eyebrow")}
-          </p>
-          <h2 className="mt-2 text-xl font-semibold tracking-tight text-foreground">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">
             {t("home.explore.title")}
           </h2>
         </div>

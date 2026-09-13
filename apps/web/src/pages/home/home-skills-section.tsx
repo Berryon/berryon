@@ -18,12 +18,9 @@ export function HomeSkillsSection({
   );
 
   return (
-    <section className="mx-auto mt-10 w-full max-w-6xl px-4 sm:px-6" aria-labelledby="skills-title">
+    <section className="w-full" aria-labelledby="skills-title">
       <div className="mb-4">
-        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground/70">
-          {t("home.skills.eyebrow")}
-        </p>
-        <h2 id="skills-title" className="mt-1 text-xl font-semibold tracking-tight">
+        <h2 id="skills-title" className="text-xl font-semibold tracking-tight">
           {t("home.skills.title")}
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">

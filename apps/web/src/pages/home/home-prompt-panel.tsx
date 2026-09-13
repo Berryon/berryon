@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ReferenceImageStack, type RefImage } from "@/components/canvas/reference-image-stack";
 import { ROUTES } from "@/lib/routes";
-import { shouldSubmitHomePrompt } from "./home-prompt-panel-utils";
+import { HomePromptEditor } from "./home-prompt-editor";
 
 interface HomePromptReferenceFile {
   id: string;
@@ -25,7 +25,7 @@ interface HomePromptPanelProps {
   onReferenceFilesDrop: (files: File[]) => void;
   onRemoveReferenceFile: (id: string) => void;
   selectedSkill: { skillId: string; title: string } | null;
-  onRemoveSkill: () => void;
+  onSkillChange: (skill: { skillId: string; title: string } | null) => void;
 }
 
 export function HomePromptPanel({
@@ -39,7 +39,7 @@ export function HomePromptPanel({
   onReferenceFilesDrop,
   onRemoveReferenceFile,
   selectedSkill,
-  onRemoveSkill,
+  onSkillChange,
 }: HomePromptPanelProps) {
   const { t } = useTranslation("projects");
   const [isDraggingReference, setIsDraggingReference] = useState(false);
@@ -72,30 +72,14 @@ export function HomePromptPanel({
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("home.title")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("home.description")}</p>
       </div>
-      <div className="mx-auto max-w-2xl" inert={isCreating} aria-busy={isCreating}>
+      <div className="mx-auto max-w-3xl" inert={isCreating} aria-busy={isCreating}>
         <div
           className={`rounded-2xl border p-3 shadow-[0_24px_70px_rgba(0,0,0,0.28)] backdrop-blur-xl ${isDraggingReference ? "border-ring bg-card" : "border-border/80 bg-card/90"}`}
           onDragOver={handleDragOver}
           onDragLeave={() => setIsDraggingReference(false)}
           onDrop={handleDrop}
         >
-          {selectedSkill ? (
-            <div className="mb-2">
-              <span className="inline-flex max-w-[220px] items-center gap-1 rounded-[9px] border border-border/80 bg-background/80 px-2 py-1 text-xs font-medium">
-                <Sparkle className="h-3 w-3 shrink-0 text-muted-foreground" />
-                <span className="truncate">@{selectedSkill.title}</span>
-                <button
-                  type="button"
-                  onClick={onRemoveSkill}
-                  aria-label={t("home.skills.remove")}
-                  className="ml-1 text-muted-foreground hover:text-foreground"
-                >
-                  ×
-                </button>
-              </span>
-            </div>
-          ) : null}
-          <div className="flex items-start gap-3 rounded-xl bg-secondary/40 px-4 py-3">
+          <div className="flex items-start gap-3 px-3 py-3">
             <div className="shrink-0 pt-0.5">
               <ReferenceUploadControl
                 referenceFiles={referenceFiles}
@@ -104,19 +88,15 @@ export function HomePromptPanel({
                 onRemoveReferenceFile={onRemoveReferenceFile}
               />
             </div>
-            <textarea
-              aria-label={t("home.promptPlaceholder")}
+            <HomePromptEditor
               value={currentPrompt}
-              onChange={(event) => setCurrentPrompt(event.target.value)}
-              onKeyDown={(event) => {
-                if (shouldSubmitHomePrompt(event.nativeEvent, canCreate)) {
-                  event.preventDefault();
-                  onCreate();
-                }
-              }}
+              onChange={setCurrentPrompt}
+              skill={selectedSkill}
+              onSkillChange={onSkillChange}
+              disabled={isCreating}
+              canSubmit={canCreate}
+              onSubmit={onCreate}
               placeholder={t("home.promptPlaceholder")}
-              rows={3}
-              className="min-h-[84px] min-w-0 flex-1 resize-none bg-transparent text-sm leading-7 text-foreground outline-hidden placeholder:text-muted-foreground/70"
             />
           </div>
           {referenceFiles.some((reference) => reference.status === "uploading") && (

@@ -23,6 +23,11 @@ export const projects = {
     creatingCanvasDescription: "正在准备空白画布，完成后将自动进入。",
     retryCreateCanvas: "重试",
     recentProjects: "最近项目",
+    tabs: {
+      label: "首页内容",
+      skills: "Skills",
+      showcase: "精选案例",
+    },
     viewAll: "查看全部 >",
     promptPlaceholder: "描述你想创作的画面...",
     promptHint: "按 Enter 开始创作，Shift + Enter 换行",

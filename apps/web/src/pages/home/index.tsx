@@ -9,7 +9,6 @@ import { AppFrame } from "@/layouts/app-frame";
 import { useSession } from "@/lib/auth-client";
 import { getDocumentLanguage } from "@/lib/public-locale";
 import { ROUTES } from "@/lib/routes";
-import { ExploreFeedSection } from "./explore-feed-section";
 import { HomePageContent } from "./home-page-content";
 
 function SignedOutHomeFrame({ children }: { children: ReactNode }) {
@@ -57,7 +56,6 @@ export function HomePage() {
       <AppFrame>
         <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6">
           <HomePageContent isAuthenticated={Boolean(session)} />
-          <ExploreFeedSection />
         </div>
       </AppFrame>
     );
@@ -67,7 +65,6 @@ export function HomePage() {
     <SignedOutHomeFrame>
       <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6">
         <HomePageContent isAuthenticated={Boolean(session)} />
-        <ExploreFeedSection />
       </div>
     </SignedOutHomeFrame>
   );

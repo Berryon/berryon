@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { MAX_VISIBLE_REFERENCE_STACK_ITEMS } from "@/components/canvas/reference-image-stack";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCreateProject, useProjects } from "@/hooks/use-projects";
 import { createPendingGenerationDraft, type GenerationParams } from "@/lib/generation-params";
 import { readHomeAgentDraft, saveHomeAgentDraft } from "@/lib/home-agent-draft";
@@ -16,6 +17,7 @@ import { getDocumentLanguage } from "@/lib/public-locale";
 import { getCanvasRoute, ROUTES } from "@/lib/routes";
 import { useAIStore } from "@/stores/use-ai-store";
 import { styleCollection } from "../../../marketing/data/style-collection";
+import { ExploreFeedSection } from "./explore-feed-section";
 import { HomePromptPanel } from "./home-prompt-panel";
 import { uploadHomeReferenceFile } from "./home-reference-upload";
 import { HomeSkillsSection } from "./home-skills-section";
@@ -276,7 +278,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
 
   const recentProjects = projectsData?.projects || [];
   const isCreatingProject = isPreparing || createProject.isPending;
-  const shouldShowRecentProjects = isAuthenticated && recentProjects.length > 0;
+  const shouldShowRecentProjects = isAuthenticated;
 
   return (
     <>
@@ -298,7 +300,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         currentPrompt={currentPrompt}
         setCurrentPrompt={setCurrentPrompt}
         selectedSkill={selectedSkill}
-        onRemoveSkill={() => setSelectedSkill(null)}
+        onSkillChange={setSelectedSkill}
         isCreating={isCreatingProject}
         onCreate={handleQuickCreate}
         referenceFiles={referenceFiles}
@@ -307,12 +309,23 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         onReferenceFilesDrop={acceptReferenceFiles}
         onRemoveReferenceFile={removeReferenceFile}
       />
-      <HomeSkillsSection
-        selectedSkillId={selectedSkill?.skillId ?? null}
-        onSelect={setSelectedSkill}
-      />
-
       {shouldShowRecentProjects && <RecentProjectsSection recentProjects={recentProjects} />}
+
+      <Tabs defaultValue="skills" className="mt-10">
+        <TabsList aria-label={t("home.tabs.label")}>
+          <TabsTrigger value="skills">{t("home.tabs.skills")}</TabsTrigger>
+          <TabsTrigger value="showcase">{t("home.tabs.showcase")}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="skills" className="mt-6">
+          <HomeSkillsSection
+            selectedSkillId={selectedSkill?.skillId ?? null}
+            onSelect={setSelectedSkill}
+          />
+        </TabsContent>
+        <TabsContent value="showcase" className="mt-6">
+          <ExploreFeedSection className="mt-0" />
+        </TabsContent>
+      </Tabs>
     </>
   );
 }

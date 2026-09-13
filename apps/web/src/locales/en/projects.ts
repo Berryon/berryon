@@ -25,6 +25,11 @@ export const projects = {
     creatingCanvasDescription: "Preparing a blank canvas. You'll enter it automatically.",
     retryCreateCanvas: "Try again",
     recentProjects: "Recent Projects",
+    tabs: {
+      label: "Home content",
+      skills: "Skills",
+      showcase: "Featured cases",
+    },
     viewAll: "View all >",
     promptPlaceholder: "Describe what you want to create...",
     promptHint: "Press Enter to start creating, Shift + Enter for new line",
