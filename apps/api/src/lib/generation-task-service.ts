@@ -23,6 +23,7 @@ import {
 } from "./generation-input-staging";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
 import { assertMediaResourceAccess } from "./media-resource-access";
+import { recordSecurityEvent } from "./security-audit";
 
 export { cancelGenerationTasks } from "./generation-task-cancellation";
 
@@ -47,6 +48,8 @@ import { addQueueMetadata, toSummary } from "./generation-task-queue-metadata";
 import {
   assertCanExecuteGenerationTaskProvider,
   assertCanUseGenerationTaskModel,
+  assertGenerationPromptAllowed,
+  assertGenerationSubmissionRateLimitTx,
   assertProjectAccessTx,
   assertVideoGenerationParameters,
   createActiveGenerationLimitError,
@@ -123,6 +126,16 @@ function getWorkflowMediaInputs(input: SubmitGenerationTaskInput): readonly stri
 }
 
 async function toSubmissionResponse(task: typeof generationTasks.$inferSelect, replayed: boolean) {
+  await recordSecurityEvent({
+    event: "generation_admitted",
+    outcome: "allowed",
+    taskId: task.id,
+    userId: task.userId,
+    source: task.source,
+    model: task.providerModel,
+    reason: replayed ? "IDEMPOTENT_REPLAY" : null,
+    policyVersion: "lexical-v1",
+  });
   const [summary] = await addQueueMetadata([task]);
   appLogger.info(
     buildGenerationTaskMetric("generation_task_submitted", {
@@ -155,6 +168,28 @@ export async function submitGenerationTask(
   input: SubmitGenerationTaskInput,
   options?: SubmitGenerationTaskOptions,
 ) {
+  try {
+    return await submitGenerationTaskInternal(input, options);
+  } catch (error) {
+    const rejected = error instanceof GenerationTaskSubmissionError && error.status < 500;
+    await recordSecurityEvent({
+      event: rejected ? "generation_rejected" : "generation_failed",
+      outcome: rejected ? "rejected" : "error",
+      userId: input.userId,
+      source: input.source ?? "ui",
+      model: getProviderModel(input),
+      reason: error instanceof GenerationTaskSubmissionError ? error.code : "INTERNAL_ERROR",
+      policyVersion: "lexical-v1",
+    });
+    throw error;
+  }
+}
+
+async function submitGenerationTaskInternal(
+  input: SubmitGenerationTaskInput,
+  options?: SubmitGenerationTaskOptions,
+) {
+  assertGenerationPromptAllowed(input.request);
   if (input.type === "video_generate") assertVideoGenerationParameters(input.request);
   const providerModel = getProviderModel(input);
   const creditRecordType = getCreditRecordType(input.type);
@@ -184,6 +219,7 @@ export async function submitGenerationTask(
         ),
       );
     if (existing) {
+      assertGenerationPromptAllowed(existing.requestPayload);
       assertIdempotentReplayMatches(existing, replayIdentity);
       return toSubmissionResponseAndDispatch(existing, true);
     }
@@ -255,8 +291,10 @@ export async function submitGenerationTask(
       : routedProvider.provider;
   const baseRequestPayload = buildRequestPayload(preparedInput);
 
+  let replayed = false;
   const createTask = () =>
     db.transaction(async (tx) => {
+      const plan = await getGenerationPlanEntitlementsTx(tx, input.userId);
       if (idempotencyKey) {
         const [existing] = await tx
           .select()
@@ -268,12 +306,14 @@ export async function submitGenerationTask(
             ),
           );
         if (existing) {
+          assertGenerationPromptAllowed(existing.requestPayload);
           assertIdempotentReplayMatches(existing, replayIdentity);
+          replayed = true;
           return existing;
         }
       }
 
-      const plan = await getGenerationPlanEntitlementsTx(tx, input.userId);
+      await assertGenerationSubmissionRateLimitTx(tx, input.userId);
       assertCanUseGenerationTaskModel({
         effectiveTier: plan.effectiveTier,
         providerModel,
@@ -384,11 +424,13 @@ export async function submitGenerationTask(
         ),
       );
     if (!existing) throw error;
+    assertGenerationPromptAllowed(existing.requestPayload);
     assertIdempotentReplayMatches(existing, replayIdentity);
     task = existing;
+    replayed = true;
   }
 
-  return toSubmissionResponseAndDispatch(task, false);
+  return toSubmissionResponseAndDispatch(task, replayed);
 }
 
 export async function getGenerationTaskStatuses(input: {

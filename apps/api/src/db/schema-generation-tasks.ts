@@ -135,6 +135,7 @@ export function createGenerationTaskSchema({
         .on(t.priority, t.nextAttemptAt, t.createdAt)
         .where(sql`${t.status} = 'queued'`),
       index("generation_tasks_project_status_idx").on(t.projectId, t.status, t.createdAt),
+      index("generation_tasks_user_created_idx").on(t.userId, t.createdAt),
       index("generation_tasks_user_project_updated_idx")
         .on(t.userId, t.projectId, t.updatedAt, t.id)
         .where(sql`${t.deletedAt} IS NULL`),

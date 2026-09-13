@@ -16,6 +16,7 @@ import {
   consumeValidPendingSignupRewardEvent,
   SIGNUP_REWARD_EVENT_COOKIE,
 } from "./lib/reward-event-service";
+import { cleanupSecurityEvents } from "./lib/security-audit";
 import { createAuthAdminGuard } from "./middleware/auth-admin";
 import { createCorsMiddleware } from "./middleware/cors";
 import { requireGenerationClearance } from "./middleware/generation-clearance";
@@ -263,9 +264,28 @@ async function startServer() {
   });
 }
 
+let securityCleanup: Promise<void> | undefined;
+let securityCleanupTimer: ReturnType<typeof setInterval> | undefined;
 let uploadCleanup: Promise<unknown> | undefined;
 let uploadCleanupTimer: ReturnType<typeof setInterval> | undefined;
 if (process.env.NODE_ENV !== "test") {
+  securityCleanupTimer = setInterval(
+    () => {
+      if (securityCleanup) return;
+      securityCleanup = cleanupSecurityEvents()
+        .catch(() =>
+          appLogger.error(
+            { event: "security_cleanup_failed" },
+            "security retention cleanup failed",
+          ),
+        )
+        .finally(() => {
+          securityCleanup = undefined;
+        });
+    },
+    5 * 60 * 1000,
+  );
+  securityCleanupTimer.unref();
   uploadCleanupTimer = setInterval(
     () => {
       if (uploadCleanup || !getDefaultR2Service().isConfigured()) return;
@@ -291,6 +311,8 @@ if (process.env.NODE_ENV !== "test") {
 async function gracefulShutdown(signal: string) {
   appLogger.info({ signal }, "graceful shutdown started");
   isShuttingDown = true;
+  clearInterval(securityCleanupTimer);
+  await securityCleanup;
   clearInterval(uploadCleanupTimer);
   await uploadCleanup;
 

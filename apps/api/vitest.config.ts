@@ -19,6 +19,7 @@ const unitTests = [
   "generation-task-worker-logging",
   "provider-errors",
   "generation-context-compiler",
+  "generation-prompt-policy",
   "provider-retry",
   "apimart-provider-http",
   "rate-limit",

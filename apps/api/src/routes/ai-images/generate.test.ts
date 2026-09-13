@@ -108,6 +108,27 @@ describe("AI Image Generation Route", () => {
   });
 
   describe("POST /generate", () => {
+    it.each(["pussy", "ＮＡＫＥＤ", "裸体", "习近平画像"])(
+      "rejects a direct authenticated HTTP request containing %s",
+      async (prompt) => {
+        const { app } = createTestApp();
+        const response = await requestGenerate(app, {
+          projectId: testProject.id,
+          prompt,
+          model: "seedream-5-pro",
+          aspectRatio: "1:1",
+          imageSize: "2K",
+        });
+        expect(response.status).toBe(403);
+        expect(await response.json()).toMatchObject({
+          success: false,
+          error: { code: "GENERATION_CONTENT_BLOCKED", message: "Not allowed" },
+        });
+        expect(await getDb().select().from(generationTasks)).toHaveLength(0);
+        expect(await getDb().select().from(creditRecords)).toHaveLength(0);
+      },
+    );
+
     it("returns a queued image generation task instead of a completed image", async () => {
       const { app, aiService, r2Service } = createTestApp();
 

@@ -3,7 +3,9 @@ import {
   actionStatusSchema,
   agentMessageBrandKitSegmentSchema,
 } from "@repo/shared";
+import { toast } from "sonner";
 import type { Editor } from "tldraw";
+import { i18n } from "@/i18n";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { buildCanvasContext, type CanvasContext } from "./serialize-shapes";
 
@@ -157,6 +159,10 @@ export async function processSSEEvent(
     case "action_status": {
       try {
         const status = actionStatusSchema.parse(JSON.parse(data));
+        if (status.status === "error" && status.errorCode === "GENERATION_CONTENT_BLOCKED") {
+          status.error = i18n.t("common:errors.generationNotAllowed");
+          toast.error(status.error, { id: "generation-content-blocked" });
+        }
         if (status.toolCallId) {
           if (!store.updateLastAssistantAction(status.type, status)) {
             store.addActionToLastAssistant(status);

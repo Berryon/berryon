@@ -29,6 +29,7 @@ export * from "./schema-moodboards";
 export * from "./schema-payment-notifications";
 export * from "./schema-project-agent-memories";
 export * from "./schema-reward-events";
+export * from "./schema-security-events";
 
 import { agentMessages } from "./schema-agent-messages";
 import { assetFolders, assets } from "./schema-assets";

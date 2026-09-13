@@ -1,7 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect } from "react";
 import { type Location, Navigate, Route, Routes, useLocation } from "react-router";
-import { Toaster } from "sonner";
 import { CheckoutReturnHandler } from "./components/common/checkout-return-handler";
 import { DialogsProvider } from "./components/common/dialogs";
 import { UpdateNotifier } from "./components/common/update-notifier";
@@ -139,7 +138,6 @@ function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <Toaster position="top-right" richColors closeButton />
         <CheckoutReturnHandler />
         <UpdateNotifier />
         <SettingsProvider>

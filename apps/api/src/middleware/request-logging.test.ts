@@ -40,7 +40,7 @@ describe("request logging", () => {
     );
   });
 
-  it("propagates the caller request ID through Hono context and the response", async () => {
+  it("replaces untrusted caller request IDs and propagates the server ID", async () => {
     const app = new Hono();
     app.use("*", requestLogging());
     app.get("/trace", (c) => c.json({ requestId: c.var.requestId }));
@@ -49,7 +49,9 @@ describe("request logging", () => {
       headers: { "x-request-id": "request-from-client" },
     });
 
-    expect(response.headers.get("x-request-id")).toBe("request-from-client");
-    expect(await response.json()).toEqual({ requestId: "request-from-client" });
+    const requestId = response.headers.get("x-request-id");
+    expect(requestId).toMatch(/^[a-f0-9-]{36}$/);
+    expect(requestId).not.toBe("request-from-client");
+    expect(await response.json()).toEqual({ requestId });
   });
 });

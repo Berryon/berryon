@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { toast } from "sonner";
+import { i18n } from "@/i18n";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { postCanvasActionAck } from "./agent-action-ack";
 import { processSSEEvent } from "./agent-sse-events";
@@ -19,6 +21,22 @@ function resetAgentStore(): void {
 
 const fakeEditor = {} as Parameters<typeof processSSEEvent>[1];
 const noOpExecuteAction = () => true;
+
+test("Agent content rejection shows the localized not-allowed toast", async (context) => {
+  resetAgentStore();
+  useAgentStore.getState().addMessage("assistant", "");
+  context.mock.method(i18n, "t", () => "不允许");
+  const errorToast = context.mock.method(toast, "error", () => "generation-content-blocked");
+  await processSSEEvent(
+    'event: action_status\ndata: {"type":"generate_image","label":"Generate","status":"error","errorCode":"GENERATION_CONTENT_BLOCKED","error":"Not allowed","toolCallId":"blocked-tool"}',
+    fakeEditor,
+  );
+  assert.equal(errorToast.mock.callCount(), 1);
+  assert.deepEqual(errorToast.mock.calls[0].arguments, [
+    "不允许",
+    { id: "generation-content-blocked" },
+  ]);
+});
 
 test("tool statuses match invocation IDs, deduplicate, and ignore stale requests", async () => {
   resetAgentStore();

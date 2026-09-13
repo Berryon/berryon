@@ -50,6 +50,18 @@ describe("requireGenerationClearance", () => {
   );
 
   it.each(["app", "marketing"] as const)(
+    "%s fails closed in production without a Turnstile key",
+    async (scope) => {
+      env.TURNSTILE_SECRET_KEY = undefined;
+      vi.mocked(getGenerationClearanceExpiry).mockResolvedValue(null);
+      const app = new Hono()
+        .use("/generate", requireGenerationClearance(scope))
+        .post("/generate", (c) => c.json({ success: true }));
+      expect((await app.request("/generate", { method: "POST" })).status).toBe(403);
+    },
+  );
+
+  it.each(["app", "marketing"] as const)(
     "%s blocks generation until the current session has clearance",
     async (scope) => {
       const app = new Hono()

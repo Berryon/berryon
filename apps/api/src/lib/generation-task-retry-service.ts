@@ -19,6 +19,8 @@ import { getCreditRecordTypeForTaskType } from "./generation-task-pricing";
 import { addQueueMetadata } from "./generation-task-queue-metadata";
 import { prepareStoredGenerationTaskSubmission } from "./generation-task-resubmission";
 import {
+  assertGenerationPromptAllowed,
+  assertGenerationSubmissionRateLimitTx,
   assertProjectAccessTx,
   createActiveGenerationLimitError,
   GenerationTaskSubmissionError,
@@ -34,6 +36,7 @@ import {
   withLayerizeBillingMetadata,
 } from "./layerize-billing";
 import { assertMediaResourceAccess, readVerifiedImageDimensions } from "./media-resource-access";
+import { recordSecurityEvent } from "./security-audit";
 
 type RetriedTask = Pick<
   typeof generationTasks.$inferSelect,
@@ -134,6 +137,27 @@ export async function retryGenerationTasks(input: {
   retryRequestId?: string;
   aiService: ProviderAvailabilityService;
 }) {
+  try {
+    return await retryGenerationTasksInternal(input);
+  } catch (error) {
+    const rejected = error instanceof GenerationTaskSubmissionError && error.status < 500;
+    await recordSecurityEvent({
+      event: rejected ? "generation_retry_rejected" : "generation_failed",
+      outcome: rejected ? "rejected" : "error",
+      userId: input.userId,
+      reason: error instanceof GenerationTaskSubmissionError ? error.code : "INTERNAL_ERROR",
+      policyVersion: "lexical-v1",
+    });
+    throw error;
+  }
+}
+
+async function retryGenerationTasksInternal(input: {
+  userId: string;
+  taskIds: string[];
+  retryRequestId?: string;
+  aiService: ProviderAvailabilityService;
+}) {
   if (input.taskIds.length === 0) return [];
   const requestedExecutionEngine = getGenerationExecutionEngine(input.userId);
 
@@ -148,6 +172,7 @@ export async function retryGenerationTasks(input: {
       ),
     );
   for (const task of retryInputs) {
+    assertGenerationPromptAllowed(task.requestPayload);
     await assertMediaResourceAccess(input.userId, getRetryCapability(task).mediaInputs ?? []);
     if (task.type === "image_generate") {
       const tagged = extractImageTaskPayload(task.requestPayload);
@@ -175,6 +200,7 @@ export async function retryGenerationTasks(input: {
       );
 
     if (tasksToRetry.length === 0) return [];
+    for (const task of tasksToRetry) assertGenerationPromptAllowed(task.requestPayload);
 
     if (tasksToRetry.some((task) => retryRequiresDurableInput(task, requestedExecutionEngine))) {
       throw new GenerationTaskSubmissionError(
@@ -234,6 +260,7 @@ export async function retryGenerationTasks(input: {
     }).length;
 
     const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
+    await assertGenerationSubmissionRateLimitTx(tx, input.userId, newTaskCount);
     const activeTaskLimit = plan.entitlements.maxActiveGenerationTasks;
     if (activeTaskCount + newTaskCount > activeTaskLimit) {
       throw createActiveGenerationLimitError({
@@ -350,6 +377,17 @@ export async function retryGenerationTasks(input: {
     return retriedTasks;
   });
 
+  for (const task of insertedTasks) {
+    await recordSecurityEvent({
+      event: "generation_retry_admitted",
+      outcome: "allowed",
+      userId: task.userId,
+      taskId: task.id,
+      source: task.source,
+      model: task.providerModel,
+      policyVersion: "lexical-v1",
+    });
+  }
   await Promise.all(insertedTasks.map((task) => dispatchGenerationTask(task)));
   return addQueueMetadata(insertedTasks);
 }

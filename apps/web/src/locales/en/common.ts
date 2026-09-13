@@ -35,6 +35,7 @@ export const common = {
     checkingAccess: "Checking access...",
   },
   errors: {
+    generationNotAllowed: "Not allowed",
     unexpected: "An unexpected error occurred",
     checkoutFailed: "Checkout failed",
     userDataFailed: "Failed to fetch user data",

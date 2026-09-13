@@ -10,6 +10,7 @@ import { auth } from "../auth";
 import { db } from "../db";
 import { user } from "../db/schema";
 import { env } from "../env";
+import { identifyRequest } from "./request-context";
 
 // Mock user data for development
 const MOCK_USER_ID = "dev-user-00000000-0000-0000-0000-000000000000";
@@ -169,6 +170,12 @@ async function ensureMockUser(): Promise<void> {
  * In development with DEV_MOCK_SESSION=true, returns mock session when real session is null
  */
 export async function getSessionOrMock(c: Context): Promise<SessionData | null> {
+  const result = await resolveSessionOrMock(c);
+  if (result) identifyRequest(result.user.id, result.session.id);
+  return result;
+}
+
+async function resolveSessionOrMock(c: Context): Promise<SessionData | null> {
   // Try to get real session first
   const session = await auth.api.getSession({ headers: c.req.raw.headers });
 

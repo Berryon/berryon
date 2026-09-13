@@ -35,6 +35,7 @@ export const common = {
     checkingAccess: "检查访问权限中...",
   },
   errors: {
+    generationNotAllowed: "不允许",
     unexpected: "发生了意外错误",
     checkoutFailed: "结算失败",
     userDataFailed: "获取用户数据失败",

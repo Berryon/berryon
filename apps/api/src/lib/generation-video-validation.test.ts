@@ -11,6 +11,10 @@ vi.mock("../db", async (importOriginal) => ({
   db: { select: accessDatabase, insert: accessDatabase, transaction: accessDatabase },
 }));
 
+// Audit persistence is intentionally allowed for rejected requests. This suite guards
+// task/billing database access; security-audit.test.ts verifies the separate audit write.
+vi.mock("./security-audit", () => ({ recordSecurityEvent: vi.fn(async () => undefined) }));
+
 import { buildVideoDescription } from "../routes/agent/tool-registry-models";
 import { prepareStoredGenerationTaskSubmission } from "./generation-task-resubmission";
 import { submitGenerationTask } from "./generation-task-service";

@@ -6,13 +6,12 @@ import test from "node:test";
 const appSource = readFileSync(resolve(import.meta.dirname, "./App.tsx"), "utf8");
 const rootSource = readFileSync(resolve(import.meta.dirname, "./root.tsx"), "utf8");
 
-test("toaster mounts before checkout return handler so redirect toasts are not missed", () => {
-  const toasterIndex = appSource.indexOf("<Toaster");
-  const checkoutHandlerIndex = appSource.indexOf("<CheckoutReturnHandler");
-
-  assert.ok(toasterIndex > -1);
-  assert.ok(checkoutHandlerIndex > -1);
-  assert.ok(toasterIndex < checkoutHandlerIndex);
+test("one global toaster mounts before app and public routes, including checkout redirects", () => {
+  const rootSource = readFileSync(resolve(import.meta.dirname, "./root.tsx"), "utf8");
+  assert.ok(rootSource.indexOf("<Toaster") > -1);
+  assert.ok(rootSource.indexOf("<Toaster") < rootSource.indexOf("<Outlet"));
+  assert.doesNotMatch(appSource, /<Toaster/);
+  assert.match(appSource, /<CheckoutReturnHandler/);
 });
 
 test("app shell lazy-loads payment dialogs only when opened", () => {

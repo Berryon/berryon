@@ -10,15 +10,17 @@ import {
   type PlanTier,
   type SubscriptionStatus,
 } from "@repo/shared";
-import { and, count, eq, inArray, isNull } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { db } from "../db";
 import { generationTasks, projects, user } from "../db/schema";
 import { type CreditExecutor, reserveCredits } from "./credits-service";
+import { isGenerationPromptBlocked } from "./generation-prompt-policy";
 import {
   canExecuteGenerationTaskProvider,
   type ProviderAvailabilityService,
 } from "./image-provider-routing";
+import { AI_GENERATION_LIMIT } from "./rate-limit";
 
 const ACTIVE_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"]> = [
   "queued",
@@ -39,6 +41,16 @@ export class GenerationTaskSubmissionError extends Error {
   ) {
     super(message);
     this.name = "GenerationTaskSubmissionError";
+  }
+}
+
+export function assertGenerationPromptAllowed(request: unknown): void {
+  if (isGenerationPromptBlocked(request)) {
+    throw new GenerationTaskSubmissionError(
+      "Not allowed",
+      403,
+      ERROR_CODES.GENERATION_CONTENT_BLOCKED,
+    );
   }
 }
 
@@ -149,6 +161,32 @@ export async function getActiveTaskCountTx(tx: DbTransaction, userId: string) {
     );
 
   return activeTaskCount;
+}
+
+// Call after getGenerationPlanEntitlementsTx locks the user row. All entrypoints and
+// instances share this budget; completed, cancelled and soft-deleted tasks still count.
+export async function assertGenerationSubmissionRateLimitTx(
+  tx: DbTransaction,
+  userId: string,
+  requestedCount = 1,
+) {
+  if (requestedCount === 0) return;
+  const [{ value }] = await tx
+    .select({ value: count() })
+    .from(generationTasks)
+    .where(
+      and(
+        eq(generationTasks.userId, userId),
+        gt(generationTasks.createdAt, new Date(Date.now() - AI_GENERATION_LIMIT.windowMs)),
+      ),
+    );
+  if (value + requestedCount > AI_GENERATION_LIMIT.maxRequests) {
+    throw new GenerationTaskSubmissionError(
+      "Too many generation requests. Try again later.",
+      429,
+      ERROR_CODES.RATE_LIMITED,
+    );
+  }
 }
 
 export async function getGenerationPlanEntitlementsTx(tx: DbTransaction, userId: string) {

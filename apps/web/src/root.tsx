@@ -9,6 +9,7 @@ import {
   useLocation,
   useMatches,
 } from "react-router";
+import { Toaster } from "sonner";
 import { GoogleAnalytics } from "./components/analytics/google-analytics";
 import { GoogleOneTapPrompt } from "./components/auth/google-one-tap-prompt";
 import "./index.css";
@@ -130,6 +131,7 @@ export function HydrateFallback() {
 export default function Root() {
   return (
     <ThemeProvider>
+      <Toaster position="top-right" richColors closeButton />
       <GoogleOneTapPrompt />
       <Outlet />
     </ThemeProvider>

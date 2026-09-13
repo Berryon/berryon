@@ -63,6 +63,9 @@ async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
     // 401/UNAUTHORIZED is silently thrown — route guards (AppLayout/CanvasLayout)
     // detect the missing session and redirect to /login, so a toast would be redundant.
     // Other errors show a toast.
+    if (errorCode === "GENERATION_CONTENT_BLOCKED") {
+      errorMessage = i18n.t("common:errors.generationNotAllowed");
+    }
     if (isActiveGenerationLimitError(errorCode)) {
       await i18n.loadNamespaces("canvas");
       const details = parseActiveGenerationLimitDetails(errorDetails);

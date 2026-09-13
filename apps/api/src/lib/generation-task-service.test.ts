@@ -9,7 +9,14 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../db";
-import { aiImages, aiUsageHistory, creditRecords, generationTasks, user } from "../db/schema";
+import {
+  aiImages,
+  aiUsageHistory,
+  creditRecords,
+  generationTasks,
+  securityEvents,
+  user,
+} from "../db/schema";
 import { createTestProject, createTestUser } from "../test/setup";
 import {
   finalizeGenerationTaskFailure,
@@ -100,6 +107,15 @@ describe("generation-task-service submission", () => {
 
     const storedTask = await db.query.generationTasks.findFirst({
       where: eq(generationTasks.id, task.id),
+    });
+    const [audit] = await db
+      .select()
+      .from(securityEvents)
+      .where(eq(securityEvents.taskId, task.id));
+    expect(audit).toMatchObject({
+      event: "generation_admitted",
+      outcome: "allowed",
+      userId: account.id,
     });
     expect(storedTask?.provider).toBe("fal");
     expect(storedTask?.providerModel).toBe("seedream-4.5");

@@ -1,6 +1,7 @@
 import type { ApiFailure, ApiSuccess } from "@repo/shared";
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { requestContext } from "./request-context";
 
 /**
  * Unified API Response Helpers
@@ -34,6 +35,8 @@ export function err(
   issues?: unknown[],
   details?: Record<string, unknown>,
 ) {
+  const context = requestContext.getStore();
+  if (context) context.rejectionCode = code;
   const response: ApiFailure = {
     success: false,
     error: {

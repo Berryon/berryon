@@ -5,6 +5,7 @@
 
 interface RateLimitEntry {
   timestamps: number[];
+  expiresAt: number;
 }
 
 export interface RateLimitConfig {
@@ -23,10 +24,7 @@ setInterval(() => {
   const now = Date.now();
   for (const [key, entry] of store.entries()) {
     // Remove entries with no recent timestamps
-    if (
-      entry.timestamps.length === 0 ||
-      entry.timestamps[entry.timestamps.length - 1] < now - 60000
-    ) {
+    if (entry.expiresAt <= now) {
       store.delete(key);
     }
   }
@@ -48,7 +46,7 @@ export function checkRateLimit(
   // Get or create entry
   let entry = store.get(key);
   if (!entry) {
-    entry = { timestamps: [] };
+    entry = { timestamps: [], expiresAt: now + config.windowMs };
     store.set(key, entry);
   }
 
@@ -68,6 +66,7 @@ export function checkRateLimit(
 
   // Add current timestamp
   entry.timestamps.push(now);
+  entry.expiresAt = now + config.windowMs;
 
   return {
     limited: false,

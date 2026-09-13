@@ -6,6 +6,8 @@ import { authAdminUserIds } from "../auth-admin-ids";
 import { db } from "../db";
 import { user } from "../db/schema";
 import { appLogger } from "../lib/logger";
+import { identifyRequest } from "../lib/request-context";
+import { recordSecurityEvent } from "../lib/security-audit";
 import { isAdminEmail } from "./admin";
 
 const IMPERSONATE_PATH = "/api/auth/admin/impersonate-user";
@@ -81,6 +83,14 @@ export function createAuthAdminGuard(
 
       const actorUserId = currentSession?.session.impersonatedBy;
       if (c.res.status < 400 && actorUserId) {
+        identifyRequest(currentSession.user.id, currentSession.session.id);
+        await recordSecurityEvent({
+          event: "admin_impersonation_stopped",
+          outcome: "allowed",
+          userId: currentSession.user.id,
+          actorUserId,
+          httpStatus: c.res.status,
+        });
         dependencies.logLifecycle(
           {
             event: "admin_impersonation_stopped",
@@ -110,6 +120,7 @@ export function createAuthAdminGuard(
     if (!actorSession) {
       return authError(c, 401, "UNAUTHORIZED", "Authentication required");
     }
+    identifyRequest(actorSession.user.id, actorSession.session.id);
     if (!isAdminEmail(actorSession.user.email)) {
       return authError(c, 403, "FORBIDDEN", "Admin access required");
     }
@@ -146,6 +157,13 @@ export function createAuthAdminGuard(
         message = "admin user banned";
       }
 
+      await recordSecurityEvent({
+        event,
+        outcome: "allowed",
+        userId: targetUser.id,
+        actorUserId: actorSession.user.id,
+        httpStatus: c.res.status,
+      });
       dependencies.logLifecycle(
         {
           event,

@@ -1,3 +1,4 @@
+import adminSecurityEventsRoute from "./admin-security-events";
 /**
  * Admin Routes
  * Protected by requireAdmin middleware — only users whose email
@@ -270,6 +271,7 @@ const adminRoute = new Hono()
   )
   .route("/agent-conversations", adminAgentConversationsRoute)
   .route("/generation-tasks", adminGenerationTasksRoute)
+  .route("/security-events", adminSecurityEventsRoute)
   .route("/ip-blocks", adminIpBlocksRoute);
 
 export default adminRoute;

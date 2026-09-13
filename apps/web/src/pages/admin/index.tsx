@@ -21,6 +21,7 @@ import { captureException } from "@/lib/sentry";
 import { AgentConversationsPanel } from "./agent-conversations-panel";
 import { FeedbackPanel } from "./feedback-panel";
 import { PricingPanel } from "./pricing-panel";
+import { SecurityEventsPanel } from "./security-events-panel";
 import { TaskLogsPanel } from "./task-logs-panel";
 import { UsersPanel } from "./users-panel";
 
@@ -130,7 +131,18 @@ export function AdminPage() {
         </TabsContent>
 
         <TabsContent value="task-logs" className="mt-6">
-          <TaskLogsPanel />
+          <Tabs defaultValue="tasks">
+            <TabsList>
+              <TabsTrigger value="tasks">{t("page.tabs.taskLogs")}</TabsTrigger>
+              <TabsTrigger value="security">{t("security.title")}</TabsTrigger>
+            </TabsList>
+            <TabsContent value="tasks">
+              <TaskLogsPanel />
+            </TabsContent>
+            <TabsContent value="security">
+              <SecurityEventsPanel />
+            </TabsContent>
+          </Tabs>
         </TabsContent>
       </Tabs>
     </AppContentShell>
