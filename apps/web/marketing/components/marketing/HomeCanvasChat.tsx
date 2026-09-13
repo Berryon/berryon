@@ -17,8 +17,6 @@ type Props = {
   locale: MarketingLocale;
 };
 
-const modeOrder: readonly HomeCanvasMode[] = ["agent", "image", "video"];
-
 function FakeAgentMark({ className }: { className?: string }) {
   const clipId = useId();
   return (
@@ -70,7 +68,6 @@ function MessageContext({ position }: { position: "top" | "bottom" }) {
 export function HomeCanvasChat({ locale }: Props) {
   const copy = homeCanvasChatCopy[locale];
   const [mode, setMode] = useState<HomeCanvasMode>("agent");
-  const [modeSelected, setModeSelected] = useState(false);
   const [atBottom, setAtBottom] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const activeMode = copy.modes.find((item) => item.id === mode) ?? copy.modes[0];
@@ -92,21 +89,6 @@ export function HomeCanvasChat({ locale }: Props) {
     });
     updateAtBottom();
   }, [mode, updateAtBottom]);
-
-  useEffect(() => {
-    if (modeSelected || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => {
-      setMode(
-        (current) => modeOrder[(modeOrder.indexOf(current) + 1) % modeOrder.length] ?? "agent",
-      );
-    }, 6000);
-    return () => window.clearInterval(timer);
-  }, [modeSelected]);
-
-  const selectMode = (nextMode: HomeCanvasMode) => {
-    setMode(nextMode);
-    setModeSelected(true);
-  };
 
   const jumpToBottom = () => {
     const el = scrollRef.current;
@@ -150,7 +132,7 @@ export function HomeCanvasChat({ locale }: Props) {
               data-testid={`home-mode-option-${option.id}`}
               id={`home-mode-${option.id}`}
               key={option.id}
-              onClick={() => selectMode(option.id)}
+              onClick={() => setMode(option.id)}
               type="button"
             >
               <ModeIcon mode={option.id} className="h-3.5 w-3.5 shrink-0" />

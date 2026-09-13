@@ -1,5 +1,5 @@
 import { ArrowUpRight, CaretDown } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
 import { PublicAccountMenu } from "@/components/layout/public-account-menu";
 import { Button } from "@/components/ui/button";
@@ -53,14 +53,6 @@ function NavigationEntry({
   currentPath: string;
   mobile: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const cancelClose = () => clearTimeout(closeTimer.current);
-  const closeSoon = () => {
-    closeTimer.current = setTimeout(() => setOpen(false), 150);
-  };
-  useEffect(() => () => clearTimeout(closeTimer.current), []);
-
   const menuGroups = item.groups ?? (item.links ? [{ title: "", links: item.links }] : []);
   const active =
     item.href === currentPath ||
@@ -78,18 +70,9 @@ function NavigationEntry({
     );
   }
   return (
-    <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <button
-          className={classes}
-          data-testid="marketing-nav-link"
-          type="button"
-          onPointerEnter={(event) => {
-            cancelClose();
-            if (!mobile && event.pointerType === "mouse") setOpen(true);
-          }}
-          onPointerLeave={closeSoon}
-        >
+        <button className={classes} data-testid="marketing-nav-link" type="button">
           {item.label}
           <CaretDown aria-hidden="true" className="h-3 w-3" />
         </button>
@@ -98,8 +81,6 @@ function NavigationEntry({
         align={mobile ? "start" : "center"}
         sideOffset={8}
         className={`${item.groups ? "w-[min(34rem,calc(100vw-2rem))]" : "w-64"} max-h-[min(34rem,75vh)] overflow-y-auto rounded-2xl border-foreground/6 bg-popover p-1.5 shadow-[0_16px_40px_rgba(26,26,26,0.12)]`}
-        onPointerEnter={cancelClose}
-        onPointerLeave={closeSoon}
       >
         <div className={item.groups ? "grid gap-1 sm:grid-cols-2" : ""}>
           {menuGroups.map((group) => (
@@ -187,7 +168,7 @@ export function PublicHeader({
   }, [location.hash, location.search, pathname]);
 
   return (
-    <header className="marketing-header sticky top-0 z-30 border-b border-foreground/6 bg-background/90 backdrop-blur-md">
+    <header className="marketing-header sticky top-0 z-30 border-b border-foreground/6 bg-background">
       <Gpt25LaunchBar locale={activeLocale} />
       <nav className="mx-auto flex h-[60px] w-full max-w-352 items-center justify-between gap-2 px-4 md:px-6">
         <Link
