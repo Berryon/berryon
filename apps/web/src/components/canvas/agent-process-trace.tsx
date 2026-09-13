@@ -1,8 +1,10 @@
 import {
+  BookOpenIcon,
   BrainIcon,
   CircleIcon,
   EyeIcon,
   ImageSquareIcon,
+  MagnifyingGlassIcon,
   PencilSimpleIcon,
   SparkleIcon,
   WarningCircleIcon,
@@ -25,7 +27,7 @@ export type AgentProcessStep = {
   description?: string;
   duration?: string;
   status: "complete" | "active" | "pending" | "error";
-  kind: "observe" | "edit" | "generate" | "respond";
+  kind: "observe" | "edit" | "generate" | "respond" | "skill" | "search";
 };
 
 export type AgentProcessTraceModel = {
@@ -41,6 +43,8 @@ const stepIcons = {
   edit: PencilSimpleIcon,
   generate: ImageSquareIcon,
   respond: SparkleIcon,
+  skill: BookOpenIcon,
+  search: MagnifyingGlassIcon,
 };
 
 export function buildAgentProcessTrace(
@@ -62,6 +66,8 @@ export function buildAgentProcessTrace(
     let kind: AgentProcessStep["kind"] = "edit";
     if (action.type === "read_canvas" || action.type === "inspect_task") kind = "observe";
     if (action.type === "generate_image" || action.type === "generate_video") kind = "generate";
+    if (action.type === "skill" || action.type === "skill_read") kind = "skill";
+    if (action.type === "skill_search") kind = "search";
     return {
       id: action.toolCallId ?? String(index),
       title: getToolLabel(action.type, action.labelKey, t),
@@ -114,7 +120,7 @@ function ProcessStep({ step }: { step: AgentProcessStep }) {
         step.status === "pending" && "opacity-55",
       )}
     >
-      <span className="mt-px shrink-0 bg-background">
+      <span className="mt-px shrink-0">
         <StepIcon step={step} />
       </span>
       <p className="min-w-0 flex-1 leading-5">

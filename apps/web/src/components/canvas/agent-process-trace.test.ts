@@ -3,6 +3,27 @@ import test from "node:test";
 import { buildAgentProcessTrace } from "./agent-process-trace";
 
 const t = (key: string) => key;
+test("skill loading, reading and searching do not appear as editing", () => {
+  const types = [
+    "skill",
+    "skill_read",
+    "skill_search",
+    "move_shape",
+    "read_canvas",
+    "generate_image",
+  ];
+  const trace = buildAgentProcessTrace(
+    types.map((type) => ({ type, label: type, status: "success" as const })),
+    false,
+    false,
+    t,
+  )!;
+  assert.deepEqual(
+    trace.steps.map((step) => step.kind),
+    ["skill", "skill", "search", "edit", "observe", "generate"],
+  );
+});
+
 test("trace stops animating on interruption and does not confuse submission with generation", () => {
   const action = {
     type: "read_canvas",
