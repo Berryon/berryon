@@ -1,10 +1,11 @@
 import type { MarketingLocale } from "../../lib/i18n";
 
 export const thumbnailAssets = {
-  source: "/ai-thumbnail-generator/source.webp",
-  wide: "/ai-thumbnail-generator/wide.webp",
-  tall: "/ai-thumbnail-generator/tall.webp",
-};
+  en: "/ai-thumbnail-generator/photo-04-conversation-cover.webp",
+  "zh-CN": "/ai-thumbnail-generator/photo-04-conversation-cover-zh-CN.webp",
+  ja: "/ai-thumbnail-generator/photo-04-conversation-cover-ja.webp",
+  ko: "/ai-thumbnail-generator/photo-04-conversation-cover-ko.webp",
+} satisfies Record<MarketingLocale, string>;
 
 export const thumbnailCopy = {
   en: {
@@ -13,11 +14,6 @@ export const thumbnailCopy = {
       "Turn your photo and video idea into a cover. Choose a visual direction, then recompose the cover you like for another format.",
     preview: "WORKING PREVIEW",
     start: "Design my cover",
-    source: "Your source photo",
-    wide: "Landscape cover · 16:9",
-    tall: "Vertical adaptation · 9:16",
-    exampleNote:
-      "Visual direction study with a new fictional creator photo. These are concept previews, not verified outputs from this tool. Results vary.",
     topic: "What is your video about?",
     placeholder: "A week with a pocket gaming console. Honest review, playful but not clickbait.",
     headline: "Headline on the cover (optional)",
@@ -25,10 +21,12 @@ export const thumbnailCopy = {
       "Use a short phrase. Leave blank for no added text. Check spelling in the generated image.",
     style: "Visual direction",
     styles: {
-      editorial: "Clean editorial",
-      bold: "Bold contrast",
-      cinematic: "Cinematic",
-      collage: "Paper collage",
+      playful: "Playful brush lettering",
+      calligraphy: "Atmospheric calligraphy",
+      bold: "Oversized photo poster",
+      editorial: "Lifestyle editorial",
+      outlined: "Outlined creator",
+      photographic: "Quiet photo magazine",
     },
     format: "Cover format",
     formats: {
@@ -55,21 +53,18 @@ export const thumbnailCopy = {
       "把你的原图和视频想法变成封面。选一种视觉风格，生成满意的主封面，再为其他版式重新构图。",
     preview: "功能预览",
     start: "设计我的封面",
-    source: "原始照片",
-    wide: "横版封面 · 16:9",
-    tall: "竖版适配 · 9:16",
-    exampleNote:
-      "使用全新虚构创作者照片制作的视觉方向研究。这些是概念预览，并非已验证的本工具生成结果；实际效果会有差异。",
     topic: "这期视频讲什么？",
     placeholder: "体验掌机一周：真实评测，有趣但不夸张，不要标题党。",
     headline: "封面上的标题（可选）",
     headlineHint: "建议用简短的一句话；留空则不加文字。生成后请检查文字拼写。",
     style: "视觉风格",
     styles: {
-      editorial: "清爽杂志感",
-      bold: "醒目高对比",
-      cinematic: "电影氛围",
-      collage: "纸感拼贴",
+      playful: "彩色手绘大字",
+      calligraphy: "中文手写氛围",
+      bold: "巨字摄影海报",
+      editorial: "横版生活杂志",
+      outlined: "描边人物教程",
+      photographic: "留白摄影杂志",
     },
     format: "封面版式",
     formats: {
@@ -95,11 +90,6 @@ export const thumbnailCopy = {
       "写真と動画のアイデアからカバーを作成。スタイルを選び、気に入ったカバーを別の縦横比に再構成できます。",
     preview: "機能プレビュー",
     start: "カバーを作る",
-    source: "元の写真",
-    wide: "横長カバー · 16:9",
-    tall: "縦長への再構成 · 9:16",
-    exampleNote:
-      "新しい架空のクリエイター写真を使ったビジュアル研究です。本ツールで検証済みの出力ではなく、コンセプト画像です。結果は異なります。",
     topic: "動画のテーマは？",
     placeholder: "携帯ゲーム機を1週間使った率直なレビュー。楽しく、過剰な煽りは避けたい。",
     headline: "カバーの見出し（任意）",
@@ -107,10 +97,12 @@ export const thumbnailCopy = {
       "短いフレーズがおすすめです。空欄なら文字を追加しません。生成後に表記を確認してください。",
     style: "ビジュアルスタイル",
     styles: {
-      editorial: "クリーンな誌面風",
-      bold: "大胆なコントラスト",
-      cinematic: "シネマティック",
-      collage: "ペーパーコラージュ",
+      playful: "カラフルな筆文字",
+      calligraphy: "情緒ある手書き文字",
+      bold: "大きな文字の写真ポスター",
+      editorial: "横長のライフスタイル誌面",
+      outlined: "人物の白い縁取り",
+      photographic: "余白のある写真誌面",
     },
     format: "カバーの形式",
     formats: {
@@ -137,11 +129,6 @@ export const thumbnailCopy = {
       "사진과 영상 아이디어로 커버를 만드세요. 스타일을 선택하고 마음에 드는 커버를 다른 비율로 다시 구성할 수 있어요.",
     preview: "기능 미리보기",
     start: "커버 만들기",
-    source: "원본 사진",
-    wide: "가로 커버 · 16:9",
-    tall: "세로 재구성 · 9:16",
-    exampleNote:
-      "새로운 가상 크리에이터 사진을 사용한 비주얼 연구입니다. 이 도구에서 검증된 결과가 아닌 콘셉트 미리보기이며 실제 결과는 달라질 수 있어요.",
     topic: "영상은 어떤 내용인가요?",
     placeholder:
       "휴대용 게임기를 일주일 사용한 솔직한 리뷰. 재미있지만 과장이나 낚시성 표현은 피해주세요.",
@@ -150,10 +137,12 @@ export const thumbnailCopy = {
       "짧은 문구를 권장해요. 비워두면 글자를 추가하지 않아요. 생성 후 맞춤법을 확인하세요.",
     style: "비주얼 스타일",
     styles: {
-      editorial: "깔끔한 에디토리얼",
-      bold: "강렬한 대비",
-      cinematic: "시네마틱",
-      collage: "페이퍼 콜라주",
+      playful: "컬러 브러시 레터링",
+      calligraphy: "감성 손글씨",
+      bold: "대형 글자 사진 포스터",
+      editorial: "가로 라이프스타일 매거진",
+      outlined: "인물 테두리 튜토리얼",
+      photographic: "여백 사진 매거진",
     },
     format: "커버 형식",
     formats: {

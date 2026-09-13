@@ -4,6 +4,7 @@ import {
   thumbnailRatioSchema,
   thumbnailStyleSchema,
 } from "@repo/shared";
+import { CdnImage } from "@/components/common/cdn-image";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -15,6 +16,10 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { thumbnailCopy } from "../../data/locales/thumbnail";
+import {
+  getLocalizedThumbnailExamples,
+  thumbnailExampleCopy,
+} from "../../data/locales/thumbnail-examples";
 import type { MarketingLocale } from "../../lib/i18n";
 
 export function ThumbnailControls({
@@ -39,6 +44,10 @@ export function ThumbnailControls({
   onReset: () => void;
 }) {
   const copy = thumbnailCopy[locale];
+  const example = getLocalizedThumbnailExamples(locale).find(
+    (item) => item.style === options.style,
+  )!;
+  const exampleCopy = thumbnailExampleCopy[locale];
   const adapting = options.mode === "adapt";
   return (
     <div className="space-y-5">
@@ -103,6 +112,22 @@ export function ThumbnailControls({
                 ))}
               </SelectContent>
             </Select>
+            <a
+              href={`#example-${options.style}`}
+              className="flex items-center gap-3 rounded-lg border border-border p-2"
+            >
+              <CdnImage
+                src={example.cover}
+                alt={copy.styles[options.style]}
+                width={example.width}
+                height={example.height}
+                loading="lazy"
+                className="h-24 w-28 max-w-[45%] rounded object-contain"
+              />
+              <span className="text-xs leading-5 text-muted-foreground">
+                {exampleCopy.cover}: {copy.styles[options.style]}
+              </span>
+            </a>
           </div>
         </>
       )}

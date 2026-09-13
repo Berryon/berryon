@@ -36,10 +36,38 @@ describe("thumbnail generation boundary", () => {
       { aspectRatio: "auto" },
       { thumbnail: undefined },
       { thumbnail: { ...request.thumbnail, style: "__proto__" } },
+      { thumbnail: { ...request.thumbnail, style: "collage" } },
       { thumbnail: { ...request.thumbnail, mode: "bulk" } },
       { thumbnail: { ...request.thumbnail, headline: "x".repeat(81) } },
     ])
       expect(normalizeMarketingGenerationData({ ...request, ...patch })).toBeNull();
+  });
+  it("gives each style a distinct source-led direction without requiring fake decoration", () => {
+    const expected = {
+      playful: "irregular brush lettering",
+      calligraphy: "expressive dry-brush lettering",
+      editorial: "natural material textures",
+      bold: "architectural backdrop",
+      outlined: "thick crisp white contour",
+      photographic: "generous uninterrupted negative space",
+    };
+    for (const [style, phrase] of Object.entries(expected)) {
+      const result = normalizeMarketingGenerationData({
+        ...request,
+        thumbnail: { ...request.thumbnail, style },
+      });
+      expect(result?.prompt).toContain(phrase);
+      expect(result?.prompt).toContain("Preserve the person's identity");
+      expect(result?.numberOfImages).toBe(1);
+      expect(result?.prompt).toContain("not a suggestion to generate a replacement");
+      expect(result?.prompt).toContain("Never produce a collage");
+      const noHeadline = normalizeMarketingGenerationData({
+        ...request,
+        thumbnail: { ...request.thumbnail, style, headline: "" },
+      });
+      expect(noHeadline?.prompt).toContain("Do not add any new text");
+      expect(noHeadline?.prompt).not.toContain("Render only this exact headline");
+    }
   });
   it("adapts the approved design with a safe central crop, without inventing a new headline", () => {
     const result = normalizeMarketingGenerationData({

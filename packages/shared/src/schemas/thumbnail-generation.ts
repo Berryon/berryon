@@ -1,6 +1,13 @@
 import { z } from "zod";
 
-export const thumbnailStyleSchema = z.enum(["editorial", "bold", "cinematic", "collage"]);
+export const thumbnailStyleSchema = z.enum([
+  "playful",
+  "calligraphy",
+  "bold",
+  "editorial",
+  "outlined",
+  "photographic",
+]);
 export const thumbnailRatioSchema = z.enum(["16:9", "3:4", "9:16"]);
 export const thumbnailOptionsSchema = z.object({
   style: thumbnailStyleSchema,

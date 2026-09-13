@@ -2948,5 +2948,789 @@
     "contentType": "image/webp",
     "width": 1672,
     "height": 941
+  },
+  "/ai-thumbnail-generator/bread-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/26e7c06a5622723a/ai-thumbnail-generator/bread-cover.webp",
+    "sha256": "26e7c06a5622723ac8c0f1b2b194f018ae39f84bb1f8fa76329a665dc7fbfea5",
+    "bytes": 162378,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/bread-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/3365a5d7e6592cb3/ai-thumbnail-generator/bread-source.webp",
+    "sha256": "3365a5d7e6592cb30aa178f9feaf3a1ba62033e1df964fbac2490bf0a243b6e6",
+    "bytes": 147548,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/denim-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/07cdd7467c5910ac/ai-thumbnail-generator/denim-cover.webp",
+    "sha256": "07cdd7467c5910ac8fd551192c555de3b0181c25033fb21a7ffdc00a649e7a8e",
+    "bytes": 195726,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/denim-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/197691103df75157/ai-thumbnail-generator/denim-source.webp",
+    "sha256": "197691103df75157eeffc0490b7adb7d67022d42e613654db475ff859dc849d0",
+    "bytes": 196604,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/hike-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5586a0e44ce73d6f/ai-thumbnail-generator/hike-cover.webp",
+    "sha256": "5586a0e44ce73d6f92c51acc1de12e37c1d715b3e61d54dd36e618486b73ddbf",
+    "bytes": 129664,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/hike-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/594a4b556392cef7/ai-thumbnail-generator/hike-source.webp",
+    "sha256": "594a4b556392cef764f7342692bcb4a63c0c49490a4db3ce29b11a61fbfe1c7e",
+    "bytes": 111132,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/reading-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/42ae5a27992aab40/ai-thumbnail-generator/reading-cover.webp",
+    "sha256": "42ae5a27992aab4015167291407e334c3b1a39b0ec5bf5b9e986ab09903bd4c3",
+    "bytes": 130918,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/reading-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/83da9644251fda52/ai-thumbnail-generator/reading-source.webp",
+    "sha256": "83da9644251fda52aafc24c9bbc43093eb524590981778932731c1883f188dd9",
+    "bytes": 127314,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-01-cat-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/2eb8f50e5dee20c4/ai-thumbnail-generator/photo-01-cat-cover.webp",
+    "sha256": "2eb8f50e5dee20c40606331e5c8141a6c4b0f17ee6f751c003e3b61561b747ff",
+    "bytes": 132934,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-01-cat-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/07ff2682fe2446bd/ai-thumbnail-generator/photo-01-cat-source.webp",
+    "sha256": "07ff2682fe2446bd395a2616e297ae4ca9c85cd855be6160afb214605e093924",
+    "bytes": 34642,
+    "contentType": "image/webp",
+    "width": 643,
+    "height": 900
+  },
+  "/ai-thumbnail-generator/photo-01-coffee-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b4588036094f104f/ai-thumbnail-generator/photo-01-coffee-cover.webp",
+    "sha256": "b4588036094f104fb1629ee2d625697a42fb6a4c377f198afa0762438800dea1",
+    "bytes": 84358,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-01-coffee-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/995a59e9f8b2d9ee/ai-thumbnail-generator/photo-01-coffee-source.webp",
+    "sha256": "995a59e9f8b2d9ee7b4ab16b2722fc2eb7c0e14580567c169dfe72edd38d6d19",
+    "bytes": 13544,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 503
+  },
+  "/ai-thumbnail-generator/photo-01-dog-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/cad019712e84a684/ai-thumbnail-generator/photo-01-dog-cover.webp",
+    "sha256": "cad019712e84a68400e8aacbabdd1240c42717240d4e5a3aec3c1f3723c0666e",
+    "bytes": 77412,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-01-dog-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/91939887e3011f93/ai-thumbnail-generator/photo-01-dog-source.webp",
+    "sha256": "91939887e3011f93516e9d94dd5d9c733a1d08c0af436e127ca4824f3b746374",
+    "bytes": 36880,
+    "contentType": "image/webp",
+    "width": 561,
+    "height": 900
+  },
+  "/ai-thumbnail-generator/photo-02-mountains-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/253b821b2f6d9a61/ai-thumbnail-generator/photo-02-mountains-cover.webp",
+    "sha256": "253b821b2f6d9a61e9fcc755a8ef47e009fc23ada07b54783b97ea7fea1839b2",
+    "bytes": 143038,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-02-mountains-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/d9b003d6b362e845/ai-thumbnail-generator/photo-02-mountains-source.webp",
+    "sha256": "d9b003d6b362e8459a3abd367e93a4f4745458c51f32c415508d75b6e2d03747",
+    "bytes": 35744,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 600
+  },
+  "/ai-thumbnail-generator/photo-02-ocean-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/2301f2f737668da0/ai-thumbnail-generator/photo-02-ocean-cover.webp",
+    "sha256": "2301f2f737668da0cebede0100230a211009842682df4420ef560a802d0ed209",
+    "bytes": 46354,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-02-ocean-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/7a94b6b1eee0f36e/ai-thumbnail-generator/photo-02-ocean-source.webp",
+    "sha256": "7a94b6b1eee0f36eb26102ddb91bdbb3eae614e2372381c84e0cf6a9b7bfd2c1",
+    "bytes": 17040,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 600
+  },
+  "/ai-thumbnail-generator/photo-02-ridge-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/65afa013de8a7ec7/ai-thumbnail-generator/photo-02-ridge-cover.webp",
+    "sha256": "65afa013de8a7ec77e631b5804c8876aec343bd71fd7f4981ba36252ccf7c477",
+    "bytes": 158274,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-02-ridge-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/03ff8b67cff85066/ai-thumbnail-generator/photo-02-ridge-source.webp",
+    "sha256": "03ff8b67cff85066f1f84b9bea7a8a01c2cd5d9eb31d9583c0acea772df2e9db",
+    "bytes": 61326,
+    "contentType": "image/webp",
+    "width": 600,
+    "height": 900
+  },
+  "/ai-thumbnail-generator/photo-03-city-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/cae6abe7e1c017b8/ai-thumbnail-generator/photo-03-city-cover.webp",
+    "sha256": "cae6abe7e1c017b80a8a98c01a21f2756287280609272d43f2a10aae445db799",
+    "bytes": 114634,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-03-city-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/e26add11d3410ffb/ai-thumbnail-generator/photo-03-city-source.webp",
+    "sha256": "e26add11d3410ffbe49cc33ea32156b88d97eb65bcc4def53f5259b684660aa6",
+    "bytes": 61550,
+    "contentType": "image/webp",
+    "width": 719,
+    "height": 900
+  },
+  "/ai-thumbnail-generator/photo-03-cycling-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f07dca8ea2bfca7c/ai-thumbnail-generator/photo-03-cycling-cover.webp",
+    "sha256": "f07dca8ea2bfca7c4a6f0f625a3b0e27bdaf22bd1582ce8a77693b3917b481ab",
+    "bytes": 83934,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-03-cycling-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/1840c993ebd7e3f2/ai-thumbnail-generator/photo-03-cycling-source.webp",
+    "sha256": "1840c993ebd7e3f24f5396d3ff73745987c9316b199dbdef76bd3ec35aacf846",
+    "bytes": 37454,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 600
+  },
+  "/ai-thumbnail-generator/photo-03-portrait-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/d263e5bf6bc6d1cd/ai-thumbnail-generator/photo-03-portrait-cover.webp",
+    "sha256": "d263e5bf6bc6d1cdec75e31d6e8de9fbffcaf12d2fff7d5a1e4ed14c9fa2da43",
+    "bytes": 45498,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-03-portrait-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/87d980cec2044ff0/ai-thumbnail-generator/photo-03-portrait-source.webp",
+    "sha256": "87d980cec2044ff0434fa3e50ed4bcf4ed164112e430c282cc206a5fb6bd7e24",
+    "bytes": 17216,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 900
+  },
+  "/ai-thumbnail-generator/photo-04-cafe-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b77ca5ae255bf9b8/ai-thumbnail-generator/photo-04-cafe-cover.webp",
+    "sha256": "b77ca5ae255bf9b8a26184338b16dd40d76715c707e4e1a12c21ee0a72e64ca8",
+    "bytes": 73048,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-04-cafe-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/eb291ec1b1472ef7/ai-thumbnail-generator/photo-04-cafe-source.webp",
+    "sha256": "eb291ec1b1472ef735b361d14452e224a3cdb587b7db956aabc15e8ccbd6d369",
+    "bytes": 26020,
+    "contentType": "image/webp",
+    "width": 611,
+    "height": 900
+  },
+  "/ai-thumbnail-generator/photo-04-conversation-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/078c654710568c38/ai-thumbnail-generator/photo-04-conversation-cover.webp",
+    "sha256": "078c654710568c388fcaadefefd813bfe43062040e1e4fb779c7e9f6a2b3164f",
+    "bytes": 104058,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-04-conversation-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f95729cb28c9e44e/ai-thumbnail-generator/photo-04-conversation-source.webp",
+    "sha256": "f95729cb28c9e44e6c4378bf2efb78144b5ff11192f6074827529486bb24544d",
+    "bytes": 42966,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 600
+  },
+  "/ai-thumbnail-generator/photo-04-reading-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/d251b901aa9c67b8/ai-thumbnail-generator/photo-04-reading-cover.webp",
+    "sha256": "d251b901aa9c67b897ca850b7cb12bd29fb012cfd8d1eec49cdc3720ace366fd",
+    "bytes": 86058,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-04-reading-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/fb72e1d04397de2a/ai-thumbnail-generator/photo-04-reading-source.webp",
+    "sha256": "fb72e1d04397de2ade5ad818a3f4f7f68ca862b40c8d817582c08289454daa73",
+    "bytes": 18676,
+    "contentType": "image/webp",
+    "width": 600,
+    "height": 900
+  },
+  "/ai-thumbnail-generator/photo-05-camera-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/56ff22a91c8e0280/ai-thumbnail-generator/photo-05-camera-cover.webp",
+    "sha256": "56ff22a91c8e02804d88a2c96b2959369695ba417ebff11d62f2e69b753c7ef3",
+    "bytes": 47660,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-05-camera-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/0d50557253649467/ai-thumbnail-generator/photo-05-camera-source.webp",
+    "sha256": "0d505572536494675abb2ed6c5c9e09faa487ceb229636a515ca0aec9debb380",
+    "bytes": 8464,
+    "contentType": "image/webp",
+    "width": 599,
+    "height": 900
+  },
+  "/ai-thumbnail-generator/photo-05-man-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b0040923d987486c/ai-thumbnail-generator/photo-05-man-cover.webp",
+    "sha256": "b0040923d987486cf2b099aa2d8100791da326d97b46c5dbca4168c0c36d494c",
+    "bytes": 131238,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-05-man-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/9da9dfc87486b2a9/ai-thumbnail-generator/photo-05-man-source.webp",
+    "sha256": "9da9dfc87486b2a996d7e2792521ba2b76de65c53f864056ccc30ea1304b0dff",
+    "bytes": 41650,
+    "contentType": "image/webp",
+    "width": 600,
+    "height": 900
+  },
+  "/ai-thumbnail-generator/photo-05-woman-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b263204e75b89dfb/ai-thumbnail-generator/photo-05-woman-cover.webp",
+    "sha256": "b263204e75b89dfb5b500658683e9c8f2a6877d4c27b3762a0cbd2efa8c51c32",
+    "bytes": 71662,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-05-woman-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/878fdbc27b5b6894/ai-thumbnail-generator/photo-05-woman-source.webp",
+    "sha256": "878fdbc27b5b6894352ee2dd840cc50906fc4d924fa5b301029f8d8112ae086f",
+    "bytes": 18228,
+    "contentType": "image/webp",
+    "width": 715,
+    "height": 900
+  },
+  "/ai-thumbnail-generator/photo-06-coast-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/e196b42f6ef9b377/ai-thumbnail-generator/photo-06-coast-cover.webp",
+    "sha256": "e196b42f6ef9b377c23090f00d49ec1df83741b0f056def734bbaceb6bf5d738",
+    "bytes": 136074,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-06-coast-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/13ffd2b67706e0a2/ai-thumbnail-generator/photo-06-coast-source.webp",
+    "sha256": "13ffd2b67706e0a2a1dfa1c914502a907350ffe68a198fb2bd2e92d02a8d6e0f",
+    "bytes": 35718,
+    "contentType": "image/webp",
+    "width": 506,
+    "height": 900
+  },
+  "/ai-thumbnail-generator/photo-06-lake-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/1cfd4a946dc40f15/ai-thumbnail-generator/photo-06-lake-cover.webp",
+    "sha256": "1cfd4a946dc40f1564046fed9386d583e99fc6c873697c0b53f48579f9e9a2eb",
+    "bytes": 160532,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 1200
+  },
+  "/ai-thumbnail-generator/photo-06-lake-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/1d62fd9de6b72e2e/ai-thumbnail-generator/photo-06-lake-source.webp",
+    "sha256": "1d62fd9de6b72e2e2ca188a535069ec2c63417e6c318f5dba6b0a31b2571e616",
+    "bytes": 101298,
+    "contentType": "image/webp",
+    "width": 600,
+    "height": 900
+  },
+  "/ai-thumbnail-generator/photo-06-mist-cover.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ac75661a55d6a1f0/ai-thumbnail-generator/photo-06-mist-cover.webp",
+    "sha256": "ac75661a55d6a1f02c9c29e5472254aaa02581e5dd27d603af81b6bab21fa262",
+    "bytes": 66648,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-06-mist-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/169155098f69a285/ai-thumbnail-generator/photo-06-mist-source.webp",
+    "sha256": "169155098f69a28509abe35b5b7a0c4f028fbd0c3613df73dc969403fd2da020",
+    "bytes": 20072,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 579
+  },
+  "/ai-thumbnail-generator/photo-01-cat-cover-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/0e11a59c1a0c2b7d/ai-thumbnail-generator/photo-01-cat-cover-en.webp",
+    "sha256": "0e11a59c1a0c2b7d6ae05a81d92be43b4acadc199e7b1c6ca108b985d10e9f57",
+    "bytes": 123980,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-01-cat-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/9e670d664204ce3b/ai-thumbnail-generator/photo-01-cat-cover-ja.webp",
+    "sha256": "9e670d664204ce3bb6fe0946edcc8eef9dd46caba9ac5ea28c6c937aef1047f0",
+    "bytes": 123540,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-01-cat-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/9f44f217b7a0198d/ai-thumbnail-generator/photo-01-cat-cover-ko.webp",
+    "sha256": "9f44f217b7a0198d41496eb1260246e8a352d215542e26c89a361bb92add3e16",
+    "bytes": 123590,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-01-coffee-cover-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/111ccc98f3346ee2/ai-thumbnail-generator/photo-01-coffee-cover-en.webp",
+    "sha256": "111ccc98f3346ee24b1f1c0d506578ed71cac57d42713889d4f5d6881fe48d1b",
+    "bytes": 76684,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-01-coffee-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/2ab6d93ba0cf9e00/ai-thumbnail-generator/photo-01-coffee-cover-ja.webp",
+    "sha256": "2ab6d93ba0cf9e007c50fdc4aef48e55b4d38f51997b06d70b1ff133d425cdf3",
+    "bytes": 71346,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-01-coffee-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/e6b181bf768e83d5/ai-thumbnail-generator/photo-01-coffee-cover-ko.webp",
+    "sha256": "e6b181bf768e83d57590c9fd4e18defced5e21475a2ddefbe359ccd69c4cd237",
+    "bytes": 76650,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-01-dog-cover-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b8183b929f2ac047/ai-thumbnail-generator/photo-01-dog-cover-en.webp",
+    "sha256": "b8183b929f2ac04731a240d7b0d5ce2a8ac12adf8900de09a299505dd80a43fb",
+    "bytes": 70998,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-01-dog-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5f0bc4a0393ce747/ai-thumbnail-generator/photo-01-dog-cover-ja.webp",
+    "sha256": "5f0bc4a0393ce7473b3e40c6cd44d3b983efedf41232e73a4dfaca47e5b8803e",
+    "bytes": 68136,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-01-dog-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/cef5b78512ff989c/ai-thumbnail-generator/photo-01-dog-cover-ko.webp",
+    "sha256": "cef5b78512ff989c6ff48a160b559071443fedd8543ce70de97ba34839470a0e",
+    "bytes": 69788,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-02-mountains-cover-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/6bd1fed34b5aef06/ai-thumbnail-generator/photo-02-mountains-cover-en.webp",
+    "sha256": "6bd1fed34b5aef068e6543f440fed61cc954accc7ff4b7c912abddf45039a580",
+    "bytes": 137342,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-02-mountains-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/05077ceb20e715b2/ai-thumbnail-generator/photo-02-mountains-cover-ja.webp",
+    "sha256": "05077ceb20e715b294746e19aa489dd41bbfd00103a7d6f13d413ff0e943241a",
+    "bytes": 121530,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-02-mountains-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/675c9d7367fbf4d8/ai-thumbnail-generator/photo-02-mountains-cover-ko.webp",
+    "sha256": "675c9d7367fbf4d8b4889c99b26216b105d0756b7ebdcb3a5d8043fc236d050c",
+    "bytes": 119922,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-02-ocean-cover-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/d98790210b965579/ai-thumbnail-generator/photo-02-ocean-cover-en.webp",
+    "sha256": "d98790210b96557984b57dd7ded31cd09e5e306073a6568ce40d3f23c9d6bed8",
+    "bytes": 45406,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-02-ocean-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/a140407ec066001c/ai-thumbnail-generator/photo-02-ocean-cover-ja.webp",
+    "sha256": "a140407ec066001caeac1673bee1e5fa33b3ca03836172c476144f8724c48894",
+    "bytes": 46430,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-02-ocean-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ff8b2c38b6a8b17f/ai-thumbnail-generator/photo-02-ocean-cover-ko.webp",
+    "sha256": "ff8b2c38b6a8b17fd5f5985894feac809ad7e23cef831c6a6a8f503f5d731980",
+    "bytes": 44868,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-02-ridge-cover-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/e2ef6fe40c92d81b/ai-thumbnail-generator/photo-02-ridge-cover-en.webp",
+    "sha256": "e2ef6fe40c92d81b5e79539d6f69cd3b37d3f4c794b955e2de74d2044992d255",
+    "bytes": 142030,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-02-ridge-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/882e87d4537c4fc7/ai-thumbnail-generator/photo-02-ridge-cover-ja.webp",
+    "sha256": "882e87d4537c4fc7f86b1045ad50a560a2aa30eaef00814500cc2e5c6e91b90f",
+    "bytes": 130204,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-02-ridge-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b88eec8b5117d3dc/ai-thumbnail-generator/photo-02-ridge-cover-ko.webp",
+    "sha256": "b88eec8b5117d3dcf42aa980d0a522eb1cf23cf4e03dfcf6419d8d2ed1453ddf",
+    "bytes": 140502,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-03-city-cover-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/570fc3e54cb6e7ab/ai-thumbnail-generator/photo-03-city-cover-en.webp",
+    "sha256": "570fc3e54cb6e7ab6dd4eedc3b0f1a29cbd71dc94217e5905eef0e1c5fdefb46",
+    "bytes": 98564,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-03-city-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/2f1fd0d6829ce841/ai-thumbnail-generator/photo-03-city-cover-ja.webp",
+    "sha256": "2f1fd0d6829ce84159fdc49fa55736136174be94b095dc7e4a5b160d2b79946c",
+    "bytes": 100572,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-03-city-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/1513a2020bab46fc/ai-thumbnail-generator/photo-03-city-cover-ko.webp",
+    "sha256": "1513a2020bab46fcdf857b231f55a91575941fb3b2218c771604264346bfd19c",
+    "bytes": 100340,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-03-cycling-cover-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/154b1e4c5e843507/ai-thumbnail-generator/photo-03-cycling-cover-en.webp",
+    "sha256": "154b1e4c5e8435078379df701ce9a289d863614b73ed0d967110f8be4796da8a",
+    "bytes": 78284,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-03-cycling-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/6a50fbe2bb5ca7cd/ai-thumbnail-generator/photo-03-cycling-cover-ja.webp",
+    "sha256": "6a50fbe2bb5ca7cdb16ccfaf0b9d0efc353cbf3d85b4428ebab3e2e1b9ee9518",
+    "bytes": 79496,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-03-cycling-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/fd78b4a0d5dab832/ai-thumbnail-generator/photo-03-cycling-cover-ko.webp",
+    "sha256": "fd78b4a0d5dab832bc984d5c609e647e30b76c08f354a843e109f298ba9a9bb8",
+    "bytes": 80560,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-03-portrait-cover-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b1fba6b839ad3943/ai-thumbnail-generator/photo-03-portrait-cover-en.webp",
+    "sha256": "b1fba6b839ad3943ba6c0be9295fa131f8a82348591d1049b650d81feee14f88",
+    "bytes": 42664,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-03-portrait-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/21f0df728f6981f2/ai-thumbnail-generator/photo-03-portrait-cover-ja.webp",
+    "sha256": "21f0df728f6981f23e3b4cc62389adfa038ef4f18eb16f0cb25ebf8920917e9f",
+    "bytes": 46568,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-03-portrait-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/196c319cb251ff68/ai-thumbnail-generator/photo-03-portrait-cover-ko.webp",
+    "sha256": "196c319cb251ff682a2f289f5438c6c0fb8d1c59bfd78390b7312bf026d6b9ee",
+    "bytes": 43236,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-04-cafe-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f314f31203c18644/ai-thumbnail-generator/photo-04-cafe-cover-ja.webp",
+    "sha256": "f314f31203c18644e78336c056d97d13bfe1c414badb92b6abc9bc406f680c6a",
+    "bytes": 67098,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-04-cafe-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/664cf235ec734d73/ai-thumbnail-generator/photo-04-cafe-cover-ko.webp",
+    "sha256": "664cf235ec734d73ba36cc46d042092bb1e65cab501439b3d15231404c4a797e",
+    "bytes": 62714,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-04-cafe-cover-zh-CN.webp": {
+    "url": "https://img.berryon.art/marketing/seo/bc37751b0ac14300/ai-thumbnail-generator/photo-04-cafe-cover-zh-CN.webp",
+    "sha256": "bc37751b0ac1430093c504b8e479329996906aa7fea1aee785fc510eb58e3328",
+    "bytes": 71352,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-04-conversation-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/91ab9924341686b2/ai-thumbnail-generator/photo-04-conversation-cover-ja.webp",
+    "sha256": "91ab9924341686b2a71e21baa1dedc6b4ff48837075e7ce9e18b3d2c07a14448",
+    "bytes": 99876,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-04-conversation-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/99f613ae92be69b7/ai-thumbnail-generator/photo-04-conversation-cover-ko.webp",
+    "sha256": "99f613ae92be69b77e078ebcfcbb8afce630664ceec2d464b117f0ff359c36e0",
+    "bytes": 100090,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-04-conversation-cover-zh-CN.webp": {
+    "url": "https://img.berryon.art/marketing/seo/e1b07ed9e67285e8/ai-thumbnail-generator/photo-04-conversation-cover-zh-CN.webp",
+    "sha256": "e1b07ed9e67285e88ef46751e87ef9157bb8e176a3f45bf0f7cbc951410c6d42",
+    "bytes": 110310,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-04-reading-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b18dc60b0119527e/ai-thumbnail-generator/photo-04-reading-cover-ja.webp",
+    "sha256": "b18dc60b0119527eed7ea56f5d292c3f59c2f5645d5150121c2bcf1bf2a52295",
+    "bytes": 77282,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-04-reading-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f3119e0922537460/ai-thumbnail-generator/photo-04-reading-cover-ko.webp",
+    "sha256": "f3119e0922537460f17f0db111814a451edbe3ab25a060e1a77d94e9dac7a67f",
+    "bytes": 81556,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-04-reading-cover-zh-CN.webp": {
+    "url": "https://img.berryon.art/marketing/seo/c3016d0cc1fd5130/ai-thumbnail-generator/photo-04-reading-cover-zh-CN.webp",
+    "sha256": "c3016d0cc1fd513008a13b91f360f715fcf2a03980997c838e99fc52813c22a7",
+    "bytes": 81726,
+    "contentType": "image/webp",
+    "width": 1672,
+    "height": 941
+  },
+  "/ai-thumbnail-generator/photo-05-camera-cover-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/4330cd43a84b7822/ai-thumbnail-generator/photo-05-camera-cover-en.webp",
+    "sha256": "4330cd43a84b7822e161432c0c8a01bdb628a0ef5d125ccee969bd5b4f99a938",
+    "bytes": 45614,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-05-camera-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/61406773dbf3469d/ai-thumbnail-generator/photo-05-camera-cover-ja.webp",
+    "sha256": "61406773dbf3469d53db3d4221fbe56e4c013d08db15602a5d545572ef2dd237",
+    "bytes": 46924,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-05-camera-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b7ab40cc84b0cd50/ai-thumbnail-generator/photo-05-camera-cover-ko.webp",
+    "sha256": "b7ab40cc84b0cd5088be542fa70c78cda56be87d8a62c5da96f1ed62af9d0f83",
+    "bytes": 46366,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-05-man-cover-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/fd4b11db2f9b72eb/ai-thumbnail-generator/photo-05-man-cover-en.webp",
+    "sha256": "fd4b11db2f9b72ebf9ea7e5dd34f71bf8e4bfcf49a2fc0161d134ccc0cbf1620",
+    "bytes": 130310,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-05-man-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/d9553698c13d5a1e/ai-thumbnail-generator/photo-05-man-cover-ja.webp",
+    "sha256": "d9553698c13d5a1ead9d9781d52491cc3da7b89668567786d7756793f6925a20",
+    "bytes": 124314,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-05-man-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/a55000678f47f010/ai-thumbnail-generator/photo-05-man-cover-ko.webp",
+    "sha256": "a55000678f47f010be02de7b050883c9f0ce1dd50aa98f0c79f07c4fd7718dca",
+    "bytes": 113128,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-05-woman-cover-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/d050a983ede68bdc/ai-thumbnail-generator/photo-05-woman-cover-en.webp",
+    "sha256": "d050a983ede68bdc19e8f2e0faf72602c412dcb0be84d6bd612069fac331e9b7",
+    "bytes": 68150,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-05-woman-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/1e414f9f24a4610f/ai-thumbnail-generator/photo-05-woman-cover-ja.webp",
+    "sha256": "1e414f9f24a4610f0fa85cbefde9849d3ddbc46a173b67f7c207167155cb4b09",
+    "bytes": 76246,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-05-woman-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/eddd8e70aefd5584/ai-thumbnail-generator/photo-05-woman-cover-ko.webp",
+    "sha256": "eddd8e70aefd558459e09c0964e22d9ce4e53faa8d76946ffb0ffff81f5c787f",
+    "bytes": 65784,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-06-coast-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/7b1c5dfc2bdd3783/ai-thumbnail-generator/photo-06-coast-cover-ja.webp",
+    "sha256": "7b1c5dfc2bdd3783b26ed231b359045370cdf507ff542f4455fe80c4d71b8556",
+    "bytes": 126592,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-06-coast-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/fd92f9e06dd4b9a6/ai-thumbnail-generator/photo-06-coast-cover-ko.webp",
+    "sha256": "fd92f9e06dd4b9a6e339f428d73475416a79131111a73490b95a08b9f08babfc",
+    "bytes": 114414,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-06-coast-cover-zh-CN.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ee0d9c49c00d0966/ai-thumbnail-generator/photo-06-coast-cover-zh-CN.webp",
+    "sha256": "ee0d9c49c00d096693336c10f7ae3b431a9e846df1fdf486827cb3848edc93d6",
+    "bytes": 109810,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-06-lake-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f97dab9e599f9277/ai-thumbnail-generator/photo-06-lake-cover-ja.webp",
+    "sha256": "f97dab9e599f9277f25e65e6fa731efa1f21011765e24eff7238eaa1b99a0855",
+    "bytes": 170268,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 1200
+  },
+  "/ai-thumbnail-generator/photo-06-lake-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/4b3bf0986d6232c1/ai-thumbnail-generator/photo-06-lake-cover-ko.webp",
+    "sha256": "4b3bf0986d6232c1ec1bc2826159119b02df24150d135382c5f95a82de740dde",
+    "bytes": 195580,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-06-lake-cover-zh-CN.webp": {
+    "url": "https://img.berryon.art/marketing/seo/0d7eb099f032e086/ai-thumbnail-generator/photo-06-lake-cover-zh-CN.webp",
+    "sha256": "0d7eb099f032e086c85562a17e5cff62ac2b425a32d15dce745f446e38da8501",
+    "bytes": 171310,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 1200
+  },
+  "/ai-thumbnail-generator/photo-06-mist-cover-ja.webp": {
+    "url": "https://img.berryon.art/marketing/seo/07b5aa4caac43e92/ai-thumbnail-generator/photo-06-mist-cover-ja.webp",
+    "sha256": "07b5aa4caac43e928131d7aa3a5b99624ad65f164d0fcc64cc7da0719bdbb547",
+    "bytes": 65854,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-06-mist-cover-ko.webp": {
+    "url": "https://img.berryon.art/marketing/seo/6a809a98afddcfe7/ai-thumbnail-generator/photo-06-mist-cover-ko.webp",
+    "sha256": "6a809a98afddcfe70e9f28e23ebeee8b188e8bcb3f1470f7a2c65ef8c11ca15e",
+    "bytes": 61286,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
+  },
+  "/ai-thumbnail-generator/photo-06-mist-cover-zh-CN.webp": {
+    "url": "https://img.berryon.art/marketing/seo/46fa5b21004e34d3/ai-thumbnail-generator/photo-06-mist-cover-zh-CN.webp",
+    "sha256": "46fa5b21004e34d302f8d39c4c0e6876c004754379fbf381adc37cc7f35b804c",
+    "bytes": 65226,
+    "contentType": "image/webp",
+    "width": 1086,
+    "height": 1448
   }
 }
