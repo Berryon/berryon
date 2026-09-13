@@ -168,7 +168,7 @@ export function PublicHeader({
   }, [location.hash, location.search, pathname]);
 
   return (
-    <header className="marketing-header sticky top-0 z-30 border-b border-foreground/6 bg-background">
+    <header className="marketing-header sticky top-0 z-30 border-b border-foreground/6 bg-background/90 backdrop-blur-md">
       <Gpt25LaunchBar locale={activeLocale} />
       <nav className="mx-auto flex h-[60px] w-full max-w-352 items-center justify-between gap-2 px-4 md:px-6">
         <Link
