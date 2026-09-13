@@ -27,11 +27,8 @@ test("signed-out project actions on home route through login", () => {
   assert.match(homeContentSource, /navigate\(ROUTES\.LOGIN, \{ state: \{ from: location \} \}\)/);
 });
 
-test("signed-out home does not render recent projects before community work", () => {
-  assert.match(
-    homeContentSource,
-    /const shouldShowRecentProjects = isAuthenticated && recentProjects\.length > 0;/,
-  );
+test("recent projects are auth-gated without hiding the signed-in empty state", () => {
+  assert.match(homeContentSource, /const shouldShowRecentProjects = isAuthenticated;/);
   assert.match(
     homeContentSource,
     /shouldShowRecentProjects && (?:\(\s*)?<RecentProjectsSection\s+recentProjects=\{recentProjects\}/,
