@@ -107,17 +107,14 @@ export function MediaPlaceholder({
           }}
         >
           {status === "draft" ? (
-            <div
-              style={{
-                width: "52px",
-                height: "52px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: "rgba(255,255,255,0.9)",
-              }}
-            >
+            <div className="flex flex-col items-center gap-2 text-center text-foreground">
               <Icon size={28} weight="regular" />
+              <div className="text-sm font-medium">
+                {t(isVideo ? "rail.copy.videoDraft" : "rail.copy.imageDraft")}
+              </div>
+              <div className="max-w-56 text-xs leading-5 text-muted-foreground">
+                {t(isVideo ? "rail.copy.videoNext" : "rail.copy.imageNext")}
+              </div>
             </div>
           ) : null}
         </div>

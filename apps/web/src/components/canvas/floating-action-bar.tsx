@@ -393,7 +393,7 @@ export function FloatingActionBar({
   return (
     <div
       ref={barRef}
-      className="pointer-events-auto fixed z-50"
+      className="pointer-events-auto fixed z-50 max-md:top-auto! max-md:bottom-36"
       style={{
         left: getViewportBoundedFloatingBarCenterX(
           screenPosition.centerX,
@@ -468,10 +468,11 @@ export function FloatingActionBar({
         isRemixMode={isRemixMode}
         remixReferenceCount={inheritedRefImages.length}
         onExitRemix={remixSession.exit}
-        promptFocusRequestKey={getCanvasRemixPromptFocusKey(
-          isRemixMode,
-          remixSession.focusRequestKey,
-        )}
+        promptFocusRequestKey={
+          selection.type === "single-placeholder" && selection.meta?.source === "draft"
+            ? selection.shapeId
+            : getCanvasRemixPromptFocusKey(isRemixMode, remixSession.focusRequestKey)
+        }
       />
     </div>
   );

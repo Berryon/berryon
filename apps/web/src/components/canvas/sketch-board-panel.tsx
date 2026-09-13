@@ -211,9 +211,9 @@ export function SketchBoardPanel({
             ).map(({ id, Icon }) => (
               <Button
                 key={id}
-                size="icon"
+                size={!editing && id === "draw" ? "sm" : "icon"}
                 variant={tool === id ? "secondary" : "ghost"}
-                aria-label={t(`sketchBoard.${id}`)}
+                aria-label={t(!editing && id === "draw" ? "sketchBoard.edit" : `sketchBoard.${id}`)}
                 title={t(`sketchBoard.${id}`)}
                 onClick={() => {
                   if (!editing && id !== "select") startEditing(board.id, id);
@@ -224,6 +224,7 @@ export function SketchBoardPanel({
                 }}
               >
                 <Icon />
+                {!editing && id === "draw" && t("sketchBoard.edit")}
               </Button>
             ))}
             <Popover>

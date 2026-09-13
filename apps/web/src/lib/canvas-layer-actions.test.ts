@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { Editor, TLShape, TLShapeId } from "tldraw";
 import {
+  activateCanvasTextTool,
   canMoveLayers,
   editableSiblings,
   moveLayers,
@@ -170,4 +171,15 @@ test("cross-group insertion retains relative order and one undo boundary; visibi
   assert.equal(records.get(id("a"))!.opacity, 0);
   toggleLayerHidden(editor, id("a"));
   assert.equal(records.get(id("a"))!.opacity, 0.4);
+});
+
+test("activating text from a menu focuses the canvas for keyboard cancellation", () => {
+  const calls: string[] = [];
+  const editor = {
+    getOnlySelectedShape: () => undefined,
+    setCurrentTool: (tool: string) => calls.push(tool),
+    getContainer: () => ({ focus: () => calls.push("focus") }),
+  } as unknown as Editor;
+  activateCanvasTextTool(editor);
+  assert.deepEqual(calls, ["text", "focus"]);
 });

@@ -10,7 +10,7 @@ interface PromptEditorProps {
   onSubmit: () => void;
   placeholder: string;
   mentionItems: MentionItem[];
-  focusRequestKey?: number;
+  focusRequestKey?: number | string;
 }
 
 /**

@@ -263,4 +263,5 @@ export function activateCanvasTextTool(editor: Editor) {
     editor.setFocusedGroup(parent?.type === "group" ? parent.id : null);
   }
   editor.setCurrentTool("text");
+  editor.getContainer().focus();
 }

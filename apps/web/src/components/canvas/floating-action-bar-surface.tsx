@@ -89,7 +89,7 @@ interface FloatingActionBarSurfaceProps {
   isRemixMode: boolean;
   remixReferenceCount: number;
   onExitRemix: () => void;
-  promptFocusRequestKey?: number;
+  promptFocusRequestKey?: number | string;
 }
 
 export function FloatingActionBarSurface({
@@ -262,7 +262,7 @@ export function FloatingActionBarSurface({
       </div>
 
       {/* Controls row */}
-      <div className="relative flex items-center justify-between whitespace-nowrap px-3 py-1.5">
+      <div className="relative flex items-center justify-between whitespace-nowrap px-3 py-1.5 max-md:flex-wrap max-md:gap-1">
         <div className="flex items-center gap-2">
           {isRemixMode ? (
             <span className="px-2.5 text-xs font-medium text-muted-foreground">
@@ -321,13 +321,13 @@ export function FloatingActionBarSurface({
           {editMode !== "inpaint" && !isRemixMode && <MoodboardPicker projectId={projectId} />}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-md:w-full max-md:justify-between">
           {isInpainting && (
             <p className="text-xs text-muted-foreground">{t("actionBar.inpainting")}</p>
           )}
           {editMode !== "inpaint" && !isRemixMode && (
             <ModelSelect
-              className="justify-between border-transparent bg-muted/70"
+              className="justify-between border-transparent bg-muted/70 max-md:max-w-[calc(100vw-200px)]"
               mediaMode={mediaMode}
               onMediaModeChange={setMediaMode}
               currentModel={currentModel}
