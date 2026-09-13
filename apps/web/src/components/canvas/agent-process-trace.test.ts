@@ -20,7 +20,7 @@ test("skill loading, reading and searching do not appear as editing", () => {
   )!;
   assert.deepEqual(
     trace.steps.map((step) => step.kind),
-    ["skill", "skill", "search", "edit", "observe", "generate"],
+    ["skill", "skill", "skill", "edit", "observe", "generate"],
   );
 });
 

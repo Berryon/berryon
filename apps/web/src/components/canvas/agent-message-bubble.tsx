@@ -5,7 +5,7 @@ import {
   CopyIcon,
   DownloadSimpleIcon,
   ImageIcon,
-  SparkleIcon,
+  PuzzlePieceIcon,
   VideoCameraIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
@@ -350,7 +350,7 @@ export function MessageBubble({
                   data-agent-message-skill
                   className="mr-1 inline-flex max-w-[190px] items-center gap-1 rounded-[9px] border border-border/80 bg-background/70 px-2 py-1 align-middle text-xs font-medium"
                 >
-                  <SparkleIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
+                  <PuzzlePieceIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
                   <span className="truncate">@{segment.skill.title}</span>
                 </span>
               );
@@ -488,7 +488,7 @@ export function MessageBubble({
               data-agent-message-skill
               className="inline-flex max-w-[190px] items-center gap-1 rounded-[9px] border border-border/80 bg-background/70 px-2 py-1 text-xs font-medium"
             >
-              <SparkleIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
+              <PuzzlePieceIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
               <span className="truncate">@{seg.skill.title}</span>
             </span>
           );

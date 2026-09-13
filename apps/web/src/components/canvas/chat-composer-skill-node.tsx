@@ -1,4 +1,4 @@
-import { SparkleIcon, XIcon } from "@phosphor-icons/react";
+import { PuzzlePieceIcon, XIcon } from "@phosphor-icons/react";
 import { mergeAttributes, Node as TiptapNode } from "@tiptap/core";
 import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
@@ -18,7 +18,7 @@ function ComposerSkillNodeView({ node, deleteNode }: NodeViewProps) {
       data-composer-skill={attrs.skillId}
       className="group relative inline-flex h-7 max-w-[190px] select-none items-center gap-1 rounded-[9px] border border-border/80 bg-background/90 px-2 align-middle text-sm text-foreground"
     >
-      <SparkleIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+      <PuzzlePieceIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       <span className="truncate font-medium">@{attrs.title}</span>
       <button
         type="button"

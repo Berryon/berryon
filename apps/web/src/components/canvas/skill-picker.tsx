@@ -1,4 +1,4 @@
-import { CaretDownIcon, SparkleIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, PuzzlePieceIcon } from "@phosphor-icons/react";
 import type { AgentSkillMetadata } from "@repo/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,7 +38,7 @@ export function SkillPicker({
           aria-label={t("chat.skills.title")}
           className="h-8 gap-1.5 rounded-lg px-2 text-xs text-muted-foreground"
         >
-          <SparkleIcon className="h-3.5 w-3.5" />
+          <PuzzlePieceIcon className="h-3.5 w-3.5" />
           {t("chat.skills.title")}
           <CaretDownIcon className="h-3 w-3" />
         </Button>

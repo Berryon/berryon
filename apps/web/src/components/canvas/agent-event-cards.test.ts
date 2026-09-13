@@ -6,13 +6,35 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { canvas as canvasEn } from "../../locales/en/canvas";
-import { AgentEventCards } from "./agent-event-cards";
+import { canvas as canvasZh } from "../../locales/zh-CN/canvas";
+import { AgentEventCards, getToolLabel } from "./agent-event-cards";
 import { getAgentEventDisplayItems } from "./agent-event-display";
 
 const baseEvent = {
   runId: "run-1",
   createdAt: "2026-05-29T10:00:00.000Z",
 };
+
+test("native skill tools have distinct localized action labels", async () => {
+  const i18n = createInstance();
+  await i18n.init({
+    lng: "en",
+    defaultNS: "canvas",
+    resources: { en: { canvas: canvasEn }, "zh-CN": { canvas: canvasZh } },
+  });
+  for (const [language, labels] of [
+    ["en", ["Load skill", "Read skill file", "Search skill content"]],
+    ["zh-CN", ["加载技能", "读取技能文件", "搜索技能内容"]],
+  ] as const) {
+    await i18n.changeLanguage(language);
+    assert.deepEqual(
+      ["skill", "skill_read", "skill_search"].map((name) =>
+        getToolLabel(name, undefined, (key, options) => i18n.t(key, options)),
+      ),
+      [...labels],
+    );
+  }
+});
 
 async function renderAgentEvents(events: AgentEvent[]): Promise<string> {
   const i18n = createInstance();

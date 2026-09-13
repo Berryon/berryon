@@ -89,6 +89,9 @@ export const canvas = {
       "ai-woodcut-generator": "Woodcut Print",
     },
     tools: {
+      loadSkill: "Load skill",
+      readSkillFile: "Read skill file",
+      searchSkills: "Search skill content",
       generateImage: "Image generation",
       generateVideo: "Video generation",
       createCharacter: "Character creation",

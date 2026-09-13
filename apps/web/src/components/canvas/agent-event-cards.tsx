@@ -53,6 +53,9 @@ function EventCard({
 }
 
 const TOOL_NAME_LABEL_KEYS: Record<string, string> = {
+  skill: "agent.tools.loadSkill",
+  skill_read: "agent.tools.readSkillFile",
+  skill_search: "agent.tools.searchSkills",
   generate_image: "agent.tools.generateImage",
   generate_video: "agent.tools.generateVideo",
   create_character: "agent.tools.createCharacter",

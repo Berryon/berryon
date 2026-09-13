@@ -1,11 +1,10 @@
 import {
-  BookOpenIcon,
   BrainIcon,
   CircleIcon,
   EyeIcon,
   ImageSquareIcon,
-  MagnifyingGlassIcon,
   PencilSimpleIcon,
+  PuzzlePieceIcon,
   SparkleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
@@ -27,7 +26,7 @@ export type AgentProcessStep = {
   description?: string;
   duration?: string;
   status: "complete" | "active" | "pending" | "error";
-  kind: "observe" | "edit" | "generate" | "respond" | "skill" | "search";
+  kind: "observe" | "edit" | "generate" | "respond" | "skill";
 };
 
 export type AgentProcessTraceModel = {
@@ -43,8 +42,7 @@ const stepIcons = {
   edit: PencilSimpleIcon,
   generate: ImageSquareIcon,
   respond: SparkleIcon,
-  skill: BookOpenIcon,
-  search: MagnifyingGlassIcon,
+  skill: PuzzlePieceIcon,
 };
 
 export function buildAgentProcessTrace(
@@ -66,8 +64,7 @@ export function buildAgentProcessTrace(
     let kind: AgentProcessStep["kind"] = "edit";
     if (action.type === "read_canvas" || action.type === "inspect_task") kind = "observe";
     if (action.type === "generate_image" || action.type === "generate_video") kind = "generate";
-    if (action.type === "skill" || action.type === "skill_read") kind = "skill";
-    if (action.type === "skill_search") kind = "search";
+    if (["skill", "skill_read", "skill_search"].includes(action.type)) kind = "skill";
     return {
       id: action.toolCallId ?? String(index),
       title: getToolLabel(action.type, action.labelKey, t),
