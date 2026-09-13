@@ -121,11 +121,8 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
   if (!effect && typeof effectId === "string") {
     effect = sourceSkill?.id === effectId ? sourceSkill : getProductSkillDefinition(effectId);
   }
-  if (
-    effectId !== undefined &&
-    (!effect || effect.id !== effectId || selectedReferences.images.length !== 1)
-  ) {
-    const error = "Choose a valid effect Skill and exactly one source image before generating.";
+  if (effectId !== undefined && (!effect || effect.id !== effectId)) {
+    const error = "Choose a valid effect Skill before generating.";
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,
       text: `[generate_image] Error: ${error}`,
@@ -139,7 +136,10 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
   if (effect) {
     if (!ctx.selectedSkill) await recordAgentSkillUsage(ctx.runId, ctx.userId, effect);
     const refinement = prompt ? `\n\nUser refinements (preserve the effect): ${prompt}` : "";
-    prompt = effect.recipe.prompt + refinement;
+    const inputMode = selectedReferences.images.length
+      ? ""
+      : "Create a new image from the user description, without a reference image. The style recipe below was written for photo transformation: in this text-to-image mode, treat all mentions of an uploaded photo, source, or reference as the scene to create, and apply its visual style constraints. Do not ask for or invent an input image. If no subject is specified, choose one concrete scene that demonstrates the style.\n\n";
+    prompt = inputMode + effect.recipe.prompt + refinement;
   }
   const compiled = compileGenerationContext({
     prompt,
@@ -151,7 +151,12 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
   const model = effect
     ? aiModelSchema.parse(effect.recipe.model)
     : resolveAgentImageModel(tool.input.modelId, ctx.generationOverrides);
-  const aspectRatio = String(tool.input.aspectRatio || effect?.recipe.aspectRatio || "1:1");
+  const effectAspectRatio = effect?.recipe.aspectRatio;
+  const defaultAspectRatio =
+    effectAspectRatio === "auto" && selectedReferences.images.length === 0
+      ? "1:1"
+      : effectAspectRatio;
+  const aspectRatio = String(tool.input.aspectRatio || defaultAspectRatio || "1:1");
   const imageSize = "1K";
   const numberOfImages = Number(tool.input.numberOfImages ?? 1);
   const imageDefaults = resolveAgentImageRequestDefaults(model, aspectRatio, numberOfImages);

@@ -269,10 +269,6 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   };
 
   const handleQuickCreate = async () => {
-    if (selectedSkill && referenceFiles.length === 0) {
-      openReferencePicker();
-      return;
-    }
     await createProjectFromDraft(currentPrompt, generationParams, selectedSkill, referenceFiles);
   };
 
@@ -304,7 +300,6 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         isCreating={isCreatingProject}
         onCreate={handleQuickCreate}
         referenceFiles={referenceFiles}
-        requiresReference={Boolean(selectedSkill)}
         onPickReferenceFile={openReferencePicker}
         onReferenceFilesDrop={acceptReferenceFiles}
         onRemoveReferenceFile={removeReferenceFile}

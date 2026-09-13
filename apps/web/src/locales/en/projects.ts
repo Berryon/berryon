@@ -134,7 +134,8 @@ export const projects = {
       description: "Choose an effect and apply it to your next Agent creation.",
       label: "Select {{title}}",
       remove: "Remove skill",
-      singleReference: "A Skill uses exactly one ready reference image.",
+      optionalReference:
+        "Reference images are optional. Without one, Agent will create a new image in this style from your description.",
     },
     updated: "Updated",
     emptyTitle: "No projects yet",

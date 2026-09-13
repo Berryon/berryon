@@ -123,7 +123,7 @@ export const projects = {
       description: "选择一种效果，应用到下一次 Agent 创作中。",
       label: "选择 {{title}}",
       remove: "移除 Skill",
-      singleReference: "Skill 必须使用恰好一张已完成上传的参考图。",
+      optionalReference: "参考图可选。不上传也能根据文字创作这个风格的新图。",
     },
     updated: "更新于",
     emptyTitle: "还没有项目",

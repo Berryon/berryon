@@ -457,6 +457,11 @@ export function ChatPanelComposer({
             onSubmit={() => void handleSend()}
           />
         </div>
+        {document.skill && document.references.length === 0 && (
+          <p className="px-4 pb-2 text-xs text-muted-foreground" role="status">
+            {t("chat.skills.optionalReference")}
+          </p>
+        )}
         <div className="px-3 pb-1">
           <SkillPicker
             disabled={composerDisabled}

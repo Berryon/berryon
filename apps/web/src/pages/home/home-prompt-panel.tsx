@@ -20,7 +20,6 @@ interface HomePromptPanelProps {
   isCreating: boolean;
   onCreate: () => void;
   referenceFiles: HomePromptReferenceFile[];
-  requiresReference: boolean;
   onPickReferenceFile: () => void;
   onReferenceFilesDrop: (files: File[]) => void;
   onRemoveReferenceFile: (id: string) => void;
@@ -34,7 +33,6 @@ export function HomePromptPanel({
   isCreating,
   onCreate,
   referenceFiles,
-  requiresReference,
   onPickReferenceFile,
   onReferenceFilesDrop,
   onRemoveReferenceFile,
@@ -47,7 +45,7 @@ export function HomePromptPanel({
   const canCreate =
     !isCreating &&
     referenceFiles.every((reference) => reference.status === "ready") &&
-    (selectedSkill ? readyCount === 1 : currentPrompt.trim().length > 0 || readyCount > 0);
+    (Boolean(selectedSkill) || currentPrompt.trim().length > 0 || readyCount > 0);
   const handleDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
     if (!Array.from(event.dataTransfer.items).some((item) => item.type.startsWith("image/")))
       return;
@@ -83,7 +81,6 @@ export function HomePromptPanel({
             <div className="shrink-0 pt-0.5">
               <ReferenceUploadControl
                 referenceFiles={referenceFiles}
-                requiresReference={requiresReference}
                 onPickReferenceFile={onPickReferenceFile}
                 onRemoveReferenceFile={onRemoveReferenceFile}
               />
@@ -128,8 +125,10 @@ export function HomePromptPanel({
               )}
             </button>
           </div>
-          {selectedSkill && readyCount > 1 ? (
-            <p className="mt-2 text-xs text-destructive">{t("home.skills.singleReference")}</p>
+          {selectedSkill && readyCount === 0 ? (
+            <p className="mt-2 text-xs text-muted-foreground" role="status">
+              {t("home.skills.optionalReference")}
+            </p>
           ) : null}
         </div>
         <div className="mx-auto mt-4 flex w-fit max-w-full items-center gap-2 rounded-full border border-border/70 bg-card/65 px-3 py-2 text-xs text-muted-foreground">
@@ -153,12 +152,10 @@ export function HomePromptPanel({
 
 function ReferenceUploadControl({
   referenceFiles,
-  requiresReference,
   onPickReferenceFile,
   onRemoveReferenceFile,
 }: {
   referenceFiles: HomePromptReferenceFile[];
-  requiresReference: boolean;
   onPickReferenceFile: () => void;
   onRemoveReferenceFile: (id: string) => void;
 }) {
@@ -173,9 +170,7 @@ function ReferenceUploadControl({
         status: reference.status,
       }) satisfies RefImage,
   );
-  const label = requiresReference
-    ? t("home.referenceUpload.requiredCta")
-    : t("home.referenceUpload.addCta");
+  const label = t("home.referenceUpload.addCta");
   return (
     <ReferenceImageStack
       refs={refs}

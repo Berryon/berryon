@@ -170,6 +170,11 @@ export const chat = {
     title: "Skill",
     loading: "Loading skills…",
     empty: "No skills available",
+    originalLabel: "Original",
+    resultLabel: "Example result",
+    optionalReference:
+      "Reference images are optional; describe a scene to create a new image in this style.",
+    useSkill: "Use this skill",
     label: "Product Skills",
     logoDesign: "Logo design",
     logoDesignDescription: "Generate logo directions from your brand and references.",

@@ -213,6 +213,23 @@ test("shouldAutoSubmitPendingGenerationDraft submits text-ready home drafts", ()
   );
 });
 
+test("Agent Skill drafts auto-submit with optional references, including a style-only request", () => {
+  for (const prompt of ["A sailboat at sunset", ""]) {
+    for (const referenceImages of [
+      [],
+      ["https://example.com/one.png"],
+      ["https://example.com/one.png", "https://example.com/two.png"],
+    ]) {
+      const draft = createPendingGenerationDraft(prompt, createDefaultGenerationParams(), {
+        referenceImages,
+      });
+      draft.mode = "agent";
+      draft.skill = { skillId: "photo-to-oil-painting", title: "Oil Painting" };
+      assert.equal(shouldAutoSubmitPendingGenerationDraft(draft), true);
+    }
+  }
+});
+
 test("getVideoRequestResolution returns selected resolution for any model that supports it", () => {
   assert.equal(
     getVideoRequestResolution(

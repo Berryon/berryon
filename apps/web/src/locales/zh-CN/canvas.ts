@@ -74,18 +74,39 @@ export const canvas = {
   agent: {
     skills: {
       "photo-to-crayon": "蜡笔画",
+      "photo-to-crayonDescription": "松散的颗粒线条、少量柔和色彩和大片留白，适合轻盈的手账插画。",
       "photo-to-oil-painting": "油画",
+      "photo-to-oil-paintingDescription":
+        "厚重有力的笔触、层层叠加的颜料与明亮光影，呈现有深度的油画质感。",
       "cut-paper-collage-maker": "剪纸拼贴",
+      "cut-paper-collage-makerDescription":
+        "层叠的纸片形状、自然的剪裁边缘与平静色块，构成极简拼贴。",
       "photo-to-illustration": "手绘插画",
+      "photo-to-illustrationDescription": "清晰色块、适度轮廓线与简化细节，呈现亲切的手绘插画感。",
       "photo-to-anime": "动漫电影感",
+      "photo-to-animeDescription":
+        "电影感的动漫配色、富有表现力的线稿与氛围光线，像一帧动画电影画面。",
       "ai-claymation-filter": "手捏黏土",
+      "ai-claymation-filterDescription":
+        "柔软的雕塑形体、手作纹理与温和的定格灯光，营造黏土动画质感。",
       "ai-vintage-poster-maker": "复古海报",
+      "ai-vintage-poster-makerDescription":
+        "温暖旧纸、做旧油墨颗粒、醒目块面与有限配色，呈现复古印刷感。",
       "photo-to-comic": "漫画风格",
+      "photo-to-comicDescription": "粗犷墨线、富有动势的构图与半色调网点，让画面更有漫画冲击力。",
       "clumsy-scribble-generator": "笨拙涂鸦",
+      "clumsy-scribble-generatorDescription":
+        "摇晃的轮廓、不均衡的比例与俏皮瑕疵，刻意画出笨拙感。",
       "ai-risograph-generator": "孔版印刷",
+      "ai-risograph-generatorDescription":
+        "荧光专色、错位叠印与柔和油墨纹理，呈现活泼的孔版印刷感。",
       "ai-cyanotype-generator": "蓝晒印相",
+      "ai-cyanotype-generatorDescription":
+        "高反差剪影、普鲁士蓝色调与摄影般的晕染，呈现蓝晒印相质感。",
       "ai-stipple-generator": "点描画",
+      "ai-stipple-generatorDescription": "用疏密不同的墨点塑造明暗，把画面变成细密的点描作品。",
       "ai-woodcut-generator": "木刻版画",
+      "ai-woodcut-generatorDescription": "刀刻般的线痕、强烈对比与粗粝纸面，呈现传统木刻版画质感。",
     },
     tools: {
       loadSkill: "加载技能",

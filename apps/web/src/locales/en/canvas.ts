@@ -75,18 +75,44 @@ export const canvas = {
   agent: {
     skills: {
       "photo-to-crayon": "Crayon Drawing",
+      "photo-to-crayonDescription":
+        "Loose grainy lines, a few soft colors, and generous white space for a light journal illustration.",
       "photo-to-oil-painting": "Oil Painting",
+      "photo-to-oil-paintingDescription":
+        "Thick expressive brushstrokes, layered paint, and luminous light with painterly depth.",
       "cut-paper-collage-maker": "Cut-paper Collage",
+      "cut-paper-collage-makerDescription":
+        "Layered paper shapes, tactile cut edges, and calm color blocks create a minimal collage.",
       "photo-to-illustration": "Hand-drawn Illustration",
+      "photo-to-illustrationDescription":
+        "Clean color shapes, selective outlines, and simplified details create a friendly hand-drawn look.",
       "photo-to-anime": "Anime Film",
+      "photo-to-animeDescription":
+        "Cinematic anime color, expressive linework, and atmospheric light turn a scene into a film frame.",
       "ai-claymation-filter": "Handmade Clay",
+      "ai-claymation-filterDescription":
+        "Soft sculpted forms, handmade texture, and gentle stop-motion lighting create a clay animation feel.",
       "ai-vintage-poster-maker": "Vintage Poster",
+      "ai-vintage-poster-makerDescription":
+        "Warm paper, aged ink grain, bold type-like shapes, and limited colors evoke a vintage print.",
       "photo-to-comic": "Comic Book",
+      "photo-to-comicDescription":
+        "Bold ink contours, dynamic framing, and halftone texture give the image a graphic comic punch.",
       "clumsy-scribble-generator": "Clumsy Scribble",
+      "clumsy-scribble-generatorDescription":
+        "Wobbly outlines, uneven proportions, and playful imperfections make the drawing deliberately awkward.",
       "ai-risograph-generator": "Risograph Print",
+      "ai-risograph-generatorDescription":
+        "Fluorescent spot colors, offset layers, and soft ink texture create a lively risograph print.",
       "ai-cyanotype-generator": "Cyanotype",
+      "ai-cyanotype-generatorDescription":
+        "High-contrast silhouettes, Prussian blue tones, and photographic wash create a cyanotype impression.",
       "ai-stipple-generator": "Stipple Drawing",
+      "ai-stipple-generatorDescription":
+        "Dense and sparse ink dots model light and shadow into a finely detailed stippled drawing.",
       "ai-woodcut-generator": "Woodcut Print",
+      "ai-woodcut-generatorDescription":
+        "Carved-looking marks, bold contrast, and rough ink on paper evoke a traditional woodcut.",
     },
     tools: {
       loadSkill: "Load skill",

@@ -331,7 +331,7 @@ export function createPendingGenerationDraft(
 }
 
 export function shouldAutoSubmitPendingGenerationDraft(draft: PendingGenerationDraft): boolean {
-  if (draft.mode === "agent" && draft.skill) return draft.referenceImages?.length === 1;
+  if (draft.mode === "agent" && draft.skill) return true;
   if (!draft.recipe) return true;
   if (draft.recipe.inputKind === "image-required") {
     return Boolean(draft.referenceImages?.length);

@@ -90,9 +90,60 @@ describe("generation tool model preferences", () => {
     },
   );
 
+  it.each(productSkillRegistry)(
+    "creates $id from text without requiring a reference image",
+    async (skill) => {
+      const result = await handleGenerateImage(
+        {
+          toolUseId: "text-effect",
+          name: "generate_image",
+          input: { prompt: "A sailboat at sunset", effectSkillId: skill.id },
+        },
+        stream,
+        { ...baseContext, selectedSkill: skill } as any,
+      );
+      expect(result.status).not.toBe("error");
+      const request = mockSubmitGenerationTask.mock.calls[0]?.[0].request;
+      expect(request).toMatchObject({
+        model: skill.recipe.model,
+        aspectRatio: skill.recipe.aspectRatio === "auto" ? "1:1" : skill.recipe.aspectRatio,
+        referenceImages: undefined,
+        numberOfImages: 1,
+      });
+      expect(request.prompt).toContain("without a reference image");
+      expect(request.prompt).toContain(skill.recipe.prompt);
+      expect(request.prompt).toContain("A sailboat at sunset");
+    },
+  );
+
+  it("accepts multiple known references for a selected style", async () => {
+    await handleGenerateImage(
+      {
+        toolUseId: "multi-reference-effect",
+        name: "generate_image",
+        input: { prompt: "Combine these subjects", referenceIds: ["one", "two"] },
+      },
+      stream,
+      {
+        ...baseContext,
+        selectedSkill: productSkillRegistry[0],
+        referenceCatalog: ["one", "two"].map((id) => ({
+          id,
+          url: `https://example.com/${id}.png`,
+          label: id,
+          source: "attached",
+          currentTurn: true,
+        })),
+      } as any,
+    );
+    expect(mockSubmitGenerationTask.mock.calls[0]?.[0].request.referenceImages).toEqual([
+      "https://example.com/one.png",
+      "https://example.com/two.png",
+    ]);
+  });
+
   it.each([
-    { effectSkillId: "missing", referenceIds: ["source"] },
-    { effectSkillId: "photo-to-crayon" },
+    { effectSkillId: "missing" },
     { effectSkillId: "photo-to-crayon", referenceIds: ["unknown"] },
   ])("rejects invalid effect input before any paid submission: %j", async (input) => {
     const result = await handleGenerateImage(
