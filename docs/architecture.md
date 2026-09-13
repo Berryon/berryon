@@ -293,7 +293,7 @@ routes.
 
 ## Agent System
 
-**Native Skills V1 (feature branch; release verification pending):** See the
+**Native Skills V1 (implemented; deployment status tracked separately):** See the
 [technical manual](plans/2026-09-13-agent-skills-technical.md) for Mastra-native definitions,
 shared effect recipes, run snapshots, and new-project defaults, and the
 [phased plan](plans/2026-09-13-agent-skills-implementation.md) for verification and delivery status.

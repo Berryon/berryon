@@ -22,6 +22,8 @@ import {
   useValue,
 } from "tldraw";
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { cn } from "@/lib/utils";
+import { useAgentStore } from "@/stores/use-agent-store";
 import { CANVAS_BACKGROUND_THEMES, useCanvasBackgroundTheme } from "./canvas-background-themes";
 
 const ZOOM_STEP = 1.08;
@@ -92,6 +94,7 @@ export function CanvasNavigationPanel() {
   const currentTool = useValue("currentTool", () => editor.getCurrentToolId(), [editor]);
   const zoom = useValue("zoom", () => editor.getZoomLevel(), [editor]);
   const { themeId, setThemeId } = useCanvasBackgroundTheme();
+  const isAgentPanelOpen = useAgentStore((state) => state.isOpen);
   const [openPanel, setOpenPanel] = useState<OpenPanel>(getInitialMinimapState);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -169,7 +172,10 @@ export function CanvasNavigationPanel() {
   return (
     <div
       ref={rootRef}
-      className="pointer-events-auto absolute bottom-3 left-2 z-260 flex items-center gap-1.5"
+      className={cn(
+        "pointer-events-auto absolute bottom-3 left-2 z-260 flex items-center gap-1.5",
+        isAgentPanelOpen && "max-md:hidden",
+      )}
     >
       {breakpoint >= PORTRAIT_BREAKPOINT.TABLET && openPanel === "minimap" ? (
         <div className="absolute bottom-[calc(100%+8px)] left-0 rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-1">

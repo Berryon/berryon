@@ -119,6 +119,16 @@ export function HomePromptPanel({
               className="min-h-[84px] min-w-0 flex-1 resize-none bg-transparent text-sm leading-7 text-foreground outline-hidden placeholder:text-muted-foreground/70"
             />
           </div>
+          {referenceFiles.some((reference) => reference.status === "uploading") && (
+            <p className="mt-2 text-xs text-muted-foreground" role="status">
+              {t("home.referenceUpload.uploading")}
+            </p>
+          )}
+          {referenceFiles.some((reference) => reference.status === "failed") && (
+            <p className="mt-2 text-xs text-destructive" role="status">
+              {t("home.referenceUpload.failed")}
+            </p>
+          )}
           <div className="mt-2 flex items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">{t("home.promptHint")}</p>
             <button
@@ -194,6 +204,7 @@ function ReferenceUploadControl({
       removeLabel={t("home.referenceUpload.remove")}
       lockedLabel={t("home.referenceUpload.previewAlt")}
       limitLabel={t("home.referenceUpload.limit", { count: 14 })}
+      uploadingLabel={t("home.referenceUpload.uploading")}
       maxRefs={14}
       empty
       variant="portrait"

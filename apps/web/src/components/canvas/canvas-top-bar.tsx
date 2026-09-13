@@ -254,6 +254,7 @@ export function CanvasTopBar({
       <div
         className={cn(
           "pointer-events-none fixed top-6 left-6 z-300 transition-[right] duration-200 ease-out",
+          isAgentPanelOpen && "max-md:hidden",
           isAgentPanelOpen ? "right-6 md:right-(--agent-panel-offset)" : "right-6",
         )}
         style={topBarStyle}

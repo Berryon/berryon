@@ -44,6 +44,7 @@ import {
 import { useShallow } from "zustand/react/shallow";
 import { activateCanvasTextTool } from "@/lib/canvas-layer-actions";
 import { createSketchBoard } from "@/lib/sketch-board";
+import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { type CanvasRailPanel, useCanvasRailStore } from "@/stores/use-canvas-rail-store";
@@ -164,6 +165,7 @@ export function CanvasRailToolbar() {
   const requestedPanel = useCanvasRailStore((state) => state.requestedPanel);
   const clearPanelRequest = useCanvasRailStore((state) => state.clearRequest);
   const [activePanel, setActivePanel] = useState<PanelKey>(null);
+  const isAgentPanelOpen = useAgentStore((state) => state.isOpen);
   useEffect(() => {
     if (activePanel && window.matchMedia("(max-width: 767px)").matches)
       useAgentStore.getState().closePanel();
@@ -315,7 +317,12 @@ export function CanvasRailToolbar() {
 
   return (
     <>
-      <div className="pointer-events-none fixed bottom-16 left-2 z-260 flex items-center md:inset-y-0 md:bottom-0">
+      <div
+        className={cn(
+          "pointer-events-none fixed bottom-16 left-2 z-260 flex items-center md:inset-y-0 md:bottom-0",
+          isAgentPanelOpen && "max-md:hidden",
+        )}
+      >
         <div
           ref={rootRef}
           className="pointer-events-auto relative flex items-center gap-4"

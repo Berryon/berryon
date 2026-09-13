@@ -51,6 +51,7 @@ export async function uploadHomeReferenceFile(file: File): Promise<UploadedHomeR
     method: "PUT",
     body: file,
     headers: { "Content-Type": file.type },
+    signal: AbortSignal.timeout(60_000),
   });
   if (!uploadRes.ok) {
     throw new Error(i18n.t("canvas:errors.uploadStorageFailed", { status: uploadRes.status }));

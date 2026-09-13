@@ -6,7 +6,7 @@ Berryon is an AI-powered infinite canvas AIGC workspace for designers. Users wor
 
 **Product roadmap:** See [`plans/2026-03-09-product-roadmap.md`](plans/2026-03-09-product-roadmap.md) for P0-P3 priorities.
 
-**Agent Skills V1 (feature branch; release verification pending):**
+**Agent Skills V1 (implemented; deployment status tracked separately):**
 [`Product manual`](plans/2026-09-13-agent-skills-product.md) defines official effect Skills,
 composer capsules, and Agent-first creation for new projects while preserving existing projects.
 Track implementation separately in the [phased plan](plans/2026-09-13-agent-skills-implementation.md).
