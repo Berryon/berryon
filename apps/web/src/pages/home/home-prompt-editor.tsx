@@ -1,4 +1,4 @@
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -79,6 +79,11 @@ export function HomePromptEditor(props: Props) {
     },
   });
 
+  const isEmpty = useEditorState({
+    editor,
+    selector: ({ editor: current }) => current?.isEmpty ?? true,
+  });
+
   useEffect(() => {
     if (!editor) return;
     editor.setEditable(!props.disabled, false);
@@ -137,7 +142,7 @@ export function HomePromptEditor(props: Props) {
   return (
     <div className="relative min-w-0 flex-1">
       <EditorContent editor={editor} />
-      {editor?.isEmpty && (
+      {isEmpty && (
         <span className="pointer-events-none absolute inset-x-0 top-0 text-base leading-8 text-muted-foreground/70">
           {props.placeholder}
         </span>

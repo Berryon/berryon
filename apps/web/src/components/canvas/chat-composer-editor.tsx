@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import { Fragment, type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
-import { EditorContent, useEditor as useTiptapEditor } from "@tiptap/react";
+import { EditorContent, useEditorState, useEditor as useTiptapEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import type { MentionItem } from "@/hooks/use-mention-items";
@@ -159,6 +159,11 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
       },
     });
 
+    const isEmpty = useEditorState({
+      editor,
+      selector: ({ editor: current }) => current?.isEmpty ?? true,
+    });
+
     useEffect(() => {
       editor?.setEditable(!disabled);
     }, [disabled, editor]);
@@ -262,7 +267,7 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
     return (
       <div className="relative">
         <EditorContent editor={editor} />
-        {editor?.isEmpty ? (
+        {isEmpty ? (
           <div className="pointer-events-none absolute inset-0 text-sm leading-relaxed text-muted-foreground">
             {placeholder}
           </div>
