@@ -100,17 +100,21 @@ it("filters evidence and links rewards across accounts by the existing IP hash",
   const user = await createTestUser({ email: "investigate@example.com" });
   const other = await createTestUser();
   const hash = hashRewardIdentifier("203.0.113.9");
+  // This tests matching, not database/application clock precision at the upper bound.
+  const createdAt = new Date(Date.now() - 60_000);
   await db.insert(securityEvents).values([
     {
+      createdAt,
       event: "generation_admitted",
       outcome: "allowed",
       userId: user.id,
       ipHash: hash,
       requestId: randomUUID(),
     },
-    { event: "generation_rejected", outcome: "rejected", userId: other.id },
+    { createdAt, event: "generation_rejected", outcome: "rejected", userId: other.id },
   ]);
   await db.insert(rewardEvents).values({
+    createdAt,
     userId: other.id,
     type: "signup_bonus",
     status: "granted",

@@ -1,4 +1,3 @@
-import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
@@ -165,25 +164,28 @@ describe("signup rewards route", () => {
     await expect(getRewardEvents()).resolves.toHaveLength(1);
   });
 
-  it("returns bad request and creates no event for invalid Turnstile", async () => {
-    mockedVerifyTurnstileToken.mockResolvedValue({
-      enabled: true,
-      success: false,
-      errorCodes: ["invalid-input-response"],
-    });
+  it.each(["invalid-token", ""])(
+    "keeps signup available with invalid or missing Turnstile (%s)",
+    async (turnstileToken) => {
+      mockedVerifyTurnstileToken.mockResolvedValue({
+        enabled: true,
+        success: false,
+        errorCodes: ["invalid-input-response"],
+      });
 
-    const res = await createTestApp().request("/api/signup-rewards/prepare", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ turnstileToken: "invalid-token" }),
-    });
+      const res = await createTestApp().request("/api/signup-rewards/prepare", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(turnstileToken ? { turnstileToken } : {}),
+      });
 
-    expect(res.status).toBe(400);
-    const events = await getRewardEvents();
-    expect(events).toHaveLength(0);
-  });
+      expect(res.status).toBe(200);
+      const [event] = await getRewardEvents();
+      expect(event.metadata).toMatchObject({ turnstile: { success: false } });
+    },
+  );
 
-  it("returns service unavailable and creates no event when Siteverify is unavailable", async () => {
+  it("keeps signup available when Siteverify is unavailable", async () => {
     mockedVerifyTurnstileToken.mockResolvedValue({
       enabled: true,
       success: false,
@@ -196,8 +198,11 @@ describe("signup rewards route", () => {
       body: JSON.stringify({ turnstileToken: "token" }),
     });
 
-    expect(res.status).toBe(503);
-    await expect(getRewardEvents()).resolves.toHaveLength(0);
+    expect(res.status).toBe(200);
+    const [event] = await getRewardEvents();
+    expect(event.metadata).toMatchObject({
+      turnstile: { success: false, errorCodes: ["internal-error"] },
+    });
   });
 
   it("passes the client IP and signup action to Turnstile verification", async () => {

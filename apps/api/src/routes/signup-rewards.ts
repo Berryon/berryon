@@ -10,7 +10,7 @@ import {
   REGISTRATION_EMAIL_DOMAIN_ERROR,
 } from "../lib/email-risk";
 import { getClientIp } from "../lib/rate-limit";
-import { err, errors, ok } from "../lib/response";
+import { err, ok } from "../lib/response";
 import {
   createPendingSignupRewardEvent,
   getSignupRewardEventCookieOptions,
@@ -41,13 +41,7 @@ const signupRewardsRoute = new Hono().post(
       expectedAction: "signup",
     });
 
-    if (turnstile.errorCodes?.includes("internal-error")) {
-      return errors.serviceUnavailable(c, "Turnstile verification temporarily unavailable");
-    }
-    if (!turnstile.success) {
-      return errors.badRequest(c, "Invalid signup verification");
-    }
-
+    // Signup verification is advisory; generation verification remains mandatory.
     const event = await createPendingSignupRewardEvent({
       email,
       ip: remoteIp,

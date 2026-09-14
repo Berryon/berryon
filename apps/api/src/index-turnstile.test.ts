@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 const source = readFileSync(new URL("./index.ts", import.meta.url), "utf8");
 
 describe("Turnstile configuration", () => {
-  it("uses the secret key as the signup-verification switch", () => {
+  it("retains IP blocking and auth rate limiting", () => {
     expect(source).toContain('baseApp.use("/api/*", rejectBlockedIp);');
-    expect(source).toMatch(/requiresSignupVerification =\s+Boolean\(env\.TURNSTILE_SECRET_KEY\)/);
+    expect(source).toContain('ipRateLimit("auth", AUTH_IP_LIMIT)');
   });
 
   it("enforces reusable generation clearance at app and marketing generation routes", () => {

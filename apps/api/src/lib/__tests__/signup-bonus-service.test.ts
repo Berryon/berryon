@@ -1,11 +1,11 @@
-import { SIGNUP_BONUS_CREDITS } from "@repo/shared";
+import { DAILY_GRANT_CREDITS, SIGNUP_BONUS_CREDITS } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { db } from "../../db";
 import { creditRecords, rewardEvents, user } from "../../db/schema";
 import { createTestUser as createBaseTestUser } from "../../test/setup";
-import { addPermanentCredits } from "../credits-service";
+import { addPermanentCredits, ensureDailyGranted } from "../credits-service";
 import { canonicalizeEmailForReward } from "../email-risk";
 import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "../reward-event-service";
 import { ensureSignupBonusEvaluated } from "../signup-bonus-service";
@@ -84,30 +84,50 @@ async function getSignupBonusRecords(userId: string) {
 }
 
 describe("ensureSignupBonusEvaluated", () => {
-  it("fails closed for a newly created user without a prepared event", async () => {
+  it("grants a new One Tap user signup credits once without a prepared event", async () => {
     const testUser = await createTestUser({
       email: "new-direct@gmail.com",
       dailyBalance: 0,
       permanentBalance: 0,
     });
 
-    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
-      headers: { "cf-connecting-ip": "203.0.113.9" },
-    });
-
+    const app = createTestApp(testUser.id, testUser.email);
+    await Promise.all([
+      app.request("/evaluate", { headers: { "cf-connecting-ip": "203.0.113.9" } }),
+      app.request("/evaluate", { headers: { "cf-connecting-ip": "203.0.113.9" } }),
+    ]);
     expect(await getUserBalances(testUser.id)).toEqual({
-      credits: 0,
-      permanentBalance: 0,
+      credits: SIGNUP_BONUS_CREDITS,
+      permanentBalance: SIGNUP_BONUS_CREDITS,
     });
-
+    expect(await getSignupBonusRecords(testUser.id)).toHaveLength(1);
     const [event] = await db
       .select()
       .from(rewardEvents)
       .where(eq(rewardEvents.userId, testUser.id));
-    expect(event).toMatchObject({
+    expect(event).toMatchObject({ status: "granted", reason: null });
+    await db.transaction((tx) => ensureDailyGranted(tx, testUser.id));
+    expect(await getUserCredits(testUser.id)).toBe(SIGNUP_BONUS_CREDITS + DAILY_GRANT_CREDITS);
+  });
+
+  it("does not backfill historical accounts or previously blocked signup rewards", async () => {
+    const old = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    await db
+      .update(user)
+      .set({ createdAt: new Date(Date.now() - 86400000) })
+      .where(eq(user.id, old.id));
+    const blocked = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    await db.insert(rewardEvents).values({
+      userId: blocked.id,
+      type: "signup_bonus",
       status: "blocked",
       reason: "missing_signup_verification",
     });
+    for (const account of [old, blocked]) {
+      await createTestApp(account.id, account.email).request("/evaluate");
+      expect(await getUserCredits(account.id)).toBe(0);
+      expect(await getSignupBonusRecords(account.id)).toHaveLength(0);
+    }
   });
 
   it("grants signup bonus immediately when a valid pending reward event exists", async () => {
@@ -392,7 +412,7 @@ describe("ensureSignupBonusEvaluated", () => {
     expect(blockedEvent?.reason).toBe("signup_bonus_already_evaluated");
   });
 
-  it("does not grant signup bonus when neither cookie nor email finds a pending event", async () => {
+  it("creates its own reward when an unrelated pending event exists", async () => {
     const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
     const event = await createPendingSignupRewardEvent({ email: "other@example.com" });
 
@@ -402,7 +422,7 @@ describe("ensureSignupBonusEvaluated", () => {
       },
     });
 
-    expect(await getUserCredits(testUser.id)).toBe(0);
+    expect(await getUserCredits(testUser.id)).toBe(SIGNUP_BONUS_CREDITS);
     const [updatedEvent] = await db
       .select()
       .from(rewardEvents)

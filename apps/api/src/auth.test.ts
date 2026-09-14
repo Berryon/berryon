@@ -1,7 +1,4 @@
-import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-const apiIndexSource = readFileSync(new URL("./index.ts", import.meta.url), "utf8");
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -52,7 +49,7 @@ describe("auth trusted origins", () => {
 });
 
 describe("auth signup verification", () => {
-  it("does not repeat Turnstile after the verified signup preparation flow", async () => {
+  it("does not require an auth CAPTCHA plugin", async () => {
     vi.stubEnv("TURNSTILE_SECRET_KEY", "test-turnstile-secret");
 
     const { auth } = await import("./auth");
@@ -61,8 +58,34 @@ describe("auth signup verification", () => {
     expect(pluginIds).not.toContain("captcha");
   });
 
-  it("only consumes a signup verification on POST", () => {
-    expect(apiIndexSource).toMatch(/env\.NODE_ENV === "production" &&\s*c\.req\.method === "POST"/);
+  it("passes Google, One Tap and email auth requests without a signup verification cookie", async () => {
+    const { default: app } = await import("./index");
+    const { auth } = await import("./auth");
+    const { env } = await import("./env");
+    const originalMode = env.NODE_ENV;
+    const originalKey = env.TURNSTILE_SECRET_KEY;
+    const handler = vi.spyOn(auth, "handler").mockResolvedValue(new Response("auth reached"));
+    env.NODE_ENV = "production";
+    env.TURNSTILE_SECRET_KEY = "test-secret";
+    try {
+      for (const path of [
+        "sign-in/social",
+        "one-tap/callback",
+        "email-otp/send-verification-otp",
+      ]) {
+        const response = await app.request(`/api/auth/${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.249" },
+          body: JSON.stringify({ email: "new@gmail.com", provider: "google" }),
+        });
+        expect(response.status).toBe(200);
+      }
+      expect(handler).toHaveBeenCalledTimes(3);
+    } finally {
+      handler.mockRestore();
+      env.NODE_ENV = originalMode;
+      env.TURNSTILE_SECRET_KEY = originalKey;
+    }
   });
 });
 

@@ -216,33 +216,10 @@ async function blockSignupRewardEvent(input: {
     .where(eq(rewardEvents.id, input.eventId));
 }
 
-async function blockMissingSignupVerification(input: {
-  executor: CreditExecutor;
-  userId: string;
-  emailHash: string;
-  ipHash: string;
-  userCreatedAt: Date;
-}) {
-  if (Date.now() - input.userCreatedAt.getTime() > NEW_ACCOUNT_REWARD_EVALUATION_WINDOW_MS) {
-    return;
-  }
-
-  await input.executor.insert(rewardEvents).values({
-    type: "signup_bonus",
-    status: "blocked",
-    amount: 0,
-    userId: input.userId,
-    emailHash: input.emailHash,
-    ipHash: input.ipHash,
-    reason: "missing_signup_verification",
-    updatedAt: new Date(),
-  });
-}
-
 /**
- * Evaluates a prepared signup bonus reward for the current request.
+ * Evaluates a signup bonus reward for the current request.
  *
- * This is intentionally fail-closed and non-throwing for authenticated user
+ * This is intentionally non-throwing for authenticated user
  * flows: reward evaluation must not break an otherwise valid session.
  */
 export async function ensureSignupBonusEvaluated(
@@ -262,7 +239,7 @@ export async function ensureSignupBonusEvaluated(
         (await hasSignupBonusCreditRecord(tx, userId)) ||
         (await hasEvaluatedSignupBonusEvent(tx, userId));
 
-      const event = await findPendingSignupRewardEvent({
+      let event = await findPendingSignupRewardEvent({
         executor: tx,
         cookieEventId,
         emailHash,
@@ -282,14 +259,20 @@ export async function ensureSignupBonusEvaluated(
       }
 
       if (!event) {
-        await blockMissingSignupVerification({
-          executor: tx,
-          userId,
-          emailHash,
-          ipHash: requestIpHash,
-          userCreatedAt,
-        });
-        return;
+        // Keep the existing new-account window; historical rewards are handled manually.
+        if (Date.now() - userCreatedAt.getTime() > NEW_ACCOUNT_REWARD_EVALUATION_WINDOW_MS) return;
+        [event] = await tx
+          .insert(rewardEvents)
+          .values({
+            type: "signup_bonus",
+            status: "processing",
+            amount: 0,
+            userId,
+            emailHash,
+            ipHash: requestIpHash,
+          })
+          .returning();
+        if (!event) throw new Error("Failed to create signup reward event");
       }
 
       const eventIpHash = event.ipHash ?? requestIpHash;

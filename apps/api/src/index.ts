@@ -3,19 +3,13 @@ import { serve } from "@hono/node-server";
 import { sentry } from "@sentry/hono/node";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { getCookie } from "hono/cookie";
 import { auth } from "./auth";
 import { initializeAuthAdminUserIds } from "./auth-admin-ids";
 import { checkDatabaseHealth, closeDatabase } from "./db";
 import { env } from "./env";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { cleanupAbandonedMediaUploads } from "./lib/media-upload-cleanup";
-import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT, getClientIp } from "./lib/rate-limit";
-import { errors } from "./lib/response";
-import {
-  consumeValidPendingSignupRewardEvent,
-  SIGNUP_REWARD_EVENT_COOKIE,
-} from "./lib/reward-event-service";
+import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT } from "./lib/rate-limit";
 import { cleanupSecurityEvents } from "./lib/security-audit";
 import { createAuthAdminGuard } from "./middleware/auth-admin";
 import { createCorsMiddleware } from "./middleware/cors";
@@ -110,40 +104,6 @@ baseApp.use("/api/*", rejectBlockedIp);
 // request (and may hit the DB) before we get a chance to reject it.
 baseApp.use("/api/auth/*", ipRateLimit("auth", AUTH_IP_LIMIT));
 baseApp.use("/api/signup-rewards/*", ipRateLimit("signup-rewards", AUTH_IP_LIMIT));
-
-// Production auth starts must follow the verified signup preparation flow.
-baseApp.use("/api/auth/*", async (c, next) => {
-  const path = c.req.path;
-  const requiresSignupVerification =
-    Boolean(env.TURNSTILE_SECRET_KEY) &&
-    env.NODE_ENV === "production" &&
-    c.req.method === "POST" &&
-    (path === "/api/auth/email-otp/send-verification-otp" || path === "/api/auth/sign-in/social");
-
-  if (requiresSignupVerification) {
-    let email: string | undefined;
-    if (path === "/api/auth/email-otp/send-verification-otp") {
-      try {
-        const body = (await c.req.raw.clone().json()) as { email?: unknown };
-        if (typeof body.email !== "string" || !body.email.trim()) {
-          return errors.badRequest(c, "Email is required");
-        }
-        email = body.email;
-      } catch {
-        return errors.badRequest(c, "Invalid request body");
-      }
-    }
-
-    const isValid = await consumeValidPendingSignupRewardEvent({
-      eventId: getCookie(c, SIGNUP_REWARD_EVENT_COOKIE),
-      ip: getClientIp(c.req.raw.headers),
-      email,
-    });
-    if (!isValid) return errors.badRequest(c, "Signup verification required");
-  }
-
-  await next();
-});
 
 // Mount Better Auth routes (doesn't need RPC type inference)
 // Using wildcard pattern per Better Auth docs: https://www.better-auth.com/docs/integrations/hono

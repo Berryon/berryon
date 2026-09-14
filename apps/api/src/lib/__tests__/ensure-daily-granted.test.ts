@@ -59,7 +59,7 @@ describe("ensureDailyGranted", () => {
     expect(records).toHaveLength(1);
   });
 
-  it("does not grant daily credits when the signup reward was blocked", async () => {
+  it("grants daily credits independently of a blocked signup reward", async () => {
     const u = await createTestUser({ timezone: "UTC", dailyBalance: 0, permanentBalance: 0 });
     await db.insert(rewardEvents).values({
       userId: u.id,
@@ -71,13 +71,13 @@ describe("ensureDailyGranted", () => {
     await db.transaction((tx) => ensureDailyGranted(tx, u.id));
 
     const updated = await fetchUser(u.id);
-    expect(updated.dailyBalance).toBe(0);
-    expect(updated.credits).toBe(0);
+    expect(updated.dailyBalance).toBe(DAILY_GRANT_CREDITS);
+    expect(updated.credits).toBe(DAILY_GRANT_CREDITS);
     expect(updated.dailyGrantedAt).not.toBeNull();
-    expect(await fetchRecords(u.id)).toHaveLength(0);
+    expect(await fetchRecords(u.id)).toHaveLength(1);
   });
 
-  it("waits for signup reward evaluation before granting daily credits", async () => {
+  it("grants daily credits without a completed signup reward", async () => {
     const pendingUser = await createTestUser({
       timezone: "UTC",
       dailyBalance: 0,
@@ -99,10 +99,10 @@ describe("ensureDailyGranted", () => {
 
     for (const userId of [pendingUser.id, missingUser.id]) {
       const updated = await fetchUser(userId);
-      expect(updated.dailyBalance).toBe(0);
-      expect(updated.credits).toBe(0);
-      expect(updated.dailyGrantedAt).toBeNull();
-      expect(await fetchRecords(userId)).toHaveLength(0);
+      expect(updated.dailyBalance).toBe(DAILY_GRANT_CREDITS);
+      expect(updated.credits).toBe(DAILY_GRANT_CREDITS);
+      expect(updated.dailyGrantedAt).not.toBeNull();
+      expect(await fetchRecords(userId)).toHaveLength(1);
     }
   });
 
