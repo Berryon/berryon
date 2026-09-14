@@ -25,9 +25,9 @@
     "check:dead-code": "knip --include files,dependencies,unlisted,unresolved",
     "check:pnpm": "node --import tsx scripts/check-pnpm-version.ts",
     "test:prepare": "pnpm --filter @repo/api db:push:test",
-    "test:root": "node --import tsx --test scripts/env-1password.test.ts scripts/check-shape-meta.test.ts scripts/check-generation-runtime-boundary.test.ts scripts/ga-report.test.ts scripts/cloudflare-redirect-worker.test.mjs scripts/check-domain-cutover.test.ts scripts/check-tldraw-version.test.ts scripts/ci-scope.test.mjs",
+    "test:root": "node --import tsx --test scripts/env-1password.test.ts scripts/check-shape-meta.test.ts scripts/check-generation-runtime-boundary.test.ts scripts/ga-report.test.ts scripts/cloudflare-redirect-worker.test.mjs scripts/check-domain-cutover.test.ts scripts/check-tldraw-version.test.ts scripts/ci-scope.test.mjs scripts/monitoring/alert-relay.test.ts",
     "test:run": "pnpm check:pnpm && pnpm test:prepare && pnpm test:root && pnpm --filter @repo/generation-core test:run && pnpm --filter @repo/shared test:run && pnpm --filter @repo/generation-runtime test:run && pnpm --filter @repo/media-processor test:run && pnpm --filter @repo/web test:run && pnpm --filter @repo/worker test && pnpm --filter @repo/api exec vitest run",
-    "typecheck": "pnpm --filter @repo/generation-core typecheck && pnpm --filter @repo/shared exec tsc --noEmit && pnpm --filter @repo/generation-runtime build && pnpm --filter @repo/media-processor build && pnpm --filter @repo/media-processor build:container && pnpm --filter @repo/api exec tsc --noEmit && pnpm --filter @repo/web exec react-router typegen && pnpm --filter @repo/web exec tsc --noEmit && pnpm --filter @repo/web exec tsc -p tsconfig.node.json && pnpm --filter @repo/worker exec tsc --noEmit",
+    "typecheck": "pnpm --filter @repo/generation-core typecheck && pnpm --filter @repo/shared exec tsc --noEmit && pnpm --filter @repo/generation-runtime build && pnpm --filter @repo/media-processor build && pnpm --filter @repo/media-processor build:container && pnpm --filter @repo/api exec tsc --noEmit && pnpm --filter @repo/web exec react-router typegen && pnpm --filter @repo/web exec tsc --noEmit && pnpm --filter @repo/web exec tsc -p tsconfig.node.json && pnpm --filter @repo/worker exec tsc --noEmit && pnpm exec tsc -p scripts/monitoring/tsconfig.json",
     "quality": "pnpm check:pnpm && pnpm check:domain-config && pnpm check:lines && pnpm check:cdn-image && pnpm check:shape-meta && pnpm check:generation-runtime-boundary && pnpm check:dead-code && pnpm lint && pnpm typecheck && pnpm test:run",
     "agent:eval": "corepack pnpm@11.25.0 --filter @repo/api agent:eval",
     "agent:eval:faults": "corepack pnpm@11.25.0 --workspace-concurrency=1 --filter @repo/generation-core --filter @repo/api agent:eval:faults",
@@ -45,7 +45,9 @@
     "db:migrate": "pnpm --filter @repo/api db:migrate",
     "db:push": "turbo run db:push",
     "db:studio": "turbo run db:studio",
-    "prepare": "husky"
+    "prepare": "husky",
+    "monitoring:export": "node --import tsx scripts/monitoring/grafana.ts",
+    "monitoring:test": "node --import tsx --test scripts/monitoring/alert-relay.test.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.12",
