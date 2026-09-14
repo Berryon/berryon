@@ -45,6 +45,7 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
     page.slug === "ai-cyanotype-generator" ||
     page.slug === "ai-stipple-generator" ||
     page.slug === "ai-woodcut-generator" ||
+    page.slug === "ai-etching-generator" ||
     page.slug === "cut-paper-collage-maker";
   const usesUploadInstructions =
     page.slug === "ai-character-sheet-generator" || internalPrompts.length > 0;
@@ -156,6 +157,7 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
     "ai-cyanotype-generator": "cyanotype-hero",
     "ai-stipple-generator": "stipple-hero",
     "ai-woodcut-generator": "woodcut-hero",
+    "ai-etching-generator": "etching-hero",
   };
   if (printHeroTestId[page.slug]) {
     const section = getToolPageExampleSection(page.slug, locale);

@@ -113,6 +113,9 @@ export const canvas = {
       "ai-woodcut-generator": "Woodcut Print",
       "ai-woodcut-generatorDescription":
         "Carved-looking marks, bold contrast, and rough ink on paper evoke a traditional woodcut.",
+      "ai-etching-generator": "Intaglio Etching",
+      "ai-etching-generatorDescription":
+        "Fine bitten copper-plate lines, delicate cross-hatch, and plate tone on cream paper evoke a classical intaglio etching.",
     },
     tools: {
       loadSkill: "Load skill",

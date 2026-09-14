@@ -139,6 +139,34 @@ describe("internal marketing tool prompts", () => {
     ).toBeNull();
   });
 
+  it("keeps the etching direction server-owned", () => {
+    expect(
+      buildInternalMarketingToolPrompt({
+        promptSlug: "photo-to-etching",
+        toolSlug: "ai-etching-generator",
+      }),
+    ).toMatchObject({
+      aspectRatio: "4:5",
+      model: "gpt-image-2.5-flare",
+      promptSlug: "photo-to-etching",
+    });
+    expect(
+      buildInternalMarketingToolPrompt({
+        promptSlug: "unknown",
+        toolSlug: "ai-etching-generator",
+      }),
+    ).toBeNull();
+    expect(buildInternalMarketingToolPrompt({ toolSlug: "ai-etching-generator" })?.prompt).toContain(
+      "intaglio etching",
+    );
+    expect(buildInternalMarketingToolPrompt({ toolSlug: "ai-etching-generator" })?.prompt).toContain(
+      "bold woodcut gouge relief",
+    );
+    expect(buildInternalMarketingToolPrompt({ toolSlug: "ai-etching-generator" })?.prompt).toContain(
+      "serum or botanical bottle products",
+    );
+  });
+
   it("keeps each cartoon style fixed and server-owned", () => {
     for (const [toolSlug, promptSlug] of [
       ["photo-to-anime", "photo-to-anime-redraw"],

@@ -84,6 +84,11 @@ export const publicRouteEntries = [
     module: "pages/public/ai-woodcut-generator.tsx",
   },
   {
+    id: "ai-etching-generator",
+    path: "ai-etching-generator",
+    module: "pages/public/ai-etching-generator.tsx",
+  },
+  {
     id: "ai-vintage-poster-maker",
     path: "ai-vintage-poster-maker",
     module: "pages/public/ai-vintage-poster-maker.tsx",

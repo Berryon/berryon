@@ -107,6 +107,9 @@ export const canvas = {
       "ai-stipple-generatorDescription": "用疏密不同的墨点塑造明暗，把画面变成细密的点描作品。",
       "ai-woodcut-generator": "木刻版画",
       "ai-woodcut-generatorDescription": "刀刻般的线痕、强烈对比与粗粝纸面，呈现传统木刻版画质感。",
+      "ai-etching-generator": "凹版蚀刻",
+      "ai-etching-generatorDescription":
+        "细密的铜版咬刻线、交叉排线与版调落在米色纸上，呈现古典凹版蚀刻质感。",
     },
     tools: {
       loadSkill: "加载技能",

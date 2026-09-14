@@ -94,6 +94,11 @@ export const homeToolsCopy = {
         href: "/ai-woodcut-generator",
         body: "Carve a photo into relief ink on cream paper.",
       },
+      {
+        label: "AI Etching Generator",
+        href: "/ai-etching-generator",
+        body: "Bite a photo into copper-plate line on cream paper.",
+      },
     ]),
   },
   "zh-CN": {
@@ -160,6 +165,11 @@ export const homeToolsCopy = {
         label: "AI 木刻生成器",
         href: "/ai-woodcut-generator",
         body: "把照片刻成米色纸上的凸版墨线。",
+      },
+      {
+        label: "AI 蚀刻生成器",
+        href: "/ai-etching-generator",
+        body: "把照片蚀成米色纸上的凹版铜版线。",
       },
     ]),
   },
@@ -228,6 +238,11 @@ export const homeToolsCopy = {
         href: "/ai-woodcut-generator",
         body: "写真をクリーム色の紙の彫りインクに。",
       },
+      {
+        label: "AI エッチングジェネレーター",
+        href: "/ai-etching-generator",
+        body: "写真をクリーム色の紙の銅版線に。",
+      },
     ]),
   },
   ko: {
@@ -294,6 +309,11 @@ export const homeToolsCopy = {
         label: "AI 우드컷 생성기",
         href: "/ai-woodcut-generator",
         body: "사진을 크림색 종이 위 부조 잉크로.",
+      },
+      {
+        label: "AI 에칭 생성기",
+        href: "/ai-etching-generator",
+        body: "사진을 크림색 종이 위 동판 선으로.",
       },
     ]),
   },

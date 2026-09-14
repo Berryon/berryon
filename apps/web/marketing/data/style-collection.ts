@@ -249,4 +249,17 @@ export const styleCollection = [
       ko: ["우드컷 판화", "폭풍 속 등대를 크림색 종이 위 조각 잉크로."],
     },
   },
+  {
+    id: "etching",
+    route: "/ai-etching-generator",
+    beforeSrc: "/etching/owl-original.webp",
+    afterSrc: "/etching/owl-after.webp",
+    position: "50% 38%",
+    copy: {
+      en: ["Intaglio etching", "A barn owl rebuilt as bitten copper-plate line on cream paper."],
+      "zh-CN": ["凹版蚀刻", "把仓鸮特写，用细针铜版线印在米色纸上。"],
+      ja: ["凹版エッチング", "メンフクロウを、クリーム色の紙の腐食銅版線に。"],
+      ko: ["요판 에칭", "부엉이를 크림색 종이 위 부식 동판 선으로."],
+    },
+  },
 ] as const;

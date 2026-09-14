@@ -15,6 +15,7 @@ export const inlineMarketingToolSlugs = [
   "ai-cyanotype-generator",
   "ai-stipple-generator",
   "ai-woodcut-generator",
+  "ai-etching-generator",
   "cut-paper-collage-maker",
 ] as const;
 
@@ -454,6 +455,57 @@ const rawToolPages = [
       description:
         "Upload a photo and generate a woodcut relief print with gouge lines and wood grain. An AI woodcut generator distinct from stipple, cyanotype, risograph, and vintage posters.",
       canonicalPath: "/ai-woodcut-generator",
+    },
+  },
+  {
+    slug: "ai-etching-generator",
+    route: "/ai-etching-generator",
+    title: "AI Etching Generator",
+    description:
+      "Upload a photo and turn it into a classical intaglio etching / copper-plate print with fine needle lines, delicate cross-hatch, and plate tone on cream paper.",
+    heroMode: "reference-redraw",
+    primaryKeyword: "ai etching generator",
+    requiresReferenceImage: true,
+    relatedTools: [
+      "ai-woodcut-generator",
+      "ai-stipple-generator",
+      "ai-cyanotype-generator",
+      "ai-risograph-generator",
+    ],
+    promptPresetIds: ["photo-to-etching"],
+    faqs: [
+      {
+        question: "How does the AI etching generator work?",
+        answer:
+          "Upload a photo and generate one intaglio etching / copper-plate print before continuing in Berryon. The bitten-line direction is applied automatically.",
+      },
+      {
+        question:
+          "How is etching different from woodcut, laser engraving, stipple, cyanotype, or a risograph?",
+        answer:
+          "A woodcut is relief: bold gouge lines and wood grain. Laser engraving is a machine-cut marketing look, not a wiped copper plate. Stipple uses ink dots as shading. A cyanotype is Prussian-blue photogram. A risograph uses fluorescent spot inks. An etching generator is classical intaglio: fine needle / bitten copper-plate lines, crosshatch, and plate tone on cream paper. Photo etching AI here means converting a photo to etching, not industrial metal-part etching.",
+      },
+      {
+        question: "What photos work best for a photo to etching conversion?",
+        answer:
+          "Use a clear photo with one strong subject and readable edges. Wildlife portraits, gothic architecture, musical instruments, locomotives, orchid blooms, and stationery still lifes usually translate well.",
+      },
+      {
+        question: "Will the print keep the original subject?",
+        answer:
+          "The prompt asks the model to preserve the main subject and recognizable arrangement, but bitten hatching and plate tone can change photographic detail.",
+      },
+      {
+        question: "Do I need to write an etching prompt?",
+        answer:
+          "No. Berryon applies the intaglio etching direction automatically. Use only photos you own or have permission to edit.",
+      },
+    ],
+    seo: {
+      title: "AI Etching Generator – Photo to Intaglio / Copper-Plate Print | Berryon",
+      description:
+        "Upload a photo and generate an etching / copper-plate print with bitten lines and plate tone. An AI etching generator to convert photo to etching, distinct from woodcut, laser engraving, stipple, cyanotype, and risograph.",
+      canonicalPath: "/ai-etching-generator",
     },
   },
   {

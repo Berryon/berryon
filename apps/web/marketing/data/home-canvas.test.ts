@@ -150,7 +150,9 @@ test("homepage capability visuals use distinct real assets, not a repeated serum
 test("homepage supporting tools keep the same hrefs and include woodcut", () => {
   const hrefs = homeToolsCopy.en.supportingTools.map((tool) => tool.href);
   assert.ok(hrefs.includes("/ai-woodcut-generator"));
+  assert.ok(hrefs.includes("/ai-etching-generator"));
   assert.ok(hrefs.indexOf("/ai-woodcut-generator") > hrefs.indexOf("/photo-to-oil-painting"));
+  assert.ok(hrefs.indexOf("/ai-etching-generator") > hrefs.indexOf("/ai-woodcut-generator"));
   for (const locale of MARKETING_LOCALES) {
     assert.deepEqual(
       homeToolsCopy[locale].supportingTools.map((tool) => tool.href),

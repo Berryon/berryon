@@ -137,6 +137,22 @@ const rawInternalToolPrompts = {
       featured: false,
     },
   ],
+  "ai-etching-generator": [
+    {
+      slug: "photo-to-etching",
+      title: "Intaglio etching print",
+      description: "Turn one photo into a classical intaglio / copper-plate etching on cream paper.",
+      mediaType: "image",
+      category: ["ad-creative"],
+      recommendedModel: "gpt-image-2.5-flare",
+      compatibleModels: ["gpt-image-2.5-flare"],
+      thumbnail: "/etching/owl-after.webp",
+      prompt: "",
+      suggestedParams: { aspectRatio: "4:5", outputs: 1 },
+      aspectRatio: "4 / 5",
+      featured: false,
+    },
+  ],
   "photo-to-anime": [
     {
       slug: "photo-to-anime-redraw",
@@ -194,6 +210,7 @@ const fixedStyleToolSlugs = new Set([
   "ai-cyanotype-generator",
   "ai-stipple-generator",
   "ai-woodcut-generator",
+  "ai-etching-generator",
   "cut-paper-collage-maker",
   "photo-to-anime",
   "photo-to-comic",

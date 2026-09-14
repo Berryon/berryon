@@ -15,6 +15,7 @@ describe("marketing tool policy", () => {
     expect(isImageGenerationMarketingTool("ai-cyanotype-generator")).toBe(true);
     expect(isImageGenerationMarketingTool("ai-stipple-generator")).toBe(true);
     expect(isImageGenerationMarketingTool("ai-woodcut-generator")).toBe(true);
+    expect(isImageGenerationMarketingTool("ai-etching-generator")).toBe(true);
     expect(isImageGenerationMarketingTool("cut-paper-collage-maker")).toBe(true);
     expect(isReferenceImageMarketingTool("clumsy-scribble-generator")).toBe(true);
     expect(isReferenceImageMarketingTool("ai-watermark-remover")).toBe(true);
@@ -25,6 +26,7 @@ describe("marketing tool policy", () => {
     expect(isReferenceImageMarketingTool("ai-cyanotype-generator")).toBe(true);
     expect(isReferenceImageMarketingTool("ai-stipple-generator")).toBe(true);
     expect(isReferenceImageMarketingTool("ai-woodcut-generator")).toBe(true);
+    expect(isReferenceImageMarketingTool("ai-etching-generator")).toBe(true);
     expect(isReferenceImageMarketingTool("cut-paper-collage-maker")).toBe(true);
     for (const toolSlug of ["photo-to-anime", "photo-to-comic", "ai-claymation-filter"]) {
       expect(isImageGenerationMarketingTool(toolSlug)).toBe(true);
@@ -59,6 +61,9 @@ describe("marketing tool policy", () => {
       "Reference image is required",
     );
     expect(validateMarketingToolReferenceImages("ai-woodcut-generator", [])).toBe(
+      "Reference image is required",
+    );
+    expect(validateMarketingToolReferenceImages("ai-etching-generator", [])).toBe(
       "Reference image is required",
     );
     expect(validateMarketingToolReferenceImages("cut-paper-collage-maker", [])).toBe(
