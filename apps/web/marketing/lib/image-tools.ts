@@ -29,6 +29,8 @@ interface SliceInput {
 }
 
 interface RenderImageBlobOptions {
+  background?: string;
+  destination?: { x: number; y: number; width: number; height: number };
   image: CanvasImageSource;
   sourceX?: number;
   sourceY?: number;
@@ -163,16 +165,21 @@ export async function renderImageBlob(options: RenderImageBlobOptions): Promise<
     throw new Error("CANVAS_CONTEXT_UNAVAILABLE");
   }
 
+  if (options.background) {
+    context.fillStyle = options.background;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
   context.drawImage(
     options.image,
     options.sourceX ?? 0,
     options.sourceY ?? 0,
     options.sourceWidth,
     options.sourceHeight,
-    0,
-    0,
-    options.outputWidth,
-    options.outputHeight,
+    options.destination?.x ?? 0,
+    options.destination?.y ?? 0,
+    options.destination?.width ?? options.outputWidth,
+    options.destination?.height ?? options.outputHeight,
   );
 
   return canvasToBlob(canvas, options.mimeType, options.quality);

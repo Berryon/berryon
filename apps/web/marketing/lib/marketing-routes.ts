@@ -12,6 +12,7 @@ export const STATIC_MARKETING_PATHS = [
   "/terms",
   "/changelog",
   "/image-tools",
+  "/social-media-image-resizer",
   "/before-after-image-maker",
   "/clumsy-scribble-generator",
   "/photo-to-anime",
