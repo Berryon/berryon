@@ -318,18 +318,18 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
       />
       {shouldShowRecentProjects && <RecentProjectsSection recentProjects={recentProjects} />}
 
-      <Tabs defaultValue="skills" className="mt-10">
+      <Tabs defaultValue="skills" className="mt-3">
         <TabsList aria-label={t("home.tabs.label")}>
           <TabsTrigger value="skills">{t("home.tabs.skills")}</TabsTrigger>
           <TabsTrigger value="showcase">{t("home.tabs.showcase")}</TabsTrigger>
         </TabsList>
-        <TabsContent value="skills" className="mt-6">
+        <TabsContent value="skills" className="mt-3">
           <HomeSkillsSection
             selectedSkillId={selectedSkill?.skillId ?? null}
             onSelect={handleSelectSkill}
           />
         </TabsContent>
-        <TabsContent value="showcase" className="mt-6">
+        <TabsContent value="showcase" className="mt-3">
           <ExploreFeedSection className="mt-0" />
         </TabsContent>
       </Tabs>

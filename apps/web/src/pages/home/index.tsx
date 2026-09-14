@@ -54,7 +54,7 @@ export function HomePage() {
   if (session) {
     return (
       <AppFrame>
-        <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6">
+        <div className="mx-auto w-full max-w-6xl px-5 py-4 sm:px-6">
           <HomePageContent isAuthenticated={Boolean(session)} />
         </div>
       </AppFrame>
@@ -63,7 +63,7 @@ export function HomePage() {
 
   return (
     <SignedOutHomeFrame>
-      <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl px-5 py-4 sm:px-6">
         <HomePageContent isAuthenticated={Boolean(session)} />
       </div>
     </SignedOutHomeFrame>

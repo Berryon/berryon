@@ -66,7 +66,7 @@ export function HomePromptPanel({
   );
   return (
     <div className="relative z-20">
-      <div className="mb-6 pt-6 text-center sm:pt-10">
+      <div className="mb-4 pt-2 text-center sm:pt-3">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("home.title")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("home.description")}</p>
       </div>
@@ -77,7 +77,7 @@ export function HomePromptPanel({
           onDragLeave={() => setIsDraggingReference(false)}
           onDrop={handleDrop}
         >
-          <div className="flex items-start gap-3 px-3 py-3">
+          <div className="flex items-start gap-3 px-2 py-2">
             <div className="shrink-0 pt-0.5">
               <ReferenceUploadControl
                 referenceFiles={referenceFiles}
@@ -131,7 +131,7 @@ export function HomePromptPanel({
             </p>
           ) : null}
         </div>
-        <div className="mx-auto mt-4 flex w-fit max-w-full items-center gap-2 rounded-full border border-border/70 bg-card/65 px-3 py-2 text-xs text-muted-foreground">
+        <div className="mx-auto mt-2 flex w-fit max-w-full items-center gap-2 rounded-full border border-border/70 bg-card/65 px-3 py-1.5 text-xs text-muted-foreground">
           <PaletteIcon className="h-3.5 w-3.5 shrink-0 text-foreground" aria-hidden="true" />
           <span className="min-w-0">
             <span className="font-medium text-foreground">{t("home.brandKitIntro.label")}</span>
@@ -182,7 +182,7 @@ function ReferenceUploadControl({
       uploadingLabel={t("home.referenceUpload.uploading")}
       maxRefs={14}
       empty
-      variant="portrait"
+      variant="square"
       addMenuItems={[
         {
           id: "upload",

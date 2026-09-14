@@ -58,7 +58,7 @@ export function HomePromptEditor(props: Props) {
         "aria-label": props.placeholder,
         "data-home-prompt-input": "true",
         class:
-          "min-h-[120px] max-h-64 w-full overflow-y-auto bg-transparent text-base leading-8 outline-hidden",
+          "min-h-[64px] max-h-64 w-full overflow-y-auto bg-transparent text-base leading-8 outline-hidden",
       },
       handleKeyDown: (_view, event) => {
         if (!shouldSubmitHomePrompt(event, callbacks.current.canSubmit)) return false;

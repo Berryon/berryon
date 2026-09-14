@@ -34,11 +34,11 @@ export function HomeSkillsSection({
 
   return (
     <section className="w-full" aria-labelledby="skills-title">
-      <div className="mb-4">
+      <div className="mb-3 sm:flex sm:items-baseline sm:gap-3">
         <h2 id="skills-title" className="text-xl font-semibold tracking-tight">
           {t("home.skills.title")}
         </h2>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground sm:mt-0">
           {t("home.skills.description")}
         </p>
       </div>
