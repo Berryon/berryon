@@ -119,6 +119,7 @@ export function HomeSkillsSection({
                     {canvasT("chat.skills.originalLabel")}
                   </figcaption>
                   <CdnImage
+                    key={preview.beforeSrc}
                     src={preview.beforeSrc}
                     alt={canvasT("chat.skills.originalLabel")}
                     className="h-60 w-full rounded-xl bg-background object-contain sm:h-[360px]"
@@ -144,6 +145,7 @@ export function HomeSkillsSection({
                     {canvasT("chat.skills.resultLabel")}
                   </figcaption>
                   <CdnImage
+                    key={preview.afterSrc}
                     src={preview.afterSrc}
                     alt={canvasT("chat.skills.resultLabel")}
                     className="h-60 w-full rounded-xl bg-background object-contain sm:h-[360px]"
