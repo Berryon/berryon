@@ -61,7 +61,7 @@ export function MoveToFolderDialog({ open, onClose, assetIds }: MoveToFolderDial
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-sm gap-0 p-0 overflow-hidden">
+      <DialogContent className="max-w-sm gap-0 p-0 overflow-hidden" style={{ zIndex: 500 }}>
         <div className="p-4 border-b border-border">
           <DialogTitle className="text-sm font-semibold">
             {t("move.title", { count: assetIds.length })}

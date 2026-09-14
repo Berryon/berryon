@@ -50,6 +50,7 @@ export function AssetDialog({
     >
       <DialogContent
         hideCloseButton
+        style={{ zIndex: 400 }}
         className="flex h-[min(84vh,880px)] w-[min(94vw,1360px)] max-w-none flex-col gap-0 overflow-hidden p-0"
       >
         <DialogTitle className="sr-only">{t("dialog.title")}</DialogTitle>

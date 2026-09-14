@@ -246,7 +246,7 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
                     <DotsThreeIcon className="h-4 w-4" weight="bold" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" side="bottom" sideOffset={4}>
+                <DropdownMenuContent align="end" side="bottom" sideOffset={4} className="z-[410]">
                   <DropdownMenuItem onClick={handleRename}>
                     <PencilSimpleIcon className="h-4 w-4" />
                     {t("card.actions.rename")}

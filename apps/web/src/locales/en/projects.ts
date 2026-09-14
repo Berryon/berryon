@@ -131,11 +131,14 @@ export const projects = {
     skills: {
       eyebrow: "Product skills",
       title: "Start with a proven look",
-      description: "Choose an effect and apply it to your next Agent creation.",
+      description: "Preview a look, then choose a style for your next creation.",
+      previewLabel: "Preview {{title}}",
+      useLabel: "Use {{title}}",
+      use: "Use",
       label: "Select {{title}}",
       remove: "Remove skill",
       optionalReference:
-        "Reference images are optional. Without one, Agent will create a new image in this style from your description.",
+        "Add a reference to preserve a subject or composition, or simply describe your idea.",
     },
     updated: "Updated",
     emptyTitle: "No projects yet",

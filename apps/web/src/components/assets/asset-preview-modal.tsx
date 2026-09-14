@@ -235,7 +235,7 @@ export function AssetPreviewModal({
                     <DotsThreeIcon className="h-4 w-4" weight="bold" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" side="bottom">
+                <DropdownMenuContent align="end" side="bottom" className="z-[460]">
                   <DropdownMenuItem onClick={handleRename}>
                     <PencilSimpleIcon className="h-4 w-4" />
                     {t("card.actions.rename")}

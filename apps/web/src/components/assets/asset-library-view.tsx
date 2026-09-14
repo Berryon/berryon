@@ -209,7 +209,7 @@ export function AssetLibraryView({
                     <CaretDownIcon className="h-3.5 w-3.5" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" side="bottom">
+                <DropdownMenuContent align="end" side="bottom" className="z-[410]">
                   <DropdownMenuItem onClick={openFilePicker}>
                     <UploadSimpleIcon className="h-4 w-4" />
                     {t("dialog.uploadFiles")}

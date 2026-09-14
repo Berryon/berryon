@@ -272,6 +272,18 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
     await createProjectFromDraft(currentPrompt, generationParams, selectedSkill, referenceFiles);
   };
 
+  const handleSelectSkill = (skill: { skillId: string; title: string }) => {
+    setSelectedSkill(skill);
+    requestAnimationFrame(() => {
+      const input = document.querySelector<HTMLElement>("[data-home-prompt-input]");
+      input?.scrollIntoView({
+        block: "center",
+        behavior: "instant",
+      });
+      input?.focus({ preventScroll: true });
+    });
+  };
+
   const recentProjects = projectsData?.projects || [];
   const isCreatingProject = isPreparing || createProject.isPending;
   const shouldShowRecentProjects = isAuthenticated;
@@ -314,7 +326,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         <TabsContent value="skills" className="mt-6">
           <HomeSkillsSection
             selectedSkillId={selectedSkill?.skillId ?? null}
-            onSelect={setSelectedSkill}
+            onSelect={handleSelectSkill}
           />
         </TabsContent>
         <TabsContent value="showcase" className="mt-6">

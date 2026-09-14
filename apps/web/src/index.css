@@ -42,6 +42,7 @@
   --color-card-foreground: hsl(var(--card-foreground));
 
   --color-surface: hsl(var(--surface));
+  --color-dialog: hsl(var(--dialog));
 
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
@@ -120,6 +121,7 @@
     --card-foreground: 220 18% 92%;
     --popover: 240 7% 17%;
     --popover-foreground: 220 18% 92%;
+    --dialog: 240 4% 12%;
     --primary: 56 96% 80%;
     --primary-foreground: 240 10% 8%;
     --secondary: 240 6% 16%;
@@ -145,6 +147,7 @@
     --card-foreground: 220 18% 92%;
     --popover: 240 7% 17%;
     --popover-foreground: 220 18% 92%;
+    --dialog: 240 4% 12%;
     --primary: 56 96% 80%;
     --primary-foreground: 240 10% 8%;
     --secondary: 240 6% 16%;
@@ -256,6 +259,7 @@
   --card-foreground: 0 0% 10%;
   --muted: 40 10% 92%;
   --muted-foreground: 0 0% 30%;
+  --dialog: 40 16% 98%;
   --primary: 0 0% 10%;
   --primary-foreground: 0 0% 98%;
   --border: 40 8% 86%;
