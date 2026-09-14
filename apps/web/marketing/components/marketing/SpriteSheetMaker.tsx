@@ -8,6 +8,7 @@ import {
 } from "@phosphor-icons/react";
 import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { BrowserImageToolPage } from "../../data/browser-image-tools";
+import { spriteSheetExample } from "../../data/sprite-sheet-example";
 import {
   type BrowserImageInput,
   type BrowserImageOutput,
@@ -21,12 +22,9 @@ import { formatImageToolBytes } from "../../lib/image-tools";
 import { marketingAssetUrl } from "../../lib/marketing-assets";
 import { BrowserImageToolOutputGrid } from "./BrowserImageToolOutputGrid";
 import { cx, FOCUS_RING, SOFT_BUTTON } from "./image-tools-ui";
+import { SpriteSheetImportGuide } from "./SpriteSheetExample";
 
 const SUPPORTED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
-const EXAMPLE_FRAMES = Array.from(
-  { length: 6 },
-  (_, index) => `/sprite-sheet-maker/examples/raccoon-frame-${index + 1}.webp`,
-);
 
 export function SpriteSheetMaker({ page }: { page: BrowserImageToolPage }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -42,6 +40,7 @@ export function SpriteSheetMaker({ page }: { page: BrowserImageToolPage }) {
   const [frameIndex, setFrameIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   inputsRef.current = inputs;
@@ -58,14 +57,13 @@ export function SpriteSheetMaker({ page }: { page: BrowserImageToolPage }) {
   );
 
   useEffect(() => {
-    setFrameIndex(0);
-    if (inputs.length < 2) return;
+    if (inputs.length < 2 || !isPlaying) return;
     const interval = window.setInterval(
       () => setFrameIndex((current) => (current + 1) % inputs.length),
       1000 / Math.max(1, Math.min(30, fps)),
     );
     return () => window.clearInterval(interval);
-  }, [fps, inputs.length]);
+  }, [fps, inputs.length, isPlaying]);
 
   const totalInputSize = useMemo(
     () => inputs.reduce((total, input) => total + input.file.size, 0),
@@ -96,6 +94,8 @@ export function SpriteSheetMaker({ page }: { page: BrowserImageToolPage }) {
           return loadedFiles;
         });
         replaceOutputs([]);
+        setFrameIndex(0);
+        setIsPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
         setColumns(Math.min(4, loadedFiles.length));
         setErrorMessage(loadedFiles.length < files.length ? "Unsupported files were skipped." : "");
       } catch {
@@ -109,16 +109,23 @@ export function SpriteSheetMaker({ page }: { page: BrowserImageToolPage }) {
     setIsProcessing(true);
     try {
       const files = await Promise.all(
-        EXAMPLE_FRAMES.map(async (src, index) => {
+        spriteSheetExample.frames.map(async (src, index) => {
           const response = await fetch(marketingAssetUrl(src));
           if (!response.ok) throw new Error("EXAMPLE_LOAD_FAILED");
-          return new File([await response.blob()], `raccoon-frame-${index + 1}.webp`, {
-            type: "image/webp",
-          });
+          return new File(
+            [await response.blob()],
+            `robot-walk-${String(index + 1).padStart(2, "0")}.webp`,
+            {
+              type: "image/webp",
+            },
+          );
         }),
       );
       await handleFiles(files);
-      setColumns(3);
+      setLayout("grid");
+      setColumns(spriteSheetExample.columns);
+      setPadding(spriteSheetExample.padding);
+      setFps(spriteSheetExample.fps);
     } catch {
       setErrorMessage("Could not load the example frames. Upload your own images instead.");
     } finally {
@@ -156,6 +163,8 @@ export function SpriteSheetMaker({ page }: { page: BrowserImageToolPage }) {
     });
     replaceOutputs([]);
     setErrorMessage("");
+    setFrameIndex(0);
+    setIsPlaying(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
   }, [replaceOutputs]);
 
@@ -248,7 +257,7 @@ export function SpriteSheetMaker({ page }: { page: BrowserImageToolPage }) {
               type="button"
             >
               <PlayIcon className="h-4 w-4" />
-              {isProcessing ? "Loading example..." : "Try six example frames"}
+              {isProcessing ? spriteSheetExample.loadingLabel : spriteSheetExample.tryLabel}
             </button>
           ) : null}
 
@@ -369,7 +378,14 @@ export function SpriteSheetMaker({ page }: { page: BrowserImageToolPage }) {
                   Frame {inputs.length > 0 ? frameIndex + 1 : 0} of {inputs.length}
                 </p>
               </div>
-              <PlayIcon className="h-4 w-4 text-muted-foreground" />
+              <button
+                className={`${FOCUS_RING} min-h-9 rounded-full border border-border px-3 text-xs disabled:opacity-45`}
+                disabled={inputs.length < 2}
+                onClick={() => setIsPlaying((value) => !value)}
+                type="button"
+              >
+                {isPlaying ? spriteSheetExample.pausePreview : spriteSheetExample.playPreview}
+              </button>
             </div>
             <div className="mt-4 flex min-h-64 items-center justify-center rounded-xl border border-border bg-muted/35 p-6">
               {previewFrame ? (
@@ -389,6 +405,7 @@ export function SpriteSheetMaker({ page }: { page: BrowserImageToolPage }) {
           <BrowserImageToolOutputGrid onDownloadAll={downloadAll} outputs={outputs} />
         </div>
       </div>
+      <SpriteSheetImportGuide />
     </section>
   );
 }

@@ -3732,5 +3732,85 @@
     "contentType": "image/webp",
     "width": 1086,
     "height": 1448
+  },
+  "/sprite-sheet-maker/robot-walk/robot-walk-01.webp": {
+    "url": "https://img.berryon.art/marketing/seo/3f5d4ecc20b698b5/sprite-sheet-maker/robot-walk/robot-walk-01.webp",
+    "sha256": "3f5d4ecc20b698b5cb28fcaa50403206018041a469d205cad5d264717eac710d",
+    "bytes": 6404,
+    "contentType": "image/webp",
+    "width": 256,
+    "height": 256
+  },
+  "/sprite-sheet-maker/robot-walk/robot-walk-02.webp": {
+    "url": "https://img.berryon.art/marketing/seo/71103fd3725f36a8/sprite-sheet-maker/robot-walk/robot-walk-02.webp",
+    "sha256": "71103fd3725f36a839309e9095997db78f7ac87cf768e2a47c9ef5814448dd4a",
+    "bytes": 6202,
+    "contentType": "image/webp",
+    "width": 256,
+    "height": 256
+  },
+  "/sprite-sheet-maker/robot-walk/robot-walk-03.webp": {
+    "url": "https://img.berryon.art/marketing/seo/56e9afd6404cad2d/sprite-sheet-maker/robot-walk/robot-walk-03.webp",
+    "sha256": "56e9afd6404cad2de9a801aebec8e145d0e06e2d9da4f43ca9ffaa85586bf809",
+    "bytes": 4950,
+    "contentType": "image/webp",
+    "width": 256,
+    "height": 256
+  },
+  "/sprite-sheet-maker/robot-walk/robot-walk-04.webp": {
+    "url": "https://img.berryon.art/marketing/seo/9f67bf8e93a69d37/sprite-sheet-maker/robot-walk/robot-walk-04.webp",
+    "sha256": "9f67bf8e93a69d37a8fdb6a30bf0e557492c6c183c3cca6228ba5a00ba64cdf7",
+    "bytes": 6028,
+    "contentType": "image/webp",
+    "width": 256,
+    "height": 256
+  },
+  "/sprite-sheet-maker/robot-walk/robot-walk-05.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f6e67823727d82f8/sprite-sheet-maker/robot-walk/robot-walk-05.webp",
+    "sha256": "f6e67823727d82f86415d7a25106c2bc84717d2be149d02fa69204c3be2ac05d",
+    "bytes": 6000,
+    "contentType": "image/webp",
+    "width": 256,
+    "height": 256
+  },
+  "/sprite-sheet-maker/robot-walk/robot-walk-06.webp": {
+    "url": "https://img.berryon.art/marketing/seo/cfcbb2c4c606497e/sprite-sheet-maker/robot-walk/robot-walk-06.webp",
+    "sha256": "cfcbb2c4c606497ee8c9a370df349be05cc666420752ebc1146069121222c7bd",
+    "bytes": 5888,
+    "contentType": "image/webp",
+    "width": 256,
+    "height": 256
+  },
+  "/sprite-sheet-maker/robot-walk/robot-walk-07.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ff387a028993bcc7/sprite-sheet-maker/robot-walk/robot-walk-07.webp",
+    "sha256": "ff387a028993bcc713ab32fb9481e32ff89a708408ed70c0074bbb416a5de81f",
+    "bytes": 4810,
+    "contentType": "image/webp",
+    "width": 256,
+    "height": 256
+  },
+  "/sprite-sheet-maker/robot-walk/robot-walk-08.webp": {
+    "url": "https://img.berryon.art/marketing/seo/bb45747a11265899/sprite-sheet-maker/robot-walk/robot-walk-08.webp",
+    "sha256": "bb45747a11265899f4f2249c88dc5ab9f3f5c4b41c4a902bcc66ab258534eced",
+    "bytes": 6144,
+    "contentType": "image/webp",
+    "width": 256,
+    "height": 256
+  },
+  "/sprite-sheet-maker/robot-walk/robot-walk-grid.webp": {
+    "url": "https://img.berryon.art/marketing/seo/e426932a3a3e1c91/sprite-sheet-maker/robot-walk/robot-walk-grid.webp",
+    "sha256": "e426932a3a3e1c9150c3cf669d7a99b69d16eabb33f6ec25872b99a3dd09ce7e",
+    "bytes": 23838,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 512
+  },
+  "/sprite-sheet-maker/robot-walk/robot-walk-strip.webp": {
+    "url": "https://img.berryon.art/marketing/seo/755f584f3b565fd0/sprite-sheet-maker/robot-walk/robot-walk-strip.webp",
+    "sha256": "755f584f3b565fd024360dac97d0edbe0706e47cced0ab65159e962fbe42b41b",
+    "bytes": 23278,
+    "contentType": "image/webp",
+    "width": 2048,
+    "height": 256
   }
 }

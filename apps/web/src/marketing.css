@@ -104,6 +104,21 @@
   grid-column: 1 / -1;
 }
 
+/* Explicit play only: the example stays still until requested. */
+.sprite-walk-strip {
+  animation: sprite-walk 1s steps(8) infinite paused;
+}
+
+.sprite-walk-strip[data-playing="true"] {
+  animation-play-state: running;
+}
+
+@keyframes sprite-walk {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
 .marketing-footer-tools ul {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 1.5rem;

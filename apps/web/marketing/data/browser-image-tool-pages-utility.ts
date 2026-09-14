@@ -237,7 +237,7 @@ export const utilityBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     shortTitle: "Sprite sheet maker",
     eyebrow: "SPRITE ATLAS",
     description:
-      "Arrange animation frames into a PNG sprite sheet, preview the sequence, and export frame coordinates as JSON.",
+      "Pack the animation frames you already have into a PNG sprite sheet. Preview the loop and export JSON coordinates, locally and without signing in.",
     seo: {
       title: "Free Sprite Sheet Maker | Pack Frames into PNG and JSON",
       description:
@@ -267,6 +267,11 @@ export const utilityBrowserImageToolPages: readonly BrowserImageToolPage[] = [
       },
     ],
     faqs: [
+      {
+        question: "Does this generate animation from a single image?",
+        answer:
+          "No. Upload frames you already have, or try the pre-drawn robot walk cycle. Berryon packs and previews those images; this tool does not generate new poses or motion with AI.",
+      },
       {
         question: "What does this sprite sheet maker export?",
         answer:
