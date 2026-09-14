@@ -156,15 +156,15 @@ describe("internal marketing tool prompts", () => {
         toolSlug: "ai-etching-generator",
       }),
     ).toBeNull();
-    expect(buildInternalMarketingToolPrompt({ toolSlug: "ai-etching-generator" })?.prompt).toContain(
-      "intaglio etching",
-    );
-    expect(buildInternalMarketingToolPrompt({ toolSlug: "ai-etching-generator" })?.prompt).toContain(
-      "bold woodcut gouge relief",
-    );
-    expect(buildInternalMarketingToolPrompt({ toolSlug: "ai-etching-generator" })?.prompt).toContain(
-      "serum or botanical bottle products",
-    );
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "ai-etching-generator" })?.prompt,
+    ).toContain("intaglio etching");
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "ai-etching-generator" })?.prompt,
+    ).toContain("bold woodcut gouge relief");
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "ai-etching-generator" })?.prompt,
+    ).toContain("serum or botanical bottle products");
   });
 
   it("keeps each cartoon style fixed and server-owned", () => {

@@ -62,7 +62,10 @@ export const localizedEtchingSections: Record<MarketingLocale, ToolPageStandardS
       },
     ],
     steps: [
-      { title: "上传一张清晰照片", body: "选择主体明确、边缘易读，并有足够反差做凹版细线明暗的图片。" },
+      {
+        title: "上传一张清晰照片",
+        body: "选择主体明确、边缘易读，并有足够反差做凹版细线明暗的图片。",
+      },
       {
         title: "应用蚀刻方向",
         body: "照片上传后，Berryon 会自动应用古典凹版 / 铜版蚀刻方向。",

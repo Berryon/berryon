@@ -38,7 +38,8 @@ export const etchingExampleSection = {
       },
       note: {
         en: "The facial disc, dark eyes, and barred plumage stay readable while feathers rebuild as fine bitten lines, crosshatch, and plate tone on cream paper.",
-        "zh-CN": "面盘、深色眼睛和横斑羽毛仍然可辨，羽毛则重建为米色纸上的细酸蚀线、交叉排线和版调。",
+        "zh-CN":
+          "面盘、深色眼睛和横斑羽毛仍然可辨，羽毛则重建为米色纸上的细酸蚀线、交叉排线和版调。",
         ja: "顔盤、暗い目、横斑の羽を読み取りやすく保ち、羽を細い腐食線、クロスハッチ、プレートトーンとして描きます。",
         ko: "얼굴 원반, 어두운 눈, 가로무늬 깃털은 읽을 수 있게 유지하고 깃털을 가는 부식 선, 크로스해칭, 플레이트 톤으로 다시 그립니다.",
       },
@@ -128,12 +129,14 @@ export const etchingExampleSection = {
       },
       note: {
         en: "The nib, barrel, glass ink bottle, and blotting paper remain stationery—not perfume packaging—while glass and wood rebuild as bitten hatching.",
-        "zh-CN": "笔尖、笔杆、玻璃墨水瓶和吸墨纸仍然是文具，不是香水包装；玻璃与木纹则以酸蚀排线重建。",
+        "zh-CN":
+          "笔尖、笔杆、玻璃墨水瓶和吸墨纸仍然是文具，不是香水包装；玻璃与木纹则以酸蚀排线重建。",
         ja: "ペン先、軸、ガラスのインク瓶、吸取紙は文房具のまま（香水瓶ではない）、ガラスと木目を腐食ハッチングとして描きます。",
         ko: "펜촉, 몸통, 유리 잉크병, 흡수지는 문구로 유지하며 향수 포장이 아닙니다. 유리와 나무는 부식 해칭으로 다시 그립니다.",
       },
       beforeSrc: "/etching/fountain-pen-original.webp",
-      beforeAlt: "Desk still-life photograph of a fountain pen and glass ink bottle on blotting paper",
+      beforeAlt:
+        "Desk still-life photograph of a fountain pen and glass ink bottle on blotting paper",
       afterSrc: "/etching/fountain-pen-after.webp",
       afterAlt: "Fountain-pen still life transformed into a classical stationery intaglio etching",
     },
