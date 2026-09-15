@@ -141,7 +141,8 @@ const rawInternalToolPrompts = {
     {
       slug: "photo-to-etching",
       title: "Intaglio etching print",
-      description: "Turn one photo into a classical intaglio / copper-plate etching on cream paper.",
+      description:
+        "Turn one photo into a classical intaglio / copper-plate etching on cream paper.",
       mediaType: "image",
       category: ["ad-creative"],
       recommendedModel: "gpt-image-2.5-flare",
