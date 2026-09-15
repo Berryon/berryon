@@ -51,16 +51,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
         restoreBounds: { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h },
       });
       editor.select(shapeId);
-      const margin = Math.max(bounds.w, bounds.h) * 0.16;
-      editor.zoomToBounds(
-        {
-          x: bounds.x - margin,
-          y: bounds.y - margin,
-          w: bounds.w + margin * 2,
-          h: bounds.h + margin * 2,
-        },
-        { animation: { duration: 220 } },
-      );
+      focusAnnotationShape(editor, shapeId, 220);
     },
     [editor],
   );

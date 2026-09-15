@@ -2,7 +2,7 @@ import { CheckIcon, SpinnerGapIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
+import { type TLImageShape, type TLShapeId, useEditor, useValue } from "tldraw";
 import { CdnImage } from "@/components/common/cdn-image";
 import type { ImageMeta } from "@/lib/image-assets";
 import { applyImageCrop } from "@/lib/image-crop-handler";
@@ -13,6 +13,8 @@ import {
   DEFAULT_CROP_RECT,
   type NormalizedCropRect,
 } from "@/lib/image-crop-utils";
+import { useAgentStore } from "@/stores/use-agent-store";
+import { focusAnnotationShape, getEditingViewport } from "./annotation-edit-overlay-layout";
 
 interface ScreenBounds {
   x: number;
@@ -69,12 +71,26 @@ export function ImageCropOverlay({ projectId, shapeId, onClose }: ImageCropOverl
     getScreenBounds(editor, shapeId),
   );
   const [isProcessing, setIsProcessing] = useState(false);
+  const panelWidth = useAgentStore((state) => state.agentPanelWidth);
+  const panelOpen = useAgentStore((state) => state.isOpen);
+  const viewport = useValue("crop viewport", () => getEditingViewport(editor), [
+    editor,
+    panelWidth,
+    panelOpen,
+  ]);
   const dragRef = useRef<{
     handle: CropHandle;
     startX: number;
     startY: number;
     startCrop: NormalizedCropRect;
   } | null>(null);
+
+  useEffect(() => {
+    editor.setCurrentTool("hand");
+    return () => {
+      if (!editor.isDisposed) editor.setCurrentTool("select");
+    };
+  }, [editor]);
 
   useEffect(() => {
     const updateBounds = () => {
@@ -112,16 +128,20 @@ export function ImageCropOverlay({ projectId, shapeId, onClose }: ImageCropOverl
 
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerUp);
     return () => {
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
     };
   }, [screenBounds]);
 
   const handlePointerDown = useCallback(
     (event: React.PointerEvent, handle: CropHandle) => {
+      if (isProcessing || event.button !== 0) return;
       event.preventDefault();
       event.stopPropagation();
+      event.currentTarget.setPointerCapture(event.pointerId);
       dragRef.current = {
         handle,
         startX: event.clientX,
@@ -129,7 +149,7 @@ export function ImageCropOverlay({ projectId, shapeId, onClose }: ImageCropOverl
         startCrop: crop,
       };
     },
-    [crop],
+    [crop, isProcessing],
   );
 
   const handleConfirm = async () => {
@@ -142,13 +162,15 @@ export function ImageCropOverlay({ projectId, shapeId, onClose }: ImageCropOverl
 
     setIsProcessing(true);
     try {
-      await applyImageCrop({
+      const resultId = await applyImageCrop({
         editor,
         projectId,
         shape: imageShape,
         imageUrl,
         crop: clampCropRect(crop),
       });
+      if (!resultId) return;
+      focusAnnotationShape(editor, resultId, 180);
       toast.success(t("crop.success"));
       onClose({ restoreView: false });
     } catch (error) {
@@ -176,12 +198,7 @@ export function ImageCropOverlay({ projectId, shapeId, onClose }: ImageCropOverl
   };
 
   return (
-    <div
-      className="pointer-events-auto fixed inset-0 z-70 overflow-hidden"
-      onWheel={(event) => {
-        if (Math.abs(event.deltaX) > 0) event.preventDefault();
-      }}
-    >
+    <div className="pointer-events-none fixed inset-0 z-70 overflow-hidden" data-image-crop-overlay>
       <div className="absolute inset-0 bg-background/72 backdrop-blur-[2px]" />
       <div
         className="absolute rounded-xl border border-border/70 shadow-[0_28px_60px_rgba(0,0,0,0.38)]"
@@ -245,7 +262,8 @@ export function ImageCropOverlay({ projectId, shapeId, onClose }: ImageCropOverl
             key={handle.id}
             type="button"
             aria-label={t("crop.dragHandle")}
-            className={`absolute h-4 w-4 rounded-full border border-background bg-primary shadow-[0_2px_8px_rgba(0,0,0,0.45)] ${handle.className}`}
+            disabled={isProcessing}
+            className={`pointer-events-auto touch-none absolute h-4 w-4 rounded-full border border-background bg-primary shadow-[0_2px_8px_rgba(0,0,0,0.45)] ${handle.className}`}
             style={{ cursor: handle.cursor }}
             onPointerDown={(event) => handlePointerDown(event, handle.id)}
           />
@@ -253,8 +271,16 @@ export function ImageCropOverlay({ projectId, shapeId, onClose }: ImageCropOverl
       </div>
 
       <div
-        className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border/80 bg-popover/95 px-3 py-2 text-foreground shadow-[0_18px_40px_rgba(0,0,0,0.36)] backdrop-blur-xl"
-        style={{ top: Math.min(window.innerHeight - 72, screenBounds.y + screenBounds.h + 18) }}
+        className="pointer-events-auto absolute flex -translate-x-1/2 items-center gap-2 rounded-full border border-border/80 bg-popover/95 px-3 py-2 text-foreground shadow-[0_18px_40px_rgba(0,0,0,0.36)] backdrop-blur-xl"
+        style={{
+          left: viewport.x + viewport.w / 2,
+          top: Math.max(
+            64,
+            Math.min(viewport.y + viewport.h - 72, screenBounds.y + screenBounds.h + 18),
+          ),
+          maxWidth: viewport.w - 24,
+        }}
+        onPointerDown={(event) => event.stopPropagation()}
       >
         <div className="max-w-[220px] truncate px-2 text-sm font-medium">{title}</div>
         <div className="h-5 w-px bg-border/80" />

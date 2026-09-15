@@ -1,55 +1,44 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Fragment, Schema } from "@tiptap/pm/model";
-import { EditorState } from "@tiptap/pm/state";
-import { buildComposerReferenceContent } from "./chat-composer-document";
-import { removePendingReferenceNodes } from "./chat-composer-editor";
+import { serializeComposerDocument } from "./chat-composer-document";
+import { getPendingCanvasReferences } from "./chat-composer-references";
 
-const schema = new Schema({
-  nodes: {
-    doc: { content: "block+" },
-    paragraph: { content: "inline*", group: "block" },
-    text: { group: "inline" },
-    composerReference: {
-      inline: true,
-      group: "inline",
-      atom: true,
-      attrs: {
-        id: { default: "" },
-        url: { default: "" },
-        uploadedUrl: { default: "" },
-        label: { default: "" },
-        pending: { default: false },
-        uploadState: { default: "ready" },
-      },
-    },
-  },
+test("canvas selection previews never edit draft paragraphs or confirmed references", () => {
+  const draft = serializeComposerDocument({
+    type: "doc",
+    content: [
+      { type: "paragraph", content: [{ type: "text", text: "Keep this" }] },
+      { type: "paragraph" },
+      { type: "paragraph", content: [{ type: "text", text: "and this" }] },
+    ],
+  });
+  const before = structuredClone(draft);
+  const ref = { id: "canvas-image", src: "https://cdn.example.com/crop.png", locked: false };
+  for (let cycle = 0; cycle < 20; cycle++) {
+    assert.deepEqual(getPendingCanvasReferences([ref], draft.references), [ref]);
+    assert.deepEqual(getPendingCanvasReferences([], draft.references), []);
+  }
+  assert.deepEqual(draft, before);
+  assert.equal(draft.text, "Keep this\n\nand this");
 });
 
-test("repeated pending reference selection leaves no spacer behind", () => {
-  let state = EditorState.create({
-    schema,
-    doc: schema.node("doc", undefined, [
-      schema.node("paragraph", undefined, [schema.text("Draft")]),
-    ]),
-  });
-  const reference = {
-    id: "canvas-image",
-    url: "https://cdn.example.com/reference.png",
-    uploadedUrl: "https://cdn.example.com/reference.png",
-    label: "Reference 1",
-    pending: true,
+test("preview excludes confirmed IDs and URLs and respects the combined reference limit", () => {
+  const attached = Array.from({ length: 7 }, (_, index) => ({
+    id: String(index),
+    url: `https://cdn.example.com/${index}.png`,
+    uploadedUrl: "",
+    label: "Image",
+    pending: false,
     uploadState: "ready" as const,
-  };
-
-  for (let cycle = 0; cycle < 3; cycle += 1) {
-    const content = Fragment.fromJSON(schema, buildComposerReferenceContent([reference]));
-    state = state.apply(state.tr.insert(6, content));
-    const remove = state.tr;
-    removePendingReferenceNodes(remove);
-    state = state.apply(remove);
-  }
-
-  assert.equal(state.doc.textContent, "Draft");
-  assert.equal(state.doc.child(0).content.size, 5);
+  }));
+  const selected = [
+    { id: "0", src: "different.png", locked: false },
+    { id: "duplicate-url", src: attached[1].url, locked: false },
+    { id: "new-crop", src: "crop.png", locked: false },
+    { id: "extra", src: "extra.png", locked: false },
+  ];
+  assert.deepEqual(
+    getPendingCanvasReferences(selected, attached).map((ref) => ref.id),
+    ["new-crop"],
+  );
 });

@@ -29,10 +29,12 @@ import {
   serializeComposerDocument,
 } from "./chat-composer-document";
 import { ChatComposerEditor, type ChatComposerEditorHandle } from "./chat-composer-editor";
+import { ComposerReferenceChip } from "./chat-composer-reference-node";
 import {
   addReferenceImages,
   getCanvasReferenceImage,
   getCanvasReferenceImages,
+  getPendingCanvasReferences,
   getSelectedCanvasReferenceImages,
   MAX_AGENT_REFERENCE_IMAGES,
 } from "./chat-composer-references";
@@ -86,6 +88,7 @@ export function ChatPanelComposer({
   const referenceDragDepthRef = useRef(0);
   const captureCanvasSelectionRef = useRef(true);
   const lastPendingSelectionKeyRef = useRef<string | null>(null);
+  const [pendingReferences, setPendingReferences] = useState<RefImage[]>([]);
   const [isReferenceDragActive, setIsReferenceDragActive] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
@@ -128,13 +131,25 @@ export function ChatPanelComposer({
       t,
     );
   }, [canvasReferenceImages, document.references, t]);
+  // Canvas selection is a preview, never an edit to the user's draft.
+  const visiblePendingReferences = getPendingCanvasReferences(
+    pendingReferences,
+    document.references,
+  );
+  const commitCanvasReferences = useCallback(() => {
+    captureCanvasSelectionRef.current = false;
+    composerEditorRef.current?.insertReferences(pendingReferences, false);
+    setPendingReferences([]);
+  }, [pendingReferences]);
   const canUseSelectedCanvasImages = selectedCanvasReferences.length > 0;
   const composerDisabled = disabled || isWorking || isSubmitting || !canvasEditor;
   const canSend =
     !composerDisabled &&
     !isSubmitting &&
     !!projectId &&
-    (hasComposerContent(document.content) || composerDraft.trim().length > 0);
+    (hasComposerContent(document.content) ||
+      visiblePendingReferences.length > 0 ||
+      composerDraft.trim().length > 0);
   const hasModeSelection =
     chatComposerMode === "agent" ? Boolean(selectedShapeInfo) : selectedCanvasReferences.length > 0;
   const placeholderKey = getChatModePlaceholderKey(chatComposerMode, hasModeSelection);
@@ -283,6 +298,7 @@ export function ChatPanelComposer({
   const handleSend = useCallback(async () => {
     if (submittingRef.current) return;
     if (composerDisabled || !projectId || !canvasEditor) return;
+    commitCanvasReferences();
     let snapshot = composerEditorRef.current?.confirmPending();
     if (!snapshot || !hasComposerContent(snapshot.content)) return;
     if (snapshot.references.some((reference) => reference.uploadState === "uploading")) {
@@ -310,6 +326,7 @@ export function ChatPanelComposer({
       setDocument(EMPTY_DOCUMENT);
       setComposerDraft("");
       canvasEditor.focus();
+      captureCanvasSelectionRef.current = true;
 
       if (
         !snapshot.skill &&
@@ -351,6 +368,7 @@ export function ChatPanelComposer({
     canvasEditor,
     chatComposerMode,
     composerDisabled,
+    commitCanvasReferences,
     draftStorageKey,
     handleDirectGenerationSend,
     projectId,
@@ -364,7 +382,7 @@ export function ChatPanelComposer({
     if (!captureCanvasSelectionRef.current) return;
     if (lastPendingSelectionKeyRef.current === selectedCanvasReferenceKey) return;
     lastPendingSelectionKeyRef.current = selectedCanvasReferenceKey;
-    composerEditorRef.current?.replacePendingReferences(selectedCanvasReferences);
+    setPendingReferences(selectedCanvasReferences);
   }, [selectedCanvasReferenceKey, selectedCanvasReferences]);
 
   useEffect(() => {
@@ -439,6 +457,30 @@ export function ChatPanelComposer({
         )}
       >
         <div className="relative min-h-[138px] px-4 pb-2 pt-4">
+          {visiblePendingReferences.length > 0 && (
+            <div data-canvas-reference-preview className="mb-2 flex flex-wrap gap-1.5">
+              {visiblePendingReferences.map((reference, index) => (
+                <ComposerReferenceChip
+                  key={reference.id}
+                  attrs={{
+                    id: reference.id,
+                    url: reference.src,
+                    uploadedUrl: reference.uploadedSrc ?? "",
+                    label:
+                      reference.name ||
+                      t("chat.referenceMentionLabel", {
+                        index: document.references.length + index + 1,
+                      }),
+                    pending: true,
+                    uploadState: "ready",
+                  }}
+                  onRemove={() =>
+                    setPendingReferences((refs) => refs.filter((ref) => ref.id !== reference.id))
+                  }
+                />
+              ))}
+            </div>
+          )}
           <ChatComposerEditor
             ref={composerEditorRef}
             value={composerDraft}
@@ -451,9 +493,7 @@ export function ChatPanelComposer({
               captureCanvasSelectionRef.current = true;
               lastPendingSelectionKeyRef.current = null;
             }}
-            onFocus={() => {
-              captureCanvasSelectionRef.current = false;
-            }}
+            onFocus={commitCanvasReferences}
             onSubmit={() => void handleSend()}
           />
         </div>

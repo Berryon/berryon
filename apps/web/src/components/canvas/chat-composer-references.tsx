@@ -10,6 +10,7 @@ import {
 import { generateNameFromFileName } from "@/lib/card-name-utils";
 import type { ImageMeta } from "@/lib/image-assets";
 import { isSketchBoard } from "@/lib/sketch-board";
+import type { ComposerReferenceAttrs } from "./chat-composer-reference-node";
 import type { RefImage } from "./reference-image-row";
 
 export const MAX_AGENT_REFERENCE_IMAGES = 8;
@@ -26,6 +27,22 @@ export function addReferenceImages(
     merged.push(ref);
   }
   return merged;
+}
+
+export function getPendingCanvasReferences(
+  selected: RefImage[],
+  attached: ComposerReferenceAttrs[],
+): RefImage[] {
+  return selected
+    .filter(
+      (ref) =>
+        !attached.some(
+          (item) =>
+            item.id === ref.id ||
+            (ref.src && (item.uploadedUrl || item.url) === (ref.uploadedSrc || ref.src)),
+        ),
+    )
+    .slice(0, Math.max(0, MAX_AGENT_REFERENCE_IMAGES - attached.length));
 }
 
 export function getCanvasReferenceImage(editor: Editor, shapeId: string): RefImage | null {

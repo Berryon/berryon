@@ -1,11 +1,20 @@
 import type { ConfirmUploadResponse, PresignUploadResponse } from "@repo/shared";
-import { AssetRecordType, type Editor, type TLImageShape } from "tldraw";
+import {
+  AssetRecordType,
+  createShapeId,
+  type Editor,
+  type TLImageShape,
+  type TLShapeId,
+} from "tldraw";
+import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { placeNextToShape } from "@/lib/canvas-placement";
 import { loadCdnImage } from "@/lib/cdn-image";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import type { ImageMeta } from "@/lib/image-assets";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
+import { useAIStore } from "@/stores/use-ai-store";
 import {
   getCropOutputSize,
   getCroppedShapeBounds,
@@ -127,7 +136,7 @@ export async function applyImageCrop(options: {
   shape: TLImageShape;
   imageUrl: string;
   crop: NormalizedCropRect;
-}): Promise<void> {
+}): Promise<TLShapeId | null> {
   const fileName = `crop-${Date.now()}.png`;
   const exported = await exportImageCrop({
     src: options.imageUrl,
@@ -142,7 +151,11 @@ export async function applyImageCrop(options: {
     height: exported.height,
   });
 
+  if (options.editor.isDisposed || useAIStore.getState().projectId !== options.projectId)
+    return null;
+
   const assetId = AssetRecordType.createId();
+  const shapeId = createShapeId();
   const nextBounds = getCroppedShapeBounds({
     crop: options.crop,
     shape: {
@@ -171,21 +184,18 @@ export async function applyImageCrop(options: {
       meta: {},
     },
   ]);
-  options.editor.updateShape<TLImageShape>({
-    id: options.shape.id,
+  options.editor.createShape<TLImageShape>({
+    id: shapeId,
     type: "image",
-    x: nextBounds.x,
-    y: nextBounds.y,
+    ...placeNextToShape(options.editor, options.shape.id, nextBounds),
     props: {
-      ...options.shape.props,
       assetId,
       w: nextBounds.width,
       h: nextBounds.height,
     },
     meta: sanitizeSerializableMeta({
-      ...options.shape.meta,
       source: "uploaded",
-      name: previousMeta?.name ?? fileName,
+      name: i18n.t("canvas:crop.resultName", { name: previousMeta?.name ?? fileName }),
       imageId: confirmed.id,
       originalFileName: fileName,
       originalWidth: exported.width,
@@ -194,6 +204,7 @@ export async function applyImageCrop(options: {
       croppedAt: Date.now(),
     } satisfies Partial<ImageMeta>),
   });
-  options.editor.select(options.shape.id);
+  options.editor.select(shapeId);
   requestCanvasSave();
+  return shapeId;
 }

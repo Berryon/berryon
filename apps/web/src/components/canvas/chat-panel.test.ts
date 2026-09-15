@@ -38,7 +38,7 @@ test("chat panel composer exposes stronger chat affordances", () => {
   assert.match(controlsSource, /chat\.sendMessage/);
   assert.match(controlsSource, /PromptLibraryPopover/);
   assert.match(controlsSource, /AtIcon/);
-  assert.match(editorSource, /replacePendingNodes/);
+  assert.doesNotMatch(editorSource, /replacePendingNodes/);
 });
 
 test("chat composer makes generation modes visually unambiguous", () => {
@@ -136,8 +136,8 @@ test("chat panel composer keeps canvas references inline and independently remov
     "utf8",
   );
 
-  assert.match(editorSource, /lastBlurSelectionRef/);
-  assert.match(editorSource, /replacePendingReferences/);
+  assert.doesNotMatch(editorSource, /lastBlurSelectionRef/);
+  assert.doesNotMatch(editorSource, /replacePendingReferences/);
   assert.match(editorSource, /item\.name\?\.trim/);
   assert.match(nodeSource, /data-pending/);
   assert.match(nodeSource, /aria-live/);
@@ -531,6 +531,8 @@ test("composer releases submission locks and restores only unaccepted requests o
       };
       const handleSend = runInNewContext(`async () => {${body}\n}`, {
         submittingRef,
+        commitCanvasReferences() {},
+        captureCanvasSelectionRef: { current: false },
         composerDisabled: false,
         projectId: "project",
         canvasEditor: { focus() {} },

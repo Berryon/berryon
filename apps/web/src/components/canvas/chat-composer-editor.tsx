@@ -1,6 +1,5 @@
 import type { Editor } from "@tiptap/core";
-import { Fragment, type Node as ProseMirrorNode } from "@tiptap/pm/model";
-import type { Transaction } from "@tiptap/pm/state";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { EditorContent, useEditorState, useEditor as useTiptapEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
@@ -25,7 +24,6 @@ export interface ChatComposerEditorHandle {
   insertReferences: (refs: RefImage[], focus?: boolean) => void;
   insertSkill: (skill: { skillId: string; title: string } | null) => void;
   insertText: (text: string) => void;
-  replacePendingReferences: (refs: RefImage[]) => void;
   restore: (document: SerializedComposerDocument) => void;
   updateReference: (id: string, patch: Partial<ComposerReferenceAttrs>) => void;
 }
@@ -58,7 +56,6 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
     ref,
   ) {
     const internalUpdateRef = useRef(false);
-    const lastBlurSelectionRef = useRef(1);
     const mentionItemsRef = useRef(mentionItems);
     const callbacksRef = useRef({ getReferenceLabel, onBlur, onChange, onFocus, onSubmit });
     callbacksRef.current = { getReferenceLabel, onBlur, onChange, onFocus, onSubmit };
@@ -149,8 +146,7 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
         internalUpdateRef.current = true;
         callbacksRef.current.onChange(serializeComposerDocument(currentEditor.getJSON()));
       },
-      onBlur: ({ editor: currentEditor }) => {
-        lastBlurSelectionRef.current = currentEditor.state.selection.from;
+      onBlur: () => {
         callbacksRef.current.onBlur();
       },
       onFocus: ({ editor: currentEditor }) => {
@@ -237,15 +233,6 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
           editor.commands.insertContent(text);
           focusComposerEditor(editor);
         },
-        replacePendingReferences(refs) {
-          if (!editor) return;
-          replacePendingNodes(
-            editor,
-            refs,
-            lastBlurSelectionRef.current,
-            callbacksRef.current.getReferenceLabel,
-          );
-        },
         restore(document) {
           if (!editor) return;
           editor.commands.setContent(document.editorJson);
@@ -284,39 +271,6 @@ function confirmPendingNodes(editor: Editor) {
     transaction.setNodeMarkup(position, undefined, { ...node.attrs, pending: false });
   });
   if (transaction.docChanged) editor.view.dispatch(transaction);
-}
-
-function replacePendingNodes(
-  editor: Editor,
-  refs: RefImage[],
-  savedPosition: number,
-  getReferenceLabel: (index: number) => string,
-) {
-  const transaction = editor.state.tr;
-  removePendingReferenceNodes(transaction);
-
-  const attrs = buildReferenceAttrs(transaction.doc, refs, true, getReferenceLabel);
-  if (attrs.length > 0) {
-    const position = Math.max(1, Math.min(savedPosition, transaction.doc.content.size));
-    const fragment = Fragment.fromJSON(
-      transaction.doc.type.schema,
-      buildComposerReferenceContent(attrs),
-    );
-    transaction.insert(position, fragment);
-  }
-  if (transaction.docChanged) editor.view.dispatch(transaction);
-}
-
-export function removePendingReferenceNodes(transaction: Transaction) {
-  const pendingRanges: Array<{ from: number; to: number }> = [];
-  transaction.doc.descendants((node, position) => {
-    if (node.type.name !== "composerReference" || node.attrs.pending !== true) return;
-    const nodeEnd = position + node.nodeSize;
-    // Pending references own exactly one editable spacer inserted with the chip.
-    const hasTrailingSpacer = transaction.doc.textBetween(nodeEnd, nodeEnd + 1) === " ";
-    pendingRanges.push({ from: position, to: nodeEnd + (hasTrailingSpacer ? 1 : 0) });
-  });
-  for (const range of pendingRanges.reverse()) transaction.delete(range.from, range.to);
 }
 
 function buildReferenceAttrs(

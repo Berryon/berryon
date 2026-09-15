@@ -23,7 +23,20 @@ function referenceText(attrs: ComposerReferenceAttrs) {
 }
 
 function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
-  const attrs = node.attrs as ComposerReferenceAttrs;
+  return (
+    <NodeViewWrapper as="span" contentEditable={false}>
+      <ComposerReferenceChip attrs={node.attrs as ComposerReferenceAttrs} onRemove={deleteNode} />
+    </NodeViewWrapper>
+  );
+}
+
+export function ComposerReferenceChip({
+  attrs,
+  onRemove,
+}: {
+  attrs: ComposerReferenceAttrs;
+  onRemove: () => void;
+}) {
   const { t } = useTranslation("canvas");
   const sketchPreview = useSketchReferencePreview(attrs.id);
   const src = sketchPreview || attrs.uploadedUrl || attrs.url;
@@ -31,8 +44,7 @@ function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
   const isFailed = attrs.uploadState === "failed";
 
   return (
-    <NodeViewWrapper
-      as="span"
+    <span
       contentEditable={false}
       data-composer-reference={attrs.id}
       data-pending={attrs.pending ? "true" : "false"}
@@ -101,14 +113,14 @@ function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
         onClick={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          deleteNode();
+          onRemove();
         }}
         className="-right-1 -top-1 absolute grid h-[17px] w-[17px] place-items-center rounded-full border border-border/80 bg-popover text-muted-foreground opacity-0 shadow-xs transition-opacity hover:bg-accent hover:text-foreground group-hover:opacity-100"
         aria-label={t("chat.removeReferenceImage")}
       >
         <XIcon className="h-2.5 w-2.5" weight="bold" />
       </button>
-    </NodeViewWrapper>
+    </span>
   );
 }
 
