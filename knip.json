@@ -11,6 +11,9 @@
     },
     "apps/api": {
       "entry": ["scripts/**/*.ts"]
+    },
+    "apps/web": {
+      "entry": ["{src,marketing}/**/*.test.{ts,tsx}"]
     }
   }
 }

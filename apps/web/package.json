@@ -7,10 +7,9 @@
     "dev": "portless run --name berryon react-router dev",
     "build": "react-router typegen && tsc --noEmit && pnpm build:bundle",
     "preview": "vite preview --outDir build/client",
-    "og:generate": "node scripts/generate-og-image.mjs",
     "lint": "biome check .",
     "i18n:check": "../../scripts/check-web-i18n.sh",
-    "test": "find src marketing -type f \\( -name '*.test.ts' -o -name '*.test.tsx' \\) -print0 | xargs -0 node --import tsx --test --test-force-exit",
+    "test": "corepack pnpm@11.25.0 test:run",
     "test:run": "find src marketing -type f \\( -name '*.test.ts' -o -name '*.test.tsx' \\) -print0 | xargs -0 node --import tsx --test --test-force-exit",
     "build:bundle": "react-router build && node scripts/generate-sitemap.mjs && node scripts/generate-hosting.mjs"
   },
@@ -70,7 +69,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.12",
-    "@playwright/test": "^1.63.0",
     "@react-router/dev": "8.3.1",
     "@react-router/node": "8.3.1",
     "@sentry/vite-plugin": "^5.4.0",
