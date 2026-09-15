@@ -3908,5 +3908,101 @@
     "contentType": "image/webp",
     "width": 1152,
     "height": 864
+  },
+  "/linocut/accordion-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/eb8806640d01fe83/linocut/accordion-after.webp",
+    "sha256": "eb8806640d01fe83c2f0cb219bc90e7670797893c4d9ff36b2b7a203c68c4e86",
+    "bytes": 52790,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/linocut/accordion-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/fec22ed2f59dee77/linocut/accordion-original.webp",
+    "sha256": "fec22ed2f59dee77e20e4c67233a03146acba266e72a49f18507551beb3b0531",
+    "bytes": 63610,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/linocut/bicycle-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ec1a2f9bd60dadf2/linocut/bicycle-after.webp",
+    "sha256": "ec1a2f9bd60dadf2aa1c873a4d1572f6593aafdaab22c1fff6e371cfe2ab0aab",
+    "bytes": 126976,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/linocut/bicycle-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/fd91799f91b097a4/linocut/bicycle-original.webp",
+    "sha256": "fd91799f91b097a463b6e280f21d8bf888fce8c0f3638639135a070fe5dd6316",
+    "bytes": 116294,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/linocut/cabin-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/29a618318ddfe135/linocut/cabin-after.webp",
+    "sha256": "29a618318ddfe13593c4dc27f876983caf9566a0a505b10213c6eb7bbe68a6b6",
+    "bytes": 171758,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/linocut/cabin-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ec6ca4d7616681d9/linocut/cabin-original.webp",
+    "sha256": "ec6ca4d7616681d951a35225ae6446628f123110ebd26259b67575d8bfeb6720",
+    "bytes": 112142,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/linocut/fox-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/027d3561fc36fc5b/linocut/fox-after.webp",
+    "sha256": "027d3561fc36fc5b5cf1a6b2a35ec25fea28397514f87d6196c818a5ceb81f22",
+    "bytes": 122070,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/linocut/fox-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/afa6abe613e2b082/linocut/fox-original.webp",
+    "sha256": "afa6abe613e2b08281f67ae2a4401d4000524fb32af247f5e273ac375c687a95",
+    "bytes": 95266,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/linocut/koi-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/9f5c59cb622c9559/linocut/koi-after.webp",
+    "sha256": "9f5c59cb622c955970325c645a27cdd7133cc1268814fa85b33d4eb1ba651c75",
+    "bytes": 91296,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/linocut/koi-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ef59b8b5d94b20bb/linocut/koi-original.webp",
+    "sha256": "ef59b8b5d94b20bb180a3384ecc78482e33849f5f4c168db4303f143fa33cedd",
+    "bytes": 60934,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/linocut/sunflower-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/4762bd024aaf3c40/linocut/sunflower-after.webp",
+    "sha256": "4762bd024aaf3c40f0f4544eb2a2e3bcdd2165cd4e6df1e904eb5c71ef08665f",
+    "bytes": 180500,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/linocut/sunflower-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/820b65a5cb3418ef/linocut/sunflower-original.webp",
+    "sha256": "820b65a5cb3418ef28258870c2231bd65407e57f1102c3a3aaf5c9a1c9393a88",
+    "bytes": 101646,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
   }
 }
