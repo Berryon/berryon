@@ -234,7 +234,7 @@
     animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
   }
   55% {
-    transform: translateY(20px) scale(1.08, 0.92);
+    transform: translateY(56px) scale(1.08, 0.92);
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   }
   63% {
@@ -242,19 +242,19 @@
     animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
   }
   73% {
-    transform: translateY(6px) scale(1.03, 0.97);
+    transform: translateY(18px) scale(1.03, 0.97);
     animation-timing-function: ease-out;
   }
 }
 
 @keyframes berryon-loading-contact {
   55% {
-    transform: translateY(18px) scale(1.04, 0.85);
+    transform: translateY(52px) scale(1.04, 0.85);
     opacity: 0.16;
     animation-timing-function: ease-out;
   }
   73% {
-    transform: translateY(5px) scale(1.01, 0.96);
+    transform: translateY(16px) scale(1.01, 0.96);
     opacity: 0.13;
   }
   0%,
