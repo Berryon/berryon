@@ -19,7 +19,7 @@ import {
 } from "@/lib/image-assets";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import type { SerializedComposerDocument } from "./chat-composer-document";
+import { type SerializedComposerDocument, trimComposerContent } from "./chat-composer-document";
 import { extractGenerationPrompt, extractGenerationReferenceUrls } from "./chat-generation-prompt";
 
 interface UseChatDirectGenerationSendOptions {
@@ -67,7 +67,7 @@ export function useChatDirectGenerationSend({
       const referenceImages = extractGenerationReferenceUrls(snapshot.references);
       const isVideo = mode === "generate-video";
       const mediaType = isVideo ? "video" : "image";
-      const userSegments: AgentMessageSegment[] = snapshot.content
+      const userSegments: AgentMessageSegment[] = trimComposerContent(snapshot.content)
         .filter((segment) => segment.type !== "skill")
         .map((segment) => {
           if (segment.type === "text") return segment;

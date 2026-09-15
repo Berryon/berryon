@@ -54,6 +54,24 @@ export function serializeComposerDocument(doc: JSONContent): SerializedComposerD
   };
 }
 
+/** Trim the whole message, preserving whitespace between text and inline references. */
+export function trimComposerContent(content: AgentComposerSegment[]): AgentComposerSegment[] {
+  const trimmed = content.map((segment) => ({ ...segment }));
+  while (trimmed[0]?.type === "text") {
+    trimmed[0].content = trimmed[0].content.trimStart();
+    if (trimmed[0].content) break;
+    trimmed.shift();
+  }
+  while (trimmed.at(-1)?.type === "text") {
+    const last = trimmed.at(-1);
+    if (last?.type !== "text") break;
+    last.content = last.content.trimEnd();
+    if (last.content) break;
+    trimmed.pop();
+  }
+  return trimmed;
+}
+
 export function hasComposerContent(content: AgentComposerSegment[]): boolean {
   return content.some((segment) => {
     if (segment.type === "text") return segment.content.trim().length > 0;

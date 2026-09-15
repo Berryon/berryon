@@ -8,6 +8,7 @@
 import type { AgentComposerSegment, AgentMessageSegment } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { ensureGenerationTurnstileClearance } from "@/components/auth/turnstile-widget";
+import { trimComposerContent } from "@/components/canvas/chat-composer-document";
 import { env } from "@/env";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { executeAction } from "./action-executor";
@@ -35,11 +36,12 @@ interface SendMessageOptions {
 export async function sendAgentMessage({
   editor,
   projectId,
-  content,
+  content: rawContent,
   moodboardId,
   skillTitle,
   skillVersion,
 }: SendMessageOptions): Promise<boolean> {
+  const content = trimComposerContent(rawContent);
   const store = useAgentStore.getState();
 
   // Build canvas context from current editor state

@@ -4,6 +4,7 @@ import {
   buildComposerReferenceContent,
   hasComposerContent,
   serializeComposerDocument,
+  trimComposerContent,
 } from "./chat-composer-document";
 
 test("reference insertion leaves editable space after every capsule", () => {
@@ -106,4 +107,43 @@ test("skill serialization sends only its id and keeps the display title", () => 
   ]);
   assert.equal(result.text, "Make this @Crayon Drawing please");
   assert.deepEqual(result.skill, { skillId: "photo-to-crayon", title: "Crayon Drawing" });
+});
+
+test("send trims edge whitespace without editing the draft or interior paragraph spacing", () => {
+  const content = [{ type: "text" as const, content: " \t\n\n  First\n\n  Second  \r\n\u00a0" }];
+  const before = structuredClone(content);
+  assert.deepEqual(trimComposerContent(content), [{ type: "text", content: "First\n\n  Second" }]);
+  assert.deepEqual(content, before);
+  assert.deepEqual(trimComposerContent([{ type: "text", content: " \n\t" }]), []);
+  assert.deepEqual(trimComposerContent([]), []);
+});
+
+test("send keeps reference and skill order and whitespace inside a mixed message", () => {
+  const reference = {
+    type: "references" as const,
+    items: [{ id: "image", url: "https://cdn.example.com/crop.png", label: "Crop" }],
+  };
+  const middle = [
+    { type: "text" as const, content: "Use " },
+    reference,
+    { type: "text" as const, content: " with\n\n" },
+    { type: "skill" as const, skillId: "photo-to-crayon" },
+  ];
+  assert.deepEqual(
+    trimComposerContent([
+      { type: "text", content: "\n " },
+      ...middle,
+      { type: "text", content: " \n" },
+      { type: "text", content: "\t" },
+    ]),
+    middle,
+  );
+  assert.deepEqual(
+    trimComposerContent([
+      { type: "text", content: "\n" },
+      reference,
+      { type: "text", content: " " },
+    ]),
+    [reference],
+  );
 });
