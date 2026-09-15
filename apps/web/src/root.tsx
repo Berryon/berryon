@@ -12,6 +12,7 @@ import {
 import { Toaster } from "sonner";
 import { GoogleAnalytics } from "./components/analytics/google-analytics";
 import { GoogleOneTapPrompt } from "./components/auth/google-one-tap-prompt";
+import { LoadingScreen } from "./components/loading-screen";
 import "./index.css";
 import "./marketing.css";
 import { i18n, i18nReady } from "./i18n";
@@ -118,14 +119,7 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export function HydrateFallback() {
-  return (
-    <output
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background"
-      aria-label="Loading Berryon"
-    >
-      <div className="berryon-loader-fallback" aria-hidden={true} />
-    </output>
-  );
+  return <LoadingScreen />;
 }
 
 export default function Root() {

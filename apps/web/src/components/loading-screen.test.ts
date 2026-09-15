@@ -1,54 +1,33 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { LoadingScreen } from "./loading-screen";
 
-type ReactLikeElement = {
-  type?: unknown;
-  props?: Record<string, unknown>;
-};
+test("loading is available in server markup without a canvas or animation runtime", () => {
+  const markup = renderToStaticMarkup(createElement(LoadingScreen));
+  assert.match(markup, /<output[^>]*aria-label="Loading Berryon"/);
+  assert.match(markup, /href="\/assets\/loading-cake.webp"/);
+  assert.match(markup, /href="\/assets\/loading-logo.webp"/);
+  assert.doesNotMatch(markup, /<canvas|berryon-loader-fallback/);
+});
 
-function collectElements(value: unknown, matches: (element: ReactLikeElement) => boolean) {
-  const found: ReactLikeElement[] = [];
-
-  function visit(node: unknown) {
-    if (!node || typeof node !== "object") return;
-
-    const element = node as ReactLikeElement;
-    if (matches(element)) {
-      found.push(element);
-    }
-
-    const children = element.props?.children;
-    if (Array.isArray(children)) {
-      children.forEach(visit);
-      return;
-    }
-
-    visit(children);
-  }
-
-  visit(value);
-  return found;
-}
-
-test("LoadingScreen renders the Berryon light loader with a spinner fallback", () => {
-  const element = LoadingScreen() as ReactLikeElement;
-
-  assert.equal(element.type, "output");
-  assert.equal(element.props?.["aria-label"], "Loading Berryon");
-
-  const lottieElements = collectElements(
-    element,
-    (child) => child.props?.src === "/animations/berryon-loader-light.json",
+test("simultaneous loading marks have independent blueberry clips", () => {
+  const markup = renderToStaticMarkup(
+    createElement("div", null, createElement(LoadingScreen), createElement(LoadingScreen)),
   );
-  assert.equal(lottieElements.length, 1);
-  assert.equal(lottieElements[0]?.props?.loop, true);
-  assert.equal(lottieElements[0]?.props?.autoplay, true);
+  const ids = [...markup.matchAll(/<clipPath id="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(ids).size, 2);
+  for (const id of ids) assert.ok(markup.includes(`clip-path="url(#${id})"`));
+});
 
-  const fallbackElements = collectElements(
-    element,
-    (child) =>
-      child.props?.["aria-hidden"] === true && child.props?.className === "berryon-loader-fallback",
+test("reduced motion preserves a static logo instead of hiding the loader", () => {
+  const css = readFileSync(new URL("../index.css", import.meta.url), "utf8");
+  const reducedMotion = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(
+    reducedMotion,
+    /\.berryon-loading-berry,\s*\.berryon-loading-shadow\s*\{\s*animation: none;/,
   );
-  assert.equal(fallbackElements.length, 1);
+  assert.doesNotMatch(reducedMotion, /\.berryon-loading-mark\s*\{[^}]*display: none/);
 });
