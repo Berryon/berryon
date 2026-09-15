@@ -56,7 +56,8 @@ export const linocutExampleSection = {
       },
       note: {
         en: "Wheels, saddle, handlebars, and the brick wall stay in place while metal and mortar print as graphic ink shapes, not wood-grain gouge marks.",
-        "zh-CN": "轮圈、鞍座、车把和砖墙的位置都被保留，金属与砖缝则以图形墨块呈现，不是木纹刻刀痕。",
+        "zh-CN":
+          "轮圈、鞍座、车把和砖墙的位置都被保留，金属与砖缝则以图形墨块呈现，不是木纹刻刀痕。",
         ja: "車輪、サドル、ハンドル、煉瓦壁の位置を保ち、金属と目地を木目の彫りではなくグラフィックなインク面として描きます。",
         ko: "바퀴, 안장, 핸들, 벽돌 벽의 위치는 유지하고 금속과 모르타르를 나무결 조각이 아닌 그래픽 잉크 면으로 바꿉니다.",
       },
@@ -75,7 +76,8 @@ export const linocutExampleSection = {
       },
       note: {
         en: "The seed spiral, petals, and stem stay a living plant—never a serum bottle—while color reduces to black plus one ochre spot on cream paper.",
-        "zh-CN": "籽盘、花瓣和茎仍然是活体植株，绝不是精华液瓶；颜色则收成米色纸上的黑墨加一处赭黄专色。",
+        "zh-CN":
+          "籽盘、花瓣和茎仍然是活体植株，绝不是精华液瓶；颜色则收成米色纸上的黑墨加一处赭黄专色。",
         ja: "種の渦、花弁、茎は生きた植物のまま（美容液ボトルではない）、色を黒と一色のオーカーに絞ります。",
         ko: "씨 나선, 꽃잎, 줄기는 살아있는 식물로 유지하며 세럼 병이 아닙니다. 색은 검정과 황토 스팟 한 색으로 줄어듭니다.",
       },
@@ -93,7 +95,8 @@ export const linocutExampleSection = {
       },
       note: {
         en: "The two fish silhouettes, markings, and pond edge remain while scales become flat orange-black planes instead of photographic water.",
-        "zh-CN": "两条鱼的剪影、斑纹和池沿仍然保留，鳞片则变成平涂橙黑墨面，而不是照片里的水面反光。",
+        "zh-CN":
+          "两条鱼的剪影、斑纹和池沿仍然保留，鳞片则变成平涂橙黑墨面，而不是照片里的水面反光。",
         ja: "二匹のシルエット、模様、池の縁を残し、鱗を写真の水面ではなく平らな橙と黒のインク面に変えます。",
         ko: "두 마리의 실루엣, 무늬, 연못 가장자리는 유지하고 비늘을 사진 속 물이 아닌 평평한 주황·검정 잉크 면으로 바꿉니다.",
       },
@@ -111,7 +114,8 @@ export const linocutExampleSection = {
       },
       note: {
         en: "The steep roof, balcony, chimney, and pines stay recognizable while snow and timber print as large cream and black planes with clean carved eaves.",
-        "zh-CN": "陡屋顶、阳台、烟囱和松树仍然能被认出，积雪与木墙则以大块米色与黑墨平面呈现，檐口是干净的刻边。",
+        "zh-CN":
+          "陡屋顶、阳台、烟囱和松树仍然能被认出，积雪与木墙则以大块米色与黑墨平面呈现，檐口是干净的刻边。",
         ja: "急な屋根、バルコニー、煙突、松を認識できるまま、雪と木材を大きなクリームと黒の面できれいな軒先として描きます。",
         ko: "가파른 지붕, 발코니, 굴뚝, 소나무는 알아볼 수 있게 유지하고 눈과 목재를 큰 크림·검정 면과 깨끗한 처마로 바꿉니다.",
       },
@@ -129,7 +133,8 @@ export const linocutExampleSection = {
       },
       note: {
         en: "Bellows folds, piano keys, and bass buttons remain while wood and metal rebuild as graphic ink planes—not etching needle lines or a violin still life.",
-        "zh-CN": "风箱褶皱、钢琴键和贝斯钮仍然保留，木材与金属则重建为图形墨面，不是蚀刻细针线，也不是小提琴静物。",
+        "zh-CN":
+          "风箱褶皱、钢琴键和贝斯钮仍然保留，木材与金属则重建为图形墨面，不是蚀刻细针线，也不是小提琴静物。",
         ja: "蛇腹、ピアノ鍵盤、バスボタンを残し、木と金属をエッチングの細線やバイオリンではなくグラフィックなインク面として描きます。",
         ko: "벨로즈 주름, 피아노 건반, 베이스 버튼은 유지하고 나무와 금속을 에칭 세선이나 바이올린이 아닌 그래픽 잉크 면으로 바꿉니다.",
       },
