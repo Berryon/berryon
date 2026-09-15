@@ -154,6 +154,22 @@ const rawInternalToolPrompts = {
       featured: false,
     },
   ],
+  "ai-linocut-generator": [
+    {
+      slug: "photo-to-linocut",
+      title: "Linoleum block print",
+      description: "Turn one photo into a classical linocut / linoleum block print on cream paper.",
+      mediaType: "image",
+      category: ["ad-creative"],
+      recommendedModel: "gpt-image-2.5-flare",
+      compatibleModels: ["gpt-image-2.5-flare"],
+      thumbnail: "/linocut/fox-after.webp",
+      prompt: "",
+      suggestedParams: { aspectRatio: "4:5", outputs: 1 },
+      aspectRatio: "4 / 5",
+      featured: false,
+    },
+  ],
   "photo-to-anime": [
     {
       slug: "photo-to-anime-redraw",
@@ -212,6 +228,7 @@ const fixedStyleToolSlugs = new Set([
   "ai-stipple-generator",
   "ai-woodcut-generator",
   "ai-etching-generator",
+  "ai-linocut-generator",
   "cut-paper-collage-maker",
   "photo-to-anime",
   "photo-to-comic",

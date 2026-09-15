@@ -24,6 +24,7 @@ const officialEffects = [
   ["ai-stipple-generator", "Stipple"],
   ["ai-woodcut-generator", "Woodcut"],
   ["ai-etching-generator", "Etching"],
+  ["ai-linocut-generator", "Linocut"],
 ] as const;
 
 export const productSkillRegistry: ProductSkillDefinition[] = officialEffects.map(([id, title]) => {

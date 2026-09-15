@@ -30,8 +30,9 @@ test("public footer preserves every navigation group and localized legal links",
     );
     assert.ok(aiTools);
     assert.notEqual(aiTools, utilities);
-    assert.equal(aiTools.links.length, 20);
+    assert.equal(aiTools.links.length, 21);
     assert.ok(aiTools.links.some((link) => link.href === "/ai-etching-generator"));
+    assert.ok(aiTools.links.some((link) => link.href === "/ai-linocut-generator"));
     const html = renderToStaticMarkup(
       createElement(
         MemoryRouter,

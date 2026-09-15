@@ -2,6 +2,7 @@ import type { MarketingLocale } from "../lib/i18n";
 import { getPhotoArtSections } from "./photo-art-tools";
 import { localizedCyanotypeSections } from "./tool-page-cyanotype-sections";
 import { localizedEtchingSections } from "./tool-page-etching-sections";
+import { localizedLinocutSections } from "./tool-page-linocut-sections";
 import { localizedOperationSections } from "./tool-page-operation-locales";
 import { localizedStippleSections } from "./tool-page-stipple-sections";
 import { localizedWoodcutSections } from "./tool-page-woodcut-sections";
@@ -683,5 +684,6 @@ export function getToolPageStandardSections(
   if (slug === "ai-stipple-generator") return localizedStippleSections[locale];
   if (slug === "ai-woodcut-generator") return localizedWoodcutSections[locale];
   if (slug === "ai-etching-generator") return localizedEtchingSections[locale];
+  if (slug === "ai-linocut-generator") return localizedLinocutSections[locale];
   return enSections[slug] ?? defaultSections;
 }

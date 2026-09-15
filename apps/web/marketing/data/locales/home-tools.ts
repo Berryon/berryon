@@ -99,6 +99,11 @@ export const homeToolsCopy = {
         href: "/ai-etching-generator",
         body: "Bite a photo into copper-plate line on cream paper.",
       },
+      {
+        label: "AI Linocut Generator",
+        href: "/ai-linocut-generator",
+        body: "Cut a photo into flat linoleum ink on cream paper.",
+      },
     ]),
   },
   "zh-CN": {
@@ -170,6 +175,11 @@ export const homeToolsCopy = {
         label: "AI 蚀刻生成器",
         href: "/ai-etching-generator",
         body: "把照片蚀成米色纸上的凹版铜版线。",
+      },
+      {
+        label: "AI 橡胶版画生成器",
+        href: "/ai-linocut-generator",
+        body: "把照片刻成米色纸上的平涂油毡凸版。",
       },
     ]),
   },
@@ -243,6 +253,11 @@ export const homeToolsCopy = {
         href: "/ai-etching-generator",
         body: "写真をクリーム色の紙の銅版線に。",
       },
+      {
+        label: "AI リノカットジェネレーター",
+        href: "/ai-linocut-generator",
+        body: "写真をクリーム色の紙の平たいリノインクに。",
+      },
     ]),
   },
   ko: {
@@ -314,6 +329,11 @@ export const homeToolsCopy = {
         label: "AI 에칭 생성기",
         href: "/ai-etching-generator",
         body: "사진을 크림색 종이 위 동판 선으로.",
+      },
+      {
+        label: "AI 리노컷 생성기",
+        href: "/ai-linocut-generator",
+        body: "사진을 크림색 종이 위 평평한 리노 잉크로.",
       },
     ]),
   },

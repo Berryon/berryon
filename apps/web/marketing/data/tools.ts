@@ -16,6 +16,7 @@ export const inlineMarketingToolSlugs = [
   "ai-stipple-generator",
   "ai-woodcut-generator",
   "ai-etching-generator",
+  "ai-linocut-generator",
   "cut-paper-collage-maker",
 ] as const;
 
@@ -506,6 +507,57 @@ const rawToolPages = [
       description:
         "Upload a photo and generate an etching / copper-plate print with bitten lines and plate tone. An AI etching generator to convert photo to etching, distinct from woodcut, laser engraving, stipple, cyanotype, and risograph.",
       canonicalPath: "/ai-etching-generator",
+    },
+  },
+  {
+    slug: "ai-linocut-generator",
+    route: "/ai-linocut-generator",
+    title: "AI Linocut Generator",
+    description:
+      "Upload a photo and turn it into a classical linocut / linoleum block print with flat ink planes, clean carved edges, and limited 1–2 color on cream paper.",
+    heroMode: "reference-redraw",
+    primaryKeyword: "ai linocut generator",
+    requiresReferenceImage: true,
+    relatedTools: [
+      "ai-woodcut-generator",
+      "ai-etching-generator",
+      "ai-stipple-generator",
+      "ai-cyanotype-generator",
+    ],
+    promptPresetIds: ["photo-to-linocut"],
+    faqs: [
+      {
+        question: "How does the AI linocut generator work?",
+        answer:
+          "Upload a photo and generate one linocut / linoleum block print before continuing in Berryon. The flat-plane carving direction is applied automatically.",
+      },
+      {
+        question:
+          "How is a linocut different from woodcut, etching, stipple, cyanotype, risograph, or a vintage poster?",
+        answer:
+          "A woodcut is relief with bold gouge lines and wood grain. An etching is intaglio: fine needle / bitten copper-plate lines and plate tone. Stipple uses ink dots as shading. A cyanotype is Prussian-blue photogram. A risograph uses fluorescent spot inks and misregistration. A vintage poster uses mid-century offset color. A linocut generator is classical linoleum block print: flatter ink planes, cleaner carved edges, and a graphic poster feel in limited 1–2 color on cream paper. Linocut ai / photo to linocut here means printmaking, not industrial rubber molds.",
+      },
+      {
+        question: "What photos work best for a photo to linocut conversion?",
+        answer:
+          "Use a clear photo with one strong subject and readable edges. Wildlife portraits, vintage bicycles, sunflower heads, koi, alpine cabins, and accordion still lifes usually translate well.",
+      },
+      {
+        question: "Will the print keep the original subject?",
+        answer:
+          "The prompt asks the model to preserve the main subject and recognizable arrangement, but flat ink planes and limited color can change photographic detail.",
+      },
+      {
+        question: "Do I need to write a linocut prompt?",
+        answer:
+          "No. Berryon applies the linoleum block-print direction automatically. Use only photos you own or have permission to edit.",
+      },
+    ],
+    seo: {
+      title: "AI Linocut Generator – Photo to Linoleum Block Print | Berryon",
+      description:
+        "Upload a photo and generate a linocut / block print with flat ink planes and carved edges. An AI linocut generator for photo to linocut, distinct from woodcut, etching, stipple, cyanotype, risograph, and vintage posters.",
+      canonicalPath: "/ai-linocut-generator",
     },
   },
   {

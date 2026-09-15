@@ -262,4 +262,17 @@ export const styleCollection = [
       ko: ["요판 에칭", "부엉이를 크림색 종이 위 부식 동판 선으로."],
     },
   },
+  {
+    id: "linocut",
+    route: "/ai-linocut-generator",
+    beforeSrc: "/linocut/fox-original.webp",
+    afterSrc: "/linocut/fox-after.webp",
+    position: "50% 38%",
+    copy: {
+      en: ["Linoleum block print", "A fox portrait rebuilt as flat carved ink on cream paper."],
+      "zh-CN": ["橡胶版画", "把狐狸特写，用平涂油毡墨面印在米色纸上。"],
+      ja: ["リノカット", "キツネの肖像を、クリーム色の紙の平たい彫りインクに。"],
+      ko: ["리노컷 판화", "여우 초상을 크림색 종이 위 평평한 조각 잉크로."],
+    },
+  },
 ] as const;

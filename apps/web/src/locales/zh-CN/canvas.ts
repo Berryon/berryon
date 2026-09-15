@@ -110,6 +110,9 @@ export const canvas = {
       "ai-etching-generator": "凹版蚀刻",
       "ai-etching-generatorDescription":
         "细密的铜版咬刻线、交叉排线与版调落在米色纸上，呈现古典凹版蚀刻质感。",
+      "ai-linocut-generator": "橡胶版画",
+      "ai-linocut-generatorDescription":
+        "平涂墨面、干净刻边与有限套色落在米色纸上，呈现古典油毡 / 橡胶凸版版画质感。",
     },
     tools: {
       loadSkill: "加载技能",

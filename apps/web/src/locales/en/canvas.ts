@@ -116,6 +116,9 @@ export const canvas = {
       "ai-etching-generator": "Intaglio Etching",
       "ai-etching-generatorDescription":
         "Fine bitten copper-plate lines, delicate cross-hatch, and plate tone on cream paper evoke a classical intaglio etching.",
+      "ai-linocut-generator": "Linocut Print",
+      "ai-linocut-generatorDescription":
+        "Flat ink planes, clean carved edges, and limited color on cream paper evoke a classical linoleum block print.",
     },
     tools: {
       loadSkill: "Load skill",

@@ -167,6 +167,37 @@ describe("internal marketing tool prompts", () => {
     ).toContain("serum or botanical bottle products");
   });
 
+  it("keeps the linocut direction server-owned", () => {
+    expect(
+      buildInternalMarketingToolPrompt({
+        promptSlug: "photo-to-linocut",
+        toolSlug: "ai-linocut-generator",
+      }),
+    ).toMatchObject({
+      aspectRatio: "4:5",
+      model: "gpt-image-2.5-flare",
+      promptSlug: "photo-to-linocut",
+    });
+    expect(
+      buildInternalMarketingToolPrompt({
+        promptSlug: "unknown",
+        toolSlug: "ai-linocut-generator",
+      }),
+    ).toBeNull();
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "ai-linocut-generator" })?.prompt,
+    ).toContain("linoleum block print");
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "ai-linocut-generator" })?.prompt,
+    ).toContain("woodcut wood grain");
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "ai-linocut-generator" })?.prompt,
+    ).toContain("intaglio etching fine needle lines");
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "ai-linocut-generator" })?.prompt,
+    ).toContain("serum or botanical bottle products");
+  });
+
   it("keeps each cartoon style fixed and server-owned", () => {
     for (const [toolSlug, promptSlug] of [
       ["photo-to-anime", "photo-to-anime-redraw"],
