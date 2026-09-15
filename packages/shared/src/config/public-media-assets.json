@@ -3812,5 +3812,101 @@
     "contentType": "image/webp",
     "width": 2048,
     "height": 256
+  },
+  "/etching/cathedral-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/38227605b8ec34cd/etching/cathedral-after.webp",
+    "sha256": "38227605b8ec34cdf0b48090c3346b3b44e3abf84c2fcfb56a100bbaa0b87e52",
+    "bytes": 201620,
+    "contentType": "image/webp",
+    "width": 1152,
+    "height": 864
+  },
+  "/etching/cathedral-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/0177ac937a618121/etching/cathedral-original.webp",
+    "sha256": "0177ac937a618121df0e14f078a87e3da0df1d15bd30a854532da8243fd6260d",
+    "bytes": 183720,
+    "contentType": "image/webp",
+    "width": 1152,
+    "height": 864
+  },
+  "/etching/fountain-pen-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f335b03fe307c8a0/etching/fountain-pen-after.webp",
+    "sha256": "f335b03fe307c8a0954af02b3e6924a6e199d357cfd563d23905fbfab7ed5ce5",
+    "bytes": 196910,
+    "contentType": "image/webp",
+    "width": 1152,
+    "height": 864
+  },
+  "/etching/fountain-pen-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/d16e8b94957f966d/etching/fountain-pen-original.webp",
+    "sha256": "d16e8b94957f966de6ca12e6e75f3a7152b274b0adee4cebd1b02813882e75ab",
+    "bytes": 74270,
+    "contentType": "image/webp",
+    "width": 1152,
+    "height": 864
+  },
+  "/etching/locomotive-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f0ca0f5224d41d7e/etching/locomotive-after.webp",
+    "sha256": "f0ca0f5224d41d7e8a06d5515fb34e116425bca0746d177f1add7828e403b721",
+    "bytes": 203178,
+    "contentType": "image/webp",
+    "width": 1152,
+    "height": 864
+  },
+  "/etching/locomotive-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/1a7892ffe8ccdca7/etching/locomotive-original.webp",
+    "sha256": "1a7892ffe8ccdca73497ce7abc0287041b51bae2a7d6659a7e5a65fc3758500a",
+    "bytes": 130340,
+    "contentType": "image/webp",
+    "width": 1152,
+    "height": 864
+  },
+  "/etching/orchid-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/9b39279e1871ea50/etching/orchid-after.webp",
+    "sha256": "9b39279e1871ea50711f99536e7fe57b90469fb603d87bede8775a31708f6f01",
+    "bytes": 199368,
+    "contentType": "image/webp",
+    "width": 1152,
+    "height": 864
+  },
+  "/etching/orchid-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5b71edd580242b82/etching/orchid-original.webp",
+    "sha256": "5b71edd580242b8200558e7f62708f5ba89e2b8c3de8ed339f70e3acfafb7afc",
+    "bytes": 35312,
+    "contentType": "image/webp",
+    "width": 1152,
+    "height": 864
+  },
+  "/etching/owl-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/8c93aa8d8966c527/etching/owl-after.webp",
+    "sha256": "8c93aa8d8966c527b7805fafc757bcb5f0642683b935c24bbd51830ef195bfed",
+    "bytes": 195362,
+    "contentType": "image/webp",
+    "width": 1152,
+    "height": 864
+  },
+  "/etching/owl-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/c80ce001370633b2/etching/owl-original.webp",
+    "sha256": "c80ce001370633b25013f1220f7de9e4f267d9127d309b3fcd11f642414e5bb5",
+    "bytes": 99436,
+    "contentType": "image/webp",
+    "width": 1152,
+    "height": 864
+  },
+  "/etching/violin-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/c5050b208332fed6/etching/violin-after.webp",
+    "sha256": "c5050b208332fed630c0bbbd8b46bfa0305f377343a9c39bb645f828f57d62d7",
+    "bytes": 178120,
+    "contentType": "image/webp",
+    "width": 1152,
+    "height": 864
+  },
+  "/etching/violin-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/a80dc05b4d75b429/etching/violin-original.webp",
+    "sha256": "a80dc05b4d75b4293df7533d7ff85989fd98a34126c57675bf68709bbcc5bc51",
+    "bytes": 66542,
+    "contentType": "image/webp",
+    "width": 1152,
+    "height": 864
   }
 }
