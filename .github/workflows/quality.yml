@@ -2,6 +2,7 @@ name: Quality
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, closed]
   push:
     branches:
       - main
@@ -15,11 +16,13 @@ concurrency:
 
 jobs:
   changes:
+    if: github.event_name != 'pull_request' || (github.event.pull_request.state == 'open' && !github.event.pull_request.draft)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       docs_only: ${{ steps.scope.outputs.docs_only }}
       migrations: ${{ steps.scope.outputs.migrations }}
+      database: ${{ steps.scope.outputs.database }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: ${{ github.event_name == 'pull_request' && needs.changes.outputs.database == 'true' && 'postgres:16' || '' }}
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -65,6 +68,15 @@ jobs:
       FRONTEND_URL: http://127.0.0.1:5173
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Fetch comparison commit
+        env:
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -n "$CI_BASE_SHA" && ! "$CI_BASE_SHA" =~ ^0+$ ]]; then
+            git cat-file -e "$CI_BASE_SHA" || git fetch --depth=1 origin "$CI_BASE_SHA" || true
+          fi
       - uses: pnpm/action-setup@v6
         with:
           version: 11.25.0
@@ -73,15 +85,14 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: corepack pnpm@11.25.0 install --frozen-lockfile
-      - name: Verify reviewed migrations on the test database
-        if: needs.changes.outputs.migrations == 'true'
-        run: corepack pnpm@11.25.0 --filter @repo/api db:migrate:test
-      - run: corepack pnpm@11.25.0 quality
-      - run: corepack pnpm@11.25.0 --filter @repo/web build:bundle
-      - run: corepack pnpm@11.25.0 check:domain-artifacts
+      - name: Check affected packages on PRs; lightweight checks on main
+        env:
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CHECK_MODE: ${{ github.event_name == 'pull_request' && 'pr' || 'quick' }}
+        run: node scripts/ci-check.mjs "$CHECK_MODE"
 
   quality-gate:
-    if: always()
+    if: always() && !cancelled() && (github.event_name != 'pull_request' || (github.event.pull_request.state == 'open' && !github.event.pull_request.draft))
     needs: [changes, quality]
     runs-on: ubuntu-latest
     timeout-minutes: 2

@@ -15,6 +15,8 @@
     "lint": "turbo run lint",
     "format": "biome format --write .",
     "check": "biome check --write .",
+    "check:pr": "node scripts/ci-check.mjs pr",
+    "check:release": "node scripts/ci-check.mjs full",
     "check:lines": "npx tsx scripts/check-file-lines.ts",
     "check:cdn-image": "npx tsx scripts/check-cdn-image.ts",
     "check:domain-config": "npx tsx scripts/check-domain-config.ts",
