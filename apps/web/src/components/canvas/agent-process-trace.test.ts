@@ -35,7 +35,7 @@ test("trace stops animating on interruption and does not confuse submission with
   assert.equal(live.status, "active");
   assert.equal(live.steps[0].status, "active");
   const stopped = buildAgentProcessTrace([action], false, false, t)!;
-  assert.equal(stopped.status, "complete");
+  assert.equal(stopped.status, "incomplete");
   assert.equal(stopped.steps[0].status, "pending");
   assert.equal(stopped.steps[0].description, "agentEvents.process.unconfirmed");
   const submitted = buildAgentProcessTrace(
@@ -47,4 +47,26 @@ test("trace stops animating on interruption and does not confuse submission with
   assert.equal(submitted.steps[0].description, "agentEvents.process.submitted");
   assert.equal(buildAgentProcessTrace([action], false, true, t)!.status, "error");
   assert.equal(buildAgentProcessTrace([], false, false, t), null);
+});
+
+test("run outcomes are authoritative; recovered tool errors do not fail the whole run", () => {
+  const action = {
+    type: "read_canvas",
+    label: "Read",
+    toolCallId: "read",
+    status: "error" as const,
+  };
+  assert.equal(
+    buildAgentProcessTrace([action], false, false, t, { status: "completed" })!.status,
+    "complete",
+  );
+  for (const [status, display] of [
+    ["cancelled", "cancelled"],
+    ["blocked", "blocked"],
+    ["interrupted", "incomplete"],
+    ["limit_reached", "error"],
+    ["failed", "error"],
+  ] as const) {
+    assert.equal(buildAgentProcessTrace([], false, false, t, { status })!.status, display);
+  }
 });

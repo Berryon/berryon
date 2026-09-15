@@ -27,6 +27,7 @@ export function buildImageDescription(): string {
     "Do not use for image analysis, design discussion, selecting or moving whole canvas shapes, or editing standalone text notes.",
     "Reference images are opt-in: choose their exact IDs from the available reference catalog only when the user intends to use them; omit referenceIds for an independent image.",
     "This is a paid asynchronous submission and is not safe to retry automatically after an uncertain result.",
+    `Supported image model IDs: ${IMAGE_MODEL_LIST.map((model) => model.id).join(", ")}.`,
   ].join(" ");
 }
 

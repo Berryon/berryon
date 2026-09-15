@@ -20,9 +20,13 @@ describe("agent generation model preferences", () => {
     };
 
     expect(resolveAgentImageModel("midjourney-v8.2", preferences)).toBe("midjourney-v8.2");
-    expect(resolveAgentImageModel("nano-banana-2", preferences)).toBe("gpt-image-2");
+    expect(() => resolveAgentImageModel("nano-banana-2", preferences)).toThrow(
+      expect.objectContaining({ code: "MODEL_SELECTION_CONFLICT" }),
+    );
     expect(resolveAgentVideoModel("seedance-2.0", preferences)).toBe("seedance-2.0");
-    expect(resolveAgentVideoModel("kling-v3-pro", preferences)).toBe("seedance-2.0-fast");
+    expect(() => resolveAgentVideoModel("kling-v3-pro", preferences)).toThrow(
+      expect.objectContaining({ code: "MODEL_SELECTION_CONFLICT" }),
+    );
   });
 
   it("falls back from the pool to singular preferences and automatic defaults", () => {
@@ -32,14 +36,17 @@ describe("agent generation model preferences", () => {
     expect(resolveAgentVideoModel(undefined, { videoModelId: "kling-v3-pro" })).toBe(
       "kling-v3-pro",
     );
-    expect(
+    expect(() =>
       resolveAgentImageModel("gpt-image-2", {
         imageModelId: "midjourney-v8.2",
         imageModelIds: [],
       }),
-    ).toBe("midjourney-v8.2");
-    expect(resolveAgentImageModel("midjourney-v8.2")).toBe("gpt-image-2.5-flare");
-    expect(resolveAgentVideoModel("seedance-2.0")).toBe("seedance-2.0-fast");
+    ).toThrow(expect.objectContaining({ code: "MODEL_SELECTION_CONFLICT" }));
+    expect(resolveAgentImageModel("midjourney-v8.2")).toBe("midjourney-v8.2");
+    expect(resolveAgentVideoModel("seedance-2.0")).toBe("seedance-2.0");
+    expect(() => resolveAgentImageModel("made-up-model")).toThrow(
+      expect.objectContaining({ code: "INVALID_GENERATION_MODEL" }),
+    );
     expect(resolveAgentImageModel(undefined, { imageModelId: "future-image-model" })).toBe(
       "gpt-image-2.5-flare",
     );

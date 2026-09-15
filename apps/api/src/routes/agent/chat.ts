@@ -13,6 +13,7 @@ import {
   agentComposerContentSchema,
   agentContextSchema,
   agentGenerationOverridesSchema,
+  agentRunDoneSchema,
   type BrandContext,
   MAX_AGENT_COMPOSER_REFERENCES,
   mediaReferenceSchema,
@@ -319,7 +320,10 @@ chatRoute.post("/", async (c) => {
         data: JSON.stringify({ text: choiceMessage }),
       });
       await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
-      await stream.writeSSE({ event: "done", data: JSON.stringify({}) });
+      await stream.writeSSE({
+        event: "done",
+        data: JSON.stringify(agentRunDoneSchema.parse({ runId, status: "completed" })),
+      });
     });
   }
 

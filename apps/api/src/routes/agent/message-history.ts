@@ -1,6 +1,7 @@
+import { type AgentRunState, agentSubscriptionRequiredSchema } from "@repo/shared";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { agentMessages } from "../../db/schema";
+import { agentMessages, agentRuns } from "../../db/schema";
 
 const AGENT_PROMPT_HISTORY_LIMIT = 20;
 export const AGENT_MESSAGE_PAGE_LIMIT = 20;
@@ -25,6 +26,7 @@ export interface AgentMessagePage {
     role: string;
     content: typeof agentMessages.$inferSelect.content;
     createdAt: Date;
+    run?: AgentRunState;
   }>;
   nextCursor: AgentMessagePageCursor | null;
   hasMore: boolean;
@@ -68,8 +70,10 @@ export function createAgentMessagePageQuery(projectId: string, options: AgentMes
       role: agentMessages.role,
       content: agentMessages.content,
       createdAt: agentMessages.createdAt,
+      run: { runId: agentRuns.id, status: agentRuns.status },
     })
     .from(agentMessages)
+    .leftJoin(agentRuns, eq(agentRuns.assistantMessageId, agentMessages.id))
     .where(and(...conditions));
 
   return options.direction === "older"
@@ -97,7 +101,22 @@ export async function loadAgentMessagePage(
     edge && hasMore ? { createdAt: edge.createdAt.toISOString(), id: edge.id } : null;
 
   return {
-    messages: options.direction === "older" ? [...pageRows].reverse() : pageRows,
+    messages: (options.direction === "older" ? [...pageRows].reverse() : pageRows).map(
+      (message) => {
+        const block = message.content.flatMap((segment) => {
+          if (segment.type !== "action") return [];
+          const reason = agentSubscriptionRequiredSchema.safeParse({
+            ...segment.action.errorDetails,
+            code: segment.action.errorCode,
+          });
+          return reason.success ? [reason.data] : [];
+        })[0];
+        return {
+          ...message,
+          run: message.run ? { ...message.run, ...(block ? { reason: block } : {}) } : undefined,
+        };
+      },
+    ),
     nextCursor,
     hasMore,
   };

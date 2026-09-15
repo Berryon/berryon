@@ -69,6 +69,7 @@ export async function sendAgentMessage({
 
   // Add empty assistant message that we'll stream into
   store.addMessage("assistant", "");
+  let responseStarted = false;
 
   try {
     const body = {
@@ -117,6 +118,7 @@ export async function sendAgentMessage({
     }
 
     // Parse SSE stream
+    responseStarted = true;
     await parseSSEStream(
       response.body,
       abortController.signal,
@@ -137,6 +139,12 @@ export async function sendAgentMessage({
       // Request was intentionally aborted, not an error
       return false;
     }
+
+    const outcome = useAgentStore
+      .getState()
+      .chatHistory.find((message) => message.requestId === requestId)?.run?.status;
+    if (outcome && outcome !== "running") return false;
+    store.updateRequestRun(requestId, { status: responseStarted ? "interrupted" : "failed" });
 
     const errorMessage = err instanceof Error ? err.message : "Unknown error";
 

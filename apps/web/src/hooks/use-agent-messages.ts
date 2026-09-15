@@ -3,7 +3,7 @@
  * TanStack Query hooks for fetching and clearing agent chat history
  */
 
-import type { AgentMessageSegment } from "@repo/shared";
+import type { AgentMessageSegment, AgentRunState } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { env } from "@/env";
 
@@ -23,6 +23,7 @@ export interface AgentMessagePage {
     role: string;
     content: AgentMessageSegment[];
     createdAt: string;
+    run?: AgentRunState;
   }>;
   nextCursor: AgentMessagePageCursor | null;
   hasMore: boolean;

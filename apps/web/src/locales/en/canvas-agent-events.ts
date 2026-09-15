@@ -34,10 +34,16 @@ export const agentEvents = {
   },
   process: {
     history: "Execution · {{count}} steps",
-    responding: "Preparing response",
+    responding: "Processing request",
     failed: "Execution needs attention",
     submitted: "Task submitted",
     unconfirmed: "Completion not confirmed",
+    cancelled: "Conversation turn stopped",
+    interrupted: "Connection interrupted; result unconfirmed",
+    limitReached: "This turn reached its processing limit",
+    blocked: "A plan upgrade is required to continue",
+    subscriptionTitle: "Upgrade your plan to use this model",
+    upgrade: "Upgrade plan",
   },
   role: {
     user: "You",

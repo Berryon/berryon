@@ -19,6 +19,7 @@ import {
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { AgentIcon } from "./agent-icon";
+import { AgentSubscriptionNotice } from "./agent-subscription-notice";
 import {
   collectCanvasTaskPrompts,
   mergeProjectActivityMessages,
@@ -382,6 +383,7 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
         olderMergeCount={olderMergeCount}
       />
 
+      <AgentSubscriptionNotice />
       <div className="relative border-t border-border/80 bg-[linear-gradient(180deg,hsl(var(--popover)/0.96),hsl(var(--popover)/0.9))]">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-[linear-gradient(180deg,hsl(var(--background)/0.12),transparent)]" />
         <div className="relative">

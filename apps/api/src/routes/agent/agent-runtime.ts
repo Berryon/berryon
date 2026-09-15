@@ -1,8 +1,9 @@
-import type {
-  AgentMessageBrandKitSegment,
-  AgentMessageSegment,
-  AgentRunStatus,
-  AgentRunTerminalStatus,
+import {
+  type AgentMessageBrandKitSegment,
+  type AgentMessageSegment,
+  type AgentRunStatus,
+  type AgentRunTerminalStatus,
+  agentRunDoneSchema,
 } from "@repo/shared";
 import type {
   AgentModelAdapter,
@@ -360,7 +361,13 @@ export async function runAgentRuntime({
     try {
       await stream.writeSSE({
         event: "done",
-        data: JSON.stringify({ status: finalRunStatus, limitReason }),
+        data: JSON.stringify({
+          ...agentRunDoneSchema.parse({
+            runId,
+            status: clientAbort.signal.aborted ? "cancelled" : finalRunStatus,
+          }),
+          limitReason,
+        }),
       });
     } catch (err) {
       runtimeLogger.warn({ err, ...logCtx }, "terminal SSE failed after run finalization");

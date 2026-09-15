@@ -7,6 +7,7 @@ import type {
   AgentMessageErrorSegment,
   AgentMessageGenerationTaskSegment,
   AgentMessageSegment,
+  AgentRunState,
   AspectRatio,
   ImageModelConfig,
   ImageQuality,
@@ -22,6 +23,10 @@ import type { MediaMode } from "./ai-store-constants";
 export type MessageSegment = AgentMessageSegment;
 export type GenerationTaskSegmentInput = Omit<AgentMessageGenerationTaskSegment, "type">;
 export type ChatMessageMode = "agent" | "image" | "video";
+export type MessageRunState = Omit<AgentRunState, "runId" | "status"> & {
+  runId?: string;
+  status: AgentRunState["status"] | "interrupted";
+};
 
 export interface ChatMessage {
   id: string;
@@ -29,6 +34,8 @@ export interface ChatMessage {
   mode: ChatMessageMode;
   segments: MessageSegment[];
   timestamp: number;
+  requestId?: string;
+  run?: MessageRunState;
 }
 
 export interface SelectedShapeItem {
@@ -139,6 +146,7 @@ export interface AgentState {
   setActiveProject: (projectId: string) => void;
   beginRequest: (projectId: string, requestId: string, controller: AbortController) => void;
   finishRequest: (requestId: string) => void;
+  updateRequestRun: (requestId: string, run: MessageRunState) => void;
   isActiveRequest: (projectId: string, requestId: string) => boolean;
   clearHistory: () => void;
   hydrateMessages: (projectId: string, messages: PersistedAgentMessage[]) => void;
@@ -169,4 +177,5 @@ export interface PersistedAgentMessage {
   mode?: ChatMessageMode;
   content: AgentMessageSegment[];
   createdAt: string;
+  run?: AgentRunState;
 }

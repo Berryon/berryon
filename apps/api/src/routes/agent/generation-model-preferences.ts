@@ -1,4 +1,5 @@
 import { type AIModel, aiModelSchema, type VideoModel, videoModelSchema } from "@repo/shared";
+import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { DEFAULT_VIDEO_MODEL } from "../ai-images/helpers";
 import { AGENT_AUTO_IMAGE_MODEL } from "./generation-defaults";
 import type { GenerationOverrides } from "./tool-execution";
@@ -15,6 +16,7 @@ export function resolveAgentImageModel(
   )) {
     const parsed = aiModelSchema.safeParse(candidate);
     if (parsed.success) return parsed.data;
+    if (candidate === requestedModelId) throw invalidModel(candidate);
   }
   return AGENT_AUTO_IMAGE_MODEL;
 }
@@ -31,6 +33,7 @@ export function resolveAgentVideoModel(
   )) {
     const parsed = videoModelSchema.safeParse(candidate);
     if (parsed.success) return parsed.data;
+    if (candidate === requestedModelId) throw invalidModel(candidate);
   }
   return DEFAULT_VIDEO_MODEL;
 }
@@ -67,13 +70,32 @@ function getModelCandidates(
   automaticModelId: string,
 ): string[] {
   const candidates: string[] = [];
-  if (typeof requestedModelId === "string" && allowedModelIds?.includes(requestedModelId)) {
+  if (typeof requestedModelId === "string") {
+    let allowed = allowedModelIds ?? [];
+    if (!allowed.length && legacyModelId) allowed = [legacyModelId];
+    if (allowed.length && !allowed.includes(requestedModelId)) {
+      throw new GenerationTaskSubmissionError(
+        "Requested model conflicts with the selected models. Ask the user to update their selection; do not substitute another model.",
+        400,
+        "MODEL_SELECTION_CONFLICT",
+        { requestedModelId, allowedModelIds: allowed },
+      );
+    }
     candidates.push(requestedModelId);
   }
   if (allowedModelIds?.[0]) candidates.push(allowedModelIds[0]);
   if (legacyModelId) candidates.push(legacyModelId);
   candidates.push(automaticModelId);
   return [...new Set(candidates)];
+}
+
+function invalidModel(modelId: string) {
+  return new GenerationTaskSubmissionError(
+    "Unknown generation model",
+    400,
+    "INVALID_GENERATION_MODEL",
+    { modelId },
+  );
 }
 
 function hasModelPreferences(preferences?: GenerationOverrides): boolean {

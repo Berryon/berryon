@@ -226,6 +226,7 @@ export function assertCanUseGenerationTaskModel(params: {
     `Model ${params.providerModel} requires the ${requiredTier} plan`,
     402,
     "SUBSCRIPTION_REQUIRED",
+    { modelId: params.providerModel, requiredTier },
   );
 }
 

@@ -132,42 +132,42 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
   const clearanceError = await requireAgentGenerationClearance(tool, stream, ctx, "图片生成失败");
   if (clearanceError) return clearanceError;
 
-  let prompt = String(tool.input.prompt || "");
-  if (effect) {
-    if (!ctx.selectedSkill) await recordAgentSkillUsage(ctx.runId, ctx.userId, effect);
-    const refinement = prompt ? `\n\nUser refinements (preserve the effect): ${prompt}` : "";
-    const inputMode = selectedReferences.images.length
-      ? ""
-      : "Create a new image from the user description, without a reference image. The style recipe below was written for photo transformation: in this text-to-image mode, treat all mentions of an uploaded photo, source, or reference as the scene to create, and apply its visual style constraints. Do not ask for or invent an input image. If no subject is specified, choose one concrete scene that demonstrates the style.\n\n";
-    prompt = inputMode + effect.recipe.prompt + refinement;
-  }
-  const compiled = compileGenerationContext({
-    prompt,
-    referenceImages: selectedReferences.images,
-    brandContext: effect ? undefined : ctx.brandContext,
-    moodboardContext: effect ? undefined : ctx.moodboardContext,
-    referenceLimit: 14,
-  });
-  const model = effect
-    ? aiModelSchema.parse(effect.recipe.model)
-    : resolveAgentImageModel(tool.input.modelId, ctx.generationOverrides);
-  const effectAspectRatio = effect?.recipe.aspectRatio;
-  const defaultAspectRatio =
-    effectAspectRatio === "auto" && selectedReferences.images.length === 0
-      ? "1:1"
-      : effectAspectRatio;
-  const aspectRatio = String(tool.input.aspectRatio || defaultAspectRatio || "1:1");
-  const imageSize = "1K";
-  const numberOfImages = Number(tool.input.numberOfImages ?? 1);
-  const imageDefaults = resolveAgentImageRequestDefaults(model, aspectRatio, numberOfImages);
-  const artifactIntent =
-    typeof tool.input.artifactIntent === "string" ? tool.input.artifactIntent : undefined;
-  const supersedesShapeIds = Array.isArray(tool.input.supersedesShapeIds)
-    ? tool.input.supersedesShapeIds.filter((id): id is string => typeof id === "string")
-    : [];
-  const artifact = artifactIntent ? { intent: artifactIntent, supersedesShapeIds } : undefined;
-
   try {
+    let prompt = String(tool.input.prompt || "");
+    if (effect) {
+      if (!ctx.selectedSkill) await recordAgentSkillUsage(ctx.runId, ctx.userId, effect);
+      const refinement = prompt ? `\n\nUser refinements (preserve the effect): ${prompt}` : "";
+      const inputMode = selectedReferences.images.length
+        ? ""
+        : "Create a new image from the user description, without a reference image. The style recipe below was written for photo transformation: in this text-to-image mode, treat all mentions of an uploaded photo, source, or reference as the scene to create, and apply its visual style constraints. Do not ask for or invent an input image. If no subject is specified, choose one concrete scene that demonstrates the style.\n\n";
+      prompt = inputMode + effect.recipe.prompt + refinement;
+    }
+    const compiled = compileGenerationContext({
+      prompt,
+      referenceImages: selectedReferences.images,
+      brandContext: effect ? undefined : ctx.brandContext,
+      moodboardContext: effect ? undefined : ctx.moodboardContext,
+      referenceLimit: 14,
+    });
+    const model = effect
+      ? aiModelSchema.parse(effect.recipe.model)
+      : resolveAgentImageModel(tool.input.modelId, ctx.generationOverrides);
+    const effectAspectRatio = effect?.recipe.aspectRatio;
+    const defaultAspectRatio =
+      effectAspectRatio === "auto" && selectedReferences.images.length === 0
+        ? "1:1"
+        : effectAspectRatio;
+    const aspectRatio = String(tool.input.aspectRatio || defaultAspectRatio || "1:1");
+    const imageSize = "1K";
+    const numberOfImages = Number(tool.input.numberOfImages ?? 1);
+    const imageDefaults = resolveAgentImageRequestDefaults(model, aspectRatio, numberOfImages);
+    const artifactIntent =
+      typeof tool.input.artifactIntent === "string" ? tool.input.artifactIntent : undefined;
+    const supersedesShapeIds = Array.isArray(tool.input.supersedesShapeIds)
+      ? tool.input.supersedesShapeIds.filter((id): id is string => typeof id === "string")
+      : [];
+    const artifact = artifactIntent ? { intent: artifactIntent, supersedesShapeIds } : undefined;
+
     const task = await submitGenerationTask(
       {
         type: "image_generate",
@@ -265,23 +265,23 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
   const clearanceError = await requireAgentGenerationClearance(tool, stream, ctx, "视频生成失败");
   if (clearanceError) return clearanceError;
 
-  const model = resolveAgentVideoModel(tool.input.modelId, ctx.generationOverrides);
-  const aspectRatio = String(tool.input.aspectRatio || "16:9");
-  const modelConfig = getVideoModelConfig(model);
-  const defaultDuration = modelConfig.supportedDurations.includes(5)
-    ? 5
-    : Math.min(...modelConfig.supportedDurations);
-  const duration = Number(tool.input.duration ?? defaultDuration);
-  const maxReferenceImages = modelConfig.maxReferenceImages ?? 1;
-  const compiled = compileGenerationContext({
-    prompt: String(tool.input.prompt || ""),
-    referenceImages: selectedReferences.images,
-    brandContext: ctx.brandContext,
-    moodboardContext: ctx.moodboardContext,
-    referenceLimit: maxReferenceImages,
-  });
-
   try {
+    const model = resolveAgentVideoModel(tool.input.modelId, ctx.generationOverrides);
+    const aspectRatio = String(tool.input.aspectRatio || "16:9");
+    const modelConfig = getVideoModelConfig(model);
+    const defaultDuration = modelConfig.supportedDurations.includes(5)
+      ? 5
+      : Math.min(...modelConfig.supportedDurations);
+    const duration = Number(tool.input.duration ?? defaultDuration);
+    const maxReferenceImages = modelConfig.maxReferenceImages ?? 1;
+    const compiled = compileGenerationContext({
+      prompt: String(tool.input.prompt || ""),
+      referenceImages: selectedReferences.images,
+      brandContext: ctx.brandContext,
+      moodboardContext: ctx.moodboardContext,
+      referenceLimit: maxReferenceImages,
+    });
+
     const task = await submitGenerationTask(
       {
         type: "video_generate",

@@ -1,5 +1,10 @@
 import { Agent } from "@mastra/core/agent";
-import type { AgentMessageSegment, AgentRunStatus, AgentRunTerminalStatus } from "@repo/shared";
+import {
+  type AgentMessageSegment,
+  type AgentRunTerminalStatus,
+  type AgentSubscriptionRequired,
+  agentRunDoneSchema,
+} from "@repo/shared";
 import { appLogger } from "../../lib/logger";
 import { createTurnLog, type TurnLog, writeSessionLog } from "./agent-logger";
 import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
@@ -76,7 +81,8 @@ export async function runMastraAgentRuntime({
   let stopAfterIteration = false;
   let previousIterationAt = performance.now();
   let firstChunkAt: number | null = null;
-  let finalRunStatus: Extract<AgentRunStatus, "completed" | "limit_reached"> = "completed";
+  let finalRunStatus: AgentRunTerminalStatus = "completed";
+  let blockedReason: AgentSubscriptionRequired | undefined;
   let limitReason: "max_tokens" | "max_turns" | null = null;
   let sessionError: string | undefined;
   let requiredToolName = request.requiredToolName;
@@ -147,6 +153,12 @@ export async function runMastraAgentRuntime({
       stream,
       toolRecords,
       stop: () => {
+        stopAfterIteration = true;
+      },
+      block: (reason) => {
+        blockedReason = reason;
+        requiredToolName = undefined;
+        requiredObservationToolName = undefined;
         stopAfterIteration = true;
       },
       clearRequiredTool,
@@ -251,44 +263,51 @@ export async function runMastraAgentRuntime({
       requiredToolName,
       hasSuccessfulToolResult: hasSuccessfulToolResult(),
     });
-    const recovery = await recoverMastraRuntimeOutput({
-      model,
-      identity,
-      request,
-      runId,
-      signal: abort.signal,
-      tools,
-      toolRecords,
-      iterations,
-      fullOutput,
-      stepResults,
-      finalText,
-      finalViolation,
-      requiredToolName,
-      hasSuccessfulToolResult,
-      protocolProcessorInput,
-      stopAfterIteration: () => stopAfterIteration,
-      firstChunkAt,
-      previousIterationAt,
-    });
-    if (recovery.emptyResponseRetried) {
-      runtimeLogger.warn(logCtx, "Retried empty Agent V2 response");
+    if (!blockedReason) {
+      const recovery = await recoverMastraRuntimeOutput({
+        model,
+        identity,
+        request,
+        runId,
+        signal: abort.signal,
+        tools,
+        toolRecords,
+        iterations,
+        fullOutput,
+        stepResults,
+        finalText,
+        finalViolation,
+        requiredToolName,
+        hasSuccessfulToolResult,
+        protocolProcessorInput,
+        stopAfterIteration: () => stopAfterIteration,
+        firstChunkAt,
+        previousIterationAt,
+      });
+      if (recovery.emptyResponseRetried) {
+        runtimeLogger.warn(logCtx, "Retried empty Agent V2 response");
+      }
+      ({ fullOutput, stepResults, finalText, finalViolation, firstChunkAt, previousIterationAt } =
+        recovery);
+      if (!blockedReason && finalViolation) {
+        throw new Error(`Agent V2 protocol violation after retries: ${finalViolation}`);
+      }
+      if (!blockedReason && requiredToolName) {
+        throw new Error(
+          `Agent V2 protocol violation after retries: required tool ${requiredToolName} did not succeed`,
+        );
+      }
     }
-    ({ fullOutput, stepResults, finalText, finalViolation, firstChunkAt, previousIterationAt } =
-      recovery);
-    if (finalViolation) {
-      throw new Error(`Agent V2 protocol violation after retries: ${finalViolation}`);
-    }
-    if (requiredToolName) {
-      throw new Error(
-        `Agent V2 protocol violation after retries: required tool ${requiredToolName} did not succeed`,
-      );
+    if (blockedReason) {
+      finalRunStatus = "blocked";
+      // Do not present pre-tool promises as a result, or ask the model to repair a paywall.
+      finalText = "";
     }
     const finalFinishReason = normalizeFinishReason(
       fullOutput.finishReason,
       (iterations.at(-1)?.toolCalls.length ?? 0) > 0,
     );
-    if (finalFinishReason === "max_tokens") {
+    if (!blockedReason && finalFinishReason === "max_tokens") {
       finalRunStatus = "limit_reached";
       limitReason = "max_tokens";
     }
@@ -298,7 +317,7 @@ export async function runMastraAgentRuntime({
       buildAgentVisibleTextBoundary(emitCtx.canvasContext, userMessage, toolRecords),
     );
     allMessageTexts.push(...textResult.messageTexts);
-    if (textResult.messageTexts.length === 0 && !abort.signal.aborted) {
+    if (textResult.messageTexts.length === 0 && !abort.signal.aborted && !blockedReason) {
       const fallback = buildMastraFallbackMessage(toolRecords, userMessage, limitReason);
       if (fallback) {
         await writeTextSegment(stream, fallback);
@@ -349,7 +368,11 @@ export async function runMastraAgentRuntime({
         skipEvents: canvasDispatch.hasPersistedEvents(index),
       });
     }
-    if (finalFinishReason !== "max_tokens" && snapshots.length >= MAX_MASTRA_STEPS) {
+    if (
+      !blockedReason &&
+      finalFinishReason !== "max_tokens" &&
+      snapshots.length >= MAX_MASTRA_STEPS
+    ) {
       finalRunStatus = "limit_reached";
       limitReason = "max_turns";
     }
@@ -363,11 +386,12 @@ export async function runMastraAgentRuntime({
         retryable: true,
       });
     }
+    if (abort.signal.aborted) finalRunStatus = "cancelled";
     const finalization = await finalizeAgentRun({
       runId,
       projectId,
       userId,
-      status: abort.signal.aborted ? "cancelled" : finalRunStatus,
+      status: finalRunStatus,
       assistantSegments: brandKitSnapshot
         ? [...assistantSegments, brandKitSnapshot]
         : assistantSegments,
@@ -375,7 +399,10 @@ export async function runMastraAgentRuntime({
     if (finalization.status === "deleted") return;
     await stream.writeSSE({
       event: "done",
-      data: JSON.stringify({ status: finalRunStatus, limitReason }),
+      data: JSON.stringify({
+        ...agentRunDoneSchema.parse({ runId, status: finalRunStatus, reason: blockedReason }),
+        limitReason,
+      }),
     });
   } catch (error) {
     if (assistantSegments.length === 0) {

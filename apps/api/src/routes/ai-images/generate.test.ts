@@ -317,6 +317,15 @@ describe("AI Image Generation Route", () => {
       const json: any = await res.json();
       expect(json.success).toBe(false);
       expect(json.error.code).toBe("SUBSCRIPTION_REQUIRED");
+      expect(json.error.details).toEqual(
+        expect.objectContaining({ modelId: "nano-banana-pro", requiredTier: expect.any(String) }),
+      );
+      const db = getDb();
+      expect(
+        await db.select().from(generationTasks).where(eq(generationTasks.userId, testUser.id)),
+      ).toHaveLength(0);
+      const [unchangedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
+      expect(unchangedUser.credits).toBe(1000);
     });
 
     it("rejects unsupported image sizes for the selected model", async () => {

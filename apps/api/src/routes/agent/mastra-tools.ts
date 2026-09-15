@@ -1,5 +1,9 @@
 import { createTool } from "@mastra/core/tools";
-import type { AgentContextInput } from "@repo/shared";
+import {
+  type AgentContextInput,
+  type AgentSubscriptionRequired,
+  agentSubscriptionRequiredSchema,
+} from "@repo/shared";
 import type { AgentModelSessionRequest } from "../../lib/agent-model/types";
 import { buildAssistantActionSegments } from "./assistant-action-segments";
 import type { CanvasActionAckResult } from "./canvas-action-ack-wait";
@@ -27,11 +31,13 @@ export function buildMastraTools(input: {
   stream: SSEStream;
   toolRecords: ToolRecord[];
   stop: () => void;
+  block?: (reason: AgentSubscriptionRequired) => void;
   clearRequiredTool: (toolName: string) => void;
   clearRequiredObservationTool: (toolName: string) => void;
   confirmCanvasAction?: (toolCallId: string) => Promise<CanvasActionAckResult | null>;
   observeCanvasImages: (images: Array<{ shapeId: string; url: URL }>) => void;
 }) {
+  let blocked = false;
   return Object.fromEntries(
     input.request.tools.map((toolSpec) => {
       const definition = agentToolRegistry.find((tool) => tool.name === toolSpec.name);
@@ -46,6 +52,9 @@ export function buildMastraTools(input: {
             ? { toModelOutput: toCanvasReadModelOutput }
             : {}),
           execute: async (toolInput, context) => {
+            // A prior call in the same model step can already have hit the paywall.
+            if (blocked)
+              return "Run blocked: subscription required. No further tools were executed.";
             const toolCallId = context.agent?.toolCallId;
             if (!toolCallId) throw new Error(`Missing Mastra tool call ID for ${toolSpec.name}`);
             const groundedToolInput = groundRequiredCanvasRead(
@@ -165,6 +174,15 @@ export function buildMastraTools(input: {
               }
               record.status = status;
               record.resultText = resultText;
+              if (status.errorCode === "SUBSCRIPTION_REQUIRED") {
+                const reason = agentSubscriptionRequiredSchema.parse({
+                  ...status.errorDetails,
+                  code: status.errorCode,
+                });
+                blocked = true;
+                input.block?.(reason);
+                input.stop();
+              }
               if (toolSpec.name === CANVAS_READ_TOOL_NAME && status.status === "success") {
                 input.observeCanvasImages(readCanvasImageUrls(resultText));
               }

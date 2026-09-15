@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PAID_PLAN_TIERS } from "../config/plans";
 import { agentContextSchema } from "./agent-context";
 import { agentSkillMetadataSchema } from "./agent-skills";
 import { aiModelSchema, videoModelSchema } from "./ai-image";
@@ -15,9 +16,29 @@ export const AGENT_RUN_STATUSES = [
   "failed",
   "cancelled",
   "limit_reached",
+  "blocked",
 ] as const;
 
 export const agentRunStatusSchema = z.enum(AGENT_RUN_STATUSES);
+
+export const agentSubscriptionRequiredSchema = z.object({
+  code: z.literal("SUBSCRIPTION_REQUIRED"),
+  modelId: z.string().min(1),
+  requiredTier: z.enum(PAID_PLAN_TIERS),
+});
+
+// Run completion is separate from tool success and asynchronous media delivery.
+export const agentRunStateSchema = z.object({
+  runId: z.guid(),
+  status: agentRunStatusSchema,
+  reason: agentSubscriptionRequiredSchema.optional(),
+});
+export const agentRunDoneSchema = agentRunStateSchema.refine(
+  (run) => run.status !== "running" && (run.status !== "blocked" || !!run.reason),
+  { message: "A terminal run result is required; blocked runs must include a reason" },
+);
+export type AgentRunState = z.infer<typeof agentRunStateSchema>;
+export type AgentSubscriptionRequired = z.infer<typeof agentSubscriptionRequiredSchema>;
 
 // --- Individual action schemas (LLM-outputtable) ---
 

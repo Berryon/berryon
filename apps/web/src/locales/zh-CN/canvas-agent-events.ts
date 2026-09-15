@@ -29,10 +29,16 @@ export const agentEvents = {
   },
   process: {
     history: "执行过程 · {{count}} 个步骤",
-    responding: "正在整理回复",
+    responding: "正在处理请求",
     failed: "执行中遇到问题",
     submitted: "任务已提交",
     unconfirmed: "尚未确认完成",
+    cancelled: "已停止本轮对话",
+    interrupted: "连接已中断，结果尚未确认",
+    limitReached: "已达到本轮处理上限",
+    blocked: "需要升级会员才能继续",
+    subscriptionTitle: "使用该模型需要升级会员",
+    upgrade: "升级会员",
   },
   role: {
     user: "你",

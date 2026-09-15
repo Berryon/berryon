@@ -171,7 +171,7 @@ describe("Agent Chat Skill Runtime", () => {
       });
 
       expect(res.status).toBe(200);
-      await res.text();
+      const stream = await res.text();
 
       const database = getDb();
       const runs = (await database.execute(sql`
@@ -200,6 +200,9 @@ describe("Agent Chat Skill Runtime", () => {
 
       expect(runs).toHaveLength(1);
       expect(runs[0]).toMatchObject({ status: "completed", model: "skill-router" });
+      expect(stream).toContain(
+        `event: done\ndata: ${JSON.stringify({ runId: runs[0].id, status: "completed" })}`,
+      );
       expect(messages.map((message) => message.role)).toEqual(["user", "assistant"]);
       expect(new Date(messages[1].created_at).getTime()).toBeGreaterThan(
         new Date(messages[0].created_at).getTime(),

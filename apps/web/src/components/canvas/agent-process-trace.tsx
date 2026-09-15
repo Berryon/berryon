@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/accordion";
 import { Shimmer } from "@/components/ui/shimmer";
 import { cn } from "@/lib/utils";
+import type { MessageRunState } from "@/stores/agent-store-types";
 import { getToolLabel } from "./agent-event-cards";
 
 export type AgentProcessStep = {
@@ -25,14 +26,14 @@ export type AgentProcessStep = {
   title: string;
   description?: string;
   duration?: string;
-  status: "complete" | "active" | "pending" | "error";
+  status: "complete" | "active" | "pending" | "error" | "blocked";
   kind: "observe" | "edit" | "generate" | "respond" | "skill";
 };
 
 export type AgentProcessTraceModel = {
   summary: string;
   duration?: string;
-  status: "complete" | "active" | "error";
+  status: "complete" | "active" | "error" | "incomplete" | "cancelled" | "blocked";
   steps: AgentProcessStep[];
   sourceLabel?: string;
 };
@@ -50,17 +51,22 @@ export function buildAgentProcessTrace(
   working: boolean,
   failed: boolean,
   t: (key: string, options?: Record<string, unknown>) => string,
+  run?: MessageRunState,
 ): AgentProcessTraceModel | null {
-  if (actions.length === 0) return null;
+  const terminal = run && run.status !== "running";
+  if (actions.length === 0 && (!terminal || run.status === "completed")) return null;
+  working = working && !terminal;
   const steps: AgentProcessStep[] = actions.map((action, index) => {
     let status: AgentProcessStep["status"] = "pending";
     if (action.status === "success") status = "complete";
+    else if (action.errorCode === "SUBSCRIPTION_REQUIRED") status = "blocked";
     else if (action.status === "error") status = "error";
     else if (working) status = "active";
     let description = t(`agentEvents.toolStatus.${action.status}`, { tool: "" }).trim();
     if (action.taskId && action.status === "success")
       description = t("agentEvents.process.submitted");
     if (status === "pending") description = t("agentEvents.process.unconfirmed");
+    if (status === "blocked") description = t("agentEvents.process.blocked");
     let kind: AgentProcessStep["kind"] = "edit";
     if (action.type === "read_canvas" || action.type === "inspect_task") kind = "observe";
     if (action.type === "generate_image" || action.type === "generate_video") kind = "generate";
@@ -82,7 +88,25 @@ export function buildAgentProcessTrace(
     summary =
       [...steps].reverse().find((step) => step.status === "active")?.title ??
       t("agentEvents.process.responding");
-  } else if (failed || steps.some((step) => step.status === "error")) {
+  } else if (run?.status === "blocked") {
+    status = "blocked";
+    summary = t("agentEvents.process.blocked");
+  } else if (run?.status === "cancelled") {
+    status = "cancelled";
+    summary = t("agentEvents.process.cancelled");
+  } else if (run?.status === "interrupted") {
+    status = "incomplete";
+    summary = t("agentEvents.process.interrupted");
+  } else if (run?.status === "limit_reached") {
+    status = "error";
+    summary = t("agentEvents.process.limitReached");
+  } else if (run?.status === "failed" || failed) {
+    status = "error";
+    summary = t("agentEvents.process.failed");
+  } else if (steps.some((step) => step.status === "pending") || run?.status === "running") {
+    status = "incomplete";
+    summary = t("agentEvents.process.unconfirmed");
+  } else if (!run && steps.some((step) => step.status === "error")) {
     status = "error";
     summary = t("agentEvents.process.failed");
   }
@@ -100,7 +124,7 @@ function StepIcon({ step }: { step: AgentProcessStep }) {
   if (step.status === "error") {
     return <WarningCircleIcon className="size-3.5 text-destructive" />;
   }
-  if (step.status === "pending") {
+  if (step.status === "pending" || step.status === "blocked") {
     return <CircleIcon className="size-3.5 opacity-40" />;
   }
 

@@ -195,7 +195,7 @@ export async function finalizeAgentRun(
     if (!existingRun) return { status: "deleted" };
 
     let assistantMessageId: string | null = null;
-    if (input.assistantSegments.length > 0) {
+    if (input.assistantSegments.length > 0 || input.status !== "completed") {
       let assistantMessageCreatedAt = new Date();
       if (existingRun.userMessageId) {
         const [userMessage] = await tx

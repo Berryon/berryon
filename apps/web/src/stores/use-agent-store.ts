@@ -10,6 +10,7 @@ import type {
   AgentMessageErrorSegment,
   AgentMessageGenerationTaskSegment,
   AgentMessageSegment,
+  AgentRunState,
 } from "@repo/shared";
 import { create } from "zustand";
 import {
@@ -49,6 +50,7 @@ function toChatMessage(message: {
   mode?: ChatMessageMode;
   content: AgentMessageSegment[];
   createdAt: string;
+  run?: AgentRunState;
 }): ChatMessage {
   return {
     id: message.id,
@@ -56,6 +58,7 @@ function toChatMessage(message: {
     mode: message.mode ?? "agent",
     segments: message.content,
     timestamp: Date.parse(message.createdAt) || Date.now(),
+    ...(message.run ? { run: message.run } : {}),
   };
 }
 
@@ -68,7 +71,13 @@ function sortMessages(messages: ChatMessage[]) {
 function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]) {
   const byId = new Map(current.map((message) => [message.id, message]));
   for (const message of incoming) {
-    if (!byId.has(message.id)) byId.set(message.id, message);
+    byId.set(message.id, message);
+    if (message.run?.runId) {
+      for (const [id, existing] of byId) {
+        if (id !== message.id && existing.requestId && existing.run?.runId === message.run.runId)
+          byId.delete(id);
+      }
+    }
   }
   return sortMessages([...byId.values()]);
 }
@@ -116,6 +125,9 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       mode,
       segments: [{ type: "text", content }],
       timestamp: Date.now(),
+      ...(role === "assistant" && mode === "agent" && get().activeRequestId
+        ? { requestId: get().activeRequestId!, run: { status: "running" as const } }
+        : {}),
     };
     set((s) => ({ chatHistory: [...s.chatHistory, message] }));
     return id;
@@ -200,8 +212,21 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
 
   finishRequest: (requestId) => {
     if (get().activeRequestId !== requestId) return;
+    const message = get().chatHistory.find((item) => item.requestId === requestId);
+    if (message?.run?.status === "running")
+      get().updateRequestRun(requestId, { status: "interrupted" });
     set({ activeRequestId: null, abortController: null, isWorking: false });
   },
+
+  updateRequestRun: (requestId, run) =>
+    set((state) => ({
+      chatHistory: state.chatHistory.map((message) => {
+        if (message.requestId !== requestId) return message;
+        // Transport cleanup must not overwrite an already received server terminal result.
+        if (message.run && message.run.status !== "running") return message;
+        return { ...message, run: { ...message.run, ...run } };
+      }),
+    })),
 
   isActiveRequest: (projectId, requestId) => {
     const state = get();
@@ -256,11 +281,16 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     });
   },
 
-  setActiveRunId: (runId) => set({ activeRunId: runId }),
+  setActiveRunId: (runId) => {
+    const requestId = get().activeRequestId;
+    if (requestId) get().updateRequestRun(requestId, { runId, status: "running" });
+    set({ activeRunId: runId });
+  },
 
   interrupt: () => {
-    const { abortController } = get();
+    const { abortController, activeRequestId } = get();
     if (abortController) {
+      if (activeRequestId) get().updateRequestRun(activeRequestId, { status: "cancelled" });
       abortController.abort();
       set({ abortController: null, activeRequestId: null, isWorking: false });
     }

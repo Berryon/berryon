@@ -64,7 +64,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .string()
         .optional()
         .describe(
-          "Optional image model ID. Use only an ID listed in the current request's Allowed image models; otherwise omit it.",
+          "Optional image model ID. Honor the user's explicit model request using an exact supported ID. If Allowed image models are present, respect that selection; ask about conflicts rather than substituting. Omit only when no specific model is requested. Membership is checked by the server.",
         ),
       artifactIntent: z
         .string()
@@ -123,7 +123,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .string()
         .optional()
         .describe(
-          "Optional video model ID. Use only an ID listed in the current request's Allowed video models; otherwise omit it.",
+          "Optional video model ID. Honor the user's explicit model request using an exact supported ID. If Allowed video models are present, respect that selection; ask about conflicts rather than substituting. Omit only when no specific model is requested. Membership is checked by the server.",
         ),
       referenceIds: z
         .array(z.string())

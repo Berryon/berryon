@@ -389,17 +389,21 @@ export function MessageBubble({
     isWorking,
     message.segments.some((segment) => segment.type === "error"),
     t,
+    message.run,
   );
-  if (visibleSegments.length === 0 && !isWorking) return null;
+  if (visibleSegments.length === 0 && !isWorking && !processTrace) return null;
 
   return (
     <div data-chat-message-role="assistant" className="flex w-full flex-col items-start gap-2">
       <AgentMessageRoleLabel />
       {assistantDetail ?? (processTrace ? <AgentProcessTrace trace={processTrace} /> : null)}
       {isWorking && !processTrace ? (
-        <Shimmer className="px-1 text-xs text-muted-foreground">{t("chat.workingLabel")}</Shimmer>
+        <Shimmer className="px-1 text-xs text-muted-foreground">
+          {t("agentEvents.process.responding")}
+        </Shimmer>
       ) : null}
       {visibleSegments.map((seg, i) => {
+        if (seg.type === "action" && seg.action.errorCode === "SUBSCRIPTION_REQUIRED") return null;
         const segKey = `${message.id}-seg-${i}`;
         if (seg.type === "action" && seg.action.toolCallId && seg.action.status !== "error")
           return null;

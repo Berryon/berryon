@@ -2,6 +2,7 @@ import {
   type AgentAction,
   actionStatusSchema,
   agentMessageBrandKitSegmentSchema,
+  agentRunDoneSchema,
 } from "@repo/shared";
 import { toast } from "sonner";
 import type { Editor } from "tldraw";
@@ -217,13 +218,23 @@ export async function processSSEEvent(
           code: parsed.code,
           retryable: parsed.retryable,
         });
+        if (options.request)
+          store.updateRequestRun(options.request.requestId, { status: "failed" });
       } catch {
         // Skip malformed data
       }
       break;
     }
-    case "done":
+    case "done": {
+      const parsed = agentRunDoneSchema.parse({
+        runId: store.activeRunId,
+        ...JSON.parse(data),
+      });
+      if (store.activeRunId && parsed.runId !== store.activeRunId)
+        throw new Error("Agent run ID mismatch");
+      if (options.request) store.updateRequestRun(options.request.requestId, parsed);
       break;
+    }
   }
   return null;
 }

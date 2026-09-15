@@ -1,22 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 
 const mockSubmitGenerationTask = vi.hoisted(() => vi.fn());
-const MockGenerationTaskSubmissionError = vi.hoisted(
-  () =>
-    class extends Error {
-      constructor(
-        message: string,
-        public readonly status: number,
-        public readonly code: string,
-        public readonly details?: Record<string, unknown>,
-      ) {
-        super(message);
-      }
-    },
-);
-
-vi.mock("../../lib/generation-task-service", () => ({
-  GenerationTaskSubmissionError: MockGenerationTaskSubmissionError,
+vi.mock("../../lib/generation-task-service", async () => ({
+  GenerationTaskSubmissionError: (await import("../../lib/generation-task-service-helpers"))
+    .GenerationTaskSubmissionError,
   submitGenerationTask: (...args: unknown[]) => mockSubmitGenerationTask(...args),
 }));
 
@@ -193,8 +181,8 @@ describe("generation tool model preferences", () => {
     );
   });
 
-  it("ignores a disallowed image model and uses the first allowed model", async () => {
-    await handleGenerateImage(
+  it("rejects a model conflicting with the user selection without silently substituting", async () => {
+    const result = await handleGenerateImage(
       {
         toolUseId: "toolu_image",
         name: "generate_image",
@@ -214,14 +202,8 @@ describe("generation tool model preferences", () => {
       } as any,
     );
 
-    expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
-      expect.objectContaining({
-        request: expect.objectContaining({ model: "gpt-image-2" }),
-      }),
-      expect.objectContaining({
-        idempotencyKey: expect.stringContaining("agent:"),
-      }),
-    );
+    expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ status: "error", errorCode: "MODEL_SELECTION_CONFLICT" });
   });
 
   it("uses a video model requested from the allowlist", async () => {
@@ -279,7 +261,7 @@ describe("generation tool model preferences", () => {
 
   it("returns model constraints to the Agent without emitting a submitted task", async () => {
     mockSubmitGenerationTask.mockRejectedValueOnce(
-      new MockGenerationTaskSubmissionError(
+      new GenerationTaskSubmissionError(
         "Supported durations: 4, 6, 8 seconds.",
         400,
         "INVALID_VIDEO_PARAMETERS",
@@ -414,7 +396,7 @@ describe("generation tool model preferences", () => {
 
   it("preserves an active-task limit code and parameters for the Agent UI", async () => {
     mockSubmitGenerationTask.mockRejectedValueOnce(
-      new MockGenerationTaskSubmissionError(
+      new GenerationTaskSubmissionError(
         "fallback server message",
         429,
         "ACTIVE_GENERATION_LIMIT_REACHED",

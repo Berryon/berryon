@@ -217,6 +217,7 @@ export const admin = {
       failed: "失败",
       cancelled: "已取消",
       limit_reached: "达到运行上限",
+      blocked: "需要用户处理",
     },
     retry: "重试",
     deleted: "已删除",

@@ -117,7 +117,7 @@ describe("Mastra Agent guardrail response", () => {
     expect(run?.status).toBe("completed");
     expect(writeSSE).toHaveBeenCalledWith({
       event: "done",
-      data: JSON.stringify({ status: "completed", limitReason: null }),
+      data: JSON.stringify({ runId, status: "completed", limitReason: null }),
     });
     expect(writeSSE).toHaveBeenCalledWith({
       event: "message_delta",

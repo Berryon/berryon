@@ -221,6 +221,7 @@ export const admin = {
       failed: "Failed",
       cancelled: "Cancelled",
       limit_reached: "Limit reached",
+      blocked: "Action required",
     },
     retry: "Retry",
     deleted: "Deleted",

@@ -337,7 +337,7 @@ test("processSSEEvent handles the backend generation submission stream shape", (
       "event: action",
       'data: {"_type":"generation_task_submitted","taskId":"task-xj","projectId":"project-1","mediaType":"image","prompt":"Breathtaking Xinjiang landscape","aspectRatio":"16:9"}',
     ].join("\n"),
-    "event: done\ndata: {}",
+    'event: done\ndata: {"runId":"00000000-0000-4000-8000-000000000001","status":"completed"}',
   ];
 
   for (const event of events) {
