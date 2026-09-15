@@ -144,6 +144,7 @@ export type GenerationTaskSource = z.infer<typeof generationTaskSourceSchema>;
 
 export const generationTaskSummarySchema = z.object({
   id: z.guid(),
+  retryOfTaskId: z.guid().nullable().optional(),
   projectId: z.guid().nullable(),
   userId: z.string().min(1),
   type: generationTaskTypeSchema,

@@ -11,6 +11,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { BrandBriefForm } from "@/components/brand-kit/brand-brief-form";
 import { AppContentShell } from "@/components/layout/app-content-shell";
+import { LoadingScreen } from "@/components/loading-screen";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -258,9 +259,7 @@ export function BrandKitEditorPage() {
   if (!isCreating && isLoading) {
     return (
       <AppContentShell>
-        <div className="flex min-h-80 items-center justify-center text-sm text-muted-foreground">
-          {t("editor.loading")}
-        </div>
+        <LoadingScreen fullScreen={false} className="min-h-80" label={t("editor.loading")} />
       </AppContentShell>
     );
   }

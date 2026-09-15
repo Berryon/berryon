@@ -4,6 +4,7 @@ import type { GenerationTaskSummary } from "@repo/shared";
 import * as generationTaskSyncUtils from "./generation-task-sync-utils";
 import {
   collectPendingGenerationBindings,
+  findResolvedGenerationShapeId,
   getAgentMediaResultEventsForTask,
   getGenerationTaskAgentOrigin,
   getGenerationTaskResolutionToasts,
@@ -88,7 +89,7 @@ test("getGenerationTaskResolutionToasts ignores first observation and unchanged 
   assert.deepEqual(toasts, []);
 });
 
-test("getGenerationTaskResolutionToasts emits success, failure, and cancellation messages", () => {
+test("getGenerationTaskResolutionToasts emits failure and cancellation but never claims an unplaced success", () => {
   const previousStatuses = new Map<string, GenerationTaskSummary["status"]>([
     [TASK_DONE, "running"],
     [TASK_FAILED, "queued"],
@@ -118,11 +119,6 @@ test("getGenerationTaskResolutionToasts emits success, failure, and cancellation
   const toasts = getGenerationTaskResolutionToasts(tasks, previousStatuses, copy);
 
   assert.deepEqual(toasts, [
-    {
-      taskId: TASK_DONE,
-      status: "succeeded",
-      message: "Video ready on canvas",
-    },
     {
       taskId: TASK_FAILED,
       status: "failed",
@@ -209,11 +205,6 @@ test("getGenerationTaskResolutionToasts treats video_edit as video copy", () => 
   const toasts = getGenerationTaskResolutionToasts(tasks, previousStatuses, copy);
 
   assert.deepEqual(toasts, [
-    {
-      taskId: TASK_DONE,
-      status: "succeeded",
-      message: "Video ready on canvas",
-    },
     {
       taskId: TASK_FAILED_VIDEO,
       status: "failed",
@@ -304,6 +295,7 @@ test("getGenerationTaskAgentOrigin reads correlated image and video task metadat
   });
 
   assert.deepEqual(getGenerationTaskAgentOrigin(imageTask), agent);
+  assert.equal(getGenerationTaskAgentOrigin({ ...imageTask, retryOfTaskId: TASK_FAILED }), null);
   assert.deepEqual(getGenerationTaskAgentOrigin(videoTask), {
     ...agent,
     toolName: "generate_video",
@@ -419,4 +411,36 @@ test("getResultForBinding returns null when a pending binding points past availa
   );
 
   assert.equal(result, null);
+});
+
+test("canvas completion recognizes applied results and legacy succeeded bindings, never pending or another output", () => {
+  for (const status of ["applied", "succeeded"]) {
+    const generation = {
+      version: 1,
+      taskId: TASK_DONE,
+      outputIndex: 1,
+      mediaType: "image",
+      status,
+    };
+    const shapes = [{ id: "shape:result", meta: { generation } }];
+    assert.equal(
+      findResolvedGenerationShapeId(shapes, { taskId: TASK_DONE, outputIndex: 1 }),
+      "shape:result",
+    );
+    assert.equal(
+      findResolvedGenerationShapeId(shapes, { taskId: TASK_DONE, outputIndex: 0 }),
+      undefined,
+    );
+    assert.equal(
+      findResolvedGenerationShapeId(shapes, { taskId: TASK_FAILED, outputIndex: 1 }),
+      undefined,
+    );
+    assert.equal(
+      findResolvedGenerationShapeId(
+        [{ id: "pending", meta: { generation: { ...generation, status: "pending" } } }],
+        { taskId: TASK_DONE, outputIndex: 1 },
+      ),
+      undefined,
+    );
+  }
 });

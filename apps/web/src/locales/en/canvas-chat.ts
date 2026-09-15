@@ -151,6 +151,7 @@ export const chat = {
     upgrade: "Upgrade plan",
   },
   generationTask: {
+    retrying: "Retrying…",
     imageTitle: "Image generation",
     videoTitle: "Video generation",
     imageAlt: "Generated result",

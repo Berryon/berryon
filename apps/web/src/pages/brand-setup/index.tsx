@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { BrandBriefForm } from "@/components/brand-kit/brand-brief-form";
+import { LoadingScreen } from "@/components/loading-screen";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -111,11 +112,7 @@ export function BrandSetupPage() {
   };
 
   if (isProjectLoading || isBriefLoading || isBrandKitsLoading || !project) {
-    return (
-      <div className="flex h-screen items-center justify-center text-muted-foreground">
-        {t("brandSetup.loading")}
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   return (

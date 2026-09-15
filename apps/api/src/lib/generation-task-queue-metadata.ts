@@ -19,6 +19,9 @@ export function toSummary(
 ) {
   return generationTaskSummarySchema.parse({
     id: task.id,
+    retryOfTaskId: task.idempotencyKey?.startsWith("retry:")
+      ? (task.idempotencyKey.split(":")[2] ?? null)
+      : null,
     projectId: task.projectId,
     userId: task.userId,
     type: task.type,

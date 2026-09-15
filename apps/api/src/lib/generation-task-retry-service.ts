@@ -5,9 +5,9 @@ import {
   extractVideoTaskPayload,
   LAYERIZE_USER_CREDIT_CAP,
 } from "@repo/shared";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
-import { generationDispatchOutbox, generationTasks } from "../db/schema";
+import { agentMessages, generationDispatchOutbox, generationTasks } from "../db/schema";
 import {
   constrainGenerationExecutionEngineToMigratedCapabilities,
   getGenerationExecutionEngine,
@@ -372,6 +372,28 @@ async function retryGenerationTasksInternal(input: {
         .select()
         .from(generationTasks)
         .where(eq(generationTasks.id, insertedTask.id));
+      // Keep the persisted message card attached to the new attempt, including after reload.
+      if (task.projectId) {
+        await tx
+          .update(agentMessages)
+          .set({
+            content: sql`(
+            SELECT jsonb_agg(CASE
+              WHEN segment->>'type' = 'generation_task' AND segment->>'taskId' = ${task.id}
+              THEN (segment - 'error' - 'results') || jsonb_build_object(
+                'taskId', ${taskId}::text, 'status', 'queued')
+              ELSE segment END ORDER BY ordinal)
+            FROM jsonb_array_elements(${agentMessages.content}::jsonb) WITH ORDINALITY AS entry(segment, ordinal)
+          )`,
+          })
+          .where(
+            and(
+              eq(agentMessages.projectId, task.projectId),
+              eq(agentMessages.userId, task.userId),
+              sql`${agentMessages.content}::jsonb @> ${JSON.stringify([{ type: "generation_task", taskId: task.id }])}::jsonb`,
+            ),
+          );
+      }
       retriedTasks.push(reservedTask ?? insertedTask);
     }
     return retriedTasks;

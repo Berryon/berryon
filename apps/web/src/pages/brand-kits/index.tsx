@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { AppContentShell } from "@/components/layout/app-content-shell";
+import { LoadingScreen } from "@/components/loading-screen";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -204,9 +205,7 @@ export function BrandKitsPage() {
 
       <main className="py-6">
         {isLoading ? (
-          <div className="flex min-h-80 items-center justify-center text-sm text-muted-foreground">
-            {t("page.loading")}
-          </div>
+          <LoadingScreen fullScreen={false} className="min-h-80" label={t("page.loading")} />
         ) : isError ? (
           <div className="flex min-h-80 flex-col items-center justify-center text-center">
             <p className="text-sm font-medium text-foreground">{t("page.loadError")}</p>

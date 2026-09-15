@@ -7,6 +7,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import type { InitialCanvasImportMedia } from "@/components/canvas/canvas-import-media-seeder";
 import { TldrawCanvas } from "@/components/canvas/tldraw-canvas";
+import { LoadingScreen } from "@/components/loading-screen";
 import { Button } from "@/components/ui/button";
 import { useBrandBrief } from "@/hooks/use-brand-brief";
 import { useProject, useUpdateProject } from "@/hooks/use-projects";
@@ -141,20 +142,8 @@ export function CanvasPage() {
     [id, updateProject, t],
   );
 
-  if (isLoading) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="text-muted-foreground">{t("page.loadingProject")}</div>
-      </div>
-    );
-  }
-
-  if (shouldRedirect) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="text-muted-foreground">{t("brandSetup.loading")}</div>
-      </div>
-    );
+  if (isLoading || shouldRedirect) {
+    return <LoadingScreen />;
   }
 
   if (error || !project) {

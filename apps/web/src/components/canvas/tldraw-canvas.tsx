@@ -1,4 +1,5 @@
 import { type Editor, getSnapshot, type TLAssetId, type TLUiComponents, Tldraw } from "tldraw";
+import { LoadingScreen } from "@/components/loading-screen";
 import { BerryonTextShapeUtil } from "@/lib/shapes/text/berryon-text-util";
 import { canvasLayerOverrides } from "./canvas-layer-overrides";
 import "tldraw/tldraw.css";
@@ -498,7 +499,12 @@ export function TldrawCanvas({
         tools={customTools}
         options={{ createTextOnCanvasDoubleClick: false }}
         getShapeVisibility={getArtifactShapeVisibility}
-        components={{ InFrontOfTheCanvas, ...tldrawErrorComponents, ...uiComponents }}
+        components={{
+          InFrontOfTheCanvas,
+          LoadingScreen,
+          ...tldrawErrorComponents,
+          ...uiComponents,
+        }}
         onMount={handleMount}
       >
         <CanvasInner

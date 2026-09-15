@@ -26,6 +26,7 @@ import {
 import { getGenerationTaskErrorMessage } from "./generation-task-panel-utils";
 import {
   collectPendingGenerationBindings,
+  findResolvedGenerationShapeId,
   getGenerationTaskAgentOrigin,
   getGenerationTaskPollDelayMs,
   getGenerationTaskResolutionToasts,
@@ -44,6 +45,24 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const chatHistoryLength = useAgentStore((state) => state.chatHistory.length);
   const previousTaskStatusesRef = useRef(new Map<string, (typeof tasks)[number]["status"]>());
   const consecutiveFailuresRef = useRef(0);
+  const resolvingTaskIdsRef = useRef(new Set<string>());
+  const chatTaskIds = useAgentStore(
+    useShallow((state) => [
+      ...new Set(
+        state.chatHistory.flatMap((message) =>
+          message.segments.flatMap((segment) =>
+            segment.type === "generation_task" ? [segment.taskId] : [],
+          ),
+        ),
+      ),
+    ]),
+  );
+
+  useEffect(() => {
+    const missing = chatTaskIds.filter((id) => !useGenerationTaskStore.getState().tasks.has(id));
+    if (missing.length > 0)
+      void refreshTasks(missing, { includePayload: true }).catch(console.error);
+  }, [chatTaskIds, refreshTasks]);
 
   useEffect(() => {
     void browseProjectTasks(projectId).catch((error) => {
@@ -96,6 +115,15 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
     const recover = () => {
       const store = useGenerationTaskStore.getState();
       if (store.currentProjectId !== projectId) return;
+      for (const binding of collectPendingGenerationBindings(editor.getCurrentPageShapes())) {
+        if (!store.tasks.has(binding.taskId) && !requestedTaskIds.has(binding.taskId)) {
+          requestedTaskIds.add(binding.taskId);
+          void refreshTasks([binding.taskId], { includePayload: true }).catch((error) => {
+            requestedTaskIds.delete(binding.taskId);
+            console.error("Failed to recover bound generation task", error);
+          });
+        }
+      }
       for (const context of collectDecomposeRecovery(editor.getCurrentPageShapes())) {
         const existing = store.decomposeContext.get(context.taskId);
         if (existing?.placeholderShapeId !== context.placeholderShapeId) {
@@ -178,7 +206,9 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   }, [chatHistoryLength, t, tasks]);
 
   useEffect(() => {
+    const ownedTaskIds = new Set<string>();
     const resolveTasks = async () => {
+      if (useGenerationTaskStore.getState().currentProjectId !== projectId) return;
       const canvasChanges: Array<{
         task: (typeof tasks)[number];
         action: "update" | "delete";
@@ -199,11 +229,13 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
 
       for (const task of tasks) {
         const bindings = bindingsByTaskId.get(task.id);
-        if (!bindings || bindings.length === 0) {
+        if (resolvingTaskIdsRef.current.has(task.id) || !bindings || bindings.length === 0) {
           continue;
         }
 
         if (task.status === "failed" || task.status === "cancelled") {
+          resolvingTaskIdsRef.current.add(task.id);
+          ownedTaskIds.add(task.id);
           for (const binding of bindings) {
             removePlaceholderShape(editor, binding.shapeId);
           }
@@ -220,6 +252,8 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
           continue;
         }
 
+        resolvingTaskIdsRef.current.add(task.id);
+        ownedTaskIds.add(task.id);
         const updatedShapeIds: string[] = [];
         const deletedShapeIds: string[] = [];
         for (const binding of bindings) {
@@ -259,7 +293,11 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
               resolvedMeta,
             );
           }
-          updatedShapeIds.push(binding.shapeId);
+          const resolvedShapeId = findResolvedGenerationShapeId(
+            editor.getCurrentPageShapes(),
+            binding,
+          );
+          if (resolvedShapeId) updatedShapeIds.push(resolvedShapeId);
         }
 
         if (updatedShapeIds.length > 0) {
@@ -274,6 +312,21 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       if (canvasChanges.length === 0) return;
 
       await requestCanvasSaveAndWait();
+      if (useGenerationTaskStore.getState().currentProjectId !== projectId) return;
+      for (const change of canvasChanges) {
+        if (change.action === "update") {
+          toast.success(
+            t(
+              change.task.type === "image_generate"
+                ? "rail.taskResults.imageReady"
+                : "rail.taskResults.videoReady",
+            ),
+            {
+              id: `generation-canvas:${change.task.id}`,
+            },
+          );
+        }
+      }
       for (const taskId of resolvedTaskIds) {
         clearTaskBindings(taskId);
       }
@@ -296,10 +349,16 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       }
     };
 
-    void resolveTasks().catch((error) => {
-      console.error("Failed to persist generation results on canvas", error);
-      toast.error(t("errors.generationCanvasFailed"), { id: `generation-canvas:${projectId}` });
-    });
+    void resolveTasks()
+      .catch((error) => {
+        console.error("Failed to persist generation results on canvas", error);
+        if (useGenerationTaskStore.getState().currentProjectId === projectId) {
+          toast.error(t("errors.generationCanvasFailed"), { id: `generation-canvas:${projectId}` });
+        }
+      })
+      .finally(() => {
+        for (const taskId of ownedTaskIds) resolvingTaskIdsRef.current.delete(taskId);
+      });
   }, [clearTaskBindings, editor, projectId, t, tasks]);
 
   return null;

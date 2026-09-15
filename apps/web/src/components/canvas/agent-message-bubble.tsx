@@ -25,6 +25,7 @@ import { Shimmer } from "@/components/ui/shimmer";
 import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
 import { cn } from "@/lib/utils";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { AgentGenerationLimitNotice } from "./agent-generation-limit-notice";
 import {
   getAgentTaskFallbackAspectRatio,
@@ -184,10 +185,19 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
   const { t } = useTranslation("canvas");
   const [previewMediaId, setPreviewMediaId] = useState<string | null>(null);
   const isVideo = task.mediaType === "video";
-  const isActive = task.status === "queued" || task.status === "running";
-  const canRetry = task.status === "failed" || task.status === "cancelled";
+  const isSubmittingRetry = useGenerationTaskStore((state) =>
+    state.retryingTaskIds.has(task.taskId),
+  );
+  const isRetryTask = useGenerationTaskStore((state) =>
+    Boolean(state.tasks.get(task.taskId)?.retryOfTaskId),
+  );
+  const isActive = isSubmittingRetry || task.status === "queued" || task.status === "running";
+  const canRetry = !isSubmittingRetry && (task.status === "failed" || task.status === "cancelled");
   const title = t(isVideo ? "chat.generationTask.videoTitle" : "chat.generationTask.imageTitle");
-  const statusLabel = t(`chat.generationTask.status.${task.status}`);
+  const statusLabel =
+    isActive && (isSubmittingRetry || isRetryTask)
+      ? t("chat.generationTask.retrying")
+      : t(`chat.generationTask.status.${task.status}`);
   const results = task.results ?? [];
   const hasResults = task.status === "succeeded" && results.length > 0;
   const MediaIcon = isVideo ? VideoCameraIcon : ImageIcon;
@@ -202,7 +212,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
           <span className="truncate font-medium">{title}</span>
         </div>
         <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-background/65 px-2 py-1 text-[11px] text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.56)]">
-          {getGenerationTaskStatusIcon(task.status)}
+          {getGenerationTaskStatusIcon(isSubmittingRetry ? "queued" : task.status)}
           <Shimmer active={isActive}>{statusLabel}</Shimmer>
         </span>
       </div>
@@ -278,7 +288,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
         </div>
       ) : null}
 
-      {task.status === "failed" ? (
+      {task.status === "failed" && !isSubmittingRetry ? (
         <p className="mt-2 rounded-[10px] bg-destructive/8 px-3 py-2 text-xs text-destructive">
           {task.error || t("chat.generationTask.failedFallback")}
         </p>

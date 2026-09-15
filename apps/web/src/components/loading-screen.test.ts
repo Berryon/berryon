@@ -7,7 +7,8 @@ import { LoadingScreen } from "./loading-screen";
 
 test("loading is available in server markup without a canvas or animation runtime", () => {
   const markup = renderToStaticMarkup(createElement(LoadingScreen));
-  assert.match(markup, /<output[^>]*aria-label="Loading Berryon"/);
+  assert.match(markup, /<output[^>]*aria-live="polite"/);
+  assert.match(markup, /Loading\.\.\./);
   assert.match(markup, /href="\/assets\/loading-cake.webp"/);
   assert.match(markup, /href="\/assets\/loading-logo.webp"/);
   assert.doesNotMatch(markup, /<canvas|berryon-loader-fallback/);

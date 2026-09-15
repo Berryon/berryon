@@ -145,6 +145,7 @@ export const chat = {
     upgrade: "升级方案",
   },
   generationTask: {
+    retrying: "重试中…",
     imageTitle: "生成图片",
     videoTitle: "生成视频",
     imageAlt: "生成结果",

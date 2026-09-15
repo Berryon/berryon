@@ -17,6 +17,7 @@ import {
 } from "@/components/assets/asset-upload";
 import { CdnImage } from "@/components/common/cdn-image";
 import { AppContentShell } from "@/components/layout/app-content-shell";
+import { LoadingScreen } from "@/components/loading-screen";
 import { Button } from "@/components/ui/button";
 import { useAssetList } from "@/hooks/use-assets";
 import {
@@ -103,7 +104,7 @@ function MoodboardWorkspace({
         className="items-center justify-center text-sm text-muted-foreground"
         variant="workspace"
       >
-        {t("moodboards.loading")}
+        <LoadingScreen fullScreen={false} label={t("moodboards.loading")} />
       </AppContentShell>
     );
   }

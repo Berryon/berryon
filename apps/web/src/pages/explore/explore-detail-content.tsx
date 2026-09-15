@@ -4,7 +4,6 @@ import {
   CaretRightIcon,
   CopyIcon,
   ImageIcon,
-  SpinnerGapIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import type { ExploreAssetDetail } from "@repo/shared";
@@ -14,6 +13,7 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { CdnImage } from "@/components/common/cdn-image";
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { LoadingScreen } from "@/components/loading-screen";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useExploreWorkDetail } from "@/hooks/use-explore";
@@ -74,10 +74,11 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
 function LoadingState() {
   const { t } = useTranslation("projects");
   return (
-    <div className="flex min-h-[420px] items-center justify-center text-muted-foreground">
-      <SpinnerGapIcon className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-      <span className="text-sm">{t("explore.detail.loading")}</span>
-    </div>
+    <LoadingScreen
+      fullScreen={false}
+      className="min-h-[420px]"
+      label={t("explore.detail.loading")}
+    />
   );
 }
 

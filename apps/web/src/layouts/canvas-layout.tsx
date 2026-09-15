@@ -1,6 +1,6 @@
-import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
+import { LoadingScreen } from "@/components/loading-screen";
 import { useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 
@@ -11,15 +11,10 @@ import { ROUTES } from "@/lib/routes";
 export function CanvasLayout() {
   const { data: session, isPending } = useSession();
   const location = useLocation();
-  const { t } = useTranslation("common");
 
   // Show loading while checking auth
   if (isPending) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-background">
-        <div className="text-muted-foreground">{t("status.loading")}</div>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   // Redirect to login if not authenticated

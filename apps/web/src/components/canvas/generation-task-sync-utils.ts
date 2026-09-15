@@ -43,7 +43,8 @@ const isVideoTask = (task: GenerationTaskSummary): boolean =>
 export function getGenerationTaskAgentOrigin(
   task: GenerationTaskSummary,
 ): GenerationTaskAgentOrigin | null {
-  if (task.source !== "agent") return null;
+  // A user retry is a new attempt, not a confirmation of the original tool call.
+  if (task.source !== "agent" || task.retryOfTaskId) return null;
 
   try {
     const tagged = isVideoTask(task)
@@ -111,6 +112,20 @@ export function collectPendingGenerationBindings(
       },
     ];
   });
+}
+
+export function findResolvedGenerationShapeId(
+  shapes: Array<{ id: string; meta: unknown }>,
+  binding: Pick<PendingGenerationBinding, "taskId" | "outputIndex">,
+): string | undefined {
+  return shapes.find((shape) => {
+    const resolved = readGenerationBinding(shape.meta);
+    return (
+      resolved?.taskId === binding.taskId &&
+      resolved.outputIndex === binding.outputIndex &&
+      (resolved.status === "applied" || resolved.status === "succeeded")
+    );
+  })?.id;
 }
 
 export function getResultForBinding(
@@ -195,15 +210,7 @@ export function getGenerationTaskResolutionToasts(
       continue;
     }
 
-    if (task.status === "succeeded") {
-      toasts.push({
-        taskId: task.id,
-        status: "succeeded",
-        message: isVideoTask(task) ? copy.videoReady : copy.imageReady,
-      });
-      continue;
-    }
-
+    // Success is announced only after the bound canvas result is saved.
     if (task.status === "failed") {
       const errorMessage = getGenerationTaskErrorMessage(task, copy);
       toasts.push({

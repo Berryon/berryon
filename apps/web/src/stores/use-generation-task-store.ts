@@ -7,11 +7,14 @@ import type {
   RemoveBackgroundImage,
   UpscaleImage,
 } from "@repo/shared";
+import { toast } from "sonner";
 import { create } from "zustand";
 import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
+import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
 import { generationCommandHeaders } from "@/lib/generation-command-headers";
 import { shouldRefreshUserCreditsForTaskUpdate } from "@/lib/generation-task-credit-refresh";
+import { restoreRetriedTaskToCanvas } from "@/lib/generation-task-retry-canvas";
 import {
   submitBackgroundRemovalTask,
   submitDecomposeTask,
@@ -37,6 +40,7 @@ import {
   shouldIncludeTaskPayload,
   toGenerationTaskErrorMessage as toErrorMessage,
 } from "./generation-task-store-utils";
+import { useAgentStore } from "./use-agent-store";
 
 export type { CanvasGenerationTask } from "./generation-task-store-utils";
 
@@ -82,6 +86,7 @@ interface GenerationTaskStore {
     options?: { includePayload?: boolean },
   ) => Promise<GenerationTaskStoreUpdate[]>;
   cancelTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
+  retryingTaskIds: Set<string>;
   retryTasks: (taskIds: string[]) => Promise<GenerationTaskSummary[]>;
   deleteTasks: (taskIds: string[]) => Promise<string[]>;
 }
@@ -108,6 +113,7 @@ export const selectActiveGenerationTaskIds = (state: GenerationTaskStore) =>
 
 export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) => ({
   currentProjectId: null,
+  retryingTaskIds: new Set(),
   tasks: new Map(),
   decomposeContext: new Map(),
 
@@ -449,6 +455,12 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       return [];
     }
 
+    if (taskIds.some((id) => get().retryingTaskIds.has(id))) {
+      throw new Error(i18n.t("canvas:rail.taskCenter.retryRequested"));
+    }
+    const projectId = get().currentProjectId;
+    const editor = useAgentStore.getState().editorRef;
+    set((state) => ({ retryingTaskIds: new Set([...state.retryingTaskIds, ...taskIds]) }));
     try {
       const body = { requestId: crypto.randomUUID(), taskIds };
       const response = await api.api["generation-tasks"].retry.$post(
@@ -462,11 +474,41 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       }
 
       const tasks = json.data.tasks;
+      if (tasks.length === 0) throw new Error(i18n.t("canvas:rail.taskActions.retryFailed"));
+      // A response for a canvas we have left must not update the newly opened project.
+      if (get().currentProjectId !== projectId) return tasks;
       get().upsertTasks(tasks);
+      for (const task of tasks) {
+        if (!task.retryOfTaskId) continue;
+        useAgentStore.getState().updateGenerationTaskByTaskId(task.retryOfTaskId, {
+          taskId: task.id,
+          status: task.status,
+          error: undefined,
+          results: undefined,
+        });
+      }
+      if (editor && useAgentStore.getState().editorRef === editor) {
+        try {
+          for (const task of tasks) {
+            if (task.projectId !== projectId || getTaskOperation(task) === "decompose") continue;
+            const shapeIds = restoreRetriedTaskToCanvas(editor, task);
+            for (const shapeId of shapeIds) get().bindTask(task, shapeId);
+          }
+          await requestCanvasSaveAndWait();
+        } catch (error) {
+          // The paid task was accepted. Do not turn a placement failure into another submission.
+          console.error("Failed to restore retry placeholders", error);
+          toast.error(i18n.t("canvas:errors.generationCanvasFailed"));
+        }
+      }
       tasks.forEach(refreshLayerizeOfferForTask);
       return tasks;
     } catch (error) {
       throw new Error(toErrorMessage(error, i18n.t("canvas:rail.taskActions.retryFailed")));
+    } finally {
+      set((state) => ({
+        retryingTaskIds: new Set([...state.retryingTaskIds].filter((id) => !taskIds.includes(id))),
+      }));
     }
   },
 }));

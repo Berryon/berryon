@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { Logo } from "@/components/common/logo";
 import { Gpt25LaunchBar } from "@/components/layout/gpt25-launch-bar";
+import { LoadingScreen } from "@/components/loading-screen";
 import { Button } from "@/components/ui/button";
 import { AppFrame } from "@/layouts/app-frame";
 import { useSession } from "@/lib/auth-client";
@@ -41,14 +42,9 @@ function SignedOutHomeFrame({ children }: { children: ReactNode }) {
 
 export function HomePage() {
   const { data: session, isPending } = useSession();
-  const { t } = useTranslation("common");
 
   if (isPending) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <div className="text-muted-foreground">{t("status.loading")}</div>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (session) {

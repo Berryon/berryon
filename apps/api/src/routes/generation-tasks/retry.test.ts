@@ -4,7 +4,7 @@ import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
-import { creditRecords, generationTasks, user } from "../../db/schema";
+import { agentMessages, creditRecords, generationTasks, user } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, type MockAIService, type MockR2Service } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -168,16 +168,35 @@ describe("generation-tasks retry route", () => {
       },
     ]);
 
+    const [message] = await db
+      .insert(agentMessages)
+      .values({
+        userId: testUser.id,
+        projectId: testProject.id,
+        role: "assistant",
+        content: [
+          { type: "text", content: "Keep this explanation" },
+          {
+            type: "generation_task",
+            taskId: failedTaskId,
+            mediaType: "image",
+            status: "failed",
+            error: "old failure",
+          },
+        ],
+      })
+      .returning();
     const app = createTestApp();
     const res = await app.request("/retry", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        requestId: randomUUID(),
         taskIds: [failedTaskId, queuedTaskId, foreignFailedTaskId],
       }),
     });
 
-    expect(res.status).toBe(201);
+    expect(res.status, await res.clone().text()).toBe(201);
 
     const json: any = await res.json();
     expect(json.success).toBe(true);
@@ -202,6 +221,12 @@ describe("generation-tasks retry route", () => {
       etaSeconds: 180,
     });
     expect(retriedTask.id).not.toBe(failedTaskId);
+    expect(retriedTask.retryOfTaskId).toBe(failedTaskId);
+    const [rebound] = await db.select().from(agentMessages).where(eq(agentMessages.id, message.id));
+    expect(rebound.content).toEqual([
+      { type: "text", content: "Keep this explanation" },
+      { type: "generation_task", taskId: retriedTask.id, mediaType: "image", status: "queued" },
+    ]);
 
     const storedTasks = await db
       .select()
@@ -318,7 +343,7 @@ describe("generation-tasks retry route", () => {
       }),
     });
 
-    expect(res.status).toBe(402);
+    expect(res.status, await res.clone().text()).toBe(402);
 
     const json: any = await res.json();
     expect(json.success).toBe(false);
@@ -395,7 +420,7 @@ describe("generation-tasks retry route", () => {
       body: JSON.stringify({ taskIds: failedTaskIds }),
     });
 
-    expect(res.status).toBe(429);
+    expect(res.status, await res.clone().text()).toBe(429);
     const json: any = await res.json();
     const freeLimit = getPlanEntitlements("free").maxActiveGenerationTasks;
     expect(json.error).toMatchObject({

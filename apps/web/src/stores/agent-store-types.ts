@@ -159,7 +159,7 @@ export interface AgentState {
   addGenerationTaskToLastAssistant: (segment: GenerationTaskSegmentInput) => void;
   updateGenerationTaskByTaskId: (
     taskId: string,
-    updates: Partial<Omit<GenerationTaskSegmentInput, "taskId">>,
+    updates: Partial<GenerationTaskSegmentInput>,
   ) => boolean;
 }
 
