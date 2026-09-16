@@ -68,8 +68,7 @@ const INTERNAL_MOVE_POSITION =
   /((?:移动|挪|放置|排列))到\s*[（(]?\s*(?:x\s*[:=]\s*)?-?\d+(?:\.\d+)?\s*[,，]\s*(?:y\s*[:=]\s*)?-?\d+(?:\.\d+)?\s*[）)]?/gi;
 const INTERNAL_TOOL_ERROR_LINE =
   /(?:参数|工具).{0,24}(?:格式|输入).{0,12}(?:错|错误|无效)|\b(?:invalid|malformed)\s+(?:tool\s+)?(?:input|arguments?)\b/i;
-const INTERNAL_TOOL_RUNTIME_ERROR_LINE =
-  /(?:superseded canvas shapes|not allowed for tool|MODEL_[A-Z_]+)/i;
+const INTERNAL_TOOL_RUNTIME_ERROR_LINE = /(?:not allowed for tool|MODEL_[A-Z_]+)/i;
 const INTERNAL_TOOL_NAME =
   /\b(?:arrange_shapes|create_character|create_script|generate_image|generate_video|move_shape|read_canvas|select_shape|update_script)\b/g;
 const INTERNAL_TOOL_NAME_TEST =

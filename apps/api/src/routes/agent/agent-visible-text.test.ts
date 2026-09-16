@@ -151,7 +151,7 @@ describe("agent visible text", () => {
       boundary,
     );
 
-    expect(result.messageTexts).toEqual(["已仅选中旧参考图；画布内容未改动。"]);
+    expect(result.messageTexts).toEqual(["已仅选中指定图片；画布内容未改动。"]);
   });
 
   it("reports a verified append without trusting model prose", () => {

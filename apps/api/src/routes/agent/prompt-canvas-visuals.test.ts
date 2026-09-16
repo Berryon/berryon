@@ -47,7 +47,7 @@ describe("canvas visual context", () => {
     expect(text).toContain("shapeId=shape:1");
     expect(text).toContain("shapeId=shape:7");
     expect(text).toMatch(
-      /Reference images provide source constraints or edit inputs[\s\S]*leave unrelated or superseded shapes unchanged[\s\S]*Never invent names, logos[\s\S]*\[Current user request\]\n排列图片$/,
+      /Reference images provide source constraints or edit inputs[\s\S]*leave unrelated shapes unchanged[\s\S]*Never invent names, logos[\s\S]*\[Current user request\]\n排列图片$/,
     );
   });
 

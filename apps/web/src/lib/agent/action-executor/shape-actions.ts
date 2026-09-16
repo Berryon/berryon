@@ -5,7 +5,6 @@
 import type { createShapeId, Editor } from "tldraw";
 import { getFittedScriptHeight } from "@/components/canvas/script-auto-height";
 import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
-import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 
 const AGENT_MOVE_VIEWPORT_INSET = 96;
 
@@ -73,7 +72,6 @@ export async function executeArrangeShapes(
     layout: string;
     positions: { shapeId: string; x: number; y: number; w?: number; h?: number }[];
     fitContent?: boolean;
-    includeSuperseded?: boolean;
   },
   editor: Editor,
 ): Promise<boolean> {
@@ -97,23 +95,6 @@ export async function executeArrangeShapes(
     ) {
       console.warn("[Agent] Arrange aborted because one or more shapes cannot be resized");
       return false;
-    }
-    const targetIds = new Set(targets.map(({ shape }) => shape.id));
-    for (const shape of editor.getCurrentPageShapes()) {
-      const meta = (shape.meta ?? {}) as {
-        supersededByShapeId?: unknown;
-        showSuperseded?: unknown;
-      };
-      if (typeof meta.supersededByShapeId !== "string") continue;
-      editor.updateShape({
-        id: shape.id,
-        type: shape.type,
-        meta: sanitizeSerializableMeta({
-          ...meta,
-          showSuperseded:
-            action.includeSuperseded === true && targetIds.has(shape.id) ? true : undefined,
-        }),
-      });
     }
     for (const { pos, shape } of targets) {
       editor.updateShape({

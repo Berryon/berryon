@@ -243,7 +243,6 @@ test("buildCanvasContext keeps compact generation metadata for unselected AI med
     generatedAt: 1_787_823_001_511,
     generationTaskId: "task:worldcup-brazil",
     artifactIntent: "refined final render",
-    supersededByShapeId: "shape:approved",
     supersedesShapeIds: ["shape:initial"],
   });
 });

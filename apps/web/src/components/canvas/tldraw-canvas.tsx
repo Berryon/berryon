@@ -25,7 +25,6 @@ import { generateNameFromFileName } from "@/lib/card-name-utils";
 import { BerryonFrameShapeUtil } from "@/lib/frame-shape-util";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { DEFAULT_MAX_IMAGE_SIZE, type ImageMeta } from "@/lib/image-assets";
-import { getArtifactShapeVisibility } from "@/lib/image-assets/superseded-shapes";
 import { BerryonImageShapeUtil } from "@/lib/image-shape-util";
 import { hasPendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
 import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
@@ -498,7 +497,6 @@ export function TldrawCanvas({
         shapeUtils={customShapeUtils}
         tools={customTools}
         options={{ createTextOnCanvasDoubleClick: false }}
-        getShapeVisibility={getArtifactShapeVisibility}
         components={{
           InFrontOfTheCanvas,
           LoadingScreen,

@@ -79,7 +79,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .max(6)
         .optional()
         .describe(
-          "Existing canvas shape IDs this new output replaces. Use only when the user asks to refine, revise, replace, or create a new final version from those shapes.",
+          "Source canvas shape IDs for this revision. Record only for an explicit refinement, revision, or new version of those shapes. This is provenance only: all originals remain visible and usable; it does not mark any image obsolete.",
         ),
       referenceIds: z
         .array(z.string())
@@ -312,12 +312,6 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
           .enum(["grid", "row", "column", "free"])
           .describe("Layout type for arranging shapes."),
         gap: z.number().optional().describe("Gap in pixels between shapes. Optional."),
-        includeSuperseded: z
-          .boolean()
-          .optional()
-          .describe(
-            "Set true only when the current user explicitly asks to show history, iterations, or comparisons. Otherwise omit superseded shapes from positions.",
-          ),
         positions: z
           .array(
             z
@@ -371,12 +365,6 @@ export const agentV2ToolDefinitions: AgentToolDefinition[] = [
         .optional()
         .describe(
           "Exact shape IDs to open. IDs may include or omit the shape: prefix. Omit to list the canvas index.",
-        ),
-      includeSuperseded: z
-        .boolean()
-        .optional()
-        .describe(
-          "When shapeIds is omitted, set true to include superseded shapes in the canvas index. Exact shapeIds are always returned when they exist.",
         ),
       textOffset: z
         .number()

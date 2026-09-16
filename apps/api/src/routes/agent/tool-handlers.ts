@@ -491,7 +491,6 @@ export const handleArrangeShapes: AgentToolHandler = async (tool, stream, ctx) =
       layout: String(tool.input.layout || "grid"),
       gap: tool.input.gap != null ? Number(tool.input.gap) : undefined,
       fitContent: true,
-      includeSuperseded: tool.input.includeSuperseded === true,
       positions: (tool.input.positions as unknown[]) || [],
     },
     ctx,

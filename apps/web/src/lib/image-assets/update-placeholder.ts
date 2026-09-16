@@ -11,7 +11,6 @@ import {
   safeUpdateShape,
 } from "../safe-tldraw";
 import { type ImageMeta, sanitizeMeta } from "./sanitize";
-import { buildSupersededShapeUpdates } from "./superseded-shapes";
 
 // Update placeholder shape with real image (from URL)
 export const updatePlaceholderWithImage = async (
@@ -74,7 +73,6 @@ export const updatePlaceholderWithImage = async (
     prompt: currentMeta.prompt,
     artifactIntent: currentMeta.artifactIntent,
     supersedesShapeIds: currentMeta.supersedesShapeIds,
-    supersededByShapeId: currentMeta.supersededByShapeId,
     aspectRatio: currentMeta.aspectRatio
       ? normalizeAspectRatio(currentMeta.aspectRatio)
       : currentMeta.aspectRatio,
@@ -116,15 +114,6 @@ export const updatePlaceholderWithImage = async (
     false,
   );
   if (!updated) throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
-  if (updated) {
-    for (const update of buildSupersededShapeUpdates(
-      editor,
-      currentMeta.supersedesShapeIds,
-      shapeId,
-    )) {
-      safeUpdateShape(editor, update);
-    }
-  }
 };
 
 // Update placeholder shape with video result.

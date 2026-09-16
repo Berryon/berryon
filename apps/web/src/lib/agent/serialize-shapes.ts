@@ -149,7 +149,6 @@ function extractMediaSummary(
   addValue(out, "generatedAt", pickNumber(meta.generatedAt));
   addValue(out, "generationTaskId", pickString(generation.taskId, meta.taskId));
   addValue(out, "artifactIntent", pickString(meta.artifactIntent));
-  addValue(out, "supersededByShapeId", pickString(meta.supersededByShapeId));
   const supersedesShapeIds = pickStringArray(meta.supersedesShapeIds);
   if (supersedesShapeIds.length > 0) out.supersedesShapeIds = supersedesShapeIds;
 
@@ -189,7 +188,6 @@ function extractSelectedMediaProps(
   addValue(out, "requestedHeight", pickNumber(meta.requestedHeight));
   addValue(out, "generationTaskId", pickString(generation.taskId, meta.taskId));
   addValue(out, "artifactIntent", pickString(meta.artifactIntent));
-  addValue(out, "supersededByShapeId", pickString(meta.supersededByShapeId));
   const supersedesShapeIds = pickStringArray(meta.supersedesShapeIds);
   if (supersedesShapeIds.length > 0) out.supersedesShapeIds = supersedesShapeIds;
   return Object.keys(out).length > 0 ? out : null;

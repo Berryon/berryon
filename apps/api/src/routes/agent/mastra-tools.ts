@@ -248,9 +248,9 @@ function groundRequiredCanvasRead(
   }
   const shapeIds = emitCtx.canvasContext?.shapes.map((shape) => shape.id) ?? [];
   if (shapeIds.length > 0 && shapeIds.length <= MAX_TARGETED_CANVAS_SHAPES) {
-    return { shapeIds, includeSuperseded: true };
+    return { shapeIds };
   }
-  return { shapeOffset: 0, shapeLimit: MAX_CANVAS_INDEX_SHAPES, includeSuperseded: true };
+  return { shapeOffset: 0, shapeLimit: MAX_CANVAS_INDEX_SHAPES };
 }
 
 function buildVerifiedPositionResult(

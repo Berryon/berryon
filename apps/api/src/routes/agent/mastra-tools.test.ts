@@ -460,7 +460,6 @@ it("grounds a required canvas read in every active shape on a small canvas", asy
 
   expect(toolRecords[0]?.tool.input).toEqual({
     shapeIds: shapes.map((shape) => shape.id),
-    includeSuperseded: true,
   });
   expect(JSON.parse(String(result))).toMatchObject({
     mode: "read",

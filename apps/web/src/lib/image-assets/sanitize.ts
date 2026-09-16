@@ -35,9 +35,8 @@ export interface ImageMeta {
   moodboard?: GenerationTaskMoodboardMetadata;
   prompt?: string;
   artifactIntent?: string;
+  // Source shapes for a revision; provenance only, never visibility or validity.
   supersedesShapeIds?: string[];
-  supersededByShapeId?: string;
-  showSuperseded?: boolean;
   aspectRatio?: string;
   imageSize?: string;
   // Quality tier — populated for gpt-image-1.5 generations only. Preserved so

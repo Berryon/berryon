@@ -341,9 +341,6 @@ function describeSelectedShape(
   shape: AgentContextInput["shapes"][number],
   usesChinese: boolean,
 ): string {
-  if (typeof shape.props?.supersededByShapeId === "string") {
-    return usesChinese ? "旧参考图" : "obsolete reference image";
-  }
   const label = [shape.props?.title, shape.props?.role, shape.props?.primaryArtifact].find(
     (value): value is string => typeof value === "string" && value.trim().length > 0,
   );

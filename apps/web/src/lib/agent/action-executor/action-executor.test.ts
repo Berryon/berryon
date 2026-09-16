@@ -281,7 +281,7 @@ test("arrange shapes makes no changes when any target id is missing", async () =
   assert.equal(didArrange, false);
 });
 
-test("arrange reveals superseded artifacts only for an explicit comparison", async () => {
+test("arrange treats older revisions normally and leaves unrelated shapes unchanged", async () => {
   const shapes = new Map<
     string,
     { id: string; type: string; x: number; y: number; meta: Record<string, unknown> }
@@ -318,7 +318,6 @@ test("arrange reveals superseded artifacts only for an explicit comparison", asy
       await executeArrangeShapes(
         {
           layout: "row",
-          includeSuperseded: true,
           positions: [
             { shapeId: "shape:old", x: 0, y: 0 },
             { shapeId: "shape:final", x: 340, y: 0 },
@@ -328,7 +327,8 @@ test("arrange reveals superseded artifacts only for an explicit comparison", asy
       ),
       true,
     );
-    assert.equal(shapes.get("shape:old")?.meta.showSuperseded, true);
+    assert.deepEqual(shapes.get("shape:old")?.meta, { supersededByShapeId: "shape:final" });
+    const original = structuredClone(shapes.get("shape:old"));
 
     assert.equal(
       await executeArrangeShapes(
@@ -340,7 +340,7 @@ test("arrange reveals superseded artifacts only for an explicit comparison", asy
       ),
       true,
     );
-    assert.equal("showSuperseded" in (shapes.get("shape:old")?.meta ?? {}), false);
+    assert.deepEqual(shapes.get("shape:old"), original);
   } finally {
     globalThis.window = previousWindow;
   }

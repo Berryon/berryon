@@ -125,7 +125,7 @@ describe("emitToolAction input validation", () => {
     expect(context.toolResultTexts[0]?.text).toContain("exact case-sensitive IDs");
   });
 
-  it("keeps superseded shapes out of ordinary V2 layouts", async () => {
+  it("allows older revisions in ordinary V2 layouts", async () => {
     const handler = vi.fn<AgentToolHandler>().mockResolvedValue({ status: "success" });
     arrangeShapes.handler = handler;
     context.enableCanvasHarness = true;
@@ -146,7 +146,7 @@ describe("emitToolAction input validation", () => {
       viewportBounds: { x: 0, y: 0, w: 1000, h: 800 },
     };
 
-    const rejected = await emitToolAction(
+    const allowed = await emitToolAction(
       {
         toolUseId: "tool-superseded",
         name: "arrange_shapes",
@@ -158,24 +158,6 @@ describe("emitToolAction input validation", () => {
       stream,
       context,
     );
-    const allowed = await emitToolAction(
-      {
-        toolUseId: "tool-history",
-        name: "arrange_shapes",
-        input: {
-          layout: "free",
-          includeSuperseded: true,
-          positions: [{ shapeId: "old", x: 10, y: 0 }],
-        },
-      },
-      stream,
-      context,
-    );
-
-    expect(rejected).toMatchObject({
-      status: "error",
-      errorCode: "MODEL_SUPERSEDED_SHAPE",
-    });
     expect(allowed.status).toBe("success");
     expect(handler).toHaveBeenCalledTimes(1);
   });

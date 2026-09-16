@@ -39,7 +39,6 @@ const MODEL_TOOL_INPUT_INVALID = "MODEL_TOOL_INPUT_INVALID";
 const MODEL_CANVAS_SHAPE_NOT_FOUND = "MODEL_CANVAS_SHAPE_NOT_FOUND";
 const MODEL_CANVAS_ACTION_NO_OP = "MODEL_CANVAS_ACTION_NO_OP";
 const MODEL_CANVAS_RELATION_INVALID = "MODEL_CANVAS_RELATION_INVALID";
-const MODEL_SUPERSEDED_SHAPE = "MODEL_SUPERSEDED_SHAPE";
 const MODEL_EXACT_LIST_INVALID = "MODEL_EXACT_LIST_INVALID";
 
 type ToolStatusBase = Omit<ToolExecutionStatus, "status" | "error" | "taskId" | "generationTask">;
@@ -201,25 +200,6 @@ export async function prepareToolAction(
         correction: buildGenerationIdentityContinuityCorrection(identityViolation),
       });
     }
-  }
-
-  const supersededShapeCount = countSupersededArrangeTargets(tool.name, trustedInput, ctx);
-  if (supersededShapeCount > 0) {
-    const error = `Superseded canvas shapes are not allowed for tool ${tool.name}`;
-    ctx.toolResultTexts.push({
-      toolCallId: tool.toolUseId,
-      text: `[System correction: The previous ${tool.name} input included ${supersededShapeCount} superseded shape(s). Omit them from positions and retry. Set includeSuperseded true only when the current user explicitly asked to show history, iterations, or comparisons.]`,
-    });
-    return {
-      success: false,
-      status: {
-        ...baseStatus,
-        status: "error",
-        error,
-        errorCode: MODEL_SUPERSEDED_SHAPE,
-        errorDetails: { supersededShapeCount },
-      },
-    };
   }
 
   const missingShapeCount = getReferencedShapeIds(tool.name, trustedInput).filter(
@@ -396,33 +376,6 @@ function hasCanvasShape(canvasShapeIds: ReadonlySet<string> | undefined, shapeId
     canvasShapeIds.has(shapeId) ||
     (!shapeId.startsWith("shape:") && canvasShapeIds.has(`shape:${shapeId}`))
   );
-}
-
-function countSupersededArrangeTargets(
-  toolName: string,
-  input: Record<string, unknown>,
-  ctx: EmitActionContext,
-): number {
-  if (
-    toolName !== "arrange_shapes" ||
-    !ctx.enableCanvasHarness ||
-    input.includeSuperseded === true ||
-    !Array.isArray(input.positions)
-  ) {
-    return 0;
-  }
-  const supersededIds = new Set(
-    ctx.canvasContext?.shapes
-      .filter((shape) => typeof shape.props?.supersededByShapeId === "string")
-      .map((shape) => shape.id) ?? [],
-  );
-  return input.positions.filter((position) => {
-    if (!isRecord(position) || typeof position.shapeId !== "string") return false;
-    const id = position.shapeId.startsWith("shape:")
-      ? position.shapeId
-      : `shape:${position.shapeId}`;
-    return supersededIds.has(id);
-  }).length;
 }
 
 function buildValidationError(

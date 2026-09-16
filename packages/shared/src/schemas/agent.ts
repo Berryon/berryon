@@ -119,7 +119,6 @@ export const arrangeShapesActionSchema = z.object({
       }),
   ),
   gap: z.number().optional(),
-  includeSuperseded: z.boolean().optional(),
 });
 
 export const generateVideoActionSchema = z.object({
