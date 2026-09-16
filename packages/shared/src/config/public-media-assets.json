@@ -4004,5 +4004,101 @@
     "contentType": "image/webp",
     "width": 1024,
     "height": 768
+  },
+  "/silkscreen/boombox-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/e48ea4d073d7a53a/silkscreen/boombox-after.webp",
+    "sha256": "e48ea4d073d7a53a6da4f00242590045d02a0098f5d13e3fd25f7eba7bf2be93",
+    "bytes": 47890,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/silkscreen/boombox-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/bcb4941c6765821e/silkscreen/boombox-original.webp",
+    "sha256": "bcb4941c6765821eb0e993c60c9b98adff2728f3b000eacb4a05dc0a3acea5ab",
+    "bytes": 105462,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/silkscreen/camera-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5523c1df69db6d5c/silkscreen/camera-after.webp",
+    "sha256": "5523c1df69db6d5cdd89476494e4540cda1be2756dec8775c0fc3d9231d987c3",
+    "bytes": 51176,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/silkscreen/camera-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f6732ca6eabdf891/silkscreen/camera-original.webp",
+    "sha256": "f6732ca6eabdf8918b9194008d5c4b8d137765696db0723a65509702d352059b",
+    "bytes": 42146,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/silkscreen/guitar-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/162e33be0b5fbfe0/silkscreen/guitar-after.webp",
+    "sha256": "162e33be0b5fbfe03b1744e224859b95114b088f16c50584b2721b4e2cbb0bbd",
+    "bytes": 52200,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/silkscreen/guitar-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/7ec3e3a028dad4eb/silkscreen/guitar-original.webp",
+    "sha256": "7ec3e3a028dad4eb26e7980d9ce1bd18a1167b9d09567f4f8d5978578b340369",
+    "bytes": 87686,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/silkscreen/peppers-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b3c39046309b264b/silkscreen/peppers-after.webp",
+    "sha256": "b3c39046309b264bd46d29b2209b09d1c6bb615a409b992dc7e86b94fd836720",
+    "bytes": 60758,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/silkscreen/peppers-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f10f1276ce8d9d4f/silkscreen/peppers-original.webp",
+    "sha256": "f10f1276ce8d9d4f8eaf550cbf4444c3165a6473dfef600c4a1a75decc6fa09a",
+    "bytes": 82064,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/silkscreen/taxi-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5ff9cb4033921dff/silkscreen/taxi-after.webp",
+    "sha256": "5ff9cb4033921dffc2662a727602afa04314fa8a2b147250cd0b3559b3d8740d",
+    "bytes": 65376,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/silkscreen/taxi-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/4585b07ed170fd86/silkscreen/taxi-original.webp",
+    "sha256": "4585b07ed170fd8664b52d1f6abc1aaf13a6b410483e82ea7deafd869f2863c0",
+    "bytes": 75162,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/silkscreen/vinyl-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/8f954d462fad9bc5/silkscreen/vinyl-after.webp",
+    "sha256": "8f954d462fad9bc545a5f61c030cc959acb0c660b4625e117b6fa2acf6cd3cc6",
+    "bytes": 40560,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
+  },
+  "/silkscreen/vinyl-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b1c6386f12f6cd40/silkscreen/vinyl-original.webp",
+    "sha256": "b1c6386f12f6cd4089a3bf50a18f0b03def72d73cab7f3f1a4adcba8003eb347",
+    "bytes": 62494,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 768
   }
 }
