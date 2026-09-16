@@ -135,6 +135,8 @@ export default defineConfig(({ command }) => {
       },
     },
     server: {
+      // Allow loca.lt / cloudflared quick-tunnel Host headers during local review
+      allowedHosts: true,
       // Port is injected by portless via --port flag; fallback to 5174 for non-portless use
       port: Number(process.env.PORT) || 5174,
       proxy: apiUrl
