@@ -9,6 +9,10 @@ export const modelGeneratorCopy = {
     generate: "Generate",
     prompt: "Prompt",
     signIn: "Sign in to generate",
+    styles: "Style",
+    stylePreview: "Style preview",
+    subject: "Subject",
+    subjectHint: "Keep your own idea. The selected style is applied when you generate.",
   },
   "zh-CN": {
     aspectRatio: "画面比例",
@@ -18,6 +22,10 @@ export const modelGeneratorCopy = {
     generate: "生成",
     prompt: "提示词",
     signIn: "登录后生成",
+    styles: "风格",
+    stylePreview: "风格预览",
+    subject: "主题",
+    subjectHint: "写下你自己的主题。生成时会套用所选风格。",
   },
   ja: {
     aspectRatio: "アスペクト比",
@@ -27,6 +35,10 @@ export const modelGeneratorCopy = {
     generate: "生成",
     prompt: "プロンプト",
     signIn: "ログインして生成",
+    styles: "スタイル",
+    stylePreview: "スタイルプレビュー",
+    subject: "モチーフ",
+    subjectHint: "作りたいものを書く。生成時に選んだスタイルがかかります。",
   },
   ko: {
     aspectRatio: "화면 비율",
@@ -36,5 +48,9 @@ export const modelGeneratorCopy = {
     generate: "생성",
     prompt: "프롬프트",
     signIn: "로그인 후 생성",
+    styles: "스타일",
+    stylePreview: "스타일 미리보기",
+    subject: "주제",
+    subjectHint: "나만의 주제를 적으세요. 생성할 때 선택한 스타일이 적용됩니다.",
   },
 } as const satisfies Record<MarketingLocale, Record<string, string>>;

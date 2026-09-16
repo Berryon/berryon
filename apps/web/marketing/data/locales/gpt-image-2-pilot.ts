@@ -76,7 +76,8 @@ export const gptImage2PilotPromptCopy = {
     },
     "harbor-300-exploded": {
       title: "Exploded sneaker schematic",
-      description: "Museum-board exploded runner with part callouts — not a five-step process card.",
+      description:
+        "Museum-board exploded runner with part callouts — not a five-step process card.",
     },
     "fog-overpass-poster": {
       title: "Harbor dawn still",
@@ -210,9 +211,9 @@ export const gptImage2EditorialCopy = {
       },
     ],
     tryEyebrow: "ONE CONTROLLED TRYOUT",
-    tryTitle: "Give it a real job.",
+    tryTitle: "Describe a subject. Pick a style.",
     tryBody:
-      "Name the deliverable, what must be visible, and how you will judge it. The images above are starting points — swap the prompt before you spend credits.",
+      "Keep your own idea — food, a panda, a street. Hover a style to preview it, then generate. The selected look is applied to your prompt.",
     tryBoundary:
       "This page runs one medium-quality output and six common aspect ratios. Image-input edits, up to four outputs, and valid custom dimensions live on the canvas route — not in this tryout.",
     limitsEyebrow: "HUMAN REVIEW REQUIRED",
@@ -331,8 +332,9 @@ export const gptImage2EditorialCopy = {
       },
     ],
     tryEyebrow: "做一次受控尝试",
-    tryTitle: "给它一个真实任务。",
-    tryBody: "说清要交付什么、画面必须出现什么、你怎么验收。上面的图是起点——花积分前先改提示词。",
+    tryTitle: "写下主题，选一种风格。",
+    tryBody:
+      "用你自己的想法——食物、熊猫、街道。悬停风格看预览，再生成。所选风格会套用到你的提示词上。",
     tryBoundary:
       "这个页面当前固定生成 1 张 medium 质量图片，并开放 6 个常用画幅。参考图编辑、最多 4 张输出和符合规则的自定义尺寸在画布路由里，不在本页试用。",
     limitsEyebrow: "必须人工复核",
@@ -452,9 +454,9 @@ export const gptImage2EditorialCopy = {
       },
     ],
     tryEyebrow: "管理された試行",
-    tryTitle: "実際の仕事を与えます。",
+    tryTitle: "モチーフを書いて、スタイルを選ぶ。",
     tryBody:
-      "納品物、必須要素、判断基準を書きます。上の画像は起点です。クレジットを使う前にプロンプトを差し替えてください。",
+      "食べ物、パンダ、街並みなど、自分のアイデアのまま。スタイルにカーソルを乗せてプレビューし、生成します。選んだ見た目がプロンプトにかかります。",
     tryBoundary:
       "このページは medium 品質の1出力と6つの一般的な比率に限定されています。画像入力の編集、最大4出力、有効なカスタムサイズはキャンバス側にあり、ここにはありません。",
     limitsEyebrow: "人の確認が必要",

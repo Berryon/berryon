@@ -12,12 +12,19 @@ import {
 } from "@/lib/marketing-tool-client";
 import { pollTask } from "@/lib/poll-task";
 import { MarketingAuthModal } from "../../../marketing/components/marketing/MarketingAuthModal";
+import { MarketingStylePicker } from "../../../marketing/components/marketing/MarketingStylePicker";
 import { MarketingToolPromptVariables } from "../../../marketing/components/marketing/MarketingToolPromptVariables";
 import { MarketingToolResultPanel } from "../../../marketing/components/marketing/MarketingToolResultPanel";
 import { modelGeneratorCopy } from "../../../marketing/components/marketing/marketing-model-generator-copy";
 import { useMarketingToolAnalytics } from "../../../marketing/components/marketing/useMarketingToolAnalytics";
 import { useMarketingToolPrompts } from "../../../marketing/components/marketing/useMarketingToolPrompts";
 import { componentCopy } from "../../../marketing/data/locales/components";
+import {
+  applyMarketingTryoutStyle,
+  getMarketingTryoutStyle,
+  localizeMarketingTryoutStyle,
+  type MarketingTryoutStyle,
+} from "../../../marketing/data/marketing-tryout-style";
 import type { MarketingModelPage, MarketingPrompt } from "../../../marketing/data/schemas";
 import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i18n";
 import {
@@ -38,6 +45,8 @@ type Props = {
   presentation?: "default" | "pilot";
   prompts: MarketingPrompt[];
   supportedAspectRatios: readonly string[];
+  /** Style chips + hover preview instead of an example-prompt wall. Later model pages pass a different list. */
+  tryoutStyles?: readonly MarketingTryoutStyle[];
 };
 
 type ToolStatus = "idle" | "submitting" | "polling" | "succeeded" | "failed";
@@ -50,6 +59,7 @@ export function ModelGenerator({
   presentation = "default",
   prompts,
   supportedAspectRatios,
+  tryoutStyles,
 }: Props) {
   const copy = modelGeneratorCopy[locale];
   const runnerCopy = componentCopy[locale].marketingToolRunner;
@@ -72,6 +82,7 @@ export function ModelGenerator({
   const mountedRef = useRef(true);
   const lastTaskKey = useMemo(() => storageKey(page.slug, "last-task-id"), [page.slug]);
   const pendingGenerateKey = useMemo(() => storageKey(page.slug, "pending-generate"), [page.slug]);
+  const selectedStyleKey = useMemo(() => storageKey(page.slug, "selected-style-id"), [page.slug]);
   const {
     availablePrompts,
     draftKey,
@@ -91,6 +102,19 @@ export function ModelGenerator({
   const [aspectRatio, setAspectRatio] = useState(
     getSupportedAspectRatio(getPromptAspectRatio(selectedPrompt), supportedAspectRatios),
   );
+  const [selectedStyleId, setSelectedStyleId] = useState(tryoutStyles?.[0]?.id ?? "");
+  const isStyleTryout = Boolean(tryoutStyles?.length);
+  const stylePickerItems = useMemo(
+    () => (tryoutStyles ?? []).map((style) => localizeMarketingTryoutStyle(style, locale)),
+    [locale, tryoutStyles],
+  );
+
+  useEffect(() => {
+    if (!tryoutStyles?.length) return;
+    const savedStyleId = readStorage(selectedStyleKey);
+    const next = getMarketingTryoutStyle(tryoutStyles, savedStyleId);
+    if (next) setSelectedStyleId(next.id);
+  }, [selectedStyleKey, tryoutStyles]);
 
   useEffect(() => {
     setAspectRatio(
@@ -188,12 +212,19 @@ export function ModelGenerator({
     setError(null);
     setTask(null);
     const generationRun = generationRunRef.current;
+    const generation = isStyleTryout
+      ? applyMarketingTryoutStyle(
+          trimmedPrompt,
+          getMarketingTryoutStyle(tryoutStyles ?? [], selectedStyleId),
+          `${page.slug}-style`,
+        )
+      : { prompt: trimmedPrompt, promptSlug: selectedPrompt?.slug ?? "" };
     try {
       const data = await generateMarketingToolImage({
         aspectRatio: aspectRatio as AspectRatio,
         model,
-        prompt: trimmedPrompt,
-        promptSlug: selectedPrompt?.slug ?? "",
+        prompt: generation.prompt,
+        promptSlug: generation.promptSlug,
         toolSlug: page.slug,
       });
       if (!mountedRef.current || generationRun !== generationRunRef.current) return;
@@ -247,6 +278,9 @@ export function ModelGenerator({
     runnerCopy.errors.startFailed,
     selectedPrompt?.prompt,
     selectedPrompt?.slug,
+    selectedStyleId,
+    isStyleTryout,
+    tryoutStyles,
     trackMarketingToolEvent,
     trackResultReady,
   ]);
@@ -450,6 +484,11 @@ export function ModelGenerator({
     );
   };
 
+  const handleStyleSelect = (styleId: string) => {
+    setSelectedStyleId(styleId);
+    writeStorage(selectedStyleKey, styleId);
+  };
+
   if (!selectedPrompt || !aspectRatio) return null;
 
   return (
@@ -490,9 +529,20 @@ export function ModelGenerator({
         </div>
 
         <div className="grid gap-4 py-6">
+          {isStyleTryout ? (
+            <MarketingStylePicker
+              copy={{ stylePreview: copy.stylePreview, styles: copy.styles }}
+              onSelect={handleStyleSelect}
+              selectedStyleId={selectedStyleId}
+              styles={stylePickerItems}
+            />
+          ) : null}
           <label className="font-medium text-sm" htmlFor={`${page.slug}-prompt`}>
-            {copy.prompt}
+            {isStyleTryout ? copy.subject : copy.prompt}
           </label>
+          {isStyleTryout ? (
+            <p className="text-muted-foreground text-xs leading-5">{copy.subjectHint}</p>
+          ) : null}
           <textarea
             className="min-h-72 w-full resize-y rounded-xl border border-input bg-background/70 p-5 text-sm leading-7 md:text-base"
             id={`${page.slug}-prompt`}
@@ -527,38 +577,40 @@ export function ModelGenerator({
           ) : null}
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-          <div className="grid content-start gap-3 border-border/75 border-t pt-5 lg:border-t-0 lg:pt-0">
-            <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.16em]">
-              {copy.examples}
-            </p>
-            <div className="grid border-border/75 border-t">
-              {availablePrompts.map((item) => (
-                <button
-                  className={
-                    item.slug === selectedPromptSlug
-                      ? "border-border/75 border-b bg-primary px-3 py-3 text-left text-primary-foreground"
-                      : "border-border/75 border-b px-3 py-3 text-left transition hover:bg-card/35"
-                  }
-                  key={item.slug}
-                  onClick={() => handlePromptSelect(item.slug)}
-                  type="button"
-                >
-                  <span className="block font-medium text-sm leading-6">{item.title}</span>
-                  <span className="mt-1 line-clamp-2 block text-xs leading-5 opacity-75">
-                    {item.description}
-                  </span>
-                </button>
-              ))}
+        <div className={isStyleTryout ? "grid gap-4" : "grid gap-4 lg:grid-cols-[0.9fr_1.1fr]"}>
+          {isStyleTryout ? null : (
+            <div className="grid content-start gap-3 border-border/75 border-t pt-5 lg:border-t-0 lg:pt-0">
+              <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.16em]">
+                {copy.examples}
+              </p>
+              <div className="grid border-border/75 border-t">
+                {availablePrompts.map((item) => (
+                  <button
+                    className={
+                      item.slug === selectedPromptSlug
+                        ? "border-border/75 border-b bg-primary px-3 py-3 text-left text-primary-foreground"
+                        : "border-border/75 border-b px-3 py-3 text-left transition hover:bg-card/35"
+                    }
+                    key={item.slug}
+                    onClick={() => handlePromptSelect(item.slug)}
+                    type="button"
+                  >
+                    <span className="block font-medium text-sm leading-6">{item.title}</span>
+                    <span className="mt-1 line-clamp-2 block text-xs leading-5 opacity-75">
+                      {item.description}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <MarketingToolPromptVariables
+                copy={runnerCopy.promptVariables}
+                key={selectedPrompt.slug}
+                onPromptChange={setPrompt}
+                pageSlug={page.slug}
+                prompt={selectedPrompt}
+              />
             </div>
-            <MarketingToolPromptVariables
-              copy={runnerCopy.promptVariables}
-              key={selectedPrompt.slug}
-              onPromptChange={setPrompt}
-              pageSlug={page.slug}
-              prompt={selectedPrompt}
-            />
-          </div>
+          )}
 
           <MarketingToolResultPanel
             copy={runnerCopy}

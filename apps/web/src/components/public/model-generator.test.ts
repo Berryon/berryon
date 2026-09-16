@@ -29,7 +29,7 @@ class TestApiError extends Error {
   }
 }
 
-function harness(signedIn = false) {
+function harness(signedIn = false, options: { tryoutStyles?: Value[] } = {}) {
   const slots: Value[] = [];
   let cursor = 0;
   let dirty = false;
@@ -39,6 +39,7 @@ function harness(signedIn = false) {
   const events: string[] = [];
   const generate = deferred<Value>();
   const refetch = deferred<Value>();
+  const generateCalls: Value[] = [];
   const state = { signedIn, continueError: false };
   const prompt = {
     aspectRatio: "1:1",
@@ -120,7 +121,10 @@ function harness(signedIn = false) {
       return { canvasUrl: "/app" };
     },
     estimateMarketingToolImageCredits: () => 4,
-    generateMarketingToolImage: () => generate.promise,
+    generateMarketingToolImage: (args: Value) => {
+      generateCalls.push(args);
+      return generate.promise;
+    },
     getMarketingToolTask: async () => null,
   };
 
@@ -143,6 +147,9 @@ function harness(signedIn = false) {
       if (name === "@/lib/marketing-tool-client") return client;
       if (name === "@/lib/poll-task") return { pollTask: () => () => {} };
       if (name.endsWith("/MarketingAuthModal")) return { MarketingAuthModal: "MarketingAuthModal" };
+      if (name.endsWith("/MarketingStylePicker")) {
+        return { MarketingStylePicker: "MarketingStylePicker" };
+      }
       if (name.endsWith("/MarketingToolPromptVariables")) {
         return { MarketingToolPromptVariables: "MarketingToolPromptVariables" };
       }
@@ -160,8 +167,32 @@ function harness(signedIn = false) {
               generate: "Generate",
               prompt: "Prompt",
               signIn: "Sign in to generate",
+              styles: "Style",
+              stylePreview: "Style preview",
+              subject: "Subject",
+              subjectHint: "Keep your own idea. The selected style is applied when you generate.",
             },
           },
+        };
+      }
+      if (name.endsWith("/marketing-tryout-style")) {
+        return {
+          applyMarketingTryoutStyle: (nextPrompt: string, style: Value, prefix: string) =>
+            style
+              ? {
+                  prompt: `${nextPrompt}\n\nStyle direction:\n${style.guidance}`,
+                  promptSlug: `${prefix}-${style.id}`,
+                  styleId: style.id,
+                }
+              : { prompt: nextPrompt, promptSlug: "", styleId: "" },
+          getMarketingTryoutStyle: (styles: Value[], id: string) =>
+            styles.find((style) => style.id === id) ?? styles[0],
+          localizeMarketingTryoutStyle: (style: Value) => ({
+            id: style.id,
+            preview: style.copy.en[1],
+            previewSrc: style.previewSrc,
+            title: style.copy.en[0],
+          }),
         };
       }
       if (name.endsWith("/useMarketingToolAnalytics")) {
@@ -242,6 +273,7 @@ function harness(signedIn = false) {
         page,
         prompts: [prompt],
         supportedAspectRatios: ["1:1"],
+        tryoutStyles: options.tryoutStyles,
       });
       for (const effect of effects.splice(0)) effect();
     } while (dirty);
@@ -260,6 +292,7 @@ function harness(signedIn = false) {
     events,
     find,
     generate,
+    generateCalls,
     refetch,
     render,
     state,
@@ -329,4 +362,27 @@ test("closing during authentication cancels generation intent and continuation a
     signedIn.events.filter((event) => event === "marketing_tool_generate_submit").length,
     1,
   );
+});
+
+test("tryout styles append guidance at generate time and hide the example-prompt wall", async () => {
+  const tryoutStyles = [
+    {
+      copy: { en: ["Clay", "Clay preview"] },
+      guidance: "Render as a stop-motion clay set.",
+      id: "clay",
+      previewSrc: "/clay.webp",
+    },
+  ];
+  const h = harness(true, { tryoutStyles });
+  assert.ok(h.find("MarketingStylePicker"));
+  h.find("button").onClick();
+  await h.settle();
+  assert.equal(h.generateCalls.length, 1);
+  assert.match(h.generateCalls[0].prompt, /^Make a product image/);
+  assert.match(h.generateCalls[0].prompt, /Style direction:/);
+  assert.match(h.generateCalls[0].prompt, /stop-motion clay/);
+  assert.equal(h.generateCalls[0].promptSlug, "gpt-image-2-style-clay");
+  h.generate.resolve({ task: h.task });
+  await h.settle();
+  assert.equal(h.events.includes("marketing_tool_generate_accepted"), true);
 });
