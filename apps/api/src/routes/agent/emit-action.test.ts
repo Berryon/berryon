@@ -152,7 +152,7 @@ describe("emitToolAction input validation", () => {
         name: "arrange_shapes",
         input: {
           layout: "free",
-          positions: [{ shapeId: "old", x: 0, y: 0 }],
+          positions: [{ shapeId: "old", x: 10, y: 0 }],
         },
       },
       stream,
