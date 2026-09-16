@@ -67,74 +67,74 @@ const officialSources = {
 export const gptImage2PilotPromptCopy = {
   en: {
     "volt-lane-sneakers": {
-      title: "Racing-sneaker packshot",
-      description: "A hard-lit commercial still of cherry-lacquer sneakers on wet black acrylic.",
+      title: "Titanium field-watch packshot",
+      description: "Brushed titanium field watch on wet dark stone under hard commercial light.",
     },
     "northframe-desk": {
-      title: "Analog-camera desk still",
-      description: "A lived-in creative desk with a compact 35mm camera, film, and coffee.",
+      title: "Rangefinder desk editorial",
+      description: "Lived-in creative desk with a rangefinder camera, sketchbook, and espresso.",
     },
     "harbor-300-exploded": {
-      title: "Exploded dive-watch schematic",
-      description: "A museum exploded view of a mechanical watch — not a five-step process card.",
+      title: "Exploded sneaker schematic",
+      description: "Museum-board exploded runner with part callouts — not a five-step process card.",
     },
     "fog-overpass-poster": {
-      title: "Foggy overpass poster",
-      description: "A cinematic night frame: scooter, wet asphalt, and painted wall type.",
+      title: "Harbor dawn still",
+      description: "Industrial crane silhouette over foggy water under peach dawn light.",
     },
   },
   "zh-CN": {
     "volt-lane-sneakers": {
-      title: "竞速运动鞋商品图",
-      description: "湿黑亚克力台上的樱桃漆面运动鞋，硬光商业静物。",
+      title: "钛金属野战表商品图",
+      description: "拉丝钛表、奶油表盘，湿润深色石面，硬光商业静物。",
     },
     "northframe-desk": {
-      title: "胶片相机桌面静物",
-      description: "带着 35mm 相机、胶卷和咖啡的真实创作桌，而不是目录白底图。",
+      title: "旁轴相机桌面静物",
+      description: "旁轴相机、速写本与咖啡，像刚离开的创作桌。",
     },
     "harbor-300-exploded": {
-      title: "潜水表爆炸图",
-      description: "博物馆式机械表分解，不是五步流程知识卡。",
+      title: "球鞋爆炸示意图",
+      description: "博物馆图录式零件标注的跑鞋结构图，不是五步流程卡。",
     },
     "fog-overpass-poster": {
-      title: "雾夜高架海报",
-      description: "电影感夜景：踏板车、湿沥青和墙上手绘大字。",
+      title: "港湾黎明静帧",
+      description: "工业吊车剪影、雾面水面与桃色黎明天空。",
     },
   },
   ja: {
     "volt-lane-sneakers": {
-      title: "レーシングスニーカーの商品写真",
-      description: "濡れた黒いアクリル台の上に置いたチェリーラッカーのスニーカー。",
+      title: "チタン製フィールドウォッチの商品写真",
+      description: "ブラシ仕上げのチタンウォッチを濡れた暗い石の上に置いた商業静物。",
     },
     "northframe-desk": {
-      title: "フィルムカメラのデスク静物",
-      description: "35mm カメラ、フィルム、コーヒーがある生活感のある制作机。",
+      title: "レンジファインダーの机",
+      description: "レンジファインダー、スケッチブック、エスプレッソがある制作机。",
     },
     "harbor-300-exploded": {
-      title: "ダイブウォッチの分解図",
-      description: "博物館の分解展示。5段階のプロセスカードではありません。",
+      title: "スニーカー分解図",
+      description: "博物館ボードの部品注記付きランナー分解図。5段階フローではありません。",
     },
     "fog-overpass-poster": {
-      title: "霧の高架下ポスター",
-      description: "スクーター、濡れた路面、壁の手描き文字がある映画的な夜のフレーム。",
+      title: "港の夜明けの静帧",
+      description: "工業クレーンのシルエット、霧の水面、桃色の夜明け。",
     },
   },
   ko: {
     "volt-lane-sneakers": {
-      title: "레이싱 스니커 팩샷",
-      description: "젖은 블랙 아크릴 위의 체리 래커 스니커, 강한 커머스 조명.",
+      title: "티타늄 필드 워치 팩샷",
+      description: "브러시드 티타늄 워치를 젖은 어두운 돌 위에 둔 커머스 스틸.",
     },
     "northframe-desk": {
-      title: "필름 카메라 데스크 스틸",
-      description: "35mm 카메라, 필름, 커피가 있는 실제 작업 책상.",
+      title: "레인지파인더 데스크 스틸",
+      description: "레인지파인더, 스케치북, 에스프레소가 있는 작업 책상.",
     },
     "harbor-300-exploded": {
-      title: "다이브 워치 분해도",
-      description: "박물관식 기계식 시계 분해. 5단계 프로세스 카드가 아닙니다.",
+      title: "스니커 분해도",
+      description: "박물관 보드식 부품 콜아웃 러너 분해도. 5단계 프로세스 카드가 아닙니다.",
     },
     "fog-overpass-poster": {
-      title: "안개 고가도로 포스터",
-      description: "스쿠터, 젖은 아스팔트, 벽에 그린 글자가 있는 영화적 밤 장면.",
+      title: "항구 새벽 스틸",
+      description: "산업용 크레인 실루엣, 안개 낀 수면, 복숭아빛 새벽 하늘.",
     },
   },
 } satisfies Record<MarketingLocale, PromptLabelMap>;
