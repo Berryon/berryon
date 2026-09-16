@@ -8,15 +8,15 @@ const rawModelPages = [
   {
     slug: "gpt-image-2",
     route: "/gpt-image-2",
-    title: "GPT Image 2 for Creative Production",
+    title: "Posters, product shots, and edits you can review",
     description:
-      "GPT Image 2 generates and edits images from text and image inputs. It is worth testing for campaign directions, structured visual drafts, reference-led edits, and social creative that will still receive human review.",
+      "OpenAI GPT Image 2 generates and edits images from text and image input. Use it for commercial stills, posters, and diagrams — then proof every word.",
     modelId: "gpt-image-2",
     bestFor: [
-      "Campaign and ad direction exploration",
+      "Commercial product stills",
+      "Posters and social frames",
       "Infographic and diagram drafts",
       "Reference-led image editing",
-      "Social creative format tests",
     ],
     practicalNotes: [
       {
@@ -66,14 +66,13 @@ const rawModelPages = [
     relatedPrompts: [
       "process-map-infographic",
       "archive-e-commerce-main-image-ice-cold-cola-splash-ad",
-      "botanical-serum-studio",
       "comparison-infographic",
-      "social-ad-variant-board",
+      "framework-matrix-card",
     ],
     seo: {
-      title: "GPT Image 2 Generator, Uses & Limits | Berryon",
+      title: "GPT Image 2 Generator: Posters, Product Shots & Edits | Berryon",
       description:
-        "Learn what GPT Image 2 is, what OpenAI has and has not disclosed, where it fits in production, its limits, and try one image generation in Berryon.",
+        "Generate and edit images with OpenAI GPT Image 2. See real product shots, posters, and diagrams — then try one medium-quality image here. Proof every word.",
       canonicalPath: "/gpt-image-2",
     },
   },

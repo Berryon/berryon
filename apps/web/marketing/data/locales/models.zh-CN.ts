@@ -6,14 +6,14 @@ type ModelPageCopy = Pick<MarketingModelPage, "bestFor" | "description" | "title
 
 export const zhModelPageCopy: Record<string, ModelPageCopy> = {
   "gpt-image-2": {
-    title: "面向创意生产的 GPT Image 2",
+    title: "海报、商品图，以及可以复核的编辑",
     description:
-      "GPT Image 2 接受文字与图片输入，用于生成和编辑图片。它值得用来尝试 Campaign 方向、结构化视觉草稿、参考图编辑和仍会经过人工复核的社媒创意。",
-    bestFor: ["Campaign 与广告方向探索", "信息图与图解草稿", "参考图编辑", "社媒格式测试"],
+      "OpenAI GPT Image 2 接受文字与图片输入，用于生成和编辑图片。适合商业静物、海报和图解——生成后请逐字校对。",
+    bestFor: ["商业商品静物", "海报与社交画幅", "信息图与图解草稿", "参考图编辑"],
     seo: {
-      title: "GPT Image 2 生成器、用途与限制 | Berryon",
+      title: "GPT Image 2 生成器：海报、商品图与图片编辑 | Berryon",
       description:
-        "了解 GPT Image 2 是什么、OpenAI 公开了什么、适合哪些生产任务、有哪些限制，并在 Berryon 试生成一张图片。",
+        "用 OpenAI GPT Image 2 生成并编辑图片。查看真实商品图、海报和图解，再在本页试生成一张 medium 质量图片。文字必须校对。",
     },
   },
   "nano-banana-2": {

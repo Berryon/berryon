@@ -6,19 +6,19 @@ type ModelPageCopy = Pick<MarketingModelPage, "bestFor" | "description" | "title
 
 export const jaModelPageCopy: Record<string, ModelPageCopy> = {
   "gpt-image-2": {
-    title: "クリエイティブ制作向け GPT Image 2",
+    title: "ポスター、商品写真、確認できる編集",
     description:
-      "GPT Image 2 はテキストと画像を入力し、画像を生成・編集します。キャンペーン方向、構造化ビジュアルの下書き、参照画像編集、人が確認するSNS制作で試す価値があります。",
+      "OpenAI GPT Image 2 はテキストと画像から画像を生成・編集します。商業スチール、ポスター、図解に使い、文字は必ず校正します。",
     bestFor: [
-      "キャンペーンと広告方向の検討",
+      "商業商品スチール",
+      "ポスターとソーシャル枠",
       "インフォグラフィックと図解の下書き",
       "参照画像を使う編集",
-      "SNSフォーマットの試作",
     ],
     seo: {
-      title: "GPT Image 2 生成・用途・制限 | Berryon",
+      title: "GPT Image 2 生成：ポスター・商品写真・編集 | Berryon",
       description:
-        "GPT Image 2 の概要、OpenAI の公開情報、制作での用途と制限を確認し、Berryon で画像を1枚試せます。",
+        "OpenAI GPT Image 2 で画像を生成・編集。実際の商品写真、ポスター、図解を見てから、このページで medium 品質の1枚を試せます。文字は校正してください。",
     },
   },
   "nano-banana-2": {

@@ -6,7 +6,13 @@ type PromptLabel = {
   description: string;
 };
 
-type PromptLabelMap = Record<"process-map-infographic", PromptLabel>;
+type PromptLabelMap = Record<
+  | "process-map-infographic"
+  | "archive-e-commerce-main-image-ice-cold-cola-splash-ad"
+  | "comparison-infographic"
+  | "framework-matrix-card",
+  PromptLabel
+>;
 
 type EditorialItem = {
   label: string;
@@ -20,20 +26,25 @@ type SourceLink = {
   href: string;
 };
 
+type GalleryItem = {
+  title: string;
+  body: string;
+  alt: string;
+};
+
 export type GptImage2EditorialCopy = {
+  heroCaption: string;
+  nav: readonly [string, string, string];
+  evidenceEyebrow: string;
+  evidenceTitle: string;
+  evidenceBody: string;
+  evidenceFootnote: string;
+  items: Record<"yuzu" | "process" | "comparison" | "framework" | "street", GalleryItem>;
   overviewEyebrow: string;
   overviewTitle: string;
   overviewBody: string;
   overviewNote: string;
   facts: EditorialItem[];
-  fitEyebrow: string;
-  fitTitle: string;
-  fitBody: string;
-  useCases: EditorialItem[];
-  evidenceEyebrow: string;
-  evidenceTitle: string;
-  evidenceBody: string;
-  evidenceFootnote: string;
   tryEyebrow: string;
   tryTitle: string;
   tryBody: string;
@@ -46,6 +57,7 @@ export type GptImage2EditorialCopy = {
   sourcesTitle: string;
   sourcesBody: string;
   sources: SourceLink[];
+  relatedGpt25: string;
 };
 
 const officialSources = {
@@ -61,11 +73,36 @@ export const gptImage2PilotPromptCopy = {
       title: "Five-step process card",
       description: "Explain a practical workflow with numbered stages that still read on a phone.",
     },
+    "archive-e-commerce-main-image-ice-cold-cola-splash-ad": {
+      title: "Ice-cold cola splash ad",
+      description:
+        "A commercial product hero with splash, condensation, and a readable offer zone.",
+    },
+    "comparison-infographic": {
+      title: "Two-column comparison card",
+      description: "Lay out a tradeoff so labels and hierarchy stay readable on a phone.",
+    },
+    "framework-matrix-card": {
+      title: "Four-quadrant direction matrix",
+      description: "Packshot, scene, diagram, and social hook as four miniature directions.",
+    },
   },
   "zh-CN": {
     "process-map-infographic": {
       title: "五步流程知识卡",
       description: "用编号阶段解释真实工作流，并确保手机端也能读清楚。",
+    },
+    "archive-e-commerce-main-image-ice-cold-cola-splash-ad": {
+      title: "冰可乐飞溅主图",
+      description: "带飞溅、水珠和可读卖点区的电商主视觉。",
+    },
+    "comparison-infographic": {
+      title: "双栏对比信息图",
+      description: "把取舍铺成两栏，标签和层级在手机上仍然清楚。",
+    },
+    "framework-matrix-card": {
+      title: "四象限方向矩阵",
+      description: "商品图、场景、图解、社交钩子各占一格。",
     },
   },
   ja: {
@@ -73,23 +110,82 @@ export const gptImage2PilotPromptCopy = {
       title: "5段階のプロセスカード",
       description: "実務フローを番号付きで整理し、スマートフォンでも読める形にします。",
     },
+    "archive-e-commerce-main-image-ice-cold-cola-splash-ad": {
+      title: "氷コーラのスプラッシュ広告",
+      description: "飛沫、結露、読みやすいオファー枠のある商品ヒーロー。",
+    },
+    "comparison-infographic": {
+      title: "2列の比較カード",
+      description: "トレードオフを整理し、ラベルと階層をスマホでも読めるようにします。",
+    },
+    "framework-matrix-card": {
+      title: "4象限の方向マトリクス",
+      description: "パックショット、シーン、図解、ソーシャルフックを4つのミニチュアに分けます。",
+    },
   },
   ko: {
     "process-map-infographic": {
       title: "5단계 프로세스 카드",
       description: "실제 작업 흐름을 번호 단계로 설명하고 모바일에서도 읽히게 만듭니다.",
     },
+    "archive-e-commerce-main-image-ice-cold-cola-splash-ad": {
+      title: "아이스 콜라 스플래시 광고",
+      description: "스플래시, 물방울, 읽히는 혜택 영역이 있는 커머스 히어로.",
+    },
+    "comparison-infographic": {
+      title: "두 칸 비교 카드",
+      description: "트레이드오프를 정리해 라벨과 위계가 폰에서도 읽히게 합니다.",
+    },
+    "framework-matrix-card": {
+      title: "사분면 방향 매트릭스",
+      description: "팩샷, 장면, 도표, 소셜 훅을 네 개의 미니 방향으로 나눕니다.",
+    },
   },
 } satisfies Record<MarketingLocale, PromptLabelMap>;
 
 export const gptImage2EditorialCopy = {
   en: {
+    heroCaption: "A yuzu sparkling-tea packshot and a rainy street poster — both GPT Image 2.",
+    nav: ["Products", "Diagrams", "Posters"],
+    evidenceEyebrow: "RECORDED RUNS",
+    evidenceTitle: "What the model actually made.",
+    evidenceBody:
+      "Commercial stills, numbered diagrams, and a cinematic poster. Not one bottle restaged five times.",
+    evidenceFootnote:
+      "Each still is one saved GPT Image 2 run with a request ID — not a success-rate claim.",
+    items: {
+      yuzu: {
+        title: "Commercial product still",
+        body: "Same yuzu sparkling-tea launch brief used on the homepage compare. Packaging, condensation, and headline space you can judge.",
+        alt: "GPT Image 2 product still of a yuzu sparkling tea can with condensation and launch headline space",
+      },
+      process: {
+        title: "Numbered process card",
+        body: "Five stages from brief to export. Hierarchy and labels have to survive a phone screen.",
+        alt: "Vertical five-step creative process infographic on a dark editorial board",
+      },
+      comparison: {
+        title: "Comparison layout",
+        body: "Two balanced columns, short labels, and a reading order you can check at a glance.",
+        alt: "Two-column comparison infographic with short labels on a dark editorial board",
+      },
+      framework: {
+        title: "Direction matrix",
+        body: "Packshot, scene, diagram, and social hook as four miniature directions on one card.",
+        alt: "Square four-quadrant creative direction matrix card",
+      },
+      street: {
+        title: "Editorial poster frame",
+        body: "Rain, neon, and a crossing figure. Atmosphere first — then decide if the crop is a poster or a still.",
+        alt: "Cinematic rainy street poster of a person crossing beside a warm cafe",
+      },
+    },
     overviewEyebrow: "THE SHORT ANSWER",
-    overviewTitle: "A generation-and-editing model, not an automatic design department.",
+    overviewTitle: "Generate and edit. Then proof the words.",
     overviewBody:
-      "OpenAI positions GPT Image 2 as its default for new image builds, especially when text, compositing, photorealism, or fewer retries matter. That makes it useful for producing a direction you can judge—not for skipping art direction or final review.",
+      "OpenAI documents GPT Image 2 as text plus image in, image out — its default for new image builds when type, compositing, or photorealism matter. It is a direction you can review, not a finished art department.",
     overviewNote:
-      "Parameter count, architecture, and training-compute figures have not been published by OpenAI. We mark them undisclosed instead of guessing.",
+      "Parameter count, architecture, and training-compute figures are undisclosed. We do not guess them.",
     facts: [
       {
         label: "MODEL PARAMETERS",
@@ -122,48 +218,16 @@ export const gptImage2EditorialCopy = {
         body: "OpenAI documents transparent PNG and WebP output as a preview feature. This Berryon tryout does not expose the background control, so verify the returned file before relying on alpha.",
       },
     ],
-    fitEyebrow: "WHERE IT FITS",
-    fitTitle: "Four production jobs worth testing first.",
-    fitBody:
-      "These are not generic categories. They are the workflows OpenAI documents and the kinds of structures our recorded outputs can begin to test.",
-    useCases: [
-      {
-        label: "01 · CAMPAIGN SYSTEMS",
-        title: "Turn a brief into directions",
-        body: "Explore ad concepts, campaign key art, product mockups, and social variants before committing a team to one route.",
-      },
-      {
-        label: "02 · STRUCTURED VISUALS",
-        title: "Draft diagrams and infographics",
-        body: "Use explicit hierarchy, panel, label, and reading-order instructions to make a first visual draft for decks or editorial assets.",
-      },
-      {
-        label: "03 · REFERENCE-LED EDITS",
-        title: "Change one thing at a time",
-        body: "Rework lighting, weather, material, styling, or composition while stating what must remain unchanged. The full API supports image inputs; this page does not yet expose them.",
-      },
-      {
-        label: "04 · SOCIAL CREATIVE",
-        title: "Test a format before polishing",
-        body: "Make portrait ads, short-copy posters, story frames, comics, or event cards, then move the selected direction into a design tool.",
-      },
-    ],
-    evidenceEyebrow: "BERRYON FIELD NOTES",
-    evidenceTitle: "Three recorded outputs, each asking a different question.",
-    evidenceBody:
-      "The campaign map checks a wide multi-zone composition. The process card checks a vertical numbered structure. The street frame checks atmosphere and narrative. None is a repeat of the same product setup.",
-    evidenceFootnote:
-      "Each card is one recorded run with a saved request ID—not a benchmark, success-rate claim, or promise of repeatability.",
-    tryEyebrow: "RUN ONE CONTROLLED TRYOUT",
-    tryTitle: "Now give it a real job.",
+    tryEyebrow: "ONE CONTROLLED TRYOUT",
+    tryTitle: "Give it a real job.",
     tryBody:
-      "Choose a concrete deliverable, name what must be visible, define the composition, and add a short review checklist. Judge the image against the task—not against the model name.",
+      "Name the deliverable, what must be visible, and how you will judge it. The images above are starting points — swap the prompt before you spend credits.",
     tryBoundary:
-      "This page currently runs one medium-quality output and exposes six common aspect ratios. Berryon's core route can request up to four outputs and custom valid dimensions, but those controls are not exposed here.",
+      "This page runs one medium-quality output and six common aspect ratios. Image-input edits, up to four outputs, and valid custom dimensions live on the canvas route — not in this tryout.",
     limitsEyebrow: "HUMAN REVIEW REQUIRED",
-    limitsTitle: "Where the model still needs a finish line.",
+    limitsTitle: "Where a person still finishes the job.",
     limitsBody:
-      "The official guide is unusually clear about the remaining gaps. Treat the output as a production draft whenever words, identity, compliance, or exact geometry matter.",
+      "Treat output as a production draft whenever words, identity, compliance, or exact geometry matter.",
     limits: [
       {
         label: "TEXT",
@@ -189,7 +253,7 @@ export const gptImage2EditorialCopy = {
     sourcesEyebrow: "PRIMARY SOURCES",
     sourcesTitle: "Read the claims at their origin.",
     sourcesBody:
-      "We use OpenAI's own model reference, generation guide, and production prompting guide for facts. Berryon's output cards are labelled separately as our own runs.",
+      "Model facts come from OpenAI's reference, generation guide, and prompting guide. Berryon stills are labelled as our own runs.",
     sources: [
       {
         title: "GPT Image 2 model reference",
@@ -207,14 +271,47 @@ export const gptImage2EditorialCopy = {
         href: officialSources.prompting,
       },
     ],
+    relatedGpt25: "See GPT Image 2.5 examples",
   },
   "zh-CN": {
+    heroCaption: "柚子气泡茶商品图和雨夜街景海报，都是 GPT Image 2 的实测。",
+    nav: ["商品", "图解", "海报"],
+    evidenceEyebrow: "实测记录",
+    evidenceTitle: "模型真正做出过什么。",
+    evidenceBody: "商业静物、编号图解、电影感海报。不是同一只瓶子换五个角度。",
+    evidenceFootnote: "每张图都是保存了 request ID 的一次 GPT Image 2 运行，不代表成功率。",
+    items: {
+      yuzu: {
+        title: "商业商品静物",
+        body: "与首页对比用的同一条柚子气泡茶上市 brief。包装、水珠和标题留白都可以直接判断。",
+        alt: "GPT Image 2 生成的柚子气泡茶罐商品图，带水珠和上市标题留白",
+      },
+      process: {
+        title: "编号流程卡",
+        body: "从 brief 到导出的五步。层级和标签要在手机上仍然可读。",
+        alt: "深色编辑底板上的竖版五步创意流程信息图",
+      },
+      comparison: {
+        title: "对比排版",
+        body: "两栏均衡、短标签、一眼能跟上的阅读顺序。",
+        alt: "深色编辑底板上带短标签的双栏对比信息图",
+      },
+      framework: {
+        title: "方向矩阵",
+        body: "商品图、场景、图解、社交钩子各占一格。",
+        alt: "方形四象限创意方向矩阵卡",
+      },
+      street: {
+        title: "编辑海报画幅",
+        body: "雨、霓虹、路过的人。先看氛围，再决定这格是海报还是静帧。",
+        alt: "雨夜街景海报：一个人走过温暖的咖啡馆",
+      },
+    },
     overviewEyebrow: "先说结论",
-    overviewTitle: "它是生成与编辑模型，不是一支自动完成定稿的设计团队。",
+    overviewTitle: "能生成，也能编辑。文字必须校对。",
     overviewBody:
-      "OpenAI 把 GPT Image 2 作为新图片应用的推荐默认模型，尤其适合文字较多、需要合成、追求写实，或希望减少反复重跑的任务。它的价值是更快拿到一版值得判断的方向，而不是跳过创意判断和成稿检查。",
-    overviewNote:
-      "OpenAI 没有公开参数量、模型架构和训练算力。这里明确写“未公开”，不拿传闻数字填空。",
+      "OpenAI 把 GPT Image 2 写成文字加图片输入、输出图片，作为新图片应用的推荐默认，尤其适合文字、合成和写实。它给你一版值得判断的方向，不是一支自动定稿的设计团队。",
+    overviewNote: "参数量、架构和训练算力未公开。这里不拿传闻数字填空。",
     facts: [
       {
         label: "模型参数量",
@@ -247,48 +344,14 @@ export const gptImage2EditorialCopy = {
         body: "OpenAI 已把透明 PNG 和 WebP 输出列为预览功能。Berryon 本页试用暂未开放背景选项，因此依赖透明通道前要先检查实际结果。",
       },
     ],
-    fitEyebrow: "适合放在哪个环节",
-    fitTitle: "最值得优先试的四类生产任务。",
-    fitBody:
-      "这不是泛泛的“什么都能画”。它们来自 OpenAI 的生产指引，也对应了我们现有实测能够开始验证的视觉结构。",
-    useCases: [
-      {
-        label: "01 · CAMPAIGN 系统",
-        title: "把一个 brief 展开成可选方向",
-        body: "在团队投入精修前，先探索广告概念、主视觉、商品 mockup 和社媒变体，判断哪一条路值得继续。",
-      },
-      {
-        label: "02 · 结构化视觉",
-        title: "先做信息图和图解草稿",
-        body: "明确层级、分区、标签和阅读顺序，让模型产出 deck 单页、知识卡或编辑内容的第一版。",
-      },
-      {
-        label: "03 · 参考图编辑",
-        title: "一次只改一个变量",
-        body: "修改光线、天气、材质、造型或构图，同时说清哪些东西绝对不能变。完整 API 支持图片输入，但这个试用页暂未开放。",
-      },
-      {
-        label: "04 · 社媒创意",
-        title: "先验证格式，再进入精修",
-        body: "尝试竖版广告、短文案海报、Story 画面、漫画或活动卡片，再把选中的方向交给设计工具定稿。",
-      },
-    ],
-    evidenceEyebrow: "BERRYON 实测记录",
-    evidenceTitle: "三条已记录输出，分别回答三个不同问题。",
-    evidenceBody:
-      "Campaign 图测试横向多分区构图；流程卡测试竖版编号结构；雨夜画面测试氛围与叙事。没有拿同一瓶产品换角度凑数量。",
-    evidenceFootnote:
-      "每张图只代表一次保存了 request ID 的真实运行，不代表成功率、横向基准或下一次一定能复现。",
     tryEyebrow: "做一次受控尝试",
-    tryTitle: "现在给它一个真实任务。",
-    tryBody:
-      "说清要交付什么、画面必须出现什么、构图如何组织，以及你准备用什么标准检查。最后按任务判断图片，而不是按模型名字判断。",
+    tryTitle: "给它一个真实任务。",
+    tryBody: "说清要交付什么、画面必须出现什么、你怎么验收。上面的图是起点——花积分前先改提示词。",
     tryBoundary:
-      "这个页面当前固定生成 1 张 medium 质量图片，并开放 6 个常用画幅。Berryon 核心生成路由支持最多 4 张和符合规则的自定义尺寸，但这些控制项尚未在本页开放。",
+      "这个页面当前固定生成 1 张 medium 质量图片，并开放 6 个常用画幅。参考图编辑、最多 4 张输出和符合规则的自定义尺寸在画布路由里，不在本页试用。",
     limitsEyebrow: "必须人工复核",
-    limitsTitle: "模型做到哪一步，人要从哪里接手。",
-    limitsBody:
-      "官方文档对剩余问题写得很明确。只要涉及文字、身份、合规或精确几何，就应该把结果当成生产草稿，而不是最终文件。",
+    limitsTitle: "人要从哪里接手。",
+    limitsBody: "只要涉及文字、身份、合规或精确几何，就把结果当成生产草稿。",
     limits: [
       {
         label: "文字",
@@ -314,7 +377,7 @@ export const gptImage2EditorialCopy = {
     sourcesEyebrow: "一手资料",
     sourcesTitle: "结论从哪里来，可以直接打开核对。",
     sourcesBody:
-      "模型事实只采用 OpenAI 的模型页、生成指南和生产 Prompt 指南；Berryon 自己跑出的图片则单独标注，不混成官方结论。",
+      "模型事实只采用 OpenAI 的模型页、生成指南和生产 Prompt 指南；Berryon 自己跑出的图片单独标注。",
     sources: [
       {
         title: "GPT Image 2 模型资料",
@@ -332,14 +395,48 @@ export const gptImage2EditorialCopy = {
         href: officialSources.prompting,
       },
     ],
+    relatedGpt25: "查看 GPT Image 2.5 示例",
   },
   ja: {
+    heroCaption: "柚子スパークリングティーの商品写真と雨の街ポスター。どちらも GPT Image 2。",
+    nav: ["商品", "図解", "ポスター"],
+    evidenceEyebrow: "記録済みの実行",
+    evidenceTitle: "モデルが実際に作ったもの。",
+    evidenceBody: "商業静物、番号付き図解、映画的ポスター。同じボトルを角度違いで並べていません。",
+    evidenceFootnote:
+      "各スチールは request ID を保存した GPT Image 2 の1実行です。成功率の主張ではありません。",
+    items: {
+      yuzu: {
+        title: "商業商品スチール",
+        body: "ホームページ比較と同じ柚子スパークリングティーのローンチ brief。パッケージ、結露、見出し余白を判断できます。",
+        alt: "結露と見出し余白のある柚子スパークリングティー缶の GPT Image 2 商品写真",
+      },
+      process: {
+        title: "番号付きプロセスカード",
+        body: "brief から書き出しまでの5段階。階層とラベルはスマホでも読める必要があります。",
+        alt: "暗いエディトリアルボード上の縦長5段階プロセス図",
+      },
+      comparison: {
+        title: "比較レイアウト",
+        body: "均衡の取れた2列、短いラベル、一目で追える読み順。",
+        alt: "短いラベルの2列比較インフォグラフィック",
+      },
+      framework: {
+        title: "方向マトリクス",
+        body: "パックショット、シーン、図解、ソーシャルフックを4つのミニチュアに分けます。",
+        alt: "正方形の4象限クリエイティブ方向マトリクス",
+      },
+      street: {
+        title: "エディトリアルポスター",
+        body: "雨、ネオン、横断する人物。雰囲気を見てから、ポスターかスチールかを決めます。",
+        alt: "暖かいカフェ横を横切る人物の雨の街ポスター",
+      },
+    },
     overviewEyebrow: "先に結論",
-    overviewTitle: "生成と編集のモデルであり、自動で完成稿まで作るデザインチームではありません。",
+    overviewTitle: "生成も編集もできる。文字は校正する。",
     overviewBody:
-      "OpenAI は GPT Image 2 を新しい画像開発の推奨デフォルトと位置づけています。文字、合成、写実性、再試行を減らしたい仕事に向きます。価値は判断できる方向を早く作ることで、アートディレクションや最終確認を省くことではありません。",
-    overviewNote:
-      "パラメータ数、アーキテクチャ、学習計算量は OpenAI から公開されていません。推測せず「未公開」と記載します。",
+      "OpenAI は GPT Image 2 をテキスト＋画像入力、画像出力のデフォルトとして案内しています。文字、合成、写実が重要な仕事向けです。判断できる方向を作る道具であり、完成稿のデザインチームではありません。",
+    overviewNote: "パラメータ数、アーキテクチャ、学習計算量は未公開です。推測しません。",
     facts: [
       {
         label: "パラメータ数",
@@ -372,48 +469,16 @@ export const gptImage2EditorialCopy = {
         body: "OpenAI は透明 PNG / WebP 出力をプレビュー機能として案内しています。この Berryon 試用では背景設定を公開していないため、アルファを使う前に実際の出力を確認してください。",
       },
     ],
-    fitEyebrow: "向いている工程",
-    fitTitle: "最初に試す価値がある4つの制作タスク。",
-    fitBody:
-      "「何でも描ける」という話ではありません。OpenAI の制作ガイドと、私たちの記録済み出力で検証を始められる構造に絞ります。",
-    useCases: [
-      {
-        label: "01 · キャンペーン設計",
-        title: "briefを複数の方向へ展開",
-        body: "チームが精制作へ入る前に、広告案、キービジュアル、商品 mockup、SNS 展開を比較します。",
-      },
-      {
-        label: "02 · 構造化ビジュアル",
-        title: "図解とインフォグラフィックの下書き",
-        body: "階層、区画、ラベル、読む順番を指定し、deck や編集コンテンツの第一案を作ります。",
-      },
-      {
-        label: "03 · 参照画像編集",
-        title: "一度に一つだけ変える",
-        body: "照明、天候、素材、スタイリング、構図を変更し、維持する要素を明記します。完全な API は画像入力に対応しますが、この試用ページにはまだありません。",
-      },
-      {
-        label: "04 · SNS クリエイティブ",
-        title: "磨く前にフォーマットを試す",
-        body: "縦型広告、短文ポスター、Story、コミック、イベントカードを作り、選んだ方向をデザインツールで完成させます。",
-      },
-    ],
-    evidenceEyebrow: "BERRYON 実測ノート",
-    evidenceTitle: "記録済みの3出力で、別々の問いを検証。",
-    evidenceBody:
-      "キャンペーン図は横長の複数区画、プロセスカードは縦長の番号構造、夜景は雰囲気と物語を確認します。同じ商品構図の繰り返しではありません。",
-    evidenceFootnote:
-      "各カードは request ID を保存した1回の実行です。成功率、比較ベンチマーク、再現性を保証するものではありません。",
     tryEyebrow: "管理された試行",
-    tryTitle: "次は実際の仕事を与えます。",
+    tryTitle: "実際の仕事を与えます。",
     tryBody:
-      "納品物、必須要素、構図、確認項目を明記します。モデル名ではなく、仕事の条件に対して画像を評価してください。",
+      "納品物、必須要素、判断基準を書きます。上の画像は起点です。クレジットを使う前にプロンプトを差し替えてください。",
     tryBoundary:
-      "このページは medium 品質の1出力と6つの一般的な比率に限定されています。Berryon のコアルートは最大4出力と有効なカスタムサイズに対応しますが、ここでは未公開です。",
+      "このページは medium 品質の1出力と6つの一般的な比率に限定されています。画像入力の編集、最大4出力、有効なカスタムサイズはキャンバス側にあり、ここにはありません。",
     limitsEyebrow: "人の確認が必要",
-    limitsTitle: "モデルの終点と、人が引き継ぐ場所。",
+    limitsTitle: "人が引き継ぐ場所。",
     limitsBody:
-      "公式ガイドは残る課題を明記しています。文字、本人性、コンプライアンス、正確な形状が重要なら、出力は完成稿ではなく制作下書きです。",
+      "文字、本人性、コンプライアンス、正確な形状が重要なら、出力は完成稿ではなく制作下書きです。",
     limits: [
       {
         label: "文字",
@@ -457,6 +522,7 @@ export const gptImage2EditorialCopy = {
         href: officialSources.prompting,
       },
     ],
+    relatedGpt25: "GPT Image 2.5 の作例を見る",
   },
   ko: koGptImage2EditorialCopy,
 } satisfies Record<MarketingLocale, GptImage2EditorialCopy>;
