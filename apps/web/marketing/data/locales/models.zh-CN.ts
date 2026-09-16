@@ -8,12 +8,12 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
   "gpt-image-2": {
     title: "海报、商品图，以及可以复核的编辑",
     description:
-      "OpenAI GPT Image 2 接受文字与图片输入，用于生成和编辑图片。适合商业静物、海报和图解——生成后请逐字校对。",
-    bestFor: ["商业商品静物", "海报与社交画幅", "信息图与图解草稿", "参考图编辑"],
+      "OpenAI GPT Image 2 接受文字与图片输入，用于生成和编辑图片。适合商业静物、海报和爆炸图——生成后请逐字校对。",
+    bestFor: ["商业商品静物", "海报与社交画幅", "爆炸图与标注稿", "参考图编辑"],
     seo: {
       title: "GPT Image 2 生成器：海报、商品图与图片编辑 | Berryon",
       description:
-        "用 OpenAI GPT Image 2 生成并编辑图片。查看真实商品图、海报和图解，再在本页试生成一张 medium 质量图片。文字必须校对。",
+        "用 OpenAI GPT Image 2 生成并编辑图片。查看真实商品图、海报和爆炸图，再在本页试生成一张 medium 质量图片。文字必须校对。",
     },
   },
   "nano-banana-2": {

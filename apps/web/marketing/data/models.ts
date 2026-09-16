@@ -10,12 +10,12 @@ const rawModelPages = [
     route: "/gpt-image-2",
     title: "Posters, product shots, and edits you can review",
     description:
-      "OpenAI GPT Image 2 generates and edits images from text and image input. Use it for commercial stills, posters, and diagrams — then proof every word.",
+      "OpenAI GPT Image 2 generates and edits images from text and image input. Use it for commercial stills, posters, and exploded views — then proof every word.",
     modelId: "gpt-image-2",
     bestFor: [
       "Commercial product stills",
       "Posters and social frames",
-      "Infographic and diagram drafts",
+      "Exploded views and annotated boards",
       "Reference-led image editing",
     ],
     practicalNotes: [
@@ -64,14 +64,15 @@ const rawModelPages = [
     ],
     relatedTools: ["ai-background-remover", "ai-image-upscaler"],
     relatedPrompts: [
-      "process-map-infographic",
-      "archive-e-commerce-main-image-ice-cold-cola-splash-ad",
-      "coffee-table-editorial",
+      "volt-lane-sneakers",
+      "northframe-desk",
+      "harbor-300-exploded",
+      "fog-overpass-poster",
     ],
     seo: {
       title: "GPT Image 2 Generator: Posters, Product Shots & Edits | Berryon",
       description:
-        "Generate and edit images with OpenAI GPT Image 2. See real product shots, posters, and diagrams — then try one medium-quality image here. Proof every word.",
+        "Generate and edit images with OpenAI GPT Image 2. See real product shots, posters, and exploded views — then try one medium-quality image here. Proof every word.",
       canonicalPath: "/gpt-image-2",
     },
   },

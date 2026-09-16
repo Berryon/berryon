@@ -8,17 +8,17 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
   "gpt-image-2": {
     title: "ポスター、商品写真、確認できる編集",
     description:
-      "OpenAI GPT Image 2 はテキストと画像から画像を生成・編集します。商業スチール、ポスター、図解に使い、文字は必ず校正します。",
+      "OpenAI GPT Image 2 はテキストと画像から画像を生成・編集します。商業スチール、ポスター、分解図に使い、文字は必ず校正します。",
     bestFor: [
       "商業商品スチール",
       "ポスターとソーシャル枠",
-      "インフォグラフィックと図解の下書き",
+      "分解図と注釈ボード",
       "参照画像を使う編集",
     ],
     seo: {
       title: "GPT Image 2 生成：ポスター・商品写真・編集 | Berryon",
       description:
-        "OpenAI GPT Image 2 で画像を生成・編集。実際の商品写真、ポスター、図解を見てから、このページで medium 品質の1枚を試せます。文字は校正してください。",
+        "OpenAI GPT Image 2 で画像を生成・編集。実際の商品写真、ポスター、分解図を見てから、このページで medium 品質の1枚を試せます。文字は校正してください。",
     },
   },
   "nano-banana-2": {

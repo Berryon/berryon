@@ -7,9 +7,7 @@ type PromptLabel = {
 };
 
 type PromptLabelMap = Record<
-  | "process-map-infographic"
-  | "archive-e-commerce-main-image-ice-cold-cola-splash-ad"
-  | "coffee-table-editorial",
+  "volt-lane-sneakers" | "northframe-desk" | "harbor-300-exploded" | "fog-overpass-poster",
   PromptLabel
 >;
 
@@ -38,7 +36,7 @@ export type GptImage2EditorialCopy = {
   evidenceTitle: string;
   evidenceBody: string;
   evidenceFootnote: string;
-  items: Record<"yuzu" | "coffee" | "process" | "street", GalleryItem>;
+  items: Record<"packshot" | "editorial" | "schematic" | "poster", GalleryItem>;
   overviewEyebrow: string;
   overviewTitle: string;
   overviewBody: string;
@@ -68,94 +66,110 @@ const officialSources = {
 
 export const gptImage2PilotPromptCopy = {
   en: {
-    "process-map-infographic": {
-      title: "Five-step process card",
-      description: "Explain a practical workflow with numbered stages that still read on a phone.",
+    "volt-lane-sneakers": {
+      title: "Racing-sneaker packshot",
+      description: "A hard-lit commercial still of cherry-lacquer sneakers on wet black acrylic.",
     },
-    "archive-e-commerce-main-image-ice-cold-cola-splash-ad": {
-      title: "Ice-cold cola splash ad",
-      description:
-        "A commercial product hero with splash, condensation, and a readable offer zone.",
+    "northframe-desk": {
+      title: "Analog-camera desk still",
+      description: "A lived-in creative desk with a compact 35mm camera, film, and coffee.",
     },
-    "coffee-table-editorial": {
-      title: "Fragrance editorial still life",
-      description: "A perfume bottle in a lived-in coffee-table scene, not a catalog packshot.",
+    "harbor-300-exploded": {
+      title: "Exploded dive-watch schematic",
+      description: "A museum exploded view of a mechanical watch — not a five-step process card.",
+    },
+    "fog-overpass-poster": {
+      title: "Foggy overpass poster",
+      description: "A cinematic night frame: scooter, wet asphalt, and painted wall type.",
     },
   },
   "zh-CN": {
-    "process-map-infographic": {
-      title: "五步流程知识卡",
-      description: "用编号阶段解释真实工作流，并确保手机端也能读清楚。",
+    "volt-lane-sneakers": {
+      title: "竞速运动鞋商品图",
+      description: "湿黑亚克力台上的樱桃漆面运动鞋，硬光商业静物。",
     },
-    "archive-e-commerce-main-image-ice-cold-cola-splash-ad": {
-      title: "冰可乐飞溅主图",
-      description: "带飞溅、水珠和可读卖点区的电商主视觉。",
+    "northframe-desk": {
+      title: "胶片相机桌面静物",
+      description: "带着 35mm 相机、胶卷和咖啡的真实创作桌，而不是目录白底图。",
     },
-    "coffee-table-editorial": {
-      title: "香氛编辑静物",
-      description: "把香水瓶放进真实的咖啡桌场景，而不是目录白底图。",
+    "harbor-300-exploded": {
+      title: "潜水表爆炸图",
+      description: "博物馆式机械表分解，不是五步流程知识卡。",
+    },
+    "fog-overpass-poster": {
+      title: "雾夜高架海报",
+      description: "电影感夜景：踏板车、湿沥青和墙上手绘大字。",
     },
   },
   ja: {
-    "process-map-infographic": {
-      title: "5段階のプロセスカード",
-      description: "実務フローを番号付きで整理し、スマートフォンでも読める形にします。",
+    "volt-lane-sneakers": {
+      title: "レーシングスニーカーの商品写真",
+      description: "濡れた黒いアクリル台の上に置いたチェリーラッカーのスニーカー。",
     },
-    "archive-e-commerce-main-image-ice-cold-cola-splash-ad": {
-      title: "氷コーラのスプラッシュ広告",
-      description: "飛沫、結露、読みやすいオファー枠のある商品ヒーロー。",
+    "northframe-desk": {
+      title: "フィルムカメラのデスク静物",
+      description: "35mm カメラ、フィルム、コーヒーがある生活感のある制作机。",
     },
-    "coffee-table-editorial": {
-      title: "フレグランスのエディトリアル静物",
-      description: "カタログの白背景ではなく、コーヒーテーブルの生活感の中に香水瓶を置きます。",
+    "harbor-300-exploded": {
+      title: "ダイブウォッチの分解図",
+      description: "博物館の分解展示。5段階のプロセスカードではありません。",
+    },
+    "fog-overpass-poster": {
+      title: "霧の高架下ポスター",
+      description: "スクーター、濡れた路面、壁の手描き文字がある映画的な夜のフレーム。",
     },
   },
   ko: {
-    "process-map-infographic": {
-      title: "5단계 프로세스 카드",
-      description: "실제 작업 흐름을 번호 단계로 설명하고 모바일에서도 읽히게 만듭니다.",
+    "volt-lane-sneakers": {
+      title: "레이싱 스니커 팩샷",
+      description: "젖은 블랙 아크릴 위의 체리 래커 스니커, 강한 커머스 조명.",
     },
-    "archive-e-commerce-main-image-ice-cold-cola-splash-ad": {
-      title: "아이스 콜라 스플래시 광고",
-      description: "스플래시, 물방울, 읽히는 혜택 영역이 있는 커머스 히어로.",
+    "northframe-desk": {
+      title: "필름 카메라 데스크 스틸",
+      description: "35mm 카메라, 필름, 커피가 있는 실제 작업 책상.",
     },
-    "coffee-table-editorial": {
-      title: "향수 에디토리얼 스틸",
-      description: "카탈로그 흰 배경이 아니라, 커피 테이블 장면 속에 향수병을 둡니다.",
+    "harbor-300-exploded": {
+      title: "다이브 워치 분해도",
+      description: "박물관식 기계식 시계 분해. 5단계 프로세스 카드가 아닙니다.",
+    },
+    "fog-overpass-poster": {
+      title: "안개 고가도로 포스터",
+      description: "스쿠터, 젖은 아스팔트, 벽에 그린 글자가 있는 영화적 밤 장면.",
     },
   },
 } satisfies Record<MarketingLocale, PromptLabelMap>;
 
 export const gptImage2EditorialCopy = {
   en: {
-    heroCaption: "A yuzu sparkling-tea packshot and a rainy street poster — both GPT Image 2.",
-    nav: ["Products", "Diagrams", "Posters"],
-    evidenceEyebrow: "RECORDED RUNS",
-    evidenceTitle: "What the model actually made.",
+    heroCaption:
+      "A cherry-lacquer sneaker packshot and a foggy overpass poster — both GPT Image 2.",
+    nav: ["Products", "Schematics", "Posters"],
+    evidenceEyebrow: "GALLERY",
+    evidenceTitle: "Four jobs you can judge.",
     evidenceBody:
-      "Commercial stills, numbered diagrams, and a cinematic poster. Not one bottle restaged five times.",
+      "Commercial stills, a museum exploded-view, and a cinematic poster. Not one bottle restaged five times.",
     evidenceFootnote:
-      "Each still is one saved GPT Image 2 run with a request ID — not a success-rate claim.",
+      "Each still is a production brief for GPT Image 2 — not a success-rate claim.",
     items: {
-      yuzu: {
+      packshot: {
         title: "Commercial product still",
-        body: "Same yuzu sparkling-tea launch brief used on the homepage compare. Packaging, condensation, and headline space you can judge.",
-        alt: "GPT Image 2 product still of a yuzu sparkling tea can with condensation and launch headline space",
+        body: "Racing sneakers on wet black acrylic. Material, stitching, and a hard catalog light you can judge.",
+        alt: "GPT Image 2 product still of cherry-lacquer VOLT LANE racing sneakers on a wet black acrylic cube",
       },
-      process: {
-        title: "Numbered process card",
-        body: "Five stages from brief to export. Hierarchy and labels have to survive a phone screen.",
-        alt: "Vertical five-step creative process infographic on a dark editorial board",
+      schematic: {
+        title: "Museum exploded view",
+        body: "A mechanical dive watch taken apart as a gallery schematic. Cool structure — not a corporate slide.",
+        alt: "Museum exploded-view poster of a HARBOR 300 mechanical dive watch with labeled case, bezel, rotor, and balance",
       },
-      coffee: {
-        title: "Fragrance editorial still",
-        body: "A perfume bottle in a lived-in coffee-table scene with a magazine, cup, and notes.",
-        alt: "Editorial still life of a Stone Orchard eau de parfum bottle on a coffee table with magazine and cup",
+      editorial: {
+        title: "Editorial still life",
+        body: "A compact 35mm camera on a lived-in desk with film, coffee, and contact sheets — not a catalog packshot.",
+        alt: "Editorial still life of a NORTHFRAME 35 camera on a wooden desk with espresso, film, and contact sheets",
       },
-      street: {
-        title: "Editorial poster frame",
-        body: "Rain, neon, and a crossing figure. Atmosphere first — then decide if the crop is a poster or a still.",
-        alt: "Cinematic rainy street poster of a person crossing beside a warm cafe",
+      poster: {
+        title: "Cinematic poster frame",
+        body: "Fog, teal tunnel light, and a scooter under an overpass. Atmosphere first — then decide if the crop is a poster or a still.",
+        alt: "Cinematic night poster of a scooter rider under a foggy overpass beside a wall painted AFTER MIDNIGHT",
       },
     },
     overviewEyebrow: "THE SHORT ANSWER",
@@ -252,32 +266,32 @@ export const gptImage2EditorialCopy = {
     relatedGpt25: "See GPT Image 2.5 examples",
   },
   "zh-CN": {
-    heroCaption: "柚子气泡茶商品图和雨夜街景海报，都是 GPT Image 2 的实测。",
-    nav: ["商品", "图解", "海报"],
-    evidenceEyebrow: "实测记录",
-    evidenceTitle: "模型真正做出过什么。",
-    evidenceBody: "商业静物、编号图解、电影感海报。不是同一只瓶子换五个角度。",
-    evidenceFootnote: "每张图都是保存了 request ID 的一次 GPT Image 2 运行，不代表成功率。",
+    heroCaption: "樱桃漆面运动鞋商品图和雾夜高架海报，都是 GPT Image 2 的实测。",
+    nav: ["商品", "结构图", "海报"],
+    evidenceEyebrow: "画廊",
+    evidenceTitle: "四张可以直接判断的图。",
+    evidenceBody: "商业静物、博物馆爆炸图、电影感海报。不是同一只瓶子换五个角度。",
+    evidenceFootnote: "每张图都是给 GPT Image 2 的制作 brief，不代表成功率。",
     items: {
-      yuzu: {
+      packshot: {
         title: "商业商品静物",
-        body: "与首页对比用的同一条柚子气泡茶上市 brief。包装、水珠和标题留白都可以直接判断。",
-        alt: "GPT Image 2 生成的柚子气泡茶罐商品图，带水珠和上市标题留白",
+        body: "湿黑亚克力台上的竞速运动鞋。材质、缝线和硬光都可以直接判断。",
+        alt: "GPT Image 2 生成的樱桃漆面 VOLT LANE 运动鞋商品图，放在带水珠的黑色亚克力台上",
       },
-      process: {
-        title: "编号流程卡",
-        body: "从 brief 到导出的五步。层级和标签要在手机上仍然可读。",
-        alt: "深色编辑底板上的竖版五步创意流程信息图",
+      schematic: {
+        title: "博物馆爆炸图",
+        body: "机械潜水表被拆成展厅式分解图。结构好看，不是五步流程知识卡。",
+        alt: "HARBOR 300 机械潜水表的博物馆爆炸图，标注表壳、表圈、摆陀和摆轮",
       },
-      coffee: {
-        title: "香氛编辑静物",
-        body: "咖啡桌上的香水瓶，配杂志、杯子和手写笔记，是生活场景而不是白底目录图。",
-        alt: "咖啡桌上的 Stone Orchard 香水瓶静物，旁有杂志和杯子",
+      editorial: {
+        title: "编辑静物",
+        body: "创作桌上的 35mm 相机，配胶卷、咖啡和样片，是生活场景而不是白底目录图。",
+        alt: "木桌上的 NORTHFRAME 35 相机静物，旁有浓缩咖啡、胶卷和样片",
       },
-      street: {
-        title: "编辑海报画幅",
-        body: "雨、霓虹、路过的人。先看氛围，再决定这格是海报还是静帧。",
-        alt: "雨夜街景海报：一个人走过温暖的咖啡馆",
+      poster: {
+        title: "电影海报画幅",
+        body: "雾、青绿隧道光、高架下的踏板车。先看氛围，再决定这格是海报还是静帧。",
+        alt: "雾夜高架海报：骑手停在湿沥青上，墙上手绘 AFTER MIDNIGHT",
       },
     },
     overviewEyebrow: "先说结论",
@@ -371,33 +385,34 @@ export const gptImage2EditorialCopy = {
     relatedGpt25: "查看 GPT Image 2.5 示例",
   },
   ja: {
-    heroCaption: "柚子スパークリングティーの商品写真と雨の街ポスター。どちらも GPT Image 2。",
-    nav: ["商品", "図解", "ポスター"],
-    evidenceEyebrow: "記録済みの実行",
-    evidenceTitle: "モデルが実際に作ったもの。",
-    evidenceBody: "商業静物、番号付き図解、映画的ポスター。同じボトルを角度違いで並べていません。",
+    heroCaption: "チェリーラッカーのスニーカー商品写真と霧の高架下ポスター。どちらも GPT Image 2。",
+    nav: ["商品", "分解図", "ポスター"],
+    evidenceEyebrow: "ギャラリー",
+    evidenceTitle: "判断できる4つの仕事。",
+    evidenceBody:
+      "商業静物、博物館の分解図、映画的ポスター。同じボトルを角度違いで並べていません。",
     evidenceFootnote:
-      "各スチールは request ID を保存した GPT Image 2 の1実行です。成功率の主張ではありません。",
+      "各スチールは GPT Image 2 向けの制作 brief です。成功率の主張ではありません。",
     items: {
-      yuzu: {
+      packshot: {
         title: "商業商品スチール",
-        body: "ホームページ比較と同じ柚子スパークリングティーのローンチ brief。パッケージ、結露、見出し余白を判断できます。",
-        alt: "結露と見出し余白のある柚子スパークリングティー缶の GPT Image 2 商品写真",
+        body: "濡れた黒いアクリル台のレーシングスニーカー。素材、縫い目、硬いカタログ光を判断できます。",
+        alt: "濡れた黒いアクリルキューブの上に置かれたチェリーラッカー VOLT LANE スニーカーの GPT Image 2 商品写真",
       },
-      process: {
-        title: "番号付きプロセスカード",
-        body: "brief から書き出しまでの5段階。階層とラベルはスマホでも読める必要があります。",
-        alt: "暗いエディトリアルボード上の縦長5段階プロセス図",
+      schematic: {
+        title: "博物館の分解図",
+        body: "機械式ダイブウォッチをギャラリーの分解展示として見せます。5段階のプロセスカードではありません。",
+        alt: "ケース、ベゼル、ローター、テンプがラベルされた HARBOR 300 機械式ダイブウォッチの分解ポスター",
       },
-      coffee: {
-        title: "フレグランスのエディトリアル静物",
-        body: "雑誌、カップ、手書きメモのあるコーヒーテーブルに置いた香水瓶。カタログ白背景ではありません。",
-        alt: "雑誌とカップのあるコーヒーテーブルに置かれた Stone Orchard 香水瓶",
+      editorial: {
+        title: "エディトリアル静物",
+        body: "フィルム、コーヒー、コンタクトシートがある制作机の 35mm カメラ。カタログ白背景ではありません。",
+        alt: "エスプレッソ、フィルム、コンタクトシートのある木製デスクに置かれた NORTHFRAME 35 カメラ",
       },
-      street: {
-        title: "エディトリアルポスター",
-        body: "雨、ネオン、横断する人物。雰囲気を見てから、ポスターかスチールかを決めます。",
-        alt: "暖かいカフェ横を横切る人物の雨の街ポスター",
+      poster: {
+        title: "シネマティックポスター",
+        body: "霧、ティールのトンネル光、高架下のスクーター。雰囲気を見てから、ポスターかスチールかを決めます。",
+        alt: "霧の高架下でスクーターに乗る人の夜のポスター。壁には AFTER MIDNIGHT",
       },
     },
     overviewEyebrow: "先に結論",

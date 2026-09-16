@@ -1,31 +1,31 @@
 export const gptImage2PilotAssets = {
-  yuzuHero: {
-    id: "yuzu",
-    src: "/home-capabilities/compare-gpt-image-2.webp",
-    requestId: "task_01M16KSEQPGF58BFZ969M3S0QF",
-    width: 1024,
-    height: 768,
-  },
-  coffeeTable: {
-    id: "coffee",
-    src: "/prompts/real/coffee-table-editorial.webp",
-    requestId: "019e01c4-4048-7a43-91af-ad07384f71af",
-    width: 1536,
-    height: 1024,
-  },
-  processMap: {
-    id: "process",
-    src: "/prompts/real/process-map-infographic.webp",
-    requestId: "019e01c5-3338-7770-b80f-37fc4966b082",
-    width: 1024,
-    height: 1280,
-  },
-  streetFrame: {
-    id: "street",
-    src: "/prompts/real/moody-street-motion-poster.webp",
-    requestId: "019e01ce-6c7c-7543-a0a4-99745b93504e",
-    width: 1536,
+  voltLanePackshot: {
+    id: "packshot",
+    src: "/gpt-image-2/volt-lane-sneakers.webp",
+    requestId: "pending-fal-volt-lane-sneakers",
+    width: 1152,
     height: 864,
+  },
+  northframeDesk: {
+    id: "editorial",
+    src: "/gpt-image-2/northframe-desk.webp",
+    requestId: "pending-fal-northframe-desk",
+    width: 1152,
+    height: 864,
+  },
+  harborWatch: {
+    id: "schematic",
+    src: "/gpt-image-2/harbor-300-exploded.webp",
+    requestId: "pending-fal-harbor-300-exploded",
+    width: 864,
+    height: 1152,
+  },
+  overpassPoster: {
+    id: "poster",
+    src: "/gpt-image-2/fog-overpass-poster.webp",
+    requestId: "pending-fal-fog-overpass-poster",
+    width: 864,
+    height: 1152,
   },
 } as const;
 
