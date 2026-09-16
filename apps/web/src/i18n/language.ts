@@ -1,4 +1,5 @@
-import { type AppLanguage, DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY } from "./config";
+import { persistLocalePreference, readLocalePreference } from "../lib/locale-preference";
+import { type AppLanguage, DEFAULT_LANGUAGE } from "./config";
 
 export function isSupportedLanguage(value: string): value is AppLanguage {
   return value === "en" || value === "zh-CN";
@@ -21,18 +22,12 @@ export function detectInitialLanguage(): AppLanguage {
     return DEFAULT_LANGUAGE;
   }
 
-  const storedLanguage = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-  if (storedLanguage && isSupportedLanguage(storedLanguage)) {
-    return storedLanguage;
-  }
+  const preferredLocale = readLocalePreference();
+  if (preferredLocale) return normalizeLanguage(preferredLocale);
 
   return normalizeLanguage(window.navigator.language);
 }
 
 export function persistLanguage(language: AppLanguage) {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+  persistLocalePreference(language);
 }

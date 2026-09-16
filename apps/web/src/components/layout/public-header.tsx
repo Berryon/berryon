@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { AppLanguage } from "@/i18n/config";
+import { readLocalePreference } from "@/lib/locale-preference";
 import {
   getExplicitPublicLocale,
   getLocalizedPublicPath,
@@ -22,9 +23,6 @@ import { getMainNavigation } from "../../../marketing/data";
 import { commonCopy } from "../../../marketing/data/locales/common";
 import {
   getLocalizedPath,
-  isMarketingLocale,
-  LOCALE_PREFERENCE_COOKIE_NAME,
-  LOCALE_PREFERENCE_STORAGE_KEY,
   localeLabels,
   type MarketingLocale,
   resolveLocaleFromLanguageTags,
@@ -138,25 +136,7 @@ export function PublicHeader({
   useEffect(() => {
     if (getExplicitPublicLocale(pathname)) return;
 
-    let preferredLocale: MarketingLocale | undefined;
-    try {
-      const storedLocale = window.localStorage.getItem(LOCALE_PREFERENCE_STORAGE_KEY);
-      if (storedLocale && isMarketingLocale(storedLocale)) preferredLocale = storedLocale;
-    } catch {
-      // Browser language remains available when storage is blocked.
-    }
-    const cookieLocale = document.cookie
-      .split("; ")
-      .find((cookie) => cookie.startsWith(`${LOCALE_PREFERENCE_COOKIE_NAME}=`))
-      ?.split("=")[1];
-    if (!preferredLocale && cookieLocale) {
-      try {
-        const decodedLocale = decodeURIComponent(cookieLocale);
-        if (isMarketingLocale(decodedLocale)) preferredLocale = decodedLocale;
-      } catch {
-        // Ignore malformed preference cookies.
-      }
-    }
+    let preferredLocale = readLocalePreference();
     preferredLocale ??= resolveLocaleFromLanguageTags(
       navigator.languages?.length ? navigator.languages : [navigator.language],
     );
@@ -204,11 +184,9 @@ export function PublicHeader({
             languageSelect={
               showLanguageSwitcher && languageOptions.length > 1 ? (
                 <MarketingLanguageSelect
-                  cookieName={LOCALE_PREFERENCE_COOKIE_NAME}
                   label={copy.nav.switchLanguageLabel}
                   locale={activeLocale}
                   options={languageOptions}
-                  storageKey={LOCALE_PREFERENCE_STORAGE_KEY}
                 />
               ) : null
             }

@@ -1,36 +1,28 @@
 import { CaretUpDownIcon, CheckIcon, GlobeHemisphereWestIcon } from "@phosphor-icons/react";
 import * as SelectPrimitive from "@radix-ui/react-select";
+import { persistLocalePreference } from "../../../src/lib/locale-preference";
+import type { MarketingLocale } from "../../lib/i18n";
 
 type LanguageOption = {
   href: string;
   label: string;
-  locale: string;
+  locale: MarketingLocale;
 };
 
 type Props = {
-  cookieName: string;
   label: string;
-  locale: string;
+  locale: MarketingLocale;
   options: readonly LanguageOption[];
-  storageKey: string;
 };
 
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
-
-export function MarketingLanguageSelect({ cookieName, label, locale, options, storageKey }: Props) {
+export function MarketingLanguageSelect({ label, locale, options }: Props) {
   const selected = options.find((option) => option.locale === locale) ?? options[0];
 
   const selectLocale = (nextPath: string) => {
     const nextLocale = options.find((option) => option.href === nextPath)?.locale;
     if (!nextLocale) return;
 
-    try {
-      window.localStorage.setItem(storageKey, nextLocale);
-    } catch {
-      // The cookie still preserves the explicit preference when storage is blocked.
-    }
-
-    document.cookie = `${cookieName}=${encodeURIComponent(nextLocale)}; Path=/; Max-Age=${COOKIE_MAX_AGE}; SameSite=Lax`;
+    persistLocalePreference(nextLocale);
     window.location.assign(nextPath);
   };
 
