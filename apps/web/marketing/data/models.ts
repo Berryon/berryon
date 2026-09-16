@@ -66,8 +66,7 @@ const rawModelPages = [
     relatedPrompts: [
       "process-map-infographic",
       "archive-e-commerce-main-image-ice-cold-cola-splash-ad",
-      "comparison-infographic",
-      "framework-matrix-card",
+      "coffee-table-editorial",
     ],
     seo: {
       title: "GPT Image 2 Generator: Posters, Product Shots & Edits | Berryon",

@@ -6,26 +6,19 @@ export const gptImage2PilotAssets = {
     width: 1024,
     height: 768,
   },
+  coffeeTable: {
+    id: "coffee",
+    src: "/prompts/real/coffee-table-editorial.webp",
+    requestId: "019e01c4-4048-7a43-91af-ad07384f71af",
+    width: 1536,
+    height: 1024,
+  },
   processMap: {
     id: "process",
     src: "/prompts/real/process-map-infographic.webp",
     requestId: "019e01c5-3338-7770-b80f-37fc4966b082",
     width: 1024,
     height: 1280,
-  },
-  comparison: {
-    id: "comparison",
-    src: "/prompts/real/comparison-infographic.webp",
-    requestId: "019e017d-f475-7773-b6a0-cf7c79903bb9",
-    width: 1024,
-    height: 1280,
-  },
-  framework: {
-    id: "framework",
-    src: "/prompts/real/framework-matrix-card.webp",
-    requestId: "019e01c8-6697-74a0-aade-f46de7183025",
-    width: 1024,
-    height: 1024,
   },
   streetFrame: {
     id: "street",

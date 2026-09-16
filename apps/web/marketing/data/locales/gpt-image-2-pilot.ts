@@ -9,8 +9,7 @@ type PromptLabel = {
 type PromptLabelMap = Record<
   | "process-map-infographic"
   | "archive-e-commerce-main-image-ice-cold-cola-splash-ad"
-  | "comparison-infographic"
-  | "framework-matrix-card",
+  | "coffee-table-editorial",
   PromptLabel
 >;
 
@@ -39,7 +38,7 @@ export type GptImage2EditorialCopy = {
   evidenceTitle: string;
   evidenceBody: string;
   evidenceFootnote: string;
-  items: Record<"yuzu" | "process" | "comparison" | "framework" | "street", GalleryItem>;
+  items: Record<"yuzu" | "coffee" | "process" | "street", GalleryItem>;
   overviewEyebrow: string;
   overviewTitle: string;
   overviewBody: string;
@@ -78,13 +77,9 @@ export const gptImage2PilotPromptCopy = {
       description:
         "A commercial product hero with splash, condensation, and a readable offer zone.",
     },
-    "comparison-infographic": {
-      title: "Two-column comparison card",
-      description: "Lay out a tradeoff so labels and hierarchy stay readable on a phone.",
-    },
-    "framework-matrix-card": {
-      title: "Four-quadrant direction matrix",
-      description: "Packshot, scene, diagram, and social hook as four miniature directions.",
+    "coffee-table-editorial": {
+      title: "Fragrance editorial still life",
+      description: "A perfume bottle in a lived-in coffee-table scene, not a catalog packshot.",
     },
   },
   "zh-CN": {
@@ -96,13 +91,9 @@ export const gptImage2PilotPromptCopy = {
       title: "冰可乐飞溅主图",
       description: "带飞溅、水珠和可读卖点区的电商主视觉。",
     },
-    "comparison-infographic": {
-      title: "双栏对比信息图",
-      description: "把取舍铺成两栏，标签和层级在手机上仍然清楚。",
-    },
-    "framework-matrix-card": {
-      title: "四象限方向矩阵",
-      description: "商品图、场景、图解、社交钩子各占一格。",
+    "coffee-table-editorial": {
+      title: "香氛编辑静物",
+      description: "把香水瓶放进真实的咖啡桌场景，而不是目录白底图。",
     },
   },
   ja: {
@@ -114,13 +105,9 @@ export const gptImage2PilotPromptCopy = {
       title: "氷コーラのスプラッシュ広告",
       description: "飛沫、結露、読みやすいオファー枠のある商品ヒーロー。",
     },
-    "comparison-infographic": {
-      title: "2列の比較カード",
-      description: "トレードオフを整理し、ラベルと階層をスマホでも読めるようにします。",
-    },
-    "framework-matrix-card": {
-      title: "4象限の方向マトリクス",
-      description: "パックショット、シーン、図解、ソーシャルフックを4つのミニチュアに分けます。",
+    "coffee-table-editorial": {
+      title: "フレグランスのエディトリアル静物",
+      description: "カタログの白背景ではなく、コーヒーテーブルの生活感の中に香水瓶を置きます。",
     },
   },
   ko: {
@@ -132,13 +119,9 @@ export const gptImage2PilotPromptCopy = {
       title: "아이스 콜라 스플래시 광고",
       description: "스플래시, 물방울, 읽히는 혜택 영역이 있는 커머스 히어로.",
     },
-    "comparison-infographic": {
-      title: "두 칸 비교 카드",
-      description: "트레이드오프를 정리해 라벨과 위계가 폰에서도 읽히게 합니다.",
-    },
-    "framework-matrix-card": {
-      title: "사분면 방향 매트릭스",
-      description: "팩샷, 장면, 도표, 소셜 훅을 네 개의 미니 방향으로 나눕니다.",
+    "coffee-table-editorial": {
+      title: "향수 에디토리얼 스틸",
+      description: "카탈로그 흰 배경이 아니라, 커피 테이블 장면 속에 향수병을 둡니다.",
     },
   },
 } satisfies Record<MarketingLocale, PromptLabelMap>;
@@ -164,15 +147,10 @@ export const gptImage2EditorialCopy = {
         body: "Five stages from brief to export. Hierarchy and labels have to survive a phone screen.",
         alt: "Vertical five-step creative process infographic on a dark editorial board",
       },
-      comparison: {
-        title: "Comparison layout",
-        body: "Two balanced columns, short labels, and a reading order you can check at a glance.",
-        alt: "Two-column comparison infographic with short labels on a dark editorial board",
-      },
-      framework: {
-        title: "Direction matrix",
-        body: "Packshot, scene, diagram, and social hook as four miniature directions on one card.",
-        alt: "Square four-quadrant creative direction matrix card",
+      coffee: {
+        title: "Fragrance editorial still",
+        body: "A perfume bottle in a lived-in coffee-table scene with a magazine, cup, and notes.",
+        alt: "Editorial still life of a Stone Orchard eau de parfum bottle on a coffee table with magazine and cup",
       },
       street: {
         title: "Editorial poster frame",
@@ -291,15 +269,10 @@ export const gptImage2EditorialCopy = {
         body: "从 brief 到导出的五步。层级和标签要在手机上仍然可读。",
         alt: "深色编辑底板上的竖版五步创意流程信息图",
       },
-      comparison: {
-        title: "对比排版",
-        body: "两栏均衡、短标签、一眼能跟上的阅读顺序。",
-        alt: "深色编辑底板上带短标签的双栏对比信息图",
-      },
-      framework: {
-        title: "方向矩阵",
-        body: "商品图、场景、图解、社交钩子各占一格。",
-        alt: "方形四象限创意方向矩阵卡",
+      coffee: {
+        title: "香氛编辑静物",
+        body: "咖啡桌上的香水瓶，配杂志、杯子和手写笔记，是生活场景而不是白底目录图。",
+        alt: "咖啡桌上的 Stone Orchard 香水瓶静物，旁有杂志和杯子",
       },
       street: {
         title: "编辑海报画幅",
@@ -416,15 +389,10 @@ export const gptImage2EditorialCopy = {
         body: "brief から書き出しまでの5段階。階層とラベルはスマホでも読める必要があります。",
         alt: "暗いエディトリアルボード上の縦長5段階プロセス図",
       },
-      comparison: {
-        title: "比較レイアウト",
-        body: "均衡の取れた2列、短いラベル、一目で追える読み順。",
-        alt: "短いラベルの2列比較インフォグラフィック",
-      },
-      framework: {
-        title: "方向マトリクス",
-        body: "パックショット、シーン、図解、ソーシャルフックを4つのミニチュアに分けます。",
-        alt: "正方形の4象限クリエイティブ方向マトリクス",
+      coffee: {
+        title: "フレグランスのエディトリアル静物",
+        body: "雑誌、カップ、手書きメモのあるコーヒーテーブルに置いた香水瓶。カタログ白背景ではありません。",
+        alt: "雑誌とカップのあるコーヒーテーブルに置かれた Stone Orchard 香水瓶",
       },
       street: {
         title: "エディトリアルポスター",
