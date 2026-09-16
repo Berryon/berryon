@@ -29,7 +29,7 @@ class TestApiError extends Error {
   }
 }
 
-function harness(signedIn = false, options: { tryoutStyles?: Value[] } = {}) {
+function harness(signedIn = false, extra: Record<string, Value> = {}) {
   const slots: Value[] = [];
   let cursor = 0;
   let dirty = false;
@@ -147,9 +147,6 @@ function harness(signedIn = false, options: { tryoutStyles?: Value[] } = {}) {
       if (name === "@/lib/marketing-tool-client") return client;
       if (name === "@/lib/poll-task") return { pollTask: () => () => {} };
       if (name.endsWith("/MarketingAuthModal")) return { MarketingAuthModal: "MarketingAuthModal" };
-      if (name.endsWith("/MarketingStylePicker")) {
-        return { MarketingStylePicker: "MarketingStylePicker" };
-      }
       if (name.endsWith("/MarketingToolPromptVariables")) {
         return { MarketingToolPromptVariables: "MarketingToolPromptVariables" };
       }
@@ -173,26 +170,6 @@ function harness(signedIn = false, options: { tryoutStyles?: Value[] } = {}) {
               subjectHint: "Keep your own idea. The selected style is applied when you generate.",
             },
           },
-        };
-      }
-      if (name.endsWith("/marketing-tryout-style")) {
-        return {
-          applyMarketingTryoutStyle: (nextPrompt: string, style: Value, prefix: string) =>
-            style
-              ? {
-                  prompt: `${nextPrompt}\n\nStyle direction:\n${style.guidance}`,
-                  promptSlug: `${prefix}-${style.id}`,
-                  styleId: style.id,
-                }
-              : { prompt: nextPrompt, promptSlug: "", styleId: "" },
-          getMarketingTryoutStyle: (styles: Value[], id: string) =>
-            styles.find((style) => style.id === id) ?? styles[0],
-          localizeMarketingTryoutStyle: (style: Value) => ({
-            id: style.id,
-            preview: style.copy.en[1],
-            previewSrc: style.previewSrc,
-            title: style.copy.en[0],
-          }),
         };
       }
       if (name.endsWith("/useMarketingToolAnalytics")) {
@@ -273,7 +250,7 @@ function harness(signedIn = false, options: { tryoutStyles?: Value[] } = {}) {
         page,
         prompts: [prompt],
         supportedAspectRatios: ["1:1"],
-        tryoutStyles: options.tryoutStyles,
+        ...extra,
       });
       for (const effect of effects.splice(0)) effect();
     } while (dirty);
@@ -364,16 +341,16 @@ test("closing during authentication cancels generation intent and continuation a
   );
 });
 
-test("tryout styles append guidance at generate time and hide the example-prompt wall", async () => {
-  const tryoutStyles = [
-    {
-      copy: { en: ["Clay", "Clay preview"] },
-      guidance: "Render as a stop-motion clay set.",
-      id: "clay",
-      previewSrc: "/clay.webp",
-    },
-  ];
-  const h = harness(true, { tryoutStyles });
+test("preparePrompt is applied at generate time and can hide the example-prompt wall", async () => {
+  const h = harness(true, {
+    controls: { type: "MarketingStylePicker", props: {} },
+    hidePromptExamples: true,
+    modelId: "gpt-image-2",
+    preparePrompt: (nextPrompt: string) => ({
+      prompt: `${nextPrompt}\n\nStyle direction:\nRender as a stop-motion clay set.`,
+      promptSlug: "gpt-image-2-style-clay",
+    }),
+  });
   assert.ok(h.find("MarketingStylePicker"));
   h.find("button").onClick();
   await h.settle();
@@ -382,6 +359,7 @@ test("tryout styles append guidance at generate time and hide the example-prompt
   assert.match(h.generateCalls[0].prompt, /Style direction:/);
   assert.match(h.generateCalls[0].prompt, /stop-motion clay/);
   assert.equal(h.generateCalls[0].promptSlug, "gpt-image-2-style-clay");
+  assert.equal(h.generateCalls[0].model, "gpt-image-2");
   h.generate.resolve({ task: h.task });
   await h.settle();
   assert.equal(h.events.includes("marketing_tool_generate_accepted"), true);

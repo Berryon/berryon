@@ -1,6 +1,6 @@
 import { Sparkle, SpinnerGap } from "@phosphor-icons/react";
 import type { AIModel, AspectRatio } from "@repo/shared";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import {
@@ -12,19 +12,12 @@ import {
 } from "@/lib/marketing-tool-client";
 import { pollTask } from "@/lib/poll-task";
 import { MarketingAuthModal } from "../../../marketing/components/marketing/MarketingAuthModal";
-import { MarketingStylePicker } from "../../../marketing/components/marketing/MarketingStylePicker";
 import { MarketingToolPromptVariables } from "../../../marketing/components/marketing/MarketingToolPromptVariables";
 import { MarketingToolResultPanel } from "../../../marketing/components/marketing/MarketingToolResultPanel";
 import { modelGeneratorCopy } from "../../../marketing/components/marketing/marketing-model-generator-copy";
 import { useMarketingToolAnalytics } from "../../../marketing/components/marketing/useMarketingToolAnalytics";
 import { useMarketingToolPrompts } from "../../../marketing/components/marketing/useMarketingToolPrompts";
 import { componentCopy } from "../../../marketing/data/locales/components";
-import {
-  applyMarketingTryoutStyle,
-  getMarketingTryoutStyle,
-  localizeMarketingTryoutStyle,
-  type MarketingTryoutStyle,
-} from "../../../marketing/data/marketing-tryout-style";
 import type { MarketingModelPage, MarketingPrompt } from "../../../marketing/data/schemas";
 import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i18n";
 import {
@@ -39,14 +32,24 @@ import {
 } from "../../../marketing/lib/marketing-tools-api";
 import { extractPromptVariables } from "../../../marketing/lib/prompt-quality";
 
+type PreparedPrompt = {
+  prompt: string;
+  promptSlug: string;
+};
+
 type Props = {
+  controls?: ReactNode;
+  generateImage?: typeof generateMarketingToolImage;
+  hidePromptExamples?: boolean;
   locale?: MarketingLocale;
+  modelId?: AIModel;
   page: MarketingModelPage;
   presentation?: "default" | "pilot";
+  preparePrompt?: (prompt: string) => PreparedPrompt;
+  promptHint?: string;
+  promptLabel?: string;
   prompts: MarketingPrompt[];
   supportedAspectRatios: readonly string[];
-  /** Style chips + hover preview instead of an example-prompt wall. Later model pages pass a different list. */
-  tryoutStyles?: readonly MarketingTryoutStyle[];
 };
 
 type ToolStatus = "idle" | "submitting" | "polling" | "succeeded" | "failed";
@@ -54,12 +57,18 @@ type MarketingToolTaskSummary = MarketingToolTask;
 type PendingAuthAction = "generation" | "continuation";
 
 export function ModelGenerator({
+  controls,
+  generateImage = generateMarketingToolImage,
+  hidePromptExamples = false,
   locale = "en",
+  modelId,
   page,
   presentation = "default",
+  preparePrompt,
+  promptHint,
+  promptLabel,
   prompts,
   supportedAspectRatios,
-  tryoutStyles,
 }: Props) {
   const copy = modelGeneratorCopy[locale];
   const runnerCopy = componentCopy[locale].marketingToolRunner;
@@ -82,7 +91,6 @@ export function ModelGenerator({
   const mountedRef = useRef(true);
   const lastTaskKey = useMemo(() => storageKey(page.slug, "last-task-id"), [page.slug]);
   const pendingGenerateKey = useMemo(() => storageKey(page.slug, "pending-generate"), [page.slug]);
-  const selectedStyleKey = useMemo(() => storageKey(page.slug, "selected-style-id"), [page.slug]);
   const {
     availablePrompts,
     draftKey,
@@ -102,19 +110,6 @@ export function ModelGenerator({
   const [aspectRatio, setAspectRatio] = useState(
     getSupportedAspectRatio(getPromptAspectRatio(selectedPrompt), supportedAspectRatios),
   );
-  const [selectedStyleId, setSelectedStyleId] = useState(tryoutStyles?.[0]?.id ?? "");
-  const isStyleTryout = Boolean(tryoutStyles?.length);
-  const stylePickerItems = useMemo(
-    () => (tryoutStyles ?? []).map((style) => localizeMarketingTryoutStyle(style, locale)),
-    [locale, tryoutStyles],
-  );
-
-  useEffect(() => {
-    if (!tryoutStyles?.length) return;
-    const savedStyleId = readStorage(selectedStyleKey);
-    const next = getMarketingTryoutStyle(tryoutStyles, savedStyleId);
-    if (next) setSelectedStyleId(next.id);
-  }, [selectedStyleKey, tryoutStyles]);
 
   useEffect(() => {
     setAspectRatio(
@@ -144,7 +139,7 @@ export function ModelGenerator({
     unresolvedVariables.length === 0 &&
     !active &&
     status !== "submitting";
-  const model = page.modelId as AIModel;
+  const model = (modelId ?? page.modelId) as AIModel;
   const credits = estimateMarketingToolImageCredits(model, aspectRatio as AspectRatio);
   const activeTaskId = active ? task?.id : null;
   const isPilotPresentation = presentation === "pilot";
@@ -212,15 +207,11 @@ export function ModelGenerator({
     setError(null);
     setTask(null);
     const generationRun = generationRunRef.current;
-    const generation = isStyleTryout
-      ? applyMarketingTryoutStyle(
-          trimmedPrompt,
-          getMarketingTryoutStyle(tryoutStyles ?? [], selectedStyleId),
-          `${page.slug}-style`,
-        )
+    const generation = preparePrompt
+      ? preparePrompt(trimmedPrompt)
       : { prompt: trimmedPrompt, promptSlug: selectedPrompt?.slug ?? "" };
     try {
-      const data = await generateMarketingToolImage({
+      const data = await generateImage({
         aspectRatio: aspectRatio as AspectRatio,
         model,
         prompt: generation.prompt,
@@ -278,9 +269,8 @@ export function ModelGenerator({
     runnerCopy.errors.startFailed,
     selectedPrompt?.prompt,
     selectedPrompt?.slug,
-    selectedStyleId,
-    isStyleTryout,
-    tryoutStyles,
+    preparePrompt,
+    generateImage,
     trackMarketingToolEvent,
     trackResultReady,
   ]);
@@ -484,11 +474,6 @@ export function ModelGenerator({
     );
   };
 
-  const handleStyleSelect = (styleId: string) => {
-    setSelectedStyleId(styleId);
-    writeStorage(selectedStyleKey, styleId);
-  };
-
   if (!selectedPrompt || !aspectRatio) return null;
 
   return (
@@ -529,19 +514,12 @@ export function ModelGenerator({
         </div>
 
         <div className="grid gap-4 py-6">
-          {isStyleTryout ? (
-            <MarketingStylePicker
-              copy={{ stylePreview: copy.stylePreview, styles: copy.styles }}
-              onSelect={handleStyleSelect}
-              selectedStyleId={selectedStyleId}
-              styles={stylePickerItems}
-            />
-          ) : null}
+          {controls}
           <label className="font-medium text-sm" htmlFor={`${page.slug}-prompt`}>
-            {isStyleTryout ? copy.subject : copy.prompt}
+            {promptLabel ?? copy.prompt}
           </label>
-          {isStyleTryout ? (
-            <p className="text-muted-foreground text-xs leading-5">{copy.subjectHint}</p>
+          {promptHint ? (
+            <p className="text-muted-foreground text-xs leading-5">{promptHint}</p>
           ) : null}
           <textarea
             className="min-h-72 w-full resize-y rounded-xl border border-input bg-background/70 p-5 text-sm leading-7 md:text-base"
@@ -577,8 +555,10 @@ export function ModelGenerator({
           ) : null}
         </div>
 
-        <div className={isStyleTryout ? "grid gap-4" : "grid gap-4 lg:grid-cols-[0.9fr_1.1fr]"}>
-          {isStyleTryout ? null : (
+        <div
+          className={hidePromptExamples ? "grid gap-4" : "grid gap-4 lg:grid-cols-[0.9fr_1.1fr]"}
+        >
+          {hidePromptExamples ? null : (
             <div className="grid content-start gap-3 border-border/75 border-t pt-5 lg:border-t-0 lg:pt-0">
               <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.16em]">
                 {copy.examples}
