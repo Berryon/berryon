@@ -35,6 +35,17 @@ test("calculates a padded sprite grid for mixed frame sizes", () => {
   );
 });
 
+test("rejects sprite layouts above the browser memory budget", () => {
+  assert.throws(
+    () =>
+      calculateSpriteSheetLayout(
+        Array.from({ length: 16 }, () => ({ width: 4096, height: 4096 })),
+        { columns: 4, layout: "grid", padding: 0 },
+      ),
+    /SPRITE_SHEET_TOO_LARGE/,
+  );
+});
+
 test("walk-cycle example matches its Phaser grid import recipe", () => {
   const plan = calculateSpriteSheetLayout(
     example.frames.map(() => ({ width: example.size, height: example.size })),

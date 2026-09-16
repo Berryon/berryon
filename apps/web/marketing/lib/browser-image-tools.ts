@@ -63,6 +63,7 @@ export interface TransformOptions {
 }
 
 export const FAVICON_SIZES = [16, 32, 48, 180, 192, 512] as const;
+const MAX_SPRITE_SHEET_PIXELS = 40_000_000;
 
 export async function loadBrowserImageFiles(
   files: FileList | File[],
@@ -268,6 +269,9 @@ export function calculateSpriteSheetLayout(frames: SpriteFrameSize[], options: S
   const rows = Math.ceil(frames.length / columns);
   const width = columns * cellWidth + Math.max(0, columns - 1) * padding;
   const height = rows * cellHeight + Math.max(0, rows - 1) * padding;
+  if (width > 16384 || height > 16384 || width * height > MAX_SPRITE_SHEET_PIXELS) {
+    throw new Error("SPRITE_SHEET_TOO_LARGE");
+  }
 
   return {
     cellHeight,
@@ -295,10 +299,6 @@ export async function createSpriteSheet(
   options: SpriteSheetOptions,
 ): Promise<BrowserImageOutput[]> {
   const plan = calculateSpriteSheetLayout(inputs, options);
-  if (plan.width > 16384 || plan.height > 16384) {
-    throw new Error("SPRITE_SHEET_TOO_LARGE");
-  }
-
   const canvas = document.createElement("canvas");
   canvas.width = plan.width;
   canvas.height = plan.height;

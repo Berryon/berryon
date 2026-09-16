@@ -45,7 +45,7 @@ function makeTask(overrides: Partial<GenerationTaskSummary> = {}): CanvasGenerat
   };
 }
 
-test("mergeTask preserves full task fields when applying lightweight status updates", () => {
+test("mergeTask preserves fields and identity for lightweight status updates", () => {
   const existing = makeTask();
   const update: GenerationTaskStatusUpdate = {
     id: existing.id,
@@ -88,6 +88,7 @@ test("mergeTask preserves full task fields when applying lightweight status upda
   assert.deepEqual(merged.shapeIds, existing.shapeIds);
   assert.equal(merged.queuePosition, existing.queuePosition);
   assert.equal(merged.results?.length, 1);
+  assert.equal(mergeTask(merged, update), merged);
 });
 
 test("payload hydration is retried after failure and stops after a full task succeeds", () => {

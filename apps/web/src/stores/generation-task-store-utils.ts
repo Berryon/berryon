@@ -7,6 +7,13 @@ export interface CanvasGenerationTask extends GenerationTaskSummary {
 
 export type GenerationTaskStoreUpdate = GenerationTaskSummary | GenerationTaskStatusUpdate;
 
+function hasSameTaskValues(existing: CanvasGenerationTask, next: CanvasGenerationTask): boolean {
+  return (Object.keys(next) as Array<keyof CanvasGenerationTask>).every((key) => {
+    if (Object.is(existing[key], next[key])) return true;
+    return key === "results" && JSON.stringify(existing.results) === JSON.stringify(next.results);
+  });
+}
+
 export function toGenerationTaskErrorMessage(error: unknown, fallback: string) {
   if (error instanceof ApiError) {
     return error.message;
@@ -73,13 +80,14 @@ export function mergeTask(
       return null;
     }
 
-    return {
+    const merged: CanvasGenerationTask = {
       ...existing,
       ...task,
       queuePosition: task.queuePosition ?? existing.queuePosition,
       etaSeconds: task.etaSeconds ?? existing.etaSeconds,
       shapeIds: existing.shapeIds,
     };
+    return hasSameTaskValues(existing, merged) ? existing : merged;
   }
 
   return {

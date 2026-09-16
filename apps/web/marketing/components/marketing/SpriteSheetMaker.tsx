@@ -187,7 +187,7 @@ export function SpriteSheetMaker({ page }: { page: BrowserImageToolPage }) {
     } catch (error) {
       setErrorMessage(
         error instanceof Error && error.message === "SPRITE_SHEET_TOO_LARGE"
-          ? "The finished sheet exceeds 16,384 px. Use fewer or smaller frames."
+          ? "The finished sheet is too large. Use fewer or smaller frames."
           : "Could not build this sprite sheet. Try fewer or smaller frames.",
       );
     } finally {

@@ -256,7 +256,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     const newlyFailed: CanvasGenerationTask[] = [];
 
     set((state) => {
-      const next = new Map(state.tasks);
+      let next = state.tasks;
 
       for (const task of tasks) {
         // Drop stale responses from another project; allow all before a project is selected.
@@ -273,6 +273,9 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
         if (!mergedTask) {
           continue;
         }
+        if (mergedTask === existing) {
+          continue;
+        }
         if (shouldRefreshUserCreditsForTaskUpdate(existing, mergedTask)) {
           creditsMayHaveChanged = true;
         }
@@ -282,10 +285,13 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
         if (justFailed(existing, mergedTask)) {
           newlyFailed.push(mergedTask);
         }
+        if (next === state.tasks) {
+          next = new Map(state.tasks);
+        }
         next.set(task.id, mergedTask);
       }
 
-      return { tasks: next };
+      return next === state.tasks ? state : { tasks: next };
     });
 
     if (creditsMayHaveChanged) {

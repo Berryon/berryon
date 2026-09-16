@@ -19,8 +19,8 @@ import {
 } from "@/lib/public-locale";
 import { ROUTES } from "@/lib/routes";
 import { MarketingLanguageSelect } from "../../../marketing/components/marketing/MarketingLanguageSelect";
-import { getMainNavigation } from "../../../marketing/data";
 import { commonCopy } from "../../../marketing/data/locales/common";
+import { getMainNavigation } from "../../../marketing/data/navigation";
 import {
   getLocalizedPath,
   localeLabels,
