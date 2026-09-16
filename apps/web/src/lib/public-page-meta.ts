@@ -1,5 +1,6 @@
 import type { MetaFunction } from "react-router";
 import { getToolPageBySlug } from "../../marketing/data";
+import type { MarketingLocale } from "../../marketing/lib/i18n";
 import { marketingAssetUrl } from "../../marketing/lib/marketing-assets";
 import { createPublicLocaleLinks, getLocalizedCanonical, getPublicLocale } from "./public-locale";
 
@@ -7,11 +8,13 @@ const SITE_URL = "https://berryon.art";
 
 export function createPublicPageMeta({
   canonicalPath,
+  availableLocales,
   description,
   imagePath,
   title,
 }: {
   canonicalPath: string;
+  availableLocales?: readonly MarketingLocale[];
   description: string;
   imagePath: string;
   title: string;
@@ -32,7 +35,7 @@ export function createPublicPageMeta({
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
       { name: "twitter:image", content: image },
-      ...createPublicLocaleLinks(canonicalPath, location.pathname),
+      ...createPublicLocaleLinks(canonicalPath, location.pathname, availableLocales),
     ];
   };
 }

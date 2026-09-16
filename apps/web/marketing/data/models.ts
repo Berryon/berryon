@@ -178,8 +178,8 @@ const rawModelPages = [
         body: "The registry exposes 4-15 second durations and common social/video aspect ratios. Treat the first clip as a motion test before planning a longer edit.",
       },
       {
-        title: "Seedance 2.5 launched; this page is still 2.0",
-        body: "ByteDance launched Seedance 2.5 on 2026-07-31 (single-pass clips up to 30 seconds, up to 50 multimodal references). Berryon's canvas still exposes Seedance 2.0 and Seedance 2.0 Fast only. Read the explainer at /seedance-2-5. This generator does not run 2.5.",
+        title: "Compare the same brief in 2.0 and 2.5",
+        body: "Watch the same-prompt action and craft tests at /seedance-2-5-vs-2-0, or generate a Seedance 2.5 video at /seedance-2-5.",
       },
     ],
     limits: [

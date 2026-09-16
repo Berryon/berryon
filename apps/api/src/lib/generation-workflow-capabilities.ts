@@ -23,6 +23,7 @@ const APIMART_VIDEO_MODELS = [
   "kling-v3-pro",
   "seedance-v1.5-pro",
   "seedance-2.0",
+  "seedance-2.5",
   "seedance-2.0-fast",
   "happy-horse",
 ] as const satisfies readonly VideoModel[];

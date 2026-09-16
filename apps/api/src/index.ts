@@ -135,6 +135,7 @@ for (const path of appGenerationClearanceRoutes) {
 
 const marketingGenerationClearanceRoutes = [
   "/api/marketing-tools/generate",
+  "/api/marketing-tools/video",
   "/api/marketing-tools/layerize",
   "/api/marketing-tools/remove-background",
   "/api/marketing-tools/upscale",

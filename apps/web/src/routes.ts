@@ -6,11 +6,13 @@ const publicRoutes = publicRouteEntries.map((entry) =>
 );
 
 const localizedPublicRoutes = LOCALIZED_PUBLIC_LOCALES.flatMap((locale) =>
-  publicRouteEntries.map((entry) =>
-    route(entry.path ? `${locale}/${entry.path}` : locale, entry.module, {
-      id: `public-${locale}-${entry.id}`,
-    }),
-  ),
+  publicRouteEntries
+    .filter((entry) => !("locales" in entry) || entry.locales.some((value) => value === locale))
+    .map((entry) =>
+      route(entry.path ? `${locale}/${entry.path}` : locale, entry.module, {
+        id: `public-${locale}-${entry.id}`,
+      }),
+    ),
 );
 
 export default [

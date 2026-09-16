@@ -12,7 +12,12 @@ import { getMarketingRoutePaths } from "../../marketing/lib/marketing-routes";
 
 const SITE_URL = "https://berryon.art";
 const localizedPublicRoutes = new Set(getMarketingRoutePaths());
-const chineseOnlyRoutes = new Set(["/gpt-image-2-vs-nano-banana-2", "/guides/canvas"]);
+const chineseOnlyRoutes = new Set([
+  "/gpt-image-2-vs-nano-banana-2",
+  "/guides/canvas",
+  "/seedance-2-5",
+  "/seedance-2-5-vs-2-0",
+]);
 
 export function getPublicRouteLocales(pathname: string): readonly MarketingLocale[] {
   const path = stripLocaleFromPath(pathname);

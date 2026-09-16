@@ -27,11 +27,18 @@ const modelGroupLabels = {
   ko: ["이미지 모델", "동영상 모델"],
 } as const;
 
-function modelLinks(models: readonly { id: string; name: string }[]): NavigationItem[] {
+function modelLinks(
+  models: readonly { id: string; name: string }[],
+  locale: MarketingLocale = "en",
+): NavigationItem[] {
   return models
     .map((model) => {
       const href = modelPageRoutes[model.id];
-      return { label: modelFamilyNames[href] ?? model.name, href };
+      return {
+        label: modelFamilyNames[href] ?? model.name,
+        href,
+        localize: href !== "/seedance-2-5" || locale === "en" || locale === "zh-CN",
+      };
     })
     .filter((link, index, links) => links.findIndex(({ href }) => href === link.href) === index);
 }
@@ -45,7 +52,7 @@ function modelGroups(locale: MarketingLocale): NavigationGroup[] {
         ...modelLinks(IMAGE_MODEL_LIST),
       ],
     },
-    { title: modelGroupLabels[locale][1], links: modelLinks(VIDEO_MODEL_LIST) },
+    { title: modelGroupLabels[locale][1], links: modelLinks(VIDEO_MODEL_LIST, locale) },
   ];
 }
 

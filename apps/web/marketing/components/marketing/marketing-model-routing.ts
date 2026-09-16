@@ -6,6 +6,7 @@ export function getMarketingModelName(modelId: string) {
     "gpt-image-2.5-sunburst": "GPT Image 2.5 Sunburst",
     "gpt-image-2": "GPT Image 2",
     "nano-banana-2": "Nano Banana 2",
+    "seedance-2.5": "Seedance 2.5",
     "seedance-2.0": "Seedance 2.0",
   };
 

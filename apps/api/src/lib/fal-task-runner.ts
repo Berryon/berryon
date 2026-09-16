@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { AIProvider, EditVideo } from "@repo/shared";
 import { extractImageTaskPayload, extractVideoTaskPayload } from "@repo/shared";
 import sharp from "sharp";
@@ -100,18 +101,16 @@ async function uploadGeneratedVideo(
   },
   r2Service: Pick<IR2Service, "upload" | "delete">,
 ) {
-  if (!task.projectId) {
-    throw new Error(`Video task ${task.id} is missing projectId`);
-  }
-
-  const key = generateVideoKey(task.projectId);
+  const key = task.projectId
+    ? generateVideoKey(task.projectId)
+    : `users/${task.userId}/videos/${task.id}-${randomUUID()}.mp4`;
   const upload = await r2Service.upload({
     key,
     data: video.videoData,
     contentType: video.mimeType,
     metadata: {
       userId: task.userId,
-      projectId: task.projectId,
+      ...(task.projectId ? { projectId: task.projectId } : {}),
     },
   });
 

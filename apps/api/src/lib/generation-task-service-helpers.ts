@@ -54,7 +54,7 @@ export function assertGenerationPromptAllowed(request: unknown): void {
   }
 }
 
-export function assertVideoGenerationParameters(request: GenerateVideo) {
+export function assertVideoGenerationParameters(request: Omit<GenerateVideo, "projectId">) {
   const model = getVideoModelConfig(request.model);
   const reject = (field: string, message: string, supported?: readonly unknown[]) => {
     throw new GenerationTaskSubmissionError(message, 400, "INVALID_VIDEO_PARAMETERS", {
@@ -83,6 +83,12 @@ export function assertVideoGenerationParameters(request: GenerateVideo) {
       "referenceImages",
       `Model ${model.name} supports at most ${model.maxReferenceImages ?? 1} reference images.`,
     );
+  }
+  if (
+    model.maxReferenceImages === 0 &&
+    (request.startImage || request.endImage || request.videoInputMode)
+  ) {
+    reject("videoInputMode", "This model currently supports text-to-video only");
   }
   const usesStartEndFrames = request.videoInputMode === "start-end" || Boolean(request.endImage);
   if (usesStartEndFrames && !model.supportsStartEndFrames) {

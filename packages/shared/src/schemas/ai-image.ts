@@ -185,6 +185,7 @@ export const videoModelSchema = z.enum([
   "kling-v3-pro",
   "seedance-v1.5-pro",
   "seedance-2.0",
+  "seedance-2.5",
   "seedance-2.0-fast",
   "happy-horse",
 ]);
@@ -216,7 +217,7 @@ const generateVideoObjectSchema = z.object({
   prompt: z.string().min(1, "Prompt is required"),
   aspectRatio: videoAspectRatioSchema.default("16:9"),
   model: videoModelSchema.default("veo-3.1-fast-generate-preview"),
-  duration: z.coerce.number().int().min(3).max(15).default(5),
+  duration: z.coerce.number().int().min(3).max(30).default(5),
   // Reference images for image-to-video generation (uploaded URLs)
   referenceImages: z
     .array(mediaReferenceSchema)
@@ -231,10 +232,34 @@ const generateVideoObjectSchema = z.object({
 
 export const generateVideoSchema = z.preprocess(
   normalizeLegacyVideoReferenceImage,
-  generateVideoObjectSchema,
+  generateVideoObjectSchema.refine(
+    (value) => (value.model === "seedance-2.5" ? value.duration >= 4 : value.duration <= 15),
+    { message: "Unsupported duration for this video model", path: ["duration"] },
+  ),
 );
 
 export type GenerateVideo = z.infer<typeof generateVideoSchema>;
+
+export const generateVideoTaskSchema = z.preprocess(
+  normalizeLegacyVideoReferenceImage,
+  generateVideoObjectSchema
+    .extend({ projectId: z.guid().optional() })
+    .refine(
+      (value) => (value.model === "seedance-2.5" ? value.duration >= 4 : value.duration <= 15),
+      { message: "Unsupported duration for this video model", path: ["duration"] },
+    ),
+);
+export type GenerateVideoTaskRequest = z.infer<typeof generateVideoTaskSchema>;
+
+export const marketingVideoGenerateSchema = z
+  .object({
+    prompt: z.string().trim().min(1).max(6000),
+    model: z.literal("seedance-2.5").default("seedance-2.5"),
+    duration: z.union([z.literal(5), z.literal(10), z.literal(15), z.literal(30)]).default(5),
+    resolution: z.literal("720p").default("720p"),
+    aspectRatio: z.enum(["16:9", "9:16", "1:1"]).default("16:9"),
+  })
+  .strict();
 
 const EXPAND_MIN_DIMENSION = 64;
 const EXPAND_MAX_DIMENSION = 8192;

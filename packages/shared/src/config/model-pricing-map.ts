@@ -43,6 +43,7 @@ export const VIDEO_MODEL_PRICING_MAP: Record<VideoModel, ModelPricingBinding> = 
   "seedance-v1.5-pro": { profileId: "video-seedance" },
   // Historical Seedance 2.0 credit profile: 720p T2V $0.3034/s.
   "seedance-2.0": { profileId: "video-seedance-2" },
+  "seedance-2.5": { profileId: "video-seedance-2-5" },
   // Historical Seedance 2.0 Fast credit profile: 720p $0.2419/s.
   "seedance-2.0-fast": { profileId: "video-seedance-2-fast" },
   "happy-horse": { profileId: "video-happy-horse" },

@@ -10,6 +10,18 @@ export const publicPreviewPaths = [
 
 export const publicRouteEntries = [
   {
+    id: "seedance-2-5",
+    path: "seedance-2-5",
+    module: "pages/public/seedance-25.tsx",
+    locales: ["zh-CN"],
+  },
+  {
+    id: "seedance-2-5-vs-2-0",
+    path: "seedance-2-5-vs-2-0",
+    module: "pages/public/seedance-comparison.tsx",
+    locales: ["zh-CN"],
+  },
+  {
     id: "ai-thumbnail-generator",
     path: "ai-thumbnail-generator",
     module: "pages/public/ai-thumbnail-generator.tsx",
@@ -184,6 +196,8 @@ export const publicPrerenderPaths = [
   "/zh-CN/gpt-image-2-vs-nano-banana-2",
   "/zh-CN/guides/canvas",
   ...LOCALIZED_PUBLIC_LOCALES.flatMap((locale) =>
-    publicRouteEntries.map(({ path }) => (path ? `/${locale}/${path}` : `/${locale}`)),
+    publicRouteEntries
+      .filter((entry) => !("locales" in entry) || entry.locales.some((value) => value === locale))
+      .map(({ path }) => (path ? `/${locale}/${path}` : `/${locale}`)),
   ),
 ];

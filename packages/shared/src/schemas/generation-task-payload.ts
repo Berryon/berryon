@@ -16,7 +16,7 @@ import { z } from "zod";
 import {
   expandImageTaskPayloadSchema,
   generateImageSchema,
-  generateVideoSchema,
+  generateVideoTaskSchema,
   inpaintImageSchema,
   removeBackgroundTaskPayloadSchema,
   upscaleImageTaskPayloadSchema,
@@ -64,7 +64,7 @@ const generationImageTaskPayloadSchema = notEditVideoLikeSchema.pipe(
     projectId: z.guid().optional(),
   }),
 );
-const generationVideoTaskPayloadSchema = notEditVideoLikeSchema.pipe(generateVideoSchema);
+const generationVideoTaskPayloadSchema = notEditVideoLikeSchema.pipe(generateVideoTaskSchema);
 const legacyTaskPayloadSchema = z.record(z.string(), z.unknown()).superRefine((value, ctx) => {
   if (hasNestedEditVideoSpecificKeys(value)) {
     ctx.addIssue({

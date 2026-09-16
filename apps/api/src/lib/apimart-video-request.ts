@@ -46,6 +46,12 @@ const APIMART_VIDEO_MODEL_CONFIGS: Record<string, ApimartVideoModelConfig> = {
     defaultResolution: "720p",
     useImageWithRoles: true,
   },
+  "seedance-2.5": {
+    model: "seedance-2.5",
+    aspectRatioField: "size",
+    audioField: "generate_audio",
+    defaultResolution: "720p",
+  },
   "seedance-2.0-fast": {
     model: "doubao-seedance-2.0-fast",
     aspectRatioField: "size",

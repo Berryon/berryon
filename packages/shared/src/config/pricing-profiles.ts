@@ -14,6 +14,7 @@ export type PricingProfileId =
   | "video-kling"
   | "video-veo"
   | "video-seedance"
+  | "video-seedance-2-5"
   | "video-seedance-2"
   | "video-seedance-2-fast"
   | "video-happy-horse"
@@ -336,6 +337,26 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "1080p": durationCreditsFromSecondCost(
         SEEDANCE_2_720_USD_PER_SECOND * VIDEO_1080P_TO_720P_PIXEL_RATIO,
         DURATIONS_4_TO_15,
+      ),
+    },
+  },
+  // APIMart text-to-video prices verified 2026-09-16, USD per output second.
+  "video-seedance-2-5": {
+    id: "video-seedance-2-5",
+    baseCredits: creditsFromUsdCost(0.27),
+    roundingUnit: 2,
+    resolutionDurationCreditsMatrix: {
+      "480p": durationCreditsFromSecondCost(
+        0.1201,
+        Array.from({ length: 27 }, (_, i) => i + 4),
+      ),
+      "720p": durationCreditsFromSecondCost(
+        0.27,
+        Array.from({ length: 27 }, (_, i) => i + 4),
+      ),
+      "1080p": durationCreditsFromSecondCost(
+        0.4811,
+        Array.from({ length: 27 }, (_, i) => i + 4),
       ),
     },
   },

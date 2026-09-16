@@ -13,7 +13,7 @@ import type {
   EditVideo,
   ExpandImageTaskPayload,
   GenerateImage,
-  GenerateVideo,
+  GenerateVideoTaskRequest,
   GenerationTaskMetadata,
   InpaintImage,
   RemoveBackgroundTaskPayload,
@@ -66,7 +66,7 @@ export type SubmitGenerationRequest =
   | { type: "image_inpaint"; request: InpaintImage; metadata?: GenerationTaskMetadata }
   | { type: "image_generate"; request: GenerateImageTaskRequest; metadata?: GenerationTaskMetadata }
   | { type: "video_edit"; request: EditVideo; metadata?: GenerationTaskMetadata }
-  | { type: "video_generate"; request: GenerateVideo; metadata?: GenerationTaskMetadata }
+  | { type: "video_generate"; request: GenerateVideoTaskRequest; metadata?: GenerationTaskMetadata }
   | { type: "image_upscale"; request: UpscaleImageTaskRequest; metadata?: GenerationTaskMetadata }
   | {
       type: "image_background_remove";
@@ -193,7 +193,7 @@ export function getDbTaskType(
 /** Build the operation-tagged requestPayload written to DB. */
 export function buildRequestPayload(
   input: SubmitGenerationRequest,
-): TaggedImageTaskPayload | TaggedVideoGeneratePayload | GenerateVideo | EditVideo {
+): TaggedImageTaskPayload | TaggedVideoGeneratePayload | GenerateVideoTaskRequest | EditVideo {
   if (input.type === "image_generate") {
     const request = {
       ...input.request,

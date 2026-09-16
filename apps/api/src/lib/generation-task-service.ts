@@ -3,7 +3,7 @@ import type {
   DecomposeImageRequest,
   DecomposeImageTaskPayload,
   EditVideo,
-  GenerateVideo,
+  GenerateVideoTaskRequest,
   GenerationTaskMetadata,
   InpaintImage,
 } from "@repo/shared";
@@ -88,7 +88,7 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"image_inpaint", InpaintImage>
   | SubmitTaskCommon<"image_generate", GenerateImageTaskRequest>
   | SubmitTaskCommon<"video_edit", EditVideo>
-  | SubmitTaskCommon<"video_generate", GenerateVideo>
+  | SubmitTaskCommon<"video_generate", GenerateVideoTaskRequest>
   | SubmitTaskCommon<"image_upscale", UpscaleImageTaskRequest>
   | SubmitTaskCommon<"image_background_remove", RemoveBackgroundTaskRequest>
   | SubmitTaskCommon<"image_expand", ExpandImageTaskRequest>

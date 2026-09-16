@@ -308,6 +308,15 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
     supportsStartEndFrames: true,
     maxReferenceImages: 9,
   },
+  "seedance-2.5": {
+    id: "seedance-2.5",
+    name: "Seedance 2.5",
+    provider: "apimart",
+    supportedDurations: Array.from({ length: 27 }, (_, index) => index + 4),
+    supportedAspectRatios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+    supportedResolutions: ["480p", "720p", "1080p"],
+    maxReferenceImages: 0,
+  },
   "seedance-2.0-fast": {
     id: "seedance-2.0-fast",
     name: "Seedance 2.0 Fast",

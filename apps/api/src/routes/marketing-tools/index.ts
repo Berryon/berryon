@@ -43,6 +43,8 @@ import {
 import { serializeMarketingToolTask, validateMarketingToolUrls } from "./task-response";
 import { marketingToolUploadRoute, validateMarketingToolImageUrl } from "./upload";
 
+import marketingVideoRoute from "./video";
+
 const UPSCALE_TOOL_SLUGS = new Set(["ai-image-upscaler"]);
 const REMOVE_BACKGROUND_TOOL_SLUGS = new Set(["ai-background-remover"]);
 
@@ -241,6 +243,7 @@ function getCanvasUrl(taskId: string, mediaId: string) {
 }
 
 const marketingToolsRoute = new Hono()
+  .route("/video", marketingVideoRoute)
   .route("/upload", marketingToolUploadRoute)
   .route("/layerize", layerizeMarketingToolRoute)
   .post("/generate", zValidator("json", generateMarketingToolSchema), async (c) => {

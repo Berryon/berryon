@@ -6,7 +6,7 @@ import type {
   TaggedImageTaskPayload,
 } from "@repo/shared";
 import { extractImageTaskPayload, extractVideoTaskPayload } from "@repo/shared";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
 import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
@@ -245,7 +245,7 @@ export async function finalizeGenerationTaskSuccess(
     if (!("video" in input)) {
       throw new Error(`Expected video asset for task ${task.id}`);
     }
-    if (!task.projectId) {
+    if (task.type === "video_edit" && !task.projectId) {
       throw new Error(`Video task ${task.id} is missing projectId`);
     }
 
@@ -260,7 +260,7 @@ export async function finalizeGenerationTaskSuccess(
             .from(aiImages)
             .where(
               and(
-                eq(aiImages.projectId, task.projectId),
+                eq(aiImages.projectId, task.projectId!),
                 eq(aiImages.userId, task.userId),
                 eq(aiImages.mediaType, "video"),
                 eq(aiImages.r2Url, (videoRequest as EditVideo).videoUrl),

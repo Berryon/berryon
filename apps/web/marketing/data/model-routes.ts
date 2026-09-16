@@ -17,6 +17,7 @@ export const modelPageRoutes: Record<string, string> = {
   "veo-3.1-generate-preview": "/veo-3-1",
   "kling-v3-pro": "/kling-3-0",
   "seedance-v1.5-pro": "/seedance-1-5-pro",
+  "seedance-2.5": "/seedance-2-5",
   "seedance-2.0": "/seedance-2-0",
   "seedance-2.0-fast": "/seedance-2-0",
   "happy-horse": "/happy-horse",
