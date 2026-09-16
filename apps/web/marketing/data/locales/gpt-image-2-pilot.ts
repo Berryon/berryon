@@ -30,7 +30,7 @@ type GalleryItem = {
 };
 
 export type GptImage2EditorialCopy = {
-  heroCaption: string;
+  heroCaption: "Titanium field watch packshot and harbor-dawn still — both GPT Image 2 runs.",
   nav: readonly [string, string, string];
   evidenceEyebrow: string;
   evidenceTitle: string;
@@ -141,7 +141,7 @@ export const gptImage2PilotPromptCopy = {
 
 export const gptImage2EditorialCopy = {
   en: {
-    heroCaption:
+  heroCaption: "钛金属野战表商品图与港湾黎明海报，都是 GPT Image 2 的实测。",
       "A cherry-lacquer sneaker packshot and a foggy overpass poster — both GPT Image 2.",
     nav: ["Products", "Schematics", "Posters"],
     evidenceEyebrow: "GALLERY",
@@ -150,26 +150,26 @@ export const gptImage2EditorialCopy = {
       "Commercial stills, a museum exploded-view, and a cinematic poster. Not one bottle restaged five times.",
     evidenceFootnote:
       "Each still is a production brief for GPT Image 2 — not a success-rate claim.",
-    items: {
+        items: {
       packshot: {
-        title: "Commercial product still",
-        body: "Racing sneakers on wet black acrylic. Material, stitching, and a hard catalog light you can judge.",
-        alt: "GPT Image 2 product still of cherry-lacquer VOLT LANE racing sneakers on a wet black acrylic cube",
-      },
-      schematic: {
-        title: "Museum exploded view",
-        body: "A mechanical dive watch taken apart as a gallery schematic. Cool structure — not a corporate slide.",
-        alt: "Museum exploded-view poster of a HARBOR 300 mechanical dive watch with labeled case, bezel, rotor, and balance",
+        title: "Titanium field watch",
+        body: "Brushed case, cream dial, wet basalt — a commercial packshot you can actually critique.",
+        alt: "GPT Image 2 product still of a titanium field watch on wet dark stone",
       },
       editorial: {
-        title: "Editorial still life",
-        body: "A compact 35mm camera on a lived-in desk with film, coffee, and contact sheets — not a catalog packshot.",
-        alt: "Editorial still life of a NORTHFRAME 35 camera on a wooden desk with espresso, film, and contact sheets",
+        title: "Rangefinder desk editorial",
+        body: "Camera, charcoal sketches, espresso ring — a lived-in creative desk, not a catalog set.",
+        alt: "Editorial desk still life with a rangefinder camera, sketchbook, and espresso cup",
+      },
+      schematic: {
+        title: "Exploded sneaker schematic",
+        body: "Museum-board part callouts for an original runner — structure you can read, not a five-step workflow slide.",
+        alt: "Exploded technical illustration of a chunky sneaker with labeled parts on archival paper",
       },
       poster: {
-        title: "Cinematic poster frame",
-        body: "Fog, teal tunnel light, and a scooter under an overpass. Atmosphere first — then decide if the crop is a poster or a still.",
-        alt: "Cinematic night poster of a scooter rider under a foggy overpass beside a wall painted AFTER MIDNIGHT",
+        title: "Harbor dawn frame",
+        body: "Crane silhouette, fog, peach sky — a short-film still before it becomes a poster.",
+        alt: "Cinematic dawn harbor with an industrial crane silhouette over foggy water",
       },
     },
     overviewEyebrow: "THE SHORT ANSWER",
@@ -266,32 +266,32 @@ export const gptImage2EditorialCopy = {
     relatedGpt25: "See GPT Image 2.5 examples",
   },
   "zh-CN": {
-    heroCaption: "樱桃漆面运动鞋商品图和雾夜高架海报，都是 GPT Image 2 的实测。",
+  heroCaption: "チタンウォッチの商品写真と港の夜明け——どちらも GPT Image 2 の実生成。",
     nav: ["商品", "结构图", "海报"],
     evidenceEyebrow: "画廊",
     evidenceTitle: "四张可以直接判断的图。",
     evidenceBody: "商业静物、博物馆爆炸图、电影感海报。不是同一只瓶子换五个角度。",
     evidenceFootnote: "每张图都是给 GPT Image 2 的制作 brief，不代表成功率。",
-    items: {
+        items: {
       packshot: {
-        title: "商业商品静物",
-        body: "湿黑亚克力台上的竞速运动鞋。材质、缝线和硬光都可以直接判断。",
-        alt: "GPT Image 2 生成的樱桃漆面 VOLT LANE 运动鞋商品图，放在带水珠的黑色亚克力台上",
-      },
-      schematic: {
-        title: "博物馆爆炸图",
-        body: "机械潜水表被拆成展厅式分解图。结构好看，不是五步流程知识卡。",
-        alt: "HARBOR 300 机械潜水表的博物馆爆炸图，标注表壳、表圈、摆陀和摆轮",
+        title: "钛金属野战表",
+        body: "拉丝表壳、奶油表盘、湿玄武岩——一张可以直接挑刺的商业静物。",
+        alt: "GPT Image 2 生成的钛金属野战表商品图，置于湿润深色石面",
       },
       editorial: {
-        title: "编辑静物",
-        body: "创作桌上的 35mm 相机，配胶卷、咖啡和样片，是生活场景而不是白底目录图。",
-        alt: "木桌上的 NORTHFRAME 35 相机静物，旁有浓缩咖啡、胶卷和样片",
+        title: "旁轴相机桌面静物",
+        body: "相机、炭笔速写、咖啡渍——像导演刚离开的桌子，不是白底目录。",
+        alt: "旁轴相机、速写本与咖啡杯组成的编辑桌面静物",
+      },
+      schematic: {
+        title: "球鞋爆炸示意图",
+        body: "博物馆图录式的零件标注——可读的结构，而不是五步流程 PPT。",
+        alt: "原创新颖球鞋的爆炸结构图，带零件标注，铺在米白档案纸上",
       },
       poster: {
-        title: "电影海报画幅",
-        body: "雾、青绿隧道光、高架下的踏板车。先看氛围，再决定这格是海报还是静帧。",
-        alt: "雾夜高架海报：骑手停在湿沥青上，墙上手绘 AFTER MIDNIGHT",
+        title: "港湾黎明静帧",
+        body: "吊车剪影、雾、桃色天空——先是短片静帧，再谈要不要做成海报。",
+        alt: "工业港湾黎明：橙色吊车剪影与雾面水面",
       },
     },
     overviewEyebrow: "先说结论",
@@ -393,26 +393,26 @@ export const gptImage2EditorialCopy = {
       "商業静物、博物館の分解図、映画的ポスター。同じボトルを角度違いで並べていません。",
     evidenceFootnote:
       "各スチールは GPT Image 2 向けの制作 brief です。成功率の主張ではありません。",
-    items: {
+        items: {
       packshot: {
-        title: "商業商品スチール",
-        body: "濡れた黒いアクリル台のレーシングスニーカー。素材、縫い目、硬いカタログ光を判断できます。",
-        alt: "濡れた黒いアクリルキューブの上に置かれたチェリーラッカー VOLT LANE スニーカーの GPT Image 2 商品写真",
-      },
-      schematic: {
-        title: "博物館の分解図",
-        body: "機械式ダイブウォッチをギャラリーの分解展示として見せます。5段階のプロセスカードではありません。",
-        alt: "ケース、ベゼル、ローター、テンプがラベルされた HARBOR 300 機械式ダイブウォッチの分解ポスター",
+        title: "チタン製フィールドウォッチ",
+        body: "ブラシ仕上げのケース、クリーム文字盤、濡れた玄武岩。批評できる商品写真。",
+        alt: "濡れた暗い石の上のチタン製フィールドウォッチの GPT Image 2 商品写真",
       },
       editorial: {
-        title: "エディトリアル静物",
-        body: "フィルム、コーヒー、コンタクトシートがある制作机の 35mm カメラ。カタログ白背景ではありません。",
-        alt: "エスプレッソ、フィルム、コンタクトシートのある木製デスクに置かれた NORTHFRAME 35 カメラ",
+        title: "レンジファインダーの机",
+        body: "カメラ、木炭素描、コーヒーステイン。カタログではなく現場の机。",
+        alt: "レンジファインダーとスケッチブック、エスプレッソのある机の静物",
+      },
+      schematic: {
+        title: "スニーカー分解図",
+        body: "ミュージアムボードの部品注記。5段階フロー図ではない。",
+        alt: "ラベル付き部品が浮かぶチャンキースニーカーの分解テクニカルイラスト",
       },
       poster: {
-        title: "シネマティックポスター",
-        body: "霧、ティールのトンネル光、高架下のスクーター。雰囲気を見てから、ポスターかスチールかを決めます。",
-        alt: "霧の高架下でスクーターに乗る人の夜のポスター。壁には AFTER MIDNIGHT",
+        title: "港の夜明け",
+        body: "クレーンのシルエット、霧、桃色の空。短編の1コマ。",
+        alt: "霧の水面にクレーンが浮かぶ港の夜明けのシネマティックなフレーム",
       },
     },
     overviewEyebrow: "先に結論",
