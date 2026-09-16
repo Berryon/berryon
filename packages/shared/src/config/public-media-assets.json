@@ -4100,5 +4100,37 @@
     "contentType": "image/webp",
     "width": 1024,
     "height": 768
+  },
+  "/gpt-image-2/fog-overpass-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/4cd331eac1edb887/gpt-image-2/fog-overpass-poster.webp",
+    "sha256": "4cd331eac1edb88784d27f10e9d6be2f61c3e40b10c06d7810cd05ec5947b4ae",
+    "bytes": 105348,
+    "contentType": "image/webp",
+    "width": 1536,
+    "height": 864
+  },
+  "/gpt-image-2/harbor-300-exploded.webp": {
+    "url": "https://img.berryon.art/marketing/seo/81903b47ab3d0a80/gpt-image-2/harbor-300-exploded.webp",
+    "sha256": "81903b47ab3d0a8041f374ba2ad960e917f21e89105c1a8802e1eb298adf60bf",
+    "bytes": 178456,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1280
+  },
+  "/gpt-image-2/northframe-desk.webp": {
+    "url": "https://img.berryon.art/marketing/seo/176b4989320a2d8f/gpt-image-2/northframe-desk.webp",
+    "sha256": "176b4989320a2d8f8325e88f415313d8da6aaffd68644771ce5c28d729320901",
+    "bytes": 216676,
+    "contentType": "image/webp",
+    "width": 1536,
+    "height": 1024
+  },
+  "/gpt-image-2/volt-lane-sneakers.webp": {
+    "url": "https://img.berryon.art/marketing/seo/6dda6ac014be9a05/gpt-image-2/volt-lane-sneakers.webp",
+    "sha256": "6dda6ac014be9a058e838525330bfb7167d854bf02af06f93e0e92870c4bb62c",
+    "bytes": 188300,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 960
   }
 }
