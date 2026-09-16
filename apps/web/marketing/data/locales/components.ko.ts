@@ -171,6 +171,7 @@ export const koComponentCopy = {
     result: "결과",
     generating: "생성 중",
     emptyResult: "첫 결과가 여기에 표시됩니다.",
+    enlargeResult: "크게 보기",
     continueInCanvas: "캔버스에서 계속",
     fillVariablesToGenerate: "생성 전에 프롬프트 변수를 입력하세요",
     addReferenceToGenerate: "생성 전에 원본 이미지를 업로드하세요",

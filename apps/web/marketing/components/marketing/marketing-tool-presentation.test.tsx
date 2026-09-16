@@ -118,6 +118,7 @@ test("keeps result review, model handoff, and canvas continuation visible", () =
   );
 
   assert.match(html, /https:\/\/img\.berryon\.art\/results\/generated\.png/);
+  assert.match(html, /View larger/);
   assert.match(html, /First canvas asset/);
   assert.match(html, /View model/);
   assert.match(html, /Continue in canvas/);

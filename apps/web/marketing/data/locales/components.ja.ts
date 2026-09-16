@@ -171,6 +171,7 @@ export const jaComponentCopy = {
     result: "結果",
     generating: "生成中",
     emptyResult: "最初の結果がここに表示されます。",
+    enlargeResult: "拡大表示",
     continueInCanvas: "キャンバスで続ける",
     fillVariablesToGenerate: "生成前にプロンプト変数を入力してください",
     addReferenceToGenerate: "生成前に元画像をアップロードしてください",

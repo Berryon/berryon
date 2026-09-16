@@ -476,11 +476,49 @@ export function ModelGenerator({
 
   if (!selectedPrompt || !aspectRatio) return null;
 
+  const compactTryout = hidePromptExamples;
+  const aspectAndCredits = (
+    <div
+      className={
+        compactTryout ? "flex min-w-0 flex-wrap items-center gap-2" : "flex flex-wrap gap-3 text-sm"
+      }
+    >
+      <label className={compactTryout ? "inline-flex items-center gap-1.5" : "grid min-w-44 gap-1"}>
+        <span className="text-muted-foreground text-xs">{copy.aspectRatio}</span>
+        <select
+          className={
+            compactTryout
+              ? "h-8 rounded-full border border-input bg-background px-2 text-xs"
+              : "h-10 rounded-full border border-input bg-background px-3"
+          }
+          onChange={(event) => setAspectRatio(event.currentTarget.value)}
+          value={aspectRatio}
+        >
+          {supportedAspectRatios.map((ratio) => (
+            <option key={ratio} value={ratio}>
+              {ratio}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div
+        className={
+          compactTryout
+            ? "inline-flex items-center gap-1.5 rounded-full bg-muted/45 px-2 py-1 text-xs"
+            : "grid min-w-44 gap-1 rounded-xl bg-muted/45 px-3 py-2"
+        }
+      >
+        <span className="text-muted-foreground text-xs">{copy.credits}</span>
+        <span className="font-medium">{credits ?? "-"}</span>
+      </div>
+    </div>
+  );
+
   return (
     <section
       className={
         isPilotPresentation
-          ? "mx-auto w-full max-w-352 scroll-mt-8 px-4 py-6 md:px-6 md:py-8"
+          ? "mx-auto w-full max-w-5xl scroll-mt-8 px-4 py-6 md:px-6 md:py-8"
           : "mx-auto w-full max-w-352 scroll-mt-8 px-4 py-16 md:px-6"
       }
       data-hydrated={hydrated ? "true" : "false"}
@@ -488,8 +526,12 @@ export function ModelGenerator({
       id="model-generator"
       ref={runnerRef}
     >
-      <div className="border-border/75 border-y py-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-border/75 border-b pb-5">
+      <div
+        className={
+          compactTryout ? "border-border/75 border-y py-4" : "border-border/75 border-y py-6"
+        }
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 border-border/75 border-b pb-4">
           <div>
             <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
               {copy.console}
@@ -499,7 +541,7 @@ export function ModelGenerator({
             )}
           </div>
           <button
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-60"
             disabled={!canSubmit || sessionPending}
             onClick={() => void submitGeneration()}
             type="button"
@@ -513,52 +555,74 @@ export function ModelGenerator({
           </button>
         </div>
 
-        <div className="grid gap-4 py-6">
-          {controls}
-          <label className="font-medium text-sm" htmlFor={`${page.slug}-prompt`}>
-            {promptLabel ?? copy.prompt}
-          </label>
-          {promptHint ? (
-            <p className="text-muted-foreground text-xs leading-5">{promptHint}</p>
-          ) : null}
-          <textarea
-            className="min-h-72 w-full resize-y rounded-xl border border-input bg-background/70 p-5 text-sm leading-7 md:text-base"
-            id={`${page.slug}-prompt`}
-            onChange={(event) => setPrompt(event.currentTarget.value)}
-            ref={promptTextareaRef}
-            value={prompt}
-          />
-          <div className="flex flex-wrap gap-3 text-sm">
-            <label className="grid min-w-44 gap-1">
-              <span className="text-muted-foreground text-xs">{copy.aspectRatio}</span>
-              <select
-                className="h-10 rounded-full border border-input bg-background px-3"
-                onChange={(event) => setAspectRatio(event.currentTarget.value)}
-                value={aspectRatio}
-              >
-                {supportedAspectRatios.map((ratio) => (
-                  <option key={ratio} value={ratio}>
-                    {ratio}
-                  </option>
-                ))}
-              </select>
+        <div
+          className={
+            compactTryout
+              ? "grid gap-4 py-4 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start"
+              : "grid gap-4 py-6"
+          }
+        >
+          <div className={compactTryout ? "grid gap-3" : "grid gap-4"}>
+            {compactTryout ? null : controls}
+            <label className="font-medium text-sm" htmlFor={`${page.slug}-prompt`}>
+              {promptLabel ?? copy.prompt}
             </label>
-            <div className="grid min-w-44 gap-1 rounded-xl bg-muted/45 px-3 py-2">
-              <span className="text-muted-foreground text-xs">{copy.credits}</span>
-              <span className="font-medium">{credits ?? "-"}</span>
+            {promptHint ? (
+              <p className="text-muted-foreground text-xs leading-5">{promptHint}</p>
+            ) : null}
+            <div
+              className={
+                compactTryout
+                  ? "overflow-hidden rounded-xl border border-input bg-background/70"
+                  : "contents"
+              }
+            >
+              <textarea
+                className={
+                  compactTryout
+                    ? "min-h-32 w-full resize-y border-0 bg-transparent p-3 text-sm leading-6 outline-none md:text-sm"
+                    : "min-h-72 w-full resize-y rounded-xl border border-input bg-background/70 p-5 text-sm leading-7 md:text-base"
+                }
+                id={`${page.slug}-prompt`}
+                onChange={(event) => setPrompt(event.currentTarget.value)}
+                ref={promptTextareaRef}
+                value={prompt}
+              />
+              {compactTryout ? (
+                <div className="flex flex-wrap items-center gap-2 border-input border-t px-2 py-1.5">
+                  {controls}
+                  {aspectAndCredits}
+                </div>
+              ) : null}
             </div>
+            {compactTryout ? null : aspectAndCredits}
+            {unresolvedVariables.length > 0 ? (
+              <p className="text-muted-foreground text-xs leading-5">
+                {runnerCopy.fillVariablesToGenerate}: {unresolvedVariables.join(", ")}
+              </p>
+            ) : null}
           </div>
-          {unresolvedVariables.length > 0 ? (
-            <p className="text-muted-foreground text-xs leading-5">
-              {runnerCopy.fillVariablesToGenerate}: {unresolvedVariables.join(", ")}
-            </p>
+
+          {compactTryout ? (
+            <MarketingToolResultPanel
+              compact
+              copy={runnerCopy}
+              error={error}
+              hasActiveTask={active}
+              isContinuing={isContinuing}
+              modelHref={getLocalizedPath(page.route, locale)}
+              onContinue={() => void handleContinue()}
+              pageTitle={page.title}
+              primaryResult={primaryResult}
+              resultAspectRatio={toCssAspectRatio(getTaskAspectRatio(task) ?? aspectRatio)}
+              status={status}
+              task={task}
+            />
           ) : null}
         </div>
 
-        <div
-          className={hidePromptExamples ? "grid gap-4" : "grid gap-4 lg:grid-cols-[0.9fr_1.1fr]"}
-        >
-          {hidePromptExamples ? null : (
+        {compactTryout ? null : (
+          <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
             <div className="grid content-start gap-3 border-border/75 border-t pt-5 lg:border-t-0 lg:pt-0">
               <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.16em]">
                 {copy.examples}
@@ -590,22 +654,22 @@ export function ModelGenerator({
                 prompt={selectedPrompt}
               />
             </div>
-          )}
 
-          <MarketingToolResultPanel
-            copy={runnerCopy}
-            error={error}
-            hasActiveTask={active}
-            isContinuing={isContinuing}
-            modelHref={getLocalizedPath(page.route, locale)}
-            onContinue={() => void handleContinue()}
-            pageTitle={page.title}
-            primaryResult={primaryResult}
-            resultAspectRatio={toCssAspectRatio(getTaskAspectRatio(task) ?? aspectRatio)}
-            status={status}
-            task={task}
-          />
-        </div>
+            <MarketingToolResultPanel
+              copy={runnerCopy}
+              error={error}
+              hasActiveTask={active}
+              isContinuing={isContinuing}
+              modelHref={getLocalizedPath(page.route, locale)}
+              onContinue={() => void handleContinue()}
+              pageTitle={page.title}
+              primaryResult={primaryResult}
+              resultAspectRatio={toCssAspectRatio(getTaskAspectRatio(task) ?? aspectRatio)}
+              status={status}
+              task={task}
+            />
+          </div>
+        )}
       </div>
       <MarketingAuthModal
         copy={componentCopy[locale].marketingToolRunner.auth}

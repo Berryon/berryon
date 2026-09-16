@@ -17,7 +17,7 @@ import type { modelGeneratorCopy } from "./marketing-model-generator-copy";
 type StyleTryoutCopy = (typeof modelGeneratorCopy)[MarketingLocale];
 
 /**
- * Drop-in marketing tryout: style chips + hover preview + subject prompt.
+ * Drop-in marketing tryout: compact style chip + hover preview popover + subject prompt.
  * Later model pages reuse this and only swap modelId / generate / styles / copy.
  */
 export function MarketingStyleTryout({
