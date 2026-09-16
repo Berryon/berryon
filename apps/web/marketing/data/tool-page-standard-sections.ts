@@ -4,6 +4,7 @@ import { localizedCyanotypeSections } from "./tool-page-cyanotype-sections";
 import { localizedEtchingSections } from "./tool-page-etching-sections";
 import { localizedLinocutSections } from "./tool-page-linocut-sections";
 import { localizedOperationSections } from "./tool-page-operation-locales";
+import { localizedSilkscreenSections } from "./tool-page-silkscreen-sections";
 import { localizedStippleSections } from "./tool-page-stipple-sections";
 import { localizedWoodcutSections } from "./tool-page-woodcut-sections";
 
@@ -685,5 +686,6 @@ export function getToolPageStandardSections(
   if (slug === "ai-woodcut-generator") return localizedWoodcutSections[locale];
   if (slug === "ai-etching-generator") return localizedEtchingSections[locale];
   if (slug === "ai-linocut-generator") return localizedLinocutSections[locale];
+  if (slug === "ai-silkscreen-generator") return localizedSilkscreenSections[locale];
   return enSections[slug] ?? defaultSections;
 }

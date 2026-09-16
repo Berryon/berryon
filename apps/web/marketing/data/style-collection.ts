@@ -275,4 +275,20 @@ export const styleCollection = [
       ko: ["리노컷 판화", "여우 초상을 크림색 종이 위 평평한 조각 잉크로."],
     },
   },
+  {
+    id: "silkscreen",
+    route: "/ai-silkscreen-generator",
+    beforeSrc: "/silkscreen/guitar-original.webp",
+    afterSrc: "/silkscreen/guitar-after.webp",
+    position: "50% 42%",
+    copy: {
+      en: [
+        "Silkscreen print",
+        "An electric guitar rebuilt as limited spot-color screens on cream paper.",
+      ],
+      "zh-CN": ["丝网印刷", "把电吉他，用有限专色网印印在米色纸上。"],
+      ja: ["シルクスクリーン", "エレキギターを、クリーム色の紙の限定スポットインクに。"],
+      ko: ["실크스크린 판화", "일렉트릭 기타를 크림색 종이 위 한정 스팟 잉크로."],
+    },
+  },
 ] as const;

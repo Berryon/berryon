@@ -119,6 +119,9 @@ export const canvas = {
       "ai-linocut-generator": "Linocut Print",
       "ai-linocut-generatorDescription":
         "Flat ink planes, clean carved edges, and limited color on cream paper evoke a classical linoleum block print.",
+      "ai-silkscreen-generator": "Silkscreen Print",
+      "ai-silkscreen-generatorDescription":
+        "Limited spot-color screens, bold graphic shapes, and optional slight misregistration on cream paper evoke a classical Warhol silkscreen.",
     },
     tools: {
       loadSkill: "Load skill",

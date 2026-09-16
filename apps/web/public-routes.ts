@@ -94,6 +94,11 @@ export const publicRouteEntries = [
     module: "pages/public/ai-linocut-generator.tsx",
   },
   {
+    id: "ai-silkscreen-generator",
+    path: "ai-silkscreen-generator",
+    module: "pages/public/ai-silkscreen-generator.tsx",
+  },
+  {
     id: "ai-vintage-poster-maker",
     path: "ai-vintage-poster-maker",
     module: "pages/public/ai-vintage-poster-maker.tsx",

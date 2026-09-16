@@ -8,6 +8,7 @@ const STIPPLE_PROMPT_SLUG = "photo-to-stipple";
 const WOODCUT_PROMPT_SLUG = "photo-to-woodcut";
 const ETCHING_PROMPT_SLUG = "photo-to-etching";
 const LINOCUT_PROMPT_SLUG = "photo-to-linocut";
+const SILKSCREEN_PROMPT_SLUG = "photo-to-silkscreen";
 const ANIME_PROMPT_SLUG = "photo-to-anime-redraw";
 const WESTERN_COMIC_PROMPT_SLUG = "photo-to-western-comic";
 const CLAYMATION_PROMPT_SLUG = "photo-to-claymation";
@@ -41,6 +42,9 @@ const etchingPrompt =
 
 const linocutPrompt =
   "Transform the uploaded photo into a classical linoleum block print / linocut on cream uncoated paper. Preserve the main subject, recognizable arrangement, and important identity details. Rebuild the image as flat ink planes with clean carved edges and a graphic poster feel. Use a limited 1-2 color palette of near-black ink on cream paper, or black plus one restrained spot color. Keep contours readable as linoleum relief, not as woodcut wood grain and gouge marks, not as intaglio etching fine needle lines, stipple or pointillist dots, Prussian-blue cyanotype photograms, fluorescent risograph spot inks and misregistration, mid-century vintage-poster offset color, industrial rubber molds, clumsy scribble, cut-paper collage, claymation, glossy 3D rendering, serum or botanical bottle products, fake brand marks, invented text walls, or generic AI illustration.";
+
+const silkscreenPrompt =
+  "Transform the uploaded photo into a classical silkscreen / screen-print aesthetic print on cream or poster paper. Preserve the main subject, recognizable arrangement, and important identity details. Rebuild as limited spot-color flat ink screens (2-4 colors), bold graphic shapes, posterized tones, slight optional misregistration between color layers, and matte ink. Keep readable as Warhol / pop silkscreen, not as linocut carved planes, woodcut gouge and wood grain, intaglio etching needle lines, stipple or pointillist dots, Prussian-blue cyanotype photograms, fluorescent risograph spot inks and heavy misregistration, mid-century vintage-poster offset color, industrial garment color separations / film positives / mesh LPI / underbase, clumsy scribble, cut-paper collage, claymation, glossy 3D rendering, serum or botanical bottle products, fake brand marks, invented text walls, or generic AI illustration.";
 
 const animePrompt =
   "Transform the uploaded photo into a polished contemporary anime illustration. Preserve the same person's recognizable identity, age, pose, expression, clothing, camera angle, composition, and environment. Use confident clean linework, nuanced cel shading, cinematic color, restrained background painting, and believable mature proportions. Make the result feel like a finished animated film frame. Do not use chibi or kawaii proportions, Western comic halftone, glossy 3D rendering, invented text, logos, watermarks, borders, or extra objects.";
@@ -132,6 +136,12 @@ const internalToolPrompts = {
     model: "gpt-image-2.5-flare",
     prompt: linocutPrompt,
     promptSlug: LINOCUT_PROMPT_SLUG,
+  },
+  "ai-silkscreen-generator": {
+    aspectRatio: "4:5",
+    model: "gpt-image-2.5-flare",
+    prompt: silkscreenPrompt,
+    promptSlug: SILKSCREEN_PROMPT_SLUG,
   },
   "photo-to-anime": {
     aspectRatio: "4:5",

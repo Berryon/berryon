@@ -198,6 +198,37 @@ describe("internal marketing tool prompts", () => {
     ).toContain("serum or botanical bottle products");
   });
 
+  it("keeps the silkscreen direction server-owned", () => {
+    expect(
+      buildInternalMarketingToolPrompt({
+        promptSlug: "photo-to-silkscreen",
+        toolSlug: "ai-silkscreen-generator",
+      }),
+    ).toMatchObject({
+      aspectRatio: "4:5",
+      model: "gpt-image-2.5-flare",
+      promptSlug: "photo-to-silkscreen",
+    });
+    expect(
+      buildInternalMarketingToolPrompt({
+        promptSlug: "unknown",
+        toolSlug: "ai-silkscreen-generator",
+      }),
+    ).toBeNull();
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "ai-silkscreen-generator" })?.prompt,
+    ).toContain("silkscreen / screen-print");
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "ai-silkscreen-generator" })?.prompt,
+    ).toContain("linocut carved planes");
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "ai-silkscreen-generator" })?.prompt,
+    ).toContain("industrial garment color separations");
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "ai-silkscreen-generator" })?.prompt,
+    ).toContain("serum or botanical bottle products");
+  });
+
   it("keeps each cartoon style fixed and server-owned", () => {
     for (const [toolSlug, promptSlug] of [
       ["photo-to-anime", "photo-to-anime-redraw"],

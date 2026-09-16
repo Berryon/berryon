@@ -113,6 +113,9 @@ export const canvas = {
       "ai-linocut-generator": "橡胶版画",
       "ai-linocut-generatorDescription":
         "平涂墨面、干净刻边与有限套色落在米色纸上，呈现古典油毡 / 橡胶凸版版画质感。",
+      "ai-silkscreen-generator": "丝网印刷",
+      "ai-silkscreen-generatorDescription":
+        "有限专色网印、大胆图形与可选的轻微套色错位落在米色纸上，呈现古典波普丝网版画质感。",
     },
     tools: {
       loadSkill: "加载技能",

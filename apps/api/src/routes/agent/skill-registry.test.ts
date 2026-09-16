@@ -10,7 +10,7 @@ import {
 
 describe("native skill registry", () => {
   it("registers official effects with readable instructions and references", async () => {
-    expect(productSkillRegistry.map((skill) => skill.id)).toHaveLength(15);
+    expect(productSkillRegistry.map((skill) => skill.id)).toHaveLength(16);
     const agent = new Agent({
       id: "skill-contract-test",
       name: "Skill Contract Test",

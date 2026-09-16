@@ -4,6 +4,7 @@ import { cyanotypeExampleSection } from "./tool-page-cyanotype-examples";
 import { etchingExampleSection } from "./tool-page-etching-examples";
 import { linocutExampleSection } from "./tool-page-linocut-examples";
 import { risographExampleSection } from "./tool-page-risograph-examples";
+import { silkscreenExampleSection } from "./tool-page-silkscreen-examples";
 import { stippleExampleSection } from "./tool-page-stipple-examples";
 import { woodcutExampleSection } from "./tool-page-woodcut-examples";
 
@@ -420,6 +421,7 @@ const sections: Record<string, RawExampleSection> = {
   "ai-woodcut-generator": woodcutExampleSection,
   "ai-etching-generator": etchingExampleSection,
   "ai-linocut-generator": linocutExampleSection,
+  "ai-silkscreen-generator": silkscreenExampleSection,
   "cut-paper-collage-maker": {
     eyebrow: { en: "CUT PAPER COLLAGE EXAMPLES", "zh-CN": "极简解构拼贴示例" },
     title: {

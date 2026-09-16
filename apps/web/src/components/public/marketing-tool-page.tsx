@@ -47,6 +47,7 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
     page.slug === "ai-woodcut-generator" ||
     page.slug === "ai-etching-generator" ||
     page.slug === "ai-linocut-generator" ||
+    page.slug === "ai-silkscreen-generator" ||
     page.slug === "cut-paper-collage-maker";
   const usesUploadInstructions =
     page.slug === "ai-character-sheet-generator" || internalPrompts.length > 0;
@@ -160,6 +161,7 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
     "ai-woodcut-generator": "woodcut-hero",
     "ai-etching-generator": "etching-hero",
     "ai-linocut-generator": "linocut-hero",
+    "ai-silkscreen-generator": "silkscreen-hero",
   };
   if (printHeroTestId[page.slug]) {
     const section = getToolPageExampleSection(page.slug, locale);

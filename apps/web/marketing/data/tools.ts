@@ -17,6 +17,7 @@ export const inlineMarketingToolSlugs = [
   "ai-woodcut-generator",
   "ai-etching-generator",
   "ai-linocut-generator",
+  "ai-silkscreen-generator",
   "cut-paper-collage-maker",
 ] as const;
 
@@ -558,6 +559,56 @@ const rawToolPages = [
       description:
         "Upload a photo and generate a linocut / block print with flat ink planes and carved edges. An AI linocut generator for photo to linocut, distinct from woodcut, etching, stipple, cyanotype, risograph, and vintage posters.",
       canonicalPath: "/ai-linocut-generator",
+    },
+  },
+  {
+    slug: "ai-silkscreen-generator",
+    route: "/ai-silkscreen-generator",
+    title: "AI Silkscreen Generator",
+    description:
+      "Upload a photo and turn it into a classical silkscreen / screen-print with 2–4 flat spot-color inks, bold graphic shapes, and optional slight misregistration on cream or poster paper.",
+    heroMode: "reference-redraw",
+    primaryKeyword: "ai silkscreen generator",
+    requiresReferenceImage: true,
+    relatedTools: [
+      "ai-linocut-generator",
+      "ai-woodcut-generator",
+      "ai-etching-generator",
+      "ai-risograph-generator",
+    ],
+    promptPresetIds: ["photo-to-silkscreen"],
+    faqs: [
+      {
+        question: "How does the AI silkscreen generator work?",
+        answer:
+          "Upload a photo and generate one silkscreen / screen print before continuing in Berryon. The spot-color screen direction is applied automatically.",
+      },
+      {
+        question: "How is a silkscreen different from linocut, woodcut, etching, or risograph?",
+        answer:
+          "A linocut is linoleum relief: flatter 1–2 color ink planes and clean carved edges. A woodcut is relief with bold gouge lines and wood grain. An etching is intaglio: fine needle / bitten copper-plate lines and plate tone. A risograph uses fluorescent soy spot inks and heavy misregistration. A silkscreen generator is classical screen print / Warhol pop printmaking: 2–4 limited matte spot-color screens, bold graphic shapes, posterized tones, and only slight optional misregistration on cream or poster paper. Photo to silkscreen / screen print generator here means printmaking aesthetic, not industrial garment color-separation, film positives, mesh LPI, or underbase.",
+      },
+      {
+        question: "What photos work best for a photo to silkscreen conversion?",
+        answer:
+          "Use a clear photo with one strong subject and readable edges. Electric guitars, instant cameras, vinyl records, yellow taxis, chili peppers, and boomboxes usually translate well.",
+      },
+      {
+        question: "Will the print keep the original subject?",
+        answer:
+          "The prompt asks the model to preserve the main subject and recognizable arrangement, but posterized screens and limited color can change photographic detail.",
+      },
+      {
+        question: "Do I need to write a silkscreen prompt?",
+        answer:
+          "No. Berryon applies the silkscreen / screen-print direction automatically. Use only photos you own or have permission to edit.",
+      },
+    ],
+    seo: {
+      title: "AI Silkscreen Generator – Photo to Screen Print | Berryon",
+      description:
+        "Upload a photo and generate a silkscreen / screen print with limited spot-color inks. An AI silkscreen generator for photo to silkscreen, distinct from linocut, woodcut, etching, and risograph.",
+      canonicalPath: "/ai-silkscreen-generator",
     },
   },
   {

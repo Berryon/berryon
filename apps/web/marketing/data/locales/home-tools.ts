@@ -104,6 +104,11 @@ export const homeToolsCopy = {
         href: "/ai-linocut-generator",
         body: "Cut a photo into flat linoleum ink on cream paper.",
       },
+      {
+        label: "AI Silkscreen Generator",
+        href: "/ai-silkscreen-generator",
+        body: "Print a photo in limited spot-color screens on cream paper.",
+      },
     ]),
   },
   "zh-CN": {
@@ -180,6 +185,11 @@ export const homeToolsCopy = {
         label: "AI 橡胶版画生成器",
         href: "/ai-linocut-generator",
         body: "把照片刻成米色纸上的平涂油毡凸版。",
+      },
+      {
+        label: "AI 丝网印刷生成器",
+        href: "/ai-silkscreen-generator",
+        body: "把照片印成米色纸上的有限专色丝网版画。",
       },
     ]),
   },
@@ -258,6 +268,11 @@ export const homeToolsCopy = {
         href: "/ai-linocut-generator",
         body: "写真をクリーム色の紙の平たいリノインクに。",
       },
+      {
+        label: "AI シルクスクリーンジェネレーター",
+        href: "/ai-silkscreen-generator",
+        body: "写真をクリーム色の紙の限定スポットインクに。",
+      },
     ]),
   },
   ko: {
@@ -334,6 +349,11 @@ export const homeToolsCopy = {
         label: "AI 리노컷 생성기",
         href: "/ai-linocut-generator",
         body: "사진을 크림색 종이 위 평평한 리노 잉크로.",
+      },
+      {
+        label: "AI 실크스크린 생성기",
+        href: "/ai-silkscreen-generator",
+        body: "사진을 크림색 종이 위 한정 스팟 잉크 스크린으로.",
       },
     ]),
   },

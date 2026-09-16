@@ -152,9 +152,11 @@ test("homepage supporting tools keep the same hrefs and include woodcut", () => 
   assert.ok(hrefs.includes("/ai-woodcut-generator"));
   assert.ok(hrefs.includes("/ai-etching-generator"));
   assert.ok(hrefs.includes("/ai-linocut-generator"));
+  assert.ok(hrefs.includes("/ai-silkscreen-generator"));
   assert.ok(hrefs.indexOf("/ai-woodcut-generator") > hrefs.indexOf("/photo-to-oil-painting"));
   assert.ok(hrefs.indexOf("/ai-etching-generator") > hrefs.indexOf("/ai-woodcut-generator"));
   assert.ok(hrefs.indexOf("/ai-linocut-generator") > hrefs.indexOf("/ai-etching-generator"));
+  assert.ok(hrefs.indexOf("/ai-silkscreen-generator") > hrefs.indexOf("/ai-linocut-generator"));
   for (const locale of MARKETING_LOCALES) {
     assert.deepEqual(
       homeToolsCopy[locale].supportingTools.map((tool) => tool.href),
