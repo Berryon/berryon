@@ -30,7 +30,7 @@ type GalleryItem = {
 };
 
 export type GptImage2EditorialCopy = {
-  heroCaption: "Titanium field watch packshot and harbor-dawn still — both GPT Image 2 runs.",
+  heroCaption: string;
   nav: readonly [string, string, string];
   evidenceEyebrow: string;
   evidenceTitle: string;
@@ -141,8 +141,7 @@ export const gptImage2PilotPromptCopy = {
 
 export const gptImage2EditorialCopy = {
   en: {
-  heroCaption: "钛金属野战表商品图与港湾黎明海报，都是 GPT Image 2 的实测。",
-      "A cherry-lacquer sneaker packshot and a foggy overpass poster — both GPT Image 2.",
+    heroCaption: "Titanium field watch packshot and harbor-dawn still — both GPT Image 2 runs.",
     nav: ["Products", "Schematics", "Posters"],
     evidenceEyebrow: "GALLERY",
     evidenceTitle: "Four jobs you can judge.",
@@ -150,7 +149,7 @@ export const gptImage2EditorialCopy = {
       "Commercial stills, a museum exploded-view, and a cinematic poster. Not one bottle restaged five times.",
     evidenceFootnote:
       "Each still is a production brief for GPT Image 2 — not a success-rate claim.",
-        items: {
+    items: {
       packshot: {
         title: "Titanium field watch",
         body: "Brushed case, cream dial, wet basalt — a commercial packshot you can actually critique.",
@@ -266,13 +265,13 @@ export const gptImage2EditorialCopy = {
     relatedGpt25: "See GPT Image 2.5 examples",
   },
   "zh-CN": {
-  heroCaption: "チタンウォッチの商品写真と港の夜明け——どちらも GPT Image 2 の実生成。",
+    heroCaption: "钛金属野战表商品图与港湾黎明海报，都是 GPT Image 2 的实测。",
     nav: ["商品", "结构图", "海报"],
     evidenceEyebrow: "画廊",
     evidenceTitle: "四张可以直接判断的图。",
     evidenceBody: "商业静物、博物馆爆炸图、电影感海报。不是同一只瓶子换五个角度。",
     evidenceFootnote: "每张图都是给 GPT Image 2 的制作 brief，不代表成功率。",
-        items: {
+    items: {
       packshot: {
         title: "钛金属野战表",
         body: "拉丝表壳、奶油表盘、湿玄武岩——一张可以直接挑刺的商业静物。",
@@ -385,7 +384,7 @@ export const gptImage2EditorialCopy = {
     relatedGpt25: "查看 GPT Image 2.5 示例",
   },
   ja: {
-    heroCaption: "チェリーラッカーのスニーカー商品写真と霧の高架下ポスター。どちらも GPT Image 2。",
+    heroCaption: "チタンウォッチの商品写真と港の夜明け——どちらも GPT Image 2 の実生成。",
     nav: ["商品", "分解図", "ポスター"],
     evidenceEyebrow: "ギャラリー",
     evidenceTitle: "判断できる4つの仕事。",
@@ -393,7 +392,7 @@ export const gptImage2EditorialCopy = {
       "商業静物、博物館の分解図、映画的ポスター。同じボトルを角度違いで並べていません。",
     evidenceFootnote:
       "各スチールは GPT Image 2 向けの制作 brief です。成功率の主張ではありません。",
-        items: {
+    items: {
       packshot: {
         title: "チタン製フィールドウォッチ",
         body: "ブラシ仕上げのケース、クリーム文字盤、濡れた玄武岩。批評できる商品写真。",
