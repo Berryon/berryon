@@ -87,8 +87,12 @@ test("operation and prompt modes keep FAQ, breadcrumb, and HowTo without invente
   );
   assert.equal(operation[2]?.name, page.title);
   assert.equal(operation[2]?.url, "https://berryon.art/ai-background-remover");
-  assert.ok(Array.isArray(operation[3]?.step));
-  assert.equal((operation[3]?.step as unknown[]).length, 3);
+  const howTo = operation[3];
+  assert.ok(howTo);
+  if (!Array.isArray(howTo.step)) {
+    throw new Error("operation HowTo is missing steps");
+  }
+  assert.equal(howTo.step.length, 3);
 
   assert.equal(prompt[0]?.["@type"], "FAQPage");
   assert.equal(prompt[1]?.["@type"], "BreadcrumbList");
