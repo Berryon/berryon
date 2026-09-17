@@ -33,6 +33,70 @@ const en = {
   promptPlaceholder:
     "Describe who is in the scene, the sequence of actions, the camera, and the sound…",
   seconds: "s",
+  evidenceTitle: "Two production briefs, one 2.5 take each",
+  evidenceLabel: "EVIDENCE",
+  workflowLabel: "WORKFLOW",
+  sampleLabel: "One independent 2.5 sample",
+  evidenceBody:
+    "These are independent Seedance 2.5 outputs. Each card represents one generated sample; the prompts are shown in full so the result can be judged against the brief.",
+  evidence: [
+    {
+      title: "Volleyball rally",
+      audio: "Gym ambience, shoe squeaks and ball impacts",
+      note: "Observed: the single rally, camera tracking and native gym sound remain legible through the take.",
+    },
+    {
+      title: "Pottery studio",
+      audio: "Wheel motor, water and room ambience",
+      note: "Observed: the continuous hand-to-face action, bowl continuity and room sound make this a useful single-take check.",
+    },
+  ],
+  workflowTitle: "From brief to usable take",
+  workflowSteps: [
+    ["1. Structure the brief", "Name the subject, ordered actions, camera movement and sound."],
+    [
+      "2. Set the delivery",
+      "Choose duration and aspect ratio in the generator; the current model settings and credit cost are shown there.",
+    ],
+    [
+      "3. Review the take",
+      "Check continuity, timing and audio before opening or downloading the result.",
+    ],
+  ],
+  productionTitle: "A prompt structure for production work",
+  productionBody:
+    "Use: subject and setting → timeline with observable actions → camera and continuity constraints → lighting and sound → exclusions. Keep one shot focused on a small number of causally linked actions.",
+  limitsTitle: "Know the limits",
+  limits: [
+    "Complex choreography can still drift between beats.",
+    "Small text, faces and fine object geometry need review at the requested output size.",
+    "A detailed prompt guides the take; it does not guarantee exact timing or continuity.",
+    "Native sound should be reviewed alongside the picture before delivery.",
+  ],
+  faqTitle: "Seedance 2.5 FAQ",
+  faqs: [
+    [
+      "What does one generation produce?",
+      "The generator submits one Seedance 2.5 video per request. Current duration, resolution, audio behavior and credits are controlled by the generator and model registry.",
+    ],
+    [
+      "Can I use these examples as production references?",
+      "Yes. They are independent 2.5 samples with their full briefs and observed behavior shown for evaluation. Always review the generated take before delivery.",
+    ],
+    [
+      "How is 2.5 different from 2.0?",
+      "Use our same-prompt comparison to inspect the two model versions side by side. The comparison page keeps the 2.0 and 2.5 outputs explicitly labeled.",
+    ],
+    [
+      "Does Seedance 2.5 include sound?",
+      "The page is configured for the model's native sound capability. Review the final audio because results depend on the prompt and generated take.",
+    ],
+  ],
+  relatedTitle: "Related video models",
+  related: [
+    ["Seedance 2.0 comparison", "/seedance-2-5-vs-2-0"],
+    ["All video models", "/models/video"],
+  ],
 };
 const zh: typeof en = {
   title: "Seedance 2.5 视频生成器 | Berryon",
@@ -65,6 +129,67 @@ const zh: typeof en = {
   retry: "重新确认提交",
   promptPlaceholder: "描述人物、动作先后、镜头移动和声音。越明确，越容易判断模型有没有做到。",
   seconds: "秒",
+  evidenceTitle: "两份生产需求，各一条 2.5 样例",
+  evidenceLabel: "实测证据",
+  workflowLabel: "工作流",
+  sampleLabel: "独立的 2.5 样例",
+  evidenceBody:
+    "下面是独立生成的 Seedance 2.5 输出。每张卡只对应一次样例，并展示完整提示词，方便按需求检查结果。",
+  evidence: [
+    {
+      title: "排球回合",
+      audio: "场馆环境声、鞋底摩擦和击球声",
+      note: "观察：单次回合、横向跟拍和场馆原生声音在整段中都比较容易核对。",
+    },
+    {
+      title: "陶艺工作室",
+      audio: "拉坯机、水声和室内环境声",
+      note: "观察：连续的手部到面部动作、碗的连续性和室内声音适合做单镜头检查。",
+    },
+  ],
+  workflowTitle: "从需求到可用镜头",
+  workflowSteps: [
+    ["1. 组织需求", "写清主体、动作顺序、镜头移动和声音。"],
+    [
+      "2. 设置交付参数",
+      "在生成器中选择时长和画幅；当前模型参数与积分以生成器和模型 registry 为准。",
+    ],
+    ["3. 检查样例", "打开或下载结果，核对连续性、节奏和声音。"],
+  ],
+  productionTitle: "生产级提示词结构",
+  productionBody:
+    "按这个顺序写：主体与场景 → 带时间点的可观察动作 → 镜头与连续性约束 → 光线与声音 → 排除项。一个镜头聚焦少量有因果关系的动作。",
+  limitsTitle: "使用限制",
+  limits: [
+    "复杂编舞仍可能在动作节点之间漂移。",
+    "小字、面部和细小物体几何需要按最终尺寸复核。",
+    "详细提示词可以引导镜头，但不能保证精确时序或连续性。",
+    "原生声音应与画面一起检查后再交付。",
+  ],
+  faqTitle: "Seedance 2.5 常见问题",
+  faqs: [
+    [
+      "一次生成会得到什么？",
+      "每次请求生成一条 Seedance 2.5 视频。当前时长、分辨率、声音行为和积分由生成器与模型 registry 控制。",
+    ],
+    [
+      "这些样例能作为生产参考吗？",
+      "可以。页面展示了独立的 2.5 样例、完整需求和观察结果，但正式交付前仍需检查生成结果。",
+    ],
+    [
+      "2.5 和 2.0 有什么区别？",
+      "可以打开同提示词对照页并排检查两个版本；页面会明确标注 2.0 与 2.5 输出。",
+    ],
+    [
+      "Seedance 2.5 支持声音吗？",
+      "本页按模型的原生声音能力配置。最终声音仍取决于提示词与生成结果，需要复核。",
+    ],
+  ],
+  relatedTitle: "相关视频模型",
+  related: [
+    ["Seedance 2.0 对照", "/seedance-2-5-vs-2-0"],
+    ["全部视频模型", "/models/video"],
+  ],
 };
 export const seedance25PageLocales = ["en", "zh-CN"] as const satisfies readonly MarketingLocale[];
 export function getSeedance25Copy(locale: MarketingLocale) {

@@ -1,8 +1,10 @@
 import type { ModelProfile } from "./types";
+import { videoSectionCopy } from "./video-sections";
 
 export const videoProfiles: ModelProfile[] = [
   {
     slug: "veo-3-1",
+    relatedSlugs: ["kling-3-0", "seedance-1-5-pro", "happy-horse"],
     name: "Veo 3.1",
     modelIds: ["veo-3.1-generate-preview", "veo-3.1-fast-generate-preview"],
     sources: [
@@ -19,6 +21,7 @@ export const videoProfiles: ModelProfile[] = [
     ],
     copy: {
       en: {
+        ...videoSectionCopy["veo-3-1"].en,
         headline: "Give a scene its movement—and its sound.",
         summary:
           "Veo 3.1 brings camera direction, ambient sound and dialogue into short generated scenes. Berryon offers both Veo and Veo Fast.",
@@ -40,6 +43,7 @@ export const videoProfiles: ModelProfile[] = [
           "Choose 4, 6 or 8 seconds in landscape or portrait. Keep complex actions clear and review the motion for consistency. Extending an existing scene is not available in this workflow.",
       },
       "zh-CN": {
+        ...videoSectionCopy["veo-3-1"]["zh-CN"],
         headline: "让画面动起来，也让声音进入场景。",
         summary: "Veo 3.1 将运镜、环境声和对白融入短视频。Berryon 提供 Veo 与 Veo Fast 两个版本。",
         capabilities: [
@@ -57,6 +61,7 @@ export const videoProfiles: ModelProfile[] = [
           "可选择 4、6、8 秒，以及横屏、竖屏。复杂动作请描述清楚，并检查运动是否连贯。此流程暂不支持延长已有场景。",
       },
       ja: {
+        ...videoSectionCopy["veo-3-1"].ja,
         headline: "シーンに動きと音を。",
         summary:
           "Veo 3.1 はカメラワーク、環境音、会話を短い動画にまとめます。Berryon では Veo と Veo Fast を選べます。",
@@ -78,6 +83,7 @@ export const videoProfiles: ModelProfile[] = [
           "4・6・8 秒と、横長・縦長を選べます。複雑な動きは明確に指示し、動作のつながりを確認してください。この制作フローでは既存シーンの延長はできません。",
       },
       ko: {
+        ...videoSectionCopy["veo-3-1"].ko,
         headline: "장면에 움직임과 소리를 더하세요.",
         summary:
           "Veo 3.1은 카메라 움직임, 환경음, 대사를 짧은 영상으로 만듭니다. Berryon에서 Veo와 Veo Fast를 선택할 수 있습니다.",
@@ -102,6 +108,7 @@ export const videoProfiles: ModelProfile[] = [
   },
   {
     slug: "kling-3-0",
+    relatedSlugs: ["veo-3-1", "seedance-1-5-pro", "happy-horse"],
     name: "Kling 3.0 Pro",
     modelIds: ["kling-v3-pro"],
     sources: [
@@ -116,6 +123,7 @@ export const videoProfiles: ModelProfile[] = [
     ],
     copy: {
       en: {
+        ...videoSectionCopy["kling-3-0"].en,
         headline: "Make room for a story to unfold.",
         summary:
           "Kling 3.0 Pro turns prompts and images into scenes up to 15 seconds long. Explore character performance, camera movement and product detail.",
@@ -137,6 +145,7 @@ export const videoProfiles: ModelProfile[] = [
           "Berryon offers landscape, portrait and square video. Direct the scene with your prompt and reference image; custom storyboards, element libraries and voice binding are not available here. Check generated text and character details.",
       },
       "zh-CN": {
+        ...videoSectionCopy["kling-3-0"]["zh-CN"],
         headline: "给一个故事留出展开的时间。",
         summary:
           "Kling 3.0 Pro 将文字和图片变成最长 15 秒的场景，适合探索人物表演、镜头运动与产品细节。",
@@ -152,6 +161,7 @@ export const videoProfiles: ModelProfile[] = [
           "Berryon 支持横屏、竖屏与方形。用提示词和参考图说明场景；暂不提供自定义分镜、主体库和音色绑定。完成后检查文字与人物细节。",
       },
       ja: {
+        ...videoSectionCopy["kling-3-0"].ja,
         headline: "物語が展開する時間を。",
         summary:
           "Kling 3.0 Pro は文章や画像から最長 15 秒のシーンを生成。人物の演技、カメラの動き、商品の細部を表現できます。",
@@ -173,6 +183,7 @@ export const videoProfiles: ModelProfile[] = [
           "Berryon は横長・縦長・正方形に対応します。プロンプトと参考画像でシーンを指定してください。カスタム絵コンテ、被写体ライブラリ、声の紐付けは使えません。生成した文字と人物の細部を確認しましょう。",
       },
       ko: {
+        ...videoSectionCopy["kling-3-0"].ko,
         headline: "이야기가 펼쳐질 시간을 주세요.",
         summary:
           "Kling 3.0 Pro는 텍스트와 이미지로 최대 15초의 장면을 만듭니다. 인물 연기, 카메라 움직임, 제품 디테일을 표현해 보세요.",
@@ -197,6 +208,7 @@ export const videoProfiles: ModelProfile[] = [
   },
   {
     slug: "seedance-1-5-pro",
+    relatedSlugs: ["veo-3-1", "kling-3-0", "happy-horse"],
     name: "Seedance 1.5 Pro",
     modelIds: ["seedance-v1.5-pro"],
     sources: [
@@ -212,6 +224,7 @@ export const videoProfiles: ModelProfile[] = [
     ],
     copy: {
       en: {
+        ...videoSectionCopy["seedance-1-5-pro"].en,
         headline: "Let the voice carry the scene.",
         summary:
           "Seedance 1.5 Pro creates sound and video together, with an emphasis on spoken performance, camera direction and emotional continuity.",
@@ -233,6 +246,7 @@ export const videoProfiles: ModelProfile[] = [
           "Choose 4–12 seconds in landscape, portrait or square. Describe dialogue and sound in the prompt. Audio and video clips cannot be used as references for this model in Berryon.",
       },
       "zh-CN": {
+        ...videoSectionCopy["seedance-1-5-pro"]["zh-CN"],
         headline: "让声音带着故事往前走。",
         summary: "Seedance 1.5 Pro 同时生成声音与画面，重点表现对白、运镜与情绪的延续。",
         capabilities: [
@@ -250,6 +264,7 @@ export const videoProfiles: ModelProfile[] = [
           "可选择 4–12 秒，以及横屏、竖屏、方形。请在提示词中描述对白与声音；Berryon 中的此模型暂不支持上传音频或视频作为参考。",
       },
       ja: {
+        ...videoSectionCopy["seedance-1-5-pro"].ja,
         headline: "声で物語を前へ。",
         summary:
           "Seedance 1.5 Pro は音と映像を同時に生成し、会話、カメラワーク、感情のつながりを表現します。",
@@ -271,6 +286,7 @@ export const videoProfiles: ModelProfile[] = [
           "4〜12 秒と、横長・縦長・正方形を選べます。会話や音はプロンプトで指定してください。Berryon のこのモデルでは、音声や動画を参考素材として使えません。",
       },
       ko: {
+        ...videoSectionCopy["seedance-1-5-pro"].ko,
         headline: "목소리로 이야기를 이어 가세요.",
         summary:
           "Seedance 1.5 Pro는 소리와 영상을 함께 생성하며 대사, 카메라 움직임, 감정의 흐름을 표현합니다.",
@@ -295,6 +311,7 @@ export const videoProfiles: ModelProfile[] = [
   },
   {
     slug: "happy-horse",
+    relatedSlugs: ["veo-3-1", "kling-3-0", "seedance-1-5-pro"],
     name: "HappyHorse 1.0",
     modelIds: ["happy-horse"],
     sources: [
@@ -314,6 +331,7 @@ export const videoProfiles: ModelProfile[] = [
     ],
     copy: {
       en: {
+        ...videoSectionCopy["happy-horse"].en,
         headline: "Create a scene. Then reshape it.",
         summary:
           "Alibaba's HappyHorse 1.0 supports video generation and prompt-led editing. Start with an idea, reference images or an existing clip.",
@@ -335,6 +353,7 @@ export const videoProfiles: ModelProfile[] = [
           "Berryon offers HappyHorse 1.0, with 3–15 second generation in 720p or 1080p. For video editing, check the upload limits shown in the editor; they differ from generation. Review the finished clip for unwanted changes.",
       },
       "zh-CN": {
+        ...videoSectionCopy["happy-horse"]["zh-CN"],
         headline: "生成一个场景，再重新塑造它。",
         summary:
           "阿里巴巴的 HappyHorse 1.0 支持视频生成和文字指令编辑，可以从想法、参考图或已有视频开始。",
@@ -347,6 +366,7 @@ export const videoProfiles: ModelProfile[] = [
           "Berryon 提供 HappyHorse 1.0，支持 3–15 秒生成和 720p／1080p。编辑已有视频时，请查看编辑器中的上传限制，它与生视频的限制不同。完成后检查是否出现不希望的改动。",
       },
       ja: {
+        ...videoSectionCopy["happy-horse"].ja,
         headline: "シーンを作り、さらに作り変える。",
         summary:
           "Alibaba の HappyHorse 1.0 は動画生成とテキストによる編集に対応。アイデア、参考画像、既存の動画から始められます。",
@@ -368,6 +388,7 @@ export const videoProfiles: ModelProfile[] = [
           "Berryon では HappyHorse 1.0 で 3〜15 秒、720p・1080p の動画を生成できます。既存の動画を編集するときは、生成とは異なるため、編集画面のアップロード制限を確認してください。完成後は意図しない変更がないか見直しましょう。",
       },
       ko: {
+        ...videoSectionCopy["happy-horse"].ko,
         headline: "장면을 만들고, 다시 바꿔 보세요.",
         summary:
           "Alibaba의 HappyHorse 1.0은 영상 생성과 텍스트 지시 편집을 지원합니다. 아이디어, 참고 이미지, 기존 영상에서 시작하세요.",

@@ -4228,5 +4228,99 @@
     "contentType": "image/webp",
     "width": 1600,
     "height": 1600
+  },
+  "/model-profiles/kling-3-0-pro-kite-new-poster.png": {
+    "url": "https://img.berryon.art/marketing/seo/3f011cd52dce1576/model-profiles/kling-3-0-pro-kite-new-poster.png",
+    "sha256": "3f011cd52dce15769fe28df234f8e24b4187436d07963829e0054e1d7e4e6df6",
+    "bytes": 499086,
+    "contentType": "image/png",
+    "width": 960,
+    "height": 540
+  },
+  "/model-profiles/kling-3-0-pro-kite-new.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/7fa5d404262f0646/model-profiles/kling-3-0-pro-kite-new.mp4",
+    "sha256": "7fa5d404262f064674fb50badb15e1b615f648406b6e97620e47481b13f1f3ab",
+    "bytes": 12441590,
+    "contentType": "video/mp4"
+  },
+  "/model-profiles/seedance-1-5-pro-koi-new-poster.png": {
+    "url": "https://img.berryon.art/marketing/seo/b2665867303ca0d1/model-profiles/seedance-1-5-pro-koi-new-poster.png",
+    "sha256": "b2665867303ca0d13ce6e610d8134a220d613c382c258b4fea8021abdf86c60c",
+    "bytes": 510578,
+    "contentType": "image/png",
+    "width": 960,
+    "height": 540
+  },
+  "/model-profiles/seedance-1-5-pro-koi-new.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/bfa91390e7025647/model-profiles/seedance-1-5-pro-koi-new.mp4",
+    "sha256": "bfa91390e7025647062eaa3fe5704c6f9f71c5959866c75a3d3dee7e17ac3a86",
+    "bytes": 5459380,
+    "contentType": "video/mp4"
+  },
+  "/model-profiles/veo-3-1-fast-terrarium-new-poster.png": {
+    "url": "https://img.berryon.art/marketing/seo/e7f44a1b256f2bc0/model-profiles/veo-3-1-fast-terrarium-new-poster.png",
+    "sha256": "e7f44a1b256f2bc05bb45aa47d461ef167283ae68d818d7a301012555aac350a",
+    "bytes": 371785,
+    "contentType": "image/png",
+    "width": 960,
+    "height": 540
+  },
+  "/model-profiles/veo-3-1-fast-terrarium-new.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/ac3dddcf8efa6506/model-profiles/veo-3-1-fast-terrarium-new.mp4",
+    "sha256": "ac3dddcf8efa65067f6d8186c9c3024e0d21f93f57f8386c9013fc0c52a4b5e0",
+    "bytes": 1580325,
+    "contentType": "video/mp4"
+  },
+  "/model-profiles/happy-horse-robot-new-poster.png": {
+    "url": "https://img.berryon.art/marketing/seo/02d7fd5b4293ad4f/model-profiles/happy-horse-robot-new-poster.png",
+    "sha256": "02d7fd5b4293ad4f6683d3733b657c6e098a25806ffb2e7800c5a066b49f951d",
+    "bytes": 749139,
+    "contentType": "image/png",
+    "width": 960,
+    "height": 540
+  },
+  "/model-profiles/happy-horse-robot-new.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/ae08904d12825d23/model-profiles/happy-horse-robot-new.mp4",
+    "sha256": "ae08904d12825d23d3de6cc4c49de0a39263c7218b59e1a076edca00116c26d3",
+    "bytes": 2840383,
+    "contentType": "video/mp4"
+  },
+  "/model-profiles/midjourney-8-2-launch-new.webp": {
+    "url": "https://img.berryon.art/marketing/seo/58983d3ae14897c8/model-profiles/midjourney-8-2-launch-new.webp",
+    "sha256": "58983d3ae14897c83f3f32b5b9f2ebcf99e8d6d45b0d4b21d2a8cfcc7523f14a",
+    "bytes": 42950,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 672
+  },
+  "/model-profiles/veo-3-1-standard-citrus-soda-poster.png": {
+    "url": "https://img.berryon.art/marketing/seo/e448aa2c92f3fc9e/model-profiles/veo-3-1-standard-citrus-soda-poster.png",
+    "sha256": "e448aa2c92f3fc9e4f76d5e2a1a073dc58100fca14e7a156a7485e4956c7a544",
+    "bytes": 270242,
+    "contentType": "image/png",
+    "width": 960,
+    "height": 540
+  },
+  "/model-profiles/veo-3-1-standard-citrus-soda.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/9895d491f92e680b/model-profiles/veo-3-1-standard-citrus-soda.mp4",
+    "sha256": "9895d491f92e680bcb1c09ef2d463607220d8e89ce5b6f52d08a8fd4829ba4c1",
+    "bytes": 1069360,
+    "contentType": "video/mp4"
+  },
+  "/model-profiles/midjourney-7-material-study-new.webp": {
+    "url": "https://img.berryon.art/marketing/seo/98515dbaa6c2cfd3/model-profiles/midjourney-7-material-study-new.webp",
+    "sha256": "98515dbaa6c2cfd36c00b5af00ea852333a0da6dadd7a73b143f9e48d68ce63b",
+    "bytes": 111866,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 673
+  },
+  "/model-profiles/midjourney-8-1-still-life-new.webp": {
+    "url": "https://img.berryon.art/marketing/seo/7c77e611c1489e3a/model-profiles/midjourney-8-1-still-life-new.webp",
+    "sha256": "7c77e611c1489e3aea23d8ef4e0b7a6ae718373f801639c0383bb38feefab24e",
+    "bytes": 164216,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 672
   }
 }

@@ -1,3 +1,4 @@
+import { seedreamMidjourneySectionCopy } from "./seedream-midjourney-sections";
 import type { ModelProfile } from "./types";
 
 export const seedreamMidjourneyProfiles: ModelProfile[] = [
@@ -5,6 +6,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
     slug: "seedream-4-5",
     name: "Seedream 4.5",
     modelIds: ["seedream-4.5"],
+    relatedSlugs: ["seedream-5-lite", "seedream-5-pro"],
     sources: [
       { title: "Seedream 4.5 · ByteDance Seed", href: "https://seed.bytedance.com/en/seedream4_5" },
       {
@@ -33,6 +35,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon offers 2K output with up to four images per request. Compare important details against your reference and proofread the text before publishing.",
+        ...seedreamMidjourneySectionCopy["seedream-4-5"].en,
       },
       "zh-CN": {
         headline: "保留主体，重新设计画面。",
@@ -54,6 +57,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon 支持 2K，每次最多生成四张。发布前对照参考图检查关键细节，并校对画面中的文字。",
+        ...seedreamMidjourneySectionCopy["seedream-4-5"]["zh-CN"],
       },
       ja: {
         headline: "被写体を残し、ビジュアルを作り直す。",
@@ -75,6 +79,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon では 2K、1 回につき最大 4 枚を生成できます。公開前に参照画像と重要な細部を見比べ、文字を校正してください。",
+        ...seedreamMidjourneySectionCopy["seedream-4-5"].ja,
       },
       ko: {
         headline: "피사체는 유지하고, 장면은 새롭게.",
@@ -96,6 +101,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon은 2K와 요청당 최대 4장을 지원합니다. 게시 전 참고 이미지와 주요 디테일을 비교하고 이미지 속 글자를 교정하세요.",
+        ...seedreamMidjourneySectionCopy["seedream-4-5"].ko,
       },
     },
   },
@@ -103,6 +109,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
     slug: "seedream-5-lite",
     name: "Seedream 5 Lite",
     modelIds: ["seedream-5-lite"],
+    relatedSlugs: ["seedream-4-5", "seedream-5-pro"],
     sources: [
       {
         title: "Seedream 5.0 Lite · ByteDance Seed",
@@ -134,6 +141,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon offers 2K and 3K, with up to four images per request. Provide any facts or current data in your prompt; live web search is not available here. Check the finished image's text and information layout.",
+        ...seedreamMidjourneySectionCopy["seedream-5-lite"].en,
       },
       "zh-CN": {
         headline: "把具体要求，组织成清楚的画面。",
@@ -155,6 +163,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon 支持 2K、3K，每次最多四张。请在提示词中提供事实与最新数据，这里不提供实时联网检索。完成后检查文字和信息排布。",
+        ...seedreamMidjourneySectionCopy["seedream-5-lite"]["zh-CN"],
       },
       ja: {
         headline: "細かな指示を、伝わる構図へ。",
@@ -176,6 +185,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon では 2K・3K、1 回につき最大 4 枚を生成できます。事実や最新データはプロンプトに含めてください。ここではリアルタイムのウェブ検索は使えません。完成後は文字と情報の配置を確認しましょう。",
+        ...seedreamMidjourneySectionCopy["seedream-5-lite"].ja,
       },
       ko: {
         headline: "구체적인 지시를 명확한 구도로.",
@@ -197,6 +207,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon은 2K·3K와 요청당 최대 4장을 지원합니다. 사실과 최신 데이터는 프롬프트에 직접 넣어 주세요. 여기서는 실시간 웹 검색을 사용할 수 없습니다. 완성된 이미지의 글자와 정보 배치를 확인하세요.",
+        ...seedreamMidjourneySectionCopy["seedream-5-lite"].ko,
       },
     },
   },
@@ -204,6 +215,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
     slug: "seedream-5-pro",
     name: "Seedream 5 Pro",
     modelIds: ["seedream-5-pro"],
+    relatedSlugs: ["seedream-4-5", "seedream-5-lite"],
     sources: [
       {
         title: "Seedream 5.0 Pro · ByteDance Seed",
@@ -235,6 +247,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon offers 1K and 2K, with up to four images per request. Use reference images and written instructions to guide changes. Layer separation is a separate tool, not an automatic result of image generation. Check fine text and preserved details.",
+        ...seedreamMidjourneySectionCopy["seedream-5-pro"].en,
       },
       "zh-CN": {
         headline: "从信息排版，到光线材质。",
@@ -256,6 +269,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon 支持 1K、2K，每次最多四张。用参考图和文字说明引导修改；图层分离需要使用独立工具，生图不会自动返回分层文件。完成后检查小字与需要保留的细节。",
+        ...seedreamMidjourneySectionCopy["seedream-5-pro"]["zh-CN"],
       },
       ja: {
         headline: "情報の配置から、光と素材まで。",
@@ -277,6 +291,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon では 1K・2K、1 回につき最大 4 枚を生成できます。参考画像と文章で変更内容を伝えてください。レイヤー分離は別のツールで行い、画像生成から自動でレイヤー付きファイルが返るわけではありません。小さな文字と残したい細部を確認しましょう。",
+        ...seedreamMidjourneySectionCopy["seedream-5-pro"].ja,
       },
       ko: {
         headline: "정보 배치부터 빛과 소재까지.",
@@ -298,6 +313,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon은 1K·2K와 요청당 최대 4장을 지원합니다. 참고 이미지와 글로 수정할 부분을 안내하세요. 레이어 분리는 별도 도구로 진행하며, 이미지 생성 시 레이어 파일이 자동으로 나오지는 않습니다. 작은 글자와 유지할 디테일을 확인하세요.",
+        ...seedreamMidjourneySectionCopy["seedream-5-pro"].ko,
       },
     },
   },
@@ -305,6 +321,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
     slug: "midjourney",
     name: "Midjourney",
     modelIds: ["midjourney-v8.2", "midjourney-v8.1", "midjourney-v7"],
+    relatedSlugs: ["seedream-4-5", "seedream-5-pro"],
     sources: [
       {
         title: "Midjourney · Version guide",
@@ -334,7 +351,8 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
           },
         ],
         limits:
-          "Each request returns four candidates. Versions 8.1 and 8.2 offer HD; V7 offers 1K. You can adjust Raw and image-reference strength. Personalization, Moodboards, Omni Reference and Midjourney's Edit Model are not available in Berryon.",
+          "Each request returns four candidates. Versions 8.1 and 8.2 offer HD; V7 offers 1K. Berryon currently exposes version, prompt, aspect ratio and output size. Raw, image-reference strength, Personalization, Moodboards, Omni Reference and Midjourney's Edit Model are not available here.",
+        ...seedreamMidjourneySectionCopy.midjourney.en,
       },
       "zh-CN": {
         headline: "探索三个版本的视觉表达。",
@@ -355,7 +373,8 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
           },
         ],
         limits:
-          "每次返回四张候选图，8.1 和 8.2 支持 HD，V7 支持 1K；可调整 Raw 和参考图强度。Berryon 暂不提供 Midjourney 的个性化、Moodboards、Omni Reference 与 Edit Model 功能。",
+          "每次返回四张候选图，8.1 和 8.2 支持 HD，V7 支持 1K。Berryon 当前开放版本、提示词、画幅和输出尺寸；暂未开放 Raw、参考图强度、个性化、Moodboards、Omni Reference 与 Edit Model。",
+        ...seedreamMidjourneySectionCopy.midjourney["zh-CN"],
       },
       ja: {
         headline: "3 世代のビジュアル表現を探索。",
@@ -376,7 +395,8 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
           },
         ],
         limits:
-          "毎回 4 枚の候補を生成します。8.1・8.2 は HD、V7 は 1K に対応し、Raw と画像参照の強さを調整できます。Berryon では Personalization、Moodboards、Omni Reference、Midjourney の Edit Model は使えません。",
+          "毎回 4 枚の候補を生成します。8.1・8.2 は HD、V7 は 1K に対応します。Berryon で現在使えるのはバージョン、プロンプト、アスペクト比、出力サイズです。Raw、画像参照の強さ、Personalization、Moodboards、Omni Reference、Edit Model は未提供です。",
+        ...seedreamMidjourneySectionCopy.midjourney.ja,
       },
       ko: {
         headline: "세 세대의 시각적 표현을 탐색하세요.",
@@ -397,7 +417,8 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
           },
         ],
         limits:
-          "요청마다 후보 이미지 4장이 생성됩니다. 8.1과 8.2는 HD, V7은 1K를 지원하며 Raw와 이미지 참조 강도를 조절할 수 있습니다. Berryon에서는 Personalization, Moodboards, Omni Reference와 Midjourney의 Edit Model을 사용할 수 없습니다.",
+          "요청마다 후보 이미지 4장이 생성됩니다. 8.1과 8.2는 HD, V7은 1K를 지원합니다. Berryon에서는 현재 버전, 프롬프트, 화면 비율과 출력 크기를 설정할 수 있으며 Raw, 이미지 참조 강도, Personalization, Moodboards, Omni Reference와 Edit Model은 제공하지 않습니다.",
+        ...seedreamMidjourneySectionCopy.midjourney.ko,
       },
     },
   },

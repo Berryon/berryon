@@ -98,6 +98,8 @@ export const jaComponentCopy = {
     openReference: "参考を開く",
     relatedPrompts: "関連プロンプト",
     relatedPromptsTitlePrefix: "相性のよいプロンプト:",
+    faqEyebrow: "FAQ",
+    faqTitle: "公開前に確認したいこと",
   },
   modelRail: {
     eyebrow: "制作レイヤー 01",

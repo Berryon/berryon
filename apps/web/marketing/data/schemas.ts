@@ -82,6 +82,7 @@ export const modelPageSchema = z.object({
     .default([]),
   relatedTools: z.array(z.string()).min(1),
   relatedPrompts: z.array(z.string()),
+  faqs: z.array(faqSchema).min(1).default([]),
   seo: seoSchema,
 });
 

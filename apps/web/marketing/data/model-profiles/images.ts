@@ -1,3 +1,4 @@
+import { imageSectionCopy } from "./image-sections";
 import type { ModelProfile } from "./types";
 
 export const imageProfiles: ModelProfile[] = [
@@ -5,6 +6,7 @@ export const imageProfiles: ModelProfile[] = [
     slug: "nano-banana-pro",
     name: "Nano Banana Pro",
     modelIds: ["nano-banana-pro"],
+    relatedSlugs: ["flux-2", "gpt-image-1-5"],
     sources: [
       {
         title: "Google: Introducing Nano Banana Pro",
@@ -40,6 +42,7 @@ export const imageProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon offers 1K, 2K and 4K. Supply the facts you want illustrated; this page does not offer live Google Search. Check small text, translations and diagrams, and review complex edits for leftover drawing marks or changes to faces.",
+        ...imageSectionCopy["nano-banana-pro"].en,
       },
       "zh-CN": {
         headline: "让想法有形状、有细节，也有清楚的文字。",
@@ -61,6 +64,7 @@ export const imageProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon 支持 1K、2K、4K。请提供需要呈现的事实信息；此页面不提供实时 Google 搜索。完成后检查小字、翻译与图解，并留意复杂编辑中的残留线条和人物变化。",
+        ...imageSectionCopy["nano-banana-pro"]["zh-CN"],
       },
       ja: {
         headline: "アイデアに形と細部、伝わる文字を。",
@@ -82,6 +86,7 @@ export const imageProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon では 1K・2K・4K を選べます。図解に使う事実は入力してください。このページではリアルタイムの Google 検索は使えません。小さな文字、翻訳、図解を確認し、複雑な編集では描画線の残りや顔の変化にも注意してください。",
+        ...imageSectionCopy["nano-banana-pro"].ja,
       },
       ko: {
         headline: "아이디어에 형태와 디테일, 읽히는 글자를 더하세요.",
@@ -103,6 +108,7 @@ export const imageProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon은 1K·2K·4K를 제공합니다. 그림으로 표현할 사실은 직접 제공해 주세요. 이 페이지에서는 실시간 Google 검색을 사용할 수 없습니다. 작은 글자, 번역과 도표를 확인하고, 복잡한 편집에서는 남은 선이나 얼굴의 변화도 살펴보세요.",
+        ...imageSectionCopy["nano-banana-pro"].ko,
       },
     },
   },
@@ -110,6 +116,7 @@ export const imageProfiles: ModelProfile[] = [
     slug: "flux-2",
     name: "FLUX.2 Pro",
     modelIds: ["flux-2-pro"],
+    relatedSlugs: ["nano-banana-pro", "gpt-image-1-5"],
     sources: [
       { title: "Black Forest Labs: FLUX.2", href: "https://bfl.ai/blog/flux-2" },
       {
@@ -146,6 +153,7 @@ export const imageProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon offers FLUX.2 Pro in 1K and 2K. Describe the desired result directly, since negative prompts are not supported. Check lettering and brand colors before publishing. Adjustable generation steps are not available for this model.",
+        ...imageSectionCopy["flux-2"].en,
       },
       "zh-CN": {
         headline: "从材质、光线和构图，搭出你想要的画面。",
@@ -167,6 +175,7 @@ export const imageProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon 提供 FLUX.2 Pro 的 1K、2K 选项。模型不支持负面提示词，请直接描述希望得到的结果。发布前检查文字与品牌色；此模型不提供生成步数调节。",
+        ...imageSectionCopy["flux-2"]["zh-CN"],
       },
       ja: {
         headline: "素材、光、構図から、狙った一枚を。",
@@ -188,6 +197,7 @@ export const imageProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon では FLUX.2 Pro の 1K・2K を選べます。ネガティブプロンプトには対応しないため、希望する結果を直接記述してください。公開前に文字とブランドカラーを確認しましょう。このモデルでは生成ステップ数を調整できません。",
+        ...imageSectionCopy["flux-2"].ja,
       },
       ko: {
         headline: "소재와 조명, 구도로 원하는 장면을 만드세요.",
@@ -209,6 +219,7 @@ export const imageProfiles: ModelProfile[] = [
         ],
         limits:
           "Berryon에서 FLUX.2 Pro의 1K·2K를 선택할 수 있습니다. 네거티브 프롬프트를 지원하지 않으므로 원하는 결과를 직접 설명하세요. 게시 전 글자와 브랜드 색상을 확인해 주세요. 이 모델의 생성 단계 수는 조절할 수 없습니다.",
+        ...imageSectionCopy["flux-2"].ko,
       },
     },
   },
@@ -216,6 +227,7 @@ export const imageProfiles: ModelProfile[] = [
     slug: "gpt-image-1-5",
     name: "GPT Image 1.5",
     modelIds: ["gpt-image-1.5"],
+    relatedSlugs: ["nano-banana-pro", "flux-2"],
     sources: [
       {
         title: "OpenAI: The new ChatGPT Images is here",
@@ -247,6 +259,7 @@ export const imageProfiles: ModelProfile[] = [
         ],
         limits:
           "Check style, faces and multilingual text before publishing. Berryon offers 1K, square/landscape/portrait ratios and quality settings. Generated logos are image concepts; editable vector artwork needs a separate design step.",
+        ...imageSectionCopy["gpt-image-1-5"].en,
       },
       "zh-CN": {
         headline: "改动细节，保留原本的想法。",
@@ -268,6 +281,7 @@ export const imageProfiles: ModelProfile[] = [
         ],
         limits:
           "发布前检查风格、人物面孔与多语言文字。Berryon 提供 1K、方形／横向／纵向比例和质量选项。生成的 Logo 是图片概念稿，如需可编辑矢量文件，还需进一步制作。",
+        ...imageSectionCopy["gpt-image-1-5"]["zh-CN"],
       },
       ja: {
         headline: "細部を変えて、アイデアはそのままに。",
@@ -289,6 +303,7 @@ export const imageProfiles: ModelProfile[] = [
         ],
         limits:
           "公開前にスタイル、顔、多言語の文字を確認してください。Berryon では 1K、正方形・横長・縦長の比率と品質設定を選べます。生成したロゴは画像の案です。編集可能なベクターデータは別途制作してください。",
+        ...imageSectionCopy["gpt-image-1-5"].ja,
       },
       ko: {
         headline: "디테일은 바꾸고, 아이디어는 유지하세요.",
@@ -310,6 +325,7 @@ export const imageProfiles: ModelProfile[] = [
         ],
         limits:
           "게시 전 스타일, 인물의 얼굴과 다국어 글자를 확인하세요. Berryon은 1K, 정사각형·가로형·세로형 비율과 품질 설정을 제공합니다. 생성된 로고는 이미지 시안이며, 편집 가능한 벡터 파일은 별도로 제작해야 합니다.",
+        ...imageSectionCopy["gpt-image-1-5"].ko,
       },
     },
   },

@@ -5,6 +5,9 @@ export type ModelProfileCopy = {
   summary: string;
   capabilities: readonly { title: string; body: string }[];
   limits: string;
+  useCases: readonly { title: string; body: string }[];
+  workflow: readonly { title: string; body: string }[];
+  faqs: readonly { question: string; answer: string }[];
 };
 
 export type ModelProfile = {
@@ -12,5 +15,6 @@ export type ModelProfile = {
   name: string;
   modelIds: readonly string[];
   copy: Record<MarketingLocale, ModelProfileCopy>;
+  relatedSlugs: readonly string[];
   sources: readonly { title: string; href: string }[];
 };

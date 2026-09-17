@@ -97,6 +97,8 @@ export const componentCopy = {
       openReference: "Open reference",
       relatedPrompts: "RELATED PROMPTS",
       relatedPromptsTitlePrefix: "Prompt routes that pair with",
+      faqEyebrow: "FAQ",
+      faqTitle: "Questions before you ship",
     },
     modelRail: {
       eyebrow: "Production layer 01",
@@ -366,6 +368,8 @@ export const componentCopy = {
       openReference: "打开参考",
       relatedPrompts: "相关提示词",
       relatedPromptsTitlePrefix: "适合搭配",
+      faqEyebrow: "常见问题",
+      faqTitle: "交付前需要知道的事",
     },
     modelRail: {
       eyebrow: "生产层 01",

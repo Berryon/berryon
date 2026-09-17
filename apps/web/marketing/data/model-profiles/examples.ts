@@ -11,12 +11,174 @@ export type ModelProfileExample = {
   resolution?: string;
   hasAudio?: boolean;
   title: Record<MarketingLocale, string>;
+  observation: Record<MarketingLocale, string>;
   prompt: string;
   aspectRatio: string;
 };
 
+const modelProfileObservations: Record<string, Record<MarketingLocale, string>> = {
+  "nano-banana-pro-coffee": {
+    en: "Three labeled coffee stages are visibly separated with arrows and small isometric objects; verify exact text legibility and arrow ordering.",
+    "zh-CN": "三个带标签的咖啡阶段、箭头和等距物件清晰分区；仍需复核文字可读性与箭头顺序。",
+    ja: "3つのコーヒー工程がラベル、矢印、等角図の小物で分かれている；文字の可読性と矢印の順序は要確認。",
+    ko: "라벨, 화살표, 등각 투시 물체로 세 커피 단계가 나뉘어 보인다; 글자 가독성과 화살표 순서는 확인이 필요하다.",
+  },
+  "nano-banana-pro-still-life": {
+    en: "Amber glass, orange flesh, and the pale plinth show distinct translucency and caustic light; verify reflections remain physically coherent.",
+    "zh-CN": "琥珀玻璃、橙肉和浅色台座呈现不同的透光与焦散；仍需复核反射是否符合物理关系。",
+    ja: "琥珀色のガラス、オレンジの果肉、淡い台座に透過光と集光模様の差が見える；反射の整合性は要確認。",
+    ko: "호박색 유리, 오렌지 과육, 밝은 받침에서 투과광과 초점 무늬의 차이가 보인다; 반사의 물리적 일관성은 확인해야 한다.",
+  },
+  "flux-2-studio": {
+    en: "Curved plywood shelves, a round sea-facing window, red chair, and three books are all visible in one interior; verify object count and joinery detail.",
+    "zh-CN":
+      "弧形胶合板书架、面向海面的圆窗、红椅子和三本书同处一个室内空间；仍需复核物件数量与连接细节。",
+    ja: "曲面合板棚、海に面した丸窓、赤い椅子、3冊の本が同じ室内に見える；物数と接合部の細部は要確認。",
+    ko: "곡선 합판 선반, 바다를 향한 둥근 창, 빨간 의자, 책 세 권이 한 실내에 보인다; 물체 수와 접합 디테일은 확인해야 한다.",
+  },
+  "flux-2-poster-contrast": {
+    en: "The dark oxblood field, ivory two-line type, chrome portafilter, and vinyl form a left-right poster split; verify no extra lettering appears.",
+    "zh-CN":
+      "深酒红背景、象牙色两行文字、镀铬手柄和黑胶形成左右海报分区；仍需复核是否出现额外文字。",
+    ja: "濃いバーガンディ、象牙色の2行文字、クロームのポルタフィルターとレコードが左右に分かれる；余分な文字がないか要確認。",
+    ko: "짙은 버건디 배경, 아이보리 두 줄 글자, 크롬 포터필터와 바이닐이 좌우 포스터 구도를 이룬다; 추가 글자 유무를 확인해야 한다.",
+  },
+  "gpt-image-1-5-ad": {
+    en: "A frosted mint can sits on a peach terrazzo block beside lime, with two specified headline lines; verify label and headline spelling.",
+    "zh-CN":
+      "磨砂薄荷绿罐子置于桃色水磨石旁并配有青柠，画面含两行指定标题；仍需复核罐身标签和标题拼写。",
+    ja: "桃色テラゾー上の曇ったミント色缶とライム、指定された2行の見出しが見える；ラベルと見出しの綴りは要確認。",
+    ko: "복숭아색 테라조 위의 반투명 민트 캔과 라임, 지정된 두 줄 헤드라인이 보인다; 라벨과 철자는 확인해야 한다.",
+  },
+  "gpt-image-1-5-paper": {
+    en: "Layered paper edges, fox, blue cup, crescent, and three leaves create a cut-paper depth order; verify the requested left-right placements.",
+    "zh-CN": "纸张层叠边缘、狐狸、蓝杯、月牙和三片叶子形成剪纸深度；仍需复核左右位置是否符合要求。",
+    ja: "紙の切り口、狐、青いカップ、三日月、3枚の葉が切り絵の奥行きを作る；左右配置は要確認。",
+    ko: "종이 가장자리, 여우, 파란 컵, 초승달, 잎 세 장이 종이 공예 깊이를 만든다; 좌우 배치는 확인해야 한다.",
+  },
+  "seedream-4-5-fashion": {
+    en: "The cobalt pleated coat and sandstone courtyard make textile folds and negative space visible; verify wind direction does not distort anatomy.",
+    "zh-CN": "钴蓝褶皱外套与砂岩庭院让衣料褶皱和留白可见；仍需复核风向变化是否造成身体变形。",
+    ja: "コバルト色のプリーツコートと砂岩の中庭で布の襞と余白が見える；風向きによる身体の歪みは要確認。",
+    ko: "코발트색 주름 코트와 사암 안뜰에서 옷감 주름과 여백이 보인다; 바람에 따른 신체 왜곡은 확인해야 한다.",
+  },
+  "seedream-4-5-product": {
+    en: "Copper pen, blank cream notebook, glass ink bottle, and marble reflections form a product still life; verify the notebook stays text-free.",
+    "zh-CN": "铜笔、空白奶油色笔记本、玻璃墨水瓶和大理石反光构成商品静物；仍需复核笔记本没有文字。",
+    ja: "銅のペン、無地のクリーム色ノート、ガラス瓶、大理石の反射が商品静物を作る；ノートに文字がないか要確認。",
+    ko: "구리 펜, 빈 크림색 노트, 유리 잉크병, 대리석 반사가 제품 정물을 이룬다; 노트에 글자가 없는지 확인해야 한다.",
+  },
+  "seedream-5-lite-layout": {
+    en: "GROW SLOW typography occupies the upper left while fern and pots occupy the opposing areas; verify exact copy and hierarchy.",
+    "zh-CN": "“GROW SLOW”位于左上，蕨叶和花盆分布在相对区域；仍需复核指定文案和层级。",
+    ja: "「GROW SLOW」の文字が左上、シダと鉢が反対側に配置される；指定文言と階層は要確認。",
+    ko: "‘GROW SLOW’ 글자가 왼쪽 위에 있고 고사리와 화분이 반대 영역에 배치된다; 문구와 위계는 확인해야 한다.",
+  },
+  "seedream-5-lite-room": {
+    en: "The chair, walnut shelf, paper lamp, and foreground monstera share one rainy reading nook with warm-cool light; verify all four objects remain present.",
+    "zh-CN":
+      "扶手椅、胡桃木书架、纸灯和前景龟背竹同处雨天阅读角，并有冷暖光；仍需复核四个物件是否都保留。",
+    ja: "椅子、ウォールナット棚、紙のランプ、前景のモンステラが雨の読書コーナーに共存し、寒暖光が見える；4物の保持は要確認。",
+    ko: "의자, 월넛 선반, 종이 램프, 전경 몬스테라가 비 오는 독서 공간에 함께 있고 색온도가 대비된다; 네 물체 유지 여부를 확인해야 한다.",
+  },
+  "seedream-5-pro-material": {
+    en: "Silk, rough basalt, polished silver, and a dried orange flower provide visibly contrasting surfaces; verify silk folds do not merge with stone.",
+    "zh-CN": "丝绸、粗糙玄武岩、抛光银球和干橙花呈现明显材质对比；仍需复核丝绸褶皱没有与石头混合。",
+    ja: "シルク、粗い玄武岩、磨いた銀、乾燥したオレンジの花に異なる質感が見える；シルクと石が混ざらないか要確認。",
+    ko: "실크, 거친 현무암, 광택 은구, 말린 오렌지 꽃이 서로 다른 질감을 보인다; 실크와 돌이 섞이지 않는지 확인해야 한다.",
+  },
+  "seedream-5-pro-type": {
+    en: "FORM / FIELD and OBJECTS IN BALANCE sit beside a crimson folded-steel chair on grey; verify typography remains exact and unclipped.",
+    "zh-CN":
+      "“FORM / FIELD”和“OBJECTS IN BALANCE”与深红折钢椅并列于灰背景；仍需复核文字准确且不被裁切。",
+    ja: "「FORM / FIELD」と「OBJECTS IN BALANCE」が灰色背景の深紅の折り鋼椅と並ぶ；文字の正確さと欠けは要確認。",
+    ko: "‘FORM / FIELD’와 ‘OBJECTS IN BALANCE’가 회색 배경의 진홍색 접힌 강철 의자와 배치된다; 글자 정확도와 잘림을 확인해야 한다.",
+  },
+  "midjourney-8-2": {
+    en: "The cobalt palette and asymmetrical gallery staging create a strong launch composition, but the result has no visible strap and reads closer to a display clock than a wristwatch; product-category fidelity needs another pass.",
+    "zh-CN":
+      "钴蓝色调与不对称展厅构图形成鲜明发布视觉，但成品没有可见表带，更像展示钟而非腕表；产品类别准确性需要再生成或后期修正。",
+    ja: "コバルトの配色と非対称なギャラリー構図は強いローンチビジュアルだが、ストラップが見えず腕時計より置き時計に近い。商品カテゴリの再確認と再生成が必要です。",
+    ko: "코발트 색감과 비대칭 갤러리 구도는 강한 론칭 비주얼을 만들지만 스트랩이 보이지 않아 손목시계보다 전시용 시계에 가깝습니다. 제품 범주 정확도는 다시 생성하거나 보정해야 합니다.",
+  },
+  "midjourney-8-1": {
+    en: "Aluminum, stitched leather, film and map remain clear under warm side light, but the requested NORTHFRAME 35 label renders as roughly NORTHFRAME 3!5; material detail succeeds while exact product text fails.",
+    "zh-CN":
+      "暖侧光下的铝材、缝制皮革、胶卷和地图都很清楚，但要求的 NORTHFRAME 35 被生成成近似 NORTHFRAME 3!5；材质细节成功，精确产品文字失败。",
+    ja: "暖かい横光でアルミ、縫製レザー、フィルム、地図は明瞭だが、指定した NORTHFRAME 35 は NORTHFRAME 3!5 のように崩れています。素材表現は成功し、正確な商品文字は失敗です。",
+    ko: "따뜻한 측면광에서 알루미늄, 스티치 가죽, 필름, 지도는 선명하지만 요청한 NORTHFRAME 35가 NORTHFRAME 3!5처럼 표시됩니다. 소재 디테일은 성공했지만 정확한 제품 문구는 실패했습니다.",
+  },
+  "midjourney-7": {
+    en: "Velvet, crackled ceramic, knit linen, copper hardware and workshop wood separate clearly, but the requested full-body composition is cropped; hands and the mask edge also need continuity review.",
+    "zh-CN":
+      "天鹅绒、开片陶瓷、针织亚麻、铜件和工坊木材区分清楚，但要求的全身构图被裁掉；手部和面具边缘也需要复核连贯性。",
+    ja: "ベルベット、貫入のある陶器、編まれたリネン、銅の金具、工房の木は明瞭だが、指定した全身構図は切れています。手と仮面の縁の連続性も要確認です。",
+    ko: "벨벳, 균열 도자기, 니트 리넨, 구리 장식, 작업대 목재는 분명히 구분되지만 요청한 전신 구도는 잘렸습니다. 손과 가면 가장자리의 연속성도 검토해야 합니다.",
+  },
+  "veo-3-1-motion": {
+    en: "The camera visibly moves forward through a pottery studio while hands shape a bowl and droplets catch light; verify motion continuity and room ambience.",
+    "zh-CN": "镜头持续向陶艺工坊前进，手部塑形且水滴接住光线；仍需复核运动连续性和环境声。",
+    ja: "陶芸工房を前進するカメラと、器を整える手、水滴の光が観察できる；動きの連続性と環境音は要確認。",
+    ko: "카메라가 도예 공방을 전진하고 손이 그릇을 다듬으며 물방울이 빛난다; 동작 연속성과 공간음은 확인해야 한다.",
+  },
+  "kling-3-0-motion": {
+    en: "A low tracking view follows a red paper boat as rainwater turns it past cobblestones and window reflections ripple; verify boat identity and water physics.",
+    "zh-CN": "低机位跟随红纸船在雨水和鹅卵石间转弯，商店倒影随水波动；仍需复核纸船身份与水体物理。",
+    ja: "低い追跡視点で赤い紙船が雨水と石畳を進み、店の反射が揺れる；船の同一性と水の物理は要確認。",
+    ko: "낮은 추적 시점에서 빨간 종이배가 빗물과 자갈을 지나고 상점 반사가 흔들린다; 배의 동일성과 물리 효과는 확인해야 한다.",
+  },
+  "seedance-1-5-pro-motion": {
+    en: "Milk visibly spreads into a leaf latte pattern with steam and a steady pour in a continuous close-up; verify liquid continuity and the claimed cup sounds.",
+    "zh-CN": "连续近景中牛奶流入并扩散成叶形拉花，蒸汽和稳定倾倒可见；仍需复核液体连续性与杯声。",
+    ja: "連続クローズアップでミルクが葉形ラテ模様に広がり、蒸気と安定した注ぎが見える；液体の連続性とカップ音は要確認。",
+    ko: "연속 근접 촬영에서 우유가 잎 모양 라테로 퍼지고 증기와 안정적인 붓기가 보인다; 액체 연속성과 컵 소리는 확인해야 한다.",
+  },
+  "happy-horse-motion": {
+    en: "The camera orbits a peach as a single splash rises and settles in a pale studio pool; verify orbit smoothness and droplet continuity.",
+    "zh-CN":
+      "镜头环绕落入浅水的桃子，单次水花升起并回落于浅色棚拍背景；仍需复核环绕平滑度与水滴连续性。",
+    ja: "淡いスタジオの水面に落ちた桃をカメラが回り込み、ひとつの水しぶきが上がって戻る；回転の滑らかさと滴の連続性は要確認。",
+    ko: "카메라가 밝은 스튜디오 물에 떨어진 복숭아를 돌며 한 번의 물보라가 올라왔다 내려간다; 회전의 매끄러움과 물방울 연속성은 확인해야 한다.",
+  },
+  "veo-3-1-terrarium": {
+    en: "The slow orbit keeps the glass bowl, moss mound and drifting fireflies readable as one miniature scene; verify the tiny lights and reflections do not flicker between frames.",
+    "zh-CN":
+      "缓慢环绕中，玻璃缸、苔藓和漂浮萤火虫始终组成一个清楚的微缩场景；仍需复核小光点与反射是否闪烁。",
+    ja: "ゆっくりした周回でガラス器、苔、漂う蛍が一つの小景として読める；小さな光と反射のちらつきは要確認。",
+    ko: "느린 오빗 동안 유리 용기, 이끼 언덕, 떠다니는 반딧불이가 하나의 미니어처 장면으로 유지된다; 작은 빛과 반사 깜빡임은 확인해야 한다.",
+  },
+  "veo-3-1-standard-citrus-soda": {
+    en: "The amber bottle, orange slice and rising bubbles stay legible through a premium product push-in; verify condensation and liquid motion remain coherent.",
+    "zh-CN":
+      "琥珀色瓶身、橙片和上升气泡在高级产品推进镜头中保持清晰；仍需复核水珠与液体运动是否连贯。",
+    ja: "琥珀色のボトル、オレンジ、上がる泡が商品撮影のプッシュインで読み取れる；水滴と液体の動きの整合性は要確認。",
+    ko: "호박색 병, 오렌지 조각, 올라오는 기포가 프리미엄 제품 푸시인에서 선명하게 유지된다; 물방울과 액체 움직임의 일관성은 확인해야 한다.",
+  },
+  "kling-3-0-kite": {
+    en: "The red paper kite and ribbon remain visible against the cracked salt flat while the camera tracks laterally; verify the ribbon geometry and ground shadows stay continuous.",
+    "zh-CN":
+      "红色纸鸢与飘带在龟裂盐湖上保持清楚，镜头同步横向跟拍；仍需复核飘带形状和地面阴影的连续性。",
+    ja: "赤い紙凧と尾がひび割れた塩原で見え続け、カメラが横に追う；尾の形と地面の影の連続性は要確認。",
+    ko: "붉은 종이연과 꼬리가 갈라진 소금 평원 위에서 유지되고 카메라가 옆으로 추적한다; 꼬리 형태와 지면 그림자의 연속성을 확인해야 한다.",
+  },
+  "seedance-1-5-pro-koi": {
+    en: "A silver koi crosses luminous reeds during a smooth lateral move, making body shape and background parallax easy to inspect; verify fin continuity and the generated audio track.",
+    "zh-CN":
+      "银色锦鲤在平滑横移镜头中穿过发光水草，便于检查鱼体形状和背景视差；仍需复核鱼鳍连续性与生成音轨。",
+    ja: "銀色の鯉が滑らかな横移動で光る水草を抜け、体形と背景視差を確認しやすい；ひれの連続性と生成音声は要確認。",
+    ko: "은색 잉어가 부드러운 측면 이동 속에서 빛나는 수초를 지나 몸 형태와 배경 시차를 확인하기 쉽다; 지느러미 연속성과 생성 오디오를 확인해야 한다.",
+  },
+  "happy-horse-robot": {
+    en: "The orange garden robot keeps its body and paired hands through the close tracking shot, but the sunflower changes between frames and a provider watermark is visible; both require review before delivery.",
+    "zh-CN":
+      "橙色园艺机器人在近距离跟拍中保持主体与双手，但向日葵在帧间发生变化，画面也带有供应商水印；交付前需要同时处理这两点。",
+    ja: "オレンジ色の園芸ロボットは接近追跡で本体と両手を保つが、ひまわりがフレーム間で変化し、提供元の透かしも見える；納品前に要確認。",
+    ko: "주황색 정원 로봇은 근접 추적 동안 몸체와 두 손을 유지하지만 해바라기가 프레임 사이에서 변하고 공급자 워터마크도 보인다; 전달 전 두 항목을 검토해야 한다.",
+  },
+};
+
 // Original provider outputs; prompts and task provenance are recorded in docs/marketing/model-profile-examples.md.
-export const modelProfileExamples: ModelProfileExample[] = [
+const rawModelProfileExamples: Omit<ModelProfileExample, "observation">[] = [
   {
     id: "nano-banana-pro-coffee",
     slug: "nano-banana-pro",
@@ -214,15 +376,15 @@ export const modelProfileExamples: ModelProfileExample[] = [
     slug: "midjourney",
     modelId: "midjourney-v8.2",
     kind: "image",
-    src: "/model-profiles/midjourney-8-2.webp",
+    src: "/model-profiles/midjourney-8-2-launch-new.webp",
     title: {
-      en: "V8.2 · Alpine observatory",
-      "zh-CN": "V8.2 · 雪山天文台",
-      ja: "V8.2 · 雪山の天文台",
-      ko: "V8.2 · 설산의 천문대",
+      en: "V8.2 · Cobalt watch launch",
+      "zh-CN": "V8.2 · 钴蓝腕表发布主视觉",
+      ja: "V8.2 · コバルトブルー腕時計のローンチ",
+      ko: "V8.2 · 코발트 블루 시계 론칭",
     },
     prompt:
-      "An abandoned alpine observatory at blue hour, a giant warm brass telescope visible through an open circular dome, tiny pools of amber light in deep indigo snow, wind-blown snow tracing delicate curves, cinematic architectural photography, beautiful tactile metal and frost, wide landscape composition, no people, no text.",
+      "Original luxury launch key visual for a fictional independent watchmaker: a sculptural cobalt-blue timepiece hovering above a rippled mirror plinth inside a midnight-blue gallery, a single narrow beam of white light, abstract paper banners rising behind it, dramatic asymmetrical editorial composition, refined grain, premium campaign art direction, no readable text, no logos, no watermark.",
     aspectRatio: "16:9",
   },
   {
@@ -230,15 +392,15 @@ export const modelProfileExamples: ModelProfileExample[] = [
     slug: "midjourney",
     modelId: "midjourney-v8.1",
     kind: "image",
-    src: "/model-profiles/midjourney-8-1.webp",
+    src: "/model-profiles/midjourney-8-1-still-life-new.webp",
     title: {
-      en: "V8.1 · The same brief",
-      "zh-CN": "V8.1 · 同一份描述",
-      ja: "V8.1 · 同じプロンプト",
-      ko: "V8.1 · 같은 프롬프트",
+      en: "V8.1 · NORTHFRAME 35 still life",
+      "zh-CN": "V8.1 · NORTHFRAME 35 产品静物",
+      ja: "V8.1 · NORTHFRAME 35 の静物",
+      ko: "V8.1 · NORTHFRAME 35 정물",
     },
     prompt:
-      "An abandoned alpine observatory at blue hour, a giant warm brass telescope visible through an open circular dome, tiny pools of amber light in deep indigo snow, wind-blown snow tracing delicate curves, cinematic architectural photography, beautiful tactile metal and frost, wide landscape composition, no people, no text.",
+      "High-detail editorial product still life of an original compact field camera named NORTHFRAME 35: brushed aluminum body, tan stitched leather half-case, knurled steel dials, one loose 35mm film roll and a folded topographic map on warm limestone, low late-afternoon side light, crisp tactile metal and leather detail, restrained museum-catalog composition, no readable text, no logos, no watermark.",
     aspectRatio: "16:9",
   },
   {
@@ -246,15 +408,15 @@ export const modelProfileExamples: ModelProfileExample[] = [
     slug: "midjourney",
     modelId: "midjourney-v7",
     kind: "image",
-    src: "/model-profiles/midjourney-7.webp",
+    src: "/model-profiles/midjourney-7-material-study-new.webp",
     title: {
-      en: "V7 · The same brief",
-      "zh-CN": "V7 · 同一份描述",
-      ja: "V7 · 同じプロンプト",
-      ko: "V7 · 같은 프롬프트",
+      en: "V7 · Mask-maker material study",
+      "zh-CN": "V7 · 面具制作者材质研究",
+      ja: "V7 · 仮面制作者の素材研究",
+      ko: "V7 · 가면 제작자 소재 연구",
     },
     prompt:
-      "An abandoned alpine observatory at blue hour, a giant warm brass telescope visible through an open circular dome, tiny pools of amber light in deep indigo snow, wind-blown snow tracing delicate curves, cinematic architectural photography, beautiful tactile metal and frost, wide landscape composition, no people, no text.",
+      "A complex material study for an original fashion editorial: a seated ceramic-mask maker wearing a charcoal velvet coat with oxidized copper clasps, translucent resin mask, raw linen gloves and a weathered walnut workbench in a dim atelier; soft window light catches velvet pile, ceramic crackle, resin edges, copper patina and wood grain; cinematic full-body composition, no readable text, no logos, no watermark.",
     aspectRatio: "16:9",
   },
   {
@@ -273,6 +435,26 @@ export const modelProfileExamples: ModelProfileExample[] = [
       "One continuous cinematic shot, slow dolly forward through a sunlit ceramic workshop. A potter turns a small clay bowl on a wheel, hands gently shaping the rim while fine water droplets catch the window light. Natural hand movement, realistic wet clay, shallow depth of field. Soft wheel hum and quiet room ambience. No speech, no text, no cuts.",
     aspectRatio: "16:9",
     poster: "/model-profiles/veo-3-1-motion-poster.webp",
+    duration: 4,
+    hasAudio: false,
+    resolution: "720p",
+  },
+  {
+    id: "veo-3-1-standard-citrus-soda",
+    slug: "veo-3-1",
+    modelId: "veo-3.1-generate-preview",
+    kind: "video",
+    src: "/model-profiles/veo-3-1-standard-citrus-soda.mp4",
+    title: {
+      en: "A premium citrus soda product shot",
+      "zh-CN": "高级柑橘汽水产品广告镜头",
+      ja: "プレミアムなシトラスソーダの商品撮影",
+      ko: "프리미엄 시트러스 소다 제품 영상",
+    },
+    prompt:
+      "A polished commercial for a fictional artisan citrus soda: a chilled amber glass bottle stands on a sunlit marble counter as sparkling droplets form, a bright orange slice arcs into the frame, bubbles rise in slow motion, smooth premium product camera push-in, no text, no logos, no brand names.",
+    aspectRatio: "16:9",
+    poster: "/model-profiles/veo-3-1-standard-citrus-soda-poster.png",
     duration: 4,
     hasAudio: false,
     resolution: "720p",
@@ -337,4 +519,91 @@ export const modelProfileExamples: ModelProfileExample[] = [
     hasAudio: true,
     resolution: "720p",
   },
+  {
+    id: "veo-3-1-terrarium",
+    slug: "veo-3-1",
+    modelId: "veo-3.1-fast-generate-preview",
+    kind: "video",
+    src: "/model-profiles/veo-3-1-fast-terrarium-new.mp4",
+    poster: "/model-profiles/veo-3-1-fast-terrarium-new-poster.png",
+    title: {
+      en: "Orbit a living terrarium",
+      "zh-CN": "环绕发光生态缸",
+      ja: "光るテラリウムを周回",
+      ko: "빛나는 테라리움 오빗",
+    },
+    prompt:
+      "A cinematic macro shot of a tiny glass terrarium on a moonlit desk, fireflies drifting through moss while the camera makes a slow gentle orbit, no text, no logos.",
+    aspectRatio: "16:9",
+    duration: 4,
+    hasAudio: false,
+    resolution: "720p",
+  },
+  {
+    id: "kling-3-0-kite",
+    slug: "kling-3-0",
+    modelId: "kling-v3-pro",
+    kind: "video",
+    src: "/model-profiles/kling-3-0-pro-kite-new.mp4",
+    poster: "/model-profiles/kling-3-0-pro-kite-new-poster.png",
+    title: {
+      en: "Track a kite across a salt flat",
+      "zh-CN": "跟拍盐湖上的纸鸢",
+      ja: "塩原を走る凧を追う",
+      ko: "소금 평원의 연 추적",
+    },
+    prompt:
+      "A dramatic wide shot of a red paper kite racing above a windswept salt flat at golden hour, graceful camera tracking, crisp shadows, no text, no logos.",
+    aspectRatio: "16:9",
+    duration: 4,
+    hasAudio: false,
+    resolution: "1080p",
+  },
+  {
+    id: "seedance-1-5-pro-koi",
+    slug: "seedance-1-5-pro",
+    modelId: "seedance-v1.5-pro",
+    kind: "video",
+    src: "/model-profiles/seedance-1-5-pro-koi-new.mp4",
+    poster: "/model-profiles/seedance-1-5-pro-koi-new-poster.png",
+    title: {
+      en: "Follow a silver koi underwater",
+      "zh-CN": "跟随水下银色锦鲤",
+      ja: "水中の銀色の鯉を追う",
+      ko: "물속 은빛 잉어 따라가기",
+    },
+    prompt:
+      "An elegant underwater ballet of a silver koi weaving through luminous blue reeds in a quiet pond, smooth lateral camera move, refined cinematic lighting, no text, no logos.",
+    aspectRatio: "16:9",
+    duration: 4,
+    hasAudio: true,
+    resolution: "720p",
+  },
+  {
+    id: "happy-horse-robot",
+    slug: "happy-horse",
+    modelId: "happy-horse",
+    kind: "video",
+    src: "/model-profiles/happy-horse-robot-new.mp4",
+    poster: "/model-profiles/happy-horse-robot-new-poster.png",
+    title: {
+      en: "A garden robot plants a seed",
+      "zh-CN": "园艺机器人种下种子",
+      ja: "園芸ロボットが種を植える",
+      ko: "정원 로봇이 씨앗 심기",
+    },
+    prompt:
+      "A tiny orange field robot gently plants a sunflower seed in a raised garden bed at sunrise, then pats the soil flat with two small metal hands. One continuous close tracking shot from wheel height, realistic soil movement, warm natural light, quiet garden ambience, no text, no logos.",
+    aspectRatio: "16:9",
+    duration: 4,
+    hasAudio: true,
+    resolution: "720p",
+  },
 ];
+
+export const modelProfileExamples: ModelProfileExample[] = rawModelProfileExamples.map(
+  (example) => ({
+    ...example,
+    observation: modelProfileObservations[example.id],
+  }),
+);

@@ -69,6 +69,18 @@ const rawModelPages = [
       "harbor-300-exploded",
       "fog-overpass-poster",
     ],
+    faqs: [
+      {
+        question: "Can GPT Image 2 create final typography?",
+        answer:
+          "It can render useful text, but proof every word and rebuild critical typography before delivery.",
+      },
+      {
+        question: "What is the practical workflow?",
+        answer:
+          "Start with a production brief, generate a small set, review composition and text, then move the selected result into the canvas.",
+      },
+    ],
     seo: {
       title: "GPT Image 2 Generator: Posters, Product Shots & Edits | Berryon",
       description:
@@ -145,6 +157,18 @@ const rawModelPages = [
       "paid-social-hook-frame",
       "navy-field-watch-packshot",
     ],
+    faqs: [
+      {
+        question: "When should I use Nano Banana 2?",
+        answer:
+          "Use it for fast single-image direction checks, especially when testing unusual wide or tall aspect ratios.",
+      },
+      {
+        question: "Does it generate batches?",
+        answer:
+          "The registered route returns one output per request, so repeat runs when you need a set of variations.",
+      },
+    ],
     seo: {
       title: "Nano Banana 2 Image Generator | Berryon",
       description:
@@ -220,6 +244,18 @@ const rawModelPages = [
     ],
     relatedTools: ["ai-background-remover", "ai-image-upscaler"],
     relatedPrompts: [],
+    faqs: [
+      {
+        question: "What do the Seedance 2.0 examples prove?",
+        answer:
+          "They are real 15-second, 720p, 16:9 outputs for judging camera movement, subject stability, pacing, and audio.",
+      },
+      {
+        question: "Should I use Seedance 2.0 for still images?",
+        answer:
+          "No. Establish the visual direction with an image model first, then use Seedance to test motion.",
+      },
+    ],
     seo: {
       title: "Seedance 2.0: 15s camera-move & product motion tests | Berryon",
       description:

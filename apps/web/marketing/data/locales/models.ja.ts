@@ -1,6 +1,7 @@
 import type { MarketingModelPage } from "../schemas";
 
 type ModelPageCopy = Pick<MarketingModelPage, "bestFor" | "description" | "title"> & {
+  faqs?: MarketingModelPage["faqs"];
   seo: Pick<MarketingModelPage["seo"], "description" | "title">;
 };
 
@@ -14,6 +15,18 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
       "ポスターとソーシャル枠",
       "分解図と注釈ボード",
       "参照画像を使う編集",
+    ],
+    faqs: [
+      {
+        question: "GPT Image 2 は最終タイポグラフィを作れますか？",
+        answer:
+          "使える文字は生成できますが、納品前に必ず校正し、重要な文字組みを作り直してください。",
+      },
+      {
+        question: "実務の流れは？",
+        answer:
+          "制作ブリーフを作り、少数生成して構図と文字を確認し、選んだ結果をキャンバスへ進めます。",
+      },
     ],
     seo: {
       title: "GPT Image 2 生成：ポスター・商品写真・編集 | Berryon",
@@ -30,6 +43,17 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
       "ファッション、商品、SNS ビジュアルのバリエーション",
       "横長・縦長フォーマットの実験",
     ],
+    faqs: [
+      {
+        question: "Nano Banana 2 はいつ使いますか？",
+        answer:
+          "単一画像の方向性を素早く判断するとき、特に極端な横長・縦長比率のテストに向きます。",
+      },
+      {
+        question: "バッチ生成できますか？",
+        answer: "現在のルートは1リクエスト1出力なので、必要な数だけ実行します。",
+      },
+    ],
     seo: {
       title: "Nano Banana 2 画像生成ツール | Berryon",
       description:
@@ -41,6 +65,17 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     description:
       "15秒の Seedance 2.0 実クリップが2本。インドアバレーのラリーと陶芸スタジオのワンテイク。カメラ動作、被写体の安定、テンポを見てから 2.0 または 2.0 Fast を起動します。",
     bestFor: ["短いカメラワーク検証", "商品・編集向け動画", "15秒 720p のモーション研究"],
+    faqs: [
+      {
+        question: "Seedance 2.0 の実例で何が分かりますか？",
+        answer:
+          "実際の15秒・720p・16:9出力で、カメラ動作、被写体の安定、テンポ、音声を確認できます。",
+      },
+      {
+        question: "静止画にも使えますか？",
+        answer: "静止画ではなく、先に画像モデルで方向性を決めてから動きを試します。",
+      },
+    ],
     seo: {
       title: "Seedance 2.0：15秒カメラワーク検証 | Berryon",
       description:

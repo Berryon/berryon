@@ -98,6 +98,8 @@ export const koComponentCopy = {
     openReference: "참고 열기",
     relatedPrompts: "관련 프롬프트",
     relatedPromptsTitlePrefix: "함께 쓰기 좋은 프롬프트:",
+    faqEyebrow: "FAQ",
+    faqTitle: "출시 전에 확인할 내용",
   },
   modelRail: {
     eyebrow: "제작 레이어 01",
