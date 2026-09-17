@@ -27,12 +27,14 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     },
   },
   "seedance-2-0": {
-    title: "面向 AI 视频生成的 Seedance 2.0",
-    description: "Seedance 2.0 适合短视频动效测试，重点是镜头运动、参考帧稳定、节奏和多镜头方向。",
-    bestFor: ["电影感图生视频测试", "商品动效短片", "编辑和活动视频研究"],
+    title: "用 Seedance 2.0 做镜头运动短片测试",
+    description:
+      "两段真实的 15 秒 Seedance 2.0 成片：室内排球回合，以及陶艺工坊一镜。先看镜头运动、主体稳定和节奏，再打开画布用 2.0 或 2.0 Fast。",
+    bestFor: ["短镜头运动测试", "商品与纪实短片", "15 秒 720p 动效研究"],
     seo: {
-      title: "Seedance 2.0 AI 视频生成器 | Berryon",
-      description: "查看 Seedance 2.0 的优势、限制、官方参考和图生视频提示词示例。",
+      title: "Seedance 2.0：15 秒镜头运动与商品短片 | Berryon",
+      description:
+        "先看真实 Seedance 2.0 成片：室内排球与陶艺工坊，15 秒 720p 16:9。再在画布启动 2.0 / 2.0 Fast，或用同提示词对比 Seedance 2.5。",
     },
   },
 };

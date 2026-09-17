@@ -60,11 +60,22 @@ export const jaComponentCopy = {
   },
   modelPage: {
     seedanceProof: {
-      eyebrow: "実際の SEEDANCE 出力",
-      title: "静止画ではなく、実際の動きを見る。",
-      body: "この約5秒の映像は Seedance 2.0 fast の text-to-video エンドポイントで生成した実際の出力です。",
+      eyebrow: "実際の SEEDANCE 2.0 出力",
+      title: "まず2本の実クリップを見る。",
+      body: "15秒・720p・16:9の Seedance 2.0 テキストから動画の実ファイルです。インドアバレーのラリーと陶芸スタジオのワンテイク。音声はファイルに含まれ、プレーヤーはミュート開始です。",
       promptLabel: "生成プロンプト",
-      videoLabel: "Seedance 2.0 ボタニカルセラムのモーションテスト",
+      compareCta: "同じプロンプトで Seedance 2.5 と比較",
+      toolCta: "新しい Seedance 2.5 ツールを試す",
+      clips: {
+        volleyball: {
+          title: "インドアバレーのラリー",
+          videoLabel: "Seedance 2.0 インドアバレーのモーションテスト",
+        },
+        pottery: {
+          title: "陶芸スタジオ、ワンテイク",
+          videoLabel: "Seedance 2.0 陶芸スタジオのモーションテスト",
+        },
+      },
     },
     browsePrompts: "プロンプトを見る",
     registryFacts: "共有レジストリ情報",

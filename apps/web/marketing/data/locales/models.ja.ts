@@ -37,18 +37,14 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     },
   },
   "seedance-2-0": {
-    title: "AI 動画生成向け Seedance 2.0",
+    title: "カメラワーク検証向け Seedance 2.0",
     description:
-      "Seedance 2.0 は、カメラ動作、参照フレームの安定性、テンポ、複数ショットの方向性が重要な短いモーションテストに向きます。",
-    bestFor: [
-      "映画的な画像から動画へのテスト",
-      "商品モーション短編",
-      "編集・キャンペーン動画の検討",
-    ],
+      "15秒の Seedance 2.0 実クリップが2本。インドアバレーのラリーと陶芸スタジオのワンテイク。カメラ動作、被写体の安定、テンポを見てから 2.0 または 2.0 Fast を起動します。",
+    bestFor: ["短いカメラワーク検証", "商品・編集向け動画", "15秒 720p のモーション研究"],
     seo: {
-      title: "Seedance 2.0 AI 動画生成向け | Berryon",
+      title: "Seedance 2.0：15秒カメラワーク検証 | Berryon",
       description:
-        "Seedance 2.0 の強み、制限、公式参考、画像から動画へのプロンプト例を確認できます。",
+        "Seedance 2.0 の実映像：バレーラリーと陶芸スタジオ、15秒 720p。キャンバスで 2.0 を起動するか、同じプロンプトを 2.5 と比較できます。",
     },
   },
 };

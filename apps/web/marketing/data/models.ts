@@ -155,14 +155,14 @@ const rawModelPages = [
   {
     slug: "seedance-2-0",
     route: "/seedance-2-0",
-    title: "Seedance 2.0 for AI Video Generation",
+    title: "Seedance 2.0 for camera-move video tests",
     description:
-      "Seedance 2.0 is a video model for short motion tests where camera movement, reference-frame stability, pacing, and multi-shot direction matter.",
+      "Two real 15-second Seedance 2.0 clips—an indoor volleyball rally and a pottery studio take. Judge camera move, subject stability, and pacing before you launch 2.0 or 2.0 Fast.",
     modelId: "seedance-2.0",
     bestFor: [
-      "Cinematic image-to-video tests",
-      "Product motion clips",
-      "Editorial and campaign video studies",
+      "Short camera-move tests",
+      "Product and editorial video",
+      "15-second 720p motion studies",
     ],
     practicalNotes: [
       {
@@ -221,9 +221,9 @@ const rawModelPages = [
     relatedTools: ["ai-background-remover", "ai-image-upscaler"],
     relatedPrompts: [],
     seo: {
-      title: "Seedance 2.0 AI Video Generator | Berryon",
+      title: "Seedance 2.0: 15s camera-move & product motion tests | Berryon",
       description:
-        "See Seedance 2.0 strengths, limits, official references, and image-to-video prompt examples for short cinematic motion tests.",
+        "Watch real Seedance 2.0 videos: volleyball rally and pottery studio, 15s 720p. Then launch 2.0 on canvas or compare the same prompts with 2.5.",
       canonicalPath: "/seedance-2-0",
     },
   },

@@ -60,11 +60,22 @@ export const koComponentCopy = {
   },
   modelPage: {
     seedanceProof: {
-      eyebrow: "실제 SEEDANCE 출력",
-      title: "포스터가 아닌 실제 움직임을 확인하세요.",
-      body: "이 약 5초 영상은 Seedance 2.0 fast text-to-video 엔드포인트로 생성한 실제 결과물입니다.",
+      eyebrow: "실제 SEEDANCE 2.0 출력",
+      title: "먼저 실제 클립 두 편을 보세요.",
+      body: "15초 · 720p · 16:9 Seedance 2.0 텍스트-투-비디오 실제 출력입니다. 실내 배구 랠리와 도예 공방 원테이크. 오디오는 파일에 있고 플레이어는 음소거로 시작합니다.",
       promptLabel: "생성 프롬프트",
-      videoLabel: "Seedance 2.0 보태니컬 세럼 모션 테스트",
+      compareCta: "같은 프롬프트로 Seedance 2.5 비교",
+      toolCta: "더 새로운 Seedance 2.5 도구 사용",
+      clips: {
+        volleyball: {
+          title: "실내 배구 랠리",
+          videoLabel: "Seedance 2.0 실내 배구 모션 테스트",
+        },
+        pottery: {
+          title: "도예 공방, 원테이크",
+          videoLabel: "Seedance 2.0 도예 공방 모션 테스트",
+        },
+      },
     },
     browsePrompts: "프롬프트 보기",
     registryFacts: "공유 레지스트리 정보",

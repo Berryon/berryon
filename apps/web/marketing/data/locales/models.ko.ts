@@ -32,18 +32,14 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     },
   },
   "seedance-2-0": {
-    title: "AI 동영상 생성을 위한 Seedance 2.0",
+    title: "카메라 무브 영상 테스트용 Seedance 2.0",
     description:
-      "Seedance 2.0은 카메라 움직임, 참조 프레임 안정성, 속도감, 여러 샷의 방향성이 중요한 짧은 모션 테스트에 적합합니다.",
-    bestFor: [
-      "영화적인 이미지-투-비디오 테스트",
-      "제품 모션 클립",
-      "에디토리얼 및 캠페인 영상 스터디",
-    ],
+      "15초 Seedance 2.0 실제 클립 두 편: 실내 배구 랠리와 도예 공방 원테이크. 카메라 움직임, 피사체 안정, 리듬을 본 뒤 2.0 또는 2.0 Fast를 실행하세요.",
+    bestFor: ["짧은 카메라 무브 테스트", "제품·에디토리얼 영상", "15초 720p 모션 스터디"],
     seo: {
-      title: "Seedance 2.0 AI 동영상 생성기 | Berryon",
+      title: "Seedance 2.0: 15초 카메라 무브 모션 테스트 | Berryon",
       description:
-        "Seedance 2.0의 강점, 한계, 공식 참고 자료, 이미지-투-비디오 프롬프트 예시를 확인하세요.",
+        "실제 Seedance 2.0 영상: 배구 랠리와 도예 공방, 15초 720p. 캔버스에서 2.0을 실행하거나 같은 프롬프트를 2.5와 비교하세요.",
     },
   },
 };
