@@ -132,6 +132,19 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
     crypto: { randomUUID: () => "pending-token" },
     module,
     require(name: string) {
+      if (name === "@repo/shared") {
+        return {
+          IMAGE_MODEL_REGISTRY: {
+            "gpt-image-2": {
+              id: "gpt-image-2",
+              name: "GPT Image 2",
+              supportedAspectRatios: ["1:1"],
+              supportedSizes: ["1K"],
+              supportsQuality: true,
+            },
+          },
+        };
+      }
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return { Fragment: "Fragment", jsx, jsxs: jsx };
       if (name === "@/lib/api") return { ApiError: TestApiError };

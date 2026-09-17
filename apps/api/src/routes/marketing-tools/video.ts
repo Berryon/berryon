@@ -23,7 +23,7 @@ export default new Hono().post("/", zValidator("json", marketingVideoGenerateSch
         projectId: null,
         aiService: c.var.aiService,
         source: "marketing_tool",
-        metadata: { marketingTool: { toolSlug: "seedance-2-5" } },
+        metadata: { marketingTool: { toolSlug: "model-generator" } },
         request: c.req.valid("json"),
       },
       { idempotencyKey: c.req.header("idempotency-key") },

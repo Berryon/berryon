@@ -24,7 +24,13 @@ describe("marketing video generation", () => {
     const app = new Hono()
       .use("*", servicesMiddleware(services))
       .route("/marketing-tools", marketingToolsRoute);
-    const request = { prompt: "A potter wipes her forehead and smiles.", duration: 5 };
+    const request = {
+      prompt: "A potter wipes her forehead and smiles.",
+      model: "seedance-2.5",
+      duration: 5,
+      aspectRatio: "16:9",
+      resolution: "720p",
+    };
     const idempotencyKey = randomUUID();
     const post = (path: string, body: unknown, key?: string) =>
       app.request(`/marketing-tools/${path}`, {
@@ -50,7 +56,19 @@ describe("marketing video generation", () => {
     });
     auth.userId = user.id;
     expect((await post("video", { ...request, duration: 31 })).status).toBe(400);
-    expect((await post("video", { ...request, model: "seedance-2.0" })).status).toBe(400);
+    expect((await post("video", { ...request, model: "seedance-2.0", duration: 30 })).status).toBe(
+      400,
+    );
+    expect(
+      (
+        await post("video", {
+          ...request,
+          model: "seedance-2.0-fast",
+          duration: 4,
+          resolution: "480p",
+        })
+      ).status,
+    ).toBe(201);
     const submitted = await post("video", request, idempotencyKey);
     expect(submitted.status).toBe(201);
     const {

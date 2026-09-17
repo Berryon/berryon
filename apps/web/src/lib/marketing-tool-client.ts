@@ -4,6 +4,8 @@ import {
   type GenerationTaskResult,
   getDefaultGptImage2Dimensions,
   getImageModelConfig,
+  type ImageQuality,
+  type ImageSize,
   type MarketingToolHistory,
   quoteImageCredits,
   type ThumbnailOptions,
@@ -64,6 +66,8 @@ export async function uploadMarketingToolImage(file: File) {
 export async function generateMarketingToolImage({
   aspectRatio = "4:5",
   model = "gpt-image-2.5-flare",
+  imageSize = "1K",
+  quality = "medium",
   prompt,
   promptSlug,
   referenceImageUrl,
@@ -72,6 +76,8 @@ export async function generateMarketingToolImage({
 }: {
   aspectRatio?: AspectRatio;
   model?: AIModel;
+  imageSize?: ImageSize;
+  quality?: ImageQuality;
   prompt?: string;
   promptSlug: string;
   referenceImageUrl?: string;
@@ -89,9 +95,9 @@ export async function generateMarketingToolImage({
             ...(prompt ? { prompt } : {}),
             model,
             aspectRatio,
-            imageSize: "1K",
+            imageSize,
             numberOfImages: 1,
-            quality: "medium",
+            quality,
             ...(referenceImageUrl ? { referenceImages: [referenceImageUrl] } : {}),
           },
         },
@@ -101,14 +107,19 @@ export async function generateMarketingToolImage({
   );
 }
 
-export function estimateMarketingToolImageCredits(model: AIModel, aspectRatio: AspectRatio) {
+export function estimateMarketingToolImageCredits(
+  model: AIModel,
+  aspectRatio: AspectRatio,
+  imageSize: ImageSize = "1K",
+  quality: ImageQuality = "medium",
+) {
   try {
     return quoteImageCredits({
       aspectRatio,
-      imageSize: "1K",
+      imageSize,
       modelId: model,
       numberOfImages: 1,
-      quality: "medium",
+      quality,
       ...(getImageModelConfig(model).supportsCustomDimensions
         ? (getDefaultGptImage2Dimensions(aspectRatio) ?? {})
         : {}),

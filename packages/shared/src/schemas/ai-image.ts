@@ -254,10 +254,10 @@ export type GenerateVideoTaskRequest = z.infer<typeof generateVideoTaskSchema>;
 export const marketingVideoGenerateSchema = z
   .object({
     prompt: z.string().trim().min(1).max(6000),
-    model: z.literal("seedance-2.5").default("seedance-2.5"),
-    duration: z.union([z.literal(5), z.literal(10), z.literal(15), z.literal(30)]).default(5),
-    resolution: z.literal("720p").default("720p"),
-    aspectRatio: z.enum(["16:9", "9:16", "1:1"]).default("16:9"),
+    model: videoModelSchema,
+    duration: z.coerce.number().int().min(3).max(30),
+    resolution: videoResolutionSchema.optional(),
+    aspectRatio: videoAspectRatioSchema,
   })
   .strict();
 

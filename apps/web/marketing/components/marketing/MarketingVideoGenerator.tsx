@@ -1,4 +1,11 @@
-import { marketingVideoGenerateSchema, quoteVideoCredits } from "@repo/shared";
+import {
+  marketingVideoGenerateSchema,
+  quoteVideoCredits,
+  VIDEO_MODEL_REGISTRY,
+  type VideoAspectRatio,
+  type VideoModel,
+  type VideoResolution,
+} from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, api, unwrap } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
@@ -6,8 +13,8 @@ import { generationCommandHeaders } from "@/lib/generation-command-headers";
 import { getMarketingToolTask } from "@/lib/marketing-tool-client";
 import { pollTask } from "@/lib/poll-task";
 import { componentCopy } from "../../data/locales/components";
-import { getSeedance25Copy } from "../../data/locales/seedance-2-5";
 import { getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
+import { marketingAssetUrl } from "../../lib/marketing-assets";
 import {
   ACTIVE_TASK_STATUSES,
   type MarketingToolTaskSummary,
@@ -16,19 +23,66 @@ import {
   writeStorage,
 } from "../../lib/marketing-tools-api";
 import { MarketingAuthModal } from "./MarketingAuthModal";
+import { modelGeneratorCopy } from "./marketing-model-generator-copy";
 
-type PendingRequest = {
-  key: string;
-  body: { prompt: string; duration: number; aspectRatio: string };
+type RequestBody = {
+  prompt: string;
+  model: VideoModel;
+  duration: number;
+  aspectRatio: VideoAspectRatio;
+  resolution?: VideoResolution;
 };
-export function MarketingVideoGenerator({ locale }: { locale: MarketingLocale }) {
-  const copy = getSeedance25Copy(locale);
+type PendingRequest = { key: string; body: RequestBody };
+type PromptPreset = { id: string; prompt: string; title: string };
+type Props = {
+  initialAspectRatio?: VideoAspectRatio;
+  initialDuration?: number;
+  initialPrompt?: string;
+  initialResolution?: VideoResolution;
+  locale: MarketingLocale;
+  modelIds?: readonly VideoModel[];
+  preview?: { alt: string; poster?: string; src: string };
+  promptPresets?: readonly PromptPreset[];
+  slug?: string;
+  title?: string;
+};
+
+export function MarketingVideoGenerator({
+  initialAspectRatio,
+  initialDuration,
+  initialPrompt = "",
+  initialResolution,
+  locale,
+  modelIds = ["seedance-2.5"],
+  preview,
+  promptPresets = [],
+  slug = "seedance-2-5",
+  title,
+}: Props) {
+  const generatorCopy = modelGeneratorCopy[locale];
+  const copy = generatorCopy.video;
   const { data: session, isPending, refetch } = useSession();
   const userId = session?.user.id;
-  const key = `berryon:seedance-2-5:${userId ?? "guest"}`;
-  const [prompt, setPrompt] = useState("");
-  const [duration, setDuration] = useState(5);
-  const [aspectRatio, setAspectRatio] = useState("16:9");
+  const key = `berryon:${slug}:${userId ?? "guest"}`;
+  const initialModel = modelIds[0] ?? "seedance-2.5";
+  const initialConfig = VIDEO_MODEL_REGISTRY[initialModel];
+  const [model, setModel] = useState<VideoModel>(initialModel);
+  const [prompt, setPrompt] = useState(initialPrompt);
+  const [duration, setDuration] = useState(
+    initialDuration && initialConfig.supportedDurations.includes(initialDuration)
+      ? initialDuration
+      : initialConfig.supportedDurations[0],
+  );
+  const [aspectRatio, setAspectRatio] = useState<VideoAspectRatio>(
+    initialAspectRatio && initialConfig.supportedAspectRatios.includes(initialAspectRatio)
+      ? initialAspectRatio
+      : initialConfig.supportedAspectRatios[0],
+  );
+  const [resolution, setResolution] = useState<VideoResolution | undefined>(
+    initialResolution && initialConfig.supportedResolutions?.includes(initialResolution)
+      ? initialResolution
+      : getDefaultResolution(initialConfig.supportedResolutions),
+  );
   const [task, setTask] = useState<MarketingToolTaskSummary | null>(null);
   const [taskId, setTaskId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingRequest | null>(null);
@@ -39,11 +93,8 @@ export function MarketingVideoGenerator({ locale }: { locale: MarketingLocale })
   const submittingRef = useRef(false);
   const owner = useRef(userId);
   owner.current = userId;
-  const credits = quoteVideoCredits({
-    modelId: "seedance-2.5",
-    duration,
-    resolution: "720p",
-  }).finalCredits;
+  const config = VIDEO_MODEL_REGISTRY[model];
+  const credits = quoteVideoCredits({ modelId: model, duration, resolution }).finalCredits;
   const active = Boolean(taskId && (!task || ACTIVE_TASK_STATUSES.has(task.status)));
   const locked = submitting || active || Boolean(pending);
   const result =
@@ -62,11 +113,14 @@ export function MarketingVideoGenerator({ locale }: { locale: MarketingLocale })
     if (saved) {
       try {
         const value = JSON.parse(saved) as PendingRequest;
-        if (typeof value.key === "string" && typeof value.body?.prompt === "string") {
-          setPending(value);
-          setPrompt(value.body.prompt);
-          setDuration(value.body.duration);
-          setAspectRatio(value.body.aspectRatio);
+        const parsed = marketingVideoGenerateSchema.safeParse(value.body);
+        if (typeof value.key === "string" && parsed.success) {
+          setPending({ key: value.key, body: parsed.data });
+          setPrompt(parsed.data.prompt);
+          setModel(parsed.data.model);
+          setDuration(parsed.data.duration);
+          setAspectRatio(parsed.data.aspectRatio);
+          setResolution(parsed.data.resolution);
         }
       } catch {
         removeStorage(`${key}:pending`);
@@ -86,8 +140,8 @@ export function MarketingVideoGenerator({ locale }: { locale: MarketingLocale })
         setTask(next);
         setError(null);
       },
-      (error) => {
-        const missing = error instanceof Error && error.message === copy.missing;
+      (pollError) => {
+        const missing = pollError instanceof Error && pollError.message === copy.missing;
         setError(missing ? copy.missing : copy.pollingError);
         if (missing) {
           setTaskId(null);
@@ -97,6 +151,14 @@ export function MarketingVideoGenerator({ locale }: { locale: MarketingLocale })
       4000,
     );
   }, [taskId, userId, key, copy]);
+
+  function selectModel(nextModel: VideoModel) {
+    const next = VIDEO_MODEL_REGISTRY[nextModel];
+    setModel(nextModel);
+    setDuration(next.supportedDurations[0]);
+    setAspectRatio(next.supportedAspectRatios[0]);
+    setResolution(getDefaultResolution(next.supportedResolutions));
+  }
 
   async function generate() {
     if (submittingRef.current || active) return;
@@ -110,7 +172,7 @@ export function MarketingVideoGenerator({ locale }: { locale: MarketingLocale })
     setPaywall(false);
     const request = pending ?? {
       key: crypto.randomUUID(),
-      body: { prompt: prompt.trim(), duration, aspectRatio },
+      body: { prompt: prompt.trim(), model, duration, aspectRatio, resolution },
     };
     setPending(request);
     writeStorage(`${key}:pending`, JSON.stringify(request));
@@ -127,10 +189,10 @@ export function MarketingVideoGenerator({ locale }: { locale: MarketingLocale })
       setPending(null);
       setTask(response.task);
       setTaskId(response.task.id);
-    } catch (err) {
+    } catch (generationError) {
       if (owner.current !== userId) return;
       const definitive =
-        err instanceof ApiError &&
+        generationError instanceof ApiError &&
         [
           "BAD_REQUEST",
           "INVALID_VIDEO_PARAMETERS",
@@ -140,156 +202,242 @@ export function MarketingVideoGenerator({ locale }: { locale: MarketingLocale })
           "SUBSCRIPTION_REQUIRED",
           "ACTIVE_GENERATION_LIMIT_REACHED",
           "GENERATION_CONTENT_BLOCKED",
-        ].includes(err.code ?? "");
+        ].includes(generationError.code ?? "");
       if (definitive) {
         setPending(null);
         removeStorage(`${key}:pending`);
       }
       const creditError =
-        err instanceof ApiError &&
+        generationError instanceof ApiError &&
         ["INSUFFICIENT_CREDITS", "PAYMENT_REQUIRED", "SUBSCRIPTION_REQUIRED"].includes(
-          err.code ?? "",
+          generationError.code ?? "",
         );
       setPaywall(creditError);
-      let message = definitive ? copy.rejected : copy.error;
+      let message: string = definitive ? copy.rejected : copy.error;
       if (creditError) message = copy.paywall;
-      if (err instanceof ApiError && err.code === "ACTIVE_GENERATION_LIMIT_REACHED")
+      if (
+        generationError instanceof ApiError &&
+        generationError.code === "ACTIVE_GENERATION_LIMIT_REACHED"
+      )
         message = copy.queueFull;
       setError(message);
-      if (err instanceof ApiError && err.code === "UNAUTHORIZED") setAuthOpen(true);
+      if (generationError instanceof ApiError && generationError.code === "UNAUTHORIZED")
+        setAuthOpen(true);
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
     }
   }
 
-  let buttonText = userId ? copy.generate : copy.login;
+  let buttonText: string = userId ? copy.generate : copy.login;
   if (pending) buttonText = copy.retry;
   if (submitting || active) buttonText = copy.busy;
   return (
-    <section id="generate" className="my-12 border-y border-black/10 py-10">
-      <h2 className="font-serif text-3xl">{copy.toolTitle}</h2>
-      <p className="mt-3 text-sm text-muted-foreground">{copy.settings}</p>
-      <div className="mt-7 grid gap-8 lg:grid-cols-2">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void generate();
-          }}
-          className="space-y-5"
-        >
-          <label className="block text-sm font-medium" htmlFor="video-prompt">
-            {copy.prompt}
-          </label>
-          <textarea
-            id="video-prompt"
-            required
-            maxLength={6000}
-            rows={8}
-            disabled={locked}
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
-            placeholder={copy.promptPlaceholder}
-            className="w-full rounded-xl border border-black/15 bg-white p-4 text-sm leading-6 disabled:opacity-60"
-          />
-          <div className="flex gap-5">
-            <label className="text-sm">
-              {copy.duration}
-              <select
-                value={duration}
-                disabled={locked}
-                onChange={(event) => setDuration(Number(event.target.value))}
-                className="ml-3 rounded-lg border p-2"
-              >
-                {[5, 10, 15, 30].map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                    {copy.seconds}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm">
-              {copy.ratio}
-              <select
-                value={aspectRatio}
-                disabled={locked}
-                onChange={(event) => setAspectRatio(event.target.value)}
-                className="ml-3 rounded-lg border p-2"
-              >
-                {["16:9", "9:16", "1:1"].map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <p className="text-sm">
-            <strong>{credits}</strong> {copy.credits}
-          </p>
-          <button
-            type="submit"
-            disabled={isPending || submitting || active || !prompt.trim()}
-            className="rounded-full bg-black px-6 py-3 text-sm text-white disabled:opacity-40"
+    <section
+      className="mx-auto my-12 w-full max-w-352 scroll-mt-8 px-4 md:px-6"
+      data-testid="model-generator"
+      id="model-generator"
+    >
+      <div className="overflow-hidden rounded-[1.75rem] border border-border/75 bg-card/45 p-4 shadow-[0_28px_110px_rgba(0,0,0,0.12)]">
+        <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
+          <form
+            className="flex min-w-0 flex-col rounded-[1.35rem] bg-background/70 p-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void generate();
+            }}
           >
-            {buttonText}
-          </button>
-          <p className="text-xs leading-6 text-muted-foreground">{copy.note}</p>
-          {error && (
-            <p role="alert" className="text-sm text-red-700">
-              {error}
+            <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
+              {generatorCopy.console}
             </p>
-          )}
-          {paywall && (
-            <a
-              className="block underline"
-              href={getLocalizedPath("/pricing?tab=subscription", locale)}
+            <h2 className="mt-2 font-serif text-3xl leading-tight">{title ?? config.name}</h2>
+            {modelIds.length > 1 ? (
+              <label className="mt-5 grid gap-2 text-sm" htmlFor={`${slug}-model`}>
+                {generatorCopy.model}
+                <select
+                  className="h-11 rounded-xl border border-input bg-background px-3"
+                  disabled={locked}
+                  id={`${slug}-model`}
+                  onChange={(event) => selectModel(event.currentTarget.value as VideoModel)}
+                  value={model}
+                >
+                  {modelIds.map((modelId) => (
+                    <option key={modelId} value={modelId}>
+                      {VIDEO_MODEL_REGISTRY[modelId].name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <label className="mt-5 grid gap-2 text-sm" htmlFor={`${slug}-prompt`}>
+              {copy.prompt}
+              <textarea
+                className="min-h-52 w-full resize-y rounded-xl border border-input bg-background p-4 text-sm leading-6 disabled:opacity-60"
+                disabled={locked}
+                id={`${slug}-prompt`}
+                maxLength={6000}
+                onChange={(event) => setPrompt(event.currentTarget.value)}
+                placeholder={copy.promptPlaceholder}
+                required
+                value={prompt}
+              />
+            </label>
+            {promptPresets.length > 1 ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {promptPresets.map((preset) => (
+                  <button
+                    className="rounded-full border border-border px-3 py-1.5 text-left text-xs hover:bg-muted"
+                    disabled={locked}
+                    key={preset.id}
+                    onClick={() => setPrompt(preset.prompt)}
+                    type="button"
+                  >
+                    {preset.title}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
+              <label className="grid gap-1.5">
+                {copy.duration}
+                <select
+                  className="h-10 rounded-xl border border-input bg-background px-3"
+                  disabled={locked}
+                  onChange={(event) => setDuration(Number(event.currentTarget.value))}
+                  value={duration}
+                >
+                  {config.supportedDurations.map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                      {copy.seconds}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="grid gap-1.5">
+                {copy.ratio}
+                <select
+                  className="h-10 rounded-xl border border-input bg-background px-3"
+                  disabled={locked}
+                  onChange={(event) =>
+                    setAspectRatio(event.currentTarget.value as VideoAspectRatio)
+                  }
+                  value={aspectRatio}
+                >
+                  {config.supportedAspectRatios.map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </label>
+              {config.supportedResolutions?.length ? (
+                <label className="grid gap-1.5">
+                  {generatorCopy.resolution}
+                  <select
+                    className="h-10 rounded-xl border border-input bg-background px-3"
+                    disabled={locked}
+                    onChange={(event) =>
+                      setResolution(event.currentTarget.value as VideoResolution)
+                    }
+                    value={resolution}
+                  >
+                    {config.supportedResolutions.map((value) => (
+                      <option key={value}>{value}</option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              <div className="grid gap-1.5 rounded-xl bg-muted/55 px-3 py-2">
+                <span className="text-muted-foreground">{generatorCopy.credits}</span>
+                <strong>{credits}</strong>
+              </div>
+            </div>
+            <button
+              className="mt-5 h-12 rounded-xl bg-primary px-6 font-semibold text-primary-foreground text-sm disabled:opacity-40"
+              disabled={isPending || submitting || active || !prompt.trim()}
+              type="submit"
             >
-              {copy.plans}
-            </a>
-          )}
-        </form>
-        <div aria-live="polite" className="min-w-0 self-start">
-          {result ? (
-            <>
+              {buttonText}
+            </button>
+            {error ? (
+              <p className="mt-3 text-destructive text-sm" role="alert">
+                {error}
+              </p>
+            ) : null}
+            {paywall ? (
+              <a
+                className="mt-2 text-sm underline"
+                href={getLocalizedPath("/pricing?tab=subscription", locale)}
+              >
+                {copy.plans}
+              </a>
+            ) : null}
+          </form>
+
+          <div
+            aria-live="polite"
+            className="relative min-h-80 overflow-hidden rounded-[1.35rem] bg-black"
+          >
+            {result ? (
               <video
+                className="h-full max-h-[44rem] w-full object-contain"
                 controls
                 muted
                 playsInline
                 preload="metadata"
                 src={result.url}
-                className="max-h-[34rem] w-full rounded-xl bg-black"
               />
-              <a
-                href={result.url}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-4 inline-block text-sm underline"
-              >
-                {copy.download}
-              </a>
-            </>
-          ) : (
-            <div className="flex aspect-video items-center justify-center rounded-xl bg-black/[0.035] p-6 text-center text-sm text-muted-foreground">
-              {active ? copy.busy : copy.empty}
+            ) : preview && !active && !submitting ? (
+              <video
+                aria-label={preview.alt}
+                autoPlay
+                className="h-full max-h-[44rem] w-full object-cover"
+                controls
+                loop
+                muted
+                playsInline
+                poster={preview.poster ? marketingAssetUrl(preview.poster) : undefined}
+                preload="metadata"
+                src={marketingAssetUrl(preview.src)}
+              />
+            ) : (
+              <div className="flex h-full min-h-80 items-center justify-center p-6 text-center text-sm text-white/65">
+                {active || submitting ? copy.busy : copy.empty}
+              </div>
+            )}
+            <div className="pointer-events-none absolute top-4 left-4 rounded-full bg-black/65 px-3 py-1.5 text-white text-xs backdrop-blur">
+              {config.name}
+              {resolution ? ` · ${resolution}` : ""}
             </div>
-          )}
-          {task?.status === "failed" && (
-            <p role="alert" className="mt-4 text-sm text-red-700">
-              {copy.failed}
-            </p>
-          )}
-          {task?.status === "cancelled" && <p className="mt-4 text-sm">{copy.cancelled}</p>}
+          </div>
         </div>
+        {result ? (
+          <a
+            className="mt-4 inline-block text-sm underline"
+            href={result.url}
+            rel="noreferrer"
+            target="_blank"
+          >
+            {copy.download}
+          </a>
+        ) : null}
+        {task?.status === "failed" ? (
+          <p className="mt-4 text-destructive text-sm">{copy.failed}</p>
+        ) : null}
       </div>
       <MarketingAuthModal
         copy={componentCopy[locale].marketingToolRunner.auth}
-        open={authOpen && !session}
-        onOpenChange={setAuthOpen}
         onAuthenticated={async () => {
           await refetch();
           setAuthOpen(false);
         }}
+        onOpenChange={setAuthOpen}
+        open={authOpen && !session}
       />
     </section>
   );
+}
+
+function getDefaultResolution(resolutions: readonly VideoResolution[] | undefined) {
+  if (!resolutions?.length) return undefined;
+  return resolutions.includes("720p") ? "720p" : resolutions[0];
 }

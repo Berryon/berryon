@@ -1,5 +1,11 @@
 import { Sparkle, SpinnerGap } from "@phosphor-icons/react";
-import type { AIModel, AspectRatio } from "@repo/shared";
+import {
+  type AIModel,
+  type AspectRatio,
+  IMAGE_MODEL_REGISTRY,
+  type ImageQuality,
+  type ImageSize,
+} from "@repo/shared";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
@@ -42,9 +48,11 @@ type Props = {
   generateImage?: typeof generateMarketingToolImage;
   hidePromptExamples?: boolean;
   locale?: MarketingLocale;
+  modelIds?: readonly AIModel[];
   modelId?: AIModel;
-  page: MarketingModelPage;
+  page: Pick<MarketingModelPage, "modelId" | "route" | "slug" | "title">;
   presentation?: "default" | "pilot";
+  preview?: { alt: string; src: string };
   preparePrompt?: (prompt: string) => PreparedPrompt;
   promptHint?: string;
   promptLabel?: string;
@@ -61,9 +69,11 @@ export function ModelGenerator({
   generateImage = generateMarketingToolImage,
   hidePromptExamples = false,
   locale = "en",
+  modelIds,
   modelId,
   page,
   presentation = "default",
+  preview,
   preparePrompt,
   promptHint,
   promptLabel,
@@ -78,6 +88,14 @@ export function ModelGenerator({
   const [error, setError] = useState<string | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [isContinuing, setIsContinuing] = useState(false);
+  const availableModels = modelIds?.length ? modelIds : [(modelId ?? page.modelId) as AIModel];
+  const [model, setModel] = useState<AIModel>(availableModels[0]);
+  const activeConfig = IMAGE_MODEL_REGISTRY[model];
+  const activeAspectRatios = activeConfig.supportedAspectRatios ?? supportedAspectRatios;
+  const [imageSize, setImageSize] = useState<ImageSize>(
+    activeConfig.supportedSizes.includes("1K") ? "1K" : activeConfig.supportedSizes[0],
+  );
+  const [quality, setQuality] = useState<ImageQuality>("medium");
   const runnerRef = useRef<HTMLElement | null>(null);
   const promptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const autoSubmittedRef = useRef(false);
@@ -108,14 +126,14 @@ export function ModelGenerator({
     runnerRef,
   });
   const [aspectRatio, setAspectRatio] = useState(
-    getSupportedAspectRatio(getPromptAspectRatio(selectedPrompt), supportedAspectRatios),
+    getSupportedAspectRatio(getPromptAspectRatio(selectedPrompt), activeAspectRatios),
   );
 
   useEffect(() => {
     setAspectRatio(
-      getSupportedAspectRatio(getPromptAspectRatio(selectedPrompt), supportedAspectRatios),
+      getSupportedAspectRatio(getPromptAspectRatio(selectedPrompt), activeAspectRatios),
     );
-  }, [selectedPrompt, supportedAspectRatios]);
+  }, [selectedPrompt, activeAspectRatios]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -139,8 +157,12 @@ export function ModelGenerator({
     unresolvedVariables.length === 0 &&
     !active &&
     status !== "submitting";
-  const model = (modelId ?? page.modelId) as AIModel;
-  const credits = estimateMarketingToolImageCredits(model, aspectRatio as AspectRatio);
+  const credits = estimateMarketingToolImageCredits(
+    model,
+    aspectRatio as AspectRatio,
+    imageSize,
+    quality,
+  );
   const activeTaskId = active ? task?.id : null;
   const isPilotPresentation = presentation === "pilot";
   const { trackMarketingToolEvent, trackResultReady } = useMarketingToolAnalytics({
@@ -213,10 +235,12 @@ export function ModelGenerator({
     try {
       const data = await generateImage({
         aspectRatio: aspectRatio as AspectRatio,
+        imageSize,
         model,
         prompt: generation.prompt,
         promptSlug: generation.promptSlug,
-        toolSlug: page.slug,
+        quality,
+        toolSlug: modelIds?.length ? "model-generator" : page.slug,
       });
       if (!mountedRef.current || generationRun !== generationRunRef.current) return;
       writeStorage(lastTaskKey, data.task.id);
@@ -257,9 +281,11 @@ export function ModelGenerator({
     aspectRatio,
     canSubmit,
     hydrated,
+    imageSize,
     isSignedIn,
     lastTaskKey,
     model,
+    modelIds,
     page.slug,
     pendingGenerateKey,
     prompt,
@@ -270,6 +296,7 @@ export function ModelGenerator({
     selectedPrompt?.prompt,
     selectedPrompt?.slug,
     preparePrompt,
+    quality,
     generateImage,
     trackMarketingToolEvent,
     trackResultReady,
@@ -494,13 +521,45 @@ export function ModelGenerator({
           onChange={(event) => setAspectRatio(event.currentTarget.value)}
           value={aspectRatio}
         >
-          {supportedAspectRatios.map((ratio) => (
+          {activeAspectRatios.map((ratio) => (
             <option key={ratio} value={ratio}>
               {ratio}
             </option>
           ))}
         </select>
       </label>
+      {activeConfig.supportedSizes.length > 1 ? (
+        <label
+          className={compactTryout ? "inline-flex items-center gap-1.5" : "grid min-w-44 gap-1"}
+        >
+          <span className="text-muted-foreground text-xs">{copy.resolution}</span>
+          <select
+            className="h-10 rounded-full border border-input bg-background px-3"
+            onChange={(event) => setImageSize(event.currentTarget.value as ImageSize)}
+            value={imageSize}
+          >
+            {activeConfig.supportedSizes.map((size) => (
+              <option key={size}>{size}</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {activeConfig.supportsQuality ? (
+        <label
+          className={compactTryout ? "inline-flex items-center gap-1.5" : "grid min-w-44 gap-1"}
+        >
+          <span className="text-muted-foreground text-xs">{copy.quality}</span>
+          <select
+            className="h-10 rounded-full border border-input bg-background px-3"
+            onChange={(event) => setQuality(event.currentTarget.value as ImageQuality)}
+            value={quality}
+          >
+            {(["low", "medium", "high"] as const).map((value) => (
+              <option key={value}>{value}</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <div
         className={
           compactTryout
@@ -564,6 +623,38 @@ export function ModelGenerator({
         >
           <div className={compactTryout ? "grid gap-3" : "grid gap-4"}>
             {compactTryout ? null : controls}
+            {availableModels.length > 1 ? (
+              <label className="grid min-w-44 gap-1 text-sm" htmlFor={`${page.slug}-model`}>
+                <span className="text-muted-foreground text-xs">{copy.model}</span>
+                <select
+                  className="h-10 rounded-xl border border-input bg-background px-3"
+                  disabled={active || status === "submitting"}
+                  id={`${page.slug}-model`}
+                  onChange={(event) => {
+                    const nextModel = event.currentTarget.value as AIModel;
+                    const next = IMAGE_MODEL_REGISTRY[nextModel];
+                    setModel(nextModel);
+                    setAspectRatio(
+                      getSupportedAspectRatio(
+                        getPromptAspectRatio(selectedPrompt),
+                        next.supportedAspectRatios,
+                      ),
+                    );
+                    setImageSize(
+                      next.supportedSizes.includes("1K") ? "1K" : next.supportedSizes[0],
+                    );
+                    setQuality("medium");
+                  }}
+                  value={model}
+                >
+                  {availableModels.map((modelId) => (
+                    <option key={modelId} value={modelId}>
+                      {IMAGE_MODEL_REGISTRY[modelId].name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             <label className="font-medium text-sm" htmlFor={`${page.slug}-prompt`}>
               {promptLabel ?? copy.prompt}
             </label>
@@ -607,6 +698,7 @@ export function ModelGenerator({
             <MarketingToolResultPanel
               compact
               copy={runnerCopy}
+              emptyPreview={preview}
               error={error}
               hasActiveTask={active}
               isContinuing={isContinuing}
@@ -657,6 +749,7 @@ export function ModelGenerator({
 
             <MarketingToolResultPanel
               copy={runnerCopy}
+              emptyPreview={preview}
               error={error}
               hasActiveTask={active}
               isContinuing={isContinuing}

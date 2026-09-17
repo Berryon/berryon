@@ -5,6 +5,7 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "photo-to-oil-painting",
   "gpt-image-2",
   "gpt-image-2-5",
+  "model-generator",
   "sketch-to-image",
   "nano-banana-2",
   "clumsy-scribble-generator",

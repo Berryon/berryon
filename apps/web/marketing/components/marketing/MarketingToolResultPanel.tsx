@@ -15,6 +15,7 @@ type PrimaryResult = NonNullable<MarketingToolTaskSummary["results"]>[number] | 
 
 type Props = {
   copy: MarketingToolRunnerCopy;
+  emptyPreview?: { alt: string; src: string };
   error: string | null;
   hasActiveTask: boolean;
   isContinuing: boolean;
@@ -30,6 +31,7 @@ type Props = {
 
 export function MarketingToolResultPanel({
   copy,
+  emptyPreview,
   error,
   hasActiveTask,
   isContinuing,
@@ -82,6 +84,12 @@ export function MarketingToolResultPanel({
               src={primaryResult.url}
             />
           </button>
+        ) : emptyPreview && status === "idle" && !hasActiveTask ? (
+          <CdnImage
+            alt={emptyPreview.alt}
+            className="h-full w-full object-cover"
+            src={emptyPreview.src}
+          />
         ) : (
           <div className="flex h-full items-center justify-center p-6 text-center text-muted-foreground text-sm">
             {status === "submitting" || hasActiveTask ? (
