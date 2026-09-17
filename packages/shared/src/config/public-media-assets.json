@@ -4132,5 +4132,101 @@
     "contentType": "image/webp",
     "width": 1280,
     "height": 960
+  },
+  "/guides/canvas/en/action-entry-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/352786a746b8b6cc/guides/canvas/en/action-entry-en.webp",
+    "sha256": "352786a746b8b6ccc639e7d6bfa4cd4922b98439452ea0029756d7277d219950",
+    "bytes": 55468,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 720
+  },
+  "/guides/canvas/en/expand-options-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b3ae5a7abe5e9de3/guides/canvas/en/expand-options-en.webp",
+    "sha256": "b3ae5a7abe5e9de32b8ee65ec6275761e553e10e0d4599f873c01e27328e7fcb",
+    "bytes": 48364,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 720
+  },
+  "/guides/canvas/en/generate-canvas-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ef03cae2b7d5f0cd/guides/canvas/en/generate-canvas-en.webp",
+    "sha256": "ef03cae2b7d5f0cdb398ea4fc76449a7334d352b1bd3c0dab5e775ebbd839440",
+    "bytes": 197296,
+    "contentType": "image/webp",
+    "width": 3200,
+    "height": 2000
+  },
+  "/guides/canvas/en/remix-active-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/d0529a4d5f11cc38/guides/canvas/en/remix-active-en.webp",
+    "sha256": "d0529a4d5f11cc38d116da2ec34e8942c5f99c18dba30924338c64a3d3ca4a2c",
+    "bytes": 61856,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 720
+  },
+  "/guides/canvas/en/workflow-canvas-en.webp": {
+    "url": "https://img.berryon.art/marketing/seo/e8eb46dbfec1119d/guides/canvas/en/workflow-canvas-en.webp",
+    "sha256": "e8eb46dbfec1119dbaf8505ba6b9fc4c350adb35472ce66e4e8e0feae3cc681b",
+    "bytes": 205208,
+    "contentType": "image/webp",
+    "width": 3200,
+    "height": 2000
+  },
+  "/guides/canvas/en/kiro-agent-workflow.webp": {
+    "url": "https://img.berryon.art/marketing/seo/756929cee41a2055/guides/canvas/en/kiro-agent-workflow.webp",
+    "sha256": "756929cee41a205503c947cad0099e39b8f165e498881f1907784073e8356d50",
+    "bytes": 77542,
+    "contentType": "image/webp",
+    "width": 1656,
+    "height": 992
+  },
+  "/guides/canvas/en/kiro-canvas-workflow.webp": {
+    "url": "https://img.berryon.art/marketing/seo/a0f3f3eaeb46d1fa/guides/canvas/en/kiro-canvas-workflow.webp",
+    "sha256": "a0f3f3eaeb46d1fa1e1235be224b28cf7bf5443c87c0b167a6dcad387bb9ed3b",
+    "bytes": 59228,
+    "contentType": "image/webp",
+    "width": 1656,
+    "height": 992
+  },
+  "/guides/canvas/en/kiro-editorial.webp": {
+    "url": "https://img.berryon.art/marketing/seo/975d449feab49ecd/guides/canvas/en/kiro-editorial.webp",
+    "sha256": "975d449feab49ecde58cf5aaa17f31f635ca54da4efcd4fd2102c053f89f8e83",
+    "bytes": 106626,
+    "contentType": "image/webp",
+    "width": 1600,
+    "height": 1600
+  },
+  "/guides/canvas/en/kiro-landscape.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f78e4879d325f7e4/guides/canvas/en/kiro-landscape.webp",
+    "sha256": "f78e4879d325f7e46f698a4ce1f142fd79db47ab201019f319f403070265e3b2",
+    "bytes": 33596,
+    "contentType": "image/webp",
+    "width": 1600,
+    "height": 1066
+  },
+  "/guides/canvas/en/kiro-night.webp": {
+    "url": "https://img.berryon.art/marketing/seo/0ff3154dd09728d9/guides/canvas/en/kiro-night.webp",
+    "sha256": "0ff3154dd09728d9a2f33d53b6de8f8df2c21912394077617161eb40f7590545",
+    "bytes": 66924,
+    "contentType": "image/webp",
+    "width": 1600,
+    "height": 1600
+  },
+  "/guides/canvas/en/kiro-studio.webp": {
+    "url": "https://img.berryon.art/marketing/seo/fefc754e38839a8e/guides/canvas/en/kiro-studio.webp",
+    "sha256": "fefc754e38839a8ebe2f4e1c76903ecc5c9b8a5adc8ca42df60c8065f617b38c",
+    "bytes": 132508,
+    "contentType": "image/webp",
+    "width": 1600,
+    "height": 1600
+  },
+  "/guides/canvas/en/kiro-transparent.webp": {
+    "url": "https://img.berryon.art/marketing/seo/cb550d83db6d5491/guides/canvas/en/kiro-transparent.webp",
+    "sha256": "cb550d83db6d5491a70a8a3ac4c3a42025cdfbf3d2abbbc8958405482762555b",
+    "bytes": 163272,
+    "contentType": "image/webp",
+    "width": 1600,
+    "height": 1600
   }
 }

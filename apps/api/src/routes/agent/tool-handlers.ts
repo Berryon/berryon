@@ -3,6 +3,7 @@ import {
   aiModelSchema,
   ERROR_CODES,
   type GenerationTaskMetadata,
+  getImageModelConfig,
   getVideoModelConfig,
 } from "@repo/shared";
 import { compileGenerationContext } from "../../lib/generation-context-compiler";
@@ -158,7 +159,10 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         ? "1:1"
         : effectAspectRatio;
     const aspectRatio = String(tool.input.aspectRatio || defaultAspectRatio || "1:1");
-    const imageSize = "1K";
+    const modelConfig = getImageModelConfig(model);
+    const imageSize = modelConfig.supportedSizes.includes("1K")
+      ? "1K"
+      : modelConfig.supportedSizes[0];
     const numberOfImages = Number(tool.input.numberOfImages ?? 1);
     const imageDefaults = resolveAgentImageRequestDefaults(model, aspectRatio, numberOfImages);
     const artifactIntent =

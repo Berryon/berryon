@@ -40,7 +40,7 @@ export const REQUIRED_CANVAS_GUIDE_SECTION_IDS = [
 
 export type CanvasGuideSectionId = (typeof REQUIRED_CANVAS_GUIDE_SECTION_IDS)[number];
 
-type CanvasGuideSection = {
+export type CanvasGuideSection = {
   id: CanvasGuideSectionId;
   number: string;
   eyebrow: string;
@@ -50,6 +50,27 @@ type CanvasGuideSection = {
   location: string;
   beta?: boolean;
   evidence: CanvasGuideEvidence;
+};
+
+export type CanvasGuide = {
+  meta: {
+    title: string;
+    description: string;
+    canonicalPath: string;
+    socialImage: `/guides/canvas/${string}`;
+  };
+  hero: {
+    eyebrow: string;
+    title: string;
+    lead: string;
+    primaryImage: GuideImage;
+  };
+  sections: readonly CanvasGuideSection[];
+  cta: {
+    eyebrow: string;
+    title: string;
+    label: string;
+  };
 };
 
 const reviewedAt = "2026-07-19T13:50:00.000Z";
@@ -457,4 +478,4 @@ export const canvasGuide = {
     title: "从一张素材开始，沿着作品继续走。",
     label: "打开 Berryon 画布",
   },
-} as const;
+} as const satisfies CanvasGuide;

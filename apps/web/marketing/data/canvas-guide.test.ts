@@ -2,12 +2,42 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { marketingAssets } from "../lib/marketing-assets";
 import { canvasGuide, type GuideImage, REQUIRED_CANVAS_GUIDE_SECTION_IDS } from "./canvas-guide";
+import { canvasGuideEn } from "./canvas-guide.en";
 
 test("canvas guide ships the exact five-workflow launch set", () => {
   assert.deepEqual(
     canvasGuide.sections.map((section) => section.id),
     REQUIRED_CANVAS_GUIDE_SECTION_IDS,
   );
+});
+
+test("English canvas guide ships the full workflow without Chinese public copy", () => {
+  assert.deepEqual(
+    canvasGuideEn.sections.map((section) => section.id),
+    REQUIRED_CANVAS_GUIDE_SECTION_IDS,
+  );
+  assert.doesNotMatch(JSON.stringify(canvasGuideEn), /[\u3400-\u9fff]/);
+});
+
+test("English canvas guide uses the reviewed KIRO workflow instead of the old serum example", () => {
+  const guideJson = JSON.stringify(canvasGuideEn);
+  assert.match(guideJson, /KIRO/);
+  assert.doesNotMatch(guideJson, /Aurel|serum/i);
+
+  for (const section of canvasGuideEn.sections) {
+    const stepImages =
+      "steps" in section.evidence ? section.evidence.steps.map((step) => step.image) : [];
+    const images = [
+      section.evidence.input,
+      section.evidence.productState,
+      ...section.evidence.outputs,
+      ...stepImages,
+    ];
+    for (const image of images) {
+      assert.match(image.src, /^\/guides\/canvas\/en\/kiro-/);
+      assert.ok(marketingAssets[image.src]?.bytes > 0, `missing ${image.src}`);
+    }
+  }
 });
 
 test("every guide section is backed by reviewed local evidence", () => {

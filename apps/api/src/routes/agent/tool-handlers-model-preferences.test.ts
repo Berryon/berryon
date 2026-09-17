@@ -181,6 +181,26 @@ describe("generation tool model preferences", () => {
     );
   });
 
+  it("uses a size supported by the selected image model", async () => {
+    await handleGenerateImage(
+      {
+        toolUseId: "toolu_seedream",
+        name: "generate_image",
+        input: { prompt: "Square product poster", modelId: "seedream-4.5" },
+      },
+      stream,
+      {
+        ...baseContext,
+        generationOverrides: {
+          imageModelId: "seedream-4.5",
+          imageModelIds: ["seedream-4.5"],
+        },
+      } as any,
+    );
+
+    expect(mockSubmitGenerationTask.mock.calls[0]?.[0].request.imageSize).toBe("2K");
+  });
+
   it("rejects a model conflicting with the user selection without silently substituting", async () => {
     const result = await handleGenerateImage(
       {
