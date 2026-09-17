@@ -14,6 +14,7 @@ import {
   getMigratedWorkflowProvider,
   getWorkflowCapabilityProvider,
 } from "./generation-execution-engine";
+import { GENERATION_PROMPT_POLICY_VERSION } from "./generation-prompt-policy";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
 import { getCreditRecordTypeForTaskType } from "./generation-task-pricing";
 import { addQueueMetadata } from "./generation-task-queue-metadata";
@@ -146,7 +147,7 @@ export async function retryGenerationTasks(input: {
       outcome: rejected ? "rejected" : "error",
       userId: input.userId,
       reason: error instanceof GenerationTaskSubmissionError ? error.code : "INTERNAL_ERROR",
-      policyVersion: "lexical-v1",
+      policyVersion: GENERATION_PROMPT_POLICY_VERSION,
     });
     throw error;
   }
@@ -407,7 +408,7 @@ async function retryGenerationTasksInternal(input: {
       taskId: task.id,
       source: task.source,
       model: task.providerModel,
-      policyVersion: "lexical-v1",
+      policyVersion: GENERATION_PROMPT_POLICY_VERSION,
     });
   }
   await Promise.all(insertedTasks.map((task) => dispatchGenerationTask(task)));

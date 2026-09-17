@@ -21,6 +21,7 @@ import {
   getGenerationMediaReferences,
   validateGenerationMediaReferences,
 } from "./generation-input-staging";
+import { GENERATION_PROMPT_POLICY_VERSION } from "./generation-prompt-policy";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
 import { assertMediaResourceAccess } from "./media-resource-access";
 import { recordSecurityEvent } from "./security-audit";
@@ -134,7 +135,7 @@ async function toSubmissionResponse(task: typeof generationTasks.$inferSelect, r
     source: task.source,
     model: task.providerModel,
     reason: replayed ? "IDEMPOTENT_REPLAY" : null,
-    policyVersion: "lexical-v1",
+    policyVersion: GENERATION_PROMPT_POLICY_VERSION,
   });
   const [summary] = await addQueueMetadata([task]);
   appLogger.info(
@@ -179,7 +180,7 @@ export async function submitGenerationTask(
       source: input.source ?? "ui",
       model: getProviderModel(input),
       reason: error instanceof GenerationTaskSubmissionError ? error.code : "INTERNAL_ERROR",
-      policyVersion: "lexical-v1",
+      policyVersion: GENERATION_PROMPT_POLICY_VERSION,
     });
     throw error;
   }
