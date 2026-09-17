@@ -49,6 +49,7 @@ export function MarketingStylePicker({
             alt=""
             className="h-5 w-5 shrink-0 rounded-full object-cover"
             height={40}
+            loading="lazy"
             src={selectedStyle.previewSrc}
             width={40}
           />
