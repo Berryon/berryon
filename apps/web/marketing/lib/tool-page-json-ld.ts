@@ -17,8 +17,6 @@ type CreateToolPageJsonLdInput = {
 const toolPageStructuredDataCopy = {
   en: {
     breadcrumbRoot: "AI tools",
-    softwareCategory: "AI visual creation tool",
-    browserRequirements: "Modern web browser. AI generation requires a Berryon account.",
     inlineAction: "Generate the first result on this tool page",
     canvasAction: "Open the prepared Berryon canvas",
     howToName: "How to use",
@@ -52,8 +50,6 @@ const toolPageStructuredDataCopy = {
   },
   "zh-CN": {
     breadcrumbRoot: "AI 工具",
-    softwareCategory: "AI 视觉创作工具",
-    browserRequirements: "现代浏览器。AI 生成需要 Berryon 账号。",
     inlineAction: "在当前工具页生成第一张结果",
     canvasAction: "打开已准备好的 Berryon 画布",
     howToName: "使用方法",
@@ -79,8 +75,6 @@ const toolPageStructuredDataCopy = {
   },
   ja: {
     breadcrumbRoot: "AI ツール",
-    softwareCategory: "AI ビジュアル制作ツール",
-    browserRequirements: "モダンブラウザ。AI 生成には Berryon アカウントが必要です。",
     inlineAction: "このツールページで最初の結果を生成",
     canvasAction: "準備済みの Berryon キャンバスを開く",
     howToName: "使い方",
@@ -110,8 +104,6 @@ const toolPageStructuredDataCopy = {
   },
   ko: {
     breadcrumbRoot: "AI 도구",
-    softwareCategory: "AI 비주얼 제작 도구",
-    browserRequirements: "최신 웹 브라우저. AI 생성에는 Berryon 계정이 필요합니다.",
     inlineAction: "이 도구 페이지에서 첫 결과 생성",
     canvasAction: "준비된 Berryon 캔버스 열기",
     howToName: "사용 방법",
@@ -166,11 +158,10 @@ export function createToolPageJsonLd({
       ],
       locale,
     ),
-    createSoftwareApplicationJsonLd({
+    createToolWebPageJsonLd({
       copy,
       page,
       pageUrl,
-      usesPromptWorkflow,
       usesInlineToolRunner,
     }),
     createHowToJsonLd({
@@ -186,40 +177,27 @@ export function createToolPageJsonLd({
     : jsonLd;
 }
 
-function createSoftwareApplicationJsonLd({
+function createToolWebPageJsonLd({
   copy,
   page,
   pageUrl,
-  usesPromptWorkflow,
   usesInlineToolRunner,
 }: {
   copy: (typeof toolPageStructuredDataCopy)[MarketingLocale];
   page: MarketingToolPage;
   pageUrl: string;
-  usesPromptWorkflow: boolean;
   usesInlineToolRunner: boolean;
 }): JsonLd {
   return {
     "@context": "https://schema.org",
-    "@type": "WebApplication",
+    "@type": "WebPage",
     "@id": `${pageUrl}#tool`,
     name: page.title,
     description: page.description,
     url: pageUrl,
-    applicationCategory: "DesignApplication",
-    applicationSubCategory: copy.softwareCategory,
-    operatingSystem: "Web",
-    browserRequirements: copy.browserRequirements,
-    // Generation is credit-priced; page access alone is not a free software offer.
-    // Do not invent a fixed price or review to qualify for software rich results.
-    featureList: [
-      page.primaryKeyword,
-      ...(usesPromptWorkflow
-        ? ["Prompt presets", "Prompt editing"]
-        : ["Source image upload", "AI image operation"]),
-      usesInlineToolRunner ? "Current-page first generation" : "Canvas launch handoff",
-      "Canvas continuation",
-    ],
+    // Credit-priced generation is not a free software offer, and these pages have
+    // no first-party reviews. WebApplication/SoftwareApplication would still fail
+    // Google/Semrush Software App validation without invented offers or ratings.
     potentialAction: {
       "@type": "CreateAction",
       name: usesInlineToolRunner ? copy.inlineAction : copy.canvasAction,
@@ -333,7 +311,7 @@ function createPromptItemListJsonLd({
           image: absoluteAssetUrl(prompt.thumbnail),
           encodingFormat: prompt.mediaType,
           about: modelUrl
-            ? { "@type": "SoftwareApplication", name: prompt.recommendedModel, url: modelUrl }
+            ? { "@type": "WebPage", name: prompt.recommendedModel, url: modelUrl }
             : prompt.recommendedModel,
           keywords: [
             ...prompt.category,
