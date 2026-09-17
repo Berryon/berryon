@@ -12,7 +12,7 @@ export const imageSectionCopy = {
         },
         {
           title: "Reference-led campaign revisions",
-          body: "Keep the supplied product and framing while changing the setting, lighting or language for a regional deliverable.",
+          body: "For reference-led revisions, open the Berryon canvas; this page's generator creates new images from text prompts.",
         },
       ],
       workflow: [
@@ -22,7 +22,7 @@ export const imageSectionCopy = {
         },
         {
           title: "Choose the output controls",
-          body: "Select 1K, 2K or 4K and add references only when they establish the product, composition or edit target.",
+          body: "Select 1K, 2K or 4K for text-to-image generation. Use the Berryon canvas for reference materials or image edits.",
         },
         {
           title: "Proof before delivery",
@@ -37,7 +37,7 @@ export const imageSectionCopy = {
         {
           question: "Can I use reference images?",
           answer:
-            "Yes. Use them to anchor the subject or composition, and state exactly what must be retained.",
+            "No. This page is text-to-image and does not accept reference uploads. Open the Berryon canvas for reference-based edits.",
         },
         {
           question: "Can it research facts for my infographic?",
@@ -58,7 +58,7 @@ export const imageSectionCopy = {
         },
         {
           title: "参考图引导的活动改版",
-          body: "保留给定产品和构图，只为地区交付调整环境、光线或语言。",
+          body: "需要参考图改版时，请进入 Berryon 画布；此页生成器只根据文字提示生成新图片。",
         },
       ],
       workflow: [
@@ -68,7 +68,7 @@ export const imageSectionCopy = {
         },
         {
           title: "选择输出参数",
-          body: "选择 1K、2K 或 4K；只有在需要固定产品、构图或编辑对象时加入参考图。",
+          body: "选择 1K、2K 或 4K 进行文生图；参考素材或改图请进入 Berryon 画布。",
         },
         {
           title: "交付前校对",
@@ -79,7 +79,7 @@ export const imageSectionCopy = {
         { question: "Berryon 当前开放哪些分辨率？", answer: "Nano Banana Pro 可选 1K、2K 和 4K。" },
         {
           question: "可以使用参考图吗？",
-          answer: "可以。用它固定主体或构图，并写明哪些部分必须保留。",
+          answer: "不可以。此页是文生图，不接受参考图上传；需要参考素材或改图请进入 Berryon 画布。",
         },
         {
           question: "它能为信息图搜索事实吗？",
@@ -99,7 +99,7 @@ export const imageSectionCopy = {
         },
         {
           title: "参考画像による地域版",
-          body: "製品と構図を保ち、地域向けに背景、光、言語だけを変更します。",
+          body: "参考画像を使った変更は Berryon キャンバスで行います。このページはテキストから新しい画像を生成します。",
         },
       ],
       workflow: [
@@ -109,7 +109,7 @@ export const imageSectionCopy = {
         },
         {
           title: "出力を選ぶ",
-          body: "1K、2K、4K を選び、製品や構図を固定したい場合だけ参考画像を加えます。",
+          body: "1K、2K、4K を選んでテキストから生成します。参考素材や画像編集は Berryon キャンバスを使います。",
         },
         {
           title: "納品前に校正する",
@@ -123,7 +123,8 @@ export const imageSectionCopy = {
         },
         {
           question: "参考画像は使えますか？",
-          answer: "はい。被写体や構図を固定し、残す部分を明記してください。",
+          answer:
+            "いいえ。このページはテキストからの画像生成で、参考画像のアップロードには対応していません。参考素材や編集は Berryon キャンバスで行います。",
         },
         {
           question: "インフォグラフィック用の事実を調べますか？",
@@ -144,7 +145,7 @@ export const imageSectionCopy = {
         },
         {
           title: "참고 이미지 기반 캠페인 수정",
-          body: "제품과 구도는 유지하고 지역 납품용 배경, 조명 또는 언어만 바꿉니다.",
+          body: "참고 이미지를 바꿔야 한다면 Berryon 캔버스로 이동하세요. 이 페이지 생성기는 텍스트로 새 이미지를 만듭니다.",
         },
       ],
       workflow: [
@@ -154,7 +155,7 @@ export const imageSectionCopy = {
         },
         {
           title: "출력 설정 선택",
-          body: "1K, 2K 또는 4K를 선택하고 제품이나 구도를 고정할 때만 참고 이미지를 추가합니다.",
+          body: "1K, 2K 또는 4K로 텍스트 투 이미지를 생성합니다. 참고 자료나 이미지 편집은 Berryon 캔버스에서 진행하세요.",
         },
         {
           title: "납품 전 교정",
@@ -168,7 +169,8 @@ export const imageSectionCopy = {
         },
         {
           question: "참고 이미지를 사용할 수 있나요?",
-          answer: "네. 피사체나 구도를 고정하고 보존할 부분을 명시하세요.",
+          answer:
+            "아니요. 이 페이지는 텍스트 투 이미지이며 참고 이미지 업로드를 제공하지 않습니다. 참고 자료나 편집은 Berryon 캔버스를 사용하세요.",
         },
         {
           question: "인포그래픽 사실을 검색해 주나요?",
@@ -191,7 +193,7 @@ export const imageSectionCopy = {
         },
         {
           title: "Multi-reference scene direction",
-          body: "Combine product, subject and style references while documenting what each reference contributes to the shot.",
+          body: "For multi-reference direction, use the Berryon canvas; this page's generator creates new images from text prompts.",
         },
       ],
       workflow: [
@@ -201,11 +203,11 @@ export const imageSectionCopy = {
         },
         {
           title: "Set production inputs",
-          body: "Choose 1K or 2K and attach the product, subject or style references with a role for each image.",
+          body: "Choose 1K or 2K for text-to-image generation. Bring reference materials into the Berryon canvas.",
         },
         {
           title: "Run an art review",
-          body: "Check material realism, object count, logo color, lettering and reference fidelity; revise the brief instead of relying on negative prompts.",
+          body: "Check material realism, object count, logo color and lettering against the text brief; revise the brief instead of relying on negative prompts.",
         },
       ],
       faqs: [
@@ -216,7 +218,7 @@ export const imageSectionCopy = {
         {
           question: "How should I use reference images?",
           answer:
-            "You can use product, subject or style references. Explain each image's role and what visual detail must survive.",
+            "No. This page is text-to-image and does not accept reference uploads. Use the Berryon canvas for product, subject or style references.",
         },
         {
           question: "Can I use negative prompts or change steps?",
@@ -237,25 +239,26 @@ export const imageSectionCopy = {
         },
         {
           title: "多参考图场景指导",
-          body: "组合产品、人物和风格参考，并记录每张图为画面提供什么信息。",
+          body: "需要组合多张参考图时，请使用 Berryon 画布；此页生成器只根据文字提示生成新图片。",
         },
       ],
       workflow: [
         { title: "描述镜头", body: "正面、具体地写产品、景别、材质表面、光线方向、配色和短文案。" },
         {
           title: "设置生产输入",
-          body: "选择 1K 或 2K，并加入产品、主体或风格参考图，说明每张图的作用。",
+          body: "选择 1K 或 2K 进行文生图；产品、主体或风格参考素材请带入 Berryon 画布。",
         },
         {
           title: "进行艺术审稿",
-          body: "检查材质真实感、物件数量、品牌色、文字和参考一致性；修改简报，不要依赖负面提示词。",
+          body: "检查材质真实感、物件数量、品牌色和文字是否符合文字简报；修改简报，不要依赖负面提示词。",
         },
       ],
       faqs: [
         { question: "Berryon 当前开放哪些分辨率？", answer: "FLUX.2 Pro 可选 1K 和 2K。" },
         {
           question: "参考图应如何使用？",
-          answer: "可使用产品、主体或风格参考图；说明每张图的角色与必须保留的视觉细节。",
+          answer:
+            "不可以。此页是文生图，不接受参考图上传；产品、主体或风格参考请在 Berryon 画布中使用。",
         },
         {
           question: "支持负面提示词或调节步数吗？",
@@ -275,7 +278,7 @@ export const imageSectionCopy = {
         },
         {
           title: "複数参考画像の演出",
-          body: "製品、人物、スタイルの参考画像を組み合わせ、それぞれの役割を記録します。",
+          body: "複数の参考画像を使う場合は Berryon キャンバスへ進みます。このページはテキストから新しい画像を生成します。",
         },
       ],
       workflow: [
@@ -285,11 +288,11 @@ export const imageSectionCopy = {
         },
         {
           title: "制作入力を選ぶ",
-          body: "1K または 2K を選び、製品、被写体、スタイルの参考画像に役割を付けます。",
+          body: "1K または 2K を選んでテキストから生成します。製品、被写体、スタイルの参考素材は Berryon キャンバスで使います。",
         },
         {
           title: "アートレビューをする",
-          body: "素材感、物数、ロゴ色、文字、参考画像の忠実さを確認し、ネガティブプロンプトではなくブリーフを直します。",
+          body: "素材感、物数、ロゴ色、文字がテキストのブリーフに合うか確認し、ネガティブプロンプトではなくブリーフを直します。",
         },
       ],
       faqs: [
@@ -297,7 +300,7 @@ export const imageSectionCopy = {
         {
           question: "参考画像はどう使いますか？",
           answer:
-            "製品、被写体、スタイルの参考画像を使えます。各画像の役割と残す細部を書いてください。",
+            "いいえ。このページはテキストからの画像生成で、参考画像のアップロードには対応していません。参考素材は Berryon キャンバスで使います。",
         },
         {
           question: "ネガティブプロンプトやステップ調整は可能ですか？",
@@ -318,7 +321,7 @@ export const imageSectionCopy = {
         },
         {
           title: "다중 참고 이미지 장면 연출",
-          body: "제품, 인물, 스타일 참고 자료를 조합하고 각 이미지가 장면에 주는 역할을 기록합니다.",
+          body: "여러 참고 이미지를 사용하려면 Berryon 캔버스로 이동하세요. 이 페이지 생성기는 텍스트로 새 이미지를 만듭니다.",
         },
       ],
       workflow: [
@@ -328,11 +331,11 @@ export const imageSectionCopy = {
         },
         {
           title: "제작 입력 설정",
-          body: "1K 또는 2K를 고르고 제품, 피사체, 스타일 참고 이미지마다 역할을 적습니다.",
+          body: "1K 또는 2K로 텍스트 투 이미지를 생성합니다. 제품·피사체·스타일 참고 자료는 Berryon 캔버스에서 사용하세요.",
         },
         {
           title: "아트 리뷰",
-          body: "소재 사실성, 물체 수, 로고 색, 글자와 참고 이미지 충실도를 확인하고 네거티브 프롬프트 대신 브리프를 수정합니다.",
+          body: "소재 사실성, 물체 수, 로고 색과 글자가 텍스트 브리프에 맞는지 확인하고 네거티브 프롬프트 대신 브리프를 수정합니다.",
         },
       ],
       faqs: [
@@ -343,7 +346,7 @@ export const imageSectionCopy = {
         {
           question: "참고 이미지는 어떻게 사용하나요?",
           answer:
-            "제품, 피사체 또는 스타일 참고 이미지를 쓸 수 있습니다. 각 이미지의 역할과 보존할 디테일을 적으세요.",
+            "아니요. 이 페이지는 텍스트 투 이미지이며 참고 이미지 업로드를 제공하지 않습니다. 참고 자료는 Berryon 캔버스를 사용하세요.",
         },
         {
           question: "네거티브 프롬프트나 단계 조절이 되나요?",
@@ -358,7 +361,7 @@ export const imageSectionCopy = {
       useCases: [
         {
           title: "Continuity-sensitive retouching",
-          body: "Change a garment, prop or background while delivering the approved subject, pose and composition to the next review.",
+          body: "GPT Image 1.5 can support retouching, but this page creates new images from text; use the Berryon canvas for image edits.",
         },
         {
           title: "Copy-led social ads",
@@ -366,13 +369,13 @@ export const imageSectionCopy = {
         },
         {
           title: "Sketch-to-render concepts",
-          body: "Use a sketch to lock perspective and layout, then turn it into a material and lighting direction for a presentation-ready concept.",
+          body: "Describe the desired material and lighting direction in text; bring sketch references into the Berryon canvas.",
         },
       ],
       workflow: [
         {
           title: "Mark what stays",
-          body: "Provide the source image and explicitly separate preservation requirements from the garment, prop, background or copy to change.",
+          body: "Write the desired subject, composition, garment, prop, background and copy for text-to-image generation; use the Berryon canvas for source-image edits.",
         },
         {
           title: "Pick format and quality",
@@ -392,7 +395,7 @@ export const imageSectionCopy = {
         {
           question: "Can I edit from a reference image?",
           answer:
-            "Yes. Upload the image you are changing and say which subject, composition and details must be preserved.",
+            "No. This page is text-to-image and does not accept source-image uploads. Use the Berryon canvas for reference-based edits.",
         },
         {
           question: "Does it deliver an editable logo file?",
@@ -405,7 +408,7 @@ export const imageSectionCopy = {
       useCases: [
         {
           title: "重视连续性的修图",
-          body: "改动服装、道具或背景，同时把已确认的人物、姿势和构图交付给下一轮审稿。",
+          body: "GPT Image 1.5 可用于修图，但此页只根据文字生成新图片；改图请进入 Berryon 画布。",
         },
         {
           title: "文案主导的社交广告",
@@ -413,13 +416,13 @@ export const imageSectionCopy = {
         },
         {
           title: "草图转成概念图",
-          body: "用草图固定透视和布局，再转换为可用于提案的材质与光线方向。",
+          body: "用文字描述材质与光线方向进行文生图；草图参考请带入 Berryon 画布。",
         },
       ],
       workflow: [
         {
           title: "标记要保留的内容",
-          body: "提供源图，明确区分必须保留的条件与需要改动的服装、道具、背景或文案。",
+          body: "用文字写清主体、构图、服装、道具、背景和文案进行文生图；源图编辑请使用 Berryon 画布。",
         },
         {
           title: "选择格式和质量",
@@ -437,7 +440,7 @@ export const imageSectionCopy = {
         },
         {
           question: "可以从参考图开始编辑吗？",
-          answer: "可以。上传要修改的图片，并说明哪些主体、构图和细节必须保留。",
+          answer: "不可以。此页是文生图，不接受源图上传；需要参考图改图请进入 Berryon 画布。",
         },
         {
           question: "它会交付可编辑的 Logo 文件吗？",
@@ -450,7 +453,7 @@ export const imageSectionCopy = {
       useCases: [
         {
           title: "連続性を保つレタッチ",
-          body: "服、プロップ、背景を変えながら、承認済みの人物、ポーズ、構図を次のレビューへ渡します。",
+          body: "GPT Image 1.5 はレタッチに対応できますが、このページはテキストから新しい画像を生成します。編集は Berryon キャンバスで行います。",
         },
         {
           title: "コピー中心のSNS広告",
@@ -458,13 +461,13 @@ export const imageSectionCopy = {
         },
         {
           title: "スケッチからのコンセプト",
-          body: "スケッチで遠近とレイアウトを固定し、提案用の素材と光の方向へ仕上げます。",
+          body: "素材と光の方向をテキストで指定します。スケッチの参考素材は Berryon キャンバスに持ち込みます。",
         },
       ],
       workflow: [
         {
           title: "残す部分を印す",
-          body: "元画像を渡し、残す条件と変更する服、プロップ、背景、コピーを明確に分けます。",
+          body: "残す条件をテキストで指定して新しい画像を生成します。元画像を使う編集は Berryon キャンバスで行います。",
         },
         {
           title: "形式と品質を選ぶ",
@@ -482,7 +485,8 @@ export const imageSectionCopy = {
         },
         {
           question: "参考画像から編集できますか？",
-          answer: "はい。変更する画像をアップロードし、残す被写体、構図、細部を指定してください。",
+          answer:
+            "いいえ。このページはテキストからの画像生成で、元画像のアップロードには対応していません。参考画像の編集は Berryon キャンバスで行います。",
         },
         {
           question: "編集可能なロゴファイルを納品しますか？",
@@ -495,7 +499,7 @@ export const imageSectionCopy = {
       useCases: [
         {
           title: "연속성 중심 리터칭",
-          body: "의상, 소품 또는 배경을 바꾸면서 승인된 인물, 포즈, 구도를 다음 검토 단계에 전달합니다.",
+          body: "GPT Image 1.5는 리터칭을 지원할 수 있지만 이 페이지는 텍스트로 새 이미지를 만듭니다. 이미지 편집은 Berryon 캔버스에서 진행하세요.",
         },
         {
           title: "카피 중심 소셜 광고",
@@ -503,13 +507,13 @@ export const imageSectionCopy = {
         },
         {
           title: "스케치에서 렌더 콘셉트로",
-          body: "스케치로 원근과 레이아웃을 고정한 뒤 발표용 소재와 조명 방향으로 발전시킵니다.",
+          body: "원하는 소재와 조명 방향을 텍스트로 설명해 생성합니다. 스케치 참고 자료는 Berryon 캔버스로 가져오세요.",
         },
       ],
       workflow: [
         {
           title: "유지할 요소 표시",
-          body: "원본 이미지를 제공하고 보존 조건과 바꿀 의상, 소품, 배경 또는 카피를 분명히 나눕니다.",
+          body: "텍스트로 유지할 조건과 원하는 의상·소품·배경·카피를 설명해 생성합니다. 원본 이미지 편집은 Berryon 캔버스를 사용하세요.",
         },
         {
           title: "형식과 품질 선택",
@@ -528,7 +532,8 @@ export const imageSectionCopy = {
         },
         {
           question: "참고 이미지에서 편집할 수 있나요?",
-          answer: "네. 바꿀 이미지를 올리고 보존할 피사체, 구도와 디테일을 지정하세요.",
+          answer:
+            "아니요. 이 페이지는 텍스트 투 이미지이며 원본 이미지 업로드를 제공하지 않습니다. 참고 이미지 편집은 Berryon 캔버스에서 진행하세요.",
         },
         {
           question: "편집 가능한 로고 파일을 제공하나요?",

@@ -4,7 +4,7 @@ export const seedreamMidjourneySectionCopy = {
       useCases: [
         {
           title: "Material swap studies",
-          body: "Keep a handbag reference, then test lacquer, brushed metal and translucent resin finishes.",
+          body: "Describe a handbag in text and test lacquer, brushed metal and translucent resin finishes; use the Berryon canvas for image references.",
         },
         {
           title: "Editorial product posters",
@@ -13,8 +13,8 @@ export const seedreamMidjourneySectionCopy = {
       ],
       workflow: [
         {
-          title: "Assign each reference",
-          body: "Say which image supplies the subject, surface or background.",
+          title: "Describe the visual roles",
+          body: "Describe which subject, surface or background details matter; use the Berryon canvas for image references.",
         },
         {
           title: "Write preservation rules",
@@ -29,12 +29,12 @@ export const seedreamMidjourneySectionCopy = {
         {
           question: "When should I choose Seedream 4.5?",
           answer:
-            "Choose it for reference-led product restyling, multi-image compositions and poster experiments.",
+            "Choose it for text-to-image product restyling and poster experiments. Use the Berryon canvas for reference-led or multi-image compositions.",
         },
         {
           question: "How should I prompt a multi-reference edit?",
           answer:
-            "Identify the role of every reference, then state placement and the details to preserve.",
+            "Describe placement and details to preserve in text; use the Berryon canvas for multi-reference edits.",
         },
       ],
     },
@@ -42,23 +42,27 @@ export const seedreamMidjourneySectionCopy = {
       useCases: [
         {
           title: "材质替换方案",
-          body: "保留手袋参考图，分别测试亮漆、拉丝金属和半透明树脂的表面效果。",
+          body: "用文字描述手袋，分别测试亮漆、拉丝金属和半透明树脂的表面效果；参考图请在 Berryon 画布中使用。",
         },
         { title: "编辑风格产品海报", body: "明确标题区域和产品位置，制作干净的主视觉。" },
       ],
       workflow: [
-        { title: "分配每张参考图的职责", body: "说明哪张图提供主体、材质或背景。" },
+        {
+          title: "描述视觉职责",
+          body: "用文字说明主体、材质或背景的作用；参考图请带入 Berryon 画布。",
+        },
         { title: "写清保留规则", body: "点明必须保持的姿态、轮廓和光线关系。" },
         { title: "校对版面", body: "使用前逐一对照产品细节和小号展示文字。" },
       ],
       faqs: [
         {
           question: "什么时候选择 Seedream 4.5？",
-          answer: "需要参考图驱动的产品改造、多图合成或海报探索时选择它。",
+          answer:
+            "需要文生图的产品改造或海报探索时选择它；参考图驱动和多图合成请在 Berryon 画布中完成。",
         },
         {
           question: "多参考图编辑怎样写提示词？",
-          answer: "先说明每张参考图的角色，再写位置安排和需要保留的细节。",
+          answer: "在本页用文字写位置安排和需要保留的细节；多参考图编辑请进入 Berryon 画布。",
         },
       ],
     },
@@ -66,7 +70,7 @@ export const seedreamMidjourneySectionCopy = {
       useCases: [
         {
           title: "素材差し替えの検討",
-          body: "バッグの参照を残し、光沢塗装、ヘアライン金属、半透明樹脂を試します。",
+          body: "バッグをテキストで描写し、光沢塗装、ヘアライン金属、半透明樹脂を試します。参考画像は Berryon キャンバスで使います。",
         },
         {
           title: "商品エディトリアル",
@@ -75,23 +79,25 @@ export const seedreamMidjourneySectionCopy = {
       ],
       workflow: [
         {
-          title: "参照ごとの役割を決める",
-          body: "被写体、表面、背景のどれを各画像から取るか書きます。",
+          title: "視覚的な役割を決める",
+          body: "被写体、表面、背景の重要点をテキストで書きます。画像の参考入力は Berryon キャンバスで使います。",
         },
         { title: "残す条件を書く", body: "ポーズ、輪郭、光の関係で維持したい点を明記します。" },
         {
           title: "レイアウトを校正する",
-          body: "使う前に商品の細部と小さな文字を元画像と照合します。",
+          body: "使う前に商品の細部と小さな文字を確認します。元画像を使う編集は Berryon キャンバスで行います。",
         },
       ],
       faqs: [
         {
           question: "Seedream 4.5 を選ぶ場面は？",
-          answer: "参照ベースの商品表現、多画像の構成、ポスターの検討に向いています。",
+          answer:
+            "テキストからの商品表現とポスター検討に向いています。参照ベースや多画像の構成は Berryon キャンバスで行います。",
         },
         {
           question: "複数参照のプロンプトは？",
-          answer: "各画像の役割、配置、残す細部の順に伝えてください。",
+          answer:
+            "本頁では役割、配置、残す細部をテキストで伝えます。複数画像の入力は Berryon キャンバスで使います。",
         },
       ],
     },
@@ -99,7 +105,7 @@ export const seedreamMidjourneySectionCopy = {
       useCases: [
         {
           title: "소재 교체 시안",
-          body: "가방 참고 이미지를 유지한 채 래커, 브러시드 메탈, 반투명 레진 표면을 비교합니다.",
+          body: "가방을 텍스트로 설명하고 래커, 브러시드 메탈, 반투명 레진 표면을 비교합니다. 참고 이미지는 Berryon 캔버스에서 사용하세요.",
         },
         {
           title: "에디토리얼 제품 포스터",
@@ -108,8 +114,8 @@ export const seedreamMidjourneySectionCopy = {
       ],
       workflow: [
         {
-          title: "참고 이미지 역할 지정",
-          body: "각 이미지가 피사체, 표면, 배경 중 무엇을 제공하는지 적습니다.",
+          title: "시각적 역할 지정",
+          body: "피사체, 표면, 배경의 중요한 점을 텍스트로 적습니다. 이미지 참고 입력은 Berryon 캔버스에서 사용하세요.",
         },
         { title: "유지 규칙 작성", body: "반드시 남길 자세, 윤곽, 조명 관계를 명시합니다." },
         { title: "레이아웃 검수", body: "사용 전 제품 디테일과 작은 글자를 원본과 대조합니다." },
@@ -117,11 +123,13 @@ export const seedreamMidjourneySectionCopy = {
       faqs: [
         {
           question: "Seedream 4.5는 언제 선택하나요?",
-          answer: "참고 기반 제품 재해석, 다중 이미지 구성, 포스터 시안에 적합합니다.",
+          answer:
+            "텍스트 기반 제품 재해석과 포스터 시안에 적합합니다. 참고 기반 작업과 다중 이미지 구성은 Berryon 캔버스에서 진행하세요.",
         },
         {
           question: "여러 참고 이미지 편집은 어떻게 쓰나요?",
-          answer: "이미지별 역할, 배치, 유지할 디테일을 차례로 설명하세요.",
+          answer:
+            "이 페이지에서는 역할, 배치와 유지할 디테일을 텍스트로 설명하세요. 여러 참고 이미지 편집은 Berryon 캔버스에서 진행합니다.",
         },
       ],
     },
@@ -145,7 +153,7 @@ export const seedreamMidjourneySectionCopy = {
         },
         {
           title: "Mark the target",
-          body: "Draw a simple arrow or shape over the reference where the change belongs.",
+          body: "Describe the target and its position in text; use the Berryon canvas for annotated reference edits.",
         },
         {
           title: "Review constraints",
@@ -156,7 +164,7 @@ export const seedreamMidjourneySectionCopy = {
         {
           question: "What is Seedream 5 Lite best for?",
           answer:
-            "Use it for instruction-heavy visual drafts, annotations and constrained arrangements.",
+            "Use it for text-to-image visual drafts and constrained arrangements; use the Berryon canvas for annotated reference edits.",
         },
         {
           question: "Can it look up data for an infographic?",
@@ -175,13 +183,16 @@ export const seedreamMidjourneySectionCopy = {
       ],
       workflow: [
         { title: "准备事实信息", body: "提供名称、数量和标签；模型不会检索最新资料。" },
-        { title: "标记修改目标", body: "在参考图上用简单箭头或形状圈出修改位置。" },
+        {
+          title: "标记修改目标",
+          body: "用文字描述修改目标和位置；参考图标注编辑请在 Berryon 画布中完成。",
+        },
         { title: "核对约束", body: "检查生成图中的每个标签、物体数量和方向关系。" },
       ],
       faqs: [
         {
           question: "Seedream 5 Lite 最适合什么？",
-          answer: "适合指令密集的视觉草案、标注编辑和受约束的物体排列。",
+          answer: "适合文生图视觉草案和受约束的物体排列；标注参考图编辑请在 Berryon 画布中完成。",
         },
         {
           question: "它能为信息图查找数据吗？",
@@ -205,13 +216,17 @@ export const seedreamMidjourneySectionCopy = {
           title: "事実を用意する",
           body: "名称、数量、ラベルを入力します。モデルは最新情報を検索しません。",
         },
-        { title: "変更箇所を示す", body: "参照画像の変更位置に矢印や簡単な図形を描きます。" },
+        {
+          title: "変更箇所を示す",
+          body: "変更対象と位置をテキストで指定します。参照画像への注釈編集は Berryon キャンバスで行います。",
+        },
         { title: "条件を確認する", body: "ラベル、物の数、方向の関係を出力で確認します。" },
       ],
       faqs: [
         {
           question: "Seedream 5 Lite の得意分野は？",
-          answer: "指示の多いビジュアル下書き、注釈編集、条件付きの配置に向いています。",
+          answer:
+            "テキストからのビジュアル下書きと条件付き配置に向いています。注釈付き参照画像の編集は Berryon キャンバスで行います。",
         },
         {
           question: "インフォグラフィック用の情報を検索できますか？",
@@ -237,14 +252,15 @@ export const seedreamMidjourneySectionCopy = {
         },
         {
           title: "수정 위치 표시",
-          body: "참고 이미지에서 변경할 곳에 화살표나 간단한 도형을 그립니다.",
+          body: "변경 대상과 위치를 텍스트로 지정하세요. 참고 이미지 주석 편집은 Berryon 캔버스에서 진행하세요.",
         },
         { title: "제약 검토", body: "출력의 모든 라벨, 물체 수, 방향 관계를 확인합니다." },
       ],
       faqs: [
         {
           question: "Seedream 5 Lite는 무엇에 좋나요?",
-          answer: "지시가 많은 시각 초안, 주석 편집, 제약이 있는 배치에 적합합니다.",
+          answer:
+            "텍스트 투 이미지 시각 초안과 제약이 있는 배치에 적합합니다. 주석 참고 이미지 편집은 Berryon 캔버스에서 진행하세요.",
         },
         {
           question: "인포그래픽용 데이터를 찾아 주나요?",
@@ -272,7 +288,7 @@ export const seedreamMidjourneySectionCopy = {
         },
         {
           title: "Guide space explicitly",
-          body: "Use a sketch or annotated reference to place charts, labels and the product.",
+          body: "Describe chart, label and product placement in text; use the Berryon canvas for sketches or annotated references.",
         },
         {
           title: "Run a production review",
@@ -302,7 +318,10 @@ export const seedreamMidjourneySectionCopy = {
       ],
       workflow: [
         { title: "锁定源文案", body: "提示前准备好已批准的数字、表述和语言版本。" },
-        { title: "明确引导空间位置", body: "用草图或标注参考图安排图表、标签和产品。" },
+        {
+          title: "明确引导空间位置",
+          body: "用文字安排图表、标签和产品；草图或标注参考图请在 Berryon 画布中使用。",
+        },
         { title: "进行制作审稿", body: "交付前校对文字、数字主张、裁切和材质高光。" },
       ],
       faqs: [
@@ -334,7 +353,7 @@ export const seedreamMidjourneySectionCopy = {
         },
         {
           title: "空間を明示する",
-          body: "スケッチや注釈付き参照で、グラフ、ラベル、商品を置きます。",
+          body: "テキストでグラフ、ラベル、商品の位置を指定します。スケッチや注釈付き参照は Berryon キャンバスで使います。",
         },
         {
           title: "制作レビューを行う",
@@ -368,7 +387,7 @@ export const seedreamMidjourneySectionCopy = {
         { title: "원고 확정", body: "프롬프트 전에 승인된 수치, 표현, 언어 버전을 준비합니다." },
         {
           title: "공간을 명확히 안내",
-          body: "스케치나 주석 참고 자료로 차트, 라벨, 제품 위치를 지정합니다.",
+          body: "텍스트로 차트, 라벨, 제품 위치를 지정합니다. 스케치나 주석 참고 자료는 Berryon 캔버스에서 사용하세요.",
         },
         {
           title: "제작 검토",

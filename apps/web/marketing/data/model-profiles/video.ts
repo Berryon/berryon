@@ -24,7 +24,7 @@ export const videoProfiles: ModelProfile[] = [
         ...videoSectionCopy["veo-3-1"].en,
         headline: "Give a scene its movement—and its sound.",
         summary:
-          "Veo 3.1 brings camera direction, ambient sound and dialogue into short generated scenes. Berryon offers both Veo and Veo Fast.",
+          "Veo 3.1 brings camera direction, ambient sound and dialogue into short text-to-video scenes. Berryon offers both Veo and Veo Fast; use the canvas for reference images.",
         capabilities: [
           {
             title: "Sound belongs to the scene",
@@ -32,7 +32,7 @@ export const videoProfiles: ModelProfile[] = [
           },
           {
             title: "Start from a visual idea",
-            body: "Use an image to establish a subject, then describe the action and camera movement you want.",
+            body: "Describe the subject, action and camera movement in text. Use the Berryon canvas for image references.",
           },
           {
             title: "Direct the shot",
@@ -51,7 +51,10 @@ export const videoProfiles: ModelProfile[] = [
             title: "声音与动作一起生成",
             body: "描述对白、脚步声或发动机声，并写清相应动作，让声音成为场景的一部分。",
           },
-          { title: "从一张图开始", body: "用参考图确定主体，再描述它如何运动、镜头如何跟随。" },
+          {
+            title: "从文字开始",
+            body: "用文字描述主体、动作和运镜；需要参考图时请进入 Berryon 画布。",
+          },
           {
             title: "用镜头语言表达想法",
             body: "尝试特写、跟拍或焦点变化，探索同一个创意的不同拍摄方式。",
@@ -72,7 +75,7 @@ export const videoProfiles: ModelProfile[] = [
           },
           {
             title: "画像から場面を作る",
-            body: "参考画像で被写体を決め、動作やカメラの動きを文章で伝えます。",
+            body: "被写体、動作、カメラの動きをテキストで指定します。参考画像は Berryon キャンバスで使います。",
           },
           {
             title: "撮り方を指定する",
@@ -94,7 +97,7 @@ export const videoProfiles: ModelProfile[] = [
           },
           {
             title: "이미지에서 시작",
-            body: "참고 이미지로 피사체를 정한 뒤, 동작과 카메라 움직임을 설명하세요.",
+            body: "텍스트로 피사체, 동작과 카메라 움직임을 설명하세요. 참고 이미지는 Berryon 캔버스에서 사용하세요.",
           },
           {
             title: "촬영 방식 지정",
@@ -126,7 +129,7 @@ export const videoProfiles: ModelProfile[] = [
         ...videoSectionCopy["kling-3-0"].en,
         headline: "Make room for a story to unfold.",
         summary:
-          "Kling 3.0 Pro turns prompts and images into scenes up to 15 seconds long. Explore character performance, camera movement and product detail.",
+          "Kling 3.0 Pro turns text prompts into scenes up to 15 seconds long. Explore character performance, camera movement and product detail; use the Berryon canvas for image references.",
         capabilities: [
           {
             title: "Longer action sequences",
@@ -134,7 +137,7 @@ export const videoProfiles: ModelProfile[] = [
           },
           {
             title: "Image-led scenes",
-            body: "Begin with a product or character image and describe what happens next.",
+            body: "Describe the product or character and what happens next in text. Use the Berryon canvas for image references.",
           },
           {
             title: "More expressive performances",
@@ -142,7 +145,7 @@ export const videoProfiles: ModelProfile[] = [
           },
         ],
         limits:
-          "Berryon offers landscape, portrait and square video. Direct the scene with your prompt and reference image; custom storyboards, element libraries and voice binding are not available here. Check generated text and character details.",
+          "This page is text-to-video and accepts a prompt; use the Berryon canvas for reference images. Berryon offers landscape, portrait and square video, while custom storyboards, element libraries and voice binding are not available here.",
       },
       "zh-CN": {
         ...videoSectionCopy["kling-3-0"]["zh-CN"],
@@ -158,13 +161,13 @@ export const videoProfiles: ModelProfile[] = [
           { title: "细化人物表演", body: "官方示例展示了同一场景中的对白、面部表情与镜头变化。" },
         ],
         limits:
-          "Berryon 支持横屏、竖屏与方形。用提示词和参考图说明场景；暂不提供自定义分镜、主体库和音色绑定。完成后检查文字与人物细节。",
+          "此页是文生视频，只接受提示词；参考图请进入 Berryon 画布。Berryon 支持横屏、竖屏与方形，暂不提供自定义分镜、主体库和音色绑定。",
       },
       ja: {
         ...videoSectionCopy["kling-3-0"].ja,
         headline: "物語が展開する時間を。",
         summary:
-          "Kling 3.0 Pro は文章や画像から最長 15 秒のシーンを生成。人物の演技、カメラの動き、商品の細部を表現できます。",
+          "Kling 3.0 Pro はテキストから最長 15 秒の動画を生成します。画像を参考にした制作は Berryon キャンバスで行います。",
         capabilities: [
           {
             title: "動作の流れを描く",
@@ -172,7 +175,7 @@ export const videoProfiles: ModelProfile[] = [
           },
           {
             title: "商品や人物の画像から",
-            body: "画像を出発点に、次に何が起こるかを文章で伝えます。",
+            body: "次に起こることをテキストで伝えます。画像の参考入力は Berryon キャンバスで使います。",
           },
           {
             title: "人物の表現を深める",
@@ -180,13 +183,13 @@ export const videoProfiles: ModelProfile[] = [
           },
         ],
         limits:
-          "Berryon は横長・縦長・正方形に対応します。プロンプトと参考画像でシーンを指定してください。カスタム絵コンテ、被写体ライブラリ、声の紐付けは使えません。生成した文字と人物の細部を確認しましょう。",
+          "このページはテキストからの動画生成です。Berryon は横長・縦長・正方形に対応し、画像の参考入力は Berryon キャンバスで使います。カスタム絵コンテ、被写体ライブラリ、声の紐付けは使えません。",
       },
       ko: {
         ...videoSectionCopy["kling-3-0"].ko,
         headline: "이야기가 펼쳐질 시간을 주세요.",
         summary:
-          "Kling 3.0 Pro는 텍스트와 이미지로 최대 15초의 장면을 만듭니다. 인물 연기, 카메라 움직임, 제품 디테일을 표현해 보세요.",
+          "Kling 3.0 Pro는 텍스트로 최대 15초의 영상을 만듭니다. 이미지 참고 입력은 Berryon 캔버스에서 사용하세요.",
         capabilities: [
           {
             title: "동작의 흐름 표현",
@@ -194,7 +197,7 @@ export const videoProfiles: ModelProfile[] = [
           },
           {
             title: "제품·인물 이미지로 시작",
-            body: "이미지를 시각적 출발점으로 삼아 다음에 일어날 일을 설명하세요.",
+            body: "다음에 일어날 일을 텍스트로 설명하세요. 이미지 참고 입력은 Berryon 캔버스에서 사용하세요.",
           },
           {
             title: "인물 표현 구체화",
@@ -202,7 +205,7 @@ export const videoProfiles: ModelProfile[] = [
           },
         ],
         limits:
-          "Berryon은 가로·세로·정사각형을 지원합니다. 프롬프트와 참고 이미지로 장면을 안내하세요. 사용자 지정 스토리보드, 피사체 라이브러리와 음색 연결은 제공하지 않습니다. 생성된 글자와 인물 디테일을 확인하세요.",
+          "이 페이지는 텍스트 투 비디오입니다. Berryon은 가로·세로·정사각형을 지원하며 이미지 참고 입력은 Berryon 캔버스에서 사용하세요. 사용자 지정 스토리보드, 피사체 라이브러리와 음색 연결은 제공하지 않습니다.",
       },
     },
   },
@@ -334,7 +337,7 @@ export const videoProfiles: ModelProfile[] = [
         ...videoSectionCopy["happy-horse"].en,
         headline: "Create a scene. Then reshape it.",
         summary:
-          "Alibaba's HappyHorse 1.0 supports video generation and prompt-led editing. Start with an idea, reference images or an existing clip.",
+          "Alibaba's HappyHorse 1.0 supports video generation and prompt-led editing, but this page is text-to-video. Use the Berryon canvas for reference images or existing-clip edits.",
         capabilities: [
           {
             title: "From prompt to movement",
@@ -342,34 +345,40 @@ export const videoProfiles: ModelProfile[] = [
           },
           {
             title: "Keep references in view",
-            body: "Guide generation with up to nine images to establish subjects and scenes.",
+            body: "HappyHorse can use up to nine images, but reference inputs belong in the Berryon canvas for this page.",
           },
           {
             title: "Edit an existing clip",
-            body: "Use text instructions to change visual style or replace elements, with optional image references.",
+            body: "HappyHorse can edit clips, but existing-clip edits and image references belong in the Berryon canvas.",
           },
         ],
         limits:
-          "Berryon offers HappyHorse 1.0, with 3–15 second generation in 720p or 1080p. For video editing, check the upload limits shown in the editor; they differ from generation. Review the finished clip for unwanted changes.",
+          "This page is text-to-video. Berryon offers HappyHorse 1.0 with 3–15 second generation in 720p or 1080p; use the Berryon canvas for video editing or reference inputs.",
       },
       "zh-CN": {
         ...videoSectionCopy["happy-horse"]["zh-CN"],
         headline: "生成一个场景，再重新塑造它。",
         summary:
-          "阿里巴巴的 HappyHorse 1.0 支持视频生成和文字指令编辑，可以从想法、参考图或已有视频开始。",
+          "阿里巴巴的 HappyHorse 1.0 支持视频生成和文字指令编辑，但此页是文生视频；参考图或已有视频编辑请在 Berryon 画布中完成。",
         capabilities: [
           { title: "从文字到动态画面", body: "描述主体与动作，生成横屏、竖屏或方形短视频。" },
-          { title: "用参考图确定方向", body: "生视频时最多使用九张参考图，说明主体与场景。" },
-          { title: "继续编辑已有片段", body: "通过文字改变视觉风格或替换元素，也可加入图片参考。" },
+          {
+            title: "用文字确定方向",
+            body: "此页用文字描述主体与场景；最多九张参考图请在 Berryon 画布中使用。",
+          },
+          {
+            title: "编辑已有片段",
+            body: "HappyHorse 可支持视频编辑，但已有片段编辑请进入 Berryon 画布。",
+          },
         ],
         limits:
-          "Berryon 提供 HappyHorse 1.0，支持 3–15 秒生成和 720p／1080p。编辑已有视频时，请查看编辑器中的上传限制，它与生视频的限制不同。完成后检查是否出现不希望的改动。",
+          "此页是文生视频。Berryon 提供 HappyHorse 1.0，支持 3–15 秒生成和 720p／1080p；已有视频编辑或参考图输入请在 Berryon 画布中完成。",
       },
       ja: {
         ...videoSectionCopy["happy-horse"].ja,
         headline: "シーンを作り、さらに作り変える。",
         summary:
-          "Alibaba の HappyHorse 1.0 は動画生成とテキストによる編集に対応。アイデア、参考画像、既存の動画から始められます。",
+          "Alibaba の HappyHorse 1.0 は動画生成とテキスト編集に対応しますが、このページはテキストから動画を生成します。参考画像や既存動画の編集は Berryon キャンバスで行います。",
         capabilities: [
           {
             title: "文章を動きに変える",
@@ -377,21 +386,21 @@ export const videoProfiles: ModelProfile[] = [
           },
           {
             title: "参考画像で方向を決める",
-            body: "動画生成では最大 9 枚の画像で被写体やシーンを指定できます。",
+            body: "このページはテキストで被写体やシーンを指定します。最大 9 枚の参考画像は Berryon キャンバスで使います。",
           },
           {
             title: "既存の動画を編集",
-            body: "文章で見た目のスタイルや要素を変更。必要に応じて参考画像も使えます。",
+            body: "HappyHorse は動画編集に対応できますが、既存動画の編集や参考画像は Berryon キャンバスで使います。",
           },
         ],
         limits:
-          "Berryon では HappyHorse 1.0 で 3〜15 秒、720p・1080p の動画を生成できます。既存の動画を編集するときは、生成とは異なるため、編集画面のアップロード制限を確認してください。完成後は意図しない変更がないか見直しましょう。",
+          "このページはテキストからの動画生成です。Berryon では HappyHorse 1.0 で 3〜15 秒、720p・1080p の動画を生成できます。既存動画の編集や参考画像は Berryon キャンバスで使います。",
       },
       ko: {
         ...videoSectionCopy["happy-horse"].ko,
         headline: "장면을 만들고, 다시 바꿔 보세요.",
         summary:
-          "Alibaba의 HappyHorse 1.0은 영상 생성과 텍스트 지시 편집을 지원합니다. 아이디어, 참고 이미지, 기존 영상에서 시작하세요.",
+          "Alibaba의 HappyHorse 1.0은 영상 생성과 텍스트 지시 편집을 지원하지만 이 페이지는 텍스트 투 비디오입니다. 참고 이미지와 기존 영상 편집은 Berryon 캔버스에서 진행하세요.",
         capabilities: [
           {
             title: "텍스트를 움직임으로",
@@ -399,15 +408,15 @@ export const videoProfiles: ModelProfile[] = [
           },
           {
             title: "참고 이미지로 방향 설정",
-            body: "영상 생성에 최대 9장의 이미지를 사용해 피사체와 장면을 지정할 수 있습니다.",
+            body: "이 페이지는 텍스트로 피사체와 장면을 지정합니다. 최대 9장의 참고 이미지는 Berryon 캔버스에서 사용하세요.",
           },
           {
             title: "기존 영상 편집",
-            body: "텍스트로 시각적 스타일이나 요소를 바꾸고, 필요하면 참고 이미지를 추가하세요.",
+            body: "HappyHorse는 영상 편집을 지원할 수 있지만 기존 영상 편집과 참고 이미지는 Berryon 캔버스에서 진행하세요.",
           },
         ],
         limits:
-          "Berryon은 HappyHorse 1.0으로 3~15초, 720p·1080p 영상을 생성합니다. 기존 영상을 편집할 때는 생성과 제한이 다르므로 편집 화면의 업로드 제한을 확인하세요. 완성된 영상에 원치 않는 변경이 있는지 살펴보세요.",
+          "이 페이지는 텍스트 투 비디오입니다. Berryon은 HappyHorse 1.0으로 3~15초, 720p·1080p 영상을 생성하며 기존 영상 편집과 참고 이미지는 Berryon 캔버스에서 진행하세요.",
       },
     },
   },

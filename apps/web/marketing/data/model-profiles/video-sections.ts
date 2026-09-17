@@ -18,7 +18,7 @@ export const videoSectionCopy = {
       workflow: [
         {
           title: "Set the scene",
-          body: "Add a reference image when the subject needs a stable visual starting point.",
+          body: "Describe the subject in text for text-to-video generation. Use the Berryon canvas when reference media is needed.",
         },
         {
           title: "Direct action and sound",
@@ -37,7 +37,8 @@ export const videoSectionCopy = {
         },
         {
           question: "Can I use a reference image?",
-          answer: "Yes. A reference image can establish the subject before you direct its motion.",
+          answer:
+            "No. This page is text-to-video and does not accept reference uploads. Use the Berryon canvas for reference media.",
         },
         {
           question: "Can I choose the resolution?",
@@ -56,7 +57,10 @@ export const videoSectionCopy = {
         },
       ],
       workflow: [
-        { title: "确定场景", body: "需要稳定主体时，先加入参考图作为视觉起点。" },
+        {
+          title: "确定场景",
+          body: "用文字描述主体进行文生视频；需要参考素材时请进入 Berryon 画布。",
+        },
         { title: "描述动作与声音", body: "在同一条提示词中写清动作、运镜、对白和声音提示。" },
         { title: "审查成片", body: "导出前检查口型同步、主体连续性、意外运动和声音混合。" },
       ],
@@ -65,7 +69,10 @@ export const videoSectionCopy = {
           question: "Veo 3.1 会生成声音吗？",
           answer: "会。请把对白、环境声或音效和动作一起描述，并检查节奏与清晰度。",
         },
-        { question: "可以使用参考图吗？", answer: "可以。参考图用于确定主体，再描述它如何运动。" },
+        {
+          question: "可以使用参考图吗？",
+          answer: "不可以。此页是文生视频，不接受参考图上传；需要参考素材请进入 Berryon 画布。",
+        },
         {
           question: "可以选择分辨率吗？",
           answer: "Berryon 在此流程中开放时长和画面方向，没有提供用户可选的分辨率控件。",
@@ -85,7 +92,10 @@ export const videoSectionCopy = {
         },
       ],
       workflow: [
-        { title: "シーンを決める", body: "被写体を安定させたいときは参考画像から始めます。" },
+        {
+          title: "シーンを決める",
+          body: "被写体をテキストで指定して動画を生成します。参考素材が必要な場合は Berryon キャンバスを使います。",
+        },
         {
           title: "動きと音を指示する",
           body: "動作、カメラ、会話、音の手がかりを一つのプロンプトに書きます。",
@@ -103,7 +113,8 @@ export const videoSectionCopy = {
         },
         {
           question: "参考画像は使えますか？",
-          answer: "はい。参考画像で被写体を定めてから動きを指定できます。",
+          answer:
+            "いいえ。このページはテキストからの動画生成で、参考画像のアップロードには対応していません。参考素材は Berryon キャンバスで使います。",
         },
         {
           question: "解像度を選べますか？",
@@ -128,7 +139,10 @@ export const videoSectionCopy = {
         },
       ],
       workflow: [
-        { title: "장면 설정", body: "피사체를 안정적으로 유지하려면 참고 이미지로 시작하세요." },
+        {
+          title: "장면 설정",
+          body: "텍스트로 피사체를 설명해 텍스트 투 비디오를 생성합니다. 참고 자료가 필요하면 Berryon 캔버스를 사용하세요.",
+        },
         {
           title: "동작과 소리 지시",
           body: "동작, 카메라, 대사, 소리 단서를 한 프롬프트에 작성하세요.",
@@ -145,7 +159,8 @@ export const videoSectionCopy = {
         },
         {
           question: "참고 이미지를 사용할 수 있나요?",
-          answer: "네. 참고 이미지로 피사체를 정한 뒤 움직임을 지시할 수 있습니다.",
+          answer:
+            "아니요. 이 페이지는 텍스트 투 비디오이며 참고 이미지 업로드를 제공하지 않습니다. 참고 자료는 Berryon 캔버스에서 사용하세요.",
         },
         {
           question: "해상도를 선택할 수 있나요?",
@@ -174,7 +189,7 @@ export const videoSectionCopy = {
       workflow: [
         {
           title: "Choose the visual anchor",
-          body: "Use a product or character image when identity and detail need a clear starting point.",
+          body: "Describe the product or character in text for text-to-video generation; use the Berryon canvas for image references.",
         },
         {
           title: "Stage the beat",
@@ -192,12 +207,13 @@ export const videoSectionCopy = {
         },
         {
           question: "Can I use an image reference?",
-          answer: "Yes. Use a product or character image to anchor the scene.",
+          answer:
+            "No. This page is text-to-video and does not accept image uploads. Use the Berryon canvas for image references.",
         },
         {
           question: "Does Berryon provide storyboards or voice binding?",
           answer:
-            "No. This workflow accepts a prompt and reference image; custom storyboards, element libraries and voice binding are not exposed.",
+            "No. This page accepts a prompt only; image references, custom storyboards, element libraries and voice binding are not exposed. Use the Berryon canvas for reference media.",
         },
         {
           question: "Can I choose the resolution?",
@@ -213,16 +229,23 @@ export const videoSectionCopy = {
         { title: "广告版本测试", body: "根据同一份视觉简报测试横屏、竖屏和方形构图。" },
       ],
       workflow: [
-        { title: "确定视觉锚点", body: "需要稳定身份和细节时，使用产品图或人物图作为起点。" },
+        {
+          title: "确定视觉锚点",
+          body: "用文字描述产品或人物进行文生视频；产品图或人物图参考请进入 Berryon 画布。",
+        },
         { title: "安排动作节拍", body: "写清动作、表演和运镜路径，并指定时长与画面方向。" },
         { title: "审查连续性", body: "检查脸部、手部、标志、文字、物体形状，以及最后一帧的衔接。" },
       ],
       faqs: [
         { question: "最长可以生成多长？", answer: "Berryon 为 Kling 3.0 Pro 开放 3–15 秒。" },
-        { question: "可以使用参考图吗？", answer: "可以。用产品图或人物图固定场景的视觉起点。" },
+        {
+          question: "可以使用参考图吗？",
+          answer: "不可以。此页是文生视频，不接受图片上传；需要参考图请进入 Berryon 画布。",
+        },
         {
           question: "Berryon 提供分镜或音色绑定吗？",
-          answer: "不提供。此流程使用提示词和参考图，不开放自定义分镜、主体库或音色绑定。",
+          answer:
+            "不提供。此页只接受提示词，不开放参考图、自定义分镜、主体库或音色绑定；参考素材请进入 Berryon 画布。",
         },
         {
           question: "可以选择分辨率吗？",
@@ -242,7 +265,7 @@ export const videoSectionCopy = {
       workflow: [
         {
           title: "視覚の基準を決める",
-          body: "人物や商品の画像で、アイデンティティと細部の出発点を作ります。",
+          body: "人物や商品をテキストで指定して動画を生成します。画像の参考素材は Berryon キャンバスで使います。",
         },
         { title: "動きを組み立てる", body: "動作、演技、カメラの軌道、長さ、向きを指定します。" },
         {
@@ -257,12 +280,13 @@ export const videoSectionCopy = {
         },
         {
           question: "参考画像は使えますか？",
-          answer: "はい。商品や人物の画像でシーンの基準を作れます。",
+          answer:
+            "いいえ。このページはテキストからの動画生成で、画像のアップロードには対応していません。参考画像は Berryon キャンバスで使います。",
         },
         {
           question: "絵コンテや声の紐付けはありますか？",
           answer:
-            "ありません。プロンプトと参考画像のみで、カスタム絵コンテ、被写体ライブラリ、声の紐付けは使えません。",
+            "ありません。このページはプロンプトのみで、参考画像、カスタム絵コンテ、被写体ライブラリ、声の紐付けは使えません。参考素材は Berryon キャンバスで使います。",
         },
         {
           question: "解像度は選べますか？",
@@ -285,7 +309,7 @@ export const videoSectionCopy = {
       workflow: [
         {
           title: "시각 기준 정하기",
-          body: "정체성과 디테일이 중요할 때 제품 또는 인물 이미지로 시작하세요.",
+          body: "텍스트로 제품이나 인물을 설명해 텍스트 투 비디오를 생성하세요. 이미지 참고 자료는 Berryon 캔버스에서 사용하세요.",
         },
         { title: "동작 구성하기", body: "동작, 연기, 카메라 경로와 길이·화면 방향을 설명하세요." },
         {
@@ -297,12 +321,13 @@ export const videoSectionCopy = {
         { question: "최대 몇 초인가요?", answer: "Berryon의 Kling 3.0 Pro는 3~15초를 제공합니다." },
         {
           question: "참고 이미지를 쓸 수 있나요?",
-          answer: "네. 제품 또는 인물 이미지로 장면의 기준을 정할 수 있습니다.",
+          answer:
+            "아니요. 이 페이지는 텍스트 투 비디오이며 이미지 업로드를 제공하지 않습니다. 참고 이미지는 Berryon 캔버스에서 사용하세요.",
         },
         {
           question: "스토리보드나 음색 연결을 제공하나요?",
           answer:
-            "제공하지 않습니다. 이 작업은 프롬프트와 참고 이미지만 사용하며 사용자 지정 스토리보드, 피사체 라이브러리, 음색 연결은 없습니다.",
+            "제공하지 않습니다. 이 페이지는 프롬프트만 받으며 참고 이미지, 사용자 지정 스토리보드, 피사체 라이브러리, 음색 연결은 없습니다. 참고 자료는 Berryon 캔버스에서 사용하세요.",
         },
         {
           question: "해상도를 선택할 수 있나요?",
@@ -476,25 +501,25 @@ export const videoSectionCopy = {
       useCases: [
         {
           title: "Reference-led product clips",
-          body: "Use several product views to keep a launch or catalog scene on brand.",
+          body: "HappyHorse can use product references, but this page generates text-to-video; use the Berryon canvas for reference-led clips.",
         },
         {
           title: "Scene replacement",
-          body: "Edit an existing clip with a text instruction when the subject or environment needs a controlled change.",
+          body: "HappyHorse can support video editing, but this page does not accept existing clips; use the Berryon canvas for video edits.",
         },
         {
           title: "Character continuity",
-          body: "Use reference images to keep a character and setting consistent across a short sequence.",
+          body: "Describe character continuity in text for this page's text-to-video flow; use the Berryon canvas for reference images.",
         },
       ],
       workflow: [
         {
           title: "Gather references",
-          body: "Choose the prompt, clip or up to nine images that establish the subject and scene.",
+          body: "Write the prompt for text-to-video generation. Bring clips or image references into the Berryon canvas.",
         },
         {
           title: "Describe the change",
-          body: "State the action or edit precisely, including what must remain untouched.",
+          body: "State the desired action precisely; existing-video edits belong in the Berryon canvas.",
         },
         {
           title: "Inspect the result",
@@ -505,11 +530,12 @@ export const videoSectionCopy = {
         {
           question: "Can HappyHorse edit an existing video?",
           answer:
-            "Yes. Berryon supports prompt-led video editing; check the editor's upload limits for the selected clip.",
+            "No. This page is text-to-video and does not accept existing video uploads. Use the Berryon canvas for video editing.",
         },
         {
           question: "How many reference images can I use?",
-          answer: "Generation supports up to nine image references in this workflow.",
+          answer:
+            "This page does not accept image references. Use the Berryon canvas when reference images are needed.",
         },
         {
           question: "Which resolutions are available?",
@@ -519,21 +545,36 @@ export const videoSectionCopy = {
     },
     "zh-CN": {
       useCases: [
-        { title: "参考图产品短片", body: "用多张产品视图保持发布或目录场景的品牌一致性。" },
-        { title: "场景替换", body: "当主体或环境需要受控变化时，用文字指令编辑已有片段。" },
-        { title: "人物连续性", body: "用参考图让短片序列中的人物和场景保持一致。" },
+        {
+          title: "参考图产品短片",
+          body: "HappyHorse 可使用产品参考图，但此页只做文生视频；参考图短片请进入 Berryon 画布。",
+        },
+        {
+          title: "场景替换",
+          body: "HappyHorse 可支持视频编辑，但此页不接受已有片段；改视频请进入 Berryon 画布。",
+        },
+        {
+          title: "人物连续性",
+          body: "此页用文字描述人物连续性；需要参考图时请在 Berryon 画布中使用。",
+        },
       ],
       workflow: [
-        { title: "准备参考素材", body: "选择提示词、视频或最多九张能确定主体与场景的图片。" },
-        { title: "描述改动", body: "准确说明动作或编辑内容，并写清必须保持不变的部分。" },
+        {
+          title: "准备提示词",
+          body: "写出用于文生视频的提示词；视频或图片参考素材请带入 Berryon 画布。",
+        },
+        { title: "描述动作", body: "准确说明动作；已有视频的编辑请在 Berryon 画布中完成。" },
         { title: "检查结果", body: "交付前检查运动、主体身份、替换元素、分辨率和意外变化。" },
       ],
       faqs: [
         {
           question: "HappyHorse 可以编辑已有视频吗？",
-          answer: "可以。Berryon 支持文字指令视频编辑；具体片段请查看编辑器中的上传限制。",
+          answer: "不可以。此页是文生视频，不接受已有视频上传；改视频请进入 Berryon 画布。",
         },
-        { question: "最多可以使用多少张参考图？", answer: "此流程的生视频支持最多九张参考图。" },
+        {
+          question: "最多可以使用多少张参考图？",
+          answer: "此页不接受参考图；需要参考素材请在 Berryon 画布中使用。",
+        },
         {
           question: "可以使用哪些分辨率？",
           answer: "Berryon 为 HappyHorse 生视频开放 720p 和 1080p。",
@@ -544,20 +585,26 @@ export const videoSectionCopy = {
       useCases: [
         {
           title: "参考画像からの商品動画",
-          body: "複数の商品画像で、ローンチやカタログの雰囲気を揃えます。",
+          body: "HappyHorse は商品参考画像に対応できますが、このページはテキストから動画を生成します。参考素材は Berryon キャンバスで使います。",
         },
         {
           title: "シーンの置き換え",
-          body: "被写体や環境を制御して変えたいとき、既存動画を文章で編集します。",
+          body: "HappyHorse は動画編集に対応できますが、このページは既存動画を受け付けません。編集は Berryon キャンバスで行います。",
         },
-        { title: "人物の一貫性", body: "参考画像で短いシーケンスの人物と場所を保ちます。" },
+        {
+          title: "人物の一貫性",
+          body: "このページでは人物の一貫性をテキストで指定します。参考画像は Berryon キャンバスで使います。",
+        },
       ],
       workflow: [
         {
           title: "参考素材を集める",
-          body: "プロンプト、動画、または最大9枚の画像で被写体とシーンを決めます。",
+          body: "テキストから動画を生成するプロンプトを書きます。動画や画像の参考素材は Berryon キャンバスに持ち込みます。",
         },
-        { title: "変更を指定する", body: "動作や編集内容と、残すべき要素を明確に書きます。" },
+        {
+          title: "動作を指定する",
+          body: "動作を明確に書きます。既存動画の編集は Berryon キャンバスで行います。",
+        },
         {
           title: "結果を確認する",
           body: "納品前に動き、人物、置き換えた要素、解像度、予期しない変更を確認します。",
@@ -567,9 +614,12 @@ export const videoSectionCopy = {
         {
           question: "既存動画を編集できますか？",
           answer:
-            "はい。文章による動画編集に対応しています。選択した動画のアップロード制限は編集画面で確認してください。",
+            "いいえ。このページはテキストからの動画生成で、既存動画のアップロードには対応していません。編集は Berryon キャンバスで行います。",
         },
-        { question: "参考画像は何枚までですか？", answer: "このフローの生成では最大9枚です。" },
+        {
+          question: "参考画像は何枚までですか？",
+          answer: "このページは参考画像を受け付けません。参考素材は Berryon キャンバスで使います。",
+        },
         {
           question: "対応する解像度は？",
           answer: "HappyHorse の生成では 720p と 1080p を選べます。",
@@ -580,23 +630,26 @@ export const videoSectionCopy = {
       useCases: [
         {
           title: "참고 이미지 제품 클립",
-          body: "여러 제품 이미지로 출시 또는 카탈로그 장면의 브랜드 일관성을 유지하세요.",
+          body: "HappyHorse는 제품 참고 이미지를 지원할 수 있지만 이 페이지는 텍스트 투 비디오만 생성합니다. 참고 자료 클립은 Berryon 캔버스에서 사용하세요.",
         },
         {
           title: "장면 교체",
-          body: "피사체나 환경을 통제해 바꿔야 할 때 기존 영상을 텍스트로 편집하세요.",
+          body: "HappyHorse는 영상 편집을 지원할 수 있지만 이 페이지는 기존 영상을 받지 않습니다. 영상 편집은 Berryon 캔버스에서 진행하세요.",
         },
         {
           title: "인물 연속성",
-          body: "참고 이미지로 짧은 시퀀스의 인물과 배경을 일관되게 유지하세요.",
+          body: "이 페이지에서는 텍스트로 인물 연속성을 설명합니다. 참고 이미지는 Berryon 캔버스에서 사용하세요.",
         },
       ],
       workflow: [
         {
           title: "참고 자료 준비",
-          body: "피사체와 장면을 정할 프롬프트, 영상 또는 최대 9장의 이미지를 고르세요.",
+          body: "텍스트 투 비디오용 프롬프트를 작성하세요. 영상이나 이미지 참고 자료는 Berryon 캔버스로 가져오세요.",
         },
-        { title: "변경 설명", body: "동작이나 편집을 정확히 쓰고 유지해야 할 요소를 명시하세요." },
+        {
+          title: "동작 설명",
+          body: "동작을 정확히 쓰세요. 기존 영상 편집은 Berryon 캔버스에서 진행하세요.",
+        },
         {
           title: "결과 확인",
           body: "전달 전에 움직임, 인물, 교체 요소, 해상도와 예상 밖 변경을 검토하세요.",
@@ -606,11 +659,12 @@ export const videoSectionCopy = {
         {
           question: "HappyHorse로 기존 영상을 편집할 수 있나요?",
           answer:
-            "네. Berryon은 텍스트 지시 영상 편집을 지원합니다. 선택한 영상의 업로드 제한은 편집기에서 확인하세요.",
+            "아니요. 이 페이지는 텍스트 투 비디오이며 기존 영상 업로드를 제공하지 않습니다. 영상 편집은 Berryon 캔버스에서 진행하세요.",
         },
         {
           question: "참고 이미지는 몇 장까지 쓸 수 있나요?",
-          answer: "이 작업의 생성에서는 최대 9장입니다.",
+          answer:
+            "이 페이지는 참고 이미지를 받지 않습니다. 참고 자료는 Berryon 캔버스에서 사용하세요.",
         },
         {
           question: "지원 해상도는 무엇인가요?",
