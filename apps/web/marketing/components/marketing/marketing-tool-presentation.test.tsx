@@ -13,7 +13,7 @@ import { MarketingToolRunSettings } from "./MarketingToolRunSettings";
 
 const copy = componentCopy.en.marketingToolRunner;
 const characterSheetPage = getToolPageBySlug("ai-character-sheet-generator");
-const prompt = prompts.find((item) => item.slug === "botanical-serum-studio");
+const prompt = prompts.find((item) => item.slug === "navy-field-watch-packshot");
 
 assert.ok(characterSheetPage);
 assert.ok(prompt);
@@ -81,7 +81,7 @@ test("shows preset preview, model, format, and estimated credits", () => {
   assert.match(html, new RegExp(prompt.title));
   assert.ok(html.includes(prompt.thumbnail));
   assert.match(html, /GPT Image 2/);
-  assert.match(html, /Format: 4:5/);
+  assert.match(html, /Format: 4:3/);
   assert.match(html, /8 credits/);
 });
 

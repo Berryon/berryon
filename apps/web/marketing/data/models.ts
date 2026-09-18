@@ -143,7 +143,7 @@ const rawModelPages = [
       "archive-fisheye-matcha-girl",
       "social-ad-variant-board",
       "paid-social-hook-frame",
-      "botanical-serum-studio",
+      "navy-field-watch-packshot",
     ],
     seo: {
       title: "Nano Banana 2 Image Generator | Berryon",

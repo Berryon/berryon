@@ -3,18 +3,19 @@ import { type PromptCategory, promptSchema } from "./schemas";
 
 const rawPrompts = [
   {
-    slug: "botanical-serum-studio",
-    title: "Botanical serum studio scene",
-    description: "A premium product photo direction for skincare bottles and small cosmetics.",
+    slug: "navy-field-watch-packshot",
+    title: "Navy-strap field watch packshot",
+    description: "A wet-stone studio packshot for a compact field watch and small hard goods.",
     mediaType: "image",
     category: ["product-photography"],
     recommendedModel: "gpt-image-2",
     compatibleModels: ["gpt-image-2", "nano-banana-2"],
-    thumbnail: "/prompts/real/botanical-serum-studio.webp",
+    thumbnail:
+      "https://img.berryon.art/marketing/seo/6dda6ac014be9a05/gpt-image-2/volt-lane-sneakers.webp",
     prompt:
-      "Create a premium studio product photo for a botanical face serum bottle. Use dark stone, soft water reflection, fresh green stems, controlled rim light, readable label, and a luxury ecommerce crop.",
-    suggestedParams: { aspectRatio: "4:5", outputs: 4 },
-    aspectRatio: "4 / 5",
+      "Create a premium studio product photo for an original field watch with a brushed steel case, cream dial, navy nylon strap, and water droplets on the lugs. Place it on wet dark stone with a brass flashlight in the background, controlled rim light, and a luxury ecommerce crop. No real brand logos, no watermark, no extra text, no bottles, no skincare, no droppers.",
+    suggestedParams: { aspectRatio: "4:3", outputs: 4 },
+    aspectRatio: "4 / 3",
     featured: true,
   },
   {
@@ -27,7 +28,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2", "nano-banana-2"],
     thumbnail: "https://cms-assets.youmind.com/media/1777711129817_xev8ss_HHOYQvSWcAAWgkE.jpg",
     prompt:
-      "Generate a clean ecommerce packshot for a premium skincare bottle. Preserve crisp product geometry and readable label zones. Place it on a warm white surface with a precise geometric shadow, subtle reflection, and catalog-ready negative space.",
+      "Generate a clean ecommerce packshot for a premium wireless headphone. Preserve crisp product geometry and readable brand-mark zones. Place it on a warm white surface with a precise geometric shadow, subtle reflection, and catalog-ready negative space.",
     suggestedParams: { aspectRatio: "3:4", outputs: 4 },
     aspectRatio: "3 / 4",
   },
@@ -61,16 +62,16 @@ const rawPrompts = [
   },
   {
     slug: "ingredient-explosion-layout",
-    title: "Ingredient explosion layout",
-    description: "A structured product visual with ingredients arranged around the hero object.",
+    title: "Running-shoe exploded layout",
+    description: "A catalog exploded view with shoe parts arranged around the hero runner.",
     mediaType: "image",
     category: ["product-photography"],
     recommendedModel: "gpt-image-2",
     compatibleModels: ["gpt-image-2", "nano-banana-2"],
     thumbnail:
-      "https://raw.githubusercontent.com/freestylefly/awesome-gpt-image-2/main/data/images/case389.jpg",
+      "https://img.berryon.art/marketing/seo/81903b47ab3d0a80/gpt-image-2/harbor-300-exploded.webp",
     prompt:
-      "Create a product hero image for a botanical serum bottle with ingredients floating in a disciplined radial composition around the product. Use realistic scale, soft shadows, readable packaging, and an upscale DTC brand mood.",
+      "Create a museum exploded-view hero of an original running shoe. Float the laces, padded tongue, mesh upper, heel counter, midsole, sockliner, shank, and outsole in a disciplined vertical composition with thin leader lines, short readable labels, and an archive-catalog mood. No real brand logos, no watermark, no skincare, no bottles, no droppers.",
     suggestedParams: { aspectRatio: "4:5", outputs: 4 },
     aspectRatio: "4 / 5",
   },

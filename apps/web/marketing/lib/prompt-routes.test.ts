@@ -8,7 +8,7 @@ import { createToolPageJsonLd } from "./tool-page-json-ld";
 test("prompt detail links and inline preset actions retain their distinct encoded hash protocols", () => {
   const page = getToolPageBySlug("photo-to-cartoon");
   assert.ok(page);
-  const sourcePrompt = getPromptBySlug("botanical-serum-studio");
+  const sourcePrompt = getPromptBySlug("navy-field-watch-packshot");
   assert.ok(sourcePrompt);
   const prompt = { ...sourcePrompt, slug: "portrait / 日本語 & ink" };
   for (const locale of MARKETING_LOCALES) {

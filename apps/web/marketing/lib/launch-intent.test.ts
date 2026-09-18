@@ -9,7 +9,7 @@ function decodeIntent(encoded: string) {
 test("serializes prompt, model, and params into an app URL", () => {
   const url = new URL(
     buildLaunchIntentUrl({
-      promptId: "botanical-serum-studio",
+      promptId: "navy-field-watch-packshot",
       prompt: "Create a premium product photo.",
       modelId: "gpt-image-2",
       params: {
@@ -26,7 +26,7 @@ test("serializes prompt, model, and params into an app URL", () => {
   assert.ok(encoded);
   const intent = decodeIntent(encoded);
   assert.equal(intent.toolSlug, undefined);
-  assert.equal(intent.promptId, "botanical-serum-studio");
+  assert.equal(intent.promptId, "navy-field-watch-packshot");
   assert.equal(intent.modelId, "gpt-image-2");
   assert.deepEqual(intent.params, {
     aspectRatio: "4:5",
