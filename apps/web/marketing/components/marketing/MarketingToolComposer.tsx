@@ -47,6 +47,7 @@ type Props = {
   onReferenceFileChange: (file: File | null) => void;
   onSubmit: () => void;
   page: MarketingToolPage;
+  presentation?: "default" | "model";
   primaryResult: PrimaryResult;
   prompt: string;
   promptTextareaRef: RefObject<HTMLTextAreaElement | null>;
@@ -92,6 +93,7 @@ export function MarketingToolComposer({
   onReferenceFileChange,
   onSubmit,
   page,
+  presentation = "default",
   primaryResult,
   prompt,
   promptTextareaRef,
@@ -122,6 +124,25 @@ export function MarketingToolComposer({
   if (isSignedIn) {
     generateLabel = isFixedStyleTool ? copy.fixedStyle.generate : copy.generateResult;
   }
+  const generateButtonShape = presentation === "model" ? "w-full rounded-xl" : "rounded-full";
+
+  const generateButton = (
+    <button
+      className={`inline-flex h-11 items-center justify-center gap-2 bg-primary px-5 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-60 ${
+        isUploadOnlyTool ? "w-full max-w-md" : ""
+      } ${generateButtonShape}`}
+      disabled={!canSubmit || sessionPending}
+      onClick={onSubmit}
+      type="button"
+    >
+      {status === "submitting" || hasActiveTask ? (
+        <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+      ) : (
+        <SparkleIcon className="h-4 w-4" />
+      )}
+      {generateLabel}
+    </button>
+  );
 
   return (
     <section
@@ -153,7 +174,95 @@ export function MarketingToolComposer({
         } ${showHeader ? "mt-10" : ""}`}
         data-testid="tool-workspace-preview"
       >
-        {isUploadOnlyTool ? (
+        {presentation === "model" ? (
+          <div
+            className="grid gap-4 lg:grid-cols-[22rem_1fr]"
+            data-presentation="model"
+            data-testid="marketing-tool-composer"
+          >
+            <div className="flex min-w-0 flex-col rounded-[1.35rem] bg-background/70 p-5">
+              <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
+                {page.primaryKeyword}
+              </p>
+              <h2 className="mt-2 font-serif text-3xl leading-tight">{page.title}</h2>
+              {needsReferenceImage ? (
+                <div className="mt-5">
+                  <div className="mb-3 flex items-center gap-2 text-muted-foreground text-sm">
+                    <ImageSquareIcon className="h-4 w-4" />
+                    {copy.referenceUpload.title}
+                  </div>
+                  <MarketingToolReferenceUpload
+                    copy={copy.referenceUpload}
+                    error={referenceImageError}
+                    fileName={referenceImage?.fileName ?? null}
+                    onFileChange={onReferenceFileChange}
+                    previewUrl={referenceImage?.previewUrl ?? null}
+                  />
+                </div>
+              ) : null}
+              <div className="mt-5">
+                <MarketingToolPromptPanel
+                  copy={copy}
+                  locale={locale}
+                  onPromptChange={onPromptChange}
+                  onPromptSelectChange={onPromptSelectChange}
+                  pageSlug={page.slug}
+                  prompt={prompt}
+                  promptTextareaRef={promptTextareaRef}
+                  prompts={availablePrompts}
+                  selectedPrompt={selectedPrompt}
+                  selectedPromptSlug={selectedPromptSlug}
+                  showEvidence={false}
+                  showRunSettings={false}
+                  unresolvedVariables={unresolvedPromptVariables}
+                  variant="model"
+                />
+              </div>
+              <div className="mt-5">
+                <MarketingToolRunSettings
+                  copy={copy.runSettings}
+                  locale={locale}
+                  prompt={selectedPrompt}
+                  variant="compact"
+                />
+              </div>
+              <a
+                className="mt-4 inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border px-5 font-semibold text-sm"
+                href={fullCanvasUrl}
+                onClick={onOpenCanvas}
+              >
+                {copy.openFullCanvas}
+                <ArrowRightIcon className="h-4 w-4" />
+              </a>
+              <div className="mt-3">{generateButton}</div>
+              {submitDisabledReason ? (
+                <p className="mt-3 text-muted-foreground text-sm leading-6">
+                  {submitDisabledReason}
+                </p>
+              ) : null}
+            </div>
+
+            <MarketingToolResultPanel
+              copy={copy}
+              emptyPreview={
+                selectedPrompt
+                  ? { alt: selectedPrompt.title, src: selectedPrompt.thumbnail }
+                  : undefined
+              }
+              error={error}
+              hasActiveTask={hasActiveTask}
+              isContinuing={isContinuing}
+              modelHref={modelHref}
+              onContinue={onContinue}
+              pageTitle={page.title}
+              presentation="workspace"
+              primaryResult={primaryResult}
+              resultAspectRatio={resultAspectRatio}
+              status={status}
+              task={task}
+            />
+          </div>
+        ) : isUploadOnlyTool ? (
           <div
             className={showResultPanel ? "grid gap-4 lg:grid-cols-2" : "mx-auto max-w-2xl"}
             data-testid="marketing-tool-composer"
@@ -264,62 +373,50 @@ export function MarketingToolComposer({
           </div>
         )}
 
-        <div
-          className={
-            isUploadOnlyTool
-              ? "mt-4 flex justify-center border-border/75 border-t pt-4"
-              : "mt-4 flex flex-col gap-4 border-border/75 border-t pt-4 lg:flex-row lg:items-center lg:justify-between"
-          }
-        >
-          {thumbnailCost}
-          {isUploadOnlyTool || isThumbnail ? null : (
-            <MarketingToolRunSettings
-              copy={copy.runSettings}
-              locale={locale}
-              prompt={selectedPrompt}
-              variant="compact"
-            />
-          )}
+        {presentation !== "model" ? (
           <div
             className={
               isUploadOnlyTool
-                ? "flex w-full justify-center"
-                : "flex flex-col gap-3 sm:flex-row sm:items-center"
+                ? "mt-4 flex justify-center border-border/75 border-t pt-4"
+                : "mt-4 flex flex-col gap-4 border-border/75 border-t pt-4 lg:flex-row lg:items-center lg:justify-between"
             }
           >
+            {thumbnailCost}
             {isUploadOnlyTool || isThumbnail ? null : (
-              <a
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border px-5 font-semibold text-sm"
-                href={fullCanvasUrl}
-                onClick={onOpenCanvas}
-              >
-                {copy.openFullCanvas}
-                <ArrowRightIcon className="h-4 w-4" />
-              </a>
+              <MarketingToolRunSettings
+                copy={copy.runSettings}
+                locale={locale}
+                prompt={selectedPrompt}
+                variant="compact"
+              />
             )}
-            <button
-              className={`inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-60 ${
-                isUploadOnlyTool ? "w-full max-w-md" : ""
-              }`}
-              disabled={!canSubmit || sessionPending}
-              onClick={onSubmit}
-              type="button"
+            <div
+              className={
+                isUploadOnlyTool
+                  ? "flex w-full justify-center"
+                  : "flex flex-col gap-3 sm:flex-row sm:items-center"
+              }
             >
-              {status === "submitting" || hasActiveTask ? (
-                <SpinnerGapIcon className="h-4 w-4 animate-spin" />
-              ) : (
-                <SparkleIcon className="h-4 w-4" />
+              {isUploadOnlyTool || isThumbnail ? null : (
+                <a
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border px-5 font-semibold text-sm"
+                  href={fullCanvasUrl}
+                  onClick={onOpenCanvas}
+                >
+                  {copy.openFullCanvas}
+                  <ArrowRightIcon className="h-4 w-4" />
+                </a>
               )}
-              {generateLabel}
-            </button>
+              {generateButton}
+            </div>
           </div>
-        </div>
+        ) : null}
 
-        {submitDisabledReason ? (
+        {presentation !== "model" && submitDisabledReason ? (
           <p className="mt-3 text-muted-foreground text-sm leading-6">{submitDisabledReason}</p>
         ) : null}
 
-        {showResultPanel && !isUploadOnlyTool ? (
+        {presentation !== "model" && showResultPanel && !isUploadOnlyTool ? (
           <div
             className={`mt-5 border-border/75 border-t pt-5 ${isThumbnail ? "[&_[data-testid=marketing-tool-result-frame]]:max-h-128 [&_img]:object-contain" : ""}`}
           >

@@ -33,7 +33,7 @@ type Props = {
   selectedPromptSlug: string;
   showEvidence?: boolean;
   showRunSettings?: boolean;
-  variant?: "default" | "composer";
+  variant?: "default" | "composer" | "model";
   unresolvedVariables: string[];
 };
 
@@ -59,6 +59,16 @@ export function MarketingToolPromptPanel({
   const selectorLabel = usesLogoStyle ? copy.logoStyle.style : copy.preset;
   const promptLabel = usesLogoStyle ? copy.logoStyle.brief : copy.prompt;
   const isComposer = variant === "composer";
+  const isModel = variant === "model";
+  let textareaClass =
+    "min-h-56 w-full resize-none rounded-xl border border-input bg-background/70 p-4 text-sm leading-6";
+  if (isComposer) {
+    textareaClass = `${usesLogoStyle ? "min-h-44" : "min-h-72"} flex-1 resize-none rounded-[1.25rem] border border-input bg-background/70 p-5 text-sm leading-6 outline-hidden transition focus:border-foreground/50`;
+  }
+  if (isModel) {
+    textareaClass =
+      "min-h-44 w-full resize-y rounded-xl border border-input bg-background p-4 text-sm leading-6";
+  }
 
   return (
     <div className={isComposer ? "flex h-full flex-col gap-3" : "grid gap-3"}>
@@ -179,11 +189,7 @@ export function MarketingToolPromptPanel({
         ) : null}
       </div>
       <textarea
-        className={
-          isComposer
-            ? `${usesLogoStyle ? "min-h-44" : "min-h-72"} flex-1 resize-none rounded-[1.25rem] border border-input bg-background/70 p-5 text-sm leading-6 outline-hidden transition focus:border-foreground/50`
-            : "min-h-56 w-full resize-none rounded-xl border border-input bg-background/70 p-4 text-sm leading-6"
-        }
+        className={textareaClass}
         id={`${pageSlug}-prompt`}
         onChange={(event) => onPromptChange(event.currentTarget.value)}
         placeholder={usesLogoStyle ? copy.logoStyle.placeholder : undefined}

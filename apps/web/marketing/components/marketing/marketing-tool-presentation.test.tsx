@@ -85,6 +85,65 @@ test("shows preset preview, model, format, and estimated credits", () => {
   assert.match(html, /8 credits/);
 });
 
+test("renders the model generator as a video-style control and preview workspace", () => {
+  const html = renderToStaticMarkup(
+    createElement(MarketingToolComposer, {
+      availablePrompts: [prompt],
+      canSubmit: true,
+      copy,
+      error: null,
+      fullCanvasUrl: "/canvas",
+      hasActiveTask: false,
+      hydrated: true,
+      isAutomaticWatermarkTool: false,
+      isContinuing: false,
+      isLogoGenerator: false,
+      isSignedIn: true,
+      locale: "en",
+      modelHref: "/gpt-image-2-5",
+      needsReferenceImage: true,
+      onContinue: () => undefined,
+      onOpenCanvas: () => undefined,
+      onPromptChange: () => undefined,
+      onPromptSelectChange: () => undefined,
+      onReferenceFileChange: () => undefined,
+      onSubmit: () => undefined,
+      page: {
+        ...characterSheetPage,
+        slug: "gpt-image-2-5",
+        title: "GPT Image 2.5",
+        primaryKeyword: "GPT Image 2.5",
+      },
+      presentation: "model",
+      primaryResult: null,
+      prompt: prompt.prompt,
+      promptTextareaRef: { current: null },
+      referenceImage: null,
+      referenceImageError: null,
+      resultAspectRatio: "4 / 5",
+      runnerRef: { current: null },
+      selectedPrompt: prompt,
+      selectedPromptSlug: prompt.slug,
+      sessionPending: false,
+      showHeader: false,
+      showResultPanel: false,
+      status: "idle",
+      submitDisabledReason: null,
+      task: null,
+      titleLevel: "h2",
+      unresolvedPromptVariables: [],
+    }),
+  );
+
+  assert.match(html, /data-presentation="model"/);
+  assert.ok(html.includes("lg:grid-cols-[22rem_1fr]"));
+  assert.match(html, /marketing-tool-reference-image/);
+  assert.match(html, /<textarea/);
+  assert.ok(html.includes(prompt.thumbnail));
+  assert.match(html, /Open full canvas/);
+  assert.match(html, /Generate result/);
+});
+
 test("keeps result review, model handoff, and canvas continuation visible", () => {
   const html = renderToStaticMarkup(
     createElement(MarketingToolResultPanel, {

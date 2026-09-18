@@ -53,6 +53,7 @@ import { useMarketingToolPrompts } from "./useMarketingToolPrompts";
 type Props = {
   locale?: MarketingLocale;
   page: MarketingToolPage;
+  presentation?: "default" | "model";
   prompts: MarketingPrompt[];
   showHeader?: boolean;
   titleLevel?: "h1" | "h2";
@@ -62,6 +63,7 @@ type ToolStatus = "idle" | "submitting" | "polling" | "succeeded" | "failed";
 export function MarketingToolRunner({
   locale = DEFAULT_LOCALE,
   page,
+  presentation = "default",
   prompts,
   showHeader = true,
   titleLevel = "h1",
@@ -653,6 +655,7 @@ export function MarketingToolRunner({
         onReferenceFileChange={handleReferenceFileChange}
         onSubmit={submitGeneration}
         page={page}
+        presentation={presentation}
         primaryResult={primaryResult}
         prompt={prompt}
         promptTextareaRef={promptTextareaRef}
