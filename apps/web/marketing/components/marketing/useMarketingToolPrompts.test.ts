@@ -46,7 +46,7 @@ test("preserves raw prompt variables while applying defaults only to the editabl
 });
 
 test("starts model generators without selecting or copying the first example", () => {
-  const example = getPromptBySlug("botanical-serum-studio");
+  const example = getPromptBySlug("navy-field-watch-packshot");
   assert.ok(example);
   const availablePrompts = [example];
 
