@@ -56,9 +56,9 @@ export function MarketingToolResultPanel({
     panelClass = "grid content-start gap-3";
   }
   if (isWorkspace) {
-    frameClass = "relative min-h-80 flex-1 overflow-hidden bg-black";
+    frameClass = "relative max-h-[36rem] overflow-hidden rounded-2xl bg-muted/50";
     panelClass =
-      "relative flex min-h-80 flex-col overflow-hidden rounded-[1.35rem] bg-black text-white";
+      "relative flex h-full min-h-80 flex-col overflow-hidden rounded-[1.35rem] border border-border/75 bg-background/70";
   }
   let continueButtonClass =
     "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-50";
@@ -68,7 +68,7 @@ export function MarketingToolResultPanel({
   }
   if (isWorkspace) {
     continueButtonClass =
-      "m-4 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 font-semibold text-black text-sm disabled:cursor-not-allowed disabled:border disabled:border-white/15 disabled:bg-white/10 disabled:text-white/45";
+      "m-4 mt-auto inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-50";
   }
 
   return (
@@ -76,19 +76,15 @@ export function MarketingToolResultPanel({
       <div
         className={
           isWorkspace
-            ? "absolute inset-x-4 top-4 z-10 flex items-center justify-between gap-3"
+            ? "flex items-center justify-between gap-3 px-4 pt-4"
             : "flex items-center justify-between gap-3"
         }
       >
-        <div
-          className={`flex items-center gap-2 text-sm ${isWorkspace ? "text-white/80" : "text-muted-foreground"}`}
-        >
+        <div className="flex items-center gap-2 text-muted-foreground text-sm">
           <ImageSquareIcon className="h-4 w-4" />
           {copy.result}
         </div>
-        <span
-          className={`rounded-full px-2.5 py-1 text-xs ${isWorkspace ? "bg-black/65 text-white backdrop-blur" : "bg-muted/55 text-muted-foreground"}`}
-        >
+        <span className="rounded-full bg-muted/55 px-2.5 py-1 text-muted-foreground text-xs">
           {getLocalizedTaskStatusLabel(task, copy)}
         </span>
       </div>
@@ -108,20 +104,20 @@ export function MarketingToolResultPanel({
           >
             <CdnImage
               alt={resultAlt}
-              className="h-full w-full object-cover"
+              className={
+                isWorkspace ? "h-full w-full object-contain" : "h-full w-full object-cover"
+              }
               src={primaryResult.url}
             />
           </button>
         ) : emptyPreview && status === "idle" && !hasActiveTask ? (
           <CdnImage
             alt={emptyPreview.alt}
-            className="h-full w-full object-cover"
+            className={isWorkspace ? "h-full w-full object-contain" : "h-full w-full object-cover"}
             src={emptyPreview.src}
           />
         ) : (
-          <div
-            className={`flex h-full items-center justify-center p-6 text-center text-sm ${isWorkspace ? "text-white/65" : "text-muted-foreground"}`}
-          >
+          <div className="flex h-full items-center justify-center p-6 text-center text-muted-foreground text-sm">
             {status === "submitting" || hasActiveTask ? (
               <span className="inline-flex items-center gap-2">
                 <SpinnerGapIcon className="h-4 w-4 animate-spin" />
@@ -147,22 +143,16 @@ export function MarketingToolResultPanel({
         <div
           className={
             isWorkspace
-              ? "border-white/15 border-t px-4 pt-4 text-sm leading-6"
+              ? "border-border/75 border-t px-4 pt-4 text-sm leading-6"
               : "border-border/75 border-t pt-4 text-sm leading-6"
           }
           data-testid="marketing-tool-result-handoff"
         >
-          <p className={isWorkspace ? "font-medium text-white" : "font-medium text-foreground"}>
-            {copy.resultHandoff.title}
-          </p>
-          <p
-            className={`mt-1 text-xs leading-5 ${isWorkspace ? "text-white/65" : "text-muted-foreground"}`}
-          >
-            {copy.resultHandoff.body}
-          </p>
+          <p className="font-medium text-foreground">{copy.resultHandoff.title}</p>
+          <p className="mt-1 text-muted-foreground text-xs leading-5">{copy.resultHandoff.body}</p>
           {modelHref ? (
             <a
-              className={`mt-2 inline-flex items-center gap-1.5 font-medium text-xs ${isWorkspace ? "text-white" : "text-primary"}`}
+              className="mt-2 inline-flex items-center gap-1.5 font-medium text-primary text-xs"
               href={modelHref}
             >
               {copy.runSettings.viewModel}

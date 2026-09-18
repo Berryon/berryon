@@ -567,7 +567,7 @@ export function ModelGenerator({
       ref={runnerRef}
     >
       <div className="overflow-hidden rounded-[1.75rem] border border-border/75 bg-card/45 p-4 shadow-[0_28px_110px_rgba(0,0,0,0.12)]">
-        <div className="grid gap-4 lg:grid-cols-[22rem_1fr] lg:items-start">
+        <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
           <div className="flex min-w-0 flex-col rounded-[1.35rem] bg-background/70 p-5">
             <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
               {copy.console}
@@ -670,7 +670,7 @@ export function ModelGenerator({
             </button>
           </div>
 
-          <div className="relative min-h-80 overflow-hidden rounded-[1.35rem] bg-black p-4 [&_.text-foreground]:text-white [&_.text-muted-foreground]:text-white/65 [&>div>button]:bg-white [&>div>button]:text-black [&>div>button:disabled]:border [&>div>button:disabled]:border-white/15 [&>div>button:disabled]:bg-white/10 [&>div>button:disabled]:text-white/45 [&>div>button:disabled]:opacity-100 [&_[data-testid=marketing-tool-result-frame]]:min-h-80 [&_[data-testid=marketing-tool-result-frame]]:bg-white/10 [&_[data-testid=marketing-tool-result-frame]_img]:object-contain">
+          <div className="min-h-80">
             <MarketingToolResultPanel
               copy={runnerCopy}
               emptyPreview={preview}
@@ -680,6 +680,7 @@ export function ModelGenerator({
               modelHref={getLocalizedPath(page.route, locale)}
               onContinue={() => void handleContinue()}
               pageTitle={page.title}
+              presentation="workspace"
               primaryResult={primaryResult}
               resultAspectRatio={toCssAspectRatio(getTaskAspectRatio(task) ?? aspectRatio)}
               status={status}

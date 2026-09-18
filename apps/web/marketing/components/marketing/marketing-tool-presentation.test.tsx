@@ -137,6 +137,9 @@ test("renders the model generator as a video-style control and preview workspace
 
   assert.match(html, /data-presentation="model"/);
   assert.ok(html.includes("lg:grid-cols-[22rem_1fr]"));
+  assert.ok(html.includes("max-h-[36rem]"));
+  assert.ok(html.includes("mt-auto"));
+  assert.equal(html.includes("bg-black"), false);
   assert.match(html, /marketing-tool-reference-image/);
   assert.match(html, /<textarea/);
   assert.ok(html.includes(prompt.thumbnail));

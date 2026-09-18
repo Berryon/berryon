@@ -375,6 +375,7 @@ test("preparePrompt is applied at generate time and can hide the example-prompt 
     }),
   });
   assert.ok(h.find("MarketingStylePicker"));
+  assert.equal(h.find("MarketingToolResultPanel").presentation, "workspace");
   h.findByTestId("model-generator-submit").onClick();
   await h.settle();
   assert.equal(h.generateCalls.length, 1);

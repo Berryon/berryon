@@ -176,7 +176,7 @@ export function MarketingToolComposer({
       >
         {presentation === "model" ? (
           <div
-            className="grid gap-4 lg:grid-cols-[22rem_1fr] lg:items-start"
+            className="grid gap-4 lg:grid-cols-[22rem_1fr]"
             data-presentation="model"
             data-testid="marketing-tool-composer"
           >
