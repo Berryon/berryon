@@ -33,7 +33,17 @@ type RequestBody = {
   resolution?: VideoResolution;
 };
 type PendingRequest = { key: string; body: RequestBody };
-type PromptPreset = { id: string; prompt: string; title: string };
+type VideoPreview = { alt: string; poster?: string; src: string };
+type PromptPreset = {
+  aspectRatio?: VideoAspectRatio;
+  id: string;
+  modelId?: VideoModel;
+  preview?: VideoPreview;
+  prompt: string;
+  duration?: number;
+  resolution?: VideoResolution;
+  title: string;
+};
 type Props = {
   initialAspectRatio?: VideoAspectRatio;
   initialDuration?: number;
@@ -64,25 +74,34 @@ export function MarketingVideoGenerator({
   const { data: session, isPending, refetch } = useSession();
   const userId = session?.user.id;
   const key = `berryon:${slug}:${userId ?? "guest"}`;
-  const initialModel = modelIds[0] ?? "seedance-2.5";
+  const fallbackModel = modelIds[0] ?? "seedance-2.5";
+  const firstPreset = promptPresets[0];
+  const initialSelection = firstPreset
+    ? resolveVideoPresetSelection(firstPreset, fallbackModel, modelIds)
+    : null;
+  const initialModel = initialSelection?.model ?? fallbackModel;
   const initialConfig = VIDEO_MODEL_REGISTRY[initialModel];
   const [model, setModel] = useState<VideoModel>(initialModel);
   const [prompt, setPrompt] = useState(initialPrompt);
   const [duration, setDuration] = useState(
-    initialDuration && initialConfig.supportedDurations.includes(initialDuration)
-      ? initialDuration
-      : initialConfig.supportedDurations[0],
+    initialSelection?.duration ??
+      (initialDuration && initialConfig.supportedDurations.includes(initialDuration)
+        ? initialDuration
+        : initialConfig.supportedDurations[0]),
   );
   const [aspectRatio, setAspectRatio] = useState<VideoAspectRatio>(
-    initialAspectRatio && initialConfig.supportedAspectRatios.includes(initialAspectRatio)
-      ? initialAspectRatio
-      : initialConfig.supportedAspectRatios[0],
+    initialSelection?.aspectRatio ??
+      (initialAspectRatio && initialConfig.supportedAspectRatios.includes(initialAspectRatio)
+        ? initialAspectRatio
+        : initialConfig.supportedAspectRatios[0]),
   );
   const [resolution, setResolution] = useState<VideoResolution | undefined>(
-    initialResolution && initialConfig.supportedResolutions?.includes(initialResolution)
-      ? initialResolution
-      : getDefaultResolution(initialConfig.supportedResolutions),
+    initialSelection?.resolution ??
+      (initialResolution && initialConfig.supportedResolutions?.includes(initialResolution)
+        ? initialResolution
+        : getDefaultResolution(initialConfig.supportedResolutions)),
   );
+  const [selectedPresetId, setSelectedPresetId] = useState(promptPresets[0]?.id);
   const [task, setTask] = useState<MarketingToolTaskSummary | null>(null);
   const [taskId, setTaskId] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingRequest | null>(null);
@@ -91,6 +110,8 @@ export function MarketingVideoGenerator({
   const [paywall, setPaywall] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const submittingRef = useRef(false);
+  const promptPresetsRef = useRef(promptPresets);
+  promptPresetsRef.current = promptPresets;
   const owner = useRef(userId);
   owner.current = userId;
   const config = VIDEO_MODEL_REGISTRY[model];
@@ -101,6 +122,11 @@ export function MarketingVideoGenerator({
     task?.status === "succeeded"
       ? task.results?.find((item) => item.mediaType === "video")
       : undefined;
+  const selectedPreset = promptPresets.find((preset) => preset.id === selectedPresetId);
+  const hasPresetPreview = promptPresets.some((preset) => preset.preview);
+  const activePreview =
+    (selectedPreset && resolveVideoPresetSelection(selectedPreset, model, modelIds).preview) ??
+    (hasPresetPreview ? undefined : preview);
 
   useEffect(() => {
     setTask(null);
@@ -121,6 +147,7 @@ export function MarketingVideoGenerator({
           setDuration(parsed.data.duration);
           setAspectRatio(parsed.data.aspectRatio);
           setResolution(parsed.data.resolution);
+          setSelectedPresetId(findVideoPresetIdForRequest(promptPresetsRef.current, parsed.data));
         }
       } catch {
         removeStorage(`${key}:pending`);
@@ -286,10 +313,23 @@ export function MarketingVideoGenerator({
               <div className="mt-3 flex flex-wrap gap-2">
                 {promptPresets.map((preset) => (
                   <button
-                    className="rounded-full border border-border px-3 py-1.5 text-left text-xs hover:bg-muted"
+                    className={
+                      preset.id === selectedPresetId
+                        ? "rounded-full bg-primary px-3 py-1.5 text-left text-primary-foreground text-xs"
+                        : "rounded-full border border-border px-3 py-1.5 text-left text-xs hover:bg-muted"
+                    }
                     disabled={locked}
                     key={preset.id}
-                    onClick={() => setPrompt(preset.prompt)}
+                    onClick={() => {
+                      setSelectedPresetId(preset.id);
+                      setPrompt(preset.prompt);
+                      const selection = resolveVideoPresetSelection(preset, model, modelIds);
+                      if (selection.model !== model) selectModel(selection.model);
+                      if (selection.duration !== undefined) setDuration(selection.duration);
+                      if (selection.aspectRatio !== undefined)
+                        setAspectRatio(selection.aspectRatio);
+                      if (selection.resolution !== undefined) setResolution(selection.resolution);
+                    }}
                     type="button"
                   >
                     {preset.title}
@@ -386,18 +426,18 @@ export function MarketingVideoGenerator({
                 preload="metadata"
                 src={result.url}
               />
-            ) : preview && !active && !submitting ? (
+            ) : activePreview && !active && !submitting ? (
               <video
-                aria-label={preview.alt}
+                aria-label={activePreview.alt}
                 autoPlay
                 className="h-full max-h-[44rem] w-full object-cover"
                 controls
                 loop
                 muted
                 playsInline
-                poster={preview.poster ? marketingAssetUrl(preview.poster) : undefined}
+                poster={activePreview.poster ? marketingAssetUrl(activePreview.poster) : undefined}
                 preload="metadata"
-                src={marketingAssetUrl(preview.src)}
+                src={marketingAssetUrl(activePreview.src)}
               />
             ) : (
               <div className="flex h-full min-h-80 items-center justify-center p-6 text-center text-sm text-white/65">
@@ -440,4 +480,45 @@ export function MarketingVideoGenerator({
 function getDefaultResolution(resolutions: readonly VideoResolution[] | undefined) {
   if (!resolutions?.length) return undefined;
   return resolutions.includes("720p") ? "720p" : resolutions[0];
+}
+
+export function resolveVideoPresetSelection(
+  preset: PromptPreset,
+  currentModel: VideoModel,
+  modelIds: readonly VideoModel[],
+) {
+  const model = preset.modelId && modelIds.includes(preset.modelId) ? preset.modelId : currentModel;
+  const config = VIDEO_MODEL_REGISTRY[model];
+  return {
+    aspectRatio:
+      preset.aspectRatio && config.supportedAspectRatios.includes(preset.aspectRatio)
+        ? preset.aspectRatio
+        : undefined,
+    duration:
+      preset.duration && config.supportedDurations.includes(preset.duration)
+        ? preset.duration
+        : undefined,
+    model,
+    preview: preset.preview,
+    resolution:
+      preset.resolution && config.supportedResolutions?.includes(preset.resolution)
+        ? preset.resolution
+        : undefined,
+  };
+}
+
+export function findVideoPresetIdForRequest(
+  presets: readonly PromptPreset[],
+  request: Pick<RequestBody, "aspectRatio" | "duration" | "model" | "prompt" | "resolution">,
+) {
+  return (
+    presets.find(
+      (preset) =>
+        preset.prompt === request.prompt &&
+        (!preset.modelId || preset.modelId === request.model) &&
+        (!preset.duration || preset.duration === request.duration) &&
+        (!preset.aspectRatio || preset.aspectRatio === request.aspectRatio) &&
+        (!preset.resolution || preset.resolution === request.resolution),
+    )?.id ?? ""
+  );
 }

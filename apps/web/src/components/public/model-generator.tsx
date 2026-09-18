@@ -107,10 +107,10 @@ export function ModelGenerator({
   const pendingGenerationTokenRef = useRef<string | null>(null);
   const submittingRef = useRef(false);
   const mountedRef = useRef(true);
+  const synchronizedPromptSlugRef = useRef<string | null>(null);
   const lastTaskKey = useMemo(() => storageKey(page.slug, "last-task-id"), [page.slug]);
   const pendingGenerateKey = useMemo(() => storageKey(page.slug, "pending-generate"), [page.slug]);
   const {
-    availablePrompts,
     draftKey,
     hydrated,
     prompt,
@@ -124,6 +124,7 @@ export function ModelGenerator({
     promptTextareaRef,
     prompts,
     runnerRef,
+    startBlank: prompts.length === 0,
   });
   const [aspectRatio, setAspectRatio] = useState(
     getSupportedAspectRatio(getPromptAspectRatio(selectedPrompt), activeAspectRatios),
@@ -134,6 +135,34 @@ export function ModelGenerator({
       getSupportedAspectRatio(getPromptAspectRatio(selectedPrompt), activeAspectRatios),
     );
   }, [selectedPrompt, activeAspectRatios]);
+
+  const applyModelSelection = useCallback(
+    (nextModelId: AIModel, promptForRatio?: MarketingPrompt) => {
+      const nextModel = IMAGE_MODEL_REGISTRY[nextModelId];
+      setModel(nextModelId);
+      setAspectRatio(
+        getSupportedAspectRatio(
+          getPromptAspectRatio(promptForRatio),
+          nextModel.supportedAspectRatios,
+        ),
+      );
+      setImageSize(nextModel.supportedSizes.includes("1K") ? "1K" : nextModel.supportedSizes[0]);
+      setQuality("medium");
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const nextModelId = selectedPrompt?.recommendedModel as AIModel | undefined;
+    if (!selectedPrompt) {
+      synchronizedPromptSlugRef.current = null;
+      return;
+    }
+    if (synchronizedPromptSlugRef.current === selectedPrompt.slug) return;
+    synchronizedPromptSlugRef.current = selectedPrompt.slug;
+    if (!nextModelId || nextModelId === model || !availableModels.includes(nextModelId)) return;
+    applyModelSelection(nextModelId, selectedPrompt);
+  }, [applyModelSelection, availableModels, model, selectedPrompt]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -501,7 +530,11 @@ export function ModelGenerator({
     );
   };
 
-  if (!selectedPrompt || !aspectRatio) return null;
+  if (!aspectRatio) return null;
+  const configuredSelectedPrompt =
+    selectedPrompt && prompts.some((item) => item.slug === selectedPrompt.slug)
+      ? selectedPrompt
+      : undefined;
 
   const aspectAndCredits = (
     <div className="grid grid-cols-2 gap-3 text-sm">
@@ -582,18 +615,7 @@ export function ModelGenerator({
                   id={`${page.slug}-model`}
                   onChange={(event) => {
                     const nextModel = event.currentTarget.value as AIModel;
-                    const next = IMAGE_MODEL_REGISTRY[nextModel];
-                    setModel(nextModel);
-                    setAspectRatio(
-                      getSupportedAspectRatio(
-                        getPromptAspectRatio(selectedPrompt),
-                        next.supportedAspectRatios,
-                      ),
-                    );
-                    setImageSize(
-                      next.supportedSizes.includes("1K") ? "1K" : next.supportedSizes[0],
-                    );
-                    setQuality("medium");
+                    applyModelSelection(nextModel, selectedPrompt);
                   }}
                   value={model}
                 >
@@ -619,9 +641,9 @@ export function ModelGenerator({
               ref={promptTextareaRef}
               value={prompt}
             />
-            {!hidePromptExamples && availablePrompts.length > 1 ? (
+            {!hidePromptExamples && prompts.length > 1 ? (
               <div className="mt-3 flex flex-wrap gap-2">
-                {availablePrompts.map((item) => (
+                {prompts.map((item) => (
                   <button
                     className={
                       item.slug === selectedPromptSlug
@@ -637,11 +659,11 @@ export function ModelGenerator({
                 ))}
               </div>
             ) : null}
-            {!hidePromptExamples ? (
+            {!hidePromptExamples && selectedPrompt ? (
               <div className="mt-3">
                 <MarketingToolPromptVariables
                   copy={runnerCopy.promptVariables}
-                  key={selectedPrompt.slug}
+                  key={selectedPrompt?.slug}
                   onPromptChange={setPrompt}
                   pageSlug={page.slug}
                   prompt={selectedPrompt}
@@ -673,7 +695,16 @@ export function ModelGenerator({
           <div className="min-h-80">
             <MarketingToolResultPanel
               copy={runnerCopy}
-              emptyPreview={preview}
+              emptyPreview={
+                hidePromptExamples
+                  ? preview
+                  : configuredSelectedPrompt
+                    ? {
+                        alt: configuredSelectedPrompt.title,
+                        src: configuredSelectedPrompt.thumbnail,
+                      }
+                    : undefined
+              }
               error={error}
               hasActiveTask={active}
               isContinuing={isContinuing}

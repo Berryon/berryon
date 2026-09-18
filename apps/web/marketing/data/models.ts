@@ -151,12 +151,7 @@ const rawModelPages = [
       },
     ],
     relatedTools: ["ai-background-remover", "ai-image-upscaler"],
-    relatedPrompts: [
-      "archive-fisheye-matcha-girl",
-      "social-ad-variant-board",
-      "paid-social-hook-frame",
-      "navy-field-watch-packshot",
-    ],
+    relatedPrompts: [],
     faqs: [
       {
         question: "When should I use Nano Banana 2?",

@@ -37,18 +37,21 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
   const effects: (() => void)[] = [];
   const storage = new Map<string, string>();
   const events: string[] = [];
+  const promptHookArgs: Value[] = [];
   const generate = deferred<Value>();
   const refetch = deferred<Value>();
   const generateCalls: Value[] = [];
   const state = { signedIn, continueError: false };
   const prompt = {
-    aspectRatio: "1:1",
+    aspectRatio: "16:9",
     category: ["product-photography"],
     description: "A prompt",
     prompt: "Make a product image",
+    recommendedModel: "gpt-image-2",
     slug: "product",
-    suggestedParams: { aspectRatio: "1:1" },
+    suggestedParams: { aspectRatio: "16:9" },
     title: "Product",
+    thumbnail: "/product.webp",
   };
   const page = {
     bestFor: ["Product scenes"],
@@ -138,9 +141,16 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
             "gpt-image-2": {
               id: "gpt-image-2",
               name: "GPT Image 2",
-              supportedAspectRatios: ["1:1"],
+              supportedAspectRatios: ["1:1", "16:9"],
               supportedSizes: ["1K"],
               supportsQuality: true,
+            },
+            "midjourney-v7": {
+              id: "midjourney-v7",
+              name: "Midjourney V7",
+              supportedAspectRatios: ["1:1", "16:9"],
+              supportedSizes: ["1K"],
+              supportsQuality: false,
             },
           },
         };
@@ -197,17 +207,21 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
       }
       if (name.endsWith("/useMarketingToolPrompts")) {
         return {
-          useMarketingToolPrompts: () => ({
-            availablePrompts: [prompt],
-            draftKey: "draft",
-            hydrated: true,
-            prompt: prompt.prompt,
-            selectPrompt: () => prompt,
-            selectedPrompt: prompt,
-            selectedPromptKey: "selected",
-            selectedPromptSlug: prompt.slug,
-            setPrompt: () => {},
-          }),
+          useMarketingToolPrompts: (args: Value) => {
+            promptHookArgs.push(args);
+            const { prompts } = args;
+            return {
+              availablePrompts: prompts,
+              draftKey: "draft",
+              hydrated: true,
+              prompt: (extra.selectedPrompt ?? prompts[0])?.prompt ?? "",
+              selectPrompt: () => prompts[0],
+              selectedPrompt: extra.selectedPrompt ?? prompts[0],
+              selectedPromptKey: "selected",
+              selectedPromptSlug: (extra.selectedPrompt ?? prompts[0])?.slug ?? "",
+              setPrompt: () => {},
+            };
+          },
         };
       }
       if (name.endsWith("/i18n")) return { getLocalizedPath: (route: string) => route };
@@ -286,13 +300,24 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
     }
     return null;
   }
+  function findAll(type: string, node = tree): Value[] {
+    if (!node || typeof node !== "object") return [];
+    const matches = node.type === type ? [node.props] : [];
+    return matches.concat(
+      [node.props?.children]
+        .flat(Number.POSITIVE_INFINITY)
+        .flatMap((child) => findAll(type, child ?? null)),
+    );
+  }
   render();
   return {
     events,
     find,
+    findAll,
     findByTestId,
     generate,
     generateCalls,
+    promptHookArgs,
     refetch,
     render,
     state,
@@ -387,4 +412,58 @@ test("preparePrompt is applied at generate time and can hide the example-prompt 
   h.generate.resolve({ task: h.task });
   await h.settle();
   assert.equal(h.events.includes("marketing_tool_generate_accepted"), true);
+});
+
+test("uses the selected prompt thumbnail unless prompt examples are hidden", () => {
+  const visible = harness(false, {
+    preview: { alt: "Fallback", src: "/fallback.webp" },
+  });
+  assert.equal(visible.find("MarketingToolResultPanel").emptyPreview.alt, "Product");
+  assert.equal(visible.find("MarketingToolResultPanel").emptyPreview.src, "/product.webp");
+
+  const hidden = harness(false, {
+    hidePromptExamples: true,
+    preview: { alt: "Fallback", src: "/fallback.webp" },
+  });
+  assert.equal(hidden.find("MarketingToolResultPanel").emptyPreview.alt, "Fallback");
+  assert.equal(hidden.find("MarketingToolResultPanel").emptyPreview.src, "/fallback.webp");
+});
+
+test("keeps the generator usable without prompt examples", () => {
+  const h = harness(false, {
+    prompts: [],
+    preview: { alt: "Fallback", src: "/fallback.webp" },
+  });
+  assert.ok(h.findByTestId("model-generator-submit"));
+  assert.equal(h.promptHookArgs[0].startBlank, true);
+  assert.equal(h.find("MarketingToolPromptVariables"), null);
+  assert.equal(h.find("MarketingToolResultPanel").emptyPreview, undefined);
+  assert.equal(h.find("textarea").value, "");
+});
+
+test("does not undo a manual model override for the selected prompt", () => {
+  const h = harness(true, { modelIds: ["gpt-image-2", "midjourney-v7"] });
+  const modelSelect = h.find("select");
+  modelSelect.onChange({ currentTarget: { value: "midjourney-v7" } });
+  h.render();
+  assert.equal(h.find("select").value, "midjourney-v7");
+  assert.equal(h.findAll("select")[1].value, "16:9");
+});
+
+test("does not use a hash-loaded prompt as model-page evidence", () => {
+  const h = harness(false, {
+    prompts: [],
+    selectedPrompt: {
+      aspectRatio: "16:9",
+      category: ["product-photography"],
+      description: "External archive prompt",
+      prompt: "Use the external archive prompt",
+      recommendedModel: "gpt-image-2",
+      slug: "external-archive-prompt",
+      thumbnail: "/external.webp",
+      suggestedParams: { aspectRatio: "16:9" },
+      title: "External archive prompt",
+    },
+  });
+  assert.equal(h.find("MarketingToolResultPanel").emptyPreview, undefined);
 });
