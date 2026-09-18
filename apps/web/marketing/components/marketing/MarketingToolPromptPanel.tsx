@@ -99,7 +99,7 @@ export function MarketingToolPromptPanel({
             ))}
           </div>
         </fieldset>
-      ) : (
+      ) : isModel ? null : (
         <>
           <label className="font-medium text-sm" htmlFor={`${pageSlug}-preset`}>
             {selectorLabel}
@@ -156,7 +156,7 @@ export function MarketingToolPromptPanel({
         <MarketingToolRunSettings copy={copy.runSettings} locale={locale} prompt={selectedPrompt} />
       ) : null}
 
-      {!usesLogoStyle && !showEvidence ? (
+      {!usesLogoStyle && !showEvidence && !isModel ? (
         <p className="text-muted-foreground text-sm leading-6">{selectedPrompt?.description}</p>
       ) : null}
 

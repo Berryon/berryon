@@ -116,14 +116,14 @@ test("renders the model generator as a video-style control and preview workspace
       },
       presentation: "model",
       primaryResult: null,
-      prompt: prompt.prompt,
+      prompt: "",
       promptTextareaRef: { current: null },
       referenceImage: null,
       referenceImageError: null,
       resultAspectRatio: "4 / 5",
       runnerRef: { current: null },
-      selectedPrompt: prompt,
-      selectedPromptSlug: prompt.slug,
+      selectedPrompt: undefined,
+      selectedPromptSlug: "",
       sessionPending: false,
       showHeader: false,
       showResultPanel: false,
@@ -142,7 +142,9 @@ test("renders the model generator as a video-style control and preview workspace
   assert.equal(html.includes("bg-black"), false);
   assert.match(html, /marketing-tool-reference-image/);
   assert.match(html, /<textarea/);
-  assert.ok(html.includes(prompt.thumbnail));
+  assert.doesNotMatch(html, /<select/);
+  assert.doesNotMatch(html, new RegExp(prompt.description));
+  assert.doesNotMatch(html, new RegExp(prompt.thumbnail));
   assert.match(html, /Open full canvas/);
   assert.match(html, /Generate result/);
 });

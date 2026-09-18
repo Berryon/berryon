@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement, type RefObject } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { getPromptBySlug } from "../../data";
 import { extractPromptVariableDescriptors } from "../../lib/prompt-quality";
 import { applyPromptVariableDefaults } from "../../lib/prompt-variable-fill";
 import { fetchMarketingPromptDetail } from "./marketing-tool-prompts";
-import { getCurrentPromptSlug } from "./useMarketingToolPrompts";
+import { getCurrentPromptSlug, useMarketingToolPrompts } from "./useMarketingToolPrompts";
 
 test("redirects removed watermark prompt slugs to current presets", () => {
   assert.equal(
@@ -41,4 +43,27 @@ test("preserves raw prompt variables while applying defaults only to the editabl
   assert.doesNotMatch(editableDraft, /\{argument/);
   assert.equal(prompt.prompt, rawPrompt);
   assert.equal(await fetchMarketingPromptDetail("missing-prompt"), null);
+});
+
+test("starts model generators without selecting or copying the first example", () => {
+  const example = getPromptBySlug("botanical-serum-studio");
+  assert.ok(example);
+  const availablePrompts = [example];
+
+  function Probe() {
+    const state = useMarketingToolPrompts({
+      pageSlug: "gpt-image-2-5",
+      prompts: availablePrompts,
+      promptTextareaRef: { current: null } as RefObject<HTMLTextAreaElement | null>,
+      runnerRef: { current: null } as RefObject<HTMLElement | null>,
+      startBlank: true,
+    });
+    return createElement(
+      "output",
+      null,
+      `${state.selectedPromptSlug}|${state.prompt}|${String(Boolean(state.selectedPrompt))}`,
+    );
+  }
+
+  assert.equal(renderToStaticMarkup(createElement(Probe)), "<output>||false</output>");
 });

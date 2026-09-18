@@ -127,6 +127,7 @@ export function MarketingToolRunner({
     prompts,
     promptTextareaRef,
     runnerRef,
+    startBlank: presentation === "model",
   });
   const selectedPrompt = useMemo(() => {
     if (baseSelectedPrompt && isThumbnail)
@@ -563,7 +564,7 @@ export function MarketingToolRunner({
 
   return (
     <>
-      {referenceExamples?.length ? (
+      {presentation !== "model" && referenceExamples?.length ? (
         <div className="mx-auto mb-4 flex max-w-4xl flex-wrap justify-center gap-2">
           {referenceExamples.map((example) => (
             <button

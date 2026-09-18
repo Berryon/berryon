@@ -12,6 +12,7 @@ type Args = {
   promptTextareaRef: RefObject<HTMLTextAreaElement | null>;
   prompts: MarketingPrompt[];
   runnerRef: RefObject<HTMLElement | null>;
+  startBlank?: boolean;
 };
 
 const deprecatedPromptSlugRedirects: Record<string, string> = {
@@ -30,6 +31,7 @@ export function useMarketingToolPrompts({
   promptTextareaRef,
   prompts,
   runnerRef,
+  startBlank = false,
 }: Args) {
   const [extraPrompts, setExtraPrompts] = useState<MarketingPrompt[]>([]);
   const availablePrompts = useMemo(
@@ -37,11 +39,14 @@ export function useMarketingToolPrompts({
     [extraPrompts, prompts],
   );
   const firstPrompt = availablePrompts[0];
-  const [selectedPromptSlug, setSelectedPromptSlug] = useState(prompts[0]?.slug ?? "");
-  const selectedPrompt =
-    availablePrompts.find((prompt) => prompt.slug === selectedPromptSlug) ?? firstPrompt;
+  const [selectedPromptSlug, setSelectedPromptSlug] = useState(
+    startBlank ? "" : (prompts[0]?.slug ?? ""),
+  );
+  const selectedPrompt = selectedPromptSlug
+    ? (availablePrompts.find((prompt) => prompt.slug === selectedPromptSlug) ?? firstPrompt)
+    : undefined;
   const [prompt, setPrompt] = useState(
-    firstPrompt ? getInitialPromptDraft(firstPrompt, promptDraftMode) : "",
+    startBlank || !firstPrompt ? "" : getInitialPromptDraft(firstPrompt, promptDraftMode),
   );
   const [hydrated, setHydrated] = useState(false);
   const draftKey = useMemo(() => storageKey(pageSlug, "draft"), [pageSlug]);
@@ -89,6 +94,8 @@ export function useMarketingToolPrompts({
   useEffect(() => {
     let cancelled = false;
     setHydrated(true);
+    if (startBlank) return;
+
     const storedPromptSlug = readStorage(selectedPromptKey);
     const savedPromptSlug = getCurrentPromptSlug(storedPromptSlug);
     const promptWasRedirected = Boolean(storedPromptSlug && savedPromptSlug !== storedPromptSlug);
@@ -119,7 +126,15 @@ export function useMarketingToolPrompts({
     return () => {
       cancelled = true;
     };
-  }, [draftKey, loadExtraPrompt, persistDraft, promptDraftMode, prompts, selectedPromptKey]);
+  }, [
+    draftKey,
+    loadExtraPrompt,
+    persistDraft,
+    promptDraftMode,
+    prompts,
+    selectedPromptKey,
+    startBlank,
+  ]);
 
   useEffect(() => {
     if (hydrated && persistDraft) writeStorage(draftKey, prompt);
