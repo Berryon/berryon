@@ -14,6 +14,7 @@ async function renderMessage(
   segments: AgentMessageSegment[],
   mode: ChatMessageMode = "agent",
   onRetry?: () => void,
+  isWorking = false,
 ): Promise<string> {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
@@ -44,18 +45,55 @@ async function renderMessage(
           timestamp: Date.parse("2026-06-01T04:00:00.000Z"),
         },
         onRetry,
+        isWorking,
       }),
     ),
   );
 }
 
-function renderAssistantMessage(segments: AgentMessageSegment[]): Promise<string> {
-  return renderMessage("assistant", segments);
+function renderAssistantMessage(
+  segments: AgentMessageSegment[],
+  isWorking = false,
+  onRetry?: () => void,
+): Promise<string> {
+  return renderMessage("assistant", segments, "agent", onRetry, isWorking);
 }
 
 function renderUserMessage(segments: AgentMessageSegment[]): Promise<string> {
   return renderMessage("user", segments);
 }
+
+test("search sources live inside the expandable process step without embedding third-party media", async () => {
+  const html = await renderAssistantMessage(
+    [
+      {
+        type: "action",
+        action: {
+          type: "web_search",
+          label: "Search",
+          labelKey: "canvas.agent.tools.webSearch",
+          toolCallId: "search-1",
+          status: "success",
+          webSearch: {
+            sources: [{ title: "<script>example</script>", url: "https://example.com/design" }],
+            retrievedAt: "2026-09-16T00:00:00.000Z",
+          },
+        },
+      },
+      { type: "text", content: "![Unlicensed image](https://example.com/tracking-image.png)" },
+    ],
+    true,
+  );
+  assert.match(html, /data-agent-process-status/);
+  assert.match(html, /data-agent-process-step-details="web-search"/);
+  assert.match(html, /data-agent-search-sources/);
+  assert.match(html, /href="https:\/\/example.com\/design"/);
+  assert.match(html, /rel="noopener noreferrer"/);
+  assert.match(html, /&lt;script&gt;example&lt;\/script&gt;/);
+  assert.match(html, /reuse rights have not been verified/);
+  assert.doesNotMatch(html, /<img|<iframe|<script>/);
+  assert.doesNotMatch(html, /tracking-image.png/);
+});
 
 test("user message exposes its composer mode without relying on hover", async () => {
   const html = await renderMessage(

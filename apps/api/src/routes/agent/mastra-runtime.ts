@@ -118,6 +118,8 @@ export async function runMastraAgentRuntime({
     userMessage,
     selectedSkill: request.selectedSkill,
     toolResultTexts: [],
+    abortSignal: abort.signal,
+    webSearchBudget: { attempts: 0 },
     generationOverrides,
     referenceCatalog,
     brandContext,

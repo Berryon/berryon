@@ -242,6 +242,21 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
 
 // --- Action status schema (SSE action_status events) ---
 
+export const agentWebSearchSourceSchema = z.object({
+  title: z.string().min(1).max(200),
+  url: z
+    .url({ protocol: /^https?$/ })
+    .max(2048)
+    .refine((value) => {
+      try {
+        const url = new URL(value);
+        return !url.username && !url.password;
+      } catch {
+        return false;
+      }
+    }),
+});
+
 export const actionStatusSchema = z.object({
   type: z.string(),
   label: z.string(),
@@ -254,6 +269,12 @@ export const actionStatusSchema = z.object({
   errorDetails: z.record(z.string(), z.unknown()).optional(),
   attempt: z.number().optional(),
   taskId: z.string().optional(),
+  webSearch: z
+    .object({
+      sources: z.array(agentWebSearchSourceSchema).max(5),
+      retrievedAt: z.iso.datetime(),
+    })
+    .optional(),
 });
 
 // --- Persisted chat message segment schemas ---

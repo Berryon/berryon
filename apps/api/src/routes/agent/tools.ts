@@ -4,18 +4,20 @@ import type { AgentModelTool, AgentModelToolInputSchema } from "../../lib/agent-
 import { agentToolDefinitions, agentV2ToolDefinitions } from "./tool-definitions";
 
 export async function buildAgentTools(
-  options: { includeV2CanvasTools?: boolean } = {},
+  options: { includeV2CanvasTools?: boolean; includeWebSearch?: boolean } = {},
 ): Promise<AgentModelTool[]> {
   const definitions = options.includeV2CanvasTools
     ? [...agentToolDefinitions, ...agentV2ToolDefinitions]
     : agentToolDefinitions;
   return Promise.all(
-    definitions.map(async (tool) => ({
-      name: tool.name,
-      description: tool.description,
-      inputSchema: await buildInputSchema(tool.name, tool.inputSchema),
-      parallelSafe: tool.parallelSafe,
-    })),
+    definitions
+      .filter((tool) => tool.name !== "web_search" || options.includeWebSearch)
+      .map(async (tool) => ({
+        name: tool.name,
+        description: tool.description,
+        inputSchema: await buildInputSchema(tool.name, tool.inputSchema),
+        parallelSafe: tool.parallelSafe,
+      })),
   );
 }
 

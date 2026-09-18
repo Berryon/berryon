@@ -67,6 +67,13 @@ function isVisibleAssistantSegment(
 function ActionStatusCard({ action }: { action: ActionStatus }) {
   const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
   const { t } = useTranslation("canvas");
+  const label = action.type === "web_search" ? t("agent.tools.webSearch") : action.label;
+  const error =
+    action.type === "web_search"
+      ? t(`agent.searchErrors.${action.errorCode}`, {
+          defaultValue: t("agent.searchErrors.WEB_SEARCH_FAILED"),
+        })
+      : action.error;
 
   if (isActiveGenerationLimitError(action.errorCode)) {
     return (
@@ -88,7 +95,7 @@ function ActionStatusCard({ action }: { action: ActionStatus }) {
         <WarningIcon className="h-3.5 w-3.5 shrink-0 text-destructive" />
       )}
       <span className="min-w-0 flex-1 whitespace-normal wrap-break-word leading-5">
-        <Shimmer active={action.status === "pending"}>{action.label}</Shimmer>
+        <Shimmer active={action.status === "pending"}>{label}</Shimmer>
         {action.attempt && action.attempt > 1 ? (
           <span className="ml-1 opacity-60">
             {t("chat.retryAttempt", { count: action.attempt })}
@@ -96,14 +103,14 @@ function ActionStatusCard({ action }: { action: ActionStatus }) {
         ) : null}
         {action.status === "error" && action.error ? (
           <span className="mt-0.5 block text-destructive">
-            {t("chat.errorStateLabel")} {action.error}
+            {t("chat.errorStateLabel")} {error}
           </span>
         ) : null}
       </span>
       {action.status === "error" && action.error ? (
         <button
           type="button"
-          onClick={() => setComposerDraft(`${t("chat.retryAction")}: ${action.label}`)}
+          onClick={() => setComposerDraft(`${t("chat.retryAction")}: ${label}`)}
           className="ml-auto shrink-0 rounded-full bg-background/80 px-2 py-1 text-[11px] font-medium text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)] transition-colors hover:bg-background"
         >
           {t("chat.retryAction")}
@@ -454,6 +461,9 @@ export function MessageBubble({
               <Markdown
                 remarkPlugins={[remarkGfm]}
                 components={{
+                  ...(processActions.some((action) => action.type === "web_search")
+                    ? { img: ({ alt }: { alt?: string }) => <span>{alt}</span> }
+                    : {}),
                   p: ({ children }) => <p className="mb-2 last:mb-0 wrap-break-word">{children}</p>,
                   strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
                   ul: ({ children }) => (

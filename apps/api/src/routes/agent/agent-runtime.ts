@@ -127,6 +127,8 @@ export async function runAgentRuntime({
       userMessage,
       selectedSkill: request.selectedSkill,
       toolResultTexts: [],
+      abortSignal: clientAbort.signal,
+      webSearchBudget: { attempts: 0 },
       generationOverrides,
       referenceCatalog,
       brandContext,

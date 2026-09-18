@@ -119,6 +119,16 @@ export const canvas = {
       "ai-silkscreen-generatorDescription":
         "有限专色网印、大胆图形与可选的轻微套色错位落在米色纸上，呈现古典波普丝网版画质感。",
     },
+    searchEmpty: "未找到可用来源。",
+    searchRights: "仅供参考，内容及图片的使用权尚未核实。",
+    searchErrors: {
+      WEB_SEARCH_INVALID_INPUT: "请使用简短、公开的搜索关键词。",
+      WEB_SEARCH_UNAVAILABLE: "尚未配置网络搜索。",
+      WEB_SEARCH_CANCELLED: "网络搜索已取消。",
+      WEB_SEARCH_PROVIDER_ERROR: "搜索服务暂不可用，请稍后重试。",
+      WEB_SEARCH_TIMEOUT: "网络搜索超时，请重试。",
+      WEB_SEARCH_FAILED: "网络搜索失败，尚未核实任何来源。",
+    },
     tools: {
       loadSkill: "加载技能",
       readSkillFile: "读取技能文件",
@@ -133,6 +143,7 @@ export const canvas = {
       selectShape: "选中画布元素",
       arrangeShapes: "整理画布",
       readCanvas: "查看画布",
+      webSearch: "搜索网页",
     },
   },
   agentEvents,

@@ -10,6 +10,7 @@ import {
   imageAspectRatios,
   videoAspectRatios,
 } from "./tool-registry-models";
+import { webSearchInputSchema } from "./web-search";
 
 const imageAspectRatioSchema = z.enum(imageAspectRatios as [string, ...string[]]).catch("1:1");
 const videoAspectRatioSchema = z.enum(videoAspectRatios as [string, ...string[]]).catch("16:9");
@@ -33,6 +34,17 @@ const relativePlacementSchema = z.object({
 });
 
 export const agentToolDefinitions: AgentToolDefinition[] = [
+  defineAgentTool({
+    name: "web_search",
+    description:
+      "Search public webpages for current facts, brand research or creative references when the user's task needs external evidence. Returns at most five attributed text excerpts. Make one broad search per user request, then answer from those results; do not split one question into repeated searches. Choose public keywords and never send private context. Search before generating when generation depends on research. Do not search for routine canvas edits or purely imaginative prompts.",
+    inputSchema: webSearchInputSchema,
+    execution: "server",
+    mutatesCanvas: false,
+    costsCredits: false,
+    parallelSafe: false,
+    renderHint: { labelKey: "canvas.agent.tools.webSearch", icon: "globe", resultCard: "status" },
+  }),
   defineAgentTool({
     name: "generate_image",
     description: buildImageDescription(),

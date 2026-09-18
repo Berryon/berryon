@@ -1,4 +1,5 @@
 import type {
+  ActionStatus,
   AgentContextInput,
   AgentGenerationOverrides,
   AgentMessageGenerationTaskSegment,
@@ -21,6 +22,8 @@ export interface EmitActionContext {
   userMessage?: string;
   selectedSkill?: AgentSkillSnapshot;
   toolResultTexts: ToolResultText[];
+  webSearchBudget?: { attempts: number };
+  abortSignal?: AbortSignal;
   generationOverrides?: GenerationOverrides;
   referenceCatalog?: AgentReferenceCandidate[];
   brandContext?: BrandContext;
@@ -54,6 +57,7 @@ export interface ToolExecutionStatus {
   errorCode?: string;
   errorDetails?: Record<string, unknown>;
   resultSummary?: Record<string, unknown>;
+  webSearch?: ActionStatus["webSearch"];
   taskId?: string;
   mutatesCanvas?: boolean;
   costsCredits?: boolean;

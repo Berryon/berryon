@@ -30,6 +30,7 @@ const unitTests = [
   "pricing/quote-credits-gpt2-auto",
   "pricing/quote-video-seedance",
 ].map((name) => `src/lib/${name}.test.ts`);
+unitTests.push("src/routes/agent/web-search.test.ts");
 
 export default defineConfig({
   test: {

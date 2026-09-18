@@ -80,6 +80,8 @@ const envSchema = z
     LAYERD_SERVICE_TOKEN: z.string().optional(),
     // Anthropic API key for AI Agent chat (direct or proxy)
     ANTHROPIC_API_KEY: z.string().optional(),
+    // Optional server-side Agent web search. Never expose this through VITE_*.
+    TAVILY_API_KEY: z.string().trim().optional(),
     // Legacy adapter transport. Agent entry points default to DeepSeek Responses.
     AGENT_MODEL_PROTOCOL: z
       .enum(["anthropic-messages", "openai-responses"])

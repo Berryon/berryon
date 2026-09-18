@@ -1,5 +1,6 @@
 import {
   BrainIcon,
+  CaretRightIcon,
   CircleIcon,
   EyeIcon,
   ImageSquareIcon,
@@ -10,6 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import type { ActionStatus } from "@repo/shared";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Accordion,
   AccordionContent,
@@ -28,6 +30,7 @@ export type AgentProcessStep = {
   duration?: string;
   status: "complete" | "active" | "pending" | "error" | "blocked";
   kind: "observe" | "edit" | "generate" | "respond" | "skill";
+  webSearch?: ActionStatus["webSearch"];
 };
 
 export type AgentProcessTraceModel = {
@@ -68,7 +71,7 @@ export function buildAgentProcessTrace(
     if (status === "pending") description = t("agentEvents.process.unconfirmed");
     if (status === "blocked") description = t("agentEvents.process.blocked");
     let kind: AgentProcessStep["kind"] = "edit";
-    if (action.type === "read_canvas" || action.type === "inspect_task") kind = "observe";
+    if (["read_canvas", "inspect_task", "web_search"].includes(action.type)) kind = "observe";
     if (action.type === "generate_image" || action.type === "generate_video") kind = "generate";
     if (["skill", "skill_read", "skill_search"].includes(action.type)) kind = "skill";
     return {
@@ -79,6 +82,7 @@ export function buildAgentProcessTrace(
       description,
       duration:
         action.durationMs === undefined ? undefined : `${(action.durationMs / 1000).toFixed(1)}s`,
+      webSearch: action.webSearch,
     };
   });
   let summary = t("agentEvents.process.history", { count: steps.length });
@@ -133,14 +137,9 @@ function StepIcon({ step }: { step: AgentProcessStep }) {
 }
 
 function ProcessStep({ step }: { step: AgentProcessStep }) {
-  return (
-    <li
-      className={cn(
-        "flex min-w-0 items-start gap-2 py-1 text-xs text-muted-foreground",
-        step.status === "active" && "text-foreground",
-        step.status === "pending" && "opacity-55",
-      )}
-    >
+  const { t } = useTranslation("canvas");
+  const content = (
+    <>
       <span className="mt-px shrink-0">
         <StepIcon step={step} />
       </span>
@@ -153,6 +152,55 @@ function ProcessStep({ step }: { step: AgentProcessStep }) {
       {step.duration ? (
         <span className="shrink-0 font-mono text-[10px] leading-5 opacity-70">{step.duration}</span>
       ) : null}
+    </>
+  );
+  const rowClassName = cn(
+    "flex min-w-0 items-start gap-2 text-xs text-muted-foreground",
+    step.status === "active" && "text-foreground",
+    step.status === "pending" && "opacity-55",
+  );
+
+  if (!step.webSearch) return <li className={cn(rowClassName, "py-1")}>{content}</li>;
+
+  return (
+    <li
+      className={cn(
+        "py-1 text-xs text-muted-foreground",
+        step.status === "active" && "text-foreground",
+      )}
+    >
+      <details className="group" data-agent-process-step-details="web-search">
+        <summary
+          className={cn(
+            rowClassName,
+            "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+          )}
+        >
+          {content}
+          <CaretRightIcon className="mt-1 size-3 shrink-0 transition-transform group-open:rotate-90" />
+        </summary>
+        <div data-agent-search-sources className="ml-[22px] pt-1.5 text-[11px] leading-4">
+          {step.webSearch.sources.length ? (
+            <ul className="space-y-1">
+              {step.webSearch.sources.map((source) => (
+                <li key={source.url} className="wrap-break-word">
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-2 hover:text-foreground"
+                  >
+                    {source.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>{t("agent.searchEmpty")}</p>
+          )}
+          <p className="mt-1.5">{t("agent.searchRights")}</p>
+        </div>
+      </details>
     </li>
   );
 }

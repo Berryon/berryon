@@ -3,6 +3,7 @@ import { asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { agentEvents, agentMessages, agentRuns, agentSteps } from "../../db/schema";
+import { env } from "../../env";
 import type { AgentModelSessionRequest } from "../../lib/agent-model/types";
 import { createMockServices } from "../../test/mocks";
 import { createTestProject, createTestUser } from "../../test/setup";
@@ -18,6 +19,142 @@ describe("Mastra Agent runtime", () => {
     const user = await createTestUser({ id: "agent-v2-user", credits: 1000 });
     projectId = (await createTestProject(user.id)).id;
   });
+
+  it.each(["create_script", "generate_image"] as const)(
+    "lets native search feed %s and persists its sources",
+    async (nextTool) => {
+      const previousKey = env.TAVILY_API_KEY;
+      env.TAVILY_API_KEY = "test-search-key";
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () =>
+          Response.json({
+            results: [
+              {
+                title: "Public reference",
+                url: "https://example.com/reference",
+                content: "A public design fact.",
+              },
+            ],
+          }),
+        ),
+      );
+      try {
+        const userMessage =
+          nextTool === "create_script"
+            ? "Search for a public design reference and add a sourced text note to the canvas."
+            : "Search for public design references, then generate one square strawberry poster for a cafe. Create an original composition without copying reference images.";
+        const nextInput =
+          nextTool === "create_script"
+            ? {
+                title: "Research",
+                content:
+                  "A public design fact. Source: https://example.com/reference. Reuse rights not verified.",
+                position: { x: 0, y: 0 },
+              }
+            : {
+                prompt:
+                  "One square strawberry poster for a cafe, original composition with generous whitespace and red fruit on a cream background.",
+                artifactIntent: "square strawberry cafe poster",
+                aspectRatio: "1:1",
+                numberOfImages: 1,
+              };
+        const { runId, userMessageId } = await startAgentRun({
+          projectId,
+          userId: "agent-v2-user",
+          model: "mock",
+          selectedSkillId: null,
+          userMessage: { text: userMessage, content: [{ type: "text", content: userMessage }] },
+        });
+        let step = 0;
+        const model = new MastraLanguageModelV2Mock({
+          doStream: async () => {
+            const searching = step++ === 0;
+            const toolName = searching ? "web_search" : nextTool;
+            return {
+              stream: streamParts([
+                { type: "stream-start", warnings: [] },
+                { type: "text-start", id: "text" },
+                {
+                  type: "text-delta",
+                  id: "text",
+                  delta: searching
+                    ? "I'll search public references."
+                    : "Research: [reference](https://example.com/reference). I'll create the requested artifact.",
+                },
+                { type: "text-end", id: "text" },
+                { type: "tool-input-start", id: toolName, toolName },
+                {
+                  type: "tool-input-delta",
+                  id: toolName,
+                  delta: JSON.stringify(
+                    searching ? { query: "public design reference" } : nextInput,
+                  ),
+                },
+                { type: "tool-input-end", id: toolName },
+                {
+                  type: "finish",
+                  finishReason: "tool-calls",
+                  usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+                },
+              ]),
+            };
+          },
+        });
+        const writeSSE = vi.fn(async (_event: { event: string; data: string }) => undefined);
+        await runMastraAgentRuntime({
+          stream: { aborted: false, onAbort: vi.fn(), writeSSE },
+          model: model as unknown as MastraAgentLanguageModel,
+          identity: { provider: "mock", protocol: "openai-chat-completions", model: "mock" },
+          request: {
+            system: [
+              {
+                text: "Research then create the requested artifact, never import reference images.",
+              },
+            ],
+            initialMessages: [{ role: "user", content: userMessage }],
+            tools: await buildAgentTools({ includeWebSearch: true }),
+            maxOutputTokens: 8192,
+            disableParallelToolCalls: true,
+          },
+          runId,
+          userMessageId,
+          projectId,
+          userId: "agent-v2-user",
+          userMessage,
+          aiService: createMockServices().aiService,
+        });
+        expect(model.doStreamCalls).toHaveLength(2);
+        expect(JSON.stringify(model.doStreamCalls[1].prompt)).toContain("A public design fact.");
+        expect(writeSSE.mock.calls.map(([event]) => event.event)).toContain("action");
+        if (nextTool === "generate_image") {
+          expect(
+            writeSSE.mock.calls.some(([event]) => event.data.includes("generation_task_submitted")),
+          ).toBe(true);
+        }
+        const [assistant] = await db
+          .select({ content: agentMessages.content })
+          .from(agentMessages)
+          .where(eq(agentMessages.role, "assistant"));
+        expect(assistant.content).toContainEqual(
+          expect.objectContaining({
+            type: "action",
+            action: expect.objectContaining({
+              type: "web_search",
+              status: "success",
+              webSearch: {
+                sources: [{ title: "Public reference", url: "https://example.com/reference" }],
+                retrievedAt: expect.any(String),
+              },
+            }),
+          }),
+        );
+      } finally {
+        env.TAVILY_API_KEY = previousKey;
+        vi.unstubAllGlobals();
+      }
+    },
+  );
   it("normalizes a Mastra-owned plain-text turn through Berryon persistence and SSE", async () => {
     const { aiService } = createMockServices();
     const request: AgentModelSessionRequest = {

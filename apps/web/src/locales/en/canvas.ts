@@ -126,6 +126,16 @@ export const canvas = {
       "ai-silkscreen-generatorDescription":
         "Limited spot-color screens, bold graphic shapes, and optional slight misregistration on cream paper evoke a classical Warhol silkscreen.",
     },
+    searchEmpty: "No usable sources found.",
+    searchRights: "For reference only. Content and image reuse rights have not been verified.",
+    searchErrors: {
+      WEB_SEARCH_INVALID_INPUT: "Please use a short public search query.",
+      WEB_SEARCH_UNAVAILABLE: "Web search is not configured.",
+      WEB_SEARCH_CANCELLED: "Web search was cancelled.",
+      WEB_SEARCH_PROVIDER_ERROR: "The search provider is unavailable. Please try again later.",
+      WEB_SEARCH_TIMEOUT: "Web search timed out. Please try again.",
+      WEB_SEARCH_FAILED: "Web search failed. No sources were verified.",
+    },
     tools: {
       loadSkill: "Load skill",
       readSkillFile: "Read skill file",
@@ -140,6 +150,7 @@ export const canvas = {
       selectShape: "Select canvas item",
       arrangeShapes: "Canvas arrangement",
       readCanvas: "Inspect canvas",
+      webSearch: "Search the web",
     },
   },
   agentEvents,

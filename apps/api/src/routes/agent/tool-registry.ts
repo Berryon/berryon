@@ -15,6 +15,7 @@ import {
   handleSelectShape,
   handleUpdateScript,
 } from "./tool-handlers";
+import { handleWebSearch } from "./web-search";
 
 export { defineAgentTool } from "./tool-definitions";
 
@@ -23,6 +24,7 @@ export type AgentRuntimeToolDefinition = AgentToolDefinition & {
 };
 
 const handlersByName: Record<string, AgentToolHandler> = {
+  web_search: handleWebSearch,
   arrange_shapes: handleArrangeShapes,
   create_script: handleCreateScript,
   generate_image: handleGenerateImage,

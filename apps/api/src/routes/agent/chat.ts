@@ -403,7 +403,10 @@ chatRoute.post("/", async (c) => {
     projectId: body.projectId,
   });
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
-  const agentTools = await buildAgentTools({ includeV2CanvasTools: Boolean(mastraModel) });
+  const agentTools = await buildAgentTools({
+    includeV2CanvasTools: Boolean(mastraModel),
+    includeWebSearch: Boolean(env.TAVILY_API_KEY),
+  });
   const sessionRequest = buildAgentSessionRequest({
     chatHistory,
     currentMessage: body.message,

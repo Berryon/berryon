@@ -2,6 +2,7 @@ import type { AgentMessageSegment } from "@repo/shared";
 import type { ToolExecutionStatus } from "./emit-action";
 
 const TOOL_ACTION_LABELS: Record<string, string> = {
+  web_search: "搜索网页",
   read_canvas: "查看画布",
   arrange_shapes: "排列元素",
   create_character: "创建角色",
@@ -17,6 +18,7 @@ export function buildAssistantActionSegments(
   statuses: ToolExecutionStatus[],
 ): AgentMessageSegment[] {
   return statuses
+    .filter((status) => !status.duplicate)
     .filter((status) => status.durationMs !== undefined || !status.errorCode?.startsWith("MODEL_"))
     .map((status): AgentMessageSegment => {
       let actionStatus = status.status;
@@ -34,6 +36,7 @@ export function buildAssistantActionSegments(
         errorCode: status.errorCode,
         errorDetails: status.errorDetails,
         taskId: status.taskId,
+        webSearch: status.webSearch,
       };
       return { type: "action", action };
     });
