@@ -503,21 +503,12 @@ export function ModelGenerator({
 
   if (!selectedPrompt || !aspectRatio) return null;
 
-  const compactTryout = hidePromptExamples;
   const aspectAndCredits = (
-    <div
-      className={
-        compactTryout ? "flex min-w-0 flex-wrap items-center gap-2" : "flex flex-wrap gap-3 text-sm"
-      }
-    >
-      <label className={compactTryout ? "inline-flex items-center gap-1.5" : "grid min-w-44 gap-1"}>
+    <div className="grid grid-cols-2 gap-3 text-sm">
+      <label className="grid min-w-0 gap-1.5">
         <span className="text-muted-foreground text-xs">{copy.aspectRatio}</span>
         <select
-          className={
-            compactTryout
-              ? "h-8 rounded-full border border-input bg-background px-2 text-xs"
-              : "h-10 rounded-full border border-input bg-background px-3"
-          }
+          className="h-10 min-w-0 rounded-xl border border-input bg-background px-3"
           onChange={(event) => setAspectRatio(event.currentTarget.value)}
           value={aspectRatio}
         >
@@ -529,12 +520,10 @@ export function ModelGenerator({
         </select>
       </label>
       {activeConfig.supportedSizes.length > 1 ? (
-        <label
-          className={compactTryout ? "inline-flex items-center gap-1.5" : "grid min-w-44 gap-1"}
-        >
+        <label className="grid min-w-0 gap-1.5">
           <span className="text-muted-foreground text-xs">{copy.resolution}</span>
           <select
-            className="h-10 rounded-full border border-input bg-background px-3"
+            className="h-10 min-w-0 rounded-xl border border-input bg-background px-3"
             onChange={(event) => setImageSize(event.currentTarget.value as ImageSize)}
             value={imageSize}
           >
@@ -545,12 +534,10 @@ export function ModelGenerator({
         </label>
       ) : null}
       {activeConfig.supportsQuality ? (
-        <label
-          className={compactTryout ? "inline-flex items-center gap-1.5" : "grid min-w-44 gap-1"}
-        >
+        <label className="grid min-w-0 gap-1.5">
           <span className="text-muted-foreground text-xs">{copy.quality}</span>
           <select
-            className="h-10 rounded-full border border-input bg-background px-3"
+            className="h-10 min-w-0 rounded-xl border border-input bg-background px-3"
             onChange={(event) => setQuality(event.currentTarget.value as ImageQuality)}
             value={quality}
           >
@@ -560,15 +547,9 @@ export function ModelGenerator({
           </select>
         </label>
       ) : null}
-      <div
-        className={
-          compactTryout
-            ? "inline-flex items-center gap-1.5 rounded-full bg-muted/45 px-2 py-1 text-xs"
-            : "grid min-w-44 gap-1 rounded-xl bg-muted/45 px-3 py-2"
-        }
-      >
+      <div className="grid min-w-0 gap-1.5 rounded-xl bg-muted/55 px-3 py-2">
         <span className="text-muted-foreground text-xs">{copy.credits}</span>
-        <span className="font-medium">{credits ?? "-"}</span>
+        <strong>{credits ?? "-"}</strong>
       </div>
     </div>
   );
@@ -585,47 +566,16 @@ export function ModelGenerator({
       id="model-generator"
       ref={runnerRef}
     >
-      <div
-        className={
-          compactTryout ? "border-border/75 border-y py-4" : "border-border/75 border-y py-6"
-        }
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-border/75 border-b pb-4">
-          <div>
+      <div className="overflow-hidden rounded-[1.75rem] border border-border/75 bg-card/45 p-4 shadow-[0_28px_110px_rgba(0,0,0,0.12)]">
+        <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
+          <div className="flex min-w-0 flex-col rounded-[1.35rem] bg-background/70 p-5">
             <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
               {copy.console}
             </p>
-            {isPilotPresentation ? null : (
-              <h2 className="mt-2 font-serif text-4xl leading-none">{page.title}</h2>
-            )}
-          </div>
-          <button
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={!canSubmit || sessionPending}
-            onClick={() => void submitGeneration()}
-            type="button"
-          >
-            {active || status === "submitting" ? (
-              <SpinnerGap className="h-4 w-4 animate-spin" />
-            ) : (
-              <Sparkle className="h-4 w-4" />
-            )}
-            {isSignedIn ? copy.generate : copy.signIn}
-          </button>
-        </div>
-
-        <div
-          className={
-            compactTryout
-              ? "grid gap-4 py-4 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start"
-              : "grid gap-4 py-6"
-          }
-        >
-          <div className={compactTryout ? "grid gap-3" : "grid gap-4"}>
-            {compactTryout ? null : controls}
+            <h2 className="mt-2 font-serif text-3xl leading-tight">{page.title}</h2>
             {availableModels.length > 1 ? (
-              <label className="grid min-w-44 gap-1 text-sm" htmlFor={`${page.slug}-model`}>
-                <span className="text-muted-foreground text-xs">{copy.model}</span>
+              <label className="mt-5 grid gap-2 text-sm" htmlFor={`${page.slug}-model`}>
+                {copy.model}
                 <select
                   className="h-10 rounded-xl border border-input bg-background px-3"
                   disabled={active || status === "submitting"}
@@ -655,98 +605,72 @@ export function ModelGenerator({
                 </select>
               </label>
             ) : null}
-            <label className="font-medium text-sm" htmlFor={`${page.slug}-prompt`}>
+            {controls ? <div className="mt-5">{controls}</div> : null}
+            <label className="mt-5 font-medium text-sm" htmlFor={`${page.slug}-prompt`}>
               {promptLabel ?? copy.prompt}
             </label>
             {promptHint ? (
-              <p className="text-muted-foreground text-xs leading-5">{promptHint}</p>
+              <p className="mt-1.5 text-muted-foreground text-xs leading-5">{promptHint}</p>
             ) : null}
-            <div
-              className={
-                compactTryout
-                  ? "overflow-hidden rounded-xl border border-input bg-background/70"
-                  : "contents"
-              }
-            >
-              <textarea
-                className={
-                  compactTryout
-                    ? "min-h-32 w-full resize-y border-0 bg-transparent p-3 text-sm leading-6 outline-none md:text-sm"
-                    : "min-h-72 w-full resize-y rounded-xl border border-input bg-background/70 p-5 text-sm leading-7 md:text-base"
-                }
-                id={`${page.slug}-prompt`}
-                onChange={(event) => setPrompt(event.currentTarget.value)}
-                ref={promptTextareaRef}
-                value={prompt}
-              />
-              {compactTryout ? (
-                <div className="flex flex-wrap items-center gap-2 border-input border-t px-2 py-1.5">
-                  {controls}
-                  {aspectAndCredits}
-                </div>
-              ) : null}
-            </div>
-            {compactTryout ? null : aspectAndCredits}
-            {unresolvedVariables.length > 0 ? (
-              <p className="text-muted-foreground text-xs leading-5">
-                {runnerCopy.fillVariablesToGenerate}: {unresolvedVariables.join(", ")}
-              </p>
-            ) : null}
-          </div>
-
-          {compactTryout ? (
-            <MarketingToolResultPanel
-              compact
-              copy={runnerCopy}
-              emptyPreview={preview}
-              error={error}
-              hasActiveTask={active}
-              isContinuing={isContinuing}
-              modelHref={getLocalizedPath(page.route, locale)}
-              onContinue={() => void handleContinue()}
-              pageTitle={page.title}
-              primaryResult={primaryResult}
-              resultAspectRatio={toCssAspectRatio(getTaskAspectRatio(task) ?? aspectRatio)}
-              status={status}
-              task={task}
+            <textarea
+              className="mt-2 min-h-52 w-full resize-y rounded-xl border border-input bg-background p-4 text-sm leading-6"
+              id={`${page.slug}-prompt`}
+              onChange={(event) => setPrompt(event.currentTarget.value)}
+              ref={promptTextareaRef}
+              value={prompt}
             />
-          ) : null}
-        </div>
-
-        {compactTryout ? null : (
-          <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-            <div className="grid content-start gap-3 border-border/75 border-t pt-5 lg:border-t-0 lg:pt-0">
-              <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.16em]">
-                {copy.examples}
-              </p>
-              <div className="grid border-border/75 border-t">
+            {!hidePromptExamples && availablePrompts.length > 1 ? (
+              <div className="mt-3 flex flex-wrap gap-2">
                 {availablePrompts.map((item) => (
                   <button
                     className={
                       item.slug === selectedPromptSlug
-                        ? "border-border/75 border-b bg-primary px-3 py-3 text-left text-primary-foreground"
-                        : "border-border/75 border-b px-3 py-3 text-left transition hover:bg-card/35"
+                        ? "rounded-full bg-primary px-3 py-1.5 text-left text-primary-foreground text-xs"
+                        : "rounded-full border border-border px-3 py-1.5 text-left text-xs hover:bg-muted"
                     }
                     key={item.slug}
                     onClick={() => handlePromptSelect(item.slug)}
                     type="button"
                   >
-                    <span className="block font-medium text-sm leading-6">{item.title}</span>
-                    <span className="mt-1 line-clamp-2 block text-xs leading-5 opacity-75">
-                      {item.description}
-                    </span>
+                    {item.title}
                   </button>
                 ))}
               </div>
-              <MarketingToolPromptVariables
-                copy={runnerCopy.promptVariables}
-                key={selectedPrompt.slug}
-                onPromptChange={setPrompt}
-                pageSlug={page.slug}
-                prompt={selectedPrompt}
-              />
-            </div>
+            ) : null}
+            {!hidePromptExamples ? (
+              <div className="mt-3">
+                <MarketingToolPromptVariables
+                  copy={runnerCopy.promptVariables}
+                  key={selectedPrompt.slug}
+                  onPromptChange={setPrompt}
+                  pageSlug={page.slug}
+                  prompt={selectedPrompt}
+                />
+              </div>
+            ) : null}
+            {unresolvedVariables.length > 0 ? (
+              <p className="mt-3 text-muted-foreground text-xs leading-5">
+                {runnerCopy.fillVariablesToGenerate}: {unresolvedVariables.join(", ")}
+              </p>
+            ) : null}
+            <div className="mt-5">{aspectAndCredits}</div>
+            <button
+              className="mt-5 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-60"
+              data-testid="model-generator-submit"
+              disabled={!canSubmit || sessionPending}
+              onClick={() => void submitGeneration()}
+              type="button"
+            >
+              {active || status === "submitting" ? (
+                <SpinnerGap className="h-4 w-4 animate-spin" />
+              ) : (
+                <Sparkle className="h-4 w-4" />
+              )}
+              {isSignedIn ? copy.generate : copy.signIn}
+            </button>
+          </div>
 
+          <div className="relative min-h-80 overflow-hidden rounded-[1.35rem] bg-black p-4 [&_.text-foreground]:text-white [&_.text-muted-foreground]:text-white/65 [&>div>button]:bg-white [&>div>button]:text-black [&_[data-testid=marketing-tool-result-frame]]:min-h-80 [&_[data-testid=marketing-tool-result-frame]]:bg-white/10 [&_[data-testid=marketing-tool-result-frame]_img]:object-contain">
             <MarketingToolResultPanel
               copy={runnerCopy}
               emptyPreview={preview}
@@ -762,7 +686,7 @@ export function ModelGenerator({
               task={task}
             />
           </div>
-        )}
+        </div>
       </div>
       <MarketingAuthModal
         copy={componentCopy[locale].marketingToolRunner.auth}

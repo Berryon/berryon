@@ -277,10 +277,20 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
     }
     return null;
   }
+  function findByTestId(testId: string, node = tree): Value {
+    if (!node || typeof node !== "object") return null;
+    if (node.props?.["data-testid"] === testId) return node.props;
+    for (const child of [node.props?.children].flat(Number.POSITIVE_INFINITY)) {
+      const result = findByTestId(testId, child ?? null);
+      if (result) return result;
+    }
+    return null;
+  }
   render();
   return {
     events,
     find,
+    findByTestId,
     generate,
     generateCalls,
     refetch,
@@ -299,7 +309,7 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
 
 test("authentication uses a matching token and successful modal close does not cancel generation", async () => {
   const h = harness();
-  h.find("button").onClick();
+  h.findByTestId("model-generator-submit").onClick();
   h.render();
   const modal = h.find("MarketingAuthModal");
   assert.equal(h.storage.get("gpt-image-2:pending-generate"), "pending-token");
@@ -324,7 +334,7 @@ test("authentication uses a matching token and successful modal close does not c
 
 test("closing during authentication cancels generation intent and continuation auth stays separate", async () => {
   const h = harness();
-  h.find("button").onClick();
+  h.findByTestId("model-generator-submit").onClick();
   h.render();
   const modal = h.find("MarketingAuthModal");
   const authenticated = modal.onAuthenticated();
@@ -340,7 +350,7 @@ test("closing during authentication cancels generation intent and continuation a
   const signedIn = harness(true);
   signedIn.state.continueError = true;
   signedIn.generate.resolve({ task: signedIn.task });
-  signedIn.find("button").onClick();
+  signedIn.findByTestId("model-generator-submit").onClick();
   await signedIn.settle();
   signedIn.state.signedIn = false;
   signedIn.render();
@@ -365,7 +375,7 @@ test("preparePrompt is applied at generate time and can hide the example-prompt 
     }),
   });
   assert.ok(h.find("MarketingStylePicker"));
-  h.find("button").onClick();
+  h.findByTestId("model-generator-submit").onClick();
   await h.settle();
   assert.equal(h.generateCalls.length, 1);
   assert.match(h.generateCalls[0].prompt, /^Make a product image/);
