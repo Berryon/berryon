@@ -222,7 +222,7 @@ export function MarketingToolComposer({
                 <MarketingToolRunSettings
                   copy={copy.runSettings}
                   locale={locale}
-                  prompt={selectedPrompt}
+                  prompt={selectedPrompt ?? availablePrompts[0]}
                   variant="compact"
                 />
               </div>
