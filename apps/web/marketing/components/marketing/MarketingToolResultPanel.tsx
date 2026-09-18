@@ -68,7 +68,7 @@ export function MarketingToolResultPanel({
   }
   if (isWorkspace) {
     continueButtonClass =
-      "m-4 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-50";
+      "m-4 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 font-semibold text-black text-sm disabled:cursor-not-allowed disabled:border disabled:border-white/15 disabled:bg-white/10 disabled:text-white/45";
   }
 
   return (
