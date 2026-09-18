@@ -168,7 +168,7 @@ export const zhGptImage2VsNanoBanana2Copy = {
     {
       question: "Berryon 和 Berrys.io 是同一家吗？",
       answer:
-        "不是。Berryon（berryon.art）是 HaruTech, LLC 的 AI 无限画布工作区。Berrys.io 是另一家公司。",
+        "不是。Berryon（berryon.art）是 DUMBOTECH LTD 的 AI 无限画布工作区。Berrys.io 是另一家公司。",
     },
   ],
   closeEyebrow: "下一步",

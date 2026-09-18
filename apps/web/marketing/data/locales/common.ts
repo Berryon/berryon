@@ -15,8 +15,8 @@ export const commonCopy = {
       tagline: "Make it, then keep changing it.",
       cta: "Get started",
       navigationLabel: "Footer navigation",
-      rights: "(c) 2026 HaruTech, LLC. All rights reserved.",
-      note: "An AI infinite canvas for image and video work. Operated by HaruTech, LLC.",
+      rights: "(c) 2026 DUMBOTECH LTD. All rights reserved.",
+      note: "An AI infinite canvas for image and video work. Operated by DUMBOTECH LTD.",
     },
     socialImageAlt: "Berryon AI creative canvas with product visuals on an infinite workspace",
     links: {
@@ -43,8 +43,8 @@ export const commonCopy = {
       tagline: "先做出来，再继续改。",
       cta: "开始创作",
       navigationLabel: "页脚导航",
-      rights: "(c) 2026 HaruTech, LLC. 保留所有权利。",
-      note: "用于图片和视频的 AI 无限画布。由 HaruTech, LLC 运营。",
+      rights: "(c) 2026 DUMBOTECH LTD. 保留所有权利。",
+      note: "用于图片和视频的 AI 无限画布。由 DUMBOTECH LTD 运营。",
     },
     socialImageAlt: "Berryon AI 创意画布，产品视觉排布在无限工作区上",
     links: {
@@ -71,8 +71,8 @@ export const commonCopy = {
       tagline: "つくって、そのまま直せる。",
       cta: "はじめる",
       navigationLabel: "フッターナビゲーション",
-      rights: "(c) 2026 HaruTech, LLC. All rights reserved.",
-      note: "画像と動画のための AI 無限キャンバス。運営は HaruTech, LLC。",
+      rights: "(c) 2026 DUMBOTECH LTD. All rights reserved.",
+      note: "画像と動画のための AI 無限キャンバス。運営は DUMBOTECH LTD。",
     },
     socialImageAlt:
       "プロダクトビジュアルを無限キャンバスに並べた Berryon AI クリエイティブキャンバス",
@@ -100,8 +100,8 @@ export const commonCopy = {
       tagline: "만들고, 이어서 고칩니다.",
       cta: "시작하기",
       navigationLabel: "푸터 내비게이션",
-      rights: "(c) 2026 HaruTech, LLC. All rights reserved.",
-      note: "이미지와 영상을 위한 AI 무한 캔버스. 운영: HaruTech, LLC.",
+      rights: "(c) 2026 DUMBOTECH LTD. All rights reserved.",
+      note: "이미지와 영상을 위한 AI 무한 캔버스. 운영: DUMBOTECH LTD.",
     },
     socialImageAlt: "무한 워크스페이스에 제품 비주얼이 배치된 Berryon AI 크리에이티브 캔버스",
     links: {

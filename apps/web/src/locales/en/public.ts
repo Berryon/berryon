@@ -25,7 +25,7 @@ export const publicMessages = {
     joinDiscord: "Join Discord",
     joinCommunity: "Join Beta Community",
     legal: "Legal",
-    copyright: "© {{year}} HaruTech, LLC. All rights reserved.",
+    copyright: "© {{year}} DUMBOTECH LTD. All rights reserved.",
   },
   pricingPage: {
     eyebrow: "Plans & Credits",

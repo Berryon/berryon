@@ -177,7 +177,7 @@ export const enGptImage2VsNanoBanana2Copy = {
     {
       question: "Is Berryon the same as Berrys.io?",
       answer:
-        "No. Berryon (berryon.art) is HaruTech, LLC's AI infinite-canvas workspace. Berrys.io is a different company.",
+        "No. Berryon (berryon.art) is DUMBOTECH LTD's AI infinite-canvas workspace. Berrys.io is a different company.",
     },
   ],
   closeEyebrow: "NEXT",
