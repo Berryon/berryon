@@ -1,0 +1,157 @@
+import sharp from "sharp";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  isOutputModerationEnabled,
+  moderateGeneratedImages,
+  normalizeForModeration,
+  OUTPUT_BLOCKED_ERROR_CODE,
+  OUTPUT_BLOCKED_ERROR_MESSAGE,
+  resolveOutputModerationFailure,
+  shouldOutputFailClosed,
+} from "./generation-output-moderation";
+
+const originalEnv = { ...process.env };
+
+function moderationBody(sexual: boolean) {
+  return { results: [{ flagged: sexual, categories: { sexual }, category_scores: { sexual } }] };
+}
+
+async function image(width: number) {
+  return await sharp({
+    create: { width, height: width, channels: 3, background: { r: 120, g: 80, b: 40 } },
+  })
+    .jpeg()
+    .toBuffer();
+}
+
+function stubModeration(verdicts: boolean[] | "error") {
+  const bodies: string[] = [];
+  let call = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body)) as {
+        input: { type: string; image_url: { url: string } }[];
+      };
+      expect(body.input).toHaveLength(1);
+      bodies.push(body.input[0]?.image_url.url ?? "");
+      if (verdicts === "error") return new Response("boom", { status: 503 });
+      const verdict = verdicts[Math.min(call, verdicts.length - 1)];
+      call += 1;
+      return new Response(JSON.stringify(moderationBody(verdict ?? false)));
+    }),
+  );
+  return bodies;
+}
+
+beforeEach(() => {
+  process.env = {
+    ...originalEnv,
+    APIMART_API_KEY: "test-key",
+    GENERATION_PROMPT_MODERATION_IN_TEST: "1",
+  };
+  delete process.env.GENERATION_OUTPUT_MODERATION_FAIL_CLOSED;
+});
+
+afterEach(() => {
+  process.env = { ...originalEnv };
+  vi.unstubAllGlobals();
+});
+
+describe("output moderation normalisation", () => {
+  it("shrinks a large image to the moderation edge and re-encodes as JPEG", async () => {
+    const normalized = await normalizeForModeration(await image(2048));
+    const metadata = await sharp(normalized).metadata();
+    expect(metadata.width).toBe(768);
+    expect(metadata.format).toBe("jpeg");
+    // The point of normalising: the payload stays small enough for a fast moderation call.
+    expect(normalized.length).toBeLessThan(400 * 1024);
+  });
+
+  it("does not enlarge images that are already smaller", async () => {
+    const metadata = await sharp(await normalizeForModeration(await image(256))).metadata();
+    expect(metadata.width).toBe(256);
+  });
+});
+
+describe("generated image moderation", () => {
+  it("sends one normalised data URI per image", async () => {
+    const bodies = stubModeration([false]);
+    const result = await moderateGeneratedImages([
+      { imageData: await image(1024) },
+      { imageData: await image(512) },
+    ]);
+    expect(result).toEqual({ kind: "clear" });
+    expect(bodies).toHaveLength(2);
+    for (const body of bodies) expect(body.startsWith("data:image/jpeg;base64,")).toBe(true);
+  });
+
+  it("blocks when any image is flagged", async () => {
+    stubModeration([false, true]);
+    await expect(
+      moderateGeneratedImages([{ imageData: await image(512) }, { imageData: await image(512) }]),
+    ).resolves.toEqual({ kind: "blocked" });
+  });
+
+  it("treats undecodable bytes and transport errors as unavailable, not clean", async () => {
+    stubModeration([false]);
+    await expect(
+      moderateGeneratedImages([{ imageData: Buffer.from("not an image") }]),
+    ).resolves.toEqual({ kind: "unavailable", reason: "normalize_failed" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("boom", { status: 503 })),
+    );
+    await expect(moderateGeneratedImages([{ imageData: await image(256) }])).resolves.toEqual({
+      kind: "unavailable",
+      reason: "http_503:boom",
+    });
+  });
+
+  it("clears an empty result set without calling the endpoint", async () => {
+    const bodies = stubModeration([false]);
+    await expect(moderateGeneratedImages([])).resolves.toEqual({ kind: "clear" });
+    expect(bodies).toHaveLength(0);
+  });
+});
+
+describe("output moderation decision", () => {
+  it("reports the failure that fails the task and refunds the user", async () => {
+    stubModeration([true]);
+    await expect(
+      resolveOutputModerationFailure([{ imageData: await image(512) }]),
+    ).resolves.toEqual({
+      errorCode: OUTPUT_BLOCKED_ERROR_CODE,
+      errorMessage: OUTPUT_BLOCKED_ERROR_MESSAGE,
+    });
+    expect(OUTPUT_BLOCKED_ERROR_CODE).toBe("GENERATION_OUTPUT_BLOCKED");
+  });
+
+  it("continues on an outage by default and refuses when fail-closed is set", async () => {
+    stubModeration("error");
+    const images = [{ imageData: await image(256) }];
+    await expect(resolveOutputModerationFailure(images)).resolves.toBeNull();
+
+    process.env.GENERATION_OUTPUT_MODERATION_FAIL_CLOSED = "1";
+    expect(shouldOutputFailClosed()).toBe(true);
+    await expect(resolveOutputModerationFailure(images)).resolves.toEqual({
+      errorCode: OUTPUT_BLOCKED_ERROR_CODE,
+      errorMessage: OUTPUT_BLOCKED_ERROR_MESSAGE,
+    });
+  });
+
+  it("is inert without a key and in tests unless opted in", async () => {
+    const bodies = stubModeration([true]);
+    const images = [{ imageData: await image(256) }];
+    delete process.env.GENERATION_PROMPT_MODERATION_IN_TEST;
+    expect(isOutputModerationEnabled()).toBe(false);
+    await expect(resolveOutputModerationFailure(images)).resolves.toBeNull();
+    expect(bodies).toHaveLength(0);
+
+    process.env.GENERATION_PROMPT_MODERATION_IN_TEST = "1";
+    delete process.env.APIMART_API_KEY;
+    expect(isOutputModerationEnabled()).toBe(false);
+    await expect(resolveOutputModerationFailure(images)).resolves.toBeNull();
+    expect(bodies).toHaveLength(0);
+  });
+});

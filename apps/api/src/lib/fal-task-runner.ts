@@ -7,6 +7,7 @@ import type { IAIService, IR2Service } from "../services/types";
 import type { TaskExecutionResult } from "../worker/execute-task";
 import { DecomposeNoSubjectError } from "./decompose";
 import { uploadGeneratedImages } from "./generated-image-upload";
+import { resolveOutputModerationFailure } from "./generation-output-moderation";
 import {
   finalizeGenerationTaskFailure,
   finalizeGenerationTaskSuccess,
@@ -330,6 +331,18 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         return { status: "failed", ...failure };
       }
       await providerRequest.flush();
+
+      // Gate before anything is written to storage: a blocked result is never uploaded, so there is
+      // nothing to withhold, delete or reap afterwards, and the task fails with a refund.
+      const moderationFailure = await resolveOutputModerationFailure(generation.images);
+      if (moderationFailure) {
+        await finalizeGenerationTaskFailure(task, {
+          ...moderationFailure,
+          durationMs: Date.now() - startedAt,
+          providerRequestId: providerRequest.current(),
+        });
+        return { status: "failed", ...moderationFailure };
+      }
 
       const uploadedImages = await uploadGeneratedImages(
         task,
