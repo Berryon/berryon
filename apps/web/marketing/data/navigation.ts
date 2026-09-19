@@ -78,6 +78,7 @@ export const mainNavigation = [
       {
         title: "AI generators",
         links: [
+          { label: "Clumsy Scribble Generator", href: "/clumsy-scribble-generator" },
           { label: "Sketch to Image", href: "/sketch-to-image" },
           { label: "Image to Prompt", href: "/image-to-prompt" },
           { label: "Logo Generator", href: "/ai-logo-generator" },
@@ -96,7 +97,6 @@ export const mainNavigation = [
           { label: "Linocut Generator", href: "/ai-linocut-generator" },
           { label: "Silkscreen Generator", href: "/ai-silkscreen-generator" },
           { label: "Cut Paper Collage Maker", href: "/cut-paper-collage-maker" },
-          { label: "Clumsy Scribble Generator", href: "/clumsy-scribble-generator" },
           { label: "Watermark Remover", href: "/ai-watermark-remover" },
         ],
       },
@@ -205,6 +205,7 @@ const zhMainNavigation = [
       {
         title: "AI 生成器",
         links: [
+          { label: "笨拙涂鸦生成器", href: "/clumsy-scribble-generator" },
           { label: "草图生成图片", href: "/sketch-to-image" },
           { label: "图片转提示词", href: "/image-to-prompt" },
           { label: "Logo 生成器", href: "/ai-logo-generator" },
@@ -223,7 +224,6 @@ const zhMainNavigation = [
           { label: "橡胶版画 / 油毡版画生成器", href: "/ai-linocut-generator" },
           { label: "丝网印刷 / 波普丝印生成器", href: "/ai-silkscreen-generator" },
           { label: "极简解构拼贴生成器", href: "/cut-paper-collage-maker" },
-          { label: "笨拙涂鸦生成器", href: "/clumsy-scribble-generator" },
           { label: "水印移除", href: "/ai-watermark-remover" },
         ],
       },
@@ -332,6 +332,7 @@ const jaMainNavigation = [
       {
         title: "AI ジェネレーター",
         links: [
+          { label: "Clumsy Scribble 画像生成", href: "/clumsy-scribble-generator" },
           { label: "ロゴ生成", href: "/ai-logo-generator" },
           { label: "スケッチから画像生成", href: "/sketch-to-image" },
           { label: "画像からプロンプト", href: "/image-to-prompt" },
@@ -350,7 +351,6 @@ const jaMainNavigation = [
           { label: "リノカットジェネレーター", href: "/ai-linocut-generator" },
           { label: "シルクスクリーンジェネレーター", href: "/ai-silkscreen-generator" },
           { label: "切り絵コラージュ", href: "/cut-paper-collage-maker" },
-          { label: "Clumsy Scribble 画像生成", href: "/clumsy-scribble-generator" },
           { label: "ウォーターマーク削除", href: "/ai-watermark-remover" },
         ],
       },
@@ -459,6 +459,7 @@ const koMainNavigation = [
       {
         title: "AI 생성기",
         links: [
+          { label: "Clumsy Scribble 이미지 생성기", href: "/clumsy-scribble-generator" },
           { label: "스케치 이미지 생성", href: "/sketch-to-image" },
           { label: "이미지 프롬프트 변환", href: "/image-to-prompt" },
           { label: "로고 생성기", href: "/ai-logo-generator" },
@@ -477,7 +478,6 @@ const koMainNavigation = [
           { label: "리노컷 생성기", href: "/ai-linocut-generator" },
           { label: "실크스크린 생성기", href: "/ai-silkscreen-generator" },
           { label: "컷 페이퍼 콜라주", href: "/cut-paper-collage-maker" },
-          { label: "Clumsy Scribble 이미지 생성기", href: "/clumsy-scribble-generator" },
           { label: "워터마크 제거", href: "/ai-watermark-remover" },
         ],
       },
