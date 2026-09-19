@@ -175,6 +175,9 @@ importers:
 
   apps/media-processor:
     dependencies:
+      '@repo/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       sharp:
         specifier: 0.35.4
         version: 0.35.4(@types/node@24.13.3)

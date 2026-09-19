@@ -83,6 +83,13 @@ describe("generation execution engine", () => {
     expect(
       getMigratedWorkflowProvider({
         taskType: "image_decompose",
+        providerModel: "bria-ad-delayer",
+        mediaInputs: ["https://img.berryon.art/source.webp"],
+      }),
+    ).toBe("fal");
+    expect(
+      getMigratedWorkflowProvider({
+        taskType: "image_decompose",
         providerModel: "seedream-5-pro",
         mediaInputs: ["https://img.berryon.art/source.webp"],
       }),

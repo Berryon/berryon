@@ -18,7 +18,10 @@ export function serializeMarketingToolTask(task: MarketingToolTaskSummary) {
   if (task.source === "marketing_tool" && task.projectId === null && origin.success) {
     const slug = origin.data.metadata.marketingTool.toolSlug;
     marketingTool = {
-      toolSlug: slug === "seedream-5-pro-layerize" ? "image-layer-separator" : slug,
+      toolSlug:
+        slug === "seedream-5-pro-layerize" || slug === "bria-ad-delayer"
+          ? "image-layer-separator"
+          : slug,
     };
   }
   return {

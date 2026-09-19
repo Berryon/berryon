@@ -6,7 +6,7 @@ export const enImageLayerSeparatorCopy = {
   h1Lead: "Image to layers AI.",
   h1Accent: "Flat image in. Editable layers out.",
   lede: "Convert a JPG, PNG, or WebP image into separate background, subject, product, prop, and foreground layers. Preview the transparent PNG output before downloading the complete ZIP or continuing on the canvas.",
-  primaryCta: "Separate an image · first split free",
+  primaryCta: "Choose a model and separate an image",
   secondaryCta: "Inspect real layer output ↓",
   outputAriaLabel: "Image layer separator output",
   outputs: [
@@ -16,7 +16,7 @@ export const enImageLayerSeparatorCopy = {
     ["04", "Portable downloads", "Save one layer or the complete PNG stack as a ZIP archive."],
   ],
   stats: [
-    ["2–17", "automatic layers", "Supported by the current production endpoint"],
+    ["2", "layer models", "Seedream Layerize + Bria AD Delayer"],
     ["tested", "layers in real tests", "Across published source images"],
     ["PNG + ZIP", "portable output", "Download one layer or the complete result"],
   ],
@@ -65,7 +65,7 @@ export const enImageLayerSeparatorCopy = {
   workflowEyebrow: "CANVAS WORKFLOW",
   workflowTitle: "Generate, compare, split, then hand off.",
   workflowBody:
-    "A flattened JPG does not contain its old Photoshop stack. Seedream 5.0 Pro Layerize infers a new semantic stack. Berryon runs the production model, places returned layers back on the infinite canvas, and lets you download PNG or ZIP. First successful split is free for eligible accounts. Do not treat reconstructed backgrounds as forensic evidence.",
+    "Choose a model, upload a flat image, inspect the returned layers, then download or continue editing on the canvas. Seedream offers a first successful split for eligible accounts; Bria costs 40 credits per successful split. A reconstructed layer stack is not the original Photoshop source.",
   workflowSteps: [
     [
       "Drop a still on the board",
@@ -98,12 +98,12 @@ export const enImageLayerSeparatorCopy = {
     { href: "/seedream-5-pro-layerize", label: "Read the four published tests" },
     { href: "/seedance-2-0", label: "Motion-test with Seedance 2.0" },
     { href: "/prompts", label: "Product still prompts" },
-    { href: "/pricing", label: "Credits and pricing" },
+    { href: "/pricing?tab=subscription", label: "Credits and pricing" },
   ],
-  modelEyebrow: "CURRENT PRODUCTION MODEL",
-  modelTitle: "The tool is currently powered by Seedream 5.0 Pro Layerize.",
+  modelEyebrow: "CHOOSE YOUR LAYER MODEL",
+  modelTitle: "Seedream for scenes. Bria for ad creatives.",
   modelBody:
-    "We publish the model name because output quality, layer count, reconstruction behavior, and resolution can change by provider. The separate model page contains our API route, four test cases, observed limits, and source references. Credit ByteDance Seedream 5.0 Pro — Berryon did not invent Layerize. Berryon is a place to run it, inspect it, and keep working.",
+    "Use Seedream 5.0 Pro Layerize for subjects, props, and backgrounds. Choose Bria AD Delayer for ads with detected text and simple design shapes. Both return results in the same tool; inspect each model’s examples and limitations before choosing.",
   modelCta: "Read the Seedream Layerize tests →",
   faqEyebrow: "IMAGE LAYER SEPARATOR FAQ",
   faqTitle: "Before you turn one image into many layers",
@@ -129,7 +129,7 @@ export const enImageLayerSeparatorCopy = {
     {
       question: "How many image layers will I get?",
       answer:
-        "The layer count is automatic and follows the visual structure of the source. The fal endpoint documents 2 to 17 layers per call. Our four published examples returned 5, 7, 8, and 10 layers.",
+        "Layer count is automatic and depends on the model and source. Our four published Seedream examples returned 5, 7, 8, and 10 layers. Bria separates ad elements and can also return detected text and design shapes.",
     },
     {
       question: "Can I download the extracted layers?",
@@ -139,7 +139,7 @@ export const enImageLayerSeparatorCopy = {
     {
       question: "Is the first split free?",
       answer:
-        "The first successful split is free for eligible accounts. After that, paid runs reserve up to 32 credits and charge for layers created; unused reserved credits are returned. Confirm the live offer on this page and on /pricing before you budget a campaign.",
+        "The first successful Seedream split is free for eligible accounts. Later Seedream runs reserve up to 32 credits and charge for layers created, returning unused credits. Bria costs 40 credits per successful split and has no first-split offer.",
     },
     {
       question: "Can I separate an image into layers online on this page?",
@@ -162,7 +162,7 @@ export const enImageLayerSeparatorCopy = {
         "The model can normalize the working canvas and crop each transparent object to its useful bounds. Small objects therefore need fewer pixels than the full source image. Upscale important outputs when the final delivery needs more resolution.",
     },
   ],
-  closeEyebrow: "FIRST SUCCESSFUL SPLIT IS FREE",
+  closeEyebrow: "TWO MODELS, ONE LAYER WORKFLOW",
   closeTitle: "Give the image its working parts back.",
   closeBody:
     "Upload one image, review every returned layer, and keep only the assets that make the next edit easier.",

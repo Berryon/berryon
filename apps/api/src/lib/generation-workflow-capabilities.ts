@@ -49,6 +49,7 @@ export const WORKFLOW_CAPABILITY_KEYS = [
   capabilityKey("inpaint", "apimart", "gpt-image-2-official"),
   capabilityKey("expand", "fal", "fal-ai/flux-2-pro/outpaint"),
   capabilityKey("decompose", "apimart", "seedream-5-pro"),
+  capabilityKey("decompose", "fal", "bria-ad-delayer"),
   ...APIMART_VIDEO_MODELS.map((model) => capabilityKey("video_generate", "apimart", model)),
   ...APIMART_VIDEO_EDIT_MODELS.map((model) => capabilityKey("video_edit", "apimart", model)),
 ] as const;
@@ -62,7 +63,8 @@ export function getWorkflowCapabilityProvider(input: {
     return input.providerModel === "gpt-image-2-official" ? "apimart" : null;
   }
   if (input.taskType === "image_decompose") {
-    return input.providerModel === "seedream-5-pro" ? "apimart" : null;
+    if (input.providerModel === "seedream-5-pro") return "apimart";
+    return input.providerModel === "bria-ad-delayer" ? "fal" : null;
   }
   if (input.taskType === "image_upscale" || input.taskType === "image_background_remove") {
     return "fal";

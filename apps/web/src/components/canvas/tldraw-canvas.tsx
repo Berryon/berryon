@@ -1,6 +1,7 @@
 import { type Editor, getSnapshot, type TLAssetId, type TLUiComponents, Tldraw } from "tldraw";
 import { LoadingScreen } from "@/components/loading-screen";
 import { BerryonTextShapeUtil } from "@/lib/shapes/text/berryon-text-util";
+import { VectorBoxShapeUtil } from "@/lib/shapes/vector-box";
 import { canvasLayerOverrides } from "./canvas-layer-overrides";
 import "tldraw/tldraw.css";
 import { type BrandBrief, type BrandContext, getBrandFont } from "@repo/shared";
@@ -116,6 +117,7 @@ function InFrontOfTheCanvas() {
         onSeeded={props?.onStarterCaseSeeded}
       />
       <CanvasImportMediaSeeder
+        ready={props?.emptyStateHydrated ?? false}
         media={props?.initialImportMedia ?? null}
         onSettled={props?.onInitialImportMediaHandled ?? (() => undefined)}
       />
@@ -161,6 +163,7 @@ const uiComponents: Partial<TLUiComponents> = {
 
 // Custom shape utils
 const customShapeUtils = [
+  VectorBoxShapeUtil,
   BerryonFrameShapeUtil,
   BerryonTextShapeUtil,
   BerryonImageShapeUtil,
@@ -410,7 +413,7 @@ export function TldrawCanvas({
     };
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     return onCanvasSaveRequest((requestId) => {
       if (autoSaveTimerRef.current) {
         clearTimeout(autoSaveTimerRef.current);

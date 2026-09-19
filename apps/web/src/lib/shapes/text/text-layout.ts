@@ -3,10 +3,16 @@ import type { TLTextShape } from "tldraw";
 import { z } from "zod";
 
 export const textLayoutSchema = z.object({
+  noWrap: z.boolean().default(false),
+  boxHeight: z.number().positive().max(32768).optional(),
+  verticalAlign: z.enum(["start", "middle", "end"]).default("start"),
+  italic: z.boolean().default(false),
+  underline: z.boolean().default(false),
+  uppercase: z.boolean().default(false),
   fontId: z.enum(BRAND_FONT_IDS).default("noto-sans-sc"),
-  fontSize: z.number().min(1).max(2048).default(32),
+  fontSize: z.number().min(1).max(4096).default(32),
   fontWeight: z.number().min(100).max(900).default(400),
-  lineHeight: z.number().min(0.5).max(5).default(1.2),
+  lineHeight: z.number().min(0.1).max(10).default(1.2),
   letterSpacing: z.number().min(-100).max(500).default(0),
   color: z
     .string()

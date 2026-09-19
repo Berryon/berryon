@@ -33,6 +33,9 @@ export const canvas = {
   },
   publish: canvasPublish,
   page: {
+    retryImport: "Retry import",
+    importLayersFailed:
+      "Could not import and save these layers. Your edits are preserved. Retry to continue.",
     loadingProject: "Loading project...",
     loadProjectFailed: "Failed to load project",
     backToProjects: "Back to projects",
@@ -536,7 +539,28 @@ export const canvas = {
   },
   storyboardTable,
   scriptShape: { untitled: "Untitled script" },
+  vectorLayer: {
+    borderWidth: "Border width",
+    borderColor: "Border color",
+    title: "Vector layer",
+    color: "Fill color",
+    radius: "Corner radius",
+    gradient: "Gradient",
+    none: "Solid fill",
+    linear: "Linear gradient",
+    radial: "Radial gradient",
+    angle: "Angle",
+    stop: "Gradient stop {{index}}",
+    shadow: "Shadow",
+    shadowColor: "Shadow color",
+    x: "Horizontal offset",
+    y: "Vertical offset",
+    blur: "Blur",
+    spread: "Spread",
+  },
   textLayout: {
+    fontApproximation:
+      "Editable text uses the closest available font. The original outlined image is preserved in layer metadata.",
     nativeFonts: { draw: "Handwritten", sans: "Sans serif", serif: "Serif", mono: "Monospace" },
     more: "More text properties",
     fontLoading: "Loading font…",

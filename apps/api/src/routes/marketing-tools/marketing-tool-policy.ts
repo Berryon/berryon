@@ -63,6 +63,7 @@ export function isSupportedMarketingTool(toolSlug: string) {
       "ai-background-remover",
       "image-layer-separator",
       "seedream-5-pro-layerize",
+      "bria-ad-delayer",
     ].includes(toolSlug)
   );
 }

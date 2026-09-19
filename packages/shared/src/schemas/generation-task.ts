@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { decomposeProcessingModeSchema } from "./decompose-image";
+import { editableLayerSchema, editableVectorLayerSchema } from "./editable-layer";
 import { generationTaskRequestPayloadSchema } from "./generation-task-payload";
 
 export { generationTaskRequestPayloadSchema } from "./generation-task-payload";
@@ -49,11 +50,38 @@ export const layerMetadataSchema = z.object({
   layerType: z.enum(["background", "subject"]),
   layerIndex: z.number().int().min(0),
   decompositionStrategy: z
-    .enum(["seedream-layerize", "qwen-layered", "layerd", "gpt-reconstruction"])
+    .enum(["seedream-layerize", "qwen-layered", "layerd", "gpt-reconstruction", "bria-ad-delayer"])
     .optional(),
   processingMode: decomposeProcessingModeSchema.optional(),
   name: z.string().optional(),
   description: z.string().optional(),
+  editable: editableLayerSchema.optional(),
+  imageStyle: editableVectorLayerSchema.optional(),
+  hidden: z.boolean().optional(),
+  zOrder: z.number().finite().optional(),
+  pairId: z.string().max(200).optional(),
+  imageFit: z
+    .object({
+      fit: z.enum(["cover", "contain"]),
+      positionX: z.enum(["left", "center", "right"]).default("center"),
+      positionY: z.enum(["top", "center", "bottom"]).default("center"),
+    })
+    .optional(),
+  layoutBounds: z
+    .object({
+      x: z.number().finite().min(-16384).max(32768),
+      y: z.number().finite().min(-16384).max(32768),
+      width: z.number().finite().positive().max(16384),
+      height: z.number().finite().positive().max(16384),
+    })
+    .optional(),
+  textMode: z.enum(["svg", "font"]).optional(),
+  canvasSize: z
+    .object({
+      width: z.number().int().min(1).max(16384),
+      height: z.number().int().min(1).max(16384),
+    })
+    .optional(),
   bbox: z.object({
     x: z.number().min(0).max(1),
     y: z.number().min(0).max(1),

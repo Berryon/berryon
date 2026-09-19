@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../db";
 import { mediaUploads } from "../db/schema";
 import { createTestUser } from "../test/setup";
+import { submitGenerationTask } from "./generation-task-service";
 
 const deleteFromR2 = vi.fn(async () => undefined);
 vi.mock("./r2", () => ({
@@ -83,6 +84,22 @@ afterEach(() => {
 });
 
 describe("media input extraction", () => {
+  it("checks the source image of a raw Bria decomposition submission", async () => {
+    const account = await createTestUser();
+    const seen = stubModeration(() => true);
+    const imageUrl = `${CDN}/projects/p/images/bria-source.jpg`;
+    await expect(
+      submitGenerationTask({
+        type: "image_decompose",
+        userId: account.id,
+        projectId: null,
+        aiService: { canExecuteModel: () => true, canExecuteProvider: () => true },
+        request: { model: "bria-ad-delayer", imageUrl, textMode: "svg" },
+      }),
+    ).rejects.toMatchObject({ code: "GENERATION_CONTENT_BLOCKED" });
+    expect(seen).toEqual([imageUrl]);
+  });
+
   it("keeps images, drops videos and duplicates", () => {
     expect(
       imageKeysFromMediaInputs([

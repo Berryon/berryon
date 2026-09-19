@@ -81,6 +81,7 @@ describe("marketing Layerize route", () => {
       const response = await post(app, {
         toolSlug,
         imageUrl,
+        model: "seedream-5-pro",
         mode: "fast",
       });
 
@@ -109,6 +110,7 @@ describe("marketing Layerize route", () => {
         },
         payload: {
           imageUrl,
+          model: "seedream-5-pro",
           mode: "fast",
         },
       });
@@ -123,9 +125,44 @@ describe("marketing Layerize route", () => {
     const response = await post(app, {
       toolSlug: "seedream-5-pro-layerize",
       imageUrl: "https://img.berryon.art/users/someone-else/marketing-tools/uploads/source.png",
+      model: "seedream-5-pro",
       mode: "fast",
     });
 
     expect(response.status).toBe(400);
+  });
+
+  it("rejects mismatched model-specific fields before submission", async () => {
+    const user = await createSignedInUser();
+    const { app, r2Service } = createTestApp();
+    const key = `users/${user.id}/marketing-tools/uploads/source.png`;
+    const imageUrl = `https://img.berryon.art/${key}`;
+    r2Service.setHeadSize(key, 2048);
+
+    const missingBriaModel = await post(app, { toolSlug: "bria-ad-delayer", imageUrl });
+    expect(missingBriaModel.status).toBe(400);
+
+    const mismatchedModel = await post(app, {
+      toolSlug: "bria-ad-delayer",
+      imageUrl,
+      model: "seedream-5-pro",
+    });
+    expect(mismatchedModel.status).toBe(400);
+
+    const seedreamTextMode = await post(app, {
+      toolSlug: "seedream-5-pro-layerize",
+      imageUrl,
+      model: "seedream-5-pro",
+      textMode: "font",
+    });
+    expect(seedreamTextMode.status).toBe(400);
+
+    const briaProcessingMode = await post(app, {
+      toolSlug: "bria-ad-delayer",
+      imageUrl,
+      model: "bria-ad-delayer",
+      mode: "fast",
+    });
+    expect(briaProcessingMode.status).toBe(400);
   });
 });

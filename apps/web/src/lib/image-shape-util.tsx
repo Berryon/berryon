@@ -4,19 +4,85 @@
  * Images without a name render with the default tldraw behavior.
  */
 
-import type { TLImageShape } from "tldraw";
+import { editableVectorLayerSchema, layerMetadataSchema } from "@repo/shared";
+import type { SvgExportContext, TLImageShape } from "tldraw";
 import { HTMLContainer, ImageShapeUtil, useEditor } from "tldraw";
 import { MediaLabel } from "@/components/canvas/media-label";
 import { MediaPlaceholder } from "@/components/canvas/media-placeholder";
 import { CdnImage } from "@/components/common/cdn-image";
 import { sanitizeSerializableMeta } from "./generation-binding";
 import type { ImageMeta } from "./image-assets";
+import { vectorBoxStyle } from "./shapes/vector-box";
 import { useMediaLoadState } from "./use-media-load-state";
+
+export function styledImageContent(shape: TLImageShape, natural?: { w: number; h: number }) {
+  const fit = layerMetadataSchema.shape.imageFit.safeParse(shape.meta.imageFit);
+  if (shape.props.crop || !fit.success || fit.data?.fit !== "contain" || !natural?.w || !natural.h)
+    return { shape, x: 0, y: 0 };
+  const scale = Math.min(shape.props.w / natural.w, shape.props.h / natural.h);
+  const w = natural.w * scale;
+  const h = natural.h * scale;
+  return {
+    shape: { ...shape, props: { ...shape.props, w, h } },
+    x: (shape.props.w - w) * { left: 0, center: 0.5, right: 1 }[fit.data.positionX],
+    y: (shape.props.h - h) * { top: 0, center: 0.5, bottom: 1 }[fit.data.positionY],
+  };
+}
 
 export class BerryonImageShapeUtil extends ImageShapeUtil {
   static override type = "image" as const;
 
+  private styledContent(shape: TLImageShape) {
+    const asset = shape.props.assetId ? this.editor.getAsset(shape.props.assetId) : undefined;
+    return styledImageContent(shape, asset?.type === "image" ? asset.props : undefined);
+  }
+
+  override async toSvg(shape: TLImageShape, ctx: SvgExportContext) {
+    const style = editableVectorLayerSchema.safeParse(shape.meta.imageStyle);
+    if (!style.success) return super.toSvg(shape, ctx);
+    const content = this.styledContent(shape);
+    const image = await super.toSvg(content.shape, ctx);
+    const clipId = `layer-clip-${shape.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+    return (
+      <g>
+        <defs>
+          <clipPath id={clipId}>
+            <rect width={shape.props.w} height={shape.props.h} rx={style.data.borderRadius} />
+          </clipPath>
+        </defs>
+        <foreignObject width={shape.props.w} height={shape.props.h}>
+          <div style={vectorBoxStyle(style.data)} />
+        </foreignObject>
+        <g clipPath={`url(#${clipId})`}>
+          <g transform={`translate(${content.x} ${content.y})`}>{image}</g>
+        </g>
+      </g>
+    );
+  }
+
   override component(shape: TLImageShape) {
+    const imageStyle = editableVectorLayerSchema.safeParse(shape.meta.imageStyle);
+    if (imageStyle.success) {
+      const content = this.styledContent(shape);
+      return (
+        <HTMLContainer
+          className="[&_.tl-image-container]:rounded-none"
+          style={{
+            ...vectorBoxStyle(imageStyle.data),
+            width: shape.props.w,
+            height: shape.props.h,
+            overflow: "hidden",
+          }}
+        >
+          <div style={{ position: "absolute", left: content.x, top: content.y }}>
+            {super.component(content.shape)}
+          </div>
+        </HTMLContainer>
+      );
+    }
+    // Decomposed assets use native crop geometry so image-fit survives editing and export.
+    if (shape.meta.source === "decomposed-layer" && shape.meta.imageFit)
+      return super.component(shape);
     const meta = shape.meta as ImageMeta;
     const name = meta?.name || "";
     const isPlaceholder =

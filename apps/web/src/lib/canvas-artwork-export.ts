@@ -13,7 +13,7 @@ import { loadCdnImage } from "./cdn-image";
 import { encodeImageBlob } from "./download-utils";
 import { getTextLayout } from "./shapes/text/text-layout";
 
-const supported = new Set(["group", "image", "text", "geo", "draw", "line", "arrow"]);
+const supported = new Set(["group", "image", "text", "vector-box", "geo", "draw", "line", "arrow"]);
 export function artworkShapes(editor: Editor, ids: TLShapeId[]) {
   const roots = selectionRoots(editor, ids);
   return editor

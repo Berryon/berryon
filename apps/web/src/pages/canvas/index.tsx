@@ -19,13 +19,28 @@ import {
   shouldRedirectToBrandSetup,
 } from "@/lib/brand-brief";
 import { shouldSuppressCanvasEmptyStateForImport } from "@/lib/canvas-empty-state";
+import { getMarketingToolTask } from "@/lib/marketing-tool-client";
 import { getBrandSetupRoute, ROUTES } from "@/lib/routes";
 
 type MarketingImportMediaResponse = {
   media: InitialCanvasImportMedia;
 };
 
-async function fetchMarketingImportMedia(taskId: string, mediaId: string) {
+async function fetchMarketingImportMedia(
+  taskId: string,
+  mediaId: string,
+): Promise<InitialCanvasImportMedia> {
+  if (!mediaId) {
+    const task = await getMarketingToolTask(taskId);
+    if (
+      task?.status !== "succeeded" ||
+      !task.results?.length ||
+      !task.results.every((result) => result.mediaType === "image" && result.layerMetadata)
+    ) {
+      throw new Error("The task has no completed layer group");
+    }
+    return { id: taskId, mediaType: "image", r2Url: task.results[0].url, layers: task.results };
+  }
   const response = await api.api["marketing-tools"]["import-media"].$post({
     json: { taskId, mediaId },
   });
@@ -75,15 +90,30 @@ export function CanvasPage() {
       height: media.height,
     };
   }, [importMediaId, project]);
-  const shouldLoadMarketingImportMedia =
-    !!project && !!importMediaId && !!marketingTaskId && !projectImportMedia;
-  const { data: marketingImportMedia, isPending: isMarketingImportPending } = useQuery({
+  const shouldLoadMarketingImportMedia = !!project && !!marketingTaskId && !projectImportMedia;
+  const {
+    data: marketingImportMedia,
+    isPending: isMarketingImportPending,
+    isError: importFailed,
+    refetch: retryImport,
+  } = useQuery({
     queryKey: ["marketing-tool-import-media", marketingTaskId, importMediaId],
     queryFn: () => fetchMarketingImportMedia(marketingTaskId ?? "", importMediaId ?? ""),
     enabled: shouldLoadMarketingImportMedia,
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
   });
+  useEffect(() => {
+    if (!importFailed) return;
+    toast.error(t("page.importLayersFailed"), {
+      action: {
+        label: t("page.retryImport"),
+        onClick: () => {
+          void retryImport();
+        },
+      },
+    });
+  }, [importFailed, retryImport, t]);
   const initialImportMedia = projectImportMedia ?? marketingImportMedia ?? null;
   const initialImportPending = shouldSuppressCanvasEmptyStateForImport({
     shouldLoadRemoteImport: shouldLoadMarketingImportMedia,
@@ -101,12 +131,12 @@ export function CanvasPage() {
   }, [searchParams, setSearchParams, starterCaseId]);
 
   const clearImportMediaParam = useCallback(() => {
-    if (!importMediaId) return;
+    if (!importMediaId && !marketingTaskId) return;
     const next = new URLSearchParams(searchParams);
     next.delete("importMedia");
     next.delete("marketingTask");
     setSearchParams(next, { replace: true });
-  }, [importMediaId, searchParams, setSearchParams]);
+  }, [importMediaId, marketingTaskId, searchParams, setSearchParams]);
 
   useEffect(() => {
     if (!project || !shouldRedirect) return;

@@ -21,6 +21,7 @@ export type PricingProfileId =
   | "video-edit-happy-horse"
   | "image-edit"
   | "image-layerize"
+  | "image-bria-delayer"
   | "image-expand"
   | "image-upscale"
   | "background-remove";
@@ -99,6 +100,11 @@ const VIDEO_1080P_TO_720P_PIXEL_RATIO = (1920 * 1080) / (1280 * 720);
 // only change credit profiles when we intentionally reprice the product.
 // Credit-package margin still lives on the selling side.
 export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
+  "image-bria-delayer": {
+    id: "image-bria-delayer",
+    baseCredits: creditsFromUsdCost(0.3),
+    roundingUnit: 2,
+  },
   // nano-banana-2 historical credit profile: 0.5K=$0.06, 1K=$0.08, 2K=$0.12,
   // 3K=$0.14, 4K=$0.16.
   "image-basic": {

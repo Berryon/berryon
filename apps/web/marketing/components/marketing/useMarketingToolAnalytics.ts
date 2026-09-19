@@ -12,13 +12,22 @@ import {
 } from "../../lib/marketing-tools-api";
 
 type Args = {
+  creditsEstimate?: number | null;
   isSignedIn: boolean;
   locale: MarketingLocale;
+  modelId?: string | null;
   selectedPrompt: MarketingPrompt | undefined;
   toolSlug: string;
 };
 
-export function useMarketingToolAnalytics({ isSignedIn, locale, selectedPrompt, toolSlug }: Args) {
+export function useMarketingToolAnalytics({
+  creditsEstimate,
+  isSignedIn,
+  locale,
+  modelId,
+  selectedPrompt,
+  toolSlug,
+}: Args) {
   const trackedResultTaskIdsRef = useRef<Set<string>>(new Set());
 
   const getAnalyticsContext = useCallback(
@@ -28,15 +37,15 @@ export function useMarketingToolAnalytics({ isSignedIn, locale, selectedPrompt, 
     ): MarketingToolAnalyticsContext => ({
       aspectRatio: getPromptAspectRatio(promptForContext),
       category: promptForContext?.category[0],
-      creditsEstimate: estimateMarketingToolCredits(promptForContext),
+      creditsEstimate: creditsEstimate ?? estimateMarketingToolCredits(promptForContext),
       isSignedIn,
       locale,
-      modelId: promptForContext?.recommendedModel,
+      modelId: modelId ?? promptForContext?.recommendedModel,
       promptSlug: promptForContext?.slug,
       toolSlug,
       ...overrides,
     }),
-    [isSignedIn, locale, selectedPrompt, toolSlug],
+    [creditsEstimate, isSignedIn, locale, modelId, selectedPrompt, toolSlug],
   );
 
   const trackMarketingToolEvent = useCallback(
@@ -64,6 +73,7 @@ export function useMarketingToolAnalytics({ isSignedIn, locale, selectedPrompt, 
 
       const sent = trackMarketingToolEvent(eventName, {
         errorCode: nextTask.errorCode,
+        modelId: nextTask.providerModel,
         resultCount: nextTask.results?.length ?? 0,
         source,
         taskStatus: nextTask.status,

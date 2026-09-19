@@ -42,7 +42,8 @@ import { readVerifiedImageDimensions } from "./media-resource-access";
 export const UPSCALE_PROVIDER_MODEL = "fal-ai/seedvr/upscale/image";
 export const INPAINT_PROVIDER_MODEL = "gpt-image-2-official";
 export const BG_REMOVE_PROVIDER_MODEL = "bria-rmbg-2.0";
-export const DECOMPOSE_PROVIDER_MODEL = "seedream-5-pro";
+export const DEFAULT_DECOMPOSE_PROVIDER_MODEL = "seedream-5-pro";
+export const BRIA_DECOMPOSE_PROVIDER_MODEL = "bria-ad-delayer";
 export const EXPAND_MODEL_ID = getDefaultExpandModelId();
 
 export type SubmitGenerationTaskType =
@@ -142,6 +143,9 @@ export async function getCreditsToReserve(input: SubmitGenerationRequest): Promi
   }
 
   if (input.type === "image_decompose") {
+    if (input.request.model === BRIA_DECOMPOSE_PROVIDER_MODEL) {
+      return quoteFixedOperationCredits("image-bria-delayer").finalCredits;
+    }
     return Math.min(
       quoteLayerizeCredits({ mode: input.request.mode }).finalCredits,
       LAYERIZE_USER_CREDIT_CAP,
@@ -172,7 +176,7 @@ export function getProviderModel(input: SubmitGenerationRequest): string {
     return UPSCALE_PROVIDER_MODEL;
   }
   if (input.type === "image_decompose") {
-    return DECOMPOSE_PROVIDER_MODEL;
+    return input.request.model ?? DEFAULT_DECOMPOSE_PROVIDER_MODEL;
   }
   if (input.type === "image_expand") {
     return EXPAND_MODEL_ID;
@@ -239,7 +243,10 @@ export function buildRequestPayload(
       operation: "decompose",
       inputPreparation: "media-v1",
       ...(input.metadata ? { metadata: input.metadata } : {}),
-      payload: input.request,
+      payload: {
+        ...input.request,
+        model: input.request.model ?? DEFAULT_DECOMPOSE_PROVIDER_MODEL,
+      },
     };
   }
   if (input.type === "image_expand") {

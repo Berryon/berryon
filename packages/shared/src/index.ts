@@ -55,6 +55,7 @@ export * from "./schemas/decompose-image";
 export * from "./schemas/dev";
 export * from "./schemas/edit-text-lab";
 export * from "./schemas/edit-video";
+export * from "./schemas/editable-layer";
 // Explore schemas
 export * from "./schemas/explore";
 // Feedback schemas

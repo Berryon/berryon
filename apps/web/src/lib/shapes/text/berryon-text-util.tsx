@@ -36,16 +36,16 @@ const sizes = createComputedCache(
         fontFamily: `"${getBrandFont(layout.fontId)!.cssFamily}", "${getBrandFont("noto-sans-sc")!.cssFamily}"`,
         fontSize: layout.fontSize,
         fontWeight: String(supportedWeight(layout.fontId, layout.fontWeight)),
-        fontStyle: "normal",
+        fontStyle: layout.italic ? "italic" : "normal",
         lineHeight: layout.lineHeight,
-        maxWidth: shape.props.autoSize ? null : Math.max(16, shape.props.w),
+        maxWidth: shape.props.autoSize || layout.noWrap ? null : Math.max(16, shape.props.w),
         padding: "0px",
         otherStyles: { letterSpacing: `${layout.letterSpacing}px`, fontSynthesis: "none" },
       },
     );
     return {
       width: shape.props.autoSize ? Math.max(16, result.w + 1) : Math.max(16, shape.props.w),
-      height: Math.max(layout.fontSize * layout.lineHeight, result.h),
+      height: Math.max(layout.boxHeight ?? 0, layout.fontSize * layout.lineHeight, result.h),
     };
   },
 );
@@ -55,6 +55,9 @@ function layoutStyle(shape: TLTextShape): CSSProperties {
   return {
     fontFamily: `"${getBrandFont(layout.fontId)!.cssFamily}", "${getBrandFont("noto-sans-sc")!.cssFamily}"`,
     fontWeight: supportedWeight(layout.fontId, layout.fontWeight),
+    fontStyle: layout.italic ? "italic" : "normal",
+    textDecoration: layout.underline ? "underline" : undefined,
+    textTransform: layout.uppercase ? "uppercase" : undefined,
     fontSynthesis: "none",
     letterSpacing: layout.letterSpacing,
     WebkitTextStroke: `${layout.strokeWidth}px ${layout.strokeColor}`,
@@ -96,13 +99,13 @@ export class BerryonTextShapeUtil extends TextShapeUtil {
         fontSize={layout.fontSize}
         lineHeight={layout.lineHeight}
         align={shape.props.textAlign}
-        verticalAlign="start"
+        verticalAlign={layout.verticalAlign}
         richText={shape.props.richText}
         labelColor={layout.color}
         isSelected={this.editor.getOnlySelectedShapeId() === shape.id}
         textWidth={width}
         textHeight={height}
-        wrap
+        wrap={!layout.noWrap}
         style={{
           ...layoutStyle(shape),
           transform: `scale(${shape.props.scale})`,
@@ -124,7 +127,17 @@ export class BerryonTextShapeUtil extends TextShapeUtil {
         height={height + padding * 2}
         className="tl-export-embed-styles tl-rich-text"
       >
-        <div style={{ padding, width: width + padding * 2, height: height + padding * 2 }}>
+        <div
+          style={{
+            padding,
+            width: width + padding * 2,
+            height: height + padding * 2,
+            display: "flex",
+            alignItems: ({ start: "flex-start", middle: "center", end: "flex-end" } as const)[
+              layout.verticalAlign
+            ],
+          }}
+        >
           <div
             style={{
               ...layoutStyle(shape),
@@ -133,7 +146,7 @@ export class BerryonTextShapeUtil extends TextShapeUtil {
               lineHeight: layout.lineHeight,
               color: layout.color,
               textAlign: shape.props.textAlign === "middle" ? "center" : shape.props.textAlign,
-              whiteSpace: "pre-wrap",
+              whiteSpace: layout.noWrap ? "pre" : "pre-wrap",
               overflowWrap: "break-word",
             }}
             // biome-ignore lint/security/noDangerouslySetInnerHtml: tldraw serializes its validated rich-text schema, not raw user HTML

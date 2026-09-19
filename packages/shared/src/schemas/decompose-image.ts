@@ -4,6 +4,11 @@ import { mediaReferenceSchema } from "./media-reference";
 export const decomposeProcessingModeSchema = z.enum(["fast", "quality"]);
 export type DecomposeProcessingMode = z.infer<typeof decomposeProcessingModeSchema>;
 
+export const decomposeModelSchema = z.enum(["seedream-5-pro", "bria-ad-delayer"]);
+export type DecomposeModel = z.infer<typeof decomposeModelSchema>;
+export const decomposeTextModeSchema = z.enum(["svg", "font"]);
+export type DecomposeTextMode = z.infer<typeof decomposeTextModeSchema>;
+
 /**
  * Worker payload for an image decomposition task. Project ownership belongs
  * to the task row, not the provider payload, which also lets projectless
@@ -11,6 +16,8 @@ export type DecomposeProcessingMode = z.infer<typeof decomposeProcessingModeSche
  */
 export const decomposeImageTaskPayloadSchema = z.object({
   imageUrl: mediaReferenceSchema,
+  model: decomposeModelSchema.optional(),
+  textMode: decomposeTextModeSchema.optional(),
   /**
    * Fast is the product default: automatic semantic layer planning at 1K
    * with fast prompt enhancement. Quality requests the provider's 2K tier.
@@ -18,6 +25,10 @@ export const decomposeImageTaskPayloadSchema = z.object({
   mode: decomposeProcessingModeSchema.optional(),
 });
 export type DecomposeImageTaskPayload = z.infer<typeof decomposeImageTaskPayloadSchema>;
+
+export const marketingLayerizeRequestSchema = decomposeImageTaskPayloadSchema.extend({
+  toolSlug: z.enum(["image-layer-separator", "seedream-5-pro-layerize", "bria-ad-delayer"]),
+});
 
 /**
  * Request schema for POST /api/ai-images/decompose.

@@ -6,8 +6,12 @@ import type { DecomposedLayer } from "@repo/shared";
  * Sort defensively: background first, then subjects by ascending index
  * so the last-created shape (highest index) ends up on top in tldraw z-order.
  */
-export function sortLayersForCreation(layers: DecomposedLayer[]): DecomposedLayer[] {
+export function sortLayersForCreation<T extends DecomposedLayer & { zOrder?: number }>(
+  layers: T[],
+): T[] {
   return [...layers].sort((a, b) => {
+    if (a.zOrder !== undefined && b.zOrder !== undefined)
+      return a.zOrder - b.zOrder || a.index - b.index;
     if (a.type === "background" && b.type !== "background") return -1;
     if (b.type === "background" && a.type !== "background") return 1;
     return a.index - b.index;

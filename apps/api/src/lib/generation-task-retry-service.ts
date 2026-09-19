@@ -1,8 +1,5 @@
 import { randomUUID } from "node:crypto";
-import {
-  extractImageTaskPayload,
-  LAYERIZE_USER_CREDIT_CAP,
-} from "@repo/shared";
+import { extractImageTaskPayload, LAYERIZE_USER_CREDIT_CAP } from "@repo/shared";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
 import { agentMessages, generationDispatchOutbox, generationTasks } from "../db/schema";
@@ -32,7 +29,6 @@ import {
 } from "./generation-task-service-helpers";
 import type { ProviderAvailabilityService } from "./image-provider-routing";
 import {
-  getLayerizeBillingFromPayload,
   markComplimentaryReservationTx,
   resolveLayerizeBillingForSubmissionTx,
   withLayerizeBillingMetadata,
@@ -136,6 +132,16 @@ async function retryGenerationTasksInternal(input: {
         inArray(generationTasks.status, ["failed", "cancelled"]),
       ),
     );
+  if (
+    requestedExecutionEngine !== "cloudflare_workflow" &&
+    retryInputs.some((task) => task.providerModel === "bria-ad-delayer")
+  ) {
+    throw new GenerationTaskSubmissionError(
+      "Bria AD Delayer requires the Workflow generation runtime",
+      503,
+      "MODEL_PROVIDER_UNAVAILABLE",
+    );
+  }
   // Whole-batch wave: every task's reference images are checked concurrently instead of per task.
   await assertRetryMediaModerated({ userId: input.userId, tasks: retryInputs });
   for (const task of retryInputs) {
@@ -269,8 +275,11 @@ async function retryGenerationTasksInternal(input: {
         providerOverride,
       });
       const provider = providerOverride ?? prepared.provider;
-      const isLayerize = getLayerizeBillingFromPayload(task.requestPayload) !== null;
-      const layerizeBilling = isLayerize
+      const taggedImagePayload =
+        task.type === "image_generate" ? extractImageTaskPayload(task.requestPayload) : null;
+      const isDecompose = taggedImagePayload?.operation === "decompose";
+      const isSeedreamLayerize = isDecompose && task.providerModel === "seedream-5-pro";
+      const layerizeBilling = isSeedreamLayerize
         ? await resolveLayerizeBillingForSubmissionTx(tx, input.userId)
         : null;
       const creditsToReserve = layerizeBilling
@@ -311,7 +320,7 @@ async function retryGenerationTasksInternal(input: {
             userId: input.userId,
             taskId,
             amount: creditsToReserve,
-            type: layerizeBilling ? "decompose" : getCreditRecordTypeForTaskType(task.type),
+            type: isDecompose ? "decompose" : getCreditRecordTypeForTaskType(task.type),
             metadata: {
               ...(task.projectId ? { projectId: task.projectId } : {}),
               taskType: task.type,

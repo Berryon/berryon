@@ -81,9 +81,11 @@ export function getMigratedWorkflowProvider(input: {
   });
   if (!provider) return null;
   if (input.taskType === "image_decompose") {
-    return mediaInputs?.length === 1 && mediaInputs.every(isApimartLayerizeSource)
-      ? provider
-      : null;
+    if (mediaInputs?.length !== 1) return null;
+    if (input.providerModel === "seedream-5-pro") {
+      return mediaInputs.every(isApimartLayerizeSource) ? provider : null;
+    }
+    return allHttpUrls(mediaInputs) ? provider : null;
   }
 
   if (input.taskType === "image_inpaint") {

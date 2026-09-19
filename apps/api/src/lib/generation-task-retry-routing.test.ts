@@ -102,6 +102,34 @@ describe("generation task retry routing", () => {
       }),
     ).resolves.toMatchObject({ provider: "fal" });
   });
+
+  it("retries Bria decomposition on fal with its fixed request quote", async () => {
+    const task = {
+      type: "image_generate" as const,
+      providerModel: "bria-ad-delayer",
+      requestPayload: {
+        operation: "decompose",
+        inputPreparation: "media-v1",
+        payload: {
+          imageUrl: "https://img.berryon.art/source.webp",
+          model: "bria-ad-delayer",
+          textMode: "font",
+        },
+      },
+    };
+
+    expect(resolveRetryTaskRouting(task, "cloudflare_workflow")).toEqual({
+      executionEngine: "cloudflare_workflow",
+      migratedProvider: "fal",
+    });
+    await expect(
+      prepareStoredGenerationTaskSubmission({
+        task,
+        effectiveTier: "free",
+        aiService: { canExecuteModel: (model) => model === "bria-ad-delayer" },
+      }),
+    ).resolves.toEqual({ provider: "fal", creditsToReserve: 40 });
+  });
 });
 
 it("retries native Inpaint on APIMart using the stored alpha mask and the same retail quote", async () => {

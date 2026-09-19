@@ -15,6 +15,7 @@ import type { AIProvider } from "./model-registry";
 export type ToolModelCategory = "upscale" | "bg_remove" | "decompose" | "inpaint" | "expand";
 
 export type ToolModelId =
+  | "bria-ad-delayer"
   | "fal-ai/seedvr/upscale/image"
   | "bria-rmbg-2.0"
   | "qwen-image-layered"
@@ -30,6 +31,12 @@ export interface ToolModelEntry {
 }
 
 export const TOOL_MODEL_REGISTRY: Record<ToolModelId, ToolModelEntry> = {
+  "bria-ad-delayer": {
+    id: "bria-ad-delayer",
+    provider: "fal",
+    category: "decompose",
+    displayName: "Bria AD Delayer",
+  },
   "fal-ai/seedvr/upscale/image": {
     id: "fal-ai/seedvr/upscale/image",
     provider: "fal",

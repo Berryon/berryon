@@ -43,6 +43,13 @@ const decomposeRoute = new Hono()
     }
 
     const data = c.req.valid("json");
+    const model = data.model ?? "seedream-5-pro";
+    if (model === "seedream-5-pro" && data.textMode !== undefined) {
+      return errors.badRequest(c, "textMode is supported only by Bria AD Delayer");
+    }
+    if (model === "bria-ad-delayer" && data.mode !== undefined) {
+      return errors.badRequest(c, "mode is supported only by Seedream Layerize");
+    }
 
     const rateLimitError = checkAIRateLimit(c, session.user.id);
     if (rateLimitError) return rateLimitError;
@@ -67,7 +74,7 @@ const decomposeRoute = new Hono()
           userId: session.user.id,
           projectId: data.projectId,
           aiService,
-          request: data,
+          request: { ...data, model },
         },
         { idempotencyKey: getGenerationIdempotencyKey(c) },
       );

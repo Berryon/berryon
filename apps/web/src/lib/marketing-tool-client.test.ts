@@ -1,10 +1,32 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildMarketingLayerizeRequest,
   estimateMarketingToolImageCredits,
   getMarketingLayerResults,
   isMarketingToolImageContentType,
 } from "./marketing-tool-client";
+
+test("builds model-specific layerize requests", () => {
+  assert.deepEqual(buildMarketingLayerizeRequest("image.png"), {
+    imageUrl: "image.png",
+    model: "seedream-5-pro",
+    mode: "fast",
+    toolSlug: "image-layer-separator",
+  });
+  assert.deepEqual(
+    buildMarketingLayerizeRequest("image.png", {
+      model: "bria-ad-delayer",
+      textMode: "svg",
+    }),
+    {
+      imageUrl: "image.png",
+      model: "bria-ad-delayer",
+      textMode: "svg",
+      toolSlug: "bria-ad-delayer",
+    },
+  );
+});
 
 test("accepts only marketing tool image upload types", () => {
   for (const contentType of ["image/png", "image/jpeg", "image/webp"]) {
@@ -56,4 +78,55 @@ test("keeps only image layer results and sorts them by layer index", () => {
       { index: 2, type: "subject" },
     ],
   );
+});
+
+test("preserves editable layer metadata and sorts by provider z-order", () => {
+  const results = getMarketingLayerResults({
+    results: [
+      {
+        mediaId: "00000000-0000-4000-8000-000000000001",
+        url: "https://cdn.example.com/title.png",
+        mediaType: "image",
+        layerMetadata: {
+          layerIndex: 0,
+          layerType: "subject",
+          bbox: { x: 0.1, y: 0.1, w: 0.8, h: 0.2 },
+          editable: {
+            kind: "text",
+            text: "Editable title",
+            fontFamily: "Inter",
+            fontSize: 48,
+            fontWeight: 700,
+            color: "#112233",
+            lineHeight: 1.2,
+            letterSpacing: 0,
+            textAlign: "left",
+            alignX: "flex-start",
+            alignY: "flex-start",
+            noWrap: false,
+            uppercase: false,
+            underline: false,
+            italic: false,
+          },
+          canvasSize: { width: 800, height: 600 },
+          textMode: "font",
+          hidden: true,
+          imageStyle: {
+            kind: "vector",
+            color: "#f5eee4",
+            borderRadius: 24,
+            borderWidth: 1,
+            borderColor: "#221100",
+          },
+          zOrder: 4,
+        },
+      },
+    ],
+  });
+
+  assert.equal(results[0].editable?.kind, "text");
+  assert.equal(results[0].hidden, true);
+  assert.equal(results[0].zOrder, 4);
+  assert.equal(results[0].imageStyle?.borderRadius, 24);
+  assert.deepEqual(results[0].canvasSize, { width: 800, height: 600 });
 });

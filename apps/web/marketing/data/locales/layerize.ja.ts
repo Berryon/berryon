@@ -6,7 +6,7 @@ export const jaImageLayerSeparatorCopy = {
   h1Lead: "平面画像を、まだ編集できるレイヤーに分ける。",
   h1Accent: "フラットな画像を入れて、編集可能なレイヤーを出す。",
   lede: "完成画像をアップロードし、背景、被写体、商品、小物、前景のディテールを独立したレイヤーにします。本物の出力を確認してから、ダウンロードするかキャンバスで続けて編集します。",
-  primaryCta: "画像を分ける · 初回成功は無料",
+  primaryCta: "モデルを選んで画像を分離",
   secondaryCta: "実際のレイヤー出力を見る ↓",
   outputAriaLabel: "レイヤー分離の出力",
   outputs: [
@@ -16,7 +16,7 @@ export const jaImageLayerSeparatorCopy = {
     ["04", "持ち出せるダウンロード", "1 枚の PNG、またはレイヤー一式を ZIP で保存します。"],
   ],
   stats: [
-    ["2–17", "自動レイヤー数", "現行の本番エンドポイントがサポート"],
+    ["2", "分離モデル", "Seedream Layerize + Bria AD Delayer"],
     ["tested", "実測レイヤー", "公開済みのソース画像から"],
     ["PNG + ZIP", "持ち出せる出力", "1 レイヤーまたは結果一式をダウンロード"],
   ],
@@ -53,7 +53,7 @@ export const jaImageLayerSeparatorCopy = {
   workflowEyebrow: "キャンバスワークフロー",
   workflowTitle: "生成、比較、分割、そして受け渡し。",
   workflowBody:
-    "平坦化した JPG に古い Photoshop スタックはありません。Seedream 5.0 Pro Layerize は新しい意味レイヤーを推定します。Berryon は本番モデルを実行し、返ってきたレイヤーを無限キャンバスに戻し、PNG または ZIP を保存できます。対象アカウントの初回成功分割は無料です。再構築背景を証拠として扱わないでください。即夢（Jimeng）は ByteDance の消費者向け創作アプリです。このページは Seedream 5.0 Pro の Layerize を Berryon キャンバスで実行するもので、即夢の国際版公式サイトではありません。",
+    "モデルを選び、画像をアップロードしてレイヤーを確認し、保存またはキャンバスで編集を続けます。対象アカウントは Seedream の初回成功分離が無料。Bria は成功 1 回につき 40 クレジットです。再構成したレイヤーは元の Photoshop ファイルではありません。",
   workflowSteps: [
     [
       "静止画をボードに置く",
@@ -86,12 +86,12 @@ export const jaImageLayerSeparatorCopy = {
     { href: "/seedream-5-pro-layerize", label: "公開済み 4 件のテスト" },
     { href: "/seedance-2-0", label: "Seedance 2.0 でモーションテスト" },
     { href: "/prompts", label: "商品静止画プロンプト" },
-    { href: "/pricing", label: "クレジットと料金" },
+    { href: "/pricing?tab=subscription", label: "クレジットと料金" },
   ],
-  modelEyebrow: "現行の本番モデル",
-  modelTitle: "このツールは現在 Seedream 5.0 Pro Layerize で動いています。",
+  modelEyebrow: "用途に合う分離モデル",
+  modelTitle: "シーンには Seedream。広告には Bria。",
   modelBody:
-    "出力品質、レイヤー数、再構築の挙動、解像度はプロバイダーで変わりうるため、モデル名を公開しています。モデルページには API ルート、4 件のテスト、観察した制限、出典があります。Layerize は ByteDance Seedream 5.0 Pro の能力であり、Berryon の発明ではありません。Berryon は実行し、確認し、作業を続ける場所です。",
+    "Seedream 5.0 Pro Layerize は被写体、小物、背景に。Bria AD Delayer は広告のテキストやシンプルな図形に適しています。同じツールで結果を確認でき、各モデルの実例と制限も参照できます。",
   modelCta: "Seedream Layerize のテストを読む →",
   faqEyebrow: "レイヤー分離 FAQ",
   faqTitle: "1 枚の画像を多くのレイヤーにする前に",
@@ -117,7 +117,7 @@ export const jaImageLayerSeparatorCopy = {
     {
       question: "何枚のレイヤーが返りますか？",
       answer:
-        "枚数は自動で、ソースの視覚構造に従います。fal は 1 回あたり 2〜17 層と文書化しています。公開した 4 例は 5、7、8、10 層でした。",
+        "層数はモデルと画像構造に応じて自動で決まります。公開した Seedream の 4 例は 5、7、8、10 層でした。Bria は広告要素を分離し、認識したテキストや図形も返す場合があります。",
     },
     {
       question: "分離したレイヤーをダウンロードできますか？",
@@ -127,7 +127,7 @@ export const jaImageLayerSeparatorCopy = {
     {
       question: "初回の分割は無料ですか？",
       answer:
-        "対象アカウントの初回成功分割は無料です。以降の有料実行は最大 32 クレジットを予約し、生成レイヤー数で課金します。未使用分は返却されます。キャンペーン予算の前に本ページと /pricing の現行表示を確認してください。",
+        "対象アカウントの Seedream 初回成功分離は無料です。以降は最大 32 クレジットを予約し、生成レイヤー数で課金して未使用分を返却します。Bria は成功 1 回につき 40 クレジットで、初回無料は適用されません。",
     },
     {
       question: "このページでオンライン分割できますか？",
@@ -150,7 +150,7 @@ export const jaImageLayerSeparatorCopy = {
         "モデルは作業キャンバスを正規化し、透明オブジェクトを有効範囲に切り出すことがあります。小さな対象はソース全体より少ない画素で足ります。最終納品で解像度が必要なら、重要な出力をアップスケールしてください。",
     },
   ],
-  closeEyebrow: "対象アカウントの初回成功分割は無料",
+  closeEyebrow: "2 つのモデル、1 つの分離ツール",
   closeTitle: "画像に作業部品を戻す。",
   closeBody: "1 枚アップロードし、返ってきたレイヤーを確認し、次の編集を楽にする素材だけ残します。",
   closeCta: "今すぐ画像を分ける ↑",

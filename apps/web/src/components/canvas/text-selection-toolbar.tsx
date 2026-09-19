@@ -7,6 +7,7 @@ import { getSelectionTools } from "@/lib/selection-tools";
 import { useAIStore } from "@/stores/use-ai-store";
 import { SelectionLayerMenu } from "./selection-layer-menu";
 import { TextLayoutPanel } from "./text-layout-panel";
+import { VectorLayerPanel } from "./vector-layer-panel";
 
 /** Selection tools never open or close the independent layer tree. */
 export function TextSelectionToolbar() {
@@ -34,6 +35,7 @@ export function TextSelectionToolbar() {
     const top = point.y - 52 >= viewport.y + 72 ? point.y - 52 : bottom.y + 12;
     return {
       allText,
+      vector: tools === "vector",
       single: shapes.length === 1,
       count: shapes.length,
       key: shapes
@@ -52,7 +54,13 @@ export function TextSelectionToolbar() {
       key={selection.key}
       data-testid="text-selection-toolbar"
       className="pointer-events-auto fixed z-50 rounded-[10px] border border-border/80 bg-popover/95 p-2 text-foreground shadow-lg backdrop-blur-md overscroll-contain"
-      style={{ left: selection.x, top: selection.y, width: selection.width }}
+      style={{
+        left: selection.x,
+        top: selection.y,
+        width: selection.width,
+        maxHeight: `calc(100dvh - ${selection.y}px - 8px)`,
+        overflowY: "auto",
+      }}
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
       onWheel={(e) => {
@@ -60,38 +68,40 @@ export function TextSelectionToolbar() {
         e.stopPropagation();
       }}
     >
-      {selection.single && selection.allText ? (
-        <TextLayoutPanel compact />
-      ) : (
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
-          <span className="shrink-0 text-[11px] text-muted-foreground">
-            {t("floatingToolbar.selectedCount", { count: selection.count })}
-          </span>
-          <SelectionLayerMenu />
-          {selection.allText && (
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-8 rounded-[6px] px-2 text-xs">
-                  <TextTIcon />
-                  {t("textLayout.title")}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                collisionPadding={8}
-                className="z-[300] w-72 max-w-[calc(100vw-16px)] max-h-[min(65dvh,var(--radix-popover-content-available-height))] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[10px] p-3"
-                onOpenAutoFocus={(e) => e.preventDefault()}
-                onCloseAutoFocus={(e) => e.preventDefault()}
-                onWheel={(e) => {
-                  if (e.deltaX) e.preventDefault();
-                  e.stopPropagation();
-                }}
-              >
-                <TextLayoutPanel />
-              </PopoverContent>
-            </Popover>
-          )}
-        </div>
-      )}
+      {selection.vector && <VectorLayerPanel />}
+      {!selection.vector &&
+        (selection.single && selection.allText ? (
+          <TextLayoutPanel compact />
+        ) : (
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
+            <span className="shrink-0 text-[11px] text-muted-foreground">
+              {t("floatingToolbar.selectedCount", { count: selection.count })}
+            </span>
+            <SelectionLayerMenu />
+            {selection.allText && (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="ghost" size="sm" className="h-8 rounded-[6px] px-2 text-xs">
+                    <TextTIcon />
+                    {t("textLayout.title")}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  collisionPadding={8}
+                  className="z-[300] w-72 max-w-[calc(100vw-16px)] max-h-[min(65dvh,var(--radix-popover-content-available-height))] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[10px] p-3"
+                  onOpenAutoFocus={(e) => e.preventDefault()}
+                  onCloseAutoFocus={(e) => e.preventDefault()}
+                  onWheel={(e) => {
+                    if (e.deltaX) e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                >
+                  <TextLayoutPanel />
+                </PopoverContent>
+              </Popover>
+            )}
+          </div>
+        ))}
     </section>
   );
 }

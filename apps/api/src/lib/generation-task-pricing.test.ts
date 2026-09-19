@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildRequestPayload, getCreditsToReserve } from "./generation-task-pricing";
+import {
+  buildRequestPayload,
+  getCreditsToReserve,
+  getProviderModel,
+} from "./generation-task-pricing";
 
 describe("generation task pricing payload helpers", () => {
   it("prepares APIMart references while leaving text-only tasks unchanged", () => {
@@ -33,6 +37,37 @@ describe("generation task pricing payload helpers", () => {
         },
       }),
     ).resolves.toBe(32);
+  });
+
+  it("prices Bria per request and persists the selected decompose model", async () => {
+    const input = {
+      type: "image_decompose" as const,
+      request: {
+        imageUrl: "https://img.berryon.art/source.png",
+        model: "bria-ad-delayer" as const,
+        textMode: "font" as const,
+      },
+    };
+
+    await expect(getCreditsToReserve(input)).resolves.toBe(40);
+    expect(getProviderModel(input)).toBe("bria-ad-delayer");
+    expect(buildRequestPayload(input)).toMatchObject({
+      operation: "decompose",
+      inputPreparation: "media-v1",
+      payload: { model: "bria-ad-delayer", textMode: "font" },
+    });
+  });
+
+  it("keeps missing decompose models backward-compatible with Seedream", () => {
+    const input = {
+      type: "image_decompose" as const,
+      request: { imageUrl: "https://img.berryon.art/source.png" },
+    };
+
+    expect(getProviderModel(input)).toBe("seedream-5-pro");
+    expect(buildRequestPayload(input)).toMatchObject({
+      payload: { model: "seedream-5-pro" },
+    });
   });
 
   it("reserves one fixed four-image Midjourney task even when the client requests one", async () => {

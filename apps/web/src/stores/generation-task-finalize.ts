@@ -83,6 +83,7 @@ export function finalizeDecomposeTask(
       type: r.layerMetadata.layerType,
       r2Url: r.url,
       index: r.layerMetadata.layerIndex,
+      zOrder: r.layerMetadata.zOrder,
       bbox: r.layerMetadata.bbox,
     }));
 
@@ -105,6 +106,8 @@ export function finalizeDecomposeTask(
   editor.markHistoryStoppingPoint();
   const createdByLayer = new Map<DecomposedLayer, TLShapeId>();
   for (const layer of ordered) {
+    const result = results.find((r) => r.layerMetadata?.layerIndex === layer.index);
+    const metadata = result?.layerMetadata;
     const layerShapeId = createDecomposedLayerShape(
       editor,
       layer,
@@ -112,21 +115,9 @@ export function finalizeDecomposeTask(
       sourceW,
       sourceH,
       ctx.sourceShapeId,
+      metadata,
+      result,
     );
-    const metadata = results.find(
-      (r) => r.layerMetadata?.layerIndex === layer.index,
-    )?.layerMetadata;
-    const created = editor.getShape(layerShapeId);
-    if (created && metadata?.name)
-      editor.updateShape({
-        id: layerShapeId,
-        type: created.type,
-        meta: sanitizeSerializableMeta({
-          ...created.meta,
-          name: metadata.name,
-          description: metadata.description,
-        }),
-      });
     createdByLayer.set(layer, layerShapeId);
   }
 

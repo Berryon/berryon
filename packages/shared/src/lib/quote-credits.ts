@@ -19,6 +19,7 @@ import type { DecomposeProcessingMode } from "../schemas/decompose-image";
 export type FixedOperationPricingId =
   | "image-edit"
   | "image-layerize"
+  | "image-bria-delayer"
   | "image-expand"
   | "image-upscale"
   | "background-remove";

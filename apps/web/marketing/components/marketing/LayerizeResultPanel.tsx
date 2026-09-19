@@ -6,6 +6,8 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { useState } from "react";
+import type { LayerizeDraftLayer } from "@/lib/layerize-draft";
+import { layerizePreviewCopy } from "../../data/locales/layerize-preview";
 import type { MarketingLocale } from "../../lib/i18n";
 import { downloadLayerArchive } from "../../lib/layerize-download";
 import { LayerizePreview } from "./LayerizePreview";
@@ -18,16 +20,31 @@ type Props = {
   cancellationRequested: boolean;
   error: string | null;
   layers: LayerizeResultLayer[];
+  hasEdits: boolean;
+  isContinuing: boolean;
+  modelLabel: string;
   onCancel: () => void;
+  onContinue: () => void;
+  onDownload: () => void;
+  onLayerChange: (patch: LayerizeDraftLayer) => void;
+  onReset: () => void;
   status: LayerizeToolStatus;
   taskId: string | null;
 };
 
-function LoadingLayers({ status }: { status: LayerizeToolStatus }) {
+type PreviewCopy = { [Key in keyof typeof layerizePreviewCopy.en]: string };
+
+function LoadingLayers({
+  copy,
+  modelLabel,
+  status,
+}: {
+  copy: PreviewCopy;
+  modelLabel: string;
+  status: LayerizeToolStatus;
+}) {
   const description =
-    status === "submitting"
-      ? "We’ll create the task as soon as the upload finishes."
-      : "Seedream is separating visual elements and reconstructing the background.";
+    status === "submitting" ? copy.uploadPending : `${modelLabel} ${copy.separating}`;
   return (
     <div className="grid h-full content-center gap-5 px-3 py-10 text-center">
       <div className="mx-auto grid grid-cols-3 items-center gap-2">
@@ -42,7 +59,7 @@ function LoadingLayers({ status }: { status: LayerizeToolStatus }) {
       <div>
         <p className="inline-flex items-center gap-2 font-serif text-2xl">
           <SpinnerGapIcon className="h-5 w-5 animate-spin text-muted-foreground" />
-          {status === "submitting" ? "Uploading your image…" : "Finding useful layers…"}
+          {status === "submitting" ? copy.uploading : copy.finding}
         </p>
         <p className="mx-auto mt-2 max-w-sm text-muted-foreground text-sm leading-6">
           {description}
@@ -58,30 +75,37 @@ export function LayerizeResultPanel({
   cancelling,
   cancellationRequested,
   error,
+  hasEdits,
+  isContinuing,
   layers,
+  modelLabel,
   onCancel,
+  onContinue,
+  onDownload,
+  onLayerChange,
+  onReset,
   status,
   taskId,
 }: Props) {
   const [isDownloadingArchive, setIsDownloadingArchive] = useState(false);
   const [archiveMessage, setArchiveMessage] = useState<string | null>(null);
+  const copy = layerizePreviewCopy[locale];
   const isLoading = status === "submitting" || status === "polling";
-  let cancelLabel = "Cancel";
-  if (cancellationRequested) cancelLabel = "Cancellation requested";
-  else if (cancelling) cancelLabel = "Cancelling…";
+  let cancelLabel: string = copy.cancel;
+  if (cancellationRequested) cancelLabel = copy.cancellationRequested;
+  else if (cancelling) cancelLabel = copy.cancelling;
 
   const handleDownloadAll = async () => {
+    onDownload();
     setIsDownloadingArchive(true);
     setArchiveMessage(null);
     try {
-      const result = await downloadLayerArchive(layers);
+      const result = await downloadLayerArchive(layers, { model: modelLabel });
       if (result.failedCount > 0) {
-        setArchiveMessage(`${result.failedCount} layer could not be added to the ZIP.`);
+        setArchiveMessage(`${result.failedCount} ${copy.zipPartial}`);
       }
     } catch (downloadError) {
-      setArchiveMessage(
-        downloadError instanceof Error ? downloadError.message : "ZIP download failed",
-      );
+      setArchiveMessage(downloadError instanceof Error ? downloadError.message : copy.zipFailed);
     } finally {
       setIsDownloadingArchive(false);
     }
@@ -108,19 +132,30 @@ export function LayerizeResultPanel({
     );
   } else if (layers.length > 0) {
     headerAction = (
-      <button
-        className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-black/8 px-3.5 font-medium text-xs transition hover:bg-black/4 disabled:opacity-60"
-        disabled={isDownloadingArchive}
-        onClick={handleDownloadAll}
-        type="button"
-      >
-        {isDownloadingArchive ? (
-          <SpinnerGapIcon className="h-4 w-4 animate-spin" />
-        ) : (
-          <FileZipIcon className="h-4 w-4" />
-        )}
-        Download ZIP
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button
+          className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-black/8 px-3.5 font-medium text-xs transition hover:bg-black/4 disabled:opacity-60"
+          disabled={isDownloadingArchive}
+          onClick={handleDownloadAll}
+          type="button"
+        >
+          {isDownloadingArchive ? (
+            <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+          ) : (
+            <FileZipIcon className="h-4 w-4" />
+          )}
+          {isDownloadingArchive ? copy.downloadingAll : copy.downloadAll}
+        </button>
+        <button
+          className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-primary px-3.5 font-medium text-primary-foreground text-xs disabled:opacity-60"
+          disabled={isContinuing}
+          onClick={onContinue}
+          type="button"
+        >
+          {isContinuing ? <SpinnerGapIcon className="h-4 w-4 animate-spin" /> : null}
+          {isContinuing ? copy.continuing : copy.continueInCanvas}
+        </button>
+      </div>
     );
   }
 
@@ -129,7 +164,7 @@ export function LayerizeResultPanel({
       <div className="flex min-h-9 items-center justify-between gap-3">
         <p className="flex items-center gap-2 font-semibold text-sm">
           <StackSimpleIcon className="h-4 w-4 text-muted-foreground" />
-          Separated layers
+          {copy.separatedLayers}
           {layers.length > 0 ? (
             <span className="rounded-full bg-primary px-2 py-0.5 font-bold text-[0.65rem] text-primary-foreground">
               {layers.length}
@@ -140,7 +175,7 @@ export function LayerizeResultPanel({
       </div>
 
       <div className="mt-4 flex-1">
-        {isLoading ? <LoadingLayers status={status} /> : null}
+        {isLoading ? <LoadingLayers copy={copy} modelLabel={modelLabel} status={status} /> : null}
 
         {!isLoading && layers.length === 0 ? (
           <div className="grid h-full min-h-112 place-items-center rounded-xl border border-black/8 border-dashed bg-white px-6 text-center">
@@ -151,11 +186,10 @@ export function LayerizeResultPanel({
                 <ImageSquareIcon className="mx-auto h-10 w-10 text-muted-foreground" />
               )}
               <p className="mt-4 font-serif text-2xl">
-                {error ? "The split did not finish" : "Your layers will appear here"}
+                {error ? copy.failedTitle : copy.emptyTitle}
               </p>
               <p className="mt-2 text-muted-foreground text-sm leading-6">
-                {error ||
-                  "Upload an image, then run Split into layers. Every returned layer can be downloaded separately."}
+                {error || copy.emptyBody}
               </p>
             </div>
           </div>
@@ -163,9 +197,12 @@ export function LayerizeResultPanel({
 
         {!isLoading && layers.length > 0 ? (
           <LayerizePreview
-            key={layers.map((layer) => layer.url).join("|")}
+            hasEdits={hasEdits}
             layers={layers}
             locale={locale}
+            onDownload={onDownload}
+            onLayerChange={onLayerChange}
+            onReset={onReset}
           />
         ) : null}
       </div>

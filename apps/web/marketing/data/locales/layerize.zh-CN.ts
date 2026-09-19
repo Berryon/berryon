@@ -6,7 +6,7 @@ export const zhImageLayerSeparatorCopy = {
   h1Lead: "把一张平图拆成还能继续改的图层。",
   h1Accent: "平图进去，可编辑图层出来。",
   lede: "上传一张完成图，把背景、主体、商品、道具和前景细节拆成独立图层。先预览真实输出，再下载或在画布上继续改。",
-  primaryCta: "拆一张图 · 首次成功拆层免费",
+  primaryCta: "选择模型，开始拆层",
   secondaryCta: "查看真实图层输出 ↓",
   outputAriaLabel: "图层分离输出",
   outputs: [
@@ -16,7 +16,7 @@ export const zhImageLayerSeparatorCopy = {
     ["04", "可带走的下载", "单层 PNG，或整叠图层打成 ZIP。"],
   ],
   stats: [
-    ["2–17", "自动层数", "当前生产接口支持的范围"],
+    ["2", "分层模型", "Seedream Layerize + Bria AD Delayer"],
     ["tested", "实测图层", "来自已发布的源图"],
     ["PNG + ZIP", "可带走的输出", "下载单层或完整结果"],
   ],
@@ -53,7 +53,7 @@ export const zhImageLayerSeparatorCopy = {
   workflowEyebrow: "画布工作流",
   workflowTitle: "生成、对比、拆层，再交出去。",
   workflowBody:
-    "一张压平的 JPG 里没有旧的 Photoshop 图层栈。Seedream 5.0 Pro Layerize 会推断一套新的语义图层。Berryon 跑生产模型，把返回的图层放回无限画布，并支持 PNG 或 ZIP 下载。符合条件的账号首次成功拆层免费。重建背景不是取证材料。即梦是字节的消费级创作应用；本页讲的是 Seedream 5.0 Pro 的 Layerize 能力，在 Berryon 画布上运行，不是「即梦国际版官网」。",
+    "选择模型、上传平图、检查返回图层，再下载或在画布上继续编辑。符合条件的账号首次成功使用 Seedream 拆层免费；Bria 每次成功拆层 40 点数。重建的图层不是原始 Photoshop 源文件。",
   workflowSteps: [
     ["把静帧放到画布上", "用现成的商品静物，或先用 GPT Image 2 / 香蕉2 生成，并留在同一块画板上。"],
     ["运行图层分离", "可以先在本页试，或在画布上对选中静帧执行拆层。"],
@@ -71,12 +71,12 @@ export const zhImageLayerSeparatorCopy = {
     { href: "/seedream-5-pro-layerize", label: "看四组已发布测试" },
     { href: "/seedance-2-0", label: "用 Seedance 2.0 做运动测试" },
     { href: "/prompts", label: "商品静物提示词" },
-    { href: "/pricing", label: "点数与价格" },
+    { href: "/pricing?tab=subscription", label: "点数与价格" },
   ],
-  modelEyebrow: "当前生产模型",
-  modelTitle: "这个工具目前由 Seedream 5.0 Pro Layerize 驱动。",
+  modelEyebrow: "按用途选择分层模型",
+  modelTitle: "Seedream 拆场景，Bria 拆广告。",
   modelBody:
-    "我们写出模型名，是因为输出质量、层数、重建方式和分辨率会随供应商变化。模型页有 API 路由、四组测试、观察到的限制和来源。Layerize 是字节 Seedream 5.0 Pro 的能力，不是 Berryon 发明的。Berryon 是跑它、检查它、并继续工作的地方。",
+    "Seedream 5.0 Pro Layerize 适合主体、道具和背景；Bria AD Delayer 偏重广告里的文字和简单设计形状。两个模型在同一工具里返回结果，选择前可以查看各自的实测和限制。",
   modelCta: "阅读 Seedream Layerize 测试 →",
   faqEyebrow: "图层分离常见问题",
   faqTitle: "把一张图拆成很多层之前",
@@ -101,7 +101,7 @@ export const zhImageLayerSeparatorCopy = {
     {
       question: "会拆出多少层？",
       answer:
-        "层数是自动的，跟着源图结构走。fal 文档写每次 2 到 17 层。我们发布的四组例子分别是 5、7、8、10 层。",
+        "层数由模型和源图结构自动决定。四组已发布的 Seedream 示例分别返回 5、7、8、10 层；Bria 按广告元素拆分，还可能返回识别出的文字和设计形状。",
     },
     {
       question: "可以下载拆出来的图层吗？",
@@ -110,7 +110,7 @@ export const zhImageLayerSeparatorCopy = {
     {
       question: "第一次拆层免费吗？",
       answer:
-        "符合条件的账号，首次成功拆层免费。之后的付费运行最多预留 32 点数，按生成层数计费，没用完的预留会退回。预算前请核对本页和 /pricing 的实时说明。",
+        "符合条件的账号，首次成功使用 Seedream 拆层免费。之后 Seedream 最多预留 32 点数，按生成层数计费，未使用部分退回。Bria 每次成功拆层 40 点数，不适用首次免费。",
     },
     {
       question: "即梦和 Seedream Layerize 是一回事吗？",
@@ -133,7 +133,7 @@ export const zhImageLayerSeparatorCopy = {
         "模型可能归一化工作画布，并把透明物件裁到有效范围。小物件因此不需要整张源图像素。最终交付需要更高分辨率时，再放大重要输出。",
     },
   ],
-  closeEyebrow: "符合条件的账号首次成功拆层免费",
+  closeEyebrow: "两个模型，同一个分层工具",
   closeTitle: "把图的可工作部件还回去。",
   closeBody: "上传一张图，检查每一层，只留下能让下一步更好改的素材。",
   closeCta: "现在拆一张图 ↑",

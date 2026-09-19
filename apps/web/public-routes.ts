@@ -182,6 +182,11 @@ export const publicRouteEntries = [
     module: "pages/public/model-page.tsx",
   },
   {
+    id: "bria-ad-delayer",
+    path: "bria-ad-delayer",
+    module: "pages/public/bria-ad-delayer.tsx",
+  },
+  {
     id: "seedream-5-pro-layerize",
     path: "seedream-5-pro-layerize",
     module: "pages/public/layerize.tsx",

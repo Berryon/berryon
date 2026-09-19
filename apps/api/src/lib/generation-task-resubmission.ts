@@ -107,6 +107,9 @@ async function quoteStoredGenerationTaskCredits(task: StoredGenerationTask) {
     }).finalCredits;
   }
   if (tagged.operation === "decompose") {
+    if (task.providerModel === "bria-ad-delayer") {
+      return quoteFixedOperationCredits("image-bria-delayer").finalCredits;
+    }
     return tagged.metadata?.layerizeBilling?.complimentary
       ? 0
       : Math.min(

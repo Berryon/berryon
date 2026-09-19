@@ -49,6 +49,7 @@ function modelGroups(locale: MarketingLocale): NavigationGroup[] {
       title: modelGroupLabels[locale][0],
       links: [
         { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
+        { label: "Bria AD Delayer", href: "/bria-ad-delayer" },
         ...modelLinks(IMAGE_MODEL_LIST),
       ],
     },

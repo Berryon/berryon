@@ -1,9 +1,12 @@
 import { ImageSquareIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { useId, useState } from "react";
+import { layerizeUploadCopy } from "../../data/locales/layerize-upload";
+import type { MarketingLocale } from "../../lib/i18n";
 
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 type Props = {
+  locale?: MarketingLocale;
   disabled: boolean;
   error: string | null;
   fileName: string | null;
@@ -15,9 +18,11 @@ export function LayerizeUploadPanel({
   disabled,
   error,
   fileName,
+  locale = "en",
   onFileChange,
   previewUrl,
 }: Props) {
+  const copy = layerizeUploadCopy[locale];
   const inputId = useId();
   const [isDragging, setIsDragging] = useState(false);
 
@@ -31,11 +36,11 @@ export function LayerizeUploadPanel({
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 font-semibold text-sm">
           <ImageSquareIcon className="h-4 w-4 text-muted-foreground" />
-          Original image
+          {copy.original}
         </p>
         {fileName ? (
           <button
-            aria-label="Remove selected image"
+            aria-label={copy.remove}
             className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-black/5 hover:text-foreground"
             disabled={disabled}
             onClick={() => onFileChange(null)}
@@ -76,12 +81,12 @@ export function LayerizeUploadPanel({
         {previewUrl ? (
           <>
             <img
-              alt="Selected source for layer separation"
+              alt={copy.selectedAlt}
               className="absolute inset-0 h-full w-full object-contain p-4"
               src={previewUrl}
             />
             <span className="absolute right-3 bottom-3 rounded-full border border-white/10 bg-black/75 px-3 py-1.5 font-semibold text-white text-xs backdrop-blur-md">
-              Drop or click to replace
+              {copy.replace}
             </span>
           </>
         ) : (
@@ -89,9 +94,9 @@ export function LayerizeUploadPanel({
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-black/8 bg-[#f7f6f4] text-foreground transition group-hover:-translate-y-1 group-hover:bg-primary group-hover:text-primary-foreground">
               <UploadSimpleIcon className="h-6 w-6" />
             </span>
-            <span className="mt-5 block font-serif text-2xl">Drop an image here</span>
+            <span className="mt-5 block font-serif text-2xl">{copy.drop}</span>
             <span className="mt-2 block text-muted-foreground text-sm leading-6">
-              Or click to browse. PNG, JPG, and WebP up to 20 MB.
+              {copy.formats}
             </span>
           </span>
         )}
@@ -106,12 +111,10 @@ export function LayerizeUploadPanel({
       </label>
 
       <div className="flex min-h-5 items-center justify-between gap-4 text-xs">
-        <span className="truncate text-muted-foreground">
-          {fileName ?? "Your image stays local until you start the split."}
-        </span>
-        <span className="shrink-0 text-muted-foreground">Automatic layer count</span>
+        <span className="truncate text-muted-foreground">{fileName ?? copy.local}</span>
+        <span className="shrink-0 text-muted-foreground">{copy.automatic}</span>
       </div>
-      {error ? <p className="text-red-300 text-sm leading-6">{error}</p> : null}
+      {error ? <p className="text-destructive text-sm leading-6">{error}</p> : null}
     </div>
   );
 }

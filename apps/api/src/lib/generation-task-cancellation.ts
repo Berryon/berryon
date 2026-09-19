@@ -1,4 +1,4 @@
-import { RUNNING_TASK_CANCEL_AFTER_MS } from "@repo/shared";
+import { extractImageTaskPayload, RUNNING_TASK_CANCEL_AFTER_MS } from "@repo/shared";
 import { and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "../db";
 import { generationAttempts, generationTasks } from "../db/schema";
@@ -6,7 +6,6 @@ import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-o
 import { refundCredits } from "./credits-service";
 import { getRefundCreditRecordTypeForTaskType } from "./generation-task-pricing";
 import { toSummary } from "./generation-task-queue-metadata";
-import { getLayerizeBillingFromPayload } from "./layerize-billing";
 
 type GenerationTask = typeof generationTasks.$inferSelect;
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -18,9 +17,16 @@ function isWorkflowCancelableStatus(status: GenerationTask["status"]): boolean {
 }
 
 function refundTypeForTask(task: GenerationTask) {
-  return getLayerizeBillingFromPayload(task.requestPayload)
-    ? "decompose_refund"
-    : getRefundCreditRecordTypeForTaskType(task.type);
+  if (task.type === "image_generate") {
+    try {
+      if (extractImageTaskPayload(task.requestPayload).operation === "decompose") {
+        return "decompose_refund";
+      }
+    } catch {
+      // Malformed legacy payloads retain the task-type refund fallback.
+    }
+  }
+  return getRefundCreditRecordTypeForTaskType(task.type);
 }
 
 async function refundWorkflowReservation(tx: DbTransaction, task: GenerationTask) {

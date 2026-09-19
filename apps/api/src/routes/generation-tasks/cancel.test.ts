@@ -294,6 +294,78 @@ describe("generation-tasks cancel route", () => {
     ).toHaveLength(1);
   });
 
+  it("refunds exactly 40 credits when a queued Bria decomposition is cancelled", async () => {
+    const db = getDb();
+    currentSessionUserId = `generation-cancel-bria-${randomUUID()}`;
+    const account = await createTestUser({
+      id: currentSessionUserId,
+      credits: 960,
+      dailyGrantedAt: TODAY_LOCAL,
+    });
+    const project = await createTestProject(account.id);
+    const taskId = randomUUID();
+
+    await db.insert(generationTasks).values({
+      id: taskId,
+      projectId: project.id,
+      userId: account.id,
+      type: "image_generate",
+      status: "queued",
+      priority: 0,
+      requestPayload: {
+        operation: "decompose",
+        inputPreparation: "media-v1",
+        payload: {
+          projectId: project.id,
+          imageUrl: "https://img.berryon.art/projects/p/images/source.webp",
+          model: "bria-ad-delayer",
+          textMode: "font",
+        },
+      },
+      provider: "fal",
+      providerModel: "bria-ad-delayer",
+      creditsReserved: 40,
+      creditsFromPermanent: 40,
+      creditsReservationStatus: "reserved",
+      executionEngine: "cloudflare_workflow",
+      idempotencyKey: `cancel-bria:${taskId}`,
+      workflowInstanceId: taskId,
+      executionPhase: "dispatching",
+      stateVersion: 1,
+    });
+
+    const response = await createTestApp().request("/cancel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ taskIds: [taskId] }),
+    });
+
+    expect(response.status).toBe(200);
+    const [storedTask] = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.id, taskId));
+    expect(storedTask).toMatchObject({
+      status: "cancelled",
+      creditsReserved: 40,
+      creditsReservationStatus: "refunded",
+    });
+
+    const [storedUser] = await db.select().from(user).where(eq(user.id, account.id));
+    expect(storedUser.credits).toBe(1000);
+    const [refund] = await db
+      .select()
+      .from(creditRecords)
+      .where(eq(creditRecords.userId, account.id));
+    expect(refund).toMatchObject({
+      type: "decompose_refund",
+      amount: 40,
+      balanceBefore: 960,
+      balanceAfter: 1000,
+      metadata: expect.objectContaining({ taskId }),
+    });
+  });
+
   it("requests cancellation for a running Workflow without terminalizing or refunding", async () => {
     const db = getDb();
     currentSessionUserId = `generation-cancel-workflow-running-${randomUUID()}`;

@@ -301,7 +301,11 @@ describe("marketing-tools route", () => {
     const { app } = createTestApp();
     const ids: string[] = [];
     for (const userId of [owner.id, other.id]) {
-      for (const toolSlug of ["seedream-5-pro-layerize", "image-layer-separator"]) {
+      for (const toolSlug of [
+        "seedream-5-pro-layerize",
+        "image-layer-separator",
+        "bria-ad-delayer",
+      ]) {
         const { db, taskId } = await createSucceededMarketingImage(userId);
         await db
           .update(generationTasks)
@@ -310,7 +314,11 @@ describe("marketing-tools route", () => {
         if (userId === owner.id) ids.push(taskId);
       }
     }
-    for (const toolSlug of ["seedream-5-pro-layerize", "image-layer-separator"]) {
+    for (const toolSlug of [
+      "seedream-5-pro-layerize",
+      "image-layer-separator",
+      "bria-ad-delayer",
+    ]) {
       const response = await post(app, "/marketing-tools/history", { toolSlug });
       expect(response.status).toBe(200);
       const { data }: any = await response.json();
@@ -685,5 +693,38 @@ describe("marketing-tools route", () => {
     expect(sourceTask?.projectId).toBeNull();
     expect(sourceMedia?.projectId).toBeNull();
     expect(userProjects).toHaveLength(0);
+  });
+
+  it("returns a task-only canvas URL for an owned layer decomposition result", async () => {
+    const owner = await createSignedInUser();
+    const { app } = createTestApp();
+    const { db, taskId } = await createSucceededMarketingImage(owner.id);
+
+    expect((await post(app, "/marketing-tools/continue", { taskId })).status).toBe(404);
+
+    await db
+      .update(generationTasks)
+      .set({
+        requestPayload: {
+          operation: "decompose",
+          metadata: { marketingTool: { toolSlug: "image-layer-separator" } },
+          payload: {
+            imageUrl: "https://img.berryon.art/users/source.png",
+            model: "bria-ad-delayer",
+            textMode: "svg",
+          },
+        },
+      })
+      .where(eq(generationTasks.id, taskId));
+
+    const response = await post(app, "/marketing-tools/continue", { taskId });
+    expect(response.status).toBe(200);
+    const json: any = await response.json();
+    expect(json.success).toBe(true);
+    expect(json.data).toEqual({ canvasUrl: `/canvas/new?marketingTask=${taskId}` });
+
+    const other = await createTestUser();
+    currentSessionUserId = other.id;
+    expect((await post(app, "/marketing-tools/continue", { taskId })).status).toBe(404);
   });
 });

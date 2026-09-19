@@ -373,5 +373,5 @@ test("CanvasImportMediaSeeder logs placement failures through the settled runner
   );
   assert.doesNotMatch(source, /let cancelled = false/);
   assert.doesNotMatch(source, /\[editor, media, onSettled\]/);
-  assert.match(source, /\[editor, lifecycle, media\]/);
+  assert.match(source, /\[editor, lifecycle, media, ready\]/);
 });

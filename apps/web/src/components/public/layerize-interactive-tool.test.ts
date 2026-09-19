@@ -25,7 +25,7 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-function harness(signedIn = false) {
+function harness(signedIn = false, strictEffects = false) {
   const slots: Value[] = [];
   let cursor = 0;
   let dirty = false;
@@ -84,6 +84,10 @@ function harness(signedIn = false) {
       effects.push(() => {
         previous?.cleanup?.();
         slots[index].cleanup = callback();
+        if (strictEffects && !previous) {
+          slots[index].cleanup?.();
+          slots[index].cleanup = callback();
+        }
       });
     },
   };
@@ -110,7 +114,9 @@ function harness(signedIn = false) {
     Error,
     module,
     URL: { revokeObjectURL() {} },
+    URLSearchParams,
     window: {
+      location: { search: "" },
       localStorage: {
         getItem: (key: string) => storage.get(key) ?? null,
         setItem: (key: string, value: string) => storage.set(key, value),
@@ -150,6 +156,18 @@ function harness(signedIn = false) {
         };
       }
       if (name === "@/lib/marketing-tool-client") return clients;
+      if (name === "@/lib/layerize-draft")
+        return {
+          applyLayerizeDraft: (layers: Value) => layers,
+          clearLayerizeDraft: () => {},
+          readLayerizeDraft: () => null,
+          updateLayerizeDraft: (_taskId: string, _current: Value, patch: Value) => ({
+            version: 1,
+            taskId: "task-1",
+            layers: [patch],
+          }),
+          writeLayerizeDraft: () => {},
+        };
       if (name === "@/lib/poll-task")
         return {
           pollTask: (_get: Value, onTask: Value) => {
@@ -162,6 +180,49 @@ function harness(signedIn = false) {
         };
       if (name.endsWith("/components"))
         return { componentCopy: { en: { marketingToolRunner: { auth: {} } } } };
+      if (name.endsWith("/layerize-interactive"))
+        return {
+          layerizeInteractiveCopy: {
+            en: {
+              model: "Model",
+              seedream: "Seedream",
+              seedreamBilling: "Seedream billing",
+              bria: "Bria",
+              briaBilling: "Bria billing",
+              textMode: "Text mode",
+              font: "Font",
+              fontHint: "Font hint",
+              svg: "SVG",
+              svgHint: "SVG hint",
+              taskCreateFailed: "The task could not be created.",
+              taskFailed: "The layer separation did not finish.",
+              taskCancelled: "The task was cancelled.",
+              refreshFailed: "Could not refresh the task.",
+              startFailed: "We could not start the layer separation.",
+              cancelFailed: "The task could not be cancelled.",
+              canvasFailed: "Could not open the canvas.",
+              referenceReadFailed: "Read failed",
+              referenceTooLarge: "Too large",
+              referenceTypeUnsupported: "Unsupported",
+              checkingOffer: "Checking offer",
+              firstFree: "First free",
+              layersCharged: "Charged by layers",
+              paidDetail: "Paid {credits}",
+              split: "Split",
+              signIn: "Sign in",
+              uploading: "Uploading",
+              separating: "Separating",
+              retry: "Retry",
+              categoryTitle: "Category",
+              modelTitle: "Model",
+              categoryBody: "Category body",
+              modelBody: "{model} body",
+              eyebrowCategory: "Category eyebrow",
+              eyebrowModel: "Model eyebrow",
+              saveFailed: "Save failed",
+            },
+          },
+        };
       if (name.endsWith("/marketing-tool-reference-image"))
         return {
           readReferenceImageFile: (file: File) => ({
@@ -448,6 +509,15 @@ test("a missing restored task clears persistence and remains idle", async () => 
   await h.settle();
   assert.equal(h.storage.size, 0);
   assert.equal(h.find("LayerizeResultPanel").status, "idle");
+});
+
+test("Strict Mode effect replay still restores the persisted task", async () => {
+  const h = harness(false, true);
+  h.storage.set("berryon-marketing-tool:seedream-5-pro-layerize:last-task-id", "restored-task");
+  h.state.restored = async () => ({ id: "restored-task", status: "succeeded", results: [] });
+  h.state.signedIn = true;
+  await h.settle();
+  assert.equal(h.find("LayerizeResultPanel").status, "succeeded");
 });
 
 test("all marketing task entry points reject an empty task id at the shared client boundary", async () => {

@@ -4,6 +4,7 @@ import {
   type AspectRatio,
   aiModelSchema,
   aspectRatioSchema,
+  extractImageTaskPayload,
   getDefaultGptImage2Dimensions,
   getImageModelConfig,
   type ImageQuality,
@@ -91,9 +92,14 @@ const statusMarketingToolSchema = z.object({
   taskIds: z.array(z.guid()).min(1).max(20),
 });
 
-const continueMarketingToolSchema = z.object({
+const importMarketingToolMediaSchema = z.object({
   taskId: z.guid(),
   mediaId: z.guid(),
+});
+
+const continueMarketingToolSchema = z.object({
+  taskId: z.guid(),
+  mediaId: z.guid().optional(),
 });
 
 function getDefaultDimensions(aspectRatio: AspectRatio): { width: number; height: number } {
@@ -184,14 +190,12 @@ function getMarketingTaskMetadata(data: { toolSlug: string; promptSlug?: string 
 
 type MarketingToolDb = Pick<typeof db, "query">;
 
-async function findMarketingToolImportMedia({
+async function findSucceededMarketingToolTask({
   database,
-  mediaId,
   taskId,
   userId,
 }: {
   database: MarketingToolDb;
-  mediaId: string;
   taskId: string;
   userId: string;
 }) {
@@ -204,7 +208,27 @@ async function findMarketingToolImportMedia({
     ),
   });
 
-  if (!task || task.status !== "succeeded") {
+  return task?.status === "succeeded" ? task : null;
+}
+
+async function findMarketingToolImportMedia({
+  database,
+  mediaId,
+  taskId,
+  userId,
+}: {
+  database: MarketingToolDb;
+  mediaId: string;
+  taskId: string;
+  userId: string;
+}) {
+  const task = await findSucceededMarketingToolTask({
+    database,
+    taskId,
+    userId,
+  });
+
+  if (!task) {
     return null;
   }
 
@@ -225,6 +249,32 @@ async function findMarketingToolImportMedia({
   return { task, media };
 }
 
+async function findMarketingToolDecomposeTask({
+  database,
+  taskId,
+  userId,
+}: {
+  database: MarketingToolDb;
+  taskId: string;
+  userId: string;
+}) {
+  const task = await findSucceededMarketingToolTask({ database, taskId, userId });
+  if (!task?.results?.length) {
+    return null;
+  }
+
+  try {
+    const request = extractImageTaskPayload(task.requestPayload);
+    if (request.operation !== "decompose") {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  return task.results.every((result) => result.mediaType === "image") ? task : null;
+}
+
 function serializeImportMedia(media: typeof aiImages.$inferSelect) {
   return {
     id: media.id,
@@ -239,8 +289,11 @@ function serializeImportMedia(media: typeof aiImages.$inferSelect) {
   };
 }
 
-function getCanvasUrl(taskId: string, mediaId: string) {
-  return `/canvas/new?${new URLSearchParams({ importMedia: mediaId, marketingTask: taskId })}`;
+function getCanvasUrl(taskId: string, mediaId?: string) {
+  const params = mediaId
+    ? new URLSearchParams({ importMedia: mediaId, marketingTask: taskId })
+    : new URLSearchParams({ marketingTask: taskId });
+  return `/canvas/new?${params}`;
 }
 
 const marketingToolsRoute = new Hono()
@@ -453,11 +506,8 @@ const marketingToolsRoute = new Hono()
       return errors.badRequest(c, "Unsupported marketing tool");
     }
 
-    const historySlugs = ["image-layer-separator", "seedream-5-pro-layerize"].includes(
-      toolSlug ?? "",
-    )
-      ? ["image-layer-separator", "seedream-5-pro-layerize"]
-      : [toolSlug ?? ""];
+    const layerizeSlugs = ["image-layer-separator", "seedream-5-pro-layerize", "bria-ad-delayer"];
+    const historySlugs = layerizeSlugs.includes(toolSlug ?? "") ? layerizeSlugs : [toolSlug ?? ""];
 
     const taskIds = await db
       .select({
@@ -507,7 +557,7 @@ const marketingToolsRoute = new Hono()
       }),
     });
   })
-  .post("/import-media", zValidator("json", continueMarketingToolSchema), async (c) => {
+  .post("/import-media", zValidator("json", importMarketingToolMediaSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) {
       return errors.unauthorized(c);
@@ -534,6 +584,19 @@ const marketingToolsRoute = new Hono()
     }
 
     const { taskId, mediaId } = c.req.valid("json");
+
+    if (!mediaId) {
+      const task = await findMarketingToolDecomposeTask({
+        database: db,
+        userId: session.user.id,
+        taskId,
+      });
+      if (!task) {
+        return errors.notFound(c, "Marketing tool result not found");
+      }
+
+      return ok(c, { canvasUrl: getCanvasUrl(task.id) });
+    }
 
     const result = await findMarketingToolImportMedia({
       database: db,

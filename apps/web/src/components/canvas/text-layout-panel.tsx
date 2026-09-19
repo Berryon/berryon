@@ -248,6 +248,9 @@ export function TextLayoutPanel({ compact = false }: { compact?: boolean } = {})
         data-testid="text-layout-panel"
       >
         <legend className="mb-2 text-xs font-semibold">{t("textLayout.title")}</legend>
+        {texts.some((shape) => shape.meta.fontApproximation) && (
+          <p className="text-xs text-muted-foreground">{t("textLayout.fontApproximation")}</p>
+        )}
         {fontStatus !== "ready" && (
           <p role="status" className="text-xs text-muted-foreground">
             {t(fontStatus === "error" ? "textLayout.fontFailed" : "textLayout.fontLoading")}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { movePreviewLayer } from "./layerize-preview";
+import { getPreviewBounds, movePreviewLayer, movePreviewLayerGeometry } from "./layerize-preview";
 
 test("preview movement keeps normalized geometry and leaves dragged layers reachable", () => {
   const bounds = { x: 0.25, y: 0.2, w: 0.4, h: 0.3 };
@@ -10,4 +10,22 @@ test("preview movement keeps normalized geometry and leaves dragged layers reach
   assert.ok(Math.abs(moved.x + bounds.w - 0.05) < 1e-9);
   assert.ok(Math.abs(moved.y + bounds.h - 0.05) < 1e-9);
   assert.deepEqual(bounds, { x: 0.25, y: 0.2, w: 0.4, h: 0.3 });
+});
+
+test("prefers pixel layout bounds and preserves pixel geometry while moving", () => {
+  const layer = {
+    index: 2,
+    type: "subject" as const,
+    url: "layer.png",
+    hidden: false,
+    mediaId: "media",
+    zOrder: 2,
+    canvasSize: { width: 640, height: 800 },
+    layoutBounds: { x: -64, y: 80, width: 320, height: 400 },
+    bbox: { x: 0, y: 0, w: 1, h: 1 },
+  };
+  assert.deepEqual(getPreviewBounds(layer), { x: -0.1, y: 0.1, w: 0.5, h: 0.5 });
+  assert.deepEqual(movePreviewLayerGeometry(layer, 0.1, 0.1), {
+    layoutBounds: { x: 0, y: 160, width: 320, height: 400 },
+  });
 });

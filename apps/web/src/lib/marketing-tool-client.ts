@@ -1,6 +1,8 @@
 import {
   type AIModel,
   type AspectRatio,
+  type DecomposeModel,
+  type DecomposeTextMode,
   type GenerationTaskResult,
   getDefaultGptImage2Dimensions,
   getImageModelConfig,
@@ -198,10 +200,10 @@ export async function cancelMarketingToolTask(taskId: string) {
   return data.tasks.find((task) => task.id === taskId) ?? null;
 }
 
-export async function continueMarketingToolTask(taskId: string, mediaId: string) {
+export async function continueMarketingToolTask(taskId: string, mediaId?: string) {
   return unwrap(
     api.api["marketing-tools"].continue.$post({
-      json: { taskId, mediaId },
+      json: { taskId, ...(mediaId ? { mediaId } : {}) },
     }),
   );
 }
@@ -210,16 +212,36 @@ export async function getMarketingLayerizeOffer() {
   return unwrap(api.api["marketing-tools"].layerize.offer.$get());
 }
 
-export async function runMarketingLayerize(imageUrl: string) {
+export function buildMarketingLayerizeRequest(
+  imageUrl: string,
+  {
+    model = "seedream-5-pro",
+    textMode = "font",
+  }: { model?: DecomposeModel; textMode?: DecomposeTextMode } = {},
+) {
+  if (model === "bria-ad-delayer") {
+    return { imageUrl, model, textMode, toolSlug: "bria-ad-delayer" as const };
+  }
+  return {
+    imageUrl,
+    model,
+    mode: "fast" as const,
+    toolSlug: "image-layer-separator" as const,
+  };
+}
+
+export async function runMarketingLayerize(
+  imageUrl: string,
+  {
+    model = "seedream-5-pro",
+    textMode = "font",
+  }: { model?: DecomposeModel; textMode?: DecomposeTextMode } = {},
+) {
   return requireMarketingToolTask(
     await unwrap(
       api.api["marketing-tools"].layerize.$post(
         {
-          json: {
-            imageUrl,
-            mode: "fast",
-            toolSlug: "image-layer-separator",
-          },
+          json: buildMarketingLayerizeRequest(imageUrl, { model, textMode }),
         },
         { headers: await generationCommandHeaders() },
       ),
@@ -235,17 +257,27 @@ export function getMarketingLayerResults(task: { results?: GenerationTaskResult[
       return [
         {
           bbox: metadata.bbox,
+          canvasSize: metadata.canvasSize,
           description: metadata.description,
+          editable: metadata.editable,
           height: result.height,
+          hidden: metadata.hidden ?? false,
+          imageFit: metadata.imageFit,
+          imageStyle: metadata.imageStyle,
           index: metadata.layerIndex,
+          layoutBounds: metadata.layoutBounds,
+          mediaId: result.mediaId,
           name: metadata.name,
+          pairId: metadata.pairId,
+          textMode: metadata.textMode,
           type: metadata.layerType,
           url: result.url,
           width: result.width,
+          zOrder: metadata.zOrder ?? metadata.layerIndex,
         },
       ];
     })
-    .sort((left, right) => left.index - right.index);
+    .sort((left, right) => left.zOrder - right.zOrder || left.index - right.index);
 }
 
 type GeneratedMarketingToolTask = Awaited<ReturnType<typeof generateMarketingToolImage>>["task"];

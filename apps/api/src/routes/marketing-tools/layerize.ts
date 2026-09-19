@@ -1,7 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
-import { decomposeProcessingModeSchema } from "@repo/shared";
+import { marketingLayerizeRequestSchema } from "@repo/shared";
 import { Hono } from "hono";
-import { z } from "zod";
 import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
@@ -13,16 +12,9 @@ import "../../services/types";
 import { checkAIRateLimit } from "../ai-images/helpers";
 import { validateMarketingToolImageUrl } from "./upload";
 
-const layerizeMarketingToolSchema = z.object({
-  toolSlug: z.enum(["image-layer-separator", "seedream-5-pro-layerize"]),
-  imageUrl: z
-    .string()
-    .url("Image must be uploaded before layer separation")
-    .refine((value) => !value.trim().toLowerCase().startsWith("data:"), {
-      message: "Image must be uploaded before layer separation",
-    }),
-  mode: decomposeProcessingModeSchema.default("fast"),
-});
+function resolveLayerizeModel(toolSlug: string) {
+  return toolSlug === "bria-ad-delayer" ? "bria-ad-delayer" : "seedream-5-pro";
+}
 
 const layerizeMarketingToolRoute = new Hono()
   .get("/offer", async (c) => {
@@ -31,7 +23,7 @@ const layerizeMarketingToolRoute = new Hono()
 
     return ok(c, await getLayerizeBillingOfferStatus(session.user.id));
   })
-  .post("/", zValidator("json", layerizeMarketingToolSchema), async (c) => {
+  .post("/", zValidator("json", marketingLayerizeRequestSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
 
@@ -41,6 +33,17 @@ const layerizeMarketingToolRoute = new Hono()
     }
 
     const data = c.req.valid("json");
+    const expectedModel = resolveLayerizeModel(data.toolSlug);
+    const model = data.model ?? "seedream-5-pro";
+    if (model !== expectedModel) {
+      return errors.badRequest(c, "Layer separation model does not match the selected tool");
+    }
+    if (model === "seedream-5-pro" && data.textMode !== undefined) {
+      return errors.badRequest(c, "textMode is supported only by Bria AD Delayer");
+    }
+    if (model === "bria-ad-delayer" && data.mode !== undefined) {
+      return errors.badRequest(c, "mode is supported only by Seedream Layerize");
+    }
     const imageUrlError = await validateMarketingToolImageUrl({
       r2Service: c.var.r2Service,
       url: data.imageUrl,
@@ -66,7 +69,9 @@ const layerizeMarketingToolRoute = new Hono()
           },
           request: {
             imageUrl: data.imageUrl,
-            mode: data.mode,
+            model,
+            ...(data.mode === undefined ? {} : { mode: data.mode }),
+            ...(data.textMode === undefined ? {} : { textMode: data.textMode }),
           },
         },
         { idempotencyKey: c.req.header("idempotency-key") },

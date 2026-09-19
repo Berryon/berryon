@@ -6,7 +6,7 @@ export const koImageLayerSeparatorCopy = {
   h1Lead: "평면 이미지를 계속 고칠 수 있는 레이어로 나눕니다.",
   h1Accent: "평평한 이미지를 넣고, 편집 가능한 레이어를 받습니다.",
   lede: "완성된 이미지를 올려 배경, 피사체, 제품, 소품, 전경 디테일을 독립 레이어로 분리합니다. 실제 출력을 확인한 뒤 다운로드하거나 캔버스에서 이어서 편집하세요.",
-  primaryCta: "이미지 분리 · 첫 성공 분리는 무료",
+  primaryCta: "모델을 선택하고 이미지 분리",
   secondaryCta: "실제 레이어 출력 보기 ↓",
   outputAriaLabel: "레이어 분리 출력",
   outputs: [
@@ -16,7 +16,7 @@ export const koImageLayerSeparatorCopy = {
     ["04", "가져갈 수 있는 다운로드", "레이어 하나 또는 PNG 스택 전체를 ZIP으로 저장합니다."],
   ],
   stats: [
-    ["2–17", "자동 레이어 수", "현재 프로덕션 엔드포인트가 지원"],
+    ["2", "레이어 모델", "Seedream Layerize + Bria AD Delayer"],
     ["tested", "실제 테스트 레이어", "공개된 원본 이미지 기준"],
     ["PNG + ZIP", "가져갈 수 있는 출력", "레이어 하나 또는 전체 결과 다운로드"],
   ],
@@ -53,7 +53,7 @@ export const koImageLayerSeparatorCopy = {
   workflowEyebrow: "캔버스 워크플로",
   workflowTitle: "생성하고, 비교하고, 분리한 뒤 넘깁니다.",
   workflowBody:
-    "평평한 JPG에는 예전 Photoshop 스택이 없습니다. Seedream 5.0 Pro Layerize는 새 의미 스택을 추정합니다. Berryon은 프로덕션 모델을 실행하고, 돌아온 레이어를 무한 캔버스에 다시 올리며 PNG 또는 ZIP을 받을 수 있게 합니다. 대상 계정의 첫 성공 분리는 무료입니다. 재구성 배경을 증거로 쓰지 마세요. 즉몽(Jimeng)은 ByteDance의 소비자용 창작 앱입니다. 이 페이지는 Berryon 캔버스에서 실행하는 Seedream 5.0 Pro Layerize이며, 즉몽 국제판 공식 사이트가 아닙니다.",
+    "모델을 선택하고 이미지를 올려 반환된 레이어를 확인한 뒤 다운로드하거나 캔버스에서 편집하세요. 대상 계정의 첫 Seedream 분리 성공은 무료이며 Bria는 성공 1회당 40크레딧입니다. 재구성된 레이어는 원본 Photoshop 파일이 아닙니다.",
   workflowSteps: [
     [
       "스틸을 보드에 놓기",
@@ -86,12 +86,12 @@ export const koImageLayerSeparatorCopy = {
     { href: "/seedream-5-pro-layerize", label: "공개된 네 건의 테스트" },
     { href: "/seedance-2-0", label: "Seedance 2.0 모션 테스트" },
     { href: "/prompts", label: "제품 스틸 프롬프트" },
-    { href: "/pricing", label: "크레딧과 가격" },
+    { href: "/pricing?tab=subscription", label: "크레딧과 가격" },
   ],
-  modelEyebrow: "현재 프로덕션 모델",
-  modelTitle: "이 도구는 현재 Seedream 5.0 Pro Layerize로 동작합니다.",
+  modelEyebrow: "용도에 맞는 분리 모델",
+  modelTitle: "장면에는 Seedream, 광고에는 Bria.",
   modelBody:
-    "출력 품질, 레이어 수, 재구성 방식, 해상도는 제공자에 따라 달라질 수 있어 모델 이름을 공개합니다. 모델 페이지에는 API 경로, 네 건의 테스트, 관찰한 제한, 출처가 있습니다. Layerize는 ByteDance Seedream 5.0 Pro의 능력이며 Berryon이 만든 것이 아닙니다. Berryon은 실행하고, 검사하고, 작업을 이어가는 곳입니다.",
+    "Seedream 5.0 Pro Layerize는 피사체, 소품과 배경에 적합합니다. Bria AD Delayer는 광고의 텍스트와 간단한 도형에 집중합니다. 같은 도구에서 결과를 확인하고 각 모델의 예시와 제한을 살펴보세요.",
   modelCta: "Seedream Layerize 테스트 읽기 →",
   faqEyebrow: "레이어 분리 FAQ",
   faqTitle: "이미지 한 장을 여러 레이어로 나누기 전에",
@@ -117,7 +117,7 @@ export const koImageLayerSeparatorCopy = {
     {
       question: "레이어는 몇 장이 나오나요?",
       answer:
-        "개수는 자동이며 원본의 시각 구조를 따릅니다. fal은 호출당 2–17층을 문서화합니다. 공개한 네 예시는 5, 7, 8, 10층이었습니다.",
+        "레이어 수는 모델과 원본 구조에 따라 자동으로 결정됩니다. 공개한 Seedream 예시 네 개는 5, 7, 8, 10개 레이어를 반환했습니다. Bria는 광고 요소를 분리하며 인식된 텍스트와 도형도 반환할 수 있습니다.",
     },
     {
       question: "분리된 레이어를 다운로드할 수 있나요?",
@@ -127,7 +127,7 @@ export const koImageLayerSeparatorCopy = {
     {
       question: "첫 분리는 무료인가요?",
       answer:
-        "대상 계정의 첫 성공 분리는 무료입니다. 이후 유료 실행은 최대 32크레딧을 예약하고 생성된 레이어 수만큼 과금하며, 쓰지 않은 예약분은 반환됩니다. 캠페인 예산을 잡기 전에 이 페이지와 /pricing의 실시간 안내를 확인하세요.",
+        "대상 계정의 첫 Seedream 분리 성공은 무료입니다. 이후 최대 32크레딧을 예약하고 생성된 레이어 수만큼 과금하며 미사용분을 반환합니다. Bria는 성공 1회당 40크레딧이며 첫 무료 혜택이 없습니다.",
     },
     {
       question: "이 페이지에서 온라인으로 분리할 수 있나요?",
@@ -150,7 +150,7 @@ export const koImageLayerSeparatorCopy = {
         "모델이 작업 캔버스를 정규화하고 투명 오브젝트를 유효 범위로 자를 수 있습니다. 작은 대상은 원본 전체보다 픽셀이 적어도 됩니다. 최종 납품에 해상도가 필요하면 중요한 출력을 업스케일하세요.",
     },
   ],
-  closeEyebrow: "대상 계정의 첫 성공 분리는 무료",
+  closeEyebrow: "두 모델, 하나의 레이어 작업 흐름",
   closeTitle: "이미지에 작업할 부품을 돌려주세요.",
   closeBody:
     "이미지 한 장을 올리고, 돌아온 레이어를 검토하고, 다음 편집을 쉽게 만드는 자산만 남기세요.",

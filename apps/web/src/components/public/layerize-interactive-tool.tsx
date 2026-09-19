@@ -1,10 +1,28 @@
 import { CheckCircle, Question, Sparkle, SpinnerGap } from "@phosphor-icons/react";
+import type { DecomposeModel, DecomposeTextMode } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { isTaskCancellable, useTaskCancellable } from "@/hooks/use-task-cancellable";
 import { ApiError } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import {
+  applyLayerizeDraft,
+  clearLayerizeDraft,
+  type LayerizeDraft,
+  type LayerizeDraftLayer,
+  readLayerizeDraft,
+  updateLayerizeDraft,
+  writeLayerizeDraft,
+} from "@/lib/layerize-draft";
+import {
   cancelMarketingToolTask,
+  continueMarketingToolTask,
   getMarketingLayerizeOffer,
   getMarketingLayerResults,
   getMarketingToolTask,
@@ -23,30 +41,36 @@ import {
 } from "../../../marketing/components/marketing/marketing-tool-reference-image";
 import { useMarketingToolAnalytics } from "../../../marketing/components/marketing/useMarketingToolAnalytics";
 import { componentCopy } from "../../../marketing/data/locales/components";
+import { layerizeInteractiveCopy } from "../../../marketing/data/locales/layerize-interactive";
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
 import type { MarketingToolTaskSummary } from "../../../marketing/lib/marketing-tools-api";
 
 // Keep the existing browser key so previously opened tasks still resume.
-const LAST_TASK_KEY = "berryon-marketing-tool:seedream-5-pro-layerize:last-task-id";
+const LAST_TASK_KEYS: Record<DecomposeModel, string> = {
+  "seedream-5-pro": "berryon-marketing-tool:seedream-5-pro-layerize:last-task-id",
+  "bria-ad-delayer": "berryon-marketing-tool:bria-ad-delayer:last-task-id",
+};
 const DEFAULT_CREDIT_CAP = 32;
-const referenceErrors = {
-  referenceReadFailed: "We could not read that image. Please try another file.",
-  referenceTooLarge: "Please use an image smaller than 20 MB.",
-  referenceTypeUnsupported: "Please use a PNG, JPG, or WebP image.",
-} as const;
+function initialModel(): DecomposeModel {
+  if (typeof window !== "undefined") {
+    const value = new URLSearchParams(window.location.search).get("model");
+    if (value === "bria-ad-delayer") return value;
+  }
+  return "seedream-5-pro";
+}
 
-function readLastTask() {
+function readLastTask(model: DecomposeModel) {
   try {
-    return window.localStorage.getItem(LAST_TASK_KEY);
+    return window.localStorage.getItem(LAST_TASK_KEYS[model]);
   } catch {
     return null;
   }
 }
 
-function writeLastTask(taskId: string | null) {
+function writeLastTask(model: DecomposeModel, taskId: string | null) {
   try {
-    if (taskId) window.localStorage.setItem(LAST_TASK_KEY, taskId);
-    else window.localStorage.removeItem(LAST_TASK_KEY);
+    if (taskId) window.localStorage.setItem(LAST_TASK_KEYS[model], taskId);
+    else window.localStorage.removeItem(LAST_TASK_KEYS[model]);
   } catch {
     // Task persistence is optional.
   }
@@ -73,6 +97,11 @@ export function LayerizeInteractiveTool({
   const mountedRef = useRef(true);
   const operationRef = useRef(0);
   const restoredTaskRef = useRef<string | null>(null);
+  const [model, setModel] = useState<DecomposeModel>(initialModel());
+  const [textMode, setTextMode] = useState<DecomposeTextMode>("font");
+  const [draft, setDraft] = useState<LayerizeDraft | null>(null);
+  const [draftPersisted, setDraftPersisted] = useState(true);
+  const [isContinuing, setIsContinuing] = useState(false);
   const [referenceImage, setReferenceImage] = useState<ReferenceImageState | null>(null);
   const [referenceImageError, setReferenceImageError] = useState<string | null>(null);
   const [task, setTask] = useState<MarketingToolTaskSummary | null>(null);
@@ -88,12 +117,19 @@ export function LayerizeInteractiveTool({
   const runningCancelEligible = useTaskCancellable(cancellableTask);
   const canCancel = task?.status === "queued" || runningCancelEligible;
   const busy = status === "submitting" || active;
-  const layers = getMarketingLayerResults(task);
+  const activeTaskId = task?.id;
+  const sourceLayers = getMarketingLayerResults(task);
+  const activeDraft = draft?.taskId === task?.id ? draft : null;
+  const layers = applyLayerizeDraft(sourceLayers, activeDraft);
+  const toolCopy = layerizeInteractiveCopy[locale];
+  const creditCap = model === "bria-ad-delayer" ? 40 : (offer?.userChargeCap ?? DEFAULT_CREDIT_CAP);
   const { trackMarketingToolEvent, trackResultReady } = useMarketingToolAnalytics({
+    creditsEstimate: creditCap,
     isSignedIn,
     locale,
+    modelId: model,
     selectedPrompt: undefined,
-    toolSlug: "image-layer-separator",
+    toolSlug: model === "bria-ad-delayer" ? "bria-ad-delayer" : "image-layer-separator",
   });
 
   const cancelAuth = useCallback(() => {
@@ -120,32 +156,40 @@ export function LayerizeInteractiveTool({
     }
   }, [isSignedIn]);
 
-  const applyTask = useCallback((nextTask: MarketingToolTaskSummary) => {
-    if (!nextTask.id?.trim()) {
-      submittingRef.current = false;
-      setTask(null);
-      setStatus("failed");
-      setError("The task could not be created.");
-      return false;
-    }
-    setTask(nextTask);
-    const nextStatus = taskStatus(nextTask);
-    submittingRef.current = nextStatus === "polling";
-    setStatus(nextStatus);
-    let failureMessage: string | null = null;
-    if (nextStatus === "failed") {
-      failureMessage = nextTask.errorMessage || "The layer separation did not finish.";
-      if (nextTask.status === "cancelled" && !nextTask.errorMessage) {
-        failureMessage = "The task was cancelled.";
+  const applyTask = useCallback(
+    (nextTask: MarketingToolTaskSummary) => {
+      if (!nextTask.id?.trim()) {
+        submittingRef.current = false;
+        setTask(null);
+        setStatus("failed");
+        setError(toolCopy.taskCreateFailed);
+        return false;
       }
-    }
-    setError(failureMessage);
-    return true;
-  }, []);
+      setTask(nextTask);
+      const nextStatus = taskStatus(nextTask);
+      submittingRef.current = nextStatus === "polling";
+      setStatus(nextStatus);
+      let failureMessage: string | null = null;
+      if (nextStatus === "failed") {
+        failureMessage = nextTask.errorMessage || toolCopy.taskFailed;
+        if (nextTask.status === "cancelled" && !nextTask.errorMessage) {
+          failureMessage = toolCopy.taskCancelled;
+        }
+      }
+      setError(failureMessage);
+      return true;
+    },
+    [toolCopy],
+  );
 
   useEffect(() => {
     void refreshOffer();
   }, [refreshOffer]);
+
+  useEffect(() => {
+    setDraft(activeTaskId ? readLayerizeDraft(activeTaskId) : null);
+    setDraftPersisted(true);
+  }, [activeTaskId]);
 
   useEffect(() => {
     if (
@@ -156,7 +200,7 @@ export function LayerizeInteractiveTool({
       submittingRef.current
     )
       return;
-    const savedTaskId = readLastTask();
+    const savedTaskId = readLastTask(model);
     if (!savedTaskId || restoredTaskRef.current === savedTaskId) return;
     restoredTaskRef.current = savedTaskId;
     const operation = operationRef.current;
@@ -165,7 +209,7 @@ export function LayerizeInteractiveTool({
       .then((restoredTask) => {
         if (cancelled || operation !== operationRef.current) return;
         if (!restoredTask) {
-          writeLastTask(null);
+          writeLastTask(model, null);
           restoredTaskRef.current = null;
           submittingRef.current = false;
           setTask(null);
@@ -180,8 +224,9 @@ export function LayerizeInteractiveTool({
       });
     return () => {
       cancelled = true;
+      if (restoredTaskRef.current === savedTaskId) restoredTaskRef.current = null;
     };
-  }, [applyTask, isSignedIn, status, task]);
+  }, [applyTask, isSignedIn, model, status, task]);
 
   useEffect(() => {
     if (!task?.id?.trim() || (task.status !== "queued" && task.status !== "running")) return;
@@ -194,11 +239,11 @@ export function LayerizeInteractiveTool({
         if (nextTask.status === "succeeded") void refreshOffer();
       },
       (pollError) => {
-        setError(pollError instanceof Error ? pollError.message : "Could not refresh the task.");
+        setError(pollError instanceof Error ? pollError.message : toolCopy.refreshFailed);
       },
       2500,
     );
-  }, [applyTask, refreshOffer, task, trackResultReady]);
+  }, [applyTask, refreshOffer, task, toolCopy.refreshFailed, trackResultReady]);
 
   useEffect(
     () => () => {
@@ -219,14 +264,16 @@ export function LayerizeInteractiveTool({
     const result = readReferenceImageFile(file);
     if (result.error) {
       setReferenceImage(null);
-      setReferenceImageError(referenceErrors[result.error]);
+      setReferenceImageError(toolCopy[result.error]);
       return;
     }
-    writeLastTask(null);
+    writeLastTask(model, null);
     restoredTaskRef.current = null;
     setReferenceImage(result);
     setReferenceImageError(null);
     setTask(null);
+    setDraft(null);
+    setDraftPersisted(true);
     setStatus("idle");
     setError(null);
   };
@@ -261,10 +308,10 @@ export function LayerizeInteractiveTool({
       try {
         const imageUrl = await uploadMarketingToolImage(file);
         if (!mountedRef.current || operation !== operationRef.current) return;
-        const data = await runMarketingLayerize(imageUrl);
+        const data = await runMarketingLayerize(imageUrl, { model, textMode });
         if (!mountedRef.current || operation !== operationRef.current) return;
         if (!applyTask(data.task)) return;
-        writeLastTask(data.task.id);
+        writeLastTask(model, data.task.id);
         trackMarketingToolEvent("marketing_tool_generate_accepted", {
           resultCount: data.task.results?.length ?? 0,
           source: "layerize_tool",
@@ -284,19 +331,18 @@ export function LayerizeInteractiveTool({
           errorCode: submitError instanceof ApiError ? submitError.code : null,
           source: "layerize_tool",
         });
-        setError(
-          submitError instanceof Error
-            ? submitError.message
-            : "We could not start the layer separation.",
-        );
+        setError(submitError instanceof Error ? submitError.message : toolCopy.startFailed);
       }
     },
     [
       active,
       applyTask,
       isSignedIn,
+      model,
       refreshOffer,
       requestAuth,
+      textMode,
+      toolCopy.startFailed,
       trackMarketingToolEvent,
       trackResultReady,
     ],
@@ -317,23 +363,21 @@ export function LayerizeInteractiveTool({
     try {
       const cancelledTask = await cancelMarketingToolTask(taskId);
       if (!mountedRef.current) return;
-      if (!cancelledTask) throw new Error("The task could not be cancelled.");
+      if (!cancelledTask) throw new Error(toolCopy.cancelFailed);
       applyTask(cancelledTask);
       if (cancelledTask.status === "cancelled") {
-        writeLastTask(null);
+        writeLastTask(model, null);
         restoredTaskRef.current = null;
         void refreshOffer();
       }
     } catch (cancelError) {
       if (!mountedRef.current) return;
-      setError(
-        cancelError instanceof Error ? cancelError.message : "The task could not be cancelled.",
-      );
+      setError(cancelError instanceof Error ? cancelError.message : toolCopy.cancelFailed);
     } finally {
       cancellingRef.current = false;
       if (mountedRef.current) setCancelling(false);
     }
-  }, [applyTask, cancellableTask, refreshOffer, task?.id]);
+  }, [applyTask, cancellableTask, model, refreshOffer, task?.id, toolCopy.cancelFailed]);
 
   useEffect(() => {
     const intent = pendingRef.current;
@@ -351,29 +395,90 @@ export function LayerizeInteractiveTool({
     }
   };
 
-  const creditCap = offer?.userChargeCap ?? DEFAULT_CREDIT_CAP;
+  const changeModel = (nextModel: DecomposeModel) => {
+    if (nextModel === model || busy) return;
+    trackMarketingToolEvent("marketing_tool_model_select", {
+      creditsEstimate:
+        nextModel === "bria-ad-delayer" ? 40 : (offer?.userChargeCap ?? DEFAULT_CREDIT_CAP),
+      modelId: nextModel,
+      source: "layerize_tool",
+    });
+    operationRef.current += 1;
+    submittingRef.current = false;
+    restoredTaskRef.current = null;
+    setModel(nextModel);
+    setTask(null);
+    setStatus("idle");
+    setError(null);
+    setIsContinuing(false);
+    const url = new URL(window.location.href);
+    url.searchParams.set("model", nextModel);
+    window.history.replaceState(window.history.state, "", url);
+  };
+
+  const changeLayer = (patch: LayerizeDraftLayer) => {
+    if (!task) return;
+    const current = draft?.taskId === task.id ? draft : readLayerizeDraft(task.id);
+    const nextDraft = updateLayerizeDraft(task.id, current, patch);
+    setDraft(nextDraft);
+    const persisted = writeLayerizeDraft(nextDraft);
+    setDraftPersisted(persisted);
+    if (!persisted) setError(toolCopy.saveFailed);
+  };
+
+  const resetEdits = () => {
+    if (!task) return;
+    if (!clearLayerizeDraft(task.id)) {
+      setDraftPersisted(false);
+      setError(toolCopy.saveFailed);
+      return;
+    }
+    setDraft(null);
+    setDraftPersisted(true);
+  };
+
+  const continueInCanvas = async () => {
+    if (!task || isContinuing) return;
+    if (activeDraft?.layers.length && !draftPersisted) {
+      setError(toolCopy.saveFailed);
+      return;
+    }
+    setIsContinuing(true);
+    setError(null);
+    try {
+      trackMarketingToolEvent("marketing_tool_continue", { source: "layerize_tool" });
+      const data = await continueMarketingToolTask(task.id);
+      window.location.assign(data.canvasUrl);
+    } catch (continueError) {
+      setError(continueError instanceof Error ? continueError.message : toolCopy.canvasFailed);
+      setIsContinuing(false);
+    }
+  };
+
   let OfferIcon = Question;
-  let offerTitle = "First successful split free for eligible accounts";
-  if (isSignedIn && !offer) offerTitle = "Checking your Layerize offer…";
-  if (offer?.complimentaryAvailable) {
+  let offerTitle: string = toolCopy.seedreamBilling;
+  if (model === "bria-ad-delayer") offerTitle = toolCopy.briaBilling;
+  else if (isSignedIn && !offer) offerTitle = toolCopy.checkingOffer;
+  else if (offer?.complimentaryAvailable) {
     OfferIcon = CheckCircle;
-    offerTitle = "Your first successful split is free";
+    offerTitle = toolCopy.firstFree;
   } else if (offer) {
-    offerTitle = "Charged by the layers created";
+    offerTitle = toolCopy.layersCharged;
   }
 
-  let submitLabel = isSignedIn ? "Split into layers" : "Sign in to split";
-  if (status === "submitting") submitLabel = "Uploading image…";
-  else if (active) submitLabel = "Separating layers…";
-  else if (status === "failed") submitLabel = "Try again";
+  let submitLabel: string = isSignedIn ? toolCopy.split : toolCopy.signIn;
+  if (status === "submitting") submitLabel = toolCopy.uploading;
+  else if (active) submitLabel = toolCopy.separating;
+  else if (status === "failed") submitLabel = toolCopy.retry;
 
   const categoryPage = presentation === "category";
-  const sectionTitle = categoryPage
-    ? "Drop one image. Get editable layers."
-    : "Drop one image. Get the layers.";
+  const sectionTitle = categoryPage ? toolCopy.categoryTitle : toolCopy.modelTitle;
   const sectionBody = categoryPage
-    ? "Run the production layer-separation workflow without leaving this page. Sign-in is required when you start the split so uploads, first-run offers, and credits are protected."
-    : "Run the production Seedream 5 Pro Layerize model without leaving this page. Sign-in is required when you start the split so uploads, first-run offers, and credits are protected.";
+    ? toolCopy.categoryBody
+    : toolCopy.modelBody.replace(
+        "{model}",
+        model === "bria-ad-delayer" ? toolCopy.bria : toolCopy.seedream,
+      );
 
   return (
     <section
@@ -385,7 +490,7 @@ export function LayerizeInteractiveTool({
         <div className="mb-8 grid gap-5 lg:grid-cols-[0.78fr_1.22fr] lg:items-end">
           <div>
             <p className="text-[13px] text-muted-foreground">
-              {categoryPage ? "TRY THE IMAGE LAYER SEPARATOR" : "TRY THE REAL MODEL"}
+              {categoryPage ? toolCopy.eyebrowCategory : toolCopy.eyebrowModel}
             </p>
             <h2 className="mt-4 font-serif text-4xl leading-tight tracking-[-0.03em] md:text-5xl">
               {sectionTitle}
@@ -400,10 +505,50 @@ export function LayerizeInteractiveTool({
       <div className="overflow-hidden rounded-[1.75rem] border border-border bg-card">
         <div className="grid gap-4 p-4 lg:grid-cols-[minmax(240px,0.65fr)_minmax(0,1.65fr)] lg:p-5">
           <div className="rounded-2xl border border-border bg-muted p-4 sm:p-5">
+            <div className="mb-4 grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-1.5 text-xs">
+                <span className="font-medium">{toolCopy.model}</span>
+                <Select
+                  disabled={busy}
+                  onValueChange={(value) => changeModel(value as DecomposeModel)}
+                  value={model}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="seedream-5-pro">{toolCopy.seedream}</SelectItem>
+                    <SelectItem value="bria-ad-delayer">{toolCopy.bria}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {model === "bria-ad-delayer" ? (
+                <div className="grid gap-1.5 text-xs">
+                  <span className="font-medium">{toolCopy.textMode}</span>
+                  <Select
+                    disabled={busy}
+                    onValueChange={(value) => setTextMode(value as DecomposeTextMode)}
+                    value={textMode}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="font">{toolCopy.font}</SelectItem>
+                      <SelectItem value="svg">{toolCopy.svg}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <span className="text-muted-foreground">
+                    {textMode === "font" ? toolCopy.fontHint : toolCopy.svgHint}
+                  </span>
+                </div>
+              ) : null}
+            </div>
             <LayerizeUploadPanel
               disabled={busy}
               error={referenceImageError}
               fileName={referenceImage?.fileName ?? null}
+              locale={locale}
               onFileChange={selectFile}
               previewUrl={referenceImage?.previewUrl ?? null}
             />
@@ -412,10 +557,11 @@ export function LayerizeInteractiveTool({
                 <OfferIcon className="mt-0.5 h-5 w-5 shrink-0" />
                 <div>
                   <p className="font-semibold text-sm">{offerTitle}</p>
-                  <p className="mt-1 text-muted-foreground text-xs leading-5">
-                    Paid runs reserve up to {creditCap} credits. You are charged only for the layers
-                    created; the rest is returned automatically.
-                  </p>
+                  {model === "seedream-5-pro" ? (
+                    <p className="mt-1 text-muted-foreground text-xs leading-5">
+                      {toolCopy.paidDetail.replace("{credits}", String(creditCap))}
+                    </p>
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -439,8 +585,17 @@ export function LayerizeInteractiveTool({
             cancelling={cancelling}
             cancellationRequested={Boolean(task?.cancellationRequestedAt)}
             error={error}
+            hasEdits={Boolean(activeDraft?.layers.length)}
+            isContinuing={isContinuing}
             layers={layers}
+            modelLabel={model === "bria-ad-delayer" ? toolCopy.bria : toolCopy.seedream}
             onCancel={cancelTask}
+            onContinue={() => void continueInCanvas()}
+            onDownload={() =>
+              trackMarketingToolEvent("marketing_tool_download", { source: "layerize_tool" })
+            }
+            onLayerChange={changeLayer}
+            onReset={resetEdits}
             status={status}
             taskId={active ? task.id : null}
           />
@@ -451,7 +606,7 @@ export function LayerizeInteractiveTool({
         locale={locale}
         selectedTaskId={task?.id}
         selectedTaskStatus={task?.status}
-        toolSlug="image-layer-separator"
+        toolSlug={model === "bria-ad-delayer" ? "bria-ad-delayer" : "image-layer-separator"}
       />
       <MarketingAuthModal
         copy={componentCopy[locale].marketingToolRunner.auth}

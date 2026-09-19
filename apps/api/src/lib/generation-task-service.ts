@@ -210,7 +210,7 @@ async function submitGenerationTaskInternal(
     assertSubmissionMediaModerated({
       userId: input.userId,
       taskType: input.type,
-      requestPayload: input.request,
+      requestPayload: buildRequestPayload(input),
     }),
   ]);
   if (input.type === "video_generate") assertVideoGenerationParameters(input.request);
@@ -246,6 +246,14 @@ async function submitGenerationTaskInternal(
       assertIdempotentReplayMatches(existing, replayIdentity);
       return toSubmissionResponseAndDispatch(existing, true);
     }
+  }
+
+  if (providerModel === "bria-ad-delayer" && desiredExecutionEngine !== "cloudflare_workflow") {
+    throw new GenerationTaskSubmissionError(
+      "Bria AD Delayer requires the Workflow generation runtime",
+      503,
+      "MODEL_PROVIDER_UNAVAILABLE",
+    );
   }
 
   try {
@@ -361,7 +369,7 @@ async function submitGenerationTaskInternal(
       }
 
       const layerizeBilling =
-        input.type === "image_decompose"
+        input.type === "image_decompose" && providerModel === "seedream-5-pro"
           ? await resolveLayerizeBillingForSubmissionTx(tx, input.userId)
           : null;
       const creditsToReserve = layerizeBilling?.complimentary ? 0 : standardCreditsToReserve;
