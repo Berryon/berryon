@@ -4322,5 +4322,53 @@
     "contentType": "image/webp",
     "width": 1200,
     "height": 672
+  },
+  "/image-to-prompt/fashion-remix.webp": {
+    "url": "https://img.berryon.art/marketing/seo/1a4ad7497e5cc9f5/image-to-prompt/fashion-remix.webp",
+    "sha256": "1a4ad7497e5cc9f53cb79f1c69d05d45ce9e1419e7f449a79bca55a2b7b20275",
+    "bytes": 55026,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 1125
+  },
+  "/image-to-prompt/fashion-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f74771983bb54b8e/image-to-prompt/fashion-source.webp",
+    "sha256": "f74771983bb54b8ebfd9eb9459060db52250deb843383bec6f39fa74cf963f3b",
+    "bytes": 54146,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 1125
+  },
+  "/image-to-prompt/poster-remix.webp": {
+    "url": "https://img.berryon.art/marketing/seo/61d409caec764362/image-to-prompt/poster-remix.webp",
+    "sha256": "61d409caec764362cc01d3ba959dea50bc54b3ecb36b3392f30050d327a5e7f2",
+    "bytes": 120842,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 1125
+  },
+  "/image-to-prompt/poster-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/59c06cce77207849/image-to-prompt/poster-source.webp",
+    "sha256": "59c06cce77207849338d79ad22a71762c0029d7b3febc8e609a2ea2dc593b2fd",
+    "bytes": 157546,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 1125
+  },
+  "/image-to-prompt/product-remix.webp": {
+    "url": "https://img.berryon.art/marketing/seo/8071dfdb11fc1f57/image-to-prompt/product-remix.webp",
+    "sha256": "8071dfdb11fc1f57a35c83c8bf6317cf4e7b366f0c76469cd730bfe416ce753b",
+    "bytes": 82242,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/image-to-prompt/product-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/8f29ec96d44871a8/image-to-prompt/product-source.webp",
+    "sha256": "8f29ec96d44871a81f6446cae94e73a55318d58a1ba20c933eb1746ba4e02a7d",
+    "bytes": 82796,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
   }
 }

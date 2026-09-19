@@ -26,6 +26,11 @@ export const publicRouteEntries = [
     path: "ai-thumbnail-generator",
     module: "pages/public/ai-thumbnail-generator.tsx",
   },
+  {
+    id: "image-to-prompt",
+    path: "image-to-prompt",
+    module: "pages/public/image-to-prompt.tsx",
+  },
   ...newModelPageSlugs.map((slug) => ({
     id: slug,
     path: slug,

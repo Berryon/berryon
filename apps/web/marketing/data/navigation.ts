@@ -78,6 +78,7 @@ export const mainNavigation = [
         title: "AI generators",
         links: [
           { label: "Sketch to Image", href: "/sketch-to-image" },
+          { label: "Image to Prompt", href: "/image-to-prompt" },
           { label: "Logo Generator", href: "/ai-logo-generator" },
           { label: "Character Sheet Generator", href: "/ai-character-sheet-generator" },
           { label: "Photo Styles", href: "/styles" },
@@ -135,6 +136,7 @@ export const footerNavigation = [
       { label: "Watermark Remover", href: "/ai-watermark-remover" },
       { label: "Image Upscaler", href: "/ai-image-upscaler" },
       { label: "Sketch to Image", href: "/sketch-to-image" },
+      { label: "Image to Prompt", href: "/image-to-prompt" },
       { label: "Logo Generator", href: "/ai-logo-generator" },
       { label: "Character Sheet Generator", href: "/ai-character-sheet-generator" },
       { label: "Photo Styles", href: "/styles" },
@@ -203,6 +205,7 @@ const zhMainNavigation = [
         title: "AI 生成器",
         links: [
           { label: "草图生成图片", href: "/sketch-to-image" },
+          { label: "图片转提示词", href: "/image-to-prompt" },
           { label: "Logo 生成器", href: "/ai-logo-generator" },
           { label: "角色设定表生成器", href: "/ai-character-sheet-generator" },
           { label: "照片风格集合", href: "/styles" },
@@ -260,6 +263,7 @@ const zhFooterNavigation = [
       { label: "水印移除器", href: "/ai-watermark-remover" },
       { label: "图片放大器", href: "/ai-image-upscaler" },
       { label: "草图生成图片", href: "/sketch-to-image" },
+      { label: "图片转提示词", href: "/image-to-prompt" },
       { label: "Logo 生成器", href: "/ai-logo-generator" },
       { label: "角色设定表生成器", href: "/ai-character-sheet-generator" },
       { label: "照片风格集合", href: "/styles" },
@@ -329,6 +333,7 @@ const jaMainNavigation = [
         links: [
           { label: "ロゴ生成", href: "/ai-logo-generator" },
           { label: "スケッチから画像生成", href: "/sketch-to-image" },
+          { label: "画像からプロンプト", href: "/image-to-prompt" },
           { label: "キャラクター設定表生成", href: "/ai-character-sheet-generator" },
           { label: "写真スタイル集", href: "/styles" },
           { label: "写真をカートゥーン化", href: "/photo-to-cartoon" },
@@ -386,6 +391,7 @@ const jaFooterNavigation = [
       { label: "画像アップスケーラー", href: "/ai-image-upscaler" },
       { label: "ロゴ生成", href: "/ai-logo-generator" },
       { label: "スケッチから画像生成", href: "/sketch-to-image" },
+      { label: "画像からプロンプト", href: "/image-to-prompt" },
       { label: "キャラクター設定表生成", href: "/ai-character-sheet-generator" },
       { label: "写真スタイル集", href: "/styles" },
       { label: "写真をカートゥーン化", href: "/photo-to-cartoon" },
@@ -453,6 +459,7 @@ const koMainNavigation = [
         title: "AI 생성기",
         links: [
           { label: "스케치 이미지 생성", href: "/sketch-to-image" },
+          { label: "이미지 프롬프트 변환", href: "/image-to-prompt" },
           { label: "로고 생성기", href: "/ai-logo-generator" },
           { label: "캐릭터 시트 생성기", href: "/ai-character-sheet-generator" },
           { label: "사진 스타일 모음", href: "/styles" },
@@ -510,6 +517,7 @@ const koFooterNavigation = [
       { label: "워터마크 제거기", href: "/ai-watermark-remover" },
       { label: "이미지 업스케일러", href: "/ai-image-upscaler" },
       { label: "스케치 이미지 생성", href: "/sketch-to-image" },
+      { label: "이미지 프롬프트 변환", href: "/image-to-prompt" },
       { label: "로고 생성기", href: "/ai-logo-generator" },
       { label: "캐릭터 시트 생성기", href: "/ai-character-sheet-generator" },
       { label: "사진 스타일 모음", href: "/styles" },

@@ -481,3 +481,23 @@ export const marketingToolUploadSchema = presignUploadSchema.omit({
 export const marketingToolUploadConfirmSchema = marketingToolUploadSchema.extend({
   key: z.string().min(1).max(512),
 });
+
+export const imageToPromptRequestSchema = z.object({
+  imageUrl: z.string().url("Image must be uploaded before analysis"),
+});
+
+export const imageToPromptAnalysisSchema = z.object({
+  observed: z.object({
+    subject: z.string().trim().min(1),
+    environment: z.string().trim().min(1),
+    composition: z.string().trim().min(1),
+    lighting: z.string().trim().min(1),
+    palette: z.string().trim().min(1),
+  }),
+  inferred: z.object({
+    mood: z.string().trim().min(1),
+    style: z.string().trim().min(1),
+    technical: z.string().trim().min(1),
+  }),
+  prompt: z.string().trim().min(1),
+});

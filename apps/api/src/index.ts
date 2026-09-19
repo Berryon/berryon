@@ -139,6 +139,7 @@ const marketingGenerationClearanceRoutes = [
   "/api/marketing-tools/layerize",
   "/api/marketing-tools/remove-background",
   "/api/marketing-tools/upscale",
+  "/api/marketing-tools/image-to-prompt",
 ] as const;
 
 for (const path of marketingGenerationClearanceRoutes) {

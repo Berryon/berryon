@@ -34,6 +34,7 @@ import {
   normalizeMarketingGenerationData,
   type ResolvedMarketingGenerationData,
 } from "./generation-prompts";
+import imageToPromptRoute from "./image-to-prompt";
 import layerizeMarketingToolRoute from "./layerize";
 import {
   isImageGenerationMarketingTool,
@@ -246,6 +247,7 @@ const marketingToolsRoute = new Hono()
   .route("/video", marketingVideoRoute)
   .route("/upload", marketingToolUploadRoute)
   .route("/layerize", layerizeMarketingToolRoute)
+  .route("/image-to-prompt", imageToPromptRoute)
   .post("/generate", zValidator("json", generateMarketingToolSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) {

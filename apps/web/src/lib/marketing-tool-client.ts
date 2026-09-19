@@ -16,6 +16,17 @@ import { generationCommandHeaders } from "@/lib/generation-command-headers";
 export type MarketingToolImageContentType = "image/png" | "image/jpeg" | "image/webp";
 export type MarketingToolOperation = "remove-background" | "upscale";
 
+export async function analyzeImageToPrompt(imageUrl: string) {
+  return unwrap(
+    api.api["marketing-tools"]["image-to-prompt"].$post(
+      {
+        json: { imageUrl },
+      },
+      { headers: await generationCommandHeaders() },
+    ),
+  );
+}
+
 function requireMarketingToolTask<T extends { task: { id: string } }>(response: T): T {
   if (typeof response.task?.id !== "string" || !response.task.id.trim()) {
     throw new Error("The task could not be created.");
