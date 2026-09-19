@@ -2,6 +2,7 @@ import { ArrowUpRight, CaretDown } from "@phosphor-icons/react";
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
 import { PublicAccountMenu } from "@/components/layout/public-account-menu";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -20,7 +21,10 @@ import {
 import { ROUTES } from "@/lib/routes";
 import { MarketingLanguageSelect } from "../../../marketing/components/marketing/MarketingLanguageSelect";
 import { commonCopy } from "../../../marketing/data/locales/common";
-import { getMainNavigation } from "../../../marketing/data/navigation";
+import {
+  getMainNavigation,
+  type MainNavigationItem as NavigationItem,
+} from "../../../marketing/data/navigation";
 import {
   getLocalizedPath,
   localeLabels,
@@ -29,16 +33,6 @@ import {
   stripLocaleFromPath,
 } from "../../../marketing/lib/i18n";
 import { Gpt25LaunchBar } from "./gpt25-launch-bar";
-
-type NavigationItem = {
-  label: string;
-  href?: string;
-  links?: readonly { href: string; label: string; localize?: boolean }[];
-  groups?: readonly {
-    title: string;
-    links: readonly { href: string; label: string; localize?: boolean }[];
-  }[];
-};
 
 function NavigationEntry({
   item,
@@ -92,7 +86,7 @@ function NavigationEntry({
                 <DropdownMenuItem
                   asChild
                   key={link.href}
-                  className="rounded-xl px-3 py-2.5 text-[14px] text-muted-foreground focus:bg-foreground/4 focus:text-foreground"
+                  className={`relative rounded-xl px-3 py-2.5 text-[14px] text-muted-foreground focus:bg-foreground/4 focus:text-foreground ${link.badge ? "pr-12" : ""}`}
                 >
                   <Link
                     data-testid="marketing-nav-menu-link"
@@ -103,6 +97,14 @@ function NavigationEntry({
                     }
                   >
                     {link.label}
+                    {link.badge ? (
+                      <Badge
+                        variant="secondary"
+                        className="pointer-events-none absolute top-1 right-2 px-1.5 py-0 text-[10px] leading-4"
+                      >
+                        {link.badge}
+                      </Badge>
+                    ) : null}
                   </Link>
                 </DropdownMenuItem>
               ))}

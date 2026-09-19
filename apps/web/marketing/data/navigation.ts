@@ -6,9 +6,10 @@ type NavigationItem = {
   label: string;
   href: string;
   localize?: boolean;
+  badge?: string;
 };
 
-type MainNavigationItem = {
+export type MainNavigationItem = {
   label: string;
   href?: string;
   links?: readonly NavigationItem[];
@@ -65,7 +66,7 @@ export const mainNavigation = [
       { label: "Expand Canvas", href: "/#expand-canvas" },
       { label: "Remove Background", href: "/#remove-background" },
       { label: "Image Upscale", href: "/#upscale" },
-      { label: "Image Layering", href: "/image-layer-separator" },
+      { label: "Image Layering", href: "/image-layer-separator", badge: "Hot" },
     ],
   },
   {
@@ -78,7 +79,7 @@ export const mainNavigation = [
       {
         title: "AI generators",
         links: [
-          { label: "Clumsy Scribble Generator", href: "/clumsy-scribble-generator" },
+          { label: "Clumsy Scribble Generator", href: "/clumsy-scribble-generator", badge: "Hot" },
           { label: "Sketch to Image", href: "/sketch-to-image" },
           { label: "Image to Prompt", href: "/image-to-prompt" },
           { label: "Logo Generator", href: "/ai-logo-generator" },
@@ -192,7 +193,7 @@ const zhMainNavigation = [
       { label: "扩展画布", href: "/#expand-canvas" },
       { label: "移除背景", href: "/#remove-background" },
       { label: "图片放大", href: "/#upscale" },
-      { label: "图片分层", href: "/image-layer-separator" },
+      { label: "图片分层", href: "/image-layer-separator", badge: "Hot" },
     ],
   },
   {
@@ -205,7 +206,7 @@ const zhMainNavigation = [
       {
         title: "AI 生成器",
         links: [
-          { label: "笨拙涂鸦生成器", href: "/clumsy-scribble-generator" },
+          { label: "笨拙涂鸦生成器", href: "/clumsy-scribble-generator", badge: "Hot" },
           { label: "草图生成图片", href: "/sketch-to-image" },
           { label: "图片转提示词", href: "/image-to-prompt" },
           { label: "Logo 生成器", href: "/ai-logo-generator" },
@@ -319,7 +320,7 @@ const jaMainNavigation = [
       { label: "キャンバス拡張", href: "/#expand-canvas" },
       { label: "背景削除", href: "/#remove-background" },
       { label: "画像アップスケール", href: "/#upscale" },
-      { label: "画像レイヤー分離", href: "/image-layer-separator" },
+      { label: "画像レイヤー分離", href: "/image-layer-separator", badge: "Hot" },
     ],
   },
   {
@@ -332,7 +333,7 @@ const jaMainNavigation = [
       {
         title: "AI ジェネレーター",
         links: [
-          { label: "Clumsy Scribble 画像生成", href: "/clumsy-scribble-generator" },
+          { label: "Clumsy Scribble 画像生成", href: "/clumsy-scribble-generator", badge: "Hot" },
           { label: "ロゴ生成", href: "/ai-logo-generator" },
           { label: "スケッチから画像生成", href: "/sketch-to-image" },
           { label: "画像からプロンプト", href: "/image-to-prompt" },
@@ -446,7 +447,7 @@ const koMainNavigation = [
       { label: "캔버스 확장", href: "/#expand-canvas" },
       { label: "배경 제거", href: "/#remove-background" },
       { label: "이미지 업스케일", href: "/#upscale" },
-      { label: "이미지 레이어 분리", href: "/image-layer-separator" },
+      { label: "이미지 레이어 분리", href: "/image-layer-separator", badge: "Hot" },
     ],
   },
   {
@@ -459,7 +460,11 @@ const koMainNavigation = [
       {
         title: "AI 생성기",
         links: [
-          { label: "Clumsy Scribble 이미지 생성기", href: "/clumsy-scribble-generator" },
+          {
+            label: "Clumsy Scribble 이미지 생성기",
+            href: "/clumsy-scribble-generator",
+            badge: "Hot",
+          },
           { label: "스케치 이미지 생성", href: "/sketch-to-image" },
           { label: "이미지 프롬프트 변환", href: "/image-to-prompt" },
           { label: "로고 생성기", href: "/ai-logo-generator" },
