@@ -9,6 +9,8 @@ export const admin = {
     unbanned: "Account unbanned",
     impersonationStarted: "Account access started",
     impersonationStopped: "Account access stopped",
+    childSafetyAutoBan: "Auto-banned: child safety",
+    childSafetyFlagged: "Child safety flagged",
     userAgent: "User-Agent",
 
     title: "Investigation",

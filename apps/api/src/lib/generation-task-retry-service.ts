@@ -1,19 +1,19 @@
 import { randomUUID } from "node:crypto";
 import {
-  type EditVideo,
   extractImageTaskPayload,
-  extractVideoTaskPayload,
   LAYERIZE_USER_CREDIT_CAP,
 } from "@repo/shared";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
 import { agentMessages, generationDispatchOutbox, generationTasks } from "../db/schema";
+import { escalateChildSafetyBlock } from "./generation-content-escalation";
 import {
   constrainGenerationExecutionEngineToMigratedCapabilities,
   getGenerationExecutionEngine,
   getMigratedWorkflowProvider,
   getWorkflowCapabilityProvider,
 } from "./generation-execution-engine";
+import { assertRetryMediaModerated } from "./generation-media-moderation";
 import { GENERATION_PROMPT_POLICY_VERSION } from "./generation-prompt-policy";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
 import { getCreditRecordTypeForTaskType } from "./generation-task-pricing";
@@ -21,6 +21,7 @@ import { addQueueMetadata } from "./generation-task-queue-metadata";
 import { prepareStoredGenerationTaskSubmission } from "./generation-task-resubmission";
 import {
   assertGenerationPromptAllowed,
+  assertGenerationPromptModerated,
   assertGenerationSubmissionRateLimitTx,
   assertProjectAccessTx,
   createActiveGenerationLimitError,
@@ -44,55 +45,9 @@ type RetriedTask = Pick<
   "providerModel" | "requestPayload" | "type"
 >;
 
-export function getRetryCapability(task: RetriedTask): {
-  taskType: string;
-  referenceImages?: readonly string[];
-  mediaInputs?: readonly string[];
-} {
-  if (task.type === "video_generate") {
-    const request = extractVideoTaskPayload(task.requestPayload).payload;
-    return {
-      taskType: "video_generate",
-      mediaInputs: [
-        ...(request.referenceImages ?? []),
-        ...(request.startImage === undefined ? [] : [request.startImage]),
-        ...(request.endImage === undefined ? [] : [request.endImage]),
-      ],
-    };
-  }
-  if (task.type === "video_edit") {
-    const request = task.requestPayload as EditVideo;
-    return {
-      taskType: "video_edit",
-      mediaInputs: [request.videoUrl, ...(request.referenceImages ?? [])],
-    };
-  }
+import { getRetryCapability } from "./generation-task-media-inputs";
 
-  const tagged = extractImageTaskPayload(task.requestPayload);
-  if (tagged.operation === "generate") {
-    return {
-      taskType: "image_generate",
-      referenceImages: tagged.payload.referenceImages,
-      mediaInputs: tagged.payload.referenceImages,
-    };
-  }
-  if (tagged.operation === "inpaint") {
-    return {
-      taskType: "image_inpaint",
-      mediaInputs: [tagged.payload.imageData, tagged.payload.maskData],
-    };
-  }
-  if (tagged.operation === "upscale") {
-    return { taskType: "image_upscale", mediaInputs: [tagged.payload.imageData] };
-  }
-  if (tagged.operation === "bg_remove") {
-    return { taskType: "image_background_remove", mediaInputs: [tagged.payload.imageData] };
-  }
-  if (tagged.operation === "decompose") {
-    return { taskType: "image_decompose", mediaInputs: [tagged.payload.imageUrl] };
-  }
-  return { taskType: "image_expand", mediaInputs: [tagged.payload.imageData] };
-}
+export { getRetryCapability };
 
 export function resolveRetryTaskRouting(
   task: RetriedTask,
@@ -142,11 +97,20 @@ export async function retryGenerationTasks(input: {
     return await retryGenerationTasksInternal(input);
   } catch (error) {
     const rejected = error instanceof GenerationTaskSubmissionError && error.status < 500;
+    const reason =
+      error instanceof GenerationTaskSubmissionError
+        ? (error.auditReason ?? error.code)
+        : "INTERNAL_ERROR";
     await recordSecurityEvent({
       event: rejected ? "generation_retry_rejected" : "generation_failed",
       outcome: rejected ? "rejected" : "error",
       userId: input.userId,
-      reason: error instanceof GenerationTaskSubmissionError ? error.code : "INTERNAL_ERROR",
+      reason,
+      policyVersion: GENERATION_PROMPT_POLICY_VERSION,
+    });
+    await escalateChildSafetyBlock({
+      userId: input.userId,
+      reason,
       policyVersion: GENERATION_PROMPT_POLICY_VERSION,
     });
     throw error;
@@ -172,8 +136,11 @@ async function retryGenerationTasksInternal(input: {
         inArray(generationTasks.status, ["failed", "cancelled"]),
       ),
     );
+  // Whole-batch wave: every task's reference images are checked concurrently instead of per task.
+  await assertRetryMediaModerated({ userId: input.userId, tasks: retryInputs });
   for (const task of retryInputs) {
     assertGenerationPromptAllowed(task.requestPayload);
+    await assertGenerationPromptModerated(task.requestPayload);
     await assertMediaResourceAccess(input.userId, getRetryCapability(task).mediaInputs ?? []);
     if (task.type === "image_generate") {
       const tagged = extractImageTaskPayload(task.requestPayload);
@@ -201,6 +168,8 @@ async function retryGenerationTasksInternal(input: {
       );
 
     if (tasksToRetry.length === 0) return [];
+    // Dictionary re-check only. The moderation layer already ran on the pre-transaction selection;
+    // a network call must never hold this transaction open, so it is not repeated here.
     for (const task of tasksToRetry) assertGenerationPromptAllowed(task.requestPayload);
 
     if (tasksToRetry.some((task) => retryRequiresDurableInput(task, requestedExecutionEngine))) {

@@ -10,6 +10,7 @@ import type {
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { generationDispatchOutbox, generationTasks } from "../db/schema";
+import { escalateChildSafetyBlock } from "./generation-content-escalation";
 import {
   constrainGenerationExecutionEngineToMigratedCapabilities,
   getGenerationExecutionEngine,
@@ -21,6 +22,7 @@ import {
   getGenerationMediaReferences,
   validateGenerationMediaReferences,
 } from "./generation-input-staging";
+import { assertSubmissionMediaModerated } from "./generation-media-moderation";
 import { GENERATION_PROMPT_POLICY_VERSION } from "./generation-prompt-policy";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
 import { assertMediaResourceAccess } from "./media-resource-access";
@@ -50,6 +52,7 @@ import {
   assertCanExecuteGenerationTaskProvider,
   assertCanUseGenerationTaskModel,
   assertGenerationPromptAllowed,
+  assertGenerationPromptModerated,
   assertGenerationSubmissionRateLimitTx,
   assertProjectAccessTx,
   assertVideoGenerationParameters,
@@ -173,13 +176,22 @@ export async function submitGenerationTask(
     return await submitGenerationTaskInternal(input, options);
   } catch (error) {
     const rejected = error instanceof GenerationTaskSubmissionError && error.status < 500;
+    const reason =
+      error instanceof GenerationTaskSubmissionError
+        ? (error.auditReason ?? error.code)
+        : "INTERNAL_ERROR";
     await recordSecurityEvent({
       event: rejected ? "generation_rejected" : "generation_failed",
       outcome: rejected ? "rejected" : "error",
       userId: input.userId,
       source: input.source ?? "ui",
       model: getProviderModel(input),
-      reason: error instanceof GenerationTaskSubmissionError ? error.code : "INTERNAL_ERROR",
+      reason,
+      policyVersion: GENERATION_PROMPT_POLICY_VERSION,
+    });
+    await escalateChildSafetyBlock({
+      userId: input.userId,
+      reason,
       policyVersion: GENERATION_PROMPT_POLICY_VERSION,
     });
     throw error;
@@ -191,6 +203,16 @@ async function submitGenerationTaskInternal(
   options?: SubmitGenerationTaskOptions,
 ) {
   assertGenerationPromptAllowed(input.request);
+  // Both moderation layers run in the same wave: the request pays the slower call (~3.5s), not the
+  // sum of the two. Reference images are only checked when the submission actually carries any.
+  await Promise.all([
+    assertGenerationPromptModerated(input.request),
+    assertSubmissionMediaModerated({
+      userId: input.userId,
+      taskType: input.type,
+      requestPayload: input.request,
+    }),
+  ]);
   if (input.type === "video_generate") assertVideoGenerationParameters(input.request);
   const providerModel = getProviderModel(input);
   const creditRecordType = getCreditRecordType(input.type);

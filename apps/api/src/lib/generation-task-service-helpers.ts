@@ -15,7 +15,16 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { db } from "../db";
 import { generationTasks, projects, user } from "../db/schema";
 import { type CreditExecutor, reserveCredits } from "./credits-service";
-import { isGenerationPromptBlocked } from "./generation-prompt-policy";
+import {
+  isPromptModerationEnabled,
+  logModerationUnavailable,
+  moderatePromptText,
+  shouldFailClosed,
+} from "./generation-prompt-moderation";
+import {
+  classifyGenerationPromptBlock,
+  extractGenerationPromptTexts,
+} from "./generation-prompt-policy";
 import {
   canExecuteGenerationTaskProvider,
   type ProviderAvailabilityService,
@@ -33,24 +42,73 @@ type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type ProviderAvailabilityParams = Parameters<typeof canExecuteGenerationTaskProvider>[1];
 
 export class GenerationTaskSubmissionError extends Error {
+  // Audit-only, and a private field on purpose: it must never serialize with the error, because the
+  // HTTP response stays the generic "Not allowed" code and would otherwise reveal the category.
+  readonly #auditReason: string | undefined;
+
   constructor(
     message: string,
     public readonly status: ContentfulStatusCode,
     public readonly code: string,
     public readonly details?: Record<string, unknown>,
+    auditReason?: string,
   ) {
     super(message);
     this.name = "GenerationTaskSubmissionError";
+    this.#auditReason = auditReason;
+  }
+
+  get auditReason(): string | undefined {
+    return this.#auditReason;
   }
 }
 
 export function assertGenerationPromptAllowed(request: unknown): void {
-  if (isGenerationPromptBlocked(request)) {
+  const category = classifyGenerationPromptBlock(request);
+  if (category) {
     throw new GenerationTaskSubmissionError(
       "Not allowed",
       403,
       ERROR_CODES.GENERATION_CONTENT_BLOCKED,
+      undefined,
+      `${ERROR_CODES.GENERATION_CONTENT_BLOCKED}:${category}`,
     );
+  }
+}
+
+/**
+ * Second layer, behind the dictionary: classify every prompt that got past it. Catches euphemisms,
+ * unlisted phrasing and languages nobody has added yet. Runs once per submission, not per dispatch.
+ *
+ * A moderation outage allows the prompt by default (see shouldFailClosed) so one provider incident
+ * cannot stop all generation; the outage is logged and alerted either way.
+ */
+export async function assertGenerationPromptModerated(request: unknown): Promise<void> {
+  if (!isPromptModerationEnabled()) return;
+  for (const text of extractGenerationPromptTexts(request)) {
+    if (text.trim().length === 0) continue;
+    const outcome = await moderatePromptText(text);
+    if (outcome.kind === "blocked") {
+      throw new GenerationTaskSubmissionError(
+        "Not allowed",
+        403,
+        ERROR_CODES.GENERATION_CONTENT_BLOCKED,
+        undefined,
+        `${ERROR_CODES.GENERATION_CONTENT_BLOCKED}:moderation_${outcome.verdict}`,
+      );
+    }
+    if (outcome.kind === "unavailable") {
+      logModerationUnavailable("prompt", outcome.reason);
+      if (shouldFailClosed()) {
+        throw new GenerationTaskSubmissionError(
+          "Not allowed",
+          403,
+          ERROR_CODES.GENERATION_CONTENT_BLOCKED,
+          undefined,
+          `${ERROR_CODES.GENERATION_CONTENT_BLOCKED}:moderation_unavailable`,
+        );
+      }
+    }
   }
 }
 

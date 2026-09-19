@@ -9,6 +9,8 @@ export const admin = {
     unbanned: "账号已解封",
     impersonationStarted: "管理员进入账号",
     impersonationStopped: "管理员退出账号",
+    childSafetyAutoBan: "儿童安全自动封禁",
+    childSafetyFlagged: "儿童安全命中",
     userAgent: "浏览器标识（User-Agent）",
 
     title: "调查记录",

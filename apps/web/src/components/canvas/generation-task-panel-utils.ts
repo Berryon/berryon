@@ -99,7 +99,10 @@ export function getGenerationTaskErrorMessage(
     contentPolicy: string;
   },
 ) {
-  if (task.errorCode === ERROR_CODES.PROVIDER_CONTENT_POLICY) {
+  if (
+    task.errorCode === ERROR_CODES.PROVIDER_CONTENT_POLICY ||
+    task.errorCode === ERROR_CODES.GENERATION_OUTPUT_BLOCKED
+  ) {
     return copy.contentPolicy;
   }
 

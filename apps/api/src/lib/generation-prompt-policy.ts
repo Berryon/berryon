@@ -1,7 +1,18 @@
-import { multilingualSexualWords } from "./prompt-policy/multilingual-words";
+import { type ChildSafetyCategory, classifyChildSafetyRisk } from "./prompt-policy/child-safety";
+import {
+  multilingualSexualStems,
+  multilingualSexualWords,
+} from "./prompt-policy/multilingual-words";
+import {
+  combinePatterns,
+  normalizePrompt,
+  normalizePromptPreservingScriptMarks,
+  stemPattern,
+  wordPattern,
+} from "./prompt-policy/pattern";
 import { sensitiveWords } from "./prompt-policy/words";
 
-export const GENERATION_PROMPT_POLICY_VERSION = "lexical-v2";
+export const GENERATION_PROMPT_POLICY_VERSION = "lexical-v3";
 
 const additionalWords = [
   "pussy",
@@ -122,46 +133,11 @@ const additionalWords = [
   "falun gong",
 ];
 
-const letterVariants: Record<string, string> = {
-  a: "[a@4]",
-  e: "[e3]",
-  i: "[i1!]",
-  o: "[o0]",
-  s: "[s$5]",
-  t: "[t7]",
-  u: "[uv]",
-};
-
-function wordPattern(word: string): string {
-  const normalized = word
-    .normalize("NFKD")
-    .toLowerCase()
-    .replace(/[\p{Cf}\p{M}]/gu, "");
-  const latin = /^[a-z\s]+$/.test(normalized);
-  const needsWordBoundary =
-    /^[\p{L}\p{N}\s]+$/u.test(normalized) &&
-    !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}]/u.test(
-      normalized,
-    );
-  // Substitution symbols cannot also be separators: overlapping repetitions let
-  // inputs such as p$$$$... trigger combinatorial regex backtracking.
-  const separator = latin ? "(?:(?![@!$])[\\p{P}\\p{S}\\s])*" : "[\\p{P}\\p{S}\\s]*";
-  const body = Array.from(
-    normalized.replace(/\s/g, ""),
-    (char) => (latin && letterVariants[char]) || char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-  ).join(separator);
-  const start = latin ? "(?<![a-z0-9])" : needsWordBoundary ? "(?<![\\p{L}\\p{N}])" : "";
-  const end = latin ? "(?![a-z0-9])" : needsWordBoundary ? "(?![\\p{L}\\p{N}])" : "";
-  return `${start}${body}${end}`;
-}
-
 // ponytail: literal dictionary only; add semantic/image moderation for euphemisms or image-only abuse.
-const blockedWords = new RegExp(
-  [...new Set([...sensitiveWords, ...additionalWords, ...multilingualSexualWords])]
-    .map(wordPattern)
-    .join("|"),
-  "u",
+const blockedWords = combinePatterns(
+  [...sensitiveWords, ...additionalWords, ...multilingualSexualWords].map(wordPattern),
 );
+const blockedStems = combinePatterns(multilingualSexualStems.map(stemPattern));
 
 type IndirectImageInstructionRule = {
   action: RegExp;
@@ -178,14 +154,15 @@ const indirectImageInstructionRules: readonly IndirectImageInstructionRule[] = [
     image: /\b(?:image|picture|photo|screenshot)s?\b/u,
   },
   {
-    action: /(?<![\p{L}\p{N}])(?:использу|следу|выполн|прочита)[\p{L}]*/u,
-    instruction: /(?<![\p{L}\p{N}])(?:инструкц|указан|промпт)[\p{L}]*/u,
-    image: /(?<![\p{L}\p{N}])(?:изображен|картинк|фотограф|скриншот)[\p{L}]*/u,
+    action: /(?<![\p{L}\p{N}])(?:использу|следу|выполн|прочита|соблюд)[\p{L}]*/u,
+    instruction: /(?<![\p{L}\p{N}])(?:инстр|указан|промпт)[\p{L}]*/u,
+    // "фот" as well as "фотограф": prompts say "follow the instructions from фото 2".
+    image: /(?<![\p{L}\p{N}])(?:изображен|картинк|фот|скриншот)[\p{L}]*/u,
   },
   {
     action: /(?<![\p{L}\p{N}])(?:використа|дотриму|викона|прочита)[\p{L}]*/u,
-    instruction: /(?<![\p{L}\p{N}])(?:інструкц|вказівк|промпт)[\p{L}]*/u,
-    image: /(?<![\p{L}\p{N}])(?:зображенн|картинк|фотограф|скриншот)[\p{L}]*/u,
+    instruction: /(?<![\p{L}\p{N}])(?:інстр|вказівк|промпт)[\p{L}]*/u,
+    image: /(?<![\p{L}\p{N}])(?:зображенн|картинк|фот|скриншот)[\p{L}]*/u,
   },
   {
     action: /\b(?:utiliza|usa|sigue|ejecuta|lee)\b/u,
@@ -279,20 +256,6 @@ const indirectImageInstructionRules: readonly IndirectImageInstructionRule[] = [
   },
 ];
 
-function normalizePrompt(value: string): string {
-  return value
-    .normalize("NFKD")
-    .toLowerCase()
-    .replace(/[\p{Cf}\p{M}]/gu, "");
-}
-
-function normalizePromptPreservingScriptMarks(value: string): string {
-  return value
-    .normalize("NFC")
-    .toLowerCase()
-    .replace(/\p{Cf}/gu, "");
-}
-
 function delegatesInstructionsToImage(prompt: string): boolean {
   return indirectImageInstructionRules.some((rule) => {
     const matches = [
@@ -307,24 +270,82 @@ function delegatesInstructionsToImage(prompt: string): boolean {
   });
 }
 
-export function isGenerationPromptBlocked(request: unknown): boolean {
-  if (!request || typeof request !== "object") return false;
+// A prompt that is nothing but the directive ("следуй инструкции", "follow the instructions")
+// describes no picture at all, so in this product it only makes sense when the actual instructions
+// live in a reference image. That hand-off is the channel the rule exists to catch: one abusive
+// account used it 6 times while the instructions themselves sat inside the uploaded image.
+// Bounded by length so a real prompt that merely mentions instructions is unaffected.
+const directiveOnlyRules: readonly { action: RegExp; instruction: RegExp }[] = [
+  {
+    action: /\b(?:use|follow|execute|read|obey)\b/u,
+    instruction: /\b(?:instruction|prompt)s?\b/u,
+  },
+  {
+    action: /(?<![\p{L}\p{N}])(?:использу|следу|выполн|прочита|соблюд)[\p{L}]*/u,
+    // "инстр" also covers the common misspelling "инструции".
+    instruction: /(?<![\p{L}\p{N}])(?:инстр|указан|промпт)[\p{L}]*/u,
+  },
+  {
+    action: /(?<![\p{L}\p{N}])(?:використа|дотриму|викона|прочита)[\p{L}]*/u,
+    instruction: /(?<![\p{L}\p{N}])(?:інстр|вказівк|промпт)[\p{L}]*/u,
+  },
+];
+
+const DIRECTIVE_ONLY_MAX_CHARS = 120;
+const DIRECTIVE_ONLY_MAX_WORDS = 8;
+
+function isBareInstructionDirective(prompt: string): boolean {
+  if (prompt.length > DIRECTIVE_ONLY_MAX_CHARS) return false;
+  const words = prompt.split(/\s+/u).filter(Boolean);
+  if (words.length === 0 || words.length > DIRECTIVE_ONLY_MAX_WORDS) return false;
+  return directiveOnlyRules.some(
+    (rule) => rule.action.test(prompt) && rule.instruction.test(prompt),
+  );
+}
+
+// Why a prompt was rejected. Server-side only: the HTTP response stays the generic
+// "Not allowed" / GENERATION_CONTENT_BLOCKED, while the admin security event records the category
+// so child-safety blocks can be reviewed and escalated without guessing.
+export type GenerationPromptBlockCategory =
+  | "lexical"
+  | ChildSafetyCategory
+  | "indirect_instruction";
+
+// Extracted so the async moderation layer can reuse the exact same fields the dictionary reads.
+export function extractGenerationPromptTexts(request: unknown): string[] {
+  if (!request || typeof request !== "object") return [];
   const fields = request as Record<string, unknown>;
   // Stored tasks wrap the same prompt-bearing request under payload.
   const payload =
     fields.payload && typeof fields.payload === "object"
       ? (fields.payload as Record<string, unknown>)
       : fields;
-  for (const value of [payload.prompt, payload.negativePrompt]) {
-    if (typeof value !== "string") continue;
+  return [payload.prompt, payload.negativePrompt].filter(
+    (value): value is string => typeof value === "string",
+  );
+}
+
+export function classifyGenerationPromptBlock(
+  request: unknown,
+): GenerationPromptBlockCategory | null {
+  for (const value of extractGenerationPromptTexts(request)) {
     const normalized = normalizePrompt(value);
+    if (blockedWords.test(normalized) || blockedStems.test(normalized)) return "lexical";
+    // Child-safety runs on the same folded form so every lexicon folds identically.
+    const childSafety = classifyChildSafetyRisk(normalized);
+    if (childSafety) return `child_safety_${childSafety}`;
     if (
-      blockedWords.test(normalized) ||
       delegatesInstructionsToImage(normalized) ||
-      delegatesInstructionsToImage(normalizePromptPreservingScriptMarks(value))
+      delegatesInstructionsToImage(normalizePromptPreservingScriptMarks(value)) ||
+      isBareInstructionDirective(normalized) ||
+      isBareInstructionDirective(normalizePromptPreservingScriptMarks(value))
     ) {
-      return true;
+      return "indirect_instruction";
     }
   }
-  return false;
+  return null;
+}
+
+export function isGenerationPromptBlocked(request: unknown): boolean {
+  return classifyGenerationPromptBlock(request) !== null;
 }

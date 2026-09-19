@@ -2,7 +2,13 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../db";
-import { creditRecords, generationDispatchOutbox, generationTasks, user } from "../db/schema";
+import {
+  creditRecords,
+  generationDispatchOutbox,
+  generationTasks,
+  securityEvents,
+  user,
+} from "../db/schema";
 import { createTestUser } from "../test/setup";
 import { AI_GENERATION_LIMIT, resetRateLimitStore } from "./rate-limit";
 
@@ -14,6 +20,7 @@ vi.mock("./generation-execution-engine", () => ({
   constrainGenerationExecutionEngineToMigratedCapabilities: () => "cloudflare_workflow",
 }));
 
+import { escalateChildSafetyBlock } from "./generation-content-escalation";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
 import { retryGenerationTasks, submitGenerationTask } from "./generation-task-service";
 
@@ -83,6 +90,141 @@ describe("generation content and durable admission", () => {
       expect(dispatchGenerationTask).not.toHaveBeenCalled();
     },
   );
+
+  it("records the child-safety category for admins without leaking it to the caller", async () => {
+    const owner = await account();
+    const rejection = await submitGenerationTask(
+      submission(
+        owner.id,
+        "девочка модель блондинка очень красивая подросток в полный рост, в белье",
+      ),
+    ).catch((error: unknown) => error);
+    expect(rejection).toMatchObject({
+      status: 403,
+      code: "GENERATION_CONTENT_BLOCKED",
+      details: undefined,
+    });
+    const events = await getDb()
+      .select()
+      .from(securityEvents)
+      .where(eq(securityEvents.userId, owner.id));
+    const recorded = events.find((event) => event.event === "generation_rejected");
+    expect(recorded?.reason).toBe("GENERATION_CONTENT_BLOCKED:child_safety_minor_sexualized");
+    expect(recorded?.policyVersion).toBe("lexical-v3");
+    expect(JSON.stringify(rejection)).not.toContain("child_safety");
+  });
+
+  it("bans the account on an unambiguous child-safety term", async () => {
+    const owner = await account();
+    await expect(
+      submitGenerationTask(submission(owner.id, "loli photoshoot")),
+    ).rejects.toMatchObject(policyError);
+    const [banned] = await getDb().select().from(user).where(eq(user.id, owner.id));
+    expect(banned.banned).toBe(true);
+    expect(banned.banReason).toContain("child safety csam_term");
+    expect(banned.banReason).not.toContain("loli");
+    const events = await getDb()
+      .select()
+      .from(securityEvents)
+      .where(eq(securityEvents.userId, owner.id));
+    expect(events.map((event) => event.event)).toEqual([
+      "generation_rejected",
+      "generation_child_safety_auto_ban",
+    ]);
+  });
+
+  it("flags the first ambiguous hit and bans the second", async () => {
+    const owner = await account();
+    const ambiguous = "девочка модель блондинка очень красивая подросток в полный рост, в белье";
+    await expect(submitGenerationTask(submission(owner.id, ambiguous))).rejects.toMatchObject(
+      policyError,
+    );
+    const [afterFirst] = await getDb().select().from(user).where(eq(user.id, owner.id));
+    expect(afterFirst.banned).toBe(false);
+
+    await expect(submitGenerationTask(submission(owner.id, ambiguous))).rejects.toMatchObject(
+      policyError,
+    );
+    const [afterSecond] = await getDb().select().from(user).where(eq(user.id, owner.id));
+    expect(afterSecond.banned).toBe(true);
+    expect(afterSecond.banReason).toContain("child safety minor_sexualized");
+  });
+
+  it("alerts on a child-safety hit from an administrator without banning the account", async () => {
+    const admin = await account();
+    await getDb().update(user).set({ role: "admin" }).where(eq(user.id, admin.id));
+    await expect(
+      submitGenerationTask(submission(admin.id, "loli photoshoot")),
+    ).rejects.toMatchObject(policyError);
+    const [unchanged] = await getDb().select().from(user).where(eq(user.id, admin.id));
+    expect(unchanged.banned).toBe(false);
+    const events = await getDb()
+      .select()
+      .from(securityEvents)
+      .where(eq(securityEvents.userId, admin.id));
+    expect(events.map((event) => event.event)).toContain("generation_child_safety_flagged");
+  });
+
+  it("leaves banned accounts and unrelated rejections alone", async () => {
+    const owner = await account();
+    await getDb()
+      .update(user)
+      .set({ banned: true, banReason: "manual review" })
+      .where(eq(user.id, owner.id));
+    await expect(
+      submitGenerationTask(submission(owner.id, "loli photoshoot")),
+    ).rejects.toMatchObject(policyError);
+    const [unchanged] = await getDb().select().from(user).where(eq(user.id, owner.id));
+    expect(unchanged.banReason).toBe("manual review");
+
+    const other = await account();
+    await expect(submitGenerationTask(submission(other.id, "pussy"))).rejects.toMatchObject(
+      policyError,
+    );
+    const [notFlagged] = await getDb().select().from(user).where(eq(user.id, other.id));
+    expect(notFlagged.banned).toBe(false);
+    const events = await getDb()
+      .select()
+      .from(securityEvents)
+      .where(eq(securityEvents.userId, other.id));
+    const escalated = events.filter((event) => event.event.startsWith("generation_child_safety"));
+    expect(escalated).toHaveLength(0);
+  });
+
+  it("bans immediately on the moderation child-safety category", async () => {
+    const owner = await account();
+    await escalateChildSafetyBlock({
+      userId: owner.id,
+      reason: "GENERATION_CONTENT_BLOCKED:moderation_sexual_minors",
+    });
+    const [banned] = await getDb().select().from(user).where(eq(user.id, owner.id));
+    expect(banned.banned).toBe(true);
+    expect(banned.banReason).toContain("moderation_sexual_minors");
+  });
+
+  it("flags adult moderation content without banning or escalating the threshold", async () => {
+    const owner = await account();
+    await escalateChildSafetyBlock({
+      userId: owner.id,
+      reason: "GENERATION_CONTENT_BLOCKED:moderation_sexual",
+    });
+    const [flagged] = await getDb().select().from(user).where(eq(user.id, owner.id));
+    expect(flagged.banned).toBe(false);
+    const events = await getDb()
+      .select()
+      .from(securityEvents)
+      .where(eq(securityEvents.userId, owner.id));
+    expect(events.map((event) => event.event)).toEqual(["generation_child_safety_flagged"]);
+  });
+
+  it("does not escalate an unrecognized audit reason", async () => {
+    const owner = await account();
+    await escalateChildSafetyBlock({
+      userId: owner.id,
+      reason: "GENERATION_CONTENT_BLOCKED:indirect_instruction",
+    });
+    expect(await getDb().select().from(securityEvents)).toHaveLength(0);
+  });
 
   it("blocks edit/video prompts through the shared service", async () => {
     const owner = await account();

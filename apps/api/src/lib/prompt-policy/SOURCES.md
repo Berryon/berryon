@@ -15,3 +15,11 @@ is loaded at runtime. Review changes to the pinned data before updating it.
 This is a literal generation-prompt policy, including negative prompts; it does not classify
 intent or images. A negated occurrence is still rejected. Ordinary conversation is not filtered.
 The broad upstream GFW/religion/geography/advertising lists are not imported.
+
+`multilingual-words.ts` also exports `multilingualSexualStems`, hand-maintained here rather than
+imported: word prefixes that cover the inflected forms of Russian and Ukrainian nudity vocabulary.
+`prompt-policy/child-safety.ts` and `prompt-policy/pattern.ts` are likewise local, reviewable data
+with no upstream source. The child-safety lexicon is intentionally stricter than the upstream
+sexual-content list: it rejects a minor indicator next to swimwear or underwear vocabulary, which
+blocks children's swimwear product prompts as collateral. Keep the two lists separate when editing;
+only the child-safety list may reject a prompt that contains no sexual term.

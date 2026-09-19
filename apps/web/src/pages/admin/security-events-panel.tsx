@@ -54,6 +54,8 @@ export function SecurityEventsPanel() {
     admin_user_unbanned: t("security.unbanned"),
     admin_impersonation_started: t("security.impersonationStarted"),
     admin_impersonation_stopped: t("security.impersonationStopped"),
+    generation_child_safety_auto_ban: t("security.childSafetyAutoBan"),
+    generation_child_safety_flagged: t("security.childSafetyFlagged"),
   };
   const date = (value: string | null) => (value ? formatTaskDateTime(value, language) : "—");
   return (
