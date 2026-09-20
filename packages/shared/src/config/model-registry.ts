@@ -5,13 +5,12 @@
  */
 
 import type {
-  AIModel,
   AspectRatio,
   ImageSize,
   VideoAspectRatio,
-  VideoModel,
   VideoResolution,
 } from "../schemas/ai-image";
+import type { AIModel, VideoModel } from "../schemas/generation-model";
 
 export type AIProvider = "fal" | "apimart";
 

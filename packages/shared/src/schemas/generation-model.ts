@@ -1,0 +1,33 @@
+import { z } from "zod";
+
+/** Product model IDs validated by the API before a generation task is created. */
+export const aiModelSchema = z.enum([
+  "nano-banana-2",
+  "nano-banana-pro",
+  "seedream-4.5",
+  "seedream-5-lite",
+  "seedream-5-pro",
+  "flux-2-pro",
+  "gpt-image-1.5",
+  "gpt-image-2",
+  "gpt-image-2.5-flare",
+  "gpt-image-2.5-sunburst",
+  "midjourney-v8.2",
+  "midjourney-v8.1",
+  "midjourney-v7",
+]);
+
+export type AIModel = z.infer<typeof aiModelSchema>;
+
+export const videoModelSchema = z.enum([
+  "veo-3.1-generate-preview",
+  "veo-3.1-fast-generate-preview",
+  "kling-v3-pro",
+  "seedance-v1.5-pro",
+  "seedance-2.0",
+  "seedance-2.5",
+  "seedance-2.0-fast",
+  "happy-horse",
+]);
+
+export type VideoModel = z.infer<typeof videoModelSchema>;

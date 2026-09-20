@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { GenerationExecutionSpec } from "@repo/generation-core";
 import type {
   DecomposeImageRequest,
   DecomposeImageTaskPayload,
@@ -17,6 +18,10 @@ import {
   getMigratedWorkflowProvider,
   getWorkflowCapabilityProvider,
 } from "./generation-execution-engine";
+import {
+  attachGenerationExecutionSpec,
+  compileGenerationExecutionSpec,
+} from "./generation-execution-spec";
 import {
   GenerationInputStagingError,
   getGenerationMediaReferences,
@@ -321,7 +326,18 @@ async function submitGenerationTaskInternal(
       ? migratedProvider
       : routedProvider.provider;
   const baseRequestPayload = buildRequestPayload(preparedInput);
-
+  let executionSpec: GenerationExecutionSpec | null = null;
+  if (executionEngine === "cloudflare_workflow") {
+    try {
+      executionSpec = compileGenerationExecutionSpec(preparedInput, provider);
+    } catch (error) {
+      throw new GenerationTaskSubmissionError(
+        error instanceof Error ? error.message : "Invalid provider request",
+        400,
+        "GENERATION_INPUT_STAGING_FAILED",
+      );
+    }
+  }
   let replayed = false;
   const createTask = () =>
     db.transaction(async (tx) => {
@@ -377,6 +393,7 @@ async function submitGenerationTaskInternal(
         layerizeBilling && "operation" in baseRequestPayload
           ? withLayerizeBillingMetadata(baseRequestPayload, layerizeBilling)
           : baseRequestPayload;
+      const persistedRequestPayload = attachGenerationExecutionSpec(requestPayload, executionSpec);
 
       await tx.insert(generationTasks).values({
         id: taskId,
@@ -386,7 +403,7 @@ async function submitGenerationTaskInternal(
         source,
         status: "queued",
         priority: plan.entitlements.queuePriority,
-        requestPayload: requestPayload as Record<string, unknown>,
+        requestPayload: persistedRequestPayload as Record<string, unknown>,
         provider,
         providerModel,
         idempotencyKey,

@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../auth-admin-ids", () => ({ isAuthAdminUserId: () => false }));
+
 import {
   constrainGenerationExecutionEngineToMigratedCapabilities,
   getMigratedWorkflowProvider,
@@ -92,6 +95,20 @@ describe("generation execution engine", () => {
         taskType: "image_decompose",
         providerModel: "seedream-5-pro",
         mediaInputs: ["https://img.berryon.art/source.webp"],
+      }),
+    ).toBe("apimart");
+    expect(
+      getMigratedWorkflowProvider({
+        taskType: "image_decompose",
+        providerModel: "seedream-5-pro",
+        mediaInputs: ["https://img.berryon.art/layer-source"],
+      }),
+    ).toBe("apimart");
+    expect(
+      getMigratedWorkflowProvider({
+        taskType: "image_decompose",
+        providerModel: "seedream-5-pro",
+        mediaInputs: ["https://user:password@img.berryon.art/source.webp"],
       }),
     ).toBeNull();
 

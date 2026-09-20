@@ -51,6 +51,13 @@ describe("video generation model contract", () => {
       },
       "referenceImages",
     ],
+    [
+      {
+        startImage: "https://example.com/1.png",
+        referenceImages: ["https://example.com/2.png"],
+      },
+      "referenceImages",
+    ],
   ] as const)("rejects incompatible parameters %j", (patch, field) => {
     expect(() =>
       assertVideoGenerationParameters({ ...request, ...patch } as GenerateVideo),

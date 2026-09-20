@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readGenerationExecutionSpec } from "@repo/generation-core";
 import { extractImageTaskPayload, LAYERIZE_USER_CREDIT_CAP } from "@repo/shared";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
@@ -10,6 +11,7 @@ import {
   getMigratedWorkflowProvider,
   getWorkflowCapabilityProvider,
 } from "./generation-execution-engine";
+import { attachGenerationExecutionSpec } from "./generation-execution-spec";
 import { assertRetryMediaModerated } from "./generation-media-moderation";
 import { GENERATION_PROMPT_POLICY_VERSION } from "./generation-prompt-policy";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
@@ -44,6 +46,16 @@ type RetriedTask = Pick<
 import { getRetryCapability } from "./generation-task-media-inputs";
 
 export { getRetryCapability };
+
+function preserveExecutionSpec(
+  originalPayload: Record<string, unknown>,
+  updatedPayload: Record<string, unknown>,
+): Record<string, unknown> {
+  return attachGenerationExecutionSpec(
+    updatedPayload,
+    readGenerationExecutionSpec(originalPayload),
+  );
+}
 
 export function resolveRetryTaskRouting(
   task: RetriedTask,
@@ -287,10 +299,11 @@ async function retryGenerationTasksInternal(input: {
           ? 0
           : LAYERIZE_USER_CREDIT_CAP
         : prepared.creditsToReserve;
-      const requestPayload =
+      const requestPayloadWithBilling =
         layerizeBilling && "operation" in task.requestPayload
           ? withLayerizeBillingMetadata(task.requestPayload, layerizeBilling)
           : task.requestPayload;
+      const requestPayload = preserveExecutionSpec(task.requestPayload, requestPayloadWithBilling);
       const taskId = randomUUID();
       const [insertedTask] = await tx
         .insert(generationTasks)

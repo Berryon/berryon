@@ -108,6 +108,13 @@ describe("Cloudflare Workflow generation submission", () => {
       executionEngine: "cloudflare_workflow",
       workflowInstanceId: first.id,
       executionPhase: "dispatching",
+      requestPayload: {
+        executionSpec: {
+          version: 1,
+          adapterKind: "fal-image",
+          endpoint: "fal-ai/nano-banana-2",
+        },
+      },
     });
     expect(outbox).toHaveLength(1);
     expect(

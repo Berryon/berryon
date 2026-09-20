@@ -142,6 +142,9 @@ export function assertVideoGenerationParameters(request: Omit<GenerateVideo, "pr
       `Model ${model.name} supports at most ${model.maxReferenceImages ?? 1} reference images.`,
     );
   }
+  if ((request.startImage || request.endImage) && request.referenceImages?.length) {
+    reject("referenceImages", "Frame generation cannot include referenceImages");
+  }
   if (
     model.maxReferenceImages === 0 &&
     (request.startImage || request.endImage || request.videoInputMode)
@@ -154,9 +157,6 @@ export function assertVideoGenerationParameters(request: Omit<GenerateVideo, "pr
   }
   if (usesStartEndFrames && (!request.startImage || !request.endImage)) {
     reject("startImage", "Start/end frame generation requires both startImage and endImage");
-  }
-  if (usesStartEndFrames && request.referenceImages?.length) {
-    reject("referenceImages", "Start/end frame generation cannot include referenceImages");
   }
   if (request.resolution && !model.supportedResolutions?.includes(request.resolution)) {
     reject(

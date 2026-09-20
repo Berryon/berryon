@@ -1,5 +1,13 @@
 import { z } from "zod";
+import { aiModelSchema, videoModelSchema } from "./generation-model";
 import { mediaReferenceSchema } from "./media-reference";
+
+export {
+  type AIModel,
+  aiModelSchema,
+  type VideoModel,
+  videoModelSchema,
+} from "./generation-model";
 
 /**
  * AI Image schemas
@@ -56,36 +64,6 @@ export type ImageSize = z.infer<typeof imageSizeSchema>;
 export const imageQualitySchema = z.enum(["low", "medium", "high"]);
 
 export type ImageQuality = z.infer<typeof imageQualitySchema>;
-
-/**
- * Supported AI models for image generation
- * - nano-banana-2: Fast image generation via APIMart (Nanobanana 2)
- * - nano-banana-pro: High quality image generation via APIMart
- * - seedream-4.5: Image generation via FAL
- * - seedream-5-lite: Image generation via APIMart (lite version)
- * - seedream-5-pro: Quality-first image generation and editing via APIMart
- * - flux-2-pro: Image generation via APIMart (Flux 2 Pro)
- * - gpt-image-1.5: OpenAI GPT image generation via APIMart with quality tiers
- * - gpt-image-2: OpenAI GPT Image 2 via APIMart; custom W/H + quality tiers
- * - midjourney-v8.2/v8.1/v7: Midjourney Imagine via APIMart
- */
-export const aiModelSchema = z.enum([
-  "nano-banana-2",
-  "nano-banana-pro",
-  "seedream-4.5",
-  "seedream-5-lite",
-  "seedream-5-pro",
-  "flux-2-pro",
-  "gpt-image-1.5",
-  "gpt-image-2",
-  "gpt-image-2.5-flare",
-  "gpt-image-2.5-sunburst",
-  "midjourney-v8.2",
-  "midjourney-v8.1",
-  "midjourney-v7",
-]);
-
-export type AIModel = z.infer<typeof aiModelSchema>;
 
 export const midjourneyOptionsSchema = z.object({
   hd: z.boolean().default(false),
@@ -170,27 +148,6 @@ export const DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION: VideoResolution = "720p";
 export const videoInputModeSchema = z.enum(["first-frame", "start-end", "reference"]);
 
 export type VideoInputMode = z.infer<typeof videoInputModeSchema>;
-
-/**
- * Supported video models
- * - veo-3.1-fast-generate-preview: Fast video generation
- * - veo-3.1-generate-preview: High quality video generation
- * - kling-v3-pro: Kling 3.0 Pro via APIMart
- * - seedance-2.0: ByteDance Seedance 2.0 via APIMart
- * - seedance-2.0-fast: ByteDance Seedance 2.0 Fast via APIMart
- */
-export const videoModelSchema = z.enum([
-  "veo-3.1-generate-preview",
-  "veo-3.1-fast-generate-preview",
-  "kling-v3-pro",
-  "seedance-v1.5-pro",
-  "seedance-2.0",
-  "seedance-2.5",
-  "seedance-2.0-fast",
-  "happy-horse",
-]);
-
-export type VideoModel = z.infer<typeof videoModelSchema>;
 
 function normalizeLegacyVideoReferenceImage(value: unknown): unknown {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {

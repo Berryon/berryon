@@ -62,11 +62,6 @@ function allHttpUrls(values: readonly string[] | undefined): boolean {
   return values?.every(isHttpUrl) ?? true;
 }
 
-function isApimartLayerizeSource(value: string): boolean {
-  if (!isHttpUrl(value)) return false;
-  return /\.(?:png|jpe?g)$/i.test(new URL(value).pathname);
-}
-
 export function getMigratedWorkflowProvider(input: {
   taskType: string;
   providerModel: string;
@@ -82,9 +77,6 @@ export function getMigratedWorkflowProvider(input: {
   if (!provider) return null;
   if (input.taskType === "image_decompose") {
     if (mediaInputs?.length !== 1) return null;
-    if (input.providerModel === "seedream-5-pro") {
-      return mediaInputs.every(isApimartLayerizeSource) ? provider : null;
-    }
     return allHttpUrls(mediaInputs) ? provider : null;
   }
 

@@ -1,0 +1,143 @@
+import {
+  buildApimartInpaintBody,
+  buildFalOrdinaryImageSubmission,
+  type GenerationExecutionSpec,
+} from "@repo/generation-core";
+import type { AIProvider } from "@repo/shared";
+import { buildApimartImageGenerationBody } from "./apimart-image-adapter";
+import {
+  buildApimartMidjourneyBody,
+  canApimartMidjourneyExecuteModel,
+} from "./apimart-midjourney-adapter";
+import {
+  buildApimartVideoEditBody,
+  buildApimartVideoGenerationBody,
+} from "./apimart-video-adapter";
+import type { SubmitGenerationRequest } from "./generation-task-pricing";
+import { buildSeedreamLayerizeBody } from "./seedream-layerize-adapter";
+
+function spec(
+  adapterKind: GenerationExecutionSpec["adapterKind"],
+  endpoint: string,
+  input: object,
+): GenerationExecutionSpec {
+  return { version: 1, adapterKind, endpoint, input: { ...input } };
+}
+
+export function attachGenerationExecutionSpec(
+  payload: Record<string, unknown>,
+  executionSpec: GenerationExecutionSpec | null,
+): Record<string, unknown> {
+  return executionSpec ? { ...payload, executionSpec } : payload;
+}
+
+/** Compile the already validated task request into the exact provider submission. */
+export function compileGenerationExecutionSpec(
+  request: SubmitGenerationRequest,
+  provider: AIProvider,
+): GenerationExecutionSpec | null {
+  if (request.type === "image_expand" && provider === "fal") {
+    const { sourceWidth, sourceHeight, targetWidth, targetHeight, offsetX, offsetY } =
+      request.request;
+    const margins = {
+      left: offsetX,
+      right: targetWidth - offsetX - sourceWidth,
+      top: offsetY,
+      bottom: targetHeight - offsetY - sourceHeight,
+    };
+    if (Object.values(margins).some((value) => !Number.isSafeInteger(value) || value < 0)) {
+      throw new Error("Source image must fit inside expanded canvas");
+    }
+    return spec("fal-expand", "fal-ai/flux-2-pro/outpaint", {
+      image_url: request.request.imageData,
+      expand_left: margins.left,
+      expand_right: margins.right,
+      expand_top: margins.top,
+      expand_bottom: margins.bottom,
+      auto_crop: false,
+      enable_safety_checker: true,
+      output_format: "png",
+    });
+  }
+
+  if (request.type === "image_generate") {
+    if (provider === "fal") {
+      const submission = buildFalOrdinaryImageSubmission(request.request);
+      return spec("fal-image", submission.endpoint, submission.input);
+    }
+    if (provider === "apimart") {
+      if (canApimartMidjourneyExecuteModel(request.request.model)) {
+        return spec(
+          "apimart-midjourney",
+          "v1/midjourney/generations",
+          buildApimartMidjourneyBody(request.request),
+        );
+      }
+      return spec(
+        "apimart-image",
+        "v1/images/generations",
+        buildApimartImageGenerationBody(request.request),
+      );
+    }
+  }
+
+  if (request.type === "image_inpaint" && provider === "apimart") {
+    return spec("apimart-image", "v1/images/generations", buildApimartInpaintBody(request.request));
+  }
+
+  if (request.type === "video_generate" && provider === "apimart") {
+    return spec(
+      "apimart-video",
+      "v1/videos/generations",
+      buildApimartVideoGenerationBody(request.request, {
+        referenceImageUrls: request.request.referenceImages,
+        startImageUrl: request.request.startImage,
+        endImageUrl: request.request.endImage,
+      }),
+    );
+  }
+
+  if (request.type === "video_edit" && provider === "apimart") {
+    return spec(
+      "apimart-video",
+      "v1/videos/generations",
+      buildApimartVideoEditBody(request.request, {
+        videoUrl: request.request.videoUrl,
+        referenceImageUrls: request.request.referenceImages,
+      }),
+    );
+  }
+
+  if (request.type === "image_upscale" && provider === "fal") {
+    return spec("fal-tool-image", "fal-ai/seedvr/upscale/image", {
+      image_url: request.request.imageData,
+      upscale_mode: "factor",
+      upscale_factor: request.request.upscaleFactor === "x4" ? 4 : 2,
+      output_format: "png",
+    });
+  }
+
+  if (request.type === "image_background_remove" && provider === "fal") {
+    return spec("fal-tool-image", "fal-ai/bria/background/remove", {
+      image_url: request.request.imageData,
+    });
+  }
+
+  if (request.type === "image_decompose") {
+    if (provider === "apimart" && request.request.model !== "bria-ad-delayer") {
+      return spec(
+        "apimart-decompose",
+        "v1/images/generations",
+        buildSeedreamLayerizeBody(request.request),
+      );
+    }
+    if (provider === "fal" && request.request.model === "bria-ad-delayer") {
+      return spec("fal-decompose", "bria/ad-delayer", {
+        image_url: request.request.imageUrl,
+        text_mode: request.request.textMode ?? "svg",
+      });
+    }
+  }
+
+  throw new Error("Unsupported Workflow generation capability");
+}

@@ -1,0 +1,180 @@
+import { describe, expect, it } from "vitest";
+import {
+  attachGenerationExecutionSpec,
+  compileGenerationExecutionSpec,
+} from "./generation-execution-spec";
+
+describe("compileGenerationExecutionSpec", () => {
+  it("compiles the reviewed Workflow provider submissions", () => {
+    expect(
+      compileGenerationExecutionSpec(
+        {
+          type: "image_generate",
+          request: {
+            prompt: "studio product photo",
+            model: "seedream-4.5",
+            aspectRatio: "1:1",
+            imageSize: "2K",
+            numberOfImages: 1,
+          },
+        },
+        "fal",
+      ),
+    ).toMatchObject({
+      version: 1,
+      adapterKind: "fal-image",
+      endpoint: "fal-ai/bytedance/seedream/v4.5/text-to-image",
+    });
+
+    expect(
+      compileGenerationExecutionSpec(
+        {
+          type: "image_generate",
+          request: {
+            prompt: "campaign image",
+            model: "midjourney-v8.2",
+            aspectRatio: "16:9",
+            imageSize: "2K",
+            numberOfImages: 4,
+          },
+        },
+        "apimart",
+      ),
+    ).toMatchObject({
+      adapterKind: "apimart-midjourney",
+      endpoint: "v1/midjourney/generations",
+      input: { version: "8.2", size: "16:9" },
+    });
+
+    expect(
+      compileGenerationExecutionSpec(
+        {
+          type: "image_inpaint",
+          request: {
+            projectId: "11111111-1111-4111-8111-111111111111",
+            prompt: "replace the sky",
+            imageData: "https://img.berryon.art/input.webp",
+            maskData: "https://img.berryon.art/mask.png",
+          },
+        },
+        "apimart",
+      ),
+    ).toMatchObject({ adapterKind: "apimart-image", input: { mask_url: expect.any(String) } });
+
+    expect(
+      compileGenerationExecutionSpec(
+        {
+          type: "video_generate",
+          request: {
+            prompt: "slow pan",
+            model: "seedance-2.0",
+            aspectRatio: "16:9",
+            duration: 5,
+            referenceImages: ["https://img.berryon.art/reference.webp"],
+          },
+        },
+        "apimart",
+      ),
+    ).toMatchObject({ adapterKind: "apimart-video", input: { image_urls: [expect.any(String)] } });
+  });
+
+  it("compiles tools and decomposition from validated source URLs", () => {
+    expect(
+      compileGenerationExecutionSpec(
+        {
+          type: "image_upscale",
+          request: { imageData: "https://img.berryon.art/input.webp", upscaleFactor: "x4" },
+        },
+        "fal",
+      ),
+    ).toMatchObject({
+      adapterKind: "fal-tool-image",
+      input: { image_url: "https://img.berryon.art/input.webp", upscale_factor: 4 },
+    });
+    expect(
+      compileGenerationExecutionSpec(
+        {
+          type: "image_background_remove",
+          request: { imageData: "https://img.berryon.art/input.png" },
+        },
+        "fal",
+      ),
+    ).toMatchObject({ adapterKind: "fal-tool-image", endpoint: "fal-ai/bria/background/remove" });
+    expect(
+      compileGenerationExecutionSpec(
+        {
+          type: "image_decompose",
+          request: { imageUrl: "https://img.berryon.art/input.webp", mode: "quality" },
+        },
+        "apimart",
+      ),
+    ).toMatchObject({
+      adapterKind: "apimart-decompose",
+      input: { image_urls: ["https://img.berryon.art/input.webp"], size: "2K" },
+    });
+    expect(
+      compileGenerationExecutionSpec(
+        {
+          type: "image_decompose",
+          request: {
+            imageUrl: "https://img.berryon.art/input.png",
+            model: "bria-ad-delayer",
+            textMode: "font",
+          },
+        },
+        "fal",
+      ),
+    ).toMatchObject({ adapterKind: "fal-decompose", input: { text_mode: "font" } });
+  });
+
+  it("compiles expand with declared margins for media preparation to rescale", () => {
+    expect(
+      compileGenerationExecutionSpec(
+        {
+          type: "image_expand",
+          request: {
+            imageData: "https://img.berryon.art/input.webp",
+            sourceWidth: 100,
+            sourceHeight: 100,
+            targetWidth: 200,
+            targetHeight: 100,
+            offsetX: 0,
+            offsetY: 0,
+          },
+        },
+        "fal",
+      ),
+    ).toMatchObject({
+      adapterKind: "fal-expand",
+      endpoint: "fal-ai/flux-2-pro/outpaint",
+      input: {
+        image_url: "https://img.berryon.art/input.webp",
+        expand_left: 0,
+        expand_right: 100,
+        expand_top: 0,
+        expand_bottom: 0,
+      },
+    });
+  });
+
+  it("keeps a compiled spec when retry billing updates its payload envelope", () => {
+    const executionSpec = compileGenerationExecutionSpec(
+      {
+        type: "image_decompose",
+        request: { imageUrl: "https://img.berryon.art/input.webp", mode: "fast" },
+      },
+      "apimart",
+    );
+
+    expect(
+      attachGenerationExecutionSpec(
+        {
+          operation: "decompose",
+          metadata: { layerizeBilling: { complimentary: false, userChargeCap: 32 } },
+          payload: { imageUrl: "https://img.berryon.art/input.webp", mode: "fast" },
+        },
+        executionSpec,
+      ),
+    ).toMatchObject({ executionSpec, metadata: { layerizeBilling: { userChargeCap: 32 } } });
+  });
+});
