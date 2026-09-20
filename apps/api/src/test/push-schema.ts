@@ -29,7 +29,7 @@ try {
   // Reuse the production migrator; running it twice also verifies the journal
   // prevents already-applied migrations from being executed again.
   for (let attempt = 0; attempt < (useMigrations ? 2 : 1); attempt++) {
-    execFileSync("corepack", ["pnpm@11.25.0", ...args], {
+    execFileSync("corepack", ["pnpm@12.5.1", ...args], {
       cwd: apiRoot,
       stdio: "inherit",
       env: { ...process.env, DATABASE_URL: testDbUrl },

@@ -206,6 +206,8 @@ function structuralCommands(files, release = false) {
 
 function rootTestCommands(files) {
   const tests = [];
+  if (files.some((file) => /^scripts\/check-pnpm-version(?:\.test)?\.ts$/.test(file)))
+    tests.push("scripts/check-pnpm-version.test.ts");
   if (
     files.some((file) =>
       /^(?:scripts\/ci-(?:scope|check)(?:\.test)?\.mjs|\.github\/workflows\/quality\.yml)$/.test(
@@ -345,8 +347,8 @@ async function main() {
       "Database checks reset berryon_test. Do not run database suites concurrently across worktrees.",
     );
   for (const args of commands) {
-    console.log(`> corepack pnpm@11.25.0 ${args.join(" ")}`);
-    const result = spawnSync("corepack", ["pnpm@11.25.0", ...args], { stdio: "inherit" });
+    console.log(`> corepack pnpm@12.5.1 ${args.join(" ")}`);
+    const result = spawnSync("corepack", ["pnpm@12.5.1", ...args], { stdio: "inherit" });
     if (result.error) throw result.error;
     if (result.status !== 0) {
       process.exitCode = result.status ?? 1;

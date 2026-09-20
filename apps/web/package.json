@@ -5,11 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "portless run --name berryon react-router dev",
-    "build": "react-router typegen && tsc --noEmit && corepack pnpm@11.25.0 build:bundle",
+    "build": "react-router typegen && tsc --noEmit && corepack pnpm@12.5.1 build:bundle",
     "preview": "vite preview --outDir build/client",
     "lint": "biome check .",
     "i18n:check": "../../scripts/check-web-i18n.sh",
-    "test": "corepack pnpm@11.25.0 test:run",
+    "test": "corepack pnpm@12.5.1 test:run",
     "test:run": "find src marketing -type f \\( -name '*.test.ts' -o -name '*.test.tsx' \\) -print0 | xargs -0 node --import tsx --test --test-force-exit",
     "build:bundle": "react-router build && node scripts/generate-sitemap.mjs && node scripts/generate-hosting.mjs"
   },
