@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { creditRecords, generationDispatchOutbox, generationTasks, user } from "../../db/schema";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `generation-cancel-test-user-${randomUUID()}`;
 
@@ -33,10 +33,6 @@ function createTestApp() {
 }
 
 describe("generation-tasks cancel route", () => {
-  beforeEach(async () => {
-    await cleanupDatabase();
-  });
-
   it("cancels queued and stale running tasks, rejects running tasks inside the 3-minute window", async () => {
     const db = getDb();
     currentSessionUserId = `generation-cancel-test-user-${randomUUID()}`;

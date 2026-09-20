@@ -14,7 +14,7 @@ import { generationTasks } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { seedTestMoodboard } from "../../test/moodboard-fixtures";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `generate-moodboard-test-user-${randomUUID()}`;
 
@@ -47,7 +47,6 @@ describe("AI Image Generation moodboard context", () => {
   let testProject: { id: string };
 
   beforeEach(async () => {
-    await cleanupDatabase();
     currentSessionUserId = `generate-moodboard-test-user-${randomUUID()}`;
     testUser = await createTestUser({ id: currentSessionUserId, credits: 1000 });
     testProject = await createTestProject(testUser.id);

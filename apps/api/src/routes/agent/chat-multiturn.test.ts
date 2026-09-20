@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockResolvedValue({
@@ -160,7 +160,6 @@ describe("Agent Chat - Multi-Turn Loop", () => {
   let testProject: { id: string };
 
   beforeEach(async () => {
-    await cleanupDatabase();
     testUser = await createTestUser({ id: "test-user-id", credits: 1000 });
     testProject = await createTestProject(testUser.id);
     validRequestBody.projectId = testProject.id;

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "portless run --name berryon react-router dev",
-    "build": "react-router typegen && tsc --noEmit && pnpm build:bundle",
+    "build": "react-router typegen && tsc --noEmit && corepack pnpm@11.25.0 build:bundle",
     "preview": "vite preview --outDir build/client",
     "lint": "biome check .",
     "i18n:check": "../../scripts/check-web-i18n.sh",

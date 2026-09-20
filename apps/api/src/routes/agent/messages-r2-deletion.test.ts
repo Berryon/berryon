@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { agentMessages, agentRuns } from "../../db/schema";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 
 const { mockDeleteFromR2 } = vi.hoisted(() => ({
   mockDeleteFromR2: vi.fn().mockResolvedValue(undefined),
@@ -25,7 +25,6 @@ import messagesRoute from "./messages";
 describe("Agent message snapshot deletion", () => {
   beforeEach(async () => {
     mockDeleteFromR2.mockClear();
-    await cleanupDatabase();
   });
 
   it("deletes R2 request snapshots with the conversation", async () => {

@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "../../db";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import {
   createAgentMessagePageQuery,
   createRecentAgentMessageHistoryQuery,
@@ -14,7 +14,6 @@ describe("agent message history", () => {
   let testProject: { id: string };
 
   beforeEach(async () => {
-    await cleanupDatabase();
     testUser = await createTestUser();
     testProject = await createTestProject(testUser.id);
   });

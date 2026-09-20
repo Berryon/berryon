@@ -18,6 +18,7 @@ const manifests = packagePaths.map((path) =>
 );
 
 export function classifyChanges(files) {
+  const direct = new Set();
   const selected = new Set();
   let full = files.length === 0;
   let docsOnly = files.length > 0;
@@ -25,8 +26,10 @@ export function classifyChanges(files) {
     if (/^(?:docs\/.*\.md|(?:.*\/)?(?:AGENTS|CLAUDE)\.md|README\.md)$/.test(file)) continue;
     docsOnly = false;
     const path = packagePaths.find((path) => file.startsWith(`${path}/`));
-    if (path) selected.add(path);
-    else if (
+    if (path) {
+      direct.add(path);
+      selected.add(path);
+    } else if (
       !/^(?:\.github\/workflows\/[^/]+\.ya?ml|scripts\/(?:ci-(?:scope|check)|production-release|publish-production)(?:\.test)?\.(?:mjs|sh))$/.test(
         file,
       )
@@ -55,20 +58,21 @@ export function classifyChanges(files) {
   }
   return {
     docs_only: docsOnly,
+    direct_packages: packagePaths.filter((path) => direct.has(path)),
     packages: packagePaths.filter((path) => selected.has(path)),
-    database: selected.has("apps/api") || selected.has("apps/generation-runtime"),
-    migrations:
-      full ||
-      files.some((file) =>
-        /^(?:apps\/api\/(?:drizzle\/|src\/db\/|src\/test\/push-schema\.ts$|drizzle\.config\.ts$|package\.json$)|(?:pnpm-lock\.yaml|\.github\/workflows\/quality\.yml|scripts\/ci-scope\.mjs)$)/.test(
-          file,
-        ),
+    migrations: files.some((file) =>
+      /^apps\/api\/(?:drizzle\/|src\/db\/(?:schema(?:-[^/]+)?|migrate)\.ts$|src\/test\/push-schema\.ts$|drizzle\.config\.ts$)/.test(
+        file,
       ),
+    ),
   };
 }
 
-export function changedFiles(base, local = false) {
-  if (!base || /^0+$/.test(base)) return [];
+export function changedFiles(base, local = false, strict = false) {
+  if (!base || /^0+$/.test(base)) {
+    if (strict) throw new Error(`Unable to compare against ${base || "an empty base"}.`);
+    return [];
+  }
   try {
     const git = (args) =>
       execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -82,7 +86,8 @@ export function changedFiles(base, local = false) {
     ]);
     const untracked = local ? git(["ls-files", "--others", "--exclude-standard", "-z"]) : "";
     return [...new Set(`${files}${untracked}`.split("\0").filter(Boolean))];
-  } catch {
+  } catch (error) {
+    if (strict) throw new Error(`Unable to compare against ${base}.`, { cause: error });
     console.warn("Unable to determine changed files; checking all packages.");
     return [];
   }

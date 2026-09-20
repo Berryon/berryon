@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { exploreWorks, user as userTable } from "../../db/schema";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import { seedExploreWork } from "../explore/explore-test-helpers";
 
 let currentSessionUserId: string | null = null;
@@ -76,7 +76,6 @@ describe("profiles routes", () => {
 
   beforeEach(async () => {
     currentSessionUserId = null;
-    await cleanupDatabase();
   });
 
   it("rejects reserved handles", async () => {

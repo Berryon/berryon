@@ -1,15 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { getDb } from "../../db";
 import { generationTasks } from "../../db/schema";
 import { browseGenerationTasks } from "../../lib/generation-task-service";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 
 describe("generation task history browsing", () => {
-  beforeEach(async () => {
-    await cleanupDatabase();
-  });
-
   it("pages direct UI generations by creation time and excludes Agent and edit tasks", async () => {
     const db = getDb();
     const user = await createTestUser({ credits: 1000 });

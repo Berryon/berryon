@@ -13,7 +13,7 @@ import { aiImages } from "../../db/schema";
 import { getWorkspaceStorageUsage, incrementCanvasUpload } from "../../lib/storage-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, MockR2Service } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 
 interface UploadImageResponse {
   id: string;
@@ -153,7 +153,6 @@ describe("Image Upload Route", () => {
   let testProject: { id: string; name: string; userId: string };
 
   beforeEach(async () => {
-    await cleanupDatabase();
     testUser = await createTestUser({ id: "test-user-id" });
     testProject = await createTestProject(testUser.id);
   });

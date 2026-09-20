@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
 import { aiImages, projects } from "../db/schema";
-import { cleanupDatabase, createTestProject, createTestUser } from "../test/setup";
+import { createTestProject, createTestUser } from "../test/setup";
 import projectsRoute from "./projects";
 
 const sessionState = vi.hoisted(() => ({
@@ -46,7 +46,6 @@ interface ProjectListTestResponse {
 describe("projects routes", () => {
   beforeEach(async () => {
     sessionState.userId = null;
-    await cleanupDatabase();
   });
 
   it("defaults new projects to Agent without backfilling existing projects", async () => {

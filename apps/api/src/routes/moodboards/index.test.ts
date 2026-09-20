@@ -7,7 +7,7 @@ import { db } from "../../db";
 import { assets, moodboardItems, moodboards } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, MockR2Service } from "../../test/mocks";
-import { cleanupDatabase, createTestUser } from "../../test/setup";
+import { createTestUser } from "../../test/setup";
 import moodboardsRoute from "./index";
 
 type ApiJson<T> = { success: true; data: T };
@@ -113,7 +113,6 @@ describe("moodboard routes", () => {
   beforeEach(async () => {
     sessionState.userId = null;
     dnsState.addresses = [{ address: "93.184.216.34" }];
-    await cleanupDatabase();
   });
 
   afterEach(() => {

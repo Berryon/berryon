@@ -1,46 +1,235 @@
 /** biome-ignore-all lint/suspicious/noUndeclaredEnvVars: Direct CI/local verification command. */
 import { spawnSync } from "node:child_process";
+import { appendFileSync, existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import { basename, dirname, extname, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { changedFiles, classifyChanges } from "./ci-scope.mjs";
 
-export function checkCommands(mode, scope) {
-  if (!["pr", "quick", "full"].includes(mode)) throw new Error(`Unknown check mode: ${mode}`);
-  if (mode === "full")
-    return [
-      ["--filter", "@repo/api", "db:migrate:test"],
-      ["quality"],
-      ["--filter", "@repo/web", "build:bundle"],
-      ["check:domain-artifacts"],
-    ];
-  const commands = [["check:pnpm"], ["test:root"]];
-  if (scope.docs_only) return commands;
-  commands.push([
-    "exec",
-    "biome",
-    "check",
-    "scripts/ci-scope.mjs",
-    "scripts/ci-check.mjs",
-    "scripts/ci-scope.test.mjs",
-    "scripts/production-release.mjs",
-    "scripts/publish-production.test.mjs",
-  ]);
-  for (const guard of [
-    "check:domain-config",
-    "check:lines",
-    "check:cdn-image",
-    "check:shape-meta",
-    "check:generation-runtime-boundary",
-  ])
-    commands.push([guard]);
-  if (mode === "quick") return commands;
-  if (scope.database) {
-    if (scope.migrations) commands.push(["--filter", "@repo/api", "db:migrate:test"]);
-    commands.push(["test:prepare"]);
+const VITEST_PACKAGES = new Set([
+  "packages/generation-core",
+  "packages/shared",
+  "apps/media-processor",
+  "apps/generation-runtime",
+  "apps/api",
+  "apps/worker",
+]);
+const API_FOCUSED_TEST_MAP = new Map([
+  [
+    "src/routes/stripe-webhook-processing.ts",
+    [
+      "src/routes/webhooks.test.ts",
+      "src/routes/stripe-webhook-recovery.test.ts",
+      "src/routes/payment-notification-webhooks.test.ts",
+    ],
+  ],
+  [
+    "src/lib/generation-task-finalization.ts",
+    [
+      "src/lib/generation-task-refund.test.ts",
+      "src/lib/generation-task-service.test.ts",
+      "src/lib/layerize-billing-lifecycle.test.ts",
+    ],
+  ],
+  ["src/routes/agent/canvas-action-ack-wait.ts", ["src/routes/agent/actions.test.ts"]],
+  ["src/lib/generation-task-resubmission.ts", ["src/lib/generation-video-validation.test.ts"]],
+  ["src/lib/generation-task-service-helpers.ts", ["src/lib/generation-video-validation.test.ts"]],
+]);
+
+function packageName(path) {
+  return path.split("/")[1];
+}
+
+function packageFiles(files, path) {
+  return files.filter((file) => file.startsWith(`${path}/`));
+}
+
+function relativePackageFiles(files, path) {
+  return packageFiles(files, path).map((file) => relative(path, file));
+}
+
+function biomeFiles(files) {
+  return files.filter(
+    (file) =>
+      existsSync(file) &&
+      /\.(?:[cm]?[jt]sx?|jsonc?|css|graphql|gql)$/.test(file) &&
+      !file.includes("/drizzle/meta/"),
+  );
+}
+
+function isApiDatabaseInfrastructure(file) {
+  return /^apps\/api\/(?:vitest\.config\.ts|drizzle\/.*|drizzle\.config\.ts|src\/db\/(?:schema(?:-[^/]+)?|migrate)\.ts|src\/test\/(?:setup|push-schema)\.ts)$/.test(
+    file,
+  );
+}
+
+function isApiUnitInfrastructure(file) {
+  return /^(?:apps\/api\/(?:package\.json|vitest\.config\.ts|src\/test\/unit-setup\.ts)|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$/.test(
+    file,
+  );
+}
+
+function isGlobalDependencyInput(file) {
+  return /^(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.nvmrc|turbo\.json)$/.test(file);
+}
+
+export function selectApiTests(files, specifications) {
+  if (files.some(isApiDatabaseInfrastructure))
+    return [{ path: "src/health.test.ts", project: "database" }];
+
+  const changedTests = new Set(
+    files
+      .filter((file) => file.startsWith("apps/api/") && /\.test\.[cm]?[jt]sx?$/.test(file))
+      .map((file) => relative("apps/api", file)),
+  );
+  const sources = files
+    .filter(
+      (file) =>
+        file.startsWith("apps/api/") &&
+        /\.[cm]?[jt]sx?$/.test(file) &&
+        !/\.test\.[cm]?[jt]sx?$/.test(file),
+    )
+    .map((file) => {
+      const path = relative("apps/api", file);
+      return { directory: dirname(path), path, stem: basename(file, extname(file)) };
+    });
+  const mappedTests = new Set(
+    sources.flatMap((source) => API_FOCUSED_TEST_MAP.get(source.path) ?? []),
+  );
+  const matchesSource = (test, source) => {
+    const testDirectory = dirname(test.path);
+    return (
+      (API_FOCUSED_TEST_MAP.get(source.path)?.includes(test.path) ?? false) ||
+      ((testDirectory === source.directory || testDirectory === `${source.directory}/__tests__`) &&
+        (basename(test.path).startsWith(`${source.stem}.`) ||
+          basename(test.path).startsWith(`${source.stem}-`)))
+    );
+  };
+  for (const source of sources) {
+    if (!specifications.length || specifications.some((test) => matchesSource(test, source)))
+      continue;
+    throw new Error(
+      `Vitest found related API specs, but none is focused for: ${source.path}. Add a colocated test or API_FOCUSED_TEST_MAP entry.`,
+    );
   }
-  for (const path of scope.packages) {
-    const name = path.split("/")[1];
+  const sameStem = (test) => sources.some((source) => matchesSource(test, source));
+  const priority = (test) => {
+    if (changedTests.has(test.path)) return 0;
+    if (mappedTests.has(test.path)) return 1;
+    if (sameStem(test)) return 2;
+    if (test.project === "unit") return 3;
+    return 4;
+  };
+
+  // ponytail: API aggregators fan one leaf into 70-150 DB specs. The hosted gate keeps changed
+  // or colocated DB specs and all cheap related unit specs; local `pnpm quality` is exhaustive.
+  const selected = [...specifications]
+    .filter((test) => priority(test) < 4)
+    .sort((left, right) => priority(left) - priority(right) || left.path.localeCompare(right.path));
+  return selected;
+}
+
+export function partitionApiInputs(inputs) {
+  const hasDatabaseInfrastructure = inputs.some(isApiDatabaseInfrastructure);
+  return {
+    related: inputs.filter(
+      (file) =>
+        !isApiDatabaseInfrastructure(file) &&
+        !isApiUnitInfrastructure(file) &&
+        !(hasDatabaseInfrastructure && /\.test\.[cm]?[jt]sx?$/.test(file)),
+    ),
+    seed: hasDatabaseInfrastructure ? [{ path: "src/health.test.ts", project: "database" }] : [],
+  };
+}
+
+async function discoverApiTests(files) {
+  const inputs = packageFiles(files, "apps/api");
+  if (!inputs.length) return [];
+  const { related, seed } = partitionApiInputs(inputs);
+  if (!related.length) return seed;
+
+  const apiRoot = resolve("apps/api");
+  const require = createRequire(resolve(apiRoot, "package.json"));
+  const { createVitest } = await import(pathToFileURL(require.resolve("vitest/node")));
+  const previousWarning = process.env.VITE_CONFIG_NATIVE_IGNORE_WARNING;
+  process.env.VITE_CONFIG_NATIVE_IGNORE_WARNING = "true";
+  const vitest = await createVitest(
+    "test",
+    {
+      passWithNoTests: true,
+      related: related.map((file) => resolve(file)),
+      root: apiRoot,
+      run: true,
+      watch: false,
+    },
+    { logLevel: "silent" },
+  );
+  try {
+    const specifications = await vitest.getRelevantTestSpecifications();
+    const selected = selectApiTests(
+      related,
+      specifications.map((specification) => ({
+        path: relative(apiRoot, specification.moduleId),
+        project: String(specification.project.name || "database"),
+      })),
+    );
+    return [
+      ...new Map(
+        [...seed, ...selected].map((test) => [`${test.project}:${test.path}`, test]),
+      ).values(),
+    ];
+  } finally {
+    await vitest.close();
+    if (previousWarning === undefined) delete process.env.VITE_CONFIG_NATIVE_IGNORE_WARNING;
+    else process.env.VITE_CONFIG_NATIVE_IGNORE_WARNING = previousWarning;
+  }
+}
+
+function structuralCommands(files, release = false) {
+  const commands = [];
+  if (
+    files.some((file) =>
+      /^(?:package\.json|zeabur\.json|zbpack\.(?:api|web)\.json|apps\/web\/(?:Caddyfile|package\.json|public\/(?:robots\.txt|_headers|_redirects))|scripts\/(?:check-domain-config|cloudflare-redirect-worker)(?:\.test)?\.(?:ts|mjs)|scripts\/cloudflare-redirect-worker\.wrangler\.toml)$/.test(
+        file,
+      ),
+    )
+  )
+    commands.push(["check:domain-config"]);
+  if (files.some((file) => file.startsWith("apps/generation-runtime/")))
+    commands.push(["check:generation-runtime-boundary"]);
+  if (release) return commands;
+  if (files.some((file) => /\.(?:ts|tsx)$/.test(file))) commands.push(["check:lines"]);
+  if (files.some((file) => file.startsWith("apps/web/src/")))
+    commands.push(["check:cdn-image"], ["check:shape-meta"]);
+  return commands;
+}
+
+function rootTestCommands(files) {
+  const tests = [];
+  if (
+    files.some((file) =>
+      /^(?:scripts\/ci-(?:scope|check)(?:\.test)?\.mjs|\.github\/workflows\/quality\.yml)$/.test(
+        file,
+      ),
+    )
+  )
+    tests.push("scripts/ci-scope.test.mjs");
+  if (
+    files.some((file) =>
+      /^(?:scripts\/(?:production-release|publish-production)(?:\.test)?\.(?:mjs|sh)|\.github\/workflows\/publish-production\.yml)$/.test(
+        file,
+      ),
+    )
+  )
+    tests.push("scripts/publish-production.test.mjs");
+  return tests.length ? [["exec", "node", "--test", ...tests]] : [];
+}
+
+function typecheckCommands(packages) {
+  const commands = [];
+  for (const path of packages) {
+    const name = packageName(path);
     const pkg = ["--filter", `@repo/${name}`];
-    if (name !== "worker") commands.push([...pkg, "lint"]);
     if (name === "web") {
       commands.push([...pkg, "exec", "react-router", "typegen"]);
       commands.push([...pkg, "exec", "tsc", "--noEmit"]);
@@ -48,38 +237,127 @@ export function checkCommands(mode, scope) {
     } else if (name === "media-processor") {
       commands.push([...pkg, "build"], [...pkg, "build:container"]);
     } else commands.push([...pkg, "exec", "tsc", "--noEmit"]);
-    if (name === "api") commands.push([...pkg, "exec", "vitest", "run"]);
-    else commands.push([...pkg, name === "worker" ? "test" : "test:run"]);
-    if (name === "web") commands.push([...pkg, "build:bundle"], ["check:domain-artifacts"]);
   }
   return commands;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  try {
-    const [mode = "pr", ...args] = process.argv.slice(2);
-    if (args.length && (args.length !== 2 || args[0] !== "--base" || !args[1]))
-      throw new Error("Usage: ci-check.mjs pr|quick|full [--base origin/main]");
-    const scope = classifyChanges(
-      changedFiles(args[1] ?? process.env.CI_BASE_SHA ?? "origin/main", !process.env.CI),
-    );
-    console.log(`Verification mode: ${mode}; scope: ${JSON.stringify(scope)}`);
-    const commands = checkCommands(mode, scope);
-    if (mode === "full" || (mode === "pr" && scope.database))
-      console.log(
-        "Database checks reset berryon_test. Do not run database suites concurrently across worktrees.",
-      );
-    for (const args of commands) {
-      console.log(`> corepack pnpm@11.25.0 ${args.join(" ")}`);
-      const result = spawnSync("corepack", ["pnpm@11.25.0", ...args], { stdio: "inherit" });
-      if (result.error) throw result.error;
-      if (result.status !== 0) {
-        process.exitCode = result.status ?? 1;
-        break;
-      }
+function packageTestCommand(path) {
+  const name = packageName(path);
+  return ["--filter", `@repo/${name}`, name === "worker" ? "test" : "test:run"];
+}
+
+export function checkCommands(mode, scope, files = [], options = {}) {
+  if (!["pr", "full"].includes(mode)) throw new Error(`Unknown check mode: ${mode}`);
+  if (scope.docs_only) return [];
+  const commands = [["check:pnpm"]];
+  if (mode === "full") {
+    commands.push(...structuralCommands(files, true));
+    commands.push(...rootTestCommands(files));
+    if (scope.migrations) commands.push(["--filter", "@repo/api", "db:migrate:test"]);
+    return commands;
+  }
+
+  const changedBiomeFiles = biomeFiles(files);
+  if (changedBiomeFiles.length) commands.push(["exec", "biome", "check", ...changedBiomeFiles]);
+  commands.push(...structuralCommands(files));
+  commands.push(...rootTestCommands(files));
+  if (scope.migrations) commands.push(["--filter", "@repo/api", "db:migrate:test"]);
+  commands.push(...typecheckCommands(scope.packages));
+
+  const apiTests = options.apiTests ?? [];
+  const globalSuites = files.some(isGlobalDependencyInput);
+  if (globalSuites || files.some(isApiUnitInfrastructure))
+    commands.push(["--filter", "@repo/api", "exec", "vitest", "run", "--project", "unit"]);
+  const hasDatabaseTests = apiTests.some((test) => test.project === "database");
+  if (hasDatabaseTests && !scope.migrations)
+    commands.push(["--filter", "@repo/api", "db:push:test"]);
+  if (apiTests.length)
+    commands.push([
+      "--filter",
+      "@repo/api",
+      "exec",
+      "vitest",
+      "run",
+      ...apiTests.map((test) => test.path),
+      "--passWithNoTests",
+    ]);
+
+  for (const path of scope.direct_packages) {
+    if (path === "apps/api") continue;
+    if (globalSuites) continue;
+    if (path === "apps/web") {
+      commands.push(["--filter", "@repo/web", "test:run"]);
+      continue;
     }
-  } catch (error) {
+    if (!VITEST_PACKAGES.has(path)) continue;
+    if (files.includes(`${path}/package.json`)) {
+      commands.push(packageTestCommand(path));
+      continue;
+    }
+    const related = relativePackageFiles(files, path);
+    if (related.length)
+      commands.push([
+        "--filter",
+        `@repo/${packageName(path)}`,
+        "exec",
+        "vitest",
+        "related",
+        ...related,
+        "--run",
+        "--passWithNoTests",
+      ]);
+  }
+  if (globalSuites)
+    for (const path of VITEST_PACKAGES) {
+      if (path === "apps/api") continue;
+      commands.push(packageTestCommand(path));
+    }
+  if (globalSuites) commands.push(["--filter", "@repo/web", "test:run"]);
+  return commands;
+}
+
+async function main() {
+  const [mode = "pr", ...args] = process.argv.slice(2);
+  if (!["plan", "pr", "full"].includes(mode)) throw new Error(`Unknown check mode: ${mode}`);
+  if (args.length && (args.length !== 2 || args[0] !== "--base" || !args[1]))
+    throw new Error("Usage: ci-check.mjs plan|pr|full [--base COMMIT]");
+  const defaultBase = mode === "full" ? "origin/production" : "origin/main";
+  const base = args[1] ?? process.env.CI_BASE_SHA ?? defaultBase;
+  const files = changedFiles(base, !process.env.CI, true);
+  const scope = classifyChanges(files);
+  const apiTests =
+    mode !== "full" && scope.direct_packages.includes("apps/api")
+      ? await discoverApiTests(files)
+      : [];
+  console.log(
+    `Verification mode: ${mode}; base: ${base}; scope: ${JSON.stringify(scope)}; API tests: ${apiTests.length}`,
+  );
+  if (mode === "plan") {
+    const database = apiTests.some((test) => test.project === "database");
+    if (process.env.GITHUB_OUTPUT)
+      appendFileSync(process.env.GITHUB_OUTPUT, `database=${database}\n`);
+    else console.log(`database=${database}`);
+    return;
+  }
+  const commands = checkCommands(mode, scope, files, { apiTests });
+  if (commands.some((args) => args.includes("db:migrate:test") || args.includes("db:push:test")))
+    console.log(
+      "Database checks reset berryon_test. Do not run database suites concurrently across worktrees.",
+    );
+  for (const args of commands) {
+    console.log(`> corepack pnpm@11.25.0 ${args.join(" ")}`);
+    const result = spawnSync("corepack", ["pnpm@11.25.0", ...args], { stdio: "inherit" });
+    if (result.error) throw result.error;
+    if (result.status !== 0) {
+      process.exitCode = result.status ?? 1;
+      break;
+    }
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
     console.error(error.message);
     process.exitCode = 1;
-  }
+  });
 }

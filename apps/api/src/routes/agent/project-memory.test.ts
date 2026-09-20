@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { agentMessages } from "../../db/schema";
 import type { AgentModelAdapter, AgentModelSessionRequest } from "../../lib/agent-model/types";
 import { ProjectAgentMemoryRepository } from "../../lib/project-agent-memory-repository";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import { prepareProjectMemory } from "./project-memory";
 
 const compactedMemory = {
@@ -15,8 +15,6 @@ const compactedMemory = {
 };
 
 describe("project memory preparation", () => {
-  beforeEach(cleanupDatabase);
-
   it("does not call the model before the history reaches the compaction threshold", async () => {
     const user = await createTestUser();
     const project = await createTestProject(user.id);

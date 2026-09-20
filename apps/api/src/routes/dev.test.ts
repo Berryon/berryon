@@ -1,17 +1,13 @@
 import { DAILY_GRANT_CREDITS } from "@repo/shared";
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { getDb } from "../db";
 import { user } from "../db/schema";
 import { ensureDailyGranted, ensureSubscriptionAllowance } from "../lib/credits-service";
-import { cleanupDatabase, createTestUser } from "../test/setup";
+import { createTestUser } from "../test/setup";
 import { applyDevPlanState } from "./dev";
 
 describe("dev plan state", () => {
-  beforeEach(async () => {
-    await cleanupDatabase();
-  });
-
   it("applies a full active paid plan state", async () => {
     const account = await createTestUser({ credits: 0, permanentBalance: 0 });
 

@@ -6,7 +6,7 @@ import { getDb } from "../../db";
 import { exploreAssets, exploreWorks, generationTasks, projects } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { MockR2Service } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import { seedExploreWork, seedImageTask } from "./explore-test-helpers";
 
 let currentSessionUserId: string | null = null;
@@ -66,7 +66,6 @@ describe("explore routes", () => {
   beforeEach(async () => {
     currentSessionUserId = null;
     r2Service = new MockR2Service();
-    await cleanupDatabase();
   });
 
   it("lists only public non-deleted works without authentication", async () => {

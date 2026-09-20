@@ -9,7 +9,7 @@ import type {
   AgentModelToolResult,
 } from "../../lib/agent-model/types";
 import { createMockServices } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import { startAgentRun } from "./agent-run-persistence";
 import { runAgentRuntime } from "./agent-runtime";
 
@@ -17,7 +17,6 @@ describe("agent runtime model portability", () => {
   let projectId = "";
 
   beforeEach(async () => {
-    await cleanupDatabase();
     const user = await createTestUser({ id: "test-user-id", credits: 1000 });
     projectId = (await createTestProject(user.id)).id;
   });

@@ -5,7 +5,7 @@ import { db } from "../../db";
 import { agentEvents, agentRuns } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import eventsRoute from "./events";
 
 vi.mock("../../lib/mock-session", () => ({
@@ -57,7 +57,6 @@ describe("Agent Events Route", () => {
   let testProject: { id: string };
 
   beforeEach(async () => {
-    await cleanupDatabase();
     testUser = await createTestUser({ id: "test-user-id", credits: 1000 });
     testProject = await createTestProject(testUser.id);
   });

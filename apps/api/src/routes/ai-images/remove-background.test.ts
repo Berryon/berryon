@@ -18,7 +18,7 @@ import { getDb } from "../../db";
 import { creditRecords, generationTasks, user } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, type MockAIService, type MockR2Service } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `bg-remove-test-user-${randomUUID()}`;
 
@@ -62,7 +62,6 @@ describe("AI Image Background Removal Route", () => {
   let testProject: { id: string };
 
   beforeEach(async () => {
-    await cleanupDatabase();
     currentSessionUserId = `bg-remove-test-user-${randomUUID()}`;
     testUser = await createTestUser({ id: currentSessionUserId, credits: 1000 });
     testProject = await createTestProject(testUser.id);

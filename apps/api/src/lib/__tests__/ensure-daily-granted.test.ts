@@ -3,12 +3,11 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { creditRecords, rewardEvents, user } from "../../db/schema";
-import { cleanupDatabase, createTestUser } from "../../test/setup";
+import { createTestUser } from "../../test/setup";
 import { ensureDailyGranted } from "../credits-service";
 
 describe("ensureDailyGranted", () => {
   beforeEach(async () => {
-    await cleanupDatabase();
     vi.useRealTimers();
   });
 

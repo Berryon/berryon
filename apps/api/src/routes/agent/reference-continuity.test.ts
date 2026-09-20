@@ -5,7 +5,7 @@ import { getDb } from "../../db";
 import { grantGenerationClearance } from "../../lib/generation-clearance-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import { createMockStreamWithTools, validRequestBody } from "./chat.test-helpers";
 import {
   buildConversationReferenceCatalog,
@@ -61,7 +61,6 @@ const history = [
 
 describe("Agent reference continuity", () => {
   beforeEach(async () => {
-    await cleanupDatabase();
     await createTestUser({ id: "test-user-id", credits: 1000 });
     await grantGenerationClearance({ userId: "test-user-id", sessionId: "test-session-id" });
     mockMessagesStream.mockReset();

@@ -5,7 +5,7 @@ import { getDb } from "../../db";
 import { grantGenerationClearance } from "../../lib/generation-clearance-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import { createMockStreamWithTools } from "./chat.test-helpers";
 
 vi.mock("../../lib/mock-session", () => ({
@@ -63,7 +63,6 @@ describe("Agent chat protocol guard", () => {
   let projectId: string;
 
   beforeEach(async () => {
-    await cleanupDatabase();
     const user = await createTestUser({ id: "test-user-id", credits: 1000 });
     projectId = (await createTestProject(user.id)).id;
     process.env.ANTHROPIC_API_KEY = "test-api-key";

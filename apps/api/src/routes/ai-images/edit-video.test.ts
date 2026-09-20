@@ -18,7 +18,7 @@ import { getDb } from "../../db";
 import { creditRecords, generationTasks, user } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, type MockAIService, type MockR2Service } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `edit-video-test-user-${randomUUID()}`;
 
@@ -66,7 +66,6 @@ describe("AI Video Edit Route", () => {
   let testProject: { id: string };
 
   beforeEach(async () => {
-    await cleanupDatabase();
     currentSessionUserId = `edit-video-test-user-${randomUUID()}`;
     testUser = await createTestUser({
       id: currentSessionUserId,

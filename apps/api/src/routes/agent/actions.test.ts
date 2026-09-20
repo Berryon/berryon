@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { agentEvents, agentRuns } from "../../db/schema";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import actionsRoute from "./actions";
 import { waitForCanvasActionAcks } from "./canvas-action-ack-wait";
 
@@ -20,7 +20,6 @@ describe("Agent canvas action acknowledgement", () => {
   let runId: string;
 
   beforeEach(async () => {
-    await cleanupDatabase();
     const user = await createTestUser({ id: "test-user-id", credits: 1000 });
     const project = await createTestProject(user.id);
     projectId = project.id;

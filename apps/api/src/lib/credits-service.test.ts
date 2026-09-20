@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { db } from "../db";
 import { creditRecords, user } from "../db/schema";
-import { cleanupDatabase, createTestUser } from "../test/setup";
+import { createTestUser } from "../test/setup";
 
 const { addPermanentCredits, ensureSubscriptionAllowance, spendCreditsDirect } = await import(
   "./credits-service"
@@ -18,10 +18,6 @@ function formatUtcDate(date: Date) {
 }
 
 describe("credits-service", () => {
-  beforeEach(async () => {
-    await cleanupDatabase();
-  });
-
   describe("addPermanentCredits", () => {
     it("adds to the permanent pool and writes audit record", async () => {
       const u = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });

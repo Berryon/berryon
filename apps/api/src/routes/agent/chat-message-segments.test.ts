@@ -14,7 +14,7 @@ import { agentRuns } from "../../db/schema";
 import { grantGenerationClearance } from "../../lib/generation-clearance-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import {
   createMockStreamWithImageTool,
   createMockStreamWithImageToolOnly,
@@ -60,7 +60,6 @@ describe("Agent chat message segments", () => {
   let testProject: { id: string };
 
   beforeEach(async () => {
-    await cleanupDatabase();
     const testUser = await createTestUser({ id: "test-user-id", credits: 1000 });
     await grantGenerationClearance({ userId: "test-user-id", sessionId: "test-session-id" });
     testProject = await createTestProject(testUser.id);

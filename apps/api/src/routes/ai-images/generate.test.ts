@@ -97,7 +97,6 @@ describe("AI Image Generation Route", () => {
   let testProject: { id: string };
 
   beforeEach(async () => {
-    await cleanupDatabase();
     currentSessionUserId = `generate-test-user-${randomUUID()}`;
     testUser = await createTestUser({
       id: currentSessionUserId,

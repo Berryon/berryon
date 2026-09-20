@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { generationTasks } from "../../db/schema";
 import {
   browseGenerationTasks,
   getGenerationTaskStatuses,
 } from "../../lib/generation-task-service";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `generation-delete-test-user-${randomUUID()}`;
 
@@ -65,10 +65,6 @@ function taskValues(input: {
 }
 
 describe("generation-tasks delete route", () => {
-  beforeEach(async () => {
-    await cleanupDatabase();
-  });
-
   it("soft deletes only completed tasks owned by the current user", async () => {
     const db = getDb();
     currentSessionUserId = `generation-delete-test-user-${randomUUID()}`;

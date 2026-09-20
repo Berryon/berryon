@@ -4,7 +4,7 @@ import { getDb } from "../../db";
 import { agentMessages, agentRuns, agentSteps, generationTasks } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import { createMockXMLStream, validRequestBody } from "./chat.test-helpers";
 import { loadRecentGenerationTaskSummaries } from "./generation-task-context";
 
@@ -48,7 +48,6 @@ function createTestApp() {
 
 describe("Agent Chat generation task context", () => {
   beforeEach(async () => {
-    await cleanupDatabase();
     await createTestUser({ id: "task-context-user" });
     process.env.ANTHROPIC_API_KEY = "test-api-key";
     mockMessagesStream.mockReset();

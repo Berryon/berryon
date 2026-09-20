@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { writeBrandBrief } from "../lib/brand-brief-store";
 import { resetRateLimitStore } from "../lib/rate-limit";
-import { cleanupDatabase, createTestProject, createTestUser } from "../test/setup";
+import { createTestProject, createTestUser } from "../test/setup";
 import brandBriefsRoute from "./brand-briefs";
 
 const parserMocks = vi.hoisted(() => ({
@@ -102,7 +102,6 @@ describe("brand brief routes", () => {
   beforeEach(async () => {
     parserMocks.parseBrandManualBytes.mockReset();
     resetRateLimitStore();
-    await cleanupDatabase();
     await createTestUser({ id: "test-user-id" });
     const project = await createTestProject("test-user-id");
     projectId = project.id;

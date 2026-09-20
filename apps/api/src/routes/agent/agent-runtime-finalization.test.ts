@@ -8,7 +8,7 @@ import type {
   AgentModelSessionRequest,
 } from "../../lib/agent-model/types";
 import { createMockServices } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import { runAgentRuntime } from "./agent-runtime";
 
 function createCompletion(): AgentModelCompletion {
@@ -62,7 +62,6 @@ describe("agent runtime finalization", () => {
   let projectId = "";
 
   beforeEach(async () => {
-    await cleanupDatabase();
     const user = await createTestUser({ id: "test-user-id", credits: 1000 });
     projectId = (await createTestProject(user.id)).id;
   });

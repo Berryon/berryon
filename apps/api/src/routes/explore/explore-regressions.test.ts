@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { getDb } from "../../db";
 import { exploreAssets, exploreWorks } from "../../db/schema";
 import { sanitizePublicRequestPayload } from "../../lib/explore-service-helpers";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import { seedExploreWork } from "./explore-test-helpers";
 import exploreRoute from "./index";
 
@@ -15,10 +15,6 @@ function createTestApp() {
 }
 
 describe("explore route regressions", () => {
-  beforeEach(async () => {
-    await cleanupDatabase();
-  });
-
   it("never exposes execution specs, even when references are public", () => {
     const sanitized = sanitizePublicRequestPayload(
       {

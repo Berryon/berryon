@@ -1,16 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { getDb } from "../db";
 import { generationTasks } from "../db/schema";
-import { cleanupDatabase, createTestProject, createTestUser } from "../test/setup";
+import { createTestProject, createTestUser } from "../test/setup";
 import { GenerationTaskRepository } from "./generation-task-repository";
 
 describe("generation-task-repository", () => {
-  beforeEach(async () => {
-    await cleanupDatabase();
-  });
-
   it("claims queued work atomically in priority, createdAt, id order", async () => {
     const db = getDb();
     const repository = new GenerationTaskRepository(db);

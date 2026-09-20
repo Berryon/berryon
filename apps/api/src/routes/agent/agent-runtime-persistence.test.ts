@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../db";
 import { agentEvents, agentRuns, agentSteps } from "../../db/schema";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import { persistAgentTurn } from "./agent-runtime-persistence";
 import type { TurnResult } from "./stream-turn";
 
@@ -11,7 +11,6 @@ describe("agent runtime event persistence", () => {
   let runId = "";
 
   beforeEach(async () => {
-    await cleanupDatabase();
     const user = await createTestUser({ id: "test-user-id" });
     projectId = (await createTestProject(user.id)).id;
     const [run] = await db

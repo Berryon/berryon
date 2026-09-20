@@ -5,7 +5,7 @@ import { getDb } from "../../db";
 import { env } from "../../env";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockResolvedValue({
@@ -93,7 +93,6 @@ const validRequestBody = {
 
 describe("Agent Chat Skill Runtime", () => {
   beforeEach(async () => {
-    await cleanupDatabase();
     const user = await createTestUser({ id: "test-user-id", credits: 1000 });
     const project = await createTestProject(user.id);
     validRequestBody.projectId = project.id;

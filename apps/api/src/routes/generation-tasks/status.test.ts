@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { generationTasks } from "../../db/schema";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `generation-status-test-user-${randomUUID()}`;
 
@@ -30,10 +30,6 @@ function createTestApp() {
 }
 
 describe("generation-tasks status route", () => {
-  beforeEach(async () => {
-    await cleanupDatabase();
-  });
-
   it("returns only requested task ids owned by the current user", async () => {
     const db = getDb();
     currentSessionUserId = `generation-status-test-user-${randomUUID()}`;

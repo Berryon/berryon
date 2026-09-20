@@ -6,7 +6,7 @@ import { db } from "../../db";
 import { agentEvents, agentMessages } from "../../db/schema";
 import type { AgentModelSessionRequest } from "../../lib/agent-model/types";
 import { createMockServices } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import actionsRoute from "./actions";
 import { startAgentRun } from "./agent-run-persistence";
 import type { MastraAgentLanguageModel } from "./mastra-model";
@@ -25,7 +25,6 @@ describe("Mastra Agent runtime canvas acknowledgement", () => {
   let projectId = "";
 
   beforeEach(async () => {
-    await cleanupDatabase();
     const user = await createTestUser({ id: "agent-v2-user", credits: 1000 });
     projectId = (await createTestProject(user.id)).id;
   });

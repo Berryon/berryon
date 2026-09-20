@@ -2,12 +2,12 @@ import { randomUUID } from "node:crypto";
 import { getPlanEntitlements } from "@repo/shared";
 import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { agentMessages, creditRecords, generationTasks, user } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, type MockAIService, type MockR2Service } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `generation-retry-test-user-${randomUUID()}`;
 
@@ -47,10 +47,6 @@ function createTestApp(overrides?: { aiService?: MockAIService; r2Service?: Mock
 }
 
 describe("generation-tasks retry route", () => {
-  beforeEach(async () => {
-    await cleanupDatabase();
-  });
-
   it("clones a failed task into a fresh queued task after credit checks", async () => {
     const db = getDb();
     currentSessionUserId = `generation-retry-test-user-${randomUUID()}`;

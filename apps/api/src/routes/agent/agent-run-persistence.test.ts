@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "../../db";
 import { agentEvents, agentMessages, agentRuns } from "../../db/schema";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import { failAgentRun, finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
 
 const FORCED_FAILURE_MODEL = "test-force-agent-run-start-failure";
@@ -82,7 +82,6 @@ describe("startAgentRun", () => {
   let userId = "";
 
   beforeEach(async () => {
-    await cleanupDatabase();
     const user = await createTestUser();
     const project = await createTestProject(user.id);
     userId = user.id;
@@ -261,7 +260,6 @@ describe("finalizeAgentRun", () => {
   let runId = "";
 
   beforeEach(async () => {
-    await cleanupDatabase();
     const user = await createTestUser();
     const project = await createTestProject(user.id);
     userId = user.id;

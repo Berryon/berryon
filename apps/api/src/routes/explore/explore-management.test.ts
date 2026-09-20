@@ -6,7 +6,7 @@ import { getDb } from "../../db";
 import { exploreAssets, exploreWorks } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { MockR2Service } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import { seedExploreCategory, seedExploreWork, seedProjectMedia } from "./explore-test-helpers";
 
 let currentSessionUserId: string | null = null;
@@ -51,7 +51,6 @@ describe("explore management routes", () => {
   beforeEach(async () => {
     currentSessionUserId = null;
     r2Service = new MockR2Service();
-    await cleanupDatabase();
   });
 
   it("lets the owner update metadata on one work", async () => {

@@ -9,7 +9,7 @@ import { afterAll, beforeAll, beforeEach } from "vitest";
 import { closeDatabase, getDb } from "../db";
 import { resetDefaultServices } from "../middleware/services";
 
-// Tables that need cleanup between tests (in order to respect foreign keys)
+// Tables that need cleanup between tests.
 const CLEANUP_TABLES = [
   "security_events",
   "blocked_ips",
@@ -22,9 +22,14 @@ const CLEANUP_TABLES = [
   "explore_assets",
   "explore_works",
   "explore_categories",
+  "generation_attempts",
+  "generation_dispatch_outbox",
+  "generation_lane_leases",
   "generation_tasks",
   "project_agent_memories",
   "agent_run_reviews",
+  "agent_events",
+  "agent_steps",
   "agent_runs",
   "agent_messages",
   "referrals",
@@ -33,6 +38,7 @@ const CLEANUP_TABLES = [
   "credit_records",
   "ai_usage_history",
   "ai_images",
+  "media_uploads",
   "payment_notifications",
   "stripe_webhook_events",
   "orders",
@@ -43,16 +49,13 @@ const CLEANUP_TABLES = [
   "verification",
   "user",
 ] as const;
+const CLEANUP_TABLE_LIST = CLEANUP_TABLES.map((table) => `"${table}"`).join(", ");
 
 /**
  * Clean up all test data from the database
  */
 export async function cleanupDatabase(): Promise<void> {
-  const db = getDb();
-
-  for (const table of CLEANUP_TABLES) {
-    await db.execute(sql.raw(`DELETE FROM "${table}"`));
-  }
+  await getDb().execute(sql.raw(`TRUNCATE TABLE ${CLEANUP_TABLE_LIST}`));
 }
 
 /**
@@ -189,7 +192,5 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  // Clean up and close database
-  await cleanupDatabase();
   await closeDatabase();
 });

@@ -6,7 +6,7 @@ import { agentMessages, agentRuns } from "../../db/schema";
 import type { AgentModelSessionRequest } from "../../lib/agent-model/types";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { createMockServices } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import { startAgentRun } from "./agent-run-persistence";
 import type { MastraAgentLanguageModel } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
@@ -29,7 +29,6 @@ describe("Mastra asynchronous generation boundary", () => {
 
   beforeEach(async () => {
     mockSubmitGenerationTask.mockClear();
-    await cleanupDatabase();
     const user = await createTestUser({ id: "agent-v2-generation-user", credits: 1000 });
     projectId = (await createTestProject(user.id)).id;
   });

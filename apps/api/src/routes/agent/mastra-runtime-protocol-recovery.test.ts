@@ -5,7 +5,7 @@ import { db } from "../../db";
 import { agentEvents, agentMessages, agentRuns, agentSteps } from "../../db/schema";
 import type { AgentModelSessionRequest } from "../../lib/agent-model/types";
 import { createMockServices } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import { startAgentRun } from "./agent-run-persistence";
 import type { MastraAgentLanguageModel } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
@@ -17,7 +17,6 @@ describe("Mastra protocol recovery", () => {
   let projectId = "";
 
   beforeEach(async () => {
-    await cleanupDatabase();
     const user = await createTestUser({ id: "agent-v2-protocol-user", credits: 1000 });
     projectId = (await createTestProject(user.id)).id;
   });

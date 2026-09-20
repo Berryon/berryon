@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { creditRecords, generationTasks, rewardEvents, user } from "../../db/schema";
-import { cleanupDatabase, createTestUser } from "../../test/setup";
+import { createTestUser } from "../../test/setup";
 
 const { reserveCredits, refundCredits, settleReservation } = await import("../credits-service");
 
@@ -38,7 +38,6 @@ async function fetchTask(id: string) {
 
 describe("reserveCredits", () => {
   beforeEach(async () => {
-    await cleanupDatabase();
     vi.useRealTimers();
   });
 
@@ -132,7 +131,6 @@ describe("reserveCredits", () => {
 
 describe("refundCredits", () => {
   beforeEach(async () => {
-    await cleanupDatabase();
     vi.useRealTimers();
   });
 
@@ -226,7 +224,6 @@ describe("refundCredits", () => {
 
 describe("settleReservation", () => {
   beforeEach(async () => {
-    await cleanupDatabase();
     vi.useRealTimers();
   });
 

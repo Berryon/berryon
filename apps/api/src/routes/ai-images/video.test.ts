@@ -95,7 +95,6 @@ describe("AI Video Generation Route", () => {
   let testProject: { id: string };
 
   beforeEach(async () => {
-    await cleanupDatabase();
     currentSessionUserId = `video-test-user-${randomUUID()}`;
     testUser = await createTestUser({
       id: currentSessionUserId,

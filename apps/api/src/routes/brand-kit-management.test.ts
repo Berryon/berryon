@@ -2,7 +2,7 @@ import { type BrandFontId, type BrandKitContent, brandKitContentSchema } from "@
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bindBrandKit, createBrandKit, readBrandBrief } from "../lib/brand-brief-store";
-import { cleanupDatabase, createTestProject, createTestUser } from "../test/setup";
+import { createTestProject, createTestUser } from "../test/setup";
 import brandBriefsRoute from "./brand-briefs";
 
 vi.mock("../lib/mock-session", () => ({
@@ -68,7 +68,6 @@ describe("Brand Kit management routes", () => {
   let projectId: string;
 
   beforeEach(async () => {
-    await cleanupDatabase();
     await createTestUser({ id: "test-user-id" });
     projectId = (await createTestProject("test-user-id")).id;
   });

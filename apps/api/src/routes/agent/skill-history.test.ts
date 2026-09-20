@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { AgentSkillSnapshot } from "@repo/shared";
 import { and, eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { getDb } from "../../db";
 import { agentRuns, generationTasks } from "../../db/schema";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 import { loadAgentSkillVersion, loadSkillForSource, recordAgentSkillUsage } from "./skill-history";
 import { getProductSkillDefinition } from "./skill-registry";
 
@@ -43,8 +43,6 @@ async function createTask(userId: string, projectId: string, runId: string, url 
 }
 
 describe("skill history", () => {
-  beforeEach(() => cleanupDatabase());
-
   it("restores the persisted old snapshot and rejects mixed or multiple sources", async () => {
     const owner = await createTestUser();
     const project = await createTestProject(owner.id);

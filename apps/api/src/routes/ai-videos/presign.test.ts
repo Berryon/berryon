@@ -22,7 +22,7 @@ import { aiImages } from "../../db/schema";
 import { resetRateLimitStore } from "../../lib/rate-limit";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, MockR2Service } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 
 type PresignResponse = ApiSuccess<PresignVideoUploadResponse> | ApiFailure;
 type ConfirmResponse = ApiSuccess<ConfirmVideoUploadResponse> | ApiFailure;
@@ -73,7 +73,6 @@ describe("Presigned Video Upload Routes", () => {
 
   beforeEach(async () => {
     resetRateLimitStore();
-    await cleanupDatabase();
     testUser = await createTestUser({ id: "test-user-id" });
     testProject = await createTestProject(testUser.id);
   });

@@ -4,16 +4,12 @@
  */
 
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
-import { cleanupDatabase, createTestProject, createTestUser } from "../test/setup";
+import { describe, expect, it } from "vitest";
+import { createTestProject, createTestUser } from "../test/setup";
 import { getDb } from "./index";
 import { aiImages, aiUsageHistory, projects, user } from "./schema";
 
 describe("Database Operations", () => {
-  beforeEach(async () => {
-    await cleanupDatabase();
-  });
-
   describe("User Operations", () => {
     it("should create and retrieve a user", async () => {
       const testUser = await createTestUser({

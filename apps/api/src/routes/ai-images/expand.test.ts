@@ -19,7 +19,7 @@ import { getDb } from "../../db";
 import { generationTasks } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, type MockAIService, type MockR2Service } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `expand-test-user-${randomUUID()}`;
 
@@ -62,7 +62,6 @@ describe("AI Image Expand Route", () => {
   let testProject: { id: string };
 
   beforeEach(async () => {
-    await cleanupDatabase();
     currentSessionUserId = `expand-test-user-${randomUUID()}`;
     testUser = await createTestUser({
       id: currentSessionUserId,

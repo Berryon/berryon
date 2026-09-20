@@ -8,7 +8,7 @@ import { resetRateLimitStore } from "../../lib/rate-limit";
 import { incrementCanvasUpload } from "../../lib/storage-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, MockR2Service } from "../../test/mocks";
-import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
+import { createTestProject, createTestUser } from "../../test/setup";
 
 const FREE_WORKSPACE_LIMIT = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;
 
@@ -39,7 +39,6 @@ describe("Presigned Video Upload confirm quota", () => {
 
   beforeEach(async () => {
     resetRateLimitStore();
-    await cleanupDatabase();
     const testUser = await createTestUser({ id: "test-user-id" });
     testProject = await createTestProject(testUser.id);
   });
