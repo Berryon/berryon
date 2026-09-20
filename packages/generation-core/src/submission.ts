@@ -1,6 +1,6 @@
 export type ProviderSubmissionObservation =
   | { kind: "accepted"; providerRequestId: string }
-  | { kind: "rejected"; retryable: boolean }
+  | { kind: "rejected"; retryable: boolean; errorCode?: string; errorMessage?: string }
   | { kind: "ambiguous"; reason: "timeout" | "transport_error" | "runtime_crash" };
 
 export type ProviderLookupResult =
@@ -21,7 +21,12 @@ export type ProviderSubmissionDecision =
         | "provider_lookup_unsupported"
         | "provider_request_not_found";
     }
-  | { kind: "fail_permanent"; reason: "provider_rejection" };
+  | {
+      kind: "fail_permanent";
+      reason: "provider_rejection";
+      errorCode?: string;
+      errorMessage?: string;
+    };
 
 export function decideProviderSubmission(input: {
   supportsIdempotencyKey: boolean;
@@ -37,7 +42,12 @@ export function decideProviderSubmission(input: {
 
   if (input.observation.kind === "rejected") {
     if (!input.observation.retryable) {
-      return { kind: "fail_permanent", reason: "provider_rejection" };
+      return {
+        kind: "fail_permanent",
+        reason: "provider_rejection",
+        ...(input.observation.errorCode ? { errorCode: input.observation.errorCode } : {}),
+        ...(input.observation.errorMessage ? { errorMessage: input.observation.errorMessage } : {}),
+      };
     }
 
     return input.supportsIdempotencyKey

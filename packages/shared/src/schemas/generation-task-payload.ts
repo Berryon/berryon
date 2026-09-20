@@ -161,6 +161,7 @@ export type TaggedVideoGeneratePayload = z.infer<typeof taggedVideoGeneratePaylo
 
 export const taggedExpandPayloadSchema = z.object({
   operation: z.literal("expand"),
+  inputPreparation: z.literal("media-v1").optional(),
   metadata: generationTaskMetadataSchema.optional(),
   payload: expandImageTaskPayloadSchema,
 });
@@ -235,7 +236,10 @@ export function extractImageTaskPayload(raw: unknown): TaggedImageTaskPayload {
       : undefined;
     const inputPreparation =
       raw.inputPreparation === "media-v1" &&
-      (raw.operation === "generate" || raw.operation === "inpaint" || raw.operation === "decompose")
+      (raw.operation === "generate" ||
+        raw.operation === "inpaint" ||
+        raw.operation === "decompose" ||
+        raw.operation === "expand")
         ? "media-v1"
         : undefined;
     return {

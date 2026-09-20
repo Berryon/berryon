@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildRequestPayload,
   getCreditsToReserve,
   getProviderModel,
   type SubmitGenerationRequest,
@@ -20,6 +21,14 @@ const expandRequest: SubmitGenerationRequest = {
 };
 
 describe("getProviderModel — image expand", () => {
+  it("marks the source for Workflow media preparation", () => {
+    expect(buildRequestPayload(expandRequest)).toMatchObject({
+      operation: "expand",
+      inputPreparation: "media-v1",
+      payload: expandRequest.request,
+    });
+  });
+
   it("records the fixed product default outpaint model", () => {
     expect(getProviderModel(expandRequest)).toBe("fal-ai/flux-2-pro/outpaint");
   });

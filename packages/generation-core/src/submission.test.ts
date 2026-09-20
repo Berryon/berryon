@@ -69,4 +69,23 @@ describe("provider submission decisions", () => {
       }),
     ).toEqual({ kind: "fail_permanent", reason: "provider_rejection" });
   });
+
+  it("preserves sanitized permanent rejection details for settlement", () => {
+    expect(
+      decideProviderSubmission({
+        supportsIdempotencyKey: false,
+        observation: {
+          kind: "rejected",
+          retryable: false,
+          errorCode: "PROVIDER_CONTENT_POLICY",
+          errorMessage: "errors.provider.contentPolicy",
+        },
+      }),
+    ).toEqual({
+      kind: "fail_permanent",
+      reason: "provider_rejection",
+      errorCode: "PROVIDER_CONTENT_POLICY",
+      errorMessage: "errors.provider.contentPolicy",
+    });
+  });
 });

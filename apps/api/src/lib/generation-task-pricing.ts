@@ -252,6 +252,7 @@ export function buildRequestPayload(
   if (input.type === "image_expand") {
     return {
       operation: "expand",
+      inputPreparation: "media-v1",
       ...(input.metadata ? { metadata: input.metadata } : {}),
       payload: input.request,
     };

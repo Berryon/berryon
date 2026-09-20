@@ -54,4 +54,22 @@ describe("extractImageTaskPayload", () => {
       supersedesShapeIds: ["shape:initial"],
     });
   });
+
+  it("preserves expand input preparation", () => {
+    expect(
+      extractImageTaskPayload({
+        operation: "expand",
+        inputPreparation: "media-v1",
+        payload: {
+          imageData: "https://img.berryon.art/source.png",
+          sourceWidth: 1000,
+          sourceHeight: 800,
+          targetWidth: 1400,
+          targetHeight: 1000,
+          offsetX: 200,
+          offsetY: 100,
+        },
+      }),
+    ).toMatchObject({ operation: "expand", inputPreparation: "media-v1" });
+  });
 });
