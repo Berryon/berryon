@@ -56,7 +56,7 @@ export function compileGenerationExecutionSpec(
       expand_bottom: margins.bottom,
       auto_crop: false,
       enable_safety_checker: true,
-      output_format: "png",
+      output_format: "jpeg",
     });
   }
 

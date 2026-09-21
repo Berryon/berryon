@@ -1,4 +1,4 @@
-/** Inputs are staged PNGs; transparent mask pixels select the region to edit. */
+/** The staged alpha mask selects the region to edit, independently of source/output format. */
 export function buildApimartInpaintBody(request: {
   prompt: string;
   imageData: string;
@@ -21,7 +21,7 @@ export function buildApimartInpaintBody(request: {
     size: "auto",
     resolution: "1k",
     quality: "medium",
-    output_format: "png",
+    output_format: "webp",
     n: 1,
   };
 }

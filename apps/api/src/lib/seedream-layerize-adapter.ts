@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
+import { prepareImage } from "@repo/media-processor/image-processing";
 import {
   APIMART_IMAGE_GENERATION_TIMEOUT_MS,
   APIMART_REQUEST_TIMEOUT_MS,
   type DecomposeProcessingMode,
+  MAX_UPLOAD_SIZE,
 } from "@repo/shared";
-import sharp from "sharp";
 import { env } from "../env";
 import {
   ApimartApiError,
@@ -65,7 +66,7 @@ export function buildSeedreamLayerizeBody(params: {
     image_urls: [params.imageUrl],
     layer_decomposition: true,
     size: params.mode === "quality" ? "2K" : "1K",
-    output_format: "png",
+    output_format: "jpeg",
     nsfw_check: true,
   } as const;
 }
@@ -91,21 +92,11 @@ function safeHttpUrl(value: unknown): string | null {
   }
 }
 
-function isPngOrJpegUrl(value: string): boolean {
-  try {
-    return /\.(?:png|jpe?g)$/i.test(new URL(value).pathname);
-  } catch {
-    return false;
-  }
-}
-
 export async function prepareLayerizeImageUrl(
   imageUrl: string,
   deadlineMs: number,
   fetch: ProviderFetch = defaultProviderFetch,
 ): Promise<string> {
-  if (isPngOrJpegUrl(imageUrl)) return imageUrl;
-
   const label = "APIMart layerize input conversion";
   const timed = await fetchWithTimeout(
     fetch,
@@ -122,12 +113,17 @@ export async function prepareLayerizeImageUrl(
     deadlineMs,
     label,
   });
-  const png = await sharp(Buffer.from(source), { animated: false }).png().toBuffer();
-  const digest = createHash("sha256").update(png).digest("hex");
+  const bytes = Buffer.from(source);
+  if (bytes.length > MAX_UPLOAD_SIZE) throw new Error("Layerize input exceeds 20MB");
+  const prepared = await prepareImage(bytes, { format: "jpeg-or-png" });
+  if (prepared.data.equals(bytes)) return imageUrl;
+  if (prepared.data.length > MAX_UPLOAD_SIZE)
+    throw new Error("Prepared layerize input exceeds 20MB");
+  const digest = createHash("sha256").update(prepared.data).digest("hex");
   const result = await uploadToR2({
-    key: `generation-prepared/legacy/${digest}.png`,
-    data: png,
-    contentType: "image/png",
+    key: `generation-prepared/legacy/${digest}.${prepared.mimeType.split("/")[1]}`,
+    data: prepared.data,
+    contentType: prepared.mimeType,
   });
   return result.url;
 }

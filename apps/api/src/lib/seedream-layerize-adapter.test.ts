@@ -31,35 +31,63 @@ describe("normalizeSeedreamLayerizeOutput", () => {
       image_urls: ["https://img.berryon.art/source.png"],
       layer_decomposition: true,
       size,
-      output_format: "png",
+      output_format: "jpeg",
       nsfw_check: true,
     });
   });
 
-  it("keeps PNG/JPEG URLs direct and converts unsupported source formats to PNG", async () => {
-    const direct = "https://img.berryon.art/source.png?signature=private";
-    expect(await prepareLayerizeImageUrl(direct, Date.now() + 10_000)).toBe(direct);
+  it.each(["jpeg", "png"] as const)(
+    "keeps actual %s bytes at extensionless URLs without reencoding",
+    async (format) => {
+      vi.clearAllMocks();
+      const source = await sharp({
+        create: { width: 16, height: 16, channels: 3, background: "red" },
+      })
+        .toFormat(format)
+        .toBuffer();
+      const direct = "https://img.berryon.art/generation-results/task/0";
+      expect(
+        await prepareLayerizeImageUrl(
+          direct,
+          Date.now() + 10_000,
+          async () => new Response(new Uint8Array(source)),
+        ),
+      ).toBe(direct);
+      const { uploadToR2 } = await import("./r2");
+      expect(uploadToR2).not.toHaveBeenCalled();
+    },
+  );
 
-    const webp = await sharp({
-      create: {
-        width: 16,
-        height: 16,
-        channels: 4,
-        background: { r: 255, g: 0, b: 0, alpha: 1 },
-      },
-    })
-      .webp()
-      .toBuffer();
-    const converted = await prepareLayerizeImageUrl(
-      "https://img.berryon.art/source.webp",
-      Date.now() + 10_000,
-      async () => new Response(new Uint8Array(webp), { status: 200 }),
-    );
+  it.each([
+    [1, "jpeg"],
+    [0.5, "png"],
+  ] as const)(
+    "converts WebP alpha=%s to %s using bytes, not the URL suffix",
+    async (alpha, format) => {
+      vi.clearAllMocks();
+      const webp = await sharp({
+        create: {
+          width: 16,
+          height: 16,
+          channels: 4,
+          background: { r: 255, g: 0, b: 0, alpha },
+        },
+      })
+        .webp()
+        .toBuffer();
+      const converted = await prepareLayerizeImageUrl(
+        "https://img.berryon.art/misleading.jpg",
+        Date.now() + 10_000,
+        async () => new Response(new Uint8Array(webp), { status: 200 }),
+      );
 
-    expect(converted).toMatch(/^https:\/\/img\.berryon\.art\/generation-prepared\//);
-    const { uploadToR2 } = await import("./r2");
-    expect(vi.mocked(uploadToR2).mock.calls[0]![0].data.subarray(1, 4).toString()).toBe("PNG");
-  });
+      expect(converted).toMatch(/^https:\/\/img\.berryon\.art\/generation-prepared\//);
+      const { uploadToR2 } = await import("./r2");
+      const upload = vi.mocked(uploadToR2).mock.calls[0]![0];
+      expect(upload.contentType).toBe(`image/${format}`);
+      expect((await sharp(upload.data).metadata()).format).toBe(format);
+    },
+  );
 
   it("sorts layers by z-index and preserves semantic placement metadata", () => {
     const layers = normalizeSeedreamLayerizeOutput({

@@ -59,7 +59,10 @@ describe("compileGenerationExecutionSpec", () => {
         },
         "apimart",
       ),
-    ).toMatchObject({ adapterKind: "apimart-image", input: { mask_url: expect.any(String) } });
+    ).toMatchObject({
+      adapterKind: "apimart-image",
+      input: { mask_url: expect.any(String), output_format: "webp" },
+    });
 
     expect(
       compileGenerationExecutionSpec(
@@ -110,7 +113,11 @@ describe("compileGenerationExecutionSpec", () => {
       ),
     ).toMatchObject({
       adapterKind: "apimart-decompose",
-      input: { image_urls: ["https://img.berryon.art/input.webp"], size: "2K" },
+      input: {
+        image_urls: ["https://img.berryon.art/input.webp"],
+        size: "2K",
+        output_format: "jpeg",
+      },
     });
     expect(
       compileGenerationExecutionSpec(
@@ -153,6 +160,7 @@ describe("compileGenerationExecutionSpec", () => {
         expand_right: 100,
         expand_top: 0,
         expand_bottom: 0,
+        output_format: "jpeg",
       },
     });
   });

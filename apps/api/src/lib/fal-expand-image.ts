@@ -1,4 +1,5 @@
 import { fal } from "@fal-ai/client";
+import { prepareImage } from "@repo/media-processor/image-processing";
 import sharp from "sharp";
 import { env } from "../env";
 import {
@@ -85,9 +86,9 @@ async function uploadBuffer(buffer: Buffer, filename: string, mimeType: string) 
 
 async function readExpandSource(params: ExpandImageParams) {
   const imageBuffer = await resolveImageToBuffer(params.imageData);
-  const imageMeta = await sharp(imageBuffer).metadata();
-  const actualWidth = imageMeta.width ?? 0;
-  const actualHeight = imageMeta.height ?? 0;
+  const source = await prepareImage(imageBuffer);
+  const actualWidth = source.info.width;
+  const actualHeight = source.info.height;
   if (!actualWidth || !actualHeight) {
     throw new Error("Unable to read source image dimensions");
   }
@@ -96,7 +97,12 @@ async function readExpandSource(params: ExpandImageParams) {
   const actualGeometry: ActualExpandGeometry = { actualWidth, actualHeight, ...geometry };
   assertGeometryFits(actualGeometry);
 
-  return { imageBuffer, geometry: actualGeometry };
+  return {
+    imageBuffer: source.data,
+    source,
+    unchanged: source.data.equals(imageBuffer),
+    geometry: actualGeometry,
+  };
 }
 
 async function buildLegacyExpandInputs(params: ExpandImageParams) {
@@ -152,10 +158,6 @@ async function buildLegacyExpandInputs(params: ExpandImageParams) {
   };
 }
 
-async function uploadSourceImage(imageBuffer: Buffer) {
-  return uploadBuffer(await sharp(imageBuffer).png().toBuffer(), "expand-source.png", "image/png");
-}
-
 export function buildFluxOutpaintInput(imageUrl: string, margins: ExpandMargins) {
   return {
     image_url: imageUrl,
@@ -165,7 +167,7 @@ export function buildFluxOutpaintInput(imageUrl: string, margins: ExpandMargins)
     expand_bottom: margins.bottom,
     auto_crop: false,
     enable_safety_checker: true,
-    output_format: "png",
+    output_format: "jpeg",
   };
 }
 
@@ -242,9 +244,15 @@ async function runDirectOutpaint(
   params: ExpandImageParams,
 ): Promise<GenerateImageResult> {
   const startTime = Date.now();
-  const { imageBuffer, geometry } = await readExpandSource(params);
+  const { source, unchanged, geometry } = await readExpandSource(params);
   const margins = getActualExpandMargins(geometry);
-  const imageUrl = await uploadSourceImage(imageBuffer);
+  const imageUrl = unchanged
+    ? params.imageData
+    : await uploadBuffer(
+        source.data,
+        `expand-source.${source.mimeType.split("/")[1]}`,
+        source.mimeType,
+      );
 
   const input = buildFluxOutpaintInput(imageUrl, margins);
 
@@ -285,7 +293,7 @@ async function runDirectOutpaint(
     imageData: Buffer.from(await response.arrayBuffer()),
     width: img.width ?? geometry.targetWidth,
     height: img.height ?? geometry.targetHeight,
-    mimeType: img.content_type ?? "image/png",
+    mimeType: img.content_type ?? "image/jpeg",
     durationMs: Date.now() - startTime,
   };
 }

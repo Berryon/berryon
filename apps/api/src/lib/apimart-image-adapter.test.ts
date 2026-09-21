@@ -374,9 +374,9 @@ describe("APIMart image adapter", () => {
   });
 });
 
-it("submits a staged native Inpaint mask and preserves request identity and actual result dimensions", async () => {
-  const png = await sharp({ create: { width: 3, height: 2, channels: 3, background: "red" } })
-    .png()
+it("submits a staged PNG mask and preserves WebP output, request identity and dimensions", async () => {
+  const webp = await sharp({ create: { width: 3, height: 2, channels: 3, background: "red" } })
+    .webp()
     .toBuffer();
   const fetchMock = vi
     .fn()
@@ -386,30 +386,31 @@ it("submits a staged native Inpaint mask and preserves request identity and actu
         JSON.stringify({
           data: {
             status: "completed",
-            result: { images: [{ url: "https://upload.apimart.ai/result.png" }] },
+            result: { images: [{ url: "https://upload.apimart.ai/result.webp" }] },
           },
         }),
       ),
     )
     .mockResolvedValueOnce(
-      new Response(new Uint8Array(png), { headers: { "content-type": "image/png" } }),
+      new Response(new Uint8Array(webp), { headers: { "content-type": "image/webp" } }),
     );
   const onProviderRequestId = vi.fn();
   const adapter = new ApimartImageGenerationAdapter({ apiKey: "test", fetch: fetchMock });
   const result = await adapter.inpaintImage({
     prompt: "red hat",
-    imageData: "https://img.berryon.art/source.png",
+    imageData: "https://img.berryon.art/source.jpg",
     maskData: "https://img.berryon.art/alpha.png",
     onProviderRequestId,
   });
-  expect(result).toMatchObject({ width: 3, height: 2, mimeType: "image/png" });
+  expect(result).toMatchObject({ width: 3, height: 2, mimeType: "image/webp", imageData: webp });
   expect(onProviderRequestId).toHaveBeenCalledWith("inpaint-1");
   expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
     model: "gpt-image-2-official",
-    image_urls: ["https://img.berryon.art/source.png"],
+    image_urls: ["https://img.berryon.art/source.jpg"],
     mask_url: "https://img.berryon.art/alpha.png",
     quality: "medium",
     resolution: "1k",
+    output_format: "webp",
     n: 1,
   });
   expect(fetchMock).toHaveBeenCalledTimes(3);
