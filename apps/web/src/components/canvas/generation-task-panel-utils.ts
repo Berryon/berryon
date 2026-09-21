@@ -26,6 +26,12 @@ export function getGenerationTaskStatusLabel(status: GenerationTaskSummary["stat
   }
 }
 
+export function isGenerationTaskSubmissionUnknown(
+  task: Pick<GenerationTaskSummary, "status" | "executionPhase">,
+) {
+  return task.status === "running" && task.executionPhase === "submission_unknown";
+}
+
 /**
  * Read the user's natural-language prompt off a task, if one exists.
  * Returns the trimmed prompt for image_generate and video_generate tasks,

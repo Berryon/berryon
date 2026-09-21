@@ -278,7 +278,9 @@ export const canvas = {
       succeeded: "已完成",
       failed: "失败",
       cancelled: "已取消",
+      submissionUnknown: "供应商响应异常，确认中",
     },
+    submissionUnknown: "供应商响应异常，正在确认；约 3–4 分钟内仍无结果，将自动失败并退还点数。",
     taskResults: {
       imageReady: "图片已回到画布",
       videoReady: "视频已回到画布",

@@ -28,6 +28,7 @@ import {
   getGenerationTaskRawPrompt,
   getGenerationTaskStatusLabel,
   getGenerationTaskTitle,
+  isGenerationTaskSubmissionUnknown,
 } from "../generation-task-panel-utils";
 import { TaskParamChips, TaskPromptSummary } from "./task-card-details";
 import type { TaskPreviewState, TaskResult } from "./task-center-types";
@@ -45,6 +46,9 @@ import {
 import { TaskPreviewDialog } from "./task-preview-dialog";
 
 function TaskStatusMark({ task }: { task: CanvasGenerationTask }) {
+  if (isGenerationTaskSubmissionUnknown(task)) {
+    return <WarningCircleIcon className="h-5 w-5 text-destructive" />;
+  }
   if (task.status === "failed") {
     return <WarningCircleIcon className="h-5 w-5 text-destructive" />;
   }
@@ -214,6 +218,7 @@ function TaskFeedCard({
   const statusLabel = t(`rail.taskStatuses.${task.status}`, {
     defaultValue: getGenerationTaskStatusLabel(task.status),
   });
+  const isSubmissionUnknown = isGenerationTaskSubmissionUnknown(task);
   const canRetry = task.status === "failed" || task.status === "cancelled";
   const canCancel = task.status === "queued" || runningCancelEligible;
   const canDelete =
@@ -313,7 +318,9 @@ function TaskFeedCard({
       <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
         <TaskPromptSummary title={title} prompt={prompt} className="max-w-5xl" />
         <div className="flex flex-wrap gap-2 text-xs text-muted-foreground lg:justify-end">
-          <span>{statusLabel}</span>
+          <span className={isSubmissionUnknown ? "text-destructive" : undefined}>
+            {isSubmissionUnknown ? t("rail.taskStatuses.submissionUnknown") : statusLabel}
+          </span>
           <span>{getGenerationTaskModelDisplay(task)}</span>
           <span>{relativeTime(getTaskActivityTimestamp(task), i18n.resolvedLanguage ?? "en")}</span>
           {results.length > 0 ? (
@@ -321,6 +328,9 @@ function TaskFeedCard({
           ) : null}
         </div>
       </div>
+      {isSubmissionUnknown ? (
+        <p className="mt-2 text-xs leading-5 text-destructive">{t("rail.submissionUnknown")}</p>
+      ) : null}
       <TaskParamChips task={task} className="mt-2" />
       <div className={getTaskMediaGridClass(results.length)}>
         {results.length > 0 ? (

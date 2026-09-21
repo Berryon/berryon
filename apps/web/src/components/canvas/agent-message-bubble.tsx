@@ -37,6 +37,7 @@ import { AgentMessageErrorCard } from "./agent-message-error-card";
 import { AgentMessageModeLabel } from "./agent-message-mode-label";
 import { AgentMessageRoleLabel } from "./agent-message-role-label";
 import { AgentProcessTrace, buildAgentProcessTrace } from "./agent-process-trace";
+import { isGenerationTaskSubmissionUnknown } from "./generation-task-panel-utils";
 import { GenerationTaskResultImage } from "./generation-task-result-image";
 import { GenerationTaskRetryButton } from "./generation-task-retry-button";
 import { MediaPlaceholder } from "./media-placeholder";
@@ -191,33 +192,37 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
   const isRetryTask = useGenerationTaskStore((state) =>
     Boolean(state.tasks.get(task.taskId)?.retryOfTaskId),
   );
+  const executionPhase = useGenerationTaskStore(
+    (state) => state.tasks.get(task.taskId)?.executionPhase,
+  );
   const isActive = isSubmittingRetry || task.status === "queued" || task.status === "running";
+  const isSubmissionUnknown =
+    !isSubmittingRetry &&
+    isGenerationTaskSubmissionUnknown({ status: task.status, executionPhase });
   const canRetry = !isSubmittingRetry && (task.status === "failed" || task.status === "cancelled");
   const title = t(isVideo ? "chat.generationTask.videoTitle" : "chat.generationTask.imageTitle");
-  const statusLabel =
-    isActive && (isSubmittingRetry || isRetryTask)
-      ? t("chat.generationTask.retrying")
-      : t(`chat.generationTask.status.${task.status}`);
+  let statusLabel = t(`chat.generationTask.status.${task.status}`);
+  if (isSubmissionUnknown) {
+    statusLabel = t("rail.taskStatuses.submissionUnknown");
+  } else if (isActive && (isSubmittingRetry || isRetryTask)) {
+    statusLabel = t("chat.generationTask.retrying");
+  }
   const results = task.results ?? [];
   const hasResults = task.status === "succeeded" && results.length > 0;
   const MediaIcon = isVideo ? VideoCameraIcon : ImageIcon;
-
-  return (
-    <div className="w-full max-w-[260px] overflow-hidden rounded-[14px] border border-border/70 bg-muted/[0.28] p-3 text-sm text-foreground shadow-[inset_0_1px_0_hsl(var(--background)/0.35)]">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-background/70 text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]">
-            <MediaIcon className="h-3.5 w-3.5" />
-          </span>
-          <span className="truncate font-medium">{title}</span>
+  let activePreview: ReactNode = null;
+  if (isActive) {
+    if (isSubmissionUnknown) {
+      activePreview = (
+        <div className="flex min-h-32 w-full items-center justify-center rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-center">
+          <div>
+            <WarningIcon className="mx-auto h-5 w-5 text-destructive" />
+            <p className="mt-2 text-xs leading-5 text-destructive">{t("rail.submissionUnknown")}</p>
+          </div>
         </div>
-        <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-background/65 px-2 py-1 text-[11px] text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.56)]">
-          {getGenerationTaskStatusIcon(isSubmittingRetry ? "queued" : task.status)}
-          <Shimmer active={isActive}>{statusLabel}</Shimmer>
-        </span>
-      </div>
-
-      {isActive ? (
+      );
+    } else {
+      activePreview = (
         <div
           className="max-h-[320px] w-full overflow-hidden rounded-xl"
           style={{ aspectRatio: getAgentTaskFallbackAspectRatio(task) }}
@@ -229,7 +234,30 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
             frameHeight="100%"
           />
         </div>
-      ) : null}
+      );
+    }
+  }
+
+  return (
+    <div className="w-full max-w-[260px] overflow-hidden rounded-[14px] border border-border/70 bg-muted/[0.28] p-3 text-sm text-foreground shadow-[inset_0_1px_0_hsl(var(--background)/0.35)]">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-background/70 text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)]">
+            <MediaIcon className="h-3.5 w-3.5" />
+          </span>
+          <span className="truncate font-medium">{title}</span>
+        </div>
+        <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-background/65 px-2 py-1 text-[11px] text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.56)]">
+          {isSubmissionUnknown ? (
+            <WarningIcon className="h-3.5 w-3.5 text-destructive" />
+          ) : (
+            getGenerationTaskStatusIcon(isSubmittingRetry ? "queued" : task.status)
+          )}
+          <Shimmer active={isActive && !isSubmissionUnknown}>{statusLabel}</Shimmer>
+        </span>
+      </div>
+
+      {activePreview}
 
       {hasResults ? (
         <div className={getAgentTaskResultGridClass(results.length)}>

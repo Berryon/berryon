@@ -10,13 +10,19 @@ import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import type { PlacedBox } from "@/lib/image-assets";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
-import { getGenerationTaskTitle } from "../generation-task-panel-utils";
+import {
+  getGenerationTaskTitle,
+  isGenerationTaskSubmissionUnknown,
+} from "../generation-task-panel-utils";
 import type { TaskPreviewState, TaskResult } from "./task-center-types";
 import { getTaskResults } from "./task-center-utils";
 import { downloadTaskResult, placeTaskResultOnCanvas } from "./task-media-actions";
 import { TaskResultPreviewDialog } from "./task-result-preview-dialog";
 
 function PreviewStatusMark({ task }: { task: CanvasGenerationTask }) {
+  if (isGenerationTaskSubmissionUnknown(task)) {
+    return <WarningCircleIcon className="h-10 w-10 text-destructive" />;
+  }
   if (task.status === "failed") {
     return <WarningCircleIcon className="h-10 w-10 text-destructive" />;
   }

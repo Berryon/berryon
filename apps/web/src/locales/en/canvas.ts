@@ -285,7 +285,10 @@ export const canvas = {
       succeeded: "Done",
       failed: "Failed",
       cancelled: "Cancelled",
+      submissionUnknown: "Provider response issue, confirming",
     },
+    submissionUnknown:
+      "The provider response is being confirmed. If there is still no result within about 3–4 minutes, the task will fail and your credits will be refunded.",
     taskResults: {
       imageReady: "Image ready on canvas",
       videoReady: "Video ready on canvas",

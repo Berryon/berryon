@@ -14,6 +14,7 @@ import {
   getGenerationTaskRawPrompt,
   getGenerationTaskStatusLabel,
   getGenerationTaskTitle,
+  isGenerationTaskSubmissionUnknown,
 } from "../generation-task-panel-utils";
 import { TaskParamChips, TaskPromptSummary } from "./task-card-details";
 import type { TaskSelectionConfig } from "./task-center-types";
@@ -30,6 +31,9 @@ const STATUS_STYLES = {
 } satisfies Record<CanvasGenerationTask["status"], string>;
 
 function StatusIcon({ task }: { task: CanvasGenerationTask }) {
+  if (isGenerationTaskSubmissionUnknown(task)) {
+    return <WarningCircleIcon className="h-4 w-4 text-destructive" />;
+  }
   if (task.status === "failed") {
     return <WarningCircleIcon className="h-4 w-4 text-destructive" />;
   }
@@ -49,10 +53,17 @@ function TaskMetaLine({ task }: { task: CanvasGenerationTask }) {
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
-      <span className={cn("font-medium", STATUS_STYLES[task.status])}>
-        {t(`rail.taskStatuses.${task.status}`, {
-          defaultValue: getGenerationTaskStatusLabel(task.status),
-        })}
+      <span
+        className={cn(
+          "font-medium",
+          isGenerationTaskSubmissionUnknown(task) ? "text-destructive" : STATUS_STYLES[task.status],
+        )}
+      >
+        {isGenerationTaskSubmissionUnknown(task)
+          ? t("rail.taskStatuses.submissionUnknown")
+          : t(`rail.taskStatuses.${task.status}`, {
+              defaultValue: getGenerationTaskStatusLabel(task.status),
+            })}
       </span>
       <span>{getGenerationTaskModelDisplay(task)}</span>
       <span className="inline-flex items-center gap-1">
@@ -151,6 +162,11 @@ export function TaskGroupList({
                   ) : null}
                 </div>
                 <TaskMetaLine task={task} />
+                {isGenerationTaskSubmissionUnknown(task) ? (
+                  <p className="mt-2 text-[11px] leading-4 text-destructive">
+                    {t("rail.submissionUnknown")}
+                  </p>
+                ) : null}
                 <TaskParamChips task={task} className="mt-2" />
                 <div className="pointer-events-auto mt-3">
                   <TaskMediaStrip

@@ -27,6 +27,7 @@ import {
   getGenerationTaskRawPrompt,
   getGenerationTaskStatusLabel,
   getGenerationTaskTitle,
+  isGenerationTaskSubmissionUnknown,
 } from "../generation-task-panel-utils";
 import type { TaskResult } from "./task-center-types";
 import {
@@ -65,21 +66,24 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
 function StatusBadge({ task }: { task: CanvasGenerationTask }) {
   const { t } = useTranslation("canvas");
   const isFailed = task.status === "failed";
+  const isSubmissionUnknown = isGenerationTaskSubmissionUnknown(task);
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground",
-        isFailed && "border-destructive/40 text-destructive",
+        (isFailed || isSubmissionUnknown) && "border-destructive/40 text-destructive",
       )}
     >
-      {isFailed ? (
+      {isFailed || isSubmissionUnknown ? (
         <WarningCircleIcon className="h-3 w-3" />
       ) : (
         <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
       )}
-      {t(`rail.taskStatuses.${task.status}`, {
-        defaultValue: getGenerationTaskStatusLabel(task.status),
-      })}
+      {isSubmissionUnknown
+        ? t("rail.taskStatuses.submissionUnknown")
+        : t(`rail.taskStatuses.${task.status}`, {
+            defaultValue: getGenerationTaskStatusLabel(task.status),
+          })}
     </span>
   );
 }
@@ -109,7 +113,7 @@ function PreviewStage({ task, result }: { task: CanvasGenerationTask; result: Ta
     );
   }
 
-  if (task.status === "failed") {
+  if (task.status === "failed" || isGenerationTaskSubmissionUnknown(task)) {
     return <WarningCircleIcon className="h-10 w-10 text-destructive" />;
   }
 
@@ -263,6 +267,11 @@ export function TaskInspector({
                 {getGenerationTaskModelDisplay(task)}
               </span>
             </div>
+            {isGenerationTaskSubmissionUnknown(task) ? (
+              <p className="mt-2 max-w-md text-xs leading-5 text-destructive">
+                {t("rail.submissionUnknown")}
+              </p>
+            ) : null}
           </div>
           {canCancel ? (
             <Button variant="ghost" size="sm" onClick={handleCancel} disabled={isCancelling}>

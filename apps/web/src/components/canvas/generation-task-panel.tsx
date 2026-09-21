@@ -20,11 +20,13 @@ import {
   getGenerationTaskStatusLabel,
   getGenerationTaskTitle,
   getRecentTaskSummary,
+  isGenerationTaskSubmissionUnknown,
 } from "./generation-task-panel-utils";
 import { CanvasTaskListModal } from "./task-center/canvas-task-list-modal";
 
 function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
   const isActive = task.status === "queued" || task.status === "running";
+  const isSubmissionUnknown = isGenerationTaskSubmissionUnknown(task);
   const isFailed = task.status === "failed";
   const isVideo = task.type === "video_generate";
 
@@ -65,7 +67,11 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
   if (isActive) {
     return (
       <div className="flex h-full w-full items-center justify-center rounded-lg bg-muted/50">
-        <SpinnerGapIcon className="h-5 w-5 animate-spin text-muted-foreground" />
+        {isSubmissionUnknown ? (
+          <WarningCircleIcon className="h-5 w-5 text-destructive" />
+        ) : (
+          <SpinnerGapIcon className="h-5 w-5 animate-spin text-muted-foreground" />
+        )}
       </div>
     );
   }
@@ -86,8 +92,9 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
   );
 }
 
-function TaskStatusIndicator({ status }: { status: GenerationTaskSummary["status"] }) {
+function TaskStatusIndicator({ task }: { task: CanvasGenerationTask }) {
   const { t } = useTranslation("canvas");
+  const isSubmissionUnknown = isGenerationTaskSubmissionUnknown(task);
   const config: Record<GenerationTaskSummary["status"], { dot: string; text: string }> = {
     awaiting_submission: { dot: "bg-muted-foreground/60", text: "text-muted-foreground" },
     queued: { dot: "bg-muted-foreground", text: "text-muted-foreground" },
@@ -97,14 +104,16 @@ function TaskStatusIndicator({ status }: { status: GenerationTaskSummary["status
     cancelled: { dot: "bg-muted-foreground/60", text: "text-muted-foreground/60" },
   };
 
-  const { dot, text } = config[status];
+  const { dot, text } = config[task.status];
 
   return (
     <span className={`flex items-center gap-1 text-[10px] font-medium ${text}`}>
       <span className={`inline-block h-1.5 w-1.5 rounded-full ${dot}`} />
-      {t(`rail.taskStatuses.${status}`, {
-        defaultValue: getGenerationTaskStatusLabel(status),
-      })}
+      {isSubmissionUnknown
+        ? t("rail.taskStatuses.submissionUnknown")
+        : t(`rail.taskStatuses.${task.status}`, {
+            defaultValue: getGenerationTaskStatusLabel(task.status),
+          })}
     </span>
   );
 }
@@ -170,7 +179,7 @@ function TaskRow({ task, onDetail }: { task: CanvasGenerationTask; onDetail: () 
 
           <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
             <span className="truncate">{getGenerationTaskModelDisplay(task)}</span>
-            <TaskStatusIndicator status={task.status} />
+            <TaskStatusIndicator task={task} />
             {task.creditsReservationStatus === "consumed" && task.creditsReserved > 0 ? (
               <span
                 className="ml-auto flex items-center gap-0.5 text-[10px] font-medium text-muted-foreground"
@@ -185,6 +194,11 @@ function TaskRow({ task, onDetail }: { task: CanvasGenerationTask; onDetail: () 
           {recentSummary && task.status === "failed" ? (
             <p className="line-clamp-1 text-[10px] leading-3 text-destructive/80 group-hover:text-destructive">
               {recentSummary}
+            </p>
+          ) : null}
+          {isGenerationTaskSubmissionUnknown(task) ? (
+            <p className="line-clamp-2 text-[10px] leading-3 text-destructive/80">
+              {t("rail.submissionUnknown")}
             </p>
           ) : null}
         </div>

@@ -6,6 +6,7 @@ import {
   getGenerationTaskErrorMessage,
   getGenerationTaskStatusLabel,
   getRecentTaskSummary,
+  isGenerationTaskSubmissionUnknown,
 } from "./generation-task-panel-utils";
 
 function createTask(id: string, overrides: Partial<GenerationTaskSummary>): GenerationTaskSummary {
@@ -104,4 +105,22 @@ test("status labels stay presentation-safe for the panel", () => {
   assert.equal(getGenerationTaskStatusLabel("succeeded"), "Done");
   assert.equal(getGenerationTaskStatusLabel("failed"), "Failed");
   assert.equal(getGenerationTaskStatusLabel("cancelled"), "Cancelled");
+});
+
+test("submission_unknown is only a running task state", () => {
+  assert.equal(
+    isGenerationTaskSubmissionUnknown(
+      createTask("submission-unknown", {
+        status: "running",
+        executionPhase: "submission_unknown",
+      }),
+    ),
+    true,
+  );
+  assert.equal(
+    isGenerationTaskSubmissionUnknown(
+      createTask("finished", { status: "failed", executionPhase: "submission_unknown" }),
+    ),
+    false,
+  );
 });
