@@ -89,6 +89,8 @@ describe("generation-tasks status route", () => {
         type: "image_generate",
         status: "queued",
         executionEngine: "cloudflare_workflow",
+        workflowInstanceId: requestedQueuedId,
+        idempotencyKey: `status:${requestedQueuedId}`,
         executionPhase: "waiting_lane",
         stateVersion: 3,
         priority: 8,
