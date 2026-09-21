@@ -17,10 +17,11 @@ import {
   finalizeDecomposeTask,
   finalizeFailedDecomposeTask,
 } from "@/stores/generation-task-finalize";
+import { shouldPollGenerationTask } from "@/stores/generation-task-store-utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import {
-  selectActiveGenerationTaskIds,
   selectGenerationTasks,
+  selectPollableGenerationTaskIds,
   useGenerationTaskStore,
 } from "@/stores/use-generation-task-store";
 import { getGenerationTaskErrorMessage } from "./generation-task-panel-utils";
@@ -37,7 +38,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const tasks = useGenerationTaskStore(useShallow(selectGenerationTasks));
-  const activeTaskIds = useGenerationTaskStore(useShallow(selectActiveGenerationTaskIds));
+  const pollableTaskIds = useGenerationTaskStore(useShallow(selectPollableGenerationTaskIds));
   const browseProjectTasks = useGenerationTaskStore((state) => state.browseProjectTasks);
   const refreshTasks = useGenerationTaskStore((state) => state.refreshTasks);
   const clearTaskBindings = useGenerationTaskStore((state) => state.clearTaskBindings);
@@ -71,18 +72,32 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   }, [projectId, browseProjectTasks]);
 
   useEffect(() => {
-    if (activeTaskIds.length === 0) {
+    if (pollableTaskIds.length === 0) {
       return;
     }
 
     consecutiveFailuresRef.current = 0;
     let isCancelled = false;
     let timer: number | undefined;
+    let isPolling = false;
 
     const poll = async () => {
-      if (isCancelled) return;
+      if (isCancelled || isPolling) return;
+      const store = useGenerationTaskStore.getState();
+      const pollableTasks = pollableTaskIds.flatMap((taskId) => {
+        const task = store.tasks.get(taskId);
+        return task && shouldPollGenerationTask(task) ? [task] : [];
+      });
+      if (pollableTasks.length === 0) return;
+      const hasActiveTasks = pollableTasks.some(
+        (task) => task.status === "queued" || task.status === "running",
+      );
+      isPolling = true;
       try {
-        await refreshTasks(activeTaskIds);
+        for (let offset = 0; offset < pollableTasks.length; offset += 100) {
+          if (isCancelled) break;
+          await refreshTasks(pollableTasks.slice(offset, offset + 100).map((task) => task.id));
+        }
         consecutiveFailuresRef.current = 0;
       } catch (error) {
         consecutiveFailuresRef.current += 1;
@@ -91,24 +106,32 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
           error,
         );
       } finally {
+        isPolling = false;
         if (!isCancelled) {
           timer = window.setTimeout(
             () => void poll(),
-            getGenerationTaskPollDelayMs(consecutiveFailuresRef.current),
+            getGenerationTaskPollDelayMs(consecutiveFailuresRef.current, hasActiveTasks),
           );
         }
       }
     };
 
+    const pollOnFocus = () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      void poll();
+    };
+
     void poll();
+    window.addEventListener("focus", pollOnFocus);
 
     return () => {
       isCancelled = true;
+      window.removeEventListener("focus", pollOnFocus);
       if (timer !== undefined) {
         window.clearTimeout(timer);
       }
     };
-  }, [activeTaskIds, refreshTasks]);
+  }, [pollableTaskIds, refreshTasks]);
 
   useEffect(() => {
     const requestedTaskIds = new Set<string>();
@@ -161,6 +184,8 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       imageFailed: t("rail.taskResults.imageFailed"),
       videoFailed: t("rail.taskResults.videoFailed"),
       contentPolicy: t("errors.generation.contentPolicy"),
+      deliveryTimeout: t("rail.deliveryTimeout"),
+      recoveredResult: t("rail.taskResults.recovered"),
     });
 
     for (const item of toasts) {
@@ -181,10 +206,12 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
         useAgentStore.getState().updateGenerationTaskByTaskId(task.id, {
           status: task.status,
           results: task.results ?? undefined,
+          error: undefined,
         });
       } else if (task.status === "failed") {
         const errorMessage = getGenerationTaskErrorMessage(task, {
           contentPolicy: t("errors.generation.contentPolicy"),
+          deliveryTimeout: t("rail.deliveryTimeout"),
         });
         useAgentStore.getState().updateGenerationTaskByTaskId(task.id, {
           status: task.status,

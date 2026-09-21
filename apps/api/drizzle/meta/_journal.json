@@ -281,6 +281,13 @@
       "when": 1789287412635,
       "tag": "0039_security_events",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1789997464626,
+      "tag": "0040_generation_attempt_recovery",
+      "breakpoints": true
     }
   ]
 }

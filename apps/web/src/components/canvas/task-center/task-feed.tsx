@@ -26,6 +26,7 @@ import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
   getGenerationTaskModelDisplay,
   getGenerationTaskRawPrompt,
+  getGenerationTaskStatusKey,
   getGenerationTaskStatusLabel,
   getGenerationTaskTitle,
   isGenerationTaskSubmissionUnknown,
@@ -215,7 +216,7 @@ function TaskFeedCard({
     untitled: t("rail.taskDetail.labels.untitled"),
   });
   const prompt = getGenerationTaskRawPrompt(task) ?? "";
-  const statusLabel = t(`rail.taskStatuses.${task.status}`, {
+  const statusLabel = t(getGenerationTaskStatusKey(task), {
     defaultValue: getGenerationTaskStatusLabel(task.status),
   });
   const isSubmissionUnknown = isGenerationTaskSubmissionUnknown(task);
@@ -319,7 +320,7 @@ function TaskFeedCard({
         <TaskPromptSummary title={title} prompt={prompt} className="max-w-5xl" />
         <div className="flex flex-wrap gap-2 text-xs text-muted-foreground lg:justify-end">
           <span className={isSubmissionUnknown ? "text-destructive" : undefined}>
-            {isSubmissionUnknown ? t("rail.taskStatuses.submissionUnknown") : statusLabel}
+            {statusLabel}
           </span>
           <span>{getGenerationTaskModelDisplay(task)}</span>
           <span>{relativeTime(getTaskActivityTimestamp(task), i18n.resolvedLanguage ?? "en")}</span>

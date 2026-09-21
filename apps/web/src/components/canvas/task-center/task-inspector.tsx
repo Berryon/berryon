@@ -23,8 +23,10 @@ import { cn } from "@/lib/utils";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
+  getGenerationTaskErrorMessage,
   getGenerationTaskModelDisplay,
   getGenerationTaskRawPrompt,
+  getGenerationTaskStatusKey,
   getGenerationTaskStatusLabel,
   getGenerationTaskTitle,
   isGenerationTaskSubmissionUnknown,
@@ -79,11 +81,9 @@ function StatusBadge({ task }: { task: CanvasGenerationTask }) {
       ) : (
         <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
       )}
-      {isSubmissionUnknown
-        ? t("rail.taskStatuses.submissionUnknown")
-        : t(`rail.taskStatuses.${task.status}`, {
-            defaultValue: getGenerationTaskStatusLabel(task.status),
-          })}
+      {t(getGenerationTaskStatusKey(task), {
+        defaultValue: getGenerationTaskStatusLabel(task.status),
+      })}
     </span>
   );
 }
@@ -164,7 +164,12 @@ export function TaskInspector({
   const prompt = task ? (getGenerationTaskRawPrompt(task) ?? "") : "";
   const params = task ? getReadableTaskParams(task) : [];
   const moodboard = task ? getTaskMoodboardSnapshot(task) : null;
-  const errorMessage = task?.errorMessage ?? "";
+  const errorMessage = task
+    ? getGenerationTaskErrorMessage(task, {
+        contentPolicy: t("errors.generation.contentPolicy"),
+        deliveryTimeout: t("rail.deliveryTimeout"),
+      })
+    : "";
   const canRetry = task?.status === "failed" || task?.status === "cancelled";
   const canCancel = task?.status === "queued" || runningCancelEligible;
   const hasInspectorActions = Boolean(selectedResult) || canRetry;

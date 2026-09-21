@@ -7,6 +7,17 @@ export interface CanvasGenerationTask extends GenerationTaskSummary {
 
 export type GenerationTaskStoreUpdate = GenerationTaskSummary | GenerationTaskStatusUpdate;
 
+export function shouldPollGenerationTask(task: GenerationTaskSummary, now = Date.now()): boolean {
+  if (task.status === "queued" || task.status === "running") return true;
+  return (
+    task.status === "failed" &&
+    task.errorCode === "generation_delivery_timeout" &&
+    task.creditsReservationStatus === "refunded" &&
+    !task.cancellationRequestedAt &&
+    now < Date.parse(task.createdAt) + 24 * 60 * 60 * 1000
+  );
+}
+
 function hasSameTaskValues(existing: CanvasGenerationTask, next: CanvasGenerationTask): boolean {
   return (Object.keys(next) as Array<keyof CanvasGenerationTask>).every((key) => {
     if (Object.is(existing[key], next[key])) return true;
@@ -75,6 +86,20 @@ export function mergeTask(
   existing: CanvasGenerationTask | undefined,
   task: GenerationTaskStoreUpdate,
 ): CanvasGenerationTask | null {
+  if (existing) {
+    const olderVersion =
+      task.stateVersion !== undefined &&
+      existing.stateVersion !== undefined &&
+      task.stateVersion < existing.stateVersion;
+    const newerVersion =
+      task.stateVersion !== undefined &&
+      existing.stateVersion !== undefined &&
+      task.stateVersion > existing.stateVersion;
+    const olderTimestamp =
+      !newerVersion && Date.parse(task.updatedAt) < Date.parse(existing.updatedAt);
+    if (olderVersion || olderTimestamp) return existing;
+  }
+
   if (!("requestPayload" in task)) {
     if (!existing) {
       return null;

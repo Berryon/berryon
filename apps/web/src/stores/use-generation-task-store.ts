@@ -38,6 +38,7 @@ import {
   justSucceeded,
   mergeTask,
   shouldIncludeTaskPayload,
+  shouldPollGenerationTask,
   toGenerationTaskErrorMessage as toErrorMessage,
 } from "./generation-task-store-utils";
 import { useAgentStore } from "./use-agent-store";
@@ -110,6 +111,9 @@ export const selectActiveGenerationTaskIds = (state: GenerationTaskStore) =>
   [...state.tasks.values()]
     .filter((task) => ACTIVE_STATUSES.has(task.status))
     .map((task) => task.id);
+
+export const selectPollableGenerationTaskIds = (state: GenerationTaskStore) =>
+  [...state.tasks.values()].filter((task) => shouldPollGenerationTask(task)).map((task) => task.id);
 
 export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) => ({
   currentProjectId: null,

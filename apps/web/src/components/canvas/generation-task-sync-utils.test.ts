@@ -18,6 +18,8 @@ const copy = {
   imageFailed: "Image task failed",
   videoFailed: "Video task failed",
   contentPolicy: "This prompt was blocked by the generation safety policy.",
+  deliveryTimeout: "Delivery timed out; refunded.",
+  recoveredResult: "Delayed result recovered in task history, with no new charge.",
 };
 
 // Stable UUIDs for test data
@@ -41,7 +43,23 @@ test("generation task polling returns capped retry delays instead of a terminal 
   assert.equal(typeof getPollDelay, "function");
   if (!getPollDelay) return;
 
-  assert.deepEqual([0, 1, 2, 3, 4, 20].map(getPollDelay), [2000, 4000, 8000, 16000, 30000, 30000]);
+  assert.deepEqual(
+    [0, 1, 2, 3, 4, 20].map((failures) => getPollDelay(failures)),
+    [2000, 4000, 8000, 16000, 30000, 30000],
+  );
+});
+
+test("refunded recovery checks are slower and late success is not claimed to be on canvas", () => {
+  assert.equal(generationTaskSyncUtils.getGenerationTaskPollDelayMs(0, false), 30_000);
+  const recovered = createTask(TASK_DONE, {
+    status: "succeeded",
+    creditsReservationStatus: "refunded",
+  });
+  assert.deepEqual(
+    getGenerationTaskResolutionToasts([recovered], new Map([[TASK_DONE, "failed"]]), copy),
+    [{ taskId: TASK_DONE, status: "succeeded", message: copy.recoveredResult }],
+  );
+  assert.deepEqual(getGenerationTaskResolutionToasts([recovered], new Map(), copy), []);
 });
 
 function createTask(

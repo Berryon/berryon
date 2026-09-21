@@ -3,6 +3,7 @@ import type { GenerationTaskRequestPayload, GenerationTaskResult } from "@repo/s
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  boolean,
   check,
   index,
   integer,
@@ -190,6 +191,9 @@ export function createGenerationTaskSchema({
       inputFingerprint: text("input_fingerprint").notNull(),
       status: text("status").$type<GenerationAttemptStatus>().notNull(),
       providerRequestId: text("provider_request_id"),
+      callbackRequestId: text("callback_request_id"),
+      providerOutputs: jsonb("provider_outputs").$type<unknown[]>(),
+      recoveryPending: boolean("recovery_pending").notNull().default(false),
       providerDeadlineAt: timestamp("provider_deadline_at", {
         mode: "date",
         withTimezone: true,
@@ -215,6 +219,10 @@ export function createGenerationTaskSchema({
       uniqueIndex("generation_attempts_submission_key_unique").on(t.submissionKey),
       check("generation_attempts_number_check", sql`${t.number} > 0`),
       check("generation_attempts_poll_count_check", sql`${t.pollCount} >= 0`),
+      check(
+        "generation_attempts_provider_outputs_array_check",
+        sql`${t.providerOutputs} IS NULL OR jsonb_typeof(${t.providerOutputs}) = 'array'`,
+      ),
       check(
         "generation_attempts_input_fingerprint_check",
         sql`${t.inputFingerprint} ~ '^[0-9a-f]{64}$'`,

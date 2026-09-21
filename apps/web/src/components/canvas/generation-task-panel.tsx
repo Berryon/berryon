@@ -17,6 +17,7 @@ import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
   getGenerationTaskActionKind,
   getGenerationTaskModelDisplay,
+  getGenerationTaskStatusKey,
   getGenerationTaskStatusLabel,
   getGenerationTaskTitle,
   getRecentTaskSummary,
@@ -94,7 +95,6 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
 
 function TaskStatusIndicator({ task }: { task: CanvasGenerationTask }) {
   const { t } = useTranslation("canvas");
-  const isSubmissionUnknown = isGenerationTaskSubmissionUnknown(task);
   const config: Record<GenerationTaskSummary["status"], { dot: string; text: string }> = {
     awaiting_submission: { dot: "bg-muted-foreground/60", text: "text-muted-foreground" },
     queued: { dot: "bg-muted-foreground", text: "text-muted-foreground" },
@@ -109,11 +109,9 @@ function TaskStatusIndicator({ task }: { task: CanvasGenerationTask }) {
   return (
     <span className={`flex items-center gap-1 text-[10px] font-medium ${text}`}>
       <span className={`inline-block h-1.5 w-1.5 rounded-full ${dot}`} />
-      {isSubmissionUnknown
-        ? t("rail.taskStatuses.submissionUnknown")
-        : t(`rail.taskStatuses.${task.status}`, {
-            defaultValue: getGenerationTaskStatusLabel(task.status),
-          })}
+      {t(getGenerationTaskStatusKey(task), {
+        defaultValue: getGenerationTaskStatusLabel(task.status),
+      })}
     </span>
   );
 }
@@ -128,6 +126,7 @@ function TaskRow({ task, onDetail }: { task: CanvasGenerationTask; onDetail: () 
     videoReady: t("rail.taskResults.videoReady"),
     cancelled: t("rail.taskResults.cancelled"),
     contentPolicy: t("errors.generation.contentPolicy"),
+    deliveryTimeout: t("rail.deliveryTimeout"),
   });
 
   const handleAction = async () => {

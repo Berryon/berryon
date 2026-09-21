@@ -32,6 +32,15 @@ export function isGenerationTaskSubmissionUnknown(
   return task.status === "running" && task.executionPhase === "submission_unknown";
 }
 
+export function getGenerationTaskStatusKey(
+  task: Pick<GenerationTaskSummary, "status" | "executionPhase">,
+) {
+  if ((task.status === "queued" || task.status === "running") && task.executionPhase) {
+    return `rail.taskPhases.${task.executionPhase}` as const;
+  }
+  return `rail.taskStatuses.${task.status}` as const;
+}
+
 /**
  * Read the user's natural-language prompt off a task, if one exists.
  * Returns the trimmed prompt for image_generate and video_generate tasks,
@@ -103,8 +112,12 @@ export function getGenerationTaskErrorMessage(
   task: Pick<GenerationTaskSummary, "errorCode" | "errorMessage">,
   copy: {
     contentPolicy: string;
+    deliveryTimeout?: string;
   },
 ) {
+  if (task.errorCode === "generation_delivery_timeout" && copy.deliveryTimeout) {
+    return copy.deliveryTimeout;
+  }
   if (
     task.errorCode === ERROR_CODES.PROVIDER_CONTENT_POLICY ||
     task.errorCode === ERROR_CODES.GENERATION_OUTPUT_BLOCKED
@@ -122,6 +135,7 @@ export function getRecentTaskSummary(
     videoReady: string;
     cancelled: string;
     contentPolicy: string;
+    deliveryTimeout?: string;
   },
 ) {
   const errorMessage = getGenerationTaskErrorMessage(task, copy);

@@ -4,6 +4,7 @@ import type { GenerationTaskSummary } from "@repo/shared";
 import {
   getGenerationTaskActionKind,
   getGenerationTaskErrorMessage,
+  getGenerationTaskStatusKey,
   getGenerationTaskStatusLabel,
   getRecentTaskSummary,
   isGenerationTaskSubmissionUnknown,
@@ -95,6 +96,24 @@ test("generation task error messages localize known provider error codes", () =>
       contentPolicy: "This prompt was blocked by the generation safety policy.",
     }),
     "This prompt was blocked by the generation safety policy.",
+  );
+});
+
+test("delivery timeout describes our missed deadline instead of claiming a provider failure", () => {
+  assert.equal(
+    getGenerationTaskErrorMessage(
+      { errorCode: "generation_delivery_timeout", errorMessage: "old provider error" },
+      { contentPolicy: "Blocked", deliveryTimeout: "Delivery timed out; refunded." },
+    ),
+    "Delivery timed out; refunded.",
+  );
+  assert.equal(
+    getGenerationTaskStatusKey({ status: "running", executionPhase: "materializing" }),
+    "rail.taskPhases.materializing",
+  );
+  assert.equal(
+    getGenerationTaskStatusKey({ status: "failed", executionPhase: "waiting_provider" }),
+    "rail.taskStatuses.failed",
   );
 });
 

@@ -12,6 +12,7 @@ import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
   getGenerationTaskModelDisplay,
   getGenerationTaskRawPrompt,
+  getGenerationTaskStatusKey,
   getGenerationTaskStatusLabel,
   getGenerationTaskTitle,
   isGenerationTaskSubmissionUnknown,
@@ -59,11 +60,9 @@ function TaskMetaLine({ task }: { task: CanvasGenerationTask }) {
           isGenerationTaskSubmissionUnknown(task) ? "text-destructive" : STATUS_STYLES[task.status],
         )}
       >
-        {isGenerationTaskSubmissionUnknown(task)
-          ? t("rail.taskStatuses.submissionUnknown")
-          : t(`rail.taskStatuses.${task.status}`, {
-              defaultValue: getGenerationTaskStatusLabel(task.status),
-            })}
+        {t(getGenerationTaskStatusKey(task), {
+          defaultValue: getGenerationTaskStatusLabel(task.status),
+        })}
       </span>
       <span>{getGenerationTaskModelDisplay(task)}</span>
       <span className="inline-flex items-center gap-1">
@@ -75,8 +74,14 @@ function TaskMetaLine({ task }: { task: CanvasGenerationTask }) {
       ) : null}
       {task.creditsReserved > 0 ? (
         <span className="inline-flex items-center gap-0.5">
-          <LightningIcon className="h-3 w-3 text-yellow-500" weight="fill" />
-          {task.creditsReserved}
+          {task.creditsReservationStatus === "refunded" ? (
+            t("rail.taskDetail.credits.state.refunded")
+          ) : (
+            <>
+              <LightningIcon className="h-3 w-3 text-yellow-500" weight="fill" />
+              {task.creditsReserved}
+            </>
+          )}
         </span>
       ) : null}
     </div>

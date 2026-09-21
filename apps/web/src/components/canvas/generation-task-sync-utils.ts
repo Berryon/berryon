@@ -29,11 +29,14 @@ export interface GenerationTaskResolutionToast {
 const GENERATION_TASK_POLL_INTERVAL_MS = 2_000;
 const GENERATION_TASK_MAX_RETRY_DELAY_MS = 30_000;
 
-export function getGenerationTaskPollDelayMs(consecutiveFailures: number): number {
+export function getGenerationTaskPollDelayMs(
+  consecutiveFailures: number,
+  hasActiveTasks = true,
+): number {
   const failureCount = Math.max(0, Math.floor(consecutiveFailures));
   return Math.min(
     GENERATION_TASK_MAX_RETRY_DELAY_MS,
-    GENERATION_TASK_POLL_INTERVAL_MS * 2 ** failureCount,
+    (hasActiveTasks ? GENERATION_TASK_POLL_INTERVAL_MS : 30_000) * 2 ** failureCount,
   );
 }
 
@@ -192,6 +195,8 @@ export function getGenerationTaskResolutionToasts(
     imageFailed: string;
     videoFailed: string;
     contentPolicy: string;
+    deliveryTimeout?: string;
+    recoveredResult?: string;
   },
 ): GenerationTaskResolutionToast[] {
   const toasts: GenerationTaskResolutionToast[] = [];
@@ -210,7 +215,18 @@ export function getGenerationTaskResolutionToasts(
       continue;
     }
 
-    // Success is announced only after the bound canvas result is saved.
+    // A timed-out placeholder has already been removed; the recovered result lives in history.
+    if (
+      previousStatus === "failed" &&
+      task.status === "succeeded" &&
+      task.creditsReservationStatus === "refunded" &&
+      copy.recoveredResult
+    ) {
+      toasts.push({ taskId: task.id, status: "succeeded", message: copy.recoveredResult });
+      continue;
+    }
+
+    // Other success is announced only after the bound canvas result is saved.
     if (task.status === "failed") {
       const errorMessage = getGenerationTaskErrorMessage(task, copy);
       toasts.push({

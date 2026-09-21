@@ -206,6 +206,8 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
     statusLabel = t("rail.taskStatuses.submissionUnknown");
   } else if (isActive && (isSubmittingRetry || isRetryTask)) {
     statusLabel = t("chat.generationTask.retrying");
+  } else if (isActive && executionPhase) {
+    statusLabel = t(`rail.taskPhases.${executionPhase}`);
   }
   const results = task.results ?? [];
   const hasResults = task.status === "succeeded" && results.length > 0;

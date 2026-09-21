@@ -88,6 +88,9 @@ describe("generation-tasks status route", () => {
         userId: testUser.id,
         type: "image_generate",
         status: "queued",
+        executionEngine: "cloudflare_workflow",
+        executionPhase: "waiting_lane",
+        stateVersion: 3,
         priority: 8,
         requestPayload: {
           prompt: "requested-queued",
@@ -186,6 +189,9 @@ describe("generation-tasks status route", () => {
     expect(requestedQueued).toMatchObject({
       id: requestedQueuedId,
       status: "queued",
+      executionEngine: "cloudflare_workflow",
+      executionPhase: "waiting_lane",
+      stateVersion: 3,
       queuePosition: null,
       etaSeconds: null,
     });
