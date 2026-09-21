@@ -60,9 +60,18 @@ function resolveApiUrl(): string {
 }
 
 // Generated once per build and embedded in both the bundle and version.json.
-// This must not depend on Git metadata being available in the hosting environment.
 const builtAt = new Date().toISOString();
 const appVersion = builtAt;
+const webAssetBaseUrl = process.env.WEB_ASSET_BASE_URL?.trim();
+
+function renderBuiltAssetUrl(filename: string, type: "asset" | "public") {
+  if (!webAssetBaseUrl || type === "public") return undefined;
+
+  const baseUrl = webAssetBaseUrl.endsWith("/") ? webAssetBaseUrl : `${webAssetBaseUrl}/`;
+  const url = new URL(filename, baseUrl);
+  if (url.protocol !== "https:") throw new Error("WEB_ASSET_BASE_URL must use HTTPS");
+  return url.href;
+}
 
 function getSentryPlugins(sentrySourcemapsEnabled: boolean) {
   if (!sentrySourcemapsEnabled) return [];
@@ -90,6 +99,9 @@ export default defineConfig(({ command }) => {
   const sentrySourcemapsEnabled = shouldUploadSentrySourcemaps(command, process.env);
 
   return {
+    experimental: {
+      renderBuiltUrl: (filename, { type }) => renderBuiltAssetUrl(filename, type),
+    },
     plugins: [
       tailwindcss(),
       reactRouter(),

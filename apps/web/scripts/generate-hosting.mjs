@@ -9,16 +9,49 @@ function preserveEmailLinks(html) {
     (link) => `<!--email_off-->${link}<!--/email_off-->`,
   );
 }
+function rewriteBuiltAssetUrls(html, generatedAssets, assetBaseUrl) {
+  for (const file of generatedAssets) {
+    const localUrl = `/assets/${file}`;
+    const pattern = new RegExp(
+      `(?<![\\w-])${localUrl.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&")}`,
+      "g",
+    );
+    html = html.replace(pattern, new URL(`assets/${file}`, assetBaseUrl).href);
+  }
+  return html;
+}
 const contact = '<a href="mailto:hello@berryon.art">Contact</a>';
 assert.equal(preserveEmailLinks(contact), `<!--email_off-->${contact}<!--/email_off-->`);
 assert.equal(preserveEmailLinks(preserveEmailLinks(contact)), preserveEmailLinks(contact));
 assert.equal(preserveEmailLinks('<a href="/pricing">Plans</a>'), '<a href="/pricing">Plans</a>');
 const clientDirectory = new URL("../build/client/", import.meta.url);
+const assetBaseUrl = process.env.WEB_ASSET_BASE_URL?.trim();
+let generatedAssets = [];
+if (assetBaseUrl) {
+  const parsedBaseUrl = new URL(assetBaseUrl.endsWith("/") ? assetBaseUrl : `${assetBaseUrl}/`);
+  if (parsedBaseUrl.protocol !== "https:") throw new Error("WEB_ASSET_BASE_URL must use HTTPS");
+  const publicAssets = new Set(
+    fs
+      .globSync("assets/**/*", { cwd: new URL("../public/", import.meta.url) })
+      .map((file) => file.slice("assets/".length)),
+  );
+  generatedAssets = fs
+    .globSync("assets/**/*", { cwd: clientDirectory })
+    .map((file) => file.slice("assets/".length))
+    .filter((file) => !publicAssets.has(file));
+}
 for (const file of fs.globSync("**/*.html", { cwd: clientDirectory })) {
   const url = new URL(file, clientDirectory);
   const html = fs.readFileSync(url, "utf8");
-  const transformed = preserveEmailLinks(html);
+  const transformed = rewriteBuiltAssetUrls(
+    preserveEmailLinks(html),
+    generatedAssets,
+    assetBaseUrl,
+  );
   if (transformed !== html) fs.writeFileSync(url, transformed);
+}
+if (generatedAssets.length) {
+  console.log(`[hosting] pointed ${generatedAssets.length} generated assets at ${assetBaseUrl}`);
 }
 
 // Page redirects live in _redirects (Zeabur's native extension). Migrated media
@@ -59,9 +92,20 @@ const mediaRedirects = Object.entries(assets).map(([from, asset]) => {
   return `redir ${from} ${asset.url}{legacy_query} 301`;
 });
 redirects.push(...mediaRedirects);
+const redirectSources = redirects.map((rule) => rule.split(/\s+/)[1]);
+assert.equal(
+  new Set(redirectSources).size,
+  redirectSources.length,
+  "Duplicate hosting redirect source",
+);
 fs.writeFileSync(new URL("../build/client/_redirects", import.meta.url), `${source.trimEnd()}\n`);
 const output = new URL("../build/client/_redirects.caddy", import.meta.url);
-fs.writeFileSync(output, `${redirects.join("\n")}\n`);
+const legacyAssetFallback = `@missing_legacy_web_asset {
+  path /assets/*
+  not file
+}
+redir @missing_legacy_web_asset https://img.berryon.art/web-assets{http.request.uri.path}{legacy_query} 301`;
+fs.writeFileSync(output, `${redirects.join("\n")}\n${legacyAssetFallback}\n`);
 console.log(
   `[hosting] wrote ${rules.length} page redirects and ${mediaRedirects.length} media redirects`,
 );

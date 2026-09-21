@@ -33,10 +33,28 @@ test("hosting generator keeps CDN media redirects out of Zeabur _redirects", () 
 
   assert.match(source, /mediaRedirects/);
   assert.match(source, /build\/client\/_redirects\.caddy/);
+  assert.match(source, /@missing_legacy_web_asset \{[\s\S]*path \/assets\/\*[\s\S]*not file/);
+  assert.match(
+    source,
+    /redir @missing_legacy_web_asset https:\/\/img\.berryon\.art\/web-assets\{http\.request\.uri\.path\}/,
+  );
+  assert.match(source, /Duplicate hosting redirect source/);
   assert.match(source, /fs\.writeFileSync\(new URL\("\.\.\/build\/client\/_redirects"/);
   assert.match(source, /source\.trimEnd\(\)/);
   assert.doesNotMatch(source, /# Migrated marketing media/);
   assert.doesNotMatch(source, /mediaRules/);
+});
+
+test("hosting generator sends built assets to the CDN without rewriting public assets", () => {
+  const source = readFileSync(
+    new URL("../../scripts/generate-hosting.mjs", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(source, /WEB_ASSET_BASE_URL/);
+  assert.match(source, /generatedAssets/);
+  assert.match(source, /publicAssets/);
+  assert.match(source, /rewriteBuiltAssetUrls/);
 });
 
 test("static redirects mirror legacy app public routes", () => {

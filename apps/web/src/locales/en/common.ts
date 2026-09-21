@@ -47,7 +47,7 @@ export const common = {
   },
   updateAvailable: {
     title: "New version available",
-    description: "A new Berryon version is available. Reload the page to update.",
+    description: "You can keep working and reload whenever it's convenient.",
     reload: "Reload",
   },
   impersonation: {

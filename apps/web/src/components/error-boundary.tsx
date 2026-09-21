@@ -1,8 +1,6 @@
 import { Component, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { i18n } from "@/i18n";
-import { APP_VERSION } from "@/lib/app-version";
-import { getCurrentReloadPath, shouldReloadForChunkLoadError } from "@/lib/chunk-load-recovery";
 import { captureException } from "@/lib/sentry";
 
 interface Props {
@@ -31,16 +29,6 @@ export class ErrorBoundary extends Component<Props, State> {
         },
       },
     });
-
-    if (
-      shouldReloadForChunkLoadError(error, {
-        appVersion: APP_VERSION,
-        path: getCurrentReloadPath(window.location),
-        storage: window.sessionStorage,
-      })
-    ) {
-      window.location.reload();
-    }
   }
 
   handleReload = () => {

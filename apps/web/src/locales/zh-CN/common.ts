@@ -47,7 +47,7 @@ export const common = {
   },
   updateAvailable: {
     title: "新版本可用",
-    description: "Berryon 有新版本可用，请重新加载页面以更新。",
+    description: "当前工作可以继续，方便时再手动刷新即可。",
     reload: "重新加载",
   },
   impersonation: {
