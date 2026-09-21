@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
+import { getCheckoutReturnPath } from "@/lib/checkout-return";
 import { ROUTES } from "@/lib/routes";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 import { useSubscriptionStore } from "@/stores/use-subscription-store";
@@ -97,12 +98,11 @@ export function SubscriptionPricingContent({
 
     setCheckoutPlanId(plan.id);
     try {
-      const returnPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
       const response = await api.api.checkout.subscription.$post({
         json: {
           tier: plan.tier,
           interval: billingInterval,
-          returnPath: returnPath.startsWith("/") ? returnPath : "/",
+          returnPath: getCheckoutReturnPath(window.location),
         },
       });
       const json = await response.json();

@@ -92,7 +92,7 @@ export async function generateMarketingToolImage({
   imageSize?: ImageSize;
   quality?: ImageQuality;
   prompt?: string;
-  promptSlug: string;
+  promptSlug?: string;
   referenceImageUrl?: string;
   toolSlug: string;
   thumbnail?: ThumbnailOptions;
@@ -104,7 +104,7 @@ export async function generateMarketingToolImage({
           json: {
             toolSlug,
             ...(thumbnail ? { thumbnail } : {}),
-            promptSlug,
+            ...(promptSlug?.trim() ? { promptSlug } : {}),
             ...(prompt ? { prompt } : {}),
             model,
             aspectRatio,

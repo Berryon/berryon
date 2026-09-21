@@ -558,3 +558,59 @@ test("all marketing task entry points reject an empty task id at the shared clie
     await assert.rejects(call, { message: "The task could not be created." });
   }
 });
+
+test("omits missing or blank prompt slugs and preserves selected presets in generation requests", async () => {
+  let request: Value;
+  const module = { exports: {} as Value };
+  runInNewContext(clientCode, {
+    Error,
+    module,
+    require(name: string) {
+      if (name === "@/lib/api") {
+        return {
+          api: {
+            api: {
+              "marketing-tools": {
+                generate: {
+                  $post: async (input: Value) => {
+                    request = input;
+                    return { task: { id: "task-1" } };
+                  },
+                },
+              },
+            },
+          },
+          unwrap: async (response: Promise<Value>) => response,
+        };
+      }
+      if (name === "@/lib/generation-command-headers") {
+        return { generationCommandHeaders: async () => ({}) };
+      }
+      return new Proxy({}, { get: (_target, property) => property });
+    },
+  });
+
+  const input = {
+    toolSlug: "gpt-image-2-5",
+    prompt:
+      "A giant panda sitting in a bamboo grove at dawn, three-quarter view, mist between the stalks.",
+  };
+  const expected = {
+    ...input,
+    model: "gpt-image-2.5-flare",
+    aspectRatio: "4:5",
+    imageSize: "1K",
+    numberOfImages: 1,
+    quality: "medium",
+  };
+  for (const promptSlug of [undefined, "", "   ", "gpt25-ibis"]) {
+    await module.exports.generateMarketingToolImage({
+      ...input,
+      ...(promptSlug === undefined ? {} : { promptSlug }),
+    });
+    assert.deepEqual(JSON.parse(JSON.stringify(request.json)), {
+      ...expected,
+      ...(promptSlug?.trim() ? { promptSlug } : {}),
+    });
+  }
+});

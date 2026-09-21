@@ -1,8 +1,12 @@
+import { createCheckoutSchema } from "@repo/shared";
+
 export type CheckoutReturnState =
   | "success"
   | "cancelled"
   | "subscription_success"
   | "subscription_cancelled";
+
+type CheckoutLocation = Pick<Location, "pathname" | "search" | "hash">;
 
 const CHECKOUT_RETURN_PARAM_KEYS = [
   "recharge",
@@ -11,6 +15,18 @@ const CHECKOUT_RETURN_PARAM_KEYS = [
   "success",
   "canceled",
 ];
+
+export function getCheckoutReturnPath(location: CheckoutLocation): string | undefined {
+  const returnPathSchema = createCheckoutSchema.shape.returnPath;
+
+  for (const candidate of [
+    `${location.pathname}${location.search}${location.hash}`,
+    location.pathname,
+  ]) {
+    const result = returnPathSchema.safeParse(candidate);
+    if (result.success) return result.data;
+  }
+}
 
 export function getCheckoutReturnState(search: string): CheckoutReturnState | null {
   const params = new URLSearchParams(search);

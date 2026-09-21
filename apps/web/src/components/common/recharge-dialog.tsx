@@ -15,6 +15,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
+import { getCheckoutReturnPath } from "@/lib/checkout-return";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
@@ -116,11 +117,10 @@ export function RechargePricingContent({
 
     setCheckoutPackageId(pkg.id);
     try {
-      const returnPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
       const response = await api.api.checkout.$post({
         json: {
           packageId: pkg.id,
-          returnPath: returnPath.startsWith("/") ? returnPath : "/",
+          returnPath: getCheckoutReturnPath(window.location),
         },
       });
       const json = await response.json();
