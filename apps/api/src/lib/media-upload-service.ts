@@ -145,7 +145,6 @@ export async function confirmMediaUpload(
       key: upload.r2Key,
       data: bytes,
       contentType: metadata.mimeType,
-      cacheControl: "public, max-age=31536000, immutable",
       onlyIfAbsent: true,
       metadata: {
         "upload-version": "1",

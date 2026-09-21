@@ -95,7 +95,6 @@ describe("media upload resource lifecycle", () => {
       ]);
       expect(second).toEqual(first);
       expect(first).toMatchObject({ width: 16, height: 8, fileSize: f.bytes.length });
-      expect(f.r2.getUploadCalls()[0]?.cacheControl).toBe("public, max-age=31536000, immutable");
       await expect(
         assertMediaResourceAccess(f.userId, [
           first.r2Url.replace("img.berryon.art", "media.berryon.art"),
