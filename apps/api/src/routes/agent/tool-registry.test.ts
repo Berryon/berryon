@@ -56,6 +56,7 @@ describe("agent tool registry contract", () => {
   it("registers the current agent tools in a stable order", async () => {
     const expectedNames = [
       "generate_image",
+      "inspect_image",
       "generate_video",
       "create_script",
       "update_script",
@@ -148,8 +149,7 @@ describe("agent tool registry contract", () => {
         ?.inputSchema.safeParse({ prompt: "A seaside", aspectRatio: "landscape" }),
     ).toEqual(
       expect.objectContaining({
-        success: true,
-        data: expect.objectContaining({ aspectRatio: "1:1" }),
+        success: false,
       }),
     );
     const imagePrompt = image?.properties?.prompt as { description?: string } | undefined;

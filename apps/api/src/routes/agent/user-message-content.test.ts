@@ -126,6 +126,114 @@ describe("normalizeUserMessage", () => {
     ]);
   });
 
+  it("falls back to the selected canvas image when composer references are absent", () => {
+    const normalized = normalizeUserMessage({
+      content: [{ type: "text", content: "Clean the background." }],
+      canvasContext: {
+        ...emptyCanvasContext,
+        shapes: [
+          {
+            id: "shape:original",
+            type: "image",
+            x: 0,
+            y: 0,
+            w: 512,
+            h: 512,
+            props: { assetUrl: "https://cdn.berryon.art/original.webp" },
+          },
+        ],
+        selectedShapeIds: ["shape:original"],
+      },
+    });
+
+    expect(normalized.referenceImages).toEqual(["https://cdn.berryon.art/original.webp"]);
+    expect(normalized.persistedContent).toEqual([
+      { type: "text", content: "Clean the background." },
+      {
+        type: "references",
+        items: [
+          {
+            id: "shape:original",
+            source: "selected_shape",
+            mediaType: "image",
+            shapeId: "shape:original",
+            url: "https://cdn.berryon.art/original.webp",
+            label: "image",
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("keeps explicit composer references authoritative over canvas selection", () => {
+    const normalized = normalizeUserMessage({
+      content: [
+        { type: "text", content: "Clean " },
+        {
+          type: "references",
+          items: [
+            {
+              id: "original",
+              url: "https://cdn.berryon.art/original.webp",
+              label: "Original",
+            },
+          ],
+        },
+      ],
+      canvasContext: {
+        ...emptyCanvasContext,
+        shapes: [
+          {
+            id: "shape:anime",
+            type: "image",
+            x: 0,
+            y: 0,
+            w: 512,
+            h: 512,
+            props: { assetUrl: "https://cdn.berryon.art/anime.webp" },
+          },
+        ],
+        selectedShapeIds: ["shape:anime"],
+      },
+    });
+
+    expect(normalized.referenceImages).toEqual(["https://cdn.berryon.art/original.webp"]);
+    expect(normalized.persistedContent).toEqual([
+      { type: "text", content: "Clean " },
+      {
+        type: "references",
+        items: [
+          {
+            id: "composer:original",
+            source: "attached",
+            mediaType: "image",
+            url: "https://cdn.berryon.art/original.webp",
+            label: "Original",
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("does not add canvas fallback references without a selected image URL", () => {
+    const normalized = normalizeUserMessage({
+      content: [{ type: "text", content: "Create a fresh poster." }],
+      canvasContext: {
+        ...emptyCanvasContext,
+        shapes: [
+          { id: "shape:text", type: "text", x: 0, y: 0, w: 100, h: 40 },
+          { id: "shape:image", type: "image", x: 0, y: 50, w: 100, h: 100 },
+        ],
+        selectedShapeIds: ["shape:text", "shape:image"],
+      },
+    });
+
+    expect(normalized.referenceImages).toEqual([]);
+    expect(normalized.persistedContent).toEqual([
+      { type: "text", content: "Create a fresh poster." },
+    ]);
+  });
+
   it("serializes known skills as registry metadata while preserving mixed order", () => {
     const normalized = normalizeUserMessage({
       content: [

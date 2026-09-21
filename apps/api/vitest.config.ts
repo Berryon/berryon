@@ -12,6 +12,7 @@ const unitTests = [
   "local-date",
   "fal-ai-utils",
   "fal-ai-video-utils",
+  "fal-expand-image",
   "generation-workflow-capabilities",
   "stripe-subscription-prices",
   "credit-history-filter",

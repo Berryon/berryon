@@ -3,7 +3,10 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { buildAgentSessionRequest } from "./model-request";
 import { buildDynamicSystemBlock, buildMessages, buildSystemPrompt } from "./prompt";
+import { buildConversationReferenceCatalog } from "./prompt-messages";
+import { normalizeUserMessage } from "./user-message-content";
 
 const emptyCanvasContext = {
   shapes: [],
@@ -501,6 +504,73 @@ describe("buildMessages", () => {
       },
     ]);
   });
+
+  it.each(["把背景弄干净一点。", "只参考它的颜色，修改刚才的另一张图。"])(
+    "preserves the current pointer and its words in the model request: %s",
+    (words) => {
+      const url = "https://cdn.berryon.art/pointed-image.webp";
+      const canvasContext = {
+        ...emptyCanvasContext,
+        shapes: [
+          {
+            id: "shape:pointed",
+            type: "image",
+            x: 0,
+            y: 0,
+            w: 640,
+            h: 360,
+            props: { assetUrl: url, name: "当前所指图片" },
+          },
+        ],
+        selectedShapeIds: ["shape:pointed"],
+      };
+      const normalized = normalizeUserMessage({
+        canvasContext,
+        content: [
+          {
+            type: "references",
+            items: [{ id: "pointed", label: "当前所指图片", url }],
+          },
+          { type: "text", content: ` ${words}` },
+        ],
+      });
+      const chatHistory = [
+        { role: "user" as const, content: "把另一张图改成动漫风格。" },
+        { role: "assistant" as const, content: "已经生成动漫图。" },
+      ];
+      const referenceCatalog = buildConversationReferenceCatalog({
+        currentContent: normalized.persistedContent,
+        chatHistory,
+        generatedImages: [{ id: "other", url: "https://cdn.berryon.art/other.webp" }],
+        projectId: "project-1",
+      });
+      const { request } = buildAgentSessionRequest({
+        chatHistory,
+        currentMessage: normalized.message,
+        persistedContent: normalized.persistedContent,
+        canvasContext,
+        referenceImages: normalized.referenceImages,
+        referenceCatalog,
+        tools: [],
+        enableCanvasVision: true,
+      });
+
+      const content = request.initialMessages.at(-1)?.content;
+      if (!Array.isArray(content)) throw new Error("Expected multimodal message");
+      // Reusing canvas pixels must not erase the current message's explicit pointer.
+      expect(content.filter((block) => block.type === "image")).toEqual([{ type: "image", url }]);
+      const text = messageText(content);
+      expect(text).toContain('@当前所指图片 points to image id="composer:pointed"');
+      expect(text).toContain('id="other"');
+      expect(text).toContain("the words determine whether it is an edit target");
+      expect(text).not.toContain("MUST be a current-turn reference");
+      expect(text.endsWith(`[Current user request]\n@当前所指图片 ${words}`)).toBe(true);
+      const wholeRequest = JSON.stringify(request);
+      expect(wholeRequest).toContain("把另一张图改成动漫风格。");
+      expect(wholeRequest).not.toContain("backend will attach these references automatically");
+      expect(wholeRequest).not.toContain("those images are passed to the generation model");
+    },
+  );
 });
 
 function messageText(content: string | Array<{ type: string; text?: string }>): string {

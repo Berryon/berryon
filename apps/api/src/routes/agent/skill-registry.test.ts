@@ -25,6 +25,11 @@ describe("native skill registry", () => {
       const skill = await agent.getSkill(definition.id);
       expect(skill?.instructions).toBe(definition.instructions);
       expect(skill?.references).toContain("recipe.md");
+      expect(definition.instructions).toContain(
+        "preserve the chosen primary reference's aspect ratio",
+      );
+      expect(definition.instructions).toContain("Call inspect_image with effectSkillId:");
+      expect(definition.instructions).toContain("pass its suggested width, height, aspect ratio");
     }
   });
   it("keeps each recipe equal to the marketing tool recipe", () => {

@@ -1,7 +1,10 @@
+import { randomUUID } from "node:crypto";
+import { publicMediaAssets } from "@repo/shared";
 import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
+import { agentRuns, generationTasks } from "../../db/schema";
 import { env } from "../../env";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
@@ -48,6 +51,7 @@ vi.mock("../../lib/r2", async (importOriginal) => {
 });
 
 import chatRoute from "./chat";
+import { getProductSkillDefinition } from "./skill-registry";
 
 function createTestApp() {
   const { aiService, r2Service } = createMockServices();
@@ -119,6 +123,87 @@ describe("Agent Chat Skill Runtime", () => {
     expect(call.system[1].text).toContain("photo-to-crayon");
     expect(call.system[1].text).toContain("Use only when the user requests this effect");
     expect(call.system[1].text).toContain("recipe.md");
+  });
+
+  it("restores an explicitly requested historical Skill version", async () => {
+    const current = getProductSkillDefinition("photo-to-crayon")!;
+    const historical = {
+      ...current,
+      version: "historical-version",
+      instructions: `${current.instructions}\n\nHistorical instruction marker.`,
+    };
+    await getDb().insert(agentRuns).values({
+      userId: "test-user-id",
+      projectId: validRequestBody.projectId,
+      model: "history-fixture",
+      selectedSkillId: historical.id,
+      skillSnapshot: historical,
+    });
+
+    const app = createTestApp();
+    const res = await app.request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...validRequestBody,
+        selectedSkillId: historical.id,
+        selectedSkillVersion: historical.version,
+      }),
+    });
+    await res.text();
+
+    expect(mockMessagesStream).toHaveBeenCalledTimes(1);
+    const call = mockMessagesStream.mock.calls[0][0];
+    expect(call.system[1].text).toContain("Historical instruction marker.");
+  });
+
+  it("does not reactivate the Skill that previously generated a referenced image", async () => {
+    const skill = getProductSkillDefinition("photo-to-anime")!;
+    const reference = Object.values(publicMediaAssets).find((asset) =>
+      asset.contentType.startsWith("image/"),
+    )!;
+    const [priorRun] = await getDb()
+      .insert(agentRuns)
+      .values({
+        userId: "test-user-id",
+        projectId: validRequestBody.projectId,
+        model: "history-fixture",
+        selectedSkillId: skill.id,
+        skillSnapshot: skill,
+      })
+      .returning({ id: agentRuns.id });
+    await getDb()
+      .insert(generationTasks)
+      .values({
+        userId: "test-user-id",
+        projectId: validRequestBody.projectId,
+        type: "image_generate",
+        source: "agent",
+        status: "succeeded",
+        requestPayload: {
+          metadata: { agent: { runId: priorRun.id, toolCallId: "tool-1" } },
+        } as never,
+        provider: "apimart",
+        providerModel: "test-model",
+        results: [{ mediaId: randomUUID(), mediaType: "image", url: reference.url }],
+      });
+
+    const app = createTestApp();
+    const res = await app.request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...validRequestBody,
+        message: "Clean up this image's background.",
+        referenceImages: [reference.url],
+      }),
+    });
+    await res.text();
+
+    expect(mockMessagesStream).toHaveBeenCalledTimes(1);
+    const call = mockMessagesStream.mock.calls[0][0];
+    expect(call.system).toHaveLength(1);
+    expect(call.system[0].text).not.toContain("User-selected Skill");
   });
 
   it("lets creative requests continue as normal chat", async () => {

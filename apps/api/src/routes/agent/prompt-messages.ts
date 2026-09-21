@@ -109,15 +109,21 @@ function buildCurrentMessageContent(
   for (const segment of options.currentContent ?? []) {
     if (segment.type !== "references") continue;
     for (const item of segment.items) {
-      if (item.mediaType === "image" && item.url && !includedImages.has(item.url)) {
+      if (item.mediaType === "image" && item.url) {
+        const pointer =
+          item.source === "selected_shape"
+            ? "Canvas selection accompanying the current message"
+            : `Current message reference: @${item.label || item.id}`;
         blocks.push({
           type: "text",
           text: availableReferenceIds.has(item.id)
-            ? `[Reference image: id=${JSON.stringify(item.id)}, label=${JSON.stringify(item.label || item.id)}, source=${item.source}. Use this exact id in a generation tool's referenceIds only when the current request intends to use this image.]`
+            ? `[${pointer} points to image id=${JSON.stringify(item.id)}, source=${item.source}. Read this pointer together with the current user's words to determine this image's role. Use this exact id in referenceIds if the requested generation uses this image.]`
             : `[Reference image: label=${JSON.stringify(item.label || item.id)}, source=${item.source}. This image is visible for context but is not available to generation tools.]`,
         });
-        blocks.push({ type: "image", url: item.url });
-        includedImages.add(item.url);
+        if (!includedImages.has(item.url)) {
+          blocks.push({ type: "image", url: item.url });
+          includedImages.add(item.url);
+        }
       }
     }
   }
@@ -133,7 +139,7 @@ function buildCurrentMessageContent(
           options.groundVisualRoles
             ? "First identify the output artifact requested in this turn. Reference images provide source constraints or edit inputs; they do not replace the requested output artifact unless the current request explicitly says so.\n"
             : ""
-        }The current user request defines which subjects and objects are intended. Ignore every visible object it does not name as unrelated context: do not mention it or borrow its colors, style, identity, or features unless the request explicitly asks to use the overall scene.\nGeneration tools receive no conversation image automatically. Choose zero, one, or more IDs from the catalog only when the user intends those images to constrain this generation; omit referenceIds for an independent new image.\n${formatReferenceCatalog(referenceCatalog)}\n\n`
+        }Read the current user's words and image pointers together: an @image mention is the user pointing to that object while speaking, not merely another available asset. Resolve pronouns such as "this" using that pointer and the surrounding words; the words determine whether it is an edit target, subject, style reference, or another role. When a new pointer accompanies an implicit edit request, it identifies the object now being discussed; do not carry a previous transformation onto that object unless the current words ask for it. For a local edit, preserve the addressed image's existing appearance. With no new pointer, conversation continuity can identify the subject. Images are independent objects: their origin, generation time, and catalog order do not determine their role. If the intended object or role is still unclear, inspect the relevant images or ask a concise question before generation. Leave unrelated objects out of the request.\nGeneration tools receive no conversation image automatically. Explicitly select referenceIds in the order their roles require; describe those roles in the generation prompt. A current reference can guide the style of another image without becoming the edit target. Omit referenceIds for an independent text-to-image request.\n${formatReferenceCatalog(referenceCatalog)}\n\n`
       : "";
   const canvasActionGrounding = options.groundCanvasActions
     ? "[Canvas action grounding]\nRead-only observation tools are always allowed before a canvas mutation when exact target identity, content, version, or visual state is uncertain. Observation does not replace the mutation explicitly requested by the user, and inspecting the current canvas needs no extra user confirmation. For batch canvas actions, include only shapes required by the current request and leave unrelated shapes unchanged. Earlier versions remain visible and usable; revision source IDs are provenance only, not a reason to exclude shapes from a requested action. Never invent names, logos, identity marks, or factual provenance that the user or provided Brand Kit did not supply.\n\n"
@@ -257,7 +263,7 @@ function isReferenceUrlAllowedForProject(rawUrl: string, projectId: string) {
 function formatReferenceCatalog(catalog: AgentReferenceCandidate[] | undefined) {
   if (!catalog?.length) return "Available reference IDs: none.";
   return [
-    "Available reference IDs:",
+    "Available reference IDs: (currentTurn=true identifies references supplied with this message; source records provenance, not an editing role.)",
     ...catalog.map(
       (candidate) =>
         `- id=${JSON.stringify(candidate.id)}; label=${JSON.stringify(candidate.label)}; source=${candidate.source}; currentTurn=${candidate.currentTurn}`,

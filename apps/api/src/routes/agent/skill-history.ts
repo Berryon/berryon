@@ -1,37 +1,7 @@
 import { type AgentSkillSnapshot, agentSkillSnapshotSchema } from "@repo/shared";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { agentRuns, generationTasks } from "../../db/schema";
-
-export async function loadSkillForSource(projectId: string, userId: string, urls: string[]) {
-  if (urls.length !== 1) return undefined;
-  const rows = await db
-    .selectDistinct({ snapshot: agentRuns.skillSnapshot })
-    .from(generationTasks)
-    .innerJoin(
-      agentRuns,
-      sql`${agentRuns.id}::text = ${generationTasks.requestPayload}->'metadata'->'agent'->>'runId'`,
-    )
-    .where(
-      and(
-        eq(generationTasks.projectId, projectId),
-        eq(generationTasks.userId, userId),
-        eq(agentRuns.projectId, projectId),
-        eq(agentRuns.userId, userId),
-        isNull(generationTasks.deletedAt),
-        sql`${generationTasks.results} @> ${JSON.stringify([{ url: urls[0] }])}::jsonb`,
-      ),
-    )
-    .limit(2);
-  const snapshots = rows.flatMap(({ snapshot }) => {
-    const parsed = agentSkillSnapshotSchema.safeParse(snapshot);
-    return parsed.success ? [parsed.data] : [];
-  });
-  const [skill] = snapshots;
-  return skill && snapshots.every((item) => item.id === skill.id && item.version === skill.version)
-    ? skill
-    : undefined;
-}
+import { agentRuns } from "../../db/schema";
 
 export async function recordAgentSkillUsage(
   runId: string,

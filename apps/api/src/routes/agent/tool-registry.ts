@@ -4,6 +4,7 @@ import {
   agentToolMetadataSchema,
 } from "@repo/shared";
 import { handleReadCanvas } from "./canvas-harness";
+import { handleInspectImage } from "./image-inspection";
 import { agentToolDefinitions, agentV2ToolDefinitions } from "./tool-definitions";
 import type { AgentToolHandler } from "./tool-execution";
 import {
@@ -33,6 +34,7 @@ const handlersByName: Record<string, AgentToolHandler> = {
   select_shape: handleSelectShape,
   update_script: handleUpdateScript,
   read_canvas: handleReadCanvas,
+  inspect_image: handleInspectImage,
 };
 
 export const agentToolRegistry: AgentRuntimeToolDefinition[] = [

@@ -29,6 +29,90 @@ describe("generation tool model preferences", () => {
     baseContext.toolResultTexts.length = 0;
   });
 
+  const catalog = [
+    {
+      id: "photo",
+      url: "https://example.com/photo.png",
+      label: "Pointed image",
+      source: "attached" as const,
+      currentTurn: true,
+    },
+    {
+      id: "anime",
+      url: "https://example.com/anime.png",
+      label: "Another canvas image",
+      source: "generated_result" as const,
+      currentTurn: false,
+    },
+  ];
+
+  it.each([["photo"], ["anime"], ["anime", "photo"]])(
+    "executes the Agent's chosen references %j without inheriting an effect",
+    async (...referenceIds) => {
+      const result = await handleGenerateImage(
+        {
+          toolUseId: "edit",
+          name: "generate_image",
+          input: {
+            prompt: "Clean the background while preserving this image's existing appearance",
+            referenceIds,
+            width: 1248,
+            height: 832,
+            aspectRatio: "3:2",
+            imageSize: "1K",
+          },
+        },
+        stream,
+        { ...baseContext, referenceCatalog: catalog } as any,
+      );
+      expect(result.status).toBe("pending");
+      const request = mockSubmitGenerationTask.mock.calls[0][0].request;
+      expect(request).toMatchObject({
+        width: 1248,
+        height: 832,
+        imageSize: "1K",
+        prompt: "Clean the background while preserving this image's existing appearance",
+      });
+      expect(request.referenceImages).toEqual(
+        referenceIds.map((id) => catalog.find((image) => image.id === id)?.url),
+      );
+      expect(stream.writeSSE).toHaveBeenCalledWith(
+        expect.objectContaining({
+          event: "action",
+          data: expect.stringContaining('"aspectRatio":"1248:832"'),
+        }),
+      );
+    },
+  );
+
+  it.each([
+    { width: 1024 },
+    { width: 1248, height: 832, aspectRatio: "1:8" },
+    { imageSize: "4K", aspectRatio: "auto" },
+    { width: 1001, height: 1000 },
+    { width: 1280, height: 768, modelId: "nano-banana-pro" },
+    { imageSize: "3K", modelId: "nano-banana-pro" },
+    { aspectRatio: "1:8", modelId: "nano-banana-pro" },
+  ])(
+    "returns invalid generation parameters for correction before submission: %j",
+    async (input) => {
+      const result = await handleGenerateImage(
+        {
+          toolUseId: "bad-dimensions",
+          name: "generate_image",
+          input: { prompt: "Edit", ...input },
+        },
+        stream,
+        baseContext as any,
+      );
+      expect(result.status).toBe("error");
+      expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
+      expect(baseContext.toolResultTexts.at(-1)).toMatchObject({
+        text: expect.stringContaining("Error:"),
+      });
+    },
+  );
+
   it.each(productSkillRegistry)(
     "applies the shared $id recipe even if the model omits the effect ID",
     async (skill) => {

@@ -1,14 +1,11 @@
-import { randomUUID } from "node:crypto";
 import type { AgentSkillSnapshot } from "@repo/shared";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDb } from "../../db";
-import { agentRuns, generationTasks } from "../../db/schema";
+import { agentRuns } from "../../db/schema";
 import { createTestProject, createTestUser } from "../../test/setup";
-import { loadAgentSkillVersion, loadSkillForSource, recordAgentSkillUsage } from "./skill-history";
+import { loadAgentSkillVersion, recordAgentSkillUsage } from "./skill-history";
 import { getProductSkillDefinition } from "./skill-registry";
-
-const sourceUrl = "https://cdn.example/source.png";
 
 async function createRun(userId: string, projectId: string, snapshot?: AgentSkillSnapshot) {
   const [run] = await getDb()
@@ -24,26 +21,8 @@ async function createRun(userId: string, projectId: string, snapshot?: AgentSkil
   return run.id;
 }
 
-async function createTask(userId: string, projectId: string, runId: string, url = sourceUrl) {
-  await getDb()
-    .insert(generationTasks)
-    .values({
-      userId,
-      projectId,
-      type: "image_generate",
-      source: "agent",
-      status: "succeeded",
-      requestPayload: {
-        metadata: { agent: { runId, toolCallId: "tool-1", toolName: "generate_image" } },
-      } as never,
-      provider: "apimart",
-      providerModel: "test-model",
-      results: [{ mediaId: randomUUID(), url, mediaType: "image", width: 1, height: 1 }],
-    });
-}
-
 describe("skill history", () => {
-  it("restores the persisted old snapshot and rejects mixed or multiple sources", async () => {
+  it("restores an explicitly requested persisted Skill version", async () => {
     const owner = await createTestUser();
     const project = await createTestProject(owner.id);
     const official = getProductSkillDefinition("photo-to-crayon")!;
@@ -52,41 +31,19 @@ describe("skill history", () => {
       version: "old-version",
       recipe: { ...official.recipe, prompt: "old prompt" },
     };
-    const runId = await createRun(owner.id, project.id, oldSnapshot);
-    await createTask(owner.id, project.id, runId);
-
-    expect(await loadSkillForSource(project.id, owner.id, [sourceUrl])).toEqual(oldSnapshot);
+    await createRun(owner.id, project.id, oldSnapshot);
     expect(await loadAgentSkillVersion(project.id, owner.id, official.id, "old-version")).toEqual(
       oldSnapshot,
     );
     expect(
       await loadAgentSkillVersion(project.id, "another-user", official.id, "old-version"),
     ).toBeUndefined();
-    expect(
-      await loadSkillForSource(project.id, owner.id, ["https://cdn.example/unknown.png"]),
-    ).toBeUndefined();
-    expect(
-      await loadSkillForSource(project.id, owner.id, [sourceUrl, "https://cdn.example/other.png"]),
-    ).toBeUndefined();
-
-    const secondRunId = await createRun(owner.id, project.id, {
-      ...official,
-      version: "new-version",
-    });
-    await createTask(owner.id, project.id, secondRunId);
-    expect(await loadSkillForSource(project.id, owner.id, [sourceUrl])).toBeUndefined();
   });
 
-  it("enforces project and user isolation and records only the first official snapshot", async () => {
+  it("records only the first official snapshot", async () => {
     const owner = await createTestUser();
-    const otherUser = await createTestUser();
     const project = await createTestProject(owner.id);
-    const otherProject = await createTestProject(otherUser.id);
     const official = getProductSkillDefinition("photo-to-crayon")!;
-    const runId = await createRun(owner.id, project.id);
-    await createTask(otherUser.id, otherProject.id, runId);
-    expect(await loadSkillForSource(project.id, owner.id, [sourceUrl])).toBeUndefined();
-
     const ownRunId = await createRun(owner.id, project.id);
     const first = { ...official, version: "first" };
     const second = { ...official, version: "second" };

@@ -358,9 +358,9 @@ function formatExplicitReferenceImages(referenceImages?: string[]) {
 - Count: ${referenceImages.length}
 
 Reference rules:
-- The user explicitly attached these images for this message.
-- Treat them as primary visual references for generation when relevant.
-- The backend will attach these references automatically when generation tools run.`;
+- These images accompany the current message; their reference IDs and visual inputs are provided with it.
+- Read each image pointer together with the user's words to determine its role.
+- To use an image in generation, explicitly include its ID in referenceIds. Conversation images are not attached automatically.`;
 }
 
 function formatVisualReferences(brandContext: BrandContext): string {

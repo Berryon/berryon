@@ -1,0 +1,154 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  assertMediaResourceAccess,
+  readVerifiedImageDimensions,
+} from "../../lib/media-resource-access";
+import { handleInspectImage } from "./image-inspection";
+import { productSkillRegistry } from "./skill-registry";
+import type { EmitActionContext, SSEStream } from "./tool-execution";
+
+vi.mock("../../lib/media-resource-access", () => ({
+  assertMediaResourceAccess: vi.fn(),
+  readVerifiedImageDimensions: vi.fn(),
+}));
+
+const stream: SSEStream = { writeSSE: vi.fn() };
+function context(): EmitActionContext {
+  return {
+    aiService: {} as EmitActionContext["aiService"],
+    runId: "run-1",
+    userId: "user-1",
+    projectId: "project-1",
+    toolResultTexts: [],
+    referenceCatalog: [
+      {
+        id: "image-a",
+        url: "https://img.berryon.art/a.png",
+        label: "A",
+        source: "attached",
+        currentTurn: true,
+      },
+    ],
+  };
+}
+async function inspect(input: Record<string, unknown>, ctx = context()) {
+  const result = await handleInspectImage(
+    { name: "inspect_image", toolUseId: "inspect-1", input },
+    stream,
+    ctx,
+  );
+  return { result, facts: JSON.parse(ctx.toolResultTexts[0]!.text) };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(assertMediaResourceAccess).mockResolvedValue();
+  vi.mocked(readVerifiedImageDimensions).mockResolvedValue({ width: 1920, height: 1080 });
+});
+
+describe("inspect_image", () => {
+  it("returns authoritative dimensions and legal same-ratio custom parameters at the requested size", async () => {
+    const { result, facts } = await inspect({ referenceId: "image-a", imageSize: "2K" });
+    expect(result.status).toBe("success");
+    expect(assertMediaResourceAccess).toHaveBeenCalledWith("user-1", [
+      "https://img.berryon.art/a.png",
+    ]);
+    expect(facts).toMatchObject({
+      width: 1920,
+      height: 1080,
+      exactRatio: true,
+      model: {
+        modelId: "gpt-image-2.5-flare",
+        supportsCustomDimensions: true,
+        supportedSizes: ["1K", "2K", "4K"],
+      },
+      suggestedParameters: { modelId: "gpt-image-2.5-flare", imageSize: "2K", aspectRatio: "16:9" },
+    });
+    expect(facts.suggestedParameters.width / facts.suggestedParameters.height).toBe(16 / 9);
+    expect(facts.suggestedParameters.width * facts.suggestedParameters.height).toBeGreaterThan(
+      2_100_000,
+    );
+    expect(stream.writeSSE).not.toHaveBeenCalled();
+  });
+
+  it("suggests the nearest fixed ratio and reports approximation", async () => {
+    vi.mocked(readVerifiedImageDimensions).mockResolvedValue({ width: 1600, height: 1000 });
+    const { facts } = await inspect({ referenceId: "image-a", modelId: "nano-banana-pro" });
+    expect(facts.suggestedParameters).toEqual({
+      modelId: "nano-banana-pro",
+      imageSize: "1K",
+      aspectRatio: "3:2",
+    });
+    expect(facts.exactRatio).toBe(false);
+    expect(facts.ratioErrorPercent).toBeGreaterThan(0);
+  });
+
+  it("reports the approximation when source ratio exceeds model limits", async () => {
+    vi.mocked(readVerifiedImageDimensions).mockResolvedValue({ width: 8000, height: 1000 });
+    const { facts } = await inspect({ referenceId: "image-a" });
+    expect(facts.exactRatio).toBe(false);
+    expect(facts.suggestedParameters.width / facts.suggestedParameters.height).toBe(3);
+    expect(facts.model.limits.maxAspectRatio).toBe(3);
+  });
+
+  it("inspects the explicitly selected Skill model used by generation", async () => {
+    const ctx = context();
+    ctx.selectedSkill = productSkillRegistry[0]!;
+    const { facts } = await inspect({ referenceId: "image-a", modelId: "nano-banana-pro" }, ctx);
+    expect(facts.suggestedParameters.modelId).toBe(ctx.selectedSkill.recipe.model);
+  });
+
+  it("uses an explicitly requested effect model even when general model preferences exclude it", async () => {
+    const ctx = context();
+    const effect = productSkillRegistry[0]!;
+    ctx.generationOverrides = { imageModelIds: ["nano-banana-pro"] };
+    const { result, facts } = await inspect(
+      { referenceId: "image-a", effectSkillId: effect.id, modelId: effect.recipe.model },
+      ctx,
+    );
+    expect(result.status).toBe("success");
+    expect(facts.suggestedParameters.modelId).toBe(effect.recipe.model);
+    expect(ctx.selectedSkill).toBeUndefined();
+  });
+
+  it("rejects unknown and mismatched effect IDs without inspecting media", async () => {
+    const unknown = await inspect({ referenceId: "image-a", effectSkillId: "unknown-effect" });
+    expect(unknown.result.errorCode).toBe("INVALID_EFFECT_SKILL_INPUT");
+    const ctx = context();
+    ctx.selectedSkill = productSkillRegistry[0]!;
+    const otherEffect = productSkillRegistry.find((effect) => effect.id !== ctx.selectedSkill!.id)!;
+    const mismatch = await inspect({ referenceId: "image-a", effectSkillId: otherEffect.id }, ctx);
+    expect(mismatch.result.errorCode).toBe("INVALID_EFFECT_SKILL_INPUT");
+    expect(readVerifiedImageDimensions).not.toHaveBeenCalled();
+  });
+
+  it("respects allowed model selection before reading media", async () => {
+    const ctx = context();
+    ctx.generationOverrides = { imageModelIds: ["nano-banana-pro"] };
+    expect(
+      (await inspect({ referenceId: "image-a", modelId: "gpt-image-2" }, ctx)).result.errorCode,
+    ).toBe("MODEL_SELECTION_CONFLICT");
+    expect(readVerifiedImageDimensions).not.toHaveBeenCalled();
+  });
+
+  it("returns supported sizes instead of silently substituting an unsupported size", async () => {
+    const { result, facts } = await inspect({ referenceId: "image-a", imageSize: "3K" });
+    expect(result.errorCode).toBe("MODEL_IMAGE_SIZE_UNSUPPORTED");
+    expect(facts.supportedSizes).toEqual(["1K", "2K", "4K"]);
+    expect(readVerifiedImageDimensions).not.toHaveBeenCalled();
+  });
+
+  it("rejects arbitrary references before attempting resource access", async () => {
+    expect((await inspect({ referenceId: "https://example.com/a.png" })).result.errorCode).toBe(
+      "MODEL_REFERENCE_NOT_FOUND",
+    );
+    expect(assertMediaResourceAccess).not.toHaveBeenCalled();
+    expect(readVerifiedImageDimensions).not.toHaveBeenCalled();
+  });
+
+  it("never reads inaccessible resource dimensions", async () => {
+    vi.mocked(assertMediaResourceAccess).mockRejectedValue(new Error("Not accessible"));
+    expect((await inspect({ referenceId: "image-a" })).result.status).toBe("error");
+    expect(readVerifiedImageDimensions).not.toHaveBeenCalled();
+  });
+});

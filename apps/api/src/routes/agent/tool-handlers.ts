@@ -3,7 +3,6 @@ import {
   aiModelSchema,
   ERROR_CODES,
   type GenerationTaskMetadata,
-  getImageModelConfig,
   getVideoModelConfig,
 } from "@repo/shared";
 import { compileGenerationContext } from "../../lib/generation-context-compiler";
@@ -11,10 +10,10 @@ import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
 } from "../../lib/generation-task-service";
-import { resolveAgentImageRequestDefaults } from "./generation-defaults";
 import { resolveAgentImageModel, resolveAgentVideoModel } from "./generation-model-preferences";
+import { resolveAgentImageParameters } from "./generation-parameters";
 import { resolveSelectedReferenceImages } from "./prompt-messages";
-import { loadSkillForSource, recordAgentSkillUsage } from "./skill-history";
+import { recordAgentSkillUsage } from "./skill-history";
 import { getProductSkillDefinition } from "./skill-registry";
 import type { AgentToolHandler, SSEStream } from "./tool-execution";
 
@@ -114,13 +113,10 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       "图片生成失败",
     );
   }
-  const sourceSkill = ctx.selectedSkill
-    ? undefined
-    : await loadSkillForSource(ctx.projectId, ctx.userId, selectedReferences.images);
-  const effectId = tool.input.effectSkillId ?? ctx.selectedSkill?.id ?? sourceSkill?.id;
+  const effectId = tool.input.effectSkillId ?? ctx.selectedSkill?.id;
   let effect = ctx.selectedSkill;
   if (!effect && typeof effectId === "string") {
-    effect = sourceSkill?.id === effectId ? sourceSkill : getProductSkillDefinition(effectId);
+    effect = getProductSkillDefinition(effectId);
   }
   if (effectId !== undefined && (!effect || effect.id !== effectId)) {
     const error = "Choose a valid effect Skill before generating.";
@@ -159,12 +155,11 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         ? "1:1"
         : effectAspectRatio;
     const aspectRatio = String(tool.input.aspectRatio || defaultAspectRatio || "1:1");
-    const modelConfig = getImageModelConfig(model);
-    const imageSize = modelConfig.supportedSizes.includes("1K")
-      ? "1K"
-      : modelConfig.supportedSizes[0];
-    const numberOfImages = Number(tool.input.numberOfImages ?? 1);
-    const imageDefaults = resolveAgentImageRequestDefaults(model, aspectRatio, numberOfImages);
+    const imageDefaults = resolveAgentImageParameters(model, { ...tool.input, aspectRatio });
+    const displayAspectRatio =
+      tool.input.width !== undefined && imageDefaults.width && imageDefaults.height
+        ? `${imageDefaults.width}:${imageDefaults.height}`
+        : imageDefaults.aspectRatio;
     const artifactIntent =
       typeof tool.input.artifactIntent === "string" ? tool.input.artifactIntent : undefined;
     const supersedesShapeIds = Array.isArray(tool.input.supersedesShapeIds)
@@ -182,7 +177,6 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         request: {
           projectId: ctx.projectId,
           prompt: compiled.prompt,
-          imageSize,
           model,
           referenceImages: compiled.referenceImages,
           ...imageDefaults,
@@ -210,7 +204,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         mediaType: "image",
         status: task.status,
         prompt: compiled.prompt,
-        aspectRatio: imageDefaults.aspectRatio,
+        aspectRatio: displayAspectRatio,
         outputCount: imageDefaults.numberOfImages,
         artifactIntent,
         supersedesShapeIds,
@@ -229,7 +223,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         mediaType: "image",
         status: task.status,
         prompt: compiled.prompt,
-        aspectRatio: imageDefaults.aspectRatio,
+        aspectRatio: displayAspectRatio,
       },
     };
   } catch (error) {

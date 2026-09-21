@@ -1,0 +1,90 @@
+import {
+  type AIModel,
+  aspectRatioSchema,
+  getDefaultGptImage2Dimensions,
+  getImageModelConfig,
+  imageSizeSchema,
+  validateGptImage2Dimensions,
+} from "@repo/shared";
+import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
+import { getAgentImageSizes, resolveAgentImageRequestDefaults } from "./generation-defaults";
+
+/** Validate the Agent's choices before submission; never infer an edit target or replace dimensions. */
+export function resolveAgentImageParameters(model: AIModel, input: Record<string, unknown>) {
+  const config = getImageModelConfig(model);
+  const supportedSizes = getAgentImageSizes(model);
+  const defaultSize = supportedSizes.includes("1K") ? "1K" : supportedSizes[0];
+  const size = imageSizeSchema.safeParse(input.imageSize ?? defaultSize);
+  if (!size.success || !supportedSizes.includes(size.data)) {
+    throw invalid(
+      `Model ${model} supports resolution tiers: ${supportedSizes.join(", ")}. Choose a supported imageSize.`,
+      "MODEL_IMAGE_SIZE_UNSUPPORTED",
+    );
+  }
+  const ratio = aspectRatioSchema.safeParse(input.aspectRatio ?? "1:1");
+  if (
+    !ratio.success ||
+    (!config.supportsCustomDimensions && !config.supportedAspectRatios.includes(ratio.data))
+  ) {
+    throw invalid(
+      `Model ${model} does not support that aspect ratio. Use inspect_image for compatible parameters.`,
+      "MODEL_IMAGE_RATIO_UNSUPPORTED",
+    );
+  }
+  const hasDimensions = input.width !== undefined || input.height !== undefined;
+  if (hasDimensions) {
+    if (!config.supportsCustomDimensions) {
+      throw invalid(
+        `Model ${model} only accepts fixed aspect ratios; omit width and height.`,
+        "MODEL_IMAGE_DIMENSIONS_UNSUPPORTED",
+      );
+    }
+    if (
+      typeof input.width !== "number" ||
+      typeof input.height !== "number" ||
+      validateGptImage2Dimensions(input.width, input.height)
+    ) {
+      throw invalid(
+        "Provide both width and height: positive integer multiples of 16, maximum edge 3840, 655360–8294400 total pixels, maximum aspect ratio 3:1. Use inspect_image to calculate legal dimensions.",
+        "MODEL_IMAGE_DIMENSIONS_INVALID",
+      );
+    }
+    if (ratio.data === "auto") {
+      throw invalid(
+        "Explicit dimensions cannot be combined with aspectRatio auto. Use the fixed aspectRatio returned by inspect_image.",
+        "MODEL_IMAGE_RATIO_UNSUPPORTED",
+      );
+    }
+  }
+  if (
+    config.supportsCustomDimensions &&
+    ratio.data !== "auto" &&
+    !getDefaultGptImage2Dimensions(ratio.data)
+  ) {
+    throw invalid(
+      "That aspect ratio cannot be represented by this model. Use inspect_image to find legal dimensions and review the approximation before generating.",
+      "MODEL_IMAGE_RATIO_UNSUPPORTED",
+    );
+  }
+  if (config.supportsCustomDimensions && ratio.data === "auto" && size.data !== "1K") {
+    throw invalid(
+      "Custom-dimension models require a fixed ratio or explicit width and height for 2K/4K output so the output size can be quoted accurately. Use inspect_image for legal dimensions.",
+      "MODEL_IMAGE_DIMENSIONS_REQUIRED",
+    );
+  }
+  const defaults = resolveAgentImageRequestDefaults(
+    model,
+    ratio.data,
+    Number(input.numberOfImages ?? 1),
+    { imageSize: size.data },
+  );
+  return {
+    ...defaults,
+    imageSize: size.data,
+    ...(hasDimensions ? { width: input.width as number, height: input.height as number } : {}),
+  };
+}
+
+function invalid(message: string, code: string) {
+  return new GenerationTaskSubmissionError(message, 400, code);
+}

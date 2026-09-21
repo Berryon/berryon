@@ -149,6 +149,7 @@ export const canvas = {
       deleteShape: "Delete canvas item",
       selectShape: "Select canvas item",
       arrangeShapes: "Canvas arrangement",
+      inspectImage: "Inspect image",
       readCanvas: "Inspect canvas",
       webSearch: "Search the web",
     },

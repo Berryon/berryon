@@ -57,7 +57,7 @@ import { buildAgentSessionRequest } from "./model-request";
 import { prepareProjectMemory } from "./project-memory";
 import type { AgentRecentStepSummary } from "./prompt";
 import { buildConversationReferenceCatalog } from "./prompt-messages";
-import { loadAgentSkillVersion, loadSkillForSource } from "./skill-history";
+import { loadAgentSkillVersion } from "./skill-history";
 import { getProductSkillMetadata } from "./skill-registry";
 import {
   buildProductSkillChoiceMessage,
@@ -241,28 +241,16 @@ chatRoute.post("/", async (c) => {
   if (body.selectedSkillVersion && !retrySkill)
     return errors.badRequest(c, "Skill version is not available in this project's history");
 
-  const sourceUrls = [...(body.referenceImages ?? [])];
-  if (sourceUrls.length === 0) {
-    for (const shape of body.canvasContext.shapes) {
-      if (!body.canvasContext.selectedShapeIds.includes(shape.id)) continue;
-      const url = toRecord(shape.props).assetUrl;
-      if (typeof url === "string") sourceUrls.push(url);
-    }
-  }
-  const sourceSkill = !body.selectedSkillId
-    ? await loadSkillForSource(body.projectId, session.user.id, sourceUrls)
-    : undefined;
-  const restoredSkill = retrySkill ?? sourceSkill;
   const skillRoute = routeProductSkill({
     message: body.message,
-    selectedSkillId: body.selectedSkillId ?? sourceSkill?.id,
-    ...(restoredSkill ? { skills: [restoredSkill] } : {}),
+    selectedSkillId: body.selectedSkillId,
+    ...(retrySkill ? { skills: [retrySkill] } : {}),
   });
   if (skillRoute.skill) {
     const skillSegment: AgentMessageSegment = {
       type: "skill",
       skill: getProductSkillMetadata([skillRoute.skill])[0]!,
-      source: sourceSkill ? "inherited" : "user_selected",
+      source: "user_selected",
     };
     if (body.persistedContent.some((segment) => segment.type === "skill")) {
       body.persistedContent = body.persistedContent.map((segment) =>

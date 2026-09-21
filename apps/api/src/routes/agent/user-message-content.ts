@@ -15,11 +15,14 @@ export interface NormalizedUserMessage {
 }
 
 export function normalizeUserMessage(input: NormalizeUserMessageInput): NormalizedUserMessage {
-  if (input.content) return normalizeComposerContent(input.content);
+  if (input.content) return normalizeComposerContent(input.content, input.canvasContext);
   return normalizeLegacyContent(input);
 }
 
-function normalizeComposerContent(content: AgentComposerSegment[]): NormalizedUserMessage {
+function normalizeComposerContent(
+  content: AgentComposerSegment[],
+  canvasContext: AgentContextInput,
+): NormalizedUserMessage {
   const persistedContent: AgentMessageSegment[] = [];
   const referenceImages: string[] = [];
   const messageParts: string[] = [];
@@ -53,6 +56,16 @@ function normalizeComposerContent(content: AgentComposerSegment[]): NormalizedUs
       };
     });
     persistedContent.push({ type: "references", items });
+  }
+
+  if (referenceImages.length === 0) {
+    const selectedImages = buildLegacyReferenceItems(undefined, canvasContext).filter(
+      (item) => item.source === "selected_shape" && item.mediaType === "image" && item.url,
+    );
+    if (selectedImages.length > 0) {
+      persistedContent.push({ type: "references", items: selectedImages });
+      referenceImages.push(...selectedImages.map((item) => item.url!));
+    }
   }
 
   return {

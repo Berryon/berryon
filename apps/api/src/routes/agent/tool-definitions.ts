@@ -2,6 +2,7 @@ import {
   type AgentToolDefinition,
   agentToolDefinitionSchema,
   committedConstraintsSchema,
+  imageSizeSchema,
 } from "@repo/shared";
 import { z } from "zod";
 import {
@@ -12,7 +13,7 @@ import {
 } from "./tool-registry-models";
 import { webSearchInputSchema } from "./web-search";
 
-const imageAspectRatioSchema = z.enum(imageAspectRatios as [string, ...string[]]).catch("1:1");
+const imageAspectRatioSchema = z.enum(imageAspectRatios as [string, ...string[]]);
 const videoAspectRatioSchema = z.enum(videoAspectRatios as [string, ...string[]]).catch("16:9");
 const moveShapeIdSchema = z.string().describe("The shape ID to move (e.g. 'shape:abc123').");
 const relativePlacementSchema = z.object({
@@ -53,7 +54,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .string()
         .optional()
         .describe(
-          "Official image effect Skill ID. Use the loaded Skill name when applying its recipe; omit for an ordinary image.",
+          "Official image effect Skill ID. Apply only when the current user intent calls for this effect. A prior image using a Skill does not reactivate it. Omit for ordinary edits, including preserving the existing style while cleaning a background.",
         ),
       prompt: z
         .string()
@@ -62,7 +63,30 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         ),
       aspectRatio: imageAspectRatioSchema
         .optional()
-        .describe("Aspect ratio for the generated image. Omit to use 1:1."),
+        .describe(
+          "Output ratio. For edits, use inspect_image to obtain source dimensions and model-compatible parameters unless already verified. Preserve the edited image framing unless the user requests a change. Explicit width and height determine the exact ratio on custom-dimension models; otherwise choose a supported fixed ratio. New images default to 1:1.",
+        ),
+      width: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe(
+          "Explicit output pixel width, paired with height. Use inspect_image suggested dimensions for a reference edit; requires a model supporting custom dimensions.",
+        ),
+      height: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe(
+          "Explicit output pixel height, paired with width. The server validates these dimensions without changing them. For custom-dimension edits, copy both width and height from the chosen inspection suggestion; omitting them uses preset defaults.",
+        ),
+      imageSize: imageSizeSchema
+        .optional()
+        .describe(
+          "Model-supported output resolution tier. Use inspect_image to check supported tiers and calculate legal dimensions. Omit for the model default.",
+        ),
       numberOfImages: z
         .number()
         .int()
@@ -98,7 +122,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .max(14)
         .optional()
         .describe(
-          "Exact IDs from the available reference catalog to send to the image model. Choose zero, one, or more according to the user's current intent. Omit for a new independent image; never copy raw URLs into this field.",
+          "Exact catalog IDs in provider input order. Resolve the current message pointers and text together: choose the edited image first and any supporting images in their stated roles. Images are independent objects; recency and creation method do not determine the target. Only these IDs are sent. Omit for an independent new image; never copy raw URLs.",
         ),
     }),
     execution: "server",
@@ -110,6 +134,39 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
       icon: "image",
       resultCard: "media",
     },
+  }),
+  defineAgentTool({
+    name: "inspect_image",
+    description:
+      "Read verified pixel dimensions of an available reference image and the chosen image model capabilities, and calculate suggested legal generation parameters without generating or charging. Use before editing when source dimensions or compatible output parameters are unknown. This does not select the edit target or apply a Skill: first resolve the user's current pointer and intended operation, then inspect that exact reference. Recommendations preserve its ratio as closely as the model allows; review them and pass the intended parameters explicitly to generate_image.",
+    inputSchema: z.object({
+      effectSkillId: z
+        .string()
+        .optional()
+        .describe(
+          "Explicit effect Skill you intend to apply in this generation; inspect its recipe model capabilities. Omit for ordinary edits. This does not activate a Skill or generate an image.",
+        ),
+      referenceId: z
+        .string()
+        .min(1)
+        .describe("Exact available reference ID for the image whose dimensions you need."),
+      modelId: z
+        .string()
+        .optional()
+        .describe(
+          "Generation model to inspect; omit for the current explicitly selected Skill model or default allowed image model.",
+        ),
+      imageSize: imageSizeSchema
+        .optional()
+        .describe(
+          "Desired resolution tier; omit for the model default. Unsupported tiers return supported choices.",
+        ),
+    }),
+    execution: "server",
+    mutatesCanvas: false,
+    costsCredits: false,
+    parallelSafe: true,
+    renderHint: { labelKey: "canvas.agent.tools.inspectImage", icon: "eye", resultCard: "none" },
   }),
   defineAgentTool({
     name: "generate_video",
