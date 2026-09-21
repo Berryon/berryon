@@ -15,15 +15,6 @@ async function persistPreparedImage(buffer: Buffer, taskId: string) {
   return result.url;
 }
 
-export async function prepareReferenceImages(references: readonly string[], taskId: string) {
-  const prepared: string[] = [];
-  for (const reference of references) {
-    const source = await normalizeImageToPng(await resolveImageToBuffer(reference));
-    prepared.push(await persistPreparedImage(source.data, taskId));
-  }
-  return prepared;
-}
-
 // Legacy canary tasks still execute here; Workflow uses media-processor.
 export async function prepareInpaintInputs(imageData: string, maskData: string, taskId: string) {
   const [image, mask] = await Promise.all([

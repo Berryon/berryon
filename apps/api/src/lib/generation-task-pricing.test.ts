@@ -6,27 +6,29 @@ import {
 } from "./generation-task-pricing";
 
 describe("generation task pricing payload helpers", () => {
-  it("prepares APIMart references while leaving text-only tasks unchanged", () => {
-    const request = {
-      prompt: "edit reference",
-      model: "gpt-image-2" as const,
-      aspectRatio: "1:1" as const,
-      imageSize: "1K" as const,
-      numberOfImages: 1,
-    };
-    expect(buildRequestPayload({ type: "image_generate", request })).not.toHaveProperty(
-      "inputPreparation",
-    );
-    expect(
-      buildRequestPayload({
+  it.each(["jpg", "png", "webp"])(
+    "preserves ordinary APIMart %s references without preparation",
+    (format) => {
+      const request = {
+        prompt: "edit reference",
+        model: "gpt-image-2" as const,
+        aspectRatio: "1:1" as const,
+        imageSize: "1K" as const,
+        numberOfImages: 1,
+      };
+      expect(buildRequestPayload({ type: "image_generate", request })).not.toHaveProperty(
+        "inputPreparation",
+      );
+      const payload = buildRequestPayload({
         type: "image_generate",
-        request: { ...request, referenceImages: ["https://img.berryon.art/source.gif"] },
-      }),
-    ).toMatchObject({
-      inputPreparation: "media-v1",
-      payload: { referenceImages: ["https://img.berryon.art/source.gif"] },
-    });
-  });
+        request: { ...request, referenceImages: [`https://img.berryon.art/source.${format}`] },
+      });
+      expect(payload).not.toHaveProperty("inputPreparation");
+      expect(payload).toMatchObject({
+        payload: { referenceImages: [`https://img.berryon.art/source.${format}`] },
+      });
+    },
+  );
   it("caps the user reservation for automatic layerize at 32 credits", async () => {
     await expect(
       getCreditsToReserve({

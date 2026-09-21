@@ -208,10 +208,6 @@ export function buildRequestPayload(
     };
     return {
       operation: "generate",
-      ...(getImageModelConfig(request.model).provider === "apimart" &&
-      request.referenceImages?.length
-        ? { inputPreparation: "media-v1" as const }
-        : {}),
       ...(input.metadata ? { metadata: input.metadata } : {}),
       payload: request,
     };
