@@ -33,11 +33,7 @@ test("hosting generator keeps CDN media redirects out of Zeabur _redirects", () 
 
   assert.match(source, /mediaRedirects/);
   assert.match(source, /build\/client\/_redirects\.caddy/);
-  assert.match(source, /@missing_legacy_web_asset \{[\s\S]*path \/assets\/\*[\s\S]*not file/);
-  assert.match(
-    source,
-    /redir @missing_legacy_web_asset https:\/\/assets\.berryon\.art\/web-assets\{http\.request\.uri\.path\}/,
-  );
+  assert.doesNotMatch(source, /@missing_legacy_web_asset/);
   assert.match(source, /Duplicate hosting redirect source/);
   assert.match(source, /fs\.writeFileSync\(new URL\("\.\.\/build\/client\/_redirects"/);
   assert.match(source, /source\.trimEnd\(\)/);
