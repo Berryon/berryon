@@ -15,10 +15,9 @@ vi.mock("../../lib/media-resource-access", async (original) => ({
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { aiImages, generationTasks } from "../../db/schema";
-import { env } from "../../env";
 import { createFalTaskRunner } from "../../lib/fal-task-runner";
 import type { ClaimedTaskExecutionPayload } from "../../lib/generation-task-repository";
 import { servicesMiddleware } from "../../middleware/services";
@@ -63,6 +62,7 @@ function createTestApp(overrides?: { aiService?: MockAIService; r2Service?: Mock
 }
 
 const imageUrl = "https://img.berryon.art/projects/p/images/orig.png";
+const mediaGenerationImageUrl = "https://media.berryon.art/generation-results/task/layer.png";
 const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
 describe("AI Image Decompose Route", () => {
   let testUser: { id: string; credits: number };
@@ -79,6 +79,18 @@ describe("AI Image Decompose Route", () => {
   });
 
   describe("POST /decompose", () => {
+    it("accepts a generation result served from the media CDN", async () => {
+      const { app } = createTestApp();
+
+      const res = await app.request("/decompose", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: testProject.id, imageUrl: mediaGenerationImageUrl }),
+      });
+
+      expect(res.status).toBe(201);
+    });
+
     it("enqueues a decompose task instead of returning layers directly", async () => {
       const { app, aiService, r2Service } = createTestApp();
 

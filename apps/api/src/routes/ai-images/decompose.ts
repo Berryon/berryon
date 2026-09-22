@@ -9,9 +9,8 @@
  */
 
 import { zValidator } from "@hono/zod-validator";
-import { decomposeImageRequestSchema, ERROR_CODES } from "@repo/shared";
+import { decomposeImageRequestSchema } from "@repo/shared";
 import { Hono } from "hono";
-import { env } from "../../env";
 import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
@@ -53,19 +52,6 @@ const decomposeRoute = new Hono()
 
     const rateLimitError = checkAIRateLimit(c, session.user.id);
     if (rateLimitError) return rateLimitError;
-
-    // Security: imageUrl must be served from our CDN. Prevents SSRF (the
-    // worker-side fetch path) and cross-project access (user A using user B's
-    // CDN URL with their own projectId).
-    const cdnPrefix = `https://${env.R2_CDN_DOMAIN}/`;
-    if (!data.imageUrl.startsWith(cdnPrefix)) {
-      return err(
-        c,
-        400,
-        "imageUrl must reference a CDN-hosted image",
-        ERROR_CODES.INVALID_IMAGE_URL,
-      );
-    }
 
     try {
       const task = await submitGenerationTask(
