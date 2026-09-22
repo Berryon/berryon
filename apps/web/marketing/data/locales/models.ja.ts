@@ -38,10 +38,14 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     },
   },
   "nano-banana-2": {
-    title: "Nano Banana 2で速い画角を試す",
+    title: "商品静物、ネイティブなバナーとストリップ",
     description:
-      "1リクエストにつき1枚。バナーやストリップ比率も含みます。Berryonの実スティルを見てから、自分の方向を試してください。",
-    bestFor: ["速い単画像の方向確認", "バナー、ストリップ、SNS比率", "ライフスタイルや商品の探索"],
+      "1リクエストにつき1枚。ネイティブな 4:1 バナーと 1:4 ストリップを含みます。Nano Banana 2 の4つの仕事を見てから、自分の方向を試してください。",
+    bestFor: [
+      "商品と飲料の静物",
+      "ネイティブな 4:1 バナーと 1:4 ストリップ",
+      "速い単画像の方向確認",
+    ],
     practicalNotes: [
       {
         title: "1枚見てから決める",
@@ -104,9 +108,9 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
       },
     ],
     seo: {
-      title: "Nano Banana 2 画像生成：速い反復と特殊比率 | Berryon",
+      title: "Nano Banana 2 生成：商品、バナー、ストリップ | Berryon",
       description:
-        "Nano Banana 2（Google Gemini 3.1 Flash Image）で1枚ずつ生成。実スティルを見てから、1:4、4:1、1:8、8:1 などの比率を試せます。",
+        "Nano Banana 2（Gemini 3.1 Flash Image）で1枚ずつ生成。商品静物、柚子スパークリングティー、ネイティブな 4:1 バナーと 1:4 ストリップを見られます。",
     },
   },
   "seedance-2-0": {

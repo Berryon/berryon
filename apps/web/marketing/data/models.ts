@@ -91,14 +91,14 @@ const rawModelPages = [
   {
     slug: "nano-banana-2",
     route: "/nano-banana-2",
-    title: "Nano Banana 2 for fast crops",
+    title: "Product stills, native banners, and strips",
     description:
-      "One image per request, including banner and strip ratios. Start from a real Berryon still, then try your own direction.",
+      "One image per request, including native 4:1 banners and 1:4 strips. Judge four Berryon Nano Banana 2 jobs, then try your own direction.",
     modelId: "nano-banana-2",
     bestFor: [
+      "Product and beverage stills",
+      "Native 4:1 banners and 1:4 strips",
       "Fast single-image direction checks",
-      "Banner, strip, and social crops",
-      "Lifestyle and product exploration",
     ],
     practicalNotes: [
       {
@@ -165,9 +165,9 @@ const rawModelPages = [
       },
     ],
     seo: {
-      title: "Nano Banana 2 Image Generator for Fast Crops | Berryon",
+      title: "Nano Banana 2 Generator: Products, Banners & Strips | Berryon",
       description:
-        "Generate one image at a time with Nano Banana 2 (Gemini 3.1 Flash Image). See a real Berryon still, then try unusual ratios from 1:4 to 8:1.",
+        "Generate one image at a time with Nano Banana 2 (Gemini 3.1 Flash Image). See a product still, a yuzu launch, a native 4:1 banner, and a native 1:4 strip.",
       canonicalPath: "/nano-banana-2",
     },
   },

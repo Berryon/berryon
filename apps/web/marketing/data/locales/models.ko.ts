@@ -33,10 +33,10 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     },
   },
   "nano-banana-2": {
-    title: "Nano Banana 2로 빠른 크롭 확인",
+    title: "제품 스틸, 네이티브 배너와 스트립",
     description:
-      "요청당 이미지 한 장, 배너와 스트립 비율을 포함합니다. Berryon의 실제 스틸을 본 뒤 자신의 방향을 시험하세요.",
-    bestFor: ["빠른 단일 이미지 방향 확인", "배너, 스트립, 소셜 비율", "라이프스타일·제품 탐색"],
+      "요청당 이미지 한 장. 네이티브 4:1 배너와 1:4 스트립을 포함합니다. Nano Banana 2의 네 가지 작업을 본 뒤 자신의 방향을 시험하세요.",
+    bestFor: ["제품과 음료 스틸", "네이티브 4:1 배너와 1:4 스트립", "빠른 단일 이미지 방향 확인"],
     practicalNotes: [
       {
         title: "한 장을 보고 결정",
@@ -99,9 +99,9 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
       },
     ],
     seo: {
-      title: "Nano Banana 2 이미지 생성기: 빠른 반복과 특수 화면비 | Berryon",
+      title: "Nano Banana 2 생성기: 제품, 배너, 스트립 | Berryon",
       description:
-        "Nano Banana 2(Google Gemini 3.1 Flash Image)로 한 장씩 생성하세요. 실제 스틸을 본 뒤 1:4, 4:1, 1:8, 8:1 비율을 시험할 수 있습니다.",
+        "Nano Banana 2(Gemini 3.1 Flash Image)로 한 장씩 생성하세요. 제품 스틸, 유자 스파클링 티, 네이티브 4:1 배너와 1:4 스트립을 볼 수 있습니다.",
     },
   },
   "seedance-2-0": {

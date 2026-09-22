@@ -31,9 +31,10 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     },
   },
   "nano-banana-2": {
-    title: "香蕉2：快速画幅试稿",
-    description: "每次请求一张图，包含条幅和长条画幅。先看 Berryon 的真实静帧，再试你自己的方向。",
-    bestFor: ["快速单图方向确认", "条幅、长条和社媒画幅", "生活方式或产品探索"],
+    title: "商品静帧、原生条幅和长条",
+    description:
+      "每次请求一张图，包含原生 4:1 条幅和 1:4 长条。先看四张香蕉2成片，再试你自己的方向。",
+    bestFor: ["商品和饮料静帧", "原生 4:1 条幅与 1:4 长条", "快速单图方向确认"],
     practicalNotes: [
       {
         title: "先看一张，再决定",
@@ -95,9 +96,9 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
       },
     ],
     seo: {
-      title: "香蕉2 图片生成器：快速迭代与非常规画幅 | Berryon",
+      title: "香蕉2 图片生成器：商品、条幅与长条 | Berryon",
       description:
-        "用香蕉2（Google Gemini 3.1 Flash Image）每次生成一张图。先看真实静帧，再试 1:4、4:1、1:8、8:1 等画幅。",
+        "用香蕉2（Gemini 3.1 Flash Image）每次生成一张图。看商品静帧、柚子气泡茶、原生 4:1 条幅和原生 1:4 长条。",
     },
   },
   "seedance-2-0": {
