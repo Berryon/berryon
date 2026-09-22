@@ -63,14 +63,11 @@ function resolveApiUrl(): string {
 const builtAt = new Date().toISOString();
 const appVersion = builtAt;
 const webAssetBaseUrl = process.env.WEB_ASSET_BASE_URL?.trim();
-
-function renderBuiltAssetUrl(filename: string, type: "asset" | "public") {
-  if (!webAssetBaseUrl || type === "public") return undefined;
-
-  const baseUrl = webAssetBaseUrl.endsWith("/") ? webAssetBaseUrl : `${webAssetBaseUrl}/`;
-  const url = new URL(filename, baseUrl);
-  if (url.protocol !== "https:") throw new Error("WEB_ASSET_BASE_URL must use HTTPS");
-  return url.href;
+const assetBase = webAssetBaseUrl
+  ? new URL(webAssetBaseUrl.endsWith("/") ? webAssetBaseUrl : `${webAssetBaseUrl}/`)
+  : undefined;
+if (assetBase && assetBase.protocol !== "https:") {
+  throw new Error("WEB_ASSET_BASE_URL must use HTTPS");
 }
 
 function getSentryPlugins(sentrySourcemapsEnabled: boolean) {
@@ -99,8 +96,11 @@ export default defineConfig(({ command }) => {
   const sentrySourcemapsEnabled = shouldUploadSentrySourcemaps(command, process.env);
 
   return {
+    // React Router uses Vite's base for its route manifest as well as HTML assets.
+    base: command === "build" ? (assetBase?.href ?? "/") : "/",
     experimental: {
-      renderBuiltUrl: (filename, { type }) => renderBuiltAssetUrl(filename, type),
+      // Public files stay on Zeabur; only generated bundles are published to R2.
+      renderBuiltUrl: (filename, { type }) => (type === "public" ? `/${filename}` : undefined),
     },
     plugins: [
       tailwindcss(),

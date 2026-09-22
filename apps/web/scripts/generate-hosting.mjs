@@ -9,61 +9,89 @@ function preserveEmailLinks(html) {
     (link) => `<!--email_off-->${link}<!--/email_off-->`,
   );
 }
-function rewriteBuiltAssetUrls(html, generatedAssets, assetBaseUrl) {
-  for (const file of generatedAssets) {
-    const localUrl = `/assets/${file}`;
-    const pattern = new RegExp(`(?<![\\w-])${RegExp.escape(localUrl)}`, "g");
-    html = html.replace(pattern, new URL(`assets/${file}`, assetBaseUrl).href);
+
+function validateManifestAssetUrls(manifest, assetBaseUrl, localAssets) {
+  const assetPrefix = new URL("assets/", assetBaseUrl);
+
+  function visit(value, key = "") {
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item, key);
+      return;
+    }
+    if (value && typeof value === "object") {
+      for (const [childKey, childValue] of Object.entries(value)) visit(childValue, childKey);
+      return;
+    }
+    if (typeof value !== "string" || !["module", "imports", "css", "url"].includes(key)) return;
+    const url = URL.parse(value);
+    if (
+      !url ||
+      url.origin !== assetPrefix.origin ||
+      !url.pathname.startsWith(assetPrefix.pathname)
+    ) {
+      throw new Error(`React Router manifest ${key} is not a CDN asset URL: ${value}`);
+    }
+    const file = decodeURIComponent(url.pathname.slice(assetPrefix.pathname.length));
+    if (!file || !localAssets.has(file)) {
+      throw new Error(`React Router manifest ${key} has no matching build asset: ${value}`);
+    }
   }
-  return html;
+
+  visit(manifest);
 }
 const contact = '<a href="mailto:hello@berryon.art">Contact</a>';
 const testAssetBase = "https://assets.berryon.art/web-assets/";
-const testAssetHtml = '<script src="/assets/entry-abc.js"></script>';
-const rewrittenAssetHtml = rewriteBuiltAssetUrls(testAssetHtml, ["entry-abc.js"], testAssetBase);
-assert.equal(
-  rewrittenAssetHtml,
-  '<script src="https://assets.berryon.art/web-assets/assets/entry-abc.js"></script>',
+const testLocalAssets = new Set(["entry-abc.js", "route-abc.js"]);
+assert.throws(
+  () =>
+    validateManifestAssetUrls(
+      { entry: { module: "/assets/entry-abc.js" } },
+      testAssetBase,
+      testLocalAssets,
+    ),
+  /not a CDN asset URL/,
 );
-assert.equal(
-  rewriteBuiltAssetUrls(rewrittenAssetHtml, ["entry-abc.js"], testAssetBase),
-  rewrittenAssetHtml,
-);
-assert.equal(
-  rewriteBuiltAssetUrls("/assets/entry-abcXjs", ["entry-abc.js"], testAssetBase),
-  "/assets/entry-abcXjs",
+assert.doesNotThrow(() =>
+  validateManifestAssetUrls(
+    {
+      entry: {
+        imports: ["https://assets.berryon.art/web-assets/assets/route-abc.js"],
+        module: "https://assets.berryon.art/web-assets/assets/entry-abc.js",
+        css: ["https://assets.berryon.art/web-assets/assets/route-abc.js#"],
+      },
+    },
+    testAssetBase,
+    testLocalAssets,
+  ),
 );
 assert.equal(preserveEmailLinks(contact), `<!--email_off-->${contact}<!--/email_off-->`);
 assert.equal(preserveEmailLinks(preserveEmailLinks(contact)), preserveEmailLinks(contact));
 assert.equal(preserveEmailLinks('<a href="/pricing">Plans</a>'), '<a href="/pricing">Plans</a>');
 const clientDirectory = new URL("../build/client/", import.meta.url);
 const assetBaseUrl = process.env.WEB_ASSET_BASE_URL?.trim();
-let generatedAssets = [];
 if (assetBaseUrl) {
   const parsedBaseUrl = new URL(assetBaseUrl.endsWith("/") ? assetBaseUrl : `${assetBaseUrl}/`);
   if (parsedBaseUrl.protocol !== "https:") throw new Error("WEB_ASSET_BASE_URL must use HTTPS");
-  const publicAssets = new Set(
+  const manifestFiles = fs.globSync("assets/manifest-*.js", { cwd: clientDirectory });
+  if (manifestFiles.length !== 1) {
+    throw new Error(`Expected one React Router manifest, found ${manifestFiles.length}`);
+  }
+  const manifestSource = fs.readFileSync(new URL(manifestFiles[0], clientDirectory), "utf8");
+  const assignment = manifestSource.match(/window\.__reactRouterManifest\s*=\s*({[\s\S]*});?\s*$/);
+  if (!assignment) throw new Error(`Cannot parse React Router manifest: ${manifestFiles[0]}`);
+  const localAssets = new Set(
     fs
-      .globSync("assets/**/*", { cwd: new URL("../public/", import.meta.url) })
+      .globSync("assets/**/*", { cwd: clientDirectory })
       .map((file) => file.slice("assets/".length)),
   );
-  generatedAssets = fs
-    .globSync("assets/**/*", { cwd: clientDirectory })
-    .map((file) => file.slice("assets/".length))
-    .filter((file) => !publicAssets.has(file));
+  validateManifestAssetUrls(JSON.parse(assignment[1]), parsedBaseUrl, localAssets);
+  console.log(`[hosting] verified React Router manifest uses ${parsedBaseUrl.href}`);
 }
 for (const file of fs.globSync("**/*.html", { cwd: clientDirectory })) {
   const url = new URL(file, clientDirectory);
   const html = fs.readFileSync(url, "utf8");
-  const transformed = rewriteBuiltAssetUrls(
-    preserveEmailLinks(html),
-    generatedAssets,
-    assetBaseUrl,
-  );
+  const transformed = preserveEmailLinks(html);
   if (transformed !== html) fs.writeFileSync(url, transformed);
-}
-if (generatedAssets.length) {
-  console.log(`[hosting] pointed ${generatedAssets.length} generated assets at ${assetBaseUrl}`);
 }
 
 // Page redirects live in _redirects (Zeabur's native extension). Migrated media

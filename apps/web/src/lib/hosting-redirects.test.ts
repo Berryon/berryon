@@ -41,16 +41,20 @@ test("hosting generator keeps CDN media redirects out of Zeabur _redirects", () 
   assert.doesNotMatch(source, /mediaRules/);
 });
 
-test("hosting generator sends built assets to the CDN without rewriting public assets", () => {
+test("hosting generator validates the React Router CDN manifest without rewriting assets", () => {
   const source = readFileSync(
     new URL("../../scripts/generate-hosting.mjs", import.meta.url),
     "utf8",
   );
 
   assert.match(source, /WEB_ASSET_BASE_URL/);
-  assert.match(source, /generatedAssets/);
-  assert.match(source, /publicAssets/);
-  assert.match(source, /rewriteBuiltAssetUrls/);
+  assert.match(source, /validateManifestAssetUrls/);
+  assert.match(source, /React Router manifest .* is not a CDN asset URL/);
+  assert.match(source, /React Router manifest .* has no matching build asset/);
+  assert.match(source, /assert\.throws/);
+  assert.match(source, /assert\.doesNotThrow/);
+  assert.doesNotMatch(source, /generatedAssets/);
+  assert.doesNotMatch(source, /rewriteBuiltAssetUrls/);
 });
 
 test("static redirects mirror legacy app public routes", () => {
