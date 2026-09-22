@@ -91,37 +91,33 @@ const rawModelPages = [
   {
     slug: "nano-banana-2",
     route: "/nano-banana-2",
-    title: "Nano Banana 2 for Fast Image Iteration",
+    title: "Nano Banana 2 for fast crops",
     description:
-      "Nano Banana 2 is useful for fast single-image exploration, broad aspect-ratio tests, and visual directions that need quick judgment before deeper editing.",
+      "One image per request, including banner and strip ratios. Start from a real Berryon still, then try your own direction.",
     modelId: "nano-banana-2",
     bestFor: [
-      "Fast single-image prompt tests",
-      "Fashion, product, and social visual variations",
-      "Wide and tall aspect-ratio experiments",
+      "Fast single-image direction checks",
+      "Banner, strip, and social crops",
+      "Lifestyle and product exploration",
     ],
     practicalNotes: [
       {
-        title: "Use it when speed matters more than batch volume",
-        body: "The registered route is single-output, so it is better for rapid direction checks than for large variant sets.",
+        title: "Judge one still, then decide",
+        body: "Each request returns one image. Use it for a direction check before a longer edit.",
       },
       {
-        title: "Aspect-ratio coverage is the main advantage",
-        body: "It supports unusually wide and tall ratios, including 1:4, 4:1, 1:8, and 8:1. That makes it practical for banners, strips, and nonstandard social layouts.",
-      },
-      {
-        title: "Keep the prompt focused",
-        body: "One subject, one composition goal, one crop, and a few stable constraints usually beat prompts that ask for multiple unrelated panels.",
+        title: "Wide and tall ratios are available",
+        body: "The route includes 1:4, 4:1, 1:8, and 8:1, plus common social crops.",
       },
     ],
     limits: [
       {
         title: "Not a batch generator",
-        body: "The model registry exposes one output per request. Pages should not promise multi-image generation unless the app wraps repeated runs explicitly.",
+        body: "Repeat the request when you need another image. This route does not return a set.",
       },
       {
-        title: "Not a background-removal model",
-        body: "Background removal is a separate fixed operation. It should be presented as post-processing, not as a Nano Banana 2 capability.",
+        title: "Not a background remover",
+        body: "Background removal is a separate tool. It is not a Nano Banana 2 control.",
       },
     ],
     referenceLinks: [
@@ -156,18 +152,22 @@ const rawModelPages = [
       {
         question: "When should I use Nano Banana 2?",
         answer:
-          "Use it for fast single-image direction checks, especially when testing unusual wide or tall aspect ratios.",
+          "Use it for a fast single-image direction check, especially banner, strip, and other unusual crops.",
       },
       {
         question: "Does it generate batches?",
         answer:
-          "The registered route returns one output per request, so repeat runs when you need a set of variations.",
+          "No. The registered route returns one image per request. Run it again for another still.",
+      },
+      {
+        question: "Does Nano Banana 2 remove backgrounds?",
+        answer: "No. Background removal is a separate tool.",
       },
     ],
     seo: {
-      title: "Nano Banana 2 Image Generator | Berryon",
+      title: "Nano Banana 2 Image Generator for Fast Crops | Berryon",
       description:
-        "See Nano Banana 2 strengths, limits, aspect-ratio support, references, and prompt examples for fast product, fashion, and social visuals.",
+        "Generate one image at a time with Nano Banana 2 (Gemini 3.1 Flash Image). See a real Berryon still, then try unusual ratios from 1:4 to 8:1.",
       canonicalPath: "/nano-banana-2",
     },
   },

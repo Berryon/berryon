@@ -2,6 +2,9 @@ import type { MarketingModelPage } from "../schemas";
 
 type ModelPageCopy = Pick<MarketingModelPage, "bestFor" | "description" | "title"> & {
   faqs?: MarketingModelPage["faqs"];
+  limits?: MarketingModelPage["limits"];
+  practicalNotes?: MarketingModelPage["practicalNotes"];
+  referenceLinks?: MarketingModelPage["referenceLinks"];
   seo: Pick<MarketingModelPage["seo"], "description" | "title">;
 };
 
@@ -35,29 +38,75 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     },
   },
   "nano-banana-2": {
-    title: "高速画像イテレーション向け Nano Banana 2",
+    title: "Nano Banana 2で速い画角を試す",
     description:
-      "Nano Banana 2 は、高速な単一画像探索、幅広いアスペクト比テスト、素早く判断したいビジュアル方向に向きます。",
-    bestFor: [
-      "高速な単一画像プロンプトテスト",
-      "ファッション、商品、SNS ビジュアルのバリエーション",
-      "横長・縦長フォーマットの実験",
+      "1リクエストにつき1枚。バナーやストリップ比率も含みます。Berryonの実スティルを見てから、自分の方向を試してください。",
+    bestFor: ["速い単画像の方向確認", "バナー、ストリップ、SNS比率", "ライフスタイルや商品の探索"],
+    practicalNotes: [
+      {
+        title: "1枚見てから決める",
+        body: "登録ルートは1リクエストにつき1枚です。長い編集の前に方向を確認する用途です。",
+      },
+      {
+        title: "横長と縦長の比率がある",
+        body: "1:4、4:1、1:8、8:1 と、一般的なSNS比率を使えます。",
+      },
+    ],
+    limits: [
+      {
+        title: "バッチ生成ではない",
+        body: "別の画像が必要なら、もう一度リクエストします。このルートはセットを返しません。",
+      },
+      {
+        title: "背景削除ではない",
+        body: "背景削除は別のツールです。Nano Banana 2 の機能ではありません。",
+      },
+    ],
+    referenceLinks: [
+      {
+        source: "Google",
+        title: "Nano Banana 2 発表記事",
+        href: "https://blog.google/innovation-and-ai/technology/ai/nano-banana-2/",
+        note: "Google の記事。Nano Banana 2 は Gemini 3.1 Flash Image のコミュニティ名です。",
+      },
+      {
+        source: "Google DeepMind",
+        title: "Gemini 3.1 Flash Image モデルページ",
+        href: "https://deepmind.google/models/gemini-image/flash/",
+        note: "この Flash 画像モデルの DeepMind ページです。",
+      },
+      {
+        source: "Google DeepMind",
+        title: "Gemini 3.1 Flash Image モデルカード",
+        href: "https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-3-1-Flash-Image-Model-Card.pdf",
+        note: "評価と安全性の文脈をまとめたモデルカードです。",
+      },
+      {
+        source: "Reddit",
+        title: "コミュニティの議論",
+        href: "https://www.reddit.com/r/Bard/comments/1rea45x/nano_banana_2_is_real_gemini_31_flash_image_just/",
+        note: "公開についてのコミュニティスレッドです。Berryon の結果ではありません。",
+      },
     ],
     faqs: [
       {
         question: "Nano Banana 2 はいつ使いますか？",
         answer:
-          "単一画像の方向性を素早く判断するとき、特に極端な横長・縦長比率のテストに向きます。",
+          "1枚の方向を速く確認するとき、特にバナー、ストリップ、その他の特殊な画角に向きます。",
       },
       {
         question: "バッチ生成できますか？",
-        answer: "現在のルートは1リクエスト1出力なので、必要な数だけ実行します。",
+        answer: "できません。登録ルートは1リクエストにつき1枚です。別の画像はもう一度実行します。",
+      },
+      {
+        question: "背景は消せますか？",
+        answer: "消せません。背景削除は別のツールです。",
       },
     ],
     seo: {
-      title: "Nano Banana 2 画像生成ツール | Berryon",
+      title: "Nano Banana 2 画像生成：速い反復と特殊比率 | Berryon",
       description:
-        "Nano Banana 2 の強み、制限、アスペクト比対応、外部参考、商品・ファッション・SNS 向けプロンプト例を確認できます。",
+        "Nano Banana 2（Google Gemini 3.1 Flash Image）で1枚ずつ生成。実スティルを見てから、1:4、4:1、1:8、8:1 などの比率を試せます。",
     },
   },
   "seedance-2-0": {

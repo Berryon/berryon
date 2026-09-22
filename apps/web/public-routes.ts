@@ -151,7 +151,7 @@ export const publicRouteEntries = [
   {
     id: "nano-banana-2",
     path: "nano-banana-2",
-    module: "pages/public/model-page.tsx",
+    module: "pages/public/nano-banana-2.tsx",
   },
   {
     id: "photo-to-cartoon",

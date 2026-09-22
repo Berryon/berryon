@@ -2,6 +2,9 @@ import type { MarketingModelPage } from "../schemas";
 
 type ModelPageCopy = Pick<MarketingModelPage, "bestFor" | "description" | "title"> & {
   faqs?: MarketingModelPage["faqs"];
+  limits?: MarketingModelPage["limits"];
+  practicalNotes?: MarketingModelPage["practicalNotes"];
+  referenceLinks?: MarketingModelPage["referenceLinks"];
   seo: Pick<MarketingModelPage["seo"], "description" | "title">;
 };
 
@@ -28,20 +31,73 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     },
   },
   "nano-banana-2": {
-    title: "面向快速图片迭代的 Nano Banana 2",
-    description: "Nano Banana 2 适合快速单图探索、更广画幅测试，以及需要先快速判断的视觉方向。",
-    bestFor: ["快速单图提示词测试", "时尚、商品和社交视觉变体", "宽幅与竖幅画幅实验"],
+    title: "香蕉2：快速画幅试稿",
+    description: "每次请求一张图，包含条幅和长条画幅。先看 Berryon 的真实静帧，再试你自己的方向。",
+    bestFor: ["快速单图方向确认", "条幅、长条和社媒画幅", "生活方式或产品探索"],
+    practicalNotes: [
+      {
+        title: "先看一张，再决定",
+        body: "登记路由每次请求返回一张图。适合在继续修改之前判断方向。",
+      },
+      {
+        title: "很宽和很高的画幅都能请求",
+        body: "包含 1:4、4:1、1:8、8:1，以及常见社媒比例。",
+      },
+    ],
+    limits: [
+      {
+        title: "不是批量生成器",
+        body: "需要另一张图时再请求一次。这条路由不会一次返回一组。",
+      },
+      {
+        title: "不是去背景",
+        body: "去背景是单独的工具，不是香蕉2的能力。",
+      },
+    ],
+    referenceLinks: [
+      {
+        source: "Google",
+        title: "Nano Banana 2 发布文章",
+        href: "https://blog.google/innovation-and-ai/technology/ai/nano-banana-2/",
+        note: "Google 的文章。香蕉2是 Gemini 3.1 Flash Image 的社区叫法。",
+      },
+      {
+        source: "Google DeepMind",
+        title: "Gemini 3.1 Flash Image 模型页",
+        href: "https://deepmind.google/models/gemini-image/flash/",
+        note: "DeepMind 上这个 Flash 图像模型的页面。",
+      },
+      {
+        source: "Google DeepMind",
+        title: "Gemini 3.1 Flash Image 模型卡",
+        href: "https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-3-1-Flash-Image-Model-Card.pdf",
+        note: "评估与安全背景的模型卡。",
+      },
+      {
+        source: "Reddit",
+        title: "社区讨论",
+        href: "https://www.reddit.com/r/Bard/comments/1rea45x/nano_banana_2_is_real_gemini_31_flash_image_just/",
+        note: "关于上线的社区讨论，不是 Berryon 的结果。",
+      },
+    ],
     faqs: [
       {
-        question: "什么时候适合用 Nano Banana 2？",
-        answer: "适合快速判断单图方向，尤其是测试非常宽或非常高的画幅。",
+        question: "什么时候用香蕉2？",
+        answer: "适合快速确认一张图的方向，尤其是条幅、长条和其他非常规画幅。",
       },
-      { question: "它会批量生成吗？", answer: "当前路由每次返回一张，需要多张变体时请重复运行。" },
+      {
+        question: "它会批量生成吗？",
+        answer: "不会。登记路由每次请求返回一张图。还要一张就再跑一次。",
+      },
+      {
+        question: "香蕉2能去背景吗？",
+        answer: "不能。去背景是单独的工具。",
+      },
     ],
     seo: {
-      title: "Nano Banana 2 图片生成器 | Berryon",
+      title: "香蕉2 图片生成器：快速迭代与非常规画幅 | Berryon",
       description:
-        "查看 Nano Banana 2 的优势、限制、画幅支持、外部参考和商品、时尚、社交视觉提示词。",
+        "用香蕉2（Google Gemini 3.1 Flash Image）每次生成一张图。先看真实静帧，再试 1:4、4:1、1:8、8:1 等画幅。",
     },
   },
   "seedance-2-0": {
