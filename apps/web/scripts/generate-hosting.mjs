@@ -104,7 +104,7 @@ const legacyAssetFallback = `@missing_legacy_web_asset {
   path /assets/*
   not file
 }
-redir @missing_legacy_web_asset https://img.berryon.art/web-assets{http.request.uri.path}{legacy_query} 301`;
+redir @missing_legacy_web_asset https://assets.berryon.art/web-assets{http.request.uri.path}{legacy_query} 301`;
 fs.writeFileSync(output, `${redirects.join("\n")}\n${legacyAssetFallback}\n`);
 console.log(
   `[hosting] wrote ${rules.length} page redirects and ${mediaRedirects.length} media redirects`,
