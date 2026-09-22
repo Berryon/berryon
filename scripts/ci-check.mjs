@@ -224,7 +224,24 @@ function rootTestCommands(files) {
     )
   )
     tests.push("scripts/publish-production.test.mjs");
-  return tests.length ? [["exec", "node", "--test", ...tests]] : [];
+  const commands = tests.length ? [["exec", "node", "--test", ...tests]] : [];
+  if (
+    files.some((file) =>
+      /^apps\/api\/(?:scripts\/publish-web-assets(?:\.test)?\.ts|src\/lib\/r2\.ts)$/.test(file),
+    )
+  )
+    commands.push([
+      "--filter",
+      "@repo/api",
+      "exec",
+      "node",
+      "--import",
+      "tsx",
+      "--test",
+      "--test-force-exit",
+      "scripts/publish-web-assets.test.ts",
+    ]);
+  return commands;
 }
 
 function typecheckCommands(packages) {

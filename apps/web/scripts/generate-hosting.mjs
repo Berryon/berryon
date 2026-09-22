@@ -12,15 +12,27 @@ function preserveEmailLinks(html) {
 function rewriteBuiltAssetUrls(html, generatedAssets, assetBaseUrl) {
   for (const file of generatedAssets) {
     const localUrl = `/assets/${file}`;
-    const pattern = new RegExp(
-      `(?<![\\w-])${localUrl.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&")}`,
-      "g",
-    );
+    const pattern = new RegExp(`(?<![\\w-])${RegExp.escape(localUrl)}`, "g");
     html = html.replace(pattern, new URL(`assets/${file}`, assetBaseUrl).href);
   }
   return html;
 }
 const contact = '<a href="mailto:hello@berryon.art">Contact</a>';
+const testAssetBase = "https://assets.berryon.art/web-assets/";
+const testAssetHtml = '<script src="/assets/entry-abc.js"></script>';
+const rewrittenAssetHtml = rewriteBuiltAssetUrls(testAssetHtml, ["entry-abc.js"], testAssetBase);
+assert.equal(
+  rewrittenAssetHtml,
+  '<script src="https://assets.berryon.art/web-assets/assets/entry-abc.js"></script>',
+);
+assert.equal(
+  rewriteBuiltAssetUrls(rewrittenAssetHtml, ["entry-abc.js"], testAssetBase),
+  rewrittenAssetHtml,
+);
+assert.equal(
+  rewriteBuiltAssetUrls("/assets/entry-abcXjs", ["entry-abc.js"], testAssetBase),
+  "/assets/entry-abcXjs",
+);
 assert.equal(preserveEmailLinks(contact), `<!--email_off-->${contact}<!--/email_off-->`);
 assert.equal(preserveEmailLinks(preserveEmailLinks(contact)), preserveEmailLinks(contact));
 assert.equal(preserveEmailLinks('<a href="/pricing">Plans</a>'), '<a href="/pricing">Plans</a>');
