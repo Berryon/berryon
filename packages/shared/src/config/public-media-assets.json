@@ -4594,5 +4594,29 @@
     "contentType": "image/webp",
     "width": 1200,
     "height": 800
+  },
+  "/nano-banana-2/cherry-red-sneakers.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ae7bcc520de95ea4/nano-banana-2/cherry-red-sneakers.webp",
+    "sha256": "ae7bcc520de95ea402ce5a46fa91719cbd6e24632fd9caf6b536a0040679a9b3",
+    "bytes": 99382,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 896
+  },
+  "/nano-banana-2/sculptural-lamp-strip.webp": {
+    "url": "https://img.berryon.art/marketing/seo/fbea21995808129c/nano-banana-2/sculptural-lamp-strip.webp",
+    "sha256": "fbea21995808129c1a31a9c8ef5e7a6137c2b4d78ccdaafc8715287435fae9a4",
+    "bytes": 95864,
+    "contentType": "image/webp",
+    "width": 512,
+    "height": 2064
+  },
+  "/nano-banana-2/synth-desk-banner.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b2a8016c19afedcd/nano-banana-2/synth-desk-banner.webp",
+    "sha256": "b2a8016c19afedcdd083bb7136fd766e0f2b53c1386ec92a63cec49818e9c893",
+    "bytes": 108372,
+    "contentType": "image/webp",
+    "width": 2064,
+    "height": 512
   }
 }
