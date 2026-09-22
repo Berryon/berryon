@@ -22,11 +22,7 @@ import {
   attachGenerationExecutionSpec,
   compileGenerationExecutionSpec,
 } from "./generation-execution-spec";
-import {
-  GenerationInputStagingError,
-  getGenerationMediaReferences,
-  validateGenerationMediaReferences,
-} from "./generation-input-staging";
+import { getGenerationMediaReferences } from "./generation-input-staging";
 import { assertSubmissionMediaModerated } from "./generation-media-moderation";
 import { GENERATION_PROMPT_POLICY_VERSION } from "./generation-prompt-policy";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
@@ -261,12 +257,6 @@ async function submitGenerationTaskInternal(
     );
   }
 
-  try {
-    validateGenerationMediaReferences(input);
-  } catch (error) {
-    if (!(error instanceof GenerationInputStagingError)) throw error;
-    throw new GenerationTaskSubmissionError(error.message, 400, "GENERATION_INPUT_STAGING_FAILED");
-  }
   await assertMediaResourceAccess(input.userId, getGenerationMediaReferences(input));
   const standardCreditsToReserve = await getCreditsToReserve(input);
   const initialMediaInputs = getWorkflowMediaInputs(input);

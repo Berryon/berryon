@@ -119,6 +119,11 @@ describe("media input extraction", () => {
     expect(keyFromMediaUrl(`${CDN}/projects/a%20b/images/x.webp`)).toBe(
       "projects/a b/images/x.webp",
     );
+    expect(keyFromMediaUrl("https://media.berryon.art/projects/p/images/x.webp")).toBe(
+      "projects/p/images/x.webp",
+    );
+    expect(keyFromMediaUrl("https://example.com/projects/p/images/x.webp")).toBeNull();
+    expect(keyFromMediaUrl("http://media.berryon.art/projects/p/images/x.webp")).toBeNull();
     expect(isImageKey("projects/p/images/x.HEIC")).toBe(true);
     expect(isImageKey("projects/p/videos/x.mp4")).toBe(false);
   });

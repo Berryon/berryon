@@ -1,5 +1,5 @@
 import type { AgentContextInput, AgentContextShape, AgentTaskSummary } from "@repo/shared";
-import { env } from "../../env";
+import { mediaResourceKey } from "../../lib/media-resource-access";
 import type { AgentToolHandler } from "./tool-execution";
 
 export const CANVAS_READ_TOOL_NAME = "read_canvas";
@@ -193,10 +193,8 @@ export function readCanvasImageUrls(output: unknown) {
     const rawUrl = readString(shape.props?.assetUrl);
     if (!rawUrl) return [];
     try {
-      const url = new URL(rawUrl);
-      return url.protocol === "https:" && allowedCdnHosts().has(url.hostname)
-        ? [{ shapeId: shape.id, url }]
-        : [];
+      mediaResourceKey(rawUrl);
+      return [{ shapeId: shape.id, url: new URL(rawUrl) }];
     } catch {
       return [];
     }
@@ -329,10 +327,6 @@ function readShapeTextWindow(shape: AgentContextShape, offset: number, limit: nu
       sourceTruncated: totalLength > source.length,
     },
   };
-}
-
-function allowedCdnHosts() {
-  return new Set([env.R2_CDN_DOMAIN, "img.berryon.art", "cdn.berryon.art"]);
 }
 
 function normalizeShapeId(

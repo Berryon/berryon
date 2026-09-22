@@ -11,6 +11,7 @@ import {
 import { getRetryCapability, type TaskMediaInputSource } from "./generation-task-media-inputs";
 import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
 import { appLogger } from "./logger";
+import { mediaResourceKey } from "./media-resource-access";
 import { deleteFromR2, isR2Configured } from "./r2";
 
 // Reference-image gate, run at submission time before a task is created or credits are reserved.
@@ -43,20 +44,9 @@ export function mediaUrlForKey(key: string): string {
   return `https://${process.env.R2_CDN_DOMAIN || "img.berryon.art"}/${key}`;
 }
 
-/**
- * Only our own CDN hosts count. The submission path validates this too (media-resource-access.ts),
- * but the gate must not depend on that ordering: a foreign URL would mean deriving a meaningless key
- * and sending somebody else's URL to the moderation provider.
- */
-function isOwnedMediaHost(hostname: string): boolean {
-  return [process.env.R2_CDN_DOMAIN || "img.berryon.art", "media.berryon.art"].includes(hostname);
-}
-
 export function keyFromMediaUrl(url: string): string | null {
   try {
-    const parsed = new URL(url);
-    if (!isOwnedMediaHost(parsed.hostname)) return null;
-    return decodeURIComponent(parsed.pathname.slice(1));
+    return mediaResourceKey(url);
   } catch {
     return null;
   }

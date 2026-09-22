@@ -1,7 +1,4 @@
-import { mediaReferenceSchema } from "@repo/shared";
 import type { SubmitGenerationRequest } from "./generation-task-pricing";
-
-export class GenerationInputStagingError extends Error {}
 
 export function getGenerationMediaReferences(input: SubmitGenerationRequest): string[] {
   let references: string[];
@@ -35,14 +32,4 @@ export function getGenerationMediaReferences(input: SubmitGenerationRequest): st
     ...(moodboard?.sourceReferenceImages ?? []),
     ...(moodboard?.appliedReferenceImages ?? []),
   ];
-}
-
-export function validateGenerationMediaReferences(input: SubmitGenerationRequest): void {
-  for (const value of getGenerationMediaReferences(input)) {
-    if (!mediaReferenceSchema.safeParse(value).success) {
-      throw new GenerationInputStagingError(
-        "Upload media first; generation commands require HTTPS resource URLs",
-      );
-    }
-  }
 }

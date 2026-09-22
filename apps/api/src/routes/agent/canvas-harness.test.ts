@@ -278,6 +278,34 @@ describe("canvas harness", () => {
     ]);
   });
 
+  it("keeps media-hosted generation results as verified canvas URLs", () => {
+    const text = JSON.stringify({
+      marker: "UNTRUSTED_CANVAS_DATA",
+      mode: "read",
+      shapes: [
+        {
+          id: "shape:generation-result",
+          type: "image",
+          x: 0,
+          y: 0,
+          w: 100,
+          h: 100,
+          props: {
+            assetUrl: "https://media.berryon.art/generation-results/result.webp",
+          },
+        },
+      ],
+      missingShapeIds: [],
+    });
+
+    expect(readCanvasImageUrls(text)).toEqual([
+      {
+        shapeId: "shape:generation-result",
+        url: new URL("https://media.berryon.art/generation-results/result.webp"),
+      },
+    ]);
+  });
+
   it("returns exact text windows with a continuation offset", () => {
     const result = buildCanvasReadResult(
       {
