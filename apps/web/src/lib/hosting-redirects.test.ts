@@ -74,6 +74,12 @@ test("static redirects mirror legacy app public routes", () => {
   }
 });
 
+test("route stylesheets use anonymous CORS like Vite dynamic CSS preloads", () => {
+  const source = readFileSync(new URL("../root.tsx", import.meta.url), "utf8");
+
+  assert.match(source, /<Links\s+crossOrigin="anonymous"\s*\/>/);
+});
+
 test("public pages are not globally noindexed while app routes keep their meta directive", () => {
   const headers = readFileSync(new URL("../../public/_headers", import.meta.url), "utf8");
   const html = readFileSync(new URL("../root.tsx", import.meta.url), "utf8");

@@ -106,7 +106,7 @@ export function Layout({ children }: { children: ReactNode }) {
           crossOrigin="anonymous"
         />
         <Meta />
-        <Links />
+        <Links crossOrigin="anonymous" />
         <GoogleAnalytics />
       </head>
       <body>
