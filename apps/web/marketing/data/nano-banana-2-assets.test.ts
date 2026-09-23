@@ -38,7 +38,7 @@ test("Nano Banana 2 gallery uses four distinct runs and keeps the GPT sibling ou
   assert.equal(nanoBanana2CompareSibling.src, "/home-capabilities/compare-gpt-image-2.webp");
   assert.equal(nanoBanana2CompareSibling.providerModel, "apimart/gpt-image-2-official");
   assert.equal(
-    assets.some((asset) => asset.src === nanoBanana2CompareSibling.src),
+    new Set<string>(assets.map((asset) => asset.src)).has(nanoBanana2CompareSibling.src),
     false,
   );
   assert.equal(serumPattern.test(assets.map((asset) => asset.src).join(" ")), false);
