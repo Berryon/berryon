@@ -265,6 +265,40 @@ describe("generation tool model preferences", () => {
     );
   });
 
+  it("keeps Midjourney flags after Agent Brand Kit and moodboard guidance", async () => {
+    const result = await handleGenerateImage(
+      {
+        toolUseId: "mj-context",
+        name: "generate_image",
+        input: { prompt: "Portrait --style raw --seed 42", modelId: "midjourney-v8.2" },
+      },
+      stream,
+      {
+        ...baseContext,
+        generationOverrides: {
+          imageModelId: "midjourney-v8.2",
+          imageModelIds: ["midjourney-v8.2"],
+        },
+        brandContext: { agentSummary: { promptPrefix: "Editorial lighting" }, references: [] },
+        moodboardContext: {
+          id: "moodboard-1",
+          name: "Soft Glass",
+          styleSummary: "Soft daylight",
+          referenceImages: ["https://example.com/moodboard.png"],
+        },
+      } as any,
+    );
+
+    expect(result.status).toBe("pending");
+    const request = mockSubmitGenerationTask.mock.calls[0][0].request;
+    expect(request.model).toBe("midjourney-v8.2");
+    expect(request.prompt).toContain(
+      "Portrait\n\nEditorial lighting\n\nSelected moodboard: Soft Glass",
+    );
+    expect(request.prompt).toMatch(/--style raw --seed 42$/);
+    expect(request.referenceImages).toEqual(["https://example.com/moodboard.png"]);
+  });
+
   it("uses a size supported by the selected image model", async () => {
     await handleGenerateImage(
       {
