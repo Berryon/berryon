@@ -156,6 +156,7 @@ export const footerNavigation = [
       { label: "Silkscreen Generator", href: "/ai-silkscreen-generator" },
       { label: "Cut Paper Collage Maker", href: "/cut-paper-collage-maker" },
       { label: "Clumsy Scribble Generator", href: "/clumsy-scribble-generator" },
+      { label: "Seamless Texture Generator", href: "/seamless-texture-generator" },
     ],
   },
   {
@@ -165,6 +166,7 @@ export const footerNavigation = [
       { label: "Batch Image Cropper", href: "/batch-image-cropper" },
       { label: "Image Converter", href: "/image-converter" },
       { label: "Image Compressor", href: "/image-compressor" },
+      { label: "Normal Map Generator", href: "/normal-map-generator" },
     ],
   },
   {
@@ -283,6 +285,7 @@ const zhFooterNavigation = [
       { label: "丝网印刷 / 波普丝印生成器", href: "/ai-silkscreen-generator" },
       { label: "极简解构拼贴生成器", href: "/cut-paper-collage-maker" },
       { label: "笨拙涂鸦生成器", href: "/clumsy-scribble-generator" },
+      { label: "无缝纹理生成器", href: "/seamless-texture-generator" },
     ],
   },
   {
@@ -292,6 +295,7 @@ const zhFooterNavigation = [
       { label: "批量图片裁切", href: "/batch-image-cropper" },
       { label: "图片格式转换", href: "/image-converter" },
       { label: "图片压缩", href: "/image-compressor" },
+      { label: "法线贴图生成器", href: "/normal-map-generator" },
     ],
   },
   {
@@ -410,6 +414,7 @@ const jaFooterNavigation = [
       { label: "シルクスクリーンジェネレーター", href: "/ai-silkscreen-generator" },
       { label: "切り絵コラージュ", href: "/cut-paper-collage-maker" },
       { label: "Clumsy Scribble 画像生成", href: "/clumsy-scribble-generator" },
+      { label: "シームレステクスチャ生成", href: "/seamless-texture-generator" },
     ],
   },
   {
@@ -419,6 +424,7 @@ const jaFooterNavigation = [
       { label: "一括画像クロップ", href: "/batch-image-cropper" },
       { label: "画像変換", href: "/image-converter" },
       { label: "画像圧縮", href: "/image-compressor" },
+      { label: "ノーマルマップジェネレーター", href: "/normal-map-generator" },
     ],
   },
   {
@@ -541,6 +547,7 @@ const koFooterNavigation = [
       { label: "실크스크린 생성기", href: "/ai-silkscreen-generator" },
       { label: "컷 페이퍼 콜라주", href: "/cut-paper-collage-maker" },
       { label: "Clumsy Scribble 이미지 생성기", href: "/clumsy-scribble-generator" },
+      { label: "심리스 텍스처 생성기", href: "/seamless-texture-generator" },
     ],
   },
   {
@@ -550,6 +557,7 @@ const koFooterNavigation = [
       { label: "일괄 이미지 자르기", href: "/batch-image-cropper" },
       { label: "이미지 변환기", href: "/image-converter" },
       { label: "이미지 압축기", href: "/image-compressor" },
+      { label: "노멀 맵 생성기", href: "/normal-map-generator" },
     ],
   },
   {

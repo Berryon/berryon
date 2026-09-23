@@ -60,6 +60,16 @@ export const homeToolsCopy = {
     ],
     supportingTools: getHomeSupportingTools("en", [
       {
+        label: "Seamless Texture Generator",
+        href: "/seamless-texture-generator",
+        body: "Create material tiles and inspect the repeat before download.",
+      },
+      {
+        label: "Normal Map Generator",
+        href: "/normal-map-generator",
+        body: "Turn a height map into surface detail locally in your browser.",
+      },
+      {
         label: "Photo to Crayon Drawing",
         href: "/photo-to-crayon",
         body: "Grainy crayon lines, with room to breathe.",
@@ -141,6 +151,16 @@ export const homeToolsCopy = {
       },
     ],
     supportingTools: getHomeSupportingTools("zh-CN", [
+      {
+        label: "无缝纹理生成器",
+        href: "/seamless-texture-generator",
+        body: "制作材质平铺纹理，并在下载前检查重复效果。",
+      },
+      {
+        label: "法线贴图生成器",
+        href: "/normal-map-generator",
+        body: "在浏览器本地把高度图转换为表面细节。",
+      },
       {
         label: "照片转蜡笔画",
         href: "/photo-to-crayon",
@@ -224,6 +244,16 @@ export const homeToolsCopy = {
     ],
     supportingTools: getHomeSupportingTools("ja", [
       {
+        label: "シームレステクスチャ生成",
+        href: "/seamless-texture-generator",
+        body: "素材タイルを作り、保存前に繰り返しを確認。",
+      },
+      {
+        label: "ノーマルマップジェネレーター",
+        href: "/normal-map-generator",
+        body: "高さマップをブラウザ内で表面ディテールへ。",
+      },
+      {
         label: "写真をクレヨン画に",
         href: "/photo-to-crayon",
         body: "クレヨンの質感と余白で、主役を描く。",
@@ -305,6 +335,16 @@ export const homeToolsCopy = {
       },
     ],
     supportingTools: getHomeSupportingTools("ko", [
+      {
+        label: "심리스 텍스처 생성기",
+        href: "/seamless-texture-generator",
+        body: "재질 타일을 만들고 다운로드 전에 반복을 확인하세요.",
+      },
+      {
+        label: "노멀 맵 생성기",
+        href: "/normal-map-generator",
+        body: "높이 맵을 브라우저에서 표면 디테일로 변환하세요.",
+      },
       {
         label: "사진을 크레용 그림으로",
         href: "/photo-to-crayon",

@@ -1,5 +1,6 @@
 import { buildInternalMarketingToolPrompt } from "./internal-prompts";
 import { buildLogoGenerationPrompt } from "./logo-prompts";
+import { buildSeamlessTexturePrompt } from "./seamless-texture-prompts";
 import { buildThumbnailPrompt } from "./thumbnail-prompts";
 
 type MarketingGenerationData = {
@@ -17,6 +18,11 @@ export type ResolvedMarketingGenerationData<T extends MarketingGenerationData> =
 export function normalizeMarketingGenerationData<T extends MarketingGenerationData>(
   data: T,
 ): ResolvedMarketingGenerationData<T> | null {
+  if (data.toolSlug === "seamless-texture-generator") {
+    if (!data.prompt) return null;
+    const texturePrompt = buildSeamlessTexturePrompt(data.prompt);
+    return texturePrompt ? { ...data, ...texturePrompt } : null;
+  }
   if (data.toolSlug === "ai-thumbnail-generator") {
     const thumbnail = buildThumbnailPrompt(data);
     return thumbnail ? { ...data, ...thumbnail } : null;

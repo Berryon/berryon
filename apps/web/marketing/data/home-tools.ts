@@ -43,6 +43,15 @@ export function getHomeSupportingTools(locale: MarketingLocale, featured: readon
 }
 
 export function getHomeToolPreview(href: string) {
+  if (href === "/seamless-texture-generator") {
+    return { afterSrc: "/seamless-texture-generator/iridescent-woven-fabric.webp" };
+  }
+  if (href === "/normal-map-generator") {
+    return {
+      beforeSrc: "/normal-map-generator/carved-stone-glyph-height.webp",
+      afterSrc: "/normal-map-generator/carved-stone-glyph-normal.webp",
+    };
+  }
   if (href === beforeAfterRoute)
     return { beforeSrc: beforeAfterAssets.before, afterSrc: beforeAfterAssets.after };
   if (href === "/ai-logo-generator") {

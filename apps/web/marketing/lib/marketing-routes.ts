@@ -6,6 +6,8 @@ import { toolPages } from "../data/tools";
 export const STATIC_MARKETING_PATHS = [
   "/ai-thumbnail-generator",
   "/image-to-prompt",
+  "/seamless-texture-generator",
+  "/normal-map-generator",
   "/",
   "/styles",
   "/pricing",

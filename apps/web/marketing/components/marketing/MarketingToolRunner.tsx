@@ -58,6 +58,7 @@ type Props = {
   showHeader?: boolean;
   titleLevel?: "h1" | "h2";
   referenceExamples?: readonly { src: string; label: string; promptSlug: string }[];
+  onPrimaryResultReady?: (url: string) => void;
 };
 type ToolStatus = "idle" | "submitting" | "polling" | "succeeded" | "failed";
 export function MarketingToolRunner({
@@ -68,6 +69,7 @@ export function MarketingToolRunner({
   showHeader = true,
   titleLevel = "h1",
   referenceExamples,
+  onPrimaryResultReady,
 }: Props) {
   const copy = componentCopy[locale].marketingToolRunner;
   const [task, setTask] = useState<MarketingToolTaskSummary | null>(null);
@@ -146,6 +148,10 @@ export function MarketingToolRunner({
     [prompt, isLogoGenerator, isInternalPromptTool, isThumbnail],
   );
   const primaryResult = getPrimaryImageResult(task);
+  const notifyPrimaryResult = useEffectEvent((url: string) => onPrimaryResultReady?.(url));
+  useEffect(() => {
+    if (primaryResult?.url) notifyPrimaryResult(primaryResult.url);
+  }, [primaryResult?.url]);
   const hasActiveTask = task ? ACTIVE_TASK_STATUSES.has(task.status) : false;
   referenceSelectionAllowed.current = !submittingRef.current && !hasActiveTask;
   const activeTaskId = task && !TERMINAL_TASK_STATUSES.has(task.status) ? task.id : null;

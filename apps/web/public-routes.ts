@@ -31,6 +31,16 @@ export const publicRouteEntries = [
     path: "image-to-prompt",
     module: "pages/public/image-to-prompt.tsx",
   },
+  {
+    id: "seamless-texture-generator",
+    path: "seamless-texture-generator",
+    module: "pages/public/seamless-texture-generator.tsx",
+  },
+  {
+    id: "normal-map-generator",
+    path: "normal-map-generator",
+    module: "pages/public/normal-map-generator.tsx",
+  },
   ...newModelPageSlugs.map((slug) => ({
     id: slug,
     path: slug,

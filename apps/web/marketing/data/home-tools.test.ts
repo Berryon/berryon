@@ -16,6 +16,8 @@ test("home tool cards cover published creative tools and the visual comparison m
     ...cartoonStylePages.map((page) => page.route),
     ...styleCollection.map((style) => style.route),
     "/sketch-to-image",
+    "/seamless-texture-generator",
+    "/normal-map-generator",
     beforeAfterRoute,
   ]);
   for (const locale of MARKETING_LOCALES) {

@@ -4618,5 +4618,85 @@
     "contentType": "image/webp",
     "width": 2064,
     "height": 512
+  },
+  "/normal-map-generator/carved-stone-glyph-height.webp": {
+    "url": "https://img.berryon.art/marketing/seo/05e6b32189036885/normal-map-generator/carved-stone-glyph-height.webp",
+    "sha256": "05e6b32189036885d265f797a0a2e3d250ce08496f6bdcfb00142cdbe8431c48",
+    "bytes": 151560,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 800
+  },
+  "/normal-map-generator/carved-stone-glyph-normal.webp": {
+    "url": "https://img.berryon.art/marketing/seo/3a8d538e7eb92a23/normal-map-generator/carved-stone-glyph-normal.webp",
+    "sha256": "3a8d538e7eb92a235de003d1efd54cd647bc812c0fd7bc10073b4fe49078a721",
+    "bytes": 76678,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 800
+  },
+  "/normal-map-generator/embossed-paper-height.webp": {
+    "url": "https://img.berryon.art/marketing/seo/750d86fa2ce63820/normal-map-generator/embossed-paper-height.webp",
+    "sha256": "750d86fa2ce63820bc19b767e7d1c54d638b71a80bdf53d71e9b0ee0b11df565",
+    "bytes": 180510,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 900
+  },
+  "/normal-map-generator/embossed-paper-normal.webp": {
+    "url": "https://img.berryon.art/marketing/seo/73f2b6407d880fc3/normal-map-generator/embossed-paper-normal.webp",
+    "sha256": "73f2b6407d880fc3d6789bd280c1420433f2682d0a3bec95d3b198706466edc0",
+    "bytes": 52070,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 900
+  },
+  "/normal-map-generator/hammered-metal-height.webp": {
+    "url": "https://img.berryon.art/marketing/seo/4506737b647074c8/normal-map-generator/hammered-metal-height.webp",
+    "sha256": "4506737b647074c8f5521af80c0e12866526b310ec7e611a240b7a795d16112b",
+    "bytes": 51000,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 900
+  },
+  "/normal-map-generator/hammered-metal-normal.webp": {
+    "url": "https://img.berryon.art/marketing/seo/df2158b7f17d781a/normal-map-generator/hammered-metal-normal.webp",
+    "sha256": "df2158b7f17d781aa0f1568d51cb28e32e4fdc235e97ea65d276a9a8ca3b5b2d",
+    "bytes": 64074,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 900
+  },
+  "/seamless-texture-generator/bioluminescent-moss-rock.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ce6f593e4c4b0e1e/seamless-texture-generator/bioluminescent-moss-rock.webp",
+    "sha256": "ce6f593e4c4b0e1e3cfd35e4df59980f3c125d0a5b001a79c97f259380b0df4d",
+    "bytes": 167172,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 800
+  },
+  "/seamless-texture-generator/cobalt-crackle-terracotta.webp": {
+    "url": "https://img.berryon.art/marketing/seo/27668e96c1a87f7b/seamless-texture-generator/cobalt-crackle-terracotta.webp",
+    "sha256": "27668e96c1a87f7b2c81e7b5a14aa7e53cb01c3c54c72dbb97d24225bfc31d74",
+    "bytes": 160390,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 800
+  },
+  "/seamless-texture-generator/iridescent-woven-fabric.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b382cee1b5750813/seamless-texture-generator/iridescent-woven-fabric.webp",
+    "sha256": "b382cee1b57508134d079764f12f90d156a02088e9b6e4c535f9ba9011aab41f",
+    "bytes": 174572,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 800
+  },
+  "/seamless-texture-generator/recycled-aluminum-waves.webp": {
+    "url": "https://img.berryon.art/marketing/seo/8ddf94407292b339/seamless-texture-generator/recycled-aluminum-waves.webp",
+    "sha256": "8ddf94407292b3393089b5efb68a2386653843cf555dcba0fc89806e0b786b50",
+    "bytes": 144892,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 900
   }
 }

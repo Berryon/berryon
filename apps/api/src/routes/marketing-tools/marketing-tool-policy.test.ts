@@ -88,5 +88,7 @@ describe("marketing tool policy", () => {
     expect(isImageGenerationMarketingTool("ai-logo-generator")).toBe(true);
     expect(isReferenceImageMarketingTool("ai-logo-generator")).toBe(false);
     expect(validateMarketingToolReferenceImages("ai-logo-generator", undefined)).toBeNull();
+    expect(isImageGenerationMarketingTool("seamless-texture-generator")).toBe(true);
+    expect(isReferenceImageMarketingTool("seamless-texture-generator")).toBe(false);
   });
 });
