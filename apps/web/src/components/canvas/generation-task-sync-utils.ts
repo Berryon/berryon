@@ -5,6 +5,7 @@ import {
   type GenerationTaskAgentOrigin,
   type GenerationTaskSummary,
 } from "@repo/shared";
+import { z } from "zod";
 import { readGenerationBinding } from "@/lib/generation-binding";
 import { getGenerationTaskErrorMessage } from "./generation-task-panel-utils";
 
@@ -102,7 +103,7 @@ export function collectPendingGenerationBindings(
     }
 
     const binding = readGenerationBinding(shape.meta);
-    if (!binding || binding.status !== "pending") {
+    if (binding?.status !== "pending" || !z.guid().safeParse(binding.taskId).success) {
       return [];
     }
 

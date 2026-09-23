@@ -374,6 +374,25 @@ test("collectPendingGenerationBindings only returns shapes with pending generati
   ]);
 });
 
+test("collectPendingGenerationBindings skips optimistic IDs while keeping server task bindings", () => {
+  const shapes = [
+    { id: "shape:background-remove", taskId: "pending-background-remove:123" },
+    { id: "shape:asset", taskId: "asset-123-0" },
+    { id: "shape:submitted", taskId: TASK_PENDING },
+  ].map(({ id, taskId }) => ({
+    id,
+    type: "image",
+    meta: {
+      source: "generating",
+      generation: { version: 1, taskId, outputIndex: 0, status: "pending", mediaType: "image" },
+    },
+  }));
+
+  assert.deepEqual(collectPendingGenerationBindings(shapes), [
+    { shapeId: "shape:submitted", taskId: TASK_PENDING, outputIndex: 0, mediaType: "image" },
+  ]);
+});
+
 test("collectPendingGenerationBindings skips inpaint shapes without generation binding", () => {
   const bindings = collectPendingGenerationBindings([
     {
