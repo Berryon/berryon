@@ -142,6 +142,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
   }
 
   const compiled = compileGenerationContext({
+    model,
     prompt,
     negativePrompt,
     referenceImages: data.referenceImages,

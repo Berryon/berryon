@@ -139,16 +139,17 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         : "Create a new image from the user description, without a reference image. The style recipe below was written for photo transformation: in this text-to-image mode, treat all mentions of an uploaded photo, source, or reference as the scene to create, and apply its visual style constraints. Do not ask for or invent an input image. If no subject is specified, choose one concrete scene that demonstrates the style.\n\n";
       prompt = inputMode + effect.recipe.prompt + refinement;
     }
+    const model = effect
+      ? aiModelSchema.parse(effect.recipe.model)
+      : resolveAgentImageModel(tool.input.modelId, ctx.generationOverrides);
     const compiled = compileGenerationContext({
+      model,
       prompt,
       referenceImages: selectedReferences.images,
       brandContext: effect ? undefined : ctx.brandContext,
       moodboardContext: effect ? undefined : ctx.moodboardContext,
       referenceLimit: 14,
     });
-    const model = effect
-      ? aiModelSchema.parse(effect.recipe.model)
-      : resolveAgentImageModel(tool.input.modelId, ctx.generationOverrides);
     const effectAspectRatio = effect?.recipe.aspectRatio;
     const defaultAspectRatio =
       effectAspectRatio === "auto" && selectedReferences.images.length === 0

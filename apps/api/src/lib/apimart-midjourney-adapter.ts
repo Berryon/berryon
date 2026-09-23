@@ -89,8 +89,13 @@ export function canApimartMidjourneyExecuteModel(modelId: string): modelId is Mi
 
 export function buildApimartMidjourneyBody(params: GenerateImageParams): ApimartMidjourneyBody {
   const version = getVersion(params.model);
+  const promptWithoutRaw = params.prompt.replace(/(?:^|\s)--(?:style\s+raw|raw)(?=\s|$)/gi, "");
+  const rawInPrompt = promptWithoutRaw !== params.prompt;
+  if (rawInPrompt && !promptWithoutRaw.trim()) {
+    throw new Error("Midjourney prompt must include a description besides Raw parameters");
+  }
   const body: ApimartMidjourneyBody = {
-    prompt: params.prompt,
+    prompt: rawInPrompt ? promptWithoutRaw.trim() : params.prompt,
     size: params.aspectRatio && params.aspectRatio !== "auto" ? params.aspectRatio : "1:1",
     version,
     speed: "fast",
@@ -106,7 +111,7 @@ export function buildApimartMidjourneyBody(params: GenerateImageParams): Apimart
   if (version !== "7" && params.imageSize === "2K" && params.midjourneyOptions?.hd) {
     body.hd = true;
   }
-  if (params.midjourneyOptions?.raw) {
+  if (params.midjourneyOptions?.raw || rawInPrompt) {
     body.raw = true;
   }
   return body;

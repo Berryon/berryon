@@ -1,5 +1,6 @@
 import type { BrandContext, MoodboardContext } from "@repo/shared";
 import { describe, expect, it } from "vitest";
+import { buildApimartMidjourneyBody } from "./apimart-midjourney-adapter";
 import { compileGenerationContext } from "./generation-context-compiler";
 
 function makeBrandContext(): BrandContext {
@@ -124,5 +125,84 @@ describe("compileGenerationContext", () => {
       "https://img.berryon.art/mood-a.png",
       "https://img.berryon.art/mood-b.png",
     ]);
+  });
+
+  it.each(["--style raw", "--raw"])(
+    "keeps native Midjourney parameters after moodboard and brand guidance (%s)",
+    (rawFlag) => {
+      const compiled = compileGenerationContext({
+        model: "midjourney-v8.2",
+        prompt: `Cinematic portrait ${rawFlag} --seed 42 --no text logos`,
+        brandContext: makeBrandContext(),
+        moodboardContext: makeMoodboardContext(),
+        referenceLimit: 14,
+      });
+      const body = buildApimartMidjourneyBody({
+        model: "midjourney-v8.2",
+        prompt: compiled.prompt,
+        referenceImages: compiled.referenceImages,
+        aspectRatio: "4:3",
+        midjourneyOptions: { hd: false, raw: rawFlag === "--style raw", referenceStrength: 1 },
+      });
+
+      expect(body.prompt).toContain("Selected moodboard: Soft Glass");
+      expect(body.prompt).toContain("Brand prompt prefix");
+      expect(body.prompt).toMatch(/--seed 42 --no text logos$/);
+      expect(body.prompt).toContain("Cinematic portrait\n\nBrand prompt prefix");
+      expect(body.prompt).not.toContain("--style raw");
+      expect(body.prompt).not.toContain("--raw");
+      expect(body.raw).toBe(true);
+      expect(body.image_urls).toHaveLength(3);
+      expect(compiled.metadata?.moodboard?.appliedReferenceImages).toHaveLength(2);
+    },
+  );
+
+  it("moves parameters from Brand Kit and moodboard text after all Midjourney prose", () => {
+    const brandContext = makeBrandContext();
+    brandContext.agentSummary.promptPrefix = "Editorial --seed 42";
+    const compiled = compileGenerationContext({
+      model: "midjourney-v8.2",
+      prompt: "Portrait",
+      brandContext,
+      moodboardContext: { ...makeMoodboardContext(), styleSummary: "Soft light --s 250" },
+      referenceLimit: 14,
+    });
+
+    expect(compiled.prompt).toContain("Portrait\n\nEditorial\n\nTypography:");
+    expect(compiled.prompt).toContain("Moodboard visual direction: Soft light");
+    expect(compiled.prompt).toMatch(/--seed 42 --s 250$/);
+  });
+
+  it("keeps moodboard guidance before parameters found in its name", () => {
+    const compiled = compileGenerationContext({
+      model: "midjourney-v8.2",
+      prompt: "Portrait",
+      moodboardContext: { ...makeMoodboardContext(), name: "Soft --seed 42" },
+      referenceLimit: 14,
+    });
+
+    expect(compiled.prompt).toContain("Selected moodboard: Soft\nUse the selected moodboard");
+    expect(compiled.prompt).toContain("Moodboard visual direction: Soft daylight");
+    expect(compiled.prompt).toMatch(/--seed 42$/);
+  });
+
+  it("rejects a Midjourney prompt consisting only of Raw parameters", () => {
+    expect(() =>
+      buildApimartMidjourneyBody({ model: "midjourney-v8.2", prompt: "--style raw" }),
+    ).toThrow("Midjourney prompt must include a description besides Raw parameters");
+  });
+
+  it("keeps a Raw parameter and value split across lines together", () => {
+    const compiled = compileGenerationContext({
+      model: "midjourney-v8.2",
+      prompt: "Portrait --style\nraw",
+      moodboardContext: makeMoodboardContext(),
+      referenceLimit: 14,
+    });
+    const body = buildApimartMidjourneyBody({ model: "midjourney-v8.2", prompt: compiled.prompt });
+
+    expect(body.prompt).toContain("Selected moodboard: Soft Glass");
+    expect(body.prompt).not.toContain("--style");
+    expect(body.raw).toBe(true);
   });
 });
