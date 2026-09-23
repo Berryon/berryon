@@ -36,10 +36,11 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
   let prompts = getPromptsBySlugs(page.promptPresetIds);
   if (page.slug === "ai-logo-generator") prompts = getLogoStylePrompts(locale);
   else if (internalPrompts.length) prompts = internalPrompts;
+  const isCharacterSheet = page.slug === "ai-character-sheet-generator";
   const hasSeparateHero =
     page.slug === "ai-logo-generator" ||
     photoArtSlugs.some((slug) => slug === page.slug) ||
-    page.slug === "ai-character-sheet-generator" ||
+    isCharacterSheet ||
     page.slug === "ai-vintage-poster-maker" ||
     page.slug === "ai-risograph-generator" ||
     page.slug === "ai-cyanotype-generator" ||
@@ -66,6 +67,9 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
           <StyleCollectionLink locale={locale} />
         )}
         <ToolPageHero page={page} locale={locale} />
+        {isCharacterSheet ? (
+          <ToolExampleSections locale={locale} page={page} part="gallery" />
+        ) : null}
         <MarketingToolRunner
           key={page.slug}
           locale={locale}
@@ -76,10 +80,14 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
         {page.slug === "ai-logo-generator" ? (
           <LogoGeneratorExamples locale={locale} />
         ) : (
-          <ToolExampleSections page={page} locale={locale} />
+          <ToolExampleSections
+            locale={locale}
+            page={page}
+            part={isCharacterSheet ? "comparisons" : "all"}
+          />
         )}
-        <ToolStandardSections page={page} locale={locale} />
-        <ToolPageFaq page={page} locale={locale} />
+        <ToolStandardSections folded={isCharacterSheet} locale={locale} page={page} />
+        <ToolPageFaq collapsed={isCharacterSheet} locale={locale} page={page} />
         <RelatedTools page={page} locale={locale} />
       </main>
       <script
@@ -108,18 +116,16 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
     if (!example) throw new Error("Character sheet hero example is missing");
     return (
       <section
-        className="mx-auto grid w-full max-w-352 gap-10 px-4 py-10 md:px-6 md:py-14 lg:grid-cols-[0.76fr_1.24fr] lg:items-center"
+        className="mx-auto grid w-full max-w-352 items-center gap-8 px-4 py-8 md:px-6 md:py-12 lg:grid-cols-[0.72fr_1.28fr]"
         data-testid="character-sheet-hero"
       >
-        <div>
+        <div className="order-2 lg:order-1">
           <span className={badgeClass}>{page.primaryKeyword}</span>
-          <h1 className="mt-5 max-w-3xl font-serif text-5xl leading-[0.92] tracking-tighter md:text-6xl xl:text-7xl">
+          <h1 className="mt-4 max-w-xl font-serif text-4xl leading-tight tracking-tight md:text-5xl">
             {page.title}
           </h1>
-          <p className="mt-6 max-w-2xl text-muted-foreground text-lg leading-8">
-            {page.description}
-          </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <p className="mt-4 max-w-xl text-muted-foreground leading-7">{page.description}</p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Button asChild className={primaryButtonClass}>
               <a href="#marketing-tool-runner">{copy.marketingToolRunner.generateResult}</a>
             </Button>
@@ -128,12 +134,12 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
             </Button>
           </div>
         </div>
-        <figure className="grid gap-4 border-border border-y py-4 md:grid-cols-[minmax(0,1fr)_13rem]">
-          <div className="aspect-3/2 overflow-hidden rounded-2xl border border-border bg-muted">
+        <figure className="order-1 lg:order-2">
+          <div className="overflow-hidden rounded-2xl border border-border bg-muted">
             <CdnImage
               src={example.src}
               alt={example.alt}
-              className="h-full w-full object-cover"
+              className="aspect-3/2 w-full object-contain"
               decoding="async"
               fetchPriority="high"
               loading="eager"
@@ -141,10 +147,10 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
               height={1024}
             />
           </div>
-          <figcaption className="flex flex-col justify-center border-border border-t pt-4 md:border-t-0 md:border-l md:pl-4 md:pt-0">
-            <p className="font-semibold text-lg">{example.title}</p>
-            <p className="mt-2 font-medium text-sm leading-6">{example.structure}</p>
-            <p className="mt-4 text-muted-foreground text-sm leading-6">{example.note}</p>
+          <figcaption className="mt-3">
+            <p className="font-medium">{example.title}</p>
+            <p className="mt-1 text-sm leading-6">{example.structure}</p>
+            <p className="mt-1 text-muted-foreground text-sm leading-6">{example.note}</p>
           </figcaption>
         </figure>
       </section>

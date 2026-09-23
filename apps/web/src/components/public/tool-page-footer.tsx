@@ -6,14 +6,56 @@ import type { MarketingLocale } from "../../../marketing/lib/i18n";
 import { getLocalizedPath } from "../../../marketing/lib/i18n";
 
 export function ToolPageFaq({
+  collapsed = false,
   page,
   locale,
 }: {
+  collapsed?: boolean;
   locale: MarketingLocale;
   page: MarketingToolPage;
 }) {
   const copy = componentCopy[locale].faq;
   const faqCopy = toolPageFaqCopy[locale];
+
+  if (collapsed) {
+    return (
+      <section className="border-border/75 border-t" data-testid="faq-block">
+        <details className="group mx-auto w-full max-w-352 px-4 md:px-6">
+          <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35 [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
+                {copy.eyebrow}
+              </span>
+              <h2 className="mt-1 max-w-3xl font-serif text-2xl leading-tight md:text-3xl">
+                {faqCopy.title(page.title)}
+              </h2>
+            </span>
+            <span
+              aria-hidden="true"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground transition group-open:rotate-45 group-open:bg-primary group-open:text-primary-foreground"
+            >
+              +
+            </span>
+          </summary>
+          <p className="max-w-3xl pb-4 text-muted-foreground text-sm leading-6">
+            {faqCopy.body(page.primaryKeyword)}
+          </p>
+          <div className="border-border/75 border-t">
+            {page.faqs.map((faq) => (
+              <details className="group/item border-border/75 border-b" key={faq.question}>
+                <summary className="min-h-14 cursor-pointer list-none py-4 font-medium outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35 [&::-webkit-details-marker]:hidden">
+                  {faq.question}
+                </summary>
+                <p className="max-w-3xl pb-5 text-muted-foreground text-sm leading-6">
+                  {faq.answer}
+                </p>
+              </details>
+            ))}
+          </div>
+        </details>
+      </section>
+    );
+  }
 
   return (
     <section

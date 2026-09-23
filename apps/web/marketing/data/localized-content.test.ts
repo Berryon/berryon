@@ -37,7 +37,7 @@ test("character galleries retain all original images with localized explanations
       english.examples.map((item) => item.src),
     );
     translated.examples.forEach((item, index) => {
-      for (const field of ["title", "structure", "note"] as const) {
+      for (const field of ["alt", "title", "structure", "note"] as const) {
         assert.notEqual(item[field], english.examples[index][field]);
       }
     });

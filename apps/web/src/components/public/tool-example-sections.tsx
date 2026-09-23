@@ -10,13 +10,16 @@ import type { MarketingLocale } from "../../../marketing/lib/i18n";
 export function ToolExampleSections({
   page,
   locale,
+  part = "all",
 }: {
   locale: MarketingLocale;
   page: MarketingToolPage;
+  part?: "all" | "comparisons" | "gallery";
 }) {
-  const section = getToolPageExampleSection(page.slug, locale);
-  const gallery = getToolPageGallerySection(page.slug, locale);
+  const section = part === "gallery" ? null : getToolPageExampleSection(page.slug, locale);
+  const gallery = part === "comparisons" ? null : getToolPageGallerySection(page.slug, locale);
   const isBackgroundRemover = page.slug === "ai-background-remover";
+  const isFigureLedGallery = page.slug === "ai-character-sheet-generator";
   const isStackedComparison = page.slug === "cut-paper-collage-maker";
   const hasMultipleComparisonRows = (section?.examples.length ?? 0) > 3;
   const comparisonColumns =
@@ -33,35 +36,41 @@ export function ToolExampleSections({
     <>
       {gallery ? (
         <section
-          className="mx-auto w-full max-w-352 px-4 py-14 md:px-6 md:py-20"
+          className={`mx-auto w-full max-w-352 px-4 md:px-6 ${
+            isFigureLedGallery ? "py-6 md:py-10" : "py-14 md:py-20"
+          }`}
           data-testid="tool-example-gallery"
           id={`${page.slug}-examples`}
         >
-          <div className="mb-8 max-w-4xl">
-            <h2 className="font-serif text-4xl leading-none tracking-normal md:text-5xl">
+          <div className={isFigureLedGallery ? "mb-6 max-w-3xl" : "mb-8 max-w-4xl"}>
+            <h2
+              className={`font-serif leading-tight tracking-normal ${
+                isFigureLedGallery ? "text-3xl md:text-4xl" : "text-4xl leading-none md:text-5xl"
+              }`}
+            >
               {gallery.title}
             </h2>
-            <p className="mt-4 max-w-2xl text-muted-foreground leading-7">{gallery.body}</p>
+            <p className="mt-3 max-w-2xl text-muted-foreground leading-7">{gallery.body}</p>
           </div>
 
-          <div className="grid gap-x-5 gap-y-10 md:grid-cols-2">
+          <div className="grid gap-x-5 gap-y-8 md:grid-cols-2">
             {gallery.examples.map((example, index) => (
               <article key={example.src}>
                 <div className="aspect-3/2 overflow-hidden rounded-2xl border border-border bg-muted">
                   <CdnImage
                     alt={example.alt}
-                    className="h-full w-full object-cover"
+                    className={`h-full w-full ${isFigureLedGallery ? "object-contain" : "object-cover"}`}
                     decoding="async"
                     height={1024}
                     loading={index < 2 ? "eager" : "lazy"}
                     src={example.src}
-                    width={1536}
+                    width={example.src.endsWith("pixel-raccoon.webp") ? 920 : 1536}
                   />
                 </div>
-                <div className="pt-4">
-                  <h3 className="font-semibold text-lg">{example.title}</h3>
-                  <p className="mt-1 font-medium text-sm">{example.structure}</p>
-                  <p className="mt-2 max-w-2xl text-muted-foreground text-sm leading-6">
+                <div className="pt-3">
+                  <h3 className="font-medium">{example.title}</h3>
+                  <p className="mt-1 text-sm">{example.structure}</p>
+                  <p className="mt-1 max-w-2xl text-muted-foreground text-sm leading-6">
                     {example.note}
                   </p>
                 </div>
