@@ -108,10 +108,13 @@ export function stripLocaleFromPath(pathname: string): string {
   return normalizeInternalPath(rest.length > 0 ? `/${rest.join("/")}` : "/");
 }
 
-// These tools share English-only content and controls. Keep legacy locale URLs
-// usable, but do not advertise them as translated pages until translations exist.
+// Browser image tools stay English-only until that page has real translations.
+// `/webp-to-jpg` is localized for en, zh-CN, ja, and ko.
+const LOCALIZED_BROWSER_IMAGE_TOOL_ROUTES = new Set(["/webp-to-jpg"]);
+
 export function isEnglishOnlyToolPath(pathname: string): boolean {
   const route = stripLocaleFromPath(pathname.split(/[?#]/)[0] || "/");
+  if (LOCALIZED_BROWSER_IMAGE_TOOL_ROUTES.has(route)) return false;
   return BROWSER_IMAGE_TOOL_IDS.some((id) => route === `/${id}`);
 }
 

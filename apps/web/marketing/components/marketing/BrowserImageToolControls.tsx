@@ -185,14 +185,18 @@ export function ToolSpecificControls(props: ControlProps) {
 export function FormatControls({
   fixedOutputFormat,
   outputFormat,
+  outputFormatLabel = "Output format",
   quality,
+  qualityLabel = `Quality ${Math.round(quality * 100)}%`,
   setOutputFormat,
   setQuality,
   showQuality,
 }: {
   fixedOutputFormat?: BrowserImageFormat;
   outputFormat: BrowserImageFormat;
+  outputFormatLabel?: string;
   quality: number;
+  qualityLabel?: string;
   setOutputFormat: (value: BrowserImageFormat) => void;
   setQuality: (value: number) => void;
   showQuality: boolean;
@@ -201,7 +205,7 @@ export function FormatControls({
     <>
       <SelectField
         disabled={Boolean(fixedOutputFormat)}
-        label="Output format"
+        label={outputFormatLabel}
         onChange={(value) => setOutputFormat(value as BrowserImageFormat)}
         value={outputFormat}
       >
@@ -213,7 +217,7 @@ export function FormatControls({
       </SelectField>
       {showQuality ? (
         <label className="grid gap-2 text-sm">
-          <span className="font-medium text-foreground">Quality {Math.round(quality * 100)}%</span>
+          <span className="font-medium text-foreground">{qualityLabel}</span>
           <input
             className="accent-primary"
             max="1"

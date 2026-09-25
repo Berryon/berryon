@@ -94,7 +94,10 @@ export function BrowserImageToolWorkbench({ page }: BrowserImageToolWorkbenchPro
       try {
         const loadedFiles = await loadBrowserImageFiles(files);
         if (loadedFiles.length === 0) {
-          setErrorMessage("Upload PNG, JPG, WebP, or another browser-readable image file.");
+          setErrorMessage(
+            page.ui?.invalidFile ??
+              "Upload PNG, JPG, WebP, or another browser-readable image file.",
+          );
           return;
         }
 
@@ -105,10 +108,12 @@ export function BrowserImageToolWorkbench({ page }: BrowserImageToolWorkbenchPro
         replaceOutputs([]);
         setErrorMessage("");
       } catch {
-        setErrorMessage("Could not read this image. Try another file or a smaller image.");
+        setErrorMessage(
+          page.ui?.readFailed ?? "Could not read this image. Try another file or a smaller image.",
+        );
       }
     },
-    [acceptsMultiple, replaceOutputs],
+    [acceptsMultiple, page.ui, replaceOutputs],
   );
 
   const handleDrop = useCallback(
@@ -235,7 +240,9 @@ export function BrowserImageToolWorkbench({ page }: BrowserImageToolWorkbenchPro
                 <span className="grid h-12 w-12 place-items-center rounded-2xl border border-border bg-background">
                   <UploadSimpleIcon className="h-5 w-5 text-muted-foreground" />
                 </span>
-                <p className="mt-4 text-sm font-medium text-foreground">Drop image files here</p>
+                <p className="mt-4 text-sm font-medium text-foreground">
+                  {page.ui?.dropTitle ?? "Drop image files here"}
+                </p>
                 <p className="mt-2 text-muted-foreground text-xs leading-5">{page.inputHint}</p>
               </div>
             )}
@@ -244,7 +251,9 @@ export function BrowserImageToolWorkbench({ page }: BrowserImageToolWorkbenchPro
           <div className="border-border border-y py-4">
             <div className="mb-4 flex items-center gap-2 border-border border-b pb-4">
               <SlidersHorizontalIcon className="h-4 w-4 text-muted-foreground" />
-              <p className="text-sm font-medium text-foreground">Settings</p>
+              <p className="text-sm font-medium text-foreground">
+                {page.ui?.settings ?? "Settings"}
+              </p>
             </div>
             <div className="grid gap-4">
               <ToolSpecificControls
@@ -281,7 +290,9 @@ export function BrowserImageToolWorkbench({ page }: BrowserImageToolWorkbenchPro
                 <FormatControls
                   fixedOutputFormat={page.fixedOutputFormat}
                   outputFormat={outputFormat}
+                  outputFormatLabel={page.ui?.outputFormat}
                   quality={quality}
+                  qualityLabel={page.ui?.quality(Math.round(quality * 100))}
                   setOutputFormat={setOutputFormat}
                   setQuality={setQuality}
                   showQuality={page.kind === "compress" || outputFormat !== "image/png"}
@@ -309,7 +320,7 @@ export function BrowserImageToolWorkbench({ page }: BrowserImageToolWorkbenchPro
                   onClick={() => void processImages()}
                   type="button"
                 >
-                  {isProcessing ? "Processing..." : page.primaryAction}
+                  {isProcessing ? (page.ui?.processing ?? "Processing...") : page.primaryAction}
                 </button>
                 <button
                   className={`${FOCUS_RING} ${SOFT_BUTTON} inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border bg-background/60 px-5 font-semibold text-sm hover:bg-muted/55`}
@@ -317,14 +328,29 @@ export function BrowserImageToolWorkbench({ page }: BrowserImageToolWorkbenchPro
                   type="button"
                 >
                   <ArrowsClockwiseIcon className="h-4 w-4" />
-                  Reset
+                  {page.ui?.reset ?? "Reset"}
                 </button>
               </div>
             </div>
           </div>
         </div>
 
-        <BrowserImageToolOutputGrid onDownloadAll={downloadAll} outputs={outputs} />
+        <BrowserImageToolOutputGrid
+          labels={
+            page.ui
+              ? {
+                  downloadable: page.ui.downloadable,
+                  downloadAll: page.ui.downloadAll,
+                  editInCanvas: page.ui.editInCanvas,
+                  noOutputBody: page.ui.noOutputBody,
+                  noOutputTitle: page.ui.noOutputTitle,
+                  outputTitle: page.ui.outputTitle,
+                }
+              : undefined
+          }
+          onDownloadAll={downloadAll}
+          outputs={outputs}
+        />
       </div>
     </section>
   );

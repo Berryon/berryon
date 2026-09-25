@@ -45,9 +45,10 @@ test("localizes paths without dropping prompt detail hashes", () => {
 
 test("English-only browser tools have one canonical destination across all locales", () => {
   for (const id of BROWSER_IMAGE_TOOL_IDS) {
+    if (id === "webp-to-jpg") continue;
     for (const locale of ["en", "zh-CN", "ja", "ko"] as const) {
-      const path = `/${locale}/${id}?source=tools#output`;
-      assert.equal(getLocalizedPath(path, locale), `/${id}?source=tools#output`);
+      const toolPath: string = `/${locale}/${id}?source=tools#output`;
+      assert.equal(getLocalizedPath(toolPath, locale), `/${id}?source=tools#output`);
       assert.deepEqual(getAlternateLinks(`/${id}`), [
         { href: `/${id}`, hreflang: "en", locale: "en" },
       ]);
@@ -56,5 +57,20 @@ test("English-only browser tools have one canonical destination across all local
   assert.equal(
     getLocalizedPath("/ai-character-sheet-generator", "ja"),
     "/ja/ai-character-sheet-generator",
+  );
+});
+
+test("webp-to-jpg keeps a localized path for each marketing locale", () => {
+  assert.equal(getLocalizedPath("/webp-to-jpg", "en"), "/webp-to-jpg");
+  assert.equal(getLocalizedPath("/webp-to-jpg", "zh-CN"), "/zh-CN/webp-to-jpg");
+  assert.equal(
+    getLocalizedPath("/ja/webp-to-jpg?batch=1#output", "ja"),
+    "/ja/webp-to-jpg?batch=1#output",
+  );
+  assert.equal(
+    getAlternateLinks("/webp-to-jpg")
+      .map((link) => link.locale)
+      .join(","),
+    "en,zh-CN,ja,ko",
   );
 });

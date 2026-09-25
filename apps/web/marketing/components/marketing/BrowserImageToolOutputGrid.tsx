@@ -4,12 +4,32 @@ import { downloadBlob, formatImageToolBytes } from "../../lib/image-tools";
 import { appUrl } from "../../lib/routes";
 import { FOCUS_RING, SOFT_BUTTON } from "./image-tools-ui";
 
+interface BrowserImageToolOutputLabels {
+  downloadable: (count: number) => string;
+  downloadAll: string;
+  editInCanvas: string;
+  noOutputBody: string;
+  noOutputTitle: string;
+  outputTitle: string;
+}
+
+const defaultOutputLabels: BrowserImageToolOutputLabels = {
+  downloadable: (count) => `${count} downloadable ${count === 1 ? "file" : "files"}`,
+  downloadAll: "Download all",
+  editInCanvas: "Edit in Berryon canvas",
+  noOutputBody: "Process local files to create downloadable output here.",
+  noOutputTitle: "No output yet",
+  outputTitle: "Output",
+};
+
 interface BrowserImageToolOutputGridProps {
+  labels?: BrowserImageToolOutputLabels;
   outputs: BrowserImageOutput[];
   onDownloadAll: () => void;
 }
 
 export function BrowserImageToolOutputGrid({
+  labels = defaultOutputLabels,
   outputs,
   onDownloadAll,
 }: BrowserImageToolOutputGridProps) {
@@ -17,9 +37,9 @@ export function BrowserImageToolOutputGrid({
     <div className="border-border border-y py-4">
       <div className="flex flex-col gap-3 border-border border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-foreground">Output</p>
+          <p className="text-sm font-medium text-foreground">{labels.outputTitle}</p>
           <p className="mt-1 text-muted-foreground text-xs">
-            {outputs.length} downloadable {outputs.length === 1 ? "file" : "files"}
+            {labels.downloadable(outputs.length)}
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -30,7 +50,7 @@ export function BrowserImageToolOutputGrid({
             type="button"
           >
             <DownloadSimpleIcon className="h-4 w-4" />
-            Download all
+            {labels.downloadAll}
           </button>
           <a
             className={`${FOCUS_RING} ${SOFT_BUTTON} inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-4 font-semibold text-primary-foreground text-sm`}
@@ -38,7 +58,7 @@ export function BrowserImageToolOutputGrid({
             href={appUrl()}
           >
             <ArrowSquareOutIcon className="h-4 w-4" />
-            Edit in Berryon canvas
+            {labels.editInCanvas}
           </a>
         </div>
       </div>
@@ -90,9 +110,9 @@ export function BrowserImageToolOutputGrid({
       ) : (
         <div className="flex min-h-52 flex-col items-center justify-center px-6 text-center">
           <FileTextIcon className="h-8 w-8 text-muted-foreground" />
-          <p className="mt-4 text-sm font-medium text-foreground">No output yet</p>
+          <p className="mt-4 text-sm font-medium text-foreground">{labels.noOutputTitle}</p>
           <p className="mt-2 max-w-sm text-muted-foreground text-xs leading-5">
-            Process local files to create downloadable output here.
+            {labels.noOutputBody}
           </p>
         </div>
       )}

@@ -1,4 +1,7 @@
 import type { BrowserImageToolPage } from "./browser-image-tools";
+import { webpToJpgCopy } from "./locales/webp-to-jpg";
+
+const webpToJpg = webpToJpgCopy.en;
 
 export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
   {
@@ -194,37 +197,19 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     id: "webp-to-jpg",
     route: "/webp-to-jpg",
     kind: "convert",
-    title: "WebP to JPG Converter",
-    shortTitle: "WebP to JPG",
-    eyebrow: "WEBP TO JPG",
-    description:
-      "Convert WebP images to JPG locally for apps and marketplaces that expect JPEG files.",
-    seo: {
-      title: "WebP to JPG Converter | Convert WebP to JPEG Online",
-      description:
-        "Convert WebP to JPG in your browser. No server upload, no signup, and no AI credits required.",
-    },
-    inputHint: "Upload WebP images or any browser-readable image.",
-    primaryAction: "Convert to JPG",
+    title: webpToJpg.title,
+    shortTitle: webpToJpg.shortTitle,
+    eyebrow: webpToJpg.eyebrow,
+    description: webpToJpg.description,
+    seo: webpToJpg.seo,
+    inputHint: webpToJpg.inputHint,
+    primaryAction: webpToJpg.primaryAction,
     fixedOutputFormat: "image/jpeg",
     preferredOutputFormat: "image/jpeg",
-    examples: [
-      { title: "Marketplace upload", body: "Create JPG files for forms that reject WebP." },
-      {
-        title: "Smaller previews",
-        body: "Export a flattened JPEG when transparency is not needed.",
-      },
-    ],
-    faqs: [
-      {
-        question: "Can JPG keep transparency?",
-        answer: "No. Transparent areas are flattened onto a white background for JPG output.",
-      },
-      {
-        question: "Can I convert many WebP files?",
-        answer: "Yes. Upload multiple files and process them as one batch.",
-      },
-    ],
+    examples: webpToJpg.examples,
+    faqs: webpToJpg.faqs,
+    proofs: webpToJpg.proofs,
+    ui: webpToJpg.ui,
     related: ["webp-to-png", "jpg-to-png", "image-compressor"],
   },
   {

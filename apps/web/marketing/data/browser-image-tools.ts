@@ -1,3 +1,7 @@
+import type { BrowserImageToolProof, BrowserImageToolUi } from "./browser-image-tool-types";
+
+export type { BrowserImageToolProof, BrowserImageToolUi } from "./browser-image-tool-types";
+
 export const BROWSER_IMAGE_TOOL_IDS = [
   "batch-image-cropper",
   "image-converter",
@@ -50,6 +54,8 @@ export type BrowserImageToolPage = {
   preferredOutputFormat: BrowserImageFormat;
   examples: Array<{ title: string; body: string }>;
   faqs: Array<{ question: string; answer: string }>;
+  proofs?: readonly BrowserImageToolProof[];
+  ui?: BrowserImageToolUi;
   related: BrowserImageToolId[];
 };
 
