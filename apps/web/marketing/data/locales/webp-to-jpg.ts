@@ -23,9 +23,9 @@ const proofAssets = [
   },
   {
     id: "product",
-    src: "/background-remover/product-original.webp",
-    width: 888,
-    height: 666,
+    src: "/home-proof/keyboard.webp",
+    width: 1536,
+    height: 1024,
   },
 ] as const;
 
@@ -109,11 +109,11 @@ const en: WebpToJpgCopy = {
       caption: "A JPEG copy for editors and forms that expect JPG.",
     },
     product: {
-      alt: "Black adjustable desk lamp on a gray background, shown as WebP-to-JPG format proof",
-      title: "Product photo",
+      alt: "Dark mechanical keyboard with cream keycaps on a light gray studio background, shown as WebP-to-JPG format proof",
+      title: "Keyboard packshot",
       sourceLabel: "WebP source",
       outputLabel: "JPG output",
-      caption: "Listing-ready JPEG. Transparent WebP pixels flatten to white.",
+      caption: "A catalog JPEG of the keyboard for uploads that still expect JPG.",
     },
   }),
   ui: {
@@ -199,11 +199,11 @@ const zhCN: WebpToJpgCopy = {
       caption: "给仍要求 JPG 的编辑器和表单准备的 JPEG。",
     },
     product: {
-      alt: "灰色背景上的黑色可调台灯，用作 WebP 转 JPG 的格式示例",
-      title: "产品照片",
+      alt: "浅灰背景上的深色机械键盘，奶油色键帽，用作 WebP 转 JPG 的格式示例",
+      title: "键盘商品图",
       sourceLabel: "WebP 源文件",
       outputLabel: "JPG 输出",
-      caption: "可上架的 JPEG。WebP 里的透明像素会变成白色。",
+      caption: "仍要求 JPG 的上传位，用这张键盘目录 JPEG。",
     },
   }),
   ui: {
@@ -290,11 +290,11 @@ const ja: WebpToJpgCopy = {
       caption: "JPG を求める編集ツールやフォーム向けの JPEG。",
     },
     product: {
-      alt: "グレー背景の黒いデスクランプ。WebP から JPG への形式例",
-      title: "製品写真",
+      alt: "明るいグレー背景のダークなメカニカルキーボード。クリーム色のキーキャップ。WebP から JPG への形式例",
+      title: "キーボードの商品写真",
       sourceLabel: "WebP ソース",
       outputLabel: "JPG 出力",
-      caption: "出品向け JPEG。WebP の透明ピクセルは白になります。",
+      caption: "まだ JPG を求めるアップロード先向けのキーボード JPEG。",
     },
   }),
   ui: {
@@ -380,11 +380,11 @@ const ko: WebpToJpgCopy = {
       caption: "JPG를 기대하는 편집기와 양식용 JPEG.",
     },
     product: {
-      alt: "회색 배경의 검은 데스크 램프. WebP를 JPG로 바꾸는 형식 예시",
-      title: "제품 사진",
+      alt: "밝은 회색 배경의 어두운 기계식 키보드와 크림색 키캡. WebP를 JPG로 바꾸는 형식 예시",
+      title: "키보드 상품 사진",
       sourceLabel: "WebP 원본",
       outputLabel: "JPG 출력",
-      caption: "등록용 JPEG. WebP의 투명 픽셀은 흰색이 됩니다.",
+      caption: "아직 JPG를 요구하는 업로드용 키보드 JPEG.",
     },
   }),
   ui: {
