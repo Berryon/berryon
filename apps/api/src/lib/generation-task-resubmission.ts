@@ -18,6 +18,7 @@ import { probeImageDimensions } from "./generation-task-pricing";
 import {
   assertCanExecuteGenerationTaskProvider,
   assertCanUseGenerationTaskModel,
+  assertMidjourneyPromptLength,
   assertVideoGenerationParameters,
 } from "./generation-task-service-helpers";
 import {
@@ -43,6 +44,7 @@ export async function prepareStoredGenerationTaskSubmission(input: {
   const imageRequest = (() => {
     if (task.type !== "image_generate") return undefined;
     const tagged = extractImageTaskPayload(task.requestPayload);
+    if (tagged.operation === "generate") assertMidjourneyPromptLength(tagged.payload);
     return tagged.operation === "generate" ? tagged.payload : undefined;
   })();
   const routed = getGenerationTaskProvider({

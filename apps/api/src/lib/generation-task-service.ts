@@ -55,6 +55,7 @@ import {
   assertGenerationPromptAllowed,
   assertGenerationPromptModerated,
   assertGenerationSubmissionRateLimitTx,
+  assertMidjourneyPromptLength,
   assertProjectAccessTx,
   assertVideoGenerationParameters,
   createActiveGenerationLimitError,
@@ -204,6 +205,24 @@ async function submitGenerationTaskInternal(
   options?: SubmitGenerationTaskOptions,
 ) {
   assertGenerationPromptAllowed(input.request);
+  const replayIdempotencyKey = getValidatedGenerationIdempotencyKey(
+    options?.idempotencyKey,
+    "legacy_worker",
+  );
+  const [existingReplay] = replayIdempotencyKey
+    ? await db
+        .select()
+        .from(generationTasks)
+        .where(
+          and(
+            eq(generationTasks.userId, input.userId),
+            eq(generationTasks.idempotencyKey, replayIdempotencyKey),
+          ),
+        )
+    : [];
+  if (input.type === "image_generate" && !existingReplay) {
+    assertMidjourneyPromptLength(input.request);
+  }
   // Both moderation layers run in the same wave: the request pays the slower call (~3.5s), not the
   // sum of the two. Reference images are only checked when the submission actually carries any.
   await Promise.all([
@@ -221,10 +240,6 @@ async function submitGenerationTaskInternal(
   const taskId = options?.taskId ?? randomUUID();
   const desiredExecutionEngine = getGenerationExecutionEngine(input.userId);
   const source = input.source ?? "ui";
-  const replayIdempotencyKey = getValidatedGenerationIdempotencyKey(
-    options?.idempotencyKey,
-    "legacy_worker",
-  );
   const replayIdentity = {
     projectId: input.projectId,
     source,
@@ -232,21 +247,10 @@ async function submitGenerationTaskInternal(
     providerModel,
   };
 
-  if (replayIdempotencyKey) {
-    const [existing] = await db
-      .select()
-      .from(generationTasks)
-      .where(
-        and(
-          eq(generationTasks.userId, input.userId),
-          eq(generationTasks.idempotencyKey, replayIdempotencyKey),
-        ),
-      );
-    if (existing) {
-      assertGenerationPromptAllowed(existing.requestPayload);
-      assertIdempotentReplayMatches(existing, replayIdentity);
-      return toSubmissionResponseAndDispatch(existing, true);
-    }
+  if (existingReplay) {
+    assertGenerationPromptAllowed(existingReplay.requestPayload);
+    assertIdempotentReplayMatches(existingReplay, replayIdentity);
+    return toSubmissionResponseAndDispatch(existingReplay, true);
   }
 
   if (providerModel === "bria-ad-delayer" && desiredExecutionEngine !== "cloudflare_workflow") {

@@ -13,6 +13,7 @@ vi.mock("./generation-execution-engine", () => ({
   }) => input.engine,
 }));
 
+import { isPromptModerationEnabled } from "./generation-prompt-moderation";
 import { retryGenerationTasks, submitGenerationTask } from "./generation-task-service";
 
 const aiService = {
@@ -60,6 +61,43 @@ describe("Cloudflare Workflow generation submission", () => {
         { idempotencyKey: crypto.randomUUID() },
       ),
     ).rejects.toMatchObject({ status: 400 });
+    expect(
+      await getDb().select().from(generationTasks).where(eq(generationTasks.userId, account.id)),
+    ).toHaveLength(0);
+    expect(
+      await getDb().select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
+    ).toHaveLength(0);
+  });
+
+  it("rejects a fresh keyed Midjourney v8.2 prompt before creating a task or reservation", async () => {
+    const account = await createTestUser({ credits: 450 });
+    vi.stubEnv("APIMART_API_KEY", "test-moderation-key");
+    vi.stubEnv("GENERATION_PROMPT_MODERATION_IN_TEST", "1");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      throw new Error("Prompt moderation must not call APIMart");
+    });
+    try {
+      expect(isPromptModerationEnabled()).toBe(true);
+      await expect(
+        submitGenerationTask(
+          {
+            ...submission(account.id),
+            request: {
+              model: "midjourney-v8.2",
+              prompt: "x".repeat(1007),
+              aspectRatio: "1:1",
+              imageSize: "1K",
+              numberOfImages: 4,
+            },
+          },
+          { idempotencyKey: crypto.randomUUID() },
+        ),
+      ).rejects.toMatchObject({ status: 400, code: "MIDJOURNEY_PROMPT_TOO_LONG" });
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+      vi.unstubAllEnvs();
+    }
     expect(
       await getDb().select().from(generationTasks).where(eq(generationTasks.userId, account.id)),
     ).toHaveLength(0);
@@ -213,5 +251,44 @@ describe("Cloudflare Workflow generation submission", () => {
           record.metadata.taskId === first?.id,
       ),
     ).toHaveLength(1);
+  });
+
+  it("rejects retrying a stored oversized Midjourney prompt without a new task or reservation", async () => {
+    const db = getDb();
+    const account = await createTestUser({ credits: 450 });
+    const originalTaskId = crypto.randomUUID();
+    await db.insert(generationTasks).values({
+      id: originalTaskId,
+      userId: account.id,
+      type: "image_generate",
+      status: "failed",
+      requestPayload: {
+        operation: "generate",
+        payload: {
+          model: "midjourney-v8.2",
+          prompt: "x".repeat(1007),
+          aspectRatio: "1:1",
+          imageSize: "1K",
+          numberOfImages: 4,
+        },
+      },
+      provider: "apimart",
+      providerModel: "midjourney-v8.2",
+      creditsReservationStatus: "refunded",
+    });
+    await expect(
+      retryGenerationTasks({
+        userId: account.id,
+        taskIds: [originalTaskId],
+        retryRequestId: crypto.randomUUID(),
+        aiService,
+      }),
+    ).rejects.toMatchObject({ status: 400, code: "MIDJOURNEY_PROMPT_TOO_LONG" });
+    expect(
+      await db.select().from(generationTasks).where(eq(generationTasks.userId, account.id)),
+    ).toHaveLength(1);
+    expect(
+      await db.select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
+    ).toHaveLength(0);
   });
 });

@@ -22,6 +22,7 @@ import {
   assertGenerationPromptAllowed,
   assertGenerationPromptModerated,
   assertGenerationSubmissionRateLimitTx,
+  assertMidjourneyPromptLength,
   assertProjectAccessTx,
   createActiveGenerationLimitError,
   GenerationTaskSubmissionError,
@@ -144,6 +145,24 @@ async function retryGenerationTasksInternal(input: {
         inArray(generationTasks.status, ["failed", "cancelled"]),
       ),
     );
+  const existingRetryKeys = new Set(
+    input.retryRequestId && retryInputs.length > 0
+      ? (
+          await db
+            .select({ idempotencyKey: generationTasks.idempotencyKey })
+            .from(generationTasks)
+            .where(
+              and(
+                eq(generationTasks.userId, input.userId),
+                inArray(
+                  generationTasks.idempotencyKey,
+                  retryInputs.map((task) => `retry:${input.retryRequestId}:${task.id}`),
+                ),
+              ),
+            )
+        ).map((task) => task.idempotencyKey)
+      : [],
+  );
   if (
     requestedExecutionEngine !== "cloudflare_workflow" &&
     retryInputs.some((task) => task.providerModel === "bria-ad-delayer")
@@ -154,10 +173,19 @@ async function retryGenerationTasksInternal(input: {
       "MODEL_PROVIDER_UNAVAILABLE",
     );
   }
+  for (const task of retryInputs) {
+    assertGenerationPromptAllowed(task.requestPayload);
+    if (
+      task.type === "image_generate" &&
+      !existingRetryKeys.has(`retry:${input.retryRequestId}:${task.id}`)
+    ) {
+      const tagged = extractImageTaskPayload(task.requestPayload);
+      if (tagged.operation === "generate") assertMidjourneyPromptLength(tagged.payload);
+    }
+  }
   // Whole-batch wave: every task's reference images are checked concurrently instead of per task.
   await assertRetryMediaModerated({ userId: input.userId, tasks: retryInputs });
   for (const task of retryInputs) {
-    assertGenerationPromptAllowed(task.requestPayload);
     await assertGenerationPromptModerated(task.requestPayload);
     await assertMediaResourceAccess(input.userId, getRetryCapability(task).mediaInputs ?? []);
     if (task.type === "image_generate") {

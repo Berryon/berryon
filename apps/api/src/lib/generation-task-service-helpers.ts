@@ -14,6 +14,7 @@ import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { db } from "../db";
 import { generationTasks, projects, user } from "../db/schema";
+import { buildApimartMidjourneyBody } from "./apimart-midjourney-adapter";
 import { type CreditExecutor, reserveCredits } from "./credits-service";
 import {
   isPromptModerationEnabled,
@@ -25,6 +26,7 @@ import {
   classifyGenerationPromptBlock,
   extractGenerationPromptTexts,
 } from "./generation-prompt-policy";
+import type { GenerateImageParams } from "./generation-types";
 import {
   canExecuteGenerationTaskProvider,
   type ProviderAvailabilityService,
@@ -72,6 +74,42 @@ export function assertGenerationPromptAllowed(request: unknown): void {
       ERROR_CODES.GENERATION_CONTENT_BLOCKED,
       undefined,
       `${ERROR_CODES.GENERATION_CONTENT_BLOCKED}:${category}`,
+    );
+  }
+}
+
+export function assertMidjourneyPromptLength(request: GenerateImageParams): void {
+  if (request.model !== "midjourney-v8.2") return;
+  let body: ReturnType<typeof buildApimartMidjourneyBody>;
+  try {
+    body = buildApimartMidjourneyBody(request);
+  } catch (error) {
+    throw new GenerationTaskSubmissionError(
+      error instanceof Error ? error.message : "Invalid provider request",
+      400,
+      "GENERATION_INPUT_STAGING_FAILED",
+    );
+  }
+  // APIMart reports a below-1024-character limit. Version and size become native flags;
+  // count optional controls conservatively too. Reference URLs remain separate fields.
+  const prompt = [
+    body.prompt,
+    `--v ${body.version}`,
+    `--ar ${body.size}`,
+    body.negative_prompt && `--no ${body.negative_prompt}`,
+    body.iw !== undefined && `--iw ${body.iw}`,
+    body.hd && "--hd",
+    body.raw && "--raw",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const limit = 1023;
+  if (prompt.length > limit) {
+    throw new GenerationTaskSubmissionError(
+      `Midjourney v8.2 prompt is too long (${prompt.length}/${limit} characters). Shorten the prompt, Brand Kit, or Moodboard text.`,
+      400,
+      "MIDJOURNEY_PROMPT_TOO_LONG",
+      { model: request.model, field: "prompt", length: prompt.length, limit },
     );
   }
 }
