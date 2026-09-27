@@ -6,7 +6,7 @@ const basePage: MarketingToolPage = {
   route: "/seamless-texture-generator",
   title: "Seamless Texture Generator",
   description:
-    "Generate a square material texture with AI, or turn an uploaded image into a repeatable tile in your browser.",
+    "Describe a square material surface, or make an image you own tileable in the browser and inspect a 3 by 3 repeat.",
   heroMode: "prompt-composer",
   primaryKeyword: "seamless texture generator",
   requiresReferenceImage: false,
@@ -25,9 +25,9 @@ const basePage: MarketingToolPage = {
     },
   ],
   seo: {
-    title: "Seamless Texture Generator – Create Repeatable Material Tiles | Berryon",
+    title: "Seamless Texture Generator – Repeatable Material Tiles | Berryon",
     description:
-      "Generate square material textures with AI or make an uploaded image tileable locally, inspect a 3 by 3 repeat, and download a PNG tile.",
+      "Seamless texture generator for square material tiles. Judge weave, glaze, moss, and metal stills, then inspect a 3×3 repeat and download a PNG.",
     canonicalPath: "/seamless-texture-generator",
   },
 };
@@ -39,7 +39,7 @@ const localizedPageCopy: Record<
   en: basePage,
   "zh-CN": {
     title: "无缝纹理生成器",
-    description: "用 AI 生成方形材质纹理，或在浏览器本地把自己的图片处理成可重复平铺的纹理。",
+    description: "描述方形材质表面，或在浏览器里把你的图片做成可平铺纹理，并检查 3×3 重复。",
     faqs: [
       {
         question: "本地平铺处理会做什么？",
@@ -51,16 +51,16 @@ const localizedPageCopy: Record<
       },
     ],
     seo: {
-      title: "无缝纹理生成器：制作可重复平铺的材质贴图 | Berryon",
+      title: "无缝纹理生成器：可重复平铺的材质贴图 | Berryon",
       description:
-        "用 AI 生成方形材质纹理，或在浏览器本地把图片处理成可平铺纹理，检查 3 × 3 重复效果并下载 PNG。",
+        "无缝纹理生成器，用来制作方形材质贴图。查看编织、陶土、苔藓和金属静帧，检查 3×3 重复后下载 PNG。",
       canonicalPath: "/seamless-texture-generator",
     },
   },
   ja: {
     title: "シームレステクスチャ生成",
     description:
-      "AIで正方形の素材テクスチャを作るか、画像をブラウザ内で繰り返し可能なタイルに変換します。",
+      "正方形の素材表面を書くか、手持ち画像をブラウザ内でタイル化し、3×3 の繰り返しを確認します。",
     faqs: [
       {
         question: "ローカルのタイル処理は何をしますか？",
@@ -76,14 +76,14 @@ const localizedPageCopy: Record<
     seo: {
       title: "シームレステクスチャ生成 | Berryon",
       description:
-        "AIまたは手持ち画像から繰り返し可能な素材タイルを作り、3 × 3 プレビューで確認してPNGで保存できます。",
+        "シームレステクスチャ生成で正方形の素材タイルを作れます。織物、陶土、苔、金属の作例を見て 3×3 の繰り返しを確認し、PNG で保存できます。",
       canonicalPath: "/seamless-texture-generator",
     },
   },
   ko: {
     title: "심리스 텍스처 생성기",
     description:
-      "AI로 정사각형 재질 텍스처를 만들거나 이미지를 브라우저에서 반복 가능한 타일로 변환하세요.",
+      "정사각형 재질 표면을 설명하거나, 내 이미지를 브라우저에서 타일로 만든 뒤 3×3 반복을 확인하세요.",
     faqs: [
       {
         question: "로컬 타일 처리는 무엇을 하나요?",
@@ -99,7 +99,7 @@ const localizedPageCopy: Record<
     seo: {
       title: "심리스 텍스처 생성기 | Berryon",
       description:
-        "AI 또는 내 이미지로 반복 가능한 재질 타일을 만들고 3 × 3 반복을 확인한 뒤 PNG로 다운로드하세요.",
+        "심리스 텍스처 생성기로 정사각형 재질 타일을 만드세요. 직조, 테라코타, 이끼, 금속 스틸을 보고 3×3 반복을 확인한 뒤 PNG로 받으세요.",
       canonicalPath: "/seamless-texture-generator",
     },
   },
@@ -111,24 +111,50 @@ export function getSeamlessTextureToolPage(locale: MarketingLocale): MarketingTo
 
 export const seamlessTextureToolPage = getSeamlessTextureToolPage("en");
 
+export const seamlessTextureExampleIds = [
+  "iridescent-woven-fabric",
+  "cobalt-crackle-terracotta",
+  "bioluminescent-moss-rock",
+  "recycled-aluminum-waves",
+] as const;
+
+export type SeamlessTextureExampleId = (typeof seamlessTextureExampleIds)[number];
+
+export const seamlessTextureRepeatIds = [
+  "iridescent-woven-fabric",
+  "cobalt-crackle-terracotta",
+] as const satisfies readonly SeamlessTextureExampleId[];
+
 export const seamlessTextureExamples = [
   {
+    id: "iridescent-woven-fabric",
     src: "/seamless-texture-generator/iridescent-woven-fabric.webp",
     label: "Iridescent woven fabric",
   },
   {
+    id: "cobalt-crackle-terracotta",
     src: "/seamless-texture-generator/cobalt-crackle-terracotta.webp",
     label: "Cobalt crackle terracotta",
   },
   {
+    id: "bioluminescent-moss-rock",
     src: "/seamless-texture-generator/bioluminescent-moss-rock.webp",
     label: "Bioluminescent moss rock",
   },
   {
+    id: "recycled-aluminum-waves",
     src: "/seamless-texture-generator/recycled-aluminum-waves.webp",
     label: "Recycled aluminum waves",
   },
-] as const;
+] as const satisfies readonly {
+  id: SeamlessTextureExampleId;
+  src: string;
+  label: string;
+}[];
+
+export function seamlessTextureShowsRepeat(id: SeamlessTextureExampleId) {
+  return (seamlessTextureRepeatIds as readonly SeamlessTextureExampleId[]).includes(id);
+}
 
 // This logical reference must be published to the marketing asset manifest before the route ships.
 export const seamlessTexturePrompt: MarketingPrompt = {
