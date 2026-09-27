@@ -17,7 +17,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { preloadGenerationTurnstile } from "@/components/auth/turnstile-widget";
 import { openSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
@@ -228,8 +228,6 @@ export function CanvasTopBar({
   brandBindingStatus,
 }: CanvasTopBarProps) {
   const { t } = useTranslation("canvas");
-  const navigate = useNavigate();
-  const location = useLocation();
   const [isPublishOpen, setIsPublishOpen] = useState(false);
   const isAgentPanelOpen = useAgentStore((s) => s.isOpen);
   const agentPanelWidth = useAgentStore((s) => s.agentPanelWidth);
@@ -238,16 +236,6 @@ export function CanvasTopBar({
         "--agent-panel-offset": `${agentPanelWidth + AGENT_PANEL_TOP_BAR_GAP}px`,
       } as CSSProperties)
     : undefined;
-
-  const handleBack = useCallback(() => {
-    // location.key === "default" means this is the initial history entry
-    // (user landed here directly), so there's no previous page to go back to.
-    if (location.key === "default") {
-      navigate(ROUTES.PROJECTS);
-    } else {
-      navigate(-1);
-    }
-  }, [location.key, navigate]);
 
   return (
     <>
@@ -261,9 +249,11 @@ export function CanvasTopBar({
       >
         <div className="flex min-w-0 items-center justify-between gap-4">
           <div className="pointer-events-auto flex min-w-0 items-center gap-2">
-            <SurfaceButton className="pl-3.5 pr-4" onClick={handleBack}>
-              <ArrowLeftIcon className="mr-1.5 h-4 w-4" />
-              {t("topBar.back")}
+            <SurfaceButton asChild className="pl-3.5 pr-4">
+              <Link to={ROUTES.PROJECTS}>
+                <ArrowLeftIcon className="mr-1.5 h-4 w-4" />
+                {t("page.backToProjects")}
+              </Link>
             </SurfaceButton>
             <div className="flex max-w-[300px] min-w-0 items-center gap-2 overflow-hidden rounded-full border border-border/80 bg-popover/75 pr-1 backdrop-blur-md transition-[border-color,box-shadow] focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/30">
               <EditableProjectName name={projectName} onRename={onRename} />
