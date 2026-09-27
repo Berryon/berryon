@@ -13,6 +13,7 @@ import type { LayerizeResultLayer } from "./layerize-tool-types";
 
 type Props = {
   hasEdits: boolean;
+  imageLoading?: "eager" | "lazy";
   layers: LayerizeResultLayer[];
   locale: MarketingLocale;
   onDownload?: () => void;
@@ -36,7 +37,11 @@ function vectorEditPatch(
   return { index: layer.index, editable: { ...layer.editable, ...patch } };
 }
 
-function layerContent(layer: LayerizeResultLayer, onImageError: () => void) {
+function layerContent(
+  layer: LayerizeResultLayer,
+  onImageError: () => void,
+  imageLoading?: "eager" | "lazy",
+) {
   const editable = layer.editable;
   const scaledPx = (value: number) =>
     layer.canvasSize ? `${(value / layer.canvasSize.width) * 100}cqw` : `${value}px`;
@@ -119,6 +124,7 @@ function layerContent(layer: LayerizeResultLayer, onImageError: () => void) {
         alt=""
         className="h-full w-full"
         draggable={false}
+        loading={imageLoading}
         onError={onImageError}
         src={layer.url}
         style={{
@@ -132,6 +138,7 @@ function layerContent(layer: LayerizeResultLayer, onImageError: () => void) {
 
 export function LayerizePreview({
   hasEdits,
+  imageLoading,
   layers,
   locale,
   onDownload,
@@ -215,7 +222,7 @@ export function LayerizePreview({
               };
               return (
                 <div className="absolute" key={layer.index} style={layerStyle}>
-                  {layerContent(layer, () => setImageError(true))}
+                  {layerContent(layer, () => setImageError(true), imageLoading)}
                   <button
                     aria-label={label(layer)}
                     aria-pressed={selected === layer.index}
@@ -295,7 +302,12 @@ export function LayerizePreview({
                   ) : layer.editable?.kind === "vector" ? (
                     copy.vector
                   ) : (
-                    <CdnImage alt="" className="h-full w-full object-contain" src={layer.url} />
+                    <CdnImage
+                      alt=""
+                      className="h-full w-full object-contain"
+                      loading={imageLoading}
+                      src={layer.url}
+                    />
                   )}
                 </span>
                 <span className="truncate">{label(layer)}</span>

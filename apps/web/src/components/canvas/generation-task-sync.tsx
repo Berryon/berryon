@@ -138,7 +138,8 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
     const recover = () => {
       const store = useGenerationTaskStore.getState();
       if (store.currentProjectId !== projectId) return;
-      for (const binding of collectPendingGenerationBindings(editor.getCurrentPageShapes())) {
+      const shapes = editor.getCurrentPageShapes();
+      for (const binding of collectPendingGenerationBindings(shapes)) {
         if (!store.tasks.has(binding.taskId) && !requestedTaskIds.has(binding.taskId)) {
           requestedTaskIds.add(binding.taskId);
           void refreshTasks([binding.taskId], { includePayload: true }).catch((error) => {
@@ -147,7 +148,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
           });
         }
       }
-      for (const context of collectDecomposeRecovery(editor.getCurrentPageShapes())) {
+      for (const context of collectDecomposeRecovery(shapes)) {
         const existing = store.decomposeContext.get(context.taskId);
         if (existing?.placeholderShapeId !== context.placeholderShapeId) {
           store.setDecomposeContext(context.taskId, context);

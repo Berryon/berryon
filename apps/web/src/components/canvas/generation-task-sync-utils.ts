@@ -29,6 +29,7 @@ export interface GenerationTaskResolutionToast {
 
 const GENERATION_TASK_POLL_INTERVAL_MS = 2_000;
 const GENERATION_TASK_MAX_RETRY_DELAY_MS = 30_000;
+const generationTaskIdSchema = z.guid();
 
 export function getGenerationTaskPollDelayMs(
   consecutiveFailures: number,
@@ -103,7 +104,10 @@ export function collectPendingGenerationBindings(
     }
 
     const binding = readGenerationBinding(shape.meta);
-    if (binding?.status !== "pending" || !z.guid().safeParse(binding.taskId).success) {
+    if (
+      binding?.status !== "pending" ||
+      !generationTaskIdSchema.safeParse(binding.taskId).success
+    ) {
       return [];
     }
 
