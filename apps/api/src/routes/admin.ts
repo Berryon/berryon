@@ -98,6 +98,7 @@ export async function getAllFeedback(
   records: {
     id: string;
     userId: string;
+    user: { name: string; email: string };
     type: string;
     message: string;
     status: string;
@@ -115,6 +116,7 @@ export async function getAllFeedback(
       .select({
         id: feedback.id,
         userId: feedback.userId,
+        user: { name: user.name, email: user.email },
         type: feedback.type,
         message: feedback.message,
         status: feedback.status,
@@ -122,6 +124,7 @@ export async function getAllFeedback(
         createdAt: feedback.createdAt,
       })
       .from(feedback)
+      .innerJoin(user, eq(feedback.userId, user.id))
       .where(where)
       .orderBy(desc(feedback.createdAt))
       .limit(limit)

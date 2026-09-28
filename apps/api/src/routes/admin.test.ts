@@ -81,8 +81,8 @@ describe("admin", () => {
 
   describe("getAllFeedback", () => {
     it("should return paginated feedback from all users", async () => {
-      const user1 = await createTestUser();
-      const user2 = await createTestUser();
+      const user1 = await createTestUser({ name: "Alice", email: "alice@test.com" });
+      const user2 = await createTestUser({ name: "Bob", email: "bob@test.com" });
 
       const db = getDb();
       await db.execute(sql`
@@ -97,6 +97,10 @@ describe("admin", () => {
 
       expect(result.records).toHaveLength(3);
       expect(result.total).toBe(3);
+      expect(result.records.find((record) => record.message === "Feature request")).toMatchObject({
+        userId: user2.id,
+        user: { name: "Bob", email: "bob@test.com" },
+      });
     });
 
     it("should filter feedback by status", async () => {

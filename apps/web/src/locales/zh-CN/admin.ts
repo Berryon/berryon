@@ -149,6 +149,7 @@ export const admin = {
     loading: "加载中...",
     empty: "没有反馈记录",
     adminNotes: "管理员：{{notes}}",
+    userId: "用户 ID：{{id}}",
     total: "共 {{count}} 条",
     fetchFailed: "获取反馈失败",
     updateFailed: "更新反馈失败",

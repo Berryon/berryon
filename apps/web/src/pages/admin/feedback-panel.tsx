@@ -111,6 +111,13 @@ export function FeedbackPanel() {
                       {formatDateTime(fb.createdAt, language)}
                     </span>
                   </div>
+                  <div className="text-xs">
+                    <span className="font-medium">{fb.user.name}</span>
+                    <span className="ml-2 text-muted-foreground">{fb.user.email}</span>
+                    <p className="break-all text-muted-foreground">
+                      {t("feedback.userId", { id: fb.userId })}
+                    </p>
+                  </div>
                   <p className="text-sm">{fb.message}</p>
                   {fb.adminNotes && (
                     <p className="text-xs text-muted-foreground">

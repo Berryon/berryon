@@ -151,6 +151,7 @@ export const admin = {
     loading: "Loading...",
     empty: "No feedback found",
     adminNotes: "Admin: {{notes}}",
+    userId: "User ID: {{id}}",
     total: "Total: {{count}}",
     fetchFailed: "Failed to fetch feedback",
     updateFailed: "Failed to update feedback",
