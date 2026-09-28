@@ -39,6 +39,16 @@ describe("marketing tool policy", () => {
         "Reference image is required",
       );
     }
+    for (const toolSlug of ["ai-dreamcore-generator", "ai-fauvism-generator"]) {
+      expect(isImageGenerationMarketingTool(toolSlug)).toBe(true);
+      expect(isReferenceImageMarketingTool(toolSlug)).toBe(true);
+      expect(validateMarketingToolReferenceImages(toolSlug, [])).toBe(
+        "Reference image is required",
+      );
+      expect(
+        validateMarketingToolReferenceImages(toolSlug, ["https://cdn.berryon.art/source.webp"]),
+      ).toBeNull();
+    }
 
     expect(validateMarketingToolReferenceImages("ai-watermark-remover", undefined)).toBe(
       "Reference image is required",

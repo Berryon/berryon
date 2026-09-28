@@ -243,4 +243,30 @@ describe("internal marketing tool prompts", () => {
       expect(buildInternalMarketingToolPrompt({ promptSlug: "unknown", toolSlug })).toBeNull();
     }
   });
+
+  it("keeps dreamcore and Fauvism photo transformations distinct and server-owned", () => {
+    for (const [toolSlug, promptSlug] of [
+      ["ai-dreamcore-generator", "photo-to-dreamcore"],
+      ["ai-fauvism-generator", "photo-to-fauvism"],
+    ] as const) {
+      expect(buildInternalMarketingToolPrompt({ toolSlug, promptSlug })).toMatchObject({
+        model: "gpt-image-2.5-flare",
+        aspectRatio: "auto",
+        promptSlug,
+      });
+      expect(buildInternalMarketingToolPrompt({ toolSlug, promptSlug: "wrong-style" })).toBeNull();
+    }
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "ai-dreamcore-generator" })?.prompt,
+    ).toContain("Reimagine the surrounding location");
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "ai-dreamcore-generator" })?.prompt,
+    ).toContain("rather than applying only blur");
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "ai-fauvism-generator" })?.prompt,
+    ).toContain("expressive non-natural vivid color planes");
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "ai-fauvism-generator" })?.prompt,
+    ).toContain("not a photographic color filter");
+  });
 });

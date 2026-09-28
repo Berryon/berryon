@@ -32,6 +32,8 @@ const unitTests = [
   "pricing/quote-video-seedance",
 ].map((name) => `src/lib/${name}.test.ts`);
 unitTests.push("src/routes/agent/web-search.test.ts");
+unitTests.push("src/routes/marketing-tools/internal-prompts.test.ts");
+unitTests.push("src/routes/marketing-tools/marketing-tool-policy.test.ts");
 
 export default defineConfig({
   test: {

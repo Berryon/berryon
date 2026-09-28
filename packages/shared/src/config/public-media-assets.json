@@ -4698,5 +4698,101 @@
     "contentType": "image/webp",
     "width": 900,
     "height": 900
+  },
+  "/design-tools/ascii-result.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b00fcc33493b84d8/design-tools/ascii-result.webp",
+    "sha256": "b00fcc33493b84d8414c83a4b71b90fbf0044603fc0ed3afa2aeaa152588d0f4",
+    "bytes": 112998,
+    "contentType": "image/webp",
+    "width": 1030,
+    "height": 727
+  },
+  "/design-tools/ascii-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/62a9c5175dc1a3d2/design-tools/ascii-source.webp",
+    "sha256": "62a9c5175dc1a3d266c41635e867f3e32936652c7f41ff39be9d79ee90b266dc",
+    "bytes": 6138,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/brutalist-result.webp": {
+    "url": "https://img.berryon.art/marketing/seo/c9d9d68b9862671d/design-tools/brutalist-result.webp",
+    "sha256": "c9d9d68b9862671d80b050a553cfb1ecf1b59dff4f0c4e0fd8567df4100e3f21",
+    "bytes": 126024,
+    "contentType": "image/webp",
+    "width": 960,
+    "height": 1200
+  },
+  "/design-tools/brutalist-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/d02b48a2c768b5c5/design-tools/brutalist-source.webp",
+    "sha256": "d02b48a2c768b5c553355e39e809604c439d5e0c0695873a9e3010e7a9fef8ed",
+    "bytes": 158028,
+    "contentType": "image/webp",
+    "width": 960,
+    "height": 1200
+  },
+  "/design-tools/dither-result.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5f83d61b1a7fe525/design-tools/dither-result.webp",
+    "sha256": "5f83d61b1a7fe52583ce9b6eb82f8ab96fb3700d4e0af7b980ec054a39acb654",
+    "bytes": 24802,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/dither-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/d16483da1a367062/design-tools/dither-source.webp",
+    "sha256": "d16483da1a36706252a7260e50f114bfa5677a79b78938e5a097fec5c87f1936",
+    "bytes": 8150,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/dreamcore-result.webp": {
+    "url": "https://img.berryon.art/marketing/seo/54e38441734cd643/design-tools/dreamcore-result.webp",
+    "sha256": "54e38441734cd64347793b6bf29b33b1fc09bbd05704388d171d646cef91a3f6",
+    "bytes": 98730,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 672
+  },
+  "/design-tools/dreamcore-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/bee1081e667faf4a/design-tools/dreamcore-source.webp",
+    "sha256": "bee1081e667faf4a14ce556366392ca3ce5385d899f7a19ba79acd76ae25de37",
+    "bytes": 173858,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/fauvism-result.webp": {
+    "url": "https://img.berryon.art/marketing/seo/3ca5b6f821e8c786/design-tools/fauvism-result.webp",
+    "sha256": "3ca5b6f821e8c786c3a9843454015ada5ba3e6d86eadd2069c9cbd85c39069ab",
+    "bytes": 169284,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 672
+  },
+  "/design-tools/fauvism-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/84a9ec2df527e4a0/design-tools/fauvism-source.webp",
+    "sha256": "84a9ec2df527e4a06e6ba306897ddb138406e5278e3f50b8f756052797e9376a",
+    "bytes": 157812,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/swiss-result.webp": {
+    "url": "https://img.berryon.art/marketing/seo/56467c6623ee4b3c/design-tools/swiss-result.webp",
+    "sha256": "56467c6623ee4b3c71b4b5f1dbe26a4ba348ce7995c26e444b9178b348475684",
+    "bytes": 35596,
+    "contentType": "image/webp",
+    "width": 960,
+    "height": 1200
+  },
+  "/design-tools/swiss-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/3fd5ceaec41daced/design-tools/swiss-source.webp",
+    "sha256": "3fd5ceaec41dacedd41e5edffe156e0393b1b8f3d875387dd9e0888858748094",
+    "bytes": 47042,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1200
   }
 }

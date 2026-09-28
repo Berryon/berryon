@@ -12,6 +12,8 @@ const SILKSCREEN_PROMPT_SLUG = "photo-to-silkscreen";
 const ANIME_PROMPT_SLUG = "photo-to-anime-redraw";
 const WESTERN_COMIC_PROMPT_SLUG = "photo-to-western-comic";
 const CLAYMATION_PROMPT_SLUG = "photo-to-claymation";
+const DREAMCORE_PROMPT_SLUG = "photo-to-dreamcore";
+const FAUVISM_PROMPT_SLUG = "photo-to-fauvism";
 
 const automaticWatermarkCleanupPrompt =
   "Use the uploaded image as the only source. First identify removable watermark overlays that the user owns or has permission to edit, including repeated diagonal internal anti-leak text, operator email or timestamp overlays, AI-generated corner labels, platform-generated AI badges, preview-only proof marks, client-proof stamps, draft labels, or other temporary review overlays. Remove only those removable overlays. Reconstruct the covered pixels naturally so the result matches the original scene, background, UI, chart, texture, lighting, product geometry, shadows, faces, and surrounding color. Preserve the original crop, composition, aspect ratio, subject identity, product packaging, legitimate brand marks, copyright notices, creator signatures, stock-photo marks, owned product labels, and all intentional text. If an area is ambiguous, preserve it rather than deleting it. Do not invent new content, new labels, or redesigned details.";
@@ -54,6 +56,12 @@ const westernComicPrompt =
 
 const claymationPrompt =
   "Transform the uploaded photo into an unmistakably handmade stop-motion clay puppet or miniature scene, not a realistic photograph with clay texture. Preserve the subject, recognizable identity or species, pose, camera angle, composition, and environment, but simplify everything into chunky hand-sculpted forms. Use clearly modeled clay planes, thick individually shaped hair, fur, petals, leaves, and fabric where relevant, rounded joint construction, visible fingerprints, thumb dents, tool marks, seams, slightly irregular edges, a small tabletop set, practical stop-motion lighting, and shallow depth of field. Use matte plasticine only. Keep people mature and subjects recognizable. Do not use photoreal skin, fur, petals, or fabric, glossy plastic, generic 3D CGI, anime, chibi, or an imitation of a named character or studio. Do not add text, logos, watermarks, borders, or extra objects.";
+
+const dreamcorePrompt =
+  "Use the uploaded photo as the source for one finished dreamcore image. Preserve the main subject's recognizable identity or species, pose, silhouette, defining clothing or markings, camera angle, and overall composition. Reimagine the surrounding location as a coherent dreamlike place with impossible yet believable spatial details. Use soft luminous haze, restrained pearlescent highlights and subtle prismatic sparkles; add translucent butterfly accents only where they fit the subject and scene. Keep the subject legible and the scene visually specific. Rebuild depth, lighting, and environment rather than applying only blur, a pastel color overlay, or a generic glow filter to the original photograph. Avoid excessive glitter, fantasy clutter, changed facial identity, extra people or limbs, text, logos, watermarks, borders, and before-and-after layouts. Output one standalone image.";
+
+const fauvismPrompt =
+  "Use the uploaded photo as the source for one finished Fauvist-style painting. Preserve the main subject's recognizable identity or species, pose, important shapes, camera angle, and overall composition. Repaint every part of the scene with expressive non-natural vivid color planes, loose bold brushstrokes, energetic contours, and visible painterly edges. Let warm and cool colors define form and space without requiring realistic local color. Keep the subject and spatial relationships readable while simplifying minor detail. This must be an actual painted reinterpretation, not a photographic color filter, neon overlay, smooth vector poster, or generic oil-paint texture. Do not imitate or name any artist. Avoid text, logos, watermarks, borders, and before-and-after layouts. Output one standalone image.";
 
 const internalToolPrompts = {
   "photo-to-crayon": {
@@ -160,6 +168,18 @@ const internalToolPrompts = {
     model: "gpt-image-2.5-flare",
     prompt: claymationPrompt,
     promptSlug: CLAYMATION_PROMPT_SLUG,
+  },
+  "ai-dreamcore-generator": {
+    aspectRatio: "auto",
+    model: "gpt-image-2.5-flare",
+    prompt: dreamcorePrompt,
+    promptSlug: DREAMCORE_PROMPT_SLUG,
+  },
+  "ai-fauvism-generator": {
+    aspectRatio: "auto",
+    model: "gpt-image-2.5-flare",
+    prompt: fauvismPrompt,
+    promptSlug: FAUVISM_PROMPT_SLUG,
   },
 } as const;
 

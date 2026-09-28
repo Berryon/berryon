@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../lib/i18n";
+import { getDesignStyleExamples } from "./design-style-tools";
 import { getPhotoArtExamples } from "./photo-art-tools";
 import { cyanotypeExampleSection } from "./tool-page-cyanotype-examples";
 import { etchingExampleSection } from "./tool-page-etching-examples";
@@ -699,6 +700,8 @@ export function getToolPageExampleSection(
 ): ToolPageExampleSection | null {
   const photoArtExamples = getPhotoArtExamples(slug, locale);
   if (photoArtExamples) return photoArtExamples;
+  const designStyleExamples = getDesignStyleExamples(slug, locale);
+  if (designStyleExamples) return designStyleExamples;
   const section = sections[slug];
   if (!section) return null;
 

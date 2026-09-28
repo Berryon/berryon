@@ -1,13 +1,14 @@
 import type { MarketingLocale } from "../lib/i18n";
+import { designStyleCollection } from "./design-style-collection";
 
 export const styleCollectionCopy = {
   en: {
-    title: "Your photos. A different world.",
+    title: "Your photos. Your next design.",
     description: "Find a look you love. Upload a photo and make it yours, right in your browser.",
-    seoTitle: "AI Photo Styles — Anime, Clay, Collage & More | Berryon",
+    seoTitle: "Photo & Design Styles — ASCII, Posters & AI Art | Berryon",
     eyebrow: "THE STYLE COLLECTION",
     before: "Original",
-    after: "AI result",
+    after: "Result",
     action: "Try with your photo",
     back: "All photo styles",
     photo: "Photo",
@@ -15,12 +16,12 @@ export const styleCollectionCopy = {
     note: "Choose a style → Upload a photo → Generate",
   },
   "zh-CN": {
-    title: "给你的照片，换个画风。",
+    title: "给你的照片，一个新作品。",
     description: "找到喜欢的风格，上传一张照片就能生成。手机浏览器里就能玩。",
-    seoTitle: "照片风格集合 — 动漫、黏土、拼贴、复古海报 | Berryon",
+    seoTitle: "风格与设计工具 — 字符画、像素、海报与 AI 艺术 | Berryon",
     eyebrow: "风格集合",
     before: "原图",
-    after: "AI 效果",
+    after: "效果",
     action: "上传照片试试",
     back: "全部照片风格",
     photo: "摄影",
@@ -30,10 +31,10 @@ export const styleCollectionCopy = {
   ja: {
     title: "いつもの写真を、新しい世界に。",
     description: "好きな表現を選び、写真を1枚アップロード。スマホのブラウザで楽しめます。",
-    seoTitle: "AI写真スタイル集 — アニメ・クレイ・コラージュ | Berryon",
-    eyebrow: "写真スタイル集",
+    seoTitle: "写真とデザイン — ASCII・ポスター・AIアート | Berryon",
+    eyebrow: "スタイルとデザイン",
     before: "元の写真",
-    after: "AI変換後",
+    after: "変換後",
     action: "自分の写真で試す",
     back: "すべての写真スタイル",
     photo: "撮影",
@@ -44,10 +45,10 @@ export const styleCollectionCopy = {
     title: "내 사진, 새로운 분위기.",
     description:
       "마음에 드는 스타일을 고르고 사진을 올려보세요. 모바일 브라우저에서 바로 만들 수 있어요.",
-    seoTitle: "AI 사진 스타일 모음 — 애니, 클레이, 콜라주 | Berryon",
-    eyebrow: "사진 스타일 모음",
+    seoTitle: "사진과 디자인 — ASCII, 포스터, AI 아트 | Berryon",
+    eyebrow: "스타일과 디자인",
     before: "원본",
-    after: "AI 결과",
+    after: "결과",
     action: "내 사진으로 만들기",
     back: "모든 사진 스타일",
     photo: "사진",
@@ -59,6 +60,7 @@ export const styleCollectionCopy = {
 // Each cover is a distinct photograph and its generated transformation.
 // Photography credits, license and generation provenance: docs/marketing/style-collection-assets.md.
 export const styleCollection = [
+  ...designStyleCollection,
   {
     id: "crayon",
     route: "/photo-to-crayon",

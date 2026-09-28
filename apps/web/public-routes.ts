@@ -1,4 +1,5 @@
 import { browserImageToolPages } from "./marketing/data/browser-image-tools";
+import { designStyleCollection } from "./marketing/data/design-style-collection";
 import { newModelPageSlugs } from "./marketing/data/model-routes";
 
 export const LOCALIZED_PUBLIC_LOCALES = ["zh-CN", "ja", "ko"] as const;
@@ -9,6 +10,12 @@ export const publicPreviewPaths = [
 ];
 
 export const publicRouteEntries = [
+  ...designStyleCollection.map((style) => ({
+    id: style.route.slice(1),
+    path: style.route.slice(1),
+    module:
+      style.kind === "local" ? "pages/public/design-tool.tsx" : "pages/public/design-style.tsx",
+  })),
   {
     id: "seedance-2-5",
     path: "seedance-2-5",
@@ -217,7 +224,10 @@ export const publicPrerenderPaths = [
   "/zh-CN/guides/canvas",
   ...LOCALIZED_PUBLIC_LOCALES.flatMap((locale) =>
     publicRouteEntries
-      .filter((entry) => !("locales" in entry) || entry.locales.some((value) => value === locale))
+      .filter(
+        (entry) =>
+          !("locales" in entry) || (entry.locales?.some((value) => value === locale) ?? true),
+      )
       .map(({ path }) => (path ? `/${locale}/${path}` : `/${locale}`)),
   ),
 ];

@@ -9,7 +9,10 @@ import type { ReactNode, RefObject } from "react";
 import type { MarketingPrompt, MarketingToolPage } from "../../data";
 import { isFixedStyleMarketingTool } from "../../data/internal-tool-prompts";
 import type { MarketingLocale } from "../../lib/i18n";
-import type { MarketingToolTaskSummary } from "../../lib/marketing-tools-api";
+import {
+  estimateMarketingToolCredits,
+  type MarketingToolTaskSummary,
+} from "../../lib/marketing-tools-api";
 import { MarketingToolPromptPanel } from "./MarketingToolPromptPanel";
 import { MarketingToolPromptPreview } from "./MarketingToolPromptPreview";
 import { MarketingToolReferenceUpload } from "./MarketingToolReferenceUpload";
@@ -118,6 +121,7 @@ export function MarketingToolComposer({
   const isClumsyScribble = page.slug === "clumsy-scribble-generator";
   const isFixedStyleTool = isFixedStyleMarketingTool(page.slug);
   const isUploadOnlyTool = isFixedStyleTool || isCharacterSheet;
+  const estimatedCredits = estimateMarketingToolCredits(selectedPrompt);
   const showAutomaticWatermarkSummary = !isClumsyScribble && isAutomaticWatermarkTool;
   const showPromptPreview = !isClumsyScribble && !isAutomaticWatermarkTool && !isThumbnail;
   let generateLabel: string = copy.signInToGenerate;
@@ -377,11 +381,20 @@ export function MarketingToolComposer({
           <div
             className={
               isUploadOnlyTool
-                ? "mt-4 flex justify-center border-border/75 border-t pt-4"
+                ? "mt-4 flex flex-col items-center gap-3 border-border/75 border-t pt-4"
                 : "mt-4 flex flex-col gap-4 border-border/75 border-t pt-4 lg:flex-row lg:items-center lg:justify-between"
             }
           >
             {thumbnailCost}
+            {isUploadOnlyTool && estimatedCredits !== null ? (
+              <p
+                className="text-sm text-muted-foreground"
+                data-testid="marketing-tool-credit-estimate"
+              >
+                {copy.runSettings.creditsEstimate}: {estimatedCredits}{" "}
+                {copy.runSettings.creditsSuffix}
+              </p>
+            ) : null}
             {isUploadOnlyTool || isThumbnail ? null : (
               <MarketingToolRunSettings
                 copy={copy.runSettings}

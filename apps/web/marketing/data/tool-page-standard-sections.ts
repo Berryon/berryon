@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../lib/i18n";
+import { getDesignStyleSections } from "./design-style-tools";
 import { getPhotoArtSections } from "./photo-art-tools";
 import { localizedCyanotypeSections } from "./tool-page-cyanotype-sections";
 import { localizedEtchingSections } from "./tool-page-etching-sections";
@@ -679,6 +680,8 @@ export function getToolPageStandardSections(
   }
   const photoArtSections = getPhotoArtSections(slug, locale);
   if (photoArtSections) return photoArtSections;
+  const designStyleSections = getDesignStyleSections(slug, locale);
+  if (designStyleSections) return designStyleSections;
   if (slug === "ai-vintage-poster-maker") return localizedVintagePosterSections[locale];
   if (slug === "ai-risograph-generator") return localizedRisographSections[locale];
   if (slug === "ai-cyanotype-generator") return localizedCyanotypeSections[locale];

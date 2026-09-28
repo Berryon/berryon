@@ -1,3 +1,4 @@
+import { designStyleSlugs } from "./design-style-tools";
 import { photoArtSlugs } from "./photo-art-tools";
 import { type MarketingPrompt, promptSchema } from "./schemas";
 
@@ -22,6 +23,30 @@ const rawInternalToolPrompts = {
         } satisfies MarketingPrompt,
       ],
     ]),
+  ),
+  ...Object.fromEntries(
+    designStyleSlugs.map((slug) => {
+      const name = slug === "ai-dreamcore-generator" ? "dreamcore" : "fauvism";
+      return [
+        slug,
+        [
+          {
+            slug: `photo-to-${name}`,
+            title: name,
+            description: `Transform one photo into ${name} style.`,
+            mediaType: "image",
+            category: ["ad-creative"],
+            recommendedModel: "gpt-image-2.5-flare",
+            compatibleModels: ["gpt-image-2.5-flare"],
+            thumbnail: `/design-tools/${name}-result.webp`,
+            prompt: "",
+            suggestedParams: { aspectRatio: "auto", outputs: 1 },
+            aspectRatio: "4 / 5",
+            featured: false,
+          } satisfies MarketingPrompt,
+        ],
+      ];
+    }),
   ),
   "ai-watermark-remover": [
     {
@@ -239,6 +264,7 @@ const rawInternalToolPrompts = {
 
 const fixedStyleToolSlugs = new Set([
   ...photoArtSlugs,
+  ...designStyleSlugs,
   "ai-vintage-poster-maker",
   "ai-risograph-generator",
   "ai-cyanotype-generator",

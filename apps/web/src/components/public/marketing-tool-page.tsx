@@ -10,6 +10,10 @@ import {
   getToolPageBySlug,
   type MarketingToolPage as ToolPageData,
 } from "../../../marketing/data";
+import {
+  getDesignStyleExamples,
+  getDesignStyleTryExampleLabel,
+} from "../../../marketing/data/design-style-tools";
 import { getInternalToolPrompts } from "../../../marketing/data/internal-tool-prompts";
 import { componentCopy } from "../../../marketing/data/locales/components";
 import { getLogoStylePrompts } from "../../../marketing/data/logo-styles";
@@ -20,6 +24,7 @@ import {
   getToolPageGallerySection,
 } from "../../../marketing/data/tool-page-examples";
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
+import { marketingAssetUrl } from "../../../marketing/lib/marketing-assets";
 import { createToolPageJsonLd } from "../../../marketing/lib/tool-page-json-ld";
 import { ImageComparisonSlider } from "./image-comparison-slider";
 import { LogoGeneratorExamples, LogoGeneratorHero } from "./logo-generator-showcase";
@@ -33,6 +38,7 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
   const page = getToolPageBySlug(toolSlug, locale);
   if (!page) throw new Error(`Unknown marketing tool: ${toolSlug}`);
   const internalPrompts = getInternalToolPrompts(page.slug);
+  const designExample = getDesignStyleExamples(page.slug, locale)?.examples[0];
   let prompts = getPromptsBySlugs(page.promptPresetIds);
   if (page.slug === "ai-logo-generator") prompts = getLogoStylePrompts(locale);
   else if (internalPrompts.length) prompts = internalPrompts;
@@ -76,6 +82,17 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
           page={page}
           prompts={prompts}
           showHeader={!hasSeparateHero}
+          referenceExamples={
+            designExample
+              ? [
+                  {
+                    src: marketingAssetUrl(designExample.beforeSrc),
+                    label: getDesignStyleTryExampleLabel(locale),
+                    promptSlug: page.promptPresetIds[0],
+                  },
+                ]
+              : undefined
+          }
         />
         {page.slug === "ai-logo-generator" ? (
           <LogoGeneratorExamples locale={locale} />

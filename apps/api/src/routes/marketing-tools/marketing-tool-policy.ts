@@ -25,6 +25,8 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "photo-to-anime",
   "photo-to-comic",
   "ai-claymation-filter",
+  "ai-dreamcore-generator",
+  "ai-fauvism-generator",
   "seamless-texture-generator",
 ]);
 
@@ -50,6 +52,8 @@ const REFERENCE_IMAGE_TOOL_SLUGS = new Set([
   "photo-to-anime",
   "photo-to-comic",
   "ai-claymation-filter",
+  "ai-dreamcore-generator",
+  "ai-fauvism-generator",
 ]);
 
 export function isImageGenerationMarketingTool(toolSlug: string) {
