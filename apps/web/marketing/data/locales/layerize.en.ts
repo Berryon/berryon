@@ -170,18 +170,26 @@ export const enImageLayerSeparatorCopy = {
 } as const;
 
 export const enSeedreamLayerizeCopy = {
-  seoTitle: "Seedream 5.0 Pro Layerize: API Tests & Output | Berryon",
+  seoTitle: "Seedream 5.0 Pro Layerize: Editable Layers | Berryon",
   seoDescription:
-    "Explore Seedream 5.0 Pro Layerize API output, automatic layer counts, transparent elements, reconstructed backgrounds, real tests, and practical limits.",
+    "Seedream 5.0 Pro Layerize splits a flat image into a reconstructed background and transparent editable layers. See published tests and open the Image Layer Separator.",
   eyebrow: "NEW · AI IMAGE LAYERING",
   h1Lead: "Seedream 5.0 Pro Layerize.",
   h1Accent: "One image. Editable layers.",
   ledeBefore:
-    "Seedream 5.0 Pro Layerize is an AI image layer separator that turns a flat image into a reconstructed background and independent transparent elements. We tested it on real product photos, posters, scenes, and information design. For the tool-first workflow, open the",
+    "Seedream 5.0 Pro Layerize turns one flat image into a reconstructed background and transparent layers you can edit. For the tool-first workflow, open the",
   ledeLinkLabel: "AI Image Layer Separator",
   ledeAfter: ".",
   primaryCta: "Open layer separator · first split free",
   secondaryCta: "See all real tests ↓",
+  heroSourceLabel: "FLAT SOURCE",
+  heroLayersLabel: "EDITABLE LAYERS",
+  heroBackgroundLabel: "Reconstructed background",
+  proofHandoffEyebrow: "TOOL-FIRST WORKFLOW",
+  proofHandoffTitle: "Open Image Layer Separator and try Seedream Layerize.",
+  proofHandoffBody:
+    "The stills above are published tests. Upload your own flat image in Image Layer Separator with Seedream 5.0 Pro Layerize selected.",
+  proofHandoffCta: "Open Image Layer Separator →",
   factDetails: [
     ["2–17", "layers per API call", "Documented by the fal endpoint"],
     ["tested", "layers in our live tests", "Across successful inputs"],
@@ -216,12 +224,12 @@ export const enSeedreamLayerizeCopy = {
       body: "Each transparent layer includes its stacking order and bounding box. Berryon uses that metadata to place editable images on the canvas; PSD export is optional post-processing.",
     },
   ],
-  testsEyebrow: "REAL API OUTPUTS",
+  testsEyebrow: "PUBLISHED TESTS",
   testsCountLabel: "iconic images",
   testsLayersLabel: "useful layers",
-  testsBodyBefore: "Every example below came from the production fal route",
+  testsBodyBefore: "These published tests ran on",
   testsBodyAfter:
-    "with safety checks enabled. Each foreground element is shown on transparency, with the reconstructed background kept separate below. Published test date: August 14, 2026.",
+    "and turned each flat image into a reconstructed background plus transparent, editable layers. Foreground pieces sit on transparency. Published August 14, 2026.",
   limitsEyebrow: "HONEST LIMITS",
   limitsTitle: "Powerful for editing. Not forensic extraction.",
   limitsBody:
@@ -302,6 +310,6 @@ export const enSeedreamLayerizeCopy = {
   closeEyebrow: "FIRST SUCCESSFUL SPLIT IS FREE",
   closeTitle: "Bring your flat image back into an editable workflow.",
   closeBody:
-    "Open Image Layer Separator and upload your image. Download each transparent layer separately or save the complete result as a ZIP archive.",
+    "Open Image Layer Separator with Seedream 5.0 Pro Layerize selected. Upload a flat image, then download each transparent layer or the full ZIP.",
   closeCta: "Open Image Layer Separator →",
 } as const;

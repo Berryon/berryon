@@ -157,19 +157,27 @@ export const jaImageLayerSeparatorCopy = {
 } as const;
 
 export const jaSeedreamLayerizeCopy = {
-  seoTitle: "Seedream 5.0 Pro Layerize: API テストと出力 | Berryon",
+  seoTitle: "Seedream 5.0 Pro Layerize：編集できるレイヤー | Berryon",
   seoDescription:
-    "Seedream 5.0 Pro Layerize の API 出力、自動レイヤー数、透明要素、再構築背景、実テスト、実務上の制限を確認できます。",
+    "Seedream 5.0 Pro Layerize は平面画像を再構築背景と透明で編集できるレイヤーに分けます。公開テストを見て、画像レイヤー分離を開いてください。",
   eyebrow: "NEW · AI レイヤー分離",
   h1Lead: "Seedream 5.0 Pro Layerize.",
   h1Accent: "1 枚の画像。編集可能なレイヤー。",
   ledeBefore:
-    "Seedream 5.0 Pro Layerize は、平面画像を再構築背景と独立した透明要素に変える AI レイヤー分離です。商品写真、ポスター、シーン、情報デザインでテストしました。ツール優先の流れは",
+    "Seedream 5.0 Pro Layerize は、1 枚の平面画像を再構築背景と編集できる透明レイヤーに分けます。ツール優先の流れは",
   ledeLinkLabel: "AI レイヤー分離",
   ledeAfter:
     "を開いてください。即夢（Jimeng）は ByteDance の消費者向けアプリです。ここで動いているのは Seedream Layerize です。",
   primaryCta: "画像レイヤー分離を開く · 初回成功は無料",
   secondaryCta: "すべての実テストを見る ↓",
+  heroSourceLabel: "元の平面画像",
+  heroLayersLabel: "編集できるレイヤー",
+  heroBackgroundLabel: "再構築背景",
+  proofHandoffEyebrow: "ツール優先",
+  proofHandoffTitle: "画像レイヤー分離を開き、Seedream Layerize を試す。",
+  proofHandoffBody:
+    "上の静止画は公開テストです。画像レイヤー分離で自分の平面画像をアップロードし、Seedream 5.0 Pro Layerize を選んでください。",
+  proofHandoffCta: "画像レイヤー分離を開く →",
   factDetails: [
     ["2–17", "API 1 回あたりのレイヤー", "fal エンドポイントの文書"],
     ["tested", "ライブテストのレイヤー", "成功した入力から"],
@@ -204,12 +212,12 @@ export const jaSeedreamLayerizeCopy = {
       body: "各透明レイヤーには重ね順とバウンディングボックスがあります。Berryon はそのメタデータでキャンバスに編集可能な画像を置きます。PSD 書き出しは後処理です。",
     },
   ],
-  testsEyebrow: "実際の API 出力",
+  testsEyebrow: "公開テスト",
   testsCountLabel: "枚の象徴的な画像",
   testsLayersLabel: "層の有用なレイヤー",
-  testsBodyBefore: "以下の例はすべて本番 fal ルート",
+  testsBodyBefore: "以下の公開テストは",
   testsBodyAfter:
-    "で、安全チェックを有効にして取得しました。前景は透明の上に、再構築背景は下に分けて示します。テスト日: 2026 年 8 月 14 日。",
+    "で実行し、平面画像を再構築背景と透明で編集できるレイヤーに分けました。前景は透明の上に示します。テスト日: 2026 年 8 月 14 日。",
   limitsEyebrow: "正直な制限",
   limitsTitle: "編集には強い。鑑定抽出ではない。",
   limitsBody:
@@ -287,6 +295,6 @@ export const jaSeedreamLayerizeCopy = {
   closeEyebrow: "対象アカウントの初回成功分割は無料",
   closeTitle: "平面画像を、編集できるワークフローに戻す。",
   closeBody:
-    "画像レイヤー分離ツールを開き、画像をアップロードします。透明レイヤーを個別にダウンロードするか、結果一式を ZIP で保存します。",
+    "画像レイヤー分離で Seedream 5.0 Pro Layerize を選んで開きます。平面画像をアップロードし、透明レイヤーを個別に受け取るか、一式を ZIP で保存します。",
   closeCta: "画像レイヤー分離を開く →",
 } as const;

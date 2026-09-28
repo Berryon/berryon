@@ -158,19 +158,27 @@ export const koImageLayerSeparatorCopy = {
 } as const;
 
 export const koSeedreamLayerizeCopy = {
-  seoTitle: "Seedream 5.0 Pro Layerize: API 테스트와 출력 | Berryon",
+  seoTitle: "Seedream 5.0 Pro Layerize: 편집 가능한 레이어 | Berryon",
   seoDescription:
-    "Seedream 5.0 Pro Layerize API 출력, 자동 레이어 수, 투명 요소, 재구성 배경, 실제 테스트와 실무 제한을 확인하세요.",
+    "Seedream 5.0 Pro Layerize는 평면 이미지를 재구성 배경과 투명한 편집 레이어로 나눕니다. 공개 테스트를 보고 이미지 레이어 분리를 여세요.",
   eyebrow: "NEW · AI 레이어 분리",
   h1Lead: "Seedream 5.0 Pro Layerize.",
   h1Accent: "이미지 한 장. 편집 가능한 레이어.",
   ledeBefore:
-    "Seedream 5.0 Pro Layerize는 평면 이미지를 재구성 배경과 독립 투명 요소로 바꾸는 AI 레이어 분리입니다. 실제 제품 사진, 포스터, 장면, 정보 디자인으로 테스트했습니다. 도구 우선 흐름은",
+    "Seedream 5.0 Pro Layerize는 평면 이미지 한 장을 재구성 배경과 편집 가능한 투명 레이어로 나눕니다. 도구 우선 흐름은",
   ledeLinkLabel: "AI 레이어 분리",
   ledeAfter:
     "를 여세요. 즉몽(Jimeng)은 ByteDance 소비자용 앱입니다. 여기서 실행하는 것은 Seedream Layerize입니다.",
   primaryCta: "이미지 레이어 분리 열기 · 첫 성공 분리는 무료",
   secondaryCta: "모든 실제 테스트 보기 ↓",
+  heroSourceLabel: "원본 평면 이미지",
+  heroLayersLabel: "편집 가능한 레이어",
+  heroBackgroundLabel: "재구성 배경",
+  proofHandoffEyebrow: "도구 우선",
+  proofHandoffTitle: "이미지 레이어 분리를 열고 Seedream Layerize를 사용해 보세요.",
+  proofHandoffBody:
+    "위 스틸은 공개된 테스트입니다. 이미지 레이어 분리에서 자신의 평면 이미지를 올리고 Seedream 5.0 Pro Layerize를 선택하세요.",
+  proofHandoffCta: "이미지 레이어 분리 열기 →",
   factDetails: [
     ["2–17", "API 호출당 레이어", "fal 엔드포인트 문서"],
     ["tested", "라이브 테스트 레이어", "성공한 입력 기준"],
@@ -205,12 +213,12 @@ export const koSeedreamLayerizeCopy = {
       body: "각 투명 레이어에는 겹침 순서와 바운딩 박스가 있습니다. Berryon은 그 메타데이터로 캔버스에 편집 가능한 이미지를 놓습니다. PSD보내기는 후처리입니다.",
     },
   ],
-  testsEyebrow: "실제 API 출력",
+  testsEyebrow: "공개 테스트",
   testsCountLabel: "장의 상징 이미지",
   testsLayersLabel: "층의 쓸모 있는 레이어",
-  testsBodyBefore: "아래 예시는 모두 프로덕션 fal 경로",
+  testsBodyBefore: "아래 공개 테스트는",
   testsBodyAfter:
-    "에서 안전 검사를 켠 채 얻었습니다. 전경 요소는 투명 위에, 재구성 배경은 아래에 따로 둡니다. 테스트 날짜: 2026년 8월 14일.",
+    "에서 실행했고, 평면 이미지를 재구성 배경과 투명한 편집 레이어로 나눴습니다. 전경은 투명 위에 표시합니다. 테스트 날짜: 2026년 8월 14일.",
   limitsEyebrow: "솔직한 제한",
   limitsTitle: "편집에는 강합니다. 포렌식 추출이 아닙니다.",
   limitsBody:
@@ -289,6 +297,6 @@ export const koSeedreamLayerizeCopy = {
   closeEyebrow: "대상 계정의 첫 성공 분리는 무료",
   closeTitle: "평면 이미지를 편집 가능한 워크플로로 되돌리세요.",
   closeBody:
-    "이미지 레이어 분리 도구를 열고 이미지를 업로드하세요. 투명 레이어를 따로 받거나 전체 결과를 ZIP으로 저장하세요.",
+    "이미지 레이어 분리에서 Seedream 5.0 Pro Layerize를 선택한 뒤 평면 이미지를 올리세요. 투명 레이어를 따로 받거나 전체 결과를 ZIP으로 저장하세요.",
   closeCta: "이미지 레이어 분리 열기 →",
 } as const;

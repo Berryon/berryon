@@ -140,18 +140,26 @@ export const zhImageLayerSeparatorCopy = {
 } as const;
 
 export const zhSeedreamLayerizeCopy = {
-  seoTitle: "Seedream 5.0 Pro Layerize：API 测试与输出 | Berryon",
+  seoTitle: "Seedream 5.0 Pro Layerize：可编辑图层分离 | Berryon",
   seoDescription:
-    "查看 Seedream 5.0 Pro Layerize 的 API 输出、自动层数、透明图层、重建背景、真实测试和实际限制。",
+    "Seedream 5.0 Pro Layerize 把平图拆成重建背景和透明可编辑图层。查看已发布测试，并打开图层分离工具。",
   eyebrow: "新 · AI 图层分离",
   h1Lead: "Seedream 5.0 Pro Layerize。",
   h1Accent: "一张图。可编辑图层。",
   ledeBefore:
-    "Seedream 5.0 Pro Layerize 是 AI 图层分离能力：把平图变成重建背景和独立透明元素。我们在真实商品图、海报、场景和信息设计上测过。工具优先的工作流请打开",
+    "Seedream 5.0 Pro Layerize 把一张平图拆成重建背景和可编辑的透明图层。工具优先的工作流请打开",
   ledeLinkLabel: "AI 图层分离",
   ledeAfter: "。即梦是字节消费级应用；这里跑的是 Seedream Layerize。",
   primaryCta: "打开图层分离工具 · 首次成功拆层免费",
   secondaryCta: "查看全部真实测试 ↓",
+  heroSourceLabel: "原始平图",
+  heroLayersLabel: "可编辑图层",
+  heroBackgroundLabel: "重建背景",
+  proofHandoffEyebrow: "工具优先",
+  proofHandoffTitle: "打开图层分离工具，试用 Seedream Layerize。",
+  proofHandoffBody:
+    "上面是已发布的真实测试。请到图层分离工具上传你自己的平图，并选用 Seedream 5.0 Pro Layerize。",
+  proofHandoffCta: "打开图层分离工具 →",
   factDetails: [
     ["2–17", "每次 API 调用的层数", "fal 接口文档范围"],
     ["tested", "我们实测的图层", "来自成功输入"],
@@ -184,12 +192,12 @@ export const zhSeedreamLayerizeCopy = {
       body: "每个透明图层带有叠放顺序和边界框。Berryon 用这些信息把可编辑图放到画布上；导出 PSD 是后续步骤，不是模型输出。",
     },
   ],
-  testsEyebrow: "真实 API 输出",
+  testsEyebrow: "已发布测试",
   testsCountLabel: "张经典图",
   testsLayersLabel: "层有用图层",
-  testsBodyBefore: "以下每张例子都来自生产 fal 路由",
+  testsBodyBefore: "以下已发布测试跑在",
   testsBodyAfter:
-    "并打开了安全检查。前景元素叠在透明底上，重建背景单独放在下面。测试日期：2026 年 8 月 14 日。",
+    "上，把每张平图拆成重建背景和可编辑透明图层。前景叠在透明底上。测试日期：2026 年 8 月 14 日。",
   limitsEyebrow: "实话限制",
   limitsTitle: "对编辑很有用。不是取证提取。",
   limitsBody:
@@ -265,6 +273,7 @@ export const zhSeedreamLayerizeCopy = {
   ],
   closeEyebrow: "符合条件的账号首次成功拆层免费",
   closeTitle: "把平图带回可编辑的工作流。",
-  closeBody: "打开图层分离工具，上传你自己的图片。逐层下载透明 PNG，或保存完整 ZIP。",
+  closeBody:
+    "打开图层分离工具，并选用 Seedream 5.0 Pro Layerize。上传一张平图，再逐层下载透明 PNG，或保存完整 ZIP。",
   closeCta: "打开图层分离工具 →",
 } as const;

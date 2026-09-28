@@ -135,4 +135,89 @@ export function LayerizeExampleCard({
   );
 }
 
+export function LayerizeProofStrip({
+  example,
+  labels,
+}: {
+  example: LayerizeExample;
+  labels: {
+    background: string;
+    layers: string;
+    source: string;
+  };
+}) {
+  const background = example.layers[0];
+  const foreground = example.layers.slice(1, 5);
+  if (!background) return null;
+
+  return (
+    <figure
+      className="mt-8 overflow-hidden rounded-3xl border border-border bg-card md:mt-10"
+      data-testid="layerize-hero-proof"
+    >
+      <div className="grid items-center gap-4 bg-muted p-4 sm:p-5 lg:grid-cols-[13.5rem_auto_minmax(0,1fr)] lg:gap-5">
+        <div className="min-w-0">
+          <p className="mb-2 text-[12px] text-muted-foreground tracking-[0.08em]">
+            {labels.source}
+          </p>
+          <div className="aspect-square overflow-hidden rounded-2xl border border-border bg-card">
+            <CdnImage
+              alt={`${example.title} before AI layer separation`}
+              className="h-full w-full object-cover"
+              decoding="async"
+              fetchPriority="high"
+              height={example.sourceHeight}
+              loading="eager"
+              src={example.source}
+              width={example.sourceWidth}
+            />
+          </div>
+        </div>
+        <div className="mx-auto text-center text-muted-foreground">
+          <p className="font-serif text-3xl">→</p>
+          <p className="mt-1 font-serif text-xl">{example.layerCount}</p>
+        </div>
+        <div className="min-w-0">
+          <p className="mb-2 text-[12px] text-muted-foreground tracking-[0.08em]">
+            {labels.layers}
+          </p>
+          <div className="grid grid-cols-4 gap-2">
+            {foreground.map((layer, index) => (
+              <div
+                className="layerize-checker relative aspect-square overflow-hidden rounded-xl border border-border"
+                key={layer.src}
+              >
+                <span className="absolute top-1.5 left-1.5 z-10 rounded-full bg-primary px-1.5 py-0.5 font-bold text-[0.62rem] text-primary-foreground">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <CdnImage
+                  alt={`${layer.name}, isolated transparent layer`}
+                  className="h-full w-full object-contain p-2"
+                  decoding="async"
+                  height={layer.height}
+                  loading="eager"
+                  src={layer.src}
+                  width={layer.width}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="mt-2 overflow-hidden rounded-xl border border-border bg-card">
+            <CdnImage
+              alt={`Reconstructed background layer for ${example.title}`}
+              className="h-16 w-full object-cover sm:h-20"
+              decoding="async"
+              height={background.height}
+              loading="eager"
+              src={background.src}
+              width={background.width}
+            />
+          </div>
+          <p className="mt-2 text-[12px] text-muted-foreground">{labels.background}</p>
+        </div>
+      </div>
+    </figure>
+  );
+}
+
 export { layerizeManifest };

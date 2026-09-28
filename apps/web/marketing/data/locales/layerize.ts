@@ -66,6 +66,13 @@ export type SeedreamLayerizeCopy = {
   ledeAfter: string;
   primaryCta: string;
   secondaryCta: string;
+  heroSourceLabel: string;
+  heroLayersLabel: string;
+  heroBackgroundLabel: string;
+  proofHandoffEyebrow: string;
+  proofHandoffTitle: string;
+  proofHandoffBody: string;
+  proofHandoffCta: string;
   factDetails: readonly (readonly [string, string, string])[];
   exampleNotes: {
     "skincare-reflections": string;
