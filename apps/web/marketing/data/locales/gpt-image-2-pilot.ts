@@ -27,10 +27,12 @@ type GalleryItem = {
   title: string;
   body: string;
   alt: string;
+  strip: string;
 };
 
 export type GptImage2EditorialCopy = {
   heroCaption: string;
+  proofCaption: string;
   nav: readonly [string, string, string];
   evidenceEyebrow: string;
   evidenceTitle: string;
@@ -142,7 +144,8 @@ export const gptImage2PilotPromptCopy = {
 
 export const gptImage2EditorialCopy = {
   en: {
-    heroCaption: "Titanium field watch packshot and harbor-dawn still — both GPT Image 2 runs.",
+    heroCaption: "Open a still to see the full frame below.",
+    proofCaption: "Four real GPT Image 2 runs. Not a success-rate claim.",
     nav: ["Products", "Schematics", "Posters"],
     evidenceEyebrow: "GALLERY",
     evidenceTitle: "Four jobs you can judge.",
@@ -153,21 +156,25 @@ export const gptImage2EditorialCopy = {
     items: {
       packshot: {
         title: "Titanium field watch",
+        strip: "Watch packshot",
         body: "Brushed case, cream dial, wet basalt — a commercial packshot you can actually critique.",
         alt: "GPT Image 2 product still of a titanium field watch on wet dark stone",
       },
       editorial: {
         title: "Rangefinder desk editorial",
+        strip: "Desk editorial",
         body: "Camera, charcoal sketches, espresso ring — a lived-in creative desk, not a catalog set.",
         alt: "Editorial desk still life with a rangefinder camera, sketchbook, and espresso cup",
       },
       schematic: {
         title: "Exploded sneaker schematic",
+        strip: "Sneaker schematic",
         body: "Museum-board part callouts for an original runner — structure you can read, not a five-step workflow slide.",
         alt: "Exploded technical illustration of a chunky sneaker with labeled parts on archival paper",
       },
       poster: {
         title: "Harbor dawn frame",
+        strip: "Harbor poster",
         body: "Crane silhouette, fog, peach sky — a short-film still before it becomes a poster.",
         alt: "Cinematic dawn harbor with an industrial crane silhouette over foggy water",
       },
@@ -266,7 +273,8 @@ export const gptImage2EditorialCopy = {
     relatedGpt25: "See GPT Image 2.5 examples",
   },
   "zh-CN": {
-    heroCaption: "钛金属野战表商品图与港湾黎明海报，都是 GPT Image 2 的实测。",
+    heroCaption: "点开缩略图，可在下方看完整画面。",
+    proofCaption: "四张均为 GPT Image 2 实测，不代表成功率。",
     nav: ["商品", "结构图", "海报"],
     evidenceEyebrow: "画廊",
     evidenceTitle: "四张可以直接判断的图。",
@@ -275,21 +283,25 @@ export const gptImage2EditorialCopy = {
     items: {
       packshot: {
         title: "钛金属野战表",
+        strip: "腕表商品图",
         body: "拉丝表壳、奶油表盘、湿玄武岩——一张可以直接挑刺的商业静物。",
         alt: "GPT Image 2 生成的钛金属野战表商品图，置于湿润深色石面",
       },
       editorial: {
         title: "旁轴相机桌面静物",
+        strip: "桌面静物",
         body: "相机、炭笔速写、咖啡渍——像导演刚离开的桌子，不是白底目录。",
         alt: "旁轴相机、速写本与咖啡杯组成的编辑桌面静物",
       },
       schematic: {
         title: "球鞋爆炸示意图",
+        strip: "球鞋爆炸图",
         body: "博物馆图录式的零件标注——可读的结构，而不是五步流程 PPT。",
         alt: "原创新颖球鞋的爆炸结构图，带零件标注，铺在米白档案纸上",
       },
       poster: {
         title: "港湾黎明静帧",
+        strip: "港湾海报",
         body: "吊车剪影、雾、桃色天空——先是短片静帧，再谈要不要做成海报。",
         alt: "工业港湾黎明：橙色吊车剪影与雾面水面",
       },
@@ -386,7 +398,8 @@ export const gptImage2EditorialCopy = {
     relatedGpt25: "查看 GPT Image 2.5 示例",
   },
   ja: {
-    heroCaption: "チタンウォッチの商品写真と港の夜明け——どちらも GPT Image 2 の実生成。",
+    heroCaption: "サムネイルを開くと、下の全体フレームに移動します。",
+    proofCaption: "4枚とも GPT Image 2 の実生成です。成功率の主張ではありません。",
     nav: ["商品", "分解図", "ポスター"],
     evidenceEyebrow: "ギャラリー",
     evidenceTitle: "判断できる4つの仕事。",
@@ -397,21 +410,25 @@ export const gptImage2EditorialCopy = {
     items: {
       packshot: {
         title: "チタン製フィールドウォッチ",
+        strip: "時計の商品写真",
         body: "ブラシ仕上げのケース、クリーム文字盤、濡れた玄武岩。批評できる商品写真。",
         alt: "濡れた暗い石の上のチタン製フィールドウォッチの GPT Image 2 商品写真",
       },
       editorial: {
         title: "レンジファインダーの机",
+        strip: "机の静物",
         body: "カメラ、木炭素描、コーヒーステイン。カタログではなく現場の机。",
         alt: "レンジファインダーとスケッチブック、エスプレッソのある机の静物",
       },
       schematic: {
         title: "スニーカー分解図",
+        strip: "スニーカー分解図",
         body: "ミュージアムボードの部品注記。5段階フロー図ではない。",
         alt: "ラベル付き部品が浮かぶチャンキースニーカーの分解テクニカルイラスト",
       },
       poster: {
         title: "港の夜明け",
+        strip: "港のポスター",
         body: "クレーンのシルエット、霧、桃色の空。短編の1コマ。",
         alt: "霧の水面にクレーンが浮かぶ港の夜明けのシネマティックなフレーム",
       },

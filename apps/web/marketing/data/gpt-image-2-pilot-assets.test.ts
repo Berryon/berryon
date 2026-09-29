@@ -52,5 +52,44 @@ test("GPT Image 2 page copy and related prompts stay serum-free", () => {
       false,
       `${locale} editorial leaked process-card or dropper copy`,
     );
+    assert.ok(gptImage2EditorialCopy[locale].proofCaption.length > 0);
+    for (const id of ["packshot", "editorial", "schematic", "poster"] as const) {
+      assert.ok(gptImage2EditorialCopy[locale].items[id].strip.length > 0);
+    }
   }
+});
+
+test("GPT Image 2 SERP copy leads with the model and an on-page tryout", () => {
+  const en = getModelPageBySlug("gpt-image-2", "en");
+  assert.ok(en);
+  assert.equal(en.seo.title, "GPT Image 2: Real Stills, Posters & Try It | Berryon");
+  assert.match(en.seo.title, /^GPT Image 2: .+ \| Berryon$/);
+  assert.match(en.seo.description, /product stills/i);
+  assert.match(en.seo.description, /posters/i);
+  assert.match(en.seo.description, /exploded views/i);
+  assert.match(en.seo.description, /try one image/i);
+  assert.match(en.seo.description, /proof every word/i);
+  assert.equal(/generator|api lab|playground/i.test(en.seo.title), false);
+
+  const zh = getModelPageBySlug("gpt-image-2", "zh-CN");
+  assert.ok(zh);
+  assert.equal(zh.seo.title, "GPT Image 2：真实静物与海报，本页可试 | Berryon");
+  assert.match(zh.seo.description, /商品静物/);
+  assert.match(zh.seo.description, /海报/);
+  assert.match(zh.seo.description, /爆炸图/);
+  assert.match(zh.seo.description, /逐字校对/);
+  assert.equal(
+    /\b(medium|generator|tryout|examples)\b/i.test(`${zh.seo.title} ${zh.seo.description}`),
+    false,
+  );
+
+  const ja = getModelPageBySlug("gpt-image-2", "ja");
+  const ko = getModelPageBySlug("gpt-image-2", "ko");
+  assert.ok(ja);
+  assert.ok(ko);
+  assert.match(ja.seo.title, /^GPT Image 2：.+ \| Berryon$/);
+  assert.match(ko.seo.title, /^GPT Image 2: .+ \| Berryon$/);
+  assert.match(ja.seo.description, /分解図/);
+  assert.match(ko.seo.description, /분해도/);
+  assert.equal(/\bmedium\b/i.test(`${ja.seo.description} ${ko.seo.description}`), false);
 });

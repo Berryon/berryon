@@ -10,9 +10,9 @@ type ModelPageCopy = Pick<MarketingModelPage, "bestFor" | "description" | "title
 
 export const koModelPageCopy: Record<string, ModelPageCopy> = {
   "gpt-image-2": {
-    title: "포스터, 제품 샷, 검수할 수 있는 편집",
+    title: "제품 스틸, 포스터, 분해도",
     description:
-      "OpenAI GPT Image 2는 텍스트와 이미지로 이미지를 생성·편집합니다. 커머스 스틸, 포스터, 분해도에 쓰고, 글자는 반드시 교정하세요.",
+      "워치 팩샷, 데스크 스틸, 스니커 분해도, 항구 포스터. 이 페이지의 GPT Image 2 실제 생성입니다. 한 장 시험하고 글자는 교정하세요.",
     bestFor: ["커머스 제품 스틸", "포스터와 소셜 프레임", "분해도와 주석 보드", "참조 이미지 편집"],
     faqs: [
       {
@@ -27,9 +27,9 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
       },
     ],
     seo: {
-      title: "GPT Image 2 생성기: 포스터, 제품 샷, 편집 | Berryon",
+      title: "GPT Image 2: 실제 스틸·포스터, 이 페이지에서 시도 | Berryon",
       description:
-        "OpenAI GPT Image 2로 이미지를 생성하고 편집하세요. 실제 제품 샷, 포스터, 분해도를 본 뒤 이 페이지에서 medium 품질 이미지 1장을 시험하세요. 글자는 교정하세요.",
+        "제품 스틸, 포스터, 분해도. 이 페이지에서 GPT Image 2 실제 예시 네 장을 보고 한 장 시험하세요. 글자는 반드시 교정하세요.",
     },
   },
   "nano-banana-2": {

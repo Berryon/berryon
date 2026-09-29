@@ -8,9 +8,9 @@ const rawModelPages = [
   {
     slug: "gpt-image-2",
     route: "/gpt-image-2",
-    title: "Posters, product shots, and edits you can review",
+    title: "Product stills, posters, and exploded views",
     description:
-      "OpenAI GPT Image 2 generates and edits images from text and image input. Use it for commercial stills, posters, and exploded views — then proof every word.",
+      "Watch packshot, desk editorial, sneaker schematic, harbor poster — four GPT Image 2 runs on this page. Try one image here, then proof every word.",
     modelId: "gpt-image-2",
     bestFor: [
       "Commercial product stills",
@@ -82,9 +82,9 @@ const rawModelPages = [
       },
     ],
     seo: {
-      title: "GPT Image 2 Generator: Posters, Product Shots & Edits | Berryon",
+      title: "GPT Image 2: Real Stills, Posters & Try It | Berryon",
       description:
-        "Generate and edit images with OpenAI GPT Image 2. See real product shots, posters, and exploded views — then try one medium-quality image here. Proof every word.",
+        "Product stills, posters, and exploded views from GPT Image 2. See four real examples on this page, try one image, and proof every word.",
       canonicalPath: "/gpt-image-2",
     },
   },
