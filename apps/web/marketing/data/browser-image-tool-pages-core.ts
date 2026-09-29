@@ -25,35 +25,11 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     examples: [
       {
         title: "Marketplace square crops",
-        body: "Turn a mixed product shoot into consistent 1:1 listing images.",
+        body: "Give product photos one 1:1 ratio while keeping the available pixels from each source.",
       },
       {
-        title: "Social campaign variants",
-        body: "Crop the same batch into 4:5 or 9:16 formats before deeper layout work.",
-      },
-      {
-        title: "Crop multiple images at once",
-        body: "Apply one aspect ratio across a full folder instead of cropping every photo separately.",
-      },
-      {
-        title: "Batch crops for scans",
-        body: "Trim a set of scanned pages or archive photos with consistent crop settings and file names.",
-      },
-      {
-        title: "Profile and avatar sets",
-        body: "Turn staff portraits or creator photos into consistent square crops, with top or center positioning to keep faces in frame.",
-      },
-      {
-        title: "Property and travel galleries",
-        body: "Give landscape and portrait source files one shared 4:5 or 16:9 ratio before publishing a gallery.",
-      },
-      {
-        title: "Presentation image cleanup",
-        body: "Prepare a folder of screenshots or reference images with one wide ratio before placing them into slides.",
-      },
-      {
-        title: "Consistent blog thumbnails",
-        body: "Bulk crop mixed source images to the same ratio, then use the image resizer when the CMS also requires exact pixel dimensions.",
+        title: "Portrait social posts",
+        body: "Crop mixed product photos to 4:5, then review each frame before downloading its PNG.",
       },
     ],
     faqs: [
@@ -69,7 +45,7 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
       {
         question: "How do I batch crop images online?",
         answer:
-          "Choose multiple images, set one aspect ratio and output format, preview the crop, then download the processed files together. Everything runs locally in your browser.",
+          "Choose multiple images, set one aspect ratio, crop position, and output format, then click Crop images. Review the outputs and download each file or use Download all to start separate browser downloads. Everything runs locally in your browser.",
       },
       {
         question: "Can every photo use the same aspect ratio?",
@@ -112,6 +88,39 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
           "The crop work happens in browser memory, so the practical limit depends on the number, dimensions, and file size of the selected images and on your device. If processing fails, use fewer files or smaller source images per batch.",
       },
     ],
+    proofs: [
+      {
+        id: "square-batch",
+        src: "/batch-image-cropper/square-batch-proof.webp",
+        width: 1536,
+        height: 1024,
+        alt: "Three original product photos of sneakers, a camera, and headphones above their center-cropped square PNG outputs",
+        title: "Three originals, one square ratio",
+        sourceLabel: "3 original photos",
+        outputLabel: "3 center-cropped PNGs · 1:1",
+        caption:
+          "The 1200 × 1800 sneakers and 1200 × 1500 camera become 1200 × 1200 PNGs; the 1200 × 778 headphones become 778 × 778. All are square, but their pixel sizes differ.",
+      },
+      {
+        id: "portrait-batch",
+        src: "/batch-image-cropper/portrait-batch-proof.webp",
+        width: 1536,
+        height: 1024,
+        alt: "Three original product photos of sneakers, a camera, and headphones above their center-cropped 4:5 portrait PNG outputs",
+        title: "The same batch at 4:5",
+        sourceLabel: "3 original photos",
+        outputLabel: "3 center-cropped PNGs · 4:5",
+        caption:
+          "The sneakers and camera export at 1200 × 1500; the headphones export at 622 × 778. Review each center crop before downloading the separate PNG files.",
+      },
+    ],
+    ui: {
+      ...webpToJpg.ui,
+      proofEyebrow: "BATCH CROP PROOF",
+      proofTitle: "Three originals, one ratio per batch",
+      proofNote:
+        "These comparison layouts pair three original photos with PNG files downloaded from this browser cropper using center positioning. The images were arranged for comparison. Cropping runs on your device without signup, upload, or credits; Download all starts separate file downloads, not a ZIP.",
+    },
     related: ["image-resizer", "image-compressor", "split-image"],
   },
   {

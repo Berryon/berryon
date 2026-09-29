@@ -4794,5 +4794,21 @@
     "contentType": "image/webp",
     "width": 800,
     "height": 1200
+  },
+  "/batch-image-cropper/portrait-batch-proof.webp": {
+    "url": "https://img.berryon.art/marketing/seo/4a6cac320c1f34ed/batch-image-cropper/portrait-batch-proof.webp",
+    "sha256": "4a6cac320c1f34edf24ac0dcaa66635402345c7eff6ddb354d4d75b560e54494",
+    "bytes": 64446,
+    "contentType": "image/webp",
+    "width": 1536,
+    "height": 1024
+  },
+  "/batch-image-cropper/square-batch-proof.webp": {
+    "url": "https://img.berryon.art/marketing/seo/a143a1f0e790001e/batch-image-cropper/square-batch-proof.webp",
+    "sha256": "a143a1f0e790001eee978eb43e1ddb9d4375050622c21e340c79c406d1a62bf1",
+    "bytes": 68654,
+    "contentType": "image/webp",
+    "width": 1536,
+    "height": 1024
   }
 }

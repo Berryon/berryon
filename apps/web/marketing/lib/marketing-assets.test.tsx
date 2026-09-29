@@ -4,7 +4,20 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CdnImage } from "../../src/components/common/cdn-image";
+import { coreBrowserImageToolPages } from "../data/browser-image-tool-pages-core";
 import { marketingAssetSrcSet, marketingAssets, marketingAssetUrl } from "./marketing-assets";
+
+test("batch crop proof images resolve to compact CDN assets at their declared dimensions", () => {
+  const proofs = coreBrowserImageToolPages.find((page) => page.kind === "crop")?.proofs ?? [];
+  assert.equal(proofs.length, 2);
+  assert.equal(new Set(proofs.map((proof) => proof.src)).size, proofs.length);
+  for (const proof of proofs) {
+    const asset = marketingAssets[proof.src];
+    assert.ok(asset?.url.startsWith("https://img.berryon.art/"));
+    assert.deepEqual([asset.width, asset.height], [proof.width, proof.height]);
+    assert.ok(asset.bytes < 200_000);
+  }
+});
 
 test("marketing examples are published to R2 instead of shipped in public", () => {
   const files = globSync("**/*", { cwd: new URL("../../public/", import.meta.url) })
