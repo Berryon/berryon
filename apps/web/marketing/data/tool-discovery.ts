@@ -1,0 +1,134 @@
+import type { MarketingLocale } from "../lib/i18n";
+import { browserImageToolPages } from "./browser-image-tools";
+import { getHomeToolPreview } from "./home-tools";
+import { imageToPromptCopy } from "./image-to-prompt";
+import { beforeAfterRoute } from "./locales/before-after";
+import { homeToolsCopy } from "./locales/home-tools";
+import { socialImageCopy } from "./locales/social-image-packs";
+import { utilityDiscoveryCopy } from "./locales/tool-discovery-utilities";
+import { SOCIAL_IMAGE_ROUTE } from "./social-image-presets";
+import { styleCollection } from "./style-collection";
+import { getToolCategory, type ToolCategory } from "./tool-categories";
+
+export type DiscoveryTool = {
+  href: string;
+  label: string;
+  body: string;
+  category: ToolCategory;
+  kind: "local" | "ai";
+  beforeSrc?: string;
+  afterSrc?: string;
+};
+
+export const HOME_FEATURED_TOOL_ROUTES = [
+  "/ai-background-remover",
+  "/ai-image-upscaler",
+  "/ascii-art-generator",
+  "/ai-dreamcore-generator",
+  "/swiss-poster-maker",
+  "/ai-character-sheet-generator",
+] as const;
+
+const homeCategoryRoutes: Record<ToolCategory, readonly string[]> = {
+  edit: [
+    "/ai-background-remover",
+    "/ai-image-upscaler",
+    "/image-layer-separator",
+    "/image-to-prompt",
+    "/batch-image-cropper",
+    "/image-compressor",
+  ],
+  style: [
+    "/ascii-art-generator",
+    "/image-dithering",
+    "/ai-dreamcore-generator",
+    "/ai-fauvism-generator",
+    "/photo-to-crayon",
+    "/cut-paper-collage-maker",
+  ],
+  design: [
+    "/swiss-poster-maker",
+    "/brutalist-poster-maker",
+    "/ai-logo-generator",
+    "/ai-character-sheet-generator",
+    "/sketch-to-image",
+    "/seamless-texture-generator",
+  ],
+};
+
+const layerLabels: Record<MarketingLocale, string> = {
+  en: "Separate image layers",
+  "zh-CN": "拆分图片图层",
+  ja: "画像をレイヤーに分離",
+  ko: "이미지 레이어 분리",
+};
+
+export function getDiscoveryTools(locale: MarketingLocale): DiscoveryTool[] {
+  const tools: DiscoveryTool[] = [
+    ...styleCollection.map(
+      (style): DiscoveryTool => ({
+        href: style.route,
+        label: style.copy[locale][0],
+        body: style.copy[locale][1],
+        category: getToolCategory(style.route),
+        kind: "kind" in style ? style.kind : "ai",
+        beforeSrc: style.beforeSrc,
+        afterSrc: style.afterSrc,
+      }),
+    ),
+    ...homeToolsCopy[locale].supportingTools.map(
+      (tool): DiscoveryTool => ({
+        ...tool,
+        category: getToolCategory(tool.href),
+        kind: [beforeAfterRoute, "/normal-map-generator"].includes(tool.href) ? "local" : "ai",
+        ...getHomeToolPreview(tool.href),
+      }),
+    ),
+    {
+      href: "/image-layer-separator",
+      label: layerLabels[locale],
+      body: homeToolsCopy[locale].featured.body,
+      category: "edit",
+      kind: "ai",
+    },
+    {
+      href: "/image-to-prompt",
+      label: imageToPromptCopy[locale].title,
+      body: imageToPromptCopy[locale].description,
+      category: "edit",
+      kind: "ai",
+    },
+    ...browserImageToolPages.map((page): DiscoveryTool => {
+      const [label, body] = utilityDiscoveryCopy[locale][page.id];
+      return {
+        href: page.route,
+        label,
+        body,
+        category: getToolCategory(page.route),
+        kind: "local",
+        afterSrc: page.proofs?.[0]?.src,
+      };
+    }),
+    {
+      href: SOCIAL_IMAGE_ROUTE,
+      label: socialImageCopy[locale].shortTitle,
+      body: socialImageCopy[locale].description,
+      category: getToolCategory(SOCIAL_IMAGE_ROUTE),
+      kind: "local",
+    },
+  ];
+  return tools.filter((tool, index) => tools.findIndex(({ href }) => href === tool.href) === index);
+}
+
+export function getHomeDiscoveryTools(
+  locale: MarketingLocale,
+  category?: ToolCategory,
+): DiscoveryTool[] {
+  const tools = getDiscoveryTools(locale);
+  const routes = category ? homeCategoryRoutes[category] : HOME_FEATURED_TOOL_ROUTES;
+  return routes.map((route) => {
+    const tool = tools.find(({ href }) => href === route);
+    if (!tool) throw new Error(`Missing featured tool: ${route}`);
+    return tool;
+  });
+}

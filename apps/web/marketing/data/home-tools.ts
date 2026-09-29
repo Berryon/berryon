@@ -3,6 +3,7 @@ import { cartoonStylePages } from "./cartoon-style-pages";
 import { gpt25Asset, gpt25Examples } from "./gpt-image-25";
 import { beforeAfterAssets, beforeAfterCopy, beforeAfterRoute } from "./locales/before-after";
 import { gpt25Copy } from "./locales/gpt-image-25";
+import { homeCapabilitiesCopy } from "./locales/home-capabilities";
 import { logoExamples } from "./logo-styles";
 import { styleCollection } from "./style-collection";
 import { getToolPageExampleSection, getToolPageGallerySection } from "./tool-page-examples";
@@ -43,6 +44,13 @@ export function getHomeSupportingTools(locale: MarketingLocale, featured: readon
 }
 
 export function getHomeToolPreview(href: string) {
+  const capability = homeCapabilitiesCopy.en.sections.find((section) => section.href === href);
+  if (capability?.visual.kind === "pair") {
+    return { beforeSrc: capability.visual.leftSrc, afterSrc: capability.visual.rightSrc };
+  }
+  if (capability?.visual.kind === "slider") {
+    return { beforeSrc: capability.visual.beforeSrc, afterSrc: capability.visual.afterSrc };
+  }
   if (href === "/seamless-texture-generator") {
     return { afterSrc: "/seamless-texture-generator/iridescent-woven-fabric.webp" };
   }

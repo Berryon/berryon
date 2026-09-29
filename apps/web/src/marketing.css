@@ -100,7 +100,6 @@
 }
 
 .marketing-footer-tools {
-  order: -1;
   grid-column: 1 / -1;
 }
 
@@ -126,14 +125,10 @@
 
 @media (min-width: 1280px) {
   .marketing-footer-nav {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr) minmax(0, 2fr) minmax(0, 1.1fr) minmax(
-        0,
-        0.8fr
-      ) minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, 0.7fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .marketing-footer-tools {
-    order: initial;
     grid-column: auto;
   }
 }

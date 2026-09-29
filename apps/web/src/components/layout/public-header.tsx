@@ -1,5 +1,5 @@
 import { ArrowUpRight, CaretDown } from "@phosphor-icons/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { PublicAccountMenu } from "@/components/layout/public-account-menu";
 import { Badge } from "@/components/ui/badge";
@@ -137,8 +137,12 @@ export function PublicHeader({
   const copy = commonCopy[activeLocale];
   const currentPath = stripLocaleFromPath(pathname);
   const navigation: readonly NavigationItem[] = getMainNavigation(activeLocale);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    if (currentPath === "/tools") setMounted(true);
+  }, [currentPath]);
   const languageOptions = getPublicRouteLocales(currentPath).map((optionLocale) => ({
-    href: getLocalizedPath(currentPath, optionLocale),
+    href: `${getLocalizedPath(currentPath, optionLocale)}${mounted && currentPath === "/tools" ? location.search : ""}`,
     label: localeLabels[optionLocale],
     locale: optionLocale,
   }));

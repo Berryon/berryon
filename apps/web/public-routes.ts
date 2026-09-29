@@ -71,6 +71,7 @@ export const publicRouteEntries = [
     module: "pages/public/photo-to-oil-painting.tsx",
   },
   { id: "home", path: "", module: "pages/public/home.tsx" },
+  { id: "tools", path: "tools", module: "pages/public/tools.tsx" },
   { id: "styles", path: "styles", module: "pages/public/styles.tsx" },
   {
     id: "ai-background-remover",

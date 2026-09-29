@@ -71,7 +71,7 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
       <PublicHeader />
       <main>
         {styleCollection.some((style) => style.route === page.route) && (
-          <StyleCollectionLink locale={locale} />
+          <StyleCollectionLink locale={locale} route={page.route} />
         )}
         <ToolPageHero page={page} locale={locale} />
         {isCharacterSheet ? (

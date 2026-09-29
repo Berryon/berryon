@@ -10,6 +10,7 @@ export const STATIC_MARKETING_PATHS = [
   "/seamless-texture-generator",
   "/normal-map-generator",
   "/",
+  "/tools",
   "/styles",
   "/pricing",
   "/privacy",
