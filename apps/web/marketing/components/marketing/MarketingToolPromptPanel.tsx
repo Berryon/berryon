@@ -99,7 +99,7 @@ export function MarketingToolPromptPanel({
             ))}
           </div>
         </fieldset>
-      ) : isModel ? null : (
+      ) : isModel || pageSlug === "ai-age-filter" ? null : (
         <>
           <label className="font-medium text-sm" htmlFor={`${pageSlug}-preset`}>
             {selectorLabel}

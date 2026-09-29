@@ -1,8 +1,55 @@
+import { MARKETING_LOCALES, type MarketingLocale } from "../lib/i18n";
 import { designStyleSlugs } from "./design-style-tools";
 import { photoArtSlugs } from "./photo-art-tools";
 import { type MarketingPrompt, promptSchema } from "./schemas";
 
+const ageFilterPromptCopy: Record<
+  MarketingLocale,
+  Pick<MarketingPrompt, "title" | "description" | "prompt">
+> = {
+  en: {
+    title: "Describe the age change",
+    description: "Edit the instruction freely to choose a younger or older adult appearance.",
+    prompt:
+      "Make this adult look about 60 years old. Keep the same recognizable person, expression, pose, clothes, framing, and background; change only natural age-related facial details and hair.",
+  },
+  "zh-CN": {
+    title: "描述年龄变化",
+    description: "自由修改下方文字，选择成年人更年轻或年长的样子。",
+    prompt:
+      "让这位成年人看起来约 60 岁。保留同一个人可辨认的五官、表情、姿势、衣服、构图和背景；只自然改变与年龄有关的面部细节和头发。",
+  },
+  ja: {
+    title: "年齢の変化を記述",
+    description: "下の文を自由に編集し、大人を若くまたは年上に見せる方向を指定できます。",
+    prompt:
+      "この大人を約60歳に見せてください。同一人物と分かる顔立ち、表情、姿勢、服、構図、背景を保ち、年齢に伴う顔の細部と髪だけを自然に変えてください。",
+  },
+  ko: {
+    title: "나이 변화 설명",
+    description: "아래 문구를 자유롭게 수정해 더 젊거나 나이 든 성인의 모습을 지정하세요.",
+    prompt:
+      "이 성인이 약 60세처럼 보이게 해 주세요. 알아볼 수 있는 얼굴, 표정, 자세, 옷, 구도, 배경은 유지하고 나이와 관련된 얼굴 세부와 머리카락만 자연스럽게 바꿔 주세요.",
+  },
+};
+
 const rawInternalToolPrompts = {
+  "ai-age-filter": [
+    {
+      slug: "age-edit-portrait",
+      title: ageFilterPromptCopy.en.title,
+      description: ageFilterPromptCopy.en.description,
+      mediaType: "image",
+      category: ["ad-creative"],
+      recommendedModel: "gpt-image-2.5-flare",
+      compatibleModels: ["gpt-image-2.5-flare"],
+      thumbnail: "/ai-age-filter/portrait-older.webp",
+      prompt: ageFilterPromptCopy.en.prompt,
+      suggestedParams: { aspectRatio: "auto", outputs: 1 },
+      aspectRatio: "4 / 5",
+      featured: false,
+    },
+  ],
   ...Object.fromEntries(
     photoArtSlugs.map((slug) => [
       slug,
@@ -286,7 +333,18 @@ const internalToolPrompts = Object.fromEntries(
   ]),
 ) as Record<string, MarketingPrompt[]>;
 
-export function getInternalToolPrompts(toolSlug: string) {
+const localizedAgeFilterPrompts = Object.fromEntries(
+  MARKETING_LOCALES.map((locale) => [
+    locale,
+    internalToolPrompts["ai-age-filter"].map((prompt) => ({
+      ...prompt,
+      ...ageFilterPromptCopy[locale],
+    })),
+  ]),
+) as Record<MarketingLocale, MarketingPrompt[]>;
+
+export function getInternalToolPrompts(toolSlug: string, locale: MarketingLocale = "en") {
+  if (toolSlug === "ai-age-filter") return localizedAgeFilterPrompts[locale];
   return internalToolPrompts[toolSlug] ?? [];
 }
 

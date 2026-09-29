@@ -5,6 +5,34 @@ type ToolPageCopy = Pick<MarketingToolPage, "description" | "faqs" | "primaryKey
 };
 
 export const jaToolPageCopy: Record<string, ToolPageCopy> = {
+  "ai-age-filter": {
+    title: "AI 年齢フィルター",
+    description:
+      "大人のポートレートをアップロードし、若くまたは年上に見せたい方向を自分の言葉で入力。同じ人物と場面を参考に、創作的な年齢変化を生成します。",
+    primaryKeyword: "AI 年齢フィルター",
+    faqs: [
+      {
+        question: "どのくらい若く、または年上に見せるか指定できますか？",
+        answer:
+          "はい。編集可能なプロンプトに成人の年齢帯や外見の変化を記述してください。結果を確認し、必要なら表現を調整できます。",
+      },
+      {
+        question: "将来の実際の顔を予測できますか？",
+        answer:
+          "いいえ。これは創作的な画像編集であり、予測、本人確認、法医学的な復元ではありません。顔立ちや髪、服装、背景が変化する可能性があるため、結果を確認してください。",
+      },
+      {
+        question: "ログインやクレジットは必要ですか？",
+        answer:
+          "必要です。アップロードのプレビューはローカルで行いますが、生成にはログインと Berryon クレジットを使います。所有または編集許可のある大人の肖像だけを使用してください。",
+      },
+    ],
+    seo: {
+      title: "AI 年齢フィルター – 大人の肖像を若く・年上に編集 | Berryon",
+      description:
+        "大人の肖像をアップロードし、若くまたは年上に見せる方向を自由に指定。創作的な年齢変化を生成します。ログインとクレジットが必要です。",
+    },
+  },
   "ai-background-remover": {
     title: "AI 背景リムーバー",
     description:

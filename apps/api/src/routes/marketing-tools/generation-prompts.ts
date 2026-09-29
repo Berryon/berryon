@@ -18,6 +18,22 @@ export type ResolvedMarketingGenerationData<T extends MarketingGenerationData> =
 export function normalizeMarketingGenerationData<T extends MarketingGenerationData>(
   data: T,
 ): ResolvedMarketingGenerationData<T> | null {
+  if (data.toolSlug === "ai-age-filter") {
+    const brief =
+      data.prompt?.trim() || "Make the adult subject look naturally older by about 20 years.";
+    return {
+      ...data,
+      model: "gpt-image-2.5-flare",
+      aspectRatio: "auto",
+      promptSlug: "ai-age-filter",
+      prompt: [
+        "Edit the uploaded adult portrait into one realistic, fictional age transformation. This is a creative simulation, not a prediction of anyone's future appearance.",
+        `Age direction from the user: ${brief}`,
+        "Change only plausible age cues in the face, hair, and skin as needed for that direction. Preserve the same person's recognizable features, skin tone, expression, pose, clothing, accessories, background, lighting, camera angle, framing, and source aspect ratio.",
+        "Keep the result a single natural photograph. Do not change identity or add a new person, split-screen comparison, captions, age labels, text, logos, or watermarks. Do not make unrelated edits requested in the user direction.",
+      ].join(" "),
+    } as ResolvedMarketingGenerationData<T>;
+  }
   if (data.toolSlug === "seamless-texture-generator") {
     if (!data.prompt) return null;
     const texturePrompt = buildSeamlessTexturePrompt(data.prompt);

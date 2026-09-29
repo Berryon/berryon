@@ -12,6 +12,7 @@ export const inlineMarketingToolSlugs = [
   "ai-watermark-remover",
   "ai-logo-generator",
   "ai-character-sheet-generator",
+  "ai-age-filter",
   "ai-vintage-poster-maker",
   "ai-risograph-generator",
   "ai-cyanotype-generator",
@@ -205,6 +206,41 @@ const rawToolPages = [
       description:
         "Upload a character reference and generate front, side, back, expression, and palette views on one AI character sheet. Sign-in and credits required.",
       canonicalPath: "/ai-character-sheet-generator",
+    },
+  },
+  {
+    slug: "ai-age-filter",
+    route: "/ai-age-filter",
+    title: "AI Age Filter",
+    description:
+      "Upload an adult portrait, describe a younger or older look in your own words, and generate a creative age-edit concept while keeping the same person and scene as your reference.",
+    heroMode: "reference-redraw",
+    primaryKeyword: "AI age filter",
+    requiresReferenceImage: true,
+    relatedTools: ["photo-to-illustration", "ai-image-upscaler", "ai-background-remover"],
+    promptPresetIds: [],
+    faqs: [
+      {
+        question: "Can I choose how much younger or older the portrait looks?",
+        answer:
+          "Yes. Describe the adult age range or visible changes you want in the editable prompt. The model interprets your directions, so inspect the result and refine the wording if needed.",
+      },
+      {
+        question: "Will this predict how someone will really age?",
+        answer:
+          "No. This is a creative image edit, not a prediction, identity check, or forensic reconstruction. Facial features, hair, clothing, and background can drift and need review.",
+      },
+      {
+        question: "Does the AI age filter require an account or credits?",
+        answer:
+          "Yes. Upload preview is local, but generating an age-edited image requires sign-in and Berryon credits. Use only adult portraits you own or have permission to edit.",
+      },
+    ],
+    seo: {
+      title: "AI Age Filter – Edit Adult Portraits Younger or Older | Berryon",
+      description:
+        "Upload an adult portrait, describe a younger or older look, and generate a creative age edit. Editable prompt, visual examples, and sign-in with credits.",
+      canonicalPath: "/ai-age-filter",
     },
   },
   {

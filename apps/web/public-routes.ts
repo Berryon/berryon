@@ -79,6 +79,11 @@ export const publicRouteEntries = [
     module: "pages/public/ai-background-remover.tsx",
   },
   {
+    id: "ai-age-filter",
+    path: "ai-age-filter",
+    module: "pages/public/ai-age-filter.tsx",
+  },
+  {
     id: "ai-character-sheet-generator",
     path: "ai-character-sheet-generator",
     module: "pages/public/character-sheet-generator.tsx",

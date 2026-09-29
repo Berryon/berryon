@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../lib/i18n";
+import { getAgeFilterExamples } from "./age-filter-examples";
 import { getDesignStyleExamples } from "./design-style-tools";
 import { getPhotoArtExamples } from "./photo-art-tools";
 import { cyanotypeExampleSection } from "./tool-page-cyanotype-examples";
@@ -698,6 +699,7 @@ export function getToolPageExampleSection(
   slug: string,
   locale: MarketingLocale,
 ): ToolPageExampleSection | null {
+  if (slug === "ai-age-filter") return getAgeFilterExamples(locale);
   const photoArtExamples = getPhotoArtExamples(slug, locale);
   if (photoArtExamples) return photoArtExamples;
   const designStyleExamples = getDesignStyleExamples(slug, locale);

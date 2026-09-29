@@ -5,6 +5,34 @@ type ToolPageCopy = Pick<MarketingToolPage, "description" | "faqs" | "primaryKey
 };
 
 export const zhToolPageCopy: Record<string, ToolPageCopy> = {
+  "ai-age-filter": {
+    title: "AI 年龄滤镜",
+    description:
+      "上传成年人的肖像，用自己的话描述想要的年轻或年长效果，参考同一个人和场景生成创意年龄变化图片。",
+    primaryKeyword: "AI 年龄滤镜",
+    faqs: [
+      {
+        question: "可以自己决定变年轻或变老多少吗？",
+        answer:
+          "可以。直接在可编辑的提示词中描述成年年龄范围或想看到的外貌变化。模型会理解这些指示；如果效果不合适，可以检查并调整措辞。",
+      },
+      {
+        question: "这能预测一个人真实衰老后的样子吗？",
+        answer:
+          "不能。这是创意图片编辑，不是真实预测、身份验证或法医复原。五官、发型、衣服和背景可能产生偏差，需要人工检查。",
+      },
+      {
+        question: "生成需要登录或积分吗？",
+        answer:
+          "需要。上传预览只在本地完成，生成年龄变化图片则需要登录并消耗 Berryon 积分。请仅使用自己拥有或获准编辑的成年人肖像。",
+      },
+    ],
+    seo: {
+      title: "AI 年龄滤镜 – 成人肖像变年轻或变老 | Berryon",
+      description:
+        "上传成年人肖像，自由描述年轻或年长效果，生成创意年龄变化图片。提供可编辑提示词和可视示例；生成需要登录和积分。",
+    },
+  },
   "ai-background-remover": {
     title: "AI 背景移除工具",
     description:

@@ -26,6 +26,7 @@ import {
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
 import { marketingAssetUrl } from "../../../marketing/lib/marketing-assets";
 import { createToolPageJsonLd } from "../../../marketing/lib/tool-page-json-ld";
+import { AgeFilterHero } from "./age-filter-hero";
 import { DesignStyleGallery } from "./design-style-gallery";
 import { ImageComparisonSlider } from "./image-comparison-slider";
 import { LogoGeneratorExamples, LogoGeneratorHero } from "./logo-generator-showcase";
@@ -38,7 +39,7 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
   const locale = getPublicLocale(useLocation().pathname);
   const page = getToolPageBySlug(toolSlug, locale);
   if (!page) throw new Error(`Unknown marketing tool: ${toolSlug}`);
-  const internalPrompts = getInternalToolPrompts(page.slug);
+  const internalPrompts = getInternalToolPrompts(page.slug, locale);
   const designExample = getDesignStyleExamples(page.slug, locale)?.examples[0];
   let prompts = getPromptsBySlugs(page.promptPresetIds);
   if (page.slug === "ai-logo-generator") prompts = getLogoStylePrompts(locale);
@@ -48,6 +49,7 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
     page.slug === "ai-logo-generator" ||
     photoArtSlugs.some((slug) => slug === page.slug) ||
     isCharacterSheet ||
+    page.slug === "ai-age-filter" ||
     page.slug === "ai-vintage-poster-maker" ||
     page.slug === "ai-risograph-generator" ||
     page.slug === "ai-cyanotype-generator" ||
@@ -78,7 +80,7 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
           <ToolExampleSections locale={locale} page={page} part="gallery" />
         ) : null}
         <MarketingToolRunner
-          key={page.slug}
+          key={page.slug === "ai-age-filter" ? `${page.slug}:${locale}` : page.slug}
           locale={locale}
           page={page}
           prompts={prompts}
@@ -125,6 +127,7 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
   const copy = componentCopy[locale];
   if (page.slug === "ai-logo-generator")
     return <LogoGeneratorHero locale={locale} title={page.title} />;
+  if (page.slug === "ai-age-filter") return <AgeFilterHero page={page} locale={locale} />;
   const buttonClass = "h-11 rounded-full border-0 px-5 py-0 font-medium text-sm";
   const primaryButtonClass = `${buttonClass} bg-primary text-primary-foreground hover:bg-black`;
   const secondaryButtonClass = `${buttonClass} bg-black/6 text-foreground hover:bg-black/10`;

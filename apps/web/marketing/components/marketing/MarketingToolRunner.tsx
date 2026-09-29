@@ -123,7 +123,7 @@ export function MarketingToolRunner({
     selectedPromptSlug,
     setPrompt,
   } = useMarketingToolPrompts({
-    pageSlug: page.slug,
+    pageSlug: page.slug === "ai-age-filter" ? `${page.slug}:${locale}` : page.slug,
     persistDraft: !isInternalPromptTool,
     promptDraftMode: isLogoGenerator || isThumbnail ? "brief" : "prompt",
     prompts,

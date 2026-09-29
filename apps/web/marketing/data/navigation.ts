@@ -118,6 +118,15 @@ const toolLinkData = [
     null,
   ],
   [
+    "/ai-age-filter",
+    "AI Age Filter",
+    "AI 年龄滤镜",
+    "AI 年齢フィルター",
+    "AI 나이 필터",
+    true,
+    null,
+  ],
+  [
     "/ai-image-upscaler",
     "Image Upscaler",
     "图片放大器",

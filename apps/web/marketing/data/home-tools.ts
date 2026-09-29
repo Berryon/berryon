@@ -51,6 +51,12 @@ export function getHomeToolPreview(href: string) {
   if (capability?.visual.kind === "slider") {
     return { beforeSrc: capability.visual.beforeSrc, afterSrc: capability.visual.afterSrc };
   }
+  if (href === "/ai-age-filter") {
+    return {
+      beforeSrc: "/ai-age-filter/portrait-source.webp",
+      afterSrc: "/ai-age-filter/portrait-older.webp",
+    };
+  }
   if (href === "/seamless-texture-generator") {
     return { afterSrc: "/seamless-texture-generator/iridescent-woven-fabric.webp" };
   }

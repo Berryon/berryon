@@ -123,7 +123,8 @@ export function MarketingToolComposer({
   const isUploadOnlyTool = isFixedStyleTool || isCharacterSheet;
   const estimatedCredits = estimateMarketingToolCredits(selectedPrompt);
   const showAutomaticWatermarkSummary = !isClumsyScribble && isAutomaticWatermarkTool;
-  const showPromptPreview = !isClumsyScribble && !isAutomaticWatermarkTool && !isThumbnail;
+  const showPromptPreview =
+    !isClumsyScribble && !isAutomaticWatermarkTool && !isThumbnail && page.slug !== "ai-age-filter";
   let generateLabel: string = copy.signInToGenerate;
   if (isSignedIn) {
     generateLabel = isFixedStyleTool ? copy.fixedStyle.generate : copy.generateResult;

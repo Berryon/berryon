@@ -24,6 +24,7 @@ export function ToolExampleSections({
   const hasMultipleComparisonRows = (section?.examples.length ?? 0) > 3;
   const comparisonColumns =
     section?.examples.length === 4 ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3";
+  const singleRowColumns = section?.examples.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3";
   const sectionTestId = isBackgroundRemover
     ? "background-remover-examples"
     : "tool-example-sections";
@@ -141,7 +142,7 @@ export function ToolExampleSections({
               className={
                 hasMultipleComparisonRows
                   ? `grid items-start gap-6 ${comparisonColumns}`
-                  : "grid border-border border-y divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0"
+                  : `grid border-border border-y divide-y divide-border md:divide-x md:divide-y-0 ${singleRowColumns}`
               }
             >
               {section.examples.map((example, index) => (

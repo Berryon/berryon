@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../lib/i18n";
+import { ageFilterSections } from "./age-filter-sections";
 import { getDesignStyleSections } from "./design-style-tools";
 import { getPhotoArtSections } from "./photo-art-tools";
 import { localizedCyanotypeSections } from "./tool-page-cyanotype-sections";
@@ -675,6 +676,7 @@ export function getToolPageStandardSections(
   slug: string,
   locale: MarketingLocale,
 ): ToolPageStandardSections {
+  if (slug === "ai-age-filter") return ageFilterSections[locale];
   if (locale !== "en" && localizedOperationSections[locale][slug]) {
     return localizedOperationSections[locale][slug];
   }

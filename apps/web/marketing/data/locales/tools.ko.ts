@@ -5,6 +5,34 @@ type ToolPageCopy = Pick<MarketingToolPage, "description" | "faqs" | "primaryKey
 };
 
 export const koToolPageCopy: Record<string, ToolPageCopy> = {
+  "ai-age-filter": {
+    title: "AI 나이 필터",
+    description:
+      "성인 인물 사진을 올리고 더 젊거나 나이 들어 보일 모습을 자유롭게 설명하세요. 같은 인물과 장면을 참고해 창작용 나이 변화 이미지를 만듭니다.",
+    primaryKeyword: "AI 나이 필터",
+    faqs: [
+      {
+        question: "얼마나 젊거나 나이 들어 보이게 할지 지정할 수 있나요?",
+        answer:
+          "네. 편집 가능한 프롬프트에 성인 나이대나 원하는 외모 변화를 적으세요. 결과를 확인하고 필요하면 표현을 다시 조정할 수 있습니다.",
+      },
+      {
+        question: "실제 미래 모습을 예측하나요?",
+        answer:
+          "아닙니다. 창작용 이미지 편집이며 미래 예측, 신원 확인, 법의학적 복원이 아닙니다. 얼굴, 머리, 옷, 배경이 달라질 수 있으므로 결과를 확인하세요.",
+      },
+      {
+        question: "로그인이나 크레딧이 필요한가요?",
+        answer:
+          "필요합니다. 업로드 미리보기는 로컬에서 처리되지만 생성에는 로그인과 Berryon 크레딧이 사용됩니다. 소유하거나 편집 허가를 받은 성인 사진만 사용하세요.",
+      },
+    ],
+    seo: {
+      title: "AI 나이 필터 – 성인 인물 사진을 더 젊게 또는 나이 들어 보이게 | Berryon",
+      description:
+        "성인 인물 사진을 올리고 원하는 나이 변화를 자유롭게 설명해 창작용 이미지를 생성하세요. 편집 가능한 프롬프트와 예시 제공. 로그인과 크레딧이 필요합니다.",
+    },
+  },
   "ai-background-remover": {
     title: "AI 배경 제거기",
     description:
