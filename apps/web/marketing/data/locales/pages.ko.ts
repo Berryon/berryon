@@ -3,9 +3,9 @@ import { koHomeHero } from "./home-hero";
 export const koPageCopy = {
   home: {
     seo: {
-      title: "Berryon | 이미지와 영상을 위한 AI 크리에이티브 캔버스",
+      title: "Berryon — AI 캔버스와 디자인 에이전트",
       description:
-        "AI 이미지, 영상, 제품 사진, 광고, 비주얼 시스템을 Berryon의 무한 크리에이티브 캔버스에서 실제 결과물로 만드세요.",
+        "AI 캔버스에서 디자인 에이전트와 브랜드 및 이커머스 이미지를 만드세요. 상품 참고 이미지로 생성하고, 결과를 비교하며 대화로 다듬을 수 있습니다.",
     },
     hero: koHomeHero,
     faqTitle: "시작하기 전에.",
@@ -13,7 +13,7 @@ export const koPageCopy = {
       {
         question: "Berryon은 무엇에 쓰나요?",
         answer:
-          "Berryon은 이미지와 영상 방향을 한 작업 공간에서 생성, 비교, 편집, 정리하는 AI 크리에이티브 캔버스입니다.",
+          "Berryon은 AI 캔버스와 디자인 에이전트를 결합한 브랜드 및 이커머스 비주얼 작업 공간입니다. 상품 참고 이미지로 에이전트와 이미지를 생성하고, 같은 캔버스에서 비교하며 다듬을 수 있습니다.",
       },
       {
         question: "어떤 Berryon 페이지에서 시작하면 좋나요?",

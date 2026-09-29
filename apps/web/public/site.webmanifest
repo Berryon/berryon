@@ -1,7 +1,7 @@
 {
   "name": "Berryon",
   "short_name": "Berryon",
-  "description": "AI creative canvas for images and video.",
+  "description": "An AI canvas with a design agent for brand and ecommerce visuals.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#050507",

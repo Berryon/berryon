@@ -3,9 +3,9 @@ import { jaHomeHero } from "./home-hero";
 export const jaPageCopy = {
   home: {
     seo: {
-      title: "Berryon | 画像と動画のための AI クリエイティブキャンバス",
+      title: "Berryon — AIキャンバスとデザインエージェント",
       description:
-        "AI 画像、動画、商品写真、広告、ビジュアルシステムを Berryon の無限クリエイティブキャンバスで制作物にします。",
+        "AIキャンバスでデザインエージェントと一緒に、ブランドやEC向けの画像を制作。商品リファレンスから生成し、結果を比較しながら対話で調整できます。",
     },
     hero: jaHomeHero,
     faqTitle: "始める前に。",
@@ -13,7 +13,7 @@ export const jaPageCopy = {
       {
         question: "Berryon は何に使えますか？",
         answer:
-          "Berryon は、画像と動画の方向性を生成、比較、編集、整理するための AI クリエイティブキャンバスです。",
+          "Berryon は、AIキャンバスとデザインエージェントを組み合わせた、ブランドやEC向けの制作スペースです。商品リファレンスから画像を生成し、同じキャンバスで比較しながら調整できます。",
       },
       {
         question: "最初にどの Berryon ページを使うべきですか？",

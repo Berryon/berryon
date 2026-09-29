@@ -1,8 +1,8 @@
 export const enHomeHero = {
-  proofEyebrow: "Berryon · AI creative canvas",
-  proofTitle: "Generate and edit AI images on one canvas.",
+  proofEyebrow: "Berryon · Brand & ecommerce visuals",
+  proofTitle: "An AI canvas with a design agent built in.",
   proofOpenCanvas: "Open canvas",
-  proofEntryHint: "Your workspace for images, video and ideas.",
+  proofEntryHint: "Generate with your agent. Compare and refine on your canvas.",
   proofPreviewLabel: "Interactive preview",
   proofItems: [
     { caption: "Perfume", alt: "Glass perfume bottle on black stone" },
@@ -24,17 +24,17 @@ export const enHomeHero = {
     { caption: "Candle", alt: "Cream soy candle in frosted glass" },
     { caption: "Olive oil", alt: "Green glass olive oil bottle" },
   ],
-  jobsTitle: "Most image tools hand you a file. Berryon keeps the work on a canvas.",
+  jobsTitle: "From product reference to your next visual.",
   jobsBody:
-    "Generate stills and short video, put two models on the same board, then keep editing. The next step stays in view instead of disappearing into a download folder.",
+    "Give your design agent a product reference and a brief. Generate brand and ecommerce images, compare directions on the canvas, and keep refining through conversation.",
   jobsCta: "Get started",
 } as const;
 
 export const zhCnHomeHero = {
-  proofEyebrow: "Berryon · AI 创作画布",
-  proofTitle: "AI 图片生成与编辑，都在同一块画布上。",
+  proofEyebrow: "Berryon · 为品牌与电商制作视觉素材",
+  proofTitle: "AI 创作画布，内置你的设计 Agent。",
   proofOpenCanvas: "打开画布",
-  proofEntryHint: "进入你的创作空间，生成、绘制、编辑。",
+  proofEntryHint: "和 Agent 一起生成图片，在画布上比较、修改、继续创作。",
   proofPreviewLabel: "交互预览",
   proofItems: [
     { caption: "香水", alt: "黑石上的玻璃香水瓶" },
@@ -56,17 +56,17 @@ export const zhCnHomeHero = {
     { caption: "蜡烛", alt: "磨砂玻璃杯里的奶油色香薰蜡烛" },
     { caption: "橄榄油", alt: "绿色玻璃橄榄油瓶" },
   ],
-  jobsTitle: "多数生图工具给你一张文件。Berryon 把工作留在画布上。",
+  jobsTitle: "从产品参考图，做到下一张新视觉。",
   jobsBody:
-    "生成静帧和短视频，把两个模型放在同一块板上比较，然后继续改。下一步还在眼前，而不是进了下载文件夹。",
+    "给设计 Agent 产品参考图，说出你的需求。生成品牌与电商图片，在画布上比较不同方向，再通过对话继续修改。",
   jobsCta: "开始创作",
 } as const;
 
 export const jaHomeHero = {
-  proofEyebrow: "Berryon · AI クリエイティブキャンバス",
-  proofTitle: "AI画像の生成から編集まで、ひとつのキャンバスで。",
+  proofEyebrow: "Berryon · ブランド・EC向けビジュアル制作",
+  proofTitle: "AIキャンバスとデザインエージェント。",
   proofOpenCanvas: "キャンバスを開く",
-  proofEntryHint: "画像も、動画も、アイデアも。あなたの制作スペースへ。",
+  proofEntryHint: "エージェントと画像を生成。キャンバスで比較し、磨き上げる。",
   proofPreviewLabel: "インタラクティブプレビュー",
   proofItems: [
     { caption: "香水", alt: "黒い石の上の香水瓶" },
@@ -88,17 +88,17 @@ export const jaHomeHero = {
     { caption: "キャンドル", alt: "フロストガラスのソイキャンドル" },
     { caption: "オリーブオイル", alt: "緑のガラスのオリーブオイル瓶" },
   ],
-  jobsTitle: "多くの画像ツールはファイルを渡して終わります。Berryon は作業をキャンバスに残します。",
+  jobsTitle: "商品リファレンスから、次のビジュアルへ。",
   jobsBody:
-    "静止画と短い動画を生成し、2つのモデルを同じボードで比べ、編集を続けます。次の工程はダウンロードフォルダではなく、目の前に残ります。",
+    "商品リファレンスとご希望をデザインエージェントに伝えます。ブランドやEC向けの画像を生成し、キャンバスで方向性を比較しながら、対話で調整できます。",
   jobsCta: "はじめる",
 } as const;
 
 export const koHomeHero = {
-  proofEyebrow: "Berryon · AI 크리에이티브 캔버스",
-  proofTitle: "AI 이미지 생성부터 편집까지, 하나의 캔버스에서.",
+  proofEyebrow: "Berryon · 브랜드와 이커머스를 위한 비주얼",
+  proofTitle: "AI 캔버스와 디자인 에이전트, 한곳에서.",
   proofOpenCanvas: "캔버스 열기",
-  proofEntryHint: "이미지, 영상, 아이디어를 위한 나만의 작업 공간.",
+  proofEntryHint: "에이전트와 이미지를 생성하고, 캔버스에서 비교하며 다듬으세요.",
   proofPreviewLabel: "인터랙티브 미리보기",
   proofItems: [
     { caption: "향수", alt: "검은 돌 위 향수병" },
@@ -120,8 +120,8 @@ export const koHomeHero = {
     { caption: "캔들", alt: "프로스티드 글라스 소이 캔들" },
     { caption: "올리브오일", alt: "초록 유리 올리브오일 병" },
   ],
-  jobsTitle: "대부분의 이미지 도구는 파일을 주고 끝납니다. Berryon은 작업을 캔버스에 남깁니다.",
+  jobsTitle: "상품 참고 이미지에서 새로운 비주얼까지.",
   jobsBody:
-    "스틸과 짧은 영상을 만들고, 두 모델을 같은 보드에서 비교한 뒤 계속 고칩니다. 다음 단계는 다운로드 폴더가 아니라 눈앞에 남습니다.",
+    "디자인 에이전트에게 상품 참고 이미지와 원하는 방향을 알려주세요. 브랜드 및 이커머스 이미지를 생성하고, 캔버스에서 비교하며 대화로 계속 다듬을 수 있습니다.",
   jobsCta: "시작하기",
 } as const;

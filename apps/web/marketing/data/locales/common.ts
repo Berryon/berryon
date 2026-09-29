@@ -16,9 +16,10 @@ export const commonCopy = {
       cta: "Get started",
       navigationLabel: "Footer navigation",
       rights: "(c) 2026 DUMBOTECH LTD. All rights reserved.",
-      note: "An AI infinite canvas for image and video work. Operated by DUMBOTECH LTD.",
+      note: "An AI canvas with a design agent for brand and product visuals. Operated by DUMBOTECH LTD.",
     },
-    socialImageAlt: "Berryon AI creative canvas with product visuals on an infinite workspace",
+    socialImageAlt:
+      "Berryon AI canvas and design agent: a selected product reference, a lifestyle image and a conversation in one example workspace",
     links: {
       openCanvas: "Get started",
       openInBerryon: "Open in Berryon",
@@ -44,9 +45,10 @@ export const commonCopy = {
       cta: "开始创作",
       navigationLabel: "页脚导航",
       rights: "(c) 2026 DUMBOTECH LTD. 保留所有权利。",
-      note: "用于图片和视频的 AI 无限画布。由 DUMBOTECH LTD 运营。",
+      note: "融合设计 Agent 的 AI 创作画布，用于品牌与产品视觉。由 DUMBOTECH LTD 运营。",
     },
-    socialImageAlt: "Berryon AI 创意画布，产品视觉排布在无限工作区上",
+    socialImageAlt:
+      "Berryon AI 画布与设计 Agent：同一示意工作区内展示选中的产品参考图、使用场景图和对话",
     links: {
       openCanvas: "开始创作",
       openInBerryon: "在 Berryon 中打开",
@@ -72,10 +74,10 @@ export const commonCopy = {
       cta: "はじめる",
       navigationLabel: "フッターナビゲーション",
       rights: "(c) 2026 DUMBOTECH LTD. All rights reserved.",
-      note: "画像と動画のための AI 無限キャンバス。運営は DUMBOTECH LTD。",
+      note: "ブランドと商品ビジュアルのための、デザインエージェントを備えたAIキャンバス。運営は DUMBOTECH LTD。",
     },
     socialImageAlt:
-      "プロダクトビジュアルを無限キャンバスに並べた Berryon AI クリエイティブキャンバス",
+      "Berryon のAIキャンバスとデザインエージェント：選択した商品リファレンス、使用シーン画像、対話を同じワークスペースに配置した例",
     links: {
       openCanvas: "はじめる",
       openInBerryon: "Berryon で開く",
@@ -101,9 +103,10 @@ export const commonCopy = {
       cta: "시작하기",
       navigationLabel: "푸터 내비게이션",
       rights: "(c) 2026 DUMBOTECH LTD. All rights reserved.",
-      note: "이미지와 영상을 위한 AI 무한 캔버스. 운영: DUMBOTECH LTD.",
+      note: "브랜드와 상품 비주얼을 위한 디자인 에이전트가 내장된 AI 캔버스. 운영: DUMBOTECH LTD.",
     },
-    socialImageAlt: "무한 워크스페이스에 제품 비주얼이 배치된 Berryon AI 크리에이티브 캔버스",
+    socialImageAlt:
+      "Berryon AI 캔버스와 디자인 에이전트: 선택한 상품 참고 이미지, 라이프스타일 이미지와 대화를 한곳에 배치한 작업 공간 예시",
     links: {
       openCanvas: "시작하기",
       openInBerryon: "Berryon에서 열기",

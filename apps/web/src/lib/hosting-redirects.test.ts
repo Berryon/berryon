@@ -92,10 +92,7 @@ test("app route exposes social preview metadata with absolute image URLs", () =>
   const html = readFileSync(new URL("../root.tsx", import.meta.url), "utf8");
 
   assert.match(html, /\{ property: "og:url", content: "https:\/\/berryon\.art\/app" \}/);
-  assert.match(html, /\{ property: "og:image", content: socialImage \}/);
-  assert.match(html, /\{ property: "og:image:width", content: "1200" \}/);
-  assert.match(html, /\{ property: "og:image:height", content: "630" \}/);
-  assert.match(html, /\{ name: "twitter:image", content: socialImage \}/);
+  assert.match(html, /\.\.\.getDefaultSocialImageMeta\(\)/);
 });
 
 test("app robots allow social previews while blocking unwanted training crawlers", () => {
@@ -109,8 +106,8 @@ test("app robots allow social previews while blocking unwanted training crawlers
   }
 });
 
-test("generated app Open Graph image uses the expected social card dimensions", () => {
-  const png = readFileSync(new URL("../../public/assets/og-image.png", import.meta.url));
+test("legacy Open Graph image stays available for existing shares", () => {
+  const png = readFileSync(new URL("../../public/og-image.png", import.meta.url));
 
   assert.equal(png.toString("ascii", 1, 4), "PNG");
   assert.equal(png.readUInt32BE(16), 1200);

@@ -7,9 +7,9 @@ export const pageCopy = {
   en: {
     home: {
       seo: {
-        title: "Berryon | AI Creative Canvas for Images and Video",
+        title: "Berryon — AI Canvas & Design Agent",
         description:
-          "Make AI images, videos, product photos, ads, and visual systems real on Berryon's infinite creative canvas.",
+          "Create brand and ecommerce visuals with an AI design agent on your canvas. Generate from product references, compare results and refine them through conversation.",
       },
       hero: enHomeHero,
       faqTitle: "Before you start.",
@@ -17,7 +17,7 @@ export const pageCopy = {
         {
           question: "What is Berryon used for?",
           answer:
-            "Berryon is an AI creative canvas for generating, comparing, editing, and organizing image and video directions in one workspace.",
+            "Berryon combines an AI canvas with a design agent for brand and ecommerce visuals. Bring a product reference, generate images with your agent, then compare and refine the results in the same workspace.",
         },
         {
           question: "Which Berryon page should I start with?",
@@ -134,16 +134,17 @@ export const pageCopy = {
   "zh-CN": {
     home: {
       seo: {
-        title: "Berryon | 用于图片和视频的 AI 创意画布",
+        title: "Berryon｜AI 创作画布与设计 Agent",
         description:
-          "在 Berryon 无限创意画布中，把 AI 图片、视频、商品照、广告和视觉系统做成可交付作品。",
+          "在同一块 AI 画布上，和设计 Agent 一起制作品牌与电商图片。上传产品参考图，让 Agent 生成素材，在画布上比较结果，并通过对话继续修改。",
       },
       hero: zhCnHomeHero,
       faqTitle: "开始之前。",
       faqs: [
         {
           question: "Berryon 主要用来做什么？",
-          answer: "Berryon 是 AI 创意画布，用来在同一工作区生成、比较、编辑和整理图片与视频方向。",
+          answer:
+            "Berryon 将 AI 创作画布与设计 Agent 融合，用于制作品牌与电商视觉。提供产品参考图，和 Agent 一起生成图片，再在同一工作区比较结果、继续修改。",
         },
         {
           question: "应该从哪个 Berryon 页面开始？",

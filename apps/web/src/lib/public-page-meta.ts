@@ -3,6 +3,7 @@ import { getToolPageBySlug } from "../../marketing/data";
 import type { MarketingLocale } from "../../marketing/lib/i18n";
 import { marketingAssetUrl } from "../../marketing/lib/marketing-assets";
 import { createPublicLocaleLinks, getLocalizedCanonical, getPublicLocale } from "./public-locale";
+import { getDefaultSocialImageMeta } from "./public-social-meta";
 
 const SITE_URL = "https://berryon.art";
 
@@ -16,12 +17,13 @@ export function createPublicPageMeta({
   canonicalPath: string;
   availableLocales?: readonly MarketingLocale[];
   description: string;
-  imagePath: string;
+  imagePath?: string;
   title: string;
 }): MetaFunction {
-  const image = new URL(marketingAssetUrl(imagePath), SITE_URL).href;
   return ({ location }) => {
     const canonical = getLocalizedCanonical(canonicalPath, location.pathname);
+    const locale = getPublicLocale(location.pathname);
+    const image = imagePath ? new URL(marketingAssetUrl(imagePath), SITE_URL).href : undefined;
     return [
       { title },
       { name: "description", content: description },
@@ -30,11 +32,11 @@ export function createPublicPageMeta({
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Berryon" },
       { property: "og:url", content: canonical },
-      { property: "og:image", content: image },
+      ...(image ? [{ property: "og:image", content: image }] : getDefaultSocialImageMeta(locale)),
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
-      { name: "twitter:image", content: image },
+      ...(image ? [{ name: "twitter:image", content: image }] : []),
       ...createPublicLocaleLinks(canonicalPath, location.pathname, availableLocales),
     ];
   };

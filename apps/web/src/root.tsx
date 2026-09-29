@@ -15,8 +15,10 @@ import { GoogleOneTapPrompt } from "./components/auth/google-one-tap-prompt";
 import { LoadingScreen } from "./components/loading-screen";
 import "./index.css";
 import "./marketing.css";
+import { pageCopy } from "../marketing/data/locales/pages";
 import { i18n, i18nReady } from "./i18n";
 import { getDocumentLanguage } from "./lib/public-locale";
+import { getDefaultSocialImageMeta } from "./lib/public-social-meta";
 import { ThemeProvider } from "./providers/theme-provider";
 
 export async function loader() {
@@ -30,35 +32,20 @@ export const meta: MetaFunction = ({ matches }) => {
   );
   if (isIndexable) return [];
 
-  const description =
-    "Berryon is a professional AI-powered creative canvas. Generate images and video, compare directions, and refine everything in one spatial workspace.";
-  const socialDescription =
-    "Generate images and video, compare directions, and refine everything in one spatial workspace.";
-  const socialImage = "https://berryon.art/assets/og-image.png";
+  const { title, description } = pageCopy.en.home.seo;
   return [
-    { title: "Berryon — AI Canvas for Designers" },
+    { title },
     { name: "description", content: description },
     { name: "robots", content: "noindex,nofollow" },
     { property: "og:type", content: "website" },
     { property: "og:site_name", content: "Berryon" },
-    { property: "og:title", content: "Berryon — AI Creative Canvas" },
-    { property: "og:description", content: socialDescription },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
     { property: "og:url", content: "https://berryon.art/app" },
-    { property: "og:image", content: socialImage },
-    { property: "og:image:width", content: "1200" },
-    { property: "og:image:height", content: "630" },
-    {
-      property: "og:image:alt",
-      content: "Berryon AI creative canvas with generated visual cards and editing tools",
-    },
+    ...getDefaultSocialImageMeta(),
     { name: "twitter:card", content: "summary_large_image" },
-    { name: "twitter:title", content: "Berryon — AI Creative Canvas" },
-    { name: "twitter:description", content: socialDescription },
-    { name: "twitter:image", content: socialImage },
-    {
-      name: "twitter:image:alt",
-      content: "Berryon AI creative canvas with generated visual cards and editing tools",
-    },
+    { name: "twitter:title", content: title },
+    { name: "twitter:description", content: description },
   ];
 };
 
