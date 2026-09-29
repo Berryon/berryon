@@ -126,7 +126,10 @@
 
 @media (min-width: 1280px) {
   .marketing-footer-nav {
-    grid-template-columns: 1fr 2.3fr 1.1fr 0.9fr 2.2fr 1.2fr 0.8fr;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr) minmax(0, 2fr) minmax(0, 1.1fr) minmax(
+        0,
+        0.8fr
+      ) minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, 0.7fr);
   }
 
   .marketing-footer-tools {

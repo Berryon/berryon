@@ -80,7 +80,6 @@ type UiCopy = {
   nextTitle: string;
   aiLink: string;
   pricingLink: string;
-  otherTitle: string;
   styles: string;
 };
 
@@ -121,7 +120,6 @@ export const designToolCopy: Record<
       nextTitle: "Want to take it further?",
       aiLink: "Explore Dreamcore AI",
       pricingLink: "View subscription plans",
-      otherTitle: "Explore another style",
       styles: "Styles",
     },
     pages: {
@@ -204,7 +202,6 @@ export const designToolCopy: Record<
       nextTitle: "想继续探索？",
       aiLink: "探索 Dreamcore AI",
       pricingLink: "查看订阅方案",
-      otherTitle: "探索其他风格",
       styles: "风格",
     },
     pages: {
@@ -280,7 +277,6 @@ export const designToolCopy: Record<
       nextTitle: "さらに作ってみますか？",
       aiLink: "Dreamcore AI を見る",
       pricingLink: "サブスクリプションを見る",
-      otherTitle: "別のスタイルを探す",
       styles: "スタイル",
     },
     pages: {
@@ -359,7 +355,6 @@ export const designToolCopy: Record<
       nextTitle: "더 만들어 볼까요?",
       aiLink: "Dreamcore AI 살펴보기",
       pricingLink: "구독 요금제 보기",
-      otherTitle: "다른 스타일 살펴보기",
       styles: "스타일",
     },
     pages: {

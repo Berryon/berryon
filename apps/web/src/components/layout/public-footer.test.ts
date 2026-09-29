@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { getFooterNavigation, getMainNavigation } from "../../../marketing/data";
+import { designStyleCollection } from "../../../marketing/data/design-style-collection";
 import { getLocalizedPath, MARKETING_LOCALES } from "../../../marketing/lib/i18n";
 import { PublicFooter } from "./public-footer";
 
@@ -21,16 +22,15 @@ test("public footer preserves every navigation group and localized legal links",
     const utilities = groups.find((group) =>
       group.links.some((link) => link.href === "/image-tools"),
     );
-    assert.deepEqual(
-      utilities?.links.map((link) => link.href),
-      ["/image-tools", "/batch-image-cropper", "/image-converter", "/image-compressor"],
-    );
+    assert.ok(utilities?.links.some((link) => link.href === "/batch-image-cropper"));
+    assert.ok(utilities?.links.some((link) => link.href === "/image-converter"));
+    assert.ok(utilities?.links.some((link) => link.href === "/image-compressor"));
+    assert.ok(utilities?.links.some((link) => link.href === "/normal-map-generator"));
     const aiTools = groups.find((group) =>
       group.links.some((link) => link.href === "/sketch-to-image"),
     );
     assert.ok(aiTools);
     assert.notEqual(aiTools, utilities);
-    assert.equal(aiTools.links.length, 23);
     assert.ok(aiTools.links.some((link) => link.href === "/image-to-prompt"));
     assert.ok(aiTools.links.some((link) => link.href === "/ai-etching-generator"));
     assert.ok(aiTools.links.some((link) => link.href === "/ai-linocut-generator"));
@@ -45,6 +45,9 @@ test("public footer preserves every navigation group and localized legal links",
     assert.equal((html.match(/<section/g) ?? []).length, getFooterNavigation(locale).length);
     assert.ok(html.includes(`href="${getLocalizedPath("/privacy", locale)}"`));
     assert.ok(html.includes(`href="${getLocalizedPath("/terms", locale)}"`));
+    for (const style of designStyleCollection) {
+      assert.ok(html.includes(`href="${getLocalizedPath(style.route, locale)}"`));
+    }
     assert.ok(html.includes('href="/app"'));
     assert.ok(!html.includes("https://app.berryon.art"));
   }

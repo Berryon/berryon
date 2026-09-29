@@ -10,11 +10,14 @@ import { trackMarketingToolEvent } from "../../../marketing/lib/marketing-analyt
 export function DesignStyleGallery({
   locale,
   source,
+  currentRoute,
 }: {
   locale: MarketingLocale;
   source: string;
+  currentRoute?: string;
 }) {
   const copy = designCollectionCopy[locale];
+  const styles = designStyleCollection.filter((style) => style.route !== currentRoute);
   return (
     <section
       className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 lg:px-10"
@@ -23,7 +26,7 @@ export function DesignStyleGallery({
       <div className="flex flex-wrap items-end justify-between gap-4 border-border border-t pt-8">
         <div>
           <h2 id="design-styles-title" className="font-serif text-3xl tracking-tight md:text-4xl">
-            {copy.title}
+            {currentRoute ? copy.relatedTitle : copy.title}
           </h2>
           <p className="mt-3 max-w-2xl text-muted-foreground leading-7">{copy.body}</p>
         </div>
@@ -35,7 +38,7 @@ export function DesignStyleGallery({
         </a>
       </div>
       <div className="mt-7 grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 md:gap-x-6">
-        {designStyleCollection.map((style) => (
+        {styles.map((style) => (
           <a
             key={style.id}
             href={getLocalizedPath(style.route, locale)}

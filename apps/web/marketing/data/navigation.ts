@@ -1,5 +1,6 @@
 import { IMAGE_MODEL_LIST, VIDEO_MODEL_LIST } from "@repo/shared";
 import type { MarketingLocale } from "../lib/i18n";
+import { designCollectionCopy, designStyleCollection } from "./design-style-collection";
 import { modelFamilyNames, modelPageRoutes } from "./model-routes";
 
 type NavigationItem = {
@@ -58,6 +59,26 @@ function modelGroups(locale: MarketingLocale): NavigationGroup[] {
   ];
 }
 
+const designGroupLabels = {
+  en: "Styles & Design",
+  "zh-CN": "风格与设计",
+  ja: "スタイルとデザイン",
+  ko: "스타일과 디자인",
+} as const satisfies Record<MarketingLocale, string>;
+
+function designStyleGroup(locale: MarketingLocale): NavigationGroup {
+  return {
+    title: designGroupLabels[locale],
+    links: [
+      { label: designCollectionCopy[locale].all, href: "/styles" },
+      ...designStyleCollection.map((style) => ({
+        label: style.copy[locale][0],
+        href: style.route,
+      })),
+    ],
+  };
+}
+
 export const mainNavigation = [
   {
     label: "Features",
@@ -76,6 +97,7 @@ export const mainNavigation = [
   {
     label: "Tools",
     groups: [
+      designStyleGroup("en"),
       {
         title: "AI generators",
         links: [
@@ -84,7 +106,6 @@ export const mainNavigation = [
           { label: "Image to Prompt", href: "/image-to-prompt" },
           { label: "Logo Generator", href: "/ai-logo-generator" },
           { label: "Character Sheet Generator", href: "/ai-character-sheet-generator" },
-          { label: "Styles & Design", href: "/styles" },
           { label: "Photo to Cartoon", href: "/photo-to-cartoon" },
           { label: "Photo to Anime", href: "/photo-to-anime" },
           { label: "AI Comic Filter", href: "/photo-to-comic" },
@@ -130,6 +151,7 @@ export const footerNavigation = [
       { label: "Pricing", href: "/pricing" },
     ],
   },
+  designStyleGroup("en"),
   {
     title: "AI Creation & Editing",
     links: [
@@ -141,7 +163,6 @@ export const footerNavigation = [
       { label: "Image to Prompt", href: "/image-to-prompt" },
       { label: "Logo Generator", href: "/ai-logo-generator" },
       { label: "Character Sheet Generator", href: "/ai-character-sheet-generator" },
-      { label: "Styles & Design", href: "/styles" },
       { label: "Photo to Cartoon", href: "/photo-to-cartoon" },
       { label: "Photo to Anime", href: "/photo-to-anime" },
       { label: "AI Comic Filter", href: "/photo-to-comic" },
@@ -205,6 +226,7 @@ const zhMainNavigation = [
   {
     label: "工具",
     groups: [
+      designStyleGroup("zh-CN"),
       {
         title: "AI 生成器",
         links: [
@@ -213,7 +235,6 @@ const zhMainNavigation = [
           { label: "图片转提示词", href: "/image-to-prompt" },
           { label: "Logo 生成器", href: "/ai-logo-generator" },
           { label: "角色设定表生成器", href: "/ai-character-sheet-generator" },
-          { label: "风格与设计", href: "/styles" },
           { label: "照片转卡通", href: "/photo-to-cartoon" },
           { label: "照片转动漫", href: "/photo-to-anime" },
           { label: "AI 漫画滤镜", href: "/photo-to-comic" },
@@ -259,6 +280,7 @@ const zhFooterNavigation = [
       { label: "价格", href: "/pricing" },
     ],
   },
+  designStyleGroup("zh-CN"),
   {
     title: "AI 创作与编辑",
     links: [
@@ -270,7 +292,6 @@ const zhFooterNavigation = [
       { label: "图片转提示词", href: "/image-to-prompt" },
       { label: "Logo 生成器", href: "/ai-logo-generator" },
       { label: "角色设定表生成器", href: "/ai-character-sheet-generator" },
-      { label: "风格与设计", href: "/styles" },
       { label: "照片转卡通", href: "/photo-to-cartoon" },
       { label: "照片转动漫", href: "/photo-to-anime" },
       { label: "AI 漫画滤镜", href: "/photo-to-comic" },
@@ -334,6 +355,7 @@ const jaMainNavigation = [
   {
     label: "ツール",
     groups: [
+      designStyleGroup("ja"),
       {
         title: "AI ジェネレーター",
         links: [
@@ -342,7 +364,6 @@ const jaMainNavigation = [
           { label: "スケッチから画像生成", href: "/sketch-to-image" },
           { label: "画像からプロンプト", href: "/image-to-prompt" },
           { label: "キャラクター設定表生成", href: "/ai-character-sheet-generator" },
-          { label: "スタイルとデザイン", href: "/styles" },
           { label: "写真をカートゥーン化", href: "/photo-to-cartoon" },
           { label: "写真をアニメ化", href: "/photo-to-anime" },
           { label: "AIコミックフィルター", href: "/photo-to-comic" },
@@ -388,6 +409,7 @@ const jaFooterNavigation = [
       { label: "料金", href: "/pricing" },
     ],
   },
+  designStyleGroup("ja"),
   {
     title: "AI 生成・編集",
     links: [
@@ -399,7 +421,6 @@ const jaFooterNavigation = [
       { label: "スケッチから画像生成", href: "/sketch-to-image" },
       { label: "画像からプロンプト", href: "/image-to-prompt" },
       { label: "キャラクター設定表生成", href: "/ai-character-sheet-generator" },
-      { label: "スタイルとデザイン", href: "/styles" },
       { label: "写真をカートゥーン化", href: "/photo-to-cartoon" },
       { label: "写真をアニメ化", href: "/photo-to-anime" },
       { label: "AIコミックフィルター", href: "/photo-to-comic" },
@@ -463,6 +484,7 @@ const koMainNavigation = [
   {
     label: "도구",
     groups: [
+      designStyleGroup("ko"),
       {
         title: "AI 생성기",
         links: [
@@ -475,7 +497,6 @@ const koMainNavigation = [
           { label: "이미지 프롬프트 변환", href: "/image-to-prompt" },
           { label: "로고 생성기", href: "/ai-logo-generator" },
           { label: "캐릭터 시트 생성기", href: "/ai-character-sheet-generator" },
-          { label: "스타일과 디자인", href: "/styles" },
           { label: "사진을 카툰으로", href: "/photo-to-cartoon" },
           { label: "사진을 애니메이션으로", href: "/photo-to-anime" },
           { label: "AI 코믹 필터", href: "/photo-to-comic" },
@@ -521,6 +542,7 @@ const koFooterNavigation = [
       { label: "가격", href: "/pricing" },
     ],
   },
+  designStyleGroup("ko"),
   {
     title: "AI 생성 및 편집",
     links: [
@@ -532,7 +554,6 @@ const koFooterNavigation = [
       { label: "이미지 프롬프트 변환", href: "/image-to-prompt" },
       { label: "로고 생성기", href: "/ai-logo-generator" },
       { label: "캐릭터 시트 생성기", href: "/ai-character-sheet-generator" },
-      { label: "스타일과 디자인", href: "/styles" },
       { label: "사진을 카툰으로", href: "/photo-to-cartoon" },
       { label: "사진을 애니메이션으로", href: "/photo-to-anime" },
       { label: "AI 코믹 필터", href: "/photo-to-comic" },

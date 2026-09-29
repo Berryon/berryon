@@ -26,6 +26,7 @@ import {
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
 import { marketingAssetUrl } from "../../../marketing/lib/marketing-assets";
 import { createToolPageJsonLd } from "../../../marketing/lib/tool-page-json-ld";
+import { DesignStyleGallery } from "./design-style-gallery";
 import { ImageComparisonSlider } from "./image-comparison-slider";
 import { LogoGeneratorExamples, LogoGeneratorHero } from "./logo-generator-showcase";
 import { StyleCollectionLink } from "./style-collection-link";
@@ -105,6 +106,9 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
         )}
         <ToolStandardSections folded={isCharacterSheet} locale={locale} page={page} />
         <ToolPageFaq collapsed={isCharacterSheet} locale={locale} page={page} />
+        {designExample ? (
+          <DesignStyleGallery locale={locale} source="ai_style_tool" currentRoute={page.route} />
+        ) : null}
         <RelatedTools page={page} locale={locale} />
       </main>
       <script

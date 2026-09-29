@@ -49,6 +49,13 @@ function NavigationEntry({
   const active =
     item.href === currentPath ||
     menuGroups.some((group) => group.links.some((link) => link.href === currentPath));
+  const threeColumns = menuGroups.length > 2;
+  let dropdownWidth = item.groups ? "w-[min(34rem,calc(100vw-2rem))]" : "w-64";
+  let gridColumns = item.groups ? "grid gap-1 sm:grid-cols-2" : "";
+  if (threeColumns) {
+    dropdownWidth = "w-[min(52rem,calc(100vw-2rem))]";
+    gridColumns = "grid gap-1 sm:grid-cols-3";
+  }
   const classes = `inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 font-normal tracking-normal transition-colors hover:bg-foreground/4 hover:text-foreground ${mobile ? "text-[13px]" : "text-[14px]"} ${active ? "text-foreground" : "text-muted-foreground"}`;
   if (!menuGroups.length) {
     return (
@@ -72,9 +79,9 @@ function NavigationEntry({
       <DropdownMenuContent
         align={mobile ? "start" : "center"}
         sideOffset={8}
-        className={`${item.groups ? "w-[min(34rem,calc(100vw-2rem))]" : "w-64"} max-h-[min(34rem,75vh)] overflow-y-auto rounded-2xl border-foreground/6 bg-popover p-1.5 shadow-[0_16px_40px_rgba(26,26,26,0.12)]`}
+        className={`${dropdownWidth} max-h-[min(34rem,75vh)] overflow-y-auto rounded-2xl border-foreground/6 bg-popover p-1.5 shadow-[0_16px_40px_rgba(26,26,26,0.12)]`}
       >
-        <div className={item.groups ? "grid gap-1 sm:grid-cols-2" : ""}>
+        <div className={gridColumns}>
           {menuGroups.map((group) => (
             <div className="min-w-0 p-1" key={group.title || item.label}>
               {group.title ? (
