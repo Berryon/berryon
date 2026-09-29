@@ -46,6 +46,10 @@ test("the directory preserves published tools while homepage choices stay curate
       assert.equal(new Set(featured.map(({ href }) => href)).size, featured.length);
       assert.ok(featured.every((tool) => !category || tool.category === category));
     }
+    const styleStrip = getHomeDiscoveryTools(locale, "style").map(({ href }) => href);
+    assert.equal(styleStrip.length, 6);
+    assert.ok(styleStrip.includes("/ai-age-filter"));
+    assert.equal(styleStrip.includes("/image-dithering"), false);
     assert.ok(!cards.some(({ href }) => href === "/ai-thumbnail-generator"));
     assert.ok(
       cards

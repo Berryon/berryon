@@ -39,7 +39,7 @@ const rawToolPages = [
       "Upload one JPG, PNG, or WebP image up to 20 MB, remove its background with AI, inspect difficult edges, then continue with the result in Berryon.",
     heroMode: "operation-upload",
     primaryKeyword: "AI background remover",
-    relatedTools: ["ai-watermark-remover", "ai-image-upscaler", "photo-to-cartoon"],
+    relatedTools: ["ai-watermark-remover", "ai-image-upscaler", "ai-age-filter"],
     promptPresetIds: [],
     faqs: [
       {
@@ -113,7 +113,7 @@ const rawToolPages = [
       "Upload an image, upscale it with AI, and prepare sharper campaign exports before continuing in Berryon's canvas.",
     heroMode: "operation-upload",
     primaryKeyword: "AI image upscaler",
-    relatedTools: ["ai-background-remover", "ai-watermark-remover", "photo-to-cartoon"],
+    relatedTools: ["ai-background-remover", "ai-watermark-remover", "ai-age-filter"],
     promptPresetIds: [],
     faqs: [
       {
@@ -217,7 +217,7 @@ const rawToolPages = [
     heroMode: "reference-redraw",
     primaryKeyword: "AI age filter",
     requiresReferenceImage: true,
-    relatedTools: ["photo-to-illustration", "ai-image-upscaler", "ai-background-remover"],
+    relatedTools: ["photo-to-cartoon", "photo-to-illustration", "ai-background-remover"],
     promptPresetIds: [],
     faqs: [
       {
@@ -251,7 +251,7 @@ const rawToolPages = [
       "Choose a dedicated photo-to-anime, Western comic, or handmade claymation generator.",
     heroMode: "style-directory",
     primaryKeyword: "photo to cartoon",
-    relatedTools: ["ai-character-sheet-generator", "ai-image-upscaler", "ai-watermark-remover"],
+    relatedTools: ["ai-character-sheet-generator", "ai-image-upscaler", "ai-age-filter"],
     promptPresetIds: [],
     faqs: [
       {

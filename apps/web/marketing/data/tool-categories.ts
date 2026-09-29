@@ -23,6 +23,7 @@ const styleRoutes = new Set([
   "/photo-to-anime",
   "/photo-to-comic",
   "/ai-claymation-filter",
+  "/ai-age-filter",
   "/clumsy-scribble-generator",
   "/ai-risograph-generator",
   "/ai-cyanotype-generator",

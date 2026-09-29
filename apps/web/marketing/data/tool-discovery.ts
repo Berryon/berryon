@@ -40,7 +40,7 @@ const homeCategoryRoutes: Record<ToolCategory, readonly string[]> = {
   ],
   style: [
     "/ascii-art-generator",
-    "/image-dithering",
+    "/ai-age-filter",
     "/ai-dreamcore-generator",
     "/ai-fauvism-generator",
     "/photo-to-crayon",

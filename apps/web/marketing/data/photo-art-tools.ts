@@ -531,7 +531,7 @@ export function getPhotoArtPage(
     relatedTools: [
       ...photoArtSlugs.filter((other) => other !== slug),
       "photo-to-cartoon",
-      "ai-image-upscaler",
+      "ai-age-filter",
     ],
     faqs: [text.difference, text.output, common.cost, common.identity, common.files].map(
       ([question, answer]) => ({ question, answer }),
