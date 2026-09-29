@@ -200,6 +200,7 @@ export function NormalMapGenerator({
               {copy.strength} · {settings.strength.toFixed(3)}
             </span>
             <input
+              aria-describedby="normal-map-strength-hint"
               className="accent-primary"
               max="0.05"
               min="0.001"
@@ -208,12 +209,16 @@ export function NormalMapGenerator({
               value={settings.strength}
               onChange={(event) => updateSetting("strength", Number(event.currentTarget.value))}
             />
+            <span id="normal-map-strength-hint" className="text-xs text-muted-foreground">
+              {copy.strengthHint}
+            </span>
           </label>
           <label className="grid gap-2 text-sm">
             <span className="font-medium">
               {copy.blur} · {settings.blur}
             </span>
             <input
+              aria-describedby="normal-map-blur-hint"
               className="accent-primary"
               max="4"
               min="0"
@@ -222,6 +227,9 @@ export function NormalMapGenerator({
               value={settings.blur}
               onChange={(event) => updateSetting("blur", Number(event.currentTarget.value))}
             />
+            <span id="normal-map-blur-hint" className="text-xs text-muted-foreground">
+              {copy.blurHint}
+            </span>
           </label>
           <div className="grid grid-cols-2 gap-3">
             {(["invertX", "invertY"] as const).map((axis) => (
@@ -235,15 +243,25 @@ export function NormalMapGenerator({
                 <Switch
                   checked={settings[axis]}
                   aria-labelledby={`normal-map-${axis}`}
+                  aria-describedby={`normal-map-${axis}-hint`}
                   onCheckedChange={(checked) => updateSetting(axis, checked)}
                 />
               </div>
             ))}
           </div>
+          <p className="text-xs leading-5 text-muted-foreground">
+            <span id="normal-map-invertX-hint" className="block">
+              {copy.invertX}: {copy.invertXHint}
+            </span>
+            <span id="normal-map-invertY-hint" className="block">
+              {copy.invertY}: {copy.invertYHint}
+            </span>
+          </p>
           <Button className="w-full" disabled={!image} onClick={() => void download()}>
             <DownloadSimple aria-hidden />
             {copy.download}
           </Button>
+          <p className="text-xs leading-5 text-muted-foreground">{copy.outputLimit}</p>
           <p className="text-xs leading-5 text-muted-foreground">{copy.privacy}</p>
           {error ? (
             <p role="alert" className="text-sm text-destructive">

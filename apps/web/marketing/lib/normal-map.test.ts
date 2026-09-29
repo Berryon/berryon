@@ -13,7 +13,7 @@ test("flat height maps produce neutral normals", () => {
   }
 });
 
-test("inverting axes reverses normal-map orientation", () => {
+test("default normals use -Y; inverting Y matches Blender's +Y convention", () => {
   const horizontal = grayscale([0, 0, 255]);
   const regular = createNormalMap(horizontal, 3, 1, defaults);
   const inverted = createNormalMap(horizontal, 3, 1, { ...defaults, invertX: true });
@@ -24,6 +24,8 @@ test("inverting axes reverses normal-map orientation", () => {
   const verticalInverted = createNormalMap(vertical, 1, 3, { ...defaults, invertY: true });
   assert.ok(verticalRegular[5] < 128);
   assert.ok(verticalInverted[5] > 128);
+  assert.equal(verticalRegular[4], verticalInverted[4]);
+  assert.equal(verticalRegular[6], verticalInverted[6]);
 });
 
 test("edge samples are clamped instead of reading outside the height map", () => {

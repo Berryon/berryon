@@ -17,7 +17,7 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     seo: {
       title: "Batch Image Cropper | Crop Multiple Images Locally",
       description:
-        "Batch crop image files online without uploading them. Bulk crop photos locally for square, portrait, story, and custom campaign crops.",
+        "Batch crop image files online without uploading them. Bulk crop photos locally to 1:1, 4:5, 16:9, or 9:16, or preserve each image's original ratio.",
     },
     inputHint: "Upload one or more PNG, JPG, or WebP images. Each file stays on this device.",
     primaryAction: "Crop images",
@@ -72,9 +72,9 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
           "Choose multiple images, set one aspect ratio and output format, preview the crop, then download the processed files together. Everything runs locally in your browser.",
       },
       {
-        question: "Can every photo use the same crop size?",
+        question: "Can every photo use the same aspect ratio?",
         answer:
-          "Yes. Use one square, portrait, landscape, story, or custom aspect ratio for the entire batch so the outputs stay consistent.",
+          "Yes. Choose 1:1, 4:5, 16:9, or 9:16 for the batch. Original keeps each source image's own ratio. Each output keeps the available pixels from its crop, so pixel dimensions may differ.",
       },
       {
         question: "Which pages should I use after batch cropping?",

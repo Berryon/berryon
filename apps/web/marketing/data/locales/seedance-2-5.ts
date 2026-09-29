@@ -95,10 +95,7 @@ const en = {
     ],
   ],
   relatedTitle: "Related video models",
-  related: [
-    ["Seedance 2.0 comparison", "/seedance-2-5-vs-2-0"],
-    ["All video models", "/models/video"],
-  ],
+  related: [["Seedance 2.0 comparison", "/seedance-2-5-vs-2-0"]],
 };
 const zh: typeof en = {
   title: "Seedance 2.5 视频生成器 | Berryon",
@@ -190,10 +187,7 @@ const zh: typeof en = {
     ],
   ],
   relatedTitle: "相关视频模型",
-  related: [
-    ["Seedance 2.0 对照", "/seedance-2-5-vs-2-0"],
-    ["全部视频模型", "/models/video"],
-  ],
+  related: [["Seedance 2.0 对照", "/seedance-2-5-vs-2-0"]],
 };
 export const seedance25PageLocales = ["en", "zh-CN"] as const satisfies readonly MarketingLocale[];
 export function getSeedance25Copy(locale: MarketingLocale) {

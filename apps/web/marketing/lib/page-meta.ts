@@ -1,4 +1,9 @@
-import { DEFAULT_LOCALE, getLocalizedPath, type MarketingLocale } from "./i18n";
+import {
+  DEFAULT_LOCALE,
+  getLocalizedPath,
+  type MarketingLocale,
+  stripLocaleFromPath,
+} from "./i18n";
 import { siteUrl } from "./routes";
 
 export type PageMeta = {
@@ -58,10 +63,15 @@ export function createBreadcrumbJsonLd(
   items: Array<{ name: string; path: string }>,
   locale: MarketingLocale = DEFAULT_LOCALE,
 ): JsonLd {
+  const trail =
+    items.length > 0 && stripLocaleFromPath(items[0].path) !== "/"
+      ? [{ name: "Berryon", path: "/" }, ...items]
+      : items;
+
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    itemListElement: items.map((item, index) => ({
+    itemListElement: trail.map((item, index) => ({
       "@type": "ListItem",
       position: index + 1,
       name: item.name,

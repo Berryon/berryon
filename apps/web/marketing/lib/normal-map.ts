@@ -41,7 +41,7 @@ function blurLuminance(source: Float32Array, width: number, height: number, radi
   return result;
 }
 
-/** Converts sRGB pixels into an OpenGL-style tangent-space normal-map RGBA buffer. */
+/** Converts image luminance to tangent-space normals: default -Y; invert Y for OpenGL/Blender. */
 export function createNormalMap(
   pixels: Uint8ClampedArray,
   width: number,
