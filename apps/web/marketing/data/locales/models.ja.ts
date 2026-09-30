@@ -114,9 +114,9 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     },
   },
   "seedance-2-0": {
-    title: "カメラワーク検証向け Seedance 2.0",
+    title: "Seedance 2.0 の実クリップ：バレーと陶芸",
     description:
-      "15秒の Seedance 2.0 実クリップが2本。インドアバレーのラリーと陶芸スタジオのワンテイク。カメラ動作、被写体の安定、テンポを見てから 2.0 または 2.0 Fast を起動します。",
+      "15秒の Seedance 2.0 実クリップが2本。インドアバレーのラリーと陶芸スタジオのワンテイク、720p 16:9。このページのキャンバスで 2.0 または 2.0 Fast を起動できます。",
     bestFor: ["短いカメラワーク検証", "商品・編集向け動画", "15秒 720p のモーション研究"],
     faqs: [
       {
@@ -130,9 +130,9 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
       },
     ],
     seo: {
-      title: "Seedance 2.0：15秒カメラワーク検証 | Berryon",
+      title: "Seedance 2.0：15秒の実クリップ | Berryon",
       description:
-        "Seedance 2.0 の実映像：バレーラリーと陶芸スタジオ、15秒 720p。キャンバスで 2.0 を起動するか、同じプロンプトを 2.5 と比較できます。",
+        "バレーのラリーと陶芸スタジオ。Seedance 2.0 の実クリップ、15秒・720p・16:9。キャンバスで 2.0 または 2.0 Fast を起動できます。",
     },
   },
 };

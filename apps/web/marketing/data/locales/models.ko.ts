@@ -105,9 +105,9 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     },
   },
   "seedance-2-0": {
-    title: "카메라 무브 영상 테스트용 Seedance 2.0",
+    title: "Seedance 2.0 실제 클립: 배구와 도예",
     description:
-      "15초 Seedance 2.0 실제 클립 두 편: 실내 배구 랠리와 도예 공방 원테이크. 카메라 움직임, 피사체 안정, 리듬을 본 뒤 2.0 또는 2.0 Fast를 실행하세요.",
+      "15초 Seedance 2.0 실제 클립 두 편: 실내 배구 랠리와 도예 공방 원테이크, 720p 16:9. 이 페이지 캔버스에서 2.0 또는 2.0 Fast를 실행하세요.",
     bestFor: ["짧은 카메라 무브 테스트", "제품·에디토리얼 영상", "15초 720p 모션 스터디"],
     faqs: [
       {
@@ -121,9 +121,9 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
       },
     ],
     seo: {
-      title: "Seedance 2.0: 15초 카메라 무브 모션 테스트 | Berryon",
+      title: "Seedance 2.0: 15초 실제 클립 | Berryon",
       description:
-        "실제 Seedance 2.0 영상: 배구 랠리와 도예 공방, 15초 720p. 캔버스에서 2.0을 실행하거나 같은 프롬프트를 2.5와 비교하세요.",
+        "배구 랠리와 도예 공방. Seedance 2.0 실제 클립, 15초 720p 16:9. 캔버스에서 2.0 또는 2.0 Fast를 실행하세요.",
     },
   },
 };

@@ -66,6 +66,7 @@ export const jaComponentCopy = {
       promptLabel: "生成プロンプト",
       compareCta: "同じプロンプトで Seedance 2.5 と比較",
       toolCta: "新しい Seedance 2.5 ツールを試す",
+      tryCta: "このページで 2.0 を試す",
       clips: {
         volleyball: {
           title: "インドアバレーのラリー",

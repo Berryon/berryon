@@ -49,6 +49,7 @@ type Props = {
   initialDuration?: number;
   initialPrompt?: string;
   initialResolution?: VideoResolution;
+  className?: string;
   locale: MarketingLocale;
   modelIds?: readonly VideoModel[];
   preview?: { alt: string; poster?: string; src: string };
@@ -61,6 +62,7 @@ export function MarketingVideoGenerator({
   initialAspectRatio,
   initialDuration,
   initialPrompt = "",
+  className = "mx-auto my-12 w-full max-w-352 scroll-mt-8 px-4 md:px-6",
   initialResolution,
   locale,
   modelIds = ["seedance-2.5"],
@@ -260,11 +262,7 @@ export function MarketingVideoGenerator({
   if (pending) buttonText = copy.retry;
   if (submitting || active) buttonText = copy.busy;
   return (
-    <section
-      className="mx-auto my-12 w-full max-w-352 scroll-mt-8 px-4 md:px-6"
-      data-testid="model-generator"
-      id="model-generator"
-    >
+    <section className={className} data-testid="model-generator" id="model-generator">
       <div className="overflow-hidden rounded-[1.75rem] border border-border/75 bg-card/45 p-4 shadow-[0_28px_110px_rgba(0,0,0,0.12)]">
         <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
           <form

@@ -65,6 +65,7 @@ export const componentCopy = {
         promptLabel: "GENERATION PROMPT",
         compareCta: "Same-prompt comparison with Seedance 2.5",
         toolCta: "Try the newer Seedance 2.5 tool",
+        tryCta: "Try 2.0 on this page",
         clips: {
           volleyball: {
             title: "Indoor volleyball rally",
@@ -332,10 +333,11 @@ export const componentCopy = {
       seedanceProof: {
         eyebrow: "真实 SEEDANCE 2.0 成片",
         title: "先看两段成片，再决定要不要生成。",
-        body: "下面是 Seedance 2.0 文生视频的实际输出：15 秒 · 720p · 16:9。一段室内排球回合，一段陶艺工坊一镜。成片含环境声，播放器默认静音。",
+        body: "这是 Seedance 2.0 文生视频的实际输出：15 秒 · 720p · 16:9。一段室内排球回合，一段陶艺工坊一镜。成片含环境声，播放器默认静音。",
         promptLabel: "生成提示词",
         compareCta: "同提示词对比 Seedance 2.5",
         toolCta: "用更新的 Seedance 2.5 工具生成",
+        tryCta: "在本页试 2.0",
         clips: {
           volleyball: {
             title: "室内排球回合",

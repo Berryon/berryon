@@ -102,9 +102,9 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     },
   },
   "seedance-2-0": {
-    title: "用 Seedance 2.0 做镜头运动短片测试",
+    title: "Seedance 2.0 真实成片：排球与陶艺",
     description:
-      "两段真实的 15 秒 Seedance 2.0 成片：室内排球回合，以及陶艺工坊一镜。先看镜头运动、主体稳定和节奏，再打开画布用 2.0 或 2.0 Fast。",
+      "两段真实的 15 秒 Seedance 2.0 成片：室内排球回合，以及陶艺工坊一镜，720p 16:9。看完可在本页画布启动 2.0 或 2.0 Fast。",
     bestFor: ["短镜头运动测试", "商品与纪实短片", "15 秒 720p 动效研究"],
     faqs: [
       {
@@ -117,9 +117,9 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
       },
     ],
     seo: {
-      title: "Seedance 2.0：15 秒镜头运动与商品短片 | Berryon",
+      title: "Seedance 2.0：真实 15 秒成片，本页可试 | Berryon",
       description:
-        "先看真实 Seedance 2.0 成片：室内排球与陶艺工坊，15 秒 720p 16:9。再在画布启动 2.0 / 2.0 Fast，或用同提示词对比 Seedance 2.5。",
+        "室内排球回合与陶艺工坊，两段真实 Seedance 2.0 成片：15 秒、720p、16:9。本页可在画布启动 2.0 或 2.0 Fast。",
     },
   },
 };

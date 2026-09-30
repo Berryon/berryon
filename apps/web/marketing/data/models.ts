@@ -174,9 +174,9 @@ const rawModelPages = [
   {
     slug: "seedance-2-0",
     route: "/seedance-2-0",
-    title: "Seedance 2.0 for camera-move video tests",
+    title: "Real Seedance 2.0 clips: volleyball and pottery",
     description:
-      "Two real 15-second Seedance 2.0 clips—an indoor volleyball rally and a pottery studio take. Judge camera move, subject stability, and pacing before you launch 2.0 or 2.0 Fast.",
+      "Two real 15-second Seedance 2.0 clips—an indoor volleyball rally and a pottery studio take, 720p 16:9. Launch 2.0 or 2.0 Fast on this page.",
     modelId: "seedance-2.0",
     bestFor: [
       "Short camera-move tests",
@@ -252,9 +252,9 @@ const rawModelPages = [
       },
     ],
     seo: {
-      title: "Seedance 2.0: 15s camera-move & product motion tests | Berryon",
+      title: "Seedance 2.0: Real 15s Motion Clips | Berryon",
       description:
-        "Watch real Seedance 2.0 videos: volleyball rally and pottery studio, 15s 720p. Then launch 2.0 on canvas or compare the same prompts with 2.5.",
+        "Volleyball rally and pottery studio: real Seedance 2.0 clips at 15s, 720p, 16:9. Launch 2.0 or 2.0 Fast on the canvas.",
       canonicalPath: "/seedance-2-0",
     },
   },

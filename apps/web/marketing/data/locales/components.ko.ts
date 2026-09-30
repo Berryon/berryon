@@ -66,6 +66,7 @@ export const koComponentCopy = {
       promptLabel: "생성 프롬프트",
       compareCta: "같은 프롬프트로 Seedance 2.5 비교",
       toolCta: "더 새로운 Seedance 2.5 도구 사용",
+      tryCta: "이 페이지에서 2.0 사용",
       clips: {
         volleyball: {
           title: "실내 배구 랠리",

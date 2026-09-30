@@ -43,6 +43,34 @@ test("Seedance 2.0 proof reuses published comparison 2.0 clips only", () => {
   }
 });
 
+test("Seedance 2.0 SERP titles sell the published clips", () => {
+  const en = getLocalizedModelPages("en").find((item) => item.slug === "seedance-2-0");
+  const zh = getLocalizedModelPages("zh-CN").find((item) => item.slug === "seedance-2-0");
+  assert.ok(en);
+  assert.ok(zh);
+  assert.equal(en.seo.title, "Seedance 2.0: Real 15s Motion Clips | Berryon");
+  assert.equal(zh.seo.title, "Seedance 2.0：真实 15 秒成片，本页可试 | Berryon");
+  for (const title of [en.seo.title, zh.seo.title]) {
+    const beforeBrand = title.split("|")[0]?.trim() ?? "";
+    assert.ok(beforeBrand.length > 0 && beforeBrand.length <= 60, title);
+  }
+  for (const description of [en.seo.description, zh.seo.description]) {
+    assert.match(description, /720p/);
+    assert.match(description, /16:9/);
+    assert.match(description, /2\.0 Fast|2\.0 或 2\.0 Fast/);
+  }
+  assert.match(en.seo.description, /volleyball rally/i);
+  assert.match(en.seo.description, /pottery studio/i);
+  assert.match(en.seo.description, /15s/);
+  assert.match(zh.seo.description, /排球/);
+  assert.match(zh.seo.description, /陶艺/);
+  assert.match(zh.seo.description, /15 秒/);
+  assert.match(en.title, /volleyball/i);
+  assert.match(en.title, /pottery/i);
+  assert.match(zh.title, /排球/);
+  assert.match(zh.title, /陶艺/);
+});
+
 test("Seedance 2.0 page copy stays serum-free across locales", () => {
   for (const locale of MARKETING_LOCALES) {
     const page = getLocalizedModelPages(locale).find((item) => item.slug === "seedance-2-0");
