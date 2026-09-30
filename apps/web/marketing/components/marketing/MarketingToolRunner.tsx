@@ -7,6 +7,7 @@ import {
   type ThumbnailRatio,
 } from "@repo/shared";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { GenerationVerificationTimeoutError } from "@/components/auth/turnstile-widget";
 import { ApiError } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import {
@@ -295,7 +296,11 @@ export function MarketingToolRunner({
         source: "tool_runner",
       });
       setStatus("failed");
-      setError(err instanceof Error ? err.message : copy.errors.startFailed);
+      if (err instanceof GenerationVerificationTimeoutError) {
+        setError(copy.errors.verificationTimedOut);
+      } else {
+        setError(err instanceof Error ? err.message : copy.errors.startFailed);
+      }
     } finally {
       submittingRef.current = false;
     }
@@ -303,6 +308,7 @@ export function MarketingToolRunner({
     canSubmit,
     copy.errors.generationFailed,
     copy.errors.startFailed,
+    copy.errors.verificationTimedOut,
     isInternalPromptTool,
     isLogoGenerator,
     isThumbnail,

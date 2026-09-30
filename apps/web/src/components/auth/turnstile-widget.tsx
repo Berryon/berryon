@@ -9,6 +9,16 @@ let turnstileScriptPromise: Promise<void> | null = null;
 let generationClearancePromise: Promise<void> | null = null;
 let generationClearanceExpiresAt = 0;
 const GENERATION_CLEARANCE_EXPIRY_BUFFER_MS = 5_000;
+const SCRIPT_TIMEOUT_MS = 20_000;
+const CLEARANCE_REQUEST_TIMEOUT_MS = 15_000;
+const GENERATION_CHALLENGE_TIMEOUT_MS = 90_000;
+
+export class GenerationVerificationTimeoutError extends Error {
+  constructor() {
+    super("Verification timed out. Please try again.");
+    this.name = "GenerationVerificationTimeoutError";
+  }
+}
 
 type TurnstileRenderOptions = {
   sitekey: string;
@@ -79,10 +89,26 @@ function loadTurnstileScript(): Promise<void> {
   }
 
   const scriptPromise = new Promise<void>((resolve, reject) => {
-    script.addEventListener("load", () => resolve(), { once: true });
-    script.addEventListener("error", () => reject(new Error("Turnstile failed to load")), {
-      once: true,
-    });
+    const cleanup = () => {
+      clearTimeout(timeout);
+      script.removeEventListener("load", onLoad);
+      script.removeEventListener("error", onError);
+    };
+    const onLoad = () => {
+      cleanup();
+      if (window.turnstile) resolve();
+      else reject(new Error("Turnstile failed to load"));
+    };
+    const onError = () => {
+      cleanup();
+      reject(new Error("Turnstile failed to load"));
+    };
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new GenerationVerificationTimeoutError());
+    }, SCRIPT_TIMEOUT_MS);
+    script.addEventListener("load", onLoad, { once: true });
+    script.addEventListener("error", onError, { once: true });
   });
   const retryablePromise = scriptPromise.catch((error) => {
     if (turnstileScriptPromise === retryablePromise) {
@@ -118,26 +144,44 @@ function readGenerationClearanceExpiry(payload: GenerationClearanceResponse): nu
   return Number.isFinite(expiresAt) ? expiresAt : 0;
 }
 
-async function fetchGenerationClearanceExpiry(apiUrl: string) {
-  const response = await fetch(new URL("/api/turnstile/generation", apiUrl), {
-    credentials: "include",
-  });
-  if (!response.ok) throw new Error("Generation verification status failed");
-  return readGenerationClearanceExpiry((await response.json()) as GenerationClearanceResponse);
-}
-
-async function verifyGenerationToken(apiUrl: string, token: string) {
-  const response = await fetch(new URL("/api/turnstile/generation", apiUrl), {
-    method: "POST",
-    credentials: "include",
-    headers: { "CF-Turnstile-Response": token },
-  });
-  if (!response.ok) throw new Error("Turnstile verification failed");
-  const expiresAt = readGenerationClearanceExpiry(
-    (await response.json()) as GenerationClearanceResponse,
+async function fetchGenerationClearanceExpiry(
+  apiUrl: string,
+  token?: string,
+  challengeSignal?: AbortSignal,
+) {
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(new GenerationVerificationTimeoutError()),
+    CLEARANCE_REQUEST_TIMEOUT_MS,
   );
-  if (!expiresAt) throw new Error("Generation verification failed");
-  return expiresAt;
+  const abortChallenge = () => controller.abort(challengeSignal?.reason);
+  if (challengeSignal?.aborted) abortChallenge();
+  else challengeSignal?.addEventListener("abort", abortChallenge, { once: true });
+  const signal = controller.signal;
+  try {
+    const response = await fetch(new URL("/api/turnstile/generation", apiUrl), {
+      credentials: "include",
+      signal,
+      ...(token ? { method: "POST", headers: { "CF-Turnstile-Response": token } } : {}),
+    });
+    if (!response.ok) {
+      throw new Error(
+        token ? "Turnstile verification failed" : "Generation verification status failed",
+      );
+    }
+    const expiresAt = readGenerationClearanceExpiry(
+      (await response.json()) as GenerationClearanceResponse,
+    );
+    signal.throwIfAborted();
+    if (token && !expiresAt) throw new Error("Generation verification failed");
+    return expiresAt;
+  } catch (error) {
+    if (signal.aborted) throw signal.reason;
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    challengeSignal?.removeEventListener("abort", abortChallenge);
+  }
 }
 
 async function createGenerationClearance(siteKey: string, apiUrl: string) {
@@ -153,39 +197,64 @@ async function createGenerationClearance(siteKey: string, apiUrl: string) {
 
   return new Promise<void>((resolve, reject) => {
     let widgetId: string | null = null;
-    let verified = false;
+    let settled = false;
+    let verifying = false;
+    const controller = new AbortController();
     const cleanup = () => {
-      if (widgetId) turnstile.remove(widgetId);
+      clearTimeout(timeout);
+      controller.abort();
+      try {
+        if (widgetId) turnstile.remove(widgetId);
+      } catch {
+        // Removing our container still disposes a widget Cloudflare already removed.
+      }
       container.remove();
     };
-    const fail = (message: string) => {
+    const fail = (error: Error) => {
+      if (settled) return;
+      settled = true;
       cleanup();
-      reject(new Error(message));
+      reject(error);
     };
+    const timeout = setTimeout(
+      () => fail(new GenerationVerificationTimeoutError()),
+      GENERATION_CHALLENGE_TIMEOUT_MS,
+    );
 
-    widgetId = turnstile.render(container, {
-      sitekey: siteKey,
-      action: "generation",
-      theme: "auto",
-      execution: "execute",
-      appearance: "interaction-only",
-      callback: (token) => {
-        void verifyGenerationToken(apiUrl, token)
-          .then((expiresAt) => {
-            if (!verified) {
-              verified = true;
-              generationClearanceExpiresAt = expiresAt;
-              cleanup();
-              resolve();
-            }
-          })
-          .catch(() => fail("Turnstile verification failed"));
-      },
-      "expired-callback": () => undefined,
-      "error-callback": () => fail("Turnstile verification failed"),
-      "unsupported-callback": () => fail("Turnstile is not supported"),
-    });
-    turnstile.execute(widgetId);
+    try {
+      widgetId = turnstile.render(container, {
+        sitekey: siteKey,
+        action: "generation",
+        theme: "auto",
+        execution: "execute",
+        appearance: "interaction-only",
+        callback: (token) => {
+          if (settled || verifying) return;
+          if (!token) {
+            fail(new Error("Turnstile verification failed"));
+            return;
+          }
+          verifying = true;
+          void fetchGenerationClearanceExpiry(apiUrl, token, controller.signal)
+            .then((expiresAt) => {
+              if (!settled) {
+                settled = true;
+                generationClearanceExpiresAt = expiresAt;
+                cleanup();
+                resolve();
+              }
+            })
+            .catch((error: Error) => fail(error));
+        },
+        "expired-callback": () => undefined,
+        "error-callback": () => fail(new Error("Turnstile verification failed")),
+        "unsupported-callback": () => fail(new Error("Turnstile is not supported")),
+      });
+      if (settled) turnstile.remove(widgetId);
+      else turnstile.execute(widgetId);
+    } catch (error) {
+      fail(error instanceof Error ? error : new Error("Turnstile verification failed"));
+    }
   });
 }
 

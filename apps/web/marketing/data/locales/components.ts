@@ -255,6 +255,8 @@ export const componentCopy = {
       },
       errors: {
         startFailed: "Failed to start generation",
+        verificationTimedOut:
+          "Security verification timed out. Generation has not started. Please try again.",
         generationFailed: "Generation failed",
         refreshFailed: "Failed to refresh generation status",
         openCanvasFailed: "Failed to open canvas",
@@ -524,6 +526,7 @@ export const componentCopy = {
       },
       errors: {
         startFailed: "启动生成失败",
+        verificationTimedOut: "安全验证超时，尚未开始生成。请重试。",
         generationFailed: "生成失败",
         refreshFailed: "刷新生成状态失败",
         openCanvasFailed: "打开画布失败",

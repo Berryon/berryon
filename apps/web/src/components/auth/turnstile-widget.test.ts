@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { runInNewContext } from "node:vm";
+import { transformSync } from "esbuild";
 
 const widgetSource = readFileSync(resolve(import.meta.dirname, "turnstile-widget.tsx"), "utf8");
 const generationHeadersSource = readFileSync(
@@ -19,7 +21,6 @@ const agentClientSource = readFileSync(
 
 test("generation for all users reuses server-side clearance instead of a token per command", () => {
   assert.match(widgetSource, /appearance: "interaction-only"/);
-  assert.doesNotMatch(widgetSource, /setTimeout|verification timed out/);
   assert.match(widgetSource, /generationClearancePromise/);
   assert.match(widgetSource, /generationClearanceExpiresAt/);
   assert.match(widgetSource, /fetchGenerationClearanceExpiry/);
@@ -36,35 +37,15 @@ test("generation for all users reuses server-side clearance instead of a token p
   assert.match(agentClientSource, /requestGenerationClearance/);
 });
 
-test("successful generation verification removes the Turnstile widget", () => {
-  assert.match(
-    widgetSource,
-    /verified = true;\s*generationClearanceExpiresAt = expiresAt;\s*cleanup\(\);\s*resolve\(\)/,
-  );
-});
-
 test("a failed Turnstile script load can be retried", () => {
   const loaderSource = widgetSource.slice(
     widgetSource.indexOf("function loadTurnstileScript"),
-    widgetSource.indexOf("async function verifyGenerationToken"),
+    widgetSource.indexOf("export function preloadGenerationTurnstile"),
   );
 
   assert.match(loaderSource, /scriptPromise\.catch/);
   assert.match(loaderSource, /turnstileScriptPromise = null/);
   assert.match(loaderSource, /script\.remove\(\)/);
-});
-
-test("successful generation verification removes its temporary widget", () => {
-  const successStart = widgetSource.indexOf("void verifyGenerationToken");
-  const successSource = widgetSource.slice(
-    successStart,
-    widgetSource.indexOf('"expired-callback"', successStart),
-  );
-
-  assert.match(
-    successSource,
-    /verified = true;\s*generationClearanceExpiresAt = expiresAt;\s*cleanup\(\);\s*resolve\(\);/,
-  );
 });
 
 test("reset and unmount reject a pending Turnstile execution", () => {
@@ -81,4 +62,263 @@ test("reset and unmount reject a pending Turnstile execution", () => {
   assert.match(effectSource, /void readyPromise\.catch/);
   assert.match(effectSource, /rejectPendingExecution\("Turnstile verification cancelled"\)/);
   assert.doesNotMatch(widgetSource, /["']retry["']\s*:/);
+});
+
+type ChallengeOptions = {
+  callback: (token: string) => void;
+  "error-callback": () => void;
+};
+type ClearanceExports = {
+  ensureGenerationTurnstileClearance: (siteKey: string, apiUrl: string) => Promise<void>;
+  preloadGenerationTurnstile: () => Promise<void>;
+  GenerationVerificationTimeoutError: new () => Error;
+};
+const widgetCode = transformSync(widgetSource, {
+  loader: "tsx",
+  format: "cjs",
+  jsx: "automatic",
+}).code;
+const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+function browserHarness() {
+  const scripts: (EventTarget & { id: string; remove: () => void })[] = [];
+  const containers: { remove: () => void }[] = [];
+  const widgets: ChallengeOptions[] = [];
+  const removedWidgets: string[] = [];
+  const requests: RequestInit[] = [];
+  const turnstile = {
+    render: (_container: unknown, options: ChallengeOptions) => {
+      widgets.push(options);
+      return `widget-${widgets.length}`;
+    },
+    execute: () => undefined,
+    remove: (id: string) => removedWidgets.push(id),
+  };
+  const window: { turnstile?: typeof turnstile } = { turnstile };
+  const expired = () => ({
+    ok: true,
+    json: async () => ({ success: true, data: { active: false } }),
+  });
+  const active = () => ({
+    ok: true,
+    json: async () => ({
+      success: true,
+      data: { active: true, expiresAt: new Date(Date.now() + 600_000).toISOString() },
+    }),
+  });
+  let respond = async (
+    _init: RequestInit,
+  ): Promise<{ ok: boolean; json: () => Promise<unknown> }> => expired();
+  const module = { exports: {} };
+  runInNewContext(widgetCode, {
+    module,
+    require: (name: string) => (name === "react" ? { forwardRef: (value: unknown) => value } : {}),
+    window,
+    document: {
+      getElementById: () => scripts[0] ?? null,
+      createElement: (tag: string) => {
+        if (tag === "script") {
+          const script = Object.assign(new EventTarget(), {
+            id: "",
+            remove: () => scripts.splice(scripts.indexOf(script), 1),
+          });
+          return script;
+        }
+        const container = { remove: () => containers.splice(containers.indexOf(container), 1) };
+        return container;
+      },
+      head: { appendChild: (script: (typeof scripts)[number]) => scripts.push(script) },
+      body: { appendChild: (container: (typeof containers)[number]) => containers.push(container) },
+    },
+    fetch: (_url: URL, init: RequestInit) => {
+      requests.push(init);
+      return respond(init);
+    },
+    setTimeout,
+    clearTimeout,
+    Date,
+    URL,
+    AbortController,
+    AbortSignal: { any: undefined },
+    Error,
+  });
+  const exports = module.exports as ClearanceExports;
+  return {
+    ...exports,
+    start: () => exports.ensureGenerationTurnstileClearance("site-key", "https://example.com"),
+    scripts,
+    containers,
+    widgets,
+    removedWidgets,
+    requests,
+    window,
+    turnstile,
+    active,
+    expired,
+    respond: (response: typeof respond) => {
+      respond = response;
+    },
+  };
+}
+
+function stall(signal: AbortSignal) {
+  return new Promise<never>((_resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
+}
+
+test("stalled script times out, removes listeners/script, and allows an explicit retry", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const h = browserHarness();
+  delete h.window.turnstile;
+  const first = h.start();
+  const rejected = assert.rejects(first, h.GenerationVerificationTimeoutError);
+  await flush();
+  const oldScript = h.scripts[0];
+  t.mock.timers.tick(20_000);
+  await rejected;
+  assert.equal(h.scripts.length, 0);
+  assert.equal(h.widgets.length, 0);
+  assert.equal(h.requests.length, 1);
+  const retry = h.start();
+  await flush();
+  h.window.turnstile = h.turnstile;
+  oldScript.dispatchEvent(new Event("load"));
+  await flush();
+  assert.equal(h.widgets.length, 0, "an old load event cannot release the retry");
+  h.scripts[0].dispatchEvent(new Event("load"));
+  await flush();
+  h.respond(async () => h.active());
+  h.widgets[0].callback("token");
+  await retry;
+  assert.equal(h.containers.length, 0);
+});
+
+test("stalled challenge cleans up and ignores late callbacks while an explicit retry succeeds", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const h = browserHarness();
+  const first = h.start();
+  const rejected = assert.rejects(first, h.GenerationVerificationTimeoutError);
+  await flush();
+  const oldWidget = h.widgets[0];
+  t.mock.timers.tick(90_000);
+  await rejected;
+  assert.deepEqual(h.removedWidgets, ["widget-1"]);
+  assert.equal(h.containers.length, 0);
+  oldWidget.callback("late-token");
+  oldWidget["error-callback"]();
+  await flush();
+  assert.equal(h.requests.length, 1, "late callbacks must not send a verification POST");
+  const retry = h.start();
+  await flush();
+  assert.equal(h.widgets.length, 2);
+  h.respond(async () => h.active());
+  h.widgets[1].callback("retry-token");
+  await retry;
+  assert.equal(h.containers.length, 0);
+  assert.deepEqual(h.removedWidgets, ["widget-1", "widget-2"]);
+});
+
+test("clearance GET, POST and response-body stalls abort after 15 seconds and remain retryable", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  for (const phase of ["GET", "POST", "body"]) {
+    const h = browserHarness();
+    h.respond(async (init) => {
+      if (phase === "GET" || init.method === "POST") {
+        if (phase === "body") return { ok: true, json: () => stall(init.signal!) };
+        return stall(init.signal!);
+      }
+      return h.expired();
+    });
+    const first = h.start();
+    const rejected = assert.rejects(first, h.GenerationVerificationTimeoutError);
+    await flush();
+    if (phase !== "GET") h.widgets[0].callback("token");
+    await flush();
+    t.mock.timers.tick(15_000);
+    await rejected;
+    assert.equal(h.requests.at(-1)!.signal!.aborted, true);
+    assert.equal(h.containers.length, 0);
+    h.respond(async () => h.active());
+    await h.start();
+  }
+});
+
+test("late verification responses cannot cache clearance after challenge failure", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const h = browserHarness();
+  let finishPost!: (value: ReturnType<typeof h.active>) => void;
+  h.respond(async (init) =>
+    init.method === "POST"
+      ? new Promise((resolve) => {
+          finishPost = resolve;
+        })
+      : h.expired(),
+  );
+  const first = h.start();
+  const rejected = assert.rejects(first, /Turnstile verification failed/);
+  await flush();
+  h.widgets[0].callback("token");
+  h.widgets[0]["error-callback"]();
+  await rejected;
+  assert.equal(h.requests[1].signal!.aborted, true);
+  finishPost(h.active());
+  await flush();
+  h.respond(async () => h.active());
+  await h.start();
+  assert.equal(h.requests.length, 3, "retry must check the server rather than use late success");
+  assert.equal(h.containers.length, 0);
+});
+
+test("successful verification deduplicates callers and tokens, cleans up and caches clearance", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const h = browserHarness();
+  const first = h.start();
+  assert.equal(h.start(), first);
+  await flush();
+  h.respond(async () => h.active());
+  h.widgets[0].callback("token");
+  h.widgets[0].callback("duplicate-token");
+  await first;
+  assert.equal(h.requests.length, 2);
+  assert.equal(h.requests[1].method, "POST");
+  assert.deepEqual({ ...h.requests[1].headers }, { "CF-Turnstile-Response": "token" });
+  assert.equal(h.containers.length, 0);
+  assert.deepEqual(h.removedWidgets, ["widget-1"]);
+  h.widgets[0].callback("late-token");
+  await h.start();
+  t.mock.timers.tick(90_000);
+  await h.start();
+  assert.equal(h.requests.length, 2);
+});
+
+test("verification and challenge abort work when AbortSignal.any is unavailable", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const h = browserHarness();
+  const first = h.start();
+  await flush();
+  h.respond(async () => h.active());
+  h.widgets[0].callback("token");
+  await first;
+  assert.equal(h.requests.length, 2);
+  assert.equal(h.containers.length, 0);
+
+  const failed = browserHarness();
+  failed.respond(async (init) => (init.method === "POST" ? stall(init.signal!) : failed.expired()));
+  const pending = failed.start();
+  const rejection = assert.rejects(pending, /Turnstile verification failed/);
+  await flush();
+  failed.widgets[0].callback("token");
+  failed.widgets[0]["error-callback"]();
+  await rejection;
+  await flush();
+  assert.equal(failed.requests[1].signal!.aborted, true);
+  assert.equal(failed.containers.length, 0);
+  assert.deepEqual(failed.removedWidgets, ["widget-1"]);
+  t.mock.timers.tick(90_000);
+  assert.equal(failed.requests.length, 2);
 });

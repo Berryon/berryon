@@ -256,6 +256,8 @@ export const koComponentCopy = {
     },
     errors: {
       startFailed: "생성을 시작하지 못했습니다",
+      verificationTimedOut:
+        "보안 인증 시간이 초과되었습니다. 생성은 아직 시작되지 않았습니다. 다시 시도해 주세요.",
       generationFailed: "생성에 실패했습니다",
       refreshFailed: "생성 상태를 새로고침하지 못했습니다",
       openCanvasFailed: "캔버스를 열지 못했습니다",

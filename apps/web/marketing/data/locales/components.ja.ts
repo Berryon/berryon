@@ -256,6 +256,8 @@ export const jaComponentCopy = {
     },
     errors: {
       startFailed: "生成を開始できませんでした",
+      verificationTimedOut:
+        "セキュリティ認証がタイムアウトしました。生成はまだ開始されていません。もう一度お試しください。",
       generationFailed: "生成に失敗しました",
       refreshFailed: "生成ステータスを更新できませんでした",
       openCanvasFailed: "キャンバスを開けませんでした",
