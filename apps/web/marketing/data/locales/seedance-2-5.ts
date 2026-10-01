@@ -1,11 +1,16 @@
 import type { MarketingLocale } from "../../lib/i18n";
 
 const en = {
-  title: "Seedance 2.5 — AI video generator | Berryon",
+  title: "Seedance 2.5: Real Volleyball & Pottery, Generate | Berryon",
   description:
-    "Generate a Seedance 2.5 video with native sound. Write a scene, choose a duration, and generate with your Berryon credits.",
+    "Volleyball rally and pottery studio: real Seedance 2.5 clips at 15s, 720p, 16:9, with native sound. Generate your own on this page.",
+  h1: "Real Seedance 2.5 clips: volleyball and pottery",
+  eyebrow: "ByteDance · video + audio",
+  facts: "15s · 720p · 16:9 · native sound",
+  tryCta: "Generate on this page",
+  promptLabel: "Generation prompt",
   intro:
-    "Turn a production brief into a video with sound. ByteDance’s Seedance 2.5 supports clips up to 30 seconds, with improvements aimed at complex action, dialogue and camera direction. Start with one scene below, or examine our same-prompt tests against 2.0.",
+    "Turn a production brief into a video with sound. ByteDance’s Seedance 2.5 supports clips up to 30 seconds, with improvements aimed at complex action, dialogue and camera direction. Generate a scene on this page, or examine our same-prompt tests against 2.0.",
   compare: "Watch the 2.5 vs 2.0 tests →",
   source: "Model announcement ↗",
   presetTitles: { volleyball: "Volleyball rally", pottery: "Pottery studio" },
@@ -40,7 +45,7 @@ const en = {
   workflowLabel: "WORKFLOW",
   sampleLabel: "One independent 2.5 sample",
   evidenceBody:
-    "These are independent Seedance 2.5 outputs. Each card represents one generated sample; the prompts are shown in full so the result can be judged against the brief.",
+    "Each card is one independent Seedance 2.5 sample. The prompt is shown in full so the result can be judged against the brief.",
   evidence: [
     {
       title: "Volleyball rally",
@@ -98,10 +103,16 @@ const en = {
   related: [["Seedance 2.0 comparison", "/seedance-2-5-vs-2-0"]],
 };
 const zh: typeof en = {
-  title: "Seedance 2.5 视频生成器 | Berryon",
-  description: "用 Seedance 2.5 生成有声视频：写下场景、选择时长，登录后使用 Berryon 积分生成。",
+  title: "Seedance 2.5：真实成片，排球·陶艺，本页可生成 | Berryon",
+  description:
+    "室内排球回合与陶艺工坊：两段真实 Seedance 2.5 成片，15 秒、720p、16:9、原生声音。本页即可生成。",
+  h1: "Seedance 2.5 真实成片：排球与陶艺",
+  eyebrow: "字节跳动 · 视频 + 声音",
+  facts: "15 秒 · 720p · 16:9 · 原生声音",
+  tryCta: "在本页生成",
+  promptLabel: "生成提示词",
   intro:
-    "把拍摄需求变成一段有声视频。字节跳动 Seedance 2.5 支持最长 30 秒的输出，重点改善复杂动作、人物对白和镜头调度。可以直接用下面的工具生成，也可以先看我们与 2.0 的同提示词实测。",
+    "把拍摄需求变成一段有声视频。字节跳动 Seedance 2.5 支持最长 30 秒的输出，重点改善复杂动作、人物对白和镜头调度。可以直接在本页生成，也可以先看我们与 2.0 的同提示词实测。",
   compare: "观看 2.5 与 2.0 的实测对照 →",
   source: "模型发布介绍 ↗",
   presetTitles: { volleyball: "排球回合", pottery: "陶艺工作室" },
@@ -134,8 +145,7 @@ const zh: typeof en = {
   evidenceLabel: "实测证据",
   workflowLabel: "工作流",
   sampleLabel: "独立的 2.5 样例",
-  evidenceBody:
-    "下面是独立生成的 Seedance 2.5 输出。每张卡只对应一次样例，并展示完整提示词，方便按需求检查结果。",
+  evidenceBody: "每张卡只对应一次独立的 Seedance 2.5 样例，并展示完整提示词，方便按需求检查结果。",
   evidence: [
     {
       title: "排球回合",
