@@ -257,10 +257,10 @@ function CutPaperCollageHero({ locale, page }: { locale: MarketingLocale; page: 
       <div className="order-2 mt-6 flex flex-col gap-5 lg:mt-8 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-3xl">
           <span className={badgeClass}>{page.primaryKeyword}</span>
-          <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-[0.95] tracking-tight md:text-5xl">
+          <h1 className="mt-3 max-w-3xl font-serif text-3xl leading-[0.95] tracking-tight md:text-5xl">
             {page.title}
           </h1>
-          <p className="mt-3 max-w-2xl text-lg text-muted-foreground leading-7">
+          <p className="mt-3 max-w-2xl text-base text-muted-foreground leading-6 md:text-lg md:leading-7">
             {page.description}
           </p>
         </div>
@@ -274,9 +274,9 @@ function CutPaperCollageHero({ locale, page }: { locale: MarketingLocale; page: 
         </div>
       </div>
       <figure className="order-1" data-testid="cut-paper-proof-strip">
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <ul className="flex gap-3 overflow-x-auto md:grid md:grid-cols-4 md:overflow-visible">
           {proofs.map((example, index) => (
-            <li key={example.afterSrc}>
+            <li className="w-[38%] shrink-0 md:w-auto" key={example.afterSrc}>
               <a className="block" href={`#${page.slug}-examples`}>
                 <CdnImage
                   alt={example.afterAlt}
@@ -286,7 +286,7 @@ function CutPaperCollageHero({ locale, page }: { locale: MarketingLocale; page: 
                   loading="eager"
                   src={example.afterSrc}
                 />
-                <span className="mt-2 block text-sm font-medium">{example.title}</span>
+                <span className="mt-2 line-clamp-2 text-sm font-medium">{example.title}</span>
               </a>
             </li>
           ))}
