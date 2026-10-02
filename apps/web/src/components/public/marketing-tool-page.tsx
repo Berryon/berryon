@@ -233,43 +233,65 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
       </section>
     );
   }
-  if (page.slug !== "cut-paper-collage-maker") return null;
+  if (page.slug === "cut-paper-collage-maker") {
+    return <CutPaperCollageHero locale={locale} page={page} />;
+  }
+  return null;
+}
+
+function CutPaperCollageHero({ locale, page }: { locale: MarketingLocale; page: ToolPageData }) {
+  const copy = componentCopy[locale];
+  const proofs = getToolPageExampleSection(page.slug, locale)?.examples.slice(0, 4) ?? [];
+  if (proofs.length < 4) throw new Error("Cut-paper proof strip is missing");
+  const buttonClass = "h-11 rounded-full border-0 px-5 py-0 font-medium text-sm";
+  const primaryButtonClass = `${buttonClass} bg-primary text-primary-foreground hover:bg-black`;
+  const secondaryButtonClass = `${buttonClass} bg-black/6 text-foreground hover:bg-black/10`;
+  const badgeClass =
+    "inline-flex rounded-md border border-border bg-muted px-2.5 py-1 font-bold text-[0.68rem] text-muted-foreground";
+
   return (
-    <section className="mx-auto grid w-full max-w-352 gap-10 px-4 py-10 md:px-6 md:py-16 lg:grid-cols-[1.08fr_0.92fr] lg:items-center">
-      <div className="order-2 border-border border-y py-4 lg:order-1">
-        <ImageComparisonSlider
-          before={{
-            src: "/style-collection/collage-before.webp",
-            alt: `${page.title} source photograph`,
-            loading: "eager",
-          }}
-          after={{
-            src: "/style-collection/collage-after.webp",
-            alt: `${page.title} example result`,
-            loading: "eager",
-          }}
-          beforeLabel={copy.marketingToolRunner.fixedStyle.source}
-          afterLabel={copy.marketingToolRunner.result}
-          ariaLabel={`${page.title}: ${copy.marketingToolRunner.fixedStyle.source} to ${copy.marketingToolRunner.result}`}
-          aspectRatio="4 / 5"
-          className="border border-border"
-        />
-      </div>
-      <div className="order-1 lg:order-2">
-        <span className={badgeClass}>{page.primaryKeyword}</span>
-        <h1 className="mt-5 max-w-3xl font-serif text-5xl leading-[0.9] tracking-[-0.055em] md:text-7xl">
-          {page.title}
-        </h1>
-        <p className="mt-6 max-w-2xl text-muted-foreground text-lg leading-8">{page.description}</p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+    <section
+      className="mx-auto flex w-full max-w-352 flex-col px-4 py-6 md:px-6 md:py-8"
+      data-testid="cut-paper-hero"
+    >
+      <div className="order-2 mt-6 flex flex-col gap-5 lg:mt-8 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-3xl">
+          <span className={badgeClass}>{page.primaryKeyword}</span>
+          <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-[0.95] tracking-tight md:text-5xl">
+            {page.title}
+          </h1>
+          <p className="mt-3 max-w-2xl text-lg text-muted-foreground leading-7">
+            {page.description}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
           <Button asChild className={primaryButtonClass}>
             <a href="#marketing-tool-runner">{copy.marketingToolRunner.fixedStyle.generate}</a>
           </Button>
-          <Button asChild variant="secondary" className={secondaryButtonClass}>
-            <a href="#cut-paper-collage-maker-examples">{copy.toolHero.seeExamples}</a>
+          <Button asChild className={secondaryButtonClass} variant="secondary">
+            <a href={`#${page.slug}-examples`}>{copy.toolHero.seeExamples}</a>
           </Button>
         </div>
       </div>
+      <figure className="order-1" data-testid="cut-paper-proof-strip">
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {proofs.map((example, index) => (
+            <li key={example.afterSrc}>
+              <a className="block" href={`#${page.slug}-examples`}>
+                <CdnImage
+                  alt={example.afterAlt}
+                  className="aspect-4/5 w-full rounded-xl bg-[#f5f0e6] object-contain"
+                  decoding="async"
+                  fetchPriority={index === 0 ? "high" : "low"}
+                  loading="eager"
+                  src={example.afterSrc}
+                />
+                <span className="mt-2 block text-sm font-medium">{example.title}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </figure>
     </section>
   );
 }

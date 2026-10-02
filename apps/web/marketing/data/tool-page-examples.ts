@@ -425,15 +425,14 @@ const sections: Record<string, RawExampleSection> = {
   "ai-linocut-generator": linocutExampleSection,
   "ai-silkscreen-generator": silkscreenExampleSection,
   "cut-paper-collage-maker": {
-    eyebrow: { en: "CUT PAPER COLLAGE EXAMPLES", "zh-CN": "极简解构拼贴示例" },
+    eyebrow: { en: "PAPER RESULTS", "zh-CN": "纸面结果" },
     title: {
-      en: "Keep the signature. Remove almost everything else.",
-      "zh-CN": "保留最有辨识度的元素，其余全部留白。",
+      en: "Tulips, a cafe, a coast, then three more.",
+      "zh-CN": "郁金香、咖啡馆、海岸，再加三组。",
     },
     body: {
-      en: "Each pair uses two separate images: the original above and the AI reduction below. A few shapes, one restrained palette, and generous negative space keep the subject recognizable.",
-      "zh-CN":
-        "每组都是两张独立图片：上方直接展示原图，下方展示 AI 解构结果。只用少量形状、克制配色和大量留白保留主体辨识度。",
+      en: "Original on top, cut paper below. A few shapes and open paper keep each subject readable.",
+      "zh-CN": "上图是原片，下图是剪纸。少量纸片和空白纸面保住每个主体。",
     },
     beforeLabel: { en: "ORIGINAL", "zh-CN": "原图" },
     afterLabel: { en: "AI CUT PAPER", "zh-CN": "AI 极简拼贴" },

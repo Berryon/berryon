@@ -472,13 +472,12 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "cut-paper-collage-maker": {
-    title: "AI 极简解构拼贴生成器",
-    description:
-      "上传一张照片，提取少量标志性元素，用克制色块、纸张纹理、干刷笔触和大量留白重新构成极简拼贴。",
-    primaryKeyword: "极简解构拼贴",
+    title: "郁金香、咖啡馆与海岸，收成留白剪纸",
+    description: "一瓶郁金香、一张咖啡馆肖像、一套海岸穿搭，都收成几块纸片、干刷颜色和空白纸面。",
+    primaryKeyword: "剪纸拼贴",
     faqs: [
       {
-        question: "AI 极简解构拼贴生成器如何使用？",
+        question: "剪纸拼贴生成器如何使用？",
         answer:
           "上传一张图片后，Berryon 会提取少量标志性元素，删除次要背景，再用纸片和干刷色块重新构成主体。",
       },
@@ -501,8 +500,9 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
       },
     ],
     seo: {
-      title: "AI 极简解构拼贴生成器 | Berryon",
-      description: "把照片在线转成少量色块、纸张纹理、干刷笔触和大幅留白构成的极简解构拼贴。",
+      title: "剪纸拼贴：郁金香、咖啡馆与海岸留白 | Berryon",
+      description:
+        "郁金香、咖啡馆肖像和海岸场景，都收成留白剪纸。上传一张照片，只留几块纸片、干刷颜色和空白纸面。",
     },
   },
 };

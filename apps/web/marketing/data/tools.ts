@@ -653,13 +653,13 @@ const rawToolPages = [
   {
     slug: "cut-paper-collage-maker",
     route: "/cut-paper-collage-maker",
-    title: "AI Cut Paper Collage Maker",
+    title: "Tulips, a cafe, and a coast in sparse paper",
     description:
-      "Upload a photo and reduce it to a few recognizable shapes, muted paper colors, dry-brush texture, and generous negative space.",
+      "A vase of tulips, a cafe portrait, and a coast outfit — each kept as a few paper shapes, dry-brush color, and open paper.",
     heroMode: "reference-redraw",
     primaryKeyword: "cut paper collage",
     requiresReferenceImage: true,
-    relatedTools: ["photo-to-cartoon", "ai-character-sheet-generator", "ai-image-upscaler"],
+    relatedTools: ["ai-vintage-poster-maker", "ai-risograph-generator", "ai-cyanotype-generator"],
     promptPresetIds: ["photo-to-minimalist-cut-paper-collage"],
     faqs: [
       {
@@ -689,9 +689,9 @@ const rawToolPages = [
       },
     ],
     seo: {
-      title: "AI Cut Paper Collage Maker | Berryon",
+      title: "Cut Paper Collage: Tulips, Cafe & Coast | Berryon",
       description:
-        "Turn one photo into a minimalist cut paper collage with sparse shapes, muted color, dry-brush texture, and generous negative space.",
+        "See tulips, a cafe portrait, and a coast scene as sparse cut-paper collage. Upload one photo and keep a few shapes, dry-brush color, and open paper.",
       canonicalPath: "/cut-paper-collage-maker",
     },
   },
