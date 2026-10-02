@@ -69,7 +69,16 @@ export async function loadBrowserImageFiles(
   files: FileList | File[],
 ): Promise<BrowserImageInput[]> {
   const imageFiles = Array.from(files).filter((file) => file.type.startsWith("image/"));
-  const loadedFiles = await Promise.all(imageFiles.map(loadBrowserImageFile));
+  const results = await Promise.allSettled(imageFiles.map(loadBrowserImageFile));
+  const loadedFiles: BrowserImageInput[] = [];
+  for (const result of results) {
+    if (result.status === "fulfilled") loadedFiles.push(result.value);
+  }
+  const failure = results.find((result) => result.status === "rejected");
+  if (failure) {
+    for (const input of loadedFiles) revokeBrowserImageInput(input);
+    throw failure.reason;
+  }
   return loadedFiles;
 }
 
@@ -193,22 +202,27 @@ export async function splitImage(
   const parts = calculateSplitParts(input.width, input.height, options);
   const outputs: BrowserImageOutput[] = [];
 
-  for (const part of parts) {
-    const blob = await renderImageBlob({
-      image: input.image,
-      sourceX: part.x,
-      sourceY: part.y,
-      sourceWidth: part.width,
-      sourceHeight: part.height,
-      outputWidth: part.width,
-      outputHeight: part.height,
-      mimeType,
-      quality,
-    });
-    const index = String(part.index).padStart(2, "0");
-    outputs.push(
-      createImageOutput(input, `part-${index}`, mimeType, blob, part.width, part.height),
-    );
+  try {
+    for (const part of parts) {
+      const blob = await renderImageBlob({
+        image: input.image,
+        sourceX: part.x,
+        sourceY: part.y,
+        sourceWidth: part.width,
+        sourceHeight: part.height,
+        outputWidth: part.width,
+        outputHeight: part.height,
+        mimeType,
+        quality,
+      });
+      const index = String(part.index).padStart(2, "0");
+      outputs.push(
+        createImageOutput(input, `part-${index}`, mimeType, blob, part.width, part.height),
+      );
+    }
+  } catch (error) {
+    for (const output of outputs) revokeBrowserImageOutput(output);
+    throw error;
   }
 
   return outputs;
@@ -218,19 +232,24 @@ export async function createFaviconSet(input: BrowserImageInput): Promise<Browse
   const crop = calculateCropBox(input.width, input.height, { aspectRatio: 1, position: "center" });
   const outputs: BrowserImageOutput[] = [];
 
-  for (const size of FAVICON_SIZES) {
-    const blob = await renderImageBlob({
-      image: input.image,
-      sourceX: crop.x,
-      sourceY: crop.y,
-      sourceWidth: crop.width,
-      sourceHeight: crop.height,
-      outputWidth: size,
-      outputHeight: size,
-      mimeType: "image/png",
-      quality: 1,
-    });
-    outputs.push(createImageOutput(input, `${size}x${size}`, "image/png", blob, size, size));
+  try {
+    for (const size of FAVICON_SIZES) {
+      const blob = await renderImageBlob({
+        image: input.image,
+        sourceX: crop.x,
+        sourceY: crop.y,
+        sourceWidth: crop.width,
+        sourceHeight: crop.height,
+        outputWidth: size,
+        outputHeight: size,
+        mimeType: "image/png",
+        quality: 1,
+      });
+      outputs.push(createImageOutput(input, `${size}x${size}`, "image/png", blob, size, size));
+    }
+  } catch (error) {
+    for (const output of outputs) revokeBrowserImageOutput(output);
+    throw error;
   }
 
   return outputs;
@@ -357,7 +376,7 @@ function loadBrowserImageFile(file: File): Promise<BrowserImageInput> {
   return new Promise((resolve, reject) => {
     image.onload = () => {
       resolve({
-        id: `${file.name}-${file.size}-${file.lastModified}`,
+        id: objectUrl,
         file,
         image,
         objectUrl,
@@ -391,7 +410,7 @@ function createImageOutput(
   };
 }
 
-function calculateCropBox(width: number, height: number, options: CropOptions) {
+export function calculateCropBox(width: number, height: number, options: CropOptions) {
   if (!options.aspectRatio) {
     return { x: 0, y: 0, width, height };
   }
@@ -403,19 +422,11 @@ function calculateCropBox(width: number, height: number, options: CropOptions) {
   const extraX = width - cropWidth;
   const extraY = height - cropHeight;
 
+  const x = { left: 0, right: extraX };
+  const y = { top: 0, bottom: extraY };
   return {
-    x:
-      options.position === "left"
-        ? 0
-        : options.position === "right"
-          ? extraX
-          : Math.round(extraX / 2),
-    y:
-      options.position === "top"
-        ? 0
-        : options.position === "bottom"
-          ? extraY
-          : Math.round(extraY / 2),
+    x: x[options.position as keyof typeof x] ?? Math.round(extraX / 2),
+    y: y[options.position as keyof typeof y] ?? Math.round(extraY / 2),
     width: cropWidth,
     height: cropHeight,
   };

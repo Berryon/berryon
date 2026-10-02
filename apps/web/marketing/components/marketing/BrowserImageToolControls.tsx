@@ -51,7 +51,11 @@ export function ToolSpecificControls(props: ControlProps) {
   if (props.page.kind === "crop") {
     return (
       <>
-        <SelectField label="Crop ratio" onChange={props.setAspectRatio} value={props.aspectRatio}>
+        <SelectField
+          label={props.page.ui?.crop?.ratio ?? "Crop ratio"}
+          onChange={props.setAspectRatio}
+          value={props.aspectRatio}
+        >
           {ASPECT_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -59,13 +63,13 @@ export function ToolSpecificControls(props: ControlProps) {
           ))}
         </SelectField>
         <SelectField
-          label="Crop position"
+          label={props.page.ui?.crop?.defaultPosition ?? "Default crop position"}
           onChange={(value) => props.setCropPosition(value as CropOptions["position"])}
           value={props.cropPosition}
         >
           {["center", "top", "bottom", "left", "right"].map((position) => (
             <option key={position} value={position}>
-              {position}
+              {props.page.ui?.crop?.positions[position as CropOptions["position"]] ?? position}
             </option>
           ))}
         </SelectField>
@@ -259,13 +263,15 @@ function InputField({
   );
 }
 
-function SelectField({
+export function SelectField({
+  ariaLabel,
   children,
   disabled,
   label,
   onChange,
   value,
 }: {
+  ariaLabel?: string;
   children: ReactNode;
   disabled?: boolean;
   label: string;
@@ -276,6 +282,7 @@ function SelectField({
     <label className="grid gap-2 text-sm">
       <span className="font-medium text-foreground">{label}</span>
       <select
+        aria-label={ariaLabel}
         className={`${FOCUS_RING} h-11 rounded-xl border border-input bg-background px-4 text-sm text-foreground disabled:opacity-60`}
         disabled={disabled}
         onChange={(event) => onChange(event.currentTarget.value)}

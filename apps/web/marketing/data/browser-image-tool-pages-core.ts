@@ -13,11 +13,11 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     shortTitle: "Batch cropper",
     eyebrow: "BULK CROP",
     description:
-      "Crop multiple images in your browser with the same aspect ratio, output format, and download-ready naming.",
+      "Preview every crop instantly, adjust each image's position, and export the batch with one aspect ratio and output format.",
     seo: {
       title: "Batch Image Cropper | Crop Multiple Images Locally",
       description:
-        "Batch crop image files online without uploading them. Bulk crop photos locally to 1:1, 4:5, 16:9, or 9:16, or preserve each image's original ratio.",
+        "Batch crop images locally with instant previews and per-image crop positions. Choose 1:1, 4:5, 16:9, 9:16, or each image's original ratio. No upload.",
     },
     inputHint: "Upload one or more PNG, JPG, or WebP images. Each file stays on this device.",
     primaryAction: "Crop images",
@@ -25,11 +25,11 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     examples: [
       {
         title: "Marketplace square crops",
-        body: "Give product photos one 1:1 ratio while keeping the available pixels from each source.",
+        body: "Preview every product photo at 1:1 and adjust each crop's position while keeping the available source pixels.",
       },
       {
         title: "Portrait social posts",
-        body: "Crop mixed product photos to 4:5, then review each frame before downloading its PNG.",
+        body: "Choose 4:5 for the batch, preview each frame, and use top or bottom positioning where a subject needs it before exporting.",
       },
     ],
     faqs: [
@@ -40,12 +40,12 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
       {
         question: "Can I crop multiple images at once?",
         answer:
-          "Yes. Select multiple image files and Berryon applies the same crop settings to each one.",
+          "Yes. Select multiple image files and choose one ratio and output format. Every image uses the batch position by default, and you can override its position individually.",
       },
       {
         question: "How do I batch crop images online?",
         answer:
-          "Choose multiple images, set one aspect ratio, crop position, and output format, then click Crop images. Review the outputs and download each file or use Download all to start separate browser downloads. Everything runs locally in your browser.",
+          "Choose multiple images, set one aspect ratio, default crop position, and output format. Review every instant preview and adjust individual positions before clicking Crop images. Download each file or use Download all to start separate browser downloads. Everything runs locally in your browser.",
       },
       {
         question: "Can every photo use the same aspect ratio?",
@@ -65,7 +65,12 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
       {
         question: "Can I batch crop landscape and portrait images together?",
         answer:
-          "Yes. The same target ratio and crop position are applied to every selected image, even when the source orientations differ. Review the output previews because one center, top, bottom, left, or right anchor may frame each subject differently.",
+          "Yes. The target ratio applies to every selected image. Instant previews show how mixed orientations will crop; choose center, top, bottom, left, or right for each image when the batch default does not frame its subject well.",
+      },
+      {
+        question: "What happens when I change the batch position or ratio?",
+        answer:
+          "Previews update immediately. Images using the batch position follow its default; individual position overrides stay selected when the default or ratio changes. Reset or a new successful upload clears overrides. Changed settings clear previous downloads, so click Crop images again to export the new crops.",
       },
       {
         question: "Does the batch image cropper force every output to the same pixel size?",
@@ -116,6 +121,18 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     ],
     ui: {
       ...webpToJpg.ui,
+      crop: {
+        ratio: "Crop ratio",
+        defaultPosition: "Default crop position",
+        imagePosition: "Image crop position",
+        useBatchPosition: "Use batch position",
+        previewTitle: "Crop previews",
+        previewNote:
+          "Preview every image before exporting. Position overrides apply only to that image.",
+        previewAlt: (fileName) => `${fileName} crop preview`,
+        dimensions: (width, height) => `${width} × ${height} px crop`,
+        positions: { center: "Center", top: "Top", bottom: "Bottom", left: "Left", right: "Right" },
+      },
       proofEyebrow: "BATCH CROP PROOF",
       proofTitle: "Three originals, one ratio per batch",
       proofNote:

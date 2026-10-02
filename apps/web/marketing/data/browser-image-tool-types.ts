@@ -11,6 +11,17 @@ export type BrowserImageToolProof = {
 };
 
 export type BrowserImageToolUi = {
+  crop?: {
+    ratio: string;
+    defaultPosition: string;
+    imagePosition: string;
+    useBatchPosition: string;
+    previewTitle: string;
+    previewNote: string;
+    previewAlt: (fileName: string) => string;
+    dimensions: (width: number, height: number) => string;
+    positions: Record<"center" | "top" | "bottom" | "left" | "right", string>;
+  };
   dropTitle: string;
   settings: string;
   outputFormat: string;
