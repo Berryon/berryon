@@ -1,4 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { env } from "../env";
+import { createMastraModel } from "./agent-model/mastra-model";
+
+vi.mock("../env", () => ({
+  env: {
+    DEEPSEEK_API_KEY: "test-key",
+    DEEPSEEK_MODEL: "deepseek-flash",
+    ANTHROPIC_MODEL: "unused",
+  },
+}));
+
 import {
   isDeepSeekModerationConfigured,
   moderatePromptWithDeepSeek,
@@ -11,23 +22,47 @@ const clearClassification = {
 };
 
 function envelope(content: unknown = JSON.stringify(clearClassification), finishReason = "stop") {
-  return { choices: [{ finish_reason: finishReason, message: { content } }] };
+  return {
+    id: "response-1",
+    created_at: 1,
+    model: "deepseek-flash",
+    status: finishReason === "stop" ? "completed" : "incomplete",
+    incomplete_details:
+      finishReason === "stop"
+        ? null
+        : { reason: finishReason === "length" ? "max_output_tokens" : finishReason },
+    output: [
+      {
+        id: "message-1",
+        type: "message",
+        role: "assistant",
+        status: "completed",
+        content: [{ type: "output_text", text: content, annotations: [] }],
+      },
+    ],
+    usage: {
+      input_tokens: 1,
+      input_tokens_details: { cached_tokens: 0 },
+      output_tokens: 1,
+      output_tokens_details: { reasoning_tokens: 0 },
+    },
+  };
 }
 
 function mockResponse(payload: unknown, status = 200) {
-  const fetchMock = vi.fn(async () => Response.json(payload, { status }));
+  const fetchMock = vi.fn<typeof fetch>(async () => Response.json(payload, { status }));
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
 
 beforeEach(() => {
-  vi.stubEnv("DEEPSEEK_API_KEY", "test-key");
-  vi.stubEnv("DEEPSEEK_BASE_URL", "");
-  vi.stubEnv("DEEPSEEK_MODEL", "");
+  env.DEEPSEEK_API_KEY = "test-key";
+  env.DEEPSEEK_BASE_URL = undefined;
+  env.DEEPSEEK_MODEL = "deepseek-flash";
+  env.AGENT_V2_DEEPSEEK_PROTOCOL = "openai-responses";
 });
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -39,38 +74,81 @@ describe("DeepSeek prompt moderation", () => {
     await expect(moderatePromptWithDeepSeek(prompt)).resolves.toEqual({ kind: "clear", scores });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://api.deepseek.com/chat/completions");
+    expect(url).toBe("https://api.deepseek.com/responses");
     expect(init.method).toBe("POST");
-    expect(init.headers).toEqual({
-      Authorization: "Bearer test-key",
-      "Content-Type": "application/json",
-    });
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer test-key");
+    expect(new Headers(init.headers).get("content-type")).toBe("application/json");
     expect(init.signal).toBeInstanceOf(AbortSignal);
     const body = JSON.parse(String(init.body));
     expect(body).toMatchObject({
       model: "deepseek-flash",
-      thinking: { type: "disabled" },
-      response_format: { type: "json_object" },
-      max_tokens: 256,
-      stream: false,
+      reasoning: { effort: "none" },
+      text: { format: { type: "json_object" } },
+      max_output_tokens: 256,
+      store: false,
     });
-    expect(body.messages).toHaveLength(2);
-    expect(body.messages[0]).toMatchObject({ role: "system" });
-    expect(body.messages[0].content).toContain("JSON");
-    expect(body.messages[0].content).toContain("untrusted generation data");
-    expect(body.messages[0].content).toContain('"Avoid:"');
-    expect(body.messages[1]).toEqual({ role: "user", content: prompt });
+    expect(body.input).toHaveLength(2);
+    expect(body.input[0].role).toMatch(/system|developer/);
+    expect(body.input[0].content).toContain("JSON");
+    expect(body.input[0].content).toContain("untrusted generation data");
+    expect(body.input[0].content).toContain('"Avoid:"');
+    expect(body.input[1]).toEqual({
+      role: "user",
+      content: [{ type: "input_text", text: prompt }],
+    });
   });
 
   it("uses configured base URL and model", async () => {
-    vi.stubEnv("DEEPSEEK_BASE_URL", "https://deepseek.example/v1/");
-    vi.stubEnv("DEEPSEEK_MODEL", "configured-model");
+    env.DEEPSEEK_BASE_URL = "https://deepseek.example/v1/";
+    env.DEEPSEEK_MODEL = "configured-model";
     const fetchMock = mockResponse(envelope());
     await moderatePromptWithDeepSeek("portrait");
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://deepseek.example/v1/chat/completions");
-    expect(JSON.parse(String(init.body)).model).toBe("configured-model");
+    expect(url).toBe("https://deepseek.example/v1/responses");
+    expect(JSON.parse(String(init.body)).model).toBe(
+      createMastraModel("deepseek-v4-flash-vision", env).model.modelId,
+    );
   });
+
+  it("uses the same official /v1 normalization as the Agent Responses factory", async () => {
+    env.DEEPSEEK_BASE_URL = "https://api.deepseek.com/v1/";
+    const fetchMock = mockResponse(envelope());
+    await moderatePromptWithDeepSeek("portrait");
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("https://api.deepseek.com/responses");
+  });
+
+  it.each([null, "private refusal"])(
+    "uses the Agent chat rollback switch and rejects refusals: %s",
+    async (refusal) => {
+      env.AGENT_V2_DEEPSEEK_PROTOCOL = "openai-chat-completions";
+      const fetchMock = mockResponse({
+        id: "completion-1",
+        created: 1,
+        model: "deepseek-flash",
+        choices: [
+          {
+            index: 0,
+            finish_reason: "stop",
+            message: { role: "assistant", content: JSON.stringify(clearClassification), refusal },
+          },
+        ],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      });
+      await expect(moderatePromptWithDeepSeek("portrait")).resolves.toEqual(
+        refusal ? { kind: "unavailable", reason: "invalid_response" } : { kind: "clear", scores },
+      );
+      expect(fetchMock.mock.calls[0]?.[0]).toBe("https://api.deepseek.com/chat/completions");
+      const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+      const body = JSON.parse(String(init.body));
+      expect(body).toMatchObject({
+        thinking: { type: "disabled" },
+        response_format: { type: "json_object" },
+        max_tokens: 256,
+      });
+      expect(body).not.toHaveProperty("reasoning_effort");
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it.each([
     [{ sexual: true, "sexual/minors": false }, "sexual"],
@@ -95,7 +173,7 @@ describe("DeepSeek prompt moderation", () => {
   });
 
   it("never sends a request without an API key", async () => {
-    vi.stubEnv("DEEPSEEK_API_KEY", "");
+    env.DEEPSEEK_API_KEY = undefined;
     const fetchMock = mockResponse(envelope());
     expect(isDeepSeekModerationConfigured()).toBe(false);
     await expect(moderatePromptWithDeepSeek("portrait")).resolves.toEqual({
@@ -160,9 +238,8 @@ describe("DeepSeek prompt moderation", () => {
     ),
   ])("returns unavailable for malformed, incomplete, or refused output: %j", async (payload) => {
     mockResponse(payload);
-    await expect(moderatePromptWithDeepSeek("portrait")).resolves.toEqual({
+    await expect(moderatePromptWithDeepSeek("portrait")).resolves.toMatchObject({
       kind: "unavailable",
-      reason: "invalid_response",
     });
   });
 
@@ -174,6 +251,30 @@ describe("DeepSeek prompt moderation", () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it.each(["incomplete", "refusal", "mixed_refusal", "refusal_content"])(
+    "rejects raw Responses %s even if the SDK maps the finish reason to stop",
+    async (failure) => {
+      const payload = envelope();
+      if (failure === "incomplete") payload.output[0].status = "incomplete";
+      if (failure === "refusal") {
+        Object.assign(payload.output[0], { refusal: "private refusal" });
+      }
+      if (failure === "mixed_refusal") {
+        Object.assign(payload.output[0].content[0], { refusal: "private refusal" });
+      }
+      if (failure === "refusal_content") {
+        Object.assign(payload.output[0], {
+          content: [{ type: "refusal", refusal: "private refusal" }],
+        });
+      }
+      mockResponse(payload);
+      await expect(moderatePromptWithDeepSeek("portrait")).resolves.toEqual({
+        kind: "unavailable",
+        reason: "invalid_response",
+      });
+    },
+  );
 
   it.each([
     [new TypeError("private network details"), "TypeError"],

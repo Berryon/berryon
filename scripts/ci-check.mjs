@@ -16,6 +16,10 @@ const VITEST_PACKAGES = new Set([
 ]);
 const API_FOCUSED_TEST_MAP = new Map([
   [
+    "src/lib/agent-model/mastra-model.ts",
+    ["src/routes/agent/mastra-model.test.ts", "src/lib/deepseek-prompt-moderation.test.ts"],
+  ],
+  [
     "src/lib/apimart-moderation.ts",
     ["src/lib/generation-prompt-moderation.test.ts", "src/lib/generation-media-moderation.test.ts"],
   ],

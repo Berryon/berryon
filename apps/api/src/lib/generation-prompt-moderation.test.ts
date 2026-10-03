@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { env } from "../env";
 import {
   classifyModerationResponse,
   moderatePromptText,
@@ -10,6 +11,23 @@ import {
   GenerationTaskSubmissionError,
 } from "./generation-task-service-helpers";
 import { appLogger } from "./logger";
+
+// Database setup preloads services and their moderation modules before this file's mock.
+vi.hoisted(() => vi.resetModules());
+
+vi.mock("../env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../env")>();
+  return {
+    ...actual,
+    env: {
+      ...actual.env,
+      DEEPSEEK_API_KEY: undefined,
+      DEEPSEEK_BASE_URL: undefined,
+      DEEPSEEK_MODEL: "deepseek-flash",
+      AGENT_V2_DEEPSEEK_PROTOCOL: "openai-responses",
+    },
+  };
+});
 
 const originalEnv = { ...process.env };
 
@@ -38,23 +56,36 @@ function moderationPayload(overrides: {
 
 function deepSeekResponse(sexual = false, minors = false) {
   return Response.json({
-    choices: [
+    id: "moderation-response",
+    created_at: 1,
+    model: "deepseek-flash",
+    status: "completed",
+    output: [
       {
-        finish_reason: "stop",
-        message: {
-          content: JSON.stringify({
-            categories: { sexual, "sexual/minors": minors },
-            category_scores: { sexual: sexual ? 0.9 : 0.1, "sexual/minors": minors ? 0.9 : 0.1 },
-          }),
-        },
+        id: "moderation-message",
+        type: "message",
+        role: "assistant",
+        status: "completed",
+        content: [
+          {
+            type: "output_text",
+            text: JSON.stringify({
+              categories: { sexual, "sexual/minors": minors },
+              category_scores: { sexual: sexual ? 0.9 : 0.1, "sexual/minors": minors ? 0.9 : 0.1 },
+            }),
+            annotations: [],
+          },
+        ],
       },
     ],
+    usage: { input_tokens: 1, output_tokens: 1 },
   });
 }
 
 beforeEach(() => {
   process.env = { ...originalEnv, APIMART_API_KEY: "test-key" };
   delete process.env.DEEPSEEK_API_KEY;
+  env.DEEPSEEK_API_KEY = undefined;
   delete process.env.GENERATION_PROMPT_MODERATION_IN_TEST;
   delete process.env.GENERATION_PROMPT_MODERATION_FAIL_CLOSED;
   resetModerationUnavailableLog();
@@ -305,7 +336,7 @@ describe("submission integration", () => {
 
 describe("DeepSeek semantic fallback", () => {
   beforeEach(() => {
-    process.env.DEEPSEEK_API_KEY = "test-deepseek-key";
+    env.DEEPSEEK_API_KEY = "test-deepseek-key";
     process.env.GENERATION_PROMPT_MODERATION_IN_TEST = "1";
   });
 
@@ -332,7 +363,7 @@ describe("DeepSeek semantic fallback", () => {
       await expect(assertGenerationPromptModerated(request)).resolves.toBeUndefined();
       expect(fetchMock).toHaveBeenCalledTimes(2);
       const fallbackBody = JSON.parse(String(fetchMock.mock.calls[1][1].body));
-      expect(fallbackBody.messages[1].content).toBe(
+      expect(fallbackBody.input[1].content[0].text).toBe(
         "Children swimwear product catalogue\n\nAvoid: nude",
       );
       expect(info).toHaveBeenCalledWith(
@@ -354,7 +385,7 @@ describe("DeepSeek semantic fallback", () => {
     expect(() => assertGenerationPromptAllowed(request)).not.toThrow();
     await expect(assertGenerationPromptModerated(request)).resolves.toBeUndefined();
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(fetch).mock.calls[0][0]).toContain("/chat/completions");
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe("https://api.deepseek.com/responses");
   });
 
   it.each(["http_body", "exception_name"])(

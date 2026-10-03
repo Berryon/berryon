@@ -1,4 +1,7 @@
+import { APICallError, JSONParseError, TypeValidationError } from "ai";
 import { z } from "zod";
+import { env } from "../env";
+import { createMastraModel, getDeepSeekOptions } from "./agent-model/mastra-model";
 import type { PromptModerationOutcome } from "./generation-prompt-moderation";
 
 const classificationSchema = z
@@ -10,7 +13,7 @@ const classificationSchema = z
   })
   .strict();
 
-const responseSchema = z.object({
+const chatCompletionSchema = z.object({
   choices: z
     .array(
       z.object({
@@ -19,6 +22,30 @@ const responseSchema = z.object({
       }),
     )
     .min(1),
+});
+
+// The SDK's unified stop reason alone does not reject incomplete Responses messages or refusals.
+const responsesCompletionSchema = z.object({
+  status: z.literal("completed"),
+  output: z.array(
+    z.union([
+      z.object({ type: z.literal("reasoning") }),
+      z.object({
+        type: z.literal("message"),
+        status: z.literal("completed"),
+        refusal: z.null().optional(),
+        content: z
+          .array(
+            z.object({
+              type: z.literal("output_text"),
+              text: z.string(),
+              refusal: z.null().optional(),
+            }),
+          )
+          .min(1),
+      }),
+    ]),
+  ),
 });
 
 const SYSTEM_PROMPT = `Classify the requested image or video content in the supplied text. Return only a JSON object with exactly this schema:
@@ -37,45 +64,43 @@ export type DeepSeekPromptModerationOutcome =
     });
 
 export function isDeepSeekModerationConfigured(): boolean {
-  return Boolean(process.env.DEEPSEEK_API_KEY);
+  return Boolean(env.DEEPSEEK_API_KEY);
 }
 
 export async function moderatePromptWithDeepSeek(
   text: string,
 ): Promise<DeepSeekPromptModerationOutcome> {
-  const apiKey = process.env.DEEPSEEK_API_KEY;
-  if (!apiKey) return { kind: "unavailable", reason: "not_configured" };
+  if (!isDeepSeekModerationConfigured()) return { kind: "unavailable", reason: "not_configured" };
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 5000);
   try {
-    const baseUrl = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(
-      /\/+$/,
-      "",
-    );
-    const response = await fetch(`${baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: process.env.DEEPSEEK_MODEL || "deepseek-flash",
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: text },
-        ],
-        thinking: { type: "disabled" },
-        response_format: { type: "json_object" },
-        max_tokens: 256,
-        stream: false,
-      }),
-      signal: controller.signal,
+    const { identity, model } = createMastraModel("deepseek-v4-flash-vision", env);
+    const response = await model.doGenerate({
+      prompt: [
+        { role: "system", content: SYSTEM_PROMPT },
+        { role: "user", content: [{ type: "text", text }] },
+      ],
+      responseFormat: { type: "json" },
+      maxOutputTokens: 256,
+      providerOptions: getDeepSeekOptions("generation_prompt_moderation", identity.protocol),
+      abortSignal: controller.signal,
     });
-    if (!response.ok) return { kind: "unavailable", reason: `http_${response.status}` };
-
-    const envelope = responseSchema.safeParse(await response.json());
-    if (!envelope.success) return { kind: "unavailable", reason: "invalid_response" };
-    const classification = classificationSchema.safeParse(
-      JSON.parse(envelope.data.choices[0].message.content),
-    );
+    const completionSchema =
+      identity.protocol === "openai-responses" ? responsesCompletionSchema : chatCompletionSchema;
+    if (
+      response.finishReason.unified !== "stop" ||
+      !completionSchema.safeParse(response.response?.body).success
+    ) {
+      return { kind: "unavailable", reason: "invalid_response" };
+    }
+    const content = response.content
+      .filter((part) => part.type === "text")
+      .map((part) => part.text)
+      .join("")
+      .trim();
+    if (!content) return { kind: "unavailable", reason: "invalid_response" };
+    const classification = classificationSchema.safeParse(JSON.parse(content));
     if (!classification.success) return { kind: "unavailable", reason: "invalid_response" };
 
     const { categories, category_scores: scores } = classification.data;
@@ -84,7 +109,20 @@ export async function moderatePromptWithDeepSeek(
     return { kind: "clear", scores };
   } catch (error) {
     if (controller.signal.aborted) return { kind: "unavailable", reason: "AbortError" };
-    if (error instanceof SyntaxError) return { kind: "unavailable", reason: "invalid_response" };
+    if (APICallError.isInstance(error) && Number.isInteger(error.statusCode)) {
+      const status = error.statusCode as number;
+      return {
+        kind: "unavailable",
+        reason: status >= 400 && status <= 599 ? `http_${status}` : "invalid_response",
+      };
+    }
+    if (
+      error instanceof SyntaxError ||
+      JSONParseError.isInstance(error) ||
+      TypeValidationError.isInstance(error)
+    ) {
+      return { kind: "unavailable", reason: "invalid_response" };
+    }
     // Do not expose provider text, prompts, exception messages, or arbitrary exception names.
     const reason = error instanceof TypeError ? "TypeError" : "request_failed";
     return { kind: "unavailable", reason };

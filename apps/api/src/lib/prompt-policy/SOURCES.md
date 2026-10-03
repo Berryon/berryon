@@ -19,8 +19,10 @@ in their `prompt\n\nAvoid: negativePrompt` context, including ambiguous sexual/c
 wording; political and indirect-image restrictions remain deterministic. Ordinary conversation is
 not filtered. APIMart is primary: valid clear/blocked verdicts never call DeepSeek. Only primary
 unavailability invokes the text-only DeepSeek Flash fallback, using existing `DEEPSEEK_API_KEY`,
-`DEEPSEEK_BASE_URL` and `DEEPSEEK_MODEL` (default `deepseek-flash`). Its 5-second call disables
-thinking and uses JSON mode with strict server schema validation. Valid semantic clear verdicts
+`DEEPSEEK_BASE_URL` and `DEEPSEEK_MODEL` (default `deepseek-flash`). Its 5-second call requests
+`reasoningEffort: "none"` and JSON mode with strict server schema validation. It shares the Agent model factory,
+SDK and `AGENT_V2_DEEPSEEK_PROTOCOL` switch (Responses by default, Chat Completions for rollback).
+Valid semantic clear verdicts
 skip the sexual dictionary; boolean category flags reject only the current request. Self-reported
 0..1 scores are observations, not rejection thresholds or calibrated accuracy evidence. Both
 services unavailable reaches this dictionary and existing fail-closed behavior; reference/output
