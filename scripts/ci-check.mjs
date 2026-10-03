@@ -322,7 +322,26 @@ export function checkCommands(mode, scope, files = [], options = {}) {
     if (path === "apps/api") continue;
     if (globalSuites) continue;
     if (path === "apps/web") {
-      commands.push(["--filter", "@repo/web", "test:run"]);
+      const webFiles = packageFiles(files, path);
+      if (
+        webFiles.length &&
+        webFiles.every((file) => /^apps\/web\/src\/locales\/(?:en|zh-CN)\/common\.ts$/.test(file))
+      ) {
+        commands.push([
+          "--filter",
+          "@repo/web",
+          "exec",
+          "node",
+          "--import",
+          "tsx",
+          "--test",
+          "--test-force-exit",
+          "src/lib/api-i18n.test.ts",
+          "src/i18n/index.test.ts",
+          "src/components/common/subscription-dialog.test.ts",
+          "src/components/common/recharge-dialog.test.ts",
+        ]);
+      } else commands.push(["--filter", "@repo/web", "test:run"]);
       continue;
     }
     if (!VITEST_PACKAGES.has(path)) continue;
