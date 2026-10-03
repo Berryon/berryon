@@ -4850,5 +4850,61 @@
     "contentType": "image/webp",
     "width": 700,
     "height": 875
+  },
+  "/guides/skincare-packaging-design/campaign-banner.webp": {
+    "url": "https://img.berryon.art/marketing/seo/30daa3cee5ca2c87/guides/skincare-packaging-design/campaign-banner.webp",
+    "sha256": "30daa3cee5ca2c87221c6e15151f645dc918a93b6fd8f13d88dffcb7d9eb2cfd",
+    "bytes": 33600,
+    "contentType": "image/webp",
+    "width": 1536,
+    "height": 864
+  },
+  "/guides/skincare-packaging-design/cobalt-cream.webp": {
+    "url": "https://img.berryon.art/marketing/seo/d15d0a8c101bf6aa/guides/skincare-packaging-design/cobalt-cream.webp",
+    "sha256": "d15d0a8c101bf6aade59a8dbe6c82581ca8c68bf691444f0853531755ef8180b",
+    "bytes": 29050,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/guides/skincare-packaging-design/cobalt-refined.webp": {
+    "url": "https://img.berryon.art/marketing/seo/16bd02958aedf9f6/guides/skincare-packaging-design/cobalt-refined.webp",
+    "sha256": "16bd02958aedf9f60e99244a76912e32a9d51ebc8f4e9fe051ba2627ea76fddd",
+    "bytes": 28404,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/guides/skincare-packaging-design/product-hero.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f75fd33b77ec206a/guides/skincare-packaging-design/product-hero.webp",
+    "sha256": "f75fd33b77ec206a291aeb09ee0b64c84354b1538ab9ce029266dc50e807ef94",
+    "bytes": 53332,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/guides/skincare-packaging-design/quiet-metal.webp": {
+    "url": "https://img.berryon.art/marketing/seo/36c70590855e3334/guides/skincare-packaging-design/quiet-metal.webp",
+    "sha256": "36c70590855e3334ed290f26ddd2fc5f7954272185e0d1989f612bb49059f8d8",
+    "bytes": 23076,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/guides/skincare-packaging-design/source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/1b9740996c312ecf/guides/skincare-packaging-design/source.webp",
+    "sha256": "1b9740996c312ecfe91b9b818043dc7584acd6e9a6ac63601c5b4f4823c560e1",
+    "bytes": 15568,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/guides/skincare-packaging-design/sunrise-clay.webp": {
+    "url": "https://img.berryon.art/marketing/seo/0c39126a61034310/guides/skincare-packaging-design/sunrise-clay.webp",
+    "sha256": "0c39126a61034310903d290f53bdc3df06664be5da01023296e790a571c4a4d6",
+    "bytes": 30244,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
   }
 }

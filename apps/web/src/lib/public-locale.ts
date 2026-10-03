@@ -12,6 +12,7 @@ import { getMarketingRoutePaths } from "../../marketing/lib/marketing-routes";
 
 const SITE_URL = "https://berryon.art";
 const localizedPublicRoutes = new Set(getMarketingRoutePaths());
+const englishOnlyPublicRoutes = new Set(["/guides/skincare-packaging-design"]);
 const chineseOnlyRoutes = new Set([
   "/gpt-image-2-vs-nano-banana-2",
   "/guides/canvas",
@@ -21,7 +22,7 @@ const chineseOnlyRoutes = new Set([
 
 export function getPublicRouteLocales(pathname: string): readonly MarketingLocale[] {
   const path = stripLocaleFromPath(pathname);
-  if (isEnglishOnlyToolPath(path)) return ["en"];
+  if (isEnglishOnlyToolPath(path) || englishOnlyPublicRoutes.has(path)) return ["en"];
   if (chineseOnlyRoutes.has(path)) return ["en", "zh-CN"];
   return localizedPublicRoutes.has(path) ? MARKETING_LOCALES : [];
 }
@@ -40,7 +41,8 @@ export function getPublicRoute(pathname: string): string {
 }
 
 export function getDocumentLanguage(pathname: string, appLanguage: string): MarketingLocale {
-  if (isEnglishOnlyToolPath(pathname)) return "en";
+  if (isEnglishOnlyToolPath(pathname) || englishOnlyPublicRoutes.has(stripLocaleFromPath(pathname)))
+    return "en";
   const explicitLocale = getExplicitPublicLocale(pathname);
   if (explicitLocale) return explicitLocale;
 

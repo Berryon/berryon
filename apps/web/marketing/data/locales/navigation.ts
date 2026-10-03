@@ -32,6 +32,10 @@ export const navigationCopy = {
       label: "Resources",
       links: [
         {
+          label: "Skincare Packaging Design",
+          href: "/guides/skincare-packaging-design",
+        },
+        {
           label: "Prompt Library",
           href: "/prompts",
         },
@@ -62,6 +66,10 @@ export const navigationCopy = {
     footerResources: {
       title: "Resources",
       links: [
+        {
+          label: "Skincare Packaging Design",
+          href: "/guides/skincare-packaging-design",
+        },
         {
           label: "Prompt Library",
           href: "/prompts",

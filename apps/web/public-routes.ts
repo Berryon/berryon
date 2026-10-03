@@ -71,6 +71,12 @@ export const publicRouteEntries = [
     module: "pages/public/photo-to-oil-painting.tsx",
   },
   { id: "home", path: "", module: "pages/public/home.tsx" },
+  {
+    id: "skincare-packaging-design",
+    path: "guides/skincare-packaging-design",
+    module: "pages/public/skincare-packaging-design.tsx",
+    locales: [],
+  },
   { id: "tools", path: "tools", module: "pages/public/tools.tsx" },
   { id: "styles", path: "styles", module: "pages/public/styles.tsx" },
   {
