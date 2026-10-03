@@ -16,6 +16,23 @@ const VITEST_PACKAGES = new Set([
 ]);
 const API_FOCUSED_TEST_MAP = new Map([
   [
+    "src/lib/apimart-moderation.ts",
+    ["src/lib/generation-prompt-moderation.test.ts", "src/lib/generation-media-moderation.test.ts"],
+  ],
+  ["src/lib/generation-content-escalation.ts", ["src/lib/generation-content-security.test.ts"]],
+  [
+    "src/lib/generation-task-retry-service.ts",
+    [
+      "src/lib/generation-content-security.test.ts",
+      "src/lib/generation-task-workflow-submission.test.ts",
+      "src/lib/generation-task-retry-routing.test.ts",
+    ],
+  ],
+  ...["child-safety-words", "child-safety", "words"].map((name) => [
+    `src/lib/prompt-policy/${name}.ts`,
+    ["src/lib/generation-prompt-policy.test.ts"],
+  ]),
+  [
     "src/routes/stripe-webhook-processing.ts",
     [
       "src/routes/webhooks.test.ts",

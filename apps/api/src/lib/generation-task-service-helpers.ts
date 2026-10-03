@@ -116,7 +116,8 @@ export function assertMidjourneyPromptLength(request: GenerateImageParams): void
 
 /**
  * Review requested content and exclusions together, including dictionary candidates. Keep network
- * calls outside transactions; use the conservative dictionary when review is unavailable.
+ * calls outside transactions; APIMart falls back to DeepSeek, then to the dictionary only if both
+ * semantic providers are unavailable.
  *
  * A moderation outage allows the prompt by default (see shouldFailClosed) so one provider incident
  * cannot stop all generation; the outage is logged and alerted either way.

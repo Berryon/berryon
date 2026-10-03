@@ -13,11 +13,19 @@ spellings are maintained explicitly in `../generation-prompt-policy.ts`. No remo
 is loaded at runtime. Review changes to the pinned data before updating it.
 
 This code revision uses `lexical-v4`. These literal rules are the fallback for generation
-prompts and exclusions when semantic moderation is absent or unavailable; they do not classify intent
-or images. Enabled APIMart semantic moderation reviews the prompt and `negativePrompt` together
+prompts and exclusions only when both APIMart and DeepSeek semantic moderation are absent or
+unavailable; they do not classify intent or images. Enabled APIMart semantic moderation reviews the prompt and `negativePrompt` together
 in their `prompt\n\nAvoid: negativePrompt` context, including ambiguous sexual/child-safety
 wording; political and indirect-image restrictions remain deterministic. Ordinary conversation is
-not filtered.
+not filtered. APIMart is primary: valid clear/blocked verdicts never call DeepSeek. Only primary
+unavailability invokes the text-only DeepSeek Flash fallback, using existing `DEEPSEEK_API_KEY`,
+`DEEPSEEK_BASE_URL` and `DEEPSEEK_MODEL` (default `deepseek-flash`). Its 5-second call disables
+thinking and uses JSON mode with strict server schema validation. Valid semantic clear verdicts
+skip the sexual dictionary; boolean category flags reject only the current request. Self-reported
+0..1 scores are observations, not rejection thresholds or calibrated accuracy evidence. Both
+services unavailable reaches this dictionary and existing fail-closed behavior; reference/output
+image moderation does not use DeepSeek. PR #596 implementation, merge and deployment are separate
+evidence states. See [prompt policy](../../../../../docs/operations/generation-content-policy.md).
 The broad upstream GFW/religion/geography/advertising lists are not imported.
 
 `multilingual-words.ts` also exports `multilingualSexualStems`, hand-maintained here rather than

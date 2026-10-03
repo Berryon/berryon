@@ -7,12 +7,16 @@ import {
   type ModerationPayload,
   resetModerationUnavailableLog,
 } from "./apimart-moderation";
+import {
+  isDeepSeekModerationConfigured,
+  moderatePromptWithDeepSeek,
+} from "./deepseek-prompt-moderation";
+import { appLogger } from "./logger";
 
 // Semantic review of requested content, including ambiguous dictionary candidates.
 //
 // The dictionary cannot see euphemisms, phrasing it has never listed, or a language nobody added yet,
-// so every requested prompt is classified by a moderation model. Transport, category flags and
-// the verified live facts about the endpoint live in apimart-moderation.ts.
+// so requested text uses APIMart first and DeepSeek only when the primary reviewer is unavailable.
 
 export type PromptModerationVerdict = "sexual" | "sexual_minors";
 
@@ -22,7 +26,7 @@ export type PromptModerationOutcome =
   | { kind: "unavailable"; reason: string };
 
 export function isPromptModerationConfigured(): boolean {
-  return isModerationConfigured();
+  return isModerationConfigured() || isDeepSeekModerationConfigured();
 }
 
 /**
@@ -39,9 +43,8 @@ export function isPromptModerationEnabled(): boolean {
 }
 
 /**
- * Whether a failed moderation call blocks or allows the prompt. Defaults to "open" so a provider
- * outage cannot stop every generation on the platform; set GENERATION_PROMPT_MODERATION_FAIL_CLOSED
- * to "1" to refuse prompts whenever the classifier cannot be reached instead.
+ * Whether unavailable semantic reviewers block a lexically clean prompt. Defaults to "open";
+ * GENERATION_PROMPT_MODERATION_FAIL_CLOSED=1 refuses when neither reviewer is available.
  */
 export function shouldFailClosed(): boolean {
   return process.env.GENERATION_PROMPT_MODERATION_FAIL_CLOSED === "1";
@@ -60,12 +63,36 @@ export function classifyModerationResponse(
 
 export async function moderatePromptText(text: string): Promise<PromptModerationOutcome> {
   const call = await callModeration(text);
-  if (call.kind === "unavailable") return call;
-  if (typeof call.payload.results?.[0]?.categories?.["sexual/minors"] !== "boolean") {
-    return { kind: "unavailable", reason: "invalid_response" };
+  if (
+    call.kind === "ok" &&
+    typeof call.payload.results?.[0]?.categories?.["sexual/minors"] === "boolean"
+  ) {
+    const verdict = classifyModerationResponse(call.payload);
+    return verdict ? { kind: "blocked", verdict } : { kind: "clear" };
   }
-  const verdict = classifyModerationResponse(call.payload);
-  return verdict ? { kind: "blocked", verdict } : { kind: "clear" };
+
+  const reason = call.kind === "unavailable" ? call.reason : "invalid_response";
+  if (!isDeepSeekModerationConfigured()) return { kind: "unavailable", reason };
+  if (reason !== "not_configured") logModerationUnavailable("prompt", reason);
+  const fallback = await moderatePromptWithDeepSeek(text);
+  appLogger.info(
+    {
+      event: "generation_prompt_moderation_fallback",
+      provider: "deepseek",
+      outcome: fallback.kind,
+      ...(fallback.kind === "unavailable"
+        ? { reason: fallback.reason }
+        : {
+            verdict: fallback.kind === "blocked" ? fallback.verdict : "clear",
+            scores: fallback.scores,
+          }),
+    },
+    "generation prompt reviewed by fallback",
+  );
+  if (fallback.kind === "unavailable") {
+    return { kind: "unavailable", reason: `apimart:${reason};deepseek:${fallback.reason}` };
+  }
+  return fallback;
 }
 
 export { logModerationUnavailable, resetModerationUnavailableLog };

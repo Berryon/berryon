@@ -51,9 +51,8 @@ export async function callModeration(
       signal: controller.signal,
     });
     if (!response.ok) {
-      // Status plus a bounded body slice help diagnose an outage; the content itself is never logged.
-      const body = await response.text();
-      return { kind: "unavailable", reason: `http_${response.status}:${body.slice(0, 200)}` };
+      // Provider error bodies can echo the submitted content. Only the status is safe to log.
+      return { kind: "unavailable", reason: `http_${response.status}` };
     }
     const payload = (await response.json()) as ModerationPayload;
     if (
@@ -64,7 +63,12 @@ export async function callModeration(
     }
     return { kind: "ok", payload };
   } catch (error) {
-    return { kind: "unavailable", reason: error instanceof Error ? error.name : "unknown_error" };
+    if (controller.signal.aborted) return { kind: "unavailable", reason: "AbortError" };
+    if (error instanceof SyntaxError) return { kind: "unavailable", reason: "invalid_response" };
+    return {
+      kind: "unavailable",
+      reason: error instanceof TypeError ? "TypeError" : "request_failed",
+    };
   } finally {
     clearTimeout(timer);
   }

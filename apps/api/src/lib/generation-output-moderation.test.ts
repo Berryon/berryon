@@ -104,7 +104,7 @@ describe("generated image moderation", () => {
     );
     await expect(moderateGeneratedImages([{ imageData: await image(256) }])).resolves.toEqual({
       kind: "unavailable",
-      reason: "http_503:boom",
+      reason: "http_503",
     });
   });
 

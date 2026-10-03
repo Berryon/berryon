@@ -23,6 +23,7 @@ const unitTests = [
   "generation-execution-engine",
   "generation-execution-spec",
   "generation-prompt-policy",
+  "deepseek-prompt-moderation",
   "generation-video-validation",
   "provider-retry",
   "apimart-provider-http",

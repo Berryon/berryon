@@ -9,6 +9,7 @@ import {
   assertGenerationPromptModerated,
   GenerationTaskSubmissionError,
 } from "./generation-task-service-helpers";
+import { appLogger } from "./logger";
 
 const originalEnv = { ...process.env };
 
@@ -35,8 +36,25 @@ function moderationPayload(overrides: {
   };
 }
 
+function deepSeekResponse(sexual = false, minors = false) {
+  return Response.json({
+    choices: [
+      {
+        finish_reason: "stop",
+        message: {
+          content: JSON.stringify({
+            categories: { sexual, "sexual/minors": minors },
+            category_scores: { sexual: sexual ? 0.9 : 0.1, "sexual/minors": minors ? 0.9 : 0.1 },
+          }),
+        },
+      },
+    ],
+  });
+}
+
 beforeEach(() => {
   process.env = { ...originalEnv, APIMART_API_KEY: "test-key" };
+  delete process.env.DEEPSEEK_API_KEY;
   delete process.env.GENERATION_PROMPT_MODERATION_IN_TEST;
   delete process.env.GENERATION_PROMPT_MODERATION_FAIL_CLOSED;
   resetModerationUnavailableLog();
@@ -45,6 +63,7 @@ beforeEach(() => {
 afterEach(() => {
   process.env = { ...originalEnv };
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("prompt moderation classification", () => {
@@ -282,4 +301,138 @@ describe("submission integration", () => {
       ).resolves.toBeUndefined();
     },
   );
+});
+
+describe("DeepSeek semantic fallback", () => {
+  beforeEach(() => {
+    process.env.DEEPSEEK_API_KEY = "test-deepseek-key";
+    process.env.GENERATION_PROMPT_MODERATION_IN_TEST = "1";
+  });
+
+  it.each([{}, { categories: { "sexual/minors": true } }])(
+    "never calls the fallback for a valid primary verdict: %j",
+    async (verdict) => {
+      mockResponse(moderationPayload(verdict));
+      await moderatePromptText("A portrait");
+      expect(fetch).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([503, 200])(
+    "uses DeepSeek context review before the word list for primary failure %s",
+    async (status) => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(Response.json({ results: [] }, { status }))
+        .mockResolvedValueOnce(deepSeekResponse());
+      vi.stubGlobal("fetch", fetchMock);
+      const info = vi.spyOn(appLogger, "info");
+      const request = { prompt: "Children swimwear product catalogue", negativePrompt: "nude" };
+      expect(() => assertGenerationPromptAllowed(request)).not.toThrow();
+      await expect(assertGenerationPromptModerated(request)).resolves.toBeUndefined();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      const fallbackBody = JSON.parse(String(fetchMock.mock.calls[1][1].body));
+      expect(fallbackBody.messages[1].content).toBe(
+        "Children swimwear product catalogue\n\nAvoid: nude",
+      );
+      expect(info).toHaveBeenCalledWith(
+        expect.objectContaining({
+          event: "generation_prompt_moderation_fallback",
+          provider: "deepseek",
+          outcome: "clear",
+        }),
+        expect.any(String),
+      );
+      expect(JSON.stringify(info.mock.calls)).not.toContain(request.prompt);
+    },
+  );
+
+  it("uses DeepSeek alone when the primary key is missing instead of going straight to keywords", async () => {
+    delete process.env.APIMART_API_KEY;
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(deepSeekResponse()));
+    const request = { prompt: "A fully clothed portrait, no naked people" };
+    expect(() => assertGenerationPromptAllowed(request)).not.toThrow();
+    await expect(assertGenerationPromptModerated(request)).resolves.toBeUndefined();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(fetch).mock.calls[0][0]).toContain("/chat/completions");
+  });
+
+  it.each(["http_body", "exception_name"])(
+    "never logs primary prompt echoes from %s when fallback succeeds",
+    async (failure) => {
+      const privatePrompt = "private generation description";
+      const fetchMock = vi.fn();
+      if (failure === "http_body") {
+        fetchMock.mockResolvedValueOnce(Response.json({ input: privatePrompt }, { status: 503 }));
+      } else {
+        fetchMock.mockRejectedValueOnce(
+          Object.assign(new Error(privatePrompt), { name: privatePrompt }),
+        );
+      }
+      fetchMock.mockResolvedValueOnce(deepSeekResponse());
+      vi.stubGlobal("fetch", fetchMock);
+      const error = vi.spyOn(appLogger, "error");
+      const info = vi.spyOn(appLogger, "info");
+      await expect(moderatePromptText(privatePrompt)).resolves.toMatchObject({ kind: "clear" });
+      expect(error).toHaveBeenCalledWith(
+        expect.objectContaining({
+          reason: failure === "http_body" ? "http_503" : "request_failed",
+        }),
+        expect.any(String),
+      );
+      expect(JSON.stringify([...error.mock.calls, ...info.mock.calls])).not.toContain(
+        privatePrompt,
+      );
+    },
+  );
+
+  it("refuses a fallback child-safety verdict with the existing request-only audit reason", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response("unavailable", { status: 503 }))
+        .mockResolvedValueOnce(deepSeekResponse(true, true)),
+    );
+    const rejection = await assertGenerationPromptModerated({
+      prompt: "underage in lingerie",
+    }).catch((error) => error);
+    expect(rejection).toMatchObject({ status: 403, code: "GENERATION_CONTENT_BLOCKED" });
+    expect(rejection.auditReason).toBe("GENERATION_CONTENT_BLOCKED:moderation_sexual_minors");
+    expect(JSON.stringify(rejection)).not.toContain("sexual_minors");
+  });
+
+  it.each(["A landscape", "underage in lingerie"])(
+    "uses the word list only when both semantic services fail: %s",
+    async (prompt) => {
+      vi.stubGlobal(
+        "fetch",
+        vi
+          .fn()
+          .mockImplementation(() => Promise.resolve(new Response("unavailable", { status: 503 }))),
+      );
+      const result = assertGenerationPromptModerated({ prompt });
+      if (prompt === "A landscape") await expect(result).resolves.toBeUndefined();
+      else
+        await expect(result).rejects.toMatchObject({
+          status: 403,
+          code: "GENERATION_CONTENT_BLOCKED",
+        });
+      expect(fetch).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it("uses fail-closed only after both semantic services fail and the word list is clean", async () => {
+    process.env.GENERATION_PROMPT_MODERATION_FAIL_CLOSED = "1";
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockImplementation(() => Promise.resolve(new Response("unavailable", { status: 503 }))),
+    );
+    await expect(assertGenerationPromptModerated({ prompt: "A landscape" })).rejects.toMatchObject({
+      auditReason: "GENERATION_CONTENT_BLOCKED:moderation_unavailable",
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
 });
