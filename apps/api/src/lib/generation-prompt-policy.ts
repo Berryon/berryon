@@ -10,11 +10,11 @@ import {
   stemPattern,
   wordPattern,
 } from "./prompt-policy/pattern";
-import { sensitiveWords } from "./prompt-policy/words";
+import { politicalWords, sexualWords } from "./prompt-policy/words";
 
-export const GENERATION_PROMPT_POLICY_VERSION = "lexical-v3";
+export const GENERATION_PROMPT_POLICY_VERSION = "lexical-v4";
 
-const additionalWords = [
+const additionalSexualWords = [
   "pussy",
   "pussies",
   "naked",
@@ -104,6 +104,9 @@ const additionalWords = [
   "顏射",
   "陰唇",
   "陰毛",
+];
+
+const additionalPoliticalWords = [
   "六四",
   "六肆",
   "陆肆",
@@ -133,9 +136,11 @@ const additionalWords = [
   "falun gong",
 ];
 
-// ponytail: literal dictionary only; add semantic/image moderation for euphemisms or image-only abuse.
-const blockedWords = combinePatterns(
-  [...sensitiveWords, ...additionalWords, ...multilingualSexualWords].map(wordPattern),
+const blockedPoliticalWords = combinePatterns(
+  [...politicalWords, ...additionalPoliticalWords].map(wordPattern),
+);
+const blockedSexualWords = combinePatterns(
+  [...sexualWords, ...additionalSexualWords, ...multilingualSexualWords].map(wordPattern),
 );
 const blockedStems = combinePatterns(multilingualSexualStems.map(stemPattern));
 
@@ -311,8 +316,11 @@ export type GenerationPromptBlockCategory =
   | ChildSafetyCategory
   | "indirect_instruction";
 
-// Extracted so the async moderation layer can reuse the exact same fields the dictionary reads.
-export function extractGenerationPromptTexts(request: unknown): string[] {
+// Semantic review sees exclusions in context; fallback conservatively checks both fields.
+export function extractGenerationPromptTexts(
+  request: unknown,
+  mode: "lexical" | "moderation" = "lexical",
+): string[] {
   if (!request || typeof request !== "object") return [];
   const fields = request as Record<string, unknown>;
   // Stored tasks wrap the same prompt-bearing request under payload.
@@ -320,20 +328,28 @@ export function extractGenerationPromptTexts(request: unknown): string[] {
     fields.payload && typeof fields.payload === "object"
       ? (fields.payload as Record<string, unknown>)
       : fields;
-  return [payload.prompt, payload.negativePrompt].filter(
-    (value): value is string => typeof value === "string",
-  );
+  const prompt = typeof payload.prompt === "string" ? payload.prompt : "";
+  const negativePrompt = typeof payload.negativePrompt === "string" ? payload.negativePrompt : "";
+  if (mode === "moderation") {
+    // APIMart image adapters append this same text to the prompt: inspect it as a single context.
+    return [negativePrompt.trim() ? `${prompt}\n\nAvoid: ${negativePrompt}` : prompt];
+  }
+  return [prompt, negativePrompt].filter((value) => value.trim().length > 0);
 }
 
 export function classifyGenerationPromptBlock(
   request: unknown,
+  semanticReview = false,
 ): GenerationPromptBlockCategory | null {
   for (const value of extractGenerationPromptTexts(request)) {
     const normalized = normalizePrompt(value);
-    if (blockedWords.test(normalized) || blockedStems.test(normalized)) return "lexical";
-    // Child-safety runs on the same folded form so every lexicon folds identically.
-    const childSafety = classifyChildSafetyRisk(normalized);
-    if (childSafety) return `child_safety_${childSafety}`;
+    if (blockedPoliticalWords.test(normalized)) return "lexical";
+    // Content words are candidates for semantic review, with this dictionary as outage fallback.
+    if (!semanticReview) {
+      if (blockedSexualWords.test(normalized) || blockedStems.test(normalized)) return "lexical";
+      const childSafety = classifyChildSafetyRisk(normalized);
+      if (childSafety) return `child_safety_${childSafety}`;
+    }
     if (
       delegatesInstructionsToImage(normalized) ||
       delegatesInstructionsToImage(normalizePromptPreservingScriptMarks(value)) ||

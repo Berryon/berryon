@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { readGenerationExecutionSpec } from "@repo/generation-core";
 import { extractImageTaskPayload, LAYERIZE_USER_CREDIT_CAP } from "@repo/shared";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
@@ -145,6 +146,8 @@ async function retryGenerationTasksInternal(input: {
         inArray(generationTasks.status, ["failed", "cancelled"]),
       ),
     );
+  if (retryInputs.length === 0) return [];
+  const reviewedInputs = new Map(retryInputs.map((task) => [task.id, task]));
   const existingRetryKeys = new Set(
     input.retryRequestId && retryInputs.length > 0
       ? (
@@ -203,7 +206,10 @@ async function retryGenerationTasksInternal(input: {
       .where(
         and(
           eq(generationTasks.userId, input.userId),
-          inArray(generationTasks.id, input.taskIds),
+          inArray(
+            generationTasks.id,
+            retryInputs.map((task) => task.id),
+          ),
           inArray(generationTasks.status, ["failed", "cancelled"]),
         ),
       )
@@ -214,9 +220,23 @@ async function retryGenerationTasksInternal(input: {
       );
 
     if (tasksToRetry.length === 0) return [];
-    // Dictionary re-check only. The moderation layer already ran on the pre-transaction selection;
-    // a network call must never hold this transaction open, so it is not repeated here.
-    for (const task of tasksToRetry) assertGenerationPromptAllowed(task.requestPayload);
+    // Only the exact inputs reviewed outside the transaction may be retried.
+    for (const task of tasksToRetry) {
+      const reviewed = reviewedInputs.get(task.id);
+      if (
+        !reviewed ||
+        task.type !== reviewed.type ||
+        task.providerModel !== reviewed.providerModel ||
+        !isDeepStrictEqual(task.requestPayload, reviewed.requestPayload)
+      ) {
+        throw new GenerationTaskSubmissionError(
+          "Task changed during review. Please retry again.",
+          409,
+          "GENERATION_RETRY_INPUT_CHANGED",
+        );
+      }
+      assertGenerationPromptAllowed(task.requestPayload);
+    }
 
     if (tasksToRetry.some((task) => retryRequiresDurableInput(task, requestedExecutionEngine))) {
       throw new GenerationTaskSubmissionError(
@@ -292,6 +312,25 @@ async function retryGenerationTasksInternal(input: {
       const idempotencyKey = idempotencyKeyBySourceTaskId.get(task.id) ?? null;
       const existing = idempotencyKey ? existingByKey.get(idempotencyKey) : null;
       if (existing) {
+        // A client can submit an ordinary task under a retry-shaped key. Bind the replay to the
+        // reviewed source's actual request; top-level billing metadata may differ across retries.
+        const replayPayload: Record<string, unknown> = existing.requestPayload;
+        const sourcePayload: Record<string, unknown> = task.requestPayload;
+        if (
+          existing.type !== task.type ||
+          existing.providerModel !== task.providerModel ||
+          replayPayload.operation !== sourcePayload.operation ||
+          !isDeepStrictEqual(
+            replayPayload.payload ?? replayPayload,
+            sourcePayload.payload ?? sourcePayload,
+          )
+        ) {
+          throw new GenerationTaskSubmissionError(
+            "Retry request ID was already used for different inputs.",
+            409,
+            "IDEMPOTENCY_KEY_CONFLICT",
+          );
+        }
         retriedTasks.push(existing);
         continue;
       }

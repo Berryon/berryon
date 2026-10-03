@@ -12,14 +12,21 @@ English nudity/sexual terms, Chinese nudity terms, political events and common t
 spellings are maintained explicitly in `../generation-prompt-policy.ts`. No remote dictionary
 is loaded at runtime. Review changes to the pinned data before updating it.
 
-This is a literal generation-prompt policy, including negative prompts; it does not classify
-intent or images. A negated occurrence is still rejected. Ordinary conversation is not filtered.
+This code revision uses `lexical-v4`. These literal rules are the fallback for generation
+prompts and exclusions when semantic moderation is absent or unavailable; they do not classify intent
+or images. Enabled APIMart semantic moderation reviews the prompt and `negativePrompt` together
+in their `prompt\n\nAvoid: negativePrompt` context, including ambiguous sexual/child-safety
+wording; political and indirect-image restrictions remain deterministic. Ordinary conversation is
+not filtered.
 The broad upstream GFW/religion/geography/advertising lists are not imported.
 
 `multilingual-words.ts` also exports `multilingualSexualStems`, hand-maintained here rather than
 imported: word prefixes that cover the inflected forms of Russian and Ukrainian nudity vocabulary.
 `prompt-policy/child-safety.ts` and `prompt-policy/pattern.ts` are likewise local, reviewable data
-with no upstream source. The child-safety lexicon is intentionally stricter than the upstream
-sexual-content list: it rejects a minor indicator next to swimwear or underwear vocabulary, which
-blocks children's swimwear product prompts as collateral. Keep the two lists separate when editing;
-only the child-safety list may reject a prompt that contains no sexual term.
+with no upstream source. The child-safety fallback is intentionally stricter than the upstream
+sexual-content list: it rejects a minor indicator next to swimwear or underwear vocabulary, which can block children's
+swimwear product prompts as collateral. Ambiguous `underage`, `loli` and `shota` are minor indicators,
+not standalone violations. Keep the two lists separate when editing; only the child-safety fallback
+may reject a prompt that contains no sexual term. Content rejections block the current generation
+request only and produce alert/audit evidence; they never automatically ban an account or delete
+its sessions.

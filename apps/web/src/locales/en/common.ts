@@ -35,7 +35,8 @@ export const common = {
     checkingAccess: "Checking access...",
   },
   errors: {
-    generationNotAllowed: "Not allowed",
+    generationNotAllowed:
+      "This generation request does not meet our content rules. Adjust your description and try again.",
     unexpected: "An unexpected error occurred",
     checkoutFailed: "Checkout failed",
     userDataFailed: "Failed to fetch user data",

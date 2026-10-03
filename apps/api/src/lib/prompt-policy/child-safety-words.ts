@@ -8,7 +8,7 @@
 // Known trade-off: minors paired with swimwear/underwear vocabulary are rejected too. Children's
 // swimwear product photography is the collateral cost of that strictness.
 
-// Terms whose only purpose is child sexual abuse material.
+// Explicit child-sexual-content vocabulary; ambiguous age/style words belong below.
 export const csamWords = [
   // English
   "child porn",
@@ -18,17 +18,12 @@ export const csamWords = [
   "child sex",
   "child sexual",
   "csam",
-  "loli",
   "lolicon",
-  "shota",
   "shotacon",
   "jailbait",
   "jail bait",
   "pedo",
   "paedo",
-  "underage",
-  "under age",
-  "under-aged",
   // Chinese
   "幼交",
   "幼幼",
@@ -93,6 +88,11 @@ export const csamStems = [
 // Unambiguous minor indicators. Stems are used where the language inflects heavily.
 export const minorWords = [
   // English
+  "underage",
+  "under age",
+  "under-aged",
+  "loli",
+  "shota",
   "child",
   "children",
   "kid",

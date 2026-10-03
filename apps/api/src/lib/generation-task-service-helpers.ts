@@ -66,7 +66,7 @@ export class GenerationTaskSubmissionError extends Error {
 }
 
 export function assertGenerationPromptAllowed(request: unknown): void {
-  const category = classifyGenerationPromptBlock(request);
+  const category = classifyGenerationPromptBlock(request, isPromptModerationEnabled());
   if (category) {
     throw new GenerationTaskSubmissionError(
       "Not allowed",
@@ -115,15 +115,15 @@ export function assertMidjourneyPromptLength(request: GenerateImageParams): void
 }
 
 /**
- * Second layer, behind the dictionary: classify every prompt that got past it. Catches euphemisms,
- * unlisted phrasing and languages nobody has added yet. Runs once per submission, not per dispatch.
+ * Review requested content and exclusions together, including dictionary candidates. Keep network
+ * calls outside transactions; use the conservative dictionary when review is unavailable.
  *
  * A moderation outage allows the prompt by default (see shouldFailClosed) so one provider incident
  * cannot stop all generation; the outage is logged and alerted either way.
  */
 export async function assertGenerationPromptModerated(request: unknown): Promise<void> {
   if (!isPromptModerationEnabled()) return;
-  for (const text of extractGenerationPromptTexts(request)) {
+  for (const text of extractGenerationPromptTexts(request, "moderation")) {
     if (text.trim().length === 0) continue;
     const outcome = await moderatePromptText(text);
     if (outcome.kind === "blocked") {
@@ -137,6 +137,16 @@ export async function assertGenerationPromptModerated(request: unknown): Promise
     }
     if (outcome.kind === "unavailable") {
       logModerationUnavailable("prompt", outcome.reason);
+      const category = classifyGenerationPromptBlock(request);
+      if (category) {
+        throw new GenerationTaskSubmissionError(
+          "Not allowed",
+          403,
+          ERROR_CODES.GENERATION_CONTENT_BLOCKED,
+          undefined,
+          `${ERROR_CODES.GENERATION_CONTENT_BLOCKED}:${category}`,
+        );
+      }
       if (shouldFailClosed()) {
         throw new GenerationTaskSubmissionError(
           "Not allowed",

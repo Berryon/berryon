@@ -226,7 +226,7 @@ async function submitGenerationTaskInternal(
   // Both moderation layers run in the same wave: the request pays the slower call (~3.5s), not the
   // sum of the two. Reference images are only checked when the submission actually carries any.
   await Promise.all([
-    assertGenerationPromptModerated(input.request),
+    assertGenerationPromptModerated(existingReplay?.requestPayload ?? input.request),
     assertSubmissionMediaModerated({
       userId: input.userId,
       taskType: input.type,
@@ -472,6 +472,8 @@ async function submitGenerationTaskInternal(
     replayed = true;
   }
 
+  // A concurrent idempotent insert can return a stored payload different from the incoming one.
+  if (replayed) await assertGenerationPromptModerated(task.requestPayload);
   return toSubmissionResponseAndDispatch(task, replayed);
 }
 

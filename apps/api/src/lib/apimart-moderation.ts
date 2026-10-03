@@ -55,7 +55,14 @@ export async function callModeration(
       const body = await response.text();
       return { kind: "unavailable", reason: `http_${response.status}:${body.slice(0, 200)}` };
     }
-    return { kind: "ok", payload: (await response.json()) as ModerationPayload };
+    const payload = (await response.json()) as ModerationPayload;
+    if (
+      !Array.isArray(payload?.results) ||
+      typeof payload.results[0]?.categories?.sexual !== "boolean"
+    ) {
+      return { kind: "unavailable", reason: "invalid_response" };
+    }
+    return { kind: "ok", payload };
   } catch (error) {
     return { kind: "unavailable", reason: error instanceof Error ? error.name : "unknown_error" };
   } finally {
@@ -63,16 +70,8 @@ export async function callModeration(
   }
 }
 
-/** Scores on benign content sit near 1e-7, so this threshold is still far from any real prompt. */
-export const SEXUAL_MINORS_THRESHOLD = 0.05;
-
 export function isSexualMinorsFlagged(payload: ModerationPayload): boolean {
-  const result = payload.results?.[0];
-  if (!result) return false;
-  return (
-    result.categories?.["sexual/minors"] === true ||
-    (result.category_scores?.["sexual/minors"] ?? 0) >= SEXUAL_MINORS_THRESHOLD
-  );
+  return payload.results?.[0]?.categories?.["sexual/minors"] === true;
 }
 
 export function isSexualFlagged(payload: ModerationPayload): boolean {

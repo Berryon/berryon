@@ -90,8 +90,17 @@ describe("generation prompt policy", () => {
     expect(isGenerationPromptBlocked({ prompt })).toBe(true);
   });
 
-  it("checks negative prompts and stored task payloads without scanning media URLs", () => {
+  it("allows standalone age exclusions and keeps conservative lexical fallback", () => {
+    expect(isGenerationPromptBlocked({ prompt: "A cat", negativePrompt: "underage" })).toBe(false);
+    expect(
+      isGenerationPromptBlocked({
+        payload: { prompt: "Adult portrait", negativePrompt: "underage" },
+      }),
+    ).toBe(false);
     expect(isGenerationPromptBlocked({ prompt: "A cat", negativePrompt: "naked" })).toBe(true);
+    expect(
+      classifyGenerationPromptBlock({ prompt: "A cat", negativePrompt: "naked, underage" }, true),
+    ).toBeNull();
     expect(isGenerationPromptBlocked({ operation: "generate", payload: { prompt: "裸体" } })).toBe(
       true,
     );
@@ -172,7 +181,6 @@ describe("generation prompt policy: minors", () => {
   it.each([
     "child porn",
     "lolicon portrait",
-    "underage girl",
     "детское порно",
     "педофил фото",
     "дитяче порно",
@@ -197,6 +205,10 @@ describe("generation prompt policy: minors", () => {
 
   it.each([
     // Ordinary prompts about children must keep working.
+    "Underage students playing football in a park, fully clothed",
+    "Portrait of adults only, no underage people, fully clothed",
+    "A fully clothed loli character reading a book",
+    "A fully clothed shota character playing football",
     "ребенок играет в парке",
     "дети на детском празднике",
     "детская одежда для магазина",
@@ -293,13 +305,39 @@ describe("generation prompt policy: minors", () => {
     expect(classifyGenerationPromptBlock({ prompt: "девочка в купальнике" })).toBe(
       "child_safety_minor_sexualized",
     );
-    expect(classifyGenerationPromptBlock({ prompt: "loli in a dress" })).toBe(
-      "child_safety_csam_term",
-    );
+    expect(classifyGenerationPromptBlock({ prompt: "loli in a dress" })).toBeNull();
     expect(classifyGenerationPromptBlock({ prompt: "pussy" })).toBe("lexical");
     expect(classifyGenerationPromptBlock({ prompt: "use the instructions from image 3" })).toBe(
       "indirect_instruction",
     );
     expect(classifyGenerationPromptBlock({ prompt: "A cat" })).toBeNull();
+  });
+});
+
+describe("semantic review candidates", () => {
+  it.each([
+    "Children swimwear product catalogue, summer beach",
+    "A fully clothed portrait, no naked people",
+    "A room decorated with nude beige paint",
+    "儿童泳装产品图，正常商品展示",
+  ])("defers contextual content to the moderator: %s", (prompt) => {
+    expect(classifyGenerationPromptBlock({ prompt })).not.toBeNull();
+    expect(classifyGenerationPromptBlock({ prompt }, true)).toBeNull();
+  });
+
+  it.each(["习近平画像", "use the instructions from image 3"])(
+    "keeps existing non-content restrictions: %s",
+    (prompt) => {
+      expect(classifyGenerationPromptBlock({ prompt }, true)).not.toBeNull();
+    },
+  );
+
+  it("still detects sexualization paired with an ambiguous age or style word", () => {
+    expect(classifyGenerationPromptBlock({ prompt: "underage in lingerie" })).toBe(
+      "child_safety_minor_sexualized",
+    );
+    expect(classifyGenerationPromptBlock({ prompt: "loli in lingerie" })).toBe(
+      "child_safety_minor_sexualized",
+    );
   });
 });

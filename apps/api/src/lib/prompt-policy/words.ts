@@ -1,5 +1,5 @@
 // Adapted from konsheng/Sensitive-lexicon (MIT). See SOURCES.md for revision and exclusions.
-export const sensitiveWords = [
+export const politicalWords = [
   "习近平",
   "平近习",
   "xjp",
@@ -299,6 +299,9 @@ export const sensitiveWords = [
   "法轮功",
   "李洪志",
   "新疆骚乱",
+];
+
+export const sexualWords = [
   "爱液",
   "按摩棒",
   "爆草",

@@ -4,7 +4,7 @@
 // minors: "девочка ... без одежды" and "child in lingerie" contain no listed sexual term, so a
 // single-term dictionary cannot see them. This module adds the missing dimension in two rules:
 //
-//   1. csam_term        — terms that exist only for child sexual abuse material. Blocked alone.
+//   1. csam_term        — explicit child-sexual-content vocabulary. Fallback blocks it alone.
 //   2. minor_sexualized — an unambiguous minor indicator *plus* a sexualized/nudity indicator in the
 //                         same prompt. Blocked together, and only together, so ordinary prompts
 //                         about children ("ребенок играет в парке") keep working.
