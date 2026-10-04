@@ -1,10 +1,10 @@
 export const koUglyStylePageCopy = {
-  seoTitle: "Clumsy Scribble 이미지 생성기 | MS Paint 낙서 프롬프트 | Berryon",
+  seoTitle: "MS Paint 낙서: 고양이, 운동화, 화분 | Berryon",
   seoDescription:
-    "사진을 업로드해 바이럴 GPT 이미지 낙서 트렌드에 맞춘 일부러 서툴고 거친 Clumsy Scribble 이미지로 바꾸세요.",
-  badge: "Clumsy Scribble 도구",
-  title: "Clumsy Scribble 이미지 생성기",
-  body: "사진을 업로드하고 일부러 못 그린 MS Paint 스타일 낙서로 다시 그립니다. 서툰 선, 어색한 닮음, 거친 형태, 그리고 웃길 만큼의 구조를 남깁니다.",
+    "사진을 서툰 MS Paint 낙서로 바꿉니다. 주황 고양이, 빨간 운동화와 카메라, 화분을 마우스로 그린 듯한 흔들린 선으로 다시 그립니다.",
+  badge: "낙서 생성기",
+  title: "고양이, 운동화와 카메라, 화분을 서툰 MS Paint 낙서로",
+  body: "주황 고양이, 빨간 운동화와 카메라, 화분을 사진에서 흔들리는 MS Paint 낙서로 다시 그립니다.",
   runnerTitle: "첫 낙서 생성하기",
   runnerBody:
     "사진을 업로드하고 이 페이지에서 바로 일부러 서툰 MS Paint 스타일 낙서로 다시 그립니다.",
@@ -70,16 +70,16 @@ export const koUglyStylePageCopy = {
   ],
   examples: [
     {
-      title: "마우스로 그린 다시 그리기",
-      note: "초록 눈과 심통 난 표정은 유지하고 고양이와 캣타워를 삐뚤빼뚤한 선으로 그립니다.",
+      title: "주황 고양이 낙서",
+      note: "초록 눈과 심통 난 표정은 유지하고 주황 고양이와 캣타워를 삐뚤빼뚤한 선으로 그립니다.",
     },
     {
-      title: "어색한 제품 오브젝트",
+      title: "빨간 운동화와 카메라",
       note: "흔들린 원근, 고르지 않은 끈, 거친 채색, 찌그러진 가장자리로 명확한 아마추어 느낌을 냅니다.",
     },
     {
-      title: "서툰 오브젝트 다시 그리기",
-      note: "식물은 알아볼 수 있게 유지하되 화분, 잎, 책상 선을 일부러 거칠고 삐뚤게 만듭니다.",
+      title: "화분 낙서",
+      note: "화분은 알아볼 수 있게 유지하되 잎과 책상 선을 일부러 거칠고 삐뚤게 만듭니다.",
     },
   ],
   finalTitle: "사진 한 장을 제어된 ugly 낙서로 바꾸세요.",

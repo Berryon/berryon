@@ -39,12 +39,12 @@ type UglyStylePageCopy = {
 
 export const uglyStylePageCopy = {
   en: {
-    seoTitle: "Clumsy Scribble Generator | Turn Photos into MS Paint Doodles | Berryon",
+    seoTitle: "MS Paint Scribbles: Cat, Sneaker & Plant | Berryon",
     seoDescription:
-      "Upload a photo and turn it into a deliberately clumsy, scribbly MS Paint-style doodle with shaky lines, awkward shapes, and a funny low-effort redraw look.",
-    badge: "Clumsy scribble tool",
-    title: "Clumsy Scribble Generator",
-    body: "Upload a photo and redraw it as a deliberately bad MS Paint-style doodle: shaky mouse lines, awkward resemblance, rough shapes, and just enough structure to make the result funny.",
+      "Turn a photo into a clumsy MS Paint scribble: an orange cat, a red sneaker with a camera, and a potted plant, redrawn as shaky mouse-drawn doodles.",
+    badge: "Scribble generator",
+    title: "Cat, sneaker, and plant as clumsy MS Paint scribbles",
+    body: "An orange cat, a red sneaker with a camera, and a potted plant, redrawn from a photo as shaky MS Paint scribbles.",
     runnerTitle: "Generate the first scribble",
     runnerBody:
       "Upload a photo and redraw it as a deliberately bad MS Paint-style doodle without leaving this page.",
@@ -105,15 +105,15 @@ export const uglyStylePageCopy = {
     ],
     examples: [
       {
-        title: "Mouse-drawn redraw",
-        note: "The cat's green eyes and grumpy expression survive the shaky lines and awkward cat tree.",
+        title: "Orange cat scribble",
+        note: "The orange cat's green eyes and grumpy expression survive the shaky lines and awkward cat tree.",
       },
       {
-        title: "Awkward product objects",
+        title: "Red sneaker and camera",
         note: "Wobbly perspective, uneven laces, crude fills, and misshapen edges keep the redraw obviously amateur.",
       },
       {
-        title: "Clumsy object redraw",
+        title: "Potted plant scribble",
         note: "The plant stays recognizable, but the pot, leaves, and desk lines are intentionally rough and off.",
       },
     ],
@@ -122,12 +122,12 @@ export const uglyStylePageCopy = {
       "Upload your source image, generate the first MS Paint-style doodle here, then continue the result in Canvas for variants and edits.",
   },
   "zh-CN": {
-    seoTitle: "笨拙涂鸦生成器 | 把照片变成 MS Paint 涂鸦 | Berryon",
+    seoTitle: "MS Paint 涂鸦：橘猫、球鞋相机、盆栽 | Berryon",
     seoDescription:
-      "上传照片，把它变成故意笨拙、潦草、像鼠标画出来的 MS Paint 风格涂鸦，适合 clumsy scribble 和 GPT 图片涂鸦趋势。",
-    badge: "Clumsy Scribble 工具",
-    title: "笨拙涂鸦生成器",
-    body: "上传一张照片，把它重绘成故意很差的 MS Paint 风格涂鸦：笨拙鼠标线条、尴尬相似度、粗糙形状，以及刚好能让结果好笑的结构。",
+      "把照片变成笨拙的 MS Paint 涂鸦：橘猫、红色球鞋与相机、盆栽，用发抖的鼠标线条重绘，主体仍然认得出来。",
+    badge: "涂鸦生成器",
+    title: "橘猫、球鞋相机和盆栽，画成笨拙 MS Paint 涂鸦",
+    body: "橘猫、红色球鞋与相机、盆栽，从照片重绘成发抖的 MS Paint 涂鸦。",
     runnerTitle: "生成第一张笨拙涂鸦",
     runnerBody: "上传一张照片，直接在当前页面把它重绘成刻意粗糙的 MS Paint 风格涂鸦。",
     primaryKeyword: "笨拙涂鸦生成器",
@@ -181,16 +181,16 @@ export const uglyStylePageCopy = {
     ],
     examples: [
       {
-        title: "鼠标手绘重绘",
-        note: "保留猫咪的绿眼睛和嫌弃表情，把猫爬架和轮廓画得歪歪扭扭。",
+        title: "橘猫涂鸦",
+        note: "橘猫的绿眼睛和嫌弃表情还在，猫爬架和轮廓被画得歪歪扭扭。",
       },
       {
-        title: "尴尬商品物件",
+        title: "红色球鞋与相机",
         note: "摇晃透视、不均匀鞋带、粗糙填色和变形边缘让重绘显得明显业余。",
       },
       {
-        title: "笨拙物体重绘",
-        note: "植物仍可认出，但花盆、叶片和桌面线条都故意粗糙跑偏。",
+        title: "盆栽涂鸦",
+        note: "盆栽仍可认出，但花盆、叶片和桌面线条都故意粗糙跑偏。",
       },
     ],
     finalTitle: "把一张照片变成可控的笨拙涂鸦。",

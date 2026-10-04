@@ -1,10 +1,10 @@
 export const jaUglyStylePageCopy = {
-  seoTitle: "Clumsy Scribble 画像生成 | MS Paint 落書きプロンプト | Berryon",
+  seoTitle: "MS Paint 落書き：猫、スニーカー、植木鉢 | Berryon",
   seoDescription:
-    "写真をアップロードし、話題の GPT 画像落書きトレンドに合わせて、あえて不器用でラフな Clumsy Scribble 画像に変換します。",
-  badge: "Clumsy Scribble ツール",
-  title: "Clumsy Scribble 画像生成",
-  body: "写真をアップロードし、あえて下手な MS Paint 風の落書きに描き直します。不器用な線、気まずい似せ方、荒い形、そして笑えるだけの構造を残します。",
+    "写真を不器用な MS Paint 落書きに。オレンジの猫、赤いスニーカーとカメラ、植木鉢を、マウスで描いたような震える線で描き直します。",
+  badge: "落書きジェネレーター",
+  title: "猫、スニーカーとカメラ、植木鉢の不器用な MS Paint 落書き",
+  body: "オレンジの猫、赤いスニーカーとカメラ、植木鉢を、写真から震える MS Paint 落書きに描き直します。",
   runnerTitle: "最初の落書きを生成",
   runnerBody:
     "写真をアップロードし、このページ内であえて不器用な MS Paint 風の落書きに描き直します。",
@@ -71,16 +71,16 @@ export const jaUglyStylePageCopy = {
   ],
   examples: [
     {
-      title: "マウス描きの描き直し",
-      note: "緑の目と不機嫌な表情を残し、猫とキャットタワーをぎこちない線で描きます。",
+      title: "オレンジの猫の落書き",
+      note: "緑の目と不機嫌な表情を残し、オレンジの猫とキャットタワーをぎこちない線で描きます。",
     },
     {
-      title: "気まずい商品オブジェクト",
+      title: "赤いスニーカーとカメラ",
       note: "揺れた遠近、ばらついた靴ひも、荒い塗り、歪んだ輪郭で素人感を出します。",
     },
     {
-      title: "不器用な物体の描き直し",
-      note: "植物は認識できるまま、鉢、葉、机の線を意図的に粗くずらします。",
+      title: "植木鉢の落書き",
+      note: "植木鉢は認識できるまま、鉢、葉、机の線を意図的に粗くずらします。",
     },
   ],
   finalTitle: "1 枚の写真を制御された ugly 落書きに。",
