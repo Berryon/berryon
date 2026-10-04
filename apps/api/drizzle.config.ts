@@ -15,6 +15,7 @@ export default defineConfig({
     "./src/db/schema-moodboards.ts",
     "./src/db/schema-payment-notifications.ts",
     "./src/db/schema-project-agent-memories.ts",
+    "./src/db/schema-project-review.ts",
     "./src/db/schema-explore.ts",
   ],
   out: "./drizzle",

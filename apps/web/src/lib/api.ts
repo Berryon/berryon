@@ -18,12 +18,14 @@ import {
 export class ApiError extends Error {
   code?: string;
   details?: Record<string, unknown>;
+  status?: number;
 
-  constructor(message: string, code?: string, details?: Record<string, unknown>) {
+  constructor(message: string, code?: string, details?: Record<string, unknown>, status?: number) {
     super(message);
     this.name = "ApiError";
     this.code = code;
     this.details = details;
+    this.status = status;
   }
 }
 
@@ -36,7 +38,11 @@ export class ApiError extends Error {
  * - Preserves error codes for special handling
  * - Throws ApiError with code for programmatic handling
  */
-async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+async function apiFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+  quiet = false,
+): Promise<Response> {
   const response = await fetch(input, {
     ...init,
     credentials: "include", // Important: allows cookies for Better Auth
@@ -65,6 +71,9 @@ async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
     // Other errors show a toast.
     if (errorCode === "GENERATION_CONTENT_BLOCKED") {
       errorMessage = i18n.t("common:errors.generationNotAllowed");
+    }
+    if (quiet) {
+      throw new ApiError(errorMessage, errorCode, errorDetails, response.status);
     }
     if (isActiveGenerationLimitError(errorCode)) {
       await i18n.loadNamespaces("canvas");
@@ -107,7 +116,7 @@ async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
       toast.error(errorMessage);
     }
 
-    throw new ApiError(errorMessage, errorCode, errorDetails);
+    throw new ApiError(errorMessage, errorCode, errorDetails, response.status);
   }
 
   return response;
@@ -150,3 +159,8 @@ export async function unwrap<TResponse extends JsonResponse>(
   }
   return json.data;
 }
+
+/** Polling surfaces own their connection and mutation error UI. */
+export const quietApi = hcWithType(env.VITE_API_URL, {
+  fetch: (input: RequestInfo | URL, init?: RequestInit) => apiFetch(input, init, true),
+});

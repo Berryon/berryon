@@ -3,12 +3,13 @@ import { APIError, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { admin, oneTap } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
-import { Resend } from "resend";
 import { authAdminUserIds } from "./auth-admin-ids";
 import { db } from "./db";
 import { env } from "./env";
 import { getAllowedOrigins } from "./lib/allowed-origins";
-import { getRegistrationEmailBlockReason, REGISTRATION_EMAIL_DOMAIN_ERROR } from "./lib/email-risk";
+import { REGISTRATION_EMAIL_DOMAIN_ERROR } from "./lib/email-risk";
+import { getRegistrationEmailBlockReasonForSignup } from "./lib/registration-email-policy";
+import { sendEmail } from "./lib/transactional-email";
 
 /**
  * Build social providers config based on available environment variables
@@ -59,27 +60,6 @@ function buildEmailOtpEmail(otp: string): string {
   </table>
 </body>
 </html>`.trim();
-}
-
-/**
- * Send email via Resend API
- */
-async function sendEmail(to: string, subject: string, html: string) {
-  const apiKey = env.RESEND_API_KEY;
-  const from = env.EMAIL_FROM;
-
-  if (!apiKey) {
-    console.error("❌ RESEND_API_KEY is not configured, cannot send auth email");
-    throw new Error("Email service not configured");
-  }
-
-  const resend = new Resend(apiKey);
-  const { error } = await resend.emails.send({ from, to, subject, html });
-
-  if (error) {
-    console.error(`❌ Failed to send email to ${to}:`, error);
-    throw new Error(`Email send failed: ${error.message}`);
-  }
 }
 
 function buildAuthPlugins() {
@@ -136,7 +116,7 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (newUser) => {
-          if (getRegistrationEmailBlockReason(newUser.email)) {
+          if (await getRegistrationEmailBlockReasonForSignup(newUser.email)) {
             throw new APIError("FORBIDDEN", { message: REGISTRATION_EMAIL_DOMAIN_ERROR });
           }
         },

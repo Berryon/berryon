@@ -22,6 +22,13 @@ import { ROUTES } from "./lib/routes";
 import { useRechargeStore } from "./stores/use-recharge-store";
 import { useSubscriptionStore } from "./stores/use-subscription-store";
 
+const ReviewPage = lazy(() =>
+  import("./pages/review/index").then((m) => ({ default: m.ReviewPage })),
+);
+const ReviewInvitePage = lazy(() =>
+  import("./pages/review/invite").then((m) => ({ default: m.InvitePage })),
+);
+
 // Canvas Pages (lazy-loaded to keep tldraw out of initial bundle)
 const HomePage = lazy(() => import("./pages/home/index").then((m) => ({ default: m.HomePage })));
 const ProjectsPage = lazy(() =>
@@ -162,6 +169,23 @@ function App() {
 
               {/* OAuth popup callback — standalone, no layout */}
               <Route path="/oauth-callback" element={<OAuthCallbackPage />} />
+
+              <Route
+                path={ROUTES.REVIEW}
+                element={
+                  <Suspense fallback={<LoadingScreen />}>
+                    <ReviewPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path={ROUTES.REVIEW_INVITE}
+                element={
+                  <Suspense fallback={<LoadingScreen />}>
+                    <ReviewInvitePage />
+                  </Suspense>
+                }
+              />
 
               {/* Auth routes */}
               <Route element={<PublicLayout />}>

@@ -5,11 +5,9 @@ import { Hono } from "hono";
 import { setCookie } from "hono/cookie";
 import { db } from "../db";
 import { user } from "../db/schema";
-import {
-  getRegistrationEmailBlockReason,
-  REGISTRATION_EMAIL_DOMAIN_ERROR,
-} from "../lib/email-risk";
+import { REGISTRATION_EMAIL_DOMAIN_ERROR } from "../lib/email-risk";
 import { getClientIp } from "../lib/rate-limit";
+import { getRegistrationEmailBlockReasonForSignup } from "../lib/registration-email-policy";
 import { err, ok } from "../lib/response";
 import {
   createPendingSignupRewardEvent,
@@ -23,7 +21,7 @@ const signupRewardsRoute = new Hono().post(
   zValidator("json", prepareSignupRewardSchema),
   async (c) => {
     const { email, turnstileToken } = c.req.valid("json");
-    if (email && getRegistrationEmailBlockReason(email)) {
+    if (email && (await getRegistrationEmailBlockReasonForSignup(email))) {
       const [existingUser] = await db
         .select({ id: user.id })
         .from(user)

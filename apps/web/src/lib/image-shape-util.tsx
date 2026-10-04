@@ -6,7 +6,7 @@
 
 import { editableVectorLayerSchema, layerMetadataSchema } from "@repo/shared";
 import type { SvgExportContext, TLImageShape } from "tldraw";
-import { HTMLContainer, ImageShapeUtil, useEditor } from "tldraw";
+import { HTMLContainer, ImageShapeUtil, useEditor, useReadonly } from "tldraw";
 import { MediaLabel } from "@/components/canvas/media-label";
 import { MediaPlaceholder } from "@/components/canvas/media-placeholder";
 import { CdnImage } from "@/components/common/cdn-image";
@@ -103,6 +103,7 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
 
 function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: string }) {
   const editor = useEditor();
+  const isReadonly = useReadonly();
   const meta = shape.meta as ImageMeta;
   const mediaType = meta?.mediaType ?? "image";
 
@@ -114,6 +115,7 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
   });
 
   const handleRename = (newName: string) => {
+    if (isReadonly) return;
     editor.updateShape({
       id: shape.id,
       type: shape.type,
@@ -131,7 +133,7 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
           type="image"
           modelId={meta?.modelId}
           modelName={meta?.modelName}
-          onRename={handleRename}
+          onRename={isReadonly ? undefined : handleRename}
         />
       </div>
       {/* Image fills the entire shape area (0,0,w,h) */}

@@ -3,7 +3,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { stopEventPropagation, type TLShape, type TLShapeId, useEditor } from "tldraw";
+import { stopEventPropagation, type TLShape, type TLShapeId, useEditor, useReadonly } from "tldraw";
 import {
   Dialog,
   DialogContent,
@@ -83,6 +83,7 @@ export function ShapeContainer({
   downloads,
 }: ShapeContainerProps) {
   const editor = useEditor();
+  const isReadonly = useReadonly();
   const { t } = useTranslation("canvas");
   const [menuOpen, setMenuOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
@@ -90,26 +91,30 @@ export function ShapeContainer({
   const resolvedTitlePlaceholder = titlePlaceholder ?? t("shapeMenu.unnamed");
 
   const handleDuplicate = useCallback(() => {
+    if (isReadonly) return;
     duplicateShapesWithOffset(editor, [shapeId]);
-  }, [editor, shapeId]);
+  }, [editor, isReadonly, shapeId]);
 
   const handleDelete = useCallback(() => {
+    if (isReadonly) return;
     editor.deleteShapes([shapeId]);
-  }, [editor, shapeId]);
+  }, [editor, isReadonly, shapeId]);
 
   const handleRename = useCallback(
     (newTitle: string) => {
+      if (isReadonly) return;
       editor.updateShape({
         id: shapeId,
         type: shapeType as TLShape["type"],
         props: { [titlePropKey]: newTitle },
       });
     },
-    [editor, shapeId, shapeType, titlePropKey],
+    [editor, isReadonly, shapeId, shapeType, titlePropKey],
   );
 
   const handleDownload = useCallback(
     async (media: DownloadableMedia) => {
+      if (isReadonly) return;
       try {
         const res = await fetch(media.url);
         const blob = await res.blob();
@@ -124,7 +129,7 @@ export function ShapeContainer({
         toast.error(t("shapeMenu.downloadFailed"));
       }
     },
-    [t],
+    [isReadonly, t],
   );
 
   return (
@@ -141,43 +146,46 @@ export function ShapeContainer({
         <span className="flex-1 truncate text-xs font-semibold text-foreground">
           {title || resolvedTitlePlaceholder}
         </span>
-        <InteractiveZone>
-          <button
-            ref={triggerRef}
-            type="button"
-            onClick={() => setMenuOpen((v) => !v)}
-            className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-muted-foreground"
-          >
-            <DotsThreeIcon className="h-3.5 w-3.5" />
-          </button>
-        </InteractiveZone>
+        {!isReadonly && (
+          <InteractiveZone>
+            <button
+              ref={triggerRef}
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-muted-foreground"
+            >
+              <DotsThreeIcon className="h-3.5 w-3.5" />
+            </button>
+          </InteractiveZone>
+        )}
       </div>
 
       {/* Body */}
       {children}
 
       {/* Portal dropdown and dialog to document.body to escape tldraw transform */}
-      {createPortal(
-        <>
-          <ShapeDropdownMenu
-            open={menuOpen}
-            onOpenChange={setMenuOpen}
-            triggerRef={triggerRef}
-            onRename={() => setRenameOpen(true)}
-            onDuplicate={handleDuplicate}
-            onDelete={handleDelete}
-            downloads={downloads}
-            onDownload={handleDownload}
-          />
-          <RenameDialog
-            open={renameOpen}
-            onOpenChange={setRenameOpen}
-            currentName={title}
-            onConfirm={handleRename}
-          />
-        </>,
-        document.body,
-      )}
+      {!isReadonly &&
+        createPortal(
+          <>
+            <ShapeDropdownMenu
+              open={menuOpen}
+              onOpenChange={setMenuOpen}
+              triggerRef={triggerRef}
+              onRename={() => setRenameOpen(true)}
+              onDuplicate={handleDuplicate}
+              onDelete={handleDelete}
+              downloads={downloads}
+              onDownload={handleDownload}
+            />
+            <RenameDialog
+              open={renameOpen}
+              onOpenChange={setRenameOpen}
+              currentName={title}
+              onConfirm={handleRename}
+            />
+          </>,
+          document.body,
+        )}
     </div>
   );
 }

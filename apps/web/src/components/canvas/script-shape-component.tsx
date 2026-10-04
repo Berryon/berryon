@@ -1,7 +1,7 @@
 import { EditorContent } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useEditor, useValue } from "tldraw";
+import { useEditor, useReadonly, useValue } from "tldraw";
 import { handleEmbeddedCanvasWheel } from "@/lib/canvas-embedded-wheel";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import type { TLScriptShape } from "@/lib/shapes/script/script-types";
@@ -17,6 +17,7 @@ interface ScriptShapeComponentProps {
 
 export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
   const tldrawEditor = useEditor();
+  const isReadonly = useReadonly();
   const { t } = useTranslation("canvas");
   const { w, h, title, content } = shape.props;
   const [editingTitle, setEditingTitle] = useState(false);
@@ -61,17 +62,19 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
 
   const handleContentUpdate = useCallback(
     (markdown: string) => {
+      if (isReadonly) return;
       tldrawEditor.updateShape<TLScriptShape>({
         id: shape.id,
         type: shape.type,
         props: { content: markdown },
       });
     },
-    [tldrawEditor, shape.id, shape.type],
+    [isReadonly, tldrawEditor, shape.id, shape.type],
   );
 
   const commitTitle = useCallback(() => {
     setEditingTitle(false);
+    if (isReadonly) return;
     const trimmed = titleValue.trim();
     if (trimmed !== title) {
       tldrawEditor.updateShape<TLScriptShape>({
@@ -80,16 +83,16 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
         props: { title: trimmed },
       });
     }
-  }, [shape.id, shape.type, title, titleValue, tldrawEditor]);
+  }, [isReadonly, shape.id, shape.type, title, titleValue, tldrawEditor]);
 
   const tiptapEditor = useScriptEditor({
     content,
-    editable: isSelected,
+    editable: isSelected && !isReadonly,
     onUpdate: handleContentUpdate,
   });
 
   useEffect(() => {
-    if (previousContentRef.current === content) return;
+    if (previousContentRef.current === content || isReadonly) return;
     previousContentRef.current = content;
     const frame = requestAnimationFrame(() => {
       const element = contentRef.current;
@@ -104,17 +107,17 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
       requestCanvasSave();
     });
     return () => cancelAnimationFrame(frame);
-  }, [content, h, shape.id, shape.type, tldrawEditor]);
+  }, [content, h, isReadonly, shape.id, shape.type, tldrawEditor]);
 
   // Register/unregister tiptap editor in global map for toolbar access
   useEffect(() => {
-    if (tiptapEditor) {
+    if (tiptapEditor && !isReadonly) {
       scriptEditorMap.set(shape.id, tiptapEditor);
     }
     return () => {
       scriptEditorMap.delete(shape.id);
     };
-  }, [tiptapEditor, shape.id]);
+  }, [isReadonly, tiptapEditor, shape.id]);
 
   // Blur tiptap when deselected
   useEffect(() => {
@@ -163,7 +166,7 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
         ) : (
           <div
             className="truncate text-[10px] uppercase leading-tight tracking-[0.18em] text-muted-foreground"
-            onDoubleClick={() => setEditingTitle(true)}
+            onDoubleClick={isReadonly ? undefined : () => setEditingTitle(true)}
           >
             {displayTitle}
           </div>
@@ -172,7 +175,7 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
 
       {/* Content */}
       <InteractiveZone
-        enabled={isSelected}
+        enabled={isSelected && !isReadonly}
         className="script-editor min-h-0 flex-1 overflow-hidden"
       >
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: content area only focuses the editor when clicking empty space */}
@@ -180,12 +183,16 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
           ref={contentRef}
           data-script-content
           className="h-full overflow-y-auto overscroll-contain px-5 py-4"
-          onClick={(e) => {
-            // Click on empty area (not on tiptap content) → focus editor at end
-            if (isSelected && tiptapEditor && e.target === e.currentTarget) {
-              tiptapEditor.commands.focus("end");
-            }
-          }}
+          onClick={
+            isReadonly
+              ? undefined
+              : (e) => {
+                  // Click on empty area (not on tiptap content) → focus editor at end
+                  if (isSelected && tiptapEditor && e.target === e.currentTarget) {
+                    tiptapEditor.commands.focus("end");
+                  }
+                }
+          }
         >
           <EditorContent editor={tiptapEditor} />
         </div>

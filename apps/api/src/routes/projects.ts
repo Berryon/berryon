@@ -6,7 +6,7 @@ import {
   projectIdSchema,
   updateProjectSchema,
 } from "@repo/shared";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
 import { projects } from "../db/schema";
@@ -112,8 +112,8 @@ const projectsRoute = new Hono()
       return errors.notFound(c, "Project not found");
     }
 
-    // Check access: owner or public project
-    if (project.userId !== session.user.id && !project.isPublic) {
+    // Owner payload includes private canvas state and generation history.
+    if (project.userId !== session.user.id) {
       return errors.forbidden(c);
     }
 
@@ -179,6 +179,7 @@ const projectsRoute = new Hono()
         .set({
           ...updates,
           updatedAt: new Date(),
+          reviewRevision: sql`${projects.reviewRevision} + 1`,
         })
         .where(eq(projects.id, id))
         .returning();

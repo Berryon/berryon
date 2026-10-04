@@ -1,7 +1,7 @@
 import { FilmStripIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useEditor } from "tldraw";
+import { useEditor, useReadonly } from "tldraw";
 import { handleEmbeddedCanvasWheel } from "@/lib/canvas-embedded-wheel";
 import {
   getStoryboardShotTypeLabelKey,
@@ -47,6 +47,7 @@ interface EditingCell {
 
 export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableShape }) {
   const editor = useEditor();
+  const isReadonly = useReadonly();
   const { t } = useTranslation("canvas");
   const { w, h, title, rows } = shape.props;
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -65,6 +66,7 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
 
   const updateRow = useCallback(
     (rowIndex: number, key: keyof StoryboardRow, value: string) => {
+      if (isReadonly) return;
       const normalizedValue = key === "shotType" ? normalizeStoryboardShotType(value) : value;
       const updated = rows.map((row, i) =>
         i === rowIndex ? { ...row, [key]: normalizedValue } : row,
@@ -75,8 +77,12 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
         props: { rows: updated },
       });
     },
-    [editor, shape.id, shape.type, rows],
+    [editor, isReadonly, shape.id, shape.type, rows],
   );
+
+  useEffect(() => {
+    if (isReadonly) setEditingCell(null);
+  }, [isReadonly]);
 
   const gridTemplateCols = `${ORDER_COL_WIDTH} ${COLUMNS.map((c) => c.width).join(" ")}`;
 
@@ -135,13 +141,12 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
                       key={col.key}
                       value={row[col.key]}
                       column={col}
+                      canEdit={!isReadonly && col.editable}
                       isEditing={
                         editingCell?.rowIndex === rowIndex && editingCell?.column === col.key
                       }
                       shotTypeOptions={STORYBOARD_SHOT_TYPE_OPTIONS}
-                      onStartEdit={() =>
-                        col.editable && setEditingCell({ rowIndex, column: col.key })
-                      }
+                      onStartEdit={() => setEditingCell({ rowIndex, column: col.key })}
                       onEndEdit={(value) => {
                         updateRow(rowIndex, col.key, value);
                         setEditingCell(null);
@@ -171,6 +176,7 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
 function TableCell({
   value,
   column,
+  canEdit,
   isEditing,
   shotTypeOptions,
   onStartEdit,
@@ -179,6 +185,7 @@ function TableCell({
 }: {
   value: string;
   column: Column;
+  canEdit: boolean;
   isEditing: boolean;
   shotTypeOptions: typeof STORYBOARD_SHOT_TYPE_OPTIONS;
   onStartEdit: () => void;
@@ -276,8 +283,8 @@ function TableCell({
 
   return (
     <div
-      className="cursor-text border-r border-border px-2 py-1.5 last:border-r-0"
-      onDoubleClick={onStartEdit}
+      className={`${canEdit ? "cursor-text" : ""} border-r border-border px-2 py-1.5 last:border-r-0`}
+      onDoubleClick={canEdit ? onStartEdit : undefined}
     >
       <span className="line-clamp-3 text-[10px] leading-relaxed text-foreground">
         {displayValue || <span className="text-muted-foreground">-</span>}

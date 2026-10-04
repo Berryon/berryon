@@ -19,6 +19,7 @@ import { pageCopy } from "../marketing/data/locales/pages";
 import { i18n, i18nReady } from "./i18n";
 import { getDocumentLanguage } from "./lib/public-locale";
 import { getDefaultSocialImageMeta } from "./lib/public-social-meta";
+import { isReviewUrl } from "./lib/review-url-privacy";
 import { ThemeProvider } from "./providers/theme-provider";
 
 export async function loader() {
@@ -51,6 +52,7 @@ export const meta: MetaFunction = ({ matches }) => {
 
 export function Layout({ children }: { children: ReactNode }) {
   const pathname = useLocation().pathname;
+  const isReview = isReviewUrl(pathname);
   const locale = getDocumentLanguage(pathname, i18n.resolvedLanguage ?? "en");
   const matches = useMatches();
   // The SPA fallback is rendered at "/" during the build, but belongs to the app.
@@ -70,6 +72,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        {isReview || isFallback ? <meta name="referrer" content="no-referrer" /> : null}
         <meta name="theme-color" content={isMarketing ? "#F7F6F4" : "#09090B"} />
         {isMarketing ? (
           <>
@@ -94,7 +97,7 @@ export function Layout({ children }: { children: ReactNode }) {
         />
         <Meta />
         <Links crossOrigin="anonymous" />
-        <GoogleAnalytics />
+        {isFallback ? null : <GoogleAnalytics disabled={isReview} />}
       </head>
       <body>
         {children}

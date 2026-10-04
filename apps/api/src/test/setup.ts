@@ -11,6 +11,12 @@ import { resetDefaultServices } from "../middleware/services";
 
 // Tables that need cleanup between tests.
 const CLEANUP_TABLES = [
+  "project_review_presence",
+  "project_review_comments",
+  "project_review_threads",
+  "project_review_invitations",
+  "project_review_members",
+  "project_review_links",
   "security_events",
   "blocked_ips",
   "generation_tickets",

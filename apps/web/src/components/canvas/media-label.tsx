@@ -7,7 +7,7 @@
 import { ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TLShapeId } from "tldraw";
-import { useEditor, useValue } from "tldraw";
+import { useEditor, useReadonly, useValue } from "tldraw";
 import { getModelDisplayName } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 
@@ -26,6 +26,7 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
   const ModelIcon = normalizedModelId ? getModelIcon(normalizedModelId).Mono : null;
 
   const editor = useEditor();
+  const isReadonly = useReadonly();
   const Icon = type === "video" ? VideoCameraIcon : ImageIcon;
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(name);
@@ -54,6 +55,10 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
     if (!editing) setValue(name);
   }, [name, editing]);
 
+  useEffect(() => {
+    if (isReadonly) setEditing(false);
+  }, [isReadonly]);
+
   // Focus + select all when entering edit mode
   useEffect(() => {
     if (editing) {
@@ -80,16 +85,17 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
 
   const handleDoubleClick = useCallback(
     (e: React.MouseEvent) => {
-      if (!onRename) return;
+      if (!onRename || isReadonly) return;
       // Stop propagation so tldraw doesn't enter crop/edit mode
       e.stopPropagation();
       e.preventDefault();
       setEditing(true);
     },
-    [onRename],
+    [isReadonly, onRename],
   );
 
-  if (!name && !modelLabel && !onRename) return null;
+  const canRename = Boolean(onRename) && !isReadonly;
+  if (!name && !modelLabel && !canRename) return null;
 
   if (editing) {
     return (
@@ -139,11 +145,11 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
   return (
     <div
       className="flex w-full items-center justify-between"
-      style={{ pointerEvents: "all", gap: `${spacing * 2}px` }}
+      style={{ pointerEvents: isReadonly ? "none" : "all", gap: `${spacing * 2}px` }}
       data-media-label=""
       onPointerDownCapture={stopPointerToCanvas}
       onPointerDown={stopPointerToCanvas}
-      onDoubleClick={handleDoubleClick}
+      onDoubleClick={canRename ? handleDoubleClick : undefined}
     >
       <div
         className="flex min-w-0 items-center"

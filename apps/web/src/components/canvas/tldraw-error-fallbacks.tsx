@@ -2,7 +2,7 @@ import { CopyIcon, WarningIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { type TLComponents, type TLEditorComponents, useEditor } from "tldraw";
+import { type TLComponents, type TLEditorComponents, useEditor, useReadonly } from "tldraw";
 import { Button } from "@/components/ui/button";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { safeDeleteShape } from "@/lib/safe-tldraw";
@@ -61,6 +61,7 @@ const ShapeErrorFallback: NonNullable<TLEditorComponents["ShapeErrorFallback"]> 
   const { t: tCanvas } = useTranslation("canvas");
   const { t: tCommon } = useTranslation("common");
   const editor = useEditor();
+  const isReadonly = useReadonly();
   const [hasSelection, setHasSelection] = useState(() => editor.getSelectedShapeIds().length > 0);
 
   useEffect(() => {
@@ -83,6 +84,7 @@ const ShapeErrorFallback: NonNullable<TLEditorComponents["ShapeErrorFallback"]> 
   }, [error, tCommon]);
 
   function handleDelete() {
+    if (isReadonly) return;
     const ids = editor.getSelectedShapeIds();
     if (ids.length === 0) return;
     for (const id of ids) safeDeleteShape(editor, id);
@@ -95,9 +97,11 @@ const ShapeErrorFallback: NonNullable<TLEditorComponents["ShapeErrorFallback"]> 
       <span className="text-xs font-medium text-foreground">
         {tCanvas("errors.shapeRenderFailed")}
       </span>
-      <Button size="sm" variant="ghost" onClick={handleDelete} disabled={!hasSelection}>
-        {tCanvas("errors.deleteShape")}
-      </Button>
+      {!isReadonly && (
+        <Button size="sm" variant="ghost" onClick={handleDelete} disabled={!hasSelection}>
+          {tCanvas("errors.deleteShape")}
+        </Button>
+      )}
       <ErrorDetails error={error} />
     </div>
   );

@@ -1,11 +1,13 @@
 import { env } from "@/env";
 import { APP_VERSION } from "@/lib/app-version";
+import { isReviewUrl, sanitizeReviewUrl } from "@/lib/review-url-privacy";
 
 const DEFAULT_TRACES_SAMPLE_RATE = 0;
 type SentryModule = typeof import("@sentry/react");
 type CaptureExceptionContext = Parameters<SentryModule["captureException"]>[1];
 
 let sentryModulePromise: Promise<SentryModule> | null = null;
+const BREADCRUMB_URL_FIELDS = ["from", "to", "url", "referrer"] as const;
 
 function loadSentry() {
   sentryModulePromise ??= import("@sentry/react");
@@ -17,6 +19,18 @@ function parseSampleRate(value: string | undefined): number {
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return DEFAULT_TRACES_SAMPLE_RATE;
   return Math.min(Math.max(parsed, 0), 1);
+}
+
+function isCurrentReviewPage(): boolean {
+  return typeof window !== "undefined" && isReviewUrl(window.location.href);
+}
+
+function shouldDropEvent(event: { request?: { url?: string }; transaction?: string }): boolean {
+  return (
+    isCurrentReviewPage() ||
+    (typeof event.request?.url === "string" && isReviewUrl(event.request.url)) ||
+    (typeof event.transaction === "string" && isReviewUrl(event.transaction))
+  );
 }
 
 export function isSentryEnabled(): boolean {
@@ -34,11 +48,27 @@ export async function initSentry(): Promise<void> {
     tracesSampleRate: parseSampleRate(env.VITE_SENTRY_TRACES_SAMPLE_RATE),
     tracePropagationTargets: [/^\//, env.VITE_API_URL],
     sendDefaultPii: false,
+    beforeSend: (event) => (shouldDropEvent(event) ? null : event),
+    beforeSendTransaction: (event) => (shouldDropEvent(event) ? null : event),
+    beforeBreadcrumb: (breadcrumb) => {
+      if (!breadcrumb.data) return breadcrumb;
+
+      let changed = false;
+      const data = { ...breadcrumb.data };
+      for (const field of BREADCRUMB_URL_FIELDS) {
+        if (typeof data[field] !== "string") continue;
+        const sanitized = sanitizeReviewUrl(data[field]);
+        if (sanitized === data[field]) continue;
+        data[field] = sanitized;
+        changed = true;
+      }
+      return changed ? { ...breadcrumb, data } : breadcrumb;
+    },
   });
 }
 
 export function captureException(error: unknown, context?: CaptureExceptionContext): void {
-  if (!isSentryEnabled()) return;
+  if (!isSentryEnabled() || isCurrentReviewPage()) return;
   void loadSentry().then((Sentry) => {
     Sentry.captureException(error, context);
   });

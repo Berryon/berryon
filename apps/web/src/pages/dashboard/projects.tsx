@@ -13,6 +13,7 @@ import { Link, useNavigate } from "react-router";
 import { useConfirm } from "@/components/common/dialogs";
 import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { AppContentShell } from "@/components/layout/app-content-shell";
+import { SharedProjects } from "@/components/review/shared-projects";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
 import {
@@ -31,6 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   useCreateProject,
   useDeleteProject,
@@ -47,6 +49,7 @@ const fadeInUp = {
 
 export function ProjectsPage() {
   const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState("mine");
   const [renameTarget, setRenameTarget] = useState<{
     id: string;
     name: string;
@@ -56,7 +59,7 @@ export function ProjectsPage() {
   const createProject = useCreateProject();
   const deleteProject = useDeleteProject();
   const updateProject = useUpdateProject();
-  const { t, i18n } = useTranslation("projects");
+  const { t, i18n } = useTranslation(["projects", "sharing"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const confirm = useConfirm();
 
@@ -134,7 +137,21 @@ export function ProjectsPage() {
         </div>
       </motion.div>
 
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="mt-6" aria-label={t("sharing:tabs.label")}>
+          <TabsTrigger value="mine" aria-controls="owned-projects-panel">
+            {t("sharing:tabs.mine")}
+          </TabsTrigger>
+          <TabsTrigger value="shared" aria-controls="shared-projects-panel">
+            {t("sharing:tabs.shared")}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+
       <motion.div
+        id="owned-projects-panel"
+        role="tabpanel"
+        hidden={activeTab !== "mine"}
         variants={fadeInUp}
         initial="initial"
         animate="animate"
@@ -241,6 +258,11 @@ export function ProjectsPage() {
           </div>
         )}
       </motion.div>
+      {activeTab === "shared" ? (
+        <div id="shared-projects-panel" role="tabpanel" className="mt-6">
+          <SharedProjects />
+        </div>
+      ) : null}
 
       {/* Rename Dialog */}
       <Dialog open={renameTarget !== null} onOpenChange={(open) => !open && setRenameTarget(null)}>

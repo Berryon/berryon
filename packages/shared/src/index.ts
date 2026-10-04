@@ -69,6 +69,7 @@ export * from "./schemas/moodboard";
 export * from "./schemas/order";
 // Project schemas
 export * from "./schemas/project";
+export * from "./schemas/project-review";
 export * from "./schemas/security-events";
 // Signup reward schemas
 export * from "./schemas/signup-rewards";

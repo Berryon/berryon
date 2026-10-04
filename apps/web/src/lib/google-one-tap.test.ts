@@ -110,3 +110,18 @@ test("getGoogleOneTapCallbackURL uses the protected login redirect target on log
     "/canvas/project-1?mode=edit#selection",
   );
 });
+
+test("review links never prompt automatic sign-in", () => {
+  for (const pathname of ["/review/project/project-id", "/review/invite/invite-token"]) {
+    assert.equal(
+      shouldPromptGoogleOneTap({
+        clientId: "client",
+        devMockSession: false,
+        hasSession: false,
+        isPending: false,
+        pathname,
+      }),
+      false,
+    );
+  }
+});

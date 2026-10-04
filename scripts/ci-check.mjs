@@ -15,6 +15,18 @@ const VITEST_PACKAGES = new Set([
   "apps/worker",
 ]);
 const API_FOCUSED_TEST_MAP = new Map([
+  ["src/index.ts", ["src/health.test.ts", "src/routes/project-review/project-review.test.ts"]],
+  ...["index", "helpers", "sync", "document", "invitations", "manage", "comments"].map((name) => [
+    `src/routes/project-review/${name}.ts`,
+    ["src/routes/project-review/project-review.test.ts"],
+  ]),
+  ["src/lib/project-review-invitations.ts", ["src/routes/project-review/project-review.test.ts"]],
+  ...["registration-email-policy", "transactional-email"].map((name) => [
+    `src/lib/${name}.ts`,
+    ["src/lib/email-risk.test.ts"],
+  ]),
+  ["src/middleware/rate-limit.ts", ["src/lib/rate-limit.test.ts"]],
+  ["src/routes/ai-images/history.ts", ["src/routes/project-review/project-review.test.ts"]],
   [
     "src/lib/agent-model/mastra-model.ts",
     ["src/routes/agent/mastra-model.test.ts", "src/lib/deepseek-prompt-moderation.test.ts"],

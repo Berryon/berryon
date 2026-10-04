@@ -1,10 +1,8 @@
 import { type Editor, getSnapshot, type TLAssetId, type TLUiComponents, Tldraw } from "tldraw";
 import { LoadingScreen } from "@/components/loading-screen";
-import { BerryonTextShapeUtil } from "@/lib/shapes/text/berryon-text-util";
-import { VectorBoxShapeUtil } from "@/lib/shapes/vector-box";
 import { canvasLayerOverrides } from "./canvas-layer-overrides";
 import "tldraw/tldraw.css";
-import { type BrandBrief, type BrandContext, getBrandFont } from "@repo/shared";
+import type { BrandBrief, BrandContext } from "@repo/shared";
 import {
   type CSSProperties,
   useCallback,
@@ -23,16 +21,10 @@ import { registerGroupDeleteProtection } from "@/lib/canvas-layer-actions";
 import { createCanvasSaveQueue, saveBeforeCanvasDeparture } from "@/lib/canvas-save-queue";
 import { handleExternalFiles } from "@/lib/canvas-upload-handler";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
-import { BerryonFrameShapeUtil } from "@/lib/frame-shape-util";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { DEFAULT_MAX_IMAGE_SIZE, type ImageMeta } from "@/lib/image-assets";
-import { BerryonImageShapeUtil } from "@/lib/image-shape-util";
 import { hasPendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
-import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
 import { StickyNoteTool } from "@/lib/shapes/sticky-note/sticky-note-tool";
-import { StickyNoteShapeUtil } from "@/lib/shapes/sticky-note/sticky-note-util";
-import { StoryboardTableShapeUtil } from "@/lib/shapes/storyboard-table/storyboard-table-util";
-import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
 import { useTheme } from "@/providers/theme-provider";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
@@ -62,6 +54,7 @@ import { ShapeStyleToolbar } from "./shape-style-toolbar";
 import { StickyNoteToolbar } from "./sticky-note/sticky-note-toolbar";
 import { StoryboardTableFloatingBar } from "./storyboard-table-floating-bar";
 import { TextSelectionToolbar } from "./text-selection-toolbar";
+import { canvasAssetUrls, canvasShapeUtils } from "./tldraw-config";
 import { tldrawErrorComponents } from "./tldraw-error-fallbacks";
 import { UploadingOverlay } from "./uploading-overlay";
 
@@ -161,41 +154,7 @@ const uiComponents: Partial<TLUiComponents> = {
   NavigationPanel: CanvasNavigationPanel,
 };
 
-// Custom shape utils
-const customShapeUtils = [
-  VectorBoxShapeUtil,
-  BerryonFrameShapeUtil,
-  BerryonTextShapeUtil,
-  BerryonImageShapeUtil,
-  BerryonVideoShapeUtil,
-  ScriptShapeUtil,
-  StoryboardTableShapeUtil,
-  StickyNoteShapeUtil,
-];
-
 const customTools = [StickyNoteTool];
-
-const canvasFontUrl = getBrandFont("noto-sans-sc")!.url;
-const canvasAssetUrls = {
-  fonts: {
-    tldraw_draw: canvasFontUrl,
-    tldraw_draw_bold: canvasFontUrl,
-    tldraw_draw_italic: canvasFontUrl,
-    tldraw_draw_italic_bold: canvasFontUrl,
-    tldraw_mono: canvasFontUrl,
-    tldraw_mono_bold: canvasFontUrl,
-    tldraw_mono_italic: canvasFontUrl,
-    tldraw_mono_italic_bold: canvasFontUrl,
-    tldraw_sans: canvasFontUrl,
-    tldraw_sans_bold: canvasFontUrl,
-    tldraw_sans_italic: canvasFontUrl,
-    tldraw_sans_italic_bold: canvasFontUrl,
-    tldraw_serif: canvasFontUrl,
-    tldraw_serif_bold: canvasFontUrl,
-    tldraw_serif_italic: canvasFontUrl,
-    tldraw_serif_italic_bold: canvasFontUrl,
-  },
-};
 
 export function TldrawCanvas({
   projectId,
@@ -497,7 +456,7 @@ export function TldrawCanvas({
       <Tldraw
         overrides={canvasLayerOverrides}
         assetUrls={canvasAssetUrls}
-        shapeUtils={customShapeUtils}
+        shapeUtils={canvasShapeUtils}
         tools={customTools}
         options={{ createTextOnCanvasDoubleClick: false }}
         components={{

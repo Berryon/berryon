@@ -14,7 +14,8 @@ function shouldSkipGuard(target: EventTarget | null): boolean {
  */
 export function useCanvasGestureGuard() {
   const { pathname } = useLocation();
-  const isCanvasRoute = pathname.startsWith(CANVAS_ROUTE_PREFIX);
+  const isCanvasRoute =
+    pathname.startsWith(CANVAS_ROUTE_PREFIX) || pathname.startsWith("/review/project/");
 
   useEffect(() => {
     if (!isCanvasRoute) return;

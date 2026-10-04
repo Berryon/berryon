@@ -19,6 +19,8 @@ export const ROUTES = {
   ASSETS: "/assets",
   MOODBOARDS: "/moodboards",
   MOODBOARD_DETAIL: "/moodboards/:id",
+  REVIEW: "/review/project/:projectId",
+  REVIEW_INVITE: "/review/invite/:token",
   CANVAS_NEW: "/canvas/new",
   CANVAS: "/canvas/:id",
   SHOWCASE_GETTING_STARTED: "/showcase/getting-started",
@@ -71,4 +73,9 @@ export function getExploreWorkRoute(slugOrId: string, assetId?: string): string 
  */
 export function getProfileRoute(handle: string): string {
   return `/u/${encodeURIComponent(handle)}`;
+}
+
+export function getReviewRoute(projectId: string, token?: string): string {
+  const search = token ? `?token=${encodeURIComponent(token)}` : "";
+  return `/review/project/${encodeURIComponent(projectId)}${search}`;
 }

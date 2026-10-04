@@ -14,6 +14,54 @@ const videoShapeSource = readFileSync(
   resolve(import.meta.dirname, "../../lib/video-shape-util.tsx"),
   "utf8",
 );
+const mediaLabelCode = transformSync(mediaLabelSource, {
+  loader: "tsx",
+  format: "cjs",
+  jsx: "automatic",
+  target: "es2022",
+}).code;
+
+interface JsxNode {
+  type: unknown;
+  props: Record<string, unknown>;
+}
+
+function createMediaLabelRuntime(readonly = false) {
+  let calls: string[] = [];
+  const hook = (name: string, value: unknown) => {
+    calls.push(name);
+    return value;
+  };
+  const module = { exports: {} as { MediaLabel: (props: unknown) => unknown } };
+  const jsx = (type: unknown, props: Record<string, unknown>): JsxNode => ({ type, props });
+  runInNewContext(mediaLabelCode, {
+    module,
+    require: (name: string) => {
+      if (name === "react")
+        return {
+          useState: (value: unknown) => hook("state", [value, () => {}]),
+          useRef: () => hook("ref", { current: null }),
+          useEffect: () => hook("effect", undefined),
+          useCallback: (fn: unknown) => hook("callback", fn),
+        };
+      if (name === "tldraw")
+        return {
+          useEditor: () => hook("editor", {}),
+          useReadonly: () => hook("readonly", readonly),
+          useValue: (label: string) => hook(label, label === "label zoom" ? 1 : false),
+        };
+      if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
+      return {};
+    },
+  });
+  return {
+    MediaLabel: module.exports.MediaLabel,
+    resetCalls: () => {
+      calls = [];
+    },
+    getCalls: () => [...calls],
+  };
+}
 
 test("media label accepts a formal model display name", () => {
   assert.match(mediaLabelSource, /modelId\?: string \| null/);
@@ -48,41 +96,11 @@ test("image and video shapes pass model metadata into the media label", () => {
 });
 
 test("media label keeps hook order when a name appears or disappears", () => {
-  let calls: string[] = [];
-  const hook = (name: string, value: unknown) => {
-    calls.push(name);
-    return value;
-  };
-  const module = { exports: {} as { MediaLabel: (props: unknown) => unknown } };
-  const code = transformSync(readFileSync(new URL("./media-label.tsx", import.meta.url), "utf8"), {
-    loader: "tsx",
-    format: "cjs",
-    jsx: "automatic",
-    target: "es2022",
-  }).code;
-  runInNewContext(code, {
-    module,
-    require: (name: string) => {
-      if (name === "react")
-        return {
-          useState: (value: unknown) => hook("state", [value, () => {}]),
-          useRef: () => hook("ref", { current: null }),
-          useEffect: () => hook("effect", undefined),
-          useCallback: (fn: unknown) => hook("callback", fn),
-        };
-      if (name === "tldraw")
-        return {
-          useEditor: () => hook("editor", {}),
-          useValue: (label: string) => hook(label, label === "label zoom" ? 1 : false),
-        };
-      if (name === "react/jsx-runtime") return { jsx: () => ({}), jsxs: () => ({}) };
-      return {};
-    },
-  });
+  const runtime = createMediaLabelRuntime();
   const render = (name: string) => {
-    calls = [];
-    const result = module.exports.MediaLabel({ shapeId: "shape:test", name, type: "image" });
-    return { result, hooks: [...calls] };
+    runtime.resetCalls();
+    const result = runtime.MediaLabel({ shapeId: "shape:test", name, type: "image" });
+    return { result, hooks: runtime.getCalls() };
   };
   const hidden = render("");
   const visible = render("Image");
@@ -91,4 +109,21 @@ test("media label keeps hook order when a name appears or disappears", () => {
   assert.ok(visible.hooks.length > 0);
   assert.deepEqual(hidden.hooks, visible.hooks);
   assert.deepEqual(render("").hooks, visible.hooks);
+});
+
+test("read-only media labels do not expose the rename interaction", () => {
+  const runtime = createMediaLabelRuntime(true);
+  let renameCount = 0;
+  const rendered = runtime.MediaLabel({
+    shapeId: "shape:test",
+    name: "Image",
+    type: "image",
+    onRename: () => {
+      renameCount += 1;
+    },
+  }) as JsxNode;
+
+  assert.equal(rendered.type, "div");
+  assert.equal(rendered.props.onDoubleClick, undefined);
+  assert.equal(renameCount, 0);
 });

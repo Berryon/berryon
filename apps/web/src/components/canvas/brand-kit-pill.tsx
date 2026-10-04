@@ -157,7 +157,7 @@ export function BrandKitPill({ projectId, brandBrief, brandBindingStatus }: Bran
     <>
       <div
         className={cn(
-          "inline-flex h-9 max-w-[240px] overflow-hidden rounded-full border bg-popover/80 text-xs backdrop-blur-md transition-[border-color,background-color,box-shadow]",
+          "inline-flex h-9 max-w-[240px] shrink-0 overflow-hidden rounded-full border bg-popover/80 text-xs backdrop-blur-md transition-[border-color,background-color,box-shadow]",
           pillStateClass,
         )}
       >
@@ -165,7 +165,9 @@ export function BrandKitPill({ projectId, brandBrief, brandBindingStatus }: Bran
           type="button"
           disabled={isMutating}
           aria-haspopup={brandBrief?.brandKitId ? "dialog" : "menu"}
-          className="flex min-w-0 flex-1 items-center gap-2 px-3 font-medium transition-colors hover:bg-accent/85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-50"
+          aria-label={triggerLabel}
+          title={triggerLabel}
+          className="flex w-9 min-w-0 items-center justify-center xl:w-auto xl:flex-1 xl:gap-2 xl:px-3 font-medium transition-colors hover:bg-accent/85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-50"
           onClick={() => {
             if (brandBrief?.brandKitId) {
               setDrawerOpen(true);
@@ -175,7 +177,7 @@ export function BrandKitPill({ projectId, brandBrief, brandBindingStatus }: Bran
           }}
         >
           {triggerIcon}
-          <span className="min-w-0 truncate">{triggerLabel}</span>
+          <span className="sr-only xl:not-sr-only xl:min-w-0 xl:truncate">{triggerLabel}</span>
         </button>
 
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
@@ -183,7 +185,7 @@ export function BrandKitPill({ projectId, brandBrief, brandBindingStatus }: Bran
             <button
               type="button"
               aria-label={t("brandSetup.projectPicker.menu")}
-              className="flex w-8 shrink-0 items-center justify-center border-l border-current/10 transition-colors hover:bg-accent/85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className="flex w-6 xl:w-8 shrink-0 items-center justify-center border-l border-current/10 transition-colors hover:bg-accent/85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               <CaretDownIcon className="h-3 w-3" />
             </button>

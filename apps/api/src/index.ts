@@ -35,6 +35,7 @@ import marketingToolsRoute from "./routes/marketing-tools";
 import moodboardsRoute from "./routes/moodboards";
 import ordersRoute from "./routes/orders";
 import profilesRoute from "./routes/profiles";
+import projectReviewRoute from "./routes/project-review";
 import projectsRoute from "./routes/projects";
 import referralRoute from "./routes/referral";
 import signupRewardsRoute from "./routes/signup-rewards";
@@ -178,6 +179,7 @@ const app = baseApp
     return c.json({ status: dbHealth.healthy ? "ok" : "degraded" }, dbHealth.healthy ? 200 : 503);
   })
   .route("/api/projects", projectsRoute)
+  .route("/api/project-review", projectReviewRoute)
   .route("/api/ai-images", aiImagesRoute)
   .route("/api/ai-videos", aiVideosRoute)
   .route("/api/marketing-tools", marketingToolsRoute)

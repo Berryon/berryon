@@ -40,7 +40,7 @@ export function shouldPromptGoogleOneTap({
   if (devMockSession) return false;
   if (isPending) return false;
   if (hasSession) return false;
-  if (BLOCKED_ONE_TAP_PATHS.has(pathname)) return false;
+  if (BLOCKED_ONE_TAP_PATHS.has(pathname) || pathname.startsWith("/review/")) return false;
 
   return true;
 }

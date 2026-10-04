@@ -41,7 +41,7 @@ export function useStickyNoteEditor({ content, editable, onUpdate }: UseStickyNo
     }
     const currentMarkdown = getMarkdown(editor);
     if (currentMarkdown !== content) {
-      editor.commands.setContent(content);
+      editor.commands.setContent(content, { emitUpdate: false });
     }
   }, [editor, content]);
 

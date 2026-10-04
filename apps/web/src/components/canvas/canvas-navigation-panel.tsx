@@ -174,7 +174,7 @@ export function CanvasNavigationPanel() {
       ref={rootRef}
       className={cn(
         "pointer-events-auto absolute bottom-3 left-2 z-260 flex items-center gap-1.5",
-        isAgentPanelOpen && "max-md:hidden",
+        !isReadonly && isAgentPanelOpen && "max-md:hidden",
       )}
     >
       {breakpoint >= PORTRAIT_BREAKPOINT.TABLET && openPanel === "minimap" ? (
@@ -217,7 +217,7 @@ export function CanvasNavigationPanel() {
         </div>
       ) : null}
 
-      {showNavigation && openPanel === "theme" ? (
+      {!isReadonly && showNavigation && openPanel === "theme" ? (
         <div className="absolute bottom-[calc(100%+8px)] left-0 w-[264px] rounded-[14px] border border-border/80 bg-popover/90 p-2.5 shadow-[0_16px_38px_rgba(0,0,0,0.28)] backdrop-blur-xl">
           <div className="px-1 pb-2">
             <p className="text-[12px] font-medium text-foreground">{t("backgroundTheme.title")}</p>
@@ -265,28 +265,30 @@ export function CanvasNavigationPanel() {
         </div>
       ) : null}
 
-      <div className="flex h-9 items-center gap-0.5 rounded-full border border-border/80 bg-popover/75 px-1.5 backdrop-blur-md">
-        <NavButton
-          title={t("nav.undo")}
-          disabled={isReadonly || !canUndo}
-          onClick={() => {
-            actions.undo.onSelect("quick-actions");
-            requestCanvasSave();
-          }}
-        >
-          <ArrowCounterClockwiseIcon size={18} />
-        </NavButton>
-        <NavButton
-          title={t("nav.redo")}
-          disabled={isReadonly || !canRedo}
-          onClick={() => {
-            actions.redo.onSelect("quick-actions");
-            requestCanvasSave();
-          }}
-        >
-          <ArrowClockwiseIcon size={18} />
-        </NavButton>
-      </div>
+      {!isReadonly && (
+        <div className="flex h-9 items-center gap-0.5 rounded-full border border-border/80 bg-popover/75 px-1.5 backdrop-blur-md">
+          <NavButton
+            title={t("nav.undo")}
+            disabled={!canUndo}
+            onClick={() => {
+              actions.undo.onSelect("quick-actions");
+              requestCanvasSave();
+            }}
+          >
+            <ArrowCounterClockwiseIcon size={18} />
+          </NavButton>
+          <NavButton
+            title={t("nav.redo")}
+            disabled={!canRedo}
+            onClick={() => {
+              actions.redo.onSelect("quick-actions");
+              requestCanvasSave();
+            }}
+          >
+            <ArrowClockwiseIcon size={18} />
+          </NavButton>
+        </div>
+      )}
       {showNavigation && (
         <div className="flex h-9 items-center gap-0.5 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-1.5">
           <NavButton
@@ -302,13 +304,15 @@ export function CanvasNavigationPanel() {
           >
             <MapTrifoldIcon size={18} weight="regular" />
           </NavButton>
-          <NavButton
-            title={t("backgroundTheme.trigger")}
-            active={openPanel === "theme"}
-            onClick={() => setOpenPanel((value) => (value === "theme" ? null : "theme"))}
-          >
-            <PaletteIcon size={18} weight="regular" />
-          </NavButton>
+          {!isReadonly && (
+            <NavButton
+              title={t("backgroundTheme.trigger")}
+              active={openPanel === "theme"}
+              onClick={() => setOpenPanel((value) => (value === "theme" ? null : "theme"))}
+            >
+              <PaletteIcon size={18} weight="regular" />
+            </NavButton>
+          )}
           <span className="mx-0.5 h-3.5 w-px bg-border/80" aria-hidden="true" />
           <NavButton title={t("nav.zoomOut")} onClick={() => stepZoom("out")}>
             <MinusIcon size={18} weight="regular" />

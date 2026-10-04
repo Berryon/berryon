@@ -7,7 +7,11 @@ import { requestContext } from "../lib/request-context";
 import { recordSecurityEvent } from "../lib/security-audit";
 
 const httpLogger = appLogger.child({ component: "http" });
-const quietSuccessPaths = new Set(["/__health", "/api/generation-tasks/status"]);
+const quietSuccessPaths = new Set([
+  "/__health",
+  "/api/generation-tasks/status",
+  "/api/project-review/sync",
+]);
 const generationPaths = new Set(
   [
     "generate",

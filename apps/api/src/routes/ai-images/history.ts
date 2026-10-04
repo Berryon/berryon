@@ -40,7 +40,7 @@ const historyRoute = new Hono()
         return errors.notFound(c, "Project not found");
       }
 
-      if (project.userId !== session.user.id && !project.isPublic) {
+      if (project.userId !== session.user.id) {
         return errors.forbidden(c);
       }
 

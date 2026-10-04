@@ -5,6 +5,7 @@ import {
   LightningIcon,
   ShareNetworkIcon,
   SpinnerGapIcon,
+  WarningCircleIcon,
 } from "@phosphor-icons/react";
 import type { BrandBrief } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
@@ -19,6 +20,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { preloadGenerationTurnstile } from "@/components/auth/turnstile-widget";
+import { OwnerReviewControls } from "@/components/review/owner-review-controls";
 import { openSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { env } from "@/env";
@@ -65,7 +67,25 @@ function SaveStateChip({
 }: Pick<CanvasTopBarProps, "isSaving" | "saveStatus" | "onSave">) {
   const { t } = useTranslation("canvas");
   const isBusy = isSaving || saveStatus === "saving";
-  const isSaved = saveStatus === "saved";
+  const isError = saveStatus === "error";
+  let label = t("topBar.manualSave");
+  let Icon = FloppyDiskIcon;
+  let stateClass = "text-muted-foreground hover:bg-accent/85 hover:text-foreground";
+  if (isError) {
+    label = t("topBar.retrySave");
+    Icon = WarningCircleIcon;
+    stateClass = "text-destructive hover:bg-destructive/10";
+  } else if (saveStatus === "saved") {
+    label = t("topBar.saved");
+    Icon = CheckIcon;
+    stateClass =
+      "bg-emerald-500/12 text-emerald-600 shadow-[inset_0_0_0_1px_rgba(16,185,129,0.18)] hover:bg-emerald-500/16 dark:text-emerald-400";
+  }
+  if (isBusy) {
+    label = t("topBar.saving");
+    Icon = SpinnerGapIcon;
+    stateClass = "cursor-wait text-foreground/80";
+  }
 
   return (
     <button
@@ -73,33 +93,16 @@ function SaveStateChip({
       onClick={onSave}
       disabled={isBusy}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-2 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-3 text-[11px] font-medium shadow-[inset_0_1px_0_hsl(var(--background)/0.9)] transition-colors",
-        saveStatus === "error" && "text-destructive",
-        isBusy
-          ? "cursor-wait text-foreground/80"
-          : isSaved
-            ? "bg-emerald-500/12 text-emerald-600 shadow-[inset_0_0_0_1px_rgba(16,185,129,0.18)] hover:bg-emerald-500/16 dark:text-emerald-400"
-            : "text-muted-foreground hover:bg-accent/85 hover:text-foreground",
+        "inline-flex h-8 w-8 shrink-0 items-center justify-center gap-2 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-0 text-[11px] font-medium shadow-[inset_0_1px_0_hsl(var(--background)/0.9)] transition-colors md:w-auto md:px-3",
+        isError && "w-auto px-2",
+        stateClass,
       )}
       aria-live="polite"
-      title={t(saveStatus === "error" ? "page.saveFailed" : "topBar.saveProject")}
+      aria-label={label}
+      title={t(isError ? "page.saveFailed" : "topBar.saveProject")}
     >
-      {isBusy ? (
-        <>
-          <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
-          {t("topBar.saving")}
-        </>
-      ) : isSaved ? (
-        <>
-          <CheckIcon className="h-3.5 w-3.5 text-[#22C55E]" />
-          {t("topBar.saved")}
-        </>
-      ) : (
-        <>
-          <FloppyDiskIcon className="h-3.5 w-3.5" />
-          {t(saveStatus === "error" ? "topBar.retrySave" : "topBar.manualSave")}
-        </>
-      )}
+      <Icon aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", isBusy && "animate-spin")} />
+      <span className={cn("whitespace-nowrap", !isError && "sr-only md:not-sr-only")}>{label}</span>
     </button>
   );
 }
@@ -164,7 +167,7 @@ function EditableProjectName({
         onChange={(e) => setEditValue(e.target.value)}
         onBlur={handleSubmit}
         onKeyDown={handleKeyDown}
-        className="h-8 w-32 min-w-0 bg-background/0 px-4 text-sm font-medium text-foreground outline-hidden selection:bg-primary/30 selection:text-foreground"
+        className="h-8 w-full max-w-32 min-w-0 flex-1 bg-background/0 px-2 md:px-4 text-sm font-medium text-foreground outline-hidden selection:bg-primary/30 selection:text-foreground"
         maxLength={50}
       />
     );
@@ -174,7 +177,7 @@ function EditableProjectName({
     <button
       type="button"
       onClick={() => setIsEditing(true)}
-      className="block min-w-0 flex-1 truncate whitespace-nowrap px-4 py-2 text-sm font-medium text-foreground transition-colors hover:text-foreground/80"
+      className="block min-w-0 flex-1 truncate whitespace-nowrap px-2 md:px-4 py-2 text-sm font-medium text-foreground transition-colors hover:text-foreground/80"
       title={t("topBar.clickToRename")}
     >
       {name}
@@ -206,11 +209,11 @@ function CreditsBadge() {
   return (
     <SurfaceButton
       onClick={() => openSettingsModal("billing")}
-      className="w-28 justify-center px-3"
+      className="w-10 justify-center px-3 xl:w-28"
       title={t("topBar.openBilling")}
     >
-      <LightningIcon className="mr-1.5 h-4 w-4 text-primary" weight="fill" />
-      <span className="tabular-nums">
+      <LightningIcon className="h-4 w-4 text-primary xl:mr-1.5" weight="fill" />
+      <span className="hidden tabular-nums xl:inline">
         {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
       </span>
     </SurfaceButton>
@@ -241,21 +244,23 @@ export function CanvasTopBar({
     <>
       <div
         className={cn(
-          "pointer-events-none fixed top-6 left-6 z-300 transition-[right] duration-200 ease-out",
+          "pointer-events-none fixed top-3 left-3 sm:top-6 sm:left-6 z-300 transition-[right] duration-200 ease-out",
           isAgentPanelOpen && "max-md:hidden",
-          isAgentPanelOpen ? "right-6 md:right-(--agent-panel-offset)" : "right-6",
+          isAgentPanelOpen
+            ? "right-3 sm:right-6 md:right-(--agent-panel-offset)"
+            : "right-3 sm:right-6",
         )}
         style={topBarStyle}
       >
-        <div className="flex min-w-0 items-center justify-between gap-4">
-          <div className="pointer-events-auto flex min-w-0 items-center gap-2">
-            <SurfaceButton asChild className="pl-3.5 pr-4">
-              <Link to={ROUTES.PROJECTS}>
-                <ArrowLeftIcon className="mr-1.5 h-4 w-4" />
-                {t("page.backToProjects")}
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 lg:gap-4">
+          <div className="pointer-events-auto flex min-w-0 flex-1 basis-[320px] xl:basis-[640px] items-center gap-2">
+            <SurfaceButton asChild className="px-3 xl:pl-3.5 xl:pr-4">
+              <Link to={ROUTES.PROJECTS} aria-label={t("page.backToProjects")}>
+                <ArrowLeftIcon className="h-4 w-4 xl:mr-1.5" />
+                <span className="hidden xl:inline">{t("page.backToProjects")}</span>
               </Link>
             </SurfaceButton>
-            <div className="flex max-w-[300px] min-w-0 items-center gap-2 overflow-hidden rounded-full border border-border/80 bg-popover/75 pr-1 backdrop-blur-md transition-[border-color,box-shadow] focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/30">
+            <div className="flex max-w-[300px] min-w-0 flex-1 items-center gap-1 md:gap-2 overflow-hidden rounded-full border border-border/80 bg-popover/75 pr-1 backdrop-blur-md transition-[border-color,box-shadow] focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/30">
               <EditableProjectName name={projectName} onRename={onRename} />
               <SaveStateChip isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
             </div>
@@ -265,13 +270,15 @@ export function CanvasTopBar({
               brandBindingStatus={brandBindingStatus}
             />
           </div>
-          <div className="pointer-events-auto flex shrink-0 items-center gap-2">
+          <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-2">
+            <OwnerReviewControls projectId={projectId} />
             <SurfaceButton
-              className="w-28 justify-center px-3"
+              className="w-10 justify-center px-3 xl:w-28"
               onClick={() => setIsPublishOpen(true)}
+              aria-label={t("publish.button")}
             >
-              <ShareNetworkIcon className="mr-1.5 h-4 w-4" />
-              {t("publish.button")}
+              <ShareNetworkIcon className="h-4 w-4 xl:mr-1.5" />
+              <span className="hidden xl:inline">{t("publish.button")}</span>
             </SurfaceButton>
             <CreditsBadge />
           </div>

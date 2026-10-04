@@ -1,6 +1,6 @@
 import { EditorContent } from "@tiptap/react";
 import { useCallback, useEffect, useRef } from "react";
-import { useEditor, useValue } from "tldraw";
+import { useEditor, useReadonly, useValue } from "tldraw";
 import { handleEmbeddedCanvasWheel } from "@/lib/canvas-embedded-wheel";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { STICKY_NOTE_COLORS } from "@/lib/shapes/sticky-note/sticky-note-colors";
@@ -15,6 +15,7 @@ interface StickyNoteShapeComponentProps {
 
 export function StickyNoteShapeComponent({ shape }: StickyNoteShapeComponentProps) {
   const tldrawEditor = useEditor();
+  const isReadonly = useReadonly();
   const { w, h, color, content, fontSize } = shape.props;
   const colorDef = STICKY_NOTE_COLORS[color] ?? STICKY_NOTE_COLORS.yellow;
   const contentRef = useRef<HTMLDivElement>(null);
@@ -26,6 +27,7 @@ export function StickyNoteShapeComponent({ shape }: StickyNoteShapeComponentProp
 
   const handleContentUpdate = useCallback(
     (markdown: string) => {
+      if (isReadonly) return;
       tldrawEditor.updateShape<TLStickyNoteShape>({
         id: shape.id,
         type: shape.type,
@@ -33,24 +35,24 @@ export function StickyNoteShapeComponent({ shape }: StickyNoteShapeComponentProp
       });
       requestCanvasSave();
     },
-    [tldrawEditor, shape.id, shape.type],
+    [isReadonly, tldrawEditor, shape.id, shape.type],
   );
 
   const tiptapEditor = useStickyNoteEditor({
     content,
-    editable: isEditing,
+    editable: isEditing && !isReadonly,
     onUpdate: handleContentUpdate,
   });
 
   // Register/unregister tiptap editor in global map for toolbar access
   useEffect(() => {
-    if (tiptapEditor) {
+    if (tiptapEditor && !isReadonly) {
       stickyNoteEditorMap.set(shape.id, tiptapEditor);
     }
     return () => {
       stickyNoteEditorMap.delete(shape.id);
     };
-  }, [tiptapEditor, shape.id]);
+  }, [isReadonly, tiptapEditor, shape.id]);
 
   // Blur tiptap when no longer editing
   useEffect(() => {
@@ -61,23 +63,23 @@ export function StickyNoteShapeComponent({ shape }: StickyNoteShapeComponentProp
 
   // Auto-focus when entering edit mode
   useEffect(() => {
-    if (isEditing && tiptapEditor && !tiptapEditor.isFocused) {
+    if (isEditing && !isReadonly && tiptapEditor && !tiptapEditor.isFocused) {
       requestAnimationFrame(() => {
         tiptapEditor.commands.focus("end");
       });
     }
-  }, [isEditing, tiptapEditor]);
+  }, [isEditing, isReadonly, tiptapEditor]);
 
   // Capture wheel only while editing and while the note can scroll internally.
   useEffect(() => {
     const el = contentRef.current;
     if (!el) return;
     const handleWheel = (e: WheelEvent) => {
-      handleEmbeddedCanvasWheel(el, e, { interactive: isEditing });
+      handleEmbeddedCanvasWheel(el, e, { interactive: isEditing && !isReadonly });
     };
     el.addEventListener("wheel", handleWheel, { passive: false });
     return () => el.removeEventListener("wheel", handleWheel);
-  }, [isEditing]);
+  }, [isEditing, isReadonly]);
 
   return (
     <div
@@ -93,17 +95,24 @@ export function StickyNoteShapeComponent({ shape }: StickyNoteShapeComponentProp
       }}
       className="tl-shape-content flex flex-col overflow-hidden"
     >
-      <InteractiveZone enabled={isEditing} className="min-h-0 flex-1 overflow-hidden">
+      <InteractiveZone
+        enabled={isEditing && !isReadonly}
+        className="min-h-0 flex-1 overflow-hidden"
+      >
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: click focuses editor */}
         <div
           ref={contentRef}
           style={{ fontSize }}
           className="h-full overflow-y-auto overscroll-contain p-4"
-          onClick={(e) => {
-            if (isEditing && tiptapEditor && e.target === e.currentTarget) {
-              tiptapEditor.commands.focus("end");
-            }
-          }}
+          onClick={
+            isReadonly
+              ? undefined
+              : (e) => {
+                  if (isEditing && tiptapEditor && e.target === e.currentTarget) {
+                    tiptapEditor.commands.focus("end");
+                  }
+                }
+          }
         >
           <EditorContent editor={tiptapEditor} />
         </div>

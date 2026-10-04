@@ -7,6 +7,7 @@ import type {
 import { relations, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  bigint,
   boolean,
   date,
   index,
@@ -28,6 +29,7 @@ export * from "./schema-media-uploads";
 export * from "./schema-moodboards";
 export * from "./schema-payment-notifications";
 export * from "./schema-project-agent-memories";
+export * from "./schema-project-review";
 export * from "./schema-reward-events";
 export * from "./schema-security-events";
 
@@ -189,6 +191,7 @@ export const projects = pgTable("projects", {
   defaultChatComposerMode: text("default_chat_composer_mode").$type<ChatComposerMode>(),
   // tldraw canvas state stored as JSON
   canvasData: json("canvas_data").notNull().default([]),
+  reviewRevision: bigint("review_revision", { mode: "number" }).notNull().default(0),
   // Optional preview thumbnail (R2 URL)
   thumbnail: text("thumbnail"),
   isPublic: boolean("is_public").notNull().default(false),

@@ -17,6 +17,8 @@ const ALL_NAMESPACES = [
   "brandKits",
   "assets",
   "editTextLab",
+  "review",
+  "sharing",
 ] as const;
 
 const CORE_NAMESPACES = ["common", "public", "auth", "app"] as const;
@@ -39,6 +41,8 @@ const namespaceLoaders: Record<AppLanguage, Record<AppNamespace, NamespaceLoader
     brandKits: () => import("../locales/en/brand-kits").then((m) => m.brandKits),
     assets: () => import("../locales/en/assets").then((m) => m.assets),
     editTextLab: () => import("../locales/en/edit-text-lab").then((m) => m.editTextLab),
+    review: () => import("../locales/en/review").then((m) => m.review),
+    sharing: () => import("../locales/en/sharing").then((m) => m.sharing),
   },
   "zh-CN": {
     common: () => import("../locales/zh-CN/common").then((m) => m.common),
@@ -53,6 +57,8 @@ const namespaceLoaders: Record<AppLanguage, Record<AppNamespace, NamespaceLoader
     brandKits: () => import("../locales/zh-CN/brand-kits").then((m) => m.brandKits),
     assets: () => import("../locales/zh-CN/assets").then((m) => m.assets),
     editTextLab: () => import("../locales/zh-CN/edit-text-lab").then((m) => m.editTextLab),
+    review: () => import("../locales/zh-CN/review").then((m) => m.review),
+    sharing: () => import("../locales/zh-CN/sharing").then((m) => m.sharing),
   },
 };
 
