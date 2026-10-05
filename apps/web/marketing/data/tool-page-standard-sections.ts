@@ -158,44 +158,44 @@ const enSections: Record<string, ToolPageStandardSections> = {
   "ai-watermark-remover": {
     useCases: [
       {
-        title: "Internal watermark cleanup",
-        body: "Remove diagonal operator, timestamp, or internal-preview overlays from screenshots you own or have permission to edit.",
+        title: "Stills you can edit",
+        body: "Your own packshots, travel photos, and renders. Not a file whose watermark belongs to someone else.",
       },
       {
-        title: "AI badge cleanup",
-        body: "Clean small AI-generated labels or platform badges from permitted outputs while preserving the surrounding pixels.",
+        title: "No prompt to write",
+        body: "Upload once. The removal instruction stays on the server.",
       },
       {
-        title: "Preview export repair",
-        body: "Remove preview-only or proof watermarks from owned exports before opening the full canvas for layout variants.",
+        title: "Then check the fill",
+        body: "Covered pixels are inferred. Look at labels and texture before you publish.",
       },
     ],
     steps: [
       {
-        title: "Upload an editable source",
-        body: "Use your own image, licensed asset, internal screenshot, or generated output you have permission to edit.",
+        title: "Upload a still you may edit",
+        body: "Use your own image, a licensed file, or a review export you are allowed to change.",
       },
       {
-        title: "Let Berryon detect the mark",
-        body: "Upload once. Berryon identifies diagonal overlays, AI badges, preview marks, and temporary review labels automatically.",
+        title: "Run the cleanup",
+        body: "Berryon removes the overlay without a prompt box.",
       },
       {
-        title: "Review the reconstruction",
-        body: "Check repaired pixels around UI text, chart lines, corners, product labels, shadows, and repeated texture before reuse.",
+        title: "Inspect the rebuilt area",
+        body: "Compare the fill against the original before you reuse the file.",
       },
     ],
     limits: [
       {
-        title: "Rights notices stay protected",
-        body: "This page is not for removing stock-photo watermarks, creator signatures, copyright notices, or third-party ownership marks.",
+        title: "Other people's marks stay",
+        body: "Do not remove stock watermarks, creator signatures, copyright lines, or third-party rights notices.",
       },
       {
         title: "Covered detail is inferred",
-        body: "The model reconstructs hidden pixels. Important product labels or faces can need manual correction.",
+        body: "The model rebuilds hidden pixels. Product labels and faces can need a manual pass.",
       },
       {
-        title: "Large marks are harder",
-        body: "Small overlays usually clean up better than marks covering the main subject or complex textures.",
+        title: "Wide marks are harder",
+        body: "A small stamp or corner badge cleans up more reliably than a mark covering the subject.",
       },
     ],
   },

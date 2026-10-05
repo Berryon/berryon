@@ -93,15 +93,15 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "ai-watermark-remover": {
-    title: "AI 워터마크 제거기",
+    title: "교정 스탬프, 코너 로고, PREVIEW 타일",
     description:
-      "소유했거나 편집 권한이 있는 이미지에서 초안 표시, 날짜 스탬프, 임시 텍스트 오버레이를 정리하세요.",
-    primaryKeyword: "AI 워터마크 제거기",
+      "자신의 스니커 상품 사진, 여행 사진, 데스크 렌더에서 지웁니다. 채운 픽셀은 추정이며, 실제 라벨과 서명, 저작권 표시는 남습니다.",
+    primaryKeyword: "AI 워터마크 제거",
     faqs: [
       {
-        question: "이 페이지에서 워터마크를 제거할 수 있나요?",
+        question: "어떤 표시를 지울 수 있나요?",
         answer:
-          "소유했거나 편집 권한이 있는 이미지에만 사용하세요. 초안 라벨, 날짜 스탬프, 내부 검토 표시, 직접 추가한 텍스트가 대상입니다.",
+          "소유했거나 편집할 수 있는 이미지의 교정 스탬프, 코너 로고, 시각, 깔린 PREVIEW입니다.",
       },
       {
         question: "스톡 이미지나 창작자 워터마크도 제거할 수 있나요?",
@@ -110,9 +110,9 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
       },
     ],
     seo: {
-      title: "AI 워터마크 제거기 | Berryon",
+      title: "AI 워터마크 제거: 교정 스탬프, 코너 로고, PREVIEW | Berryon",
       description:
-        "소유 이미지의 임시 텍스트, 날짜 스탬프, 초안 표시를 제거하고 Berryon 캔버스에서 계속 편집하세요.",
+        "자신의 스니커 상품 사진, 여행 사진, 데스크 렌더에서 교정 스탬프, 코너 로고, PREVIEW 타일을 지웁니다. 가려진 픽셀은 추정하고 실제 라벨은 남깁니다.",
     },
   },
   "ai-logo-generator": {

@@ -15,7 +15,7 @@ const CLAYMATION_PROMPT_SLUG = "photo-to-claymation";
 const DREAMCORE_PROMPT_SLUG = "photo-to-dreamcore";
 const FAUVISM_PROMPT_SLUG = "photo-to-fauvism";
 
-const automaticWatermarkCleanupPrompt =
+export const automaticWatermarkCleanupPrompt =
   "Use the uploaded image as the only source. First identify removable watermark overlays that the user owns or has permission to edit, including repeated diagonal internal anti-leak text, operator email or timestamp overlays, AI-generated corner labels, platform-generated AI badges, preview-only proof marks, client-proof stamps, draft labels, or other temporary review overlays. Remove only those removable overlays. Reconstruct the covered pixels naturally so the result matches the original scene, background, UI, chart, texture, lighting, product geometry, shadows, faces, and surrounding color. Preserve the original crop, composition, aspect ratio, subject identity, product packaging, legitimate brand marks, copyright notices, creator signatures, stock-photo marks, owned product labels, and all intentional text. If an area is ambiguous, preserve it rather than deleting it. Do not invent new content, new labels, or redesigned details.";
 
 const minimalistCutPaperPrompt =

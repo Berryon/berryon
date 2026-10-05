@@ -95,15 +95,15 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "ai-watermark-remover": {
-    title: "AI ウォーターマークリムーバー",
+    title: "校正印、コーナーロゴ、PREVIEW のタイル",
     description:
-      "所有または編集許可のある画像から、下書きマーク、日付スタンプ、一時的な文字オーバーレイを整理します。",
+      "自分のスニーカー商品写真、旅の写真、デスクのレンダーから外します。埋めた画素は推定で、本物のラベル、署名、著作権表示は残します。",
     primaryKeyword: "AI ウォーターマークリムーバー",
     faqs: [
       {
-        question: "このページでウォーターマークを削除できますか？",
+        question: "どの印を消せますか？",
         answer:
-          "自分が所有または編集許可を持つ画像に限ります。下書きラベル、日付スタンプ、内部レビュー用の文字などが対象です。",
+          "自分が所有するか編集できる画像の校正印、コーナーロゴ、時刻、敷き詰められた PREVIEW です。",
       },
       {
         question: "ストック画像や作者の透かしも削除できますか？",
@@ -112,9 +112,9 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
       },
     ],
     seo: {
-      title: "AI ウォーターマークリムーバー | Berryon",
+      title: "AI ウォーターマークリムーバー：校正印・角ロゴ・PREVIEW | Berryon",
       description:
-        "所有画像の一時的な文字、日付スタンプ、下書きマークを整理し、Berryon キャンバスで続けて編集できます。",
+        "自分のスニーカー商品写真、旅の写真、デスクのレンダーから校正印、コーナーロゴ、PREVIEW のタイルを消します。隠れた画素は推定し、本物のラベルは残します。",
     },
   },
   "ai-logo-generator": {

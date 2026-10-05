@@ -105,7 +105,7 @@ const rawInternalToolPrompts = {
       category: ["ad-creative"],
       recommendedModel: "gpt-image-2.5-flare",
       compatibleModels: ["gpt-image-2.5-flare"],
-      thumbnail: "/prompts/real/ai-watermark-remover-real-watermarks.svg",
+      thumbnail: "/ai-watermark-remover/sneaker-proof-after.webp",
       prompt: "",
       suggestedParams: { aspectRatio: "4:3", outputs: 1 },
       aspectRatio: "4 / 3",

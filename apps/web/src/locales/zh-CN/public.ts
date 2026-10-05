@@ -326,10 +326,11 @@ export const publicMessages = {
   },
   watermarkRemover: {
     eyebrow: "自有图片清理",
-    title: "AI 水印移除器",
-    description: "上传你拥有的图片，移除内部水印、AI 标识或预览标记，并检查重建后的像素。",
-    heroAlt: "移除 AI 生成角标后的自有图片",
-    heroCaption: "移除临时覆盖层，同时保留合法标签和有意添加的文字。",
+    title: "校样章、角落标识与 PREVIEW 平铺",
+    description:
+      "用在你拥有或可以编辑的球鞋商品图、旅行照片和桌面渲染上。被挡住的像素会补上，商品标签、签名和版权行会留下来。",
+    heroAlt: "去掉红色 PROOF 校样章后的球鞋商品图",
+    heroCaption: "校样章、角落标识和平铺的 PREVIEW，从你有权编辑的画面上去掉。",
     workspaceTitle: "清理获准编辑的图片，不重新设计原图",
     workspaceDescription:
       "上传一张你拥有或获准编辑的图片。Berryon 会自动查找可移除的审核覆盖层，只重建被遮挡区域。",
@@ -369,8 +370,8 @@ export const publicMessages = {
     faqTitle: "负责任地使用",
     faq: {
       owned: {
-        question: "可以移除哪些水印？",
-        answer: "仅清理你拥有或获准编辑的图片，例如内部防泄漏覆盖层、AI 标签或仅供预览的校样标记。",
+        question: "可以去掉哪些标记？",
+        answer: "你拥有或有权编辑的图片上的校样章、角落标识、时间戳，以及平铺的 PREVIEW 字样。",
       },
       protected: {
         question: "可以移除图库或创作者水印吗？",

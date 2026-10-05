@@ -89,26 +89,25 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "ai-watermark-remover": {
-    title: "AI 水印移除工具",
+    title: "校样章、角落标识与 PREVIEW 平铺",
     description:
-      "上传你拥有或有权编辑的图片，清理斜向防盗水印、AI 生图角标或导出预览水印，并检查重建区域是否自然。",
-    primaryKeyword: "AI 水印移除工具",
+      "用在你拥有或可以编辑的球鞋商品图、旅行照片和桌面渲染上。Berryon 只重建被挡住的像素，商品标签、签名和版权行会留下来。",
+    primaryKeyword: "AI 去水印",
     faqs: [
       {
-        question: "我可以在这个页面移除水印吗？",
-        answer:
-          "仅限你拥有或有权编辑的图片，例如后台斜向防盗水印、AI 生图标识、预览水印或自己的审核覆盖文字。",
+        question: "可以去掉哪些标记？",
+        answer: "你拥有或有权编辑的图片上的校样章、角落标识、时间戳，以及平铺的 PREVIEW 字样。",
       },
       {
-        question: "可以移除图库或创作者水印吗？",
+        question: "可以去掉图库或创作者水印吗？",
         answer:
-          "不可以。Berryon 不应用于移除第三方图片的版权标记、图库水印、创作者签名或权利声明。",
+          "不可以。Berryon 不应用于去掉第三方图片上的权利声明、图库水印、创作者签名或版权标记。",
       },
     ],
     seo: {
-      title: "AI 水印移除工具 | Berryon",
+      title: "AI 去水印：校样章、角落标识与 PREVIEW 平铺 | Berryon",
       description:
-        "移除自有图片中的斜向防盗水印、AI 生图角标和预览水印，并继续在 Berryon 画布中编辑。",
+        "在你有权编辑的球鞋商品图、旅行照片和桌面渲染上，去掉校样章、角落标识和 PREVIEW 平铺。只重建被挡住的像素，真实标签会留下来。",
     },
   },
   "ai-logo-generator": {

@@ -78,9 +78,9 @@ const rawToolPages = [
   {
     slug: "ai-watermark-remover",
     route: "/ai-watermark-remover",
-    title: "AI Watermark Remover",
+    title: "Proof stamps, corner logos, and PREVIEW tiles",
     description:
-      "Upload an image you own, remove diagonal internal watermarks, AI-generated corner labels, or preview-only export marks, and inspect whether the reconstructed pixels still match the original scene.",
+      "On sneaker shots, travel photos, and desk renders you own. Berryon rebuilds the covered pixels and leaves real labels, signatures, and copyright lines in place.",
     heroMode: "reference-redraw",
     primaryKeyword: "AI watermark remover",
     requiresReferenceImage: true,
@@ -88,9 +88,9 @@ const rawToolPages = [
     promptPresetIds: ["automatic-watermark-cleanup"],
     faqs: [
       {
-        question: "Can I remove a watermark on this page?",
+        question: "Which marks can I remove?",
         answer:
-          "Use this page only for images you own or have permission to edit, such as internal anti-leak overlays, AI-generated labels, preview-only marks, or your own review text.",
+          "Proof stamps, corner logos, timestamps, and tiled PREVIEW marks on images you own or have permission to edit.",
       },
       {
         question: "Can I remove stock-photo or creator watermarks?",
@@ -99,9 +99,9 @@ const rawToolPages = [
       },
     ],
     seo: {
-      title: "AI Watermark Remover for Owned Images | Berryon",
+      title: "AI Watermark Remover: Proof Stamps, Corner Logos & PREVIEW | Berryon",
       description:
-        "Remove diagonal internal watermarks, AI-generated corner labels, and preview-only marks from images you own, then continue editing the cleaned result in Berryon.",
+        "Remove proof stamps, corner logos, and tiled PREVIEW marks from sneaker shots, travel photos, and desk renders you own. Covered pixels are rebuilt; real labels stay.",
       canonicalPath: "/ai-watermark-remover",
     },
   },

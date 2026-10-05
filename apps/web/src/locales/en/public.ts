@@ -349,12 +349,12 @@ export const publicMessages = {
   },
   watermarkRemover: {
     eyebrow: "Owned image cleanup",
-    title: "AI Watermark Remover",
+    title: "Proof stamps, corner logos, and PREVIEW tiles",
     description:
-      "Upload an image you own, remove internal watermarks, AI labels, or preview marks, and inspect the reconstructed pixels.",
-    heroAlt: "Owned image after an AI-generated corner label was removed",
+      "On sneaker shots, travel photos, and desk renders you own. Covered pixels are rebuilt; real labels, signatures, and copyright lines stay.",
+    heroAlt: "Sneaker packshot after a red PROOF stamp was removed",
     heroCaption:
-      "Remove temporary overlays while preserving legitimate labels and intentional text.",
+      "Draft stamps, corner logos, and tiled PREVIEW marks come off images you have rights to edit.",
     workspaceTitle: "Clean a permitted image without redesigning it",
     workspaceDescription:
       "Upload one image you own or have permission to edit. Berryon automatically finds removable review overlays and reconstructs only the covered area.",
@@ -394,9 +394,9 @@ export const publicMessages = {
     faqTitle: "Responsible use",
     faq: {
       owned: {
-        question: "Which watermarks can I remove?",
+        question: "Which marks can I remove?",
         answer:
-          "Only remove marks from images you own or have permission to edit, such as internal anti-leak overlays, AI labels, or preview-only proof marks.",
+          "Proof stamps, corner logos, timestamps, and tiled PREVIEW marks on images you own or have permission to edit.",
       },
       protected: {
         question: "Can I remove stock or creator watermarks?",

@@ -45,6 +45,7 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
   if (page.slug === "ai-logo-generator") prompts = getLogoStylePrompts(locale);
   else if (internalPrompts.length) prompts = internalPrompts;
   const isCharacterSheet = page.slug === "ai-character-sheet-generator";
+  const isWatermarkRemover = page.slug === "ai-watermark-remover";
   const hasSeparateHero =
     page.slug === "ai-logo-generator" ||
     photoArtSlugs.some((slug) => slug === page.slug) ||
@@ -58,7 +59,8 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
     page.slug === "ai-etching-generator" ||
     page.slug === "ai-linocut-generator" ||
     page.slug === "ai-silkscreen-generator" ||
-    page.slug === "cut-paper-collage-maker";
+    page.slug === "cut-paper-collage-maker" ||
+    page.slug === "ai-watermark-remover";
   const usesUploadInstructions =
     page.slug === "ai-character-sheet-generator" || internalPrompts.length > 0;
   const jsonLd = createToolPageJsonLd({
@@ -97,17 +99,24 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
               : undefined
           }
         />
-        {page.slug === "ai-logo-generator" ? (
-          <LogoGeneratorExamples locale={locale} />
-        ) : (
+        {page.slug === "ai-logo-generator" ? <LogoGeneratorExamples locale={locale} /> : null}
+        {page.slug !== "ai-logo-generator" && !isWatermarkRemover ? (
           <ToolExampleSections
             locale={locale}
             page={page}
             part={isCharacterSheet ? "comparisons" : "all"}
           />
-        )}
-        <ToolStandardSections folded={isCharacterSheet} locale={locale} page={page} />
-        <ToolPageFaq collapsed={isCharacterSheet} locale={locale} page={page} />
+        ) : null}
+        <ToolStandardSections
+          folded={isCharacterSheet || isWatermarkRemover}
+          locale={locale}
+          page={page}
+        />
+        <ToolPageFaq
+          collapsed={isCharacterSheet || isWatermarkRemover}
+          locale={locale}
+          page={page}
+        />
         {designExample ? (
           <DesignStyleGallery locale={locale} source="ai_style_tool" currentRoute={page.route} />
         ) : null}
@@ -236,7 +245,86 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
   if (page.slug === "cut-paper-collage-maker") {
     return <CutPaperCollageHero locale={locale} page={page} />;
   }
+  if (page.slug === "ai-watermark-remover") {
+    return <WatermarkRemoverHero locale={locale} page={page} />;
+  }
   return null;
+}
+
+function WatermarkRemoverHero({ locale, page }: { locale: MarketingLocale; page: ToolPageData }) {
+  const copy = componentCopy[locale];
+  const section = getToolPageExampleSection(page.slug, locale);
+  if (section?.examples.length !== 3) {
+    throw new Error("Watermark remover examples are missing");
+  }
+  const buttonClass = "h-11 rounded-full border-0 px-5 py-0 font-medium text-sm";
+  const primaryButtonClass = `${buttonClass} bg-primary text-primary-foreground hover:bg-black`;
+  const secondaryButtonClass = `${buttonClass} bg-black/6 text-foreground hover:bg-black/10`;
+  const badgeClass =
+    "inline-flex rounded-md border border-border bg-muted px-2.5 py-1 font-bold text-[0.68rem] text-muted-foreground";
+
+  return (
+    <section
+      className="mx-auto w-full max-w-352 px-4 py-6 md:px-6 md:py-8"
+      data-testid="watermark-remover-hero"
+    >
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-3xl">
+          <span className={badgeClass}>{page.primaryKeyword}</span>
+          <h1 className="mt-3 max-w-3xl font-serif text-3xl leading-tight tracking-tight md:text-5xl">
+            {page.title}
+          </h1>
+          <p className="mt-3 max-w-2xl text-base text-muted-foreground leading-6 md:text-lg md:leading-7">
+            {page.description}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
+          <Button asChild className={primaryButtonClass}>
+            <a href="#marketing-tool-runner">{copy.marketingToolRunner.generateResult}</a>
+          </Button>
+          <Button asChild className={secondaryButtonClass} variant="secondary">
+            <a href={`#${page.slug}-examples`}>{copy.toolHero.seeExamples}</a>
+          </Button>
+        </div>
+      </div>
+      <div className="mt-6" data-testid="watermark-remover-examples" id={`${page.slug}-examples`}>
+        <div className="mb-4 max-w-3xl">
+          <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
+            {section.eyebrow}
+          </p>
+          <h2 className="mt-2 font-serif text-2xl leading-tight md:text-3xl">{section.title}</h2>
+          <p className="mt-2 text-muted-foreground text-sm leading-6">{section.body}</p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {section.examples.map((example, index) => (
+            <article key={example.beforeSrc}>
+              <ImageComparisonSlider
+                after={{
+                  alt: example.afterAlt,
+                  loading: index === 0 ? "eager" : "lazy",
+                  src: example.afterSrc,
+                }}
+                afterLabel={section.afterLabel}
+                ariaLabel={`${example.title}: ${section.beforeLabel} to ${section.afterLabel}`}
+                aspectRatio="4 / 3"
+                before={{
+                  alt: example.beforeAlt,
+                  fetchPriority: index === 0 ? "high" : "low",
+                  loading: "eager",
+                  src: example.beforeSrc,
+                }}
+                beforeLabel={section.beforeLabel}
+                className="border border-border"
+                testId="watermark-remover-slider"
+              />
+              <h3 className="mt-3 font-medium">{example.title}</h3>
+              <p className="mt-1 text-muted-foreground text-sm leading-6">{example.note}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }
 
 function CutPaperCollageHero({ locale, page }: { locale: MarketingLocale; page: ToolPageData }) {

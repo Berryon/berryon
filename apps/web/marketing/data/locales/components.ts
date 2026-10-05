@@ -160,24 +160,23 @@ export const componentCopy = {
       },
       automaticWatermark: {
         eyebrow: "AUTOMATIC CLEANUP",
-        title: "Upload once. Berryon detects the watermark.",
-        shortBody: "No preset selection. The cleanup prompt runs behind the scenes.",
-        body: "Berryon analyzes the uploaded image, identifies removable overlays, and rebuilds the covered pixels while preserving legitimate labels, brands, faces, and scene details.",
-        hiddenPromptNote:
-          "The removal instruction is internal, so users are not asked to choose a prompt or edit technical cleanup text.",
+        title: "Upload once. No prompt.",
+        shortBody: "The removal instruction stays on the server.",
+        body: "Berryon rebuilds covered pixels and leaves real labels, signatures, and copyright lines alone.",
+        hiddenPromptNote: "You do not write or edit the cleanup prompt.",
         rightsNote: "Use only images you own or have permission to edit.",
         steps: [
           {
-            title: "Detect the mark",
-            body: "Looks for diagonal internal overlays, AI badges, preview marks, and temporary review labels.",
+            title: "Find the overlay",
+            body: "Stamps, corner marks, and review text you are allowed to remove.",
           },
           {
-            title: "Rebuild pixels",
-            body: "Fills covered UI, backgrounds, product surfaces, and portrait corners from surrounding context.",
+            title: "Rebuild the gap",
+            body: "The fill comes from the surrounding image, so check it.",
           },
           {
-            title: "Preserve intent",
-            body: "Keeps real brand marks, product labels, creator signatures, and rights notices intact.",
+            title: "Leave rights marks",
+            body: "Stock watermarks, signatures, and copyright lines stay.",
           },
         ],
       },
@@ -434,24 +433,23 @@ export const componentCopy = {
       },
       automaticWatermark: {
         eyebrow: "自动清理",
-        title: "上传一次，Berryon 自动识别水印。",
-        shortBody: "不需要选择预设。清理指令在后台自动运行。",
-        body: "Berryon 会分析上传图片，识别可移除的临时覆盖水印，并在保留真实标签、品牌、人脸和画面细节的前提下重建被遮挡区域。",
-        hiddenPromptNote:
-          "水印移除指令是内部能力，用户不需要选择提示词，也不需要编辑技术性的清理文本。",
+        title: "上传一次，不用写提示词。",
+        shortBody: "去除指令留在服务器上。",
+        body: "Berryon 补上被挡住的像素，商品标签、签名和版权行会留下来。",
+        hiddenPromptNote: "你不需要编写或修改清理提示词。",
         rightsNote: "仅用于你拥有或有权编辑的图片。",
         steps: [
           {
-            title: "识别水印",
-            body: "检测斜向内部水印、AI 角标、预览水印和临时审核标记。",
+            title: "找到覆盖层",
+            body: "你有权去掉的印章、角落标识和审稿文字。",
           },
           {
-            title: "重建像素",
-            body: "根据周围上下文修复被遮挡的 UI、背景、商品表面和肖像角落。",
+            title: "补上缺口",
+            body: "补上的像素来自周围画面，发布前要看一眼。",
           },
           {
-            title: "保留真实内容",
-            body: "保留真实品牌标记、商品标签、创作者签名和权利声明。",
+            title: "留下权利标记",
+            body: "图库水印、签名和版权行会留下来。",
           },
         ],
       },
