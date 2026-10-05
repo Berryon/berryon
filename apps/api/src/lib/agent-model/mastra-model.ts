@@ -49,26 +49,13 @@ export function deepSeekStep(identity: AgentModelIdentity, requiredToolName?: st
     : {};
 }
 
-export function resolveAgentRuntimeSelection(
-  input: {
-    agentEngine?: "legacy" | "mastra";
-    agentV2Model?: AgentV2Model;
-  },
-  configured?: Pick<
-    MastraModelEnv,
-    "DEEPSEEK_API_KEY" | "ANTHROPIC_API_KEY" | "ANTHROPIC_BASE_URL"
-  >,
-): { engine: "legacy"; model: null } | { engine: "mastra"; model: AgentV2Model } {
+export function resolveAgentRuntimeSelection(input: {
+  agentEngine?: "legacy" | "mastra";
+  agentV2Model?: AgentV2Model;
+}): { engine: "legacy"; model: null } | { engine: "mastra"; model: AgentV2Model } {
   const engine = input.agentEngine ?? "mastra";
   if (engine === "legacy") return { engine, model: null };
-  const defaultModel =
-    configured &&
-    !configured.DEEPSEEK_API_KEY &&
-    configured.ANTHROPIC_API_KEY &&
-    configured.ANTHROPIC_BASE_URL
-      ? "minimax-m3"
-      : DEFAULT_AGENT_V2_MODEL;
-  return { engine, model: input.agentV2Model ?? defaultModel };
+  return { engine, model: input.agentV2Model ?? DEFAULT_AGENT_V2_MODEL };
 }
 
 export function createMastraModel(
@@ -100,8 +87,8 @@ function createMiniMaxModel(env: MastraModelEnv): MastraModelConfig {
 }
 
 function createDeepSeekModel(env: MastraModelEnv): MastraModelConfig {
-  if (!env.DEEPSEEK_API_KEY) {
-    throw new Error("[Agent V2] DeepSeek OpenAI-compatible endpoint is not configured");
+  if (!env.DEEPSEEK_API_KEY?.trim()) {
+    throw new Error("[Agent V2] DeepSeek requires a non-blank DEEPSEEK_API_KEY");
   }
   const protocol =
     env.AGENT_V2_DEEPSEEK_PROTOCOL === "openai-chat-completions"

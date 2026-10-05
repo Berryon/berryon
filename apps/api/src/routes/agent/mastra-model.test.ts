@@ -225,14 +225,25 @@ describe("createMastraModel", () => {
     });
   });
 
-  it("does not silently fall back when a selected endpoint is missing", () => {
-    expect(() =>
-      createMastraModel("deepseek-v4-flash-vision", {
-        ...BASE_ENV,
-        DEEPSEEK_API_KEY: undefined,
-      }),
-    ).toThrow("DeepSeek OpenAI-compatible endpoint is not configured");
-  });
+  it.each([undefined, "", " \t\n "])(
+    "rejects default and explicit DeepSeek with key %j even when MiniMax is configured",
+    (apiKey) => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal("fetch", fetchMock);
+      const env = { ...BASE_ENV, DEEPSEEK_API_KEY: apiKey };
+      const inputs = [{}, { agentV2Model: "deepseek-v4-flash-vision" as const }];
+
+      for (const input of inputs) {
+        const selection = resolveAgentRuntimeSelection(input);
+        expect(selection).toEqual({ engine: "mastra", model: "deepseek-v4-flash-vision" });
+        if (selection.engine !== "mastra") throw new Error("Expected Mastra selection");
+        expect(() => createMastraModel(selection.model, env)).toThrow(
+          "DeepSeek requires a non-blank DEEPSEEK_API_KEY",
+        );
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
 
   it("uses the official DeepSeek endpoint when no override is configured", () => {
     const config = createMastraModel("deepseek-v4-flash-vision", {
@@ -255,38 +266,36 @@ describe("createMastraModel", () => {
     expect(config.model.provider).toBe("deepseek.responses");
   });
 
-  it("uses the configured native provider for automatic selection and preserves explicit choices", () => {
-    const configured = { ...BASE_ENV, DEEPSEEK_API_KEY: undefined };
-    expect(resolveAgentRuntimeSelection({}, configured)).toEqual({
+  it.each([{}, { agentEngine: "mastra" as const }])(
+    "defaults omitted model selection to Mastra DeepSeek for %j",
+    (input) => {
+      expect(resolveAgentRuntimeSelection(input)).toEqual({
+        engine: "mastra",
+        model: "deepseek-v4-flash-vision",
+      });
+    },
+  );
+
+  it("preserves explicit MiniMax selection without requiring DeepSeek credentials", () => {
+    const selection = resolveAgentRuntimeSelection({ agentV2Model: "minimax-m3" });
+    expect(selection).toEqual({
       engine: "mastra",
       model: "minimax-m3",
     });
-    expect(resolveAgentRuntimeSelection({}, BASE_ENV)).toEqual({
-      engine: "mastra",
-      model: "deepseek-v4-flash-vision",
-    });
+    if (selection.engine !== "mastra") throw new Error("Expected Mastra selection");
     expect(
-      resolveAgentRuntimeSelection(
-        { agentEngine: "mastra", agentV2Model: "deepseek-v4-flash-vision" },
-        configured,
-      ).model,
-    ).toBe("deepseek-v4-flash-vision");
+      createMastraModel(selection.model, { ...BASE_ENV, DEEPSEEK_API_KEY: undefined }).identity
+        .provider,
+    ).toBe("minimax");
   });
 
-  it("defaults omitted runtime selection to Mastra DeepSeek", () => {
-    expect(resolveAgentRuntimeSelection({})).toEqual({
-      engine: "mastra",
-      model: "deepseek-v4-flash-vision",
-    });
-    expect(resolveAgentRuntimeSelection({ agentEngine: "legacy" })).toEqual({
-      engine: "legacy",
-      model: null,
-    });
-    expect(
-      resolveAgentRuntimeSelection({ agentEngine: "mastra", agentV2Model: "minimax-m3" }),
-    ).toEqual({
-      engine: "mastra",
-      model: "minimax-m3",
-    });
-  });
+  it.each([undefined, "minimax-m3" as const, "deepseek-v4-flash-vision" as const])(
+    "preserves explicit legacy selection with Agent V2 model %j",
+    (agentV2Model) => {
+      expect(resolveAgentRuntimeSelection({ agentEngine: "legacy", agentV2Model })).toEqual({
+        engine: "legacy",
+        model: null,
+      });
+    },
+  );
 });

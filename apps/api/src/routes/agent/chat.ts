@@ -317,13 +317,18 @@ chatRoute.post("/", async (c) => {
 
   let adapter: AgentModelAdapter | null = null;
   let mastraModel: MastraModelConfig | null = null;
-  const runtimeSelection = resolveAgentRuntimeSelection(body, env);
+  const runtimeSelection = resolveAgentRuntimeSelection(body);
   if (runtimeSelection.engine === "mastra") {
     try {
       mastraModel = createMastraModel(runtimeSelection.model, env);
     } catch (error) {
       chatLogger.warn({ err: error }, "Agent V2 model is not configured");
-      return errors.serviceUnavailable(c, "Selected Agent V2 model is not configured");
+      return errors.serviceUnavailable(
+        c,
+        runtimeSelection.model === "deepseek-v4-flash-vision"
+          ? "DeepSeek Agent is not configured: a non-blank DEEPSEEK_API_KEY is required"
+          : "Selected Agent V2 model is not configured",
+      );
     }
   } else {
     try {
