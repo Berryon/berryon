@@ -401,6 +401,21 @@ export function checkCommands(mode, scope, files = [], options = {}) {
           "src/components/common/subscription-dialog.test.ts",
           "src/components/common/recharge-dialog.test.ts",
         ]);
+      } else if (
+        webFiles.length &&
+        webFiles.every((file) => /\.test\.tsx?$/.test(file) && existsSync(file))
+      ) {
+        commands.push([
+          "--filter",
+          "@repo/web",
+          "exec",
+          "node",
+          "--import",
+          "tsx",
+          "--test",
+          "--test-force-exit",
+          ...relativePackageFiles(files, path),
+        ]);
       } else commands.push(["--filter", "@repo/web", "test:run"]);
       continue;
     }
