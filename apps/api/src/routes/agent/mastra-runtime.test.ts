@@ -559,7 +559,10 @@ describe("Mastra Agent runtime", () => {
     ]);
   });
 
-  it("keeps the required tool forced during processor retries", async () => {
+  it.each([
+    { name: "keeps the required tool forced during successful processor retries", exhaust: false },
+    { name: "fails when required-tool processor retries are exhausted", exhaust: true },
+  ])("$name", async ({ exhaust }) => {
     const { aiService } = createMockServices();
     const request: AgentModelSessionRequest = {
       system: [{ text: "Use the required tool." }],
@@ -590,33 +593,35 @@ describe("Mastra Agent runtime", () => {
       },
     });
     let attempt = 0;
+    const invalidFinishes = exhaust
+      ? (["stop", "stop", "stop"] as const)
+      : (["stop", "tool-calls"] as const);
     const model = new MastraLanguageModelV2Mock({
-      doStream: async () => ({
-        stream:
-          attempt++ < 3
-            ? finishParts("stop")
-            : attempt === 4
-              ? finishParts("tool-calls")
-              : streamParts([
-                  { type: "stream-start", warnings: [] },
-                  { type: "tool-input-start", id: "call-retry", toolName: "select_shape" },
-                  {
-                    type: "tool-input-delta",
-                    id: "call-retry",
-                    delta: '{"shapeIds":["shape:a"]}',
-                  },
-                  { type: "tool-input-end", id: "call-retry" },
-                  {
-                    type: "finish",
-                    finishReason: "tool-calls",
-                    usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
-                  },
-                ]),
-      }),
+      doStream: async () => {
+        const invalidFinish = invalidFinishes[attempt++];
+        if (invalidFinish) return { stream: finishParts(invalidFinish) };
+        return {
+          stream: streamParts([
+            { type: "stream-start", warnings: [] },
+            { type: "tool-input-start", id: "call-retry", toolName: "select_shape" },
+            {
+              type: "tool-input-delta",
+              id: "call-retry",
+              delta: '{"shapeIds":["shape:a"]}',
+            },
+            { type: "tool-input-end", id: "call-retry" },
+            {
+              type: "finish",
+              finishReason: "tool-calls",
+              usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+            },
+          ]),
+        };
+      },
     });
-
+    const writeSSE = vi.fn(async (_event: { event: string; data: string }) => undefined);
     await runMastraAgentRuntime({
-      stream: { aborted: false, onAbort: vi.fn(), writeSSE: vi.fn(async () => undefined) },
+      stream: { aborted: false, onAbort: vi.fn(), writeSSE },
       model: model as unknown as MastraAgentLanguageModel,
       identity: {
         provider: "minimax",
@@ -632,16 +637,49 @@ describe("Mastra Agent runtime", () => {
       aiService,
     });
 
-    expect(model.doStreamCalls).toHaveLength(5);
+    expect(model.doStreamCalls).toHaveLength(3);
     expect(model.doStreamCalls.map((call) => call.toolChoice)).toEqual(
-      Array(5).fill({ type: "tool", toolName: "select_shape" }),
+      Array(3).fill({ type: "tool", toolName: "select_shape" }),
     );
     const prompts = model.doStreamCalls.map((call) => JSON.stringify(call.prompt));
-    const recoveryInstruction =
-      "Execute the current user request with the single provided native tool";
-    expect(prompts[0]).not.toContain(recoveryInstruction);
-    expect(prompts[3]).toContain(recoveryInstruction);
-    expect(prompts[4]).toContain("contained no valid tool call");
+    expect(prompts[0]).not.toContain("provider ignored the required tool choice");
+    expect(prompts[1]).toContain("provider ignored the required tool choice");
+    expect(prompts.join("\n")).not.toContain(
+      "Execute the current user request with the single provided native tool",
+    );
+    const [run] = await db
+      .select({ status: agentRuns.status })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, runId));
+    const events = writeSSE.mock.calls.map(([event]) => event);
+    if (exhaust) {
+      expect(run.status).toBe("failed");
+      expect(events.map((event) => event.event)).not.toContain("done");
+      expect(events.map((event) => event.event)).not.toContain("action");
+      expect(events.find((event) => event.event === "error")).toMatchObject({
+        data: expect.stringContaining('"code":"AGENT_PROTOCOL_VIOLATION"'),
+      });
+      const errors = await db
+        .select({ payload: agentEvents.payload })
+        .from(agentEvents)
+        .where(eq(agentEvents.runId, runId));
+      expect(errors).toContainEqual({
+        payload: expect.objectContaining({
+          message: "Agent V2 protocol violation: processor correction budget exhausted",
+          code: "AGENT_PROTOCOL_VIOLATION",
+          retryable: true,
+        }),
+      });
+      return;
+    }
+    expect(prompts[2]).toContain("contained no valid tool call");
+    expect(run.status).toBe("completed");
+    expect(events.map((event) => event.event)).toContain("done");
+    expect(events.map((event) => event.event)).not.toContain("error");
+    expect(events.filter((event) => event.event === "action")).toHaveLength(1);
+    expect(JSON.parse(events.find((event) => event.event === "action")?.data ?? "{}")).toEqual(
+      expect.objectContaining({ _type: "select_shape", shapeIds: ["shape:a"] }),
+    );
     const steps = await db
       .select({ responseContent: agentSteps.responseContent })
       .from(agentSteps)
@@ -649,14 +687,10 @@ describe("Mastra Agent runtime", () => {
       .orderBy(asc(agentSteps.turnIndex));
     expect(steps.map((step) => step.responseContent)).toMatchObject([
       { anomalies: ["PROCESSOR_RETRY"], providerFinishReason: "retry" },
+      { anomalies: ["PROCESSOR_RETRY"], providerFinishReason: "retry" },
       {
         anomalies: [],
-        processorCorrections: [
-          "REQUIRED_TOOL_MISSING",
-          "REQUIRED_TOOL_MISSING",
-          "REQUIRED_TOOL_MISSING",
-          "TOOL_USE_STOP_BUT_NO_TOOLS",
-        ],
+        processorCorrections: ["REQUIRED_TOOL_MISSING", "TOOL_USE_STOP_BUT_NO_TOOLS"],
       },
     ]);
   });
