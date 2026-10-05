@@ -10,10 +10,8 @@ import {
   detectExactListViolation,
 } from "./definition-tool-guard";
 import {
-  buildArtifactIntentCorrection,
   buildGenerationIdentityContinuityCorrection,
   buildGenerationProvenanceCorrection,
-  detectGenerationArtifactIntentViolation,
   detectGenerationIdentityContinuityViolation,
   detectGenerationProvenanceViolation,
 } from "./generation-tool-guard";
@@ -32,14 +30,11 @@ export {
   extractCommittedConstraintAnchors,
 } from "./definition-tool-guard";
 export {
-  buildArtifactIntentCorrection,
   buildGenerationIdentityContinuityCorrection,
   buildGenerationProvenanceCorrection,
-  detectGenerationArtifactIntentViolation,
   detectGenerationIdentityContinuityViolation,
   detectGenerationProvenanceViolation,
   extractCommittedIdentityAnchors,
-  type GenerationArtifactIntentViolation,
   type GenerationIdentityContinuityViolation,
   type GenerationProvenanceViolation,
   groundGenerationIdentityContinuity,
@@ -50,9 +45,9 @@ const SERVER_GENERATION_TASK_MARKER = /\[Generation task\b[^\]\r\n]*\]/i;
 const VERIFIED_ACTION_MARKER = /\[Verified prior server action:[^\]\r\n]*\]/i;
 const STREAMED_MARKER_PREFIXES = ["[generation task ", "[generation task]"];
 const NATIVE_TOOL_MARKUP = /<function_calls>|<invoke\b|]<]minimax\[>/i;
-const ARTIFACT_CLARIFICATION_STATE = "berryonArtifactClarificationRequired";
 export const MAX_AGENT_PROTOCOL_CORRECTIONS = 2;
 export const MAX_REQUIRED_TOOL_CORRECTIONS = 5;
+const MAX_RUN_PROTOCOL_CORRECTIONS = 5;
 const ACTION_CLAIM_WITHOUT_TOOL =
   /(?:我来|我会|我将|马上|现在)(?:帮你|为你)?(?:读取|查看|检查|生成|创建|制作|添加|更新|修改|移动|删除|移除|排(?:列|成|好|版)|整理|选择|选中|画(?![面布])|写)|我(?:来|先)?(?:把|将).{0,48}(?:读取|查看|检查|追加|补充|生成|创建|添加|更新|修改|移动|删除|移除|排(?:列|成|好|版)|整理|选择|选中)|\b(?:i'll|i will|let me)\s+(?:help you\s+)?(?:read|inspect|check|generate|create|make|add|update|move|delete|remove|arrange|select|draw|write)\b/i;
 const COMPLETION_CLAIM_WITHOUT_TOOL =
@@ -132,7 +127,9 @@ export function buildMastraProtocolProcessor(input: {
       if (definitionViolation) {
         input.violations.push(definitionViolation);
         args.abort(buildDefinitionArtifactCorrection(definitionViolation), {
-          retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS,
+          retry:
+            args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
+            input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
         });
         return args.messageList;
       }
@@ -144,7 +141,9 @@ export function buildMastraProtocolProcessor(input: {
       if (constraintViolation) {
         input.violations.push(constraintViolation);
         args.abort(buildCommittedConstraintCorrection(constraintViolation), {
-          retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS,
+          retry:
+            args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
+            input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
         });
         return args.messageList;
       }
@@ -155,7 +154,9 @@ export function buildMastraProtocolProcessor(input: {
       if (exactListViolation) {
         input.violations.push(exactListViolation);
         args.abort(buildExactListCorrection(), {
-          retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS,
+          retry:
+            args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
+            input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
         });
         return args.messageList;
       }
@@ -166,7 +167,9 @@ export function buildMastraProtocolProcessor(input: {
       if (provenanceViolation) {
         input.violations.push(provenanceViolation);
         args.abort(buildGenerationProvenanceCorrection(), {
-          retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS,
+          retry:
+            args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
+            input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
         });
         return args.messageList;
       }
@@ -178,29 +181,9 @@ export function buildMastraProtocolProcessor(input: {
       if (identityViolation === "AMBIGUOUS_COMMITTED_IDENTITY") {
         input.violations.push(identityViolation);
         args.abort(buildGenerationIdentityContinuityCorrection(identityViolation), {
-          retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS,
-        });
-        return args.messageList;
-      }
-      const artifactViolation = detectGenerationArtifactIntentViolation(args.toolCalls);
-      if (
-        args.state[ARTIFACT_CLARIFICATION_STATE] === true &&
-        toolNames.includes("generate_image")
-      ) {
-        input.clearRequiredTool?.("generate_image");
-        args.abort(buildArtifactIntentCorrection("AMBIGUOUS_ARTIFACT_INTENT"), {
-          retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS,
-        });
-        return args.messageList;
-      }
-      if (artifactViolation) {
-        input.violations.push(artifactViolation);
-        if (artifactViolation === "AMBIGUOUS_ARTIFACT_INTENT") {
-          args.state[ARTIFACT_CLARIFICATION_STATE] = true;
-          input.clearRequiredTool?.("generate_image");
-        }
-        args.abort(buildArtifactIntentCorrection(artifactViolation), {
-          retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS,
+          retry:
+            args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
+            input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
         });
         return args.messageList;
       }
@@ -228,7 +211,11 @@ export function buildMastraProtocolProcessor(input: {
         violation === "NATIVE_TOOL_MARKUP"
           ? MAX_AGENT_PROTOCOL_CORRECTIONS
           : getAgentProtocolCorrectionLimit(violation);
-      args.abort(correction, { retry: args.retryCount < correctionLimit });
+      args.abort(correction, {
+        retry:
+          args.retryCount < correctionLimit &&
+          input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
+      });
       return args.messageList;
     },
   };

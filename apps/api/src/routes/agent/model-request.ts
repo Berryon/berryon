@@ -25,6 +25,8 @@ import {
   buildMessages,
 } from "./prompt-messages";
 
+import { buildTaskGuidanceBlocks } from "./prompt-task-guidance";
+
 interface BuildAgentSessionRequestInput {
   chatHistory: AgentChatHistoryMessage[];
   currentMessage: string;
@@ -62,7 +64,11 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
     },
   );
   const request = buildAgentModelSessionRequest({
-    system: [buildStaticSystemBlock(), ...(input.additionalSystemBlocks ?? [])],
+    system: [
+      buildStaticSystemBlock(),
+      ...buildTaskGuidanceBlocks(input.currentMessage, modelCanvasContext),
+      ...(input.additionalSystemBlocks ?? []),
+    ],
     initialMessages: buildMessages(input.chatHistory, input.currentMessage, modelCanvasContext, {
       currentContent: input.persistedContent,
       dynamicContext: dynamicContext.block.text,

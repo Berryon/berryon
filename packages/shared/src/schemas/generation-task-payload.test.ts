@@ -2,6 +2,22 @@ import { describe, expect, it } from "vitest";
 import { extractImageTaskPayload } from "./generation-task-payload";
 
 describe("extractImageTaskPayload", () => {
+  it("preserves revision lineage independently of optional artifact description", () => {
+    const tagged = extractImageTaskPayload({
+      operation: "generate",
+      metadata: { agentArtifact: { supersedesShapeIds: ["shape:original"] } },
+      payload: {
+        projectId: "00000000-0000-4000-8000-000000000002",
+        prompt: "Edit this room",
+        model: "gpt-image-2",
+        aspectRatio: "4:3",
+        imageSize: "1K",
+        numberOfImages: 1,
+      },
+    });
+    expect(tagged.metadata?.agentArtifact).toEqual({ supersedesShapeIds: ["shape:original"] });
+  });
+
   it("preserves tagged generation metadata", () => {
     const tagged = extractImageTaskPayload({
       operation: "generate",

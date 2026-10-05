@@ -12,6 +12,12 @@ import {
 } from "../../lib/generation-task-service";
 import { resolveAgentImageModel, resolveAgentVideoModel } from "./generation-model-preferences";
 import { resolveAgentImageParameters } from "./generation-parameters";
+import {
+  getReferenceImageSizing,
+  readAgentReferenceDimensions,
+  resolveImageReference,
+  resolveReferenceImageSize,
+} from "./image-reference-sizing";
 import { resolveSelectedReferenceImages } from "./prompt-messages";
 import { recordAgentSkillUsage } from "./skill-history";
 import { getProductSkillDefinition } from "./skill-registry";
@@ -130,6 +136,21 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
   if (clearanceError) return clearanceError;
 
   try {
+    const preserveReference =
+      tool.input.preserveReferenceId === undefined
+        ? undefined
+        : resolveImageReference(tool.input.preserveReferenceId, ctx);
+    if (
+      preserveReference &&
+      (!Array.isArray(tool.input.referenceIds) ||
+        !tool.input.referenceIds.includes(preserveReference.id))
+    ) {
+      throw new GenerationTaskSubmissionError(
+        "Include preserveReferenceId in referenceIds before preserving its framing.",
+        400,
+        "MODEL_REFERENCE_NOT_FOUND",
+      );
+    }
     let prompt = String(tool.input.prompt || "");
     if (effect) {
       if (!ctx.selectedSkill) await recordAgentSkillUsage(ctx.runId, ctx.userId, effect);
@@ -151,14 +172,28 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       referenceLimit: 14,
     });
     const effectAspectRatio = effect?.recipe.aspectRatio;
+    const hasExplicitDimensions = tool.input.width !== undefined || tool.input.height !== undefined;
     const defaultAspectRatio =
-      effectAspectRatio === "auto" && selectedReferences.images.length === 0
+      effectAspectRatio === "auto" &&
+      (selectedReferences.images.length === 0 || hasExplicitDimensions)
         ? "1:1"
         : effectAspectRatio;
-    const aspectRatio = String(tool.input.aspectRatio || defaultAspectRatio || "1:1");
-    const imageDefaults = resolveAgentImageParameters(model, { ...tool.input, aspectRatio });
+    let sizingInput = {
+      ...tool.input,
+      aspectRatio: tool.input.aspectRatio ?? defaultAspectRatio ?? "1:1",
+    };
+    const hasExplicitFraming = hasExplicitDimensions || tool.input.aspectRatio !== undefined;
+    if (preserveReference && !hasExplicitFraming) {
+      const imageSize = resolveReferenceImageSize(model, tool.input.imageSize);
+      const source = await readAgentReferenceDimensions(preserveReference, ctx);
+      sizingInput = {
+        ...sizingInput,
+        ...getReferenceImageSizing(model, imageSize, source).suggestedParameters,
+      };
+    }
+    const imageDefaults = resolveAgentImageParameters(model, sizingInput);
     const displayAspectRatio =
-      tool.input.width !== undefined && imageDefaults.width && imageDefaults.height
+      imageDefaults.width && imageDefaults.height
         ? `${imageDefaults.width}:${imageDefaults.height}`
         : imageDefaults.aspectRatio;
     const artifactIntent =
@@ -166,8 +201,12 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
     const supersedesShapeIds = Array.isArray(tool.input.supersedesShapeIds)
       ? tool.input.supersedesShapeIds.filter((id): id is string => typeof id === "string")
       : [];
-    const artifact = artifactIntent ? { intent: artifactIntent, supersedesShapeIds } : undefined;
+    const artifact =
+      artifactIntent || supersedesShapeIds.length > 0
+        ? { ...(artifactIntent ? { intent: artifactIntent } : {}), supersedesShapeIds }
+        : undefined;
 
+    ctx.abortSignal?.throwIfAborted();
     const task = await submitGenerationTask(
       {
         type: "image_generate",

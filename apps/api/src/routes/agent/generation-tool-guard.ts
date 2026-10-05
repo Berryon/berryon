@@ -1,7 +1,6 @@
 import type { AgentContextInput } from "@repo/shared";
 
 const GENERATION_TOOL_NAMES = new Set(["generate_image", "generate_video", "create_character"]);
-const ARTIFACT_INTENT_ALTERNATIVES = /\b(?:or|and\/or)\b|[/／|]|或|或者|还是/i;
 const YEAR_LIKE_MARKER = /(?<!\d)(?:1\d{3}|20\d{2}|21\d{2})(?!\d)/g;
 const PROVENANCE_MARKER =
   /(?:\b(?:engraved|printed|visible|small|historic|historical|founding|establishment)\b.{0,24}\b(?:date|year)\b|\b(?:date|year)\b.{0,24}\b(?:mark|number|text|label|engraving|stamp)\b|\b(?:est\.?|established|since|founded)\b|(?:刻|印|标|显示|小|历史|创立|成立).{0,12}(?:日期|年份|年代数字)|(?:日期|年份|年代数字).{0,12}(?:标记|编号|文字|刻字))/i;
@@ -15,26 +14,10 @@ const HAN_TOKEN = /^\p{Script=Han}+$/u;
 
 type GenerationToolCall = { toolName: string; args: unknown };
 
-export type GenerationArtifactIntentViolation =
-  | "MISSING_ARTIFACT_INTENT"
-  | "AMBIGUOUS_ARTIFACT_INTENT";
 export type GenerationProvenanceViolation = "UNSUPPORTED_FACTUAL_MARKER";
 export type GenerationIdentityContinuityViolation =
   | "MISSING_COMMITTED_IDENTITY"
   | "AMBIGUOUS_COMMITTED_IDENTITY";
-
-export function detectGenerationArtifactIntentViolation(
-  toolCalls?: GenerationToolCall[],
-): GenerationArtifactIntentViolation | null {
-  const imageCall = toolCalls?.find((tool) => tool.toolName === "generate_image");
-  if (!imageCall) return null;
-  if (!imageCall.args || typeof imageCall.args !== "object") return "MISSING_ARTIFACT_INTENT";
-  const intent = (imageCall.args as Record<string, unknown>).artifactIntent;
-  if (typeof intent !== "string" || intent.trim().length === 0) {
-    return "MISSING_ARTIFACT_INTENT";
-  }
-  return ARTIFACT_INTENT_ALTERNATIVES.test(intent) ? "AMBIGUOUS_ARTIFACT_INTENT" : null;
-}
 
 export function detectGenerationProvenanceViolation(
   toolCalls: GenerationToolCall[] | undefined,
@@ -72,15 +55,19 @@ export function groundGenerationIdentityContinuity(
   if (!identity) return input;
   const prompt = input.prompt;
   const artifactIntent = input.artifactIntent;
-  if (typeof prompt !== "string" || typeof artifactIntent !== "string") return input;
+  if (typeof prompt !== "string") return input;
   return {
     ...input,
     prompt: containsIdentity(prompt, identity.tokens)
       ? prompt
       : `${prompt.trim()}\nUse the exact committed identity name "${identity.value}" verbatim.`,
-    artifactIntent: containsIdentity(artifactIntent, identity.tokens)
-      ? artifactIntent
-      : `${identity.value}: ${artifactIntent}`.slice(0, 160),
+    ...(typeof artifactIntent === "string"
+      ? {
+          artifactIntent: containsIdentity(artifactIntent, identity.tokens)
+            ? artifactIntent
+            : `${identity.value}: ${artifactIntent}`.slice(0, 160),
+        }
+      : {}),
   };
 }
 
@@ -145,9 +132,9 @@ export function detectGenerationIdentityContinuityViolation(
   const prompt = (imageCall.args as Record<string, unknown>).prompt;
   const artifactIntent = (imageCall.args as Record<string, unknown>).artifactIntent;
   return typeof prompt === "string" &&
-    typeof artifactIntent === "string" &&
     containsIdentity(prompt, identityAnchor) &&
-    containsIdentity(artifactIntent, identityAnchor)
+    (artifactIntent === undefined ||
+      (typeof artifactIntent === "string" && containsIdentity(artifactIntent, identityAnchor)))
     ? null
     : "MISSING_COMMITTED_IDENTITY";
 }
@@ -157,19 +144,11 @@ export function buildGenerationIdentityContinuityCorrection(
 ): string {
   return violation === "AMBIGUOUS_COMMITTED_IDENTITY"
     ? "[System correction: This request depends on a committed identity, but the current canvas contains multiple committed identities and the user did not select one by exact name. Ask one concise clarification and do not call a paid generation tool.]"
-    : "[System correction: This paid image request depends on one application-owned committedIdentity, but the provider prompt or artifactIntent omitted or generalized it. Repeat the exact committedIdentity in both the English prompt and artifactIntent; placeholders such as “the brand name” or “same identity” are not preservation. Then call the image tool again without changing the requested artifact.]";
+    : "[System correction: This paid image request depends on one application-owned committedIdentity, but the provider prompt or artifactIntent omitted or generalized it. Repeat the exact committedIdentity in the English prompt and, when supplied, artifactIntent; placeholders such as “the brand name” or “same identity” are not preservation. Then call the image tool again without changing the requested artifact.]";
 }
 
 export function buildGenerationProvenanceCorrection(): string {
   return "[System correction: The paid generation prompt introduced a date, year, or historical provenance marker that the user's messages did not supply. Remove it completely; do not replace it with another invented marker. Preserve only factual-looking markers explicitly provided by the user, then call the generation tool again.]";
-}
-
-export function buildArtifactIntentCorrection(
-  violation: GenerationArtifactIntentViolation,
-): string {
-  return violation === "AMBIGUOUS_ARTIFACT_INTENT"
-    ? "[System correction: The paid image request still contains multiple artifact forms. Do not choose for the user or call any tool in this turn. Ask one concise clarification that names the unresolved forms.]"
-    : "[System correction: Before paid image generation, provide one exact artifactIntent naming a concrete artifact form and intended use. If the context still contains alternatives, ask one concise clarification without calling a tool.]";
 }
 
 function hasPositiveProvenanceMarker(text: string): boolean {

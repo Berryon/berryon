@@ -6,7 +6,6 @@ import {
   containsInternalCanvasMetadata,
   detectAgentProtocolViolation,
   detectDefinitionArtifactViolation,
-  detectGenerationArtifactIntentViolation,
   detectGenerationProvenanceViolation,
   detectMastraProtocolViolation,
   getAgentProtocolCorrectionLimit,
@@ -224,36 +223,6 @@ describe("agent protocol guard", () => {
     ).toBeNull();
   });
 
-  it("requires one concrete artifact intent before paid image generation", () => {
-    expect(
-      detectGenerationArtifactIntentViolation([
-        { toolName: "generate_image", args: { prompt: "Product", artifactIntent: "" } },
-      ]),
-    ).toBe("MISSING_ARTIFACT_INTENT");
-    expect(
-      detectGenerationArtifactIntentViolation([
-        {
-          toolName: "generate_image",
-          args: {
-            prompt: "Product",
-            artifactIntent: "miniature camera model/paperweight product render",
-          },
-        },
-      ]),
-    ).toBe("AMBIGUOUS_ARTIFACT_INTENT");
-    expect(
-      detectGenerationArtifactIntentViolation([
-        {
-          toolName: "generate_image",
-          args: {
-            prompt: "Product",
-            artifactIntent: "cast-metal desk paperweight product render",
-          },
-        },
-      ]),
-    ).toBeNull();
-  });
-
   it("rejects unsupported historical markers before paid generation", () => {
     const call = (prompt: string) => [
       { toolName: "generate_image", args: { prompt, artifactIntent: "desk object render" } },
@@ -328,36 +297,77 @@ describe("agent protocol guard", () => {
     ).toBeNull();
   });
 
-  it("uses the Mastra output processor to stop ambiguous paid generation", () => {
-    let requiredToolName: string | undefined = "generate_image";
+  it.each([
+    undefined,
+    "miniature model / paperweight product render",
+    "before or after portrait",
+    "海报或电商主视觉",
+  ])("allows descriptive artifact metadata without a processor latch: %s", (artifactIntent) => {
     const abort = vi.fn();
+    const clearRequiredTool = vi.fn();
+    const violations: string[] = [];
     const state: Record<string, unknown> = {};
     const processor = buildMastraProtocolProcessor({
-      getRequiredToolName: () => requiredToolName,
-      clearRequiredTool: () => {
-        requiredToolName = undefined;
-      },
-      violations: [],
+      getRequiredToolName: () => "generate_image",
+      clearRequiredTool,
+      violations,
     });
+    const messageList = {};
 
-    processor.processOutputStep?.({
-      toolCalls: [
-        {
-          toolName: "generate_image",
-          toolCallId: "call-1",
-          args: { artifactIntent: "miniature model / paperweight product render" },
-        },
-      ],
-      state,
-      abort,
-      retryCount: 0,
-      messageList: {},
-    } as never);
+    for (const retryCount of [0, 1]) {
+      const result = processor.processOutputStep?.({
+        toolCalls: [
+          {
+            toolName: "generate_image",
+            toolCallId: `call-${retryCount}`,
+            args: {
+              prompt: "Create the requested product render.",
+              ...(artifactIntent === undefined ? {} : { artifactIntent }),
+            },
+          },
+        ],
+        state,
+        abort,
+        retryCount,
+        messageList,
+      } as never);
+      expect(result).toBe(messageList);
+    }
 
-    expect(requiredToolName).toBeUndefined();
-    expect(abort).toHaveBeenCalledWith(expect.stringContaining("Do not choose for the user"), {
-      retry: true,
+    expect(state).toEqual({});
+    expect(violations).toEqual([]);
+    expect(clearRequiredTool).not.toHaveBeenCalled();
+    expect(abort).not.toHaveBeenCalled();
+  });
+
+  it("bounds corrections across intervening valid steps instead of resetting forever", () => {
+    const abort = vi.fn();
+    const violations: string[] = [];
+    const processor = buildMastraProtocolProcessor({
+      getRequiredToolName: () => undefined,
+      violations,
     });
+    for (let attempt = 0; attempt < 6; attempt++) {
+      processor.processOutputStep?.({
+        text: '<function_calls><invoke name="inspect_image" /></function_calls>',
+        toolCalls: [],
+        state: {},
+        abort,
+        retryCount: 0,
+        messageList: {},
+      } as never);
+      processor.processOutputStep?.({
+        text: "<message>继续处理。</message>",
+        toolCalls: [],
+        state: {},
+        abort,
+        retryCount: 0,
+        messageList: {},
+      } as never);
+    }
+    expect(violations).toHaveLength(6);
+    expect(abort.mock.calls.slice(0, 5).every(([, options]) => options.retry)).toBe(true);
+    expect(abort.mock.calls[5][1]).toEqual({ retry: false });
   });
 
   it("keeps a sound answer and strips canvas metadata deterministically", () => {

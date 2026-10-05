@@ -114,6 +114,31 @@ test("buildCanvasMetaFromTaskResult creates full AI metadata for placed image ta
   assert.equal("undefinedField" in meta, false);
 });
 
+test("task restoration retains revision sources without an artifact description", () => {
+  const task = makeTask({
+    requestPayload: {
+      operation: "generate",
+      metadata: { agentArtifact: { supersedesShapeIds: ["shape:original"] } },
+      payload: {
+        projectId: PROJECT_ID,
+        prompt: "Edit the room",
+        model: "gpt-image-2",
+        aspectRatio: "4:3",
+        imageSize: "1K",
+        numberOfImages: 1,
+      },
+    },
+  });
+  const meta = buildCanvasMetaFromTaskResult(task, {
+    result: { mediaId: MEDIA_ID, mediaType: "image", url: "https://example.com/result.png" },
+    outputIndex: 0,
+    name: "Room revision",
+  });
+  assert.deepEqual(meta.supersedesShapeIds, ["shape:original"]);
+  assert.equal(meta.artifactIntent, undefined);
+  assert.deepEqual(buildPlaceholderOptionsFromTask(task, 0).supersedesShapeIds, ["shape:original"]);
+});
+
 test("buildCanvasMetaFromTaskResult creates video metadata for placed video task results", () => {
   const task = makeTask({
     type: "video_generate",

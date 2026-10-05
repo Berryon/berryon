@@ -41,7 +41,8 @@ import {
 } from "./protocol-guard";
 import { getNativeSkills } from "./skill-registry";
 
-const NATIVE_TOOL_INSTRUCTION = "Use native tools; never output tool-call XML or protocol tags.";
+const NATIVE_TOOL_INSTRUCTION =
+  "Use native tools for actions. Wrap conversational text in <message> tags; tool calls belong in native tool-call fields.";
 const runtimeLogger = appLogger.child({ component: "mastra-agent-runtime" });
 export async function runMastraAgentRuntime({
   stream,
@@ -256,6 +257,12 @@ export async function runMastraAgentRuntime({
       if (firstChunkAt === null) firstChunkAt = performance.now();
     }
     let fullOutput = await output.getFullOutput();
+    if (abort.signal.reason === "agent_v2_runtime_timeout") {
+      throw new Error("Agent V2 runtime timeout");
+    }
+    if (!blockedReason && fullOutput.finishReason === "tripwire") {
+      throw new Error("Agent V2 protocol violation: processor correction budget exhausted");
+    }
     let stepResults = fullOutput.steps;
     let finalText = iterations.at(-1)?.text || fullOutput.text;
     let finalViolation = detectMastraProtocolViolation({
@@ -291,6 +298,12 @@ export async function runMastraAgentRuntime({
       }
       ({ fullOutput, stepResults, finalText, finalViolation, firstChunkAt, previousIterationAt } =
         recovery);
+      if (abort.signal.reason === "agent_v2_runtime_timeout") {
+        throw new Error("Agent V2 runtime timeout");
+      }
+      if (!blockedReason && fullOutput.finishReason === "tripwire") {
+        throw new Error("Agent V2 protocol violation: processor correction budget exhausted");
+      }
       if (!blockedReason && finalViolation) {
         throw new Error(`Agent V2 protocol violation after retries: ${finalViolation}`);
       }

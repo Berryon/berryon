@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
+import { readVerifiedImageDimensions } from "../../lib/media-resource-access";
 
 const mockSubmitGenerationTask = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/generation-task-service", async () => ({
   GenerationTaskSubmissionError: (await import("../../lib/generation-task-service-helpers"))
     .GenerationTaskSubmissionError,
   submitGenerationTask: (...args: unknown[]) => mockSubmitGenerationTask(...args),
+}));
+vi.mock("../../lib/media-resource-access", () => ({
+  assertMediaResourceAccess: vi.fn(),
+  readVerifiedImageDimensions: vi.fn(),
 }));
 
 import { productSkillRegistry } from "./skill-registry";
@@ -27,6 +32,7 @@ describe("generation tool model preferences", () => {
     mockSubmitGenerationTask.mockResolvedValue({ id: "task-1", status: "queued" });
     stream.writeSSE.mockClear();
     baseContext.toolResultTexts.length = 0;
+    vi.mocked(readVerifiedImageDimensions).mockReset();
   });
 
   const catalog = [
@@ -45,6 +51,31 @@ describe("generation tool model preferences", () => {
       currentTurn: false,
     },
   ];
+
+  it("honors explicit dimensions ahead of an effect's automatic ratio default", async () => {
+    const skill = productSkillRegistry[0]!;
+    const result = await handleGenerateImage(
+      {
+        toolUseId: "effect-explicit-dimensions",
+        name: "generate_image",
+        input: {
+          prompt: "Edit",
+          referenceIds: ["photo"],
+          preserveReferenceId: "photo",
+          width: 1248,
+          height: 832,
+        },
+      },
+      stream,
+      { ...baseContext, referenceCatalog: catalog, selectedSkill: skill } as any,
+    );
+    expect(result.status).toBe("pending");
+    expect(mockSubmitGenerationTask.mock.calls[0][0].request).toMatchObject({
+      width: 1248,
+      height: 832,
+    });
+    expect(readVerifiedImageDimensions).not.toHaveBeenCalled();
+  });
 
   it.each([["photo"], ["anime"], ["anime", "photo"]])(
     "executes the Agent's chosen references %j without inheriting an effect",

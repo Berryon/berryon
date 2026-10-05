@@ -1,6 +1,5 @@
 import { appLogger } from "../../lib/logger";
 import {
-  buildArtifactIntentCorrection,
   buildCommittedConstraintCorrection,
   buildDefinitionArtifactCorrection,
   buildExactListCorrection,
@@ -9,7 +8,6 @@ import {
   detectCommittedConstraintViolation,
   detectDefinitionArtifactViolation,
   detectExactListViolation,
-  detectGenerationArtifactIntentViolation,
   detectGenerationIdentityContinuityViolation,
   detectGenerationProvenanceViolation,
   extractCommittedConstraintAnchors,
@@ -101,8 +99,15 @@ export async function prepareToolAction(
   const parsedInput = await definition.inputSchema.safeParseAsync(tool.input);
   if (!parsedInput.success || !isRecord(parsedInput.data)) {
     const issues = parsedInput.success
-      ? [{ code: "invalid_type", path: [] }]
-      : parsedInput.error.issues.map((issue) => ({ code: issue.code, path: issue.path }));
+      ? [{ code: "invalid_type", path: [], message: "Expected an input object." }]
+      : parsedInput.error.issues.map((issue) => ({
+          code: issue.code,
+          path: issue.path,
+          message:
+            issue.code === "unrecognized_keys"
+              ? "Remove keys not defined in the tool schema."
+              : issue.message,
+        }));
     const error = buildValidationError(tool.name, issues);
     actionLogger.warn(
       { toolName: tool.name, toolCallId: tool.toolUseId, issues },
@@ -110,7 +115,7 @@ export async function prepareToolAction(
     );
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,
-      text: `[System correction: The previous ${tool.name} input was invalid. Retry the same tool with schema-valid values. Do not mention this implementation error to the user.]`,
+      text: `[System correction: ${error}. Retry the same tool with schema-valid values, correcting the fields above. Reuse already returned tool results for unaffected fields. Do not mention this implementation error to the user.]`,
     });
     return {
       success: false,
@@ -164,19 +169,6 @@ export async function prepareToolAction(
         ctx,
         errorCode: "MODEL_UNSUPPORTED_PROVENANCE",
         correction: buildGenerationProvenanceCorrection(),
-      });
-    }
-    const artifactViolation = detectGenerationArtifactIntentViolation(modelToolCall);
-    if (artifactViolation) {
-      if (artifactViolation === "AMBIGUOUS_ARTIFACT_INTENT") {
-        ctx.clearRequiredTool?.("generate_image");
-      }
-      return rejectGuardedToolInput({
-        baseStatus,
-        tool,
-        ctx,
-        errorCode: "MODEL_ARTIFACT_INTENT_INVALID",
-        correction: buildArtifactIntentCorrection(artifactViolation),
       });
     }
     trustedInput = groundGenerationIdentityContinuity(
@@ -380,14 +372,26 @@ function hasCanvasShape(canvasShapeIds: ReadonlySet<string> | undefined, shapeId
 
 function buildValidationError(
   toolName: string,
-  issues: ReadonlyArray<{ code: string; path: PropertyKey[] }>,
+  issues: ReadonlyArray<{ code: string; path: PropertyKey[]; message: string }>,
 ): string {
   const details = issues
     .slice(0, 3)
-    .map((issue) => `${issue.path.join(".") || "input"}: ${issue.code}`)
+    .map((issue) => {
+      const path = sanitizeValidationDetail(issue.path.join(".") || "input", 80);
+      const message = sanitizeValidationDetail(issue.message, 160);
+      return `${path}: ${message} (${issue.code})`;
+    })
     .join("; ");
   return `Invalid input for tool ${toolName}${details ? ` (${details})` : ""}`.slice(
     0,
     MAX_VALIDATION_ERROR_LENGTH,
   );
+}
+
+function sanitizeValidationDetail(value: string, maxLength: number): string {
+  return value
+    .replace(/[\p{Cc}<>[\]]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLength);
 }

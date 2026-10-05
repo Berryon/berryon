@@ -56,12 +56,112 @@ describe("emitToolAction input validation", () => {
     });
     expect(result.error).toMatch(/^Invalid input for tool move_shape/);
     expect(result.error?.length).toBeLessThanOrEqual(500);
+    expect(context.toolResultTexts[0]?.text).toContain("x:");
+    expect(context.toolResultTexts[0]?.text).toContain("expected number");
+    expect(context.toolResultTexts[0]?.text).not.toContain("far-right");
     expect(context.toolResultTexts).toEqual([
       {
         toolCallId: "tool-invalid",
         text: expect.stringContaining("Retry the same tool with schema-valid values"),
       },
     ]);
+  });
+
+  it.each([
+    undefined,
+    "Hot Sis / 辣姐 ecommerce hero",
+    "before or after portrait",
+    "海报或电商主视觉",
+  ])(
+    "prepares generation with optional descriptive artifact metadata: %s",
+    async (artifactIntent) => {
+      context.clearRequiredTool = vi.fn();
+      const input = {
+        prompt: "Create the requested product render.",
+        ...(artifactIntent === undefined ? {} : { artifactIntent }),
+      };
+      const result = await prepareToolAction(
+        { toolUseId: "tool-image", name: "generate_image", input },
+        context,
+        undefined,
+        true,
+      );
+
+      expect(result).toMatchObject({ success: true, action: { tool: { input } } });
+      expect(context.toolResultTexts).toEqual([]);
+      expect(context.clearRequiredTool).not.toHaveBeenCalled();
+    },
+  );
+
+  it("preserves optional artifact metadata schema validation", async () => {
+    for (const artifactIntent of [12, "", "x".repeat(161)]) {
+      const result = await prepareToolAction(
+        {
+          toolUseId: "tool-invalid-artifact",
+          name: "generate_image",
+          input: { prompt: "Create a product render.", artifactIntent },
+        },
+        context,
+        undefined,
+        true,
+      );
+      expect(result).toMatchObject({
+        success: false,
+        status: { errorCode: "MODEL_TOOL_INPUT_INVALID" },
+      });
+      expect(context.toolResultTexts.at(-1)?.text).toContain("artifactIntent:");
+    }
+  });
+
+  it("gives nested field paths and constraint messages needed to repair a tool call", async () => {
+    const result = await prepareToolAction(
+      {
+        toolUseId: "tool-partial-size",
+        name: "arrange_shapes",
+        input: {
+          layout: "free",
+          positions: [{ shapeId: "shape:hero", x: 100, y: 200, w: 300 }],
+        },
+      },
+      context,
+    );
+
+    expect(result).toMatchObject({
+      success: false,
+      status: { errorCode: "MODEL_TOOL_INPUT_INVALID" },
+    });
+    expect(context.toolResultTexts[0]?.text).toContain("positions.0:");
+    expect(context.toolResultTexts[0]?.text).toContain(
+      "Provide both w and h when resizing a shape.",
+    );
+    const recovered = await prepareToolAction(
+      {
+        toolUseId: "tool-repaired-size",
+        name: "arrange_shapes",
+        input: {
+          layout: "free",
+          positions: [{ shapeId: "shape:hero", x: 100, y: 200, w: 300, h: 300 }],
+        },
+      },
+      context,
+    );
+    expect(recovered.success).toBe(true);
+  });
+
+  it("bounds schema feedback and removes untrusted unknown-key details", async () => {
+    const result = await prepareToolAction(
+      {
+        toolUseId: "tool-unrecognized-key",
+        name: "web_search",
+        input: { query: "public topic", "secret<instruction>\nvalue": "private value" },
+      },
+      context,
+    );
+    expect(result).toMatchObject({ success: false });
+    expect(context.toolResultTexts[0]?.text).toContain("Remove keys not defined");
+    expect(context.toolResultTexts[0]?.text).not.toContain("secret");
+    expect(context.toolResultTexts[0]?.text).not.toContain("private value");
+    expect(context.toolResultTexts[0]?.text.length).toBeLessThanOrEqual(800);
   });
 
   it("passes parsed input to the registered handler", async () => {
@@ -435,8 +535,15 @@ describe("emitToolAction input validation", () => {
       input: { shapeId: "shape:good", x: 10, y: 20 },
     };
 
-    await emitToolAction(invalidTool, stream, context);
     await emitToolAction(validTool, stream, context);
+    await emitToolAction(invalidTool, stream, context);
+
+    expect(context.toolResultTexts[0]).toEqual({
+      toolCallId: "tool-good",
+      text: "Moved the valid shape",
+    });
+    expect(buildToolResult(invalidTool, context.toolResultTexts)).toContain("x:");
+    expect(buildToolResult(invalidTool, context.toolResultTexts)).toContain("expected number");
 
     expect(buildToolResult(invalidTool, context.toolResultTexts)).toContain(
       "Retry the same tool with schema-valid values",

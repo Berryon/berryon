@@ -357,6 +357,44 @@ describe("generation tool guard", () => {
     });
   });
 
+  it("grounds the provider identity when optional artifact metadata is absent", () => {
+    const grounded = groundGenerationIdentityContinuity(
+      "generate_image",
+      { prompt: "Create shelf-ready packaging with a large brand name." },
+      "按这份定义做一张包装主视觉。",
+      {
+        shapes: [
+          {
+            id: "shape:brief",
+            type: "script",
+            x: 0,
+            y: 0,
+            w: 400,
+            h: 600,
+            props: { committedIdentity: "辣姐 Hot Sis" },
+          },
+        ],
+      },
+    );
+
+    expect(grounded.prompt).toContain('"辣姐 Hot Sis"');
+    expect(grounded).not.toHaveProperty("artifactIntent");
+    expect(
+      detectGenerationIdentityContinuityViolation(
+        [{ toolName: "generate_image", args: grounded }],
+        "按这份定义做一张包装主视觉。",
+        [["辣姐", "hot", "sis"]],
+      ),
+    ).toBeNull();
+    expect(
+      detectGenerationIdentityContinuityViolation(
+        [{ toolName: "generate_image", args: { prompt: "Create same-brand packaging." } }],
+        "按这份定义做一张包装主视觉。",
+        [["辣姐", "hot", "sis"]],
+      ),
+    ).toBe("MISSING_COMMITTED_IDENTITY");
+  });
+
   it("requires disambiguation only when the user has not named one of multiple identities", () => {
     const anchors = [["辣姐"], ["开一只"]];
     const toolCalls = [

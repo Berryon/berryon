@@ -301,8 +301,7 @@ describe("Mastra protocol recovery", () => {
       type: "error",
       payload: {
         code: "AGENT_PROTOCOL_VIOLATION",
-        message:
-          "Agent V2 protocol violation after retries: required tool update_script did not succeed",
+        message: "Agent V2 protocol violation: processor correction budget exhausted",
         retryable: true,
       },
     });

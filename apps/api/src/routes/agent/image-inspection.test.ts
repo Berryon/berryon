@@ -151,4 +151,26 @@ describe("inspect_image", () => {
     expect((await inspect({ referenceId: "image-a" })).result.status).toBe("error");
     expect(readVerifiedImageDimensions).not.toHaveBeenCalled();
   });
+
+  it("reuses verified dimensions across models and sizes but invalidates a changed URL", async () => {
+    const ctx = context();
+    await inspect({ referenceId: "image-a" }, ctx);
+    await inspect({ referenceId: "image-a", modelId: "nano-banana-pro", imageSize: "2K" }, ctx);
+    expect(readVerifiedImageDimensions).toHaveBeenCalledOnce();
+    expect(assertMediaResourceAccess).toHaveBeenCalledTimes(2);
+    ctx.referenceCatalog![0]!.url = "https://img.berryon.art/replaced.png";
+    await inspect({ referenceId: "image-a" }, ctx);
+    expect(readVerifiedImageDimensions).toHaveBeenCalledTimes(2);
+  });
+
+  it("rechecks access even for cached dimensions and does not cache failed reads", async () => {
+    const ctx = context();
+    vi.mocked(readVerifiedImageDimensions).mockRejectedValueOnce(new Error("Unavailable"));
+    expect((await inspect({ referenceId: "image-a" }, ctx)).result.status).toBe("error");
+    expect((await inspect({ referenceId: "image-a" }, ctx)).result.status).toBe("success");
+    expect(readVerifiedImageDimensions).toHaveBeenCalledTimes(2);
+    vi.mocked(assertMediaResourceAccess).mockRejectedValueOnce(new Error("Not accessible"));
+    expect((await inspect({ referenceId: "image-a" }, ctx)).result.status).toBe("error");
+    expect(readVerifiedImageDimensions).toHaveBeenCalledTimes(2);
+  });
 });

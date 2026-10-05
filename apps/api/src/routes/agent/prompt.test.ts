@@ -193,7 +193,7 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("Name the exact deliverable and intended use");
     expect(prompt).toContain("materially different deliverables");
     expect(prompt).toContain("commit to one primary artifact form");
-    expect(prompt).toContain("physical packshot");
+    expect(prompt).not.toContain("physical packshot");
     expect(prompt).toContain("visually inspectable");
     expect(prompt).not.toContain("more detail yields better results");
   });

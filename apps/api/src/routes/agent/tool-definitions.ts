@@ -64,7 +64,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
       aspectRatio: imageAspectRatioSchema
         .optional()
         .describe(
-          "Output ratio. For edits, use inspect_image to obtain source dimensions and model-compatible parameters unless already verified. Preserve the edited image framing unless the user requests a change. Explicit width and height determine the exact ratio on custom-dimension models; otherwise choose a supported fixed ratio. New images default to 1:1.",
+          "Explicit output ratio requested by the user. Omit when preserveReferenceId should retain the edit source framing. Explicit width and height determine the exact ratio on custom-dimension models. New images default to 1:1.",
         ),
       width: z
         .number()
@@ -72,7 +72,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .positive()
         .optional()
         .describe(
-          "Explicit output pixel width, paired with height. Use inspect_image suggested dimensions for a reference edit; requires a model supporting custom dimensions.",
+          "Explicit output pixel width, paired with height; requires a model supporting custom dimensions. For preserving source framing, use preserveReferenceId instead of calculating dimensions yourself.",
         ),
       height: z
         .number()
@@ -80,12 +80,12 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .positive()
         .optional()
         .describe(
-          "Explicit output pixel height, paired with width. The server validates these dimensions without changing them. For custom-dimension edits, copy both width and height from the chosen inspection suggestion; omitting them uses preset defaults.",
+          "Explicit output pixel height, paired with width. The server validates explicit dimensions without changing them.",
         ),
       imageSize: imageSizeSchema
         .optional()
         .describe(
-          "Model-supported output resolution tier. Use inspect_image to check supported tiers and calculate legal dimensions. Omit for the model default.",
+          "Output resolution tier. The server calculates legal output dimensions for preserveReferenceId at this tier. Omit for the model default.",
         ),
       numberOfImages: z
         .number()
@@ -108,7 +108,14 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .max(160)
         .optional()
         .describe(
-          "For Agent V2, name one exact artifact form and intended use, such as cast-metal desk paperweight product render or rigid-box packaging front. Do not use a generic label to hide an unresolved choice among multiple deliverables.",
+          "Optional description of the output and intended use, retained for later canvas identification and revisions. It is descriptive metadata, not a generation prerequisite.",
+        ),
+      preserveReferenceId: z
+        .string()
+        .min(1)
+        .optional()
+        .describe(
+          "Exact referenceIds member whose framing and aspect ratio should be preserved for this edit. The server verifies its source dimensions and calculates compatible output parameters; no inspection call is needed first. Explicit aspectRatio or width/height take priority. Omit for style-only references or a new composition.",
         ),
       supersedesShapeIds: z
         .array(z.string())
@@ -138,7 +145,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "inspect_image",
     description:
-      "Read verified pixel dimensions of an available reference image and the chosen image model capabilities, and calculate suggested legal generation parameters without generating or charging. Use before editing when source dimensions or compatible output parameters are unknown. This does not select the edit target or apply a Skill: first resolve the user's current pointer and intended operation, then inspect that exact reference. Recommendations preserve its ratio as closely as the model allows; review them and pass the intended parameters explicitly to generate_image.",
+      "Query source pixel dimensions and image-model capabilities, with advisory output parameters. Returns metadata, not a visual description or image pixels. Use when the user needs these facts or an output-size comparison. Ordinary edits can use generate_image preserveReferenceId directly; this query does not select an edit target, apply an effect, generate, or charge.",
     inputSchema: z.object({
       effectSkillId: z
         .string()

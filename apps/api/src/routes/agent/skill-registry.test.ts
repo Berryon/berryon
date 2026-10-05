@@ -28,8 +28,9 @@ describe("native skill registry", () => {
       expect(definition.instructions).toContain(
         "preserve the chosen primary reference's aspect ratio",
       );
-      expect(definition.instructions).toContain("Call inspect_image with effectSkillId:");
-      expect(definition.instructions).toContain("pass its suggested width, height, aspect ratio");
+      expect(definition.instructions).toContain("Set preserveReferenceId");
+      expect(definition.instructions).not.toContain("Call inspect_image");
+      expect(definition.instructions).toContain("server verifies its source dimensions");
     }
   });
   it("keeps each recipe equal to the marketing tool recipe", () => {

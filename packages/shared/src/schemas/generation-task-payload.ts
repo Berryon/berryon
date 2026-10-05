@@ -100,7 +100,7 @@ export const generationTaskAgentOriginSchema = z.object({
 export type GenerationTaskAgentOrigin = z.infer<typeof generationTaskAgentOriginSchema>;
 
 export const generationTaskAgentArtifactSchema = z.object({
-  intent: z.string().min(1).max(160),
+  intent: z.string().min(1).max(160).optional(),
   supersedesShapeIds: z.array(z.string().min(1).max(4_000)).max(6).default([]),
 });
 export type GenerationTaskAgentArtifact = z.infer<typeof generationTaskAgentArtifactSchema>;
