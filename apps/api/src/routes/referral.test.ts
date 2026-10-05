@@ -10,7 +10,7 @@ function createTestApp() {
 }
 
 describe("referral route", () => {
-  it("captures a valid referral code in an HTTP-only auth-scoped cookie", async () => {
+  it("captures a valid referral code in an HTTP-only API-scoped cookie", async () => {
     const referrer = await createTestUser();
     const code = await setReferralCode(referrer.id);
 
@@ -26,10 +26,12 @@ describe("referral route", () => {
       data: { captured: true },
     });
 
-    const setCookie = res.headers.get("set-cookie");
-    expect(setCookie).toContain(`${REFERRAL_ATTRIBUTION_COOKIE}=${code}`);
-    expect(setCookie).toContain("HttpOnly");
-    expect(setCookie).toContain("Path=/api/auth");
+    const [capturedCookie, clearedLegacyCookie] = res.headers.getSetCookie();
+    expect(capturedCookie).toContain(`${REFERRAL_ATTRIBUTION_COOKIE}=${code}`);
+    expect(capturedCookie).toContain("HttpOnly");
+    expect(capturedCookie).toContain("Path=/api;");
+    expect(clearedLegacyCookie).toContain("Path=/api/auth;");
+    expect(clearedLegacyCookie).toContain("Max-Age=0");
   });
 
   it("rejects invalid referral codes without setting a cookie", async () => {

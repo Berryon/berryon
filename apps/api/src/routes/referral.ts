@@ -1,9 +1,10 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
-import { setCookie } from "hono/cookie";
+import { deleteCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import { getSessionOrMock } from "../lib/mock-session";
 import {
+  getClearLegacyReferralAttributionCookieOptions,
   getReferralAttributionCookieOptions,
   normalizeReferralAttributionCode,
   REFERRAL_ATTRIBUTION_COOKIE,
@@ -43,6 +44,12 @@ const referralRoute = new Hono()
         REFERRAL_ATTRIBUTION_COOKIE,
         normalizedCode,
         getReferralAttributionCookieOptions(),
+      );
+      // Remove the old, more specific cookie so auth requests cannot prefer its stale code.
+      deleteCookie(
+        c,
+        REFERRAL_ATTRIBUTION_COOKIE,
+        getClearLegacyReferralAttributionCookieOptions(),
       );
 
       return ok(c, { captured: true });

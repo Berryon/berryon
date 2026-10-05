@@ -17,6 +17,8 @@ import { DEFAULT_HIDDEN_CREDIT_RECORD_TYPES } from "../lib/credit-history-filter
 import { ensureDailyGranted, ensureSubscriptionAllowance } from "../lib/credits-service";
 import { getSessionOrMock } from "../lib/mock-session";
 import {
+  getClearLegacyReferralAttributionCookieOptions,
+  getClearReferralAttributionCookieOptions,
   REFERRAL_ATTRIBUTION_COOKIE,
   readReferralAttributionCookie,
 } from "../lib/referral-attribution";
@@ -34,7 +36,8 @@ async function applySignupReferralAttribution(c: Context, userId: string) {
   } catch (error) {
     console.error(`Failed to apply referral attribution for ${userId}:`, error);
   } finally {
-    deleteCookie(c, REFERRAL_ATTRIBUTION_COOKIE, { path: "/" });
+    deleteCookie(c, REFERRAL_ATTRIBUTION_COOKIE, getClearReferralAttributionCookieOptions());
+    deleteCookie(c, REFERRAL_ATTRIBUTION_COOKIE, getClearLegacyReferralAttributionCookieOptions());
   }
 }
 

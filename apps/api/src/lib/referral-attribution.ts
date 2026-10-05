@@ -8,7 +8,7 @@ export function getReferralAttributionCookieOptions(): CookieOptions {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "Lax",
-    path: "/api/auth",
+    path: "/api",
     maxAge: REFERRAL_ATTRIBUTION_COOKIE_MAX_AGE_SECONDS,
   };
 }
@@ -17,6 +17,13 @@ export function getClearReferralAttributionCookieOptions(): CookieOptions {
   return {
     ...getReferralAttributionCookieOptions(),
     maxAge: 0,
+  };
+}
+
+export function getClearLegacyReferralAttributionCookieOptions(): CookieOptions {
+  return {
+    ...getClearReferralAttributionCookieOptions(),
+    path: "/api/auth",
   };
 }
 
