@@ -14,6 +14,11 @@ const VITEST_PACKAGES = new Set([
   "apps/api",
   "apps/worker",
 ]);
+const API_IMAGE_CONTEXT_EVAL_INPUTS = new Set([
+  "apps/api/scripts/agent-image-context-eval-fixtures.ts",
+  "apps/api/scripts/agent-image-context-eval.config.ts",
+  "apps/api/src/routes/agent/agent-image-context-eval.test.ts",
+]);
 const API_FOCUSED_TEST_MAP = new Map([
   ["src/index.ts", ["src/health.test.ts", "src/routes/project-review/project-review.test.ts"]],
   ...["index", "helpers", "sync", "document", "invitations", "manage", "comments"].map((name) => [
@@ -65,6 +70,24 @@ const API_FOCUSED_TEST_MAP = new Map([
     ],
   ],
   ["src/routes/agent/canvas-action-ack-wait.ts", ["src/routes/agent/actions.test.ts"]],
+  [
+    "src/routes/agent/image-reference-sizing.ts",
+    [
+      "src/routes/agent/image-inspection.test.ts",
+      "src/routes/agent/tool-handlers-reference-sizing.test.ts",
+    ],
+  ],
+  ["src/routes/agent/prompt-task-guidance.ts", ["src/routes/agent/prompt-reference-facts.test.ts"]],
+  [
+    "src/routes/agent/model-request.ts",
+    ["src/routes/agent/prompt-reference-facts.test.ts", "src/routes/agent/prompt.test.ts"],
+  ],
+  [
+    "src/routes/agent/prompt-messages.ts",
+    ["src/routes/agent/prompt-reference-facts.test.ts", "src/routes/agent/prompt.test.ts"],
+  ],
+  ["src/routes/agent/tool-definitions.ts", ["src/routes/agent/tool-registry.test.ts"]],
+  ["src/routes/agent/tool-execution.ts", ["src/routes/agent/emit-action.test.ts"]],
   ["src/lib/generation-task-resubmission.ts", ["src/lib/generation-video-validation.test.ts"]],
   ["src/lib/generation-task-service-helpers.ts", ["src/lib/generation-video-validation.test.ts"]],
 ]);
@@ -169,6 +192,7 @@ export function partitionApiInputs(inputs) {
       (file) =>
         !isApiDatabaseInfrastructure(file) &&
         !isApiUnitInfrastructure(file) &&
+        !API_IMAGE_CONTEXT_EVAL_INPUTS.has(file) &&
         !(hasDatabaseInfrastructure && /\.test\.[cm]?[jt]sx?$/.test(file)),
     ),
     seed: hasDatabaseInfrastructure ? [{ path: "src/health.test.ts", project: "database" }] : [],
@@ -315,6 +339,26 @@ export function checkCommands(mode, scope, files = [], options = {}) {
   commands.push(...rootTestCommands(files));
   if (scope.migrations) commands.push(["--filter", "@repo/api", "db:migrate:test"]);
   commands.push(...typecheckCommands(scope.packages));
+  if (
+    files.some(
+      (file) =>
+        API_IMAGE_CONTEXT_EVAL_INPUTS.has(file) || file === "apps/api/tsconfig.agent-eval.json",
+    )
+  ) {
+    commands.push(["--filter", "@repo/api", "agent:eval:typecheck"]);
+    // Always filter out paid live cases, even when a caller's environment enables them.
+    commands.push([
+      "--filter",
+      "@repo/api",
+      "exec",
+      "vitest",
+      "run",
+      "--config",
+      "scripts/agent-image-context-eval.config.ts",
+      "--testNamePattern",
+      "image context eval boundary",
+    ]);
+  }
 
   const apiTests = options.apiTests ?? [];
   const globalSuites = files.some(isGlobalDependencyInput);
