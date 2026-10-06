@@ -4,9 +4,11 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { useCreateProject } from "@/hooks/use-projects";
+import type { PendingGenerationDraft } from "@/lib/generation-params";
 import { createGpt25TrialDraft } from "@/lib/gpt25-launch";
 import { savePendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
 import { getCanvasRoute, ROUTES } from "@/lib/routes";
+import { createSkincarePackagingTrialDraft } from "@/lib/skincare-packaging-launch";
 
 export function CanvasNewPage() {
   const { t } = useTranslation(["projects", "canvas"]);
@@ -42,14 +44,17 @@ export function CanvasNewPage() {
       createdProjectRef.current = project.id;
       if (!isMountedRef.current || activeAttemptRef.current !== attempt) return;
       const search = new URLSearchParams(location.search);
-      if (search.get("example") === "gpt-image-25") {
-        if (
-          !savePendingGenerationDraft(project.id, {
-            ...createGpt25TrialDraft(),
-            mode: "agent",
-            autoSubmit: false,
-          })
-        ) {
+      let draft: PendingGenerationDraft | undefined;
+      switch (search.get("example")) {
+        case "gpt-image-25":
+          draft = { ...createGpt25TrialDraft(), mode: "agent" };
+          break;
+        case "skincare-packaging-design":
+          draft = createSkincarePackagingTrialDraft();
+          break;
+      }
+      if (draft) {
+        if (!savePendingGenerationDraft(project.id, draft)) {
           setDraftSaveFailed(true);
           return;
         }

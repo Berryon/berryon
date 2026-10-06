@@ -5,7 +5,7 @@ export const skincarePackagingCase = {
   title: "Skincare Packaging Design: From Concept to Campaign | Berryon",
   description:
     "Skincare packaging design in Berryon: compare three balm tin concepts, revise a visual detail, and build a product hero and campaign banner.",
-  updated: "October 3, 2026",
+  updated: "October 6, 2026",
   eyebrow: "An original packaging concept case",
   heading: "Skincare packaging design, from concept to campaign.",
   intro:
@@ -23,6 +23,8 @@ export const skincarePackagingCase = {
   briefLabel: "The brief",
   brief:
     "Design packaging for MELT, an original solid cleansing balm in two low, wide tins: one closed and one open. Keep the vessel shape and product relationship recognizable. Explore clearly different visual identities before choosing a direction.",
+  starterPrompt:
+    "Create one Quiet Metal packaging concept for MELT, a fictional solid cleansing balm, using the attached source image as the visual reference. Preserve the two low, wide tins, one closed and one open, their proportions, placement, and visible balm surface. Restyle the tins in brushed champagne metal with small black MELT typography. Keep a light studio background and soft product photography lighting. Show only this single direction; do not create a comparison grid, campaign banner, extra vessels, ingredient text, weight labels, or product claims.",
   source: {
     src: asset("source"),
     alt: "Unbranded pale-peach cleansing balm tins, one closed and one open, on a light studio background",
@@ -128,15 +130,15 @@ export const skincarePackagingCase = {
     {
       question: "Does the campaign banner open as an editable Berryon template?",
       answer:
-        "No. The button below opens a blank Canvas. Bring your own product image or brief, then select references and build your own layouts. The MELT concept is shown here as an example, not a preloaded project.",
+        "The button opens a new Canvas with the MELT source image selected as a reference and an editable prompt for the first Quiet Metal direction. Review or change the prompt, then choose Generate when you are ready. The completed directions, hero, and campaign banner are not preloaded as an editable project, and generated concepts still need production review.",
     },
   ],
   relatedHeading: "Keep exploring",
   canvasGuideLabel: "See the broader Canvas guide",
   toolsLabel: "Explore image tools",
-  ctaHeading: "Try the process with your own product.",
+  ctaHeading: "Start your own MELT packaging direction.",
   ctaBody:
-    "Open a blank Canvas, bring your own source image or brief, and compare directions before refining one. This MELT case is not preloaded.",
-  ctaLabel: "Open a blank Canvas",
+    "Open Canvas with the MELT source reference and an editable Quiet Metal prompt ready. Review the prompt and choose Generate to make your first direction. The full case and finished results are not preloaded; concepts are not print-ready artwork.",
+  ctaLabel: "Try the MELT brief in Canvas",
   openFullImage: "Open full image",
 } as const;
