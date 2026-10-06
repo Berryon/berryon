@@ -2,6 +2,7 @@ const asset = (name: string) => `/guides/skincare-packaging-design/${name}.webp`
 
 export const skincarePackagingCase = {
   path: "/guides/skincare-packaging-design",
+  trialUrl: "/canvas/new?example=skincare-packaging-design",
   title: "Skincare Packaging Design: From Concept to Campaign | Berryon",
   description:
     "Skincare packaging design in Berryon: compare three balm tin concepts, revise a visual detail, and build a product hero and campaign banner.",

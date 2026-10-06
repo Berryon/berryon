@@ -2,8 +2,6 @@ import { skincarePackagingCase } from "../../marketing/data/locales/skincare-pac
 import { marketingAssetUrl } from "../../marketing/lib/marketing-assets";
 import { createDefaultGenerationParams, createPendingGenerationDraft } from "./generation-params";
 
-export const SKINCARE_PACKAGING_TRIAL_URL = "/canvas/new?example=skincare-packaging-design";
-
 export function createSkincarePackagingTrialDraft() {
   return {
     ...createPendingGenerationDraft(

@@ -9,16 +9,13 @@ import {
   readPendingGenerationDraft,
   savePendingGenerationDraft,
 } from "./pending-generation-draft-storage";
-import {
-  createSkincarePackagingTrialDraft,
-  SKINCARE_PACKAGING_TRIAL_URL,
-} from "./skincare-packaging-launch";
+import { createSkincarePackagingTrialDraft } from "./skincare-packaging-launch";
 
 test("the MELT starter prepares one editable Image direction without submitting, including after reload", () => {
-  const url = new URL(SKINCARE_PACKAGING_TRIAL_URL, "https://berryon.art");
+  const url = new URL(skincarePackagingCase.trialUrl, "https://berryon.art");
   assert.equal(url.pathname, "/canvas/new");
   assert.equal(url.searchParams.get("example"), "skincare-packaging-design");
-  assert.equal(getLoginRedirectTarget(url), SKINCARE_PACKAGING_TRIAL_URL);
+  assert.equal(getLoginRedirectTarget(url), skincarePackagingCase.trialUrl);
 
   const draft = createSkincarePackagingTrialDraft();
   assert.deepEqual(draft.params, createDefaultGenerationParams());
