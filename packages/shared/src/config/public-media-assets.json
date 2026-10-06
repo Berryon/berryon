@@ -4906,5 +4906,53 @@
     "contentType": "image/webp",
     "width": 1024,
     "height": 1024
+  },
+  "/ai-watermark-remover/desk-preview-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/e974024402ff838a/ai-watermark-remover/desk-preview-after.webp",
+    "sha256": "e974024402ff838ab9ca82a2b04cedfeb4a6475bbbda6d0e7e0d1a73d50a34a1",
+    "bytes": 164970,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 960
+  },
+  "/ai-watermark-remover/desk-preview-before.webp": {
+    "url": "https://img.berryon.art/marketing/seo/93b08b4c3968d184/ai-watermark-remover/desk-preview-before.webp",
+    "sha256": "93b08b4c3968d184684dc08d4b74624cb13e95db4464d533a42e02a50cdfcc70",
+    "bytes": 153588,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 960
+  },
+  "/ai-watermark-remover/sneaker-proof-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/48186546b5deb6d5/ai-watermark-remover/sneaker-proof-after.webp",
+    "sha256": "48186546b5deb6d5f581bec049fdd48238639bdf380fb00ff394af739e8261c0",
+    "bytes": 177634,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 960
+  },
+  "/ai-watermark-remover/sneaker-proof-before.webp": {
+    "url": "https://img.berryon.art/marketing/seo/0e1b91b3ea4040b4/ai-watermark-remover/sneaker-proof-before.webp",
+    "sha256": "0e1b91b3ea4040b46f5ac4f2eb01498cf3fae4d78a6e00b717f80ec46efb5ee2",
+    "bytes": 179116,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 960
+  },
+  "/ai-watermark-remover/travel-stamp-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/8e83708b397a4e3b/ai-watermark-remover/travel-stamp-after.webp",
+    "sha256": "8e83708b397a4e3b926690ffcba660e46ef5c15e004375879692796604c74bd7",
+    "bytes": 182332,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 960
+  },
+  "/ai-watermark-remover/travel-stamp-before.webp": {
+    "url": "https://img.berryon.art/marketing/seo/327a07df9f830eea/ai-watermark-remover/travel-stamp-before.webp",
+    "sha256": "327a07df9f830eea82febc9dc325b0a2fc784c7f93030980e77958e4ed389c41",
+    "bytes": 175912,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 960
   }
 }

@@ -236,5 +236,62 @@
     "width": 1200,
     "height": 900,
     "generatedAt": "2026-08-29T11:22:19Z"
+  },
+  "watermark-sneaker-proof-before": {
+    "id": "watermark-sneaker-proof-before",
+    "kind": "image",
+    "outputPath": "apps/web/public/ai-watermark-remover/sneaker-proof-before.webp",
+    "model": "openai/gpt-image-2 + local proof-stamp composite",
+    "width": 1280,
+    "height": 960,
+    "generatedAt": "2026-10-06T02:21:38.934Z"
+  },
+  "watermark-sneaker-proof": {
+    "id": "watermark-sneaker-proof",
+    "kind": "image",
+    "outputPath": "apps/web/public/ai-watermark-remover/sneaker-proof-after.webp",
+    "model": "gpt-image-2.5-flare",
+    "requestId": "task_01M47G80T9NE12RV73HP775QTF",
+    "width": 1280,
+    "height": 960,
+    "generatedAt": "2026-10-06T02:21:38.934Z"
+  },
+  "watermark-travel-stamp-before": {
+    "id": "watermark-travel-stamp-before",
+    "kind": "image",
+    "outputPath": "apps/web/public/ai-watermark-remover/travel-stamp-before.webp",
+    "model": "openai/gpt-image-2 + local corner-timestamp composite",
+    "width": 1280,
+    "height": 960,
+    "generatedAt": "2026-10-06T02:18:34.426Z"
+  },
+  "watermark-travel-stamp": {
+    "id": "watermark-travel-stamp",
+    "kind": "image",
+    "outputPath": "apps/web/public/ai-watermark-remover/travel-stamp-after.webp",
+    "model": "gpt-image-2.5-flare",
+    "requestId": "task_01M47G00BMBANZ7F4V37S2E6YN",
+    "width": 1280,
+    "height": 960,
+    "generatedAt": "2026-10-06T02:18:34.426Z"
+  },
+  "watermark-desk-preview-before": {
+    "id": "watermark-desk-preview-before",
+    "kind": "image",
+    "outputPath": "apps/web/public/ai-watermark-remover/desk-preview-before.webp",
+    "model": "openai/gpt-image-2 + local tiled-preview composite",
+    "width": 1280,
+    "height": 960,
+    "generatedAt": "2026-10-06T02:19:28.268Z"
+  },
+  "watermark-desk-preview": {
+    "id": "watermark-desk-preview",
+    "kind": "image",
+    "outputPath": "apps/web/public/ai-watermark-remover/desk-preview-after.webp",
+    "model": "gpt-image-2.5-flare",
+    "requestId": "task_01M47G3WSV3TZ6HWXSWT5Z2TX5",
+    "width": 1280,
+    "height": 960,
+    "generatedAt": "2026-10-06T02:19:28.268Z"
   }
 }
