@@ -31,7 +31,7 @@ export function buildMarketingToolAnalyticsParams(context: MarketingToolAnalytic
     prompt_edited: context.promptEdited,
     prompt_slug: context.promptSlug,
     result_count: context.resultCount,
-    source: context.source,
+    ui_source: context.source,
     task_status: context.taskStatus,
     tool_slug: context.toolSlug,
   });

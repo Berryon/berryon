@@ -28,7 +28,7 @@ test("builds compact marketing tool analytics params without prompt text", () =>
       prompt_edited: false,
       prompt_slug: "navy-field-watch-packshot",
       result_count: 1,
-      source: "submit",
+      ui_source: "submit",
       task_status: "succeeded",
       tool_slug: "gpt-image-2",
     },
@@ -50,6 +50,7 @@ test("tracks marketing tool events only when gtag is available", () => {
     trackMarketingToolEvent("marketing_tool_generate_submit", {
       modelId: "gpt-image-2",
       promptSlug: "comparison-infographic",
+      source: "tool_runner",
       toolSlug: "gpt-image-2",
     });
   } finally {
@@ -68,6 +69,7 @@ test("tracks marketing tool events only when gtag is available", () => {
         page_path: "/gpt-image-2",
         prompt_slug: "comparison-infographic",
         tool_slug: "gpt-image-2",
+        ui_source: "tool_runner",
       },
     ],
   ]);
