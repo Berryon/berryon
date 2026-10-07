@@ -136,6 +136,10 @@ export function ModelGenerator({
     );
   }, [selectedPrompt, activeAspectRatios]);
 
+  useEffect(() => {
+    setImageSize(getPromptImageSize(selectedPrompt, activeConfig.supportedSizes));
+  }, [selectedPrompt, activeConfig]);
+
   const applyModelSelection = useCallback(
     (nextModelId: AIModel, promptForRatio?: MarketingPrompt) => {
       const nextModel = IMAGE_MODEL_REGISTRY[nextModelId];
@@ -146,7 +150,7 @@ export function ModelGenerator({
           nextModel.supportedAspectRatios,
         ),
       );
-      setImageSize(nextModel.supportedSizes.includes("1K") ? "1K" : nextModel.supportedSizes[0]);
+      setImageSize(getPromptImageSize(promptForRatio, nextModel.supportedSizes));
       setQuality("medium");
     },
     [],
@@ -181,8 +185,11 @@ export function ModelGenerator({
   const unresolvedVariables = useMemo(() => extractPromptVariables(prompt), [prompt]);
   const primaryResult = getPrimaryImageResult(task);
   const active = task?.status === "queued" || task?.status === "running";
+  const promptMaxLength = model === "nano-banana-2.1" ? 4000 : undefined;
+  const promptMinLength = model === "nano-banana-2.1" ? 3 : 1;
   const canSubmit =
-    Boolean(prompt.trim()) &&
+    prompt.trim().length >= promptMinLength &&
+    (!promptMaxLength || prompt.trim().length <= promptMaxLength) &&
     unresolvedVariables.length === 0 &&
     !active &&
     status !== "submitting";
@@ -191,6 +198,7 @@ export function ModelGenerator({
     aspectRatio as AspectRatio,
     imageSize,
     quality,
+    0,
   );
   const activeTaskId = active ? task?.id : null;
   const isPilotPresentation = presentation === "pilot";
@@ -637,6 +645,8 @@ export function ModelGenerator({
             <textarea
               className="mt-2 min-h-52 w-full resize-y rounded-xl border border-input bg-background p-4 text-sm leading-6"
               id={`${page.slug}-prompt`}
+              maxLength={promptMaxLength}
+              minLength={promptMinLength}
               onChange={(event) => setPrompt(event.currentTarget.value)}
               ref={promptTextareaRef}
               value={prompt}
@@ -739,4 +749,13 @@ function getSupportedAspectRatio(aspectRatio: string, supportedAspectRatios: rea
   return supportedAspectRatios.includes(aspectRatio)
     ? aspectRatio
     : (supportedAspectRatios[0] ?? "1:1");
+}
+
+function getPromptImageSize(
+  prompt: MarketingPrompt | undefined,
+  supportedSizes: readonly ImageSize[],
+): ImageSize {
+  const size = prompt?.suggestedParams.imageSize as ImageSize | undefined;
+  if (size && supportedSizes.includes(size)) return size;
+  return supportedSizes.includes("1K") ? "1K" : supportedSizes[0];
 }

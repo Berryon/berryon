@@ -6,9 +6,11 @@ export type ModelProfileExample = {
   modelId: string;
   kind: "image" | "video";
   src: string;
+  beforeSrc?: string;
   poster?: string;
   duration?: number;
   resolution?: string;
+  imageSize?: "1K" | "2K" | "4K";
   hasAudio?: boolean;
   title: Record<MarketingLocale, string>;
   observation: Record<MarketingLocale, string>;
@@ -17,6 +19,39 @@ export type ModelProfileExample = {
 };
 
 const modelProfileObservations: Record<string, Record<MarketingLocale, string>> = {
+  "nano-banana-2-1-typography": {
+    en: "FIELD NOTES, OPEN STUDIO and SATURDAY 10 OCTOBER are readable in three separate positions around a pink flower and cobalt leaf on ivory. Check each word and spacing when changing the copy.",
+    "zh-CN":
+      "FIELD NOTES、OPEN STUDIO 与 SATURDAY 10 OCTOBER 分别位于画面上、中、下方，象牙色背景上是粉花与钴蓝叶。更换文案后仍需逐字检查文字与间距。",
+    ja: "象牙色の背景にピンクの花とコバルト色の葉があり、FIELD NOTES、OPEN STUDIO、SATURDAY 10 OCTOBER が別々の位置で読める。文言を変えたら文字と間隔を確認する。",
+    ko: "아이보리 배경의 분홍 꽃과 코발트색 잎 주변 서로 다른 위치에 FIELD NOTES, OPEN STUDIO, SATURDAY 10 OCTOBER가 읽힌다. 문구를 바꾸면 글자와 간격을 확인해야 한다.",
+  },
+  "nano-banana-2-1-product-edit": {
+    en: "The teal bottle body changes to burnt orange while the ORBIT label geometry, silhouette, brushed steel cap, camera view, plinth and backdrop remain recognizable. The lettering tone shifts slightly; this is not pixel-identical preservation.",
+    "zh-CN":
+      "瓶身从青绿改为焦橙色，ORBIT 标签形状、瓶身轮廓、拉丝钢盖、机位、台座和背景仍可辨认。文字色调略有变化，并非逐像素保留。",
+    ja: "青緑のボトル本体がバーントオレンジに変わり、ORBITラベルの形、輪郭、磨いた鋼のキャップ、視点、台座、背景は確認できる。文字の色調は少し変わり、ピクセル単位の保持ではない。",
+    ko: "청록색 병 몸체가 번트 오렌지로 바뀌며 ORBIT 라벨의 형태, 윤곽, 브러시드 스틸 뚜껑, 시점, 받침과 배경은 알아볼 수 있다. 글자 색조는 조금 달라지며 픽셀 단위 보존은 아니다.",
+  },
+  "ideogram-4-5-type-poster": {
+    en: "TYPE IN BLOOM is readable above an orange flower with a blue stem; the title wraps across two lines. Check spelling and spacing when changing the copy.",
+    "zh-CN": "TYPE IN BLOOM 清晰可读，下方是蓝茎橙花；标题分成两行。更换文案后仍需校对拼写与间距。",
+    ja: "TYPE IN BLOOM が青い茎のオレンジの花の上に読み取れる；タイトルは2行に分かれる。文言を変えたら綴りと間隔を確認する。",
+    ko: "파란 줄기의 주황색 꽃 위에 TYPE IN BLOOM이 읽히며 제목은 두 줄로 나뉜다. 문구를 바꾸면 철자와 간격을 확인해야 한다.",
+  },
+  "ideogram-4-5-color-edit": {
+    en: "The blue cup becomes red while the BERRY label and subject position remain recognizable; the surface reflections also change.",
+    "zh-CN": "杯色从蓝改红，BERRY 标签与主体位置仍可辨认；表面反光也有所变化。",
+    ja: "青いカップが赤くなり、BERRY ラベルと被写体の位置は確認できる；表面の反射も変化している。",
+    ko: "파란 컵이 빨간색으로 바뀌며 BERRY 라벨과 피사체 위치는 유지된다; 표면 반사도 달라진다.",
+  },
+  "flux-3-material-still-life": {
+    en: "Amber glass, porous stone, blue ribbon and brushed metal form a product scene with open space on the left; check reflections and object intersections before use.",
+    "zh-CN":
+      "琥珀玻璃、孔隙石材、蓝色缎带与拉丝金属形成产品场景，左侧留白；使用前检查反射与物件交接处。",
+    ja: "琥珀色のガラス、多孔質の石、青いリボン、磨いた金属が左側に余白のある商品シーンを作る；反射と物体の接点は要確認。",
+    ko: "호박색 유리, 다공성 석재, 파란 리본, 브러시드 금속이 왼쪽에 여백을 둔 제품 장면을 만든다; 반사와 물체 접점을 확인해야 한다.",
+  },
   "nano-banana-pro-coffee": {
     en: "Three labeled coffee stages are visibly separated with arrows and small isometric objects; verify exact text legibility and arrow ordering.",
     "zh-CN": "三个带标签的咖啡阶段、箭头和等距物件清晰分区；仍需复核文字可读性与箭头顺序。",
@@ -179,6 +214,90 @@ const modelProfileObservations: Record<string, Record<MarketingLocale, string>> 
 
 // Original provider outputs; prompts and task provenance are recorded in docs/marketing/model-profile-examples.md.
 const rawModelProfileExamples: Omit<ModelProfileExample, "observation">[] = [
+  {
+    id: "nano-banana-2-1-typography",
+    slug: "nano-banana-2-1",
+    modelId: "nano-banana-2.1",
+    kind: "image",
+    src: "/nano-banana-2-1/typography.webp",
+    title: {
+      en: "A botanical poster with specified copy",
+      "zh-CN": "包含指定文案的植物海报",
+      ja: "指定した文字を含む植物ポスター",
+      ko: "지정 문구를 넣은 식물 포스터",
+    },
+    prompt:
+      "Original editorial botanical exhibition poster, portrait composition. Warm ivory background, large exact headline FIELD NOTES at the top in deep forest green, exact smaller line OPEN STUDIO beneath, and exact small footer SATURDAY 10 OCTOBER. One abstract pink flower and sculptural cobalt blue leaf fill the center, generous margins, contemporary print design, precise clean typography, only those three lines of text. No watermark.",
+    aspectRatio: "3:4",
+    imageSize: "2K",
+  },
+  {
+    id: "nano-banana-2-1-product-edit",
+    slug: "nano-banana-2-1",
+    modelId: "nano-banana-2.1",
+    kind: "image",
+    src: "/nano-banana-2-1/product-edit.webp",
+    beforeSrc: "/nano-banana-2-1/product-source.webp",
+    title: {
+      en: "A product color edit from a reference",
+      "zh-CN": "用参考图调整产品配色",
+      ja: "参照画像から商品の色を変更",
+      ko: "참조 이미지로 제품 색상 편집",
+    },
+    prompt:
+      "Change only the matte teal body of the bottle to burnt orange. Preserve the exact white ORBIT label and lettering, brushed stainless steel cap, bottle silhouette, camera angle, position, sandstone plinth, background, lighting and shadow. Do not introduce other objects.",
+    aspectRatio: "auto",
+    imageSize: "1K",
+  },
+  {
+    id: "ideogram-4-5-type-poster",
+    slug: "ideogram-4-5",
+    modelId: "ideogram-4.5",
+    kind: "image",
+    src: "/model-profiles/ideogram-4-5-type-poster.webp",
+    title: {
+      en: "Short title, clear hierarchy",
+      "zh-CN": "短标题与清楚的视觉层次",
+      ja: "短いタイトルと明確な階層",
+      ko: "짧은 제목과 명확한 위계",
+    },
+    prompt:
+      'Original editorial flower exhibition poster, portrait format. The ONLY text in the entire image is the exact three-word title "TYPE IN BLOOM" in large bold dark forest green letters, centered across the upper third. Spell each word exactly once. No subtitle, no small print, no additional letters or symbols. Warm ivory background. A single sculptural orange flower with a cobalt blue stem fills the lower half. Crisp flat screenprint shapes, generous margins, carefully spaced readable title. No logos, no watermark.',
+    aspectRatio: "3:4",
+  },
+  {
+    id: "ideogram-4-5-color-edit",
+    slug: "ideogram-4-5",
+    modelId: "ideogram-4.5",
+    kind: "image",
+    beforeSrc: "/model-profiles/ideogram-4-5-color-source.webp",
+    src: "/model-profiles/ideogram-4-5-color-edit.webp",
+    title: {
+      en: "From a blue cup to a red cup",
+      "zh-CN": "从蓝杯到红杯",
+      ja: "青いカップから赤いカップへ",
+      ko: "파란 컵에서 빨간 컵으로",
+    },
+    prompt:
+      "Change only the blue ceramic mug to a red ceramic mug. Preserve the white BERRY label, handle shape, product position, shadow and neutral background.",
+    aspectRatio: "1:1",
+  },
+  {
+    id: "flux-3-material-still-life",
+    slug: "flux-3",
+    modelId: "flux-3-image",
+    kind: "image",
+    src: "/model-profiles/flux-3-material-still-life.webp",
+    title: {
+      en: "Glass, stone, silk and side light",
+      "zh-CN": "玻璃、石材、丝绸与侧光",
+      ja: "ガラス、石、シルクと横からの光",
+      ko: "유리, 석재, 실크와 측면 조명",
+    },
+    prompt:
+      "Photorealistic product campaign still life, landscape format. A single amber glass perfume bottle with a blank cream label on a low travertine pedestal. One folded cobalt blue silk ribbon rests beside it, with a curved brushed aluminum reflector in the background. Warm hard side light, distinct glass refraction, rough stone pores, smooth satin folds and metallic highlights. Quiet sand-colored studio, ample negative space at left, precise restrained composition. No text, no extra bottles, no logos.",
+    aspectRatio: "4:3",
+  },
   {
     id: "nano-banana-pro-coffee",
     slug: "nano-banana-pro",

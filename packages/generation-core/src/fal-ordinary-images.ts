@@ -5,6 +5,7 @@ type FalOrdinaryImageConfig = {
   supportsNumImages: boolean;
   defaults?: Readonly<Record<string, unknown>>;
   seedreamTargetPixels?: number;
+  maxReferenceImages?: number;
 };
 
 export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
@@ -14,6 +15,20 @@ export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
     sizeMode: "resolution-string",
     supportsNumImages: true,
     defaults: { output_format: "png" },
+  },
+  "nano-banana-2.1": {
+    endpoint: "google/nano-banana-2.1",
+    editEndpoint: "google/nano-banana-2.1/edit",
+    sizeMode: "resolution-string",
+    supportsNumImages: false,
+    maxReferenceImages: 14,
+    defaults: {
+      output_format: "png",
+      num_images: 1,
+      thinking_level: "medium",
+      enable_web_search: false,
+      limit_generations: true,
+    },
   },
   "nano-banana-pro": {
     endpoint: "fal-ai/nano-banana-pro",
@@ -57,6 +72,20 @@ export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
     supportsNumImages: true,
     defaults: { output_format: "png" },
   },
+  "ideogram-4.5": {
+    endpoint: "ideogram/v4.5",
+    editEndpoint: "ideogram/v4.5/edit",
+    sizeMode: "custom-dimensions",
+    supportsNumImages: true,
+    maxReferenceImages: 5,
+  },
+  "flux-3-image": {
+    endpoint: "blackforestlabs/flux-3/text-to-image",
+    editEndpoint: "blackforestlabs/flux-3/edit-image",
+    sizeMode: "resolution-string",
+    supportsNumImages: false,
+    maxReferenceImages: 10,
+  },
 } as const satisfies Record<string, FalOrdinaryImageConfig>;
 
 export type FalOrdinaryImageModel = keyof typeof FAL_ORDINARY_IMAGE_MODEL_CONFIGS;
@@ -99,6 +128,47 @@ const GPT_IMAGE_RATIO_TO_SIZE: Record<string, string> = {
   "3:2": "1536x1024",
   "2:3": "1024x1536",
 };
+
+const IDEOGRAM_IMAGE_SIZES = {
+  "1K": {
+    "1:1": [1024, 1024],
+    "3:2": [1248, 832],
+    "2:3": [832, 1248],
+    "3:4": [864, 1152],
+    "4:3": [1152, 864],
+    "4:5": [896, 1120],
+    "5:4": [1120, 896],
+    "9:16": [720, 1280],
+    "16:9": [1280, 720],
+  },
+  "2K": {
+    "1:1": [2048, 2048],
+    "3:2": [2496, 1664],
+    "2:3": [1664, 2496],
+    "3:4": [1728, 2304],
+    "4:3": [2304, 1728],
+    "4:5": [1792, 2240],
+    "5:4": [2240, 1792],
+    "9:16": [1440, 2560],
+    "16:9": [2560, 1440],
+  },
+} as const;
+
+const FLUX3_ASPECT_RATIOS = new Set([
+  "auto",
+  "1:1",
+  "3:2",
+  "2:3",
+  "3:4",
+  "4:3",
+  "4:5",
+  "5:4",
+  "9:16",
+  "16:9",
+  "21:9",
+]);
+
+const NANO_BANANA_21_ASPECT_RATIOS = new Set([...FLUX3_ASPECT_RATIOS, "1:4", "4:1", "1:8", "8:1"]);
 
 const MAX_REFERENCE_IMAGES = 14;
 const MAX_OUTPUT_IMAGES = 4;
@@ -161,8 +231,9 @@ export function buildFalOrdinaryImageSubmission(
 
   const referenceImages = request.referenceImages;
   if (referenceImages !== undefined) {
-    if (!Array.isArray(referenceImages) || referenceImages.length > MAX_REFERENCE_IMAGES) {
-      throw new Error(`referenceImages must contain at most ${MAX_REFERENCE_IMAGES} URLs`);
+    const maxReferenceImages = config.maxReferenceImages ?? MAX_REFERENCE_IMAGES;
+    if (!Array.isArray(referenceImages) || referenceImages.length > maxReferenceImages) {
+      throw new Error(`referenceImages must contain at most ${maxReferenceImages} URLs`);
     }
     for (const [index, reference] of referenceImages.entries()) {
       if (typeof reference !== "string" || !isHttpUrl(reference)) {
@@ -175,6 +246,35 @@ export function buildFalOrdinaryImageSubmission(
     if (!isQuality(request.quality)) throw new Error("quality must be low, medium, or high");
   }
 
+  if (request.model === "ideogram-4.5") {
+    if (imageSize !== "1K" && imageSize !== "2K") {
+      throw new Error("Ideogram 4.5 supports only 1K or 2K");
+    }
+    if (aspectRatio !== "auto" && !(aspectRatio in IDEOGRAM_IMAGE_SIZES[imageSize])) {
+      throw new Error("Ideogram 4.5 aspect ratio is unsupported");
+    }
+    if (request.quality === undefined) throw new Error("Ideogram 4.5 quality is required");
+  }
+  if (request.model === "flux-3-image") {
+    if (imageSize !== "1K") throw new Error("FLUX.3 Image supports only 1K");
+    if (!FLUX3_ASPECT_RATIOS.has(aspectRatio)) {
+      throw new Error("FLUX.3 Image aspect ratio is unsupported");
+    }
+    if (request.quality !== undefined) throw new Error("FLUX.3 Image does not support quality");
+  }
+  if (request.model === "nano-banana-2.1") {
+    // Product prompt budget keeps the fixed quote valid for generation and editing.
+    if (prompt.length < 3 || prompt.length > 4000) {
+      throw new Error("Nano Banana 2.1 prompt must be between 3 and 4000 characters");
+    }
+    if (imageSize !== "1K" && imageSize !== "2K" && imageSize !== "4K") {
+      throw new Error("Nano Banana 2.1 supports only 1K, 2K, or 4K");
+    }
+    if (!NANO_BANANA_21_ASPECT_RATIOS.has(aspectRatio)) {
+      throw new Error("Nano Banana 2.1 aspect ratio is unsupported");
+    }
+  }
+
   const hasReferences = referenceImages !== undefined && referenceImages.length > 0;
   const endpoint = hasReferences ? getFalOrdinaryImageEditEndpoint(request.model) : config.endpoint;
   const input: Record<string, unknown> = {
@@ -182,38 +282,63 @@ export function buildFalOrdinaryImageSubmission(
     ...config.defaults,
   };
 
-  switch (config.sizeMode) {
-    case "resolution-string":
-      input.resolution = imageSize;
-      input.aspect_ratio = aspectRatio;
-      break;
-    case "custom-dimensions":
-      input.image_size = calculateDimensions(aspectRatio, imageSize, config.seedreamTargetPixels);
-      break;
-    case "gpt-image-enum":
-      input.image_size = GPT_IMAGE_RATIO_TO_SIZE[aspectRatio] ?? "1024x1024";
-      if (request.quality !== undefined) input.quality = request.quality;
-      break;
-    case "custom-wh":
-      input.image_size =
-        aspectRatio === "auto"
-          ? "auto"
-          : {
-              width:
-                request.width === undefined
-                  ? 1024
-                  : requiredPositiveInteger(request.width, "width"),
-              height:
-                request.height === undefined
-                  ? 1024
-                  : requiredPositiveInteger(request.height, "height"),
-            };
-      if (request.quality !== undefined) input.quality = request.quality;
-      break;
-  }
+  if (request.model === "ideogram-4.5") {
+    input.quality = request.quality;
+    if (hasReferences) {
+      input.image_size = "auto";
+    } else {
+      const size = IDEOGRAM_IMAGE_SIZES[imageSize as "1K" | "2K"];
+      const ratio = (aspectRatio === "auto" ? "1:1" : aspectRatio) as keyof typeof size;
+      const [width, height] = size[ratio];
+      input.image_size = { width, height };
+      input.enable_prompt_expansion = false;
+    }
+  } else if (request.model === "flux-3-image") {
+    input.resolution = "1k";
+    input.aspect_ratio = aspectRatio;
+    input.output_format = "png";
+    input.enable_prompt_expansion = false;
+  } else
+    switch (config.sizeMode) {
+      case "resolution-string":
+        input.resolution = imageSize;
+        input.aspect_ratio = aspectRatio;
+        break;
+      case "custom-dimensions":
+        input.image_size = calculateDimensions(aspectRatio, imageSize, config.seedreamTargetPixels);
+        break;
+      case "gpt-image-enum":
+        input.image_size = GPT_IMAGE_RATIO_TO_SIZE[aspectRatio] ?? "1024x1024";
+        if (request.quality !== undefined) input.quality = request.quality;
+        break;
+      case "custom-wh":
+        input.image_size =
+          aspectRatio === "auto"
+            ? "auto"
+            : {
+                width:
+                  request.width === undefined
+                    ? 1024
+                    : requiredPositiveInteger(request.width, "width"),
+                height:
+                  request.height === undefined
+                    ? 1024
+                    : requiredPositiveInteger(request.height, "height"),
+              };
+        if (request.quality !== undefined) input.quality = request.quality;
+        break;
+    }
 
   if (config.supportsNumImages) input.num_images = numberOfImages;
-  if (hasReferences) input.image_urls = [...referenceImages];
+  if (hasReferences) {
+    if (request.model === "ideogram-4.5") {
+      input.image_url = referenceImages[0];
+      if (referenceImages.length > 1) input.reference_image_urls = referenceImages.slice(1);
+      input.edit_precision = "high";
+    } else {
+      input.image_urls = [...referenceImages];
+    }
+  }
   if (request.model === "nano-banana-2" && !hasReferences) {
     input.limit_generations = true;
   }

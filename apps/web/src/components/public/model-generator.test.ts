@@ -41,6 +41,7 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
   const generate = deferred<Value>();
   const refetch = deferred<Value>();
   const generateCalls: Value[] = [];
+  const quoteCalls: Value[] = [];
   const state = { signedIn, continueError: false };
   const prompt = {
     aspectRatio: "16:9",
@@ -123,7 +124,10 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
       if (state.continueError) throw new TestApiError("UNAUTHORIZED");
       return { canvasUrl: "/app" };
     },
-    estimateMarketingToolImageCredits: () => 4,
+    estimateMarketingToolImageCredits: (...args: Value[]) => {
+      quoteCalls.push(args);
+      return 4;
+    },
     generateMarketingToolImage: (args: Value) => {
       generateCalls.push(args);
       return generate.promise;
@@ -138,6 +142,13 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
       if (name === "@repo/shared") {
         return {
           IMAGE_MODEL_REGISTRY: {
+            "nano-banana-2.1": {
+              id: "nano-banana-2.1",
+              name: "Nano Banana 2.1",
+              supportedAspectRatios: ["1:1", "3:4"],
+              supportedSizes: ["1K", "2K", "4K"],
+              supportsQuality: false,
+            },
             "gpt-image-2": {
               id: "gpt-image-2",
               name: "GPT Image 2",
@@ -318,6 +329,7 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
     generate,
     generateCalls,
     promptHookArgs,
+    quoteCalls,
     refetch,
     render,
     state,
@@ -466,4 +478,58 @@ test("does not use a hash-loaded prompt as model-page evidence", () => {
     },
   });
   assert.equal(h.find("MarketingToolResultPanel").emptyPreview, undefined);
+});
+
+test("Nano Banana 2.1 uses its own sizes, prompt budget and a text-only quote", async () => {
+  const h = harness(true, { modelIds: ["nano-banana-2.1"] });
+  const selects = h.findAll("select");
+  assert.equal(selects.length, 2);
+  assert.deepEqual(
+    Array.from(selects[1].children, (option: Value) => option.props.children),
+    ["1K", "2K", "4K"],
+  );
+  assert.equal(h.find("textarea").maxLength, 4000);
+  assert.equal(h.find("textarea").minLength, 3);
+  selects[1].onChange({ currentTarget: { value: "4K" } });
+  h.render();
+  assert.deepEqual(Array.from(h.quoteCalls.at(-1)), ["nano-banana-2.1", "1:1", "4K", "medium", 0]);
+  h.findByTestId("model-generator-submit").onClick();
+  await h.settle();
+  assert.equal(h.generateCalls[0].model, "nano-banana-2.1");
+  assert.equal(h.generateCalls[0].imageSize, "4K");
+  assert.equal(h.generateCalls[0].toolSlug, "model-generator");
+  assert.equal(h.generateCalls[0].referenceImageUrl, undefined);
+
+  for (const prompt of ["ab", "x".repeat(4001)]) {
+    const blocked = harness(true, {
+      modelIds: ["nano-banana-2.1"],
+      selectedPrompt: { prompt, slug: "budget", suggestedParams: {} },
+    });
+    assert.equal(blocked.findByTestId("model-generator-submit").disabled, true);
+  }
+  assert.equal(harness().find("textarea").maxLength, undefined);
+});
+
+test("image-size presets select only supported sizes and preserve a manual change", () => {
+  const h = harness(true, {
+    modelIds: ["nano-banana-2.1"],
+    selectedPrompt: {
+      prompt: "Make a poster",
+      slug: "poster",
+      suggestedParams: { imageSize: "2K" },
+    },
+  });
+  assert.equal(h.findAll("select")[1].value, "2K");
+  h.findAll("select")[1].onChange({ currentTarget: { value: "4K" } });
+  h.render();
+  assert.equal(h.findAll("select")[1].value, "4K");
+  const fallback = harness(true, {
+    modelIds: ["nano-banana-2.1"],
+    selectedPrompt: {
+      prompt: "Make a poster",
+      slug: "poster",
+      suggestedParams: { imageSize: "0.5K" },
+    },
+  });
+  assert.equal(fallback.findAll("select")[1].value, "1K");
 });

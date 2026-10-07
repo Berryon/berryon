@@ -83,6 +83,7 @@ export class FalAIService implements IAIService {
       modelId: (params.model || "nano-banana-2") as AIModel,
       imageSize: (params.imageSize || "1K") as ImageSize,
       numberOfImages: params.numberOfImages || 1,
+      referenceImageCount: params.referenceImages?.length ?? 0,
     }).finalCredits;
   }
 

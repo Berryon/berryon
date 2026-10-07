@@ -265,6 +265,7 @@ export function getAnnotationEditCredits(
   const params = getAnnotationEditGenerationParams(modelId, sourceWidth, sourceHeight);
   return quoteImageCredits({
     modelId,
+    referenceImageCount: 2,
     imageSize: params.imageSize,
     numberOfImages: params.numberOfImages,
     quality: params.quality,

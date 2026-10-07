@@ -14,6 +14,7 @@ export interface ModelPricingBinding {
 export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
   // Historical Nano Banana 2 credit profile: 0.5K/1K/2K/3K/4K tiers.
   "nano-banana-2": { profileId: "image-basic" },
+  "nano-banana-2.1": { profileId: "image-nano21" },
   // Historical Nano Banana Pro credit profile: 1K/2K/3K/4K tiers.
   "nano-banana-pro": { profileId: "image-premium" },
   // Stable flat-rate image profile for lower-cost image models.
@@ -21,6 +22,8 @@ export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
   "seedream-5-lite": { profileId: "image-seedream-lite" },
   "seedream-5-pro": { profileId: "image-seedream-pro" },
   "flux-2-pro": { profileId: "image-flat" },
+  "flux-3-image": { profileId: "image-flux3" },
+  "ideogram-4.5": { profileId: "image-ideogram" },
   // GPT Image 1.5: see image-matrix profile.
   "gpt-image-1.5": { profileId: "image-matrix" },
   // GPT Image 2: see image-gpt2 profile.

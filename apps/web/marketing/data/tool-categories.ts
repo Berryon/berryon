@@ -36,6 +36,7 @@ const styleRoutes = new Set([
 ]);
 
 const designRoutes = new Set([
+  "/nano-banana-2-1",
   "/swiss-poster-maker",
   "/brutalist-poster-maker",
   "/ai-vintage-poster-maker",

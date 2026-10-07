@@ -125,6 +125,7 @@ export function estimateMarketingToolImageCredits(
   aspectRatio: AspectRatio,
   imageSize: ImageSize = "1K",
   quality: ImageQuality = "medium",
+  referenceImageCount = 0,
 ) {
   try {
     return quoteImageCredits({
@@ -132,6 +133,7 @@ export function estimateMarketingToolImageCredits(
       imageSize,
       modelId: model,
       numberOfImages: 1,
+      referenceImageCount,
       quality,
       ...(getImageModelConfig(model).supportsCustomDimensions
         ? (getDefaultGptImage2Dimensions(aspectRatio) ?? {})

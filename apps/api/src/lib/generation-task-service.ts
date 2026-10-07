@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type { GenerationExecutionSpec } from "@repo/generation-core";
+import {
+  buildFalOrdinaryImageSubmission,
+  type GenerationExecutionSpec,
+} from "@repo/generation-core";
 import type {
   DecomposeImageRequest,
   DecomposeImageTaskPayload,
@@ -290,6 +293,23 @@ async function submitGenerationTaskInternal(
   });
 
   const preparedInput = input;
+
+  if (
+    preparedInput.type === "image_generate" &&
+    (providerModel === "nano-banana-2.1" ||
+      providerModel === "ideogram-4.5" ||
+      providerModel === "flux-3-image")
+  ) {
+    try {
+      buildFalOrdinaryImageSubmission(preparedInput.request);
+    } catch (error) {
+      throw new GenerationTaskSubmissionError(
+        error instanceof Error ? error.message : "Invalid provider request",
+        400,
+        "GENERATION_INPUT_STAGING_FAILED",
+      );
+    }
+  }
 
   const workflowMediaInputs = getWorkflowMediaInputs(preparedInput);
   const executionEngine = constrainGenerationExecutionEngineToMigratedCapabilities({

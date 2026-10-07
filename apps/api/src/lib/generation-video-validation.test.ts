@@ -271,6 +271,34 @@ describe("Seedream Pro ordinary image contract", () => {
     expect(aiService.canExecuteProvider).not.toHaveBeenCalled();
   });
 
+  it("rejects fresh HTTP input without truncating references before shared validation", async () => {
+    const routeAIService = new MockAIService();
+    const app = new Hono();
+    app.use("*", async (c, next) => {
+      c.set("aiService", routeAIService);
+      await next();
+    });
+    app.route("/generate", generateRoute);
+    const response = await app.request("/generate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        ...imageRequest,
+        projectId: crypto.randomUUID(),
+        referenceImages: references,
+      }),
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: {
+        code: "INVALID_IMAGE_PARAMETERS",
+        details: { field: "referenceImages", count: 11, limit: 10 },
+      },
+    });
+    expect(accessDatabase).not.toHaveBeenCalled();
+    expect(routeAIService.getGenerateCalls()).toEqual([]);
+  });
+
   it("replays an existing failed task through HTTP even when its input exceeds the corrected contract", async () => {
     const idempotencyKey = crypto.randomUUID();
     const originalRequest = {

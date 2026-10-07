@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { GenerationTaskSummary } from "@repo/shared";
+import { type GenerationTaskSummary, quoteImageCredits } from "@repo/shared";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import { createDefaultGenerationParams } from "@/lib/generation-params";
 import {
   buildCanvasRemixDraft,
   createCanvasRemixParams,
   createCanvasRemixReferenceImages,
+  getCanvasImageQuoteReferenceCount,
   getCanvasImageRequestContext,
   getCanvasRemixCandidate,
   getCanvasRemixPromptFocusKey,
@@ -19,6 +20,17 @@ const PROJECT_ID = "00000000-0000-4000-8000-000000000001";
 const TASK_ID = "00000000-0000-4000-8000-000000000002";
 const RESULT_URL = "https://img.berryon.art/results/generated.png";
 const REFERENCE_URL = "https://img.berryon.art/references/source.png";
+
+test("reference quotes include moodboards, deduplicate inputs and tolerate oversized selections", () => {
+  const quote = (refs: string[], moodboardRefs: string[] = []) =>
+    quoteImageCredits({
+      modelId: "nano-banana-2.1",
+      referenceImageCount: getCanvasImageQuoteReferenceCount(refs, moodboardRefs),
+    }).finalCredits;
+  assert.equal(quote([], [REFERENCE_URL]), 10);
+  assert.equal(quote([REFERENCE_URL], [REFERENCE_URL, RESULT_URL]), 12);
+  assert.equal(quote(Array.from({ length: 15 }, (_, i) => `https://img.berryon.art/${i}.png`)), 36);
+});
 
 function makeTask(overrides: Partial<GenerationTaskSummary> = {}): GenerationTaskSummary {
   return {

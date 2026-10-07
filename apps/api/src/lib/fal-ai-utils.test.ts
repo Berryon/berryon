@@ -308,3 +308,58 @@ describe("getFalEndpoint / getFalEditEndpoint — gpt-image-2", () => {
     expect(getFalEditEndpoint("gpt-image-2")).toBe("openai/gpt-image-2/edit");
   });
 });
+
+describe("new fal image models use the shared submission adapter", () => {
+  it("routes both generation and reference editing", () => {
+    expect(getFalEndpoint("nano-banana-2.1")).toBe("google/nano-banana-2.1");
+    expect(getFalEditEndpoint("nano-banana-2.1")).toBe("google/nano-banana-2.1/edit");
+    expect(getFalEndpoint("ideogram-4.5")).toBe("ideogram/v4.5");
+    expect(getFalEditEndpoint("ideogram-4.5")).toBe("ideogram/v4.5/edit");
+    expect(getFalEndpoint("flux-3-image")).toBe("blackforestlabs/flux-3/text-to-image");
+    expect(getFalEditEndpoint("flux-3-image")).toBe("blackforestlabs/flux-3/edit-image");
+  });
+
+  it("shares Nano Banana 2.1 defaults and validation without forwarding generic quality", () => {
+    const reference = "https://example.com/source.png";
+    for (const references of [undefined, [reference]]) {
+      expect(
+        buildFalInput("nano-banana-2.1", "draw", "8:1", "4K", 1, references, "medium"),
+      ).toEqual({
+        prompt: "draw",
+        resolution: "4K",
+        aspect_ratio: "8:1",
+        num_images: 1,
+        output_format: "png",
+        thinking_level: "medium",
+        enable_web_search: false,
+        limit_generations: true,
+        ...(references ? { image_urls: references } : {}),
+      });
+    }
+    expect(() => buildFalInput("nano-banana-2.1", "draw", "1:1", "1K", 2)).toThrow(
+      "batch generation",
+    );
+    expect(() => buildFalInput("nano-banana-2.1", "no", "1:1", "1K", 1)).toThrow(
+      "between 3 and 4000",
+    );
+  });
+
+  it("keeps Ideogram edit dimensions automatic and rejects excess references", () => {
+    const reference = "https://example.com/source.png";
+    const input = buildFalInput("ideogram-4.5", "edit", "16:9", "2K", 1, [reference], "high");
+    expect(input).toMatchObject({
+      image_size: "auto",
+      image_url: reference,
+      edit_precision: "high",
+      quality: "high",
+    });
+    expect(() =>
+      buildFalInput("ideogram-4.5", "edit", "1:1", "1K", 1, Array(6).fill(reference), "high"),
+    ).toThrow("at most 5");
+  });
+
+  it("requires FLUX single-image 1K parameters", () => {
+    expect(() => buildFalInput("flux-3-image", "draw", "1:1", "2K", 1)).toThrow("only 1K");
+    expect(() => buildFalInput("flux-3-image", "draw", "1:1", "1K", 2)).toThrow("batch generation");
+  });
+});

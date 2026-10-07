@@ -71,6 +71,23 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
   const { projectId, prompt, negativePrompt, aspectRatio, imageSize, model, numberOfImages } = data;
 
   const modelConfig = getImageModelConfig(model as AIModel);
+  if (
+    (model === "ideogram-4.5" || model === "flux-3-image") &&
+    (data.width !== undefined || data.height !== undefined)
+  ) {
+    return errors.badRequest(c, `Model ${modelConfig.name} does not support custom dimensions`);
+  }
+  if (model === "flux-3-image" && data.quality !== undefined) {
+    return errors.badRequest(c, `Model ${modelConfig.name} does not support quality`);
+  }
+  // Preserve Seedream references for shared validation after the idempotent replay lookup.
+  const referenceLimit = model === "seedream-5-pro" ? 14 : (modelConfig.maxReferenceImages ?? 14);
+  if ((data.referenceImages?.length ?? 0) > referenceLimit) {
+    return errors.badRequest(
+      c,
+      `Model ${modelConfig.name} supports at most ${referenceLimit} reference images`,
+    );
+  }
   const imageCount = resolveImageOutputCount(modelConfig, numberOfImages || 1);
   let requestAspectRatio = aspectRatio;
   let requestWidth = data.width;
@@ -150,7 +167,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
     negativePrompt,
     referenceImages: data.referenceImages,
     moodboardContext,
-    referenceLimit: 14,
+    referenceLimit,
   });
 
   try {

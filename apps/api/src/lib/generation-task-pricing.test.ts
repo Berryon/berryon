@@ -4,8 +4,38 @@ import {
   getCreditsToReserve,
   getProviderModel,
 } from "./generation-task-pricing";
+import { prepareStoredGenerationTaskSubmission } from "./generation-task-resubmission";
 
 describe("generation task pricing payload helpers", () => {
+  it("reserves the Nano Banana 2.1 quote including its persisted references", async () => {
+    const request = {
+      prompt: "preserve the product label",
+      model: "nano-banana-2.1" as const,
+      aspectRatio: "1:1" as const,
+      imageSize: "2K" as const,
+      numberOfImages: 1,
+      referenceImages: [
+        "https://img.berryon.art/source.webp",
+        "https://img.berryon.art/detail.webp",
+      ],
+    };
+    await expect(getCreditsToReserve({ type: "image_generate", request })).resolves.toBe(16);
+    expect(buildRequestPayload({ type: "image_generate", request })).toMatchObject({
+      operation: "generate",
+      payload: { referenceImages: request.referenceImages },
+    });
+    await expect(
+      prepareStoredGenerationTaskSubmission({
+        task: {
+          type: "image_generate",
+          providerModel: request.model,
+          requestPayload: buildRequestPayload({ type: "image_generate", request }),
+        },
+        aiService: { canExecuteModel: () => true },
+        effectiveTier: "pro",
+      }),
+    ).resolves.toEqual({ provider: "fal", creditsToReserve: 16 });
+  });
   it.each(["jpg", "png", "webp"])(
     "preserves ordinary APIMart %s references without preparation",
     (format) => {

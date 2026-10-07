@@ -18,8 +18,21 @@ const TASK_TYPE_BY_OPERATION: Record<string, string> = {
 
 describe("Workflow capability registry", () => {
   it("contains one stable key for every reviewed operation/provider/model combination", () => {
-    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(29);
+    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(32);
     expect(new Set(WORKFLOW_CAPABILITY_KEYS).size).toBe(WORKFLOW_CAPABILITY_KEYS.length);
+  });
+
+  it("routes Nano Banana 2.1 generation and reference editing to fal", () => {
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("generate:fal:nano-banana-2.1");
+    for (const mediaInputCount of [0, 1, 14]) {
+      expect(
+        getWorkflowCapabilityProvider({
+          taskType: "image_generate",
+          providerModel: "nano-banana-2.1",
+          mediaInputCount,
+        }),
+      ).toBe("fal");
+    }
   });
 
   it("is generated from the same provider decisions used by API routing", () => {

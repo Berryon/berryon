@@ -226,6 +226,17 @@ export function getCanvasImageRequestContext({
   };
 }
 
+export function getCanvasImageQuoteReferenceCount(
+  referenceImages: readonly string[],
+  moodboardReferenceImages: readonly string[] = [],
+  limit = 14,
+) {
+  return Math.min(
+    new Set([...referenceImages, ...moodboardReferenceImages].filter(Boolean)).size,
+    limit,
+  );
+}
+
 export function resolveCanvasManualReferenceUrls(
   manualReferenceImages: RefImage[],
   remixDraft?: CanvasRemixDraft | null,

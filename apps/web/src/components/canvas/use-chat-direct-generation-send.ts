@@ -66,6 +66,11 @@ export function useChatDirectGenerationSend({
 
       const referenceImages = extractGenerationReferenceUrls(snapshot.references);
       const isVideo = mode === "generate-video";
+      const referenceLimit = imageModel.maxReferenceImages;
+      if (!isVideo && referenceLimit !== undefined && referenceImages.length > referenceLimit) {
+        toast.error(t("chat.referenceLimit", { count: referenceLimit }));
+        return false;
+      }
       const mediaType = isVideo ? "video" : "image";
       const userSegments: AgentMessageSegment[] = trimComposerContent(snapshot.content)
         .filter((segment) => segment.type !== "skill")

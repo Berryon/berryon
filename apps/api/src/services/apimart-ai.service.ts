@@ -112,6 +112,7 @@ export class ApimartAIService implements IAIService {
       modelId,
       imageSize: (params.imageSize || "1K") as ImageSize,
       numberOfImages: outputCount,
+      referenceImageCount: params.referenceImages?.length ?? 0,
       quality: params.quality,
       aspectRatio: params.aspectRatio as AspectRatio | undefined,
       width: params.width,

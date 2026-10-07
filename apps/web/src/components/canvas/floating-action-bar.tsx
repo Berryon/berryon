@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
 import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
+import { useMoodboardDetail } from "@/hooks/use-moodboards";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
 import {
   clampVideoInputModeForModel,
@@ -27,7 +28,10 @@ import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import {
   createCanvasRemixParams,
   createCanvasRemixReferenceImages,
+  getCanvasImageQuoteReferenceCount,
+  getCanvasImageRequestContext,
   getCanvasRemixPromptFocusKey,
+  resolveCanvasManualReferenceUrls,
 } from "./canvas-remix";
 import { syncSelectedImagePlaceholderDimensions } from "./floating-action-bar-dimensions";
 import { FloatingActionBarSurface } from "./floating-action-bar-surface";
@@ -101,7 +105,13 @@ export function FloatingActionBar({
   } = params;
   const isVideo = mediaMode === "video";
   const isRemixMode = remixSession.status === "active" && remixSession.draft !== null;
+  const activeRemixDraft = isRemixMode ? remixSession.draft : null;
   const isVisible = shouldShowFloatingActionBar(selection, isDragging, editMode, isRemixMode);
+  const quoteMoodboardId =
+    currentModel.id === "nano-banana-2.1" && !isVideo && !isRemixMode ? activeMoodboardId : null;
+  const quoteMoodboard = useMoodboardDetail(quoteMoodboardId);
+  const quoteUnavailable =
+    Boolean(quoteMoodboardId) && (!quoteMoodboard.isSuccess || quoteMoodboard.isFetching);
 
   // Switching models can invalidate params; clamp through the shared policy.
   const setCurrentModel = useCallback((model: ImageModel) => {
@@ -232,7 +242,7 @@ export function FloatingActionBar({
     () => (remixSession.draft ? createCanvasRemixReferenceImages(remixSession.draft) : []),
     [remixSession.draft],
   );
-  let referenceLimit = MAX_IMAGE_REFERENCE_IMAGES;
+  let referenceLimit = currentModel.maxReferenceImages ?? MAX_IMAGE_REFERENCE_IMAGES;
   if (isRemixMode) {
     referenceLimit = inheritedRefImages.length;
   } else if (isVideo) {
@@ -253,6 +263,7 @@ export function FloatingActionBar({
     referenceLimit,
     referenceOverride: isRemixMode ? inheritedRefImages : null,
   });
+  const displayedRefImages = isVideo ? visibleRefImages : orderedRefImages;
 
   useEffect(() => {
     const enteringRemix = isRemixMode && !wasRemixModeRef.current;
@@ -279,8 +290,8 @@ export function FloatingActionBar({
     wasRemixModeRef.current = isRemixMode;
   }, [isRemixMode, params, prompt, remixSession.draft, showSettings]);
   const mentionItems = useMemo(
-    () => deriveMentionItemsFromRefs(visibleRefImages, t),
-    [visibleRefImages, t],
+    () => deriveMentionItemsFromRefs(displayedRefImages, t),
+    [displayedRefImages, t],
   );
 
   const {
@@ -301,8 +312,8 @@ export function FloatingActionBar({
 
   const handleSubmit = useCallback(() => {
     if (currentEditMode === "inpaint") handleInpaint();
-    else void handleGenerate();
-  }, [currentEditMode, handleInpaint, handleGenerate]);
+    else if (!quoteUnavailable) void handleGenerate();
+  }, [currentEditMode, handleInpaint, handleGenerate, quoteUnavailable]);
 
   // Keep selected placeholder previews in sync with aspect changes.
   const handleImageAspectRatioChange = useCallback(
@@ -367,6 +378,13 @@ export function FloatingActionBar({
   const top = screenPosition.bottomY + POSITION_GAP;
 
   const videoQuoteResolution = getVideoRequestResolution(currentVideoModel, videoResolution);
+  const imageRequestContext = getCanvasImageRequestContext({
+    selection,
+    manualReferenceImages: resolveCanvasManualReferenceUrls(manualRefImages, activeRemixDraft),
+    orderedReferenceImages: resolveCanvasManualReferenceUrls(orderedRefImages, activeRemixDraft),
+    activeMoodboardId,
+    remixDraft: activeRemixDraft,
+  });
   const credits = isVideo
     ? quoteVideoCredits({
         modelId: currentVideoModel.id,
@@ -377,6 +395,11 @@ export function FloatingActionBar({
         modelId: currentModel.id,
         imageSize,
         numberOfImages,
+        referenceImageCount: getCanvasImageQuoteReferenceCount(
+          imageRequestContext.referenceImages,
+          quoteMoodboard.data?.items.map((item) => item.image.url),
+          currentModel.maxReferenceImages ?? 14,
+        ),
         quality,
         aspectRatio,
         width,
@@ -388,7 +411,10 @@ export function FloatingActionBar({
     aspectRatio !== "auto" &&
     (!width || !height || validateGptImage2Dimensions(width, height) !== null);
 
-  const settingsSummary = getGenerationSettingsSummary(params);
+  const settingsSummary =
+    !isVideo && currentModel.preservesReferenceDimensions && displayedRefImages.length > 0
+      ? t("settings.referenceDimensionsSummary")
+      : getGenerationSettingsSummary(params);
 
   return (
     <div
@@ -455,9 +481,12 @@ export function FloatingActionBar({
         isVideo={isVideo}
         isInpainting={isInpainting}
         credits={credits}
-        handleGenerate={handleGenerate}
+        quoteUnavailable={quoteUnavailable}
+        handleGenerate={() => {
+          if (!quoteUnavailable) void handleGenerate();
+        }}
         handleInpaint={handleInpaint}
-        refImages={visibleRefImages}
+        refImages={displayedRefImages}
         maxReferenceImages={referenceLimit}
         onSwapStartEndFrames={handleSwapStartEndFrames}
         onReorderRefs={handleReorderRefs}

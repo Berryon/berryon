@@ -102,6 +102,7 @@ async function quoteStoredGenerationTaskCredits(task: StoredGenerationTask) {
       modelId: tagged.payload.model,
       imageSize: tagged.payload.imageSize,
       numberOfImages: tagged.payload.numberOfImages,
+      referenceImageCount: tagged.payload.referenceImages?.length ?? 0,
       quality: tagged.payload.quality,
       aspectRatio: tagged.payload.aspectRatio,
       width: tagged.payload.width,

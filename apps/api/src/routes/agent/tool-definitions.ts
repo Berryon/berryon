@@ -115,7 +115,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .min(1)
         .optional()
         .describe(
-          "Exact referenceIds member whose framing and aspect ratio should be preserved for this edit. The server verifies its source dimensions and calculates compatible output parameters; no inspection call is needed first. Explicit aspectRatio or width/height take priority. Omit for style-only references or a new composition.",
+          "Exact referenceIds member whose framing and aspect ratio should be preserved for this edit. For Ideogram 4.5, place it first in referenceIds: the first image is the edit source and the others are supporting references. The server verifies its source dimensions and calculates compatible output parameters; no inspection call is needed first. Explicit aspectRatio or width/height take priority. Omit for style-only references or a new composition.",
         ),
       supersedesShapeIds: z
         .array(z.string())
@@ -129,7 +129,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .max(14)
         .optional()
         .describe(
-          "Exact catalog IDs in provider input order. Resolve the current message pointers and text together: choose the edited image first and any supporting images in their stated roles. Images are independent objects; recency and creation method do not determine the target. Only these IDs are sent. Omit for an independent new image; never copy raw URLs.",
+          "Exact catalog IDs in provider input order. Resolve the current message pointers and text together: choose the edited image first and any supporting images in their stated roles. Ideogram 4.5 always edits the first image. Images are independent objects; recency and creation method do not determine the target. Only these IDs are sent. Omit for an independent new image; never copy raw URLs.",
         ),
     }),
     execution: "server",

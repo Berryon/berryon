@@ -6,6 +6,7 @@
 import Alibaba from "@lobehub/icons/es/Alibaba";
 import Flux from "@lobehub/icons/es/Flux";
 import Google from "@lobehub/icons/es/Google";
+import Ideogram from "@lobehub/icons/es/Ideogram";
 import Kling from "@lobehub/icons/es/Kling";
 import Midjourney from "@lobehub/icons/es/Midjourney";
 import NanoBanana from "@lobehub/icons/es/NanoBanana";
@@ -22,12 +23,15 @@ const DEFAULT_MODEL_ICON: IconSet = { Mono: Google, Color: Google.Color };
 
 // Model-specific overrides (when a model's icon differs from its provider)
 const MODEL_ICONS: Record<string, IconSet> = {
+  "nano-banana-2.1": { Mono: NanoBanana, Color: NanoBanana.Color },
   "nano-banana-2": { Mono: NanoBanana, Color: NanoBanana.Color },
   "nano-banana-pro": { Mono: NanoBanana, Color: NanoBanana.Color },
   "seedream-4.5": { Mono: Volcengine, Color: Volcengine.Color },
   "seedream-5-lite": { Mono: Volcengine, Color: Volcengine.Color },
   "seedream-5-pro": { Mono: Volcengine, Color: Volcengine.Color },
   "flux-2-pro": { Mono: Flux, Color: Flux },
+  "flux-3-image": { Mono: Flux, Color: Flux },
+  "ideogram-4.5": { Mono: Ideogram, Color: Ideogram },
   "gpt-image-1.5": { Mono: OpenAI, Color: OpenAI },
   "gpt-image-2.5-flare": { Mono: OpenAI, Color: OpenAI },
   "gpt-image-2.5-sunburst": { Mono: OpenAI, Color: OpenAI },

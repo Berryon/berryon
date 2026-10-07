@@ -32,6 +32,7 @@ export function addReferenceImages(
 export function getPendingCanvasReferences(
   selected: RefImage[],
   attached: ComposerReferenceAttrs[],
+  limit = MAX_AGENT_REFERENCE_IMAGES,
 ): RefImage[] {
   return selected
     .filter(
@@ -42,7 +43,7 @@ export function getPendingCanvasReferences(
             (ref.src && (item.uploadedUrl || item.url) === (ref.uploadedSrc || ref.src)),
         ),
     )
-    .slice(0, Math.max(0, MAX_AGENT_REFERENCE_IMAGES - attached.length));
+    .slice(0, Math.max(0, limit - attached.length));
 }
 
 export function getCanvasReferenceImage(editor: Editor, shapeId: string): RefImage | null {

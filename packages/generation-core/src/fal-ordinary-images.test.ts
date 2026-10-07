@@ -38,12 +38,15 @@ describe("fal ordinary image endpoint and input contract", () => {
   it("keeps the source model allowlist and text endpoints explicit", () => {
     expect(Object.keys(FAL_ORDINARY_IMAGE_MODEL_CONFIGS)).toEqual([
       "nano-banana-2",
+      "nano-banana-2.1",
       "nano-banana-pro",
       "seedream-4.5",
       "seedream-5-lite",
       "flux-2-pro",
       "gpt-image-1.5",
       "gpt-image-2",
+      "ideogram-4.5",
+      "flux-3-image",
     ]);
 
     for (const [model, endpoint] of TEXT_CASES) {
@@ -150,6 +153,256 @@ describe("fal ordinary image endpoint and input contract", () => {
       expect(result.mode).toBe("reference-image-edit");
       expect(result.input.image_urls).toEqual(["https://img.berryon.art/reference.png"]);
     }
+  });
+});
+
+describe("Nano Banana 2.1 contract", () => {
+  const request = { ...BASE_REQUEST, model: "nano-banana-2.1" };
+
+  it("uses fixed quote defaults for every approved size and ratio in generation and editing", () => {
+    const ratios = [
+      "auto",
+      "1:1",
+      "3:2",
+      "2:3",
+      "3:4",
+      "4:3",
+      "4:5",
+      "5:4",
+      "9:16",
+      "16:9",
+      "21:9",
+      "1:4",
+      "4:1",
+      "1:8",
+      "8:1",
+    ];
+    const references = Array.from({ length: 14 }, (_, index) => `https://img.example/${index}.png`);
+    for (const imageSize of ["1K", "2K", "4K"]) {
+      for (const aspectRatio of ratios) {
+        for (const referenceImages of [undefined, references]) {
+          expect(
+            buildFalOrdinaryImageSubmission({
+              ...request,
+              imageSize,
+              aspectRatio,
+              referenceImages,
+              quality: "high",
+            }),
+          ).toEqual({
+            endpoint: referenceImages ? "google/nano-banana-2.1/edit" : "google/nano-banana-2.1",
+            mode: referenceImages ? "reference-image-edit" : "text-to-image",
+            input: {
+              prompt: BASE_REQUEST.prompt,
+              resolution: imageSize,
+              aspect_ratio: aspectRatio,
+              num_images: 1,
+              output_format: "png",
+              thinking_level: "medium",
+              enable_web_search: false,
+              limit_generations: true,
+              ...(referenceImages ? { image_urls: referenceImages } : {}),
+            },
+          });
+        }
+      }
+    }
+  });
+
+  it("accepts the prompt boundaries and empty references without selecting edit", () => {
+    for (const length of [3, 4000]) {
+      expect(
+        buildFalOrdinaryImageSubmission({
+          ...request,
+          prompt: "x".repeat(length),
+          referenceImages: [],
+        }).endpoint,
+      ).toBe("google/nano-banana-2.1");
+    }
+  });
+
+  it.each([
+    [{ prompt: "ab" }, "between 3 and 4000"],
+    [{ prompt: "x".repeat(4001) }, "between 3 and 4000"],
+    [{ numberOfImages: 0 }, "positive integer"],
+    [{ numberOfImages: 2 }, "batch generation"],
+    [{ imageSize: "0.5K" }, "only 1K, 2K, or 4K"],
+    [{ imageSize: "3K" }, "only 1K, 2K, or 4K"],
+    [{ aspectRatio: "2:1" }, "aspect ratio"],
+    [{ referenceImages: Array(15).fill("https://img.example/ref.png") }, "at most 14"],
+    [{ referenceImages: ["data:image/png;base64,AAAA"] }, "HTTP(S) URL"],
+  ])("rejects unsupported request %j before submission", (override, error) => {
+    expect(() => buildFalOrdinaryImageSubmission({ ...request, ...override })).toThrow(error);
+  });
+});
+
+describe("Ideogram 4.5 and FLUX.3 Image contracts", () => {
+  it("maps every approved Ideogram size and ratio exactly", () => {
+    const ratios = ["1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"];
+    const dimensions = {
+      "1K": [
+        [1024, 1024],
+        [1248, 832],
+        [832, 1248],
+        [864, 1152],
+        [1152, 864],
+        [896, 1120],
+        [1120, 896],
+        [720, 1280],
+        [1280, 720],
+      ],
+      "2K": [
+        [2048, 2048],
+        [2496, 1664],
+        [1664, 2496],
+        [1728, 2304],
+        [2304, 1728],
+        [1792, 2240],
+        [2240, 1792],
+        [1440, 2560],
+        [2560, 1440],
+      ],
+    };
+    for (const size of ["1K", "2K"] as const) {
+      for (const [index, ratio] of ratios.entries()) {
+        const [width, height] = dimensions[size][index];
+        expect(
+          buildFalOrdinaryImageSubmission({
+            ...BASE_REQUEST,
+            model: "ideogram-4.5",
+            imageSize: size,
+            aspectRatio: ratio,
+            numberOfImages: 4,
+            quality: "high",
+          }),
+        ).toEqual({
+          endpoint: "ideogram/v4.5",
+          mode: "text-to-image",
+          input: {
+            prompt: BASE_REQUEST.prompt,
+            image_size: { width, height },
+            quality: "high",
+            enable_prompt_expansion: false,
+            num_images: 4,
+          },
+        });
+      }
+    }
+    expect(
+      buildFalOrdinaryImageSubmission({
+        ...BASE_REQUEST,
+        model: "ideogram-4.5",
+        aspectRatio: "auto",
+        quality: "medium",
+      }).input.image_size,
+    ).toEqual({ width: 1024, height: 1024 });
+  });
+
+  it("edits Ideogram's first image at high precision and keeps its geometry", () => {
+    const urls = Array.from({ length: 5 }, (_, index) => `https://img.example/${index}.png`);
+    expect(
+      buildFalOrdinaryImageSubmission({
+        ...BASE_REQUEST,
+        model: "ideogram-4.5",
+        imageSize: "2K",
+        aspectRatio: "auto",
+        quality: "low",
+        referenceImages: urls,
+      }),
+    ).toEqual({
+      endpoint: "ideogram/v4.5/edit",
+      mode: "reference-image-edit",
+      input: {
+        prompt: BASE_REQUEST.prompt,
+        image_url: urls[0],
+        reference_image_urls: urls.slice(1),
+        edit_precision: "high",
+        image_size: "auto",
+        quality: "low",
+        num_images: 1,
+      },
+    });
+  });
+
+  it("uses FLUX.3 1K inputs and the edit image_urls contract", () => {
+    const text = buildFalOrdinaryImageSubmission({
+      ...BASE_REQUEST,
+      model: "flux-3-image",
+      aspectRatio: "21:9",
+    });
+    expect(text).toEqual({
+      endpoint: "blackforestlabs/flux-3/text-to-image",
+      mode: "text-to-image",
+      input: {
+        prompt: BASE_REQUEST.prompt,
+        resolution: "1k",
+        aspect_ratio: "21:9",
+        output_format: "png",
+        enable_prompt_expansion: false,
+      },
+    });
+    const urls = Array.from({ length: 10 }, (_, index) => `https://img.example/${index}.png`);
+    expect(
+      buildFalOrdinaryImageSubmission({
+        ...BASE_REQUEST,
+        model: "flux-3-image",
+        aspectRatio: "auto",
+        referenceImages: urls,
+      }),
+    ).toEqual({
+      endpoint: "blackforestlabs/flux-3/edit-image",
+      mode: "reference-image-edit",
+      input: {
+        prompt: BASE_REQUEST.prompt,
+        resolution: "1k",
+        aspect_ratio: "auto",
+        output_format: "png",
+        enable_prompt_expansion: false,
+        image_urls: urls,
+      },
+    });
+  });
+
+  it("rejects unsupported sizes, ratios, quality, counts and reference limits", () => {
+    const ideogram = { ...BASE_REQUEST, model: "ideogram-4.5", quality: "medium" };
+    const flux = { ...BASE_REQUEST, model: "flux-3-image" };
+    expect(() => buildFalOrdinaryImageSubmission({ ...ideogram, imageSize: "3K" })).toThrow(
+      "only 1K or 2K",
+    );
+    expect(() => buildFalOrdinaryImageSubmission({ ...ideogram, aspectRatio: "21:9" })).toThrow(
+      "aspect ratio",
+    );
+    expect(() => buildFalOrdinaryImageSubmission({ ...ideogram, quality: "ultra" })).toThrow(
+      "quality",
+    );
+    expect(() => buildFalOrdinaryImageSubmission({ ...ideogram, quality: undefined })).toThrow(
+      "quality is required",
+    );
+    expect(() => buildFalOrdinaryImageSubmission({ ...ideogram, numberOfImages: 5 })).toThrow(
+      "between 1 and 4",
+    );
+    expect(() =>
+      buildFalOrdinaryImageSubmission({
+        ...ideogram,
+        referenceImages: Array(6).fill("https://img.example/ref.png"),
+      }),
+    ).toThrow("at most 5");
+    expect(() => buildFalOrdinaryImageSubmission({ ...flux, imageSize: "2K" })).toThrow("only 1K");
+    expect(() => buildFalOrdinaryImageSubmission({ ...flux, aspectRatio: "8:1" })).toThrow(
+      "aspect ratio",
+    );
+    expect(() => buildFalOrdinaryImageSubmission({ ...flux, quality: "medium" })).toThrow(
+      "does not support quality",
+    );
+    expect(() => buildFalOrdinaryImageSubmission({ ...flux, numberOfImages: 2 })).toThrow(
+      "batch generation",
+    );
+    expect(() =>
+      buildFalOrdinaryImageSubmission({
+        ...flux,
+        referenceImages: Array(11).fill("https://img.example/ref.png"),
+      }),
+    ).toThrow("at most 10");
   });
 });
 

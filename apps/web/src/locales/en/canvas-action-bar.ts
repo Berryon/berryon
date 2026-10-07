@@ -15,6 +15,7 @@ export const actionBar = {
   maxConcurrentTasks: "Up to {{count}} tasks can run at the same time",
   generateVideo: "Generate video",
   generateImage: "Generate image",
+  referenceQuoteUnavailable: "Reference costs are unavailable. Reload or reselect the moodboard.",
   imageCardName: "Image card",
   videoCardName: "Video card",
   generateFailed: "Generation failed, please try again",

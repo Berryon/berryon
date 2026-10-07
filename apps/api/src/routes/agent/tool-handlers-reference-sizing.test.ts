@@ -239,6 +239,26 @@ describe("generation tool reference sizing", () => {
     expect(mockSubmitGenerationTask.mock.calls[0][0].request.aspectRatio).toBe("16:9");
   });
 
+  it("requires Ideogram's preserved edit source to be the first reference", async () => {
+    const result = await handleGenerateImage(
+      {
+        toolUseId: "ideogram-source-order",
+        name: "generate_image",
+        input: {
+          prompt: "Edit the subject",
+          modelId: "ideogram-4.5",
+          referenceIds: ["photo", "anime"],
+          preserveReferenceId: "anime",
+        },
+      },
+      stream,
+      { ...baseContext, referenceCatalog: catalog } as any,
+    );
+    expect(result.errorCode).toBe("MODEL_REFERENCE_ORDER_INVALID");
+    expect(result.error).toContain("first in referenceIds");
+    expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
+  });
+
   it("does not read pixels or submit a task when the selected source is inaccessible", async () => {
     vi.mocked(assertMediaResourceAccess).mockRejectedValue(new Error("Not accessible"));
     const result = await handleGenerateImage(

@@ -41,7 +41,10 @@ function capabilityKey(operation: string, provider: AIProvider, providerModel: s
 
 export const WORKFLOW_CAPABILITY_KEYS = [
   capabilityKey("generate", "fal", "nano-banana-2"),
+  capabilityKey("generate", "fal", "nano-banana-2.1"),
   capabilityKey("generate", "fal", "seedream-4.5"),
+  capabilityKey("generate", "fal", "ideogram-4.5"),
+  capabilityKey("generate", "fal", "flux-3-image"),
   ...APIMART_IMAGE_MODELS.map((model) => capabilityKey("generate", "apimart", model)),
   ...APIMART_MIDJOURNEY_MODELS.map((model) => capabilityKey("generate", "apimart", model)),
   capabilityKey("upscale", "fal", "fal-ai/seedvr/upscale/image"),
@@ -87,7 +90,13 @@ export function getWorkflowCapabilityProvider(input: {
   if (input.providerModel === "nano-banana-2" && (input.mediaInputCount ?? 0) === 0) {
     return "fal";
   }
-  if (input.providerModel === "seedream-4.5") return "fal";
+  if (
+    input.providerModel === "seedream-4.5" ||
+    input.providerModel === "nano-banana-2.1" ||
+    input.providerModel === "ideogram-4.5" ||
+    input.providerModel === "flux-3-image"
+  )
+    return "fal";
   if (apimartMidjourneyModels.has(input.providerModel)) return "apimart";
   return apimartImageModels.has(input.providerModel) ? "apimart" : null;
 }

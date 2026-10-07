@@ -35,6 +35,7 @@ function modelLinks(
   locale: MarketingLocale = "en",
 ): NavigationItem[] {
   return models
+    .filter((model) => Boolean(modelPageRoutes[model.id]))
     .map((model) => {
       const href = modelPageRoutes[model.id];
       return {

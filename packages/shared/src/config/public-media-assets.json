@@ -4907,6 +4907,38 @@
     "width": 1024,
     "height": 1024
   },
+  "/model-profiles/flux-3-material-still-life.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ce521771a8f470fb/model-profiles/flux-3-material-still-life.webp",
+    "sha256": "ce521771a8f470fbef5496c77777a6f43d126d1e9dc9f7d47fab7f2925501136",
+    "bytes": 48892,
+    "contentType": "image/webp",
+    "width": 1184,
+    "height": 880
+  },
+  "/model-profiles/ideogram-4-5-color-edit.webp": {
+    "url": "https://img.berryon.art/marketing/seo/1ed4971197e1bf25/model-profiles/ideogram-4-5-color-edit.webp",
+    "sha256": "1ed4971197e1bf250875afb7aa51a20903e06dee3050eb02f56f071865c91ca3",
+    "bytes": 12696,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/model-profiles/ideogram-4-5-color-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5a178b5246bb49c7/model-profiles/ideogram-4-5-color-source.webp",
+    "sha256": "5a178b5246bb49c767bab0ec5a4cc597c0318f45bf118b85c1538ce28ab20032",
+    "bytes": 9998,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/model-profiles/ideogram-4-5-type-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/92182235f9bb4fe4/model-profiles/ideogram-4-5-type-poster.webp",
+    "sha256": "92182235f9bb4fe48711fea479f07700a9a3305a5b930ef333dcbe9884c58c4b",
+    "bytes": 29644,
+    "contentType": "image/webp",
+    "width": 864,
+    "height": 1152
+  },
   "/ai-watermark-remover/desk-preview-after.webp": {
     "url": "https://img.berryon.art/marketing/seo/e974024402ff838a/ai-watermark-remover/desk-preview-after.webp",
     "sha256": "e974024402ff838ab9ca82a2b04cedfeb4a6475bbbda6d0e7e0d1a73d50a34a1",
@@ -5034,5 +5066,29 @@
     "contentType": "image/webp",
     "width": 1200,
     "height": 900
+  },
+  "/nano-banana-2-1/product-edit.webp": {
+    "url": "https://img.berryon.art/marketing/seo/c54d7a5f713c6349/nano-banana-2-1/product-edit.webp",
+    "sha256": "c54d7a5f713c6349a18502f7ad473547edc750af40a53bce90a73bba162ba272",
+    "bytes": 32520,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/nano-banana-2-1/product-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b9f8ce700e92a391/nano-banana-2-1/product-source.webp",
+    "sha256": "b9f8ce700e92a39111e4035197de3632add5ad403715a6d39c0ccd766decb9d9",
+    "bytes": 30950,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/nano-banana-2-1/typography.webp": {
+    "url": "https://img.berryon.art/marketing/seo/db0deb9eb137c3e9/nano-banana-2-1/typography.webp",
+    "sha256": "db0deb9eb137c3e9646723f73a15b79ad6217e01ae02cf3e25aa344167c3ffd1",
+    "bytes": 74920,
+    "contentType": "image/webp",
+    "width": 1792,
+    "height": 2400
   }
 }

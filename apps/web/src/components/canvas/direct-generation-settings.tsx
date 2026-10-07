@@ -58,18 +58,22 @@ export function DirectGenerationSettings({
   const setDirectVideoDuration = useAgentStore((s) => s.setDirectVideoDuration);
   const setDirectVideoResolution = useAgentStore((s) => s.setDirectVideoResolution);
 
-  const summary =
-    mediaMode === "video"
-      ? [directVideoAspectRatio, directVideoResolution, `${directVideoDuration}s`]
-          .filter(Boolean)
-          .join(" · ")
-      : [
-          directImageAspectRatio,
-          directImageSize,
-          directImageCount > 1 ? `x${directImageCount}` : "",
-        ]
-          .filter(Boolean)
-          .join(" · ");
+  let summary: string;
+  if (mediaMode === "video") {
+    summary = [directVideoAspectRatio, directVideoResolution, `${directVideoDuration}s`]
+      .filter(Boolean)
+      .join(" · ");
+  } else if (hasReferenceImages && directImageModel.preservesReferenceDimensions) {
+    summary = t("settings.referenceDimensionsSummary");
+  } else {
+    summary = [
+      directImageAspectRatio,
+      directImageSize,
+      directImageCount > 1 ? `x${directImageCount}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
 
   return (
     <Popover>

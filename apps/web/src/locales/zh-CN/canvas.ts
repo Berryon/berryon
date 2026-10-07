@@ -457,6 +457,8 @@ export const canvas = {
     },
   },
   settings: {
+    referenceDimensionsSummary: "按原图比例",
+    referenceDimensionsPreserved: "精准编辑沿用原图比例；超限图片可能缩小。",
     resolution: "分辨率",
     aspectRatio: "比例",
     imageCount: "生成数量",

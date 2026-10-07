@@ -18,6 +18,7 @@ test("the directory preserves published tools while homepage choices stay curate
     ...cartoonStylePages.map((page) => page.route),
     ...styleCollection.map((style) => style.route),
     ...browserImageToolPages.map((page) => page.route),
+    "/nano-banana-2-1",
     "/sketch-to-image",
     "/seamless-texture-generator",
     "/normal-map-generator",

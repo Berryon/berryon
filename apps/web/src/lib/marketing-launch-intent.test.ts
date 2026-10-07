@@ -62,3 +62,26 @@ test("preserves tool mode and maps model params into generation params", () => {
   assert.equal(params.videoDuration, 5);
   assert.equal(params.videoResolution, "720p");
 });
+
+test("Nano Banana 2.1 example launch preserves 2K without changing existing image defaults", () => {
+  const preset = createGenerationParamsFromMarketingIntent({
+    source: "marketing",
+    modelId: "nano-banana-2.1",
+    params: { aspectRatio: "3:4", imageSize: "2K", outputs: 4 },
+  });
+  assert.equal(preset.currentModel.id, "nano-banana-2.1");
+  assert.equal(preset.aspectRatio, "3:4");
+  assert.equal(preset.imageSize, "2K");
+  assert.equal(preset.numberOfImages, 1);
+  const existing = createGenerationParamsFromMarketingIntent({
+    source: "marketing",
+    modelId: "nano-banana-2",
+  });
+  assert.equal(existing.currentModel.id, "nano-banana-2");
+  assert.equal(existing.imageSize, "0.5K");
+  assert.equal(
+    createGenerationParamsFromMarketingIntent({ source: "marketing", modelId: "gpt-image-2" })
+      .imageSize,
+    "1K",
+  );
+});

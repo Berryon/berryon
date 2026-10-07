@@ -83,10 +83,18 @@ export function quoteImageCredits(input: {
   aspectRatio?: AspectRatio;
   width?: number;
   height?: number;
+  referenceImageCount?: number;
 }): CreditQuote {
   const binding = IMAGE_MODEL_PRICING_MAP[input.modelId];
   const profile = getPricingProfile(binding.profileId);
   const numberOfImages = input.numberOfImages ?? 1;
+  const referenceImageCount = input.referenceImageCount ?? 0;
+  if (
+    profile.referenceImageCredits !== undefined &&
+    (!Number.isInteger(referenceImageCount) || referenceImageCount < 0 || referenceImageCount > 14)
+  ) {
+    throw new Error("referenceImageCount must be an integer between 0 and 14");
+  }
 
   // gpt-image-2: (size bucket, quality) matrix. User's W×H rounds UP to
   // the nearest fal-documented bucket by total pixel count.
@@ -129,7 +137,9 @@ export function quoteImageCredits(input: {
   // baseCredits when the requested size isn't in the matrix.
   if (profile.sizeCreditsMatrix) {
     const imageSize = input.imageSize ?? "1K";
-    const perImageCredits = profile.sizeCreditsMatrix[imageSize] ?? profile.baseCredits;
+    const perImageCredits =
+      (profile.sizeCreditsMatrix[imageSize] ?? profile.baseCredits) +
+      referenceImageCount * (profile.referenceImageCredits ?? 0);
     return buildQuote({
       profileId: binding.profileId,
       baseCredits: perImageCredits,

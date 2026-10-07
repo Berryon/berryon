@@ -9,6 +9,30 @@ import {
 } from "./generation-execution-engine";
 
 describe("generation execution engine", () => {
+  it("admits Nano Banana 2.1 generation and URL references to the fal Workflow adapter", () => {
+    for (const referenceImages of [undefined, ["https://img.berryon.art/reference.webp"]]) {
+      const input = {
+        taskType: "image_generate",
+        providerModel: "nano-banana-2.1",
+        referenceImages,
+      };
+      expect(getMigratedWorkflowProvider(input)).toBe("fal");
+      expect(
+        constrainGenerationExecutionEngineToMigratedCapabilities({
+          ...input,
+          engine: "cloudflare_workflow",
+        }),
+      ).toBe("cloudflare_workflow");
+    }
+    expect(
+      getMigratedWorkflowProvider({
+        taskType: "image_generate",
+        providerModel: "nano-banana-2.1",
+        referenceImages: ["data:image/png;base64,AAAA"],
+      }),
+    ).toBeNull();
+  });
+
   it("keeps the legacy worker as the explicit default", () => {
     expect(
       resolveGenerationExecutionEngine({

@@ -1,3 +1,8 @@
+import {
+  buildFalOrdinaryImageSubmission,
+  getFalOrdinaryImageEditEndpoint,
+  getFalOrdinaryImageEndpoint,
+} from "@repo/generation-core";
 import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION, mediaReferenceSchema } from "@repo/shared";
 import { EnvHttpProxyAgent, fetch as undiciFetch } from "undici";
 
@@ -225,6 +230,9 @@ export const FAL_MODEL_CONFIGS: Record<string, FalModelConfig> = {
 };
 
 export function getFalEndpoint(modelId: string): string {
+  if (modelId === "ideogram-4.5" || modelId === "flux-3-image" || modelId === "nano-banana-2.1") {
+    return getFalOrdinaryImageEndpoint(modelId);
+  }
   const config = FAL_MODEL_CONFIGS[modelId];
   if (!config) {
     throw new Error(`Unknown fal model: ${modelId}`);
@@ -233,6 +241,9 @@ export function getFalEndpoint(modelId: string): string {
 }
 
 export function getFalEditEndpoint(modelId: string): string {
+  if (modelId === "ideogram-4.5" || modelId === "flux-3-image" || modelId === "nano-banana-2.1") {
+    return getFalOrdinaryImageEditEndpoint(modelId);
+  }
   const config = FAL_MODEL_CONFIGS[modelId];
   if (!config) {
     throw new Error(`Unknown fal model: ${modelId}`);
@@ -384,6 +395,19 @@ export function buildFalInput(
   width?: number,
   height?: number,
 ): Record<string, unknown> {
+  if (modelId === "ideogram-4.5" || modelId === "flux-3-image" || modelId === "nano-banana-2.1") {
+    return buildFalOrdinaryImageSubmission({
+      model: modelId,
+      prompt,
+      aspectRatio,
+      imageSize,
+      numberOfImages,
+      referenceImages: imageUrls,
+      quality,
+      width,
+      height,
+    }).input;
+  }
   const config = FAL_MODEL_CONFIGS[modelId];
   if (!config) {
     throw new Error(`Unknown fal model: ${modelId}`);

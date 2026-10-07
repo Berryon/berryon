@@ -1,4 +1,4 @@
-import type { AspectRatio, VideoAspectRatio, VideoResolution } from "@repo/shared";
+import type { AspectRatio, ImageSize, VideoAspectRatio, VideoResolution } from "@repo/shared";
 import {
   IMAGE_MODELS,
   type ImageModel,
@@ -82,6 +82,7 @@ function createImageParams(
   const clamped = clampImageParamsForModel(model, {
     aspectRatio: getStringParam(params, "aspectRatio") as AspectRatio | undefined,
     numberOfImages: getNumberParam(params, "outputs"),
+    imageSize: getStringParam(params, "imageSize") as ImageSize | undefined,
   });
   return { ...defaults, currentModel: model, mediaMode: "image", ...clamped };
 }

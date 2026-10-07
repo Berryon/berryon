@@ -2,8 +2,11 @@ import type { AspectRatio, ImageQuality, ImageSize, VideoResolution } from "../s
 
 export type PricingProfileId =
   | "image-basic"
+  | "image-nano21"
   | "image-premium"
   | "image-flat"
+  | "image-flux3"
+  | "image-ideogram"
   | "image-seedream-lite"
   | "image-seedream-pro"
   | "image-matrix"
@@ -35,6 +38,7 @@ export interface PricingProfile {
    * directly instead of baseCredits.
    */
   sizeCreditsMatrix?: Partial<Record<ImageSize, number>>;
+  referenceImageCredits?: number;
   /**
    * Per-duration credits table. When present, quoteVideoCredits uses this
    * directly.
@@ -89,6 +93,18 @@ const SEEDANCE_2_720_USD_PER_SECOND = 0.3034;
 const SEEDANCE_2_FAST_720_USD_PER_SECOND = 0.2419;
 const VIDEO_480P_TO_720P_PIXEL_RATIO = (854 * 480) / (1280 * 720);
 const VIDEO_1080P_TO_720P_PIXEL_RATIO = (1920 * 1080) / (1280 * 720);
+const IDEOGRAM_ASPECT_RATIOS = [
+  "auto",
+  "1:1",
+  "3:2",
+  "2:3",
+  "3:4",
+  "4:3",
+  "4:5",
+  "5:4",
+  "9:16",
+  "16:9",
+] as const;
 
 // Formula: credits = ceil2(supplier_cost_usd × COST_USD_TO_CREDITS_RATE), where ceil2(x) =
 // Math.ceil(x / 2) * 2 (rounds UP to the next even credit, minimum 2).
@@ -100,6 +116,21 @@ const VIDEO_1080P_TO_720P_PIXEL_RATIO = (1920 * 1080) / (1280 * 720);
 // only change credit profiles when we intentionally reprice the product.
 // Credit-package margin still lives on the selling side.
 export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
+  "image-nano21": {
+    id: "image-nano21",
+    // Fixed product quotes, with a buffer above fal's medium-thinking examples
+    // ($0.040 / $0.059 / $0.134). References add input tokens on the edit API.
+    // ponytail: fixed quotes with medium thinking and a 4000-character prompt cap;
+    // recalibrate these anchors from real bills if supplier usage drifts.
+    baseCredits: creditsFromUsdCost(0.06),
+    roundingUnit: 2,
+    referenceImageCredits: 2,
+    sizeCreditsMatrix: {
+      "1K": creditsFromUsdCost(0.06),
+      "2K": creditsFromUsdCost(0.08),
+      "4K": creditsFromUsdCost(0.16),
+    },
+  },
   "image-bria-delayer": {
     id: "image-bria-delayer",
     baseCredits: creditsFromUsdCost(0.3),
@@ -138,6 +169,28 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     id: "image-flat",
     baseCredits: creditsFromUsdCost(0.035),
     roundingUnit: 2,
+  },
+  "image-flux3": {
+    id: "image-flux3",
+    // ponytail: only the regular 1K price is confirmed; verify 2K/4K pricing before enabling them.
+    baseCredits: creditsFromUsdCost(0.048),
+    roundingUnit: 2,
+  },
+  "image-ideogram": {
+    id: "image-ideogram",
+    baseCredits: creditsFromUsdCost(0.06),
+    roundingUnit: 2,
+    qualityAspectMatrix: {
+      low: Object.fromEntries(
+        IDEOGRAM_ASPECT_RATIOS.map((ratio) => [ratio, creditsFromUsdCost(0.03)]),
+      ),
+      medium: Object.fromEntries(
+        IDEOGRAM_ASPECT_RATIOS.map((ratio) => [ratio, creditsFromUsdCost(0.06)]),
+      ),
+      high: Object.fromEntries(
+        IDEOGRAM_ASPECT_RATIOS.map((ratio) => [ratio, creditsFromUsdCost(0.22)]),
+      ),
+    },
   },
   // Seedream 5 Lite via APIMart: live 2K generation costs $0.028 per output.
   "image-seedream-lite": {

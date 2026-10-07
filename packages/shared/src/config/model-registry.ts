@@ -41,6 +41,7 @@ export interface ImageModelConfig {
   supportsHd?: boolean;
   supportsRaw?: boolean;
   supportsReferenceStrength?: boolean;
+  preservesReferenceDimensions?: boolean;
 }
 
 export interface VideoModelConfig {
@@ -138,6 +139,33 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
       "21:9",
     ],
   },
+  "nano-banana-2.1": {
+    id: "nano-banana-2.1",
+    name: "Nano Banana 2.1",
+    // APIMart still lists 2.1 as coming soon; use the available fal API.
+    provider: "fal",
+    maxImages: 1,
+    supportsN: false,
+    maxReferenceImages: 14,
+    supportedSizes: ["1K", "2K", "4K"],
+    supportedAspectRatios: [
+      "auto",
+      "1:1",
+      "3:2",
+      "2:3",
+      "3:4",
+      "4:3",
+      "4:5",
+      "5:4",
+      "9:16",
+      "16:9",
+      "21:9",
+      "1:4",
+      "4:1",
+      "1:8",
+      "8:1",
+    ],
+  },
   "seedream-4.5": {
     id: "seedream-4.5",
     name: "SeedDream 4.5",
@@ -176,6 +204,51 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     supportsN: false,
     supportedSizes: ["1K", "2K"],
     supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "9:16", "16:9"],
+  },
+  "flux-3-image": {
+    id: "flux-3-image",
+    name: "FLUX.3 Image",
+    provider: "fal",
+    maxImages: 1,
+    supportsN: false,
+    maxReferenceImages: 10,
+    supportedSizes: ["1K"],
+    supportedAspectRatios: [
+      "auto",
+      "1:1",
+      "3:2",
+      "2:3",
+      "3:4",
+      "4:3",
+      "4:5",
+      "5:4",
+      "9:16",
+      "16:9",
+      "21:9",
+    ],
+  },
+  "ideogram-4.5": {
+    id: "ideogram-4.5",
+    name: "Ideogram 4.5",
+    provider: "fal",
+    maxImages: 4,
+    supportsN: true,
+    maxReferenceImages: 5,
+    preservesReferenceDimensions: true,
+    supportsQuality: true,
+    supportedSizes: ["1K", "2K"],
+    supportedAspectRatios: [
+      "auto",
+      "1:1",
+      "3:2",
+      "2:3",
+      "3:4",
+      "4:3",
+      "4:5",
+      "5:4",
+      "9:16",
+      "16:9",
+    ],
   },
   "gpt-image-1.5": {
     id: "gpt-image-1.5",

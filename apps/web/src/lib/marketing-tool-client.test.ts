@@ -7,6 +7,15 @@ import {
   isMarketingToolImageContentType,
 } from "./marketing-tool-client";
 
+test("previews Nano Banana 2.1 reference-inclusive credits", () => {
+  assert.equal(estimateMarketingToolImageCredits("nano-banana-2.1", "1:1", "1K"), 8);
+  assert.equal(estimateMarketingToolImageCredits("nano-banana-2.1", "1:1", "2K", "medium", 2), 16);
+  assert.equal(
+    estimateMarketingToolImageCredits("nano-banana-2.1", "auto", "4K", "medium", 14),
+    50,
+  );
+});
+
 test("builds model-specific layerize requests", () => {
   assert.deepEqual(buildMarketingLayerizeRequest("image.png"), {
     imageUrl: "image.png",

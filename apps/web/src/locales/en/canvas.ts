@@ -465,6 +465,9 @@ export const canvas = {
     },
   },
   settings: {
+    referenceDimensionsSummary: "Source proportions",
+    referenceDimensionsPreserved:
+      "Edits follow the source image proportions; large images may be reduced.",
     resolution: "Resolution",
     aspectRatio: "Aspect ratio",
     imageCount: "Images",

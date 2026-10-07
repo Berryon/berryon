@@ -107,7 +107,6 @@ export function useGenerationHandlers({
         ? normalizeAspectRatio(`${currentWidth}:${currentHeight}`)
         : currentAspectRatio;
 
-    setPrompt("");
     let submitted = false;
 
     try {
@@ -121,6 +120,12 @@ export function useGenerationHandlers({
         remixDraft,
       });
       const referenceImages = requestContext.referenceImages;
+      const referenceLimit = currentModel.maxReferenceImages;
+      if (referenceLimit !== undefined && referenceImages.length > referenceLimit) {
+        toast.error(t("actionBar.videoEdit.referenceLimit", { count: referenceLimit }));
+        return false;
+      }
+      setPrompt("");
 
       const { width: placeholderWidth, height: placeholderHeight } =
         getPlaceholderDimensions(geomAspectRatio);

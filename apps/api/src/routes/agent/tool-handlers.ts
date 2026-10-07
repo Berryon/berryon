@@ -3,6 +3,7 @@ import {
   aiModelSchema,
   ERROR_CODES,
   type GenerationTaskMetadata,
+  getImageModelConfig,
   getVideoModelConfig,
 } from "@repo/shared";
 import { compileGenerationContext } from "../../lib/generation-context-compiler";
@@ -163,13 +164,35 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
     const model = effect
       ? aiModelSchema.parse(effect.recipe.model)
       : resolveAgentImageModel(tool.input.modelId, ctx.generationOverrides);
+    const modelConfig = getImageModelConfig(model);
+    if (
+      modelConfig.preservesReferenceDimensions &&
+      preserveReference &&
+      Array.isArray(tool.input.referenceIds) &&
+      tool.input.referenceIds[0] !== preserveReference.id
+    ) {
+      throw new GenerationTaskSubmissionError(
+        "Place preserveReferenceId first in referenceIds: it is the edit source; the others are supporting references.",
+        400,
+        "MODEL_REFERENCE_ORDER_INVALID",
+      );
+    }
+    // Preserve Seedream references for shared validation after the idempotent replay lookup.
+    const referenceLimit = model === "seedream-5-pro" ? 14 : (modelConfig.maxReferenceImages ?? 14);
+    if (selectedReferences.images.length > referenceLimit) {
+      throw new GenerationTaskSubmissionError(
+        `Model ${modelConfig.name} supports at most ${referenceLimit} reference images`,
+        400,
+        "MODEL_REFERENCE_LIMIT_EXCEEDED",
+      );
+    }
     const compiled = compileGenerationContext({
       model,
       prompt,
       referenceImages: selectedReferences.images,
       brandContext: effect ? undefined : ctx.brandContext,
       moodboardContext: effect ? undefined : ctx.moodboardContext,
-      referenceLimit: 14,
+      referenceLimit,
     });
     const effectAspectRatio = effect?.recipe.aspectRatio;
     const hasExplicitDimensions = tool.input.width !== undefined || tool.input.height !== undefined;

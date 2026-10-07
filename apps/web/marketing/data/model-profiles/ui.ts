@@ -4,6 +4,9 @@ export const modelProfileUi = {
     silent: "Silent clip",
     audio: "Includes audio",
     examples: "See what it makes.",
+    before: "Source image",
+    after: "Edited result",
+    editInCanvas: "Upload your source and edit in Canvas",
     examplesBody:
       "Original Berryon studies made with the named model. These are individual outputs, not a benchmark or a guarantee of repeatable results.",
     capabilities: "What to explore",
@@ -35,6 +38,9 @@ export const modelProfileUi = {
     silent: "无声示例",
     audio: "含音轨",
     examples: "先看它能做什么。",
+    before: "原图",
+    after: "编辑结果",
+    editInCanvas: "在画布上传原图后编辑",
     examplesBody:
       "以下是 Berryon 使用标注模型制作的原创示例。它们是单次生成结果，不是基准测试，也不保证每次得到相同效果。",
     capabilities: "值得尝试的能力",
@@ -66,6 +72,9 @@ export const modelProfileUi = {
     silent: "音声なし",
     audio: "音声あり",
     examples: "何が作れるか、実例で。",
+    before: "元画像",
+    after: "編集結果",
+    editInCanvas: "キャンバスに元画像をアップロードして編集",
     examplesBody:
       "記載のモデルで制作した Berryon オリジナルの作例です。単一の生成結果であり、ベンチマークや再現性を保証するものではありません。",
     capabilities: "試したい表現",
@@ -97,6 +106,9 @@ export const modelProfileUi = {
     silent: "무음 예시",
     audio: "오디오 포함",
     examples: "무엇을 만드는지 먼저 보세요.",
+    before: "원본 이미지",
+    after: "편집 결과",
+    editInCanvas: "캔버스에 원본을 업로드하고 편집",
     examplesBody:
       "표시된 모델로 제작한 Berryon의 오리지널 예시입니다. 개별 생성 결과이며 벤치마크나 동일한 결과를 보장하지 않습니다.",
     capabilities: "시도할 만한 기능",

@@ -111,6 +111,10 @@ export function useFloatingActionBarReferences({
 
   const handlePickFromCanvas = useCallback(
     (slotIndex?: number) => {
+      if (orderedRefImages.length >= referenceLimit) {
+        toast.info(t("actionBar.videoEdit.referenceLimit", { count: referenceLimit }));
+        return;
+      }
       enterPickRefImageModeForGeneration((pickedShapeId: string, src: string) => {
         const id = `canvas-${pickedShapeId}`;
         setManualRefImages((prev) => {
@@ -120,7 +124,13 @@ export function useFloatingActionBarReferences({
         placeRefInOrder(id, slotIndex);
       });
     },
-    [enterPickRefImageModeForGeneration, placeRefInOrder],
+    [
+      enterPickRefImageModeForGeneration,
+      orderedRefImages.length,
+      placeRefInOrder,
+      referenceLimit,
+      t,
+    ],
   );
 
   const handleSwapStartEndFrames = useCallback(() => {

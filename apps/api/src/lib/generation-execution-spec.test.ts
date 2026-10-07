@@ -5,6 +5,42 @@ import {
 } from "./generation-execution-spec";
 
 describe("compileGenerationExecutionSpec", () => {
+  it("compiles Nano Banana 2.1 generation and edit to the reviewed fal endpoints", () => {
+    const references = ["https://img.berryon.art/reference.webp"];
+    for (const referenceImages of [undefined, references]) {
+      const spec = compileGenerationExecutionSpec(
+        {
+          type: "image_generate",
+          request: {
+            prompt: "studio product photo",
+            model: "nano-banana-2.1",
+            aspectRatio: "auto",
+            imageSize: "4K",
+            numberOfImages: 1,
+            referenceImages,
+            quality: "high",
+          },
+        },
+        "fal",
+      );
+      expect(spec).toMatchObject({
+        adapterKind: "fal-image",
+        endpoint: referenceImages ? "google/nano-banana-2.1/edit" : "google/nano-banana-2.1",
+        input: {
+          prompt: "studio product photo",
+          resolution: "4K",
+          aspect_ratio: "auto",
+          num_images: 1,
+          thinking_level: "medium",
+          enable_web_search: false,
+          limit_generations: true,
+          ...(referenceImages ? { image_urls: referenceImages } : {}),
+        },
+      });
+      expect(spec?.input).not.toHaveProperty("quality");
+    }
+  });
+
   it("compiles the reviewed Workflow provider submissions", () => {
     expect(
       compileGenerationExecutionSpec(

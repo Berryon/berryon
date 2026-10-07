@@ -222,7 +222,7 @@ export function getFixedOperationEndpoint(toolSlug: FixedImageOperationSlug) {
 
 export function estimateMarketingToolCredits(
   selectedPrompt: MarketingPrompt | undefined,
-  options: { aspectRatio?: string; modelId?: string } = {},
+  options: { aspectRatio?: string; modelId?: string; referenceImageCount?: number } = {},
 ) {
   const request = buildMarketingToolGenerateRequest({
     aspectRatio: options.aspectRatio,
@@ -239,6 +239,7 @@ export function estimateMarketingToolCredits(
       modelId: request.model as AIModel,
       imageSize: request.imageSize,
       numberOfImages: request.numberOfImages,
+      referenceImageCount: options.referenceImageCount ?? 0,
       quality: request.quality,
       aspectRatio,
       ...getMarketingToolDimensions(request.model, aspectRatio),

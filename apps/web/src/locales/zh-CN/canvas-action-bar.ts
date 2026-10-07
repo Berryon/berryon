@@ -14,6 +14,7 @@ export const actionBar = {
   maxConcurrentTasks: "最多同时生成 {{count}} 个任务",
   generateVideo: "生成视频",
   generateImage: "生成图片",
+  referenceQuoteUnavailable: "暂时无法读取参考图费用，请刷新或重新选择风格板。",
   imageCardName: "图片卡片",
   videoCardName: "视频卡片",
   generateFailed: "生成失败，请重试",

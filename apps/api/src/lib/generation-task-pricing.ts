@@ -111,6 +111,7 @@ export async function getCreditsToReserve(input: SubmitGenerationRequest): Promi
       modelId: input.request.model,
       imageSize: input.request.imageSize,
       numberOfImages: outputCount,
+      referenceImageCount: input.request.referenceImages?.length ?? 0,
       quality: input.request.quality,
       aspectRatio: input.request.aspectRatio,
       width: input.request.width,

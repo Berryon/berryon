@@ -293,3 +293,17 @@ test("clampVideoInputModeForModel falls back when switching away from start/end 
     "first-frame",
   );
 });
+
+test("Nano Banana 2.1 clamps unsupported draft output count and size without changing defaults", () => {
+  const clamped = clampImageParamsForModel(getImageModelConfig("nano-banana-2.1"), {
+    aspectRatio: "3:4",
+    imageSize: "0.5K",
+    numberOfImages: 4,
+    quality: "high",
+  });
+  assert.equal(clamped.aspectRatio, "3:4");
+  assert.equal(clamped.imageSize, "1K");
+  assert.equal(clamped.numberOfImages, 1);
+  assert.equal(clamped.quality, undefined);
+  assert.equal(createDefaultGenerationParams().currentModel.id, DEFAULT_MODEL.id);
+});

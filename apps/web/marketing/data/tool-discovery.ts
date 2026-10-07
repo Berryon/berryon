@@ -6,6 +6,7 @@ import { beforeAfterRoute } from "./locales/before-after";
 import { homeToolsCopy } from "./locales/home-tools";
 import { socialImageCopy } from "./locales/social-image-packs";
 import { utilityDiscoveryCopy } from "./locales/tool-discovery-utilities";
+import { nanoBanana21Profile } from "./model-profiles/nano-banana-21";
 import { SOCIAL_IMAGE_ROUTE } from "./social-image-presets";
 import { styleCollection } from "./style-collection";
 import { getToolCategory, type ToolCategory } from "./tool-categories";
@@ -65,6 +66,14 @@ const layerLabels: Record<MarketingLocale, string> = {
 
 export function getDiscoveryTools(locale: MarketingLocale): DiscoveryTool[] {
   const tools: DiscoveryTool[] = [
+    {
+      href: `/${nanoBanana21Profile.slug}`,
+      label: nanoBanana21Profile.name,
+      body: nanoBanana21Profile.copy[locale].summary,
+      category: "design",
+      kind: "ai",
+      afterSrc: "/nano-banana-2-1/typography.webp",
+    },
     ...styleCollection.map(
       (style): DiscoveryTool => ({
         href: style.route,

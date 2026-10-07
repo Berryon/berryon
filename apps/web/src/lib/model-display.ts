@@ -18,6 +18,9 @@ export const IMAGE_MODEL_DISPLAY = {
   "gpt-image-2": {
     descriptionKey: "modelDescriptions.image.gpt_image_2",
   },
+  "nano-banana-2.1": {
+    descriptionKey: "modelDescriptions.image.nano_banana_2_1",
+  },
   "nano-banana-2": {
     descriptionKey: "modelDescriptions.image.nano_banana_2",
   },
@@ -35,6 +38,12 @@ export const IMAGE_MODEL_DISPLAY = {
   },
   "flux-2-pro": {
     descriptionKey: "modelDescriptions.image.flux_2_pro",
+  },
+  "flux-3-image": {
+    descriptionKey: "modelDescriptions.image.flux_3_image",
+  },
+  "ideogram-4.5": {
+    descriptionKey: "modelDescriptions.image.ideogram_4_5",
   },
   "gpt-image-1.5": {
     descriptionKey: "modelDescriptions.image.gpt_image_1_5",

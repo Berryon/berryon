@@ -76,6 +76,7 @@ interface FloatingActionBarSurfaceProps {
   isVideo: boolean;
   isInpainting: boolean;
   credits: number;
+  quoteUnavailable?: boolean;
   handleGenerate: () => void;
   handleInpaint: () => void;
   refImages: RefImage[];
@@ -139,6 +140,7 @@ export function FloatingActionBarSurface({
   isVideo,
   isInpainting,
   credits,
+  quoteUnavailable = false,
   handleGenerate,
   handleInpaint,
   refImages,
@@ -162,6 +164,7 @@ export function FloatingActionBarSurface({
   const controlButtonActiveClass = "bg-background/95 text-foreground";
   const showStartEndFrames = isVideo && videoInputMode === "start-end";
   const showReferenceImageRow = !showStartEndFrames && !(isRemixMode && refImages.length === 0);
+  const generateTitle = isVideo ? t("actionBar.generateVideo") : t("actionBar.generateImage");
 
   return (
     <div className={`relative overflow-visible rounded-[16px] border ${controlSurfaceClass}`}>
@@ -357,13 +360,13 @@ export function FloatingActionBarSurface({
             <button
               type="button"
               onClick={handleGenerate}
-              disabled={!prompt.trim() || dimsInvalid}
+              disabled={!prompt.trim() || dimsInvalid || quoteUnavailable}
               className="flex h-9 items-center overflow-hidden rounded-full bg-primary text-primary-foreground transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-muted-foreground/50 disabled:ring-1 disabled:ring-border/60 disabled:ring-inset"
-              title={isVideo ? t("actionBar.generateVideo") : t("actionBar.generateImage")}
+              title={quoteUnavailable ? t("actionBar.referenceQuoteUnavailable") : generateTitle}
             >
               <span className="flex items-center gap-1.5 px-4">
                 <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
-                <span className="text-xs font-medium">{credits}</span>
+                <span className="text-xs font-medium">{quoteUnavailable ? "—" : credits}</span>
                 <span className="text-xs font-semibold">{t("actionBar.generate")}</span>
                 <ArrowRightIcon className="h-3.5 w-3.5" />
               </span>

@@ -82,6 +82,11 @@ export function ChatPanelComposer({
     projectId ? (state.activeByProject[projectId] ?? null) : null,
   );
   const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
+  const directImageModel = useAgentStore((s) => s.directImageModel);
+  const referenceLimit =
+    chatComposerMode === "generate-image"
+      ? (directImageModel.maxReferenceImages ?? MAX_AGENT_REFERENCE_IMAGES)
+      : MAX_AGENT_REFERENCE_IMAGES;
   const [document, setDocument] = useState(EMPTY_DOCUMENT);
   const composerEditorRef = useRef<ChatComposerEditorHandle>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
@@ -115,7 +120,7 @@ export function ChatPanelComposer({
     .map((reference) => `${reference.id}:${reference.uploadedSrc || reference.src}`)
     .join("|");
   const mentionItems = useMemo(() => {
-    if (document.references.length >= MAX_AGENT_REFERENCE_IMAGES) return [];
+    if (document.references.length >= referenceLimit) return [];
     const attached = document.references
       .filter((reference) => reference.uploadState === "ready")
       .map((reference) => ({
@@ -130,11 +135,12 @@ export function ChatPanelComposer({
       addReferenceImages(canvasReferenceImages, attached, Number.POSITIVE_INFINITY),
       t,
     );
-  }, [canvasReferenceImages, document.references, t]);
+  }, [canvasReferenceImages, document.references, referenceLimit, t]);
   // Canvas selection is a preview, never an edit to the user's draft.
   const visiblePendingReferences = getPendingCanvasReferences(
     pendingReferences,
     document.references,
+    referenceLimit,
   );
   const commitCanvasReferences = useCallback(() => {
     captureCanvasSelectionRef.current = false;
@@ -164,17 +170,17 @@ export function ChatPanelComposer({
 
   const insertReferences = useCallback(
     (references: RefImage[], focus = true) => {
-      const slots = MAX_AGENT_REFERENCE_IMAGES - document.references.length;
+      const slots = referenceLimit - document.references.length;
       if (slots <= 0) {
-        toast.info(t("chat.referenceLimit", { count: MAX_AGENT_REFERENCE_IMAGES }));
+        toast.info(t("chat.referenceLimit", { count: referenceLimit }));
         return;
       }
       composerEditorRef.current?.insertReferences(references.slice(0, slots), focus);
       if (references.length > slots) {
-        toast.info(t("chat.referenceLimit", { count: MAX_AGENT_REFERENCE_IMAGES }));
+        toast.info(t("chat.referenceLimit", { count: referenceLimit }));
       }
     },
-    [document.references.length, t],
+    [document.references.length, referenceLimit, t],
   );
 
   const handleReferenceFiles = useCallback(
@@ -182,16 +188,16 @@ export function ChatPanelComposer({
       const imageFiles = files.filter((file) => file.type.startsWith("image/"));
       if (!projectId || imageFiles.length === 0) return;
 
-      const slots = MAX_AGENT_REFERENCE_IMAGES - document.references.length;
+      const slots = referenceLimit - document.references.length;
       if (slots <= 0) {
-        toast.info(t("chat.referenceLimit", { count: MAX_AGENT_REFERENCE_IMAGES }));
+        toast.info(t("chat.referenceLimit", { count: referenceLimit }));
         return;
       }
       const references = imageFiles.slice(0, slots).map(createUploadingReferenceImage);
       insertReferences(references);
 
       if (imageFiles.length > slots) {
-        toast.info(t("chat.referenceLimit", { count: MAX_AGENT_REFERENCE_IMAGES }));
+        toast.info(t("chat.referenceLimit", { count: referenceLimit }));
       }
 
       for (const reference of references) {
@@ -214,7 +220,7 @@ export function ChatPanelComposer({
           });
       }
     },
-    [document.references.length, insertReferences, projectId, t],
+    [document.references.length, insertReferences, projectId, referenceLimit, t],
   );
 
   const handleReferenceInputChange = useCallback(
@@ -227,7 +233,7 @@ export function ChatPanelComposer({
   );
 
   const canAcceptReferenceDrop =
-    !composerDisabled && !!projectId && document.references.length < MAX_AGENT_REFERENCE_IMAGES;
+    !composerDisabled && !!projectId && document.references.length < referenceLimit;
 
   const handleReferenceDragEnter = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
@@ -513,11 +519,9 @@ export function ChatPanelComposer({
         </div>
         <ComposerControlRow
           currentPrompt={document.text}
-          hasReferenceImages={document.references.length > 0}
+          hasReferenceImages={document.references.length > 0 || visiblePendingReferences.length > 0}
           referenceDisabled={
-            composerDisabled ||
-            !projectId ||
-            document.references.length >= MAX_AGENT_REFERENCE_IMAGES
+            composerDisabled || !projectId || document.references.length >= referenceLimit
           }
           canUseSelectedCanvasImages={canUseSelectedCanvasImages}
           onInsertMentionTrigger={() => composerEditorRef.current?.insertMentionTrigger()}

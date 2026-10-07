@@ -81,6 +81,7 @@ export function SketchBoardPanel({
   const dimensions = getSketchDimensions(board.props.w, board.props.h);
   const credits = quoteImageCredits({
     modelId: model,
+    referenceImageCount: 1,
     quality: "medium",
     ...dimensions,
   }).finalCredits;
