@@ -403,8 +403,16 @@ export function checkCommands(mode, scope, files = [], options = {}) {
         ]);
       } else if (
         webFiles.length &&
-        webFiles.every((file) => /\.test\.tsx?$/.test(file) && existsSync(file))
+        webFiles.every(
+          (file) =>
+            file === "apps/web/Caddyfile" || (/\.test\.tsx?$/.test(file) && existsSync(file)),
+        )
       ) {
+        const tests = relativePackageFiles(files, path).filter((file) =>
+          /\.test\.tsx?$/.test(file),
+        );
+        if (webFiles.includes("apps/web/Caddyfile"))
+          tests.push("src/lib/hosting-redirects.test.ts");
         commands.push([
           "--filter",
           "@repo/web",
@@ -414,7 +422,7 @@ export function checkCommands(mode, scope, files = [], options = {}) {
           "tsx",
           "--test",
           "--test-force-exit",
-          ...relativePackageFiles(files, path),
+          ...new Set(tests),
         ]);
       } else commands.push(["--filter", "@repo/web", "test:run"]);
       continue;

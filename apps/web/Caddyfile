@@ -25,7 +25,7 @@
     }
 
     # Never use the marketing index.html as the product shell.
-    @app path /app /login /register /oauth-callback /projects /projects/* /canvas/* /brand-setup/* /brand-kits /brand-kits/* /assets /moodboards /moodboards/* /admin /admin/* /explore/* /u/* /showcase/getting-started
+    @app path /app /login /register /oauth-callback /projects /projects/* /canvas/* /brand-setup/* /brand-kits /brand-kits/* /assets /moodboards /moodboards/* /admin /admin/* /explore/* /u/* /review/project/* /review/invite/* /showcase/getting-started
     handle @app {
       rewrite * /__spa-fallback.html
       file_server

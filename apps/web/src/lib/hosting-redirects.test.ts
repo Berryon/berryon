@@ -25,6 +25,32 @@ function readStaticRedirects() {
     });
 }
 
+test("review deep links use the product shell while unknown paths stay outside the app", () => {
+  const source = readFileSync(new URL("../../Caddyfile", import.meta.url), "utf8");
+  const appMatcher = source.match(/^\s*@app path (.+)$/m);
+  assert.ok(appMatcher, "missing app path matcher");
+  const patterns = appMatcher[1].split(/\s+/);
+
+  for (const [url, expected] of [
+    ["/review/project/project-id", true],
+    ["/review/project/project-id?token=link-token", true],
+    ["/review/invite/invite-token", true],
+    ["/__missing_public_page__", false],
+    ["/review/unrelated/project-id", false],
+    ["/review/project", false],
+  ] as const) {
+    const { pathname } = new URL(url, "https://berryon.art");
+    const matches = patterns.some((pattern) =>
+      pattern.endsWith("*") ? pathname.startsWith(pattern.slice(0, -1)) : pathname === pattern,
+    );
+    assert.equal(matches, expected, url);
+  }
+
+  assert.match(source, /handle @app\s*\{\s*rewrite \* \/__spa-fallback\.html\s+file_server\s*\}/);
+  assert.match(source, /respond "Not Found" 404/);
+  assert.doesNotMatch(source, /rewrite \* \/index\.html/);
+});
+
 test("hosting generator keeps CDN media redirects out of Zeabur _redirects", () => {
   const source = readFileSync(
     new URL("../../scripts/generate-hosting.mjs", import.meta.url),
