@@ -2,6 +2,7 @@ import type { MarketingLocale } from "../lib/i18n";
 import { getAgeFilterExamples } from "./age-filter-examples";
 import { getDesignStyleExamples } from "./design-style-tools";
 import { getPhotoArtExamples } from "./photo-art-tools";
+import { backgroundRemoverExampleSection } from "./tool-page-background-remover-examples";
 import { cyanotypeExampleSection } from "./tool-page-cyanotype-examples";
 import { etchingExampleSection } from "./tool-page-etching-examples";
 import { linocutExampleSection } from "./tool-page-linocut-examples";
@@ -18,16 +19,20 @@ type LocalizedText = {
 };
 
 type RawExample = {
-  afterAlt: string;
+  afterAlt: string | LocalizedText;
   afterSrc: string;
-  beforeAlt: string;
+  beforeAlt: string | LocalizedText;
   beforeSrc: string;
   note: LocalizedText;
+  placement?: "review";
   title: LocalizedText;
 };
 
 type RawExampleSection = {
   afterLabel: LocalizedText;
+  backdropCheckerboard?: LocalizedText;
+  backdropDark?: LocalizedText;
+  backdropLabel?: LocalizedText;
   beforeLabel: LocalizedText;
   body: LocalizedText;
   eyebrow: LocalizedText;
@@ -56,11 +61,15 @@ export type ToolPageExample = {
   beforeAlt: string;
   beforeSrc: string;
   note: string;
+  placement?: "review";
   title: string;
 };
 
 export type ToolPageExampleSection = {
   afterLabel: string;
+  backdropCheckerboard?: string;
+  backdropDark?: string;
+  backdropLabel?: string;
   beforeLabel: string;
   body: string;
   eyebrow: string;
@@ -81,57 +90,7 @@ export type ToolPageGallerySection = {
 };
 
 const sections: Record<string, RawExampleSection> = {
-  "ai-background-remover": {
-    eyebrow: {
-      en: "BACKGROUND REMOVER EXAMPLES",
-      "zh-CN": "背景移除示例",
-    },
-    title: {
-      en: "AI background remover examples for products, portraits, and objects.",
-      "zh-CN": "商品、人像和物体都应该能直接看 before / after。",
-    },
-    body: {
-      en: "Use the slider to compare the original upload with a clean cutout on a transparent-style checkerboard.",
-      "zh-CN": "拖动对比组件，查看原图和移除背景后的透明棋盘格效果。",
-    },
-    beforeLabel: { en: "ORIGINAL", "zh-CN": "原图" },
-    afterLabel: { en: "CUTOUT", "zh-CN": "抠图" },
-    examples: [
-      {
-        title: { en: "Product photo cutout", "zh-CN": "商品图抠图" },
-        note: {
-          en: "Separates the bottle from a flat studio background while keeping the label and product edge readable.",
-          "zh-CN": "把瓶身从棚拍背景中分离出来，同时保留标签和产品边缘的可读性。",
-        },
-        beforeSrc: "/background-remover/product-original.webp",
-        beforeAlt: "Original product photo before AI background removal",
-        afterSrc: "/background-remover/product-cutout.webp",
-        afterAlt: "Product cutout after AI background removal",
-      },
-      {
-        title: { en: "Portrait background removal", "zh-CN": "人像背景移除" },
-        note: {
-          en: "Keeps the people usable for profile images, posters, and campaign layouts without a busy backdrop.",
-          "zh-CN": "把人物从背景中分离，方便继续用于头像、海报和营销版式。",
-        },
-        beforeSrc: "/background-remover/portrait-original.webp",
-        beforeAlt: "Original portrait before AI background removal",
-        afterSrc: "/background-remover/portrait-cutout.webp",
-        afterAlt: "Portrait cutout after AI background removal",
-      },
-      {
-        title: { en: "Beauty device cutout", "zh-CN": "美容电器抠图" },
-        note: {
-          en: "Turns a finished lifestyle scene into a reusable product asset for listings, ads, and new layouts.",
-          "zh-CN": "把完成的生活方式商品图变成可复用产品素材，继续用于商品页、广告和新构图。",
-        },
-        beforeSrc: "/home-capabilities/background-removal-before.webp",
-        beforeAlt: "Coral hair dryer in a bathroom product scene before background removal",
-        afterSrc: "/home-capabilities/background-removal-after.webp",
-        afterAlt: "Transparent coral hair dryer cutout after background removal",
-      },
-    ],
-  },
+  "ai-background-remover": backgroundRemoverExampleSection,
   "ai-watermark-remover": {
     eyebrow: {
       en: "ON STILLS YOU CAN EDIT",
@@ -736,11 +695,18 @@ export function getToolPageExampleSection(
 
   return {
     afterLabel: localize(section.afterLabel, locale),
+    backdropCheckerboard: section.backdropCheckerboard
+      ? localize(section.backdropCheckerboard, locale)
+      : undefined,
+    backdropDark: section.backdropDark ? localize(section.backdropDark, locale) : undefined,
+    backdropLabel: section.backdropLabel ? localize(section.backdropLabel, locale) : undefined,
     beforeLabel: localize(section.beforeLabel, locale),
     body: localize(section.body, locale),
     eyebrow: localize(section.eyebrow, locale),
     examples: section.examples.map((example) => ({
       ...example,
+      afterAlt: localizeAlt(example.afterAlt, locale),
+      beforeAlt: localizeAlt(example.beforeAlt, locale),
       note: localize(example.note, locale),
       title: localize(example.title, locale),
     })),
@@ -767,4 +733,8 @@ export function getToolPageGallerySection(slug: string, locale: MarketingLocale)
 
 function localize(text: LocalizedText, locale: MarketingLocale) {
   return text[locale] ?? text.en;
+}
+
+function localizeAlt(text: string | LocalizedText, locale: MarketingLocale) {
+  return typeof text === "string" ? text : localize(text, locale);
 }

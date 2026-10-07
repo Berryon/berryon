@@ -1,6 +1,13 @@
+import { useState } from "react";
+import { CutoutBackdropToggle } from "@/components/public/cutout-backdrop-toggle";
+import {
+  type CutoutBackdrop,
+  ImageComparisonSlider,
+} from "@/components/public/image-comparison-slider";
 import type { MarketingToolPage } from "../../../marketing/data";
 import { getToolPageStandardSections } from "../../../marketing/data";
 import { toolPageSectionsCopy } from "../../../marketing/data/locales/tool-page-sections";
+import { getToolPageExampleSection } from "../../../marketing/data/tool-page-examples";
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
 
 export function ToolStandardSections({
@@ -14,6 +21,22 @@ export function ToolStandardSections({
 }) {
   const sections = getToolPageStandardSections(page.slug, locale);
   const copy = toolPageSectionsCopy[locale];
+  const exampleSection = getToolPageExampleSection(page.slug, locale);
+  const reviewExample = exampleSection?.examples.find((example) => example.placement === "review");
+  const [edgeBackdrop, setEdgeBackdrop] = useState<CutoutBackdrop>("checkerboard");
+  const limitItems = (
+    <div className="grid border-border/75 border-t md:grid-cols-3">
+      {sections.limits.map((item) => (
+        <article
+          className="border-border/75 border-b py-5 md:px-5 md:not-last:border-r"
+          key={item.title}
+        >
+          <h3 className="font-medium text-sm leading-6">{item.title}</h3>
+          <p className="mt-3 text-muted-foreground text-sm leading-6">{item.body}</p>
+        </article>
+      ))}
+    </div>
+  );
 
   if (folded) {
     return (
@@ -109,17 +132,43 @@ export function ToolStandardSections({
                 {copy.limitsTitle}
               </h2>
             </div>
-            <div className="grid border-border/75 border-t md:grid-cols-3">
-              {sections.limits.map((item) => (
-                <article
-                  className="border-border/75 border-b py-5 md:px-5 md:not-last:border-r"
-                  key={item.title}
-                >
-                  <h3 className="font-medium text-sm leading-6">{item.title}</h3>
-                  <p className="mt-3 text-muted-foreground text-sm leading-6">{item.body}</p>
+            {reviewExample && exampleSection ? (
+              <div>
+                <article className="mb-6 max-w-2xl" data-testid="background-remover-edge-case">
+                  {exampleSection.backdropCheckerboard &&
+                  exampleSection.backdropDark &&
+                  exampleSection.backdropLabel ? (
+                    <div className="mb-3 flex justify-end">
+                      <CutoutBackdropToggle
+                        checkerLabel={exampleSection.backdropCheckerboard}
+                        darkLabel={exampleSection.backdropDark}
+                        label={exampleSection.backdropLabel}
+                        onChange={setEdgeBackdrop}
+                        value={edgeBackdrop}
+                      />
+                    </div>
+                  ) : null}
+                  <ImageComparisonSlider
+                    after={{ alt: reviewExample.afterAlt, src: reviewExample.afterSrc }}
+                    afterBackdrop={edgeBackdrop}
+                    afterLabel={exampleSection.afterLabel}
+                    ariaLabel={`Compare before and after: ${reviewExample.title}`}
+                    aspectRatio="4 / 3"
+                    before={{ alt: reviewExample.beforeAlt, src: reviewExample.beforeSrc }}
+                    beforeLabel={exampleSection.beforeLabel}
+                    className="border border-border"
+                    testId="background-remover-edge-slider"
+                  />
+                  <h3 className="mt-3 font-semibold">{reviewExample.title}</h3>
+                  <p className="mt-1 text-muted-foreground text-sm leading-6">
+                    {reviewExample.note}
+                  </p>
                 </article>
-              ))}
-            </div>
+                {limitItems}
+              </div>
+            ) : (
+              limitItems
+            )}
           </div>
         </section>
       ) : null}

@@ -34,39 +34,46 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "ai-background-remover": {
-    title: "AI 背景移除工具",
+    title: "AI 抠图：头发、毛发、玻璃的透明 PNG",
     description:
-      "上传一张不超过 20 MB 的 JPG、PNG 或 WebP，用 AI 移除背景，检查复杂边缘，再继续在 Berryon 编辑结果。",
-    primaryKeyword: "AI 背景移除工具",
+      "上传一张不超过 20 MB 的 JPG、PNG 或 WebP。放大检查头发、毛发和玻璃，再在 Berryon 画布里接着修。运行需要登录和积分。",
+    primaryKeyword: "AI 抠图",
     faqs: [
       {
-        question: "AI 背景移除工具支持哪些文件？",
-        answer: "支持一张不超过 20 MB 的 JPG、PNG 或 WebP。请只使用自己拥有或获准编辑的图片。",
+        question: "AI 抠图支持哪些文件？",
+        answer: "一张不超过 20 MB 的 JPG、PNG 或 WebP。请使用自己拥有或获准编辑的图片。",
       },
       {
-        question: "移除背景需要登录或消耗点数吗？",
+        question: "抠图需要登录或积分吗？",
+        answer: "需要。选择文件只在本地预览，真正运行需要登录并消耗 Berryon 积分。",
+      },
+      {
+        question: "结果是透明背景吗？",
+        answer: "是。你会得到透明抠图。发布前在棋盘格和深色底上都看一眼。",
+      },
+      {
+        question: "头发和毛发能保住吗？",
         answer:
-          "需要。选择文件时只生成本地预览，真正运行 AI 去背景任务需要登录并消耗 Berryon 点数。",
+          "细发和毛发是要检查的边缘。本页的萨摩耶和卷发是这个模型的真实抠图。放大看光晕，掉了的发丝在画布里补。",
       },
       {
-        question: "结果会带透明背景吗？",
+        question: "玻璃和透明物体能抠干净吗？",
         answer:
-          "任务会返回分离出的主体，用于透明背景工作流。发布前请把结果分别叠在明暗背景上检查。",
+          "透明玻璃、冰块和玻璃吸管比实心物体难。把那杯拿铁放到深色底上看。杯口可能变细，需要的话在画布里修。",
       },
       {
-        question: "哪些边缘最难处理干净？",
-        answer: "发丝、绒毛、玻璃、烟雾、细背带、辐条、柔和阴影和低反差边界都需要放大复核。",
+        question: "哪些边缘最难？",
+        answer: "头发、毛发、玻璃、细叶、细辐条和低对比边缘。导出前放大看这些地方。",
       },
       {
-        question: "去背景后下一步应该做什么？",
-        answer:
-          "可以把同一个结果继续带进 Berryon。交付尺寸使用本地图片尺寸调整工具，只有确实缺少细节时才考虑 AI 放大。",
+        question: "抠完之后做什么？",
+        answer: "把同一张抠图带进 Berryon 画布。掉了的边补上，再导出。",
       },
     ],
     seo: {
-      title: "AI 背景移除工具 – 在线移除图片背景 | Berryon",
+      title: "AI 抠图 / 背景移除 – 头发、毛发、玻璃的透明 PNG | Berryon",
       description:
-        "上传 JPG、PNG 或 WebP，用 AI 移除图片背景，检查复杂边缘，再继续在 Berryon 编辑抠图。运行需要登录和点数。",
+        "把头发、毛发和玻璃抠成透明 PNG，放大检查边缘，再在 Berryon 画布里继续修。运行需要登录和积分。",
     },
   },
   "ai-image-upscaler": {

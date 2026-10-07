@@ -70,44 +70,44 @@ const enSections: Record<string, ToolPageStandardSections> = {
   "ai-background-remover": {
     useCases: [
       {
-        title: "Transparent product cutouts",
-        body: "Remove busy backgrounds from product shots before placing the subject into a new scene or listing.",
+        title: "Fur and hair",
+        body: "Pets and portraits, where the edge is the point.",
       },
       {
-        title: "Portrait and subject isolation",
-        body: "Separate a foreground subject when the next edit needs a clean PNG-style asset.",
+        title: "Glass and leaves",
+        body: "Drinks, ice, and fine plants.",
       },
       {
-        title: "Quick asset cleanup",
-        body: "Run a single removal task without creating a project or opening the full canvas first.",
+        title: "Continue in canvas",
+        body: "Keep the PNG and repaint any edge that drops.",
       },
     ],
     steps: [
       {
-        title: "Upload the source image",
-        body: "Use a JPG, PNG, or WebP where the subject is visible and not heavily cropped.",
+        title: "Upload one file",
+        body: "JPG, PNG, or WebP, up to 20 MB.",
       },
       {
-        title: "Generate the cutout",
-        body: "Sign in and run the AI background removal task directly from this page.",
+        title: "Run the cutout",
+        body: "Sign in and spend credits.",
       },
       {
-        title: "Check the edges",
-        body: "Inspect hair, glass, translucent objects, and shadows before using the result downstream.",
+        title: "Check, then continue",
+        body: "Zoom hair, fur, glass, and thin parts, then edit in the Berryon canvas.",
       },
     ],
     limits: [
       {
-        title: "Hard edges need review",
-        body: "Transparent, reflective, or low-contrast subjects can need manual cleanup after removal.",
+        title: "Fur halo",
+        body: "Bright fur can leave a soft rim. Zoom in.",
       },
       {
-        title: "No batch mode here",
-        body: "This page handles one source image at a time; large batch cleanup belongs in a dedicated tool.",
+        title: "Flyaway hair",
+        body: "Loose strands should stay. Repaint any that drop.",
       },
       {
-        title: "Source quality matters",
-        body: "Blurred or compressed uploads usually produce weaker subject boundaries.",
+        title: "Thin parts",
+        body: "Spokes, cables, and glass rims can thin out.",
       },
     ],
   },

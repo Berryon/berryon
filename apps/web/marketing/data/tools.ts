@@ -34,9 +34,9 @@ const rawToolPages = [
   {
     slug: "ai-background-remover",
     route: "/ai-background-remover",
-    title: "AI Background Remover",
+    title: "AI Background Remover: transparent PNG for hair, fur, and glass",
     description:
-      "Upload one JPG, PNG, or WebP image up to 20 MB, remove its background with AI, inspect difficult edges, then continue with the result in Berryon.",
+      "Upload one JPG, PNG, or WebP up to 20 MB. Check hair, fur, and glass, then continue the cutout in the Berryon canvas. Sign-in and credits required.",
     heroMode: "operation-upload",
     primaryKeyword: "AI background remover",
     relatedTools: ["ai-watermark-remover", "ai-image-upscaler", "ai-age-filter"],
@@ -50,28 +50,38 @@ const rawToolPages = [
       {
         question: "Does background removal require an account or credits?",
         answer:
-          "Yes. You can preview the selected file locally, but running the AI background-removal task requires sign-in and Berryon credits.",
+          "Yes. You can preview the selected file locally, but running the task requires sign-in and Berryon credits.",
       },
       {
         question: "Will the result have a transparent background?",
         answer:
-          "The operation returns the isolated subject for a transparent-background workflow. Inspect the downloaded result over both light and dark backgrounds before publishing.",
+          "Yes. You get a transparent cutout. Check it on the checkerboard and on a dark backdrop before you publish.",
+      },
+      {
+        question: "Does it keep hair and fur?",
+        answer:
+          "Fine hair and fur are the edges to inspect. The Samoyed and curly-hair examples on this page are real cutouts from this model. Zoom the halo, then repaint in the canvas if a strand drops.",
+      },
+      {
+        question: "Can it cut out glass and transparent objects?",
+        answer:
+          "Clear glass, ice, and a glass straw are harder than solid objects. Compare the latte on a dark backdrop. A rim may thin out; fix it in the canvas if needed.",
       },
       {
         question: "Which edges are hardest to remove cleanly?",
         answer:
-          "Hair, fur, glass, smoke, thin straps, spokes, soft shadows, and low-contrast boundaries can need closer review or manual cleanup.",
+          "Hair, fur, glass, fine leaves, thin spokes, and low-contrast edges. Zoom those before you export.",
       },
       {
         question: "What should I do after removing the background?",
         answer:
-          "Continue with the same result in Berryon. Use the local image resizer for delivery dimensions, or AI upscaling only when the selected result needs inferred detail.",
+          "Continue with the same cutout in the Berryon canvas. Repaint any edge that dropped, then export.",
       },
     ],
     seo: {
-      title: "AI Background Remover – Remove Image Background Online | Berryon",
+      title: "AI Background Remover – Transparent PNG Cutouts for Hair, Fur & Glass | Berryon",
       description:
-        "Upload JPG, PNG, or WebP, remove the background with AI, inspect difficult edges, then continue editing the cutout in Berryon. Sign-in and credits apply.",
+        "Make a transparent PNG and keep hair, fur, and glass edges. Continue the cutout in the Berryon canvas. Sign-in and credits required.",
       canonicalPath: "/ai-background-remover",
     },
   },

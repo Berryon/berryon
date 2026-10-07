@@ -1,5 +1,10 @@
+import { useState } from "react";
 import { CdnImage } from "@/components/common/cdn-image";
-import { ImageComparisonSlider } from "@/components/public/image-comparison-slider";
+import { CutoutBackdropToggle } from "@/components/public/cutout-backdrop-toggle";
+import {
+  type CutoutBackdrop,
+  ImageComparisonSlider,
+} from "@/components/public/image-comparison-slider";
 import type { MarketingToolPage } from "../../../marketing/data";
 import {
   getToolPageExampleSection,
@@ -19,12 +24,15 @@ export function ToolExampleSections({
   const section = part === "gallery" ? null : getToolPageExampleSection(page.slug, locale);
   const gallery = part === "comparisons" ? null : getToolPageGallerySection(page.slug, locale);
   const isBackgroundRemover = page.slug === "ai-background-remover";
+  const [cutoutBackdrop, setCutoutBackdrop] = useState<CutoutBackdrop>("checkerboard");
   const isFigureLedGallery = page.slug === "ai-character-sheet-generator";
   const isStackedComparison = page.slug === "cut-paper-collage-maker";
-  const hasMultipleComparisonRows = (section?.examples.length ?? 0) > 3;
+  const visibleExamples =
+    section?.examples.filter((example) => example.placement !== "review") ?? [];
+  const hasMultipleComparisonRows = visibleExamples.length > 3;
   const comparisonColumns =
-    section?.examples.length === 4 ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3";
-  const singleRowColumns = section?.examples.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3";
+    visibleExamples.length === 4 ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3";
+  const singleRowColumns = visibleExamples.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3";
   const sectionTestId = isBackgroundRemover
     ? "background-remover-examples"
     : "tool-example-sections";
@@ -83,23 +91,52 @@ export function ToolExampleSections({
 
       {section ? (
         <section
-          className="mx-auto w-full max-w-352 px-4 py-14 md:px-6 md:py-20"
+          className={
+            isBackgroundRemover
+              ? "mx-auto w-full max-w-352 px-4 pt-2 pb-12 md:px-6 md:pb-16"
+              : "mx-auto w-full max-w-352 px-4 py-14 md:px-6 md:py-20"
+          }
           data-testid={sectionTestId}
           id={sectionId}
         >
-          <div className="mb-8 grid gap-5 md:grid-cols-[0.72fr_1fr] md:items-end">
-            <div>
-              <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
-                {section.eyebrow}
-              </p>
-              <h2 className="mt-4 max-w-3xl font-serif text-4xl leading-none tracking-normal md:text-5xl">
-                {section.title}
-              </h2>
+          {isBackgroundRemover ? (
+            <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
+                  {section.eyebrow}
+                </p>
+                <h2 className="mt-2 max-w-3xl font-serif text-3xl leading-tight md:text-4xl">
+                  {section.title}
+                </h2>
+                <p className="mt-2 max-w-2xl text-muted-foreground text-sm leading-6">
+                  {section.body}
+                </p>
+              </div>
+              {section.backdropCheckerboard && section.backdropDark && section.backdropLabel ? (
+                <CutoutBackdropToggle
+                  checkerLabel={section.backdropCheckerboard}
+                  darkLabel={section.backdropDark}
+                  label={section.backdropLabel}
+                  onChange={setCutoutBackdrop}
+                  value={cutoutBackdrop}
+                />
+              ) : null}
             </div>
-            <p className="max-w-2xl text-muted-foreground leading-7 md:justify-self-end">
-              {section.body}
-            </p>
-          </div>
+          ) : (
+            <div className="mb-8 grid gap-5 md:grid-cols-[0.72fr_1fr] md:items-end">
+              <div>
+                <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
+                  {section.eyebrow}
+                </p>
+                <h2 className="mt-4 max-w-3xl font-serif text-4xl leading-none tracking-normal md:text-5xl">
+                  {section.title}
+                </h2>
+              </div>
+              <p className="max-w-2xl text-muted-foreground leading-7 md:justify-self-end">
+                {section.body}
+              </p>
+            </div>
+          )}
 
           {isStackedComparison ? (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -145,7 +182,7 @@ export function ToolExampleSections({
                   : `grid border-border border-y divide-y divide-border md:divide-x md:divide-y-0 ${singleRowColumns}`
               }
             >
-              {section.examples.map((example, index) => (
+              {visibleExamples.map((example, index) => (
                 <article
                   className={
                     hasMultipleComparisonRows
@@ -160,6 +197,7 @@ export function ToolExampleSections({
                       loading: index === 0 ? "eager" : "lazy",
                       src: example.afterSrc,
                     }}
+                    afterBackdrop={isBackgroundRemover ? cutoutBackdrop : undefined}
                     afterLabel={section.afterLabel}
                     ariaLabel={`Compare before and after: ${example.title}`}
                     aspectRatio={example.aspectRatio ?? "4 / 3"}
