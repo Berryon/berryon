@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { productionAppRoutePaths } from "../src/lib/app-route-config.ts";
+import { compileAppRouteMatcher, compilePageRedirects } from "../src/lib/hosting-config.ts";
 
 // Cloudflare's documented per-address opt-out preserves native mailto links.
 // ponytail: only generated HTML anchors; no arbitrary user HTML is processed here.
@@ -100,21 +102,8 @@ for (const file of fs.globSync("**/*.html", { cwd: clientDirectory })) {
 // Dumping hundreds of img.berryon.art rules into _redirects is redundant and can
 // prevent the static service from publishing a new artifact.
 const source = fs.readFileSync(new URL("../public/_redirects", import.meta.url), "utf8");
-const rules = source.split(/\r?\n/).filter((line) => line.trim() && !line.trim().startsWith("#"));
-const redirects = rules.map((line) => {
-  const [from, to, status, ...extra] = line.trim().split(/\s+/);
-  // ponytail: exact legacy paths only; add pattern compilation if the list gains
-  // wildcard/conditional rules or destination queries. Fail instead of guessing.
-  if (
-    extra.length ||
-    !/^\/[\w/-]+$/.test(from) ||
-    !/^(?:https:\/\/[\w.-]+)?\/[\w/-]*$/.test(to) ||
-    !["301", "308"].includes(status)
-  ) {
-    throw new Error(`Unsupported hosting redirect: ${line}`);
-  }
-  return `redir ${from} ${to}{legacy_query} ${status}`;
-});
+const redirects = compilePageRedirects(source);
+const pageRedirectCount = redirects.length;
 const assets = JSON.parse(
   fs.readFileSync(
     new URL("../../../packages/shared/src/config/public-media-assets.json", import.meta.url),
@@ -141,6 +130,15 @@ assert.equal(
 fs.writeFileSync(new URL("../build/client/_redirects", import.meta.url), `${source.trimEnd()}\n`);
 const output = new URL("../build/client/_redirects.caddy", import.meta.url);
 fs.writeFileSync(output, `${redirects.join("\n")}\n`);
+const appRoutes = productionAppRoutePaths();
+fs.writeFileSync(
+  new URL("_app-routes.caddy", clientDirectory),
+  `# Generated from the production App route config.\n@app path_regexp app ${compileAppRouteMatcher(appRoutes)}\n`,
+);
+fs.copyFileSync(
+  new URL("../Caddyfile", import.meta.url),
+  new URL("_server.caddy", clientDirectory),
+);
 console.log(
-  `[hosting] wrote ${rules.length} page redirects and ${mediaRedirects.length} media redirects`,
+  `[hosting] wrote server config, ${appRoutes.length} App routes, ${pageRedirectCount} page redirects and ${mediaRedirects.length} media redirects`,
 );

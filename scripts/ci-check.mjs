@@ -14,6 +14,27 @@ const VITEST_PACKAGES = new Set([
   "apps/api",
   "apps/worker",
 ]);
+const WEB_ROUTE_TESTS = [
+  "src/App.test.ts",
+  "src/lib/app-route-config.test.ts",
+  "src/lib/routes.test.ts",
+  "src/lib/hosting-redirects.test.ts",
+  ...["agent-panel", "decompose", "layer-agent", "edit-text"].map(
+    (name) => `src/pages/dev/${name}-lab.test.ts`,
+  ),
+];
+const WEB_FOCUSED_TEST_MAP = new Map([
+  ...["src/App.tsx", "src/lib/app-route-config.ts", "src/lib/routes.ts"].map((file) => [
+    file,
+    WEB_ROUTE_TESTS,
+  ]),
+  ...[
+    "Caddyfile",
+    "scripts/generate-hosting.mjs",
+    "scripts/check-hosting.mjs",
+    "src/lib/hosting-config.ts",
+  ].map((file) => [file, ["src/lib/hosting-redirects.test.ts"]]),
+]);
 const API_IMAGE_CONTEXT_EVAL_INPUTS = new Set([
   "apps/api/scripts/agent-image-context-eval-fixtures.ts",
   "apps/api/scripts/agent-image-context-eval.config.ts",
@@ -406,14 +427,13 @@ export function checkCommands(mode, scope, files = [], options = {}) {
         webFiles.length &&
         webFiles.every(
           (file) =>
-            file === "apps/web/Caddyfile" || (/\.test\.tsx?$/.test(file) && existsSync(file)),
+            WEB_FOCUSED_TEST_MAP.has(relative(path, file)) ||
+            (/\.test\.tsx?$/.test(file) && existsSync(file)),
         )
       ) {
-        const tests = relativePackageFiles(files, path).filter((file) =>
-          /\.test\.tsx?$/.test(file),
+        const tests = relativePackageFiles(files, path).flatMap(
+          (file) => WEB_FOCUSED_TEST_MAP.get(file) ?? (/\.test\.tsx?$/.test(file) ? [file] : []),
         );
-        if (webFiles.includes("apps/web/Caddyfile"))
-          tests.push("src/lib/hosting-redirects.test.ts");
         commands.push([
           "--filter",
           "@repo/web",
@@ -452,6 +472,16 @@ export function checkCommands(mode, scope, files = [], options = {}) {
       commands.push(packageTestCommand(path));
     }
   if (globalSuites) commands.push(["--filter", "@repo/web", "test:run"]);
+  if (
+    files.some(
+      (file) =>
+        file.startsWith("apps/web/") && WEB_FOCUSED_TEST_MAP.has(relative("apps/web", file)),
+    )
+  ) {
+    commands.push(["--filter", "@repo/web", "build:bundle"]);
+    commands.push(["check:domain-artifacts"]);
+    commands.push(["--filter", "@repo/web", "exec", "node", "scripts/check-hosting.mjs"]);
+  }
   return commands;
 }
 
@@ -485,7 +515,10 @@ async function main() {
     );
   for (const args of commands) {
     console.log(`> corepack pnpm@12.5.1 ${args.join(" ")}`);
-    const result = spawnSync("corepack", ["pnpm@12.5.1", ...args], { stdio: "inherit" });
+    const env = args.includes("build:bundle")
+      ? { ...process.env, NODE_ENV: "production" }
+      : process.env;
+    const result = spawnSync("corepack", ["pnpm@12.5.1", ...args], { stdio: "inherit", env });
     if (result.error) throw result.error;
     if (result.status !== 0) {
       process.exitCode = result.status ?? 1;

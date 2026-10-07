@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
+import { matchRoutes } from "react-router";
+import { appRoutes } from "../../lib/app-route-config";
 
 test("Agent Panel Lab reuses shared fixtures and production render components", () => {
   const source = readFileSync(resolve(import.meta.dirname, "agent-panel-lab.tsx"), "utf8");
@@ -48,6 +50,11 @@ test("App mounts Agent Panel Lab only behind dev or test mode", () => {
   const source = readFileSync(resolve(import.meta.dirname, "../../App.tsx"), "utf8");
 
   assert.match(source, /AgentPanelLabPage/);
-  assert.match(source, /\/dev\/agent-panel-lab/);
+  assert.equal(
+    matchRoutes(appRoutes(true), "/dev/agent-panel-lab")?.at(-1)?.route.id,
+    "agentPanelLab",
+  );
+  assert.equal(matchRoutes(appRoutes(), "/dev/agent-panel-lab")?.at(-1)?.route.id, "notFound");
+  assert.match(source, /const routes = appRoutes\(areDevLabsEnabled\)/);
   assert.match(source, /import\.meta\.env\.DEV \|\| import\.meta\.env\.MODE === "test"/);
 });

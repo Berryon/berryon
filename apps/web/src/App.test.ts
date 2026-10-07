@@ -2,9 +2,38 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
+import { matchRoutes } from "react-router";
+import { appRoutes } from "./lib/app-route-config";
 
 const appSource = readFileSync(resolve(import.meta.dirname, "./App.tsx"), "utf8");
 const rootSource = readFileSync(resolve(import.meta.dirname, "./root.tsx"), "utf8");
+
+function assertRouteElement(path: string, id: string, element: RegExp) {
+  assert.equal(matchRoutes(appRoutes(), path)?.at(-1)?.route.id, id);
+  assert.match(appSource, element);
+}
+
+test("App renders the shared route definitions and typed element registry", () => {
+  assert.match(appSource, /const routes = appRoutes\(areDevLabsEnabled\);/);
+  assert.match(appSource, /satisfies Record<AppRouteId, ReactNode>/);
+  assert.match(
+    appSource,
+    /<Route key=\{route\.id\} path=\{route\.path\} element=\{elements\[route\.id\]\}>/,
+  );
+  assert.match(appSource, /route\.children \? renderRoutes\(route\.children, elements\)/);
+  assert.match(appSource, /renderRoutes\(routes, routeElements\)/);
+  assert.match(appSource, /const modalRoutes = routes\.filter\(\(route\) => route\.modal\);/);
+  assert.match(appSource, /renderRoutes\(modalRoutes, modalRouteElements\)/);
+  assert.match(appSource, /<Routes location=\{backgroundLocation \?\? location\}>/);
+  assert.match(
+    appSource,
+    /exploreDetail: loadingPage\(<ExploreDetailRoute presentation="page" \/>\)/,
+  );
+  assert.match(
+    appSource,
+    /<Suspense fallback=\{null\}>\s*<ExploreDetailRoute presentation="modal" \/>/,
+  );
+});
 
 test("one global toaster mounts before app and public routes, including checkout redirects", () => {
   const rootSource = readFileSync(resolve(import.meta.dirname, "./root.tsx"), "utf8");
@@ -58,6 +87,7 @@ test("Google One Tap mounts once in the shared root for public and SPA routes", 
 
 test("public pricing stays outside the SPA router", () => {
   assert.match(appSource, /import \{ ContentLayout \} from "\.\/layouts\/content-layout";/);
+  assert.equal(matchRoutes(appRoutes(), "/pricing")?.at(-1)?.route.id, "notFound");
   assert.doesNotMatch(appSource, /path=\{ROUTES\.PRICING\}/);
   assert.doesNotMatch(appSource, /path=\{ROUTES\.CHANGELOG\}/);
   assert.doesNotMatch(appSource, /path=\{ROUTES\.IMAGE_TOOLS\}/);
@@ -100,17 +130,26 @@ test("legacy SPA landing route redirects to the marketing apex", () => {
   assert.doesNotMatch(appSource, /const LandingPage = lazy/);
   assert.doesNotMatch(appSource, /import\("\.\/pages\/landing-page"\)/);
   assert.match(appSource, /const MARKETING_HOME_URL = "https:\/\/berryon\.art\/";/);
-  assert.match(appSource, /path="\/landing"[\s\S]*<ExternalRedirect to=\{MARKETING_HOME_URL\} \/>/);
-  assert.match(appSource, /path="\/welcome"[\s\S]*<ExternalRedirect to=\{MARKETING_HOME_URL\} \/>/);
+  assertRouteElement(
+    "/landing",
+    "landing",
+    /landing: <ExternalRedirect to=\{MARKETING_HOME_URL\} \/>/,
+  );
+  assertRouteElement(
+    "/welcome",
+    "welcome",
+    /welcome: <ExternalRedirect to=\{MARKETING_HOME_URL\} \/>/,
+  );
 });
 
 test("legacy SPA changelog route redirects to the marketing changelog", () => {
   assert.doesNotMatch(appSource, /const ChangelogPage = lazy/);
   assert.doesNotMatch(appSource, /import\("\.\/pages\/changelog\/index"\)/);
   assert.match(appSource, /const MARKETING_CHANGELOG_URL = "https:\/\/berryon\.art\/changelog";/);
-  assert.match(
-    appSource,
-    /path="\/changelog"[\s\S]*<ExternalRedirect to=\{MARKETING_CHANGELOG_URL\} \/>/,
+  assertRouteElement(
+    "/changelog",
+    "changelog",
+    /changelog: <ExternalRedirect to=\{MARKETING_CHANGELOG_URL\} \/>/,
   );
 });
 
@@ -121,66 +160,91 @@ test("legacy SPA image tools and legal routes redirect to the marketing apex", (
   );
   assert.match(appSource, /const MARKETING_PRIVACY_URL = "https:\/\/berryon\.art\/privacy";/);
   assert.match(appSource, /const MARKETING_TERMS_URL = "https:\/\/berryon\.art\/terms";/);
-  assert.match(
-    appSource,
-    /path="\/image-tools"[\s\S]*<ExternalRedirect to=\{MARKETING_IMAGE_TOOLS_URL\} \/>/,
+  assertRouteElement(
+    "/image-tools",
+    "imageTools",
+    /imageTools: <ExternalRedirect to=\{MARKETING_IMAGE_TOOLS_URL\} \/>/,
   );
-  assert.match(
-    appSource,
-    /path="\/privacy"[\s\S]*<ExternalRedirect to=\{MARKETING_PRIVACY_URL\} \/>/,
+  assertRouteElement(
+    "/privacy",
+    "privacy",
+    /privacy: <ExternalRedirect to=\{MARKETING_PRIVACY_URL\} \/>/,
   );
-  assert.match(appSource, /path="\/terms"[\s\S]*<ExternalRedirect to=\{MARKETING_TERMS_URL\} \/>/);
+  assertRouteElement("/terms", "terms", /terms: <ExternalRedirect to=\{MARKETING_TERMS_URL\} \/>/);
 });
 
-test("home page is only registered at the root route", () => {
+test("home page is only registered at its session-aware app route", () => {
   assert.doesNotMatch(appSource, /function LegacyHomeRedirect\(\)/);
   assert.doesNotMatch(appSource, /path="\/home"/);
-  assert.match(appSource, /path=\{ROUTES\.HOME\}/);
+  assertRouteElement("/app", "home", /home: loadingPage\(<HomePage \/>\)/);
+  assert.equal(matchRoutes(appRoutes(), "/home")?.at(-1)?.route.id, "notFound");
 });
 
 test("app-owned base paths redirect to live app routes", () => {
-  assert.match(appSource, /path="\/canvas"[\s\S]*<Navigate to=\{ROUTES\.PROJECTS\} replace \/>/);
-  assert.match(
-    appSource,
-    /path="\/brand-setup"[\s\S]*<Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
+  assertRouteElement(
+    "/canvas",
+    "legacyCanvasBase",
+    /legacyCanvasBase: <Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
   );
-  assert.match(appSource, /path="\/u"[\s\S]*<Navigate to=\{ROUTES\.HOME\} replace \/>/);
+  assertRouteElement(
+    "/brand-setup",
+    "legacyBrandSetupBase",
+    /legacyBrandSetupBase: <Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
+  );
+  assertRouteElement(
+    "/u",
+    "legacyProfileBase",
+    /legacyProfileBase: <Navigate to=\{ROUTES\.HOME\} replace \/>/,
+  );
 });
 
 test("explore index route is protected by the app layout", () => {
-  assert.match(
-    appSource,
-    /<Route element=\{<AppLayout \/>\}>[\s\S]*path=\{ROUTES\.EXPLORE\}[\s\S]*<ExplorePage \/>/,
+  assert.deepEqual(
+    matchRoutes(appRoutes(), "/explore")?.map(({ route }) => route.id),
+    ["appLayout", "explore"],
   );
+  assert.match(appSource, /appLayout: <AppLayout \/>/);
+  assert.match(appSource, /explore: loadingPage\(<ExplorePage \/>\)/);
 });
 
 test("canvas new route is protected by the canvas layout before wildcard redirects", () => {
-  assert.match(
-    appSource,
-    /<Route element=\{<CanvasLayout \/>\}>[\s\S]*path=\{ROUTES\.CANVAS_NEW\}[\s\S]*<CanvasNewPage \/>/,
+  assert.deepEqual(
+    matchRoutes(appRoutes(), "/canvas/new")?.map(({ route }) => route.id),
+    ["canvasLayout", "canvasNew"],
   );
-  assert.match(
-    appSource,
-    /path="\/canvas\/\*"[\s\S]*<Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
+  assert.match(appSource, /canvasLayout: <CanvasLayout \/>/);
+  assert.match(appSource, /canvasNew: loadingPage\(<CanvasNewPage \/>\)/);
+  assertRouteElement(
+    "/canvas/old/nested",
+    "legacyCanvas",
+    /legacyCanvas: <Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
   );
 });
 
 test("invalid nested app paths redirect to live app routes", () => {
-  assert.match(
-    appSource,
-    /path="\/projects\/\*"[\s\S]*<Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
+  assertRouteElement(
+    "/projects/old/nested",
+    "legacyProjects",
+    /legacyProjects: <Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
   );
-  assert.match(
-    appSource,
-    /path="\/canvas\/\*"[\s\S]*<Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
+  assertRouteElement(
+    "/canvas/old/nested",
+    "legacyCanvas",
+    /legacyCanvas: <Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
   );
-  assert.match(
-    appSource,
-    /path="\/brand-setup\/\*"[\s\S]*<Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
+  assertRouteElement(
+    "/brand-setup/old/nested",
+    "legacyBrandSetup",
+    /legacyBrandSetup: <Navigate to=\{ROUTES\.PROJECTS\} replace \/>/,
   );
-  assert.match(
-    appSource,
-    /path="\/explore\/\*"[\s\S]*<Navigate to=\{ROUTES\.EXPLORE\} replace \/>/,
+  assertRouteElement(
+    "/explore/old/nested",
+    "legacyExplore",
+    /legacyExplore: <Navigate to=\{ROUTES\.EXPLORE\} replace \/>/,
   );
-  assert.match(appSource, /path="\/u\/\*"[\s\S]*<Navigate to=\{ROUTES\.HOME\} replace \/>/);
+  assertRouteElement(
+    "/u/old/nested",
+    "legacyProfile",
+    /legacyProfile: <Navigate to=\{ROUTES\.HOME\} replace \/>/,
+  );
 });

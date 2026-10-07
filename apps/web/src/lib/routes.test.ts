@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
+import { matchRoutes } from "react-router";
+import { appRoutes } from "./app-route-config";
 import { getNewCanvasRoute, ROUTES } from "./routes";
 
 const appSource = readFileSync(resolve(import.meta.dirname, "../App.tsx"), "utf8");
@@ -21,7 +23,10 @@ test("moodboards are a standalone app route", () => {
 
 test("legacy getting started route redirects publicly to the feature guide", () => {
   assert.equal(ROUTES.SHOWCASE_GETTING_STARTED, "/showcase/getting-started");
-  assert.match(appSource, /path=\{ROUTES\.SHOWCASE_GETTING_STARTED\}/);
+  assert.equal(
+    matchRoutes(appRoutes(), ROUTES.SHOWCASE_GETTING_STARTED)?.at(-1)?.route.id,
+    "gettingStarted",
+  );
   assert.match(appSource, /getFeatureGuideUrl\("legacy_route"\)/);
   assert.doesNotMatch(appSource, /ShowcaseGettingStartedPage/);
 });

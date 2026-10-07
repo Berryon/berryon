@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
+import { matchRoutes } from "react-router";
+import { appRoutes } from "../../lib/app-route-config";
 import { createRunAttempt } from "./edit-text-lab-state";
 import { region, run } from "./edit-text-lab-test-utils";
 import {
@@ -18,7 +20,9 @@ test("Edit Text Lab is a dev-only lazy route", () => {
 
   assert.match(source, /EditTextLabPage/);
   assert.match(source, /\.\/pages\/dev\/edit-text-lab/);
-  assert.match(source, /\/dev\/edit-text-lab/);
+  assert.equal(matchRoutes(appRoutes(true), "/dev/edit-text-lab")?.at(-1)?.route.id, "editTextLab");
+  assert.equal(matchRoutes(appRoutes(), "/dev/edit-text-lab")?.at(-1)?.route.id, "notFound");
+  assert.match(source, /const routes = appRoutes\(areDevLabsEnabled\)/);
   assert.match(source, /areDevLabsEnabled/);
 });
 

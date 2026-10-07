@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, type ReactNode, Suspense, useEffect } from "react";
 import { type Location, Navigate, Route, Routes, useLocation } from "react-router";
 import { CheckoutReturnHandler } from "./components/common/checkout-return-handler";
 import { DialogsProvider } from "./components/common/dialogs";
@@ -16,6 +16,7 @@ import { AppLayout } from "./layouts/app-layout";
 import { CanvasLayout } from "./layouts/canvas-layout";
 import { ContentLayout } from "./layouts/content-layout";
 import { PublicLayout } from "./layouts/public-layout";
+import { type AppRouteDefinition, type AppRouteId, appRoutes } from "./lib/app-route-config";
 import { getFeatureGuideUrl } from "./lib/feature-guide";
 import { queryClient } from "./lib/query-client";
 import { ROUTES } from "./lib/routes";
@@ -135,6 +136,80 @@ function GlobalPaymentDialogs() {
   );
 }
 
+function loadingPage(page: ReactNode) {
+  return <Suspense fallback={<LoadingScreen />}>{page}</Suspense>;
+}
+
+const routeElements = {
+  landing: <ExternalRedirect to={MARKETING_HOME_URL} />,
+  welcome: <ExternalRedirect to={MARKETING_HOME_URL} />,
+  changelog: <ExternalRedirect to={MARKETING_CHANGELOG_URL} />,
+  imageTools: <ExternalRedirect to={MARKETING_IMAGE_TOOLS_URL} />,
+  privacy: <ExternalRedirect to={MARKETING_PRIVACY_URL} />,
+  terms: <ExternalRedirect to={MARKETING_TERMS_URL} />,
+  gettingStarted: <ExternalReplaceRedirect to={getFeatureGuideUrl("legacy_route")} />,
+  oauthCallback: <OAuthCallbackPage />,
+  review: loadingPage(<ReviewPage />),
+  reviewInvite: loadingPage(<ReviewInvitePage />),
+  publicLayout: <PublicLayout />,
+  login: <LoginPage />,
+  register: <Navigate to={ROUTES.LOGIN} replace />,
+  contentLayout: <ContentLayout />,
+  profile: loadingPage(<ProfileRoute />),
+  home: loadingPage(<HomePage />),
+  exploreDetail: loadingPage(<ExploreDetailRoute presentation="page" />),
+  appLayout: <AppLayout />,
+  projects: loadingPage(<ProjectsPage />),
+  brandKits: loadingPage(<BrandKitsPage />),
+  brandKitNew: loadingPage(<BrandKitEditorPage />),
+  brandKitDetail: loadingPage(<BrandKitEditorPage />),
+  assets: loadingPage(<AssetsPage />),
+  moodboards: loadingPage(<MoodboardsPage />),
+  moodboardDetail: loadingPage(<MoodboardDetailPage />),
+  legacyProjects: <Navigate to={ROUTES.PROJECTS} replace />,
+  explore: loadingPage(<ExplorePage />),
+  admin: loadingPage(<AdminPage />),
+  legacySettings: <LegacySettingsRedirect />,
+  legacyCanvasBase: <Navigate to={ROUTES.PROJECTS} replace />,
+  legacyBrandSetupBase: <Navigate to={ROUTES.PROJECTS} replace />,
+  legacyProfileBase: <Navigate to={ROUTES.HOME} replace />,
+  legacyCanvas: <Navigate to={ROUTES.PROJECTS} replace />,
+  legacyBrandSetup: <Navigate to={ROUTES.PROJECTS} replace />,
+  legacyExplore: <Navigate to={ROUTES.EXPLORE} replace />,
+  legacyProfile: <Navigate to={ROUTES.HOME} replace />,
+  agentPanelLab: AgentPanelLabPage ? loadingPage(<AgentPanelLabPage />) : null,
+  decomposeLab: DecomposeLabPage ? loadingPage(<DecomposeLabPage />) : null,
+  layerAgentLab: LayerAgentLabPage ? loadingPage(<LayerAgentLabPage />) : null,
+  editTextLab: EditTextLabPage ? loadingPage(<EditTextLabPage />) : null,
+  canvasLayout: <CanvasLayout />,
+  canvasNew: loadingPage(<CanvasNewPage />),
+  brandSetup: loadingPage(<BrandSetupPage />),
+  canvas: loadingPage(<CanvasPage />),
+  notFound: <NotFoundPage />,
+} satisfies Record<AppRouteId, ReactNode>;
+
+const routes = appRoutes(areDevLabsEnabled);
+const modalRoutes = routes.filter((route) => route.modal);
+const modalRouteElements = {
+  ...routeElements,
+  exploreDetail: (
+    <Suspense fallback={null}>
+      <ExploreDetailRoute presentation="modal" />
+    </Suspense>
+  ),
+};
+
+function renderRoutes(
+  definitions: AppRouteDefinition[],
+  elements: Record<AppRouteId, ReactNode>,
+): ReactNode {
+  return definitions.map((route) => (
+    <Route key={route.id} path={route.path} element={elements[route.id]}>
+      {route.children ? renderRoutes(route.children, elements) : null}
+    </Route>
+  ));
+}
+
 function App() {
   useCanvasGestureGuard();
   useCaptureInviteCode();
@@ -150,247 +225,11 @@ function App() {
         <SettingsProvider>
           <DialogsProvider>
             <Routes location={backgroundLocation ?? location}>
-              <Route path="/landing" element={<ExternalRedirect to={MARKETING_HOME_URL} />} />
-              <Route path="/welcome" element={<ExternalRedirect to={MARKETING_HOME_URL} />} />
-              <Route
-                path="/changelog"
-                element={<ExternalRedirect to={MARKETING_CHANGELOG_URL} />}
-              />
-              <Route
-                path="/image-tools"
-                element={<ExternalRedirect to={MARKETING_IMAGE_TOOLS_URL} />}
-              />
-              <Route path="/privacy" element={<ExternalRedirect to={MARKETING_PRIVACY_URL} />} />
-              <Route path="/terms" element={<ExternalRedirect to={MARKETING_TERMS_URL} />} />
-              <Route
-                path={ROUTES.SHOWCASE_GETTING_STARTED}
-                element={<ExternalReplaceRedirect to={getFeatureGuideUrl("legacy_route")} />}
-              />
-
-              {/* OAuth popup callback — standalone, no layout */}
-              <Route path="/oauth-callback" element={<OAuthCallbackPage />} />
-
-              <Route
-                path={ROUTES.REVIEW}
-                element={
-                  <Suspense fallback={<LoadingScreen />}>
-                    <ReviewPage />
-                  </Suspense>
-                }
-              />
-              <Route
-                path={ROUTES.REVIEW_INVITE}
-                element={
-                  <Suspense fallback={<LoadingScreen />}>
-                    <ReviewInvitePage />
-                  </Suspense>
-                }
-              />
-
-              {/* Auth routes */}
-              <Route element={<PublicLayout />}>
-                <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-                <Route path="/register" element={<Navigate to={ROUTES.LOGIN} replace />} />
-              </Route>
-
-              {/* Low-frequency content pages */}
-              <Route element={<ContentLayout />}>
-                <Route
-                  path={ROUTES.PROFILE}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <ProfileRoute />
-                    </Suspense>
-                  }
-                />
-              </Route>
-
-              {/* Public/session-aware home */}
-              <Route
-                path={ROUTES.HOME}
-                element={
-                  <Suspense fallback={<LoadingScreen />}>
-                    <HomePage />
-                  </Suspense>
-                }
-              />
-              <Route
-                path={ROUTES.EXPLORE_DETAIL}
-                element={
-                  <Suspense fallback={<LoadingScreen />}>
-                    <ExploreDetailRoute presentation="page" />
-                  </Suspense>
-                }
-              />
-
-              {/* Protected routes - App */}
-              <Route element={<AppLayout />}>
-                <Route
-                  path={ROUTES.PROJECTS}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <ProjectsPage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path={ROUTES.BRAND_KITS}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <BrandKitsPage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path={ROUTES.BRAND_KIT_NEW}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <BrandKitEditorPage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path={ROUTES.BRAND_KIT_DETAIL}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <BrandKitEditorPage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path={ROUTES.ASSETS}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <AssetsPage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path={ROUTES.MOODBOARDS}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <MoodboardsPage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path={ROUTES.MOODBOARD_DETAIL}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <MoodboardDetailPage />
-                    </Suspense>
-                  }
-                />
-                <Route path="/projects/*" element={<Navigate to={ROUTES.PROJECTS} replace />} />
-                <Route
-                  path={ROUTES.EXPLORE}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <ExplorePage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path={ROUTES.ADMIN}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <AdminPage />
-                    </Suspense>
-                  }
-                />
-              </Route>
-              <Route path="/settings" element={<LegacySettingsRedirect />} />
-              <Route path="/canvas" element={<Navigate to={ROUTES.PROJECTS} replace />} />
-              <Route path="/brand-setup" element={<Navigate to={ROUTES.PROJECTS} replace />} />
-              <Route path="/u" element={<Navigate to={ROUTES.HOME} replace />} />
-              <Route path="/canvas/*" element={<Navigate to={ROUTES.PROJECTS} replace />} />
-              <Route path="/brand-setup/*" element={<Navigate to={ROUTES.PROJECTS} replace />} />
-              <Route path="/explore/*" element={<Navigate to={ROUTES.EXPLORE} replace />} />
-              <Route path="/u/*" element={<Navigate to={ROUTES.HOME} replace />} />
-              {AgentPanelLabPage ? (
-                <Route
-                  path="/dev/agent-panel-lab"
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <AgentPanelLabPage />
-                    </Suspense>
-                  }
-                />
-              ) : null}
-              {DecomposeLabPage ? (
-                <Route
-                  path="/dev/decompose-lab"
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <DecomposeLabPage />
-                    </Suspense>
-                  }
-                />
-              ) : null}
-              {LayerAgentLabPage ? (
-                <Route
-                  path="/dev/layer-agent-lab"
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <LayerAgentLabPage />
-                    </Suspense>
-                  }
-                />
-              ) : null}
-              {EditTextLabPage ? (
-                <Route
-                  path="/dev/edit-text-lab"
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <EditTextLabPage />
-                    </Suspense>
-                  }
-                />
-              ) : null}
-
-              {/* Protected routes - Canvas (full screen) */}
-              <Route element={<CanvasLayout />}>
-                <Route
-                  path={ROUTES.CANVAS_NEW}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <CanvasNewPage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path={ROUTES.BRAND_SETUP}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <BrandSetupPage />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path={ROUTES.CANVAS}
-                  element={
-                    <Suspense fallback={<LoadingScreen />}>
-                      <CanvasPage />
-                    </Suspense>
-                  }
-                />
-              </Route>
-
-              {/* 404 */}
-              <Route path="*" element={<NotFoundPage />} />
+              {renderRoutes(routes, routeElements)}
             </Routes>
             <AppEntryDialogs />
             {backgroundLocation ? (
-              <Routes>
-                <Route
-                  path={ROUTES.EXPLORE_DETAIL}
-                  element={
-                    <Suspense fallback={null}>
-                      <ExploreDetailRoute presentation="modal" />
-                    </Suspense>
-                  }
-                />
-              </Routes>
+              <Routes>{renderRoutes(modalRoutes, modalRouteElements)}</Routes>
             ) : null}
             <GlobalPaymentDialogs />
           </DialogsProvider>
