@@ -55,6 +55,7 @@ import {
   assertGenerationPromptAllowed,
   assertGenerationPromptModerated,
   assertGenerationSubmissionRateLimitTx,
+  assertImageGenerationParameters,
   assertMidjourneyPromptLength,
   assertProjectAccessTx,
   assertVideoGenerationParameters,
@@ -221,6 +222,7 @@ async function submitGenerationTaskInternal(
         )
     : [];
   if (input.type === "image_generate" && !existingReplay) {
+    assertImageGenerationParameters(input.request);
     assertMidjourneyPromptLength(input.request);
   }
   // Both moderation layers run in the same wave: the request pays the slower call (~3.5s), not the

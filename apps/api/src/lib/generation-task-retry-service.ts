@@ -23,6 +23,7 @@ import {
   assertGenerationPromptAllowed,
   assertGenerationPromptModerated,
   assertGenerationSubmissionRateLimitTx,
+  assertImageGenerationParameters,
   assertMidjourneyPromptLength,
   assertProjectAccessTx,
   createActiveGenerationLimitError,
@@ -183,7 +184,13 @@ async function retryGenerationTasksInternal(input: {
       !existingRetryKeys.has(`retry:${input.retryRequestId}:${task.id}`)
     ) {
       const tagged = extractImageTaskPayload(task.requestPayload);
-      if (tagged.operation === "generate") assertMidjourneyPromptLength(tagged.payload);
+      if (tagged.operation === "generate") {
+        assertImageGenerationParameters(
+          tagged.payload,
+          readGenerationExecutionSpec(task.requestPayload),
+        );
+        assertMidjourneyPromptLength(tagged.payload);
+      }
     }
   }
   // Whole-batch wave: every task's reference images are checked concurrently instead of per task.

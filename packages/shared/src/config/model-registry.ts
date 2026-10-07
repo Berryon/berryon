@@ -20,6 +20,7 @@ export interface ImageModelConfig {
   provider: AIProvider;
   maxImages: number;
   supportsN: boolean;
+  maxReferenceImages?: number;
   supportedSizes: ImageSize[];
   supportedAspectRatios: AspectRatio[];
   /**
@@ -161,8 +162,9 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     id: "seedream-5-pro",
     name: "SeedDream 5 Pro",
     provider: "apimart",
-    maxImages: 4,
-    supportsN: true,
+    maxImages: 1,
+    supportsN: false,
+    maxReferenceImages: 10,
     supportedSizes: ["1K", "2K"],
     supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "9:16", "16:9", "21:9"],
   },

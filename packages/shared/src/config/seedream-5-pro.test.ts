@@ -10,8 +10,9 @@ describe("Seedream 5 Pro model configuration", () => {
       id: "seedream-5-pro",
       name: "SeedDream 5 Pro",
       provider: "apimart",
-      maxImages: 4,
-      supportsN: true,
+      maxImages: 1,
+      supportsN: false,
+      maxReferenceImages: 10,
       supportedSizes: ["1K", "2K"],
     });
   });

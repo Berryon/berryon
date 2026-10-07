@@ -1,9 +1,10 @@
 import { type BrandContext, type GenerateVideo, VIDEO_MODEL_LIST } from "@repo/shared";
-import { describe, expect, it, vi } from "vitest";
+import { Hono } from "hono";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const accessDatabase = vi.hoisted(() =>
-  vi.fn(() => {
-    throw new Error("Invalid video must not reach database access");
+  vi.fn<(...args: unknown[]) => unknown>(() => {
+    throw new Error("Invalid generation must not reach task or billing database access");
   }),
 );
 vi.mock("../db", async (importOriginal) => ({
@@ -14,15 +15,23 @@ vi.mock("../db", async (importOriginal) => ({
 // Audit persistence is intentionally allowed for rejected requests. This suite guards
 // task/billing database access; security-audit.test.ts verifies the separate audit write.
 vi.mock("./security-audit", () => ({ recordSecurityEvent: vi.fn(async () => undefined) }));
+vi.mock("./mock-session", () => ({
+  getSessionOrMock: vi.fn(async () => ({ user: { id: "user-1" } })),
+}));
 
 import { buildVideoDescription } from "../routes/agent/tool-registry-models";
+import generateRoute from "../routes/ai-images/generate";
+import { MockAIService } from "../test/mocks";
 import { compileGenerationContext } from "./generation-context-compiler";
 import { prepareStoredGenerationTaskSubmission } from "./generation-task-resubmission";
 import { submitGenerationTask } from "./generation-task-service";
 import {
+  assertImageGenerationParameters,
   assertMidjourneyPromptLength,
   assertVideoGenerationParameters,
 } from "./generation-task-service-helpers";
+
+beforeEach(() => vi.clearAllMocks());
 
 describe("APIMart Midjourney prompt preflight", () => {
   it("checks normalized v8.2 prompt and structured controls without applying the rule to older models", () => {
@@ -191,6 +200,246 @@ const request: GenerateVideo = {
   aspectRatio: "16:9",
 };
 const aiService = { canExecuteModel: vi.fn(() => true), canExecuteProvider: vi.fn(() => true) };
+
+describe("Seedream Pro ordinary image contract", () => {
+  const references = Array.from({ length: 11 }, (_, index) => `https://example.com/${index}.png`);
+  const imageRequest = {
+    model: "seedream-5-pro" as const,
+    prompt: "A product photo",
+    aspectRatio: "3:4" as const,
+    imageSize: "1K" as const,
+    numberOfImages: 1,
+    referenceImages: references.slice(0, 10),
+  };
+
+  it.each(["1K", "2K"] as const)("keeps ten ordered references and %s unchanged", (imageSize) => {
+    const input = { ...imageRequest, imageSize };
+    const snapshot = structuredClone(input);
+    expect(() => assertImageGenerationParameters(input)).not.toThrow();
+    expect(input).toEqual(snapshot);
+  });
+
+  it.each(["ui", "agent"] as const)(
+    "rejects invalid fresh %s requests before task or billing database access",
+    async (source) => {
+      for (const [patch, field] of [
+        [{ referenceImages: references }, "referenceImages"],
+        [{ numberOfImages: 2 }, "numberOfImages"],
+      ] as const) {
+        await expect(
+          submitGenerationTask({
+            type: "image_generate",
+            source,
+            userId: "user-1",
+            projectId: null,
+            aiService,
+            request: { ...imageRequest, ...patch },
+          }),
+        ).rejects.toMatchObject({
+          status: 400,
+          code: "INVALID_IMAGE_PARAMETERS",
+          details: { field },
+        });
+      }
+      expect(accessDatabase).not.toHaveBeenCalled();
+      expect(aiService.canExecuteProvider).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects invalid fresh keyed input after one replay lookup, before billing or provider access", async () => {
+    const where = vi.fn(async () => []);
+    accessDatabase.mockReturnValueOnce({ from: vi.fn(() => ({ where })) });
+    await expect(
+      submitGenerationTask(
+        {
+          type: "image_generate",
+          source: "ui",
+          userId: "user-1",
+          projectId: null,
+          aiService,
+          request: { ...imageRequest, referenceImages: references },
+        },
+        { idempotencyKey: crypto.randomUUID() },
+      ),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: "INVALID_IMAGE_PARAMETERS",
+      details: { field: "referenceImages", count: 11, limit: 10 },
+    });
+    expect(accessDatabase).toHaveBeenCalledTimes(1);
+    expect(where).toHaveBeenCalledTimes(1);
+    expect(aiService.canExecuteProvider).not.toHaveBeenCalled();
+  });
+
+  it("replays an existing failed task through HTTP even when its input exceeds the corrected contract", async () => {
+    const idempotencyKey = crypto.randomUUID();
+    const originalRequest = {
+      ...imageRequest,
+      projectId: crypto.randomUUID(),
+      referenceImages: references,
+      numberOfImages: 2,
+    };
+    const existing = {
+      id: crypto.randomUUID(),
+      projectId: originalRequest.projectId,
+      userId: "user-1",
+      source: "ui",
+      type: "image_generate",
+      status: "failed",
+      priority: 0,
+      requestPayload: { operation: "generate", payload: originalRequest },
+      provider: "apimart",
+      providerModel: "seedream-5-pro",
+      providerTaskId: null,
+      providerRequestId: null,
+      creditsReserved: 6,
+      creditsReservationStatus: "refunded",
+      errorCode: "provider_rejected",
+      errorMessage: "provider rejected the submission",
+      attemptCount: 1,
+      executionEngine: "cloudflare_workflow",
+      executionPhase: null,
+      stateVersion: 2,
+      cancellationRequestedAt: null,
+      results: null,
+      startedAt: null,
+      finishedAt: null,
+      heartbeatAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      idempotencyKey,
+    };
+    accessDatabase.mockReturnValueOnce({ from: () => ({ where: async () => [existing] }) });
+    const routeAIService = new MockAIService();
+    const canExecuteModel = vi.spyOn(routeAIService, "canExecuteModel");
+    const app = new Hono();
+    app.use("*", async (c, next) => {
+      c.set("aiService", routeAIService);
+      await next();
+    });
+    app.route("/generate", generateRoute);
+    const response = await app.request("/generate", {
+      method: "POST",
+      headers: { "content-type": "application/json", "idempotency-key": idempotencyKey },
+      body: JSON.stringify(originalRequest),
+    });
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      success: true,
+      data: {
+        task: { id: existing.id, status: "failed", requestPayload: existing.requestPayload },
+      },
+    });
+    expect(accessDatabase).toHaveBeenCalledTimes(1);
+    expect(canExecuteModel).not.toHaveBeenCalled();
+    expect(routeAIService.getGenerateCalls()).toEqual([]);
+  });
+
+  it("counts appended Moodboard and Brand Kit references without dropping them", () => {
+    const compiled = compileGenerationContext({
+      prompt: imageRequest.prompt,
+      referenceImages: references.slice(0, 9),
+      brandContext: {
+        brandName: "Luma",
+        positioning: "Editorial",
+        keywords: [],
+        styleSummary: "",
+        colors: [],
+        typography: { personality: "" },
+        graphicLanguage: { shapes: [], iconStyle: "", textureNotes: "", illustrationStyle: "" },
+        layoutSystem: { preferredFormats: [], composition: "", density: "", logoPlacement: "" },
+        voice: { tone: [], commonWords: [], forbiddenWords: [], headlineStyle: "", ctaStyle: "" },
+        references: [
+          {
+            id: "brand",
+            type: "product",
+            url: references[9],
+            note: "",
+            useAsGenerationReference: true,
+          },
+        ],
+        mustUse: [],
+        avoid: [],
+        priorityRules: [],
+        agentSummary: {
+          promptPrefix: "",
+          referenceStrategy: "",
+          negativePrompt: "",
+          missingInfoPolicy: "",
+          updatedAt: "2026-10-07T00:00:00.000Z",
+        },
+      } satisfies BrandContext,
+      moodboardContext: {
+        id: "00000000-0000-0000-0000-000000000030",
+        name: "Editorial",
+        styleSummary: "Soft glass",
+        referenceImages: [references[10]],
+      },
+      referenceLimit: 14,
+    });
+    expect(compiled.referenceImages).toEqual(references);
+    expect(() => assertImageGenerationParameters({ ...imageRequest, ...compiled })).toThrowError(
+      expect.objectContaining({
+        status: 400,
+        code: "INVALID_IMAGE_PARAMETERS",
+        details: { model: "seedream-5-pro", field: "referenceImages", count: 11, limit: 10 },
+      }),
+    );
+    expect(compiled.referenceImages).toEqual(references);
+  });
+
+  it.each([
+    [{ image_urls: references }, "referenceImages"],
+    [{ n: 2 }, "numberOfImages"],
+  ] as const)(
+    "rejects stale compiled provider inputs before retry quoting or reservation (%j)",
+    async (patch, field) => {
+      await expect(
+        prepareStoredGenerationTaskSubmission({
+          task: {
+            type: "image_generate",
+            providerModel: "seedream-5-pro",
+            requestPayload: {
+              operation: "generate",
+              payload: imageRequest,
+              executionSpec: {
+                version: 1,
+                adapterKind: "apimart-image",
+                endpoint: "v1/images/generations",
+                input: { model: "doubao-seedream-5-0-pro", n: 1, ...patch },
+              },
+            },
+          },
+          aiService,
+          effectiveTier: "pro",
+        }),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: "INVALID_IMAGE_PARAMETERS",
+        details: { field },
+      });
+      expect(accessDatabase).not.toHaveBeenCalled();
+      expect(aiService.canExecuteProvider).not.toHaveBeenCalled();
+    },
+  );
+
+  it("keeps Seedream layer decomposition outside the ordinary image guard", async () => {
+    await expect(
+      prepareStoredGenerationTaskSubmission({
+        task: {
+          type: "image_generate",
+          providerModel: "seedream-5-pro",
+          requestPayload: {
+            operation: "decompose",
+            payload: { model: "seedream-5-pro", imageUrl: references[0], mode: "fast" },
+          },
+        },
+        aiService,
+        effectiveTier: "pro",
+      }),
+    ).resolves.toMatchObject({ provider: "apimart" });
+  });
+});
 
 describe("video generation model contract", () => {
   it.each([

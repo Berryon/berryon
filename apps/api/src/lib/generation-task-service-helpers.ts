@@ -1,9 +1,12 @@
+import type { GenerationExecutionSpec } from "@repo/generation-core";
 import {
   type CreditRecordType,
   canUseModelWithPlan,
   ERROR_CODES,
+  type GenerateImage,
   type GenerateVideo,
   getEffectivePlanTier,
+  getImageModelConfig,
   getPlanEntitlements,
   getRequiredPlanTierForModel,
   getVideoModelConfig,
@@ -110,6 +113,42 @@ export function assertMidjourneyPromptLength(request: GenerateImageParams): void
       400,
       "MIDJOURNEY_PROMPT_TOO_LONG",
       { model: request.model, field: "prompt", length: prompt.length, limit },
+    );
+  }
+}
+
+export function assertImageGenerationParameters(
+  request: Pick<GenerateImage, "model" | "referenceImages" | "numberOfImages">,
+  executionSpec?: GenerationExecutionSpec | null,
+): void {
+  const model = getImageModelConfig(request.model);
+  const limit = model?.maxReferenceImages;
+  if (limit === undefined) return;
+  const compiledInput = executionSpec?.adapterKind === "apimart-image" ? executionSpec.input : null;
+  const count = Math.max(
+    request.referenceImages?.length ?? 0,
+    Array.isArray(compiledInput?.image_urls) ? compiledInput.image_urls.length : 0,
+  );
+  if (count > limit) {
+    throw new GenerationTaskSubmissionError(
+      `Model ${model.name} supports at most ${limit} reference images, including Brand Kit and Moodboard references. Remove references before generating.`,
+      400,
+      "INVALID_IMAGE_PARAMETERS",
+      { model: request.model, field: "referenceImages", count, limit },
+    );
+  }
+  const imageLimit = model.supportsN ? model.maxImages : 1;
+  if (
+    [request.numberOfImages ?? 1, compiledInput?.n ?? 1].some(
+      (count) =>
+        typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > imageLimit,
+    )
+  ) {
+    throw new GenerationTaskSubmissionError(
+      `Model ${model.name} supports at most ${imageLimit} image per request.`,
+      400,
+      "INVALID_IMAGE_PARAMETERS",
+      { model: request.model, field: "numberOfImages", limit: imageLimit },
     );
   }
 }

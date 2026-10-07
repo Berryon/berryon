@@ -1,3 +1,4 @@
+import { readGenerationExecutionSpec } from "@repo/generation-core";
 import {
   type AIProvider,
   type EditVideo,
@@ -18,6 +19,7 @@ import { probeImageDimensions } from "./generation-task-pricing";
 import {
   assertCanExecuteGenerationTaskProvider,
   assertCanUseGenerationTaskModel,
+  assertImageGenerationParameters,
   assertMidjourneyPromptLength,
   assertVideoGenerationParameters,
 } from "./generation-task-service-helpers";
@@ -44,7 +46,13 @@ export async function prepareStoredGenerationTaskSubmission(input: {
   const imageRequest = (() => {
     if (task.type !== "image_generate") return undefined;
     const tagged = extractImageTaskPayload(task.requestPayload);
-    if (tagged.operation === "generate") assertMidjourneyPromptLength(tagged.payload);
+    if (tagged.operation === "generate") {
+      assertImageGenerationParameters(
+        tagged.payload,
+        readGenerationExecutionSpec(task.requestPayload),
+      );
+      assertMidjourneyPromptLength(tagged.payload);
+    }
     return tagged.operation === "generate" ? tagged.payload : undefined;
   })();
   const routed = getGenerationTaskProvider({

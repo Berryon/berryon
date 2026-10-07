@@ -93,15 +93,18 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
     );
   }
 
-  if (imageCount > modelConfig.maxImages) {
-    return errors.badRequest(
-      c,
-      `Model ${modelConfig.name} supports at most ${modelConfig.maxImages} images per request`,
-    );
-  }
+  // Seedream's shared preflight validates counts after the idempotent replay lookup.
+  if (model !== "seedream-5-pro") {
+    if (imageCount > modelConfig.maxImages) {
+      return errors.badRequest(
+        c,
+        `Model ${modelConfig.name} supports at most ${modelConfig.maxImages} images per request`,
+      );
+    }
 
-  if (!modelConfig.supportsN && !modelConfig.fixedOutputCount && imageCount > 1) {
-    return errors.badRequest(c, `Model ${modelConfig.name} does not support batch generation`);
+    if (!modelConfig.supportsN && !modelConfig.fixedOutputCount && imageCount > 1) {
+      return errors.badRequest(c, `Model ${modelConfig.name} does not support batch generation`);
+    }
   }
 
   // Quality: required when the model declares supportsQuality; silently
