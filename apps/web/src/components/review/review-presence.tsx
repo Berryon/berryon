@@ -1,26 +1,78 @@
 import type { ReviewCamera, ReviewPresence, ReviewThread } from "@repo/shared";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Editor, TLPageId } from "tldraw";
 import { Button } from "@/components/ui/button";
 import { resolveReviewAnchor } from "@/lib/review-anchors";
+import { isReviewPointInViewport, projectReviewCursor } from "@/lib/review-cursor";
 import { fitReviewCamera } from "@/lib/review-geometry";
+import {
+  getReviewGuestNumber,
+  getReviewPeople,
+  isSelfReviewPresence,
+  reviewPresenceColor,
+  reviewPresenceKey,
+} from "@/lib/review-presence-people";
 import { selectReviewPresenter } from "@/lib/review-sync-state";
 
-export function getReviewCamera(editor: Editor | null): ReviewCamera | undefined {
-  if (!editor || document.hidden || !document.hasFocus()) return;
-  const camera = editor.getCamera();
-  const bounds = editor.getViewportScreenBounds();
-  if (bounds.w <= 0 || bounds.h <= 0) return;
-  return {
-    x: camera.x,
-    y: camera.y,
-    z: camera.z,
-    pageId: editor.getCurrentPageId(),
-    screenWidth: bounds.w,
-    screenHeight: bounds.h,
-    cursor: { x: editor.inputs.currentPagePoint.x, y: editor.inputs.currentPagePoint.y },
-  };
+export { ReviewPresenceAvatars } from "./review-presence-avatars";
+
+export function useReviewCamera(editor: Editor | null) {
+  const pointer = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    pointer.current = null;
+    if (!editor) return;
+    const container = editor.getContainer();
+    const clear = () => {
+      pointer.current = null;
+    };
+    const move = (event: PointerEvent) => {
+      const target = event.target;
+      if (
+        event.pointerType === "touch" ||
+        !(target instanceof Element) ||
+        !container.contains(target) ||
+        !target.closest(".tl-canvas")
+      ) {
+        clear();
+        return;
+      }
+      pointer.current = { x: event.clientX, y: event.clientY };
+    };
+    const visibility = () => {
+      if (document.hidden) clear();
+    };
+    document.addEventListener("pointermove", move, true);
+    container.addEventListener("pointerleave", clear);
+    window.addEventListener("blur", clear);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      clear();
+      document.removeEventListener("pointermove", move, true);
+      container.removeEventListener("pointerleave", clear);
+      window.removeEventListener("blur", clear);
+      document.removeEventListener("visibilitychange", visibility);
+    };
+  }, [editor]);
+  return useCallback((): ReviewCamera | undefined => {
+    if (!editor || document.hidden || !document.hasFocus()) return;
+    const camera = editor.getCamera();
+    const bounds = editor.getViewportScreenBounds();
+    if (bounds.w <= 0 || bounds.h <= 0) return;
+    const point = pointer.current;
+    const cursor =
+      point && isReviewPointInViewport(point, bounds) ? editor.screenToPage(point) : null;
+    return {
+      x: camera.x,
+      y: camera.y,
+      z: camera.z,
+      pageId: editor.getCurrentPageId(),
+      screenWidth: bounds.w,
+      screenHeight: bounds.h,
+      ...(cursor ? { cursor: { x: cursor.x, y: cursor.y } } : {}),
+    };
+  }, [editor]);
 }
 export function useReviewFollow(
   editor: Editor | null,
@@ -85,47 +137,97 @@ export function useReviewFollow(
     },
   };
 }
-export function ReviewPresenceAvatars({ presence }: { presence: ReviewPresence[] }) {
+export function ReviewPresenceCursors({
+  editor,
+  presence,
+  viewerId,
+  connectionId,
+}: {
+  editor: Editor | null;
+  presence: ReviewPresence[];
+  viewerId: string | null;
+  connectionId?: string;
+}) {
   const { t } = useTranslation("review");
-  return (
-    <fieldset
-      className="hidden items-center -space-x-1 sm:flex"
-      aria-label={t("online", { count: presence.length })}
+  const [, update] = useState(0);
+  useEffect(() => {
+    if (!editor) return;
+    const refresh = () => update((value) => value + 1);
+    const unlisten = editor.store.listen(refresh);
+    const observer = new ResizeObserver(refresh);
+    observer.observe(editor.getContainer());
+    return () => {
+      unlisten();
+      observer.disconnect();
+    };
+  }, [editor]);
+  if (!editor) return null;
+  const viewport = editor.getViewportScreenBounds();
+  const people = getReviewPeople(presence);
+  const guestCount = people.filter((person) => !person.user).length;
+  return createPortal(
+    <div
+      className="pointer-events-none fixed z-100 overflow-hidden"
+      style={{ left: viewport.x, top: viewport.y, width: viewport.w, height: viewport.h }}
     >
-      {presence.slice(0, 3).map((person) => (
-        <span
-          key={person.connectionId}
-          title={person.user?.name ?? t("guest")}
-          className="flex size-8 items-center justify-center rounded-full border border-border bg-muted text-xs"
-        >
-          {(person.user?.name ?? t("guest")).slice(0, 1)}
-        </span>
-      ))}
-      {presence.length > 3 && (
-        <span className="pl-2 text-xs text-muted-foreground">+{presence.length - 3}</span>
-      )}
-    </fieldset>
+      {people.map((person) => {
+        if (isSelfReviewPresence(person, viewerId, connectionId)) return null;
+        const point = projectReviewCursor(
+          person.camera,
+          editor.getCurrentPageId(),
+          viewport,
+          (cursor) => editor.pageToScreen(cursor),
+        );
+        if (!point) return null;
+        let name = person.user?.name || t("guest");
+        if (!person.user && guestCount > 1) {
+          name = t("numberedGuest", { number: getReviewGuestNumber(person, people) });
+        }
+        const color = reviewPresenceColor(person);
+        return (
+          <div
+            key={reviewPresenceKey(person)}
+            role="img"
+            aria-label={name}
+            className="absolute"
+            style={{ left: point.x, top: point.y }}
+          >
+            <svg width="18" height="23" viewBox="0 0 18 23" aria-hidden="true">
+              <path
+                d="M1 1L1 18L5.5 14L9 22L12 20.5L8.5 13L16 13Z"
+                fill={color}
+                stroke="var(--background)"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span
+              className="absolute left-3 top-4 max-w-40 truncate rounded px-2 py-0.5 text-xs text-black shadow-sm"
+              style={{ backgroundColor: color }}
+              title={name}
+            >
+              {name}
+            </span>
+          </div>
+        );
+      })}
+    </div>,
+    document.body,
   );
 }
 export function ReviewAnchors({
   editor,
   threads,
   onSelect,
-  cursor,
 }: {
   editor: Editor | null;
   threads: ReviewThread[];
   onSelect: (thread: ReviewThread) => void;
-  cursor?: ReviewCamera;
 }) {
   const { t } = useTranslation("review");
   const [, update] = useState(0);
   useEffect(() => editor?.store.listen(() => update((value) => value + 1)), [editor]);
   if (!editor) return null;
-  const ownerCursor =
-    cursor?.cursor && cursor.pageId === editor.getCurrentPageId()
-      ? editor.pageToScreen(cursor.cursor)
-      : null;
   return (
     <div className="pointer-events-none fixed inset-0 z-200">
       {threads
@@ -149,14 +251,6 @@ export function ReviewAnchors({
             </Button>
           );
         })}
-      {ownerCursor && (
-        <span
-          className="absolute rounded-full bg-primary px-2 py-1 text-xs text-primary-foreground"
-          style={{ left: ownerCursor.x, top: ownerCursor.y }}
-        >
-          {t("ownerCursor")}
-        </span>
-      )}
     </div>
   );
 }

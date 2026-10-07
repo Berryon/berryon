@@ -12,8 +12,9 @@ import { isReviewAccessEnded, mergeReviewSync, reviewPollDelay } from "@/lib/rev
 
 export type ReviewConnection = "loading" | "connected" | "disconnected" | "ended";
 export function useProjectReview(access: ReviewAccess, getCamera?: () => ReviewCamera | undefined) {
-  const { data: session } = useSession();
+  const { data: session, isPending } = useSession();
   const [data, setData] = useState<ReviewSyncResponse | null>(null);
+  const [connectionId, setConnectionId] = useState("");
   const [connection, setConnection] = useState<ReviewConnection>("loading");
   const cameraRef = useRef(getCamera);
   cameraRef.current = getCamera;
@@ -41,6 +42,9 @@ export function useProjectReview(access: ReviewAccess, getCamera?: () => ReviewC
     };
     setData(null);
     transition("loading");
+    // Resolve the cookie before joining; otherwise one signed-in visitor briefly joins as a guest.
+    if (isPending) return;
+    setConnectionId(connectionId);
     if (!reviewAccessSchema.safeParse({ projectId, token }).success) {
       transition("ended");
       return () => {
@@ -99,14 +103,15 @@ export function useProjectReview(access: ReviewAccess, getCamera?: () => ReviewC
     refreshRef.current = () => {
       void poll();
     };
-    const wake = () => {
-      if (!document.hidden) void poll();
-    };
+    // Publish a cleared camera on blur/hide as well as restoring it on focus.
+    const wake = () => void poll();
     const offline = () => {
       if (current() && !ended()) transition("disconnected");
     };
     window.addEventListener("offline", offline);
     window.addEventListener("online", wake);
+    window.addEventListener("focus", wake);
+    window.addEventListener("blur", wake);
     document.addEventListener("visibilitychange", wake);
     void poll();
     return () => {
@@ -115,9 +120,11 @@ export function useProjectReview(access: ReviewAccess, getCamera?: () => ReviewC
       clearTimeout(timer);
       window.removeEventListener("offline", offline);
       window.removeEventListener("online", wake);
+      window.removeEventListener("focus", wake);
+      window.removeEventListener("blur", wake);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [projectId, token, session?.user.id]);
+  }, [projectId, token, session?.user.id, isPending]);
 
   const mutate = useCallback(async (request: () => Promise<unknown>) => {
     if (stateRef.current !== "connected") throw new Error("Review unavailable");
@@ -141,6 +148,7 @@ export function useProjectReview(access: ReviewAccess, getCamera?: () => ReviewC
   return {
     data,
     connection,
+    connectionId,
     addComment: (input: {
       body: string;
       clientMutationId: string;

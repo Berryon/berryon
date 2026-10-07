@@ -352,17 +352,47 @@ describe("project review authorization and synchronization", () => {
     ).toBeTruthy();
   });
 
-  it("protects presence identities, expires leases, and never accepts a viewer camera", async () => {
+  it("shares authorized viewer cursors while protecting identities, leases, and revocation", async () => {
     const { projectId, owner, other } = await setup();
     const token = await enable(projectId);
     const connectionId = randomUUID();
-    const camera = { pageId: "page:1", x: 3, y: 4, z: 1, screenWidth: 900, screenHeight: 700 };
+    const camera = {
+      pageId: "page:1",
+      x: 3,
+      y: 4,
+      z: 1,
+      screenWidth: 900,
+      screenHeight: 700,
+      cursor: { x: 12, y: 34 },
+    };
     expect((await sync(projectId, undefined, { connectionId, camera })).status).toBe(200);
     state.user = other;
     expect((await sync(projectId, token, { connectionId, camera })).status).toBe(409);
     const watcher = await sync(projectId, token, { camera });
     expect(watcher.data.presence.find((p) => p.isOwner)?.camera).toEqual(camera);
-    expect(watcher.data.presence.find((p) => p.user?.id === other.id)?.camera).toBeNull();
+    expect(watcher.data.viewer).toEqual({ id: other.id, isOwner: false, canComment: true });
+    expect(watcher.data.presence.find((p) => p.user?.id === other.id)).toMatchObject({
+      camera,
+      isOwner: false,
+    });
+    expect(
+      (await sync(projectId, token, { camera: { ...camera, cursor: { x: null, y: 1 } } })).status,
+    ).toBe(400);
+    state.user = null;
+    expect((await sync(projectId, token, { connectionId, camera })).status).toBe(409);
+    const guestId = randomUUID();
+    const guest = await sync(projectId, token, { connectionId: guestId, camera });
+    expect(guest.data.viewer).toEqual({ id: null, isOwner: false, canComment: false });
+    expect(guest.data.presence.find((p) => p.connectionId === guestId)).toMatchObject({
+      user: null,
+      camera,
+      isOwner: false,
+    });
+    state.user = owner;
+    const ownerView = await sync(projectId, undefined, { connectionId, camera });
+    expect(ownerView.data.presence.find((p) => p.user?.id === other.id)?.camera).toEqual(camera);
+    expect(ownerView.data.presence.find((p) => p.connectionId === guestId)?.camera).toEqual(camera);
+    state.user = other;
     await db
       .update(projectReviewPresence)
       .set({ expiresAt: new Date(0) })
@@ -370,7 +400,30 @@ describe("project review authorization and synchronization", () => {
     expect((await sync(projectId, token)).data.presence.some((p) => p.isOwner)).toBe(false);
     state.user = owner;
     await post("link", { projectId, action: "reset" });
-    expect((await sync(projectId)).data.presence.some((p) => p.user?.id === other.id)).toBe(false);
+    const reset = await sync(projectId);
+    expect(reset.data.presence.some((p) => p.user?.id === other.id)).toBe(false);
+    expect(reset.data.presence.some((p) => p.connectionId === guestId)).toBe(false);
+  });
+
+  it("keeps same-account windows distinct and orders latest leases before connection-ID ties", async () => {
+    const { projectId, owner } = await setup();
+    const firstId = "00000000-0000-4000-8000-000000000001";
+    const secondId = "00000000-0000-4000-8000-000000000002";
+    const currentId = "00000000-0000-4000-8000-000000000003";
+    await sync(projectId, undefined, { connectionId: secondId });
+    await sync(projectId, undefined, { connectionId: firstId });
+    await db
+      .update(projectReviewPresence)
+      .set({ expiresAt: new Date(Date.now() + 30000) })
+      .where(eq(projectReviewPresence.projectId, projectId));
+    const current = await sync(projectId, undefined, { connectionId: currentId });
+    expect(current.data.viewer.id).toBe(owner.id);
+    expect(current.data.presence.map((p) => p.connectionId)).toEqual([
+      firstId,
+      secondId,
+      currentId,
+    ]);
+    expect(current.data.presence.every((p) => p.user?.id === owner.id && p.isOwner)).toBe(true);
   });
 });
 

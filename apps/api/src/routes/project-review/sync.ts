@@ -1,6 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import { type ReviewSyncResponse, type ReviewThread, reviewSyncSchema } from "@repo/shared";
-import { and, asc, eq, gt, isNull, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lt } from "drizzle-orm";
 import { Hono } from "hono";
 import {
   projectReviewComments,
@@ -29,7 +29,7 @@ export const syncRoute = new Hono().post(
           connectionId: input.connectionId,
           userId: session?.user.id ?? null,
           linkHash: auth.linkHash,
-          camera: auth.isOwner ? (input.camera ?? null) : null,
+          camera: input.camera ?? null,
           expiresAt: new Date(now.getTime() + 15000),
         };
         const updatedPresence = await tx
@@ -69,7 +69,8 @@ export const syncRoute = new Hono().post(
               eq(projectReviewPresence.projectId, input.projectId),
               gt(projectReviewPresence.expiresAt, now),
             ),
-          );
+          )
+          .orderBy(desc(projectReviewPresence.expiresAt), asc(projectReviewPresence.connectionId));
         const members = new Set(
           (
             await tx
@@ -129,7 +130,7 @@ export const syncRoute = new Hono().post(
               connectionId: p.connectionId,
               user: p.id && p.name ? { id: p.id, name: p.name, image: p.image } : null,
               isOwner: p.userId === owner.id,
-              camera: p.userId === owner.id ? p.camera : null,
+              camera: p.camera,
             })),
           threads: rows.map((t) => ({
             id: t.id,

@@ -23,6 +23,14 @@ const WEB_ROUTE_TESTS = [
     (name) => `src/pages/dev/${name}-lab.test.ts`,
   ),
 ];
+const WEB_REVIEW_TESTS = [
+  "src/lib/review-presence-people.test.ts",
+  "src/lib/review-cursor.test.ts",
+  "src/lib/review-sync-state.test.ts",
+  "src/lib/review-geometry.test.ts",
+  "src/lib/review-anchors.test.ts",
+  "src/components/review/review-document.test.ts",
+];
 const WEB_FOCUSED_TEST_MAP = new Map([
   ...["src/App.tsx", "src/lib/app-route-config.ts", "src/lib/routes.ts"].map((file) => [
     file,
@@ -34,6 +42,17 @@ const WEB_FOCUSED_TEST_MAP = new Map([
     "scripts/check-hosting.mjs",
     "src/lib/hosting-config.ts",
   ].map((file) => [file, ["src/lib/hosting-redirects.test.ts"]]),
+  ...[
+    "src/components/review/review-presence.tsx",
+    "src/components/review/review-presence-avatars.tsx",
+    "src/components/review/owner-review-controls.tsx",
+    "src/pages/review/index.tsx",
+    "src/hooks/use-project-review.ts",
+    "src/lib/review-presence-people.ts",
+    "src/lib/review-cursor.ts",
+    "src/locales/en/review.ts",
+    "src/locales/zh-CN/review.ts",
+  ].map((file) => [file, WEB_REVIEW_TESTS]),
 ]);
 const API_IMAGE_CONTEXT_EVAL_INPUTS = new Set([
   "apps/api/scripts/agent-image-context-eval-fixtures.ts",

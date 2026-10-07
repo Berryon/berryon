@@ -6,8 +6,9 @@ import type { Editor } from "tldraw";
 import { ReviewCanvas } from "@/components/review/review-canvas";
 import { ReviewCommentControls } from "@/components/review/review-comments";
 import {
-  ReviewAnchors,
   ReviewPresenceAvatars,
+  ReviewPresenceCursors,
+  useReviewCamera,
   useReviewFollow,
   useReviewViewport,
 } from "@/components/review/review-presence";
@@ -32,7 +33,9 @@ function ReviewProject({ projectId, token }: { projectId: string; token?: string
   const { t } = useTranslation("review");
   const location = useLocation();
   const navigate = useNavigate();
-  const review = useProjectReview({ projectId, token });
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const getCamera = useReviewCamera(editor);
+  const review = useProjectReview({ projectId, token }, getCamera);
   const { data: session } = useSession();
   const [loginFailed, setLoginFailed] = useState(false);
   const [switchingAccount, setSwitchingAccount] = useState(false);
@@ -51,7 +54,8 @@ function ReviewProject({ projectId, token }: { projectId: string; token?: string
       setSwitchingAccount(false);
     }
   };
-  const [editor, setEditor] = useState<Editor | null>(null);
+  const presence = review.connection === "connected" ? (review.data?.presence ?? []) : [];
+  const viewerId = review.data?.viewer.id ?? null;
   const follow = useReviewFollow(
     editor,
     review.data?.presence ?? [],
@@ -84,7 +88,9 @@ function ReviewProject({ projectId, token }: { projectId: string; token?: string
         </div>
         <div className="pointer-events-auto flex shrink-0 items-center gap-2">
           <ReviewPresenceAvatars
-            presence={review.connection === "connected" ? (review.data?.presence ?? []) : []}
+            presence={presence}
+            viewerId={viewerId}
+            connectionId={review.connectionId}
           />
           {review.data && !review.data.viewer.isOwner && (
             <Button
@@ -110,14 +116,12 @@ function ReviewProject({ projectId, token }: { projectId: string; token?: string
           )}
         </div>
       </header>
-      {follow.following && (
-        <ReviewAnchors
-          editor={editor}
-          threads={[]}
-          onSelect={() => {}}
-          cursor={follow.owner?.camera ?? undefined}
-        />
-      )}
+      <ReviewPresenceCursors
+        editor={review.connection === "ended" ? null : editor}
+        presence={presence}
+        viewerId={viewerId}
+        connectionId={review.connectionId}
+      />
       {(review.connection !== "connected" || follow.following || follow.ownerLeft) && (
         <div
           role="status"
