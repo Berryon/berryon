@@ -90,10 +90,7 @@ const API_FOCUSED_TEST_MAP = new Map([
   ["src/routes/agent/tool-execution.ts", ["src/routes/agent/emit-action.test.ts"]],
   ["src/lib/generation-task-resubmission.ts", ["src/lib/generation-video-validation.test.ts"]],
   ["src/lib/generation-task-service-helpers.ts", ["src/lib/generation-video-validation.test.ts"]],
-  [
-    "scripts/generate-marketing-assets.ts",
-    ["src/routes/marketing-tools/internal-prompts.test.ts"],
-  ],
+  ["scripts/generate-marketing-assets.ts", ["src/routes/marketing-tools/internal-prompts.test.ts"]],
 ]);
 
 function packageName(path) {
