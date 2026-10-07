@@ -4954,5 +4954,85 @@
     "contentType": "image/webp",
     "width": 1280,
     "height": 960
+  },
+  "/ai-background-remover/curly-hair-portrait-cutout.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b2826f4049a3d57a/ai-background-remover/curly-hair-portrait-cutout.webp",
+    "sha256": "b2826f4049a3d57a29d2c8921cd090acc5325ef73108ae9316b1bc6b2b69387c",
+    "bytes": 176708,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/ai-background-remover/curly-hair-portrait-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/853f5ed715cba8c3/ai-background-remover/curly-hair-portrait-original.webp",
+    "sha256": "853f5ed715cba8c34d656d37c85cbe96adef97069a48f2cebde55fa26d68da21",
+    "bytes": 135100,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/ai-background-remover/fern-planter-cutout.webp": {
+    "url": "https://img.berryon.art/marketing/seo/58e23a9fb79f2b9c/ai-background-remover/fern-planter-cutout.webp",
+    "sha256": "58e23a9fb79f2b9c2e4c290a6d904ddf1ec6892934ea66955c40e080a413d199",
+    "bytes": 215106,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/ai-background-remover/fern-planter-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b4bc46d0853405a2/ai-background-remover/fern-planter-original.webp",
+    "sha256": "b4bc46d0853405a268a3f136b242604e536bb22f7ce061a34550d4ba0bd6c1a8",
+    "bytes": 214006,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/ai-background-remover/fixie-spokes-cutout.webp": {
+    "url": "https://img.berryon.art/marketing/seo/77d75ee7ff144939/ai-background-remover/fixie-spokes-cutout.webp",
+    "sha256": "77d75ee7ff14493969eb96032d09b843ed673e120de4a0ea0c809a64e790a238",
+    "bytes": 191408,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/ai-background-remover/fixie-spokes-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/fa84eb6053e1a5b2/ai-background-remover/fixie-spokes-original.webp",
+    "sha256": "fa84eb6053e1a5b2584656aca3adc90ebcf90f3b41c03732d14edf5a752579bf",
+    "bytes": 219034,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/ai-background-remover/iced-latte-glass-cutout.webp": {
+    "url": "https://img.berryon.art/marketing/seo/0167da00d804b537/ai-background-remover/iced-latte-glass-cutout.webp",
+    "sha256": "0167da00d804b5378f11bef578618b35c70b3966bb8a217efee925ba6a758b5e",
+    "bytes": 51558,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/ai-background-remover/iced-latte-glass-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/95f391ce6b310d9d/ai-background-remover/iced-latte-glass-original.webp",
+    "sha256": "95f391ce6b310d9d23aeed4e9a37bd1792c4012d812f6a7beabbc363fc4b181a",
+    "bytes": 124476,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/ai-background-remover/samoyed-fur-cutout.webp": {
+    "url": "https://img.berryon.art/marketing/seo/35a21b6d303239fe/ai-background-remover/samoyed-fur-cutout.webp",
+    "sha256": "35a21b6d303239feab38c1b904444c95471c48071d0c2d477d0bf5866cb610b9",
+    "bytes": 91682,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/ai-background-remover/samoyed-fur-original.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5b75c32451ac1419/ai-background-remover/samoyed-fur-original.webp",
+    "sha256": "5b75c32451ac141926d4ec5a08553fddd71f0a1d2dfaeaa98829472c2929178c",
+    "bytes": 165340,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
   }
 }
