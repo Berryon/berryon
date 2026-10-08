@@ -5090,5 +5090,53 @@
     "contentType": "image/webp",
     "width": 1792,
     "height": 2400
+  },
+  "/seedream-5-pro/infographic-coffee.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f99c7f8fb88c588c/seedream-5-pro/infographic-coffee.webp",
+    "sha256": "f99c7f8fb88c588ca2daedc5786ee1c10682e85786b2b82106c5804adc771e08",
+    "bytes": 290900,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 1600
+  },
+  "/seedream-5-pro/multilingual-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/a930c8d1a9d99959/seedream-5-pro/multilingual-poster.webp",
+    "sha256": "a930c8d1a9d99959591c0cb065db8f39c3f17542c66635b650256887ea66d7be",
+    "bytes": 482338,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 1600
+  },
+  "/seedream-5-pro/portrait-cook.webp": {
+    "url": "https://img.berryon.art/marketing/seo/094de9016e71653c/seedream-5-pro/portrait-cook.webp",
+    "sha256": "094de9016e71653c8cc4fc07ba1795dd977d36e9b139c8f71daa810591657ec6",
+    "bytes": 130732,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 1600
+  },
+  "/seedream-5-pro/room-annotated.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ed08400ee24e7052/seedream-5-pro/room-annotated.webp",
+    "sha256": "ed08400ee24e7052293f530a589a6c15e3133f48ee8ca56c08f32f3c22bfb1b6",
+    "bytes": 101144,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/seedream-5-pro/room-edit.webp": {
+    "url": "https://img.berryon.art/marketing/seo/0902f04fddbba950/seedream-5-pro/room-edit.webp",
+    "sha256": "0902f04fddbba950edf144e1e5bd4db47dfecda5218552602cb009b3b62e6f34",
+    "bytes": 101576,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/seedream-5-pro/room-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/aeedea616ed2a477/seedream-5-pro/room-source.webp",
+    "sha256": "aeedea616ed2a4779b6a90c7d01611430e08085ed56f7f870b8c298e0d8e025d",
+    "bytes": 88740,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
   }
 }
