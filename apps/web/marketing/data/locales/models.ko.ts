@@ -104,6 +104,72 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
         "Nano Banana 2(Gemini 3.1 Flash Image)로 한 장씩 생성하세요. 제품 스틸, 유자 스파클링 티, 네이티브 4:1 배너와 1:4 스트립을 볼 수 있습니다.",
     },
   },
+  "seedream-5-pro": {
+    title: "인포그래픽, 다국어 포스터, 스케치 편집",
+    description:
+      "커피 인포그래픽, 네 언어 영화제 포스터, 새벽 거리 초상, 빨간 표시로 고친 거실. 네 장 모두 Seedream 5.0 Pro 결과입니다.",
+    bestFor: ["밀도 높은 인포그래픽", "스케치 안내 편집", "사실적인 초상", "다국어 포스터"],
+    practicalNotes: [
+      {
+        title: "사실은 프롬프트에 적기",
+        body: "Seedream 5.0 Pro는 최신 자료를 찾지 않습니다. 라벨과 숫자를 넣고 결과를 교정하세요.",
+      },
+      {
+        title: "줄마다 문자를 지정하기",
+        body: "한국어 줄은 한글만. 그렇게 적기 전에는 한자가 섞였습니다.",
+      },
+    ],
+    limits: [
+      {
+        title: "요청당 한 장, 1K 또는 2K",
+        body: "Berryon은 요청당 한 장, 1K 또는 2K, 참조 이미지는 최대 10장입니다.",
+      },
+      {
+        title: "레이어는 별도 도구",
+        body: "이미지 생성은 레이어를 돌려주지 않습니다. 분리가 필요하면 Seedream 5.0 Pro 레이어 도구를 쓰세요.",
+      },
+    ],
+    referenceLinks: [
+      {
+        source: "ByteDance Seed",
+        title: "Seedream 5.0 Pro",
+        href: "https://seed.bytedance.com/en/seedream5_0_pro",
+        note: "공식 모델 페이지. 인포그래픽, 위치 편집, 사진 표현, 다국어 텍스트.",
+      },
+      {
+        source: "ByteDance Seed",
+        title: "Seedream 5.0 Pro 소개",
+        href: "https://seed.bytedance.com/en/blog/beyond-generation-it-understands-design-introducing-seedream-5-0-pro",
+        note: "출시 노트.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Berryon의 Seedream 5.0 Pro에서 무엇을 지정할 수 있나요?",
+        answer:
+          "1K와 2K, 요청당 한 장, 참조 이미지 최대 10장. 화면 비율은 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, 21:9입니다. 로그인이 필요하고 실행마다 크레딧을 씁니다.",
+      },
+      {
+        question: "생성 결과가 레이어인가요?",
+        answer:
+          "아닙니다. 거실 편집은 이미지 한 장입니다. 레이어 분리는 Berryon의 별도 도구입니다.",
+      },
+      {
+        question: "다국어 포스터 글자를 지키려면?",
+        answer:
+          "줄마다 문자를 적으세요. 영화제 포스터 첫 시도는 한글만 쓰라고 적기 전까지 한국어 줄에 한자가 섞였습니다. 모든 줄을 확인하세요.",
+      },
+      {
+        question: "인포그래픽 사실을 찾아 주나요?",
+        answer: "아닙니다. 라벨과 숫자를 프롬프트에 넣고 결과를 교정하세요.",
+      },
+    ],
+    seo: {
+      title: "Seedream 5.0 Pro: 인포그래픽, 다국어 포스터, 스케치 편집 | Berryon",
+      description:
+        "Berryon 캔버스에서 Seedream 5.0 Pro 이미지 생성과 편집: 인포그래픽, 다국어 포스터, 초상, 스케치 편집. 로그인해야 하며 크레딧을 씁니다.",
+    },
+  },
   "seedance-2-0": {
     title: "Seedance 2.0 실제 클립: 배구와 도예",
     description:

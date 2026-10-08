@@ -113,6 +113,71 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
         "Nano Banana 2（Gemini 3.1 Flash Image）で1枚ずつ生成。商品静物、柚子スパークリングティー、ネイティブな 4:1 バナーと 1:4 ストリップを見られます。",
     },
   },
+  "seedream-5-pro": {
+    title: "図解、多言語ポスター、スケッチ編集",
+    description:
+      "コーヒーの図解、4言語の映画祭ポスター、夜明けの肖像、赤い印から直したリビング。4点とも Seedream 5.0 Pro の生成です。",
+    bestFor: ["密度の高い図解", "スケッチ誘導の編集", "写真のような肖像", "多言語ポスター"],
+    practicalNotes: [
+      {
+        title: "事実はプロンプトに書く",
+        body: "Seedream 5.0 Pro は最新情報を調べません。ラベルと数値を入れ、結果を校正します。",
+      },
+      {
+        title: "行ごとに文字種を指定する",
+        body: "韓国語の行はハングルのみ。指定するまで漢字が混ざりました。",
+      },
+    ],
+    limits: [
+      {
+        title: "1回1枚、1K または 2K",
+        body: "Berryon は1回につき1枚、1K または 2K、参照画像は最大10枚です。",
+      },
+      {
+        title: "レイヤーは別ツール",
+        body: "画像生成はレイヤーを返しません。分けるときは Seedream 5.0 Pro のレイヤーツールを使います。",
+      },
+    ],
+    referenceLinks: [
+      {
+        source: "ByteDance Seed",
+        title: "Seedream 5.0 Pro",
+        href: "https://seed.bytedance.com/en/seedream5_0_pro",
+        note: "公式モデルページ。図解、位置指定の編集、写真表現、多言語テキスト。",
+      },
+      {
+        source: "ByteDance Seed",
+        title: "Seedream 5.0 Pro の紹介",
+        href: "https://seed.bytedance.com/en/blog/beyond-generation-it-understands-design-introducing-seedream-5-0-pro",
+        note: "公開ノート。",
+      },
+    ],
+    faqs: [
+      {
+        question: "Berryon の Seedream 5.0 Pro で何が指定できますか？",
+        answer:
+          "1K と 2K、1回につき1枚、参照画像は最大10枚。比率は 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。サインインが必要で、生成ごとにクレジットを使います。",
+      },
+      {
+        question: "生成結果はレイヤーですか？",
+        answer: "いいえ。リビングの編集は1枚の画像です。レイヤー分離は Berryon の別ツールです。",
+      },
+      {
+        question: "多言語ポスターの文字を崩さないには？",
+        answer:
+          "行ごとに文字種を書きます。映画祭ポスターの最初の一枚は、ハングルのみと書くまで韓国語の行に漢字が混ざりました。すべての行を確認します。",
+      },
+      {
+        question: "図解の事実を調べてくれますか？",
+        answer: "調べません。ラベルと数値をプロンプトに入れ、結果を校正します。",
+      },
+    ],
+    seo: {
+      title: "Seedream 5.0 Pro：図解、多言語ポスター、スケッチ編集 | Berryon",
+      description:
+        "Berryon のキャンバスで Seedream 5.0 Pro の画像生成と編集：図解、多言語ポスター、肖像、スケッチ編集。サインインが必要で、クレジットを使います。",
+    },
+  },
   "seedance-2-0": {
     title: "Seedance 2.0 の実クリップ：バレーと陶芸",
     description:

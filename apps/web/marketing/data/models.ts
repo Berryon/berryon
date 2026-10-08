@@ -172,6 +172,83 @@ const rawModelPages = [
     },
   },
   {
+    slug: "seedream-5-pro",
+    route: "/seedream-5-pro",
+    title: "Infographics, multilingual posters, and sketch edits",
+    description:
+      "A coffee infographic, a four-language festival poster, a dawn street portrait, and a living room changed from red sketch marks. All four are Seedream 5.0 Pro runs.",
+    modelId: "seedream-5-pro",
+    bestFor: [
+      "Dense infographics",
+      "Sketch-guided edits",
+      "Photoreal portraits",
+      "Multilingual posters",
+    ],
+    practicalNotes: [
+      {
+        title: "Put the facts in the prompt",
+        body: "Seedream 5.0 Pro does not look up live data. Supply the labels and numbers, then proof the image.",
+      },
+      {
+        title: "Name the script on each line",
+        body: "A Korean line needs Hangul only. Chinese characters leaked into that line until the prompt said so.",
+      },
+    ],
+    limits: [
+      {
+        title: "One image, 1K or 2K",
+        body: "Berryon returns one image per request at 1K or 2K, with up to 10 reference images.",
+      },
+      {
+        title: "Layers are a separate tool",
+        body: "Image generation does not return layers. Use the Seedream 5.0 Pro layer tool when you need them.",
+      },
+    ],
+    referenceLinks: [
+      {
+        source: "ByteDance Seed",
+        title: "Seedream 5.0 Pro",
+        href: "https://seed.bytedance.com/en/seedream5_0_pro",
+        note: "Official model page for infographics, spatial edits, photographic detail, and multilingual text.",
+      },
+      {
+        source: "ByteDance Seed",
+        title: "Introducing Seedream 5.0 Pro",
+        href: "https://seed.bytedance.com/en/blog/beyond-generation-it-understands-design-introducing-seedream-5-0-pro",
+        note: "Launch note for the model.",
+      },
+    ],
+    relatedTools: ["ai-background-remover", "ai-image-upscaler"],
+    relatedPrompts: [],
+    faqs: [
+      {
+        question: "What does Berryon expose for Seedream 5.0 Pro?",
+        answer:
+          "1K and 2K, one image per request, up to 10 reference images, and the ratios 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, and 21:9. Sign in; each run uses credits.",
+      },
+      {
+        question: "Does generation return layers?",
+        answer:
+          "No. The living-room edit returns one image. Layer separation is a separate Berryon tool.",
+      },
+      {
+        question: "How do I keep a multilingual poster clean?",
+        answer:
+          "Name each line and its script. The first festival poster mixed Chinese characters into the Korean line until the prompt said Hangul only. Check every language line.",
+      },
+      {
+        question: "Will it research the facts in an infographic?",
+        answer: "No. Put the labels and numbers in the prompt, then proof the result.",
+      },
+    ],
+    seo: {
+      title: "Seedream 5.0 Pro: Infographics, Multilingual Posters & Sketch Edits | Berryon",
+      description:
+        "Seedream 5.0 Pro image generator and editor on the Berryon canvas: infographics, multilingual posters, portraits, and sketch-guided edits. Sign in and use credits.",
+      canonicalPath: "/seedream-5-pro",
+    },
+  },
+  {
     slug: "seedance-2-0",
     route: "/seedance-2-0",
     title: "Real Seedance 2.0 clips: volleyball and pottery",

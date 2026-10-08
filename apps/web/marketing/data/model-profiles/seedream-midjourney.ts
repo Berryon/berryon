@@ -246,7 +246,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
           },
         ],
         limits:
-          "Berryon offers 1K and 2K, with up to four images per request. Use reference images and written instructions to guide changes. Layer separation is a separate tool, not an automatic result of image generation. Check fine text and preserved details.",
+          "Berryon offers 1K and 2K, one image per request, and up to 10 reference images. Layer separation is a separate tool, not an automatic result of image generation. Check fine text and preserved details.",
         ...seedreamMidjourneySectionCopy["seedream-5-pro"].en,
       },
       "zh-CN": {
@@ -268,7 +268,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
           },
         ],
         limits:
-          "Berryon 支持 1K、2K，每次最多四张。用参考图和文字说明引导修改；图层分离需要使用独立工具，生图不会自动返回分层文件。完成后检查小字与需要保留的细节。",
+          "Berryon 支持 1K、2K，每次一张，最多 10 张参考图。图层分离需要使用独立工具，生图不会自动返回分层文件。完成后检查小字与需要保留的细节。",
         ...seedreamMidjourneySectionCopy["seedream-5-pro"]["zh-CN"],
       },
       ja: {
@@ -290,7 +290,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
           },
         ],
         limits:
-          "Berryon では 1K・2K、1 回につき最大 4 枚を生成できます。参考画像と文章で変更内容を伝えてください。レイヤー分離は別のツールで行い、画像生成から自動でレイヤー付きファイルが返るわけではありません。小さな文字と残したい細部を確認しましょう。",
+          "Berryon では 1K・2K、1 回につき 1 枚、参考画像は最大 10 枚です。レイヤー分離は別のツールで行い、画像生成から自動でレイヤー付きファイルが返るわけではありません。小さな文字と残したい細部を確認しましょう。",
         ...seedreamMidjourneySectionCopy["seedream-5-pro"].ja,
       },
       ko: {
@@ -312,7 +312,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
           },
         ],
         limits:
-          "Berryon은 1K·2K와 요청당 최대 4장을 지원합니다. 참고 이미지와 글로 수정할 부분을 안내하세요. 레이어 분리는 별도 도구로 진행하며, 이미지 생성 시 레이어 파일이 자동으로 나오지는 않습니다. 작은 글자와 유지할 디테일을 확인하세요.",
+          "Berryon은 1K·2K, 요청당 1장, 참조 이미지는 최대 10장입니다. 레이어 분리는 별도 도구로 진행하며, 이미지 생성 시 레이어 파일이 자동으로 나오지는 않습니다. 작은 글자와 유지할 디테일을 확인하세요.",
         ...seedreamMidjourneySectionCopy["seedream-5-pro"].ko,
       },
     },

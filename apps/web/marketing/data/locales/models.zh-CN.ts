@@ -101,6 +101,71 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
         "用香蕉2（Gemini 3.1 Flash Image）每次生成一张图。看商品静帧、柚子气泡茶、原生 4:1 条幅和原生 1:4 长条。",
     },
   },
+  "seedream-5-pro": {
+    title: "信息图、多语言海报与草图标注编辑",
+    description:
+      "咖啡信息图、四种语言的电影节海报、黎明街头人像，以及用红笔标注改过的客厅。四张都是 Seedream 5.0 Pro 的成片。",
+    bestFor: ["高密度信息图", "草图引导编辑", "写实人像", "多语言海报"],
+    practicalNotes: [
+      {
+        title: "把事实写进提示词",
+        body: "Seedream 5.0 Pro 不会联网查资料。标签和数字自己提供，再校对成图。",
+      },
+      {
+        title: "写明每一行用哪种文字",
+        body: "韩文行只能用谚文。没写明之前，汉字会混进那一行。",
+      },
+    ],
+    limits: [
+      {
+        title: "每次一张，1K 或 2K",
+        body: "Berryon 每次返回一张图，可选 1K 或 2K，最多 10 张参考图。",
+      },
+      {
+        title: "图层是另一个工具",
+        body: "生图不返回图层。需要拆层时用 Seedream 5.0 Pro 的图层工具。",
+      },
+    ],
+    referenceLinks: [
+      {
+        source: "字节跳动 Seed",
+        title: "Seedream 5.0 Pro",
+        href: "https://seed.bytedance.com/en/seedream5_0_pro",
+        note: "官方模型页：信息图、空间编辑、摄影细节、多语言文字。",
+      },
+      {
+        source: "字节跳动 Seed",
+        title: "Seedream 5.0 Pro 介绍",
+        href: "https://seed.bytedance.com/en/blog/beyond-generation-it-understands-design-introducing-seedream-5-0-pro",
+        note: "模型发布说明。",
+      },
+    ],
+    faqs: [
+      {
+        question: "Berryon 上的 Seedream 5.0 Pro 能设什么？",
+        answer:
+          "1K 和 2K，每次一张，最多 10 张参考图，画幅为 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。需要登录，每次生成消耗积分。",
+      },
+      {
+        question: "生成会返回图层吗？",
+        answer: "不会。客厅那张回来的是一张图。图层分离是 Berryon 的另一个工具。",
+      },
+      {
+        question: "多语言海报怎样才不会串字？",
+        answer:
+          "写明每一行用哪种文字。电影节海报第一次把汉字混进了韩文行，提示词写明只用谚文之后才对。每一行都要核对。",
+      },
+      {
+        question: "它会替信息图查资料吗？",
+        answer: "不会。把标签和数字写进提示词，再校对结果。",
+      },
+    ],
+    seo: {
+      title: "Seedream 5.0 Pro：信息图、多语言海报与草图标注编辑 | Berryon",
+      description:
+        "在 Berryon 画布里用 Seedream 5.0 Pro 做图像生成与编辑：信息图、多语言海报、写实人像和草图标注。需要登录并消耗积分。",
+    },
+  },
   "seedance-2-0": {
     title: "Seedance 2.0 真实成片：排球与陶艺",
     description:

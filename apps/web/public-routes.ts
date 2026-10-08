@@ -48,11 +48,13 @@ export const publicRouteEntries = [
     path: "normal-map-generator",
     module: "pages/public/normal-map-generator.tsx",
   },
-  ...newModelPageSlugs.map((slug) => ({
-    id: slug,
-    path: slug,
-    module: "pages/public/model-introduction.tsx",
-  })),
+  ...newModelPageSlugs
+    .filter((slug) => slug !== "seedream-5-pro")
+    .map((slug) => ({
+      id: slug,
+      path: slug,
+      module: "pages/public/model-introduction.tsx" as const,
+    })),
   { id: "gpt-image-2-5", path: "gpt-image-2-5", module: "pages/public/gpt-image-25.tsx" },
   { id: "sketch-to-image", path: "sketch-to-image", module: "pages/public/gpt-image-25.tsx" },
   {
@@ -181,6 +183,11 @@ export const publicRouteEntries = [
     id: "nano-banana-2",
     path: "nano-banana-2",
     module: "pages/public/nano-banana-2.tsx",
+  },
+  {
+    id: "seedream-5-pro",
+    path: "seedream-5-pro",
+    module: "pages/public/seedream-5-pro.tsx",
   },
   {
     id: "photo-to-cartoon",
