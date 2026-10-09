@@ -1,10 +1,10 @@
 export const koUglyStylePageCopy = {
-  seoTitle: "MS Paint 낙서: 고양이, 운동화, 화분 | Berryon",
+  seoTitle: "MS Paint 낙서: 웨딩 커플, 운동화, 화분 | Berryon",
   seoDescription:
-    "사진을 서툰 MS Paint 낙서로 바꿉니다. 주황 고양이, 빨간 운동화와 카메라, 화분을 마우스로 그린 듯한 흔들린 선으로 다시 그립니다.",
+    "사진을 서툰 MS Paint 낙서로 바꿉니다. 웨딩 커플, 빨간 운동화와 카메라, 화분을 마우스로 그린 듯한 흔들린 선으로 다시 그립니다.",
   badge: "낙서 생성기",
-  title: "고양이, 운동화와 카메라, 화분을 서툰 MS Paint 낙서로",
-  body: "주황 고양이, 빨간 운동화와 카메라, 화분을 사진에서 흔들리는 MS Paint 낙서로 다시 그립니다.",
+  title: "웨딩 커플, 운동화와 카메라, 화분을 서툰 MS Paint 낙서로",
+  body: "웨딩 커플, 빨간 운동화와 카메라, 화분을 사진에서 흔들리는 MS Paint 낙서로 다시 그립니다.",
   runnerTitle: "첫 낙서 생성하기",
   runnerBody:
     "사진을 업로드하고 이 페이지에서 바로 일부러 서툰 MS Paint 스타일 낙서로 다시 그립니다.",
@@ -70,8 +70,8 @@ export const koUglyStylePageCopy = {
   ],
   examples: [
     {
-      title: "주황 고양이 낙서",
-      note: "초록 눈과 심통 난 표정은 유지하고 주황 고양이와 캣타워를 삐뚤빼뚤한 선으로 그립니다.",
+      title: "웨딩 커플 낙서",
+      note: "웨딩 커플의 드레스와 턱시도, 포즈는 알아볼 수 있게 두고 얼굴과 머리, 손은 삐뚤빼뚤한 선으로 그립니다.",
     },
     {
       title: "빨간 운동화와 카메라",

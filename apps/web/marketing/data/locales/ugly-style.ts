@@ -39,12 +39,12 @@ type UglyStylePageCopy = {
 
 export const uglyStylePageCopy = {
   en: {
-    seoTitle: "MS Paint Scribbles: Cat, Sneaker & Plant | Berryon",
+    seoTitle: "MS Paint Scribbles: Wedding Couple, Sneaker & Plant | Berryon",
     seoDescription:
-      "Turn a photo into a clumsy MS Paint scribble: an orange cat, a red sneaker with a camera, and a potted plant, redrawn as shaky mouse-drawn doodles.",
+      "Turn a photo into a clumsy MS Paint scribble: a wedding couple, a red sneaker with a camera, and a potted plant, redrawn as shaky mouse-drawn doodles.",
     badge: "Scribble generator",
-    title: "Cat, sneaker, and plant as clumsy MS Paint scribbles",
-    body: "An orange cat, a red sneaker with a camera, and a potted plant, redrawn from a photo as shaky MS Paint scribbles.",
+    title: "Wedding couple, sneaker, and plant as clumsy MS Paint scribbles",
+    body: "A wedding couple, a red sneaker with a camera, and a potted plant, redrawn from a photo as shaky MS Paint scribbles.",
     runnerTitle: "Generate the first scribble",
     runnerBody:
       "Upload a photo and redraw it as a deliberately bad MS Paint-style doodle without leaving this page.",
@@ -105,8 +105,8 @@ export const uglyStylePageCopy = {
     ],
     examples: [
       {
-        title: "Orange cat scribble",
-        note: "The orange cat's green eyes and grumpy expression survive the shaky lines and awkward cat tree.",
+        title: "Wedding couple scribble",
+        note: "The wedding couple's gown, tuxedo, and formal pose stay readable while faces, hair, and hands turn into shaky mouse-drawn lines.",
       },
       {
         title: "Red sneaker and camera",
@@ -122,12 +122,12 @@ export const uglyStylePageCopy = {
       "Upload your source image, generate the first MS Paint-style doodle here, then continue the result in Canvas for variants and edits.",
   },
   "zh-CN": {
-    seoTitle: "MS Paint 涂鸦：橘猫、球鞋相机、盆栽 | Berryon",
+    seoTitle: "MS Paint 涂鸦：婚礼情侣、球鞋相机、盆栽 | Berryon",
     seoDescription:
-      "把照片变成笨拙的 MS Paint 涂鸦：橘猫、红色球鞋与相机、盆栽，用发抖的鼠标线条重绘，主体仍然认得出来。",
+      "把照片变成笨拙的 MS Paint 涂鸦：婚礼情侣、红色球鞋与相机、盆栽，用发抖的鼠标线条重绘，主体仍然认得出来。",
     badge: "涂鸦生成器",
-    title: "橘猫、球鞋相机和盆栽，画成笨拙 MS Paint 涂鸦",
-    body: "橘猫、红色球鞋与相机、盆栽，从照片重绘成发抖的 MS Paint 涂鸦。",
+    title: "婚礼情侣、球鞋相机和盆栽，画成笨拙 MS Paint 涂鸦",
+    body: "婚礼情侣、红色球鞋与相机、盆栽，从照片重绘成发抖的 MS Paint 涂鸦。",
     runnerTitle: "生成第一张笨拙涂鸦",
     runnerBody: "上传一张照片，直接在当前页面把它重绘成刻意粗糙的 MS Paint 风格涂鸦。",
     primaryKeyword: "笨拙涂鸦生成器",
@@ -181,8 +181,8 @@ export const uglyStylePageCopy = {
     ],
     examples: [
       {
-        title: "橘猫涂鸦",
-        note: "橘猫的绿眼睛和嫌弃表情还在，猫爬架和轮廓被画得歪歪扭扭。",
+        title: "婚礼情侣涂鸦",
+        note: "婚礼情侣的礼服、燕尾服和站姿还能认出，脸、头发和手被画成发抖的鼠标线条。",
       },
       {
         title: "红色球鞋与相机",
