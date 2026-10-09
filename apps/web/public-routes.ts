@@ -39,6 +39,11 @@ export const publicRouteEntries = [
     locales: ["zh-CN"],
   },
   {
+    id: "ai-motion-graphics-generator",
+    path: "ai-motion-graphics-generator",
+    module: "pages/public/ai-motion-graphics-generator.tsx",
+  },
+  {
     id: "ai-thumbnail-generator",
     path: "ai-thumbnail-generator",
     module: "pages/public/ai-thumbnail-generator.tsx",

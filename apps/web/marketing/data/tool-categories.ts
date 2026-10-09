@@ -41,6 +41,7 @@ const designRoutes = new Set([
   "/brutalist-poster-maker",
   "/ai-vintage-poster-maker",
   "/ai-logo-generator",
+  "/ai-motion-graphics-generator",
   "/ai-thumbnail-generator",
   "/ai-character-sheet-generator",
   "/sketch-to-image",

@@ -412,6 +412,15 @@ const toolLinkData = [
   ],
   ["/ai-logo-generator", "Logo Generator", "Logo 生成器", "ロゴ生成", "로고 생성기", true, null],
   [
+    "/ai-motion-graphics-generator",
+    "Motion Graphics",
+    "动态图形",
+    "モーショングラフィックス",
+    "모션 그래픽",
+    true,
+    null,
+  ],
+  [
     "/ai-character-sheet-generator",
     "Character Sheet Generator",
     "角色设定表生成器",
