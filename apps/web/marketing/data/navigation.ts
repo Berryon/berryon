@@ -57,7 +57,13 @@ function modelGroups(locale: MarketingLocale): NavigationGroup[] {
         ...modelLinks(IMAGE_MODEL_LIST),
       ],
     },
-    { title: modelGroupLabels[locale][1], links: modelLinks(VIDEO_MODEL_LIST, locale) },
+    {
+      title: modelGroupLabels[locale][1],
+      links: [
+        { label: "Grok Imagine Video", href: "/grok-imagine-video" },
+        ...modelLinks(VIDEO_MODEL_LIST, locale),
+      ],
+    },
   ];
 }
 

@@ -17,6 +17,11 @@ export const publicRouteEntries = [
       style.kind === "local" ? "pages/public/design-tool.tsx" : "pages/public/design-style.tsx",
   })),
   {
+    id: "grok-imagine-video",
+    path: "grok-imagine-video",
+    module: "pages/public/grok-imagine-video.tsx",
+  },
+  {
     id: "seedance-2-5",
     path: "seedance-2-5",
     module: "pages/public/seedance-25.tsx",

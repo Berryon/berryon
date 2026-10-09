@@ -29,6 +29,7 @@ export const STATIC_MARKETING_PATHS = [
   "/bria-ad-delayer",
   "/gpt-image-2-5",
   "/sketch-to-image",
+  "/grok-imagine-video",
 ] as const;
 
 export function getMarketingRoutePaths() {
