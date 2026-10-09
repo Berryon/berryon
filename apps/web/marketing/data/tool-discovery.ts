@@ -77,8 +77,30 @@ const layerLabels: Record<MarketingLocale, string> = {
   ko: "이미지 레이어 분리",
 };
 
+const aiMegastructureVideoDiscovery: Record<MarketingLocale, [string, string]> = {
+  en: [
+    "AI Megastructure Video",
+    "Fly-through AI video of floating cities, orbital rings, and canyon megacities — Seedance / Kling on canvas.",
+  ],
+  "zh-CN": [
+    "巨构 AI 视频",
+    "漂浮城市、轨道环、峡谷巨城的 AI 飞掠短视频——画布跑 Seedance / Kling。",
+  ],
+  ja: ["メガストラクチャー AI動画", "浮遊都市や軌道リングのフライスルーAI動画。Seedance / Kling。"],
+  ko: ["메가스트럭처 AI 영상", "부유 도시·궤도 링 플라이스루 AI 영상. Seedance / Kling."],
+};
+
 export function getDiscoveryTools(locale: MarketingLocale): DiscoveryTool[] {
   const tools: DiscoveryTool[] = [
+    {
+      href: "/ai-megastructure-video",
+      label: aiMegastructureVideoDiscovery[locale][0],
+      body: aiMegastructureVideoDiscovery[locale][1],
+      category: "design",
+      kind: "ai",
+      afterSrc: "/megastructure/floating-city.webp",
+    },
+
     {
       href: `/${nanoBanana21Profile.slug}`,
       label: nanoBanana21Profile.name,

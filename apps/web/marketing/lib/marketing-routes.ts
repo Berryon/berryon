@@ -33,6 +33,7 @@ export const STATIC_MARKETING_PATHS = [
   "/kling-4-0",
   "/ai-motion-graphics-generator",
   "/megastructure",
+  "/ai-megastructure-video",
 ] as const;
 
 export function getMarketingRoutePaths() {
