@@ -64,7 +64,7 @@ export const publicRouteEntries = [
     module: "pages/public/normal-map-generator.tsx",
   },
   ...newModelPageSlugs
-    .filter((slug) => slug !== "seedream-5-pro")
+    .filter((slug) => slug !== "seedream-5-pro" && slug !== "seedream-5-lite")
     .map((slug) => ({
       id: slug,
       path: slug,
@@ -198,6 +198,11 @@ export const publicRouteEntries = [
     id: "nano-banana-2",
     path: "nano-banana-2",
     module: "pages/public/nano-banana-2.tsx",
+  },
+  {
+    id: "seedream-5-lite",
+    path: "seedream-5-lite",
+    module: "pages/public/seedream-5-lite.tsx",
   },
   {
     id: "seedream-5-pro",

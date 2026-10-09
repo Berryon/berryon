@@ -113,6 +113,71 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
         "Nano Banana 2（Gemini 3.1 Flash Image）で1枚ずつ生成。商品静物、柚子スパークリングティー、ネイティブな 4:1 バナーと 1:4 ストリップを見られます。",
     },
   },
+  "seedream-5-lite": {
+    title: "レイアウト、多言語の文字、スケッチ編集",
+    description:
+      "キッチンのマインドマップ、年間レビューのスライド、聖堂の写真、色面から直したスマホ写真。4点とも Seedream 5.0 Lite の ByteDance 公式例です。",
+    bestFor: ["密度の高いレイアウト", "スライド", "写真のような静止画", "スケッチ誘導の編集"],
+    practicalNotes: [
+      {
+        title: "言葉はプロンプトに書く",
+        body: "Berryon の Seedream 5.0 Lite は最新情報を調べません。ラベルを入れ、結果を校正します。",
+      },
+      {
+        title: "行ごとに文字種を指定する",
+        body: "このページの公式例は英語です。中国語、日本語、韓国語は文字種を書きます。韓国語の行はハングルのみ。",
+      },
+    ],
+    limits: [
+      {
+        title: "最大4枚、2K または 3K",
+        body: "Berryon は1回につき最大4枚、2K または 3K です。このページの試用は1枚です。",
+      },
+      {
+        title: "レイヤーは Pro のツール",
+        body: "Lite はレイヤーを返しません。分けるときは Seedream 5.0 Pro のレイヤーツールを使います。",
+      },
+    ],
+    referenceLinks: [
+      {
+        source: "ByteDance Seed",
+        title: "Seedream 5.0 Lite",
+        href: "https://seed.bytedance.com/en/seedream5_0_lite",
+        note: "公式モデルページ。このページの静止画はここから取っています。",
+      },
+      {
+        source: "ByteDance Seed",
+        title: "Seedream 5.0 Lite の紹介",
+        href: "https://seed.bytedance.com/en/blog/deeper-thinking-more-accurate-generation-introducing-seedream-5-0-lite",
+        note: "公開ノート。",
+      },
+    ],
+    faqs: [
+      {
+        question: "Berryon の Seedream 5.0 Lite で何が指定できますか？",
+        answer:
+          "2K と 3K、1回につき最大4枚。比率は 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。サインインが必要で、生成ごとにクレジットを使います。リアルタイムのウェブ検索は使えません。",
+      },
+      {
+        question: "このページの画像は Berryon の生成ですか？",
+        answer: "いいえ。Seedream 5.0 Lite 製品ページの ByteDance 公式例です。",
+      },
+      {
+        question: "Lite の生成はレイヤーですか？",
+        answer: "いいえ。レイヤー分離は Seedream 5.0 Pro のツールです。",
+      },
+      {
+        question: "図や多言語の行を調べてくれますか？",
+        answer:
+          "調べません。言葉をプロンプトに入れ、行ごとに文字種を書き、結果を校正します。韓国語の行はハングルのみ。",
+      },
+    ],
+    seo: {
+      title: "Seedream 5.0 Lite：レイアウト、多言語テキスト、スケッチ編集 | Berryon",
+      description:
+        "Berryon のキャンバスで Seedream 5.0 Lite：レイアウト、多言語テキスト、スケッチ編集。2K または 3K、最大4枚。静止画は公式例です。サインインが必要で、クレジットを使います。",
+    },
+  },
   "seedream-5-pro": {
     title: "図解、多言語ポスター、スケッチ編集",
     description:

@@ -7,6 +7,7 @@ export function getMarketingModelName(modelId: string) {
     "gpt-image-2": "GPT Image 2",
     "nano-banana-2.1": "Nano Banana 2.1",
     "nano-banana-2": "Nano Banana 2",
+    "seedream-5-lite": "Seedream 5.0 Lite",
     "seedream-5-pro": "Seedream 5.0 Pro",
     "seedance-2.5": "Seedance 2.5",
     "seedance-2.0": "Seedance 2.0",

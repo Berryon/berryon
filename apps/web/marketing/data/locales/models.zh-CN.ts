@@ -101,6 +101,70 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
         "用香蕉2（Gemini 3.1 Flash Image）每次生成一张图。看商品静帧、柚子气泡茶、原生 4:1 条幅和原生 1:4 长条。",
     },
   },
+  "seedream-5-lite": {
+    title: "版式、多语言文字与草图标注",
+    description:
+      "厨房帮手思维导图、年度回顾幻灯片、教堂照片，以及用色块改过的手机照片。四张都是 Seedream 5.0 Lite 的官方示例。",
+    bestFor: ["高密度版式与思维导图", "幻灯片", "写实照片", "草图引导编辑"],
+    practicalNotes: [
+      {
+        title: "把文字写进提示词",
+        body: "在 Berryon 上，Seedream 5.0 Lite 不会联网查资料。标签自己提供，再校对成图。",
+      },
+      {
+        title: "写明每一行用哪种文字",
+        body: "本页官方示例是英文。要中文、日文或韩文时，写明文字种类。韩文行只用谚文。",
+      },
+    ],
+    limits: [
+      {
+        title: "每次最多四张，2K 或 3K",
+        body: "Berryon 每次最多返回四张，可选 2K 或 3K。本页试玩只返回一张。",
+      },
+      {
+        title: "图层是 Pro 的工具",
+        body: "Lite 不返回图层。需要拆层时用 Seedream 5.0 Pro 的图层工具。",
+      },
+    ],
+    referenceLinks: [
+      {
+        source: "字节跳动 Seed",
+        title: "Seedream 5.0 Lite",
+        href: "https://seed.bytedance.com/en/seedream5_0_lite",
+        note: "官方模型页。本页图片取自这里。",
+      },
+      {
+        source: "字节跳动 Seed",
+        title: "Seedream 5.0 Lite 介绍",
+        href: "https://seed.bytedance.com/en/blog/deeper-thinking-more-accurate-generation-introducing-seedream-5-0-lite",
+        note: "模型发布说明。",
+      },
+    ],
+    faqs: [
+      {
+        question: "Berryon 上的 Seedream 5.0 Lite 能设什么？",
+        answer:
+          "2K 和 3K，每次最多四张，画幅为 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。需要登录，每次生成消耗积分。这里不提供实时联网检索。",
+      },
+      {
+        question: "这页上的图是 Berryon 生成的吗？",
+        answer: "不是。它们是 Seedream 5.0 Lite 产品页上的官方示例。",
+      },
+      {
+        question: "Lite 会返回图层吗？",
+        answer: "不会。图层分离是 Seedream 5.0 Pro 的工具。",
+      },
+      {
+        question: "它会替图表或多语言行查资料吗？",
+        answer: "不会。把文字写进提示词，写明每一行的文字种类，再校对成图。韩文行只用谚文。",
+      },
+    ],
+    seo: {
+      title: "Seedream 5.0 Lite：版式、多语言文字与草图标注 | Berryon",
+      description:
+        "在 Berryon 画布里用 Seedream 5.0 Lite：版式、多语言文字和草图标注，2K 或 3K，每次最多四张。图片是官方示例。需要登录并消耗积分。",
+    },
+  },
   "seedream-5-pro": {
     title: "信息图、多语言海报与草图标注编辑",
     description:

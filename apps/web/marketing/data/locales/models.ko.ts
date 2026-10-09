@@ -104,6 +104,71 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
         "Nano Banana 2(Gemini 3.1 Flash Image)로 한 장씩 생성하세요. 제품 스틸, 유자 스파클링 티, 네이티브 4:1 배너와 1:4 스트립을 볼 수 있습니다.",
     },
   },
+  "seedream-5-lite": {
+    title: "레이아웃, 다국어 텍스트, 스케치 편집",
+    description:
+      "주방 도우미 마인드맵, 한 해 돌아보기 슬라이드, 성당 사진, 색 표시로 고친 휴대폰 사진. 네 장 모두 Seedream 5.0 Lite의 ByteDance 공식 예시입니다.",
+    bestFor: ["밀도 높은 레이아웃", "슬라이드", "사실적인 스틸", "스케치 안내 편집"],
+    practicalNotes: [
+      {
+        title: "글자는 프롬프트에 적기",
+        body: "Berryon의 Seedream 5.0 Lite는 최신 자료를 찾지 않습니다. 라벨을 넣고 결과를 교정하세요.",
+      },
+      {
+        title: "줄마다 문자를 지정하기",
+        body: "이 페이지의 공식 예시는 영어입니다. 중국어, 일본어, 한국어는 문자를 적으세요. 한국어 줄은 한글만.",
+      },
+    ],
+    limits: [
+      {
+        title: "최대 네 장, 2K 또는 3K",
+        body: "Berryon은 요청당 최대 네 장, 2K 또는 3K입니다. 이 페이지 체험은 한 장입니다.",
+      },
+      {
+        title: "레이어는 Pro 도구",
+        body: "Lite는 레이어를 돌려주지 않습니다. 분리가 필요하면 Seedream 5.0 Pro 레이어 도구를 쓰세요.",
+      },
+    ],
+    referenceLinks: [
+      {
+        source: "ByteDance Seed",
+        title: "Seedream 5.0 Lite",
+        href: "https://seed.bytedance.com/en/seedream5_0_lite",
+        note: "공식 모델 페이지. 이 페이지의 스틸은 여기에서 가져왔습니다.",
+      },
+      {
+        source: "ByteDance Seed",
+        title: "Seedream 5.0 Lite 소개",
+        href: "https://seed.bytedance.com/en/blog/deeper-thinking-more-accurate-generation-introducing-seedream-5-0-lite",
+        note: "출시 노트.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Berryon의 Seedream 5.0 Lite에서 무엇을 지정할 수 있나요?",
+        answer:
+          "2K와 3K, 요청당 최대 네 장. 화면 비율은 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, 21:9입니다. 로그인이 필요하고 실행마다 크레딧을 씁니다. 실시간 웹 검색은 없습니다.",
+      },
+      {
+        question: "이 페이지의 그림은 Berryon 결과인가요?",
+        answer: "아닙니다. Seedream 5.0 Lite 제품 페이지의 ByteDance 공식 예시입니다.",
+      },
+      {
+        question: "Lite 생성이 레이어를 주나요?",
+        answer: "아닙니다. 레이어 분리는 Seedream 5.0 Pro 도구입니다.",
+      },
+      {
+        question: "도표나 다국어 줄을 찾아 주나요?",
+        answer:
+          "아닙니다. 글자를 프롬프트에 넣고 줄마다 문자를 적은 뒤 결과를 교정하세요. 한국어 줄은 한글만.",
+      },
+    ],
+    seo: {
+      title: "Seedream 5.0 Lite: 레이아웃, 다국어 텍스트, 스케치 편집 | Berryon",
+      description:
+        "Berryon 캔버스의 Seedream 5.0 Lite: 레이아웃, 다국어 텍스트, 스케치 편집. 2K 또는 3K, 최대 네 장. 스틸은 공식 예시입니다. 로그인이 필요하고 크레딧을 씁니다.",
+    },
+  },
   "seedream-5-pro": {
     title: "인포그래픽, 다국어 포스터, 스케치 편집",
     description:

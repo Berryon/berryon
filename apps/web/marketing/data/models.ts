@@ -172,6 +172,82 @@ const rawModelPages = [
     },
   },
   {
+    slug: "seedream-5-lite",
+    route: "/seedream-5-lite",
+    title: "Layouts, multilingual type, and sketch edits",
+    description:
+      "A kitchen-helper mind map, a year-in-review slide, a cathedral photograph, and a phone photo edited from colored marks. All four are ByteDance official examples of Seedream 5.0 Lite.",
+    modelId: "seedream-5-lite",
+    bestFor: [
+      "Dense layouts and mind maps",
+      "Slide designs",
+      "Photoreal stills",
+      "Sketch-guided edits",
+    ],
+    practicalNotes: [
+      {
+        title: "Put the words in the prompt",
+        body: "Seedream 5.0 Lite does not look up live data on Berryon. Supply the labels, then proof the image.",
+      },
+      {
+        title: "Name the script on each line",
+        body: "The official stills on this page are English. For Chinese, Japanese, or Korean, name the script. A Korean line should be Hangul only.",
+      },
+    ],
+    limits: [
+      {
+        title: "Up to four images, 2K or 3K",
+        body: "Berryon returns up to four images per request at 2K or 3K. This page's tryout returns one.",
+      },
+      {
+        title: "Layers are the Pro tool",
+        body: "Lite does not return layers. Use the Seedream 5.0 Pro layer tool when you need them.",
+      },
+    ],
+    referenceLinks: [
+      {
+        source: "ByteDance Seed",
+        title: "Seedream 5.0 Lite",
+        href: "https://seed.bytedance.com/en/seedream5_0_lite",
+        note: "Official model page. The stills on this Berryon page are taken from here.",
+      },
+      {
+        source: "ByteDance Seed",
+        title: "Introducing Seedream 5.0 Lite",
+        href: "https://seed.bytedance.com/en/blog/deeper-thinking-more-accurate-generation-introducing-seedream-5-0-lite",
+        note: "Launch note for the model.",
+      },
+    ],
+    relatedTools: ["ai-background-remover", "ai-image-upscaler"],
+    relatedPrompts: [],
+    faqs: [
+      {
+        question: "What does Berryon expose for Seedream 5.0 Lite?",
+        answer:
+          "2K and 3K, up to four images per request, and the ratios 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, and 21:9. Sign in; each run uses credits. Live web search is not available.",
+      },
+      {
+        question: "Are the pictures on this page Berryon runs?",
+        answer: "No. They are ByteDance official examples from the Seedream 5.0 Lite product page.",
+      },
+      {
+        question: "Does Lite generation return layers?",
+        answer: "No. Layer separation is the Seedream 5.0 Pro tool.",
+      },
+      {
+        question: "Will it research labels for a chart or a multilingual line?",
+        answer:
+          "No. Put the words in the prompt, name each script, and proof the image. A Korean line should be Hangul only.",
+      },
+    ],
+    seo: {
+      title: "Seedream 5.0 Lite: Layouts, Multilingual Type & Sketch Edits | Berryon",
+      description:
+        "Seedream 5.0 Lite on the Berryon canvas: layouts, multilingual type, and sketch edits at 2K or 3K, up to four images. The stills are ByteDance official examples. Sign in and use credits.",
+      canonicalPath: "/seedream-5-lite",
+    },
+  },
+  {
     slug: "seedream-5-pro",
     route: "/seedream-5-pro",
     title: "Infographics, multilingual posters, and sketch edits",
