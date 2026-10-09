@@ -5139,6 +5139,53 @@
     "width": 1200,
     "height": 900
   },
+  "/megastructure/canyon-megacity.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5ab34dadd1aa2807/megastructure/canyon-megacity.webp",
+    "sha256": "5ab34dadd1aa2807d44966e27cb0393b95071195a5a37e5f1719dcb62504152d",
+    "bytes": 332478,
+    "contentType": "image/webp",
+    "width": 1728,
+    "height": 2304
+  },
+  "/megastructure/desert-monument.webp": {
+    "url": "https://img.berryon.art/marketing/seo/4a7c338b3c9634c8/megastructure/desert-monument.webp",
+    "sha256": "4a7c338b3c9634c801795f6263abf9f49fa589ad1e36331c2d6166b29ff5b36c",
+    "bytes": 195650,
+    "contentType": "image/webp",
+    "width": 1728,
+    "height": 2304
+  },
+  "/megastructure/floating-city.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ecb10760d5e9f216/megastructure/floating-city.webp",
+    "sha256": "ecb10760d5e9f216f05d6ebb791d41ac9e85d14f36a93c7274b1d9b14ad18529",
+    "bytes": 357152,
+    "contentType": "image/webp",
+    "width": 2560,
+    "height": 1440
+  },
+  "/megastructure/orbital-ring.webp": {
+    "url": "https://img.berryon.art/marketing/seo/2abc052d35049093/megastructure/orbital-ring.webp",
+    "sha256": "2abc052d3504909337857d28ce5d3e5f87a1c02290f9eb42e41d7a515f78d183",
+    "bytes": 346262,
+    "contentType": "image/webp",
+    "width": 2560,
+    "height": 1440
+  },
+  "/megastructure/skybridge-district.webp": {
+    "url": "https://img.berryon.art/marketing/seo/41e87f5e4ef1142c/megastructure/skybridge-district.webp",
+    "sha256": "41e87f5e4ef1142caad581a58ccd7e5f98b08e1f06c19a579ee2a3f293950517",
+    "bytes": 407692,
+    "contentType": "image/webp",
+    "width": 2560,
+    "height": 1440
+  },
+  "/megastructure/underwater-tower.webp": {
+    "url": "https://img.berryon.art/marketing/seo/2790566f896756ae/megastructure/underwater-tower.webp",
+    "sha256": "2790566f896756ae510cd5ace0e2ff93a3814e6c67f9ffa2c783cc586b9da4eb",
+    "bytes": 217508,
+    "contentType": "image/webp",
+    "width": 1440,
+    "height": 2560,
   "/seedream-5-lite/desk-annotated.webp": {
     "url": "https://img.berryon.art/marketing/seo/61c56531866230c9/seedream-5-lite/desk-annotated.webp",
     "sha256": "61c56531866230c90927520d8abed77afdc11a8c22e4d8f4d30eb65d99a5ac49",

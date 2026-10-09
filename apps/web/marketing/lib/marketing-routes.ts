@@ -32,6 +32,7 @@ export const STATIC_MARKETING_PATHS = [
   "/grok-imagine-video",
   "/kling-4-0",
   "/ai-motion-graphics-generator",
+  "/megastructure",
 ] as const;
 
 export function getMarketingRoutePaths() {

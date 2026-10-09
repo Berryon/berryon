@@ -57,6 +57,16 @@ const homeCategoryRoutes: Record<ToolCategory, readonly string[]> = {
   ],
 };
 
+const megastructureDiscovery: Record<MarketingLocale, [string, string]> = {
+  en: [
+    "Megastructure AI",
+    "Impossible-scale cities as stills and short AI video clips — floating cities, orbital rings, canyon megacities.",
+  ],
+  "zh-CN": ["巨构 / 巨型建筑 AI", "不可能尺度的城市静帧与短视频：漂浮城市、轨道环、峡谷巨城。"],
+  ja: ["メガストラクチャー AI", "浮遊都市や軌道リングなど不可能スケール建築の静止画と短いAI動画。"],
+  ko: ["메가스트럭처 AI", "부유 도시·궤도 링 등 불가능한 스케일 건축 스틸과 짧은 AI 영상."],
+};
+
 const layerLabels: Record<MarketingLocale, string> = {
   en: "Separate image layers",
   "zh-CN": "拆分图片图层",
@@ -73,6 +83,14 @@ export function getDiscoveryTools(locale: MarketingLocale): DiscoveryTool[] {
       category: "design",
       kind: "ai",
       afterSrc: "/nano-banana-2-1/typography.webp",
+    },
+    {
+      href: "/megastructure",
+      label: megastructureDiscovery[locale][0],
+      body: megastructureDiscovery[locale][1],
+      category: "design",
+      kind: "ai",
+      afterSrc: "/megastructure/floating-city.webp",
     },
     ...styleCollection.map(
       (style): DiscoveryTool => ({

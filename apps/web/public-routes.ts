@@ -44,6 +44,11 @@ export const publicRouteEntries = [
     module: "pages/public/ai-motion-graphics-generator.tsx",
   },
   {
+    id: "megastructure",
+    path: "megastructure",
+    module: "pages/public/megastructure.tsx",
+  },
+  {
     id: "ai-thumbnail-generator",
     path: "ai-thumbnail-generator",
     module: "pages/public/ai-thumbnail-generator.tsx",

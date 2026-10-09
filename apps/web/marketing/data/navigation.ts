@@ -410,6 +410,15 @@ const toolLinkData = [
     true,
     null,
   ],
+  [
+    "/megastructure",
+    "Megastructure AI",
+    "巨构 / 巨型建筑 AI",
+    "メガストラクチャー AI",
+    "메가스트럭처 AI",
+    true,
+    "New",
+  ],
   ["/ai-logo-generator", "Logo Generator", "Logo 生成器", "ロゴ生成", "로고 생성기", true, null],
   [
     "/ai-motion-graphics-generator",
