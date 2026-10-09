@@ -5234,5 +5234,53 @@
     "contentType": "image/webp",
     "width": 1200,
     "height": 1600
+  },
+  "/megalophobia-pictures/crater-megacity-rim.webp": {
+    "url": "https://img.berryon.art/marketing/seo/4c2545ff92717d71/megalophobia-pictures/crater-megacity-rim.webp",
+    "sha256": "4c2545ff92717d7149244297ac3f3b4c231edb764f7ef0288300cfda8b5bcba5",
+    "bytes": 312670,
+    "contentType": "image/webp",
+    "width": 2560,
+    "height": 1440
+  },
+  "/megalophobia-pictures/deep-mine-shaft.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5730172e28d0d120/megalophobia-pictures/deep-mine-shaft.webp",
+    "sha256": "5730172e28d0d1202535949333f9a4b5badb486475fb06a47a6735f92762b662",
+    "bytes": 376420,
+    "contentType": "image/webp",
+    "width": 1440,
+    "height": 2560
+  },
+  "/megalophobia-pictures/desert-monolith-field.webp": {
+    "url": "https://img.berryon.art/marketing/seo/7865291f0d31c10a/megalophobia-pictures/desert-monolith-field.webp",
+    "sha256": "7865291f0d31c10ad4ee12992afea15afddcda7cfd1a9d4505cd1ae4d206ae88",
+    "bytes": 330176,
+    "contentType": "image/webp",
+    "width": 1728,
+    "height": 2304
+  },
+  "/megalophobia-pictures/endless-cathedral-nave.webp": {
+    "url": "https://img.berryon.art/marketing/seo/d2f1fcd2e154289a/megalophobia-pictures/endless-cathedral-nave.webp",
+    "sha256": "d2f1fcd2e154289a2e38280f21b022a33cca74e29fbbf5d116258c7cd8c8dc99",
+    "bytes": 172254,
+    "contentType": "image/webp",
+    "width": 2560,
+    "height": 1440
+  },
+  "/megalophobia-pictures/orbital-habitat-interior.webp": {
+    "url": "https://img.berryon.art/marketing/seo/6d2b50a0d2f5ebb7/megalophobia-pictures/orbital-habitat-interior.webp",
+    "sha256": "6d2b50a0d2f5ebb7e6d41a46288aaf9849f6916570a49d43d22eeaa1bccd8e60",
+    "bytes": 362070,
+    "contentType": "image/webp",
+    "width": 2560,
+    "height": 1440
+  },
+  "/megalophobia-pictures/submerged-amphitheater.webp": {
+    "url": "https://img.berryon.art/marketing/seo/6afe48109300cb62/megalophobia-pictures/submerged-amphitheater.webp",
+    "sha256": "6afe48109300cb62c079bee4263a7e749d0c0d95ed6761cc4f4c94424cb40513",
+    "bytes": 288224,
+    "contentType": "image/webp",
+    "width": 2560,
+    "height": 1440
   }
 }

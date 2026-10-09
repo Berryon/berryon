@@ -77,6 +77,16 @@ const layerLabels: Record<MarketingLocale, string> = {
   ko: "이미지 레이어 분리",
 };
 
+const megalophobiaPicturesDiscovery: Record<MarketingLocale, [string, string]> = {
+  en: [
+    "Megalophobia Pictures",
+    "AI stills of endless halls, crater rims, and deep shafts that trigger vast-scale awe — Seedream on canvas.",
+  ],
+  "zh-CN": ["巨物恐惧症图片", "无尽大厅、陨石坑边缘、深井等巨大空间 AI 静图——画布跑 Seedream。"],
+  ja: ["巨物恐怖症の画像", "無限のホールや立坑など広大スケール静止画。Seedream。"],
+  ko: ["거대공포증 이미지", "끝없는 홀·깊은 갱도 등 광대 스케일 스틸. Seedream."],
+};
+
 const aiMegastructureVideoDiscovery: Record<MarketingLocale, [string, string]> = {
   en: [
     "AI Megastructure Video",
@@ -105,6 +115,14 @@ export function getDiscoveryTools(locale: MarketingLocale): DiscoveryTool[] {
       category: "design",
       kind: "ai",
       afterSrc: "/megastructure/cliff-palace.webp",
+    },
+    {
+      href: "/megalophobia-pictures",
+      label: megalophobiaPicturesDiscovery[locale][0],
+      body: megalophobiaPicturesDiscovery[locale][1],
+      category: "design",
+      kind: "ai",
+      afterSrc: "/megalophobia-pictures/endless-cathedral-nave.webp",
     },
 
     {

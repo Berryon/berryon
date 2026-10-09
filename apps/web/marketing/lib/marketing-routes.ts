@@ -34,6 +34,7 @@ export const STATIC_MARKETING_PATHS = [
   "/ai-motion-graphics-generator",
   "/megastructure",
   "/ai-megastructure-video",
+  "/megalophobia-pictures",
 ] as const;
 
 export function getMarketingRoutePaths() {

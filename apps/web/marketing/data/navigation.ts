@@ -428,6 +428,15 @@ const toolLinkData = [
     true,
     "New",
   ],
+  [
+    "/megalophobia-pictures",
+    "Megalophobia Pictures",
+    "巨物恐惧症图片",
+    "巨物恐怖症の画像",
+    "거대공포증 이미지",
+    true,
+    "New",
+  ],
   ["/ai-logo-generator", "Logo Generator", "Logo 生成器", "ロゴ生成", "로고 생성기", true, null],
   [
     "/ai-motion-graphics-generator",
