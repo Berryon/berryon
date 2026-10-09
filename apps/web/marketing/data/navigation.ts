@@ -61,6 +61,7 @@ function modelGroups(locale: MarketingLocale): NavigationGroup[] {
       title: modelGroupLabels[locale][1],
       links: [
         { label: "Grok Imagine Video", href: "/grok-imagine-video" },
+        { label: "Kling 4.0", href: "/kling-4-0" },
         ...modelLinks(VIDEO_MODEL_LIST, locale),
       ],
     },

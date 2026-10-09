@@ -22,6 +22,11 @@ export const publicRouteEntries = [
     module: "pages/public/grok-imagine-video.tsx",
   },
   {
+    id: "kling-4-0",
+    path: "kling-4-0",
+    module: "pages/public/kling-4-0.tsx",
+  },
+  {
     id: "seedance-2-5",
     path: "seedance-2-5",
     module: "pages/public/seedance-25.tsx",
