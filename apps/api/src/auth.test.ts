@@ -1,3 +1,5 @@
+import { eq } from "drizzle-orm";
+import { serializeSigned } from "hono/utils/cookie";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(() => {
@@ -122,6 +124,97 @@ describe("auth email OTP", () => {
       beforeCreate?.({ ...baseUser, email: "new@unknown-company.example" }),
     ).rejects.toThrow("Please use a supported public email provider");
     await expect(beforeCreate?.({ ...baseUser, email: "new@gmail.com" })).resolves.toBe(undefined);
+  });
+});
+
+describe("auth signup attribution persistence", () => {
+  it("inserts the signed first touch once and never overwrites it on an existing-user login", async () => {
+    const { auth } = await import("./auth");
+    const { db } = await import("./db");
+    const { user } = await import("./db/schema");
+    const { env } = await import("./env");
+    const { SIGNUP_ATTRIBUTION_COOKIE } = await import("./lib/signup-attribution");
+    const email = "attribution-new@gmail.com";
+    const firstTouch = {
+      landingPath: "/normal-map-generator",
+      source: "google",
+      medium: "organic",
+      utmSource: null,
+      utmMedium: null,
+      utmCampaign: null,
+      utmContent: null,
+    };
+    const capturedAt = new Date(Date.now() - 1000).toISOString();
+    const cookie = await serializeSigned(
+      SIGNUP_ATTRIBUTION_COOKIE,
+      JSON.stringify({ firstTouch, capturedAt }),
+      env.BETTER_AUTH_SECRET,
+    );
+    const otp = await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
+    const response = await auth.handler(
+      new Request(`${env.BETTER_AUTH_URL}/api/auth/sign-in/email-otp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: env.FRONTEND_URL, cookie },
+        body: JSON.stringify({ email, otp, name: "New User" }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).not.toHaveProperty("user.signupAttribution");
+    const created = await db.query.user.findFirst({ where: eq(user.email, email) });
+    expect(created?.signupAttribution).toEqual({
+      version: 1,
+      firstTouch,
+      capturedAt,
+      method: "email_otp",
+    });
+    expect(created).toMatchObject({
+      credits: 0,
+      dailyBalance: 0,
+      subscriptionBalance: 0,
+      permanentBalance: 0,
+      referredBy: null,
+    });
+
+    const replacementCookie = await serializeSigned(
+      SIGNUP_ATTRIBUTION_COOKIE,
+      JSON.stringify({ firstTouch: { ...firstTouch, source: "chatgpt" }, capturedAt }),
+      env.BETTER_AUTH_SECRET,
+    );
+    const loginOtp = await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
+    const login = await auth.handler(
+      new Request(`${env.BETTER_AUTH_URL}/api/auth/sign-in/email-otp`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: env.FRONTEND_URL,
+          cookie: replacementCookie,
+        },
+        body: JSON.stringify({ email, otp: loginOtp }),
+      }),
+    );
+    expect(login.status).toBe(200);
+    expect(await login.json()).not.toHaveProperty("user.signupAttribution");
+    const existing = await db.query.user.findFirst({ where: eq(user.email, email) });
+    expect(existing?.id).toBe(created?.id);
+    expect(existing?.signupAttribution).toEqual(created?.signupAttribution);
+  });
+
+  it("rejects client-supplied attribution before inserting a user", async () => {
+    const { auth } = await import("./auth");
+    const { db } = await import("./db");
+    const { user } = await import("./db/schema");
+    const { env } = await import("./env");
+    const email = "attribution-injection@gmail.com";
+    const otp = await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
+    const response = await auth.handler(
+      new Request(`${env.BETTER_AUTH_URL}/api/auth/sign-in/email-otp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: env.FRONTEND_URL },
+        body: JSON.stringify({ email, otp, signupAttribution: { method: "google_oauth" } }),
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(await db.query.user.findFirst({ where: eq(user.email, email) })).toBeUndefined();
   });
 });
 

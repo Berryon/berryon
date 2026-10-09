@@ -9,6 +9,7 @@ import { env } from "./env";
 import { getAllowedOrigins } from "./lib/allowed-origins";
 import { REGISTRATION_EMAIL_DOMAIN_ERROR } from "./lib/email-risk";
 import { getRegistrationEmailBlockReasonForSignup } from "./lib/registration-email-policy";
+import { getSignupAttributionForCreation } from "./lib/signup-attribution";
 import { sendEmail } from "./lib/transactional-email";
 
 /**
@@ -102,6 +103,11 @@ export const auth = betterAuth({
         }
       : env.BETTER_AUTH_URL,
   session: { expiresIn: 60 * 60 * 24 * 7 },
+  user: {
+    additionalFields: {
+      signupAttribution: { type: "json", required: false, input: false, returned: false },
+    },
+  },
   trustedOrigins:
     env.NODE_ENV === "production"
       ? getAllowedOrigins(env)
@@ -115,10 +121,15 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        before: async (newUser) => {
+        before: async (newUser, context = null) => {
           if (await getRegistrationEmailBlockReasonForSignup(newUser.email)) {
             throw new APIError("FORBIDDEN", { message: REGISTRATION_EMAIL_DOMAIN_ERROR });
           }
+          const signupAttribution = await getSignupAttributionForCreation(
+            context,
+            env.BETTER_AUTH_SECRET,
+          );
+          if (signupAttribution) return { data: { ...newUser, signupAttribution } };
         },
       },
     },

@@ -28,11 +28,13 @@ const unitTests = [
   "provider-retry",
   "apimart-provider-http",
   "rate-limit",
+  "signup-attribution",
   "pricing/quote-credits",
   "pricing/quote-credits-gpt2-auto",
   "pricing/quote-video-seedance",
 ].map((name) => `src/lib/${name}.test.ts`);
 unitTests.push("src/routes/agent/web-search.test.ts");
+unitTests.push("src/routes/registration-attribution.test.ts");
 unitTests.push("src/routes/marketing-tools/internal-prompts.test.ts");
 unitTests.push("src/routes/marketing-tools/age-filter-prompts.test.ts");
 unitTests.push("src/routes/marketing-tools/marketing-tool-policy.test.ts");

@@ -1,6 +1,14 @@
 import { adminClient, emailOTPClient, oneTapClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { env } from "../env";
+import {
+  captureSignupAttributionForAuthRequest,
+  rememberSignupFirstTouch,
+} from "./signup-attribution";
+
+if (typeof window !== "undefined") {
+  rememberSignupFirstTouch({ url: window.location.href, referrer: document.referrer });
+}
 
 /**
  * Better Auth client for the frontend
@@ -9,6 +17,9 @@ import { env } from "../env";
 export const authClient = createAuthClient({
   baseURL: env.VITE_API_URL,
   plugins: [adminClient(), emailOTPClient(), oneTapClient({ clientId: env.VITE_GOOGLE_CLIENT_ID })],
+  fetchOptions: {
+    onRequest: (request) => captureSignupAttributionForAuthRequest(request, env.VITE_API_URL),
+  },
 });
 
 // Mock user data for development (matches backend mock-session.ts)

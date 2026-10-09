@@ -72,6 +72,7 @@ export * from "./schemas/project";
 export * from "./schemas/project-review";
 export * from "./schemas/security-events";
 // Signup reward schemas
+export * from "./schemas/signup-attribution";
 export * from "./schemas/signup-rewards";
 // Storage usage contracts + presign rate limits
 export * from "./schemas/storage";

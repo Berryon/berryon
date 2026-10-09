@@ -1,6 +1,7 @@
 import type {
   ChatComposerMode,
   PlanTier,
+  SignupAttribution,
   SubscriptionBillingInterval,
   SubscriptionStatus,
 } from "@repo/shared";
@@ -81,6 +82,7 @@ export const user = pgTable("user", {
     .default(false),
   referralCode: text("referral_code").unique(),
   referredBy: text("referred_by"),
+  signupAttribution: jsonb("signup_attribution").$type<SignupAttribution>(),
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
