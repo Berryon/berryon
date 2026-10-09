@@ -104,8 +104,8 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
   "seedream-5-lite": {
     title: "版式、多语言文字与草图标注",
     description:
-      "厨房帮手思维导图、年度回顾幻灯片、教堂照片，以及用色块改过的手机照片。四张都是 Seedream 5.0 Lite 的官方示例。",
-    bestFor: ["高密度版式与思维导图", "幻灯片", "写实照片", "草图引导编辑"],
+      "工作室开业思维导图、四种语言的港湾设计周海报、车间人像，以及用红笔标注改过的书桌。四张都是 Seedream 5.0 Lite 的成片。",
+    bestFor: ["高密度版式与思维导图", "多语言海报", "写实人像", "草图引导编辑"],
     practicalNotes: [
       {
         title: "把文字写进提示词",
@@ -113,7 +113,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
       },
       {
         title: "写明每一行用哪种文字",
-        body: "本页官方示例是英文。要中文、日文或韩文时，写明文字种类。韩文行只用谚文。",
+        body: "韩文行只能用谚文。没写明之前，汉字会混进那一行。",
       },
     ],
     limits: [
@@ -131,7 +131,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
         source: "字节跳动 Seed",
         title: "Seedream 5.0 Lite",
         href: "https://seed.bytedance.com/en/seedream5_0_lite",
-        note: "官方模型页。本页图片取自这里。",
+        note: "官方模型页：版式、多语言文字、摄影、标注编辑。",
       },
       {
         source: "字节跳动 Seed",
@@ -148,7 +148,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
       },
       {
         question: "这页上的图是 Berryon 生成的吗？",
-        answer: "不是。它们是 Seedream 5.0 Lite 产品页上的官方示例。",
+        answer: "是。它们在 Berryon 上通过产品同一条 Seedream 5.0 Lite APIMart 路由生成。",
       },
       {
         question: "Lite 会返回图层吗？",
@@ -162,7 +162,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     seo: {
       title: "Seedream 5.0 Lite：版式、多语言文字与草图标注 | Berryon",
       description:
-        "在 Berryon 画布里用 Seedream 5.0 Lite：版式、多语言文字和草图标注，2K 或 3K，每次最多四张。图片是官方示例。需要登录并消耗积分。",
+        "在 Berryon 画布里用 Seedream 5.0 Lite：版式、多语言文字和草图标注，2K 或 3K，每次最多四张。图片是 Berryon 成片。需要登录并消耗积分。",
     },
   },
   "seedream-5-pro": {

@@ -116,8 +116,8 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
   "seedream-5-lite": {
     title: "レイアウト、多言語の文字、スケッチ編集",
     description:
-      "キッチンのマインドマップ、年間レビューのスライド、聖堂の写真、色面から直したスマホ写真。4点とも Seedream 5.0 Lite の ByteDance 公式例です。",
-    bestFor: ["密度の高いレイアウト", "スライド", "写真のような静止画", "スケッチ誘導の編集"],
+      "スタジオ開業のマインドマップ、4言語のハーバーデザイン週ポスター、工房の肖像、赤い印から直した机。4点とも Seedream 5.0 Lite の生成です。",
+    bestFor: ["密度の高いレイアウト", "多言語ポスター", "写真のような肖像", "スケッチ誘導の編集"],
     practicalNotes: [
       {
         title: "言葉はプロンプトに書く",
@@ -125,7 +125,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
       },
       {
         title: "行ごとに文字種を指定する",
-        body: "このページの公式例は英語です。中国語、日本語、韓国語は文字種を書きます。韓国語の行はハングルのみ。",
+        body: "韓国語の行はハングルのみ。指定するまで漢字が混ざりました。",
       },
     ],
     limits: [
@@ -143,7 +143,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
         source: "ByteDance Seed",
         title: "Seedream 5.0 Lite",
         href: "https://seed.bytedance.com/en/seedream5_0_lite",
-        note: "公式モデルページ。このページの静止画はここから取っています。",
+        note: "公式モデルページ。レイアウト、多言語テキスト、写真、注釈編集。",
       },
       {
         source: "ByteDance Seed",
@@ -160,7 +160,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
       },
       {
         question: "このページの画像は Berryon の生成ですか？",
-        answer: "いいえ。Seedream 5.0 Lite 製品ページの ByteDance 公式例です。",
+        answer: "はい。製品と同じ Seedream 5.0 Lite の APIMart ルートで Berryon が生成しました。",
       },
       {
         question: "Lite の生成はレイヤーですか？",
@@ -175,7 +175,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     seo: {
       title: "Seedream 5.0 Lite：レイアウト、多言語テキスト、スケッチ編集 | Berryon",
       description:
-        "Berryon のキャンバスで Seedream 5.0 Lite：レイアウト、多言語テキスト、スケッチ編集。2K または 3K、最大4枚。静止画は公式例です。サインインが必要で、クレジットを使います。",
+        "Berryon のキャンバスで Seedream 5.0 Lite：レイアウト、多言語テキスト、スケッチ編集。2K または 3K、最大4枚。静止画は Berryon の生成です。サインインが必要で、クレジットを使います。",
     },
   },
   "seedream-5-pro": {

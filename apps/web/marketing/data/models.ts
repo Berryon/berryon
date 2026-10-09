@@ -176,12 +176,12 @@ const rawModelPages = [
     route: "/seedream-5-lite",
     title: "Layouts, multilingual type, and sketch edits",
     description:
-      "A kitchen-helper mind map, a year-in-review slide, a cathedral photograph, and a phone photo edited from colored marks. All four are ByteDance official examples of Seedream 5.0 Lite.",
+      "A studio-opening mind map, a four-language harbor poster, a workshop portrait, and a desk changed from red sketch marks. All four are Seedream 5.0 Lite runs.",
     modelId: "seedream-5-lite",
     bestFor: [
       "Dense layouts and mind maps",
-      "Slide designs",
-      "Photoreal stills",
+      "Multilingual posters",
+      "Photoreal portraits",
       "Sketch-guided edits",
     ],
     practicalNotes: [
@@ -191,7 +191,7 @@ const rawModelPages = [
       },
       {
         title: "Name the script on each line",
-        body: "The official stills on this page are English. For Chinese, Japanese, or Korean, name the script. A Korean line should be Hangul only.",
+        body: "A Korean line needs Hangul only. Chinese characters can leak into that line until the prompt says so.",
       },
     ],
     limits: [
@@ -209,7 +209,7 @@ const rawModelPages = [
         source: "ByteDance Seed",
         title: "Seedream 5.0 Lite",
         href: "https://seed.bytedance.com/en/seedream5_0_lite",
-        note: "Official model page. The stills on this Berryon page are taken from here.",
+        note: "Official model page for layouts, multilingual type, photography, and marked edits.",
       },
       {
         source: "ByteDance Seed",
@@ -228,7 +228,8 @@ const rawModelPages = [
       },
       {
         question: "Are the pictures on this page Berryon runs?",
-        answer: "No. They are ByteDance official examples from the Seedream 5.0 Lite product page.",
+        answer:
+          "Yes. They were generated on Berryon through the same Seedream 5.0 Lite APIMart route the product uses.",
       },
       {
         question: "Does Lite generation return layers?",
@@ -243,7 +244,7 @@ const rawModelPages = [
     seo: {
       title: "Seedream 5.0 Lite: Layouts, Multilingual Type & Sketch Edits | Berryon",
       description:
-        "Seedream 5.0 Lite on the Berryon canvas: layouts, multilingual type, and sketch edits at 2K or 3K, up to four images. The stills are ByteDance official examples. Sign in and use credits.",
+        "Seedream 5.0 Lite on the Berryon canvas: layouts, multilingual type, and sketch edits at 2K or 3K, up to four images. The stills are Berryon runs. Sign in and use credits.",
       canonicalPath: "/seedream-5-lite",
     },
   },

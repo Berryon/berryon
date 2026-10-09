@@ -5138,5 +5138,53 @@
     "contentType": "image/webp",
     "width": 1200,
     "height": 900
+  },
+  "/seedream-5-lite/desk-annotated.webp": {
+    "url": "https://img.berryon.art/marketing/seo/61c56531866230c9/seedream-5-lite/desk-annotated.webp",
+    "sha256": "61c56531866230c90927520d8abed77afdc11a8c22e4d8f4d30eb65d99a5ac49",
+    "bytes": 56960,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/seedream-5-lite/desk-edit.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b4f9302cb62303ff/seedream-5-lite/desk-edit.webp",
+    "sha256": "b4f9302cb62303ff6cf34ad1f6f2456ea1628823118ca991e8792e1941f483ad",
+    "bytes": 53210,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/seedream-5-lite/desk-source.webp": {
+    "url": "https://img.berryon.art/marketing/seo/3864ee1ace59e57d/seedream-5-lite/desk-source.webp",
+    "sha256": "3864ee1ace59e57df2db245c2e0a5d6f92ddfb7de40ac4e01649e1d8519c96ab",
+    "bytes": 46022,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/seedream-5-lite/mindmap-studio.webp": {
+    "url": "https://img.berryon.art/marketing/seo/e35ae2b64d1e30d1/seedream-5-lite/mindmap-studio.webp",
+    "sha256": "e35ae2b64d1e30d10c871167df2489dffbcc593ef36684b444c0d8952bad6539",
+    "bytes": 81160,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 1200
+  },
+  "/seedream-5-lite/multilingual-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/a098a959f50f2eb1/seedream-5-lite/multilingual-poster.webp",
+    "sha256": "a098a959f50f2eb1817c694e6abdfd33e8486353bd3fccea4346b8bc8e53a72d",
+    "bytes": 296466,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 1600
+  },
+  "/seedream-5-lite/portrait-mechanic.webp": {
+    "url": "https://img.berryon.art/marketing/seo/2d31201d4e719ef4/seedream-5-lite/portrait-mechanic.webp",
+    "sha256": "2d31201d4e719ef4012f6c45d42afa232f32dff9d1ecd073cf66c799a3d34009",
+    "bytes": 157362,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 1600
   }
 }

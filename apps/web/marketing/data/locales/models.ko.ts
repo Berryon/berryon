@@ -107,8 +107,8 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
   "seedream-5-lite": {
     title: "레이아웃, 다국어 텍스트, 스케치 편집",
     description:
-      "주방 도우미 마인드맵, 한 해 돌아보기 슬라이드, 성당 사진, 색 표시로 고친 휴대폰 사진. 네 장 모두 Seedream 5.0 Lite의 ByteDance 공식 예시입니다.",
-    bestFor: ["밀도 높은 레이아웃", "슬라이드", "사실적인 스틸", "스케치 안내 편집"],
+      "스튜디오 오픈 마인드맵, 네 언어 항구 디자인 위크 포스터, 작업실 초상, 빨간 표시로 고친 책상. 네 장 모두 Seedream 5.0 Lite 결과입니다.",
+    bestFor: ["밀도 높은 레이아웃", "다국어 포스터", "사실적인 초상", "스케치 안내 편집"],
     practicalNotes: [
       {
         title: "글자는 프롬프트에 적기",
@@ -116,7 +116,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
       },
       {
         title: "줄마다 문자를 지정하기",
-        body: "이 페이지의 공식 예시는 영어입니다. 중국어, 일본어, 한국어는 문자를 적으세요. 한국어 줄은 한글만.",
+        body: "한국어 줄은 한글만. 그렇게 적기 전에는 한자가 섞였습니다.",
       },
     ],
     limits: [
@@ -134,7 +134,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
         source: "ByteDance Seed",
         title: "Seedream 5.0 Lite",
         href: "https://seed.bytedance.com/en/seedream5_0_lite",
-        note: "공식 모델 페이지. 이 페이지의 스틸은 여기에서 가져왔습니다.",
+        note: "공식 모델 페이지. 레이아웃, 다국어 텍스트, 사진, 표시 편집.",
       },
       {
         source: "ByteDance Seed",
@@ -151,7 +151,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
       },
       {
         question: "이 페이지의 그림은 Berryon 결과인가요?",
-        answer: "아닙니다. Seedream 5.0 Lite 제품 페이지의 ByteDance 공식 예시입니다.",
+        answer: "맞습니다. 제품과 같은 Seedream 5.0 Lite APIMart 경로로 Berryon에서 만들었습니다.",
       },
       {
         question: "Lite 생성이 레이어를 주나요?",
@@ -166,7 +166,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     seo: {
       title: "Seedream 5.0 Lite: 레이아웃, 다국어 텍스트, 스케치 편집 | Berryon",
       description:
-        "Berryon 캔버스의 Seedream 5.0 Lite: 레이아웃, 다국어 텍스트, 스케치 편집. 2K 또는 3K, 최대 네 장. 스틸은 공식 예시입니다. 로그인이 필요하고 크레딧을 씁니다.",
+        "Berryon 캔버스의 Seedream 5.0 Lite: 레이아웃, 다국어 텍스트, 스케치 편집. 2K 또는 3K, 최대 네 장. 스틸은 Berryon 결과입니다. 로그인이 필요하고 크레딧을 씁니다.",
     },
   },
   "seedream-5-pro": {

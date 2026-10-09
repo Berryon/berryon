@@ -24,12 +24,11 @@ export type Seedream5LitePageCopy = {
   eyebrow: string;
   heroCaption: string;
   proofCaption: string;
-  officialLabel: string;
   nav: readonly [string, string, string, string];
   evidenceTitle: string;
   evidenceBody: string;
   items: Record<Seedream5LiteShowcaseId, GalleryItem>;
-  editSteps: readonly [EditStep, EditStep];
+  editSteps: readonly [EditStep, EditStep, EditStep];
   overviewEyebrow: string;
   overviewTitle: string;
   overviewBody: string;
@@ -66,47 +65,50 @@ const sourceHrefs = [
 const en: Seedream5LitePageCopy = {
   productName: "Seedream 5.0 Lite",
   eyebrow: "ByteDance Seed",
-  heroCaption: "Mind map, slide, cathedral, and a marked edit.",
-  proofCaption: "ByteDance official examples",
-  officialLabel: "ByteDance official example",
-  nav: ["Layouts", "Slides", "Photos", "Sketch edits"],
-  evidenceTitle: "Four official examples, four subjects.",
+  heroCaption: "Mind map, multilingual poster, portrait, and the edited desk.",
+  proofCaption: "Four Seedream 5.0 Lite runs",
+  nav: ["Layouts", "Multilingual", "Portraits", "Sketch edits"],
+  evidenceTitle: "Four runs, four subjects.",
   evidenceBody:
-    "A kitchen-helper mind map, a year-in-review slide, a cathedral photograph, and a sticker edit. ByteDance published these stills. They are not Berryon runs.",
+    "A studio-opening mind map, a harbor design-week poster, a workshop portrait, and a desk edit. Not four crops of one file.",
   items: {
     mindmap: {
-      title: "Kitchen helper",
+      title: "Studio opening week",
       strip: "Layout",
-      body: "Official example: Cleaning, Cooking, and Storage, with English lines such as Powerful Suction and Adjustable Speed. Proof the next chart. Berryon does not look the facts up.",
-      alt: "ByteDance official example: Seedream 5.0 Lite mind map titled Kitchen Helper, with Cleaning, Cooking, and Storage branches",
+      body: "Intent: STUDIO OPENING WEEK with Space, Tools, and Guests, each with three leaves. Check: every English label on this run is spelled correctly. Still proof the next chart.",
+      alt: "Seedream 5.0 Lite mind map titled STUDIO OPENING WEEK with Space, Tools, and Guests branches",
     },
     slide: {
-      title: "Work review slide",
-      strip: "Slide",
-      body: "Official example: a tall WORK REVIEW slide with numbered notes. The type here is English. For Chinese, Japanese, or Korean, name the script. A Korean line should be Hangul only.",
-      alt: "ByteDance official example: hand-drawn WORK REVIEW slide from the Seedream 5.0 Lite product page",
+      title: "Harbor design week",
+      strip: "Multilingual poster",
+      body: "Intent: 港湾设计周, ハーバーデザイン週, 항구 디자인 위크, and HARBOR DESIGN WEEK 2026, plus 11.06 — 11.09. The Korean line must be Hangul only. Check every language line.",
+      alt: "Seedream 5.0 Lite harbor design-week poster with Chinese, Japanese, Korean, and English titles and the dates 11.06 — 11.09",
     },
     photo: {
-      title: "Cathedral light",
-      strip: "Photo",
-      body: "Official example: a photoreal cathedral, stone interior beside a sunlit facade. No label to proof.",
-      alt: "ByteDance official example: photoreal cathedral interior and sunlit facade from Seedream 5.0 Lite",
+      title: "Workshop mechanic",
+      strip: "Portrait",
+      body: "Intent: a woman repairing a bicycle in late afternoon light, oil on her fingers, a brass caliper in hand. Check pores, the scar, and the soft bicycle wheel behind her.",
+      alt: "Seedream 5.0 Lite portrait of a woman in a navy apron repairing a bicycle with a brass caliper",
     },
     edit: {
-      title: "Marked phone photo",
+      title: "Marked writing desk",
       strip: "Sketch edit",
-      body: "Official example: colored boxes and circles on a phone photo become a bunny sticker, hearts, white curves, and yellow stars. The phone and the hand stay.",
-      alt: "ByteDance official example: phone photo edited with a pink bunny sticker, hearts, and yellow stars",
+      body: "Intent: a green glass desk lamp in the dashed box, indigo linen on the circled cushion, then no red marks. Check that the window, notebook, desk, and light stay.",
+      alt: "Seedream 5.0 Lite edit of a pale oak desk with a green glass lamp and an indigo chair cushion",
     },
   },
   editSteps: [
     {
+      label: "Source",
+      alt: "Seedream 5.0 Lite photograph of a pale oak writing desk, grey notebook, empty left corner, cream chair cushion",
+    },
+    {
       label: "Marked",
-      alt: "ByteDance official example: a hand holding a phone, with green, red, and pink marks already on the screen",
+      alt: "The same desk with red marks: a dashed box reading green lamp here, and a circle reading indigo cushion",
     },
     {
       label: "Edit",
-      alt: "ByteDance official example: the same phone photo after the edit, with a bunny sticker, hearts, white curves, and yellow stars",
+      alt: "The desk after the edit: green glass lamp with brass stem, indigo cushion, red marks removed",
     },
   ],
   overviewEyebrow: "ON BERRYON",
@@ -124,7 +126,7 @@ const en: Seedream5LitePageCopy = {
   layerizeEyebrow: "LAYER SEPARATION",
   layerizeTitle: "Layers stay on the Pro tool.",
   layerizeBody:
-    "Lite does not separate layers. The sticker edit above is one image. Splitting an image into layers is the Seedream 5.0 Pro tool.",
+    "Lite does not separate layers. The desk edit above is one image. Splitting an image into layers is the Seedream 5.0 Pro tool.",
   layerizeCta: "Open Seedream 5.0 Pro layer separation",
   relatedTitle: "Related models",
   related: [
@@ -139,14 +141,14 @@ const en: Seedream5LitePageCopy = {
     "This tryout uses the registered ratios and returns one image at 2K or 3K. The route itself allows up to four. Sign in to generate. Each run uses credits. Live web search is not available.",
   faqTitle: "Questions the pictures do not answer",
   sourcesEyebrow: "SOURCE",
-  sourcesTitle: "Read the stills at the source.",
+  sourcesTitle: "Read the capability list at the source.",
   sourcesBody:
-    "These stills are ByteDance official examples from the Seedream 5.0 Lite pages. Berryon did not generate them. Live web search on the official model is not available on this route.",
+    "The capabilities are ByteDance's. The stills are Berryon runs on the Seedream 5.0 Lite route the product uses. Live web search is not available on this route.",
   sources: [
     {
       href: sourceHrefs[0],
       title: "Seedream 5.0 Lite",
-      meta: "ByteDance Seed · layouts, slides, photos, marked edits",
+      meta: "ByteDance Seed · layouts, multilingual type, photos, marked edits",
     },
     {
       href: sourceHrefs[1],
@@ -159,47 +161,49 @@ const en: Seedream5LitePageCopy = {
 const zh: Seedream5LitePageCopy = {
   productName: "Seedream 5.0 Lite",
   eyebrow: "字节跳动 Seed",
-  heroCaption: "思维导图、幻灯片、教堂，以及一次标注编辑。",
-  proofCaption: "官方示例",
-  officialLabel: "官方示例",
-  nav: ["版式", "幻灯片", "照片", "草图编辑"],
-  evidenceTitle: "四张官方示例，四个题材。",
-  evidenceBody:
-    "厨房帮手思维导图、年度回顾幻灯片、教堂照片、贴纸编辑。这些图由字节跳动发布，不是 Berryon 的生成结果。",
+  heroCaption: "思维导图、多语言海报、人像，以及改过的书桌。",
+  proofCaption: "四张 Seedream 5.0 Lite 成片",
+  nav: ["版式", "多语言", "人像", "草图编辑"],
+  evidenceTitle: "四次生成，四个题材。",
+  evidenceBody: "工作室开业思维导图、港湾设计周海报、车间人像、书桌改图。不是同一张图裁四次。",
   items: {
     mindmap: {
-      title: "厨房帮手",
+      title: "工作室开业周",
       strip: "版式",
-      body: "官方示例：清洁、烹饪、收纳三个分支，英文行包括 Powerful Suction 和 Adjustable Speed。下一张图表仍要校对。Berryon 不会替你查资料。",
-      alt: "官方示例：Seedream 5.0 Lite 思维导图，标题 Kitchen Helper，分支为 Cleaning、Cooking、Storage",
+      body: "意图：标题 STUDIO OPENING WEEK，分支 Space、Tools、Guests，各有三片叶子。核对：这张图上的英文拼写是对的。下一张图表仍要校对。",
+      alt: "Seedream 5.0 Lite 思维导图，标题 STUDIO OPENING WEEK，分支为 Space、Tools、Guests",
     },
     slide: {
-      title: "年度回顾幻灯片",
-      strip: "幻灯片",
-      body: "官方示例：一张竖向的 WORK REVIEW 幻灯片，带编号笔记。这张图上的文字是英文。要中文、日文或韩文时，写明文字种类。韩文行只用谚文。",
-      alt: "官方示例：Seedream 5.0 Lite 产品页上的手绘 WORK REVIEW 幻灯片",
+      title: "港湾设计周",
+      strip: "多语言海报",
+      body: "意图：港湾设计周、ハーバーデザイン週、항구 디자인 위크、HARBOR DESIGN WEEK 2026，以及日期 11.06 — 11.09。韩文行必须只用谚文。每一行语言都要核对。",
+      alt: "Seedream 5.0 Lite 港湾设计周海报，含中文、日文、韩文和英文标题，日期 11.06 — 11.09",
     },
     photo: {
-      title: "教堂的光",
-      strip: "照片",
-      body: "官方示例：一张写实教堂照片，石砌内景挨着被阳光照亮的立面。没有需要校对的标签。",
-      alt: "官方示例：Seedream 5.0 Lite 的写实教堂，内景与阳光下的立面",
+      title: "车间里的修车人",
+      strip: "人像",
+      body: "意图：一位女性在傍晚车间修自行车，指上有油，手里拿着黄铜卡尺。核对毛孔、伤疤，以及背景里虚化的车轮。",
+      alt: "Seedream 5.0 Lite 人像，穿海军蓝围裙的女性用黄铜卡尺修理自行车",
     },
     edit: {
-      title: "标了记号的手机照片",
+      title: "画了标记的书桌",
       strip: "草图编辑",
-      body: "官方示例：手机照片上的色块和圆圈，变成兔子贴纸、爱心、白色曲线和黄色星星。手机和手还在。",
-      alt: "官方示例：编辑后的手机照片，有粉色兔子贴纸、爱心和黄色星星",
+      body: "意图：虚线框里放一盏绿色玻璃台灯，红圈里的椅垫换成靛蓝亚麻，然后去掉所有红笔。核对窗户、笔记本、书桌和光线是否还在。",
+      alt: "Seedream 5.0 Lite 编辑后的浅色橡木书桌，角落是绿色玻璃台灯，椅垫是靛蓝色",
     },
   },
   editSteps: [
     {
+      label: "原图",
+      alt: "Seedream 5.0 Lite 拍摄的浅色橡木书桌，灰色笔记本，左侧空角，奶油色椅垫",
+    },
+    {
       label: "标注",
-      alt: "官方示例：一只手拿着手机，屏幕上已经有绿色、红色和粉色标记",
+      alt: "同一张书桌加上红笔：虚线框写着 green lamp here，圆圈写着 indigo cushion",
     },
     {
       label: "成片",
-      alt: "官方示例：同一张手机照片编辑之后，有兔子贴纸、爱心、白色曲线和黄色星星",
+      alt: "编辑后的书桌：绿色玻璃台灯配黄铜杆，靛蓝椅垫，红笔已去掉",
     },
   ],
   overviewEyebrow: "在 BERRYON",
@@ -217,7 +221,7 @@ const zh: Seedream5LitePageCopy = {
   layerizeEyebrow: "图层分离",
   layerizeTitle: "拆图层在 Pro 的工具里。",
   layerizeBody:
-    "Lite 不做图层分离。上面的贴纸编辑回来的是一张图。要把图拆成图层，用 Seedream 5.0 Pro 的工具。",
+    "Lite 不做图层分离。上面的书桌编辑回来的是一张图。要把图拆成图层，用 Seedream 5.0 Pro 的工具。",
   layerizeCta: "打开 Seedream 5.0 Pro 图层分离",
   relatedTitle: "相关模型",
   related: [
@@ -231,14 +235,14 @@ const zh: Seedream5LitePageCopy = {
     "本页试玩使用已登记的画幅，返回一张 2K 或 3K 的图。路由本身每次最多四张。生成需要登录。每次生成消耗积分。这里不提供实时联网检索。",
   faqTitle: "图里看不出来的几件事",
   sourcesEyebrow: "出处",
-  sourcesTitle: "到官方页面看原图。",
+  sourcesTitle: "能力名单以官方页面为准。",
   sourcesBody:
-    "这些图是 Seedream 5.0 Lite 官方页面上的官方示例。Berryon 没有生成它们。官方模型的联网检索在这条路由上不可用。",
+    "能力名单来自字节跳动。图片是 Berryon 用产品同一条 Seedream 5.0 Lite 路由生成的。这条路由不提供联网检索。",
   sources: [
     {
       href: sourceHrefs[0],
       title: "Seedream 5.0 Lite",
-      meta: "字节跳动 Seed · 版式、幻灯片、照片、标注编辑",
+      meta: "字节跳动 Seed · 版式、多语言文字、照片、标注编辑",
     },
     {
       href: sourceHrefs[1],
@@ -251,47 +255,50 @@ const zh: Seedream5LitePageCopy = {
 const ja: Seedream5LitePageCopy = {
   productName: "Seedream 5.0 Lite",
   eyebrow: "ByteDance Seed",
-  heroCaption: "マインドマップ、スライド、聖堂、印を付けた編集。",
-  proofCaption: "ByteDance 公式例",
-  officialLabel: "ByteDance 公式例",
-  nav: ["レイアウト", "スライド", "写真", "スケッチ編集"],
-  evidenceTitle: "公式例 4 点、題材は 4 つ。",
+  heroCaption: "マインドマップ、多言語ポスター、肖像、編集した机。",
+  proofCaption: "Seedream 5.0 Lite の生成 4 点",
+  nav: ["レイアウト", "多言語", "肖像", "スケッチ編集"],
+  evidenceTitle: "4 回の生成、題材は 4 つ。",
   evidenceBody:
-    "キッチンのマインドマップ、年間レビューのスライド、聖堂の写真、ステッカー編集。ByteDance が公開した静止画です。Berryon の生成ではありません。",
+    "スタジオ開業のマインドマップ、ハーバーデザイン週のポスター、工房の肖像、机の編集。同じファイルを4つに切ったものではありません。",
   items: {
     mindmap: {
-      title: "キッチンヘルパー",
+      title: "スタジオ開業週",
       strip: "レイアウト",
-      body: "公式例：Cleaning、Cooking、Storage。英語の行に Powerful Suction と Adjustable Speed。次の図は校正する。Berryon は事実を調べない。",
-      alt: "ByteDance 公式例：Seedream 5.0 Lite のマインドマップ。タイトル Kitchen Helper。Cleaning、Cooking、Storage",
+      body: "意図：タイトル STUDIO OPENING WEEK。Space、Tools、Guests の各枝に3つの葉。確認：この英語ラベルは正しい。次の図も校正する。",
+      alt: "Seedream 5.0 Lite のマインドマップ。タイトル STUDIO OPENING WEEK。Space、Tools、Guests",
     },
     slide: {
-      title: "振り返りのスライド",
-      strip: "スライド",
-      body: "公式例：番号付きメモのある縦長の WORK REVIEW スライド。この文字は英語。中国語、日本語、韓国語は文字種を指定する。韓国語の行はハングルのみ。",
-      alt: "ByteDance 公式例：Seedream 5.0 Lite 製品ページの手描き WORK REVIEW スライド",
+      title: "ハーバーデザイン週",
+      strip: "多言語ポスター",
+      body: "意図：港湾设计周、ハーバーデザイン週、항구 디자인 위크、HARBOR DESIGN WEEK 2026、日付 11.06 — 11.09。韓国語の行はハングルのみ。すべての行を確認する。",
+      alt: "Seedream 5.0 Lite のハーバーデザイン週ポスター。中国語、日本語、韓国語、英語のタイトルと日付 11.06 — 11.09",
     },
     photo: {
-      title: "聖堂の光",
-      strip: "写真",
-      body: "公式例：石の内陣と日の当たるファサードを並べた、写真のような聖堂。校正するラベルはない。",
-      alt: "ByteDance 公式例：Seedream 5.0 Lite の写真のような聖堂。内陣と日の当たるファサード",
+      title: "工房の整備士",
+      strip: "肖像",
+      body: "意図：午後の光の中で自転車を直す女性。指に油、真鍮のノギス。毛穴、傷、背景の柔らかい車輪を確認する。",
+      alt: "Seedream 5.0 Lite の肖像。紺のエプロンの女性が真鍮のノギスで自転車を直している",
     },
     edit: {
-      title: "印を付けたスマホ写真",
+      title: "印を付けた机",
       strip: "スケッチ編集",
-      body: "公式例：色面と円が、うさぎのステッカー、ハート、白い曲線、黄色い星になる。スマホと手は残る。",
-      alt: "ByteDance 公式例：ピンクのうさぎステッカー、ハート、黄色い星が入った編集後のスマホ写真",
+      body: "意図：破線枠に緑ガラスのデスクランプ、丸の中のクッションを藍のリネンに、それから赤い印を消す。窓、ノート、机、光が残るか確認する。",
+      alt: "Seedream 5.0 Lite で編集したオークの机。緑ガラスのランプと藍のクッション",
     },
   },
   editSteps: [
     {
+      label: "元画像",
+      alt: "Seedream 5.0 Lite の淡いオークの机。灰色のノート、左の空き、クリーム色のクッション",
+    },
+    {
       label: "注釈",
-      alt: "ByteDance 公式例：スマホを持つ手。画面には緑、赤、ピンクの印がすでにある",
+      alt: "同じ机に赤い印。破線枠に green lamp here、円に indigo cushion",
     },
     {
       label: "編集後",
-      alt: "ByteDance 公式例：編集後の同じ写真。うさぎのステッカー、ハート、白い曲線、黄色い星",
+      alt: "編集後の机。緑ガラスのランプ、藍のクッション、赤い印は消えている",
     },
   ],
   overviewEyebrow: "BERRYON では",
@@ -309,7 +316,7 @@ const ja: Seedream5LitePageCopy = {
   layerizeEyebrow: "レイヤー分離",
   layerizeTitle: "レイヤー分けは Pro のツールです。",
   layerizeBody:
-    "Lite はレイヤーを分けません。上のステッカー編集は1枚の画像です。分けるときは Seedream 5.0 Pro のツールを使います。",
+    "Lite はレイヤーを分けません。上の机の編集は1枚の画像です。分けるときは Seedream 5.0 Pro のツールを使います。",
   layerizeCta: "Seedream 5.0 Pro のレイヤー分離を開く",
   relatedTitle: "関連モデル",
   related: [
@@ -324,14 +331,14 @@ const ja: Seedream5LitePageCopy = {
     "この試用は登録済みの比率で、2K または 3K の画像を1枚返します。ルート自体は最大4枚です。生成にはサインインが必要です。1回ごとにクレジットを使います。リアルタイムのウェブ検索は使えません。",
   faqTitle: "絵だけでは分からないこと",
   sourcesEyebrow: "出典",
-  sourcesTitle: "静止画は公式ページで。",
+  sourcesTitle: "能力の一覧は公式ページで。",
   sourcesBody:
-    "これらの静止画は Seedream 5.0 Lite のページにある ByteDance 公式例です。Berryon は生成していません。公式モデルのウェブ検索は、このルートでは使えません。",
+    "能力は ByteDance のものです。静止画は Berryon が製品と同じ Seedream 5.0 Lite ルートで生成したものです。このルートではウェブ検索は使えません。",
   sources: [
     {
       href: sourceHrefs[0],
       title: "Seedream 5.0 Lite",
-      meta: "ByteDance Seed · レイアウト、スライド、写真、注釈編集",
+      meta: "ByteDance Seed · レイアウト、多言語テキスト、写真、注釈編集",
     },
     {
       href: sourceHrefs[1],
@@ -344,47 +351,50 @@ const ja: Seedream5LitePageCopy = {
 const ko: Seedream5LitePageCopy = {
   productName: "Seedream 5.0 Lite",
   eyebrow: "ByteDance Seed",
-  heroCaption: "마인드맵, 슬라이드, 성당, 그리고 표시 편집.",
-  proofCaption: "ByteDance 공식 예시",
-  officialLabel: "ByteDance 공식 예시",
-  nav: ["레이아웃", "슬라이드", "사진", "스케치 편집"],
-  evidenceTitle: "공식 예시 네 장, 주제 네 가지.",
+  heroCaption: "마인드맵, 다국어 포스터, 초상, 그리고 고친 책상.",
+  proofCaption: "Seedream 5.0 Lite 결과 네 장",
+  nav: ["레이아웃", "다국어", "초상", "스케치 편집"],
+  evidenceTitle: "네 번 생성, 주제 네 가지.",
   evidenceBody:
-    "주방 도우미 마인드맵, 한 해 돌아보기 슬라이드, 성당 사진, 스티커 편집. ByteDance가 공개한 스틸입니다. Berryon 생성 결과가 아닙니다.",
+    "스튜디오 오픈 마인드맵, 항구 디자인 위크 포스터, 작업실 초상, 책상 편집. 한 장을 네 번 자른 것이 아닙니다.",
   items: {
     mindmap: {
-      title: "주방 도우미",
+      title: "스튜디오 오픈 주간",
       strip: "레이아웃",
-      body: "공식 예시: Cleaning, Cooking, Storage. 영어 줄에 Powerful Suction, Adjustable Speed. 다음 도표도 교정한다. Berryon은 사실을 찾지 않는다.",
-      alt: "ByteDance 공식 예시: Seedream 5.0 Lite 마인드맵. 제목 Kitchen Helper. Cleaning, Cooking, Storage",
+      body: "의도: 제목 STUDIO OPENING WEEK. Space, Tools, Guests 가지마다 잎 세 개. 확인: 이 영어 라벨은 맞다. 다음 도표도 교정한다.",
+      alt: "Seedream 5.0 Lite 마인드맵. 제목 STUDIO OPENING WEEK. Space, Tools, Guests",
     },
     slide: {
-      title: "돌아보기 슬라이드",
-      strip: "슬라이드",
-      body: "공식 예시: 번호 메모가 있는 세로 WORK REVIEW 슬라이드. 여기 글자는 영어다. 중국어, 일본어, 한국어는 문자를 지정한다. 한국어 줄은 한글만.",
-      alt: "ByteDance 공식 예시: Seedream 5.0 Lite 제품 페이지의 손그림 WORK REVIEW 슬라이드",
+      title: "항구 디자인 위크",
+      strip: "다국어 포스터",
+      body: "의도: 港湾设计周, ハーバーデザイン週, 항구 디자인 위크, HARBOR DESIGN WEEK 2026, 날짜 11.06 — 11.09. 한국어 줄은 한글만. 모든 줄을 확인한다.",
+      alt: "Seedream 5.0 Lite 항구 디자인 위크 포스터. 중국어, 일본어, 한국어, 영어 제목과 날짜 11.06 — 11.09",
     },
     photo: {
-      title: "성당의 빛",
-      strip: "사진",
-      body: "공식 예시: 돌 내부와 햇빛 받는 파사드를 나란히 둔 사실적인 성당. 교정할 라벨은 없다.",
-      alt: "ByteDance 공식 예시: Seedream 5.0 Lite의 사실적인 성당. 내부와 햇빛 받는 파사드",
+      title: "작업실 정비공",
+      strip: "초상",
+      body: "의도: 오후 빛 속에서 자전거를 고치는 여성. 손가락에 기름, 황동 캘리퍼스. 모공, 흉터, 뒤의 부드러운 바퀴를 확인한다.",
+      alt: "Seedream 5.0 Lite 초상. 남색 앞치마를 입은 여성이 황동 캘리퍼스로 자전거를 고친다",
     },
     edit: {
-      title: "표시한 휴대폰 사진",
+      title: "표시한 책상",
       strip: "스케치 편집",
-      body: "공식 예시: 색 상자와 동그라미가 토끼 스티커, 하트, 흰 곡선, 노란 별이 된다. 휴대폰과 손은 남는다.",
-      alt: "ByteDance 공식 예시: 분홍 토끼 스티커, 하트, 노란 별이 들어간 편집 후 휴대폰 사진",
+      body: "의도: 점선 상자에 녹색 유리 책상 램프, 동그라미 안 방석을 쪽빛 린넨으로, 그다음 빨간 표시를 지운다. 창, 노트, 책상, 빛이 남는지 확인한다.",
+      alt: "Seedream 5.0 Lite로 고친 옅은 오크 책상. 녹색 유리 램프와 쪽빛 방석",
     },
   },
   editSteps: [
     {
+      label: "원본",
+      alt: "Seedream 5.0 Lite 사진. 옅은 오크 책상, 회색 노트, 왼쪽 빈 모서리, 크림색 방석",
+    },
+    {
       label: "표시",
-      alt: "ByteDance 공식 예시: 휴대폰을 든 손. 화면에는 초록, 빨강, 분홍 표시가 이미 있다",
+      alt: "같은 책상에 빨간 표시. 점선 상자에 green lamp here, 동그라미에 indigo cushion",
     },
     {
       label: "편집",
-      alt: "ByteDance 공식 예시: 편집 후 같은 사진. 토끼 스티커, 하트, 흰 곡선, 노란 별",
+      alt: "편집 후 책상. 녹색 유리 램프, 쪽빛 방석, 빨간 표시는 사라짐",
     },
   ],
   overviewEyebrow: "BERRYON에서",
@@ -402,7 +412,7 @@ const ko: Seedream5LitePageCopy = {
   layerizeEyebrow: "레이어 분리",
   layerizeTitle: "레이어 분리는 Pro 도구에 있습니다.",
   layerizeBody:
-    "Lite는 레이어를 나누지 않습니다. 위 스티커 편집은 이미지 한 장입니다. 나누려면 Seedream 5.0 Pro 도구를 씁니다.",
+    "Lite는 레이어를 나누지 않습니다. 위 책상 편집은 이미지 한 장입니다. 나누려면 Seedream 5.0 Pro 도구를 씁니다.",
   layerizeCta: "Seedream 5.0 Pro 레이어 분리 열기",
   relatedTitle: "관련 모델",
   related: [
@@ -417,14 +427,14 @@ const ko: Seedream5LitePageCopy = {
     "이 체험은 등록된 화면 비율로 2K 또는 3K 이미지 한 장을 돌려줍니다. 경로 자체는 최대 네 장입니다. 생성하려면 로그인해야 합니다. 실행마다 크레딧을 씁니다. 실시간 웹 검색은 없습니다.",
   faqTitle: "그림만으로는 알 수 없는 것",
   sourcesEyebrow: "출처",
-  sourcesTitle: "스틸은 공식 페이지에서.",
+  sourcesTitle: "능력 목록은 공식 페이지에서.",
   sourcesBody:
-    "이 스틸은 Seedream 5.0 Lite 페이지의 ByteDance 공식 예시입니다. Berryon이 만들지 않았습니다. 공식 모델의 웹 검색은 이 경로에서 쓸 수 없습니다.",
+    "능력은 ByteDance의 것입니다. 스틸은 Berryon이 제품과 같은 Seedream 5.0 Lite 경로로 만든 결과입니다. 이 경로에서는 웹 검색을 쓸 수 없습니다.",
   sources: [
     {
       href: sourceHrefs[0],
       title: "Seedream 5.0 Lite",
-      meta: "ByteDance Seed · 레이아웃, 슬라이드, 사진, 표시 편집",
+      meta: "ByteDance Seed · 레이아웃, 다국어 텍스트, 사진, 표시 편집",
     },
     {
       href: sourceHrefs[1],
