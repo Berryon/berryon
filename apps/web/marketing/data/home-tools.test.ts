@@ -26,6 +26,7 @@ test("the directory preserves published tools while homepage choices stay curate
     SOCIAL_IMAGE_ROUTE,
     "/image-layer-separator",
     "/image-to-prompt",
+    "/megastructure",
   ]);
   for (const locale of MARKETING_LOCALES) {
     const cards = getDiscoveryTools(locale);
