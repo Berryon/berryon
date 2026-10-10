@@ -27,6 +27,7 @@ test("the directory preserves published tools while homepage choices stay curate
     "/image-layer-separator",
     "/image-to-prompt",
     "/megastructure",
+    "/ai-megastructure-video",
   ]);
   for (const locale of MARKETING_LOCALES) {
     const cards = getDiscoveryTools(locale);

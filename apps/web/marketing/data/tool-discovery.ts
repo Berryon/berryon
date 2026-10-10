@@ -80,14 +80,20 @@ const layerLabels: Record<MarketingLocale, string> = {
 const aiMegastructureVideoDiscovery: Record<MarketingLocale, [string, string]> = {
   en: [
     "AI Megastructure Video",
-    "Fly-through AI video of floating cities, orbital rings, and canyon megacities — Seedance / Kling on canvas.",
+    "Fly-through AI video of Chinese megastructures — cliff palaces, sky lounges, mountain temple cities on Seedance / Kling.",
   ],
   "zh-CN": [
     "巨构 AI 视频",
-    "漂浮城市、轨道环、峡谷巨城的 AI 飞掠短视频——画布跑 Seedance / Kling。",
+    "中式巨构 AI 飞掠短视频：悬崖宫殿、空中楼阁、山岳寺城——画布跑 Seedance / Kling。",
   ],
-  ja: ["メガストラクチャー AI動画", "浮遊都市や軌道リングのフライスルーAI動画。Seedance / Kling。"],
-  ko: ["메가스트럭처 AI 영상", "부유 도시·궤도 링 플라이스루 AI 영상. Seedance / Kling."],
+  ja: [
+    "メガストラクチャー AI動画",
+    "中華風メガ建築のフライスルーAI動画。崖の宮殿、空中楼閣、山岳寺院都市。Seedance / Kling。",
+  ],
+  ko: [
+    "메가스트럭처 AI 영상",
+    "중식 거구 플라이스루 AI 영상 — 절벽 궁전, 공중 누각, 산악 사원 도시. Seedance / Kling.",
+  ],
 };
 
 export function getDiscoveryTools(locale: MarketingLocale): DiscoveryTool[] {
@@ -98,7 +104,7 @@ export function getDiscoveryTools(locale: MarketingLocale): DiscoveryTool[] {
       body: aiMegastructureVideoDiscovery[locale][1],
       category: "design",
       kind: "ai",
-      afterSrc: "/megastructure/floating-city.webp",
+      afterSrc: "/megastructure/cliff-palace.webp",
     },
 
     {
