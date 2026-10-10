@@ -266,7 +266,10 @@ const ko: Copy = {
   creditsNote: "생성에는 계정과 충분한 크레딧이 필요합니다. 실패 시 예약 크레딧이 반환됩니다.",
   stepsTitle: "스틸에서 클립으로",
   steps: [
-    { title: "장면을 고른다", body: "절벽 궁전·공중누각·산악 사원 등 스케일 단서와 빛을 적습니다." },
+    {
+      title: "장면을 고른다",
+      body: "절벽 궁전·공중누각·산악 사원 등 스케일 단서와 빛을 적습니다.",
+    },
     { title: "스틸 생성", body: "캔버스에 로그인해 Seedream을 실행합니다." },
     {
       title: "Seedance / Kling으로 움직이기",
