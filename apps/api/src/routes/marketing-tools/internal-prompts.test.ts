@@ -269,4 +269,26 @@ describe("internal marketing tool prompts", () => {
       buildInternalMarketingToolPrompt({ toolSlug: "ai-fauvism-generator" })?.prompt,
     ).toContain("not a photographic color filter");
   });
+
+  it("keeps the game camera direction server-owned", () => {
+    expect(
+      buildInternalMarketingToolPrompt({
+        promptSlug: "photo-to-game-camera",
+        toolSlug: "game-camera",
+      }),
+    ).toMatchObject({
+      aspectRatio: "auto",
+      model: "gpt-image-2.5-flare",
+      promptSlug: "photo-to-game-camera",
+    });
+    const prompt = buildInternalMarketingToolPrompt({ toolSlug: "game-camera" })?.prompt ?? "";
+    expect(prompt).toContain("CAMERA (critical)");
+    expect(prompt).toContain("COMPOSITION CLASS");
+    expect(prompt).toContain("Ⓐ 拍摄");
+    expect(isImageGenerationMarketingTool("game-camera")).toBe(true);
+    expect(isReferenceImageMarketingTool("game-camera")).toBe(true);
+    expect(validateMarketingToolReferenceImages("game-camera", [])).toBe(
+      "Reference image is required",
+    );
+  });
 });

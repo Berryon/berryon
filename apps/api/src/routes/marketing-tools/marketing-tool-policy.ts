@@ -27,6 +27,7 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "ai-claymation-filter",
   "ai-dreamcore-generator",
   "ai-fauvism-generator",
+  "game-camera",
   "ai-age-filter",
   "seamless-texture-generator",
 ]);
@@ -55,6 +56,7 @@ const REFERENCE_IMAGE_TOOL_SLUGS = new Set([
   "ai-claymation-filter",
   "ai-dreamcore-generator",
   "ai-fauvism-generator",
+  "game-camera",
   "ai-age-filter",
 ]);
 
