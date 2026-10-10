@@ -42,12 +42,12 @@ type GrokImagineVideoCopy = {
 const en: GrokImagineVideoCopy = {
   title: "Prompt to a short clip — Grok Imagine Video | Berryon",
   description:
-    "Grok Imagine Video is 1.5, 1.5 Lite, and an editing model: 1–15s clips with audio, up to 1080p. Berryon does not generate with it yet.",
+    "Grok Imagine Video 1.5 generates 1–15s clips with audio, up to 1080p. Open the Berryon canvas with that model selected.",
   h1: "A short clip with sound: Grok Imagine Video",
   eyebrow: "xAI · Imagine video",
   facts: "1–15s · up to 1080p · audio on every current model",
-  lede: "Describe a shot, start from a still, or pass references. xAI’s Grok Imagine Video family returns a short clip with audio. Berryon does not run these models yet. Open the canvas for the video models already available here.",
-  canvasCta: "Open the canvas",
+  lede: "Describe a shot or pass reference images. Berryon generates with grok-imagine-video-1.5: 1–15 seconds, 480p, 720p, or 1080p, with audio. Lite and the original editing model are not on the canvas.",
+  canvasCta: "Generate with Video 1.5",
   plansCta: "See subscription plans",
   posterAlt:
     "Official still from the Grok Imagine Video 1.5 announcement, a cinematic frame from the Odyssey trailer",
@@ -106,9 +106,9 @@ const en: GrokImagineVideoCopy = {
     "On 1.5 and 1.5 Lite, text-to-video draws a first frame, then animates it. That frame is not returned.",
   ],
   pricesNote: "Prices above are xAI’s per-second API list prices, not Berryon credits.",
-  availabilityTitle: "Not in Berryon yet",
+  availabilityTitle: "Video 1.5 on the canvas",
   availabilityBody:
-    "Berryon does not generate with grok-imagine-video, grok-imagine-video-1.5, or grok-imagine-video-1.5-lite. The canvas opens a project on the video models Berryon already offers. Subscription plans are the way to add credits for those models.",
+    "The primary button opens a Berryon project with grok-imagine-video-1.5 selected. Write a prompt or attach reference images. Duration is 1–15 seconds. Resolution is 480p, 720p, or 1080p. Berryon does not run grok-imagine-video-1.5-lite, and it does not edit video with grok-imagine-video. Subscription plans add credits for generation.",
   workflowTitle: "How the official models take a brief",
   workflow: [
     [
@@ -128,7 +128,7 @@ const en: GrokImagineVideoCopy = {
   faqs: [
     [
       "Can I generate Grok Imagine Video in Berryon?",
-      "No. Those model ids are not in Berryon’s generator. Open the canvas to use Veo, Kling, Seedance, or Happy Horse.",
+      "Yes. The button opens the canvas with grok-imagine-video-1.5 selected. That model is text-to-video and reference-image video. Lite, preset voices, pinned frames, and editing an existing clip are not part of this canvas model.",
     ],
     [
       "Does Grok Imagine Video include sound?",
@@ -143,7 +143,7 @@ const en: GrokImagineVideoCopy = {
       "1.5 renders text-to-video and image-to-video at native 1080p. Reference-to-video on 1.5 stays at 720p. Lite’s 1080p is upscaled from 720p. The original model outputs 480p or 720p.",
     ],
   ],
-  relatedTitle: "Video models you can open in Berryon",
+  relatedTitle: "Other video models in Berryon",
   related: [
     ["Veo 3.1", "/veo-3-1"],
     ["Kling 3.0", "/kling-3-0"],
@@ -162,12 +162,12 @@ const en: GrokImagineVideoCopy = {
 const zh: GrokImagineVideoCopy = {
   title: "提示词变成短片：Grok Imagine Video | Berryon",
   description:
-    "Grok Imagine Video 包含 1.5、1.5 Lite 和用于剪辑延长的原版：1–15 秒、带声音、最高 1080p。Berryon 目前还不能用它生成。",
+    "Grok Imagine Video 1.5 可生成 1–15 秒、带声音、最高 1080p 的短片。在 Berryon 画布里选中这个模型即可生成。",
   h1: "一段有声短片：Grok Imagine Video",
   eyebrow: "xAI · Imagine 视频",
   facts: "1–15 秒 · 最高 1080p · 当前三个模型都带声音",
-  lede: "写镜头、给一张静帧，或传入参考图。xAI 的 Grok Imagine Video 会返回一段带声音的短片。Berryon 还没有接入这些模型。打开画布，可以使用这里已经提供的视频模型。",
-  canvasCta: "打开画布",
+  lede: "写镜头，或传入参考图。Berryon 用 grok-imagine-video-1.5 生成：1–15 秒，480p、720p 或 1080p，带声音。Lite 和原版剪辑模型不在画布里。",
+  canvasCta: "用 Video 1.5 生成",
   plansCta: "查看订阅方案",
   posterAlt: "Grok Imagine Video 1.5 发布页上的官方静帧，取自 Odyssey 预告",
   posterCaption:
@@ -224,9 +224,9 @@ const zh: GrokImagineVideoCopy = {
     "1.5 和 1.5 Lite 的文生视频会先画出首帧再让它动起来，这一帧不会返回。",
   ],
   pricesNote: "上面的价格是 xAI 按秒计的 API 标价，不是 Berryon 积分。",
-  availabilityTitle: "Berryon 尚未接入",
+  availabilityTitle: "画布上的 Video 1.5",
   availabilityBody:
-    "Berryon 不能用 grok-imagine-video、grok-imagine-video-1.5 或 grok-imagine-video-1.5-lite 生成。画布会打开 Berryon 已经提供的视频模型。这些模型的积分通过订阅方案增加。",
+    "主按钮会打开已选中 grok-imagine-video-1.5 的 Berryon 项目。可以写提示词，或附上参考图。时长 1–15 秒，分辨率 480p、720p 或 1080p。Berryon 不运行 grok-imagine-video-1.5-lite，也不用 grok-imagine-video 剪辑已有视频。生成积分通过订阅方案增加。",
   workflowTitle: "官方模型怎么接一条需求",
   workflow: [
     [
@@ -243,7 +243,7 @@ const zh: GrokImagineVideoCopy = {
   faqs: [
     [
       "可以在 Berryon 里生成 Grok Imagine Video 吗？",
-      "不能。这些模型 id 不在 Berryon 的生成器里。打开画布可以使用 Veo、Kling、Seedance 或 Happy Horse。",
+      "可以。按钮会打开已选中 grok-imagine-video-1.5 的画布。这个模型支持文生视频和参考图生视频。Lite、预设音色、锁定帧，以及剪辑已有片段都不在这个画布模型里。",
     ],
     [
       "Grok Imagine Video 带声音吗？",
@@ -258,7 +258,7 @@ const zh: GrokImagineVideoCopy = {
       "1.5 的文生视频和图生视频是原生 1080p。1.5 的参考图生视频停在 720p。Lite 的 1080p 由 720p 放大。原版输出 480p 或 720p。",
     ],
   ],
-  relatedTitle: "可以在 Berryon 打开的视频模型",
+  relatedTitle: "Berryon 上的其他视频模型",
   related: [
     ["Veo 3.1", "/veo-3-1"],
     ["Kling 3.0", "/kling-3-0"],
@@ -277,12 +277,12 @@ const zh: GrokImagineVideoCopy = {
 const ja: GrokImagineVideoCopy = {
   title: "プロンプトから短い映像 — Grok Imagine Video | Berryon",
   description:
-    "Grok Imagine Video は 1.5、1.5 Lite、編集用の従来モデルです。1–15 秒、音声あり、最大 1080p。Berryon ではまだ生成できません。",
+    "Grok Imagine Video 1.5 は音声付きで 1–15 秒、最大 1080p の映像を生成します。Berryon のキャンバスでこのモデルを選んで生成できます。",
   h1: "音声つきの短い映像：Grok Imagine Video",
   eyebrow: "xAI · Imagine 動画",
   facts: "1–15 秒 · 最大 1080p · 現行 3 モデルは音声あり",
-  lede: "ショットを書く、静止画から始める、または参照を渡します。xAI の Grok Imagine Video は音声つきの短い映像を返します。Berryon はこれらのモデルをまだ実行しません。キャンバスでは、すでに使える動画モデルを開けます。",
-  canvasCta: "キャンバスを開く",
+  lede: "ショットを書くか、参照画像を渡します。Berryon は grok-imagine-video-1.5 で生成します。1–15 秒、480p / 720p / 1080p、音声付きです。Lite と編集用の元モデルはキャンバスにありません。",
+  canvasCta: "Video 1.5 で生成",
   plansCta: "サブスクリプションを見る",
   posterAlt: "Grok Imagine Video 1.5 発表の公式スチル。Odyssey 予告の一場面",
   posterCaption:
@@ -340,9 +340,9 @@ const ja: GrokImagineVideoCopy = {
     "1.5 と 1.5 Lite のテキスト動画は、最初のフレームを描いてから動かします。そのフレームは返りません。",
   ],
   pricesNote: "上記は xAI の秒単位 API 表示価格であり、Berryon のクレジットではありません。",
-  availabilityTitle: "Berryon にはまだありません",
+  availabilityTitle: "キャンバスの Video 1.5",
   availabilityBody:
-    "Berryon は grok-imagine-video、grok-imagine-video-1.5、grok-imagine-video-1.5-lite では生成しません。キャンバスは、Berryon がすでに提供している動画モデルを開きます。それらのクレジットはサブスクリプションで追加します。",
+    "主ボタンは grok-imagine-video-1.5 を選んだ Berryon のプロジェクトを開きます。プロンプトを書くか、参照画像を付けられます。長さは 1–15 秒、解像度は 480p、720p、1080p です。Berryon は grok-imagine-video-1.5-lite を動かさず、grok-imagine-video で既存動画を編集もしません。生成クレジットはサブスクリプションで追加します。",
   workflowTitle: "公式モデルがブリーフを受け取る方法",
   workflow: [
     [
@@ -362,7 +362,7 @@ const ja: GrokImagineVideoCopy = {
   faqs: [
     [
       "Berryon で Grok Imagine Video を生成できますか？",
-      "できません。これらのモデル id は Berryon のジェネレーターにありません。キャンバスで Veo、Kling、Seedance、Happy Horse を使えます。",
+      "はい。ボタンは grok-imagine-video-1.5 を選んだキャンバスを開きます。テキスト、または参照画像から動画を作ります。Lite、プリセットの声、固定フレーム、既存クリップの編集はこのキャンバスのモデルに含まれません。",
     ],
     [
       "Grok Imagine Video に音声はありますか？",
@@ -377,7 +377,7 @@ const ja: GrokImagineVideoCopy = {
       "1.5 のテキスト動画と画像動画はネイティブ 1080p です。1.5 の参照動画は 720p までです。Lite の 1080p は 720p からの拡大です。従来モデルは 480p または 720p です。",
     ],
   ],
-  relatedTitle: "Berryon で開ける動画モデル",
+  relatedTitle: "Berryon の他の動画モデル",
   related: [
     ["Veo 3.1", "/veo-3-1"],
     ["Kling 3.0", "/kling-3-0"],
@@ -396,12 +396,12 @@ const ja: GrokImagineVideoCopy = {
 const ko: GrokImagineVideoCopy = {
   title: "프롬프트로 짧은 영상 — Grok Imagine Video | Berryon",
   description:
-    "Grok Imagine Video는 1.5, 1.5 Lite, 편집용 기본 모델입니다. 1–15초, 오디오 포함, 최대 1080p. Berryon에서는 아직 생성할 수 없습니다.",
+    "Grok Imagine Video 1.5는 소리가 있는 1–15초, 최대 1080p 영상을 만듭니다. Berryon 캔버스에서 이 모델을 선택한 뒤 생성할 수 있습니다.",
   h1: "소리가 있는 짧은 영상: Grok Imagine Video",
   eyebrow: "xAI · Imagine 비디오",
   facts: "1–15초 · 최대 1080p · 현재 세 모델 모두 오디오",
-  lede: "샷을 적거나, 스틸에서 시작하거나, 참고 이미지를 넘깁니다. xAI의 Grok Imagine Video는 소리가 있는 짧은 영상을 돌려줍니다. Berryon은 이 모델들을 아직 실행하지 않습니다. 캔버스에서는 이미 제공되는 비디오 모델을 열 수 있습니다.",
-  canvasCta: "캔버스 열기",
+  lede: "장면을 적거나 참고 이미지를 넣으세요. Berryon은 grok-imagine-video-1.5로 생성합니다. 1–15초, 480p·720p·1080p, 소리 포함입니다. Lite와 편집용 원본 모델은 캔버스에 없습니다.",
+  canvasCta: "Video 1.5로 생성",
   plansCta: "구독 플랜 보기",
   posterAlt: "Grok Imagine Video 1.5 발표의 공식 스틸. Odyssey 예고편의 한 장면",
   posterCaption:
@@ -459,9 +459,9 @@ const ko: GrokImagineVideoCopy = {
     "1.5와 1.5 Lite의 텍스트 영상은 첫 프레임을 그린 뒤 움직입니다. 그 프레임은 반환되지 않습니다.",
   ],
   pricesNote: "위 가격은 xAI의 초당 API 표시 가격이며 Berryon 크레딧이 아닙니다.",
-  availabilityTitle: "Berryon에는 아직 없습니다",
+  availabilityTitle: "캔버스의 Video 1.5",
   availabilityBody:
-    "Berryon은 grok-imagine-video, grok-imagine-video-1.5, grok-imagine-video-1.5-lite로 생성하지 않습니다. 캔버스는 Berryon이 이미 제공하는 비디오 모델을 엽니다. 그 모델의 크레딧은 구독 플랜으로 추가합니다.",
+    "기본 버튼은 grok-imagine-video-1.5가 선택된 Berryon 프로젝트를 엽니다. 프롬프트를 쓰거나 참고 이미지를 붙일 수 있습니다. 길이는 1–15초, 해상도는 480p, 720p, 1080p입니다. Berryon은 grok-imagine-video-1.5-lite를 실행하지 않고, grok-imagine-video로 기존 영상을 편집하지도 않습니다. 생성 크레딧은 구독 플랜으로 추가합니다.",
   workflowTitle: "공식 모델이 브리프를 받는 방식",
   workflow: [
     [
@@ -481,7 +481,7 @@ const ko: GrokImagineVideoCopy = {
   faqs: [
     [
       "Berryon에서 Grok Imagine Video를 생성할 수 있나요?",
-      "아니요. 이 모델 id는 Berryon 생성기에 없습니다. 캔버스에서 Veo, Kling, Seedance, Happy Horse를 사용할 수 있습니다.",
+      "예. 버튼은 grok-imagine-video-1.5가 선택된 캔버스를 엽니다. 텍스트 또는 참고 이미지로 영상을 만듭니다. Lite, 프리셋 음성, 고정 프레임, 기존 클립 편집은 이 캔버스 모델에 없습니다.",
     ],
     [
       "Grok Imagine Video에 소리가 있나요?",
@@ -496,7 +496,7 @@ const ko: GrokImagineVideoCopy = {
       "1.5의 텍스트·이미지 영상은 네이티브 1080p입니다. 1.5의 참고 영상은 720p까지입니다. Lite의 1080p는 720p를 확대한 것입니다. 기본 모델은 480p 또는 720p입니다.",
     ],
   ],
-  relatedTitle: "Berryon에서 열 수 있는 비디오 모델",
+  relatedTitle: "Berryon의 다른 비디오 모델",
   related: [
     ["Veo 3.1", "/veo-3-1"],
     ["Kling 3.0", "/kling-3-0"],

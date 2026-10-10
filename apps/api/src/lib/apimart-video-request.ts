@@ -1,3 +1,4 @@
+import type { VideoModel, VideoResolution } from "@repo/shared";
 import type { EditVideoParams, GenerateVideoParams } from "./generation-types";
 
 interface ApimartVideoModelConfig {
@@ -5,15 +6,17 @@ interface ApimartVideoModelConfig {
   aspectRatioField: "aspect_ratio" | "size";
   autoAspectRatioValue?: string;
   audioField?: "audio" | "generate_audio";
-  defaultResolution?: "480p" | "720p" | "1080p";
+  defaultResolution?: VideoResolution;
+  defaultDuration?: number;
   upperCaseResolution?: boolean;
+  requireHttps?: boolean;
   mode?: "pro";
   useImageWithRoles?: boolean;
   useFirstLastFields?: boolean;
   firstFrameField?: "first_frame_image";
 }
 
-const APIMART_VIDEO_MODEL_CONFIGS: Record<string, ApimartVideoModelConfig> = {
+const APIMART_VIDEO_MODEL_CONFIGS: Record<VideoModel, ApimartVideoModelConfig> = {
   "veo-3.1-fast-generate-preview": {
     model: "veo3.1-fast-official",
     aspectRatioField: "aspect_ratio",
@@ -67,6 +70,20 @@ const APIMART_VIDEO_MODEL_CONFIGS: Record<string, ApimartVideoModelConfig> = {
     upperCaseResolution: true,
     firstFrameField: "first_frame_image",
   },
+  "minimax-h3": {
+    model: "MiniMax-H3",
+    aspectRatioField: "aspect_ratio",
+    defaultResolution: "2k",
+    upperCaseResolution: true,
+    useFirstLastFields: true,
+  },
+  "grok-imagine-video-1.5": {
+    model: "grok-imagine-video-1.5",
+    aspectRatioField: "aspect_ratio",
+    defaultResolution: "480p",
+    defaultDuration: 8,
+    requireHttps: true,
+  },
 };
 
 export interface ApimartVideoGenerationBody {
@@ -105,7 +122,7 @@ export type ResolvedVideoEditMedia = {
 };
 
 function getModelConfig(modelId: string | undefined): ApimartVideoModelConfig {
-  const internalModel = modelId || "veo-3.1-fast-generate-preview";
+  const internalModel = (modelId || "veo-3.1-fast-generate-preview") as VideoModel;
   const config = APIMART_VIDEO_MODEL_CONFIGS[internalModel];
   if (!config) {
     throw new Error(`Model ${internalModel} is not supported by APIMart video adapter`);
@@ -125,7 +142,7 @@ export function buildApimartVideoGenerationBody(
   const body: ApimartVideoGenerationBody = {
     model: config.model,
     prompt: params.prompt,
-    duration: params.duration ?? 5,
+    duration: params.duration ?? config.defaultDuration ?? 5,
   };
   const aspectRatio = params.aspectRatio || "16:9";
   body[config.aspectRatioField] =
@@ -156,11 +173,33 @@ export function buildApimartVideoEditBody(
   return body;
 }
 
+function assertHttpsUrl(url: string, field: string) {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error(`${field} must be an HTTPS URL`);
+  }
+  if (parsed.protocol !== "https:") throw new Error(`${field} must be an HTTPS URL`);
+}
+
 function applyVideoMedia(
   body: ApimartVideoGenerationBody,
   config: ApimartVideoModelConfig,
   media: ResolvedVideoMedia,
 ) {
+  if ((media.startImageUrl || media.endImageUrl) && media.referenceImageUrls?.length) {
+    throw new Error("video frames cannot be combined with referenceImages");
+  }
+  if (config.requireHttps) {
+    for (const url of [
+      media.startImageUrl,
+      media.endImageUrl,
+      ...(media.referenceImageUrls ?? []),
+    ]) {
+      if (url) assertHttpsUrl(url, "image URL");
+    }
+  }
   if (media.startImageUrl) {
     if (config.useFirstLastFields) {
       body.first_frame_image = media.startImageUrl;

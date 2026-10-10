@@ -24,6 +24,8 @@ export const modelPageRoutes: Record<string, string> = {
   "seedance-2.0": "/seedance-2-0",
   "seedance-2.0-fast": "/seedance-2-0",
   "happy-horse": "/happy-horse",
+  "minimax-h3": "/minimax-h3",
+  "grok-imagine-video-1.5": "/grok-imagine-video",
 };
 
 export const modelFamilyNames: Record<string, string> = {
@@ -31,6 +33,7 @@ export const modelFamilyNames: Record<string, string> = {
   "/midjourney": "Midjourney",
   "/veo-3-1": "Veo 3.1",
   "/seedance-2-0": "Seedance 2.0",
+  "/grok-imagine-video": "Grok Imagine Video",
 };
 
 export const newModelPageSlugs = [

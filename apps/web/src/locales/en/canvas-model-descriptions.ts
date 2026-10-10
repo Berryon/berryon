@@ -26,5 +26,7 @@ export const modelDescriptions = {
     seedance_2_0: "Cinematic clips with multi-reference control",
     seedance_2_0_fast: "Fast multi-reference video drafts",
     happy_horse: "Controllable generation and video edits",
+    minimax_h3: "4–15s clips with audio, at 768P or 2K",
+    grok_imagine_video_1_5: "1–15s clips with audio, up to 1080p",
   },
 } as const;

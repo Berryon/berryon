@@ -1,4 +1,9 @@
-import { type BrandContext, type GenerateVideo, VIDEO_MODEL_LIST } from "@repo/shared";
+import {
+  type BrandContext,
+  type GenerateVideo,
+  generateVideoSchema,
+  VIDEO_MODEL_LIST,
+} from "@repo/shared";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -508,6 +513,66 @@ describe("video generation model contract", () => {
         details: expect.objectContaining({ field }),
       }),
     );
+  });
+
+  it("rejects MiniMax frame and reference mixes and Grok start/end frames", () => {
+    expect(() =>
+      assertVideoGenerationParameters({
+        ...request,
+        model: "minimax-h3",
+        duration: 5,
+        startImage: "https://example.com/start.png",
+        referenceImages: ["https://example.com/ref.png"],
+      }),
+    ).toThrow(
+      expect.objectContaining({ details: expect.objectContaining({ field: "referenceImages" }) }),
+    );
+    expect(() =>
+      assertVideoGenerationParameters({
+        ...request,
+        model: "grok-imagine-video-1.5",
+        duration: 8,
+        videoInputMode: "start-end",
+        startImage: "https://example.com/start.png",
+        endImage: "https://example.com/end.png",
+      }),
+    ).toThrow(
+      expect.objectContaining({ details: expect.objectContaining({ field: "videoInputMode" }) }),
+    );
+  });
+
+  it("enforces per-model duration ranges before discrete membership", () => {
+    const base = {
+      projectId: request.projectId,
+      prompt: "Animate the product",
+      aspectRatio: "16:9" as const,
+    };
+    expect(
+      generateVideoSchema.safeParse({ ...base, model: "grok-imagine-video-1.5", duration: 1 })
+        .success,
+    ).toBe(true);
+    expect(
+      generateVideoSchema.safeParse({ ...base, model: "minimax-h3", duration: 3 }).success,
+    ).toBe(false);
+    expect(
+      generateVideoSchema.safeParse({ ...base, model: "minimax-h3", duration: 4 }).success,
+    ).toBe(true);
+    expect(
+      generateVideoSchema.safeParse({ ...base, model: "seedance-2.5", duration: 30 }).success,
+    ).toBe(true);
+    expect(
+      generateVideoSchema.safeParse({ ...base, model: "kling-v3-pro", duration: 16 }).success,
+    ).toBe(false);
+    expect(
+      generateVideoSchema.safeParse({ ...base, model: "kling-v3-pro", duration: 1 }).success,
+    ).toBe(false);
+    expect(
+      generateVideoSchema.safeParse({
+        ...base,
+        model: "veo-3.1-fast-generate-preview",
+        duration: 3,
+      }).success,
+    ).toBe(false);
   });
 
   it("accepts every registered duration unchanged and advertises the same contract", () => {

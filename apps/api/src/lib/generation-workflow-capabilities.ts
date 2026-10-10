@@ -26,6 +26,8 @@ const APIMART_VIDEO_MODELS = [
   "seedance-2.5",
   "seedance-2.0-fast",
   "happy-horse",
+  "minimax-h3",
+  "grok-imagine-video-1.5",
 ] as const satisfies readonly VideoModel[];
 
 const APIMART_VIDEO_EDIT_MODELS = ["happy-horse"] as const satisfies readonly VideoModel[];

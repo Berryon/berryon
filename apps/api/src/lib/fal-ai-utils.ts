@@ -3,7 +3,11 @@ import {
   getFalOrdinaryImageEditEndpoint,
   getFalOrdinaryImageEndpoint,
 } from "@repo/generation-core";
-import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION, mediaReferenceSchema } from "@repo/shared";
+import {
+  DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION,
+  mediaReferenceSchema,
+  type VideoResolution,
+} from "@repo/shared";
 import { EnvHttpProxyAgent, fetch as undiciFetch } from "undici";
 
 const IMAGE_SIZE_PIXELS: Record<string, number> = {
@@ -64,7 +68,7 @@ export function buildFalVideoRequest(params: {
   referenceImageUrl?: string;
   startImageUrl?: string;
   endImageUrl?: string;
-  resolution?: "480p" | "720p" | "1080p";
+  resolution?: VideoResolution;
 }): {
   endpoint: string;
   mode: "text-to-video" | "image-to-video" | "reference-to-video";
@@ -127,7 +131,7 @@ export function buildFalVideoEditRequest(params: {
   prompt: string;
   model?: string;
   videoUrl: string;
-  resolution?: "480p" | "720p" | "1080p";
+  resolution?: VideoResolution;
   referenceImageUrls?: string[];
 }): {
   endpoint: string;

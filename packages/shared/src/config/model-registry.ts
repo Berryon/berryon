@@ -411,4 +411,31 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
     supportsVideoEdit: true,
     maxReferenceImages: 9,
   },
+  "minimax-h3": {
+    id: "minimax-h3",
+    name: "MiniMax H3",
+    provider: "apimart",
+    supportedDurations: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    supportedAspectRatios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
+    supportedResolutions: ["2k", "768p"],
+    supportsStartEndFrames: true,
+    maxReferenceImages: 9,
+  },
+  "grok-imagine-video-1.5": {
+    id: "grok-imagine-video-1.5",
+    name: "Grok Imagine Video 1.5",
+    provider: "apimart",
+    supportedDurations: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    supportedAspectRatios: ["auto", "16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3"],
+    supportedResolutions: ["480p", "720p", "1080p"],
+    maxReferenceImages: 9,
+  },
 };
+
+/** supportedDurations is ascending. The range is inclusive; discrete lists are enforced separately. */
+export function isVideoDurationInRange(model: VideoModel, duration: number): boolean {
+  const durations = VIDEO_MODEL_REGISTRY[model].supportedDurations;
+  const min = durations[0];
+  const max = durations[durations.length - 1];
+  return Number.isInteger(duration) && duration >= min && duration <= max;
+}

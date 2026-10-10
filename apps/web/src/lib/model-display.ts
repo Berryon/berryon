@@ -82,6 +82,12 @@ export const VIDEO_MODEL_DISPLAY = {
   "happy-horse": {
     descriptionKey: "modelDescriptions.video.happy_horse",
   },
+  "minimax-h3": {
+    descriptionKey: "modelDescriptions.video.minimax_h3",
+  },
+  "grok-imagine-video-1.5": {
+    descriptionKey: "modelDescriptions.video.grok_imagine_video_1_5",
+  },
 } satisfies Record<VideoModel, ModelDisplay>;
 
 export function getModelDescriptionKey(

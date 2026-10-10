@@ -172,6 +172,148 @@ describe("APIMart video adapter", () => {
   it("knows which video models APIMart can execute", () => {
     expect(canApimartExecuteVideoModel("seedance-2.0")).toBe(true);
     expect(canApimartExecuteVideoModel("happy-horse")).toBe(true);
+    expect(canApimartExecuteVideoModel("minimax-h3")).toBe(true);
+    expect(canApimartExecuteVideoModel("grok-imagine-video-1.5")).toBe(true);
     expect(canApimartExecuteVideoModel("unknown")).toBe(false);
+  });
+
+  it("builds MiniMax H3 text, frame, and reference bodies with uppercase resolution", () => {
+    expect(
+      buildApimartVideoGenerationBody({
+        prompt: "A lantern parade",
+        model: "minimax-h3",
+        duration: 5,
+        aspectRatio: "21:9",
+      }),
+    ).toEqual({
+      model: "MiniMax-H3",
+      prompt: "A lantern parade",
+      duration: 5,
+      aspect_ratio: "21:9",
+      resolution: "2K",
+    });
+
+    expect(
+      buildApimartVideoGenerationBody(
+        { prompt: "Hold the first frame", model: "minimax-h3", duration: 4, aspectRatio: "16:9" },
+        { startImageUrl: "https://example.com/start.png" },
+      ),
+    ).toMatchObject({
+      first_frame_image: "https://example.com/start.png",
+      resolution: "2K",
+    });
+
+    expect(
+      buildApimartVideoGenerationBody(
+        { prompt: "Cross the frames", model: "minimax-h3", duration: 15, aspectRatio: "9:16" },
+        {
+          startImageUrl: "https://example.com/start.png",
+          endImageUrl: "https://example.com/end.png",
+        },
+      ),
+    ).toMatchObject({
+      first_frame_image: "https://example.com/start.png",
+      last_frame_image: "https://example.com/end.png",
+    });
+
+    const references = Array.from({ length: 9 }, (_, index) => `https://example.com/${index}.png`);
+    expect(
+      buildApimartVideoGenerationBody(
+        {
+          prompt: "Follow the references",
+          model: "minimax-h3",
+          duration: 8,
+          aspectRatio: "1:1",
+          resolution: "768p",
+        },
+        { referenceImageUrls: references },
+      ),
+    ).toMatchObject({ image_urls: references, resolution: "768P" });
+
+    expect(
+      buildApimartVideoGenerationBody({
+        prompt: "Uppercase 2K",
+        model: "minimax-h3",
+        duration: 5,
+        aspectRatio: "16:9",
+        resolution: "2k",
+      }).resolution,
+    ).toBe("2K");
+
+    expect(() =>
+      buildApimartVideoGenerationBody(
+        { prompt: "Mixed", model: "minimax-h3", duration: 5, aspectRatio: "16:9" },
+        {
+          startImageUrl: "https://example.com/start.png",
+          referenceImageUrls: ["https://example.com/ref.png"],
+        },
+      ),
+    ).toThrow(/referenceImages/);
+  });
+
+  it("builds Grok Imagine Video 1.5 bodies and rejects non-HTTPS images", () => {
+    const omitted = buildApimartVideoGenerationBody({
+      prompt: "A quiet street",
+      model: "grok-imagine-video-1.5",
+      aspectRatio: "16:9",
+      resolution: "1080p",
+    });
+    expect(omitted).toEqual({
+      model: "grok-imagine-video-1.5",
+      prompt: "A quiet street",
+      duration: 8,
+      aspect_ratio: "16:9",
+      resolution: "1080p",
+    });
+    expect(omitted.image_urls).toBeUndefined();
+
+    expect(
+      buildApimartVideoGenerationBody(
+        {
+          prompt: "From a still",
+          model: "grok-imagine-video-1.5",
+          duration: 1,
+          aspectRatio: "3:2",
+        },
+        { startImageUrl: "https://example.com/start.png" },
+      ),
+    ).toMatchObject({
+      duration: 1,
+      aspect_ratio: "3:2",
+      resolution: "480p",
+      image_urls: ["https://example.com/start.png"],
+    });
+
+    expect(
+      buildApimartVideoGenerationBody(
+        {
+          prompt: "References",
+          model: "grok-imagine-video-1.5",
+          duration: 15,
+          aspectRatio: "auto",
+          resolution: "720p",
+        },
+        { referenceImageUrls: ["https://example.com/ref.png"] },
+      ),
+    ).toMatchObject({
+      duration: 15,
+      aspect_ratio: "auto",
+      resolution: "720p",
+      image_urls: ["https://example.com/ref.png"],
+    });
+
+    expect(
+      buildApimartVideoGenerationBody(
+        { prompt: "Empty refs", model: "grok-imagine-video-1.5", duration: 8, aspectRatio: "1:1" },
+        { referenceImageUrls: [] },
+      ).image_urls,
+    ).toBeUndefined();
+
+    expect(() =>
+      buildApimartVideoGenerationBody(
+        { prompt: "HTTP image", model: "grok-imagine-video-1.5", duration: 8, aspectRatio: "16:9" },
+        { referenceImageUrls: ["http://example.com/ref.png"] },
+      ),
+    ).toThrow(/HTTPS/);
   });
 });

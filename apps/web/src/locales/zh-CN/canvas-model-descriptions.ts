@@ -26,5 +26,7 @@ export const modelDescriptions = {
     seedance_2_0: "电影感短片，支持多参考控制",
     seedance_2_0_fast: "快速多参考视频草稿",
     happy_horse: "可控生成，也能编辑视频",
+    minimax_h3: "4–15 秒有声短片，768P 或 2K",
+    grok_imagine_video_1_5: "1–15 秒有声短片，最高 1080p",
   },
 } as const;

@@ -66,6 +66,8 @@ export const VIDEO_ASPECT_RATIOS: readonly {
   { value: "1:1", label: "1:1", description: "Square" },
   { value: "4:3", label: "4:3", description: "Standard" },
   { value: "3:4", label: "3:4", description: "Portrait standard" },
+  { value: "3:2", label: "3:2", description: "Landscape photo" },
+  { value: "2:3", label: "2:3", description: "Portrait photo" },
 ];
 
 export const DEFAULT_VIDEO_ASPECT_RATIO: VideoAspectRatio = "9:16";
@@ -77,7 +79,9 @@ export const VIDEO_RESOLUTIONS: readonly {
 }[] = [
   { value: "480p", label: "480p", description: "Draft" },
   { value: "720p", label: "720p", description: "HD" },
+  { value: "768p", label: "768p", description: "768P" },
   { value: "1080p", label: "1080p", description: "Full HD" },
+  { value: "2k", label: "2K", description: "2K" },
 ];
 export const DEFAULT_VIDEO_RESOLUTION: VideoResolution = DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;
 

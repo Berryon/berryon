@@ -22,6 +22,8 @@ export type PricingProfileId =
   | "video-seedance-2-fast"
   | "video-happy-horse"
   | "video-edit-happy-horse"
+  | "video-minimax-h3"
+  | "video-grok-imagine-1-5"
   | "image-edit"
   | "image-layerize"
   | "image-bria-delayer"
@@ -87,8 +89,15 @@ function durationCreditsFromSecondCost(costPerSecondUsd: number, durations: read
   ) as Record<number, number>;
 }
 
+const DURATIONS_1_TO_15 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
 const DURATIONS_3_TO_15 = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
 const DURATIONS_4_TO_15 = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
+// APIMart Gold catalog, 2026-10-10: after_discount USD per output second.
+const MINIMAX_H3_768P_USD_PER_SECOND = 0.05712;
+const MINIMAX_H3_2K_USD_PER_SECOND = 0.09144;
+const GROK_IMAGINE_15_480_USD_PER_SECOND = 0.064;
+const GROK_IMAGINE_15_720_USD_PER_SECOND = 0.112;
+const GROK_IMAGINE_15_1080_USD_PER_SECOND = 0.2;
 const SEEDANCE_2_720_USD_PER_SECOND = 0.3034;
 const SEEDANCE_2_FAST_720_USD_PER_SECOND = 0.2419;
 const VIDEO_480P_TO_720P_PIXEL_RATIO = (854 * 480) / (1280 * 720);
@@ -450,6 +459,34 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     resolutionDurationCreditsMatrix: {
       "720p": durationCreditsFromSecondCost(0.28, DURATIONS_3_TO_15),
       "1080p": durationCreditsFromSecondCost(0.56, DURATIONS_3_TO_15),
+    },
+  },
+  // APIMart MiniMax-H3 Gold, verified 2026-10-10. Output seconds only.
+  // 768P $0.05712/s, 2K $0.09144/s. Reference images after the free five
+  // are an extra supplier charge and are not added to this quote.
+  "video-minimax-h3": {
+    id: "video-minimax-h3",
+    baseCredits: creditsFromUsdCost(MINIMAX_H3_2K_USD_PER_SECOND),
+    roundingUnit: 2,
+    resolutionDurationCreditsMatrix: {
+      "768p": durationCreditsFromSecondCost(MINIMAX_H3_768P_USD_PER_SECOND, DURATIONS_4_TO_15),
+      "2k": durationCreditsFromSecondCost(MINIMAX_H3_2K_USD_PER_SECOND, DURATIONS_4_TO_15),
+    },
+  },
+  // APIMart grok-imagine-video-1.5 Gold, verified 2026-10-10.
+  // 480p $0.064/s, 720p $0.112/s, 1080p $0.20/s. Per-image input is extra
+  // supplier cost and is not added to this quote.
+  "video-grok-imagine-1-5": {
+    id: "video-grok-imagine-1-5",
+    baseCredits: creditsFromUsdCost(GROK_IMAGINE_15_720_USD_PER_SECOND),
+    roundingUnit: 2,
+    resolutionDurationCreditsMatrix: {
+      "480p": durationCreditsFromSecondCost(GROK_IMAGINE_15_480_USD_PER_SECOND, DURATIONS_1_TO_15),
+      "720p": durationCreditsFromSecondCost(GROK_IMAGINE_15_720_USD_PER_SECOND, DURATIONS_1_TO_15),
+      "1080p": durationCreditsFromSecondCost(
+        GROK_IMAGINE_15_1080_USD_PER_SECOND,
+        DURATIONS_1_TO_15,
+      ),
     },
   },
   // Inpaint retail price retained at 12 credits (historical $0.08 anchor).

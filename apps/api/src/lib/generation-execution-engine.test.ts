@@ -195,15 +195,18 @@ describe("generation execution engine", () => {
     ).toBe("apimart");
   });
 
-  it("admits all seven reviewed APIMart video generation models for text-only requests", () => {
+  it("admits reviewed APIMart video generation models for text-only requests", () => {
     for (const providerModel of [
       "veo-3.1-generate-preview",
       "veo-3.1-fast-generate-preview",
       "kling-v3-pro",
       "seedance-v1.5-pro",
       "seedance-2.0",
+      "seedance-2.5",
       "seedance-2.0-fast",
       "happy-horse",
+      "minimax-h3",
+      "grok-imagine-video-1.5",
     ]) {
       expect(
         getMigratedWorkflowProvider({

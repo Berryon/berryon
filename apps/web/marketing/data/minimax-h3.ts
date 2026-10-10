@@ -4,7 +4,7 @@ export const minimaxH3Route = "/minimax-h3";
 
 export const minimaxH3Research = "https://www.minimax.io/blog/minimax-h3";
 
-/** API ids on the V2 create reference. Neither is in Berryon’s video registry. */
+/** Supplier ids. Berryon generates with MiniMax-H3 as `minimax-h3`. Max is not wired. */
 export const minimaxH3ModelIds = ["MiniMax-H3", "MiniMax-H3-Max"] as const;
 
 /**

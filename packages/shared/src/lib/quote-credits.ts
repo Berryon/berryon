@@ -168,7 +168,9 @@ export function quoteVideoCredits(input: {
   const duration = input.duration ?? 5;
 
   if (profile.resolutionDurationCreditsMatrix) {
-    const resolution = input.resolution ?? DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;
+    const resolution =
+      input.resolution ??
+      (profile.id === "video-minimax-h3" ? "2k" : DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION);
     const perCallCredits =
       profile.resolutionDurationCreditsMatrix[resolution]?.[duration] ??
       getResolutionDurationFallbackRate(profile.id, resolution, profile.baseCredits) * duration;
@@ -211,7 +213,9 @@ function getResolutionDurationFallbackRate(
     const rates: Record<VideoResolution, number> = {
       "480p": creditsFromUsdCost(0.14),
       "720p": creditsFromUsdCost(0.14),
+      "768p": creditsFromUsdCost(0.14),
       "1080p": creditsFromUsdCost(0.28),
+      "2k": creditsFromUsdCost(0.28),
     };
     return rates[resolution];
   }
@@ -220,7 +224,9 @@ function getResolutionDurationFallbackRate(
     const rates: Record<VideoResolution, number> = {
       "480p": creditsFromUsdCost(0.28),
       "720p": creditsFromUsdCost(0.28),
+      "768p": creditsFromUsdCost(0.28),
       "1080p": creditsFromUsdCost(0.56),
+      "2k": creditsFromUsdCost(0.56),
     };
     return rates[resolution];
   }
@@ -229,7 +235,9 @@ function getResolutionDurationFallbackRate(
     const rates: Record<VideoResolution, number> = {
       "480p": creditsFromUsdCost((0.3034 * (854 * 480)) / (1280 * 720)),
       "720p": creditsFromUsdCost(0.3034),
+      "768p": creditsFromUsdCost(0.3034),
       "1080p": creditsFromUsdCost((0.3034 * (1920 * 1080)) / (1280 * 720)),
+      "2k": creditsFromUsdCost((0.3034 * (1920 * 1080)) / (1280 * 720)),
     };
     return rates[resolution];
   }
@@ -238,7 +246,31 @@ function getResolutionDurationFallbackRate(
     const rates: Record<VideoResolution, number> = {
       "480p": creditsFromUsdCost((0.2419 * (854 * 480)) / (1280 * 720)),
       "720p": creditsFromUsdCost(0.2419),
+      "768p": creditsFromUsdCost(0.2419),
       "1080p": creditsFromUsdCost(0.2419),
+      "2k": creditsFromUsdCost(0.2419),
+    };
+    return rates[resolution];
+  }
+
+  if (profileId === "video-minimax-h3") {
+    const rates: Record<VideoResolution, number> = {
+      "480p": creditsFromUsdCost(0.09144),
+      "720p": creditsFromUsdCost(0.09144),
+      "768p": creditsFromUsdCost(0.05712),
+      "1080p": creditsFromUsdCost(0.09144),
+      "2k": creditsFromUsdCost(0.09144),
+    };
+    return rates[resolution];
+  }
+
+  if (profileId === "video-grok-imagine-1-5") {
+    const rates: Record<VideoResolution, number> = {
+      "480p": creditsFromUsdCost(0.064),
+      "720p": creditsFromUsdCost(0.112),
+      "768p": creditsFromUsdCost(0.112),
+      "1080p": creditsFromUsdCost(0.2),
+      "2k": creditsFromUsdCost(0.2),
     };
     return rates[resolution];
   }

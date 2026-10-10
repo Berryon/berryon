@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isVideoDurationInRange } from "../config/model-registry";
 import { aiModelSchema, videoModelSchema } from "./generation-model";
 import { mediaReferenceSchema } from "./media-reference";
 
@@ -132,14 +133,24 @@ export type InpaintImage = z.infer<typeof inpaintImageSchema>;
 /**
  * Supported video aspect ratios
  */
-export const videoAspectRatioSchema = z.enum(["auto", "21:9", "16:9", "9:16", "1:1", "4:3", "3:4"]);
+export const videoAspectRatioSchema = z.enum([
+  "auto",
+  "21:9",
+  "16:9",
+  "9:16",
+  "1:1",
+  "4:3",
+  "3:4",
+  "3:2",
+  "2:3",
+]);
 
 export type VideoAspectRatio = z.infer<typeof videoAspectRatioSchema>;
 
 /**
  * Supported video resolutions
  */
-export const videoResolutionSchema = z.enum(["480p", "720p", "1080p"]);
+export const videoResolutionSchema = z.enum(["480p", "720p", "768p", "1080p", "2k"]);
 
 export type VideoResolution = z.infer<typeof videoResolutionSchema>;
 
@@ -174,7 +185,7 @@ const generateVideoObjectSchema = z.object({
   prompt: z.string().min(1, "Prompt is required"),
   aspectRatio: videoAspectRatioSchema.default("16:9"),
   model: videoModelSchema.default("veo-3.1-fast-generate-preview"),
-  duration: z.coerce.number().int().min(3).max(30).default(5),
+  duration: z.coerce.number().int().min(1).max(30).default(5),
   // Reference images for image-to-video generation (uploaded URLs)
   referenceImages: z
     .array(mediaReferenceSchema)
@@ -189,10 +200,10 @@ const generateVideoObjectSchema = z.object({
 
 export const generateVideoSchema = z.preprocess(
   normalizeLegacyVideoReferenceImage,
-  generateVideoObjectSchema.refine(
-    (value) => (value.model === "seedance-2.5" ? value.duration >= 4 : value.duration <= 15),
-    { message: "Unsupported duration for this video model", path: ["duration"] },
-  ),
+  generateVideoObjectSchema.refine((value) => isVideoDurationInRange(value.model, value.duration), {
+    message: "Unsupported duration for this video model",
+    path: ["duration"],
+  }),
 );
 
 export type GenerateVideo = z.infer<typeof generateVideoSchema>;
@@ -201,10 +212,10 @@ export const generateVideoTaskSchema = z.preprocess(
   normalizeLegacyVideoReferenceImage,
   generateVideoObjectSchema
     .extend({ projectId: z.guid().optional() })
-    .refine(
-      (value) => (value.model === "seedance-2.5" ? value.duration >= 4 : value.duration <= 15),
-      { message: "Unsupported duration for this video model", path: ["duration"] },
-    ),
+    .refine((value) => isVideoDurationInRange(value.model, value.duration), {
+      message: "Unsupported duration for this video model",
+      path: ["duration"],
+    }),
 );
 export type GenerateVideoTaskRequest = z.infer<typeof generateVideoTaskSchema>;
 
@@ -212,11 +223,15 @@ export const marketingVideoGenerateSchema = z
   .object({
     prompt: z.string().trim().min(1).max(6000),
     model: videoModelSchema,
-    duration: z.coerce.number().int().min(3).max(30),
+    duration: z.coerce.number().int().min(1).max(30),
     resolution: videoResolutionSchema.optional(),
     aspectRatio: videoAspectRatioSchema,
   })
-  .strict();
+  .strict()
+  .refine((value) => isVideoDurationInRange(value.model, value.duration), {
+    message: "Unsupported duration for this video model",
+    path: ["duration"],
+  });
 
 const EXPAND_MIN_DIMENSION = 64;
 const EXPAND_MAX_DIMENSION = 8192;

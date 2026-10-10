@@ -1,4 +1,10 @@
-import type { EditVideo, ImageQuality, LayerMetadata, MidjourneyOptions } from "@repo/shared";
+import type {
+  EditVideo,
+  ImageQuality,
+  LayerMetadata,
+  MidjourneyOptions,
+  VideoResolution,
+} from "@repo/shared";
 
 export interface GenerateImageParams {
   prompt: string;
@@ -75,7 +81,7 @@ export interface GenerateVideoParams {
   videoInputMode?: "first-frame" | "start-end" | "reference";
   startImage?: string;
   endImage?: string;
-  resolution?: "480p" | "720p" | "1080p";
+  resolution?: VideoResolution;
   onProviderRequestId?: (requestId: string) => void;
 }
 

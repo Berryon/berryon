@@ -211,6 +211,70 @@ describe("quote credits", () => {
     ).toBe(560);
   });
 
+  it("prices MiniMax H3 and Grok Imagine Video 1.5 from APIMart Gold second costs", () => {
+    expect(
+      quoteVideoCredits({ modelId: "minimax-h3", duration: 4, resolution: "768p" }).finalCredits,
+    ).toBe(32);
+    expect(
+      quoteVideoCredits({ modelId: "minimax-h3", duration: 5, resolution: "768p" }).finalCredits,
+    ).toBe(40);
+    expect(
+      quoteVideoCredits({ modelId: "minimax-h3", duration: 8, resolution: "768p" }).finalCredits,
+    ).toBe(62);
+    expect(
+      quoteVideoCredits({ modelId: "minimax-h3", duration: 15, resolution: "768p" }).finalCredits,
+    ).toBe(116);
+    expect(
+      quoteVideoCredits({ modelId: "minimax-h3", duration: 4, resolution: "2k" }).finalCredits,
+    ).toBe(50);
+    expect(quoteVideoCredits({ modelId: "minimax-h3", duration: 4 }).finalCredits).toBe(50);
+    expect(
+      quoteVideoCredits({ modelId: "minimax-h3", duration: 5, resolution: "2k" }).finalCredits,
+    ).toBe(62);
+    expect(
+      quoteVideoCredits({ modelId: "minimax-h3", duration: 15, resolution: "2k" }).finalCredits,
+    ).toBe(184);
+
+    expect(
+      quoteVideoCredits({
+        modelId: "grok-imagine-video-1.5",
+        duration: 1,
+        resolution: "480p",
+      }).finalCredits,
+    ).toBe(10);
+    expect(
+      quoteVideoCredits({
+        modelId: "grok-imagine-video-1.5",
+        duration: 8,
+        resolution: "480p",
+      }).finalCredits,
+    ).toBe(70);
+    expect(
+      quoteVideoCredits({
+        modelId: "grok-imagine-video-1.5",
+        duration: 5,
+        resolution: "720p",
+      }).finalCredits,
+    ).toBe(76);
+    expect(quoteVideoCredits({ modelId: "grok-imagine-video-1.5", duration: 5 }).finalCredits).toBe(
+      76,
+    );
+    expect(
+      quoteVideoCredits({
+        modelId: "grok-imagine-video-1.5",
+        duration: 8,
+        resolution: "720p",
+      }).finalCredits,
+    ).toBe(120);
+    expect(
+      quoteVideoCredits({
+        modelId: "grok-imagine-video-1.5",
+        duration: 15,
+        resolution: "1080p",
+      }).finalCredits,
+    ).toBe(400);
+  });
+
   it("happy-horse video edit prices by duration and resolution", () => {
     expect(quoteVideoEditCredits({ duration: 5, resolution: "720p" }).finalCredits).toBe(188);
     expect(quoteVideoEditCredits({ duration: 5, resolution: "1080p" }).finalCredits).toBe(374);

@@ -6,9 +6,11 @@
 import Alibaba from "@lobehub/icons/es/Alibaba";
 import Flux from "@lobehub/icons/es/Flux";
 import Google from "@lobehub/icons/es/Google";
+import Grok from "@lobehub/icons/es/Grok";
 import Ideogram from "@lobehub/icons/es/Ideogram";
 import Kling from "@lobehub/icons/es/Kling";
 import Midjourney from "@lobehub/icons/es/Midjourney";
+import Minimax from "@lobehub/icons/es/Minimax";
 import NanoBanana from "@lobehub/icons/es/NanoBanana";
 import OpenAI from "@lobehub/icons/es/OpenAI";
 import Volcengine from "@lobehub/icons/es/Volcengine";
@@ -42,6 +44,8 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "veo-3.1-fast-generate-preview": { Mono: Google, Color: Google.Color },
   "veo-3.1-generate-preview": { Mono: Google, Color: Google.Color },
   "happy-horse": { Mono: Alibaba, Color: Alibaba.Color },
+  "minimax-h3": { Mono: Minimax, Color: Minimax.Color },
+  "grok-imagine-video-1.5": { Mono: Grok, Color: Grok },
   "kling-v3-pro": { Mono: Kling, Color: Kling.Color },
   "seedance-v1.5-pro": { Mono: Volcengine, Color: Volcengine.Color },
   "seedance-2.5": { Mono: Volcengine, Color: Volcengine.Color },

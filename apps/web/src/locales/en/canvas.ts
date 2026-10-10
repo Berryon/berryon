@@ -476,7 +476,9 @@ export const canvas = {
     videoResolutionOption: {
       "480p": "480p",
       "720p": "720p",
+      "768p": "768P",
       "1080p": "1080p",
+      "2k": "2K",
     },
     creditsSuffix: "credits",
     quality: "Quality",

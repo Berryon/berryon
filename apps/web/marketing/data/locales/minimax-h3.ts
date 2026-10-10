@@ -49,12 +49,12 @@ const publishedPrompt = `“${minimaxH3Prompt}”`;
 const en: MinimaxH3Copy = {
   title: "A 15-second 2K clip with stereo — MiniMax H3 | Berryon",
   description:
-    "MiniMax H3, often searched as Hailuo 3, generates 4–15 second clips at 768P or 2K. Berryon does not run MiniMax-H3 yet.",
+    "MiniMax H3, often searched as Hailuo 3, generates 4–15 second clips at 768P or 2K. Open the Berryon canvas with MiniMax H3 selected.",
   h1: "A 15-second 2K clip with stereo: MiniMax H3",
   eyebrow: "MiniMax · video",
   facts: "API: 4–15s, 768P or 2K · research post: native stereo",
-  lede: "People search Hailuo 3. MiniMax’s public name is MiniMax H3. The V2 API description calls that surface Hailuo-03, and the model ids are MiniMax-H3 and MiniMax-H3-Max. Berryon does not generate with either id. The canvas still runs the video models already in the registry.",
-  canvasCta: "Open the canvas",
+  lede: "People search Hailuo 3. MiniMax’s public name is MiniMax H3. The V2 API description calls that surface Hailuo-03. Berryon generates with MiniMax-H3: 4–15 seconds, 768P or 2K, with audio. MiniMax-H3-Max is not on the canvas.",
+  canvasCta: "Generate with MiniMax H3",
   plansCta: "See subscription plans",
   stillAlt: "Reference still labeled Image 2 on MiniMax’s July 31, 2026 H3 research post",
   stillCaption: `Published reference still (Image 2) from MiniMax’s July 31, 2026 research post. The prompt on that page is: ${publishedPrompt}`,
@@ -111,18 +111,18 @@ const en: MinimaxH3Copy = {
     "Regeneration takes a clip that already meets MiniMax-H3 768P output specs and produces 2K. The request repeats the original content and adds one base_video.",
     "The guide’s opening line also says MiniMax H3 supports video editing. The modes table documents text, frames, and references, plus that regeneration task. This page does not add another edit control.",
   ],
-  availabilityTitle: "Not in Berryon yet",
+  availabilityTitle: "MiniMax H3 on the canvas",
   availabilityBody:
-    "Berryon does not generate with MiniMax-H3 or MiniMax-H3-Max. Neither id is in the video registry. The canvas opens Veo, Kling, Seedance, and Happy Horse. Subscription plans add credits for those models.",
-  todayTitle: "Clips the canvas can make today",
+    "The primary button opens a Berryon project with MiniMax H3 selected. Use text, a first frame, first and last frames, or up to nine reference images. Frames and references cannot be mixed. Resolution is 768P or 2K. Duration is 4–15 seconds. MiniMax-H3-Max is not available. Subscription plans add credits.",
+  todayTitle: "Other clips from the canvas",
   todayBody:
-    "These two clips were generated on Berryon with models already in the registry. They show motion you can render now. They are not MiniMax H3 output.",
+    "These two clips were generated on Berryon with other video models. MiniMax H3 opens from the button above. These examples are not MiniMax H3 output.",
   proofNote: "Generated on Berryon",
   faqTitle: "MiniMax H3 FAQ",
   faqs: [
     [
       "Can I generate MiniMax H3 in Berryon?",
-      "No. Open the canvas for Veo, Kling, Seedance, or Happy Horse. Those are the video models Berryon already runs.",
+      "Yes. The button opens the canvas with MiniMax H3 selected. MiniMax-H3-Max is not available there.",
     ],
     [
       "Is Hailuo 3 the same as MiniMax H3?",
@@ -137,7 +137,7 @@ const en: MinimaxH3Copy = {
       "MiniMax-H3 is 4–15 seconds at 768P or 2K. MiniMax-H3-Max is 5–15 seconds at 480P or 768P, and the API says 2K is not supported.",
     ],
   ],
-  relatedTitle: "Video models you can open in Berryon",
+  relatedTitle: "Other video models in Berryon",
   related: [
     ["Kling 3.0", "/kling-3-0"],
     ["Veo 3.1", "/veo-3-1"],
@@ -156,12 +156,12 @@ const en: MinimaxH3Copy = {
 const zh: MinimaxH3Copy = {
   title: "一段 15 秒的 2K 立体声短片 — MiniMax H3 | Berryon",
   description:
-    "MiniMax H3 常被搜成 Hailuo 3。它可生成 4–15 秒、768P 或 2K 的视频。Berryon 还不能用 MiniMax-H3 生成。",
+    "MiniMax H3 常被搜成 Hailuo 3。它可生成 4–15 秒、768P 或 2K 的视频。在 Berryon 画布里选中 MiniMax H3 即可生成。",
   h1: "一段 15 秒的 2K 立体声短片：MiniMax H3",
   eyebrow: "MiniMax · 视频",
   facts: "API：4–15 秒，768P 或 2K · 研究文：原生立体声",
-  lede: "搜索里常见的名字是 Hailuo 3。MiniMax 的公开名称是 MiniMax H3。V2 API 说明把这个接口写成 Hailuo-03，模型 id 是 MiniMax-H3 和 MiniMax-H3-Max。Berryon 还不能用这两个 id 生成。画布上跑的仍是注册表里已有的视频模型。",
-  canvasCta: "打开画布",
+  lede: "搜索里常见的名字是 Hailuo 3。MiniMax 的公开名称是 MiniMax H3。V2 API 说明把这个接口写成 Hailuo-03。Berryon 用 MiniMax-H3 生成：4–15 秒，768P 或 2K，带声音。MiniMax-H3-Max 不在画布里。",
+  canvasCta: "用 MiniMax H3 生成",
   plansCta: "查看订阅方案",
   stillAlt: "MiniMax 2026 年 7 月 31 日 H3 研究文中标为 Image 2 的参考静帧",
   stillCaption: `这是 MiniMax 2026 年 7 月 31 日研究文里的参考静帧（Image 2）。页面上的提示词是：${publishedPrompt}`,
@@ -218,18 +218,18 @@ const zh: MinimaxH3Copy = {
     "再生任务接收已经符合 MiniMax-H3 768P 输出规格的片段，并产出 2K。请求要重复原始 content，并加上一段 base_video。",
     "指南开头还写了 MiniMax H3 支持视频编辑。模式表记录的是文字、帧和参考，再加上这个再生任务。本页不另加编辑控件。",
   ],
-  availabilityTitle: "Berryon 尚未接入",
+  availabilityTitle: "画布上的 MiniMax H3",
   availabilityBody:
-    "Berryon 不能用 MiniMax-H3 或 MiniMax-H3-Max 生成。这两个 id 都不在视频注册表里。画布打开的是 Veo、Kling、Seedance 和 Happy Horse。这些模型的积分通过订阅方案增加。",
-  todayTitle: "画布今天就能做的片段",
+    "主按钮会打开已选中 MiniMax H3 的 Berryon 项目。可以用文字、首帧、首尾帧，或最多九张参考图。帧和参考图不能混在同一次请求里。分辨率是 768P 或 2K，时长 4–15 秒。MiniMax-H3-Max 不可用。生成积分通过订阅方案增加。",
+  todayTitle: "画布上的其他成片",
   todayBody:
-    "下面两段是在 Berryon 上用注册表里已有的模型生成的。它们说明现在能渲染出的运动。它们不是 MiniMax H3 的成片。",
+    "下面两段是在 Berryon 上用其他视频模型生成的。MiniMax H3 从上方按钮打开。这些例子不是 MiniMax H3 的成片。",
   proofNote: "由 Berryon 生成",
   faqTitle: "MiniMax H3 常见问题",
   faqs: [
     [
       "可以在 Berryon 里生成 MiniMax H3 吗？",
-      "不能。打开画布可以使用 Veo、Kling、Seedance 或 Happy Horse。这些是 Berryon 已经提供的视频模型。",
+      "可以。按钮会打开已选中 MiniMax H3 的画布。MiniMax-H3-Max 不在那里。",
     ],
     [
       "Hailuo 3 就是 MiniMax H3 吗？",
@@ -244,7 +244,7 @@ const zh: MinimaxH3Copy = {
       "MiniMax-H3 是 4–15 秒，768P 或 2K。MiniMax-H3-Max 是 5–15 秒，480P 或 768P，API 写明不支持 2K。",
     ],
   ],
-  relatedTitle: "可以在 Berryon 打开的视频模型",
+  relatedTitle: "Berryon 上的其他视频模型",
   related: [
     ["Kling 3.0", "/kling-3-0"],
     ["Veo 3.1", "/veo-3-1"],
@@ -263,12 +263,12 @@ const zh: MinimaxH3Copy = {
 const ja: MinimaxH3Copy = {
   title: "15秒の2Kステレオ映像 — MiniMax H3 | Berryon",
   description:
-    "MiniMax H3 は Hailuo 3 としても検索されます。4–15 秒、768P または 2K です。Berryon はまだ MiniMax-H3 で生成しません。",
+    "MiniMax H3 は Hailuo 3 としても検索されます。4–15 秒、768P または 2K です。Berryon のキャンバスで MiniMax H3 を選んで生成できます。",
   h1: "15秒の2Kステレオ映像：MiniMax H3",
   eyebrow: "MiniMax · 動画",
   facts: "API は 4–15 秒、768P または 2K · 研究記事はネイティブステレオ",
-  lede: "検索では Hailuo 3 と書かれることがあります。MiniMax の公開名は MiniMax H3 です。V2 API の説明はこの面を Hailuo-03 と呼び、モデル id は MiniMax-H3 と MiniMax-H3-Max です。Berryon はどちらの id でも生成しません。キャンバスで動くのは、登録簿にすでにある動画モデルです。",
-  canvasCta: "キャンバスを開く",
+  lede: "検索では Hailuo 3 と書かれることがあります。MiniMax の公開名は MiniMax H3 です。V2 API の説明はこの面を Hailuo-03 と呼びます。Berryon は MiniMax-H3 で生成します。4–15 秒、768P または 2K、音声付きです。MiniMax-H3-Max はキャンバスにありません。",
+  canvasCta: "MiniMax H3 で生成",
   plansCta: "サブスクリプションを見る",
   stillAlt: "MiniMax の 2026 年 7 月 31 日 H3 研究記事で Image 2 とラベルされた参照スチル",
   stillCaption: `MiniMax の 2026 年 7 月 31 日研究記事にある参照スチル（Image 2）です。掲載プロンプトは次のとおりです。${publishedPrompt}`,
@@ -326,18 +326,18 @@ const ja: MinimaxH3Copy = {
     "再生成は、すでに MiniMax-H3 の 768P 出力仕様を満たす映像を受け、2K を作ります。リクエストは元の content を繰り返し、base_video を 1 つ足します。",
     "ガイドの冒頭は、MiniMax H3 が動画編集にも対応すると書いています。モード表にあるのはテキスト、フレーム、参照と、その再生成タスクです。このページは別の編集操作を足しません。",
   ],
-  availabilityTitle: "Berryon にはまだありません",
+  availabilityTitle: "キャンバスの MiniMax H3",
   availabilityBody:
-    "Berryon は MiniMax-H3 でも MiniMax-H3-Max でも生成しません。どちらの id も動画の登録簿にありません。キャンバスは Veo、Kling、Seedance、Happy Horse を開きます。それらのクレジットはサブスクリプションで追加します。",
-  todayTitle: "キャンバスが今日作れる映像",
+    "主ボタンは MiniMax H3 を選んだ Berryon のプロジェクトを開きます。テキスト、最初のフレーム、最初と最後のフレーム、または参照画像最大 9 枚を使えます。フレームと参照は混ぜられません。解像度は 768P または 2K、長さは 4–15 秒です。MiniMax-H3-Max は使えません。生成クレジットはサブスクリプションで追加します。",
+  todayTitle: "キャンバスの他の映像",
   todayBody:
-    "この 2 本は、登録簿にすでにあるモデルで Berryon が生成しました。今レンダリングできる動きを示すためのものです。MiniMax H3 の出力ではありません。",
+    "この 2 本は、他の動画モデルで Berryon が生成しました。MiniMax H3 は上のボタンから開きます。これらは MiniMax H3 の出力ではありません。",
   proofNote: "Berryon で生成",
   faqTitle: "MiniMax H3 の質問",
   faqs: [
     [
       "Berryon で MiniMax H3 を生成できますか？",
-      "できません。キャンバスでは Veo、Kling、Seedance、Happy Horse を使えます。これらが Berryon にある動画モデルです。",
+      "はい。ボタンは MiniMax H3 を選んだキャンバスを開きます。MiniMax-H3-Max はそこにはありません。",
     ],
     [
       "Hailuo 3 は MiniMax H3 と同じですか？",
@@ -352,7 +352,7 @@ const ja: MinimaxH3Copy = {
       "MiniMax-H3 は 4–15 秒、768P または 2K です。MiniMax-H3-Max は 5–15 秒、480P または 768P で、API は 2K 非対応と書いています。",
     ],
   ],
-  relatedTitle: "Berryon で開ける動画モデル",
+  relatedTitle: "Berryon の他の動画モデル",
   related: [
     ["Kling 3.0", "/kling-3-0"],
     ["Veo 3.1", "/veo-3-1"],
@@ -371,12 +371,12 @@ const ja: MinimaxH3Copy = {
 const ko: MinimaxH3Copy = {
   title: "15초 2K 스테레오 클립 — MiniMax H3 | Berryon",
   description:
-    "MiniMax H3는 Hailuo 3로도 검색됩니다. 4–15초, 768P 또는 2K입니다. Berryon은 아직 MiniMax-H3로 생성하지 않습니다.",
+    "MiniMax H3는 Hailuo 3로도 검색됩니다. 4–15초, 768P 또는 2K입니다. Berryon 캔버스에서 MiniMax H3를 선택한 뒤 생성할 수 있습니다.",
   h1: "15초 2K 스테레오 클립: MiniMax H3",
   eyebrow: "MiniMax · 비디오",
   facts: "API: 4–15초, 768P 또는 2K · 연구 글: 네이티브 스테레오",
-  lede: "검색에서는 Hailuo 3로 불리기도 합니다. MiniMax의 공개 이름은 MiniMax H3입니다. V2 API 설명은 이 면을 Hailuo-03이라고 하고, 모델 id는 MiniMax-H3와 MiniMax-H3-Max입니다. Berryon은 두 id로 생성하지 않습니다. 캔버스에서 도는 모델은 레지스트리에 이미 있는 비디오 모델입니다.",
-  canvasCta: "캔버스 열기",
+  lede: "검색에서는 Hailuo 3로 불리기도 합니다. MiniMax의 공개 이름은 MiniMax H3입니다. V2 API 설명은 이 면을 Hailuo-03이라고 합니다. Berryon은 MiniMax-H3로 생성합니다. 4–15초, 768P 또는 2K, 소리 포함입니다. MiniMax-H3-Max는 캔버스에 없습니다.",
+  canvasCta: "MiniMax H3로 생성",
   plansCta: "구독 플랜 보기",
   stillAlt: "MiniMax의 2026년 7월 31일 H3 연구 글에서 Image 2로 적힌 참고 스틸",
   stillCaption: `MiniMax의 2026년 7월 31일 연구 글에 있는 참고 스틸(Image 2)입니다. 적힌 프롬프트는 다음과 같습니다. ${publishedPrompt}`,
@@ -434,18 +434,18 @@ const ko: MinimaxH3Copy = {
     "재생성은 이미 MiniMax-H3 768P 출력 규격을 만족하는 클립을 받아 2K를 만듭니다. 요청은 원래 content를 반복하고 base_video를 하나 더합니다.",
     "가이드 첫머리에는 MiniMax H3가 비디오 편집도 지원한다고 적혀 있습니다. 모드 표가 적는 것은 텍스트, 프레임, 참고, 그리고 그 재생성 작업입니다. 이 페이지는 다른 편집 조작을 더하지 않습니다.",
   ],
-  availabilityTitle: "Berryon에는 아직 없습니다",
+  availabilityTitle: "캔버스의 MiniMax H3",
   availabilityBody:
-    "Berryon은 MiniMax-H3나 MiniMax-H3-Max로 생성하지 않습니다. 두 id 모두 비디오 레지스트리에 없습니다. 캔버스는 Veo, Kling, Seedance, Happy Horse를 엽니다. 그 모델의 크레딧은 구독 플랜으로 추가합니다.",
-  todayTitle: "캔버스가 오늘 만들 수 있는 클립",
+    "기본 버튼은 MiniMax H3가 선택된 Berryon 프로젝트를 엽니다. 텍스트, 첫 프레임, 첫·끝 프레임, 또는 참고 이미지 최대 9장을 쓸 수 있습니다. 프레임과 참고 이미지는 섞을 수 없습니다. 해상도는 768P 또는 2K, 길이는 4–15초입니다. MiniMax-H3-Max는 사용할 수 없습니다. 생성 크레딧은 구독 플랜으로 추가합니다.",
+  todayTitle: "캔버스의 다른 클립",
   todayBody:
-    "이 두 클립은 레지스트리에 이미 있는 모델로 Berryon에서 생성했습니다. 지금 렌더할 수 있는 움직임을 보여 줍니다. MiniMax H3 출력이 아닙니다.",
+    "이 두 클립은 다른 비디오 모델로 Berryon에서 생성했습니다. MiniMax H3는 위 버튼에서 엽니다. 이 예시는 MiniMax H3 출력이 아닙니다.",
   proofNote: "Berryon에서 생성",
   faqTitle: "MiniMax H3 질문",
   faqs: [
     [
       "Berryon에서 MiniMax H3를 생성할 수 있나요?",
-      "아니요. 캔버스에서 Veo, Kling, Seedance, Happy Horse를 사용할 수 있습니다. 이것이 Berryon에 있는 비디오 모델입니다.",
+      "예. 버튼은 MiniMax H3가 선택된 캔버스를 엽니다. MiniMax-H3-Max는 거기에 없습니다.",
     ],
     [
       "Hailuo 3는 MiniMax H3와 같나요?",
@@ -460,7 +460,7 @@ const ko: MinimaxH3Copy = {
       "MiniMax-H3는 4–15초, 768P 또는 2K입니다. MiniMax-H3-Max는 5–15초, 480P 또는 768P이며 API는 2K를 지원하지 않는다고 적습니다.",
     ],
   ],
-  relatedTitle: "Berryon에서 열 수 있는 비디오 모델",
+  relatedTitle: "Berryon의 다른 비디오 모델",
   related: [
     ["Kling 3.0", "/kling-3-0"],
     ["Veo 3.1", "/veo-3-1"],
