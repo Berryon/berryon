@@ -27,6 +27,11 @@ export const publicRouteEntries = [
     module: "pages/public/kling-4-0.tsx",
   },
   {
+    id: "minimax-h3",
+    path: "minimax-h3",
+    module: "pages/public/minimax-h3.tsx",
+  },
+  {
     id: "seedance-2-5",
     path: "seedance-2-5",
     module: "pages/public/seedance-25.tsx",
