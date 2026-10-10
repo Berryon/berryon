@@ -1,61 +1,62 @@
 /** Berryon megastructure SEO proofs. CDN mapping: public-media-assets.json.
  * Generator: apps/api/scripts/generate-megastructure-proofs.ts (APIMart doubao-seedream-5-0-pro).
+ * Aesthetic: Chinese megastructure (中式巨构) — flying eaves, sky louge, mountain temple cities.
  * Video hero clips deferred when Seedance publish is not ready — stills lead the lander.
  */
 export const megastructureAssets = {
-  floatingCity: {
-    id: "floating-city",
-    src: "/megastructure/floating-city.webp",
+  cliffPalace: {
+    id: "cliff-palace",
+    src: "/megastructure/cliff-palace.webp",
     width: 2560,
     height: 1440,
     generated: true,
   },
-  orbitalRing: {
-    id: "orbital-ring",
-    src: "/megastructure/orbital-ring.webp",
+  skyLouge: {
+    id: "sky-louge",
+    src: "/megastructure/sky-louge.webp",
     width: 2560,
     height: 1440,
     generated: true,
   },
-  canyonMegacity: {
-    id: "canyon-megacity",
-    src: "/megastructure/canyon-megacity.webp",
+  mountainTempleCity: {
+    id: "mountain-temple-city",
+    src: "/megastructure/mountain-temple-city.webp",
     width: 1728,
     height: 2304,
     generated: true,
   },
-  desertMonument: {
-    id: "desert-monument",
-    src: "/megastructure/desert-monument.webp",
+  cloudJadeBridge: {
+    id: "cloud-jade-bridge",
+    src: "/megastructure/cloud-jade-bridge.webp",
+    width: 2560,
+    height: 1440,
+    generated: true,
+  },
+  silkRoadFortress: {
+    id: "silk-road-fortress",
+    src: "/megastructure/silk-road-fortress.webp",
     width: 1728,
     height: 2304,
     generated: true,
   },
-  underwaterTower: {
-    id: "underwater-tower",
-    src: "/megastructure/underwater-tower.webp",
+  submergedPalace: {
+    id: "submerged-palace",
+    src: "/megastructure/submerged-palace.webp",
     width: 1440,
     height: 2560,
     generated: true,
   },
-  skybridgeDistrict: {
-    id: "skybridge-district",
-    src: "/megastructure/skybridge-district.webp",
-    width: 2560,
-    height: 1440,
-    generated: true,
-  },
 } as const;
 
-export const megastructureOg = megastructureAssets.floatingCity;
+export const megastructureOg = megastructureAssets.cliffPalace;
 
 export const megastructureGallery = [
-  megastructureAssets.floatingCity,
-  megastructureAssets.orbitalRing,
-  megastructureAssets.canyonMegacity,
-  megastructureAssets.desertMonument,
-  megastructureAssets.underwaterTower,
-  megastructureAssets.skybridgeDistrict,
+  megastructureAssets.cliffPalace,
+  megastructureAssets.skyLouge,
+  megastructureAssets.mountainTempleCity,
+  megastructureAssets.cloudJadeBridge,
+  megastructureAssets.silkRoadFortress,
+  megastructureAssets.submergedPalace,
 ] as const;
 
 export type MegastructureAssetId = (typeof megastructureGallery)[number]["id"];

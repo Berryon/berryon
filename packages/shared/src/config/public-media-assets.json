@@ -5139,50 +5139,50 @@
     "width": 1200,
     "height": 900
   },
-  "/megastructure/canyon-megacity.webp": {
-    "url": "https://img.berryon.art/marketing/seo/5ab34dadd1aa2807/megastructure/canyon-megacity.webp",
-    "sha256": "5ab34dadd1aa2807d44966e27cb0393b95071195a5a37e5f1719dcb62504152d",
-    "bytes": 332478,
+  "/megastructure/cliff-palace.webp": {
+    "url": "https://img.berryon.art/marketing/seo/bd69083594298514/megastructure/cliff-palace.webp",
+    "sha256": "bd69083594298514a65befb700caf56028d4f48add9e1ae2bafc067576ba6f45",
+    "bytes": 288930,
+    "contentType": "image/webp",
+    "width": 2560,
+    "height": 1440
+  },
+  "/megastructure/cloud-jade-bridge.webp": {
+    "url": "https://img.berryon.art/marketing/seo/2113f817e2497e6e/megastructure/cloud-jade-bridge.webp",
+    "sha256": "2113f817e2497e6e082c66db0b61e6cb40e843474eea969d777ceff7e77354ab",
+    "bytes": 300654,
+    "contentType": "image/webp",
+    "width": 2560,
+    "height": 1440
+  },
+  "/megastructure/mountain-temple-city.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b5b46ebe5296f7a2/megastructure/mountain-temple-city.webp",
+    "sha256": "b5b46ebe5296f7a2c9510948e20364a3dee1be5606031be851e4afd07ffda18d",
+    "bytes": 394512,
     "contentType": "image/webp",
     "width": 1728,
     "height": 2304
   },
-  "/megastructure/desert-monument.webp": {
-    "url": "https://img.berryon.art/marketing/seo/4a7c338b3c9634c8/megastructure/desert-monument.webp",
-    "sha256": "4a7c338b3c9634c801795f6263abf9f49fa589ad1e36331c2d6166b29ff5b36c",
-    "bytes": 195650,
+  "/megastructure/silk-road-fortress.webp": {
+    "url": "https://img.berryon.art/marketing/seo/4fe020295e4c62cc/megastructure/silk-road-fortress.webp",
+    "sha256": "4fe020295e4c62ccabfd62d6661c5515882cecb9d61299c7cdd990a2a2e88444",
+    "bytes": 322870,
     "contentType": "image/webp",
     "width": 1728,
     "height": 2304
   },
-  "/megastructure/floating-city.webp": {
-    "url": "https://img.berryon.art/marketing/seo/ecb10760d5e9f216/megastructure/floating-city.webp",
-    "sha256": "ecb10760d5e9f216f05d6ebb791d41ac9e85d14f36a93c7274b1d9b14ad18529",
-    "bytes": 357152,
+  "/megastructure/sky-louge.webp": {
+    "url": "https://img.berryon.art/marketing/seo/c01f2715992be64d/megastructure/sky-louge.webp",
+    "sha256": "c01f2715992be64d708977a56db71d7fc28caf920711eae362cbfc829e2e4643",
+    "bytes": 273032,
     "contentType": "image/webp",
     "width": 2560,
     "height": 1440
   },
-  "/megastructure/orbital-ring.webp": {
-    "url": "https://img.berryon.art/marketing/seo/2abc052d35049093/megastructure/orbital-ring.webp",
-    "sha256": "2abc052d3504909337857d28ce5d3e5f87a1c02290f9eb42e41d7a515f78d183",
-    "bytes": 346262,
-    "contentType": "image/webp",
-    "width": 2560,
-    "height": 1440
-  },
-  "/megastructure/skybridge-district.webp": {
-    "url": "https://img.berryon.art/marketing/seo/41e87f5e4ef1142c/megastructure/skybridge-district.webp",
-    "sha256": "41e87f5e4ef1142caad581a58ccd7e5f98b08e1f06c19a579ee2a3f293950517",
-    "bytes": 407692,
-    "contentType": "image/webp",
-    "width": 2560,
-    "height": 1440
-  },
-  "/megastructure/underwater-tower.webp": {
-    "url": "https://img.berryon.art/marketing/seo/2790566f896756ae/megastructure/underwater-tower.webp",
-    "sha256": "2790566f896756ae510cd5ace0e2ff93a3814e6c67f9ffa2c783cc586b9da4eb",
-    "bytes": 217508,
+  "/megastructure/submerged-palace.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ed4cf19e8271ae5f/megastructure/submerged-palace.webp",
+    "sha256": "ed4cf19e8271ae5faf1ce8dae682a33d7abdccb991b8ac359f9b10a71ac97be0",
+    "bytes": 269830,
     "contentType": "image/webp",
     "width": 1440,
     "height": 2560,
