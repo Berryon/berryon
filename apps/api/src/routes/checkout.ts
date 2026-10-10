@@ -20,6 +20,7 @@ import { getCheckoutSessionCustomerId } from "../lib/stripe-customer";
 import { getStripePriceId } from "../lib/stripe-prices";
 import { getStripeSubscriptionPriceId } from "../lib/stripe-subscription-prices";
 import { getOrCreateSubscriptionCheckout } from "../lib/subscription-checkout";
+import { Sentry } from "../sentry";
 import checkoutConfirmRoute from "./checkout-confirm";
 import subscriptionCheckoutConfirmRoute from "./checkout-subscription-confirm";
 
@@ -262,6 +263,7 @@ const checkoutRoute = new Hono()
       });
     } catch (error) {
       console.error("Stripe checkout error:", error);
+      Sentry.captureException(error, { tags: { payment_action: "create_credit_checkout" } });
       return errors.internal(c, "Failed to create checkout session");
     }
   })
@@ -344,6 +346,7 @@ const checkoutRoute = new Hono()
       });
     } catch (error) {
       console.error("Stripe subscription checkout error:", error);
+      Sentry.captureException(error, { tags: { payment_action: "create_subscription_checkout" } });
       return errors.internal(c, "Failed to create subscription checkout session");
     }
   })
@@ -391,6 +394,7 @@ const checkoutRoute = new Hono()
       return ok(c, { portalUrl: portalSession.url });
     } catch (error) {
       console.error("Stripe portal error:", error);
+      Sentry.captureException(error, { tags: { payment_action: "create_billing_portal" } });
       return errors.internal(c, "Failed to create billing portal session");
     }
   });

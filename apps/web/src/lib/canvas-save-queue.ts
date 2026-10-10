@@ -26,7 +26,10 @@ export async function saveBeforeCanvasDeparture(
   isDirty: () => boolean,
   proceed: () => void,
   stay: () => void,
+  isCurrent: () => boolean,
 ) {
-  if ((await save()) && !isDirty()) proceed();
+  const saved = await save();
+  if (!isCurrent()) return;
+  if (saved && !isDirty()) proceed();
   else stay();
 }

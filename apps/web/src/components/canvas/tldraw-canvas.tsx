@@ -177,7 +177,15 @@ export function TldrawCanvas({
   const { resolvedTheme } = useTheme();
   // Descendant namespace loading must suspend before tldraw mounts. Suspending its
   // effect-created editor during initialization can repeatedly recreate the store.
-  const { t } = useTranslation(["canvas", "projects", "starterCases", "assets", "brandKits"]);
+  const { t } = useTranslation([
+    "canvas",
+    "projects",
+    "starterCases",
+    "assets",
+    "brandKits",
+    "review",
+    "sharing",
+  ]);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [starterSeedReadyKey, setStarterSeedReadyKey] = useState<string | null>(null);
   const starterSeedKey = projectId;
@@ -399,20 +407,23 @@ export function TldrawCanvas({
     ({ currentLocation, nextLocation }) =>
       currentLocation.pathname !== nextLocation.pathname && saveQueueRef.current.isDirty(),
   );
-  const departureRef = useRef(false);
+  const departureRef = useRef({ blocker, performSave });
+  departureRef.current = { blocker, performSave };
   useEffect(() => {
-    if (blocker.state !== "blocked" || departureRef.current) return;
-    departureRef.current = true;
+    if (blocker.state !== "blocked") return;
+    let cancelled = false;
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     void saveBeforeCanvasDeparture(
-      () => performSave(false),
+      () => departureRef.current.performSave(false),
       () => saveQueueRef.current.isDirty(),
-      blocker.proceed,
-      blocker.reset,
-    ).finally(() => {
-      departureRef.current = false;
-    });
-  }, [blocker, performSave]);
+      () => departureRef.current.blocker.proceed?.(),
+      () => departureRef.current.blocker.reset?.(),
+      () => !cancelled && departureRef.current.blocker.state === "blocked",
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [blocker.state]);
 
   canvasPropsStore = {
     projectId,

@@ -13,6 +13,10 @@ function getLocalReferenceUploadRequiredMessage() {
   });
 }
 
+export function getReferenceImageQuoteUrls(refs: readonly RefImage[]): string[] {
+  return refs.map((ref) => ref.uploadedSrc || ref.src);
+}
+
 export function resolveReferenceImageUrls(refs: readonly RefImage[]): string[] {
   const urls: string[] = [];
 

@@ -2,6 +2,7 @@ import { type Context, Hono } from "hono";
 import type Stripe from "stripe";
 import { errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
+import { Sentry } from "../sentry";
 import type { StripeSubscriptionRetriever } from "./stripe-invoice-subscriptions";
 import {
   markStripeWebhookEventFailed,
@@ -242,6 +243,9 @@ const webhooksRoute = new Hono()
         return errors.serviceUnavailable(c, "Webhook is still processing; retry later.");
     } catch (error) {
       console.error(`Webhook handler error for ${event.type}:`, error);
+      Sentry.captureException(error, {
+        tags: { payment_action: "process_credit_webhook", stripe_event_type: event.type },
+      });
       return errors.internal(c, "Failed to process webhook event");
     }
 
@@ -271,6 +275,9 @@ const webhooksRoute = new Hono()
         return errors.serviceUnavailable(c, "Webhook is still processing; retry later.");
     } catch (error) {
       console.error(`Subscription webhook handler error for ${event.type}:`, error);
+      Sentry.captureException(error, {
+        tags: { payment_action: "process_subscription_webhook", stripe_event_type: event.type },
+      });
       return errors.internal(c, "Failed to process webhook event");
     }
 

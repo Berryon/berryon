@@ -31,7 +31,6 @@ import {
   getCanvasImageQuoteReferenceCount,
   getCanvasImageRequestContext,
   getCanvasRemixPromptFocusKey,
-  resolveCanvasManualReferenceUrls,
 } from "./canvas-remix";
 import { syncSelectedImagePlaceholderDimensions } from "./floating-action-bar-dimensions";
 import { FloatingActionBarSurface } from "./floating-action-bar-surface";
@@ -45,6 +44,7 @@ import {
   shouldShowVideoEditBar,
 } from "./floating-action-bar-utils";
 import { getViewportBoundedFloatingBarCenterX } from "./floating-bar-position";
+import { getReferenceImageQuoteUrls } from "./reference-image-resolver";
 import type { CanvasRemixSession } from "./use-canvas-remix-session";
 import { useFloatingActionBarReferences } from "./use-floating-action-bar-references";
 import { VideoEditBar } from "./video-edit-bar";
@@ -380,8 +380,8 @@ export function FloatingActionBar({
   const videoQuoteResolution = getVideoRequestResolution(currentVideoModel, videoResolution);
   const imageRequestContext = getCanvasImageRequestContext({
     selection,
-    manualReferenceImages: resolveCanvasManualReferenceUrls(manualRefImages, activeRemixDraft),
-    orderedReferenceImages: resolveCanvasManualReferenceUrls(orderedRefImages, activeRemixDraft),
+    manualReferenceImages: getReferenceImageQuoteUrls(manualRefImages),
+    orderedReferenceImages: getReferenceImageQuoteUrls(orderedRefImages),
     activeMoodboardId,
     remixDraft: activeRemixDraft,
   });

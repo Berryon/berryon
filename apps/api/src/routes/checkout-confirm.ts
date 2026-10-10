@@ -7,6 +7,7 @@ import { orders } from "../db/schema";
 import { getSessionOrMock } from "../lib/mock-session";
 import { err, errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
+import { Sentry } from "../sentry";
 import {
   processPaidCheckoutSession,
   processPaidSubscriptionEntitlement,
@@ -74,6 +75,7 @@ const checkoutConfirmRoute = new Hono().post(
       });
     } catch (error) {
       console.error("Stripe checkout confirmation error:", error);
+      Sentry.captureException(error, { tags: { payment_action: "confirm_checkout" } });
       return errors.internal(c, "Failed to confirm checkout session");
     }
   },

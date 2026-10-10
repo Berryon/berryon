@@ -1,7 +1,13 @@
+import { loadEnv } from "vite";
+
 interface SentryUploadEnv {
   SENTRY_AUTH_TOKEN?: string;
   SENTRY_ORG?: string;
   SENTRY_PROJECT?: string;
+}
+
+export function loadSentryBuildEnv(mode: string, envDir: string) {
+  return { ...loadEnv(mode, envDir, ""), ...process.env };
 }
 
 export function shouldUploadSentrySourcemaps(command: string, env: SentryUploadEnv): boolean {

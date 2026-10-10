@@ -10,7 +10,7 @@ import * as jsxRuntime from "react/jsx-runtime";
 import { renderToPipeableStream } from "react-dom/server";
 import { I18nextProvider, initReactI18next, useTranslation } from "react-i18next";
 
-const lazyNamespaces = ["projects", "starterCases", "assets", "brandKits"];
+const lazyNamespaces = ["projects", "starterCases", "assets", "brandKits", "review", "sharing"];
 
 test("a cold canvas waits for descendant translations before initializing tldraw", async () => {
   const pending = new Map<string, (error: null, resource: object) => void>();
@@ -92,7 +92,13 @@ test("a cold canvas waits for descendant translations before initializing tldraw
       "tldraw must not mount while a descendant could suspend",
     );
     assert.deepEqual([...pending.keys()].sort(), [...lazyNamespaces].sort());
-    for (const resolve of pending.values()) resolve(null, {});
+    for (const [namespace, resolve] of pending) {
+      if (namespace !== "review" && namespace !== "sharing") resolve(null, {});
+    }
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(editorReadiness.length, 0, "tldraw must wait for review and sharing translations");
+    pending.get("review")!(null, {});
+    pending.get("sharing")!(null, {});
     await complete;
     assert.ok(editorReadiness.length > 0);
     assert.ok(editorReadiness.every(Boolean));

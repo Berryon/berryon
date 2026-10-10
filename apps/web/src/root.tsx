@@ -11,6 +11,7 @@ import {
 } from "react-router";
 import { Toaster } from "sonner";
 import { GoogleAnalytics } from "./components/analytics/google-analytics";
+import { SentryUserSync } from "./components/analytics/sentry-user-sync";
 import { GoogleOneTapPrompt } from "./components/auth/google-one-tap-prompt";
 import { LoadingScreen } from "./components/loading-screen";
 import "./index.css";
@@ -20,6 +21,7 @@ import { i18n, i18nReady } from "./i18n";
 import { getDocumentLanguage } from "./lib/public-locale";
 import { getDefaultSocialImageMeta } from "./lib/public-social-meta";
 import { isReviewUrl } from "./lib/review-url-privacy";
+import { common } from "./locales/en/common";
 import { ThemeProvider } from "./providers/theme-provider";
 
 export async function loader() {
@@ -109,7 +111,8 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export function HydrateFallback() {
-  return <LoadingScreen />;
+  // SPA fallback HTML is shared by all browser languages until hydration finishes.
+  return <LoadingScreen label={common.status.loading} />;
 }
 
 export default function Root() {
@@ -117,6 +120,7 @@ export default function Root() {
     <ThemeProvider>
       <Toaster position="top-right" richColors closeButton />
       <GoogleOneTapPrompt />
+      <SentryUserSync />
       <Outlet />
     </ThemeProvider>
   );

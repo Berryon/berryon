@@ -5,6 +5,7 @@ import type Stripe from "stripe";
 import { getSessionOrMock } from "../lib/mock-session";
 import { err, errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
+import { Sentry } from "../sentry";
 import {
   processPaidSubscriptionEntitlement,
   processSubscriptionCheckoutSession,
@@ -94,6 +95,7 @@ const subscriptionCheckoutConfirmRoute = new Hono().post(
       });
     } catch (error) {
       console.error("Stripe subscription confirmation error:", error);
+      Sentry.captureException(error, { tags: { payment_action: "confirm_subscription_checkout" } });
       return errors.internal(c, "Failed to confirm subscription checkout session");
     }
   },

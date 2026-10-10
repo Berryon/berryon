@@ -6,6 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 import {
   handleSentrySourcemapUploadError,
+  loadSentryBuildEnv,
   resolveSentryRelease,
   shouldUploadSentrySourcemaps,
 } from "./src/lib/sentry-build.ts";
@@ -70,14 +71,17 @@ if (assetBase && assetBase.protocol !== "https:") {
   throw new Error("WEB_ASSET_BASE_URL must use HTTPS");
 }
 
-function getSentryPlugins(sentrySourcemapsEnabled: boolean) {
+function getSentryPlugins(
+  sentrySourcemapsEnabled: boolean,
+  sentryBuildEnv: Record<string, string | undefined>,
+) {
   if (!sentrySourcemapsEnabled) return [];
 
   return [
     sentryVitePlugin({
-      org: process.env.SENTRY_ORG,
-      project: process.env.SENTRY_PROJECT,
-      authToken: process.env.SENTRY_AUTH_TOKEN,
+      org: sentryBuildEnv.SENTRY_ORG,
+      project: sentryBuildEnv.SENTRY_PROJECT,
+      authToken: sentryBuildEnv.SENTRY_AUTH_TOKEN,
       release: {
         name: resolveSentryRelease(appVersion),
       },
@@ -90,10 +94,11 @@ function getSentryPlugins(sentrySourcemapsEnabled: boolean) {
   ];
 }
 
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, mode }) => {
   const apiUrl = command === "serve" ? resolveApiUrl() : undefined;
   if (apiUrl && !process.env.VITE_API_URL) process.env.VITE_API_URL = apiUrl;
-  const sentrySourcemapsEnabled = shouldUploadSentrySourcemaps(command, process.env);
+  const sentryBuildEnv = loadSentryBuildEnv(mode, import.meta.dirname);
+  const sentrySourcemapsEnabled = shouldUploadSentrySourcemaps(command, sentryBuildEnv);
 
   return {
     // React Router uses Vite's base for its route manifest as well as HTML assets.
@@ -130,7 +135,7 @@ export default defineConfig(({ command }) => {
           });
         },
       },
-      ...getSentryPlugins(sentrySourcemapsEnabled),
+      ...getSentryPlugins(sentrySourcemapsEnabled, sentryBuildEnv),
     ],
     build: {
       sourcemap: sentrySourcemapsEnabled,

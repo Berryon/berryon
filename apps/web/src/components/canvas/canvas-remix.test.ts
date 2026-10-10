@@ -15,6 +15,8 @@ import {
   resolveCanvasRemixDraft,
   shouldRestoreCanvasRemixPrompt,
 } from "./canvas-remix";
+import { getReferenceImageQuoteUrls } from "./reference-image-resolver";
+import type { RefImage } from "./reference-image-row";
 
 const PROJECT_ID = "00000000-0000-4000-8000-000000000001";
 const TASK_ID = "00000000-0000-4000-8000-000000000002";
@@ -30,6 +32,39 @@ test("reference quotes include moodboards, deduplicate inputs and tolerate overs
   assert.equal(quote([], [REFERENCE_URL]), 10);
   assert.equal(quote([REFERENCE_URL], [REFERENCE_URL, RESULT_URL]), 12);
   assert.equal(quote(Array.from({ length: 15 }, (_, i) => `https://img.berryon.art/${i}.png`)), 36);
+});
+
+test("reference quotes retain pending and failed uploads while generation rejects them", () => {
+  const refs: RefImage[] = [
+    { id: "pending", src: "blob:pending", locked: false, status: "uploading" },
+    { id: "ready", src: "blob:ready", uploadedSrc: REFERENCE_URL, locked: false },
+    { id: "failed", src: "blob:failed", uploadedSrc: "", locked: false, status: "failed" },
+  ];
+  const quoteRefs = getReferenceImageQuoteUrls(refs);
+  assert.deepEqual(quoteRefs, ["blob:pending", REFERENCE_URL, "blob:failed"]);
+  const context = getCanvasImageRequestContext({
+    selection: makeSelection(),
+    manualReferenceImages: quoteRefs,
+    orderedReferenceImages: quoteRefs,
+  });
+  assert.deepEqual(context.referenceImages, quoteRefs);
+  assert.equal(getCanvasImageQuoteReferenceCount(context.referenceImages, [REFERENCE_URL]), 3);
+  assert.equal(
+    getCanvasImageQuoteReferenceCount(context.referenceImages, [REFERENCE_URL, RESULT_URL], 3),
+    3,
+  );
+  for (const ref of [refs[0], refs[2]]) {
+    assert.throws(() => resolveCanvasManualReferenceUrls([ref]), /local reference image/i);
+  }
+  const readyRefs = refs.map((ref) => ({
+    ...ref,
+    uploadedSrc: `https://img.berryon.art/${ref.id}`,
+  }));
+  assert.equal(getCanvasImageQuoteReferenceCount(getReferenceImageQuoteUrls(readyRefs)), 3);
+  assert.deepEqual(
+    resolveCanvasManualReferenceUrls(readyRefs),
+    getReferenceImageQuoteUrls(readyRefs),
+  );
 });
 
 function makeTask(overrides: Partial<GenerationTaskSummary> = {}): GenerationTaskSummary {

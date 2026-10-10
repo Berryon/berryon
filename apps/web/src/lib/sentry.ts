@@ -7,6 +7,7 @@ type SentryModule = typeof import("@sentry/react");
 type CaptureExceptionContext = Parameters<SentryModule["captureException"]>[1];
 
 let sentryModulePromise: Promise<SentryModule> | null = null;
+let sentryUserId: string | null = null;
 const BREADCRUMB_URL_FIELDS = ["from", "to", "url", "referrer"] as const;
 
 function loadSentry() {
@@ -65,6 +66,15 @@ export async function initSentry(): Promise<void> {
       return changed ? { ...breadcrumb, data } : breadcrumb;
     },
   });
+  Sentry.setUser(sentryUserId === null ? null : { id: sentryUserId });
+}
+
+export async function setSentryUser(userId: string | null): Promise<void> {
+  if (!isSentryEnabled()) return;
+  sentryUserId = userId;
+  const Sentry = await loadSentry();
+  // Read the latest identity after loading so a logout cannot restore an old user.
+  Sentry.setUser(sentryUserId === null ? null : { id: sentryUserId });
 }
 
 export function captureException(error: unknown, context?: CaptureExceptionContext): void {
