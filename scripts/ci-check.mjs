@@ -131,6 +131,9 @@ const API_FOCUSED_TEST_MAP = new Map([
   ["src/lib/generation-task-resubmission.ts", ["src/lib/generation-video-validation.test.ts"]],
   ["src/lib/generation-task-service-helpers.ts", ["src/lib/generation-video-validation.test.ts"]],
   ["scripts/generate-marketing-assets.ts", ["src/routes/marketing-tools/internal-prompts.test.ts"]],
+  ["scripts/generate-seedream-5-lite-proofs.ts", ["src/routes/marketing-tools/internal-prompts.test.ts"]],
+  ["scripts/generate-megastructure-proofs.ts", ["src/routes/marketing-tools/internal-prompts.test.ts"]],
+  ["scripts/generate-megalophobia-pictures-proofs.ts", ["src/routes/marketing-tools/internal-prompts.test.ts"]],
 ]);
 
 function packageName(path) {
