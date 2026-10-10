@@ -28,6 +28,7 @@ test("the directory preserves published tools while homepage choices stay curate
     "/image-to-prompt",
     "/megastructure",
     "/ai-megastructure-video",
+    "/megalophobia-pictures",
   ]);
   for (const locale of MARKETING_LOCALES) {
     const cards = getDiscoveryTools(locale);
