@@ -1,61 +1,62 @@
-/** /ai-megastructure-video SEO proofs — reuse #621 megastructure stills on CDN (no re-upload).
+/** /ai-megastructure-video SEO proofs — reuse #621 Chinese megastructure stills on CDN (no re-upload).
  * Paths map via public-media-assets.json → img.berryon.art/marketing/seo/.../megastructure/
+ * Aesthetic: 中式巨构 (flying eaves, sky louge, mountain temple cities).
  * Hero video clips: optional; deferred CTA to Seedance/Kling when not published.
  */
 export const aiMegastructureVideoAssets = {
-  floatingCity: {
-    id: "floating-city",
-    src: "/megastructure/floating-city.webp",
+  cliffPalace: {
+    id: "cliff-palace",
+    src: "/megastructure/cliff-palace.webp",
     width: 2560,
     height: 1440,
     generated: true,
   },
-  orbitalRing: {
-    id: "orbital-ring",
-    src: "/megastructure/orbital-ring.webp",
+  skyLouge: {
+    id: "sky-louge",
+    src: "/megastructure/sky-louge.webp",
     width: 2560,
     height: 1440,
     generated: true,
   },
-  canyonMegacity: {
-    id: "canyon-megacity",
-    src: "/megastructure/canyon-megacity.webp",
+  mountainTempleCity: {
+    id: "mountain-temple-city",
+    src: "/megastructure/mountain-temple-city.webp",
     width: 1728,
     height: 2304,
     generated: true,
   },
-  desertMonument: {
-    id: "desert-monument",
-    src: "/megastructure/desert-monument.webp",
+  cloudJadeBridge: {
+    id: "cloud-jade-bridge",
+    src: "/megastructure/cloud-jade-bridge.webp",
+    width: 2560,
+    height: 1440,
+    generated: true,
+  },
+  silkRoadFortress: {
+    id: "silk-road-fortress",
+    src: "/megastructure/silk-road-fortress.webp",
     width: 1728,
     height: 2304,
     generated: true,
   },
-  underwaterTower: {
-    id: "underwater-tower",
-    src: "/megastructure/underwater-tower.webp",
+  submergedPalace: {
+    id: "submerged-palace",
+    src: "/megastructure/submerged-palace.webp",
     width: 1440,
     height: 2560,
     generated: true,
   },
-  skybridgeDistrict: {
-    id: "skybridge-district",
-    src: "/megastructure/skybridge-district.webp",
-    width: 2560,
-    height: 1440,
-    generated: true,
-  },
 } as const;
 
-export const aiMegastructureVideoOg = aiMegastructureVideoAssets.floatingCity;
+export const aiMegastructureVideoOg = aiMegastructureVideoAssets.cliffPalace;
 
 export const aiMegastructureVideoGallery = [
-  aiMegastructureVideoAssets.floatingCity,
-  aiMegastructureVideoAssets.orbitalRing,
-  aiMegastructureVideoAssets.canyonMegacity,
-  aiMegastructureVideoAssets.desertMonument,
-  aiMegastructureVideoAssets.underwaterTower,
-  aiMegastructureVideoAssets.skybridgeDistrict,
+  aiMegastructureVideoAssets.cliffPalace,
+  aiMegastructureVideoAssets.skyLouge,
+  aiMegastructureVideoAssets.mountainTempleCity,
+  aiMegastructureVideoAssets.cloudJadeBridge,
+  aiMegastructureVideoAssets.silkRoadFortress,
+  aiMegastructureVideoAssets.submergedPalace,
 ] as const;
 
 /** When a published MP4 exists, set src; otherwise leave null and show deferred CTA. */
@@ -64,8 +65,8 @@ export const aiMegastructureVideoHeroClips: ReadonlyArray<{
   src: string | null;
   posterId: keyof typeof aiMegastructureVideoAssets;
 }> = [
-  { id: "floating-city-flyby", src: null, posterId: "floatingCity" },
-  { id: "canyon-crane", src: null, posterId: "canyonMegacity" },
+  { id: "cliff-palace-flyby", src: null, posterId: "cliffPalace" },
+  { id: "mountain-temple-crane", src: null, posterId: "mountainTempleCity" },
 ];
 
 export type AiMegastructureVideoAssetId = (typeof aiMegastructureVideoGallery)[number]["id"];
