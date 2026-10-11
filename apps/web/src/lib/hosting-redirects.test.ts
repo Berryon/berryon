@@ -218,14 +218,30 @@ test("app route exposes social preview metadata with absolute image URLs", () =>
   assert.match(html, /\.\.\.getDefaultSocialImageMeta\(\)/);
 });
 
-test("app robots allow social previews while blocking unwanted training crawlers", () => {
+test("app robots allow answer-engine crawlers and block low-value scrapers", () => {
   const robots = readFileSync(new URL("../../public/robots.txt", import.meta.url), "utf8");
 
   assert.match(robots, /User-agent:\s*\*\nAllow:\s*\//);
   assert.doesNotMatch(robots, /User-agent:\s*\*\nDisallow:\s*\//);
+  assert.match(robots, /Sitemap:\s*https:\/\/berryon\.art\/sitemap-index\.xml/);
 
-  for (const bot of ["GPTBot", "ClaudeBot", "CCBot", "Bytespider", "Google-Extended"]) {
+  for (const bot of [
+    "OAI-SearchBot",
+    "Bingbot",
+    "BingPreview",
+    "Googlebot",
+    "ChatGPT-User",
+    "Applebot",
+  ]) {
+    assert.match(robots, new RegExp(`User-agent:\\s*${bot}\\nAllow:\\s*/`));
+  }
+
+  for (const bot of ["CCBot", "Bytespider"]) {
     assert.match(robots, new RegExp(`User-agent:\\s*${bot}\\nDisallow:\\s*/`));
+  }
+
+  for (const bot of ["GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended"]) {
+    assert.doesNotMatch(robots, new RegExp(`User-agent:\\s*${bot}\\nDisallow:\\s*/`));
   }
 });
 

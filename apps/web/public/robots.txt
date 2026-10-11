@@ -1,19 +1,25 @@
-User-agent: GPTBot
-Disallow: /
+User-agent: OAI-SearchBot
+Allow: /
 
-User-agent: ClaudeBot
-Disallow: /
+User-agent: Bingbot
+Allow: /
+
+User-agent: BingPreview
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: Applebot
+Allow: /
 
 User-agent: CCBot
 Disallow: /
 
 User-agent: Bytespider
-Disallow: /
-
-User-agent: Google-Extended
-Disallow: /
-
-User-agent: Applebot-Extended
 Disallow: /
 
 User-agent: *

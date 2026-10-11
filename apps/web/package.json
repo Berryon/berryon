@@ -9,6 +9,7 @@
     "preview": "vite preview --outDir build/client",
     "lint": "biome check .",
     "i18n:check": "../../scripts/check-web-i18n.sh",
+    "indexnow:submit": "node --import tsx scripts/indexnow-submit.ts",
     "test": "corepack pnpm@12.5.1 test:run",
     "test:run": "find src marketing -type f \\( -name '*.test.ts' -o -name '*.test.tsx' \\) -print0 | xargs -0 node --import tsx --test --test-force-exit",
     "build:bundle": "react-router build && node scripts/generate-sitemap.mjs && node scripts/generate-hosting.mjs"
