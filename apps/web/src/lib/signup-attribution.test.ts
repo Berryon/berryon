@@ -162,6 +162,34 @@ test("real AI, search and social referrers use finite claims; internal navigatio
   );
 });
 
+test("migration navigation between both domain families stays internal", () => {
+  const { lib } = createHarness();
+  for (const landingHost of ["berryon.art", "berryon.ai"]) {
+    for (const referrerHost of ["berryon.art", "app.berryon.art", "berryon.ai", "www.berryon.ai"]) {
+      assert.equal(
+        lib.parseSignupFirstTouch({
+          url: `https://${landingHost}/pricing`,
+          referrer: `https://${referrerHost}/tools`,
+        }),
+        null,
+      );
+    }
+    for (const referrerHost of [
+      "berryon.ai.attacker.invalid",
+      "fakeberryon.ai",
+      "berryon.art.attacker.invalid",
+    ]) {
+      assert.equal(
+        lib.parseSignupFirstTouch({
+          url: `https://${landingHost}/pricing`,
+          referrer: `https://${referrerHost}/tools`,
+        })?.medium,
+        "referral",
+      );
+    }
+  }
+});
+
 test("only approved UTM enums survive and random, incomplete or invalid UTM becomes unknown", () => {
   const { lib } = createHarness();
   assert.deepEqual(

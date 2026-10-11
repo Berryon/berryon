@@ -1,9 +1,10 @@
 import type { MetaDescriptor } from "react-router";
 import { commonCopy } from "../../marketing/data/locales/common";
 import type { MarketingLocale } from "../../marketing/lib/i18n";
+import { siteUrl } from "../../marketing/lib/routes";
 
 export function getDefaultSocialImageMeta(locale: MarketingLocale = "en"): MetaDescriptor[] {
-  const image = `https://berryon.art/assets/og/canvas-agent-v1-${locale}.png`;
+  const image = siteUrl(`/assets/og/canvas-agent-v1-${locale}.png`);
   const alt = commonCopy[locale].socialImageAlt;
   return [
     {

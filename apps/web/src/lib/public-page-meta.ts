@@ -2,10 +2,9 @@ import type { MetaFunction } from "react-router";
 import { getToolPageBySlug } from "../../marketing/data";
 import type { MarketingLocale } from "../../marketing/lib/i18n";
 import { marketingAssetUrl } from "../../marketing/lib/marketing-assets";
+import { SITE_BASE_URL as SITE_URL } from "../../marketing/lib/routes";
 import { createPublicLocaleLinks, getLocalizedCanonical, getPublicLocale } from "./public-locale";
 import { getDefaultSocialImageMeta } from "./public-social-meta";
-
-const SITE_URL = "https://berryon.art";
 
 export function createPublicPageMeta({
   canonicalPath,

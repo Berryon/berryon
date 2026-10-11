@@ -217,7 +217,7 @@ test("app sidebar links product updates to the marketing apex", () => {
   const appRoot = resolve(import.meta.dirname, "..");
   const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
 
-  assert.match(sidebarSource, /MARKETING_CHANGELOG_URL = "https:\/\/berryon\.art\/changelog"/);
+  assert.match(sidebarSource, /MARKETING_CHANGELOG_URL = siteUrl\("\/changelog"\)/);
   assert.match(sidebarSource, /href: MARKETING_CHANGELOG_URL/);
   assert.match(sidebarSource, /external: true/);
   assert.equal(sidebarSource.match(/target="_blank"/g)?.length, 2);

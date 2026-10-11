@@ -129,7 +129,7 @@ test("remaining app and content pages are lazy-loaded", () => {
 test("legacy SPA landing route redirects to the marketing apex", () => {
   assert.doesNotMatch(appSource, /const LandingPage = lazy/);
   assert.doesNotMatch(appSource, /import\("\.\/pages\/landing-page"\)/);
-  assert.match(appSource, /const MARKETING_HOME_URL = "https:\/\/berryon\.art\/";/);
+  assert.match(appSource, /const MARKETING_HOME_URL = siteUrl\("\/"\);/);
   assertRouteElement(
     "/landing",
     "landing",
@@ -145,7 +145,7 @@ test("legacy SPA landing route redirects to the marketing apex", () => {
 test("legacy SPA changelog route redirects to the marketing changelog", () => {
   assert.doesNotMatch(appSource, /const ChangelogPage = lazy/);
   assert.doesNotMatch(appSource, /import\("\.\/pages\/changelog\/index"\)/);
-  assert.match(appSource, /const MARKETING_CHANGELOG_URL = "https:\/\/berryon\.art\/changelog";/);
+  assert.match(appSource, /const MARKETING_CHANGELOG_URL = siteUrl\("\/changelog"\);/);
   assertRouteElement(
     "/changelog",
     "changelog",
@@ -154,12 +154,9 @@ test("legacy SPA changelog route redirects to the marketing changelog", () => {
 });
 
 test("legacy SPA image tools and legal routes redirect to the marketing apex", () => {
-  assert.match(
-    appSource,
-    /const MARKETING_IMAGE_TOOLS_URL = "https:\/\/berryon\.art\/image-tools";/,
-  );
-  assert.match(appSource, /const MARKETING_PRIVACY_URL = "https:\/\/berryon\.art\/privacy";/);
-  assert.match(appSource, /const MARKETING_TERMS_URL = "https:\/\/berryon\.art\/terms";/);
+  assert.match(appSource, /const MARKETING_IMAGE_TOOLS_URL = siteUrl\("\/image-tools"\);/);
+  assert.match(appSource, /const MARKETING_PRIVACY_URL = siteUrl\("\/privacy"\);/);
+  assert.match(appSource, /const MARKETING_TERMS_URL = siteUrl\("\/terms"\);/);
   assertRouteElement(
     "/image-tools",
     "imageTools",

@@ -22,22 +22,22 @@ Track implementation separately in the [phased plan](plans/2026-09-13-agent-skil
 
 | Page | Path | Purpose |
 |------|------|---------|
-| Marketing homepage | `https://berryon.art/` | Public, prerendered React Router brand homepage |
-| Pricing | `https://berryon.art/pricing` | Public plan/credit comparison with authenticated checkout |
-| Image Tools | `https://berryon.art/image-tools` | Public browser utility and SEO tool route |
-| Changelog | `https://berryon.art/changelog` | Public product updates and model launch history |
+| Marketing homepage | `https://berryon.ai/` | Public, prerendered React Router brand homepage |
+| Pricing | `https://berryon.ai/pricing` | Public plan/credit comparison with authenticated checkout |
+| Image Tools | `https://berryon.ai/image-tools` | Public browser utility and SEO tool route |
+| Changelog | `https://berryon.ai/changelog` | Public product updates and model launch history |
 | Login / Register | `/login`, `/register` | Authentication |
-| Home | `https://berryon.art/app` | App dashboard: quick-create via prompt, recent projects grid |
+| Home | `https://berryon.ai/app` | App dashboard: quick-create via prompt, recent projects grid |
 | Projects | `/projects` | Full project list |
 | Settings | `/settings` | Legacy alias back to the app home; account and billing live in app surfaces |
 | Admin | `/admin` | User management, credit grants, feedback review (email-gated) |
 | Canvas | `/canvas/:id` | Full-screen canvas editor |
 
 The repository now serves public pages and authenticated tools from the same React Router app on
-`berryon.art`; the dashboard lives at `/app`. Public pages are prerendered, while account and
-canvas routes remain session-aware and non-indexable. `app.berryon.art` is a legacy redirect host.
+`berryon.ai`; the dashboard lives at `/app`. Public pages are prerendered, while account and
+canvas routes remain session-aware and non-indexable. `berryon.art` and `app.berryon.art` are legacy redirect hosts.
 These are repository routing contracts, not a claim that the hosted cutover has been verified.
-See `operations/domain-cutover-app-subdomain.md` for separate artifact and live checks.
+See `operations/berryon-ai-domain-migration.md` for separate artifact, live and Search Console checks.
 App layouts: `PublicLayout` for auth pages, `AppLayout` for workspace navigation, and
 `CanvasLayout` for the full-screen editor.
 

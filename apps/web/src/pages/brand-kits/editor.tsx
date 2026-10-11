@@ -23,6 +23,7 @@ import {
 } from "@/hooks/use-brand-brief";
 import { applyBrandKitExtraction } from "@/lib/brand-brief";
 import { getBrandKitRoute, getCanvasRoute, ROUTES } from "@/lib/routes";
+import { SITE_BASE_URL } from "../../../marketing/lib/routes";
 import {
   BRAND_KIT_EXAMPLE_ID,
   createBrandKitEditorBrief,
@@ -195,7 +196,7 @@ export function BrandKitEditorPage() {
           t("example.content.tone.confident"),
         ],
       },
-      typeof window === "undefined" ? "https://berryon.art" : window.location.origin,
+      typeof window === "undefined" ? SITE_BASE_URL : window.location.origin,
     );
   });
   const initializedKitRef = useRef<string | null>(null);

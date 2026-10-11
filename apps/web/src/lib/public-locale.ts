@@ -9,8 +9,8 @@ import {
   stripLocaleFromPath,
 } from "../../marketing/lib/i18n";
 import { getMarketingRoutePaths } from "../../marketing/lib/marketing-routes";
+import { SITE_BASE_URL as SITE_URL } from "../../marketing/lib/routes";
 
-const SITE_URL = "https://berryon.art";
 const localizedPublicRoutes = new Set(getMarketingRoutePaths());
 const englishOnlyPublicRoutes = new Set(["/guides/skincare-packaging-design"]);
 const chineseOnlyRoutes = new Set([

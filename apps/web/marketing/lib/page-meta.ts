@@ -34,7 +34,7 @@ export function createFaqJsonLd(faqs: ReadonlyArray<{ question: string; answer: 
   };
 }
 
-const ORGANIZATION_ID = "https://berryon.art/#org";
+const ORGANIZATION_ID = siteUrl("/#org");
 
 export function createOrganizationJsonLd(): JsonLd {
   return {

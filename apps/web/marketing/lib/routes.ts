@@ -1,4 +1,4 @@
-export const SITE_BASE_URL = "https://berryon.art";
+export const SITE_BASE_URL = "https://berryon.ai";
 
 export function appUrl(path = "/") {
   return path === "/" ? "/app" : `/app${path}`;

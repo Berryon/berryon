@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import { SITE_BASE_URL as SITE_URL } from "../marketing/lib/routes.ts";
 
-const SITE_URL = "https://berryon.art";
 const outputDirectory = path.resolve(import.meta.dirname, "../build/client");
 
 function getIndexablePaths(directory) {

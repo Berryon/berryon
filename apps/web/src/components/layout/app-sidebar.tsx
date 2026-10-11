@@ -30,8 +30,9 @@ import { authClient, useSession } from "@/lib/auth-client";
 import { getFeatureGuideUrl } from "@/lib/feature-guide";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { siteUrl } from "../../../marketing/lib/routes";
 
-const MARKETING_CHANGELOG_URL = "https://berryon.art/changelog";
+const MARKETING_CHANGELOG_URL = siteUrl("/changelog");
 const MOBILE_SIDEBAR_NAVIGATION_STATE = { restoreMobileMenuFocus: true } as const;
 
 interface AppSidebarProps {

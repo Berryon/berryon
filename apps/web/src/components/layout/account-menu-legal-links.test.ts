@@ -11,8 +11,8 @@ const appHeaderSource = readFileSync(resolve(import.meta.dirname, "./app-header.
 
 test("account menus link to legal pages on the marketing apex", () => {
   for (const source of [sidebarAccountMenuSource, appHeaderSource]) {
-    assert.match(source, /MARKETING_PRIVACY_URL = "https:\/\/berryon\.art\/privacy"/);
-    assert.match(source, /MARKETING_TERMS_URL = "https:\/\/berryon\.art\/terms"/);
+    assert.match(source, /MARKETING_PRIVACY_URL = siteUrl\("\/privacy"\)/);
+    assert.match(source, /MARKETING_TERMS_URL = siteUrl\("\/terms"\)/);
     assert.match(source, /href=\{MARKETING_PRIVACY_URL\}/);
     assert.match(source, /href=\{MARKETING_TERMS_URL\}/);
     assert.match(source, /common:legal\.privacy/);

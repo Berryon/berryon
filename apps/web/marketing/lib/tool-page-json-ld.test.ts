@@ -86,7 +86,7 @@ test("operation and prompt modes keep FAQ, breadcrumb, and HowTo without invente
     ["FAQPage", "BreadcrumbList", "WebPage", "HowTo"],
   );
   assert.equal(operation[2]?.name, page.title);
-  assert.equal(operation[2]?.url, "https://berryon.art/ai-background-remover");
+  assert.equal(operation[2]?.url, "https://berryon.ai/ai-background-remover");
   const howTo = operation[3];
   assert.ok(howTo);
   if (!Array.isArray(howTo.step)) {
@@ -98,5 +98,5 @@ test("operation and prompt modes keep FAQ, breadcrumb, and HowTo without invente
   assert.equal(prompt[1]?.["@type"], "BreadcrumbList");
   assert.equal(prompt[2]?.["@type"], "WebPage");
   assert.equal(prompt[3]?.["@type"], "HowTo");
-  assert.equal(prompt[2]?.url, "https://berryon.art/zh-CN/ai-character-sheet-generator");
+  assert.equal(prompt[2]?.url, "https://berryon.ai/zh-CN/ai-character-sheet-generator");
 });

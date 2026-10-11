@@ -10,6 +10,7 @@ import {
   useMatches,
 } from "react-router";
 import { Toaster } from "sonner";
+import { siteUrl } from "../marketing/lib/routes";
 import { GoogleAnalytics } from "./components/analytics/google-analytics";
 import { SentryUserSync } from "./components/analytics/sentry-user-sync";
 import { GoogleOneTapPrompt } from "./components/auth/google-one-tap-prompt";
@@ -53,7 +54,7 @@ export const meta: MetaFunction = ({ matches }) => {
     { property: "og:site_name", content: "Berryon" },
     { property: "og:title", content: title },
     { property: "og:description", content: description },
-    { property: "og:url", content: "https://berryon.art/app" },
+    { property: "og:url", content: siteUrl("/app") },
     ...getDefaultSocialImageMeta(),
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: title },

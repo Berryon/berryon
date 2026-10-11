@@ -11,6 +11,11 @@ test("sitemap keeps canonical pages but excludes English-only locale copies and 
     mkdirSync(path.join(directory, "scripts"));
     const script = path.join(directory, "scripts/generate-sitemap.mjs");
     copyFileSync(new URL("../../scripts/generate-sitemap.mjs", import.meta.url), script);
+    mkdirSync(path.join(directory, "marketing/lib"), { recursive: true });
+    copyFileSync(
+      new URL("./routes.ts", import.meta.url),
+      path.join(directory, "marketing/lib/routes.ts"),
+    );
     const output = path.join(directory, "build/client");
     for (const [route, canonical, robots] of [
       ["", "", ""],
@@ -24,17 +29,21 @@ test("sitemap keeps canonical pages but excludes English-only locale copies and 
       mkdirSync(path.join(output, route), { recursive: true });
       writeFileSync(
         path.join(output, route, "index.html"),
-        `<html><head><link rel="canonical" href="https://berryon.art${canonical}">${robots}</head></html>`,
+        `<html><head><link rel="canonical" href="https://berryon.ai${canonical}">${robots}</head></html>`,
       );
     }
     execFileSync(process.execPath, [script]);
     const sitemap = readFileSync(path.join(output, "sitemap-0.xml"), "utf8");
+    const sitemapIndex = readFileSync(path.join(output, "sitemap-index.xml"), "utf8");
+    assert.match(sitemapIndex, /<loc>https:\/\/berryon\.ai\/sitemap-0\.xml<\/loc>/);
+    const robots = readFileSync(new URL("../../public/robots.txt", import.meta.url), "utf8");
+    assert.match(robots, /Sitemap: https:\/\/berryon\.ai\/sitemap-index\.xml/);
     assert.deepEqual(
       [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]),
       [
-        "https://berryon.art",
-        "https://berryon.art/batch-image-cropper",
-        "https://berryon.art/ja/ai-character-sheet-generator",
+        "https://berryon.ai",
+        "https://berryon.ai/batch-image-cropper",
+        "https://berryon.ai/ja/ai-character-sheet-generator",
       ],
     );
   } finally {

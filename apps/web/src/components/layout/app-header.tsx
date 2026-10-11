@@ -40,10 +40,11 @@ import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
+import { siteUrl } from "../../../marketing/lib/routes";
 import { AppSidebar } from "./app-sidebar";
 
-const MARKETING_PRIVACY_URL = "https://berryon.art/privacy";
-const MARKETING_TERMS_URL = "https://berryon.art/terms";
+const MARKETING_PRIVACY_URL = siteUrl("/privacy");
+const MARKETING_TERMS_URL = siteUrl("/terms");
 
 interface AppHeaderProps {
   onOpenFeedback: () => void;

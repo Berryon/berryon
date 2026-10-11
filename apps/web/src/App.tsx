@@ -1,6 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { lazy, type ReactNode, Suspense, useEffect } from "react";
 import { type Location, Navigate, Route, Routes, useLocation } from "react-router";
+import { siteUrl } from "../marketing/lib/routes";
 import { CheckoutReturnHandler } from "./components/common/checkout-return-handler";
 import { DialogsProvider } from "./components/common/dialogs";
 import { UpdateNotifier } from "./components/common/update-notifier";
@@ -82,11 +83,11 @@ import { LoginPage } from "./pages/login";
 import { NotFoundPage } from "./pages/not-found";
 import { OAuthCallbackPage } from "./pages/oauth-callback";
 
-const MARKETING_HOME_URL = "https://berryon.art/";
-const MARKETING_CHANGELOG_URL = "https://berryon.art/changelog";
-const MARKETING_IMAGE_TOOLS_URL = "https://berryon.art/image-tools";
-const MARKETING_PRIVACY_URL = "https://berryon.art/privacy";
-const MARKETING_TERMS_URL = "https://berryon.art/terms";
+const MARKETING_HOME_URL = siteUrl("/");
+const MARKETING_CHANGELOG_URL = siteUrl("/changelog");
+const MARKETING_IMAGE_TOOLS_URL = siteUrl("/image-tools");
+const MARKETING_PRIVACY_URL = siteUrl("/privacy");
+const MARKETING_TERMS_URL = siteUrl("/terms");
 const areDevLabsEnabled = import.meta.env.DEV || import.meta.env.MODE === "test";
 const AgentPanelLabPage = areDevLabsEnabled
   ? lazy(() =>

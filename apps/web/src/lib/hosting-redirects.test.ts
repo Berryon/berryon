@@ -12,8 +12,8 @@ interface StaticRedirect {
 }
 
 const legacyPublicRoutes = [
-  ["/landing", "https://berryon.art/"],
-  ["/welcome", "https://berryon.art/"],
+  ["/landing", "https://berryon.ai/"],
+  ["/welcome", "https://berryon.ai/"],
 ] as const;
 
 function readStaticRedirects() {
@@ -84,7 +84,7 @@ test("hosting routes match the production router without broadening review or as
     ["/pricing", false],
     ["/__missing_public_page__", false],
   ] as const) {
-    const { pathname } = new URL(url, "https://berryon.art");
+    const { pathname } = new URL(url, "https://berryon.ai");
     assert.equal(matcher.test(pathname), expected, url);
     assert.equal(
       paths.some((path) => matchPath(path, pathname)),
@@ -147,7 +147,7 @@ test("legacy redirect compilation preserves billing and launch queries", () => {
     ["/home", "/app"],
     ["/canvas", "/projects"],
     ["/settings", "/app"],
-    ["/landing", "https://berryon.art/"],
+    ["/landing", "https://berryon.ai/"],
   ]) {
     const rule = redirects.find((redirect) => redirect.startsWith(`redir ${from} `));
     assert.ok(rule, from);
@@ -214,7 +214,7 @@ test("public pages are not globally noindexed while app routes keep their meta d
 test("app route exposes social preview metadata with absolute image URLs", () => {
   const html = readFileSync(new URL("../root.tsx", import.meta.url), "utf8");
 
-  assert.match(html, /\{ property: "og:url", content: "https:\/\/berryon\.art\/app" \}/);
+  assert.match(html, /\{ property: "og:url", content: siteUrl\("\/app"\) \}/);
   assert.match(html, /\.\.\.getDefaultSocialImageMeta\(\)/);
 });
 
