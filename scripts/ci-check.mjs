@@ -61,6 +61,13 @@ const API_IMAGE_CONTEXT_EVAL_INPUTS = new Set([
 ]);
 const API_FOCUSED_TEST_MAP = new Map([
   ["src/index.ts", ["src/health.test.ts", "src/routes/project-review/project-review.test.ts"]],
+  [
+    "src/lib/credit-allowance-service.ts",
+    [
+      "src/lib/__tests__/ensure-daily-granted.test.ts",
+      "src/lib/__tests__/reserve-refund-credits.test.ts",
+    ],
+  ],
   ...["index", "helpers", "sync", "document", "invitations", "manage", "comments"].map((name) => [
     `src/routes/project-review/${name}.ts`,
     ["src/routes/project-review/project-review.test.ts"],
