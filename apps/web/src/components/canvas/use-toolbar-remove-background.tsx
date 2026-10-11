@@ -5,8 +5,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { Editor, TLImageShape, TLShapeId, TLVideoShape } from "tldraw";
+import { useSession } from "@/lib/auth-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import { writeGenerationBinding } from "@/lib/generation-binding";
 import { createPlaceholderShape, type ImageMeta, removePlaceholderShape } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -31,6 +33,7 @@ export function useToolbarRemoveBackground({
   getSelectedImageMeta,
   selectedImageId,
 }: UseToolbarRemoveBackgroundParams) {
+  const { data: session } = useSession();
   const projectId = useAIStore((state) => state.projectId);
   const submitBgRemoveTask = useGenerationTaskStore((state) => state.submitBgRemoveTask);
   const bindTask = useGenerationTaskStore((state) => state.bindTask);
@@ -39,7 +42,7 @@ export function useToolbarRemoveBackground({
   const handleRemoveBackground = async () => {
     if (isRemovingBackground) return;
     const imageData = getSelectedAssetUrl();
-    if (!imageData || !selectedImageId || !projectId) return;
+    if (!session || !imageData || !selectedImageId || !projectId) return;
 
     const meta = getSelectedImageMeta();
     if (meta?.source === "generating" || meta?.source === "decomposing") {
@@ -57,6 +60,8 @@ export function useToolbarRemoveBackground({
     setIsRemovingBackground(true);
     let placeholderShapeId: string | null = null;
     try {
+      if (await promptFirstPurchase(session.user.id)) return;
+      if (useAIStore.getState().projectId !== projectId) return;
       const aspectRatio = `${shape.props.w}:${shape.props.h}`;
       placeholderShapeId = createPlaceholderShape(editor, {
         taskId: `pending-background-remove:${crypto.randomUUID()}`,

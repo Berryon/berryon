@@ -9,6 +9,7 @@ import {
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import {
   continueMarketingToolTask,
   estimateMarketingToolImageCredits,
@@ -258,18 +259,20 @@ export function ModelGenerator({
     submittingRef.current = true;
     pendingGenerationTokenRef.current = null;
     removeStorage(pendingGenerateKey);
-    trackMarketingToolEvent("marketing_tool_generate_submit", {
-      promptEdited: trimmedPrompt !== selectedPrompt?.prompt.trim(),
-      source: "model_generator",
-    });
-    setStatus("submitting");
-    setError(null);
-    setTask(null);
     const generationRun = generationRunRef.current;
     const generation = preparePrompt
       ? preparePrompt(trimmedPrompt)
       : { prompt: trimmedPrompt, promptSlug: selectedPrompt?.slug ?? "" };
     try {
+      if (await promptFirstPurchase(session!.user.id)) return;
+      if (!mountedRef.current || generationRun !== generationRunRef.current) return;
+      trackMarketingToolEvent("marketing_tool_generate_submit", {
+        promptEdited: trimmedPrompt !== selectedPrompt?.prompt.trim(),
+        source: "model_generator",
+      });
+      setStatus("submitting");
+      setError(null);
+      setTask(null);
       const data = await generateImage({
         aspectRatio: aspectRatio as AspectRatio,
         imageSize,
@@ -328,6 +331,7 @@ export function ModelGenerator({
     prompt,
     requestAuth,
     sessionPending,
+    session?.user.id,
     runnerCopy.errors.generationFailed,
     runnerCopy.errors.startFailed,
     selectedPrompt?.prompt,

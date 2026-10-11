@@ -42,7 +42,7 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
   const refetch = deferred<Value>();
   const generateCalls: Value[] = [];
   const quoteCalls: Value[] = [];
-  const state = { signedIn, continueError: false };
+  const state = { signedIn, continueError: false, promptPurchase: async () => false };
   const prompt = {
     aspectRatio: "16:9",
     category: ["product-photography"],
@@ -178,6 +178,8 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
           }),
         };
       }
+      if (name === "@/lib/first-purchase")
+        return { promptFirstPurchase: () => state.promptPurchase() };
       if (name === "@/lib/marketing-tool-client") return client;
       if (name === "@/lib/poll-task") return { pollTask: () => () => {} };
       if (name.endsWith("/MarketingAuthModal")) return { MarketingAuthModal: "MarketingAuthModal" };
@@ -344,6 +346,32 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
   };
 }
 
+test("the shared model runner stops before its injected generator, then waits for an explicit retry", async () => {
+  const h = harness(true);
+  const profile = deferred<boolean>();
+  let checks = 0;
+  h.state.promptPurchase = () => {
+    checks++;
+    return profile.promise;
+  };
+  h.findByTestId("model-generator-submit").onClick();
+  h.findByTestId("model-generator-submit").onClick();
+  await h.settle();
+  assert.equal(checks, 1);
+  assert.equal(h.generateCalls.length, 0);
+  profile.resolve(true);
+  await h.settle();
+  assert.equal(h.generateCalls.length, 0);
+  assert.equal(h.find("MarketingToolResultPanel").status, "idle");
+  h.state.promptPurchase = async () => false;
+  await h.settle();
+  assert.equal(h.generateCalls.length, 0, "dismissing the dialog cannot auto-submit");
+  h.findByTestId("model-generator-submit").onClick();
+  await h.settle();
+  assert.equal(h.generateCalls.length, 1);
+  assert.equal(h.generateCalls[0].prompt, "Make a product image");
+});
+
 test("authentication uses a matching token and successful modal close does not cancel generation", async () => {
   const h = harness();
   h.findByTestId("model-generator-submit").onClick();
@@ -359,7 +387,7 @@ test("authentication uses a matching token and successful modal close does not c
   h.refetch.resolve({});
   await authenticated;
   h.find("MarketingAuthModal").onOpenChange(false);
-  h.render();
+  await h.settle();
   assert.equal(h.events.includes("marketing_tool_generate_submit"), true);
   assert.equal(h.storage.has("gpt-image-2:pending-generate"), false);
 

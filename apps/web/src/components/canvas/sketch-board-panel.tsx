@@ -28,8 +28,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useSession } from "@/lib/auth-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { createPlaceholderShape } from "@/lib/image-assets";
 import {
@@ -40,6 +42,7 @@ import {
   SKETCH_RATIOS,
 } from "@/lib/sketch-board";
 import { useAgentStore } from "@/stores/use-agent-store";
+import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { focusAnnotationShape, getEditingViewport } from "./annotation-edit-overlay-layout";
 import { toDirectGenerationMessages } from "./chat-direct-generation-history";
@@ -53,6 +56,7 @@ export function SketchBoardPanel({
   projectId: string;
   onEditingChange: (editing: boolean) => void;
 }) {
+  const { data: session } = useSession();
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const { board, screenBounds, editing, startEditing, finishEditing } =
@@ -95,10 +99,12 @@ export function SketchBoardPanel({
     requestCanvasSave();
   };
   const submit = async () => {
-    if (submitting.current || !prompt.trim() || shapeCount < 1) return;
+    if (!session || submitting.current || !prompt.trim() || shapeCount < 1) return;
     submitting.current = true;
     setBusy(true);
     try {
+      if (await promptFirstPurchase(session.user.id)) return;
+      if (useAIStore.getState().projectId !== projectId) return;
       const file = await renderSketchBoard(editor, board);
       const reference = await uploadReferenceImageFile({ projectId, file });
       const store = useGenerationTaskStore.getState();

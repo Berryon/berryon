@@ -6,7 +6,9 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import { api } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import { generationCommandHeaders } from "@/lib/generation-command-headers";
 import {
   createPlaceholderShape,
@@ -97,6 +99,8 @@ interface VideoModeProps {
 
 export function VideoMode({ shape, refImages }: VideoModeProps) {
   const editor = useEditor();
+  const { data: session, isPending: isSessionPending } = useSession();
+  const generatingRef = useRef(false);
   const projectId = useAIStore((s) => s.projectId);
   const { t } = useTranslation("canvas");
   const [isGenerating, setIsGenerating] = useState(false);
@@ -132,30 +136,41 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
   }, [showSettings]);
 
   const handleGenerateVideo = useCallback(async () => {
-    if (!projectId || isGenerating) return;
+    if (
+      !projectId ||
+      isGenerating ||
+      generatingRef.current ||
+      isSessionPending ||
+      !session?.user.id
+    )
+      return;
+    generatingRef.current = true;
     setIsGenerating(true);
-    const { rows, title } = shape.props;
-    const prompt = buildVideoPrompt(title, rows);
-    const tableProps = shape.props as { w?: number };
-    const { height: ph } = getVideoPlaceholderDimensions(aspectRatio);
-    const taskId = `storyboard-video-${Date.now()}`;
-    const shapeIdStr = createPlaceholderShape(editor, {
-      taskId,
-      aspectRatio,
-      modelId: model.id,
-      modelName: model.name,
-      prompt,
-      imageSize: "1K",
-      position: {
-        x: shape.x + (tableProps.w ?? 600) + 40,
-        y: shape.y + ph / 2,
-        anchorLeft: true,
-      },
-    });
-    let referenceImage: string | undefined;
-    if (refImages.length > 0) referenceImage = refImages[0].src;
-    const referenceImages = referenceImage ? [referenceImage] : undefined;
+    let shapeIdStr: string | null = null;
     try {
+      if (await promptFirstPurchase(session.user.id)) return;
+      if (useAIStore.getState().projectId !== projectId) return;
+      const { rows, title } = shape.props;
+      const prompt = buildVideoPrompt(title, rows);
+      const tableProps = shape.props as { w?: number };
+      const { height: ph } = getVideoPlaceholderDimensions(aspectRatio);
+      const taskId = `storyboard-video-${Date.now()}`;
+      shapeIdStr = createPlaceholderShape(editor, {
+        taskId,
+        aspectRatio,
+        modelId: model.id,
+        modelName: model.name,
+        prompt,
+        imageSize: "1K",
+        position: {
+          x: shape.x + (tableProps.w ?? 600) + 40,
+          y: shape.y + ph / 2,
+          anchorLeft: true,
+        },
+      });
+      let referenceImage: string | undefined;
+      if (refImages.length > 0) referenceImage = refImages[0].src;
+      const referenceImages = referenceImage ? [referenceImage] : undefined;
       const body = {
         projectId,
         prompt,
@@ -177,14 +192,27 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
       requestCanvasSave();
     } catch (err) {
       console.error("[StoryboardVideo] generation failed:", err);
-      removePlaceholderShape(editor, shapeIdStr);
+      if (shapeIdStr) removePlaceholderShape(editor, shapeIdStr);
       toast.error(
         err instanceof Error && err.message ? err.message : t("storyboardBar.generateVideo"),
       );
     } finally {
+      generatingRef.current = false;
       setIsGenerating(false);
     }
-  }, [editor, projectId, isGenerating, shape, refImages, model, aspectRatio, duration, t]);
+  }, [
+    editor,
+    projectId,
+    isGenerating,
+    isSessionPending,
+    session?.user.id,
+    shape,
+    refImages,
+    model,
+    aspectRatio,
+    duration,
+    t,
+  ]);
 
   return (
     <>

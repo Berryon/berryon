@@ -57,11 +57,11 @@ test("recharge dialog keeps Stripe trust proof without implying that packs unloc
   assert.doesNotMatch(dialogSource, /RECHARGE_MODEL_FAMILIES|RechargeModelMarquee/);
 });
 
-test("recharge dialog gives subscription the primary action before quiet credit packs", () => {
+test("recharge dialog puts credit packages before the secondary subscription action", () => {
   const recommendationIndex = dialogSource.indexOf("<SubscriptionRecommendation");
   const packagesIndex = dialogSource.indexOf("CREDIT_PACKAGES.map");
-  assert.ok(recommendationIndex >= 0 && recommendationIndex < packagesIndex);
-  assert.match(dialogSource, /bg-primary px-4/);
+  assert.ok(recommendationIndex >= 0 && recommendationIndex > packagesIndex);
+  assert.match(dialogSource, /border border-border px-4/);
   assert.match(dialogSource, /recharge\.packagesTitle/);
   assert.doesNotMatch(packageCardSource, /BonusStamp|recommendedTag|text-5xl|text-4xl/);
   assert.match(packageCardSource, /border-border\/60 bg-muted\/20/);

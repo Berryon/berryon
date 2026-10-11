@@ -1,0 +1,203 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { runInNewContext } from "node:vm";
+import { transformSync } from "esbuild";
+
+const source = readFileSync(new URL("./use-generation-handlers.ts", import.meta.url), "utf8");
+const hookSource = transformSync(
+  source.slice(source.indexOf("export function useGenerationHandlers")).replace("export ", ""),
+  { loader: "ts" },
+).code;
+
+function setup({
+  mode = "image",
+  prompt = "draw a forest",
+  pending = false,
+  userId = "user",
+  refs = [] as string[],
+  videoInputMode = "reference",
+  gate = async (_userId: string) => true,
+}: {
+  mode?: string;
+  prompt?: string;
+  pending?: boolean;
+  userId?: string;
+  refs?: string[];
+  videoInputMode?: string;
+  gate?: (userId: string) => Promise<boolean>;
+} = {}) {
+  const events: string[] = [];
+  const aiState = {
+    projectId: "project",
+    inpaintTarget: { shapeId: "shape", imageData: "image" },
+    inpaintImage: async () => {
+      events.push("inpaint");
+      return { id: "task" };
+    },
+    exitInpaintMode: () => events.push("exit-inpaint"),
+  };
+  const submit = async () => {
+    events.push("submit");
+    return { id: "task" };
+  };
+  const taskStore = {
+    bindTask: () => events.push("bind"),
+    submitImageTask: submit,
+    submitVideoTask: submit,
+  };
+  const globals = {
+    useEditor: () => ({ selectNone: () => events.push("select-none") }),
+    useSession: () => ({
+      data: userId ? { user: { id: userId } } : null,
+      isPending: pending,
+    }),
+    useTranslation: () => ({ t: (key: string) => key }),
+    useAIStore: Object.assign(() => aiState, { getState: () => aiState }),
+    useGenerationTaskStore: (select: (store: typeof taskStore) => unknown) => select(taskStore),
+    useRef: (current: unknown) => ({ current }),
+    promptFirstPurchase: async (id: string) => {
+      events.push(`gate:${id}`);
+      return gate(id);
+    },
+    resolveCanvasManualReferenceUrls: () => refs,
+    getCanvasImageRequestContext: () => ({ referenceImages: refs }),
+    getVideoInputReferenceLimit: () => 2,
+    getSelectedImageUrls: () => refs,
+    resolveReferenceImageUrls: () => [],
+    getPlaceholderDimensions: () => ({ width: 100, height: 100 }),
+    getVideoPlaceholderDimensions: () => ({ width: 100, height: 100 }),
+    getVideoRequestResolution: () => undefined,
+    getSelectedImageIds: () => [],
+    findNonOverlappingPosition: () => ({ x: 0, y: 0 }),
+    createPlaceholderShape: () => {
+      events.push("placeholder");
+      return "shape";
+    },
+    requestCanvasSave: () => events.push("save"),
+    enhancePrompt: (text: string) => text,
+    toast: {
+      error: () => events.push("error"),
+      info: () => events.push("info"),
+      dismiss() {},
+    },
+    console: { error() {} },
+    window: { __exportInpaintMask: async () => ({}) },
+  };
+  const hook = runInNewContext(
+    `${hookSource}; useGenerationHandlers`,
+    globals,
+  )({
+    selection: { type: "none" },
+    prompt,
+    setPrompt: () => events.push("clear-prompt"),
+    manualRefImages: [],
+    generationParams: {
+      currentModel: { id: "model", maxReferenceImages: 2 },
+      currentVideoModel: { id: "video-model" },
+      mediaMode: mode,
+      numberOfImages: 1,
+      videoInputMode,
+    },
+  });
+  return { hook, events, aiState };
+}
+
+test("first-use image/video prompts preserve drafts and create no tasks or placeholders", async () => {
+  for (const mode of ["image", "video"]) {
+    const { hook, events } = setup({ mode });
+    assert.equal(await hook.handleGenerate(), false);
+    assert.deepEqual(events, ["gate:user"]);
+  }
+});
+
+test("dismissed purchase prompt permits the next explicit image/video request", async () => {
+  for (const mode of ["image", "video"]) {
+    let firstAttempt = true;
+    const { hook, events } = setup({
+      mode,
+      gate: async () => {
+        const intercepted = firstAttempt;
+        firstAttempt = false;
+        return intercepted;
+      },
+    });
+    assert.equal(await hook.handleGenerate(), false);
+    assert.deepEqual(events, ["gate:user"]);
+    assert.equal(await hook.handleGenerate(), true);
+    assert.deepEqual(events, [
+      "gate:user",
+      "gate:user",
+      "clear-prompt",
+      "submit",
+      "placeholder",
+      "bind",
+      "save",
+      "select-none",
+    ]);
+  }
+});
+
+test("canvas double clicks share a submission lock while profile verification is pending", async () => {
+  let release!: (value: boolean) => void;
+  let attempts = 0;
+  const { hook, events } = setup({
+    gate: async () => {
+      if (++attempts > 1) return true;
+      return new Promise<boolean>((resolve) => {
+        release = resolve;
+      });
+    },
+  });
+  const first = hook.handleGenerate();
+  assert.equal(await hook.handleGenerate(), false);
+  assert.deepEqual(events, ["gate:user"]);
+  release(true);
+  assert.equal(await first, false);
+  assert.equal(await hook.handleGenerate(), false);
+});
+
+test("pending identities and invalid inputs do not trigger a purchase dialog", async () => {
+  for (const options of [
+    { pending: true },
+    { userId: "" },
+    { prompt: " " },
+    { refs: ["one", "two", "three"] },
+    { mode: "video", videoInputMode: "start-end" },
+  ]) {
+    const { hook, events } = setup(options);
+    assert.equal(await hook.handleGenerate(), false);
+    assert.ok(!events.some((event) => event.startsWith("gate:")));
+    assert.ok(!events.includes("clear-prompt"));
+  }
+});
+
+test("profile errors and project switches stop submissions without consuming drafts", async () => {
+  const failed = setup({
+    gate: async () => {
+      throw new Error("profile unavailable");
+    },
+  });
+  assert.equal(await failed.hook.handleGenerate(), false);
+  assert.deepEqual(failed.events, ["gate:user", "error"]);
+
+  const switched = setup({
+    gate: async () => {
+      switched.aiState.projectId = "other";
+      return false;
+    },
+  });
+  assert.equal(await switched.hook.handleGenerate(), false);
+  assert.deepEqual(switched.events, ["gate:user"]);
+});
+
+test("inpaint first-use prompt preserves its mask and edit mode without uploading", async () => {
+  const { hook, events } = setup();
+  hook.handleInpaint();
+  hook.handleInpaint();
+  await new Promise(setImmediate);
+  assert.deepEqual(events, ["gate:user"]);
+  hook.handleInpaint();
+  await new Promise(setImmediate);
+  assert.deepEqual(events, ["gate:user", "gate:user"]);
+});

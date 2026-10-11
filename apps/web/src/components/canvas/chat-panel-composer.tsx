@@ -15,7 +15,9 @@ import { useValue } from "tldraw";
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
+import { useSession } from "@/lib/auth-client";
 import { onComposerReferenceRequest } from "@/lib/canvas-events";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import { discardPendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -38,6 +40,7 @@ import {
   getSelectedCanvasReferenceImages,
   MAX_AGENT_REFERENCE_IMAGES,
 } from "./chat-composer-references";
+import { extractGenerationPrompt } from "./chat-generation-prompt";
 import { getChatModePlaceholderKey } from "./chat-mode-content";
 import type { RefImage } from "./reference-image-row";
 import { createUploadingReferenceImage, uploadReferenceImageFile } from "./reference-image-upload";
@@ -67,6 +70,7 @@ export function ChatPanelComposer({
   disabled?: boolean;
   onInitialDraftHandled?: () => void;
 }) {
+  const { data: session, isPending: isSessionPending } = useSession();
   const canvasEditor = useAgentStore((state) => state.editorRef);
   const composerDraft = useAgentStore((state) => state.composerDraft);
   const isWorking = useAgentStore((state) => state.isWorking);
@@ -83,6 +87,7 @@ export function ChatPanelComposer({
   );
   const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
   const directImageModel = useAgentStore((s) => s.directImageModel);
+  const directVideoInputMode = useAgentStore((s) => s.directVideoInputMode);
   const referenceLimit =
     chatComposerMode === "generate-image"
       ? (directImageModel.maxReferenceImages ?? MAX_AGENT_REFERENCE_IMAGES)
@@ -303,6 +308,7 @@ export function ChatPanelComposer({
 
   const handleSend = useCallback(async () => {
     if (submittingRef.current) return;
+    if (isSessionPending || !session?.user.id) return;
     if (composerDisabled || !projectId || !canvasEditor) return;
     commitCanvasReferences();
     let snapshot = composerEditorRef.current?.confirmPending();
@@ -316,10 +322,29 @@ export function ChatPanelComposer({
       return;
     }
 
+    if (!snapshot.skill && chatComposerMode !== "agent") {
+      if (!extractGenerationPrompt(snapshot.content)) return;
+      if (chatComposerMode === "generate-image" && snapshot.references.length > referenceLimit) {
+        toast.error(t("chat.referenceLimit", { count: referenceLimit }));
+        return;
+      }
+      if (
+        chatComposerMode === "generate-video" &&
+        directVideoInputMode === "start-end" &&
+        snapshot.references.length < 2
+      ) {
+        toast.info(t("actionBar.startEndFramesRequired"));
+        return;
+      }
+    }
+
     submittingRef.current = true;
     setIsSubmitting(true);
     let sent = false;
+    let cleared = false;
     try {
+      if (await promptFirstPurchase(session.user.id)) return;
+      if (useAIStore.getState().projectId !== projectId) return;
       snapshot = await resolveSketchComposerReferences(canvasEditor, projectId, snapshot);
       if (useAIStore.getState().projectId !== projectId) return;
       try {
@@ -329,6 +354,7 @@ export function ChatPanelComposer({
         /* The in-memory snapshot remains available for retry. */
       }
       composerEditorRef.current?.clear();
+      cleared = true;
       setDocument(EMPTY_DOCUMENT);
       setComposerDraft("");
       canvasEditor.focus();
@@ -362,7 +388,7 @@ export function ChatPanelComposer({
       queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
       queryClient.invalidateQueries({ queryKey: agentEventKeys.detail(projectId) });
     } catch (error) {
-      if (!sent && useAIStore.getState().projectId === projectId)
+      if (!sent && cleared && useAIStore.getState().projectId === projectId)
         composerEditorRef.current?.restore(snapshot);
       toast.error(error instanceof Error ? error.message : t("common:errors.operationFailed"));
     } finally {
@@ -375,11 +401,15 @@ export function ChatPanelComposer({
     chatComposerMode,
     composerDisabled,
     commitCanvasReferences,
+    directVideoInputMode,
     draftStorageKey,
     handleDirectGenerationSend,
+    isSessionPending,
     projectId,
     queryClient,
     requestChatScrollToBottom,
+    referenceLimit,
+    session?.user.id,
     setComposerDraft,
     t,
   ]);
@@ -435,7 +465,7 @@ export function ChatPanelComposer({
 
   useHomeGenerationDraft({
     projectId,
-    disabled,
+    disabled: disabled || isSessionPending || !session?.user.id,
     composer: composerEditorRef,
     onSend: handleSend,
     onInitialDraftHandled,

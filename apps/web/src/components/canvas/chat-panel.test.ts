@@ -531,6 +531,12 @@ test("composer releases submission locks and restores only unaccepted requests o
       };
       const handleSend = runInNewContext(`async () => {${body}\n}`, {
         submittingRef,
+        isSessionPending: false,
+        session: { user: { id: "user" } },
+        promptFirstPurchase: async () => false,
+        extractGenerationPrompt: () => "prompt",
+        referenceLimit: 4,
+        directVideoInputMode: "reference",
         commitCanvasReferences() {},
         captureCanvasSelectionRef: { current: false },
         composerDisabled: false,

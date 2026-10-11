@@ -10,7 +10,8 @@ import {
 } from "@/components/ui/select";
 import { isTaskCancellable, useTaskCancellable } from "@/hooks/use-task-cancellable";
 import { ApiError } from "@/lib/api";
-import { authClient, useSession } from "@/lib/auth-client";
+import { authClient, getCurrentUserId, useSession } from "@/lib/auth-client";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import {
   applyLayerizeDraft,
   clearLayerizeDraft,
@@ -291,9 +292,9 @@ export function LayerizeInteractiveTool({
   );
 
   const submit = useCallback(
-    async (file: File, authenticated = isSignedIn) => {
+    async (file: File, userId = session?.user.id) => {
       if (!mountedRef.current || submittingRef.current || active) return;
-      if (!authenticated) {
+      if (!userId) {
         requestAuth(file);
         return;
       }
@@ -306,6 +307,17 @@ export function LayerizeInteractiveTool({
       setTask(null);
       trackMarketingToolEvent("marketing_tool_generate_submit", { source: "layerize_tool" });
       try {
+        const freshOffer = model === "seedream-5-pro" ? await getMarketingLayerizeOffer() : null;
+        if (getCurrentUserId() !== userId) {
+          throw new ApiError("Unauthorized", "UNAUTHORIZED", undefined, 401);
+        }
+        const isComplimentary = freshOffer?.complimentaryAvailable === true;
+        if (!isComplimentary && (await promptFirstPurchase(userId))) {
+          submittingRef.current = false;
+          if (mountedRef.current && operation === operationRef.current) setStatus("idle");
+          return;
+        }
+        if (!mountedRef.current || operation !== operationRef.current) return;
         const imageUrl = await uploadMarketingToolImage(file);
         if (!mountedRef.current || operation !== operationRef.current) return;
         const data = await runMarketingLayerize(imageUrl, { model, textMode });
@@ -337,7 +349,7 @@ export function LayerizeInteractiveTool({
     [
       active,
       applyTask,
-      isSignedIn,
+      session?.user.id,
       model,
       refreshOffer,
       requestAuth,
@@ -391,7 +403,7 @@ export function LayerizeInteractiveTool({
     if (refreshed.data?.session && pendingRef.current === intent && mountedRef.current) {
       void refetch();
       trackMarketingToolEvent("marketing_tool_authenticated", { source: "layerize_auth_modal" });
-      await submit(intent.file, true);
+      await submit(intent.file, refreshed.data.user.id);
     }
   };
 

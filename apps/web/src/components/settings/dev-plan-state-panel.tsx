@@ -1,6 +1,5 @@
 import { CheckCircle, Flask, Lightning, WarningCircle } from "@phosphor-icons/react";
 import {
-  DAILY_GRANT_CREDITS,
   type DevPlanBalancePreset,
   type DevPlanScenario,
   getPlanEntitlements,
@@ -132,9 +131,8 @@ export function DevPlanStatePanel({
   });
 
   const isPaidTier = tier !== "free";
-  const previewDailyBalance = getPresetBalance(DAILY_GRANT_CREDITS, balancePreset);
   const previewSubscriptionBalance = getPreviewSubscriptionBalance(tier, scenario, balancePreset);
-  const previewTotal = previewDailyBalance + previewSubscriptionBalance;
+  const previewTotal = previewSubscriptionBalance;
   const currentSummary = useMemo(() => {
     if (!userData) return t("settings:billing.devPlanPanel.noUser");
     return t("settings:billing.devPlanPanel.currentSummary", {
@@ -270,15 +268,7 @@ export function DevPlanStatePanel({
               </p>
               <p className="mt-1 text-xs font-medium text-foreground">{currentSummary}</p>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded-md bg-muted/50 p-2">
-                <p className="text-muted-foreground">
-                  {t("settings:billing.devPlanPanel.previewDaily")}
-                </p>
-                <p className="mt-1 font-semibold tabular-nums">
-                  {formatCount(previewDailyBalance, language)}
-                </p>
-              </div>
+            <div className="grid gap-2 text-xs">
               <div className="rounded-md bg-muted/50 p-2">
                 <p className="text-muted-foreground">
                   {t("settings:billing.devPlanPanel.previewSubscription")}

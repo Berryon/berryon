@@ -6,8 +6,10 @@ import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
+import { useSession } from "@/lib/auth-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import {
   createPlaceholderShape,
   findNonOverlappingPosition,
@@ -34,6 +36,7 @@ interface VideoEditBarProps {
 }
 
 export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBarProps) {
+  const { data: session } = useSession();
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const projectId = useAIStore((state) => state.projectId);
@@ -132,7 +135,7 @@ export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBa
 
   const handleSubmit = useCallback(async () => {
     const currentPrompt = prompt.trim();
-    if (!currentPrompt || !projectId || isSubmitting) return;
+    if (!session || !currentPrompt || !projectId || isSubmitting) return;
 
     const inputDuration = selection.video.duration;
     if (!inputDuration || inputDuration < 3 || inputDuration > 60) {
@@ -141,10 +144,11 @@ export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBa
     }
 
     setIsSubmitting(true);
-    setPrompt("");
-
     try {
       const referenceImageUrls = resolveReferenceImageUrls(refImages);
+      if (await promptFirstPurchase(session.user.id)) return;
+      if (useAIStore.getState().projectId !== projectId) return;
+      setPrompt("");
       const aspectRatio = `${selection.video.width}:${selection.video.height}`;
       const placeholderDims = getVideoPlaceholderDimensions(aspectRatio);
       const task = await submitVideoEditTask({
@@ -206,6 +210,7 @@ export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBa
     prompt,
     refImages,
     resolution,
+    session,
     selection,
     model.name,
     submitVideoEditTask,

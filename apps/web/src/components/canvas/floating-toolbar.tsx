@@ -7,7 +7,7 @@ import {
   SelectionIcon,
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -18,7 +18,9 @@ import {
   useEditor,
 } from "tldraw";
 import { useSaveFromCanvas } from "@/hooks/use-assets";
+import { useSession } from "@/lib/auth-client";
 import { placeNextToShape } from "@/lib/canvas-placement";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import type { ImageMeta } from "@/lib/image-assets";
 import { getSelectionTools } from "@/lib/selection-tools";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -57,6 +59,8 @@ export function FloatingToolbar({
   onStartVideoEdit,
 }: FloatingToolbarProps) {
   const editor = useEditor();
+  const { data: session, isPending: isSessionPending } = useSession();
+  const decomposeSubmittingRef = useRef(false);
   const { t } = useTranslation("canvas");
   const { editMode } = useAIStore();
   const infoShapeId = useAIStore((s) => s.infoShapeId);
@@ -217,6 +221,7 @@ export function FloatingToolbar({
   };
 
   const handleDecompose = async () => {
+    if (isSessionPending || !session?.user.id || decomposeSubmittingRef.current) return;
     const shape = getSelectedShape();
     if (!shape || shape.type !== "image") return;
     const assetUrl = getSelectedAssetUrl();
@@ -232,16 +237,25 @@ export function FloatingToolbar({
       return;
     }
 
-    await runDecompose(
-      { editor, t },
-      {
-        projectId,
-        assetUrl,
-        shapeId: shape.id,
-        shapeW: shape.props.w,
-        shapeH: shape.props.h,
-      },
-    );
+    decomposeSubmittingRef.current = true;
+    try {
+      if (await promptFirstPurchase(session.user.id)) return;
+      if (useAIStore.getState().projectId !== projectId) return;
+      await runDecompose(
+        { editor, t },
+        {
+          projectId,
+          assetUrl,
+          shapeId: shape.id,
+          shapeW: shape.props.w,
+          shapeH: shape.props.h,
+        },
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("floatingToolbar.decomposeFailed"));
+    } finally {
+      decomposeSubmittingRef.current = false;
+    }
   };
 
   const handleCrop = () => {

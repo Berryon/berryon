@@ -10,6 +10,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 import { GenerationVerificationTimeoutError } from "@/components/auth/turnstile-widget";
 import { ApiError } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import {
   continueMarketingToolTask,
   estimateMarketingToolImageCredits,
@@ -20,6 +21,7 @@ import {
 import { pollTask } from "@/lib/poll-task";
 import type { MarketingPrompt, MarketingToolPage } from "../../data";
 import { isFixedStyleMarketingTool } from "../../data/internal-tool-prompts";
+import { accountCopy } from "../../data/locales/account";
 import { componentCopy } from "../../data/locales/components";
 import { thumbnailCopy } from "../../data/locales/thumbnail";
 import { DEFAULT_LOCALE, getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
@@ -248,14 +250,15 @@ export function MarketingToolRunner({
     removeStorage(pendingGenerateKey);
     const promptEdited =
       isLogoGenerator || (!isInternalPromptTool && trimmedPrompt !== selectedPrompt?.prompt.trim());
-    trackMarketingToolEvent("marketing_tool_generate_submit", {
-      promptEdited,
-      source: "tool_runner",
-    });
-    setStatus("submitting");
-    setError(null);
-    setTask(null);
     try {
+      if (await promptFirstPurchase(sessionData!.user.id)) return;
+      trackMarketingToolEvent("marketing_tool_generate_submit", {
+        promptEdited,
+        source: "tool_runner",
+      });
+      setStatus("submitting");
+      setError(null);
+      setTask(null);
       const referenceImageUrl = referenceImage?.file
         ? await uploadMarketingToolImage(referenceImage.file)
         : null;
@@ -323,6 +326,7 @@ export function MarketingToolRunner({
     selectedPrompt,
     selectedPromptSlug,
     sessionPending,
+    sessionData?.user.id,
     trackMarketingToolEvent,
     trackResultReady,
   ]);
@@ -620,9 +624,9 @@ export function MarketingToolRunner({
               </p>
               <a
                 className="mt-2 inline-block text-xs underline underline-offset-4"
-                href={`${getLocalizedPath("/pricing", locale)}?tab=subscription`}
+                href={`${getLocalizedPath("/pricing", locale)}?tab=credits`}
               >
-                {thumbnailCopy[locale].plans}
+                {accountCopy[locale].buyCredits}
               </a>
             </div>
           ) : undefined

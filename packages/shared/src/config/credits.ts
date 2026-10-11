@@ -3,13 +3,11 @@
  * Single source of truth for credit-related constants and types
  */
 
-/** Credits awarded to new users on signup.
- * 200 credits gives new users enough room to try core generation flows
- * before their first purchase. */
-export const SIGNUP_BONUS_CREDITS = 200;
+/** Credits awarded to new users on signup. */
+export const SIGNUP_BONUS_CREDITS = 20;
 
-/** Credits granted to each user at the start of their local day. */
-export const DAILY_GRANT_CREDITS = 60;
+/** Daily grants are disabled; historical balances still expire and refund normally. */
+export const DAILY_GRANT_CREDITS = 0;
 
 /** All possible credit record types */
 export const CREDIT_RECORD_TYPES = [

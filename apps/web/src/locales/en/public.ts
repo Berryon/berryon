@@ -32,7 +32,7 @@ export const publicMessages = {
     modeLabel: "Purchase mode",
     title: "Choose how to buy",
     description:
-      "Use subscriptions for steady monthly work, or buy credit packs for one-time balance top-ups. Both can be used together.",
+      "Start creating with a one-time purchase of permanent credits, without a subscription. For regular monthly work, you can also choose a subscription. Both can be used together.",
     tabs: {
       subscription: "Subscription plans",
       credits: "Buy credits",

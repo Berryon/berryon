@@ -177,11 +177,6 @@ export function AppHeader({ onOpenFeedback }: AppHeaderProps) {
               </TooltipTrigger>
               <TooltipContent>
                 <div>
-                  {t("app:header.dailyRemaining", {
-                    n: formatCount(userData?.dailyBalance ?? 0, language),
-                  })}
-                </div>
-                <div>
                   {t("app:header.subscriptionRemaining", {
                     n: formatCount(userData?.subscriptionBalance ?? 0, language),
                   })}
@@ -245,10 +240,6 @@ export function AppHeader({ onOpenFeedback }: AppHeaderProps) {
                   </span>
                 </div>
                 <div className="pl-6 text-xs text-muted-foreground">
-                  {t("app:header.dailyRemaining", {
-                    n: formatCount(userData?.dailyBalance ?? 0, language),
-                  })}
-                  {" · "}
                   {t("app:header.subscriptionRemaining", {
                     n: formatCount(userData?.subscriptionBalance ?? 0, language),
                   })}

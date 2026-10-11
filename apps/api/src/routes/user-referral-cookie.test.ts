@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   ensureDailyGranted: vi.fn(),
   ensureSubscriptionAllowance: vi.fn(),
   findUser: vi.fn(),
+  findOrder: vi.fn(),
   transaction: vi.fn(),
 }));
 
@@ -29,7 +30,7 @@ vi.mock("../db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../db")>()),
   db: {
     transaction: mocks.transaction,
-    query: { user: { findFirst: mocks.findUser } },
+    query: { user: { findFirst: mocks.findUser }, orders: { findFirst: mocks.findOrder } },
   },
 }));
 vi.mock("../lib/referral-service", () => ({

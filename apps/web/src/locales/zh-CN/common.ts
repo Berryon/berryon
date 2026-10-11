@@ -84,6 +84,8 @@ export const common = {
   },
   recharge: {
     title: "补充永久算力",
+    titleFirstPurchase: "购买算力，开始首次创作",
+    subtitleFirstPurchase: "注册赠送 20 算力。一次性购买永久算力，无需订阅。",
     titleInsufficient: "算力不足",
     eyebrow: "算力补充 · 美元",
     subtitle: "按需追加、永久有效。算力包只增加余额，不改变当前会员权益。",
@@ -107,12 +109,12 @@ export const common = {
     creditScopeText: "购买后的算力可用于你当前套餐已解锁的图像和视频模型，不会额外解锁模型。",
     securePaymentLabel: "安全结算",
     securePaymentText: "Stripe 通过加密结算页面处理你的支付信息。",
-    subscriptionTitle: "持续创作，优先选择订阅",
+    subscriptionTitle: "持续创作，也可选择订阅",
     subscriptionPrompt:
-      "订阅同时提供每月算力、更高存储、会员模型权限和更多并行任务；算力包适合额度不足时补充。",
+      "经常创作时，可以选择订阅获得每月算力、更高存储、会员模型权限和更多并行任务。这些会员权益与一次性算力购买独立。",
     subscriptionCta: "去订阅",
     packagesTitle: "一次性算力包",
-    packagesDescription: "已有订阅但月度算力临时不够、又不需要提升其他权益时再购买。",
+    packagesDescription: "按需一次性购买永久算力，即可开始创作，无需订阅。",
     packageHelpers: {
       starterTagline: "少量补充",
       standardTagline: "日常补充",
@@ -238,8 +240,8 @@ export const common = {
       price: "Free",
       planPill: "基础",
       creditsValue: "无月度算力",
-      outputValue: "使用赠送算力",
-      cta: "继续免费使用",
+      outputValue: "注册赠送 20 算力",
+      cta: "使用现有算力继续",
     },
     planLabels: {
       free: "Free",

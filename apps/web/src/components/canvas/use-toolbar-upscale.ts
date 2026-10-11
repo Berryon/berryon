@@ -2,8 +2,10 @@ import { quoteUpscaleCredits } from "@repo/shared";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import type { Editor, TLImageShape, TLVideoShape } from "tldraw";
+import { useSession } from "@/lib/auth-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import type { ImageMeta } from "@/lib/image-assets";
 import { createPlaceholderShape } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -40,6 +42,7 @@ export function useToolbarUpscale({
   getSelectedImageMeta,
   selectedImageId,
 }: UseToolbarUpscaleParams): UseToolbarUpscaleResult {
+  const { data: session } = useSession();
   const projectId = useAIStore((s) => s.projectId);
   const submitUpscaleTask = useGenerationTaskStore((s) => s.submitUpscaleTask);
   const bindTask = useGenerationTaskStore((s) => s.bindTask);
@@ -97,7 +100,7 @@ export function useToolbarUpscale({
 
   const handleUpscale = async (factor: "x2" | "x4") => {
     const imageData = getSelectedAssetUrl();
-    if (!imageData || !selectedImageId || !projectId) return;
+    if (!session || !imageData || !selectedImageId || !projectId) return;
 
     const meta = getSelectedImageMeta();
     if (meta?.source === "generating") {
@@ -113,6 +116,8 @@ export function useToolbarUpscale({
     if (!shape || shape.type !== "image") return;
 
     try {
+      if (await promptFirstPurchase(session.user.id)) return;
+      if (useAIStore.getState().projectId !== projectId) return;
       const task = await submitUpscaleTask({
         projectId,
         imageData,

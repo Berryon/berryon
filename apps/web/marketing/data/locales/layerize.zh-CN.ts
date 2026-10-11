@@ -71,7 +71,7 @@ export const zhImageLayerSeparatorCopy = {
     { href: "/seedream-5-pro-layerize", label: "看四组已发布测试" },
     { href: "/seedance-2-0", label: "用 Seedance 2.0 做运动测试" },
     { href: "/prompts", label: "商品静物提示词" },
-    { href: "/pricing?tab=subscription", label: "点数与价格" },
+    { href: "/pricing?tab=credits", label: "点数与价格" },
   ],
   modelEyebrow: "按用途选择分层模型",
   modelTitle: "Seedream 拆场景，Bria 拆广告。",

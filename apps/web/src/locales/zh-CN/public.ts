@@ -30,7 +30,8 @@ export const publicMessages = {
     eyebrow: "方案与算力",
     modeLabel: "购买方式",
     title: "选择购买方式",
-    description: "订阅适合稳定创作，算力包适合一次性补充余额。两种方式可以同时使用。",
+    description:
+      "一次性购买永久算力即可开始创作，无需订阅。长期稳定创作时，也可选择订阅。两种方式可以同时使用。",
     tabs: {
       subscription: "订阅计划",
       credits: "购买算力",

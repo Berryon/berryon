@@ -86,7 +86,7 @@ export const koImageLayerSeparatorCopy = {
     { href: "/seedream-5-pro-layerize", label: "공개된 네 건의 테스트" },
     { href: "/seedance-2-0", label: "Seedance 2.0 모션 테스트" },
     { href: "/prompts", label: "제품 스틸 프롬프트" },
-    { href: "/pricing?tab=subscription", label: "크레딧과 가격" },
+    { href: "/pricing?tab=credits", label: "크레딧과 가격" },
   ],
   modelEyebrow: "용도에 맞는 분리 모델",
   modelTitle: "장면에는 Seedream, 광고에는 Bria.",

@@ -42,6 +42,13 @@ const MOCK_SESSION = {
   token: "mock-token",
 };
 
+/** Read the current identity without starting another session request. */
+export function getCurrentUserId(): string | undefined {
+  const userId = authClient.$store.atoms.session?.get().data?.user.id;
+  if (userId) return userId;
+  return env.VITE_DEV_MOCK_SESSION ? MOCK_USER.id : undefined;
+}
+
 /**
  * Hook to access session data
  * In development with VITE_DEV_MOCK_SESSION=true, returns mock session

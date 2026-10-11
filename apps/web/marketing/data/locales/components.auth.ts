@@ -2,7 +2,7 @@ export const marketingAuthCopy = {
   en: {
     closeLogin: "Close login",
     title: "Sign in to generate",
-    body: "Keep this tool page open and continue the generation after authentication.",
+    body: "New accounts receive 20 starter credits. Sign in, buy credits as needed, and continue here.",
     continueWithGoogle: "Continue with Google",
     separator: "or",
     email: "Email",
@@ -21,7 +21,7 @@ export const marketingAuthCopy = {
   "zh-CN": {
     closeLogin: "关闭登录",
     title: "登录后生成",
-    body: "保持当前工具页打开，登录完成后会回到这里继续生成。",
+    body: "注册赠送 20 算力。登录后按需购买算力，在当前工具页继续创作。",
     continueWithGoogle: "使用 Google 继续",
     separator: "或",
     email: "邮箱",

@@ -1,10 +1,13 @@
 import { getImageModelConfig } from "@repo/shared";
 import { useCallback, useState } from "react";
 import type { Editor, TLImageShape } from "tldraw";
+import { useSession } from "@/lib/auth-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import { createPlaceholderShape } from "@/lib/image-assets";
 import { useAgentStore } from "@/stores/use-agent-store";
+import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import type { AnnotationPromptNode, ImageAnnotation } from "./annotation-edit-types";
 import {
@@ -34,15 +37,18 @@ function getSourceDimensions(editor: Editor, shape: TLImageShape) {
 }
 
 export function useSubmitAnnotationEdit(editor: Editor) {
+  const { data: session } = useSession();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitImageTask = useGenerationTaskStore((state) => state.submitImageTask);
   const bindTask = useGenerationTaskStore((state) => state.bindTask);
 
   const submitAnnotationEdit = useCallback(
     async (input: SubmitAnnotationEditInput) => {
-      if (isSubmitting) return false;
+      if (!session || isSubmitting) return false;
       setIsSubmitting(true);
       try {
+        if (await promptFirstPurchase(session.user.id)) return false;
+        if (useAIStore.getState().projectId !== input.projectId) return false;
         const guideFile = await renderAnnotationGuideFile({
           imageSrc: input.originalImageUrl,
           annotations: input.annotations,
@@ -92,7 +98,7 @@ export function useSubmitAnnotationEdit(editor: Editor) {
         setIsSubmitting(false);
       }
     },
-    [bindTask, editor, isSubmitting, submitImageTask],
+    [bindTask, editor, isSubmitting, session, submitImageTask],
   );
 
   return { submitAnnotationEdit, isSubmitting };

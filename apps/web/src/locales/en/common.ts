@@ -86,6 +86,9 @@ export const common = {
   },
   recharge: {
     title: "Add permanent credits",
+    titleFirstPurchase: "Buy credits for your first creation",
+    subtitleFirstPurchase:
+      "Your account starts with 20 starter credits. Add permanent credits with a one-time purchase; no subscription required.",
     titleInsufficient: "Insufficient Credits",
     eyebrow: "Credit top-up · USD",
     subtitle: "Add credits as needed. Credit packs increase balance only, not plan benefits.",
@@ -111,13 +114,13 @@ export const common = {
       "Purchased credits work with image and video models unlocked by your current plan. They do not unlock additional models.",
     securePaymentLabel: "Secure checkout",
     securePaymentText: "Stripe processes your payment details over an encrypted checkout session.",
-    subscriptionTitle: "For regular creation, start with a subscription",
+    subscriptionTitle: "For regular creation, you can also subscribe",
     subscriptionPrompt:
-      "Subscriptions include monthly credits, more storage, member model access, and higher concurrency. Credit packs are for extra balance when needed.",
+      "If you create regularly, a subscription adds monthly credits, more storage, member model access, and higher concurrency. These plan benefits are separate from one-time credit purchases.",
     subscriptionCta: "Subscribe",
     packagesTitle: "One-time credit packs",
     packagesDescription:
-      "Best used when your subscription credits run low and you do not need higher plan benefits.",
+      "Buy permanent credits as needed with a one-time purchase to start creating. No subscription required.",
     packageHelpers: {
       starterTagline: "Small top-up",
       standardTagline: "Everyday top-up",
@@ -250,8 +253,8 @@ export const common = {
       price: "Free",
       planPill: "Basic",
       creditsValue: "No monthly credits",
-      outputValue: "Use granted credits",
-      cta: "Continue free",
+      outputValue: "20 starter credits on signup",
+      cta: "Continue with your credits",
     },
     planLabels: {
       free: "Free",

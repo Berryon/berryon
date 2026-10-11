@@ -1,4 +1,4 @@
-import { DAILY_GRANT_CREDITS, SIGNUP_BONUS_CREDITS } from "@repo/shared";
+import { SIGNUP_BONUS_CREDITS } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
@@ -107,7 +107,8 @@ describe("ensureSignupBonusEvaluated", () => {
       .where(eq(rewardEvents.userId, testUser.id));
     expect(event).toMatchObject({ status: "granted", reason: null });
     await db.transaction((tx) => ensureDailyGranted(tx, testUser.id));
-    expect(await getUserCredits(testUser.id)).toBe(SIGNUP_BONUS_CREDITS + DAILY_GRANT_CREDITS);
+    expect(await getUserCredits(testUser.id)).toBe(20);
+    expect(await getSignupBonusRecords(testUser.id)).toHaveLength(1);
   });
 
   it("does not backfill historical accounts or previously blocked signup rewards", async () => {

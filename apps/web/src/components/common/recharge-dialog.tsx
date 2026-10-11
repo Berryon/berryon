@@ -36,9 +36,20 @@ const FAQ_KEYS = [
   "editCost",
 ] as const;
 
+function getRechargeCopy(reason?: string) {
+  if (reason === "first_creation") {
+    return { title: "recharge.titleFirstPurchase", subtitle: "recharge.subtitleFirstPurchase" };
+  }
+  if (reason === "insufficient_credits") {
+    return { title: "recharge.titleInsufficient", subtitle: "recharge.subtitleInsufficient" };
+  }
+  return { title: "recharge.title", subtitle: "recharge.subtitle" };
+}
+
 export function RechargeDialog() {
   const { isOpen, reason, close } = useRechargeStore();
   const { t } = useTranslation("common");
+  const copy = getRechargeCopy(reason);
   const handleOpenSubscription = () => {
     close();
     openSubscriptionDialog();
@@ -52,8 +63,8 @@ export function RechargeDialog() {
           "max-h-[92vh] overflow-y-auto border-border/60 bg-card p-0 sm:max-w-4xl",
           "[background:radial-gradient(120%_60%_at_50%_-10%,hsl(var(--primary)/0.04),transparent_70%),hsl(var(--card))]",
         )}
-        srTitle={t("recharge.title")}
-        srDescription={t("recharge.subtitle")}
+        srTitle={t(copy.title)}
+        srDescription={t(copy.subtitle)}
       >
         <RechargePricingContent
           reason={reason}
@@ -85,10 +96,10 @@ export function RechargePricingContent({
   const navigate = useNavigate();
   const [checkoutPackageId, setCheckoutPackageId] = useState<string | null>(null);
   const isAuthenticated = Boolean(session);
-  const isInsufficient = reason === "insufficient_credits";
+  const copy = getRechargeCopy(reason);
 
   const { data: userData } = useQuery({
-    queryKey: ["user", "me"],
+    queryKey: ["user", "me", session?.user.id],
     queryFn: async () => {
       const response = await api.api.user.me.$get();
       const json = await response.json();
@@ -144,12 +155,10 @@ export function RechargePricingContent({
               {t("common:recharge.eyebrow")}
             </p>
             <h2 className="mt-2 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-              {isInsufficient ? t("common:recharge.titleInsufficient") : t("common:recharge.title")}
+              {t(`common:${copy.title}`)}
             </h2>
             <p className="mt-3 max-w-lg text-sm leading-6 text-muted-foreground">
-              {isInsufficient
-                ? t("common:recharge.subtitleInsufficient")
-                : t("common:recharge.subtitle")}
+              {t(`common:${copy.subtitle}`)}
             </p>
           </div>
           {userData?.credits != null && (
@@ -167,8 +176,6 @@ export function RechargePricingContent({
           )}
         </div>
       </header>
-
-      <SubscriptionRecommendation onClick={onOpenSubscription} />
 
       <section className="px-7 pt-6 sm:px-8">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
@@ -193,6 +200,10 @@ export function RechargePricingContent({
           ))}
         </div>
       </section>
+
+      <div className="mt-5">
+        <SubscriptionRecommendation onClick={onOpenSubscription} />
+      </div>
 
       <RechargeTrustStrip />
 
@@ -242,7 +253,7 @@ function SubscriptionRecommendation({ onClick }: { onClick: () => void }) {
       <button
         type="button"
         onClick={onClick}
-        className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-border px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         {t("recharge.subscriptionCta")}
       </button>

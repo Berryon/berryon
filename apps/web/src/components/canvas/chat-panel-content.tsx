@@ -9,9 +9,12 @@ import type { AgentComposerSegment, AgentEvent } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { agentMessageKeys } from "@/hooks/use-agent-messages";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
+import { useSession } from "@/lib/auth-client";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { AgentEventCards } from "./agent-event-cards";
 import { AgentIcon } from "./agent-icon";
@@ -49,6 +52,8 @@ export function ChatPanelContent({
   onLoadNewer,
   olderMergeCount,
 }: ChatPanelContentProps) {
+  const { data: session, isPending: isSessionPending } = useSession();
+  const retrySubmittingRef = useRef(false);
   const chatHistory = useAgentStore((s) => s.chatHistory);
   const agentEvents = useAgentStore((s) => {
     if (!s.activeRunId) return EMPTY_AGENT_EVENTS;
@@ -124,19 +129,38 @@ export function ChatPanelContent({
   const handleRetry = useCallback(
     async (content: AgentComposerSegment[], skill?: { title: string; version: string }) => {
       if (!editorRef || !projectId || isWorking || content.length === 0) return;
-      requestChatScrollToBottom();
-      const sent = await sendAgentMessage({
-        editor: editorRef,
-        projectId,
-        content,
-        skillTitle: skill?.title,
-        skillVersion: skill?.version,
-      });
-      if (!sent) return;
-      queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) });
-      queryClient.invalidateQueries({ queryKey: agentEventKeys.detail(projectId) });
+      if (isSessionPending || !session?.user.id || retrySubmittingRef.current) return;
+      retrySubmittingRef.current = true;
+      try {
+        if (await promptFirstPurchase(session.user.id)) return;
+        if (useAgentStore.getState().activeProjectId !== projectId) return;
+        requestChatScrollToBottom();
+        const sent = await sendAgentMessage({
+          editor: editorRef,
+          projectId,
+          content,
+          skillTitle: skill?.title,
+          skillVersion: skill?.version,
+        });
+        if (!sent) return;
+        queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) });
+        queryClient.invalidateQueries({ queryKey: agentEventKeys.detail(projectId) });
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : t("common:errors.operationFailed"));
+      } finally {
+        retrySubmittingRef.current = false;
+      }
     },
-    [editorRef, isWorking, projectId, queryClient, requestChatScrollToBottom],
+    [
+      editorRef,
+      isWorking,
+      isSessionPending,
+      projectId,
+      queryClient,
+      requestChatScrollToBottom,
+      session?.user.id,
+      t,
+    ],
   );
 
   // Follow content growth only after an explicit scroll request or when the user

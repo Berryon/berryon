@@ -28,30 +28,29 @@ test("billing tab exposes Stripe portal for subscription billing accounts", () =
   assert.match(billingTabSource, /\{canOpenBillingPortal \? \(/);
 });
 
-test("billing tab makes subscription primary and credit top-up secondary", () => {
-  assert.match(billingTabSource, /useSubscriptionStore/);
-  assert.match(billingTabSource, /onClick=\{\(\) => openSubscription\(\)\}/);
-  assert.match(billingTabSource, /variant="link"/);
-  assert.match(billingTabSource, /onClick=\{\(\) => openRecharge\(\)\}/);
-  assert.match(billingTabSource, /text-blue-400/);
-  assert.match(billingTabSource, /underline-offset-4/);
-  assert.match(billingTabSource, /settings:billing\.buyCredits/);
-  assert.match(billingTabSource, /settings:billing\.upgradeToPro/);
-  assert.doesNotMatch(billingTabSource, /<Plus/);
-  assert.match(zhSettingsSource, /upgradeToPro: "去订阅"/);
-  assert.match(enSettingsSource, /upgradeToPro: "Subscribe"/);
+test("billing tab offers credit purchases first for confirmed free accounts", () => {
+  assert.match(billingTabSource, /const isFreePlan = userData\?\.plan\?\.effectiveTier === "free"/);
+  assert.match(billingTabSource, /disabled=\{!userData\}/);
+  assert.match(billingTabSource, /isFreePlan \? openRecharge\(\) : openSubscription\(\)/);
+  assert.match(
+    billingTabSource,
+    /isFreePlan \? "settings:billing.buyCredits" : "settings:billing.viewPlans"/,
+  );
+  assert.match(billingTabSource, /isFreePlan \? openSubscription\(\) : openRecharge\(\)/);
+  assert.match(zhSettingsSource, /viewPlans: "查看订阅方案"/);
+  assert.match(enSettingsSource, /viewPlans: "View subscription plans"/);
+});
 
-  const subscriptionActionIndex = billingTabSource.indexOf("onClick={() => openSubscription()}");
-  const rechargeActionIndex = billingTabSource.indexOf("onClick={() => openRecharge()}");
-  assert.ok(subscriptionActionIndex >= 0 && subscriptionActionIndex < rechargeActionIndex);
-
+test("billing tab trusts the complete API balance and no longer advertises daily grants", () => {
+  assert.match(billingTabSource, /const totalAvailable = userData\?\.credits/);
+  assert.doesNotMatch(
+    billingTabSource,
+    /dailyBalance|dailyGrantAmount|resetCountdown|billing\.daily/,
+  );
   assert.match(billingTabSource, /settings:billing\.subscriptionTitle/);
-  assert.match(billingTabSource, /subscriptionBalance/);
-  assert.match(billingTabSource, /subscriptionNextRefreshAt/);
   assert.match(billingTabSource, /settings:billing\.nextRefreshOn/);
-  assert.match(billingTabSource, /subscriptionStatusLabel/);
-  assert.match(billingTabSource, /settings:billing\.subscriptionStatuses/);
-  assert.doesNotMatch(billingTabSource, /settings:billing\.proUpsellTitle/);
+  assert.doesNotMatch(enSettingsSource, /dailyTitle:|resetsIn:|previewDaily:/);
+  assert.doesNotMatch(zhSettingsSource, /dailyTitle:|resetsIn:|previewDaily:/);
 });
 
 test("billing tab identifies Free as a plan instead of pay as you go", () => {

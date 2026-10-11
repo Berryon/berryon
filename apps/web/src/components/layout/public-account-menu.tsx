@@ -231,7 +231,6 @@ export function PublicAccountMenu({
         <dl className="space-y-3 text-sm">
           {(
             [
-              [copy.daily, user?.dailyBalance],
               [copy.subscription, user?.subscriptionBalance],
               [copy.permanent, user?.permanentBalance],
             ] as const
@@ -243,7 +242,6 @@ export function PublicAccountMenu({
           ))}
         </dl>
         <div className="my-4 space-y-2 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
-          <p>{copy.dailyNote}</p>
           {user?.plan.nextRefreshAt ? (
             <p>
               {copy.refresh}{" "}
@@ -256,8 +254,11 @@ export function PublicAccountMenu({
           <p>{copy.permanentNote}</p>
         </div>
         <Button asChild className="w-full rounded-full">
-          <Link onClick={closePanel} to={`${pricingPath}?tab=subscription`}>
-            {tier === "free" ? copy.subscribe : copy.plans}
+          <Link
+            onClick={closePanel}
+            to={`${pricingPath}?tab=${tier === "free" ? "credits" : "subscription"}`}
+          >
+            {tier === "free" ? copy.buyCredits : copy.plans}
           </Link>
         </Button>
       </AccountPanel>
@@ -303,8 +304,11 @@ export function PublicAccountMenu({
           ) : null}
           {tier && tier !== "pro" ? (
             <Button asChild className="my-2 rounded-full">
-              <Link onClick={closePanel} to={pricingPath}>
-                {tier === "free" ? copy.plans : copy.upgrade}
+              <Link
+                onClick={closePanel}
+                to={`${pricingPath}?tab=${tier === "free" ? "credits" : "subscription"}`}
+              >
+                {tier === "free" ? copy.buyCredits : copy.upgrade}
               </Link>
             </Button>
           ) : null}

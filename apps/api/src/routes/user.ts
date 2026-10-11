@@ -7,11 +7,11 @@ import {
   updateUserSchema,
   updateUserTimezoneSchema,
 } from "@repo/shared";
-import { and, count, desc, eq, inArray, notInArray } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, notInArray } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { deleteCookie } from "hono/cookie";
 import { db } from "../db";
-import { creditRecords, projects, user } from "../db/schema";
+import { creditRecords, orders, projects, user } from "../db/schema";
 import { getSubscriptionNextRefreshDate } from "../lib/credit-allowance-service";
 import { DEFAULT_HIDDEN_CREDIT_RECORD_TYPES } from "../lib/credit-history-filter";
 import { ensureDailyGranted, ensureSubscriptionAllowance } from "../lib/credits-service";
@@ -140,8 +140,18 @@ const userRoute = new Hono()
             subscription_current_period_end: userData.subscriptionCurrentPeriodEnd,
           });
 
+    const purchasedCredits = await db.query.orders.findFirst({
+      where: and(
+        eq(orders.userId, session.user.id),
+        eq(orders.status, "completed"),
+        gt(orders.amount, 0),
+      ),
+      columns: { id: true },
+    });
+
     return ok(c, {
       ...userData,
+      hasPurchasedCredits: !!purchasedCredits,
       isAdmin: isAdminEmail(session.user.email),
       dailyGrantAmount: DAILY_GRANT_CREDITS,
       plan: {

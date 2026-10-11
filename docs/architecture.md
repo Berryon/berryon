@@ -420,7 +420,9 @@ evidence levels and safety gates are defined in [Agent Eval Scope](agent-eval.md
 - OAuth: Google, GitHub (dynamically enabled if credentials configured)
 - Session retrieval in routes: `getSessionOrMock(c)` → returns session or dev mock
 - Dev mode: `DEV_MOCK_SESSION=true` creates a fixed dev user with 10,000 credits
-- Signup bonus: 200 permanent credits via `databaseHooks.user.create.after`
+- Signup bonus: 20 permanent credits via the idempotent signup-bonus service
+- Daily grants are disabled in shared credit policy. Historical daily pools still expire through
+  the credit allowance service, preserving ledger consistency and in-flight task refunds.
 
 ## Payment Flow
 

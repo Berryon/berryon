@@ -1,10 +1,10 @@
 import { zValidator } from "@hono/zod-validator";
 import {
-  DAILY_GRANT_CREDITS,
   type DevPlanStateInput,
   devPlanStateSchema,
   getPlanEntitlements,
   type PlanTier,
+  SIGNUP_BONUS_CREDITS,
   type SubscriptionBillingInterval,
   type SubscriptionStatus,
 } from "@repo/shared";
@@ -114,11 +114,12 @@ export async function applyDevPlanState(
   const currentPeriodEnd = isPaidTier
     ? addMonths(now, input.billingInterval === "annual" ? 12 : 1)
     : null;
-  const dailyBalance = getBalanceForPreset(DAILY_GRANT_CREDITS, input.balancePreset);
+  const dailyBalance = 0;
   const monthlyCredits =
     effectiveTier === "free" ? 0 : getPlanEntitlements(effectiveTier).monthlyCredits;
   const subscriptionBalance = getBalanceForPreset(monthlyCredits, input.balancePreset);
-  const permanentBalance = 0;
+  const permanentBalance =
+    effectiveTier === "free" ? getBalanceForPreset(SIGNUP_BONUS_CREDITS, input.balancePreset) : 0;
   const credits = dailyBalance + subscriptionBalance + permanentBalance;
   const todayLocal = formatLocalDate(now, account.timezone);
 

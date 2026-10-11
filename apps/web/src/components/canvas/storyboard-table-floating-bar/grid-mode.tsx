@@ -5,7 +5,9 @@ import { toast } from "sonner";
 import { stopEventPropagation, useEditor } from "tldraw";
 import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import { generationCommandHeaders } from "@/lib/generation-command-headers";
 import {
   createPlaceholderShape,
@@ -65,6 +67,7 @@ interface GridModeProps {
 }
 
 export function GridMode({ shape, refImages }: GridModeProps) {
+  const { data: session } = useSession();
   const editor = useEditor();
   const projectId = useAIStore((s) => s.projectId);
   const { t } = useTranslation("canvas");
@@ -74,28 +77,31 @@ export function GridMode({ shape, refImages }: GridModeProps) {
   const [isGenerating, setIsGenerating] = useState(false);
 
   const handleGenerate = useCallback(async () => {
-    if (!projectId || isGenerating) return;
+    if (!session || !projectId || isGenerating || shape.props.rows.length === 0) return;
     setIsGenerating(true);
 
-    const prompt = buildGridPrompt(shape.props.rows, panelCount, shotRatio, gridPrompt);
-    const tableProps = shape.props as { w?: number };
-    const taskId = `grid-image-${Date.now()}`;
-
-    const shapeIdStr = createPlaceholderShape(editor, {
-      taskId,
-      aspectRatio: "auto",
-      modelId: "nano-banana-2",
-      modelName: "Nanobanana",
-      prompt,
-      imageSize: "2K",
-      position: {
-        x: shape.x + (tableProps.w ?? 600) + 40,
-        y: shape.y + 200,
-        anchorLeft: true,
-      },
-    });
-
+    let shapeIdStr: string | null = null;
     try {
+      if (await promptFirstPurchase(session.user.id)) return;
+      if (useAIStore.getState().projectId !== projectId) return;
+      const prompt = buildGridPrompt(shape.props.rows, panelCount, shotRatio, gridPrompt);
+      const tableProps = shape.props as { w?: number };
+      const taskId = `grid-image-${Date.now()}`;
+
+      shapeIdStr = createPlaceholderShape(editor, {
+        taskId,
+        aspectRatio: "auto",
+        modelId: "nano-banana-2",
+        modelName: "Nanobanana",
+        prompt,
+        imageSize: "2K",
+        position: {
+          x: shape.x + (tableProps.w ?? 600) + 40,
+          y: shape.y + 200,
+          anchorLeft: true,
+        },
+      });
+
       let referenceImages: string[] | undefined;
       if (refImages.length > 0) {
         referenceImages = refImages.map((img) => img.src);
@@ -125,14 +131,25 @@ export function GridMode({ shape, refImages }: GridModeProps) {
       requestCanvasSave();
     } catch (err) {
       console.error("[GridImage] generation failed:", err);
-      removePlaceholderShape(editor, shapeIdStr);
+      if (shapeIdStr) removePlaceholderShape(editor, shapeIdStr);
       toast.error(
         err instanceof Error && err.message ? err.message : t("storyboardBar.generateGrid"),
       );
     } finally {
       setIsGenerating(false);
     }
-  }, [editor, projectId, isGenerating, shape, refImages, panelCount, shotRatio, gridPrompt, t]);
+  }, [
+    editor,
+    projectId,
+    isGenerating,
+    shape,
+    refImages,
+    panelCount,
+    shotRatio,
+    gridPrompt,
+    session,
+    t,
+  ]);
 
   return (
     <>

@@ -6,7 +6,6 @@ export const app = {
     upgradeToPro: "升级计划",
     admin: "管理后台",
     signOut: "退出登录",
-    dailyRemaining: "每日：{{n}}",
     subscriptionRemaining: "会员：{{n}}",
     permanentRemaining: "永久：{{n}}",
   },

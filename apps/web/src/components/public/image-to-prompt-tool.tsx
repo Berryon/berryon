@@ -8,7 +8,8 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
-import { useSession } from "@/lib/auth-client";
+import { authClient, useSession } from "@/lib/auth-client";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import { saveHomeAgentDraft } from "@/lib/home-agent-draft";
 import { analyzeImageToPrompt, uploadMarketingToolImage } from "@/lib/marketing-tool-client";
 import { getLocalizedPublicPath } from "@/lib/public-locale";
@@ -19,6 +20,7 @@ import {
   readReferenceImageFile,
 } from "../../../marketing/components/marketing/marketing-tool-reference-image";
 import type { ImageToPromptCopy } from "../../../marketing/data/image-to-prompt";
+import { accountCopy } from "../../../marketing/data/locales/account";
 import { componentCopy } from "../../../marketing/data/locales/components";
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
 
@@ -55,7 +57,7 @@ export function ImageToPromptTool({
   const currentAttempt = useRef(0);
   const [authOpen, setAuthOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [paymentRequired, setPaymentRequired] = useState(false);
+  const [paymentRequired, setPaymentRequired] = useState<false | "credits" | "subscription">(false);
   const [image, setImage] = useState<ReferenceImageState | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [prompt, setPrompt] = useState("");
@@ -83,12 +85,12 @@ export function ImageToPromptTool({
     setPaymentRequired(false);
   };
 
-  const submit = async (authenticated = Boolean(session)) => {
+  const submit = async (userId = session?.user.id) => {
     if (!image?.file || submitting) {
       if (!image?.file) setError(copy.uploadRequired);
       return;
     }
-    if (!authenticated) {
+    if (!userId) {
       setAuthOpen(true);
       return;
     }
@@ -98,6 +100,7 @@ export function ImageToPromptTool({
     setError(null);
     setPaymentRequired(false);
     try {
+      if (await promptFirstPurchase(userId)) return;
       const imageUrl = await uploadMarketingToolImage(image.file);
       const data = await analyzeImageToPrompt(imageUrl);
       if (attempt !== currentAttempt.current) return;
@@ -114,7 +117,10 @@ export function ImageToPromptTool({
         )
       ) {
         setError(copy.insufficientCredits);
-        setPaymentRequired(true);
+        const requiresSubscription = ["LIMIT_REACHED", "SUBSCRIPTION_REQUIRED"].includes(
+          submitError.code ?? "",
+        );
+        setPaymentRequired(requiresSubscription ? "subscription" : "credits");
       } else {
         setError(submitError instanceof Error ? submitError.message : copy.uploadRequired);
       }
@@ -220,9 +226,11 @@ export function ImageToPromptTool({
               {paymentRequired ? (
                 <a
                   className="underline underline-offset-2"
-                  href={getLocalizedPublicPath("/pricing?tab=subscription", locale)}
+                  href={getLocalizedPublicPath(`/pricing?tab=${paymentRequired}`, locale)}
                 >
-                  {copy.subscription}
+                  {paymentRequired === "subscription"
+                    ? copy.subscription
+                    : accountCopy[locale].buyCredits}
                 </a>
               ) : null}
             </p>
@@ -278,8 +286,9 @@ export function ImageToPromptTool({
       <MarketingAuthModal
         copy={componentCopy[locale].marketingToolRunner.auth}
         onAuthenticated={async () => {
+          const refreshed = await authClient.getSession();
           await refetch();
-          void submit(true);
+          if (refreshed.data?.user.id) void submit(refreshed.data.user.id);
         }}
         onOpenChange={setAuthOpen}
         open={authOpen}

@@ -9,9 +9,11 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { ApiError, api, unwrap } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import { generationCommandHeaders } from "@/lib/generation-command-headers";
 import { getMarketingToolTask } from "@/lib/marketing-tool-client";
 import { pollTask } from "@/lib/poll-task";
+import { accountCopy } from "../../data/locales/account";
 import { componentCopy } from "../../data/locales/components";
 import { getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
 import { marketingAssetUrl } from "../../lib/marketing-assets";
@@ -109,7 +111,7 @@ export function MarketingVideoGenerator({
   const [pending, setPending] = useState<PendingRequest | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [paywall, setPaywall] = useState(false);
+  const [paywall, setPaywall] = useState<false | "credits" | "subscription">(false);
   const [authOpen, setAuthOpen] = useState(false);
   const submittingRef = useRef(false);
   const promptPresetsRef = useRef(promptPresets);
@@ -199,13 +201,15 @@ export function MarketingVideoGenerator({
     setSubmitting(true);
     setError(null);
     setPaywall(false);
-    const request = pending ?? {
-      key: crypto.randomUUID(),
-      body: { prompt: prompt.trim(), model, duration, aspectRatio, resolution },
-    };
-    setPending(request);
-    writeStorage(`${key}:pending`, JSON.stringify(request));
     try {
+      if (await promptFirstPurchase(userId)) return;
+      if (owner.current !== userId) return;
+      const request = pending ?? {
+        key: crypto.randomUUID(),
+        body: { prompt: prompt.trim(), model, duration, aspectRatio, resolution },
+      };
+      setPending(request);
+      writeStorage(`${key}:pending`, JSON.stringify(request));
       const response = await unwrap(
         api.api["marketing-tools"].video.$post(
           { json: marketingVideoGenerateSchema.parse(request.body) },
@@ -241,7 +245,11 @@ export function MarketingVideoGenerator({
         ["INSUFFICIENT_CREDITS", "PAYMENT_REQUIRED", "SUBSCRIPTION_REQUIRED"].includes(
           generationError.code ?? "",
         );
-      setPaywall(creditError);
+      if (creditError) {
+        setPaywall(generationError.code === "SUBSCRIPTION_REQUIRED" ? "subscription" : "credits");
+      } else {
+        setPaywall(false);
+      }
       let message: string = definitive ? copy.rejected : copy.error;
       if (creditError) message = copy.paywall;
       if (
@@ -404,9 +412,9 @@ export function MarketingVideoGenerator({
             {paywall ? (
               <a
                 className="mt-2 text-sm underline"
-                href={getLocalizedPath("/pricing?tab=subscription", locale)}
+                href={getLocalizedPath(`/pricing?tab=${paywall}`, locale)}
               >
-                {copy.plans}
+                {paywall === "subscription" ? copy.plans : accountCopy[locale].buyCredits}
               </a>
             ) : null}
           </form>

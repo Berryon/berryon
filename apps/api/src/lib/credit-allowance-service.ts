@@ -90,6 +90,7 @@ export async function ensureDailyGranted(
   userId: string,
 ): Promise<UserCreditRow> {
   const u = await getLockedUserCredits(executor, userId);
+  if (DAILY_GRANT_CREDITS === 0 && u.daily_balance === 0) return u;
   const todayLocal = formatLocalDate(new Date(), u.timezone);
   if (u.daily_granted_at === todayLocal) return u;
 

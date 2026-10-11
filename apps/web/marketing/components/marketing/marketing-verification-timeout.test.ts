@@ -42,6 +42,8 @@ test("verification timeout shows localized recovery and releases the submit lock
       canSubmit: true,
       sessionPending: false,
       isSignedIn: true,
+      sessionData: { user: { id: "test-user" } },
+      promptFirstPurchase: async () => false,
       submittingRef,
       prompt: "",
       pendingGenerateAttemptRef: { current: null },

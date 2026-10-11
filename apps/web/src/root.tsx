@@ -1,4 +1,4 @@
-import { isValidElement, type ReactNode } from "react";
+import { isValidElement, lazy, type ReactNode, Suspense } from "react";
 import {
   Links,
   Meta,
@@ -18,11 +18,20 @@ import "./index.css";
 import "./marketing.css";
 import { pageCopy } from "../marketing/data/locales/pages";
 import { i18n, i18nReady } from "./i18n";
+import { getCheckoutReturnState } from "./lib/checkout-return";
 import { getDocumentLanguage } from "./lib/public-locale";
 import { getDefaultSocialImageMeta } from "./lib/public-social-meta";
 import { isReviewUrl } from "./lib/review-url-privacy";
 import { common } from "./locales/en/common";
 import { ThemeProvider } from "./providers/theme-provider";
+import { useRechargeStore } from "./stores/use-recharge-store";
+import { useSubscriptionStore } from "./stores/use-subscription-store";
+
+const PublicPaymentDialogs = lazy(() =>
+  import("./components/common/public-payment-dialogs").then((module) => ({
+    default: module.PublicPaymentDialogs,
+  })),
+);
 
 export async function loader() {
   await i18nReady;
@@ -116,12 +125,28 @@ export function HydrateFallback() {
 }
 
 export default function Root() {
+  const matches = useMatches();
+  const location = useLocation();
+  const rechargeOpen = useRechargeStore((state) => state.isOpen);
+  const subscriptionOpen = useSubscriptionStore((state) => state.isOpen);
+  const isMarketing = matches.some((match) => {
+    const handle = match.handle as { indexable?: boolean; marketing?: boolean } | undefined;
+    return handle?.indexable || handle?.marketing;
+  });
+  const showPaymentDialogs =
+    isMarketing &&
+    (rechargeOpen || subscriptionOpen || Boolean(getCheckoutReturnState(location.search)));
   return (
     <ThemeProvider>
       <Toaster position="top-right" richColors closeButton />
       <GoogleOneTapPrompt />
       <SentryUserSync />
       <Outlet />
+      {showPaymentDialogs ? (
+        <Suspense fallback={null}>
+          <PublicPaymentDialogs />
+        </Suspense>
+      ) : null}
     </ThemeProvider>
   );
 }

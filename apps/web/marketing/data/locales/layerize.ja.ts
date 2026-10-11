@@ -86,7 +86,7 @@ export const jaImageLayerSeparatorCopy = {
     { href: "/seedream-5-pro-layerize", label: "公開済み 4 件のテスト" },
     { href: "/seedance-2-0", label: "Seedance 2.0 でモーションテスト" },
     { href: "/prompts", label: "商品静止画プロンプト" },
-    { href: "/pricing?tab=subscription", label: "クレジットと料金" },
+    { href: "/pricing?tab=credits", label: "クレジットと料金" },
   ],
   modelEyebrow: "用途に合う分離モデル",
   modelTitle: "シーンには Seedream。広告には Bria。",

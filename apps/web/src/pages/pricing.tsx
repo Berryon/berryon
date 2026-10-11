@@ -10,7 +10,7 @@ type PricingTab = "subscription" | "credits";
 export function PricingPage() {
   const { t } = useTranslation("public");
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab: PricingTab = searchParams.get("tab") === "credits" ? "credits" : "subscription";
+  const tab: PricingTab = searchParams.get("tab") === "subscription" ? "subscription" : "credits";
   const setTab = (value: PricingTab) =>
     setSearchParams(
       (params) => {

@@ -43,11 +43,15 @@ function harness(signedIn = false, strictEffects = false) {
   };
   const storage = new Map<string, string>();
   const state = {
+    promptPurchase: async () => false,
+    offer: { userChargeCap: 32, complimentaryAvailable: false },
+    currentUserId: "test-user",
+    getOffer: async (): Promise<Value> => state.offer,
     signedIn,
     cancel: async (id: string): Promise<Value> => ({ id, status: "cancelled" }),
     upload: async (_file: File) => "uploaded.png",
     run: async (_url: string): Promise<Value> => ({ task: { id: "task-1", status: "queued" } }),
-    getSession: async (): Promise<Value> => ({ data: { session: {} } }),
+    getSession: async (): Promise<Value> => ({ data: { session: {}, user: { id: "test-user" } } }),
     restored: async (_id: string): Promise<Value> => null,
     pollStarts: 0,
     onTask: (_task: Value) => {},
@@ -97,7 +101,7 @@ function harness(signedIn = false, strictEffects = false) {
       return state.cancel(id);
     },
     getMarketingLayerResults: () => [],
-    getMarketingLayerizeOffer: async () => ({ userChargeCap: 32 }),
+    getMarketingLayerizeOffer: () => state.getOffer(),
     getMarketingToolTask: (id: string) => state.restored(id),
     uploadMarketingToolImage: (file: File) => {
       uploads.push(file);
@@ -133,12 +137,15 @@ function harness(signedIn = false, strictEffects = false) {
         };
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
+      if (name === "@/lib/first-purchase")
+        return { promptFirstPurchase: () => state.promptPurchase() };
       if (name === "@/lib/api") return { ApiError: Error };
       if (name === "@/lib/auth-client")
         return {
           authClient: { getSession: () => state.getSession() },
+          getCurrentUserId: () => state.currentUserId,
           useSession: () => ({
-            data: state.signedIn ? {} : null,
+            data: state.signedIn ? { user: { id: "test-user" } } : null,
             isPending: false,
             refetch: async () => {},
           }),
@@ -284,6 +291,92 @@ function harness(signedIn = false, strictEffects = false) {
   };
 }
 
+test("the first-use promotion stops before upload and unlocks only an explicit retry", async () => {
+  const h = harness(true);
+  const profile = deferred<boolean>();
+  let checks = 0;
+  h.state.promptPurchase = () => {
+    checks++;
+    return profile.promise;
+  };
+  h.select(h.file);
+  h.click();
+  h.click();
+  await h.settle();
+  assert.equal(checks, 1);
+  assert.equal(h.uploads.length, 0, "loading a profile cannot start an upload");
+  profile.resolve(true);
+  await h.settle();
+  assert.equal(h.uploads.length, 0);
+  assert.equal(h.runs.length, 0);
+  h.state.promptPurchase = async () => false;
+  await h.settle();
+  assert.equal(h.uploads.length, 0, "dismissal does not automatically generate");
+  h.click();
+  await h.settle();
+  assert.equal(h.uploads.length, 1);
+  assert.equal(h.runs.length, 1);
+});
+
+test("a confirmed complimentary Seedream split bypasses the purchase promotion", async () => {
+  const h = harness(true);
+  h.state.offer.complimentaryAvailable = true;
+  h.state.promptPurchase = async () => assert.fail("the confirmed free split must not prompt");
+  await h.settle();
+  h.select(h.file);
+  h.click();
+  await h.settle();
+  assert.equal(h.uploads.length, 1);
+  assert.equal(h.runs.length, 1);
+});
+
+test("a stale complimentary preview cannot bypass the promotion for a chargeable split", async () => {
+  const h = harness(true);
+  h.state.offer.complimentaryAvailable = true;
+  await h.settle();
+  h.state.getOffer = async () => ({ userChargeCap: 32, complimentaryAvailable: false });
+  let checks = 0;
+  h.state.promptPurchase = async () => {
+    checks++;
+    return true;
+  };
+  h.select(h.file);
+  h.click();
+  await h.settle();
+  assert.equal(checks, 1);
+  assert.equal(h.uploads.length, 0);
+});
+
+test("switching accounts while checking a complimentary offer stops before upload", async () => {
+  const h = harness(true);
+  await h.settle();
+  const offer = deferred<Value>();
+  h.state.getOffer = () => offer.promise;
+  h.select(h.file);
+  h.click();
+  h.state.currentUserId = "different-user";
+  offer.resolve({ complimentaryAvailable: true });
+  await h.settle();
+  assert.equal(h.uploads.length, 0);
+  assert.equal(h.runs.length, 0);
+});
+
+test("a failed first-use profile request preserves the image and stops upload until retry", async () => {
+  const h = harness(true);
+  h.state.promptPurchase = async () => {
+    throw new Error("profile unavailable");
+  };
+  h.select(h.file);
+  h.click();
+  await h.settle();
+  assert.equal(h.uploads.length, 0);
+  assert.equal(h.runs.length, 0);
+  h.state.promptPurchase = async () => false;
+  h.click();
+  await h.settle();
+  assert.deepEqual(h.uploads, [h.file]);
+});
+
 test("in-page authentication retains the File and consumes auto-continue once", async () => {
   const h = harness();
   h.select(h.file);
@@ -315,7 +408,7 @@ test("closing cancels a late login result and cannot transfer intent to a later 
   h.find("MarketingAuthModal").onOpenChange(false);
   h.render();
   h.select(new File(["next"], "next.png"));
-  login.resolve({ data: { session: {} } });
+  login.resolve({ data: { session: {}, user: { id: "test-user" } } });
   await completion;
   h.state.signedIn = true;
   await h.settle();
@@ -424,7 +517,7 @@ test("old authentication completion and close cannot consume a replacement inten
   h.select(new File(["next"], "next.png"));
   h.click();
   h.render();
-  login.resolve({ data: { session: {} } });
+  login.resolve({ data: { session: {}, user: { id: "test-user" } } });
   await completion;
   oldModal.onOpenChange(false);
   h.render();

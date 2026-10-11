@@ -16,8 +16,10 @@ import { resolveReferenceImageUrls } from "@/components/canvas/reference-image-r
 import type { RefImage } from "@/components/canvas/reference-image-row";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import { normalizeAspectRatio } from "@/lib/aspect-ratio";
+import { useSession } from "@/lib/auth-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import { writeGenerationBinding } from "@/lib/generation-binding";
 import {
   type GenerationParams,
@@ -60,6 +62,8 @@ export function useGenerationHandlers({
   remixDraft,
 }: UseGenerationHandlersArgs) {
   const editor = useEditor();
+  const { data: session, isPending: isSessionPending } = useSession();
+  const userId = session?.user.id;
   const { t } = useTranslation("canvas");
   const { projectId, editMode, inpaintTarget, exitInpaintMode, inpaintImage, isInpainting } =
     useAIStore();
@@ -70,6 +74,7 @@ export function useGenerationHandlers({
   const activeRemixDraftRef = useRef(remixDraft);
   const imageGenerationRequestTokenRef = useRef(0);
   const inpaintSubmittingRef = useRef(false);
+  const generationSubmittingRef = useRef(false);
   activeRemixDraftRef.current = remixDraft;
 
   const {
@@ -91,7 +96,7 @@ export function useGenerationHandlers({
   const isVideo = mediaMode === "video";
 
   const handleGenerateImage = async (): Promise<boolean> => {
-    if (!prompt.trim() || !projectId) return false;
+    if (!prompt.trim() || !projectId || !userId) return false;
 
     const currentPrompt = prompt.trim();
     const requestToken = ++imageGenerationRequestTokenRef.current;
@@ -125,6 +130,8 @@ export function useGenerationHandlers({
         toast.error(t("actionBar.videoEdit.referenceLimit", { count: referenceLimit }));
         return false;
       }
+      if (await promptFirstPurchase(userId)) return false;
+      if (useAIStore.getState().projectId !== projectId) return false;
       setPrompt("");
 
       const { width: placeholderWidth, height: placeholderHeight } =
@@ -260,7 +267,7 @@ export function useGenerationHandlers({
 
   const handleGenerateVideo = async (): Promise<boolean> => {
     let submitted = false;
-    if (!prompt.trim() || !projectId) return false;
+    if (!prompt.trim() || !projectId || !userId) return false;
 
     const currentPrompt = prompt.trim();
 
@@ -286,6 +293,8 @@ export function useGenerationHandlers({
 
       const resolvedReferenceUrls = resolveReferenceImageUrls(referenceRefs);
       const limitedReferenceImages = [...selectedReferenceUrls, ...resolvedReferenceUrls];
+      if (await promptFirstPurchase(userId)) return false;
+      if (useAIStore.getState().projectId !== projectId) return false;
       setPrompt("");
 
       const { width: placeholderWidth, height: placeholderHeight } =
@@ -408,10 +417,14 @@ export function useGenerationHandlers({
   };
 
   const handleGenerate = async (): Promise<boolean> => {
-    if (isVideo) {
-      return await handleGenerateVideo();
+    if (isSessionPending || !userId || generationSubmittingRef.current) return false;
+    generationSubmittingRef.current = true;
+    try {
+      if (isVideo) return await handleGenerateVideo();
+      return await handleGenerateImage();
+    } finally {
+      generationSubmittingRef.current = false;
     }
-    return await handleGenerateImage();
   };
 
   const handleInpaint = () => {
@@ -419,6 +432,7 @@ export function useGenerationHandlers({
   };
 
   const handleInpaintAsync = async () => {
+    if (isSessionPending || !userId) return;
     if (!prompt.trim() || !inpaintTarget || isInpainting || inpaintSubmittingRef.current) return;
     inpaintSubmittingRef.current = true;
 
@@ -433,6 +447,8 @@ export function useGenerationHandlers({
         toast.error(t("actionBar.missingMask"));
         return;
       }
+      if (await promptFirstPurchase(userId)) return;
+      if (useAIStore.getState().projectId !== projectId) return;
       const originalShape = editor.getShape(inpaintTarget.shapeId as TLShapeId);
       const props = originalShape?.props as { w: number; h: number } | undefined;
       const width = props?.w || DEFAULT_MAX_IMAGE_SIZE;

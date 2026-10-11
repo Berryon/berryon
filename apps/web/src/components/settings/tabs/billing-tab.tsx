@@ -7,7 +7,7 @@ import {
   XCircle,
 } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { PlanBadge } from "@/components/layout/plan-badge";
@@ -47,12 +47,6 @@ export function BillingTab() {
     },
   });
 
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const interval = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(interval);
-  }, []);
-
   useEffect(() => {
     return () => {
       if (refreshResetTimeoutRef.current) {
@@ -60,24 +54,6 @@ export function BillingTab() {
       }
     };
   }, []);
-
-  const resetCountdown = useMemo(() => {
-    const tz = userData?.timezone ?? "UTC";
-    try {
-      const parts = new Intl.DateTimeFormat("en-CA", {
-        timeZone: tz,
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      }).formatToParts(now);
-      const h = Number(parts.find((p) => p.type === "hour")?.value ?? "0");
-      const m = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
-      const minutesLeft = 24 * 60 - (h * 60 + m);
-      return { hours: Math.floor(minutesLeft / 60), minutes: minutesLeft % 60 };
-    } catch {
-      return null;
-    }
-  }, [userData?.timezone, now]);
 
   const { data: ordersData, isLoading: isLoadingOrders } = useQuery({
     queryKey: ["orders"],
@@ -89,10 +65,10 @@ export function BillingTab() {
     },
   });
 
-  const dailyBalance = userData?.dailyBalance ?? 0;
   const subscriptionBalance = userData?.subscriptionBalance ?? 0;
   const permanentBalance = userData?.permanentBalance ?? 0;
-  const totalAvailable = dailyBalance + subscriptionBalance + permanentBalance;
+  const totalAvailable = userData?.credits;
+  const isFreePlan = userData?.plan?.effectiveTier === "free";
   const planTier = userData?.plan?.tier ?? "free";
   const subscriptionStatus = userData?.plan?.subscriptionStatus ?? "inactive";
   const subscriptionNextRefreshAt = userData?.plan?.nextRefreshAt ?? null;
@@ -197,7 +173,7 @@ export function BillingTab() {
             </div>
             <div className="flex items-baseline gap-3">
               <span className="text-5xl font-semibold tracking-tight tabular-nums">
-                {isLoadingUser ? "—" : formatCount(totalAvailable, language)}
+                {totalAvailable == null ? "—" : formatCount(totalAvailable, language)}
               </span>
               <span className="text-sm text-muted-foreground">
                 {t("settings:billing.totalAvailableHint")}
@@ -237,21 +213,23 @@ export function BillingTab() {
             <div className="flex flex-col items-end gap-1">
               <Button
                 type="button"
-                onClick={() => openSubscription()}
+                disabled={!userData}
+                onClick={() => (isFreePlan ? openRecharge() : openSubscription())}
                 size="default"
                 className="gap-2"
               >
                 <Lightning className="h-4 w-4" weight="fill" />
-                {t("settings:billing.upgradeToPro")}
+                {t(isFreePlan ? "settings:billing.buyCredits" : "settings:billing.viewPlans")}
               </Button>
               <Button
                 type="button"
                 variant="link"
                 size="sm"
-                onClick={() => openRecharge()}
+                disabled={!userData}
+                onClick={() => (isFreePlan ? openSubscription() : openRecharge())}
                 className="h-8 px-1 text-xs text-blue-400 underline decoration-blue-400/55 underline-offset-4 hover:text-blue-300"
               >
-                {t("settings:billing.buyCredits")}
+                {t(isFreePlan ? "settings:billing.upgradeToPro" : "settings:billing.buyCredits")}
               </Button>
             </div>
           </div>
@@ -264,7 +242,7 @@ export function BillingTab() {
         </div>
 
         {/* Breakdown */}
-        <div className="mt-6 grid grid-cols-1 gap-4 border-t border-border/50 pt-5 sm:grid-cols-4">
+        <div className="mt-6 grid grid-cols-1 gap-4 border-t border-border/50 pt-5 sm:grid-cols-3">
           <div className="space-y-1">
             <div className="text-xs uppercase tracking-wider text-muted-foreground">
               {t("settings:billing.currentPlan")}
@@ -293,28 +271,6 @@ export function BillingTab() {
                 )}
               </p>
             ) : null}
-          </div>
-
-          <div className="space-y-1">
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">
-              {t("settings:billing.dailyTitle")}
-            </div>
-            <div className="text-sm font-medium text-foreground/70 tabular-nums">
-              {isLoadingUser
-                ? "—"
-                : t("settings:billing.dailyOutOf", {
-                    used: formatCount(dailyBalance, language),
-                    total: formatCount(userData?.dailyGrantAmount ?? 0, language),
-                  })}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {resetCountdown
-                ? t("settings:billing.resetsIn", {
-                    hours: resetCountdown.hours,
-                    minutes: resetCountdown.minutes,
-                  })
-                : t("settings:billing.dailyHint")}
-            </p>
           </div>
 
           <div className="space-y-1">

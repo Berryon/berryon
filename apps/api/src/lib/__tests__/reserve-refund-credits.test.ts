@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { DAILY_GRANT_CREDITS } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { creditRecords, generationTasks, rewardEvents, user } from "../../db/schema";
 import { createTestUser } from "../../test/setup";
 
-const { reserveCredits, refundCredits, settleReservation } = await import("../credits-service");
+const { reserveCredits, refundCredits, settleReservation, spendCreditsDirect } = await import(
+  "../credits-service"
+);
 
 async function insertTask(userId: string, opts?: { createdAt?: Date }): Promise<string> {
   const taskId = randomUUID();
@@ -37,6 +38,37 @@ async function fetchTask(id: string) {
 }
 
 describe("reserveCredits", () => {
+  it("does not replenish daily credits during reserve, direct spend, or refund", async () => {
+    const account = await createTestUser({ permanentBalance: 20 });
+    const taskId = await insertTask(account.id);
+    const reserved = await reserveCredits({
+      userId: account.id,
+      amount: 10,
+      type: "generation",
+      taskId,
+    });
+    expect(reserved).toMatchObject({ fromDaily: 0, fromPermanent: 10, balanceAfter: 10 });
+    const spent = await spendCreditsDirect({ userId: account.id, amount: 5, type: "inpaint" });
+    expect(spent).toMatchObject({ fromDaily: 0, fromPermanent: 5, balanceAfter: 5 });
+    await expect(
+      spendCreditsDirect({ userId: account.id, amount: 6, type: "inpaint" }),
+    ).rejects.toThrow("Insufficient credits");
+    await refundCredits({ taskId, refundType: "generation_refund" });
+    expect(await fetchUser(account.id)).toMatchObject({
+      dailyBalance: 0,
+      permanentBalance: 15,
+      credits: 15,
+    });
+    const records = await db
+      .select()
+      .from(creditRecords)
+      .where(eq(creditRecords.userId, account.id));
+    expect(records.map((record) => record.type).sort()).toEqual([
+      "generation",
+      "generation_refund",
+      "inpaint",
+    ]);
+  });
   beforeEach(async () => {
     vi.useRealTimers();
   });
@@ -186,7 +218,7 @@ describe("refundCredits", () => {
     await reserveCredits({ userId: u.id, amount: 50, type: "generation", taskId });
 
     // Advance clock to next UTC day. ensureDailyGranted inside refundCredits will zero
-    // the stale daily balance and grant today's shared daily amount.
+    // the stale historical daily balance without creating a new grant.
     vi.setSystemTime(new Date("2026-04-23T01:00:00Z"));
 
     const result = await refundCredits({
@@ -199,8 +231,11 @@ describe("refundCredits", () => {
     expect(result?.refundPermanent).toBe(50);
 
     const u2 = await fetchUser(u.id);
-    expect(u2.dailyBalance).toBe(DAILY_GRANT_CREDITS); // fresh today's grant
+    expect(u2.dailyBalance).toBe(0);
     expect(u2.permanentBalance).toBe(50); // yesterday's 50 daily got redirected
+    expect(u2.credits).toBe(50);
+    const records = await db.select().from(creditRecords).where(eq(creditRecords.userId, u.id));
+    expect(records.filter((record) => record.type === "daily_grant")).toHaveLength(0);
   });
 
   it("is idempotent — second refund is no-op", async () => {

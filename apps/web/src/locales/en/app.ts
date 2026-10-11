@@ -6,7 +6,6 @@ export const app = {
     upgradeToPro: "Upgrade plan",
     admin: "Admin",
     signOut: "Sign out",
-    dailyRemaining: "Daily: {{n}}",
     subscriptionRemaining: "Subscription: {{n}}",
     permanentRemaining: "Permanent: {{n}}",
   },

@@ -1,4 +1,4 @@
-import { DAILY_GRANT_CREDITS } from "@repo/shared";
+import { SIGNUP_BONUS_CREDITS } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDb } from "../db";
@@ -8,6 +8,25 @@ import { createTestUser } from "../test/setup";
 import { applyDevPlanState } from "./dev";
 
 describe("dev plan state", () => {
+  it.each(["full", "half", "empty"] as const)(
+    "uses permanent signup credits for the free %s preset",
+    async (balancePreset) => {
+      const account = await createTestUser({ credits: 0, permanentBalance: 0 });
+      const result = await applyDevPlanState(account.id, {
+        tier: "free",
+        scenario: "active",
+        balancePreset,
+        billingInterval: "monthly",
+      });
+      const balances = { full: 20, half: 10, empty: 0 };
+      expect(result).toMatchObject({
+        dailyBalance: 0,
+        subscriptionBalance: 0,
+        permanentBalance: balances[balancePreset],
+        credits: balances[balancePreset],
+      });
+    },
+  );
   it("applies a full active paid plan state", async () => {
     const account = await createTestUser({ credits: 0, permanentBalance: 0 });
 
@@ -24,10 +43,10 @@ describe("dev plan state", () => {
       subscriptionStatus: "active",
       billingInterval: "annual",
       cancelAtPeriodEnd: false,
-      dailyBalance: DAILY_GRANT_CREDITS,
+      dailyBalance: 0,
       subscriptionBalance: 10000,
       permanentBalance: 0,
-      credits: 10000 + DAILY_GRANT_CREDITS,
+      credits: 10000,
     });
   });
 
@@ -46,9 +65,9 @@ describe("dev plan state", () => {
       effectiveTier: "studio",
       subscriptionStatus: "active",
       cancelAtPeriodEnd: true,
-      dailyBalance: Math.floor(DAILY_GRANT_CREDITS / 2),
+      dailyBalance: 0,
       subscriptionBalance: 12000,
-      credits: 12000 + Math.floor(DAILY_GRANT_CREDITS / 2),
+      credits: 12000,
     });
   });
 
@@ -67,9 +86,10 @@ describe("dev plan state", () => {
       effectiveTier: "free",
       subscriptionStatus: "past_due",
       cancelAtPeriodEnd: false,
-      dailyBalance: DAILY_GRANT_CREDITS,
+      dailyBalance: 0,
       subscriptionBalance: 0,
-      credits: DAILY_GRANT_CREDITS,
+      permanentBalance: SIGNUP_BONUS_CREDITS,
+      credits: SIGNUP_BONUS_CREDITS,
     });
   });
 

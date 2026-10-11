@@ -10,7 +10,7 @@ test("pricing presents subscriptions and credit packs as separate tabbed purchas
   assert.match(pricingSource, /import \{ RechargePricingContent \}/);
   assert.match(
     pricingSource,
-    /searchParams.get\("tab"\) === "credits" \? "credits" : "subscription"/,
+    /searchParams.get\("tab"\) === "subscription" \? "subscription" : "credits"/,
   );
   assert.match(pricingSource, /params.set\("tab", value\)/);
   assert.match(pricingSource, /TabsTrigger value="subscription"/);

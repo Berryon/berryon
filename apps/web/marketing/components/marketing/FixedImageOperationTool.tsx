@@ -2,6 +2,7 @@ import { ImageSquareIcon, SparkleIcon, SpinnerGapIcon } from "@phosphor-icons/re
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
+import { promptFirstPurchase } from "@/lib/first-purchase";
 import {
   continueMarketingToolTask,
   getMarketingToolTask,
@@ -135,11 +136,13 @@ export function FixedImageOperationTool({
     submittingRef.current = true;
     pendingGenerateAttemptRef.current = null;
     removeStorage(pendingGenerateKey);
-    trackMarketingToolEvent("marketing_tool_generate_submit", { source: "fixed_operation" });
-    setStatus("submitting");
-    setError(null);
-    setTask(null);
     try {
+      if (await promptFirstPurchase(sessionData!.user.id)) return;
+      if (!isCurrentAttempt()) return;
+      trackMarketingToolEvent("marketing_tool_generate_submit", { source: "fixed_operation" });
+      setStatus("submitting");
+      setError(null);
+      setTask(null);
       const imageUrl = await uploadMarketingToolImage(referenceImage.file);
       if (!isCurrentAttempt()) return;
       const data = await runMarketingToolOperation({
@@ -186,6 +189,7 @@ export function FixedImageOperationTool({
     referenceImage?.file,
     requestAuth,
     sessionPending,
+    sessionData?.user.id,
     trackMarketingToolEvent,
     trackResultReady,
   ]);

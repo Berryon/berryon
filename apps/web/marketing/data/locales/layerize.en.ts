@@ -98,7 +98,7 @@ export const enImageLayerSeparatorCopy = {
     { href: "/seedream-5-pro-layerize", label: "Read the four published tests" },
     { href: "/seedance-2-0", label: "Motion-test with Seedance 2.0" },
     { href: "/prompts", label: "Product still prompts" },
-    { href: "/pricing?tab=subscription", label: "Credits and pricing" },
+    { href: "/pricing?tab=credits", label: "Credits and pricing" },
   ],
   modelEyebrow: "CHOOSE YOUR LAYER MODEL",
   modelTitle: "Seedream for scenes. Bria for ad creatives.",
