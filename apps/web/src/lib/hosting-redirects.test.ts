@@ -223,7 +223,7 @@ test("app robots allow answer-engine crawlers and block low-value scrapers", () 
 
   assert.match(robots, /User-agent:\s*\*\nAllow:\s*\//);
   assert.doesNotMatch(robots, /User-agent:\s*\*\nDisallow:\s*\//);
-  assert.match(robots, /Sitemap:\s*https:\/\/berryon\.art\/sitemap-index\.xml/);
+  assert.match(robots, /Sitemap:\s*https:\/\/berryon\.ai\/sitemap-index\.xml/);
 
   for (const bot of [
     "OAI-SearchBot",
