@@ -179,7 +179,11 @@ export const jaSeedreamLayerizeCopy = {
     "上の静止画は公開テストです。画像レイヤー分離で自分の平面画像をアップロードし、Seedream 5.0 Pro Layerize を選んでください。",
   proofHandoffCta: "画像レイヤー分離を開く →",
   factDetails: [
-    ["2–17", "API 1 回あたりのレイヤー", "fal エンドポイントの文書"],
+    [
+      "≤17",
+      "API 1 回あたりのレイヤー数（ベースを含む）",
+      "APIMart: ベース 1 枚 + 透明 PNG レイヤー最大 16 枚",
+    ],
     ["tested", "ライブテストのレイヤー", "成功した入力から"],
     ["初回無料", "Berryon での成功分割", "以降は生成レイヤーで課金"],
   ],
@@ -245,10 +249,11 @@ export const jaSeedreamLayerizeCopy = {
   seedSourceTitle: "Seedream 5.0 Pro 公式モデルページ ↗",
   seedSourceBody: "インタラクティブ編集とレイヤー分離のサポートを説明する公式能力ページです。",
   apimartSourceTitle: "Seedream Layerize エンドポイント ↗",
-  apimartSourceBody: "プロバイダー schema、透明レイヤー出力、2〜17 層の範囲、API 価格です。",
+  apimartSourceBody:
+    "APIMart schema、ベース画像 1 枚と最大 16 枚の透明 PNG レイヤー、API 価格です。",
   faqEyebrow: "SEEDREAM LAYERIZE FAQ",
   faqTitle: "画像をレイヤーに分ける前の質問",
-  faqBody: "公式モデルページ、fal API schema、公開した本番ルートテストに基づく短い回答です。",
+  faqBody: "公式モデルページ、APIMart API 文書、公開した本番ルートテストに基づく短い回答です。",
   faqChips: ["自動レイヤー数", "透明画像レイヤー", "再構築背景"],
   faqs: [
     {
@@ -259,7 +264,7 @@ export const jaSeedreamLayerizeCopy = {
     {
       question: "Seedream 5.0 Pro は何層返しますか？",
       answer:
-        "fal エンドポイントは 1 回あたり 2〜17 層と文書化しています。枚数は自動で、固定ではありません。公開した 4 件のテストは 7、8、10、5 層でした。",
+        "APIMart API 文書では、ベース画像 1 枚と最大 16 枚の透明 PNG レイヤーを返すと説明しています。有用なレイヤー数は画像によって変わります。公開した 4 件のテストは再構築背景を含めて合計 7、8、10、5 層でした。これらの例は他の画像のレイヤー数を保証するものではありません。",
     },
     {
       question: "背景削除と同じですか？",

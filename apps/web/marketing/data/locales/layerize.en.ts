@@ -191,7 +191,11 @@ export const enSeedreamLayerizeCopy = {
     "The stills above are published tests. Upload your own flat image in Image Layer Separator with Seedream 5.0 Pro Layerize selected.",
   proofHandoffCta: "Open Image Layer Separator →",
   factDetails: [
-    ["2–17", "layers per API call", "Documented by the fal endpoint"],
+    [
+      "≤17",
+      "layers per API call, including base",
+      "APIMart: 1 base + up to 16 transparent PNG layers",
+    ],
     ["tested", "layers in our live tests", "Across successful inputs"],
     ["1st free", "successful split in Berryon", "Then billed by layers created"],
   ],
@@ -259,11 +263,11 @@ export const enSeedreamLayerizeCopy = {
     "Official capability page describing interactive editing and support for layer separation.",
   apimartSourceTitle: "Seedream Layerize endpoint ↗",
   apimartSourceBody:
-    "Provider schema, transparent-layer output, 2–17 layer range, and API pricing.",
+    "APIMart schema, one base image plus up to 16 transparent PNG layers, and API pricing.",
   faqEyebrow: "SEEDREAM LAYERIZE FAQ",
   faqTitle: "Questions before you split an image into layers",
   faqBody:
-    "Short answers based on the official model page, the fal API schema, and our published production-route tests.",
+    "Short answers based on the official model page, the APIMart API documentation, and our published production-route tests.",
   faqChips: ["Automatic layer count", "Transparent image layers", "Reconstructed background"],
   faqs: [
     {
@@ -274,7 +278,7 @@ export const enSeedreamLayerizeCopy = {
     {
       question: "How many layers does Seedream 5.0 Pro return?",
       answer:
-        "The fal endpoint documents 2 to 17 layers per call. The count is automatic, not a fixed number. Our four published tests returned 7, 8, 10, and 5 layers.",
+        "The APIMart API documents one base image plus up to 16 transparent PNG layers. The useful layer count varies by image. Our four published tests returned 7, 8, 10, and 5 layers in total, including the reconstructed background; these examples do not guarantee a layer count.",
     },
     {
       question: "Is this the same as background removal?",

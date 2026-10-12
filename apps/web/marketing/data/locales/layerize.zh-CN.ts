@@ -161,7 +161,7 @@ export const zhSeedreamLayerizeCopy = {
     "上面是已发布的真实测试。请到图层分离工具上传你自己的平图，并选用 Seedream 5.0 Pro Layerize。",
   proofHandoffCta: "打开图层分离工具 →",
   factDetails: [
-    ["2–17", "每次 API 调用的层数", "fal 接口文档范围"],
+    ["≤17", "每次 API 调用的总层数（含底图）", "APIMart：1 张底图 + 最多 16 张透明 PNG 图层"],
     ["tested", "我们实测的图层", "来自成功输入"],
     ["首次免费", "Berryon 上成功拆层", "之后按生成层数计费"],
   ],
@@ -225,10 +225,10 @@ export const zhSeedreamLayerizeCopy = {
   seedSourceTitle: "Seedream 5.0 Pro 官方模型页 ↗",
   seedSourceBody: "官方能力页，描述交互编辑和对图层分离的支持。",
   apimartSourceTitle: "Seedream Layerize 接口 ↗",
-  apimartSourceBody: "供应商 schema、透明图层输出、2–17 层范围和 API 价格。",
+  apimartSourceBody: "APIMart schema、1 张底图加最多 16 张透明 PNG 图层，以及 API 价格。",
   faqEyebrow: "SEEDREAM LAYERIZE 常见问题",
   faqTitle: "拆图之前要问的问题",
-  faqBody: "根据官方模型页、fal API schema，以及我们发布的生产路由测试给出的短答。",
+  faqBody: "根据官方模型页、APIMart API 文档，以及我们发布的生产路由测试给出的短答。",
   faqChips: ["自动层数", "透明图层", "重建背景"],
   faqs: [
     {
@@ -239,7 +239,7 @@ export const zhSeedreamLayerizeCopy = {
     {
       question: "Seedream 5.0 Pro 会返回多少层？",
       answer:
-        "fal 接口文档写每次 2 到 17 层。层数是自动的，不是固定数字。我们发布的四组测试分别是 7、8、10、5 层。",
+        "APIMart API 文档说明会返回 1 张底图和最多 16 张透明 PNG 图层。有用的图层数量随图片而变化。我们发布的四组测试总数分别为 7、8、10、5 层，均包含重建背景；这些示例不保证其他图片的层数。",
     },
     {
       question: "这和抠图 / 背景移除是一回事吗？",

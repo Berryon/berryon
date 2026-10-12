@@ -180,7 +180,7 @@ export const koSeedreamLayerizeCopy = {
     "위 스틸은 공개된 테스트입니다. 이미지 레이어 분리에서 자신의 평면 이미지를 올리고 Seedream 5.0 Pro Layerize를 선택하세요.",
   proofHandoffCta: "이미지 레이어 분리 열기 →",
   factDetails: [
-    ["2–17", "API 호출당 레이어", "fal 엔드포인트 문서"],
+    ["≤17", "API 호출당 총 레이어 (바탕 포함)", "APIMart: 바탕 1장 + 투명 PNG 레이어 최대 16장"],
     ["tested", "라이브 테스트 레이어", "성공한 입력 기준"],
     ["첫 회 무료", "Berryon 성공 분리", "이후 생성 레이어로 과금"],
   ],
@@ -246,11 +246,12 @@ export const koSeedreamLayerizeCopy = {
   seedSourceTitle: "Seedream 5.0 Pro 공식 모델 페이지 ↗",
   seedSourceBody: "인터랙티브 편집과 레이어 분리 지원을 설명하는 공식 능력 페이지입니다.",
   apimartSourceTitle: "Seedream Layerize 엔드포인트 ↗",
-  apimartSourceBody: "제공자 schema, 투명 레이어 출력, 2–17층 범위, API 가격입니다.",
+  apimartSourceBody:
+    "APIMart schema, 바탕 이미지 1장과 최대 16장의 투명 PNG 레이어, API 가격입니다.",
   faqEyebrow: "SEEDREAM LAYERIZE FAQ",
   faqTitle: "이미지를 레이어로 나누기 전의 질문",
   faqBody:
-    "공식 모델 페이지, fal API schema, 공개한 프로덕션 경로 테스트를 바탕으로 한 짧은 답입니다.",
+    "공식 모델 페이지, APIMart API 문서, 공개한 프로덕션 경로 테스트를 바탕으로 한 짧은 답입니다.",
   faqChips: ["자동 레이어 수", "투명 이미지 레이어", "재구성 배경"],
   faqs: [
     {
@@ -261,7 +262,7 @@ export const koSeedreamLayerizeCopy = {
     {
       question: "Seedream 5.0 Pro는 몇 층을 반환하나요?",
       answer:
-        "fal 엔드포인트는 호출당 2–17층을 문서화합니다. 개수는 자동이며 고정값이 아닙니다. 공개한 네 테스트는 7, 8, 10, 5층이었습니다.",
+        "APIMart API 문서는 바탕 이미지 1장과 최대 16장의 투명 PNG 레이어를 반환한다고 설명합니다. 쓸모 있는 레이어 수는 이미지에 따라 달라집니다. 공개한 네 테스트는 재구성 배경을 포함해 총 7, 8, 10, 5층이었습니다. 이 예시는 다른 이미지의 레이어 수를 보장하지 않습니다.",
     },
     {
       question: "누끼 / 배경 제거와 같나요?",
