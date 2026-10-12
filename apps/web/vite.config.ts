@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { reactRouter } from "@react-router/dev/vite";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
@@ -116,6 +117,20 @@ export default defineConfig(({ command, mode }) => {
           if (process.env.PORTLESS_URL) {
             console.log(`\n  ➜  Portless: ${process.env.PORTLESS_URL}\n`);
           }
+        },
+      },
+      {
+        name: "prerender-ssr-warmup",
+        async configurePreviewServer(server) {
+          if (process.env.IS_RR_BUILD_REQUEST !== "yes") return;
+
+          // Load the server bundle before prerender requests can hit its HTTP timeout.
+          const entry = path.resolve(
+            server.config.root,
+            server.config.environments.ssr.build.outDir,
+            "index.js",
+          );
+          await import(pathToFileURL(entry).href);
         },
       },
       {
