@@ -1,6 +1,8 @@
 import type { MarketingLocale } from "../../lib/i18n";
 
 export type ModelProfileCopy = {
+  /** Fact-led visible heading. Falls back to the profile name when omitted. */
+  h1?: string;
   headline: string;
   summary: string;
   capabilities: readonly { title: string; body: string }[];

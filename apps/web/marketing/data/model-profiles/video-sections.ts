@@ -174,165 +174,204 @@ export const videoSectionCopy = {
     en: {
       useCases: [
         {
-          title: "Product demonstrations",
-          body: "Give a product a controlled reveal, turn or close-up while protecting its key details.",
+          title: "Readable human motion",
+          body: "The court clip is a 6-second handheld follow of a crossover and drive. Watch the feet, the ball, and whether the player stays one person.",
         },
         {
-          title: "Performance direction",
-          body: "Build a 3–15 second character beat with a gesture, expression or line of dialogue.",
+          title: "A camera around an object",
+          body: "The scooter clip is a 7-second rainy night-market orbit with no rider. The citrus clip is a 5-second push-in on juice leaving a squeezed orange.",
         },
         {
-          title: "Campaign variations",
-          body: "Test landscape, portrait and square compositions from the same visual brief.",
+          title: "A small figure in a wide place",
+          body: "The ridge clip is a 6-second crane-up: a red jacket against misty peaks. The older paper-boat and kite takes stay further down the page.",
         },
       ],
       workflow: [
         {
-          title: "Choose the visual anchor",
-          body: "Describe the product or character in text for text-to-video generation; use the Berryon canvas for image references.",
+          title: "Name the shot",
+          body: "Write the subject, the action, the camera, the duration, and 16:9, 9:16, or 1:1.",
         },
         {
-          title: "Stage the beat",
-          body: "Describe the action, performance and camera path, with the desired duration and orientation.",
+          title: "Generate from text",
+          body: "This page submits that prompt to kling-v3-pro. It does not take an image upload.",
         },
         {
-          title: "Audit continuity",
-          body: "Review faces, hands, logos, text, object geometry and the transition into the final frame.",
+          title: "Check the take",
+          body: "Look at continuity in feet, objects, droplets, and the camera path before you reuse the clip. Image references belong on the canvas.",
         },
       ],
       faqs: [
         {
-          question: "What is the maximum duration?",
-          answer: "Berryon exposes 3–15 seconds for Kling 3.0 Pro.",
+          question: "How long can a clip be?",
+          answer:
+            "Berryon exposes 3–15 seconds for kling-v3-pro. The four lead studies are 6s, 7s, 5s, and 6s.",
         },
         {
-          question: "Can I use an image reference?",
-          answer:
-            "No. This page is text-to-video and does not accept image uploads. Use the Berryon canvas for image references.",
+          question: "Can I upload an image on this page?",
+          answer: "No. This page is text-to-video. Use the Berryon canvas for image references.",
         },
         {
-          question: "Does Berryon provide storyboards or voice binding?",
+          question: "Are the clips a benchmark?",
           answer:
-            "No. This page accepts a prompt only; image references, custom storyboards, element libraries and voice binding are not exposed. Use the Berryon canvas for reference media.",
+            "No. They are individual Berryon kling-v3-pro outputs, including the older paper-boat and kite takes. They are not a score against other models.",
         },
         {
-          question: "Can I choose the resolution?",
+          question: "Can I pick a resolution or bind a voice?",
           answer:
-            "Berryon exposes orientation for this workflow, but not a user-selectable resolution control.",
+            "No. Berryon does not expose a resolution control, custom storyboards, element libraries, or voice binding for this model.",
         },
       ],
     },
     "zh-CN": {
       useCases: [
-        { title: "产品演示", body: "用受控的揭晓、旋转或特写展示产品，同时保护关键细节。" },
-        { title: "人物表演指导", body: "用 3–15 秒呈现一个动作、表情或对白片段。" },
-        { title: "广告版本测试", body: "根据同一份视觉简报测试横屏、竖屏和方形构图。" },
+        {
+          title: "看得清的人体动作",
+          body: "球场片段是 6 秒手持跟拍：交叉步后突破。看脚步、球，以及球员是否始终是同一个人。",
+        },
+        {
+          title: "绕着物体转的镜头",
+          body: "滑板车是 7 秒雨夜市集环绕，画面里没有骑手。柑橘是 5 秒推进，看果汁从切开的橙子里喷出。",
+        },
+        {
+          title: "大场景里的小人",
+          body: "山脊片段是 6 秒缓缓升起：红外套对着雾中山峰。纸船和纸鸢两段旧片排在后面。",
+        },
       ],
       workflow: [
         {
-          title: "确定视觉锚点",
-          body: "用文字描述产品或人物进行文生视频；产品图或人物图参考请进入 Berryon 画布。",
+          title: "写清镜头",
+          body: "写明主体、动作、运镜、时长，以及 16:9、9:16 或 1:1。",
         },
-        { title: "安排动作节拍", body: "写清动作、表演和运镜路径，并指定时长与画面方向。" },
-        { title: "审查连续性", body: "检查脸部、手部、标志、文字、物体形状，以及最后一帧的衔接。" },
+        {
+          title: "用文字生成",
+          body: "此页把提示词交给 kling-v3-pro，不接收图片上传。",
+        },
+        {
+          title: "检查成片",
+          body: "复用前看脚步、物体、液滴和运镜是否连贯。参考图放到画布。",
+        },
       ],
       faqs: [
-        { question: "最长可以生成多长？", answer: "Berryon 为 Kling 3.0 Pro 开放 3–15 秒。" },
         {
-          question: "可以使用参考图吗？",
-          answer: "不可以。此页是文生视频，不接受图片上传；需要参考图请进入 Berryon 画布。",
-        },
-        {
-          question: "Berryon 提供分镜或音色绑定吗？",
+          question: "一段可以多长？",
           answer:
-            "不提供。此页只接受提示词，不开放参考图、自定义分镜、主体库或音色绑定；参考素材请进入 Berryon 画布。",
+            "Berryon 为 kling-v3-pro 开放 3–15 秒。页面前四段分别是 6 秒、7 秒、5 秒和 6 秒。",
         },
         {
-          question: "可以选择分辨率吗？",
-          answer: "Berryon 在此流程中开放画面方向，没有提供用户可选的分辨率控件。",
+          question: "这一页可以上传图片吗？",
+          answer: "不可以。此页是文生视频。参考图请到 Berryon 画布。",
+        },
+        {
+          question: "这些片段是基准测试吗？",
+          answer:
+            "不是。它们是 Berryon 的 kling-v3-pro 单次输出，后面还留着纸船和纸鸢。不是和其他模型的打分对比。",
+        },
+        {
+          question: "可以选分辨率或绑定音色吗？",
+          answer: "不可以。Berryon 不为该模型提供分辨率控件、自定义分镜、主体库或音色绑定。",
         },
       ],
     },
     ja: {
       useCases: [
         {
-          title: "製品デモ",
-          body: "製品の重要な細部を保ちながら、見せ場や回転、クローズアップを演出します。",
+          title: "読める人体の動き",
+          body: "コートは 6 秒の手持ちフォローで、クロスオーバーからドライブします。足、ボール、選手が一人のままかを見てください。",
         },
-        { title: "演技の演出", body: "3〜15 秒で動作、表情、セリフの一場面を作ります。" },
-        { title: "キャンペーン案", body: "同じ企画から横長、縦長、正方形の構図を試します。" },
+        {
+          title: "物体を回るカメラ",
+          body: "スクーターは雨の夜市を 7 秒で周回し、ライダーはフレームにいません。柑橘は 5 秒の寄りで、半分のオレンジから出る果汁を見ます。",
+        },
+        {
+          title: "広い景色の中の小さな人",
+          body: "尾根は 6 秒のクレーンアップです。赤いジャケットが霧の峰に対して小さくいます。紙の船と凧はページの後ろに残しています。",
+        },
       ],
       workflow: [
         {
-          title: "視覚の基準を決める",
-          body: "人物や商品をテキストで指定して動画を生成します。画像の参考素材は Berryon キャンバスで使います。",
+          title: "ショットを書く",
+          body: "被写体、動作、カメラ、長さ、16:9・9:16・1:1 を書きます。",
         },
-        { title: "動きを組み立てる", body: "動作、演技、カメラの軌道、長さ、向きを指定します。" },
         {
-          title: "連続性を確認する",
-          body: "顔、手、ロゴ、文字、形状、最後のフレームへのつながりを確認します。",
+          title: "テキストから生成",
+          body: "このページはプロンプトを kling-v3-pro に送ります。画像のアップロードは受け付けません。",
+        },
+        {
+          title: "テイクを見る",
+          body: "再利用する前に、足、物体、飛沫、カメラの通りを確認します。参照画像はキャンバスへ。",
         },
       ],
       faqs: [
         {
-          question: "最長何秒ですか？",
-          answer: "Berryon の Kling 3.0 Pro は 3〜15 秒に対応します。",
-        },
-        {
-          question: "参考画像は使えますか？",
+          question: "何秒まで作れますか？",
           answer:
-            "いいえ。このページはテキストからの動画生成で、画像のアップロードには対応していません。参考画像は Berryon キャンバスで使います。",
+            "Berryon の kling-v3-pro は 3〜15 秒です。先頭の 4 本は 6 秒、7 秒、5 秒、6 秒です。",
         },
         {
-          question: "絵コンテや声の紐付けはありますか？",
+          question: "このページで画像をアップロードできますか？",
           answer:
-            "ありません。このページはプロンプトのみで、参考画像、カスタム絵コンテ、被写体ライブラリ、声の紐付けは使えません。参考素材は Berryon キャンバスで使います。",
+            "できません。このページはテキストからの動画です。参照画像は Berryon キャンバスで使います。",
         },
         {
-          question: "解像度は選べますか？",
-          answer: "このフローでは向きを選べますが、解像度の選択は提供していません。",
+          question: "これらのクリップはベンチマークですか？",
+          answer:
+            "いいえ。Berryon の kling-v3-pro による個別の出力です。紙の船と凧も後ろに残しています。他モデルとの採点比較ではありません。",
+        },
+        {
+          question: "解像度や声の紐付けは選べますか？",
+          answer:
+            "選べません。Berryon はこのモデルに解像度の選択、カスタム絵コンテ、被写体ライブラリ、声の紐付けを出していません。",
         },
       ],
     },
     ko: {
       useCases: [
         {
-          title: "제품 시연",
-          body: "제품의 핵심 디테일을 유지하며 공개, 회전, 클로즈업을 연출하세요.",
+          title: "읽히는 사람 동작",
+          body: "코트 클립은 6초 핸드헬드 팔로우로, 크로스오버 뒤 돌파입니다. 발, 공, 선수가 한 사람으로 유지되는지를 보세요.",
         },
-        { title: "연기 연출", body: "3~15초 안에 제스처, 표정, 대사가 있는 인물 장면을 만드세요." },
         {
-          title: "캠페인 변형",
-          body: "같은 시각적 기획으로 가로·세로·정사각형 구도를 테스트하세요.",
+          title: "물체를 도는 카메라",
+          body: "스쿠터는 비 오는 야시장을 7초 동안 돌고, 탑승자는 프레임에 없습니다. 시트러스는 5초 푸시인으로, 반으로 자른 오렌지에서 나오는 주스를 봅니다.",
+        },
+        {
+          title: "넓은 풍경 속의 작은 사람",
+          body: "능선은 6초 크레인 업입니다. 빨간 재킷이 안개 낀 봉우리에 작게 있습니다. 종이배와 연 클립은 페이지 뒤에 둡니다.",
         },
       ],
       workflow: [
         {
-          title: "시각 기준 정하기",
-          body: "텍스트로 제품이나 인물을 설명해 텍스트 투 비디오를 생성하세요. 이미지 참고 자료는 Berryon 캔버스에서 사용하세요.",
+          title: "샷을 적기",
+          body: "피사체, 동작, 카메라, 길이, 16:9·9:16·1:1을 적습니다.",
         },
-        { title: "동작 구성하기", body: "동작, 연기, 카메라 경로와 길이·화면 방향을 설명하세요." },
         {
-          title: "연속성 점검",
-          body: "얼굴, 손, 로고, 글자, 물체 형태와 마지막 프레임 연결을 확인하세요.",
+          title: "텍스트로 생성",
+          body: "이 페이지는 프롬프트를 kling-v3-pro에 보냅니다. 이미지 업로드는 받지 않습니다.",
+        },
+        {
+          title: "테이크 확인",
+          body: "다시 쓰기 전에 발, 물체, 방울, 카메라 경로가 이어지는지 봅니다. 참고 이미지는 캔버스로.",
         },
       ],
       faqs: [
-        { question: "최대 몇 초인가요?", answer: "Berryon의 Kling 3.0 Pro는 3~15초를 제공합니다." },
         {
-          question: "참고 이미지를 쓸 수 있나요?",
-          answer:
-            "아니요. 이 페이지는 텍스트 투 비디오이며 이미지 업로드를 제공하지 않습니다. 참고 이미지는 Berryon 캔버스에서 사용하세요.",
+          question: "클립은 몇 초까지인가요?",
+          answer: "Berryon의 kling-v3-pro는 3–15초입니다. 앞의 네 편은 6초, 7초, 5초, 6초입니다.",
         },
         {
-          question: "스토리보드나 음색 연결을 제공하나요?",
+          question: "이 페이지에서 이미지를 올릴 수 있나요?",
           answer:
-            "제공하지 않습니다. 이 페이지는 프롬프트만 받으며 참고 이미지, 사용자 지정 스토리보드, 피사체 라이브러리, 음색 연결은 없습니다. 참고 자료는 Berryon 캔버스에서 사용하세요.",
+            "없습니다. 이 페이지는 텍스트 투 비디오입니다. 참고 이미지는 Berryon 캔버스에서 사용하세요.",
         },
         {
-          question: "해상도를 선택할 수 있나요?",
+          question: "이 클립은 벤치마크인가요?",
           answer:
-            "이 작업에서는 화면 방향을 제공하지만 사용자가 해상도를 선택하는 기능은 없습니다.",
+            "아닙니다. Berryon kling-v3-pro의 개별 출력이며, 종이배와 연도 뒤에 남아 있습니다. 다른 모델과의 점수 비교가 아닙니다.",
+        },
+        {
+          question: "해상도나 음색 연결을 고를 수 있나요?",
+          answer:
+            "없습니다. Berryon은 이 모델에 해상도 선택, 사용자 지정 스토리보드, 피사체 라이브러리, 음색 연결을 제공하지 않습니다.",
         },
       ],
     },

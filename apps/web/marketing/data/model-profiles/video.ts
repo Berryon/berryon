@@ -127,85 +127,96 @@ export const videoProfiles: ModelProfile[] = [
     copy: {
       en: {
         ...videoSectionCopy["kling-3-0"].en,
-        headline: "Make room for a story to unfold.",
+        h1: "Real clips: court crossover, scooter orbit, citrus spray, ridge hike.",
+        headline: "Real clips: court crossover, scooter orbit, citrus spray, ridge hike.",
         summary:
-          "Kling 3.0 Pro turns text prompts into scenes up to 15 seconds long. Explore character performance, camera movement and product detail; use the Berryon canvas for image references.",
+          "Berryon runs kling-v3-pro (Kling 3.0 Pro) as text-to-video, 3–15 seconds, in 16:9, 9:16, or 1:1. Image references stay on the canvas. These clips are real Berryon outputs: individual studies, not a benchmark.",
         capabilities: [
           {
-            title: "Longer action sequences",
-            body: "A 3–15 second duration gives a gesture, reveal or camera move time to develop.",
+            title: "3–15 second runs",
+            body: "Berryon exposes every second from 3 through 15 for kling-v3-pro text-to-video. The four lead studies are 6s, 7s, 5s, and 6s.",
           },
           {
-            title: "Image-led scenes",
-            body: "Describe the product or character and what happens next in text. Use the Berryon canvas for image references.",
+            title: "16:9, 9:16, or 1:1",
+            body: "Those are the aspect ratios on this model. Every clip on this page is 16:9.",
           },
           {
-            title: "More expressive performances",
-            body: "The official examples demonstrate dialogue, facial expression and camera changes within a scene.",
+            title: "Image references on the canvas",
+            body: "This page accepts a text prompt only. Open the Berryon canvas when the shot needs an image reference.",
           },
         ],
         limits:
-          "This page is text-to-video and accepts a prompt; use the Berryon canvas for reference images. Berryon offers landscape, portrait and square video, while custom storyboards, element libraries and voice binding are not available here.",
+          "This page is text-to-video on registry id kling-v3-pro. Berryon exposes 3–15 seconds and 16:9, 9:16, or 1:1. It does not accept image uploads here, and it does not expose custom storyboards, element libraries, voice binding, or a resolution control. Use the Berryon canvas for image references.",
       },
       "zh-CN": {
         ...videoSectionCopy["kling-3-0"]["zh-CN"],
-        headline: "给一个故事留出展开的时间。",
+        h1: "真实成片：球场交叉步、滑板车环绕、柑橘喷溅、山脊徒步。",
+        headline: "真实成片：球场交叉步、滑板车环绕、柑橘喷溅、山脊徒步。",
         summary:
-          "Kling 3.0 Pro 将文字和图片变成最长 15 秒的场景，适合探索人物表演、镜头运动与产品细节。",
+          "Berryon 用 kling-v3-pro（Kling 3.0 Pro）做文生视频，时长 3–15 秒，比例为 16:9、9:16 或 1:1。参考图在画布中使用。这些片段是 Berryon 的真实输出，属于单次研究，不是基准测试。",
         capabilities: [
           {
-            title: "容纳完整的动作过程",
-            body: "3–15 秒的可选时长，让一个动作、揭晓或运镜有时间展开。",
+            title: "时长 3–15 秒",
+            body: "Berryon 为 kling-v3-pro 文生视频开放 3 到 15 秒的每一档。页面前四段分别是 6 秒、7 秒、5 秒和 6 秒。",
           },
-          { title: "让产品图与角色图动起来", body: "以图片确定视觉起点，再描述接下来发生的事情。" },
-          { title: "细化人物表演", body: "官方示例展示了同一场景中的对白、面部表情与镜头变化。" },
+          {
+            title: "16:9、9:16 或 1:1",
+            body: "这是该模型在 Berryon 上的画面比例。本页片段都是 16:9。",
+          },
+          {
+            title: "参考图在画布",
+            body: "此页只接受文字提示词。镜头需要参考图时，请到 Berryon 画布。",
+          },
         ],
         limits:
-          "此页是文生视频，只接受提示词；参考图请进入 Berryon 画布。Berryon 支持横屏、竖屏与方形，暂不提供自定义分镜、主体库和音色绑定。",
+          "此页用注册 ID kling-v3-pro 做文生视频。Berryon 开放 3–15 秒，以及 16:9、9:16 或 1:1。这里不接受图片上传，也不提供自定义分镜、主体库、音色绑定或分辨率控件。参考图请到 Berryon 画布。",
       },
       ja: {
         ...videoSectionCopy["kling-3-0"].ja,
-        headline: "物語が展開する時間を。",
+        h1: "実写クリップ：コートのクロスオーバー、スクーター周回、柑橘の飛沫、尾根のハイク。",
+        headline:
+          "実写クリップ：コートのクロスオーバー、スクーター周回、柑橘の飛沫、尾根のハイク。",
         summary:
-          "Kling 3.0 Pro はテキストから最長 15 秒の動画を生成します。画像を参考にした制作は Berryon キャンバスで行います。",
+          "Berryon は kling-v3-pro（Kling 3.0 Pro）でテキストから動画を生成します。長さは 3〜15 秒、比率は 16:9・9:16・1:1 です。参照画像はキャンバスで使います。掲載クリップは Berryon の実出力で、個別の作例でありベンチマークではありません。",
         capabilities: [
           {
-            title: "動作の流れを描く",
-            body: "3〜15 秒から長さを選び、動作や登場演出、カメラワークを展開できます。",
+            title: "3〜15 秒",
+            body: "Berryon の kling-v3-pro はテキストから 3〜15 秒を選べます。先頭の 4 本は 6 秒、7 秒、5 秒、6 秒です。",
           },
           {
-            title: "商品や人物の画像から",
-            body: "次に起こることをテキストで伝えます。画像の参考入力は Berryon キャンバスで使います。",
+            title: "16:9・9:16・1:1",
+            body: "Berryon で選べる比率です。このページのクリップはすべて 16:9 です。",
           },
           {
-            title: "人物の表現を深める",
-            body: "公式作例では、シーン内の会話、表情、カメラの切り替えを確認できます。",
+            title: "参照画像はキャンバス",
+            body: "このページはテキストのプロンプトだけを受け付けます。参照画像が必要なら Berryon キャンバスを開きます。",
           },
         ],
         limits:
-          "このページはテキストからの動画生成です。Berryon は横長・縦長・正方形に対応し、画像の参考入力は Berryon キャンバスで使います。カスタム絵コンテ、被写体ライブラリ、声の紐付けは使えません。",
+          "このページは登録 ID kling-v3-pro のテキストから動画です。Berryon は 3〜15 秒と 16:9・9:16・1:1 を出しています。ここでは画像アップロード、カスタム絵コンテ、被写体ライブラリ、声の紐付け、解像度の選択はありません。参照画像は Berryon キャンバスで使います。",
       },
       ko: {
         ...videoSectionCopy["kling-3-0"].ko,
-        headline: "이야기가 펼쳐질 시간을 주세요.",
+        h1: "실제 클립: 코트 크로스오버, 스쿠터 오빗, 시트러스 스프레이, 능선 하이킹.",
+        headline: "실제 클립: 코트 크로스오버, 스쿠터 오빗, 시트러스 스프레이, 능선 하이킹.",
         summary:
-          "Kling 3.0 Pro는 텍스트로 최대 15초의 영상을 만듭니다. 이미지 참고 입력은 Berryon 캔버스에서 사용하세요.",
+          "Berryon은 kling-v3-pro(Kling 3.0 Pro)로 텍스트 투 비디오를 만듭니다. 길이는 3–15초, 화면 비율은 16:9·9:16·1:1입니다. 참고 이미지는 캔버스에서 사용합니다. 이 클립은 Berryon의 실제 출력이며 개별 연구이지 벤치마크가 아닙니다.",
         capabilities: [
           {
-            title: "동작의 흐름 표현",
-            body: "3~15초 중 길이를 선택해 동작, 등장 연출, 카메라 움직임을 펼칠 수 있습니다.",
+            title: "3–15초",
+            body: "Berryon의 kling-v3-pro 텍스트 투 비디오는 3초부터 15초까지 선택할 수 있습니다. 앞의 네 편은 6초, 7초, 5초, 6초입니다.",
           },
           {
-            title: "제품·인물 이미지로 시작",
-            body: "다음에 일어날 일을 텍스트로 설명하세요. 이미지 참고 입력은 Berryon 캔버스에서 사용하세요.",
+            title: "16:9·9:16·1:1",
+            body: "Berryon에서 고를 수 있는 화면 비율입니다. 이 페이지의 클립은 모두 16:9입니다.",
           },
           {
-            title: "인물 표현 구체화",
-            body: "공식 예제에서 한 장면의 대사, 표정, 카메라 전환을 확인할 수 있습니다.",
+            title: "참고 이미지는 캔버스",
+            body: "이 페이지는 텍스트 프롬프트만 받습니다. 참고 이미지가 필요하면 Berryon 캔버스를 여세요.",
           },
         ],
         limits:
-          "이 페이지는 텍스트 투 비디오입니다. Berryon은 가로·세로·정사각형을 지원하며 이미지 참고 입력은 Berryon 캔버스에서 사용하세요. 사용자 지정 스토리보드, 피사체 라이브러리와 음색 연결은 제공하지 않습니다.",
+          "이 페이지는 레지스트리 ID kling-v3-pro의 텍스트 투 비디오입니다. Berryon은 3–15초와 16:9·9:16·1:1을 제공합니다. 여기서는 이미지 업로드, 사용자 지정 스토리보드, 피사체 라이브러리, 음색 연결, 해상도 선택을 제공하지 않습니다. 참고 이미지는 Berryon 캔버스에서 사용하세요.",
       },
     },
   },
