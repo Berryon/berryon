@@ -5282,5 +5282,61 @@
     "contentType": "image/webp",
     "width": 2560,
     "height": 1440
+  },
+  "/model-profiles/kling-3-0-citrus-spray-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/34fd92cf6bb01c52/model-profiles/kling-3-0-citrus-spray-poster.webp",
+    "sha256": "34fd92cf6bb01c52b23eb13cde0256db4cd6399b5b28a402a6830365625b6bfc",
+    "bytes": 76838,
+    "contentType": "image/webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "/model-profiles/kling-3-0-citrus-spray.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/d490c1313922e0f3/model-profiles/kling-3-0-citrus-spray.mp4",
+    "sha256": "d490c1313922e0f3f4493eac07d0d4da7387de426c68d8507a908f237061db31",
+    "bytes": 7031153,
+    "contentType": "video/mp4"
+  },
+  "/model-profiles/kling-3-0-court-crossover-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/e1cd355a071a78d1/model-profiles/kling-3-0-court-crossover-poster.webp",
+    "sha256": "e1cd355a071a78d1680b6a9c56f70ace6bf98f7de8a33e145f3e878b1b7ebcac",
+    "bytes": 89116,
+    "contentType": "image/webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "/model-profiles/kling-3-0-court-crossover.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/536a59ce889dc893/model-profiles/kling-3-0-court-crossover.mp4",
+    "sha256": "536a59ce889dc893b79a016eb74cdceed79479b9c25df323aabec21ac7759215",
+    "bytes": 13181636,
+    "contentType": "video/mp4"
+  },
+  "/model-profiles/kling-3-0-ridge-hiker-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ead81baf944b7e7c/model-profiles/kling-3-0-ridge-hiker-poster.webp",
+    "sha256": "ead81baf944b7e7ccf2ab8b9c00e7f289e55a229f1000821e87ef76a11251757",
+    "bytes": 173770,
+    "contentType": "image/webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "/model-profiles/kling-3-0-ridge-hiker.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/6e12d79c6ec5946d/model-profiles/kling-3-0-ridge-hiker.mp4",
+    "sha256": "6e12d79c6ec5946d368a290a902b0ba97ea0adb1183afeb0e86e35bc7e96060b",
+    "bytes": 18238590,
+    "contentType": "video/mp4"
+  },
+  "/model-profiles/kling-3-0-scooter-orbit-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/a6dafd319f568130/model-profiles/kling-3-0-scooter-orbit-poster.webp",
+    "sha256": "a6dafd319f568130fcdf2fa824ab18996326a65d0bacaaf6bb98983a9da59bf5",
+    "bytes": 80466,
+    "contentType": "image/webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "/model-profiles/kling-3-0-scooter-orbit.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/eb2fb09997ad087c/model-profiles/kling-3-0-scooter-orbit.mp4",
+    "sha256": "eb2fb09997ad087c3e1e684fdeb2488d3bc99fb5ccc928a90d121ce12d2bf2be",
+    "bytes": 15095702,
+    "contentType": "video/mp4"
   }
 }
