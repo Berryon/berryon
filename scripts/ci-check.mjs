@@ -32,6 +32,18 @@ const WEB_REVIEW_TESTS = [
   "src/components/review/review-document.test.ts",
 ];
 const WEB_BUILD_TEST_MAP = new Map([
+  ...[
+    "src/pages/public/home.tsx",
+    "src/components/public/home-pricing-summary.tsx",
+    "marketing/data/locales/home-pricing.ts",
+  ].map((file) => [
+    file,
+    [
+      "src/components/public/home-pricing-summary.test.ts",
+      "marketing/data/home-canvas.test.ts",
+      "marketing/data/home-tools.test.ts",
+    ],
+  ]),
   ...["src/App.tsx", "src/lib/app-route-config.ts", "src/lib/routes.ts"].map((file) => [
     file,
     WEB_ROUTE_TESTS,
