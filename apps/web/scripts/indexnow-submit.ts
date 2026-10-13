@@ -1,8 +1,9 @@
 /**
- * Notify IndexNow (Bing and other participating engines) that berryon.art URLs changed.
+ * Notify IndexNow (Bing and other participating engines) that berryon.ai URLs changed.
  *
- * The key file in apps/web/public is public on purpose: IndexNow verifies ownership by
- * fetching https://berryon.art/{key}.txt. Submit only after that URL returns the key.
+ * berryon.art 301-redirects every path, including the key file, so submissions must use
+ * host berryon.ai. The key file in apps/web/public is public on purpose: IndexNow verifies
+ * ownership by fetching https://berryon.ai/{key}.txt. Submit only after that URL returns the key.
  *
  *   pnpm --filter @repo/web indexnow:submit -- --dry-run
  *   pnpm --filter @repo/web indexnow:submit
@@ -11,9 +12,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { SITE_BASE_URL } from "../marketing/lib/routes.ts";
 
-export const INDEXNOW_HOST = "berryon.art";
-export const INDEXNOW_ORIGIN = `https://${INDEXNOW_HOST}`;
+const site = new URL(SITE_BASE_URL);
+export const INDEXNOW_HOST = site.host;
+export const INDEXNOW_ORIGIN = site.origin;
 export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 export const INDEXNOW_PUBLIC_DIRECTORY = path.resolve(import.meta.dirname, "../public");
 
