@@ -21,7 +21,7 @@ import type { Editor, TLAssetId, TLShapeId, VecLike } from "tldraw";
 import { AssetRecordType, createShapeId } from "tldraw";
 import { i18n } from "@/i18n";
 import { requestCanvasSave } from "@/lib/canvas-events";
-import { fitPlacedSize } from "@/lib/canvas-upload-handler";
+import { fitPlacedSize } from "@/lib/canvas-placement-size";
 import { type ImageMeta, sanitizeMeta } from "@/lib/image-assets";
 import { MAX_CONCURRENT_UPLOADS, type UploadTask } from "@/stores/upload-slice";
 import { useAIStore } from "@/stores/use-ai-store";

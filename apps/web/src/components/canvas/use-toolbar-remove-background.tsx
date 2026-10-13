@@ -1,8 +1,5 @@
-import { SelectionForegroundIcon, SpinnerGapIcon } from "@phosphor-icons/react";
-import { quoteFixedOperationCredits } from "@repo/shared";
 import type { TFunction } from "i18next";
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { Editor, TLImageShape, TLShapeId, TLVideoShape } from "tldraw";
 import { useSession } from "@/lib/auth-client";
@@ -112,41 +109,4 @@ export function useToolbarRemoveBackground({
   };
 
   return { handleRemoveBackground, isRemovingBackground };
-}
-
-interface ToolbarRemoveBackgroundButtonProps {
-  isRemoving: boolean;
-  onRemove: () => void;
-  buttonClassName: string;
-}
-
-export function ToolbarRemoveBackgroundButton({
-  isRemoving,
-  onRemove,
-  buttonClassName,
-}: ToolbarRemoveBackgroundButtonProps) {
-  const { t } = useTranslation("canvas");
-
-  return (
-    <button
-      type="button"
-      onClick={onRemove}
-      disabled={isRemoving}
-      aria-busy={isRemoving}
-      className={`${buttonClassName} disabled:cursor-wait disabled:opacity-50`}
-      title={`${t("floatingToolbar.removeBackgroundTitle")} · ${t(
-        "floatingToolbar.removeBackgroundCost",
-        {
-          count: quoteFixedOperationCredits("background-remove").finalCredits,
-        },
-      )}`}
-    >
-      {isRemoving ? (
-        <SpinnerGapIcon className="h-4 w-4 animate-spin" />
-      ) : (
-        <SelectionForegroundIcon className="h-4 w-4" />
-      )}
-      <span>{t("floatingToolbar.removeBackground")}</span>
-    </button>
-  );
 }

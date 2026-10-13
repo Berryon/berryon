@@ -1,43 +1,28 @@
-import {
-  CopyIcon,
-  CornersOutIcon,
-  CropIcon,
-  FloppyDisk,
-  FrameCornersIcon,
-  SelectionIcon,
-  SpinnerGapIcon,
-} from "@phosphor-icons/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { CropIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import {
-  createShapeId,
-  type TLImageShape,
-  type TLShapeId,
-  type TLVideoShape,
-  useEditor,
-} from "tldraw";
+import { type TLImageShape, type TLShapeId, type TLVideoShape, useEditor, useValue } from "tldraw";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSaveFromCanvas } from "@/hooks/use-assets";
 import { useSession } from "@/lib/auth-client";
-import { placeNextToShape } from "@/lib/canvas-placement";
+import { duplicateShapesWithOffset } from "@/lib/canvas-duplicate";
+import { requestCanvasSave } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import type { ImageMeta } from "@/lib/image-assets";
 import { getSelectionTools } from "@/lib/selection-tools";
+import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import { DecomposeToolbarAction } from "./decompose-toolbar-action";
-import { FloatingToolbarDivider } from "./floating-toolbar-divider";
 import { runDecompose } from "./floating-toolbar-handlers";
+import { FloatingToolbarMoreMenu } from "./floating-toolbar-more-menu";
 import { FloatingToolbarRemixButton } from "./floating-toolbar-remix-button";
 import { FloatingToolbarVideoEditButton } from "./floating-toolbar-video-edit-button";
+import { getImageToolbarPosition } from "./image-toolbar-position";
 import { MediaExportButton } from "./media-export-button";
 import { MultiSelectToolbar } from "./multi-select-toolbar";
-import { ToolbarDropdownButton } from "./toolbar-dropdown-button";
 import type { CanvasRemixStatus } from "./use-canvas-remix-session";
-import {
-  ToolbarRemoveBackgroundButton,
-  useToolbarRemoveBackground,
-} from "./use-toolbar-remove-background";
+import { useToolbarRemoveBackground } from "./use-toolbar-remove-background";
 import { useToolbarUpscale } from "./use-toolbar-upscale";
 
 type ToolbarShape = TLImageShape | TLVideoShape;
@@ -63,6 +48,8 @@ export function FloatingToolbar({
   const decomposeSubmittingRef = useRef(false);
   const { t } = useTranslation("canvas");
   const { editMode } = useAIStore();
+  const chatOpen = useAgentStore((s) => s.isOpen);
+  const chatWidth = useAgentStore((s) => s.agentPanelWidth);
   const infoShapeId = useAIStore((s) => s.infoShapeId);
   const projectId = useAIStore((s) => s.projectId);
   const decomposeContext = useGenerationTaskStore((s) => s.decomposeContext);
@@ -70,16 +57,50 @@ export function FloatingToolbar({
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [selectedMediaShapes, setSelectedMediaShapes] = useState<ToolbarShape[]>([]);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
+  const toolbarObserverRef = useRef<ResizeObserver | null>(null);
+  const [toolbarSize, setToolbarSize] = useState({ width: 380, height: 40 });
+  const [topBarBottom, setTopBarBottom] = useState(0);
+  const isDragging = useValue(
+    "media toolbar dragging",
+    () =>
+      editor.inputs.isDragging ||
+      editor.isIn("select.translating") ||
+      editor.isIn("select.resizing") ||
+      editor.isIn("select.rotating") ||
+      editor.isIn("select.brushing"),
+    [editor],
+  );
+  const zoom = useValue("media toolbar zoom", () => editor.getZoomLevel(), [editor]);
 
-  useEffect(() => {
-    const checkDragging = () => {
-      const isDraggingNow = editor.inputs.isDragging;
-      setIsDragging(isDraggingNow);
+  const setToolbarElement = useCallback((element: HTMLDivElement | null) => {
+    toolbarObserverRef.current?.disconnect();
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      const { width, height } = element.getBoundingClientRect();
+      setToolbarSize((current) =>
+        current.width === width && current.height === height ? current : { width, height },
+      );
+    });
+    observer.observe(element);
+    toolbarObserverRef.current = observer;
+  }, []);
+
+  useLayoutEffect(() => {
+    const topBar = document.querySelector<HTMLElement>("[data-canvas-top-bar]");
+    if (!topBar) return;
+    const updateBottom = () => {
+      const bounds = topBar.getBoundingClientRect();
+      setTopBarBottom(bounds.height > 0 ? bounds.bottom : 0);
     };
-    const interval = setInterval(checkDragging, 50);
-    return () => clearInterval(interval);
-  }, [editor]);
+    const observer = new ResizeObserver(updateBottom);
+    observer.observe(topBar);
+    window.addEventListener("resize", updateBottom);
+    updateBottom();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateBottom);
+    };
+  }, []);
 
   const updateSelection = useCallback(() => {
     const selectedShapes = editor.getSelectedShapes();
@@ -161,24 +182,8 @@ export function FloatingToolbar({
     const shape = getSelectedShape();
     if (!shape) return;
 
-    const newShapeId = createShapeId();
-    const pos = placeNextToShape(editor, shape.id, {
-      width: shape.props.w,
-      height: shape.props.h,
-    });
-    editor.createShape({
-      id: newShapeId,
-      type: shape.type,
-      x: pos.x,
-      y: pos.y,
-      props: {
-        assetId: shape.props.assetId,
-        w: shape.props.w,
-        h: shape.props.h,
-      },
-      meta: shape.meta,
-    });
-    editor.select(newShapeId);
+    duplicateShapesWithOffset(editor, [shape.id]);
+    requestCanvasSave();
   };
 
   const getSelectedExportSource = (): { url: string; fileName: string } | null => {
@@ -216,14 +221,14 @@ export function FloatingToolbar({
       return;
     }
     const shape = getSelectedShape();
-    if (!shape || shape.type !== "image") return;
+    if (shape?.type !== "image") return;
     onStartAnnotationEdit?.(shape.id);
   };
 
   const handleDecompose = async () => {
     if (isSessionPending || !session?.user.id || decomposeSubmittingRef.current) return;
     const shape = getSelectedShape();
-    if (!shape || shape.type !== "image") return;
+    if (shape?.type !== "image") return;
     const assetUrl = getSelectedAssetUrl();
     if (!assetUrl) return;
     if (!projectId) return;
@@ -260,14 +265,14 @@ export function FloatingToolbar({
 
   const handleCrop = () => {
     const shape = getSelectedShape();
-    if (!shape || shape.type !== "image") return;
+    if (shape?.type !== "image") return;
     onStartCrop?.(shape.id);
   };
 
   const handleExpand = () => {
     const shape = getSelectedShape();
     const imageData = getSelectedAssetUrl();
-    if (!shape || shape.type !== "image" || !imageData || !projectId) return;
+    if (shape?.type !== "image" || !imageData || !projectId) return;
 
     const meta = getSelectedImageMeta();
     if (meta?.source === "generating" || meta?.source === "decomposing") {
@@ -289,7 +294,7 @@ export function FloatingToolbar({
     saveFromCanvas.mutate({ aiImageId: meta.imageId });
   };
 
-  const { handleUpscale, getUpscaleOptions, isUpscaling } = useToolbarUpscale({
+  const { handleUpscale, getUpscaleOptions } = useToolbarUpscale({
     editor,
     t,
     getSelectedShape,
@@ -309,6 +314,38 @@ export function FloatingToolbar({
   const currentMeta = getSelectedImageMeta();
   const isUploading = currentMeta?.source === "uploading";
   const isVideo = getSelectedShape()?.type === "video";
+  const canvasViewport = editor.getViewportScreenBounds();
+  const viewport = {
+    ...canvasViewport,
+    w: Math.max(0, canvasViewport.w - (chatOpen ? Math.min(chatWidth, canvasViewport.w) : 0)),
+  };
+  const compact = viewport.w < 600 || zoom < 0.5;
+  const selectedBounds = selectedImageId
+    ? editor.getShapePageBounds(selectedImageId as TLShapeId)
+    : null;
+  const screenTopLeft = selectedBounds
+    ? editor.pageToScreen({ x: selectedBounds.x, y: selectedBounds.y })
+    : null;
+  const screenBottomRight = selectedBounds
+    ? editor.pageToScreen({
+        x: selectedBounds.x + selectedBounds.w,
+        y: selectedBounds.y + selectedBounds.h,
+      })
+    : null;
+  const singlePosition =
+    screenTopLeft && screenBottomRight
+      ? getImageToolbarPosition(
+          {
+            left: screenTopLeft.x,
+            top: screenTopLeft.y,
+            right: screenBottomRight.x,
+            bottom: screenBottomRight.y,
+          },
+          viewport,
+          toolbarSize,
+          topBarBottom,
+        )
+      : null;
 
   const isDecomposing = (() => {
     if (!selectedImageId) return false;
@@ -339,10 +376,8 @@ export function FloatingToolbar({
       return m?.source === "draft" || m?.source === "generating" || m?.source === "decomposing";
     });
 
-  const toolbarSecondaryButtonClassName =
-    "inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-transparent px-3.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground";
-  const toolbarPrimaryButtonClassName =
-    "inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-transparent px-3.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent/80 hover:text-foreground";
+  const toolbarButtonClassName =
+    "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-transparent px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
   if (isMultiSelect ? allPlaceholders : isPlaceholder) {
     return null;
@@ -353,123 +388,91 @@ export function FloatingToolbar({
       <MultiSelectToolbar editor={editor} shapes={selectedMediaShapes} position={toolbarPosition} />
     );
   }
+  if (!singlePosition || viewport.w < 160) return null;
 
   return (
-    <div
-      className="pointer-events-auto fixed z-50 flex items-center gap-1 whitespace-nowrap rounded-full border border-border/80 bg-popover/95 px-2 py-2 backdrop-blur-md"
-      style={{
-        left: toolbarPosition.x,
-        top: toolbarPosition.y,
-        transform: "translateX(-50%)",
-      }}
-    >
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={handleCopy}
-          className={toolbarSecondaryButtonClassName}
-          title={
-            isVideo ? t("floatingToolbar.duplicateVideo") : t("floatingToolbar.duplicateImage")
-          }
-        >
-          <CopyIcon className="h-4 w-4" />
-          <span>{t("floatingToolbar.duplicate")}</span>
-        </button>
-
+    <TooltipProvider delayDuration={150}>
+      <div
+        ref={setToolbarElement}
+        role="toolbar"
+        aria-label={t(isVideo ? "floatingToolbar.videoActions" : "floatingToolbar.imageActions")}
+        className="pointer-events-auto fixed z-50 flex w-max max-w-[calc(100vw-16px)] flex-wrap items-center justify-center gap-0.5 whitespace-nowrap rounded-full border border-border/80 bg-popover/95 px-1.5 py-1 backdrop-blur-md overscroll-contain"
+        style={{
+          left: singlePosition.x,
+          top: singlePosition.y,
+          maxWidth: Math.max(0, viewport.w - 16),
+          transform: "translateX(-50%)",
+        }}
+        onPointerDown={(event) => event.stopPropagation()}
+        onWheel={(event) => {
+          if (event.deltaX) event.preventDefault();
+          event.stopPropagation();
+        }}
+      >
+        {isVideo ? (
+          <FloatingToolbarVideoEditButton onActivate={handleVideoEdit} compact={compact} />
+        ) : (
+          <>
+            <FloatingToolbarRemixButton
+              status={remixStatus}
+              onActivate={onActivateRemix}
+              compact={compact}
+            />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={handleAnnotationEdit}
+                  className={toolbarButtonClassName}
+                  aria-label={t("floatingToolbar.annotationEdit")}
+                >
+                  <PencilSimpleIcon className="h-4 w-4" />
+                  {!compact && <span>{t("floatingToolbar.annotationEdit")}</span>}
+                </button>
+              </TooltipTrigger>
+              {compact && (
+                <TooltipContent side="top">{t("floatingToolbar.drawToEditHelp")}</TooltipContent>
+              )}
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={handleCrop}
+                  className={toolbarButtonClassName}
+                  aria-label={t("floatingToolbar.crop")}
+                >
+                  <CropIcon className="h-4 w-4" />
+                  {!compact && <span>{t("floatingToolbar.crop")}</span>}
+                </button>
+              </TooltipTrigger>
+              {compact && <TooltipContent side="top">{t("floatingToolbar.crop")}</TooltipContent>}
+            </Tooltip>
+          </>
+        )}
         <MediaExportButton
           isVideo={isVideo}
-          buttonClassName={toolbarSecondaryButtonClassName}
+          compact={compact}
+          buttonClassName={toolbarButtonClassName}
           getSource={getSelectedExportSource}
         />
-
-        <button
-          type="button"
-          onClick={handleSaveToAssets}
-          disabled={isUploading || saveFromCanvas.isPending}
-          className={toolbarSecondaryButtonClassName}
-          title={t("floatingToolbar.saveToAssets")}
-        >
-          {saveFromCanvas.isPending ? (
-            <SpinnerGapIcon className="h-4 w-4 animate-spin" />
-          ) : (
-            <FloppyDisk className="h-4 w-4" />
-          )}
-          <span>{t("floatingToolbar.saveToAssets")}</span>
-        </button>
+        <FloatingToolbarMoreMenu
+          isVideo={isVideo}
+          compact={compact}
+          buttonClassName={toolbarButtonClassName}
+          upscaleOptions={getUpscaleOptions()}
+          isDecomposing={isDecomposing}
+          isRemovingBackground={isRemovingBackground}
+          isSaving={saveFromCanvas.isPending}
+          canSaveToAssets={Boolean(currentMeta?.imageId)}
+          onExpand={handleExpand}
+          onUpscale={handleUpscale}
+          onRemoveBackground={handleRemoveBackground}
+          onDecompose={handleDecompose}
+          onCopy={handleCopy}
+          onSaveToAssets={handleSaveToAssets}
+        />
       </div>
-
-      {isVideo ? (
-        <>
-          <FloatingToolbarDivider />
-          <div className="flex items-center gap-1">
-            <FloatingToolbarVideoEditButton onActivate={handleVideoEdit} />
-          </div>
-        </>
-      ) : (
-        <>
-          <FloatingToolbarDivider />
-
-          <div className="flex items-center gap-1">
-            <FloatingToolbarRemixButton status={remixStatus} onActivate={onActivateRemix} />
-
-            <button
-              type="button"
-              onClick={handleAnnotationEdit}
-              className={toolbarPrimaryButtonClassName}
-              title={t("floatingToolbar.annotationEdit")}
-            >
-              <SelectionIcon className="h-4 w-4" />
-              <span>{t("floatingToolbar.annotationEdit")}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleCrop}
-              className={toolbarPrimaryButtonClassName}
-              title={t("floatingToolbar.crop")}
-            >
-              <CropIcon className="h-4 w-4" />
-              <span>{t("floatingToolbar.crop")}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExpand}
-              className={toolbarPrimaryButtonClassName}
-              title={t("floatingToolbar.selectExpand")}
-            >
-              <FrameCornersIcon className="h-4 w-4" />
-              <span>{t("floatingToolbar.expand")}</span>
-            </button>
-          </div>
-
-          <FloatingToolbarDivider />
-
-          <div className="flex items-center gap-1">
-            <DecomposeToolbarAction
-              isDecomposing={isDecomposing}
-              isUploading={isUploading}
-              onDecompose={handleDecompose}
-            />
-
-            <ToolbarRemoveBackgroundButton
-              isRemoving={isRemovingBackground}
-              onRemove={handleRemoveBackground}
-              buttonClassName={toolbarPrimaryButtonClassName}
-            />
-
-            <ToolbarDropdownButton
-              icon={<CornersOutIcon className="h-4 w-4" />}
-              label={t("floatingToolbar.upscale")}
-              options={getUpscaleOptions()}
-              onSelect={handleUpscale}
-              loading={isUpscaling}
-              buttonClassName={toolbarPrimaryButtonClassName}
-              title={t("floatingToolbar.selectUpscale")}
-            />
-          </div>
-        </>
-      )}
-    </div>
+    </TooltipProvider>
   );
 }

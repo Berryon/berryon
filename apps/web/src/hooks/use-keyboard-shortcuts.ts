@@ -7,6 +7,14 @@ export const useKeyboardShortcuts = (editor: Editor | null) => {
     if (!editor) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.defaultPrevented ||
+        editor.menus.hasAnyOpenMenus() ||
+        (e.target instanceof Element &&
+          e.target.closest('[role="menu"], [role="dialog"], [role="listbox"], [role="toolbar"]'))
+      ) {
+        return;
+      }
       const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
       const modifier = isMac ? e.metaKey : e.ctrlKey;
 

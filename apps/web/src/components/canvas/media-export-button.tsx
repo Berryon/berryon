@@ -1,13 +1,20 @@
 import { DownloadIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { useMenuIsOpen } from "tldraw";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   downloadFileWithFallback,
   exportImageAsFormatWithFallback,
   IMAGE_EXPORT_FORMATS,
   type ImageExportFormat,
 } from "@/lib/download-utils";
-import { type DropdownOption, ToolbarDropdownButton } from "./toolbar-dropdown-button";
 
 interface MediaExportSource {
   url: string;
@@ -16,6 +23,7 @@ interface MediaExportSource {
 
 interface MediaExportButtonProps {
   isVideo: boolean;
+  compact: boolean;
   buttonClassName: string;
   getSource: () => MediaExportSource | null;
 }
@@ -26,13 +34,14 @@ const exportFormatLabelKeys: Record<ImageExportFormat, string> = {
   webp: "floatingToolbar.exportWebp",
 };
 
-export function MediaExportButton({ isVideo, buttonClassName, getSource }: MediaExportButtonProps) {
+export function MediaExportButton({
+  isVideo,
+  compact,
+  buttonClassName,
+  getSource,
+}: MediaExportButtonProps) {
   const { t } = useTranslation("canvas");
-
-  const exportOptions: DropdownOption<ImageExportFormat>[] = IMAGE_EXPORT_FORMATS.map((format) => ({
-    value: format,
-    label: t(exportFormatLabelKeys[format]),
-  }));
+  const [menuOpen, onMenuOpenChange] = useMenuIsOpen("berryon-media-export");
 
   const handleVideoExport = async () => {
     const source = getSource();
@@ -50,29 +59,52 @@ export function MediaExportButton({ isVideo, buttonClassName, getSource }: Media
     }
   };
 
+  const label = t("floatingToolbar.export");
+  const button = (
+    <button
+      type="button"
+      onClick={isVideo ? () => void handleVideoExport() : undefined}
+      className={buttonClassName}
+      aria-label={isVideo ? t("floatingToolbar.exportVideo") : t("floatingToolbar.exportImage")}
+    >
+      <DownloadIcon className="h-4 w-4" />
+      {!compact && <span>{label}</span>}
+    </button>
+  );
   if (isVideo) {
-    return (
-      <button
-        type="button"
-        onClick={handleVideoExport}
-        className={buttonClassName}
-        title={t("floatingToolbar.exportVideo")}
-      >
-        <DownloadIcon className="h-4 w-4" />
-        <span>{t("floatingToolbar.export")}</span>
-      </button>
+    return compact ? (
+      <Tooltip>
+        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        <TooltipContent side="top">{label}</TooltipContent>
+      </Tooltip>
+    ) : (
+      button
     );
   }
 
+  const dropdownTrigger = <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>;
   return (
-    <ToolbarDropdownButton<ImageExportFormat>
-      icon={<DownloadIcon className="h-4 w-4" />}
-      label={t("floatingToolbar.export")}
-      options={exportOptions}
-      onSelect={(format) => void handleImageExport(format)}
-      title={t("floatingToolbar.exportImage")}
-      buttonClassName={buttonClassName}
-      menuClassName="w-44"
-    />
+    <DropdownMenu modal={false} open={menuOpen} onOpenChange={onMenuOpenChange}>
+      {compact ? (
+        <Tooltip>
+          <TooltipTrigger asChild>{dropdownTrigger}</TooltipTrigger>
+          <TooltipContent side="top">{label}</TooltipContent>
+        </Tooltip>
+      ) : (
+        dropdownTrigger
+      )}
+      <DropdownMenuContent
+        align="end"
+        side="bottom"
+        collisionPadding={8}
+        className="z-[300] w-40 min-w-0"
+      >
+        {IMAGE_EXPORT_FORMATS.map((format) => (
+          <DropdownMenuItem key={format} onSelect={() => void handleImageExport(format)}>
+            {t(exportFormatLabelKeys[format])}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

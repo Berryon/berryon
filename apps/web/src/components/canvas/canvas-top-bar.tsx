@@ -243,6 +243,7 @@ export function CanvasTopBar({
   return (
     <>
       <div
+        data-canvas-top-bar
         className={cn(
           "pointer-events-none fixed top-3 left-3 sm:top-6 sm:left-6 z-300 transition-[right] duration-200 ease-out",
           isAgentPanelOpen && "max-md:hidden",

@@ -1,15 +1,18 @@
 import { ArrowsClockwiseIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { CanvasRemixStatus } from "./use-canvas-remix-session";
 
 interface FloatingToolbarRemixButtonProps {
   status: CanvasRemixStatus;
   onActivate: () => void;
+  compact: boolean;
 }
 
 export function FloatingToolbarRemixButton({
   status,
   onActivate,
+  compact,
 }: FloatingToolbarRemixButtonProps) {
   const { t } = useTranslation("canvas");
   if (status === "idle" || status === "ineligible") return null;
@@ -17,18 +20,19 @@ export function FloatingToolbarRemixButton({
   const isChecking = status === "checking";
   const isActive = status === "active";
 
-  return (
+  const label = t("floatingToolbar.remix");
+  const button = (
     <button
       type="button"
       data-canvas-remix-trigger
       onClick={onActivate}
       disabled={isChecking}
-      className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors ${
+      className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors ${
         isActive
           ? "bg-primary text-primary-foreground"
           : "bg-transparent text-foreground hover:bg-accent/80 disabled:cursor-wait disabled:text-muted-foreground"
       }`}
-      title={t("floatingToolbar.remix")}
+      aria-label={label}
       aria-pressed={isActive}
     >
       {isChecking ? (
@@ -36,7 +40,16 @@ export function FloatingToolbarRemixButton({
       ) : (
         <ArrowsClockwiseIcon className="h-4 w-4" />
       )}
-      <span>{t("floatingToolbar.remix")}</span>
+      {!compact && <span>{label}</span>}
     </button>
+  );
+
+  return compact ? (
+    <Tooltip>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <TooltipContent side="top">{label}</TooltipContent>
+    </Tooltip>
+  ) : (
+    button
   );
 }

@@ -34,8 +34,8 @@ function createEditor() {
 function installImageStub() {
   const nativeImage = globalThis.Image;
   globalThis.Image = class {
-    naturalWidth = 320;
-    naturalHeight = 240;
+    naturalWidth = 2048;
+    naturalHeight = 1536;
     onload?: () => void;
     set src(_url: string) {
       queueMicrotask(() => this.onload?.());
@@ -81,7 +81,13 @@ for (const type of ["application/octet-stream", ""]) {
       assert.ok(asset.type === "image");
       assert.equal(asset.props.mimeType, "image/png");
       assert.equal(asset.props.src, null);
+      assert.equal(asset.props.w, 2048);
+      assert.equal(asset.props.h, 1536);
       const shape = [...shapes.values()][0];
+      assert.ok(shape.type === "image");
+      assert.deepEqual(shape.props, { assetId: asset.id, w: 320, h: 240 });
+      assert.equal(shape.meta.originalWidth, 2048);
+      assert.equal(shape.meta.originalHeight, 1536);
       assert.equal(shape.meta.source, "uploading");
       assert.equal(shape.meta.uploadTaskId, "upload-1");
       assert.equal(shape.meta.originalFileName, file.name);
@@ -114,8 +120,8 @@ test("placing an image normalizes preview and upload while preserving completion
       return {
         id: "image-1",
         r2Url: "https://img.example/reference",
-        width: 320,
-        height: 240,
+        width: 2048,
+        height: 1536,
         fileSize: file.size,
         mimeType: file.type,
         originalFileName: file.name,
@@ -130,8 +136,16 @@ test("placing an image normalizes preview and upload while preserving completion
     );
     const result = await placeAndUploadCanvasImage(editor, file, { x: 200, y: 200 });
     assert.equal(previews[0].type, "image/png");
-    assert.equal([...assets.values()][0].props.src, result.r2Url);
+    const asset = [...assets.values()][0];
+    assert.ok(asset.type === "image");
+    assert.equal(asset.props.src, result.r2Url);
+    assert.equal(asset.props.w, 2048);
+    assert.equal(asset.props.h, 1536);
     const shape = shapes.get(result.shapeId)!;
+    assert.ok(shape.type === "image");
+    assert.deepEqual(shape.props, { assetId: asset.id, w: 320, h: 240 });
+    assert.equal(shape.meta.originalWidth, 2048);
+    assert.equal(shape.meta.originalHeight, 1536);
     assert.equal(shape.meta.source, "uploaded");
     assert.equal(shape.meta.imageId, "image-1");
     assert.equal(shape.meta.originalFileName, file.name);

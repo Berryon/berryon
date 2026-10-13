@@ -18,8 +18,9 @@ import type { Editor, TLAssetId, TLShapeId, VecLike } from "tldraw";
 import { AssetRecordType, createShapeId } from "tldraw";
 import { i18n } from "@/i18n";
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { type Dimensions, fitPlacedSize } from "@/lib/canvas-placement-size";
 import { ALLOWED_VIDEO_MIME, handleCanvasVideoUpload } from "@/lib/canvas-video-upload";
-import { type ImageMeta, sanitizeMeta } from "@/lib/image-assets";
+import { DEFAULT_MAX_IMAGE_SIZE, type ImageMeta, sanitizeMeta } from "@/lib/image-assets";
 import { normalizeImageFile } from "@/lib/image-upload-file";
 import type { UploadTask } from "@/stores/upload-slice";
 import { MAX_CONCURRENT_UPLOADS } from "@/stores/upload-slice";
@@ -32,14 +33,6 @@ const ALLOWED_IMAGE_MIME = new Set([
   "image/webp",
   "image/gif",
 ]);
-
-// Default max dimension for a newly dropped media on canvas.
-export const MAX_PLACED_DIMENSION = 1024;
-
-export interface Dimensions {
-  width: number;
-  height: number;
-}
 
 interface CreatedImageUploadShape {
   file: File;
@@ -65,16 +58,6 @@ function readDimensions(file: File): Promise<Dimensions> {
   });
 }
 
-export function fitPlacedSize({ width, height }: Dimensions): Dimensions {
-  const largest = Math.max(width, height);
-  if (largest <= MAX_PLACED_DIMENSION) return { width, height };
-  const scale = MAX_PLACED_DIMENSION / largest;
-  return {
-    width: Math.round(width * scale),
-    height: Math.round(height * scale),
-  };
-}
-
 async function createImageUploadShape(
   editor: Editor,
   file: File,
@@ -95,7 +78,7 @@ async function createImageUploadShape(
   }
 
   const dimensions = await readDimensions(file);
-  const placed = fitPlacedSize(dimensions);
+  const placed = fitPlacedSize(dimensions, DEFAULT_MAX_IMAGE_SIZE);
 
   const assetId: TLAssetId = AssetRecordType.createId();
   // Register a temporary blob: preview against this asset id. tldraw returns
