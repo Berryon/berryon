@@ -51,16 +51,15 @@ const en: MinimaxH3Copy = {
   canvasCta: "Generate with MiniMax H3",
   onPageCta: "Write a prompt on this page",
   plansCta: "See subscription plans",
-  proofAlt: "Berryon-generated close-up of a red apple on dark wood, an interim MiniMax H3 clip",
+  proofAlt: "Berryon-generated fruit market stall with a wooden sign reading berryon.ai",
   proofCaption:
-    "Generated on Berryon with minimax-h3 on October 12, 2026. A red apple, 4 seconds, 768P, with stereo audio. This is a Berryon render, not a MiniMax marketing clip.",
-  proofGap:
-    "Interim proof: the frame does not yet show a readable berryon.ai mark. The prompt below asks for that text on a stall sign beside the apple.",
+    "Generated on Berryon with minimax-h3. A fruit market stall and a wooden sign reading berryon.ai, 16:9, 6 seconds, 2K, with audio. This is a Berryon render, not a MiniMax marketing clip.",
+  proofGap: "The frame shows a readable berryon.ai mark on the wooden sign.",
   generatorTitle: "Generate MiniMax H3",
   generatorNote:
-    "This form submits a real minimax-h3 job on Berryon. The sample prompt asks for readable berryon.ai on a paper sign. Sign in to run it. Credits apply.",
+    "This form submits a real minimax-h3 job on Berryon. The sample prompt asks for readable berryon.ai on a wooden sign. Sign in to run it. Credits apply.",
   brandPrompt:
-    "A sunlit produce stall. A hand lifts a red apple beside a small kraft paper sign whose readable black letters say berryon.ai. Gentle handheld move, natural market ambience. No other logos and no watermark.",
+    "A daylight fruit market stall. A wooden sign on the stall shows the readable lowercase text berryon.ai. Gentle handheld move, natural market ambience. No other logos and no watermark.",
   modelsTitle: "MiniMax H3, and the faster Max cut",
   modelsIntro:
     "Names and limits follow the video generation guide and the V2 create reference, read on October 10, 2026. Stereo and the hands-on claim come from the July 31 research post.",
@@ -156,16 +155,15 @@ const zh: MinimaxH3Copy = {
   canvasCta: "用 MiniMax H3 生成",
   onPageCta: "在本页写提示词",
   plansCta: "查看订阅方案",
-  proofAlt: "Berryon 生成的红苹果特写，一段临时的 MiniMax H3 样片",
+  proofAlt: "Berryon 生成的水果摊，木牌上写着 berryon.ai",
   proofCaption:
-    "2026 年 10 月 12 日在 Berryon 上用 minimax-h3 生成。一只红苹果，4 秒，768P，带立体声。这是 Berryon 的成片，不是 MiniMax 的营销素材。",
-  proofGap:
-    "临时样片：画面里还没有可读的 berryon.ai。下面的提示词要求把这段文字写在苹果旁边的牌子上。",
+    "在 Berryon 上用 minimax-h3 生成。水果摊和一块写着 berryon.ai 的木牌，16:9，6 秒，2K，带声音。这是 Berryon 的成片，不是 MiniMax 的营销素材。",
+  proofGap: "画面里的木牌上有可读的 berryon.ai。",
   generatorTitle: "生成 MiniMax H3",
   generatorNote:
-    "这个表单会在 Berryon 上提交真实的 minimax-h3 任务。示例提示词要求纸牌上出现可读的 berryon.ai。登录后即可生成，会消耗积分。",
+    "这个表单会在 Berryon 上提交真实的 minimax-h3 任务。示例提示词要求木牌上出现可读的 berryon.ai。登录后即可生成，会消耗积分。",
   brandPrompt:
-    "阳光下的果摊。一只手拿起红苹果，旁边立着一张牛皮纸小牌子，上面是可读的黑色文字 berryon.ai。轻微的手持镜头，自然的市集环境声。不要其他标志，不要水印。",
+    "日光下的水果摊。摊位上的木牌写着可读的小写文字 berryon.ai。轻微的手持镜头，自然的市集环境声。不要其他标志，不要水印。",
   modelsTitle: "MiniMax H3，以及更快的 Max",
   modelsIntro:
     "名称和限制来自 2026 年 10 月 10 日读到的视频生成指南和 V2 创建接口。立体声和上手体验的说法来自 7 月 31 日的研究文。",
@@ -261,16 +259,15 @@ const ja: MinimaxH3Copy = {
   canvasCta: "MiniMax H3 で生成",
   onPageCta: "このページでプロンプトを書く",
   plansCta: "サブスクリプションを見る",
-  proofAlt: "Berryon が生成したりんごのクローズアップ。MiniMax H3 の暫定クリップ",
+  proofAlt: "Berryon が生成した青果の屋台。木の看板に berryon.ai とある",
   proofCaption:
-    "2026 年 10 月 12 日、Berryon で minimax-h3 により生成。赤いりんご、4 秒、768P、ステレオ音声付き。これは Berryon の出力であり、MiniMax の宣伝素材ではありません。",
-  proofGap:
-    "暫定サンプルです。画面にはまだ読める berryon.ai がありません。下のプロンプトは、その文字をりんごのそばの札に載せるよう求めています。",
+    "Berryon で minimax-h3 により生成。青果の屋台と、berryon.ai と読める木の看板。16:9、6 秒、2K、音声付き。これは Berryon の出力であり、MiniMax の宣伝素材ではありません。",
+  proofGap: "画面の木の看板には読める berryon.ai がある。",
   generatorTitle: "MiniMax H3 を生成",
   generatorNote:
-    "このフォームは Berryon で実際の minimax-h3 ジョブを送信します。サンプルプロンプトは、読める berryon.ai を紙の札に求めます。実行にはサインインが必要で、クレジットを使います。",
+    "このフォームは Berryon で実際の minimax-h3 ジョブを送信します。サンプルプロンプトは、読める berryon.ai を木の看板に求めます。実行にはサインインが必要で、クレジットを使います。",
   brandPrompt:
-    "日の当たる青果の屋台。手が赤いリンゴを持ち上げ、そばの小さなクラフト紙の札には読める黒い文字 berryon.ai がある。穏やかな手持ちの動き、市場の環境音。他のロゴも透かしもなし。",
+    "昼光の青果の屋台。屋台の木の看板には、読める小文字 berryon.ai がある。穏やかな手持ちの動き、市場の環境音。他のロゴも透かしもなし。",
   modelsTitle: "MiniMax H3 と、速い Max",
   modelsIntro:
     "名称と制限は、2026 年 10 月 10 日に読んだ動画生成ガイドと V2 の作成リファレンスに従います。ステレオと体験用の記述は 7 月 31 日の研究記事からです。",
@@ -366,16 +363,15 @@ const ko: MinimaxH3Copy = {
   canvasCta: "MiniMax H3로 생성",
   onPageCta: "이 페이지에서 프롬프트 쓰기",
   plansCta: "구독 플랜 보기",
-  proofAlt: "Berryon이 생성한 사과 클로즈업. MiniMax H3의 임시 클립",
+  proofAlt: "Berryon이 생성한 과일 좌판. 나무 간판에 berryon.ai가 적혀 있다",
   proofCaption:
-    "2026년 10월 12일 Berryon에서 minimax-h3로 생성했습니다. 빨간 사과, 4초, 768P, 스테레오 오디오. Berryon 결과이며 MiniMax 마케팅 클립이 아닙니다.",
-  proofGap:
-    "임시 샘플입니다. 프레임에 읽을 수 있는 berryon.ai가 아직 없습니다. 아래 프롬프트는 그 글자를 사과 옆 팻말에 넣도록 요청합니다.",
+    "Berryon에서 minimax-h3로 생성했습니다. 과일 좌판과 berryon.ai가 적힌 나무 간판, 16:9, 6초, 2K, 오디오 포함. Berryon 결과이며 MiniMax 마케팅 클립이 아닙니다.",
+  proofGap: "화면의 나무 간판에 읽을 수 있는 berryon.ai가 있습니다.",
   generatorTitle: "MiniMax H3 생성",
   generatorNote:
-    "이 양식은 Berryon에서 실제 minimax-h3 작업을 제출합니다. 샘플 프롬프트는 읽을 수 있는 berryon.ai를 종이 팻말에 요청합니다. 실행하려면 로그인해야 하며 크레딧이 사용됩니다.",
+    "이 양식은 Berryon에서 실제 minimax-h3 작업을 제출합니다. 샘플 프롬프트는 읽을 수 있는 berryon.ai를 나무 간판에 요청합니다. 실행하려면 로그인해야 하며 크레딧이 사용됩니다.",
   brandPrompt:
-    "햇살 드는 과일 좌판. 손이 빨간 사과를 들어 올리고, 옆의 작은 크라프트지 팻말에는 읽을 수 있는 검은 글자 berryon.ai가 있다. 부드러운 핸드헬드, 자연스러운 시장 소리. 다른 로고와 워터마크는 없음.",
+    "낮빛의 과일 좌판. 좌판의 나무 간판에는 읽을 수 있는 소문자 berryon.ai가 있다. 부드러운 핸드헬드, 자연스러운 시장 소리. 다른 로고와 워터마크는 없음.",
   modelsTitle: "MiniMax H3와 더 빠른 Max",
   modelsIntro:
     "이름과 한계는 2026년 10월 10일에 읽은 비디오 생성 가이드와 V2 생성 레퍼런스를 따릅니다. 스테레오와 체험 설명은 7월 31일 연구 글에서 옵니다.",

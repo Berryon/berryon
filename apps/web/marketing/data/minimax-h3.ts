@@ -18,29 +18,23 @@ export const minimaxH3Sources = [
 ] as const;
 
 /**
- * Interim Berryon result from the 2026-10-12 production smoke test (red apple,
- * 4s, 768P). It does not show a readable berryon.ai mark.
- *
- * TODO(will): regenerate with the localized brand prompt (readable "berryon.ai"
- * on a stall sign), stage the mp4 under apps/web/public/minimax-h3/, publish with
- * apps/api/scripts/publish-marketing-assets.ts --publish, then replace `src` with
- * the logical `/minimax-h3/...` path. Do not commit the binary.
+ * Berryon generation of a fruit-market stall whose wooden sign reads berryon.ai.
+ * Absolute generation-result URL; not a hashed marketing asset.
  */
 export const minimaxH3Proof = {
-  id: "minimax-h3-apple-smoke",
-  src: "https://media.berryon.art/generation-results/ced0336a-010c-4d64-8ea1-ba0b74a05a2d/be970a7d-c462-4253-98df-29d538eb079d/0",
+  id: "minimax-h3-market-sign",
+  src: "https://media.berryon.art/generation-results/cd7596dd-421c-4f4c-a0e6-0381ee5b4415/7e23143c-9d3e-4c4a-813a-ec3597101f26/0",
   modelId: minimaxH3CanvasModelId,
-  duration: 4,
-  resolution: "768p",
+  duration: 6,
+  resolution: "2k",
   aspectRatio: "16:9",
   hasAudio: true,
-  generatedOn: "2026-10-12",
-  showsBrandMark: false,
+  showsBrandMark: true,
 } as const;
 
 /** Settings the on-page generator and canvas CTA send with the brand prompt. */
 export const minimaxH3BrandRun = {
-  duration: 4,
-  resolution: "768p",
-  aspectRatio: "16:9",
+  duration: minimaxH3Proof.duration,
+  resolution: minimaxH3Proof.resolution,
+  aspectRatio: minimaxH3Proof.aspectRatio,
 } as const;

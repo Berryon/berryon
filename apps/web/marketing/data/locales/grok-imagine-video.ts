@@ -53,16 +53,15 @@ const en: GrokImagineVideoCopy = {
   canvasCta: "Generate with Video 1.5",
   onPageCta: "Write a prompt on this page",
   plansCta: "See subscription plans",
-  proofAlt: "Berryon-generated close-up of a ceramic mug, an interim Grok Imagine Video 1.5 clip",
+  proofAlt: "Berryon-generated white mug printed with berryon.ai",
   proofCaption:
-    "Generated on Berryon with grok-imagine-video-1.5 on October 12, 2026. A ceramic mug, about 1 second, 480p, with audio. This is a Berryon render, not an xAI marketing clip.",
-  proofGap:
-    "Interim proof: the frame does not yet show a readable berryon.ai mark. The prompt below asks for that text on the mug.",
+    "Generated on Berryon with grok-imagine-video-1.5. A white mug printed with readable berryon.ai, 16:9, 6 seconds, 720p, with audio. This is a Berryon render, not an xAI marketing clip.",
+  proofGap: "The frame shows a readable berryon.ai mark printed on the mug.",
   generatorTitle: "Generate Grok Imagine Video 1.5",
   generatorNote:
     "This form submits a real grok-imagine-video-1.5 job on Berryon. The sample prompt asks for readable berryon.ai on the mug. Sign in to run it. Credits apply.",
   brandPrompt:
-    "Close product shot of a matte ceramic mug on a pale oak table in morning window light. A small printed label on the mug shows the readable lowercase text berryon.ai. Slow push-in, a little steam, quiet room tone. No other logos and no watermark.",
+    "Close product shot of a white mug on a pale table in soft daylight. The mug is printed with the readable lowercase text berryon.ai. Slow push-in, quiet room tone. No other logos and no watermark.",
   modelsTitle: "Three API models in one family",
   modelsIntro:
     "Names and limits follow xAI’s current video overview. The family name people search for is Grok Imagine Video.",
@@ -178,15 +177,15 @@ const zh: GrokImagineVideoCopy = {
   canvasCta: "用 Video 1.5 生成",
   onPageCta: "在本页写提示词",
   plansCta: "查看订阅方案",
-  proofAlt: "Berryon 生成的陶瓷杯特写，一段临时的 Grok Imagine Video 1.5 样片",
+  proofAlt: "Berryon 生成的白色杯子，杯身印着 berryon.ai",
   proofCaption:
-    "2026 年 10 月 12 日在 Berryon 上用 grok-imagine-video-1.5 生成。一只陶瓷杯，约 1 秒，480p，带声音。这是 Berryon 的成片，不是 xAI 的营销素材。",
-  proofGap: "临时样片：画面里还没有可读的 berryon.ai。下面的提示词要求把这段文字印在杯子上。",
+    "在 Berryon 上用 grok-imagine-video-1.5 生成。一只印着可读 berryon.ai 的白色杯子，16:9，6 秒，720p，带声音。这是 Berryon 的成片，不是 xAI 的营销素材。",
+  proofGap: "画面里的杯子上有可读的 berryon.ai。",
   generatorTitle: "生成 Grok Imagine Video 1.5",
   generatorNote:
     "这个表单会在 Berryon 上提交真实的 grok-imagine-video-1.5 任务。示例提示词要求杯子上出现可读的 berryon.ai。登录后即可生成，会消耗积分。",
   brandPrompt:
-    "清晨窗光下的特写：浅色橡木桌上的哑光陶瓷杯。杯身有一张印着可读小写文字 berryon.ai 的标签。镜头缓慢推进，一点热气，安静的室内环境声。不要其他标志，不要水印。",
+    "柔和日光下的特写：浅色桌面上的白色杯子，杯身印着可读的小写文字 berryon.ai。镜头缓慢推进，安静的室内环境声。不要其他标志，不要水印。",
   modelsTitle: "一个系列里的三个 API 模型",
   modelsIntro: "名称和限制以 xAI 当前的视频概览为准。人们搜索的系列名称是 Grok Imagine Video。",
   models: [
@@ -298,16 +297,15 @@ const ja: GrokImagineVideoCopy = {
   canvasCta: "Video 1.5 で生成",
   onPageCta: "このページでプロンプトを書く",
   plansCta: "サブスクリプションを見る",
-  proofAlt: "Berryon が生成したマグカップのクローズアップ。Grok Imagine Video 1.5 の暫定クリップ",
+  proofAlt: "Berryon が生成した白いマグカップ。カップには berryon.ai と印刷されている",
   proofCaption:
-    "2026 年 10 月 12 日、Berryon で grok-imagine-video-1.5 により生成。マグカップ、約 1 秒、480p、音声付き。これは Berryon の出力であり、xAI の宣伝素材ではありません。",
-  proofGap:
-    "暫定サンプルです。画面にはまだ読める berryon.ai がありません。下のプロンプトは、その文字をカップに載せるよう求めています。",
+    "Berryon で grok-imagine-video-1.5 により生成。読める berryon.ai が印刷された白いマグカップ、16:9、6 秒、720p、音声付き。これは Berryon の出力であり、xAI の宣伝素材ではありません。",
+  proofGap: "画面のカップには読める berryon.ai がある。",
   generatorTitle: "Grok Imagine Video 1.5 を生成",
   generatorNote:
     "このフォームは Berryon で実際の grok-imagine-video-1.5 ジョブを送信します。サンプルプロンプトは、読める berryon.ai をカップに求めます。実行にはサインインが必要で、クレジットを使います。",
   brandPrompt:
-    "朝の窓光のクローズアップ。淡いオークの机に置いたマットな陶器のマグカップ。カップの小さな印刷ラベルには、読める小文字 berryon.ai がある。ゆっくり寄るカメラ、わずかな湯気、静かな室内音。他のロゴも透かしもなし。",
+    "柔らかい昼光のクローズアップ。淡いテーブルの上の白いマグカップ。カップには読める小文字 berryon.ai が印刷されている。ゆっくり寄るカメラ、静かな室内音。他のロゴも透かしもなし。",
   modelsTitle: "一つの系列にある 3 つの API モデル",
   modelsIntro:
     "名称と制限は xAI の現行ビデオ概要に従います。検索される系列名は Grok Imagine Video です。",
@@ -423,16 +421,15 @@ const ko: GrokImagineVideoCopy = {
   canvasCta: "Video 1.5로 생성",
   onPageCta: "이 페이지에서 프롬프트 쓰기",
   plansCta: "구독 플랜 보기",
-  proofAlt: "Berryon이 생성한 머그 클로즈업. Grok Imagine Video 1.5의 임시 클립",
+  proofAlt: "Berryon이 생성한 흰 머그. 컵에 berryon.ai가 인쇄되어 있다",
   proofCaption:
-    "2026년 10월 12일 Berryon에서 grok-imagine-video-1.5로 생성했습니다. 세라믹 머그, 약 1초, 480p, 오디오 포함. Berryon 결과이며 xAI 마케팅 클립이 아닙니다.",
-  proofGap:
-    "임시 샘플입니다. 프레임에 읽을 수 있는 berryon.ai가 아직 없습니다. 아래 프롬프트는 그 글자를 머그에 넣도록 요청합니다.",
+    "Berryon에서 grok-imagine-video-1.5로 생성했습니다. 읽을 수 있는 berryon.ai가 인쇄된 흰 머그, 16:9, 6초, 720p, 오디오 포함. Berryon 결과이며 xAI 마케팅 클립이 아닙니다.",
+  proofGap: "화면의 머그에 읽을 수 있는 berryon.ai가 있습니다.",
   generatorTitle: "Grok Imagine Video 1.5 생성",
   generatorNote:
     "이 양식은 Berryon에서 실제 grok-imagine-video-1.5 작업을 제출합니다. 샘플 프롬프트는 읽을 수 있는 berryon.ai를 머그에 요청합니다. 실행하려면 로그인해야 하며 크레딧이 사용됩니다.",
   brandPrompt:
-    "아침 창가 빛의 클로즈업. 옅은 오크 테이블 위의 무광 세라믹 머그. 컵의 작은 인쇄 라벨에 읽을 수 있는 소문자 berryon.ai가 있다. 천천히 다가가는 카메라, 약간의 김, 조용한 실내음. 다른 로고와 워터마크는 없음.",
+    "부드러운 낮빛의 클로즈업. 옅은 테이블 위의 흰 머그. 컵에는 읽을 수 있는 소문자 berryon.ai가 인쇄되어 있다. 천천히 다가가는 카메라, 조용한 실내음. 다른 로고와 워터마크는 없음.",
   modelsTitle: "한 제품군의 API 모델 세 가지",
   modelsIntro:
     "이름과 한계는 xAI의 현재 비디오 개요를 따릅니다. 사람들이 검색하는 제품군 이름은 Grok Imagine Video입니다.",
