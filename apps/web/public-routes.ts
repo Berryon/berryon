@@ -9,6 +9,13 @@ export const publicPreviewPaths = [
   ...LOCALIZED_PUBLIC_LOCALES.map((locale) => `/${locale}/ai-thumbnail-generator`),
 ];
 
+/** Prerendered public URLs that stay reachable and must stay out of the sitemap. */
+export const publicNoindexPaths = [
+  ...publicPreviewPaths,
+  "/photo-to-cartoon",
+  ...LOCALIZED_PUBLIC_LOCALES.map((locale) => `/${locale}/photo-to-cartoon`),
+];
+
 export const publicRouteEntries = [
   ...designStyleCollection.map((style) => ({
     id: style.route.slice(1),

@@ -24,6 +24,12 @@ test("sitemap keeps canonical pages but excludes English-only locale copies and 
       ["zh-CN/batch-image-cropper", "/batch-image-cropper", ""],
       ["ko/batch-image-cropper", "/batch-image-cropper", ""],
       ["ja/ai-character-sheet-generator", "/ja/ai-character-sheet-generator", ""],
+      ["photo-to-cartoon", "/photo-to-cartoon", '<meta name="robots" content="noindex,nofollow">'],
+      [
+        "zh-CN/photo-to-cartoon",
+        "/zh-CN/photo-to-cartoon",
+        '<meta name="robots" content="noindex,nofollow">',
+      ],
       ["login", "/login", '<meta name="robots" content="noindex,nofollow">'],
     ]) {
       mkdirSync(path.join(output, route), { recursive: true });
