@@ -16,11 +16,14 @@ type GrokImagineVideoCopy = {
   facts: string;
   lede: string;
   canvasCta: string;
+  onPageCta: string;
   plansCta: string;
-  posterAlt: string;
-  posterCaption: string;
-  posterNote: string;
-  watchSource: string;
+  proofAlt: string;
+  proofCaption: string;
+  proofGap: string;
+  generatorTitle: string;
+  generatorNote: string;
+  brandPrompt: string;
   modelsTitle: string;
   modelsIntro: string;
   models: readonly ModelCopy[];
@@ -42,19 +45,24 @@ type GrokImagineVideoCopy = {
 const en: GrokImagineVideoCopy = {
   title: "Prompt to a short clip — Grok Imagine Video | Berryon",
   description:
-    "Grok Imagine Video 1.5 generates 1–15s clips with audio, up to 1080p. Open the Berryon canvas with that model selected.",
+    "Grok Imagine Video 1.5 runs on Berryon: 1–15s clips with audio, up to 1080p. Generate on this page or open the canvas with grok-imagine-video-1.5.",
   h1: "A short clip with sound: Grok Imagine Video",
   eyebrow: "xAI · Imagine video",
   facts: "1–15s · up to 1080p · audio on every current model",
-  lede: "Describe a shot or pass reference images. Berryon generates with grok-imagine-video-1.5: 1–15 seconds, 480p, 720p, or 1080p, with audio. Lite and the original editing model are not on the canvas.",
+  lede: "Generation works on Berryon with grok-imagine-video-1.5: 1–15 seconds, 480p, 720p, or 1080p, with audio. Write a prompt here or open the canvas. Lite and the original editing model are not available.",
   canvasCta: "Generate with Video 1.5",
+  onPageCta: "Write a prompt on this page",
   plansCta: "See subscription plans",
-  posterAlt:
-    "Official still from the Grok Imagine Video 1.5 announcement, a cinematic frame from the Odyssey trailer",
-  posterCaption:
-    "Official still from xAI’s Grok Imagine Video 1.5 announcement. David Thompson made the Odyssey trailer with Grok Imagine 1.5.",
-  posterNote: "Published by xAI. This is not a Berryon generation.",
-  watchSource: "Watch the announcement",
+  proofAlt: "Berryon-generated close-up of a ceramic mug, an interim Grok Imagine Video 1.5 clip",
+  proofCaption:
+    "Generated on Berryon with grok-imagine-video-1.5 on October 12, 2026. A ceramic mug, about 1 second, 480p, with audio. This is a Berryon render, not an xAI marketing clip.",
+  proofGap:
+    "Interim proof: the frame does not yet show a readable berryon.ai mark. The prompt below asks for that text on the mug.",
+  generatorTitle: "Generate Grok Imagine Video 1.5",
+  generatorNote:
+    "This form submits a real grok-imagine-video-1.5 job on Berryon. The sample prompt asks for readable berryon.ai on the mug. Sign in to run it. Credits apply.",
+  brandPrompt:
+    "Close product shot of a matte ceramic mug on a pale oak table in morning window light. A small printed label on the mug shows the readable lowercase text berryon.ai. Slow push-in, a little steam, quiet room tone. No other logos and no watermark.",
   modelsTitle: "Three API models in one family",
   modelsIntro:
     "Names and limits follow xAI’s current video overview. The family name people search for is Grok Imagine Video.",
@@ -108,7 +116,7 @@ const en: GrokImagineVideoCopy = {
   pricesNote: "Prices above are xAI’s per-second API list prices, not Berryon credits.",
   availabilityTitle: "Video 1.5 on the canvas",
   availabilityBody:
-    "The primary button opens a Berryon project with grok-imagine-video-1.5 selected. Write a prompt or attach reference images. Duration is 1–15 seconds. Resolution is 480p, 720p, or 1080p. Berryon does not run grok-imagine-video-1.5-lite, and it does not edit video with grok-imagine-video. Subscription plans add credits for generation.",
+    "The primary button opens a Berryon project with grok-imagine-video-1.5 selected and the sample prompt filled in. The form on this page submits the same model. Duration is 1–15 seconds. Resolution is 480p, 720p, or 1080p. Berryon does not run grok-imagine-video-1.5-lite, and it does not edit video with grok-imagine-video. Subscription plans add credits for generation.",
   workflowTitle: "How the official models take a brief",
   workflow: [
     [
@@ -128,7 +136,7 @@ const en: GrokImagineVideoCopy = {
   faqs: [
     [
       "Can I generate Grok Imagine Video in Berryon?",
-      "Yes. The button opens the canvas with grok-imagine-video-1.5 selected. That model is text-to-video and reference-image video. Lite, preset voices, pinned frames, and editing an existing clip are not part of this canvas model.",
+      "Yes. Generation works on Berryon with grok-imagine-video-1.5. Use the prompt form on this page, or open the canvas with that model selected. Lite, preset voices, pinned frames, and editing an existing clip are not part of this model on Berryon.",
     ],
     [
       "Does Grok Imagine Video include sound?",
@@ -162,18 +170,23 @@ const en: GrokImagineVideoCopy = {
 const zh: GrokImagineVideoCopy = {
   title: "提示词变成短片：Grok Imagine Video | Berryon",
   description:
-    "Grok Imagine Video 1.5 可生成 1–15 秒、带声音、最高 1080p 的短片。在 Berryon 画布里选中这个模型即可生成。",
+    "Grok Imagine Video 1.5 已在 Berryon 上生成：1–15 秒、带声音、最高 1080p。可在本页提交，或打开已选中 grok-imagine-video-1.5 的画布。",
   h1: "一段有声短片：Grok Imagine Video",
   eyebrow: "xAI · Imagine 视频",
   facts: "1–15 秒 · 最高 1080p · 当前三个模型都带声音",
-  lede: "写镜头，或传入参考图。Berryon 用 grok-imagine-video-1.5 生成：1–15 秒，480p、720p 或 1080p，带声音。Lite 和原版剪辑模型不在画布里。",
+  lede: "Berryon 已可用 grok-imagine-video-1.5 生成：1–15 秒，480p、720p 或 1080p，带声音。在本页写提示词，或打开画布。Lite 和原版剪辑模型不可用。",
   canvasCta: "用 Video 1.5 生成",
+  onPageCta: "在本页写提示词",
   plansCta: "查看订阅方案",
-  posterAlt: "Grok Imagine Video 1.5 发布页上的官方静帧，取自 Odyssey 预告",
-  posterCaption:
-    "这是 xAI《Grok Imagine Video 1.5》发布说明中的官方静帧。David Thompson 用 Grok Imagine 1.5 制作了 Odyssey 预告。",
-  posterNote: "由 xAI 发布。这不是 Berryon 的生成结果。",
-  watchSource: "观看发布说明",
+  proofAlt: "Berryon 生成的陶瓷杯特写，一段临时的 Grok Imagine Video 1.5 样片",
+  proofCaption:
+    "2026 年 10 月 12 日在 Berryon 上用 grok-imagine-video-1.5 生成。一只陶瓷杯，约 1 秒，480p，带声音。这是 Berryon 的成片，不是 xAI 的营销素材。",
+  proofGap: "临时样片：画面里还没有可读的 berryon.ai。下面的提示词要求把这段文字印在杯子上。",
+  generatorTitle: "生成 Grok Imagine Video 1.5",
+  generatorNote:
+    "这个表单会在 Berryon 上提交真实的 grok-imagine-video-1.5 任务。示例提示词要求杯子上出现可读的 berryon.ai。登录后即可生成，会消耗积分。",
+  brandPrompt:
+    "清晨窗光下的特写：浅色橡木桌上的哑光陶瓷杯。杯身有一张印着可读小写文字 berryon.ai 的标签。镜头缓慢推进，一点热气，安静的室内环境声。不要其他标志，不要水印。",
   modelsTitle: "一个系列里的三个 API 模型",
   modelsIntro: "名称和限制以 xAI 当前的视频概览为准。人们搜索的系列名称是 Grok Imagine Video。",
   models: [
@@ -226,7 +239,7 @@ const zh: GrokImagineVideoCopy = {
   pricesNote: "上面的价格是 xAI 按秒计的 API 标价，不是 Berryon 积分。",
   availabilityTitle: "画布上的 Video 1.5",
   availabilityBody:
-    "主按钮会打开已选中 grok-imagine-video-1.5 的 Berryon 项目。可以写提示词，或附上参考图。时长 1–15 秒，分辨率 480p、720p 或 1080p。Berryon 不运行 grok-imagine-video-1.5-lite，也不用 grok-imagine-video 剪辑已有视频。生成积分通过订阅方案增加。",
+    "主按钮会打开已选中 grok-imagine-video-1.5、并填入示例提示词的 Berryon 项目。本页表单提交的是同一个模型。时长 1–15 秒，分辨率 480p、720p 或 1080p。Berryon 不运行 grok-imagine-video-1.5-lite，也不用 grok-imagine-video 剪辑已有视频。生成积分通过订阅方案增加。",
   workflowTitle: "官方模型怎么接一条需求",
   workflow: [
     [
@@ -243,7 +256,7 @@ const zh: GrokImagineVideoCopy = {
   faqs: [
     [
       "可以在 Berryon 里生成 Grok Imagine Video 吗？",
-      "可以。按钮会打开已选中 grok-imagine-video-1.5 的画布。这个模型支持文生视频和参考图生视频。Lite、预设音色、锁定帧，以及剪辑已有片段都不在这个画布模型里。",
+      "可以。Berryon 已用 grok-imagine-video-1.5 生成。用本页的提示词表单，或打开已选中该模型的画布。Lite、预设音色、锁定帧，以及剪辑已有片段，都不在 Berryon 的这个模型里。",
     ],
     [
       "Grok Imagine Video 带声音吗？",
@@ -277,18 +290,24 @@ const zh: GrokImagineVideoCopy = {
 const ja: GrokImagineVideoCopy = {
   title: "プロンプトから短い映像 — Grok Imagine Video | Berryon",
   description:
-    "Grok Imagine Video 1.5 は音声付きで 1–15 秒、最大 1080p の映像を生成します。Berryon のキャンバスでこのモデルを選んで生成できます。",
+    "Grok Imagine Video 1.5 は Berryon で生成できます。音声付き 1–15 秒、最大 1080p。このページで送るか、grok-imagine-video-1.5 を選んだキャンバスを開きます。",
   h1: "音声つきの短い映像：Grok Imagine Video",
   eyebrow: "xAI · Imagine 動画",
   facts: "1–15 秒 · 最大 1080p · 現行 3 モデルは音声あり",
-  lede: "ショットを書くか、参照画像を渡します。Berryon は grok-imagine-video-1.5 で生成します。1–15 秒、480p / 720p / 1080p、音声付きです。Lite と編集用の元モデルはキャンバスにありません。",
+  lede: "Berryon では grok-imagine-video-1.5 の生成が動きます。1–15 秒、480p / 720p / 1080p、音声付きです。このページでプロンプトを書くか、キャンバスを開きます。Lite と編集用の元モデルはありません。",
   canvasCta: "Video 1.5 で生成",
+  onPageCta: "このページでプロンプトを書く",
   plansCta: "サブスクリプションを見る",
-  posterAlt: "Grok Imagine Video 1.5 発表の公式スチル。Odyssey 予告の一場面",
-  posterCaption:
-    "xAI の Grok Imagine Video 1.5 発表にある公式スチルです。David Thompson は Grok Imagine 1.5 で Odyssey の予告を制作しました。",
-  posterNote: "xAI が公開しています。Berryon の生成結果ではありません。",
-  watchSource: "発表を見る",
+  proofAlt: "Berryon が生成したマグカップのクローズアップ。Grok Imagine Video 1.5 の暫定クリップ",
+  proofCaption:
+    "2026 年 10 月 12 日、Berryon で grok-imagine-video-1.5 により生成。マグカップ、約 1 秒、480p、音声付き。これは Berryon の出力であり、xAI の宣伝素材ではありません。",
+  proofGap:
+    "暫定サンプルです。画面にはまだ読める berryon.ai がありません。下のプロンプトは、その文字をカップに載せるよう求めています。",
+  generatorTitle: "Grok Imagine Video 1.5 を生成",
+  generatorNote:
+    "このフォームは Berryon で実際の grok-imagine-video-1.5 ジョブを送信します。サンプルプロンプトは、読める berryon.ai をカップに求めます。実行にはサインインが必要で、クレジットを使います。",
+  brandPrompt:
+    "朝の窓光のクローズアップ。淡いオークの机に置いたマットな陶器のマグカップ。カップの小さな印刷ラベルには、読める小文字 berryon.ai がある。ゆっくり寄るカメラ、わずかな湯気、静かな室内音。他のロゴも透かしもなし。",
   modelsTitle: "一つの系列にある 3 つの API モデル",
   modelsIntro:
     "名称と制限は xAI の現行ビデオ概要に従います。検索される系列名は Grok Imagine Video です。",
@@ -342,7 +361,7 @@ const ja: GrokImagineVideoCopy = {
   pricesNote: "上記は xAI の秒単位 API 表示価格であり、Berryon のクレジットではありません。",
   availabilityTitle: "キャンバスの Video 1.5",
   availabilityBody:
-    "主ボタンは grok-imagine-video-1.5 を選んだ Berryon のプロジェクトを開きます。プロンプトを書くか、参照画像を付けられます。長さは 1–15 秒、解像度は 480p、720p、1080p です。Berryon は grok-imagine-video-1.5-lite を動かさず、grok-imagine-video で既存動画を編集もしません。生成クレジットはサブスクリプションで追加します。",
+    "主ボタンは grok-imagine-video-1.5 を選び、サンプルプロンプトを入れた Berryon のプロジェクトを開きます。このページのフォームも同じモデルを送信します。長さは 1–15 秒、解像度は 480p、720p、1080p です。Berryon は grok-imagine-video-1.5-lite を動かさず、grok-imagine-video で既存動画を編集もしません。生成クレジットはサブスクリプションで追加します。",
   workflowTitle: "公式モデルがブリーフを受け取る方法",
   workflow: [
     [
@@ -362,7 +381,7 @@ const ja: GrokImagineVideoCopy = {
   faqs: [
     [
       "Berryon で Grok Imagine Video を生成できますか？",
-      "はい。ボタンは grok-imagine-video-1.5 を選んだキャンバスを開きます。テキスト、または参照画像から動画を作ります。Lite、プリセットの声、固定フレーム、既存クリップの編集はこのキャンバスのモデルに含まれません。",
+      "はい。Berryon では grok-imagine-video-1.5 の生成が動きます。このページのプロンプト欄を使うか、そのモデルを選んだキャンバスを開きます。Lite、プリセットの声、固定フレーム、既存クリップの編集は、Berryon のこのモデルには含まれません。",
     ],
     [
       "Grok Imagine Video に音声はありますか？",
@@ -396,18 +415,24 @@ const ja: GrokImagineVideoCopy = {
 const ko: GrokImagineVideoCopy = {
   title: "프롬프트로 짧은 영상 — Grok Imagine Video | Berryon",
   description:
-    "Grok Imagine Video 1.5는 소리가 있는 1–15초, 최대 1080p 영상을 만듭니다. Berryon 캔버스에서 이 모델을 선택한 뒤 생성할 수 있습니다.",
+    "Grok Imagine Video 1.5는 Berryon에서 생성됩니다. 소리가 있는 1–15초, 최대 1080p. 이 페이지에서 보내거나 grok-imagine-video-1.5가 선택된 캔버스를 여세요.",
   h1: "소리가 있는 짧은 영상: Grok Imagine Video",
   eyebrow: "xAI · Imagine 비디오",
   facts: "1–15초 · 최대 1080p · 현재 세 모델 모두 오디오",
-  lede: "장면을 적거나 참고 이미지를 넣으세요. Berryon은 grok-imagine-video-1.5로 생성합니다. 1–15초, 480p·720p·1080p, 소리 포함입니다. Lite와 편집용 원본 모델은 캔버스에 없습니다.",
+  lede: "Berryon에서 grok-imagine-video-1.5 생성이 동작합니다. 1–15초, 480p·720p·1080p, 소리 포함입니다. 이 페이지에 프롬프트를 쓰거나 캔버스를 여세요. Lite와 편집용 원본 모델은 없습니다.",
   canvasCta: "Video 1.5로 생성",
+  onPageCta: "이 페이지에서 프롬프트 쓰기",
   plansCta: "구독 플랜 보기",
-  posterAlt: "Grok Imagine Video 1.5 발표의 공식 스틸. Odyssey 예고편의 한 장면",
-  posterCaption:
-    "xAI의 Grok Imagine Video 1.5 발표에 있는 공식 스틸입니다. David Thompson은 Grok Imagine 1.5로 Odyssey 예고편을 만들었습니다.",
-  posterNote: "xAI가 공개한 이미지입니다. Berryon 생성 결과가 아닙니다.",
-  watchSource: "발표 보기",
+  proofAlt: "Berryon이 생성한 머그 클로즈업. Grok Imagine Video 1.5의 임시 클립",
+  proofCaption:
+    "2026년 10월 12일 Berryon에서 grok-imagine-video-1.5로 생성했습니다. 세라믹 머그, 약 1초, 480p, 오디오 포함. Berryon 결과이며 xAI 마케팅 클립이 아닙니다.",
+  proofGap:
+    "임시 샘플입니다. 프레임에 읽을 수 있는 berryon.ai가 아직 없습니다. 아래 프롬프트는 그 글자를 머그에 넣도록 요청합니다.",
+  generatorTitle: "Grok Imagine Video 1.5 생성",
+  generatorNote:
+    "이 양식은 Berryon에서 실제 grok-imagine-video-1.5 작업을 제출합니다. 샘플 프롬프트는 읽을 수 있는 berryon.ai를 머그에 요청합니다. 실행하려면 로그인해야 하며 크레딧이 사용됩니다.",
+  brandPrompt:
+    "아침 창가 빛의 클로즈업. 옅은 오크 테이블 위의 무광 세라믹 머그. 컵의 작은 인쇄 라벨에 읽을 수 있는 소문자 berryon.ai가 있다. 천천히 다가가는 카메라, 약간의 김, 조용한 실내음. 다른 로고와 워터마크는 없음.",
   modelsTitle: "한 제품군의 API 모델 세 가지",
   modelsIntro:
     "이름과 한계는 xAI의 현재 비디오 개요를 따릅니다. 사람들이 검색하는 제품군 이름은 Grok Imagine Video입니다.",
@@ -461,7 +486,7 @@ const ko: GrokImagineVideoCopy = {
   pricesNote: "위 가격은 xAI의 초당 API 표시 가격이며 Berryon 크레딧이 아닙니다.",
   availabilityTitle: "캔버스의 Video 1.5",
   availabilityBody:
-    "기본 버튼은 grok-imagine-video-1.5가 선택된 Berryon 프로젝트를 엽니다. 프롬프트를 쓰거나 참고 이미지를 붙일 수 있습니다. 길이는 1–15초, 해상도는 480p, 720p, 1080p입니다. Berryon은 grok-imagine-video-1.5-lite를 실행하지 않고, grok-imagine-video로 기존 영상을 편집하지도 않습니다. 생성 크레딧은 구독 플랜으로 추가합니다.",
+    "기본 버튼은 grok-imagine-video-1.5가 선택되고 샘플 프롬프트가 채워진 Berryon 프로젝트를 엽니다. 이 페이지의 양식도 같은 모델을 제출합니다. 길이는 1–15초, 해상도는 480p, 720p, 1080p입니다. Berryon은 grok-imagine-video-1.5-lite를 실행하지 않고, grok-imagine-video로 기존 영상을 편집하지도 않습니다. 생성 크레딧은 구독 플랜으로 추가합니다.",
   workflowTitle: "공식 모델이 브리프를 받는 방식",
   workflow: [
     [
@@ -481,7 +506,7 @@ const ko: GrokImagineVideoCopy = {
   faqs: [
     [
       "Berryon에서 Grok Imagine Video를 생성할 수 있나요?",
-      "예. 버튼은 grok-imagine-video-1.5가 선택된 캔버스를 엽니다. 텍스트 또는 참고 이미지로 영상을 만듭니다. Lite, 프리셋 음성, 고정 프레임, 기존 클립 편집은 이 캔버스 모델에 없습니다.",
+      "예. Berryon에서 grok-imagine-video-1.5 생성이 동작합니다. 이 페이지의 프롬프트 양식을 쓰거나, 그 모델이 선택된 캔버스를 여세요. Lite, 프리셋 음성, 고정 프레임, 기존 클립 편집은 Berryon의 이 모델에 없습니다.",
     ],
     [
       "Grok Imagine Video에 소리가 있나요?",

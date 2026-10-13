@@ -1,5 +1,3 @@
-import { modelProfileExamples } from "./model-profiles/examples";
-
 export const minimaxH3Route = "/minimax-h3";
 
 export const minimaxH3Research = "https://www.minimax.io/blog/minimax-h3";
@@ -7,22 +5,7 @@ export const minimaxH3Research = "https://www.minimax.io/blog/minimax-h3";
 /** Supplier ids. Berryon generates with MiniMax-H3 as `minimax-h3`. Max is not wired. */
 export const minimaxH3ModelIds = ["MiniMax-H3", "MiniMax-H3-Max"] as const;
 
-/**
- * Reference still labeled Image 2 on the July 31, 2026 research post.
- * It is an input on that page, shown beside the published prompt.
- */
-export const minimaxH3Still = {
-  src: "https://filecdn.minimax.chat/public/h3-en-v2-image-000-1785473644038.png",
-  width: 2488,
-  height: 1408,
-} as const;
-
-/** Clip the same post places under the heading H3-Generated Video. */
-export const minimaxH3Clip =
-  "https://filecdn.minimax.chat/public/h3-en-v2-video-003-1785473642166.mp4";
-
-export const minimaxH3Prompt =
-  "Reference the Hitchcock camera movement from Video 1, have the character in Image 2 sing, with the vocals matching Audio 3.";
+export const minimaxH3CanvasModelId = "minimax-h3" as const;
 
 export const minimaxH3Sources = [
   { href: "https://platform.minimax.io/docs/guides/video-generation", id: "guide" },
@@ -34,12 +17,30 @@ export const minimaxH3Sources = [
   { href: "https://platform.minimax.io/docs/api-reference/video-generation-t2v", id: "v1" },
 ] as const;
 
-const canvasProofIds = ["kling-3-0-kite", "happy-horse-robot"] as const;
+/**
+ * Interim Berryon result from the 2026-10-12 production smoke test (red apple,
+ * 4s, 768P). It does not show a readable berryon.ai mark.
+ *
+ * TODO(will): regenerate with the localized brand prompt (readable "berryon.ai"
+ * on a stall sign), stage the mp4 under apps/web/public/minimax-h3/, publish with
+ * apps/api/scripts/publish-marketing-assets.ts --publish, then replace `src` with
+ * the logical `/minimax-h3/...` path. Do not commit the binary.
+ */
+export const minimaxH3Proof = {
+  id: "minimax-h3-apple-smoke",
+  src: "https://media.berryon.art/generation-results/ced0336a-010c-4d64-8ea1-ba0b74a05a2d/be970a7d-c462-4253-98df-29d538eb079d/0",
+  modelId: minimaxH3CanvasModelId,
+  duration: 4,
+  resolution: "768p",
+  aspectRatio: "16:9",
+  hasAudio: true,
+  generatedOn: "2026-10-12",
+  showsBrandMark: false,
+} as const;
 
-export function getMinimaxH3CanvasProofs() {
-  return canvasProofIds.map((id) => {
-    const example = modelProfileExamples.find((item) => item.id === id);
-    if (!example?.poster) throw new Error(`Missing MiniMax H3 canvas proof: ${id}`);
-    return example;
-  });
-}
+/** Settings the on-page generator and canvas CTA send with the brand prompt. */
+export const minimaxH3BrandRun = {
+  duration: 4,
+  resolution: "768p",
+  aspectRatio: "16:9",
+} as const;

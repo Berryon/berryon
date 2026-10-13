@@ -1,5 +1,5 @@
 import type { MarketingLocale } from "../../lib/i18n";
-import { type minimaxH3ModelIds, minimaxH3Prompt, minimaxH3Sources } from "../minimax-h3";
+import { type minimaxH3ModelIds, minimaxH3Sources } from "../minimax-h3";
 
 type ModelCopy = {
   id: (typeof minimaxH3ModelIds)[number];
@@ -16,25 +16,21 @@ type MinimaxH3Copy = {
   facts: string;
   lede: string;
   canvasCta: string;
+  onPageCta: string;
   plansCta: string;
-  stillAlt: string;
-  stillCaption: string;
-  stillNote: string;
-  researchLink: string;
+  proofAlt: string;
+  proofCaption: string;
+  proofGap: string;
+  generatorTitle: string;
+  generatorNote: string;
+  brandPrompt: string;
   modelsTitle: string;
   modelsIntro: string;
   models: readonly ModelCopy[];
-  clipTitle: string;
-  clipBody: string;
-  clipAlt: string;
-  clipCaption: string;
-  clipNote: string;
   limitsTitle: string;
   limits: readonly string[];
   availabilityTitle: string;
   availabilityBody: string;
-  todayTitle: string;
-  todayBody: string;
   proofNote: string;
   faqTitle: string;
   faqs: readonly (readonly [string, string])[];
@@ -44,22 +40,27 @@ type MinimaxH3Copy = {
   sources: readonly string[];
 };
 
-const publishedPrompt = `“${minimaxH3Prompt}”`;
-
 const en: MinimaxH3Copy = {
   title: "A 15-second 2K clip with stereo — MiniMax H3 | Berryon",
   description:
-    "MiniMax H3, often searched as Hailuo 3, generates 4–15 second clips at 768P or 2K. Open the Berryon canvas with MiniMax H3 selected.",
+    "MiniMax H3 runs on Berryon: 4–15 second clips at 768P or 2K, often searched as Hailuo 3. Generate on this page or open the canvas with minimax-h3.",
   h1: "A 15-second 2K clip with stereo: MiniMax H3",
   eyebrow: "MiniMax · video",
   facts: "API: 4–15s, 768P or 2K · research post: native stereo",
-  lede: "People search Hailuo 3. MiniMax’s public name is MiniMax H3. The V2 API description calls that surface Hailuo-03. Berryon generates with MiniMax-H3: 4–15 seconds, 768P or 2K, with audio. MiniMax-H3-Max is not on the canvas.",
+  lede: "People search Hailuo 3. MiniMax’s public name is MiniMax H3. The V2 API description calls that surface Hailuo-03. Generation works on Berryon with minimax-h3: 4–15 seconds, 768P or 2K, with audio. MiniMax-H3-Max is not available.",
   canvasCta: "Generate with MiniMax H3",
+  onPageCta: "Write a prompt on this page",
   plansCta: "See subscription plans",
-  stillAlt: "Reference still labeled Image 2 on MiniMax’s July 31, 2026 H3 research post",
-  stillCaption: `Published reference still (Image 2) from MiniMax’s July 31, 2026 research post. The prompt on that page is: ${publishedPrompt}`,
-  stillNote: "Published by MiniMax. This still is an input on that page, not a Berryon generation.",
-  researchLink: "Read the MiniMax H3 research post",
+  proofAlt: "Berryon-generated close-up of a red apple on dark wood, an interim MiniMax H3 clip",
+  proofCaption:
+    "Generated on Berryon with minimax-h3 on October 12, 2026. A red apple, 4 seconds, 768P, with stereo audio. This is a Berryon render, not a MiniMax marketing clip.",
+  proofGap:
+    "Interim proof: the frame does not yet show a readable berryon.ai mark. The prompt below asks for that text on a stall sign beside the apple.",
+  generatorTitle: "Generate MiniMax H3",
+  generatorNote:
+    "This form submits a real minimax-h3 job on Berryon. The sample prompt asks for readable berryon.ai on a paper sign. Sign in to run it. Credits apply.",
+  brandPrompt:
+    "A sunlit produce stall. A hand lifts a red apple beside a small kraft paper sign whose readable black letters say berryon.ai. Gentle handheld move, natural market ambience. No other logos and no watermark.",
   modelsTitle: "MiniMax H3, and the faster Max cut",
   modelsIntro:
     "Names and limits follow the video generation guide and the V2 create reference, read on October 10, 2026. Stereo and the hands-on claim come from the July 31 research post.",
@@ -93,12 +94,6 @@ const en: MinimaxH3Copy = {
       ],
     },
   ],
-  clipTitle: "The clip MiniMax published with that prompt",
-  clipBody:
-    "The research post places this file under H3-Generated Video, after Video 1, Image 2, and Audio 3. It is MiniMax’s example, not a render from Berryon.",
-  clipAlt: "H3-Generated Video from MiniMax’s July 31, 2026 research post",
-  clipCaption: `Published prompt: ${publishedPrompt}`,
-  clipNote: "Published by MiniMax. This is not a Berryon generation.",
   limitsTitle: "What the guide adds around the request",
   limits: [
     "First or last frame: up to one image each. Reference images: up to 9. Width and height run from 256 to 5760 px, with an aspect ratio from 0.4 to 2.5.",
@@ -113,16 +108,13 @@ const en: MinimaxH3Copy = {
   ],
   availabilityTitle: "MiniMax H3 on the canvas",
   availabilityBody:
-    "The primary button opens a Berryon project with MiniMax H3 selected. Use text, a first frame, first and last frames, or up to nine reference images. Frames and references cannot be mixed. Resolution is 768P or 2K. Duration is 4–15 seconds. MiniMax-H3-Max is not available. Subscription plans add credits.",
-  todayTitle: "Other clips from the canvas",
-  todayBody:
-    "These two clips were generated on Berryon with other video models. MiniMax H3 opens from the button above. These examples are not MiniMax H3 output.",
+    "The primary button opens a Berryon project with minimax-h3 selected and the sample prompt filled in. The form on this page submits the same model. Use text, a first frame, first and last frames, or up to nine reference images. Frames and references cannot be mixed. Resolution is 768P or 2K. Duration is 4–15 seconds. MiniMax-H3-Max is not available. Subscription plans add credits.",
   proofNote: "Generated on Berryon",
   faqTitle: "MiniMax H3 FAQ",
   faqs: [
     [
       "Can I generate MiniMax H3 in Berryon?",
-      "Yes. The button opens the canvas with MiniMax H3 selected. MiniMax-H3-Max is not available there.",
+      "Yes. Generation works on Berryon with minimax-h3. Use the prompt form on this page, or open the canvas with that model selected. MiniMax-H3-Max is not available.",
     ],
     [
       "Is Hailuo 3 the same as MiniMax H3?",
@@ -156,17 +148,24 @@ const en: MinimaxH3Copy = {
 const zh: MinimaxH3Copy = {
   title: "一段 15 秒的 2K 立体声短片 — MiniMax H3 | Berryon",
   description:
-    "MiniMax H3 常被搜成 Hailuo 3。它可生成 4–15 秒、768P 或 2K 的视频。在 Berryon 画布里选中 MiniMax H3 即可生成。",
+    "MiniMax H3 已在 Berryon 上生成：4–15 秒、768P 或 2K，常被搜成 Hailuo 3。可在本页提交，或打开已选中 minimax-h3 的画布。",
   h1: "一段 15 秒的 2K 立体声短片：MiniMax H3",
   eyebrow: "MiniMax · 视频",
   facts: "API：4–15 秒，768P 或 2K · 研究文：原生立体声",
-  lede: "搜索里常见的名字是 Hailuo 3。MiniMax 的公开名称是 MiniMax H3。V2 API 说明把这个接口写成 Hailuo-03。Berryon 用 MiniMax-H3 生成：4–15 秒，768P 或 2K，带声音。MiniMax-H3-Max 不在画布里。",
+  lede: "搜索里常见的名字是 Hailuo 3。MiniMax 的公开名称是 MiniMax H3。V2 API 说明把这个接口写成 Hailuo-03。Berryon 已可用 minimax-h3 生成：4–15 秒，768P 或 2K，带声音。MiniMax-H3-Max 不可用。",
   canvasCta: "用 MiniMax H3 生成",
+  onPageCta: "在本页写提示词",
   plansCta: "查看订阅方案",
-  stillAlt: "MiniMax 2026 年 7 月 31 日 H3 研究文中标为 Image 2 的参考静帧",
-  stillCaption: `这是 MiniMax 2026 年 7 月 31 日研究文里的参考静帧（Image 2）。页面上的提示词是：${publishedPrompt}`,
-  stillNote: "由 MiniMax 发布。这张静帧是该页的输入，不是 Berryon 的生成结果。",
-  researchLink: "阅读 MiniMax H3 研究文",
+  proofAlt: "Berryon 生成的红苹果特写，一段临时的 MiniMax H3 样片",
+  proofCaption:
+    "2026 年 10 月 12 日在 Berryon 上用 minimax-h3 生成。一只红苹果，4 秒，768P，带立体声。这是 Berryon 的成片，不是 MiniMax 的营销素材。",
+  proofGap:
+    "临时样片：画面里还没有可读的 berryon.ai。下面的提示词要求把这段文字写在苹果旁边的牌子上。",
+  generatorTitle: "生成 MiniMax H3",
+  generatorNote:
+    "这个表单会在 Berryon 上提交真实的 minimax-h3 任务。示例提示词要求纸牌上出现可读的 berryon.ai。登录后即可生成，会消耗积分。",
+  brandPrompt:
+    "阳光下的果摊。一只手拿起红苹果，旁边立着一张牛皮纸小牌子，上面是可读的黑色文字 berryon.ai。轻微的手持镜头，自然的市集环境声。不要其他标志，不要水印。",
   modelsTitle: "MiniMax H3，以及更快的 Max",
   modelsIntro:
     "名称和限制来自 2026 年 10 月 10 日读到的视频生成指南和 V2 创建接口。立体声和上手体验的说法来自 7 月 31 日的研究文。",
@@ -200,12 +199,6 @@ const zh: MinimaxH3Copy = {
       ],
     },
   ],
-  clipTitle: "MiniMax 用这段提示词发布的成片",
-  clipBody:
-    "研究文把这个文件放在 H3-Generated Video 下面，位于 Video 1、Image 2 和 Audio 3 之后。这是 MiniMax 的示例，不是 Berryon 的渲染。",
-  clipAlt: "MiniMax 2026 年 7 月 31 日研究文中的 H3-Generated Video",
-  clipCaption: `页面上的提示词：${publishedPrompt}`,
-  clipNote: "由 MiniMax 发布。这不是 Berryon 的生成结果。",
   limitsTitle: "指南在请求之外还写了什么",
   limits: [
     "首帧或尾帧各最多 1 张。参考图最多 9 张。宽高在 256 到 5760 像素，宽高比在 0.4 到 2.5。",
@@ -220,16 +213,13 @@ const zh: MinimaxH3Copy = {
   ],
   availabilityTitle: "画布上的 MiniMax H3",
   availabilityBody:
-    "主按钮会打开已选中 MiniMax H3 的 Berryon 项目。可以用文字、首帧、首尾帧，或最多九张参考图。帧和参考图不能混在同一次请求里。分辨率是 768P 或 2K，时长 4–15 秒。MiniMax-H3-Max 不可用。生成积分通过订阅方案增加。",
-  todayTitle: "画布上的其他成片",
-  todayBody:
-    "下面两段是在 Berryon 上用其他视频模型生成的。MiniMax H3 从上方按钮打开。这些例子不是 MiniMax H3 的成片。",
+    "主按钮会打开已选中 minimax-h3、并填入示例提示词的 Berryon 项目。本页表单提交的是同一个模型。可以用文字、首帧、首尾帧，或最多九张参考图。帧和参考图不能混在同一次请求里。分辨率是 768P 或 2K，时长 4–15 秒。MiniMax-H3-Max 不可用。生成积分通过订阅方案增加。",
   proofNote: "由 Berryon 生成",
   faqTitle: "MiniMax H3 常见问题",
   faqs: [
     [
       "可以在 Berryon 里生成 MiniMax H3 吗？",
-      "可以。按钮会打开已选中 MiniMax H3 的画布。MiniMax-H3-Max 不在那里。",
+      "可以。Berryon 已用 minimax-h3 生成。用本页的提示词表单，或打开已选中该模型的画布。MiniMax-H3-Max 不可用。",
     ],
     [
       "Hailuo 3 就是 MiniMax H3 吗？",
@@ -263,18 +253,24 @@ const zh: MinimaxH3Copy = {
 const ja: MinimaxH3Copy = {
   title: "15秒の2Kステレオ映像 — MiniMax H3 | Berryon",
   description:
-    "MiniMax H3 は Hailuo 3 としても検索されます。4–15 秒、768P または 2K です。Berryon のキャンバスで MiniMax H3 を選んで生成できます。",
+    "MiniMax H3 は Berryon で生成できます。4–15 秒、768P または 2K。Hailuo 3 としても検索されます。このページで送るか、minimax-h3 を選んだキャンバスを開きます。",
   h1: "15秒の2Kステレオ映像：MiniMax H3",
   eyebrow: "MiniMax · 動画",
   facts: "API は 4–15 秒、768P または 2K · 研究記事はネイティブステレオ",
-  lede: "検索では Hailuo 3 と書かれることがあります。MiniMax の公開名は MiniMax H3 です。V2 API の説明はこの面を Hailuo-03 と呼びます。Berryon は MiniMax-H3 で生成します。4–15 秒、768P または 2K、音声付きです。MiniMax-H3-Max はキャンバスにありません。",
+  lede: "検索では Hailuo 3 と書かれることがあります。MiniMax の公開名は MiniMax H3 です。V2 API の説明はこの面を Hailuo-03 と呼びます。Berryon では minimax-h3 の生成が動きます。4–15 秒、768P または 2K、音声付きです。MiniMax-H3-Max はありません。",
   canvasCta: "MiniMax H3 で生成",
+  onPageCta: "このページでプロンプトを書く",
   plansCta: "サブスクリプションを見る",
-  stillAlt: "MiniMax の 2026 年 7 月 31 日 H3 研究記事で Image 2 とラベルされた参照スチル",
-  stillCaption: `MiniMax の 2026 年 7 月 31 日研究記事にある参照スチル（Image 2）です。掲載プロンプトは次のとおりです。${publishedPrompt}`,
-  stillNote:
-    "MiniMax が公開しています。このスチルはそのページの入力であり、Berryon の生成結果ではありません。",
-  researchLink: "MiniMax H3 の研究記事を読む",
+  proofAlt: "Berryon が生成したりんごのクローズアップ。MiniMax H3 の暫定クリップ",
+  proofCaption:
+    "2026 年 10 月 12 日、Berryon で minimax-h3 により生成。赤いりんご、4 秒、768P、ステレオ音声付き。これは Berryon の出力であり、MiniMax の宣伝素材ではありません。",
+  proofGap:
+    "暫定サンプルです。画面にはまだ読める berryon.ai がありません。下のプロンプトは、その文字をりんごのそばの札に載せるよう求めています。",
+  generatorTitle: "MiniMax H3 を生成",
+  generatorNote:
+    "このフォームは Berryon で実際の minimax-h3 ジョブを送信します。サンプルプロンプトは、読める berryon.ai を紙の札に求めます。実行にはサインインが必要で、クレジットを使います。",
+  brandPrompt:
+    "日の当たる青果の屋台。手が赤いリンゴを持ち上げ、そばの小さなクラフト紙の札には読める黒い文字 berryon.ai がある。穏やかな手持ちの動き、市場の環境音。他のロゴも透かしもなし。",
   modelsTitle: "MiniMax H3 と、速い Max",
   modelsIntro:
     "名称と制限は、2026 年 10 月 10 日に読んだ動画生成ガイドと V2 の作成リファレンスに従います。ステレオと体験用の記述は 7 月 31 日の研究記事からです。",
@@ -308,12 +304,6 @@ const ja: MinimaxH3Copy = {
       ],
     },
   ],
-  clipTitle: "そのプロンプトで MiniMax が公開した映像",
-  clipBody:
-    "研究記事はこのファイルを H3-Generated Video の下、Video 1、Image 2、Audio 3 の後に置いています。MiniMax の例であり、Berryon のレンダリングではありません。",
-  clipAlt: "MiniMax の 2026 年 7 月 31 日研究記事にある H3-Generated Video",
-  clipCaption: `掲載プロンプト：${publishedPrompt}`,
-  clipNote: "MiniMax が公開しています。Berryon の生成結果ではありません。",
   limitsTitle: "ガイドがリクエストの周りに書くこと",
   limits: [
     "最初または最後のフレームは画像が各 1 枚まで。参照画像は 9 枚まで。幅と高さは 256 から 5760 px、縦横比は 0.4 から 2.5 です。",
@@ -328,16 +318,13 @@ const ja: MinimaxH3Copy = {
   ],
   availabilityTitle: "キャンバスの MiniMax H3",
   availabilityBody:
-    "主ボタンは MiniMax H3 を選んだ Berryon のプロジェクトを開きます。テキスト、最初のフレーム、最初と最後のフレーム、または参照画像最大 9 枚を使えます。フレームと参照は混ぜられません。解像度は 768P または 2K、長さは 4–15 秒です。MiniMax-H3-Max は使えません。生成クレジットはサブスクリプションで追加します。",
-  todayTitle: "キャンバスの他の映像",
-  todayBody:
-    "この 2 本は、他の動画モデルで Berryon が生成しました。MiniMax H3 は上のボタンから開きます。これらは MiniMax H3 の出力ではありません。",
+    "主ボタンは minimax-h3 を選び、サンプルプロンプトを入れた Berryon のプロジェクトを開きます。このページのフォームも同じモデルを送信します。テキスト、最初のフレーム、最初と最後のフレーム、または参照画像最大 9 枚を使えます。フレームと参照は混ぜられません。解像度は 768P または 2K、長さは 4–15 秒です。MiniMax-H3-Max は使えません。生成クレジットはサブスクリプションで追加します。",
   proofNote: "Berryon で生成",
   faqTitle: "MiniMax H3 の質問",
   faqs: [
     [
       "Berryon で MiniMax H3 を生成できますか？",
-      "はい。ボタンは MiniMax H3 を選んだキャンバスを開きます。MiniMax-H3-Max はそこにはありません。",
+      "はい。Berryon では minimax-h3 の生成が動きます。このページのプロンプト欄を使うか、そのモデルを選んだキャンバスを開きます。MiniMax-H3-Max はありません。",
     ],
     [
       "Hailuo 3 は MiniMax H3 と同じですか？",
@@ -371,18 +358,24 @@ const ja: MinimaxH3Copy = {
 const ko: MinimaxH3Copy = {
   title: "15초 2K 스테레오 클립 — MiniMax H3 | Berryon",
   description:
-    "MiniMax H3는 Hailuo 3로도 검색됩니다. 4–15초, 768P 또는 2K입니다. Berryon 캔버스에서 MiniMax H3를 선택한 뒤 생성할 수 있습니다.",
+    "MiniMax H3는 Berryon에서 생성됩니다. 4–15초, 768P 또는 2K. Hailuo 3로도 검색됩니다. 이 페이지에서 보내거나 minimax-h3가 선택된 캔버스를 여세요.",
   h1: "15초 2K 스테레오 클립: MiniMax H3",
   eyebrow: "MiniMax · 비디오",
   facts: "API: 4–15초, 768P 또는 2K · 연구 글: 네이티브 스테레오",
-  lede: "검색에서는 Hailuo 3로 불리기도 합니다. MiniMax의 공개 이름은 MiniMax H3입니다. V2 API 설명은 이 면을 Hailuo-03이라고 합니다. Berryon은 MiniMax-H3로 생성합니다. 4–15초, 768P 또는 2K, 소리 포함입니다. MiniMax-H3-Max는 캔버스에 없습니다.",
+  lede: "검색에서는 Hailuo 3로 불리기도 합니다. MiniMax의 공개 이름은 MiniMax H3입니다. V2 API 설명은 이 면을 Hailuo-03이라고 합니다. Berryon에서 minimax-h3 생성이 동작합니다. 4–15초, 768P 또는 2K, 소리 포함입니다. MiniMax-H3-Max는 없습니다.",
   canvasCta: "MiniMax H3로 생성",
+  onPageCta: "이 페이지에서 프롬프트 쓰기",
   plansCta: "구독 플랜 보기",
-  stillAlt: "MiniMax의 2026년 7월 31일 H3 연구 글에서 Image 2로 적힌 참고 스틸",
-  stillCaption: `MiniMax의 2026년 7월 31일 연구 글에 있는 참고 스틸(Image 2)입니다. 적힌 프롬프트는 다음과 같습니다. ${publishedPrompt}`,
-  stillNote:
-    "MiniMax가 공개한 이미지입니다. 이 스틸은 그 페이지의 입력이며 Berryon 생성 결과가 아닙니다.",
-  researchLink: "MiniMax H3 연구 글 읽기",
+  proofAlt: "Berryon이 생성한 사과 클로즈업. MiniMax H3의 임시 클립",
+  proofCaption:
+    "2026년 10월 12일 Berryon에서 minimax-h3로 생성했습니다. 빨간 사과, 4초, 768P, 스테레오 오디오. Berryon 결과이며 MiniMax 마케팅 클립이 아닙니다.",
+  proofGap:
+    "임시 샘플입니다. 프레임에 읽을 수 있는 berryon.ai가 아직 없습니다. 아래 프롬프트는 그 글자를 사과 옆 팻말에 넣도록 요청합니다.",
+  generatorTitle: "MiniMax H3 생성",
+  generatorNote:
+    "이 양식은 Berryon에서 실제 minimax-h3 작업을 제출합니다. 샘플 프롬프트는 읽을 수 있는 berryon.ai를 종이 팻말에 요청합니다. 실행하려면 로그인해야 하며 크레딧이 사용됩니다.",
+  brandPrompt:
+    "햇살 드는 과일 좌판. 손이 빨간 사과를 들어 올리고, 옆의 작은 크라프트지 팻말에는 읽을 수 있는 검은 글자 berryon.ai가 있다. 부드러운 핸드헬드, 자연스러운 시장 소리. 다른 로고와 워터마크는 없음.",
   modelsTitle: "MiniMax H3와 더 빠른 Max",
   modelsIntro:
     "이름과 한계는 2026년 10월 10일에 읽은 비디오 생성 가이드와 V2 생성 레퍼런스를 따릅니다. 스테레오와 체험 설명은 7월 31일 연구 글에서 옵니다.",
@@ -416,12 +409,6 @@ const ko: MinimaxH3Copy = {
       ],
     },
   ],
-  clipTitle: "그 프롬프트로 MiniMax가 공개한 클립",
-  clipBody:
-    "연구 글은 이 파일을 H3-Generated Video 아래, Video 1, Image 2, Audio 3 다음에 둡니다. MiniMax의 예시이며 Berryon 렌더가 아닙니다.",
-  clipAlt: "MiniMax의 2026년 7월 31일 연구 글에 있는 H3-Generated Video",
-  clipCaption: `적힌 프롬프트: ${publishedPrompt}`,
-  clipNote: "MiniMax가 공개한 영상입니다. Berryon 생성 결과가 아닙니다.",
   limitsTitle: "가이드가 요청 주변에 적는 것",
   limits: [
     "첫 프레임 또는 마지막 프레임은 이미지가 각 1장까지입니다. 참고 이미지는 9장까지입니다. 너비와 높이는 256에서 5760 px, 가로세로 비는 0.4에서 2.5입니다.",
@@ -436,16 +423,13 @@ const ko: MinimaxH3Copy = {
   ],
   availabilityTitle: "캔버스의 MiniMax H3",
   availabilityBody:
-    "기본 버튼은 MiniMax H3가 선택된 Berryon 프로젝트를 엽니다. 텍스트, 첫 프레임, 첫·끝 프레임, 또는 참고 이미지 최대 9장을 쓸 수 있습니다. 프레임과 참고 이미지는 섞을 수 없습니다. 해상도는 768P 또는 2K, 길이는 4–15초입니다. MiniMax-H3-Max는 사용할 수 없습니다. 생성 크레딧은 구독 플랜으로 추가합니다.",
-  todayTitle: "캔버스의 다른 클립",
-  todayBody:
-    "이 두 클립은 다른 비디오 모델로 Berryon에서 생성했습니다. MiniMax H3는 위 버튼에서 엽니다. 이 예시는 MiniMax H3 출력이 아닙니다.",
+    "기본 버튼은 minimax-h3가 선택되고 샘플 프롬프트가 채워진 Berryon 프로젝트를 엽니다. 이 페이지의 양식도 같은 모델을 제출합니다. 텍스트, 첫 프레임, 첫·끝 프레임, 또는 참고 이미지 최대 9장을 쓸 수 있습니다. 프레임과 참고 이미지는 섞을 수 없습니다. 해상도는 768P 또는 2K, 길이는 4–15초입니다. MiniMax-H3-Max는 사용할 수 없습니다. 생성 크레딧은 구독 플랜으로 추가합니다.",
   proofNote: "Berryon에서 생성",
   faqTitle: "MiniMax H3 질문",
   faqs: [
     [
       "Berryon에서 MiniMax H3를 생성할 수 있나요?",
-      "예. 버튼은 MiniMax H3가 선택된 캔버스를 엽니다. MiniMax-H3-Max는 거기에 없습니다.",
+      "예. Berryon에서 minimax-h3 생성이 동작합니다. 이 페이지의 프롬프트 양식을 쓰거나, 그 모델이 선택된 캔버스를 여세요. MiniMax-H3-Max는 없습니다.",
     ],
     [
       "Hailuo 3는 MiniMax H3와 같나요?",
