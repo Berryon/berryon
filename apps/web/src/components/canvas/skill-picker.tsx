@@ -1,4 +1,4 @@
-import { CaretDownIcon, PuzzlePieceIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, CheckIcon, PuzzlePieceIcon } from "@phosphor-icons/react";
 import type { AgentSkillMetadata } from "@repo/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,32 +6,59 @@ import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { api, unwrap } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { styleCollection } from "../../../marketing/data/style-collection";
+import {
+  initialPreviewSkillId,
+  previewSkill,
+  type SkillPickerRowTone,
+  skillPickerRowTone,
+  skillShownInPreview,
+} from "./skill-picker-state";
+
+const SKILL_ROW_CLASS: Record<SkillPickerRowTone, string> = {
+  idle: "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+  preview: "bg-accent text-foreground",
+  selected: "bg-muted font-medium text-foreground",
+  "selected-preview": "bg-accent font-medium text-foreground",
+};
 
 export function SkillPicker({
+  committedSkillId = null,
   disabled = false,
   onSelect,
 }: {
+  committedSkillId?: string | null;
   disabled?: boolean;
   onSelect: (skill: { skillId: string; title: string }) => void;
 }) {
   const { t } = useTranslation("canvas");
   const [open, setOpen] = useState(false);
   const [skills, setSkills] = useState<AgentSkillMetadata[]>([]);
-  const [selectedSkillId, setSelectedSkillId] = useState<string>();
+  const [previewSkillId, setPreviewSkillId] = useState<string>();
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!open || skills.length > 0) return;
     setLoading(true);
     void unwrap(api.api.agent.skills.list.$post({}))
-      .then((data) => {
-        setSkills(data.skills);
-        setSelectedSkillId((current) => current ?? data.skills[0]?.id);
-      })
+      .then((data) => setSkills(data.skills))
       .catch(() => setSkills([]))
       .finally(() => setLoading(false));
   }, [open, skills.length]);
+
+  useEffect(() => {
+    if (!open) return;
+    setPreviewSkillId((current) =>
+      initialPreviewSkillId(
+        skills.map((skill) => skill.id),
+        committedSkillId,
+        current,
+      ),
+    );
+  }, [committedSkillId, open, skills]);
+
+  const shownSkill = skillShownInPreview(skills, previewSkillId);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -49,40 +76,52 @@ export function SkillPicker({
           <CaretDownIcon className="h-3 w-3" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="z-330 w-[min(90vw,680px)] overflow-hidden p-0">
+      <PopoverContent
+        align="start"
+        collisionPadding={12}
+        onCloseAutoFocus={(event) => event.preventDefault()}
+        className="z-330 flex w-[min(90vw,680px)] max-h-[min(70dvh,var(--radix-popover-content-available-height,70dvh))] flex-col overflow-hidden p-0"
+      >
         {loading ? (
           <p className="px-2.5 py-2 text-xs text-muted-foreground">{t("chat.skills.loading")}</p>
         ) : null}
         {!loading && skills.length === 0 ? (
           <p className="px-2.5 py-2 text-xs text-muted-foreground">{t("chat.skills.empty")}</p>
         ) : null}
-        {!loading && skills.length > 0 ? (
-          <div className="grid max-h-[min(70vh,480px)] grid-cols-1 overflow-y-auto md:grid-cols-[minmax(150px,0.7fr)_minmax(280px,1.3fr)] md:overflow-hidden">
-            <div className="max-h-40 overflow-y-auto border-border md:max-h-none md:border-r">
+        {!loading && shownSkill ? (
+          <div className="grid h-[min(70dvh,480px)] max-h-[min(70dvh,var(--radix-popover-content-available-height,70dvh))] grid-rows-[minmax(0,10rem)_minmax(0,1fr)] overflow-hidden md:grid-cols-[minmax(150px,0.7fr)_minmax(280px,1.3fr)] md:grid-rows-1">
+            <div className="min-h-0 overflow-y-auto overscroll-contain border-border md:border-r">
               {skills.map((skill) => {
                 const title = t(`agent.skills.${skill.id}`, { defaultValue: skill.title });
-                const isSelected = selectedSkillId === skill.id;
+                const tone = skillPickerRowTone(skill.id, shownSkill.id, committedSkillId);
+                const committed = tone === "selected" || tone === "selected-preview";
                 return (
                   <button
                     type="button"
                     key={skill.id}
-                    onClick={() => setSelectedSkillId(skill.id)}
-                    onFocus={() => setSelectedSkillId(skill.id)}
-                    onMouseEnter={() => setSelectedSkillId(skill.id)}
-                    aria-pressed={isSelected}
-                    className={`flex w-full items-center px-3 py-2.5 text-left text-xs transition-colors ${
-                      isSelected
-                        ? "bg-accent font-medium text-foreground"
-                        : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-                    }`}
+                    onClick={() => setPreviewSkillId(previewSkill(previewSkillId, skill.id))}
+                    onFocus={() => setPreviewSkillId(previewSkill(previewSkillId, skill.id))}
+                    onMouseEnter={() => setPreviewSkillId(previewSkill(previewSkillId, skill.id))}
+                    aria-pressed={committed}
+                    className={cn(
+                      "flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs transition-colors",
+                      SKILL_ROW_CLASS[tone],
+                    )}
                   >
-                    {title}
+                    <span className="min-w-0 flex-1 truncate">{title}</span>
+                    {committed ? (
+                      <CheckIcon
+                        className="h-3.5 w-3.5 shrink-0"
+                        weight="bold"
+                        aria-hidden="true"
+                      />
+                    ) : null}
                   </button>
                 );
               })}
             </div>
             <SkillPreview
-              skill={skills.find((skill) => skill.id === selectedSkillId) ?? skills[0]}
+              skill={shownSkill}
               onSelect={(skill) => {
                 onSelect(skill);
                 setOpen(false);
@@ -112,28 +151,36 @@ function SkillPreview({
   });
 
   return (
-    <div className="flex min-h-[250px] flex-col gap-3 p-3">
-      <div>
-        <p className="text-sm font-semibold text-foreground">{title}</p>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
-        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground/80">
-          {t("chat.skills.optionalReference")}
-        </p>
-      </div>
-      {style ? (
-        <div className="grid grid-cols-2 gap-2">
-          <SkillPreviewImage src={style.beforeSrc} label={t("chat.skills.originalLabel")} />
-          <SkillPreviewImage src={style.afterSrc} label={t("chat.skills.resultLabel")} />
-        </div>
-      ) : null}
-      <Button
-        type="button"
-        size="sm"
-        className="mt-auto w-full"
-        onClick={() => onSelect({ skillId: skill.id, title })}
+    <div className="flex min-h-0 flex-col">
+      <div
+        data-skill-picker-preview
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3"
       >
-        {t("chat.skills.useSkill")}
-      </Button>
+        <div>
+          <p className="text-sm font-semibold text-foreground">{title}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground/80">
+            {t("chat.skills.optionalReference")}
+          </p>
+        </div>
+        {style ? (
+          <div className="grid grid-cols-2 gap-2">
+            <SkillPreviewImage src={style.beforeSrc} label={t("chat.skills.originalLabel")} />
+            <SkillPreviewImage src={style.afterSrc} label={t("chat.skills.resultLabel")} />
+          </div>
+        ) : null}
+      </div>
+      <div data-skill-picker-confirm className="shrink-0 border-t border-border bg-popover p-3">
+        <Button
+          type="button"
+          size="sm"
+          className="w-full"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => onSelect({ skillId: skill.id, title })}
+        >
+          {t("chat.skills.useSkill")}
+        </Button>
+      </div>
     </div>
   );
 }

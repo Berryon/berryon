@@ -541,6 +541,7 @@ export function ChatPanelComposer({
         <div className="px-3 pb-1">
           <SkillPicker
             disabled={composerDisabled}
+            committedSkillId={document.skill?.skillId ?? null}
             onSelect={(skill) => {
               useAgentStore.getState().setChatComposerMode("agent", projectId);
               composerEditorRef.current?.insertSkill(skill);
