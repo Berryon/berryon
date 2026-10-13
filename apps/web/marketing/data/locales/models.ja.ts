@@ -10,9 +10,9 @@ type ModelPageCopy = Pick<MarketingModelPage, "bestFor" | "description" | "title
 
 export const jaModelPageCopy: Record<string, ModelPageCopy> = {
   "gpt-image-2": {
-    title: "商品スチール、ポスター、分解図",
+    title: "チタン製フィールドウォッチ、レンジファインダーの机、港のポスター",
     description:
-      "時計の商品写真、机の静物、スニーカー分解図、港のポスター。このページの GPT Image 2 実生成です。1枚試し、文字は校正してください。",
+      "このページで1枚試せます。チタン製フィールドウォッチ、レンジファインダーの机、スニーカー分解図、港のポスター。文字は校正してください。",
     bestFor: [
       "商業商品スチール",
       "ポスターとソーシャル枠",
@@ -32,9 +32,9 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
       },
     ],
     seo: {
-      title: "GPT Image 2：実物スチールとポスターを試す | Berryon",
+      title: "GPT Image 2：時計・机・港ポスターを試す | Berryon",
       description:
-        "商品スチール、ポスター、分解図。GPT Image 2 の実例4枚をこのページで見て1枚試し、文字は必ず校正してください。",
+        "Berryon で GPT Image 2 を試す。チタン製フィールドウォッチ、レンジファインダーの机、スニーカー分解図、港のポスター。",
     },
   },
   "nano-banana-2": {
@@ -244,9 +244,9 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     },
   },
   "seedance-2-0": {
-    title: "Seedance 2.0 の実クリップ：バレーと陶芸",
+    title: "バレーのラリーと陶芸スタジオ、15秒の Seedance 2.0 クリップ",
     description:
-      "15秒の Seedance 2.0 実クリップが2本。インドアバレーのラリーと陶芸スタジオのワンテイク、720p 16:9。このページのキャンバスで 2.0 または 2.0 Fast を起動できます。",
+      "このページで試せます。インドアバレーのラリーと陶芸スタジオ、15秒・720p・16:9。2.0 または 2.0 Fast を起動。",
     bestFor: ["短いカメラワーク検証", "商品・編集向け動画", "15秒 720p のモーション研究"],
     faqs: [
       {
@@ -260,9 +260,9 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
       },
     ],
     seo: {
-      title: "Seedance 2.0：15秒の実クリップ | Berryon",
+      title: "Seedance 2.0：バレーと陶芸の15秒を試す | Berryon",
       description:
-        "バレーのラリーと陶芸スタジオ。Seedance 2.0 の実クリップ、15秒・720p・16:9。キャンバスで 2.0 または 2.0 Fast を起動できます。",
+        "Berryon で Seedance 2.0 を試す。バレーのラリーと陶芸スタジオ、15秒・720p・16:9。2.0 または 2.0 Fast を起動。",
     },
   },
 };

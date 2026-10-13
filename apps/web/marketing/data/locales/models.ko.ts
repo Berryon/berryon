@@ -10,9 +10,9 @@ type ModelPageCopy = Pick<MarketingModelPage, "bestFor" | "description" | "title
 
 export const koModelPageCopy: Record<string, ModelPageCopy> = {
   "gpt-image-2": {
-    title: "제품 스틸, 포스터, 분해도",
+    title: "티타늄 필드 워치, 레인지파인더 데스크, 항구 포스터",
     description:
-      "워치 팩샷, 데스크 스틸, 스니커 분해도, 항구 포스터. 이 페이지의 GPT Image 2 실제 생성입니다. 한 장 시험하고 글자는 교정하세요.",
+      "이 페이지에서 한 장 시험하세요. 티타늄 필드 워치, 레인지파인더 데스크, 스니커 분해도, 항구 포스터. 글자는 교정하세요.",
     bestFor: ["커머스 제품 스틸", "포스터와 소셜 프레임", "분해도와 주석 보드", "참조 이미지 편집"],
     faqs: [
       {
@@ -27,9 +27,9 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
       },
     ],
     seo: {
-      title: "GPT Image 2: 실제 스틸·포스터, 이 페이지에서 시도 | Berryon",
+      title: "GPT Image 2: 워치·데스크·항구 포스터 시험 | Berryon",
       description:
-        "제품 스틸, 포스터, 분해도. 이 페이지에서 GPT Image 2 실제 예시 네 장을 보고 한 장 시험하세요. 글자는 반드시 교정하세요.",
+        "Berryon에서 GPT Image 2를 시험하세요. 티타늄 필드 워치 팩샷, 레인지파인더 데스크, 스니커 분해도, 항구 포스터.",
     },
   },
   "nano-banana-2": {
@@ -236,9 +236,9 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     },
   },
   "seedance-2-0": {
-    title: "Seedance 2.0 실제 클립: 배구와 도예",
+    title: "배구 랠리와 도예 공방, 15초 Seedance 2.0 클립",
     description:
-      "15초 Seedance 2.0 실제 클립 두 편: 실내 배구 랠리와 도예 공방 원테이크, 720p 16:9. 이 페이지 캔버스에서 2.0 또는 2.0 Fast를 실행하세요.",
+      "이 페이지에서 시험하세요. 실내 배구 랠리와 도예 공방, 15초 720p 16:9. 2.0 또는 2.0 Fast를 실행하세요.",
     bestFor: ["짧은 카메라 무브 테스트", "제품·에디토리얼 영상", "15초 720p 모션 스터디"],
     faqs: [
       {
@@ -252,9 +252,9 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
       },
     ],
     seo: {
-      title: "Seedance 2.0: 15초 실제 클립 | Berryon",
+      title: "Seedance 2.0: 배구·도예 15초 클립 시험 | Berryon",
       description:
-        "배구 랠리와 도예 공방. Seedance 2.0 실제 클립, 15초 720p 16:9. 캔버스에서 2.0 또는 2.0 Fast를 실행하세요.",
+        "Berryon에서 Seedance 2.0을 시험하세요. 배구 랠리와 도예 공방, 15초 720p 16:9. 2.0 또는 2.0 Fast를 실행하세요.",
     },
   },
 };

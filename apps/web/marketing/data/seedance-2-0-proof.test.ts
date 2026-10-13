@@ -48,12 +48,15 @@ test("Seedance 2.0 SERP titles sell the published clips", () => {
   const zh = getLocalizedModelPages("zh-CN").find((item) => item.slug === "seedance-2-0");
   assert.ok(en);
   assert.ok(zh);
-  assert.equal(en.seo.title, "Seedance 2.0: Real 15s Motion Clips | Berryon");
-  assert.equal(zh.seo.title, "Seedance 2.0：真实 15 秒成片，本页可试 | Berryon");
+  assert.equal(en.seo.title, "Seedance 2.0: Try Volleyball & Pottery 15s | Berryon");
+  assert.equal(zh.seo.title, "Seedance 2.0：试排球与陶艺 15 秒成片 | Berryon");
   for (const title of [en.seo.title, zh.seo.title]) {
     const beforeBrand = title.split("|")[0]?.trim() ?? "";
     assert.ok(beforeBrand.length > 0 && beforeBrand.length <= 60, title);
   }
+  assert.ok(en.seo.description.length <= 160);
+  assert.match(en.seo.description, /^Try /);
+  assert.match(zh.seo.description, /试用/);
   for (const description of [en.seo.description, zh.seo.description]) {
     assert.match(description, /720p/);
     assert.match(description, /16:9/);
@@ -69,6 +72,19 @@ test("Seedance 2.0 SERP titles sell the published clips", () => {
   assert.match(en.title, /pottery/i);
   assert.match(zh.title, /排球/);
   assert.match(zh.title, /陶艺/);
+
+  const ja = getLocalizedModelPages("ja").find((item) => item.slug === "seedance-2-0");
+  const ko = getLocalizedModelPages("ko").find((item) => item.slug === "seedance-2-0");
+  assert.ok(ja);
+  assert.ok(ko);
+  assert.equal(ja.seo.title, "Seedance 2.0：バレーと陶芸の15秒を試す | Berryon");
+  assert.equal(ko.seo.title, "Seedance 2.0: 배구·도예 15초 클립 시험 | Berryon");
+  assert.match(ja.title, /バレー/);
+  assert.match(ja.title, /陶芸/);
+  assert.match(ko.title, /배구/);
+  assert.match(ko.title, /도예/);
+  assert.match(ja.seo.description, /試す/);
+  assert.match(ko.seo.description, /시험/);
 });
 
 test("Seedance 2.0 page copy stays serum-free across locales", () => {

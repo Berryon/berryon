@@ -218,7 +218,7 @@ export const gptImage2EditorialCopy = {
       },
     ],
     tryEyebrow: "ONE CONTROLLED TRYOUT",
-    tryTitle: "Describe a subject. Pick a style.",
+    tryTitle: "Try one image",
     tryBody:
       "Keep your own idea — food, a panda, a street. Hover a style to preview it, then generate. The selected look is applied to your prompt.",
     tryBoundary:
@@ -344,7 +344,7 @@ export const gptImage2EditorialCopy = {
       },
     ],
     tryEyebrow: "做一次受控尝试",
-    tryTitle: "写下主题，选一种风格。",
+    tryTitle: "试一张图",
     tryBody:
       "用你自己的想法——食物、熊猫、街道。悬停风格看预览，再生成。所选风格会套用到你的提示词上。",
     tryBoundary:
@@ -471,7 +471,7 @@ export const gptImage2EditorialCopy = {
       },
     ],
     tryEyebrow: "管理された試行",
-    tryTitle: "モチーフを書いて、スタイルを選ぶ。",
+    tryTitle: "1枚試す",
     tryBody:
       "食べ物、パンダ、街並みなど、自分のアイデアのまま。スタイルにカーソルを乗せてプレビューし、生成します。選んだ見た目がプロンプトにかかります。",
     tryBoundary:

@@ -8,9 +8,9 @@ const rawModelPages = [
   {
     slug: "gpt-image-2",
     route: "/gpt-image-2",
-    title: "Product stills, posters, and exploded views",
+    title: "Titanium field watch, rangefinder desk, and harbor poster",
     description:
-      "Watch packshot, desk editorial, sneaker schematic, harbor poster — four GPT Image 2 runs on this page. Try one image here, then proof every word.",
+      "Try one image here: a titanium field-watch packshot, rangefinder desk, exploded sneaker schematic, or harbor poster. Proof every word.",
     modelId: "gpt-image-2",
     bestFor: [
       "Commercial product stills",
@@ -82,9 +82,9 @@ const rawModelPages = [
       },
     ],
     seo: {
-      title: "GPT Image 2: Real Stills, Posters & Try It | Berryon",
+      title: "GPT Image 2: Try Field Watch, Desk & Harbor | Berryon",
       description:
-        "Product stills, posters, and exploded views from GPT Image 2. See four real examples on this page, try one image, and proof every word.",
+        "Try a titanium field-watch packshot, rangefinder desk, exploded sneaker schematic, or harbor poster with GPT Image 2. Generate one still on Berryon.",
       canonicalPath: "/gpt-image-2",
     },
   },
@@ -328,9 +328,9 @@ const rawModelPages = [
   {
     slug: "seedance-2-0",
     route: "/seedance-2-0",
-    title: "Real Seedance 2.0 clips: volleyball and pottery",
+    title: "Volleyball rally and pottery studio as 15s Seedance 2.0 clips",
     description:
-      "Two real 15-second Seedance 2.0 clips—an indoor volleyball rally and a pottery studio take, 720p 16:9. Launch 2.0 or 2.0 Fast on this page.",
+      "Try an indoor volleyball rally and a pottery studio take: two real 15-second Seedance 2.0 clips, 720p 16:9. Launch 2.0 or 2.0 Fast on this page.",
     modelId: "seedance-2.0",
     bestFor: [
       "Short camera-move tests",
@@ -406,9 +406,9 @@ const rawModelPages = [
       },
     ],
     seo: {
-      title: "Seedance 2.0: Real 15s Motion Clips | Berryon",
+      title: "Seedance 2.0: Try Volleyball & Pottery 15s | Berryon",
       description:
-        "Volleyball rally and pottery studio: real Seedance 2.0 clips at 15s, 720p, 16:9. Launch 2.0 or 2.0 Fast on the canvas.",
+        "Try Seedance 2.0 on Berryon: an indoor volleyball rally and a pottery studio clip, each 15s at 720p, 16:9. Launch 2.0 or 2.0 Fast on this page.",
       canonicalPath: "/seedance-2-0",
     },
   },

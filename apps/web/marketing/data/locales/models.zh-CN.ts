@@ -10,9 +10,9 @@ type ModelPageCopy = Pick<MarketingModelPage, "bestFor" | "description" | "title
 
 export const zhModelPageCopy: Record<string, ModelPageCopy> = {
   "gpt-image-2": {
-    title: "商品静物、海报和爆炸图",
+    title: "钛金属野战表、旁轴桌面与港湾海报",
     description:
-      "腕表商品图、桌面静物、球鞋爆炸图、港湾海报，四张 GPT Image 2 实测都在本页。可在此试一张，文字请逐字校对。",
+      "本页可试一张：钛金属野战表商品图、旁轴桌面、球鞋爆炸图或港湾海报。文字请逐字校对。",
     bestFor: ["商业商品静物", "海报与社交画幅", "爆炸图与标注稿", "参考图编辑"],
     faqs: [
       {
@@ -25,9 +25,9 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
       },
     ],
     seo: {
-      title: "GPT Image 2：真实静物与海报，本页可试 | Berryon",
+      title: "GPT Image 2：试野战表、桌面与港湾海报 | Berryon",
       description:
-        "商品静物、海报和爆炸图，均为 GPT Image 2 实测。本页可看四张示例并试生成一张，文字请逐字校对。",
+        "在 Berryon 试用 GPT Image 2：钛金属野战表商品图、旁轴桌面、球鞋爆炸图或港湾海报，本页可试一张。",
     },
   },
   "nano-banana-2": {
@@ -231,9 +231,9 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     },
   },
   "seedance-2-0": {
-    title: "Seedance 2.0 真实成片：排球与陶艺",
+    title: "排球回合与陶艺工坊，15 秒 Seedance 2.0 成片",
     description:
-      "两段真实的 15 秒 Seedance 2.0 成片：室内排球回合，以及陶艺工坊一镜，720p 16:9。看完可在本页画布启动 2.0 或 2.0 Fast。",
+      "在本页试两段真实成片：室内排球回合与陶艺工坊，15 秒、720p、16:9。可启动 2.0 或 2.0 Fast。",
     bestFor: ["短镜头运动测试", "商品与纪实短片", "15 秒 720p 动效研究"],
     faqs: [
       {
@@ -246,9 +246,9 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
       },
     ],
     seo: {
-      title: "Seedance 2.0：真实 15 秒成片，本页可试 | Berryon",
+      title: "Seedance 2.0：试排球与陶艺 15 秒成片 | Berryon",
       description:
-        "室内排球回合与陶艺工坊，两段真实 Seedance 2.0 成片：15 秒、720p、16:9。本页可在画布启动 2.0 或 2.0 Fast。",
+        "在 Berryon 试用 Seedance 2.0：室内排球回合与陶艺工坊，15 秒、720p、16:9。可启动 2.0 或 2.0 Fast。",
     },
   },
 };
