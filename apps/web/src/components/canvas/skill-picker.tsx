@@ -77,6 +77,7 @@ export function SkillPicker({
         </Button>
       </PopoverTrigger>
       <PopoverContent
+        side="top"
         align="start"
         collisionPadding={12}
         onCloseAutoFocus={(event) => event.preventDefault()}
