@@ -3,169 +3,205 @@ export const videoSectionCopy = {
     en: {
       useCases: [
         {
-          title: "Product launch shots",
-          body: "Show a product reveal with a deliberate push-in and clean spoken or ambient audio.",
+          title: "A player on a platform",
+          body: "The violin clip is a 6-second quality dolly-in on veo-3.1-generate-preview. Watch the bow hand, the coat, and whether the player stays one person.",
         },
         {
-          title: "Character moments",
-          body: "Direct a short performance with dialogue, gesture and a defined camera move.",
+          title: "A long coast move, then a short pour",
+          body: "The coast clip is an 8-second quality drone push. The ramen clip is a 4-second fast pour on veo-3.1-fast-generate-preview. Watch scale on the cliff, then the broth stream.",
         },
         {
-          title: "Social cutdowns",
-          body: "Turn one visual idea into a portrait or landscape clip, then review motion and audio continuity.",
+          title: "A bike in the rain",
+          body: "The alley clip is a 6-second quality tracking shot of a yellow rain jacket. The older pottery, citrus soda, and terrarium takes stay further down the page.",
         },
       ],
       workflow: [
         {
-          title: "Set the scene",
-          body: "Describe the subject in text for text-to-video generation. Use the Berryon canvas when reference media is needed.",
+          title: "Name the shot",
+          body: "Write the subject, the action, the camera, 4, 6, or 8 seconds, and 16:9 or 9:16.",
         },
         {
-          title: "Direct action and sound",
-          body: "Write the action, camera movement, dialogue and sound cues in one prompt.",
+          title: "Generate from text",
+          body: "This page submits that prompt to veo-3.1-generate-preview or veo-3.1-fast-generate-preview. It does not take an image upload.",
         },
         {
-          title: "Review the take",
-          body: "Check lip sync, object continuity, unwanted motion and the audio mix before export.",
+          title: "Check the take",
+          body: "Look at the bow, the distant figure, the pour, and the wet reflections before you reuse the clip. Image references belong on the canvas.",
         },
       ],
       faqs: [
         {
-          question: "Does Veo 3.1 generate audio?",
+          question: "How long can a clip be?",
           answer:
-            "Yes. Describe dialogue, ambience or effects with the action and review the result for timing and clarity.",
+            "Berryon exposes 4, 6, or 8 seconds for both Veo models. The four lead studies are 6s, 8s, 4s, and 6s.",
         },
         {
-          question: "Can I use a reference image?",
-          answer:
-            "No. This page is text-to-video and does not accept reference uploads. Use the Berryon canvas for reference media.",
+          question: "Can I upload an image on this page?",
+          answer: "No. This page is text-to-video. Use the Berryon canvas for image references.",
         },
         {
-          question: "Can I choose the resolution?",
+          question: "Are the clips a benchmark?",
           answer:
-            "Berryon exposes duration and orientation for this workflow; it does not expose a user-selectable resolution control.",
+            "No. They are individual Berryon outputs on veo-3.1-generate-preview and veo-3.1-fast-generate-preview, including the older pottery, citrus soda, and terrarium takes. They are not a score against other models.",
+        },
+        {
+          question: "Can I pick a resolution?",
+          answer:
+            "No. Berryon does not expose a resolution control for veo-3.1-generate-preview or veo-3.1-fast-generate-preview.",
         },
       ],
     },
     "zh-CN": {
       useCases: [
-        { title: "产品发布镜头", body: "用明确的推进镜头展示产品揭晓，并配合清晰对白或环境声。" },
-        { title: "人物情绪片段", body: "安排一段包含对白、动作和固定运镜的短表演。" },
         {
-          title: "社交媒体短片",
-          body: "把一个视觉创意制作成横屏或竖屏片段，再检查动作和声音是否连贯。",
+          title: "站台上的演奏者",
+          body: "小提琴片段是 veo-3.1-generate-preview 上的 6 秒质量档推进。看运弓的手、外套，以及演奏者是否始终是同一个人。",
+        },
+        {
+          title: "一段长航拍，再一段短浇汤",
+          body: "海岸片段是 8 秒质量档航拍推进。拉面是 veo-3.1-fast-generate-preview 上的 4 秒快速档浇汤。先看悬崖上的比例，再看汤流。",
+        },
+        {
+          title: "雨里的自行车",
+          body: "雨巷片段是 6 秒质量档跟拍，主体是黄雨衣。陶艺工坊、柑橘汽水和生态缸三段旧片排在后面。",
         },
       ],
       workflow: [
         {
-          title: "确定场景",
-          body: "用文字描述主体进行文生视频；需要参考素材时请进入 Berryon 画布。",
+          title: "写清镜头",
+          body: "写明主体、动作、运镜、4、6 或 8 秒，以及 16:9 或 9:16。",
         },
-        { title: "描述动作与声音", body: "在同一条提示词中写清动作、运镜、对白和声音提示。" },
-        { title: "审查成片", body: "导出前检查口型同步、主体连续性、意外运动和声音混合。" },
+        {
+          title: "用文字生成",
+          body: "此页把提示词交给 veo-3.1-generate-preview 或 veo-3.1-fast-generate-preview，不接收图片上传。",
+        },
+        {
+          title: "检查成片",
+          body: "复用前看运弓、远处的人、浇汤和湿地倒影是否连贯。参考图放到画布。",
+        },
       ],
       faqs: [
         {
-          question: "Veo 3.1 会生成声音吗？",
-          answer: "会。请把对白、环境声或音效和动作一起描述，并检查节奏与清晰度。",
+          question: "一段可以多长？",
+          answer:
+            "Berryon 为两个 Veo 模型开放 4、6 或 8 秒。页面前四段分别是 6 秒、8 秒、4 秒和 6 秒。",
         },
         {
-          question: "可以使用参考图吗？",
-          answer: "不可以。此页是文生视频，不接受参考图上传；需要参考素材请进入 Berryon 画布。",
+          question: "这一页可以上传图片吗？",
+          answer: "不可以。此页是文生视频。参考图请到 Berryon 画布。",
         },
         {
-          question: "可以选择分辨率吗？",
-          answer: "Berryon 在此流程中开放时长和画面方向，没有提供用户可选的分辨率控件。",
+          question: "这些片段是基准测试吗？",
+          answer:
+            "不是。它们是 Berryon 在 veo-3.1-generate-preview 和 veo-3.1-fast-generate-preview 上的单次输出，后面还留着陶艺工坊、柑橘汽水和生态缸。不是和其他模型的打分对比。",
+        },
+        {
+          question: "可以选分辨率吗？",
+          answer:
+            "不可以。Berryon 不为 veo-3.1-generate-preview 或 veo-3.1-fast-generate-preview 提供分辨率控件。",
         },
       ],
     },
     ja: {
       useCases: [
         {
-          title: "製品ローンチ",
-          body: "意図した寄りのカメラで製品を見せ、会話や環境音を加えます。",
+          title: "ホームの演奏者",
+          body: "バイオリンは veo-3.1-generate-preview の 6 秒の品質ドリーインです。弓の手、コート、演奏者が一人のままかを見てください。",
         },
-        { title: "人物の短い演技", body: "会話、動作、カメラワークを指定した短い演技を作ります。" },
         {
-          title: "SNS向け短尺",
-          body: "一つのアイデアを横長または縦長にし、動きと音の連続性を確認します。",
+          title: "長い海岸、それから短い注ぎ",
+          body: "海岸は 8 秒の品質ドローンです。ラーメンは veo-3.1-fast-generate-preview の 4 秒の Fast です。崖のスケールを見てから、スープの流れを見ます。",
+        },
+        {
+          title: "雨の中の自転車",
+          body: "路地は黄色いレインジャケットを 6 秒の品質で追います。陶芸工房、シトラスソーダ、テラリウムはページの後ろに残しています。",
         },
       ],
       workflow: [
         {
-          title: "シーンを決める",
-          body: "被写体をテキストで指定して動画を生成します。参考素材が必要な場合は Berryon キャンバスを使います。",
+          title: "ショットを書く",
+          body: "被写体、動作、カメラ、4・6・8 秒、16:9 または 9:16 を書きます。",
         },
         {
-          title: "動きと音を指示する",
-          body: "動作、カメラ、会話、音の手がかりを一つのプロンプトに書きます。",
+          title: "テキストから生成",
+          body: "このページはプロンプトを veo-3.1-generate-preview または veo-3.1-fast-generate-preview に送ります。画像のアップロードは受け付けません。",
         },
         {
-          title: "テイクを確認する",
-          body: "書き出し前に口の動き、被写体の連続性、不要な動き、音を確認します。",
+          title: "テイクを見る",
+          body: "再利用する前に、弓、遠くの人、注ぎ、濡れた反射を確認します。参照画像はキャンバスへ。",
         },
       ],
       faqs: [
         {
-          question: "Veo 3.1 は音声を生成しますか？",
+          question: "何秒まで作れますか？",
           answer:
-            "はい。会話、環境音、効果音を動作と一緒に指定し、タイミングと明瞭さを確認してください。",
+            "Berryon の両方の Veo モデルは 4・6・8 秒です。先頭の 4 本は 6 秒、8 秒、4 秒、6 秒です。",
         },
         {
-          question: "参考画像は使えますか？",
+          question: "このページで画像をアップロードできますか？",
           answer:
-            "いいえ。このページはテキストからの動画生成で、参考画像のアップロードには対応していません。参考素材は Berryon キャンバスで使います。",
+            "できません。このページはテキストからの動画です。参照画像は Berryon キャンバスで使います。",
         },
         {
-          question: "解像度を選べますか？",
+          question: "これらのクリップはベンチマークですか？",
           answer:
-            "Berryon のこのフローでは長さと向きを選べますが、解像度の選択は提供していません。",
+            "いいえ。Berryon の veo-3.1-generate-preview と veo-3.1-fast-generate-preview による個別の出力です。陶芸工房、シトラスソーダ、テラリウムも後ろに残しています。他モデルとの採点比較ではありません。",
+        },
+        {
+          question: "解像度は選べますか？",
+          answer:
+            "選べません。Berryon は veo-3.1-generate-preview と veo-3.1-fast-generate-preview に解像度の選択を出していません。",
         },
       ],
     },
     ko: {
       useCases: [
         {
-          title: "제품 출시 장면",
-          body: "의도한 줌인과 대사 또는 환경음으로 제품 공개 장면을 만드세요.",
+          title: "승강장의 연주자",
+          body: "바이올린 클립은 veo-3.1-generate-preview의 6초 품질 돌리 인입니다. 활을 든 손, 코트, 연주자가 한 사람으로 유지되는지를 보세요.",
         },
         {
-          title: "인물 연기 장면",
-          body: "대사, 제스처, 카메라 움직임을 지정한 짧은 연기를 만드세요.",
+          title: "긴 해안, 그다음 짧은 붓기",
+          body: "해변 클립은 8초 품질 드론 푸시입니다. 라멘은 veo-3.1-fast-generate-preview의 4초 Fast 붓기입니다. 절벽의 스케일을 본 다음 국물 줄기를 봅니다.",
         },
         {
-          title: "소셜 미디어 클립",
-          body: "하나의 아이디어를 가로 또는 세로 영상으로 만들고 동작과 오디오의 연속성을 확인하세요.",
+          title: "비 속의 자전거",
+          body: "골목 클립은 노란 우비를 6초 품질로 따라갑니다. 도예 공방, 시트러스 소다, 테라리움은 페이지 뒤에 둡니다.",
         },
       ],
       workflow: [
         {
-          title: "장면 설정",
-          body: "텍스트로 피사체를 설명해 텍스트 투 비디오를 생성합니다. 참고 자료가 필요하면 Berryon 캔버스를 사용하세요.",
+          title: "샷을 적기",
+          body: "피사체, 동작, 카메라, 4·6·8초, 16:9 또는 9:16을 적습니다.",
         },
         {
-          title: "동작과 소리 지시",
-          body: "동작, 카메라, 대사, 소리 단서를 한 프롬프트에 작성하세요.",
+          title: "텍스트로 생성",
+          body: "이 페이지는 프롬프트를 veo-3.1-generate-preview 또는 veo-3.1-fast-generate-preview에 보냅니다. 이미지 업로드는 받지 않습니다.",
         },
         {
-          title: "결과 검토",
-          body: "내보내기 전에 립싱크, 피사체 연속성, 원치 않는 움직임과 오디오를 확인하세요.",
+          title: "테이크 확인",
+          body: "다시 쓰기 전에 활, 멀리 있는 사람, 붓기, 젖은 반사가 이어지는지 봅니다. 참고 이미지는 캔버스로.",
         },
       ],
       faqs: [
         {
-          question: "Veo 3.1은 오디오를 생성하나요?",
-          answer: "네. 대사, 환경음, 효과음을 동작과 함께 설명하고 타이밍과 선명도를 확인하세요.",
+          question: "클립은 몇 초까지인가요?",
+          answer: "Berryon의 두 Veo 모델은 4·6·8초입니다. 앞의 네 편은 6초, 8초, 4초, 6초입니다.",
         },
         {
-          question: "참고 이미지를 사용할 수 있나요?",
+          question: "이 페이지에서 이미지를 올릴 수 있나요?",
           answer:
-            "아니요. 이 페이지는 텍스트 투 비디오이며 참고 이미지 업로드를 제공하지 않습니다. 참고 자료는 Berryon 캔버스에서 사용하세요.",
+            "없습니다. 이 페이지는 텍스트 투 비디오입니다. 참고 이미지는 Berryon 캔버스에서 사용하세요.",
         },
         {
-          question: "해상도를 선택할 수 있나요?",
+          question: "이 클립은 벤치마크인가요?",
           answer:
-            "Berryon은 이 작업에서 길이와 화면 방향을 제공하며 사용자가 해상도를 선택하는 기능은 제공하지 않습니다.",
+            "아닙니다. Berryon의 veo-3.1-generate-preview와 veo-3.1-fast-generate-preview 개별 출력이며, 도예 공방, 시트러스 소다, 테라리움도 뒤에 남아 있습니다. 다른 모델과의 점수 비교가 아닙니다.",
+        },
+        {
+          question: "해상도를 고를 수 있나요?",
+          answer:
+            "없습니다. Berryon은 veo-3.1-generate-preview와 veo-3.1-fast-generate-preview에 해상도 선택을 제공하지 않습니다.",
         },
       ],
     },

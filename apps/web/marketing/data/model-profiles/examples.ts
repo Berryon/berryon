@@ -4,6 +4,7 @@ import {
   kling30KiteExamples,
   kling30LeadExamples,
 } from "./kling-3-0-examples";
+import { veo31ExampleObservations, veo31LeadExamples } from "./veo-3-1-examples";
 
 export type ModelProfileExample = {
   id: string;
@@ -155,6 +156,7 @@ const modelProfileObservations: Record<string, Record<MarketingLocale, string>> 
     ja: "ベルベット、貫入のある陶器、編まれたリネン、銅の金具、工房の木は明瞭だが、指定した全身構図は切れています。手と仮面の縁の連続性も要確認です。",
     ko: "벨벳, 균열 도자기, 니트 리넨, 구리 장식, 작업대 목재는 분명히 구분되지만 요청한 전신 구도는 잘렸습니다. 손과 가면 가장자리의 연속성도 검토해야 합니다.",
   },
+  ...veo31ExampleObservations,
   "veo-3-1-motion": {
     en: "The camera visibly moves forward through a pottery studio while hands shape a bowl and droplets catch light; verify motion continuity and room ambience.",
     "zh-CN": "镜头持续向陶艺工坊前进，手部塑形且水滴接住光线；仍需复核运动连续性和环境声。",
@@ -531,6 +533,7 @@ const rawModelProfileExamples: Omit<ModelProfileExample, "observation">[] = [
       "A complex material study for an original fashion editorial: a seated ceramic-mask maker wearing a charcoal velvet coat with oxidized copper clasps, translucent resin mask, raw linen gloves and a weathered walnut workbench in a dim atelier; soft window light catches velvet pile, ceramic crackle, resin edges, copper patina and wood grain; cinematic full-body composition, no readable text, no logos, no watermark.",
     aspectRatio: "16:9",
   },
+  ...veo31LeadExamples,
   {
     id: "veo-3-1-motion",
     slug: "veo-3-1",

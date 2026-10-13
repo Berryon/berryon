@@ -22,90 +22,95 @@ export const videoProfiles: ModelProfile[] = [
     copy: {
       en: {
         ...videoSectionCopy["veo-3-1"].en,
-        headline: "Give a scene its movement—and its sound.",
+        h1: "Real clips: platform violin, coast drone, ramen pour, alley bike.",
+        headline: "Real clips: platform violin, coast drone, ramen pour, alley bike.",
         summary:
-          "Veo 3.1 brings camera direction, ambient sound and dialogue into short text-to-video scenes. Berryon offers both Veo and Veo Fast; use the canvas for reference images.",
+          "Berryon runs veo-3.1-generate-preview and veo-3.1-fast-generate-preview as text-to-video, 4, 6, or 8 seconds, in 16:9 or 9:16. Image references stay on the canvas. These clips are real Berryon outputs: individual studies, not a benchmark.",
         capabilities: [
           {
-            title: "Sound belongs to the scene",
-            body: "Describe spoken lines, footsteps or an engine alongside the action. Veo generates audio with the video.",
+            title: "4, 6, or 8 seconds",
+            body: "Both Veo models expose 4, 6, and 8 seconds. The four lead studies are 6s, 8s, 4s, and 6s.",
           },
           {
-            title: "Start from a visual idea",
-            body: "Describe the subject, action and camera movement in text. Use the Berryon canvas for image references.",
+            title: "Quality and Fast",
+            body: "veo-3.1-generate-preview is the quality model. veo-3.1-fast-generate-preview is the fast model. The ramen pour is fast; the violin, coast, and alley leads are quality.",
           },
           {
-            title: "Direct the shot",
-            body: "Specify a close-up, tracking shot or changing focus to explore different ways of filming the same idea.",
+            title: "16:9 or 9:16",
+            body: "Those are the aspect ratios on these models. Every clip on this page is 16:9. This page accepts a text prompt only.",
           },
         ],
         limits:
-          "Choose 4, 6 or 8 seconds in landscape or portrait. Keep complex actions clear and review the motion for consistency. Extending an existing scene is not available in this workflow.",
+          "This page is text-to-video on registry ids veo-3.1-generate-preview and veo-3.1-fast-generate-preview. Berryon exposes 4, 6, or 8 seconds and 16:9 or 9:16. It does not accept image uploads here, and it does not expose a resolution control. Use the Berryon canvas for image references.",
       },
       "zh-CN": {
         ...videoSectionCopy["veo-3-1"]["zh-CN"],
-        headline: "让画面动起来，也让声音进入场景。",
-        summary: "Veo 3.1 将运镜、环境声和对白融入短视频。Berryon 提供 Veo 与 Veo Fast 两个版本。",
+        h1: "真实成片：地铁小提琴、海岸航拍、拉面浇汤、雨巷骑行。",
+        headline: "真实成片：地铁小提琴、海岸航拍、拉面浇汤、雨巷骑行。",
+        summary:
+          "Berryon 用 veo-3.1-generate-preview 和 veo-3.1-fast-generate-preview 做文生视频，时长为 4、6 或 8 秒，比例为 16:9 或 9:16。参考图在画布中使用。这些片段是 Berryon 的真实输出，属于单次研究，不是基准测试。",
         capabilities: [
           {
-            title: "声音与动作一起生成",
-            body: "描述对白、脚步声或发动机声，并写清相应动作，让声音成为场景的一部分。",
+            title: "时长 4、6 或 8 秒",
+            body: "两个 Veo 模型都开放 4、6、8 秒。页面前四段分别是 6 秒、8 秒、4 秒和 6 秒。",
           },
           {
-            title: "从文字开始",
-            body: "用文字描述主体、动作和运镜；需要参考图时请进入 Berryon 画布。",
+            title: "质量档与快速档",
+            body: "veo-3.1-generate-preview 是质量档。veo-3.1-fast-generate-preview 是快速档。拉面浇汤是快速档，小提琴、海岸和雨巷三段是质量档。",
           },
           {
-            title: "用镜头语言表达想法",
-            body: "尝试特写、跟拍或焦点变化，探索同一个创意的不同拍摄方式。",
+            title: "16:9 或 9:16",
+            body: "这是这两个模型在 Berryon 上的画面比例。本页片段都是 16:9。此页只接受文字提示词。",
           },
         ],
         limits:
-          "可选择 4、6、8 秒，以及横屏、竖屏。复杂动作请描述清楚，并检查运动是否连贯。此流程暂不支持延长已有场景。",
+          "此页用注册 ID veo-3.1-generate-preview 和 veo-3.1-fast-generate-preview 做文生视频。Berryon 开放 4、6 或 8 秒，以及 16:9 或 9:16。这里不接受图片上传，也不提供分辨率控件。参考图请到 Berryon 画布。",
       },
       ja: {
         ...videoSectionCopy["veo-3-1"].ja,
-        headline: "シーンに動きと音を。",
+        h1: "実写クリップ：駅のバイオリン、海岸ドローン、ラーメン注ぎ、雨の路地バイク。",
+        headline: "実写クリップ：駅のバイオリン、海岸ドローン、ラーメン注ぎ、雨の路地バイク。",
         summary:
-          "Veo 3.1 はカメラワーク、環境音、会話を短い動画にまとめます。Berryon では Veo と Veo Fast を選べます。",
+          "Berryon は veo-3.1-generate-preview と veo-3.1-fast-generate-preview でテキストから動画を生成します。長さは 4・6・8 秒、比率は 16:9 または 9:16 です。参照画像はキャンバスで使います。掲載クリップは Berryon の実出力で、個別の作例でありベンチマークではありません。",
         capabilities: [
           {
-            title: "動きと音を一緒に生成",
-            body: "セリフや足音、エンジン音を動作とともに指定し、シーンに合う音声を生成します。",
+            title: "4・6・8 秒",
+            body: "両方の Veo モデルは 4・6・8 秒を選べます。先頭の 4 本は 6 秒、8 秒、4 秒、6 秒です。",
           },
           {
-            title: "画像から場面を作る",
-            body: "被写体、動作、カメラの動きをテキストで指定します。参考画像は Berryon キャンバスで使います。",
+            title: "品質と Fast",
+            body: "veo-3.1-generate-preview は品質モデルです。veo-3.1-fast-generate-preview は Fast です。ラーメン注ぎが Fast で、バイオリン、海岸、路地の 3 本は品質です。",
           },
           {
-            title: "撮り方を指定する",
-            body: "クローズアップ、追従撮影、ピントの移動など、同じアイデアの異なる演出を試せます。",
+            title: "16:9 または 9:16",
+            body: "Berryon で選べる比率です。このページのクリップはすべて 16:9 です。このページはテキストのプロンプトだけを受け付けます。",
           },
         ],
         limits:
-          "4・6・8 秒と、横長・縦長を選べます。複雑な動きは明確に指示し、動作のつながりを確認してください。この制作フローでは既存シーンの延長はできません。",
+          "このページは登録 ID veo-3.1-generate-preview と veo-3.1-fast-generate-preview のテキストから動画です。Berryon は 4・6・8 秒と 16:9 または 9:16 を出しています。ここでは画像アップロードも解像度の選択もありません。参照画像は Berryon キャンバスで使います。",
       },
       ko: {
         ...videoSectionCopy["veo-3-1"].ko,
-        headline: "장면에 움직임과 소리를 더하세요.",
+        h1: "실제 클립: 지하철 바이올린, 해변 드론, 라멘 붓기, 빗골목 자전거.",
+        headline: "실제 클립: 지하철 바이올린, 해변 드론, 라멘 붓기, 빗골목 자전거.",
         summary:
-          "Veo 3.1은 카메라 움직임, 환경음, 대사를 짧은 영상으로 만듭니다. Berryon에서 Veo와 Veo Fast를 선택할 수 있습니다.",
+          "Berryon은 veo-3.1-generate-preview와 veo-3.1-fast-generate-preview로 텍스트 투 비디오를 만듭니다. 길이는 4·6·8초, 화면 비율은 16:9 또는 9:16입니다. 참고 이미지는 캔버스에서 사용합니다. 이 클립은 Berryon의 실제 출력이며 개별 연구이지 벤치마크가 아닙니다.",
         capabilities: [
           {
-            title: "동작과 소리를 함께 생성",
-            body: "대사, 발소리, 엔진 소리를 동작과 함께 설명해 장면에 맞는 오디오를 만드세요.",
+            title: "4·6·8초",
+            body: "두 Veo 모델 모두 4·6·8초를 제공합니다. 앞의 네 편은 6초, 8초, 4초, 6초입니다.",
           },
           {
-            title: "이미지에서 시작",
-            body: "텍스트로 피사체, 동작과 카메라 움직임을 설명하세요. 참고 이미지는 Berryon 캔버스에서 사용하세요.",
+            title: "품질과 Fast",
+            body: "veo-3.1-generate-preview는 품질 모델입니다. veo-3.1-fast-generate-preview는 Fast입니다. 라멘 붓기가 Fast이고, 바이올린·해변·골목 세 편은 품질입니다.",
           },
           {
-            title: "촬영 방식 지정",
-            body: "클로즈업, 추적 촬영, 초점 이동으로 같은 아이디어를 다르게 연출해 보세요.",
+            title: "16:9 또는 9:16",
+            body: "Berryon에서 고를 수 있는 화면 비율입니다. 이 페이지의 클립은 모두 16:9입니다. 이 페이지는 텍스트 프롬프트만 받습니다.",
           },
         ],
         limits:
-          "4·6·8초와 가로·세로 화면을 선택할 수 있습니다. 복잡한 동작은 명확히 설명하고 움직임이 자연스럽게 이어지는지 확인하세요. 이 작업에서는 기존 장면을 연장할 수 없습니다.",
+          "이 페이지는 레지스트리 ID veo-3.1-generate-preview와 veo-3.1-fast-generate-preview의 텍스트 투 비디오입니다. Berryon은 4·6·8초와 16:9 또는 9:16을 제공합니다. 여기서는 이미지 업로드와 해상도 선택을 제공하지 않습니다. 참고 이미지는 Berryon 캔버스에서 사용하세요.",
       },
     },
   },
