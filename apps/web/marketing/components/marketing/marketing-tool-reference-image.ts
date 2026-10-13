@@ -1,3 +1,5 @@
+import { normalizeImageFile } from "@/lib/image-upload-file";
+
 const MAX_REFERENCE_IMAGE_BYTES = 20 * 1024 * 1024;
 const ACCEPTED_REFERENCE_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
@@ -10,18 +12,23 @@ export type ReferenceImageReadResult =
       error: "referenceReadFailed" | "referenceTooLarge" | "referenceTypeUnsupported";
     };
 
-export function readReferenceImageFile(file: File): ReferenceImageReadResult {
-  if (!ACCEPTED_REFERENCE_IMAGE_TYPES.has(file.type)) {
-    return { file: null, error: "referenceTypeUnsupported" };
-  }
+export async function readReferenceImageFile(file: File): Promise<ReferenceImageReadResult> {
   if (file.size > MAX_REFERENCE_IMAGE_BYTES) {
     return { file: null, error: "referenceTooLarge" };
   }
 
-  return {
-    error: null,
-    file,
-    fileName: file.name,
-    previewUrl: URL.createObjectURL(file),
-  };
+  try {
+    const normalizedFile = await normalizeImageFile(file);
+    if (!normalizedFile || !ACCEPTED_REFERENCE_IMAGE_TYPES.has(normalizedFile.type)) {
+      return { file: null, error: "referenceTypeUnsupported" };
+    }
+    return {
+      error: null,
+      file: normalizedFile,
+      fileName: normalizedFile.name,
+      previewUrl: URL.createObjectURL(normalizedFile),
+    };
+  } catch {
+    return { file: null, error: "referenceReadFailed" };
+  }
 }

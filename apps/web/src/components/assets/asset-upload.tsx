@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
+import { normalizeImageFile } from "@/lib/image-upload-file";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
 import { cn } from "@/lib/utils";
 
@@ -87,22 +88,27 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
     async (files: FileList) => {
       setIsUploading(true);
       try {
-        for (const file of Array.from(files)) {
-          if (!fileMatchesAccept(file, options?.accept)) {
-            toast.error(`${file.name}: ${i18n.t("canvas:errors.uploadUnsupportedType")}`);
-            continue;
-          }
-          const isVideo = file.type.startsWith("video/");
-          const maxSize = isVideo ? MAX_ASSET_VIDEO_SIZE : MAX_ASSET_IMAGE_SIZE;
-
-          if (file.size > maxSize) {
-            toast.error(
-              `${file.name}: file too large (max ${Math.round(maxSize / 1024 / 1024)}MB)`,
-            );
-            continue;
-          }
-
+        for (const inputFile of Array.from(files)) {
           try {
+            const image = await normalizeImageFile(inputFile);
+            const file = image ?? inputFile;
+            if (!image && !file.type.startsWith("video/")) {
+              throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
+            }
+            if (!fileMatchesAccept(file, options?.accept)) {
+              toast.error(`${file.name}: ${i18n.t("canvas:errors.uploadUnsupportedType")}`);
+              continue;
+            }
+            const isVideo = file.type.startsWith("video/");
+            const maxSize = isVideo ? MAX_ASSET_VIDEO_SIZE : MAX_ASSET_IMAGE_SIZE;
+
+            if (file.size > maxSize) {
+              toast.error(
+                `${file.name}: file too large (max ${Math.round(maxSize / 1024 / 1024)}MB)`,
+              );
+              continue;
+            }
+
             const presignRes = await api.api.assets.presign.$post({
               json: {
                 contentType: file.type as (typeof ALLOWED_ASSET_MEDIA_TYPES)[number],

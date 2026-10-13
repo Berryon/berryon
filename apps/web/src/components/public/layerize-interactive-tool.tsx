@@ -253,16 +253,21 @@ export function LayerizeInteractiveTool({
     [referenceImage?.previewUrl],
   );
 
-  const selectFile = (file: File | null) => {
+  const selectFile = async (file: File | null) => {
     if (submittingRef.current || busy) return;
     cancelAuth();
-    operationRef.current += 1;
+    const operation = ++operationRef.current;
     if (!file) {
       setReferenceImage(null);
       setReferenceImageError(null);
       return;
     }
-    const result = readReferenceImageFile(file);
+    setReferenceImage(null);
+    const result = await readReferenceImageFile(file);
+    if (operation !== operationRef.current || !mountedRef.current || submittingRef.current) {
+      if (!result.error) URL.revokeObjectURL(result.previewUrl);
+      return;
+    }
     if (result.error) {
       setReferenceImage(null);
       setReferenceImageError(toolCopy[result.error]);

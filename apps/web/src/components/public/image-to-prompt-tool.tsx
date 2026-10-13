@@ -55,6 +55,14 @@ export function ImageToPromptTool({
   const inputId = useId();
   const { data: session, isPending: sessionPending, refetch } = useSession();
   const currentAttempt = useRef(0);
+  const referenceMounted = useRef(true);
+  useEffect(() => {
+    referenceMounted.current = true;
+    return () => {
+      referenceMounted.current = false;
+      currentAttempt.current += 1;
+    };
+  }, []);
   const [authOpen, setAuthOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paymentRequired, setPaymentRequired] = useState<false | "credits" | "subscription">(false);
@@ -71,9 +79,14 @@ export function ImageToPromptTool({
     [image?.previewUrl],
   );
 
-  const chooseFile = (file: File | null) => {
+  const chooseFile = async (file: File | null) => {
     if (!file || submitting) return;
-    const read = readReferenceImageFile(file);
+    const attempt = ++currentAttempt.current;
+    const read = await readReferenceImageFile(file);
+    if (attempt !== currentAttempt.current || !referenceMounted.current) {
+      if (!read.error) URL.revokeObjectURL(read.previewUrl);
+      return;
+    }
     if (read.error) {
       setError(copy.uploadHint);
       return;

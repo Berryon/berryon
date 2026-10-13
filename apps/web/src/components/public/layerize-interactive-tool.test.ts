@@ -32,6 +32,7 @@ function harness(signedIn = false, strictEffects = false) {
   let tree: Value;
   const effects: (() => void)[] = [];
   const uploads: File[] = [];
+  const revokedPreviews: string[] = [];
   const runs: string[] = [];
   const cancels: string[] = [];
   const events: string[] = [];
@@ -55,6 +56,12 @@ function harness(signedIn = false, strictEffects = false) {
     restored: async (_id: string): Promise<Value> => null,
     pollStarts: 0,
     onTask: (_task: Value) => {},
+    readReference: async (file: File): Promise<Value> => ({
+      file,
+      fileName: file.name,
+      previewUrl: `blob:${file.name}`,
+      error: null,
+    }),
   };
   const hooks = {
     useState(initial: Value) {
@@ -117,7 +124,7 @@ function harness(signedIn = false, strictEffects = false) {
   runInNewContext(code, {
     Error,
     module,
-    URL: { revokeObjectURL() {} },
+    URL: { revokeObjectURL: (url: string) => revokedPreviews.push(url) },
     URLSearchParams,
     window: {
       location: { search: "" },
@@ -232,12 +239,7 @@ function harness(signedIn = false, strictEffects = false) {
         };
       if (name.endsWith("/marketing-tool-reference-image"))
         return {
-          readReferenceImageFile: (file: File) => ({
-            file,
-            fileName: file.name,
-            previewUrl: "blob:image",
-            error: null,
-          }),
+          readReferenceImageFile: (file: File) => state.readReference(file),
         };
       return new Proxy({}, { get: (_target, property) => property });
     },
@@ -265,6 +267,7 @@ function harness(signedIn = false, strictEffects = false) {
   return {
     state,
     uploads,
+    revokedPreviews,
     runs,
     cancels,
     events,
@@ -272,8 +275,8 @@ function harness(signedIn = false, strictEffects = false) {
     render,
     find,
     file: new File(["image"], "input.png", { type: "image/png" }),
-    select(file: File) {
-      find("LayerizeUploadPanel").onFileChange(file);
+    async select(file: File) {
+      await find("LayerizeUploadPanel").onFileChange(file);
       render();
     },
     click() {
@@ -299,7 +302,7 @@ test("the first-use promotion stops before upload and unlocks only an explicit r
     checks++;
     return profile.promise;
   };
-  h.select(h.file);
+  await h.select(h.file);
   h.click();
   h.click();
   await h.settle();
@@ -323,7 +326,7 @@ test("a confirmed complimentary Seedream split bypasses the purchase promotion",
   h.state.offer.complimentaryAvailable = true;
   h.state.promptPurchase = async () => assert.fail("the confirmed free split must not prompt");
   await h.settle();
-  h.select(h.file);
+  await h.select(h.file);
   h.click();
   await h.settle();
   assert.equal(h.uploads.length, 1);
@@ -340,7 +343,7 @@ test("a stale complimentary preview cannot bypass the promotion for a chargeable
     checks++;
     return true;
   };
-  h.select(h.file);
+  await h.select(h.file);
   h.click();
   await h.settle();
   assert.equal(checks, 1);
@@ -352,7 +355,7 @@ test("switching accounts while checking a complimentary offer stops before uploa
   await h.settle();
   const offer = deferred<Value>();
   h.state.getOffer = () => offer.promise;
-  h.select(h.file);
+  await h.select(h.file);
   h.click();
   h.state.currentUserId = "different-user";
   offer.resolve({ complimentaryAvailable: true });
@@ -366,7 +369,7 @@ test("a failed first-use profile request preserves the image and stops upload un
   h.state.promptPurchase = async () => {
     throw new Error("profile unavailable");
   };
-  h.select(h.file);
+  await h.select(h.file);
   h.click();
   await h.settle();
   assert.equal(h.uploads.length, 0);
@@ -379,7 +382,7 @@ test("a failed first-use profile request preserves the image and stops upload un
 
 test("in-page authentication retains the File and consumes auto-continue once", async () => {
   const h = harness();
-  h.select(h.file);
+  await h.select(h.file);
   h.click();
   h.render();
   assert.equal(h.find("MarketingAuthModal").open, true);
@@ -401,13 +404,13 @@ test("closing cancels a late login result and cannot transfer intent to a later 
   const h = harness();
   const login = deferred<Value>();
   h.state.getSession = () => login.promise;
-  h.select(h.file);
+  await h.select(h.file);
   h.click();
   h.render();
   const completion = h.find("MarketingAuthModal").onAuthenticated();
   h.find("MarketingAuthModal").onOpenChange(false);
   h.render();
-  h.select(new File(["next"], "next.png"));
+  await h.select(new File(["next"], "next.png"));
   login.resolve({ data: { session: {}, user: { id: "test-user" } } });
   await completion;
   h.state.signedIn = true;
@@ -418,7 +421,7 @@ test("closing cancels a late login result and cannot transfer intent to a later 
 
 test("session changes auto-continue, while unmount cancels pending login and upload continuation", async () => {
   const h = harness();
-  h.select(h.file);
+  await h.select(h.file);
   h.click();
   h.render();
   h.state.signedIn = true;
@@ -427,7 +430,7 @@ test("session changes auto-continue, while unmount cancels pending login and upl
   const left = harness(true);
   const upload = deferred<string>();
   left.state.upload = () => upload.promise;
-  left.select(left.file);
+  await left.select(left.file);
   left.click();
   left.unmount();
   upload.resolve("uploaded.png");
@@ -435,7 +438,7 @@ test("session changes auto-continue, while unmount cancels pending login and upl
   await Promise.resolve();
   assert.equal(left.runs.length, 0);
   const pending = harness();
-  pending.select(pending.file);
+  await pending.select(pending.file);
   pending.click();
   pending.render();
   const callback = pending.find("MarketingAuthModal").onAuthenticated;
@@ -446,12 +449,12 @@ test("session changes auto-continue, while unmount cancels pending login and upl
 
 test("sync guard blocks duplicate clicks and active-task image changes; failed tasks can retry", async () => {
   const h = harness(true);
-  h.select(h.file);
+  await h.select(h.file);
   h.click();
   h.click();
   await h.settle();
   assert.equal(h.runs.length, 1);
-  h.select(new File(["replacement"], "replacement.png"));
+  await h.select(new File(["replacement"], "replacement.png"));
   assert.equal(h.find("LayerizeUploadPanel").fileName, "input.png");
   assert.equal(h.find("LayerizeResultPanel").status, "polling");
   assert.equal(h.find("LayerizeResultPanel").canCancel, true);
@@ -490,7 +493,7 @@ test("upload failure unlocks retry without automatic resubmission", async () => 
   h.state.upload = async () => {
     throw new Error("Upload failed");
   };
-  h.select(h.file);
+  await h.select(h.file);
   h.click();
   await h.settle();
   assert.equal(h.find("LayerizeResultPanel").status, "failed");
@@ -507,14 +510,14 @@ test("old authentication completion and close cannot consume a replacement inten
   const h = harness();
   const login = deferred<Value>();
   h.state.getSession = () => login.promise;
-  h.select(h.file);
+  await h.select(h.file);
   h.click();
   h.render();
   const oldModal = h.find("MarketingAuthModal");
   const completion = oldModal.onAuthenticated();
   oldModal.onOpenChange(false);
   h.render();
-  h.select(new File(["next"], "next.png"));
+  await h.select(new File(["next"], "next.png"));
   h.click();
   h.render();
   login.resolve({ data: { session: {}, user: { id: "test-user" } } });
@@ -532,7 +535,7 @@ test("a late restored task cannot replace a newly submitted task", async () => {
   h.state.restored = () => restored.promise;
   h.state.signedIn = true;
   h.render();
-  h.select(h.file);
+  await h.select(h.file);
   h.click();
   await h.settle();
   restored.resolve({ id: "old-task", status: "failed", errorMessage: "Old failure" });
@@ -544,7 +547,7 @@ test("a late restored task cannot replace a newly submitted task", async () => {
 test("a task response without an id fails immediately and never starts polling", async () => {
   const h = harness(true);
   h.state.run = async () => ({ task: { id: "", status: "queued" } });
-  h.select(h.file);
+  await h.select(h.file);
   h.click();
   await h.settle();
   assert.equal(h.find("LayerizeResultPanel").status, "failed");
@@ -557,7 +560,7 @@ test("cancelling applies the returned task, clears persistence, and blocks dupli
   const h = harness(true);
   const cancellation = deferred<Value>();
   h.state.cancel = () => cancellation.promise;
-  h.select(h.file);
+  await h.select(h.file);
   h.click();
   await h.settle();
   assert.equal(h.state.pollStarts, 1);
@@ -580,7 +583,7 @@ test("a failed cancellation keeps the active task and shows the error", async ()
   h.state.cancel = async () => {
     throw new Error("Cancel failed");
   };
-  h.select(h.file);
+  await h.select(h.file);
   h.click();
   await h.settle();
   await h.find("LayerizeResultPanel").onCancel();
@@ -706,4 +709,25 @@ test("omits missing or blank prompt slugs and preserves selected presets in gene
       ...(promptSlug?.trim() ? { promptSlug } : {}),
     });
   }
+});
+
+test("a late reference read cannot replace the latest selection and releases its preview", async () => {
+  const h = harness(true);
+  const firstRead = deferred<Value>();
+  const secondFile = new File(["second"], "second.png");
+  h.state.readReference = async (file) =>
+    file === h.file
+      ? firstRead.promise
+      : { file, fileName: file.name, previewUrl: "blob:second", error: null };
+  const firstSelection = h.select(h.file);
+  await h.select(secondFile);
+  firstRead.resolve({
+    file: h.file,
+    fileName: h.file.name,
+    previewUrl: "blob:first",
+    error: null,
+  });
+  await firstSelection;
+  assert.equal(h.find("LayerizeUploadPanel").fileName, "second.png");
+  assert.ok(h.revokedPreviews.includes("blob:first"));
 });

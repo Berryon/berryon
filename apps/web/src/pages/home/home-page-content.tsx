@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCreateProject, useProjects } from "@/hooks/use-projects";
 import { createPendingGenerationDraft, type GenerationParams } from "@/lib/generation-params";
 import { readHomeAgentDraft, saveHomeAgentDraft } from "@/lib/home-agent-draft";
+import { normalizeImageFile } from "@/lib/image-upload-file";
 import {
   createGenerationParamsFromMarketingIntent,
   parseMarketingLaunchIntent,
@@ -148,19 +149,32 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   );
 
   const acceptReferenceFiles = useCallback(
-    (files: File[]) => {
+    async (files: File[]) => {
       if (!isAuthenticated) {
         navigate(ROUTES.LOGIN, { state: { from: location } });
         return;
       }
 
-      const imageFiles = files.filter((file) => HOME_REFERENCE_IMAGE_TYPES.includes(file.type));
+      let normalizedFiles: (File | null)[];
+      try {
+        normalizedFiles = await Promise.all(files.map(normalizeImageFile));
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : t("home.referenceUpload.failed"));
+        return;
+      }
+      if (!referenceInputRef.current || submittingRef.current) return;
+      const imageFiles = normalizedFiles.filter(
+        (file): file is File => !!file && HOME_REFERENCE_IMAGE_TYPES.includes(file.type),
+      );
       if (imageFiles.length !== files.length) {
         toast.error(t("home.referenceUpload.unsupported"));
       }
       if (imageFiles.length === 0) return;
 
-      const availableSlots = Math.max(0, MAX_HOME_REFERENCE_FILES - referenceFiles.length);
+      const availableSlots = Math.max(
+        0,
+        MAX_HOME_REFERENCE_FILES - referenceFilesRef.current.length,
+      );
       if (availableSlots <= 0) {
         toast.info(t("home.referenceUpload.limit", { count: MAX_HOME_REFERENCE_FILES }));
         return;
@@ -178,6 +192,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
         status: "uploading" as const,
       }));
 
+      referenceFilesRef.current = [...referenceFilesRef.current, ...nextReferences];
       setReferenceFiles((prev) => [...prev, ...nextReferences]);
 
       for (const reference of nextReferences) {
@@ -205,7 +220,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
           });
       }
     },
-    [isAuthenticated, location, navigate, referenceFiles.length, t],
+    [isAuthenticated, location, navigate, t],
   );
 
   const openReferencePicker = useCallback(() => {

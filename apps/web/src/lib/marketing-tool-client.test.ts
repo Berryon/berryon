@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
+import { transformSync } from "esbuild";
+import { normalizeImageFile } from "./image-upload-file";
 import {
   buildMarketingLayerizeRequest,
   estimateMarketingToolImageCredits,
@@ -138,4 +142,86 @@ test("preserves editable layer metadata and sorts by provider z-order", () => {
   assert.equal(results[0].zOrder, 4);
   assert.equal(results[0].imageStyle?.borderRadius, 24);
   assert.deepEqual(results[0].canvasSize, { width: 800, height: 600 });
+});
+
+const uploadClientCode = transformSync(
+  readFileSync(new URL("./marketing-tool-client.ts", import.meta.url), "utf8"),
+  { loader: "ts", format: "cjs", target: "es2022" },
+).code;
+
+function uploadHarness() {
+  const stages: { stage: string; contentType: string; file?: File }[] = [];
+  const upload = Object.assign(
+    {
+      $post: async ({ json }: { json: { contentType: string } }) => {
+        stages.push({ stage: "presign", contentType: json.contentType });
+        return { uploadUrl: "https://upload.example.test/image", key: "image" };
+      },
+    },
+    {
+      confirm: {
+        $post: async ({ json }: { json: { contentType: string } }) => {
+          stages.push({ stage: "confirm", contentType: json.contentType });
+          return { cdnUrl: "https://cdn.example.test/image" };
+        },
+      },
+    },
+  );
+  const module = {
+    exports: {} as { uploadMarketingToolImage: (file: File) => Promise<string> },
+  };
+  runInNewContext(uploadClientCode, {
+    module,
+    Error,
+    fetch: async (_url: string, init: { headers: { "Content-Type": string }; body: File }) => {
+      stages.push({ stage: "put", contentType: init.headers["Content-Type"], file: init.body });
+      return { ok: true };
+    },
+    require(name: string) {
+      if (name === "@/lib/image-upload-file") return { normalizeImageFile };
+      if (name === "@/lib/api")
+        return {
+          api: { api: { "marketing-tools": { upload } } },
+          unwrap: async (response: Promise<unknown>) => response,
+        };
+      return {};
+    },
+  });
+  return { stages, upload: module.exports.uploadMarketingToolImage };
+}
+
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aNCkAAAAASUVORK5CYII=",
+  "base64",
+);
+
+for (const browserType of ["image/jpeg", ""]) {
+  test(`uploads PNG bytes named jpg with browser MIME ${browserType || "empty"}`, async () => {
+    const h = uploadHarness();
+    const file = new File([png], "angel.jpg", { type: browserType, lastModified: 123 });
+    assert.equal(await h.upload(file), "https://cdn.example.test/image");
+    assert.deepEqual(
+      h.stages.map(({ stage, contentType }) => ({ stage, contentType })),
+      [
+        { stage: "presign", contentType: "image/png" },
+        { stage: "put", contentType: "image/png" },
+        { stage: "confirm", contentType: "image/png" },
+      ],
+    );
+    const uploadedFile = h.stages[1].file;
+    assert.ok(uploadedFile);
+    assert.equal(uploadedFile.name, file.name);
+    assert.equal(uploadedFile.lastModified, file.lastModified);
+    assert.deepEqual(Buffer.from(await uploadedFile.arrayBuffer()), png);
+  });
+}
+
+test("rejects unknown bytes and GIF before any public upload stage", async () => {
+  for (const bytes of [Buffer.from("not an image"), Buffer.from("GIF89a")]) {
+    const h = uploadHarness();
+    await assert.rejects(h.upload(new File([bytes], "fake.png", { type: "image/png" })), {
+      message: "Unsupported image type",
+    });
+    assert.deepEqual(h.stages, []);
+  }
 });

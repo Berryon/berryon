@@ -1,6 +1,7 @@
 import type { AllowedAssetMediaType } from "@repo/shared";
 import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
+import { normalizeImageFile } from "@/lib/image-upload-file";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
 
 interface ImageDimensions {
@@ -31,7 +32,9 @@ function readHomeReferenceDimensions(file: File): Promise<ImageDimensions> {
   });
 }
 
-export async function uploadHomeReferenceFile(file: File): Promise<UploadedHomeReference> {
+export async function uploadHomeReferenceFile(input: File): Promise<UploadedHomeReference> {
+  const file = await normalizeImageFile(input);
+  if (!file) throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
   const dimensions = await readHomeReferenceDimensions(file);
   const contentType = file.type as AllowedAssetMediaType;
   const presignRes = await api.api.assets.presign.$post({

@@ -98,6 +98,14 @@ export function MarketingToolRunner({
   const isInternalPromptTool = isAutomaticWatermarkTool || isFixedStyleTool;
   const submittingRef = useRef(false);
   const referenceLoadAttempt = useRef(0);
+  const referenceMounted = useRef(true);
+  useEffect(() => {
+    referenceMounted.current = true;
+    return () => {
+      referenceMounted.current = false;
+      referenceLoadAttempt.current += 1;
+    };
+  }, []);
   const [loadingReference, setLoadingReference] = useState(false);
   const referenceSelectionAllowed = useRef(true);
 
@@ -330,8 +338,8 @@ export function MarketingToolRunner({
     trackMarketingToolEvent,
     trackResultReady,
   ]);
-  const handleReferenceFileChange = (file: File | null, preserveOnError = false) => {
-    referenceLoadAttempt.current += 1;
+  const handleReferenceFileChange = async (file: File | null, preserveOnError = false) => {
+    const attempt = ++referenceLoadAttempt.current;
     setLoadingReference(false);
     if (!canReplaceMarketingToolReference(submittingRef.current, hasActiveTask)) return false;
     if (!file) {
@@ -340,7 +348,17 @@ export function MarketingToolRunner({
       setReferenceImageError(null);
       return true;
     }
-    const result = readReferenceImageFile(file);
+    setLoadingReference(true);
+    const result = await readReferenceImageFile(file);
+    if (
+      attempt !== referenceLoadAttempt.current ||
+      !referenceMounted.current ||
+      !referenceSelectionAllowed.current
+    ) {
+      if (!result.error) URL.revokeObjectURL(result.previewUrl);
+      return false;
+    }
+    setLoadingReference(false);
     if (result.error) {
       if (!preserveOnError) setReferenceImage(null);
       setReferenceImageError(copy.errors[result.error]);
@@ -490,10 +508,10 @@ export function MarketingToolRunner({
       const blob = await response.blob();
       if (attempt !== referenceLoadAttempt.current || !referenceSelectionAllowed.current) return;
       if (
-        !handleReferenceFileChange(
+        !(await handleReferenceFileChange(
           new File([blob], "reference.webp", { type: blob.type }),
           adaptCover,
-        )
+        ))
       )
         return;
       handlePromptSelectChange(example.promptSlug);

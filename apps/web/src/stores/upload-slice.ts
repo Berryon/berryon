@@ -15,6 +15,7 @@ import type {
 import type { StateCreator } from "zustand";
 import { i18n } from "@/i18n";
 import { ApiError, api } from "@/lib/api";
+import { normalizeImageFile } from "@/lib/image-upload-file";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
 
 // Maximum concurrent upload tasks (shared pool: image + video)
@@ -138,9 +139,11 @@ async function runUploadPipeline(
   if (!projectId) {
     throw new Error(i18n.t("canvas:errors.projectIdMissing"));
   }
-  const { file } = task;
-
   try {
+    const file = await normalizeImageFile(task.file);
+    if (!file) {
+      throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
+    }
     const dimensions = await getImageDimensions(file);
     get().updateUploadProgress(taskId, 10);
 

@@ -31,7 +31,7 @@ const WEB_REVIEW_TESTS = [
   "src/lib/review-anchors.test.ts",
   "src/components/review/review-document.test.ts",
 ];
-const WEB_FOCUSED_TEST_MAP = new Map([
+const WEB_BUILD_TEST_MAP = new Map([
   ...["src/App.tsx", "src/lib/app-route-config.ts", "src/lib/routes.ts"].map((file) => [
     file,
     WEB_ROUTE_TESTS,
@@ -53,6 +53,55 @@ const WEB_FOCUSED_TEST_MAP = new Map([
     "src/locales/en/review.ts",
     "src/locales/zh-CN/review.ts",
   ].map((file) => [file, WEB_REVIEW_TESTS]),
+]);
+const WEB_FOCUSED_TEST_MAP = new Map([
+  ...WEB_BUILD_TEST_MAP,
+  ["src/lib/image-upload-file.ts", ["src/lib/image-upload-file.test.ts"]],
+  ["src/lib/marketing-tool-client.ts", ["src/lib/marketing-tool-client.test.ts"]],
+  [
+    "marketing/components/marketing/marketing-tool-reference-image.ts",
+    ["marketing/components/marketing/marketing-tool-reference-image.test.ts"],
+  ],
+  [
+    "marketing/components/marketing/FixedImageOperationTool.tsx",
+    ["marketing/components/marketing/marketing-tool-reference-image.test.ts"],
+  ],
+  [
+    "marketing/components/marketing/MarketingToolRunner.tsx",
+    [
+      "marketing/components/marketing/marketing-tool-reference-image.test.ts",
+      "marketing/components/marketing/thumbnail-reference.test.ts",
+    ],
+  ],
+  [
+    "src/components/public/image-to-prompt-tool.tsx",
+    ["marketing/components/marketing/thumbnail-reference.test.ts"],
+  ],
+  [
+    "src/components/public/layerize-interactive-tool.tsx",
+    ["src/components/public/layerize-interactive-tool.test.ts"],
+  ],
+  [
+    "src/components/canvas/reference-image-upload.ts",
+    ["src/components/canvas/reference-image-upload.test.ts"],
+  ],
+  [
+    "src/components/canvas/chat-panel-composer.tsx",
+    [
+      "src/components/canvas/reference-image-upload.test.ts",
+      "src/components/canvas/first-purchase-submission.test.ts",
+      "src/lib/image-upload-file.test.ts",
+    ],
+  ],
+  ["src/lib/canvas-upload-handler.ts", ["src/lib/canvas-upload-handler.test.ts"]],
+  ["src/stores/upload-slice.ts", ["src/stores/upload-slice.test.ts"]],
+  ["src/pages/home/home-reference-upload.ts", ["src/pages/home/home-reference-upload.test.ts"]],
+  [
+    "src/pages/home/home-page-content.tsx",
+    ["src/pages/home/home-reference-upload.test.ts", "src/pages/home/home-auth-state.test.ts"],
+  ],
+  ["src/pages/home/home-prompt-panel.tsx", ["src/pages/home/home-prompt-panel.test.ts"]],
+  ["src/components/assets/asset-upload.tsx", ["src/components/assets/asset-upload.test.ts"]],
 ]);
 const API_IMAGE_CONTEXT_EVAL_INPUTS = new Set([
   "apps/api/scripts/agent-image-context-eval-fixtures.ts",
@@ -512,8 +561,7 @@ export function checkCommands(mode, scope, files = [], options = {}) {
   if (globalSuites) commands.push(["--filter", "@repo/web", "test:run"]);
   if (
     files.some(
-      (file) =>
-        file.startsWith("apps/web/") && WEB_FOCUSED_TEST_MAP.has(relative("apps/web", file)),
+      (file) => file.startsWith("apps/web/") && WEB_BUILD_TEST_MAP.has(relative("apps/web", file)),
     )
   ) {
     commands.push(["--filter", "@repo/web", "build:bundle"]);

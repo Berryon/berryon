@@ -47,16 +47,13 @@ export function HomePromptPanel({
     referenceFiles.every((reference) => reference.status === "ready") &&
     (Boolean(selectedSkill) || currentPrompt.trim().length > 0 || readyCount > 0);
   const handleDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
-    if (!Array.from(event.dataTransfer.items).some((item) => item.type.startsWith("image/")))
-      return;
+    if (!Array.from(event.dataTransfer.types).includes("Files")) return;
     event.preventDefault();
     setIsDraggingReference(true);
   }, []);
   const handleDrop = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
-      const files = Array.from(event.dataTransfer.files).filter((file) =>
-        file.type.startsWith("image/"),
-      );
+      const files = Array.from(event.dataTransfer.files);
       if (files.length === 0) return;
       event.preventDefault();
       setIsDraggingReference(false);

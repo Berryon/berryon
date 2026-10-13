@@ -69,6 +69,7 @@ export function FixedImageOperationTool({
   const submittingRef = useRef(false);
   const mountedRef = useRef(false);
   const generationAttemptRef = useRef(0);
+  const referenceLoadAttempt = useRef(0);
   const pendingGenerateAttemptRef = useRef<string | null>(null);
   const authenticatedCloseRef = useRef(false);
   const restoredTaskRef = useRef<string | null>(null);
@@ -199,19 +200,26 @@ export function FixedImageOperationTool({
     return () => {
       mountedRef.current = false;
       generationAttemptRef.current += 1;
+      referenceLoadAttempt.current += 1;
       pendingGenerateAttemptRef.current = null;
       removeStorage(pendingGenerateKey);
     };
   }, [pendingGenerateKey]);
 
-  const handleReferenceFileChange = (file: File | null) => {
+  const handleReferenceFileChange = async (file: File | null) => {
     if (!canReplaceMarketingToolReference(submittingRef.current, hasActiveTask)) return;
+    const attempt = ++referenceLoadAttempt.current;
     if (!file) {
       setReferenceImage(null);
       setReferenceImageError(null);
       return;
     }
-    const result = readReferenceImageFile(file);
+    setReferenceImage(null);
+    const result = await readReferenceImageFile(file);
+    if (attempt !== referenceLoadAttempt.current || !mountedRef.current || submittingRef.current) {
+      if (!result.error) URL.revokeObjectURL(result.previewUrl);
+      return;
+    }
     if (result.error) {
       setReferenceImage(null);
       setReferenceImageError(copy.errors[result.error]);

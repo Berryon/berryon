@@ -18,6 +18,7 @@ import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { useSession } from "@/lib/auth-client";
 import { onComposerReferenceRequest } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
+import { normalizeImageFile } from "@/lib/image-upload-file";
 import { discardPendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -175,7 +176,9 @@ export function ChatPanelComposer({
 
   const insertReferences = useCallback(
     (references: RefImage[], focus = true) => {
-      const slots = referenceLimit - document.references.length;
+      const currentCount =
+        composerEditorRef.current?.getDocument()?.references.length ?? document.references.length;
+      const slots = referenceLimit - currentCount;
       if (slots <= 0) {
         toast.info(t("chat.referenceLimit", { count: referenceLimit }));
         return;
@@ -189,11 +192,23 @@ export function ChatPanelComposer({
   );
 
   const handleReferenceFiles = useCallback(
-    (files: readonly File[]) => {
-      const imageFiles = files.filter((file) => file.type.startsWith("image/"));
-      if (!projectId || imageFiles.length === 0) return;
+    async (files: readonly File[]) => {
+      if (!projectId) return;
+      let normalizedFiles: (File | null)[];
+      try {
+        normalizedFiles = await Promise.all(files.map(normalizeImageFile));
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : t("chat.referenceUploadFailed"));
+        return;
+      }
+      if (useAIStore.getState().projectId !== projectId) return;
+      const imageFiles = normalizedFiles.filter((file): file is File => !!file);
+      if (imageFiles.length !== files.length) toast.error(t("errors.uploadUnsupportedType"));
+      if (imageFiles.length === 0) return;
 
-      const slots = referenceLimit - document.references.length;
+      const currentDocument = composerEditorRef.current?.getDocument();
+      if (!currentDocument) return;
+      const slots = referenceLimit - currentDocument.references.length;
       if (slots <= 0) {
         toast.info(t("chat.referenceLimit", { count: referenceLimit }));
         return;
@@ -225,7 +240,7 @@ export function ChatPanelComposer({
           });
       }
     },
-    [document.references.length, insertReferences, projectId, referenceLimit, t],
+    [insertReferences, projectId, referenceLimit, t],
   );
 
   const handleReferenceInputChange = useCallback(

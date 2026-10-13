@@ -1,6 +1,7 @@
 import type { ConfirmUpload, ConfirmUploadResponse, PresignUploadResponse } from "@repo/shared";
 import { i18n } from "@/i18n";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
+import { normalizeImageFile } from "@/lib/image-upload-file";
 import type { RefImage } from "./reference-image-stack";
 
 type ReferenceImageContentType = ConfirmUpload["contentType"];
@@ -98,6 +99,11 @@ export async function uploadReferenceImageFile(
   { projectId, file }: UploadReferenceImageOptions,
   deps: UploadReferenceImageDeps = defaultReferenceImageUploadDeps,
 ): Promise<ConfirmUploadResponse> {
+  const normalizedFile = await normalizeImageFile(file);
+  if (!normalizedFile) {
+    throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
+  }
+  file = normalizedFile;
   const dimensions = await deps.readDimensions(file);
   const uploadInput = {
     projectId,

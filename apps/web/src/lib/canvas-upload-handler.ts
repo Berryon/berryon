@@ -20,6 +20,7 @@ import { i18n } from "@/i18n";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { ALLOWED_VIDEO_MIME, handleCanvasVideoUpload } from "@/lib/canvas-video-upload";
 import { type ImageMeta, sanitizeMeta } from "@/lib/image-assets";
+import { normalizeImageFile } from "@/lib/image-upload-file";
 import type { UploadTask } from "@/stores/upload-slice";
 import { MAX_CONCURRENT_UPLOADS } from "@/stores/upload-slice";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -41,6 +42,7 @@ export interface Dimensions {
 }
 
 interface CreatedImageUploadShape {
+  file: File;
   assetId: TLAssetId;
   shapeId: TLShapeId;
   objectUrl: string;
@@ -78,6 +80,11 @@ async function createImageUploadShape(
   file: File,
   point: VecLike,
 ): Promise<CreatedImageUploadShape> {
+  const normalizedFile = await normalizeImageFile(file);
+  if (!normalizedFile) {
+    throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
+  }
+  file = normalizedFile;
   if (!ALLOWED_IMAGE_MIME.has(file.type)) {
     throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
   }
@@ -136,7 +143,7 @@ async function createImageUploadShape(
     } satisfies Partial<ImageMeta>),
   });
 
-  return { assetId, shapeId, objectUrl, dimensions };
+  return { assetId, shapeId, objectUrl, dimensions, file };
 }
 
 function getUploadingTaskId(shapeId: TLShapeId): string | undefined {
@@ -182,16 +189,18 @@ export async function handleCanvasImageUpload(
   point: VecLike,
 ): Promise<void> {
   const store = useAIStore.getState();
-  const { assetId, shapeId, objectUrl, dimensions } = await createImageUploadShape(
-    editor,
-    file,
-    point,
-  );
+  const {
+    assetId,
+    shapeId,
+    objectUrl,
+    dimensions,
+    file: normalizedFile,
+  } = await createImageUploadShape(editor, file, point);
 
   // Kick off the upload. We don't await — the subscription below handles the
   // result so the drop flow can finish synchronously and the user sees the
   // shape immediately.
-  store.uploadImage(file, shapeId).catch(() => {
+  store.uploadImage(normalizedFile, shapeId).catch(() => {
     // Errors are surfaced via the failed task state + UploadingOverlay's
     // retry/cancel UI. Nothing to do here.
   });
@@ -226,12 +235,14 @@ export async function placeAndUploadCanvasImage(
   point: VecLike,
 ): Promise<{ shapeId: TLShapeId; r2Url: string; imageId: string }> {
   const store = useAIStore.getState();
-  const { assetId, shapeId, objectUrl, dimensions } = await createImageUploadShape(
-    editor,
-    file,
-    point,
-  );
-  const uploadPromise = store.uploadImage(file, shapeId);
+  const {
+    assetId,
+    shapeId,
+    objectUrl,
+    dimensions,
+    file: normalizedFile,
+  } = await createImageUploadShape(editor, file, point);
+  const uploadPromise = store.uploadImage(normalizedFile, shapeId);
   const taskId = getUploadingTaskId(shapeId);
 
   if (!taskId) {
@@ -346,7 +357,9 @@ export async function handleExternalFiles(
   const videos: File[] = [];
   const others: File[] = [];
   for (const f of files) {
-    if (ALLOWED_IMAGE_MIME.has(f.type)) images.push(f);
+    const image = await normalizeImageFile(f);
+    if (image) images.push(image);
+    else if (ALLOWED_IMAGE_MIME.has(f.type)) images.push(f);
     else if (ALLOWED_VIDEO_MIME.has(f.type)) videos.push(f);
     else others.push(f);
   }

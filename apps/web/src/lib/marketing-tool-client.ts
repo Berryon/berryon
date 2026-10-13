@@ -14,6 +14,7 @@ import {
 } from "@repo/shared";
 import { api, unwrap } from "@/lib/api";
 import { generationCommandHeaders } from "@/lib/generation-command-headers";
+import { normalizeImageFile } from "@/lib/image-upload-file";
 
 export type MarketingToolImageContentType = "image/png" | "image/jpeg" | "image/webp";
 export type MarketingToolOperation = "remove-background" | "upscale";
@@ -43,23 +44,24 @@ export function isMarketingToolImageContentType(
 }
 
 export async function uploadMarketingToolImage(file: File) {
-  if (!isMarketingToolImageContentType(file.type)) {
+  const normalizedFile = await normalizeImageFile(file);
+  if (!normalizedFile || !isMarketingToolImageContentType(normalizedFile.type)) {
     throw new Error("Unsupported image type");
   }
-  const contentType = file.type;
+  const contentType = normalizedFile.type;
   const presign = await unwrap(
     api.api["marketing-tools"].upload.$post({
       json: {
         contentType,
-        fileSize: file.size,
-        filename: file.name,
+        fileSize: normalizedFile.size,
+        filename: normalizedFile.name,
       },
     }),
   );
   const upload = await fetch(presign.uploadUrl, {
     method: "PUT",
-    body: file,
-    headers: { "Content-Type": file.type },
+    body: normalizedFile,
+    headers: { "Content-Type": contentType },
   });
   if (!upload.ok) throw new Error(`Upload failed with status ${upload.status}`);
 
@@ -67,8 +69,8 @@ export async function uploadMarketingToolImage(file: File) {
     api.api["marketing-tools"].upload.confirm.$post({
       json: {
         contentType,
-        fileSize: file.size,
-        filename: file.name,
+        fileSize: normalizedFile.size,
+        filename: normalizedFile.name,
         key: presign.key,
       },
     }),
