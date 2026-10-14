@@ -139,6 +139,7 @@ const API_FOCUSED_TEST_MAP = new Map([
     ["src/lib/email-risk.test.ts"],
   ]),
   ["src/middleware/rate-limit.ts", ["src/lib/rate-limit.test.ts"]],
+  ["src/routes/ai-images/helpers.ts", ["src/routes/projects.test.ts"]],
   ["src/routes/ai-images/history.ts", ["src/routes/project-review/project-review.test.ts"]],
   [
     "src/lib/agent-model/mastra-model.ts",
@@ -313,8 +314,7 @@ export function partitionApiInputs(inputs) {
       (file) =>
         !isApiDatabaseInfrastructure(file) &&
         !isApiUnitInfrastructure(file) &&
-        !API_IMAGE_CONTEXT_EVAL_INPUTS.has(file) &&
-        !(hasDatabaseInfrastructure && /\.test\.[cm]?[jt]sx?$/.test(file)),
+        !API_IMAGE_CONTEXT_EVAL_INPUTS.has(file),
     ),
     seed: hasDatabaseInfrastructure ? [{ path: "src/health.test.ts", project: "database" }] : [],
   };
