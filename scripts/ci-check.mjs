@@ -399,7 +399,7 @@ function rootTestCommands(files) {
       ),
     )
   )
-    tests.push("scripts/ci-scope.test.mjs");
+    tests.push("scripts/ci-scope.test.mjs", "scripts/ci-check.test.mjs");
   if (
     files.some((file) =>
       /^(?:scripts\/(?:production-release|publish-production)(?:\.test)?\.(?:mjs|sh)|\.github\/workflows\/publish-production\.yml)$/.test(
@@ -491,7 +491,7 @@ export function checkCommands(mode, scope, files = [], options = {}) {
   const globalSuites = files.some(isGlobalDependencyInput);
   if (globalSuites || files.some(isApiUnitInfrastructure))
     commands.push(["--filter", "@repo/api", "exec", "vitest", "run", "--project", "unit"]);
-  const hasDatabaseTests = apiTests.some((test) => test.project === "database");
+  const hasDatabaseTests = globalSuites || apiTests.some((test) => test.project === "database");
   if (hasDatabaseTests && !scope.migrations)
     commands.push(["--filter", "@repo/api", "db:push:test"]);
   if (apiTests.length)
@@ -605,15 +605,17 @@ async function main() {
   console.log(
     `Verification mode: ${mode}; base: ${base}; scope: ${JSON.stringify(scope)}; API tests: ${apiTests.length}`,
   );
+  const commands = checkCommands(mode === "plan" ? "pr" : mode, scope, files, { apiTests });
+  const database = commands.some(
+    (args) => args.includes("db:migrate:test") || args.includes("db:push:test"),
+  );
   if (mode === "plan") {
-    const database = apiTests.some((test) => test.project === "database");
     if (process.env.GITHUB_OUTPUT)
       appendFileSync(process.env.GITHUB_OUTPUT, `database=${database}\n`);
     else console.log(`database=${database}`);
     return;
   }
-  const commands = checkCommands(mode, scope, files, { apiTests });
-  if (commands.some((args) => args.includes("db:migrate:test") || args.includes("db:push:test")))
+  if (database)
     console.log(
       "Database checks reset berryon_test. Do not run database suites concurrently across worktrees.",
     );
