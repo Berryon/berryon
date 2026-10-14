@@ -5339,6 +5339,70 @@
     "bytes": 15095702,
     "contentType": "video/mp4"
   },
+  "/model-profiles/nano-banana-pro-berryon-desk.png": {
+    "url": "https://img.berryon.art/marketing/seo/c6defbb945c6ecbc/model-profiles/nano-banana-pro-berryon-desk.png",
+    "sha256": "c6defbb945c6ecbc0e3f08683b0852024e8994f99958356c1536733f2e560995",
+    "bytes": 2230423,
+    "contentType": "image/png",
+    "width": 2752,
+    "height": 1536
+  },
+  "/model-profiles/nano-banana-pro-berryon-desk.webp": {
+    "url": "https://img.berryon.art/marketing/seo/736c38ab863f4d88/model-profiles/nano-banana-pro-berryon-desk.webp",
+    "sha256": "736c38ab863f4d881dcc54ea400fc78e60f78949e11e65454d02a64d3f12fc24",
+    "bytes": 59334,
+    "contentType": "image/webp",
+    "width": 1440,
+    "height": 804
+  },
+  "/model-profiles/nano-banana-pro-bilingual-tin.png": {
+    "url": "https://img.berryon.art/marketing/seo/34503385a6157f8f/model-profiles/nano-banana-pro-bilingual-tin.png",
+    "sha256": "34503385a6157f8fdb9a348a929c6a8ffab995cf32b6cce103c01055cbf52f80",
+    "bytes": 2408191,
+    "contentType": "image/png",
+    "width": 2752,
+    "height": 1536
+  },
+  "/model-profiles/nano-banana-pro-bilingual-tin.webp": {
+    "url": "https://img.berryon.art/marketing/seo/fab7318660b4fefe/model-profiles/nano-banana-pro-bilingual-tin.webp",
+    "sha256": "fab7318660b4fefebef8447dd77fbec1c3d5d0683418d8eb6b13ce6f6e850134",
+    "bytes": 50324,
+    "contentType": "image/webp",
+    "width": 1440,
+    "height": 804
+  },
+  "/model-profiles/nano-banana-pro-sneaker-board.png": {
+    "url": "https://img.berryon.art/marketing/seo/f94af0506c54ce1a/model-profiles/nano-banana-pro-sneaker-board.png",
+    "sha256": "f94af0506c54ce1ad6d176e94f61cb210ffd268a87efc2d89a182be7b12bde0b",
+    "bytes": 2935871,
+    "contentType": "image/png",
+    "width": 2752,
+    "height": 1536
+  },
+  "/model-profiles/nano-banana-pro-sneaker-board.webp": {
+    "url": "https://img.berryon.art/marketing/seo/d3cf7416c3c9343c/model-profiles/nano-banana-pro-sneaker-board.webp",
+    "sha256": "d3cf7416c3c9343cf40cda9da0c2b1a7e493f46afb89cba03a8f7f84f4a580f4",
+    "bytes": 90270,
+    "contentType": "image/webp",
+    "width": 1440,
+    "height": 804
+  },
+  "/model-profiles/nano-banana-pro-trail-map.png": {
+    "url": "https://img.berryon.art/marketing/seo/f086edde51ef01de/model-profiles/nano-banana-pro-trail-map.png",
+    "sha256": "f086edde51ef01def97a4d40f39ac6ff2c483e9f7cd3760ef933b500fbdcac03",
+    "bytes": 3017979,
+    "contentType": "image/png",
+    "width": 2752,
+    "height": 1536
+  },
+  "/model-profiles/nano-banana-pro-trail-map.webp": {
+    "url": "https://img.berryon.art/marketing/seo/244e0ffa859f1969/model-profiles/nano-banana-pro-trail-map.webp",
+    "sha256": "244e0ffa859f1969f410d71a1dda1e8ad763fafea460dd3d937df1c46f469e12",
+    "bytes": 127066,
+    "contentType": "image/webp",
+    "width": 1440,
+    "height": 804
+  },
   "/model-profiles/veo-3-1-alley-bike-poster.webp": {
     "url": "https://img.berryon.art/marketing/seo/b24f888a72867b93/model-profiles/veo-3-1-alley-bike-poster.webp",
     "sha256": "b24f888a72867b93f2f27f1d82189ef31a510896c81c6d11bbef1fd368f94605",
