@@ -17,7 +17,8 @@ const copy = {
   cancelled: "Task cancelled",
   imageFailed: "Image task failed",
   videoFailed: "Video task failed",
-  contentPolicy: "This prompt was blocked by the generation safety policy.",
+  contentPolicy: "The model service declined this request.",
+  outputPolicy: "The generated result was withheld after platform review.",
   deliveryTimeout: "Delivery timed out; refunded.",
   recoveredResult: "Delayed result recovered in task history, with no new charge.",
 };
@@ -173,15 +174,21 @@ test("getGenerationTaskResolutionToasts falls back to generic failure copy when 
   ]);
 });
 
-test("getGenerationTaskResolutionToasts localizes content policy failures", () => {
+test("getGenerationTaskResolutionToasts localizes provider and output review failures", () => {
   const previousStatuses = new Map<string, GenerationTaskSummary["status"]>([
     [TASK_FAILED, "running"],
+    [TASK_FAILED_VIDEO, "running"],
   ]);
   const tasks = [
     createTask(TASK_FAILED, {
       status: "failed",
       errorCode: "PROVIDER_CONTENT_POLICY",
       errorMessage: "Unprocessable Entity",
+    }),
+    createTask(TASK_FAILED_VIDEO, {
+      status: "failed",
+      errorCode: "GENERATION_OUTPUT_BLOCKED",
+      errorMessage: "raw output verdict",
     }),
   ];
 
@@ -191,7 +198,12 @@ test("getGenerationTaskResolutionToasts localizes content policy failures", () =
     {
       taskId: TASK_FAILED,
       status: "failed",
-      message: "This prompt was blocked by the generation safety policy.",
+      message: copy.contentPolicy,
+    },
+    {
+      taskId: TASK_FAILED_VIDEO,
+      status: "failed",
+      message: copy.outputPolicy,
     },
   ]);
 });

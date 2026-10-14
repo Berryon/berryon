@@ -19,7 +19,9 @@ export const canvasErrors = {
   localReferenceUploadRequired: "本地参考图需要先上传后才能生成。",
   generateStoryboardFailed: "生成分镜表失败",
   generation: {
-    contentPolicy: "该 Prompt 被生成安全策略拦截了。请调整描述后再试。",
+    contentPolicy:
+      "模型服务的内容审核拒绝了本次请求。请检查描述与参考图；若认为是误判，可通过反馈联系我们。",
+    outputPolicy: "生成结果未通过平台内容审核，已停止交付。",
   },
   gptImage2: {
     integer: "宽高必须为整数",

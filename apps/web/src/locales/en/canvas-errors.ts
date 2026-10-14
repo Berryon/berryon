@@ -20,7 +20,9 @@ export const canvasErrors = {
   generateStoryboardFailed: "Failed to generate storyboard table",
   generation: {
     contentPolicy:
-      "This prompt was blocked by the generation safety policy. Adjust the wording and try again.",
+      "The model service declined this request during content review. Check the description and reference images; if you think this was a mistake, contact us through Feedback.",
+    outputPolicy:
+      "The generated result did not pass platform content review and was not delivered.",
   },
   gptImage2: {
     integer: "Width and height must be integers",

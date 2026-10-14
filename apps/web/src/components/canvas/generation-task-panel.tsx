@@ -126,6 +126,7 @@ function TaskRow({ task, onDetail }: { task: CanvasGenerationTask; onDetail: () 
     videoReady: t("rail.taskResults.videoReady"),
     cancelled: t("rail.taskResults.cancelled"),
     contentPolicy: t("errors.generation.contentPolicy"),
+    outputPolicy: t("errors.generation.outputPolicy"),
     deliveryTimeout: t("rail.deliveryTimeout"),
   });
 

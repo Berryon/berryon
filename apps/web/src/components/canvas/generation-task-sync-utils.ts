@@ -200,6 +200,7 @@ export function getGenerationTaskResolutionToasts(
     imageFailed: string;
     videoFailed: string;
     contentPolicy: string;
+    outputPolicy: string;
     deliveryTimeout?: string;
     recoveredResult?: string;
   },

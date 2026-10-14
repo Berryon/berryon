@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ApimartApiError, ApimartTimeoutError } from "./apimart-provider-http";
 import { getProviderTaskFailure } from "./provider-errors";
 
 describe("provider error normalization", () => {
@@ -27,6 +28,26 @@ describe("provider error normalization", () => {
     expect(getProviderTaskFailure(error, { retryable: false })).toEqual({
       errorCode: "PROVIDER_CONTENT_POLICY",
       errorMessage: "errors.provider.contentPolicy",
+    });
+  });
+
+  it("maps only an APIMart safety refusal with the observed message", () => {
+    const message = "你的请求未通过内容安全审核，请调整提示词或输入素材后重试。";
+    expect(getProviderTaskFailure(new ApimartApiError(message), { retryable: false })).toEqual({
+      errorCode: "PROVIDER_CONTENT_POLICY",
+      errorMessage: "errors.provider.contentPolicy",
+    });
+    expect(getProviderTaskFailure(new Error(message), { retryable: false })).toEqual({
+      errorCode: "PROVIDER_EXECUTION_FAILED",
+      errorMessage: message,
+    });
+    expect(getProviderTaskFailure(new ApimartApiError("quota"), { retryable: false })).toEqual({
+      errorCode: "PROVIDER_EXECUTION_FAILED",
+      errorMessage: "quota",
+    });
+    expect(getProviderTaskFailure(new ApimartTimeoutError(message), { retryable: false })).toEqual({
+      errorCode: "TIMEOUT",
+      errorMessage: message,
     });
   });
 

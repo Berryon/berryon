@@ -185,6 +185,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       imageFailed: t("rail.taskResults.imageFailed"),
       videoFailed: t("rail.taskResults.videoFailed"),
       contentPolicy: t("errors.generation.contentPolicy"),
+      outputPolicy: t("errors.generation.outputPolicy"),
       deliveryTimeout: t("rail.deliveryTimeout"),
       recoveredResult: t("rail.taskResults.recovered"),
     });
@@ -212,6 +213,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       } else if (task.status === "failed") {
         const errorMessage = getGenerationTaskErrorMessage(task, {
           contentPolicy: t("errors.generation.contentPolicy"),
+          outputPolicy: t("errors.generation.outputPolicy"),
           deliveryTimeout: t("rail.deliveryTimeout"),
         });
         useAgentStore.getState().updateGenerationTaskByTaskId(task.id, {

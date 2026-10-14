@@ -1,4 +1,9 @@
-import { ERROR_CODES, extractImageTaskPayload, type GenerationTaskSummary } from "@repo/shared";
+import {
+  ERROR_CODES,
+  extractImageTaskPayload,
+  type GenerationTaskSummary,
+  isApimartContentPolicyMessage,
+} from "@repo/shared";
 import { getModelDisplayName } from "@/lib/model-display";
 
 export function getGenerationTaskActionKind(status: GenerationTaskSummary["status"]) {
@@ -112,15 +117,19 @@ export function getGenerationTaskErrorMessage(
   task: Pick<GenerationTaskSummary, "errorCode" | "errorMessage">,
   copy: {
     contentPolicy: string;
+    outputPolicy: string;
     deliveryTimeout?: string;
   },
 ) {
   if (task.errorCode === "generation_delivery_timeout" && copy.deliveryTimeout) {
     return copy.deliveryTimeout;
   }
+  if (task.errorCode === ERROR_CODES.GENERATION_OUTPUT_BLOCKED) {
+    return copy.outputPolicy;
+  }
   if (
     task.errorCode === ERROR_CODES.PROVIDER_CONTENT_POLICY ||
-    task.errorCode === ERROR_CODES.GENERATION_OUTPUT_BLOCKED
+    (task.errorCode === "provider_failed" && isApimartContentPolicyMessage(task.errorMessage))
   ) {
     return copy.contentPolicy;
   }
@@ -135,6 +144,7 @@ export function getRecentTaskSummary(
     videoReady: string;
     cancelled: string;
     contentPolicy: string;
+    outputPolicy: string;
     deliveryTimeout?: string;
   },
 ) {

@@ -167,6 +167,7 @@ export function TaskInspector({
   const errorMessage = task
     ? getGenerationTaskErrorMessage(task, {
         contentPolicy: t("errors.generation.contentPolicy"),
+        outputPolicy: t("errors.generation.outputPolicy"),
         deliveryTimeout: t("rail.deliveryTimeout"),
       })
     : "";

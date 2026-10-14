@@ -1,4 +1,5 @@
-import { ERROR_CODES } from "@repo/shared";
+import { ERROR_CODES, isApimartContentPolicyMessage } from "@repo/shared";
+import { ApimartApiError } from "./apimart-provider-http";
 
 export interface ProviderTaskFailure {
   errorCode: string;
@@ -75,7 +76,10 @@ export function getProviderTaskFailure(
     };
   }
 
-  if (isProviderContentPolicyError(error)) {
+  if (
+    isProviderContentPolicyError(error) ||
+    (error instanceof ApimartApiError && isApimartContentPolicyMessage(error.message))
+  ) {
     return {
       errorCode: ERROR_CODES.PROVIDER_CONTENT_POLICY,
       errorMessage: CONTENT_POLICY_MESSAGE_KEY,

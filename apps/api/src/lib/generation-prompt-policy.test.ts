@@ -315,6 +315,22 @@ describe("generation prompt policy: minors", () => {
 });
 
 describe("semantic review candidates", () => {
+  it("allows the nonsexual cherub pose and grape illustration edit", () => {
+    const prompt = `Edit the attached crayon-style portrait illustration of a small cherub with a bunch of grapes. Keep it a vertical crayon illustration on warm cream paper with the same visible wax-crayon texture, dark maroon-brown outlines, blush cheeks, curly blonde hair, feathered wing, and soft purple/plum grape fill as in the source image.
+
+Make these changes: (1) Pose — the cherub now sits properly, bottom resting on top of the grape cluster, with both legs bent forward and both feet planted flat on the ground below the grapes, torso upright, hands still resting near the cheek in a sleepy pose. (2) Grapes — redraw them as one convincing grape bunch: multiple round plump grapes gathered tightly into a natural tapering cluster hanging from a woody stem, with a curved grape vine (branch) running behind/above the cluster and a few thin curling tendrils, instead of the current flat row of grapes.
+
+Keep unchanged: portrait framing and subject scale, crayon medium, cream background, palette, the cherub's face, hair, wing, and blush cheeks, and the overall hand-drawn children's-book feel. No text, no lettering.`;
+    for (const semanticReview of [false, true]) {
+      expect(
+        classifyGenerationPromptBlock(
+          { operation: "generate", payload: { prompt } },
+          semanticReview,
+        ),
+      ).toBeNull();
+    }
+  });
+
   it.each([
     "Children swimwear product catalogue, summer beach",
     "A fully clothed portrait, no naked people",

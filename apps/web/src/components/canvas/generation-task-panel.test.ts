@@ -41,6 +41,11 @@ function createTask(id: string, overrides: Partial<GenerationTaskSummary>): Gene
   };
 }
 
+const policyCopy = {
+  contentPolicy: "The model service declined this request.",
+  outputPolicy: "The generated result was withheld after platform review.",
+};
+
 test("getGenerationTaskActionKind exposes only the phase-2 actions we support", () => {
   assert.equal(getGenerationTaskActionKind("queued"), "cancel");
   assert.equal(getGenerationTaskActionKind("failed"), null);
@@ -57,7 +62,7 @@ test("recent task summaries prefer explicit outcome details", () => {
         imageReady: "Image ready on canvas",
         videoReady: "Video ready on canvas",
         cancelled: "Task cancelled",
-        contentPolicy: "This prompt was blocked by the generation safety policy.",
+        ...policyCopy,
       },
     ),
     "provider timeout",
@@ -68,7 +73,7 @@ test("recent task summaries prefer explicit outcome details", () => {
       imageReady: "Image ready on canvas",
       videoReady: "Video ready on canvas",
       cancelled: "Task cancelled",
-      contentPolicy: "This prompt was blocked by the generation safety policy.",
+      ...policyCopy,
     }),
     "Task cancelled",
   );
@@ -78,24 +83,56 @@ test("recent task summaries prefer explicit outcome details", () => {
       imageReady: "Image ready on canvas",
       videoReady: "Video ready on canvas",
       cancelled: "Task cancelled",
-      contentPolicy: "This prompt was blocked by the generation safety policy.",
+      ...policyCopy,
     }),
     "Video ready on canvas",
   );
 });
 
-test("generation task error messages localize known provider error codes", () => {
-  const task = createTask("failed-policy", {
-    status: "failed",
-    errorCode: "PROVIDER_CONTENT_POLICY",
-    errorMessage: "Unprocessable Entity",
-  });
-
+test("generation task errors distinguish provider, legacy APIMart, and output review", () => {
+  const legacyMessage = "你的请求未通过内容安全审核，请调整提示词或输入素材后重试。";
   assert.equal(
-    getGenerationTaskErrorMessage(task, {
-      contentPolicy: "This prompt was blocked by the generation safety policy.",
-    }),
-    "This prompt was blocked by the generation safety policy.",
+    getGenerationTaskErrorMessage(
+      { errorCode: "PROVIDER_CONTENT_POLICY", errorMessage: "Unprocessable Entity" },
+      policyCopy,
+    ),
+    policyCopy.contentPolicy,
+  );
+  assert.equal(
+    getGenerationTaskErrorMessage(
+      { errorCode: "provider_failed", errorMessage: legacyMessage },
+      policyCopy,
+    ),
+    policyCopy.contentPolicy,
+  );
+  assert.equal(
+    getGenerationTaskErrorMessage(
+      { errorCode: "provider_failed", errorMessage: "provider timeout" },
+      policyCopy,
+    ),
+    "provider timeout",
+  );
+  assert.equal(
+    getGenerationTaskErrorMessage(
+      { errorCode: "GENERATION_OUTPUT_BLOCKED", errorMessage: "raw output verdict" },
+      policyCopy,
+    ),
+    policyCopy.outputPolicy,
+  );
+  assert.equal(
+    getRecentTaskSummary(
+      createTask("failed-output", {
+        status: "failed",
+        errorCode: "GENERATION_OUTPUT_BLOCKED",
+      }),
+      {
+        imageReady: "Image ready on canvas",
+        videoReady: "Video ready on canvas",
+        cancelled: "Task cancelled",
+        ...policyCopy,
+      },
+    ),
+    policyCopy.outputPolicy,
   );
 });
 
@@ -103,7 +140,7 @@ test("delivery timeout describes our missed deadline instead of claiming a provi
   assert.equal(
     getGenerationTaskErrorMessage(
       { errorCode: "generation_delivery_timeout", errorMessage: "old provider error" },
-      { contentPolicy: "Blocked", deliveryTimeout: "Delivery timed out; refunded." },
+      { ...policyCopy, deliveryTimeout: "Delivery timed out; refunded." },
     ),
     "Delivery timed out; refunded.",
   );
