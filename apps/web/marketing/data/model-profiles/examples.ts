@@ -58,6 +58,34 @@ const modelProfileObservations: Record<string, Record<MarketingLocale, string>> 
     ja: "琥珀色のガラス、多孔質の石、青いリボン、磨いた金属が左側に余白のある商品シーンを作る；反射と物体の接点は要確認。",
     ko: "호박색 유리, 다공성 석재, 파란 리본, 브러시드 금속이 왼쪽에 여백을 둔 제품 장면을 만든다; 반사와 물체 접점을 확인해야 한다.",
   },
+  "nano-banana-pro-trail-map": {
+    en: "RIDGE LOOP 12KM sits over four numbered stages, a line path, watercolor terrain, and a small berryon.ai footer; verify the stage labels and footer spelling.",
+    "zh-CN":
+      "标题 RIDGE LOOP 12KM 下方是四个编号阶段、线路径、水彩地形，以及右下角的 berryon.ai 页脚；仍需复核阶段标签与页脚拼写。",
+    ja: "タイトル RIDGE LOOP 12KM の下に4つの番号付き段階、線の経路、水彩の地形、小さな berryon.ai フッターが見える；段階ラベルとフッターの綴りは要確認。",
+    ko: "제목 RIDGE LOOP 12KM 아래 번호가 있는 네 단계, 선 경로, 수채 지형, 작은 berryon.ai 푸터가 보인다; 단계 라벨과 푸터 철자는 확인해야 한다.",
+  },
+  "nano-banana-pro-bilingual-tin": {
+    en: "A matte sage tin shows 静山白茶 above QUIET MOUNTAIN WHITE, with 50g near the base and one dried citrus wheel; verify both lines and that no extra words appear.",
+    "zh-CN":
+      "哑光鼠尾草绿茶罐正面是“静山白茶”与 QUIET MOUNTAIN WHITE，底部附近有 50g，旁边一片干柑橘；仍需复核两行文字且没有多余词。",
+    ja: "マットなセージ色の缶に「静山白茶」と QUIET MOUNTAIN WHITE、下部付近に 50g、隣に干した柑橘が一枚見える；2行の文字と余分な語がないかは要確認。",
+    ko: "무광 세이지색 틴에 静山白茶와 QUIET MOUNTAIN WHITE, 하단 근처에 50g, 옆에 말린 시트러스 한 조각이 보인다; 두 줄 문구와 여분 글자를 확인해야 한다.",
+  },
+  "nano-banana-pro-sneaker-board": {
+    en: "MESH UPPER, FOAM MIDSOLE, RUBBER LUG, and PULL TAB point at a three-quarter trail sneaker with thin leader lines; verify the exact labels and that no extra words appear.",
+    "zh-CN":
+      "MESH UPPER、FOAM MIDSOLE、RUBBER LUG、PULL TAB 用细引线指向三分之四视角的越野球鞋；仍需复核标签原文且没有多余词。",
+    ja: "MESH UPPER、FOAM MIDSOLE、RUBBER LUG、PULL TAB の4つの注釈が細い引き出し線で斜めのトレイルスニーカーを指す；ラベルの原文と余分な語は要確認。",
+    ko: "MESH UPPER, FOAM MIDSOLE, RUBBER LUG, PULL TAB 네 개의 주석이 얇은 지시선으로 사선 트레일 스니커를 가리킨다; 라벨 원문과 추가 글자를 확인해야 한다.",
+  },
+  "nano-banana-pro-berryon-desk": {
+    en: "The laptop address bar and centered wordmark both read berryon.ai, beside an espresso cup, a kraft notebook, and a mechanical pencil; verify the wordmark spelling.",
+    "zh-CN":
+      "笔记本地址栏和居中字标都是 berryon.ai，旁边有浓缩咖啡杯、牛皮纸笔记本和自动铅笔；仍需复核字标拼写。",
+    ja: "ノートPCのアドレスバーと中央のワードマークがどちらも berryon.ai で、エスプレッソカップ、クラフトのノート、シャープペンシルが並ぶ；綴りは要確認。",
+    ko: "노트북 주소창과 중앙 워드마크가 모두 berryon.ai이고, 옆에 에스프레소 컵, 크라프트 노트, 샤프가 있다; 철자는 확인해야 한다.",
+  },
   "nano-banana-pro-coffee": {
     en: "Three labeled coffee stages are visibly separated with arrows and small isometric objects; verify exact text legibility and arrow ordering.",
     "zh-CN": "三个带标签的咖啡阶段、箭头和等距物件清晰分区；仍需复核文字可读性与箭头顺序。",
@@ -292,6 +320,70 @@ const rawModelProfileExamples: Omit<ModelProfileExample, "observation">[] = [
     prompt:
       "Photorealistic product campaign still life, landscape format. A single amber glass perfume bottle with a blank cream label on a low travertine pedestal. One folded cobalt blue silk ribbon rests beside it, with a curved brushed aluminum reflector in the background. Warm hard side light, distinct glass refraction, rough stone pores, smooth satin folds and metallic highlights. Quiet sand-colored studio, ample negative space at left, precise restrained composition. No text, no extra bottles, no logos.",
     aspectRatio: "4:3",
+  },
+  {
+    id: "nano-banana-pro-trail-map",
+    slug: "nano-banana-pro",
+    modelId: "nano-banana-pro",
+    kind: "image",
+    src: "/model-profiles/nano-banana-pro-trail-map.webp",
+    title: {
+      en: "Trail map with labeled stages",
+      "zh-CN": "带标注的山径图解",
+      ja: "ラベル付きトレイルマップ",
+      ko: "라벨이 있는 트레일 맵",
+    },
+    prompt:
+      'Design a clean landscape editorial trail map titled exactly "RIDGE LOOP 12KM". Four numbered stages with exact short labels "1 TRAILHEAD", "2 CEDAR SWITCHBACK", "3 LOOKOUT RIDGE", "4 RETURN BRIDGE". Soft watercolor terrain under a precise line path, pine-green and warm sand palette on ivory paper, small isometric trees and a footbridge icon, crisp legible condensed type, careful spacing, magazine print quality. Tiny footer text exactly "berryon.ai" in the lower-right corner, no other brands, no logos, no serum bottles.',
+    aspectRatio: "16:9",
+  },
+  {
+    id: "nano-banana-pro-bilingual-tin",
+    slug: "nano-banana-pro",
+    modelId: "nano-banana-pro",
+    kind: "image",
+    src: "/model-profiles/nano-banana-pro-bilingual-tin.webp",
+    title: {
+      en: "Bilingual tea tin",
+      "zh-CN": "双语茶罐",
+      ja: "二言語ティー缶",
+      ko: "이중언어 차 틴",
+    },
+    prompt:
+      'Premium product photograph of a matte sage-green cylindrical tea tin on a pale oak table beside one dried citrus wheel. Front panel shows exact two-line bilingual copy: top line Simplified Chinese "静山白茶" and beneath it English "QUIET MOUNTAIN WHITE". Small secondary line "50g" near the base. Soft window light, shallow depth of field, photoreal packaging, clean typography, no other words, no logos besides the printed panel text, no skincare bottles, no droppers.',
+    aspectRatio: "16:9",
+  },
+  {
+    id: "nano-banana-pro-sneaker-board",
+    slug: "nano-banana-pro",
+    modelId: "nano-banana-pro",
+    kind: "image",
+    src: "/model-profiles/nano-banana-pro-sneaker-board.webp",
+    title: {
+      en: "Annotated sneaker board",
+      "zh-CN": "球鞋标注板",
+      ja: "注釈付きスニーカーボード",
+      ko: "주석 스니커 보드",
+    },
+    prompt:
+      'Editorial technical board on warm archival paper: a chunky trail sneaker shown in a clean three-quarter view with four short callout labels exactly "MESH UPPER", "FOAM MIDSOLE", "RUBBER LUG", "PULL TAB" connected by thin graphite leader lines. Soft graphite and charcoal illustration with a touch of clay-orange accent, generous margins, precise legible lettering, landscape composition. No brand logos, no extra words, no bottles.',
+    aspectRatio: "16:9",
+  },
+  {
+    id: "nano-banana-pro-berryon-desk",
+    slug: "nano-banana-pro",
+    modelId: "nano-banana-pro",
+    kind: "image",
+    src: "/model-profiles/nano-banana-pro-berryon-desk.webp",
+    title: {
+      en: "Desk with berryon.ai on screen",
+      "zh-CN": "屏幕显示 berryon.ai 的桌面",
+      ja: "画面に berryon.ai のデスク",
+      ko: "화면에 berryon.ai가 보이는 책상",
+    },
+    prompt:
+      'Photoreal desk still life: an open silver laptop on a pale oak desk showing a simple cream browser window whose address bar and large centered wordmark both read exactly "berryon.ai" in clear sans-serif type. Beside the laptop: a ceramic espresso cup, a folded kraft notebook, and a mechanical pencil. Soft afternoon side light, shallow depth of field, calm studio, no other brands, no logos, no serum bottles, landscape.',
+    aspectRatio: "16:9",
   },
   {
     id: "nano-banana-pro-coffee",

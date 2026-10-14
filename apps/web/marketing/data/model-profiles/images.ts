@@ -23,9 +23,10 @@ export const imageProfiles: ModelProfile[] = [
     ],
     copy: {
       en: {
-        headline: "Give your ideas shape, detail and readable words.",
+        h1: "Real stills: trail map, bilingual tin, sneaker board, berryon.ai desk.",
+        headline: "Real stills: trail map, bilingual tin, sneaker board, berryon.ai desk.",
         summary:
-          "Nano Banana Pro brings Google's Gemini 3 Pro Image to text-to-image creation. Explore illustrated explainers and multilingual packaging; use the Berryon canvas for reference-based image edits.",
+          "Nano Banana Pro brings Google's Gemini 3 Pro Image to text-to-image creation. The four lead stills are real Berryon outputs: a trail map, a bilingual tea tin, an annotated sneaker board, and a desk showing berryon.ai. Use the Berryon canvas for reference-based image edits.",
         capabilities: [
           {
             title: "Text that belongs in the design",
@@ -45,9 +46,10 @@ export const imageProfiles: ModelProfile[] = [
         ...imageSectionCopy["nano-banana-pro"].en,
       },
       "zh-CN": {
-        headline: "让想法有形状、有细节，也有清楚的文字。",
+        h1: "真实成片：山径图解、双语茶罐、球鞋标注板、berryon.ai 桌面。",
+        headline: "真实成片：山径图解、双语茶罐、球鞋标注板、berryon.ai 桌面。",
         summary:
-          "Nano Banana Pro 即 Google 的 Gemini 3 Pro Image。本页是文生图，可把信息整理成图解并探索多语言包装；参考图改图请在 Berryon 画布中完成。",
+          "Nano Banana Pro 即 Google 的 Gemini 3 Pro Image。本页是文生图。前四张是 Berryon 真实成片：山径图解、双语茶罐、球鞋标注板，以及屏幕上的 berryon.ai 桌面。参考图改图请在 Berryon 画布中完成。",
         capabilities: [
           {
             title: "让文字融入设计",
@@ -67,9 +69,10 @@ export const imageProfiles: ModelProfile[] = [
         ...imageSectionCopy["nano-banana-pro"]["zh-CN"],
       },
       ja: {
-        headline: "アイデアに形と細部、伝わる文字を。",
+        h1: "実写：トレイルマップ、二言語缶、スニーカー図解、berryon.ai デスク。",
+        headline: "実写：トレイルマップ、二言語缶、スニーカー図解、berryon.ai デスク。",
         summary:
-          "Nano Banana Pro は Google の Gemini 3 Pro Image です。このページはテキストから画像を生成し、情報の図解や多言語パッケージを試せます。参考画像の編集は Berryon キャンバスで行います。",
+          "Nano Banana Pro は Google の Gemini 3 Pro Image です。このページはテキストから画像を生成します。先頭の四枚は Berryon の実写です：トレイルマップ、二言語缶、スニーカー図解、画面の berryon.ai デスク。参考画像の編集は Berryon キャンバスで行います。",
         capabilities: [
           {
             title: "デザインになじむ文字",
@@ -89,9 +92,10 @@ export const imageProfiles: ModelProfile[] = [
         ...imageSectionCopy["nano-banana-pro"].ja,
       },
       ko: {
-        headline: "아이디어에 형태와 디테일, 읽히는 글자를 더하세요.",
+        h1: "실제 스틸: 트레일 맵, 이중언어 틴, 스니커 보드, berryon.ai 책상.",
+        headline: "실제 스틸: 트레일 맵, 이중언어 틴, 스니커 보드, berryon.ai 책상.",
         summary:
-          "Nano Banana Pro는 Google의 Gemini 3 Pro Image입니다. 이 페이지는 텍스트 투 이미지로 인포그래픽과 다국어 패키지를 만들며, 참고 이미지 편집은 Berryon 캔버스에서 진행합니다.",
+          "Nano Banana Pro는 Google의 Gemini 3 Pro Image입니다. 이 페이지는 텍스트 투 이미지입니다. 앞의 네 장은 Berryon의 실제 스틸입니다: 트레일 맵, 이중언어 틴, 스니커 보드, 화면에 berryon.ai가 있는 책상. 참고 이미지 편집은 Berryon 캔버스에서 진행합니다.",
         capabilities: [
           {
             title: "디자인에 어울리는 글자",
