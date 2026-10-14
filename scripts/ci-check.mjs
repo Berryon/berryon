@@ -367,7 +367,7 @@ function structuralCommands(files, release = false) {
   const commands = [];
   if (
     files.some((file) =>
-      /^(?:package\.json|zeabur\.json|zbpack\.(?:api|web)\.json|apps\/web\/(?:Caddyfile|package\.json|public\/(?:robots\.txt|_headers|_redirects))|scripts\/(?:check-domain-config|cloudflare-redirect-worker)(?:\.test)?\.(?:ts|mjs)|scripts\/cloudflare-redirect-worker\.wrangler\.toml)$/.test(
+      /^(?:package\.json|zeabur\.json|zbpack\.(?:api|web)\.json|apps\/web\/(?:Caddyfile|package\.json|public\/(?:robots\.txt|_headers|_redirects))|scripts\/(?:check-domain-config|cloudflare-redirect-worker)(?:\.test)?\.(?:ts|mjs|js)|scripts\/cloudflare-redirect-worker\.wrangler\.toml)$/.test(
         file,
       ),
     )
@@ -384,6 +384,12 @@ function structuralCommands(files, release = false) {
 
 function rootTestCommands(files) {
   const tests = [];
+  if (
+    files.some((file) =>
+      /^scripts\/cloudflare-redirect-worker(?:\.js|\.test\.mjs|\.wrangler\.toml)$/.test(file),
+    )
+  )
+    tests.push("scripts/cloudflare-redirect-worker.test.mjs");
   if (files.some((file) => /^scripts\/check-pnpm-version(?:\.test)?\.ts$/.test(file)))
     tests.push("scripts/check-pnpm-version.test.ts");
   if (

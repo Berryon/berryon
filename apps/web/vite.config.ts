@@ -5,6 +5,7 @@ import { reactRouter } from "@react-router/dev/vite";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
+import { buildAssetFileName } from "./src/lib/build-assets.ts";
 import {
   handleSentrySourcemapUploadError,
   loadSentryBuildEnv,
@@ -154,6 +155,11 @@ export default defineConfig(({ command, mode }) => {
     ],
     build: {
       sourcemap: sentrySourcemapsEnabled,
+      rolldownOptions: {
+        output: {
+          assetFileNames: buildAssetFileName,
+        },
+      },
     },
     define: {
       __APP_VERSION__: JSON.stringify(appVersion),
