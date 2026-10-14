@@ -4,15 +4,15 @@ export const videoSectionCopy = {
       useCases: [
         {
           title: "A player on a platform",
-          body: "The violin clip is a 6-second quality dolly-in on veo-3.1-generate-preview. Watch the bow hand, the coat, and whether the player stays one person.",
+          body: "The violin clip is a 6-second quality dolly-in on veo-3.1-generate-preview. Readable berryon.ai sits on the open case lid. Watch the bow hand, the coat, and whether the player stays one person.",
         },
         {
           title: "A long coast move, then a short pour",
-          body: "The coast clip is an 8-second quality drone push. The ramen clip is a 4-second fast pour on veo-3.1-fast-generate-preview. Watch scale on the cliff, then the broth stream.",
+          body: "The coast clip is an 8-second quality drone push with readable berryon.ai on a wooden trail sign. The ramen clip is a 4-second fast pour on veo-3.1-fast-generate-preview, with readable berryon.ai on a kraft sleeve. Watch scale on the cliff, then the broth stream.",
         },
         {
           title: "A bike in the rain",
-          body: "The alley clip is a 6-second quality tracking shot of a yellow rain jacket. The older pottery, citrus soda, and terrarium takes stay further down the page.",
+          body: "The alley clip is a 6-second quality tracking shot of a yellow rain jacket, with readable berryon.ai in the shop neon. The older pottery, citrus soda, and terrarium takes stay further down the page.",
         },
       ],
       workflow: [
@@ -26,7 +26,7 @@ export const videoSectionCopy = {
         },
         {
           title: "Check the take",
-          body: "Look at the bow, the distant figure, the pour, and the wet reflections before you reuse the clip. Image references belong on the canvas.",
+          body: "Look at the bow, the distant figure, the pour, the wet reflections, and whether berryon.ai stays readable. Image references belong on the canvas.",
         },
       ],
       faqs: [
@@ -55,15 +55,15 @@ export const videoSectionCopy = {
       useCases: [
         {
           title: "站台上的演奏者",
-          body: "小提琴片段是 veo-3.1-generate-preview 上的 6 秒质量档推进。看运弓的手、外套，以及演奏者是否始终是同一个人。",
+          body: "小提琴片段是 veo-3.1-generate-preview 上的 6 秒质量档推进。打开的琴盒盖上有可读的 berryon.ai。看运弓的手、外套，以及演奏者是否始终是同一个人。",
         },
         {
           title: "一段长航拍，再一段短浇汤",
-          body: "海岸片段是 8 秒质量档航拍推进。拉面是 veo-3.1-fast-generate-preview 上的 4 秒快速档浇汤。先看悬崖上的比例，再看汤流。",
+          body: "海岸片段是 8 秒质量档航拍推进，木制路标上有可读的 berryon.ai。拉面是 veo-3.1-fast-generate-preview 上的 4 秒快速档浇汤，牛皮纸套上有可读的 berryon.ai。先看悬崖上的比例，再看汤流。",
         },
         {
           title: "雨里的自行车",
-          body: "雨巷片段是 6 秒质量档跟拍，主体是黄雨衣。陶艺工坊、柑橘汽水和生态缸三段旧片排在后面。",
+          body: "雨巷片段是 6 秒质量档跟拍，主体是黄雨衣，店铺霓虹上有可读的 berryon.ai。陶艺工坊、柑橘汽水和生态缸三段旧片排在后面。",
         },
       ],
       workflow: [
@@ -77,7 +77,7 @@ export const videoSectionCopy = {
         },
         {
           title: "检查成片",
-          body: "复用前看运弓、远处的人、浇汤和湿地倒影是否连贯。参考图放到画布。",
+          body: "复用前看运弓、远处的人、浇汤、湿地倒影，以及 berryon.ai 是否仍然可读。参考图放到画布。",
         },
       ],
       faqs: [
@@ -106,15 +106,15 @@ export const videoSectionCopy = {
       useCases: [
         {
           title: "ホームの演奏者",
-          body: "バイオリンは veo-3.1-generate-preview の 6 秒の品質ドリーインです。弓の手、コート、演奏者が一人のままかを見てください。",
+          body: "バイオリンは veo-3.1-generate-preview の 6 秒の品質ドリーインです。開いたケースの蓋に読める berryon.ai があります。弓の手、コート、演奏者が一人のままかを見てください。",
         },
         {
           title: "長い海岸、それから短い注ぎ",
-          body: "海岸は 8 秒の品質ドローンです。ラーメンは veo-3.1-fast-generate-preview の 4 秒の Fast です。崖のスケールを見てから、スープの流れを見ます。",
+          body: "海岸は 8 秒の品質ドローンで、木の道標に読める berryon.ai があります。ラーメンは veo-3.1-fast-generate-preview の 4 秒の Fast で、クラフトのスリーブに読める berryon.ai があります。崖のスケールを見てから、スープの流れを見ます。",
         },
         {
           title: "雨の中の自転車",
-          body: "路地は黄色いレインジャケットを 6 秒の品質で追います。陶芸工房、シトラスソーダ、テラリウムはページの後ろに残しています。",
+          body: "路地は黄色いレインジャケットを 6 秒の品質で追い、店のネオンに読める berryon.ai があります。陶芸工房、シトラスソーダ、テラリウムはページの後ろに残しています。",
         },
       ],
       workflow: [
@@ -128,7 +128,7 @@ export const videoSectionCopy = {
         },
         {
           title: "テイクを見る",
-          body: "再利用する前に、弓、遠くの人、注ぎ、濡れた反射を確認します。参照画像はキャンバスへ。",
+          body: "再利用する前に、弓、遠くの人、注ぎ、濡れた反射、そして berryon.ai が読めるかを確認します。参照画像はキャンバスへ。",
         },
       ],
       faqs: [
@@ -158,15 +158,15 @@ export const videoSectionCopy = {
       useCases: [
         {
           title: "승강장의 연주자",
-          body: "바이올린 클립은 veo-3.1-generate-preview의 6초 품질 돌리 인입니다. 활을 든 손, 코트, 연주자가 한 사람으로 유지되는지를 보세요.",
+          body: "바이올린 클립은 veo-3.1-generate-preview의 6초 품질 돌리 인입니다. 열린 케이스 뚜껑에 읽을 수 있는 berryon.ai가 있습니다. 활을 든 손, 코트, 연주자가 한 사람으로 유지되는지를 보세요.",
         },
         {
           title: "긴 해안, 그다음 짧은 붓기",
-          body: "해변 클립은 8초 품질 드론 푸시입니다. 라멘은 veo-3.1-fast-generate-preview의 4초 Fast 붓기입니다. 절벽의 스케일을 본 다음 국물 줄기를 봅니다.",
+          body: "해변 클립은 8초 품질 드론 푸시이고, 나무 이정표에 읽을 수 있는 berryon.ai가 있습니다. 라멘은 veo-3.1-fast-generate-preview의 4초 Fast 붓기이고, 크라프트 슬리브에 읽을 수 있는 berryon.ai가 있습니다. 절벽의 스케일을 본 다음 국물 줄기를 봅니다.",
         },
         {
           title: "비 속의 자전거",
-          body: "골목 클립은 노란 우비를 6초 품질로 따라갑니다. 도예 공방, 시트러스 소다, 테라리움은 페이지 뒤에 둡니다.",
+          body: "골목 클립은 노란 우비를 6초 품질로 따라가며, 가게 네온에 읽을 수 있는 berryon.ai가 있습니다. 도예 공방, 시트러스 소다, 테라리움은 페이지 뒤에 둡니다.",
         },
       ],
       workflow: [
@@ -180,7 +180,7 @@ export const videoSectionCopy = {
         },
         {
           title: "테이크 확인",
-          body: "다시 쓰기 전에 활, 멀리 있는 사람, 붓기, 젖은 반사가 이어지는지 봅니다. 참고 이미지는 캔버스로.",
+          body: "다시 쓰기 전에 활, 멀리 있는 사람, 붓기, 젖은 반사, 그리고 berryon.ai가 읽히는지 봅니다. 참고 이미지는 캔버스로.",
         },
       ],
       faqs: [
