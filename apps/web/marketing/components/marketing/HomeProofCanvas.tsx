@@ -11,7 +11,7 @@ import {
   StackSimpleIcon,
 } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
-import { CdnImage } from "@/components/common/cdn-image";
+import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import type { HomeProofTile } from "../../data/home-proof-tiles";
 import type { MarketingLocale } from "../../lib/i18n";
 
@@ -212,7 +212,8 @@ export function HomeProofCanvas({ locale, tiles }: Props) {
                     setSelectedIndex(index);
                   }}
                 >
-                  <CdnImage
+                  <OptimizedCdnImage
+                    preset="previewCard"
                     className="w-full select-none object-cover"
                     style={{ aspectRatio: tile.aspect }}
                     src={tile.src}

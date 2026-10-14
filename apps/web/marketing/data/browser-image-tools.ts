@@ -1,23 +1,11 @@
-import type { BrowserImageToolProof, BrowserImageToolUi } from "./browser-image-tool-types";
+import type {
+  BROWSER_IMAGE_TOOL_IDS,
+  BrowserImageToolProof,
+  BrowserImageToolUi,
+} from "./browser-image-tool-types";
 
 export type { BrowserImageToolProof, BrowserImageToolUi } from "./browser-image-tool-types";
-
-export const BROWSER_IMAGE_TOOL_IDS = [
-  "batch-image-cropper",
-  "image-converter",
-  "webp-to-png",
-  "webp-to-jpg",
-  "png-to-webp",
-  "jpg-to-png",
-  "image-resizer",
-  "image-compressor",
-  "remove-exif-metadata",
-  "favicon-generator",
-  "rotate-image",
-  "image-color-picker",
-  "split-image",
-  "sprite-sheet-maker",
-] as const;
+export { BROWSER_IMAGE_TOOL_IDS } from "./browser-image-tool-types";
 
 export type BrowserImageToolId = (typeof BROWSER_IMAGE_TOOL_IDS)[number];
 

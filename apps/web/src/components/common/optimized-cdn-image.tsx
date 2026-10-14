@@ -6,6 +6,7 @@ import {
   type CdnVideoPosterPresetName,
   isSupportedVideoUrl,
 } from "@/lib/cdn-transform";
+import { marketingAssetUrl } from "../../../marketing/lib/marketing-assets";
 import { CdnImage, type CdnImageProps } from "./cdn-image";
 
 type OptimizedCdnImageProps = CdnImageProps & {
@@ -29,7 +30,9 @@ export const OptimizedCdnImage = forwardRef<HTMLImageElement, OptimizedCdnImageP
   function OptimizedCdnImage(props, ref) {
     const { src, preset, transformsEnabled, ...rest } = props;
     const transformedSrc =
-      typeof src === "string" ? buildCdnImageUrl(src, { preset, enabled: transformsEnabled }) : src;
+      typeof src === "string"
+        ? buildCdnImageUrl(marketingAssetUrl(src), { preset, enabled: transformsEnabled })
+        : src;
 
     return <CdnImage ref={ref} src={transformedSrc} {...rest} />;
   },

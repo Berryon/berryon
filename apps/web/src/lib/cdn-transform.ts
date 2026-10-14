@@ -23,6 +23,7 @@ export const CDN_IMAGE_TRANSFORM_PRESETS = {
   small: { width: 320, height: 320, fit: "crop", gravity: "auto", quality: 82 },
   assetCard: { width: 640, height: 640, fit: "crop", gravity: "auto", quality: 82 },
   projectCard: { width: 960, height: 600, fit: "crop", gravity: "auto", quality: 82 },
+  previewCard: { width: 640, fit: "scale-down", quality: 82 },
   preview: { width: 1280, fit: "scale-down", quality: 85 },
 } as const satisfies Record<string, CdnImageTransformPreset>;
 

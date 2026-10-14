@@ -45,3 +45,19 @@ export type BrowserImageToolUi = {
   relatedTitle: string;
   viewAll: string;
 };
+export const BROWSER_IMAGE_TOOL_IDS = [
+  "batch-image-cropper",
+  "image-converter",
+  "webp-to-png",
+  "webp-to-jpg",
+  "png-to-webp",
+  "jpg-to-png",
+  "image-resizer",
+  "image-compressor",
+  "remove-exif-metadata",
+  "favicon-generator",
+  "rotate-image",
+  "image-color-picker",
+  "split-image",
+  "sprite-sheet-maker",
+] as const;

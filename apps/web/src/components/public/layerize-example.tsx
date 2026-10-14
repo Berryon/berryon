@@ -1,7 +1,22 @@
-import { CdnImage } from "@/components/common/cdn-image";
+import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
+import { buildCdnImageUrl, CDN_IMAGE_TRANSFORM_PRESETS } from "@/lib/cdn-transform";
+import { marketingAssetUrl } from "../../../marketing/lib/marketing-assets";
 import layerizeManifest from "../../../public/seedream-layerize/examples/manifest.json";
 
 export type LayerizeExample = (typeof layerizeManifest)[number];
+
+function getSourceSrcSet(example: LayerizeExample) {
+  const sourceUrl = marketingAssetUrl(example.source);
+  return [
+    ...(["previewCard", "preview"] as const)
+      .filter((preset) => CDN_IMAGE_TRANSFORM_PRESETS[preset].width < example.sourceWidth)
+      .map(
+        (preset) =>
+          `${buildCdnImageUrl(sourceUrl, { preset })} ${CDN_IMAGE_TRANSFORM_PRESETS[preset].width}w`,
+      ),
+    `${sourceUrl} ${example.sourceWidth}w`,
+  ].join(", ");
+}
 
 export function LayerizeExampleCard({
   eager = false,
@@ -44,13 +59,16 @@ export function LayerizeExampleCard({
             className="overflow-hidden rounded-2xl border border-border bg-card"
             style={{ aspectRatio: `${example.sourceWidth} / ${example.sourceHeight}` }}
           >
-            <CdnImage
+            <OptimizedCdnImage
+              preset="previewCard"
               alt={`${example.title} before AI layer separation`}
               className="h-full w-full object-cover"
               decoding="async"
               height={example.sourceHeight}
               loading={eager ? "eager" : "lazy"}
               src={example.source}
+              srcSet={getSourceSrcSet(example)}
+              sizes="(min-width: 1024px) 560px, calc(100vw - 72px)"
               width={example.sourceWidth}
             />
           </div>
@@ -82,7 +100,8 @@ export function LayerizeExampleCard({
                   <span className="absolute top-2 left-2 z-10 rounded-full bg-primary px-2 py-0.5 font-bold text-[0.62rem] text-primary-foreground">
                     {String(index + 1).padStart(2, "0")}
                   </span>
-                  <CdnImage
+                  <OptimizedCdnImage
+                    preset="previewCard"
                     alt={`${layer.name}, isolated transparent layer`}
                     className="h-full w-full object-contain p-3 transition duration-500 group-hover:scale-105"
                     decoding="async"
@@ -115,7 +134,8 @@ export function LayerizeExampleCard({
               <span className="absolute top-3 left-3 z-10 rounded-full bg-primary px-2.5 py-1 font-bold text-[0.62rem] text-primary-foreground">
                 {String(example.layerCount).padStart(2, "0")}
               </span>
-              <CdnImage
+              <OptimizedCdnImage
+                preset="preview"
                 alt={`Reconstructed background layer for ${example.title.toLowerCase()}`}
                 className="h-full w-full object-cover"
                 decoding="async"
@@ -161,7 +181,8 @@ export function LayerizeProofStrip({
             {labels.source}
           </p>
           <div className="aspect-square overflow-hidden rounded-2xl border border-border bg-card">
-            <CdnImage
+            <OptimizedCdnImage
+              preset="previewCard"
               alt={`${example.title} before AI layer separation`}
               className="h-full w-full object-cover"
               decoding="async"
@@ -169,6 +190,8 @@ export function LayerizeProofStrip({
               height={example.sourceHeight}
               loading="eager"
               src={example.source}
+              srcSet={getSourceSrcSet(example)}
+              sizes="(min-width: 1024px) 216px, calc(100vw - 64px)"
               width={example.sourceWidth}
             />
           </div>
@@ -190,7 +213,8 @@ export function LayerizeProofStrip({
                 <span className="absolute top-1.5 left-1.5 z-10 rounded-full bg-primary px-1.5 py-0.5 font-bold text-[0.62rem] text-primary-foreground">
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                <CdnImage
+                <OptimizedCdnImage
+                  preset="previewCard"
                   alt={`${layer.name}, isolated transparent layer`}
                   className="h-full w-full object-contain p-2"
                   decoding="async"
@@ -203,7 +227,8 @@ export function LayerizeProofStrip({
             ))}
           </div>
           <div className="mt-2 overflow-hidden rounded-xl border border-border bg-card">
-            <CdnImage
+            <OptimizedCdnImage
+              preset="preview"
               alt={`Reconstructed background layer for ${example.title}`}
               className="h-16 w-full object-cover sm:h-20"
               decoding="async"

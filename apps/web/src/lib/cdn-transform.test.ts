@@ -30,6 +30,16 @@ test("buildCdnImageUrl builds wide project-card variants from the original path"
   );
 });
 
+test("display previews scale down without cropping or changing their original source", () => {
+  const original = "https://img.berryon.art/marketing/seo/hash/transparent-layer.webp";
+  const url = buildCdnImageUrl(original, { preset: "previewCard" });
+  assert.equal(
+    url,
+    "https://img.berryon.art/cdn-cgi/image/width=640,fit=scale-down,format=auto,quality=82,metadata=none,onerror=redirect/marketing/seo/hash/transparent-layer.webp",
+  );
+  assert.doesNotMatch(url, /height=|gravity=|fit=crop/);
+});
+
 test("buildCdnVideoPosterUrl extracts a static frame through Cloudflare media transformations", () => {
   const url = buildCdnVideoPosterUrl("https://img.berryon.art/projects/p/videos/v.mp4", {
     preset: "assetCard",

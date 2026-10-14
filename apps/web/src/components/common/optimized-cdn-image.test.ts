@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { marketingAssets, marketingAssetUrl } from "../../../marketing/lib/marketing-assets";
 import { CdnImage } from "./cdn-image";
 import { CdnMediaPreview, OptimizedCdnImage, VideoPosterImage } from "./optimized-cdn-image";
 
@@ -42,6 +43,30 @@ test("VideoPosterImage renders through CdnImage with a media frame src", () => {
     element.props.src,
     "https://img.berryon.art/cdn-cgi/media/mode=frame,time=1s,width=160,height=160,fit=cover,format=jpg/https://img.berryon.art/projects/p/videos/v.mp4",
   );
+});
+
+test("public asset aliases resolve before display transforms while originals remain canonical", () => {
+  const src = "/home-proof/perfume.webp";
+  const original = marketingAssetUrl(src);
+  const element = renderForwardRefComponent(OptimizedCdnImage, {
+    src,
+    preset: "previewCard",
+    alt: "Perfume",
+  });
+  const { origin, pathname } = new URL(original);
+  assert.equal(
+    element.props.src,
+    `${origin}/cdn-cgi/image/width=640,fit=scale-down,format=auto,quality=82,metadata=none,onerror=redirect${pathname}`,
+  );
+  assert.equal(marketingAssetUrl(src), original);
+  assert.equal(marketingAssets[src].url, original);
+
+  const disabled = renderForwardRefComponent(OptimizedCdnImage, {
+    src,
+    preset: "previewCard",
+    transformsEnabled: false,
+  });
+  assert.equal(disabled.props.src, original);
 });
 
 test("optimized media components preserve non-transformable sources", () => {

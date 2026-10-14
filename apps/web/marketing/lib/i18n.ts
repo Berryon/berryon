@@ -1,4 +1,4 @@
-import { BROWSER_IMAGE_TOOL_IDS } from "../data/browser-image-tools";
+import { BROWSER_IMAGE_TOOL_IDS } from "../data/browser-image-tool-types";
 
 export const DEFAULT_LOCALE = "en";
 export const MARKETING_LOCALES = ["en", "zh-CN", "ja", "ko"] as const;
