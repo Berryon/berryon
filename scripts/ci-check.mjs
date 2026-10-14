@@ -251,6 +251,13 @@ function isGlobalDependencyInput(file) {
   return /^(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.nvmrc|turbo\.json)$/.test(file);
 }
 
+function isRuntimeFullSuiteInput(file) {
+  return (
+    file === "apps/generation-runtime/package.json" ||
+    file === "apps/generation-runtime/vitest.config.ts"
+  );
+}
+
 export function selectApiTests(files, specifications) {
   if (files.some(isApiDatabaseInfrastructure))
     return [{ path: "src/health.test.ts", project: "database" }];
@@ -320,14 +327,9 @@ export function partitionApiInputs(inputs) {
   };
 }
 
-async function discoverApiTests(files) {
-  const inputs = packageFiles(files, "apps/api");
-  if (!inputs.length) return [];
-  const { related, seed } = partitionApiInputs(inputs);
-  if (!related.length) return seed;
-
-  const apiRoot = resolve("apps/api");
-  const require = createRequire(resolve(apiRoot, "package.json"));
+async function discoverRelatedTests(path, related) {
+  const root = resolve(path);
+  const require = createRequire(resolve(root, "package.json"));
   const { createVitest } = await import(pathToFileURL(require.resolve("vitest/node")));
   const previousWarning = process.env.VITE_CONFIG_NATIVE_IGNORE_WARNING;
   process.env.VITE_CONFIG_NATIVE_IGNORE_WARNING = "true";
@@ -336,7 +338,7 @@ async function discoverApiTests(files) {
     {
       passWithNoTests: true,
       related: related.map((file) => resolve(file)),
-      root: apiRoot,
+      root,
       run: true,
       watch: false,
     },
@@ -344,23 +346,35 @@ async function discoverApiTests(files) {
   );
   try {
     const specifications = await vitest.getRelevantTestSpecifications();
-    const selected = selectApiTests(
-      related,
-      specifications.map((specification) => ({
-        path: relative(apiRoot, specification.moduleId),
-        project: String(specification.project.name || "database"),
-      })),
-    );
-    return [
-      ...new Map(
-        [...seed, ...selected].map((test) => [`${test.project}:${test.path}`, test]),
-      ).values(),
-    ];
+    return specifications.map((specification) => ({
+      path: relative(root, specification.moduleId),
+      project: String(specification.project.name || "database"),
+    }));
   } finally {
     await vitest.close();
     if (previousWarning === undefined) delete process.env.VITE_CONFIG_NATIVE_IGNORE_WARNING;
     else process.env.VITE_CONFIG_NATIVE_IGNORE_WARNING = previousWarning;
   }
+}
+
+async function discoverApiTests(files) {
+  const inputs = packageFiles(files, "apps/api");
+  if (!inputs.length) return [];
+  const { related, seed } = partitionApiInputs(inputs);
+  if (!related.length) return seed;
+  const selected = selectApiTests(related, await discoverRelatedTests("apps/api", related));
+  return [
+    ...new Map(
+      [...seed, ...selected].map((test) => [`${test.project}:${test.path}`, test]),
+    ).values(),
+  ];
+}
+
+export async function discoverRuntimeTests(files) {
+  if (files.some(isGlobalDependencyInput) || files.some(isRuntimeFullSuiteInput)) return [];
+  const related = packageFiles(files, "apps/generation-runtime");
+  if (!related.length) return [];
+  return (await discoverRelatedTests("apps/generation-runtime", related)).map((test) => test.path);
 }
 
 function structuralCommands(files, release = false) {
@@ -488,10 +502,15 @@ export function checkCommands(mode, scope, files = [], options = {}) {
   }
 
   const apiTests = options.apiTests ?? [];
+  const runtimeTests = options.runtimeTests ?? [];
   const globalSuites = files.some(isGlobalDependencyInput);
   if (globalSuites || files.some(isApiUnitInfrastructure))
     commands.push(["--filter", "@repo/api", "exec", "vitest", "run", "--project", "unit"]);
-  const hasDatabaseTests = globalSuites || apiTests.some((test) => test.project === "database");
+  const hasDatabaseTests =
+    globalSuites ||
+    files.some(isRuntimeFullSuiteInput) ||
+    apiTests.some((test) => test.project === "database") ||
+    runtimeTests.some((path) => path.endsWith(".integration.test.ts"));
   if (hasDatabaseTests && !scope.migrations)
     commands.push(["--filter", "@repo/api", "db:push:test"]);
   if (apiTests.length)
@@ -554,7 +573,10 @@ export function checkCommands(mode, scope, files = [], options = {}) {
       continue;
     }
     if (!VITEST_PACKAGES.has(path)) continue;
-    if (files.includes(`${path}/package.json`)) {
+    if (
+      files.includes(`${path}/package.json`) ||
+      (path === "apps/generation-runtime" && files.some(isRuntimeFullSuiteInput))
+    ) {
       commands.push(packageTestCommand(path));
       continue;
     }
@@ -602,10 +624,17 @@ async function main() {
     mode !== "full" && scope.direct_packages.includes("apps/api")
       ? await discoverApiTests(files)
       : [];
+  const runtimeTests =
+    mode !== "full" && scope.direct_packages.includes("apps/generation-runtime")
+      ? await discoverRuntimeTests(files)
+      : [];
   console.log(
-    `Verification mode: ${mode}; base: ${base}; scope: ${JSON.stringify(scope)}; API tests: ${apiTests.length}`,
+    `Verification mode: ${mode}; base: ${base}; scope: ${JSON.stringify(scope)}; API tests: ${apiTests.length}; runtime tests: ${runtimeTests.length}`,
   );
-  const commands = checkCommands(mode === "plan" ? "pr" : mode, scope, files, { apiTests });
+  const commands = checkCommands(mode === "plan" ? "pr" : mode, scope, files, {
+    apiTests,
+    runtimeTests,
+  });
   const database = commands.some(
     (args) => args.includes("db:migrate:test") || args.includes("db:push:test"),
   );
