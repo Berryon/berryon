@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadSnapshot, type TLAssetId, useEditor } from "tldraw";
+import { loadSnapshot, useEditor } from "tldraw";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { migrateVideoShapes } from "@/lib/canvas-migration";
 import { clearCanvasSelection } from "@/lib/canvas-selection";
+import { observeCanvasSelectionInfo } from "@/lib/canvas-selection-info";
 import { removeTypographyShapesFromSnapshot } from "@/lib/canvas-snapshot-migration";
 import type { ImageMeta } from "@/lib/image-assets";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -42,44 +43,7 @@ function CanvasEventHandler() {
   }, [editor, cancelUpload]);
 
   useEffect(() => {
-    function syncSelection() {
-      const ids = editor.getSelectedShapeIds();
-      if (ids.length === 0) {
-        useAgentStore.getState().setSelectedShapeInfo(null);
-        return;
-      }
-      const items: import("@/stores/use-agent-store").SelectedShapeItem[] = [];
-      for (const id of ids) {
-        const shape = editor.getShape(id);
-        if (!shape) continue;
-        const item: import("@/stores/use-agent-store").SelectedShapeItem = {
-          id: shape.id,
-          type: shape.type,
-          label: shape.type,
-        };
-        if (shape.type === "image" || shape.type === "video") {
-          const assetId = (shape.props as { assetId?: string }).assetId;
-          if (assetId) {
-            const asset = editor.getAsset(assetId as TLAssetId);
-            if (asset && "props" in asset) {
-              item.thumbnailUrl = (asset.props as { src?: string }).src ?? undefined;
-            }
-          }
-          const meta = shape.meta as ImageMeta | undefined;
-          if (meta?.name) {
-            item.label = meta.name;
-          }
-        } else if (shape.type === "storyboard-table") {
-          const props = shape.props as { characters?: Array<{ thumbnailUrl?: string }> };
-          item.thumbnailUrl = props.characters?.[0]?.thumbnailUrl ?? undefined;
-        }
-        items.push(item);
-      }
-      useAgentStore.getState().setSelectedShapeInfo({ count: ids.length, items });
-    }
-    syncSelection();
-    const unsub = editor.store.listen(syncSelection, { source: "user", scope: "session" });
-    return unsub;
+    return observeCanvasSelectionInfo(editor, useAgentStore.getState().setSelectedShapeInfo);
   }, [editor]);
 
   return null;

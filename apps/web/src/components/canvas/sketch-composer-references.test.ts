@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Editor, TLFrameShape, TLShape } from "tldraw";
+import { atom, computed, Editor, react, type TLFrameShape, type TLShape } from "tldraw";
+import { observeCanvasSelectionInfo } from "../../lib/canvas-selection-info";
+import { useAgentStore } from "../../stores/use-agent-store";
 import { serializeComposerDocument } from "./chat-composer-document";
 import {
   getCanvasReferenceImages,
@@ -43,6 +45,68 @@ test("selection and mention candidates reference whole sketch boards once alongs
   assert.equal(selected[0].name, "Sketch");
   assert.equal(selected[0].uploadedSrc, undefined);
   assert.equal(getCanvasReferenceImages(editor).length, 3);
+});
+
+test("reactive selected references follow source eligibility and sketch ancestry without camera updates", () => {
+  const selection = atom("selected ids", [photo.id]);
+  const camera = atom("camera", { x: 0, y: 0, z: 1 });
+  const photoAsset = atom("photo asset", { props: { src: photoUrl, name: "original.png" } });
+  const records = new Map([
+    [photo.id, atom<TLShape>("photo", photo)],
+    [stroke.id, atom<TLShape>("stroke", { ...stroke, parentId: board.id })],
+    [board.id, atom<TLShape>("board", board)],
+  ]);
+  const getShape = (id: string) => records.get(id as TLShape["id"])?.get();
+  const reactiveEditor = {
+    getSelectedShapeIds: () => selection.get(),
+    getShape,
+    getShapeAncestors: Editor.prototype.getShapeAncestors,
+    getAsset: () => photoAsset.get(),
+    store: { get: getShape },
+  } as unknown as Editor;
+  useAgentStore.setState({ selectedShapeInfo: null });
+  const disposeSelection = observeCanvasSelectionInfo(
+    reactiveEditor,
+    useAgentStore.getState().setSelectedShapeInfo,
+  );
+  const selectedReferences = computed("selected references", () =>
+    getSelectedCanvasReferenceImages(reactiveEditor),
+  );
+  let referenceUpdates = 0;
+  const disposeReferences = react("observe references", () => {
+    selectedReferences.get();
+    referenceUpdates++;
+  });
+  try {
+    const currentSelection = useAgentStore.getState().selectedShapeInfo;
+    records.get(photo.id)!.set({ ...photo, meta: { source: "generating" } });
+    assert.deepEqual(selectedReferences.get(), []);
+    assert.equal(useAgentStore.getState().selectedShapeInfo, currentSelection);
+    records.get(photo.id)!.set({ ...photo, meta: { source: "uploaded" } });
+    assert.equal(selectedReferences.get()[0]?.id, "canvas-shape:photo");
+    const originalName = selectedReferences.get()[0]?.name;
+    photoAsset.set({ props: { src: photoUrl, name: "renamed.png" } });
+    assert.notEqual(selectedReferences.get()[0]?.name, originalName);
+    assert.equal(useAgentStore.getState().selectedShapeInfo, currentSelection);
+    selection.set([stroke.id]);
+    assert.equal(selectedReferences.get()[0]?.id, "sketch-shape:board");
+    records.get(board.id)!.set({ ...board, props: { ...board.props, name: "Renamed sketch" } });
+    assert.equal(selectedReferences.get()[0]?.name, "Renamed sketch");
+    records.get(board.id)!.set({ ...board, meta: { sketchBoard: false } });
+    assert.deepEqual(selectedReferences.get(), []);
+    records.get(board.id)!.set(board);
+    records.get(stroke.id)!.set({ ...stroke, parentId: "page:outside" as TLShape["parentId"] });
+    assert.deepEqual(selectedReferences.get(), []);
+    records.get(stroke.id)!.set({ ...stroke, parentId: board.id });
+    assert.equal(selectedReferences.get()[0]?.id, "sketch-shape:board");
+    const before = referenceUpdates;
+    for (let index = 0; index < 120; index++) camera.set({ x: index, y: index, z: 1 });
+    assert.equal(referenceUpdates, before);
+  } finally {
+    disposeReferences();
+    disposeSelection();
+    useAgentStore.setState({ selectedShapeInfo: null });
+  }
 });
 
 test("send exports each sketch once and replaces references in both API content and draft JSON", async () => {

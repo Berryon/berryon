@@ -9,6 +9,7 @@ import {
   AGENT_PANEL_MAX_WIDTH,
   AGENT_PANEL_MIN_WIDTH,
   clampAgentPanelWidth,
+  type SelectedShapeInfo,
   useAgentStore,
 } from "./use-agent-store";
 
@@ -41,6 +42,55 @@ function resetAgentStore(): void {
     chatVideoModels: [DEFAULT_VIDEO_MODEL],
   });
 }
+
+test("selection info only notifies for semantic changes including item order", () => {
+  useAgentStore.setState({ selectedShapeInfo: null });
+  let notifications = 0;
+  const unsubscribe = useAgentStore.subscribe(() => notifications++);
+  const update = useAgentStore.getState().setSelectedShapeInfo;
+  const original: SelectedShapeInfo = {
+    count: 2,
+    items: [
+      { id: "image", type: "image", label: "Image", thumbnailUrl: "image.jpg" },
+      { id: "video", type: "video", label: "Video", thumbnailUrl: "video.mp4" },
+    ],
+  };
+  try {
+    for (let index = 0; index < 120; index++) update(null);
+    assert.equal(notifications, 0);
+    update(original);
+    const current = useAgentStore.getState();
+    for (let index = 0; index < 120; index++)
+      update({ count: original.count, items: original.items.map((item) => ({ ...item })) });
+    assert.equal(notifications, 1);
+    assert.equal(useAgentStore.getState(), current);
+    assert.equal(useAgentStore.getState().selectedShapeInfo, original);
+    const changes: SelectedShapeInfo[] = [
+      { ...original, count: 3 },
+      { ...original, items: [...original.items].reverse() },
+      { ...original, items: original.items.slice(0, 1) },
+      ...["id", "type", "label", "thumbnailUrl"].map((field) => ({
+        ...original,
+        items: original.items.map((item, index) =>
+          index === 0 ? { ...item, [field]: "changed" } : item,
+        ),
+      })),
+    ];
+    for (const info of changes) {
+      update(original);
+      const before: number = notifications;
+      update(info);
+      assert.equal(notifications, before + 1);
+    }
+    update(null);
+    const before: number = notifications;
+    update(null);
+    assert.equal(notifications, before);
+  } finally {
+    unsubscribe();
+    useAgentStore.setState({ selectedShapeInfo: null });
+  }
+});
 
 test("useAgentStore clamps the resizable agent panel width", () => {
   resetAgentStore();

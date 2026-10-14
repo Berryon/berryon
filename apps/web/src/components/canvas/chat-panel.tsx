@@ -39,7 +39,7 @@ function stopPanelEventPropagation(event: React.SyntheticEvent) {
 }
 
 function ChatTriggerButton() {
-  const { openPanel } = useAgentStore();
+  const openPanel = useAgentStore((state) => state.openPanel);
   const { t } = useTranslation("canvas");
 
   return (
@@ -60,17 +60,15 @@ interface ChatPanelProps {
 }
 
 function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPanelProps) {
-  const {
-    closePanel,
-    clearHistory,
-    hydrateMessages,
-    prependOlderMessages,
-    appendNewerMessages,
-    requestChatScrollToBottom,
-    agentPanelWidth,
-    setAgentPanelWidth,
-    setActiveProject,
-  } = useAgentStore();
+  const closePanel = useAgentStore((state) => state.closePanel);
+  const clearHistory = useAgentStore((state) => state.clearHistory);
+  const hydrateMessages = useAgentStore((state) => state.hydrateMessages);
+  const prependOlderMessages = useAgentStore((state) => state.prependOlderMessages);
+  const appendNewerMessages = useAgentStore((state) => state.appendNewerMessages);
+  const requestChatScrollToBottom = useAgentStore((state) => state.requestChatScrollToBottom);
+  const agentPanelWidth = useAgentStore((state) => state.agentPanelWidth);
+  const setAgentPanelWidth = useAgentStore((state) => state.setAgentPanelWidth);
+  const setActiveProject = useAgentStore((state) => state.setActiveProject);
   const editorRef = useAgentStore((s) => s.editorRef);
   const projectId = useAIStore((s) => s.projectId);
   const { data: project } = useProject(projectId ?? "");

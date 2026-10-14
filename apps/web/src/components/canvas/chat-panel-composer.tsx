@@ -113,18 +113,23 @@ export function ChatPanelComposer({
     moodboardId: activeMoodboardId,
   });
 
-  const selectedCanvasReferences = useMemo(() => {
-    if (!canvasEditor || !selectedShapeInfo) return [];
-    return getSelectedCanvasReferenceImages(canvasEditor);
-  }, [canvasEditor, selectedShapeInfo]);
+  const selectedCanvasReferences = useValue(
+    "agent composer selected references",
+    () => (canvasEditor ? getSelectedCanvasReferenceImages(canvasEditor) : []),
+    [canvasEditor],
+  );
   const canvasReferenceImages = useValue(
     "agent composer mention candidates",
     () => (canvasEditor ? getCanvasReferenceImages(canvasEditor) : []),
     [canvasEditor],
   );
-  const selectedCanvasReferenceKey = selectedCanvasReferences
-    .map((reference) => `${reference.id}:${reference.uploadedSrc || reference.src}`)
-    .join("|");
+  const selectedCanvasReferenceKey = JSON.stringify(
+    selectedCanvasReferences.map((reference) => [
+      reference.id,
+      reference.uploadedSrc || reference.src,
+      reference.name,
+    ]),
+  );
   const mentionItems = useMemo(() => {
     if (document.references.length >= referenceLimit) return [];
     const attached = document.references

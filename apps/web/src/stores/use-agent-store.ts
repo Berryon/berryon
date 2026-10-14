@@ -103,7 +103,28 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   ...createAgentPreferenceState(set, get),
 
   setEditor: (editor) => set({ editorRef: editor }),
-  setSelectedShapeInfo: (info) => set({ selectedShapeInfo: info }),
+  setSelectedShapeInfo: (info) =>
+    set((state) => {
+      const current = state.selectedShapeInfo;
+      if (current === info) return state;
+      if (
+        current &&
+        info &&
+        current.count === info.count &&
+        current.items.length === info.items.length &&
+        current.items.every((item, index) => {
+          const next = info.items[index];
+          return (
+            item.id === next.id &&
+            item.type === next.type &&
+            item.label === next.label &&
+            item.thumbnailUrl === next.thumbnailUrl
+          );
+        })
+      )
+        return state;
+      return { selectedShapeInfo: info };
+    }),
 
   togglePanel: () => set((s) => ({ isOpen: !s.isOpen })),
   openPanel: () => set({ isOpen: true }),
