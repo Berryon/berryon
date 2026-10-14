@@ -1,6 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import { type ReviewSyncResponse, type ReviewThread, reviewSyncSchema } from "@repo/shared";
-import { and, asc, desc, eq, gt, isNull, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import { Hono } from "hono";
 import {
   projectReviewComments,
@@ -44,12 +44,23 @@ export const syncRoute = new Hono().post(
           })
           .returning({ connectionId: projectReviewPresence.connectionId });
         if (!updatedPresence.length) reject(409, "Connection belongs to another viewer");
+        // Concurrent syncs may already hold their own expired lease while renewing it.
+        const expired = tx
+          .select({ connectionId: projectReviewPresence.connectionId })
+          .from(projectReviewPresence)
+          .where(
+            and(
+              eq(projectReviewPresence.projectId, input.projectId),
+              lt(projectReviewPresence.expiresAt, now),
+            ),
+          )
+          .for("update", { skipLocked: true });
         await tx
           .delete(projectReviewPresence)
           .where(
             and(
               eq(projectReviewPresence.projectId, input.projectId),
-              lt(projectReviewPresence.expiresAt, now),
+              inArray(projectReviewPresence.connectionId, expired),
             ),
           );
         const online = await tx
@@ -58,12 +69,20 @@ export const syncRoute = new Hono().post(
             userId: projectReviewPresence.userId,
             camera: projectReviewPresence.camera,
             linkHash: projectReviewPresence.linkHash,
+            memberId: projectReviewMembers.userId,
             id: user.id,
             name: user.name,
             image: user.image,
           })
           .from(projectReviewPresence)
           .leftJoin(user, eq(user.id, projectReviewPresence.userId))
+          .leftJoin(
+            projectReviewMembers,
+            and(
+              eq(projectReviewMembers.projectId, projectReviewPresence.projectId),
+              eq(projectReviewMembers.userId, projectReviewPresence.userId),
+            ),
+          )
           .where(
             and(
               eq(projectReviewPresence.projectId, input.projectId),
@@ -71,36 +90,37 @@ export const syncRoute = new Hono().post(
             ),
           )
           .orderBy(desc(projectReviewPresence.expiresAt), asc(projectReviewPresence.connectionId));
-        const members = new Set(
-          (
-            await tx
-              .select({ id: projectReviewMembers.userId })
-              .from(projectReviewMembers)
-              .where(eq(projectReviewMembers.projectId, input.projectId))
-          ).map((m) => m.id),
-        );
-        const [owner] = await tx
-          .select({ id: user.id, name: user.name, image: user.image })
-          .from(user)
-          .where(eq(user.id, auth.project.userId));
+        const onlineOwner = online.find((person) => person.id === auth.project.userId);
+        let owner =
+          onlineOwner?.id && onlineOwner.name
+            ? { id: onlineOwner.id, name: onlineOwner.name, image: onlineOwner.image }
+            : undefined;
+        if (!owner) {
+          [owner] = await tx
+            .select({ id: user.id, name: user.name, image: user.image })
+            .from(user)
+            .where(eq(user.id, auth.project.userId));
+        }
         const rows = await tx
           .select()
           .from(projectReviewThreads)
           .where(eq(projectReviewThreads.projectId, input.projectId))
           .orderBy(asc(projectReviewThreads.createdAt));
-        const comments = await tx
-          .select({
-            comment: projectReviewComments,
-            author: { id: user.id, name: user.name, image: user.image },
-          })
-          .from(projectReviewComments)
-          .innerJoin(user, eq(user.id, projectReviewComments.authorId))
-          .innerJoin(
-            projectReviewThreads,
-            eq(projectReviewThreads.id, projectReviewComments.threadId),
-          )
-          .where(eq(projectReviewThreads.projectId, input.projectId))
-          .orderBy(asc(projectReviewComments.createdAt));
+        const comments = rows.length
+          ? await tx
+              .select({
+                comment: projectReviewComments,
+                author: { id: user.id, name: user.name, image: user.image },
+              })
+              .from(projectReviewComments)
+              .innerJoin(user, eq(user.id, projectReviewComments.authorId))
+              .innerJoin(
+                projectReviewThreads,
+                eq(projectReviewThreads.id, projectReviewComments.threadId),
+              )
+              .where(eq(projectReviewThreads.projectId, input.projectId))
+              .orderBy(asc(projectReviewComments.createdAt))
+          : [];
         const grouped = new Map<string, ReviewThread["comments"]>();
         for (const { comment, author } of comments) {
           const bucket = grouped.get(comment.threadId) ?? [];
@@ -123,7 +143,7 @@ export const syncRoute = new Hono().post(
             .filter(
               (p) =>
                 p.userId === owner.id ||
-                (p.userId && members.has(p.userId)) ||
+                p.memberId ||
                 (p.linkHash && p.linkHash === auth.currentLinkHash),
             )
             .map((p) => ({
@@ -150,6 +170,8 @@ export const syncRoute = new Hono().post(
         }
         return response;
       },
+      false,
+      "share",
     );
     return ok(c, result);
   },

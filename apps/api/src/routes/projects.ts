@@ -4,14 +4,17 @@ import {
   type ListProjects,
   listProjectsSchema,
   projectIdSchema,
+  updateProjectQuerySchema,
   updateProjectSchema,
 } from "@repo/shared";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
 import { projects } from "../db/schema";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
+
+const { canvasData: _canvasData, ...projectMetadataColumns } = getTableColumns(projects);
 
 async function listUserProjects(userId: string, { page, limit }: ListProjects) {
   const offset = (page - 1) * limit;
@@ -152,6 +155,7 @@ const projectsRoute = new Hono()
   .patch(
     "/:id",
     zValidator("param", projectIdSchema),
+    zValidator("query", updateProjectQuerySchema),
     zValidator("json", updateProjectSchema),
     async (c) => {
       const session = await getSessionOrMock(c);
@@ -163,6 +167,7 @@ const projectsRoute = new Hono()
       const updates = c.req.valid("json");
 
       const project = await db.query.projects.findFirst({
+        columns: { id: true, userId: true },
         where: and(eq(projects.id, id), isNull(projects.deletedAt)),
       });
 
@@ -174,15 +179,18 @@ const projectsRoute = new Hono()
         return errors.forbidden(c);
       }
 
-      const [updatedProject] = await db
+      const update = db
         .update(projects)
         .set({
           ...updates,
           updatedAt: new Date(),
           reviewRevision: sql`${projects.reviewRevision} + 1`,
         })
-        .where(eq(projects.id, id))
-        .returning();
+        .where(eq(projects.id, id));
+      const [updatedProject] =
+        c.req.valid("query").response === "metadata"
+          ? await update.returning(projectMetadataColumns)
+          : await update.returning();
 
       return ok(c, updatedProject);
     },
@@ -201,6 +209,7 @@ const projectsRoute = new Hono()
     const { id } = c.req.valid("param");
 
     const project = await db.query.projects.findFirst({
+      columns: { id: true, userId: true },
       where: and(eq(projects.id, id), isNull(projects.deletedAt)),
     });
 

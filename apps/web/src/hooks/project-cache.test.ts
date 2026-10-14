@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import type { ListProjectsResponse, ProjectSummary } from "@repo/shared";
+import { readFileSync } from "node:fs";
+import test, { mock } from "node:test";
+import { runInNewContext } from "node:vm";
+import type { ListProjectsResponse, ProjectSummary, UpdateProject } from "@repo/shared";
 import { QueryClient } from "@tanstack/react-query";
+import { transformSync } from "esbuild";
 import {
+  mergeProjectUpdate,
   optimisticRemoveProjectFromProjectLists,
   projectKeys,
   restoreProjectListSnapshots,
@@ -69,4 +73,155 @@ test("optimistic project delete removes the project from every cached list and c
       ?.projects.map((project) => project.id),
     [deletedProject.id],
   );
+});
+
+function makeDetail() {
+  return {
+    ...makeProject("project-save", "Canvas"),
+    reviewRevision: 0,
+    canvasData: { document: "initial", session: {} },
+    images: [{ id: "image-existing", prompt: "preserve image history" }],
+  };
+}
+
+test("compact saves merge their submitted snapshot and preserve cached image history", () => {
+  const current = makeDetail();
+  const canvasData = { document: "saved", session: {} };
+  const updated = mergeProjectUpdate(
+    current,
+    { reviewRevision: 1, name: "Server name" },
+    { canvasData },
+  );
+  assert.equal(updated?.canvasData, canvasData);
+  assert.equal(updated?.images, current.images);
+  assert.equal(updated?.name, "Server name");
+  assert.equal(current.canvasData.document, "initial");
+});
+
+test("mutation responses do not create incomplete project details without a cached GET", () => {
+  assert.equal(mergeProjectUpdate(undefined, { reviewRevision: 1 }, { canvasData: [] }), undefined);
+  assert.equal(mergeProjectUpdate(undefined, { reviewRevision: 1, canvasData: [] }, {}), undefined);
+});
+
+test("two compact saves reject an older response arriving last", () => {
+  const latest = mergeProjectUpdate(makeDetail(), { reviewRevision: 2 }, { canvasData: "save B" });
+  assert.equal(mergeProjectUpdate(latest, { reviewRevision: 1 }, { canvasData: "save A" }), latest);
+  assert.equal(latest?.canvasData, "save B");
+});
+
+test("a full rename response keeps saved canvas data when an older compact save arrives last", () => {
+  const renamed = mergeProjectUpdate(
+    makeDetail(),
+    { reviewRevision: 2, name: "Renamed", canvasData: "save A" },
+    { name: "Renamed" },
+  );
+  const lateSave = mergeProjectUpdate(
+    renamed,
+    { reviewRevision: 1, name: "Canvas" },
+    { canvasData: "save A" },
+  );
+  assert.equal(lateSave, renamed);
+  assert.equal(lateSave?.name, "Renamed");
+  assert.equal(lateSave?.canvasData, "save A");
+  const latestSave = mergeProjectUpdate(renamed, { reviewRevision: 3 }, { canvasData: "save C" });
+  assert.equal(mergeProjectUpdate(latestSave, renamed ?? {}, { name: "Renamed" }), latestSave);
+});
+
+test("older APIs returning full project data keep their authoritative canvas snapshot", () => {
+  const current = makeDetail();
+  const result = mergeProjectUpdate(
+    current,
+    { name: "Legacy API", canvasData: "server canvas" },
+    { canvasData: "submitted canvas" },
+  );
+  assert.equal(result?.canvasData, "server canvas");
+  assert.equal(result?.images, current.images);
+});
+
+test("the update hook opts canvas saves into metadata and leaves lists stale without refetching", async () => {
+  const queryClient = new QueryClient();
+  const detail = makeDetail();
+  const detailKey = projectKeys.detail(detail.id);
+  const listKey = projectKeys.list({ page: 1, limit: 20 });
+  queryClient.setQueryData(detailKey, detail);
+  queryClient.setQueryData(listKey, makeList([makeProject(detail.id, detail.name)], 1));
+  const invalidation = mock.method(queryClient, "invalidateQueries");
+  const requests: Array<{ query: { response: string }; json: UpdateProject }> = [];
+  let serverData: Record<string, unknown> = { reviewRevision: 1, name: detail.name };
+  const module = { exports: {} };
+  const source = readFileSync(new URL("./use-projects.ts", import.meta.url), "utf8");
+  runInNewContext(transformSync(source, { loader: "ts", format: "cjs" }).code, {
+    module,
+    exports: module.exports,
+    require(specifier: string) {
+      if (specifier === "@tanstack/react-query") {
+        return { useQueryClient: () => queryClient, useMutation: (options: unknown) => options };
+      }
+      if (specifier === "./project-cache") {
+        return {
+          projectKeys,
+          mergeProjectUpdate,
+          optimisticRemoveProjectFromProjectLists,
+          restoreProjectListSnapshots,
+        };
+      }
+      if (specifier === "@/lib/api") {
+        return {
+          api: {
+            api: {
+              projects: {
+                ":id": {
+                  $patch: async (request: (typeof requests)[number]) => {
+                    requests.push(request);
+                    return { json: async () => ({ success: true, data: serverData }) };
+                  },
+                },
+              },
+            },
+          },
+        };
+      }
+      throw new Error(`Unexpected dependency: ${specifier}`);
+    },
+  });
+  type Variables = { id: string; data: UpdateProject };
+  const { useUpdateProject } = module.exports as {
+    useUpdateProject: () => {
+      mutationFn: (variables: Variables) => Promise<Record<string, unknown>>;
+      onSuccess: (updated: Record<string, unknown>, variables: Variables) => void;
+    };
+  };
+  const mutation = useUpdateProject();
+  const save = { id: detail.id, data: { canvasData: "submitted snapshot" } };
+  mutation.onSuccess(await mutation.mutationFn(save), save);
+  assert.equal(requests[0].query.response, "metadata");
+  assert.equal(
+    queryClient.getQueryData<typeof detail>(detailKey)?.canvasData,
+    "submitted snapshot",
+  );
+  assert.deepEqual(queryClient.getQueryData<typeof detail>(detailKey)?.images, detail.images);
+  assert.equal(invalidation.mock.calls[0].arguments[0]?.refetchType, "none");
+  assert.equal(queryClient.getQueryState(listKey)?.isInvalidated, true);
+
+  serverData = { reviewRevision: 2, name: "Renamed", canvasData: "submitted snapshot" };
+  const rename = { id: detail.id, data: { name: "Renamed" } };
+  mutation.onSuccess(await mutation.mutationFn(rename), rename);
+  assert.equal(requests[1].query.response, "full");
+  assert.equal(invalidation.mock.calls[1].arguments[0]?.refetchType, undefined);
+  assert.equal(queryClient.getQueryData<typeof detail>(detailKey)?.name, "Renamed");
+
+  serverData = {
+    reviewRevision: 3,
+    name: "Renamed",
+    thumbnail: "https://fixture.invalid/preview.png",
+  };
+  const preview = {
+    id: detail.id,
+    data: { canvasData: "snapshot with preview", thumbnail: "https://fixture.invalid/preview.png" },
+  };
+  mutation.onSuccess(await mutation.mutationFn(preview), preview);
+  assert.equal(requests[2].query.response, "metadata");
+  assert.equal(invalidation.mock.calls[2].arguments[0]?.refetchType, undefined);
+  invalidation.mock.restore();
+  queryClient.clear();
 });

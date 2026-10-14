@@ -2,6 +2,7 @@ import type { ApiResponse, CreateProject, ListProjectsResponse, UpdateProject } 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import {
+  mergeProjectUpdate,
   optimisticRemoveProjectFromProjectLists,
   projectKeys,
   restoreProjectListSnapshots,
@@ -80,6 +81,7 @@ export function useUpdateProject() {
     mutationFn: async ({ id, data }: { id: string; data: UpdateProject }) => {
       const response = await api.api.projects[":id"].$patch({
         param: { id },
+        query: { response: Object.hasOwn(data, "canvasData") ? "metadata" : "full" },
         json: data,
       });
       const json = await response.json();
@@ -88,9 +90,16 @@ export function useUpdateProject() {
       }
       return json.data;
     },
-    onSuccess: (updatedProject, { id }) => {
-      queryClient.setQueryData(projectKeys.detail(id), updatedProject);
-      queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
+    onSuccess: (updatedProject, { id, data }) => {
+      queryClient.setQueryData<NonNullable<ReturnType<typeof useProject>["data"]>>(
+        projectKeys.detail(id),
+        (current) => mergeProjectUpdate(current, updatedProject, data),
+      );
+      const canvasOnly = Object.keys(data).length === 1 && Object.hasOwn(data, "canvasData");
+      queryClient.invalidateQueries({
+        queryKey: projectKeys.lists(),
+        ...(canvasOnly ? { refetchType: "none" } : {}),
+      });
     },
   });
 }

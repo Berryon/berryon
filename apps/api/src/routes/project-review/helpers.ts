@@ -33,8 +33,9 @@ export async function authorize(
   access: ReviewAccess,
   session: SessionData | null,
   ownerOnly = false,
+  lock: "update" | "share" = "update",
 ) {
-  // ponytail: one short project lock serializes small-team polling and revocations; use push with finer locks at higher concurrency.
+  // Lock before reading permissions so a waiting sync observes committed revocations.
   const [project] = await tx
     .select({
       id: projects.id,
@@ -44,7 +45,7 @@ export async function authorize(
     })
     .from(projects)
     .where(and(eq(projects.id, access.projectId), isNull(projects.deletedAt)))
-    .for("update");
+    .for(lock);
   if (!project) reject(404, "Project not found");
   const isOwner = session?.user.id === project.userId;
   if (ownerOnly && !isOwner) reject(session ? 403 : 401, "Owner access required");
@@ -52,17 +53,18 @@ export async function authorize(
     .select({ tokenHash: projectReviewLinks.tokenHash })
     .from(projectReviewLinks)
     .where(eq(projectReviewLinks.projectId, project.id));
-  const [member] = session
-    ? await tx
-        .select({ userId: projectReviewMembers.userId })
-        .from(projectReviewMembers)
-        .where(
-          and(
-            eq(projectReviewMembers.projectId, project.id),
-            eq(projectReviewMembers.userId, session.user.id),
-          ),
-        )
-    : [];
+  const [member] =
+    session && !isOwner
+      ? await tx
+          .select({ userId: projectReviewMembers.userId })
+          .from(projectReviewMembers)
+          .where(
+            and(
+              eq(projectReviewMembers.projectId, project.id),
+              eq(projectReviewMembers.userId, session.user.id),
+            ),
+          )
+      : [];
   const hasLink = !!(access.token && link && tokensMatch(access.token, link.tokenHash));
   if (!isOwner && !member && !hasLink) reject(403, "Access has ended");
   return {
@@ -81,10 +83,11 @@ export async function withAccess<T>(
     session: SessionData | null,
   ) => Promise<T>,
   ownerOnly = false,
+  lock: "update" | "share" = "update",
 ) {
   const session = await getSessionOrMock(c);
   return db.transaction(async (tx) =>
-    fn(tx, await authorize(tx, access, session, ownerOnly), session),
+    fn(tx, await authorize(tx, access, session, ownerOnly, lock), session),
   );
 }
 export async function settings(tx: ReviewTx, projectId: string): Promise<ReviewSettingsResponse> {

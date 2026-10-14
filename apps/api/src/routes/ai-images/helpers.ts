@@ -49,6 +49,7 @@ export function checkAIRateLimit(c: Context, userId: string) {
  */
 export async function verifyProjectAccess(c: Context, projectId: string, userId: string) {
   const project = await db.query.projects.findFirst({
+    columns: { id: true, userId: true },
     where: and(eq(projects.id, projectId), isNull(projects.deletedAt)),
   });
 

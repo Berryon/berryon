@@ -302,6 +302,13 @@
       "when": 1791542225311,
       "tag": "0042_signup-attribution",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1791982978561,
+      "tag": "0043_ai_images_project_created_index",
+      "breakpoints": true
     }
   ]
 }

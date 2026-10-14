@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createProjectSchema, projectIdSchema, updateProjectSchema } from "./project";
+import {
+  createProjectSchema,
+  projectIdSchema,
+  updateProjectQuerySchema,
+  updateProjectSchema,
+} from "./project";
 
 describe("project contracts after Zod migration", () => {
   it("preserves UUID-shaped historical IDs and rejects malformed IDs", () => {
@@ -14,5 +19,14 @@ describe("project contracts after Zod migration", () => {
       isPublic: false,
     });
     expect(updateProjectSchema.parse({})).toEqual({});
+  });
+
+  it("keeps full PATCH responses by default and requires an explicit metadata opt-in", () => {
+    expect(updateProjectQuerySchema.parse({})).toEqual({ response: "full" });
+    expect(updateProjectQuerySchema.parse({ response: "metadata" })).toEqual({
+      response: "metadata",
+    });
+    expect(updateProjectQuerySchema.parse({ response: "full" })).toEqual({ response: "full" });
+    expect(updateProjectQuerySchema.safeParse({ response: "unknown" }).success).toBe(false);
   });
 });

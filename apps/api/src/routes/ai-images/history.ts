@@ -33,6 +33,7 @@ const historyRoute = new Hono()
       const offset = (page - 1) * limit;
 
       const project = await db.query.projects.findFirst({
+        columns: { id: true, userId: true },
         where: and(eq(projects.id, projectId), isNull(projects.deletedAt)),
       });
 

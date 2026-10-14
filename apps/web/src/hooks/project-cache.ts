@@ -1,4 +1,4 @@
-import type { ListProjectsResponse } from "@repo/shared";
+import type { ListProjectsResponse, UpdateProject } from "@repo/shared";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
 export const projectKeys = {
@@ -10,6 +10,34 @@ export const projectKeys = {
 };
 
 export type ProjectListSnapshot = Array<[QueryKey, ListProjectsResponse | undefined]>;
+
+type ProjectUpdateResult = {
+  reviewRevision?: number;
+  canvasData?: unknown;
+  [key: string]: unknown;
+};
+
+export function mergeProjectUpdate<T extends ProjectUpdateResult>(
+  current: T | undefined,
+  updated: ProjectUpdateResult,
+  submitted: UpdateProject,
+) {
+  if (!current) return undefined;
+  if (
+    current.reviewRevision !== undefined &&
+    updated.reviewRevision !== undefined &&
+    updated.reviewRevision < current.reviewRevision
+  ) {
+    return current;
+  }
+  return {
+    ...current,
+    ...updated,
+    ...(!Object.hasOwn(updated, "canvasData") && Object.hasOwn(submitted, "canvasData")
+      ? { canvasData: submitted.canvasData }
+      : {}),
+  };
+}
 
 function removeProjectFromListData(
   data: ListProjectsResponse | undefined,

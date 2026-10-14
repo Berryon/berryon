@@ -238,6 +238,7 @@ export const aiImages = pgTable(
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    index("ai_images_project_created_idx").on(t.projectId, t.createdAt.desc().nullsFirst()),
     index("ai_images_project_media_created_idx")
       .on(t.userId, t.projectId, t.createdAt, t.id)
       .where(

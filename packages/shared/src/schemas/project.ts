@@ -36,6 +36,10 @@ export const updateProjectSchema = z.object({
 
 export type UpdateProject = z.infer<typeof updateProjectSchema>;
 
+export const updateProjectQuerySchema = z.object({
+  response: z.enum(["full", "metadata"]).default("full"),
+});
+
 export const listProjectsSchema = paginationSchema;
 
 export type ListProjects = z.infer<typeof listProjectsSchema>;
