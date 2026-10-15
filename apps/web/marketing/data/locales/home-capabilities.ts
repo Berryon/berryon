@@ -181,10 +181,10 @@ export const homeCapabilitiesCopy = {
       },
       {
         id: "upscale",
-        eyebrow: "Upscale",
+        eyebrow: "HD Restore",
         title: "Start low-res. Recover usable product detail.",
         body: "This candle packshot starts at 384 × 288 and runs through SeedVR2 at 4×. Compare it with the 1536 × 1152 result, then inspect glass ribs, paper fibers, and edges before export.",
-        cta: "Try the image upscaler",
+        cta: "Try HD Restore",
         href: "/ai-image-upscaler",
         visual: {
           ...upscaleSlider,
@@ -263,7 +263,7 @@ export const homeCapabilitiesCopy = {
         eyebrow: "提升清晰度",
         title: "低清原图与 4× 超分结果对比。",
         body: "这张香氛蜡烛商品图从 384 × 288 开始，经 SeedVR2 做 4× 超分得到 1536 × 1152。导出前重点检查玻璃纹理、纸纤维和边缘。",
-        cta: "试试图片放大",
+        cta: "试试图片高清修复",
         href: "/ai-image-upscaler",
         visual: {
           ...upscaleSlider,
@@ -342,7 +342,7 @@ export const homeCapabilitiesCopy = {
         eyebrow: "解像感",
         title: "低解像度の入力から、使える商品ディテールへ。",
         body: "384 × 288 のキャンドル商品写真を SeedVR2 で 4 倍にし、1536 × 1152 にしました。書き出す前にガラスのリブ、紙の繊維、輪郭を確認します。",
-        cta: "画像アップスケールを試す",
+        cta: "画像高画質化を試す",
         href: "/ai-image-upscaler",
         visual: {
           ...upscaleSlider,
@@ -421,7 +421,7 @@ export const homeCapabilitiesCopy = {
         eyebrow: "선명도",
         title: "저해상도 입력에서 쓸 수 있는 제품 디테일로.",
         body: "384 × 288 캔들 상품 사진을 SeedVR2로 4배 업스케일해 1536 × 1152로 만들었습니다. 내보내기 전에 유리 리브, 종이 섬유, 가장자리를 확인하세요.",
-        cta: "이미지 업스케일 사용해 보기",
+        cta: "이미지 고화질 복원 사용해 보기",
         href: "/ai-image-upscaler",
         visual: {
           ...upscaleSlider,

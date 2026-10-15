@@ -46,7 +46,7 @@ function LoadingLayers({
   const description =
     status === "submitting" ? copy.uploadPending : `${modelLabel} ${copy.separating}`;
   return (
-    <div className="grid h-full content-center gap-5 px-3 py-10 text-center">
+    <div className="public-tool-preview content-center gap-5 px-3 py-10 text-center">
       <div className="mx-auto grid grid-cols-3 items-center gap-2">
         {[0, 1, 2].map((index) => (
           <span
@@ -160,8 +160,8 @@ export function LayerizeResultPanel({
   }
 
   return (
-    <div className="flex min-h-136 flex-col rounded-2xl border border-black/6 bg-[#f7f6f4] p-4 sm:p-5">
-      <div className="flex min-h-9 items-center justify-between gap-3">
+    <div className="flex min-w-0 flex-col rounded-2xl border border-black/6 bg-[#f7f6f4] p-4 sm:p-5">
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-2 font-semibold text-sm">
           <StackSimpleIcon className="h-4 w-4 text-muted-foreground" />
           {copy.separatedLayers}
@@ -178,7 +178,7 @@ export function LayerizeResultPanel({
         {isLoading ? <LoadingLayers copy={copy} modelLabel={modelLabel} status={status} /> : null}
 
         {!isLoading && layers.length === 0 ? (
-          <div className="grid h-full min-h-112 place-items-center rounded-xl border border-black/8 border-dashed bg-white px-6 text-center">
+          <div className="public-tool-preview grid place-items-center rounded-xl border border-black/8 border-dashed bg-white px-6 text-center">
             <div className="max-w-sm">
               {error ? (
                 <WarningCircleIcon className="mx-auto h-10 w-10 text-red-500" />

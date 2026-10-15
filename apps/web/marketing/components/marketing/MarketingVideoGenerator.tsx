@@ -64,7 +64,7 @@ export function MarketingVideoGenerator({
   initialAspectRatio,
   initialDuration,
   initialPrompt = "",
-  className = "mx-auto my-12 w-full max-w-352 scroll-mt-8 px-4 md:px-6",
+  className = "mx-auto my-12 w-full max-w-7xl scroll-mt-8 px-4 md:px-6",
   initialResolution,
   locale,
   modelIds = ["seedance-2.5"],
@@ -271,8 +271,8 @@ export function MarketingVideoGenerator({
   if (submitting || active) buttonText = copy.busy;
   return (
     <section className={className} data-testid="model-generator" id="model-generator">
-      <div className="overflow-hidden rounded-[1.75rem] border border-border/75 bg-card/45 p-4 shadow-[0_28px_110px_rgba(0,0,0,0.12)]">
-        <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
+      <div className="public-tool-workbench overflow-hidden rounded-[1.75rem] border border-border/75 bg-card/45 p-4 shadow-[0_28px_110px_rgba(0,0,0,0.12)]">
+        <div className="public-tool-grid">
           <form
             className="flex min-w-0 flex-col rounded-[1.35rem] bg-background/70 p-5"
             onSubmit={(event) => {
@@ -305,7 +305,7 @@ export function MarketingVideoGenerator({
             <label className="mt-5 grid gap-2 text-sm" htmlFor={`${slug}-prompt`}>
               {copy.prompt}
               <textarea
-                className="min-h-52 w-full resize-y rounded-xl border border-input bg-background p-4 text-sm leading-6 disabled:opacity-60"
+                className="public-tool-textarea w-full rounded-xl border border-input bg-background p-4 text-sm leading-6 disabled:opacity-60"
                 disabled={locked}
                 id={`${slug}-prompt`}
                 maxLength={6000}
@@ -419,53 +419,57 @@ export function MarketingVideoGenerator({
             ) : null}
           </form>
 
-          <div
-            aria-live="polite"
-            className="relative min-h-80 overflow-hidden rounded-[1.35rem] bg-black"
-          >
-            {result ? (
-              <video
-                className="h-full max-h-[44rem] w-full object-contain"
-                controls
-                muted
-                playsInline
-                preload="metadata"
-                src={result.url}
-              />
-            ) : activePreview && !active && !submitting ? (
-              <video
-                aria-label={activePreview.alt}
-                autoPlay
-                className="h-full max-h-[44rem] w-full object-cover"
-                controls
-                loop
-                muted
-                playsInline
-                poster={activePreview.poster ? marketingAssetUrl(activePreview.poster) : undefined}
-                preload="metadata"
-                src={marketingAssetUrl(activePreview.src)}
-              />
-            ) : (
-              <div className="flex h-full min-h-80 items-center justify-center p-6 text-center text-sm text-white/65">
-                {active || submitting ? copy.busy : copy.empty}
+          <div className="min-w-0">
+            <div
+              aria-live="polite"
+              className="public-tool-preview relative overflow-hidden rounded-[1.35rem] bg-black"
+            >
+              {result ? (
+                <video
+                  className="public-tool-media"
+                  controls
+                  muted
+                  playsInline
+                  preload="metadata"
+                  src={result.url}
+                />
+              ) : activePreview && !active && !submitting ? (
+                <video
+                  aria-label={activePreview.alt}
+                  autoPlay
+                  className="public-tool-media"
+                  controls
+                  loop
+                  muted
+                  playsInline
+                  poster={
+                    activePreview.poster ? marketingAssetUrl(activePreview.poster) : undefined
+                  }
+                  preload="metadata"
+                  src={marketingAssetUrl(activePreview.src)}
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center p-6 text-center text-sm text-white/65">
+                  {active || submitting ? copy.busy : copy.empty}
+                </div>
+              )}
+              <div className="pointer-events-none absolute top-4 left-4 rounded-full bg-black/65 px-3 py-1.5 text-white text-xs backdrop-blur">
+                {config.name}
+                {resolution ? ` · ${resolution}` : ""}
               </div>
-            )}
-            <div className="pointer-events-none absolute top-4 left-4 rounded-full bg-black/65 px-3 py-1.5 text-white text-xs backdrop-blur">
-              {config.name}
-              {resolution ? ` · ${resolution}` : ""}
             </div>
+            {result ? (
+              <a
+                className="mt-4 inline-block text-sm underline"
+                href={result.url}
+                rel="noreferrer"
+                target="_blank"
+              >
+                {copy.download}
+              </a>
+            ) : null}
           </div>
         </div>
-        {result ? (
-          <a
-            className="mt-4 inline-block text-sm underline"
-            href={result.url}
-            rel="noreferrer"
-            target="_blank"
-          >
-            {copy.download}
-          </a>
-        ) : null}
         {task?.status === "failed" ? (
           <p className="mt-4 text-destructive text-sm">{copy.failed}</p>
         ) : null}

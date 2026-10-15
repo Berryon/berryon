@@ -53,7 +53,7 @@ export function LayerizeUploadPanel({
 
       <label
         className={[
-          "group relative grid min-h-100 cursor-pointer place-items-center overflow-hidden rounded-2xl border border-dashed p-5 text-center transition duration-300",
+          "public-tool-reference group relative grid h-60 cursor-pointer place-items-center overflow-hidden rounded-2xl border border-dashed p-5 text-center transition duration-300",
           isDragging
             ? "border-foreground bg-black/4"
             : "border-black/12 bg-white hover:border-black/25 hover:bg-black/2",
@@ -82,7 +82,7 @@ export function LayerizeUploadPanel({
           <>
             <img
               alt={copy.selectedAlt}
-              className="absolute inset-0 h-full w-full object-contain p-4"
+              className="public-tool-media absolute inset-0 p-4"
               src={previewUrl}
             />
             <span className="absolute right-3 bottom-3 rounded-full border border-white/10 bg-black/75 px-3 py-1.5 font-semibold text-white text-xs backdrop-blur-md">

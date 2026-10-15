@@ -9,6 +9,7 @@ import { linocutExampleSection } from "./tool-page-linocut-examples";
 import { risographExampleSection } from "./tool-page-risograph-examples";
 import { silkscreenExampleSection } from "./tool-page-silkscreen-examples";
 import { stippleExampleSection } from "./tool-page-stipple-examples";
+import { upscaleExampleSection } from "./tool-page-upscale-examples";
 import { woodcutExampleSection } from "./tool-page-woodcut-examples";
 
 type LocalizedText = {
@@ -169,54 +170,7 @@ const sections: Record<string, RawExampleSection> = {
       },
     ],
   },
-  "ai-image-upscaler": {
-    eyebrow: { en: "UPSCALER EXAMPLES", "zh-CN": "图片放大示例" },
-    title: {
-      en: "The real question is whether detail improves, not whether the file gets bigger.",
-      "zh-CN": "关键不是文件变大，而是细节是否真的变好。",
-    },
-    body: {
-      en: "Compare soft source images with sharper candidates, then inspect faces, labels, edges, and small type before export.",
-      "zh-CN": "对比模糊源图和增强结果，导出前重点看人脸、标签、边缘和小字。",
-    },
-    beforeLabel: { en: "SOFT", "zh-CN": "模糊源图" },
-    afterLabel: { en: "UPSCALED", "zh-CN": "增强后" },
-    examples: [
-      {
-        title: { en: "Product label recovery", "zh-CN": "商品标签增强" },
-        note: {
-          en: "Useful when the chosen product shot is right but the export needs cleaner label edges.",
-          "zh-CN": "适合方向已经选定，但导出前需要更清晰的标签边缘。",
-        },
-        beforeSrc: "/tool-examples/upscaler-product-before.webp",
-        beforeAlt: "Soft product image before AI upscaling",
-        afterSrc: "/tool-examples/upscaler-product-after.webp",
-        afterAlt: "Sharper product image after AI upscaling",
-      },
-      {
-        title: { en: "Portrait detail check", "zh-CN": "人像细节检查" },
-        note: {
-          en: "Upscaling can invent skin and hair texture, so the face needs a closer review than the background.",
-          "zh-CN": "放大可能推断皮肤和头发纹理，因此人脸要比背景更仔细检查。",
-        },
-        beforeSrc: "/tool-examples/upscaler-portrait-before.webp",
-        beforeAlt: "Soft portrait before AI upscaling",
-        afterSrc: "/tool-examples/upscaler-portrait-after.webp",
-        afterAlt: "Sharper portrait after AI upscaling",
-      },
-      {
-        title: { en: "Candle packshot recovery", "zh-CN": "香氛蜡烛商品图增强" },
-        note: {
-          en: "A 384 × 288 source is upscaled four times so glass ribs, paper fibers, and product edges can be checked before export.",
-          "zh-CN": "把 384 × 288 源图做四倍超分，导出前检查玻璃纹理、纸纤维和商品边缘。",
-        },
-        beforeSrc: "/home-capabilities/upscale-before.webp",
-        beforeAlt: "Low-resolution candle packshot before AI upscaling",
-        afterSrc: "/home-capabilities/upscale-after.webp",
-        afterAlt: "The same candle packshot after four-times AI upscaling",
-      },
-    ],
-  },
+  "ai-image-upscaler": upscaleExampleSection,
   "photo-to-cartoon": {
     eyebrow: { en: "PHOTO TO CARTOON EXAMPLES", "zh-CN": "照片转卡通示例" },
     title: {

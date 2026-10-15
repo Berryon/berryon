@@ -24,6 +24,7 @@ type Props = {
   pageTitle: string;
   primaryResult: PrimaryResult;
   resultAspectRatio: string;
+  resultLabel?: string;
   compact?: boolean;
   presentation?: "default" | "workspace";
   status: "idle" | "submitting" | "polling" | "succeeded" | "failed";
@@ -41,6 +42,7 @@ export function MarketingToolResultPanel({
   pageTitle,
   primaryResult,
   resultAspectRatio,
+  resultLabel = copy.result,
   compact = false,
   presentation = "default",
   status,
@@ -49,16 +51,20 @@ export function MarketingToolResultPanel({
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const resultAlt = `${pageTitle} result`;
   const isWorkspace = presentation === "workspace";
-  let frameClass = "relative overflow-hidden rounded-2xl bg-muted/50";
+  const showExample = Boolean(
+    emptyPreview && status === "idle" && !hasActiveTask && !primaryResult && !task && !error,
+  );
+  let frameClass = "public-tool-preview rounded-2xl bg-muted/50";
   let panelClass = "grid content-start gap-4 border-border/75 border-t pt-5 lg:border-t-0 lg:pt-0";
   if (compact) {
-    frameClass = "relative mx-auto w-full max-h-64 max-w-64 overflow-hidden rounded-xl bg-muted/50";
+    frameClass =
+      "relative mx-auto h-64 max-h-[60dvh] w-full max-w-64 overflow-hidden rounded-xl bg-muted/50";
     panelClass = "grid content-start gap-3";
   }
   if (isWorkspace) {
-    frameClass = "relative max-h-[36rem] overflow-hidden rounded-2xl bg-muted/50";
+    frameClass = "public-tool-preview rounded-2xl bg-muted/50";
     panelClass =
-      "relative flex h-full min-h-80 flex-col overflow-hidden rounded-[1.35rem] border border-border/75 bg-background/70";
+      "relative flex min-w-0 flex-col overflow-hidden rounded-[1.35rem] border border-border/75 bg-background/70";
   }
   let continueButtonClass =
     "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-50";
@@ -82,10 +88,10 @@ export function MarketingToolResultPanel({
       >
         <div className="flex items-center gap-2 text-muted-foreground text-sm">
           <ImageSquareIcon className="h-4 w-4" />
-          {copy.result}
+          {showExample ? copy.exampleResult : resultLabel}
         </div>
         <span className="rounded-full bg-muted/55 px-2.5 py-1 text-muted-foreground text-xs">
-          {getLocalizedTaskStatusLabel(task, copy)}
+          {showExample ? copy.promptEvidence.preview : getLocalizedTaskStatusLabel(task, copy)}
         </span>
       </div>
 
@@ -93,7 +99,6 @@ export function MarketingToolResultPanel({
         className={frameClass}
         data-result-aspect-ratio={resultAspectRatio}
         data-testid="marketing-tool-result-frame"
-        style={{ aspectRatio: resultAspectRatio }}
       >
         {primaryResult ? (
           <button
@@ -102,20 +107,10 @@ export function MarketingToolResultPanel({
             onClick={() => setLightboxOpen(true)}
             type="button"
           >
-            <CdnImage
-              alt={resultAlt}
-              className={
-                isWorkspace ? "h-full w-full object-contain" : "h-full w-full object-cover"
-              }
-              src={primaryResult.url}
-            />
+            <CdnImage alt={resultAlt} className="public-tool-media" src={primaryResult.url} />
           </button>
-        ) : emptyPreview && status === "idle" && !hasActiveTask ? (
-          <CdnImage
-            alt={emptyPreview.alt}
-            className={isWorkspace ? "h-full w-full object-contain" : "h-full w-full object-cover"}
-            src={emptyPreview.src}
-          />
+        ) : showExample && emptyPreview ? (
+          <CdnImage alt={emptyPreview.alt} className="public-tool-media" src={emptyPreview.src} />
         ) : (
           <div className="flex h-full items-center justify-center p-6 text-center text-muted-foreground text-sm">
             {status === "submitting" || hasActiveTask ? (

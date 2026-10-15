@@ -44,7 +44,7 @@ export const taskDetail = {
   promptEmpty: "无 Prompt",
   errorEmpty: "无错误信息",
   labels: {
-    upscale: "放大 {{factor}}",
+    upscale: "图片高清修复 {{factor}}",
     bgRemove: "移除背景",
     expand: "扩图",
     untitled: "未命名任务",

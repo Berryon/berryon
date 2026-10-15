@@ -280,11 +280,11 @@ export function BrowserImageToolWorkbench({ page }: BrowserImageToolWorkbenchPro
 
   return (
     <section
-      className="grid gap-5"
+      className="public-tool-workbench"
       data-hydrated={hydrated ? "true" : "false"}
       data-testid="browser-image-tool-workbench"
     >
-      <div className="grid gap-5 lg:grid-cols-[minmax(16rem,0.72fr)_minmax(0,1fr)]">
+      <div className="public-tool-grid">
         <div className="space-y-5">
           <label
             className={cx(
@@ -463,7 +463,7 @@ function SelectedFilesSummary({
   return (
     <div className="w-full space-y-4">
       {showImages ? (
-        <div className="mx-auto grid max-h-72 grid-cols-2 gap-2 overflow-hidden rounded-xl border border-border bg-background p-2">
+        <div className="public-tool-reference mx-auto grid max-h-60 grid-cols-2 gap-2 overflow-hidden rounded-xl border border-border bg-background p-2">
           {inputs.slice(0, 4).map((input) => (
             <img
               alt={`${input.file.name} preview`}

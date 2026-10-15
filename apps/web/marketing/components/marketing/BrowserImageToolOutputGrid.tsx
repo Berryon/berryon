@@ -71,7 +71,7 @@ export function BrowserImageToolOutputGrid({
               data-testid="browser-image-tool-output-card"
               key={output.id}
             >
-              <div className="flex aspect-4/3 items-center justify-center bg-muted/35 p-3">
+              <div className="flex aspect-4/3 max-h-72 items-center justify-center bg-muted/35 p-3">
                 {output.url ? (
                   <img
                     alt={`${output.fileName} preview`}

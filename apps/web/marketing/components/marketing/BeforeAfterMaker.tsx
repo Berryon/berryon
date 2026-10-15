@@ -170,7 +170,7 @@ export function BeforeAfterMaker({ copy }: { copy: BeforeAfterCopy }) {
     <section
       id="maker"
       aria-labelledby="maker-title"
-      className="scroll-mt-40 border-y border-border py-12 md:scroll-mt-24"
+      className="public-tool-workbench scroll-mt-40 border-y border-border py-12 md:scroll-mt-24"
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -183,13 +183,13 @@ export function BeforeAfterMaker({ copy }: { copy: BeforeAfterCopy }) {
           {copy.tryExample}
         </Button>
       </div>
-      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <div className="public-tool-grid mt-8 items-start">
         <fieldset disabled={busy} className="min-w-0 space-y-5">
           <div className="grid grid-cols-2 gap-3">
             {images.map((image, index) => (
               <div key={index === 0 ? "before" : "after"} className="min-w-0">
                 <p className="mb-2 text-sm font-medium">{index === 0 ? copy.before : copy.after}</p>
-                <label className="relative flex aspect-square cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-border bg-muted/40 focus-within:ring-2 focus-within:ring-ring">
+                <label className="public-tool-reference relative flex aspect-square cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-border bg-muted/40 focus-within:ring-2 focus-within:ring-ring">
                   {image ? (
                     <CdnImage
                       src={image.objectUrl}
@@ -339,14 +339,14 @@ export function BeforeAfterMaker({ copy }: { copy: BeforeAfterCopy }) {
             )}
           </div>
           <div
-            className="flex min-h-64 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/40 p-3 md:p-5"
+            className="public-tool-preview flex items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/40 p-3 md:p-5"
             aria-busy={loading}
           >
             <canvas
               ref={canvas}
               hidden={!ready || renderFailed}
               aria-label={copy.preview}
-              className="max-h-[65vh] max-w-full object-contain shadow-sm"
+              className="public-tool-media shadow-sm"
               style={{ aspectRatio: `${dimensions.width} / ${dimensions.height}` }}
             />
             {!ready && (

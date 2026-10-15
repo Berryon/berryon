@@ -123,7 +123,7 @@ export const jaComponentCopy = {
   relatedTools: {
     eyebrow: "関連ツール",
     defaultTitle: "次の具体的な編集",
-    body: "次の作業が明確なときだけ使います。被写体の切り抜き、所有画像のクリーンアップ、選んだ結果のアップスケールに進みます。",
+    body: "次の作業が明確なときだけ使います。被写体の切り抜き、所有画像のクリーンアップ、選んだ結果の高画質化に進みます。",
     openRoute: "ページを開く",
   },
   scenarioHero: {
@@ -182,6 +182,7 @@ export const jaComponentCopy = {
       ],
     },
     result: "結果",
+    exampleResult: "仕上がり例",
     generating: "生成中",
     emptyResult: "最初の結果がここに表示されます。",
     enlargeResult: "拡大表示",

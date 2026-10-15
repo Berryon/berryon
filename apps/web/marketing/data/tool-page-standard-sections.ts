@@ -119,17 +119,17 @@ const enSections: Record<string, ToolPageStandardSections> = {
       },
       {
         title: "Prepare larger crops",
-        body: "Upscale campaign frames and product images when the selected direction needs more usable pixels.",
+        body: "Enhance campaign frames and product images when the selected direction needs more usable pixels.",
       },
       {
         title: "Rescue soft source images",
-        body: "Use AI upscaling when browser resize would only enlarge blur and compression artifacts.",
+        body: "Use AI image enhancement when browser resize would only enlarge blur and compression artifacts.",
       },
     ],
     steps: [
       {
         title: "Upload one image",
-        body: "Choose the selected source image instead of sending every rough candidate through upscaling.",
+        body: "Choose the selected source image instead of sending every rough candidate through HD Restore.",
       },
       {
         title: "Run AI enhancement",
@@ -137,13 +137,13 @@ const enSections: Record<string, ToolPageStandardSections> = {
       },
       {
         title: "Compare detail quality",
-        body: "Check faces, labels, small type, and texture before treating the upscale as final.",
+        body: "Check faces, labels, small type, and texture before treating the enhanced image as final.",
       },
     ],
     limits: [
       {
         title: "Detail is inferred",
-        body: "AI upscaling can invent texture. Review product labels, faces, and fine typography carefully.",
+        body: "AI image enhancement can invent texture. Review product labels, faces, and fine typography carefully.",
       },
       {
         title: "Not a format converter",
@@ -151,7 +151,7 @@ const enSections: Record<string, ToolPageStandardSections> = {
       },
       {
         title: "Best after selection",
-        body: "Upscale the strongest candidate, not every exploratory frame.",
+        body: "Enhance the strongest candidate, not every exploratory frame.",
       },
     ],
   },

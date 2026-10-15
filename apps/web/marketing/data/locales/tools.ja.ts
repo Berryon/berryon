@@ -81,24 +81,23 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "ai-image-upscaler": {
-    title: "AI 画像アップスケーラー",
+    title: "画像高画質化",
     description:
       "画像をアップロードし、AI で高解像度化してから Berryon のキャンバスで続けて編集できます。",
-    primaryKeyword: "AI 画像アップスケーラー",
+    primaryKeyword: "画像高画質化",
     faqs: [
       {
-        question: "このページで画像をアップスケールできますか？",
-        answer:
-          "はい。画像をアップロードし、ログイン後にこのページで AI アップスケールを実行できます。",
+        question: "このページで画像の高画質化ができますか？",
+        answer: "はい。画像をアップロードし、ログイン後にこのページで画像高画質化を実行できます。",
       },
       {
         question: "ブラウザだけのリサイズと同じですか？",
         answer:
-          "いいえ。ここでは AI アップスケールモデルを使うため、ログインとクレジットが必要です。",
+          "いいえ。ここでは AI による画像高画質化を使うため、ログインとクレジットが必要です。",
       },
     ],
     seo: {
-      title: "AI 画像アップスケーラー | Berryon",
+      title: "画像高画質化 | Berryon",
       description:
         "Berryon のクリエイティブキャンバスで方向性を検討した後、選んだ AI 画像を高解像度化します。",
     },

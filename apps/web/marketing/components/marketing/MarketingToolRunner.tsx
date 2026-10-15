@@ -176,7 +176,6 @@ export function MarketingToolRunner({
     status !== "submitting" &&
     !loadingReference &&
     !hasActiveTask;
-  const showResultPanel = status !== "idle" || Boolean(task) || Boolean(error);
   let submitDisabledReason: string | null = null;
   if (unresolvedPromptVariables.length > 0) {
     submitDisabledReason = `${copy.fillVariablesToGenerate}: ${unresolvedPromptVariables.join(", ")}`;
@@ -702,7 +701,6 @@ export function MarketingToolRunner({
         selectedPromptSlug={selectedPromptSlug}
         sessionPending={sessionPending}
         showHeader={showHeader}
-        showResultPanel={showResultPanel}
         status={status}
         submitDisabledReason={submitDisabledReason}
         task={task}

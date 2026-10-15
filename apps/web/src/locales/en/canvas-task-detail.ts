@@ -44,7 +44,7 @@ export const taskDetail = {
   promptEmpty: "No prompt",
   errorEmpty: "No error details available",
   labels: {
-    upscale: "Upscale {{factor}}",
+    upscale: "HD Restore {{factor}}",
     bgRemove: "Remove background",
     expand: "Expand image",
     untitled: "Untitled task",

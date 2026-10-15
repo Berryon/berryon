@@ -16,7 +16,7 @@ export const navigationCopy = {
           href: "/#remove-background",
         },
         {
-          label: "Image Upscale",
+          label: "HD Restore",
           href: "/#upscale",
         },
         {
@@ -115,7 +115,7 @@ export const navigationCopy = {
           href: "/#remove-background",
         },
         {
-          label: "图片放大",
+          label: "图片高清修复",
           href: "/#upscale",
         },
         {
@@ -206,7 +206,7 @@ export const navigationCopy = {
           href: "/#remove-background",
         },
         {
-          label: "画像アップスケール",
+          label: "画像高画質化",
           href: "/#upscale",
         },
         {
@@ -297,7 +297,7 @@ export const navigationCopy = {
           href: "/#remove-background",
         },
         {
-          label: "이미지 업스케일",
+          label: "이미지 고화질 복원",
           href: "/#upscale",
         },
         {

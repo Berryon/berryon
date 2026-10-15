@@ -210,11 +210,11 @@ export function SpriteSheetMaker({ page }: { page: BrowserImageToolPage }) {
 
   return (
     <section
-      className="grid gap-5"
+      className="public-tool-workbench"
       data-hydrated={hydrated ? "true" : "false"}
       data-testid="sprite-sheet-maker"
     >
-      <div className="grid gap-5 lg:grid-cols-[minmax(18rem,0.72fr)_minmax(0,1fr)]">
+      <div className="public-tool-grid">
         <div className="space-y-5">
           <label
             className={cx(
@@ -387,11 +387,11 @@ export function SpriteSheetMaker({ page }: { page: BrowserImageToolPage }) {
                 {isPlaying ? spriteSheetExample.pausePreview : spriteSheetExample.playPreview}
               </button>
             </div>
-            <div className="mt-4 flex min-h-64 items-center justify-center rounded-xl border border-border bg-muted/35 p-6">
+            <div className="public-tool-preview mt-4 flex items-center justify-center rounded-xl border border-border bg-muted/35 p-6">
               {previewFrame ? (
                 <img
                   alt={`Animation frame ${frameIndex + 1}`}
-                  className="max-h-72 max-w-full object-contain [image-rendering:pixelated]"
+                  className="public-tool-media [image-rendering:pixelated]"
                   src={previewFrame.objectUrl}
                 />
               ) : (
@@ -426,10 +426,10 @@ function NumberField({
   value: number;
 }) {
   return (
-    <label className="grid gap-2 text-sm">
+    <label className="grid min-w-0 gap-2 text-sm">
       <span className="font-medium text-foreground">{label}</span>
       <input
-        className={`${FOCUS_RING} h-11 rounded-xl border border-input bg-background px-4 text-sm disabled:opacity-45`}
+        className={`${FOCUS_RING} h-11 min-w-0 w-full rounded-xl border border-input bg-background px-4 text-sm disabled:opacity-45`}
         disabled={disabled}
         max={max}
         min={min}
@@ -453,10 +453,10 @@ function SelectField({
   value: string;
 }) {
   return (
-    <label className="grid gap-2 text-sm">
+    <label className="grid min-w-0 gap-2 text-sm">
       <span className="font-medium text-foreground">{label}</span>
       <select
-        className={`${FOCUS_RING} h-11 rounded-xl border border-input bg-background px-4 text-sm`}
+        className={`${FOCUS_RING} h-11 min-w-0 w-full rounded-xl border border-input bg-background px-4 text-sm`}
         onChange={(event) => onChange(event.currentTarget.value)}
         value={value}
       >

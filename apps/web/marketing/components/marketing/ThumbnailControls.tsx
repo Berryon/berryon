@@ -75,7 +75,7 @@ export function ThumbnailControls({
               placeholder={copy.placeholder}
               onChange={(event) => onBrief(event.target.value)}
               disabled={disabled}
-              className="min-h-24 bg-background"
+              className="public-tool-textarea bg-background"
             />
           </div>
           <div className="space-y-2">

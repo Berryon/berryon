@@ -57,7 +57,7 @@ export const legalDocuments = {
       {
         title: "3. How We Use Information",
         bullets: [
-          "To provide, maintain, and improve Berryon, including project saving, canvas sync, media upload, AI image and video generation, inpainting, upscaling, background removal, layer decomposition, Agent actions, and asset management.",
+          "To provide, maintain, and improve Berryon, including project saving, canvas sync, media upload, AI image and video generation, inpainting, AI image enhancement, background removal, layer decomposition, Agent actions, and asset management.",
           "To process authentication, invite codes, referrals, daily free credits, purchases, refunds, order history, and support requests.",
           "To monitor reliability, debug errors, measure usage, improve product experience, and evaluate model and feature performance.",
           "To prevent fraud, abuse, spam, unauthorized access, malicious uploads, quota circumvention, and other violations of our terms.",
@@ -142,7 +142,7 @@ export const legalDocuments = {
         title: "2. Service Description",
         paragraphs: [
           "Berryon is an AI infinite-canvas workspace for designers and creators. You can create projects, upload, organize, edit, and generate images or videos on a canvas, and use prompts, reference assets, and Agent chat to support creative work.",
-          "The service may include image generation, image-to-image, inpainting, upscaling, background removal, layer decomposition, video generation and editing, asset libraries, referrals, credit purchases, beta free credits, and other features we introduce over time.",
+          "The service may include image generation, image-to-image, inpainting, AI image enhancement, background removal, layer decomposition, video generation and editing, asset libraries, referrals, credit purchases, beta free credits, and other features we introduce over time.",
         ],
       },
       {

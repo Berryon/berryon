@@ -123,7 +123,7 @@ export const koComponentCopy = {
   relatedTools: {
     eyebrow: "연결된 도구",
     defaultTitle: "다음 구체적 편집",
-    body: "다음 작업이 분명할 때만 사용하세요. 피사체를 분리하거나, 소유한 이미지를 정리하거나, 이미 고른 결과를 업스케일합니다.",
+    body: "다음 작업이 분명할 때만 사용하세요. 피사체를 분리하거나, 소유한 이미지를 정리하거나, 이미 고른 결과에 고화질 복원을 적용합니다.",
     openRoute: "페이지 열기",
   },
   scenarioHero: {
@@ -182,6 +182,7 @@ export const koComponentCopy = {
       ],
     },
     result: "결과",
+    exampleResult: "결과 예시",
     generating: "생성 중",
     emptyResult: "첫 결과가 여기에 표시됩니다.",
     enlargeResult: "크게 보기",

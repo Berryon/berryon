@@ -182,24 +182,16 @@ export function DesignToolWorkbench({
       return (
         <img
           alt={copy.pages[page.kind].imageAlt}
-          className="max-h-[38rem] max-w-full object-contain shadow-lg"
+          className="public-tool-media shadow-lg"
           src={output.url}
         />
       );
     }
     if (source?.startsWith("blob:")) {
-      return (
-        <img alt={ui.before} className="max-h-[38rem] max-w-full object-contain" src={source} />
-      );
+      return <img alt={ui.before} className="public-tool-media" src={source} />;
     }
     if (source) {
-      return (
-        <CdnImage
-          alt={ui.before}
-          className="max-h-[38rem] max-w-full object-contain"
-          src={source}
-        />
-      );
+      return <CdnImage alt={ui.before} className="public-tool-media" src={source} />;
     }
     return <p className="max-w-xs px-6 text-center text-sm text-muted-foreground">{ui.noImage}</p>;
   }
@@ -224,179 +216,187 @@ export function DesignToolWorkbench({
   }
 
   return (
-    <section className="grid gap-8 lg:grid-cols-[minmax(19rem,0.7fr)_minmax(0,1fr)]" id="create">
-      <div className="space-y-7 rounded-2xl border border-border bg-card p-5 md:p-7">
-        <div>
-          <h2 className="text-2xl font-semibold">{ui.settings}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">{ui.localNote}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button id="design-tool-example" onClick={handleExample} type="button" variant="outline">
-            <ImageSquareIcon />
-            {copy.pages[page.kind].example}
-          </Button>
-          <Button onClick={() => inputRef.current?.click()} type="button" variant="outline">
-            <UploadSimpleIcon />
-            {ui.uploadButton}
-          </Button>
-          <input
-            ref={inputRef}
-            accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
-            className="sr-only"
-            onChange={(event) => {
-              void handleFile(event.target.files?.[0]);
-              event.target.value = "";
-            }}
-            type="file"
-          />
-        </div>
-        <p className="text-xs text-muted-foreground">{ui.dropHint}</p>
-        {page.kind === "ascii" ? (
-          <div className="space-y-2">
-            <Label htmlFor="density">
-              {ui.density}: {options.density}
-            </Label>
-            <Input
-              id="density"
-              max={100}
-              min={0}
-              onChange={(event) => setOption("density", Number(event.target.value))}
-              type="number"
-              value={options.density}
-            />
+    <section className="public-tool-workbench" id="create">
+      <div className="public-tool-grid">
+        <div className="space-y-7 rounded-2xl border border-border bg-card p-5 md:p-7">
+          <div>
+            <h2 className="text-2xl font-semibold">{ui.settings}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">{ui.localNote}</p>
           </div>
-        ) : null}
-        {page.kind === "dither" ? (
-          <div className="space-y-2">
-            <Label htmlFor="texture-detail">
-              {ui.texture}: {options.density}
-            </Label>
-            <Input
-              id="texture-detail"
-              max={100}
-              min={0}
-              onChange={(event) => setOption("density", Number(event.target.value))}
-              type="number"
-              value={options.density}
-            />
-          </div>
-        ) : null}
-        {page.kind === "ascii" || page.kind === "dither" ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label>{ui.palette}</Label>
-              <Select
-                onValueChange={(value) =>
-                  setOption("palette", value as DesignToolOptions["palette"])
-                }
-                value={options.palette}
-              >
-                <SelectTrigger aria-label={ui.palette}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ink">{ui.ink}</SelectItem>
-                  <SelectItem value="amber">{ui.amber}</SelectItem>
-                  <SelectItem value="terminal">{ui.terminal}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {page.kind === "dither" ? (
-              <div className="space-y-2">
-                <Label>{ui.method}</Label>
-                <Select
-                  onValueChange={(value) =>
-                    setOption("ditherMode", value as DesignToolOptions["ditherMode"])
-                  }
-                  value={options.ditherMode}
-                >
-                  <SelectTrigger aria-label={ui.method}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ordered">{ui.ordered}</SelectItem>
-                    <SelectItem value="floyd-steinberg">{ui.floyd}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>{ui.ratio}</Label>
-              <Select
-                onValueChange={(value) => setOption("ratio", value as DesignToolOptions["ratio"])}
-                value={options.ratio}
-              >
-                <SelectTrigger aria-label={ui.ratio}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="4:5">4:5</SelectItem>
-                  <SelectItem value="1:1">1:1</SelectItem>
-                  <SelectItem value="9:16">9:16</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="poster-title">{ui.title}</Label>
-              <Textarea
-                id="poster-title"
-                maxLength={180}
-                onChange={(event) => setOption("title", event.target.value)}
-                value={options.title}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="poster-subtitle">{ui.subtitle}</Label>
-              <Input
-                id="poster-subtitle"
-                maxLength={140}
-                onChange={(event) => setOption("subtitle", event.target.value)}
-                value={options.subtitle}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="poster-detail">{ui.detail}</Label>
-              <Input
-                id="poster-detail"
-                maxLength={100}
-                onChange={(event) => setOption("detail", event.target.value)}
-                value={options.detail}
-              />
-            </div>
-          </div>
-        )}
-        {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <div className="flex flex-wrap gap-2 border-t border-border pt-5">
-          <Button disabled={!output || busy} onClick={downloadPng} type="button">
-            <DownloadSimpleIcon />
-            {ui.downloadPng}
-          </Button>
-          {page.kind === "ascii" ? (
+          <div className="flex flex-wrap gap-2">
             <Button
-              disabled={!output?.text || busy}
-              onClick={downloadText}
+              id="design-tool-example"
+              onClick={handleExample}
               type="button"
               variant="outline"
             >
-              {ui.downloadTxt}
+              <ImageSquareIcon />
+              {copy.pages[page.kind].example}
             </Button>
+            <Button onClick={() => inputRef.current?.click()} type="button" variant="outline">
+              <UploadSimpleIcon />
+              {ui.uploadButton}
+            </Button>
+            <input
+              ref={inputRef}
+              accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+              className="sr-only"
+              onChange={(event) => {
+                void handleFile(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+              type="file"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">{ui.dropHint}</p>
+          {page.kind === "ascii" ? (
+            <div className="space-y-2">
+              <Label htmlFor="density">
+                {ui.density}: {options.density}
+              </Label>
+              <Input
+                id="density"
+                max={100}
+                min={0}
+                onChange={(event) => setOption("density", Number(event.target.value))}
+                type="number"
+                value={options.density}
+              />
+            </div>
           ) : null}
+          {page.kind === "dither" ? (
+            <div className="space-y-2">
+              <Label htmlFor="texture-detail">
+                {ui.texture}: {options.density}
+              </Label>
+              <Input
+                id="texture-detail"
+                max={100}
+                min={0}
+                onChange={(event) => setOption("density", Number(event.target.value))}
+                type="number"
+                value={options.density}
+              />
+            </div>
+          ) : null}
+          {page.kind === "ascii" || page.kind === "dither" ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label>{ui.palette}</Label>
+                <Select
+                  onValueChange={(value) =>
+                    setOption("palette", value as DesignToolOptions["palette"])
+                  }
+                  value={options.palette}
+                >
+                  <SelectTrigger aria-label={ui.palette}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ink">{ui.ink}</SelectItem>
+                    <SelectItem value="amber">{ui.amber}</SelectItem>
+                    <SelectItem value="terminal">{ui.terminal}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {page.kind === "dither" ? (
+                <div className="space-y-2">
+                  <Label>{ui.method}</Label>
+                  <Select
+                    onValueChange={(value) =>
+                      setOption("ditherMode", value as DesignToolOptions["ditherMode"])
+                    }
+                    value={options.ditherMode}
+                  >
+                    <SelectTrigger aria-label={ui.method}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ordered">{ui.ordered}</SelectItem>
+                      <SelectItem value="floyd-steinberg">{ui.floyd}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>{ui.ratio}</Label>
+                <Select
+                  onValueChange={(value) => setOption("ratio", value as DesignToolOptions["ratio"])}
+                  value={options.ratio}
+                >
+                  <SelectTrigger aria-label={ui.ratio}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="4:5">4:5</SelectItem>
+                    <SelectItem value="1:1">1:1</SelectItem>
+                    <SelectItem value="9:16">9:16</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="poster-title">{ui.title}</Label>
+                <Textarea
+                  className="public-tool-textarea"
+                  id="poster-title"
+                  maxLength={180}
+                  onChange={(event) => setOption("title", event.target.value)}
+                  value={options.title}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="poster-subtitle">{ui.subtitle}</Label>
+                <Input
+                  id="poster-subtitle"
+                  maxLength={140}
+                  onChange={(event) => setOption("subtitle", event.target.value)}
+                  value={options.subtitle}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="poster-detail">{ui.detail}</Label>
+                <Input
+                  id="poster-detail"
+                  maxLength={100}
+                  onChange={(event) => setOption("detail", event.target.value)}
+                  value={options.detail}
+                />
+              </div>
+            </div>
+          )}
+          {error ? (
+            <p className="text-sm text-destructive" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap gap-2 border-t border-border pt-5">
+            <Button disabled={!output || busy} onClick={downloadPng} type="button">
+              <DownloadSimpleIcon />
+              {ui.downloadPng}
+            </Button>
+            {page.kind === "ascii" ? (
+              <Button
+                disabled={!output?.text || busy}
+                onClick={downloadText}
+                type="button"
+                variant="outline"
+              >
+                {ui.downloadTxt}
+              </Button>
+            ) : null}
+          </div>
         </div>
-      </div>
-      <div className="min-w-0 rounded-2xl border border-border bg-muted/25 p-4 md:p-6">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{ui.preview}</h2>
-          <span className="text-xs text-muted-foreground">{previewStatus}</span>
-        </div>
-        <div className="grid min-h-[28rem] place-items-center overflow-hidden rounded-xl border border-border bg-background p-3 md:min-h-[35rem]">
-          {renderPreview()}
+        <div className="min-w-0 rounded-2xl border border-border bg-muted/25 p-4 md:p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-lg font-semibold">{ui.preview}</h2>
+            <span className="text-xs text-muted-foreground">{previewStatus}</span>
+          </div>
+          <div className="public-tool-preview grid place-items-center overflow-hidden rounded-xl border border-border bg-background p-3">
+            {renderPreview()}
+          </div>
         </div>
       </div>
     </section>

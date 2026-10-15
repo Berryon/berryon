@@ -354,7 +354,7 @@ export const admin = {
       video_generate: "Video generation",
       video_edit: "Video edit",
       generate: "Image generation",
-      upscale: "Upscale",
+      upscale: "HD Restore",
       bg_remove: "Background removal",
       decompose: "Layer decomposition",
       expand: "Image expansion",

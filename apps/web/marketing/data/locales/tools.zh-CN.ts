@@ -77,22 +77,23 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "ai-image-upscaler": {
-    title: "AI 图片放大器",
-    description: "上传图片，用 AI 放大并增强清晰度，再把结果带到 Berryon 画布继续编辑。",
-    primaryKeyword: "AI 图片放大器",
+    title: "图片高清修复",
+    description: "上传图片，用 AI 提升清晰度与细节表现，再把结果带到画布继续编辑。",
+    primaryKeyword: "图片高清修复",
     faqs: [
       {
-        question: "我可以在这个页面放大图片吗？",
-        answer: "可以。上传图片、登录后即可在当前页运行一次 AI 图片放大任务。",
+        question: "我可以在这个页面进行图片高清修复吗？",
+        answer: "可以。上传图片、登录后即可在当前页运行一次图片高清修复任务。",
       },
       {
         question: "这和浏览器本地 resize 一样吗？",
-        answer: "不一样。这里使用 AI 放大模型，因此需要登录和点数。",
+        answer:
+          "不一样。图片高清修复使用 AI 推断细节、提升清晰度，因此需要登录和点数；普通缩放只改变像素尺寸。",
       },
     ],
     seo: {
-      title: "AI 图片放大器 | Berryon",
-      description: "放大选中的 AI 图片结果，得到更清晰的商品、广告和信息图导出素材。",
+      title: "图片高清修复 | Berryon",
+      description: "对选中的 AI 图片结果进行高清修复，得到更清晰的商品、广告和信息图导出素材。",
     },
   },
   "ai-watermark-remover": {

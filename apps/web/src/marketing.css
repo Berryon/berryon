@@ -76,6 +76,71 @@
   }
 }
 
+/* Tool layouts follow their available width, including inside model landing pages. */
+.public-tool-workbench {
+  container: public-tool / inline-size;
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+.public-tool-grid {
+  --public-tool-preview-height: min(26.25rem, 60dvh);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.public-tool-grid > * {
+  min-width: 0;
+}
+
+.public-tool-preview {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: 100%;
+  height: var(--public-tool-preview-height, min(26.25rem, 60dvh));
+  min-height: 0;
+  place-items: center;
+  overflow: hidden;
+}
+
+.public-tool-media {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.public-tool-reference {
+  max-width: 100%;
+  max-height: 15rem;
+  object-fit: contain;
+}
+
+.public-tool-textarea {
+  min-height: 8rem;
+  max-height: 15rem;
+  overflow: auto;
+  resize: vertical;
+}
+
+@container public-tool (min-width: 46rem) {
+  .public-tool-grid {
+    --public-tool-preview-height: min(36rem, 60dvh);
+    grid-template-columns: 20rem minmax(0, 1fr);
+  }
+}
+
+@container public-tool (min-width: 64rem) {
+  .public-tool-grid {
+    grid-template-columns: 22rem minmax(0, 1fr);
+  }
+}
+
 .marketing-footer {
   position: relative;
   isolation: isolate;

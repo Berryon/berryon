@@ -200,7 +200,7 @@ export function LayerizePreview({
   return (
     <div className="@container" data-testid="layerize-preview">
       <div className="grid gap-3 @min-[560px]:grid-cols-[minmax(0,1fr)_11rem]">
-        <div className="layerize-checker flex min-w-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background">
+        <div className="public-tool-preview layerize-checker flex min-w-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background">
           <section
             aria-label={copy.preview}
             className="relative w-full overflow-hidden"
@@ -208,7 +208,7 @@ export function LayerizePreview({
             style={{
               aspectRatio: aspect,
               containerType: "inline-size",
-              maxWidth: `${28 * aspect}rem`,
+              maxWidth: `min(100%, ${28 * aspect}rem, calc(var(--public-tool-preview-height, min(26.25rem, 60dvh)) * ${aspect}))`,
             }}
           >
             {visibleLayers.map((layer) => {
@@ -322,7 +322,7 @@ export function LayerizePreview({
           <label className="grid gap-1 text-xs">
             <span>{copy.textContent}</span>
             <textarea
-              className="min-h-20 rounded-md border border-border bg-background p-2"
+              className="public-tool-textarea rounded-md border border-border bg-background p-2"
               value={active.editable.text}
               onChange={(event) =>
                 onLayerChange(textEditPatch(active, { text: event.target.value }))

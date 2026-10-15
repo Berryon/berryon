@@ -160,140 +160,142 @@ export function ImageToPromptTool({
   };
 
   return (
-    <section className="mx-auto w-full max-w-[88rem] px-4 pb-20 md:px-6" id="image-to-prompt-tool">
-      <div className="grid overflow-hidden rounded-2xl border border-border/75 bg-card/30 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-        <div className="border-border/75 border-b p-5 lg:border-r lg:border-b-0 md:p-7">
-          <div className="flex items-center justify-between gap-3">
-            <label className="flex items-center gap-2 font-semibold text-sm" htmlFor={inputId}>
-              <ImageSquareIcon className="h-4 w-4 text-muted-foreground" />
-              {copy.upload}
+    <section className="mx-auto w-full max-w-7xl px-4 pb-20 md:px-6" id="image-to-prompt-tool">
+      <div className="public-tool-workbench overflow-hidden rounded-2xl border border-border/75 bg-card/30 p-4 md:p-5">
+        <div className="public-tool-grid">
+          <div className="min-w-0">
+            <div className="flex items-center justify-between gap-3">
+              <label className="flex items-center gap-2 font-semibold text-sm" htmlFor={inputId}>
+                <ImageSquareIcon className="h-4 w-4 text-muted-foreground" />
+                {copy.upload}
+              </label>
+              {image ? (
+                <Button
+                  aria-label={copy.remove}
+                  disabled={submitting}
+                  onClick={() => {
+                    currentAttempt.current += 1;
+                    setImage(null);
+                    setAnalysis(null);
+                    setPrompt("");
+                    setError(null);
+                    setPaymentRequired(false);
+                  }}
+                  size="icon"
+                  type="button"
+                  variant="ghost"
+                >
+                  <XIcon />
+                </Button>
+              ) : null}
+            </div>
+            <label
+              className="public-tool-reference mt-4 grid h-60 cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed border-border bg-background p-5 text-center transition hover:bg-muted/40"
+              htmlFor={inputId}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                chooseFile(event.dataTransfer.files[0] ?? null);
+              }}
+            >
+              {image ? (
+                <img // cdn-image-ok: src is a local blob URL from readReferenceImageFile.
+                  alt={image.fileName}
+                  className="public-tool-media"
+                  src={image.previewUrl}
+                />
+              ) : (
+                <span className="grid gap-3 text-muted-foreground text-sm">
+                  <ImageSquareIcon className="mx-auto h-7 w-7" />
+                  <span>{copy.dropHint}</span>
+                  <span className="text-xs">{copy.uploadHint}</span>
+                </span>
+              )}
             </label>
-            {image ? (
+            <input
+              accept="image/png,image/jpeg,image/webp"
+              className="sr-only"
+              disabled={submitting}
+              id={inputId}
+              onChange={(event) => {
+                chooseFile(event.currentTarget.files?.[0] ?? null);
+                event.currentTarget.value = "";
+              }}
+              type="file"
+            />
+            <div className="mt-4 flex flex-wrap items-center gap-3">
               <Button
-                aria-label={copy.remove}
-                disabled={submitting}
-                onClick={() => {
-                  currentAttempt.current += 1;
-                  setImage(null);
-                  setAnalysis(null);
-                  setPrompt("");
-                  setError(null);
-                  setPaymentRequired(false);
-                }}
-                size="icon"
+                disabled={sessionPending || submitting || !image}
+                onClick={() => void submit()}
                 type="button"
-                variant="ghost"
               >
-                <XIcon />
+                {submitting ? <SpinnerGapIcon className="animate-spin" /> : <SparkleIcon />}
+                {submitting ? copy.analyzing : copy.analyze}
               </Button>
+              <span className="text-muted-foreground text-sm">{copy.credit}</span>
+            </div>
+            {error ? (
+              <p className="mt-3 text-destructive text-sm" role="alert">
+                {error}{" "}
+                {paymentRequired ? (
+                  <a
+                    className="underline underline-offset-2"
+                    href={getLocalizedPublicPath(`/pricing?tab=${paymentRequired}`, locale)}
+                  >
+                    {paymentRequired === "subscription"
+                      ? copy.subscription
+                      : accountCopy[locale].buyCredits}
+                  </a>
+                ) : null}
+              </p>
             ) : null}
           </div>
-          <label
-            className="mt-4 grid min-h-96 cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed border-border bg-background p-5 text-center transition hover:bg-muted/40"
-            htmlFor={inputId}
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault();
-              chooseFile(event.dataTransfer.files[0] ?? null);
-            }}
-          >
-            {image ? (
-              <img
-                alt={image.fileName}
-                className="h-full max-h-96 w-full object-contain"
-                src={image.previewUrl}
-              />
-            ) : (
-              <span className="grid gap-3 text-muted-foreground text-sm">
-                <ImageSquareIcon className="mx-auto h-7 w-7" />
-                <span>{copy.dropHint}</span>
-                <span className="text-xs">{copy.uploadHint}</span>
-              </span>
-            )}
-          </label>
-          <input
-            accept="image/png,image/jpeg,image/webp"
-            className="sr-only"
-            disabled={submitting}
-            id={inputId}
-            onChange={(event) => {
-              chooseFile(event.currentTarget.files?.[0] ?? null);
-              event.currentTarget.value = "";
-            }}
-            type="file"
-          />
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Button
-              disabled={sessionPending || submitting || !image}
-              onClick={() => void submit()}
-              type="button"
-            >
-              {submitting ? <SpinnerGapIcon className="animate-spin" /> : <SparkleIcon />}
-              {submitting ? copy.analyzing : copy.analyze}
-            </Button>
-            <span className="text-muted-foreground text-sm">{copy.credit}</span>
-          </div>
-          {error ? (
-            <p className="mt-3 text-destructive text-sm" role="alert">
-              {error}{" "}
-              {paymentRequired ? (
-                <a
-                  className="underline underline-offset-2"
-                  href={getLocalizedPublicPath(`/pricing?tab=${paymentRequired}`, locale)}
-                >
-                  {paymentRequired === "subscription"
-                    ? copy.subscription
-                    : accountCopy[locale].buyCredits}
-                </a>
-              ) : null}
-            </p>
-          ) : null}
-        </div>
 
-        <div className="p-5 md:p-7">
-          {analysis ? (
-            <div className="grid gap-8">
-              <section>
-                <h2 className="font-semibold">{copy.observed}</h2>
-                <p className="mt-1 text-muted-foreground text-sm">{copy.observedHint}</p>
-                <AnalysisList labels={copy.fields} values={analysis.observed} />
-              </section>
-              <section>
-                <h2 className="font-semibold">{copy.inferred}</h2>
-                <p className="mt-1 text-muted-foreground text-sm">{copy.inferredHint}</p>
-                <AnalysisList labels={copy.fields} values={analysis.inferred} />
-              </section>
-              <section>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="font-semibold">{copy.prompt}</h2>
-                    <p className="mt-1 text-muted-foreground text-sm">{copy.promptHint}</p>
+          <div className="min-w-0 max-h-[var(--public-tool-preview-height)] overflow-y-auto overscroll-contain">
+            {analysis ? (
+              <div className="grid gap-8">
+                <section>
+                  <h2 className="font-semibold">{copy.observed}</h2>
+                  <p className="mt-1 text-muted-foreground text-sm">{copy.observedHint}</p>
+                  <AnalysisList labels={copy.fields} values={analysis.observed} />
+                </section>
+                <section>
+                  <h2 className="font-semibold">{copy.inferred}</h2>
+                  <p className="mt-1 text-muted-foreground text-sm">{copy.inferredHint}</p>
+                  <AnalysisList labels={copy.fields} values={analysis.inferred} />
+                </section>
+                <section>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-semibold">{copy.prompt}</h2>
+                      <p className="mt-1 text-muted-foreground text-sm">{copy.promptHint}</p>
+                    </div>
+                    <Button
+                      onClick={() => void copyPrompt()}
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      <CopyIcon /> {copied ? copy.copied : copy.copy}
+                    </Button>
                   </div>
-                  <Button
-                    onClick={() => void copyPrompt()}
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                  >
-                    <CopyIcon /> {copied ? copy.copied : copy.copy}
+                  <textarea
+                    aria-label={copy.prompt}
+                    className="public-tool-textarea mt-4 w-full rounded-xl border border-input bg-background p-3 text-sm leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onChange={(event) => setPrompt(event.target.value)}
+                    value={prompt}
+                  />
+                  <Button className="mt-3" onClick={useInCanvas} type="button" variant="secondary">
+                    {copy.canvas}
                   </Button>
-                </div>
-                <textarea
-                  aria-label={copy.prompt}
-                  className="mt-4 min-h-36 w-full rounded-xl border border-input bg-background p-3 text-sm leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  onChange={(event) => setPrompt(event.target.value)}
-                  value={prompt}
-                />
-                <Button className="mt-3" onClick={useInCanvas} type="button" variant="secondary">
-                  {copy.canvas}
-                </Button>
-              </section>
-            </div>
-          ) : (
-            <div className="grid min-h-96 place-items-center text-center text-muted-foreground text-sm">
-              <p>{copy.uploadRequired}</p>
-            </div>
-          )}
+                </section>
+              </div>
+            ) : (
+              <div className="public-tool-preview grid place-items-center text-center text-muted-foreground text-sm">
+                <p>{copy.uploadRequired}</p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
       <MarketingAuthModal

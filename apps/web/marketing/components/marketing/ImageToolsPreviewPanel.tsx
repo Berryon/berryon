@@ -27,7 +27,7 @@ export function ImageToolsPreviewPanel({
 }: ImageToolsPreviewPanelProps) {
   if (!loadedFile) {
     return (
-      <div className="flex min-h-120 items-center justify-center rounded-xl border border-border bg-background/60 p-6 text-center text-muted-foreground text-xs leading-5">
+      <div className="public-tool-preview flex items-center justify-center rounded-xl border border-border bg-background/60 p-6 text-center text-muted-foreground text-xs leading-5">
         {ui.preview.empty}
       </div>
     );
@@ -35,12 +35,8 @@ export function ImageToolsPreviewPanel({
 
   if (mode === "convert") {
     return (
-      <div className="flex min-h-120 items-center justify-center overflow-hidden rounded-xl border border-border bg-background p-3">
-        <img
-          alt={ui.preview.convertAlt}
-          className="max-h-[70vh] max-w-full object-contain"
-          src={loadedFile.objectUrl}
-        />
+      <div className="public-tool-preview flex items-center justify-center overflow-hidden rounded-xl border border-border bg-background p-3">
+        <img alt={ui.preview.convertAlt} className="public-tool-media" src={loadedFile.objectUrl} />
       </div>
     );
   }
@@ -57,7 +53,7 @@ export function ImageToolsPreviewPanel({
           {ui.slice.removeCut}
         </button>
       </div>
-      <div className="max-h-[68vh] overflow-auto rounded-xl border border-border bg-background p-2">
+      <div className="h-[var(--public-tool-preview-height)] overflow-auto rounded-xl border border-border bg-background p-2">
         <div
           className="relative mx-auto w-full overflow-hidden rounded-lg"
           onPointerDown={(event) => addCutFromPointer(event.clientY)}

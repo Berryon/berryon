@@ -44,7 +44,7 @@ function CropPreview({ input, ...props }: CropPreviewProps & { input: BrowserIma
       className="min-w-0 overflow-hidden rounded-xl border border-border bg-background/70"
       data-testid="browser-image-crop-preview-card"
     >
-      <div className="flex aspect-4/3 items-center justify-center bg-muted/35 p-3">
+      <div className="flex aspect-4/3 max-h-72 items-center justify-center bg-muted/35 p-3">
         <svg
           aria-label={props.labels.previewAlt(input.file.name)}
           className="h-full w-full"

@@ -603,16 +603,16 @@ export function ModelGenerator({
     <section
       className={
         isPilotPresentation
-          ? "mx-auto w-full max-w-5xl scroll-mt-8 px-4 py-6 md:px-6 md:py-8"
-          : "mx-auto w-full max-w-352 scroll-mt-8 px-4 py-16 md:px-6"
+          ? "mx-auto w-full max-w-7xl scroll-mt-8 px-4 py-6 md:px-6 md:py-8"
+          : "mx-auto w-full max-w-7xl scroll-mt-8 px-4 py-16 md:px-6"
       }
       data-hydrated={hydrated ? "true" : "false"}
       data-testid="model-generator"
       id="model-generator"
       ref={runnerRef}
     >
-      <div className="overflow-hidden rounded-[1.75rem] border border-border/75 bg-card/45 p-4 shadow-[0_28px_110px_rgba(0,0,0,0.12)]">
-        <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
+      <div className="public-tool-workbench overflow-hidden rounded-[1.75rem] border border-border/75 bg-card/45 p-4 shadow-[0_28px_110px_rgba(0,0,0,0.12)]">
+        <div className="public-tool-grid">
           <div className="flex min-w-0 flex-col rounded-[1.35rem] bg-background/70 p-5">
             <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
               {copy.console}
@@ -647,7 +647,7 @@ export function ModelGenerator({
               <p className="mt-1.5 text-muted-foreground text-xs leading-5">{promptHint}</p>
             ) : null}
             <textarea
-              className="mt-2 min-h-52 w-full resize-y rounded-xl border border-input bg-background p-4 text-sm leading-6"
+              className="public-tool-textarea mt-2 w-full rounded-xl border border-input bg-background p-4 text-sm leading-6"
               id={`${page.slug}-prompt`}
               maxLength={promptMaxLength}
               minLength={promptMinLength}
@@ -706,7 +706,7 @@ export function ModelGenerator({
             </button>
           </div>
 
-          <div className="min-h-80">
+          <div className="min-w-0">
             <MarketingToolResultPanel
               copy={runnerCopy}
               emptyPreview={

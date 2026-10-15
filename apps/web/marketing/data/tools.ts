@@ -118,29 +118,29 @@ const rawToolPages = [
   {
     slug: "ai-image-upscaler",
     route: "/ai-image-upscaler",
-    title: "AI Image Upscaler",
+    title: "HD Restore",
     description:
-      "Upload an image, upscale it with AI, and prepare sharper campaign exports before continuing in Berryon's canvas.",
+      "Upload an image, improve its clarity and detail with AI, then continue editing in the canvas.",
     heroMode: "operation-upload",
-    primaryKeyword: "AI image upscaler",
+    primaryKeyword: "HD Restore",
     relatedTools: ["ai-background-remover", "ai-watermark-remover", "ai-age-filter"],
     promptPresetIds: [],
     faqs: [
       {
-        question: "Can I upscale an image on this page?",
+        question: "Can I enhance an image on this page?",
         answer:
-          "Yes. Upload an image, sign in, and run one AI upscaling task before continuing in the full canvas.",
+          "Yes. Upload an image, sign in, and run one HD Restore task before continuing in the full canvas.",
       },
       {
         question: "Is this the same as a browser-only resizer?",
         answer:
-          "No. Browser resize changes pixel dimensions locally. This page uses an AI upscaler model, so it requires login and credits.",
+          "No. Browser resize changes pixel dimensions locally. This page uses AI image enhancement, so it requires login and credits.",
       },
     ],
     seo: {
-      title: "AI Image Upscaler | Berryon",
+      title: "HD Restore | Berryon",
       description:
-        "Upscale selected AI image results for sharper product, ad, and infographic exports.",
+        "Enhance selected AI image results for sharper product, ad, and infographic exports.",
       canonicalPath: "/ai-image-upscaler",
     },
   },

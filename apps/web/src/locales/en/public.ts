@@ -292,37 +292,37 @@ export const publicMessages = {
     },
   },
   imageUpscaler: {
-    eyebrow: "AI image upscaler",
-    title: "AI Image Upscaler",
+    eyebrow: "HD Restore",
+    title: "HD Restore",
     description:
       "Upload a selected image, enhance it with AI, inspect the inferred detail, and continue with the sharper result in Berryon's canvas.",
-    heroAlt: "Sharper product image after AI upscaling",
+    heroAlt: "Sharper product image after AI image enhancement",
     heroCaption:
-      "Upscaling should improve usable detail, not merely make the file dimensions larger.",
+      "Image enhancement should improve usable detail, not merely make the file dimensions larger.",
     workspaceTitle: "Enhance the image worth keeping",
     workspaceDescription:
-      "Choose the strongest source image first. Berryon creates a 2× AI upscale for closer review and larger exports.",
-    runSettings: "AI upscale · 2× · 1 output",
+      "Choose the strongest source image first. Berryon creates a 2× enhanced result for closer review and larger exports.",
+    runSettings: "HD Restore · 2× · 1 output",
     uploadLabel: "Source image",
     uploadHint: "PNG, JPEG, or WebP up to 20 MB",
-    run: "Upscale image",
-    runningAction: "Upscaling image…",
-    signInToRun: "Sign in to upscale",
+    run: "Start restoration",
+    runningAction: "Restoring image…",
+    signInToRun: "Sign in to restore",
     signInNotice: "Sign in, then reselect the local source image.",
-    queued: "Your upscale task is queued.",
+    queued: "Your HD Restore task is queued.",
     running: "Enhancing edges, texture, and resolution.",
-    failed: "Upscaling failed. Review the source and try again.",
-    resultReady: "Upscaled image ready",
+    failed: "HD Restore failed. Review the source and try again.",
+    resultReady: "Restored image ready",
     download: "Download image",
     continueInCanvas: "Continue in canvas",
     uploadUnsupported: "Use a PNG, JPEG, or WebP image.",
     uploadTooLarge: "The source image must be 20 MB or smaller.",
-    uploadRequired: "Add a source image before upscaling.",
+    uploadRequired: "Add a source image before restoration.",
     workflowTitle: "Larger only matters when the detail holds up",
     workflow: {
       upload: {
         title: "Upload the selected image",
-        body: "Upscale the strongest candidate instead of spending credits on every rough frame.",
+        body: "Enhance the strongest candidate instead of spending credits on every rough frame.",
       },
       enhance: {
         title: "Run AI enhancement",
@@ -333,17 +333,17 @@ export const publicMessages = {
         body: "Inspect faces, labels, small type, product edges, and repeated texture before export.",
       },
     },
-    faqTitle: "Before you use the upscale",
+    faqTitle: "Before you use the restored image",
     faq: {
       run: {
-        question: "Can I upscale an image on this page?",
+        question: "Can I enhance an image on this page?",
         answer:
-          "Yes. Upload one image, sign in, and run an AI upscaling task before continuing in the full canvas.",
+          "Yes. Upload one image, sign in, and run an AI image enhancement task before continuing in the full canvas.",
       },
       resizer: {
         question: "Is this the same as browser resize?",
         answer:
-          "No. Browser resize changes pixel dimensions locally. AI upscaling infers detail, requires credits, and should be reviewed carefully.",
+          "No. Browser resize changes pixel dimensions locally. AI image enhancement infers detail, requires credits, and should be reviewed carefully.",
       },
     },
   },

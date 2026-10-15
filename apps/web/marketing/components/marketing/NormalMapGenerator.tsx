@@ -135,9 +135,9 @@ export function NormalMapGenerator({
     <section
       id="generator"
       aria-labelledby="generator-title"
-      className="scroll-mt-24 border-y border-border py-12"
+      className="public-tool-workbench scroll-mt-24 border-y border-border py-12"
     >
-      <div className="grid items-start gap-8 lg:grid-cols-[19rem_minmax(0,1fr)]">
+      <div className="public-tool-grid items-start">
         <div className="space-y-5">
           <div>
             <h2 id="generator-title" className="font-serif text-3xl">
@@ -277,19 +277,12 @@ export function NormalMapGenerator({
           ].map(({ title, canvas }) => (
             <figure key={title} className="min-w-0">
               <figcaption className="mb-2 text-sm font-medium">{title}</figcaption>
-              <div className="aspect-square overflow-hidden rounded-xl border border-border bg-muted/40">
+              <div className="mx-auto aspect-square w-full max-w-[var(--public-tool-preview-height)] overflow-hidden rounded-xl border border-border bg-muted/40">
                 {image ? (
                   canvas ? (
-                    <canvas
-                      ref={canvas}
-                      className="h-full w-full object-contain [image-rendering:auto]"
-                    />
+                    <canvas ref={canvas} className="public-tool-media [image-rendering:auto]" />
                   ) : (
-                    <CdnImage
-                      alt=""
-                      className="h-full w-full object-contain"
-                      src={image.objectUrl}
-                    />
+                    <CdnImage alt="" className="public-tool-media" src={image.objectUrl} />
                   )
                 ) : (
                   <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">

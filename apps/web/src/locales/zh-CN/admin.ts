@@ -347,7 +347,7 @@ export const admin = {
       video_generate: "视频生成",
       video_edit: "视频编辑",
       generate: "图片生成",
-      upscale: "图片放大",
+      upscale: "图片高清修复",
       bg_remove: "移除背景",
       decompose: "图层拆解",
       expand: "图片扩展",

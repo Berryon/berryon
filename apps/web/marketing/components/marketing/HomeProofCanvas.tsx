@@ -49,7 +49,7 @@ const labels = {
     expand: "扩图",
     decompose: "拆图层",
     removeBackground: "移除背景",
-    upscale: "高清修复",
+    upscale: "图片高清修复",
   },
   ja: {
     duplicate: "複製",
@@ -61,7 +61,7 @@ const labels = {
     expand: "拡張",
     decompose: "レイヤー分解",
     removeBackground: "背景を削除",
-    upscale: "高画質化",
+    upscale: "画像高画質化",
   },
   ko: {
     duplicate: "복제",
@@ -73,7 +73,7 @@ const labels = {
     expand: "확장",
     decompose: "레이어 분리",
     removeBackground: "배경 제거",
-    upscale: "고화질 복원",
+    upscale: "이미지 고화질 복원",
   },
 } satisfies Record<MarketingLocale, Record<string, string>>;
 

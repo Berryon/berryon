@@ -84,8 +84,8 @@ export const enImageLayerSeparatorCopy = {
       "Swap the backdrop, move props, hide a title block, or crop — layers land as separate canvas objects.",
     ],
     [
-      "Optional restore",
-      "The model may normalize the canvas and crop objects, so small objects have fewer pixels than the source. Upscale important cropped layers when delivery needs more resolution.",
+      "Optional HD Restore",
+      "The model may normalize the canvas and crop objects, so small objects have fewer pixels than the source. Enhance important cropped layers when delivery needs more resolution.",
     ],
     [
       "Optional motion test",
@@ -159,7 +159,7 @@ export const enImageLayerSeparatorCopy = {
     {
       question: "Why can an extracted layer have fewer pixels than my source image?",
       answer:
-        "The model can normalize the working canvas and crop each transparent object to its useful bounds. Small objects therefore need fewer pixels than the full source image. Upscale important outputs when the final delivery needs more resolution.",
+        "The model can normalize the working canvas and crop each transparent object to its useful bounds. Small objects therefore need fewer pixels than the full source image. Enhance important outputs when the final delivery needs more resolution.",
     },
   ],
   closeEyebrow: "TWO MODELS, ONE LAYER WORKFLOW",
@@ -241,7 +241,7 @@ export const enSeedreamLayerizeCopy = {
   limits: [
     {
       title: "Output resolution can change",
-      body: "The model normalizes its canvas and crops individual objects. Important layers may need a higher-quality run or upscaling for final delivery.",
+      body: "The model normalizes its canvas and crops individual objects. Important layers may need a higher-quality run or HD Restore for final delivery.",
     },
     {
       title: "Background fill is generated",

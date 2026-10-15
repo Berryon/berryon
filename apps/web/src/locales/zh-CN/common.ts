@@ -147,8 +147,8 @@ export const common = {
       videoCostQ: "生成视频需要多少算力？",
       videoCostA:
         "按时长和模型计费。Kling 8 秒约 120 算力，SeedDance 8 秒约 56 算力；高端 1080p 视频可能需要数百算力。",
-      editCostQ: "局部重绘和放大需要多少算力？",
-      editCostA: "局部重绘约 12 算力/次，放大约 5 算力/次，背景去除约 4 算力/次。",
+      editCostQ: "局部重绘和图片高清修复需要多少算力？",
+      editCostA: "局部重绘约 12 算力/次，图片高清修复约 5 算力/次，背景去除约 4 算力/次。",
     },
   },
   subscription: {

@@ -249,10 +249,10 @@ function InputField({
   value: string;
 }) {
   return (
-    <label className="grid gap-2 text-sm">
+    <label className="grid min-w-0 gap-2 text-sm">
       <span className="font-medium text-foreground">{label}</span>
       <input
-        className={`${FOCUS_RING} h-11 rounded-xl border border-input bg-background px-4 text-sm text-foreground`}
+        className={`${FOCUS_RING} h-11 min-w-0 w-full rounded-xl border border-input bg-background px-4 text-sm text-foreground`}
         min="1"
         onChange={(event) => onChange(event.currentTarget.value)}
         placeholder={placeholder}
@@ -279,11 +279,11 @@ export function SelectField({
   value: string;
 }) {
   return (
-    <label className="grid gap-2 text-sm">
+    <label className="grid min-w-0 gap-2 text-sm">
       <span className="font-medium text-foreground">{label}</span>
       <select
         aria-label={ariaLabel}
-        className={`${FOCUS_RING} h-11 rounded-xl border border-input bg-background px-4 text-sm text-foreground disabled:opacity-60`}
+        className={`${FOCUS_RING} h-11 min-w-0 w-full rounded-xl border border-input bg-background px-4 text-sm text-foreground disabled:opacity-60`}
         disabled={disabled}
         onChange={(event) => onChange(event.currentTarget.value)}
         value={value}

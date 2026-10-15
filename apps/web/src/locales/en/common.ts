@@ -156,9 +156,9 @@ export const common = {
       videoCostQ: "How many credits does video generation cost?",
       videoCostA:
         "Video cost scales with duration and model. Kling at 8s is around 120 credits; SeedDance at 8s is around 56 credits. High-end 1080p video can cost several hundred credits.",
-      editCostQ: "How much do inpainting and upscaling cost?",
+      editCostQ: "How much do inpainting and HD Restore cost?",
       editCostA:
-        "Inpainting costs about 12 credits per edit, upscaling about 5 credits, background removal about 4 credits.",
+        "Inpainting costs about 12 credits per edit, HD Restore about 5 credits, background removal about 4 credits.",
     },
   },
   subscription: {

@@ -80,24 +80,26 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "ai-image-upscaler": {
-    title: "AI 이미지 업스케일러",
-    description: "이미지를 업로드하고 AI로 업스케일한 뒤 Berryon 캔버스에서 계속 편집하세요.",
-    primaryKeyword: "AI 이미지 업스케일러",
+    title: "이미지 고화질 복원",
+    description:
+      "이미지를 업로드하고 AI로 선명도와 디테일을 개선한 뒤 Berryon 캔버스에서 계속 편집하세요.",
+    primaryKeyword: "이미지 고화질 복원",
     faqs: [
       {
-        question: "이 페이지에서 이미지를 업스케일할 수 있나요?",
+        question: "이 페이지에서 이미지를 고화질로 복원할 수 있나요?",
         answer:
-          "네. 이미지를 업로드하고 로그인한 뒤 이 페이지에서 AI 업스케일 작업을 실행할 수 있습니다.",
+          "네. 이미지를 업로드하고 로그인한 뒤 이 페이지에서 이미지 고화질 복원 작업을 실행할 수 있습니다.",
       },
       {
         question: "브라우저 로컬 resize와 같은가요?",
-        answer: "아닙니다. 이 페이지는 AI 업스케일 모델을 사용하므로 로그인과 크레딧이 필요합니다.",
+        answer:
+          "아닙니다. 이 페이지는 AI 이미지 고화질 복원을 사용하므로 로그인과 크레딧이 필요합니다.",
       },
     ],
     seo: {
-      title: "AI 이미지 업스케일러 | Berryon",
+      title: "이미지 고화질 복원 | Berryon",
       description:
-        "Berryon 크리에이티브 캔버스에서 방향을 탐색한 뒤 선택한 AI 이미지 결과를 업스케일하세요.",
+        "Berryon 크리에이티브 캔버스에서 방향을 탐색한 뒤 선택한 AI 이미지 결과의 선명도와 디테일을 개선하세요.",
     },
   },
   "ai-watermark-remover": {

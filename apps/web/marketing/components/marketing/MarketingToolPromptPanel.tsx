@@ -58,41 +58,31 @@ export function MarketingToolPromptPanel({
   const usesLogoStyle = mode === "logo-style";
   const selectorLabel = usesLogoStyle ? copy.logoStyle.style : copy.preset;
   const promptLabel = usesLogoStyle ? copy.logoStyle.brief : copy.prompt;
-  const isComposer = variant === "composer";
   const isModel = variant === "model";
-  let textareaClass =
-    "min-h-56 w-full resize-none rounded-xl border border-input bg-background/70 p-4 text-sm leading-6";
-  if (isComposer) {
-    textareaClass = `${usesLogoStyle ? "min-h-44" : "min-h-72"} flex-1 resize-none rounded-[1.25rem] border border-input bg-background/70 p-5 text-sm leading-6 outline-hidden transition focus:border-foreground/50`;
-  }
-  if (isModel) {
-    textareaClass =
-      "min-h-44 w-full resize-y rounded-xl border border-input bg-background p-4 text-sm leading-6";
-  }
 
   return (
-    <div className={isComposer ? "flex h-full flex-col gap-3" : "grid gap-3"}>
+    <div className="grid min-w-0 gap-3">
       {usesLogoStyle ? (
-        <fieldset>
+        <fieldset className="min-w-0">
           <legend className="mb-3 font-medium text-sm">{selectorLabel}</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2">
             {prompts.map((item) => (
               <button
                 type="button"
                 key={item.slug}
                 aria-pressed={item.slug === selectedPromptSlug}
                 onClick={() => onPromptSelectChange(item.slug)}
-                className="overflow-hidden rounded-xl border border-border bg-background text-left transition-colors aria-pressed:border-foreground aria-pressed:ring-1 aria-pressed:ring-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="flex min-w-0 items-center gap-2 overflow-hidden rounded-xl border border-border bg-background p-2 text-left transition-colors aria-pressed:border-foreground aria-pressed:ring-1 aria-pressed:ring-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <CdnImage
                   src={item.thumbnail}
                   alt=""
-                  className="aspect-square w-full object-contain"
+                  className="h-10 w-10 shrink-0 object-contain"
                   width={400}
                   height={400}
                   loading="lazy"
                 />
-                <span className="block truncate px-2 py-2 text-xs" title={item.title}>
+                <span className="min-w-0 break-words text-xs leading-4" title={item.title}>
                   {item.title}
                 </span>
               </button>
@@ -189,7 +179,7 @@ export function MarketingToolPromptPanel({
         ) : null}
       </div>
       <textarea
-        className={textareaClass}
+        className="public-tool-textarea w-full rounded-xl border border-input bg-background/70 p-4 text-sm leading-6 outline-hidden transition focus:border-foreground/50"
         id={`${pageSlug}-prompt`}
         onChange={(event) => onPromptChange(event.currentTarget.value)}
         placeholder={usesLogoStyle ? copy.logoStyle.placeholder : undefined}

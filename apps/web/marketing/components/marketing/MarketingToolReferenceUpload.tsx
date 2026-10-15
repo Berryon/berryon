@@ -29,20 +29,18 @@ export function MarketingToolReferenceUpload({
     isLarge || isComparison ? "grid gap-3" : "grid gap-3 border-border border-y py-3";
   let labelClass =
     "grid min-h-36 cursor-pointer place-items-center rounded-xl border border-dashed border-border bg-background/35 p-3 text-center hover:bg-muted/35";
-  let previewClass = "max-h-44 w-full rounded-md object-contain";
+  const previewClass = "public-tool-reference w-full rounded-xl";
   if (isLarge) {
     labelClass =
-      "grid min-h-72 cursor-pointer place-items-center rounded-[1.25rem] border border-dashed border-border bg-background/55 p-5 text-center transition-colors hover:bg-muted/35";
-    previewClass = "max-h-72 w-full rounded-xl object-contain";
+      "grid min-h-48 cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed border-border bg-background/55 p-3 text-center transition-colors hover:bg-muted/35";
   }
   if (isComparison) {
     labelClass =
-      "grid min-h-80 cursor-pointer place-items-center rounded-[1.25rem] border border-dashed border-border bg-background/55 p-5 text-center transition-colors hover:bg-muted/35 lg:min-h-128";
-    previewClass = "max-h-80 w-full rounded-xl object-contain lg:max-h-128";
+      "grid min-h-48 cursor-pointer place-items-center overflow-hidden rounded-xl border border-dashed border-border bg-background/55 p-3 text-center transition-colors hover:bg-muted/35";
   }
 
   return (
-    <div className={containerClass}>
+    <div className={`min-w-0 ${containerClass}`}>
       <label className={labelClass} htmlFor="marketing-tool-reference-image">
         {previewUrl ? (
           <img alt={copy.previewAlt} className={previewClass} src={previewUrl} />

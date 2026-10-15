@@ -273,204 +273,212 @@ export function ImageToolsApp({ locale = DEFAULT_LOCALE }: Props) {
 
   return (
     <section
-      className="mx-auto w-full max-w-352 px-4 pb-20 md:px-6"
+      className="mx-auto w-full max-w-7xl px-4 pb-20 md:px-6"
       data-hydrated={hydrated ? "true" : "false"}
       data-testid="image-tools-app"
     >
-      <div className="grid gap-5 lg:grid-cols-[minmax(18rem,0.62fr)_minmax(0,1fr)]">
-        <div className="space-y-5">
-          <label
-            className={cx(
-              "flex min-h-64 cursor-pointer flex-col items-center justify-center rounded-2xl border border-border border-dashed bg-background/35 p-6 text-center transition duration-200 hover:-translate-y-0.5 hover:border-foreground/35 hover:bg-muted/35",
-              isDragging && "border-foreground/50 bg-muted/55",
-            )}
-            onDragEnter={() => setIsDragging(true)}
-            onDragLeave={() => setIsDragging(false)}
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={handleDrop}
-          >
-            <input
-              ref={fileInputRef}
-              accept="image/*"
-              className="sr-only"
-              onChange={(event) => void handleFiles(event.target.files)}
-              type="file"
-            />
-            {loadedFile ? (
-              <div className="w-full space-y-4">
-                <div className="mx-auto max-h-72 overflow-hidden rounded-xl border border-border bg-background">
-                  <img
-                    alt={copy.preview.convertAlt}
-                    className="max-h-72 w-full object-contain"
-                    src={loadedFile.objectUrl}
-                  />
+      <div className="public-tool-workbench">
+        <div className="public-tool-grid">
+          <div className="space-y-5">
+            <label
+              className={cx(
+                "flex min-h-64 cursor-pointer flex-col items-center justify-center rounded-2xl border border-border border-dashed bg-background/35 p-6 text-center transition duration-200 hover:-translate-y-0.5 hover:border-foreground/35 hover:bg-muted/35",
+                isDragging && "border-foreground/50 bg-muted/55",
+              )}
+              onDragEnter={() => setIsDragging(true)}
+              onDragLeave={() => setIsDragging(false)}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={handleDrop}
+            >
+              <input
+                ref={fileInputRef}
+                accept="image/*"
+                className="sr-only"
+                onChange={(event) => void handleFiles(event.target.files)}
+                type="file"
+              />
+              {loadedFile ? (
+                <div className="w-full space-y-4">
+                  <div className="public-tool-reference mx-auto max-h-60 overflow-hidden rounded-xl border border-border bg-background">
+                    <img
+                      alt={copy.preview.convertAlt}
+                      className="max-h-60 w-full object-contain"
+                      src={loadedFile.objectUrl}
+                    />
+                  </div>
+                  <div>
+                    <p className="truncate text-sm font-medium text-foreground">{fileName}</p>
+                    <p className="mt-1 text-muted-foreground text-xs">
+                      {loadedFile.width} x {loadedFile.height} · {formatImageToolBytes(fileSize)}{" "}
+                      {copy.upload.selected}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="truncate text-sm font-medium text-foreground">{fileName}</p>
-                  <p className="mt-1 text-muted-foreground text-xs">
-                    {loadedFile.width} x {loadedFile.height} · {formatImageToolBytes(fileSize)}{" "}
-                    {copy.upload.selected}
-                  </p>
+              ) : (
+                <div className="flex max-w-sm flex-col items-center">
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl border border-border bg-background">
+                    <UploadSimpleIcon className="h-5 w-5 text-muted-foreground" />
+                  </span>
+                  <p className="mt-4 text-sm font-medium text-foreground">{copy.upload.title}</p>
+                  <p className="mt-2 text-muted-foreground text-xs leading-5">{copy.upload.body}</p>
                 </div>
-              </div>
-            ) : (
-              <div className="flex max-w-sm flex-col items-center">
-                <span className="grid h-12 w-12 place-items-center rounded-2xl border border-border bg-background">
-                  <UploadSimpleIcon className="h-5 w-5 text-muted-foreground" />
-                </span>
-                <p className="mt-4 text-sm font-medium text-foreground">{copy.upload.title}</p>
-                <p className="mt-2 text-muted-foreground text-xs leading-5">{copy.upload.body}</p>
-              </div>
-            )}
-          </label>
+              )}
+            </label>
 
-          <div className="border-border border-y py-4">
-            <div className="grid grid-cols-2 gap-2 rounded-full border border-border bg-background/60 p-1">
-              {[
-                { value: "slice", label: copy.mode.slice, icon: ScissorsIcon },
-                { value: "convert", label: copy.mode.convert, icon: ArrowClockwiseIcon },
-              ].map((item) => {
-                const Icon = item.icon;
-                const isActive = mode === item.value;
-                return (
+            <div className="border-border border-y py-4">
+              <div className="grid grid-cols-2 gap-2 rounded-full border border-border bg-background/60 p-1">
+                {[
+                  { value: "slice", label: copy.mode.slice, icon: ScissorsIcon },
+                  { value: "convert", label: copy.mode.convert, icon: ArrowClockwiseIcon },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  const isActive = mode === item.value;
+                  return (
+                    <button
+                      aria-pressed={isActive}
+                      className={cx(
+                        FOCUS_RING,
+                        SOFT_BUTTON,
+                        "inline-flex items-center justify-center gap-2 rounded-full px-3 py-2 text-sm",
+                        isActive
+                          ? "bg-primary font-semibold text-primary-foreground"
+                          : "text-muted-foreground hover:bg-muted/55 hover:text-foreground",
+                      )}
+                      key={item.value}
+                      onClick={() => setMode(item.value as ImageToolMode)}
+                      type="button"
+                    >
+                      <Icon className="h-4 w-4" />
+                      <span className="hidden sm:inline">{item.label}</span>
+                      <span className="sm:hidden">
+                        {item.value === "slice" ? copy.mode.sliceShort : copy.mode.convertShort}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-5 grid gap-4">
+                {mode === "slice" ? (
+                  <>
+                    <label className="grid gap-2 text-sm">
+                      <span className="font-medium text-foreground">
+                        {copy.controls.partHeight}
+                      </span>
+                      <input
+                        className={`${FOCUS_RING} h-11 rounded-xl border border-input bg-background px-4 text-sm text-foreground`}
+                        min="1"
+                        onChange={(event) => updateTargetHeight(event.currentTarget.value)}
+                        type="number"
+                        value={targetHeight}
+                      />
+                    </label>
+                    <div className="grid gap-2 sm:grid-cols-4">
+                      {heightPresets.map((preset) => (
+                        <button
+                          className={cx(
+                            FOCUS_RING,
+                            SOFT_BUTTON,
+                            "rounded-xl border px-3 py-2 text-left",
+                            Number(targetHeight) === preset.height
+                              ? "border-foreground/35 bg-primary text-primary-foreground"
+                              : "border-border bg-background/60 text-foreground hover:bg-muted/55",
+                          )}
+                          key={preset.id}
+                          onClick={() => updateTargetHeight(String(preset.height))}
+                          type="button"
+                        >
+                          <span className="block text-sm font-medium">{preset.ratio}</span>
+                          <span className="mt-1 block text-xs opacity-75">
+                            {presetLabels[preset.id] ?? preset.label} · {preset.height}
+                            {copy.controls.pixels}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-muted-foreground text-xs leading-5">
+                    {copy.slice.convertHint}
+                  </p>
+                )}
+
+                <label className="grid gap-2 text-sm">
+                  <span className="font-medium text-foreground">{copy.controls.outputFormat}</span>
+                  <select
+                    className={`${FOCUS_RING} h-11 rounded-xl border border-input bg-background px-4 text-sm text-foreground`}
+                    onChange={(event) =>
+                      setOutputFormat(event.currentTarget.value as ImageFormatMime)
+                    }
+                    value={outputFormat}
+                  >
+                    {IMAGE_FORMAT_OPTIONS.map((option) => (
+                      <option key={option.mimeType} value={option.mimeType}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                {loadedFile ? (
+                  <div className="rounded-xl border border-border bg-background/60 px-3 py-2 text-muted-foreground text-xs">
+                    {copy.controls.outputHint} {selectedFormatLabel} (.
+                    {getImageFormatExtension(outputFormat)}).
+                  </div>
+                ) : null}
+
+                {errorMessage ? (
+                  <div className="flex gap-2 rounded-xl border border-red-400/35 bg-red-400/8 px-3 py-2 text-red-200 text-sm">
+                    <WarningCircleIcon className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{errorMessage}</span>
+                  </div>
+                ) : null}
+
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <button
-                    aria-pressed={isActive}
-                    className={cx(
-                      FOCUS_RING,
-                      SOFT_BUTTON,
-                      "inline-flex items-center justify-center gap-2 rounded-full px-3 py-2 text-sm",
-                      isActive
-                        ? "bg-primary font-semibold text-primary-foreground"
-                        : "text-muted-foreground hover:bg-muted/55 hover:text-foreground",
-                    )}
-                    key={item.value}
-                    onClick={() => setMode(item.value as ImageToolMode)}
+                    className={`${FOCUS_RING} ${SOFT_BUTTON} inline-flex h-11 flex-1 items-center justify-center rounded-full bg-primary px-5 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-45`}
+                    disabled={!loadedFile || isProcessing}
+                    onClick={() => void handleProcess()}
                     type="button"
                   >
-                    <Icon className="h-4 w-4" />
-                    <span className="hidden sm:inline">{item.label}</span>
-                    <span className="sm:hidden">
-                      {item.value === "slice" ? copy.mode.sliceShort : copy.mode.convertShort}
-                    </span>
+                    {isProcessing ? copy.controls.processing : copy.controls.process}
                   </button>
-                );
-              })}
-            </div>
-
-            <div className="mt-5 grid gap-4">
-              {mode === "slice" ? (
-                <>
-                  <label className="grid gap-2 text-sm">
-                    <span className="font-medium text-foreground">{copy.controls.partHeight}</span>
-                    <input
-                      className={`${FOCUS_RING} h-11 rounded-xl border border-input bg-background px-4 text-sm text-foreground`}
-                      min="1"
-                      onChange={(event) => updateTargetHeight(event.currentTarget.value)}
-                      type="number"
-                      value={targetHeight}
-                    />
-                  </label>
-                  <div className="grid gap-2 sm:grid-cols-4">
-                    {heightPresets.map((preset) => (
-                      <button
-                        className={cx(
-                          FOCUS_RING,
-                          SOFT_BUTTON,
-                          "rounded-xl border px-3 py-2 text-left",
-                          Number(targetHeight) === preset.height
-                            ? "border-foreground/35 bg-primary text-primary-foreground"
-                            : "border-border bg-background/60 text-foreground hover:bg-muted/55",
-                        )}
-                        key={preset.id}
-                        onClick={() => updateTargetHeight(String(preset.height))}
-                        type="button"
-                      >
-                        <span className="block text-sm font-medium">{preset.ratio}</span>
-                        <span className="mt-1 block text-xs opacity-75">
-                          {presetLabels[preset.id] ?? preset.label} · {preset.height}
-                          {copy.controls.pixels}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <p className="text-muted-foreground text-xs leading-5">{copy.slice.convertHint}</p>
-              )}
-
-              <label className="grid gap-2 text-sm">
-                <span className="font-medium text-foreground">{copy.controls.outputFormat}</span>
-                <select
-                  className={`${FOCUS_RING} h-11 rounded-xl border border-input bg-background px-4 text-sm text-foreground`}
-                  onChange={(event) =>
-                    setOutputFormat(event.currentTarget.value as ImageFormatMime)
-                  }
-                  value={outputFormat}
-                >
-                  {IMAGE_FORMAT_OPTIONS.map((option) => (
-                    <option key={option.mimeType} value={option.mimeType}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {loadedFile ? (
-                <div className="rounded-xl border border-border bg-background/60 px-3 py-2 text-muted-foreground text-xs">
-                  {copy.controls.outputHint} {selectedFormatLabel} (.
-                  {getImageFormatExtension(outputFormat)}).
+                  <button
+                    className={`${FOCUS_RING} ${SOFT_BUTTON} inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border bg-background/60 px-5 font-semibold text-sm hover:bg-muted/55`}
+                    onClick={handleReset}
+                    type="button"
+                  >
+                    <TrashIcon className="h-4 w-4" />
+                    {copy.controls.reset}
+                  </button>
                 </div>
-              ) : null}
-
-              {errorMessage ? (
-                <div className="flex gap-2 rounded-xl border border-red-400/35 bg-red-400/8 px-3 py-2 text-red-200 text-sm">
-                  <WarningCircleIcon className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{errorMessage}</span>
-                </div>
-              ) : null}
-
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <button
-                  className={`${FOCUS_RING} ${SOFT_BUTTON} inline-flex h-11 flex-1 items-center justify-center rounded-full bg-primary px-5 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-45`}
-                  disabled={!loadedFile || isProcessing}
-                  onClick={() => void handleProcess()}
-                  type="button"
-                >
-                  {isProcessing ? copy.controls.processing : copy.controls.process}
-                </button>
-                <button
-                  className={`${FOCUS_RING} ${SOFT_BUTTON} inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border bg-background/60 px-5 font-semibold text-sm hover:bg-muted/55`}
-                  onClick={handleReset}
-                  type="button"
-                >
-                  <TrashIcon className="h-4 w-4" />
-                  {copy.controls.reset}
-                </button>
               </div>
             </div>
           </div>
-        </div>
 
-        <div className="grid gap-5">
-          <div className="border-border border-y py-4">
-            <ImageToolsPreviewPanel
-              addCutFromPointer={addCutFromPointer}
-              cutYs={cutYs}
-              loadedFile={loadedFile}
+          <div className="grid gap-5">
+            <div className="border-border border-y py-4">
+              <ImageToolsPreviewPanel
+                addCutFromPointer={addCutFromPointer}
+                cutYs={cutYs}
+                loadedFile={loadedFile}
+                mode={mode}
+                onClearCuts={() => setCutYs([])}
+                onRemoveCut={(index) =>
+                  setCutYs((current) => current.filter((_, i) => i !== index))
+                }
+                previewFrameRef={previewFrameRef}
+                ui={copy}
+              />
+            </div>
+
+            <ImageToolsOutputPanel
+              downloadAll={downloadAll}
               mode={mode}
-              onClearCuts={() => setCutYs([])}
-              onRemoveCut={(index) => setCutYs((current) => current.filter((_, i) => i !== index))}
-              previewFrameRef={previewFrameRef}
+              outputs={outputs}
               ui={copy}
             />
           </div>
-
-          <ImageToolsOutputPanel
-            downloadAll={downloadAll}
-            mode={mode}
-            outputs={outputs}
-            ui={copy}
-          />
         </div>
       </div>
     </section>

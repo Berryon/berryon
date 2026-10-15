@@ -499,7 +499,7 @@ export function LayerizeInteractiveTool({
 
   return (
     <section
-      className="relative mx-auto w-full max-w-352 scroll-mt-24 px-4 py-12 md:px-6 md:py-20"
+      className="relative mx-auto w-full max-w-7xl scroll-mt-24 px-4 py-12 md:px-6 md:py-20"
       data-testid="layerize-interactive-tool"
       id="try-layerize"
     >
@@ -519,8 +519,8 @@ export function LayerizeInteractiveTool({
         </div>
       )}
 
-      <div className="overflow-hidden rounded-[1.75rem] border border-border bg-card">
-        <div className="grid gap-4 p-4 lg:grid-cols-[minmax(240px,0.65fr)_minmax(0,1.65fr)] lg:p-5">
+      <div className="public-tool-workbench overflow-hidden rounded-[1.75rem] border border-border bg-card">
+        <div className="public-tool-grid p-4 lg:p-5">
           <div className="rounded-2xl border border-border bg-muted p-4 sm:p-5">
             <div className="mb-4 grid gap-3 sm:grid-cols-2">
               <div className="grid gap-1.5 text-xs">

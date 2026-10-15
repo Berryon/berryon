@@ -12,6 +12,7 @@ import {
 import { pollTask } from "@/lib/poll-task";
 import type { MarketingToolPage } from "../../data";
 import { componentCopy } from "../../data/locales/components";
+import { getToolPageExampleSection } from "../../data/tool-page-examples";
 import { DEFAULT_LOCALE, getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
 import { buildLaunchIntentUrl } from "../../lib/launch-intent";
 import {
@@ -86,7 +87,7 @@ export function FixedImageOperationTool({
     status !== "submitting" &&
     !hasActiveTask;
   const submitDisabledReason = !referenceImage?.file ? copy.addReferenceToGenerate : null;
-  const showResultPanel = status !== "idle" || Boolean(task);
+  const example = getToolPageExampleSection(page.slug, locale)?.examples[0];
   const composerCopy = isFixedOperationSlug(page.slug)
     ? fixedImageOperationComposerCopy[locale][page.slug]
     : fixedImageOperationComposerCopy[locale]["ai-background-remover"];
@@ -398,77 +399,73 @@ export function FixedImageOperationTool({
         </div>
       </div>
 
-      <div className="mx-auto mt-10 max-w-6xl rounded-[1.75rem] border border-border/75 bg-card/45 p-4 shadow-[0_28px_110px_rgba(0,0,0,0.28)]">
-        <div className="rounded-[1.35rem] bg-background/35 p-4">
-          <div className="mb-4 flex items-center gap-2 text-muted-foreground text-sm">
-            <ImageSquareIcon className="h-4 w-4" />
-            {copy.referenceUpload.title}
+      <div className="public-tool-workbench mt-10 rounded-[1.75rem] border border-border/75 bg-card/45 p-4 shadow-[0_28px_110px_rgba(0,0,0,0.12)]">
+        <div className="public-tool-grid" data-testid="fixed-operation-workspace">
+          <div className="flex min-w-0 flex-col rounded-[1.35rem] bg-background/70 p-5">
+            <div className="mb-4 flex items-center gap-2 text-muted-foreground text-sm">
+              <ImageSquareIcon className="h-4 w-4" />
+              {copy.referenceUpload.title}
+            </div>
+            <MarketingToolReferenceUpload
+              copy={copy.referenceUpload}
+              error={referenceImageError}
+              fileName={referenceImage?.fileName ?? null}
+              onFileChange={handleReferenceFileChange}
+              previewUrl={referenceImage?.previewUrl ?? null}
+              size="large"
+            />
+            <div className="mt-5 flex flex-wrap gap-2 text-xs">
+              {composerCopy.operationChips.map((chip) => (
+                <span
+                  className="rounded-full bg-muted/55 px-2.5 py-1.5 text-muted-foreground"
+                  key={chip}
+                >
+                  {chip}
+                </span>
+              ))}
+            </div>
+            <div className="mt-6 flex flex-col gap-3">
+              <button
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={!canSubmit || sessionPending}
+                onClick={() => void submitOperation()}
+                type="button"
+              >
+                {status === "submitting" || hasActiveTask ? (
+                  <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+                ) : (
+                  <SparkleIcon className="h-4 w-4" />
+                )}
+                {isSignedIn ? composerCopy.generateLabel : composerCopy.signInToGenerateLabel}
+              </button>
+              <a
+                className="inline-flex h-11 items-center justify-center rounded-xl border border-border px-4 font-semibold text-sm"
+                href={fullCanvasUrl}
+              >
+                {copy.openFullCanvas}
+              </a>
+            </div>
+            {submitDisabledReason ? (
+              <p className="mt-3 text-muted-foreground text-sm leading-6">{submitDisabledReason}</p>
+            ) : null}
           </div>
-          <MarketingToolReferenceUpload
-            copy={copy.referenceUpload}
-            error={referenceImageError}
-            fileName={referenceImage?.fileName ?? null}
-            onFileChange={handleReferenceFileChange}
-            previewUrl={referenceImage?.previewUrl ?? null}
-            size="large"
+          <MarketingToolResultPanel
+            copy={copy}
+            emptyPreview={example ? { alt: example.afterAlt, src: example.afterSrc } : undefined}
+            error={error}
+            hasActiveTask={hasActiveTask}
+            isContinuing={isContinuing}
+            modelHref={modelHref}
+            onContinue={() => void handleContinue()}
+            pageTitle={page.title}
+            presentation="workspace"
+            primaryResult={primaryResult}
+            resultAspectRatio={resultAspectRatio}
+            resultLabel={composerCopy.resultLabel}
+            status={status}
+            task={task}
           />
         </div>
-
-        <div className="mt-4 flex flex-col gap-4 border-border/75 border-t pt-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-wrap gap-2 text-sm">
-            {composerCopy.operationChips.map((chip, index) => (
-              <span
-                className="inline-flex items-center gap-2 rounded-full bg-background/70 px-3 py-2 text-muted-foreground"
-                key={chip}
-              >
-                {index === 0 ? <ImageSquareIcon className="h-4 w-4" /> : null}
-                {chip}
-              </span>
-            ))}
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <a
-              className="inline-flex h-11 items-center justify-center rounded-full border border-border px-5 font-semibold text-sm"
-              href={fullCanvasUrl}
-            >
-              {copy.openFullCanvas}
-            </a>
-            <button
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={!canSubmit || sessionPending}
-              onClick={() => void submitOperation()}
-              type="button"
-            >
-              {status === "submitting" || hasActiveTask ? (
-                <SpinnerGapIcon className="h-4 w-4 animate-spin" />
-              ) : (
-                <SparkleIcon className="h-4 w-4" />
-              )}
-              {isSignedIn ? copy.generateResult : copy.signInToGenerate}
-            </button>
-          </div>
-        </div>
-
-        {submitDisabledReason ? (
-          <p className="mt-3 text-muted-foreground text-sm leading-6">{submitDisabledReason}</p>
-        ) : null}
-        {showResultPanel ? (
-          <div className="mt-5 border-border/75 border-t pt-5">
-            <MarketingToolResultPanel
-              copy={copy}
-              error={error}
-              hasActiveTask={hasActiveTask}
-              isContinuing={isContinuing}
-              modelHref={modelHref}
-              onContinue={() => void handleContinue()}
-              pageTitle={page.title}
-              primaryResult={primaryResult}
-              resultAspectRatio={resultAspectRatio}
-              status={status}
-              task={task}
-            />
-          </div>
-        ) : null}
       </div>
       <MarketingToolHistory
         isSignedIn={isSignedIn}

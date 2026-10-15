@@ -122,7 +122,7 @@ export const componentCopy = {
     relatedTools: {
       eyebrow: "Connected tools",
       defaultTitle: "Next concrete edits",
-      body: "Use these only when the next edit is clear: cut out a subject, clean an owned image, or upscale a result you already selected.",
+      body: "Use these only when the next edit is clear: cut out a subject, clean an owned image, or enhance a result you already selected.",
       openRoute: "Open route",
     },
     scenarioHero: {
@@ -181,6 +181,7 @@ export const componentCopy = {
         ],
       },
       result: "Result",
+      exampleResult: "Example result",
       generating: "Generating",
       emptyResult: "Your first result appears here.",
       enlargeResult: "View larger",
@@ -395,7 +396,7 @@ export const componentCopy = {
     relatedTools: {
       eyebrow: "关联工具",
       defaultTitle: "下一步具体编辑",
-      body: "只有当下一步已经明确时再打开这些入口：抠出主体、清理自有图片，或放大已经选中的结果。",
+      body: "只有当下一步已经明确时再打开这些入口：抠出主体、清理自有图片，或对已经选中的结果进行图片高清修复。",
       openRoute: "打开页面",
     },
     scenarioHero: {
@@ -454,6 +455,7 @@ export const componentCopy = {
         ],
       },
       result: "结果",
+      exampleResult: "效果示例",
       generating: "正在生成",
       emptyResult: "第一张结果会显示在这里。",
       enlargeResult: "查看大图",
