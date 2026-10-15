@@ -13,3 +13,7 @@
 /palette-extractor /image-color-picker 301
 /slice-image /split-image 301
 /ai-product-photo-editor /gpt-image-2 301
+/scribble /clumsy-scribble-generator 301
+/zh-CN/scribble /zh-CN/clumsy-scribble-generator 301
+/ja/scribble /ja/clumsy-scribble-generator 301
+/ko/scribble /ko/clumsy-scribble-generator 301

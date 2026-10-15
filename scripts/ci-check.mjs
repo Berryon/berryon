@@ -50,6 +50,7 @@ const WEB_BUILD_TEST_MAP = new Map([
   ]),
   ...[
     "Caddyfile",
+    "public/_redirects",
     "scripts/generate-hosting.mjs",
     "scripts/check-hosting.mjs",
     "src/lib/hosting-config.ts",

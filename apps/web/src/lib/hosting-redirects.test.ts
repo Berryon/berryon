@@ -148,10 +148,19 @@ test("legacy redirect compilation preserves billing and launch queries", () => {
     ["/canvas", "/projects"],
     ["/settings", "/app"],
     ["/landing", "https://berryon.ai/"],
+    ["/scribble", "/clumsy-scribble-generator"],
+    ["/zh-CN/scribble", "/zh-CN/clumsy-scribble-generator"],
+    ["/ja/scribble", "/ja/clumsy-scribble-generator"],
+    ["/ko/scribble", "/ko/clumsy-scribble-generator"],
   ]) {
     const rule = redirects.find((redirect) => redirect.startsWith(`redir ${from} `));
     assert.ok(rule, from);
-    for (const query of ["", "tab=billing", "token=link-token&utm_source=review"]) {
+    for (const query of [
+      "",
+      "tab=billing",
+      "token=link-token&utm_source=review",
+      "utm_source=taaft&utm_medium=referral&ref=taaft",
+    ]) {
       assert.equal(
         rule.replace("{legacy_query}", query ? `?${query}` : ""),
         `redir ${from} ${destination}${query ? `?${query}` : ""} 301`,
