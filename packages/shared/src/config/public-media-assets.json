@@ -5458,5 +5458,61 @@
     "sha256": "8d7db35bb80f68133ea12ea4c87a96e24a62b2130b6d6c2187fa906b36b167f6",
     "bytes": 1949433,
     "contentType": "video/mp4"
+  },
+  "/model-profiles/happy-horse-espresso-crema-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/05bc1d9c1809dc59/model-profiles/happy-horse-espresso-crema-poster.webp",
+    "sha256": "05bc1d9c1809dc59637810504b06be3acabf18249944b205b932a7f433d95d55",
+    "bytes": 41682,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 720
+  },
+  "/model-profiles/happy-horse-espresso-crema.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/85aa1311d726d44f/model-profiles/happy-horse-espresso-crema.mp4",
+    "sha256": "85aa1311d726d44fe0fa0bf41640f2a9cb9c85929a5552251c165b172b381dc9",
+    "bytes": 1956109,
+    "contentType": "video/mp4"
+  },
+  "/model-profiles/happy-horse-ferry-deck-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/8f8234a0ccdc31bc/model-profiles/happy-horse-ferry-deck-poster.webp",
+    "sha256": "8f8234a0ccdc31bc6fb8edf115f09d1d20dd3ea27ce9c0fc27fc80014d404c55",
+    "bytes": 36824,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 720
+  },
+  "/model-profiles/happy-horse-ferry-deck.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/337fdbdd50ff60ac/model-profiles/happy-horse-ferry-deck.mp4",
+    "sha256": "337fdbdd50ff60ac4d99127be2cebfa3622fd6bd1e7131a15f02b9e38448b7b7",
+    "bytes": 3834925,
+    "contentType": "video/mp4"
+  },
+  "/model-profiles/happy-horse-market-lanterns-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/92b332f4f189ae04/model-profiles/happy-horse-market-lanterns-poster.webp",
+    "sha256": "92b332f4f189ae04b5b70bcaa632fc8882bdf97e342deb3a369c0ff729b29f45",
+    "bytes": 116234,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 720
+  },
+  "/model-profiles/happy-horse-market-lanterns.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/564f3674b9582fba/model-profiles/happy-horse-market-lanterns.mp4",
+    "sha256": "564f3674b9582fba5a8d1f4cb27effd6f0befdeb17a4d6cfd922691d0dad9d03",
+    "bytes": 6039488,
+    "contentType": "video/mp4"
+  },
+  "/model-profiles/happy-horse-skate-park-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/0d5df12aadc6a3b6/model-profiles/happy-horse-skate-park-poster.webp",
+    "sha256": "0d5df12aadc6a3b6d2d2bdbcdab4be2f2b943404cb4ffad6c89e9df30e4f074e",
+    "bytes": 58552,
+    "contentType": "image/webp",
+    "width": 1280,
+    "height": 720
+  },
+  "/model-profiles/happy-horse-skate-park.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/61ebf56b502dd823/model-profiles/happy-horse-skate-park.mp4",
+    "sha256": "61ebf56b502dd823ac6ac84037536a79b206a80ba89e45eb9fd0e0c681a3ba39",
+    "bytes": 3649584,
+    "contentType": "video/mp4"
   }
 }
