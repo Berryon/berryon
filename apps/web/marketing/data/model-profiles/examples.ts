@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../../lib/i18n";
+import { happyHorseExampleObservations, happyHorseLeadExamples } from "./happy-horse-examples";
 import {
   kling30ExampleObservations,
   kling30KiteExamples,
@@ -198,6 +199,7 @@ const modelProfileObservations: Record<string, Record<MarketingLocale, string>> 
     ja: "連続クローズアップでミルクが葉形ラテ模様に広がり、蒸気と安定した注ぎが見える；液体の連続性とカップ音は要確認。",
     ko: "연속 근접 촬영에서 우유가 잎 모양 라테로 퍼지고 증기와 안정적인 붓기가 보인다; 액체 연속성과 컵 소리는 확인해야 한다.",
   },
+  ...happyHorseExampleObservations,
   "happy-horse-motion": {
     en: "The camera orbits a peach as a single splash rises and settles in a pale studio pool; verify orbit smoothness and droplet continuity.",
     "zh-CN":
@@ -687,6 +689,7 @@ const rawModelProfileExamples: Omit<ModelProfileExample, "observation">[] = [
     hasAudio: true,
     resolution: "720p",
   },
+  ...happyHorseLeadExamples,
   {
     id: "happy-horse-motion",
     slug: "happy-horse",

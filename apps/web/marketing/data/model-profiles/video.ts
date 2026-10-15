@@ -351,7 +351,8 @@ export const videoProfiles: ModelProfile[] = [
     copy: {
       en: {
         ...videoSectionCopy["happy-horse"].en,
-        headline: "Create a scene. Then reshape it.",
+        h1: "Real clips: market lanterns, skate park, espresso crema, ferry deck.",
+        headline: "Real clips: market lanterns, skate park, espresso crema, ferry deck.",
         summary:
           "Alibaba's HappyHorse 1.0 supports video generation and prompt-led editing, but this page is text-to-video. Use the Berryon canvas for reference images or existing-clip edits.",
         capabilities: [
@@ -373,7 +374,8 @@ export const videoProfiles: ModelProfile[] = [
       },
       "zh-CN": {
         ...videoSectionCopy["happy-horse"]["zh-CN"],
-        headline: "生成一个场景，再重新塑造它。",
+        h1: "真实成片：夜市灯笼、滑板场、意式奶泡、轮渡甲板。",
+        headline: "真实成片：夜市灯笼、滑板场、意式奶泡、轮渡甲板。",
         summary:
           "阿里巴巴的 HappyHorse 1.0 支持视频生成和文字指令编辑，但此页是文生视频；参考图或已有视频编辑请在 Berryon 画布中完成。",
         capabilities: [
@@ -392,7 +394,8 @@ export const videoProfiles: ModelProfile[] = [
       },
       ja: {
         ...videoSectionCopy["happy-horse"].ja,
-        headline: "シーンを作り、さらに作り変える。",
+        h1: "実写クリップ：夜市の提灯、スケートパーク、エスプレッソのクレマ、フェリー甲板。",
+        headline: "実写クリップ：夜市の提灯、スケートパーク、エスプレッソのクレマ、フェリー甲板。",
         summary:
           "Alibaba の HappyHorse 1.0 は動画生成とテキスト編集に対応しますが、このページはテキストから動画を生成します。参考画像や既存動画の編集は Berryon キャンバスで行います。",
         capabilities: [
@@ -414,7 +417,8 @@ export const videoProfiles: ModelProfile[] = [
       },
       ko: {
         ...videoSectionCopy["happy-horse"].ko,
-        headline: "장면을 만들고, 다시 바꿔 보세요.",
+        h1: "실제 클립: 야시장 등롱, 스케이트장, 에스프레소 크레마, 페리 갑판.",
+        headline: "실제 클립: 야시장 등롱, 스케이트장, 에스프레소 크레마, 페리 갑판.",
         summary:
           "Alibaba의 HappyHorse 1.0은 영상 생성과 텍스트 지시 편집을 지원하지만 이 페이지는 텍스트 투 비디오입니다. 참고 이미지와 기존 영상 편집은 Berryon 캔버스에서 진행하세요.",
         capabilities: [
