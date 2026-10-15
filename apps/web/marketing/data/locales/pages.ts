@@ -1,5 +1,6 @@
 import type { MarketingLocale } from "../../lib/i18n";
 import { enHomeHero, zhCnHomeHero } from "./home-hero";
+import { productListingMeta } from "./listing-meta";
 import { jaPageCopy } from "./pages.ja";
 import { koPageCopy } from "./pages.ko";
 
@@ -8,8 +9,8 @@ export const pageCopy = {
     home: {
       seo: {
         title: "Berryon — AI Canvas & Design Agent",
-        description:
-          "Create brand and ecommerce visuals with an AI design agent on your canvas. Generate from product references, compare results and refine them through conversation.",
+        description: productListingMeta.en.description,
+        socialDescription: productListingMeta.en.socialDescription,
       },
       hero: enHomeHero,
       faqTitle: "Before you start.",
@@ -147,8 +148,8 @@ export const pageCopy = {
     home: {
       seo: {
         title: "Berryon｜AI 创作画布与设计 Agent",
-        description:
-          "在同一块 AI 画布上，和设计 Agent 一起制作品牌与电商图片。上传产品参考图，让 Agent 生成素材，在画布上比较结果，并通过对话继续修改。",
+        description: productListingMeta["zh-CN"].description,
+        socialDescription: productListingMeta["zh-CN"].socialDescription,
       },
       hero: zhCnHomeHero,
       faqTitle: "开始之前。",

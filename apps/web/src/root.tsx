@@ -17,6 +17,7 @@ import { GoogleOneTapPrompt } from "./components/auth/google-one-tap-prompt";
 import { LoadingScreen } from "./components/loading-screen";
 import "./index.css";
 import "./marketing.css";
+import { listingSocialDescription } from "../marketing/data/locales/listing-meta";
 import { pageCopy } from "../marketing/data/locales/pages";
 import { i18n, i18nReady } from "./i18n";
 import { getCheckoutReturnState } from "./lib/checkout-return";
@@ -46,6 +47,7 @@ export const meta: MetaFunction = ({ matches }) => {
   if (isIndexable) return [];
 
   const { title, description } = pageCopy.en.home.seo;
+  const socialDescription = listingSocialDescription(pageCopy.en.home.seo);
   return [
     { title },
     { name: "description", content: description },
@@ -53,12 +55,12 @@ export const meta: MetaFunction = ({ matches }) => {
     { property: "og:type", content: "website" },
     { property: "og:site_name", content: "Berryon" },
     { property: "og:title", content: title },
-    { property: "og:description", content: description },
+    { property: "og:description", content: socialDescription },
     { property: "og:url", content: siteUrl("/app") },
     ...getDefaultSocialImageMeta(),
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: title },
-    { name: "twitter:description", content: description },
+    { name: "twitter:description", content: socialDescription },
   ];
 };
 

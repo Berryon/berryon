@@ -1,10 +1,12 @@
 import type { MarketingLocale } from "../../lib/i18n";
+import { productListingMeta } from "./listing-meta";
 import { jaUglyStylePageCopy } from "./ugly-style.ja";
 import { koUglyStylePageCopy } from "./ugly-style.ko";
 
 type UglyStylePageCopy = {
   seoTitle: string;
   seoDescription: string;
+  seoSocialDescription?: string;
   badge: string;
   title: string;
   body: string;
@@ -40,8 +42,8 @@ type UglyStylePageCopy = {
 export const uglyStylePageCopy = {
   en: {
     seoTitle: "MS Paint Scribbles: Wedding Couple, Sneaker & Plant | Berryon",
-    seoDescription:
-      "Turn a photo into a clumsy MS Paint scribble: a wedding couple, a red sneaker with a camera, and a potted plant, redrawn as shaky mouse-drawn doodles.",
+    seoDescription: productListingMeta.en.description,
+    seoSocialDescription: productListingMeta.en.socialDescription,
     badge: "Scribble generator",
     title: "Wedding couple, sneaker, and plant as clumsy MS Paint scribbles",
     body: "A wedding couple, a red sneaker with a camera, and a potted plant, redrawn from a photo as shaky MS Paint scribbles.",
@@ -123,8 +125,8 @@ export const uglyStylePageCopy = {
   },
   "zh-CN": {
     seoTitle: "MS Paint 涂鸦：婚礼情侣、球鞋相机、盆栽 | Berryon",
-    seoDescription:
-      "把照片变成笨拙的 MS Paint 涂鸦：婚礼情侣、红色球鞋与相机、盆栽，用发抖的鼠标线条重绘，主体仍然认得出来。",
+    seoDescription: productListingMeta["zh-CN"].description,
+    seoSocialDescription: productListingMeta["zh-CN"].socialDescription,
     badge: "涂鸦生成器",
     title: "婚礼情侣、球鞋相机和盆栽，画成笨拙 MS Paint 涂鸦",
     body: "婚礼情侣、红色球鞋与相机、盆栽，从照片重绘成发抖的 MS Paint 涂鸦。",

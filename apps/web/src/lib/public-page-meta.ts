@@ -11,30 +11,33 @@ export function createPublicPageMeta({
   availableLocales,
   description,
   imagePath,
+  socialDescription,
   title,
 }: {
   canonicalPath: string;
   availableLocales?: readonly MarketingLocale[];
   description: string;
   imagePath?: string;
+  socialDescription?: string;
   title: string;
 }): MetaFunction {
   return ({ location }) => {
     const canonical = getLocalizedCanonical(canonicalPath, location.pathname);
     const locale = getPublicLocale(location.pathname);
     const image = imagePath ? new URL(marketingAssetUrl(imagePath), SITE_URL).href : undefined;
+    const social = socialDescription ?? description;
     return [
       { title },
       { name: "description", content: description },
       { property: "og:title", content: title },
-      { property: "og:description", content: description },
+      { property: "og:description", content: social },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Berryon" },
       { property: "og:url", content: canonical },
       ...(image ? [{ property: "og:image", content: image }] : getDefaultSocialImageMeta(locale)),
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: title },
-      { name: "twitter:description", content: description },
+      { name: "twitter:description", content: social },
       ...(image ? [{ name: "twitter:image", content: image }] : []),
       ...createPublicLocaleLinks(canonicalPath, location.pathname, availableLocales),
     ];
