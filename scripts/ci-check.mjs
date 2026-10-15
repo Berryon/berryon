@@ -68,6 +68,10 @@ const WEB_BUILD_TEST_MAP = new Map([
 ]);
 const WEB_FOCUSED_TEST_MAP = new Map([
   ...WEB_BUILD_TEST_MAP,
+  [
+    "marketing/data/browser-image-tool-pages-core.ts",
+    ["src/pages/public/image-resizer.test.tsx", "src/pages/public/webp-to-jpg.test.tsx"],
+  ],
   ["src/lib/image-upload-file.ts", ["src/lib/image-upload-file.test.ts"]],
   ["src/lib/marketing-tool-client.ts", ["src/lib/marketing-tool-client.test.ts"]],
   [

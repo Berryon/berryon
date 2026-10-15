@@ -352,6 +352,11 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
         question: "Does resizing require login?",
         answer: "No. Local resizing works without an account.",
       },
+      {
+        question: "How should I resize product images for Shopify?",
+        answer:
+          "Choose dimensions for your theme and keep main product images at one aspect ratio. Shopify generally recommends 2048 × 2048 px for square images when the source is large enough; this is not mandatory. To change the ratio, use Batch Image Cropper below first, then resize with Keep aspect ratio enabled to avoid stretching. Product and collection image uploads can be up to 5000 × 5000 px (25 MP), and each file must be smaller than 20 MB. Use Image Compressor below to reduce file size if needed. Check the exported dimensions and file size before uploading, then preview the result in your theme.",
+      },
     ],
     related: ["batch-image-cropper", "image-compressor", "png-to-webp"],
   },
