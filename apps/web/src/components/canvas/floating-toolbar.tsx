@@ -27,6 +27,7 @@ import { useToolbarUpscale } from "./use-toolbar-upscale";
 
 type ToolbarShape = TLImageShape | TLVideoShape;
 interface FloatingToolbarProps {
+  isDragging: boolean;
   onStartCrop?: (shapeId: TLShapeId) => void;
   onStartExpand?: (shapeId: TLShapeId) => void;
   remixStatus: CanvasRemixStatus;
@@ -36,6 +37,7 @@ interface FloatingToolbarProps {
 }
 
 export function FloatingToolbar({
+  isDragging,
   onStartCrop,
   onStartExpand,
   remixStatus,
@@ -60,16 +62,6 @@ export function FloatingToolbar({
   const toolbarObserverRef = useRef<ResizeObserver | null>(null);
   const [toolbarSize, setToolbarSize] = useState({ width: 380, height: 40 });
   const [topBarBottom, setTopBarBottom] = useState(0);
-  const isDragging = useValue(
-    "media toolbar dragging",
-    () =>
-      editor.inputs.isDragging ||
-      editor.isIn("select.translating") ||
-      editor.isIn("select.resizing") ||
-      editor.isIn("select.rotating") ||
-      editor.isIn("select.brushing"),
-    [editor],
-  );
   const zoom = useValue("media toolbar zoom", () => editor.getZoomLevel(), [editor]);
 
   const setToolbarElement = useCallback((element: HTMLDivElement | null) => {

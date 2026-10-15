@@ -139,6 +139,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
       {!isEditingImage && <ShapeInfoButton />}
       {!isEditingImage && (
         <FloatingToolbar
+          isDragging={isDragging}
           onStartCrop={startImageCrop}
           onStartExpand={startImageExpand}
           remixStatus={remixSession.status}
