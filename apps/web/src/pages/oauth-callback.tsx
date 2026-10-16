@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
 /**
  * OAuth popup callback handler.
@@ -6,6 +7,8 @@ import { useEffect } from "react";
  * It signals the opener window via postMessage and closes automatically.
  */
 export function OAuthCallbackPage() {
+  const { t } = useTranslation("auth");
+
   useEffect(() => {
     if (window.opener) {
       window.opener.postMessage({ type: "oauth-callback", success: true }, window.location.origin);
@@ -25,7 +28,7 @@ export function OAuthCallbackPage() {
         fontFamily: "Inter, sans-serif",
       }}
     >
-      <p>登录成功，正在返回...</p>
+      <p>{t("oauthCallbackSuccess")}</p>
     </div>
   );
 }

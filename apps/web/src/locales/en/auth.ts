@@ -5,6 +5,7 @@ export const auth = {
   sendCode: "Send verification code",
   orContinueWith: "or continue with",
   continueWithGoogle: "Continue with Google",
+  oauthCallbackSuccess: "Sign-in successful. Returning...",
   unsupportedEmailDomain:
     "Please use a supported public email provider such as Gmail, Outlook, iCloud, Yahoo, Proton Mail, QQ Mail, or 163 Mail.",
   agreement: "By continuing, you agree to our Terms of Service and Privacy Policy.",

@@ -5,6 +5,7 @@ export const auth = {
   sendCode: "发送验证码",
   orContinueWith: "或通过以下方式继续",
   continueWithGoogle: "使用 Google 继续",
+  oauthCallbackSuccess: "登录成功，正在返回...",
   unsupportedEmailDomain:
     "请使用受支持的公共邮箱注册，例如 Gmail、Outlook、iCloud、Yahoo、Proton Mail、QQ 邮箱或 163 邮箱。",
   agreement: "继续即表示你同意我们的服务条款与隐私政策。",
