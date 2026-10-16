@@ -240,24 +240,13 @@ export function MarketingVideoGenerator({
         setPending(null);
         removeStorage(`${key}:pending`);
       }
-      const creditError =
-        generationError instanceof ApiError &&
-        ["INSUFFICIENT_CREDITS", "PAYMENT_REQUIRED", "SUBSCRIPTION_REQUIRED"].includes(
-          generationError.code ?? "",
-        );
-      if (creditError) {
-        setPaywall(generationError.code === "SUBSCRIPTION_REQUIRED" ? "subscription" : "credits");
-      } else {
-        setPaywall(false);
-      }
-      let message: string = definitive ? copy.rejected : copy.error;
-      if (creditError) message = copy.paywall;
-      if (
-        generationError instanceof ApiError &&
-        generationError.code === "ACTIVE_GENERATION_LIMIT_REACHED"
-      )
-        message = copy.queueFull;
-      setError(message);
+      const submissionError = resolveMarketingVideoSubmissionError({
+        code: generationError instanceof ApiError ? generationError.code : undefined,
+        copy,
+        definitive,
+      });
+      setPaywall(submissionError.paywall);
+      setError(submissionError.message);
       if (generationError instanceof ApiError && generationError.code === "UNAUTHORIZED")
         setAuthOpen(true);
     } finally {
@@ -485,6 +474,34 @@ export function MarketingVideoGenerator({
       />
     </section>
   );
+}
+
+const MARKETING_VIDEO_CREDIT_ERROR_CODES = new Set(["INSUFFICIENT_CREDITS", "PAYMENT_REQUIRED"]);
+
+export function resolveMarketingVideoSubmissionError(input: {
+  code?: string;
+  copy: {
+    error: string;
+    paywall: string;
+    queueFull: string;
+    rejected: string;
+    subscriptionRequired: string;
+  };
+  definitive: boolean;
+}): { message: string; paywall: false | "credits" | "subscription" } {
+  if (input.code === "SUBSCRIPTION_REQUIRED") {
+    return { message: input.copy.subscriptionRequired, paywall: "subscription" };
+  }
+  if (input.code && MARKETING_VIDEO_CREDIT_ERROR_CODES.has(input.code)) {
+    return { message: input.copy.paywall, paywall: "credits" };
+  }
+  if (input.code === "ACTIVE_GENERATION_LIMIT_REACHED") {
+    return { message: input.copy.queueFull, paywall: false };
+  }
+  return {
+    message: input.definitive ? input.copy.rejected : input.copy.error,
+    paywall: false,
+  };
 }
 
 function getDefaultResolution(resolutions: readonly VideoResolution[] | undefined) {
