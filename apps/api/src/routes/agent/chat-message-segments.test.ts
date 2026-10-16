@@ -145,7 +145,7 @@ describe("Agent chat message segments", () => {
       projectId: testProject.id,
       mediaType: "image",
       prompt,
-      aspectRatio: "1:1",
+      aspectRatio: "1024:1024",
       outputCount: 1,
     });
     expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
@@ -176,7 +176,7 @@ describe("Agent chat message segments", () => {
         mediaType: "image",
         status: "queued",
         prompt,
-        aspectRatio: "1:1",
+        aspectRatio: "1024:1024",
       },
       {
         type: "action",
@@ -332,7 +332,7 @@ describe("Agent chat message segments", () => {
       _type: "generation_task_submitted",
       taskId,
       mediaType: "image",
-      aspectRatio: "16:9",
+      aspectRatio: "1536:864",
     });
   });
 
@@ -375,7 +375,7 @@ describe("Agent chat message segments", () => {
       mediaType: "image",
       status: "queued",
       prompt,
-      aspectRatio: "1:1",
+      aspectRatio: "1024:1024",
     });
     for (const segment of rows[0].content) {
       expect(() => agentMessageSegmentSchema.parse(segment)).not.toThrow();
@@ -493,7 +493,7 @@ describe("Agent chat message segments", () => {
       mediaType: "image",
       status: "queued",
       prompt,
-      aspectRatio: "1:1",
+      aspectRatio: "1024:1024",
     });
     for (const segment of rows[0].content) {
       expect(() => agentMessageSegmentSchema.parse(segment)).not.toThrow();
