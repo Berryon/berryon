@@ -3,7 +3,7 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { getPlanEntitlements } from "@repo/shared";
+import { getPlanEntitlements, quoteImageCredits } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -301,31 +301,46 @@ describe("AI Image Generation Route", () => {
       expect(updatedUser.credits).toBe(1000);
     });
 
-    it("requires a paid plan for premium image models", async () => {
-      const { app } = createTestApp();
+    it.each(["nano-banana-pro", "flux-2-pro"] as const)(
+      "lets a free user queue %s and reserves the quoted credits",
+      async (model) => {
+        const quote = quoteImageCredits({
+          modelId: model,
+          aspectRatio: "1:1",
+          imageSize: "1K",
+        });
+        const { app } = createTestApp();
 
-      const res = await requestGenerate(app, {
-        projectId: testProject.id,
-        prompt: "premium model",
-        model: "nano-banana-pro",
-        aspectRatio: "1:1",
-        imageSize: "1K",
-      });
+        const res = await requestGenerate(app, {
+          projectId: testProject.id,
+          prompt: "premium model",
+          model,
+          aspectRatio: "1:1",
+          imageSize: "1K",
+        });
 
-      expect(res.status).toBe(402);
-      const json: any = await res.json();
-      expect(json.success).toBe(false);
-      expect(json.error.code).toBe("SUBSCRIPTION_REQUIRED");
-      expect(json.error.details).toEqual(
-        expect.objectContaining({ modelId: "nano-banana-pro", requiredTier: expect.any(String) }),
-      );
-      const db = getDb();
-      expect(
-        await db.select().from(generationTasks).where(eq(generationTasks.userId, testUser.id)),
-      ).toHaveLength(0);
-      const [unchangedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(unchangedUser.credits).toBe(1000);
-    });
+        expect(res.status).toBe(201);
+        const json: any = await res.json();
+        expect(json.success).toBe(true);
+        expect(json.error).toBeUndefined();
+        expect(json.data.task).toMatchObject({
+          providerModel: model,
+          creditsReserved: quote.finalCredits,
+          creditsReservationStatus: "reserved",
+        });
+
+        const db = getDb();
+        const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
+        expect(updatedUser.credits).toBe(1000 - quote.finalCredits);
+        const records = await db
+          .select()
+          .from(creditRecords)
+          .where(eq(creditRecords.userId, testUser.id));
+        expect(records).toHaveLength(1);
+        expect(records[0].amount).toBe(-quote.finalCredits);
+        expect(records[0].type).toBe("generation");
+      },
+    );
 
     it("rejects unsupported image sizes for the selected model", async () => {
       await activateProPlan(testUser.id);

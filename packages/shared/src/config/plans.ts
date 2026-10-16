@@ -196,13 +196,9 @@ export function getSubscriptionDiscountPercent(plan: BerryonSubscriptionPlan) {
   );
 }
 
-export const PAID_REQUIRED_MODEL_IDS = [
-  "nano-banana-pro",
-  "flux-2-pro",
-  "veo-3.1-generate-preview",
-  "kling-v3-pro",
-  "seedance-2.0",
-] as const;
+// Intentionally empty: credit balance is the only economic gate for generation
+// models. `canUseModelWithPlan` still requires Starter for any id added here.
+export const PAID_REQUIRED_MODEL_IDS = [] as const satisfies readonly string[];
 
 const PAID_REQUIRED_MODEL_ID_SET = new Set<string>(PAID_REQUIRED_MODEL_IDS);
 

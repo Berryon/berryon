@@ -11,6 +11,7 @@ vi.mock("../../lib/media-resource-access", async (original) => ({
  */
 
 import { randomUUID } from "node:crypto";
+import { quoteVideoCredits } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -274,26 +275,81 @@ describe("AI Video Generation Route", () => {
       expect(records).toHaveLength(0);
     });
 
-    it("requires a paid plan for premium video models", async () => {
+    it.each(["veo-3.1-generate-preview", "seedance-2.0", "seedance-2.5", "kling-v3-pro"] as const)(
+      "lets a free user queue %s and reserves the quoted credits",
+      async (model) => {
+        const db = getDb();
+        await db
+          .update(user)
+          .set({ planTier: "free", subscriptionStatus: "inactive", credits: 1000 })
+          .where(eq(user.id, testUser.id));
+        const quote = quoteVideoCredits({ modelId: model, duration: 4 });
+        const { app } = createTestApp();
+
+        const res = await requestVideo(app, {
+          projectId: testProject.id,
+          prompt: "free video",
+          model,
+          aspectRatio: "16:9",
+          duration: 4,
+        });
+
+        expect(res.status).toBe(201);
+        const json: any = await res.json();
+        expect(json.success).toBe(true);
+        expect(json.error).toBeUndefined();
+        expect(json.data.task).toMatchObject({
+          providerModel: model,
+          creditsReserved: quote.finalCredits,
+          creditsReservationStatus: "reserved",
+        });
+
+        const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
+        expect(updatedUser.credits).toBe(1000 - quote.finalCredits);
+        const records = await db
+          .select()
+          .from(creditRecords)
+          .where(eq(creditRecords.userId, testUser.id));
+        expect(records).toHaveLength(1);
+        expect(records[0].amount).toBe(-quote.finalCredits);
+        expect(records[0].type).toBe("video");
+      },
+    );
+
+    it("still rejects Seedance 2.5 when a free user does not have enough credits", async () => {
       const db = getDb();
       await db
         .update(user)
-        .set({ planTier: "free", subscriptionStatus: "inactive" })
+        .set({ planTier: "free", subscriptionStatus: "inactive", credits: 1 })
         .where(eq(user.id, testUser.id));
       const { app } = createTestApp();
 
       const res = await requestVideo(app, {
         projectId: testProject.id,
-        prompt: "free video",
-        model: "veo-3.1-generate-preview",
+        prompt: "unaffordable seedance",
+        model: "seedance-2.5",
         aspectRatio: "16:9",
         duration: 4,
+        resolution: "720p",
       });
 
       expect(res.status).toBe(402);
       const json: any = await res.json();
       expect(json.success).toBe(false);
-      expect(json.error.code).toBe("SUBSCRIPTION_REQUIRED");
+      expect(json.error.code).toBe("INSUFFICIENT_CREDITS");
+
+      const tasks = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.userId, testUser.id));
+      expect(tasks).toHaveLength(0);
+      const records = await db
+        .select()
+        .from(creditRecords)
+        .where(eq(creditRecords.userId, testUser.id));
+      expect(records).toHaveLength(0);
+      const [unchangedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
+      expect(unchangedUser.credits).toBe(1);
     });
 
     it.each(["seedance-2.0-fast", "veo-3.1-fast-generate-preview"] as const)(
