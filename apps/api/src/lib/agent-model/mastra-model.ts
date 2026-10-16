@@ -1,5 +1,12 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
+import { wrapLanguageModel } from "ai";
+import {
+  type AgentImageResolver,
+  buildRemoteImageRetryBody,
+  inlineImageErrorMiddleware,
+  redactInlineImageError,
+} from "./remote-image-retry";
 import type { AgentModelIdentity } from "./types";
 
 export const AGENT_V2_MODELS = ["minimax-m3", "deepseek-v4-flash-vision"] as const;
@@ -28,6 +35,10 @@ export interface MastraModelEnv {
 export interface MastraModelConfig {
   identity: AgentModelIdentity;
   model: MastraAgentLanguageModel;
+}
+
+interface MastraModelOptions {
+  resolveImageDataUrl?: AgentImageResolver;
 }
 
 export function getDeepSeekOptions(
@@ -61,9 +72,10 @@ export function resolveAgentRuntimeSelection(input: {
 export function createMastraModel(
   modelChoice: AgentV2Model,
   env: MastraModelEnv,
+  options: MastraModelOptions = {},
 ): MastraModelConfig {
   if (modelChoice === "minimax-m3") return createMiniMaxModel(env);
-  return createDeepSeekModel(env);
+  return createDeepSeekModel(env, options);
 }
 
 function createMiniMaxModel(env: MastraModelEnv): MastraModelConfig {
@@ -86,7 +98,7 @@ function createMiniMaxModel(env: MastraModelEnv): MastraModelConfig {
   };
 }
 
-function createDeepSeekModel(env: MastraModelEnv): MastraModelConfig {
+function createDeepSeekModel(env: MastraModelEnv, options: MastraModelOptions): MastraModelConfig {
   if (!env.DEEPSEEK_API_KEY?.trim()) {
     throw new Error("[Agent V2] DeepSeek requires a non-blank DEEPSEEK_API_KEY");
   }
@@ -97,19 +109,22 @@ function createDeepSeekModel(env: MastraModelEnv): MastraModelConfig {
   const provider = createOpenAI({
     apiKey: env.DEEPSEEK_API_KEY,
     baseURL: normalizeDeepSeekBaseURL(env.DEEPSEEK_BASE_URL, protocol),
-    fetch: deepSeekFetch,
+    fetch: (input, init) => deepSeekFetch(input, init, options.resolveImageDataUrl),
     name: "deepseek",
   });
+  const model =
+    protocol === "openai-responses"
+      ? provider.responses(env.DEEPSEEK_MODEL)
+      : provider.chat(env.DEEPSEEK_MODEL);
   return {
     identity: {
       provider: "deepseek",
       protocol,
       model: env.DEEPSEEK_MODEL,
     },
-    model:
-      protocol === "openai-responses"
-        ? provider.responses(env.DEEPSEEK_MODEL)
-        : provider.chat(env.DEEPSEEK_MODEL),
+    model: options.resolveImageDataUrl
+      ? wrapLanguageModel({ model, middleware: inlineImageErrorMiddleware })
+      : model,
   };
 }
 
@@ -127,6 +142,7 @@ function normalizeDeepSeekBaseURL(
 async function deepSeekFetch(
   input: Parameters<typeof fetch>[0],
   init?: Parameters<typeof fetch>[1],
+  resolveImageDataUrl?: AgentImageResolver,
 ) {
   let request = init;
   if (typeof init?.body === "string") {
@@ -138,14 +154,25 @@ async function deepSeekFetch(
     }
   }
   const response = await fetch(input, request);
-  if (!(await isRetryableRemoteImageFailure(response))) return response;
-  return fetch(input, request);
-}
-
-async function isRetryableRemoteImageFailure(response: Response): Promise<boolean> {
-  if (response.status !== 400) return false;
-  const body = await response.clone().text();
-  return /Failed to download image from https:\/\//i.test(body);
+  if (response.status !== 400) return response;
+  const failureBody = await response.clone().text();
+  if (!/Failed to download image from https:\/\//i.test(failureBody)) return response;
+  if (!resolveImageDataUrl) return fetch(input, request);
+  if (typeof request?.body !== "string") return response;
+  let retryBody: string | undefined;
+  try {
+    retryBody = await buildRemoteImageRetryBody(
+      request.body,
+      failureBody,
+      resolveImageDataUrl,
+      request.signal ?? undefined,
+    );
+  } catch {
+    request.signal?.throwIfAborted();
+    return response;
+  }
+  if (!retryBody) return response;
+  return redactInlineImageError(await fetch(input, { ...request, body: retryBody }));
 }
 
 function toVersionedAnthropicBaseURL(baseURL: string): string {

@@ -25,6 +25,7 @@ import { z } from "zod";
 import { db } from "../../db";
 import { agentRuns, agentSteps } from "../../db/schema";
 import { env } from "../../env";
+import { resolveAgentImageDataUrl } from "../../lib/agent-image-resolver";
 import { createAgentModelAdapter } from "../../lib/agent-model/factory";
 import type { AgentModelAdapter } from "../../lib/agent-model/types";
 import { buildBrandContextForAgent, readBrandBrief } from "../../lib/brand-brief-store";
@@ -320,7 +321,10 @@ chatRoute.post("/", async (c) => {
   const runtimeSelection = resolveAgentRuntimeSelection(body);
   if (runtimeSelection.engine === "mastra") {
     try {
-      mastraModel = createMastraModel(runtimeSelection.model, env);
+      mastraModel = createMastraModel(runtimeSelection.model, env, {
+        resolveImageDataUrl: (url, signal) =>
+          resolveAgentImageDataUrl(session.user.id, url, signal),
+      });
     } catch (error) {
       chatLogger.warn({ err: error }, "Agent V2 model is not configured");
       return errors.serviceUnavailable(

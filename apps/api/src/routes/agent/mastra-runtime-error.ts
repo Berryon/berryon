@@ -1,3 +1,5 @@
+import { redactImageDataUrls } from "../../lib/agent-model/remote-image-retry";
+
 const REMOTE_IMAGE_FAILURE = /Failed to download image from https:\/\//i;
 const URL_PATTERN = /https?:\/\/[^\s"']+/g;
 
@@ -54,7 +56,7 @@ function buildRemoteImageUserMessage(isChinese: boolean, submitted: boolean) {
 }
 
 function sanitizeDiagnosticMessage(message: string) {
-  return message.replace(URL_PATTERN, (value) => {
+  return redactImageDataUrls(message).replace(URL_PATTERN, (value) => {
     try {
       return `${new URL(value).origin}/[redacted]`;
     } catch {

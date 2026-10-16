@@ -9,6 +9,8 @@ dotenv.config({ path: path.resolve(__dirname, ".env") });
 // All other tests retain the existing cleanup and serial execution.
 const unitTests = [
   "allowed-origins",
+  "agent-image-resolver",
+  "agent-model/remote-image-retry",
   "local-date",
   "fal-ai-utils",
   "fal-ai-video-utils",
@@ -35,6 +37,8 @@ const unitTests = [
   "pricing/quote-video-seedance",
 ].map((name) => `src/lib/${name}.test.ts`);
 unitTests.push("src/routes/agent/web-search.test.ts");
+unitTests.push("src/routes/agent/mastra-model.test.ts");
+unitTests.push("src/routes/agent/mastra-runtime-error.test.ts");
 unitTests.push("src/routes/registration-attribution.test.ts");
 unitTests.push("src/routes/payment-error-reporting.test.ts");
 unitTests.push("src/routes/marketing-tools/internal-prompts.test.ts");
