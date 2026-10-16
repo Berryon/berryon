@@ -126,23 +126,10 @@ export function CanvasNavigationPanel() {
     };
   }, []);
 
-  const setZoomPercentValue = (percent: number) => {
-    const targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, percent / 100));
-    editor.zoomToBounds(editor.getViewportPageBounds(), {
-      targetZoom,
-      animation: { duration: 180 },
-    });
-    setOpenPanel(null);
-  };
-
-  const stepZoom = (direction: "in" | "out") => {
-    const nextZoom =
-      direction === "in"
-        ? Math.min(MAX_ZOOM, zoom * ZOOM_STEP)
-        : Math.max(MIN_ZOOM, zoom / ZOOM_STEP);
-
+  const setZoom = (requestedZoom: number) => {
+    const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, requestedZoom));
     const screenCenter = editor.getViewportScreenCenter();
-    const pageCenter = editor.screenToPage(screenCenter);
+    const pageCenter = editor.getViewportPageBounds().center;
     editor.setCamera(
       {
         x: -pageCenter.x + screenCenter.x / nextZoom,
@@ -151,6 +138,15 @@ export function CanvasNavigationPanel() {
       },
       { animation: { duration: 180 } },
     );
+  };
+
+  const setZoomPercentValue = (percent: number) => {
+    setZoom(percent / 100);
+    setOpenPanel(null);
+  };
+
+  const stepZoom = (direction: "in" | "out") => {
+    setZoom(direction === "in" ? zoom * ZOOM_STEP : zoom / ZOOM_STEP);
   };
 
   const zoomToSelection = () => {

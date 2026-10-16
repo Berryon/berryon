@@ -124,6 +124,8 @@ export function MultiSelectToolbar({ editor, shapes, position }: MultiSelectTool
   const maxWidth = Math.min(600, viewport.w - 16);
   return (
     <div
+      role="toolbar"
+      aria-label={t("floatingToolbar.selectedCount", { count: shapes.length })}
       className="pointer-events-auto fixed z-50 flex w-max max-w-full flex-wrap items-center gap-1 whitespace-nowrap rounded-[10px] border border-border/80 bg-popover/75 px-2 py-2 backdrop-blur-md"
       onWheel={(e) => {
         if (e.deltaX) e.preventDefault();
