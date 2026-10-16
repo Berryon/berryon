@@ -1,31 +1,37 @@
+import { GlobeHemisphereWest } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { isSupportedLanguage } from "@/i18n/language";
+
+const LANGUAGE_OPTIONS = ["en", "zh-CN"] as const;
 
 export function LanguageSwitcher() {
   const { i18n, t } = useTranslation("common");
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
 
   return (
-    <div
-      className="inline-flex items-center rounded-full border border-border/80 p-0.5"
-      aria-label={t("languageSwitcher.label")}
+    <Select
+      value={language}
+      onValueChange={(nextLanguage) => {
+        if (!isSupportedLanguage(nextLanguage)) return;
+        void i18n.changeLanguage(nextLanguage);
+      }}
     >
-      {(["en", "zh-CN"] as const).map((option) => (
-        <Button
-          key={option}
-          type="button"
-          variant="ghost"
-          size="sm"
-          className={cn(
-            "h-8 rounded-full px-2.5 text-xs",
-            language === option && "bg-secondary text-foreground",
-          )}
-          onClick={() => void i18n.changeLanguage(option)}
-        >
-          {t(`languageSwitcher.options.${option}`)}
-        </Button>
-      ))}
-    </div>
+      <SelectTrigger
+        aria-label={t("languageSwitcher.label")}
+        className="h-8 w-auto gap-1.5 rounded-full border-border/80 bg-transparent px-2.5 text-xs shadow-none"
+        data-testid="app-language-switch"
+      >
+        <GlobeHemisphereWest aria-hidden="true" className="size-3.5 shrink-0" />
+        <span>{t(`languageSwitcher.options.${language}`)}</span>
+      </SelectTrigger>
+      <SelectContent align="end" className="min-w-36">
+        {LANGUAGE_OPTIONS.map((option) => (
+          <SelectItem key={option} value={option}>
+            {t(`languageSwitcher.options.${option}`)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
