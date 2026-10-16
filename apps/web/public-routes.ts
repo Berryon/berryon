@@ -39,6 +39,12 @@ export const publicRouteEntries = [
     module: "pages/public/minimax-h3.tsx",
   },
   {
+    id: "sora-alternative",
+    path: "sora-alternative",
+    module: "pages/public/sora-alternative.tsx",
+    locales: ["zh-CN"],
+  },
+  {
     id: "seedance-2-5",
     path: "seedance-2-5",
     module: "pages/public/seedance-25.tsx",

@@ -30,6 +30,13 @@ const modelGroupLabels = {
   ko: ["이미지 모델", "동영상 모델"],
 } as const;
 
+const soraAlternativeNavLabel: Record<MarketingLocale, string> = {
+  en: "Sora alternatives",
+  "zh-CN": "Sora 替代",
+  ja: "Sora alternatives",
+  ko: "Sora alternatives",
+};
+
 function modelLinks(
   models: readonly { id: string; name: string }[],
   locale: MarketingLocale = "en",
@@ -60,6 +67,11 @@ function modelGroups(locale: MarketingLocale): NavigationGroup[] {
     {
       title: modelGroupLabels[locale][1],
       links: [
+        {
+          label: soraAlternativeNavLabel[locale],
+          href: "/sora-alternative",
+          localize: locale === "en" || locale === "zh-CN",
+        },
         { label: "Grok Imagine Video", href: "/grok-imagine-video" },
         { label: "Kling 4.0", href: "/kling-4-0" },
         { label: "MiniMax H3", href: "/minimax-h3" },

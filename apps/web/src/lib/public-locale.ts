@@ -18,6 +18,7 @@ const chineseOnlyRoutes = new Set([
   "/guides/canvas",
   "/seedance-2-5",
   "/seedance-2-5-vs-2-0",
+  "/sora-alternative",
 ]);
 
 export function getPublicRouteLocales(pathname: string): readonly MarketingLocale[] {
