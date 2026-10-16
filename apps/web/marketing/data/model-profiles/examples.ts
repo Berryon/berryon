@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../../lib/i18n";
+import { flux2ExampleObservations, flux2LeadExamples } from "./flux-2-examples";
 import { happyHorseExampleObservations, happyHorseLeadExamples } from "./happy-horse-examples";
 import {
   kling30ExampleObservations,
@@ -99,6 +100,7 @@ const modelProfileObservations: Record<string, Record<MarketingLocale, string>> 
     ja: "琥珀色のガラス、オレンジの果肉、淡い台座に透過光と集光模様の差が見える；反射の整合性は要確認。",
     ko: "호박색 유리, 오렌지 과육, 밝은 받침에서 투과광과 초점 무늬의 차이가 보인다; 반사의 물리적 일관성은 확인해야 한다.",
   },
+  ...flux2ExampleObservations,
   "flux-2-studio": {
     en: "Curved plywood shelves, a round sea-facing window, red chair, and three books are all visible in one interior; verify object count and joinery detail.",
     "zh-CN":
@@ -419,6 +421,7 @@ const rawModelProfileExamples: Omit<ModelProfileExample, "observation">[] = [
       "A high-end studio photograph of three translucent amber glass espresso cups arranged diagonally on a pale sage plinth. A single orange slice in the foreground, hard afternoon sunlight through blinds from upper left, realistic caustics through glass, natural small imperfections, editorial still life with clear material separation. Landscape, no text or brands.",
     aspectRatio: "16:9",
   },
+  ...flux2LeadExamples,
   {
     id: "flux-2-studio",
     slug: "flux-2",

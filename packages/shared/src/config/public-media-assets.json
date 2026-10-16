@@ -5514,5 +5514,9 @@
     "sha256": "61ebf56b502dd823ac6ac84037536a79b206a80ba89e45eb9fd0e0c681a3ba39",
     "bytes": 3649584,
     "contentType": "video/mp4"
-  }
+  },
+  "/flux-2/charge-plaza.webp": {"url":"https://img.berryon.art/marketing/seo/fdfe1c7a6c68fbc2/flux-2/charge-plaza.webp","sha256":"fdfe1c7a6c68fbc2c55849022121d945a637a4148f8e87673675d1c6bf63080a","bytes":290764,"contentType":"image/webp","width":2048,"height":1152,"_secretScan":"// pragma: allowlist secret"},
+  "/flux-2/court-line.webp": {"url":"https://img.berryon.art/marketing/seo/98d4956afefc8f8f/flux-2/court-line.webp","sha256":"98d4956afefc8f8fa6190329ef7c89175527116d0478026ddf2b1653d73b6ac9","bytes":291568,"contentType":"image/webp","width":2048,"height":1152,"_secretScan":"// pragma: allowlist secret"},
+  "/flux-2/dessert-card.webp": {"url":"https://img.berryon.art/marketing/seo/c945ee2b5375f1ed/flux-2/dessert-card.webp","sha256":"c945ee2b5375f1ed0b464535e008f31c29671146905ff08ebd58a1c4bf7b23fa","bytes":102352,"contentType":"image/webp","width":2048,"height":1152,"_secretScan":"// pragma: allowlist secret"},
+  "/flux-2/night-fashion.webp": {"url":"https://img.berryon.art/marketing/seo/f336c28503488f01/flux-2/night-fashion.webp","sha256":"f336c28503488f0171ba713497e75a88c8c933b243d2d33b03053c50710e2fe8","bytes":185120,"contentType":"image/webp","width":2048,"height":1152,"_secretScan":"// pragma: allowlist secret"}
 }

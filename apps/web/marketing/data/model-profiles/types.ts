@@ -16,6 +16,8 @@ export type ModelProfile = {
   slug: string;
   name: string;
   modelIds: readonly string[];
+  /** Puts the example gallery ahead of the generator and drops the long prose sections. */
+  layout?: "visual";
   copy: Record<MarketingLocale, ModelProfileCopy>;
   relatedSlugs: readonly string[];
   sources: readonly { title: string; href: string }[];

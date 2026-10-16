@@ -119,6 +119,7 @@ export const imageProfiles: ModelProfile[] = [
   {
     slug: "flux-2",
     name: "FLUX.2 Pro",
+    layout: "visual",
     modelIds: ["flux-2-pro"],
     relatedSlugs: ["nano-banana-pro", "gpt-image-1-5"],
     sources: [
@@ -138,92 +139,108 @@ export const imageProfiles: ModelProfile[] = [
     ],
     copy: {
       en: {
-        headline: "Build the shot around materials, light and composition.",
+        h1: "FLUX.2 Pro AI image generator",
+        headline: "FLUX.2 Pro AI image generator",
         summary:
-          "FLUX.2 Pro is a visual production model; this page uses it for text-to-image generation. Explore product photography and graphic layouts, while reference-led scenes belong in the Berryon canvas.",
+          "Text-to-image with FLUX.2 Pro in 1K and 2K. The lead stills are Berryon outputs: night fashion, a court line, a charge plaza, and a dessert card, each showing berryon.ai.",
         capabilities: [
+          { title: "16:9 stills", body: "The four lead images are 2048×1152 FLUX.2 Pro outputs." },
+          { title: "1K or 2K", body: "This page generates from a text prompt at 1K or 2K." },
           {
-            title: "Tactile product imagery",
-            body: "Describe surface finishes, lens choice and lighting to guide photographic scenes. Use those details to distinguish glass, fabric, ceramic and metal.",
-          },
-          {
-            title: "Compositions with clear instructions",
-            body: "Specify short text, its position and a color palette. Structured prompts help organize product advertisements and graphic layouts.",
-          },
-          {
-            title: "Reference-led editing",
-            body: "Describe product, subject or style details in text. Use the Berryon canvas for reference inputs or image edits.",
+            title: "Canvas for edits",
+            body: "Reference uploads and image edits stay on the Berryon canvas.",
           },
         ],
         limits:
-          "This page is text-to-image. Berryon offers FLUX.2 Pro in 1K and 2K; use the Berryon canvas for reference inputs or image edits. Describe the desired result directly, since negative prompts and adjustable generation steps are not supported.",
-        ...imageSectionCopy["flux-2"].en,
+          "Text-to-image only. FLUX.2 Pro is available in 1K and 2K. Edits stay on the Berryon canvas.",
+        useCases: [],
+        workflow: [],
+        faqs: [
+          {
+            question: "Is this page a FLUX.2 Pro image generator?",
+            answer: "Yes. It runs FLUX.2 Pro as text-to-image in 1K or 2K.",
+          },
+          {
+            question: "Do the lead stills show berryon.ai?",
+            answer:
+              "Yes. Night fashion, the court, the charge plaza, and the dessert card each include berryon.ai.",
+          },
+        ],
       },
       "zh-CN": {
-        headline: "从材质、光线和构图，搭出你想要的画面。",
+        h1: "FLUX.2 Pro AI 图片生成器",
+        headline: "FLUX.2 Pro AI 图片生成器",
         summary:
-          "FLUX.2 Pro 将图片生成与编辑能力结合，但此页用于文生图。可探索产品摄影和平面版式；参考图场景和改图请在 Berryon 画布中完成。",
+          "用 FLUX.2 Pro 做文生图，可选 1K 和 2K。前面四张是 Berryon 成片：夜时装、球场标线、充电广场和甜品立牌，每张都有 berryon.ai。",
         capabilities: [
+          { title: "16:9 成片", body: "前四张是 2048×1152 的 FLUX.2 Pro 输出。" },
+          { title: "1K 或 2K", body: "此页根据文字提示生成，可选 1K 或 2K。" },
+          { title: "改图在画布", body: "参考图上传和改图在 Berryon 画布完成。" },
+        ],
+        limits: "此页只做文生图。FLUX.2 Pro 可选 1K 和 2K。改图请到 Berryon 画布。",
+        useCases: [],
+        workflow: [],
+        faqs: [
           {
-            title: "看得见质感的产品图",
-            body: "通过表面处理、镜头与光线描述，引导摄影感画面。玻璃、织物、陶瓷和金属可以各有不同的视觉表达。",
+            question: "这个页面是 FLUX.2 Pro 图片生成器吗？",
+            answer: "是。这里用 FLUX.2 Pro 做文生图，可选 1K 或 2K。",
           },
           {
-            title: "按结构安排画面",
-            body: "指定简短文案、文字位置与配色，用清楚的结构组织产品广告和平面版式。",
-          },
-          {
-            title: "用参考图引导编辑",
-            body: "用文字描述产品、主体或风格细节；参考输入或改图请进入 Berryon 画布。",
+            question: "前面的成片有 berryon.ai 吗？",
+            answer: "有。夜时装、球场、充电广场和甜品立牌上都有 berryon.ai。",
           },
         ],
-        limits:
-          "此页面是文生图，Berryon 提供 FLUX.2 Pro 的 1K、2K 选项；参考输入或改图请在 Berryon 画布中完成。模型不支持负面提示词和生成步数调节，请直接描述希望得到的结果。",
-        ...imageSectionCopy["flux-2"]["zh-CN"],
       },
       ja: {
-        headline: "素材、光、構図から、狙った一枚を。",
+        h1: "FLUX.2 Pro AI画像生成",
+        headline: "FLUX.2 Pro AI画像生成",
         summary:
-          "FLUX.2 Pro は画像生成と編集の能力を持つモデルですが、このページはテキストから画像を生成します。商品写真やレイアウトを試し、参考画像の編集は Berryon キャンバスで行います。",
+          "FLUX.2 Pro のテキストから画像。1K と 2K。先頭の四枚は Berryon の出力で、ナイトファッション、コートの文字、充電広場、デザートカードに berryon.ai が見える。",
         capabilities: [
-          {
-            title: "質感が伝わる商品画像",
-            body: "表面の仕上げ、レンズ、照明を指定して写真らしい表現を目指せます。ガラス、布、陶器、金属の違いを具体的に伝えましょう。",
-          },
-          {
-            title: "構造を伝えてレイアウト",
-            body: "短い文言、配置、配色を指定できます。構成を整理したプロンプトは、商品広告やグラフィックの検討に役立ちます。",
-          },
-          {
-            title: "参考画像からシーンを作る",
-            body: "商品、被写体、スタイルの細部をテキストで指定します。参考入力や画像編集は Berryon キャンバスで行います。",
-          },
+          { title: "16:9", body: "先頭の四枚は 2048×1152 の FLUX.2 Pro 出力です。" },
+          { title: "1K または 2K", body: "このページはテキストから 1K または 2K で生成します。" },
+          { title: "編集はキャンバス", body: "参照画像と編集は Berryon キャンバスで行います。" },
         ],
         limits:
-          "このページはテキストからの画像生成です。Berryon では FLUX.2 Pro の 1K・2K を選べます。参考入力や画像編集は Berryon キャンバスで行います。ネガティブプロンプトと生成ステップ数の調整には対応しません。",
-        ...imageSectionCopy["flux-2"].ja,
+          "このページはテキストからの画像生成です。FLUX.2 Pro は 1K と 2K。編集は Berryon キャンバスで。",
+        useCases: [],
+        workflow: [],
+        faqs: [
+          {
+            question: "このページは FLUX.2 Pro の画像生成ですか？",
+            answer: "はい。FLUX.2 Pro でテキストから画像を生成し、1K または 2K を選べます。",
+          },
+          {
+            question: "先頭の画像に berryon.ai はありますか？",
+            answer:
+              "あります。ファッション、コート、充電広場、デザートの四枚に berryon.ai があります。",
+          },
+        ],
       },
       ko: {
-        headline: "소재와 조명, 구도로 원하는 장면을 만드세요.",
+        h1: "FLUX.2 Pro AI 이미지 생성기",
+        headline: "FLUX.2 Pro AI 이미지 생성기",
         summary:
-          "FLUX.2 Pro는 이미지 생성과 편집 능력을 결합한 모델이지만 이 페이지는 텍스트 투 이미지에 사용합니다. 제품 사진과 그래픽 레이아웃을 탐색하고 참고 이미지 편집은 Berryon 캔버스에서 진행하세요.",
+          "FLUX.2 Pro 텍스트 투 이미지. 1K와 2K. 앞의 네 장은 Berryon 결과로, 나이트 패션, 코트 라인, 충전 광장, 디저트 카드에 berryon.ai가 보인다.",
         capabilities: [
-          {
-            title: "질감이 느껴지는 제품 이미지",
-            body: "표면 마감, 렌즈와 조명을 설명해 사진 같은 장면을 이끌어 보세요. 유리, 천, 도자기와 금속의 차이를 구체적으로 표현할 수 있습니다.",
-          },
-          {
-            title: "구조를 정해 구성하는 화면",
-            body: "짧은 문구, 글자 위치와 색상 팔레트를 지정하세요. 구조가 분명한 프롬프트는 제품 광고와 그래픽 레이아웃을 구성하는 데 도움이 됩니다.",
-          },
-          {
-            title: "참고 이미지 기반 편집",
-            body: "텍스트로 제품, 피사체와 스타일의 디테일을 설명하세요. 참고 입력이나 이미지 편집은 Berryon 캔버스에서 진행하세요.",
-          },
+          { title: "16:9", body: "앞의 네 장은 2048×1152 FLUX.2 Pro 출력입니다." },
+          { title: "1K 또는 2K", body: "이 페이지는 텍스트로 1K 또는 2K를 생성합니다." },
+          { title: "편집은 캔버스", body: "참고 이미지와 편집은 Berryon 캔버스에서 합니다." },
         ],
         limits:
-          "이 페이지는 텍스트 투 이미지입니다. Berryon에서 FLUX.2 Pro의 1K·2K를 선택할 수 있으며 참고 입력이나 이미지 편집은 Berryon 캔버스에서 진행합니다. 네거티브 프롬프트와 생성 단계 수 조절은 제공하지 않습니다.",
-        ...imageSectionCopy["flux-2"].ko,
+          "이 페이지는 텍스트 투 이미지입니다. FLUX.2 Pro는 1K와 2K. 편집은 Berryon 캔버스에서 하세요.",
+        useCases: [],
+        workflow: [],
+        faqs: [
+          {
+            question: "이 페이지는 FLUX.2 Pro 이미지 생성기인가요?",
+            answer: "예. FLUX.2 Pro로 텍스트 투 이미지를 만들며 1K 또는 2K를 고릅니다.",
+          },
+          {
+            question: "앞 스틸에 berryon.ai가 있나요?",
+            answer: "있습니다. 패션, 코트, 충전 광장, 디저트 네 장에 berryon.ai가 있습니다.",
+          },
+        ],
       },
     },
   },
