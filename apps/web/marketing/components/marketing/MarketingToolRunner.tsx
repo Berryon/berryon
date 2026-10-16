@@ -26,6 +26,7 @@ import { componentCopy } from "../../data/locales/components";
 import { thumbnailCopy } from "../../data/locales/thumbnail";
 import { DEFAULT_LOCALE, getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
 import { buildLaunchIntentUrl } from "../../lib/launch-intent";
+import { trackFirstCreationEvent } from "../../lib/marketing-analytics";
 import {
   ACTIVE_TASK_STATUSES,
   canReplaceMarketingToolReference,
@@ -258,7 +259,13 @@ export function MarketingToolRunner({
     const promptEdited =
       isLogoGenerator || (!isInternalPromptTool && trimmedPrompt !== selectedPrompt?.prompt.trim());
     try {
-      if (await promptFirstPurchase(sessionData!.user.id)) return;
+      if (
+        await promptFirstPurchase(sessionData!.user.id, {
+          toolSlug: page.slug,
+          source: "tool_runner",
+        })
+      )
+        return;
       trackMarketingToolEvent("marketing_tool_generate_submit", {
         promptEdited,
         source: "tool_runner",
@@ -337,6 +344,11 @@ export function MarketingToolRunner({
     trackMarketingToolEvent,
     trackResultReady,
   ]);
+  const handleSubmit = useCallback(() => {
+    if (!canSubmit || sessionPending || submittingRef.current) return;
+    trackFirstCreationEvent("intent", { toolSlug: page.slug, source: "tool_runner" });
+    void submitGeneration();
+  }, [canSubmit, page.slug, sessionPending, submitGeneration]);
   const handleReferenceFileChange = async (file: File | null, preserveOnError = false) => {
     const attempt = ++referenceLoadAttempt.current;
     setLoadingReference(false);
@@ -687,7 +699,7 @@ export function MarketingToolRunner({
         onPromptChange={setPrompt}
         onPromptSelectChange={handlePromptSelectChange}
         onReferenceFileChange={handleReferenceFileChange}
-        onSubmit={submitGeneration}
+        onSubmit={handleSubmit}
         page={page}
         presentation={presentation}
         primaryResult={primaryResult}

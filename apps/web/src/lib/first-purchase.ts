@@ -1,4 +1,5 @@
 import { openRechargeDialog, useRechargeStore } from "@/stores/use-recharge-store";
+import type { FirstCreationAnalyticsContext } from "../../marketing/lib/marketing-analytics";
 import { ApiError, api, unwrap } from "./api";
 import { getCurrentUserId } from "./auth-client";
 import {
@@ -8,7 +9,10 @@ import {
 } from "./first-purchase-policy";
 
 /** true means the purchase dialog owns this attempt; retry only after an explicit user action. */
-export async function promptFirstPurchase(userId: string): Promise<boolean> {
+export async function promptFirstPurchase(
+  userId: string,
+  analyticsContext?: FirstCreationAnalyticsContext,
+): Promise<boolean> {
   if (!userId || hasAcknowledgedFirstPurchase(userId)) return false;
   if (useRechargeStore.getState().isOpen) return true;
   const profile = await unwrap(api.api.user.me.$get());
@@ -26,6 +30,6 @@ export async function promptFirstPurchase(userId: string): Promise<boolean> {
   }
   if (hasAcknowledgedFirstPurchase(userId)) return false;
   if (useRechargeStore.getState().isOpen) return true;
-  openRechargeDialog("first_creation", userId);
+  openRechargeDialog("first_creation", userId, analyticsContext);
   return true;
 }

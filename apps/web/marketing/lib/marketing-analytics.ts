@@ -17,6 +17,60 @@ export type MarketingToolAnalyticsContext = {
 
 const MAX_PARAM_LENGTH = 100;
 
+export type FirstCreationAnalyticsContext = { toolSlug: string; source: "tool_runner" };
+export type FirstCreationDialogAction = "shown" | "dismiss" | "credits" | "subscription";
+
+// Only code-owned MarketingToolRunner pages belong to this measurement cohort.
+const FIRST_CREATION_TOOL_SLUGS = new Set([
+  "photo-to-illustration",
+  "photo-to-oil-painting",
+  "photo-to-crayon",
+  "ai-dreamcore-generator",
+  "ai-fauvism-generator",
+  "ai-watermark-remover",
+  "ai-logo-generator",
+  "ai-character-sheet-generator",
+  "ai-age-filter",
+  "photo-to-cartoon",
+  "ai-vintage-poster-maker",
+  "ai-risograph-generator",
+  "ai-cyanotype-generator",
+  "ai-stipple-generator",
+  "ai-woodcut-generator",
+  "ai-etching-generator",
+  "ai-linocut-generator",
+  "ai-silkscreen-generator",
+  "cut-paper-collage-maker",
+  "photo-to-anime",
+  "photo-to-comic",
+  "ai-claymation-filter",
+  "ai-thumbnail-generator",
+  "clumsy-scribble-generator",
+  "seamless-texture-generator",
+  "gpt-image-2-5",
+  "sketch-to-image",
+]);
+
+export function trackFirstCreationEvent(
+  action: "intent" | FirstCreationDialogAction,
+  context: FirstCreationAnalyticsContext,
+) {
+  if (context.source !== "tool_runner" || !FIRST_CREATION_TOOL_SLUGS.has(context.toolSlug))
+    return false;
+  const eventName = {
+    intent: "marketing_tool_generate_intent",
+    shown: "marketing_tool_first_creation_shown",
+    dismiss: "marketing_tool_first_creation_dismiss",
+    credits: "marketing_tool_first_creation_choice",
+    subscription: "marketing_tool_first_creation_choice",
+  }[action];
+  return trackAnalyticsEvent(eventName, {
+    tool_slug: context.toolSlug,
+    ui_source: context.source,
+    ...(action === "credits" || action === "subscription" ? { choice: action } : {}),
+  });
+}
+
 export function buildMarketingToolAnalyticsParams(context: MarketingToolAnalyticsContext) {
   return compactAnalyticsParams({
     aspect_ratio: context.aspectRatio,
@@ -56,10 +110,14 @@ export function trackMarketingToolEvent(eventName: string, context: MarketingToo
 
 export function trackAnalyticsEvent(eventName: string, params: Record<string, unknown>) {
   if (typeof window === "undefined") return false;
-  const gtag = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
-  if (typeof gtag !== "function") return false;
-  gtag("event", eventName, compactAnalyticsParams(params));
-  return true;
+  try {
+    const gtag = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
+    if (typeof gtag !== "function") return false;
+    gtag("event", eventName, compactAnalyticsParams(params));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function trackCheckoutEvent(eventName: string, params: Record<string, unknown>) {

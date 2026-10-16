@@ -14,13 +14,17 @@ import {
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
-import { useSession } from "@/lib/auth-client";
+import { getCurrentUserId, useSession } from "@/lib/auth-client";
 import { getCheckoutReturnPath } from "@/lib/checkout-return";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
 import { openSubscriptionDialog } from "@/stores/use-subscription-store";
-import { trackCheckoutEvent } from "../../../marketing/lib/marketing-analytics";
+import {
+  type FirstCreationDialogAction,
+  trackCheckoutEvent,
+  trackFirstCreationEvent,
+} from "../../../marketing/lib/marketing-analytics";
 import { PackageCard } from "./recharge-package-card";
 
 const FAQ_KEYS = [
@@ -47,17 +51,29 @@ function getRechargeCopy(reason?: string) {
 }
 
 export function RechargeDialog() {
-  const { isOpen, reason, close } = useRechargeStore();
+  const { isOpen, reason, close, firstCreationAnalytics } = useRechargeStore();
   const { t } = useTranslation("common");
   const copy = getRechargeCopy(reason);
+  const trackAction = (action: FirstCreationDialogAction) => {
+    const context = useRechargeStore
+      .getState()
+      .recordFirstCreationAction(action, getCurrentUserId(), firstCreationAnalytics);
+    if (context) trackFirstCreationEvent(action, context);
+  };
+  const handleDismiss = () => {
+    trackAction("dismiss");
+    close();
+  };
   const handleOpenSubscription = () => {
+    trackAction("subscription");
     close();
     openSubscriptionDialog();
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleDismiss()}>
       <DialogContent
+        onOpenAutoFocus={() => trackAction("shown")}
         style={{ zIndex: 600 }}
         className={cn(
           "max-h-[92vh] overflow-y-auto border-border/60 bg-card p-0 sm:max-w-4xl",
@@ -69,6 +85,7 @@ export function RechargeDialog() {
         <RechargePricingContent
           reason={reason}
           onBeforeNavigate={close}
+          onPackageChoice={() => trackAction("credits")}
           onOpenSubscription={handleOpenSubscription}
         />
       </DialogContent>
@@ -80,6 +97,7 @@ type RechargePricingContentProps = {
   isActive?: boolean;
   reason?: string;
   onBeforeNavigate?: () => void;
+  onPackageChoice?: () => void;
   onOpenSubscription: () => void;
 };
 
@@ -87,6 +105,7 @@ export function RechargePricingContent({
   isActive = true,
   reason,
   onBeforeNavigate,
+  onPackageChoice,
   onOpenSubscription,
 }: RechargePricingContentProps) {
   const { t, i18n } = useTranslation(["common", "public"]);
@@ -115,6 +134,7 @@ export function RechargePricingContent({
 
   const handlePurchasePackage = async (pkg: CreditPackage) => {
     if (checkoutPackageId) return;
+    onPackageChoice?.();
 
     if (!session) {
       const loginReturnLocation =

@@ -75,6 +75,26 @@ const WEB_FOCUSED_TEST_MAP = new Map([
   ],
   ["src/lib/image-upload-file.ts", ["src/lib/image-upload-file.test.ts"]],
   ["src/lib/marketing-tool-client.ts", ["src/lib/marketing-tool-client.test.ts"]],
+  ["src/lib/first-purchase.ts", ["src/lib/first-purchase.test.ts"]],
+  [
+    "src/stores/use-recharge-store.ts",
+    ["src/lib/first-purchase.test.ts", "src/components/common/recharge-dialog-measurement.test.ts"],
+  ],
+  [
+    "src/components/common/recharge-dialog.tsx",
+    [
+      "src/components/common/recharge-dialog.test.ts",
+      "src/components/common/recharge-dialog-measurement.test.ts",
+    ],
+  ],
+  [
+    "marketing/lib/marketing-analytics.ts",
+    [
+      "marketing/lib/marketing-analytics.test.ts",
+      "marketing/components/marketing/useMarketingToolAnalytics.test.ts",
+      "src/components/common/recharge-dialog-measurement.test.ts",
+    ],
+  ],
   [
     "marketing/components/marketing/marketing-tool-reference-image.ts",
     ["marketing/components/marketing/marketing-tool-reference-image.test.ts"],
@@ -88,6 +108,9 @@ const WEB_FOCUSED_TEST_MAP = new Map([
     [
       "marketing/components/marketing/marketing-tool-reference-image.test.ts",
       "marketing/components/marketing/thumbnail-reference.test.ts",
+      "marketing/components/marketing/marketing-first-creation.test.ts",
+      "marketing/components/marketing/marketing-auth-refresh.test.ts",
+      "marketing/components/marketing/marketing-verification-timeout.test.ts",
     ],
   ],
   [

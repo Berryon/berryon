@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
+import type { FirstCreationAnalyticsContext } from "../../marketing/lib/marketing-analytics";
 import { useRechargeStore } from "../stores/use-recharge-store";
 import { hasAcknowledgedFirstPurchase, shouldPromptFirstPurchase } from "./first-purchase-policy";
 
@@ -18,6 +19,7 @@ function harness(profile: {
 }) {
   let reads = 0;
   let opened = 0;
+  let openedContext: FirstCreationAnalyticsContext | undefined;
   let acknowledged = false;
   let failure: Error | null = null;
   let currentUserId = profile.id;
@@ -58,17 +60,28 @@ function harness(profile: {
       if (name === "./auth-client") return { getCurrentUserId: () => currentUserId };
       return {
         useRechargeStore: { getState: () => ({ isOpen: opened > 0 }) },
-        openRechargeDialog: (reason: string, userId: string) => {
+        openRechargeDialog: (
+          reason: string,
+          userId: string,
+          context?: FirstCreationAnalyticsContext,
+        ) => {
           assert.equal(reason, "first_creation");
           assert.equal(userId, profile.id);
           opened++;
+          openedContext = context;
         },
       };
     },
   });
   return {
-    prompt: (module.exports as { promptFirstPurchase: (id: string) => Promise<boolean> })
-      .promptFirstPurchase,
+    prompt: (
+      module.exports as {
+        promptFirstPurchase: (
+          id: string,
+          context?: FirstCreationAnalyticsContext,
+        ) => Promise<boolean>;
+      }
+    ).promptFirstPurchase,
     dismiss() {
       acknowledged = true;
       opened = 0;
@@ -88,6 +101,9 @@ function harness(profile: {
     get opened() {
       return opened;
     },
+    get openedContext() {
+      return openedContext;
+    },
   };
 }
 
@@ -104,6 +120,25 @@ test("first use prompts once, stops the current submission, and permits an expli
   h.dismiss();
   assert.equal(await h.prompt("new-user"), false);
   assert.equal(h.reads, 1, "dismissed attempts do not refetch the profile");
+});
+
+test("only a newly opened first-use dialog receives the optional Runner context", async () => {
+  const h = harness({
+    id: "measured-owner",
+    hasPurchasedCredits: false,
+    plan: { effectiveTier: "free" },
+  });
+  const context = { toolSlug: "photo-to-crayon", source: "tool_runner" } as const;
+  assert.equal(await h.prompt("measured-owner", context), true);
+  assert.equal(h.openedContext, context);
+  assert.equal(
+    await h.prompt("measured-owner", { ...context, toolSlug: "photo-to-oil-painting" }),
+    true,
+  );
+  assert.equal(h.openedContext, context, "an existing dialog retains its original context");
+  h.dismiss();
+  assert.equal(await h.prompt("measured-owner", context), false);
+  assert.equal(h.opened, 0);
 });
 
 test("purchased users, effective subscribers, and unknown payment state bypass the promotion", async () => {
