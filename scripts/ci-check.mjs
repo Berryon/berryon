@@ -421,7 +421,7 @@ function rootTestCommands(files) {
     tests.push("scripts/ci-scope.test.mjs", "scripts/ci-check.test.mjs");
   if (
     files.some((file) =>
-      /^(?:scripts\/(?:production-release|publish-production)(?:\.test)?\.(?:mjs|sh)|\.github\/workflows\/publish-production\.yml)$/.test(
+      /^(?:scripts\/(?:(?:production-release|publish-production)(?:\.test)?\.(?:mjs|sh)|production-release-(?:cors|workflow)\.test\.mjs|cloudflare-redirect-worker(?:\.js|\.test\.mjs|\.wrangler\.toml))|\.github\/workflows\/publish-production\.yml)$/.test(
         file,
       ),
     )
