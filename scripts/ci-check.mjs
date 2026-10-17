@@ -224,6 +224,11 @@ const API_FOCUSED_TEST_MAP = new Map([
     ["src/routes/agent/prompt-reference-facts.test.ts", "src/routes/agent/prompt.test.ts"],
   ],
   ["src/routes/agent/tool-definitions.ts", ["src/routes/agent/tool-registry.test.ts"]],
+  ["src/routes/agent/tools.ts", ["src/routes/agent/tool-registry.test.ts"]],
+  [
+    "src/routes/agent/assistant-action-segments.ts",
+    ["src/routes/agent/web-search.test.ts", "src/routes/agent/web-fetch.test.ts"],
+  ],
   ["src/routes/agent/tool-execution.ts", ["src/routes/agent/emit-action.test.ts"]],
   ["src/lib/generation-task-resubmission.ts", ["src/lib/generation-video-validation.test.ts"]],
   ["src/lib/generation-task-service-helpers.ts", ["src/lib/generation-video-validation.test.ts"]],
