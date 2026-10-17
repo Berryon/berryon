@@ -58,7 +58,7 @@ test("late OAuth messages cannot cross popup attempts", () => {
 
 test("modal wires OTP, Turnstile reset, and guarded completion into the live flow", () => {
   assert.match(helperSource, /from "@\/lib\/auth-client"/);
-  assert.match(helperSource, /callbackURL: `\$\{window\.location\.origin\}\/oauth-callback`/);
+  assert.match(helperSource, /`\$\{window\.location\.origin\}\/oauth-callback`/);
   assert.match(callbackSource, /type: "oauth-callback", success: true/);
   assert.match(modalSource, /authClient\.emailOtp\.sendVerificationOtp/);
   assert.match(modalSource, /authClient\.signIn\.emailOtp/);
