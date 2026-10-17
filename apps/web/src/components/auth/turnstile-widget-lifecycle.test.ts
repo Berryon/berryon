@@ -5,6 +5,67 @@ import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
 import type { TurnstileWidgetHandle } from "./turnstile-widget";
 
+test("render failures notify the active widget but stay silent after unmount", async () => {
+  for (const unmount of [false, true]) {
+    const effects: (() => undefined | (() => void))[] = [];
+    const cleanups: (() => void)[] = [];
+    const notifications: string[] = [];
+    const module = {
+      exports: {} as { TurnstileWidget: (props: unknown, ref: unknown) => void },
+    };
+    const dependencies: Record<string, unknown> = {
+      react: {
+        forwardRef: (value: unknown) => value,
+        useRef: (current: unknown) => ({ current }),
+        useCallback: (value: unknown) => value,
+        useEffect: (effect: (typeof effects)[number]) => effects.push(effect),
+        useImperativeHandle: () => undefined,
+      },
+      "react/jsx-runtime": {
+        jsx: (_type: unknown, props: { ref: { current: unknown } }) => {
+          props.ref.current = {};
+        },
+      },
+      "@/lib/utils": { cn: () => "" },
+    };
+    runInNewContext(
+      transformSync(readFileSync(new URL("./turnstile-widget.tsx", import.meta.url), "utf8"), {
+        loader: "tsx",
+        format: "cjs",
+        jsx: "automatic",
+      }).code,
+      {
+        module,
+        require: (name: string) => dependencies[name],
+        window: {
+          turnstile: {
+            render() {
+              throw new Error("Turnstile failed to render");
+            },
+          },
+        },
+      },
+    );
+    module.exports.TurnstileWidget(
+      {
+        siteKey: "test-site-key",
+        onToken: () => undefined,
+        onExpire: () => undefined,
+        onError: () => notifications.push("error"),
+      },
+      {},
+    );
+    for (const effect of effects) {
+      const cleanup = effect();
+      if (cleanup) cleanups.push(cleanup);
+    }
+    if (unmount) for (const cleanup of cleanups) cleanup();
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.deepEqual(notifications, unmount ? [] : ["error"]);
+    if (!unmount) for (const cleanup of cleanups) cleanup();
+  }
+});
+
 test("callback updates preserve the widget and in-flight verification", async () => {
   // Use the existing VM hook-test pattern to run the real component without loading Cloudflare.
   type Slot = { current?: unknown; deps?: unknown[]; value?: unknown; cleanup?: () => void };
@@ -40,6 +101,7 @@ test("callback updates preserve the widget and in-flight verification", async ()
     },
   };
   type Options = {
+    size?: string;
     callback: (token: string) => void;
     "expired-callback": () => void;
     "error-callback": () => void;
@@ -52,6 +114,7 @@ test("callback updates preserve the widget and in-flight verification", async ()
   const turnstile = {
     render(target: unknown, options: Options) {
       assert.equal(target, container);
+      assert.equal(options.size, "compact");
       const id = `widget-${++renders}`;
       widgets.set(id, options);
       return id;
@@ -98,6 +161,7 @@ test("callback updates preserve the widget and in-flight verification", async ()
       {
         siteKey: "test-site-key",
         execution: "execute",
+        size: "compact",
         onToken: (token: string) => notifications.push(`${version}:${token}`),
         onExpire: () => notifications.push(`${version}:expired`),
         onError: () => notifications.push(`${version}:error`),

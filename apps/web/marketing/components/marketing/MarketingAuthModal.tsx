@@ -1,4 +1,10 @@
-import { SignInIcon, SpinnerGapIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
+import {
+  CheckCircleIcon,
+  SignInIcon,
+  SpinnerGapIcon,
+  WarningCircleIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/auth/turnstile-widget";
@@ -36,16 +42,26 @@ export type MarketingAuthModalCopy = {
   codePlaceholder: string;
   closeLogin: string;
   continueWithGoogle: string;
+  connectingGoogle: string;
   email: string;
   emailPlaceholder: string;
   resendCode: string;
+  resendingCode: string;
   sendCode: string;
+  sendingCode: string;
   sendFailed: string;
   sent: string;
   separator: string;
   title: string;
   unsupportedEmailDomain: string;
   verificationFailed: string;
+  verificationCheckFailed: string;
+  verificationRequired: string;
+  verificationPending: string;
+  verificationReady: string;
+  verificationExpired: string;
+  verificationRetry: string;
+  verificationUnavailable: string;
   verifyCode: string;
 };
 
@@ -54,56 +70,77 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
   const [emailState, setEmailState] = useState<EmailState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [otpCode, setOtpCode] = useState("");
-  const [turnstileFailed, setTurnstileFailed] = useState(false);
+  const [verificationState, setVerificationState] = useState<
+    "pending" | "ready" | "failed" | "expired"
+  >("pending");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [resendAvailableAt, setResendAvailableAt] = useState<number | null>(null);
   const [resendSeconds, setResendSeconds] = useState(0);
   const authAttemptRef = useRef(0);
   const emailAbortRef = useRef<AbortController | null>(null);
   const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
+  const turnstileTokenRef = useRef("");
+  const openRef = useRef(open);
+  openRef.current = open;
   const turnstileSiteKey = env.VITE_TURNSTILE_SITE_KEY.trim();
 
   const resetTurnstile = useCallback(() => {
+    turnstileTokenRef.current = "";
+    setVerificationState("pending");
     turnstileRef.current?.reset();
   }, []);
 
   const retryTurnstile = useCallback(() => {
-    setTurnstileFailed(false);
+    turnstileTokenRef.current = "";
+    setVerificationState("pending");
     setError(null);
     setTurnstileResetKey((key) => key + 1);
   }, []);
 
+  const handleTurnstileToken = useCallback((token: string) => {
+    if (!openRef.current) return;
+    turnstileTokenRef.current = token.trim();
+    setVerificationState(token.trim() ? "ready" : "failed");
+  }, []);
+
   const handleTurnstileError = useCallback(() => {
-    setTurnstileFailed(true);
-    setError(copy.verificationFailed);
-  }, [copy.verificationFailed]);
+    turnstileTokenRef.current = "";
+    setVerificationState("failed");
+  }, []);
 
   const handleTurnstileExpire = useCallback(() => {
-    setTurnstileFailed(true);
-    setError(copy.verificationFailed);
-  }, [copy.verificationFailed]);
+    turnstileTokenRef.current = "";
+    setVerificationState("expired");
+  }, []);
 
   const prepareAuth = useCallback(
     async (signupEmail?: string, signal?: AbortSignal) => {
       if (signal?.aborted) throw new DOMException("The operation was aborted", "AbortError");
 
-      let turnstileToken = "";
+      const turnstileToken = turnstileTokenRef.current;
+      if (!openRef.current || !turnstileSiteKey || !turnstileToken) {
+        throw new Error(turnstileSiteKey ? copy.verificationPending : copy.verificationUnavailable);
+      }
+      // Clear synchronously: one verified token can prepare only one auth attempt.
+      turnstileTokenRef.current = "";
+      setVerificationState("pending");
+      let serverVerificationFailed = false;
       try {
-        if (turnstileSiteKey) {
-          turnstileToken = (await turnstileRef.current?.execute()) ?? "";
-          if (!turnstileToken) throw new Error(copy.verificationFailed);
-        }
-        if (signal?.aborted) throw new DOMException("The operation was aborted", "AbortError");
-
-        await api.api["signup-rewards"].prepare.$post(
+        const response = await api.api["signup-rewards"].prepare.$post(
           {
             json: {
               ...(signupEmail ? { email: signupEmail } : {}),
-              ...(turnstileToken ? { turnstileToken } : {}),
+              turnstileToken,
             },
           },
           { init: { signal } },
         );
+        const result = await response.json();
+        if (signal?.aborted) throw new DOMException("The operation was aborted", "AbortError");
+        if (!result.success || result.data?.turnstileVerified !== true) {
+          serverVerificationFailed = true;
+          throw new Error(copy.verificationCheckFailed);
+        }
       } catch (err) {
         if (err instanceof ApiError) {
           if (err.code === "EMAIL_DOMAIN_NOT_ALLOWED") {
@@ -113,10 +150,21 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
         }
         throw err;
       } finally {
-        resetTurnstile();
+        if (!signal?.aborted) {
+          resetTurnstile();
+          if (serverVerificationFailed) setVerificationState("failed");
+        }
       }
     },
-    [copy.unsupportedEmailDomain, copy.verificationFailed, resetTurnstile, turnstileSiteKey],
+    [
+      copy.unsupportedEmailDomain,
+      copy.verificationFailed,
+      copy.verificationCheckFailed,
+      copy.verificationPending,
+      copy.verificationUnavailable,
+      resetTurnstile,
+      turnstileSiteKey,
+    ],
   );
 
   const prepareGoogleAuth = useCallback(
@@ -169,7 +217,8 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
     setEmailState("idle");
     setError(null);
     setOtpCode("");
-    setTurnstileFailed(false);
+    turnstileTokenRef.current = "";
+    setVerificationState("pending");
     setResendAvailableAt(null);
   }, [cancelEmailAuth, open, popupLogin.cancel]);
 
@@ -177,14 +226,35 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
   const isEmailLoading =
     emailState === "sending" || emailState === "resending" || emailState === "verifying";
   const isBusy = isGoogleLoading || isEmailLoading;
+  const verificationReady = Boolean(turnstileSiteKey) && verificationState === "ready";
   const resendDisabled =
     isBusy ||
-    turnstileFailed ||
+    !verificationReady ||
     (resendAvailableAt !== null && getResendSecondsRemaining(resendAvailableAt) > 0);
+
+  let verificationStatus = {
+    pending: copy.verificationPending,
+    ready: copy.verificationReady,
+    failed: copy.verificationCheckFailed,
+    expired: copy.verificationExpired,
+  }[verificationState];
+  if (!turnstileSiteKey) verificationStatus = copy.verificationUnavailable;
+  else if (isGoogleLoading) verificationStatus = copy.connectingGoogle;
+  else if (emailState === "sending") verificationStatus = copy.sendingCode;
+  else if (emailState === "resending") verificationStatus = copy.resendingCode;
 
   const sendOtp = async (isResend = false) => {
     const trimmedEmail = email.trim();
-    if (!trimmedEmail) return;
+    if (
+      !openRef.current ||
+      isBusy ||
+      !turnstileSiteKey ||
+      !turnstileTokenRef.current ||
+      !trimmedEmail
+    )
+      return;
+    if (isResend && resendAvailableAt !== null && getResendSecondsRemaining(resendAvailableAt) > 0)
+      return;
     const attempt = authAttemptRef.current + 1;
     authAttemptRef.current = attempt;
     emailAbortRef.current?.abort();
@@ -192,7 +262,6 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
     emailAbortRef.current = controller;
 
     setError(null);
-    setTurnstileFailed(false);
     setEmailState(isResend ? "resending" : "sending");
     try {
       await prepareAuth(trimmedEmail, controller.signal);
@@ -227,7 +296,7 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
 
   const handleVerifyOtp = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (otpCode.length !== 6) return;
+    if (!openRef.current || isBusy || emailState !== "sent" || otpCode.length !== 6) return;
     const attempt = authAttemptRef.current + 1;
     authAttemptRef.current = attempt;
     emailAbortRef.current?.abort();
@@ -263,12 +332,12 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
       <DialogContent
         aria-describedby="marketing-auth-description"
         aria-labelledby="marketing-auth-title"
-        className="max-h-[calc(100dvh-3rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border-white/10 bg-card/95 p-6 text-card-foreground shadow-[0_34px_110px_rgba(0,0,0,0.72)] sm:max-h-[calc(100dvh-10rem)]"
+        className="max-h-[calc(100dvh-3rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border-border bg-card/95 p-6 text-card-foreground shadow-[0_34px_110px_rgba(0,0,0,0.72)] sm:max-h-[calc(100dvh-10rem)]"
         hideCloseButton
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-background text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+            <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
               <SignInIcon className="h-4 w-4" />
             </div>
             <DialogTitle id="marketing-auth-title" className="font-serif text-2xl leading-tight">
@@ -284,7 +353,7 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
           <DialogClose asChild>
             <button
               aria-label={copy.closeLogin}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-foreground/55 transition-colors hover:bg-muted/55 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-foreground/55 transition-colors hover:bg-muted/55 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
               type="button"
             >
               <XIcon className="h-4 w-4" />
@@ -292,14 +361,60 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
           </DialogClose>
         </div>
 
+        <div className="mt-6 rounded-lg border border-border bg-background p-3">
+          <p className="text-foreground/70 text-xs leading-5">{copy.verificationRequired}</p>
+          <div
+            aria-live="polite"
+            role="status"
+            className="mt-2 flex items-start gap-2 text-sm leading-5"
+          >
+            {verificationReady ? <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0" /> : null}
+            {turnstileSiteKey && verificationState === "pending" ? (
+              <SpinnerGapIcon className="mt-0.5 h-4 w-4 shrink-0 animate-spin" />
+            ) : null}
+            {verificationStatus}
+          </div>
+          {turnstileSiteKey &&
+          (verificationState === "failed" || verificationState === "expired") ? (
+            <button
+              className="mt-2 text-sm underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35"
+              onClick={retryTurnstile}
+              type="button"
+            >
+              {copy.verificationRetry}
+            </button>
+          ) : null}
+          {open && turnstileSiteKey ? (
+            <TurnstileWidget
+              ref={turnstileRef}
+              key={turnstileResetKey}
+              siteKey={turnstileSiteKey}
+              action="signup"
+              theme="light"
+              size="compact"
+              execution="render"
+              appearance="interaction-only"
+              onToken={handleTurnstileToken}
+              onExpire={handleTurnstileExpire}
+              onError={handleTurnstileError}
+              className="mt-2 min-h-0 border-0 bg-transparent p-0"
+            />
+          ) : null}
+        </div>
+
         <button
-          className="mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-primary-foreground text-sm transition hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={isBusy || turnstileFailed}
-          onClick={() => void popupLogin.login("google")}
+          className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-primary-foreground text-sm transition hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
+          aria-busy={isGoogleLoading}
+          disabled={isBusy || !verificationReady}
+          onClick={() => {
+            if (openRef.current && !isBusy && turnstileSiteKey && turnstileTokenRef.current) {
+              void popupLogin.login("google");
+            }
+          }}
           type="button"
         >
           {isGoogleLoading ? <SpinnerGapIcon className="h-4 w-4 animate-spin" /> : null}
-          {copy.continueWithGoogle}
+          {isGoogleLoading ? copy.connectingGoogle : copy.continueWithGoogle}
         </button>
 
         <div className="my-5 flex items-center gap-3 text-foreground/50 text-xs">
@@ -309,8 +424,8 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
         </div>
 
         {emailState === "sent" || emailState === "resending" || emailState === "verifying" ? (
-          <form className="grid gap-3" onSubmit={handleVerifyOtp}>
-            <p className="rounded-lg border border-white/10 bg-background p-3 text-foreground text-sm leading-6">
+          <form aria-busy={isEmailLoading} className="grid gap-3" onSubmit={handleVerifyOtp}>
+            <p className="rounded-lg border border-border bg-background p-3 text-foreground text-sm leading-6">
               {copy.sent}
             </p>
             <label className="font-medium text-foreground text-sm" htmlFor="marketing-auth-code">
@@ -330,7 +445,7 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
               value={otpCode}
             />
             <button
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/10 px-4 font-semibold text-foreground text-sm transition hover:bg-muted/55 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-border px-4 font-semibold text-foreground text-sm transition hover:bg-muted/55 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
               disabled={isBusy || otpCode.length !== 6}
               type="submit"
             >
@@ -348,11 +463,13 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
               {emailState === "resending" ? (
                 <SpinnerGapIcon className="mr-1 inline h-3.5 w-3.5 animate-spin" />
               ) : null}
-              {resendSeconds > 0 ? `${copy.resendCode} (${resendSeconds}s)` : copy.resendCode}
+              {emailState === "resending" ? copy.resendingCode : null}
+              {emailState !== "resending" &&
+                (resendSeconds > 0 ? `${copy.resendCode} (${resendSeconds}s)` : copy.resendCode)}
             </button>
           </form>
         ) : (
-          <form className="grid gap-3" onSubmit={handleSendOtp}>
+          <form aria-busy={isEmailLoading} className="grid gap-3" onSubmit={handleSendOtp}>
             <label className="font-medium text-foreground text-sm" htmlFor="marketing-auth-email">
               {copy.email}
             </label>
@@ -366,26 +483,17 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
               value={email}
             />
             <button
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/10 px-4 font-semibold text-foreground text-sm transition hover:bg-muted/55 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={isBusy || turnstileFailed || !email.trim()}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-border px-4 font-semibold text-foreground text-sm transition hover:bg-muted/55 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={isBusy || !verificationReady || !email.trim()}
               type="submit"
             >
               {isEmailLoading ? <SpinnerGapIcon className="h-4 w-4 animate-spin" /> : null}
-              {copy.sendCode}
+              {emailState === "sending" ? copy.sendingCode : copy.sendCode}
             </button>
           </form>
         )}
 
-        {turnstileFailed ? (
-          <button
-            className="mt-4 flex items-start gap-2 text-left text-destructive text-sm leading-6 underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-destructive/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-            onClick={retryTurnstile}
-            type="button"
-          >
-            <WarningCircleIcon className="mt-1 h-4 w-4 shrink-0" />
-            {copy.verificationFailed}
-          </button>
-        ) : error || popupLogin.error ? (
+        {error || popupLogin.error ? (
           <p className="mt-4 flex items-start gap-2 text-destructive text-sm leading-6">
             <WarningCircleIcon className="mt-1 h-4 w-4 shrink-0" />
             {error || popupLogin.error}
@@ -399,20 +507,6 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
         >
           {copy.alreadySignedIn}
         </button>
-        {turnstileSiteKey ? (
-          <TurnstileWidget
-            ref={turnstileRef}
-            key={turnstileResetKey}
-            siteKey={turnstileSiteKey}
-            action="signup"
-            execution="execute"
-            appearance="interaction-only"
-            onToken={() => undefined}
-            onExpire={handleTurnstileExpire}
-            onError={handleTurnstileError}
-            className="mt-4 min-h-0 border-0 bg-transparent p-0"
-          />
-        ) : null}
       </DialogContent>
     </Dialog>
   );

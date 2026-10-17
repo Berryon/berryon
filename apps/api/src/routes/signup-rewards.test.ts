@@ -47,7 +47,7 @@ describe("signup rewards route", () => {
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({
       success: true,
-      data: { prepared: true },
+      data: { prepared: true, turnstileVerified: true },
     });
 
     const events = await getRewardEvents();
@@ -180,6 +180,10 @@ describe("signup rewards route", () => {
       });
 
       expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toEqual({
+        success: true,
+        data: { prepared: true, turnstileVerified: false },
+      });
       const [event] = await getRewardEvents();
       expect(event.metadata).toMatchObject({ turnstile: { success: false } });
     },
@@ -199,9 +203,29 @@ describe("signup rewards route", () => {
     });
 
     expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({
+      success: true,
+      data: { prepared: true, turnstileVerified: false },
+    });
     const [event] = await getRewardEvents();
     expect(event.metadata).toMatchObject({
       turnstile: { success: false, errorCodes: ["internal-error"] },
+    });
+  });
+
+  it("does not report verified when Turnstile is disabled", async () => {
+    mockedVerifyTurnstileToken.mockResolvedValue({ enabled: false, success: true });
+
+    const res = await createTestApp().request("/api/signup-rewards/prepare", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ turnstileToken: "token" }),
+    });
+
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({
+      success: true,
+      data: { prepared: true, turnstileVerified: false },
     });
   });
 

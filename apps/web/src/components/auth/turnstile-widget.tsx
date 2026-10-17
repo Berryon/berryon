@@ -26,6 +26,7 @@ type TurnstileRenderOptions = {
   theme: "dark" | "light" | "auto";
   execution: "render" | "execute";
   appearance: "always" | "execute" | "interaction-only";
+  size?: "normal" | "flexible" | "compact";
   callback: (token: string) => void;
   "expired-callback": () => void;
   "error-callback": () => void;
@@ -53,6 +54,7 @@ type TurnstileWidgetProps = {
   theme?: TurnstileRenderOptions["theme"];
   execution?: TurnstileRenderOptions["execution"];
   appearance?: TurnstileRenderOptions["appearance"];
+  size?: TurnstileRenderOptions["size"];
   onToken: (token: string) => void;
   onExpire: () => void;
   onError: () => void;
@@ -291,6 +293,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
       theme = "dark",
       execution = "render",
       appearance = "always",
+      size = "normal",
       onToken,
       onExpire,
       onError,
@@ -388,6 +391,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
         theme,
         execution,
         appearance,
+        size,
         callback: handleToken,
         "expired-callback": handleExpire,
         "error-callback": handleFailure,
@@ -395,7 +399,17 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
       });
 
       return widgetIdRef.current;
-    }, [action, appearance, execution, handleExpire, handleFailure, handleToken, siteKey, theme]);
+    }, [
+      action,
+      appearance,
+      execution,
+      handleExpire,
+      handleFailure,
+      handleToken,
+      siteKey,
+      size,
+      theme,
+    ]);
 
     useEffect(() => {
       const readyPromise = renderTurnstile();
@@ -403,6 +417,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
       void readyPromise.catch(() => {
         if (readyPromiseRef.current === readyPromise) {
           readyPromiseRef.current = null;
+          callbacksRef.current.onError();
         }
       });
 

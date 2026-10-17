@@ -48,7 +48,10 @@ const signupRewardsRoute = new Hono().post(
 
     setCookie(c, SIGNUP_REWARD_EVENT_COOKIE, event.id, getSignupRewardEventCookieOptions());
 
-    return ok(c, { prepared: true });
+    return ok(c, {
+      prepared: true,
+      turnstileVerified: turnstile.enabled && turnstile.success,
+    });
   },
 );
 
