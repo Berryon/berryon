@@ -485,7 +485,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
     return (
       <div
         className={cn(
-          "flex min-h-[65px] justify-center rounded-md border border-border bg-background p-2",
+          "min-h-[65px] w-full overflow-visible rounded-md border border-border bg-background p-2",
           className,
         )}
         ref={containerRef}

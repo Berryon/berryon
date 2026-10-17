@@ -1,9 +1,4 @@
-import {
-  SignInIcon,
-  SpinnerGapIcon,
-  WarningCircleIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { SignInIcon, SpinnerGapIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/auth/turnstile-widget";
@@ -115,7 +110,9 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
 
       const turnstileToken = turnstileTokenRef.current;
       if (!openRef.current || !turnstileSiteKey || !turnstileToken) {
-        throw new Error(turnstileSiteKey ? copy.verificationCheckFailed : copy.verificationUnavailable);
+        throw new Error(
+          turnstileSiteKey ? copy.verificationCheckFailed : copy.verificationUnavailable,
+        );
       }
       // Clear synchronously: one verified token can prepare only one auth attempt.
       turnstileTokenRef.current = "";
@@ -383,7 +380,7 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
               siteKey={turnstileSiteKey}
               action="signup"
               theme="light"
-              size="compact"
+              size="flexible"
               execution="render"
               appearance="interaction-only"
               onToken={handleTurnstileToken}

@@ -317,7 +317,7 @@ test("managed check gates Google, email click and Enter, and missing configurati
       assert.equal(flow.widget().props.execution, "render");
       assert.equal(flow.widget().props.appearance, "interaction-only");
       assert.equal(flow.widget().props.theme, "light");
-      assert.equal(flow.widget().props.size, "compact");
+      assert.equal(flow.widget().props.size, "flexible");
       flow.token("   ");
       assert.equal(flow.button(copy.sendCode).props.disabled, true);
       flow.token();
