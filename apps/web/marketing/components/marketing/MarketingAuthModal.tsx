@@ -373,7 +373,7 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
         ) : null}
 
         {open && turnstileSiteKey ? (
-          <div className={showVerificationIssue ? "mt-3" : "mt-6"}>
+          <div className="mt-3">
             <TurnstileWidget
               ref={turnstileRef}
               key={turnstileResetKey}
