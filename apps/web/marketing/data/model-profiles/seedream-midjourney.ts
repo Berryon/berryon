@@ -337,7 +337,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         h1: "Midjourney AI image generator",
         headline: "Midjourney AI image generator",
         summary:
-          "Night fashion, a strap watch, a harbor sign, and a sneaker wall. These four Berryon Midjourney 8.2 HD stills are 16:9, and each one shows berryon.ai. 8.1 and 8.2 can run HD; V7 is 1K. Each request returns four candidates.",
+          "Night fashion, a strap watch, a harbor sign, and a sneaker wall. These four Berryon Midjourney 8.2 HD stills are 16:9. Only the night fashion lightbox shows berryon.ai. 8.1 and 8.2 can run HD; V7 is 1K. Each request returns four candidates.",
         capabilities: [
           {
             title: "16:9 HD stills",
@@ -372,7 +372,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         h1: "Midjourney AI 图片生成器",
         headline: "Midjourney AI 图片生成器",
         summary:
-          "夜时装、表带腕表、海港招牌、球鞋墙。这四张是 Berryon 的 Midjourney 8.2 HD 成片，16:9，每张都有 berryon.ai。8.1 和 8.2 可以开 HD，V7 是 1K。每次返回四张候选。",
+          "夜时装、表带腕表、海港招牌、球鞋墙。这四张是 Berryon 的 Midjourney 8.2 HD 成片，16:9。只有夜时装的灯箱写着 berryon.ai。8.1 和 8.2 可以开 HD，V7 是 1K。每次返回四张候选。",
         capabilities: [
           { title: "16:9 HD 成片", body: "前四张是 2944×1648 的 Midjourney 8.2 输出。" },
           { title: "四张候选", body: "Berryon 上每次 Midjourney 请求返回四张图。" },
@@ -398,7 +398,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         h1: "Midjourney AI画像生成",
         headline: "Midjourney AI画像生成",
         summary:
-          "ナイトファッション、ストラップの時計、港の看板、スニーカーの壁。この四枚は Berryon の Midjourney 8.2 HD、16:9 で、それぞれ berryon.ai が見える。8.1 と 8.2 は HD、V7 は 1K。毎回 4 枚の候補。",
+          "ナイトファッション、ストラップの時計、港の看板、スニーカーの壁。この四枚は Berryon の Midjourney 8.2 HD、16:9。berryon.ai が見えるのはナイトファッションのライトボックスだけ。8.1 と 8.2 は HD、V7 は 1K。毎回 4 枚の候補。",
         capabilities: [
           { title: "16:9 HD", body: "先頭の四枚は 2944×1648 の Midjourney 8.2 出力です。" },
           { title: "4 枚の候補", body: "Berryon の Midjourney は毎回 4 枚返します。" },
@@ -424,7 +424,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         h1: "Midjourney AI 이미지 생성기",
         headline: "Midjourney AI 이미지 생성기",
         summary:
-          "나이트 패션, 스트랩 시계, 항구 간판, 스니커 월. 이 네 장은 Berryon의 Midjourney 8.2 HD 스틸이고 16:9이며 각각 berryon.ai가 보인다. 8.1과 8.2는 HD, V7은 1K. 요청마다 후보 4장.",
+          "나이트 패션, 스트랩 시계, 항구 간판, 스니커 월. 이 네 장은 Berryon의 Midjourney 8.2 HD 스틸이고 16:9이다. berryon.ai는 나이트 패션 라이트박스에만 보인다. 8.1과 8.2는 HD, V7은 1K. 요청마다 후보 4장.",
         capabilities: [
           { title: "16:9 HD", body: "앞의 네 장은 2944×1648 Midjourney 8.2 출력입니다." },
           { title: "후보 4장", body: "Berryon의 Midjourney는 요청마다 이미지 4장을 반환합니다." },
