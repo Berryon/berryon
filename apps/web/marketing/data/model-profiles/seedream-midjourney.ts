@@ -320,6 +320,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
   {
     slug: "midjourney",
     name: "Midjourney",
+    layout: "visual",
     modelIds: ["midjourney-v8.2", "midjourney-v8.1", "midjourney-v7"],
     relatedSlugs: ["seedream-4-5", "seedream-5-pro"],
     sources: [
@@ -333,92 +334,117 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
     ],
     copy: {
       en: {
-        headline: "Explore three generations of visual direction.",
+        h1: "Midjourney AI image generator",
+        headline: "Midjourney AI image generator",
         summary:
-          "Compare Midjourney 8.2, 8.1 and 7 for editorial images, atmospheric scenes and illustration. Choose the version that fits your visual intent.",
+          "Night fashion, a strap watch, a harbor sign, and a sneaker wall. These four Berryon Midjourney 8.2 HD stills are 16:9, and each one shows berryon.ai. 8.1 and 8.2 can run HD; V7 is 1K. Each request returns four candidates.",
         capabilities: [
           {
-            title: "8.2: a bolder visual direction",
-            body: "The release focuses on aesthetics and image quality, with more adventurous compositions and stronger visual character.",
+            title: "16:9 HD stills",
+            body: "The four lead images are 2944×1648 Midjourney 8.2 outputs.",
           },
           {
-            title: "8.1: detail and HD output",
-            body: "Explore detailed prompts and native 2K HD images. Its visual language stays close to V7 while improving prompt handling.",
+            title: "Four candidates",
+            body: "Every Midjourney request on Berryon returns four images.",
           },
           {
-            title: "7: texture and coherent subjects",
-            body: "V7 emphasizes rich textures and more coherent bodies, hands and objects. It remains useful for exploring a different rendering character.",
+            title: "Version and HD",
+            body: "8.2 and 8.1 can use HD at 2K. V7 stays at 1K.",
           },
         ],
         limits:
-          "Each request returns four candidates. Versions 8.1 and 8.2 offer HD; V7 offers 1K. Berryon currently exposes version, prompt, aspect ratio and output size. Raw, image-reference strength, Personalization, Moodboards, Omni Reference and Midjourney's Edit Model are not available here.",
-        ...seedreamMidjourneySectionCopy.midjourney.en,
+          "Each request returns four candidates. 8.1 and 8.2 can use HD at 2K; V7 is 1K. On the Berryon canvas you can set the version, prompt, aspect ratio, output size, HD, and Raw. Reference strength appears when a reference image is attached. Personalization, Moodboards, Omni Reference, and Midjourney's Edit Model are not available.",
+        useCases: [],
+        workflow: [],
+        faqs: [
+          {
+            question: "Which Midjourney version should I start with?",
+            answer: "Start with 8.2. Use 8.1 for HD with a look closer to V7. V7 stays at 1K.",
+          },
+          {
+            question: "Which Midjourney controls are unavailable in Berryon?",
+            answer:
+              "Personalization, Moodboards, Omni Reference, and the Edit Model. The canvas includes HD, Raw, and reference strength when a reference image is attached.",
+          },
+        ],
       },
       "zh-CN": {
-        headline: "探索三个版本的视觉表达。",
+        h1: "Midjourney AI 图片生成器",
+        headline: "Midjourney AI 图片生成器",
         summary:
-          "比较 Midjourney 8.2、8.1 与 7 在编辑风格图片、氛围场景和插画中的表现，选择适合创作意图的版本。",
+          "夜时装、表带腕表、海港招牌、球鞋墙。这四张是 Berryon 的 Midjourney 8.2 HD 成片，16:9，每张都有 berryon.ai。8.1 和 8.2 可以开 HD，V7 是 1K。每次返回四张候选。",
         capabilities: [
-          {
-            title: "8.2：更鲜明的视觉方向",
-            body: "此次更新聚焦审美与画质，强调更大胆的构图与视觉个性。",
-          },
-          {
-            title: "8.1：细节与 HD 输出",
-            body: "适合探索详细提示词与原生 2K HD 图像，延续接近 V7 的视觉语言并改善指令理解。",
-          },
-          {
-            title: "7：纹理与主体协调",
-            body: "V7 重视丰富纹理以及身体、手部和物体的协调表现，可用于探索不同的成像风格。",
-          },
+          { title: "16:9 HD 成片", body: "前四张是 2944×1648 的 Midjourney 8.2 输出。" },
+          { title: "四张候选", body: "Berryon 上每次 Midjourney 请求返回四张图。" },
+          { title: "版本与 HD", body: "8.2 和 8.1 可以在 2K 使用 HD。V7 保持 1K。" },
         ],
         limits:
-          "每次返回四张候选图，8.1 和 8.2 支持 HD，V7 支持 1K。Berryon 当前开放版本、提示词、画幅和输出尺寸；暂未开放 Raw、参考图强度、个性化、Moodboards、Omni Reference 与 Edit Model。",
-        ...seedreamMidjourneySectionCopy.midjourney["zh-CN"],
+          "每次返回四张候选。8.1 和 8.2 可以在 2K 使用 HD，V7 是 1K。Berryon 画布可以设置版本、提示词、画幅、输出尺寸、HD 和 Raw。附上参考图后可以调节参考强度。个性化、Moodboards、Omni Reference 和 Edit Model 不可用。",
+        useCases: [],
+        workflow: [],
+        faqs: [
+          {
+            question: "Midjourney 应该先选哪个版本？",
+            answer: "先用 8.2。想要更接近 V7 的 HD 画面时用 8.1。V7 保持 1K。",
+          },
+          {
+            question: "Berryon 没有哪些 Midjourney 控件？",
+            answer:
+              "没有个性化、Moodboards、Omni Reference 和 Edit Model。画布有 HD、Raw，附上参考图后还有参考强度。",
+          },
+        ],
       },
       ja: {
-        headline: "3 世代のビジュアル表現を探索。",
+        h1: "Midjourney AI画像生成",
+        headline: "Midjourney AI画像生成",
         summary:
-          "Midjourney 8.2・8.1・7 を、エディトリアル画像、雰囲気のあるシーン、イラストで比較。制作意図に合うバージョンを選べます。",
+          "ナイトファッション、ストラップの時計、港の看板、スニーカーの壁。この四枚は Berryon の Midjourney 8.2 HD、16:9 で、それぞれ berryon.ai が見える。8.1 と 8.2 は HD、V7 は 1K。毎回 4 枚の候補。",
         capabilities: [
-          {
-            title: "8.2：より大胆な表現",
-            body: "美的表現と画質に重点を置く更新。大胆な構図と個性のあるビジュアルを追求します。",
-          },
-          {
-            title: "8.1：細部と HD 出力",
-            body: "詳細なプロンプトとネイティブ 2K HD を探索。V7 に近い表現を保ちつつ、指示理解を改善しています。",
-          },
-          {
-            title: "7：質感と被写体の整合性",
-            body: "豊かな質感と、身体、手、物体の整合性を重視。異なる描画の個性を試せます。",
-          },
+          { title: "16:9 HD", body: "先頭の四枚は 2944×1648 の Midjourney 8.2 出力です。" },
+          { title: "4 枚の候補", body: "Berryon の Midjourney は毎回 4 枚返します。" },
+          { title: "バージョンと HD", body: "8.2 と 8.1 は 2K で HD を使えます。V7 は 1K です。" },
         ],
         limits:
-          "毎回 4 枚の候補を生成します。8.1・8.2 は HD、V7 は 1K に対応します。Berryon で現在使えるのはバージョン、プロンプト、アスペクト比、出力サイズです。Raw、画像参照の強さ、Personalization、Moodboards、Omni Reference、Edit Model は未提供です。",
-        ...seedreamMidjourneySectionCopy.midjourney.ja,
+          "毎回 4 枚の候補を返します。8.1 と 8.2 は 2K で HD、V7 は 1K。Berryon キャンバスではバージョン、プロンプト、アスペクト比、出力サイズ、HD、Raw を設定できます。参照画像があるとき参照の強さを調整できます。Personalization、Moodboards、Omni Reference、Edit Model はありません。",
+        useCases: [],
+        workflow: [],
+        faqs: [
+          {
+            question: "最初に選ぶ Midjourney のバージョンは？",
+            answer: "8.2 から始めます。V7 に近い HD なら 8.1。V7 は 1K のままです。",
+          },
+          {
+            question: "Berryon にない Midjourney の操作は？",
+            answer:
+              "Personalization、Moodboards、Omni Reference、Edit Model はありません。キャンバスには HD と Raw があり、参照画像があるときは参照の強さもあります。",
+          },
+        ],
       },
       ko: {
-        headline: "세 세대의 시각적 표현을 탐색하세요.",
+        h1: "Midjourney AI 이미지 생성기",
+        headline: "Midjourney AI 이미지 생성기",
         summary:
-          "Midjourney 8.2, 8.1, 7을 에디토리얼 이미지, 분위기 있는 장면, 일러스트로 비교하고 의도에 맞는 버전을 선택하세요.",
+          "나이트 패션, 스트랩 시계, 항구 간판, 스니커 월. 이 네 장은 Berryon의 Midjourney 8.2 HD 스틸이고 16:9이며 각각 berryon.ai가 보인다. 8.1과 8.2는 HD, V7은 1K. 요청마다 후보 4장.",
         capabilities: [
-          {
-            title: "8.2: 더 대담한 시각적 방향",
-            body: "미적 표현과 이미지 품질에 초점을 맞춘 업데이트로 대담한 구도와 시각적 개성을 추구합니다.",
-          },
-          {
-            title: "8.1: 디테일과 HD 출력",
-            body: "상세한 프롬프트와 네이티브 2K HD 이미지를 탐색하세요. V7에 가까운 시각 언어를 유지하며 지시 이해를 개선합니다.",
-          },
-          {
-            title: "7: 질감과 피사체의 일관성",
-            body: "풍부한 질감과 신체, 손, 물체의 일관된 표현에 중점을 두며 다른 렌더링 개성을 탐색할 수 있습니다.",
-          },
+          { title: "16:9 HD", body: "앞의 네 장은 2944×1648 Midjourney 8.2 출력입니다." },
+          { title: "후보 4장", body: "Berryon의 Midjourney는 요청마다 이미지 4장을 반환합니다." },
+          { title: "버전과 HD", body: "8.2와 8.1은 2K에서 HD를 쓸 수 있습니다. V7은 1K입니다." },
         ],
         limits:
-          "요청마다 후보 이미지 4장이 생성됩니다. 8.1과 8.2는 HD, V7은 1K를 지원합니다. Berryon에서는 현재 버전, 프롬프트, 화면 비율과 출력 크기를 설정할 수 있으며 Raw, 이미지 참조 강도, Personalization, Moodboards, Omni Reference와 Edit Model은 제공하지 않습니다.",
-        ...seedreamMidjourneySectionCopy.midjourney.ko,
+          "요청마다 후보 4장을 반환합니다. 8.1과 8.2는 2K에서 HD를 쓸 수 있고 V7은 1K입니다. Berryon 캔버스에서는 버전, 프롬프트, 화면 비율, 출력 크기, HD, Raw를 설정합니다. 참고 이미지가 있으면 참고 강도를 조절합니다. Personalization, Moodboards, Omni Reference, Edit Model은 없습니다.",
+        useCases: [],
+        workflow: [],
+        faqs: [
+          {
+            question: "어떤 Midjourney 버전부터 시작하나요?",
+            answer: "8.2부터 시작하세요. V7에 가까운 HD는 8.1입니다. V7은 1K입니다.",
+          },
+          {
+            question: "Berryon에 없는 Midjourney 컨트롤은?",
+            answer:
+              "Personalization, Moodboards, Omni Reference, Edit Model은 없습니다. 캔버스에는 HD와 Raw가 있고, 참고 이미지가 있으면 참고 강도도 있습니다.",
+          },
+        ],
       },
     },
   },

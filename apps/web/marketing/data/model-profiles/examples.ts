@@ -6,6 +6,7 @@ import {
   kling30KiteExamples,
   kling30LeadExamples,
 } from "./kling-3-0-examples";
+import { midjourneyExampleObservations, midjourneyLeadExamples } from "./midjourney-examples";
 import { veo31ExampleObservations, veo31LeadExamples } from "./veo-3-1-examples";
 
 export type ModelProfileExample = {
@@ -101,6 +102,7 @@ const modelProfileObservations: Record<string, Record<MarketingLocale, string>> 
     ko: "호박색 유리, 오렌지 과육, 밝은 받침에서 투과광과 초점 무늬의 차이가 보인다; 반사의 물리적 일관성은 확인해야 한다.",
   },
   ...flux2ExampleObservations,
+  ...midjourneyExampleObservations,
   "flux-2-studio": {
     en: "Curved plywood shelves, a round sea-facing window, red chair, and three books are all visible in one interior; verify object count and joinery detail.",
     "zh-CN":
@@ -582,6 +584,7 @@ const rawModelProfileExamples: Omit<ModelProfileExample, "observation">[] = [
       'Landscape editorial cover for a fictional design journal. Exact text "FORM / FIELD" in giant tightly set black letters at upper left, small text "OBJECTS IN BALANCE" at lower left. A sculptural crimson chair made from one folded steel sheet floats visually on a pale warm-grey background with a natural grounding shadow, clean industrial design photograph, crisp typography, no extra words.',
     aspectRatio: "16:9",
   },
+  ...midjourneyLeadExamples,
   {
     id: "midjourney-8-2",
     slug: "midjourney",
