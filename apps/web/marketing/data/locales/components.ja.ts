@@ -287,13 +287,8 @@ export const jaComponentCopy = {
       unsupportedEmailDomain: "このメールドメインは新規登録に使用できません。",
       verificationFailed: "認証に失敗しました。もう一度お試しください。",
       verificationCheckFailed: "Cloudflareのセキュリティ確認に失敗しました。再試行してください。",
-      verificationRequired:
-        "Google・メールのどちらでログインする場合も、Cloudflareのセキュリティ確認が必要です。",
-      verificationPending:
-        "ブラウザを確認しています… 確認画面が表示されたら、操作を完了してください。",
-      verificationReady: "セキュリティ確認が完了しました。ログイン方法を選んでください。",
       verificationExpired: "セキュリティ確認の有効期限が切れました。再試行してください。",
-      verificationRetry: "セキュリティ確認を再試行",
+      verificationRetry: "再試行",
       verificationUnavailable:
         "セキュリティ確認を利用できないため、現在ログインできません。しばらくしてから再試行してください。",
     },

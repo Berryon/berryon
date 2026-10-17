@@ -311,7 +311,8 @@ test("managed check gates Google, email click and Enter, and missing configurati
     assert.equal(flow.preparations.length, 0);
     assert.equal(flow.counts().socialRequests, 0);
     assert.equal(flow.counts().sends, 0);
-    assert.ok(flow.text().includes(copy.verificationRequired));
+    assert.equal(flow.text().includes("Cloudflare security check"), false);
+    assert.equal(flow.text().includes("Security check complete"), false);
     if (siteKey) {
       assert.equal(flow.widget().props.execution, "render");
       assert.equal(flow.widget().props.appearance, "interaction-only");
@@ -322,7 +323,7 @@ test("managed check gates Google, email click and Enter, and missing configurati
       flow.token();
       assert.equal(flow.button(copy.sendCode).props.disabled, false);
       assert.equal(flow.button(copy.continueWithGoogle).props.disabled, false);
-      assert.ok(flow.text().includes(copy.verificationReady));
+      assert.equal(flow.text().includes("Security check complete"), false);
     } else assert.ok(flow.text().includes(copy.verificationUnavailable));
     flow.unmount();
   }
@@ -339,7 +340,8 @@ test("expiry, error, retry and close clear readiness without reset loops", () =>
   flow.button(copy.verificationRetry).props.onClick();
   flow.render();
   assert.notEqual(flow.widget().key, expiredWidgetKey, "retry must remount the managed check");
-  assert.ok(flow.text().includes(copy.verificationPending));
+  assert.equal(flow.button(copy.sendCode).props.disabled, true);
+  assert.equal(flow.text().includes("Security check complete"), false);
   flow.token();
   flow.fail();
   assert.ok(flow.text().includes(copy.verificationCheckFailed));
@@ -351,7 +353,7 @@ test("expiry, error, retry and close clear readiness without reset loops", () =>
   assert.equal(flow.widget(), undefined);
   flow.reopen();
   assert.equal(flow.button(copy.continueWithGoogle).props.disabled, true);
-  assert.ok(flow.text().includes(copy.verificationPending));
+  assert.equal(flow.text().includes("Security check complete"), false);
   assert.ok(flow.counts().resets <= 2);
   flow.unmount();
 });
@@ -363,7 +365,6 @@ test("Google consumes its token once and opens only after successful preparation
   google.props.onClick();
   flow.render();
   assert.equal(flow.button(copy.connectingGoogle).props.disabled, true);
-  assert.equal(flow.text().includes(copy.verificationPending), false);
   google.props.onClick();
   assert.equal(flow.preparations.length, 1);
   assert.equal(flow.preparations[0].json.turnstileToken, "verified-token");
@@ -429,7 +430,7 @@ test("HTTP 200 preparation still blocks both methods unless the server confirms 
       assert.equal(flow.counts().resets, 1);
       flow.button(copy.verificationRetry).props.onClick();
       flow.render();
-      assert.ok(flow.text().includes(copy.verificationPending));
+      assert.equal(flow.button(copy.sendCode).props.disabled, true);
       flow.unmount();
     }
   }
@@ -442,7 +443,6 @@ test("email consumes its token, guards resend and cooldown, and OTP entry surviv
   const sending = flow.submit();
   flow.render();
   assert.equal(flow.button(copy.sendingCode).props.disabled, true);
-  assert.equal(flow.text().includes(copy.verificationPending), false);
   await flow.submit();
   assert.equal(flow.preparations.length, 1);
   flow.preparations[0].result.resolve(undefined);

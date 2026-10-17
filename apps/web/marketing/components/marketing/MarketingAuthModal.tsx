@@ -1,5 +1,4 @@
 import {
-  CheckCircleIcon,
   SignInIcon,
   SpinnerGapIcon,
   WarningCircleIcon,
@@ -56,9 +55,6 @@ export type MarketingAuthModalCopy = {
   unsupportedEmailDomain: string;
   verificationFailed: string;
   verificationCheckFailed: string;
-  verificationRequired: string;
-  verificationPending: string;
-  verificationReady: string;
   verificationExpired: string;
   verificationRetry: string;
   verificationUnavailable: string;
@@ -119,7 +115,7 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
 
       const turnstileToken = turnstileTokenRef.current;
       if (!openRef.current || !turnstileSiteKey || !turnstileToken) {
-        throw new Error(turnstileSiteKey ? copy.verificationPending : copy.verificationUnavailable);
+        throw new Error(turnstileSiteKey ? copy.verificationCheckFailed : copy.verificationUnavailable);
       }
       // Clear synchronously: one verified token can prepare only one auth attempt.
       turnstileTokenRef.current = "";
@@ -160,7 +156,6 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
       copy.unsupportedEmailDomain,
       copy.verificationFailed,
       copy.verificationCheckFailed,
-      copy.verificationPending,
       copy.verificationUnavailable,
       resetTurnstile,
       turnstileSiteKey,
@@ -232,16 +227,15 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
     !verificationReady ||
     (resendAvailableAt !== null && getResendSecondsRemaining(resendAvailableAt) > 0);
 
-  let verificationStatus = {
-    pending: copy.verificationPending,
-    ready: copy.verificationReady,
-    failed: copy.verificationCheckFailed,
-    expired: copy.verificationExpired,
-  }[verificationState];
-  if (!turnstileSiteKey) verificationStatus = copy.verificationUnavailable;
-  else if (isGoogleLoading) verificationStatus = copy.connectingGoogle;
-  else if (emailState === "sending") verificationStatus = copy.sendingCode;
-  else if (emailState === "resending") verificationStatus = copy.resendingCode;
+  const showVerificationIssue =
+    !turnstileSiteKey || verificationState === "failed" || verificationState === "expired";
+  const verificationIssue = !turnstileSiteKey
+    ? copy.verificationUnavailable
+    : verificationState === "failed"
+      ? copy.verificationCheckFailed
+      : verificationState === "expired"
+        ? copy.verificationExpired
+        : null;
 
   const sendOtp = async (isResend = false) => {
     const trimmedEmail = email.trim();
@@ -361,30 +355,28 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
           </DialogClose>
         </div>
 
-        <div className="mt-6 rounded-lg border border-border bg-background p-3">
-          <p className="text-foreground/70 text-xs leading-5">{copy.verificationRequired}</p>
+        {showVerificationIssue ? (
           <div
             aria-live="polite"
             role="status"
-            className="mt-2 flex items-start gap-2 text-sm leading-5"
+            className="mt-6 rounded-lg border border-border bg-background p-3 text-sm leading-5"
           >
-            {verificationReady ? <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0" /> : null}
-            {turnstileSiteKey && verificationState === "pending" ? (
-              <SpinnerGapIcon className="mt-0.5 h-4 w-4 shrink-0 animate-spin" />
+            <p>{verificationIssue}</p>
+            {turnstileSiteKey &&
+            (verificationState === "failed" || verificationState === "expired") ? (
+              <button
+                className="mt-2 text-sm underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35"
+                onClick={retryTurnstile}
+                type="button"
+              >
+                {copy.verificationRetry}
+              </button>
             ) : null}
-            {verificationStatus}
           </div>
-          {turnstileSiteKey &&
-          (verificationState === "failed" || verificationState === "expired") ? (
-            <button
-              className="mt-2 text-sm underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35"
-              onClick={retryTurnstile}
-              type="button"
-            >
-              {copy.verificationRetry}
-            </button>
-          ) : null}
-          {open && turnstileSiteKey ? (
+        ) : null}
+
+        {open && turnstileSiteKey ? (
+          <div className={showVerificationIssue ? "mt-3" : "mt-6"}>
             <TurnstileWidget
               ref={turnstileRef}
               key={turnstileResetKey}
@@ -397,10 +389,10 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
               onToken={handleTurnstileToken}
               onExpire={handleTurnstileExpire}
               onError={handleTurnstileError}
-              className="mt-2 min-h-0 border-0 bg-transparent p-0"
+              className="min-h-0 border-0 bg-transparent p-0"
             />
-          ) : null}
-        </div>
+          </div>
+        ) : null}
 
         <button
           className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-primary-foreground text-sm transition hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"

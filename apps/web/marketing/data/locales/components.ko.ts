@@ -287,12 +287,8 @@ export const koComponentCopy = {
       unsupportedEmailDomain: "이 이메일 도메인은 신규 가입에 사용할 수 없습니다.",
       verificationFailed: "인증에 실패했습니다. 다시 시도해 주세요.",
       verificationCheckFailed: "Cloudflare 보안 확인에 실패했습니다. 다시 시도해 주세요.",
-      verificationRequired: "Google과 이메일 로그인 모두 Cloudflare 보안 확인이 필요합니다.",
-      verificationPending:
-        "브라우저를 확인하는 중… 확인 화면이 표시되면 안내에 따라 완료해 주세요.",
-      verificationReady: "보안 확인이 완료되었습니다. 로그인 방법을 선택해 주세요.",
       verificationExpired: "보안 확인이 만료되었습니다. 다시 시도해 주세요.",
-      verificationRetry: "보안 확인 다시 시도",
+      verificationRetry: "다시 시도",
       verificationUnavailable:
         "보안 확인을 사용할 수 없어 지금은 로그인할 수 없습니다. 나중에 다시 시도해 주세요.",
     },
