@@ -136,6 +136,19 @@ export const canvas = {
       WEB_SEARCH_TIMEOUT: "Web search timed out. Please try again.",
       WEB_SEARCH_FAILED: "Web search failed. No sources were verified.",
     },
+    fetchErrors: {
+      WEB_FETCH_INVALID_INPUT: "Please use a public HTTP or HTTPS webpage URL.",
+      WEB_FETCH_UNAVAILABLE: "Webpage reading is not configured.",
+      WEB_FETCH_CANCELLED: "Webpage reading was cancelled.",
+      WEB_FETCH_TIMEOUT: "Webpage reading timed out. Please try again.",
+      WEB_FETCH_PROVIDER_ERROR: "The webpage reader is unavailable. Please try again later.",
+      WEB_FETCH_BALANCE_REQUIRED:
+        "Webpage reading is temporarily unavailable. Please try again later.",
+      WEB_FETCH_BLOCKED: "Access to this webpage is restricted.",
+      WEB_FETCH_NO_CONTENT: "No readable content was found on this webpage.",
+      WEB_FETCH_RATE_LIMITED: "Too many webpage requests. Please try again later.",
+      WEB_FETCH_FAILED: "Could not read this webpage. Please try again.",
+    },
     tools: {
       loadSkill: "Load skill",
       readSkillFile: "Read skill file",
@@ -152,6 +165,7 @@ export const canvas = {
       inspectImage: "Inspect image",
       readCanvas: "Inspect canvas",
       webSearch: "Search the web",
+      webFetch: "Read webpage",
     },
   },
   agentEvents,

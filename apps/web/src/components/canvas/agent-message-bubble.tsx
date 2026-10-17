@@ -67,13 +67,16 @@ function isVisibleAssistantSegment(
 function ActionStatusCard({ action }: { action: ActionStatus }) {
   const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
   const { t } = useTranslation("canvas");
-  const label = action.type === "web_search" ? t("agent.tools.webSearch") : action.label;
-  const error =
-    action.type === "web_search"
-      ? t(`agent.searchErrors.${action.errorCode}`, {
-          defaultValue: t("agent.searchErrors.WEB_SEARCH_FAILED"),
-        })
-      : action.error;
+  let label = action.label;
+  let error = action.error;
+  if (action.type === "web_search" || action.type === "web_fetch") {
+    const isFetch = action.type === "web_fetch";
+    label = t(isFetch ? "agent.tools.webFetch" : "agent.tools.webSearch");
+    const errorKey = isFetch ? "agent.fetchErrors" : "agent.searchErrors";
+    error = t(`${errorKey}.${action.errorCode}`, {
+      defaultValue: t(`${errorKey}.${isFetch ? "WEB_FETCH_FAILED" : "WEB_SEARCH_FAILED"}`),
+    });
+  }
 
   if (isActiveGenerationLimitError(action.errorCode)) {
     return (
@@ -101,13 +104,13 @@ function ActionStatusCard({ action }: { action: ActionStatus }) {
             {t("chat.retryAttempt", { count: action.attempt })}
           </span>
         ) : null}
-        {action.status === "error" && action.error ? (
+        {action.status === "error" && error ? (
           <span className="mt-0.5 block text-destructive">
             {t("chat.errorStateLabel")} {error}
           </span>
         ) : null}
       </span>
-      {action.status === "error" && action.error ? (
+      {action.status === "error" && error ? (
         <button
           type="button"
           onClick={() => setComposerDraft(`${t("chat.retryAction")}: ${label}`)}
@@ -461,7 +464,11 @@ export function MessageBubble({
               <Markdown
                 remarkPlugins={[remarkGfm]}
                 components={{
-                  ...(processActions.some((action) => action.type === "web_search")
+                  ...(message.segments.some(
+                    (segment) =>
+                      segment.type === "action" &&
+                      (segment.action.type === "web_search" || segment.action.type === "web_fetch"),
+                  )
                     ? { img: ({ alt }: { alt?: string }) => <span>{alt}</span> }
                     : {}),
                   p: ({ children }) => <p className="mb-2 last:mb-0 wrap-break-word">{children}</p>,

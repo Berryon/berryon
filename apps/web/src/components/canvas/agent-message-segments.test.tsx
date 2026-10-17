@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { type AgentMessageSegment, agentDisplayMessageFixtures } from "@repo/shared";
+import {
+  type AgentMessageSegment,
+  agentDisplayMessageFixtures,
+  agentMessageSegmentSchema,
+} from "@repo/shared";
 import { createInstance } from "i18next";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import type { ChatMessageMode } from "@/stores/agent-store-types";
 import { canvas as canvasEn } from "../../locales/en/canvas";
+import { canvas as canvasZh } from "../../locales/zh-CN/canvas";
 import { MessageBubble } from "./agent-message-bubble";
 
 async function renderMessage(
@@ -15,10 +20,11 @@ async function renderMessage(
   mode: ChatMessageMode = "agent",
   onRetry?: () => void,
   isWorking = false,
+  language = "en",
 ): Promise<string> {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
-    lng: "en",
+    lng: language,
     fallbackLng: "en",
     ns: ["canvas"],
     defaultNS: "canvas",
@@ -26,6 +32,7 @@ async function renderMessage(
       en: {
         canvas: canvasEn,
       },
+      "zh-CN": { canvas: canvasZh },
     },
     interpolation: {
       escapeValue: false,
@@ -55,8 +62,9 @@ function renderAssistantMessage(
   segments: AgentMessageSegment[],
   isWorking = false,
   onRetry?: () => void,
+  language = "en",
 ): Promise<string> {
-  return renderMessage("assistant", segments, "agent", onRetry, isWorking);
+  return renderMessage("assistant", segments, "agent", onRetry, isWorking, language);
 }
 
 function renderUserMessage(segments: AgentMessageSegment[]): Promise<string> {
@@ -93,6 +101,81 @@ test("search sources live inside the expandable process step without embedding t
   assert.match(html, /reuse rights have not been verified/);
   assert.doesNotMatch(html, /<img|<iframe|<script>/);
   assert.doesNotMatch(html, /tracking-image.png/);
+});
+
+test("persisted fetched source stays under its read step and does not embed remote Markdown images", async () => {
+  const segment = agentMessageSegmentSchema.parse(
+    JSON.parse(
+      JSON.stringify({
+        type: "action",
+        action: {
+          type: "web_fetch",
+          label: "Untrusted provider label",
+          labelKey: "canvas.agent.tools.webFetch",
+          toolCallId: "fetch-1",
+          status: "success",
+          webFetch: {
+            source: { title: "<script>Article</script>", url: "https://example.com/article" },
+            retrievedAt: "2026-10-17T00:00:00.000Z",
+          },
+        },
+      }),
+    ),
+  );
+  for (const [language, label] of [
+    ["en", "Read webpage"],
+    ["zh-CN", "读取网页"],
+  ]) {
+    const html = await renderAssistantMessage(
+      [segment, { type: "text", content: "![Remote image](https://example.com/tracker.png)" }],
+      true,
+      undefined,
+      language,
+    );
+    assert.ok(html.includes(label));
+    assert.match(
+      html,
+      /<details[^>]+data-agent-process-step-details="web-fetch"[^>]*>[\s\S]*data-agent-fetch-source[\s\S]*href="https:\/\/example.com\/article"[\s\S]*<\/details>/,
+    );
+    assert.match(html, /target="_blank" rel="noopener noreferrer"/);
+    assert.match(html, /&lt;script&gt;Article&lt;\/script&gt;/);
+    assert.equal((html.match(/href="https:\/\/example.com\/article"/g) ?? []).length, 1);
+    assert.doesNotMatch(html, /<img|<iframe|<script>|tracker.png|Untrusted provider label/);
+  }
+});
+
+test("fetch errors use localized safe copy including unknown provider error codes", async () => {
+  for (const [language, locale] of [
+    ["en", canvasEn],
+    ["zh-CN", canvasZh],
+  ] as const) {
+    for (const code of [...Object.keys(locale.agent.fetchErrors), "UNKNOWN_PROVIDER_CODE"]) {
+      const html = await renderAssistantMessage(
+        [
+          {
+            type: "action",
+            action: {
+              type: "web_fetch",
+              label: "Untrusted provider label",
+              status: "error",
+              errorCode: code,
+              error: "Raw provider detail",
+            },
+          },
+        ],
+        false,
+        undefined,
+        language,
+      );
+      const errors = locale.agent.fetchErrors;
+      assert.ok(html.includes(errors[code as keyof typeof errors] ?? errors.WEB_FETCH_FAILED));
+      assert.ok(html.includes(locale.agent.tools.webFetch));
+      assert.doesNotMatch(
+        html,
+        /Raw provider detail|Untrusted provider label|UNKNOWN_PROVIDER_CODE/,
+      );
+    }
+  }
 });
 
 test("user message exposes its composer mode without relying on hover", async () => {

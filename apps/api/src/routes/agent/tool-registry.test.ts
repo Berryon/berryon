@@ -67,24 +67,30 @@ describe("agent tool registry contract", () => {
 
     expect(agentToolRegistry.map((tool) => tool.name)).toEqual([
       "web_search",
+      "web_fetch",
       ...expectedNames,
       "read_canvas",
     ]);
-    expect(agentToolDefinitions.map((tool) => tool.name)).toEqual(["web_search", ...expectedNames]);
+    expect(agentToolDefinitions.map((tool) => tool.name)).toEqual([
+      "web_search",
+      "web_fetch",
+      ...expectedNames,
+    ]);
     expect((await buildAgentTools()).map((tool) => tool.name)).toEqual(expectedNames);
     expect(agentV2ToolDefinitions.map((tool) => tool.name)).toEqual(["read_canvas"]);
     expect(
       (await buildAgentTools({ includeV2CanvasTools: true })).map((tool) => tool.name),
     ).toEqual([...expectedNames, "read_canvas"]);
-    expect((await buildAgentTools({ includeWebSearch: true })).map((tool) => tool.name)).toEqual([
+    expect((await buildAgentTools({ includeWebResearch: true })).map((tool) => tool.name)).toEqual([
       "web_search",
+      "web_fetch",
       ...expectedNames,
     ]);
   });
 
   it("derives deterministic provider-neutral tool schemas from every Zod input", async () => {
-    const first = await buildAgentTools({ includeWebSearch: true });
-    const second = await buildAgentTools({ includeWebSearch: true });
+    const first = await buildAgentTools({ includeWebResearch: true });
+    const second = await buildAgentTools({ includeWebResearch: true });
 
     expect(second).toEqual(first);
     expect(first).toHaveLength(agentToolDefinitions.length);

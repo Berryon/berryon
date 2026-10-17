@@ -49,6 +49,37 @@ test("trace stops animating on interruption and does not confuse submission with
   assert.equal(buildAgentProcessTrace([], false, false, t), null);
 });
 
+test("web fetch is an observation with persisted source metadata and the requested label", () => {
+  const webFetch = {
+    source: { title: "Article", url: "https://example.com/article" },
+    retrievedAt: "2026-10-17T00:00:00.000Z",
+  };
+  for (const [status, display] of [
+    ["pending", "active"],
+    ["success", "complete"],
+    ["error", "error"],
+  ] as const) {
+    const trace = buildAgentProcessTrace(
+      [
+        {
+          type: "web_fetch",
+          label: "Fetch",
+          labelKey: "canvas.agent.tools.webFetch",
+          status,
+          webFetch,
+        },
+      ],
+      status === "pending",
+      false,
+      t,
+    )!;
+    assert.equal(trace.steps[0].kind, "observe");
+    assert.equal(trace.steps[0].title, "agent.tools.webFetch");
+    assert.equal(trace.steps[0].status, display);
+    assert.deepEqual(trace.steps[0].webFetch, webFetch);
+  }
+});
+
 test("run outcomes are authoritative; recovered tool errors do not fail the whole run", () => {
   const action = {
     type: "read_canvas",

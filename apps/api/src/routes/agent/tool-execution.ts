@@ -24,6 +24,7 @@ export interface EmitActionContext {
   selectedSkill?: AgentSkillSnapshot;
   toolResultTexts: ToolResultText[];
   webSearchBudget?: { attempts: number };
+  webFetchBudget?: { attempts: number; urls: Set<string> };
   abortSignal?: AbortSignal;
   generationOverrides?: GenerationOverrides;
   referenceCatalog?: AgentReferenceCandidate[];
@@ -60,6 +61,7 @@ export interface ToolExecutionStatus {
   errorDetails?: Record<string, unknown>;
   resultSummary?: Record<string, unknown>;
   webSearch?: ActionStatus["webSearch"];
+  webFetch?: ActionStatus["webFetch"];
   taskId?: string;
   mutatesCanvas?: boolean;
   costsCredits?: boolean;

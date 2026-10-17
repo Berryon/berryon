@@ -20,23 +20,33 @@ describe("Mastra Agent runtime", () => {
     projectId = (await createTestProject(user.id)).id;
   });
 
-  it.each(["create_script", "generate_image"] as const)(
-    "lets native search feed %s and persists its sources",
-    async (nextTool) => {
-      const previousKey = env.TAVILY_API_KEY;
-      env.TAVILY_API_KEY = "test-search-key";
+  it.each(
+    (["web_search", "web_fetch"] as const).flatMap((researchTool) =>
+      (["create_script", "generate_image"] as const).map((nextTool) => ({
+        researchTool,
+        nextTool,
+      })),
+    ),
+  )(
+    "lets $researchTool feed $nextTool and persists its sources",
+    async ({ researchTool, nextTool }) => {
+      const previousKey = env.DEEPSEEK_API_KEY;
+      env.DEEPSEEK_API_KEY = "test-search-key";
       vi.stubGlobal(
         "fetch",
         vi.fn(async () =>
-          Response.json({
-            results: [
-              {
-                title: "Public reference",
-                url: "https://example.com/reference",
-                content: "A public design fact.",
-              },
-            ],
-          }),
+          researchTool === "web_fetch"
+            ? Response.json({ title: "Public reference", content: "A public design fact." })
+            : Response.json({
+                results: [
+                  {
+                    title: "Public reference",
+                    url: "https://example.com/reference",
+                    summary: "A public design fact.",
+                    snippet: "Public design reference",
+                  },
+                ],
+              }),
         ),
       );
       try {
@@ -66,11 +76,15 @@ describe("Mastra Agent runtime", () => {
           selectedSkillId: null,
           userMessage: { text: userMessage, content: [{ type: "text", content: userMessage }] },
         });
+        const researchInput =
+          researchTool === "web_fetch"
+            ? { url: "https://example.com/reference" }
+            : { query: "public design reference" };
         let step = 0;
         const model = new MastraLanguageModelV2Mock({
           doStream: async () => {
             const searching = step++ === 0;
-            const toolName = searching ? "web_search" : nextTool;
+            const toolName = searching ? researchTool : nextTool;
             return {
               stream: streamParts([
                 { type: "stream-start", warnings: [] },
@@ -87,9 +101,7 @@ describe("Mastra Agent runtime", () => {
                 {
                   type: "tool-input-delta",
                   id: toolName,
-                  delta: JSON.stringify(
-                    searching ? { query: "public design reference" } : nextInput,
-                  ),
+                  delta: JSON.stringify(searching ? researchInput : nextInput),
                 },
                 { type: "tool-input-end", id: toolName },
                 {
@@ -113,7 +125,7 @@ describe("Mastra Agent runtime", () => {
               },
             ],
             initialMessages: [{ role: "user", content: userMessage }],
-            tools: await buildAgentTools({ includeWebSearch: true }),
+            tools: await buildAgentTools({ includeWebResearch: true }),
             maxOutputTokens: 8192,
             disableParallelToolCalls: true,
           },
@@ -140,17 +152,28 @@ describe("Mastra Agent runtime", () => {
           expect.objectContaining({
             type: "action",
             action: expect.objectContaining({
-              type: "web_search",
+              type: researchTool,
               status: "success",
-              webSearch: {
-                sources: [{ title: "Public reference", url: "https://example.com/reference" }],
-                retrievedAt: expect.any(String),
-              },
+              ...(researchTool === "web_fetch"
+                ? {
+                    webFetch: {
+                      source: { title: "Public reference", url: "https://example.com/reference" },
+                      retrievedAt: expect.any(String),
+                    },
+                  }
+                : {
+                    webSearch: {
+                      sources: [
+                        { title: "Public reference", url: "https://example.com/reference" },
+                      ],
+                      retrievedAt: expect.any(String),
+                    },
+                  }),
             }),
           }),
         );
       } finally {
-        env.TAVILY_API_KEY = previousKey;
+        env.DEEPSEEK_API_KEY = previousKey;
         vi.unstubAllGlobals();
       }
     },

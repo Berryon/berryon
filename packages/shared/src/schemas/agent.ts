@@ -275,6 +275,12 @@ export const actionStatusSchema = z.object({
       retrievedAt: z.iso.datetime(),
     })
     .optional(),
+  webFetch: z
+    .object({
+      source: agentWebSearchSourceSchema,
+      retrievedAt: z.iso.datetime(),
+    })
+    .optional(),
 });
 
 // --- Persisted chat message segment schemas ---

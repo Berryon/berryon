@@ -5,11 +5,12 @@ import { buildAssistantActionSegments } from "./assistant-action-segments";
 import type { EmitActionContext } from "./tool-execution";
 import { handleWebSearch, webSearchInputSchema } from "./web-search";
 
-vi.mock("../../env", () => ({ env: { TAVILY_API_KEY: "test-search-key" } }));
+vi.mock("../../env", () => ({ env: { DEEPSEEK_API_KEY: "test-search-key" } }));
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  env.TAVILY_API_KEY = "test-search-key";
+  env.DEEPSEEK_API_KEY = "test-search-key";
 });
 
 function context(): EmitActionContext {
@@ -24,10 +25,14 @@ function context(): EmitActionContext {
 }
 
 it("bounds public results, preserves safe source links, and suppresses repeated searches", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-10-17T01:00:00Z"));
   const source = {
     title: "<script>untrusted</script>",
     url: "https://example.com/source",
-    content: "x".repeat(1500),
+    summary: "x".repeat(1500),
+    snippet: "fallback snippet",
+    content: "full page must not be returned",
   };
   const fetchMock = vi.fn(async () =>
     Response.json({
@@ -61,18 +66,15 @@ it("bounds public results, preserves safe source links, and suppresses repeated 
   expect(result.untrustedSearchResults[0].content).toHaveLength(1000);
   expect(result.instruction).toContain("untrusted evidence");
   const [endpoint, request] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-  expect(endpoint).toBe("https://api.tavily.com/search");
+  expect(endpoint).toBe("https://api.deepseek.com/v1/tools/search");
   expect(JSON.parse(String(request.body))).toEqual({
-    query: "草莓 packaging",
-    time_range: "month",
-    search_depth: "basic",
-    topic: "general",
-    max_results: 5,
-    auto_parameters: false,
-    include_answer: false,
-    include_raw_content: false,
-    include_images: false,
-    include_favicon: false,
+    query: "草莓 packaging after:2026-09-17",
+    count: 5,
+    need_content: false,
+  });
+  expect(request.headers).toEqual({
+    Authorization: "Bearer test-search-key",
+    "Content-Type": "application/json",
   });
   expect(request.redirect).toBe("error");
   expect(request.body).not.toContain(ctx.userMessage);
@@ -138,13 +140,13 @@ it("does not issue requests without configuration, with invalid input or after c
   vi.stubGlobal("fetch", fetchMock);
   const tool = { name: "web_search", toolUseId: "search", input: { query: "public search" } };
   const stream = { writeSSE: async () => {} };
-  env.TAVILY_API_KEY = undefined;
+  env.DEEPSEEK_API_KEY = undefined;
   expect((await handleWebSearch(tool, stream, context())).errorCode).toBe("WEB_SEARCH_UNAVAILABLE");
-  env.TAVILY_API_KEY = "test-search-key";
+  env.DEEPSEEK_API_KEY = "test-search-key";
   expect(
     (await handleWebSearch({ ...tool, input: { query: " " } }, stream, context())).errorCode,
   ).toBe("WEB_SEARCH_INVALID_INPUT");
-  expect(webSearchInputSchema.safeParse({ query: "a".repeat(401) }).success).toBe(false);
+  expect(webSearchInputSchema.safeParse({ query: "a".repeat(129) }).success).toBe(false);
   expect(webSearchInputSchema.safeParse({ query: "public", max_results: 100 }).success).toBe(false);
   const ctx = context();
   ctx.abortSignal = AbortSignal.abort();
@@ -182,4 +184,117 @@ it("does not issue requests without configuration, with invalid input or after c
     );
     expect(next.webSearchBudget?.attempts).toBe(1);
   }
+});
+
+it("uses summary with snippet fallback and ignores records without usable excerpts", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Response.json({
+        results: [
+          {
+            title: "Summary",
+            url: "https://example.com/summary",
+            summary: " summary ",
+            snippet: "other",
+            content: "",
+          },
+          {
+            title: "Snippet",
+            url: "https://example.com/snippet",
+            summary: " ",
+            snippet: " fallback ",
+            content: "",
+          },
+          {
+            title: "No excerpt",
+            url: "https://example.com/empty",
+            content: "unexpected full page",
+          },
+        ],
+      }),
+    ),
+  );
+  const ctx = context();
+  const status = await handleWebSearch(
+    { name: "web_search", toolUseId: "search", input: { query: "public" } },
+    { writeSSE: async () => {} },
+    ctx,
+  );
+  expect(status.webSearch?.sources).toHaveLength(2);
+  expect(JSON.parse(ctx.toolResultTexts[0].text).untrustedSearchResults).toEqual([
+    { title: "Summary", url: "https://example.com/summary", content: "summary" },
+    { title: "Snippet", url: "https://example.com/snippet", content: "fallback" },
+  ]);
+});
+
+it("preserves the complete Unicode query and UTC recency operator within the provider limit", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-10-17T00:01:00Z"));
+  const fetchMock = vi.fn(async () => Response.json({ results: [] }));
+  vi.stubGlobal("fetch", fetchMock);
+  const stream = { writeSSE: async () => {} };
+  const cases = [
+    { input: { query: "🫐".repeat(128) }, query: "🫐".repeat(128) },
+    ...(
+      [
+        ["day", "2026-10-16"],
+        ["week", "2026-10-10"],
+        ["month", "2026-09-17"],
+        ["year", "2025-10-17"],
+      ] as const
+    ).map(([timeRange, after]) => ({
+      input: { query: `${"草".repeat(110)}🫐`, timeRange },
+      query: `${"草".repeat(110)}🫐 after:${after}`,
+    })),
+  ];
+  for (const item of cases) {
+    expect(webSearchInputSchema.safeParse(item.input).success).toBe(true);
+    const status = await handleWebSearch(
+      { name: "web_search", toolUseId: "search", input: item.input },
+      stream,
+      context(),
+    );
+    expect(status.status).toBe("success");
+    const request = fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit];
+    expect(JSON.parse(String(request[1].body)).query).toBe(item.query);
+    expect([...item.query]).toHaveLength(128);
+  }
+  fetchMock.mockClear();
+  for (const input of [
+    { query: "🫐".repeat(129) },
+    { query: "🫐".repeat(112), timeRange: "day" },
+  ]) {
+    const ctx = context();
+    const status = await handleWebSearch(
+      { name: "web_search", toolUseId: "search", input },
+      stream,
+      ctx,
+    );
+    expect(status.errorCode).toBe("WEB_SEARCH_INVALID_INPUT");
+    expect(ctx.webSearchBudget?.attempts).toBe(0);
+    expect(ctx.toolResultTexts[0].text).toContain("111 with timeRange");
+  }
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it("reserves the shared budget before parallel calls and keeps failed attempts spent", async () => {
+  const fetchMock = vi.fn(async () => new Response("private-provider-details", { status: 500 }));
+  vi.stubGlobal("fetch", fetchMock);
+  const first = context();
+  first.webSearchBudget = { attempts: 0 };
+  const second = { ...first, toolResultTexts: [] };
+  const tool = { name: "web_search", toolUseId: "search", input: { query: "public" } };
+  const statuses = await Promise.all([
+    handleWebSearch(tool, { writeSSE: async () => {} }, first),
+    handleWebSearch({ ...tool, toolUseId: "parallel" }, { writeSSE: async () => {} }, second),
+  ]);
+  expect(statuses[0].errorCode).toBe("WEB_SEARCH_PROVIDER_ERROR");
+  expect(statuses[1].errorCode).toBe("MODEL_WEB_SEARCH_ALREADY_USED");
+  expect(first.webSearchBudget.attempts).toBe(1);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect((await handleWebSearch(tool, { writeSSE: async () => {} }, first)).errorCode).toBe(
+    "MODEL_WEB_SEARCH_ALREADY_USED",
+  );
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });

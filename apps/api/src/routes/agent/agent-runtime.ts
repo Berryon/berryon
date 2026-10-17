@@ -129,6 +129,7 @@ export async function runAgentRuntime({
       toolResultTexts: [],
       abortSignal: clientAbort.signal,
       webSearchBudget: { attempts: 0 },
+      webFetchBudget: { attempts: 0, urls: new Set() },
       generationOverrides,
       referenceCatalog,
       brandContext,

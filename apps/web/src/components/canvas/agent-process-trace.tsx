@@ -31,6 +31,7 @@ export type AgentProcessStep = {
   status: "complete" | "active" | "pending" | "error" | "blocked";
   kind: "observe" | "edit" | "generate" | "respond" | "skill";
   webSearch?: ActionStatus["webSearch"];
+  webFetch?: ActionStatus["webFetch"];
 };
 
 export type AgentProcessTraceModel = {
@@ -71,7 +72,8 @@ export function buildAgentProcessTrace(
     if (status === "pending") description = t("agentEvents.process.unconfirmed");
     if (status === "blocked") description = t("agentEvents.process.blocked");
     let kind: AgentProcessStep["kind"] = "edit";
-    if (["read_canvas", "inspect_task", "web_search"].includes(action.type)) kind = "observe";
+    if (["read_canvas", "inspect_task", "web_search", "web_fetch"].includes(action.type))
+      kind = "observe";
     if (action.type === "generate_image" || action.type === "generate_video") kind = "generate";
     if (["skill", "skill_read", "skill_search"].includes(action.type)) kind = "skill";
     return {
@@ -83,6 +85,7 @@ export function buildAgentProcessTrace(
       duration:
         action.durationMs === undefined ? undefined : `${(action.durationMs / 1000).toFixed(1)}s`,
       webSearch: action.webSearch,
+      webFetch: action.webFetch,
     };
   });
   let summary = t("agentEvents.process.history", { count: steps.length });
@@ -160,7 +163,8 @@ function ProcessStep({ step }: { step: AgentProcessStep }) {
     step.status === "pending" && "opacity-55",
   );
 
-  if (!step.webSearch) return <li className={cn(rowClassName, "py-1")}>{content}</li>;
+  const sources = step.webFetch ? [step.webFetch.source] : step.webSearch?.sources;
+  if (!sources) return <li className={cn(rowClassName, "py-1")}>{content}</li>;
 
   return (
     <li
@@ -169,7 +173,10 @@ function ProcessStep({ step }: { step: AgentProcessStep }) {
         step.status === "active" && "text-foreground",
       )}
     >
-      <details className="group" data-agent-process-step-details="web-search">
+      <details
+        className="group"
+        data-agent-process-step-details={step.webFetch ? "web-fetch" : "web-search"}
+      >
         <summary
           className={cn(
             rowClassName,
@@ -179,10 +186,14 @@ function ProcessStep({ step }: { step: AgentProcessStep }) {
           {content}
           <CaretRightIcon className="mt-1 size-3 shrink-0 transition-transform group-open:rotate-90" />
         </summary>
-        <div data-agent-search-sources className="ml-[22px] pt-1.5 text-[11px] leading-4">
-          {step.webSearch.sources.length ? (
+        <div
+          data-agent-search-sources={step.webSearch ? "" : undefined}
+          data-agent-fetch-source={step.webFetch ? "" : undefined}
+          className="ml-[22px] pt-1.5 text-[11px] leading-4"
+        >
+          {sources.length ? (
             <ul className="space-y-1">
-              {step.webSearch.sources.map((source) => (
+              {sources.map((source) => (
                 <li key={source.url} className="wrap-break-word">
                   <a
                     href={source.url}

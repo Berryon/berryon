@@ -37,6 +37,8 @@ const unitTests = [
   "pricing/quote-video-seedance",
 ].map((name) => `src/lib/${name}.test.ts`);
 unitTests.push("src/routes/agent/web-search.test.ts");
+unitTests.push("src/routes/agent/web-fetch.test.ts");
+unitTests.push("src/routes/agent/web-research.test.ts");
 unitTests.push("src/routes/agent/mastra-model.test.ts");
 unitTests.push("src/routes/agent/mastra-runtime-error.test.ts");
 unitTests.push("src/routes/registration-attribution.test.ts");

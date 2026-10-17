@@ -121,6 +121,7 @@ export async function runMastraAgentRuntime({
     toolResultTexts: [],
     abortSignal: abort.signal,
     webSearchBudget: { attempts: 0 },
+    webFetchBudget: { attempts: 0, urls: new Set() },
     generationOverrides,
     referenceCatalog,
     brandContext,

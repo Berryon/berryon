@@ -80,8 +80,6 @@ const envSchema = z
     LAYERD_SERVICE_TOKEN: z.string().optional(),
     // Anthropic API key for AI Agent chat (direct or proxy)
     ANTHROPIC_API_KEY: z.string().optional(),
-    // Optional server-side Agent web search. Never expose this through VITE_*.
-    TAVILY_API_KEY: z.string().trim().optional(),
     // Legacy adapter transport. Agent entry points default to DeepSeek Responses.
     AGENT_MODEL_PROTOCOL: z
       .enum(["anthropic-messages", "openai-responses"])
@@ -96,8 +94,8 @@ const envSchema = z
     ANTHROPIC_BASE_URL: z.string().url().optional(),
     // Claude model name for AI Agent chat
     ANTHROPIC_MODEL: z.string().default("claude-sonnet-4-6"),
-    // DeepSeek key for the experimental Responses + vision Agent path
-    DEEPSEEK_API_KEY: z.string().optional(),
+    // Server-side Agent model and Search/Fetch credentials. Never expose through VITE_*.
+    DEEPSEEK_API_KEY: z.string().trim().optional(),
     // OpenAI-compatible DeepSeek endpoint used only by the Agent V2 pilot.
     DEEPSEEK_BASE_URL: optionalUrlEnv,
     DEEPSEEK_MODEL: z.string().default("deepseek-flash"),

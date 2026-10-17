@@ -3,6 +3,7 @@ import type { ToolExecutionStatus } from "./emit-action";
 
 const TOOL_ACTION_LABELS: Record<string, string> = {
   web_search: "搜索网页",
+  web_fetch: "读取网页",
   read_canvas: "查看画布",
   arrange_shapes: "排列元素",
   create_character: "创建角色",
@@ -37,6 +38,7 @@ export function buildAssistantActionSegments(
         errorDetails: status.errorDetails,
         taskId: status.taskId,
         webSearch: status.webSearch,
+        webFetch: status.webFetch,
       };
       return { type: "action", action };
     });
