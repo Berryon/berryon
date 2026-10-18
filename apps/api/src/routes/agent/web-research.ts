@@ -1,4 +1,9 @@
 import { BlockList, isIP } from "node:net";
+import { env } from "../../env";
+import { appLogger } from "../../lib/logger";
+
+const OFFICIAL_DEEPSEEK_WEB_RESEARCH_HOST = "api.deepseek.com";
+const customBaseUrlWarning = { warned: false };
 
 const privateAddresses = new BlockList();
 for (const [address, prefix] of [
@@ -26,9 +31,57 @@ for (const [address, prefix] of [
   ["fe80::", 10],
   ["ff00::", 8],
   ["2001:db8::", 32],
+  // NAT64 and 6to4 embed IPv4 destinations, including private addresses.
+  ["64:ff9b::", 96],
+  ["2002::", 16],
 ] as const) {
   privateAddresses.addSubnet(address, prefix, "ipv6");
 }
+
+export function isOfficialDeepSeekWebResearchHost(baseUrl: string | undefined): boolean {
+  if (!baseUrl?.trim()) return true;
+  try {
+    return deepSeekHost(baseUrl) === OFFICIAL_DEEPSEEK_WEB_RESEARCH_HOST;
+  } catch {
+    return false;
+  }
+}
+
+function deepSeekHost(baseUrl: string): string {
+  return new URL(baseUrl).hostname.toLowerCase().replace(/\.$/, "");
+}
+
+/** Search and Fetch stay pinned to api.deepseek.com, so a custom model host cannot enable them. */
+export function isAgentWebResearchEnabled(config: { apiKey?: string; baseUrl?: string }): boolean {
+  return Boolean(config.apiKey) && isOfficialDeepSeekWebResearchHost(config.baseUrl);
+}
+
+export function includeAgentWebResearch(
+  config: { apiKey?: string; baseUrl?: string } = {
+    apiKey: env.DEEPSEEK_API_KEY,
+    baseUrl: env.DEEPSEEK_BASE_URL,
+  },
+  warning: { warned: boolean } = customBaseUrlWarning,
+): boolean {
+  if (config.baseUrl && !isOfficialDeepSeekWebResearchHost(config.baseUrl) && !warning.warned) {
+    warning.warned = true;
+    let deepseekBaseHost = "invalid";
+    try {
+      deepseekBaseHost = deepSeekHost(config.baseUrl);
+    } catch {
+      deepseekBaseHost = "invalid";
+    }
+    appLogger.warn(
+      { deepseekBaseHost },
+      "Agent web research is disabled because DEEPSEEK_BASE_URL does not use the official api.deepseek.com host. " +
+        "web_search and web_fetch call https://api.deepseek.com/v1/tools/ only.",
+    );
+  }
+  return isAgentWebResearchEnabled(config);
+}
+
+// Startup warning: this module loads with the API agent route, before the first chat.
+includeAgentWebResearch();
 
 // These URLs are sent to DeepSeek, never fetched by the Berryon API itself.
 export function isPublicWebUrl(value: string): boolean {

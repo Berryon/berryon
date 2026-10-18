@@ -2,7 +2,7 @@ import { z } from "zod";
 import { env } from "../../env";
 import { buildAssistantActionSegments } from "./assistant-action-segments";
 import type { AgentToolHandler, ToolExecutionStatus } from "./tool-execution";
-import { isPublicWebUrl, readWebResponseJson } from "./web-research";
+import { includeAgentWebResearch, isPublicWebUrl, readWebResponseJson } from "./web-research";
 
 export const webFetchInputSchema = z
   .object({
@@ -34,7 +34,8 @@ export const handleWebFetch: AgentToolHandler = async (tool, stream, ctx) => {
     parsed.hash = "";
     if (parsed.href.length <= 2048) url = parsed.href;
   }
-  const canFetch = url !== undefined && Boolean(env.DEEPSEEK_API_KEY) && !ctx.abortSignal?.aborted;
+  const researchEnabled = includeAgentWebResearch();
+  const canFetch = url !== undefined && researchEnabled && !ctx.abortSignal?.aborted;
   if (canFetch && url && (budget.urls.has(url) || budget.attempts >= MAX_FETCH_CALLS)) {
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,
@@ -90,7 +91,7 @@ export const handleWebFetch: AgentToolHandler = async (tool, stream, ctx) => {
       "WEB_FETCH_INVALID_INPUT",
       "Use one public HTTP(S) URL without credentials or signed tokens.",
     );
-  } else if (!env.DEEPSEEK_API_KEY) {
+  } else if (!researchEnabled) {
     fail("WEB_FETCH_UNAVAILABLE", "Web fetch is not configured.");
   } else if (ctx.abortSignal?.aborted) {
     fail("WEB_FETCH_CANCELLED", "Web fetch was cancelled.");

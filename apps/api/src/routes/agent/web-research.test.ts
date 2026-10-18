@@ -1,5 +1,11 @@
-import { expect, it } from "vitest";
-import { isPublicWebUrl, readWebResponseJson } from "./web-research";
+import { expect, it, vi } from "vitest";
+import { appLogger } from "../../lib/logger";
+import {
+  includeAgentWebResearch,
+  isAgentWebResearchEnabled,
+  isPublicWebUrl,
+  readWebResponseJson,
+} from "./web-research";
 
 it.each([
   "https://example.com/article?lang=zh#details",
@@ -39,12 +45,55 @@ it.each([
   "http://[::ffff:10.0.0.1]",
   "http://[fc00::1]",
   "http://[fe80::1]",
+  "http://[64:ff9b::7f00:1]",
+  "http://[64:ff9b::127.0.0.1]",
+  "http://[64:ff9b::808:808]",
+  "http://[2002:7f00:1::]",
+  "http://[2002:808:808::]",
   "https://example.com/page?X-Amz-Signature=secret",
   "https://example.com/page?X-Goog-Credential=secret",
   "https://example.com/page?access_token=secret",
   "https://example.com/page?api_key=secret",
 ])("rejects private or credential-bearing addresses: %s", (url) => {
   expect(isPublicWebUrl(url)).toBe(false);
+});
+
+it("enables web research for an official host with a key, and disables it otherwise", () => {
+  expect(isAgentWebResearchEnabled({ apiKey: "key" })).toBe(true);
+  expect(isAgentWebResearchEnabled({ apiKey: "key", baseUrl: undefined })).toBe(true);
+  expect(
+    isAgentWebResearchEnabled({ apiKey: "key", baseUrl: "https://api.deepseek.com/v1/" }),
+  ).toBe(true);
+  expect(isAgentWebResearchEnabled({ apiKey: undefined })).toBe(false);
+  expect(isAgentWebResearchEnabled({ apiKey: "" })).toBe(false);
+  expect(
+    isAgentWebResearchEnabled({ apiKey: "key", baseUrl: "https://deepseek.example/v1/" }),
+  ).toBe(false);
+  expect(
+    isAgentWebResearchEnabled({ apiKey: "key", baseUrl: "https://api.deepseek.com.evil.test/v1" }),
+  ).toBe(false);
+});
+
+it("logs one warning when a non-official base URL disables web research", () => {
+  const warn = vi.spyOn(appLogger, "warn");
+  const warning = { warned: false };
+  const config = { apiKey: "key", baseUrl: "https://deepseek.example/v1/" };
+  try {
+    expect(
+      includeAgentWebResearch({ apiKey: "key", baseUrl: "https://api.deepseek.com" }, warning),
+    ).toBe(true);
+    expect(includeAgentWebResearch(config, warning)).toBe(false);
+    expect(includeAgentWebResearch(config, warning)).toBe(false);
+    expect(
+      includeAgentWebResearch({ apiKey: undefined, baseUrl: "https://proxy.example" }, warning),
+    ).toBe(false);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toMatchObject({ deepseekBaseHost: "deepseek.example" });
+    expect(warn.mock.calls[0]?.[1]).toContain("api.deepseek.com");
+    expect(warn.mock.calls[0]?.[1]).toContain("DEEPSEEK_BASE_URL");
+  } finally {
+    warn.mockRestore();
+  }
 });
 
 it("bounds streamed responses and cancels oversized bodies", async () => {

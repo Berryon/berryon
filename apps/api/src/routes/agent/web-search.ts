@@ -3,7 +3,7 @@ import { z } from "zod";
 import { env } from "../../env";
 import { buildAssistantActionSegments } from "./assistant-action-segments";
 import type { AgentToolHandler, ToolExecutionStatus } from "./tool-execution";
-import { readWebResponseJson } from "./web-research";
+import { includeAgentWebResearch, readWebResponseJson } from "./web-research";
 
 const RECENCY_DAYS = { day: 1, week: 7, month: 30, year: 365 };
 const RECENCY_OPERATOR_LENGTH = " after:YYYY-MM-DD".length;
@@ -54,7 +54,8 @@ export const handleWebSearch: AgentToolHandler = async (tool, stream, ctx) => {
   ctx.webSearchBudget ??= { attempts: 0 };
   const budget = ctx.webSearchBudget;
   const input = webSearchInputSchema.safeParse(tool.input);
-  const canSearch = input.success && Boolean(env.DEEPSEEK_API_KEY) && !ctx.abortSignal?.aborted;
+  const researchEnabled = includeAgentWebResearch();
+  const canSearch = input.success && researchEnabled && !ctx.abortSignal?.aborted;
   if (canSearch && budget.attempts >= MAX_SEARCH_CALLS) {
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,
@@ -107,7 +108,7 @@ export const handleWebSearch: AgentToolHandler = async (tool, stream, ctx) => {
       "WEB_SEARCH_INVALID_INPUT",
       "Use a public query of 1–128 Unicode characters, or at most 111 with timeRange; only query and optional timeRange are accepted.",
     );
-  } else if (!env.DEEPSEEK_API_KEY) {
+  } else if (!researchEnabled) {
     fail("WEB_SEARCH_UNAVAILABLE", "Web search is not configured.");
   } else if (ctx.abortSignal?.aborted) {
     fail("WEB_SEARCH_CANCELLED", "Web search was cancelled.");
@@ -136,7 +137,17 @@ export const handleWebSearch: AgentToolHandler = async (tool, stream, ctx) => {
       });
       if (!response.ok) {
         await response.body?.cancel();
-        fail("WEB_SEARCH_PROVIDER_ERROR", `Search provider returned HTTP ${response.status}.`);
+        const errors: Record<number, [string, string]> = {
+          402: ["WEB_SEARCH_BALANCE_REQUIRED", "The web search provider has insufficient balance."],
+          403: ["WEB_SEARCH_BLOCKED", "The web search provider blocked this query by policy."],
+          404: ["WEB_SEARCH_NO_CONTENT", "The web search provider found no usable results."],
+          429: ["WEB_SEARCH_RATE_LIMITED", "The web search provider rate limit was reached."],
+        };
+        const [code, message] = errors[response.status] ?? [
+          "WEB_SEARCH_PROVIDER_ERROR",
+          `Search provider returned HTTP ${response.status}.`,
+        ];
+        fail(code, message);
       } else {
         const data = searchResponseSchema.parse(await readWebResponseJson(response));
         const seen = new Set<string>();

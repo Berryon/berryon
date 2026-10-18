@@ -178,6 +178,41 @@ test("fetch errors use localized safe copy including unknown provider error code
   }
 });
 
+test("search errors use localized safe copy for provider status codes", async () => {
+  for (const [language, locale] of [
+    ["en", canvasEn],
+    ["zh-CN", canvasZh],
+  ] as const) {
+    for (const code of [
+      "WEB_SEARCH_BALANCE_REQUIRED",
+      "WEB_SEARCH_BLOCKED",
+      "WEB_SEARCH_NO_CONTENT",
+      "WEB_SEARCH_RATE_LIMITED",
+    ] as const) {
+      const html = await renderAssistantMessage(
+        [
+          {
+            type: "action",
+            action: {
+              type: "web_search",
+              label: "Untrusted provider label",
+              status: "error",
+              errorCode: code,
+              error: "Raw provider detail",
+            },
+          },
+        ],
+        false,
+        undefined,
+        language,
+      );
+      assert.ok(html.includes(locale.agent.searchErrors[code]));
+      assert.ok(html.includes(locale.agent.tools.webSearch));
+      assert.doesNotMatch(html, /Raw provider detail|Untrusted provider label/);
+    }
+  }
+});
+
 test("user message exposes its composer mode without relying on hover", async () => {
   const html = await renderMessage(
     "user",

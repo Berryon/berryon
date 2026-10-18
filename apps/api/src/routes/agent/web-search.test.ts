@@ -11,6 +11,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   env.DEEPSEEK_API_KEY = "test-search-key";
+  env.DEEPSEEK_BASE_URL = undefined;
 });
 
 function context(): EmitActionContext {
@@ -106,7 +107,23 @@ it("returns explicit empty, HTTP, malformed and oversize outcomes without provid
   const cases = [
     { response: () => Response.json({ results: [] }), code: undefined },
     {
+      response: () => new Response("private-provider-details test-search-key", { status: 402 }),
+      code: "WEB_SEARCH_BALANCE_REQUIRED",
+    },
+    {
+      response: () => new Response("private-provider-details test-search-key", { status: 403 }),
+      code: "WEB_SEARCH_BLOCKED",
+    },
+    {
+      response: () => new Response("private-provider-details test-search-key", { status: 404 }),
+      code: "WEB_SEARCH_NO_CONTENT",
+    },
+    {
       response: () => new Response("private-provider-details test-search-key", { status: 429 }),
+      code: "WEB_SEARCH_RATE_LIMITED",
+    },
+    {
+      response: () => new Response("private-provider-details test-search-key", { status: 500 }),
       code: "WEB_SEARCH_PROVIDER_ERROR",
     },
     { response: () => Response.json({ unrelated: [] }), code: "WEB_SEARCH_FAILED" },
@@ -143,6 +160,9 @@ it("does not issue requests without configuration, with invalid input or after c
   env.DEEPSEEK_API_KEY = undefined;
   expect((await handleWebSearch(tool, stream, context())).errorCode).toBe("WEB_SEARCH_UNAVAILABLE");
   env.DEEPSEEK_API_KEY = "test-search-key";
+  env.DEEPSEEK_BASE_URL = "https://deepseek.example/v1";
+  expect((await handleWebSearch(tool, stream, context())).errorCode).toBe("WEB_SEARCH_UNAVAILABLE");
+  env.DEEPSEEK_BASE_URL = undefined;
   expect(
     (await handleWebSearch({ ...tool, input: { query: " " } }, stream, context())).errorCode,
   ).toBe("WEB_SEARCH_INVALID_INPUT");

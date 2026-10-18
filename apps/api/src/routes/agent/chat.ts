@@ -67,6 +67,7 @@ import {
 } from "./skill-runtime";
 import { buildAgentTools } from "./tools";
 import { normalizeUserMessage } from "./user-message-content";
+import { includeAgentWebResearch } from "./web-research";
 
 const chatRequestSchema = z
   .object({
@@ -402,7 +403,7 @@ chatRoute.post("/", async (c) => {
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
   const agentTools = await buildAgentTools({
     includeV2CanvasTools: Boolean(mastraModel),
-    includeWebResearch: Boolean(env.DEEPSEEK_API_KEY),
+    includeWebResearch: includeAgentWebResearch(),
   });
   const sessionRequest = buildAgentSessionRequest({
     chatHistory,
