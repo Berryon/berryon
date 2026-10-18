@@ -1,5 +1,6 @@
 import type { MarketingLocale } from "../../lib/i18n";
 import { flux2ExampleObservations, flux2LeadExamples } from "./flux-2-examples";
+import { flux3ExampleObservations, flux3LeadExamples } from "./flux-3-examples";
 import { happyHorseExampleObservations, happyHorseLeadExamples } from "./happy-horse-examples";
 import {
   kling30ExampleObservations,
@@ -102,6 +103,7 @@ const modelProfileObservations: Record<string, Record<MarketingLocale, string>> 
     ko: "호박색 유리, 오렌지 과육, 밝은 받침에서 투과광과 초점 무늬의 차이가 보인다; 반사의 물리적 일관성은 확인해야 한다.",
   },
   ...flux2ExampleObservations,
+  ...flux3ExampleObservations,
   ...midjourneyExampleObservations,
   "flux-2-studio": {
     en: "Curved plywood shelves, a round sea-facing window, red chair, and three books are all visible in one interior; verify object count and joinery detail.",
@@ -311,6 +313,7 @@ const rawModelProfileExamples: Omit<ModelProfileExample, "observation">[] = [
       "Change only the blue ceramic mug to a red ceramic mug. Preserve the white BERRY label, handle shape, product position, shadow and neutral background.",
     aspectRatio: "1:1",
   },
+  ...flux3LeadExamples,
   {
     id: "flux-3-material-still-life",
     slug: "flux-3",

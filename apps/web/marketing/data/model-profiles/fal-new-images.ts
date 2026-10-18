@@ -269,6 +269,7 @@ export const falNewImageProfiles: ModelProfile[] = [
   {
     slug: "flux-3",
     name: "FLUX.3 Image",
+    layout: "visual",
     modelIds: ["flux-3-image"],
     relatedSlugs: ["flux-2", "ideogram-4-5"],
     sources: [
@@ -283,247 +284,154 @@ export const falNewImageProfiles: ModelProfile[] = [
     ],
     copy: {
       en: {
-        headline: "Shape a product scene with light and layout.",
+        h1: "FLUX.3 Image AI image generator",
+        headline: "FLUX.3 Image AI image generator",
         summary:
-          "Explore product still lifes and graphic compositions with FLUX.3 Image. This page creates new images from text; try reference-image edits in the Berryon canvas.",
+          "Text-to-image with FLUX.3 Image at 1K. Each request returns one image for 8 credits. The lead stills are Berryon outputs: a gallery wall, a stone-hall coat, a rain courtyard, and a woven chair. Only the gallery wall reads berryon.ai.",
         capabilities: [
           {
-            title: "Product scenes with material cues",
-            body: "Describe surfaces, lighting, shadows and camera angle to direct a product still life.",
+            title: "Campaign stills",
+            body: "The lead set is three 16:9 frames and one 9:16 frame, each a 1K FLUX.3 Image output.",
           },
           {
-            title: "Graphic compositions",
-            body: "Set the palette, subject placement and space for a short headline when exploring campaign layouts.",
+            title: "One image, 8 credits",
+            body: "This page generates one 1K image from a text prompt for 8 credits.",
           },
           {
-            title: "Reference-supported direction",
-            body: "Try adding references in the Berryon canvas to guide an edit. Describe each image's role and inspect the resulting details.",
+            title: "Canvas for edits",
+            body: "Reference uploads and image edits stay on the Berryon canvas, with up to ten inputs.",
           },
         ],
         limits:
-          "Berryon currently offers 1K and one image per request. This page is text-to-image; reference-image editing is in the canvas, with up to ten inputs supported by the model. Check small text and product details in every output.",
-        useCases: [
-          {
-            title: "Product still lifes",
-            body: "Stage a product against a deliberate backdrop with specific materials, light and shadow.",
-          },
-          {
-            title: "Campaign layout concepts",
-            body: "Explore a composition with a defined product position, palette and short copy area.",
-          },
-        ],
-        workflow: [
-          {
-            title: "Describe the shot",
-            body: "Name the subject, surface, light source, camera view and desired space for copy.",
-          },
-          {
-            title: "Generate one direction",
-            body: "Choose a ratio and generate one 1K image. Open the canvas when your brief needs image references.",
-          },
-          {
-            title: "Review and iterate",
-            body: "Check material appearance, layout and any text, then refine the prompt or canvas edit.",
-          },
-        ],
+          "This page is text-to-image. FLUX.3 Image returns one 1K image per request for 8 credits. Reference-image edits stay on the Berryon canvas, with up to ten inputs.",
+        useCases: [],
+        workflow: [],
         faqs: [
           {
-            question: "What does a generation cost?",
+            question: "Is this page a FLUX.3 Image generator?",
             answer:
-              "A 1K FLUX.3 Image output costs 8 Berryon credits. Each request returns one image.",
+              "Yes. It runs FLUX.3 Image as text-to-image: one 1K image per request, for 8 credits.",
+          },
+          {
+            question: "Which lead still shows berryon.ai?",
+            answer:
+              "Only the gallery wall. The stone-hall coat, the rain courtyard, and the woven chair are unmarked.",
           },
           {
             question: "Can I add references here?",
             answer:
-              "This page takes a text prompt only. Use the Berryon canvas for reference-image editing; the model supports up to ten inputs on that path.",
-          },
-          {
-            question: "Can it keep a source image pixel-for-pixel?",
-            answer:
-              "No pixel-for-pixel preservation is guaranteed. Compare the result with each reference and check critical product details.",
+              "This page takes a text prompt only. Use the Berryon canvas for reference-image editing; that path supports up to ten inputs.",
           },
         ],
       },
       "zh-CN": {
-        headline: "用光线和版式，搭出产品场景。",
+        h1: "FLUX.3 Image AI 图片生成器",
+        headline: "FLUX.3 Image AI 图片生成器",
         summary:
-          "用 FLUX.3 Image 探索产品静物与平面构图。本页根据文字生成新图；需要参考图编辑时，可在 Berryon 画布中尝试。",
+          "用 FLUX.3 Image 做文生图，1K，每次一张，8 积分。前面四张是 Berryon 成片：展厅字标、石厅大衣、雨中庭院和编织皮椅。只有展厅墙面写着 berryon.ai。",
         capabilities: [
           {
-            title: "材质明确的产品场景",
-            body: "描述表面质感、光线、阴影与机位，引导产品静物构图。",
+            title: "广告成片",
+            body: "前面是三张 16:9 和一张 9:16，都是 1K 的 FLUX.3 Image 输出。",
           },
-          {
-            title: "平面构图探索",
-            body: "为广告画面设定配色、主体位置和简短标题的留白。",
-          },
-          {
-            title: "参考图辅助创作",
-            body: "在 Berryon 画布中尝试添加参考图来引导编辑；说明每张图的用途，并检查生成细节。",
-          },
+          { title: "一张，8 积分", body: "此页根据文字提示生成一张 1K 图片，消耗 8 积分。" },
+          { title: "改图在画布", body: "参考图上传和改图在 Berryon 画布完成，最多十张输入。" },
         ],
         limits:
-          "Berryon 当前提供 1K，每次一张。本页只支持文生图；参考图编辑在画布中进行，模型在该路径最多支持十张输入。每张成图都需检查小字与产品细节。",
-        useCases: [
-          {
-            title: "产品静物图",
-            body: "用明确的材质、光线和阴影，在有意设计的背景前布置产品。",
-          },
-          {
-            title: "广告版式概念",
-            body: "探索产品位置、配色与简短文案区域都清楚的构图。",
-          },
-        ],
-        workflow: [
-          {
-            title: "描述镜头",
-            body: "写明主体、表面、光源、视角及文案需要的空间。",
-          },
-          {
-            title: "生成一个方向",
-            body: "选择画幅，生成一张 1K 图片；需要参考图时进入画布。",
-          },
-          {
-            title: "检查并迭代",
-            body: "检查材质、版式和文字，再调整提示词或画布中的编辑要求。",
-          },
-        ],
+          "此页只做文生图。FLUX.3 Image 每次返回一张 1K 图片，消耗 8 积分。参考图编辑请到 Berryon 画布，最多十张输入。",
+        useCases: [],
+        workflow: [],
         faqs: [
           {
-            question: "生成一次需要多少积分？",
-            answer: "一张 1K 的 FLUX.3 Image 图片需要 8 个 Berryon 积分；每次只返回一张。",
+            question: "这个页面是 FLUX.3 Image 图片生成器吗？",
+            answer: "是。这里用 FLUX.3 Image 做文生图，每次一张 1K，8 积分。",
+          },
+          {
+            question: "哪张成片有 berryon.ai？",
+            answer: "只有展厅墙面。石厅大衣、雨中庭院和编织皮椅都没有文字。",
           },
           {
             question: "此页可以添加参考图吗？",
-            answer:
-              "此页只接受文字提示。参考图编辑请进入 Berryon 画布；模型在该路径最多支持十张输入。",
-          },
-          {
-            question: "能逐像素保留原图吗？",
-            answer: "不能保证。请将结果与参考图对照，检查重要的产品细节。",
+            answer: "此页只接受文字提示。参考图编辑请进入 Berryon 画布，该路径最多十张输入。",
           },
         ],
       },
       ja: {
-        headline: "光とレイアウトで、商品シーンを形に。",
+        h1: "FLUX.3 Image AI画像生成",
+        headline: "FLUX.3 Image AI画像生成",
         summary:
-          "FLUX.3 Image で商品スチルとグラフィック構成を探索できます。このページはテキストから新しい画像を生成します。参考画像を使う編集は Berryon キャンバスで試せます。",
+          "FLUX.3 Image のテキストから画像。1K、1回につき1枚、8クレジット。先頭の四枚は Berryon の出力で、ギャラリーの文字、石のホールのコート、雨の中庭、編み皮の椅子。berryon.ai と読めるのはギャラリーの壁だけ。",
         capabilities: [
           {
-            title: "素材感のある商品シーン",
-            body: "表面、照明、影、カメラ角度を指定して商品スチルを構成します。",
+            title: "キャンペーン静止画",
+            body: "先頭は 16:9 が三枚、9:16 が一枚。いずれも 1K の FLUX.3 Image 出力です。",
           },
           {
-            title: "グラフィックの構成",
-            body: "広告案の配色、被写体の配置、短い見出しの余白を決めます。",
+            title: "1枚、8クレジット",
+            body: "このページはテキストから 1K の画像を 1 枚生成し、8 クレジットです。",
           },
           {
-            title: "参考画像を使う方向づけ",
-            body: "Berryon キャンバスで参考画像を追加して編集を試せます。各画像の役割を説明し、結果の細部を確認してください。",
+            title: "編集はキャンバス",
+            body: "参照画像と編集は Berryon キャンバスで行い、入力は最大 10 枚です。",
           },
         ],
         limits:
-          "Berryon で現在選べるのは 1K、1 回につき 1 枚です。このページはテキストからの生成のみ。参考画像の編集はキャンバスで行い、この経路では最大 10 枚を入力できます。小さな文字と商品の細部を確認してください。",
-        useCases: [
-          {
-            title: "商品スチル",
-            body: "素材、光、影を指定し、意図した背景の前に商品を配置します。",
-          },
-          {
-            title: "広告レイアウト案",
-            body: "商品の位置、配色、短いコピーの領域を定めた構図を試します。",
-          },
-        ],
-        workflow: [
-          {
-            title: "撮影イメージを書く",
-            body: "被写体、表面、光源、視点、コピーのための余白を指定します。",
-          },
-          {
-            title: "1 案を生成する",
-            body: "比率を選んで 1K の画像を 1 枚生成します。参考画像が必要ならキャンバスを開きます。",
-          },
-          {
-            title: "確認して調整する",
-            body: "素材感、配置、文字を確認し、プロンプトやキャンバスの編集指示を調整します。",
-          },
-        ],
+          "このページはテキストからの画像生成です。FLUX.3 Image は 1 回につき 1K を 1 枚、8 クレジット。参照画像の編集は Berryon キャンバスで、入力は最大 10 枚。",
+        useCases: [],
+        workflow: [],
         faqs: [
           {
-            question: "生成に必要なクレジットは？",
+            question: "このページは FLUX.3 Image の画像生成ですか？",
             answer:
-              "FLUX.3 Image の 1K 画像は 1 枚 8 Berryon クレジットです。1 回の生成で 1 枚返ります。",
+              "はい。FLUX.3 Image でテキストから画像を生成し、1 回につき 1K を 1 枚、8 クレジットです。",
+          },
+          {
+            question: "どの画像に berryon.ai がありますか？",
+            answer: "ギャラリーの壁だけです。コート、中庭、椅子の三枚に文字はありません。",
           },
           {
             question: "このページに参考画像を追加できますか？",
             answer:
-              "このページはテキストのみです。参考画像の編集は Berryon キャンバスで行い、この経路で最大 10 枚の入力に対応します。",
-          },
-          {
-            question: "元画像のピクセルを完全に保てますか？",
-            answer:
-              "保証されません。結果を参考画像と比較し、重要な商品ディテールを確認してください。",
+              "このページはテキストのみです。参考画像の編集は Berryon キャンバスで、入力は最大 10 枚です。",
           },
         ],
       },
       ko: {
-        headline: "빛과 레이아웃으로 제품 장면을 구성하세요.",
+        h1: "FLUX.3 Image AI 이미지 생성기",
+        headline: "FLUX.3 Image AI 이미지 생성기",
         summary:
-          "FLUX.3 Image로 제품 정물과 그래픽 구도를 탐색하세요. 이 페이지는 텍스트로 새 이미지를 생성하며 참조 이미지를 활용한 편집은 Berryon 캔버스에서 시도할 수 있습니다.",
+          "FLUX.3 Image 텍스트 투 이미지. 1K, 요청당 1장, 8크레딧. 앞의 네 장은 Berryon 결과로, 갤러리 사인, 돌 홀의 코트, 비 오는 안뜰, 우븐 가죽 의자. berryon.ai가 읽히는 것은 갤러리 벽뿐이다.",
         capabilities: [
           {
-            title: "소재가 드러나는 제품 장면",
-            body: "표면, 조명, 그림자와 카메라 각도를 설명해 제품 정물을 구성하세요.",
+            title: "캠페인 스틸",
+            body: "앞의 세트는 16:9 세 장과 9:16 한 장이며, 모두 1K FLUX.3 Image 출력입니다.",
           },
           {
-            title: "그래픽 구도",
-            body: "광고 시안의 색상, 피사체 위치와 짧은 제목을 위한 여백을 정하세요.",
+            title: "한 장, 8크레딧",
+            body: "이 페이지는 텍스트로 1K 이미지 한 장을 만들며 8크레딧입니다.",
           },
           {
-            title: "참조 이미지를 활용한 방향 지정",
-            body: "Berryon 캔버스에서 참조 이미지를 추가해 편집을 시도하세요. 각 이미지의 역할을 설명하고 결과를 확인하세요.",
+            title: "편집은 캔버스",
+            body: "참고 이미지와 편집은 Berryon 캔버스에서 하며 입력은 최대 10장입니다.",
           },
         ],
         limits:
-          "Berryon에서 현재 제공하는 출력은 1K, 요청당 1장입니다. 이 페이지는 텍스트 투 이미지만 지원하며 참조 이미지 편집은 캔버스에서 진행합니다. 해당 경로의 입력은 최대 10장입니다. 작은 글자와 제품 세부 사항을 확인하세요.",
-        useCases: [
-          {
-            title: "제품 정물",
-            body: "소재, 빛과 그림자를 정하고 의도한 배경 앞에 제품을 배치하세요.",
-          },
-          {
-            title: "광고 레이아웃 시안",
-            body: "제품 위치, 색상과 짧은 문구 영역이 정해진 구도를 탐색하세요.",
-          },
-        ],
-        workflow: [
-          {
-            title: "촬영 장면 설명",
-            body: "피사체, 표면, 광원, 시점과 문구를 위한 여백을 명시하세요.",
-          },
-          {
-            title: "한 장 생성",
-            body: "화면 비율을 고르고 1K 이미지 한 장을 생성하세요. 참조 이미지가 필요하면 캔버스를 엽니다.",
-          },
-          {
-            title: "검토하고 수정",
-            body: "소재 표현, 배치, 글자를 확인한 뒤 프롬프트나 캔버스 편집 지시를 조정하세요.",
-          },
-        ],
+          "이 페이지는 텍스트 투 이미지입니다. FLUX.3 Image는 요청당 1K 한 장, 8크레딧. 참조 이미지 편집은 Berryon 캔버스에서 하며 입력은 최대 10장입니다.",
+        useCases: [],
+        workflow: [],
         faqs: [
           {
-            question: "생성 비용은 얼마인가요?",
-            answer: "FLUX.3 Image의 1K 이미지는 8 Berryon 크레딧이며 요청당 1장이 반환됩니다.",
+            question: "이 페이지는 FLUX.3 Image 이미지 생성기인가요?",
+            answer: "예. FLUX.3 Image로 텍스트 투 이미지를 만들며 요청당 1K 한 장, 8크레딧입니다.",
+          },
+          {
+            question: "어떤 스틸에 berryon.ai가 있나요?",
+            answer: "갤러리 벽뿐입니다. 코트, 안뜰, 의자 세 장에는 글자가 없습니다.",
           },
           {
             question: "이 페이지에 참조 이미지를 추가할 수 있나요?",
             answer:
-              "이 페이지는 텍스트만 받습니다. 참조 이미지 편집은 Berryon 캔버스에서 진행하며 해당 경로는 최대 10장까지 지원합니다.",
-          },
-          {
-            question: "원본을 픽셀 단위로 그대로 유지할 수 있나요?",
-            answer:
-              "보장되지 않습니다. 결과를 참조 이미지와 비교해 중요한 제품 세부 사항을 확인하세요.",
+              "이 페이지는 텍스트만 받습니다. 참조 이미지 편집은 Berryon 캔버스에서 하며 입력은 최대 10장입니다.",
           },
         ],
       },

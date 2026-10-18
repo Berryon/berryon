@@ -5586,5 +5586,37 @@
     "width": 2944,
     "height": 1648,
     "_secretScan": "// pragma: allowlist secret"
+  },
+  "/flux-3/gallery-sign.webp": {
+    "url": "https://img.berryon.art/marketing/seo/6e841387a37cdd4b/flux-3/gallery-sign.webp",
+    "sha256": "6e841387a37cdd4b1b15ba6b700fae36876b67df0910d9d318699e980aca484d",
+    "bytes": 50874,
+    "contentType": "image/webp",
+    "width": 1360,
+    "height": 768
+  },
+  "/flux-3/rain-court.webp": {
+    "url": "https://img.berryon.art/marketing/seo/0b6964cb9203ea54/flux-3/rain-court.webp",
+    "sha256": "0b6964cb9203ea5403f428b4980b7274ab2122ab4e024d34e8b9a4e9e512155d",
+    "bytes": 138568,
+    "contentType": "image/webp",
+    "width": 768,
+    "height": 1360
+  },
+  "/flux-3/stone-coat.webp": {
+    "url": "https://img.berryon.art/marketing/seo/35d44b41f35009d9/flux-3/stone-coat.webp",
+    "sha256": "35d44b41f35009d9901c94de1d422b8bc94724b244bac122fa4e3271ee94d4e5",
+    "bytes": 89610,
+    "contentType": "image/webp",
+    "width": 1360,
+    "height": 768
+  },
+  "/flux-3/woven-chair.webp": {
+    "url": "https://img.berryon.art/marketing/seo/fc3eae3b45c0f1be/flux-3/woven-chair.webp",
+    "sha256": "fc3eae3b45c0f1bec40ee680e520fb78cbbcf232ba64bf175a423998a4934a85",
+    "bytes": 48638,
+    "contentType": "image/webp",
+    "width": 1360,
+    "height": 768
   }
 }
