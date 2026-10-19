@@ -102,7 +102,7 @@ export function NormalMapGenerator({
 
   function selectExample(src: string) {
     const nextImage = loadCdnImage(src);
-    nextImage.onload = () => {
+    const apply = () => {
       setImage((current) => {
         releaseImage(current);
         return {
@@ -114,6 +114,11 @@ export function NormalMapGenerator({
       });
       setError(null);
     };
+    if (nextImage.complete && nextImage.naturalWidth) {
+      apply();
+      return;
+    }
+    nextImage.onload = apply;
     nextImage.onerror = () => setError("error");
   }
 
@@ -163,7 +168,7 @@ export function NormalMapGenerator({
           </label>
           <div>
             <p className="mb-2 font-medium text-sm">{copy.examples}</p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {examples.map((example) => (
                 <button
                   className="overflow-hidden rounded-lg border border-border text-left focus-visible:outline-2 focus-visible:outline-ring"

@@ -62,8 +62,8 @@ export function getHomeToolPreview(href: string) {
   }
   if (href === "/normal-map-generator") {
     return {
-      beforeSrc: "/normal-map-generator/carved-stone-glyph-height.webp",
-      afterSrc: "/normal-map-generator/carved-stone-glyph-normal.webp",
+      beforeSrc: "/normal-map-generator/weathered-stone-source.webp",
+      afterSrc: "/normal-map-generator/weathered-stone-normal.webp",
     };
   }
   if (href === beforeAfterRoute)
