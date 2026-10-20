@@ -29,6 +29,7 @@ const related = [
   ["Seedance 2.5", "/seedance-2-5"],
   ["Kling 3.0", "/kling-3-0"],
   ["Seedance 2.0", "/seedance-2-0"],
+  ["AI video generator", "/ai-video-generator"],
 ] as const;
 
 const en: MotionGraphicsCopy = {

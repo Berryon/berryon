@@ -120,6 +120,7 @@ const en: Copy = {
     ["Seedance 2.5 video", "/seedance-2-5"],
     ["Kling 3.0", "/kling-3-0"],
     ["Seedream 5 Pro", "/seedream-5-pro"],
+    ["AI film shots", "/ai-film-generator"],
   ],
   deferredVideo:
     "Hero video demos for this slug are deferred — title and H1 stay video-first. Generate clips now on Seedance 2.5 or Kling 3.0; stills below are poster frames.",
@@ -202,6 +203,7 @@ const zh: Copy = {
     ["Seedance 2.5 视频", "/seedance-2-5"],
     ["Kling 3.0", "/kling-3-0"],
     ["Seedream 5 Pro", "/seedream-5-pro"],
+    ["电影感镜头", "/ai-film-generator"],
   ],
   deferredVideo:
     "本 slug 的英雄视频样片暂缓——标题与 H1 仍以视频为先。现在可用 Seedance 2.5 或 Kling 3.0 生成；下方静帧可作封面。",

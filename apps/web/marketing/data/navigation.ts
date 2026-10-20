@@ -37,6 +37,32 @@ const soraAlternativeNavLabel: Record<MarketingLocale, string> = {
   ko: "Sora alternatives",
 };
 
+const videoIntentNavLabel: Record<
+  MarketingLocale,
+  { generator: string; film: string; trailer: string }
+> = {
+  en: {
+    generator: "AI video generator",
+    film: "AI film shots",
+    trailer: "Trailer beats",
+  },
+  "zh-CN": {
+    generator: "AI 视频生成器",
+    film: "电影感镜头",
+    trailer: "预告片节拍",
+  },
+  ja: {
+    generator: "AI video generator",
+    film: "AI film shots",
+    trailer: "Trailer beats",
+  },
+  ko: {
+    generator: "AI video generator",
+    film: "AI film shots",
+    trailer: "Trailer beats",
+  },
+};
+
 function modelLinks(
   models: readonly { id: string; name: string }[],
   locale: MarketingLocale = "en",
@@ -70,6 +96,21 @@ function modelGroups(locale: MarketingLocale): NavigationGroup[] {
         {
           label: soraAlternativeNavLabel[locale],
           href: "/sora-alternative",
+          localize: locale === "en" || locale === "zh-CN",
+        },
+        {
+          label: videoIntentNavLabel[locale].generator,
+          href: "/ai-video-generator",
+          localize: locale === "en" || locale === "zh-CN",
+        },
+        {
+          label: videoIntentNavLabel[locale].film,
+          href: "/ai-film-generator",
+          localize: locale === "en" || locale === "zh-CN",
+        },
+        {
+          label: videoIntentNavLabel[locale].trailer,
+          href: "/ai-movie-trailer-generator",
           localize: locale === "en" || locale === "zh-CN",
         },
         { label: "Grok Imagine Video", href: "/grok-imagine-video" },
@@ -459,6 +500,25 @@ const toolLinkData = [
     "动态图形",
     "モーショングラフィックス",
     "모션 그래픽",
+    true,
+    null,
+  ],
+  [
+    "/ai-video-generator",
+    "AI Video Generator",
+    "AI 视频生成器",
+    "AI動画生成",
+    "AI 영상 생성",
+    true,
+    null,
+  ],
+  ["/ai-film-generator", "AI Film Shots", "电影感镜头", "映画ショット", "영화 샷", true, null],
+  [
+    "/ai-movie-trailer-generator",
+    "Trailer Beats",
+    "预告片节拍",
+    "予告ビート",
+    "예고편 비트",
     true,
     null,
   ],

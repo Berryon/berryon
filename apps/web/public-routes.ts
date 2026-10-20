@@ -45,6 +45,24 @@ export const publicRouteEntries = [
     locales: ["zh-CN"],
   },
   {
+    id: "ai-video-generator",
+    path: "ai-video-generator",
+    module: "pages/public/ai-video-generator.tsx",
+    locales: ["zh-CN"],
+  },
+  {
+    id: "ai-film-generator",
+    path: "ai-film-generator",
+    module: "pages/public/ai-film-generator.tsx",
+    locales: ["zh-CN"],
+  },
+  {
+    id: "ai-movie-trailer-generator",
+    path: "ai-movie-trailer-generator",
+    module: "pages/public/ai-movie-trailer-generator.tsx",
+    locales: ["zh-CN"],
+  },
+  {
     id: "seedance-2-5",
     path: "seedance-2-5",
     module: "pages/public/seedance-25.tsx",

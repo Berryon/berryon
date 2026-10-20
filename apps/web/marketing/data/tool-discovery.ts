@@ -106,8 +106,76 @@ const aiMegastructureVideoDiscovery: Record<MarketingLocale, [string, string]> =
   ],
 };
 
+const videoIntentDiscovery: Record<
+  MarketingLocale,
+  Record<"generator" | "film" | "trailer", [string, string]>
+> = {
+  en: {
+    generator: [
+      "AI video generator",
+      "One clip from Seedance, Kling, Veo, Happy Horse, Grok, or MiniMax. Credits show before you submit.",
+    ],
+    film: [
+      "AI film shots",
+      "One cinematic shot: a ridge, a kite, a paper boat. Not a cut film with subtitles or a score.",
+    ],
+    trailer: [
+      "Trailer beats",
+      "One trailer beat: a rally, a night orbit, a splash. The cut and the music stay outside the page.",
+    ],
+  },
+  "zh-CN": {
+    generator: [
+      "AI 视频生成器",
+      "用 Seedance、Kling、Veo、Happy Horse、Grok 或 MiniMax 生成一条视频。提交前能看到积分。",
+    ],
+    film: ["电影感镜头", "山脊、纸鸢、纸船，一条连续镜头。不是带字幕和配乐的成片。"],
+    trailer: ["预告片节拍", "一个回合、一次夜戏环绕、一次水花。剪辑和音乐不在这一页。"],
+  },
+  ja: {
+    generator: [
+      "AI video generator",
+      "One clip from Seedance, Kling, Veo, Happy Horse, Grok, or MiniMax.",
+    ],
+    film: ["AI film shots", "One cinematic shot. Not a finished film with subtitles or a score."],
+    trailer: ["Trailer beats", "One trailer beat. The cut and the music stay outside the page."],
+  },
+  ko: {
+    generator: [
+      "AI video generator",
+      "One clip from Seedance, Kling, Veo, Happy Horse, Grok, or MiniMax.",
+    ],
+    film: ["AI film shots", "One cinematic shot. Not a finished film with subtitles or a score."],
+    trailer: ["Trailer beats", "One trailer beat. The cut and the music stay outside the page."],
+  },
+};
+
 export function getDiscoveryTools(locale: MarketingLocale): DiscoveryTool[] {
   const tools: DiscoveryTool[] = [
+    {
+      href: "/ai-video-generator",
+      label: videoIntentDiscovery[locale].generator[0],
+      body: videoIntentDiscovery[locale].generator[1],
+      category: "design",
+      kind: "ai",
+      afterSrc: "/model-profiles/happy-horse-robot-new-poster.png",
+    },
+    {
+      href: "/ai-film-generator",
+      label: videoIntentDiscovery[locale].film[0],
+      body: videoIntentDiscovery[locale].film[1],
+      category: "design",
+      kind: "ai",
+      afterSrc: "/model-profiles/kling-3-0-ridge-hiker-poster.webp",
+    },
+    {
+      href: "/ai-movie-trailer-generator",
+      label: videoIntentDiscovery[locale].trailer[0],
+      body: videoIntentDiscovery[locale].trailer[1],
+      category: "design",
+      kind: "ai",
+      afterSrc: "/model-profiles/kling-3-0-court-crossover-poster.webp",
+    },
     {
       href: "/ai-megastructure-video",
       label: aiMegastructureVideoDiscovery[locale][0],

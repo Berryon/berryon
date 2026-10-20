@@ -134,6 +134,7 @@ const en: MinimaxH3Copy = {
     ["Veo 3.1", "/veo-3-1"],
     ["Seedance 1.5 Pro", "/seedance-1-5-pro"],
     ["Happy Horse", "/happy-horse"],
+    ["AI video generator", "/ai-video-generator"],
   ],
   sourcesTitle: "Sources",
   sources: [
@@ -238,6 +239,7 @@ const zh: MinimaxH3Copy = {
     ["Veo 3.1", "/veo-3-1"],
     ["Seedance 1.5 Pro", "/seedance-1-5-pro"],
     ["Happy Horse", "/happy-horse"],
+    ["AI video generator", "/ai-video-generator"],
   ],
   sourcesTitle: "来源",
   sources: [
@@ -342,6 +344,7 @@ const ja: MinimaxH3Copy = {
     ["Veo 3.1", "/veo-3-1"],
     ["Seedance 1.5 Pro", "/seedance-1-5-pro"],
     ["Happy Horse", "/happy-horse"],
+    ["AI video generator", "/ai-video-generator"],
   ],
   sourcesTitle: "出典",
   sources: [
@@ -446,6 +449,7 @@ const ko: MinimaxH3Copy = {
     ["Veo 3.1", "/veo-3-1"],
     ["Seedance 1.5 Pro", "/seedance-1-5-pro"],
     ["Happy Horse", "/happy-horse"],
+    ["AI video generator", "/ai-video-generator"],
   ],
   sourcesTitle: "출처",
   sources: [

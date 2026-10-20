@@ -172,6 +172,7 @@ const en: SoraAlternativeCopy = {
   ],
   relatedTitle: "Related models",
   related: [
+    ["AI video generator", "/ai-video-generator"],
     ["Seedance 2.5", "/seedance-2-5"],
     ["Seedance 2.5 vs 2.0", "/seedance-2-5-vs-2-0"],
     ["Kling 3.0 Pro", "/kling-3-0"],
@@ -296,6 +297,7 @@ const zh: SoraAlternativeCopy = {
   ],
   relatedTitle: "相关模型",
   related: [
+    ["AI 视频生成器", "/ai-video-generator"],
     ["Seedance 2.5", "/seedance-2-5"],
     ["Seedance 2.5 与 2.0", "/seedance-2-5-vs-2-0"],
     ["Kling 3.0 Pro", "/kling-3-0"],

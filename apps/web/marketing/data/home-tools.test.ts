@@ -29,6 +29,9 @@ test("the directory preserves published tools while homepage choices stay curate
     "/megastructure",
     "/ai-megastructure-video",
     "/megalophobia-pictures",
+    "/ai-video-generator",
+    "/ai-film-generator",
+    "/ai-movie-trailer-generator",
   ]);
   for (const locale of MARKETING_LOCALES) {
     const cards = getDiscoveryTools(locale);
