@@ -5786,5 +5786,61 @@
     "contentType": "image/webp",
     "width": 640,
     "height": 640
+  },
+  "/gpt-image-2-vs-nano-banana-2/gallery-gpt.webp": {
+    "url": "https://img.berryon.art/marketing/seo/456ffc8d7e828f2b/gpt-image-2-vs-nano-banana-2/gallery-gpt.webp",
+    "sha256": "456ffc8d7e828f2b788595862010763309b1d338bac53c7ad40bb8b634d59cb9",
+    "bytes": 69054,
+    "contentType": "image/webp",
+    "width": 864,
+    "height": 1536
+  },
+  "/gpt-image-2-vs-nano-banana-2/gallery-nano.webp": {
+    "url": "https://img.berryon.art/marketing/seo/9657fc36d123eb2e/gpt-image-2-vs-nano-banana-2/gallery-nano.webp",
+    "sha256": "9657fc36d123eb2e3fd0b33dd5e75d8b4b7e8cc0ecfb59e2a801b396156964d7",
+    "bytes": 60710,
+    "contentType": "image/webp",
+    "width": 768,
+    "height": 1376
+  },
+  "/gpt-image-2-vs-nano-banana-2/harbor-gpt.webp": {
+    "url": "https://img.berryon.art/marketing/seo/8670c086520c81e6/gpt-image-2-vs-nano-banana-2/harbor-gpt.webp",
+    "sha256": "8670c086520c81e6c5d10a5b3b2dbe3943e2108a6ce34a1472fb3dcbbacdc7b0",
+    "bytes": 68506,
+    "contentType": "image/webp",
+    "width": 1536,
+    "height": 864
+  },
+  "/gpt-image-2-vs-nano-banana-2/harbor-nano.webp": {
+    "url": "https://img.berryon.art/marketing/seo/7b21eb2bc75436f5/gpt-image-2-vs-nano-banana-2/harbor-nano.webp",
+    "sha256": "7b21eb2bc75436f5422101c66ff90cfae66b3c855aa3323b5e769f3efc883ee3",
+    "bytes": 58382,
+    "contentType": "image/webp",
+    "width": 1376,
+    "height": 768
+  },
+  "/gpt-image-2-vs-nano-banana-2/og.webp": {
+    "url": "https://img.berryon.art/marketing/seo/6f36828196e5bbd3/gpt-image-2-vs-nano-banana-2/og.webp",
+    "sha256": "6f36828196e5bbd3a53cac481f0cbfec0bef7247a516bd2fd2a0c74353c36d39",
+    "bytes": 33178,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 630
+  },
+  "/gpt-image-2-vs-nano-banana-2/watch-gpt.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f3732bf89a1d0bfa/gpt-image-2-vs-nano-banana-2/watch-gpt.webp",
+    "sha256": "f3732bf89a1d0bfafcf0a1457649b13bda9423c2f9f4da559914798f3d686fb0",
+    "bytes": 83490,
+    "contentType": "image/webp",
+    "width": 1536,
+    "height": 864
+  },
+  "/gpt-image-2-vs-nano-banana-2/watch-nano.webp": {
+    "url": "https://img.berryon.art/marketing/seo/4a3a2341220e67fd/gpt-image-2-vs-nano-banana-2/watch-nano.webp",
+    "sha256": "4a3a2341220e67fd046b121cdabf6e7b19050f1e0cc0b7d5168e11b0a2ca483f",
+    "bytes": 97944,
+    "contentType": "image/webp",
+    "width": 1376,
+    "height": 768
   }
 }

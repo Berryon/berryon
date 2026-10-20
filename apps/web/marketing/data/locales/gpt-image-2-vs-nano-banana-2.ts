@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../../lib/i18n";
+import type { GptVsNanoBriefId } from "../gpt-vs-nano-proofs";
 import { enGptImage2VsNanoBanana2Copy } from "./gpt-image-2-vs-nano-banana-2.en";
 import { zhGptImage2VsNanoBanana2Copy } from "./gpt-image-2-vs-nano-banana-2.zh-CN";
 
@@ -7,32 +8,30 @@ type Faq = {
   answer: string;
 };
 
+export type ComparisonPairCopy = {
+  title: string;
+  brief: string;
+  gptAlt: string;
+  nanoAlt: string;
+  gptObservation: string;
+  nanoObservation: string;
+};
+
 export type GptImage2VsNanoBanana2Copy = {
   seoTitle: string;
   seoDescription: string;
+  socialAlt: string;
   h1: string;
   eyebrow: string;
   lede: string;
-  exampleTitle: string;
-  exampleBrief: string;
-  exampleNote: string;
-  exampleOpen: string;
-  exampleObservations: readonly string[];
+  modelGpt: string;
+  modelNano: string;
+  pairs: Record<GptVsNanoBriefId, ComparisonPairCopy>;
+  proofNote: string;
+  proofOpen: string;
   primaryCta: string;
   secondaryGptCta: string;
   secondaryNanoCta: string;
-  purposeEyebrow: string;
-  purposeTitle: string;
-  purposeBody: string;
-  gptTitle: string;
-  gptBody: string;
-  nanoTitle: string;
-  nanoBody: string;
-  canvasEyebrow: string;
-  canvasTitle: string;
-  canvasBody: string;
-  canvasStepsTitle: string;
-  canvasSteps: readonly { title: string; body: string }[];
   tableEyebrow: string;
   tableTitle: string;
   tableCaption: string;
@@ -49,16 +48,11 @@ export type GptImage2VsNanoBanana2Copy = {
   gptLimits: readonly string[];
   nanoLimitsTitle: string;
   nanoLimits: readonly string[];
-  howEyebrow: string;
-  howTitle: string;
-  howBody: string;
-  howSteps: readonly { title: string; body: string }[];
   relatedTitle: string;
   relatedLinks: readonly { href: string; label: string }[];
   faqEyebrow: string;
   faqTitle: string;
   faqBody: string;
-  faqChips: readonly string[];
   faqs: readonly Faq[];
   closeEyebrow: string;
   closeTitle: string;

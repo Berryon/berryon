@@ -171,8 +171,8 @@ const en: NanoBanana2PageCopy = {
   compareGptLabel: "GPT Image 2",
   compareGptAlt: "GPT Image 2 result for the same yuzu sparkling tea brief",
   compareBody:
-    "This sibling still is GPT Image 2 from the same homepage brief. It is not another Nano Banana 2 run.",
-  compareCta: "Compare the two stills",
+    "This sibling still is GPT Image 2 from the same homepage brief. It is not another Nano Banana 2 run. The comparison page is a separate set of paired campaign stills.",
+  compareCta: "GPT Image 2 vs Nano Banana 2",
 };
 
 const zh: NanoBanana2PageCopy = {
@@ -280,8 +280,9 @@ const zh: NanoBanana2PageCopy = {
   ],
   compareGptLabel: "GPT Image 2",
   compareGptAlt: "同一条柚子气泡茶 brief 的 GPT Image 2 成片",
-  compareBody: "旁边这张是同一条首页 brief 的 GPT Image 2，不是另一张香蕉2。",
-  compareCta: "并排看这两张静帧",
+  compareBody:
+    "旁边这张是同一条首页 brief 的 GPT Image 2，不是另一张香蕉2。对比页是另外一组并排成片，不是这两张。",
+  compareCta: "GPT Image 2 vs 香蕉2",
 };
 
 const ja: NanoBanana2PageCopy = {
@@ -393,8 +394,8 @@ const ja: NanoBanana2PageCopy = {
   compareGptLabel: "GPT Image 2",
   compareGptAlt: "同じ柚子スパークリングティーのブリーフによる GPT Image 2 の結果",
   compareBody:
-    "隣の画像は同じホームページ用ブリーフの GPT Image 2 です。Nano Banana 2 の別出力ではありません。",
-  compareCta: "2枚を並べて見る",
+    "隣の画像は同じホームページ用ブリーフの GPT Image 2 です。Nano Banana 2 の別出力ではありません。比較ページは別の対になったキャンペーン静止画です。",
+  compareCta: "GPT Image 2 vs Nano Banana 2",
 };
 
 const ko: NanoBanana2PageCopy = {
@@ -505,8 +506,8 @@ const ko: NanoBanana2PageCopy = {
   compareGptLabel: "GPT Image 2",
   compareGptAlt: "같은 유자 스파클링 티 브리프의 GPT Image 2 결과",
   compareBody:
-    "옆 이미지는 같은 홈 브리프의 GPT Image 2입니다. 또 다른 Nano Banana 2 결과가 아닙니다.",
-  compareCta: "두 스틸을 나란히 보기",
+    "옆 이미지는 같은 홈 브리프의 GPT Image 2입니다. 또 다른 Nano Banana 2 결과가 아닙니다. 비교 페이지는 따로 짝지은 캠페인 스틸입니다.",
+  compareCta: "GPT Image 2 vs Nano Banana 2",
 };
 
 export const nanoBanana2PageCopy: Record<MarketingLocale, NanoBanana2PageCopy> = {

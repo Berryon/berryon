@@ -1,54 +1,50 @@
+import type { GptImage2VsNanoBanana2Copy } from "./gpt-image-2-vs-nano-banana-2";
+
 export const zhGptImage2VsNanoBanana2Copy = {
-  seoTitle: "GPT Image 2 vs 香蕉2：在同一张画布上并排看结果 | Berryon",
+  seoTitle: "GPT Image 2 vs 香蕉2 | Berryon",
   seoDescription:
-    "同一条提示词对比 GPT Image 2 和香蕉2（Google Gemini 3.1 Flash Image）。不排名次——在 Berryon 画布上并排生成，再进入图层分离或 Seedance 2.0。",
-  h1: "GPT Image 2 vs 香蕉2：看图对比",
+    "同一条提示词对比 GPT Image 2 和香蕉2：钛金属腕表、夜间展厅、雾中港口。两个模型都可以在 Berryon 画布上跑。不编 Elo，不排名次。",
+  socialAlt: "GPT Image 2 和香蕉2并排的钛金属腕表成片，黑色玄武岩台面",
+  h1: "GPT Image 2 vs 香蕉2",
   eyebrow: "模型对比",
-  lede: "选模型之前，先看两种成片方向。从下面同一条柚子气泡茶需求出发，查看两边的结果，再到 Berryon 画布上试自己的主体。",
-  exampleTitle: "同一个商品需求，两种视觉方向。",
-  exampleBrief: "需求：一张柚子气泡茶新品宣传图。比较罐身、水果、光线，以及能放标题的空间。",
-  exampleNote:
-    "这里复用 Berryon 首页已有示例，完整展示、不裁切。它们是效果示例，不是受控评测：素材未附原始提示词、生成日期、设置及尝试次数，不能据此判断速度、文字准确率或稳定的胜负。",
-  exampleOpen: "查看完整图片",
-  exampleObservations: [
-    "暖色影棚背景，罐身偏右，左侧留白较多。这张图方便后加标题，但没有展示文字标签的生成能力。",
-    "罐身居中，水果在左，背景是虚化的室内空间。这张图更接近生活场景；包装和构图也与另一张不同。",
-  ],
-  primaryCta: "打开画布，同一条提示词跑两个模型。",
+  lede: "同一条提示词，两张静帧。GPT Image 2 和香蕉2都可以在 Berryon 画布上跑。先看画面，再用你自己的 brief。这不是记分板。",
+  modelGpt: "GPT Image 2",
+  modelNano: "香蕉2",
+  pairs: {
+    watch: {
+      title: "钛金属腕表",
+      brief: "同一条提示词：黑色玄武岩上的钛金属腕表，一道硬侧光，画面边缘有亚麻袖口。",
+      gptAlt: "GPT Image 2 生成的钛金属腕表，黑色玄武岩台面，左侧有亚麻袖口",
+      nanoAlt: "香蕉2生成的钛金属腕表，黑色玄武岩台面，侧光",
+      gptObservation: "表身偏左。袖口和两根手指从左侧进入，影子拉过石面。画面上没有文字。",
+      nanoObservation: "表身更靠近石板中央。画面停在表壳和那道侧光上。画面上没有文字。",
+    },
+    gallery: {
+      title: "夜间展厅",
+      brief:
+        "同一条提示词：夜间空的石灰石展厅、一条矮凳、画面边缘的一只手，暗墙上写着 berryon.ai。",
+      gptAlt: "GPT Image 2 竖幅夜间展厅，墙上有 berryon.ai，石凳上有一只手",
+      nanoAlt: "香蕉2竖幅石灰石展厅，墙上有 berryon.ai，长凳上有一只手",
+      gptObservation:
+        "暗墙、矮凳、边缘的一只手。墙面上有 berryon.ai。把它当成最终文字之前，先核对拼写。",
+      nanoObservation:
+        "更亮的石灰石房间，同样的长凳和一只手。墙面上有 berryon.ai。把它当成最终文字之前，先核对拼写。",
+    },
+    harbor: {
+      title: "雾中港口",
+      brief: "同一条提示词：蓝调时刻的浓雾港口、一盏码头灯、一条混凝土步道。",
+      gptAlt: "GPT Image 2 生成的雾中港口、码头灯和混凝土步道",
+      nanoAlt: "香蕉2生成的雾中港口、码头灯和空的混凝土步道",
+      gptObservation: "雾、一盏暖灯、黑水上的步道。远处有一个很小的人影。画面上没有招牌。",
+      nanoObservation: "雾、一盏灯、一条空步道。画面上没有招牌。",
+    },
+  },
+  proofNote:
+    "每一对用的是同一条提示词。GPT Image 2 为 medium，画幅用画布上该比例的默认尺寸：16:9 是 1536×864，9:16 是 864×1536，路由按 1k 档发送。香蕉2为 1K、同一画幅；供应商返回 1376×768 或 768×1376。日期：2026-10-20。每边各一次，走 Berryon 已登记的 APIMart 路由。不是评测：没有延迟、Elo 或胜率。画面上的文字在当成终稿前都要核对。",
+  proofOpen: "查看完整图片",
+  primaryCta: "打开画布，两个模型都跑一次",
   secondaryGptCta: "阅读 GPT Image 2 使用笔记",
   secondaryNanoCta: "阅读香蕉2使用笔记",
-  purposeEyebrow: "各自真正适合什么",
-  purposeTitle: "它们不是可以互相替换的「生图模型」。",
-  purposeBody: "按手头任务选模型，不要按别人的评测榜单选。换一条提示词，别人的结论就可能反过来。",
-  gptTitle: "GPT Image 2",
-  gptBody:
-    "文字加图片输入，输出图片。OpenAI 把它写成可生成、可编辑的模型，适合 campaign 体系、图解、参考图编辑和社媒格式。参数量未公开——不要从第三方复盘里猜。Berryon 的 /gpt-image-2 把公开试玩（一张 medium、常见比例）和画布路由分开：画布最多可要 4 张，并支持有效的自定义宽高。生成文字一律当草稿，每个字都要校对。",
-  nanoTitle: "Nano Banana 2（香蕉2）",
-  nanoBody:
-    "社区对 Google Gemini 3.1 Flash Image 的叫法。中文用户多搜「香蕉2」，很少搜全称 Nano Banana。Berryon 登记路由每次请求只出一张图——不要承诺批量。真正有用的是速度和画幅：包含 1:4、4:1、1:8、8:1，适合条幅、长条和非标准社媒裁切。Berryon 上的供应商是 apimart。细节和限制见 /nano-banana-2。香蕉2不是独立产品名；它仍是 Google / Gemini 3.1 Flash Image。",
-  canvasEyebrow: "Berryon 的差别",
-  canvasTitle: "同一条 brief，两张卡片，一块画板。",
-  canvasBody:
-    "让需求、参考图和两边的结果留在同一块画布上。用相同的显示大小比较构图，查看细节，再继续编辑选中的方向。你可以把它拆成图层，或用静帧开始制作视频，不必把对比搬到另一个工作区。",
-  canvasStepsTitle: "对比实际怎么跑",
-  canvasSteps: [
-    {
-      title: "把一条 brief 放到画布上",
-      body: "写清交付物、主体、必须出现的文字或标签、以及什么不能改。参考图留在视野里。",
-    },
-    {
-      title: "生成一张 GPT Image 2 卡片",
-      body: "需要层级、阅读顺序、包装文字或还要继续改的版式时，先跑它。",
-    },
-    {
-      title: "生成一张香蕉2卡片",
-      body: "需要快速试光、试裁切，或结构化稿用不上的非常规比例时，先跑它。",
-    },
-    {
-      title: "当场判断，然后继续",
-      body: "不用导出一堆匿名文件。留下方向后继续编辑、做图层分离，或从静帧试一段短运动。",
-    },
-  ],
   tableEyebrow: "任务表，不是记分板",
   tableTitle: "任务对上了，再伸手去拿那个模型。",
   tableCaption: "按工作选，不打 1–10 分。不编延迟、Elo 或胜率。",
@@ -75,7 +71,7 @@ export const zhGptImage2VsNanoBanana2Copy = {
   sourcesEyebrow: "官方来源",
   sourcesTitle: "这份对比所依据的一手产品资料。",
   sourcesBody:
-    "以下官方页面核对于 2026 年 9 月 1 日，用来支撑上文的公开模型身份与能力说明。Berryon 的控件和输出数量来自线上产品已登记路由，不是供应商页面。",
+    "以下官方页面核对于 2026 年 9 月 1 日，用来支撑公开模型身份与能力说明。Berryon 的控件和输出数量来自线上产品已登记路由，不是供应商页面。",
   sources: [
     {
       href: "https://developers.openai.com/api/docs/models/gpt-image-2",
@@ -108,34 +104,11 @@ export const zhGptImage2VsNanoBanana2Copy = {
     "不是背景移除工具。",
     "需要可读结果时，提示词尽量一个主体、一种裁切。",
   ],
-  howEyebrow: "同一条提示词怎么跑",
-  howTitle: "打开画布。不要找「对比按钮」。",
-  howBody:
-    "没有单独的 versus 控件。把两个模型都生成到画布上，当场看卡片。公开模型页试玩和画布的尺寸、批量控件并不相同：GPT Image 2 营销试玩是一张 medium、六个比例；画布最多四张，还可自定义尺寸。点数会变——去 /pricing 和线上应用核对，不要背某次 changelog 里的数字。",
-  howSteps: [
-    {
-      title: "打开画布",
-      body: "打开 Berryon 画布，准备好需求和参考图，再放到板上。",
-    },
-    {
-      title: "跑 GPT Image 2",
-      body: "尺寸、限制、试玩藏了什么，见 /gpt-image-2。",
-    },
-    {
-      title: "跑香蕉2",
-      body: "画幅覆盖和单次输出限制，见 /nano-banana-2。",
-    },
-    {
-      title: "仍在同一块板上继续",
-      body: "编辑留下的那张，把它拆成图层，或用作视频参考图。也可以去提示词库找下一个创作需求。",
-    },
-  ],
   relatedTitle: "从这里继续",
   relatedLinks: [
     { href: "/gpt-image-2", label: "GPT Image 2 使用笔记" },
     { href: "/nano-banana-2", label: "香蕉2笔记" },
     { href: "/image-layer-separator", label: "AI 图层分离" },
-    { href: "/seedream-5-pro-layerize", label: "Seedream 5.0 Pro Layerize 测试" },
     { href: "/seedance-2-0", label: "Seedance 2.0 运动测试" },
     { href: "/prompts", label: "提示词库" },
     { href: "/pricing", label: "点数与价格" },
@@ -143,7 +116,6 @@ export const zhGptImage2VsNanoBanana2Copy = {
   faqEyebrow: "GPT IMAGE 2 VS 香蕉2 常见问题",
   faqTitle: "用来做任务判断，不是打分评测。",
   faqBody: "文字和版式，对速度和非常规裁切。没有星级评分。",
-  faqChips: ["同一条提示词，两张卡片", "不排名次", "下一步仍在这块板上"],
   faqs: [
     {
       question: "GPT Image 2 比香蕉2更好吗？",
@@ -153,26 +125,21 @@ export const zhGptImage2VsNanoBanana2Copy = {
     {
       question: "我能在 Berryon 上同时跑两个吗？",
       answer:
-        "可以。把两个模型都生成到画布上，当场看卡片。没有单独的「对比按钮」——对比发生在空间里。",
+        "可以。两个模型都已登记在 Berryon。把它们生成到画布上，当场看卡片。没有单独的对比按钮。",
     },
     {
       question: "香蕉2 / Nano Banana 2 是什么？",
       answer:
-        "Google Gemini 3.1 Flash Image 的社区叫法。Berryon 模型页是 /nano-banana-2。占用同一绰号的无关站点（包括 Nano Banana Canvas）不是这个产品。",
+        "Google Gemini 3.1 Flash Image 的社区叫法。Berryon 模型页是 /nano-banana-2。占用同一绰号的无关站点不是这个产品。",
     },
     {
       question: "商品图该用哪一个？",
       answer:
         "包装静物、标签和市场版式先从 GPT Image 2 开始。用香蕉2探索光线和非常规裁切。选定方向后继续在画布上改。",
     },
-    {
-      question: "Berryon 和 Berrys.io 是同一家吗？",
-      answer:
-        "不是。Berryon（berryon.ai）是 DUMBOTECH LTD 的 AI 无限画布工作区。Berrys.io 是另一家公司。",
-    },
   ],
   closeEyebrow: "下一步",
   closeTitle: "同一条提示词，跑两个模型。",
   closeBody:
-    "让 brief、参考图和两边的输出都留在视野里。然后对留下的静帧做图层分离，或交给 Seedance 2.0——公开页仍是 Seedance 2.0，不是 2.5。",
-} as const;
+    "让 brief 和两边的输出都留在画布上。然后继续改留下的那张，或交给 Seedance 2.0——公开页仍是 Seedance 2.0。",
+} as const satisfies GptImage2VsNanoBanana2Copy;
