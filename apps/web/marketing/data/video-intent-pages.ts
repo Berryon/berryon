@@ -24,13 +24,27 @@ export type VideoIntentClip = {
   showsBrand: boolean;
 };
 
+export type VideoIntentFormDefault = {
+  id: string;
+  modelId: VideoModel;
+  prompt: string;
+  duration: number;
+  aspectRatio: VideoAspectRatio;
+  resolution?: VideoResolution;
+};
+
 export type VideoIntentPage = {
   id: VideoIntentPageId;
   route: string;
   slug: string;
   modelIds: readonly VideoModel[];
   clips: readonly VideoIntentClip[];
+  /** Opening form settings. Gallery order stays on `clips` when this is set. */
+  formDefault?: VideoIntentFormDefault;
 };
+
+const starterPrompt =
+  "One continuous four-second close shot of coffee pouring into a ceramic cup on a wooden table. Morning side light, a steady stream, quiet room tone. No text, no logos.";
 
 const pottery = seedanceComparisons[1];
 const volleyball = seedanceComparisons[0];
@@ -227,6 +241,13 @@ export const aiVideoGenerator: VideoIntentPage = {
     "minimax-h3",
     "seedance-v1.5-pro",
   ],
+  formDefault: {
+    id: "starter",
+    modelId: "seedance-v1.5-pro",
+    prompt: starterPrompt,
+    duration: 4,
+    aspectRatio: "16:9",
+  },
   clips: [
     {
       id: "pottery",
@@ -317,6 +338,16 @@ export function videoIntentSampleQuote(page: VideoIntentPage): number {
     modelId: clip.modelId,
     duration: clip.duration,
     resolution: clip.resolution,
+  }).finalCredits;
+}
+
+export function videoIntentOpeningQuote(page: VideoIntentPage): number {
+  const opening = page.formDefault;
+  if (!opening) return videoIntentSampleQuote(page);
+  return quoteVideoCredits({
+    modelId: opening.modelId,
+    duration: opening.duration,
+    resolution: opening.resolution,
   }).finalCredits;
 }
 

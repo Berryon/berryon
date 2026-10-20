@@ -5,6 +5,7 @@ import {
   aiMovieTrailerGenerator,
   aiVideoGenerator,
   type VideoIntentPageId,
+  videoIntentOpeningQuote,
   videoIntentSampleQuote,
 } from "../video-intent-pages";
 
@@ -34,7 +35,7 @@ type VideoIntentCopy = {
 
 const filmQuote = videoIntentSampleQuote(aiFilmGenerator);
 const trailerQuote = videoIntentSampleQuote(aiMovieTrailerGenerator);
-const generatorQuote = videoIntentSampleQuote(aiVideoGenerator);
+const generatorQuote = videoIntentOpeningQuote(aiVideoGenerator);
 
 const en: Record<VideoIntentPageId, VideoIntentCopy> = {
   generator: {
@@ -80,9 +81,14 @@ const en: Record<VideoIntentPageId, VideoIntentCopy> = {
         alt: "Grok Imagine Video of a white mug printed with berryon.ai",
         caption: "6s · 720p · 16:9. The mug is printed with readable berryon.ai.",
       },
+      starter: {
+        title: "4s starter",
+        alt: "Seedance 1.5 Pro pours coffee into a ceramic cup",
+        caption: "4s · 16:9. Opening price for this form.",
+      },
     },
     generatorTitle: "Generate on a live model",
-    generatorNote: `The form calls Berryon’s video API. It opens on Seedance 2.5, 15 seconds, 720p: ${generatorQuote} credits. A new account gets ${SIGNUP_BONUS_CREDITS} permanent credits once, so this sample needs a credit pack. The quote updates when you change model or length. Reference images and video edit stay on the canvas. Seedance 2.0 and MiniMax H3 are in the list and have no separate tile here.`,
+    generatorNote: `The form calls Berryon’s video API. It opens on Seedance 1.5 Pro, 4 seconds: ${generatorQuote} credits. A new account gets ${SIGNUP_BONUS_CREDITS} permanent credits once, so this opening run sits a few credits past that grant. The quote updates when you change model, length, or resolution. The 15-second pottery clip stays in the gallery as its own preset. Reference images and video edit stay on the canvas. Seedance 2.0 and MiniMax H3 are in the list and have no separate tile here.`,
     limitsTitle: "What one run returns",
     limits: [
       "One submission is one mp4. Berryon does not stitch shots, burn subtitles, or lay a score.",
@@ -310,9 +316,14 @@ const zh: Record<VideoIntentPageId, VideoIntentCopy> = {
         alt: "Grok Imagine Video 白杯上印着 berryon.ai",
         caption: "6 秒 · 720p · 16:9。杯身印有可读的 berryon.ai。",
       },
+      starter: {
+        title: "4 秒起步",
+        alt: "Seedance 1.5 Pro 把咖啡倒进陶瓷杯",
+        caption: "4 秒 · 16:9。这个表单的起步价。",
+      },
     },
     generatorTitle: "用当前模型生成",
-    generatorNote: `表单调用 Berryon 的视频接口。默认 Seedance 2.5、15 秒、720p，报价 ${generatorQuote} 积分。新账户一次性有 ${SIGNUP_BONUS_CREDITS} 永久积分，所以这条样例需要积分包。改模型或时长后报价会变。参考图和视频编辑在画布上。列表里的 Seedance 2.0 和 MiniMax H3 这一页没有单独样片。`,
+    generatorNote: `表单调用 Berryon 的视频接口。默认 Seedance 1.5 Pro、4 秒，报价 ${generatorQuote} 积分。新账户一次性有 ${SIGNUP_BONUS_CREDITS} 永久积分，所以这一条比赠送略高几分。改模型、时长或分辨率后报价会变。15 秒陶艺成片仍在画廊里，是单独的预设。参考图和视频编辑在画布上。列表里的 Seedance 2.0 和 MiniMax H3 这一页没有单独样片。`,
     limitsTitle: "一次运行得到什么",
     limits: [
       "一次提交是一条 mp4。Berryon 不会拼接镜头、烧字幕或铺配乐。",

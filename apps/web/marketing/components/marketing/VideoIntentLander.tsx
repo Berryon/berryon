@@ -87,26 +87,43 @@ export function VideoIntentLander({ pageId }: { pageId: VideoIntentPageId }) {
 
         <MarketingVideoGenerator
           className="mt-10 scroll-mt-28"
-          initialAspectRatio={hero.aspectRatio}
-          initialDuration={hero.duration}
-          initialPrompt={hero.prompt}
-          initialResolution={hero.resolution as VideoResolution | undefined}
+          initialAspectRatio={page.formDefault?.aspectRatio ?? hero.aspectRatio}
+          initialDuration={page.formDefault?.duration ?? hero.duration}
+          initialPrompt={page.formDefault?.prompt ?? hero.prompt}
+          initialResolution={
+            (page.formDefault?.resolution ?? hero.resolution) as VideoResolution | undefined
+          }
           locale={locale}
           modelIds={page.modelIds}
-          promptPresets={page.clips.map((clip) => ({
-            id: clip.id,
-            title: copy.clips[clip.id]?.title ?? clip.id,
-            prompt: clip.prompt,
-            modelId: clip.modelId,
-            duration: clip.duration,
-            aspectRatio: clip.aspectRatio as VideoAspectRatio,
-            resolution: clip.resolution,
-            preview: {
-              alt: copy.clips[clip.id]?.alt ?? clip.id,
-              poster: clip.poster,
-              src: clip.src,
-            },
-          }))}
+          promptPresets={[
+            ...(page.formDefault
+              ? [
+                  {
+                    id: page.formDefault.id,
+                    title: copy.clips[page.formDefault.id]?.title ?? page.formDefault.id,
+                    prompt: page.formDefault.prompt,
+                    modelId: page.formDefault.modelId,
+                    duration: page.formDefault.duration,
+                    aspectRatio: page.formDefault.aspectRatio,
+                    resolution: page.formDefault.resolution,
+                  },
+                ]
+              : []),
+            ...page.clips.map((clip) => ({
+              id: clip.id,
+              title: copy.clips[clip.id]?.title ?? clip.id,
+              prompt: clip.prompt,
+              modelId: clip.modelId,
+              duration: clip.duration,
+              aspectRatio: clip.aspectRatio as VideoAspectRatio,
+              resolution: clip.resolution,
+              preview: {
+                alt: copy.clips[clip.id]?.alt ?? clip.id,
+                poster: clip.poster,
+                src: clip.src,
+              },
+            })),
+          ]}
           slug={page.slug}
           title={copy.generatorTitle}
         />
