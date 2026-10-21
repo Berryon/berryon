@@ -8,38 +8,46 @@ const rawModelPages = [
   {
     slug: "gpt-image-2",
     route: "/gpt-image-2",
-    title: "Titanium field watch, rangefinder desk, and harbor poster",
+    title: "Generate campaign stills",
     description:
-      "Try one image here: a titanium field-watch packshot, rangefinder desk, exploded sneaker schematic, or harbor poster. Proof every word.",
+      "Photoreal lookbook frames from a production brief. Generate one still on Berryon, then proof it.",
     modelId: "gpt-image-2",
     bestFor: [
-      "Commercial product stills",
-      "Posters and social frames",
-      "Exploded views and annotated boards",
-      "Reference-led image editing",
+      "Photoreal campaign and lookbook stills",
+      "Production-brief prompts",
+      "Reference-led image editing on the canvas",
+      "Draft text you still proof",
     ],
     practicalNotes: [
       {
         title: "Write the prompt like a production brief",
-        body: "Name the deliverable, subject, composition, required elements, and review criteria. For edits, specify the one change you want and what must remain unchanged.",
+        body: "Name the deliverable, subject, light, crop, and what must stay out of frame. The prompt cards on this page are the briefs that produced the stills.",
       },
       {
         title: "Treat generated text as draft material",
-        body: "OpenAI documents improved text rendering, but also warns that precise placement and clarity can still fail. Proof every word and rebuild final typography.",
+        body: "OpenAI documents improved text rendering, but precise placement and clarity can still fail. Proof every word and rebuild final typography.",
       },
       {
-        title: "Separate the page tryout from the full route",
-        body: "Berryon's core route can request up to four outputs and valid custom dimensions. This page deliberately exposes one medium-quality output and six common aspect ratios.",
+        title: "Separate this page from the canvas",
+        body: "This page generates one image at a time across six common aspect ratios. The default quality is medium. Image edits, up to four outputs, and valid custom dimensions are on the canvas.",
       },
     ],
     limits: [
       {
-        title: "Transparency is a preview feature",
-        body: "OpenAI documents transparent PNG and WebP output in preview. This page does not expose the background control, so verify the returned file before relying on alpha.",
+        title: "Proof every word",
+        body: "Rendered type can misspell or drift. Rebuild legal copy, prices, and final typography.",
       },
       {
-        title: "Precision and consistency still need review",
-        body: "Precise composition and recurring brand elements can drift across runs. Use deterministic tools for exact production geometry.",
+        title: "The next run can differ",
+        body: "Characters, garments, and small marks can change between generations. Compare every result.",
+      },
+      {
+        title: "High quality costs more than the signup grant",
+        body: "A medium still on this page costs 8 credits. High quality on these crops costs 24 to 30 credits. New accounts receive 20 free credits, which covers medium and not high.",
+      },
+      {
+        title: "Exact geometry belongs in another tool",
+        body: "Masks, diagrams, and production measurements are guidance here. Use a deterministic tool when the pixels must match a spec.",
       },
     ],
     referenceLinks: [
@@ -63,28 +71,33 @@ const rawModelPages = [
       },
     ],
     relatedTools: ["ai-background-remover", "ai-image-upscaler"],
-    relatedPrompts: [
-      "volt-lane-sneakers",
-      "northframe-desk",
-      "harbor-300-exploded",
-      "fog-overpass-poster",
-    ],
+    relatedPrompts: [],
     faqs: [
       {
-        question: "Can GPT Image 2 create final typography?",
+        question: "Can you try GPT Image 2 free?",
+        answer:
+          "New accounts receive 20 free credits. They stay on the account; Berryon does not add a daily grant. A medium still on this page costs 8 credits, so the signup grant covers one. Low quality costs 2 credits. High quality on these crops costs 24 to 30 credits, which is more than the grant.",
+      },
+      {
+        question: "What should a GPT Image 2 prompt include?",
+        answer:
+          "Name the deliverable, the subject, the light, the crop, and what must stay out of frame. The cards on this page are the prompts that produced the stills. Copy one and change the subject. Proof any text the image renders.",
+      },
+      {
+        question: "Does Berryon sell a GPT Image 2 API?",
+        answer:
+          "No. OpenAI documents a GPT Image 2 API. Berryon does not sell API access. Generate on this page or in the canvas.",
+      },
+      {
+        question: "Can GPT Image 2 set final typography?",
         answer:
           "It can render useful text, but proof every word and rebuild critical typography before delivery.",
       },
-      {
-        question: "What is the practical workflow?",
-        answer:
-          "Start with a production brief, generate a small set, review composition and text, then move the selected result into the canvas.",
-      },
     ],
     seo: {
-      title: "GPT Image 2: Try Field Watch, Desk & Harbor | Berryon",
+      title: "GPT Image 2: Generate Campaign Stills | Berryon",
       description:
-        "Try a titanium field-watch packshot, rangefinder desk, exploded sneaker schematic, or harbor poster with GPT Image 2. Generate one still on Berryon.",
+        "Generate photoreal campaign and lookbook stills with GPT Image 2 on Berryon. New accounts get 20 free credits, enough for a medium still on this page.",
       canonicalPath: "/gpt-image-2",
     },
   },

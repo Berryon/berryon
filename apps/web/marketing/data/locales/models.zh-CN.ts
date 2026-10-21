@@ -10,24 +10,71 @@ type ModelPageCopy = Pick<MarketingModelPage, "bestFor" | "description" | "title
 
 export const zhModelPageCopy: Record<string, ModelPageCopy> = {
   "gpt-image-2": {
-    title: "钛金属野战表、旁轴桌面与港湾海报",
-    description:
-      "本页可试一张：钛金属野战表商品图、旁轴桌面、球鞋爆炸图或港湾海报。文字请逐字校对。",
-    bestFor: ["商业商品静物", "海报与社交画幅", "爆炸图与标注稿", "参考图编辑"],
+    title: "生成写实广告静帧",
+    description: "用制作简报生成写实画册静帧。在 Berryon 上生成一张，再校对结果。",
+    bestFor: [
+      "写实广告与画册静帧",
+      "制作 brief 提示词",
+      "画布上的参考图编辑",
+      "仍需校对的画面文字",
+    ],
+    practicalNotes: [
+      {
+        title: "把提示词写成制作 brief",
+        body: "写明交付物、主体、光线、画幅，以及什么不能入画。本页卡片上的文字就是生成那些静帧的 brief。",
+      },
+      {
+        title: "生成的文字只是草稿",
+        body: "OpenAI 写过文字渲染有改进，但位置和清晰度仍会失败。逐字校对，并重做最终排版。",
+      },
+      {
+        title: "本页和画布不是同一条路径",
+        body: "本页每次一张，六个常用画幅，默认中等质量。参考图编辑、最多四张和符合规则的自定义尺寸在画布里。",
+      },
+    ],
+    limits: [
+      {
+        title: "逐字校对",
+        body: "画面里的文字可能拼错或漂移。法律文案、价格和最终排版应重新制作。",
+      },
+      {
+        title: "下一张可能不一样",
+        body: "人物、衣服和小标记会在多次生成之间变化。逐张比较。",
+      },
+      {
+        title: "高质量超过新用户赠送额度",
+        body: "本页中等质量一张是 8 积分。这些画幅的高质量是 24 到 30 积分。新注册赠送 20 个免费积分，够中等质量，不够高质量。",
+      },
+      {
+        title: "精确几何交给别的工具",
+        body: "遮罩、图纸和生产尺寸在这里只是引导。像素必须符合规格时，用确定性工具。",
+      },
+    ],
     faqs: [
+      {
+        question: "GPT Image 2 能免费试吗？",
+        answer:
+          "新账户获赠 20 个免费积分，记在账户里，没有每日赠送。本页中等质量一张是 8 积分，赠送额度够生成一张。低质量是 2 积分。这些画幅的高质量是 24 到 30 积分，超过赠送额度。",
+      },
+      {
+        question: "GPT Image 2 提示词要写什么？",
+        answer:
+          "写明交付物、主体、光线、画幅，以及什么不能入画。本页卡片就是生成那些静帧的提示词。复制一条，再改主体。画面里的文字要校对。",
+      },
+      {
+        question: "Berryon 出售 GPT Image 2 API 吗？",
+        answer:
+          "不出售。OpenAI 文档里有 GPT Image 2 的 API。Berryon 不提供 API 访问。在本页或画布里生成。",
+      },
       {
         question: "GPT Image 2 能直接生成最终排版吗？",
         answer: "它能生成可用文字，但交付前仍应逐字校对，并重建关键排版。",
       },
-      {
-        question: "实际工作流是什么？",
-        answer: "先写生产简报，少量生成并检查构图和文字，再把选中的结果带入画布。",
-      },
     ],
     seo: {
-      title: "GPT Image 2：试野战表、桌面与港湾海报 | Berryon",
+      title: "GPT Image 2：生成写实广告静帧 | Berryon",
       description:
-        "在 Berryon 试用 GPT Image 2：钛金属野战表商品图、旁轴桌面、球鞋爆炸图或港湾海报，本页可试一张。",
+        "在 Berryon 用 GPT Image 2 生成写实广告与画册静帧。新注册赠送 20 个免费积分，足够在本页生成一张中等质量的图。",
     },
   },
   "nano-banana-2": {

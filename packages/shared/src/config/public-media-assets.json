@@ -5842,5 +5842,69 @@
     "contentType": "image/webp",
     "width": 1376,
     "height": 768
+  },
+  "/gpt-image-2/atelier.webp": {
+    "url": "https://img.berryon.art/marketing/seo/c96e64a4462bf185/gpt-image-2/atelier.webp",
+    "sha256": "c96e64a4462bf18587af51fe7174287567e198b916747f96cfd813b31e2ae58b",
+    "bytes": 94430,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1280
+  },
+  "/gpt-image-2/colonnade.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f728a25f8ea7274f/gpt-image-2/colonnade.webp",
+    "sha256": "f728a25f8ea7274ff7e3fd56a1c3f5f11bc3a9a0fc2a421f3069dc4e593b3d96",
+    "bytes": 61944,
+    "contentType": "image/webp",
+    "width": 864,
+    "height": 1536
+  },
+  "/gpt-image-2/og.webp": {
+    "url": "https://img.berryon.art/marketing/seo/b2be18d4568ccc5b/gpt-image-2/og.webp",
+    "sha256": "b2be18d4568ccc5b98d86b5cc9dc2db612c6b47a07523e7bb63d5925eca6d808",
+    "bytes": 61472,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 630
+  },
+  "/gpt-image-2/plate.webp": {
+    "url": "https://img.berryon.art/marketing/seo/bdbca6911bb590e1/gpt-image-2/plate.webp",
+    "sha256": "bdbca6911bb590e12d8110f2cfc62dcd5077b32035539ee92bae573f0092f37e",
+    "bytes": 46914,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1280
+  },
+  "/gpt-image-2/pool.webp": {
+    "url": "https://img.berryon.art/marketing/seo/e0cec353ee8bc313/gpt-image-2/pool.webp",
+    "sha256": "e0cec353ee8bc3138adab4661a11edc52bf988e33411b4417ab6069419827928",
+    "bytes": 68864,
+    "contentType": "image/webp",
+    "width": 1536,
+    "height": 864
+  },
+  "/gpt-image-2/stair.webp": {
+    "url": "https://img.berryon.art/marketing/seo/dc540cae5d1d1d48/gpt-image-2/stair.webp",
+    "sha256": "dc540cae5d1d1d48513c996728f13c7b20522cfd65ab118fd61511d397938ccf",
+    "bytes": 77652,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1536
+  },
+  "/gpt-image-2/terrace.webp": {
+    "url": "https://img.berryon.art/marketing/seo/e5db61666d526886/gpt-image-2/terrace.webp",
+    "sha256": "e5db61666d52688611cbd417ee883404099cce50a5fe5fb1f8858fdfff2b2267",
+    "bytes": 100480,
+    "contentType": "image/webp",
+    "width": 1536,
+    "height": 864
+  },
+  "/gpt-image-2/window.webp": {
+    "url": "https://img.berryon.art/marketing/seo/40ac38d8870154a5/gpt-image-2/window.webp",
+    "sha256": "40ac38d8870154a5c0c4cc4e4cbe636755122f7fab1746cae5ab27f1b1c8eaea",
+    "bytes": 63926,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1280
   }
 }
