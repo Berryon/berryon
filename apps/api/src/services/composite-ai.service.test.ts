@@ -31,6 +31,7 @@ describe("CompositeAIService", () => {
       "nano-banana-pro",
       "seedream-5-lite",
       "flux-2-pro",
+      "flux-3-image-klein",
       "gpt-image-1.5",
       "gpt-image-2",
     ] as const) {
@@ -45,7 +46,7 @@ describe("CompositeAIService", () => {
       });
     }
 
-    expect(apimart.getGenerateCalls()).toHaveLength(5);
+    expect(apimart.getGenerateCalls()).toHaveLength(6);
     expect(fal.getGenerateCalls()).toEqual([]);
   });
 

@@ -33,6 +33,7 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "seedream-5-pro": { Mono: Volcengine, Color: Volcengine.Color },
   "flux-2-pro": { Mono: Flux, Color: Flux },
   "flux-3-image": { Mono: Flux, Color: Flux },
+  "flux-3-image-klein": { Mono: Flux, Color: Flux },
   "ideogram-4.5": { Mono: Ideogram, Color: Ideogram },
   "gpt-image-1.5": { Mono: OpenAI, Color: OpenAI },
   "gpt-image-2.5-flare": { Mono: OpenAI, Color: OpenAI },

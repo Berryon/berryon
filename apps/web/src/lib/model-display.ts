@@ -42,6 +42,9 @@ export const IMAGE_MODEL_DISPLAY = {
   "flux-3-image": {
     descriptionKey: "modelDescriptions.image.flux_3_image",
   },
+  "flux-3-image-klein": {
+    descriptionKey: "modelDescriptions.image.flux_3_image_klein",
+  },
   "ideogram-4.5": {
     descriptionKey: "modelDescriptions.image.ideogram_4_5",
   },

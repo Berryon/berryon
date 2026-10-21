@@ -152,6 +152,39 @@ describe("APIMart image adapter", () => {
       size: "3:2",
       resolution: "2K",
     });
+
+    expect(
+      buildApimartImageGenerationBody({
+        model: "flux-3-image-klein",
+        prompt: "add a blue scarf",
+        aspectRatio: "1:1",
+        imageSize: "1K",
+        numberOfImages: 1,
+        referenceImages: ["https://cdn.berryon.ai/fox.jpg"],
+      }),
+    ).toEqual({
+      model: "flux-3-image-klein",
+      prompt: "add a blue scarf",
+      size: "1:1",
+      resolution: "1k",
+      n: 1,
+      image_urls: ["https://cdn.berryon.ai/fox.jpg"],
+    });
+
+    expect(
+      buildApimartImageGenerationBody({
+        model: "flux-3-image-klein",
+        prompt: "a red fox",
+        aspectRatio: "auto",
+        imageSize: "4K",
+        numberOfImages: 1,
+      }),
+    ).toEqual({
+      model: "flux-3-image-klein",
+      prompt: "a red fox",
+      resolution: "4k",
+      n: 1,
+    });
   });
 
   it("maps GPT image models with quality and custom dimensions", () => {

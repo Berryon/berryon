@@ -260,6 +260,7 @@ describe("generation execution engine", () => {
       "seedream-5-lite",
       "seedream-5-pro",
       "flux-2-pro",
+      "flux-3-image-klein",
       "gpt-image-1.5",
       "gpt-image-2",
     ]) {

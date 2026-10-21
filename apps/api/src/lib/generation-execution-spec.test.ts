@@ -201,6 +201,37 @@ describe("compileGenerationExecutionSpec", () => {
     });
   });
 
+  it("compiles FLUX.3 Image Klein to the APIMart image generation body", () => {
+    expect(
+      compileGenerationExecutionSpec(
+        {
+          type: "image_generate",
+          request: {
+            prompt: "add a blue scarf",
+            model: "flux-3-image-klein",
+            aspectRatio: "1:1",
+            imageSize: "1K",
+            numberOfImages: 1,
+            referenceImages: ["https://cdn.berryon.ai/fox.jpg"],
+          },
+        },
+        "apimart",
+      ),
+    ).toEqual({
+      version: 1,
+      adapterKind: "apimart-image",
+      endpoint: "v1/images/generations",
+      input: {
+        model: "flux-3-image-klein",
+        prompt: "add a blue scarf",
+        size: "1:1",
+        resolution: "1k",
+        n: 1,
+        image_urls: ["https://cdn.berryon.ai/fox.jpg"],
+      },
+    });
+  });
+
   it("keeps a compiled spec when retry billing updates its payload envelope", () => {
     const executionSpec = compileGenerationExecutionSpec(
       {

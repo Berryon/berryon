@@ -23,6 +23,7 @@ export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
   "seedream-5-pro": { profileId: "image-seedream-pro" },
   "flux-2-pro": { profileId: "image-flat" },
   "flux-3-image": { profileId: "image-flux3" },
+  "flux-3-image-klein": { profileId: "image-flux3-klein" },
   "ideogram-4.5": { profileId: "image-ideogram" },
   // GPT Image 1.5: see image-matrix profile.
   "gpt-image-1.5": { profileId: "image-matrix" },

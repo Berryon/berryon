@@ -6,6 +6,7 @@ export type PricingProfileId =
   | "image-premium"
   | "image-flat"
   | "image-flux3"
+  | "image-flux3-klein"
   | "image-ideogram"
   | "image-seedream-lite"
   | "image-seedream-pro"
@@ -184,6 +185,18 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     // ponytail: only the regular 1K price is confirmed; verify 2K/4K pricing before enabling them.
     baseCredits: creditsFromUsdCost(0.048),
     roundingUnit: 2,
+  },
+  // APIMart Gold catalog, 2026-10-21. Live 1K text-to-image and edit both cost $0.0072.
+  // 2K $0.0112 and 4K $0.0288 are the same catalog's after_discount prices.
+  "image-flux3-klein": {
+    id: "image-flux3-klein",
+    baseCredits: creditsFromUsdCost(0.0072),
+    roundingUnit: 2,
+    sizeCreditsMatrix: {
+      "1K": creditsFromUsdCost(0.0072),
+      "2K": creditsFromUsdCost(0.0112),
+      "4K": creditsFromUsdCost(0.0288),
+    },
   },
   "image-ideogram": {
     id: "image-ideogram",

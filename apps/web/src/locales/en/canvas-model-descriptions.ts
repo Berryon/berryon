@@ -11,6 +11,7 @@ export const modelDescriptions = {
     seedream_5_pro: "Precise edits and high-quality final renders",
     flux_2_pro: "Strong style for concept art",
     flux_3_image: "Versatile image generation and reference edits",
+    flux_3_image_klein: "Fast FLUX.3 drafts and reference edits",
     ideogram_4_5: "Clear typography; edits the first reference image",
     gpt_image_1_5: "Reliable fallback for general generation",
     midjourney_v8_2: "Latest Midjourney model with HD output",

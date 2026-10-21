@@ -58,6 +58,7 @@ const APIMART_IMAGE_MODEL_CONFIGS: Record<string, ApimartModelConfig> = {
   "seedream-5-lite": { model: "doubao-seedream-5-0-lite" },
   "seedream-5-pro": { model: "doubao-seedream-5-0-pro" },
   "flux-2-pro": { model: "flux-2-pro" },
+  "flux-3-image-klein": { model: "flux-3-image-klein", lowerCaseResolution: true },
   "gpt-image-1.5": {
     model: "gpt-image-1.5-official",
     supportsQuality: true,

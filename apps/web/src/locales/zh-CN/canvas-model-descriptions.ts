@@ -11,6 +11,7 @@ export const modelDescriptions = {
     seedream_5_pro: "精准编辑与高质量成稿",
     flux_2_pro: "风格表现强，适合概念图",
     flux_3_image: "通用出图与多参考图编辑",
+    flux_3_image_klein: "更快的 FLUX.3 出图与参考图编辑",
     ideogram_4_5: "文字表现清晰；编辑第一张参考图",
     gpt_image_1_5: "稳定备用，适合通用生成",
     midjourney_v8_2: "最新版本，支持高清输出",

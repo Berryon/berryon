@@ -84,4 +84,30 @@ describe("Ideogram 4.5 and FLUX.3 Image product contracts", () => {
       supportedSizes: ["1K"],
     });
   });
+
+  it("charges FLUX.3 Klein by APIMart resolution without a reference surcharge", () => {
+    expect(quoteImageCredits({ modelId: "flux-3-image-klein", imageSize: "1K" }).finalCredits).toBe(
+      2,
+    );
+    expect(quoteImageCredits({ modelId: "flux-3-image-klein", imageSize: "2K" }).finalCredits).toBe(
+      2,
+    );
+    expect(quoteImageCredits({ modelId: "flux-3-image-klein", imageSize: "4K" }).finalCredits).toBe(
+      4,
+    );
+    expect(
+      quoteImageCredits({
+        modelId: "flux-3-image-klein",
+        imageSize: "4K",
+        referenceImageCount: 10,
+      }).finalCredits,
+    ).toBe(4);
+    expect(getImageModelConfig("flux-3-image-klein")).toMatchObject({
+      provider: "apimart",
+      maxImages: 1,
+      supportsN: false,
+      maxReferenceImages: 10,
+      supportedSizes: ["1K", "2K", "4K"],
+    });
+  });
 });
