@@ -24,18 +24,8 @@
         "width": 864,
         "height": 1152,
         "boundingBox": {
-          "absolute": [
-            0,
-            0,
-            864,
-            1152
-          ],
-          "normalized": [
-            0,
-            0,
-            1,
-            1
-          ]
+          "absolute": [0, 0, 864, 1152],
+          "normalized": [0, 0, 1, 1]
         }
       },
       {
@@ -46,18 +36,8 @@
         "width": 469,
         "height": 495,
         "boundingBox": {
-          "absolute": [
-            810,
-            0,
-            864,
-            57
-          ],
-          "normalized": [
-            938,
-            0,
-            999,
-            49
-          ]
+          "absolute": [810, 0, 864, 57],
+          "normalized": [938, 0, 999, 49]
         }
       },
       {
@@ -68,18 +48,8 @@
         "width": 791,
         "height": 555,
         "boundingBox": {
-          "absolute": [
-            113,
-            443,
-            520,
-            729
-          ],
-          "normalized": [
-            131,
-            385,
-            601,
-            632
-          ]
+          "absolute": [113, 443, 520, 729],
+          "normalized": [131, 385, 601, 632]
         }
       },
       {
@@ -90,18 +60,8 @@
         "width": 801,
         "height": 676,
         "boundingBox": {
-          "absolute": [
-            275,
-            512,
-            709,
-            878
-          ],
-          "normalized": [
-            318,
-            444,
-            819,
-            761
-          ]
+          "absolute": [275, 512, 709, 878],
+          "normalized": [318, 444, 819, 761]
         }
       }
     ]
@@ -131,18 +91,8 @@
         "width": 1024,
         "height": 1024,
         "boundingBox": {
-          "absolute": [
-            0,
-            0,
-            1024,
-            1024
-          ],
-          "normalized": [
-            0,
-            0,
-            1,
-            1
-          ]
+          "absolute": [0, 0, 1024, 1024],
+          "normalized": [0, 0, 1, 1]
         }
       },
       {
@@ -153,18 +103,8 @@
         "width": 1120,
         "height": 763,
         "boundingBox": {
-          "absolute": [
-            0,
-            0,
-            1024,
-            697
-          ],
-          "normalized": [
-            0,
-            0,
-            999,
-            680
-          ]
+          "absolute": [0, 0, 1024, 697],
+          "normalized": [0, 0, 999, 680]
         }
       },
       {
@@ -175,18 +115,8 @@
         "width": 1488,
         "height": 474,
         "boundingBox": {
-          "absolute": [
-            0,
-            698,
-            1024,
-            1024
-          ],
-          "normalized": [
-            0,
-            682,
-            999,
-            999
-          ]
+          "absolute": [0, 698, 1024, 1024],
+          "normalized": [0, 682, 999, 999]
         }
       },
       {
@@ -197,18 +127,8 @@
         "width": 1135,
         "height": 438,
         "boundingBox": {
-          "absolute": [
-            656,
-            639,
-            1024,
-            780
-          ],
-          "normalized": [
-            641,
-            624,
-            999,
-            761
-          ]
+          "absolute": [656, 639, 1024, 780],
+          "normalized": [641, 624, 999, 761]
         }
       },
       {
@@ -219,18 +139,8 @@
         "width": 402,
         "height": 1028,
         "boundingBox": {
-          "absolute": [
-            278,
-            426,
-            424,
-            800
-          ],
-          "normalized": [
-            271,
-            416,
-            413,
-            780
-          ]
+          "absolute": [278, 426, 424, 800],
+          "normalized": [271, 416, 413, 780]
         }
       },
       {
@@ -241,18 +151,8 @@
         "width": 388,
         "height": 992,
         "boundingBox": {
-          "absolute": [
-            672,
-            426,
-            819,
-            800
-          ],
-          "normalized": [
-            656,
-            416,
-            799,
-            780
-          ]
+          "absolute": [672, 426, 819, 800],
+          "normalized": [656, 416, 799, 780]
         }
       },
       {
@@ -263,18 +163,8 @@
         "width": 763,
         "height": 801,
         "boundingBox": {
-          "absolute": [
-            433,
-            567,
-            662,
-            807
-          ],
-          "normalized": [
-            423,
-            554,
-            646,
-            787
-          ]
+          "absolute": [433, 567, 662, 807],
+          "normalized": [423, 554, 646, 787]
         }
       }
     ]
@@ -304,18 +194,8 @@
         "width": 1248,
         "height": 832,
         "boundingBox": {
-          "absolute": [
-            0,
-            0,
-            1248,
-            832
-          ],
-          "normalized": [
-            0,
-            0,
-            1,
-            1
-          ]
+          "absolute": [0, 0, 1248, 832],
+          "normalized": [0, 0, 1, 1]
         }
       },
       {
@@ -326,18 +206,8 @@
         "width": 1221,
         "height": 507,
         "boundingBox": {
-          "absolute": [
-            0,
-            0,
-            528,
-            220
-          ],
-          "normalized": [
-            0,
-            0,
-            422,
-            263
-          ]
+          "absolute": [0, 0, 528, 220],
+          "normalized": [0, 0, 422, 263]
         }
       },
       {
@@ -348,18 +218,8 @@
         "width": 1037,
         "height": 677,
         "boundingBox": {
-          "absolute": [
-            35,
-            302,
-            849,
-            832
-          ],
-          "normalized": [
-            28,
-            363,
-            679,
-            999
-          ]
+          "absolute": [35, 302, 849, 832],
+          "normalized": [28, 363, 679, 999]
         }
       },
       {
@@ -370,18 +230,8 @@
         "width": 643,
         "height": 1011,
         "boundingBox": {
-          "absolute": [
-            905,
-            0,
-            1248,
-            539
-          ],
-          "normalized": [
-            725,
-            0,
-            999,
-            647
-          ]
+          "absolute": [905, 0, 1248, 539],
+          "normalized": [725, 0, 999, 647]
         }
       },
       {
@@ -392,18 +242,8 @@
         "width": 859,
         "height": 570,
         "boundingBox": {
-          "absolute": [
-            555,
-            41,
-            802,
-            205
-          ],
-          "normalized": [
-            445,
-            49,
-            642,
-            245
-          ]
+          "absolute": [555, 41, 802, 205],
+          "normalized": [445, 49, 642, 245]
         }
       },
       {
@@ -414,18 +254,8 @@
         "width": 729,
         "height": 713,
         "boundingBox": {
-          "absolute": [
-            951,
-            317,
-            1096,
-            458
-          ],
-          "normalized": [
-            762,
-            381,
-            877,
-            549
-          ]
+          "absolute": [951, 317, 1096, 458],
+          "normalized": [762, 381, 877, 549]
         }
       },
       {
@@ -436,18 +266,8 @@
         "width": 795,
         "height": 650,
         "boundingBox": {
-          "absolute": [
-            916,
-            603,
-            1145,
-            790
-          ],
-          "normalized": [
-            734,
-            725,
-            917,
-            948
-          ]
+          "absolute": [916, 603, 1145, 790],
+          "normalized": [734, 725, 917, 948]
         }
       },
       {
@@ -458,18 +278,8 @@
         "width": 70,
         "height": 1172,
         "boundingBox": {
-          "absolute": [
-            432,
-            457,
-            451,
-            775
-          ],
-          "normalized": [
-            346,
-            549,
-            361,
-            930
-          ]
+          "absolute": [432, 457, 451, 775],
+          "normalized": [346, 549, 361, 930]
         }
       }
     ]
@@ -499,18 +309,8 @@
         "width": 1184,
         "height": 816,
         "boundingBox": {
-          "absolute": [
-            0,
-            0,
-            1184,
-            816
-          ],
-          "normalized": [
-            0,
-            0,
-            1,
-            1
-          ]
+          "absolute": [0, 0, 1184, 816],
+          "normalized": [0, 0, 1, 1]
         }
       },
       {
@@ -521,18 +321,8 @@
         "width": 1216,
         "height": 612,
         "boundingBox": {
-          "absolute": [
-            0,
-            0,
-            1184,
-            595
-          ],
-          "normalized": [
-            0,
-            0,
-            999,
-            728
-          ]
+          "absolute": [0, 0, 1184, 595],
+          "normalized": [0, 0, 999, 728]
         }
       },
       {
@@ -543,18 +333,8 @@
         "width": 881,
         "height": 412,
         "boundingBox": {
-          "absolute": [
-            687,
-            527,
-            837,
-            597
-          ],
-          "normalized": [
-            580,
-            646,
-            706,
-            730
-          ]
+          "absolute": [687, 527, 837, 597],
+          "normalized": [580, 646, 706, 730]
         }
       },
       {
@@ -565,18 +345,8 @@
         "width": 251,
         "height": 895,
         "boundingBox": {
-          "absolute": [
-            53,
-            73,
-            102,
-            247
-          ],
-          "normalized": [
-            45,
-            89,
-            85,
-            301
-          ]
+          "absolute": [53, 73, 102, 247],
+          "normalized": [45, 89, 85, 301]
         }
       },
       {
@@ -587,18 +357,8 @@
         "width": 1085,
         "height": 589,
         "boundingBox": {
-          "absolute": [
-            0,
-            460,
-            657,
-            816
-          ],
-          "normalized": [
-            0,
-            564,
-            554,
-            999
-          ]
+          "absolute": [0, 460, 657, 816],
+          "normalized": [0, 564, 554, 999]
         }
       },
       {
@@ -609,18 +369,8 @@
         "width": 869,
         "height": 647,
         "boundingBox": {
-          "absolute": [
-            0,
-            84,
-            704,
-            609
-          ],
-          "normalized": [
-            0,
-            103,
-            594,
-            745
-          ]
+          "absolute": [0, 84, 704, 609],
+          "normalized": [0, 103, 594, 745]
         }
       },
       {
@@ -631,18 +381,8 @@
         "width": 673,
         "height": 910,
         "boundingBox": {
-          "absolute": [
-            832,
-            341,
-            1184,
-            816
-          ],
-          "normalized": [
-            703,
-            418,
-            999,
-            999
-          ]
+          "absolute": [832, 341, 1184, 816],
+          "normalized": [703, 418, 999, 999]
         }
       },
       {
@@ -653,18 +393,8 @@
         "width": 850,
         "height": 670,
         "boundingBox": {
-          "absolute": [
-            25,
-            392,
-            285,
-            598
-          ],
-          "normalized": [
-            21,
-            480,
-            240,
-            732
-          ]
+          "absolute": [25, 392, 285, 598],
+          "normalized": [21, 480, 240, 732]
         }
       },
       {
@@ -675,18 +405,8 @@
         "width": 1079,
         "height": 348,
         "boundingBox": {
-          "absolute": [
-            479,
-            622,
-            982,
-            784
-          ],
-          "normalized": [
-            405,
-            762,
-            829,
-            960
-          ]
+          "absolute": [479, 622, 982, 784],
+          "normalized": [405, 762, 829, 960]
         }
       },
       {
@@ -697,18 +417,8 @@
         "width": 960,
         "height": 430,
         "boundingBox": {
-          "absolute": [
-            656,
-            427,
-            1100,
-            627
-          ],
-          "normalized": [
-            554,
-            523,
-            928,
-            767
-          ]
+          "absolute": [656, 427, 1100, 627],
+          "normalized": [554, 523, 928, 767]
         }
       }
     ]
@@ -738,18 +448,8 @@
         "width": 1072,
         "height": 1056,
         "boundingBox": {
-          "absolute": [
-            0,
-            0,
-            1072,
-            1056
-          ],
-          "normalized": [
-            0,
-            0,
-            1,
-            1
-          ]
+          "absolute": [0, 0, 1072, 1056],
+          "normalized": [0, 0, 1, 1]
         }
       },
       {
@@ -760,18 +460,8 @@
         "width": 1392,
         "height": 308,
         "boundingBox": {
-          "absolute": [
-            0,
-            0,
-            1072,
-            236
-          ],
-          "normalized": [
-            0,
-            0,
-            999,
-            223
-          ]
+          "absolute": [0, 0, 1072, 236],
+          "normalized": [0, 0, 999, 223]
         }
       },
       {
@@ -782,18 +472,8 @@
         "width": 554,
         "height": 1137,
         "boundingBox": {
-          "absolute": [
-            0,
-            31,
-            253,
-            548
-          ],
-          "normalized": [
-            0,
-            29,
-            235,
-            518
-          ]
+          "absolute": [0, 31, 253, 548],
+          "normalized": [0, 29, 235, 518]
         }
       },
       {
@@ -804,18 +484,8 @@
         "width": 483,
         "height": 1003,
         "boundingBox": {
-          "absolute": [
-            289,
-            265,
-            466,
-            630
-          ],
-          "normalized": [
-            270,
-            251,
-            434,
-            596
-          ]
+          "absolute": [289, 265, 466, 630],
+          "normalized": [270, 251, 434, 596]
         }
       },
       {
@@ -826,18 +496,8 @@
         "width": 464,
         "height": 1039,
         "boundingBox": {
-          "absolute": [
-            619,
-            289,
-            799,
-            690
-          ],
-          "normalized": [
-            577,
-            274,
-            744,
-            652
-          ]
+          "absolute": [619, 289, 799, 690],
+          "normalized": [577, 274, 744, 652]
         }
       }
     ]
