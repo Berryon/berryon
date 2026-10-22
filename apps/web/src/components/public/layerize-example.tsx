@@ -5,6 +5,26 @@ import layerizeManifest from "../../../public/seedream-layerize/examples/manifes
 
 export type LayerizeExample = (typeof layerizeManifest)[number];
 
+export type LayerizeCardLabels = {
+  background: string;
+  finalHeading: string;
+  finalLayers: string;
+  moreLayers: string;
+  original: string;
+  separateLayers: string;
+  source: string;
+};
+
+const defaultCardLabels: LayerizeCardLabels = {
+  background: "Reconstructed background",
+  finalHeading: "FINAL LAYERS",
+  finalLayers: "final layers",
+  moreLayers: "more layers",
+  original: "ORIGINAL IMAGE",
+  separateLayers: "separate layers",
+  source: "Source:",
+};
+
 function getSourceSrcSet(example: LayerizeExample) {
   const sourceUrl = marketingAssetUrl(example.source);
   return [
@@ -21,9 +41,11 @@ function getSourceSrcSet(example: LayerizeExample) {
 export function LayerizeExampleCard({
   eager = false,
   example,
+  labels = defaultCardLabels,
 }: {
   eager?: boolean;
   example: LayerizeExample;
+  labels?: LayerizeCardLabels;
 }) {
   const background = example.layers[0];
   const visibleLayers = example.layers.slice(1, 8);
@@ -46,14 +68,14 @@ export function LayerizeExampleCard({
           <span className="grid h-7 w-7 place-items-center rounded-full bg-primary font-bold text-primary-foreground text-xs">
             {example.layerCount}
           </span>
-          final layers
+          {labels.finalLayers}
         </p>
       </header>
 
       <div className="grid items-center gap-7 bg-muted px-5 py-6 lg:grid-cols-[minmax(0,0.92fr)_5.5rem_minmax(0,1.08fr)] lg:gap-5">
         <figure className="min-w-0">
           <figcaption className="mb-3 text-[12px] text-muted-foreground tracking-[0.08em]">
-            ORIGINAL IMAGE
+            {labels.original}
           </figcaption>
           <div
             className="overflow-hidden rounded-2xl border border-border bg-card"
@@ -73,7 +95,7 @@ export function LayerizeExampleCard({
             />
           </div>
           <p className="mt-2 text-[12px] text-muted-foreground">
-            Source:{" "}
+            {labels.source}{" "}
             <a
               className="underline decoration-border underline-offset-4"
               href={example.sourcePage}
@@ -88,11 +110,13 @@ export function LayerizeExampleCard({
         <div className="mx-auto text-center text-muted-foreground">
           <p className="font-serif text-4xl">→</p>
           <p className="mt-2 font-serif text-2xl">{example.layerCount}</p>
-          <p className="mt-1 text-[12px] uppercase tracking-[0.08em]">separate layers</p>
+          <p className="mt-1 text-[12px] uppercase tracking-[0.08em]">{labels.separateLayers}</p>
         </div>
 
         <section className="min-w-0" aria-label={`${example.layerCount} final separated layers`}>
-          <p className="mb-3 text-[12px] text-muted-foreground tracking-[0.08em]">FINAL LAYERS</p>
+          <p className="mb-3 text-[12px] text-muted-foreground tracking-[0.08em]">
+            {labels.finalHeading}
+          </p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {visibleLayers.map((layer, index) => (
               <figure className="group min-w-0" key={layer.src}>
@@ -121,7 +145,7 @@ export function LayerizeExampleCard({
               <div className="flex aspect-square items-center justify-center rounded-xl border border-border bg-card text-center">
                 <div>
                   <p className="font-serif text-3xl">+{hiddenCount}</p>
-                  <p className="mt-1 text-[12px] text-muted-foreground">more layers</p>
+                  <p className="mt-1 text-[12px] text-muted-foreground">{labels.moreLayers}</p>
                 </div>
               </div>
             ) : null}
@@ -146,7 +170,7 @@ export function LayerizeExampleCard({
               />
             </div>
             <figcaption className="mt-2 text-center font-medium text-[12px] text-muted-foreground">
-              Reconstructed background
+              {labels.background}
             </figcaption>
           </figure>
         </section>

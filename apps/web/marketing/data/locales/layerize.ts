@@ -75,10 +75,19 @@ export type SeedreamLayerizeCopy = {
   proofHandoffCta: string;
   factDetails: readonly (readonly [string, string, string])[];
   exampleNotes: {
-    "skincare-reflections": string;
+    "watch-still-life": string;
     "creative-workspace": string;
     "great-wave": string;
     "apollo-11": string;
+  };
+  cardLabels: {
+    background: string;
+    finalHeading: string;
+    finalLayers: string;
+    moreLayers: string;
+    original: string;
+    separateLayers: string;
+    source: string;
   };
   decomposeEyebrow: string;
   decomposeTitle: string;

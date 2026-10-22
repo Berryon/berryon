@@ -117,7 +117,7 @@ export const koImageLayerSeparatorCopy = {
     {
       question: "레이어는 몇 장이 나오나요?",
       answer:
-        "레이어 수는 모델과 원본 구조에 따라 자동으로 결정됩니다. 공개한 Seedream 예시 네 개는 5, 7, 8, 10개 레이어를 반환했습니다. Bria는 광고 요소를 분리하며 인식된 텍스트와 도형도 반환할 수 있습니다.",
+        "레이어 수는 모델과 원본 구조에 따라 자동으로 결정됩니다. 공개한 Seedream 테스트는 4, 5, 7, 8, 10개 레이어를 반환했습니다. 재구성 배경을 포함합니다. Bria는 광고 요소를 분리하며 인식된 텍스트와 도형도 반환할 수 있습니다.",
     },
     {
       question: "분리된 레이어를 다운로드할 수 있나요?",
@@ -158,12 +158,12 @@ export const koImageLayerSeparatorCopy = {
 } as const;
 
 export const koSeedreamLayerizeCopy = {
-  seoTitle: "Seedream 5.0 Pro Layerize: 편집 가능한 레이어 | Berryon",
+  seoTitle: "Seedream 5.0 Pro Layerize: 평면 이미지를 레이어로 | Berryon",
   seoDescription:
-    "Seedream 5.0 Pro Layerize는 평면 이미지를 재구성 배경과 투명한 편집 레이어로 나눕니다. 공개 테스트를 보고 이미지 레이어 분리를 여세요.",
+    "Seedream 5.0 Pro Layerize는 평면 이미지를 편집 가능한 투명 레이어와 재구성 배경으로 나눕니다. 공개 테스트를 보고 이미지 레이어 분리를 여세요.",
   eyebrow: "NEW · AI 레이어 분리",
   h1Lead: "Seedream 5.0 Pro Layerize.",
-  h1Accent: "이미지 한 장. 편집 가능한 레이어.",
+  h1Accent: "평면 이미지가 편집 가능한 레이어로.",
   ledeBefore:
     "Seedream 5.0 Pro Layerize는 평면 이미지 한 장을 재구성 배경과 편집 가능한 투명 레이어로 나눕니다. 도구 우선 흐름은",
   ledeLinkLabel: "AI 레이어 분리",
@@ -185,14 +185,23 @@ export const koSeedreamLayerizeCopy = {
     ["첫 회 무료", "Berryon 성공 분리", "이후 생성 레이어로 과금"],
   ],
   exampleNotes: {
-    "skincare-reflections":
-      "화장품 세 점, 틴티드 선글라스, 대리석, 벨벳 커튼, 재구성 바탕이 일곱 개의 독립 레이어가 되었습니다.",
+    "watch-still-life":
+      "2026년 10월 22일. 손목시계 두 개가 각각 투명 레이어가 되고, 가려져 있던 어두운 상판은 다시 만들어졌습니다. 오른쪽 위 가장자리 조각도 한 층입니다. 채운 면은 생성 내용입니다.",
     "creative-workspace":
-      "카메라, 커피잔, 노트북, 노트 두 권, 격자 메모, 연필, 깨끗한 책상 배경이 여덟 레이어가 되었습니다.",
+      "카메라, 커피잔, 노트북, 노트 두 권, 격자 메모, 연필, 깨끗한 책상 배경이 여덟 레이어가 되었습니다. 2026년 8월 14일.",
     "great-wave":
-      "모델이 호쿠사이의 큰 파도, 아래 파도, 바다, 후지산, 제문, 배 세 척, 하늘을 열 개의 의미 레이어로 나눴습니다.",
+      "모델이 호쿠사이의 큰 파도, 아래 파도, 바다, 후지산, 제문, 배 세 척, 하늘을 열 개의 의미 레이어로 나눴습니다. 2026년 8월 14일.",
     "apollo-11":
-      "우주비행사, 깃발, 월면 착륙선, 깊은 우주, 재구성 월면이 다섯 개의 기록 사진 레이어가 되었습니다.",
+      "우주비행사, 깃발, 월면 착륙선, 깊은 우주, 재구성 월면이 다섯 개의 기록 사진 레이어가 되었습니다. 2026년 8월 14일.",
+  },
+  cardLabels: {
+    background: "재구성 배경",
+    finalHeading: "최종 레이어",
+    finalLayers: "레이어",
+    moreLayers: "레이어 더 보기",
+    original: "원본 평면 이미지",
+    separateLayers: "분리된 레이어",
+    source: "출처:",
   },
   decomposeEyebrow: "누끼만이 아님",
   decomposeTitle: "피사체만이 아니라 장면을 분해합니다.",
@@ -214,15 +223,15 @@ export const koSeedreamLayerizeCopy = {
     },
   ],
   testsEyebrow: "공개 테스트",
-  testsCountLabel: "장의 상징 이미지",
+  testsCountLabel: "건의 공개 테스트",
   testsLayersLabel: "층의 쓸모 있는 레이어",
   testsBodyBefore: "아래 공개 테스트는",
   testsBodyAfter:
-    "에서 실행했고, 평면 이미지를 재구성 배경과 투명한 편집 레이어로 나눴습니다. 전경은 투명 위에 표시합니다. 테스트 날짜: 2026년 8월 14일.",
+    "에서 실행했고, 평면 이미지를 재구성 배경과 투명한 편집 레이어로 나눴습니다. 손목시계 정물은 2026년 10월 22일입니다. 카메라 작업대, 가나가와 파도, 아폴로 11호는 2026년 8월 14일 테스트입니다.",
   limitsEyebrow: "솔직한 제한",
   limitsTitle: "편집에는 강합니다. 포렌식 추출이 아닙니다.",
   limitsBody:
-    "공개 테스트 날짜: 2026년 8월 14일. 미리보기는 1K 모드와 로딩을 위한 투명 PNG의 WebP 사본입니다. 생성된 레이어 수로 과금되며, 유료 실행은 최대 32크레딧을 예약하고 쓰지 않은 분은 반환됩니다. 예산 전에 실시간 문구를 다시 확인하세요.",
+    "손목시계 정물: 2026년 10월 22일. 카메라 작업대, 가나가와 파도, 아폴로 11호: 2026년 8월 14일. 미리보기는 1K 모드와 투명 PNG의 WebP 사본입니다. 생성된 레이어 수로 과금됩니다. 자격 있는 계정의 첫 성공 분리는 무료이고, 이후 유료 실행은 최대 32크레딧을 예약하며 쓰지 않은 분은 반환됩니다.",
   limits: [
     {
       title: "출력 해상도는 달라질 수 있습니다",
@@ -262,7 +271,7 @@ export const koSeedreamLayerizeCopy = {
     {
       question: "Seedream 5.0 Pro는 몇 층을 반환하나요?",
       answer:
-        "APIMart API 문서는 바탕 이미지 1장과 최대 16장의 투명 PNG 레이어를 반환한다고 설명합니다. 쓸모 있는 레이어 수는 이미지에 따라 달라집니다. 공개한 네 테스트는 재구성 배경을 포함해 총 7, 8, 10, 5층이었습니다. 이 예시는 다른 이미지의 레이어 수를 보장하지 않습니다.",
+        "APIMart API 문서는 바탕 이미지 1장과 최대 16장의 투명 PNG 레이어를 반환한다고 설명합니다. 쓸모 있는 레이어 수는 이미지에 따라 달라집니다. 이 페이지의 네 테스트는 재구성 배경을 포함해 총 4, 8, 10, 5층이었습니다. 이 예시는 다른 이미지의 레이어 수를 보장하지 않습니다.",
     },
     {
       question: "누끼 / 배경 제거와 같나요?",

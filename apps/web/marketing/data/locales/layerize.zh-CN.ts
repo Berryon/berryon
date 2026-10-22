@@ -101,7 +101,7 @@ export const zhImageLayerSeparatorCopy = {
     {
       question: "会拆出多少层？",
       answer:
-        "层数由模型和源图结构自动决定。四组已发布的 Seedream 示例分别返回 5、7、8、10 层；Bria 按广告元素拆分，还可能返回识别出的文字和设计形状。",
+        "层数由模型和源图结构自动决定。已发布的 Seedream 测试分别返回 4、5、7、8、10 层，包含重建背景。Bria 按广告元素拆分，还可能返回识别出的文字和设计形状。",
     },
     {
       question: "可以下载拆出来的图层吗？",
@@ -140,12 +140,12 @@ export const zhImageLayerSeparatorCopy = {
 } as const;
 
 export const zhSeedreamLayerizeCopy = {
-  seoTitle: "Seedream 5.0 Pro Layerize：可编辑图层分离 | Berryon",
+  seoTitle: "Seedream 5.0 Pro Layerize：平图拆成可编辑图层 | Berryon",
   seoDescription:
-    "Seedream 5.0 Pro Layerize 把平图拆成重建背景和透明可编辑图层。查看已发布测试，并打开图层分离工具。",
+    "Seedream 5.0 Pro Layerize 把平图拆成可编辑透明图层和重建背景。查看已发布测试，再打开图层分离。这不是即梦。",
   eyebrow: "新 · AI 图层分离",
   h1Lead: "Seedream 5.0 Pro Layerize。",
-  h1Accent: "一张图。可编辑图层。",
+  h1Accent: "平图进来。可编辑图层出去。",
   ledeBefore:
     "Seedream 5.0 Pro Layerize 把一张平图拆成重建背景和可编辑的透明图层。工具优先的工作流请打开",
   ledeLinkLabel: "AI 图层分离",
@@ -166,12 +166,22 @@ export const zhSeedreamLayerizeCopy = {
     ["首次免费", "Berryon 上成功拆层", "之后按生成层数计费"],
   ],
   exampleNotes: {
-    "skincare-reflections":
-      "三件化妆品、有色眼镜、大理石台面、绒帘和重建底场景，拆成七个可独立使用的图层。",
+    "watch-still-life":
+      "2026 年 10 月 22 日跑出。两只腕表各自成为透明图层，被挡住的深色台面做了重建。右上角一小块边缘碎片也单独成层。补上的台面是生成内容。",
     "creative-workspace":
-      "相机、咖啡杯、笔记本、两本本子、网格便条、铅笔和干净桌面背景，拆成八层。",
-    "great-wave": "模型把北斋的主浪、下层浪、海、富士山、题款、三艘船和天空拆成十个语义艺术图层。",
-    "apollo-11": "宇航员、旗帜、登月舱、深空和重建月面，拆成五个纪录片式图层。",
+      "相机、咖啡杯、笔记本、两本本子、网格便条、铅笔和干净桌面背景，拆成八层。2026 年 8 月 14 日。",
+    "great-wave":
+      "模型把北斋的主浪、下层浪、海、富士山、题款、三艘船和天空拆成十个语义艺术图层。2026 年 8 月 14 日。",
+    "apollo-11": "宇航员、旗帜、登月舱、深空和重建月面，拆成五个纪录片式图层。2026 年 8 月 14 日。",
+  },
+  cardLabels: {
+    background: "重建背景",
+    finalHeading: "最终图层",
+    finalLayers: "层",
+    moreLayers: "更多图层",
+    original: "原始平图",
+    separateLayers: "分开的图层",
+    source: "来源：",
   },
   decomposeEyebrow: "不只是抠图",
   decomposeTitle: "它拆的是场景，不只是主体。",
@@ -193,15 +203,15 @@ export const zhSeedreamLayerizeCopy = {
     },
   ],
   testsEyebrow: "已发布测试",
-  testsCountLabel: "张经典图",
+  testsCountLabel: "组已发布测试",
   testsLayersLabel: "层有用图层",
   testsBodyBefore: "以下已发布测试跑在",
   testsBodyAfter:
-    "上，把每张平图拆成重建背景和可编辑透明图层。前景叠在透明底上。测试日期：2026 年 8 月 14 日。",
+    "上，把每张平图拆成重建背景和可编辑透明图层。腕表静物跑于 2026 年 10 月 22 日。相机工作台、神奈川冲浪里和阿波罗 11 号仍是 2026 年 8 月 14 日的测试。",
   limitsEyebrow: "实话限制",
   limitsTitle: "对编辑很有用。不是取证提取。",
   limitsBody:
-    "测试日期：2026 年 8 月 14 日。预览用 1K 模式，以及透明 PNG 的 WebP 副本以便加载。按生成层数计费；付费运行最多预留 32 点数，没用完会退回——预算前请再核对实时文案。",
+    "腕表静物：2026 年 10 月 22 日。相机工作台、神奈川冲浪里、阿波罗 11 号：2026 年 8 月 14 日。预览用 1K 模式，以及透明 PNG 的 WebP 副本。按生成层数计费；符合条件的账号首次成功拆层免费，之后付费运行最多预留 32 点数，没用完会退回。",
   limits: [
     {
       title: "输出分辨率可能变化",
@@ -239,7 +249,7 @@ export const zhSeedreamLayerizeCopy = {
     {
       question: "Seedream 5.0 Pro 会返回多少层？",
       answer:
-        "APIMart API 文档说明会返回 1 张底图和最多 16 张透明 PNG 图层。有用的图层数量随图片而变化。我们发布的四组测试总数分别为 7、8、10、5 层，均包含重建背景；这些示例不保证其他图片的层数。",
+        "APIMart API 文档说明会返回 1 张底图和最多 16 张透明 PNG 图层。有用的图层数量随图片而变化。本页四组测试总数分别为 4、8、10、5 层，均包含重建背景。这些示例不保证其他图片的层数。",
     },
     {
       question: "这和抠图 / 背景移除是一回事吗？",

@@ -129,7 +129,7 @@ export const enImageLayerSeparatorCopy = {
     {
       question: "How many image layers will I get?",
       answer:
-        "Layer count is automatic and depends on the model and source. Our four published Seedream examples returned 5, 7, 8, and 10 layers. Bria separates ad elements and can also return detected text and design shapes.",
+        "Layer count is automatic and depends on the model and source. Published Seedream tests have returned 4, 5, 7, 8, and 10 layers, including a reconstructed background. Bria separates ad elements and can also return detected text and design shapes.",
     },
     {
       question: "Can I download the extracted layers?",
@@ -170,12 +170,12 @@ export const enImageLayerSeparatorCopy = {
 } as const;
 
 export const enSeedreamLayerizeCopy = {
-  seoTitle: "Seedream 5.0 Pro Layerize: Editable Layers | Berryon",
+  seoTitle: "Seedream 5.0 Pro Layerize: Flat Image to Layers | Berryon",
   seoDescription:
-    "Seedream 5.0 Pro Layerize splits a flat image into a reconstructed background and transparent editable layers. See published tests and open the Image Layer Separator.",
+    "Seedream 5.0 Pro Layerize turns a flat image into editable transparent layers and a reconstructed background. See real tests, then try Image Layer Separator.",
   eyebrow: "NEW · AI IMAGE LAYERING",
   h1Lead: "Seedream 5.0 Pro Layerize.",
-  h1Accent: "One image. Editable layers.",
+  h1Accent: "Flat image in. Editable layers out.",
   ledeBefore:
     "Seedream 5.0 Pro Layerize turns one flat image into a reconstructed background and transparent layers you can edit. For the tool-first workflow, open the",
   ledeLinkLabel: "AI Image Layer Separator",
@@ -200,14 +200,23 @@ export const enSeedreamLayerizeCopy = {
     ["1st free", "successful split in Berryon", "Then billed by layers created"],
   ],
   exampleNotes: {
-    "skincare-reflections":
-      "Three cosmetic products, tinted sunglasses, marble surface, velvet curtain, and reconstructed base scene became seven independently usable layers.",
+    "watch-still-life":
+      "Ran October 22, 2026. The two wristwatches became separate transparent layers, and the dark surface behind them was rebuilt. A small top-right edge fragment came back as its own layer. The filled surface is generated.",
     "creative-workspace":
-      "The camera, coffee cup, laptop, two notebooks, grid note, pencil, and clean desk background became eight layers.",
+      "The camera, coffee cup, laptop, two notebooks, grid note, pencil, and clean desk background became eight layers. August 14, 2026.",
     "great-wave":
-      "The model separated Hokusai's main wave, lower wave, ocean, Mount Fuji, inscription, three boats, and sky into ten semantic art layers.",
+      "The model separated Hokusai's main wave, lower wave, ocean, Mount Fuji, inscription, three boats, and sky into ten semantic art layers. August 14, 2026.",
     "apollo-11":
-      "Astronaut, flag, lunar module, deep space, and reconstructed lunar surface became five distinct documentary-photo layers.",
+      "Astronaut, flag, lunar module, deep space, and reconstructed lunar surface became five distinct documentary-photo layers. August 14, 2026.",
+  },
+  cardLabels: {
+    background: "Reconstructed background",
+    finalHeading: "FINAL LAYERS",
+    finalLayers: "final layers",
+    moreLayers: "more layers",
+    original: "ORIGINAL IMAGE",
+    separateLayers: "separate layers",
+    source: "Source:",
   },
   decomposeEyebrow: "NOT JUST A CUTOUT",
   decomposeTitle: "It decomposes the scene, not just the subject.",
@@ -229,15 +238,15 @@ export const enSeedreamLayerizeCopy = {
     },
   ],
   testsEyebrow: "PUBLISHED TESTS",
-  testsCountLabel: "iconic images",
+  testsCountLabel: "published tests",
   testsLayersLabel: "useful layers",
   testsBodyBefore: "These published tests ran on",
   testsBodyAfter:
-    "and turned each flat image into a reconstructed background plus transparent, editable layers. Foreground pieces sit on transparency. Published August 14, 2026.",
+    "and turned each flat image into a reconstructed background plus transparent, editable layers. The watch still life ran October 22, 2026. The camera workspace, Great Wave, and Apollo 11 tests remain from August 14, 2026.",
   limitsEyebrow: "HONEST LIMITS",
   limitsTitle: "Powerful for editing. Not forensic extraction.",
   limitsBody:
-    "Published test date: August 14, 2026. The previews use 1K mode and WebP copies of the transparent PNG results for faster page loading. Charged by layers created; paid runs reserve up to 32 credits and unused credits are returned — re-check live copy before you budget.",
+    "Watch still life: October 22, 2026. Camera workspace, Great Wave, and Apollo 11: August 14, 2026. Previews use 1K mode and WebP copies of the transparent PNG results. Charged by layers created; the first successful split is free for eligible accounts, then paid runs reserve up to 32 credits and unused credits are returned.",
   limits: [
     {
       title: "Output resolution can change",
@@ -278,7 +287,7 @@ export const enSeedreamLayerizeCopy = {
     {
       question: "How many layers does Seedream 5.0 Pro return?",
       answer:
-        "The APIMart API documents one base image plus up to 16 transparent PNG layers. The useful layer count varies by image. Our four published tests returned 7, 8, 10, and 5 layers in total, including the reconstructed background; these examples do not guarantee a layer count.",
+        "The APIMart API documents one base image plus up to 16 transparent PNG layers. The useful layer count varies by image. The four tests on this page returned 4, 8, 10, and 5 layers in total, including the reconstructed background. These examples do not guarantee a layer count.",
     },
     {
       question: "Is this the same as background removal?",

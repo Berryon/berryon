@@ -16,14 +16,19 @@ test("hero source supplies larger native responsive candidates for the full-widt
     }),
   );
   const images = html.match(/<img\b[^>]*>/g) ?? [];
-  assert.equal(images.length, 6);
+  const foregroundCount = Math.min(4, Math.max(0, example.layers.length - 1));
+  assert.equal(images.length, foregroundCount + 2);
   const source = images[0] ?? "";
-  assert.match(source, /srcSet="[^"]*width=640,fit=scale-down[^ ]* 640w/);
-  assert.match(source, /width=1280,fit=scale-down[^ ]* 1280w/);
+  if (example.sourceWidth > 640) {
+    assert.match(source, /srcSet="[^"]*width=640,fit=scale-down[^ ]* 640w/);
+  }
+  if (example.sourceWidth > 1280) {
+    assert.match(source, /width=1280,fit=scale-down[^ ]* 1280w/);
+  }
   assert.ok(source.includes(`${marketingAssetUrl(example.source)} ${example.sourceWidth}w`));
   assert.match(source, /sizes="\(min-width: 1024px\) 216px, calc\(100vw - 64px\)"/);
   assert.match(source, /fetchPriority="high"/);
-  for (const layer of images.slice(1, 5)) {
+  for (const layer of images.slice(1, 1 + foregroundCount)) {
     assert.match(layer, /width=640,fit=scale-down/);
     assert.doesNotMatch(layer, /fit=crop|height=640/);
     assert.match(layer, /crossorigin="anonymous"/);
