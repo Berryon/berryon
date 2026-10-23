@@ -116,7 +116,8 @@ export function HomePromptPanel({
                 <Sparkle className="h-4 w-4 animate-spin" />
               ) : (
                 <>
-                  {t("home.create")}
+                  {/* Keep translated text inside an element React can safely remove. */}
+                  <span>{t("home.create")}</span>
                   <ArrowUp className="h-4 w-4" weight="bold" />
                 </>
               )}
