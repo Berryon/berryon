@@ -1,4 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from "react";
+import { i18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 const TURNSTILE_SCRIPT_SRC =
@@ -20,6 +21,19 @@ export class GenerationVerificationTimeoutError extends Error {
   }
 }
 
+export class GenerationVerificationError extends Error {
+  constructor(readonly code: string) {
+    super(
+      i18n.t(
+        code === "200100"
+          ? "common:errors.generationVerificationClock"
+          : "common:errors.generationVerificationFailed",
+      ),
+    );
+    this.name = "GenerationVerificationError";
+  }
+}
+
 type TurnstileRenderOptions = {
   sitekey: string;
   action: string;
@@ -29,7 +43,7 @@ type TurnstileRenderOptions = {
   size?: "normal" | "flexible" | "compact";
   callback: (token: string) => void;
   "expired-callback": () => void;
-  "error-callback": () => void;
+  "error-callback": (code: string) => void;
   "unsupported-callback": () => void;
 };
 
@@ -205,12 +219,15 @@ async function createGenerationClearance(siteKey: string, apiUrl: string) {
     const cleanup = () => {
       clearTimeout(timeout);
       controller.abort();
-      try {
-        if (widgetId) turnstile.remove(widgetId);
-      } catch {
-        // Removing our container still disposes a widget Cloudflare already removed.
-      }
-      container.remove();
+      // The SDK schedules retries after its callback; remove must cancel that new timer.
+      queueMicrotask(() => {
+        try {
+          if (widgetId) turnstile.remove(widgetId);
+        } catch {
+          // Removing our container still disposes a widget Cloudflare already removed.
+        }
+        container.remove();
+      });
     };
     const fail = (error: Error) => {
       if (settled) return;
@@ -249,11 +266,10 @@ async function createGenerationClearance(siteKey: string, apiUrl: string) {
             .catch((error: Error) => fail(error));
         },
         "expired-callback": () => undefined,
-        "error-callback": () => fail(new Error("Turnstile verification failed")),
+        "error-callback": (code) => fail(new GenerationVerificationError(code)),
         "unsupported-callback": () => fail(new Error("Turnstile is not supported")),
       });
-      if (settled) turnstile.remove(widgetId);
-      else turnstile.execute(widgetId);
+      if (!settled) turnstile.execute(widgetId);
     } catch (error) {
       fail(error instanceof Error ? error : new Error("Turnstile verification failed"));
     }

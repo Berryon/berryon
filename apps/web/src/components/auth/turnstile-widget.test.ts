@@ -66,12 +66,13 @@ test("reset and unmount reject a pending Turnstile execution", () => {
 
 type ChallengeOptions = {
   callback: (token: string) => void;
-  "error-callback": () => void;
+  "error-callback": (code: string) => void;
 };
 type ClearanceExports = {
   ensureGenerationTurnstileClearance: (siteKey: string, apiUrl: string) => Promise<void>;
   preloadGenerationTurnstile: () => Promise<void>;
   GenerationVerificationTimeoutError: new () => Error;
+  GenerationVerificationError: new (code?: string) => Error & { readonly code?: string };
 };
 const widgetCode = transformSync(widgetSource, {
   loader: "tsx",
@@ -80,19 +81,55 @@ const widgetCode = transformSync(widgetSource, {
 }).code;
 const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 
-function browserHarness() {
+function browserHarness(renderFailure?: { code: string | number } | { error: Error }) {
   const scripts: (EventTarget & { id: string; remove: () => void })[] = [];
   const containers: { remove: () => void }[] = [];
   const widgets: ChallengeOptions[] = [];
   const removedWidgets: string[] = [];
+  const containerRemovals: unknown[] = [];
+  const executedWidgets: string[] = [];
+  const resetWidgets: string[] = [];
+  const retryDelays: number[] = [];
+  const pendingRetries = new Set<ReturnType<typeof setTimeout>>();
+  const registry = new Map<
+    string,
+    { options: ChallengeOptions; retryTimer?: ReturnType<typeof setTimeout> }
+  >();
   const requests: RequestInit[] = [];
+  const sdkFailure = (code: string | number, index = 0) => {
+    const id = `widget-${index + 1}`;
+    const widget = registry.get(id)!;
+    widget.options["error-callback"](String(code));
+    // Cached SDK schedules after the app callback; numeric 200100 skips ordinary retry.
+    if (code === 200100) return;
+    const delay = code === 300030 || code === 300031 ? 0 : 10_000;
+    retryDelays.push(delay);
+    widget.retryTimer = setTimeout(() => {
+      pendingRetries.delete(widget.retryTimer!);
+      resetWidgets.push(id);
+      assert.ok(registry.has(id), "Nothing to reset found for provided container");
+    }, delay);
+    pendingRetries.add(widget.retryTimer);
+  };
   const turnstile = {
     render: (_container: unknown, options: ChallengeOptions) => {
+      if (renderFailure && "error" in renderFailure) throw renderFailure.error;
       widgets.push(options);
-      return `widget-${widgets.length}`;
+      const id = `widget-${widgets.length}`;
+      registry.set(id, { options });
+      if (renderFailure && "code" in renderFailure) sdkFailure(renderFailure.code);
+      return id;
     },
-    execute: () => undefined,
-    remove: (id: string) => removedWidgets.push(id),
+    execute: (id: string) => executedWidgets.push(id),
+    remove: (id: string) => {
+      removedWidgets.push(id);
+      const retryTimer = registry.get(id)?.retryTimer;
+      if (retryTimer !== undefined) {
+        clearTimeout(retryTimer);
+        pendingRetries.delete(retryTimer);
+      }
+      registry.delete(id);
+    },
   };
   const window: { turnstile?: typeof turnstile } = { turnstile };
   const expired = () => ({
@@ -112,7 +149,26 @@ function browserHarness() {
   const module = { exports: {} };
   runInNewContext(widgetCode, {
     module,
-    require: (name: string) => (name === "react" ? { forwardRef: (value: unknown) => value } : {}),
+    require: (name: string) => {
+      if (name === "react") return { forwardRef: (value: unknown) => value };
+      if (name === "@/i18n") {
+        return {
+          i18n: {
+            t: (key: string) => {
+              const messages: Record<string, string> = {
+                "common:errors.generationVerificationFailed":
+                  "Verification failed. Please try again.",
+                "common:errors.generationVerificationClock":
+                  "Check your device date and time, then refresh the page and try again.",
+              };
+              assert.ok(key in messages, `Unexpected translation key: ${key}`);
+              return messages[key];
+            },
+          },
+        };
+      }
+      return {};
+    },
     window,
     document: {
       getElementById: () => scripts[0] ?? null,
@@ -124,7 +180,13 @@ function browserHarness() {
           });
           return script;
         }
-        const container = { remove: () => containers.splice(containers.indexOf(container), 1) };
+        const container = {
+          remove: () => {
+            containerRemovals.push(container);
+            const index = containers.indexOf(container);
+            if (index !== -1) containers.splice(index, 1);
+          },
+        };
         return container;
       },
       head: { appendChild: (script: (typeof scripts)[number]) => scripts.push(script) },
@@ -136,6 +198,7 @@ function browserHarness() {
     },
     setTimeout,
     clearTimeout,
+    queueMicrotask,
     Date,
     URL,
     AbortController,
@@ -150,6 +213,13 @@ function browserHarness() {
     containers,
     widgets,
     removedWidgets,
+    containerRemovals,
+    executedWidgets,
+    resetWidgets,
+    retryDelays,
+    pendingRetries,
+    registry,
+    sdkFailure,
     requests,
     window,
     turnstile,
@@ -210,7 +280,7 @@ test("stalled challenge cleans up and ignores late callbacks while an explicit r
   assert.deepEqual(h.removedWidgets, ["widget-1"]);
   assert.equal(h.containers.length, 0);
   oldWidget.callback("late-token");
-  oldWidget["error-callback"]();
+  oldWidget["error-callback"]("300020");
   await flush();
   assert.equal(h.requests.length, 1, "late callbacks must not send a verification POST");
   const retry = h.start();
@@ -260,10 +330,10 @@ test("late verification responses cannot cache clearance after challenge failure
       : h.expired(),
   );
   const first = h.start();
-  const rejected = assert.rejects(first, /Turnstile verification failed/);
+  const rejected = assert.rejects(first, /[Vv]erification failed/);
   await flush();
   h.widgets[0].callback("token");
-  h.widgets[0]["error-callback"]();
+  h.widgets[0]["error-callback"]("300020");
   await rejected;
   assert.equal(h.requests[1].signal!.aborted, true);
   finishPost(h.active());
@@ -310,10 +380,10 @@ test("verification and challenge abort work when AbortSignal.any is unavailable"
   const failed = browserHarness();
   failed.respond(async (init) => (init.method === "POST" ? stall(init.signal!) : failed.expired()));
   const pending = failed.start();
-  const rejection = assert.rejects(pending, /Turnstile verification failed/);
+  const rejection = assert.rejects(pending, /[Vv]erification failed/);
   await flush();
   failed.widgets[0].callback("token");
-  failed.widgets[0]["error-callback"]();
+  failed.widgets[0]["error-callback"]("300020");
   await rejection;
   await flush();
   assert.equal(failed.requests[1].signal!.aborted, true);
@@ -321,4 +391,86 @@ test("verification and challenge abort work when AbortSignal.any is unavailable"
   assert.deepEqual(failed.removedWidgets, ["widget-1"]);
   t.mock.timers.tick(90_000);
   assert.equal(failed.requests.length, 2);
+});
+
+for (const [code, delay] of [
+  [200100, null],
+  ["200100", 10_000],
+  [300020, 10_000],
+  ["600010", 10_000],
+  [300030, 0],
+  [300031, 0],
+] as const) {
+  test(`SDK retry after error callback is cancelled for ${typeof code} ${code}`, async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+    const h = browserHarness();
+    let rejections = 0;
+    const first = h.start();
+    const rejected = assert.rejects(first, (error) => {
+      rejections++;
+      assert.ok(error instanceof h.GenerationVerificationError);
+      assert.equal(error.code, String(code));
+      if (String(code) === "200100") {
+        assert.equal(
+          error.message,
+          "Check your device date and time, then refresh the page and try again.",
+        );
+      } else {
+        assert.equal(error.message, "Verification failed. Please try again.");
+      }
+      return true;
+    });
+    await flush();
+    h.sdkFailure(code);
+    assert.deepEqual(h.retryDelays, delay === null ? [] : [delay]);
+    await rejected;
+    assert.doesNotThrow(() => t.mock.timers.tick(10_000));
+    assert.equal(h.pendingRetries.size, 0);
+    assert.deepEqual(h.resetWidgets, []);
+    h.widgets[0]["error-callback"](String(code));
+    h.widgets[0].callback("late-token");
+    await flush();
+    assert.equal(rejections, 1);
+    assert.deepEqual(h.removedWidgets, ["widget-1"]);
+    assert.equal(h.containerRemovals.length, 1);
+    assert.equal(h.registry.size, 0);
+    assert.equal(h.requests.length, 1, "initial challenge failure must not POST verification");
+    const retry = h.start();
+    await flush();
+    assert.equal(h.widgets.length, 2, "an explicit retry must render a fresh widget");
+    h.respond(async () => h.active());
+    h.widgets[1].callback("retry-token");
+    await retry;
+    assert.equal(h.requests.filter((request) => request.method === "POST").length, 1);
+    assert.deepEqual(h.removedWidgets, ["widget-1", "widget-2"]);
+    assert.equal(h.containerRemovals.length, 2);
+    assert.equal(h.registry.size, 0);
+  });
+}
+
+test("a synchronous render error callback disposes its returned widget exactly once", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const h = browserHarness({ code: 300030 });
+  await assert.rejects(h.start());
+  await flush();
+  assert.doesNotThrow(() => t.mock.timers.tick(90_000));
+  assert.deepEqual(h.removedWidgets, ["widget-1"]);
+  assert.equal(h.containerRemovals.length, 1);
+  assert.equal(h.executedWidgets.length, 0);
+  assert.equal(h.registry.size, 0);
+  assert.equal(h.pendingRetries.size, 0);
+  assert.equal(h.requests.length, 1);
+});
+
+test("a thrown render error cleans up its container without attempting widget disposal", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const error = new Error("render failed");
+  const h = browserHarness({ error });
+  await assert.rejects(h.start(), (actual) => actual === error);
+  await flush();
+  t.mock.timers.tick(90_000);
+  assert.equal(h.containerRemovals.length, 1);
+  assert.equal(h.containers.length, 0);
+  assert.deepEqual(h.removedWidgets, []);
+  assert.equal(h.requests.length, 1);
 });

@@ -35,6 +35,8 @@ export const common = {
     checkingAccess: "检查访问权限中...",
   },
   errors: {
+    generationVerificationFailed: "验证失败，请重试。",
+    generationVerificationClock: "验证失败，请检查设备日期和时间，然后刷新页面重试。",
     generationNotAllowed: "本次生成请求不符合内容规则。请调整描述后重试。",
     unexpected: "发生了意外错误",
     checkoutFailed: "结算失败",

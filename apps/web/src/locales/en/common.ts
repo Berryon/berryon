@@ -35,6 +35,9 @@ export const common = {
     checkingAccess: "Checking access...",
   },
   errors: {
+    generationVerificationFailed: "Verification failed. Please try again.",
+    generationVerificationClock:
+      "Check your device date and time, then refresh the page and try again.",
     generationNotAllowed:
       "This generation request does not meet our content rules. Adjust your description and try again.",
     unexpected: "An unexpected error occurred",
