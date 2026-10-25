@@ -463,10 +463,10 @@ const gallerySections: Record<string, RawGallerySection> = {
       ko: "여섯 장의 시트, 여섯 가지 용도.",
     },
     body: {
-      en: "The layout follows what has to stay the same.",
-      "zh-CN": "版式取决于必须保持一致的内容。",
-      ja: "構成は、揃えなければならない要素で決まります。",
-      ko: "구성은 일관되게 유지해야 할 요소에 따라 정해집니다.",
+      en: "Published turnaround and reference layouts. This page makes one multi-view sheet from the character you upload.",
+      "zh-CN": "已发布的转面和参考表版式。本页根据你上传的角色生成一张多视图设定表。",
+      ja: "公開しているターンアラウンドと設定表の版です。このページは、アップロードしたキャラクターから多視点の設定表を1枚作ります。",
+      ko: "공개된 캐릭터 턴어라운드와 레퍼런스 시트 레이아웃입니다. 이 페이지는 올린 캐릭터로 다각도 시트를 한 장 만듭니다.",
     },
     examples: [
       {

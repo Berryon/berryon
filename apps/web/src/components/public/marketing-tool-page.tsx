@@ -8,8 +8,13 @@ import { MarketingToolRunner } from "../../../marketing/components/marketing/Mar
 import {
   getPromptsBySlugs,
   getToolPageBySlug,
+  getToolPageStandardSections,
   type MarketingToolPage as ToolPageData,
 } from "../../../marketing/data";
+import {
+  characterSheetProofAssets,
+  getCharacterSheetProofCopy,
+} from "../../../marketing/data/character-sheet-proof";
 import {
   getDesignStyleExamples,
   getDesignStyleTryExampleLabel,
@@ -78,6 +83,7 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
           <StyleCollectionLink locale={locale} route={page.route} />
         )}
         <ToolPageHero page={page} locale={locale} />
+        {isCharacterSheet ? <CharacterSheetTurnaround locale={locale} /> : null}
         {isCharacterSheet ? (
           <ToolExampleSections locale={locale} page={page} part="gallery" />
         ) : null}
@@ -110,6 +116,7 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
         <ToolStandardSections
           folded={isCharacterSheet || isWatermarkRemover}
           locale={locale}
+          omitUseCases={isCharacterSheet}
           page={page}
         />
         <ToolPageFaq
@@ -132,6 +139,33 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
   );
 }
 
+function CharacterSheetTurnaround({ locale }: { locale: MarketingLocale }) {
+  const proof = getCharacterSheetProofCopy(locale);
+  const sections = getToolPageStandardSections("ai-character-sheet-generator", locale);
+  return (
+    <section
+      className="mx-auto w-full max-w-352 px-4 pb-2 md:px-6"
+      data-testid="tool-standard-sections"
+      id="examples"
+    >
+      <h2 className="max-w-3xl font-serif text-3xl leading-tight md:text-4xl">
+        {proof.turnaroundTitle}
+      </h2>
+      <div className="mt-4 grid border-border/75 border-t md:grid-cols-3">
+        {sections.useCases.map((item) => (
+          <article
+            className="border-border/75 border-b py-5 md:px-5 md:not-last:border-r"
+            key={item.title}
+          >
+            <h3 className="font-medium text-sm leading-6">{item.title}</h3>
+            <p className="mt-3 text-muted-foreground text-sm leading-6">{item.body}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingLocale }) {
   const copy = componentCopy[locale];
   if (page.slug === "ai-logo-generator")
@@ -144,20 +178,62 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
     "inline-flex rounded-md border border-border bg-muted px-2.5 py-1 font-bold text-[0.68rem] text-muted-foreground";
   if (page.slug === "ai-character-sheet-generator") {
     const example = getToolPageGallerySection(page.slug, locale)?.examples.find(
-      (item) => item.src === "/character-sheet-examples/fantasy-ranger.webp",
+      (item) => item.src === characterSheetProofAssets.sheetSrc,
     );
+    const proof = getCharacterSheetProofCopy(locale);
     if (!example) throw new Error("Character sheet hero example is missing");
     return (
       <section
-        className="mx-auto grid w-full max-w-352 items-center gap-8 px-4 py-8 md:px-6 md:py-12 lg:grid-cols-[0.72fr_1.28fr]"
+        className="mx-auto w-full max-w-352 px-4 py-6 md:px-6 md:py-8"
         data-testid="character-sheet-hero"
       >
-        <div className="order-2 lg:order-1">
+        <div className="flex items-end gap-3 md:gap-5" data-testid="character-sheet-proof">
+          <figure className="w-[32%] max-w-52 shrink-0">
+            <p className="mb-2 font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
+              {proof.sourceLabel}
+            </p>
+            <div className="overflow-hidden rounded-2xl border border-border bg-muted">
+              <CdnImage
+                alt={proof.sourceAlt}
+                className="aspect-4/5 w-full object-contain"
+                decoding="async"
+                height={characterSheetProofAssets.sourceHeight}
+                loading="eager"
+                src={characterSheetProofAssets.sourceSrc}
+                width={characterSheetProofAssets.sourceWidth}
+              />
+            </div>
+          </figure>
+          <figure className="min-w-0 flex-1">
+            <p className="mb-2 font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
+              {proof.sheetLabel}
+            </p>
+            <div className="inline-block max-w-full overflow-hidden rounded-2xl border border-border bg-muted">
+              <CdnImage
+                alt={example.alt}
+                className="max-h-56 w-auto max-w-full object-contain md:max-h-80"
+                decoding="async"
+                fetchPriority="high"
+                height={characterSheetProofAssets.sheetHeight}
+                loading="eager"
+                src={example.src}
+                width={characterSheetProofAssets.sheetWidth}
+              />
+            </div>
+            <figcaption className="mt-3 max-w-3xl">
+              <p className="font-medium">{example.title}</p>
+              <p className="mt-1 text-sm leading-6">{example.structure}</p>
+              <p className="mt-1 text-muted-foreground text-sm leading-6">{example.note}</p>
+            </figcaption>
+          </figure>
+        </div>
+        <p className="mt-4 max-w-3xl text-muted-foreground text-sm leading-6">{proof.caption}</p>
+        <div className="mt-6 max-w-3xl">
           <span className={badgeClass}>{page.primaryKeyword}</span>
-          <h1 className="mt-4 max-w-xl font-serif text-4xl leading-tight tracking-tight md:text-5xl">
+          <h1 className="mt-4 max-w-3xl font-serif text-4xl leading-tight tracking-tight md:text-5xl">
             {page.title}
           </h1>
-          <p className="mt-4 max-w-xl text-muted-foreground leading-7">{page.description}</p>
+          <p className="mt-4 max-w-2xl text-muted-foreground leading-7">{page.description}</p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Button asChild className={primaryButtonClass}>
               <a href="#marketing-tool-runner">{copy.marketingToolRunner.generateResult}</a>
@@ -167,25 +243,6 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
             </Button>
           </div>
         </div>
-        <figure className="order-1 lg:order-2">
-          <div className="overflow-hidden rounded-2xl border border-border bg-muted">
-            <CdnImage
-              src={example.src}
-              alt={example.alt}
-              className="aspect-3/2 w-full object-contain"
-              decoding="async"
-              fetchPriority="high"
-              loading="eager"
-              width={1536}
-              height={1024}
-            />
-          </div>
-          <figcaption className="mt-3">
-            <p className="font-medium">{example.title}</p>
-            <p className="mt-1 text-sm leading-6">{example.structure}</p>
-            <p className="mt-1 text-muted-foreground text-sm leading-6">{example.note}</p>
-          </figcaption>
-        </figure>
       </section>
     );
   }

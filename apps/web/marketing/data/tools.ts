@@ -176,45 +176,40 @@ const rawToolPages = [
   {
     slug: "ai-character-sheet-generator",
     route: "/ai-character-sheet-generator",
-    title: "AI Character Sheet Generator",
+    title: "AI Character Sheet Generator & Turnaround",
     description:
-      "Upload an existing character, then generate one consistent sheet with front, side, back, expressions, costume details, and palette.",
+      "Upload one character and get a turnaround reference sheet: front, three-quarter, side, back, expressions, and a palette.",
     heroMode: "reference-redraw",
-    primaryKeyword: "AI character sheet",
+    primaryKeyword: "AI character sheet generator",
     requiresReferenceImage: true,
     relatedTools: ["photo-to-cartoon", "ai-logo-generator", "ai-image-upscaler"],
     promptPresetIds: ["character-sheet-turnaround", "archive-official-character-reference-sheet"],
     faqs: [
       {
-        question: "What does an AI character sheet generator create?",
-        answer:
-          "It creates one structured image containing consistent views of the same character. This preset asks for front, three-quarter, side, and back views, expression close-ups, and a compact color and material palette.",
-      },
-      {
         question: "Can I create a character turnaround with AI?",
         answer:
-          "Yes. Upload your character reference and generate a turnaround sheet on this page. No prompt editing is needed. Review face, clothing, accessories, scale, and proportions across every panel before using it as a production reference.",
-      },
-      {
-        question: "How do I keep the character consistent across every view?",
-        answer:
-          "Upload a clear reference showing the face, hairstyle, proportions, clothing, accessories, and palette. The tool uses one prepared multi-view direction. Inspect every panel and regenerate if identity or details drift.",
+          "Yes. Upload one character and Berryon puts front, three-quarter, side, and back on a single sheet, with expression close-ups and a palette. Review the face, clothing, and proportions before you reuse it.",
       },
       {
         question: "Can I make a character reference sheet from an existing image?",
         answer:
-          "Yes. Upload an image you own or have permission to use, sign in, review the credit estimate, and generate the first sheet directly on this page.",
+          "Yes. The result is one visual reference for the character you upload, with the same identity, clothing, and colors across the views. Check alignment before animation or 3D work.",
       },
       {
-        question: "Is the generated sheet ready for animation or 3D modeling?",
+        question: "How does the AI character sheet generator work on Berryon?",
         answer:
-          "Treat it as a visual reference, not a measured technical drawing. Check silhouette, proportions, costume construction, hidden details, and view alignment before handing it to an animator or 3D artist.",
+          "Upload a clear image of a character you own or can use, sign in, and generate. The multi-view direction is already set. One sheet costs 8 credits. New accounts receive 20 credits, enough for that sheet.",
+      },
+      {
+        question: "What upload keeps the character consistent?",
+        answer:
+          "Use a clear view of the face, hair, clothing, accessories, and colors. Then compare every panel. Hands, seams, and proportions can still drift between views.",
       },
     ],
     seo: {
-      title: "AI Character Sheet Generator & Turnaround Maker | Berryon",
+      title: "AI Character Sheet Generator & Turnaround | Berryon",
       description:
-        "Upload a character reference and generate front, side, back, expression, and palette views on one AI character sheet. Sign-in and credits required.",
+        "Upload a character and get a turnaround reference sheet: front, side, back, expressions, and palette. New accounts get 20 free credits, enough for this sheet.",
       canonicalPath: "/ai-character-sheet-generator",
     },
   },

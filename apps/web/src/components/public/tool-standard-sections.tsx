@@ -12,11 +12,13 @@ import type { MarketingLocale } from "../../../marketing/lib/i18n";
 
 export function ToolStandardSections({
   folded = false,
+  omitUseCases = false,
   page,
   locale,
 }: {
   folded?: boolean;
   locale: MarketingLocale;
+  omitUseCases?: boolean;
   page: MarketingToolPage;
 }) {
   const sections = getToolPageStandardSections(page.slug, locale);
@@ -41,7 +43,7 @@ export function ToolStandardSections({
   if (folded) {
     return (
       <>
-        {sections.useCases.length ? (
+        {sections.useCases.length && !omitUseCases ? (
           <FoldedStandardSection
             eyebrow={copy.useCases}
             id="examples"
@@ -70,7 +72,7 @@ export function ToolStandardSections({
 
   return (
     <>
-      {sections.useCases.length ? (
+      {sections.useCases.length && !omitUseCases ? (
         <section className="py-16" data-testid="tool-standard-sections" id="examples">
           <div className="mx-auto grid w-full max-w-352 gap-8 px-4 md:px-6 lg:grid-cols-[0.7fr_1.3fr]">
             <div>

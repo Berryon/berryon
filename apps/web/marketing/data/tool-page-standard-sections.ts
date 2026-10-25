@@ -247,15 +247,15 @@ const enSections: Record<string, ToolPageStandardSections> = {
     useCases: [
       {
         title: "Character turnaround",
-        body: "Put front, three-quarter, side, and back views on one sheet before illustration, animation, or 3D work begins.",
+        body: "Front, three-quarter, side, and back of the same character, on one sheet.",
       },
       {
-        title: "Consistency reference",
-        body: "Lock the face, silhouette, clothing construction, accessories, and palette before generating scenes or poses.",
+        title: "Reference sheet",
+        body: "Expression close-ups and a palette sit beside those views.",
       },
       {
-        title: "Expression guide",
-        body: "Keep a small set of facial expressions beside the body views so later images share the same identity.",
+        title: "How it works",
+        body: "Upload a character you can use, sign in, and generate. One sheet is 8 credits. New accounts start with 20, enough for that sheet.",
       },
     ],
     steps: [
@@ -265,7 +265,7 @@ const enSections: Record<string, ToolPageStandardSections> = {
       },
       {
         title: "Generate one complete sheet",
-        body: "Use the prepared multi-view prompt instead of generating each angle as an unrelated image.",
+        body: "Berryon applies one multi-view direction and returns a single sheet.",
       },
       {
         title: "Audit every panel",
