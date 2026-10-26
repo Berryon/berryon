@@ -109,12 +109,12 @@ export const koPageCopy = {
   },
   prompts: {
     index: {
-      seoTitle: "팩샷, 포스터, 분해도 프롬프트 | Berryon",
+      seoTitle: "바로 복사하는 GPT Image 2 프롬프트 | Berryon",
       seoDescription:
-        "필드 워치 팩샷, 체리 레이싱 스니커즈, 아날로그 데스크, 분해 다이브 워치, 안개 고가 포스터. 캔버스 모션 테스트는 Seedance 2.0입니다.",
+        "바로 복사하는 GPT Image 2 이미지 프롬프트. 필드 워치 팩샷, 아날로그 데스크, 분해 다이브 워치, 안개 고가 포스터. 모션 테스트는 Seedance 2.0.",
       eyebrow: "프롬프트 라이브러리",
-      title: "팩샷, 포스터, 분해도와 모션 테스트.",
-      body: "스틸을 열면 해당 프롬프트를 쓸 수 있습니다. 캔버스 모션 테스트는 Seedance 2.0입니다.",
+      title: "바로 복사하는 GPT Image 2 AI 이미지 프롬프트.",
+      body: "스틸을 열면 해당 프롬프트를 복사할 수 있습니다. 필드 워치 팩샷, 아날로그 데스크, 분해 다이브 워치, 안개 고가 포스터는 GPT Image 2로 만들었습니다. 체리 레이싱 스니커즈 스틸은 Nano Banana 2입니다. 캔버스 모션 테스트는 Seedance 2.0입니다.",
       proofCaption: "스틸 열기",
       proof: {
         watch: "필드 워치 팩샷",
@@ -125,14 +125,39 @@ export const koPageCopy = {
       },
       relatedLabel: "관련 도구",
       relatedGptImage2: "GPT Image 2",
+      relatedNanoBanana2: "Nano Banana 2",
       relatedSeedance20: "Seedance 2.0 모션",
       relatedSeedance25: "Seedance 2.5",
+      guideCta: "GPT Image 프롬프트 쓰는 법",
       browseCta: "전체 프롬프트 보기",
       categories: "카테고리",
       all: "전체",
       showingAll: "전체 표시",
       showing: "표시 중",
       prompts: "개 프롬프트",
+      faqTitle: "GPT Image 프롬프트 쓰는 법",
+      faqs: [
+        {
+          question: "이 프롬프트는 무엇인가요?",
+          answer:
+            "Berryon에서 실행한 스틸과 짧은 모션 테스트용 brief이며, 바로 복사할 수 있습니다. 필드 워치 팩샷, 아날로그 데스크, 분해 다이브 워치, 안개 고가 포스터는 GPT Image 2로 만들었습니다. 체리 레이싱 스니커즈 스틸은 Nano Banana 2입니다. 라이브러리의 모션 프롬프트는 Seedance 2.0을 사용합니다.",
+        },
+        {
+          question: "GPT Image 프롬프트는 어떻게 쓰나요?",
+          answer:
+            "결과물, 그다음 피사체와 소재, 그다음 빛, 표면, 크롭 순서로 씁니다. 필드 워치 프롬프트는 브러시드 스틸 케이스, 크림 다이얼, 네이비 나일론 스트랩, 러그의 물방울, 젖은 어두운 돌, 황동 손전등, 제어된 림 라이트, 럭셔리 이커머스 크롭을 지정하고, 로고와 워터마크, 여분의 글자를 빼라고 적습니다.",
+        },
+        {
+          question: "분해 다이브 워치 프롬프트는 어떻게 구성되나요?",
+          answer:
+            "Harbor 300 프롬프트는 오리지널 기계식 다이브 워치와 떨어져 떠 있는 부품을 이름합니다. 스틸 케이스, 세라믹 베젤, 사파이어 크리스털, 금도금 로터, 밸런스 휠, 메인스프링 배럴, 러버 스트랩입니다. 얇은 지시선, 짧은 라벨, 차콜 리넨 배경, 박물관 스포트라이트를 요청합니다.",
+        },
+        {
+          question: "같은 모델은 어디에서 생성하나요?",
+          answer:
+            "캠페인 스틸은 GPT Image 2, 체리 레이싱 스니커즈 같은 제품 스틸은 Nano Banana 2, 모션 테스트는 Seedance 2.0입니다. 이 페이지에서 프롬프트를 복사한 뒤 캔버스에서 엽니다.",
+        },
+      ],
     },
   },
 } as const;

@@ -117,12 +117,12 @@ export const pageCopy = {
     },
     prompts: {
       index: {
-        seoTitle: "Packshots, Posters & Exploded Schematics | Berryon",
+        seoTitle: "Copy-Ready GPT Image 2 Prompts | Berryon",
         seoDescription:
-          "Field-watch packshot, cherry racing sneakers, analog desk, exploded dive watch, and fog-overpass poster. Canvas motion tests use Seedance 2.0.",
+          "Copy-ready prompts for GPT Image 2: field-watch packshot, analog desk, exploded dive watch, and fog-overpass poster. Motion tests use Seedance 2.0.",
         eyebrow: "Prompt library",
-        title: "Packshots, posters, exploded schematics, and motion tests.",
-        body: "Open any still as a prompt. Canvas motion tests use Seedance 2.0.",
+        title: "Copy-ready AI image prompts for GPT Image 2.",
+        body: "Open a still and copy its prompt. The field-watch packshot, analog desk, exploded dive watch, and fog-overpass poster were run with GPT Image 2. The cherry racing sneaker still was run with Nano Banana 2. Canvas motion tests use Seedance 2.0.",
         proofCaption: "Open a still",
         proof: {
           watch: "Field-watch packshot",
@@ -133,14 +133,39 @@ export const pageCopy = {
         },
         relatedLabel: "Related tools",
         relatedGptImage2: "GPT Image 2",
+        relatedNanoBanana2: "Nano Banana 2",
         relatedSeedance20: "Seedance 2.0 motion",
         relatedSeedance25: "Seedance 2.5",
+        guideCta: "How to write a GPT Image prompt",
         browseCta: "Browse all prompts",
         categories: "CATEGORIES",
         all: "All",
         showingAll: "Showing all",
         showing: "Showing",
         prompts: "prompts",
+        faqTitle: "How to write a GPT Image prompt",
+        faqs: [
+          {
+            question: "What are these prompts?",
+            answer:
+              "Copy-ready briefs for stills and short motion tests on Berryon. The field-watch packshot, analog desk, exploded dive watch, and fog-overpass poster were run with GPT Image 2. The cherry racing sneaker still was run with Nano Banana 2. Motion prompts in the library use Seedance 2.0.",
+          },
+          {
+            question: "How do you write a GPT Image prompt?",
+            answer:
+              "Name the deliverable, the subject and its materials, then the light, surface, and crop. The field-watch prompt specifies a brushed steel case, cream dial, navy nylon strap, water droplets on the lugs, wet dark stone, a brass flashlight, controlled rim light, and a luxury ecommerce crop. It also tells the model to leave out logos, watermarks, and extra text.",
+          },
+          {
+            question: "How is the exploded dive-watch prompt built?",
+            answer:
+              "The Harbor 300 prompt names an original mechanical dive watch and the parts that float apart: steel case, ceramic bezel, sapphire crystal, gilt rotor, balance wheel, mainspring barrel, and rubber strap. It asks for thin leader lines, short labels, a charcoal linen backdrop, and a museum spotlight.",
+          },
+          {
+            question: "Where do I generate with these models?",
+            answer:
+              "Open GPT Image 2 for campaign stills, Nano Banana 2 for product stills such as the cherry racing sneaker, and Seedance 2.0 for motion tests. Copy a prompt on this page, then open it in the canvas.",
+          },
+        ],
       },
     },
   },
@@ -249,12 +274,12 @@ export const pageCopy = {
     },
     prompts: {
       index: {
-        seoTitle: "商品图、海报与爆炸结构图提示词 | Berryon",
+        seoTitle: "可复制的 GPT Image 2 图片提示词 | Berryon",
         seoDescription:
-          "野战表商品图、樱桃红赛车鞋、胶片桌面、爆炸潜水表和雾天天桥海报的提示词。画布动效测试使用 Seedance 2.0。",
+          "可直接复制的 AI 图片提示词：野战表商品图、胶片桌面、爆炸潜水表、雾天天桥海报，由 GPT Image 2 生成。动效测试使用 Seedance 2.0。",
         eyebrow: "提示词库",
-        title: "商品图、海报、爆炸结构图，以及动效测试。",
-        body: "点开静帧即可使用对应提示词。画布上的动效测试使用 Seedance 2.0。",
+        title: "可复制的 GPT Image 2 AI 图片提示词。",
+        body: "点开静帧即可复制对应提示词。野战表商品图、胶片桌面、爆炸潜水表和雾天天桥海报使用 GPT Image 2。樱桃红赛车鞋静帧使用香蕉2（Nano Banana 2）。画布动效测试使用 Seedance 2.0。",
         proofCaption: "打开一张静帧",
         proof: {
           watch: "野战表商品图",
@@ -265,14 +290,39 @@ export const pageCopy = {
         },
         relatedLabel: "相关工具",
         relatedGptImage2: "GPT Image 2",
+        relatedNanoBanana2: "香蕉2",
         relatedSeedance20: "Seedance 2.0 动效",
         relatedSeedance25: "Seedance 2.5",
+        guideCta: "如何写 GPT Image 提示词",
         browseCta: "浏览全部提示词",
         categories: "分类",
         all: "全部",
         showingAll: "显示全部",
         showing: "显示",
         prompts: "条提示词",
+        faqTitle: "如何写 GPT Image 提示词",
+        faqs: [
+          {
+            question: "这些提示词是什么？",
+            answer:
+              "可直接复制的静帧和短动效 brief，都在 Berryon 上跑过。野战表商品图、胶片桌面、爆炸潜水表和雾天天桥海报使用 GPT Image 2。樱桃红赛车鞋静帧使用香蕉2（Nano Banana 2）。库里的动效提示词使用 Seedance 2.0。",
+          },
+          {
+            question: "GPT Image 提示词怎么写？",
+            answer:
+              "先写交付物，再写主体和材质，然后写光线、表面和裁切。野战表提示词写了拉丝钢壳、奶油色表盘、海军蓝尼龙表带、表耳上的水珠、湿润深色石面、黄铜手电、可控轮廓光，以及电商奢侈品裁切，并要求不要商标、水印和多余文字。",
+          },
+          {
+            question: "爆炸潜水表提示词怎么组织？",
+            answer:
+              "Harbor 300 提示词写明这是一块原创机械潜水表，并列出分离悬浮的零件：钢壳、陶瓷表圈、蓝宝石镜面、镀金摆陀、摆轮、发条盒和橡胶表带。它要求细引导线、短标签、炭灰亚麻背景和博物馆射灯。",
+          },
+          {
+            question: "用同样的模型在哪里生成？",
+            answer:
+              "广告静帧打开 GPT Image 2，商品静帧例如樱桃红赛车鞋打开香蕉2，动效测试打开 Seedance 2.0。在本页复制提示词后，可以在画布中打开。",
+          },
+        ],
       },
     },
   },

@@ -110,12 +110,12 @@ export const jaPageCopy = {
   },
   prompts: {
     index: {
-      seoTitle: "商品写真・ポスター・分解図のプロンプト | Berryon",
+      seoTitle: "コピーできる GPT Image 2 プロンプト | Berryon",
       seoDescription:
-        "フィールドウォッチの商品写真、チェリーレッドのスニーカー、アナログ机、分解ダイバーズウォッチ、霧の高架ポスター。キャンバスのモーションテストは Seedance 2.0。",
+        "コピーできる GPT Image 2 の画像プロンプト。フィールドウォッチ、アナログ机、分解ダイバーズ、霧の高架ポスター。モーションテストは Seedance 2.0。",
       eyebrow: "プロンプトライブラリ",
-      title: "商品写真、ポスター、分解図、モーションテスト。",
-      body: "静画を開くと対応するプロンプトを使えます。キャンバスのモーションテストは Seedance 2.0 です。",
+      title: "そのまま使える GPT Image 2 の AI 画像プロンプト。",
+      body: "静画を開くと、そのプロンプトをコピーできます。フィールドウォッチ、アナログ机、分解ダイバーズウォッチ、霧の高架ポスターは GPT Image 2 で生成しました。チェリーレッドのスニーカーは Nano Banana 2 です。キャンバスのモーションテストは Seedance 2.0 です。",
       proofCaption: "静画を開く",
       proof: {
         watch: "フィールドウォッチ",
@@ -126,14 +126,39 @@ export const jaPageCopy = {
       },
       relatedLabel: "関連ツール",
       relatedGptImage2: "GPT Image 2",
+      relatedNanoBanana2: "Nano Banana 2",
       relatedSeedance20: "Seedance 2.0 モーション",
       relatedSeedance25: "Seedance 2.5",
+      guideCta: "GPT Image プロンプトの書き方",
       browseCta: "すべてのプロンプトを見る",
       categories: "カテゴリー",
       all: "すべて",
       showingAll: "すべて表示",
       showing: "表示中",
       prompts: "件のプロンプト",
+      faqTitle: "GPT Image プロンプトの書き方",
+      faqs: [
+        {
+          question: "このプロンプトは何ですか？",
+          answer:
+            "Berryon で実行した静画と短いモーションテスト用の、そのままコピーできる brief です。フィールドウォッチ、アナログ机、分解ダイバーズウォッチ、霧の高架ポスターは GPT Image 2 で生成しました。チェリーレッドのスニーカーは Nano Banana 2 です。ライブラリ内のモーションプロンプトは Seedance 2.0 を使います。",
+        },
+        {
+          question: "GPT Image のプロンプトはどう書きますか？",
+          answer:
+            "成果物、被写体と素材、それから光、面、クロップの順に書きます。フィールドウォッチのプロンプトは、ブラッシュドスチールのケース、クリームの文字盤、ネイビーのナイロンストラップ、ラグの水滴、濡れた暗い石、真鍮の懐中電灯、制御されたリムライト、ラグジュアリーな EC クロップを指定し、ロゴ、透かし、余分な文字を入れないよう指示します。",
+        },
+        {
+          question: "分解ダイバーズのプロンプトはどう組まれていますか？",
+          answer:
+            "Harbor 300 のプロンプトは、オリジナルの機械式ダイバーズウォッチと、離れて浮かぶ部品を指名します。スチールケース、セラミックベゼル、サファイアクリスタル、金メッキのローター、テンプ、香箱、ラバーストラップです。細い引き出し線、短いラベル、チャコールのリネン背景、美術館のスポットライトを求めています。",
+        },
+        {
+          question: "同じモデルはどこで生成できますか？",
+          answer:
+            "キャンペーン静画は GPT Image 2、チェリーレッドのスニーカーのような商品静画は Nano Banana 2、モーションテストは Seedance 2.0 です。このページでプロンプトをコピーし、キャンバスで開けます。",
+        },
+      ],
     },
   },
 } as const;
