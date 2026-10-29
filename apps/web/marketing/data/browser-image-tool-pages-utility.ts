@@ -233,81 +233,80 @@ export const utilityBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     id: "sprite-sheet-maker",
     route: "/sprite-sheet-maker",
     kind: "sprite",
-    title: "Sprite Sheet Maker",
+    title: "Free Online Sprite Sheet Maker",
     shortTitle: "Sprite sheet maker",
-    eyebrow: "SPRITE ATLAS",
+    eyebrow: "FRAMES TO ATLAS",
     description:
-      "Pack the animation frames you already have into a PNG sprite sheet. Preview the loop and export JSON coordinates, locally and without signing in.",
+      "Pack PNG, JPG, or WebP frames into one PNG atlas and a JSON coordinate file. Free, in your browser, with no upload and no credits.",
     seo: {
-      title: "Free Sprite Sheet Maker | Pack Frames into PNG and JSON",
+      title: "Sprite Sheet Maker | Free Online PNG Atlas + JSON",
       description:
-        "Make a sprite sheet online from PNG, JPG, or WebP frames. Preview animation and export a PNG atlas with JSON coordinates locally in your browser.",
+        "Pack PNG, JPG, or WebP frames into a PNG atlas and JSON. Free online sprite sheet maker — local in your browser, no upload and no credits.",
     },
-    inputHint:
-      "Choose two or more PNG, JPG, or WebP frames. Their order becomes the animation order.",
+    inputHint: "Choose two or more PNG, JPG, or WebP frames. Their order is the animation order.",
     primaryAction: "Build sprite sheet",
     fixedOutputFormat: "image/png",
     preferredOutputFormat: "image/png",
     examples: [
       {
-        title: "Game animation atlas",
-        body: "Pack walk, run, attack, or idle frames into one transparent PNG texture.",
+        title: "Game atlas",
+        body: "Pack walk, run, or idle frames you already have into one transparent PNG.",
       },
       {
-        title: "Horizontal and vertical strips",
-        body: "Create a single-row or single-column sheet for simple frame-based players.",
+        title: "Strips",
+        body: "One horizontal row or one vertical column, instead of a grid.",
       },
       {
-        title: "JSON frame coordinates",
-        body: "Export each frame's x, y, width, and height beside the finished atlas.",
+        title: "JSON coordinates",
+        body: "Each frame's x, y, width, and height, saved next to the PNG.",
       },
       {
-        title: "Animation timing check",
-        body: "Preview uploaded frames at an adjustable FPS before exporting the sheet.",
+        title: "Animation timing",
+        body: "Play the frames you uploaded at the FPS you set, then export.",
       },
     ],
     faqs: [
       {
-        question: "Does this generate animation from a single image?",
+        question: "Is this sprite sheet maker free and online?",
         answer:
-          "No. Upload frames you already have, or try the pre-drawn robot walk cycle. Berryon packs and previews those images; this tool does not generate new poses or motion with AI.",
+          "Yes. Open the page and pack frames in your browser. No account, no credits, and no file upload.",
       },
       {
-        question: "What does this sprite sheet maker export?",
+        question: "Do my frames stay on this device?",
         answer:
-          "It exports one transparent PNG atlas and one JSON file containing the position and source size of every frame.",
+          "Yes. Loading, the playable preview, packing, and the PNG and JSON download all stay in your browser.",
       },
       {
-        question: "Are my sprite frames uploaded?",
+        question: "Does it create walk cycles or AI motion?",
         answer:
-          "No. Image loading, animation preview, packing, and export all run in your browser.",
+          "No. It packs PNG, JPG, or WebP frames you already have, or the pre-drawn robot example. It does not invent poses, walk cycles, or video.",
       },
       {
-        question: "Can the frames have different sizes?",
+        question: "Is a sprite sheet generator the same thing?",
         answer:
-          "Yes. Berryon centers every frame inside a cell sized to the largest uploaded width and height.",
+          "On this page it means a packer: frames in, one atlas out. It does not generate new animation.",
       },
       {
-        question: "Which layouts are supported?",
+        question: "What does the export include?",
         answer:
-          "Choose an automatic grid, one horizontal row, or one vertical column. Grid mode also lets you set the column count.",
+          "One transparent PNG atlas and one JSON file with each frame's position and source size.",
       },
       {
-        question: "Can I change frame order?",
+        question: "Can I export a strip instead of a grid?",
         answer:
-          "Yes. Use the up and down controls beside each uploaded frame before building the atlas.",
+          "Yes. Choose a grid, one horizontal row, or one vertical column. Grid mode also sets the column count, and you can reorder frames before packing.",
       },
       {
-        question: "Does it support GIF files?",
+        question: "Will Phaser, Unity, or Godot load the JSON as a preset?",
         answer:
-          "Not yet. Export the GIF frames as PNG, JPG, or WebP images first, then upload them in animation order.",
+          "No. The JSON is a frame-coordinate list, not an engine preset. Phaser 3 can load a uniform PNG using frame width, height, and spacing. Adapt the rectangles if another engine wants its own atlas format.",
       },
       {
-        question: "Can I import the JSON directly into every game engine?",
+        question: "What if the frames differ in size, or I only have a GIF?",
         answer:
-          "The JSON is a readable frame-coordinate manifest, not an engine-specific preset. Use its frame rectangles directly or adapt them to your engine's atlas format.",
+          "Different sizes are centered in a cell matching the largest frame. GIF is not supported — export those frames as PNG, JPG, or WebP first.",
       },
     ],
-    related: ["split-image", "image-resizer", "png-to-webp"],
+    related: ["batch-image-cropper", "image-resizer", "split-image"],
   },
 ];

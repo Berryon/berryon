@@ -3,19 +3,41 @@ import { CdnImage } from "@/components/common/cdn-image";
 import { spriteSheetExample as example } from "../../data/sprite-sheet-example";
 import { FOCUS_RING } from "./image-tools-ui";
 
+function frameAlt(index: number, total: number) {
+  return `Robot walk frame ${index + 1} of ${total}`;
+}
+
 export function SpriteSheetExample() {
   const [playing, setPlaying] = useState(false);
   return (
-    <figure className="min-w-0 border-border border-y py-5">
+    <figure className="min-w-0 border-border border-y py-5" data-testid="sprite-sheet-proof">
       <figcaption className="text-lg font-semibold">{example.title}</figcaption>
-      <div className="mt-4 grid grid-cols-[1.5fr_1fr] items-center gap-4">
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">{example.outcome}</p>
+      <div className="mt-4">
+        <p className="text-[0.6rem] font-bold tracking-wider text-muted-foreground">
+          {example.inputLabel}
+        </p>
+        <div className="mt-2 grid grid-cols-4 gap-1 sm:grid-cols-8">
+          {example.frames.map((src, index) => (
+            <CdnImage
+              alt={frameAlt(index, example.frames.length)}
+              className="aspect-square w-full rounded-md border border-border bg-muted/40 object-contain"
+              height={256}
+              key={src}
+              src={src}
+              width={256}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="mt-4 grid grid-cols-[1.35fr_0.8fr] items-start gap-4">
         <div>
           <p className="text-[0.6rem] font-bold tracking-wider text-muted-foreground">
-            {example.inputLabel}
+            {example.atlasLabel}
           </p>
           <CdnImage
             alt={example.gridAlt}
-            className="mt-3 w-full rounded-xl border border-border bg-muted/40"
+            className="mt-2 w-full rounded-xl border border-border bg-muted/40"
             height={512}
             src={example.grid}
             width={1024}
@@ -25,7 +47,7 @@ export function SpriteSheetExample() {
           <p className="text-[0.6rem] font-bold tracking-wider text-muted-foreground">
             {example.outputLabel}
           </p>
-          <div className="mt-3 aspect-square overflow-hidden rounded-xl border border-border bg-muted/40">
+          <div className="mt-2 aspect-square overflow-hidden rounded-xl border border-border bg-muted/40">
             <CdnImage
               alt={example.previewAlt}
               className="sprite-walk-strip h-auto w-[800%] max-w-none"
@@ -46,9 +68,9 @@ export function SpriteSheetExample() {
       </div>
       <p className="mt-4 text-xs text-muted-foreground">{example.specs}</p>
       <p className="mt-2 text-xs leading-5 text-muted-foreground">{example.caption}</p>
-      <div className="mt-4 border-t border-border pt-3">
-        <p className="text-[0.6rem] font-bold tracking-wider">{example.localLabel}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{example.localNote}</p>
+      <div className="mt-4 border-border border-t pt-3">
+        <p className="font-bold text-[0.6rem] tracking-wider">{example.localLabel}</p>
+        <p className="mt-1 text-muted-foreground text-xs">{example.localNote}</p>
       </div>
     </figure>
   );
@@ -72,6 +94,22 @@ export function SpriteSheetImportGuide() {
           </li>
         ))}
       </ol>
+      <nav aria-label="Related tools" className="mt-6 border-border border-t pt-6">
+        <h2 className="font-semibold text-lg">{example.relatedTitle}</h2>
+        <ul className="mt-4 grid gap-4 sm:grid-cols-3">
+          {example.related.map((item) => (
+            <li key={item.href}>
+              <a
+                className={`${FOCUS_RING} font-semibold text-sm underline underline-offset-4`}
+                href={item.href}
+              >
+                {item.title}
+              </a>
+              <p className="mt-2 text-muted-foreground text-sm leading-6">{item.body}</p>
+            </li>
+          ))}
+        </ul>
+      </nav>
       <details className="mt-6 rounded-xl border border-border p-4">
         <summary className="cursor-pointer font-medium text-sm">
           Phaser 3 · preload() + create()

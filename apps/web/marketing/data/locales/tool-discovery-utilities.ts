@@ -36,7 +36,7 @@ export const utilityDiscoveryCopy: Record<
     "split-image": ["Split image", "Cut an image into slices by height or into rows and columns."],
     "sprite-sheet-maker": [
       "Sprite sheet maker",
-      "Pack animation frames into a PNG sheet with JSON coordinates.",
+      "Pack PNG, JPG, or WebP frames into a free local PNG atlas and JSON.",
     ],
   },
   "zh-CN": {
@@ -53,7 +53,10 @@ export const utilityDiscoveryCopy: Record<
     "rotate-image": ["旋转或翻转图片", "旋转或翻转图片，并下载处理后的副本。"],
     "image-color-picker": ["图片取色", "提取图片配色，并下载对应的 HEX 色值。"],
     "split-image": ["图片切片", "按高度切分图片，或将其分成行和列。"],
-    "sprite-sheet-maker": ["精灵图制作器", "将动画帧打包为 PNG 图集，并导出 JSON 坐标。"],
+    "sprite-sheet-maker": [
+      "精灵图制作器",
+      "在浏览器里免费把 PNG、JPG 或 WebP 帧打包成 PNG 图集，并导出 JSON 坐标。",
+    ],
   },
   ja: {
     "batch-image-cropper": ["画像を一括トリミング", "複数の画像を同じ縦横比に切り抜きます。"],
@@ -80,7 +83,7 @@ export const utilityDiscoveryCopy: Record<
     "split-image": ["画像を分割", "高さを指定して切り分けるか、行と列に分割します。"],
     "sprite-sheet-maker": [
       "スプライトシートを作成",
-      "アニメーションフレームを PNG にまとめ、JSON 座標を出力します。",
+      "ブラウザ内で無料。PNG・JPG・WebP のフレームを PNG アトラスと JSON 座標にまとめます。",
     ],
   },
   ko: {
@@ -114,7 +117,7 @@ export const utilityDiscoveryCopy: Record<
     "split-image": ["이미지 분할", "높이를 기준으로 자르거나 행과 열로 나눕니다."],
     "sprite-sheet-maker": [
       "스프라이트 시트 만들기",
-      "애니메이션 프레임을 PNG 시트로 묶고 JSON 좌표를 내보냅니다.",
+      "브라우저에서 무료로 PNG, JPG, WebP 프레임을 PNG 아틀라스와 JSON 좌표로 묶습니다.",
     ],
   },
 };
