@@ -603,6 +603,16 @@ export const videoSectionCopy = {
       ],
       faqs: [
         {
+          question: "What is the Happy Horse 1.0 AI video model?",
+          answer:
+            "Happy Horse AI and HappyHorse are names for Alibaba’s Happy Horse 1.0 AI video model. Berryon runs it on this page as text-to-video: 3–15 seconds, 720p or 1080p, in 16:9, 9:16, 1:1, 4:3, or 3:4.",
+        },
+        {
+          question: "How does Happy Horse AI video generation work here?",
+          answer:
+            "Write a prompt and generate one clip on this page. This page does not upload an existing video or reference images. On the Berryon canvas, HappyHorse can take up to nine reference images and can edit an existing clip.",
+        },
+        {
           question: "Can HappyHorse edit an existing video?",
           answer:
             "No. This page is text-to-video and does not accept existing video uploads. Use the Berryon canvas for video editing.",
@@ -642,6 +652,16 @@ export const videoSectionCopy = {
         { title: "检查结果", body: "交付前检查运动、主体身份、替换元素、分辨率和意外变化。" },
       ],
       faqs: [
+        {
+          question: "Happy Horse 1.0 AI 视频模型是什么？",
+          answer:
+            "Happy Horse AI 和 HappyHorse 都指阿里巴巴的 Happy Horse 1.0 AI 视频模型。Berryon 在本页用它做文生视频：3–15 秒，720p 或 1080p，画幅为 16:9、9:16、1:1、4:3 或 3:4。",
+        },
+        {
+          question: "本页的 AI 视频生成怎么用？",
+          answer:
+            "写下提示词，在本页生成一条视频。本页不上传已有视频或参考图。在 Berryon 画布里，HappyHorse 最多可以使用九张参考图，也可以编辑已有片段。",
+        },
         {
           question: "HappyHorse 可以编辑已有视频吗？",
           answer: "不可以。此页是文生视频，不接受已有视频上传；改视频请进入 Berryon 画布。",
@@ -687,6 +707,16 @@ export const videoSectionCopy = {
       ],
       faqs: [
         {
+          question: "Happy Horse 1.0 の AI 動画モデルとは何ですか？",
+          answer:
+            "Happy Horse AI と HappyHorse は、Alibaba の Happy Horse 1.0 AI 動画モデルを指します。Berryon はこのページでテキストから動画を生成します。3〜15 秒、720p または 1080p、16:9、9:16、1:1、4:3、3:4 です。",
+        },
+        {
+          question: "このページの AI 動画生成はどう使いますか？",
+          answer:
+            "プロンプトを書いて、このページで 1 本生成します。このページは既存動画も参考画像も受け付けません。Berryon キャンバスでは、HappyHorse が参考画像を最大 9 枚使え、既存クリップも編集できます。",
+        },
+        {
           question: "既存動画を編集できますか？",
           answer:
             "いいえ。このページはテキストからの動画生成で、既存動画のアップロードには対応していません。編集は Berryon キャンバスで行います。",
@@ -731,6 +761,16 @@ export const videoSectionCopy = {
         },
       ],
       faqs: [
+        {
+          question: "Happy Horse 1.0 AI 영상 모델은 무엇인가요?",
+          answer:
+            "Happy Horse AI와 HappyHorse는 Alibaba의 Happy Horse 1.0 AI 영상 모델을 가리킵니다. Berryon은 이 페이지에서 텍스트 투 비디오로 실행합니다. 3–15초, 720p 또는 1080p, 16:9, 9:16, 1:1, 4:3, 3:4입니다.",
+        },
+        {
+          question: "이 페이지의 AI 영상 생성은 어떻게 쓰나요?",
+          answer:
+            "프롬프트를 쓰고 이 페이지에서 클립 하나를 생성합니다. 이 페이지는 기존 영상과 참고 이미지를 받지 않습니다. Berryon 캔버스에서는 HappyHorse가 참고 이미지를 최대 9장 쓰고, 기존 클립을 편집할 수 있습니다.",
+        },
         {
           question: "HappyHorse로 기존 영상을 편집할 수 있나요?",
           answer:

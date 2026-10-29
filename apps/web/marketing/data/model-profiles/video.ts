@@ -351,10 +351,10 @@ export const videoProfiles: ModelProfile[] = [
     copy: {
       en: {
         ...videoSectionCopy["happy-horse"].en,
-        h1: "Real clips: market lanterns, skate park, espresso crema, ferry deck.",
-        headline: "Real clips: market lanterns, skate park, espresso crema, ferry deck.",
+        h1: "Happy Horse AI video generator (HappyHorse)",
+        headline: "Happy Horse AI video generator (HappyHorse)",
         summary:
-          "Alibaba's HappyHorse 1.0 supports video generation and prompt-led editing, but this page is text-to-video. Use the Berryon canvas for reference images or existing-clip edits.",
+          "Happy Horse AI (HappyHorse) is Alibaba's Happy Horse 1.0 AI video model. AI video generation on this page is text-to-video, 3–15 seconds, at 720p or 1080p.",
         capabilities: [
           {
             title: "From prompt to movement",
@@ -374,10 +374,10 @@ export const videoProfiles: ModelProfile[] = [
       },
       "zh-CN": {
         ...videoSectionCopy["happy-horse"]["zh-CN"],
-        h1: "真实成片：夜市灯笼、滑板场、意式奶泡、轮渡甲板。",
-        headline: "真实成片：夜市灯笼、滑板场、意式奶泡、轮渡甲板。",
+        h1: "Happy Horse AI 视频生成器（HappyHorse）",
+        headline: "Happy Horse AI 视频生成器（HappyHorse）",
         summary:
-          "阿里巴巴的 HappyHorse 1.0 支持视频生成和文字指令编辑，但此页是文生视频；参考图或已有视频编辑请在 Berryon 画布中完成。",
+          "Happy Horse AI（HappyHorse）是阿里巴巴的 Happy Horse 1.0 AI 视频模型。本页的 AI 视频生成是文生视频，3–15 秒，720p 或 1080p。",
         capabilities: [
           { title: "从文字到动态画面", body: "描述主体与动作，生成横屏、竖屏或方形短视频。" },
           {
@@ -394,10 +394,10 @@ export const videoProfiles: ModelProfile[] = [
       },
       ja: {
         ...videoSectionCopy["happy-horse"].ja,
-        h1: "実写クリップ：夜市の提灯、スケートパーク、エスプレッソのクレマ、フェリー甲板。",
-        headline: "実写クリップ：夜市の提灯、スケートパーク、エスプレッソのクレマ、フェリー甲板。",
+        h1: "Happy Horse AI 動画生成（HappyHorse）",
+        headline: "Happy Horse AI 動画生成（HappyHorse）",
         summary:
-          "Alibaba の HappyHorse 1.0 は動画生成とテキスト編集に対応しますが、このページはテキストから動画を生成します。参考画像や既存動画の編集は Berryon キャンバスで行います。",
+          "Happy Horse AI（HappyHorse）は Alibaba の Happy Horse 1.0 AI 動画モデルです。このページの AI 動画生成はテキストからで、3〜15 秒、720p または 1080p です。",
         capabilities: [
           {
             title: "文章を動きに変える",
@@ -417,10 +417,10 @@ export const videoProfiles: ModelProfile[] = [
       },
       ko: {
         ...videoSectionCopy["happy-horse"].ko,
-        h1: "실제 클립: 야시장 등롱, 스케이트장, 에스프레소 크레마, 페리 갑판.",
-        headline: "실제 클립: 야시장 등롱, 스케이트장, 에스프레소 크레마, 페리 갑판.",
+        h1: "Happy Horse AI 영상 생성기 (HappyHorse)",
+        headline: "Happy Horse AI 영상 생성기 (HappyHorse)",
         summary:
-          "Alibaba의 HappyHorse 1.0은 영상 생성과 텍스트 지시 편집을 지원하지만 이 페이지는 텍스트 투 비디오입니다. 참고 이미지와 기존 영상 편집은 Berryon 캔버스에서 진행하세요.",
+          "Happy Horse AI(HappyHorse)는 Alibaba의 Happy Horse 1.0 AI 영상 모델입니다. 이 페이지의 AI 영상 생성은 텍스트 투 비디오이며, 3–15초, 720p 또는 1080p입니다.",
         capabilities: [
           {
             title: "텍스트를 움직임으로",

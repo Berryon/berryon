@@ -1,16 +1,16 @@
 import type { MarketingLocale } from "../../lib/i18n";
 
 const en = {
-  title: "Seedance 2.5: Real Volleyball & Pottery, Generate | Berryon",
+  title: "Seedance 2.5 AI Video Generator | Berryon",
   description:
-    "Volleyball rally and pottery studio: real Seedance 2.5 clips at 15s, 720p, 16:9, with native sound. Generate your own on this page.",
-  h1: "Real Seedance 2.5 clips: volleyball and pottery",
+    "Seedance 2.5 AI video generator on Berryon. Text-to-video with sound, 4–30s, 480p–1080p. Volleyball and pottery samples are 15s, 720p, 16:9.",
+  h1: "Seedance 2.5 AI video generator",
   eyebrow: "ByteDance · video + audio",
   facts: "15s · 720p · 16:9 · native sound",
   tryCta: "Generate on this page",
   promptLabel: "Generation prompt",
   intro:
-    "Turn a production brief into a video with sound. ByteDance’s Seedance 2.5 supports clips up to 30 seconds, with improvements aimed at complex action, dialogue and camera direction. Generate a scene on this page, or examine our same-prompt tests against 2.0.",
+    "Seedance 2.5 is an AI video generator you can run on Berryon. Each run is one text-to-video clip with sound: 4–30 seconds, at 480p, 720p, or 1080p, in 21:9, 16:9, 4:3, 1:1, 3:4, or 9:16. This page does not take reference images. The volleyball rally and pottery studio above are real 15-second, 720p, 16:9 samples with native sound.",
   compare: "Watch the 2.5 vs 2.0 tests →",
   source: "Model announcement ↗",
   presetTitles: { volleyball: "Volleyball rally", pottery: "Pottery studio" },
@@ -83,6 +83,18 @@ const en = {
   faqTitle: "Seedance 2.5 FAQ",
   faqs: [
     [
+      "Is this the same Seedance 2.5 as on BytePlus or Dreamina?",
+      "Berryon runs the same ByteDance Seedance 2.5 model in its canvas. You can generate on this page without a BytePlus or Dreamina account. Berryon’s Seedance 2.5 is text-to-video with sound, 4–30 seconds at 480p, 720p, or 1080p, and it does not accept reference images, video, or audio uploads.",
+    ],
+    [
+      "Do I need a Seedance 2.5 API key?",
+      "No. No API application is needed. Sign in and run Seedance 2.5 directly in Berryon. Berryon does not offer a public API.",
+    ],
+    [
+      "What is the Seedance 2.5 release date?",
+      "This page does not publish a model launch date. The model announcement is linked above the generator. The volleyball and pottery Seedance 2.5 samples were generated on September 16, 2026.",
+    ],
+    [
       "What does one generation produce?",
       "The generator submits one Seedance 2.5 video per request. Current duration, resolution, audio behavior and credits are controlled by the generator and model registry.",
     ],
@@ -107,16 +119,16 @@ const en = {
   ],
 };
 const zh: typeof en = {
-  title: "Seedance 2.5：真实成片，排球·陶艺，本页可生成 | Berryon",
+  title: "Seedance 2.5 AI 视频生成器 | Berryon",
   description:
-    "室内排球回合与陶艺工坊：两段真实 Seedance 2.5 成片，15 秒、720p、16:9、原生声音。本页即可生成。",
-  h1: "Seedance 2.5 真实成片：排球与陶艺",
+    "可在 Berryon 上使用的 Seedance 2.5 AI 视频生成器。有声文生视频，4–30 秒，480p–1080p。排球与陶艺样例为 15 秒、720p、16:9。",
+  h1: "Seedance 2.5 AI 视频生成器",
   eyebrow: "字节跳动 · 视频 + 声音",
   facts: "15 秒 · 720p · 16:9 · 原生声音",
   tryCta: "在本页生成",
   promptLabel: "生成提示词",
   intro:
-    "把拍摄需求变成一段有声视频。字节跳动 Seedance 2.5 支持最长 30 秒的输出，重点改善复杂动作、人物对白和镜头调度。可以直接在本页生成，也可以先看我们与 2.0 的同提示词实测。",
+    "Seedance 2.5 是可以在 Berryon 上直接使用的 AI 视频生成器。每次生成一条有声文生视频：4–30 秒，480p、720p 或 1080p，画幅为 21:9、16:9、4:3、1:1、3:4 或 9:16。本页不接受参考图。上方的排球回合和陶艺工作室是真实样例，15 秒、720p、16:9，带原生声音。",
   compare: "观看 2.5 与 2.0 的实测对照 →",
   source: "模型发布介绍 ↗",
   presetTitles: { volleyball: "排球回合", pottery: "陶艺工作室" },
@@ -183,6 +195,18 @@ const zh: typeof en = {
   ],
   faqTitle: "Seedance 2.5 常见问题",
   faqs: [
+    [
+      "这和 BytePlus 或 Dreamina 上的 Seedance 2.5 是同一个吗？",
+      "Berryon 在画布里运行的是同一个字节跳动 Seedance 2.5 模型。在本页生成不需要 BytePlus 或 Dreamina 账号。Berryon 上的版本是有声文生视频，时长 4–30 秒，分辨率 480p、720p 或 1080p，不接受参考图、视频或音频上传。",
+    ],
+    [
+      "需要 Seedance 2.5 API key 吗？",
+      "不需要。不用申请 API，也不需要 API key。登录后即可在 Berryon 里直接运行 Seedance 2.5。Berryon 不提供公开 API。",
+    ],
+    [
+      "Seedance 2.5 的发布日期是哪天？",
+      "本页不公布模型上线日期。生成器上方链接了模型发布介绍。本页的排球和陶艺 Seedance 2.5 样例生成于 2026 年 9 月 16 日。",
+    ],
     [
       "一次生成会得到什么？",
       "每次请求生成一条 Seedance 2.5 视频。当前时长、分辨率、声音行为和积分由生成器与模型 registry 控制。",
