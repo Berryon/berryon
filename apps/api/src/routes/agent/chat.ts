@@ -323,8 +323,9 @@ chatRoute.post("/", async (c) => {
   if (runtimeSelection.engine === "mastra") {
     try {
       mastraModel = createMastraModel(runtimeSelection.model, env, {
+        requestId: c.var.requestId,
         resolveImageDataUrl: (url, signal) =>
-          resolveAgentImageDataUrl(session.user.id, url, signal),
+          resolveAgentImageDataUrl(session.user.id, url, signal, c.var.requestId),
       });
     } catch (error) {
       chatLogger.warn({ err: error }, "Agent V2 model is not configured");

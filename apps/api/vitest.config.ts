@@ -21,6 +21,7 @@ const unitTests = [
   "email-risk",
   "generation-task-worker-logging",
   "provider-errors",
+  "r2-read",
   "generation-context-compiler",
   "generation-execution-engine",
   "generation-execution-spec",

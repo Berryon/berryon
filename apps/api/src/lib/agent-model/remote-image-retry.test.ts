@@ -7,6 +7,9 @@ import {
   redactInlineImageError,
 } from "./remote-image-retry";
 
+const modelLogs = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn() }));
+vi.mock("../logger", () => ({ appLogger: { child: () => modelLogs } }));
+
 const imageUrl = "https://media.berryon.art/generation-results/task/attempt/0";
 const otherImageUrl = "https://img.berryon.art/projects/project/images/reference.png";
 const dataUrl = "data:image/png;base64,cG5n";
@@ -90,7 +93,10 @@ function generate(
 }
 
 describe("DeepSeek remote image fallback", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
 
   for (const protocol of protocols) {
     it.each([false, true])(
@@ -111,7 +117,7 @@ describe("DeepSeek remote image fallback", () => {
         const config = createMastraModel(
           "deepseek-v4-flash-vision",
           { ...env, AGENT_V2_DEEPSEEK_PROTOCOL: protocol },
-          { resolveImageDataUrl },
+          { resolveImageDataUrl, requestId: "request-1" },
         );
 
         const result = Promise.resolve(generate(config, protocol));
@@ -144,6 +150,22 @@ describe("DeepSeek remote image fallback", () => {
         expect(secondBody).toContain(otherImageUrl);
         expect(secondBody).toContain(`Preserve this literal URL: ${imageUrl}`);
         expect(secondBody).toContain('"name":"inspect_image"');
+        expect(modelLogs.warn).toHaveBeenCalledWith(
+          expect.objectContaining({
+            requestId: "request-1",
+            stage: "initial_request",
+            statusCode: 400,
+            durationMs: expect.any(Number),
+          }),
+          "Agent model response headers received",
+        );
+        expect(modelLogs[finalFailure ? "warn" : "info"]).toHaveBeenCalledWith(
+          expect.objectContaining({ requestId: "request-1", stage: "inline_retry" }),
+          "Agent model response headers received",
+        );
+        const diagnostic = JSON.stringify([modelLogs.info.mock.calls, modelLogs.warn.mock.calls]);
+        expect(diagnostic).not.toContain(imageUrl);
+        expect(diagnostic).not.toContain(dataUrl);
       },
     );
 
@@ -171,6 +193,63 @@ describe("DeepSeek remote image fallback", () => {
       },
     );
   }
+
+  it("correlates recovery failures without logging the raw resolver error", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(failure());
+    vi.stubGlobal("fetch", fetchMock);
+    const config = createMastraModel(
+      "deepseek-v4-flash-vision",
+      { ...env, AGENT_V2_DEEPSEEK_PROTOCOL: "openai-responses" },
+      {
+        requestId: "request-recovery",
+        resolveImageDataUrl: async () => {
+          throw new Error(`private-storage-error ${imageUrl} ${dataUrl}`);
+        },
+      },
+    );
+    await expect(generate(config, "openai-responses")).rejects.toMatchObject({ statusCode: 400 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(modelLogs.warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        requestId: "request-recovery",
+        stage: "image_recovery",
+        reason: "image_resolution_failed",
+        durationMs: expect.any(Number),
+      }),
+      "Agent remote image recovery failed",
+    );
+    const diagnostic = JSON.stringify(modelLogs.warn.mock.calls);
+    expect(diagnostic).not.toContain("private-storage-error");
+    expect(diagnostic).not.toContain(imageUrl);
+    expect(diagnostic).not.toContain(dataUrl);
+  });
+
+  it("records a cancelled initial model request separately from image recovery", async () => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn(async () => {
+      controller.abort();
+      controller.signal.throwIfAborted();
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const resolveImageDataUrl = vi.fn(async () => dataUrl);
+    const config = createMastraModel(
+      "deepseek-v4-flash-vision",
+      { ...env, AGENT_V2_DEEPSEEK_PROTOCOL: "openai-responses" },
+      { resolveImageDataUrl, requestId: "request-cancelled" },
+    );
+    await expect(generate(config, "openai-responses", controller.signal)).rejects.toMatchObject({
+      name: "AbortError",
+    });
+    expect(resolveImageDataUrl).not.toHaveBeenCalled();
+    expect(modelLogs.warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        requestId: "request-cancelled",
+        stage: "initial_request",
+        reason: "aborted",
+      }),
+      "Agent model request failed",
+    );
+  });
 
   it("preserves retryable API error classification while dropping request and response data", async () => {
     vi.stubGlobal(
@@ -408,6 +487,10 @@ describe("DeepSeek remote image fallback", () => {
     );
     await expect(generate(config, "openai-responses")).rejects.toMatchObject({ statusCode: 400 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(modelLogs.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ stage: "image_recovery", reason: "request_size_limit" }),
+      "Agent remote image recovery failed",
+    );
   });
 });
 
@@ -517,7 +600,9 @@ describe("remote image request boundary", () => {
       ],
     });
     const resolveImage = vi.fn(async () => `data:image/png;base64,${"A".repeat(25 * 1024 * 1024)}`);
-    expect(await buildRemoteImageRetryBody(request, failureBody, resolveImage)).toBeUndefined();
+    await expect(buildRemoteImageRetryBody(request, failureBody, resolveImage)).rejects.toThrow(
+      "Agent inline image request exceeds 48 MiB",
+    );
     expect(request).toContain(imageUrl);
     expect(request).not.toContain("data:image/");
   });

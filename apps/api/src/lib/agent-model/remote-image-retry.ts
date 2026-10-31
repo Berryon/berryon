@@ -173,7 +173,9 @@ export async function buildRemoteImageRetryBody(
   signal?.throwIfAborted();
   for (const match of matches) match.object[match.key] = dataUrl;
   const retryBody = JSON.stringify(request);
-  if (Buffer.byteLength(retryBody, "utf8") > MAX_REQUEST_BYTES) return;
+  if (Buffer.byteLength(retryBody, "utf8") > MAX_REQUEST_BYTES) {
+    throw new Error("Agent inline image request exceeds 48 MiB");
+  }
   return retryBody;
 }
 

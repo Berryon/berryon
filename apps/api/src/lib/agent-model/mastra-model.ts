@@ -1,6 +1,7 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { wrapLanguageModel } from "ai";
+import { appLogger } from "../logger";
 import {
   type AgentImageResolver,
   buildRemoteImageRetryBody,
@@ -13,6 +14,7 @@ export const AGENT_V2_MODELS = ["minimax-m3", "deepseek-v4-flash-vision"] as con
 export type AgentV2Model = (typeof AGENT_V2_MODELS)[number];
 export const DEFAULT_AGENT_V2_MODEL: AgentV2Model = "deepseek-v4-flash-vision";
 const DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com";
+const modelLogger = appLogger.child({ component: "agent-model" });
 
 type AnthropicLanguageModel = ReturnType<ReturnType<typeof createAnthropic>["messages"]>;
 type OpenAIChatLanguageModel = ReturnType<ReturnType<typeof createOpenAI>["chat"]>;
@@ -39,6 +41,7 @@ export interface MastraModelConfig {
 
 interface MastraModelOptions {
   resolveImageDataUrl?: AgentImageResolver;
+  requestId?: string;
 }
 
 export function getDeepSeekOptions(
@@ -109,7 +112,7 @@ function createDeepSeekModel(env: MastraModelEnv, options: MastraModelOptions): 
   const provider = createOpenAI({
     apiKey: env.DEEPSEEK_API_KEY,
     baseURL: normalizeDeepSeekBaseURL(env.DEEPSEEK_BASE_URL, protocol),
-    fetch: (input, init) => deepSeekFetch(input, init, options.resolveImageDataUrl),
+    fetch: (input, init) => deepSeekFetch(input, init, options),
     name: "deepseek",
   });
   const model =
@@ -141,9 +144,41 @@ function normalizeDeepSeekBaseURL(
 
 async function deepSeekFetch(
   input: Parameters<typeof fetch>[0],
-  init?: Parameters<typeof fetch>[1],
-  resolveImageDataUrl?: AgentImageResolver,
+  init: Parameters<typeof fetch>[1],
+  { resolveImageDataUrl, requestId }: MastraModelOptions,
 ) {
+  const fetchModel = async (
+    request: Parameters<typeof fetch>[1],
+    stage: "initial_request" | "inline_retry" | "url_retry",
+  ) => {
+    const startedAt = performance.now();
+    try {
+      const response = await fetch(input, request);
+      const traceId = response.headers.get("x-ds-trace-id");
+      modelLogger[response.ok ? "info" : "warn"](
+        {
+          requestId,
+          stage,
+          durationMs: Math.round(performance.now() - startedAt),
+          statusCode: response.status,
+          ...(traceId && /^[\w.-]{1,128}$/.test(traceId) ? { providerTraceId: traceId } : {}),
+        },
+        "Agent model response headers received",
+      );
+      return response;
+    } catch (error) {
+      modelLogger.warn(
+        {
+          requestId,
+          stage,
+          durationMs: Math.round(performance.now() - startedAt),
+          reason: request?.signal?.aborted ? "aborted" : "network_error",
+        },
+        "Agent model request failed",
+      );
+      throw error;
+    }
+  };
   let request = init;
   if (typeof init?.body === "string") {
     const body = JSON.parse(init.body) as Record<string, unknown>;
@@ -153,12 +188,13 @@ async function deepSeekFetch(
       request = { ...init, body: JSON.stringify(body) };
     }
   }
-  const response = await fetch(input, request);
+  const response = await fetchModel(request, "initial_request");
   if (response.status !== 400) return response;
   const failureBody = await response.clone().text();
   if (!/Failed to download image from https:\/\//i.test(failureBody)) return response;
-  if (!resolveImageDataUrl) return fetch(input, request);
+  if (!resolveImageDataUrl) return fetchModel(request, "url_retry");
   if (typeof request?.body !== "string") return response;
+  const recoveryStartedAt = performance.now();
   let retryBody: string | undefined;
   try {
     retryBody = await buildRemoteImageRetryBody(
@@ -167,12 +203,32 @@ async function deepSeekFetch(
       resolveImageDataUrl,
       request.signal ?? undefined,
     );
-  } catch {
+  } catch (error) {
+    let reason = "image_resolution_failed";
+    if (error instanceof Error && error.message === "Agent inline image request exceeds 48 MiB") {
+      reason = "request_size_limit";
+    }
+    if (request.signal?.aborted) reason = "aborted";
+    modelLogger.warn(
+      {
+        requestId,
+        stage: "image_recovery",
+        durationMs: Math.round(performance.now() - recoveryStartedAt),
+        reason,
+      },
+      "Agent remote image recovery failed",
+    );
     request.signal?.throwIfAborted();
     return response;
   }
-  if (!retryBody) return response;
-  return redactInlineImageError(await fetch(input, { ...request, body: retryBody }));
+  if (!retryBody) {
+    modelLogger.warn(
+      { requestId, stage: "image_recovery", reason: "image_not_matched" },
+      "Agent remote image recovery skipped",
+    );
+    return response;
+  }
+  return redactInlineImageError(await fetchModel({ ...request, body: retryBody }, "inline_retry"));
 }
 
 function toVersionedAnthropicBaseURL(baseURL: string): string {

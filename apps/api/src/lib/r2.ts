@@ -3,6 +3,7 @@
  * Uses AWS SDK v3 with S3-compatible API
  */
 
+import type { Readable } from "node:stream";
 import {
   CopyObjectCommand,
   DeleteObjectCommand,
@@ -386,29 +387,55 @@ export async function uploadAgentLogJson(input: {
   return { key: input.key, size: Buffer.byteLength(body, "utf-8") };
 }
 
-/** Bounded authenticated binary read used only at upload/resource validation. */
-export async function readR2Bytes(key: string, maxBytes: number): Promise<Buffer> {
+/** Bounded authenticated binary read for resource validation and Agent image inspection. */
+export async function readR2Bytes(
+  key: string,
+  maxBytes: number,
+  signal?: AbortSignal,
+): Promise<Buffer> {
+  signal?.throwIfAborted();
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 30_000);
+  const abort = () => controller.abort(signal?.reason);
+  signal?.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(
+    () => controller.abort(new DOMException("R2 read timed out", "TimeoutError")),
+    30_000,
+  );
+  let body: Readable | undefined;
+  let sizeError: Error | undefined;
+  const destroyBody = () => body?.destroy();
+  controller.signal.addEventListener("abort", destroyBody, { once: true });
   try {
     const result = await getR2Client().send(
       new GetObjectCommand({ Bucket: resolveR2Bucket(key), Key: key }),
       { abortSignal: controller.signal },
     );
-    if (!result.Body) throw new Error("Uploaded object is empty");
+    body = result.Body as Readable | undefined;
+    if (controller.signal.aborted) destroyBody();
+    controller.signal.throwIfAborted();
+    if (!body) throw new Error("Uploaded object is empty");
     const chunks: Uint8Array[] = [];
     let size = 0;
-    for await (const chunk of result.Body as AsyncIterable<Uint8Array>) {
+    for await (const chunk of body as AsyncIterable<Uint8Array>) {
       size += chunk.byteLength;
       if (size > maxBytes) {
+        sizeError = new Error("Uploaded image exceeds size limit");
         controller.abort();
-        throw new Error("Uploaded image exceeds size limit");
+        throw sizeError;
       }
       chunks.push(chunk);
     }
+    controller.signal.throwIfAborted();
     if (size === 0) throw new Error("Uploaded object is empty");
     return Buffer.concat(chunks, size);
+  } catch (error) {
+    // Stream cleanup can replace the size or cancellation error with a connection error.
+    if (sizeError) throw sizeError;
+    controller.signal.throwIfAborted();
+    throw error;
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+    controller.signal.removeEventListener("abort", destroyBody);
   }
 }
