@@ -77,23 +77,30 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "ai-image-upscaler": {
-    title: "图片高清修复",
-    description: "上传图片，用 AI 提升清晰度与细节表现，再把结果带到画布继续编辑。",
-    primaryKeyword: "图片高清修复",
+    title: "AI 图片放大",
+    description:
+      "上传一张照片，做一次 AI 图片放大。这个 AI 图片放大器在 Berryon 里也叫图片高清修复：它会推断边缘和纹理，而不是只把像素拉大。新账户有 20 积分。2 倍从 5 积分起，大图会更高。",
+    primaryKeyword: "AI 图片放大器",
     faqs: [
       {
-        question: "我可以在这个页面进行图片高清修复吗？",
-        answer: "可以。上传图片、登录后即可在当前页运行一次图片高清修复任务。",
+        question: "这里的 AI 图片放大会做什么？",
+        answer:
+          "上传一张照片。Berryon 会做成 2 倍图，并推断边缘和纹理。这一页就是 AI 图片放大器，应用里的名称是图片高清修复。",
       },
       {
-        question: "这和浏览器本地 resize 一样吗？",
+        question: "AI 图片放大器只是把图拉大吗？",
         answer:
-          "不一样。图片高清修复使用 AI 推断细节、提升清晰度，因此需要登录和点数；普通缩放只改变像素尺寸。",
+          "不是。浏览器缩放只改像素尺寸，而且留在本机。这个 AI 图片放大器需要登录。2 倍从 5 积分起。新账户一次性有 20 积分，大图会更高。",
+      },
+      {
+        question: "放大后要检查什么？",
+        answer: "人脸、标签、小字和重复纹理。模型可能会补上原图里没有的细节。",
       },
     ],
     seo: {
-      title: "图片高清修复 | Berryon",
-      description: "对选中的 AI 图片结果进行高清修复，得到更清晰的商品、广告和信息图导出素材。",
+      title: "AI 图片放大 | AI 图片放大器 | Berryon",
+      description:
+        "在 Berryon 上做 AI 图片放大。作为 AI 图片放大器，上传照片得到 2 倍结果，再检查人脸、文字和纹理。从 5 积分起。",
     },
   },
   "ai-watermark-remover": {
@@ -119,15 +126,19 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "ai-logo-generator": {
-    title: "AI Logo 生成器",
+    title: "AI Logo 生成器：免费试用",
     description:
-      "雕塑感字母、趣味字标、让人记住的符号。用 GPT Image 2.5 或 GPT Image 2 探索八种鲜明方向，再把它变成你的品牌。",
+      "可以免费试用。新账户一次性有 20 积分。方形标志在 GPT Image 2.5 上是 6 积分，GPT Image 2 上是 8 积分。雕塑感字母、趣味字标、让人记住的符号，再把图片带进画布继续改。",
     primaryKeyword: "AI Logo 生成器",
     faqs: [
       {
-        question: "我可以在这个页面直接生成 logo 吗？",
+        question: "这个 AI Logo 生成器免费吗？",
         answer:
-          "可以。选择具体的 logo 类型、填写品牌 brief、登录后即可在当前页面生成一版标志概念。",
+          "可以免费试用。新账户一次性获得 20 积分，没有每日赠送。默认的方形标志在 GPT Image 2.5 上是 6 积分，换成 GPT Image 2 是 8 积分。用完之后，再生成就要购买积分包。",
+      },
+      {
+        question: "我可以在这个页面直接生成 logo 吗？",
+        answer: "可以。从八个方向里选一个，写下品牌名和几句说明，登录后生成一版概念。",
       },
       {
         question: "生成的 logo 可以直接商用吗？",
@@ -135,9 +146,9 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
       },
     ],
     seo: {
-      title: "AI Logo 生成器 | Berryon",
+      title: "AI Logo 生成器：免费试用 | Berryon",
       description:
-        "根据品牌 brief 生成模块字标、字母标、App 图标和徽章等 logo 概念，并在 Berryon 画布中继续细化。",
+        "AI Logo 生成器可以免费试用。新账户有 20 积分。方形标志在 GPT Image 2.5 上是 6 积分，GPT Image 2 上是 8 积分。",
     },
   },
   "ai-character-sheet-generator": {

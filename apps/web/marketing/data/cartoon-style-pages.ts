@@ -61,15 +61,15 @@ export const cartoonStylePages = [
     ],
     copy: {
       en: {
-        seoTitle: "Photo to Anime AI Generator | Berryon",
+        seoTitle: "Image to Anime | Photo to Anime | Berryon",
         seoDescription:
-          "Turn a real portrait into a polished anime illustration while keeping the person's pose, expression, clothing, and scene recognizable.",
+          "Image to anime: upload one photo and keep the person, pose, clothing, and scene recognizable. The photo-to-anime treatment needs no prompt.",
         badge: "Photo to anime",
-        title: "Photo to Anime AI Generator",
-        body: "Upload a real portrait and turn it into a polished anime frame. The fixed style keeps the person, pose, clothing, and setting recognizable without asking you to write a prompt.",
-        runnerTitle: "Turn your photo into anime",
-        runnerBody: "Upload one portrait. Berryon applies the anime direction automatically.",
-        primaryKeyword: "photo to anime",
+        title: "Image to anime",
+        body: "Turn an image into anime with the same photo-to-anime treatment. Upload one portrait and Berryon keeps the person, pose, clothing, and setting recognizable. You do not write a prompt.",
+        runnerTitle: "Turn an image into anime",
+        runnerBody: "Upload one photo. Berryon applies the anime direction automatically.",
+        primaryKeyword: "image to anime",
         cta: "Create anime portrait",
         viewExamples: "View examples",
         chips: ["One photo", "Fixed anime style", "No prompt needed"],
@@ -96,8 +96,8 @@ export const cartoonStylePages = [
         ],
         faqs: [
           [
-            "How do I turn a photo into anime?",
-            "Upload one portrait and generate. The anime direction is applied automatically.",
+            "How do I turn an image or photo into anime?",
+            "Upload one portrait and generate. Image to anime and photo to anime are the same treatment on this page, applied automatically.",
           ],
           [
             "Will it keep the same person?",
@@ -127,14 +127,15 @@ export const cartoonStylePages = [
           "Upload a portrait, generate here, then continue with the result in Berryon's canvas.",
       },
       "zh-CN": {
-        seoTitle: "照片转动漫 AI 生成器 | Berryon",
-        seoDescription: "上传真人照片，自动生成成熟的动漫插画，同时保留人物、姿势、服装和原场景。",
+        seoTitle: "图片转动漫 | 照片转动漫 | Berryon",
+        seoDescription:
+          "图片转动漫：上传一张照片，人物、姿势、服装和场景仍然认得出来。照片转动漫不需要写提示词。",
         badge: "照片转动漫",
-        title: "照片转动漫 AI 生成器",
-        body: "上传一张真人照片，直接生成完整的动漫画面。固定风格会保留人物、姿势、服装和环境，不需要你再写提示词。",
-        runnerTitle: "把你的照片变成动漫",
-        runnerBody: "上传一张人像，Berryon 会自动应用动漫风格。",
-        primaryKeyword: "照片转动漫",
+        title: "图片转动漫",
+        body: "把一张图片转成动漫，用的就是照片转动漫这一套。上传一张人像，人物、姿势、服装和场景仍然认得出来。不用写提示词。",
+        runnerTitle: "把图片转成动漫",
+        runnerBody: "上传一张照片，Berryon 会自动应用动漫风格。",
+        primaryKeyword: "图片转动漫",
         cta: "生成动漫人像",
         viewExamples: "查看示例",
         chips: ["上传一张照片", "固定动漫风格", "无需提示词"],
@@ -150,7 +151,10 @@ export const cartoonStylePages = [
           ["3", "生成并检查", "重点检查五官、手、服装和背景细节。"],
         ],
         faqs: [
-          ["怎样把照片变成动漫？", "上传一张人像并生成即可，页面会自动应用固定动漫风格。"],
+          [
+            "怎样把图片或照片转成动漫？",
+            "上传一张人像并生成即可。图片转动漫和照片转动漫是同一套处理，页面会自动应用。",
+          ],
           [
             "生成后还是同一个人吗？",
             "系统会尽量保留身份、姿势、服装和环境，但风格化仍可能改变细小五官。",
@@ -169,15 +173,15 @@ export const cartoonStylePages = [
         finalBody: "上传人像，在这里生成，然后到 Berryon 画布里继续编辑结果。",
       },
       ja: {
-        seoTitle: "写真をアニメ化するAIジェネレーター | Berryon",
+        seoTitle: "画像をアニメに | 写真をアニメに | Berryon",
         seoDescription:
-          "人物、ポーズ、服装、背景を保ちながら、写真を自然なアニメイラストに変換します。",
-        badge: "写真をアニメ化",
-        title: "写真をアニメ化するAIジェネレーター",
-        body: "人物写真をアップロードするだけで、ポーズや服装、背景を活かした完成度の高いアニメ画に変換します。プロンプトは不要です。",
-        runnerTitle: "写真をアニメに変換",
-        runnerBody: "人物写真を1枚アップロードすると、アニメ表現を自動で適用します。",
-        primaryKeyword: "写真 アニメ化 AI",
+          "画像をアニメに：写真を 1 枚上げると、人物、ポーズ、服装、背景が分かります。写真をアニメにする処理にプロンプトは不要です。",
+        badge: "写真をアニメに",
+        title: "画像をアニメに",
+        body: "画像をアニメにします。写真をアニメにするのと同じ処理です。人物写真を 1 枚上げると、人物、ポーズ、服装、背景が分かるアニメ画になります。プロンプトは不要です。",
+        runnerTitle: "画像をアニメに変換",
+        runnerBody: "写真を 1 枚アップロードすると、アニメ表現を自動で適用します。",
+        primaryKeyword: "画像をアニメに",
         cta: "アニメ画像を作る",
         viewExamples: "作例を見る",
         chips: ["写真1枚", "固定アニメ表現", "プロンプト不要"],
@@ -193,7 +197,10 @@ export const cartoonStylePages = [
           ["3", "生成して確認", "顔、手、服、背景を確認します。"],
         ],
         faqs: [
-          ["写真をアニメ化する方法は？", "人物写真をアップロードして生成するだけです。"],
+          [
+            "画像や写真をアニメにするには？",
+            "人物写真を 1 枚アップロードして生成します。画像をアニメにするのも、写真をアニメにするのも、このページでは同じ処理です。",
+          ],
           [
             "同じ人物に見えますか？",
             "人物らしさを保ちますが、細かな顔立ちは変わる場合があります。",
@@ -209,15 +216,15 @@ export const cartoonStylePages = [
         finalBody: "ここで生成し、Berryonのキャンバスで続けて編集できます。",
       },
       ko: {
-        seoTitle: "사진을 애니메이션으로 바꾸는 AI 생성기 | Berryon",
+        seoTitle: "이미지를 애니메이션으로 | 사진을 애니메이션으로 | Berryon",
         seoDescription:
-          "인물, 포즈, 의상과 배경을 유지하며 실제 사진을 완성도 높은 애니메이션 일러스트로 바꿉니다.",
+          "이미지를 애니메이션으로: 사진 한 장을 올리면 인물, 포즈, 의상, 장면이 남습니다. 사진을 애니메이션으로 바꾸는 처리에 프롬프트는 필요 없습니다.",
         badge: "사진을 애니메이션으로",
-        title: "사진을 애니메이션으로 바꾸는 AI 생성기",
-        body: "인물 사진 한 장을 올리면 포즈, 의상과 장면을 살린 애니메이션 프레임으로 변환합니다. 프롬프트는 필요 없습니다.",
-        runnerTitle: "사진을 애니메이션으로 변환",
-        runnerBody: "인물 사진 한 장을 업로드하면 고정 애니메이션 스타일을 자동으로 적용합니다.",
-        primaryKeyword: "사진 애니메이션 변환",
+        title: "이미지를 애니메이션으로",
+        body: "이미지를 애니메이션으로 바꿉니다. 사진을 애니메이션으로 바꾸는 것과 같은 처리입니다. 인물 사진 한 장을 올리면 인물, 포즈, 의상, 장면이 알아볼 수 있게 남습니다. 프롬프트는 필요 없습니다.",
+        runnerTitle: "이미지를 애니메이션으로",
+        runnerBody: "사진 한 장을 올리면 애니메이션 방향을 자동으로 적용합니다.",
+        primaryKeyword: "이미지를 애니메이션으로",
         cta: "애니메이션 인물 만들기",
         viewExamples: "예시 보기",
         chips: ["사진 한 장", "고정 애니메이션 스타일", "프롬프트 불필요"],
@@ -234,8 +241,8 @@ export const cartoonStylePages = [
         ],
         faqs: [
           [
-            "사진을 애니메이션으로 어떻게 바꾸나요?",
-            "사진을 올리고 생성하면 고정 스타일이 자동 적용됩니다.",
+            "이미지나 사진을 애니메이션으로 바꾸려면?",
+            "인물 사진 한 장을 올리고 생성하면 됩니다. 이미지를 애니메이션으로 바꾸는 것과 사진을 애니메이션으로 바꾸는 것은 이 페이지에서 같은 처리입니다.",
           ],
           [
             "같은 인물로 유지되나요?",

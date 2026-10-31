@@ -80,26 +80,31 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "ai-image-upscaler": {
-    title: "이미지 고화질 복원",
+    title: "AI 이미지 업스케일",
     description:
-      "이미지를 업로드하고 AI로 선명도와 디테일을 개선한 뒤 Berryon 캔버스에서 계속 편집하세요.",
-    primaryKeyword: "이미지 고화질 복원",
+      "사진 한 장으로 AI 이미지 업스케일을 실행합니다. 이 AI 업스케일러는 Berryon에서 이미지 고화질 복원이라고도 합니다. 픽셀만 늘리지 않고 가장자리와 질감을 추정합니다. 새 계정은 20크레딧입니다. 2배는 5크레딧부터이며, 큰 이미지는 더 듭니다.",
+    primaryKeyword: "AI 이미지 업스케일러",
     faqs: [
       {
-        question: "이 페이지에서 이미지를 고화질로 복원할 수 있나요?",
+        question: "여기서 AI 이미지 업스케일은 무엇을 하나요?",
         answer:
-          "네. 이미지를 업로드하고 로그인한 뒤 이 페이지에서 이미지 고화질 복원 작업을 실행할 수 있습니다.",
+          "사진 한 장을 올리면 2배 이미지를 만들고 가장자리와 질감을 추정합니다. 이 페이지가 AI 이미지 업스케일러이고, 앱 안의 이름은 이미지 고화질 복원입니다.",
       },
       {
-        question: "브라우저 로컬 resize와 같은가요?",
+        question: "AI 업스케일러는 리사이즈와 같나요?",
         answer:
-          "아닙니다. 이 페이지는 AI 이미지 고화질 복원을 사용하므로 로그인과 크레딧이 필요합니다.",
+          "아닙니다. 브라우저 리사이즈는 픽셀 크기만 바꾸고 기기 안에 남습니다. 이 AI 업스케일러는 로그인이 필요합니다. 2배는 5크레딧부터입니다. 새 계정은 20크레딧을 한 번 받으며, 큰 이미지는 더 듭니다.",
+      },
+      {
+        question: "키운 뒤에서 무엇을 확인하나요?",
+        answer:
+          "얼굴, 라벨, 작은 글자, 반복되는 질감입니다. 모델이 원본에 없던 디테일을 넣을 수 있습니다.",
       },
     ],
     seo: {
-      title: "이미지 고화질 복원 | Berryon",
+      title: "AI 이미지 업스케일 | AI 업스케일러 | Berryon",
       description:
-        "Berryon 크리에이티브 캔버스에서 방향을 탐색한 뒤 선택한 AI 이미지 결과의 선명도와 디테일을 개선하세요.",
+        "Berryon의 AI 이미지 업스케일입니다. AI 이미지 업스케일러로 사진을 2배로 만든 뒤 얼굴, 글자, 질감을 확인하세요. 5크레딧부터.",
     },
   },
   "ai-watermark-remover": {
@@ -126,15 +131,20 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "ai-logo-generator": {
-    title: "AI 로고 생성기",
+    title: "AI 로고 생성기: 무료로 체험",
     description:
-      "조각적인 이니셜, 유쾌한 글자, 기억에 남는 심볼. GPT Image 2.5와 GPT Image 2로 여덟 가지 방향을 탐색하고 나만의 브랜드로 만드세요.",
+      "무료로 체험할 수 있습니다. 새 계정은 20크레딧을 한 번 받습니다. 정사각 로고는 GPT Image 2.5에서 6크레딧, GPT Image 2에서 8크레딧입니다. 조각적인 이니셜, 유쾌한 글자, 기억에 남는 심볼을 만든 뒤 캔버스에서 이미지를 계속 다듬으세요.",
     primaryKeyword: "AI 로고 생성기",
     faqs: [
       {
-        question: "이 페이지에서 로고를 바로 생성할 수 있나요?",
+        question: "이 AI 로고 생성기는 무료인가요?",
         answer:
-          "네. 로고 스타일을 선택하고 브랜드 브리프를 입력한 뒤 로그인하면 이 페이지에서 로고 콘셉트를 생성할 수 있습니다.",
+          "무료로 체험할 수 있습니다. 새 계정은 20크레딧을 한 번 받습니다. 매일 지급은 없습니다. 기본 정사각 로고는 GPT Image 2.5에서 6크레딧, GPT Image 2에서는 8크레딧입니다. 그다음은 크레딧 팩을 사용합니다.",
+      },
+      {
+        question: "이 페이지에서 로고를 바로 만들 수 있나요?",
+        answer:
+          "네. 여덟 가지 방향 중 하나를 고르고 브랜드 이름과 짧은 설명을 쓴 뒤, 로그인하고 콘셉트 하나를 생성합니다.",
       },
       {
         question: "생성한 로고를 바로 상표로 써도 되나요?",
@@ -143,9 +153,9 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
       },
     ],
     seo: {
-      title: "AI 로고 생성기 | Berryon",
+      title: "AI 로고 생성기: 무료로 체험 | Berryon",
       description:
-        "브랜드 브리프로 로고 콘셉트를 생성하고 선택한 방향을 Berryon 캔버스에서 계속 다듬으세요.",
+        "AI 로고 생성기는 무료로 체험할 수 있습니다. 새 계정은 20크레딧. 정사각 로고는 GPT Image 2.5에서 6, GPT Image 2에서 8크레딧입니다.",
     },
   },
   "ai-character-sheet-generator": {

@@ -118,47 +118,57 @@ const rawToolPages = [
   {
     slug: "ai-image-upscaler",
     route: "/ai-image-upscaler",
-    title: "HD Restore",
+    title: "AI image upscale",
     description:
-      "Upload an image, improve its clarity and detail with AI, then continue editing in the canvas.",
+      "Upload one photo for an AI image upscale. This AI upscaler — Berryon labels it HD Restore — infers edges and texture instead of only stretching the pixels. New accounts get 20 credits. A 2× run starts at 5 credits, and a large image costs more.",
     heroMode: "operation-upload",
-    primaryKeyword: "HD Restore",
+    primaryKeyword: "AI image upscaler",
     relatedTools: ["ai-background-remover", "ai-watermark-remover", "ai-age-filter"],
     promptPresetIds: [],
     faqs: [
       {
-        question: "Can I enhance an image on this page?",
+        question: "What does an AI image upscale do here?",
         answer:
-          "Yes. Upload an image, sign in, and run one HD Restore task before continuing in the full canvas.",
+          "Upload one photo. Berryon makes a 2× image and infers edge and texture detail. This page is the AI image upscaler, labeled HD Restore in the app.",
       },
       {
-        question: "Is this the same as a browser-only resizer?",
+        question: "Is an AI upscaler just a resizer?",
         answer:
-          "No. Browser resize changes pixel dimensions locally. This page uses AI image enhancement, so it requires login and credits.",
+          "No. A browser resize only changes pixel dimensions and stays on your device. This AI upscaler needs a sign-in. A 2× run starts at 5 credits. New accounts get 20 credits once, and a large image costs more.",
+      },
+      {
+        question: "What should I check in the upscaled image?",
+        answer:
+          "Faces, labels, small type, and repeating texture. The model can invent detail that was not in the photo.",
       },
     ],
     seo: {
-      title: "HD Restore | Berryon",
+      title: "AI Image Upscale | AI Upscaler | Berryon",
       description:
-        "Enhance selected AI image results for sharper product, ad, and infographic exports.",
+        "AI image upscale with an AI image upscaler on Berryon. Upload a photo, get a 2× result, and check faces, type, and texture. A run starts at 5 credits.",
       canonicalPath: "/ai-image-upscaler",
     },
   },
   {
     slug: "ai-logo-generator",
     route: "/ai-logo-generator",
-    title: "AI Logo Generator",
+    title: "AI Logo Generator: Free to Try",
     description:
-      "Sculptural initials, playful lettering, a symbol you remember. Explore eight distinct directions with GPT Image 2.5 or GPT Image 2, then make one your own.",
+      "Free to try. New accounts get 20 credits once. A square logo is 6 credits on GPT Image 2.5, or 8 on GPT Image 2. Sculptural initials, playful lettering, a symbol you remember — then keep editing the image in the canvas.",
     heroMode: "prompt-composer",
     primaryKeyword: "AI logo generator",
     relatedTools: ["photo-to-cartoon", "ai-image-upscaler", "ai-background-remover"],
     promptPresetIds: [],
     faqs: [
       {
+        question: "Is the AI logo generator free?",
+        answer:
+          "Free to try. A new account gets 20 credits once. Daily credit rewards are off. A square logo is 6 credits on GPT Image 2.5, the default, or 8 credits on GPT Image 2. After that, a run uses a credit pack.",
+      },
+      {
         question: "Can I generate a logo directly on this page?",
         answer:
-          "Yes. Choose a logo type, write a brand brief, sign in, and generate one mark or wordmark concept before opening the full canvas.",
+          "Yes. Choose one of eight directions, write a brand name and a few words about it, sign in, and generate one concept.",
       },
       {
         question: "Is the generated logo final trademark artwork?",
@@ -167,9 +177,9 @@ const rawToolPages = [
       },
     ],
     seo: {
-      title: "AI Logo Generator | Create Logo Concepts | Berryon",
+      title: "AI Logo Generator: Free to Try | Berryon",
       description:
-        "Generate logo concepts from a focused brand brief, compare real mark and wordmark directions, and continue refining the selected logo in Berryon's canvas.",
+        "AI logo generator free to try on Berryon. New accounts get 20 credits. A square logo is 6 credits on GPT Image 2.5, or 8 on GPT Image 2.",
       canonicalPath: "/ai-logo-generator",
     },
   },
