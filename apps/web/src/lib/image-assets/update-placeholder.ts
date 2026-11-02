@@ -1,9 +1,18 @@
-import { AssetRecordType, createShapeId, type Editor, type TLShapeId } from "tldraw";
+import {
+  AssetRecordType,
+  createShapeId,
+  type Editor,
+  type TLImageShape,
+  type TLShapeId,
+} from "tldraw";
 import { i18n } from "@/i18n";
 import { normalizeAspectRatio } from "../aspect-ratio";
 import { writeGenerationBinding } from "../generation-binding";
-import { DEFAULT_MAX_IMAGE_SIZE, getImageDimensions } from "../image-assets-helpers";
-import { resizePlaceholderShape } from "../placeholder-shape";
+import { getImageDimensions } from "../image-assets-helpers";
+import {
+  DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE,
+  getResizedPlaceholderFrame,
+} from "../placeholder-layout";
 import {
   safeCreateAssets,
   safeCreateShape,
@@ -20,11 +29,22 @@ export const updatePlaceholderWithImage = async (
   imageId?: string,
   metaOverride?: Partial<ImageMeta>,
 ): Promise<void> => {
-  const shape = editor.getShape(shapeId as TLShapeId);
-  if (!shape || shape.type !== "image") return;
+  const initialShape = editor.getShape<TLImageShape>(shapeId as TLShapeId);
+  if (!initialShape || initialShape.type !== "image") return;
 
   // Get image dimensions
   const dimensions = await getImageDimensions(imageUrl);
+  const shape = editor.getShape<TLImageShape>(shapeId as TLShapeId);
+  if (!shape || shape.type !== "image") return;
+  if (shape.props.assetId !== initialShape.props.assetId) return;
+  const initialMeta = initialShape.meta as ImageMeta;
+  const currentMeta = shape.meta as ImageMeta;
+  if (
+    currentMeta.generation?.taskId !== initialMeta.generation?.taskId ||
+    currentMeta.generation?.outputIndex !== initialMeta.generation?.outputIndex ||
+    currentMeta.taskId !== initialMeta.taskId
+  )
+    return;
 
   // Create new asset with real image
   const newAssetId = AssetRecordType.createId();
@@ -53,16 +73,23 @@ export const updatePlaceholderWithImage = async (
     throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
 
   // Get current meta and update it
-  const currentMeta = shape.meta as ImageMeta;
-  if (currentMeta.aspectRatio) {
-    resizePlaceholderShape(editor, shapeId, {
-      aspectRatio: currentMeta.aspectRatio,
-      mediaType: currentMeta.mediaType ?? "image",
-    });
-  }
-
-  const resizedShape = editor.getShape(shapeId as TLShapeId);
-  if (!resizedShape || resizedShape.type !== "image") return;
+  const frame =
+    currentMeta.modelId === "inpaint" || shape.props.crop
+      ? undefined
+      : getResizedPlaceholderFrame(
+          {
+            x: shape.x,
+            y: shape.y,
+            w: shape.props.w,
+            h: shape.props.h,
+            rotation: shape.rotation,
+          },
+          {
+            aspectRatio: `${dimensions.width}:${dimensions.height}`,
+            mediaType: "image",
+            baseSize: Math.max(shape.props.w, shape.props.h),
+          },
+        );
 
   const newMeta = sanitizeMeta({
     source: "ai-generated",
@@ -106,8 +133,10 @@ export const updatePlaceholderWithImage = async (
     {
       id: shapeId as TLShapeId,
       type: "image",
+      ...(frame && { x: frame.x, y: frame.y }),
       props: {
         assetId: newAssetId,
+        ...(frame && { w: frame.w, h: frame.h }),
       },
       meta: resolvedMeta,
     },
@@ -129,8 +158,8 @@ export const updatePlaceholderWithVideo = (
   if (!shape || shape.type !== "image") return;
 
   const currentMeta = shape.meta as ImageMeta;
-  const w = (shape.props as { w: number }).w || DEFAULT_MAX_IMAGE_SIZE;
-  const h = (shape.props as { h: number }).h || DEFAULT_MAX_IMAGE_SIZE;
+  const w = (shape.props as { w: number }).w || DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE;
+  const h = (shape.props as { h: number }).h || DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE;
   const { x, y } = shape;
 
   // Create video asset

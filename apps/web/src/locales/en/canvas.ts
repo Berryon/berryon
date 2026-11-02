@@ -16,6 +16,20 @@ import { taskDetail } from "./canvas-task-detail";
 
 export const canvas = {
   newModel: "NEW",
+  imagePreview: {
+    open: "View original",
+    description:
+      "Zoom with the controls or scroll wheel. Drag to pan, or focus the image and use arrow keys. Press Escape to close.",
+    close: "Close preview",
+    zoomOut: "Zoom out",
+    zoomIn: "Zoom in",
+    fit: "Fit",
+    actualSize: "1:1",
+    actualSizeDescription: "100%: one image pixel per CSS pixel",
+    loading: "Loading original image…",
+    loadFailed: "Could not load the original image.",
+    retry: "Retry",
+  },
   sketchBoard,
   topBar: {
     back: "Back",

@@ -5,6 +5,7 @@ export interface PlaceholderFrame {
   y: number;
   w: number;
   h: number;
+  rotation?: number;
 }
 
 export interface PlaceholderResizeOptions {
@@ -23,12 +24,15 @@ export interface PlaceholderDraftMeta {
   [key: string]: string | number | boolean | undefined;
 }
 
-export const DEFAULT_PLACEHOLDER_BASE_SIZE = 320;
+export const DEFAULT_PLACEHOLDER_BASE_SIZE = 640;
+export const DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE = 320;
 
 export function getPlaceholderSize(
   aspectRatio: string,
   mediaType: PlaceholderMediaType,
-  baseSize = DEFAULT_PLACEHOLDER_BASE_SIZE,
+  baseSize = mediaType === "video"
+    ? DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE
+    : DEFAULT_PLACEHOLDER_BASE_SIZE,
 ): Pick<PlaceholderFrame, "w" | "h"> {
   if (mediaType === "video") {
     if (aspectRatio === "9:16") {
@@ -43,10 +47,10 @@ export function getPlaceholderSize(
 
   const ratio = wRatio / hRatio;
   if (ratio >= 1) {
-    return { w: baseSize, h: Math.round(baseSize / ratio) };
+    return { w: baseSize, h: Math.max(1, Math.round(baseSize / ratio)) };
   }
 
-  return { w: Math.round(baseSize * ratio), h: baseSize };
+  return { w: Math.max(1, Math.round(baseSize * ratio)), h: baseSize };
 }
 
 export function getResizedPlaceholderFrame(
@@ -54,12 +58,13 @@ export function getResizedPlaceholderFrame(
   options: PlaceholderResizeOptions,
 ): PlaceholderFrame {
   const { w, h } = getPlaceholderSize(options.aspectRatio, options.mediaType, options.baseSize);
-  const centerX = frame.x + frame.w / 2;
-  const centerY = frame.y + frame.h / 2;
+  const dx = (frame.w - w) / 2;
+  const dy = (frame.h - h) / 2;
+  const rotation = frame.rotation ?? 0;
 
   return {
-    x: Math.round(centerX - w / 2),
-    y: Math.round(centerY - h / 2),
+    x: frame.x + dx * Math.cos(rotation) - dy * Math.sin(rotation),
+    y: frame.y + dx * Math.sin(rotation) + dy * Math.cos(rotation),
     w,
     h,
   };

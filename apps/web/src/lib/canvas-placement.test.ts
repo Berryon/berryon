@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { placeNextToShape, placePlaceholderNextToShape } from "./canvas-placement";
+import { getPlaceholderDimensions } from "./image-assets-helpers";
 
 function mockEditor(existing: Array<{ id: string; x: number; y: number; w: number; h: number }>) {
   return {
@@ -48,11 +49,11 @@ describe("placeNextToShape", () => {
     ]);
 
     const position = placePlaceholderNextToShape(editor, "source", "3:2");
+    const size = getPlaceholderDimensions("3:2");
     const frame = {
       x: position.x,
-      y: position.y - 213 / 2,
-      width: 320,
-      height: 213,
+      y: position.y - size.height / 2,
+      ...size,
     };
     const blocker = { x: 1188, y: -152, width: 320, height: 320 };
     const overlaps =

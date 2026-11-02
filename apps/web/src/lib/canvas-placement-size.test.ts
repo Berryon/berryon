@@ -3,14 +3,14 @@ import test from "node:test";
 import { fitPlacedSize } from "./canvas-placement-size";
 import { DEFAULT_MAX_IMAGE_SIZE } from "./image-assets-helpers";
 
-test("new image files fit the shared 320px canvas size without changing aspect ratio", () => {
+test("new image files fit the shared 640-unit canvas size without changing aspect ratio", () => {
   assert.deepEqual(fitPlacedSize({ width: 2048, height: 1536 }, DEFAULT_MAX_IMAGE_SIZE), {
-    width: 320,
-    height: 240,
+    width: 640,
+    height: 480,
   });
   assert.deepEqual(fitPlacedSize({ width: 600, height: 1200 }, DEFAULT_MAX_IMAGE_SIZE), {
-    width: 160,
-    height: 320,
+    width: 320,
+    height: 640,
   });
 });
 
@@ -27,7 +27,7 @@ test("new image files keep their size when already at or below the limit", () =>
 
 test("extreme image aspect ratios keep valid nonzero shape dimensions", () => {
   assert.deepEqual(fitPlacedSize({ width: 10000, height: 1 }, DEFAULT_MAX_IMAGE_SIZE), {
-    width: 320,
+    width: 640,
     height: 1,
   });
 });

@@ -1,5 +1,6 @@
 import { AssetRecordType, createShapeId, type Editor } from "tldraw";
 import { i18n } from "@/i18n";
+import { fitPlacedSize } from "../canvas-placement-size";
 import { findNonOverlappingPosition } from "../canvas-position";
 import { generateNameFromFileName } from "../card-name-utils";
 import { sanitizeSerializableMeta } from "../generation-binding";
@@ -48,15 +49,7 @@ export const addImageFromUrl = async (
       },
     ]);
 
-    // Scale to reasonable size (max edge = 320px)
-    let width = dimensions.width;
-    let height = dimensions.height;
-    const maxEdge = Math.max(width, height);
-    if (maxEdge > DEFAULT_MAX_IMAGE_SIZE) {
-      const scale = DEFAULT_MAX_IMAGE_SIZE / maxEdge;
-      width = Math.round(width * scale);
-      height = Math.round(height * scale);
-    }
+    const { width, height } = fitPlacedSize(dimensions, DEFAULT_MAX_IMAGE_SIZE);
 
     const { x, y } = options?.position ?? findNonOverlappingPosition(editor, [], width, height);
 

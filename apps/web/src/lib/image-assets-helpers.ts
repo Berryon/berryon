@@ -1,4 +1,8 @@
-import { DEFAULT_PLACEHOLDER_BASE_SIZE, getPlaceholderSize } from "./placeholder-layout";
+import {
+  DEFAULT_PLACEHOLDER_BASE_SIZE,
+  DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE,
+  getPlaceholderSize,
+} from "./placeholder-layout";
 
 // A 1x1 transparent PNG as placeholder
 export const PLACEHOLDER_IMAGE =
@@ -36,7 +40,7 @@ export const getPlaceholderDimensions = (
 // Calculate video placeholder dimensions based on aspect ratio
 export const getVideoPlaceholderDimensions = (
   aspectRatio: string,
-  baseSize = DEFAULT_MAX_IMAGE_SIZE,
+  baseSize = DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE,
 ): { width: number; height: number } => {
   const { w, h } = getPlaceholderSize(aspectRatio, "video", baseSize);
   return { width: w, height: h };

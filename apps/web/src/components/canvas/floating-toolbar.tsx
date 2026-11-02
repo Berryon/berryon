@@ -1,4 +1,4 @@
-import { CropIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { CropIcon, MagnifyingGlassPlusIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -18,6 +18,7 @@ import { runDecompose } from "./floating-toolbar-handlers";
 import { FloatingToolbarMoreMenu } from "./floating-toolbar-more-menu";
 import { FloatingToolbarRemixButton } from "./floating-toolbar-remix-button";
 import { FloatingToolbarVideoEditButton } from "./floating-toolbar-video-edit-button";
+import { ImagePreviewDialog } from "./image-preview-dialog";
 import { getImageToolbarPosition } from "./image-toolbar-position";
 import { MediaExportButton } from "./media-export-button";
 import { MultiSelectToolbar } from "./multi-select-toolbar";
@@ -36,7 +37,23 @@ interface FloatingToolbarProps {
   onStartVideoEdit?: (shapeId: TLShapeId) => void;
 }
 
-export function FloatingToolbar({
+export function FloatingToolbar(props: FloatingToolbarProps) {
+  const [imagePreview, setImagePreview] = useState<{ src: string; alt: string } | null>(null);
+  return (
+    <>
+      <FloatingToolbarActions {...props} onPreviewImage={setImagePreview} />
+      {imagePreview && (
+        <ImagePreviewDialog
+          src={imagePreview.src}
+          alt={imagePreview.alt}
+          onClose={() => setImagePreview(null)}
+        />
+      )}
+    </>
+  );
+}
+
+function FloatingToolbarActions({
   isDragging,
   onStartCrop,
   onStartExpand,
@@ -44,7 +61,8 @@ export function FloatingToolbar({
   onActivateRemix,
   onStartAnnotationEdit,
   onStartVideoEdit,
-}: FloatingToolbarProps) {
+  onPreviewImage,
+}: FloatingToolbarProps & { onPreviewImage: (image: { src: string; alt: string }) => void }) {
   const editor = useEditor();
   const { data: session, isPending: isSessionPending } = useSession();
   const decomposeSubmittingRef = useRef(false);
@@ -405,6 +423,25 @@ export function FloatingToolbar({
           <FloatingToolbarVideoEditButton onActivate={handleVideoEdit} compact={compact} />
         ) : (
           <>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    const src = getSelectedAssetUrl();
+                    if (!src) return;
+                    event.currentTarget.focus();
+                    onPreviewImage({ src, alt: currentMeta?.name ?? "" });
+                  }}
+                  className={toolbarButtonClassName}
+                  aria-label={t("imagePreview.open")}
+                >
+                  <MagnifyingGlassPlusIcon className="h-4 w-4" />
+                  {!compact && <span>{t("imagePreview.open")}</span>}
+                </button>
+              </TooltipTrigger>
+              {compact && <TooltipContent side="top">{t("imagePreview.open")}</TooltipContent>}
+            </Tooltip>
             <FloatingToolbarRemixButton
               status={remixStatus}
               onActivate={onActivateRemix}

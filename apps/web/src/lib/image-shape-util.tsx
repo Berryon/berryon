@@ -157,7 +157,7 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
             style={{
               width: "100%",
               height: "100%",
-              objectFit: "cover",
+              objectFit: shape.props.crop ? "cover" : "contain",
               display: "block",
               opacity: showPlaceholder ? 0 : 1,
               transition: "opacity 0.15s ease-out",

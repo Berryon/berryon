@@ -24,6 +24,7 @@ import { generateNameFromFileName } from "@/lib/card-name-utils";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { DEFAULT_MAX_IMAGE_SIZE, type ImageMeta } from "@/lib/image-assets";
 import { hasPendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
+import { DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE } from "@/lib/placeholder-layout";
 import { StickyNoteTool } from "@/lib/shapes/sticky-note/sticky-note-tool";
 import { useTheme } from "@/providers/theme-provider";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -328,8 +329,10 @@ export function TldrawCanvas({
 
         // Resize oversized native uploads to fit the max size
         const maxEdge = Math.max(w, h);
-        if (maxEdge <= DEFAULT_MAX_IMAGE_SIZE) return;
-        const scale = DEFAULT_MAX_IMAGE_SIZE / maxEdge;
+        const maxSize =
+          shape.type === "video" ? DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE : DEFAULT_MAX_IMAGE_SIZE;
+        if (maxEdge <= maxSize) return;
+        const scale = maxSize / maxEdge;
         editor.updateShape({
           id: shape.id,
           type: shape.type,

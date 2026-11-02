@@ -1,6 +1,38 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getNextPlaceholderDraftState, getResizedPlaceholderFrame } from "./placeholder-layout";
+import { getPlaceholderDimensions, getVideoPlaceholderDimensions } from "./image-assets-helpers";
+import {
+  getNextPlaceholderDraftState,
+  getPlaceholderSize,
+  getResizedPlaceholderFrame,
+} from "./placeholder-layout";
+
+test("new images default to 640 units and video placeholders retain 320 units", () => {
+  assert.deepEqual(getPlaceholderSize("16:9", "image"), { w: 640, h: 360 });
+  assert.deepEqual(getPlaceholderDimensions("auto"), { width: 640, height: 640 });
+  assert.deepEqual(getVideoPlaceholderDimensions("16:9"), { width: 320, height: 180 });
+  assert.deepEqual(getPlaceholderSize("9:16", "video"), { w: 180, h: 320 });
+  assert.deepEqual(getPlaceholderDimensions("4:3", 480), { width: 480, height: 360 });
+  assert.deepEqual(getVideoPlaceholderDimensions("9:16", 480), { width: 270, height: 480 });
+  assert.deepEqual(getPlaceholderSize("10000:1", "image"), { w: 640, h: 1 });
+  assert.deepEqual(getPlaceholderSize("1:10000", "image"), { w: 1, h: 640 });
+});
+
+test("resizing preserves exact center for fractional coordinates and rotated frames", () => {
+  assert.deepEqual(
+    getResizedPlaceholderFrame(
+      { x: 0.25, y: 0.5, w: 640, h: 640 },
+      { aspectRatio: "3:2", mediaType: "image", baseSize: 640 },
+    ),
+    { x: 0.25, y: 107, w: 640, h: 427 },
+  );
+  const rotated = getResizedPlaceholderFrame(
+    { x: 100, y: 200, w: 640, h: 640, rotation: Math.PI / 2 },
+    { aspectRatio: "2:1", mediaType: "image", baseSize: 640 },
+  );
+  assert.ok(Math.abs(rotated.x + 60) < 1e-9);
+  assert.ok(Math.abs(rotated.y - 200) < 1e-9);
+});
 
 test("getResizedPlaceholderFrame recalculates image placeholder size and keeps center fixed", () => {
   const next = getResizedPlaceholderFrame(

@@ -16,6 +16,19 @@ import { taskDetail } from "./canvas-task-detail";
 
 export const canvas = {
   newModel: "NEW",
+  imagePreview: {
+    open: "查看原图",
+    description: "使用控件或滚轮缩放，拖动画面平移，也可聚焦图片后使用方向键平移。按 Esc 关闭。",
+    close: "关闭预览",
+    zoomOut: "缩小",
+    zoomIn: "放大",
+    fit: "适应窗口",
+    actualSize: "1:1",
+    actualSizeDescription: "100%：一个图片像素对应一个 CSS 像素",
+    loading: "正在加载原图…",
+    loadFailed: "原图加载失败。",
+    retry: "重试",
+  },
   sketchBoard,
   topBar: {
     back: "返回",
