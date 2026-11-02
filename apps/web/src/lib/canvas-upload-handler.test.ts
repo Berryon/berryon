@@ -85,7 +85,7 @@ for (const type of ["application/octet-stream", ""]) {
       assert.equal(asset.props.h, 1536);
       const shape = [...shapes.values()][0];
       assert.ok(shape.type === "image");
-      assert.deepEqual(shape.props, { assetId: asset.id, w: 320, h: 240 });
+      assert.deepEqual(shape.props, { assetId: asset.id, w: 640, h: 480 });
       assert.equal(shape.meta.originalWidth, 2048);
       assert.equal(shape.meta.originalHeight, 1536);
       assert.equal(shape.meta.source, "uploading");
@@ -143,7 +143,7 @@ test("placing an image normalizes preview and upload while preserving completion
     assert.equal(asset.props.h, 1536);
     const shape = shapes.get(result.shapeId)!;
     assert.ok(shape.type === "image");
-    assert.deepEqual(shape.props, { assetId: asset.id, w: 320, h: 240 });
+    assert.deepEqual(shape.props, { assetId: asset.id, w: 640, h: 480 });
     assert.equal(shape.meta.originalWidth, 2048);
     assert.equal(shape.meta.originalHeight, 1536);
     assert.equal(shape.meta.source, "uploaded");
