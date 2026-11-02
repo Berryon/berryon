@@ -34,6 +34,7 @@ interface FloatingToolbarProps {
   remixStatus: CanvasRemixStatus;
   onActivateRemix: () => void;
   onStartAnnotationEdit?: (shapeId: TLShapeId) => void;
+  onStartCompress?: (shapeId: TLShapeId) => void;
   onStartVideoEdit?: (shapeId: TLShapeId) => void;
 }
 
@@ -60,6 +61,7 @@ function FloatingToolbarActions({
   remixStatus,
   onActivateRemix,
   onStartAnnotationEdit,
+  onStartCompress,
   onStartVideoEdit,
   onPreviewImage,
 }: FloatingToolbarProps & { onPreviewImage: (image: { src: string; alt: string }) => void }) {
@@ -277,6 +279,21 @@ function FloatingToolbarActions({
     const shape = getSelectedShape();
     if (shape?.type !== "image") return;
     onStartCrop?.(shape.id);
+  };
+
+  const handleCompress = () => {
+    const shape = getSelectedShape();
+    if (shape?.type !== "image") return;
+    const meta = getSelectedImageMeta();
+    if (
+      meta?.source === "generating" ||
+      meta?.source === "decomposing" ||
+      meta?.source === "uploading" ||
+      meta?.source === "draft"
+    ) {
+      return;
+    }
+    onStartCompress?.(shape.id);
   };
 
   const handleExpand = () => {
@@ -498,6 +515,7 @@ function FloatingToolbarActions({
           onUpscale={handleUpscale}
           onRemoveBackground={handleRemoveBackground}
           onDecompose={handleDecompose}
+          onCompress={handleCompress}
           onCopy={handleCopy}
           onSaveToAssets={handleSaveToAssets}
         />

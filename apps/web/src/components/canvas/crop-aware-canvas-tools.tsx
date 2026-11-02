@@ -6,6 +6,7 @@ import { FloatingActionBar } from "./floating-action-bar";
 import { getSelectionKey } from "./floating-action-bar-utils";
 import { FloatingToolbar } from "./floating-toolbar";
 import { ImageAnnotationEditOverlay } from "./image-annotation-edit-overlay";
+import { ImageCompressDialog } from "./image-compress-dialog";
 import { ImageCropOverlay } from "./image-crop-overlay";
 import { ImageExpandOverlay } from "./image-expand-overlay";
 import { ShapeInfoButton } from "./shape-info-button";
@@ -35,6 +36,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
     restoreBounds: { x: number; y: number; w: number; h: number };
   } | null>(null);
   const [videoEditShapeId, setVideoEditShapeId] = useState<TLShapeId | null>(null);
+  const [compressShapeId, setCompressShapeId] = useState<TLShapeId | null>(null);
 
   useEffect(() => {
     if (selection.type === "single-video" && selection.shapeId === videoEditShapeId) return;
@@ -125,7 +127,18 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
     [annotationEditMode, editor],
   );
 
-  const isEditingImage = cropMode || expandMode || annotationEditMode || sketchEditing;
+  const startImageCompress = useCallback(
+    (shapeId: TLShapeId) => {
+      editor.select(shapeId);
+      setCompressShapeId(shapeId);
+    },
+    [editor],
+  );
+
+  const closeImageCompress = useCallback(() => setCompressShapeId(null), []);
+
+  const isEditingImage =
+    cropMode || expandMode || annotationEditMode || compressShapeId || sketchEditing;
 
   return (
     <>
@@ -145,6 +158,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           remixStatus={remixSession.status}
           onActivateRemix={remixSession.activate}
           onStartAnnotationEdit={startAnnotationEdit}
+          onStartCompress={startImageCompress}
           onStartVideoEdit={setVideoEditShapeId}
         />
       )}
@@ -179,6 +193,13 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           projectId={projectId}
           shapeId={annotationEditMode.shapeId}
           onClose={closeAnnotationEdit}
+        />
+      ) : null}
+      {projectId && compressShapeId ? (
+        <ImageCompressDialog
+          projectId={projectId}
+          shapeId={compressShapeId}
+          onClose={closeImageCompress}
         />
       ) : null}
     </>

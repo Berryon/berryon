@@ -1,4 +1,5 @@
 import {
+  ArrowsInSimpleIcon,
   CaretLeftIcon,
   CopyIcon,
   CornersOutIcon,
@@ -42,6 +43,7 @@ interface FloatingToolbarMoreMenuProps {
   onUpscale: (factor: "x2" | "x4") => void;
   onRemoveBackground: () => void;
   onDecompose: () => void;
+  onCompress: () => void;
   onCopy: () => void;
   onSaveToAssets: () => void;
 }
@@ -61,6 +63,7 @@ export function FloatingToolbarMoreMenu({
   onUpscale,
   onRemoveBackground,
   onDecompose,
+  onCompress,
   onCopy,
   onSaveToAssets,
 }: FloatingToolbarMoreMenuProps) {
@@ -321,6 +324,17 @@ export function FloatingToolbarMoreMenu({
                     </DropdownMenuPortal>
                   </DropdownMenuSub>
                 )}
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-xs text-muted-foreground">
+                  {t("floatingToolbar.fileGroup")}
+                </DropdownMenuLabel>
+                <DropdownMenuItem onSelect={onCompress}>
+                  <ArrowsInSimpleIcon />
+                  <span className="flex-1">{t("floatingToolbar.compress")}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("floatingToolbar.compressNoCredits")}
+                  </span>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
               </>
             )}

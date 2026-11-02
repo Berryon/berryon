@@ -34,7 +34,7 @@ const SAFE_BLANK_OPEN_FEATURES = "noopener,noreferrer";
 /**
  * Fetch a file as blob. Works with data URLs and remote URLs.
  */
-async function fetchAsBlob(url: string): Promise<Blob> {
+export async function fetchAsBlob(url: string): Promise<Blob> {
   if (url.startsWith("data:")) {
     const response = await fetch(url);
     return response.blob();
@@ -58,6 +58,11 @@ function triggerBlobDownload(blob: Blob, fileName: string): void {
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(blobUrl);
+}
+
+/** Trigger a browser download for an in-memory blob (e.g. a compressed copy). */
+export function downloadBlob(blob: Blob, fileName: string): void {
+  triggerBlobDownload(blob, fileName);
 }
 
 export function getImageExportMimeType(format: ImageExportFormat): ImageExportMimeType {
