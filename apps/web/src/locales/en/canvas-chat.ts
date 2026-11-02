@@ -120,6 +120,9 @@ export const chat = {
   starterPromptIdeas: "Give me 3 composition ideas",
   errorStateLabel: "Failed:",
   retryAction: "Retry",
+  actionFailure: {
+    recharge: "Add credits",
+  },
   agentError: {
     title: "Agent did not finish",
     retry: "Retry this turn",

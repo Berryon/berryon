@@ -339,6 +339,10 @@ test("Agent loading labels use shared shimmer with reduced-motion support", () =
   assert.match(controlsSource, /chat\.stopGeneration/);
   assert.match(contentSource, /chat\.retryAction/);
   assert.match(contentSource, /chat\.errorStateLabel/);
+  // A failed action must offer a real retry or a payment CTA, never a draft-writing stub.
+  assert.match(contentSource, /<ActionStatusCard[^>]*onRetry=\{onRetry\}/);
+  assert.match(contentSource, /getAgentActionFailureCta/);
+  assert.doesNotMatch(contentSource, /setComposerDraft/);
 });
 
 test("chat panel content renders Agent Runtime v2 event cards when a run is active", () => {

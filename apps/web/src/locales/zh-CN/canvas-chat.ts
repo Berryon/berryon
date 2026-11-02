@@ -114,6 +114,9 @@ export const chat = {
   starterPromptIdeas: "给我 3 个构图方向",
   errorStateLabel: "失败:",
   retryAction: "重试",
+  actionFailure: {
+    recharge: "充值",
+  },
   agentError: {
     title: "Agent 未完成",
     retry: "重试本轮",

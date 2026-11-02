@@ -26,6 +26,10 @@ import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
 import { cn } from "@/lib/utils";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
+import { openRechargeDialog } from "@/stores/use-recharge-store";
+import { openSubscriptionDialog } from "@/stores/use-subscription-store";
+import { getAgentActionFailureCta } from "./agent-action-failure";
+import { getToolLabel } from "./agent-event-cards";
 import { AgentGenerationLimitNotice } from "./agent-generation-limit-notice";
 import {
   getAgentTaskFallbackAspectRatio,
@@ -64,10 +68,40 @@ function isVisibleAssistantSegment(
     segment.type === "skill"
   );
 }
-function ActionStatusCard({ action }: { action: ActionStatus }) {
-  const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
+function ActionStatusChip({
+  children,
+  disabled = false,
+  onClick,
+  variant = "secondary",
+}: {
+  children: ReactNode;
+  disabled?: boolean;
+  onClick: () => void;
+  variant?: "primary" | "secondary";
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "shrink-0 rounded-full px-2 py-1 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        variant === "primary"
+          ? "bg-foreground text-background hover:opacity-90"
+          : "bg-background/80 text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)] hover:bg-background",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ActionStatusCard({ action, onRetry }: { action: ActionStatus; onRetry?: () => void }) {
   const { t } = useTranslation("canvas");
-  let label = action.label;
+  const isWorking = useAgentStore((state) => state.isWorking);
+  // The persisted label is written server-side in one language; `labelKey` is the
+  // localizable source of truth and `action.label` stays the last-resort fallback.
+  let label = getToolLabel(action.type, action.labelKey, t) || action.label;
   let error = action.error;
   if (action.type === "web_search" || action.type === "web_fetch") {
     const isFetch = action.type === "web_fetch";
@@ -88,6 +122,9 @@ function ActionStatusCard({ action }: { action: ActionStatus }) {
       </div>
     );
   }
+
+  const failureCta =
+    action.status === "error" && error ? getAgentActionFailureCta(action.errorCode) : null;
 
   return (
     <div className="flex min-w-0 items-start gap-1.5 rounded-[10px] bg-muted/52 px-3 py-2 text-xs text-muted-foreground">
@@ -110,14 +147,27 @@ function ActionStatusCard({ action }: { action: ActionStatus }) {
           </span>
         ) : null}
       </span>
-      {action.status === "error" && error ? (
-        <button
-          type="button"
-          onClick={() => setComposerDraft(`${t("chat.retryAction")}: ${label}`)}
-          className="ml-auto shrink-0 rounded-full bg-background/80 px-2 py-1 text-[11px] font-medium text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.72)] transition-colors hover:bg-background"
-        >
-          {t("chat.retryAction")}
-        </button>
+      {failureCta ? (
+        <span className="ml-auto flex shrink-0 items-start gap-1.5">
+          {failureCta.kind === "recharge" ? (
+            <ActionStatusChip
+              variant="primary"
+              onClick={() => openRechargeDialog("insufficient_credits")}
+            >
+              {t("chat.actionFailure.recharge")}
+            </ActionStatusChip>
+          ) : null}
+          {failureCta.kind === "upgrade" ? (
+            <ActionStatusChip variant="primary" onClick={() => openSubscriptionDialog()}>
+              {t("chat.generationLimit.upgrade")}
+            </ActionStatusChip>
+          ) : null}
+          {failureCta.kind !== "none" && onRetry ? (
+            <ActionStatusChip disabled={isWorking} onClick={onRetry}>
+              {t("chat.retryAction")}
+            </ActionStatusChip>
+          ) : null}
+        </span>
       ) : null}
     </div>
   );
@@ -555,7 +605,7 @@ export function MessageBubble({
           );
         }
 
-        return <ActionStatusCard key={segKey} action={seg.action} />;
+        return <ActionStatusCard key={segKey} action={seg.action} onRetry={onRetry} />;
       })}
       {brandKitSegment ? (
         <div

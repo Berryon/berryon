@@ -12,6 +12,7 @@ import {
 } from "./chat-composer-document";
 import { type ComposerReferenceAttrs, ComposerReferenceNode } from "./chat-composer-reference-node";
 import { ComposerSkillNode } from "./chat-composer-skill-node";
+import { planComposerValueSync } from "./chat-composer-value-sync";
 import { createMentionExtension, type SuggestionState } from "./mention-extension";
 import type { RefImage } from "./reference-image-row";
 
@@ -55,7 +56,7 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
     },
     ref,
   ) {
-    const internalUpdateRef = useRef(false);
+    const lastSyncedValueRef = useRef<string | null>(null);
     const mentionItemsRef = useRef(mentionItems);
     const callbacksRef = useRef({ getReferenceLabel, onBlur, onChange, onFocus, onSubmit });
     callbacksRef.current = { getReferenceLabel, onBlur, onChange, onFocus, onSubmit };
@@ -143,7 +144,6 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
         },
       },
       onUpdate: ({ editor: currentEditor }) => {
-        internalUpdateRef.current = true;
         callbacksRef.current.onChange(serializeComposerDocument(currentEditor.getJSON()));
       },
       onBlur: () => {
@@ -166,14 +166,13 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
 
     useEffect(() => {
       if (!editor) return;
-      if (internalUpdateRef.current) {
-        internalUpdateRef.current = false;
-        return;
-      }
-      const current = serializeComposerDocument(editor.getJSON()).text;
-      if (current !== value) {
-        editor.commands.setContent(value || "");
-      }
+      const plan = planComposerValueSync({
+        lastSyncedValue: lastSyncedValueRef.current,
+        editorText: serializeComposerDocument(editor.getJSON()).text,
+        value,
+      });
+      lastSyncedValueRef.current = plan.lastSyncedValue;
+      if (plan.applyValue) editor.commands.setContent(value || "");
     }, [editor, value]);
 
     useImperativeHandle(

@@ -392,11 +392,15 @@ test("assistant message renders legacy awaiting tasks without submission control
 });
 
 test("assistant message renders generation submission errors inside the message bubble", async () => {
-  const html = await renderAssistantMessage(agentDisplayMessageFixtures.generationSubmissionError);
+  const html = await renderAssistantMessage(
+    agentDisplayMessageFixtures.generationSubmissionError,
+    false,
+    () => {},
+  );
 
-  assert.match(html, /生成图片/);
+  assert.match(html, /Image generation/);
   assert.match(html, /generation queue unavailable/);
-  assert.match(html, /Retry/);
+  assert.match(html, />Retry</);
 });
 
 test("assistant message localizes an active generation limit and renders recovery actions", async () => {
@@ -471,4 +475,71 @@ test("assistant message renders its immutable Brand Kit application metadata", a
   assert.match(html, /Brand Kit applied/);
   assert.match(html, /MANKEE 馒奇/);
   assert.match(html, /data-brand-kit-message-meta/);
+});
+
+test("a failed generation submission offers a recharge action, not only a dead retry", async () => {
+  const segments: AgentMessageSegment[] = [
+    {
+      type: "action",
+      action: {
+        type: "generate_image",
+        label: "生成图片",
+        labelKey: "canvas.agent.tools.generateImage",
+        status: "error",
+        error: "Insufficient credits to submit generation task",
+        errorCode: "INSUFFICIENT_CREDITS",
+      },
+    },
+  ];
+  const english = await renderAssistantMessage(segments, false, () => {});
+  const chinese = await renderAssistantMessage(segments, false, () => {}, "zh-CN");
+
+  assert.match(english, /Add credits/);
+  assert.match(english, /Image generation/);
+  assert.doesNotMatch(english, /生成图片/);
+  assert.match(chinese, /充值/);
+});
+
+test("other failed actions replay the turn and hide the retry when no replay is available", async () => {
+  const segments: AgentMessageSegment[] = [
+    {
+      type: "action",
+      action: {
+        type: "generate_image",
+        label: "生成图片",
+        labelKey: "canvas.agent.tools.generateImage",
+        status: "error",
+        error: "Provider execution failed",
+        errorCode: "PROVIDER_EXECUTION_FAILED",
+      },
+    },
+  ];
+  const withReplay = await renderAssistantMessage(segments, false, () => {});
+  const withoutReplay = await renderAssistantMessage(segments, false, undefined);
+
+  assert.match(withReplay, /Retry/);
+  assert.doesNotMatch(withReplay, /Add credits/);
+  assert.doesNotMatch(withoutReplay, /Retry/);
+});
+
+test("a blocked prompt offers no replay that would be rejected again", async () => {
+  const html = await renderAssistantMessage(
+    [
+      {
+        type: "action",
+        action: {
+          type: "generate_image",
+          label: "生成图片",
+          status: "error",
+          error: "Not allowed",
+          errorCode: "GENERATION_CONTENT_BLOCKED",
+        },
+      },
+    ],
+    false,
+    () => {},
+  );
+
+  assert.doesNotMatch(html, /Retry/);
+  assert.doesNotMatch(html, /Add credits/);
 });
