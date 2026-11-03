@@ -64,9 +64,9 @@ export const toolPageFaqCopy = {
       `这些回答只围绕当前 ${primaryKeyword} 场景：源图是否合适、权限是否清楚、结果要检查哪里。`,
   },
   ja: {
-    title: (pageTitle) => `${faqHeadline(pageTitle)} を生成前に確認すること。`,
+    title: (pageTitle) => `${faqHeadline(pageTitle)}を生成前に確認すること。`,
     body: (primaryKeyword) =>
-      `${primaryKeyword} の入力画像、権利、出力確認に必要な判断だけをまとめています。`,
+      `${primaryKeyword}の入力画像、権利、出力確認に必要な判断だけをまとめています。`,
   },
   ko: {
     title: (pageTitle) => `${faqHeadline(pageTitle)} 생성 전에 확인할 점.`,
@@ -74,3 +74,19 @@ export const toolPageFaqCopy = {
       `${primaryKeyword} 작업에 맞는 원본 이미지, 권한, 결과 검수 포인트만 정리합니다.`,
   },
 } as const satisfies Record<MarketingLocale, ToolPageFaqCopy>;
+
+export function resolveToolPageFaqCopy(
+  locale: MarketingLocale,
+  page: {
+    faqBody?: string;
+    faqTitle?: string;
+    primaryKeyword: string;
+    title: string;
+  },
+) {
+  const copy = toolPageFaqCopy[locale];
+  return {
+    body: page.faqBody ?? copy.body(page.primaryKeyword),
+    title: page.faqTitle ?? copy.title(page.title),
+  };
+}

@@ -44,6 +44,8 @@ export const toolPageSchema = z.object({
   relatedTools: z.array(z.string()),
   promptPresetIds: z.array(z.string()),
   faqs: z.array(faqSchema).min(1),
+  faqTitle: z.string().optional(),
+  faqBody: z.string().optional(),
   seo: seoSchema,
 });
 

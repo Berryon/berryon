@@ -9,7 +9,7 @@ import {
 } from "../../../marketing/data";
 import { componentCopy } from "../../../marketing/data/locales/components";
 import {
-  toolPageFaqCopy,
+  resolveToolPageFaqCopy,
   toolPageSectionsCopy,
 } from "../../../marketing/data/locales/tool-page-sections";
 import {
@@ -136,9 +136,9 @@ test("SSR preserves every localized tool-page section asset, caption, item, FAQ,
       }
 
       const faqDefaults = componentCopy[locale].faq;
-      const faqCopy = toolPageFaqCopy[locale];
-      const faqTitle = faqCopy.title(page.title);
-      const faqBody = faqCopy.body(page.primaryKeyword);
+      const faqCopy = resolveToolPageFaqCopy(locale, page);
+      const faqTitle = faqCopy.title;
+      const faqBody = faqCopy.body;
       for (const value of [faqDefaults.eyebrow, faqTitle, faqBody]) {
         assertRendered(html, value, `${locale}/${page.slug} missing FAQ copy: ${value}`);
       }

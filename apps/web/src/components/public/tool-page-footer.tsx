@@ -1,7 +1,7 @@
 import type { MarketingToolPage } from "../../../marketing/data";
 import { getLocalizedToolPages } from "../../../marketing/data";
 import { componentCopy } from "../../../marketing/data/locales/components";
-import { toolPageFaqCopy } from "../../../marketing/data/locales/tool-page-sections";
+import { resolveToolPageFaqCopy } from "../../../marketing/data/locales/tool-page-sections";
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
 import { getLocalizedPath } from "../../../marketing/lib/i18n";
 
@@ -15,7 +15,7 @@ export function ToolPageFaq({
   page: MarketingToolPage;
 }) {
   const copy = componentCopy[locale].faq;
-  const faqCopy = toolPageFaqCopy[locale];
+  const faqCopy = resolveToolPageFaqCopy(locale, page);
 
   if (collapsed) {
     return (
@@ -27,7 +27,7 @@ export function ToolPageFaq({
                 {copy.eyebrow}
               </span>
               <h2 className="mt-1 max-w-3xl font-serif text-2xl leading-tight md:text-3xl">
-                {faqCopy.title(page.title)}
+                {faqCopy.title}
               </h2>
             </span>
             <span
@@ -37,9 +37,7 @@ export function ToolPageFaq({
               +
             </span>
           </summary>
-          <p className="max-w-3xl pb-4 text-muted-foreground text-sm leading-6">
-            {faqCopy.body(page.primaryKeyword)}
-          </p>
+          <p className="max-w-3xl pb-4 text-muted-foreground text-sm leading-6">{faqCopy.body}</p>
           <div className="border-border/75 border-t">
             {page.faqs.map((faq) => (
               <details className="group/item border-border/75 border-b" key={faq.question}>
@@ -68,11 +66,9 @@ export function ToolPageFaq({
             {copy.eyebrow}
           </p>
           <h2 className="mt-4 max-w-md font-serif text-3xl leading-none tracking-[-0.04em] sm:text-4xl md:text-5xl">
-            {faqCopy.title(page.title)}
+            {faqCopy.title}
           </h2>
-          <p className="mt-5 max-w-md text-muted-foreground text-sm leading-6">
-            {faqCopy.body(page.primaryKeyword)}
-          </p>
+          <p className="mt-5 max-w-md text-muted-foreground text-sm leading-6">{faqCopy.body}</p>
         </div>
 
         <div className="border-border/75 border-t">

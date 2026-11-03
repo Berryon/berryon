@@ -1,7 +1,42 @@
+import { DAILY_GRANT_CREDITS, quoteImageCredits, SIGNUP_BONUS_CREDITS } from "@repo/shared";
 import type { MarketingLocale } from "../lib/i18n";
 import type { MarketingToolPage } from "./schemas";
 import type { ToolPageExampleSection } from "./tool-page-examples";
 import type { ToolPageStandardSections } from "./tool-page-standard-sections";
+
+// Same quote the page shows: GPT Image 2.5, 1K, medium, auto, one image.
+const dreamcoreImageCredits = quoteImageCredits({
+  modelId: "gpt-image-2.5-flare",
+  aspectRatio: "auto",
+  imageSize: "1K",
+  numberOfImages: 1,
+  quality: "medium",
+}).finalCredits;
+const dreamcoreSheetsFromSignup = Math.floor(SIGNUP_BONUS_CREDITS / dreamcoreImageCredits);
+
+function dreamcoreDailyNote(locale: "ja" | "ko") {
+  if (locale === "ja") {
+    return DAILY_GRANT_CREDITS === 0
+      ? "毎日の付与はありません。"
+      : `毎日${DAILY_GRANT_CREDITS}クレジットが付きます。`;
+  }
+  return DAILY_GRANT_CREDITS === 0
+    ? "일일 지급은 꺼져 있습니다."
+    : `매일 ${DAILY_GRANT_CREDITS}크레딧이 지급됩니다.`;
+}
+
+function dreamcoreSignupCoverage(locale: "ja" | "ko") {
+  if (locale === "ja") {
+    if (dreamcoreSheetsFromSignup < 1) {
+      return `新規登録の${SIGNUP_BONUS_CREDITS}クレジットでは、この${dreamcoreImageCredits}クレジットの画像を1枚作れません。`;
+    }
+    return `${SIGNUP_BONUS_CREDITS}クレジットあれば、この画像を${dreamcoreSheetsFromSignup}枚まで作れます。`;
+  }
+  if (dreamcoreSheetsFromSignup < 1) {
+    return `가입 시 받는 ${SIGNUP_BONUS_CREDITS}크레딧으로는 이 ${dreamcoreImageCredits}크레딧 이미지 한 장을 만들 수 없습니다.`;
+  }
+  return `${SIGNUP_BONUS_CREDITS}크레딧이면 이 이미지를 ${dreamcoreSheetsFromSignup}장까지 만들 수 있습니다.`;
+}
 
 export const designStyleSlugs = ["ai-dreamcore-generator", "ai-fauvism-generator"] as const;
 type DesignStyleSlug = (typeof designStyleSlugs)[number];
@@ -15,11 +50,19 @@ export function getDesignStyleTryExampleLabel(locale: MarketingLocale) {
   }[locale];
 }
 
+type FaqPair = [string, string];
+
 type Copy = {
   title: string;
   description: string;
-  difference: [string, string];
-  output: [string, string];
+  primaryKeyword?: string;
+  seoDescription?: string;
+  faqTitle?: string;
+  faqBody?: string;
+  leadingFaqs?: FaqPair[];
+  cost?: FaqPair;
+  difference: FaqPair;
+  output: FaqPair;
   exampleTitle: string;
   exampleNote: string;
 };
@@ -27,9 +70,9 @@ type Copy = {
 const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
   en: {
     "ai-dreamcore-generator": {
-      title: "AI Dreamcore Generator",
+      title: "Dreamcore AI Image Generator",
       description:
-        "Turn your photo into a dreamlike scene while keeping its subject recognizable. Upload one photo; the luminous dreamcore direction is applied automatically.",
+        "Upload one photo to this dreamcore AI image generator. The subject stays recognizable while the scene and light turn dreamlike.",
       difference: [
         "Is this just a blur or pastel filter?",
         "No. The style reimagines the setting and light around the recognizable subject. Soft haze, pearlescent highlights, and selective prismatic details support the scene rather than covering the photo.",
@@ -61,9 +104,10 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
   },
   "zh-CN": {
     "ai-dreamcore-generator": {
-      title: "AI 梦核生成器",
-      description:
-        "把照片中的主体带入如梦似幻的新场景，同时保留可辨认的特征。上传一张照片，即可自动应用柔光梦核风格。",
+      title: "AI 梦核图像生成器",
+      description: "上传一张照片，生成梦核风格的图像，并尽量保留可辨认的主体。柔光方向会自动应用。",
+      faqTitle: "生成前要确认的问题",
+      faqBody: "这些回答只说明源图是否合适、权限是否清楚、结果要检查哪里。",
       difference: [
         "这只是模糊或粉彩滤镜吗？",
         "不是。工具会围绕可辨认的主体重新构想环境和光线。柔和薄雾、珠光高光和少量棱镜细节服务于场景，而不是简单盖在照片上。",
@@ -95,9 +139,27 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
   },
   ja: {
     "ai-dreamcore-generator": {
-      title: "AI ドリームコア生成ツール",
+      title: "ドリームコア画像の作り方",
+      primaryKeyword: "ドリームコア画像生成",
       description:
-        "写真の被写体を見分けられるまま、夢のような新しい場面へ。写真を1枚アップロードすると、柔らかな光のスタイルが自動で適用されます。",
+        "写真を1枚アップロードすると、ドリームコア画像をAIで生成できます。被写体を見分けられるまま、夢のような場面へ加工するメーカーです。",
+      seoDescription: `写真1枚をアップロードして、ドリームコア画像をAIで生成できます。被写体を保ったまま夢の場面へ加工します。1枚${dreamcoreImageCredits}クレジット。新規登録で永続クレジット${SIGNUP_BONUS_CREDITS}。`,
+      faqTitle: "作る前に確認すること",
+      faqBody: "写真の形式、iPhoneからの加工、クレジット、仕上がりの確認だけをまとめます。",
+      leadingFaqs: [
+        [
+          "ドリームコア画像の作り方は？",
+          "写真を1枚アップロードし、ログインして生成します。仕上がりを見てから、ダウンロードするかキャンバスで編集を続けます。スタイルは自動で付くので、プロンプトは要りません。できるのは画像1枚で、動画にはなりません。",
+        ],
+        [
+          "iPhoneの写真でもドリームコア加工できますか？",
+          "iPhoneのブラウザでこのページを開けます。アプリは要りません。使えるのはJPG、PNG、WebPで、1枚20MBまでです。HEICファイルそのものはアップロードできません。",
+        ],
+      ],
+      cost: [
+        "ドリームコア画像の生成はいくらかかりますか？",
+        `1枚につき${dreamcoreImageCredits}クレジットです。新規登録では永続クレジット${SIGNUP_BONUS_CREDITS}が一度だけ付きます。${dreamcoreDailyNote("ja")}${dreamcoreSignupCoverage("ja")}送信前にページの見積もりを確認できます。写真のプレビューだけではクレジットを使いません。`,
+      ],
       difference: [
         "ぼかしやパステルのフィルターですか？",
         "いいえ。被写体を保ち、周囲の場所と光を描き直します。柔らかな霞や真珠色の光、控えめなプリズムの輝きが場面を支えます。",
@@ -129,9 +191,27 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
   },
   ko: {
     "ai-dreamcore-generator": {
-      title: "AI 드림코어 생성기",
+      title: "사진·캐릭터로 드림코어 만들기",
+      primaryKeyword: "드림코어 만들기",
       description:
-        "사진의 피사체를 알아볼 수 있게 유지하면서 꿈같은 새로운 장면으로 바꾸세요. 사진 한 장을 올리면 부드러운 빛의 스타일이 자동 적용됩니다.",
+        "사진 한 장이나 캐릭터 그림, 인물 사진을 올리면 드림코어 이미지가 됩니다. 모습은 알아볼 수 있게 남기고, 처음부터 캐릭터를 만들지는 않습니다.",
+      seoDescription: `사진이나 캐릭터 그림을 올려 드림코어 이미지를 만드는 사이트입니다. 새 캐릭터를 처음부터 만들지는 않습니다. 한 장 ${dreamcoreImageCredits}크레딧, 가입 시 영구 크레딧 ${SIGNUP_BONUS_CREDITS}.`,
+      faqTitle: "만들기 전에 확인할 점",
+      faqBody: "올리는 이미지, 캐릭터를 다루는 방식, 크레딧만 정리합니다.",
+      leadingFaqs: [
+        [
+          "드림코어는 어떻게 만드나요?",
+          "캐릭터 그림이나 사진 한 장을 올리고, 로그인한 뒤 생성하세요. 결과를 확인한 다음 다운로드하거나 캔버스에서 이어서 편집합니다. 스타일은 자동으로 적용됩니다. 이 페이지는 이미지를 만들며, 영상은 만들지 않습니다.",
+        ],
+        [
+          "드림코어 캐릭터를 만들 수 있나요?",
+          "빈 화면에서 캐릭터를 새로 만들지는 않습니다. 가진 캐릭터 아트나 인물 사진을 올리면, 알아볼 수 있는 모습을 유지한 채 드림코어 장면으로 바꿉니다.",
+        ],
+      ],
+      cost: [
+        "드림코어 이미지 한 장은 얼마인가요?",
+        `한 장에 ${dreamcoreImageCredits}크레딧입니다. 새 계정은 영구 크레딧 ${SIGNUP_BONUS_CREDITS}을 한 번 받습니다. ${dreamcoreDailyNote("ko")} ${dreamcoreSignupCoverage("ko")} 제출 전에 예상 크레딧이 표시되고, 사진 미리보기만으로는 크레딧을 쓰지 않습니다.`,
+      ],
       difference: [
         "흐림 효과나 파스텔 필터인가요?",
         "아니요. 피사체는 알아볼 수 있게 두고 장소와 빛을 다시 그립니다. 부드러운 안개, 진주빛 하이라이트와 절제된 프리즘 빛이 장면을 만듭니다.",
@@ -261,7 +341,9 @@ export function getDesignStylePage(
     route: `/${slug}`,
     title: text.title,
     description: text.description,
-    primaryKeyword: text.title,
+    primaryKeyword: text.primaryKeyword ?? text.title,
+    ...(text.faqTitle ? { faqTitle: text.faqTitle } : {}),
+    ...(text.faqBody ? { faqBody: text.faqBody } : {}),
     heroMode: "reference-redraw",
     requiresReferenceImage: true,
     promptPresetIds: [
@@ -272,13 +354,19 @@ export function getDesignStylePage(
       "photo-to-illustration",
       "photo-to-oil-painting",
     ],
-    faqs: [text.difference, text.output, common.cost, common.files].map(([question, answer]) => ({
+    faqs: [
+      ...(text.leadingFaqs ?? []),
+      text.difference,
+      text.output,
+      text.cost ?? common.cost,
+      common.files,
+    ].map(([question, answer]) => ({
       question,
       answer,
     })),
     seo: {
       title: `${text.title} | Berryon`,
-      description: text.description,
+      description: text.seoDescription ?? text.description,
       canonicalPath: `/${slug}`,
     },
   };
