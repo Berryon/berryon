@@ -23,19 +23,12 @@ const workerEnvSchema = z.object({
   GENERATION_TASK_HEARTBEAT_INTERVAL_MS: z.string().optional(),
   FAL_PROVIDER_CONCURRENCY: z.string().optional(),
   APIMART_PROVIDER_CONCURRENCY: z.string().optional(),
-  // Cutover controls. Keep the legacy process deployed during the rollback
-  // window while disabling either polling responsibility independently.
+  // Generation cutover/rollback control. Payment notifications are owned by the
+  // Cloudflare payment Workflow; this Worker no longer polls payment_notifications.
   LEGACY_GENERATION_CLAIMS_ENABLED: z
     .enum(["true", "false"])
     .default("true")
     .transform((value) => value === "true"),
-  LEGACY_PAYMENT_NOTIFICATIONS_ENABLED: z
-    .enum(["true", "false"])
-    .default("true")
-    .transform((value) => value === "true"),
-  // Optional private-group payment notifications. Both values are required to enable delivery.
-  FEISHU_PAYMENT_WEBHOOK_URL: z.string().optional(),
-  FEISHU_PAYMENT_WEBHOOK_SECRET: z.string().optional(),
 });
 
 export type WorkerEnvVars = z.infer<typeof workerEnvSchema>;

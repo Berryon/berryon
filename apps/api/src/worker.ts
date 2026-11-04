@@ -1,10 +1,6 @@
 import { closeDatabase, getDb } from "./db";
 import { createFalTaskRunner } from "./lib/fal-task-runner";
 import { GenerationTaskRepository } from "./lib/generation-task-repository";
-import {
-  resolveFeishuPaymentNotificationConfig,
-  runPaymentNotificationLoop,
-} from "./lib/payment-notifications/worker";
 import { getDefaultAIService, getDefaultR2Service } from "./middleware/services";
 import { executeTask } from "./worker/execute-task";
 import { runWorkerLoop } from "./worker/loop";
@@ -28,9 +24,6 @@ interface WorkerEnv {
   FAL_PROVIDER_CONCURRENCY?: string;
   APIMART_PROVIDER_CONCURRENCY?: string;
   LEGACY_GENERATION_CLAIMS_ENABLED?: boolean;
-  LEGACY_PAYMENT_NOTIFICATIONS_ENABLED?: boolean;
-  FEISHU_PAYMENT_WEBHOOK_URL?: string;
-  FEISHU_PAYMENT_WEBHOOK_SECRET?: string;
 }
 
 type NumberSettingKey =
@@ -88,7 +81,6 @@ export async function startWorker(env: WorkerEnv) {
   const heartbeatIntervalMs = getNumberSetting(env, "GENERATION_TASK_HEARTBEAT_INTERVAL_MS", 5_000);
 
   const generationClaimsEnabled = env.LEGACY_GENERATION_CLAIMS_ENABLED ?? true;
-  const paymentNotificationsEnabled = env.LEGACY_PAYMENT_NOTIFICATIONS_ENABLED ?? true;
   const controller = new AbortController();
   let shutdownSignal: string | null = null;
 
@@ -113,7 +105,6 @@ export async function startWorker(env: WorkerEnv) {
     falConfigured: Boolean(env.FAL_KEY),
     apimartConfigured: Boolean(env.APIMART_API_KEY),
     generationClaimsEnabled,
-    paymentNotificationsEnabled,
   });
 
   const generationLoop = generationClaimsEnabled
@@ -143,21 +134,13 @@ export async function startWorker(env: WorkerEnv) {
         });
       })()
     : waitForAbort(controller.signal);
-  const notificationLoop = paymentNotificationsEnabled
-    ? runPaymentNotificationLoop({
-        config: resolveFeishuPaymentNotificationConfig(env),
-        signal: controller.signal,
-      }).catch(async (error) => {
-        console.error("[PaymentNotificationWorker] Supervisor contained a fatal loop error", error);
-        await waitForAbort(controller.signal);
-      })
-    : waitForAbort(controller.signal);
-
+  // Payment notifications are owned by the Cloudflare payment Workflow; the legacy poller and
+  // Feishu sender were removed. This process only claims legacy generation tasks.
   try {
-    await Promise.all([generationLoop, notificationLoop]);
+    await generationLoop;
   } finally {
     controller.abort();
-    await Promise.allSettled([generationLoop, notificationLoop]);
+    await Promise.allSettled([generationLoop]);
     await closeDatabase();
   }
 }
