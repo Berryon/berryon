@@ -185,7 +185,15 @@ const API_FOCUSED_TEST_MAP = new Map([
     "src/lib/payment-notifications/worker.ts",
     ["src/lib/payment-notifications/runtime-dispatch.test.ts"],
   ],
-  ["src/worker.ts", ["src/lib/generation-task-workflow-submission.test.ts"]],
+  [
+    "src/worker.ts",
+    [
+      "src/worker/loop.test.ts",
+      "src/worker/execute-task.test.ts",
+      "src/lib/generation-task-workflow-submission.test.ts",
+      "src/lib/generation-task-worker-logging.test.ts",
+    ],
+  ],
   ["src/lib/library-scope.ts", ["src/routes/assets/team-scope.test.ts"]],
   ["src/lib/r2.ts", ["src/lib/media-upload-service.test.ts"]],
   [
