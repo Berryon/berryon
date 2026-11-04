@@ -82,6 +82,8 @@ export interface GenerateVideoParams {
   startImage?: string;
   endImage?: string;
   resolution?: VideoResolution;
+  /** VI05 provider audio switch; omitted keeps the provider default (audio on). */
+  audio?: boolean;
   onProviderRequestId?: (requestId: string) => void;
 }
 

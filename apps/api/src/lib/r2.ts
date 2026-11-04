@@ -137,7 +137,7 @@ export async function deleteFromR2(key: string): Promise<void> {
     Key: key,
   });
 
-  await client.send(command);
+  await client.send(command, { abortSignal: AbortSignal.timeout(30_000) });
 }
 
 /**
@@ -220,7 +220,7 @@ export async function headR2Object(key: string): Promise<R2HeadObjectResult | nu
   const config = getR2Config();
   try {
     const command = new HeadObjectCommand({ Bucket: config.bucketName, Key: key });
-    const result = await client.send(command);
+    const result = await client.send(command, { abortSignal: AbortSignal.timeout(30_000) });
     return {
       size: Number(result.ContentLength ?? 0),
       ...(result.Metadata ? { metadata: result.Metadata } : {}),

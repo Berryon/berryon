@@ -15,8 +15,9 @@ import type { SQL } from "drizzle-orm";
 import { and, desc, eq, ilike, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { getDb } from "../../db";
-import { assets, moodboardItems, moodboards } from "../../db/schema";
+import { assets, moodboardItems, moodboards, user } from "../../db/schema";
 import { getSessionOrMock } from "../../lib/mock-session";
+import type { UploadResult } from "../../lib/r2";
 import { errors, ok } from "../../lib/response";
 import { checkWorkspaceStorageQuota, incrementAssetStorageUsage } from "../../lib/storage-service";
 import {
@@ -311,22 +312,42 @@ const moodboardsRoute = new Hono()
     }
 
     const assetKey = r2Service.generateAssetKey(session.user.id, image.ext);
-    let uploadedUrl: string;
+    let uploaded: UploadResult;
     try {
-      const upload = await r2Service.upload({
+      uploaded = await r2Service.upload({
         key: assetKey,
         data: image.data,
         contentType: image.contentType,
       });
-      uploadedUrl = upload.url;
     } catch (error) {
       console.error("[Moodboards] Failed to store linked image:", error);
       return errors.internal(c, "Failed to store linked image");
     }
 
     const db = getDb();
+    const quotaExceeded = new Error("Storage limit exceeded");
+    const boardUnavailable = new Error("Moodboard not found");
     try {
       await db.transaction(async (tx) => {
+        await tx
+          .select({ id: user.id })
+          .from(user)
+          .where(eq(user.id, session.user.id))
+          .for("update");
+        if (!(await checkWorkspaceStorageQuota(session.user.id, uploaded.size, tx)).allowed)
+          throw quotaExceeded;
+        const [currentBoard] = await tx
+          .select({ id: moodboards.id })
+          .from(moodboards)
+          .where(
+            and(
+              eq(moodboards.id, board.id),
+              eq(moodboards.userId, session.user.id),
+              isNull(moodboards.deletedAt),
+            ),
+          )
+          .for("update");
+        if (!currentBoard) throw boardUnavailable;
         const [asset] = await tx
           .insert(assets)
           .values({
@@ -334,11 +355,11 @@ const moodboardsRoute = new Hono()
             type: "image",
             title: image.title,
             r2Key: assetKey,
-            r2Url: uploadedUrl,
+            r2Url: uploaded.url,
             mimeType: image.contentType,
             width: image.width,
             height: image.height,
-            fileSize: image.fileSize,
+            fileSize: uploaded.size,
           })
           .returning();
 
@@ -356,18 +377,50 @@ const moodboardsRoute = new Hono()
           .update(moodboards)
           .set({ updatedAt: new Date() })
           .where(eq(moodboards.id, board.id));
+        await incrementAssetStorageUsage(session.user.id, "image", uploaded.size, tx);
       });
     } catch (error) {
+      let stored: typeof assets.$inferSelect | undefined;
       try {
-        await r2Service.delete(assetKey);
-      } catch (deleteError) {
-        console.error("[Moodboards] Failed to delete orphaned linked image:", deleteError);
+        // The owner lock waits out an uncertain commit before deciding whether cleanup is safe.
+        stored = await db.transaction(async (tx) => {
+          await tx
+            .select({ id: user.id })
+            .from(user)
+            .where(eq(user.id, session.user.id))
+            .for("update");
+          const [asset] = await tx.select().from(assets).where(eq(assets.r2Key, assetKey)).limit(1);
+          return asset;
+        });
+      } catch (recoveryError) {
+        console.error(
+          "[Moodboards] Commit outcome unknown; retaining linked image:",
+          assetKey,
+          recoveryError,
+        );
+        if (error === quotaExceeded) return errors.badRequest(c, "Storage limit exceeded");
+        if (error === boardUnavailable) return errors.notFound(c, "Moodboard not found");
+        return errors.internal(c, "Failed to save linked image");
       }
-      console.error("[Moodboards] Failed to save linked image:", error);
-      return errors.internal(c, "Failed to save linked image");
+      if (stored) {
+        if (stored.userId !== session.user.id)
+          return errors.internal(c, "Failed to save linked image");
+      } else {
+        try {
+          await r2Service.delete(assetKey);
+        } catch (deleteError) {
+          console.error(
+            "[Moodboards] Failed to delete unreferenced linked image:",
+            assetKey,
+            deleteError,
+          );
+        }
+        if (error === quotaExceeded) return errors.badRequest(c, "Storage limit exceeded");
+        if (error === boardUnavailable) return errors.notFound(c, "Moodboard not found");
+        console.error("[Moodboards] Failed to save linked image:", error);
+        return errors.internal(c, "Failed to save linked image");
+      }
     }
-
-    await incrementAssetStorageUsage(session.user.id, "image", image.fileSize);
 
     const detail = await loadMoodboardDetail(session.user.id, board.id);
     return ok(c, detail, 201);

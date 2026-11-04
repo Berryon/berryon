@@ -31,10 +31,11 @@ async function submitDirectTask(
   input: GenerateImage | GenerateVideo,
   mediaType: "image" | "video",
   send: (headers: Record<string, string>) => Promise<Response>,
+  idempotencyKey?: string,
 ) {
   const headers: Record<string, string> = await generationCommandHeaders();
-  const attempt = getGenerationSubmissionKey(input, mediaType);
-  headers["Idempotency-Key"] = attempt.id;
+  const attempt = idempotencyKey ? null : getGenerationSubmissionKey(input, mediaType);
+  headers["Idempotency-Key"] = idempotencyKey ?? attempt!.id;
   let response: Response;
   try {
     response = await send(headers);
@@ -52,19 +53,25 @@ async function submitDirectTask(
         : "canvas:actionBar.generateVideoFailed",
     ),
   );
-  attempt.complete();
+  attempt?.complete();
   return task;
 }
 
-export async function submitImageTask(input: GenerateImage) {
-  return submitDirectTask(input, "image", (headers) =>
-    api.api["ai-images"].generate.$post({ json: input }, { headers }),
+export async function submitImageTask(input: GenerateImage, idempotencyKey?: string) {
+  return submitDirectTask(
+    input,
+    "image",
+    (headers) => api.api["ai-images"].generate.$post({ json: input }, { headers }),
+    idempotencyKey,
   );
 }
 
-export async function submitVideoTask(input: GenerateVideo) {
-  return submitDirectTask(input, "video", (headers) =>
-    api.api["ai-images"].video.$post({ json: input }, { headers }),
+export async function submitVideoTask(input: GenerateVideo, idempotencyKey?: string) {
+  return submitDirectTask(
+    input,
+    "video",
+    (headers) => api.api["ai-images"].video.$post({ json: input }, { headers }),
+    idempotencyKey,
   );
 }
 

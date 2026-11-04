@@ -195,6 +195,11 @@ const generateVideoObjectSchema = z.object({
   startImage: mediaReferenceSchema.optional(),
   endImage: mediaReferenceSchema.optional(),
   resolution: videoResolutionSchema.optional(),
+  /**
+   * VI05: audio switch for models that expose a provider audio field (see
+   * `VideoModelConfig.supportsAudio`). Omitted keeps the provider default (audio on).
+   */
+  audio: z.boolean().optional(),
   moodboardId: z.guid().optional(),
 });
 

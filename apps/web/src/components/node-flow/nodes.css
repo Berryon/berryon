@@ -1,0 +1,619 @@
+.node-flow-canvas .nf-node {
+  position: relative;
+  border-radius: 16px;
+  background: #1f1f1f;
+  color: #f5f5f5;
+  /* Release the entry compositing layer once the reference's resting state is reached. */
+  animation: nf-node-enter 230ms cubic-bezier(0.39, 0.575, 0.565, 1);
+}
+.node-flow-canvas .react-flow__node:has(> .nf-node):not(.nf-node-exiting) {
+  --nf-node-outline-color: rgb(255 255 255 / 20%);
+  outline: 1px solid var(--nf-node-outline-color);
+  animation: nf-node-outline-enter 230ms step-end;
+}
+.node-flow-canvas .react-flow__node.selected:has(> .nf-node):not(.nf-node-exiting) {
+  --nf-node-outline-color: #7a7a7a;
+  outline-width: 2px;
+}
+.node-flow-canvas .nf-reference-pick-candidate.nf-connection-candidate {
+  cursor: inherit;
+}
+.node-flow-canvas .nf-reference-pick-candidate.nf-connection-reverse {
+  --nf-reference-flow-start: 0%;
+  --nf-reference-flow-end: 200%;
+}
+.node-flow-canvas .nf-node-title {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  translate: 0 -100%;
+  left: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 26px;
+  padding-bottom: 8px;
+  overflow: hidden;
+  color: rgb(245 245 245 / 60%);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-node-title > svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+.node-flow-canvas .nf-node-title h2 {
+  margin: 0;
+  overflow: hidden;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.node-flow-canvas .nf-node-title-field {
+  position: relative;
+  flex-shrink: 1;
+  width: max-content;
+  min-width: 0;
+  max-width: 100%;
+}
+.node-flow-canvas .nf-node-title-measure {
+  display: inline-block;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+  vertical-align: top;
+  white-space: pre;
+}
+.node-flow-canvas .nf-node-title-input {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  box-shadow: none;
+}
+.node-flow-canvas .nf-node-title-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.node-flow-canvas .nf-node-placeholder,
+.node-flow-canvas .nf-node-media {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.node-flow-canvas .nf-node-placeholder {
+  display: grid;
+  place-items: center;
+  color: rgb(245 245 245 / 20%);
+}
+.node-flow-canvas .nf-node-placeholder-image {
+  color: #f5f5f5;
+}
+.node-flow-canvas .nf-node-placeholder > svg {
+  width: 48px;
+  height: 48px;
+}
+.node-flow-canvas .nf-node-media > img,
+.node-flow-canvas .nf-node-media > video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+}
+.node-flow-canvas .nf-node-media {
+  position: relative;
+}
+.node-flow-canvas .nf-node-status {
+  position: absolute;
+  /* Paint above the primary-image frames (z-index 1/2); otherwise media nodes hide the chip.
+     It is informational only, so it must never intercept media tools/preview gestures. */
+  z-index: 3;
+  pointer-events: none;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 60%);
+  color: #f5f5f5;
+  font-size: 11px;
+}
+.node-flow-canvas .nf-node-status-partial-count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-port {
+  width: 6px;
+  height: 6px;
+  min-width: 6px;
+  min-height: 6px;
+  top: 50%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.node-flow-canvas .nf-port-left {
+  left: 0;
+  transform: translate(-50%, -50%);
+}
+.node-flow-canvas .nf-port-right {
+  right: 0;
+  transform: translate(50%, -50%);
+}
+.node-flow-canvas .nf-port-hit {
+  position: absolute;
+  top: -37px;
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #7a7a7a;
+  cursor: crosshair;
+}
+.node-flow-canvas .nf-port-left .nf-port-hit {
+  left: -74px;
+}
+.node-flow-canvas .nf-port-right .nf-port-hit {
+  left: 0;
+}
+.node-flow-canvas .nf-port-plus-motion {
+  width: 24px;
+  height: 24px;
+  color: #f5f5f5;
+  opacity: 0;
+  transition:
+    transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.node-flow-canvas .nf-port-plus {
+  width: 24px;
+  height: 24px;
+  border: 2px solid #7a7a7a;
+  border-radius: 9999px;
+  color: #7a7a7a;
+  pointer-events: inherit;
+  transition:
+    color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.node-flow-canvas .nf-port-plus:hover {
+  border-color: #f5f5f5;
+  color: #f5f5f5;
+}
+.node-flow-canvas .nf-port-left .nf-port-plus-motion {
+  transform: translateX(24px);
+}
+.node-flow-canvas .nf-port-right .nf-port-plus-motion {
+  transform: translateX(-24px);
+}
+.node-flow-canvas .nf-port-hit:focus-visible .nf-port-plus-motion,
+.node-flow-canvas .react-flow__node.selected .nf-port-plus-motion,
+.node-flow-canvas .react-flow__node:hover .nf-port-plus-motion {
+  opacity: 1;
+  transform: translateX(0);
+}
+.node-flow-canvas .nf-port-hit:focus-visible {
+  outline: 2px solid #f5f5f5;
+  outline-offset: 1px;
+  border-radius: 50%;
+}
+.node-flow-canvas .nf-upload {
+  width: 76px;
+  height: 38px;
+  gap: 6px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 999px;
+  background: #262626;
+  color: #ccc;
+  font-size: 14px;
+  font-weight: 400;
+  box-shadow: none;
+}
+.node-flow-canvas .nf-upload svg {
+  width: 16px;
+  height: 16px;
+}
+.node-flow-canvas .nf-replace {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  height: 36px;
+  padding: 0 12px;
+  gap: 8px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 12px;
+  background: rgb(31 31 31 / 70%);
+  color: #f5f5f5;
+  font-size: 14px;
+}
+.node-flow-canvas .nf-media-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 400px;
+  height: 48px;
+  padding: 4px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 999px;
+  background: #262626;
+  color: rgb(255 255 255 / 90%);
+  overscroll-behavior: contain;
+}
+.node-flow-canvas .nf-media-tools-compact {
+  width: 134px;
+}
+.node-flow-canvas .nf-media-tool-group:empty {
+  display: none;
+}
+.node-flow-canvas .nf-media-tool-anchor {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.node-flow-canvas .nf-media-tool-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 2px;
+}
+.node-flow-canvas .nf-media-divider {
+  width: 1px;
+  height: 18px;
+  background: rgb(255 255 255 / 10%);
+}
+.node-flow-canvas .nf-media-tool {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  border-radius: 999px;
+  color: inherit;
+}
+.node-flow-canvas .nf-media-tool:disabled {
+  opacity: 0.6;
+}
+.node-flow-canvas .nf-media-tool svg {
+  width: 20px;
+  height: 20px;
+}
+.node-flow-canvas .nf-media-tag svg {
+  width: 18px;
+  height: 18px;
+}
+.node-flow-canvas .nf-tool-divider {
+  width: 1px;
+  height: 20px;
+  flex: none;
+  margin: 0 4px;
+  background: rgb(255 255 255 / 10%);
+}
+.node-flow-canvas .nf-composer {
+  width: 680px;
+  max-width: calc(100vw - 32px);
+  min-height: 199.5px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 16px;
+  background: #1f1f1f;
+  color: #f5f5f5;
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 10%),
+    0 4px 6px -1px rgb(0 0 0 / 10%);
+  overscroll-behavior: contain;
+}
+.node-flow-canvas .nf-composer-references {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 58px;
+  padding: 12px 12px 8px;
+  margin: 0;
+  overflow: hidden;
+}
+.node-flow-canvas .nf-composer-action {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 8%);
+  color: #f5f5f5;
+  padding: 0;
+}
+.node-flow-canvas .nf-composer-action-primary {
+  border: 1px solid rgb(255 255 255 / 10%);
+}
+.node-flow-canvas .nf-composer-action svg {
+  width: 16px;
+  height: 16px;
+  color: rgb(255 255 255 / 60%);
+}
+.node-flow-canvas .nf-composer-action:disabled {
+  opacity: 1;
+}
+.node-flow-canvas .nf-composer-reference {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 120px;
+  min-width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #333;
+  padding: 2px 6px 2px 2px;
+}
+.node-flow-canvas .nf-composer-reference > img,
+.node-flow-canvas .nf-composer-reference > svg {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 5px;
+  object-fit: cover;
+}
+.node-flow-canvas .nf-composer-reference > span {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-composer-prompt-wrap {
+  position: relative;
+  height: 83.5px;
+}
+.node-flow-canvas .nf-composer-prompt-placeholder {
+  position: absolute;
+  top: 0;
+  left: 12px;
+  color: #7a7a7a;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 24px;
+  pointer-events: none;
+}
+.node-flow-canvas .nf-composer-prompt {
+  display: block;
+  width: 100%;
+  height: 83.5px;
+  min-height: 83.5px;
+  padding: 3.5px 12px 8px;
+  resize: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #ccc;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 24px;
+  box-shadow: none;
+}
+.node-flow-canvas .nf-composer-prompt:disabled {
+  opacity: 1;
+}
+.node-flow-canvas .nf-composer-prompt::placeholder {
+  color: #7a7a7a;
+}
+.node-flow-canvas .nf-composer-prompt:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.node-flow-canvas .nf-composer-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 56px;
+  padding: 8px;
+  margin: 0;
+}
+.node-flow-canvas .nf-composer-model,
+.node-flow-canvas .nf-composer-parameters {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-composer-model {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 240px;
+}
+.node-flow-canvas .nf-composer-footer-space {
+  flex: 1;
+}
+.node-flow-canvas .nf-composer-voice {
+  width: 24px;
+  height: 28px;
+  padding: 5px;
+}
+.node-flow-canvas .nf-composer-voice svg {
+  width: 14px;
+  height: 14px;
+}
+.node-flow-canvas .nf-composer-count {
+  width: 44px;
+  height: 30px;
+  min-height: 0;
+  padding: 0 4px;
+  gap: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 14px;
+  box-shadow: none;
+}
+.node-flow-canvas .nf-composer-count > svg {
+  display: none;
+}
+.node-flow-canvas .nf-composer-run {
+  height: 36px;
+  gap: 8px;
+  padding: 3px 3px 3px 10px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 999px;
+  background: #454545;
+  color: #e8e8e8;
+  font-size: 12px;
+  font-weight: 400;
+}
+.node-flow-canvas .nf-composer-run > svg {
+  width: 16px;
+  height: 16px;
+}
+.node-flow-canvas .nf-composer-submit {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #aaa;
+  color: #333;
+}
+.node-flow-canvas .nf-composer-submit svg {
+  width: 16px;
+  height: 16px;
+}
+.node-flow-canvas .nf-composer-run:disabled {
+  opacity: 0.6;
+}
+.node-flow-canvas .nf-composer-cancel {
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border-radius: 50%;
+}
+.node-flow-canvas .nf-composer-hint,
+.node-flow-canvas .nf-composer-error {
+  margin: 6px 12px 0;
+  color: #aaa;
+  font-size: 11px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+.node-flow-canvas .nf-composer-error {
+  color: var(--destructive);
+}
+.node-flow-canvas .react-flow__node.selected .react-flow__resize-control.line {
+  border-width: 1px;
+  border-color: transparent;
+}
+.node-flow-canvas .react-flow__node.selected .react-flow__resize-control.handle {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.node-flow-canvas .react-flow__node.selected .react-flow__resize-control.handle::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: url("data:image/svg+xml,%3Csvg width='18' height='20' viewBox='0 0 14 15' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M13 1V2C13 8.62742 7.62742 14 1 14' stroke='%23F5F5F5' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")
+    no-repeat center;
+  opacity: 0;
+  transition: opacity 200ms;
+}
+.node-flow-canvas .react-flow__node.selected .react-flow__resize-control.handle:hover::after {
+  opacity: 1;
+}
+.node-flow-canvas .react-flow__resize-control.handle.bottom.left::after {
+  transform: rotate(90deg);
+}
+.node-flow-canvas .react-flow__resize-control.handle.top.left::after {
+  transform: rotate(180deg);
+}
+.node-flow-canvas .react-flow__resize-control.handle.top.right::after {
+  transform: rotate(270deg);
+}
+.node-flow-canvas .nf-node-exiting {
+  pointer-events: none;
+  outline: none;
+}
+.node-flow-canvas .nf-node-exiting .nf-node {
+  animation: nf-node-exit 230ms cubic-bezier(0.435, 0, 0.61, 0.425) both;
+}
+@keyframes nf-node-outline-enter {
+  from {
+    outline-color: transparent;
+  }
+  to {
+    outline-color: var(--nf-node-outline-color);
+  }
+}
+@keyframes nf-node-exit {
+  0% {
+    opacity: 1;
+    scale: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 0.2;
+  }
+}
+@keyframes nf-node-enter {
+  0% {
+    opacity: 0;
+    scale: 0.2;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@media (max-width: 700px) {
+  .node-flow-canvas .nf-text-editor-input {
+    width: 100%;
+    padding-inline: 24px;
+  }
+  .node-flow-canvas .nf-composer-model {
+    max-width: 140px;
+  }
+  .node-flow-canvas .nf-composer-parameters {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .node-flow-canvas .nf-node,
+  .node-flow-canvas .nf-node-exiting .nf-node {
+    animation: none;
+  }
+  .node-flow-canvas .react-flow__node:has(> .nf-node):not(.nf-node-exiting) {
+    animation: none;
+  }
+  .node-flow-canvas .nf-port-plus-motion,
+  .node-flow-canvas .react-flow__resize-control.handle::after {
+    transition: none;
+  }
+}
+.node-flow-canvas .nf-results-open .nf-node-media > img {
+  /* Only the open gallery backdrop needs this pre-clip compositing boundary. */
+  filter: blur(0px);
+}

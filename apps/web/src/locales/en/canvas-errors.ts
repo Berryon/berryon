@@ -13,6 +13,7 @@ export const canvasErrors = {
   uploadStorageFailed: "Upload to storage failed ({{status}})",
   uploadSizeMismatch: "Uploaded file size changed. Please try again.",
   uploadFileTooLarge: "File is too large.",
+  uploadFileTooLargeMax: "File is too large (max {{maxMb}} MB)",
   confirmUploadFailed: "Failed to confirm upload",
   uploadFailed: "Upload failed, please try again",
   uploadUnsupportedType: "Unsupported file type",

@@ -34,12 +34,12 @@ const SAFE_BLANK_OPEN_FEATURES = "noopener,noreferrer";
 /**
  * Fetch a file as blob. Works with data URLs and remote URLs.
  */
-export async function fetchAsBlob(url: string): Promise<Blob> {
+export async function fetchAsBlob(url: string, signal?: AbortSignal): Promise<Blob> {
   if (url.startsWith("data:")) {
-    const response = await fetch(url);
+    const response = await fetch(url, { signal });
     return response.blob();
   }
-  const response = await fetch(url);
+  const response = await fetch(url, { signal });
   if (!response.ok) {
     throw new Error(`Failed to fetch: ${response.status}`);
   }
@@ -49,7 +49,7 @@ export async function fetchAsBlob(url: string): Promise<Blob> {
 /**
  * Trigger browser download for a blob.
  */
-function triggerBlobDownload(blob: Blob, fileName: string): void {
+export function triggerBlobDownload(blob: Blob, fileName: string): void {
   const blobUrl = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = blobUrl;

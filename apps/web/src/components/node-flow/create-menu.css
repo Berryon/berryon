@@ -1,0 +1,225 @@
+@import "./image-controls-fonts.css";
+
+.node-flow-canvas .nf-menu-create:is([data-variant="input"], [data-variant="output"]) {
+  font-family:
+    "Node Flow Inter Controls", -apple-system, "system-ui", "Segoe UI", Roboto, sans-serif;
+  pointer-events: auto;
+}
+.node-flow-canvas
+  [data-radix-popper-content-wrapper]:has(
+    > .nf-menu-create:is([data-variant="input"], [data-variant="output"])
+  ) {
+  pointer-events: none;
+}
+.node-flow-canvas .nf-menu-create {
+  position: relative;
+  width: 240px;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid oklch(0.37 0.013 285.805);
+  border-radius: 12px;
+  background: oklch(0.21 0.006 285.885);
+}
+.node-flow-canvas .nf-menu-heading {
+  height: 28px;
+  padding: 6px 8px;
+  color: #7a7a7a;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.node-flow-canvas .nf-menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.node-flow-canvas .nf-menu-create-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 8px;
+  border-radius: 16px;
+  outline: none;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-menu-create-row[data-highlighted] {
+  background: oklab(0.371493 0.0000168979 0.00000745058 / 0.5);
+}
+.node-flow-canvas .nf-menu-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: oklab(0.371493 0.0000168979 0.00000745058 / 0.4);
+  color: #ccc;
+}
+.node-flow-canvas .nf-menu-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.node-flow-canvas .nf-menu-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 36px;
+  min-width: 0;
+}
+.node-flow-canvas .nf-menu-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transform: translateY(10px);
+  transition: transform 0.2s;
+  color: #ccc;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 14px;
+}
+.node-flow-canvas .nf-menu-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+  color: #7a7a7a;
+  font-size: 12px;
+  line-height: 12px;
+}
+.node-flow-canvas .nf-menu-create-row[data-highlighted] .nf-menu-title {
+  transform: translateY(0);
+}
+.node-flow-canvas .nf-menu-create-row[data-highlighted] .nf-menu-description {
+  opacity: 1;
+}
+.node-flow-canvas .nf-menu-beta {
+  display: inline-flex;
+  padding: 4px 6px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 999px;
+  background: #222;
+  color: #f0f0f0;
+  font-size: 10px;
+  line-height: 10px;
+}
+.node-flow-canvas .nf-menu-chevron {
+  width: 14px;
+  height: 14px;
+  margin-right: 2px;
+  color: #7a7a7a;
+}
+
+.node-flow-canvas .nf-menu-create-row[data-muted] {
+  opacity: 0.5;
+}
+.node-flow-canvas .nf-menu-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #90c4e5;
+  pointer-events: none;
+}
+.node-flow-canvas .nf-menu-glow {
+  filter: blur(64px);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.2;
+  background: rgb(63 63 70 / 0.6);
+  pointer-events: none;
+}
+.node-flow-canvas .nf-menu-glow > span {
+  position: absolute;
+  border-radius: 16777200px;
+}
+
+.node-flow-canvas .nf-menu-create[data-variant="rail"] {
+  position: static;
+  max-height: none;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  transform-origin: center;
+}
+.node-flow-canvas .nf-menu-rail-panel {
+  position: relative;
+  z-index: 0;
+  overflow: hidden;
+  border: 1px solid oklch(0.37 0.013 285.805);
+  border-radius: 12px;
+  background: oklch(0.21 0.006 285.885);
+}
+.node-flow-canvas .nf-menu-rail-content {
+  overflow: hidden;
+  padding: 4px;
+  border-radius: 12px;
+}
+.node-flow-canvas .nf-menu-create[data-variant="rail"][data-state="open"] {
+  animation: nf-menu-rail-enter 150ms ease;
+}
+.node-flow-canvas .nf-menu-create[data-variant="rail"][data-state="closed"] {
+  animation: nf-menu-rail-exit 150ms ease;
+}
+.node-flow-canvas .nf-menu-create[data-variant="rail"][data-state="closed"]:not([data-restorable]) {
+  pointer-events: none;
+}
+@keyframes nf-menu-rail-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(-8px, 0, 0) scale3d(0.95, 0.95, 0.95) rotate(0);
+    filter: blur(0);
+  }
+}
+@keyframes nf-menu-rail-exit {
+  to {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale3d(0.95, 0.95, 0.95) rotate(0);
+    filter: blur(0);
+  }
+}
+
+.node-flow-canvas
+  [data-radix-popper-content-wrapper]:has(> .nf-menu-create:not([data-variant="rail"])) {
+  /* biome-ignore lint/complexity/noImportantStyles: Match the canvas menu's compositing boundary for every pointer-anchored menu. */
+  will-change: auto !important;
+}
+.node-flow-canvas .nf-menu-create:not([data-variant="rail"]) {
+  width: 288px;
+  max-width: calc(100vw - 24px);
+  max-height: none;
+  overflow-x: hidden;
+  border-color: rgb(255 255 255 / 0.1);
+  border-radius: 16px;
+  background: oklab(0.239291 0.0000108778 0.00000478327 / 0.85);
+  backdrop-filter: blur(24px);
+}
+.node-flow-canvas .nf-menu-create:not([data-variant="rail"]) .nf-menu-heading {
+  height: 40px;
+  padding: 10px 8px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.node-flow-canvas .nf-menu-create:not([data-variant="rail"])[data-positioned] {
+  animation: nf-menu-canvas-enter 150ms ease;
+}
+@keyframes nf-menu-canvas-enter {
+  from {
+    transform: translate3d(0, 0, 0) scale3d(0, 0, 0) rotate(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .node-flow-canvas .nf-menu-create[data-variant="rail"][data-state],
+  .node-flow-canvas .nf-menu-create:not([data-variant="rail"])[data-positioned] {
+    animation: none;
+  }
+}

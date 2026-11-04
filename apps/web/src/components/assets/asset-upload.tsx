@@ -1,29 +1,45 @@
 import { UploadSimpleIcon } from "@phosphor-icons/react";
 import {
   ALLOWED_ASSET_MEDIA_TYPES,
+  MAX_ASSET_AUDIO_SIZE,
   MAX_ASSET_IMAGE_SIZE,
   MAX_ASSET_VIDEO_SIZE,
 } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { type DragEventHandler, useCallback, useRef, useState } from "react";
+import { type DragEventHandler, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { i18n } from "@/i18n";
-import { api } from "@/lib/api";
+import { ApiError, api, quietApi } from "@/lib/api";
+import { hashAssetContent } from "@/lib/asset-content-hash";
 import { normalizeImageFile } from "@/lib/image-upload-file";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
+import {
+  addUploadFailure,
+  clearUploadFailures,
+  createEmptyUploadFailures,
+  selectRetryableUploadFailures,
+} from "@/lib/upload-failures";
 import { cn } from "@/lib/utils";
+import { type AssetUploadBatch, createAssetUploadGuard } from "./asset-upload-guard";
 
 type UploadedAsset = {
   id: string;
   r2Url?: string | null;
   type: string;
   title: string;
+  width?: number | null;
+  height?: number | null;
 };
 
 interface UseAssetUploadOptions {
   accept?: string;
-  onUploaded?: (asset: UploadedAsset) => void | Promise<void>;
+  scopeKey?: string | null;
+  /** Upload into a team library instead of the caller's personal library. */
+  teamId?: string;
+  onUploaded?: (asset: UploadedAsset, meta: { deduplicated: boolean }) => void | Promise<void>;
+  /** i18n fallback key used when a transport error has no server message. */
+  fallbackErrorKey?: string;
 }
 
 export function fileMatchesAccept(file: Pick<File, "name" | "type">, accept?: string): boolean {
@@ -57,6 +73,23 @@ function getImageDimensions(file: File): Promise<{ width: number; height: number
   });
 }
 
+function getAudioDuration(file: File): Promise<number | undefined> {
+  return new Promise((resolve) => {
+    const audio = document.createElement("audio");
+    audio.preload = "metadata";
+    audio.onloadedmetadata = () => {
+      const seconds = Number.isFinite(audio.duration) ? Math.round(audio.duration) : 0;
+      URL.revokeObjectURL(audio.src);
+      resolve(seconds > 0 ? seconds : undefined);
+    };
+    audio.onerror = () => {
+      URL.revokeObjectURL(audio.src);
+      resolve(undefined);
+    };
+    audio.src = URL.createObjectURL(file);
+  });
+}
+
 function getVideoMeta(file: File): Promise<{ width: number; height: number; duration: number }> {
   return new Promise((resolve, reject) => {
     const video = document.createElement("video");
@@ -79,20 +112,40 @@ function getVideoMeta(file: File): Promise<{ width: number; height: number; dura
  * Renders nothing — call `openFilePicker()` to trigger the file chooser.
  */
 export function useAssetUpload(options?: UseAssetUploadOptions) {
-  const { t } = useTranslation("assets");
+  // Preload the canvas error namespace: /flows shows these upload toasts without mounting
+  // the canvas page, and i18next only loads namespaces named in a useTranslation call.
+  const { t } = useTranslation(["assets", "canvas"]);
   const inputRef = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
-  const [isUploading, setIsUploading] = useState(false);
+  const [guard] = useState(createAssetUploadGuard);
+  guard.sync(options?.scopeKey);
+  const [uploadState, setUploadState] = useState<{
+    batch: AssetUploadBatch;
+    progress: Readonly<{ completed: number; total: number }>;
+  } | null>(null);
+  const [uploadFailures, setUploadFailures] = useState(createEmptyUploadFailures);
+  useEffect(() => {
+    guard.mount();
+    return () => guard.unmount();
+  }, [guard]);
 
-  const handleFiles = useCallback(
-    async (files: FileList) => {
-      setIsUploading(true);
+  const uploadFiles = useCallback(
+    async (files: File[]) => {
+      const batch = guard.start(options?.scopeKey, files.length);
+      if (!batch) return;
+      const uploadApi = options?.scopeKey === undefined ? api : quietApi;
+      setUploadState({ batch, progress: { completed: 0, total: batch.total } });
+      // Every round starts clean; only this round's catch failures are retryable afterwards.
+      setUploadFailures(clearUploadFailures());
+      const failures: File[] = [];
       try {
-        for (const inputFile of Array.from(files)) {
+        for (const inputFile of files) {
+          if (!guard.isCurrent(batch)) return;
           try {
             const image = await normalizeImageFile(inputFile);
+            if (!guard.isCurrent(batch)) return;
             const file = image ?? inputFile;
-            if (!image && !file.type.startsWith("video/")) {
+            if (!image && !file.type.startsWith("video/") && !file.type.startsWith("audio/")) {
               throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
             }
             if (!fileMatchesAccept(file, options?.accept)) {
@@ -100,55 +153,86 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
               continue;
             }
             const isVideo = file.type.startsWith("video/");
-            const maxSize = isVideo ? MAX_ASSET_VIDEO_SIZE : MAX_ASSET_IMAGE_SIZE;
+            const isAudio = file.type.startsWith("audio/");
+            const maxSize = isAudio
+              ? MAX_ASSET_AUDIO_SIZE
+              : isVideo
+                ? MAX_ASSET_VIDEO_SIZE
+                : MAX_ASSET_IMAGE_SIZE;
 
             if (file.size > maxSize) {
               toast.error(
-                `${file.name}: file too large (max ${Math.round(maxSize / 1024 / 1024)}MB)`,
+                `${file.name}: ${i18n.t("canvas:errors.uploadFileTooLargeMax", {
+                  maxMb: Math.round(maxSize / 1024 / 1024),
+                })}`,
               );
               continue;
             }
 
-            const presignRes = await api.api.assets.presign.$post({
+            if (!guard.isCurrent(batch)) return;
+            // Missing hashes only skip duplicate reuse; the upload itself still proceeds.
+            const contentHash = await hashAssetContent(file);
+            if (!guard.isCurrent(batch)) return;
+            const presignRes = await uploadApi.api.assets.presign.$post({
               json: {
+                ...(options?.teamId ? { teamId: options.teamId } : {}),
                 contentType: file.type as (typeof ALLOWED_ASSET_MEDIA_TYPES)[number],
                 fileSize: file.size,
                 filename: file.name,
               },
             });
+            if (!guard.isCurrent(batch)) return;
             const presignJson = await presignRes.json();
+            if (!guard.isCurrent(batch)) return;
             if (!presignJson.success) {
               const error = (presignJson as { error?: { code?: string; message?: string } }).error;
-              throw new Error(uploadErrorMessage(error, "canvas:errors.presignUploadFailed"));
+              throw new Error(
+                uploadErrorMessage(
+                  error,
+                  options?.fallbackErrorKey ?? "canvas:errors.presignUploadFailed",
+                ),
+              );
             }
             const presignData = presignJson.data;
 
+            if (!guard.isCurrent(batch)) return;
             const uploadResponse = await fetch(presignData.uploadUrl, {
               method: "PUT",
               body: file,
               headers: { "Content-Type": file.type },
             });
+            if (!guard.isCurrent(batch)) return;
             if (!uploadResponse.ok) {
               throw new Error(uploadErrorMessage(undefined, "canvas:errors.uploadFailed"));
             }
 
-            let width = 0;
-            let height = 0;
+            let width: number | undefined;
+            let height: number | undefined;
             let duration: number | undefined;
 
-            if (isVideo) {
+            if (isAudio) {
+              if (!guard.isCurrent(batch)) return;
+              duration = await getAudioDuration(file);
+              if (!guard.isCurrent(batch)) return;
+            } else if (isVideo) {
+              if (!guard.isCurrent(batch)) return;
               const meta = await getVideoMeta(file);
+              if (!guard.isCurrent(batch)) return;
               width = meta.width;
               height = meta.height;
               duration = meta.duration;
             } else {
+              if (!guard.isCurrent(batch)) return;
               const dims = await getImageDimensions(file);
+              if (!guard.isCurrent(batch)) return;
               width = dims.width;
               height = dims.height;
             }
 
-            const confirmRes = await api.api.assets.presign.confirm.$post({
+            if (!guard.isCurrent(batch)) return;
+            const confirmRes = await uploadApi.api.assets.presign.confirm.$post({
               json: {
+                ...(options?.teamId ? { teamId: options.teamId } : {}),
                 key: presignData.key,
                 filename: file.name,
                 contentType: file.type as (typeof ALLOWED_ASSET_MEDIA_TYPES)[number],
@@ -156,39 +240,91 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
                 width,
                 height,
                 duration,
+                ...(contentHash ? { contentHash } : {}),
               },
             });
+            if (!guard.isCurrent(batch)) return;
             const confirmJson = await confirmRes.json();
+            if (!guard.isCurrent(batch)) return;
             if (!confirmJson.success) {
               const error = (confirmJson as { error?: { code?: string; message?: string } }).error;
-              throw new Error(uploadErrorMessage(error, "canvas:errors.confirmUploadFailed"));
+              throw new Error(
+                uploadErrorMessage(
+                  error,
+                  options?.fallbackErrorKey ?? "canvas:errors.confirmUploadFailed",
+                ),
+              );
             }
 
-            await options?.onUploaded?.(confirmJson.data as UploadedAsset);
-            toast.success(t("toast.uploaded"));
+            if (!guard.isCurrent(batch)) return;
+            const deduplicated =
+              !!confirmJson.data &&
+              (confirmJson.data as { deduplicated?: unknown }).deduplicated === true;
+            await options?.onUploaded?.({ ...confirmJson.data, width, height }, { deduplicated });
+            if (!guard.isCurrent(batch)) return;
+            if (deduplicated) toast.info(i18n.t("nodeFlow:library.uploadDeduplicated"));
+            else toast.success(t("toast.uploaded"));
           } catch (err) {
-            const message =
-              err instanceof Error && err.message !== "Failed to fetch"
-                ? err.message
-                : uploadErrorMessage(undefined, "canvas:errors.uploadFailed");
-            toast.error(message);
+            if (!guard.isCurrent(batch)) return;
+            failures.push(inputFile);
+            let error: { code?: string; message?: string } | undefined;
+            if (err instanceof ApiError) error = err;
+            else if (err instanceof Error && err.message !== "Failed to fetch") error = err;
+            toast.error(
+              uploadErrorMessage(error, options?.fallbackErrorKey ?? "canvas:errors.uploadFailed"),
+            );
+          } finally {
+            const progress = guard.complete(batch);
+            if (progress) setUploadState({ batch, progress });
           }
         }
 
+        if (!guard.isCurrent(batch)) return;
         qc.invalidateQueries({ queryKey: ["assets"] });
         qc.invalidateQueries({ queryKey: ["asset-usage"] });
+        setUploadFailures(
+          failures.reduce(
+            (state, file) => addUploadFailure(state, file),
+            createEmptyUploadFailures(),
+          ),
+        );
       } finally {
-        setIsUploading(false);
+        if (guard.isCurrent(batch)) {
+          guard.finish(batch);
+          setUploadState(null);
+        }
       }
     },
-    [qc, options, t],
+    [guard, qc, options, t],
+  );
+
+  const handleFiles = useCallback(
+    async (files: FileList) => uploadFiles(Array.from(files)),
+    [uploadFiles],
   );
 
   const openFilePicker = useCallback(() => {
-    inputRef.current?.click();
-  }, []);
+    if (guard.canStart(options?.scopeKey)) inputRef.current?.click();
+  }, [guard, options?.scopeKey]);
 
-  return { handleFiles, openFilePicker, inputRef, accept: options?.accept, isUploading };
+  const isUploading = uploadState !== null && guard.isCurrent(uploadState.batch);
+  const uploadProgress = isUploading ? uploadState.progress : null;
+  const failedFiles = [...uploadFailures.files];
+  const retryFailed = useCallback(() => {
+    const files = selectRetryableUploadFailures(uploadFailures, isUploading);
+    if (files.length === 0) return;
+    void uploadFiles(files);
+  }, [uploadFailures, isUploading, uploadFiles]);
+  return {
+    handleFiles,
+    openFilePicker,
+    inputRef,
+    accept: options?.accept,
+    isUploading,
+    uploadProgress,
+    failedFiles,
+    retryFailed,
+  };
 }
 
 export function useAssetDropZone({
@@ -271,10 +407,12 @@ export function AssetUploadInput({
   inputRef,
   handleFiles,
   accept,
+  multiple = true,
 }: {
   inputRef: React.RefObject<HTMLInputElement> | React.MutableRefObject<HTMLInputElement | null>;
   handleFiles: (files: FileList) => void;
   accept?: string;
+  multiple?: boolean;
 }) {
   const acceptedTypes = accept ?? ALLOWED_ASSET_MEDIA_TYPES.join(",");
 
@@ -284,7 +422,7 @@ export function AssetUploadInput({
       type="file"
       className="hidden"
       accept={acceptedTypes}
-      multiple
+      multiple={multiple}
       onChange={(e) => {
         if (e.target.files) handleFiles(e.target.files);
         e.target.value = "";

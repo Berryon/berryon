@@ -1,0 +1,307 @@
+/* Source Sv, MA, jA and vendor-packages yP; geometry captured in P2 165–169. */
+.nf-mention-scroll-frame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.nf-mention-fade {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 20px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+.nf-mention-fade[data-visible="true"] {
+  opacity: 1;
+}
+.nf-mention-fade-top {
+  top: 0;
+  /* Source --popover resolves to rgb(38,38,38); Berryon's token is an HSL tuple. */
+  background: linear-gradient(to bottom, #262626, transparent);
+}
+.nf-mention-fade-bottom {
+  bottom: 0;
+  background: linear-gradient(to top, #262626, transparent);
+}
+.nf-mention-divider {
+  flex-shrink: 0;
+  height: 0.5px;
+  background: rgb(255 255 255 / 16%);
+}
+.nf-mention-folder-icon {
+  position: relative;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  transform: translateY(-2px);
+  user-select: none;
+}
+.nf-mention-folder-back {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 24px;
+  height: 15.25px;
+}
+.nf-mention-folder-front {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  width: 24px;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 2px;
+  transform: perspective(60px) rotateX(0deg);
+  transform-origin: bottom center;
+  transition: transform 200ms ease-out;
+  box-shadow:
+    0 -0.104px 1.166px rgb(17 26 0 / 7%),
+    0 0.207px 0.207px rgb(17 26 0 / 25%),
+    inset 0 0.104px 0.207px rgb(255 255 255 / 25%);
+}
+.nf-mention-folder-front svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.nf-mention-folder-row:hover .nf-mention-folder-front {
+  transform: perspective(60px) rotateX(-30deg);
+}
+.nf-mention-folder-chevron {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  color: rgb(255 255 255 / 30%);
+}
+.nf-mention-folder-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  width: 100%;
+  height: 32px;
+  min-width: 0;
+  padding: 0 4px;
+}
+.nf-mention-folder-back-button {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgb(255 255 255 / 60%);
+}
+.nf-mention-folder-back-button:hover,
+.nf-mention-folder-back-button[aria-selected="true"] {
+  background: rgb(255 255 255 / 10%);
+  color: rgb(255 255 255 / 90%);
+}
+.nf-mention-folder-back-button svg {
+  width: 16px;
+  height: 16px;
+}
+.nf-mention-folder-heading > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 4px;
+  color: rgb(255 255 255 / 80%);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nf-mention-scroll[data-folder="true"] {
+  gap: 2px;
+}
+.nf-mention-row.nf-mention-asset-row {
+  height: auto;
+}
+.nf-mention-asset-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0;
+}
+.nf-mention-asset-title {
+  overflow: hidden;
+  color: rgb(255 255 255 / 80%);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nf-mention-match {
+  color: rgb(255 255 255 / 90%);
+}
+.nf-mention-asset-path {
+  overflow: hidden;
+  color: rgb(255 255 255 / 35%);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nf-mention-row.nf-mention-more-row {
+  gap: 6px;
+  height: 30px;
+  min-height: 30px;
+  color: rgb(255 255 255 / 40%);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+.nf-mention-more-row svg {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+}
+.nf-mention-library-status {
+  padding: 12px 4px;
+  color: rgb(255 255 255 / 40%);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 21px;
+}
+/* Source 255/258 computed geometry; blocks use source bg-white/[0.0447059]. */
+.nf-mention-skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nf-mention-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.nf-mention-skeleton-leading,
+.nf-mention-skeleton-title,
+.nf-mention-skeleton-subtitle,
+.nf-mention-skeleton-trailing {
+  display: block;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 4.47059%);
+  animation: nf-mention-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+.nf-mention-skeleton-leading {
+  flex: 0 0 20px;
+  height: 20px;
+  border-radius: 4px;
+}
+.nf-mention-skeleton-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+.nf-mention-skeleton-title {
+  width: 100%;
+  height: 16px;
+}
+.nf-mention-skeleton-trailing {
+  flex: 0 0 16px;
+  height: 16px;
+}
+.nf-mention-skeletons[data-variant="folder"] .nf-mention-skeleton-row {
+  height: 40px;
+}
+.nf-mention-skeletons[data-variant="folder"] .nf-mention-skeleton-leading {
+  flex-basis: 24px;
+  height: 24px;
+}
+.nf-mention-skeletons[data-variant="folder"] .nf-mention-skeleton-title {
+  width: 75%;
+  height: 14px;
+}
+.nf-mention-skeleton-subtitle {
+  width: 50%;
+  height: 10px;
+}
+.nf-mention-skeletons[data-variant="folder"] .nf-mention-skeleton-trailing {
+  flex-basis: 14px;
+  height: 14px;
+}
+@keyframes nf-mention-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nf-mention-skeletons span {
+    animation: none;
+  }
+  .nf-mention-folder-front,
+  .nf-mention-fade {
+    transition: none;
+  }
+}
+
+/* AS11 subject rows: cover with a subject badge, description summary and reference thumbnails. */
+.nf-mention-row.nf-mention-subject-row {
+  height: auto;
+}
+.nf-mention-subject-cover {
+  position: relative;
+  overflow: visible;
+}
+.nf-mention-subject-cover img {
+  border-radius: 3px;
+}
+.nf-mention-subject-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #404040;
+  color: rgb(255 255 255 / 70%);
+  box-shadow: 0 0 0 1px #2f2f2f;
+}
+.nf-mention-subject-badge > svg {
+  width: 9px;
+  height: 9px;
+}
+.nf-mention-subject-parts {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  max-width: 52px;
+  overflow: hidden;
+}
+.nf-mention-subject-parts img {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 3px;
+  background: rgb(255 255 255 / 5%);
+  object-fit: cover;
+}

@@ -30,6 +30,39 @@ describe("APIMart video adapter", () => {
     });
   });
 
+  it("maps the VI05 audio switch for audio-capable models and rejects it otherwise", () => {
+    const request = {
+      prompt: "A silent timelapse",
+      model: "seedance-2.0",
+      duration: 5,
+      aspectRatio: "16:9",
+    };
+
+    expect(buildApimartVideoGenerationBody(request).generate_audio).toBe(true);
+    expect(buildApimartVideoGenerationBody({ ...request, audio: false }).generate_audio).toBe(
+      false,
+    );
+    expect(buildApimartVideoGenerationBody({ ...request, audio: true }).generate_audio).toBe(true);
+    expect(
+      buildApimartVideoGenerationBody({
+        prompt: "Seedance 1.5 without sound",
+        model: "seedance-v1.5-pro",
+        duration: 5,
+        aspectRatio: "16:9",
+        audio: false,
+      }).audio,
+    ).toBe(false);
+    expect(() =>
+      buildApimartVideoGenerationBody({
+        prompt: "Veo without an audio field",
+        model: "veo-3.1-generate-preview",
+        duration: 8,
+        aspectRatio: "16:9",
+        audio: false,
+      }),
+    ).toThrow("audio is not supported for this video model");
+  });
+
   it("maps Seedance 2.0 auto aspect ratio to APIMart adaptive size", () => {
     const body = buildApimartVideoGenerationBody({
       prompt: "A product video with adaptive framing",

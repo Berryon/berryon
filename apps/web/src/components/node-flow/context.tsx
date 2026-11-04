@@ -1,0 +1,117 @@
+import type {
+  NodeFlowDocument,
+  NodeFlowGroupColor,
+  NodeFlowImageDraft,
+  NodeFlowMedia,
+  NodeFlowNode,
+  PlanTier,
+} from "@repo/shared";
+import { createContext, useContext } from "react";
+import type { NodeFlowImagePreferencePatch } from "@/lib/node-flow-image-preferences";
+import type { NodeFlowAutoLayoutMode } from "@/lib/node-flow-layout-types";
+import type { NodeFlowResultPreviewSnapshot } from "@/lib/node-flow-result-preview";
+import type { NodeFlowStackDropFeedback } from "@/lib/node-flow-stack-drag";
+
+export interface NodeFlowUIContextValue {
+  document: NodeFlowDocument;
+  disabled: boolean;
+  busy: boolean;
+  pollingError: string | null;
+  planTier: PlanTier | undefined;
+  imageDisplayZoom: number;
+  onImageLoad: (
+    nodeId: string,
+    media: Pick<NodeFlowMedia, "id" | "url">,
+    dimensions: { width: number; height: number },
+  ) => boolean;
+  onUpdateNode: (
+    nodeId: string,
+    update: Partial<Pick<NodeFlowNode, "title" | "draft" | "media" | "text" | "size">>,
+  ) => boolean;
+  onUpdateImageDraft: (nodeId: string, update: NodeFlowImagePreferencePatch) => void;
+  onSelectImageModel: (nodeId: string, model: NodeFlowImageDraft["model"]) => void;
+  getImageModelDraft: (
+    model: NodeFlowImageDraft["model"],
+    currentCount: NodeFlowNode["draft"]["count"],
+  ) => { image: NodeFlowImageDraft; count: NodeFlowNode["draft"]["count"] } | null;
+  onBranch: (sourceId: string, type: NodeFlowNode["type"]) => void;
+  /** Opens the subject dialog prefilled with the current @ query (AS11 create-in-mention). */
+  onOpenSubjectCreate?: (name: string) => void;
+  onOpenCreateMenu: (
+    point: { x: number; y: number },
+    sourceIds: string[],
+    direction: "input" | "output",
+  ) => void;
+  onUploadMedia: (nodeId: string) => void;
+  onResizeNode: (
+    nodeId: string,
+    size: { width: number; height: number },
+    position?: { x: number; y: number },
+  ) => void;
+  onLayoutNodes: (nodeIds: string[], mode: NodeFlowAutoLayoutMode, gap: number) => boolean;
+  onCreatePlaylist?: (ids: string[]) => string | null;
+  onOpenPlaylist?: (playlistId: string) => void;
+  onGroupSelection?: (ids: string[]) => boolean;
+  /** Selects exactly one stack member through the editor's controlled selection (stack gallery click). */
+  onSelectStackMember?: (nodeId: string) => void;
+  /** Selects a specific node set through the editor's controlled selection (group header click). */
+  onSelectNodes?: (nodeIds: readonly string[]) => void;
+  onUngroupGroup?: (groupId: string) => boolean;
+  onMoveGroupMembers?: (groupId: string, dx: number, dy: number) => boolean;
+  onRenameGroup?: (groupId: string, title: string) => boolean;
+  onRecolorGroup?: (groupId: string, color: NodeFlowGroupColor) => boolean;
+  onSaveGroupTemplate?: (groupId: string) => void;
+  onAddGroupMembers?: (groupId: string) => boolean;
+  onRemoveGroupMembers?: (groupId: string) => boolean;
+  onResizeGroup?: (groupId: string, scaleX: number, scaleY: number) => boolean;
+  onStackSelection?: (ids: string[]) => boolean;
+  onUnstack?: (stackId: string) => boolean;
+  onToggleStackCollapsed?: (stackId: string) => boolean;
+  onAddStackMembers?: (stackId: string) => boolean;
+  onRemoveStackMembers?: (stackId: string) => boolean;
+  onOpenGroupExecution?: (groupId: string) => void;
+  /** OR10 live drag feedback: target stack under the pointer and whether the drop is accepted. */
+  stackDropFeedback?: NodeFlowStackDropFeedback | null;
+  onChooseAsset: (nodeId: string) => void;
+  onDuplicate: (nodeId: string) => void;
+  onDelete: (nodeId: string) => void;
+  onDeleteEdge: (edgeId: string) => void;
+  referencePickTarget: string | null;
+  onPickReference: (nodeId: string) => void;
+  onReorderReferences: (nodeId: string, activeEdgeId: string, overEdgeId: string) => void;
+  onUncommittedDraftChange: (dirty: boolean) => void;
+  onRun: (nodeId: string) => void;
+  onCancel: (nodeId: string) => void;
+  onCaptureFrame?: (nodeId: string, time: number) => void;
+  /** D05: opens the trim/smart-cut dialog for a video node (host mounts the dialog). */
+  onTrimVideo?: (nodeId: string) => void;
+  /** D06: generate TTS audio for an audio node (host owns generation + subtitle node). */
+  onGenerateAudio?: (
+    nodeId: string,
+    input: { text: string; voiceId: string; speed: number; withSubtitles: boolean },
+  ) => Promise<void> | void;
+  /** D06: opens the audio upload flow for an audio node. */
+  onUploadAudio?: (nodeId: string) => void;
+  onSaveResult: (mediaId: string) => void;
+  onSaveNodes: (nodeIds: string[]) => void;
+  openResultsNodeId: string | null;
+  onOpenResults: (nodeId: string | null) => void;
+  onSelectResult: (nodeId: string, runId: string, mediaId: string) => boolean;
+  onApplyResult: (nodeId: string, runId: string, mediaId: string) => boolean;
+  onPreviewResult: (
+    nodeId: string,
+    runId: string,
+    mediaId: string,
+    dimensions?: { width: number; height: number },
+  ) => boolean;
+  onRestoreResultPreview: (nodeId: string, snapshot: NodeFlowResultPreviewSnapshot) => boolean;
+}
+
+const NodeFlowUIContext = createContext<NodeFlowUIContextValue | null>(null);
+export const NodeFlowUIProvider = NodeFlowUIContext.Provider;
+
+export function useNodeFlowUI() {
+  const value = useContext(NodeFlowUIContext);
+  if (!value) throw new Error("NodeFlowUIProvider is required");
+  return value;
+}

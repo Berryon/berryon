@@ -42,8 +42,21 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
     videoInputMode,
     startImage,
     endImage,
+    audio,
   } = data;
   const modelConfig = getVideoModelConfig(model);
+  // VI05: reject an explicit audio switch for models that cannot express it
+  // instead of silently dropping it on the way to the provider.
+  if (audio !== undefined && !modelConfig.supportsAudio) {
+    return err(
+      c,
+      400,
+      `Model ${modelConfig.name} does not support audio generation`,
+      "INVALID_VIDEO_PARAMETERS",
+      undefined,
+      { model, field: "audio" },
+    );
+  }
 
   const usesStartEndFrames = videoInputMode === "start-end" || Boolean(endImage);
   try {
@@ -90,6 +103,7 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
           startImage,
           endImage,
           resolution,
+          ...(audio === undefined ? {} : { audio }),
         },
         metadata: compiled.metadata,
       },

@@ -53,6 +53,8 @@ export interface VideoModelConfig {
   supportedResolutions?: VideoResolution[];
   supportsVideoEdit?: boolean;
   supportsStartEndFrames?: boolean;
+  /** Provider exposes an audio on/off field for this model (VI05 audio switch). */
+  supportsAudio?: boolean;
   maxReferenceImages?: number;
 }
 
@@ -394,6 +396,7 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
     provider: "apimart",
     supportedDurations: [4, 5, 6, 7, 8, 9, 10, 11, 12],
     supportedAspectRatios: ["16:9", "9:16", "1:1"],
+    supportsAudio: true,
   },
   "seedance-2.0": {
     id: "seedance-2.0",
@@ -403,6 +406,7 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
     supportedAspectRatios: ["auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
     supportedResolutions: ["480p", "720p", "1080p"],
     supportsStartEndFrames: true,
+    supportsAudio: true,
     maxReferenceImages: 9,
   },
   "seedance-2.5": {
@@ -412,6 +416,7 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
     supportedDurations: Array.from({ length: 27 }, (_, index) => index + 4),
     supportedAspectRatios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
     supportedResolutions: ["480p", "720p", "1080p"],
+    supportsAudio: true,
     maxReferenceImages: 0,
   },
   "seedance-2.0-fast": {
@@ -422,6 +427,7 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
     supportedAspectRatios: ["auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
     supportedResolutions: ["480p", "720p"],
     supportsStartEndFrames: true,
+    supportsAudio: true,
     maxReferenceImages: 9,
   },
   "happy-horse": {

@@ -23,6 +23,8 @@ export const ROUTES = {
   REVIEW_INVITE: "/review/invite/:token",
   CANVAS_NEW: "/canvas/new",
   CANVAS: "/canvas/:id",
+  FLOW_NEW: "/flows/new",
+  FLOW: "/flows/:id",
   SHOWCASE_GETTING_STARTED: "/showcase/getting-started",
   BRAND_SETUP: "/brand-setup/:projectId",
   ADMIN: "/admin",
@@ -35,6 +37,10 @@ export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
  */
 export function getCanvasRoute(projectId: string): string {
   return `/canvas/${projectId}`;
+}
+
+export function getNodeFlowRoute(projectId: string): string {
+  return `/flows/${encodeURIComponent(projectId)}`;
 }
 
 export function getNewCanvasRoute(

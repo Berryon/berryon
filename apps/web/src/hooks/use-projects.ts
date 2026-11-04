@@ -1,31 +1,82 @@
 import type { ApiResponse, CreateProject, ListProjectsResponse, UpdateProject } from "@repo/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import type { NetworkMode } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, quietApi } from "@/lib/api";
 import {
   mergeProjectUpdate,
   optimisticRemoveProjectFromProjectLists,
+  PROJECT_LIST_PAGE_SIZE,
+  type ProjectListFilters,
+  type ProjectListPage,
   projectKeys,
+  projectListNextPageParam,
+  projectListRequest,
+  resolveProjectListFilters,
   restoreProjectListSnapshots,
 } from "./project-cache";
 
+export type { ProjectListFilters } from "./project-cache";
 export { projectKeys };
 
 /**
- * Hook to fetch paginated project list
+ * Hook to fetch a paginated project list. Filters are server-side query params: the API applies
+ * search/sort/order/editorType before pagination, so the UI never filters a single client page.
  */
-export function useProjects(page = 1, limit = 20, options?: { enabled?: boolean }) {
+export function useProjects(
+  page = 1,
+  limit = 20,
+  options?: { enabled?: boolean },
+  filters: Partial<ProjectListFilters> = {},
+) {
+  const resolved = resolveProjectListFilters(filters);
+  const request = projectListRequest({ page, limit, filters: resolved });
   return useQuery({
-    queryKey: projectKeys.list({ page, limit }),
-    queryFn: async () => {
-      const response = await api.api.projects.list.$post({
-        json: { page, limit },
-      });
+    queryKey: projectKeys.list(request),
+    queryFn: async ({ signal }) => {
+      const response = await api.api.projects.list.$post({ json: request }, { init: { signal } });
       const json = (await response.json()) as ApiResponse<ListProjectsResponse>;
       if (!json.success) {
         throw new Error(json.error?.message || "Failed to fetch projects");
       }
       return json.data;
     },
+    enabled: options?.enabled ?? true,
+  });
+}
+
+/**
+ * Infinite project list with server-side search/sort and `pagination.total`-driven load-more.
+ * Each page repeats the same filter params, so appended rows cannot mix different sort orders.
+ */
+export function useInfiniteProjects(
+  filters: Partial<ProjectListFilters> = {},
+  options?: { enabled?: boolean; limit?: number },
+) {
+  const resolved = resolveProjectListFilters(filters);
+  const limit = options?.limit ?? PROJECT_LIST_PAGE_SIZE;
+  return useInfiniteQuery({
+    queryKey: projectKeys.infiniteList({
+      limit,
+      search: resolved.search,
+      sort: resolved.sort,
+      order: resolved.order,
+      editorType: resolved.editorType,
+      folderId: resolved.folderId,
+    }),
+    initialPageParam: 1,
+    queryFn: async ({ pageParam, signal }): Promise<ProjectListPage> => {
+      const request = projectListRequest({ page: pageParam, limit, filters: resolved });
+      const response = await quietApi.api.projects.list.$post(
+        { json: request },
+        { init: { signal } },
+      );
+      const json = (await response.json()) as ApiResponse<ListProjectsResponse>;
+      if (!json.success) {
+        throw new Error(json.error?.message || "Failed to fetch projects");
+      }
+      return json.data;
+    },
+    getNextPageParam: (_lastPage, allPages) => projectListNextPageParam(allPages, limit),
     enabled: options?.enabled ?? true,
   });
 }
@@ -74,12 +125,26 @@ export function useCreateProject() {
 /**
  * Hook to update a project
  */
-export function useUpdateProject() {
+export function useUpdateProject(options?: { quiet?: boolean; networkMode?: NetworkMode }) {
   const queryClient = useQueryClient();
+  const client = options?.quiet ? quietApi : api;
+  type Variables = { id: string; data: UpdateProject };
+  const merge = (updated: Parameters<typeof mergeProjectUpdate>[1], { id, data }: Variables) => {
+    queryClient.setQueryData<NonNullable<ReturnType<typeof useProject>["data"]>>(
+      projectKeys.detail(id),
+      (current) => mergeProjectUpdate(current, updated, data),
+    );
+    const canvasOnly = Object.keys(data).length === 1 && Object.hasOwn(data, "canvasData");
+    queryClient.invalidateQueries({
+      queryKey: projectKeys.lists(),
+      ...(canvasOnly ? { refetchType: "none" } : {}),
+    });
+  };
 
-  return useMutation({
+  const mutation = useMutation({
+    networkMode: options?.networkMode,
     mutationFn: async ({ id, data }: { id: string; data: UpdateProject }) => {
-      const response = await api.api.projects[":id"].$patch({
+      const response = await client.api.projects[":id"].$patch({
         param: { id },
         query: { response: Object.hasOwn(data, "canvasData") ? "metadata" : "full" },
         json: data,
@@ -90,18 +155,26 @@ export function useUpdateProject() {
       }
       return json.data;
     },
-    onSuccess: (updatedProject, { id, data }) => {
-      queryClient.setQueryData<NonNullable<ReturnType<typeof useProject>["data"]>>(
-        projectKeys.detail(id),
-        (current) => mergeProjectUpdate(current, updatedProject, data),
-      );
-      const canvasOnly = Object.keys(data).length === 1 && Object.hasOwn(data, "canvasData");
-      queryClient.invalidateQueries({
-        queryKey: projectKeys.lists(),
-        ...(canvasOnly ? { refetchType: "none" } : {}),
-      });
-    },
+    onSuccess: merge,
   });
+  return {
+    ...mutation,
+    /** A fresh read can acknowledge a lost response, but only after the caller proves equality. */
+    confirmUpdate: async (
+      variables: Variables,
+      matches: (project: { name: string; canvasData: unknown }) => boolean,
+    ) => {
+      const response = await quietApi.api.projects[":id"].$get(
+        { param: { id: variables.id } },
+        { init: { cache: "no-store" } },
+      );
+      const json = await response.json();
+      if (!json.success) throw new Error(json.error?.message || "Failed to fetch project");
+      if (!matches(json.data)) return false;
+      merge(json.data, variables);
+      return true;
+    },
+  };
 }
 
 /**

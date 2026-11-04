@@ -9,6 +9,7 @@ import {
   mergeProjectUpdate,
   optimisticRemoveProjectFromProjectLists,
   projectKeys,
+  removeProjectFromListData,
   restoreProjectListSnapshots,
 } from "./project-cache";
 
@@ -29,7 +30,7 @@ function makeProject(id: string, name: string): ProjectSummary {
 function makeList(projects: ProjectSummary[], page: number): ListProjectsResponse {
   return {
     projects,
-    pagination: { page, limit: 20 },
+    pagination: { page, limit: 20, total: projects.length },
   };
 }
 
@@ -73,6 +74,29 @@ test("optimistic project delete removes the project from every cached list and c
       ?.projects.map((project) => project.id),
     [deletedProject.id],
   );
+});
+
+test("optimistic delete prunes infinite pages and decrements the shared total once", () => {
+  const [projectA, projectB] = [makeProject("project-a", "A"), makeProject("project-b", "B")];
+  const infinite = {
+    pages: [
+      { projects: [projectA], pagination: { page: 1, limit: 20, total: 2 } },
+      { projects: [projectB], pagination: { page: 2, limit: 20, total: 2 } },
+    ],
+    pageParams: [1, 2],
+  };
+  const pruned = removeProjectFromListData(infinite, projectB.id) as typeof infinite;
+  assert.deepEqual(
+    pruned.pages.map((page) => page.projects.map((project) => project.id)),
+    [["project-a"], []],
+  );
+  assert.deepEqual(
+    pruned.pages.map((page) => page.pagination.total),
+    [1, 1],
+  );
+  assert.deepEqual(pruned.pageParams, [1, 2]);
+  // A missing id leaves the cached shape untouched instead of rewriting pages.
+  assert.equal(removeProjectFromListData(infinite, "missing"), infinite);
 });
 
 function makeDetail() {
@@ -224,4 +248,127 @@ test("the update hook opts canvas saves into metadata and leaves lists stale wit
   assert.equal(invalidation.mock.calls[2].arguments[0]?.refetchType, undefined);
   invalidation.mock.restore();
   queryClient.clear();
+});
+
+test("quiet flow writes use the requested network mode and exact fresh confirmation merges the detail cache", async () => {
+  const queryClient = new QueryClient();
+  const detail = makeDetail();
+  queryClient.setQueryData(projectKeys.detail(detail.id), detail);
+  let normalWrites = 0;
+  let quietWrites = 0;
+  const reads: unknown[] = [];
+  let remote = {
+    ...detail,
+    name: "Confirmed",
+    reviewRevision: 2,
+    canvasData: { document: "committed", session: {} },
+  };
+  let offline = false;
+  const module = { exports: {} };
+  const source = readFileSync(new URL("./use-projects.ts", import.meta.url), "utf8");
+  const response = () => ({ json: async () => ({ success: true, data: remote }) });
+  runInNewContext(transformSync(source, { loader: "ts", format: "cjs" }).code, {
+    module,
+    exports: module.exports,
+    require(specifier: string) {
+      if (specifier === "@tanstack/react-query")
+        return { useQueryClient: () => queryClient, useMutation: (options: unknown) => options };
+      if (specifier === "./project-cache")
+        return {
+          projectKeys,
+          mergeProjectUpdate,
+          optimisticRemoveProjectFromProjectLists,
+          restoreProjectListSnapshots,
+        };
+      if (specifier === "@/lib/api")
+        return {
+          api: {
+            api: {
+              projects: {
+                ":id": {
+                  $patch: async () => {
+                    normalWrites++;
+                    return response();
+                  },
+                },
+              },
+            },
+          },
+          quietApi: {
+            api: {
+              projects: {
+                ":id": {
+                  $patch: async () => {
+                    quietWrites++;
+                    return response();
+                  },
+                  $get: async (...args: unknown[]) => {
+                    reads.push(args);
+                    if (offline) throw new Error("offline");
+                    return response();
+                  },
+                },
+              },
+            },
+          },
+        };
+      throw new Error(`Unexpected dependency: ${specifier}`);
+    },
+  });
+  type Variables = { id: string; data: UpdateProject };
+  const { useUpdateProject } = module.exports as {
+    useUpdateProject: (options?: { quiet?: boolean; networkMode?: string }) => {
+      networkMode?: string;
+      mutationFn: (variables: Variables) => Promise<unknown>;
+      confirmUpdate: (
+        variables: Variables,
+        matches: (value: typeof remote) => boolean,
+      ) => Promise<boolean>;
+    };
+  };
+  const variables = { id: detail.id, data: { name: remote.name, canvasData: remote.canvasData } };
+  await useUpdateProject().mutationFn(variables);
+  const flow = useUpdateProject({ quiet: true, networkMode: "always" });
+  assert.equal(flow.networkMode, "always");
+  await flow.mutationFn(variables);
+  assert.equal(normalWrites, 1);
+  assert.equal(quietWrites, 1);
+  assert.equal(await flow.confirmUpdate(variables, () => false), false);
+  assert.equal(queryClient.getQueryData(projectKeys.detail(detail.id)), detail);
+  assert.equal(await flow.confirmUpdate(variables, (value) => value.name === "Confirmed"), true);
+  const confirmed = queryClient.getQueryData<typeof remote>(projectKeys.detail(detail.id));
+  assert.equal(confirmed?.name, "Confirmed");
+  assert.equal(confirmed?.reviewRevision, 2);
+  assert.deepEqual(confirmed?.canvasData, remote.canvasData);
+  assert.deepEqual(confirmed?.images, detail.images);
+  assert.deepEqual(JSON.parse(JSON.stringify(reads[0])), [
+    { param: { id: detail.id } },
+    { init: { cache: "no-store" } },
+  ]);
+  remote = { ...remote, reviewRevision: 1 };
+  await flow.confirmUpdate(variables, () => true);
+  assert.equal(
+    queryClient.getQueryData(projectKeys.detail(detail.id)),
+    confirmed,
+    "existing merge guards newer cache entries",
+  );
+  offline = true;
+  await assert.rejects(
+    flow.confirmUpdate(variables, () => true),
+    /offline/,
+  );
+  assert.equal(queryClient.getQueryData(projectKeys.detail(detail.id)), confirmed);
+  queryClient.clear();
+});
+
+test("project list cache keys keep all, unfiled, and a specific folder distinct", () => {
+  const keys = [
+    projectKeys.infiniteList({ sort: "updatedAt", order: "desc" }),
+    projectKeys.infiniteList({ sort: "updatedAt", order: "desc", folderId: null }),
+    projectKeys.infiniteList({ sort: "updatedAt", order: "desc", folderId: "folder-1" }),
+    projectKeys.list({ page: 1, limit: 20 }),
+    projectKeys.list({ page: 1, limit: 20, folderId: null }),
+    projectKeys.list({ page: 1, limit: 20, folderId: "folder-1" }),
+  ];
+  assert.equal(new Set(keys.map((key) => JSON.stringify(key))).size, keys.length);
 });

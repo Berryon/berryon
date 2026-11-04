@@ -1,0 +1,237 @@
+/* P1 consistency tools: floating trigger at the top-right plus a right-side panel. */
+.node-flow-canvas .nf-consistency-trigger {
+  position: absolute;
+  z-index: 30;
+  right: 16px;
+  top: 64px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 9999px;
+  background: oklab(0.168415 0.000007689 0.00000336766 / 0.9);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 32%);
+  backdrop-filter: blur(12px);
+  color: #f5f5f5;
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-consistency-trigger:hover {
+  background: rgb(255 255 255 / 10%);
+}
+.node-flow-canvas .nf-consistency-trigger:focus-visible {
+  outline: 1px solid #7a7a7a;
+  outline-offset: 2px;
+}
+.node-flow-canvas .nf-consistency-trigger > svg {
+  width: 16px;
+  height: 16px;
+}
+.node-flow-canvas .nf-consistency {
+  position: absolute;
+  z-index: 46;
+  top: 104px;
+  right: 16px;
+  bottom: 60px;
+  display: flex;
+  flex-direction: column;
+  width: min(480px, calc(100vw - 32px));
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow: 0 12px 40px rgb(0 0 0 / 22%);
+  overscroll-behavior: contain;
+}
+.node-flow-canvas .nf-consistency-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid rgb(128 128 128 / 18%);
+}
+.node-flow-canvas .nf-consistency-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.node-flow-canvas .nf-consistency-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-consistency-close:hover {
+  background: hsl(var(--muted));
+}
+.node-flow-canvas .nf-consistency-close > svg {
+  width: 16px;
+  height: 16px;
+}
+.node-flow-canvas .nf-consistency-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 16px 16px;
+  overflow-y: auto;
+}
+.node-flow-canvas .nf-consistency-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.node-flow-canvas .nf-consistency-heading {
+  margin: 0;
+  color: rgb(160 160 160);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.node-flow-canvas .nf-consistency-summary {
+  margin: 0;
+  color: rgb(180 180 180);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 17px;
+}
+.node-flow-canvas .nf-consistency-shots {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.node-flow-canvas .nf-consistency-shot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid rgb(128 128 128 / 18%);
+  border-radius: 9px;
+  background: hsl(var(--card));
+}
+.node-flow-canvas .nf-consistency-shot-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: rgb(128 128 128 / 16%);
+  color: rgb(128 128 128);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.node-flow-canvas .nf-consistency-shot-title {
+  overflow: hidden;
+  flex: 1 1 120px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-consistency-shot-meta {
+  flex: 1 1 auto;
+  color: rgb(128 128 128);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: right;
+}
+.node-flow-canvas .nf-consistency-missing {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  background: rgb(255 100 100 / 14%);
+  color: #ff8f8f;
+  font-size: 10px;
+  line-height: 15px;
+}
+.node-flow-canvas .nf-consistency-button {
+  align-self: flex-start;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 9999px;
+  background: #f5f5f5;
+  color: #111;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-consistency-button:hover:not(:disabled) {
+  background: #fff;
+}
+.node-flow-canvas .nf-consistency-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.node-flow-canvas .nf-consistency-hint {
+  margin: 0;
+  color: rgb(128 128 128);
+  font-size: 11px;
+  line-height: 16px;
+}
+.node-flow-canvas .nf-consistency-status {
+  margin: 0;
+  color: rgb(200 200 200);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+.node-flow-canvas .nf-consistency-subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.node-flow-canvas .nf-consistency-subject {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgb(128 128 128 / 28%);
+  border-radius: 9999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-consistency-subject[aria-pressed="true"] {
+  border-color: rgb(255 255 255 / 45%);
+  background: rgb(255 255 255 / 12%);
+}
+.node-flow-canvas .nf-consistency-subject-name {
+  font-weight: 500;
+}
+.node-flow-canvas .nf-consistency-subject-refs {
+  color: rgb(128 128 128);
+  font-size: 11px;
+}
+.node-flow-canvas .nf-consistency-locked {
+  margin: 0;
+  color: #ff8f8f;
+  font-size: 12px;
+  line-height: 16px;
+}

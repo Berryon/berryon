@@ -1,7 +1,23 @@
-import { type AssetType, getEffectivePlanTier, getPlanEntitlements } from "@repo/shared";
+import {
+  ASSET_TYPES,
+  type AssetType,
+  getEffectivePlanTier,
+  getPlanEntitlements,
+} from "@repo/shared";
 import { eq, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { user, userStorageUsage } from "../db/schema";
+
+/**
+ * Single source of truth for asset types that occupy metered workspace storage.
+ *
+ * Derived from the shared `ASSET_TYPES` list (image, video, audio, prompt) so a new asset
+ * type is automatically accepted by every copy, delete, and accounting path instead of
+ * needing another hand-written whitelist. Unknown legacy strings are not metered.
+ */
+export function isMeteredAssetType(type: string): type is AssetType {
+  return (ASSET_TYPES as readonly string[]).includes(type);
+}
 
 export interface WorkspaceStorageUsage {
   totalBytes: number;
@@ -38,8 +54,10 @@ const EMPTY_STORAGE_COUNTERS: StorageCounters = {
   canvasUploadCount: 0,
 };
 
-async function getWorkspaceStorageLimit(userId: string): Promise<number> {
-  const db = getDb();
+async function getWorkspaceStorageLimit(
+  userId: string,
+  db: Pick<ReturnType<typeof getDb>, "select">,
+): Promise<number> {
   const [account] = await db
     .select({
       planTier: user.planTier,
@@ -56,8 +74,10 @@ async function getWorkspaceStorageLimit(userId: string): Promise<number> {
   return getPlanEntitlements(tier).workspaceStorageLimitBytes;
 }
 
-async function getStorageCounters(userId: string): Promise<StorageCounters> {
-  const db = getDb();
+async function getStorageCounters(
+  userId: string,
+  db: Pick<ReturnType<typeof getDb>, "select">,
+): Promise<StorageCounters> {
   const rows = await db
     .select({
       totalBytes: userStorageUsage.totalBytes,
@@ -74,10 +94,13 @@ async function getStorageCounters(userId: string): Promise<StorageCounters> {
   return rows[0] ?? EMPTY_STORAGE_COUNTERS;
 }
 
-export async function getWorkspaceStorageUsage(userId: string): Promise<WorkspaceStorageUsage> {
+export async function getWorkspaceStorageUsage(
+  userId: string,
+  db: Pick<ReturnType<typeof getDb>, "select"> = getDb(),
+): Promise<WorkspaceStorageUsage> {
   const [counters, workspaceStorageLimitBytes] = await Promise.all([
-    getStorageCounters(userId),
-    getWorkspaceStorageLimit(userId),
+    getStorageCounters(userId, db),
+    getWorkspaceStorageLimit(userId, db),
   ]);
   const workspaceStorageBytes = counters.totalBytes + counters.canvasUploadBytes;
   return {
@@ -90,8 +113,9 @@ export async function getWorkspaceStorageUsage(userId: string): Promise<Workspac
 export async function checkWorkspaceStorageQuota(
   userId: string,
   additionalBytes: number,
+  db: Pick<ReturnType<typeof getDb>, "select"> = getDb(),
 ): Promise<WorkspaceStorageQuotaResult> {
-  const usage = await getWorkspaceStorageUsage(userId);
+  const usage = await getWorkspaceStorageUsage(userId, db);
   return {
     allowed: usage.workspaceStorageBytes + additionalBytes <= usage.workspaceStorageLimitBytes,
     currentBytes: usage.workspaceStorageBytes,
@@ -111,6 +135,10 @@ function buildAssetIncrementSet(assetType: AssetType, fileSize: number) {
       return { totalBytes, videoCount: sql`${userStorageUsage.videoCount} + 1`, updatedAt };
     case "prompt":
       return { totalBytes, promptCount: sql`${userStorageUsage.promptCount} + 1`, updatedAt };
+    case "audio":
+      // Audio bytes count toward the storage quota; per-type counters stay image/video/prompt
+      // until a dedicated audioCount column migration lands.
+      return { totalBytes, updatedAt };
   }
 }
 
@@ -118,9 +146,8 @@ export async function incrementAssetStorageUsage(
   userId: string,
   assetType: AssetType,
   fileSize: number,
+  db: Pick<ReturnType<typeof getDb>, "insert"> = getDb(),
 ): Promise<void> {
-  const db = getDb();
-
   await db
     .insert(userStorageUsage)
     .values({
@@ -158,6 +185,8 @@ function buildAssetDecrementSet(assetType: AssetType, fileSize: number) {
         promptCount: sql`GREATEST(${userStorageUsage.promptCount} - 1, 0)`,
         updatedAt,
       };
+    case "audio":
+      return { totalBytes, updatedAt };
   }
 }
 
@@ -165,9 +194,8 @@ export async function decrementAssetStorageUsage(
   userId: string,
   assetType: AssetType,
   fileSize: number,
+  db: Pick<ReturnType<typeof getDb>, "update"> = getDb(),
 ): Promise<void> {
-  const db = getDb();
-
   await db
     .update(userStorageUsage)
     .set(buildAssetDecrementSet(assetType, fileSize))

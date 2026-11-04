@@ -2,6 +2,7 @@ import { Folder, FolderOpen, Plus } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAssetFolders, useCreateFolder } from "@/hooks/use-assets";
+import { assetFolderPath } from "@/lib/asset-folder-tree";
 import { cn } from "@/lib/utils";
 import { useAssetStore } from "@/stores/use-asset-store";
 
@@ -65,7 +66,11 @@ export function AssetFoldersSidebar() {
           onClick={() => setSelectedFolder(folder.id)}
         >
           <Folder className="h-4 w-4 shrink-0" />
-          <span className="flex-1 truncate text-left">{folder.name}</span>
+          <span className="flex-1 truncate text-left">
+            {assetFolderPath(folders ?? [], folder.id)
+              .map((item) => item.name)
+              .join(" / ")}
+          </span>
         </button>
       ))}
 

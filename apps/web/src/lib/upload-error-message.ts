@@ -5,6 +5,18 @@ interface ErrorBody {
   message?: string;
 }
 
+/** Split an i18n fallback key like "canvas:errors.uploadFailed" into namespace and key. */
+function splitI18nKey(value: string): { key: string; ns?: string } {
+  const separator = value.indexOf(":");
+  if (separator <= 0) return { key: value };
+  return { ns: value.slice(0, separator), key: value.slice(separator + 1) };
+}
+
+function translateFallback(fallbackKey: string): string {
+  const { key, ns } = splitI18nKey(fallbackKey);
+  return ns ? i18n.t(key, { ns }) : i18n.t(key);
+}
+
 /**
  * Map a backend presign/confirm failure to a user-facing message.
  * Recognizes workspace storage quota errors and falls back to the existing
@@ -21,6 +33,6 @@ export function uploadErrorMessage(error: ErrorBody | undefined, fallbackKey: st
     case "BAD_REQUEST":
       return error.message || i18n.t("canvas:errors.uploadFileTooLarge");
     default:
-      return error?.message || i18n.t(fallbackKey);
+      return error?.message || translateFallback(fallbackKey);
   }
 }

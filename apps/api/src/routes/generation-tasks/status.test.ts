@@ -297,4 +297,128 @@ describe("generation-tasks status route", () => {
       });
     }
   });
+
+  it("returns lifecycle fields from lightweight status but omits payload and the cancel marker", async () => {
+    const db = getDb();
+    currentSessionUserId = `generation-status-contract-${randomUUID()}`;
+    const testUser = await createTestUser({ id: currentSessionUserId, credits: 1000 });
+    const project = await createTestProject(testUser.id);
+    const failedId = randomUUID();
+    const cancellingId = randomUUID();
+    const startedAt = new Date("2026-10-22T11:59:00.000Z");
+    const finishedAt = new Date("2026-10-22T12:00:00.000Z");
+    const cancellationRequestedAt = new Date("2026-10-22T12:05:00.000Z");
+
+    await db.insert(generationTasks).values([
+      {
+        id: failedId,
+        projectId: project.id,
+        userId: testUser.id,
+        type: "image_generate",
+        status: "failed",
+        priority: 0,
+        requestPayload: {
+          prompt: "lifecycle-failed",
+          model: "nano-banana-2",
+          projectId: project.id,
+        },
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        creditsReserved: 50,
+        creditsReservationStatus: "refunded",
+        attemptCount: 1,
+        errorCode: "PROVIDER_EXECUTION_FAILED",
+        errorMessage: "provider exploded",
+        executionEngine: "cloudflare_workflow",
+        idempotencyKey: `lifecycle-status:${failedId}`,
+        workflowInstanceId: failedId,
+        stateVersion: 2,
+        startedAt,
+        finishedAt,
+        createdAt: startedAt,
+        updatedAt: finishedAt,
+      },
+      {
+        id: cancellingId,
+        projectId: project.id,
+        userId: testUser.id,
+        type: "image_generate",
+        status: "running",
+        priority: 0,
+        requestPayload: {
+          prompt: "lifecycle-cancelling",
+          model: "nano-banana-2",
+          projectId: project.id,
+        },
+        provider: "fal",
+        providerModel: "nano-banana-2",
+        creditsReserved: 50,
+        creditsReservationStatus: "reserved",
+        attemptCount: 1,
+        executionEngine: "cloudflare_workflow",
+        idempotencyKey: `lifecycle-status:${cancellingId}`,
+        workflowInstanceId: cancellingId,
+        executionPhase: "waiting_provider",
+        cancellationRequestedAt,
+        stateVersion: 3,
+        startedAt,
+        createdAt: finishedAt,
+        updatedAt: cancellationRequestedAt,
+      },
+    ]);
+
+    const app = createTestApp();
+    const lightweightResponse = await app.request("/status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ taskIds: [failedId, cancellingId], includePayload: false }),
+    });
+
+    expect(lightweightResponse.status).toBe(200);
+    const lightweightJson: any = await lightweightResponse.json();
+    const failed = lightweightJson.data.tasks.find((task: any) => task.id === failedId);
+    const cancelling = lightweightJson.data.tasks.find((task: any) => task.id === cancellingId);
+
+    // GN10: failure classification stays on the lightweight poll that the canvas runs every tick.
+    expect(failed).toMatchObject({
+      status: "failed",
+      errorCode: "PROVIDER_EXECUTION_FAILED",
+      errorMessage: "provider exploded",
+      results: null,
+      creditsReservationStatus: "refunded",
+      executionEngine: "cloudflare_workflow",
+      executionPhase: null,
+      stateVersion: 2,
+    });
+    // GN11: a pending cancel is visible as a running task; the marker itself is not in this payload.
+    expect(cancelling).toMatchObject({
+      status: "running",
+      executionPhase: "waiting_provider",
+      stateVersion: 3,
+    });
+
+    // The lightweight update contract intentionally drops both the full request payload and the
+    // cancel marker, so the canvas must keep the "cancelling" marker in its own persisted run.
+    expect(failed).not.toHaveProperty("requestPayload");
+    expect(cancelling).not.toHaveProperty("requestPayload");
+    expect(cancelling).not.toHaveProperty("cancellationRequestedAt");
+
+    const fullResponse = await app.request("/status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ taskIds: [cancellingId], includePayload: true }),
+    });
+
+    expect(fullResponse.status).toBe(200);
+    const fullJson: any = await fullResponse.json();
+    expect(fullJson.data.tasks[0]).toMatchObject({
+      id: cancellingId,
+      requestPayload: {
+        prompt: "lifecycle-cancelling",
+        model: "nano-banana-2",
+        projectId: project.id,
+      },
+      cancellationRequestedAt: cancellationRequestedAt.toISOString(),
+    });
+  });
 });

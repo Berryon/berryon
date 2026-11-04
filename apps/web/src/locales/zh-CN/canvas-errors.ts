@@ -13,6 +13,7 @@ export const canvasErrors = {
   uploadStorageFailed: "上传到存储失败 ({{status}})",
   uploadSizeMismatch: "上传文件大小异常，请重新上传。",
   uploadFileTooLarge: "文件过大。",
+  uploadFileTooLargeMax: "文件过大（最大 {{maxMb}} MB）",
   confirmUploadFailed: "确认上传失败",
   uploadFailed: "上传失败，请重试",
   uploadUnsupportedType: "不支持的文件类型",

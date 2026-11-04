@@ -1,0 +1,45 @@
+/* Load-failure alert shared by the full-screen preview and the node media frame. */
+.node-flow-canvas .nf-media-load-error {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: inherit;
+  background: rgb(0 0 0 / 55%);
+  text-align: center;
+  /* Pan/zoom/wheel pass through the alert; only the retry action takes pointer input. */
+  pointer-events: none;
+}
+.node-flow-canvas .nf-media-load-error-message {
+  margin: 0;
+  color: #f5f5f5;
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+.node-flow-canvas .nf-media-load-error-retry {
+  pointer-events: auto;
+}
+/* The preview alert covers its stage without changing the stage layout. */
+.node-flow-canvas .nf-preview-stage {
+  position: relative;
+}
+/* Stay above the zoomed preview frame (z-index 20) while a failed image hides. */
+.node-flow-canvas .nf-preview-media-error {
+  z-index: 21;
+  gap: 12px;
+}
+.node-flow-canvas .nf-preview-media-error .nf-media-load-error-message {
+  font-size: 14px;
+  line-height: 20px;
+}
+/* Never keep a broken image glyph behind the alert. */
+.node-flow-canvas .nf-preview-frame[data-media-failed] .nf-preview-media,
+.node-flow-canvas .nf-primary-image[data-primary-failed] {
+  visibility: hidden;
+}

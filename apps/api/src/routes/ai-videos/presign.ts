@@ -9,9 +9,10 @@
 
 import { zValidator } from "@hono/zod-validator";
 import { confirmVideoUploadSchema, ERROR_CODES, presignVideoUploadSchema } from "@repo/shared";
+import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../../db";
-import { aiImages } from "../../db/schema";
+import { aiImages, projects, user } from "../../db/schema";
 import { getSessionOrMock } from "../../lib/mock-session";
 import {
   checkRateLimit,
@@ -24,7 +25,6 @@ import { err, errors, ok } from "../../lib/response";
 import { checkWorkspaceStorageQuota, incrementCanvasUpload } from "../../lib/storage-service";
 import "../../services/types";
 import { verifyProjectAccess } from "../ai-images/helpers";
-import { rejectConfirmedUploadIfStorageQuotaExceeded } from "../upload-storage-quota";
 
 const presignRoute = new Hono()
   /**
@@ -124,79 +124,109 @@ const presignRoute = new Hono()
       return errors.forbidden(c, "Invalid upload key for this project");
     }
 
-    // HEAD audit — verify what R2 actually received
     const r2Service = c.var.r2Service;
-    const head = await r2Service.headObject(key);
-    if (!head) {
-      return errors.badRequest(c, "Uploaded object not found in storage");
-    }
+    return db.transaction(async (tx) => {
+      const [owner] = await tx
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.id, session.user.id))
+        .for("update");
+      if (!owner) return errors.unauthorized(c);
 
-    if (head.size > fileSize) {
-      // Actual upload is bigger than declared — refuse and clean up
-      try {
-        await r2Service.delete(key);
-      } catch (deleteErr) {
-        console.error("[Presign Confirm Video] Failed to delete oversize object:", deleteErr);
+      const [project] = await tx
+        .select({ userId: projects.userId })
+        .from(projects)
+        .where(and(eq(projects.id, projectId), isNull(projects.deletedAt)))
+        .for("share");
+      if (!project) return errors.notFound(c, "Project not found");
+      if (project.userId !== session.user.id)
+        return errors.forbidden(c, "You don't have access to this project");
+
+      const [existing] = await tx.select().from(aiImages).where(eq(aiImages.r2Key, key)).limit(1);
+      if (existing) {
+        if (
+          existing.userId !== session.user.id ||
+          existing.projectId !== projectId ||
+          existing.mediaType !== "video" ||
+          existing.source !== "upload"
+        ) {
+          return errors.conflict(c, "Upload key is already in use");
+        }
+        return ok(c, {
+          id: existing.id,
+          r2Url: existing.r2Url,
+          width: existing.width,
+          height: existing.height,
+          fileSize: existing.fileSize,
+          mimeType: existing.mimeType,
+          originalFileName: existing.originalFileName,
+          duration: existing.duration ?? Math.round(duration),
+        });
       }
-      return err(
+
+      // R2 inspection and rejection cleanup share the owner admission lock so
+      // another confirm cannot insert using metadata read before a deletion.
+      const head = await r2Service.headObject(key);
+      if (!head) return errors.badRequest(c, "Uploaded object not found in storage");
+      if (head.size > fileSize) {
+        try {
+          await r2Service.delete(key);
+        } catch (deleteErr) {
+          console.error("[Presign Confirm Video] Failed to delete oversize object:", deleteErr);
+        }
+        return err(
+          c,
+          400,
+          "Uploaded file size does not match declared size",
+          ERROR_CODES.UPLOAD_SIZE_MISMATCH,
+        );
+      }
+      const quota = await checkWorkspaceStorageQuota(session.user.id, head.size, tx);
+      if (!quota.allowed) {
+        try {
+          await r2Service.delete(key);
+        } catch (deleteErr) {
+          console.error("[Presign Confirm Video] Failed to delete over-quota object:", deleteErr);
+        }
+        return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
+      }
+
+      const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.art";
+      const [videoRecord] = await tx
+        .insert(aiImages)
+        .values({
+          projectId,
+          userId: session.user.id,
+          source: "upload",
+          mediaType: "video",
+          originalFileName: filename,
+          r2Key: key,
+          r2Url: `https://${cdnDomain}/${key}`,
+          width,
+          height,
+          fileSize: head.size,
+          mimeType: contentType,
+          duration: Math.round(duration),
+          creditsUsed: 0,
+          status: "completed",
+        })
+        .returning();
+      await incrementCanvasUpload(session.user.id, head.size, tx);
+      return ok(
         c,
-        400,
-        "Uploaded file size does not match declared size",
-        ERROR_CODES.UPLOAD_SIZE_MISMATCH,
+        {
+          id: videoRecord.id,
+          r2Url: videoRecord.r2Url,
+          width: videoRecord.width,
+          height: videoRecord.height,
+          fileSize: videoRecord.fileSize,
+          mimeType: videoRecord.mimeType,
+          originalFileName: videoRecord.originalFileName,
+          duration: videoRecord.duration ?? Math.round(duration),
+        },
+        201,
       );
-    }
-
-    const actualSize = head.size; // equals or smaller than declared
-    const quotaError = await rejectConfirmedUploadIfStorageQuotaExceeded(c, {
-      userId: session.user.id,
-      key,
-      actualSize,
-      r2Service,
-      logPrefix: "[Presign Confirm Video]",
     });
-    if (quotaError) return quotaError;
-
-    // Get CDN URL from key
-    const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.art";
-    const r2Url = `https://${cdnDomain}/${key}`;
-
-    // Save to database. ai_images table is multi-media: mediaType + duration exist.
-    const [videoRecord] = await db
-      .insert(aiImages)
-      .values({
-        projectId,
-        userId: session.user.id,
-        source: "upload",
-        mediaType: "video",
-        originalFileName: filename,
-        r2Key: key,
-        r2Url,
-        width,
-        height,
-        fileSize: actualSize,
-        mimeType: contentType,
-        duration: Math.round(duration),
-        creditsUsed: 0,
-        status: "completed",
-      })
-      .returning();
-
-    await incrementCanvasUpload(session.user.id, actualSize);
-
-    return ok(
-      c,
-      {
-        id: videoRecord.id,
-        r2Url: videoRecord.r2Url,
-        width: videoRecord.width,
-        height: videoRecord.height,
-        fileSize: videoRecord.fileSize,
-        mimeType: videoRecord.mimeType,
-        originalFileName: videoRecord.originalFileName,
-        duration: videoRecord.duration ?? Math.round(duration),
-      },
-      201,
-    );
   });
 
 export default presignRoute;

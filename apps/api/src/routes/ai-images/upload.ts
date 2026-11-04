@@ -7,15 +7,15 @@
 
 import { zValidator } from "@hono/zod-validator";
 import { ALLOWED_IMAGE_TYPES, ERROR_CODES, MAX_UPLOAD_SIZE, uploadImageSchema } from "@repo/shared";
+import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
-import { db } from "../../db";
-import { aiImages } from "../../db/schema";
+import { getDb } from "../../db";
+import { aiImages, projects, user } from "../../db/schema";
 import { getSessionOrMock } from "../../lib/mock-session";
 import type { UploadResult } from "../../lib/r2";
 import { err, errors, ok } from "../../lib/response";
 import { checkWorkspaceStorageQuota, incrementCanvasUpload } from "../../lib/storage-service";
 import "../../services/types";
-import { rejectConfirmedUploadIfStorageQuotaExceeded } from "../upload-storage-quota";
 import { verifyProjectAccess } from "./helpers";
 
 /**
@@ -185,37 +185,92 @@ const uploadRoute = new Hono().post("/", zValidator("form", uploadImageSchema), 
     return errors.internal(c, "Failed to upload image");
   }
 
-  const quotaError = await rejectConfirmedUploadIfStorageQuotaExceeded(c, {
-    userId: session.user.id,
-    key: imageKey,
-    actualSize: uploadResult.size,
-    r2Service,
-    logPrefix: "[Upload]",
-  });
-  if (quotaError) return quotaError;
-
-  // Keep the image and its storage accounting in one commit.
-  const imageRecord = await db.transaction(async (tx) => {
-    const [record] = await tx
-      .insert(aiImages)
-      .values({
-        projectId,
-        userId: session.user.id,
-        source: "upload",
-        originalFileName: file.name,
-        r2Key: imageKey,
-        r2Url: uploadResult.url,
-        width: dimensions.width,
-        height: dimensions.height,
-        fileSize: uploadResult.size,
-        mimeType: file.type,
-        creditsUsed: 0,
-        status: "completed",
-      })
-      .returning();
-    await incrementCanvasUpload(session.user.id, uploadResult.size, tx);
-    return record;
-  });
+  const db = getDb();
+  const quotaExceeded = new Error("Workspace storage limit reached");
+  const projectUnavailable = new Error("Project not found");
+  let imageRecord: typeof aiImages.$inferSelect;
+  try {
+    imageRecord = await db.transaction(async (tx) => {
+      await tx.select({ id: user.id }).from(user).where(eq(user.id, session.user.id)).for("update");
+      if (!(await checkWorkspaceStorageQuota(session.user.id, uploadResult.size, tx)).allowed)
+        throw quotaExceeded;
+      const [ownedProject] = await tx
+        .select({ id: projects.id })
+        .from(projects)
+        .where(
+          and(
+            eq(projects.id, projectId),
+            eq(projects.userId, session.user.id),
+            isNull(projects.deletedAt),
+          ),
+        )
+        .for("share");
+      if (!ownedProject) throw projectUnavailable;
+      const [record] = await tx
+        .insert(aiImages)
+        .values({
+          projectId,
+          userId: session.user.id,
+          source: "upload",
+          originalFileName: file.name,
+          r2Key: imageKey,
+          r2Url: uploadResult.url,
+          width: dimensions.width,
+          height: dimensions.height,
+          fileSize: uploadResult.size,
+          mimeType: file.type,
+          creditsUsed: 0,
+          status: "completed",
+        })
+        .returning();
+      await incrementCanvasUpload(session.user.id, uploadResult.size, tx);
+      return record;
+    });
+  } catch (error) {
+    let stored: typeof aiImages.$inferSelect | undefined;
+    try {
+      // Wait for any uncertain commit to release the same owner lock before checking its key.
+      stored = await db.transaction(async (tx) => {
+        await tx
+          .select({ id: user.id })
+          .from(user)
+          .where(eq(user.id, session.user.id))
+          .for("update");
+        const [record] = await tx
+          .select()
+          .from(aiImages)
+          .where(eq(aiImages.r2Key, imageKey))
+          .limit(1);
+        return record;
+      });
+    } catch (recoveryError) {
+      console.error(
+        "[Upload] Commit outcome unknown; retaining uploaded object:",
+        imageKey,
+        recoveryError,
+      );
+      if (error === quotaExceeded)
+        return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
+      if (error === projectUnavailable) return errors.notFound(c, "Project not found");
+      return errors.internal(c, "Failed to save uploaded image");
+    }
+    if (stored) {
+      if (stored.userId !== session.user.id || stored.projectId !== projectId)
+        return errors.internal(c, "Failed to save uploaded image");
+      imageRecord = stored;
+    } else {
+      try {
+        await r2Service.delete(imageKey);
+      } catch (deleteError) {
+        console.error("[Upload] Failed to delete unreferenced upload:", imageKey, deleteError);
+      }
+      if (error === quotaExceeded)
+        return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
+      if (error === projectUnavailable) return errors.notFound(c, "Project not found");
+      console.error("[Upload] Failed to save uploaded image:", error);
+      return errors.internal(c, "Failed to save uploaded image");
+    }
+  }
 
   return ok(
     c,

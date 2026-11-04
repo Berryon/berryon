@@ -1,110 +1,278 @@
 import {
-  DotsThreeVertical,
+  CaretDownIcon,
   FolderPlus,
-  Image,
-  PencilSimple,
-  Plus,
-  Trash,
+  FolderSimpleIcon,
+  FunnelSimple,
+  MagnifyingGlass,
 } from "@phosphor-icons/react";
+import type { ProjectFolder } from "@repo/shared";
+import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
-import { useConfirm } from "@/components/common/dialogs";
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
 import { AppContentShell } from "@/components/layout/app-content-shell";
+import { CreateProjectActions } from "@/components/projects/create-project-actions";
+import { ProjectFolderDialogs } from "@/components/projects/project-folder-dialogs";
+import {
+  ProjectFolderTree,
+  type ProjectFolderTreeAction,
+} from "@/components/projects/project-folder-tree";
+import { ProjectGrid } from "@/components/projects/project-grid";
+import { ProjectList } from "@/components/projects/project-list";
+import { ProjectToolbar } from "@/components/projects/project-toolbar";
 import { SharedProjects } from "@/components/review/shared-projects";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  useCreateProject,
-  useDeleteProject,
-  useProjects,
-  useUpdateProject,
-} from "@/hooks/use-projects";
-import { formatDate } from "@/i18n/format";
-import { getCanvasRoute } from "@/lib/routes";
+  createProjectFolder,
+  deleteProjectFolder,
+  invalidateProjectFolders,
+  updateProjectFolder,
+  useProjectFolders,
+} from "@/hooks/use-project-folders";
+import { projectKeys, useInfiniteProjects } from "@/hooks/use-projects";
+import { formatCount } from "@/i18n/format";
+import {
+  createProjectFolderDialogController,
+  projectFolderById,
+  projectFolderPath,
+  projectFolderSubtreeIds,
+} from "@/lib/project-folder-tree";
+import {
+  mergeProjectListPages,
+  normalizeProjectSearch,
+  PROJECT_LIST_PAGE_SIZE,
+  PROJECT_SEARCH_DEBOUNCE_MS,
+  type ProjectEditorType,
+  type ProjectSort,
+  type ProjectSortOrder,
+  type ProjectView,
+  projectListPagination,
+  projectListStatus,
+} from "@/lib/project-list-view";
+import { cn } from "@/lib/utils";
 
 const fadeInUp = {
   initial: { opacity: 0, y: 20 },
   animate: { opacity: 1, y: 0 },
 };
 
+const SKELETON_IDS = [
+  "projects-skeleton-1",
+  "projects-skeleton-2",
+  "projects-skeleton-3",
+  "projects-skeleton-4",
+  "projects-skeleton-5",
+  "projects-skeleton-6",
+];
+
 export function ProjectsPage() {
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("mine");
-  const [renameTarget, setRenameTarget] = useState<{
-    id: string;
-    name: string;
-  } | null>(null);
-  const [renameValue, setRenameValue] = useState("");
-  const { data, isLoading } = useProjects();
-  const createProject = useCreateProject();
-  const deleteProject = useDeleteProject();
-  const updateProject = useUpdateProject();
-  const { t, i18n } = useTranslation(["projects", "sharing"]);
+  const { t, i18n } = useTranslation(["projects", "sharing", "common"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
-  const confirm = useConfirm();
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState("mine");
+  const [view, setView] = useState<ProjectView>("grid");
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [editorType, setEditorType] = useState<ProjectEditorType | undefined>(undefined);
+  const [sort, setSort] = useState<ProjectSort>("updatedAt");
+  const [order, setOrder] = useState<ProjectSortOrder>("desc");
+  const [folderId, setFolderId] = useState<string | null | undefined>(undefined);
+  const [expandedFolderIds, setExpandedFolderIds] = useState<string[]>([]);
+  const [folderPanelOpen, setFolderPanelOpen] = useState(false);
+  const [, refreshFolderDialogs] = useReducer((value: number) => value + 1, 0);
+  const foldersQuery = useProjectFolders({ enabled: activeTab === "mine" });
+  const foldersRef = useRef(foldersQuery.folders);
+  foldersRef.current = foldersQuery.folders;
+  const folderIdRef = useRef(folderId);
+  folderIdRef.current = folderId;
 
-  const handleCreateBlank = async () => {
-    try {
-      const project = await createProject.mutateAsync({
-        name: t("home.untitled"),
-        isPublic: false,
-      });
-      navigate(getCanvasRoute(project.id));
-    } catch {
-      // Error is handled by the mutation
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setSearch(normalizeProjectSearch(searchInput)),
+      PROJECT_SEARCH_DEBOUNCE_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  // A folder deleted elsewhere must not keep filtering the list with a dead id.
+  useEffect(() => {
+    if (foldersQuery.isLoading) return;
+    if (typeof folderId !== "string") return;
+    if (!projectFolderById(foldersQuery.folders, folderId)) setFolderId(undefined);
+  }, [folderId, foldersQuery.folders, foldersQuery.isLoading]);
+
+  const [folderActions] = useState(() =>
+    createProjectFolderDialogController({
+      create: async (payload) => (await createProjectFolder(payload)).id,
+      rename: async ({ id, name }) => {
+        await updateProjectFolder({ id, name });
+      },
+      remove: async ({ id }) => {
+        await deleteProjectFolder(id);
+      },
+      onSubmitted: (outcome) => {
+        void invalidateProjectFolders(queryClient);
+        void queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
+        if (outcome.kind === "create" && outcome.parentId !== null) {
+          const parentId = outcome.parentId;
+          setExpandedFolderIds((previous) => [...new Set([...previous, parentId])]);
+        }
+        if (outcome.kind === "delete" && outcome.folderId) {
+          const subtree = new Set(projectFolderSubtreeIds(foldersRef.current, outcome.folderId));
+          setExpandedFolderIds((previous) => previous.filter((id) => !subtree.has(id)));
+          const selected = folderIdRef.current;
+          if (selected !== undefined && selected !== null && subtree.has(selected))
+            setFolderId(undefined);
+        }
+        refreshFolderDialogs();
+      },
+      notify: refreshFolderDialogs,
+    }),
+  );
+
+  const projectsQuery = useInfiniteProjects(
+    { search, sort, order, folderId, editorType },
+    { enabled: activeTab === "mine", limit: PROJECT_LIST_PAGE_SIZE },
+  );
+  const pages = projectsQuery.data?.pages ?? [];
+  const projects = mergeProjectListPages(pages);
+  const pagination = projectListPagination(pages, PROJECT_LIST_PAGE_SIZE);
+  const folderSelected = folderId !== undefined;
+  const status = projectListStatus({
+    isLoading: projectsQuery.isLoading,
+    isError: projectsQuery.isError,
+    projectCount: projects.length,
+    search,
+    folderSelected,
+    typeFilterActive: editorType !== undefined,
+  });
+  const selectedFolderLabel =
+    folderId === undefined
+      ? t("page.allProjects")
+      : folderId === null
+        ? t("page.unfiled")
+        : (projectFolderById(foldersQuery.folders, folderId)?.name ?? t("page.allProjects"));
+
+  const selectFolder = (next: string | null | undefined) => {
+    setFolderId(next);
+    setFolderPanelOpen(false);
+    if (typeof next === "string") {
+      const path = projectFolderPath(foldersQuery.folders, next)
+        .slice(0, -1)
+        .map((folder) => folder.id);
+      if (path.length > 0) setExpandedFolderIds((previous) => [...new Set([...previous, ...path])]);
     }
   };
-
-  const handleDelete = async (id: string) => {
-    const ok = await confirm({
-      title: t("page.deleteConfirm.title"),
-      description: t("page.deleteConfirm.description"),
-      tone: "destructive",
-    });
-    if (!ok) return;
-    try {
-      await deleteProject.mutateAsync(id);
-    } catch {
-      // Error is handled by the mutation
-    }
+  const toggleFolderExpanded = (id: string) => {
+    setExpandedFolderIds((previous) =>
+      previous.includes(id) ? previous.filter((value) => value !== id) : [...previous, id],
+    );
+  };
+  const handleFolderAction = (action: ProjectFolderTreeAction, folder: ProjectFolder) => {
+    if (action === "new-subfolder") folderActions.openCreate(folder.id);
+    else if (action === "rename")
+      folderActions.openRename({ id: folder.id, name: folder.name, parentId: folder.parentId });
+    else folderActions.openDelete({ id: folder.id, name: folder.name, parentId: folder.parentId });
+  };
+  const loadMore = () => {
+    if (projectsQuery.isFetchingNextPage) return;
+    void projectsQuery.fetchNextPage();
   };
 
-  const handleStartRename = (id: string, currentName: string) => {
-    setRenameTarget({ id, name: currentName });
-    setRenameValue(currentName);
-  };
-
-  const handleRenameSubmit = async () => {
-    if (!renameTarget || !renameValue.trim()) return;
-    try {
-      await updateProject.mutateAsync({
-        id: renameTarget.id,
-        data: { name: renameValue.trim() },
-      });
-    } catch {
-      // Error is handled by the mutation
+  const renderMineContent = () => {
+    if (status === "loading") {
+      return (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+          {SKELETON_IDS.map((skeletonId) => (
+            <Card key={skeletonId} className="h-48 animate-pulse border-white/10 bg-white/4" />
+          ))}
+        </div>
+      );
     }
-    setRenameTarget(null);
+    if (status === "error") {
+      return (
+        <Card className="flex flex-col items-center justify-center border-white/10 bg-white/2 p-12 text-center">
+          <CardTitle className="text-xl">{t("common:errors.unexpected")}</CardTitle>
+          <Button
+            className="mt-6"
+            variant="outline"
+            disabled={projectsQuery.isFetching}
+            onClick={() => void projectsQuery.refetch()}
+          >
+            {t("page.retry")}
+          </Button>
+        </Card>
+      );
+    }
+    if (status === "empty") {
+      return (
+        <Card className="flex flex-col items-center justify-center border-white/10 bg-white/2 p-12 text-center">
+          <FolderPlus className="h-12 w-12 text-muted-foreground" aria-hidden />
+          <CardTitle className="mt-4 text-xl">{t("page.emptyTitle")}</CardTitle>
+          <CardDescription className="mt-1">{t("page.emptyDescription")}</CardDescription>
+        </Card>
+      );
+    }
+    if (status === "search-empty") {
+      return (
+        <Card className="flex flex-col items-center justify-center border-white/10 bg-white/2 p-12 text-center">
+          <MagnifyingGlass className="h-12 w-12 text-muted-foreground" aria-hidden />
+          <CardTitle className="mt-4 text-xl">{t("page.searchEmptyTitle")}</CardTitle>
+          <CardDescription className="mt-1">{t("page.searchEmptyDescription")}</CardDescription>
+        </Card>
+      );
+    }
+    if (status === "filter-empty") {
+      return (
+        <Card className="flex flex-col items-center justify-center border-white/10 bg-white/2 p-12 text-center">
+          <FunnelSimple className="h-12 w-12 text-muted-foreground" aria-hidden />
+          <CardTitle className="mt-4 text-xl">{t("page.filterEmptyTitle")}</CardTitle>
+          <CardDescription className="mt-1">{t("page.filterEmptyDescription")}</CardDescription>
+        </Card>
+      );
+    }
+    if (status === "folder-empty") {
+      return (
+        <Card className="flex flex-col items-center justify-center border-white/10 bg-white/2 p-12 text-center">
+          <FolderSimpleIcon className="h-12 w-12 text-muted-foreground" aria-hidden />
+          <CardTitle className="mt-4 text-xl">{t("page.folderEmptyTitle")}</CardTitle>
+          <CardDescription className="mt-1">{t("page.folderEmptyDescription")}</CardDescription>
+        </Card>
+      );
+    }
+    return (
+      <div>
+        {view === "grid" ? (
+          <ProjectGrid projects={projects} language={language} />
+        ) : (
+          <ProjectList projects={projects} language={language} />
+        )}
+        {pagination.hasMore && (
+          <div className="mt-6 flex flex-col items-center gap-2">
+            {projectsQuery.isFetchNextPageError && (
+              <p role="alert" className="text-sm text-destructive">
+                {t("common:errors.unexpected")}
+              </p>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={projectsQuery.isFetchingNextPage}
+              onClick={loadMore}
+            >
+              {projectsQuery.isFetchingNextPage ? t("common:status.loading") : t("page.loadMore")}
+              {!projectsQuery.isFetchingNextPage && (
+                <span className="text-muted-foreground">
+                  ({formatCount(pagination.remaining, language)})
+                </span>
+              )}
+            </Button>
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -124,16 +292,7 @@ export function ProjectsPage() {
             <h1 className="mt-3 text-4xl font-semibold tracking-tight">{t("page.title")}</h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              className="h-10 px-4 text-sm"
-              onClick={handleCreateBlank}
-              disabled={createProject.isPending}
-            >
-              <Plus className="mr-1 h-5 w-5" />
-              {createProject.isPending ? t("page.creating") : t("page.newProject")}
-            </Button>
-          </div>
+          <CreateProjectActions className="flex flex-wrap items-center gap-2" />
         </div>
       </motion.div>
 
@@ -156,146 +315,67 @@ export function ProjectsPage() {
         initial="initial"
         animate="animate"
         transition={{ duration: 0.4, delay: 0.1 }}
-        className="mt-6"
       >
-        {isLoading ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              "projects-skeleton-1",
-              "projects-skeleton-2",
-              "projects-skeleton-3",
-              "projects-skeleton-4",
-              "projects-skeleton-5",
-              "projects-skeleton-6",
-            ].map((skeletonId) => (
-              <Card key={skeletonId} className="h-48 animate-pulse border-white/10 bg-white/4" />
-            ))}
-          </div>
-        ) : !data?.projects || data.projects.length === 0 ? (
-          <Card className="flex flex-col items-center justify-center border-white/10 bg-white/2 p-12 text-center">
-            <FolderPlus className="h-12 w-12 text-muted-foreground" />
-            <CardTitle className="mt-4 text-xl">{t("page.emptyTitle")}</CardTitle>
-            <CardDescription className="mt-1">{t("page.emptyDescription")}</CardDescription>
-            <Button className="mt-6" onClick={handleCreateBlank} disabled={createProject.isPending}>
-              <Plus className="mr-2 h-5 w-5" />
-              {createProject.isPending ? t("page.creating") : t("page.create")}
+        <ProjectToolbar
+          search={searchInput}
+          onSearchChange={setSearchInput}
+          sort={sort}
+          order={order}
+          onSortChange={({ sort: nextSort, order: nextOrder }) => {
+            setSort(nextSort);
+            setOrder(nextOrder);
+          }}
+          view={view}
+          onViewChange={setView}
+          editorType={editorType}
+          onEditorTypeChange={setEditorType}
+          total={status === "ready" ? pagination.total : undefined}
+        />
+        <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
+          <aside className="w-full lg:w-64 lg:shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              className="flex w-full items-center justify-between lg:hidden"
+              aria-expanded={folderPanelOpen}
+              onClick={() => setFolderPanelOpen((open) => !open)}
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <FolderSimpleIcon className="h-4 w-4 shrink-0" aria-hidden />
+                <span className="truncate">{selectedFolderLabel}</span>
+              </span>
+              <CaretDownIcon
+                className={cn(
+                  "h-4 w-4 shrink-0 transition-transform",
+                  folderPanelOpen && "rotate-180",
+                )}
+                aria-hidden
+              />
             </Button>
-          </Card>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {data.projects.map((project) => (
-              <Link key={project.id} to={getCanvasRoute(project.id)}>
-                <Card className="group overflow-hidden border-white/10 bg-white/2 transition-colors hover:bg-white/5">
-                  <div className="relative aspect-16/10 bg-muted/60">
-                    {project.images?.[0]?.r2Url ? (
-                      <CdnMediaPreview
-                        src={project.images[0].r2Url}
-                        mediaType={project.images[0].mediaType}
-                        imagePreset="projectCard"
-                        videoPreset="assetCard"
-                        alt={project.name}
-                        className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center">
-                        <Image className="h-8 w-8 text-muted-foreground/50" />
-                      </div>
-                    )}
-
-                    {/* Actions Dropdown */}
-                    <div className="absolute right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100 has-data-[state=open]:opacity-100">
-                      <DropdownMenu modal={false}>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="secondary"
-                            size="icon"
-                            className="h-9 w-9 border border-white/10 bg-black/55 hover:bg-black/70"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                            }}
-                          >
-                            <DotsThreeVertical className="h-5 w-5" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" side="bottom" sideOffset={4}>
-                          <DropdownMenuItem
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleStartRename(project.id, project.name);
-                            }}
-                          >
-                            <PencilSimple className="mr-2 h-4 w-4" />
-                            {t("page.rename")}
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive focus:text-destructive"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDelete(project.id);
-                            }}
-                          >
-                            <Trash className="mr-2 h-4 w-4" />
-                            {t("page.delete")}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </div>
-
-                  <CardContent className="p-3">
-                    <p className="line-clamp-1 text-sm font-medium">{project.name}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {formatDate(project.updatedAt, language)}
-                    </p>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        )}
+            <div className={cn("mt-2 lg:mt-0 lg:block", folderPanelOpen ? "block" : "hidden")}>
+              <ProjectFolderTree
+                folders={foldersQuery.folders}
+                selectedFolderId={folderId}
+                expandedFolderIds={expandedFolderIds}
+                isLoading={foldersQuery.isLoading}
+                isError={foldersQuery.isError}
+                onRetry={foldersQuery.refetch}
+                onSelect={selectFolder}
+                onToggleExpanded={toggleFolderExpanded}
+                onAction={handleFolderAction}
+                onNewFolder={(parentId) => folderActions.openCreate(parentId)}
+              />
+            </div>
+          </aside>
+          <div className="min-w-0 flex-1">{renderMineContent()}</div>
+        </div>
       </motion.div>
       {activeTab === "shared" ? (
         <div id="shared-projects-panel" role="tabpanel" className="mt-6">
           <SharedProjects />
         </div>
       ) : null}
-
-      {/* Rename Dialog */}
-      <Dialog open={renameTarget !== null} onOpenChange={(open) => !open && setRenameTarget(null)}>
-        <DialogContent>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleRenameSubmit();
-            }}
-          >
-            <DialogHeader>
-              <DialogTitle>{t("page.rename")}</DialogTitle>
-              <DialogDescription>{t("page.nameLabel")}</DialogDescription>
-            </DialogHeader>
-            <div className="py-4">
-              <Input
-                autoFocus
-                value={renameValue}
-                onChange={(e) => setRenameValue(e.target.value)}
-                placeholder={t("page.namePlaceholder")}
-              />
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setRenameTarget(null)}>
-                {t("page.cancel")}
-              </Button>
-              <Button type="submit" disabled={updateProject.isPending || !renameValue.trim()}>
-                {updateProject.isPending ? t("page.creating") : t("page.rename")}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <ProjectFolderDialogs actions={folderActions} />
     </AppContentShell>
   );
 }

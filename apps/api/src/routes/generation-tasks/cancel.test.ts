@@ -290,6 +290,71 @@ describe("generation-tasks cancel route", () => {
     ).toHaveLength(1);
   });
 
+  it("cancels a queued Workflow task without moving credits when no reservation is held", async () => {
+    const db = getDb();
+    currentSessionUserId = `generation-cancel-workflow-unreserved-${randomUUID()}`;
+    const account = await createTestUser({
+      id: currentSessionUserId,
+      credits: 950,
+      dailyGrantedAt: TODAY_LOCAL,
+    });
+    const project = await createTestProject(account.id);
+    const taskId = randomUUID();
+
+    await db.insert(generationTasks).values({
+      id: taskId,
+      projectId: project.id,
+      userId: account.id,
+      type: "image_generate",
+      status: "queued",
+      priority: 0,
+      requestPayload: { prompt: "workflow-cancel-unreserved", model: "nano-banana-2" },
+      provider: "fal",
+      providerModel: "nano-banana-2",
+      creditsReserved: 0,
+      creditsReservationStatus: "pending",
+      executionEngine: "cloudflare_workflow",
+      idempotencyKey: `cancel-unreserved:${taskId}`,
+      workflowInstanceId: taskId,
+      executionPhase: "dispatching",
+      stateVersion: 2,
+    });
+
+    const response = await createTestApp().request("/cancel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ taskIds: [taskId] }),
+    });
+    const json: any = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(json.data.tasks).toHaveLength(1);
+    expect(json.data.tasks[0]).toMatchObject({
+      id: taskId,
+      status: "cancelled",
+      creditsReservationStatus: "pending",
+      stateVersion: 3,
+      cancellationRequestedAt: null,
+    });
+
+    const [storedTask] = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.id, taskId));
+    expect(storedTask).toMatchObject({
+      status: "cancelled",
+      creditsReservationStatus: "pending",
+    });
+    expect(storedTask.finishedAt).not.toBeNull();
+
+    // Nothing was reserved, so cancellation must not write a refund record or move the balance.
+    const [storedUser] = await db.select().from(user).where(eq(user.id, account.id));
+    expect(storedUser.credits).toBe(950);
+    expect(
+      await db.select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
+    ).toHaveLength(0);
+  });
+
   it("refunds exactly 40 credits when a queued Bria decomposition is cancelled", async () => {
     const db = getDb();
     currentSessionUserId = `generation-cancel-bria-${randomUUID()}`;

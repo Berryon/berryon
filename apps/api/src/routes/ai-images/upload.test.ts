@@ -7,9 +7,9 @@ import type { ApiFailure, ApiSuccess } from "@repo/shared";
 import { ERROR_CODES, getPlanEntitlements, MAX_UPLOAD_SIZE } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
-import { aiImages } from "../../db/schema";
+import { aiImages, projects } from "../../db/schema";
 import { getWorkspaceStorageUsage, incrementCanvasUpload } from "../../lib/storage-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, MockR2Service } from "../../test/mocks";
@@ -156,6 +156,7 @@ describe("Image Upload Route", () => {
     testUser = await createTestUser({ id: "test-user-id" });
     testProject = await createTestProject(testUser.id);
   });
+  afterEach(() => vi.restoreAllMocks());
 
   describe("POST /upload", () => {
     it("should upload a valid PNG image successfully", async () => {
@@ -196,6 +197,154 @@ describe("Image Upload Route", () => {
       expect(r2Service.getUploadCalls()).toHaveLength(0);
       expect(await getDb().select().from(aiImages)).toHaveLength(0);
       expect((await getWorkspaceStorageUsage(testUser.id)).canvasUploadBytes).toBe(limit - 500);
+    });
+
+    it("serializes final quota checks for simultaneous multipart uploads", async () => {
+      const mockR2 = new MockR2Service();
+      const { app } = createTestApp(mockR2);
+      const limit = getPlanEntitlements("free").workspaceStorageLimitBytes;
+      await incrementCanvasUpload(testUser.id, limit - 1500);
+      const upload = mockR2.upload.bind(mockR2);
+      let arrived = 0;
+      let release!: () => void;
+      const bothUploaded = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      vi.spyOn(mockR2, "upload").mockImplementation(async (options) => {
+        const result = await upload(options);
+        if (++arrived === 2) release();
+        await bothUploaded;
+        return result;
+      });
+      const responses = await Promise.all([
+        uploadFile(app, testProject.id, createMockPngFile()),
+        uploadFile(app, testProject.id, createMockPngFile()),
+      ]);
+      expect(responses.map((response) => response.status).sort()).toEqual([201, 402]);
+      const rows = await getDb().select().from(aiImages);
+      expect(rows).toHaveLength(1);
+      expect(await getWorkspaceStorageUsage(testUser.id)).toMatchObject({
+        canvasUploadBytes: limit - 500,
+        canvasUploadCount: 2,
+      });
+      expect(mockR2.getDeleteCalls()).toHaveLength(1);
+      expect(mockR2.getDeleteCalls()).not.toContain(rows[0].r2Key);
+    });
+
+    it("checks actual stored size under the lock and cleans only the rejected new object", async () => {
+      const mockR2 = new MockR2Service();
+      const { app } = createTestApp(mockR2);
+      const limit = getPlanEntitlements("free").workspaceStorageLimitBytes;
+      await incrementCanvasUpload(testUser.id, limit - 1500);
+      const upload = mockR2.upload.bind(mockR2);
+      vi.spyOn(mockR2, "upload").mockImplementation(async (options) => ({
+        ...(await upload(options)),
+        size: 2000,
+      }));
+      const response = await uploadFile(app, testProject.id, createMockPngFile());
+      expect(response.status).toBe(402);
+      expect(await response.json()).toMatchObject({
+        error: { code: ERROR_CODES.INSUFFICIENT_STORAGE },
+      });
+      expect(await getDb().select().from(aiImages)).toHaveLength(0);
+      expect((await getWorkspaceStorageUsage(testUser.id)).canvasUploadBytes).toBe(limit - 1500);
+      expect(mockR2.getDeleteCalls()).toEqual([mockR2.getUploadCalls()[0].key]);
+    });
+
+    it.each(["soft-deleted", "transferred"] as const)(
+      "rejects a project %s while the multipart upload is in progress",
+      async (change) => {
+        const mockR2 = new MockR2Service();
+        const { app } = createTestApp(mockR2);
+        const otherUser = await createTestUser({ id: "other-user-id" });
+        const upload = mockR2.upload.bind(mockR2);
+        vi.spyOn(mockR2, "upload").mockImplementation(async (options) => {
+          const result = await upload(options);
+          await getDb()
+            .update(projects)
+            .set(change === "soft-deleted" ? { deletedAt: new Date() } : { userId: otherUser.id })
+            .where(eq(projects.id, testProject.id));
+          return result;
+        });
+
+        const response = await uploadFile(app, testProject.id, createMockPngFile());
+
+        expect(response.status).toBe(404);
+        expect(await response.json()).toMatchObject({ error: { message: "Project not found" } });
+        expect(mockR2.getUploadCalls()).toHaveLength(1);
+        expect(await getDb().select().from(aiImages)).toHaveLength(0);
+        expect(await getWorkspaceStorageUsage(testUser.id)).toMatchObject({
+          canvasUploadBytes: 0,
+          canvasUploadCount: 0,
+        });
+        expect(mockR2.getDeleteCalls()).toEqual([mockR2.getUploadCalls()[0].key]);
+      },
+    );
+
+    it("rolls back multipart image and accounting together before cleaning its new key", async () => {
+      const mockR2 = new MockR2Service();
+      const { app } = createTestApp(mockR2);
+      const database = getDb();
+      const transaction = database.transaction.bind(database);
+      vi.spyOn(database, "transaction").mockImplementationOnce(async (callback, config) =>
+        transaction(async (tx) => {
+          await callback(tx);
+          throw new Error("Forced rollback");
+        }, config),
+      );
+      expect((await uploadFile(app, testProject.id, createMockPngFile())).status).toBe(500);
+      expect(await database.select().from(aiImages)).toHaveLength(0);
+      expect((await getWorkspaceStorageUsage(testUser.id)).canvasUploadCount).toBe(0);
+      expect(mockR2.getDeleteCalls()).toEqual([mockR2.getUploadCalls()[0].key]);
+    });
+
+    it("keeps the quota rejection and uploaded object if its cleanup lookup is unavailable", async () => {
+      const mockR2 = new MockR2Service();
+      const { app } = createTestApp(mockR2);
+      const limit = getPlanEntitlements("free").workspaceStorageLimitBytes;
+      await incrementCanvasUpload(testUser.id, limit - 1500);
+      const upload = mockR2.upload.bind(mockR2);
+      vi.spyOn(mockR2, "upload").mockImplementation(async (options) => ({
+        ...(await upload(options)),
+        size: 2000,
+      }));
+      const database = getDb();
+      const transaction = database.transaction.bind(database);
+      vi.spyOn(database, "transaction")
+        .mockImplementationOnce((callback, config) => transaction(callback, config))
+        .mockRejectedValueOnce(new Error("Recovery unavailable"));
+      expect((await uploadFile(app, testProject.id, createMockPngFile())).status).toBe(402);
+      expect(mockR2.getDeleteCalls()).toEqual([]);
+      expect(await database.select().from(aiImages)).toHaveLength(0);
+    });
+
+    it("recovers a lost multipart commit acknowledgement without deleting committed media", async () => {
+      const mockR2 = new MockR2Service();
+      const { app } = createTestApp(mockR2);
+      const database = getDb();
+      const transaction = database.transaction.bind(database);
+      vi.spyOn(database, "transaction").mockImplementationOnce(async (callback, config) => {
+        await transaction(callback, config);
+        throw new Error("Commit acknowledgement lost");
+      });
+      expect((await uploadFile(app, testProject.id, createMockPngFile())).status).toBe(201);
+      expect(await database.select().from(aiImages)).toHaveLength(1);
+      expect(await getWorkspaceStorageUsage(testUser.id)).toMatchObject({
+        canvasUploadBytes: 1000,
+        canvasUploadCount: 1,
+      });
+      expect(mockR2.getDeleteCalls()).toEqual([]);
+    });
+
+    it("retains uploaded media when neither commit nor recovery can establish its outcome", async () => {
+      const mockR2 = new MockR2Service();
+      const { app } = createTestApp(mockR2);
+      vi.spyOn(getDb(), "transaction")
+        .mockRejectedValueOnce(new Error("Unknown commit"))
+        .mockRejectedValueOnce(new Error("Database unavailable"));
+      expect((await uploadFile(app, testProject.id, createMockPngFile())).status).toBe(500);
+      expect(mockR2.getUploadCalls()).toHaveLength(1);
+      expect(mockR2.getDeleteCalls()).toEqual([]);
     });
 
     it("should upload a valid JPEG image successfully", async () => {

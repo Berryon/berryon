@@ -1,0 +1,244 @@
+/* OR03/OR05 group frames: flow-coordinate chrome above the flow surface, below menus/panels. */
+.nf-group-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+.nf-group-frame {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0;
+  border: 1.5px dashed color-mix(in srgb, var(--nf-group-accent) 72%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--nf-group-accent) 7%, transparent);
+  pointer-events: none;
+}
+.nf-group-layer [data-color="blue"] {
+  --nf-group-accent: #60a5fa;
+}
+.nf-group-layer [data-color="green"] {
+  --nf-group-accent: #4ade80;
+}
+.nf-group-layer [data-color="amber"] {
+  --nf-group-accent: #fbbf24;
+}
+.nf-group-layer [data-color="rose"] {
+  --nf-group-accent: #fb7185;
+}
+.nf-group-layer [data-color="violet"] {
+  --nf-group-accent: #a78bfa;
+}
+.nf-group-frame[data-dragging] {
+  border-style: solid;
+}
+/* Keep an open palette/editor above neighbouring frames (frames paint in document order). */
+.nf-group-frame[data-active] {
+  z-index: 2;
+}
+.nf-group-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 4px 0 8px;
+  /* Touch drags must reach the pointer handlers instead of becoming page scroll. */
+  touch-action: none;
+  border: 1px solid color-mix(in srgb, var(--nf-group-accent) 45%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--nf-group-accent) 18%, #171717);
+  color: color-mix(in srgb, var(--nf-group-accent) 82%, #fff);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 22px;
+  cursor: grab;
+  pointer-events: auto;
+  user-select: none;
+  transform: translateY(-100%);
+  white-space: nowrap;
+}
+.nf-group-header[data-dragging] {
+  cursor: grabbing;
+}
+.nf-group-title {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  cursor: text;
+}
+.nf-group-title:focus-visible {
+  border-radius: 3px;
+  outline: 1px solid rgb(255 255 255 / 45%);
+  outline-offset: 1px;
+}
+.nf-group-title-input {
+  flex: 0 1 132px;
+  width: 132px;
+  max-width: 160px;
+  height: 18px;
+  margin: 0;
+  padding: 0 4px;
+  border: 1px solid color-mix(in srgb, var(--nf-group-accent) 60%, transparent);
+  border-radius: 4px;
+  outline: none;
+  background: #262626;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  pointer-events: auto;
+}
+.nf-group-title-input:focus-visible {
+  outline: 1px solid rgb(255 255 255 / 40%);
+  outline-offset: 1px;
+}
+.nf-group-action {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.nf-group-action:hover:not(:disabled) {
+  background: rgb(255 255 255 / 16%);
+}
+.nf-group-action:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.nf-group-action > svg {
+  width: 11px;
+  height: 11px;
+}
+.nf-group-color-toggle {
+  width: 14px;
+  height: 14px;
+  margin: 0 1px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--nf-group-accent);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 35%),
+    0 0 0 1px rgb(255 255 255 / 45%);
+}
+.nf-group-color-toggle:hover:not(:disabled) {
+  background: var(--nf-group-accent);
+  filter: brightness(1.15);
+}
+.nf-group-colors {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 8px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 8px;
+  background: #1f1f1f;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+  cursor: default;
+  pointer-events: auto;
+}
+.nf-group-color-dot {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--nf-group-accent);
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 35%);
+}
+.nf-group-color-dot[aria-pressed="true"] {
+  border-color: rgb(255 255 255 / 85%);
+}
+.nf-group-color-dot:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / 45%);
+}
+.nf-group-color-dot:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.nf-group-ungroup {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.nf-group-ungroup:hover:not(:disabled) {
+  background: rgb(255 255 255 / 16%);
+}
+.nf-group-ungroup:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.nf-group-ungroup > svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* OR04 group member menu: the item labels are localized sentences, keep the panel readable. */
+.nf-group-members-menu {
+  min-width: 176px;
+}
+
+/* OR04 group resize: bottom-right corner handle and the dashed drag preview frame. */
+.nf-group-resize-handle {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--nf-group-accent) 70%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--nf-group-accent) 26%, #171717);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 30%);
+  cursor: nwse-resize;
+  pointer-events: auto;
+  touch-action: none;
+}
+.nf-group-resize-handle:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--nf-group-accent) 42%, #171717);
+}
+.nf-group-resize-handle:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.nf-group-resize-handle:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 45%);
+  outline-offset: 1px;
+}
+.nf-group-resize-preview {
+  position: absolute;
+  z-index: 3;
+  border: 1.5px dashed color-mix(in srgb, var(--nf-group-accent) 85%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--nf-group-accent) 5%, transparent);
+  pointer-events: none;
+}

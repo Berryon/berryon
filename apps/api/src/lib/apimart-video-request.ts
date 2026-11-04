@@ -153,7 +153,11 @@ export function buildApimartVideoGenerationBody(
   const resolution = getVideoResolution(params.resolution, config);
   if (resolution) body.resolution = resolution;
   if (config.mode) body.mode = config.mode;
-  if (config.audioField) body[config.audioField] = true;
+  // VI05: the audio switch is only part of the APIMart body for models whose
+  // request exposes it; omitting it keeps the historical default (audio on).
+  if (config.audioField) body[config.audioField] = params.audio ?? true;
+  else if (params.audio !== undefined)
+    throw new Error("audio is not supported for this video model");
   applyVideoMedia(body, config, media);
   return body;
 }

@@ -232,6 +232,82 @@ describe("AI Video Generation Route", () => {
       expect(records[0].type).toBe("video");
     });
 
+    it("forwards an explicit audio switch into the queued video task and keeps the default when omitted", async () => {
+      const { app, aiService } = createTestApp();
+      const db = getDb();
+
+      const silent = await requestVideo(app, {
+        projectId: testProject.id,
+        prompt: "a quiet forest",
+        model: "seedance-2.0",
+        aspectRatio: "16:9",
+        duration: 4,
+        resolution: "720p",
+        audio: false,
+      });
+      expect(silent.status).toBe(201);
+      const silentJson: any = await silent.json();
+      const [silentTask] = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.id, silentJson.data.task.id));
+      expect(silentTask.requestPayload).toMatchObject({
+        model: "seedance-2.0",
+        prompt: "a quiet forest",
+        audio: false,
+      });
+
+      const loud = await requestVideo(app, {
+        projectId: testProject.id,
+        prompt: "a loud forest",
+        model: "seedance-2.0",
+        aspectRatio: "16:9",
+        duration: 4,
+        resolution: "720p",
+      });
+      expect(loud.status).toBe(201);
+      const loudJson: any = await loud.json();
+      const [loudTask] = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.id, loudJson.data.task.id));
+      expect(loudTask.requestPayload).not.toHaveProperty("audio");
+      expect(aiService.getVideoCalls()).toHaveLength(0);
+    });
+
+    it("rejects an explicit audio switch for a video model without audio support", async () => {
+      const { app, aiService } = createTestApp();
+
+      for (const audio of [true, false]) {
+        const res = await requestVideo(app, {
+          projectId: testProject.id,
+          prompt: "veo cannot toggle audio",
+          model: "veo-3.1-fast-generate-preview",
+          aspectRatio: "16:9",
+          duration: 4,
+          audio,
+        });
+
+        expect(res.status).toBe(400);
+        const json: any = await res.json();
+        expect(json.success).toBe(false);
+        expect(json.error.code).toBe("INVALID_VIDEO_PARAMETERS");
+        expect(json.error.message).toContain("does not support audio generation");
+        expect(json.error.details).toEqual({
+          model: "veo-3.1-fast-generate-preview",
+          field: "audio",
+        });
+      }
+      expect(aiService.getVideoCalls()).toHaveLength(0);
+
+      const db = getDb();
+      const tasks = await db
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.userId, testUser.id));
+      expect(tasks).toHaveLength(0);
+    });
+
     it("maps insufficient credits to a rejected video submission without a task or reservation", async () => {
       await cleanupDatabase();
       currentSessionUserId = `video-test-user-${randomUUID()}`;

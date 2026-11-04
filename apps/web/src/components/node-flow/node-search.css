@@ -1,0 +1,210 @@
+/* Centered node search overlay. Rendered through the Dialog portal, so selectors are global. */
+.nf-node-search-overlay {
+  overscroll-behavior: contain;
+}
+.nf-node-search {
+  font-family:
+    "Node Flow Inter Controls", -apple-system, "system-ui", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: auto;
+  font-feature-settings: normal;
+  overscroll-behavior: contain;
+}
+.nf-node-search-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 10px;
+}
+.nf-node-search-glyph {
+  display: flex;
+  flex: 0 0 18px;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: rgb(255 255 255 / 40%);
+}
+.nf-node-search-glyph > svg {
+  width: 18px;
+  height: 18px;
+}
+.nf-node-search-filters {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 16px 10px;
+  border: 0;
+}
+.nf-node-search-chip {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 6%);
+  color: rgb(255 255 255 / 60%);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 24px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.nf-node-search-chip:hover {
+  background: rgb(255 255 255 / 10%);
+  color: rgb(255 255 255 / 80%);
+}
+.nf-node-search-chip[aria-pressed="true"] {
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+}
+.nf-node-search-chip:focus-visible {
+  outline: 1px solid rgb(255 255 255 / 60%);
+  outline-offset: 1px;
+}
+.nf-node-search-results {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 0 8px 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.nf-node-search-results::-webkit-scrollbar {
+  display: none;
+}
+.nf-node-search-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nf-node-search-empty {
+  margin: 0;
+  padding: 32px 16px;
+  color: rgb(255 255 255 / 40%);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+.nf-node-search-row {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.nf-node-search-row:hover,
+.nf-node-search-row[aria-selected="true"] {
+  background: rgb(255 255 255 / 10%);
+}
+.nf-node-search-row:focus-visible {
+  outline: 1px solid rgb(255 255 255 / 50%);
+  outline-offset: -1px;
+}
+.nf-node-search-thumb {
+  position: relative;
+  display: flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 5%);
+  color: rgb(255 255 255 / 50%);
+}
+.nf-node-search-thumb-fallback {
+  width: 18px;
+  height: 18px;
+}
+.nf-node-search-thumb-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #1b1b1b;
+}
+.nf-node-search-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.nf-node-search-row-title {
+  overflow: hidden;
+  color: rgb(255 255 255 / 90%);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nf-node-search-row-prompt {
+  display: flex;
+  gap: 6px;
+  overflow: hidden;
+  color: rgb(255 255 255 / 45%);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.nf-node-search-row-label {
+  flex: 0 0 auto;
+  color: rgb(255 255 255 / 30%);
+}
+.nf-node-search-row-prompt > :last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nf-node-search-row-type {
+  flex: 0 0 auto;
+  color: rgb(255 255 255 / 35%);
+  font-size: 11px;
+  line-height: 16px;
+}
+.nf-node-search-row mark {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 16%);
+  color: inherit;
+}
+.nf-node-search-footer {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 16px;
+  border-top: 1px solid rgb(255 255 255 / 8%);
+  color: rgb(255 255 255 / 35%);
+  font-size: 11px;
+  line-height: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nf-node-search {
+    animation: none;
+  }
+}

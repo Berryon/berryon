@@ -1,0 +1,796 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  createNodeFlowDocument,
+  type NodeFlowImageDraft,
+  nodeFlowDocumentSchema,
+} from "@repo/shared";
+import {
+  applyNodeFlowTask,
+  beginNodeFlowRun,
+  canConnectNodeFlow,
+  createNodeFlowNode,
+  createNodeFlowRun,
+  editIdleNodeFlow,
+  failNodeFlowSubmission,
+  getNodeFlowInputs,
+  getNodeFlowNodeSize,
+  getNodeFlowRun,
+  isNodeFlowNodeLocked,
+  restoreNodeFlowDocument,
+} from "./node-flow.ts";
+import {
+  resolveNodeFlowImageGeneration,
+  uniqueNodeFlowImageReferenceUrls,
+} from "./node-flow-image-settings.ts";
+
+const projectId = "00000000-0000-4000-8000-000000000001";
+function referenceDocument() {
+  const doc = createNodeFlowDocument();
+  doc.nodes = [
+    createNodeFlowNode(
+      "image",
+      { x: 0, y: 0 },
+      {
+        id: "reference",
+        media: { id: "asset", url: "https://img.berryon.art/reference.png" },
+      },
+    ),
+    createNodeFlowNode(
+      "image",
+      { x: 400, y: 0 },
+      {
+        id: "image",
+        prompt: "Create variations",
+        count: 3,
+      },
+    ),
+    createNodeFlowNode("video", { x: 800, y: 0 }, { id: "video", prompt: "Slow push-in" }),
+  ];
+  doc.edges = [{ id: "reference-image", source: "reference", target: "image" }];
+  return doc;
+}
+function completedDocument() {
+  const original = referenceDocument();
+  const run = createNodeFlowRun(original, "image", projectId);
+  const task = {
+    id: crypto.randomUUID(),
+    projectId,
+    status: "succeeded" as const,
+    errorMessage: null,
+    results: [0, 1, 2].map((i) => ({
+      mediaId: crypto.randomUUID(),
+      url: `https://img.berryon.art/variant-${i}.png`,
+      mediaType: "image" as const,
+    })),
+  };
+  return { doc: applyNodeFlowTask({ ...original, runs: [run] }, run.id, task), run, task };
+}
+
+test("persists effective prompt assets in the run snapshot", () => {
+  const doc = referenceDocument();
+  const image = doc.nodes.find((node) => node.id === "image")!;
+  image.draft = {
+    ...image.draft,
+    prompt: "Use the library image",
+    promptParts: [
+      { type: "text", text: "Use the library image" },
+      {
+        type: "asset",
+        assetId: "44444444-4444-4444-8444-444444444444",
+        title: "Library image",
+        media: { url: "https://img.berryon.art/library.png" },
+        previewUrl: "https://img.berryon.art/library-preview.webp",
+      },
+    ],
+  };
+  const run = createNodeFlowRun(doc, "image", projectId);
+  assert.equal(run.inputs.length, 1);
+  assert.deepEqual(run.assetReferences, [
+    {
+      assetId: "44444444-4444-4444-8444-444444444444",
+      title: "Library image",
+      media: {
+        id: "44444444-4444-4444-8444-444444444444",
+        url: "https://img.berryon.art/library.png",
+      },
+    },
+  ]);
+  assert.deepEqual(run.request.input.referenceImages, [
+    "https://img.berryon.art/reference.png",
+    "https://img.berryon.art/library.png",
+  ]);
+});
+
+test("does not duplicate a prompt asset that matches an edge input", () => {
+  const doc = referenceDocument();
+  const image = doc.nodes.find((node) => node.id === "image")!;
+  image.draft = {
+    ...image.draft,
+    promptParts: [
+      { type: "text", text: "Use the reference" },
+      {
+        type: "asset",
+        assetId: "44444444-4444-4444-8444-444444444444",
+        title: "Same image",
+        media: { url: "https://img.berryon.art/reference.png" },
+      },
+    ],
+  };
+  const run = createNodeFlowRun(doc, "image", projectId);
+  assert.equal(run.assetReferences, undefined);
+  assert.deepEqual(run.request.input.referenceImages, ["https://img.berryon.art/reference.png"]);
+});
+
+test("old run records without assetReferences still parse", () => {
+  const doc = referenceDocument();
+  const run = createNodeFlowRun(doc, "image", projectId);
+  const { assetReferences: _ignored, ...legacyRun } = run;
+  assert.doesNotThrow(() => nodeFlowDocumentSchema.parse({ ...doc, runs: [legacyRun] }));
+});
+
+test("legacy batch completion keeps split results once and snapshots the selected video input", () => {
+  const { doc, run, task } = completedDocument();
+  assert.equal(doc.nodes.length, 5);
+  assert.equal(doc.nodes.find((node) => node.id === "image")?.media?.id, task.results[0].mediaId);
+  const selectedId = `result-${task.results[1].mediaId}`;
+  assert.equal(doc.nodes.find((node) => node.id === selectedId)?.origin?.runId, run.id);
+  assert.equal(applyNodeFlowTask(doc, run.id, task), doc);
+  doc.edges.push({ id: "selected-video", source: selectedId, target: "video" });
+  const video = createNodeFlowRun(doc, "video", projectId);
+  assert.equal(video.request.kind, "video");
+  if (video.request.kind !== "video") throw new Error("wrong kind");
+  assert.equal(video.request.input.startImage, task.results[1].url);
+  assert.equal(video.request.input.duration, 4);
+  assert.equal(getNodeFlowRun(doc, "video"), undefined);
+  assert.equal(nodeFlowDocumentSchema.safeParse(beginNodeFlowRun(doc, video)).success, true);
+});
+
+test("upstream edits preserve prior results and independent branch attempts use independent keys", () => {
+  const { doc, run, task } = completedDocument();
+  doc.nodes[0].media = { id: "new", url: "https://img.berryon.art/new.png" };
+  doc.nodes[1].draft.prompt = "Changed prompt";
+  assert.equal(doc.nodes[1].media?.id, task.results[0].mediaId);
+  assert.equal(run.inputs[0].media.url, "https://img.berryon.art/reference.png");
+  const left = createNodeFlowRun(doc, "image", projectId);
+  const right = createNodeFlowRun(doc, `result-${task.results[1].mediaId}`, projectId);
+  assert.notEqual(left.id, right.id);
+  assert.deepEqual(left.inputs[0].media, doc.nodes[0].media);
+  const rerun = beginNodeFlowRun(doc, left);
+  assert.equal(rerun.nodes.length, doc.nodes.length);
+  assert.deepEqual(rerun.nodes.find((node) => node.id === "image")?.resultHistory, [
+    { runId: run.id, mediaIds: task.results.map((result) => result.mediaId) },
+  ]);
+  assert.equal(rerun.runs.length, 2);
+});
+
+test("refresh preserves request and UUID and requires explicit unknown recovery", () => {
+  const doc = referenceDocument();
+  const run = createNodeFlowRun(doc, "image", projectId);
+  const restored = restoreNodeFlowDocument(beginNodeFlowRun(doc, run));
+  assert.equal(restored.runs[0].status, "unknown");
+  assert.equal(restored.runs[0].id, run.id);
+  assert.deepEqual(restored.runs[0].request, run.request);
+  assert.equal(restoreNodeFlowDocument(restored), restored);
+});
+
+test("late callbacks cannot overwrite terminal results, other projects, or tasks", () => {
+  const { doc, run, task } = completedDocument();
+  assert.equal(applyNodeFlowTask(doc, crypto.randomUUID(), task), doc);
+  assert.equal(applyNodeFlowTask(doc, run.id, { ...task, projectId: crypto.randomUUID() }), doc);
+  assert.equal(applyNodeFlowTask(doc, run.id, { ...task, id: crypto.randomUUID() }), doc);
+  assert.equal(applyNodeFlowTask(doc, run.id, { ...task, status: "running" }), doc);
+  assert.equal(applyNodeFlowTask(doc, run.id, { ...task, status: "failed" }), doc);
+  doc.nodes = doc.nodes.filter((node) => node.id !== `result-${task.results[1].mediaId}`);
+  assert.equal(applyNodeFlowTask(doc, run.id, task), doc, "Deleted result stays deleted");
+});
+
+test("rejected recovery retains the paid key while a rejected first submission fails", () => {
+  const run = createNodeFlowRun(referenceDocument(), "image", projectId);
+  const failed = failNodeFlowSubmission(run, true, true, "rate limited");
+  assert.equal(failed.status, "unknown");
+  assert.equal(failed.id, run.id);
+  assert.equal(failNodeFlowSubmission(run, true, false, "rejected").status, "failed");
+});
+
+test("active owner protects content and incoming edges while unrelated graph edits remain available", () => {
+  const initial = referenceDocument();
+  const doc = beginNodeFlowRun(initial, createNodeFlowRun(initial, "image", projectId));
+  assert.equal(isNodeFlowNodeLocked(doc, "image"), true);
+  assert.equal(isNodeFlowNodeLocked(doc, "reference"), false);
+  assert.equal(
+    editIdleNodeFlow(doc, (value) => ({
+      ...value,
+      nodes: value.nodes.filter((node) => node.id !== "image"),
+    })),
+    doc,
+  );
+  assert.equal(
+    editIdleNodeFlow(doc, (value) => ({
+      ...value,
+      nodes: value.nodes.map((node) =>
+        node.id === "image" ? { ...node, draft: { ...node.draft, prompt: "Changed" } } : node,
+      ),
+    })),
+    doc,
+  );
+  assert.equal(
+    editIdleNodeFlow(doc, (value) => ({ ...value, edges: [] })),
+    doc,
+  );
+  const next = editIdleNodeFlow(doc, (value) => ({
+    ...value,
+    nodes: [
+      ...value.nodes.map((node) =>
+        node.id === "image"
+          ? {
+              ...node,
+              title: "Renamed",
+              position: { x: 450, y: 40 },
+              size: { width: 500, height: 300 },
+            }
+          : node,
+      ),
+      createNodeFlowNode("image", { x: 0, y: 800 }),
+    ],
+  }));
+  assert.equal(next.nodes.length, doc.nodes.length + 1);
+});
+
+test("connections support generic graph cycles while duplicate, self and active checks remain", () => {
+  const doc = referenceDocument();
+  assert.equal(canConnectNodeFlow(doc, { source: "image", target: "reference" }), true);
+  assert.equal(canConnectNodeFlow(doc, { source: "reference", target: "image" }), false);
+  assert.equal(canConnectNodeFlow(doc, { source: "image", target: "image" }), false);
+  assert.equal(canConnectNodeFlow(doc, { source: "video", target: "image" }), true);
+  assert.equal(canConnectNodeFlow(doc, { source: "missing", target: "image" }), false);
+  doc.edges.push({ id: "image-video", source: "image", target: "video" });
+  assert.equal(canConnectNodeFlow(doc, { source: "reference", target: "video" }), true);
+  const run = createNodeFlowRun(doc, "image", projectId);
+  assert.equal(
+    canConnectNodeFlow(beginNodeFlowRun(doc, run), { source: "video", target: "image" }),
+    false,
+  );
+  assert.deepEqual(getNodeFlowInputs(doc, "video"), [], "Unfinished content is not a media input");
+  assert.throws(() => createNodeFlowRun(doc, "video", projectId), /missingReference/);
+});
+
+test("text and audio stay graph objects and cannot silently become video generation", () => {
+  const doc = referenceDocument();
+  for (const type of ["text", "audio"] as const) {
+    const node = createNodeFlowNode(type, { x: 0, y: 500 }, { id: type });
+    assert.equal(node.media, null);
+    assert.equal(node.origin, null);
+    doc.nodes.push(node);
+    assert.equal(canConnectNodeFlow(doc, { source: type, target: "image" }), true);
+    assert.equal(canConnectNodeFlow(doc, { source: "image", target: type }), true);
+    assert.throws(() => createNodeFlowRun(doc, type, projectId), /unsupportedNodeType/);
+  }
+  for (const type of ["text", "audio", "video"] as const) {
+    const linked = { ...doc, edges: [{ id: "input", source: type, target: "image" }] };
+    assert.throws(() => createNodeFlowRun(linked, "image", projectId), /unsupportedInputType/);
+  }
+});
+
+test("generation checks image reference limits independently from graph links", () => {
+  const doc = referenceDocument();
+  for (let i = 0; i < 14; i++) {
+    const source = createNodeFlowNode(
+      "image",
+      { x: 0, y: i * 250 },
+      {
+        id: `source-${i}`,
+        media: { id: `asset-${i}`, url: `https://img.berryon.art/${i}.png` },
+      },
+    );
+    doc.nodes.push(source);
+    doc.edges.push({ id: `input-${i}`, source: source.id, target: "image" });
+  }
+  assert.equal(nodeFlowDocumentSchema.safeParse(doc).success, true);
+  assert.throws(() => createNodeFlowRun(doc, "image", projectId), /tooManyInputs/);
+  doc.edges.pop();
+  assert.equal(createNodeFlowRun(doc, "image", projectId).inputs.length, 14);
+  doc.edges = [
+    { id: "first", source: "reference", target: "video" },
+    { id: "second", source: "source-0", target: "video" },
+  ];
+  assert.equal(nodeFlowDocumentSchema.safeParse(doc).success, true);
+  // first-frame mode now reports too-many-frames for a second input (VI04 cardinality).
+  assert.throws(() => createNodeFlowRun(doc, "video", projectId), /videoTooManyFrames/);
+});
+
+test("node sizing uses explicit dimensions and fixed empty defaults", () => {
+  for (const type of ["image", "text", "video", "audio"] as const) {
+    const node = createNodeFlowNode(type, { x: 0, y: 0 });
+    assert.deepEqual(getNodeFlowNodeSize(node), {
+      width: type === "video" || type === "audio" ? 444 : 250,
+      height: 250,
+    });
+    assert.deepEqual(getNodeFlowNodeSize({ ...node, size: { width: 600, height: 400 } }), {
+      width: 600,
+      height: 400,
+    });
+  }
+  const image = createNodeFlowNode(
+    "image",
+    { x: 0, y: 0 },
+    {
+      media: {
+        id: "uploaded",
+        url: "https://img.berryon.art/reference.png",
+        width: 1200,
+        height: 630,
+      },
+    },
+  );
+  assert.deepEqual(getNodeFlowNodeSize(image), { width: 476, height: 250 });
+  assert.deepEqual(
+    getNodeFlowNodeSize({ ...image, media: { ...image.media!, width: 1_000_000, height: 1 } }),
+    {
+      width: 10_000,
+      height: 250,
+    },
+  );
+  assert.deepEqual(
+    getNodeFlowNodeSize({ ...image, media: { ...image.media!, width: 1, height: 1_000_000 } }),
+    {
+      width: 1,
+      height: 250,
+    },
+  );
+  assert.deepEqual(getNodeFlowNodeSize({ ...image, size: { width: 600, height: 400 } }), {
+    width: 600,
+    height: 400,
+  });
+});
+
+test("fresh batches need no extra result nodes and still refuse to trim full run history", () => {
+  const doc = referenceDocument();
+  for (let i = doc.nodes.length; i < 200; i++)
+    doc.nodes.push(createNodeFlowNode("image", { x: 0, y: i * 5 }));
+  const run = createNodeFlowRun(doc, "image", projectId);
+  assert.equal(beginNodeFlowRun(doc, run).nodes.length, 200);
+  doc.runs = Array.from({ length: 100 }, () => ({
+    ...run,
+    id: crypto.randomUUID(),
+    status: "failed" as const,
+  }));
+  assert.throws(() => createNodeFlowRun(doc, "image", projectId), /flowLimitReached/);
+});
+
+test("rerunning a legacy split card keeps its one foreign result without an archive node", () => {
+  const { doc, task } = completedDocument();
+  const mediaId = task.results[1].mediaId;
+  const nodeId = `result-${mediaId}`;
+  const attempt = createNodeFlowRun(doc, nodeId, projectId);
+  const next = beginNodeFlowRun(doc, attempt);
+  assert.equal(next.nodes.length, doc.nodes.length);
+  assert.deepEqual(next.nodes.find((node) => node.id === nodeId)?.resultHistory, [
+    { runId: doc.runs[0].id, mediaIds: [mediaId] },
+  ]);
+  assert.equal(next.runs.at(-1)?.nodeId, nodeId);
+  assert.equal(nodeFlowDocumentSchema.safeParse(next).success, true);
+  const copy = createNodeFlowNode(
+    "image",
+    { x: 0, y: 1000 },
+    {
+      id: "copy",
+      media: doc.nodes.find((node) => node.id === nodeId)!.media!,
+    },
+  );
+  const withCopy = { ...doc, nodes: [...doc.nodes, copy] };
+  assert.equal(beginNodeFlowRun(withCopy, attempt).nodes.length, withCopy.nodes.length);
+});
+
+test("legacy active runs retain split-result capacity when unrelated nodes are added", () => {
+  const initial = referenceDocument();
+  const doc = { ...initial, runs: [createNodeFlowRun(initial, "image", projectId)] };
+  assert.throws(
+    () =>
+      editIdleNodeFlow(doc, (value) => {
+        const nodes = [...value.nodes];
+        for (let i = nodes.length; i < 199; i++)
+          nodes.push(createNodeFlowNode("image", { x: 0, y: i * 5 }));
+        return { ...value, nodes };
+      }),
+    /flowLimitReached/,
+  );
+});
+
+test("paid tasks reserve serialized output space before result URLs arrive", () => {
+  const doc = referenceDocument();
+  for (let i = 0; i < 21; i++)
+    doc.nodes.push(createNodeFlowNode("image", { x: 0, y: i * 5 }, { prompt: "x".repeat(12000) }));
+  assert.equal(nodeFlowDocumentSchema.safeParse(doc).success, true);
+  assert.throws(() => createNodeFlowRun(doc, "image", projectId), /flowLimitReached/);
+});
+
+test("image runs freeze exactly the resolver parameters and requested reference URLs", () => {
+  const examples: NodeFlowImageDraft[] = [
+    { model: "seedream-5-lite", imageSize: "3K", aspectRatio: "4:3" },
+    { model: "gpt-image-2", imageSize: "1K", aspectRatio: "auto", quality: "high" },
+    {
+      model: "gpt-image-2.5-sunburst",
+      imageSize: "1K",
+      aspectRatio: "16:9",
+      quality: "low",
+      width: 1920,
+      height: 1088,
+    },
+    {
+      model: "midjourney-v8.2",
+      imageSize: "2K",
+      aspectRatio: "16:9",
+      midjourneyOptions: { hd: true, raw: true, referenceStrength: 1.5 },
+    },
+  ];
+  for (const image of examples) {
+    const doc = referenceDocument();
+    doc.nodes[1].draft = { prompt: "Configured request", count: 2, image };
+    const resolved = resolveNodeFlowImageGeneration(doc.nodes[1], 1);
+    const run = createNodeFlowRun(doc, "image", projectId);
+    assert.deepEqual(run.request, {
+      kind: "image",
+      input: {
+        ...resolved.input,
+        projectId,
+        prompt: "Configured request",
+        referenceImages: [doc.nodes[0].media!.url],
+      },
+    });
+    assert.equal(nodeFlowDocumentSchema.safeParse(beginNodeFlowRun(doc, run)).success, true);
+    assert.equal(doc.runs.length, 0);
+  }
+});
+
+test("legacy v2 runs retain the exact original request without writing image defaults", () => {
+  const doc = referenceDocument();
+  const run = createNodeFlowRun(doc, "image", projectId);
+  assert.deepEqual(run.request, {
+    kind: "image",
+    input: {
+      projectId,
+      model: "gpt-image-2.5-flare",
+      prompt: "Create variations",
+      referenceImages: ["https://img.berryon.art/reference.png"],
+      numberOfImages: 3,
+      aspectRatio: "16:9",
+      imageSize: "1K",
+      quality: "medium",
+      width: 1536,
+      height: 864,
+    },
+  });
+  assert.equal(doc.nodes[1].draft.image, undefined);
+});
+
+test("model-specific reference caps reject paid run creation without changing the graph", () => {
+  const doc = referenceDocument();
+  doc.nodes[1].draft = {
+    prompt: "Reference test",
+    count: 1,
+    image: { model: "ideogram-4.5", imageSize: "1K", aspectRatio: "auto", quality: "medium" },
+  };
+  for (let i = 0; i < 5; i++) {
+    const source = createNodeFlowNode(
+      "image",
+      { x: 0, y: i * 250 },
+      {
+        id: `extra-${i}`,
+        media: { id: `asset-${i}`, url: `https://img.berryon.art/${i}.png` },
+      },
+    );
+    doc.nodes.push(source);
+    doc.edges.push({ id: `input-${i}`, source: source.id, target: "image" });
+  }
+  const before = structuredClone(doc);
+  assert.throws(() => createNodeFlowRun(doc, "image", projectId), /tooManyInputs/);
+  assert.deepEqual(doc, before);
+  doc.edges.pop();
+  assert.equal(createNodeFlowRun(doc, "image", projectId).inputs.length, 5);
+});
+
+test("copied media keeps both source snapshots while image request and quote use one URL", () => {
+  const doc = referenceDocument();
+  const source = doc.nodes[0];
+  doc.nodes.push(
+    createNodeFlowNode("image", { x: 0, y: 400 }, { id: "copy", media: source.media! }),
+  );
+  doc.edges.push({ id: "copy-input", source: "copy", target: "image" });
+  doc.nodes[1].draft = {
+    prompt: "Use copied references",
+    count: 1,
+    image: { model: "nano-banana-2.1", imageSize: "1K", aspectRatio: "auto" },
+  };
+  const run = createNodeFlowRun(doc, "image", projectId);
+  assert.equal(run.inputs.length, 2);
+  assert.deepEqual(
+    run.inputs.map((input) => input.nodeId),
+    ["reference", "copy"],
+  );
+  assert.equal(run.request.kind, "image");
+  if (run.request.kind !== "image") throw new Error("Expected image");
+  assert.deepEqual(run.request.input.referenceImages, [source.media!.url]);
+  const unique = uniqueNodeFlowImageReferenceUrls(run.inputs.map((input) => input.media.url));
+  const preview = resolveNodeFlowImageGeneration(doc.nodes[1], unique.length);
+  assert.equal(preview.credits, resolveNodeFlowImageGeneration(doc.nodes[1], 1).credits);
+  assert.equal(preview.credits, 10);
+
+  // Persisted paid attempts may predate URL deduplication; restore must retain their exact request.
+  run.request.input.referenceImages = [source.media!.url, source.media!.url];
+  const restored = restoreNodeFlowDocument(beginNodeFlowRun(doc, run));
+  assert.equal(restored.runs[0].status, "unknown");
+  assert.equal(restored.runs[0].id, run.id);
+  assert.deepEqual(restored.runs[0].request, run.request);
+});
+
+test("image reference caps count unique request URLs while preserving incoming source order", () => {
+  const doc = referenceDocument();
+  doc.nodes[1].draft = {
+    prompt: "Reference cap",
+    count: 1,
+    image: { model: "ideogram-4.5", imageSize: "1K", aspectRatio: "auto", quality: "medium" },
+  };
+  for (let i = 0; i < 5; i++) {
+    const url = i === 1 ? doc.nodes[0].media!.url : `https://img.berryon.art/input-${i}.png`;
+    const source = createNodeFlowNode(
+      "image",
+      { x: 0, y: (i + 1) * 200 },
+      {
+        id: `duplicate-input-${i}`,
+        media: { id: `input-media-${i}`, url },
+      },
+    );
+    doc.nodes.push(source);
+    doc.edges.push({ id: `ordered-${i}`, source: source.id, target: "image" });
+  }
+  const run = createNodeFlowRun(doc, "image", projectId);
+  assert.equal(run.inputs.length, 6);
+  if (run.request.kind !== "image") throw new Error("Expected image");
+  assert.deepEqual(run.request.input.referenceImages, [
+    doc.nodes[0].media!.url,
+    "https://img.berryon.art/input-0.png",
+    "https://img.berryon.art/input-2.png",
+    "https://img.berryon.art/input-3.png",
+    "https://img.berryon.art/input-4.png",
+  ]);
+  const duplicatedSource = doc.nodes.find((node) => node.id === "duplicate-input-1")!;
+  duplicatedSource.media = { id: "sixth", url: "https://img.berryon.art/sixth.png" };
+  assert.throws(() => createNodeFlowRun(doc, "image", projectId), /tooManyInputs/);
+});
+
+test("ordered inputs freeze prompt numbers, URL order and repeat mentions from the same snapshot", () => {
+  const doc = referenceDocument();
+  for (const [id, order] of [
+    ["first", 0],
+    ["second", 1],
+  ] as const) {
+    doc.nodes.push(
+      createNodeFlowNode(
+        "image",
+        { x: 0, y: 0 },
+        {
+          id,
+          media: { id, url: `https://img.berryon.art/${id}.png` },
+        },
+      ),
+    );
+    doc.edges.push({ id: `${id}-input`, source: id, target: "image", order });
+  }
+  doc.edges[0].order = 2;
+  doc.nodes[1].draft.prompt = "Old cached text must not be submitted";
+  doc.nodes[1].draft.promptParts = [
+    { type: "reference", nodeId: "reference" },
+    { type: "text", text: " / " },
+    { type: "reference", nodeId: "first" },
+    { type: "text", text: " / " },
+    { type: "reference", nodeId: "reference" },
+  ];
+  const run = createNodeFlowRun(doc, "image", projectId);
+  assert.deepEqual(
+    run.inputs.map((input) => input.nodeId),
+    ["first", "second", "reference"],
+  );
+  assert.equal(run.request.input.prompt, "{{Image 3}} / {{Image 1}} / {{Image 3}}");
+  assert.deepEqual(
+    run.request.input.referenceImages,
+    run.inputs.map((input) => input.media.url),
+  );
+  const frozen = run.inputs[0].media.url;
+  doc.nodes.find((node) => node.id === "first")!.media!.url = "https://img.berryon.art/changed.png";
+  assert.equal(run.inputs[0].media.url, frozen);
+});
+
+test("rich references to different nodes sharing a URL map to one final image index", () => {
+  const doc = referenceDocument();
+  doc.nodes.push(
+    createNodeFlowNode("image", { x: 0, y: 0 }, { id: "copy", media: { ...doc.nodes[0].media! } }),
+  );
+  doc.edges[0].order = 1;
+  doc.edges.push({ id: "copy-first", source: "copy", target: "image", order: 0 });
+  doc.nodes[1].draft.promptParts = [
+    { type: "reference", nodeId: "reference" },
+    { type: "text", text: " with " },
+    { type: "reference", nodeId: "copy" },
+  ];
+  const run = createNodeFlowRun(doc, "image", projectId);
+  assert.equal(run.inputs.length, 2);
+  assert.equal(run.request.input.prompt, "{{Image 1}} with {{Image 1}}");
+  assert.deepEqual(run.request.input.referenceImages, [doc.nodes[0].media!.url]);
+  doc.nodes[0].media = null;
+  assert.throws(() => createNodeFlowRun(doc, "image", projectId), /missingReference/);
+});
+
+test("video rich references use the single frozen start-frame input without changing plain prompts", () => {
+  const doc = referenceDocument();
+  doc.edges.push({ id: "start-frame", source: "reference", target: "video", order: 4 });
+  doc.nodes[2].draft.promptParts = [
+    { type: "text", text: "Move " },
+    { type: "reference", nodeId: "reference" },
+  ];
+  const video = createNodeFlowRun(doc, "video", projectId);
+  assert.equal(video.request.input.prompt, "Move {{Image 1}}");
+  delete doc.nodes[2].draft.promptParts;
+  doc.nodes[2].draft.prompt = "Original plain prompt";
+  assert.equal(
+    createNodeFlowRun(doc, "video", projectId).request.input.prompt,
+    "Original plain prompt",
+  );
+});
+
+test("active owner cannot change rich parameters or ordered incoming edges", () => {
+  const doc = referenceDocument();
+  doc.nodes[1].draft.promptParts = [{ type: "reference", nodeId: "reference" }];
+  const active = beginNodeFlowRun(doc, createNodeFlowRun(doc, "image", projectId));
+  assert.equal(
+    editIdleNodeFlow(active, (value) => ({
+      ...value,
+      nodes: value.nodes.map((node) =>
+        node.id === "image" ? { ...node, draft: { ...node.draft, promptParts: [] } } : node,
+      ),
+    })),
+    active,
+  );
+  assert.equal(
+    editIdleNodeFlow(active, (value) => ({
+      ...value,
+      edges: value.edges.map((edge) => ({ ...edge, order: 1 })),
+    })),
+    active,
+  );
+});
+
+test("legacy split cards keep rich identities; fresh reruns preserve the batch in history", () => {
+  const doc = referenceDocument();
+  doc.nodes.push(
+    createNodeFlowNode(
+      "image",
+      { x: 0, y: 0 },
+      {
+        id: "first",
+        media: { id: "first", url: "https://img.berryon.art/first.png" },
+      },
+    ),
+  );
+  doc.edges[0].order = 1;
+  doc.edges.push({ id: "first-input", source: "first", target: "image", order: 0 });
+  doc.nodes[1].draft.promptParts = [
+    { type: "reference", nodeId: "reference" },
+    { type: "text", text: " then " },
+    { type: "reference", nodeId: "first" },
+  ];
+  const run = createNodeFlowRun(doc, "image", projectId);
+  const results = [0, 1].map((i) => ({
+    mediaId: crypto.randomUUID(),
+    mediaType: "image" as const,
+    url: `https://img.berryon.art/output-${i}.png`,
+  }));
+  const completed = applyNodeFlowTask({ ...doc, runs: [run] }, run.id, {
+    id: crypto.randomUUID(),
+    projectId,
+    status: "succeeded",
+    results,
+    errorMessage: null,
+  });
+  const extra = completed.nodes.find((node) => node.id === `result-${results[1].mediaId}`)!;
+  assert.deepEqual(extra.draft.promptParts, doc.nodes[1].draft.promptParts);
+  assert.notEqual(extra.draft.promptParts, doc.nodes[1].draft.promptParts);
+  assert.deepEqual(
+    getNodeFlowInputs(completed, extra.id).map((input) => input.nodeId),
+    ["first", "reference"],
+  );
+  assert.equal(
+    createNodeFlowRun(completed, extra.id, projectId).request.input.prompt,
+    run.request.input.prompt,
+  );
+  completed.nodes[1].draft.promptParts = [{ type: "text", text: "Different draft now" }];
+  const restart = beginNodeFlowRun(completed, createNodeFlowRun(completed, "image", projectId));
+  assert.equal(restart.nodes.length, completed.nodes.length);
+  assert.deepEqual(restart.nodes[1].resultHistory, [
+    { runId: run.id, mediaIds: results.map((result) => result.mediaId) },
+  ]);
+  assert.equal(restart.runs[0].request.input.prompt, run.request.input.prompt);
+  assert.deepEqual(restart.runs[0], completed.runs[0]);
+});
+
+test("negative prompt reaches the image run payload and is absent when unset", () => {
+  const withNegative = createNodeFlowDocument();
+  withNegative.nodes = [
+    createNodeFlowNode(
+      "image",
+      { x: 0, y: 0 },
+      {
+        id: "image",
+        prompt: "p",
+        count: 1,
+        image: {
+          model: "nano-banana-2",
+          imageSize: "1K",
+          aspectRatio: "1:1",
+          negativePrompt: "blurry, watermark",
+        } satisfies NodeFlowImageDraft,
+      },
+    ),
+  ];
+  const run = createNodeFlowRun(withNegative, "image", projectId);
+  assert.equal(run.request.kind, "image");
+  if (run.request.kind !== "image") return;
+  assert.equal(run.request.input.negativePrompt, "blurry, watermark");
+
+  const withoutNegative = createNodeFlowDocument();
+  withoutNegative.nodes = [
+    createNodeFlowNode(
+      "image",
+      { x: 0, y: 0 },
+      {
+        id: "image",
+        prompt: "p",
+        count: 1,
+        image: { model: "nano-banana-2", imageSize: "1K", aspectRatio: "1:1" },
+      },
+    ),
+  ];
+  const cleared = createNodeFlowRun(withoutNegative, "image", projectId);
+  assert.equal(cleared.request.kind, "image");
+  if (cleared.request.kind !== "image") return;
+  assert.equal("negativePrompt" in cleared.request.input, false);
+});
+
+test("GN10: terminal updates clear cancel markers and keep earlier owner results", () => {
+  const { doc, task } = completedDocument();
+  const owner = doc.nodes.find((node) => node.id === "image")!;
+  const run = createNodeFlowRun(doc, "image", projectId);
+  const started = beginNodeFlowRun(doc, run);
+  started.runs[1].cancelRequestedAt = "2026-10-21T00:00:01.000Z";
+  const queuedTask = { ...task, status: "queued" as const, results: null };
+  const queued = applyNodeFlowTask(started, run.id, queuedTask);
+  assert.equal(getNodeFlowRun(queued, "image")?.cancelRequestedAt, "2026-10-21T00:00:01.000Z");
+  assert.equal(applyNodeFlowTask(queued, run.id, queuedTask), queued);
+  const failed = applyNodeFlowTask(queued, run.id, {
+    ...queuedTask,
+    status: "failed",
+    errorMessage: "provider timeout",
+    errorCode: "provider_timeout",
+  });
+  const failedRun = getNodeFlowRun(failed, "image")!;
+  assert.equal(failedRun.error, "provider timeout");
+  assert.equal(failedRun.errorCode, "provider_timeout");
+  assert.equal("cancelRequestedAt" in failedRun, false);
+  const failedOwner = failed.nodes.find((node) => node.id === "image")!;
+  assert.deepEqual([failedOwner.media, failedOwner.origin], [owner.media, owner.origin]);
+  assert.equal(nodeFlowDocumentSchema.safeParse(failed).success, true);
+});
+
+test("GN10: a 3-of-4 success materializes exactly the returned results", () => {
+  const { task } = completedDocument();
+  const doc = referenceDocument();
+  doc.nodes[1].draft.count = 4;
+  const run = createNodeFlowRun(doc, "image", projectId);
+  const done = applyNodeFlowTask(beginNodeFlowRun(doc, run), run.id, task);
+  const owner = done.nodes.find((node) => node.id === "image")!;
+  assert.equal(owner.media?.id, task.results[0].mediaId);
+  assert.deepEqual(owner.resultHistory, [
+    { runId: run.id, mediaIds: task.results.map((item) => item.mediaId) },
+  ]);
+  assert.equal(done.nodes.length, doc.nodes.length);
+});

@@ -1,0 +1,144 @@
+/* VI02 full-screen video preview controls, layered inside .nf-preview-frame above the media. */
+.node-flow-canvas .nf-preview-video:fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  background: #000;
+}
+.node-flow-canvas .nf-preview-video:fullscreen .nf-preview-media {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.node-flow-canvas .nf-preview-video:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.node-flow-canvas .nf-preview-video-controls {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 10px;
+  background: linear-gradient(to top, rgb(0 0 0 / 82%), rgb(0 0 0 / 0%));
+  cursor: default;
+}
+
+.node-flow-canvas .nf-preview-video-button {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  color: rgb(255 255 255 / 92%);
+  border-radius: 999px;
+}
+
+.node-flow-canvas .nf-preview-video-button:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+.node-flow-canvas .nf-preview-video-seek {
+  --nf-video-progress: 0%;
+
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  appearance: none;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--primary) var(--nf-video-progress),
+    rgb(255 255 255 / 28%) var(--nf-video-progress)
+  );
+  cursor: pointer;
+}
+
+.node-flow-canvas .nf-preview-video-seek:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.node-flow-canvas .nf-preview-video-seek::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.node-flow-canvas .nf-preview-video-seek::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.node-flow-canvas .nf-preview-video-time {
+  flex: none;
+  min-width: 88px;
+  color: rgb(255 255 255 / 82%);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .node-flow-canvas .nf-preview-video-time {
+    min-width: 0;
+    font-size: 11px;
+  }
+}
+
+/* HI10: centered loading overlay while a large image preview is still downloading. */
+.node-flow-canvas .nf-preview-media-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: var(--nf-preview-frame-width);
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: var(--nf-preview-aspect);
+  margin: auto;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 45%);
+  /* The frame stays clickable: the veil is visual only, wheel/pointer pass through. */
+  pointer-events: none;
+}
+
+.node-flow-canvas .nf-preview-media-loading-ring {
+  width: 44px;
+  height: 44px;
+  border: 2px solid rgb(255 255 255 / 18%);
+  border-top-color: rgb(255 255 255 / 88%);
+  border-radius: 50%;
+  animation: nf-preview-media-spin 0.9s linear infinite;
+}
+
+@keyframes nf-preview-media-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node-flow-canvas .nf-preview-media-loading-ring {
+    animation: none;
+    border-top-color: rgb(255 255 255 / 55%);
+  }
+}

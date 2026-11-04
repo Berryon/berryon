@@ -1,7 +1,9 @@
+import * as imageProcessing from "@repo/media-processor/image-processing";
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import {
   ApimartImageGenerationAdapter,
+  ApimartTimeoutError,
   buildApimartImageGenerationBody,
 } from "./apimart-image-adapter";
 import type { ProviderFetchInit } from "./apimart-provider-http";
@@ -250,8 +252,12 @@ describe("APIMart image adapter", () => {
     });
   });
 
-  it("submits, polls status, downloads completed image URLs, and records task id", async () => {
-    const downloadedImage = Buffer.from("apimart-image-bytes");
+  it("uses decoded JPEG dimensions instead of the requested size and records task id", async () => {
+    const downloadedImage = await sharp({
+      create: { width: 2848, height: 1600, channels: 3, background: "red" },
+    })
+      .jpeg()
+      .toBuffer();
     const fetchMock = vi.fn(async (url: string, init?: ProviderFetchInit) => {
       if (url === "https://api.apimart.ai/v1/images/generations") {
         expect(init?.method).toBe("POST");
@@ -325,15 +331,28 @@ describe("APIMart image adapter", () => {
     expect(result.providerRequestId).toBe("task_123");
     expect(result.images).toHaveLength(1);
     expect(result.images[0]).toMatchObject({
-      width: 2048,
-      height: 1152,
-      mimeType: "image/png",
+      width: 2848,
+      height: 1600,
+      mimeType: "image/jpeg",
     });
     expect(result.images[0].imageData).toEqual(downloadedImage);
   });
 
   it("submits Seedream 5 Lite text-only batches with native APIMart n", async () => {
-    const downloadedImage = Buffer.from("seedream-image-bytes");
+    const sizes = [
+      { width: 3, height: 2 },
+      { width: 5, height: 4 },
+      { width: 9, height: 6 },
+    ];
+    const downloadedImages = await Promise.all(
+      sizes.map((size) =>
+        sharp({
+          create: { ...size, channels: 3, background: "red" },
+        })
+          .png()
+          .toBuffer(),
+      ),
+    );
     const submittedBodies: unknown[] = [];
     const fetchMock = vi.fn(async (url: string, init?: ProviderFetchInit) => {
       if (url === "https://api.apimart.ai/v1/images/generations") {
@@ -368,7 +387,8 @@ describe("APIMart image adapter", () => {
       }
 
       if (url.startsWith("https://upload.apimart.ai/")) {
-        return new Response(downloadedImage, {
+        const index = Number(url.match(/-(\d)\.png$/)?.[1]) - 1;
+        return new Response(downloadedImages[index], {
           status: 200,
           headers: { "content-type": "image/png" },
         });
@@ -404,6 +424,10 @@ describe("APIMart image adapter", () => {
     expect(recordedTaskIds).toEqual(["seedream-task-1"]);
     expect(result.providerRequestId).toBe("seedream-task-1");
     expect(result.images).toHaveLength(3);
+    for (const [index, image] of result.images.entries()) {
+      expect(image).toMatchObject({ ...sizes[index], mimeType: "image/png" });
+      expect(image.imageData).toEqual(downloadedImages[index]);
+    }
   });
 });
 
@@ -447,4 +471,120 @@ it("submits a staged PNG mask and preserves WebP output, request identity and di
     n: 1,
   });
   expect(fetchMock).toHaveBeenCalledTimes(3);
+});
+
+it.each(["invalid", "truncated"] as const)("rejects %s downloaded image bytes", async (kind) => {
+  const jpeg = await sharp({
+    create: { width: 64, height: 64, channels: 3, background: "red" },
+  })
+    .jpeg()
+    .toBuffer();
+  const bytes =
+    kind === "invalid" ? Buffer.from("not an image") : jpeg.subarray(0, jpeg.length - 20);
+  if (kind === "truncated") {
+    await expect(sharp(bytes).metadata()).resolves.toMatchObject({ format: "jpeg" });
+  }
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(JSON.stringify({ data: [{ task_id: "invalid-output" }] })))
+    .mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: {
+            status: "completed",
+            result: { images: [{ url: "https://upload.apimart.ai/result.jpg" }] },
+          },
+        }),
+      ),
+    )
+    .mockResolvedValueOnce(
+      new Response(new Uint8Array(bytes), { headers: { "content-type": "image/jpeg" } }),
+    );
+  const adapter = new ApimartImageGenerationAdapter({ apiKey: "test", fetch: fetchMock });
+  await expect(
+    adapter.generateImages({ model: "seedream-5-lite", prompt: "red", imageSize: "2K" }),
+  ).rejects.toThrow();
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+});
+
+it("normalizes EXIF rotation and reports dimensions of the final uploaded bytes", async () => {
+  const bytes = await sharp({
+    create: { width: 6, height: 4, channels: 3, background: "red" },
+  })
+    .jpeg()
+    .withMetadata({ orientation: 6 })
+    .toBuffer();
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(JSON.stringify({ data: [{ task_id: "rotated-output" }] })))
+    .mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: {
+            status: "completed",
+            result: { images: [{ url: "https://upload.apimart.ai/result.jpg" }] },
+          },
+        }),
+      ),
+    )
+    .mockResolvedValueOnce(
+      new Response(new Uint8Array(bytes), {
+        headers: { "content-type": "application/octet-stream" },
+      }),
+    );
+  const adapter = new ApimartImageGenerationAdapter({ apiKey: "test", fetch: fetchMock });
+  const result = await adapter.generateImages({
+    model: "seedream-5-lite",
+    prompt: "red",
+    imageSize: "2K",
+  });
+  expect(result.images[0]).toMatchObject({ width: 4, height: 6, mimeType: "image/jpeg" });
+  const metadata = await sharp(result.images[0].imageData).metadata();
+  expect(metadata).toMatchObject({ width: 4, height: 6, format: "jpeg" });
+  expect(metadata.orientation).toBeUndefined();
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+});
+
+it("rejects an image decoded after the overall deadline with ApimartTimeoutError", async () => {
+  const bytes = await sharp({
+    create: { width: 3, height: 2, channels: 3, background: "red" },
+  })
+    .jpeg()
+    .toBuffer();
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(JSON.stringify({ data: [{ task_id: "decode-deadline" }] })))
+    .mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: {
+            status: "completed",
+            result: { images: [{ url: "https://upload.apimart.ai/result.jpg" }] },
+          },
+        }),
+      ),
+    )
+    .mockResolvedValueOnce(new Response(new Uint8Array(bytes)));
+  const originalPrepareImage = imageProcessing.prepareImage;
+  const now = vi.spyOn(Date, "now").mockReturnValue(10_000);
+  const decode = vi.spyOn(imageProcessing, "prepareImage").mockImplementation(async (...args) => {
+    const result = await originalPrepareImage(...args);
+    now.mockReturnValue(11_001);
+    return result;
+  });
+  try {
+    const adapter = new ApimartImageGenerationAdapter({
+      apiKey: "test",
+      fetch: fetchMock,
+      timeoutMs: 1_000,
+    });
+    await expect(
+      adapter.generateImages({ model: "seedream-5-lite", prompt: "red" }),
+    ).rejects.toBeInstanceOf(ApimartTimeoutError);
+    expect(decode).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  } finally {
+    decode.mockRestore();
+    now.mockRestore();
+  }
 });

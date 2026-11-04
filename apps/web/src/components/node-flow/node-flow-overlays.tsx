@@ -1,0 +1,431 @@
+import type { NodeFlowDocument, NodeFlowNode, NodeFlowPinColor, SubjectRef } from "@repo/shared";
+import { type RefObject, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { AssetDropOverlay, AssetUploadInput } from "@/components/assets/asset-upload";
+import { NodeFlowAssetPicker } from "@/components/node-flow/asset-picker";
+import { NodeFlowAudioPanel } from "@/components/node-flow/audio-panel";
+import { NodeFlowBatchQueue } from "@/components/node-flow/batch-queue";
+import { NodeFlowConsistency } from "@/components/node-flow/consistency";
+import {
+  type NodeFlowContextAction,
+  NodeFlowContextMenu,
+} from "@/components/node-flow/context-menu";
+import { NodeFlowAddMenuPresence } from "@/components/node-flow/create-menu";
+import { NodeFlowGroupFrames } from "@/components/node-flow/group-frames";
+import { NodeFlowHistoryPanel } from "@/components/node-flow/history-panel";
+import { NodeFlowLibrary } from "@/components/node-flow/library";
+import { NodeFlowSearch } from "@/components/node-flow/node-search";
+import { NodeFlowPins } from "@/components/node-flow/pins";
+import { NodeFlowPlaylistEditor } from "@/components/node-flow/playlist-editor";
+import { NodeFlowSaveAssetsDialog } from "@/components/node-flow/save-assets-dialog";
+import { NodeFlowStackCards } from "@/components/node-flow/stack-cards";
+import { NodeFlowStoryboard } from "@/components/node-flow/storyboard";
+import { NodeFlowSubjectsDialog } from "@/components/node-flow/subjects";
+import { NodeFlowTimeline } from "@/components/node-flow/timeline";
+import { NodeFlowVideoTrimDialog } from "@/components/node-flow/video-trim-dialog";
+import type { FlowRailPanel } from "@/hooks/use-flow-history";
+import { downloadFile, encodeImageBlob } from "@/lib/download-utils";
+import { uploadNodeFlowAudioAsset } from "@/lib/node-flow-audio-upload";
+import { canGroupNodeFlowSelection, groupableNodeFlowNodeIds } from "@/lib/node-flow-groups";
+import { insertHistoryResult } from "@/lib/node-flow-history-insert";
+import { getNodeFlowPin } from "@/lib/node-flow-pins";
+import type { NodeFlowPlaylistOriginalMedia } from "@/lib/node-flow-playlist";
+import type { getNodeFlowSaveTargets } from "@/lib/node-flow-save-targets";
+import {
+  resetNodeFlowSubjectCreate,
+  useNodeFlowSubjectCreateIntent,
+} from "@/lib/node-flow-subject-create-intent";
+import type { NodeFlowVideoSegment } from "@/lib/node-flow-video-cut";
+import type { CreateMenu, useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
+
+type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;
+
+/** Context-menu pin actions (frozen `pin-<color>` strings) mapped to the persisted pin colors. */
+const PIN_ACTION_COLORS: Partial<Record<NodeFlowContextAction, NodeFlowPinColor>> = {
+  "pin-yellow": "yellow",
+  "pin-blue": "blue",
+  "pin-green": "green",
+  "pin-pink": "pink",
+  "pin-purple": "purple",
+  "pin-orange": "orange",
+};
+
+/** Subject refs require Berryon media URLs; canvas media may still carry legacy externals. */
+function isSubjectMediaUrl(url: string) {
+  try {
+    const host = new URL(url).hostname;
+    return host === "berryon.art" || host.endsWith(".berryon.art");
+  } catch {
+    return false;
+  }
+}
+
+/** Image/video media currently on the canvas, mapped to subject reference entries. */
+function subjectRefsFromCanvas(nodes: readonly NodeFlowNode[]): SubjectRef[] {
+  const seen = new Set<string>();
+  const refs: SubjectRef[] = [];
+  for (const node of nodes) {
+    const media = node.media;
+    if (!media || seen.has(media.id)) continue;
+    if (node.type !== "image" && node.type !== "video") continue;
+    if (!isSubjectMediaUrl(media.url)) continue;
+    seen.add(media.id);
+    const ref: SubjectRef = { mediaId: media.id, url: media.url, mediaType: node.type };
+    if (media.width !== undefined) ref.width = media.width;
+    if (media.height !== undefined) ref.height = media.height;
+    refs.push(ref);
+  }
+  return refs;
+}
+
+export interface NodeFlowOverlaysProps {
+  projectId: string;
+  ownerId: string | null;
+  locked: boolean;
+  picking: boolean;
+  document: NodeFlowDocument;
+  editor: NodeFlowEditor;
+  /** Edge visibility toggle; the display-only stack proxy edges follow it too. */
+  showEdges: boolean;
+  /** `useAssetDropZone(...).isDragging`: the drop hint only. */
+  dropVisible: boolean;
+  inputRef: RefObject<HTMLInputElement | null>;
+  handleFiles: (files: FileList) => Promise<void>;
+  restorableRailMenu: CreateMenu | null;
+  railHover: {
+    completeExit: (menu: CreateMenu | null) => void;
+    close: () => void;
+    enter: () => void;
+    leave: () => void;
+  };
+  chooseMenuNode: (type: NodeFlowNode["type"]) => void;
+  upload: (nodeId?: string) => void;
+  onSaveNodes: (nodeIds: string[]) => void;
+  onOpenLibrary: () => void;
+  saveDialog: {
+    id: string;
+    ownerId: string;
+    items: ReturnType<typeof getNodeFlowSaveTargets>;
+  } | null;
+  onCloseSaveDialog: () => void;
+  picker: { nodeId?: string } | null;
+  onClosePicker: () => void;
+  libraryOpen: boolean;
+  onCloseLibrary: () => void;
+  rail: { panel: FlowRailPanel | null; close: () => void; locate: (nodeId: string) => void };
+  /** Submits one node's generation; the batch queue panel drives it sequentially. */
+  runNode: (nodeId: string) => Promise<void>;
+  openPlaylistId: string | null;
+  onClosePlaylist: () => void;
+  onExportPlaylist: (
+    plan: import("@/lib/node-flow-timeline").NodeFlowTimelinePlan,
+    mode: import("@/components/node-flow/playlist-editor").NodeFlowPlaylistExportMode,
+  ) => Promise<void>;
+  onDownloadPlaylistOriginals: (clips: NodeFlowPlaylistOriginalMedia[]) => Promise<void>;
+  onLocatePlaylistSource: (nodeId: string) => void;
+  trimVideoNodeId: string | null;
+  onCloseTrimVideo: () => void;
+  onCreateVideoSegments: (
+    node: import("@repo/shared").NodeFlowNode,
+    segments: NodeFlowVideoSegment[],
+    mode: "trim" | "smart",
+  ) => Promise<void>;
+}
+
+/**
+ * Canvas overlays and auxiliary panels layered on top of the main React Flow surface.
+ * Extracted verbatim from the page to keep `index.tsx` under the repository line limit;
+ * rendering order, conditions, and handlers are unchanged.
+ */
+export function NodeFlowOverlays({
+  projectId,
+  ownerId,
+  locked,
+  picking,
+  document,
+  editor,
+  showEdges,
+  dropVisible,
+  inputRef,
+  handleFiles,
+  restorableRailMenu,
+  railHover,
+  chooseMenuNode,
+  upload,
+  onSaveNodes,
+  onOpenLibrary,
+  saveDialog,
+  onCloseSaveDialog,
+  picker,
+  onClosePicker,
+  libraryOpen,
+  onCloseLibrary,
+  rail,
+  runNode,
+  openPlaylistId,
+  onClosePlaylist,
+  onExportPlaylist,
+  onDownloadPlaylistOriginals,
+  onLocatePlaylistSource,
+  trimVideoNodeId,
+  onCloseTrimVideo,
+  onCreateVideoSegments,
+}: NodeFlowOverlaysProps) {
+  const { t } = useTranslation("nodeFlow");
+  const [subjectsOpen, setSubjectsOpen] = useState(false);
+  const pendingSubjectCreate = useNodeFlowSubjectCreateIntent();
+  const [subjectCreateIntent, setSubjectCreateIntent] = useState<{
+    name: string;
+    nonce: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!pendingSubjectCreate) return;
+    setSubjectCreateIntent(pendingSubjectCreate);
+    setSubjectsOpen(true);
+    resetNodeFlowSubjectCreate();
+  }, [pendingSubjectCreate]);
+  const canvasRefs = useMemo(() => subjectRefsFromCanvas(document.nodes), [document.nodes]);
+  const menuNode = document.nodes.find((node) => node.id === editor.menu?.nodeId);
+  const groupIdForNode = (nodeId: string | undefined) =>
+    nodeId ? (document.groups?.find((group) => group.nodeIds.includes(nodeId))?.id ?? null) : null;
+  const downloadMedia = async () => {
+    if (!menuNode?.media) return;
+    const result = await downloadFile(
+      menuNode.media.url,
+      `${menuNode.title || menuNode.type}.${menuNode.type === "image" ? "png" : "mp4"}`,
+    );
+    if (!result.success) toast.error(t("media.downloadFailed"));
+  };
+  const copyMedia = async () => {
+    if (!menuNode?.media) return;
+    try {
+      const png = fetch(menuNode.media.url).then(async (response) => {
+        if (!response.ok) throw new Error("image-fetch-failed");
+        return encodeImageBlob(await response.blob(), "png");
+      });
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+    } catch {
+      toast.error(t("media.copyFailed"));
+    }
+  };
+  const contextAction = (action: NodeFlowContextAction) => {
+    const ids = menuNode ? [menuNode.id] : editor.selectedIds;
+    const pinColor = PIN_ACTION_COLORS[action];
+    if (pinColor) {
+      // Pin colors write the node document through the editor's single-commit action.
+      if (menuNode) editor.setNodePin(menuNode.id, pinColor);
+      return;
+    }
+    switch (action) {
+      case "copy":
+        void editor.copy(ids);
+        break;
+      case "paste":
+        void editor.paste();
+        break;
+      case "duplicate":
+        if (menuNode) editor.duplicate(menuNode.id);
+        break;
+      case "delete":
+        editor.remove(ids);
+        break;
+      case "group": {
+        const groupable = groupableNodeFlowNodeIds(document, editor.selectedIds);
+        const grouped = editor.groupSelection(groupable);
+        if (grouped) toast.success(t("selection.grouped", { count: groupable.length }));
+        else toast.error(t("selection.groupFailed"));
+        break;
+      }
+      case "ungroup": {
+        const groupId = groupIdForNode(editor.menu?.nodeId);
+        const ungrouped = groupId ? editor.ungroupGroup(groupId) : false;
+        if (ungrouped) toast.success(t("selection.ungrouped"));
+        else toast.error(t("selection.groupFailed"));
+        break;
+      }
+      case "pin-clear":
+        if (menuNode) editor.setNodePin(menuNode.id, null);
+        break;
+      case "save":
+        onSaveNodes(ids);
+        break;
+      case "copyMedia":
+        void copyMedia();
+        break;
+      case "download":
+        void downloadMedia();
+        break;
+      case "upload":
+        upload();
+        break;
+      case "assets":
+        onOpenLibrary();
+        break;
+      case "undo":
+        editor.undo();
+        break;
+      case "redo":
+        editor.redo();
+        break;
+      case "add": {
+        const menu = editor.menu;
+        if (menu)
+          requestAnimationFrame(() =>
+            editor.setMenu({ ...menu, kind: "add", variant: "canvas", sourceIds: [] }),
+          );
+        break;
+      }
+    }
+  };
+  return (
+    <>
+      <AssetDropOverlay visible={dropVisible} label={t("dropImages")} />
+      <AssetUploadInput inputRef={inputRef} handleFiles={handleFiles} accept="image/*,video/*" />
+      <NodeFlowGroupFrames />
+      <NodeFlowStackCards showEdges={showEdges} />
+      <NodeFlowAddMenuPresence
+        menu={editor.menu?.kind === "add" ? editor.menu : null}
+        contextNodeType={(() => {
+          if (
+            editor.menu?.kind !== "add" ||
+            (editor.menu.variant !== "input" && editor.menu.variant !== "output")
+          )
+            return undefined;
+          const type = document.nodes.find((node) => node.id === editor.menu?.sourceIds[0])?.type;
+          return type === "playlist" ? undefined : type;
+        })()}
+        recoverOnHover={!!restorableRailMenu && !editor.menu && !locked}
+        onExitComplete={() => railHover.completeExit(restorableRailMenu)}
+        onClose={railHover.close}
+        onCreate={chooseMenuNode}
+        onUpload={upload}
+        onMouseEnter={railHover.enter}
+        onMouseLeave={railHover.leave}
+      />
+      <NodeFlowContextMenu
+        open={!!editor.menu && editor.menu.kind !== "add"}
+        point={editor.menu?.point ?? { x: 0, y: 0 }}
+        nodeId={editor.menu?.nodeId}
+        nodeType={menuNode && menuNode.type !== "playlist" ? menuNode.type : undefined}
+        hasMedia={!!menuNode?.media}
+        canPaste={editor.canPaste}
+        canUndo={editor.canUndo}
+        canRedo={editor.canRedo}
+        canSave={!!menuNode?.media && !!menuNode.origin}
+        canCopyMedia={menuNode?.type === "image" && !!menuNode.media}
+        canGroup={canGroupNodeFlowSelection(document, editor.selectedIds)}
+        groupedNodeId={groupIdForNode(editor.menu?.nodeId)}
+        nodePin={getNodeFlowPin(menuNode)}
+        onAction={contextAction}
+        onClose={() => editor.setMenu(null)}
+      />
+      {saveDialog && saveDialog.ownerId === ownerId && (
+        <NodeFlowSaveAssetsDialog
+          key={`${ownerId}:${projectId}:${saveDialog.id}`}
+          open
+          items={saveDialog.items}
+          disabled={locked}
+          onOpenChange={(open) => {
+            if (!open) onCloseSaveDialog();
+          }}
+        />
+      )}
+      <NodeFlowAssetPicker
+        open={picker !== null}
+        selectionKey={`${projectId}:${picker?.nodeId ?? "new"}`}
+        onOpenChange={(open) => {
+          if (!open) onClosePicker();
+        }}
+        disabled={locked}
+        onSelect={(media) => {
+          if (picker?.nodeId) editor.updateNode(picker.nodeId, { media, size: undefined });
+          else editor.addNode("image", undefined, [], media);
+        }}
+      />
+      <NodeFlowLibrary
+        open={libraryOpen}
+        ownerId={ownerId}
+        projectId={projectId}
+        disabled={locked || picking}
+        onClose={onCloseLibrary}
+        onInsert={(type, media, title) =>
+          !!editor.addNode(type, undefined, [], media, title, "output", "preserve")
+        }
+        onOpenSubjects={() => setSubjectsOpen(true)}
+      />
+      <NodeFlowSubjectsDialog
+        open={subjectsOpen}
+        onOpenChange={(next) => {
+          setSubjectsOpen(next);
+          if (!next) setSubjectCreateIntent(null);
+        }}
+        canvasRefs={canvasRefs}
+        createIntent={subjectCreateIntent}
+      />
+      <NodeFlowSearch
+        open={rail.panel === "search"}
+        onOpenChange={() => rail.close()}
+        nodes={document.nodes}
+        onLocate={rail.locate}
+      />
+      <NodeFlowHistoryPanel
+        projectId={projectId}
+        open={rail.panel === "history"}
+        disabled={locked || picking}
+        onClose={rail.close}
+        onInsert={(task, result) =>
+          insertHistoryResult(editor, {
+            disabled: locked || picking,
+            task,
+            result,
+            untitledTitle: t("history.untitled"),
+          })
+        }
+      />
+      <NodeFlowPins document={document} editor={editor} onLocate={rail.locate} />
+      {/* B1 is a read-only shot summary/export; editing lives in the timeline. */}
+      <NodeFlowStoryboard document={document} onSelect={rail.locate} />
+      {/* Timeline edits are derived from the document and written back as one commit step. */}
+      <NodeFlowBatchQueue document={document} projectId={projectId} runNode={runNode} />
+      <NodeFlowConsistency document={document} editor={editor} locked={locked} />
+      {trimVideoNodeId &&
+        (() => {
+          const trimNode = document.nodes.find(
+            (node) => node.id === trimVideoNodeId && node.type === "video",
+          );
+          if (!trimNode) return null;
+          return (
+            <NodeFlowVideoTrimDialog
+              node={trimNode}
+              open
+              onOpenChange={(next) => {
+                if (!next) onCloseTrimVideo();
+              }}
+              locked={locked}
+              onCreateSegments={onCreateVideoSegments}
+            />
+          );
+        })()}
+      {openPlaylistId && (
+        <NodeFlowPlaylistEditor
+          document={document}
+          editor={editor}
+          playlistId={openPlaylistId}
+          locked={locked}
+          onClose={onClosePlaylist}
+          onExport={onExportPlaylist}
+          onDownloadOriginals={onDownloadPlaylistOriginals}
+          onLocate={onLocatePlaylistSource}
+        />
+      )}
+      <NodeFlowAudioPanel document={document} editor={editor} locked={locked} />
+      <NodeFlowTimeline
+        document={document}
+        onChange={(next) => editor.commit(() => next)}
+        onCommit={(update) => editor.commit(update)}
+        onUploadAudio={(file) => uploadNodeFlowAudioAsset(file)}
+      />
+    </>
+  );
+}

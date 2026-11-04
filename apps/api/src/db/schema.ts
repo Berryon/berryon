@@ -26,6 +26,7 @@ export * from "./schema-agent-messages";
 export * from "./schema-agent-runtime";
 export * from "./schema-assets";
 export * from "./schema-brand-kits";
+export * from "./schema-flow-templates";
 export * from "./schema-media-uploads";
 export * from "./schema-moodboards";
 export * from "./schema-payment-notifications";
@@ -33,6 +34,9 @@ export * from "./schema-project-agent-memories";
 export * from "./schema-project-review";
 export * from "./schema-reward-events";
 export * from "./schema-security-events";
+export * from "./schema-subjects";
+export * from "./schema-teams";
+export * from "./schema-tts";
 
 import { agentMessages } from "./schema-agent-messages";
 import { assetFolders, assets } from "./schema-assets";
@@ -83,6 +87,10 @@ export const user = pgTable("user", {
   referralCode: text("referral_code").unique(),
   referredBy: text("referred_by"),
   signupAttribution: jsonb("signup_attribution").$type<SignupAttribution>(),
+  assetLibraryInitializedAt: timestamp("asset_library_initialized_at", {
+    mode: "date",
+    withTimezone: true,
+  }),
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
@@ -182,12 +190,31 @@ export const stripeWebhookEvents = pgTable("stripe_webhook_events", {
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
+export const projectFolders = pgTable(
+  "project_folders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    // NULL means a root-level folder.
+    parentId: uuid("parent_id"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_project_folders_user_id").on(table.userId)],
+);
+
 export const projects = pgTable("projects", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
   brandKitId: uuid("brand_kit_id").references(() => brandKits.id, { onDelete: "set null" }),
+  // Deleting a folder moves its projects to Unfiled instead of deleting them.
+  folderId: uuid("folder_id").references(() => projectFolders.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   description: text("description"),
   defaultChatComposerMode: text("default_chat_composer_mode").$type<ChatComposerMode>(),

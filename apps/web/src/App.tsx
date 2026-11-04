@@ -58,6 +58,12 @@ const CanvasPage = lazy(() =>
 const CanvasNewPage = lazy(() =>
   import("./pages/canvas/new").then((m) => ({ default: m.CanvasNewPage })),
 );
+const NodeFlowNewPage = lazy(() =>
+  import("./pages/node-flow/new").then((m) => ({ default: m.NodeFlowNewPage })),
+);
+const NodeFlowPage = lazy(() =>
+  import("./pages/node-flow/index").then((m) => ({ default: m.NodeFlowPage })),
+);
 const BrandSetupPage = lazy(() =>
   import("./pages/brand-setup/index").then((m) => ({ default: m.BrandSetupPage })),
 );
@@ -184,6 +190,8 @@ const routeElements = {
   editTextLab: EditTextLabPage ? loadingPage(<EditTextLabPage />) : null,
   canvasLayout: <CanvasLayout />,
   canvasNew: loadingPage(<CanvasNewPage />),
+  flowNew: loadingPage(<NodeFlowNewPage />),
+  flow: loadingPage(<NodeFlowPage />),
   brandSetup: loadingPage(<BrandSetupPage />),
   canvas: loadingPage(<CanvasPage />),
   notFound: <NotFoundPage />,

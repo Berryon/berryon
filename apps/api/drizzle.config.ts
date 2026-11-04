@@ -13,6 +13,8 @@ export default defineConfig({
     "./src/db/schema-agent-runtime.ts",
     "./src/db/schema-brand-kits.ts",
     "./src/db/schema-moodboards.ts",
+    "./src/db/schema-subjects.ts",
+    "./src/db/schema-flow-templates.ts",
     "./src/db/schema-payment-notifications.ts",
     "./src/db/schema-project-agent-memories.ts",
     "./src/db/schema-project-review.ts",

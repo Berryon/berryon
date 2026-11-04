@@ -1,53 +1,114 @@
 import { zValidator } from "@hono/zod-validator";
 import {
   createProjectSchema,
+  isNodeFlowDocument,
   type ListProjects,
   listProjectsSchema,
+  NODE_FLOW_FORMAT,
+  nodeFlowStoredDocumentSchema,
   projectIdSchema,
   updateProjectQuerySchema,
   updateProjectSchema,
 } from "@repo/shared";
-import { and, desc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  ilike,
+  isNull,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
-import { projects } from "../db/schema";
+import { projectFolders, projects } from "../db/schema";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 
 const { canvasData: _canvasData, ...projectMetadataColumns } = getTableColumns(projects);
 
-async function listUserProjects(userId: string, { page, limit }: ListProjects) {
-  const offset = (page - 1) * limit;
+const projectSortColumns = {
+  updatedAt: projects.updatedAt,
+  createdAt: projects.createdAt,
+  name: projects.name,
+};
 
-  return db.query.projects.findMany({
-    columns: {
-      id: true,
-      userId: true,
-      name: true,
-      description: true,
-      thumbnail: true,
-      isPublic: true,
-      createdAt: true,
-      updatedAt: true,
-    },
-    where: and(eq(projects.userId, userId), isNull(projects.deletedAt)),
-    limit,
-    offset,
-    orderBy: [desc(projects.updatedAt)],
-    with: {
-      images: {
-        columns: {
-          id: true,
-          r2Url: true,
-          mediaType: true,
-          width: true,
-          height: true,
-        },
-        limit: 1,
-        orderBy: (images, { desc }) => [desc(images.createdAt)],
+async function listUserProjects(
+  userId: string,
+  { page, limit, search, sort, order, editorType, folderId }: ListProjects,
+) {
+  const offset = (page - 1) * limit;
+  const conditions: SQL[] = [eq(projects.userId, userId), isNull(projects.deletedAt)];
+
+  if (search) {
+    const pattern = `%${search}%`;
+    conditions.push(or(ilike(projects.name, pattern), ilike(projects.description, pattern))!);
+  }
+
+  if (editorType === "flow") {
+    conditions.push(sql`${projects.canvasData}->>'format' = ${NODE_FLOW_FORMAT}`);
+  } else if (editorType === "canvas") {
+    conditions.push(sql`${projects.canvasData}->>'format' is distinct from ${NODE_FLOW_FORMAT}`);
+  }
+
+  // Omitted folderId lists all projects; null lists unfiled only; UUID lists direct members.
+  if (folderId === null) {
+    conditions.push(isNull(projects.folderId));
+  } else if (folderId !== undefined) {
+    conditions.push(eq(projects.folderId, folderId));
+  }
+
+  const where = and(...conditions);
+  const direction = order === "asc" ? asc : desc;
+  const sortColumn = projectSortColumns[sort];
+
+  const [userProjects, [{ total }]] = await Promise.all([
+    db.query.projects.findMany({
+      columns: {
+        id: true,
+        userId: true,
+        folderId: true,
+        name: true,
+        description: true,
+        thumbnail: true,
+        isPublic: true,
+        createdAt: true,
+        updatedAt: true,
       },
-    },
-  });
+      extras: {
+        editorType: sql<
+          "canvas" | "flow"
+        >`case when ${projects.canvasData}->>'format' = ${NODE_FLOW_FORMAT} then 'flow' else 'canvas' end`.as(
+          "editor_type",
+        ),
+      },
+      where,
+      limit,
+      offset,
+      // The id tiebreaker keeps offset pagination stable when the sort column ties.
+      orderBy: [direction(sortColumn), direction(projects.id)],
+      with: {
+        images: {
+          columns: {
+            id: true,
+            r2Url: true,
+            mediaType: true,
+            width: true,
+            height: true,
+          },
+          limit: 1,
+          orderBy: (images, { desc }) => [desc(images.createdAt)],
+        },
+      },
+    }),
+    db.select({ total: count() }).from(projects).where(where),
+  ]);
+
+  return { projects: userProjects, total };
 }
 
 const projectsRoute = new Hono()
@@ -61,12 +122,12 @@ const projectsRoute = new Hono()
       return errors.unauthorized(c);
     }
 
-    const { page, limit } = c.req.valid("json");
-    const userProjects = await listUserProjects(session.user.id, { page, limit });
+    const input = c.req.valid("json");
+    const { projects: userProjects, total } = await listUserProjects(session.user.id, input);
 
     return ok(c, {
       projects: userProjects,
-      pagination: { page, limit },
+      pagination: { page: input.page, limit: input.limit, total },
     });
   })
 
@@ -80,12 +141,12 @@ const projectsRoute = new Hono()
       return errors.unauthorized(c);
     }
 
-    const { page, limit } = c.req.valid("query");
-    const userProjects = await listUserProjects(session.user.id, { page, limit });
+    const input = c.req.valid("query");
+    const { projects: userProjects, total } = await listUserProjects(session.user.id, input);
 
     return ok(c, {
       projects: userProjects,
-      pagination: { page, limit },
+      pagination: { page: input.page, limit: input.limit, total },
     });
   })
 
@@ -141,7 +202,6 @@ const projectsRoute = new Hono()
         ...data,
         defaultChatComposerMode: data.defaultChatComposerMode ?? "agent",
         userId: session.user.id,
-        // canvasData uses default value from schema (empty object)
       })
       .returning();
 
@@ -179,6 +239,51 @@ const projectsRoute = new Hono()
         return errors.forbidden(c);
       }
 
+      // A project may only move into a folder owned by the same user.
+      if (updates.folderId !== undefined && updates.folderId !== null) {
+        const [folder] = await db
+          .select({ id: projectFolders.id })
+          .from(projectFolders)
+          .where(
+            and(
+              eq(projectFolders.id, updates.folderId),
+              eq(projectFolders.userId, session.user.id),
+            ),
+          );
+        if (!folder) {
+          return errors.notFound(c, "Folder not found");
+        }
+      }
+
+      let canvasCondition: SQL | undefined;
+      if (updates.canvasData !== undefined) {
+        if (isNodeFlowDocument(updates.canvasData)) {
+          const parsed = nodeFlowStoredDocumentSchema.safeParse(updates.canvasData);
+          if (!parsed.success) {
+            return errors.badRequest(c, "Invalid flow document", parsed.error.issues);
+          }
+          const document = parsed.data;
+          const runs =
+            document.version === 1 ? [document.variants.run, document.video.run] : document.runs;
+          if (runs.some((run) => run && run.request.input.projectId !== id)) {
+            return errors.badRequest(c, "Flow generation requests must belong to this project");
+          }
+          if (document.revision === 0) {
+            return errors.conflict(c, "Flow revision must advance before saving");
+          }
+          updates.canvasData = document;
+          canvasCondition = and(
+            sql`${projects.canvasData}->>'format' = ${NODE_FLOW_FORMAT}`,
+            document.version === 1
+              ? sql`${projects.canvasData}->>'version' = '1'`
+              : sql`${projects.canvasData}->>'version' in ('1', '2')`,
+            sql`${projects.canvasData}->>'revision' = ${String(document.revision - 1)}`,
+          );
+        } else {
+          canvasCondition = sql`${projects.canvasData}->>'format' is distinct from ${NODE_FLOW_FORMAT}`;
+        }
+      }
+
       const update = db
         .update(projects)
         .set({
@@ -186,12 +291,15 @@ const projectsRoute = new Hono()
           updatedAt: new Date(),
           reviewRevision: sql`${projects.reviewRevision} + 1`,
         })
-        .where(eq(projects.id, id));
+        .where(and(eq(projects.id, id), isNull(projects.deletedAt), canvasCondition));
       const [updatedProject] =
         c.req.valid("query").response === "metadata"
           ? await update.returning(projectMetadataColumns)
           : await update.returning();
 
+      if (!updatedProject) {
+        return errors.conflict(c, "Project editor or flow revision changed; reload before saving");
+      }
       return ok(c, updatedProject);
     },
   )

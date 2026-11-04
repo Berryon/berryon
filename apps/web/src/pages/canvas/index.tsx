@@ -1,9 +1,9 @@
 import { ArrowLeft } from "@phosphor-icons/react";
-import type { ApiResponse } from "@repo/shared";
+import { type ApiResponse, isNodeFlowDocument } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import type { InitialCanvasImportMedia } from "@/components/canvas/canvas-import-media-seeder";
 import { TldrawCanvas } from "@/components/canvas/tldraw-canvas";
@@ -20,7 +20,7 @@ import {
 } from "@/lib/brand-brief";
 import { shouldSuppressCanvasEmptyStateForImport } from "@/lib/canvas-empty-state";
 import { getMarketingToolTask } from "@/lib/marketing-tool-client";
-import { getBrandSetupRoute, ROUTES } from "@/lib/routes";
+import { getBrandSetupRoute, getNodeFlowRoute, ROUTES } from "@/lib/routes";
 
 type MarketingImportMediaResponse = {
   media: InitialCanvasImportMedia;
@@ -57,11 +57,12 @@ export function CanvasPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: project, isLoading, error } = useProject(id || "");
+  const isFlowProject = isNodeFlowDocument(project?.canvasData);
   const {
     data: brandBriefData,
     isFetching: isBrandBriefFetching,
     isError: isBrandBriefError,
-  } = useBrandBrief(id);
+  } = useBrandBrief(isFlowProject ? undefined : id);
   const updateProject = useUpdateProject();
   const starterCaseId = searchParams.get("starterCase");
   const importMediaId = searchParams.get("importMedia");
@@ -90,7 +91,8 @@ export function CanvasPage() {
       height: media.height,
     };
   }, [importMediaId, project]);
-  const shouldLoadMarketingImportMedia = !!project && !!marketingTaskId && !projectImportMedia;
+  const shouldLoadMarketingImportMedia =
+    !!project && !isFlowProject && !!marketingTaskId && !projectImportMedia;
   const {
     data: marketingImportMedia,
     isPending: isMarketingImportPending,
@@ -121,6 +123,7 @@ export function CanvasPage() {
   });
   const shouldRedirect =
     !!project &&
+    !isFlowProject &&
     shouldRedirectToBrandSetup(isBrandBriefFetching, isBrandBriefError, brandBriefData?.brief);
 
   const clearStarterCaseParam = useCallback(() => {
@@ -171,6 +174,10 @@ export function CanvasPage() {
     },
     [id, updateProject, t],
   );
+
+  if (project && isFlowProject) {
+    return <Navigate to={getNodeFlowRoute(project.id)} replace />;
+  }
 
   if (isLoading || shouldRedirect) {
     return <LoadingScreen />;

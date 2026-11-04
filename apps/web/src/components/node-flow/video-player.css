@@ -1,0 +1,128 @@
+/* Inline /flows video node player: media stays behind an isolated control bar. */
+.node-flow-canvas .nf-video-player {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  outline: none;
+  container-type: inline-size;
+}
+.node-flow-canvas .nf-video-player:focus-visible {
+  outline: 2px solid rgb(245 245 245 / 75%);
+  outline-offset: -2px;
+}
+.node-flow-canvas .nf-video-player > video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+}
+.node-flow-canvas .nf-video-controls {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  background: linear-gradient(to top, rgb(0 0 0 / 72%), rgb(0 0 0 / 0%));
+  color: #f5f5f5;
+  pointer-events: auto;
+}
+.node-flow-canvas .nf-video-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+}
+.node-flow-canvas .nf-video-control:hover {
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+}
+.node-flow-canvas .nf-video-control > svg {
+  width: 14px;
+  height: 14px;
+}
+.node-flow-canvas .nf-video-seek {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-video-seek::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #f5f5f5 var(--nf-video-progress, 0%),
+    rgb(255 255 255 / 28%) var(--nf-video-progress, 0%)
+  );
+}
+.node-flow-canvas .nf-video-seek::-webkit-slider-thumb {
+  width: 10px;
+  height: 10px;
+  margin-top: -3.5px;
+  border: 0;
+  border-radius: 50%;
+  background: #f5f5f5;
+  appearance: none;
+}
+.node-flow-canvas .nf-video-seek:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.node-flow-canvas .nf-video-seek:focus-visible {
+  outline: 2px solid rgb(245 245 245 / 60%);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+.node-flow-canvas .nf-video-volume {
+  flex: none;
+  width: 56px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: #f5f5f5;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-video-volume:focus-visible {
+  outline: 2px solid rgb(245 245 245 / 60%);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+.node-flow-canvas .nf-video-time {
+  flex: none;
+  color: rgb(255 255 255 / 82%);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  white-space: nowrap;
+}
+@container (max-width: 300px) {
+  .node-flow-canvas .nf-video-volume {
+    display: none;
+  }
+}
+@container (max-width: 230px) {
+  .node-flow-canvas .nf-video-time {
+    display: none;
+  }
+}
+@container (max-width: 170px) {
+  .node-flow-canvas .nf-video-fullscreen {
+    display: none;
+  }
+}

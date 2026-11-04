@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { paginationSchema } from "./common";
+import { nodeFlowDocumentSchema } from "./node-flow";
 
 /**
  * Project schemas
@@ -19,6 +20,11 @@ export const createProjectSchema = z.object({
   description: z.string().max(PROJECT_DESCRIPTION_MAX_LENGTH).optional(),
   isPublic: z.boolean().default(false),
   defaultChatComposerMode: chatComposerModeSchema.optional(),
+  canvasData: nodeFlowDocumentSchema
+    .refine((document) => document.revision === 0 && document.runs.length === 0, {
+      message: "New flows must start at revision zero without generation runs",
+    })
+    .optional(),
 });
 
 export type CreateProject = z.infer<typeof createProjectSchema>;
@@ -32,6 +38,7 @@ export const updateProjectSchema = z.object({
   canvasData: z.any().optional(), // tldraw TLRecord[] - any JSON data
   thumbnail: z.string().url().optional(),
   isPublic: z.boolean().optional(),
+  folderId: z.guid().nullable().optional(),
 });
 
 export type UpdateProject = z.infer<typeof updateProjectSchema>;
@@ -40,7 +47,14 @@ export const updateProjectQuerySchema = z.object({
   response: z.enum(["full", "metadata"]).default("full"),
 });
 
-export const listProjectsSchema = paginationSchema;
+export const listProjectsSchema = paginationSchema.extend({
+  search: z.string().trim().max(100).optional(),
+  sort: z.enum(["updatedAt", "createdAt", "name"]).default("updatedAt"),
+  order: z.enum(["asc", "desc"]).default("desc"),
+  editorType: z.enum(["canvas", "flow"]).optional(),
+  // Omitted: all projects; null: unfiled only; UUID: direct members of that folder.
+  folderId: z.guid().nullable().optional(),
+});
 
 export type ListProjects = z.infer<typeof listProjectsSchema>;
 
@@ -65,6 +79,8 @@ export const projectSummarySchema = z.object({
   createdAt: z.string().datetime({ offset: true }),
   updatedAt: z.string().datetime({ offset: true }),
   images: z.array(projectListImageSchema),
+  editorType: z.enum(["canvas", "flow"]).optional(),
+  folderId: z.guid().nullable().optional(),
 });
 
 export type ProjectSummary = z.infer<typeof projectSummarySchema>;
@@ -74,6 +90,7 @@ export const listProjectsResponseSchema = z.object({
   pagination: z.object({
     page: z.number().int().positive(),
     limit: z.number().int().positive(),
+    total: z.number().int().nonnegative(),
   }),
 });
 

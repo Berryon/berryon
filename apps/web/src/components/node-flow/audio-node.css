@@ -1,0 +1,302 @@
+/* D06 audio node card: waveform preview, transport and download/save actions. */
+.node-flow-canvas .nf-audio-node {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px;
+  color: #f5f5f5;
+  font: inherit;
+  overflow: hidden;
+}
+.node-flow-canvas .nf-audio-node-empty {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: rgb(128 128 128);
+}
+.node-flow-canvas .nf-audio-node-empty > svg {
+  width: 22px;
+  height: 22px;
+}
+.node-flow-canvas .nf-audio-node-empty-text {
+  margin: 0;
+  font-size: 11px;
+  line-height: 16px;
+}
+.node-flow-canvas .nf-audio-node-title {
+  overflow: hidden;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-audio-node-player {
+  display: none;
+}
+.node-flow-canvas .nf-audio-node-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.node-flow-canvas .nf-audio-node-play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 9999px;
+  background: #f5f5f5;
+  color: #111;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-audio-node-play:hover:not(:disabled) {
+  background: #fff;
+}
+.node-flow-canvas .nf-audio-node-play:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.node-flow-canvas .nf-audio-node-play > svg {
+  width: 14px;
+  height: 14px;
+}
+.node-flow-canvas .nf-audio-node-time {
+  color: rgb(160 160 160);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 14px;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-audio-node-wave {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-height: 34px;
+  max-height: 64px;
+  padding: 4px 0;
+}
+.node-flow-canvas .nf-audio-node-bar {
+  flex: 1 1 0;
+  min-width: 1px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 45%);
+}
+.node-flow-canvas .nf-audio-node-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.node-flow-canvas .nf-audio-node-action {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgb(128 128 128 / 28%);
+  border-radius: 6px;
+  background: transparent;
+  color: rgb(200 200 200);
+  cursor: pointer;
+}
+.node-flow-canvas .nf-audio-node-action:hover:not(:disabled) {
+  background: rgb(255 255 255 / 12%);
+}
+.node-flow-canvas .nf-audio-node-action:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.node-flow-canvas .nf-audio-node-action > svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* D06 audio node panel: selected-node TTS/subtitle/upload form (floats over the node).
+   Its position is anchored above the node by default; the panel host writes the viewport clamp
+   results below (side flip, horizontal/vertical shift, capped height with internal scrolling). */
+.node-flow-canvas .nf-audio-panel {
+  position: absolute;
+  z-index: 24;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(320px, 82vw);
+  max-height: var(--nf-audio-panel-max-height, none);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 12px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 12px;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow: 0 10px 30px rgb(0 0 0 / 28%);
+  transform: translateX(calc(-50% + var(--nf-audio-panel-shift-x, 0px)))
+    translateY(var(--nf-audio-panel-shift-y, 0px));
+  cursor: default;
+}
+.node-flow-canvas .nf-audio-panel > * {
+  flex-shrink: 0;
+}
+/* Flipped below the node when the space above cannot hold the whole form. */
+.node-flow-canvas .nf-audio-panel[data-side="below"] {
+  top: calc(100% + 8px);
+  bottom: auto;
+}
+.node-flow-canvas .nf-audio-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.node-flow-canvas .nf-audio-panel-title {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.node-flow-canvas .nf-audio-panel-close {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-audio-panel-close:hover {
+  background: hsl(var(--muted));
+}
+.node-flow-canvas .nf-audio-panel-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 0;
+}
+.node-flow-canvas .nf-audio-panel-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: rgb(160 160 160);
+  font-size: 10px;
+  line-height: 14px;
+}
+.node-flow-canvas .nf-audio-panel-counter {
+  font-variant-numeric: tabular-nums;
+}
+.node-flow-canvas .nf-audio-panel-textarea {
+  min-height: 58px;
+  padding: 6px 8px;
+  border: 1px solid rgb(128 128 128 / 30%);
+  border-radius: 8px;
+  background: hsl(var(--background));
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  line-height: 15px;
+  resize: vertical;
+}
+.node-flow-canvas .nf-audio-panel-row {
+  display: flex;
+  gap: 8px;
+}
+.node-flow-canvas .nf-audio-panel-select {
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid rgb(128 128 128 / 30%);
+  border-radius: 8px;
+  background: hsl(var(--background));
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+}
+.node-flow-canvas .nf-audio-panel-range {
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  accent-color: #f5f5f5;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-audio-panel-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgb(200 200 200);
+  font-size: 11px;
+  line-height: 15px;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-audio-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.node-flow-canvas .nf-audio-panel-generate {
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 9999px;
+  background: #f5f5f5;
+  color: #111;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-audio-panel-generate:hover:not(:disabled) {
+  background: #fff;
+}
+.node-flow-canvas .nf-audio-panel-generate:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.node-flow-canvas .nf-audio-panel-upload {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid rgb(128 128 128 / 30%);
+  border-radius: 9999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-audio-panel-upload:hover:not(:disabled) {
+  background: hsl(var(--muted));
+}
+.node-flow-canvas .nf-audio-panel-upload:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.node-flow-canvas .nf-audio-panel-upload > svg {
+  width: 12px;
+  height: 12px;
+}
+.node-flow-canvas .nf-audio-panel-hint {
+  margin: 0;
+  color: rgb(160 160 160);
+  font-size: 10px;
+  line-height: 14px;
+}
+.node-flow-canvas .nf-audio-panel-error {
+  margin: 0;
+  color: #ff8f8f;
+  font-size: 11px;
+  line-height: 15px;
+}

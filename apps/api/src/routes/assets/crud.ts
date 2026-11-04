@@ -6,71 +6,116 @@ import {
   listAssetsSchema,
   updateAssetSchema,
 } from "@repo/shared";
-import { and, desc, eq, ilike, lt } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Hono } from "hono";
 import { getDb } from "../../db";
-import { assets } from "../../db/schema";
+import { assetFolders, assets, user } from "../../db/schema";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import {
   checkWorkspaceStorageQuota,
   decrementAssetStorageUsage,
   incrementAssetStorageUsage,
+  isMeteredAssetType,
 } from "../../lib/storage-service";
 import "../../services/types";
+import {
+  assetOwnerValues,
+  assetScopeWhere,
+  canWriteLibrary,
+  folderScopeWhere,
+  LIBRARY_FORBIDDEN_MESSAGE,
+  resolveLibraryScope,
+} from "../../lib/library-scope";
+import { lockLibraryFolders } from "./folder-tree";
 
 export const crudRoute = new Hono()
   .post("/list", zValidator("json", listAssetsSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
 
-    const { folderId, type, search, cursor, limit } = c.req.valid("json");
+    const { folderId, type, search, favoriteOnly, cursor, limit, teamId } = c.req.valid("json");
+    const scope = await resolveLibraryScope(session.user.id, teamId);
+    if (!scope) return errors.notFound(c, "Team not found");
     const db = getDb();
 
-    const conditions = [eq(assets.userId, session.user.id)];
+    const conditions = [assetScopeWhere(scope)];
 
     if (type) conditions.push(eq(assets.type, type));
-    if (folderId) conditions.push(eq(assets.folderId, folderId));
+    if (folderId === null) conditions.push(isNull(assets.folderId));
+    else if (folderId !== undefined) conditions.push(eq(assets.folderId, folderId));
     if (search) conditions.push(ilike(assets.title, `%${search}%`));
-    if (cursor) conditions.push(lt(assets.id, cursor));
+    // Favorites are cross-folder: this composes with the other filters instead of replacing them.
+    if (favoriteOnly === true) conditions.push(eq(assets.isFavorite, true));
+    if (cursor) {
+      const cursorAsset = alias(assets, "cursor_asset");
+      const cursorRow = db
+        .select({ createdAt: cursorAsset.createdAt, id: cursorAsset.id })
+        .from(cursorAsset)
+        .where(
+          and(
+            eq(cursorAsset.id, cursor),
+            scope.kind === "personal"
+              ? and(eq(cursorAsset.userId, scope.userId), isNull(cursorAsset.teamId))
+              : eq(cursorAsset.teamId, scope.teamId),
+          ),
+        );
+      // Compare inside PostgreSQL: JS Date would truncate the cursor's microseconds.
+      // An absent or foreign cursor yields NULL, so no rows match the comparison.
+      conditions.push(sql`(${assets.createdAt}, ${assets.id}) < ${cursorRow}`);
+    }
 
     const rows = await db
       .select()
       .from(assets)
       .where(and(...conditions))
-      .orderBy(desc(assets.createdAt))
-      .limit(limit);
+      .orderBy(desc(assets.createdAt), desc(assets.id))
+      .limit(limit + 1);
 
-    const nextCursor = rows.length === limit ? rows[rows.length - 1].id : null;
+    const items = rows.slice(0, limit);
+    const nextCursor = rows.length > limit ? items[items.length - 1].id : null;
 
-    return ok(c, { items: rows, nextCursor });
+    return ok(c, { items, nextCursor });
   })
 
   .post("/create-prompt", zValidator("json", createPromptAssetSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
 
-    const { title, content } = c.req.valid("json");
+    const { title, content, teamId } = c.req.valid("json");
+    const scope = await resolveLibraryScope(session.user.id, teamId);
+    if (!scope) return errors.notFound(c, "Team not found");
+    if (!canWriteLibrary(scope)) return errors.forbidden(c, LIBRARY_FORBIDDEN_MESSAGE);
     const db = getDb();
     const fileSize = new TextEncoder().encode(content).length;
 
-    const quota = await checkWorkspaceStorageQuota(session.user.id, fileSize);
-    if (!quota.allowed) {
+    const result = await db.transaction(async (tx) => {
+      const [owner] = await tx
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.id, session.user.id))
+        .for("update");
+      if (!owner) return { status: "missing" } as const;
+      if (!(await checkWorkspaceStorageQuota(session.user.id, fileSize, tx)).allowed)
+        return { status: "quota" } as const;
+      const [asset] = await tx
+        .insert(assets)
+        .values({
+          ...assetOwnerValues(scope),
+          type: "prompt",
+          title,
+          content,
+          fileSize,
+        })
+        .returning();
+      await incrementAssetStorageUsage(session.user.id, "prompt", fileSize, tx);
+      return { status: "created", asset } as const;
+    });
+    if (result.status === "missing") return errors.notFound(c, "Storage owner is unavailable");
+    if (result.status === "quota")
       return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
-    }
-
-    const [asset] = await db
-      .insert(assets)
-      .values({
-        userId: session.user.id,
-        type: "prompt",
-        title,
-        content,
-        fileSize,
-      })
-      .returning();
-
-    await incrementAssetStorageUsage(session.user.id, "prompt", fileSize);
+    const { asset } = result;
 
     return ok(c, asset, 201);
   })
@@ -79,22 +124,45 @@ export const crudRoute = new Hono()
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
 
-    const { assetId, title, folderId } = c.req.valid("json");
+    const { assetId, title, folderId, isFavorite, width, height, teamId } = c.req.valid("json");
+    const scope = await resolveLibraryScope(session.user.id, teamId);
+    if (!scope) return errors.notFound(c, "Team not found");
+    if (!canWriteLibrary(scope)) return errors.forbidden(c, LIBRARY_FORBIDDEN_MESSAGE);
     const db = getDb();
 
     const updates: Record<string, unknown> = { updatedAt: new Date() };
     if (title !== undefined) updates.title = title;
     if (folderId !== undefined) updates.folderId = folderId;
+    if (isFavorite !== undefined) updates.isFavorite = isFavorite;
 
-    const [updated] = await db
-      .update(assets)
-      .set(updates)
-      .where(and(eq(assets.id, assetId), eq(assets.userId, session.user.id)))
-      .returning();
-
-    if (!updated) return errors.notFound(c, "Asset not found");
-
-    return ok(c, updated);
+    return db.transaction(async (tx) => {
+      const owner = await lockLibraryFolders(tx, scope);
+      if (!owner) return errors.notFound(c, "Asset not found");
+      const [current] = await tx
+        .select({ width: assets.width, height: assets.height })
+        .from(assets)
+        .where(and(eq(assets.id, assetId), assetScopeWhere(scope)))
+        .limit(1);
+      if (!current) return errors.notFound(c, "Asset not found");
+      // Backfill-only dimensions: a known value is never overwritten, legacy null rows are filled.
+      if (width !== undefined && current.width === null) updates.width = width;
+      if (height !== undefined && current.height === null) updates.height = height;
+      if (folderId) {
+        const [folder] = await tx
+          .select({ id: assetFolders.id })
+          .from(assetFolders)
+          .where(and(eq(assetFolders.id, folderId), folderScopeWhere(scope)))
+          .limit(1);
+        if (!folder) return errors.notFound(c, "Folder not found");
+      }
+      const [updated] = await tx
+        .update(assets)
+        .set(updates)
+        .where(and(eq(assets.id, assetId), assetScopeWhere(scope)))
+        .returning();
+      if (!updated) return errors.notFound(c, "Asset not found");
+      return ok(c, updated);
+    });
   })
 
   .post("/delete", zValidator("json", assetIdsSchema), async (c) => {
@@ -102,33 +170,62 @@ export const crudRoute = new Hono()
     if (!session) return errors.unauthorized(c);
 
     const r2Service = c.var.r2Service;
-    const { assetIds } = c.req.valid("json");
+    const { assetIds, teamId } = c.req.valid("json");
+    const scope = await resolveLibraryScope(session.user.id, teamId);
+    if (!scope) return errors.notFound(c, "Team not found");
+    if (!canWriteLibrary(scope)) return errors.forbidden(c, LIBRARY_FORBIDDEN_MESSAGE);
     const db = getDb();
+    let deleted = 0;
 
-    for (const id of assetIds) {
+    for (const id of new Set(assetIds)) {
       const [asset] = await db
         .select()
         .from(assets)
-        .where(and(eq(assets.id, id), eq(assets.userId, session.user.id)))
+        .where(and(eq(assets.id, id), assetScopeWhere(scope)))
         .limit(1);
 
       if (!asset) continue;
 
-      if (asset.r2Key && r2Service.isConfigured()) {
+      const keys = [
+        ...new Set([asset.thumbnailR2Key, asset.r2Key].filter((key): key is string => !!key)),
+      ];
+      if (keys.length > 0) {
+        if (!r2Service.isConfigured()) {
+          return errors.serviceUnavailable(c, "Asset storage is unavailable");
+        }
         try {
-          await r2Service.delete(asset.r2Key);
+          for (const key of keys) await r2Service.delete(key);
         } catch (error) {
-          console.error(`[Asset] Failed to delete R2 object ${asset.r2Key}:`, error);
+          console.error(`[Asset] Failed to delete media for ${asset.id}:`, error);
+          return errors.internal(c, "Asset files could not be deleted. Please retry.");
         }
       }
 
-      await db.delete(assets).where(eq(assets.id, id));
-      await decrementAssetStorageUsage(
-        session.user.id,
-        asset.type as "image" | "video" | "prompt",
-        asset.fileSize,
-      );
+      deleted += await db.transaction(async (tx) => {
+        const owner = await lockLibraryFolders(tx, scope);
+        if (!owner) return 0;
+        const [removed] = await tx
+          .delete(assets)
+          .where(
+            and(
+              eq(assets.id, id),
+              assetScopeWhere(scope),
+              // An older request must not delete replacement media under the same ID.
+              asset.r2Key === null ? isNull(assets.r2Key) : eq(assets.r2Key, asset.r2Key),
+            ),
+          )
+          .returning();
+        // Concurrent or repeated deletes must release storage only once.
+        if (!removed) return 0;
+        if (!isMeteredAssetType(removed.type)) {
+          // Unknown legacy types were never metered through this service; release what we know.
+          console.error(`[Asset] Unknown asset type for storage release: ${removed.type}`);
+          return 1;
+        }
+        await decrementAssetStorageUsage(removed.userId, removed.type, removed.fileSize, tx);
+        return 1;
+      });
     }
 
-    return ok(c, { deleted: assetIds.length });
+    return ok(c, { deleted });
   });

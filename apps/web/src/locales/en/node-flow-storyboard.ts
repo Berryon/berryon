@@ -1,0 +1,21 @@
+export const storyboardEdit = {
+  shotSizeLabel: "Shot size",
+  shotSizeNone: "No shot size",
+  wide: "Wide",
+  medium: "Medium",
+  closeUp: "Close-up",
+  extremeCloseUp: "Extreme close-up",
+  detail: "Detail",
+  other: "Other",
+  dialogueLabel: "Dialogue",
+  narrationLabel: "Narration",
+  csvExport: "Export storyboard CSV",
+  csvImport: "Import storyboard CSV",
+  templateExport: "Export film template",
+  templateImport: "Import film template",
+  importFailed: "Could not import:",
+  appliedTemplate: "Film template applied",
+  appliedCsv: "Storyboard CSV applied",
+  readOnlyHint:
+    "Read-only shot summary. Edit narration and ordering in the timeline; CSV/template exports are available from this panel.",
+};

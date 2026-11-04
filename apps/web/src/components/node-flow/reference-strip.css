@@ -1,0 +1,146 @@
+.node-flow-canvas .nf-reference-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 12px 8px;
+  overscroll-behavior: contain;
+}
+.node-flow-canvas .nf-reference-strip-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.node-flow-canvas .nf-reference-strip-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 8%);
+  color: rgb(255 255 255 / 60%);
+  transition: background-color 150ms;
+}
+.node-flow-canvas .nf-reference-strip-control:hover:not(:disabled) {
+  background: rgb(255 255 255 / 12%);
+}
+.node-flow-canvas .nf-reference-strip-control > svg {
+  width: 16px;
+  height: 16px;
+}
+.node-flow-canvas .nf-reference-strip-first {
+  border: 1px solid rgb(255 255 255 / 10%);
+}
+.node-flow-canvas .nf-reference-strip-first:disabled {
+  opacity: 1;
+}
+.node-flow-canvas .nf-reference-strip-divider {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  background: rgb(255 255 255 / 10%);
+}
+.node-flow-canvas .nf-reference-strip-window {
+  min-width: 0;
+}
+.node-flow-canvas .nf-reference-strip-thumbnails {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 0 0;
+  margin: -4px -4px 0 0;
+  overflow-x: auto;
+  /* Match the source scroll rasterization; the strip wheel guard prevents browser navigation. */
+  overscroll-behavior: auto;
+}
+.node-flow-canvas .nf-reference-strip-item {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 38px;
+}
+.node-flow-canvas .nf-reference-strip-item[data-dragging] {
+  z-index: 10;
+}
+.node-flow-canvas .nf-reference-strip-thumbnail {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+.node-flow-canvas .nf-reference-strip-thumbnail:active {
+  cursor: grabbing;
+}
+.node-flow-canvas .nf-reference-strip-thumbnail:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.node-flow-canvas .nf-reference-strip-thumbnail > img {
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 10px;
+  object-fit: cover;
+  pointer-events: none;
+}
+.node-flow-canvas .nf-reference-strip-thumbnail > svg {
+  width: 16px;
+  height: 16px;
+}
+.node-flow-canvas .nf-reference-strip-remove {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #000;
+  color: #fff;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+.node-flow-canvas .nf-reference-strip-remove > svg {
+  width: 12px;
+  height: 12px;
+}
+.node-flow-canvas .nf-reference-strip-item:hover .nf-reference-strip-remove,
+.node-flow-canvas .nf-reference-strip-item:focus-within .nf-reference-strip-remove {
+  opacity: 1;
+}
+.node-flow-canvas .nf-reference-strip-remove:hover {
+  background: #000;
+}
+.node-flow-canvas .nf-reference-strip-remove:disabled {
+  opacity: 0;
+}
+.node-flow-canvas .nf-reference-strip-count {
+  flex: none;
+  color: #7a7a7a;
+  font-size: 11px;
+  line-height: 16.5px;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .node-flow-canvas .nf-reference-strip-control,
+  .node-flow-canvas .nf-reference-strip-remove {
+    transition: none;
+  }
+}

@@ -173,6 +173,19 @@ const API_FOCUSED_TEST_MAP = new Map([
     "src/lib/agent-model/mastra-model.ts",
     ["src/routes/agent/mastra-model.test.ts", "src/lib/deepseek-prompt-moderation.test.ts"],
   ],
+  // Source removed in this branch; keep the scope gate focused on the replacement quota specs.
+  ["src/routes/upload-storage-quota.ts", ["src/routes/assets/canvas-quota.test.ts"]],
+  ["src/lib/library-scope.ts", ["src/routes/assets/team-scope.test.ts"]],
+  ["src/lib/r2.ts", ["src/lib/media-upload-service.test.ts"]],
+  [
+    "src/routes/assets/index.ts",
+    ["src/routes/assets/list.test.ts", "src/routes/assets/crud.test.ts"],
+  ],
+  [
+    "src/lib/generation-types.ts",
+    ["src/lib/fal-task-runner.test.ts", "src/services/composite-ai.service.test.ts"],
+  ],
+  ["src/lib/apimart-video-request.ts", ["src/lib/apimart-video-adapter.test.ts"]],
   [
     "src/lib/apimart-moderation.ts",
     ["src/lib/generation-prompt-moderation.test.ts", "src/lib/generation-media-moderation.test.ts"],

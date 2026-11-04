@@ -1,10 +1,11 @@
-import type { MoodboardDetail, MoodboardSummary } from "@repo/shared";
+import { getPlanEntitlements, type MoodboardDetail, type MoodboardSummary } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { db } from "../../db";
+import { db, getDb } from "../../db";
 import { assets, moodboardItems, moodboards } from "../../db/schema";
+import { getWorkspaceStorageUsage, incrementCanvasUpload } from "../../lib/storage-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, MockR2Service } from "../../test/mocks";
 import { createTestUser } from "../../test/setup";
@@ -53,6 +54,47 @@ function createTestApp(r2Service?: MockR2Service) {
   );
   app.route("/api/moodboards", moodboardsRoute);
   return app;
+}
+
+async function linkedImageFixture() {
+  const user = await createTestUser();
+  sessionState.userId = user.id;
+  const [board] = await db
+    .insert(moodboards)
+    .values({ userId: user.id, name: "Linked references" })
+    .returning();
+  const imageData = await sharp({
+    create: { width: 64, height: 48, channels: 4, background: { r: 18, g: 18, b: 18, alpha: 1 } },
+  })
+    .png()
+    .toBuffer();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      async () =>
+        new Response(imageData, {
+          status: 200,
+          headers: { "content-type": "image/png", "content-length": String(imageData.length) },
+        }),
+    ),
+  );
+  const r2Service = new MockR2Service();
+  const app = createTestApp(r2Service);
+  return {
+    user,
+    board,
+    imageData,
+    r2Service,
+    add: () =>
+      app.request("/api/moodboards/add-from-url", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          moodboardId: board.id,
+          url: "https://example.com/references/soft-light.png",
+        }),
+      }),
+  };
 }
 
 async function createImageAsset(userId: string, title: string) {
@@ -117,6 +159,7 @@ describe("moodboard routes", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("creates, lists, and reads a user-owned moodboard with ordered image assets", async () => {
@@ -423,6 +466,140 @@ describe("moodboard routes", () => {
     expect(r2Service.getUploadCalls()).toHaveLength(1);
     expect(r2Service.getUploadCalls()[0].contentType).toBe("image/png");
     expect(r2Service.getUploadCalls()[0].data.equals(imageData)).toBe(true);
+  });
+
+  it("serializes final linked-image quota checks after simultaneous downloads", async () => {
+    const f = await linkedImageFixture();
+    const limit = getPlanEntitlements("free").workspaceStorageLimitBytes;
+    await incrementCanvasUpload(f.user.id, limit - f.imageData.length);
+    const upload = f.r2Service.upload.bind(f.r2Service);
+    let arrived = 0;
+    let release!: () => void;
+    const bothUploaded = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.spyOn(f.r2Service, "upload").mockImplementation(async (options) => {
+      const result = await upload(options);
+      if (++arrived === 2) release();
+      await bothUploaded;
+      return result;
+    });
+    const responses = await Promise.all([f.add(), f.add()]);
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 400]);
+    expect(await db.select().from(assets)).toHaveLength(1);
+    expect(await db.select().from(moodboardItems)).toHaveLength(1);
+    expect(await getWorkspaceStorageUsage(f.user.id)).toMatchObject({
+      totalBytes: f.imageData.length,
+      imageCount: 1,
+      workspaceStorageBytes: limit,
+    });
+    const [stored] = await db.select().from(assets);
+    expect(f.r2Service.getDeleteCalls()).toHaveLength(1);
+    expect(f.r2Service.getDeleteCalls()).not.toContain(stored.r2Key);
+  });
+
+  it("rechecks actual linked-image stored size and preserves the quota rejection contract", async () => {
+    const f = await linkedImageFixture();
+    const limit = getPlanEntitlements("free").workspaceStorageLimitBytes;
+    await incrementCanvasUpload(f.user.id, limit - f.imageData.length);
+    const upload = f.r2Service.upload.bind(f.r2Service);
+    vi.spyOn(f.r2Service, "upload").mockImplementation(async (options) => ({
+      ...(await upload(options)),
+      size: f.imageData.length + 1,
+    }));
+    const response = await f.add();
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { message: "Storage limit exceeded" } });
+    expect(await db.select().from(assets)).toHaveLength(0);
+    expect(await db.select().from(moodboardItems)).toHaveLength(0);
+    expect((await getWorkspaceStorageUsage(f.user.id)).totalBytes).toBe(0);
+    expect(f.r2Service.getDeleteCalls()).toEqual([f.r2Service.getUploadCalls()[0].key]);
+  });
+
+  it("rolls back linked asset, item, board timestamp and usage in the same transaction", async () => {
+    const f = await linkedImageFixture();
+    const database = getDb();
+    const transaction = database.transaction.bind(database);
+    vi.spyOn(database, "transaction").mockImplementationOnce(async (callback, config) =>
+      transaction(async (tx) => {
+        await callback(tx);
+        throw new Error("Forced rollback");
+      }, config),
+    );
+    expect((await f.add()).status).toBe(500);
+    expect(await db.select().from(assets)).toHaveLength(0);
+    expect(await db.select().from(moodboardItems)).toHaveLength(0);
+    expect((await db.select().from(moodboards))[0].updatedAt).toEqual(f.board.updatedAt);
+    expect((await getWorkspaceStorageUsage(f.user.id)).imageCount).toBe(0);
+    expect(f.r2Service.getDeleteCalls()).toEqual([f.r2Service.getUploadCalls()[0].key]);
+  });
+
+  it("keeps the linked-image quota error when the cleanup lookup is unavailable", async () => {
+    const f = await linkedImageFixture();
+    const limit = getPlanEntitlements("free").workspaceStorageLimitBytes;
+    await incrementCanvasUpload(f.user.id, limit - f.imageData.length);
+    const upload = f.r2Service.upload.bind(f.r2Service);
+    vi.spyOn(f.r2Service, "upload").mockImplementation(async (options) => ({
+      ...(await upload(options)),
+      size: f.imageData.length + 1,
+    }));
+    const database = getDb();
+    const transaction = database.transaction.bind(database);
+    vi.spyOn(database, "transaction")
+      .mockImplementationOnce((callback, config) => transaction(callback, config))
+      .mockRejectedValueOnce(new Error("Recovery unavailable"));
+    expect((await f.add()).status).toBe(400);
+    expect(f.r2Service.getDeleteCalls()).toEqual([]);
+    expect(await db.select().from(assets)).toHaveLength(0);
+    expect(await db.select().from(moodboardItems)).toHaveLength(0);
+  });
+
+  it("does not create a linked asset when its moodboard is deleted during upload", async () => {
+    const f = await linkedImageFixture();
+    const upload = f.r2Service.upload.bind(f.r2Service);
+    vi.spyOn(f.r2Service, "upload").mockImplementation(async (options) => {
+      const result = await upload(options);
+      await db
+        .update(moodboards)
+        .set({ deletedAt: new Date() })
+        .where(eq(moodboards.id, f.board.id));
+      return result;
+    });
+    expect((await f.add()).status).toBe(404);
+    expect(await db.select().from(assets)).toHaveLength(0);
+    expect(await db.select().from(moodboardItems)).toHaveLength(0);
+    expect((await getWorkspaceStorageUsage(f.user.id)).imageCount).toBe(0);
+    expect(f.r2Service.getDeleteCalls()).toEqual([f.r2Service.getUploadCalls()[0].key]);
+  });
+
+  it("recovers a committed linked image after acknowledgement loss without deleting its key", async () => {
+    const f = await linkedImageFixture();
+    const database = getDb();
+    const transaction = database.transaction.bind(database);
+    vi.spyOn(database, "transaction").mockImplementationOnce(async (callback, config) => {
+      await transaction(callback, config);
+      throw new Error("Commit acknowledgement lost");
+    });
+    const response = await f.add();
+    expect(response.status).toBe(201);
+    expect(((await response.json()) as MoodboardDetailJson).data.imageCount).toBe(1);
+    expect(await db.select().from(assets)).toHaveLength(1);
+    expect(await db.select().from(moodboardItems)).toHaveLength(1);
+    expect(await getWorkspaceStorageUsage(f.user.id)).toMatchObject({
+      totalBytes: f.imageData.length,
+      imageCount: 1,
+    });
+    expect(f.r2Service.getDeleteCalls()).toEqual([]);
+  });
+
+  it("retains a linked-image object when commit and reconciliation are both unknown", async () => {
+    const f = await linkedImageFixture();
+    vi.spyOn(getDb(), "transaction")
+      .mockRejectedValueOnce(new Error("Unknown commit"))
+      .mockRejectedValueOnce(new Error("Database unavailable"));
+    expect((await f.add()).status).toBe(500);
+    expect(f.r2Service.getUploadCalls()).toHaveLength(1);
+    expect(f.r2Service.getDeleteCalls()).toEqual([]);
   });
 
   it("rejects image URLs whose host resolves to a private address", async () => {

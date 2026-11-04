@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { matchRoutes } from "react-router";
 import { APP_ROUTE_CONFIG, appRoutes, productionAppRoutePaths } from "./app-route-config";
-import { ROUTES } from "./routes";
+import { getNodeFlowRoute, ROUTES } from "./routes";
 
 function matchedIds(path: string, development = false) {
   return matchRoutes(appRoutes(development), path)?.map(({ route }) => route.id);
@@ -24,6 +24,7 @@ test("app routes retain their public, content, app and canvas layouts", () => {
     ["/explore/work", ["exploreDetail"]],
     ["/admin", ["appLayout", "admin"]],
     ["/canvas/project", ["canvasLayout", "canvas"]],
+    ["/flows/project", ["canvasLayout", "flow"]],
     ["/brand-setup/project", ["canvasLayout", "brandSetup"]],
     ["/oauth-callback", ["oauthCallback"]],
   ] as const) {
@@ -33,6 +34,11 @@ test("app routes retain their public, content, app and canvas layouts", () => {
 
 test("static creation routes win over dynamic parameters and legacy splats", () => {
   assert.deepEqual(matchedIds("/canvas/new"), ["canvasLayout", "canvasNew"]);
+  assert.deepEqual(matchedIds("/flows/new"), ["canvasLayout", "flowNew"]);
+  assert.deepEqual(matchRoutes(appRoutes(), getNodeFlowRoute("project-1"))?.at(-1)?.params, {
+    id: "project-1",
+  });
+  assert.equal(getNodeFlowRoute("project/1"), "/flows/project%2F1");
   assert.deepEqual(matchedIds("/brand-kits/new"), ["appLayout", "brandKitNew"]);
   const canvas = matchRoutes(appRoutes(), "/canvas/project-1");
   assert.deepEqual(canvas?.at(-1)?.params, { id: "project-1" });
@@ -131,6 +137,8 @@ test("production hosting derives every app path except labs and the terminal fal
     "/explore/*",
     "/u/*",
     "/canvas/new",
+    "/flows/new",
+    "/flows/:id",
     "/brand-setup/:projectId",
     "/canvas/:id",
   ]);

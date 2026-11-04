@@ -1,0 +1,74 @@
+/* OR13 pin overview bar: bottom-right of the canvas, clear of the minimap (bottom-left). */
+.node-flow-canvas .nf-pins {
+  position: absolute;
+  z-index: 30;
+  /* Keep the overview bar clear of the bottom-right agent shortcut. */
+  right: 96px;
+  bottom: 15px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 9999px;
+  background: oklab(0.168415 0.000007689 0.00000336766 / 0.9);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 32%);
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+
+.node-flow-canvas .nf-pins-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: rgb(245 245 245);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 32px;
+  cursor: pointer;
+}
+
+.node-flow-canvas .nf-pins-chip:hover {
+  background: rgb(255 255 255 / 8%);
+}
+
+.node-flow-canvas .nf-pins-chip:focus-visible {
+  outline: 1px solid #7a7a7a;
+  outline-offset: 2px;
+}
+
+.node-flow-canvas .nf-pins-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 9999px;
+}
+
+.node-flow-canvas .nf-pins [data-color="yellow"] {
+  background: #f2c94c;
+}
+
+.node-flow-canvas .nf-pins [data-color="blue"] {
+  background: #5b9cf5;
+}
+
+.node-flow-canvas .nf-pins [data-color="green"] {
+  background: #55b46b;
+}
+
+.node-flow-canvas .nf-pins [data-color="pink"] {
+  background: #e87ba4;
+}
+
+.node-flow-canvas .nf-pins [data-color="purple"] {
+  background: #a17be8;
+}
+
+.node-flow-canvas .nf-pins [data-color="orange"] {
+  background: #e8925b;
+}

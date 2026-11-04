@@ -1,10 +1,10 @@
 import { buildApimartInpaintBody } from "@repo/generation-core";
+import { prepareImage } from "@repo/media-processor/image-processing";
 import {
   APIMART_IMAGE_GENERATION_TIMEOUT_MS,
   APIMART_REQUEST_TIMEOUT_MS,
   mediaReferenceSchema,
 } from "@repo/shared";
-import sharp from "sharp";
 import {
   ApimartApiError,
   ApimartTimeoutError,
@@ -30,14 +30,6 @@ const APIMART_NANO_BANANA_PRO_MODEL = "gemini-3-pro-image-preview";
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
 const DEFAULT_TIMEOUT_MS = APIMART_IMAGE_GENERATION_TIMEOUT_MS;
 const DEFAULT_REQUEST_TIMEOUT_MS = APIMART_REQUEST_TIMEOUT_MS;
-
-const IMAGE_SIZE_PIXELS: Record<string, number> = {
-  "0.5K": 512,
-  "1K": 1024,
-  "2K": 2048,
-  "3K": 3072,
-  "4K": 4096,
-};
 
 interface ApimartModelConfig {
   model: string;
@@ -239,22 +231,6 @@ function getApimartResolution(
   return config.lowerCaseResolution ? resolution.toLowerCase() : resolution;
 }
 
-function calculateDimensions(params: GenerateImageParams): { width: number; height: number } {
-  if (params.width && params.height) {
-    return { width: params.width, height: params.height };
-  }
-
-  const baseSize = IMAGE_SIZE_PIXELS[params.imageSize || "1K"] || 1024;
-  const [wRatio, hRatio] = (params.aspectRatio || "1:1").split(":").map(Number);
-  if (!wRatio || !hRatio) {
-    return { width: baseSize, height: baseSize };
-  }
-  if (wRatio >= hRatio) {
-    return { width: baseSize, height: Math.round((baseSize * hRatio) / wRatio) };
-  }
-  return { width: Math.round((baseSize * wRatio) / hRatio), height: baseSize };
-}
-
 function getApiError(json: unknown): { code?: number; message: string; type?: string } | null {
   if (!isRecord(json) || !isRecord(json.error)) return null;
   const code = typeof json.error.code === "number" ? json.error.code : undefined;
@@ -315,11 +291,7 @@ export class ApimartImageGenerationAdapter {
       Date.now(),
       buildApimartInpaintBody(params),
     );
-    const image = result.images[0];
-    const dimensions = await sharp(image.imageData).metadata();
-    if (!dimensions.width || !dimensions.height)
-      throw new Error("Invalid Inpaint result dimensions");
-    return { ...image, width: dimensions.width, height: dimensions.height };
+    return result.images[0];
   }
 
   private async generateSingleRequest(
@@ -337,11 +309,8 @@ export class ApimartImageGenerationAdapter {
       throw new ApimartApiError(`APIMart task ${taskId} completed without image URLs`);
     }
 
-    const dimensions = calculateDimensions(params);
     const images = await Promise.all(
-      imageUrls.map((url, index) =>
-        this.downloadImage(url, dimensions, startTime, index, deadlineMs),
-      ),
+      imageUrls.map((url, index) => this.downloadImage(url, startTime, index, deadlineMs)),
     );
 
     return {
@@ -408,7 +377,6 @@ export class ApimartImageGenerationAdapter {
 
   private async downloadImage(
     url: string,
-    dimensions: { width: number; height: number },
     startTime: number,
     index: number,
     deadlineMs: number,
@@ -441,11 +409,19 @@ export class ApimartImageGenerationAdapter {
       label: `APIMart image download ${index}`,
     });
 
+    if (deadlineMs - Date.now() <= 0) {
+      throw new ApimartTimeoutError(`APIMart image ${index} timed out before decode`);
+    }
+    const image = await prepareImage(Buffer.from(buffer));
+    if (deadlineMs - Date.now() <= 0) {
+      throw new ApimartTimeoutError(`APIMart image ${index} timed out after decode`);
+    }
+
     return {
-      imageData: Buffer.from(buffer),
-      width: dimensions.width,
-      height: dimensions.height,
-      mimeType: response.headers.get("content-type") || "image/png",
+      imageData: image.data,
+      width: image.info.width,
+      height: image.info.height,
+      mimeType: image.mimeType,
       durationMs: Date.now() - startTime,
     };
   }

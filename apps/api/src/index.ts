@@ -29,17 +29,22 @@ import checkoutRoute from "./routes/checkout";
 import devRoute from "./routes/dev";
 import exploreRoute from "./routes/explore";
 import feedbackRoute from "./routes/feedback";
+import flowTemplatesRoute from "./routes/flow-templates";
 import generationClearanceRoute from "./routes/generation-clearance";
 import generationTasksRoute from "./routes/generation-tasks";
 import marketingToolsRoute from "./routes/marketing-tools";
 import moodboardsRoute from "./routes/moodboards";
 import ordersRoute from "./routes/orders";
 import profilesRoute from "./routes/profiles";
+import { projectFoldersRoute } from "./routes/project-folders";
 import projectReviewRoute from "./routes/project-review";
 import projectsRoute from "./routes/projects";
 import referralRoute from "./routes/referral";
 import registrationAttributionRoute from "./routes/registration-attribution";
 import signupRewardsRoute from "./routes/signup-rewards";
+import { subjectsRoute } from "./routes/subjects";
+import { teamsRoute } from "./routes/teams";
+import ttsRoute from "./routes/tts";
 import userRoute from "./routes/user";
 import webhooksRoute from "./routes/webhooks";
 import { isSentryConfigured, Sentry } from "./sentry";
@@ -184,7 +189,11 @@ const app = baseApp
     return c.json({ status: dbHealth.healthy ? "ok" : "degraded" }, dbHealth.healthy ? 200 : 503);
   })
   .route("/api/projects", projectsRoute)
+  .route("/api/project-folders", projectFoldersRoute)
   .route("/api/project-review", projectReviewRoute)
+  .route("/api/subjects", subjectsRoute)
+  .route("/api/teams", teamsRoute)
+  .route("/api/flow-templates", flowTemplatesRoute)
   .route("/api/ai-images", aiImagesRoute)
   .route("/api/ai-videos", aiVideosRoute)
   .route("/api/marketing-tools", marketingToolsRoute)
@@ -206,6 +215,7 @@ const app = baseApp
   .route("/api/admin", adminRoute)
   .route("/api/assets", assetsRoute)
   .route("/api/moodboards", moodboardsRoute)
+  .route("/api/tts", ttsRoute)
   .route("/api/agent", agentRoute);
 
 /**

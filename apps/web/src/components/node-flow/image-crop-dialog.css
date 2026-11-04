@@ -1,0 +1,139 @@
+.nf-crop-dialog {
+  width: min(56rem, calc(100vw - 2rem));
+  max-width: min(56rem, calc(100vw - 2rem));
+  gap: 12px;
+}
+
+.nf-crop-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.nf-crop-ratio-trigger {
+  gap: 6px;
+  font-size: 12px;
+}
+
+.nf-crop-stage {
+  display: flex;
+  min-height: 12rem;
+  max-height: 60vh;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 10px;
+  border-radius: 12px;
+  background: hsl(var(--muted) / 0.45);
+}
+
+.nf-crop-frame {
+  position: relative;
+  width: 100%;
+  overflow: visible;
+  border-radius: 8px;
+  /* The crop box shadow paints the dark mask; the stage clips it. */
+  isolation: isolate;
+}
+
+.nf-crop-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  object-fit: contain;
+  user-select: none;
+}
+
+.nf-crop-box {
+  position: absolute;
+  border: 1.5px solid hsl(var(--primary));
+  border-radius: 2px;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 55%);
+  cursor: default;
+}
+
+.nf-crop-handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 2px solid hsl(var(--background));
+  border-radius: 4px;
+  background: hsl(var(--primary));
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+  touch-action: none;
+}
+
+.nf-crop-handle:disabled {
+  opacity: 0.5;
+}
+
+.nf-crop-handle[data-handle="top-left"] {
+  top: -7px;
+  left: -7px;
+  cursor: nwse-resize;
+}
+.nf-crop-handle[data-handle="top"] {
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+.nf-crop-handle[data-handle="top-right"] {
+  top: -7px;
+  right: -7px;
+  cursor: nesw-resize;
+}
+.nf-crop-handle[data-handle="right"] {
+  top: 50%;
+  right: -7px;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+.nf-crop-handle[data-handle="bottom-right"] {
+  right: -7px;
+  bottom: -7px;
+  cursor: nwse-resize;
+}
+.nf-crop-handle[data-handle="bottom"] {
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+.nf-crop-handle[data-handle="bottom-left"] {
+  bottom: -7px;
+  left: -7px;
+  cursor: nesw-resize;
+}
+.nf-crop-handle[data-handle="left"] {
+  top: 50%;
+  left: -7px;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.nf-crop-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: hsl(var(--destructive));
+}
+
+.nf-crop-spinner {
+  animation: nf-crop-spin 0.9s linear infinite;
+}
+
+@keyframes nf-crop-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-crop-spinner {
+    animation: none;
+  }
+}

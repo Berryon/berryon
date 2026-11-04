@@ -1,8 +1,8 @@
-import type { AssetType } from "@repo/shared";
+import type { AssetType, SaveFromCanvas } from "@repo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { api, unwrap } from "@/lib/api";
+import { api, quietApi, unwrap } from "@/lib/api";
 
 const ASSETS_KEY = "assets";
 const FOLDERS_KEY = "asset-folders";
@@ -39,7 +39,7 @@ export function useAssetFolders() {
   return useQuery({
     queryKey: [FOLDERS_KEY],
     queryFn: async () => {
-      const res = await api.api.assets.folders.list.$post();
+      const res = await api.api.assets.folders.list.$post({ json: {} });
       const json = await res.json();
       if (!json.success) throw new Error("Failed to list folders");
       return json.data;
@@ -68,9 +68,11 @@ export function useDeleteAssets() {
       const res = await api.api.assets.delete.$post({ json: { assetIds } });
       return res.json();
     },
-    onSuccess: () => {
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: [ASSETS_KEY] });
       qc.invalidateQueries({ queryKey: [USAGE_KEY] });
+    },
+    onSuccess: () => {
       toast.success(t("toast.deleted"));
     },
   });
@@ -127,7 +129,7 @@ export function useSaveFromCanvas(options?: { showToast?: boolean }) {
   const showToast = options?.showToast ?? true;
 
   return useMutation({
-    mutationFn: async (params: { aiImageId: string; title?: string }) => {
+    mutationFn: async (params: SaveFromCanvas) => {
       return unwrap(api.api.assets["save-from-canvas"].$post({ json: params }));
     },
     onSuccess: () => {
@@ -140,12 +142,14 @@ export function useSaveFromCanvas(options?: { showToast?: boolean }) {
   });
 }
 
-export function useCopyAssetToCanvas() {
+export function useCopyAssetToCanvas(options: { quiet?: boolean } = {}) {
   const qc = useQueryClient();
+  const client = options.quiet ? quietApi : api;
 
   return useMutation({
-    mutationFn: async (params: { assetId: string; projectId: string }) => {
-      const res = await api.api.assets["copy-to-canvas"].$post({ json: params });
+    retry: false,
+    mutationFn: async (params: { assetId: string; projectId: string; teamId?: string }) => {
+      const res = await client.api.assets["copy-to-canvas"].$post({ json: params });
       const json = await res.json();
       if (!json.success) throw new Error("Failed to copy asset to canvas");
       return json.data;

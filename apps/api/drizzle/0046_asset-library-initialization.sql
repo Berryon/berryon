@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "asset_library_initialized_at" timestamp with time zone;

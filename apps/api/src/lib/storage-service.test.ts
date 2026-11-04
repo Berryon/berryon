@@ -1,4 +1,4 @@
-import { BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES } from "@repo/shared";
+import { ASSET_TYPES, BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES } from "@repo/shared";
 import { describe, expect, it } from "vitest";
 import { createTestUser } from "../test/setup";
 import {
@@ -8,11 +8,22 @@ import {
   getWorkspaceStorageUsage,
   incrementAssetStorageUsage,
   incrementCanvasUpload,
+  isMeteredAssetType,
 } from "./storage-service";
 
 const FREE_WORKSPACE_LIMIT = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;
 
 describe("storage-service", () => {
+  describe("isMeteredAssetType", () => {
+    it("accepts every shared asset type, including audio, and rejects unknown stored strings", () => {
+      expect(ASSET_TYPES).toEqual(["image", "video", "audio", "prompt"]);
+      for (const type of ASSET_TYPES) expect(isMeteredAssetType(type)).toBe(true);
+      for (const type of ["", "IMAGE", "model", "audio ", "unknown-type"]) {
+        expect(isMeteredAssetType(type)).toBe(false);
+      }
+    });
+  });
+
   describe("getWorkspaceStorageUsage", () => {
     it("returns zero usage and the free workspace limit for a new user", async () => {
       const user = await createTestUser();
@@ -61,6 +72,24 @@ describe("storage-service", () => {
       expect(usage.imageCount).toBe(1);
       expect(usage.videoCount).toBe(1);
       expect(usage.workspaceStorageBytes).toBe(3072);
+    });
+
+    it("counts audio bytes toward total storage without a per-type counter", async () => {
+      const user = await createTestUser();
+      await incrementAssetStorageUsage(user.id, "audio", 4096);
+      await incrementAssetStorageUsage(user.id, "prompt", 11);
+
+      const usage = await getWorkspaceStorageUsage(user.id);
+      expect(usage.totalBytes).toBe(4107);
+      expect(usage.imageCount).toBe(0);
+      expect(usage.videoCount).toBe(0);
+      expect(usage.promptCount).toBe(1);
+      expect(usage.workspaceStorageBytes).toBe(4107);
+
+      await decrementAssetStorageUsage(user.id, "audio", 4096);
+      const afterDelete = await getWorkspaceStorageUsage(user.id);
+      expect(afterDelete.totalBytes).toBe(11);
+      expect(afterDelete.promptCount).toBe(1);
     });
 
     it("decrements asset-library usage without underflow", async () => {

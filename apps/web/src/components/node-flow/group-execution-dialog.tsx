@@ -1,0 +1,255 @@
+import type { NodeFlowDocument } from "@repo/shared";
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  type NodeFlowGroupExecutionPlan,
+  type NodeFlowGroupExecutionReason,
+  type NodeFlowGroupExecutionRunStatus,
+  planNodeFlowGroupExecution,
+} from "@/lib/node-flow-group-execution";
+import type {
+  NodeFlowGroupExecutionPhase,
+  NodeFlowGroupExecutionView,
+} from "@/lib/node-flow-group-execution-runner";
+
+const REASON_KEYS: Record<NodeFlowGroupExecutionReason, string> = {
+  empty: "groupExecution.empty",
+  unsupported: "groupExecution.unsupported",
+  emptyPrompt: "groupExecution.emptyPrompt",
+  promptTooLong: "groupExecution.promptTooLong",
+  unsupportedInputType: "groupExecution.unsupportedInputType",
+  missingReference: "groupExecution.missingReference",
+  nodeRunning: "groupExecution.nodeRunning",
+  otherNodeRunning: "groupExecution.otherNodeRunning",
+  nodeUnknown: "groupExecution.nodeUnknown",
+  cycle: "groupExecution.cycle",
+  nothingToRun: "groupExecution.nothingToRun",
+  unknownCredits: "groupExecution.unknownCreditsReason",
+  insufficientCredits: "groupExecution.insufficientCredits",
+};
+
+const STATUS_KEYS: Record<NodeFlowGroupExecutionRunStatus, string | null> = {
+  idle: null,
+  active: "groupExecution.status.active",
+  succeeded: "groupExecution.status.succeeded",
+  failed: "groupExecution.status.failed",
+  unknown: "groupExecution.status.unknown",
+};
+
+const PHASE_KEYS: Partial<Record<NodeFlowGroupExecutionPhase, string>> = {
+  completed: "groupExecution.done",
+  failed: "groupExecution.failed",
+  timedOut: "groupExecution.timeout",
+  cancelled: "groupExecution.cancelled",
+};
+
+const IDLE_STATE: NodeFlowGroupExecutionView = {
+  phase: "idle",
+  activeNodeId: null,
+  failedNodeId: null,
+  confirmedTotalCredits: null,
+};
+
+interface NodeFlowGroupExecutionDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  groupId: string | null;
+  document: NodeFlowDocument;
+  /** Live balance used for the preflight affordability reason; omitted while still loading. */
+  availableCredits?: number;
+  /** Runner phase handed over by the page hook. */
+  execution?: NodeFlowGroupExecutionView;
+  onConfirm?: () => void;
+  onRetry?: () => void;
+  onCancel?: () => void;
+  disabled?: boolean;
+}
+
+/**
+ * OR06 preflight: dependency-ordered member list, per-node run status and the exact pending credit
+ * total before a group run starts. The dialog never submits a generation by itself; the page hook
+ * owns the paid runner and only runs after the user confirms here.
+ */
+export function NodeFlowGroupExecutionDialog({
+  open,
+  onOpenChange,
+  groupId,
+  document,
+  availableCredits,
+  execution = IDLE_STATE,
+  onConfirm,
+  onRetry,
+  onCancel,
+  disabled = false,
+}: NodeFlowGroupExecutionDialogProps) {
+  const { t } = useTranslation("nodeFlow");
+  const plan = useMemo(
+    () => (groupId ? planNodeFlowGroupExecution(document, groupId, { availableCredits }) : null),
+    [availableCredits, document, groupId],
+  );
+  const phase = execution.phase;
+  const running = phase === "running";
+  // Preflight blockers describe whether a run may start; they go stale as soon as it starts (e.g.
+  // the running member turns into a `nodeRunning` reason), so only the idle phase shows them.
+  const showPreflight = phase === "idle";
+  const skippedCount = plan?.steps.filter((step) => step.runStatus === "succeeded").length ?? 0;
+  const failedStep = plan?.steps.find((step) => step.nodeId === execution.failedNodeId) ?? null;
+  const failedNotStarted = phase === "failed" && failedStep?.runStatus === "idle";
+  const canConfirm =
+    !!plan &&
+    plan.canRun &&
+    plan.totalCredits !== null &&
+    !!onConfirm &&
+    !disabled &&
+    phase === "idle";
+  const canRetry =
+    (phase === "failed" || phase === "timedOut") && !!execution.failedNodeId && !!onRetry;
+  const phaseCopy = PHASE_KEYS[phase];
+  // Once confirmed, keep showing the amount the user approved instead of the shrinking remainder.
+  const totalCredits =
+    phase === "idle" ? (plan?.totalCredits ?? null) : (execution.confirmedTotalCredits ?? null);
+
+  const stepTrailingCopy = (step: NodeFlowGroupExecutionPlan["steps"][number]) => {
+    const statusKey = STATUS_KEYS[step.runStatus];
+    if (statusKey) return t(statusKey);
+    if (step.credits === null) return t("groupExecution.unknownCredits");
+    return t("groupExecution.credits", { credits: step.credits });
+  };
+  const stepClassName = (step: NodeFlowGroupExecutionPlan["steps"][number]) => {
+    const active = execution.activeNodeId === step.nodeId || step.runStatus === "active";
+    const failed = execution.failedNodeId === step.nodeId;
+    return [
+      "flex items-center justify-between gap-3 rounded-lg border bg-card/60 px-3 py-2",
+      failed ? "border-destructive/60" : "border-border",
+      active ? "ring-2 ring-primary/40" : "",
+    ].join(" ");
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // A running group can only be stopped through its explicit stop button; a stray overlay
+        // click or Escape must not hide the progress view.
+        if (!next && running) return;
+        onOpenChange(next);
+      }}
+    >
+      <DialogContent
+        className="sm:max-w-md"
+        hideCloseButton={running}
+        onEscapeKeyDown={(event) => {
+          if (running) event.preventDefault();
+        }}
+      >
+        <DialogTitle className="text-base font-semibold">{t("groupExecution.title")}</DialogTitle>
+        <DialogDescription className="text-xs">{t("groupExecution.hint")}</DialogDescription>
+        {plan ? (
+          <div className="mt-3 space-y-3">
+            <div className="flex items-center justify-between gap-2 text-sm">
+              <span className="truncate font-medium">{plan.title}</span>
+              <span className="shrink-0 text-muted-foreground">
+                {totalCredits === null
+                  ? t("groupExecution.unknownCredits")
+                  : t("groupExecution.total", { credits: totalCredits })}
+              </span>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">
+                {t("groupExecution.order")}
+              </p>
+              <ol className="mt-2 max-h-72 space-y-2 overflow-y-auto">
+                {plan.steps.map((step, index) => (
+                  <li
+                    key={step.nodeId}
+                    aria-current={
+                      execution.activeNodeId === step.nodeId ? ("step" as const) : undefined
+                    }
+                    className={stepClassName(step)}
+                  >
+                    <span className="flex min-w-0 items-center gap-2 text-sm">
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {t("groupExecution.step", { index: index + 1 })}
+                      </span>
+                      <span className="truncate">{step.title}</span>
+                    </span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {stepTrailingCopy(step)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              {showPreflight && skippedCount > 0 ? (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {t("groupExecution.resumeHint", { count: skippedCount })}
+                </p>
+              ) : null}
+            </div>
+            {showPreflight && plan.reasons.length > 0 ? (
+              <div role="alert" className="rounded-lg border border-destructive/40 p-2.5 text-xs">
+                <p className="font-medium">{t("groupExecution.blocked")}</p>
+                <ul className="mt-1 list-disc pl-4 text-muted-foreground">
+                  {plan.reasons.map((reason) => (
+                    <li key={reason}>{t(REASON_KEYS[reason])}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {failedNotStarted ? (
+              <p role="status" className="text-xs text-destructive">
+                {t("groupExecution.notStarted")}
+              </p>
+            ) : null}
+            {phaseCopy ? (
+              <p role="status" className="text-xs text-muted-foreground">
+                {t(phaseCopy)}
+              </p>
+            ) : null}
+          </div>
+        ) : groupId ? (
+          <p className="mt-3 text-sm text-muted-foreground">{t("groupExecution.empty")}</p>
+        ) : null}
+        <DialogFooter className="mt-4 flex-row justify-end gap-2 space-x-0">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (running) {
+                void onCancel?.();
+                return;
+              }
+              onOpenChange(false);
+            }}
+          >
+            {running ? t("groupExecution.stop") : t("cancel")}
+          </Button>
+          {canRetry ? (
+            <Button type="button" size="sm" onClick={() => void onRetry?.()}>
+              {t("groupExecution.retry")}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              disabled={!canConfirm}
+              onClick={() => {
+                if (canConfirm) void onConfirm?.();
+              }}
+            >
+              {running ? t("groupExecution.running") : t("groupExecution.confirm")}
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

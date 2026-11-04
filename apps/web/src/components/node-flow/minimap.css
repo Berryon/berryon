@@ -1,0 +1,51 @@
+.node-flow-canvas .nf-minimap-shell {
+  position: absolute;
+  z-index: 5;
+  left: 15px;
+  bottom: 59px;
+  width: 200px;
+  height: 150px;
+}
+.node-flow-canvas .nf-minimap-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 12px;
+  background: oklab(0.168415 0.000007689 0.00000336766 / 0.9);
+  pointer-events: none;
+}
+.node-flow-canvas .nf-minimap-native {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.node-flow-canvas .nf-minimap-node {
+  transition:
+    fill 300ms ease,
+    stroke 300ms ease;
+}
+.node-flow-canvas .nf-minimap-viewport {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 1.5px solid #fff;
+  background: rgb(0 0 0 / 10%);
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 22%);
+  pointer-events: none;
+}
+.node-flow-canvas .nf-minimap-pointer {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.node-flow-canvas .nf-minimap-pointer:active {
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: reduce) {
+  .node-flow-canvas .nf-minimap-node {
+    transition: none;
+  }
+}

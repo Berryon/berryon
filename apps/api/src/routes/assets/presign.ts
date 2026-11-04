@@ -3,12 +3,21 @@ import {
   assetConfirmSchema,
   assetPresignSchema,
   ERROR_CODES,
+  MAX_ASSET_AUDIO_SIZE,
   MAX_ASSET_IMAGE_SIZE,
   MAX_ASSET_VIDEO_SIZE,
 } from "@repo/shared";
+import { and, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { getDb } from "../../db";
-import { assets } from "../../db/schema";
+import { assetFolderDeleteReceipts, assets, user } from "../../db/schema";
+import {
+  assetOwnerValues,
+  assetScopeWhere,
+  canWriteLibrary,
+  LIBRARY_FORBIDDEN_MESSAGE,
+  resolveLibraryScope,
+} from "../../lib/library-scope";
 import { getSessionOrMock } from "../../lib/mock-session";
 import {
   checkRateLimit,
@@ -20,7 +29,6 @@ import {
 import { err, errors, ok } from "../../lib/response";
 import { checkWorkspaceStorageQuota, incrementAssetStorageUsage } from "../../lib/storage-service";
 import "../../services/types";
-import { rejectConfirmedUploadIfStorageQuotaExceeded } from "../upload-storage-quota";
 
 function extFromMime(mime: string): string {
   const map: Record<string, string> = {
@@ -31,6 +39,14 @@ function extFromMime(mime: string): string {
     "image/gif": "gif",
     "video/mp4": "mp4",
     "video/webm": "webm",
+    "audio/mpeg": "mp3",
+    "audio/mp3": "mp3",
+    "audio/wav": "wav",
+    "audio/x-wav": "wav",
+    "audio/ogg": "ogg",
+    "audio/mp4": "m4a",
+    "audio/aac": "aac",
+    "audio/webm": "webm",
   };
   return map[mime] ?? "bin";
 }
@@ -45,7 +61,10 @@ export const presignRoute = new Hono()
       return errors.serviceUnavailable(c, "Storage is not configured");
     }
 
-    const { contentType, fileSize } = c.req.valid("json");
+    const { contentType, fileSize, teamId } = c.req.valid("json");
+    const scope = await resolveLibraryScope(session.user.id, teamId);
+    if (!scope) return errors.notFound(c, "Team not found");
+    if (!canWriteLibrary(scope)) return errors.forbidden(c, LIBRARY_FORBIDDEN_MESSAGE);
 
     const secondCheck = checkRateLimit(
       getPresignRateLimitKey(session.user.id, "s"),
@@ -70,7 +89,12 @@ export const presignRoute = new Hono()
     }
 
     const isVideo = contentType.startsWith("video/");
-    const maxSize = isVideo ? MAX_ASSET_VIDEO_SIZE : MAX_ASSET_IMAGE_SIZE;
+    const isAudio = contentType.startsWith("audio/");
+    const maxSize = isAudio
+      ? MAX_ASSET_AUDIO_SIZE
+      : isVideo
+        ? MAX_ASSET_VIDEO_SIZE
+        : MAX_ASSET_IMAGE_SIZE;
     if (fileSize > maxSize) {
       return errors.badRequest(
         c,
@@ -109,72 +133,134 @@ export const presignRoute = new Hono()
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
 
-    const { key, filename, contentType, fileSize, width, height, duration } = c.req.valid("json");
+    const { key, filename, contentType, fileSize, width, height, duration, contentHash, teamId } =
+      c.req.valid("json");
+    const scope = await resolveLibraryScope(session.user.id, teamId);
+    if (!scope) return errors.notFound(c, "Team not found");
+    if (!canWriteLibrary(scope)) return errors.forbidden(c, LIBRARY_FORBIDDEN_MESSAGE);
 
     if (!key.startsWith(`assets/${session.user.id}/`)) {
       return errors.forbidden(c, "Invalid upload key");
     }
 
     const r2Service = c.var.r2Service;
-    const head = await r2Service.headObject(key);
-    if (!head) {
-      return errors.badRequest(c, "Uploaded object not found in storage");
-    }
+    const assetType = contentType.startsWith("video/")
+      ? "video"
+      : contentType.startsWith("audio/")
+        ? "audio"
+        : "image";
+    return getDb().transaction(async (tx) => {
+      const [owner] = await tx
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.id, session.user.id))
+        .for("update");
+      if (!owner) return errors.unauthorized(c);
 
-    if (head.size > fileSize) {
-      try {
-        await r2Service.delete(key);
-      } catch (deleteErr) {
-        console.error("[Asset Presign Confirm] Failed to delete oversize object:", deleteErr);
+      // A confirmed folder deletion owns this key even while object cleanup is still pending.
+      // Team folder deletion is not implemented yet, so this receipt check is personal-only.
+      if (scope.kind === "personal") {
+        const [deletedUpload] = await tx
+          .select({ folderId: assetFolderDeleteReceipts.folderId })
+          .from(assetFolderDeleteReceipts)
+          .where(
+            and(
+              eq(assetFolderDeleteReceipts.userId, session.user.id),
+              sql`${assetFolderDeleteReceipts.objectKeys} @> ${JSON.stringify([key])}::jsonb`,
+            ),
+          )
+          .limit(1);
+        if (deletedUpload) return errors.conflict(c, "This upload was deleted; upload a new file");
       }
-      return err(
-        c,
-        400,
-        "Uploaded file size does not match declared size",
-        ERROR_CODES.UPLOAD_SIZE_MISMATCH,
-      );
-    }
 
-    const db = getDb();
-    const isVideo = contentType.startsWith("video/");
-    const assetType = isVideo ? "video" : "image";
-    const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.art";
-    const actualSize = head.size;
-    const quotaError = await rejectConfirmedUploadIfStorageQuotaExceeded(c, {
-      userId: session.user.id,
-      key,
-      actualSize,
-      r2Service,
-      logPrefix: "[Asset Presign Confirm]",
+      const [existing] = await tx.select().from(assets).where(eq(assets.r2Key, key)).limit(1);
+      if (existing) {
+        const sameScope =
+          existing.teamId === (scope.kind === "team" ? scope.teamId : null) &&
+          existing.userId === session.user.id;
+        if (!sameScope || existing.type !== assetType) {
+          return errors.conflict(c, "Upload key is already in use");
+        }
+        return ok(c, {
+          id: existing.id,
+          r2Url: existing.r2Url,
+          type: existing.type,
+          title: existing.title,
+        });
+      }
+
+      // Identical bytes already confirmed by this owner: reuse the stored asset instead of
+      // inserting a second row or counting the storage twice. The user row lock above serializes
+      // confirms per owner, so this check and the insert below cannot race within the API process.
+      if (contentHash) {
+        const [duplicate] = await tx
+          .select()
+          .from(assets)
+          .where(and(assetScopeWhere(scope), eq(assets.contentHash, contentHash)))
+          .limit(1);
+        if (duplicate) {
+          try {
+            await r2Service.delete(key);
+          } catch (deleteErr) {
+            // Dedupe must succeed even when the redundant object cannot be cleaned up now.
+            console.error("[Asset Presign Confirm] Failed to delete duplicate object:", deleteErr);
+          }
+          return ok(c, {
+            id: duplicate.id,
+            r2Url: duplicate.r2Url,
+            type: duplicate.type,
+            title: duplicate.title,
+            deduplicated: true,
+          });
+        }
+      }
+
+      // Keep HEAD and rejection cleanup under the same owner lock as admission: a
+      // second confirm must never insert from a HEAD cached before another deletes.
+      const head = await r2Service.headObject(key);
+      if (!head) return errors.badRequest(c, "Uploaded object not found in storage");
+      if (head.size > fileSize) {
+        try {
+          await r2Service.delete(key);
+        } catch (deleteErr) {
+          console.error("[Asset Presign Confirm] Failed to delete oversize object:", deleteErr);
+        }
+        return err(
+          c,
+          400,
+          "Uploaded file size does not match declared size",
+          ERROR_CODES.UPLOAD_SIZE_MISMATCH,
+        );
+      }
+
+      const quota = await checkWorkspaceStorageQuota(session.user.id, head.size, tx);
+      if (!quota.allowed) {
+        try {
+          await r2Service.delete(key);
+        } catch (deleteErr) {
+          console.error("[Asset Presign Confirm] Failed to delete over-quota object:", deleteErr);
+        }
+        return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
+      }
+
+      const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.art";
+      const [asset] = await tx
+        .insert(assets)
+        .values({
+          ...assetOwnerValues(scope),
+          type: assetType,
+          title: filename,
+          r2Key: key,
+          r2Url: `https://${cdnDomain}/${key}`,
+          mimeType: contentType,
+          width,
+          height,
+          duration: duration ?? null,
+          fileSize: head.size,
+          contentHash: contentHash ?? null,
+        })
+        .returning();
+      await incrementAssetStorageUsage(session.user.id, assetType, head.size, tx);
+      return ok(c, { id: asset.id, r2Url: asset.r2Url, type: asset.type, title: asset.title }, 201);
     });
-    if (quotaError) return quotaError;
-
-    const [asset] = await db
-      .insert(assets)
-      .values({
-        userId: session.user.id,
-        type: assetType,
-        title: filename,
-        r2Key: key,
-        r2Url: `https://${cdnDomain}/${key}`,
-        mimeType: contentType,
-        width,
-        height,
-        duration: duration ?? null,
-        fileSize: actualSize,
-      })
-      .returning();
-
-    await incrementAssetStorageUsage(session.user.id, assetType, actualSize);
-
-    return ok(
-      c,
-      {
-        id: asset.id,
-        r2Url: asset.r2Url,
-        type: asset.type,
-        title: asset.title,
-      },
-      201,
-    );
   });

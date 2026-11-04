@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { usePrompt } from "@/components/common/dialogs";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useAssetFolders, useCreateFolder, useUpdateAsset } from "@/hooks/use-assets";
+import { assetFolderPath } from "@/lib/asset-folder-tree";
 
 interface MoveToFolderDialogProps {
   open: boolean;
@@ -98,7 +99,11 @@ export function MoveToFolderDialog({ open, onClose, assetIds }: MoveToFolderDial
               disabled={isMoving}
             >
               <Folder className="h-4 w-4 shrink-0" />
-              <span className="flex-1 truncate text-left">{folder.name}</span>
+              <span className="flex-1 truncate text-left">
+                {assetFolderPath(folders ?? [], folder.id)
+                  .map((item) => item.name)
+                  .join(" / ")}
+              </span>
             </button>
           ))}
         </div>

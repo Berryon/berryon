@@ -113,3 +113,30 @@ test("a clearance rejection retries once with the same key; network errors never
       assert.equal((checks[1] as { refreshClearance: boolean }).refreshClearance, true);
   }
 });
+
+test("flow submissions reuse the persisted run key without claiming legacy canvas storage", async () => {
+  const sent: string[] = [];
+  const post = async (_body: unknown, { headers }: { headers: Record<string, string> }) => {
+    sent.push(headers["Idempotency-Key"]);
+    return { json: async () => ({ success: true, data: { task: { id: "accepted" } } }) };
+  };
+  const module = load<{
+    submitImageTask: (input: unknown, key: string) => Promise<unknown>;
+    submitVideoTask: (input: unknown, key: string) => Promise<unknown>;
+  }>("./generation-task-submissions.ts", {
+    "@/i18n": { i18n: { t: (key: string) => key } },
+    "@/lib/generation-command-headers": { generationCommandHeaders: async () => ({}) },
+    "@/lib/generation-submission-attempt": {
+      getGenerationSubmissionKey: () => {
+        throw new Error("Legacy canvas storage must not be used");
+      },
+    },
+    "@/lib/api": {
+      api: { api: { "ai-images": { generate: { $post: post }, video: { $post: post } } } },
+    },
+  });
+  await module.submitImageTask({}, "persisted-image-run");
+  await module.submitImageTask({}, "persisted-image-run");
+  await module.submitVideoTask({}, "persisted-video-run");
+  assert.deepEqual(sent, ["persisted-image-run", "persisted-image-run", "persisted-video-run"]);
+});

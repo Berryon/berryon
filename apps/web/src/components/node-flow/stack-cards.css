@@ -1,0 +1,297 @@
+/* OR08/OR09 stack cards: viewport-layer overlay above group frames, below menus/panels. */
+.nf-stack-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+/* Collapsed stack: compact card anchored to the stack bounds top-left. The fixed size is part of
+   the proxy-edge geometry contract (NODE_FLOW_STACK_CARD_WIDTH/HEIGHT in node-flow-stack-proxy.ts). */
+.nf-stack-card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 272px;
+  height: 113px;
+  padding: 10px 12px 11px;
+  border: 1px solid rgb(255 255 255 / 13%);
+  border-radius: 14px;
+  background: rgb(28 28 28 / 94%);
+  box-shadow:
+    0 12px 30px rgb(0 0 0 / 45%),
+    inset 0 1px 0 rgb(255 255 255 / 6%);
+  color: #f5f5f5;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(10px);
+}
+.nf-stack-card:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / 26%);
+  background: rgb(38 38 38 / 96%);
+}
+.nf-stack-card:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 55%);
+  outline-offset: 2px;
+}
+.nf-stack-card:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.nf-stack-card-title {
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nf-stack-card-meta {
+  color: rgb(255 255 255 / 55%);
+  font-size: 11px;
+  line-height: 14px;
+}
+.nf-stack-thumbs {
+  display: flex;
+  gap: 5px;
+  margin-top: 2px;
+}
+.nf-stack-thumb {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 6%);
+  color: rgb(255 255 255 / 45%);
+  flex: none;
+}
+.nf-stack-thumb > img,
+.nf-stack-thumb > video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.nf-stack-thumb > video {
+  pointer-events: none;
+}
+.nf-stack-thumb > svg {
+  width: 18px;
+  height: 18px;
+}
+.nf-stack-thumb-more {
+  color: rgb(255 255 255 / 65%);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Expanded stack: floating gallery with member list and footer actions. */
+.nf-stack-gallery {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 320px;
+  max-height: min(58vh, 440px);
+  border: 1px solid rgb(255 255 255 / 13%);
+  border-radius: 16px;
+  background: rgb(26 26 26 / 96%);
+  box-shadow:
+    0 18px 44px rgb(0 0 0 / 50%),
+    inset 0 1px 0 rgb(255 255 255 / 6%);
+  color: #f5f5f5;
+  pointer-events: auto;
+  backdrop-filter: blur(12px);
+}
+.nf-stack-gallery-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgb(255 255 255 / 9%);
+}
+.nf-stack-gallery-title {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nf-stack-gallery-count {
+  flex: none;
+  color: rgb(255 255 255 / 55%);
+  font-size: 11px;
+  line-height: 14px;
+}
+.nf-stack-action {
+  flex: none;
+  padding: 4px 8px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 7px;
+  background: rgb(255 255 255 / 6%);
+  color: inherit;
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nf-stack-action:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / 26%);
+  background: rgb(255 255 255 / 12%);
+}
+.nf-stack-action:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 55%);
+  outline-offset: 1px;
+}
+.nf-stack-action:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.nf-stack-members {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nf-stack-member {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.nf-stack-member:hover:not(:disabled) {
+  background: rgb(255 255 255 / 8%);
+}
+.nf-stack-member:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 55%);
+  outline-offset: -2px;
+}
+.nf-stack-member[data-selected] {
+  background: rgb(255 255 255 / 13%);
+}
+.nf-stack-member:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.nf-stack-member > .nf-stack-thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+}
+.nf-stack-member > .nf-stack-thumb > svg {
+  width: 15px;
+  height: 15px;
+}
+.nf-stack-member-title {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  color: rgb(255 255 255 / 88%);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nf-stack-empty {
+  margin: 0;
+  padding: 12px 8px;
+  color: rgb(255 255 255 / 50%);
+  font-size: 12px;
+  text-align: center;
+}
+.nf-stack-gallery-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid rgb(255 255 255 / 9%);
+}
+.nf-stack-footer-action {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 6px 8px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 15px;
+  text-overflow: ellipsis;
+}
+.nf-stack-icon-action {
+  display: grid;
+  flex: 0 0 30px;
+  place-items: center;
+  padding: 6px 0;
+}
+.nf-stack-gallery-footer .nf-stack-icon-action svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Display-only proxy edges: reconnect external connections to collapsed stack cards. The SVG shares
+   the stack layer transform, so paths are written in flow coordinates and scale with the viewport. */
+.nf-stack-proxy-edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.nf-stack-proxy-edges path {
+  fill: none;
+  stroke: rgb(255 255 255 / 37.6%);
+  stroke-width: 2.5px;
+  stroke-opacity: 0.6;
+}
+
+/* OR10 drag feedback: highlight an accepted target, warn on an invalid one, with a floating hint. */
+.nf-stack-card[data-drop-target],
+.nf-stack-gallery[data-drop-target] {
+  border-color: rgb(255 255 255 / 62%);
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 22%),
+    0 18px 44px rgb(0 0 0 / 50%);
+}
+.nf-stack-card[data-drop-invalid],
+.nf-stack-gallery[data-drop-invalid] {
+  border-color: rgb(255 120 120 / 70%);
+  box-shadow:
+    0 0 0 2px rgb(255 90 90 / 25%),
+    0 12px 30px rgb(0 0 0 / 45%);
+}
+.nf-stack-drop-hint {
+  position: absolute;
+  z-index: 8;
+  padding: 5px 9px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 8px;
+  background: rgb(20 20 20 / 96%);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 45%);
+  color: rgb(255 255 255 / 92%);
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.nf-stack-drop-hint[data-invalid] {
+  border-color: rgb(255 120 120 / 35%);
+  color: rgb(255 166 166 / 96%);
+}

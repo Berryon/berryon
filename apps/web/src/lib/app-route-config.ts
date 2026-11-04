@@ -62,6 +62,8 @@ export const APP_ROUTE_CONFIG = [
     id: "canvasLayout",
     children: [
       { id: "canvasNew", path: ROUTES.CANVAS_NEW },
+      { id: "flowNew", path: ROUTES.FLOW_NEW },
+      { id: "flow", path: ROUTES.FLOW },
       { id: "brandSetup", path: ROUTES.BRAND_SETUP },
       { id: "canvas", path: ROUTES.CANVAS },
     ],
