@@ -4,7 +4,7 @@
  */
 
 /** Credits awarded to new users on signup. */
-export const SIGNUP_BONUS_CREDITS = 20;
+export const SIGNUP_BONUS_CREDITS = 100;
 
 /** Daily grants are disabled; historical balances still expire and refund normally. */
 export const DAILY_GRANT_CREDITS = 0;

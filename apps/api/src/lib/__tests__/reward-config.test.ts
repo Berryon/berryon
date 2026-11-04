@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 describe("reward configuration", () => {
   it("matches the current free reward policy", () => {
-    expect(SIGNUP_BONUS_CREDITS).toBe(20);
+    expect(SIGNUP_BONUS_CREDITS).toBe(100);
     expect(DAILY_GRANT_CREDITS).toBe(0);
     expect(REFERRER_REWARD).toBe(40);
     expect(REFERRED_REWARD).toBe(40);

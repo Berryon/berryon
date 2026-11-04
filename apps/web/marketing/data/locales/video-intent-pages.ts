@@ -88,7 +88,7 @@ const en: Record<VideoIntentPageId, VideoIntentCopy> = {
       },
     },
     generatorTitle: "Generate on a live model",
-    generatorNote: `The form calls Berryon’s video API. It opens on Seedance 1.5 Pro, 4 seconds: ${generatorQuote} credits. A new account gets ${SIGNUP_BONUS_CREDITS} permanent credits once, so this opening run sits a few credits past that grant. The quote updates when you change model, length, or resolution. The 15-second pottery clip stays in the gallery as its own preset. Reference images and video edit stay on the canvas. Seedance 2.0 and MiniMax H3 are in the list and have no separate tile here.`,
+    generatorNote: `The form calls Berryon’s video API. It opens on Seedance 1.5 Pro, 4 seconds: ${generatorQuote} credits. A new account gets ${SIGNUP_BONUS_CREDITS} permanent credits once, so this opening run stays inside that grant. The quote updates when you change model, length, or resolution. The 15-second pottery clip stays in the gallery as its own preset. Reference images and video edit stay on the canvas. Seedance 2.0 and MiniMax H3 are in the list and have no separate tile here.`,
     limitsTitle: "What one run returns",
     limits: [
       "One submission is one mp4. Berryon does not stitch shots, burn subtitles, or lay a score.",
@@ -162,7 +162,7 @@ const en: Record<VideoIntentPageId, VideoIntentCopy> = {
       },
     },
     generatorTitle: "Generate one shot",
-    generatorNote: `Opens on Kling 3.0 Pro, 6 seconds: ${filmQuote} credits. A new account gets ${SIGNUP_BONUS_CREDITS} permanent credits once, so this shot needs a credit pack. Switch to Seedance 2.5 for a longer single take, up to 30 seconds. The result is still one clip: no cut list, no subtitles, no score.`,
+    generatorNote: `Opens on Kling 3.0 Pro, 6 seconds: ${filmQuote} credits. A new account gets ${SIGNUP_BONUS_CREDITS} permanent credits once, so this shot stays inside that grant. Switch to Seedance 2.5 for a longer single take, up to 30 seconds. The result is still one clip: no cut list, no subtitles, no score.`,
     limitsTitle: "What this page does not assemble",
     limits: [
       "No multi-shot timeline. A storyboard table on the canvas is text, not a rendered film.",
@@ -239,7 +239,7 @@ const en: Record<VideoIntentPageId, VideoIntentCopy> = {
       },
     },
     generatorTitle: "Generate one beat",
-    generatorNote: `Opens on Kling 3.0 Pro, 6 seconds: ${trailerQuote} credits. A new account gets ${SIGNUP_BONUS_CREDITS} permanent credits once, so this beat needs a credit pack. Seedance 2.5 can hold the 15-second rally. Berryon does not cut beats together, add title cards, or mix a score.`,
+    generatorNote: `Opens on Kling 3.0 Pro, 6 seconds: ${trailerQuote} credits. A new account gets ${SIGNUP_BONUS_CREDITS} permanent credits once, so this beat stays inside that grant. Seedance 2.5 can hold the 15-second rally. Berryon does not cut beats together, add title cards, or mix a score.`,
     limitsTitle: "What a beat is",
     limits: [
       "One mp4. A trailer cut, end card, and music cue are not part of this run.",
@@ -323,7 +323,7 @@ const zh: Record<VideoIntentPageId, VideoIntentCopy> = {
       },
     },
     generatorTitle: "用当前模型生成",
-    generatorNote: `表单调用 Berryon 的视频接口。默认 Seedance 1.5 Pro、4 秒，报价 ${generatorQuote} 积分。新账户一次性有 ${SIGNUP_BONUS_CREDITS} 永久积分，所以这一条比赠送略高几分。改模型、时长或分辨率后报价会变。15 秒陶艺成片仍在画廊里，是单独的预设。参考图和视频编辑在画布上。列表里的 Seedance 2.0 和 MiniMax H3 这一页没有单独样片。`,
+    generatorNote: `表单调用 Berryon 的视频接口。默认 Seedance 1.5 Pro、4 秒，报价 ${generatorQuote} 积分。新账户一次性有 ${SIGNUP_BONUS_CREDITS} 永久积分，所以这一条在赠送额度之内。改模型、时长或分辨率后报价会变。15 秒陶艺成片仍在画廊里，是单独的预设。参考图和视频编辑在画布上。列表里的 Seedance 2.0 和 MiniMax H3 这一页没有单独样片。`,
     limitsTitle: "一次运行得到什么",
     limits: [
       "一次提交是一条 mp4。Berryon 不会拼接镜头、烧字幕或铺配乐。",
@@ -393,7 +393,7 @@ const zh: Record<VideoIntentPageId, VideoIntentCopy> = {
       },
     },
     generatorTitle: "生成一条镜头",
-    generatorNote: `默认 Kling 3.0 Pro、6 秒，报价 ${filmQuote} 积分。新账户一次性有 ${SIGNUP_BONUS_CREDITS} 永久积分，所以这个镜头需要积分包。换成 Seedance 2.5 可以做更长的单条，最长 30 秒。结果仍是一条视频：没有分切、没有字幕、没有配乐。`,
+    generatorNote: `默认 Kling 3.0 Pro、6 秒，报价 ${filmQuote} 积分。新账户一次性有 ${SIGNUP_BONUS_CREDITS} 永久积分，所以这个镜头在赠送额度之内。换成 Seedance 2.5 可以做更长的单条，最长 30 秒。结果仍是一条视频：没有分切、没有字幕、没有配乐。`,
     limitsTitle: "这一页不会组装的东西",
     limits: [
       "没有多镜头时间轴。画布上的分镜表是文字，不是渲染好的电影。",
@@ -470,7 +470,7 @@ const zh: Record<VideoIntentPageId, VideoIntentCopy> = {
       },
     },
     generatorTitle: "生成一个节拍",
-    generatorNote: `默认 Kling 3.0 Pro、6 秒，报价 ${trailerQuote} 积分。新账户一次性有 ${SIGNUP_BONUS_CREDITS} 永久积分，所以这个节拍需要积分包。Seedance 2.5 可以撑住 15 秒的回合。Berryon 不会把节拍剪到一起，也不会加片名卡或混配乐。`,
+    generatorNote: `默认 Kling 3.0 Pro、6 秒，报价 ${trailerQuote} 积分。新账户一次性有 ${SIGNUP_BONUS_CREDITS} 永久积分，所以这个节拍在赠送额度之内。Seedance 2.5 可以撑住 15 秒的回合。Berryon 不会把节拍剪到一起，也不会加片名卡或混配乐。`,
     limitsTitle: "节拍指什么",
     limits: [
       "一条 mp4。预告片剪辑、片尾卡和音乐提示不在这次运行里。",

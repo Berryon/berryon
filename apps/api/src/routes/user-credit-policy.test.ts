@@ -18,12 +18,12 @@ async function profile(account: Awaited<ReturnType<typeof createTestUser>>) {
 }
 
 describe("profile credit policy", () => {
-  it("grants a new account 20 permanent credits once with no daily grant", async () => {
+  it("grants a new account 100 permanent credits once with no daily grant", async () => {
     const account = await createTestUser({ email: "profile-new@gmail.com", permanentBalance: 0 });
     for (let read = 0; read < 2; read++) {
       expect(await profile(account)).toMatchObject({
-        credits: 20,
-        permanentBalance: 20,
+        credits: 100,
+        permanentBalance: 100,
         dailyBalance: 0,
         dailyGrantAmount: 0,
         hasPurchasedCredits: false,
@@ -34,7 +34,7 @@ describe("profile credit policy", () => {
       .from(creditRecords)
       .where(eq(creditRecords.userId, account.id));
     expect(records).toHaveLength(1);
-    expect(records[0]).toMatchObject({ type: "signup_bonus", amount: 20 });
+    expect(records[0]).toMatchObject({ type: "signup_bonus", amount: 100 });
   });
 
   it("preserves an existing signup balance across repeated profile reads", async () => {

@@ -268,7 +268,7 @@ export const jaComponentCopy = {
     auth: {
       closeLogin: "ログインを閉じる",
       title: "ログインして生成",
-      body: "新規登録で20クレジットを付与。ログイン後、必要に応じてクレジットを購入し、このページで続けられます。",
+      body: "新規登録で100クレジットを付与。ログイン後、必要に応じてクレジットを購入し、このページで続けられます。",
       continueWithGoogle: "Google で続ける",
       connectingGoogle: "Googleに接続しています…",
       separator: "または",

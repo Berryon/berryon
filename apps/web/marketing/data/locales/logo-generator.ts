@@ -3,7 +3,7 @@ import type { MarketingLocale } from "../../lib/i18n";
 export const logoGeneratorCopy = {
   en: {
     headline: "Give your brand a character of its own.",
-    body: "Free to try. New accounts get 20 credits once. A square logo is 6 credits on GPT Image 2.5, or 8 on GPT Image 2. Sculptural initials, playful lettering, a symbol you remember — then keep editing the image in the canvas.",
+    body: "Free to try. New accounts get 100 credits once. A square logo is 6 credits on GPT Image 2.5, or 8 on GPT Image 2. Sculptural initials, playful lettering, a symbol you remember — then keep editing the image in the canvas.",
     create: "Design my logo",
     explore: "Explore the styles",
     gallery: "Different personalities. Different logos.",
@@ -15,7 +15,7 @@ export const logoGeneratorCopy = {
   },
   "zh-CN": {
     headline: "让品牌，拥有自己的样子。",
-    body: "可以免费试用。新账户一次性有 20 积分。方形标志在 GPT Image 2.5 上是 6 积分，GPT Image 2 上是 8 积分。雕塑感字母、趣味字标、让人记住的符号，再把图片带进画布继续改。",
+    body: "可以免费试用。新账户一次性有 100 积分。方形标志在 GPT Image 2.5 上是 6 积分，GPT Image 2 上是 8 积分。雕塑感字母、趣味字标、让人记住的符号，再把图片带进画布继续改。",
     create: "设计我的 Logo",
     explore: "探索风格",
     gallery: "不同个性，不同标志。",
@@ -26,7 +26,7 @@ export const logoGeneratorCopy = {
   },
   ja: {
     headline: "ブランドに、そのブランドだけの表情を。",
-    body: "無料で試せます。新規登録で 20 クレジットが一度付きます。正方形のロゴは GPT Image 2.5 で 6 クレジット、GPT Image 2 で 8 クレジットです。彫刻的なイニシャル、遊び心ある文字、記憶に残るシンボルを、キャンバスで引き続き編集できます。",
+    body: "無料で試せます。新規登録で 100 クレジットが一度付きます。正方形のロゴは GPT Image 2.5 で 6 クレジット、GPT Image 2 で 8 クレジットです。彫刻的なイニシャル、遊び心ある文字、記憶に残るシンボルを、キャンバスで引き続き編集できます。",
     create: "ロゴをデザイン",
     explore: "スタイルを見る",
     gallery: "個性が違えば、ロゴも違う。",
@@ -38,7 +38,7 @@ export const logoGeneratorCopy = {
   },
   ko: {
     headline: "브랜드만의 개성을 디자인하세요.",
-    body: "무료로 체험할 수 있습니다. 새 계정은 20크레딧을 한 번 받습니다. 정사각 로고는 GPT Image 2.5에서 6크레딧, GPT Image 2에서 8크레딧입니다. 조각적인 이니셜, 유쾌한 글자, 기억에 남는 심볼을 만든 뒤 캔버스에서 이미지를 계속 다듬으세요.",
+    body: "무료로 체험할 수 있습니다. 새 계정은 100크레딧을 한 번 받습니다. 정사각 로고는 GPT Image 2.5에서 6크레딧, GPT Image 2에서 8크레딧입니다. 조각적인 이니셜, 유쾌한 글자, 기억에 남는 심볼을 만든 뒤 캔버스에서 이미지를 계속 다듬으세요.",
     create: "내 로고 디자인",
     explore: "스타일 둘러보기",
     gallery: "다른 개성, 다른 로고.",

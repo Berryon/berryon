@@ -63,7 +63,7 @@ export const styleCollectionCopy = {
       {
         question: "How do credits work?",
         answer:
-          "New accounts receive 20 permanent credits once. Daily credit rewards are off. AI styles need a sign-in, and that tool page shows the credit estimate before you generate. ASCII art and pixel dithering run in the browser and do not spend generation credits. This hub does not charge by itself.",
+          "New accounts receive 100 permanent credits once. Daily credit rewards are off. AI styles need a sign-in, and that tool page shows the credit estimate before you generate. ASCII art and pixel dithering run in the browser and do not spend generation credits. This hub does not charge by itself.",
       },
       {
         question: "Where do I get the result?",
@@ -108,7 +108,7 @@ export const styleCollectionCopy = {
       {
         question: "要花积分吗？",
         answer:
-          "新账号会一次性获得 20 个永久积分，每日奖励已关闭。AI 风格需要登录，生成前在那个工具页看到积分估价。ASCII 字符画和像素抖动在浏览器里完成，不消耗生成积分。这个合集页本身不扣积分。",
+          "新账号会一次性获得 100 个永久积分，每日奖励已关闭。AI 风格需要登录，生成前在那个工具页看到积分估价。ASCII 字符画和像素抖动在浏览器里完成，不消耗生成积分。这个合集页本身不扣积分。",
       },
       {
         question: "结果在哪里出现？",
@@ -153,7 +153,7 @@ export const styleCollectionCopy = {
       {
         question: "クレジットはかかりますか？",
         answer:
-          "新規アカウントには永続クレジット 20 が一度だけ付きます。デイリー付与はありません。AI スタイルはログインが必要で、生成前にそのツールページで見積もりを表示します。ASCII 文字アートとピクセルディザはブラウザ内で動き、生成クレジットを使いません。このハブ自体は課金しません。",
+          "新規アカウントには永続クレジット 100 が一度だけ付きます。デイリー付与はありません。AI スタイルはログインが必要で、生成前にそのツールページで見積もりを表示します。ASCII 文字アートとピクセルディザはブラウザ内で動き、生成クレジットを使いません。このハブ自体は課金しません。",
       },
       {
         question: "結果はどこに出ますか？",
@@ -198,7 +198,7 @@ export const styleCollectionCopy = {
       {
         question: "크레딧이 드나요?",
         answer:
-          "새 계정은 영구 크레딧 20을 한 번 받습니다. 일일 지급은 꺼져 있습니다. AI 스타일은 로그인이 필요하고, 생성 전에 그 도구 페이지에서 견적을 보여 줍니다. ASCII 문자 아트와 픽셀 디더링은 브라우저에서 동작하며 생성 크레딧을 쓰지 않습니다. 이 허브 자체는 차감하지 않습니다.",
+          "새 계정은 영구 크레딧 100을 한 번 받습니다. 일일 지급은 꺼져 있습니다. AI 스타일은 로그인이 필요하고, 생성 전에 그 도구 페이지에서 견적을 보여 줍니다. ASCII 문자 아트와 픽셀 디더링은 브라우저에서 동작하며 생성 크레딧을 쓰지 않습니다. 이 허브 자체는 차감하지 않습니다.",
       },
       {
         question: "결과는 어디에 나오나요?",

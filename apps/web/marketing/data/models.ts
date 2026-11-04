@@ -42,8 +42,8 @@ const rawModelPages = [
         body: "Characters, garments, and small marks can change between generations. Compare every result.",
       },
       {
-        title: "High quality costs more than the signup grant",
-        body: "A medium still on this page costs 8 credits. High quality on these crops costs 24 to 30 credits. New accounts receive 20 free credits, which covers medium and not high.",
+        title: "The signup grant also covers high quality",
+        body: "A low-quality still on this page costs 2 credits and a medium still costs 8 credits. High quality on these crops costs 24 to 30 credits. New accounts receive 100 free credits, which covers any of them.",
       },
       {
         title: "Exact geometry belongs in another tool",
@@ -76,7 +76,7 @@ const rawModelPages = [
       {
         question: "Can you try GPT Image 2 free?",
         answer:
-          "New accounts receive 20 free credits. They stay on the account; Berryon does not add a daily grant. A medium still on this page costs 8 credits, so the signup grant covers one. Low quality costs 2 credits. High quality on these crops costs 24 to 30 credits, which is more than the grant.",
+          "New accounts receive 100 free credits. They stay on the account; Berryon does not add a daily grant. A medium still on this page costs 8 credits and high quality on these crops costs 24 to 30 credits, so the signup grant covers a high-quality still too. Low quality costs 2 credits.",
       },
       {
         question: "What should a GPT Image 2 prompt include?",
@@ -97,7 +97,7 @@ const rawModelPages = [
     seo: {
       title: "GPT Image 2: Generate Campaign Stills | Berryon",
       description:
-        "Generate photoreal campaign and lookbook stills with GPT Image 2 on Berryon. New accounts get 20 free credits, enough for a medium still on this page.",
+        "Generate photoreal campaign and lookbook stills with GPT Image 2 on Berryon. New accounts get 100 free credits, enough for a high-quality still on this page.",
       canonicalPath: "/gpt-image-2",
     },
   },

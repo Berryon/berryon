@@ -43,8 +43,8 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
         body: "인물, 옷, 작은 표식은 생성마다 바뀝니다. 매번 비교합니다.",
       },
       {
-        title: "고품질은 가입 크레딧을 넘는다",
-        body: "이 페이지의 medium은 8 크레딧입니다. 이 비율의 high는 24에서 30 크레딧입니다. 신규 계정은 20 무료 크레딧을 받으며, medium은 되고 high는 부족합니다.",
+        title: "고품질도 가입 크레딧 안에서 가능하다",
+        body: "이 페이지의 low는 2 크레딧, medium은 8 크레딧입니다. 이 비율의 high는 24에서 30 크레딧입니다. 신규 계정은 100 무료 크레딧을 받으며, 어느 품질이든 가능합니다.",
       },
       {
         title: "정확한 치수는 다른 도구",
@@ -55,7 +55,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
       {
         question: "GPT Image 2를 무료로 시험할 수 있나요?",
         answer:
-          "신규 계정은 20 무료 크레딧을 받습니다. 계정에 남고, 매일 지급은 없습니다. 이 페이지의 medium은 8 크레딧이라 가입 분으로 한 장을 만들 수 있습니다. low는 2 크레딧입니다. 이 비율의 high는 24에서 30 크레딧으로, 지급분을 넘습니다.",
+          "신규 계정은 100 무료 크레딧을 받습니다. 계정에 남고, 매일 지급은 없습니다. 이 페이지의 medium은 8 크레딧, low는 2 크레딧, high는 24에서 30 크레딧이라 가입 분으로 high 한 장도 만들 수 있습니다.",
       },
       {
         question: "GPT Image 2 프롬프트에는 무엇을 쓰나요?",
@@ -75,7 +75,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     seo: {
       title: "GPT Image 2: 캠페인 스틸 생성 | Berryon",
       description:
-        "Berryon에서 GPT Image 2로 사실적인 캠페인 스틸을 생성합니다. 신규 20 무료 크레딧으로 이 페이지의 medium 한 장을 만들 수 있습니다.",
+        "Berryon에서 GPT Image 2로 사실적인 캠페인 스틸을 생성합니다. 신규 100 무료 크레딧으로 이 페이지의 high 한 장도 만들 수 있습니다.",
     },
   },
   "nano-banana-2": {

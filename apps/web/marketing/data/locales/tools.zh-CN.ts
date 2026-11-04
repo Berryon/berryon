@@ -79,7 +79,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
   "ai-image-upscaler": {
     title: "AI 图片放大",
     description:
-      "上传一张照片，做一次 AI 图片放大。这个 AI 图片放大器在 Berryon 里也叫图片高清修复：它会推断边缘和纹理，而不是只把像素拉大。新账户有 20 积分。2 倍从 5 积分起，大图会更高。",
+      "上传一张照片，做一次 AI 图片放大。这个 AI 图片放大器在 Berryon 里也叫图片高清修复：它会推断边缘和纹理，而不是只把像素拉大。新账户有 100 积分。2 倍从 5 积分起，大图会更高。",
     primaryKeyword: "AI 图片放大器",
     faqs: [
       {
@@ -90,7 +90,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
       {
         question: "AI 图片放大器只是把图拉大吗？",
         answer:
-          "不是。浏览器缩放只改像素尺寸，而且留在本机。这个 AI 图片放大器需要登录。2 倍从 5 积分起。新账户一次性有 20 积分，大图会更高。",
+          "不是。浏览器缩放只改像素尺寸，而且留在本机。这个 AI 图片放大器需要登录。2 倍从 5 积分起。新账户一次性有 100 积分，大图会更高。",
       },
       {
         question: "放大后要检查什么？",
@@ -128,13 +128,13 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
   "ai-logo-generator": {
     title: "AI Logo 生成器：免费试用",
     description:
-      "可以免费试用。新账户一次性有 20 积分。方形标志在 GPT Image 2.5 上是 6 积分，GPT Image 2 上是 8 积分。雕塑感字母、趣味字标、让人记住的符号，再把图片带进画布继续改。",
+      "可以免费试用。新账户一次性有 100 积分。方形标志在 GPT Image 2.5 上是 6 积分，GPT Image 2 上是 8 积分。雕塑感字母、趣味字标、让人记住的符号，再把图片带进画布继续改。",
     primaryKeyword: "AI Logo 生成器",
     faqs: [
       {
         question: "这个 AI Logo 生成器免费吗？",
         answer:
-          "可以免费试用。新账户一次性获得 20 积分，没有每日赠送。默认的方形标志在 GPT Image 2.5 上是 6 积分，换成 GPT Image 2 是 8 积分。用完之后，再生成就要购买积分包。",
+          "可以免费试用。新账户一次性获得 100 积分，没有每日赠送。默认的方形标志在 GPT Image 2.5 上是 6 积分，换成 GPT Image 2 是 8 积分。用完之后，再生成就要购买积分包。",
       },
       {
         question: "我可以在这个页面直接生成 logo 吗？",
@@ -148,7 +148,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "AI Logo 生成器：免费试用 | Berryon",
       description:
-        "AI Logo 生成器可以免费试用。新账户有 20 积分。方形标志在 GPT Image 2.5 上是 6 积分，GPT Image 2 上是 8 积分。",
+        "AI Logo 生成器可以免费试用。新账户有 100 积分。方形标志在 GPT Image 2.5 上是 6 积分，GPT Image 2 上是 8 积分。",
     },
   },
   "ai-character-sheet-generator": {
@@ -169,7 +169,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
       {
         question: "Berryon 的 AI 角色设定表生成器怎么用？",
         answer:
-          "上传一张你拥有或可以使用的清晰角色图，登录后生成。多视图方向已经设好，不用写提示词。一张 8 积分。新注册赠送 20 积分，足够生成这一张。",
+          "上传一张你拥有或可以使用的清晰角色图，登录后生成。多视图方向已经设好，不用写提示词。一张 8 积分。新注册赠送 100 积分，足够生成这一张。",
       },
       {
         question: "怎样让各视图里的角色保持一致？",
@@ -180,7 +180,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "AI 角色设定表生成器：转面与参考表 | Berryon",
       description:
-        "上传角色图，得到多角度转面和设定参考表：正面、侧面、背面、表情与配色。新注册赠送 20 个免费积分，足够在本页生成一张。",
+        "上传角色图，得到多角度转面和设定参考表：正面、侧面、背面、表情与配色。新注册赠送 100 个免费积分，足够在本页生成一张。",
     },
   },
   "photo-to-cartoon": {

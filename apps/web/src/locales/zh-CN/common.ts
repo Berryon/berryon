@@ -87,7 +87,7 @@ export const common = {
   recharge: {
     title: "补充永久算力",
     titleFirstPurchase: "购买算力，开始首次创作",
-    subtitleFirstPurchase: "注册赠送 20 算力。一次性购买永久算力，无需订阅。",
+    subtitleFirstPurchase: "注册赠送 100 算力。一次性购买永久算力，无需订阅。",
     titleInsufficient: "算力不足",
     eyebrow: "算力补充 · 美元",
     subtitle: "按需追加、永久有效。算力包只增加余额，不改变当前会员权益。",
@@ -242,7 +242,7 @@ export const common = {
       price: "Free",
       planPill: "基础",
       creditsValue: "无月度算力",
-      outputValue: "注册赠送 20 算力",
+      outputValue: "注册赠送 100 算力",
       cta: "使用现有算力继续",
     },
     planLabels: {

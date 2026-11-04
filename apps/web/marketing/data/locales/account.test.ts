@@ -11,7 +11,7 @@ test("all marketing locales describe starter credits and share the current balan
     assert.ok(copy.buyCredits.length > 0);
     assert.equal("daily" in copy, false);
     assert.equal("dailyNote" in copy, false);
-    assert.match(componentCopy[locale].marketingToolRunner.auth.body, /20/);
+    assert.match(componentCopy[locale].marketingToolRunner.auth.body, /100/);
     assert.doesNotMatch(componentCopy[locale].marketingToolRunner.auth.body, /200/);
   }
 });

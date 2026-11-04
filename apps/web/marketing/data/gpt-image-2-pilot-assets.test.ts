@@ -68,7 +68,7 @@ test("GPT Image 2 SERP copy leads with the model name", () => {
   assert.ok(en.seo.description.length <= 160);
   assert.match(en.seo.description, /GPT Image 2/);
   assert.match(en.seo.description, /Berryon/);
-  assert.match(en.seo.description, /20 free credits/);
+  assert.match(en.seo.description, /100 free credits/);
   assert.equal(
     /field watch|rangefinder|harbor poster|sneaker/i.test(en.seo.title + en.seo.description),
     false,
@@ -77,7 +77,7 @@ test("GPT Image 2 SERP copy leads with the model name", () => {
   assert.match(zh.seo.title, /^GPT Image 2：.+ \| Berryon$/);
   assert.ok(zh.seo.description.length <= 160);
   assert.match(zh.seo.description, /免费积分/);
-  assert.match(zh.seo.description, /20/);
+  assert.match(zh.seo.description, /100/);
   assert.equal(
     /野战表|旁轴|爆炸图|港湾海报/.test(zh.seo.title + zh.seo.description + zh.title),
     false,
@@ -92,7 +92,7 @@ test("GPT Image 2 SERP copy leads with the model name", () => {
   assert.equal(/フィールドウォッチ|필드 워치/.test(`${ja.seo.title} ${ko.seo.title}`), false);
 });
 
-test("signup credits cover a medium GPT Image 2 still and not high quality", () => {
+test("signup credits cover a high-quality GPT Image 2 still", () => {
   const mediums: number[] = [];
   const highs: number[] = [];
   const lows: number[] = [];
@@ -116,15 +116,15 @@ test("signup credits cover a medium GPT Image 2 still and not high quality", () 
   assert.deepEqual([...new Set(lows)], [2]);
   assert.equal(Math.min(...highs), 24);
   assert.equal(Math.max(...highs), 30);
-  assert.equal(SIGNUP_BONUS_CREDITS, 20);
+  assert.equal(SIGNUP_BONUS_CREDITS, 100);
   assert.ok(mediums.every((credits) => credits <= SIGNUP_BONUS_CREDITS));
-  assert.ok(highs.every((credits) => credits > SIGNUP_BONUS_CREDITS));
+  assert.ok(highs.every((credits) => credits <= SIGNUP_BONUS_CREDITS));
 
   for (const locale of ["en", "zh-CN", "ja", "ko"] as const) {
     const page = getModelPageBySlug("gpt-image-2", locale);
     assert.ok(page);
     const free = page.faqs[0];
-    assert.match(free.answer, /20/);
+    assert.match(free.answer, /100/);
     assert.match(free.answer, /8/);
     assert.match(free.answer, /24/);
     assert.match(free.answer, /30/);

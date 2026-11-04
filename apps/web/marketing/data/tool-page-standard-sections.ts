@@ -255,7 +255,7 @@ const enSections: Record<string, ToolPageStandardSections> = {
       },
       {
         title: "How it works",
-        body: "Upload a character you can use, sign in, and generate. One sheet is 8 credits. New accounts start with 20, enough for that sheet.",
+        body: "Upload a character you can use, sign in, and generate. One sheet is 8 credits. New accounts start with 100, enough for that sheet.",
       },
     ],
     steps: [

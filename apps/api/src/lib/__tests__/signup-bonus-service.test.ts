@@ -107,7 +107,7 @@ describe("ensureSignupBonusEvaluated", () => {
       .where(eq(rewardEvents.userId, testUser.id));
     expect(event).toMatchObject({ status: "granted", reason: null });
     await db.transaction((tx) => ensureDailyGranted(tx, testUser.id));
-    expect(await getUserCredits(testUser.id)).toBe(20);
+    expect(await getUserCredits(testUser.id)).toBe(SIGNUP_BONUS_CREDITS);
     expect(await getSignupBonusRecords(testUser.id)).toHaveLength(1);
   });
 

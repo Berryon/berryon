@@ -43,8 +43,8 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
         body: "人物、衣服、小さな印は生成ごとに変わります。毎回比べます。",
       },
       {
-        title: "高品質は登録クレジットを超える",
-        body: "このページの medium は 8 クレジットです。これらの比率の high は 24 から 30 クレジットです。新規は 20 の無料クレジットで、medium は足りますが high は足りません。",
+        title: "高品質も登録クレジットの範囲内",
+        body: "このページの low は 2 クレジット、medium は 8 クレジットです。これらの比率の high は 24 から 30 クレジットです。新規は 100 の無料クレジットで、どの品質も足ります。",
       },
       {
         title: "正確な寸法は別のツール",
@@ -55,7 +55,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
       {
         question: "GPT Image 2 は無料で試せますか？",
         answer:
-          "新規アカウントは 20 の無料クレジットを受け取ります。アカウントに残り、毎日の付与はありません。このページの medium は 8 クレジットなので、登録分で 1 枚作れます。low は 2 クレジットです。これらの比率の high は 24 から 30 クレジットで、付与を超えます。",
+          "新規アカウントは 100 の無料クレジットを受け取ります。アカウントに残り、毎日の付与はありません。このページの medium は 8 クレジット、low は 2 クレジット、これらの比率の high は 24 から 30 クレジットなので、登録分で high の 1 枚も作れます。",
       },
       {
         question: "GPT Image 2 のプロンプトには何を書く？",
@@ -75,7 +75,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     seo: {
       title: "GPT Image 2：キャンペーン静止画を生成 | Berryon",
       description:
-        "Berryon で GPT Image 2 の写実的なキャンペーン静止画を生成。新規登録の 20 無料クレジットで、このページの medium 1 枚を作れます。",
+        "Berryon で GPT Image 2 の写実的なキャンペーン静止画を生成。新規登録の 100 無料クレジットで、このページの high 1 枚も作れます。",
     },
   },
   "nano-banana-2": {

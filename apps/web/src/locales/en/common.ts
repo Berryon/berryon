@@ -91,7 +91,7 @@ export const common = {
     title: "Add permanent credits",
     titleFirstPurchase: "Buy credits for your first creation",
     subtitleFirstPurchase:
-      "Your account starts with 20 starter credits. Add permanent credits with a one-time purchase; no subscription required.",
+      "Your account starts with 100 starter credits. Add permanent credits with a one-time purchase; no subscription required.",
     titleInsufficient: "Insufficient Credits",
     eyebrow: "Credit top-up · USD",
     subtitle: "Add credits as needed. Credit packs increase balance only, not plan benefits.",
@@ -256,7 +256,7 @@ export const common = {
       price: "Free",
       planPill: "Basic",
       creditsValue: "No monthly credits",
-      outputValue: "20 starter credits on signup",
+      outputValue: "100 starter credits on signup",
       cta: "Continue with your credits",
     },
     planLabels: {

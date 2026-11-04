@@ -158,7 +158,7 @@ Email-gated admin panel:
 - Session-based cookies via Better Auth
 - OAuth: Google, GitHub (dynamically enabled based on configured credentials)
 - Dev mode: `DEV_MOCK_SESSION=true` bypasses auth with a fixed test user
-- Signup bonus: 20 permanent credits on registration; no daily credit rewards
+- Signup bonus: 100 permanent credits on registration; no daily credit rewards
 - Public tool pages show examples before payment. First use prompts users without a prior
   credit purchase or active membership to buy a one-time credit pack; they can close the prompt
   and use their starter balance. Credit packs are the default pricing tab; explicit subscription

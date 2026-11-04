@@ -42,8 +42,8 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
         body: "人物、衣服和小标记会在多次生成之间变化。逐张比较。",
       },
       {
-        title: "高质量超过新用户赠送额度",
-        body: "本页中等质量一张是 8 积分。这些画幅的高质量是 24 到 30 积分。新注册赠送 20 个免费积分，够中等质量，不够高质量。",
+        title: "高质量也在新用户赠送额度内",
+        body: "本页低质量一张是 2 积分，中等质量是 8 积分。这些画幅的高质量是 24 到 30 积分。新注册赠送 100 个免费积分，三种质量都够。",
       },
       {
         title: "精确几何交给别的工具",
@@ -54,7 +54,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
       {
         question: "GPT Image 2 能免费试吗？",
         answer:
-          "新账户获赠 20 个免费积分，记在账户里，没有每日赠送。本页中等质量一张是 8 积分，赠送额度够生成一张。低质量是 2 积分。这些画幅的高质量是 24 到 30 积分，超过赠送额度。",
+          "新账户获赠 100 个免费积分，记在账户里，没有每日赠送。本页中等质量一张是 8 积分，高质量是 24 到 30 积分，低质量是 2 积分，赠送额度足够生成一张高质量图。",
       },
       {
         question: "GPT Image 2 提示词要写什么？",
@@ -74,7 +74,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     seo: {
       title: "GPT Image 2：生成写实广告静帧 | Berryon",
       description:
-        "在 Berryon 用 GPT Image 2 生成写实广告与画册静帧。新注册赠送 20 个免费积分，足够在本页生成一张中等质量的图。",
+        "在 Berryon 用 GPT Image 2 生成写实广告与画册静帧。新注册赠送 100 个免费积分，足够在本页生成一张高质量的图。",
     },
   },
   "nano-banana-2": {

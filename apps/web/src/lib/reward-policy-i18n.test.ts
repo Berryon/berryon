@@ -8,7 +8,7 @@ test("referral UI shows 40 credits for both parties and keeps the weekly cap at 
   assert.equal(rewardPolicyI18nValues.weeklyReferralCapCredits, 200);
 });
 
-test("signup copy uses 20 starter credits without daily reward interpolation", () => {
-  assert.equal(rewardPolicyI18nValues.signupBonusCredits, 20);
+test("signup copy uses 100 starter credits without daily reward interpolation", () => {
+  assert.equal(rewardPolicyI18nValues.signupBonusCredits, 100);
   assert.equal("dailyGrantCredits" in rewardPolicyI18nValues, false);
 });
