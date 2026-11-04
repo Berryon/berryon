@@ -175,6 +175,17 @@ const API_FOCUSED_TEST_MAP = new Map([
   ],
   // Source removed in this branch; keep the scope gate focused on the replacement quota specs.
   ["src/routes/upload-storage-quota.ts", ["src/routes/assets/canvas-quota.test.ts"]],
+  // Removed legacy payment-notification modules: keep the changed-source scope gate focused on
+  // the surviving runtime-dispatch contract instead of requiring tests for deleted files.
+  [
+    "src/lib/payment-notifications/feishu.ts",
+    ["src/lib/payment-notifications/runtime-dispatch.test.ts"],
+  ],
+  [
+    "src/lib/payment-notifications/worker.ts",
+    ["src/lib/payment-notifications/runtime-dispatch.test.ts"],
+  ],
+  ["src/worker.ts", ["src/lib/generation-task-workflow-submission.test.ts"]],
   ["src/lib/library-scope.ts", ["src/routes/assets/team-scope.test.ts"]],
   ["src/lib/r2.ts", ["src/lib/media-upload-service.test.ts"]],
   [
