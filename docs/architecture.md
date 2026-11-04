@@ -150,6 +150,12 @@ The core architectural pattern. No manual type definitions cross the API boundar
 
 **ORM:** Drizzle with PostgreSQL. All timestamps use `withTimezone: true`.
 
+**Hosting:** production PostgreSQL runs on **Neon**. The API connects with `DATABASE_URL`
+(Zeabur API environment); the Cloudflare generation runtime reaches the same production database
+through Hyperdrive with a least-privileged role. Local development and tests use the shared
+Compose PostgreSQL from `pnpm docker:up`, never the production Neon database unless an authorized
+production migration/check is explicitly being run.
+
 | Table | Purpose | Key Fields |
 |-------|---------|------------|
 | `user` | Better Auth managed + app extensions | `credits`, `stripeCustomerId`, `referralCode` |
