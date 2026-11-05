@@ -136,6 +136,24 @@ export const publicRouteEntries = [
     locales: [],
   },
   {
+    id: "ai-love-story-video",
+    path: "ai-love-story-video",
+    module: "pages/public/ai-love-story-video.tsx",
+    locales: [],
+  },
+  {
+    id: "ai-avatar-video",
+    path: "ai-avatar-video",
+    module: "pages/public/ai-avatar-video.tsx",
+    locales: [],
+  },
+  {
+    id: "ai-image-models-for-fashion",
+    path: "ai-image-models-for-fashion",
+    module: "pages/public/ai-image-models-for-fashion.tsx",
+    locales: [],
+  },
+  {
     id: "photo-to-crayon",
     path: "photo-to-crayon",
     module: "pages/public/photo-to-crayon.tsx",

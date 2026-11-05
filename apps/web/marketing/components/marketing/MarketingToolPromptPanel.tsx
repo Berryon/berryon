@@ -2,7 +2,6 @@ import { type AIModel, LOGO_MODELS } from "@repo/shared";
 import type { RefObject } from "react";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
-import { MarketingSelect } from "@/components/ui/marketing-select";
 import {
   Select,
   SelectContent,
@@ -95,13 +94,18 @@ export function MarketingToolPromptPanel({
           <label className="font-medium text-sm" htmlFor={`${pageSlug}-preset`}>
             {selectorLabel}
           </label>
-          <MarketingSelect
-            className="w-full"
+          <select
+            className="h-10 w-full rounded-full border border-input bg-background/80 px-3 text-sm"
             id={`${pageSlug}-preset`}
-            onValueChange={onPromptSelectChange}
-            options={prompts.map((item) => ({ label: item.title, value: item.slug }))}
+            onChange={(event) => onPromptSelectChange(event.currentTarget.value)}
             value={selectedPromptSlug}
-          />
+          >
+            {prompts.map((item) => (
+              <option key={item.slug} value={item.slug}>
+                {item.title}
+              </option>
+            ))}
+          </select>
         </>
       )}
       {usesLogoStyle && onModelChange ? (

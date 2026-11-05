@@ -6,7 +6,6 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MarketingSelect } from "@/components/ui/marketing-select";
 import { imageToolsCopy } from "../../data/locales/image-tools";
 import { DEFAULT_LOCALE, type MarketingLocale } from "../../lib/i18n";
 import {
@@ -404,17 +403,21 @@ export function ImageToolsApp({ locale = DEFAULT_LOCALE }: Props) {
                   </p>
                 )}
 
-                <label className="grid gap-2 text-sm" htmlFor="image-tools-output-format">
+                <label className="grid gap-2 text-sm">
                   <span className="font-medium text-foreground">{copy.controls.outputFormat}</span>
-                  <MarketingSelect
-                    id="image-tools-output-format"
-                    onValueChange={(value) => setOutputFormat(value as ImageFormatMime)}
-                    options={IMAGE_FORMAT_OPTIONS.map((option) => ({
-                      label: option.label,
-                      value: option.mimeType,
-                    }))}
+                  <select
+                    className={`${FOCUS_RING} h-11 rounded-xl border border-input bg-background px-4 text-sm text-foreground`}
+                    onChange={(event) =>
+                      setOutputFormat(event.currentTarget.value as ImageFormatMime)
+                    }
                     value={outputFormat}
-                  />
+                  >
+                    {IMAGE_FORMAT_OPTIONS.map((option) => (
+                      <option key={option.mimeType} value={option.mimeType}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
                 </label>
 
                 {loadedFile ? (

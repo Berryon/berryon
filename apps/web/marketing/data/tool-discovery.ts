@@ -113,6 +113,21 @@ const hotelLobbyAiDiscovery: [string, string] = [
 ];
 
 /** The page is English-only; discovery labels stay in English until it is translated. */
+const aiLoveStoryVideoDiscovery: [string, string] = [
+  "AI Love Story Video",
+  "Upload two photos and get a silent 4-second vertical love-story clip: couple, proposal or wedding styling, then add your own music.",
+];
+
+const aiAvatarVideoDiscovery: [string, string] = [
+  "AI Avatar Video",
+  "Turn one clear photo into a silent 4-second talking-head clip for presenter intros, UGC ads and explainers.",
+];
+
+const aiImageModelsForFashionDiscovery: [string, string] = [
+  "AI image models for fashion",
+  "A job-based guide to GPT Image 2.6, 2.5, SeedDream, FLUX.3 and Nano Banana 2 for campaigns, editorials, garment edits and product mockups.",
+];
+
 const gptImage26Discovery: [string, string] = [
   "GPT Image 2.6",
   "OpenAI's image model on fal: custom sizes up to 4K, low/medium/high quality, and edits with up to 16 references.",
@@ -225,6 +240,30 @@ export function getDiscoveryTools(locale: MarketingLocale): DiscoveryTool[] {
       category: "design",
       kind: "ai",
       afterSrc: "/hotel-lobby-ai/couple-poster.webp",
+    },
+    {
+      href: "/ai-love-story-video",
+      label: aiLoveStoryVideoDiscovery[0],
+      body: aiLoveStoryVideoDiscovery[1],
+      category: "design",
+      kind: "ai",
+      afterSrc: "/ai-love-story-video/couple-poster.webp",
+    },
+    {
+      href: "/ai-avatar-video",
+      label: aiAvatarVideoDiscovery[0],
+      body: aiAvatarVideoDiscovery[1],
+      category: "design",
+      kind: "ai",
+      afterSrc: "/ai-avatar-video/presenter-poster.webp",
+    },
+    {
+      href: "/ai-image-models-for-fashion",
+      label: aiImageModelsForFashionDiscovery[0],
+      body: aiImageModelsForFashionDiscovery[1],
+      category: "design",
+      kind: "ai",
+      afterSrc: "/ai-image-models-for-fashion/editorial.webp",
     },
     {
       href: "/gpt-image-2-6",

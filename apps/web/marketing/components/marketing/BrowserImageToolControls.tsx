@@ -1,7 +1,5 @@
 import { CropIcon, ImageSquareIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { useId } from "react";
-import { MarketingSelect, type MarketingSelectOption } from "@/components/ui/marketing-select";
 import {
   BROWSER_IMAGE_FORMAT_LABELS,
   type BrowserImageFormat,
@@ -56,21 +54,25 @@ export function ToolSpecificControls(props: ControlProps) {
         <SelectField
           label={props.page.ui?.crop?.ratio ?? "Crop ratio"}
           onChange={props.setAspectRatio}
-          options={ASPECT_OPTIONS.map((option) => ({
-            label: option.label,
-            value: option.value,
-          }))}
           value={props.aspectRatio}
-        />
+        >
+          {ASPECT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </SelectField>
         <SelectField
           label={props.page.ui?.crop?.defaultPosition ?? "Default crop position"}
           onChange={(value) => props.setCropPosition(value as CropOptions["position"])}
-          options={["center", "top", "bottom", "left", "right"].map((position) => ({
-            label: props.page.ui?.crop?.positions[position as CropOptions["position"]] ?? position,
-            value: position,
-          }))}
           value={props.cropPosition}
-        />
+        >
+          {["center", "top", "bottom", "left", "right"].map((position) => (
+            <option key={position} value={position}>
+              {props.page.ui?.crop?.positions[position as CropOptions["position"]] ?? position}
+            </option>
+          ))}
+        </SelectField>
       </>
     );
   }
@@ -112,12 +114,11 @@ export function ToolSpecificControls(props: ControlProps) {
         <SelectField
           label="Split mode"
           onChange={(value) => props.setSplitMode(value as SplitOptions["mode"])}
-          options={[
-            { label: "Target part height", value: "height" },
-            { label: "Rows and columns", value: "grid" },
-          ]}
           value={props.splitMode}
-        />
+        >
+          <option value="height">Target part height</option>
+          <option value="grid">Rows and columns</option>
+        </SelectField>
         {props.splitMode === "height" ? (
           <InputField
             label="Part height"
@@ -144,12 +145,14 @@ export function ToolSpecificControls(props: ControlProps) {
         <SelectField
           label="Rotation"
           onChange={(value) => props.setRotation(Number(value) as TransformOptions["rotation"])}
-          options={[0, 90, 180, 270].map((value) => ({
-            label: `${value} degrees`,
-            value: String(value),
-          }))}
           value={String(props.rotation)}
-        />
+        >
+          {[0, 90, 180, 270].map((value) => (
+            <option key={value} value={value}>
+              {value} degrees
+            </option>
+          ))}
+        </SelectField>
         <CheckboxField
           checked={props.flipHorizontal}
           label="Flip horizontally"
@@ -208,12 +211,14 @@ export function FormatControls({
         disabled={Boolean(fixedOutputFormat)}
         label={outputFormatLabel}
         onChange={(value) => setOutputFormat(value as BrowserImageFormat)}
-        options={FORMAT_OPTIONS.map((format) => ({
-          label: BROWSER_IMAGE_FORMAT_LABELS[format],
-          value: format,
-        }))}
         value={outputFormat}
-      />
+      >
+        {FORMAT_OPTIONS.map((format) => (
+          <option key={format} value={format}>
+            {BROWSER_IMAGE_FORMAT_LABELS[format]}
+          </option>
+        ))}
+      </SelectField>
       {showQuality ? (
         <label className="grid gap-2 text-sm">
           <span className="font-medium text-foreground">{qualityLabel}</span>
@@ -260,31 +265,31 @@ function InputField({
 
 export function SelectField({
   ariaLabel,
+  children,
   disabled,
   label,
   onChange,
-  options,
   value,
 }: {
   ariaLabel?: string;
+  children: ReactNode;
   disabled?: boolean;
   label: string;
   onChange: (value: string) => void;
-  options: readonly MarketingSelectOption[];
   value: string;
 }) {
-  const fieldId = useId();
   return (
-    <label className="grid min-w-0 gap-2 text-sm" htmlFor={fieldId}>
+    <label className="grid min-w-0 gap-2 text-sm">
       <span className="font-medium text-foreground">{label}</span>
-      <MarketingSelect
+      <select
         aria-label={ariaLabel}
+        className={`${FOCUS_RING} h-11 min-w-0 w-full rounded-xl border border-input bg-background px-4 text-sm text-foreground disabled:opacity-60`}
         disabled={disabled}
-        id={fieldId}
-        onValueChange={onChange}
-        options={options}
+        onChange={(event) => onChange(event.currentTarget.value)}
         value={value}
-      />
+      >
+        {children}
+      </select>
     </label>
   );
 }

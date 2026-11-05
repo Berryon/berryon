@@ -21,6 +21,8 @@ export type PrivateAvatarConfig = ReferenceUploadConfig & {
   reviewingLabel: string;
   /** Status line while the review request is in flight; must not promise an instant result. */
   reviewingNote: string;
+  /** Keep prompt-preset chips visible while the photo mode is active (style presets). */
+  showPresetsInPhotosMode?: boolean;
   /** 422: the provider's private-likeness review refused the photos. Nothing was charged. */
   refusedMessage: string;
   /** 503 / client timeout: the review outlived its budget; retry with the same photos. */

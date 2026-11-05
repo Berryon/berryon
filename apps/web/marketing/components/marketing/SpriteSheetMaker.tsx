@@ -6,8 +6,7 @@ import {
   UploadSimpleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
-import { type DragEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { MarketingSelect, type MarketingSelectOption } from "@/components/ui/marketing-select";
+import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { BrowserImageToolPage } from "../../data/browser-image-tools";
 import { spriteSheetExample } from "../../data/sprite-sheet-example";
 import {
@@ -307,13 +306,12 @@ export function SpriteSheetMaker({ page }: { page: BrowserImageToolPage }) {
             <SelectField
               label="Layout"
               onChange={(value) => setLayout(value as SpriteSheetOptions["layout"])}
-              options={[
-                { label: "Grid", value: "grid" },
-                { label: "Horizontal strip", value: "horizontal" },
-                { label: "Vertical strip", value: "vertical" },
-              ]}
               value={layout}
-            />
+            >
+              <option value="grid">Grid</option>
+              <option value="horizontal">Horizontal strip</option>
+              <option value="vertical">Vertical strip</option>
+            </SelectField>
             <div className="grid gap-3 sm:grid-cols-2">
               <NumberField
                 disabled={layout !== "grid"}
@@ -444,21 +442,26 @@ function NumberField({
 }
 
 function SelectField({
+  children,
   label,
   onChange,
-  options,
   value,
 }: {
+  children: React.ReactNode;
   label: string;
   onChange: (value: string) => void;
-  options: readonly MarketingSelectOption[];
   value: string;
 }) {
-  const fieldId = useId();
   return (
-    <label className="grid min-w-0 gap-2 text-sm" htmlFor={fieldId}>
+    <label className="grid min-w-0 gap-2 text-sm">
       <span className="font-medium text-foreground">{label}</span>
-      <MarketingSelect id={fieldId} onValueChange={onChange} options={options} value={value} />
+      <select
+        className={`${FOCUS_RING} h-11 min-w-0 w-full rounded-xl border border-input bg-background px-4 text-sm`}
+        onChange={(event) => onChange(event.currentTarget.value)}
+        value={value}
+      >
+        {children}
+      </select>
     </label>
   );
 }

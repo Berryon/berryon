@@ -7,7 +7,6 @@ import {
   type ImageSize,
 } from "@repo/shared";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MarketingSelect } from "@/components/ui/marketing-select";
 import { ApiError } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -551,38 +550,46 @@ export function ModelGenerator({
 
   const aspectAndCredits = (
     <div className="grid grid-cols-2 gap-3 text-sm">
-      <label className="grid min-w-0 gap-1.5" htmlFor={`${page.slug}-aspect-ratio`}>
+      <label className="grid min-w-0 gap-1.5">
         <span className="text-muted-foreground text-xs">{copy.aspectRatio}</span>
-        <MarketingSelect
-          id={`${page.slug}-aspect-ratio`}
-          onValueChange={setAspectRatio}
-          options={activeAspectRatios.map((ratio) => ({ label: ratio, value: ratio }))}
+        <select
+          className="h-10 min-w-0 rounded-xl border border-input bg-background px-3"
+          onChange={(event) => setAspectRatio(event.currentTarget.value)}
           value={aspectRatio}
-        />
+        >
+          {activeAspectRatios.map((ratio) => (
+            <option key={ratio} value={ratio}>
+              {ratio}
+            </option>
+          ))}
+        </select>
       </label>
       {activeConfig.supportedSizes.length > 1 ? (
-        <label className="grid min-w-0 gap-1.5" htmlFor={`${page.slug}-image-size`}>
+        <label className="grid min-w-0 gap-1.5">
           <span className="text-muted-foreground text-xs">{copy.resolution}</span>
-          <MarketingSelect
-            id={`${page.slug}-image-size`}
-            onValueChange={(value) => setImageSize(value as ImageSize)}
-            options={activeConfig.supportedSizes.map((size) => ({ label: size, value: size }))}
+          <select
+            className="h-10 min-w-0 rounded-xl border border-input bg-background px-3"
+            onChange={(event) => setImageSize(event.currentTarget.value as ImageSize)}
             value={imageSize}
-          />
+          >
+            {activeConfig.supportedSizes.map((size) => (
+              <option key={size}>{size}</option>
+            ))}
+          </select>
         </label>
       ) : null}
       {activeConfig.supportsQuality ? (
-        <label className="grid min-w-0 gap-1.5" htmlFor={`${page.slug}-quality`}>
+        <label className="grid min-w-0 gap-1.5">
           <span className="text-muted-foreground text-xs">{copy.quality}</span>
-          <MarketingSelect
-            id={`${page.slug}-quality`}
-            onValueChange={(value) => setQuality(value as ImageQuality)}
-            options={(["low", "medium", "high"] as const).map((value) => ({
-              label: value,
-              value,
-            }))}
+          <select
+            className="h-10 min-w-0 rounded-xl border border-input bg-background px-3"
+            onChange={(event) => setQuality(event.currentTarget.value as ImageQuality)}
             value={quality}
-          />
+          >
+            {(["low", "medium", "high"] as const).map((value) => (
+              <option key={value}>{value}</option>
+            ))}
+          </select>
         </label>
       ) : null}
       <div className="grid min-w-0 gap-1.5 rounded-xl bg-muted/55 px-3 py-2">
@@ -614,18 +621,22 @@ export function ModelGenerator({
             {availableModels.length > 1 ? (
               <label className="mt-5 grid gap-2 text-sm" htmlFor={`${page.slug}-model`}>
                 {copy.model}
-                <MarketingSelect
+                <select
+                  className="h-10 rounded-xl border border-input bg-background px-3"
                   disabled={active || status === "submitting"}
                   id={`${page.slug}-model`}
-                  onValueChange={(value) => {
-                    applyModelSelection(value as AIModel, selectedPrompt);
+                  onChange={(event) => {
+                    const nextModel = event.currentTarget.value as AIModel;
+                    applyModelSelection(nextModel, selectedPrompt);
                   }}
-                  options={availableModels.map((modelId) => ({
-                    label: IMAGE_MODEL_REGISTRY[modelId].name,
-                    value: modelId,
-                  }))}
                   value={model}
-                />
+                >
+                  {availableModels.map((modelId) => (
+                    <option key={modelId} value={modelId}>
+                      {IMAGE_MODEL_REGISTRY[modelId].name}
+                    </option>
+                  ))}
+                </select>
               </label>
             ) : null}
             {controls ? <div className="mt-5">{controls}</div> : null}

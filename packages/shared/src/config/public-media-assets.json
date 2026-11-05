@@ -6154,5 +6154,125 @@
     "contentType": "image/gif",
     "width": 896,
     "height": 496
+  },
+  "/ai-avatar-video/explainer-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/e2fad54fa47f7876/ai-avatar-video/explainer-poster.webp",
+    "sha256": "e2fad54fa47f7876ec64e6f0ca287c443521f4fb9ea30c95a87ef26bc65e5bd5",
+    "bytes": 49378,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 1280
+  },
+  "/ai-avatar-video/explainer.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/d9a5280a4c4b5b71/ai-avatar-video/explainer.mp4",
+    "sha256": "d9a5280a4c4b5b71c59d402efc2eba444711324b915392f6d81c7c17371f4f04",
+    "bytes": 1188879,
+    "contentType": "video/mp4"
+  },
+  "/ai-avatar-video/og.webp": {
+    "url": "https://img.berryon.art/marketing/seo/f5394ecaa24ea2e1/ai-avatar-video/og.webp",
+    "sha256": "f5394ecaa24ea2e101ecd98625a027de863f411fe2c70f26458782bbec7f7423",
+    "bytes": 23518,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 630
+  },
+  "/ai-avatar-video/presenter-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/242acea8e5abe4e9/ai-avatar-video/presenter-poster.webp",
+    "sha256": "242acea8e5abe4e9572bcf71ad119c181c6d1d299aa08282e6859be270ec6fe4",
+    "bytes": 37430,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 1280
+  },
+  "/ai-avatar-video/presenter.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/d4758a39141ef230/ai-avatar-video/presenter.mp4",
+    "sha256": "d4758a39141ef230a89cf3f2013d825751f379eebc6976c8440d558ba72f5634",
+    "bytes": 917244,
+    "contentType": "video/mp4"
+  },
+  "/ai-image-models-for-fashion/campaign-text.webp": {
+    "url": "https://img.berryon.art/marketing/seo/7e9c3c05795dfeb5/ai-image-models-for-fashion/campaign-text.webp",
+    "sha256": "7e9c3c05795dfeb5a02687a70e0805386cb291c923b099f0086779544147a96f",
+    "bytes": 125774,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 1500
+  },
+  "/ai-image-models-for-fashion/editorial.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5cabb343682dd3c9/ai-image-models-for-fashion/editorial.webp",
+    "sha256": "5cabb343682dd3c92893b0a0141c27923cbd98bf2456c045de2df12ccecbf783",
+    "bytes": 152618,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 1500
+  },
+  "/ai-image-models-for-fashion/garment-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/8b8bb3120982e5a1/ai-image-models-for-fashion/garment-after.webp",
+    "sha256": "8b8bb3120982e5a197b627b717cb5ffc523ea8363a541a587a5444dd43f84833",
+    "bytes": 73166,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 1500
+  },
+  "/ai-image-models-for-fashion/garment-before.webp": {
+    "url": "https://img.berryon.art/marketing/seo/839689e7290117a0/ai-image-models-for-fashion/garment-before.webp",
+    "sha256": "839689e7290117a0ce585589b8516ae1cdb622148d53187e593586c482b6b063",
+    "bytes": 62638,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 1500
+  },
+  "/ai-image-models-for-fashion/og.webp": {
+    "url": "https://img.berryon.art/marketing/seo/2103c8e57211bcef/ai-image-models-for-fashion/og.webp",
+    "sha256": "2103c8e57211bcef54f7d8ac342b3337d99295ca9ba6a4227aed55d17301d001",
+    "bytes": 65996,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 630
+  },
+  "/ai-image-models-for-fashion/product-mockup.webp": {
+    "url": "https://img.berryon.art/marketing/seo/3a5aa961ab3df0ca/ai-image-models-for-fashion/product-mockup.webp",
+    "sha256": "3a5aa961ab3df0ca81a95c62b07df29a32ea4ba552b46ff3eb3607465894b11c",
+    "bytes": 167482,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 1500
+  },
+  "/ai-love-story-video/couple-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/9d2a94a7260bdd02/ai-love-story-video/couple-poster.webp",
+    "sha256": "9d2a94a7260bdd0235d919458212fea7503e97f45a1e6046ab2f141387c01a16",
+    "bytes": 39684,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 1280
+  },
+  "/ai-love-story-video/couple.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/2890430ed9a57ce5/ai-love-story-video/couple.mp4",
+    "sha256": "2890430ed9a57ce55effad71a32c00a00f4929f9ad02e27ab26b5a7cf44bc473",
+    "bytes": 1485551,
+    "contentType": "video/mp4"
+  },
+  "/ai-love-story-video/og.webp": {
+    "url": "https://img.berryon.art/marketing/seo/5f88cc1d6dca704b/ai-love-story-video/og.webp",
+    "sha256": "5f88cc1d6dca704bc908ea313e42f85fc73fbb8a561ba634a5db048bc3538af2",
+    "bytes": 23462,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 630
+  },
+  "/ai-love-story-video/proposal-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/caf378fcc7c841d5/ai-love-story-video/proposal-poster.webp",
+    "sha256": "caf378fcc7c841d59833889fad55d87dc0e1529196cf316c2a8e7d1250d0775a",
+    "bytes": 40478,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 1280
+  },
+  "/ai-love-story-video/proposal.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/f4bff9560d7c1236/ai-love-story-video/proposal.mp4",
+    "sha256": "f4bff9560d7c12362dcbff2f0145a8a5b46061822363073b7b83aa3fa6bc69ec",
+    "bytes": 1264955,
+    "contentType": "video/mp4"
   }
 }

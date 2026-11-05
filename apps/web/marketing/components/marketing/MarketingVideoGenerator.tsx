@@ -7,7 +7,6 @@ import {
   type VideoResolution,
 } from "@repo/shared";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { MarketingSelect } from "@/components/ui/marketing-select";
 import { ApiError, api, unwrap } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -547,16 +546,19 @@ export function MarketingVideoGenerator({
             {modelIds.length > 1 ? (
               <label className="mt-5 grid gap-2 text-sm" htmlFor={`${slug}-model`}>
                 {generatorCopy.model}
-                <MarketingSelect
+                <select
+                  className="h-11 rounded-xl border border-input bg-background px-3"
                   disabled={locked}
                   id={`${slug}-model`}
-                  onValueChange={(value) => selectModel(value as VideoModel)}
-                  options={modelIds.map((modelId) => ({
-                    label: VIDEO_MODEL_REGISTRY[modelId].name,
-                    value: modelId,
-                  }))}
+                  onChange={(event) => selectModel(event.currentTarget.value as VideoModel)}
                   value={model}
-                />
+                >
+                  {modelIds.map((modelId) => (
+                    <option key={modelId} value={modelId}>
+                      {VIDEO_MODEL_REGISTRY[modelId].name}
+                    </option>
+                  ))}
+                </select>
               </label>
             ) : null}
             <label className="mt-5 grid gap-2 text-sm" htmlFor={`${slug}-prompt`}>
@@ -572,7 +574,7 @@ export function MarketingVideoGenerator({
                 value={prompt}
               />
             </label>
-            {promptPresets.length > 1 && !photosMode ? (
+            {promptPresets.length > 1 && (!photosMode || privateAvatar?.showPresetsInPhotosMode) ? (
               <MarketingVideoPromptPresets
                 disabled={locked}
                 onSelect={applyPromptPreset}
