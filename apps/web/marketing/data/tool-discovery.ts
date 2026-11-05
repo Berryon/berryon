@@ -107,9 +107,21 @@ const aiMegastructureVideoDiscovery: Record<MarketingLocale, [string, string]> =
 };
 
 /** The page is English-only; discovery labels stay in English until it is translated. */
+const hotelLobbyAiDiscovery: [string, string] = [
+  "Hotel Lobby AI",
+  "Two uploaded photos become one silent 4s vertical clip in a warm orange hotel-lobby booth, ready for the trend sound.",
+];
+
+/** The page is English-only; discovery labels stay in English until it is translated. */
 const gptImage26Discovery: [string, string] = [
   "GPT Image 2.6",
   "OpenAI's image model on fal: custom sizes up to 4K, low/medium/high quality, and edits with up to 16 references.",
+];
+
+/** The page is English-only; discovery labels stay in English until it is translated. */
+const angryDanceFilterDiscovery: [string, string] = [
+  "Angry Dance AI Video Generator",
+  "Upload two photos and generate a silent 4-second 9:16 clip of the pair hitting an angry dance routine. Add the trend sound, then post it.",
 ];
 
 const videoIntentDiscovery: Record<
@@ -197,6 +209,22 @@ export function getDiscoveryTools(locale: MarketingLocale): DiscoveryTool[] {
       category: "design",
       kind: "ai",
       afterSrc: "/megalophobia-pictures/endless-cathedral-nave.webp",
+    },
+    {
+      href: "/angry-dance-filter",
+      label: angryDanceFilterDiscovery[0],
+      body: angryDanceFilterDiscovery[1],
+      category: "design",
+      kind: "ai",
+      afterSrc: "/angry-dance-filter/duo-poster.webp",
+    },
+    {
+      href: "/hotel-lobby-ai",
+      label: hotelLobbyAiDiscovery[0],
+      body: hotelLobbyAiDiscovery[1],
+      category: "design",
+      kind: "ai",
+      afterSrc: "/hotel-lobby-ai/couple-poster.webp",
     },
     {
       href: "/gpt-image-2-6",

@@ -209,6 +209,53 @@ describe("compileGenerationExecutionSpec", () => {
     ).toMatchObject({ adapterKind: "apimart-video", input: { image_urls: [expect.any(String)] } });
   });
 
+  it("carries an explicit silent-audio flag into the compiled APIMart video body", () => {
+    const request = {
+      prompt: "a quiet museum room",
+      model: "seedance-2.0" as const,
+      aspectRatio: "9:16" as const,
+      duration: 4,
+      resolution: "480p" as const,
+    };
+
+    expect(
+      compileGenerationExecutionSpec(
+        { type: "video_generate", request: { ...request, generateAudio: false } },
+        "apimart",
+      ),
+    ).toMatchObject({ adapterKind: "apimart-video", input: { generate_audio: false } });
+    expect(
+      compileGenerationExecutionSpec({ type: "video_generate", request }, "apimart"),
+    ).toMatchObject({ adapterKind: "apimart-video", input: { generate_audio: true } });
+  });
+
+  it("compiles server-only private-avatar asset refs into the APIMart video body", () => {
+    const spec = compileGenerationExecutionSpec(
+      {
+        type: "video_generate",
+        request: {
+          prompt: "Two people step into an orange photo booth",
+          model: "seedance-2.0",
+          aspectRatio: "9:16",
+          duration: 4,
+          generateAudio: false,
+          referenceAssets: ["asset://asset-a", "asset://asset-b"],
+          resolution: "480p",
+          videoInputMode: "reference",
+        },
+      },
+      "apimart",
+    );
+
+    expect(spec).toMatchObject({
+      adapterKind: "apimart-video",
+      input: {
+        generate_audio: false,
+        image_urls: ["asset://asset-a", "asset://asset-b"],
+      },
+    });
+  });
+
   it("compiles tools and decomposition from validated source URLs", () => {
     expect(
       compileGenerationExecutionSpec(

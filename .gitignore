@@ -47,6 +47,9 @@ pnpm-debug.log*
 # pnpm
 .pnpm-debug.log
 
+# Local competitor sitemap-watch state and reports
+/.sitemap-watch/
+
 # Local development
 /.cindy-worktrees/
 .history
@@ -69,3 +72,6 @@ baryon-*.json
 .wrangler/
 .superpowers/
 apps/api/.local/
+
+# Local Playwright CLI debug logs
+.playwright-cli/

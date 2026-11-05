@@ -29,6 +29,8 @@ test("the directory preserves published tools while homepage choices stay curate
     "/megastructure",
     "/ai-megastructure-video",
     "/megalophobia-pictures",
+    "/angry-dance-filter",
+    "/hotel-lobby-ai",
     "/gpt-image-2-6",
     "/ai-video-generator",
     "/ai-film-generator",

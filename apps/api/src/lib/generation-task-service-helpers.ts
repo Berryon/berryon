@@ -4,7 +4,7 @@ import {
   canUseModelWithPlan,
   ERROR_CODES,
   type GenerateImage,
-  type GenerateVideo,
+  type GenerateVideoTaskRequest,
   getEffectivePlanTier,
   getImageModelConfig,
   getPlanEntitlements,
@@ -200,7 +200,9 @@ export async function assertGenerationPromptModerated(request: unknown): Promise
   }
 }
 
-export function assertVideoGenerationParameters(request: Omit<GenerateVideo, "projectId">) {
+export function assertVideoGenerationParameters(
+  request: Omit<GenerateVideoTaskRequest, "projectId">,
+) {
   const model = getVideoModelConfig(request.model);
   const reject = (field: string, message: string, supported?: readonly unknown[]) => {
     throw new GenerationTaskSubmissionError(message, 400, "INVALID_VIDEO_PARAMETERS", {
@@ -229,6 +231,25 @@ export function assertVideoGenerationParameters(request: Omit<GenerateVideo, "pr
       "referenceImages",
       `Model ${model.name} supports at most ${model.maxReferenceImages ?? 1} reference images.`,
     );
+  }
+  const referenceAssets = request.referenceAssets ?? [];
+  if (referenceAssets.length > (model.maxReferenceImages ?? 1)) {
+    reject(
+      "referenceAssets",
+      `Model ${model.name} supports at most ${model.maxReferenceImages ?? 1} reference images.`,
+    );
+  }
+  if ((request.startImage || request.endImage) && referenceAssets.length) {
+    reject("referenceAssets", "Frame generation cannot include private-avatar references");
+  }
+  if (request.referenceImages?.length && referenceAssets.length) {
+    reject(
+      "referenceAssets",
+      "Private-avatar references cannot be combined with uploaded reference images",
+    );
+  }
+  if (model.maxReferenceImages === 0 && referenceAssets.length) {
+    reject("referenceAssets", "This model currently supports text-to-video only");
   }
   if ((request.startImage || request.endImage) && request.referenceImages?.length) {
     reject("referenceImages", "Frame generation cannot include referenceImages");

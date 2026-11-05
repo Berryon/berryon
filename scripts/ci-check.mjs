@@ -269,6 +269,10 @@ const API_FOCUSED_TEST_MAP = new Map([
     "scripts/generate-megalophobia-pictures-proofs.ts",
     ["src/routes/marketing-tools/internal-prompts.test.ts"],
   ],
+  ["scripts/generate-gpt-image-2-6-motion.ts", ["src/routes/marketing-tools/index.test.ts"]],
+  ["scripts/generate-gpt-image-2-6-proofs.ts", ["src/routes/marketing-tools/index.test.ts"]],
+  ["scripts/generate-hotel-lobby-proofs.ts", ["src/routes/marketing-tools/index.test.ts"]],
+  ["scripts/generate-trend-proofs.ts", ["src/routes/marketing-tools/index.test.ts"]],
 ]);
 
 function packageName(path) {

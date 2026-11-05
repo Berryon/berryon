@@ -150,6 +150,23 @@ describe("buildFalVideoRequest", () => {
     });
   });
 
+  it("keeps Seedance audio on by default and honors an explicit silent request", () => {
+    const request = {
+      prompt: "a quiet street at dawn",
+      model: "seedance-2.0",
+      aspectRatio: "16:9",
+      duration: 4,
+    };
+
+    expect(buildFalVideoRequest(request).input.generate_audio).toBe(true);
+    expect(buildFalVideoRequest({ ...request, generateAudio: false }).input.generate_audio).toBe(
+      false,
+    );
+    expect(
+      buildFalVideoRequest({ ...request, model: "kling-v3-pro" }).input.generate_audio,
+    ).toBeUndefined();
+  });
+
   it("uses Seedance 2.0 image-to-video with end_image_url for start/end frames", () => {
     const result = buildFalVideoRequest({
       prompt: "transition from first frame to final frame",

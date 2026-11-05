@@ -30,6 +30,7 @@ describe("marketing video generation", () => {
       duration: 5,
       aspectRatio: "16:9",
       resolution: "720p",
+      generateAudio: false,
     };
     const idempotencyKey = randomUUID();
     const post = (path: string, body: unknown, key?: string) =>
@@ -69,6 +70,32 @@ describe("marketing video generation", () => {
         })
       ).status,
     ).toBe(201);
+    expect(
+      (
+        await post("video", {
+          ...request,
+          model: "seedance-2.0",
+          duration: 4,
+          referenceImages: [
+            "https://example.com/reference-1.png",
+            "https://example.com/reference-2.png",
+            "https://example.com/reference-3.png",
+          ],
+        })
+      ).status,
+    ).toBe(400);
+    const unownedReference = await post("video", {
+      ...request,
+      model: "seedance-2.0",
+      duration: 4,
+      aspectRatio: "9:16",
+      resolution: "480p",
+      referenceImages: ["https://example.com/reference-1.png"],
+    });
+    expect(unownedReference.status).toBe(400);
+    expect(((await unownedReference.json()) as { error: { code: string } }).error.code).toBe(
+      "GENERATION_INPUT_REUPLOAD_REQUIRED",
+    );
     const submitted = await post("video", request, idempotencyKey);
     expect(submitted.status).toBe(201);
     const {
@@ -105,6 +132,9 @@ describe("marketing video generation", () => {
       where: eq(generationTasks.id, task.id),
     });
     expect(stored?.creditsReservationStatus).toBe("consumed");
+    expect(stored?.requestPayload).toMatchObject({
+      payload: expect.objectContaining({ generateAudio: false }),
+    });
     auth.userId = poor.id;
     expect(
       (

@@ -95,6 +95,12 @@ export const publicRouteEntries = [
     module: "pages/public/megalophobia-pictures.tsx",
   },
   {
+    id: "hotel-lobby-ai",
+    path: "hotel-lobby-ai",
+    module: "pages/public/hotel-lobby-ai.tsx",
+    locales: [],
+  },
+  {
     id: "ai-thumbnail-generator",
     path: "ai-thumbnail-generator",
     module: "pages/public/ai-thumbnail-generator.tsx",
@@ -310,6 +316,12 @@ export const publicRouteEntries = [
     path: page.route.slice(1),
     module: "pages/public/browser-image-tool.tsx",
   })),
+  {
+    id: "angry-dance-filter",
+    path: "angry-dance-filter",
+    module: "pages/public/angry-dance-filter.tsx",
+    locales: [],
+  },
 ] as const;
 
 export const publicPrerenderPaths = [

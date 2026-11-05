@@ -112,6 +112,8 @@ export interface ApimartVideoEditBody {
 
 export type ResolvedVideoMedia = {
   referenceImageUrls?: string[];
+  /** Server-issued private-avatar `asset://` refs; reference-mode input. */
+  referenceAssets?: string[];
   startImageUrl?: string;
   endImageUrl?: string;
 };
@@ -153,10 +155,11 @@ export function buildApimartVideoGenerationBody(
   const resolution = getVideoResolution(params.resolution, config);
   if (resolution) body.resolution = resolution;
   if (config.mode) body.mode = config.mode;
-  // VI05: the audio switch is only part of the APIMart body for models whose
-  // request exposes it; omitting it keeps the historical default (audio on).
-  if (config.audioField) body[config.audioField] = params.audio ?? true;
-  else if (params.audio !== undefined)
+  // Both the private-avatar audio flag and the VI05 audio switch map to the same
+  // provider field; omit it to keep the historical default (audio on).
+  const audioSwitch = params.generateAudio ?? params.audio;
+  if (config.audioField) body[config.audioField] = audioSwitch ?? true;
+  else if (audioSwitch !== undefined)
     throw new Error("audio is not supported for this video model");
   applyVideoMedia(body, config, media);
   return body;
@@ -195,6 +198,12 @@ function applyVideoMedia(
   if ((media.startImageUrl || media.endImageUrl) && media.referenceImageUrls?.length) {
     throw new Error("video frames cannot be combined with referenceImages");
   }
+  if ((media.startImageUrl || media.endImageUrl) && media.referenceAssets?.length) {
+    throw new Error("video frames cannot be combined with private-avatar references");
+  }
+  if (media.referenceImageUrls?.length && media.referenceAssets?.length) {
+    throw new Error("uploaded referenceImages cannot be combined with private-avatar references");
+  }
   if (config.requireHttps) {
     for (const url of [
       media.startImageUrl,
@@ -227,6 +236,7 @@ function applyVideoMedia(
     return;
   }
   if (media.referenceImageUrls?.length) body.image_urls = media.referenceImageUrls;
+  else if (media.referenceAssets?.length) body.image_urls = media.referenceAssets;
 }
 
 function getVideoResolution(

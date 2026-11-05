@@ -1,6 +1,13 @@
 import { zValidator } from "@hono/zod-validator";
-import { marketingVideoGenerateSchema } from "@repo/shared";
+import {
+  marketingPrivateAvatarVideoGenerateSchema,
+  marketingVideoGenerateSchema,
+} from "@repo/shared";
 import { Hono } from "hono";
+import {
+  isApimartPrivateAvatarConfigured,
+  reviewPrivateAvatar,
+} from "../../lib/apimart-private-avatar";
 import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
@@ -9,30 +16,126 @@ import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
 import { checkAIRateLimit } from "../ai-images/helpers";
+import { validateMarketingToolUrls } from "./task-response";
 
-export default new Hono().post("/", zValidator("json", marketingVideoGenerateSchema), async (c) => {
-  const session = await getSessionOrMock(c);
-  if (!session) return errors.unauthorized(c);
-  const rateLimitError = checkAIRateLimit(c, session.user.id);
-  if (rateLimitError) return rateLimitError;
-  try {
-    const task = await submitGenerationTask(
-      {
-        type: "video_generate",
-        userId: session.user.id,
-        projectId: null,
-        aiService: c.var.aiService,
-        source: "marketing_tool",
-        metadata: { marketingTool: { toolSlug: "model-generator" } },
-        request: c.req.valid("json"),
-      },
-      { idempotencyKey: c.req.header("idempotency-key") },
-    );
-    return ok(c, { task }, 201);
-  } catch (error) {
-    if (error instanceof GenerationTaskSubmissionError) {
-      return err(c, error.status, error.message, error.code, undefined, error.details);
+const PRIVATE_AVATAR_REFUSED_MESSAGE =
+  "These photos were rejected by the private-likeness review. Use clear, front-facing photos of people you have permission to feature, then try again.";
+const PRIVATE_AVATAR_TIMEOUT_MESSAGE =
+  "The private-likeness review is still processing. Try again in a moment.";
+const PRIVATE_AVATAR_PROVIDER_ERROR_MESSAGE =
+  "The private-likeness review could not be completed. Try again in a moment.";
+
+export default new Hono()
+  .post("/", zValidator("json", marketingVideoGenerateSchema), async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) return errors.unauthorized(c);
+    const rateLimitError = checkAIRateLimit(c, session.user.id);
+    if (rateLimitError) return rateLimitError;
+    try {
+      const data = c.req.valid("json");
+      const referenceImages = data.referenceImages?.length ? data.referenceImages : undefined;
+      const task = await submitGenerationTask(
+        {
+          type: "video_generate",
+          userId: session.user.id,
+          projectId: null,
+          aiService: c.var.aiService,
+          source: "marketing_tool",
+          metadata: { marketingTool: { toolSlug: "model-generator" } },
+          request: {
+            ...data,
+            referenceImages,
+            videoInputMode: referenceImages ? "reference" : data.videoInputMode,
+          },
+        },
+        { idempotencyKey: c.req.header("idempotency-key") },
+      );
+      return ok(c, { task }, 201);
+    } catch (error) {
+      if (error instanceof GenerationTaskSubmissionError) {
+        return err(c, error.status, error.message, error.code, undefined, error.details);
+      }
+      return errors.internal(c, "Failed to submit video generation");
     }
-    return errors.internal(c, "Failed to submit video generation");
-  }
-});
+  })
+  .post(
+    "/private-avatar",
+    zValidator("json", marketingPrivateAvatarVideoGenerateSchema),
+    async (c) => {
+      const session = await getSessionOrMock(c);
+      if (!session) return errors.unauthorized(c);
+
+      const aiService = c.var.aiService;
+      if (!aiService.isConfigured()) {
+        return errors.serviceUnavailable(c, "AI video generation is not configured");
+      }
+
+      const data = c.req.valid("json");
+      const uploadUrlError = await validateMarketingToolUrls({
+        r2Service: c.var.r2Service,
+        urls: data.referenceImages,
+        userId: session.user.id,
+      });
+      if (uploadUrlError) return errors.badRequest(c, uploadUrlError);
+
+      const rateLimitError = checkAIRateLimit(c, session.user.id);
+      if (rateLimitError) return rateLimitError;
+
+      if (!isApimartPrivateAvatarConfigured()) {
+        return errors.serviceUnavailable(c, "Private-avatar review is not configured");
+      }
+
+      // The review runs synchronously so the client never polls a separate review task.
+      let review: Awaited<ReturnType<typeof reviewPrivateAvatar>>;
+      try {
+        review = await reviewPrivateAvatar({
+          imageUrls: data.referenceImages,
+          userId: session.user.id,
+        });
+      } catch (error) {
+        // Provider bodies can echo submitted content; log only the failure shape.
+        console.warn("[Private avatar] review provider error", {
+          errorName: error instanceof Error ? error.name : "unknown",
+          userId: session.user.id,
+        });
+        return err(c, 502, PRIVATE_AVATAR_PROVIDER_ERROR_MESSAGE, "PRIVATE_AVATAR_PROVIDER_ERROR");
+      }
+
+      if (review.kind === "refused") {
+        return err(c, 422, PRIVATE_AVATAR_REFUSED_MESSAGE, "PRIVATE_AVATAR_REVIEW_REFUSED");
+      }
+      if (review.kind === "timeout") {
+        return err(c, 503, PRIVATE_AVATAR_TIMEOUT_MESSAGE, "PRIVATE_AVATAR_REVIEW_TIMEOUT");
+      }
+
+      try {
+        const task = await submitGenerationTask(
+          {
+            type: "video_generate",
+            userId: session.user.id,
+            projectId: null,
+            aiService,
+            source: "marketing_tool",
+            metadata: { marketingTool: { toolSlug: "hotel-lobby-ai" } },
+            request: {
+              aspectRatio: data.aspectRatio,
+              duration: data.duration,
+              generateAudio: data.generateAudio,
+              model: data.model,
+              prompt: data.prompt,
+              referenceAssets: review.assetUrls,
+              resolution: data.resolution,
+              videoInputMode: "reference",
+            },
+          },
+          { idempotencyKey: c.req.header("idempotency-key") },
+        );
+        return ok(c, { task }, 201);
+      } catch (error) {
+        if (error instanceof GenerationTaskSubmissionError) {
+          return err(c, error.status, error.message, error.code, undefined, error.details);
+        }
+        return errors.internal(c, "Failed to submit video generation");
+      }
+    },
+  );

@@ -2,6 +2,7 @@ import {
   APIMART_REQUEST_TIMEOUT_MS,
   APIMART_VIDEO_GENERATION_TIMEOUT_MS,
   mediaReferenceSchema,
+  privateAvatarAssetReferenceSchema,
 } from "@repo/shared";
 import {
   ApimartApiError,
@@ -154,7 +155,14 @@ export class ApimartVideoGenerationAdapter {
         ? this.resolveImageUrl(params.endImage, deadlineMs)
         : Promise.resolve(undefined),
     ]);
-    return { referenceImageUrls, startImageUrl, endImageUrl };
+    return {
+      referenceImageUrls,
+      referenceAssets: params.referenceAssets?.map((asset) =>
+        privateAvatarAssetReferenceSchema.parse(asset),
+      ),
+      startImageUrl,
+      endImageUrl,
+    };
   }
   private async resolveEditMedia(
     params: EditVideoParams,

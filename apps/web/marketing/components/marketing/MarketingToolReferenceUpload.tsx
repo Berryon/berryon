@@ -1,27 +1,41 @@
 import type { ChangeEvent } from "react";
-import type { MarketingToolRunnerCopy } from "./marketing-tool-runner-types";
+
+export type MarketingToolReferenceUploadCopy = {
+  body: string;
+  choose: string;
+  empty: string;
+  previewAlt: string;
+  replace: string;
+  title: string;
+};
 
 type Props = {
-  copy: MarketingToolRunnerCopy["referenceUpload"];
+  copy: MarketingToolReferenceUploadCopy;
   error: string | null;
   fileName: string | null;
+  inputId?: string;
   onFileChange: (file: File | null) => void;
   previewUrl: string | null;
   size?: "comparison" | "default" | "large";
 };
 
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const DEFAULT_INPUT_ID = "marketing-tool-reference-image";
 
 export function MarketingToolReferenceUpload({
   copy,
   error,
   fileName,
+  inputId = DEFAULT_INPUT_ID,
   onFileChange,
   previewUrl,
   size = "default",
 }: Props) {
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    onFileChange(event.currentTarget.files?.[0] ?? null);
+    const file = event.currentTarget.files?.[0] ?? null;
+    // Allow re-selecting the same file, for example after removing an upload slot.
+    event.currentTarget.value = "";
+    onFileChange(file);
   };
   const isLarge = size === "large";
   const isComparison = size === "comparison";
@@ -41,7 +55,7 @@ export function MarketingToolReferenceUpload({
 
   return (
     <div className={`min-w-0 ${containerClass}`}>
-      <label className={labelClass} htmlFor="marketing-tool-reference-image">
+      <label className={labelClass} htmlFor={inputId}>
         {previewUrl ? (
           <img alt={copy.previewAlt} className={previewClass} src={previewUrl} />
         ) : (
@@ -53,7 +67,7 @@ export function MarketingToolReferenceUpload({
         <input
           accept={ACCEPTED_TYPES.join(",")}
           className="sr-only"
-          id="marketing-tool-reference-image"
+          id={inputId}
           onChange={handleChange}
           type="file"
         />
@@ -62,7 +76,7 @@ export function MarketingToolReferenceUpload({
         <span className="truncate text-muted-foreground">{fileName ?? copy.empty}</span>
         <label
           className="shrink-0 cursor-pointer rounded-full bg-muted/45 px-3 py-1 font-medium hover:bg-muted"
-          htmlFor="marketing-tool-reference-image"
+          htmlFor={inputId}
         >
           {fileName ? copy.replace : copy.choose}
         </label>

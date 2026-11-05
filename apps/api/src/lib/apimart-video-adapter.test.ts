@@ -79,6 +79,51 @@ describe("APIMart video adapter", () => {
     });
   });
 
+  it("defaults audio on and honors an explicit silent request", () => {
+    const request = {
+      prompt: "A quiet gallery walk",
+      model: "seedance-2.0" as const,
+      duration: 4,
+      aspectRatio: "16:9" as const,
+      resolution: "480p" as const,
+    };
+
+    expect(buildApimartVideoGenerationBody(request)).toMatchObject({ generate_audio: true });
+    expect(buildApimartVideoGenerationBody({ ...request, generateAudio: false })).toMatchObject({
+      generate_audio: false,
+    });
+    expect(buildApimartVideoGenerationBody({ ...request, generateAudio: true })).toMatchObject({
+      generate_audio: true,
+    });
+  });
+
+  it("maps server-issued private-avatar asset refs as reference image_urls", () => {
+    const request = {
+      prompt: "Two people step into an orange photo booth",
+      model: "seedance-2.0" as const,
+      duration: 4,
+      aspectRatio: "9:16" as const,
+      resolution: "480p" as const,
+    };
+    const assets = ["asset://asset-a", "asset://asset-b"];
+
+    expect(buildApimartVideoGenerationBody(request, { referenceAssets: assets })).toMatchObject({
+      image_urls: assets,
+    });
+    expect(() =>
+      buildApimartVideoGenerationBody(request, {
+        referenceAssets: assets,
+        startImageUrl: "https://example.com/start.png",
+      }),
+    ).toThrow(/private-avatar references/);
+    expect(() =>
+      buildApimartVideoGenerationBody(request, {
+        referenceAssets: assets,
+        referenceImageUrls: ["https://example.com/uploaded.png"],
+      }),
+    ).toThrow(/cannot be combined/);
+  });
+
   it("builds Seedance start/end frame requests with explicit roles", () => {
     const body = buildApimartVideoGenerationBody(
       {
