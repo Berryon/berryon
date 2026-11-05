@@ -77,15 +77,15 @@ function CropPreview({ input, ...props }: CropPreviewProps & { input: BrowserIma
           disabled={props.disabled}
           label={props.labels.imagePosition}
           onChange={(value) => props.onPositionChange(input.id, value)}
+          options={[
+            { label: props.labels.useBatchPosition, value: "batch" },
+            ...Object.entries(props.labels.positions).map(([value, label]) => ({
+              label,
+              value,
+            })),
+          ]}
           value={props.positions[input.id] ?? "batch"}
-        >
-          <option value="batch">{props.labels.useBatchPosition}</option>
-          {Object.entries(props.labels.positions).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </SelectField>
+        />
       </div>
     </article>
   );
