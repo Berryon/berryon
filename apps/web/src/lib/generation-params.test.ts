@@ -3,12 +3,17 @@ import { test } from "node:test";
 import { getImageModelConfig } from "@repo/shared";
 import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL } from "@/stores/ai-store-constants";
 import {
+  clampGifFrameCount,
+  clampGifFrameDurationMs,
   clampImageParamsForModel,
   clampVideoInputModeForModel,
   createDefaultGenerationParams,
   createPendingGenerationDraft,
+  fitGifDimensions,
   getAllowedVideoInputModes,
   getGenerationSettingsSummary,
+  getGifFrameBudgetError,
+  getGifRequestParams,
   getVideoRequestResolution,
   shouldAutoSubmitPendingGenerationDraft,
 } from "./generation-params";
@@ -306,4 +311,102 @@ test("Nano Banana 2.1 clamps unsupported draft output count and size without cha
   assert.equal(clamped.numberOfImages, 1);
   assert.equal(clamped.quality, undefined);
   assert.equal(createDefaultGenerationParams().currentModel.id, DEFAULT_MODEL.id);
+});
+
+test("clamps animated GIF settings to gif-capable models and text-to-image only", () => {
+  const gifModel = getImageModelConfig("gpt-image-2.6-flare");
+  const enabled = clampImageParamsForModel(gifModel, {
+    animatedGif: true,
+    aspectRatio: "1:1",
+    gifFrameCount: 16,
+    gifFrameDurationMs: 100,
+    height: 1024,
+    numberOfImages: 4,
+    width: 1024,
+  });
+
+  assert.equal(enabled.animatedGif, true);
+  assert.equal(enabled.numberOfImages, 1);
+  assert.equal(enabled.gifFrameCount, 16);
+  assert.equal(enabled.gifFrameDurationMs, 100);
+  assert.equal((enabled.width ?? 0) % 16, 0);
+  assert.equal((enabled.height ?? 0) % 16, 0);
+  assert.ok((enabled.width ?? 0) * (enabled.height ?? 0) * 16 <= 8_294_400);
+
+  assert.equal(
+    clampImageParamsForModel(getImageModelConfig("gpt-image-2.5-flare"), {
+      animatedGif: true,
+    }).animatedGif,
+    false,
+  );
+  assert.equal(
+    clampImageParamsForModel(gifModel, { animatedGif: true, hasReferenceImages: true }).animatedGif,
+    false,
+  );
+});
+
+test("GIF request params are emitted only for supported text-to-image runs", () => {
+  assert.deepEqual(
+    getGifRequestParams({
+      animatedGif: true,
+      frameCount: 16,
+      frameDurationMs: 100,
+      hasReferenceImages: false,
+      modelSupportsGif: true,
+    }),
+    { frameCount: 16, frameDurationMs: 100, outputFormat: "gif" },
+  );
+  for (const input of [
+    { hasReferenceImages: true, modelSupportsGif: true },
+    { hasReferenceImages: false, modelSupportsGif: false },
+    { hasReferenceImages: false, modelSupportsGif: true, animatedGif: false },
+  ]) {
+    assert.deepEqual(
+      getGifRequestParams({
+        animatedGif: true,
+        frameCount: 16,
+        frameDurationMs: 100,
+        ...input,
+      }),
+      {},
+    );
+  }
+});
+
+test("GIF frame and dimension helpers keep provider bounds", () => {
+  assert.equal(clampGifFrameCount(0), 2);
+  assert.equal(clampGifFrameCount(999), 64);
+  assert.equal(clampGifFrameCount(undefined), 16);
+  assert.equal(clampGifFrameDurationMs(24), 20);
+  assert.equal(clampGifFrameDurationMs(2001), 2000);
+  assert.equal(clampGifFrameDurationMs(148), 150);
+  assert.equal(clampGifFrameDurationMs(undefined), 100);
+
+  const fitted = fitGifDimensions({ frameCount: 16, height: 1024, width: 1024 });
+  assert.equal(fitted.width, fitted.height);
+  assert.ok(fitted.width * fitted.height * 16 <= 8_294_400);
+  assert.ok(fitted.width * fitted.height * 16 >= 655_360);
+  assert.ok(
+    getGifFrameBudgetError({ aspectRatio: "1:1", frameCount: 16, height: 1024, width: 1024 }),
+  );
+  assert.equal(
+    getGifFrameBudgetError({ aspectRatio: "auto", frameCount: 16, height: 1024, width: 1024 }),
+    null,
+  );
+  assert.equal(
+    getGifFrameBudgetError({ aspectRatio: "1:1", frameCount: 16, height: 720, width: 720 }),
+    null,
+  );
+});
+
+test("settings summary shows the animated GIF frame count", () => {
+  const params = {
+    ...createDefaultGenerationParams(),
+    animatedGif: true,
+    gifFrameCount: 16,
+    height: 720,
+    width: 720,
+  };
+
+  assert.match(getGenerationSettingsSummary(params), /GIF 16f/);
 });

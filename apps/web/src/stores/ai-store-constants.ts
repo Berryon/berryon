@@ -13,7 +13,7 @@ export type VideoModelOption = VideoModelConfig;
 
 export const IMAGE_MODELS = IMAGE_MODEL_LIST;
 export const VIDEO_MODELS = VIDEO_MODEL_LIST;
-export const DEFAULT_MODEL = getImageModelConfig("gpt-image-2.5-flare");
+export const DEFAULT_MODEL = getImageModelConfig("gpt-image-2.6-flare");
 export const DEFAULT_VIDEO_MODEL = VIDEO_MODELS[0];
 
 export const ASPECT_RATIOS: readonly { value: AspectRatio; label: string; description: string }[] =

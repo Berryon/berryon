@@ -10,6 +10,7 @@ import {
   generateImageSchema,
   getImageModelConfig,
   resolveImageOutputCount,
+  validateGifFrameDimensions,
   validateGptImage2Dimensions,
 } from "@repo/shared";
 import { Hono } from "hono";
@@ -143,7 +144,10 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
     } else if (!data.width || !data.height) {
       return errors.badRequest(c, "width and height are required for this model");
     } else {
-      const dimErr = validateGptImage2Dimensions(data.width, data.height);
+      const dimErr =
+        data.outputFormat === "gif"
+          ? validateGifFrameDimensions(data.width, data.height)
+          : validateGptImage2Dimensions(data.width, data.height);
       if (dimErr) {
         return errors.badRequest(c, dimErr);
       }
@@ -189,6 +193,9 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
           quality,
           width: requestWidth,
           height: requestHeight,
+          outputFormat: data.outputFormat,
+          frameCount: data.frameCount,
+          frameDurationMs: data.frameDurationMs,
           midjourneyOptions:
             modelConfig.supportsRaw ||
             modelConfig.supportsHd ||

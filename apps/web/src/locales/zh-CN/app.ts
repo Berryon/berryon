@@ -57,41 +57,43 @@ export const app = {
   releaseCampaign: {
     dismiss: "关闭发布公告",
     newLabel: "NEW",
-    bar: "GPT Image 2.5",
+    bar: "GPT Image 2.6",
     learn: "了解新功能",
-    eyebrow: "草图板 × GPT Image 2.5",
-    title: "画出你的想法，让它变成真实画面",
+    eyebrow: "动效 × GPT Image 2.6",
+    title: "让你的图片动起来",
     description:
-      "从空白草图开始，或直接在已有图片上画出修改意图。写下要求，生成新结果，继续留在画布里调整。",
+      "描述主体、动作和循环方式，GPT Image 2.6 直接生成 GIF 动图。它还支持 4K 静帧、最多 16 张参考图的编辑，并已成为默认图像模型。",
     steps: {
       discover: {
-        title: "从几笔草图开始",
-        description: "添加草图板，画出轮廓和构图，再描述材质、光线与风格。",
+        title: "描述动作",
+        description: "写清主体、运动方式，以及循环如何回到第一帧。",
       },
       edit: {
-        title: "在图片上画修改",
-        description: "在照片上画一个苹果、圈出位置，告诉模型“这里放一个苹果”。",
+        title: "决定循环",
+        description:
+          "选择 2–64 帧、每帧 20–2000 ms。帧数越多，单帧尺寸就要越小，才能塞进动画的像素预算。",
       },
       model: {
-        title: "默认升级到 GPT Image 2.5",
-        description: "原 GPT Image 2 默认入口升级为 2.5 Flare，也可在模型菜单选择 Sunburst。",
+        title: "默认升级到 GPT Image 2.6",
+        description:
+          "Flare 负责快速迭代，Sunburst 负责细节。静帧积分与 2.5 相同，GIF 按每 9 帧一个计费单元。",
       },
     },
     carousel: {
-      label: "草图创作与 GPT Image 2.5 功能预览",
+      label: "GPT Image 2.6 动图预览",
       previous: "查看上一张图片",
       next: "查看下一张图片",
       goToSlide: "查看第 {{number}} 张图片",
     },
     entryGuide: {
-      title: "GPT Image 2.5 · 现已上线",
-      imageAlt: "GPT Image 2.5 生成的夜市文字海报，展示画面风格与文字排版",
+      title: "GPT Image 2.6 · 现已上线",
+      imageAlt: "GPT Image 2.6 生成的橙色陶环在暖色画廊中循环旋转",
     },
-    sketchLabel: "① 画轮廓，生成真实画面",
-    photoLabel: "② 在原图上画出修改意图",
-    drawLabel: "画在这里 →",
-    modelLabel: "新模型，新创作",
-    try: "试用草图示例 ↗",
+    sketchLabel: "① 用文字描述生成 GIF 动图",
+    photoLabel: "② 同一个模型生成 4K 静帧",
+    drawLabel: "4K 静帧 · 3840 × 2160",
+    modelLabel: "GIF · 16 帧 · Sunburst · 896 × 504",
+    try: "试用 GPT Image 2.6 ↗",
     gotIt: "知道了",
   },
 } as const;

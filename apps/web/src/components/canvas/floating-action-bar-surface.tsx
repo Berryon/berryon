@@ -54,6 +54,12 @@ interface FloatingActionBarSurfaceProps {
   setHeight: (h: number) => void;
   midjourneyOptions: MidjourneyOptions;
   setMidjourneyOptions: (options: MidjourneyOptions) => void;
+  animatedGif: boolean;
+  setAnimatedGif: (enabled: boolean) => void;
+  gifFrameCount: number;
+  setGifFrameCount: (count: number) => void;
+  gifFrameDurationMs: number;
+  setGifFrameDurationMs: (durationMs: number) => void;
   dimsInvalid: boolean;
   videoAspectRatio: VideoAspectRatio;
   setVideoAspectRatio: (ratio: VideoAspectRatio) => void;
@@ -118,6 +124,12 @@ export function FloatingActionBarSurface({
   setHeight,
   midjourneyOptions,
   setMidjourneyOptions,
+  animatedGif,
+  setAnimatedGif,
+  gifFrameCount,
+  setGifFrameCount,
+  gifFrameDurationMs,
+  setGifFrameDurationMs,
   dimsInvalid,
   videoAspectRatio,
   setVideoAspectRatio,
@@ -307,6 +319,17 @@ export function FloatingActionBarSurface({
                     midjourneyOptions,
                     setMidjourneyOptions,
                     hasReferenceImages: refImages.length > 0,
+                    gifSettings:
+                      currentModel.supportsGif === true
+                        ? {
+                            enabled: animatedGif,
+                            frameCount: gifFrameCount,
+                            frameDurationMs: gifFrameDurationMs,
+                            onEnabledChange: setAnimatedGif,
+                            onFrameCountChange: setGifFrameCount,
+                            onFrameDurationChange: setGifFrameDurationMs,
+                          }
+                        : undefined,
                   }}
                   videoSettingsProps={{
                     currentVideoModel,

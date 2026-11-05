@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useSession } from "@/lib/auth-client";
 import { loadCdnImage } from "@/lib/cdn-image";
-import { GPT25_TRIAL_URL } from "@/lib/gpt25-launch";
 import {
   ACTIVE_RELEASE_CAMPAIGN,
   getReleaseCampaignStorage,
@@ -201,7 +200,7 @@ export function ReleaseCampaignDialog({ blocked = false }: { blocked?: boolean }
 
           <div className="mt-5 flex flex-wrap justify-end gap-3">
             <Button asChild>
-              <a href={GPT25_TRIAL_URL} target="_blank" rel="noopener noreferrer" onClick={dismiss}>
+              <a href="/gpt-image-2-6" target="_blank" rel="noopener noreferrer" onClick={dismiss}>
                 {t("releaseCampaign.try")}
               </a>
             </Button>

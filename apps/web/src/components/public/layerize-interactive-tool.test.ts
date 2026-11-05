@@ -693,7 +693,7 @@ test("omits missing or blank prompt slugs and preserves selected presets in gene
   };
   const expected = {
     ...input,
-    model: "gpt-image-2.5-flare",
+    model: "gpt-image-2.6-flare",
     aspectRatio: "4:5",
     imageSize: "1K",
     numberOfImages: 1,

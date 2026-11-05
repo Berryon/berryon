@@ -41,6 +41,98 @@ describe("compileGenerationExecutionSpec", () => {
     }
   });
 
+  it("compiles GPT Image 2.6 generation and reference edits to the reviewed fal endpoints", () => {
+    for (const [model, baseEndpoint] of [
+      ["gpt-image-2.6-flare", "openai/gpt-image-2.6/flare"],
+      ["gpt-image-2.6-sunburst", "openai/gpt-image-2.6/sunburst"],
+    ] as const) {
+      const edit = compileGenerationExecutionSpec(
+        {
+          type: "image_generate",
+          request: {
+            prompt: "studio product photo",
+            model,
+            aspectRatio: "1:1",
+            imageSize: "1K",
+            numberOfImages: 2,
+            referenceImages: ["https://img.berryon.art/reference.webp"],
+            quality: "medium",
+            width: 1024,
+            height: 1280,
+          },
+        },
+        "fal",
+      );
+      expect(edit).toMatchObject({
+        adapterKind: "fal-image",
+        endpoint: `${baseEndpoint}/edit`,
+        input: {
+          prompt: "studio product photo",
+          image_size: { width: 1024, height: 1280 },
+          quality: "medium",
+          num_images: 2,
+          output_format: "png",
+          image_urls: ["https://img.berryon.art/reference.webp"],
+        },
+      });
+
+      const text = compileGenerationExecutionSpec(
+        {
+          type: "image_generate",
+          request: {
+            prompt: "studio product photo",
+            model,
+            aspectRatio: "auto",
+            imageSize: "1K",
+            numberOfImages: 1,
+            quality: "low",
+          },
+        },
+        "fal",
+      );
+      expect(text).toMatchObject({
+        adapterKind: "fal-image",
+        endpoint: `${baseEndpoint}/text-to-image`,
+        input: { image_size: "auto", quality: "low", num_images: 1 },
+      });
+    }
+  });
+
+  it("compiles GPT Image 2.6 animated GIF submissions to the fal text-to-image endpoint", () => {
+    const spec = compileGenerationExecutionSpec(
+      {
+        type: "image_generate",
+        request: {
+          prompt: "a looping paper boat",
+          model: "gpt-image-2.6-sunburst",
+          aspectRatio: "1:1",
+          imageSize: "1K",
+          numberOfImages: 1,
+          quality: "low",
+          width: 640,
+          height: 640,
+          outputFormat: "gif",
+          frameCount: 16,
+          frameDurationMs: 100,
+        },
+      },
+      "fal",
+    );
+
+    expect(spec).toMatchObject({
+      adapterKind: "fal-image",
+      endpoint: "openai/gpt-image-2.6/sunburst/text-to-image",
+      input: {
+        image_size: { width: 640, height: 640 },
+        num_images: 1,
+        output_format: "gif",
+        frame_count: 16,
+        frame_duration_ms: 100,
+        quality: "low",
+      },
+    });
+  });
+
   it("compiles the reviewed Workflow provider submissions", () => {
     expect(
       compileGenerationExecutionSpec(

@@ -116,6 +116,8 @@ export async function getCreditsToReserve(input: SubmitGenerationRequest): Promi
       aspectRatio: input.request.aspectRatio,
       width: input.request.width,
       height: input.request.height,
+      outputFormat: input.request.outputFormat,
+      frameCount: input.request.frameCount,
     }).finalCredits;
   }
 

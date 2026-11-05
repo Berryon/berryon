@@ -15,7 +15,7 @@ import { mediaReferenceSchema } from "./media-reference";
 import { z } from "zod";
 import {
   expandImageTaskPayloadSchema,
-  generateImageSchema,
+  generateImageTaskSchema,
   generateVideoTaskSchema,
   inpaintImageSchema,
   removeBackgroundTaskPayloadSchema,
@@ -59,11 +59,7 @@ const notEditVideoLikeSchema = z.unknown().superRefine((value, ctx) => {
   }
 });
 
-const generationImageTaskPayloadSchema = notEditVideoLikeSchema.pipe(
-  generateImageSchema.extend({
-    projectId: z.guid().optional(),
-  }),
-);
+const generationImageTaskPayloadSchema = notEditVideoLikeSchema.pipe(generateImageTaskSchema);
 const generationVideoTaskPayloadSchema = notEditVideoLikeSchema.pipe(generateVideoTaskSchema);
 const legacyTaskPayloadSchema = z.record(z.string(), z.unknown()).superRefine((value, ctx) => {
   if (hasNestedEditVideoSpecificKeys(value)) {

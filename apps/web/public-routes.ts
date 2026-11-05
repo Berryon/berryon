@@ -124,6 +124,12 @@ export const publicRouteEntries = [
   { id: "gpt-image-2-5", path: "gpt-image-2-5", module: "pages/public/gpt-image-25.tsx" },
   { id: "sketch-to-image", path: "sketch-to-image", module: "pages/public/gpt-image-25.tsx" },
   {
+    id: "gpt-image-2-6",
+    path: "gpt-image-2-6",
+    module: "pages/public/gpt-image-2-6.tsx",
+    locales: [],
+  },
+  {
     id: "photo-to-crayon",
     path: "photo-to-crayon",
     module: "pages/public/photo-to-crayon.tsx",

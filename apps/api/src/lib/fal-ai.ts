@@ -101,6 +101,9 @@ export async function generateFalImages(
     params.quality,
     params.width,
     params.height,
+    params.outputFormat,
+    params.frameCount,
+    params.frameDurationMs,
   );
 
   const result = await withRetry(
@@ -337,6 +340,7 @@ export async function generateFalVideo(params: GenerateVideoParams): Promise<Gen
     startImageUrl,
     endImageUrl,
     resolution: params.resolution,
+    generateAudio: params.generateAudio,
   });
 
   console.log("[fal.ai] Starting video generation", {

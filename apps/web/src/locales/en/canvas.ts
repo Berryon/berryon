@@ -514,6 +514,12 @@ export const canvas = {
     },
     creditsSuffix: "credits",
     quality: "Quality",
+    gifOutput: "Output",
+    gifModeStill: "Still image",
+    gifModeGif: "Animated GIF",
+    gifFrameCount: "Frames",
+    gifFrameDuration: "Frame ms",
+    gifReferenceDisabled: "Animated GIF is only available without reference images.",
     qualityOption: {
       low: "Low",
       medium: "Medium",

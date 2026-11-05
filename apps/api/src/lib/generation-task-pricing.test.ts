@@ -36,6 +36,39 @@ describe("generation task pricing payload helpers", () => {
       }),
     ).resolves.toEqual({ provider: "fal", creditsToReserve: 16 });
   });
+  it("reserves animated GIF credits and persists the GIF output options", async () => {
+    const request = {
+      prompt: "a looping paper boat",
+      model: "gpt-image-2.6-flare" as const,
+      aspectRatio: "1:1" as const,
+      imageSize: "1K" as const,
+      numberOfImages: 1,
+      quality: "medium" as const,
+      width: 640,
+      height: 640,
+      outputFormat: "gif" as const,
+      frameCount: 16,
+      frameDurationMs: 100,
+    };
+    await expect(getCreditsToReserve({ type: "image_generate", request })).resolves.toBe(12);
+    const requestPayload = buildRequestPayload({ type: "image_generate", request });
+    expect(requestPayload).toMatchObject({
+      operation: "generate",
+      payload: { frameCount: 16, frameDurationMs: 100, outputFormat: "gif" },
+    });
+    await expect(
+      prepareStoredGenerationTaskSubmission({
+        task: {
+          type: "image_generate",
+          providerModel: request.model,
+          requestPayload,
+        },
+        aiService: { canExecuteModel: () => true },
+        effectiveTier: "pro",
+      }),
+    ).resolves.toEqual({ provider: "fal", creditsToReserve: 12 });
+  });
+
   it.each(["jpg", "png", "webp"])(
     "preserves ordinary APIMart %s references without preparation",
     (format) => {

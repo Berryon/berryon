@@ -63,6 +63,7 @@ function setup({
     resolveCanvasManualReferenceUrls: () => refs,
     getCanvasImageRequestContext: () => ({ referenceImages: refs }),
     getVideoInputReferenceLimit: () => 2,
+    getGifRequestParams: () => ({}),
     getSelectedImageUrls: () => refs,
     resolveReferenceImageUrls: () => [],
     getPlaceholderDimensions: () => ({ width: 100, height: 100 }),

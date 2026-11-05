@@ -117,6 +117,8 @@ export class ApimartAIService implements IAIService {
       aspectRatio: params.aspectRatio as AspectRatio | undefined,
       width: params.width,
       height: params.height,
+      outputFormat: params.outputFormat,
+      frameCount: params.frameCount,
     }).finalCredits;
   }
 

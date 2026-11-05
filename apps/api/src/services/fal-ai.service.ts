@@ -84,6 +84,8 @@ export class FalAIService implements IAIService {
       imageSize: (params.imageSize || "1K") as ImageSize,
       numberOfImages: params.numberOfImages || 1,
       referenceImageCount: params.referenceImages?.length ?? 0,
+      outputFormat: params.outputFormat,
+      frameCount: params.frameCount,
     }).finalCredits;
   }
 

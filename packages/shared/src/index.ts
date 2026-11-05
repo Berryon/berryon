@@ -30,6 +30,7 @@ export * from "./flow-template-builtins";
 export * from "./lib/api-origin";
 export * from "./lib/apimart-content-policy";
 // GPT Image 2 validation
+export * from "./lib/gif-output";
 export * from "./lib/gpt-image-2-validation";
 // Shared pricing helpers
 export * from "./lib/quote-credits";

@@ -80,7 +80,7 @@ export async function uploadMarketingToolImage(file: File) {
 
 export async function generateMarketingToolImage({
   aspectRatio = "4:5",
-  model = "gpt-image-2.5-flare",
+  model = "gpt-image-2.6-flare",
   imageSize = "1K",
   quality = "medium",
   prompt,

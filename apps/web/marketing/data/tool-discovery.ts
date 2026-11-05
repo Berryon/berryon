@@ -106,6 +106,12 @@ const aiMegastructureVideoDiscovery: Record<MarketingLocale, [string, string]> =
   ],
 };
 
+/** The page is English-only; discovery labels stay in English until it is translated. */
+const gptImage26Discovery: [string, string] = [
+  "GPT Image 2.6",
+  "OpenAI's image model on fal: custom sizes up to 4K, low/medium/high quality, and edits with up to 16 references.",
+];
+
 const videoIntentDiscovery: Record<
   MarketingLocale,
   Record<"generator" | "film" | "trailer", [string, string]>
@@ -191,6 +197,14 @@ export function getDiscoveryTools(locale: MarketingLocale): DiscoveryTool[] {
       category: "design",
       kind: "ai",
       afterSrc: "/megalophobia-pictures/endless-cathedral-nave.webp",
+    },
+    {
+      href: "/gpt-image-2-6",
+      label: gptImage26Discovery[0],
+      body: gptImage26Discovery[1],
+      category: "design",
+      kind: "ai",
+      afterSrc: "/gpt-image-2-6/poster-text.webp",
     },
 
     {

@@ -21,7 +21,7 @@ export const nodeFlowRunSchema = z.strictObject({
   request: z.discriminatedUnion("kind", [
     z.strictObject({
       kind: z.literal("image"),
-      input: generateImageSchema.extend({
+      input: generateImageSchema.safeExtend({
         prompt: z.string().min(1).max(MAX_NODE_FLOW_PROMPT_LENGTH),
         negativePrompt: z.string().max(MAX_NODE_FLOW_PROMPT_LENGTH).optional(),
       }),

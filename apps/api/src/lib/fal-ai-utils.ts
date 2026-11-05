@@ -69,6 +69,7 @@ export function buildFalVideoRequest(params: {
   startImageUrl?: string;
   endImageUrl?: string;
   resolution?: VideoResolution;
+  generateAudio?: boolean;
 }): {
   endpoint: string;
   mode: "text-to-video" | "image-to-video" | "reference-to-video";
@@ -98,7 +99,7 @@ export function buildFalVideoRequest(params: {
     input.resolution = params.resolution ?? DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;
   }
   if (modelId === "seedance-2.0" || modelId === "seedance-2.0-fast") {
-    input.generate_audio = true;
+    input.generate_audio = params.generateAudio ?? true;
   }
 
   if (referenceImageCount === 1) {
@@ -233,8 +234,18 @@ export const FAL_MODEL_CONFIGS: Record<string, FalModelConfig> = {
   },
 };
 
+// Models whose full request building lives in @repo/generation-core (the same
+// builder the Workflow runtime uses) and are therefore not duplicated here.
+const FAL_ORDINARY_DELEGATED_MODELS = new Set([
+  "ideogram-4.5",
+  "flux-3-image",
+  "nano-banana-2.1",
+  "gpt-image-2.6-flare",
+  "gpt-image-2.6-sunburst",
+]);
+
 export function getFalEndpoint(modelId: string): string {
-  if (modelId === "ideogram-4.5" || modelId === "flux-3-image" || modelId === "nano-banana-2.1") {
+  if (FAL_ORDINARY_DELEGATED_MODELS.has(modelId)) {
     return getFalOrdinaryImageEndpoint(modelId);
   }
   const config = FAL_MODEL_CONFIGS[modelId];
@@ -245,7 +256,7 @@ export function getFalEndpoint(modelId: string): string {
 }
 
 export function getFalEditEndpoint(modelId: string): string {
-  if (modelId === "ideogram-4.5" || modelId === "flux-3-image" || modelId === "nano-banana-2.1") {
+  if (FAL_ORDINARY_DELEGATED_MODELS.has(modelId)) {
     return getFalOrdinaryImageEditEndpoint(modelId);
   }
   const config = FAL_MODEL_CONFIGS[modelId];
@@ -398,8 +409,11 @@ export function buildFalInput(
   quality?: string,
   width?: number,
   height?: number,
+  outputFormat?: "png" | "gif",
+  frameCount?: number,
+  frameDurationMs?: number,
 ): Record<string, unknown> {
-  if (modelId === "ideogram-4.5" || modelId === "flux-3-image" || modelId === "nano-banana-2.1") {
+  if (FAL_ORDINARY_DELEGATED_MODELS.has(modelId)) {
     return buildFalOrdinaryImageSubmission({
       model: modelId,
       prompt,
@@ -410,6 +424,9 @@ export function buildFalInput(
       quality,
       width,
       height,
+      outputFormat,
+      frameCount,
+      frameDurationMs,
     }).input;
   }
   const config = FAL_MODEL_CONFIGS[modelId];

@@ -18,7 +18,7 @@ const TASK_TYPE_BY_OPERATION: Record<string, string> = {
 
 describe("Workflow capability registry", () => {
   it("contains one stable key for every reviewed operation/provider/model combination", () => {
-    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(35);
+    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(37);
     expect(new Set(WORKFLOW_CAPABILITY_KEYS).size).toBe(WORKFLOW_CAPABILITY_KEYS.length);
   });
 
@@ -32,6 +32,21 @@ describe("Workflow capability registry", () => {
           mediaInputCount,
         }),
       ).toBe("fal");
+    }
+  });
+
+  it("routes GPT Image 2.6 generation to fal", () => {
+    for (const providerModel of ["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"]) {
+      expect(WORKFLOW_CAPABILITY_KEYS).toContain(`generate:fal:${providerModel}`);
+      for (const mediaInputCount of [0, 1, 16]) {
+        expect(
+          getWorkflowCapabilityProvider({
+            mediaInputCount,
+            providerModel,
+            taskType: "image_generate",
+          }),
+        ).toBe("fal");
+      }
     }
   });
 

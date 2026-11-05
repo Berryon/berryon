@@ -8,6 +8,7 @@ import type {
   VideoModelConfig,
   VideoResolution,
 } from "@repo/shared";
+import { validateGifAnimationBudget } from "@repo/shared";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -26,11 +27,13 @@ function PillGroup<T extends string | number>({
   value,
   onChange,
   renderLabel,
+  disabled = false,
 }: {
   options: readonly T[];
   value: T;
   onChange: (v: T) => void;
   renderLabel?: (v: T) => string;
+  disabled?: boolean;
 }) {
   return (
     <div className="flex items-center rounded-[10px] bg-muted/55 p-0.5 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.75)]">
@@ -38,6 +41,7 @@ function PillGroup<T extends string | number>({
         <button
           type="button"
           key={String(opt)}
+          disabled={disabled}
           onClick={() => onChange(opt)}
           className={`flex-1 rounded-[7px] px-3 py-1.5 text-xs font-medium transition-colors ${
             value === opt
@@ -58,6 +62,15 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
       {children}
     </p>
   );
+}
+
+export interface ImageSettingsGifProps {
+  enabled: boolean;
+  frameCount: number;
+  frameDurationMs: number;
+  onEnabledChange: (enabled: boolean) => void;
+  onFrameCountChange: (count: number) => void;
+  onFrameDurationChange: (durationMs: number) => void;
 }
 
 /** Fully controlled props for ImageSettings — caller owns all state. */
@@ -81,6 +94,8 @@ export interface ImageSettingsProps {
   midjourneyOptions: MidjourneyOptions;
   setMidjourneyOptions: (options: MidjourneyOptions) => void;
   hasReferenceImages: boolean;
+  /** Animated GIF controls; only passed for gif-capable models (GPT Image 2.6). */
+  gifSettings?: ImageSettingsGifProps;
 }
 
 export function ImageSettings({
@@ -102,6 +117,7 @@ export function ImageSettings({
   midjourneyOptions,
   setMidjourneyOptions,
   hasReferenceImages,
+  gifSettings,
 }: ImageSettingsProps) {
   const { t } = useTranslation("canvas");
 
@@ -114,6 +130,16 @@ export function ImageSettings({
   const showQuality = currentModel.supportsQuality === true;
   const qualityValue: ImageQuality = quality ?? "medium";
   const qualityOptions = ["low", "medium", "high"] as const;
+  const showGif = currentModel.supportsGif === true && gifSettings !== undefined;
+  const gifDisabled = hasReferenceImages;
+  const gifBudgetError =
+    gifSettings?.enabled && !gifDisabled && aspectRatio !== "auto"
+      ? validateGifAnimationBudget({
+          frameCount: gifSettings.frameCount,
+          height: height ?? 1024,
+          width: width ?? 1024,
+        })
+      : null;
 
   const imageCountOptions = useMemo(
     () => Array.from({ length: currentModel.maxImages }, (_, i) => i + 1),
@@ -147,6 +173,8 @@ export function ImageSettings({
           <div className={`${showQuality ? "border-t border-border/80" : ""} px-3.5 py-3.5`}>
             <SectionLabel>{t("settings.size")}</SectionLabel>
             <GptImageSizeInput
+              animatedGif={gifSettings?.enabled === true && !gifDisabled}
+              frameCount={gifSettings?.frameCount}
               width={width ?? 1024}
               height={height ?? 1024}
               isAuto={aspectRatio === "auto"}
@@ -217,8 +245,66 @@ export function ImageSettings({
           </>
         ))}
 
+      {/* Animated GIF (gif-capable models only; text-to-image only) */}
+      {showGif && gifSettings && (
+        <div className="border-t border-border/80 px-3.5 py-3.5">
+          <SectionLabel>{t("settings.gifOutput")}</SectionLabel>
+          <PillGroup
+            disabled={gifDisabled}
+            options={["still", "gif"] as const}
+            value={gifSettings.enabled ? "gif" : "still"}
+            onChange={(value) => gifSettings.onEnabledChange(value === "gif")}
+            renderLabel={(value) =>
+              t(value === "gif" ? "settings.gifModeGif" : "settings.gifModeStill")
+            }
+          />
+          {gifDisabled ? (
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              {t("settings.gifReferenceDisabled")}
+            </p>
+          ) : null}
+          {gifSettings.enabled && !gifDisabled ? (
+            <>
+              <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                <label className="grid gap-1 text-[11px] text-muted-foreground">
+                  {t("settings.gifFrameCount")}
+                  <input
+                    className="h-8 rounded-[8px] border border-border bg-background px-2 text-xs text-foreground"
+                    max={64}
+                    min={2}
+                    onChange={(event) =>
+                      gifSettings.onFrameCountChange(Number(event.currentTarget.value))
+                    }
+                    step={1}
+                    type="number"
+                    value={gifSettings.frameCount}
+                  />
+                </label>
+                <label className="grid gap-1 text-[11px] text-muted-foreground">
+                  {t("settings.gifFrameDuration")}
+                  <input
+                    className="h-8 rounded-[8px] border border-border bg-background px-2 text-xs text-foreground"
+                    max={2000}
+                    min={20}
+                    onChange={(event) =>
+                      gifSettings.onFrameDurationChange(Number(event.currentTarget.value))
+                    }
+                    step={10}
+                    type="number"
+                    value={gifSettings.frameDurationMs}
+                  />
+                </label>
+              </div>
+              {gifBudgetError ? (
+                <p className="mt-2 text-[11px] text-destructive">{gifBudgetError}</p>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+      )}
+
       {/* Number of Images (hidden when model only supports 1) */}
-      {showImageCount && (
+      {showImageCount && !(gifSettings?.enabled && !gifDisabled) && (
         <div className="border-t border-border/80 px-3.5 py-3.5">
           <SectionLabel>{t("settings.imageCount")}</SectionLabel>
           <PillGroup

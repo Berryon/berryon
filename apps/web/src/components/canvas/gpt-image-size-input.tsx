@@ -1,6 +1,10 @@
 import { Link, LinkBreak } from "@phosphor-icons/react";
 import type { AspectRatio } from "@repo/shared";
-import { validateGptImage2Dimensions } from "@repo/shared";
+import {
+  validateGifAnimationBudget,
+  validateGifFrameDimensions,
+  validateGptImage2Dimensions,
+} from "@repo/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AspectRatioIcon } from "./aspect-ratio-icon";
@@ -17,6 +21,8 @@ export interface GptImageSizeInputProps {
   width: number;
   height: number;
   isAuto: boolean;
+  animatedGif?: boolean;
+  frameCount?: number;
   onChange: (width: number, height: number) => void;
   onAutoChange: () => void;
   onPresetChange: (ratio: AspectRatio) => void;
@@ -26,6 +32,8 @@ export function GptImageSizeInput({
   width,
   height,
   isAuto,
+  animatedGif = false,
+  frameCount,
   onChange,
   onAutoChange,
   onPresetChange,
@@ -51,7 +59,14 @@ export function GptImageSizeInput({
   let err: string | null = null;
   if (!isAuto) {
     if (widthDraft.ok && heightDraft.ok) {
-      err = validateGptImage2Dimensions(widthDraft.value, heightDraft.value);
+      err = animatedGif
+        ? (validateGifFrameDimensions(widthDraft.value, heightDraft.value) ??
+          validateGifAnimationBudget({
+            frameCount: frameCount ?? 16,
+            height: heightDraft.value,
+            width: widthDraft.value,
+          }))
+        : validateGptImage2Dimensions(widthDraft.value, heightDraft.value);
     } else {
       err = "errors.gptImage2.integer";
     }

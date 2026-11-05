@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/carousel";
 import { ACTIVE_RELEASE_CAMPAIGN } from "@/lib/release-campaign";
 import { cn } from "@/lib/utils";
-import { gpt25Asset } from "../../../marketing/data/gpt-image-25";
+import { gptImage26Asset } from "../../../marketing/data/gpt-image-2-6";
 
 interface ReleaseCampaignCarouselProps {
   sketchLabel: string;
@@ -91,25 +91,6 @@ export function ReleaseCampaignCarousel({
                     alt={item.title}
                     className="h-44 w-full object-contain sm:h-72"
                   />
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 300 200"
-                    preserveAspectRatio="none"
-                    className="pointer-events-none absolute inset-0 h-full w-full text-primary"
-                    fill="none"
-                  >
-                    <path
-                      d={
-                        index === 0
-                          ? "M143 103 Q160 78 180 96 M171 85 L181 96 L168 99"
-                          : "M25 147 Q45 114 102 128 M88 116 L103 128 L87 134"
-                      }
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
                 </div>
                 <p className="mt-2 text-xs italic text-muted-foreground">
                   {index === 0 ? modelLabel : drawLabel}
@@ -121,13 +102,13 @@ export function ReleaseCampaignCarousel({
         <CarouselItem>
           <div className="grid min-h-full grid-cols-2 items-center gap-4 bg-background p-6 pb-12">
             <CdnImage
-              src={gpt25Asset("night-market")}
+              src={gptImage26Asset("hero-still")}
               alt={entryImageAlt}
               className="h-64 w-full rounded-xl object-contain sm:h-72"
             />
             <div className="pr-4">
               <p className="text-xs font-medium text-muted-foreground">{entryLabel}</p>
-              <h3 className="mt-3 text-xl font-semibold sm:text-3xl">GPT Image 2.5</h3>
+              <h3 className="mt-3 text-xl font-semibold sm:text-3xl">GPT Image 2.6</h3>
               <svg
                 viewBox="0 0 250 20"
                 className="my-3 w-full text-primary"

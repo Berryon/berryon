@@ -37,12 +37,12 @@ function createMemoryStorage(initial: Record<string, string> = {}): Storage {
   };
 }
 
-test("active release campaign announces sketch creation and the new model", () => {
-  assert.equal(ACTIVE_RELEASE_CAMPAIGN.id, "2026-09-sketch-gpt25");
+test("active release campaign announces the GPT Image 2.6 motion launch", () => {
+  assert.equal(ACTIVE_RELEASE_CAMPAIGN.id, "2026-11-gpt-image-2-6");
   assert.deepEqual(ACTIVE_RELEASE_CAMPAIGN.features, [
-    "sketch-to-image",
-    "draw-on-photo",
-    "gpt-image-25",
+    "gpt-image-26",
+    "animated-gif",
+    "model-launch",
   ]);
 });
 

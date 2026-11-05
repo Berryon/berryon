@@ -58,44 +58,44 @@ export const app = {
   releaseCampaign: {
     dismiss: "Dismiss announcement",
     newLabel: "NEW",
-    bar: "GPT Image 2.5",
+    bar: "GPT Image 2.6",
     learn: "Explore",
-    eyebrow: "Sketch boards × GPT Image 2.5",
-    title: "Draw an idea. Make it real.",
+    eyebrow: "Motion × GPT Image 2.6",
+    title: "Give your images motion.",
     description:
-      "Start with a blank sketch, or draw your changes on an existing image. Describe the result and keep refining it on the canvas.",
+      "Describe a subject, the movement and how the loop returns, and GPT Image 2.6 renders an animated GIF. It also makes 4K stills, edits with up to 16 references, and is now the default image model.",
     steps: {
       discover: {
-        title: "Start with a few lines",
+        title: "Describe the motion",
         description:
-          "Add a sketch board, draw the shape and composition, then describe materials, light and style.",
+          "Write the subject, the movement, and how the loop should return to its first frame.",
       },
       edit: {
-        title: "Draw changes on a photo",
+        title: "Choose the loop",
         description:
-          "Sketch an apple on a photo and say “Place an apple here” to guide the next result.",
+          "Pick 2–64 frames and 20–2000 ms per frame. Longer loops need smaller frames to fit the animation pixel budget.",
       },
       model: {
-        title: "GPT Image 2.5 by default",
+        title: "GPT Image 2.6 by default",
         description:
-          "Existing GPT Image 2 defaults now use 2.5 Flare. Sunburst is also available in the model menu.",
+          "Flare is the default for fast iteration; Sunburst adds detail. Stills stay at the same credits as 2.5, and GIFs bill per nine-frame block.",
       },
     },
     carousel: {
-      label: "Sketch workflows and GPT Image 2.5 preview",
+      label: "GPT Image 2.6 animated GIF preview",
       previous: "Previous image",
       next: "Next image",
       goToSlide: "View image {{number}}",
     },
     entryGuide: {
-      title: "GPT Image 2.5 · Now available",
-      imageAlt: "A night market typography poster generated with GPT Image 2.5",
+      title: "GPT Image 2.6 · Now available",
+      imageAlt: "An orange ceramic torus looping in a warm gallery, generated with GPT Image 2.6",
     },
-    sketchLabel: "① Sketch a shape. Make it real.",
-    photoLabel: "② Draw your changes on a photo",
-    drawLabel: "Draw here →",
-    modelLabel: "A new model for your ideas",
-    try: "Try the sketch example ↗",
+    sketchLabel: "① Animated GIF from a written loop",
+    photoLabel: "② 4K still with the same model",
+    drawLabel: "4K still · 3840 × 2160",
+    modelLabel: "GIF · 16 frames · Sunburst · 896 × 504",
+    try: "Try GPT Image 2.6 ↗",
     gotIt: "Got it",
   },
 } as const;

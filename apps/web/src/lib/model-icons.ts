@@ -38,6 +38,8 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "gpt-image-1.5": { Mono: OpenAI, Color: OpenAI },
   "gpt-image-2.5-flare": { Mono: OpenAI, Color: OpenAI },
   "gpt-image-2.5-sunburst": { Mono: OpenAI, Color: OpenAI },
+  "gpt-image-2.6-flare": { Mono: OpenAI, Color: OpenAI },
+  "gpt-image-2.6-sunburst": { Mono: OpenAI, Color: OpenAI },
   "gpt-image-2": { Mono: OpenAI, Color: OpenAI },
   "midjourney-v8.2": { Mono: Midjourney, Color: Midjourney },
   "midjourney-v8.1": { Mono: Midjourney, Color: Midjourney },

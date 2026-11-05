@@ -42,6 +42,8 @@ export interface ImageModelConfig {
   supportsRaw?: boolean;
   supportsReferenceStrength?: boolean;
   preservesReferenceDimensions?: boolean;
+  /** Provider supports animated GIF output (text-to-image only). */
+  supportsGif?: boolean;
 }
 
 export interface VideoModelConfig {
@@ -95,6 +97,36 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     supportedAspectRatios: ["1:1"],
     supportsQuality: true,
     supportsCustomDimensions: true,
+  },
+  // GPT Image 2.6 is fal-only (APIMart does not list it). The fal schema accepts
+  // 1-16 reference images, quality low/medium/high/auto, and custom W×H sizes
+  // (multiples of 16, 655,360-8,294,400 px, max edge 3840, ratio <= 3:1), i.e.
+  // the same option surface as gpt-image-2.5. Product batch cap stays 4 images.
+  "gpt-image-2.6-flare": {
+    id: "gpt-image-2.6-flare",
+    name: "GPT Image 2.6 Flare",
+    provider: "fal",
+    maxImages: 4,
+    supportsN: true,
+    maxReferenceImages: 16,
+    supportedSizes: ["1K"],
+    supportedAspectRatios: ["1:1"],
+    supportsQuality: true,
+    supportsCustomDimensions: true,
+    supportsGif: true,
+  },
+  "gpt-image-2.6-sunburst": {
+    id: "gpt-image-2.6-sunburst",
+    name: "GPT Image 2.6 Sunburst",
+    provider: "fal",
+    maxImages: 4,
+    supportsN: true,
+    maxReferenceImages: 16,
+    supportedSizes: ["1K"],
+    supportedAspectRatios: ["1:1"],
+    supportsQuality: true,
+    supportsCustomDimensions: true,
+    supportsGif: true,
   },
   "nano-banana-2": {
     id: "nano-banana-2",

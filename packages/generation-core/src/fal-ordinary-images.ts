@@ -6,6 +6,10 @@ type FalOrdinaryImageConfig = {
   defaults?: Readonly<Record<string, unknown>>;
   seedreamTargetPixels?: number;
   maxReferenceImages?: number;
+  /** Provider cap when it exceeds Berryon's default 4-image output cap. */
+  maxOutputImages?: number;
+  /** Provider supports animated GIF output (text-to-image only). */
+  supportsGif?: boolean;
 };
 
 export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
@@ -72,6 +76,28 @@ export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
     supportsNumImages: true,
     defaults: { output_format: "png" },
   },
+  // GPT Image 2.6 is fal-only. Its schema accepts preset or custom {width,height}
+  // sizes, quality low/medium/high/auto, up to 10 outputs, and 16 reference images.
+  "gpt-image-2.6-flare": {
+    endpoint: "openai/gpt-image-2.6/flare/text-to-image",
+    editEndpoint: "openai/gpt-image-2.6/flare/edit",
+    sizeMode: "custom-wh",
+    supportsNumImages: true,
+    maxReferenceImages: 16,
+    maxOutputImages: 10,
+    supportsGif: true,
+    defaults: { output_format: "png" },
+  },
+  "gpt-image-2.6-sunburst": {
+    endpoint: "openai/gpt-image-2.6/sunburst/text-to-image",
+    editEndpoint: "openai/gpt-image-2.6/sunburst/edit",
+    sizeMode: "custom-wh",
+    supportsNumImages: true,
+    maxReferenceImages: 16,
+    maxOutputImages: 10,
+    supportsGif: true,
+    defaults: { output_format: "png" },
+  },
   "ideogram-4.5": {
     endpoint: "ideogram/v4.5",
     editEndpoint: "ideogram/v4.5/edit",
@@ -100,7 +126,54 @@ export type FalOrdinaryImageRequest = {
   quality?: string;
   width?: number;
   height?: number;
+  outputFormat?: "png" | "gif";
+  frameCount?: number;
+  frameDurationMs?: number;
 };
+
+// Mirrors @repo/shared gif-output so generation-core stays platform independent.
+const GIF_MIN_FRAME_COUNT = 2;
+const GIF_MAX_FRAME_COUNT = 64;
+const GIF_MIN_FRAME_DURATION_MS = 20;
+const GIF_MAX_FRAME_DURATION_MS = 2000;
+const GIF_FRAME_DURATION_STEP_MS = 10;
+const GIF_DEFAULT_FRAME_COUNT = 9;
+const GIF_TOTAL_PIXELS_MIN = 655_360;
+const GIF_TOTAL_PIXELS_MAX = 8_294_400;
+
+function validateGifFrameCount(frameCount: number | undefined): number {
+  const value = frameCount ?? GIF_DEFAULT_FRAME_COUNT;
+  if (!Number.isInteger(value) || value < GIF_MIN_FRAME_COUNT || value > GIF_MAX_FRAME_COUNT) {
+    throw new Error(
+      `frameCount must be an integer between ${GIF_MIN_FRAME_COUNT} and ${GIF_MAX_FRAME_COUNT}`,
+    );
+  }
+  return value;
+}
+
+function validateGifFrameDuration(frameDurationMs: number | undefined): number | undefined {
+  if (frameDurationMs === undefined) return undefined;
+  if (
+    !Number.isInteger(frameDurationMs) ||
+    frameDurationMs < GIF_MIN_FRAME_DURATION_MS ||
+    frameDurationMs > GIF_MAX_FRAME_DURATION_MS ||
+    frameDurationMs % GIF_FRAME_DURATION_STEP_MS !== 0
+  ) {
+    throw new Error(
+      `frameDurationMs must be a multiple of ${GIF_FRAME_DURATION_STEP_MS} between ${GIF_MIN_FRAME_DURATION_MS} and ${GIF_MAX_FRAME_DURATION_MS}`,
+    );
+  }
+  return frameDurationMs;
+}
+
+function validateGifTotalPixels(size: { width: number; height: number }, frameCount: number): void {
+  const totalPixels = size.width * size.height * frameCount;
+  if (totalPixels < GIF_TOTAL_PIXELS_MIN || totalPixels > GIF_TOTAL_PIXELS_MAX) {
+    throw new Error(
+      `GIF output must stay between ${GIF_TOTAL_PIXELS_MIN} and ${GIF_TOTAL_PIXELS_MAX} total pixels (frames x width x height)`,
+    );
+  }
+}
 
 export type FalOrdinaryImageSubmission = {
   endpoint: string;
@@ -222,8 +295,9 @@ export function buildFalOrdinaryImageSubmission(
   const imageSize = requiredString(request.imageSize, "imageSize");
   const numberOfImages = requiredPositiveInteger(request.numberOfImages, "numberOfImages");
 
-  if (numberOfImages > MAX_OUTPUT_IMAGES) {
-    throw new Error(`numberOfImages must be between 1 and ${MAX_OUTPUT_IMAGES}`);
+  const maxOutputImages = config.maxOutputImages ?? MAX_OUTPUT_IMAGES;
+  if (numberOfImages > maxOutputImages) {
+    throw new Error(`numberOfImages must be between 1 and ${maxOutputImages}`);
   }
   if (!config.supportsNumImages && numberOfImages !== 1) {
     throw new Error(`fal model ${request.model} does not support batch generation`);
@@ -276,6 +350,16 @@ export function buildFalOrdinaryImageSubmission(
   }
 
   const hasReferences = referenceImages !== undefined && referenceImages.length > 0;
+  const wantsGif = request.outputFormat === "gif";
+  if (wantsGif && !config.supportsGif) {
+    throw new Error(`fal model ${request.model} does not support GIF output`);
+  }
+  if (wantsGif && hasReferences) {
+    throw new Error("GIF output is not supported for image edits");
+  }
+  if (wantsGif && numberOfImages !== 1) {
+    throw new Error("GIF output supports one animation per request");
+  }
   const endpoint = hasReferences ? getFalOrdinaryImageEditEndpoint(request.model) : config.endpoint;
   const input: Record<string, unknown> = {
     prompt,
@@ -328,6 +412,27 @@ export function buildFalOrdinaryImageSubmission(
         if (request.quality !== undefined) input.quality = request.quality;
         break;
     }
+
+  if (wantsGif) {
+    input.output_format = "gif";
+    const frameCount = validateGifFrameCount(request.frameCount);
+    const frameDurationMs = validateGifFrameDuration(request.frameDurationMs);
+    input.frame_count = frameCount;
+    if (frameDurationMs !== undefined) input.frame_duration_ms = frameDurationMs;
+    if (!hasReferences) {
+      const size = input.image_size;
+      if (
+        size &&
+        typeof size === "object" &&
+        "width" in size &&
+        "height" in size &&
+        typeof size.width === "number" &&
+        typeof size.height === "number"
+      ) {
+        validateGifTotalPixels(size as { width: number; height: number }, frameCount);
+      }
+    }
+  }
 
   if (config.supportsNumImages) input.num_images = numberOfImages;
   if (hasReferences) {

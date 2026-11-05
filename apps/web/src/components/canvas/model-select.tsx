@@ -19,7 +19,7 @@ import { type CSSProperties, useCallback, useEffect, useRef, useState } from "re
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { useGpt25Launch } from "@/hooks/use-gpt25-launch";
+import { useGpt26Launch } from "@/hooks/use-gpt26-launch";
 import { api } from "@/lib/api";
 import { getModelDescriptionKey } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
@@ -208,7 +208,7 @@ export function ModelSelect({
     setCurrentVideoModel,
   ]);
 
-  const showGpt25New = useGpt25Launch(30);
+  const showGpt25New = useGpt26Launch(30);
 
   const menu =
     open && menuStyle && typeof document !== "undefined" ? (
@@ -309,8 +309,8 @@ export function ModelSelect({
                   <div className="flex items-center gap-1.5">
                     <span className="truncate whitespace-nowrap font-medium">{model.name}</span>
                     {showGpt25New &&
-                      (model.id === "gpt-image-2.5-flare" ||
-                        model.id === "gpt-image-2.5-sunburst") && (
+                      (model.id === "gpt-image-2.6-flare" ||
+                        model.id === "gpt-image-2.6-sunburst") && (
                         <span className="shrink-0 rounded border border-border px-1 py-0.5 text-[9px] leading-none">
                           {t("newModel")}
                         </span>

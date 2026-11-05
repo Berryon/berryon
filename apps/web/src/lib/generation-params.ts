@@ -7,7 +7,21 @@ import type {
   VideoInputMode,
   VideoResolution,
 } from "@repo/shared";
-import { resolveImageOutputCount, validateGptImage2Dimensions } from "@repo/shared";
+import {
+  GIF_DEFAULT_FRAME_COUNT,
+  GIF_DEFAULT_FRAME_DURATION_MS,
+  GIF_FRAME_DURATION_STEP_MS,
+  GIF_MAX_FRAME_COUNT,
+  GIF_MAX_FRAME_DURATION_MS,
+  GIF_MIN_FRAME_COUNT,
+  GIF_MIN_FRAME_DURATION_MS,
+  GIF_TOTAL_PIXELS_MAX,
+  GIF_TOTAL_PIXELS_MIN,
+  resolveImageOutputCount,
+  validateGifAnimationBudget,
+  validateGifFrameDimensions,
+  validateGptImage2Dimensions,
+} from "@repo/shared";
 import {
   DEFAULT_GPT2_HEIGHT,
   DEFAULT_GPT2_WIDTH,
@@ -48,6 +62,10 @@ export interface GenerationParams {
   width?: number;
   height?: number;
   midjourneyOptions: MidjourneyOptions;
+  /** Animated GIF output toggle (gif-capable models only, text-to-image only). */
+  animatedGif: boolean;
+  gifFrameCount: number;
+  gifFrameDurationMs: number;
 }
 
 export interface PendingGenerationDraft {
@@ -83,6 +101,11 @@ export interface ImageParamsWish {
   width?: number;
   height?: number;
   midjourneyOptions?: MidjourneyOptions;
+  animatedGif?: boolean;
+  gifFrameCount?: number;
+  gifFrameDurationMs?: number;
+  /** GIF is text-to-image only; references force the still-image edit path. */
+  hasReferenceImages?: boolean;
 }
 
 export interface VideoParamsWish {
@@ -125,6 +148,95 @@ function getCustomDimensionsWish(wish: ImageParamsWish): {
   return { width: DEFAULT_GPT2_WIDTH, height: DEFAULT_GPT2_HEIGHT };
 }
 
+export function clampGifFrameCount(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value)) return GIF_DEFAULT_FRAME_COUNT;
+  return Math.max(GIF_MIN_FRAME_COUNT, Math.min(GIF_MAX_FRAME_COUNT, Math.round(value)));
+}
+
+export function clampGifFrameDurationMs(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value)) return GIF_DEFAULT_FRAME_DURATION_MS;
+  const stepped = Math.round(value / GIF_FRAME_DURATION_STEP_MS) * GIF_FRAME_DURATION_STEP_MS;
+  return Math.max(GIF_MIN_FRAME_DURATION_MS, Math.min(GIF_MAX_FRAME_DURATION_MS, stepped));
+}
+
+function roundDownTo16(value: number): number {
+  return Math.max(16, Math.floor(value / 16) * 16);
+}
+
+/**
+ * Fit concrete W×H into fal's total animation budget (frames × width × height)
+ * while keeping the requested aspect ratio and 16px grid. Used whenever the GIF
+ * toggle turns on or the frame count changes.
+ */
+export function fitGifDimensions(input: { width: number; height: number; frameCount: number }): {
+  width: number;
+  height: number;
+} {
+  const width = Math.max(16, input.width);
+  const height = Math.max(16, input.height);
+  const frameCount = clampGifFrameCount(input.frameCount);
+  const maxPerFrame = Math.floor(GIF_TOTAL_PIXELS_MAX / frameCount);
+  const minPerFrame = Math.ceil(GIF_TOTAL_PIXELS_MIN / frameCount);
+  const ratio = width / height;
+  const target = Math.min(maxPerFrame, Math.max(minPerFrame, width * height));
+  let outWidth = roundDownTo16(Math.sqrt(target * ratio));
+  let outHeight = roundDownTo16(Math.sqrt(target / ratio));
+  while (outWidth * outHeight * frameCount > GIF_TOTAL_PIXELS_MAX) {
+    if (outWidth >= outHeight) outWidth -= 16;
+    else outHeight -= 16;
+    if (outWidth < 16 || outHeight < 16) break;
+  }
+  while (outWidth * outHeight * frameCount < GIF_TOTAL_PIXELS_MIN) {
+    if (outWidth / ratio < outHeight * ratio) outWidth += 16;
+    else outHeight += 16;
+    if (outWidth > 3840 || outHeight > 3840) break;
+  }
+  return { height: Math.max(16, outHeight), width: Math.max(16, outWidth) };
+}
+
+/** Error message for an invalid GIF frame budget, or null when it fits (or is unknown). */
+export function getGifFrameBudgetError(input: {
+  width: number | undefined;
+  height: number | undefined;
+  aspectRatio: AspectRatio;
+  frameCount: number;
+}): string | null {
+  if (input.aspectRatio === "auto" || !input.width || !input.height) return null;
+  return validateGifAnimationBudget({
+    frameCount: clampGifFrameCount(input.frameCount),
+    height: input.height,
+    width: input.width,
+  });
+}
+
+/** Redundant per-frame dimension error used to disable canvas submit. */
+export function getCustomDimensionError(input: {
+  width: number | undefined;
+  height: number | undefined;
+  animatedGif: boolean;
+}): string | null {
+  if (!input.width || !input.height) return "missing";
+  return input.animatedGif
+    ? validateGifFrameDimensions(input.width, input.height)
+    : validateGptImage2Dimensions(input.width, input.height);
+}
+
+/** Request fields for GIF output; empty object means still image. */
+export function getGifRequestParams(input: {
+  modelSupportsGif: boolean | undefined;
+  animatedGif: boolean | undefined;
+  frameCount: number | undefined;
+  frameDurationMs: number | undefined;
+  hasReferenceImages: boolean;
+}): { outputFormat?: "gif"; frameCount?: number; frameDurationMs?: number } {
+  if (!input.modelSupportsGif || !input.animatedGif || input.hasReferenceImages) return {};
+  return {
+    frameCount: clampGifFrameCount(input.frameCount),
+    frameDurationMs: clampGifFrameDurationMs(input.frameDurationMs),
+    outputFormat: "gif",
+  };
+}
+
 export function clampImageParamsForModel(
   model: ImageModel,
   wish: ImageParamsWish,
@@ -136,6 +248,9 @@ export function clampImageParamsForModel(
   width: number | undefined;
   height: number | undefined;
   midjourneyOptions: MidjourneyOptions;
+  animatedGif: boolean;
+  gifFrameCount: number;
+  gifFrameDurationMs: number;
 } {
   let aspectRatio: AspectRatio;
   if (model.supportsCustomDimensions && wish.aspectRatio) {
@@ -158,12 +273,23 @@ export function clampImageParamsForModel(
     ? (wish.quality ?? "medium")
     : undefined;
 
+  // GIF is text-to-image only, so reference/remix flows force the still path.
+  const animatedGif =
+    model.supportsGif === true && wish.animatedGif === true && !wish.hasReferenceImages;
+  const gifFrameCount = clampGifFrameCount(wish.gifFrameCount);
+  const gifFrameDurationMs = clampGifFrameDurationMs(wish.gifFrameDurationMs);
+
   let width: number | undefined;
   let height: number | undefined;
   if (model.supportsCustomDimensions) {
     const dimensions = getCustomDimensionsWish(wish);
     width = dimensions.width;
     height = dimensions.height;
+    if (animatedGif && width && height && aspectRatio !== "auto") {
+      const fitted = fitGifDimensions({ frameCount: gifFrameCount, height, width });
+      width = fitted.width;
+      height = fitted.height;
+    }
   }
 
   const midjourneyOptions = {
@@ -176,11 +302,14 @@ export function clampImageParamsForModel(
   return {
     aspectRatio,
     imageSize,
-    numberOfImages,
+    numberOfImages: animatedGif ? 1 : numberOfImages,
     quality,
     width,
     height,
     midjourneyOptions,
+    animatedGif,
+    gifFrameCount,
+    gifFrameDurationMs,
   };
 }
 
@@ -290,12 +419,13 @@ export function getGenerationSettingsSummary(params: GenerationParams): string {
   }
 
   if (params.currentModel.supportsCustomDimensions) {
+    const gifSuffix = params.animatedGif ? ` · GIF ${params.gifFrameCount}f` : "";
     if (params.aspectRatio === "auto") {
-      return `Auto${params.numberOfImages > 1 ? ` x${params.numberOfImages}` : ""}`;
+      return `Auto${params.numberOfImages > 1 ? ` x${params.numberOfImages}` : ""}${gifSuffix}`;
     }
     const width = params.width ?? 1024;
     const height = params.height ?? 1024;
-    return `${width}x${height}${params.numberOfImages > 1 ? ` x${params.numberOfImages}` : ""}`;
+    return `${width}x${height}${params.numberOfImages > 1 ? ` x${params.numberOfImages}` : ""}${gifSuffix}`;
   }
 
   const sizePrefix = params.currentModel.supportedSizes.length > 1 ? `${params.imageSize} · ` : "";

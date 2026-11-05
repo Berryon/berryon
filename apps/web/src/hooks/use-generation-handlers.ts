@@ -23,6 +23,7 @@ import { promptFirstPurchase } from "@/lib/first-purchase";
 import { writeGenerationBinding } from "@/lib/generation-binding";
 import {
   type GenerationParams,
+  getGifRequestParams,
   getVideoInputReferenceLimit,
   getVideoRequestResolution,
 } from "@/lib/generation-params";
@@ -92,6 +93,9 @@ export function useGenerationHandlers({
     width,
     height,
     midjourneyOptions,
+    animatedGif,
+    gifFrameCount,
+    gifFrameDurationMs,
   } = generationParams;
   const isVideo = mediaMode === "video";
 
@@ -162,6 +166,13 @@ export function useGenerationHandlers({
         width: currentWidth,
         height: currentHeight,
         midjourneyOptions,
+        ...getGifRequestParams({
+          animatedGif,
+          frameCount: gifFrameCount,
+          frameDurationMs: gifFrameDurationMs,
+          hasReferenceImages: referenceImages.length > 0,
+          modelSupportsGif: currentModel.supportsGif,
+        }),
       });
 
       submitted = true;

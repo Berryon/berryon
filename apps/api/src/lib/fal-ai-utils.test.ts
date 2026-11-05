@@ -358,6 +358,42 @@ describe("new fal image models use the shared submission adapter", () => {
     ).toThrow("at most 5");
   });
 
+  it("routes GPT Image 2.6 generation and edits through the shared builder", () => {
+    expect(getFalEndpoint("gpt-image-2.6-flare")).toBe("openai/gpt-image-2.6/flare/text-to-image");
+    expect(getFalEditEndpoint("gpt-image-2.6-flare")).toBe("openai/gpt-image-2.6/flare/edit");
+    expect(getFalEndpoint("gpt-image-2.6-sunburst")).toBe(
+      "openai/gpt-image-2.6/sunburst/text-to-image",
+    );
+    expect(getFalEditEndpoint("gpt-image-2.6-sunburst")).toBe("openai/gpt-image-2.6/sunburst/edit");
+    expect(
+      buildFalInput("gpt-image-2.6-flare", "draw", "1:1", "1K", 2, undefined, "medium", 1024, 1280),
+    ).toEqual({
+      prompt: "draw",
+      image_size: { width: 1024, height: 1280 },
+      quality: "medium",
+      num_images: 2,
+      output_format: "png",
+    });
+    expect(
+      buildFalInput(
+        "gpt-image-2.6-sunburst",
+        "edit",
+        "1:1",
+        "1K",
+        1,
+        ["https://example.com/source.png"],
+        "low",
+      ),
+    ).toMatchObject({
+      image_urls: ["https://example.com/source.png"],
+      quality: "low",
+      num_images: 1,
+    });
+    expect(() => buildFalInput("gpt-image-2.6-flare", "draw", "1:1", "1K", 11)).toThrow(
+      "between 1 and 10",
+    );
+  });
+
   it("requires FLUX single-image 1K parameters", () => {
     expect(() => buildFalInput("flux-3-image", "draw", "1:1", "2K", 1)).toThrow("only 1K");
     expect(() => buildFalInput("flux-3-image", "draw", "1:1", "1K", 2)).toThrow("batch generation");

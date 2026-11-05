@@ -5946,5 +5946,213 @@
     "contentType": "image/webp",
     "width": 1200,
     "height": 1600
+  },
+  "/hotel-lobby-ai/couple-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/efd5f1298808d086/hotel-lobby-ai/couple-poster.webp",
+    "sha256": "efd5f1298808d0863d6c3fce019f1c46fdad17ad3df046af7c906c7fd1de010e",
+    "bytes": 34252,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 1280
+  },
+  "/hotel-lobby-ai/couple.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/4d058b13095abffa/hotel-lobby-ai/couple.mp4",
+    "sha256": "4d058b13095abffaf84e8f01352940159e0d35c6e448f8c681883cc04c80a9f6",
+    "bytes": 1843253,
+    "contentType": "video/mp4"
+  },
+  "/hotel-lobby-ai/og.webp": {
+    "url": "https://img.berryon.art/marketing/seo/78d584d787b71b6b/hotel-lobby-ai/og.webp",
+    "sha256": "78d584d787b71b6b12ff002fba7df002db761e4e9e8b8e6aebb41f44192e637c",
+    "bytes": 22980,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 630
+  },
+  "/hotel-lobby-ai/pets-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/3824819fe66556e2/hotel-lobby-ai/pets-poster.webp",
+    "sha256": "3824819fe66556e2b4931b59f66fb50390e618ead8dd0cd11ce83d50d2c6c23b",
+    "bytes": 50036,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 1280
+  },
+  "/hotel-lobby-ai/pets.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/5015192994d3b005/hotel-lobby-ai/pets.mp4",
+    "sha256": "5015192994d3b005de1f6a01db6a4b7158ec852b9f0ca549aa5f3bf0079322fc",
+    "bytes": 1611339,
+    "contentType": "video/mp4"
+  },
+  "/angry-dance-filter/duo-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/e9b025a001921c57/angry-dance-filter/duo-poster.webp",
+    "sha256": "e9b025a001921c5772dcdc0d72107acef65ce860125eaef5a542d1598e8c0569",
+    "bytes": 11128,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 1280
+  },
+  "/angry-dance-filter/duo.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/ae506baf2fa9a413/angry-dance-filter/duo.mp4",
+    "sha256": "ae506baf2fa9a41303fa61c290a756d01b158ec2e6759bf1f8783d4106342617",
+    "bytes": 1181052,
+    "contentType": "video/mp4"
+  },
+  "/angry-dance-filter/og.webp": {
+    "url": "https://img.berryon.art/marketing/seo/6a765dea29cfe1c3/angry-dance-filter/og.webp",
+    "sha256": "6a765dea29cfe1c309cc4ddc6fa77821c9189f43e00f777636d2ff10511c39b7",
+    "bytes": 11550,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 630
+  },
+  "/angry-dance-filter/solo-poster.webp": {
+    "url": "https://img.berryon.art/marketing/seo/4f515fb2ee7adaae/angry-dance-filter/solo-poster.webp",
+    "sha256": "4f515fb2ee7adaae75a20fdbf0aa6a931a97a750c91e171abf26799b44cdb8db",
+    "bytes": 10674,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 1280
+  },
+  "/angry-dance-filter/solo.mp4": {
+    "url": "https://img.berryon.art/marketing/seo/2d8a68ce3da5c403/angry-dance-filter/solo.mp4",
+    "sha256": "2d8a68ce3da5c4032ff27f0194d98c23ff84abf2867e74ec05fc359e9465f5cd",
+    "bytes": 1052776,
+    "contentType": "video/mp4"
+  },
+  "/gpt-image-2-6/edit-after.webp": {
+    "url": "https://img.berryon.art/marketing/seo/ffb005c43364f2ff/gpt-image-2-6/edit-after.webp",
+    "sha256": "ffb005c43364f2fffc0f9932fa90d2412e0a7a326a0540d626ba1a9c69152654",
+    "bytes": 198814,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/gpt-image-2-6/edit-before.webp": {
+    "url": "https://img.berryon.art/marketing/seo/69425573d8ae0397/gpt-image-2-6/edit-before.webp",
+    "sha256": "69425573d8ae03975af77563da3eeaa6c57ee74b9d77f32604d3c8d268aa17d3",
+    "bytes": 264038,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/gpt-image-2-6/editorial-portrait.webp": {
+    "url": "https://img.berryon.art/marketing/seo/95c25682f0f4034f/gpt-image-2-6/editorial-portrait.webp",
+    "sha256": "95c25682f0f4034f785ca7de407c1b3f7d9061f113ded7a03f02f7f1d300aa72",
+    "bytes": 162144,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1280
+  },
+  "/gpt-image-2-6/hero-4k.webp": {
+    "url": "https://img.berryon.art/marketing/seo/02efa948a8033c7a/gpt-image-2-6/hero-4k.webp",
+    "sha256": "02efa948a8033c7a55abab5849611e0f7805954d3d05cf186e41f4bf786a4923",
+    "bytes": 192354,
+    "contentType": "image/webp",
+    "width": 1600,
+    "height": 900
+  },
+  "/gpt-image-2-6/og.webp": {
+    "url": "https://img.berryon.art/marketing/seo/fa1486f871f3f6e9/gpt-image-2-6/og.webp",
+    "sha256": "fa1486f871f3f6e9e789c69b98ee7b686ac42e62ac27a82a8f9ea59e092231ca",
+    "bytes": 53188,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 630
+  },
+  "/gpt-image-2-6/poster-text.webp": {
+    "url": "https://img.berryon.art/marketing/seo/4e30747804c6c12a/gpt-image-2-6/poster-text.webp",
+    "sha256": "4e30747804c6c12a2d70ef4eec601506c6bf3c9cc04aa5fb57bd9d3bf15ea03d",
+    "bytes": 142468,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1280
+  },
+  "/gpt-image-2-6/product-mug.webp": {
+    "url": "https://img.berryon.art/marketing/seo/1b60c09fd20af0a4/gpt-image-2-6/product-mug.webp",
+    "sha256": "1b60c09fd20af0a4de2bf4393a61288ed00aeb324f1ed8f33dcee090cf1690e2",
+    "bytes": 117514,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/gpt-image-2-6/bottle-spin.gif": {
+    "url": "https://img.berryon.art/marketing/seo/709bcea785c5b87d/gpt-image-2-6/bottle-spin.gif",
+    "sha256": "709bcea785c5b87d1d442630b206ab533f093f0dd42d4a737e6bdbcf091f3db2",
+    "bytes": 1939694,
+    "contentType": "image/gif",
+    "width": 896,
+    "height": 496
+  },
+  "/gpt-image-2-6/chrome-still.webp": {
+    "url": "https://img.berryon.art/marketing/seo/9353b84caf1f56ab/gpt-image-2-6/chrome-still.webp",
+    "sha256": "9353b84caf1f56ab23de881cabd1254a7f32f767efab4aa49d0af7d46ecb89c4",
+    "bytes": 319936,
+    "contentType": "image/webp",
+    "width": 1600,
+    "height": 2000
+  },
+  "/gpt-image-2-6/hero-loop.gif": {
+    "url": "https://img.berryon.art/marketing/seo/9c0b96e408a0df58/gpt-image-2-6/hero-loop.gif",
+    "sha256": "9c0b96e408a0df58b69e876af76fe1edbe19e754abf20e9cde4a5e89b927a172",
+    "bytes": 3449918,
+    "contentType": "image/gif",
+    "width": 896,
+    "height": 496
+  },
+  "/gpt-image-2-6/hero-still.webp": {
+    "url": "https://img.berryon.art/marketing/seo/2f99ebf4848ad557/gpt-image-2-6/hero-still.webp",
+    "sha256": "2f99ebf4848ad5573cb74a0b1f300ee5d4d71444cccbe4b0bcffef0cb357da01",
+    "bytes": 143810,
+    "contentType": "image/webp",
+    "width": 1600,
+    "height": 900
+  },
+  "/gpt-image-2-6/mascot-hop.gif": {
+    "url": "https://img.berryon.art/marketing/seo/558288b2b242b04c/gpt-image-2-6/mascot-hop.gif",
+    "sha256": "558288b2b242b04c6fcb451df05ccb1fc19d32393a2898632216fb9f61e69c5d",
+    "bytes": 1062989,
+    "contentType": "image/gif",
+    "width": 640,
+    "height": 640
+  },
+  "/gpt-image-2-6/mascot-wave.gif": {
+    "url": "https://img.berryon.art/marketing/seo/8114ba6c3f59159b/gpt-image-2-6/mascot-wave.gif",
+    "sha256": "8114ba6c3f59159b87aca6c230ba72ba03196c2db1fa3da431fa566b043f87a6",
+    "bytes": 1312799,
+    "contentType": "image/gif",
+    "width": 640,
+    "height": 640
+  },
+  "/gpt-image-2-6/mug-steam.gif": {
+    "url": "https://img.berryon.art/marketing/seo/f3ff29ac4579a6cd/gpt-image-2-6/mug-steam.gif",
+    "sha256": "f3ff29ac4579a6cdd57527b5ca7c659f3c90b1f08782da337f302f16de37570d",
+    "bytes": 2103852,
+    "contentType": "image/gif",
+    "width": 640,
+    "height": 640
+  },
+  "/gpt-image-2-6/type-move.gif": {
+    "url": "https://img.berryon.art/marketing/seo/76f37c5aa4d7223a/gpt-image-2-6/type-move.gif",
+    "sha256": "76f37c5aa4d7223a8c9d3eac779975f99e8429ca90f22d1618af8df179a0124a",
+    "bytes": 2785013,
+    "contentType": "image/gif",
+    "width": 640,
+    "height": 640
+  },
+  "/release-campaign/2026-11-gpt-image-2-6/entry.gif": {
+    "url": "https://img.berryon.art/marketing/seo/8114ba6c3f59159b/release-campaign/2026-11-gpt-image-2-6/entry.gif",
+    "sha256": "8114ba6c3f59159b87aca6c230ba72ba03196c2db1fa3da431fa566b043f87a6",
+    "bytes": 1312799,
+    "contentType": "image/gif",
+    "width": 640,
+    "height": 640
+  },
+  "/release-campaign/2026-11-gpt-image-2-6/hero.gif": {
+    "url": "https://img.berryon.art/marketing/seo/9c0b96e408a0df58/release-campaign/2026-11-gpt-image-2-6/hero.gif",
+    "sha256": "9c0b96e408a0df58b69e876af76fe1edbe19e754abf20e9cde4a5e89b927a172",
+    "bytes": 3449918,
+    "contentType": "image/gif",
+    "width": 896,
+    "height": 496
   }
 }

@@ -15,6 +15,7 @@ import type {
 } from "../schemas/ai-image";
 import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION } from "../schemas/ai-image";
 import type { DecomposeProcessingMode } from "../schemas/decompose-image";
+import { gifCreditsMultiplier } from "./gif-output";
 
 export type FixedOperationPricingId =
   | "image-edit"
@@ -84,11 +85,15 @@ export function quoteImageCredits(input: {
   width?: number;
   height?: number;
   referenceImageCount?: number;
+  /** Animated GIF output: one per-image credit block per GIF_CREDITS_FRAME_BLOCK frames. */
+  outputFormat?: "png" | "gif";
+  frameCount?: number;
 }): CreditQuote {
   const binding = IMAGE_MODEL_PRICING_MAP[input.modelId];
   const profile = getPricingProfile(binding.profileId);
   const numberOfImages = input.numberOfImages ?? 1;
   const referenceImageCount = input.referenceImageCount ?? 0;
+  const gifMultiplier = input.outputFormat === "gif" ? gifCreditsMultiplier(input.frameCount) : 1;
   if (
     profile.referenceImageCredits !== undefined &&
     (!Number.isInteger(referenceImageCount) || referenceImageCount < 0 || referenceImageCount > 14)
@@ -110,7 +115,7 @@ export function quoteImageCredits(input: {
     return buildQuote({
       profileId: binding.profileId,
       baseCredits: perImageCredits,
-      multiplier: 1,
+      multiplier: gifMultiplier,
       quantity: numberOfImages,
       creditsOverride: binding.creditsOverride,
     });
@@ -127,7 +132,7 @@ export function quoteImageCredits(input: {
     return buildQuote({
       profileId: binding.profileId,
       baseCredits: perImageCredits,
-      multiplier: 1,
+      multiplier: gifMultiplier,
       quantity: numberOfImages,
       creditsOverride: binding.creditsOverride,
     });
@@ -143,7 +148,7 @@ export function quoteImageCredits(input: {
     return buildQuote({
       profileId: binding.profileId,
       baseCredits: perImageCredits,
-      multiplier: 1,
+      multiplier: gifMultiplier,
       quantity: numberOfImages,
       creditsOverride: binding.creditsOverride,
     });
@@ -152,7 +157,7 @@ export function quoteImageCredits(input: {
   return buildQuote({
     profileId: binding.profileId,
     baseCredits: profile.baseCredits,
-    multiplier: 1,
+    multiplier: gifMultiplier,
     quantity: numberOfImages,
     creditsOverride: binding.creditsOverride,
   });

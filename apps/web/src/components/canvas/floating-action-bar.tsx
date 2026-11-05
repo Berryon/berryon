@@ -7,7 +7,7 @@ import type {
   VideoInputMode,
   VideoResolution,
 } from "@repo/shared";
-import { quoteImageCredits, quoteVideoCredits, validateGptImage2Dimensions } from "@repo/shared";
+import { quoteImageCredits, quoteVideoCredits } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
@@ -16,8 +16,13 @@ import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { useMoodboardDetail } from "@/hooks/use-moodboards";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
 import {
+  clampGifFrameCount,
+  clampGifFrameDurationMs,
+  clampImageParamsForModel as clampImageParams,
   clampVideoInputModeForModel,
+  getCustomDimensionError,
   getGenerationSettingsSummary,
+  getGifFrameBudgetError,
   getVideoInputReferenceLimit,
   getVideoRequestResolution,
 } from "@/lib/generation-params";
@@ -35,7 +40,6 @@ import {
 import { syncSelectedImagePlaceholderDimensions } from "./floating-action-bar-dimensions";
 import { FloatingActionBarSurface } from "./floating-action-bar-surface";
 import {
-  clampImageParamsForModel,
   clampVideoParamsForModel,
   type DerivedParams,
   deriveInitialParams,
@@ -102,6 +106,9 @@ export function FloatingActionBar({
     width,
     height,
     midjourneyOptions,
+    animatedGif,
+    gifFrameCount,
+    gifFrameDurationMs,
   } = params;
   const isVideo = mediaMode === "video";
   const isRemixMode = remixSession.status === "active" && remixSession.draft !== null;
@@ -113,10 +120,12 @@ export function FloatingActionBar({
   const quoteUnavailable =
     Boolean(quoteMoodboardId) && (!quoteMoodboard.isSuccess || quoteMoodboard.isFetching);
 
+  const hasReferenceImagesRef = useRef(false);
+
   // Switching models can invalidate params; clamp through the shared policy.
   const setCurrentModel = useCallback((model: ImageModel) => {
     setParams((prev) => {
-      const clamped = clampImageParamsForModel(model, {
+      const clamped = clampImageParams(model, {
         aspectRatio: prev.aspectRatio,
         imageSize: prev.imageSize,
         numberOfImages: prev.numberOfImages,
@@ -124,9 +133,55 @@ export function FloatingActionBar({
         width: prev.width,
         height: prev.height,
         midjourneyOptions: prev.midjourneyOptions,
+        animatedGif: prev.animatedGif,
+        gifFrameCount: prev.gifFrameCount,
+        gifFrameDurationMs: prev.gifFrameDurationMs,
+        hasReferenceImages: hasReferenceImagesRef.current,
       });
       return { ...prev, currentModel: model, ...clamped };
     });
+  }, []);
+
+  const setAnimatedGif = useCallback((enabled: boolean) => {
+    setParams((prev) => {
+      const clamped = clampImageParams(prev.currentModel, {
+        aspectRatio: prev.aspectRatio,
+        imageSize: prev.imageSize,
+        numberOfImages: prev.numberOfImages,
+        quality: prev.quality,
+        width: prev.width,
+        height: prev.height,
+        midjourneyOptions: prev.midjourneyOptions,
+        animatedGif: enabled,
+        gifFrameCount: prev.gifFrameCount,
+        gifFrameDurationMs: prev.gifFrameDurationMs,
+        hasReferenceImages: hasReferenceImagesRef.current,
+      });
+      return { ...prev, ...clamped };
+    });
+  }, []);
+
+  const setGifFrameCount = useCallback((count: number) => {
+    setParams((prev) => {
+      const clamped = clampImageParams(prev.currentModel, {
+        aspectRatio: prev.aspectRatio,
+        imageSize: prev.imageSize,
+        numberOfImages: prev.numberOfImages,
+        quality: prev.quality,
+        width: prev.width,
+        height: prev.height,
+        midjourneyOptions: prev.midjourneyOptions,
+        animatedGif: prev.animatedGif,
+        gifFrameCount: clampGifFrameCount(count),
+        gifFrameDurationMs: prev.gifFrameDurationMs,
+        hasReferenceImages: hasReferenceImagesRef.current,
+      });
+      return { ...prev, ...clamped };
+    });
+  }, []);
+
+  const setGifFrameDurationMs = useCallback((durationMs: number) => {
+    setParams((prev) => ({ ...prev, gifFrameDurationMs: clampGifFrameDurationMs(durationMs) }));
   }, []);
 
   const setCurrentVideoModel = useCallback((model: VideoModelOption) => {
@@ -264,6 +319,32 @@ export function FloatingActionBar({
     referenceOverride: isRemixMode ? inheritedRefImages : null,
   });
   const displayedRefImages = isVideo ? visibleRefImages : orderedRefImages;
+  hasReferenceImagesRef.current = displayedRefImages.length > 0;
+
+  // GIF output is text-to-image only; adding references switches back to stills.
+  useEffect(() => {
+    if (!hasReferenceImagesRef.current) return;
+    setParams((prev) =>
+      prev.animatedGif
+        ? {
+            ...prev,
+            ...clampImageParams(prev.currentModel, {
+              aspectRatio: prev.aspectRatio,
+              imageSize: prev.imageSize,
+              numberOfImages: prev.numberOfImages,
+              quality: prev.quality,
+              width: prev.width,
+              height: prev.height,
+              midjourneyOptions: prev.midjourneyOptions,
+              animatedGif: false,
+              gifFrameCount: prev.gifFrameCount,
+              gifFrameDurationMs: prev.gifFrameDurationMs,
+              hasReferenceImages: true,
+            }),
+          }
+        : prev,
+    );
+  }, []);
 
   useEffect(() => {
     const enteringRemix = isRemixMode && !wasRemixModeRef.current;
@@ -404,12 +485,20 @@ export function FloatingActionBar({
         aspectRatio,
         width,
         height,
+        outputFormat: animatedGif && displayedRefImages.length === 0 ? "gif" : undefined,
+        frameCount: animatedGif ? gifFrameCount : undefined,
       }).finalCredits;
 
+  const gifFrameBudgetError =
+    !isVideo && animatedGif
+      ? getGifFrameBudgetError({ aspectRatio, frameCount: gifFrameCount, height, width })
+      : null;
+  const customDimensionError = getCustomDimensionError({ animatedGif, height, width });
   const dimsInvalid =
-    currentModel.supportsCustomDimensions === true &&
-    aspectRatio !== "auto" &&
-    (!width || !height || validateGptImage2Dimensions(width, height) !== null);
+    (currentModel.supportsCustomDimensions === true &&
+      aspectRatio !== "auto" &&
+      customDimensionError !== null) ||
+    Boolean(gifFrameBudgetError);
 
   const settingsSummary =
     !isVideo && currentModel.preservesReferenceDimensions && displayedRefImages.length > 0
@@ -459,6 +548,12 @@ export function FloatingActionBar({
         setHeight={setHeight}
         midjourneyOptions={midjourneyOptions}
         setMidjourneyOptions={setMidjourneyOptions}
+        animatedGif={animatedGif}
+        setAnimatedGif={setAnimatedGif}
+        gifFrameCount={gifFrameCount}
+        setGifFrameCount={setGifFrameCount}
+        gifFrameDurationMs={gifFrameDurationMs}
+        setGifFrameDurationMs={setGifFrameDurationMs}
         dimsInvalid={dimsInvalid}
         videoAspectRatio={videoAspectRatio}
         setVideoAspectRatio={setVideoAspectRatio}

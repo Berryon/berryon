@@ -32,6 +32,16 @@ const TEXT_CASES = [
   ["flux-2-pro", "fal-ai/flux-2-pro", { image_size: { width: 1024, height: 1024 } }],
   ["gpt-image-1.5", "fal-ai/gpt-image-1.5", { image_size: "1024x1024" }],
   ["gpt-image-2", "openai/gpt-image-2", { image_size: { width: 1024, height: 1024 } }],
+  [
+    "gpt-image-2.6-flare",
+    "openai/gpt-image-2.6/flare/text-to-image",
+    { image_size: { width: 1024, height: 1024 } },
+  ],
+  [
+    "gpt-image-2.6-sunburst",
+    "openai/gpt-image-2.6/sunburst/text-to-image",
+    { image_size: { width: 1024, height: 1024 } },
+  ],
 ] as const;
 
 describe("fal ordinary image endpoint and input contract", () => {
@@ -45,6 +55,8 @@ describe("fal ordinary image endpoint and input contract", () => {
       "flux-2-pro",
       "gpt-image-1.5",
       "gpt-image-2",
+      "gpt-image-2.6-flare",
+      "gpt-image-2.6-sunburst",
       "ideogram-4.5",
       "flux-3-image",
     ]);
@@ -58,7 +70,9 @@ describe("fal ordinary image endpoint and input contract", () => {
     const result = buildFalOrdinaryImageSubmission({
       ...BASE_REQUEST,
       model,
-      ...(model === "gpt-image-2" ? { aspectRatio: "1:1", width: 1024, height: 1024 } : {}),
+      ...(model === "gpt-image-2" || model.startsWith("gpt-image-2.6")
+        ? { aspectRatio: "1:1", width: 1024, height: 1024 }
+        : {}),
     });
 
     expect(result).toEqual({
@@ -74,7 +88,9 @@ describe("fal ordinary image endpoint and input contract", () => {
         ...(model === "seedream-4.5" || model === "seedream-5-lite" ? { num_images: 1 } : {}),
         ...(model === "flux-2-pro" ? { output_format: "png" } : {}),
         ...(model === "gpt-image-1.5" ? { num_images: 1, output_format: "png" } : {}),
-        ...(model === "gpt-image-2" ? { num_images: 1, output_format: "png" } : {}),
+        ...(model === "gpt-image-2" || model.startsWith("gpt-image-2.6")
+          ? { num_images: 1, output_format: "png" }
+          : {}),
       },
     });
   });
@@ -439,6 +455,136 @@ describe("fal ordinary image queue parsers", () => {
         index: 0,
       },
     ]);
+  });
+});
+
+describe("GPT Image 2.6 contract", () => {
+  it.each(["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"] as const)(
+    "maps %s text, custom size, quality, and reference edits",
+    (model) => {
+      const request = {
+        ...BASE_REQUEST,
+        aspectRatio: "1:1",
+        height: 1024,
+        model,
+        numberOfImages: 3,
+        quality: "medium",
+        width: 1536,
+      };
+
+      expect(buildFalOrdinaryImageSubmission(request)).toEqual({
+        endpoint: getFalOrdinaryImageEndpoint(model),
+        mode: "text-to-image",
+        input: {
+          prompt: "A ceramic cup",
+          image_size: { width: 1536, height: 1024 },
+          quality: "medium",
+          num_images: 3,
+          output_format: "png",
+        },
+      });
+      expect(
+        buildFalOrdinaryImageSubmission({ ...request, aspectRatio: "auto" }).input.image_size,
+      ).toBe("auto");
+      // fal accepts up to 10 outputs and 16 reference images for 2.6.
+      expect(
+        buildFalOrdinaryImageSubmission({ ...request, numberOfImages: 10 }).input.num_images,
+      ).toBe(10);
+      expect(() => buildFalOrdinaryImageSubmission({ ...request, numberOfImages: 11 })).toThrow(
+        "between 1 and 10",
+      );
+
+      const references = Array.from(
+        { length: 16 },
+        (_, index) => `https://img.example/${index}.png`,
+      );
+      const edit = buildFalOrdinaryImageSubmission({ ...request, referenceImages: references });
+      expect(edit.endpoint).toBe(getFalOrdinaryImageEditEndpoint(model));
+      expect(edit.input.image_urls).toEqual(references);
+      expect(() =>
+        buildFalOrdinaryImageSubmission({
+          ...request,
+          referenceImages: [...references, "https://img.example/extra.png"],
+        }),
+      ).toThrow("at most 16");
+    },
+  );
+});
+
+describe("GPT Image 2.6 animated GIF output", () => {
+  it.each(["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"] as const)(
+    "maps GIF output for %s",
+    (model) => {
+      expect(
+        buildFalOrdinaryImageSubmission({
+          ...BASE_REQUEST,
+          model,
+          aspectRatio: "1:1",
+          frameCount: 16,
+          frameDurationMs: 100,
+          height: 640,
+          numberOfImages: 1,
+          outputFormat: "gif",
+          quality: "low",
+          width: 640,
+        }),
+      ).toEqual({
+        endpoint: getFalOrdinaryImageEndpoint(model),
+        mode: "text-to-image",
+        input: {
+          prompt: "A ceramic cup",
+          image_size: { width: 640, height: 640 },
+          quality: "low",
+          output_format: "gif",
+          frame_count: 16,
+          frame_duration_ms: 100,
+          num_images: 1,
+        },
+      });
+    },
+  );
+
+  it("rejects unsupported GIF combinations before submission", () => {
+    const gif = {
+      ...BASE_REQUEST,
+      frameCount: 16,
+      frameDurationMs: 100,
+      height: 640,
+      outputFormat: "gif" as const,
+      quality: "low" as const,
+      width: 640,
+    };
+    expect(() => buildFalOrdinaryImageSubmission({ ...gif, model: "gpt-image-2" })).toThrow(
+      "does not support GIF output",
+    );
+    expect(() =>
+      buildFalOrdinaryImageSubmission({
+        ...gif,
+        model: "gpt-image-2.6-flare",
+        referenceImages: ["https://img.example/reference.png"],
+      }),
+    ).toThrow("not supported for image edits");
+    expect(() =>
+      buildFalOrdinaryImageSubmission({ ...gif, model: "gpt-image-2.6-flare", numberOfImages: 2 }),
+    ).toThrow("one animation per request");
+    expect(() =>
+      buildFalOrdinaryImageSubmission({ ...gif, frameCount: 65, model: "gpt-image-2.6-flare" }),
+    ).toThrow("between 2 and 64");
+    expect(() =>
+      buildFalOrdinaryImageSubmission({
+        ...gif,
+        frameDurationMs: 25,
+        model: "gpt-image-2.6-flare",
+      }),
+    ).toThrow("multiple of 10");
+    expect(() =>
+      buildFalOrdinaryImageSubmission({
+        ...gif,
+        height: 1024,
+        model: "gpt-image-2.6-flare",
+        width: 1024,
+      }),
+    ).toThrow("total pixels");
   });
 });
 

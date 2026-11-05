@@ -1,5 +1,16 @@
 import { z } from "zod";
-import { isVideoDurationInRange } from "../config/model-registry";
+import { IMAGE_MODEL_REGISTRY, isVideoDurationInRange } from "../config/model-registry";
+import {
+  GIF_DEFAULT_FRAME_COUNT,
+  GIF_FRAME_DURATION_STEP_MS,
+  GIF_MAX_FRAME_COUNT,
+  GIF_MAX_FRAME_DURATION_MS,
+  GIF_MIN_FRAME_COUNT,
+  GIF_MIN_FRAME_DURATION_MS,
+  isValidGifFrameDuration,
+  validateGifAnimationBudget,
+  validateGifFrameDimensions,
+} from "../lib/gif-output";
 import { aiModelSchema, videoModelSchema } from "./generation-model";
 import { mediaReferenceSchema } from "./media-reference";
 
@@ -74,10 +85,14 @@ export const midjourneyOptionsSchema = z.object({
 
 export type MidjourneyOptions = z.infer<typeof midjourneyOptionsSchema>;
 
+export const imageOutputFormatSchema = z.enum(["png", "gif"]);
+
+export type ImageOutputFormat = z.infer<typeof imageOutputFormatSchema>;
+
 /**
  * Schema for generating an AI image
  */
-export const generateImageSchema = z.object({
+const generateImageObjectSchema = z.object({
   projectId: z.guid(),
   prompt: z.string().min(1, "Prompt is required"),
   negativePrompt: z.string().optional(),
@@ -94,15 +109,93 @@ export const generateImageSchema = z.object({
   // Quality tier (only used by models with supportsQuality; ignored otherwise)
   quality: imageQualitySchema.optional(),
   // Custom pixel dimensions for supportsCustomDimensions models
-  // (currently gpt-image-2). Omitted when aspectRatio is "auto"; otherwise
+  // (currently gpt-image-2/2.5/2.6). Omitted when aspectRatio is "auto"; otherwise
   // the route enforces both values and runs validateGptImage2Dimensions.
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
+  // Animated GIF output (GPT Image 2.6 on fal only). Omitted/undefined means png.
+  outputFormat: imageOutputFormatSchema.optional(),
+  frameCount: z.coerce.number().int().min(GIF_MIN_FRAME_COUNT).max(GIF_MAX_FRAME_COUNT).optional(),
+  frameDurationMs: z.coerce
+    .number()
+    .int()
+    .min(GIF_MIN_FRAME_DURATION_MS)
+    .max(GIF_MAX_FRAME_DURATION_MS)
+    .refine(isValidGifFrameDuration, {
+      message: `frameDurationMs must be a multiple of ${GIF_FRAME_DURATION_STEP_MS} between ${GIF_MIN_FRAME_DURATION_MS} and ${GIF_MAX_FRAME_DURATION_MS}`,
+    })
+    .optional(),
   midjourneyOptions: midjourneyOptionsSchema.optional(),
   moodboardId: z.guid().optional(),
 });
 
+type GenerateImageObject = z.infer<typeof generateImageObjectSchema>;
+
+function validateGifImageRequest(
+  value: Omit<GenerateImageObject, "projectId">,
+  ctx: z.RefinementCtx,
+) {
+  if (value.outputFormat !== "gif") return;
+  const model = IMAGE_MODEL_REGISTRY[value.model];
+  if (!model.supportsGif) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `Model ${model.name} does not support animated GIF output`,
+      path: ["outputFormat"],
+    });
+  }
+  // fal's edit endpoint has no GIF support, so reference-image and moodboard
+  // (edit) flows must stay still images.
+  if (value.referenceImages?.length || value.moodboardId) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Animated GIF is only supported for text-to-image generation",
+      path: ["outputFormat"],
+    });
+  }
+  if (value.numberOfImages > 1) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Animated GIF supports one animation per request",
+      path: ["numberOfImages"],
+    });
+  }
+  if (value.width && value.height) {
+    const frameDimensionError = validateGifFrameDimensions(value.width, value.height);
+    if (frameDimensionError) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: frameDimensionError,
+        path: ["width"],
+      });
+    }
+  }
+  if (value.width && value.height && value.aspectRatio !== "auto") {
+    const budgetError = validateGifAnimationBudget({
+      frameCount: value.frameCount ?? GIF_DEFAULT_FRAME_COUNT,
+      height: value.height,
+      width: value.width,
+    });
+    if (budgetError) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: budgetError,
+        path: ["frameCount"],
+      });
+    }
+  }
+}
+
+export const generateImageSchema = generateImageObjectSchema.superRefine(validateGifImageRequest);
+
 export type GenerateImage = z.infer<typeof generateImageSchema>;
+
+/** Persisted task payload variant: projectId is optional for projectless tasks. */
+export const generateImageTaskSchema = generateImageObjectSchema
+  .extend({ projectId: z.guid().optional() })
+  .superRefine(validateGifImageRequest);
+
+export type GenerateImageTask = z.infer<typeof generateImageTaskSchema>;
 
 /**
  * Schema for generation history query
@@ -178,6 +271,14 @@ function normalizeLegacyVideoReferenceImage(value: unknown): unknown {
 }
 
 /**
+ * Server-issued private-avatar asset reference, e.g. `asset://asset-...`.
+ * Only the server may write it; it is never accepted from public video schemas.
+ */
+export const privateAvatarAssetReferenceSchema = z
+  .string()
+  .regex(/^asset:\/\/asset-[A-Za-z0-9_-]+$/, "Invalid private-avatar asset reference");
+
+/**
  * Schema for generating an AI video
  */
 const generateVideoObjectSchema = z.object({
@@ -192,6 +293,7 @@ const generateVideoObjectSchema = z.object({
     .max(9, "Maximum 9 reference images allowed")
     .optional(),
   videoInputMode: videoInputModeSchema.optional(),
+  generateAudio: z.boolean().optional(),
   startImage: mediaReferenceSchema.optional(),
   endImage: mediaReferenceSchema.optional(),
   resolution: videoResolutionSchema.optional(),
@@ -216,13 +318,42 @@ export type GenerateVideo = z.infer<typeof generateVideoSchema>;
 export const generateVideoTaskSchema = z.preprocess(
   normalizeLegacyVideoReferenceImage,
   generateVideoObjectSchema
-    .extend({ projectId: z.guid().optional() })
+    .extend({
+      projectId: z.guid().optional(),
+      // Server-only: private-avatar review asset refs. Public video schemas never accept this.
+      referenceAssets: z.array(privateAvatarAssetReferenceSchema).max(9).optional(),
+    })
     .refine((value) => isVideoDurationInRange(value.model, value.duration), {
       message: "Unsupported duration for this video model",
       path: ["duration"],
     }),
 );
 export type GenerateVideoTaskRequest = z.infer<typeof generateVideoTaskSchema>;
+
+/**
+ * Client body for POST /marketing-tools/video/private-avatar. The route reviews the uploaded
+ * photos with APIMart private-likeness review before minting the generation task.
+ */
+export const marketingPrivateAvatarVideoGenerateSchema = z
+  .object({
+    prompt: z.string().trim().min(1).max(6000),
+    model: z.literal("seedance-2.0"),
+    duration: z.coerce.number().int().min(1).max(30),
+    resolution: videoResolutionSchema.optional(),
+    aspectRatio: videoAspectRatioSchema,
+    generateAudio: z.boolean().optional(),
+    referenceImages: z.array(mediaReferenceSchema).min(1).max(2),
+    consent: z.literal(true),
+  })
+  .strict()
+  .refine((value) => isVideoDurationInRange(value.model, value.duration), {
+    message: "Unsupported duration for this video model",
+    path: ["duration"],
+  });
+
+export type MarketingPrivateAvatarVideoGenerate = z.infer<
+  typeof marketingPrivateAvatarVideoGenerateSchema
+>;
 
 export const marketingVideoGenerateSchema = z
   .object({
@@ -231,6 +362,12 @@ export const marketingVideoGenerateSchema = z
     duration: z.coerce.number().int().min(1).max(30),
     resolution: videoResolutionSchema.optional(),
     aspectRatio: videoAspectRatioSchema,
+    referenceImages: z
+      .array(mediaReferenceSchema)
+      .max(2, "Maximum 2 reference images allowed")
+      .optional(),
+    videoInputMode: videoInputModeSchema.optional(),
+    generateAudio: z.boolean().optional(),
   })
   .strict()
   .refine((value) => isVideoDurationInRange(value.model, value.duration), {

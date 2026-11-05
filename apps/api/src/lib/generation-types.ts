@@ -17,6 +17,9 @@ export interface GenerateImageParams {
   quality?: ImageQuality;
   width?: number;
   height?: number;
+  outputFormat?: "png" | "gif";
+  frameCount?: number;
+  frameDurationMs?: number;
   midjourneyOptions?: MidjourneyOptions;
   onProviderRequestId?: (requestId: string) => void;
 }
@@ -77,8 +80,11 @@ export interface GenerateVideoParams {
   aspectRatio?: string;
   duration?: number;
   referenceImages?: string[];
+  /** Server-issued private-avatar `asset://` refs. Never populated from public bodies. */
+  referenceAssets?: string[];
   referenceImage?: string;
   videoInputMode?: "first-frame" | "start-end" | "reference";
+  generateAudio?: boolean;
   startImage?: string;
   endImage?: string;
   resolution?: VideoResolution;

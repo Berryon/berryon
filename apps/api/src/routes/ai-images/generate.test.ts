@@ -455,6 +455,80 @@ describe("AI Image Generation Route", () => {
     });
   });
 
+  describe("POST /generate — animated GIF", () => {
+    it("queues an animated GIF task with its frame options and GIF credits", async () => {
+      const { app } = createTestApp();
+      const res = await requestGenerate(app, {
+        projectId: testProject.id,
+        prompt: "a looping paper boat",
+        model: "gpt-image-2.6-flare",
+        quality: "medium",
+        aspectRatio: "1:1",
+        width: 640,
+        height: 640,
+        outputFormat: "gif",
+        frameCount: 16,
+        frameDurationMs: 100,
+      });
+
+      expect(res.status).toBe(201);
+      const json: any = await res.json();
+      expect(json.data.task).toMatchObject({ providerModel: "gpt-image-2.6-flare" });
+      expect(json.data.task.requestPayload.payload).toMatchObject({
+        outputFormat: "gif",
+        frameCount: 16,
+        frameDurationMs: 100,
+        width: 640,
+        height: 640,
+      });
+      // medium 640x640 = 6 credits x ceil(16/9) = 12
+      expect(json.data.task.creditsReserved).toBe(12);
+    });
+
+    it("rejects GIF edits and GIF on non-gif models", async () => {
+      const { app } = createTestApp();
+      const base = {
+        projectId: testProject.id,
+        prompt: "a looping paper boat",
+        quality: "medium",
+        aspectRatio: "1:1",
+        width: 640,
+        height: 640,
+        outputFormat: "gif",
+        frameCount: 16,
+        frameDurationMs: 100,
+      };
+
+      expect(
+        (
+          await requestGenerate(app, {
+            ...base,
+            model: "gpt-image-2.5-flare",
+          })
+        ).status,
+      ).toBe(400);
+      expect(
+        (
+          await requestGenerate(app, {
+            ...base,
+            model: "gpt-image-2.6-flare",
+            referenceImages: ["https://img.berryon.art/reference.png"],
+          })
+        ).status,
+      ).toBe(400);
+      expect(
+        (
+          await requestGenerate(app, {
+            ...base,
+            model: "gpt-image-2.6-flare",
+            width: 1024,
+            height: 1024,
+          })
+        ).status,
+      ).toBe(400);
+    });
+  });
+
   describe("POST /generate — gpt-image-2", () => {
     const gpt2Base = () => ({
       projectId: testProject.id,

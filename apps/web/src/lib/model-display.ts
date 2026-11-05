@@ -15,6 +15,8 @@ type ModelDisplay = {
 export const IMAGE_MODEL_DISPLAY = {
   "gpt-image-2.5-flare": { descriptionKey: "modelDescriptions.image.gpt_image_25_flare" },
   "gpt-image-2.5-sunburst": { descriptionKey: "modelDescriptions.image.gpt_image_25_sunburst" },
+  "gpt-image-2.6-flare": { descriptionKey: "modelDescriptions.image.gpt_image_26_flare" },
+  "gpt-image-2.6-sunburst": { descriptionKey: "modelDescriptions.image.gpt_image_26_sunburst" },
   "gpt-image-2": {
     descriptionKey: "modelDescriptions.image.gpt_image_2",
   },

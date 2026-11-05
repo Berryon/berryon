@@ -503,6 +503,12 @@ export const canvas = {
     },
     creditsSuffix: "算力",
     quality: "质量",
+    gifOutput: "输出",
+    gifModeStill: "静态图",
+    gifModeGif: "动图 GIF",
+    gifFrameCount: "帧数",
+    gifFrameDuration: "帧时长(ms)",
+    gifReferenceDisabled: "动图仅支持无参考图的文生图。",
     qualityOption: {
       low: "低",
       medium: "中",
