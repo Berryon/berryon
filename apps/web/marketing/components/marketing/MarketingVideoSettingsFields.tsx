@@ -1,4 +1,6 @@
 import type { VideoAspectRatio, VideoResolution } from "@repo/shared";
+import { useId } from "react";
+import { MarketingSelect } from "@/components/ui/marketing-select";
 
 type Props = {
   aspectRatio: VideoAspectRatio;
@@ -38,50 +40,44 @@ export function MarketingVideoSettingsFields({
   supportedAspectRatios,
   supportedDurations,
 }: Props) {
+  const durationFieldId = useId();
+  const ratioFieldId = useId();
+  const resolutionFieldId = useId();
   return (
     <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
-      <label className="grid gap-1.5">
+      <label className="grid gap-1.5" htmlFor={durationFieldId}>
         {durationLabel}
-        <select
-          className="h-10 rounded-xl border border-input bg-background px-3"
+        <MarketingSelect
           disabled={locked}
-          onChange={(event) => onDurationChange(Number(event.currentTarget.value))}
-          value={duration}
-        >
-          {supportedDurations.map((value) => (
-            <option key={value} value={value}>
-              {value}
-              {secondsLabel}
-            </option>
-          ))}
-        </select>
+          id={durationFieldId}
+          onValueChange={(value) => onDurationChange(Number(value))}
+          options={supportedDurations.map((value) => ({
+            label: `${value}${secondsLabel}`,
+            value: String(value),
+          }))}
+          value={String(duration)}
+        />
       </label>
-      <label className="grid gap-1.5">
+      <label className="grid gap-1.5" htmlFor={ratioFieldId}>
         {ratioLabel}
-        <select
-          className="h-10 rounded-xl border border-input bg-background px-3"
+        <MarketingSelect
           disabled={locked}
-          onChange={(event) => onAspectRatioChange(event.currentTarget.value as VideoAspectRatio)}
+          id={ratioFieldId}
+          onValueChange={(value) => onAspectRatioChange(value as VideoAspectRatio)}
+          options={supportedAspectRatios.map((value) => ({ label: value, value }))}
           value={aspectRatio}
-        >
-          {supportedAspectRatios.map((value) => (
-            <option key={value}>{value}</option>
-          ))}
-        </select>
+        />
       </label>
       {resolutions?.length ? (
-        <label className="grid gap-1.5">
+        <label className="grid gap-1.5" htmlFor={resolutionFieldId}>
           {resolutionLabel}
-          <select
-            className="h-10 rounded-xl border border-input bg-background px-3"
+          <MarketingSelect
             disabled={locked}
-            onChange={(event) => onResolutionChange(event.currentTarget.value as VideoResolution)}
-            value={resolution}
-          >
-            {resolutions.map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </select>
+            id={resolutionFieldId}
+            onValueChange={(value) => onResolutionChange(value as VideoResolution)}
+            options={resolutions.map((value) => ({ label: value, value }))}
+            value={resolution ?? resolutions[0] ?? ""}
+          />
         </label>
       ) : null}
       <div className="grid gap-1.5 rounded-xl bg-muted/55 px-3 py-2">

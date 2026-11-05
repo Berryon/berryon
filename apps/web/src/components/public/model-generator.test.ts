@@ -182,6 +182,11 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
         return { promptFirstPurchase: () => state.promptPurchase() };
       if (name === "@/lib/marketing-tool-client") return client;
       if (name === "@/lib/poll-task") return { pollTask: () => () => {} };
+      if (name === "@/components/ui/marketing-select") {
+        // The harness renders one node per imported component, so keep the trigger
+        // discoverable as a select and expose the same props the fake tree reads.
+        return { MarketingSelect: "select" };
+      }
       if (name.endsWith("/MarketingAuthModal")) return { MarketingAuthModal: "MarketingAuthModal" };
       if (name.endsWith("/MarketingToolPromptVariables")) {
         return { MarketingToolPromptVariables: "MarketingToolPromptVariables" };
@@ -484,7 +489,7 @@ test("keeps the generator usable without prompt examples", () => {
 test("does not undo a manual model override for the selected prompt", () => {
   const h = harness(true, { modelIds: ["gpt-image-2", "midjourney-v7"] });
   const modelSelect = h.find("select");
-  modelSelect.onChange({ currentTarget: { value: "midjourney-v7" } });
+  modelSelect.onValueChange("midjourney-v7");
   h.render();
   assert.equal(h.find("select").value, "midjourney-v7");
   assert.equal(h.findAll("select")[1].value, "16:9");
@@ -513,12 +518,12 @@ test("Nano Banana 2.1 uses its own sizes, prompt budget and a text-only quote", 
   const selects = h.findAll("select");
   assert.equal(selects.length, 2);
   assert.deepEqual(
-    Array.from(selects[1].children, (option: Value) => option.props.children),
+    selects[1].options.map((option: Value) => option.label),
     ["1K", "2K", "4K"],
   );
   assert.equal(h.find("textarea").maxLength, 4000);
   assert.equal(h.find("textarea").minLength, 3);
-  selects[1].onChange({ currentTarget: { value: "4K" } });
+  selects[1].onValueChange("4K");
   h.render();
   assert.deepEqual(Array.from(h.quoteCalls.at(-1)), ["nano-banana-2.1", "1:1", "4K", "medium", 0]);
   h.findByTestId("model-generator-submit").onClick();
@@ -548,7 +553,7 @@ test("image-size presets select only supported sizes and preserve a manual chang
     },
   });
   assert.equal(h.findAll("select")[1].value, "2K");
-  h.findAll("select")[1].onChange({ currentTarget: { value: "4K" } });
+  h.findAll("select")[1].onValueChange("4K");
   h.render();
   assert.equal(h.findAll("select")[1].value, "4K");
   const fallback = harness(true, {
