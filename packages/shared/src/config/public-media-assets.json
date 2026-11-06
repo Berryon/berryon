@@ -6274,5 +6274,21 @@
     "sha256": "f4bff9560d7c12362dcbff2f0145a8a5b46061822363073b7b83aa3fa6bc69ec",
     "bytes": 1264955,
     "contentType": "video/mp4"
+  },
+  "/gpt-image-2-6/example-transparent.webp": {
+    "url": "https://img.berryon.art/marketing/seo/1a26a1a69e609961/gpt-image-2-6/example-transparent.webp",
+    "sha256": "1a26a1a69e609961c34fcf793885e7b3b7dcbc4ffcd0dcf7f593c43c013249ef",
+    "bytes": 194006,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 1500
+  },
+  "/gpt-image-2-6/example-vector.svg": {
+    "url": "https://img.berryon.art/marketing/seo/ae10847704d43416/gpt-image-2-6/example-vector.svg",
+    "sha256": "ae10847704d43416a805a8e6846262593b34f27b1c08870e49db2455e5e4fbf3",
+    "bytes": 512,
+    "contentType": "image/svg+xml",
+    "width": 1024,
+    "height": 1024
   }
 }

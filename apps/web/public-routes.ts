@@ -1,6 +1,8 @@
+import { blogPosts } from "./marketing/data/blog/posts";
 import { browserImageToolPages } from "./marketing/data/browser-image-tools";
 import { designStyleCollection } from "./marketing/data/design-style-collection";
 import { newModelPageSlugs } from "./marketing/data/model-routes";
+import type { MarketingLocale } from "./marketing/lib/i18n";
 
 export const LOCALIZED_PUBLIC_LOCALES = ["zh-CN", "ja", "ko"] as const;
 
@@ -153,6 +155,18 @@ export const publicRouteEntries = [
     module: "pages/public/ai-image-models-for-fashion.tsx",
     locales: [],
   },
+  {
+    id: "blog",
+    path: "blog",
+    module: "pages/public/blog.tsx",
+    locales: [],
+  },
+  ...blogPosts.map((post) => ({
+    id: `blog-${post.slug}`,
+    path: `blog/${post.slug}`,
+    module: "pages/public/blog-article.tsx" as const,
+    locales: [] as MarketingLocale[],
+  })),
   {
     id: "photo-to-crayon",
     path: "photo-to-crayon",

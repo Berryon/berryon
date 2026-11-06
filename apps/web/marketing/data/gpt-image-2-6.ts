@@ -156,6 +156,9 @@ export const gptImage26Examples = [
   },
 ] as const;
 
+export const gptImage26Vector = "/gpt-image-2-6/example-vector.svg";
+export const gptImage26Transparent = gptImage26Asset("example-transparent");
+
 export const gptImage26Og = gptImage26Asset("og");
 
 export const GPT26_RELEASE_AT = new Date("2026-11-04T00:00:00Z").getTime();

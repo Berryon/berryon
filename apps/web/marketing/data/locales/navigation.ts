@@ -40,6 +40,10 @@ export const navigationCopy = {
           href: "/prompts",
         },
         {
+          label: "Blog",
+          href: "/blog",
+        },
+        {
           label: "Changelog",
           href: "/changelog",
         },
@@ -135,6 +139,10 @@ export const navigationCopy = {
           href: "/prompts",
         },
         {
+          label: "博客",
+          href: "/blog",
+        },
+        {
           label: "更新日志",
           href: "/changelog",
         },
@@ -226,6 +234,10 @@ export const navigationCopy = {
           href: "/prompts",
         },
         {
+          label: "ブログ",
+          href: "/blog",
+        },
+        {
           label: "更新情報",
           href: "/changelog",
         },
@@ -315,6 +327,10 @@ export const navigationCopy = {
         {
           label: "프롬프트 라이브러리",
           href: "/prompts",
+        },
+        {
+          label: "블로그",
+          href: "/blog",
         },
         {
           label: "업데이트",
