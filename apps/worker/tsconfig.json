@@ -18,6 +18,6 @@
       "@repo/shared": ["../../packages/shared/src/index.ts"]
     }
   },
-  "include": ["src/**/*", "../api/src/**/*"],
+  "include": ["src/**/*"],
   "exclude": ["node_modules", "dist"]
 }

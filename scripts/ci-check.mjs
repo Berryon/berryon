@@ -514,7 +514,12 @@ function typecheckCommands(packages) {
       commands.push([...pkg, "exec", "tsc", "--noEmit"]);
       commands.push([...pkg, "exec", "tsc", "-p", "tsconfig.node.json"]);
     } else if (name === "media-processor") {
-      commands.push([...pkg, "build"], [...pkg, "build:container"]);
+      // The host `dist` emitted by `build:container` is only consumed inside the Docker image;
+      // hosted checks only need the container compiler settings' type information.
+      commands.push(
+        [...pkg, "build"],
+        [...pkg, "exec", "tsc", "-p", "tsconfig.container.json", "--noEmit"],
+      );
     } else commands.push([...pkg, "exec", "tsc", "--noEmit"]);
   }
   return commands;
