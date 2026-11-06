@@ -24,6 +24,8 @@ jobs:
       BETTER_AUTH_SECRET: ci-only-secret-at-least-thirty-two-characters
       BETTER_AUTH_URL: http://127.0.0.1:3000
       FRONTEND_URL: http://127.0.0.1:5173
+      # Label escape hatch: `ci:full` forces the complete Web suite for a suspicious diff.
+      CI_FORCE_FULL_WEB: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') && '1' || '0' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

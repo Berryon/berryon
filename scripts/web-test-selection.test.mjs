@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import test from "node:test";
+import {
+  buildWebTestIndex,
+  selectWebTests,
+  WEB_I18N_TESTS,
+  WEB_ROUTE_SMOKE_TESTS,
+} from "./web-test-selection.mjs";
+
+const FIXTURE_FILES = {
+  "src/App.tsx": "export {};",
+  "src/App.test.ts": "",
+  "src/lib/app-route-config.ts": "export {};",
+  "src/lib/app-route-config.test.ts": "",
+  "src/lib/routes.ts": "export {};",
+  "src/lib/routes.test.ts": "",
+  "src/lib/hosting-redirects.test.ts": "",
+  "src/lib/upload.ts": "export const upload = 1;",
+  "src/lib/upload.test.ts": 'import { upload } from "./upload";',
+  "src/lib/format-core.ts": "export const format = 1;",
+  "src/unwired/orphan.ts": "export {};",
+  "src/lib/unused-helper.ts": "export const unused = 1;",
+  "src/components/canvas/tool.ts": "export {};",
+  "src/components/canvas/tool.test.ts": "",
+  "src/components/canvas/widget.ts": "export {};",
+  "src/pages/home.tsx": "export {};",
+  "src/pages/home.test.tsx": 'import { format } from "@/lib/format-core";',
+  "src/locales/en/canvas.ts": "export {};",
+  "src/i18n/index.test.ts": "",
+  "src/i18n/format.test.ts": "",
+  "src/lib/api-i18n.test.ts": "",
+  "src/lib/locale-preference.test.ts": "",
+  "src/lib/public-locale.test.ts": "",
+  "src/pages/login-translation.test.ts": "",
+  "marketing/lib/i18n.test.ts": "",
+  "marketing/unwired/orphan.ts": "export {};",
+  "marketing/data/localized-content.test.ts": "",
+  "vite.config.ts": "export {};",
+  "public/llms.txt": "text",
+};
+
+const fixtureRoot = mkdtempSync(join(tmpdir(), "berryon-web-selection-"));
+for (const [path, contents] of Object.entries(FIXTURE_FILES)) {
+  mkdirSync(join(fixtureRoot, dirname(path)), { recursive: true });
+  writeFileSync(join(fixtureRoot, path), contents);
+}
+const index = buildWebTestIndex(fixtureRoot);
+
+test.after(() => {
+  rmSync(fixtureRoot, { recursive: true, force: true });
+});
+
+function select(changed, options = {}) {
+  return selectWebTests({ changed, index, ...options });
+}
+
+test("index resolves relative and alias imports from test files", () => {
+  assert.ok(index.tests.includes("src/lib/upload.test.ts"));
+  assert.deepEqual(
+    [...(index.directTests.get("src/lib/format-core.ts") ?? [])],
+    ["src/pages/home.test.tsx"],
+  );
+  assert.deepEqual(
+    [...(index.directTests.get("src/lib/upload.ts") ?? [])],
+    ["src/lib/upload.test.ts"],
+  );
+});
+
+test("colocated specs win over directory companions", () => {
+  const selection = select(["src/lib/upload.ts"]);
+  assert.equal(selection.mode, "focused");
+  assert.ok(selection.tests.includes("src/lib/upload.test.ts"));
+  assert.equal(selection.rules.get("src/lib/upload.test.ts"), "colocated");
+  assert.ok(!selection.tests.includes("src/pages/home.test.tsx"));
+});
+
+test("specs importing the changed source are selected", () => {
+  const selection = select(["src/lib/format-core.ts"]);
+  assert.equal(selection.mode, "focused");
+  assert.equal(selection.rules.get("src/pages/home.test.tsx"), "import");
+});
+
+test("a source with no locatable spec falls back to the full suite", () => {
+  const selection = select(["marketing/unwired/orphan.ts"]);
+  assert.equal(selection.mode, "full");
+  assert.ok(selection.reasons.some((reason) => reason.startsWith("unclassified:")));
+});
+
+test("the nearest small test directory covers a source without a direct spec", () => {
+  const selection = select(["src/components/canvas/widget.ts"]);
+  assert.equal(selection.mode, "focused");
+  assert.equal(selection.rules.get("src/components/canvas/tool.test.ts"), "directory");
+});
+
+test("route smoke tests always run when a source changes", () => {
+  const selection = select(["src/lib/upload.ts"]);
+  for (const testFile of WEB_ROUTE_SMOKE_TESTS) {
+    assert.ok(selection.tests.includes(testFile), testFile);
+  }
+});
+
+test("locale changes select the i18n set", () => {
+  const selection = select(["src/locales/en/canvas.ts"]);
+  assert.equal(selection.mode, "focused");
+  for (const testFile of WEB_I18N_TESTS) {
+    assert.ok(selection.tests.includes(testFile), testFile);
+  }
+});
+
+test("explicit maps are honored before filesystem discovery", () => {
+  const selection = select(["src/mapped/custom.ts"], {
+    focused: new Map([["src/mapped/custom.ts", ["src/lib/upload.test.ts"]]]),
+  });
+  assert.equal(selection.mode, "focused");
+  assert.deepEqual(selection.tests, ["src/lib/upload.test.ts"]);
+});
+
+test("build-map entries request the bundle checks", () => {
+  const selection = select(["src/mapped/page.tsx"], {
+    focused: new Map([["src/mapped/page.tsx", ["src/lib/upload.test.ts"]]]),
+    build: new Map([["src/mapped/page.tsx", []]]),
+  });
+  assert.equal(selection.build, true);
+});
+
+test("infrastructure and unsupported inputs fail closed", () => {
+  assert.equal(select(["vite.config.ts"]).mode, "full");
+  assert.equal(select(["public/llms.txt"]).mode, "full");
+  assert.equal(select(["package.json"]).mode, "full");
+});
+
+test("deleted files do not force the full suite", () => {
+  const selection = select(["src/lib/removed-feature.ts"]);
+  assert.equal(selection.mode, "none");
+  assert.ok(selection.reasons.includes("deleted:src/lib/removed-feature.ts"));
+});
+
+test("markdown-only changes select nothing", () => {
+  const selection = select(["AGENTS.md", "docs/notes.md"]);
+  assert.equal(selection.mode, "none");
+});
+
+test("forceFull and an oversized selection fall back to the full suite", () => {
+  assert.equal(select(["src/lib/upload.ts"], { forceFull: true }).mode, "full");
+
+  const manyTests = Array.from({ length: 301 }, (_, position) => `src/lib/gen-${position}.test.ts`);
+  const fakeIndex = {
+    ...index,
+    testSet: new Set(manyTests),
+  };
+  const selection = selectWebTests({
+    changed: ["src/mapped/all.ts"],
+    index: fakeIndex,
+    focused: new Map([["src/mapped/all.ts", manyTests]]),
+  });
+  assert.equal(selection.mode, "full");
+  assert.ok(selection.reasons.includes("selection-too-broad"));
+});

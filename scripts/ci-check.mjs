@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { basename, dirname, extname, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { changedFiles, classifyChanges } from "./ci-scope.mjs";
+import { getWebTestIndex, selectWebTests, WEB_ROUTE_SMOKE_TESTS } from "./web-test-selection.mjs";
 
 const VITEST_PACKAGES = new Set([
   "packages/generation-core",
@@ -15,10 +16,7 @@ const VITEST_PACKAGES = new Set([
   "apps/worker",
 ]);
 const WEB_ROUTE_TESTS = [
-  "src/App.test.ts",
-  "src/lib/app-route-config.test.ts",
-  "src/lib/routes.test.ts",
-  "src/lib/hosting-redirects.test.ts",
+  ...WEB_ROUTE_SMOKE_TESTS,
   ...["agent-panel", "decompose", "layer-agent", "edit-text"].map(
     (name) => `src/pages/dev/${name}-lab.test.ts`,
   ),
@@ -55,6 +53,7 @@ const WEB_BUILD_TEST_MAP = new Map([
     "scripts/check-hosting.mjs",
     "src/lib/hosting-config.ts",
   ].map((file) => [file, ["src/lib/hosting-redirects.test.ts"]]),
+  ["public-routes.ts", [...WEB_ROUTE_SMOKE_TESTS]],
   ...[
     "src/components/review/review-presence.tsx",
     "src/components/review/review-presence-avatars.tsx",
@@ -470,12 +469,16 @@ function rootTestCommands(files) {
     tests.push("scripts/check-pnpm-version.test.ts");
   if (
     files.some((file) =>
-      /^(?:scripts\/ci-(?:scope|check)(?:\.test)?\.mjs|\.github\/workflows\/quality\.yml)$/.test(
+      /^(?:scripts\/(?:ci-(?:scope|check)|web-test-selection)(?:\.test)?\.mjs|\.github\/workflows\/(?:quality|nightly-web)\.yml)$/.test(
         file,
       ),
     )
   )
-    tests.push("scripts/ci-scope.test.mjs", "scripts/ci-check.test.mjs");
+    tests.push(
+      "scripts/ci-scope.test.mjs",
+      "scripts/ci-check.test.mjs",
+      "scripts/web-test-selection.test.mjs",
+    );
   if (
     files.some((file) =>
       /^(?:scripts\/(?:(?:production-release|publish-production)(?:\.test)?\.(?:mjs|sh)|production-release-(?:cors|workflow)\.test\.mjs|cloudflare-redirect-worker(?:\.js|\.test\.mjs|\.wrangler\.toml))|\.github\/workflows\/publish-production\.yml)$/.test(
@@ -528,6 +531,30 @@ function typecheckCommands(packages) {
 function packageTestCommand(path) {
   const name = packageName(path);
   return ["--filter", `@repo/${name}`, name === "worker" ? "test" : "test:run"];
+}
+
+function selectWebTestsSafely(changed) {
+  try {
+    return selectWebTests({
+      changed,
+      index: getWebTestIndex(),
+      focused: WEB_FOCUSED_TEST_MAP,
+      build: WEB_BUILD_TEST_MAP,
+      forceFull: process.env.CI_FORCE_FULL_WEB === "1",
+    });
+  } catch (error) {
+    console.warn(`Web test selection failed; running the full suite: ${error.message}`);
+    return { mode: "full", tests: [], build: false, reasons: ["selector-error"], rules: new Map() };
+  }
+}
+
+function reportWebSelection(selection) {
+  const counts = {};
+  for (const rule of selection.rules.values()) counts[rule] = (counts[rule] ?? 0) + 1;
+  const line = `Web test selection: ${selection.mode}; selected ${selection.tests.length} test files; build=${selection.build}; rules=${JSON.stringify(counts)}; reasons=${selection.reasons.join(" | ") || "-"}`;
+  console.log(line);
+  if (process.env.GITHUB_STEP_SUMMARY)
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- ${line}\n`);
 }
 
 export function checkCommands(mode, scope, files = [], options = {}) {
@@ -597,11 +624,12 @@ export function checkCommands(mode, scope, files = [], options = {}) {
     if (path === "apps/api") continue;
     if (globalSuites) continue;
     if (path === "apps/web") {
-      const webFiles = packageFiles(files, path);
-      if (
-        webFiles.length &&
-        webFiles.every((file) => /^apps\/web\/src\/locales\/(?:en|zh-CN)\/common\.ts$/.test(file))
-      ) {
+      const selection = selectWebTestsSafely(
+        packageFiles(files, path).map((file) => relative(path, file)),
+      );
+      reportWebSelection(selection);
+      if (selection.mode === "full") commands.push(["--filter", "@repo/web", "test:run"]);
+      else if (selection.tests.length)
         commands.push([
           "--filter",
           "@repo/web",
@@ -611,34 +639,8 @@ export function checkCommands(mode, scope, files = [], options = {}) {
           "tsx",
           "--test",
           "--test-force-exit",
-          "src/lib/api-i18n.test.ts",
-          "src/i18n/index.test.ts",
-          "src/components/common/subscription-dialog.test.ts",
-          "src/components/common/recharge-dialog.test.ts",
+          ...selection.tests,
         ]);
-      } else if (
-        webFiles.length &&
-        webFiles.every(
-          (file) =>
-            WEB_FOCUSED_TEST_MAP.has(relative(path, file)) ||
-            (/\.test\.tsx?$/.test(file) && existsSync(file)),
-        )
-      ) {
-        const tests = relativePackageFiles(files, path).flatMap(
-          (file) => WEB_FOCUSED_TEST_MAP.get(file) ?? (/\.test\.tsx?$/.test(file) ? [file] : []),
-        );
-        commands.push([
-          "--filter",
-          "@repo/web",
-          "exec",
-          "node",
-          "--import",
-          "tsx",
-          "--test",
-          "--test-force-exit",
-          ...new Set(tests),
-        ]);
-      } else commands.push(["--filter", "@repo/web", "test:run"]);
       continue;
     }
     if (!VITEST_PACKAGES.has(path)) continue;

@@ -30,7 +30,7 @@ export function classifyChanges(files) {
       direct.add(path);
       selected.add(path);
     } else if (
-      !/^(?:\.github\/workflows\/[^/]+\.ya?ml|scripts\/(?:(?:ci-(?:scope|check)|production-release|publish-production)(?:\.test)?\.(?:mjs|sh)|production-release-(?:cors|workflow)\.test\.mjs))$/.test(
+      !/^(?:\.github\/workflows\/[^/]+\.ya?ml|scripts\/(?:(?:ci-(?:scope|check)|web-test-selection|production-release|publish-production)(?:\.test)?\.(?:mjs|sh)|production-release-(?:cors|workflow)\.test\.mjs))$/.test(
         file,
       )
     ) {
