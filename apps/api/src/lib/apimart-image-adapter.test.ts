@@ -35,6 +35,86 @@ describe("APIMart image adapter", () => {
     },
   );
 
+  it.each(["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"] as const)(
+    "maps %s custom dimensions to its APIMart model",
+    (model) => {
+      expect(
+        buildApimartImageGenerationBody({
+          model,
+          prompt: "Render sketch",
+          aspectRatio: "1:1",
+          imageSize: "1K",
+          width: 1536,
+          height: 1024,
+          quality: "high",
+        }),
+      ).toEqual({
+        model,
+        prompt: "Render sketch",
+        size: "1536x1024",
+        resolution: "1k",
+        n: 1,
+        quality: "high",
+      });
+    },
+  );
+
+  it("maps GPT Image 2.6 animated GIF output to APIMart frame options", () => {
+    expect(
+      buildApimartImageGenerationBody({
+        model: "gpt-image-2.6-flare",
+        prompt: "a looping paper boat",
+        aspectRatio: "1:1",
+        imageSize: "1K",
+        width: 640,
+        height: 640,
+        quality: "low",
+        outputFormat: "gif",
+        frameCount: 16,
+        frameDurationMs: 100,
+      }),
+    ).toEqual({
+      model: "gpt-image-2.6-flare",
+      prompt: "a looping paper boat",
+      n: 1,
+      quality: "low",
+      size: "640x640",
+      output_format: "gif",
+      frame_count: 16,
+      frame_duration_ms: 100,
+    });
+  });
+
+  it("rejects GIF on still-only models, edits, and multi-animation requests", () => {
+    const base = {
+      aspectRatio: "1:1" as const,
+      imageSize: "1K" as const,
+      outputFormat: "gif" as const,
+      frameCount: 16,
+      height: 640,
+      width: 640,
+    };
+    expect(() =>
+      buildApimartImageGenerationBody({ ...base, model: "gpt-image-2.5-flare", prompt: "loop" }),
+    ).toThrow(/does not support GIF/);
+    expect(() =>
+      buildApimartImageGenerationBody({
+        ...base,
+        model: "gpt-image-2.6-flare",
+        prompt: "loop",
+        referenceImages: ["https://img.berryon.art/reference.png"],
+      }),
+    ).toThrow(/image edits/);
+    expect(() =>
+      buildApimartImageGenerationBody({
+        ...base,
+        model: "gpt-image-2.6-flare",
+        prompt: "loop",
+        numberOfImages: 2,
+      }),
+    ).toThrow(/one animation/);
+  });
+
   it("maps Berryon image params to APIMart generation body", () => {
     const body = buildApimartImageGenerationBody({
       model: "nano-banana-2",

@@ -6,11 +6,11 @@ import { getImageModelConfig } from "./models";
 const MODELS = ["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"] as const;
 
 describe("GPT Image 2.6", () => {
-  it.each(MODELS)("registers %s as a first-class fal model", (model) => {
+  it.each(MODELS)("registers %s as a first-class APIMart model", (model) => {
     expect(getImageModelConfig(model)).toMatchObject({
       id: model,
       name: model.endsWith("flare") ? "GPT Image 2.6 Flare" : "GPT Image 2.6 Sunburst",
-      provider: "fal",
+      provider: "apimart",
       maxImages: 4,
       supportsN: true,
       maxReferenceImages: 16,
@@ -19,7 +19,7 @@ describe("GPT Image 2.6", () => {
     });
   });
 
-  it.each(MODELS)("quotes %s like GPT Image 2.5 (same fal token prices)", (model) => {
+  it.each(MODELS)("quotes %s like GPT Image 2.5 (same token prices)", (model) => {
     const request = {
       projectId: "00000000-0000-4000-8000-000000000001",
       prompt: "Render my sketch",
@@ -94,7 +94,7 @@ describe("GPT Image 2.6 animated GIF credits", () => {
         frameCount: 9,
       }).finalCredits,
     ).toBe(6);
-    // No frameCount => fal's default 9-frame animation, one credit block.
+    // No frameCount => APIMart's default 9-frame animation, one credit block.
     expect(
       quoteImageCredits({
         modelId: "gpt-image-2.6-flare",

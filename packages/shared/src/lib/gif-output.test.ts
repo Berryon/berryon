@@ -19,8 +19,8 @@ describe("animated GIF contract", () => {
     expect(validateGifFrameDimensions(640, 640)).toBeNull();
     expect(validateGifFrameDimensions(720, 720)).toBeNull();
     expect(validateGifFrameDimensions(630, 640)).toContain("multiples of 16");
-    expect(validateGifFrameDimensions(3856, 640)).toContain("3840px");
-    expect(validateGifFrameDimensions(3072, 960)).toContain("3:1");
+    expect(validateGifFrameDimensions(976, 640)).toContain("960px");
+    expect(validateGifFrameDimensions(960, 304)).toContain("3:1");
   });
 
   it("enforces the total animation pixel budget", () => {
@@ -40,7 +40,7 @@ describe("animated GIF contract", () => {
     expect(gifCreditsMultiplier(9)).toBe(1);
     expect(gifCreditsMultiplier(10)).toBe(2);
     expect(gifCreditsMultiplier(16)).toBe(2);
-    expect(gifCreditsMultiplier(GIF_MAX_FRAME_COUNT)).toBe(8);
+    expect(gifCreditsMultiplier(GIF_MAX_FRAME_COUNT)).toBe(2);
     expect(gifCreditsMultiplier(undefined)).toBe(1);
     for (const value of [0, 1, 65]) expect(() => gifCreditsMultiplier(value)).toThrow();
   });

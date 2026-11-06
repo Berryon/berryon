@@ -130,7 +130,7 @@ const aiImageModelsForFashionDiscovery: [string, string] = [
 
 const gptImage26Discovery: [string, string] = [
   "GPT Image 2.6",
-  "OpenAI's image model on fal: custom sizes up to 4K, low/medium/high quality, and edits with up to 16 references.",
+  "OpenAI's image model on APIMart: custom sizes up to 4K, low/medium/high quality, edits with up to 16 references, and animated GIF loops.",
 ];
 
 /** The page is English-only; discovery labels stay in English until it is translated. */

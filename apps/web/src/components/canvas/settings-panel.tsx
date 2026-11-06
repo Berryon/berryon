@@ -8,7 +8,7 @@ import type {
   VideoModelConfig,
   VideoResolution,
 } from "@repo/shared";
-import { validateGifAnimationBudget } from "@repo/shared";
+import { GIF_MAX_FRAME_COUNT, validateGifAnimationBudget } from "@repo/shared";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -270,7 +270,7 @@ export function ImageSettings({
                   {t("settings.gifFrameCount")}
                   <input
                     className="h-8 rounded-[8px] border border-border bg-background px-2 text-xs text-foreground"
-                    max={64}
+                    max={GIF_MAX_FRAME_COUNT}
                     min={2}
                     onChange={(event) =>
                       gifSettings.onFrameCountChange(Number(event.currentTarget.value))

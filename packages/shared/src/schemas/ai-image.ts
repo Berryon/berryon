@@ -113,7 +113,7 @@ const generateImageObjectSchema = z.object({
   // the route enforces both values and runs validateGptImage2Dimensions.
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
-  // Animated GIF output (GPT Image 2.6 on fal only). Omitted/undefined means png.
+  // Animated GIF output (GPT Image 2.6 only). Omitted/undefined means png.
   outputFormat: imageOutputFormatSchema.optional(),
   frameCount: z.coerce.number().int().min(GIF_MIN_FRAME_COUNT).max(GIF_MAX_FRAME_COUNT).optional(),
   frameDurationMs: z.coerce

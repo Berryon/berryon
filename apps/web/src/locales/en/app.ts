@@ -73,7 +73,7 @@ export const app = {
       edit: {
         title: "Choose the loop",
         description:
-          "Pick 2–64 frames and 20–2000 ms per frame. Longer loops need smaller frames to fit the animation pixel budget.",
+          "Pick 2–16 frames and 20–2000 ms per frame. Longer loops need smaller frames to fit the animation pixel budget.",
       },
       model: {
         title: "GPT Image 2.6 by default",

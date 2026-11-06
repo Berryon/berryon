@@ -76,7 +76,8 @@ export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
     supportsNumImages: true,
     defaults: { output_format: "png" },
   },
-  // GPT Image 2.6 is fal-only. Its schema accepts preset or custom {width,height}
+  // GPT Image 2.6 fal endpoints stay here as an unused fallback; product routing
+  // now uses APIMart. The fal schema accepts preset or custom {width,height}
   // sizes, quality low/medium/high/auto, up to 10 outputs, and 16 reference images.
   "gpt-image-2.6-flare": {
     endpoint: "openai/gpt-image-2.6/flare/text-to-image",

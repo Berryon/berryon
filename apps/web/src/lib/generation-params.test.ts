@@ -375,7 +375,8 @@ test("GIF request params are emitted only for supported text-to-image runs", () 
 
 test("GIF frame and dimension helpers keep provider bounds", () => {
   assert.equal(clampGifFrameCount(0), 2);
-  assert.equal(clampGifFrameCount(999), 64);
+  assert.equal(clampGifFrameCount(17), 16);
+  assert.equal(clampGifFrameCount(999), 16);
   assert.equal(clampGifFrameCount(undefined), 16);
   assert.equal(clampGifFrameDurationMs(24), 20);
   assert.equal(clampGifFrameDurationMs(2001), 2000);

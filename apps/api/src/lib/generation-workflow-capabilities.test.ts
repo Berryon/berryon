@@ -35,9 +35,9 @@ describe("Workflow capability registry", () => {
     }
   });
 
-  it("routes GPT Image 2.6 generation to fal", () => {
+  it("routes GPT Image 2.6 generation to APIMart", () => {
     for (const providerModel of ["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"]) {
-      expect(WORKFLOW_CAPABILITY_KEYS).toContain(`generate:fal:${providerModel}`);
+      expect(WORKFLOW_CAPABILITY_KEYS).toContain(`generate:apimart:${providerModel}`);
       for (const mediaInputCount of [0, 1, 16]) {
         expect(
           getWorkflowCapabilityProvider({
@@ -45,7 +45,7 @@ describe("Workflow capability registry", () => {
             providerModel,
             taskType: "image_generate",
           }),
-        ).toBe("fal");
+        ).toBe("apimart");
       }
     }
   });

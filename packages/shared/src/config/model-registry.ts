@@ -98,14 +98,15 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     supportsQuality: true,
     supportsCustomDimensions: true,
   },
-  // GPT Image 2.6 is fal-only (APIMart does not list it). The fal schema accepts
-  // 1-16 reference images, quality low/medium/high/auto, and custom W×H sizes
-  // (multiples of 16, 655,360-8,294,400 px, max edge 3840, ratio <= 3:1), i.e.
-  // the same option surface as gpt-image-2.5. Product batch cap stays 4 images.
+  // GPT Image 2.6 runs on APIMart (gpt-image-2.6-flare / gpt-image-2.6-sunburst).
+  // It accepts 1-16 reference images, quality low/medium/high, custom W×H sizes
+  // (multiples of 16, 655,360-8,294,400 px, max edge 3840, ratio <= 3:1), and
+  // text-to-image GIF output (2-16 frames, sprite-sheet size limits). Product
+  // batch cap stays 4 images. fal endpoints stay registered as an unused fallback.
   "gpt-image-2.6-flare": {
     id: "gpt-image-2.6-flare",
     name: "GPT Image 2.6 Flare",
-    provider: "fal",
+    provider: "apimart",
     maxImages: 4,
     supportsN: true,
     maxReferenceImages: 16,
@@ -118,7 +119,7 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
   "gpt-image-2.6-sunburst": {
     id: "gpt-image-2.6-sunburst",
     name: "GPT Image 2.6 Sunburst",
-    provider: "fal",
+    provider: "apimart",
     maxImages: 4,
     supportsN: true,
     maxReferenceImages: 16,

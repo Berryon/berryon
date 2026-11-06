@@ -3,7 +3,13 @@ import { prepareImage } from "@repo/media-processor/image-processing";
 import {
   APIMART_IMAGE_GENERATION_TIMEOUT_MS,
   APIMART_REQUEST_TIMEOUT_MS,
+  GIF_DEFAULT_FRAME_COUNT,
+  GIF_MAX_FRAME_COUNT,
+  GIF_MIN_FRAME_COUNT,
+  isValidGifFrameDuration,
   mediaReferenceSchema,
+  validateGifAnimationBudget,
+  validateGifFrameDimensions,
 } from "@repo/shared";
 import {
   ApimartApiError,
@@ -34,6 +40,8 @@ const DEFAULT_REQUEST_TIMEOUT_MS = APIMART_REQUEST_TIMEOUT_MS;
 interface ApimartModelConfig {
   model: string;
   supportsQuality?: boolean;
+  /** Text-to-image GIF output through `output_format: "gif"`. */
+  supportsGif?: boolean;
   omitResolution?: boolean;
   lowerCaseResolution?: boolean;
   useCustomDimensions?: boolean;
@@ -70,6 +78,22 @@ const APIMART_IMAGE_MODEL_CONFIGS: Record<string, ApimartModelConfig> = {
     useCustomDimensions: true,
     sendAutoSize: true,
   },
+  "gpt-image-2.6-flare": {
+    model: "gpt-image-2.6-flare",
+    supportsQuality: true,
+    supportsGif: true,
+    lowerCaseResolution: true,
+    useCustomDimensions: true,
+    sendAutoSize: true,
+  },
+  "gpt-image-2.6-sunburst": {
+    model: "gpt-image-2.6-sunburst",
+    supportsQuality: true,
+    supportsGif: true,
+    lowerCaseResolution: true,
+    useCustomDimensions: true,
+    sendAutoSize: true,
+  },
   "gpt-image-2": {
     model: "gpt-image-2-official",
     supportsQuality: true,
@@ -89,6 +113,8 @@ export interface ApimartImageGenerationBody {
   quality?: string;
   mask_url?: string;
   output_format?: string;
+  frame_count?: number;
+  frame_duration_ms?: number;
 }
 
 interface ApimartSubmitResponse {
@@ -170,6 +196,14 @@ export function buildApimartImageGenerationBody(
     n: params.numberOfImages || 1,
   };
 
+  if (config.supportsQuality && params.quality) {
+    body.quality = params.quality;
+  }
+
+  if (params.outputFormat === "gif") {
+    return { ...body, ...buildApimartGifOutput(params, config) };
+  }
+
   const resolution = getApimartResolution(params, config);
   if (resolution) {
     body.resolution = resolution;
@@ -180,15 +214,67 @@ export function buildApimartImageGenerationBody(
     body.size = size;
   }
 
-  if (config.supportsQuality && params.quality) {
-    body.quality = params.quality;
-  }
-
   if (params.referenceImages?.length) {
     body.image_urls = params.referenceImages.map(normalizeImageReference);
   }
 
   return body;
+}
+
+/**
+ * APIMart animates through the same generation endpoint with `output_format: "gif"`.
+ * GIF is text-to-image only, one animation per request, and `size` must be explicit
+ * pixel dimensions (never a ratio) that fit the sprite sheet budget.
+ */
+function buildApimartGifOutput(
+  params: GenerateImageParams,
+  config: ApimartModelConfig,
+): Pick<
+  ApimartImageGenerationBody,
+  "size" | "output_format" | "frame_count" | "frame_duration_ms"
+> {
+  if (!config.supportsGif) {
+    throw new ApimartApiError(`APIMart model ${params.model} does not support GIF output`);
+  }
+  if (params.referenceImages?.length) {
+    throw new ApimartApiError("GIF output is not supported for image edits");
+  }
+  if ((params.numberOfImages ?? 1) !== 1) {
+    throw new ApimartApiError("GIF output supports one animation per request");
+  }
+
+  const width = params.width ?? 512;
+  const height = params.height ?? 512;
+  const dimensionError = validateGifFrameDimensions(width, height);
+  if (dimensionError) {
+    throw new ApimartApiError(dimensionError);
+  }
+
+  const frameCount = params.frameCount ?? GIF_DEFAULT_FRAME_COUNT;
+  if (
+    !Number.isInteger(frameCount) ||
+    frameCount < GIF_MIN_FRAME_COUNT ||
+    frameCount > GIF_MAX_FRAME_COUNT
+  ) {
+    throw new ApimartApiError(
+      `frameCount must be an integer between ${GIF_MIN_FRAME_COUNT} and ${GIF_MAX_FRAME_COUNT}`,
+    );
+  }
+  const budgetError = validateGifAnimationBudget({ frameCount, height, width });
+  if (budgetError) {
+    throw new ApimartApiError(budgetError);
+  }
+
+  if (params.frameDurationMs !== undefined && !isValidGifFrameDuration(params.frameDurationMs)) {
+    throw new ApimartApiError("frameDurationMs is outside the supported GIF duration range");
+  }
+
+  return {
+    size: `${width}x${height}`,
+    output_format: "gif",
+    frame_count: frameCount,
+    ...(params.frameDurationMs === undefined ? {} : { frame_duration_ms: params.frameDurationMs }),
+  };
 }
 
 function getApimartSize(

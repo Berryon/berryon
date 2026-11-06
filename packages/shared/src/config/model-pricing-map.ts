@@ -30,7 +30,7 @@ export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
   // GPT Image 2: see image-gpt2 profile.
   "gpt-image-2.5-flare": { profileId: "image-gpt25" },
   "gpt-image-2.5-sunburst": { profileId: "image-gpt25" },
-  // GPT Image 2.6 on fal uses the same OpenAI token prices as 2.5
+  // GPT Image 2.6 uses the same OpenAI token prices as 2.5
   // ($5/1M text in, $10/1M text out, $8/1M image in, $30/1M image out), so the
   // reviewed gpt25 output-token formula applies unchanged.
   "gpt-image-2.6-flare": { profileId: "image-gpt25" },
