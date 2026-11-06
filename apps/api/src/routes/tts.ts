@@ -36,6 +36,8 @@ import "../services/types";
 
 export const TTS_FAL_ENDPOINT = "fal-ai/kokoro/american-english";
 export const TTS_FAL_BRITISH_ENDPOINT = "fal-ai/kokoro/british-english";
+export const TTS_FAL_ELEVENLABS_ENDPOINT = "elevenlabs/tts/eleven-v4";
+export const TTS_FAL_MINIMAX_ENDPOINT = "fal-ai/minimax/speech-2.8-hd";
 
 type BritishTtsVoiceId = Extract<TtsVoiceId, "bf_emma" | "bm_george">;
 
@@ -64,14 +66,47 @@ export function ttsFalEndpoint(voiceId: TtsVoiceId): string {
   return isBritishTtsVoice(voiceId) ? TTS_FAL_BRITISH_ENDPOINT : TTS_FAL_ENDPOINT;
 }
 
+/** Endpoint for the selected model. Kokoro still splits its voices across two accent endpoints. */
+export function resolveTtsFalEndpoint(input: Pick<TtsGenerateInput, "model" | "voiceId">): string {
+  if (input.model === "elevenlabs-v4") return TTS_FAL_ELEVENLABS_ENDPOINT;
+  if (input.model === "minimax-speech-2.8") return TTS_FAL_MINIMAX_ENDPOINT;
+  return ttsFalEndpoint(input.voiceId as TtsVoiceId);
+}
+
 /**
- * Map the shared TTS input onto the fal Kokoro input shape.
+ * Map the shared TTS input onto the selected fal endpoint's input shape.
  *
- * The provider's typed schema names the script `prompt` (not `text`); sending `text` is ignored and
- * synthesizes an empty prompt, so this helper is the single place that translates the contract.
+ * This helper is the single translation point for all models. Kokoro's typed schema names the
+ * script `prompt`; ElevenLabs v4 uses `text` with stability/similarity defaults; MiniMax Speech 2.8
+ * HD wraps the script in `prompt` and the delivery settings in `voice_setting`.
  */
-export function buildTtsFalInput(input: TtsGenerateInput) {
-  return { prompt: input.text, voice: input.voiceId, speed: input.speed };
+export function buildTtsFalInput(input: TtsGenerateInput): Record<string, unknown> {
+  switch (input.model) {
+    case "elevenlabs-v4":
+      return {
+        apply_text_normalization: "auto",
+        output_format: "mp3_44100_128",
+        similarity_boost: 0.75,
+        stability: 0.5,
+        text: input.text,
+        voice: input.voiceId,
+      };
+    case "minimax-speech-2.8":
+      return {
+        language_boost: "English",
+        output_format: "url",
+        prompt: input.text,
+        voice_setting: {
+          english_normalization: true,
+          pitch: 0,
+          speed: input.speed,
+          voice_id: input.voiceId,
+          vol: 1,
+        },
+      };
+    default:
+      return { prompt: input.text, voice: input.voiceId, speed: input.speed };
+  }
 }
 
 /**
@@ -122,12 +157,40 @@ type TtsDownloadResult =
   | { ok: true; audio: DownloadedAudio }
   | { ok: false; reason: TtsDownloadFailure };
 
+type UntypedTtsFalResult = {
+  data?: { audio?: { url?: string } | null } | null;
+  requestId?: string;
+};
+
 /**
- * Call the Kokoro endpoint that accepts this voice. Each accent exposes its own typed input, so
- * destructuring here narrows the voice union before the endpoint-specific subscribe call.
+ * fal's generated endpoint typings do not include the newest TTS endpoints yet, so only the two
+ * untyped models go through this narrow cast. The input was built by `buildTtsFalInput`, so the
+ * shape is still validated by our own contract.
+ */
+const subscribeUntyped = fal.subscribe as unknown as (
+  endpointId: string,
+  options: { input: Record<string, unknown>; logs: boolean },
+) => Promise<UntypedTtsFalResult>;
+
+/**
+ * Call the fal endpoint for the selected model and return the provider audio URL.
+ *
+ * Kokoro needs endpoint-specific narrowing (British voices are not in the generated type union);
+ * the newer endpoints are subscribed through the narrow untyped helper above.
  */
 async function subscribeTtsAudio(input: TtsGenerateInput): Promise<string | null> {
-  const { prompt, voice, speed } = buildTtsFalInput(input);
+  if (input.model !== "kokoro") {
+    const result = await subscribeUntyped(resolveTtsFalEndpoint(input), {
+      input: buildTtsFalInput(input),
+      logs: false,
+    });
+    return result.data?.audio?.url ?? null;
+  }
+  const { prompt, voice, speed } = buildTtsFalInput(input) as {
+    prompt: string;
+    voice: TtsVoiceId;
+    speed: number;
+  };
   if (isBritishTtsVoice(voice)) {
     // @fal-ai/client aliases every non-American Kokoro input to KokoroHindiInput, so its generated
     // voice union lists Hindi ids (hf_/hm_) and rejects the British bf_/bm_ ids the provider accepts.
@@ -144,6 +207,27 @@ async function subscribeTtsAudio(input: TtsGenerateInput): Promise<string | null
     logs: false,
   });
   return result.data.audio?.url ?? null;
+}
+
+/** Stored asset extension derived from the provider's content type (never guessed from the model). */
+export function ttsAudioExtension(contentType: string): string {
+  const value = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (value.includes("wav") || value.includes("wave")) return "wav";
+  if (value.includes("mpeg") || value.includes("mp3")) return "mp3";
+  if (value.includes("ogg")) return "ogg";
+  if (value.includes("mp4") || value.includes("m4a")) return "m4a";
+  return "bin";
+}
+
+/** Human-facing asset title: Kokoro keeps its historical `tts-<voice>.wav` shape. */
+function ttsAssetTitle(
+  input: Pick<TtsGenerateInput, "model" | "voiceId">,
+  contentType: string,
+): string {
+  const extension = ttsAudioExtension(contentType);
+  return input.model === "kokoro"
+    ? `tts-${input.voiceId}.${extension}`
+    : `tts-${input.model}-${input.voiceId}.${extension}`;
 }
 
 async function downloadTtsAudio(url: string): Promise<TtsDownloadResult> {
@@ -318,7 +402,8 @@ export const ttsRoute = new Hono().post(
     }
     const audio = download.audio;
 
-    const key = `assets/${userId}/tts-${Date.now()}-${randomUUID().slice(0, 8)}.wav`;
+    const extension = ttsAudioExtension(audio.contentType);
+    const key = `assets/${userId}/tts-${Date.now()}-${randomUUID().slice(0, 8)}.${extension}`;
     const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.art";
     const r2Url = `https://${cdnDomain}/${key}`;
     try {
@@ -336,8 +421,9 @@ export const ttsRoute = new Hono().post(
       return err(c, 502, "TTS audio upload failed", "TTS_UPLOAD_FAILED");
     }
 
-    const title = `tts-${input.voiceId}.wav`;
-    const durationSeconds = readWavDurationSeconds(audio.buffer);
+    const title = ttsAssetTitle(input, audio.contentType);
+    // MP3 (ElevenLabs/MiniMax) is not a RIFF/WAVE file: duration stays null instead of guessing.
+    const durationSeconds = extension === "wav" ? readWavDurationSeconds(audio.buffer) : null;
     let completion: Awaited<ReturnType<typeof completeTtsRequest>>;
     try {
       completion = await getDb().transaction((tx) =>

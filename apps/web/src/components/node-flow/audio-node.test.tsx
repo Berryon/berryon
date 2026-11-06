@@ -182,7 +182,13 @@ test("the TTS form validates text and submits the exact generation payload", () 
   assert.equal(generate.disabled, false);
   fireEvent.click(generate);
   assert.deepEqual(generated, [
-    { text: "Hello from the audio node", voiceId: "af_heart", speed: 1, withSubtitles: false },
+    {
+      model: "kokoro",
+      text: "Hello from the audio node",
+      voiceId: "af_heart",
+      speed: 1,
+      withSubtitles: false,
+    },
   ]);
   // Voice, speed and subtitle toggles flow into the next payload.
   fireEvent.change(view.container.querySelector("[data-audio-tts-voice]") as Element, {
@@ -194,6 +200,7 @@ test("the TTS form validates text and submits the exact generation payload", () 
   fireEvent.click(view.container.querySelector("[data-audio-subtitles]") as Element);
   fireEvent.click(generate);
   assert.deepEqual(generated[1], {
+    model: "kokoro",
     text: "Hello from the audio node",
     voiceId: "am_michael",
     speed: TTS_SPEED_MAX,
@@ -202,7 +209,7 @@ test("the TTS form validates text and submits the exact generation payload", () 
 });
 
 test("the speed slider is bounded by the shared TTS contract", () => {
-  const generated: Array<{ text: string; voiceId: string; speed: number }> = [];
+  const generated: Array<{ model: string; text: string; voiceId: string; speed: number }> = [];
   const view = renderPanel({ onGenerate: (input: never) => generated.push(input) });
   const slider = view.container.querySelector("[data-audio-tts-speed]") as HTMLInputElement;
   assert.equal(slider.min, String(TTS_SPEED_MIN));
@@ -217,7 +224,7 @@ test("the speed slider is bounded by the shared TTS contract", () => {
     assert.ok(Number(slider.value) <= TTS_SPEED_MAX);
   }
   fireEvent.click(generate);
-  const payload = generated.at(-1) ?? { text: "", voiceId: "", speed: 0 };
+  const payload = generated.at(-1) ?? { model: "kokoro", text: "", voiceId: "", speed: 0 };
   assert.equal(payload.speed, TTS_SPEED_MAX);
   assert.equal(
     ttsGenerateSchema.safeParse({
@@ -439,4 +446,57 @@ test("the TTS panel renders the provider cost hint", () => {
   assert.ok(hint);
   assert.match(hint.textContent ?? "", /external TTS service/);
   assert.match(hint.textContent ?? "", /No credits are charged/);
+});
+
+test("the model selector swaps the voice list and respects each model's text limit", () => {
+  const generated: Array<{ model: string; text: string; voiceId: string; speed: number }> = [];
+  const view = renderPanel({ onGenerate: (input: never) => generated.push(input) });
+  const model = view.container.querySelector("[data-audio-tts-model]") as HTMLSelectElement;
+  assert.deepEqual(
+    [...model.options].map((option) => option.value),
+    ["kokoro", "elevenlabs-v4", "minimax-speech-2.8"],
+  );
+  assert.equal(model.value, "kokoro");
+  const voice = view.container.querySelector("[data-audio-tts-voice]") as HTMLSelectElement;
+  assert.equal(voice.value, "af_heart");
+  const text = view.container.querySelector("[data-audio-tts-text]") as HTMLTextAreaElement;
+  assert.equal(text.maxLength, 1000);
+
+  fireEvent.change(model, { target: { value: "elevenlabs-v4" } });
+  assert.equal(voice.value, "Rachel");
+  assert.deepEqual(
+    [...voice.options].map((option) => option.value),
+    [
+      "Aria",
+      "Rachel",
+      "Charlotte",
+      "Sarah",
+      "Laura",
+      "Charlie",
+      "George",
+      "Liam",
+      "Alice",
+      "Jessica",
+      "Brian",
+      "Daniel",
+    ],
+  );
+  assert.equal(text.maxLength, 5000);
+  // ElevenLabs v4 has no speed control in the API mapping.
+  assert.equal(view.container.querySelector("[data-audio-tts-speed]"), null);
+
+  fireEvent.change(model, { target: { value: "minimax-speech-2.8" } });
+  assert.equal(voice.value, "Wise_Woman");
+  assert.equal(text.maxLength, 10000);
+  assert.ok(view.container.querySelector("[data-audio-tts-speed]"));
+
+  fireEvent.change(text, { target: { value: "Premium line" } });
+  fireEvent.click(view.container.querySelector("[data-audio-tts-generate]") as Element);
+  assert.deepEqual(generated.at(-1), {
+    model: "minimax-speech-2.8",
+    text: "Premium line",
+    voiceId: "Wise_Woman",
+    speed: 1,
+    withSubtitles: false,
+  });
 });

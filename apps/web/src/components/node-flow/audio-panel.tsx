@@ -1,4 +1,4 @@
-import { type NodeFlowDocument, TTS_SPEED_MAX, TTS_SPEED_MIN, type TtsVoiceId } from "@repo/shared";
+import { type NodeFlowDocument, TTS_SPEED_MAX, TTS_SPEED_MIN, type TtsModelId } from "@repo/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap } from "@/lib/api";
@@ -9,11 +9,14 @@ import {
   updateNodeFlowTimelineShot,
 } from "@/lib/node-flow-timeline";
 import {
+  defaultNodeFlowTtsVoiceId,
   generateNodeFlowVoiceover,
+  listNodeFlowTtsModels,
   listNodeFlowTtsVoices,
   type NodeFlowTtsAttempt,
   nextNodeFlowTtsAttempt,
-  TTS_TEXT_LIMIT,
+  nodeFlowTtsSupportsSpeed,
+  nodeFlowTtsTextLimit,
 } from "@/lib/node-flow-tts";
 import type { useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
 import { FlowIcon } from "./reference-icons";
@@ -121,7 +124,8 @@ export function NodeFlowAudioPanel({
   const [open, setOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [text, setText] = useState("");
-  const [voiceId, setVoiceId] = useState<TtsVoiceId>("af_heart");
+  const [model, setModel] = useState<TtsModelId>("kokoro");
+  const [voiceId, setVoiceId] = useState(defaultNodeFlowTtsVoiceId("kokoro"));
   const [speed, setSpeed] = useState(1);
   const [generating, setGenerating] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -145,7 +149,10 @@ export function NodeFlowAudioPanel({
   generateRef.current = generateVoiceover ?? generateNodeFlowVoiceover;
   loadAudioAssetsRef.current = loadAudioAssets ?? defaultLoadAudioAssets;
 
-  const voices = useMemo(() => listNodeFlowTtsVoices(), []);
+  const ttsModels = useMemo(() => listNodeFlowTtsModels(), []);
+  const voices = useMemo(() => listNodeFlowTtsVoices(model), [model]);
+  const textLimit = nodeFlowTtsTextLimit(model);
+  const supportsSpeed = nodeFlowTtsSupportsSpeed(model);
   const plan = useMemo(() => buildNodeFlowTimeline(document), [document]);
   const shots = plan.shots;
   const selectedShot = selectedId
@@ -181,7 +188,7 @@ export function NodeFlowAudioPanel({
   }, [open, selectedId]);
 
   const trimmedText = text.trim();
-  const textTooLong = trimmedText.length > TTS_TEXT_LIMIT;
+  const textTooLong = trimmedText.length > textLimit;
   const canGenerate =
     !locked && !generating && Boolean(selectedShot) && trimmedText.length > 0 && !textTooLong;
 
@@ -201,7 +208,7 @@ export function NodeFlowAudioPanel({
     setGenerating(true);
     setStatus(null);
     setError(null);
-    const input = { text: trimmedText, voiceId, speed: clampSpeed(speed) };
+    const input = { model, text: trimmedText, voiceId, speed: clampSpeed(speed) };
     // One generate action owns one idempotency key; a failed retry reuses it unchanged.
     const attempt = nextNodeFlowTtsAttempt(attemptRef.current, input);
     attemptRef.current = attempt;
@@ -360,13 +367,35 @@ export function NodeFlowAudioPanel({
                   className="nf-audio-textarea"
                   data-audio-text="true"
                   aria-label={t("audio.textLabel")}
-                  maxLength={TTS_TEXT_LIMIT}
+                  maxLength={textLimit}
                   value={text}
                   disabled={locked}
                   onChange={(event) => setText(event.target.value)}
                 />
               </label>
               <div className="nf-audio-row">
+                <label className="nf-audio-field">
+                  <span className="nf-audio-field-label">{t("audio.modelLabel")}</span>
+                  <select
+                    className="nf-audio-select"
+                    data-audio-model="true"
+                    aria-label={t("audio.modelLabel")}
+                    value={model}
+                    disabled={locked || generating}
+                    onChange={(event) => {
+                      const next = ttsModels.find((entry) => entry.id === event.target.value);
+                      if (!next) return;
+                      setModel(next.id);
+                      setVoiceId(defaultNodeFlowTtsVoiceId(next.id));
+                    }}
+                  >
+                    {ttsModels.map((entry) => (
+                      <option key={entry.id} value={entry.id}>
+                        {entry.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <label className="nf-audio-field">
                   <span className="nf-audio-field-label">{t("audio.voiceLabel")}</span>
                   <select
@@ -387,24 +416,26 @@ export function NodeFlowAudioPanel({
                     ))}
                   </select>
                 </label>
-                <label className="nf-audio-field">
-                  <span className="nf-audio-field-label">{t("audio.speedLabel")}</span>
-                  <input
-                    type="number"
-                    className="nf-audio-speed"
-                    data-audio-speed="true"
-                    aria-label={t("audio.speedLabel")}
-                    min={TTS_SPEED_MIN}
-                    max={TTS_SPEED_MAX}
-                    step={0.1}
-                    title={SPEED_RANGE_LABEL}
-                    value={speed}
-                    disabled={locked || generating}
-                    onChange={(event) => {
-                      setSpeed(clampSpeed(Number(event.target.value)));
-                    }}
-                  />
-                </label>
+                {supportsSpeed ? (
+                  <label className="nf-audio-field">
+                    <span className="nf-audio-field-label">{t("audio.speedLabel")}</span>
+                    <input
+                      type="number"
+                      className="nf-audio-speed"
+                      data-audio-speed="true"
+                      aria-label={t("audio.speedLabel")}
+                      min={TTS_SPEED_MIN}
+                      max={TTS_SPEED_MAX}
+                      step={0.1}
+                      title={SPEED_RANGE_LABEL}
+                      value={speed}
+                      disabled={locked || generating}
+                      onChange={(event) => {
+                        setSpeed(clampSpeed(Number(event.target.value)));
+                      }}
+                    />
+                  </label>
+                ) : null}
               </div>
               <button
                 type="button"

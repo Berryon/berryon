@@ -88,7 +88,13 @@ export interface NodeFlowUIContextValue {
   /** D06: generate TTS audio for an audio node (host owns generation + subtitle node). */
   onGenerateAudio?: (
     nodeId: string,
-    input: { text: string; voiceId: string; speed: number; withSubtitles: boolean },
+    input: {
+      model: string;
+      text: string;
+      voiceId: string;
+      speed: number;
+      withSubtitles: boolean;
+    },
   ) => Promise<void> | void;
   /** D06: opens the audio upload flow for an audio node. */
   onUploadAudio?: (nodeId: string) => void;

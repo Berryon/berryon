@@ -1,4 +1,4 @@
-import { type NodeFlowDocument, TTS_SPEED_MAX, TTS_SPEED_MIN, type TtsVoiceId } from "@repo/shared";
+import { type NodeFlowDocument, TTS_SPEED_MAX, TTS_SPEED_MIN, type TtsModelId } from "@repo/shared";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -19,6 +19,7 @@ import type { useNodeFlowEditor } from "./use-node-flow-editor";
 type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;
 
 export interface NodeFlowAudioGenerateInput {
+  model: string;
   text: string;
   voiceId: string;
   speed: number;
@@ -54,7 +55,12 @@ export function useNodeFlowAudioNode(
       const speed = Number.isFinite(input.speed)
         ? Math.min(TTS_SPEED_MAX, Math.max(TTS_SPEED_MIN, input.speed))
         : 1;
-      const voiceoverInput = { text, voiceId: input.voiceId as TtsVoiceId, speed };
+      const voiceoverInput = {
+        model: input.model as TtsModelId,
+        text,
+        voiceId: input.voiceId,
+        speed,
+      };
       // One generate action owns one idempotency key; a failed retry reuses it unchanged.
       const attempt = nextNodeFlowTtsAttempt(attempts.current.get(nodeId) ?? null, voiceoverInput);
       attempts.current.set(nodeId, attempt);

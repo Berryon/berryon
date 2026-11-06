@@ -1,13 +1,22 @@
 import { UploadSimpleIcon } from "@phosphor-icons/react";
-import { type NodeFlowNode, TTS_SPEED_MAX, TTS_SPEED_MIN, type TtsVoiceId } from "@repo/shared";
+import { type NodeFlowNode, TTS_SPEED_MAX, TTS_SPEED_MIN, type TtsModelId } from "@repo/shared";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { listNodeFlowTtsVoices, type NodeFlowTtsVoice, TTS_TEXT_LIMIT } from "@/lib/node-flow-tts";
+import {
+  defaultNodeFlowTtsVoiceId,
+  listNodeFlowTtsModels,
+  listNodeFlowTtsVoices,
+  type NodeFlowTtsModel,
+  type NodeFlowTtsVoice,
+  nodeFlowTtsSupportsSpeed,
+  nodeFlowTtsTextLimit,
+} from "@/lib/node-flow-tts";
 import "./audio-node.css";
 
 export interface NodeFlowAudioGenerationInput {
+  model: TtsModelId;
   text: string;
-  voiceId: TtsVoiceId;
+  voiceId: string;
   speed: number;
   withSubtitles: boolean;
 }
@@ -17,8 +26,10 @@ export interface NodeFlowAudioNodePanelProps {
   locked?: boolean;
   generating?: boolean;
   error?: string;
-  /** Optional test/embedding injection for the voice list. */
+  /** Optional test/embedding injection for the voice list (applies to the selected model). */
   voices?: NodeFlowTtsVoice[];
+  /** Optional test/embedding injection for the model list. */
+  models?: NodeFlowTtsModel[];
   onGenerate: (input: NodeFlowAudioGenerationInput) => void;
   onUpload: () => void;
   onClose?: () => void;
@@ -230,6 +241,7 @@ export function NodeFlowAudioNodePanel({
   generating = false,
   error,
   voices,
+  models,
   onGenerate,
   onUpload,
   onClose,
@@ -237,23 +249,33 @@ export function NodeFlowAudioNodePanel({
   const { t } = useTranslation("nodeFlow");
   const panelRef = useRef<HTMLDivElement | null>(null);
   useAudioPanelViewportClamp(panelRef);
+  const modelOptions = useMemo<NodeFlowTtsModel[]>(
+    () => models ?? listNodeFlowTtsModels(),
+    [models],
+  );
+  const [model, setModel] = useState<TtsModelId>(modelOptions[0]?.id ?? "kokoro");
+  const textLimit = nodeFlowTtsTextLimit(model);
+  const supportsSpeed = nodeFlowTtsSupportsSpeed(model);
   const voiceOptions = useMemo<NodeFlowTtsVoice[]>(
-    () => voices ?? listNodeFlowTtsVoices(),
-    [voices],
+    () => voices ?? listNodeFlowTtsVoices(model),
+    [voices, model],
   );
   const [text, setText] = useState("");
-  const [voiceId, setVoiceId] = useState<TtsVoiceId>(voiceOptions[0]?.id ?? "af_heart");
+  const [voiceId, setVoiceId] = useState<string>(
+    voiceOptions[0]?.id ?? defaultNodeFlowTtsVoiceId(model),
+  );
   const [speed, setSpeed] = useState(1);
   const [withSubtitles, setWithSubtitles] = useState(false);
   const trimmed = text.trim();
   const charCount = trimmed.length;
-  const tooLong = charCount > TTS_TEXT_LIMIT;
+  const tooLong = charCount > textLimit;
   const canGenerate = !locked && !generating && trimmed.length > 0 && !tooLong;
   const hasMedia = Boolean(node.media?.url);
 
   const generate = () => {
     if (!canGenerate) return;
     onGenerate({
+      model,
       text: trimmed,
       voiceId,
       speed: clampSpeed(speed),
@@ -290,7 +312,7 @@ export function NodeFlowAudioNodePanel({
         <span className="nf-audio-panel-label">
           {t("audioNode.text")}
           <span className="nf-audio-panel-counter" data-audio-tts-count="true">
-            {t("audioNode.charCount", { count: charCount, max: TTS_TEXT_LIMIT })}
+            {t("audioNode.charCount", { count: charCount, max: textLimit })}
           </span>
         </span>
         <p className="nf-audio-panel-hint" data-audio-cost-hint="true">
@@ -300,13 +322,35 @@ export function NodeFlowAudioNodePanel({
           className="nf-audio-panel-textarea"
           data-audio-tts-text="true"
           aria-label={t("audioNode.text")}
-          maxLength={TTS_TEXT_LIMIT}
+          maxLength={textLimit}
           value={text}
           disabled={locked || generating}
           onChange={(event) => setText(event.target.value)}
         />
       </label>
       <div className="nf-audio-panel-row">
+        <label className="nf-audio-panel-field">
+          <span className="nf-audio-panel-label">{t("audioNode.model")}</span>
+          <select
+            className="nf-audio-panel-select"
+            data-audio-tts-model="true"
+            aria-label={t("audioNode.model")}
+            value={model}
+            disabled={locked || generating}
+            onChange={(event) => {
+              const next = modelOptions.find((entry) => entry.id === event.target.value);
+              if (!next) return;
+              setModel(next.id);
+              setVoiceId(defaultNodeFlowTtsVoiceId(next.id));
+            }}
+          >
+            {modelOptions.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {entry.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="nf-audio-panel-field">
           <span className="nf-audio-panel-label">{t("audioNode.voice")}</span>
           <select
@@ -327,25 +371,27 @@ export function NodeFlowAudioNodePanel({
             ))}
           </select>
         </label>
-        <label className="nf-audio-panel-field">
-          <span className="nf-audio-panel-label">
-            {t("audioNode.speed")} · {clampSpeed(speed).toFixed(1)}×
-          </span>
-          <input
-            type="range"
-            className="nf-audio-panel-range"
-            data-audio-tts-speed="true"
-            aria-label={t("audioNode.speed")}
-            aria-valuetext={`${clampSpeed(speed).toFixed(1)}×`}
-            title={SPEED_RANGE_LABEL}
-            min={TTS_SPEED_MIN}
-            max={TTS_SPEED_MAX}
-            step={0.1}
-            value={speed}
-            disabled={locked || generating}
-            onChange={(event) => setSpeed(clampSpeed(Number(event.target.value)))}
-          />
-        </label>
+        {supportsSpeed ? (
+          <label className="nf-audio-panel-field">
+            <span className="nf-audio-panel-label">
+              {t("audioNode.speed")} · {clampSpeed(speed).toFixed(1)}×
+            </span>
+            <input
+              type="range"
+              className="nf-audio-panel-range"
+              data-audio-tts-speed="true"
+              aria-label={t("audioNode.speed")}
+              aria-valuetext={`${clampSpeed(speed).toFixed(1)}×`}
+              title={SPEED_RANGE_LABEL}
+              min={TTS_SPEED_MIN}
+              max={TTS_SPEED_MAX}
+              step={0.1}
+              value={speed}
+              disabled={locked || generating}
+              onChange={(event) => setSpeed(clampSpeed(Number(event.target.value)))}
+            />
+          </label>
+        ) : null}
       </div>
       <label className="nf-audio-panel-check">
         <input

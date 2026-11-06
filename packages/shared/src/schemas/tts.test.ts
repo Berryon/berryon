@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  defaultTtsVoiceId,
+  TTS_MODELS,
   TTS_SPEED_MAX,
   TTS_SPEED_MIN,
   TTS_TEXT_MAX,
   TTS_VOICES,
+  TTS_VOICES_BY_MODEL,
   type TtsGenerateResult,
   type TtsVoiceId,
   ttsGenerateSchema,
+  ttsVoiceIdsForModel,
 } from "./tts";
 
 describe("TTS voice contract", () => {
@@ -28,8 +32,9 @@ describe("TTS voice contract", () => {
 });
 
 describe("ttsGenerateSchema", () => {
-  it("defaults to the American female voice at normal speed", () => {
+  it("defaults to Kokoro + the American female voice at normal speed", () => {
     expect(ttsGenerateSchema.parse({ text: "Hello" })).toEqual({
+      model: "kokoro",
       text: "Hello",
       voiceId: "af_heart",
       speed: 1,
@@ -99,5 +104,95 @@ describe("ttsGenerateSchema", () => {
     expect({ ...result, durationSeconds: null } satisfies TtsGenerateResult).toMatchObject({
       durationSeconds: null,
     });
+  });
+});
+
+describe("multi-model TTS contract", () => {
+  it("keeps Kokoro as the default and exposes three models", () => {
+    expect(TTS_MODELS.map((model) => model.id)).toEqual([
+      "kokoro",
+      "elevenlabs-v4",
+      "minimax-speech-2.8",
+    ]);
+    expect(defaultTtsVoiceId("kokoro")).toBe("af_heart");
+    expect(defaultTtsVoiceId("elevenlabs-v4")).toBe("Rachel");
+    expect(defaultTtsVoiceId("minimax-speech-2.8")).toBe("Wise_Woman");
+    // The legacy Kokoro export stays exactly the seven historical voices.
+    expect(TTS_VOICES_BY_MODEL.kokoro).toBe(TTS_VOICES);
+  });
+
+  it("exposes unique, non-empty curated voices per model", () => {
+    for (const model of TTS_MODELS) {
+      const voices = TTS_VOICES_BY_MODEL[model.id];
+      expect(voices.length).toBeGreaterThan(0);
+      expect(new Set(voices.map((voice) => voice.id)).size).toBe(voices.length);
+      for (const voice of voices) {
+        expect(voice.id.length).toBeGreaterThan(0);
+        expect(voice.label.length).toBeGreaterThan(0);
+      }
+    }
+    expect(ttsVoiceIdsForModel("elevenlabs-v4")).toContain("Aria");
+    expect(ttsVoiceIdsForModel("elevenlabs-v4")).toContain("Rachel");
+    expect(ttsVoiceIdsForModel("minimax-speech-2.8")).toContain("Wise_Woman");
+    expect(ttsVoiceIdsForModel("minimax-speech-2.8")).toContain("Deep_Voice_Man");
+  });
+
+  it("accepts each model's curated voices and rejects cross-model voices", () => {
+    for (const model of TTS_MODELS) {
+      for (const voice of TTS_VOICES_BY_MODEL[model.id]) {
+        expect(
+          ttsGenerateSchema.safeParse({ model: model.id, text: "Hi", voiceId: voice.id }).success,
+        ).toBe(true);
+      }
+    }
+    expect(
+      ttsGenerateSchema.safeParse({ model: "elevenlabs-v4", text: "Hi", voiceId: "af_heart" })
+        .success,
+    ).toBe(false);
+    expect(
+      ttsGenerateSchema.safeParse({ model: "minimax-speech-2.8", text: "Hi", voiceId: "Aria" })
+        .success,
+    ).toBe(false);
+    expect(
+      ttsGenerateSchema.safeParse({ model: "kokoro", text: "Hi", voiceId: "Wise_Woman" }).success,
+    ).toBe(false);
+  });
+
+  it("enforces the per-model script limits", () => {
+    expect(
+      ttsGenerateSchema.safeParse({
+        model: "elevenlabs-v4",
+        text: "x".repeat(5000),
+        voiceId: "Aria",
+      }).success,
+    ).toBe(true);
+    expect(
+      ttsGenerateSchema.safeParse({
+        model: "elevenlabs-v4",
+        text: "x".repeat(5001),
+        voiceId: "Aria",
+      }).success,
+    ).toBe(false);
+    expect(
+      ttsGenerateSchema.safeParse({
+        model: "minimax-speech-2.8",
+        text: "x".repeat(10000),
+        voiceId: "Wise_Woman",
+      }).success,
+    ).toBe(true);
+    expect(
+      ttsGenerateSchema.safeParse({
+        model: "minimax-speech-2.8",
+        text: "x".repeat(10001),
+        voiceId: "Wise_Woman",
+      }).success,
+    ).toBe(false);
+    expect(ttsGenerateSchema.safeParse({ text: "x".repeat(1001) }).success).toBe(false);
+  });
+
+  it("rejects unknown models", () => {
+    expect(
+      ttsGenerateSchema.safeParse({ model: "elevenlabs-v5", text: "Hi", voiceId: "Aria" }).success,
+    ).toBe(false);
   });
 });

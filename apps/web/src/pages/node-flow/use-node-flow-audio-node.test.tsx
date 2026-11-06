@@ -23,7 +23,7 @@ await i18n.init({
 const realFetch = globalThis.fetch;
 
 interface CapturedRequest {
-  body: { text: string; voiceId: string; speed: number; requestKey?: string };
+  body: { model: string; text: string; voiceId: string; speed: number; requestKey?: string };
 }
 
 /** Serve a TTS generate response; `failures` leading calls reject like a dropped network. */
@@ -92,6 +92,7 @@ test("generateTts clamps the speed to the shared contract and reuses the request
   // First attempt: the transport fails, so the generated payload never reaches the server.
   await act(async () => {
     await hook.result.current.generateTts("audio-1", {
+      model: "kokoro",
       text: "Hello",
       voiceId: "af_heart",
       speed: 2,
@@ -106,6 +107,7 @@ test("generateTts clamps the speed to the shared contract and reuses the request
   // Retry of the unchanged payload reuses the idempotency key.
   await act(async () => {
     await hook.result.current.generateTts("audio-1", {
+      model: "kokoro",
       text: "Hello",
       voiceId: "af_heart",
       speed: 2,
@@ -126,6 +128,7 @@ test("generateTts clamps the speed to the shared contract and reuses the request
   // A generate action after a successful response starts a new logical attempt.
   await act(async () => {
     await hook.result.current.generateTts("audio-1", {
+      model: "kokoro",
       text: "Hello",
       voiceId: "af_heart",
       speed: 2,
@@ -140,7 +143,13 @@ test("generateTts clamps the speed to the shared contract and reuses the request
 test("generateTts starts a new attempt when the payload changes", async () => {
   const calls = stubTts(2);
   const { hook } = renderAudioNodeHook(audioDocument());
-  const input = { text: "Hello", voiceId: "af_heart", speed: 1, withSubtitles: false };
+  const input = {
+    model: "kokoro",
+    text: "Hello",
+    voiceId: "af_heart",
+    speed: 1,
+    withSubtitles: false,
+  };
   await act(async () => {
     await hook.result.current.generateTts("audio-1", input);
   });

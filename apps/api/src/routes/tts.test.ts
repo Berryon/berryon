@@ -125,7 +125,9 @@ async function readUsage(userId: string) {
 
 describe("TTS route helpers", () => {
   it("maps the shared input onto the fal Kokoro prompt input", () => {
-    expect(buildTtsFalInput({ text: "Hello", voiceId: "am_puck", speed: 1.25 })).toEqual({
+    expect(
+      buildTtsFalInput({ model: "kokoro", text: "Hello", voiceId: "am_puck", speed: 1.25 }),
+    ).toEqual({
       prompt: "Hello",
       voice: "am_puck",
       speed: 1.25,

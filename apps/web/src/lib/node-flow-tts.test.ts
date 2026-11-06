@@ -2,9 +2,14 @@ import assert from "node:assert/strict";
 import test, { afterEach } from "node:test";
 import { TTS_SPEED_MAX, TTS_SPEED_MIN, TTS_TEXT_MAX, ttsGenerateSchema } from "@repo/shared";
 import {
+  defaultNodeFlowTtsVoiceId,
   generateNodeFlowVoiceover,
+  listNodeFlowTtsModels,
+  listNodeFlowTtsVoices,
   nextNodeFlowTtsAttempt,
   nodeFlowTtsAttemptSignature,
+  nodeFlowTtsSupportsSpeed,
+  nodeFlowTtsTextLimit,
   TTS_TEXT_LIMIT,
 } from "./node-flow-tts";
 
@@ -56,13 +61,14 @@ test("voiceover generation sends the payload unchanged when no request key is su
   const captured: Array<Record<string, unknown>> = [];
   stubTtsGenerate(captured);
   const asset = await generateNodeFlowVoiceover({
+    model: "kokoro",
     text: "Narration line",
     voiceId: "am_michael",
     speed: TTS_SPEED_MAX,
   });
   assert.deepEqual(asset, TTS_ASSET);
   assert.deepEqual(captured, [
-    { text: "Narration line", voiceId: "am_michael", speed: TTS_SPEED_MAX },
+    { model: "kokoro", text: "Narration line", voiceId: "am_michael", speed: TTS_SPEED_MAX },
   ]);
   assert.equal("requestKey" in (captured[0] ?? {}), false);
 });
@@ -71,11 +77,12 @@ test("voiceover generation forwards the idempotency request key to the API", asy
   const captured: Array<Record<string, unknown>> = [];
   stubTtsGenerate(captured);
   await generateNodeFlowVoiceover(
-    { text: "Narration line", voiceId: "af_heart", speed: 1 },
+    { model: "kokoro", text: "Narration line", voiceId: "af_heart", speed: 1 },
     "11111111-2222-4333-8444-555555555555",
   );
   assert.deepEqual(captured, [
     {
+      model: "kokoro",
       text: "Narration line",
       voiceId: "af_heart",
       speed: 1,
@@ -85,7 +92,7 @@ test("voiceover generation forwards the idempotency request key to the API", asy
 });
 
 test("a pending attempt keeps its key for an unchanged retry and mints a new key after edits", () => {
-  const input = { text: "Take one", voiceId: "af_heart" as const, speed: 1 };
+  const input = { model: "kokoro" as const, text: "Take one", voiceId: "af_heart", speed: 1 };
   const keys = ["key-a", "key-b", "key-c"];
   let index = 0;
   const createKey = () => keys[index++] ?? `key-${index}`;
@@ -112,4 +119,47 @@ test("a pending attempt keeps its key for an unchanged retry and mints a new key
     createKey,
   );
   assert.equal(retriedWithDifferentText.requestKey, "key-c");
+});
+
+test("the UI exposes every TTS model with its own curated voices and limits", () => {
+  const models = listNodeFlowTtsModels();
+  assert.deepEqual(
+    models.map((model) => model.id),
+    ["kokoro", "elevenlabs-v4", "minimax-speech-2.8"],
+  );
+  assert.equal(models[0]?.label, "Kokoro");
+  assert.equal(defaultNodeFlowTtsVoiceId("kokoro"), "af_heart");
+  assert.equal(defaultNodeFlowTtsVoiceId("elevenlabs-v4"), "Rachel");
+  assert.equal(defaultNodeFlowTtsVoiceId("minimax-speech-2.8"), "Wise_Woman");
+
+  const kokoro = listNodeFlowTtsVoices();
+  assert.equal(kokoro.length, 7);
+  assert.ok(kokoro.some((voice) => voice.id === "af_heart"));
+  const eleven = listNodeFlowTtsVoices("elevenlabs-v4");
+  assert.ok(eleven.some((voice) => voice.id === "Aria"));
+  assert.equal(
+    eleven.some((voice) => voice.id === "af_heart"),
+    false,
+  );
+  const minimax = listNodeFlowTtsVoices("minimax-speech-2.8");
+  assert.ok(minimax.some((voice) => voice.id === "Wise_Woman"));
+  assert.equal(
+    minimax.some((voice) => voice.id === "Aria"),
+    false,
+  );
+
+  assert.equal(nodeFlowTtsTextLimit("kokoro"), TTS_TEXT_MAX);
+  assert.equal(nodeFlowTtsTextLimit("elevenlabs-v4"), 5000);
+  assert.equal(nodeFlowTtsTextLimit("minimax-speech-2.8"), 10000);
+  assert.equal(nodeFlowTtsSupportsSpeed("kokoro"), true);
+  assert.equal(nodeFlowTtsSupportsSpeed("elevenlabs-v4"), false);
+  assert.equal(nodeFlowTtsSupportsSpeed("minimax-speech-2.8"), true);
+});
+
+test("the attempt signature changes when the model changes", () => {
+  const base = { model: "kokoro" as const, text: "Same line", voiceId: "af_heart", speed: 1 };
+  assert.notEqual(
+    nodeFlowTtsAttemptSignature(base),
+    nodeFlowTtsAttemptSignature({ ...base, model: "elevenlabs-v4", voiceId: "Aria" }),
+  );
 });

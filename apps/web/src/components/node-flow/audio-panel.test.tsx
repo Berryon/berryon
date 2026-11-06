@@ -98,8 +98,13 @@ function fakeGenerator(
     durationSeconds: 2.5,
   },
 ) {
-  const calls: Array<{ text: string; voiceId: string; speed: number }> = [];
-  const generate = async (input: { text: string; voiceId: string; speed: number }) => {
+  const calls: Array<{ model: string; text: string; voiceId: string; speed: number }> = [];
+  const generate = async (input: {
+    model: string;
+    text: string;
+    voiceId: string;
+    speed: number;
+  }) => {
     calls.push(input);
     return result;
   };
@@ -182,7 +187,7 @@ test("generating a voiceover calls the injected generator with the UI parameters
     fireEvent.click(view.container.querySelector("[data-audio-generate]") as Element);
   });
   assert.deepEqual(generator.calls, [
-    { text: "A calmer opening line", voiceId: "am_michael", speed: 1.2 },
+    { model: "kokoro", text: "A calmer opening line", voiceId: "am_michael", speed: 1.2 },
   ]);
   assert.equal(fake.commits.length, 1);
   const plan = buildNodeFlowTimeline(fake.current);
@@ -383,7 +388,7 @@ test("the numeric speed input cannot submit a value the shared contract rejects"
   await act(async () => {
     fireEvent.click(view.container.querySelector("[data-audio-generate]") as Element);
   });
-  const payload = generator.calls.at(-1) ?? { text: "", voiceId: "", speed: 0 };
+  const payload = generator.calls.at(-1) ?? { model: "kokoro", text: "", voiceId: "", speed: 0 };
   assert.equal(payload.speed, TTS_SPEED_MAX);
   assert.equal(
     ttsGenerateSchema.safeParse({
@@ -691,4 +696,50 @@ test("refresh reloads the audio library", async () => {
   });
   assert.equal(calls, 2);
   assert.equal(view.container.querySelectorAll("[data-audio-asset]").length, 2);
+});
+
+test("the model selector swaps the curated voice list and adapts the text limit", () => {
+  const fake = createFakeEditor(baseDocument());
+  const view = renderAudioPanel(fake.current, fake.editor, {
+    generateVoiceover: fakeGenerator().generate,
+  });
+  openPanel();
+  const model = view.container.querySelector("[data-audio-model]") as HTMLSelectElement;
+  assert.deepEqual(
+    [...model.options].map((option) => option.value),
+    ["kokoro", "elevenlabs-v4", "minimax-speech-2.8"],
+  );
+  assert.equal(model.value, "kokoro");
+  const voice = view.container.querySelector("[data-audio-voice]") as HTMLSelectElement;
+  assert.equal(voice.value, "af_heart");
+  const text = view.container.querySelector("[data-audio-text]") as HTMLTextAreaElement;
+  assert.equal(text.maxLength, 1000);
+
+  fireEvent.change(model, { target: { value: "elevenlabs-v4" } });
+  assert.equal(voice.value, "Rachel");
+  assert.deepEqual(
+    [...voice.options].map((option) => option.value),
+    [
+      "Aria",
+      "Rachel",
+      "Charlotte",
+      "Sarah",
+      "Laura",
+      "Charlie",
+      "George",
+      "Liam",
+      "Alice",
+      "Jessica",
+      "Brian",
+      "Daniel",
+    ],
+  );
+  assert.equal(text.maxLength, 5000);
+  // ElevenLabs v4 has no speed control: the UI must not offer one.
+  assert.equal(view.container.querySelector("[data-audio-speed]"), null);
+
+  fireEvent.change(model, { target: { value: "minimax-speech-2.8" } });
+  assert.equal(voice.value, "Wise_Woman");
+  assert.equal(text.maxLength, 10000);
+  assert.ok(view.container.querySelector("[data-audio-speed]"));
 });
