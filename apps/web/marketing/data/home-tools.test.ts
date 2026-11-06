@@ -32,6 +32,7 @@ test("the directory preserves published tools while homepage choices stay curate
     "/angry-dance-filter",
     "/hotel-lobby-ai",
     "/gpt-image-2-6",
+    "/liminal-ai-alternative",
     "/ai-love-story-video",
     "/ai-avatar-video",
     "/ai-image-models-for-fashion",

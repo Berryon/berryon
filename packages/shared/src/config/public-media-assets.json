@@ -6290,5 +6290,13 @@
     "contentType": "image/svg+xml",
     "width": 1024,
     "height": 1024
+  },
+  "/blog/500-days-of-summer-meme.webp": {
+    "url": "https://img.berryon.art/marketing/seo/3f09d6a2d85eaaec/blog/500-days-of-summer-meme.webp",
+    "sha256": "3f09d6a2d85eaaec9d1436d05e525d1e7046c8807412aade0eaaec6cb0b7be82",
+    "bytes": 226408,
+    "contentType": "image/webp",
+    "width": 1600,
+    "height": 900
   }
 }

@@ -118,6 +118,11 @@ const aiLoveStoryVideoDiscovery: [string, string] = [
   "Upload two photos and get a silent 4-second vertical love-story clip: couple, proposal or wedding styling, then add your own music.",
 ];
 
+const liminalAiAlternativeDiscovery: [string, string] = [
+  "Liminal AI alternative",
+  "How Liminal AI's agentic UGC pipeline compares with Berryon's canvas for avatar video, pricing, voice and control.",
+];
+
 const aiAvatarVideoDiscovery: [string, string] = [
   "AI Avatar Video",
   "Turn one clear photo into a silent 4-second talking-head clip for presenter intros, UGC ads and explainers.",
@@ -240,6 +245,14 @@ export function getDiscoveryTools(locale: MarketingLocale): DiscoveryTool[] {
       category: "design",
       kind: "ai",
       afterSrc: "/hotel-lobby-ai/couple-poster.webp",
+    },
+    {
+      href: "/liminal-ai-alternative",
+      label: liminalAiAlternativeDiscovery[0],
+      body: liminalAiAlternativeDiscovery[1],
+      category: "design",
+      kind: "ai",
+      afterSrc: "/ai-avatar-video/presenter-poster.webp",
     },
     {
       href: "/ai-love-story-video",

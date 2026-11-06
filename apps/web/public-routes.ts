@@ -156,6 +156,12 @@ export const publicRouteEntries = [
     locales: [],
   },
   {
+    id: "liminal-ai-alternative",
+    path: "liminal-ai-alternative",
+    module: "pages/public/liminal-ai-alternative.tsx",
+    locales: [],
+  },
+  {
     id: "blog",
     path: "blog",
     module: "pages/public/blog.tsx",
