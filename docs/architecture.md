@@ -195,6 +195,9 @@ apps/api/src/services/
 - Registry entries with `provider: "apimart"` route to `ApimartAIService`, including Veo.
 - Inpaint, upscale, background removal, decomposition, and expand use explicit fal.ai tool-model
   registry entries.
+- `pnpm check:models` diffs APIMart's live image catalog against the mapped provider slugs in
+  `apps/api/src/lib/apimart-image-model-configs.ts`; the `Model catalog` workflow runs it weekly so a
+  new upstream model fails the job until it is mapped or explicitly ignored.
 
 **Injection via middleware** (`middleware/services.ts`):
 ```typescript

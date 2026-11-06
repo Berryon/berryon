@@ -22,6 +22,10 @@ import {
 
 export { ApimartApiError, ApimartTimeoutError } from "./apimart-provider-http";
 
+import {
+  APIMART_IMAGE_MODEL_CONFIGS,
+  type ApimartModelConfig,
+} from "./apimart-image-model-configs";
 import type {
   GenerateImageParams,
   GenerateImageResult,
@@ -31,77 +35,9 @@ import type {
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
 
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
-const APIMART_NANO_BANANA_2_MODEL = "gemini-3.1-flash-image-preview";
-const APIMART_NANO_BANANA_PRO_MODEL = "gemini-3-pro-image-preview";
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
 const DEFAULT_TIMEOUT_MS = APIMART_IMAGE_GENERATION_TIMEOUT_MS;
 const DEFAULT_REQUEST_TIMEOUT_MS = APIMART_REQUEST_TIMEOUT_MS;
-
-interface ApimartModelConfig {
-  model: string;
-  supportsQuality?: boolean;
-  /** Text-to-image GIF output through `output_format: "gif"`. */
-  supportsGif?: boolean;
-  omitResolution?: boolean;
-  lowerCaseResolution?: boolean;
-  useCustomDimensions?: boolean;
-  sendAutoSize?: boolean;
-}
-
-// Supplier cost context lives in docs/pricing/2026-05-24-apimart-generation-supplier-costs.md.
-// Keep user-facing credits stable unless we deliberately reprice consumption.
-// GPT uses APIMart's official routes here because the cheaper generic GPT routes
-// do not expose the same quality/custom-dimension surface we need to preserve.
-const APIMART_IMAGE_MODEL_CONFIGS: Record<string, ApimartModelConfig> = {
-  "nano-banana-2": { model: APIMART_NANO_BANANA_2_MODEL },
-  "nano-banana-pro": { model: APIMART_NANO_BANANA_PRO_MODEL },
-  "seedream-5-lite": { model: "doubao-seedream-5-0-lite" },
-  "seedream-5-pro": { model: "doubao-seedream-5-0-pro" },
-  "flux-2-pro": { model: "flux-2-pro" },
-  "flux-3-image-klein": { model: "flux-3-image-klein", lowerCaseResolution: true },
-  "gpt-image-1.5": {
-    model: "gpt-image-1.5-official",
-    supportsQuality: true,
-    omitResolution: true,
-  },
-  "gpt-image-2.5-flare": {
-    model: "gpt-image-2.5-flare",
-    supportsQuality: true,
-    lowerCaseResolution: true,
-    useCustomDimensions: true,
-    sendAutoSize: true,
-  },
-  "gpt-image-2.5-sunburst": {
-    model: "gpt-image-2.5-sunburst",
-    supportsQuality: true,
-    lowerCaseResolution: true,
-    useCustomDimensions: true,
-    sendAutoSize: true,
-  },
-  "gpt-image-2.6-flare": {
-    model: "gpt-image-2.6-flare",
-    supportsQuality: true,
-    supportsGif: true,
-    lowerCaseResolution: true,
-    useCustomDimensions: true,
-    sendAutoSize: true,
-  },
-  "gpt-image-2.6-sunburst": {
-    model: "gpt-image-2.6-sunburst",
-    supportsQuality: true,
-    supportsGif: true,
-    lowerCaseResolution: true,
-    useCustomDimensions: true,
-    sendAutoSize: true,
-  },
-  "gpt-image-2": {
-    model: "gpt-image-2-official",
-    supportsQuality: true,
-    lowerCaseResolution: true,
-    useCustomDimensions: true,
-    sendAutoSize: true,
-  },
-};
 
 export interface ApimartImageGenerationBody {
   model: string;

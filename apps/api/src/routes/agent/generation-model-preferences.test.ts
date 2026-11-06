@@ -48,7 +48,7 @@ describe("agent generation model preferences", () => {
       expect.objectContaining({ code: "INVALID_GENERATION_MODEL" }),
     );
     expect(resolveAgentImageModel(undefined, { imageModelId: "future-image-model" })).toBe(
-      "gpt-image-2.5-flare",
+      "gpt-image-2.6-flare",
     );
   });
 

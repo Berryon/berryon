@@ -30,6 +30,7 @@ const unitTests = [
   "generation-video-validation",
   "provider-retry",
   "apimart-provider-http",
+  "apimart-image-model-configs",
   "apimart-video-adapter",
   "rate-limit",
   "signup-attribution",
