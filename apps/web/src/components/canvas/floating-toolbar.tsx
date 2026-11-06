@@ -1,4 +1,9 @@
-import { CropIcon, MagnifyingGlassPlusIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import {
+  CropIcon,
+  MagnifyingGlassPlusIcon,
+  PencilSimpleIcon,
+  PlayCircleIcon,
+} from "@phosphor-icons/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -25,6 +30,7 @@ import { MultiSelectToolbar } from "./multi-select-toolbar";
 import type { CanvasRemixStatus } from "./use-canvas-remix-session";
 import { useToolbarRemoveBackground } from "./use-toolbar-remove-background";
 import { useToolbarUpscale } from "./use-toolbar-upscale";
+import { VideoPreviewDialog } from "./video-preview-dialog";
 
 type ToolbarShape = TLImageShape | TLVideoShape;
 interface FloatingToolbarProps {
@@ -40,14 +46,31 @@ interface FloatingToolbarProps {
 
 export function FloatingToolbar(props: FloatingToolbarProps) {
   const [imagePreview, setImagePreview] = useState<{ src: string; alt: string } | null>(null);
+  const [videoPreview, setVideoPreview] = useState<{
+    src: string;
+    label: string;
+    duration?: number;
+  } | null>(null);
   return (
     <>
-      <FloatingToolbarActions {...props} onPreviewImage={setImagePreview} />
+      <FloatingToolbarActions
+        {...props}
+        onPreviewImage={setImagePreview}
+        onPreviewVideo={setVideoPreview}
+      />
       {imagePreview && (
         <ImagePreviewDialog
           src={imagePreview.src}
           alt={imagePreview.alt}
           onClose={() => setImagePreview(null)}
+        />
+      )}
+      {videoPreview && (
+        <VideoPreviewDialog
+          src={videoPreview.src}
+          label={videoPreview.label}
+          durationHint={videoPreview.duration}
+          onClose={() => setVideoPreview(null)}
         />
       )}
     </>
@@ -64,7 +87,11 @@ function FloatingToolbarActions({
   onStartCompress,
   onStartVideoEdit,
   onPreviewImage,
-}: FloatingToolbarProps & { onPreviewImage: (image: { src: string; alt: string }) => void }) {
+  onPreviewVideo,
+}: FloatingToolbarProps & {
+  onPreviewImage: (image: { src: string; alt: string }) => void;
+  onPreviewVideo: (video: { src: string; label: string; duration?: number }) => void;
+}) {
   const editor = useEditor();
   const { data: session, isPending: isSessionPending } = useSession();
   const decomposeSubmittingRef = useRef(false);
@@ -315,6 +342,18 @@ function FloatingToolbarActions({
   };
 
   const handleVideoEdit = () => onStartVideoEdit?.(selectedImageId as TLShapeId);
+  const handleVideoPreview = () => {
+    const shape = getSelectedShape();
+    if (shape?.type !== "video") return;
+    const meta = getSelectedImageMeta();
+    const src = getSelectedAssetUrl() ?? meta?.videoUrl;
+    if (!src) return;
+    onPreviewVideo({
+      src,
+      label: meta?.name || "",
+      duration: meta?.duration,
+    });
+  };
   const handleSaveToAssets = () => {
     const meta = getSelectedImageMeta();
     if (!meta?.imageId) return;
@@ -437,7 +476,23 @@ function FloatingToolbarActions({
         }}
       >
         {isVideo ? (
-          <FloatingToolbarVideoEditButton onActivate={handleVideoEdit} compact={compact} />
+          <>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={handleVideoPreview}
+                  className={toolbarButtonClassName}
+                  aria-label={t("videoPreview.open")}
+                >
+                  <PlayCircleIcon className="h-4 w-4" />
+                  {!compact && <span>{t("videoPreview.open")}</span>}
+                </button>
+              </TooltipTrigger>
+              {compact && <TooltipContent side="top">{t("videoPreview.open")}</TooltipContent>}
+            </Tooltip>
+            <FloatingToolbarVideoEditButton onActivate={handleVideoEdit} compact={compact} />
+          </>
         ) : (
           <>
             <Tooltip>

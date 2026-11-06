@@ -187,8 +187,20 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
       if (!json.success) throw new Error(t("storyboardBar.generateVideo"));
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const data = json.data as any;
-      const video = data.video as { r2Url: string; id: string };
-      updatePlaceholderWithVideo(editor, shapeIdStr, video.r2Url, video.id);
+      const video = data.video as {
+        r2Url: string;
+        id: string;
+        width?: number;
+        height?: number;
+      };
+      updatePlaceholderWithVideo(
+        editor,
+        shapeIdStr,
+        video.r2Url,
+        video.id,
+        undefined,
+        video.width && video.height ? { width: video.width, height: video.height } : undefined,
+      );
       requestCanvasSave();
     } catch (err) {
       console.error("[StoryboardVideo] generation failed:", err);

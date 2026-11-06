@@ -315,12 +315,17 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
               resolvedMeta,
             );
           } else {
+            const videoDimensions =
+              taskResult?.width && taskResult?.height
+                ? { width: taskResult.width, height: taskResult.height }
+                : undefined;
             updatePlaceholderWithVideo(
               editor,
               binding.shapeId,
               result.resultUrl,
               result.mediaId,
               resolvedMeta,
+              videoDimensions,
             );
           }
           const resolvedShapeId = findResolvedGenerationShapeId(

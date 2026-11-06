@@ -5,17 +5,31 @@ import {
   getNextPlaceholderDraftState,
   getPlaceholderSize,
   getResizedPlaceholderFrame,
+  getResizedResultFrame,
 } from "./placeholder-layout";
 
-test("new images default to 640 units and video placeholders retain 320 units", () => {
+test("new images and videos default to 640 units with their real aspect ratio", () => {
   assert.deepEqual(getPlaceholderSize("16:9", "image"), { w: 640, h: 360 });
   assert.deepEqual(getPlaceholderDimensions("auto"), { width: 640, height: 640 });
-  assert.deepEqual(getVideoPlaceholderDimensions("16:9"), { width: 320, height: 180 });
-  assert.deepEqual(getPlaceholderSize("9:16", "video"), { w: 180, h: 320 });
+  assert.deepEqual(getVideoPlaceholderDimensions("16:9"), { width: 640, height: 360 });
+  assert.deepEqual(getPlaceholderSize("9:16", "video"), { w: 360, h: 640 });
+  assert.deepEqual(getVideoPlaceholderDimensions("1:1"), { width: 640, height: 640 });
+  assert.deepEqual(getVideoPlaceholderDimensions("auto"), { width: 640, height: 360 });
   assert.deepEqual(getPlaceholderDimensions("4:3", 480), { width: 480, height: 360 });
   assert.deepEqual(getVideoPlaceholderDimensions("9:16", 480), { width: 270, height: 480 });
   assert.deepEqual(getPlaceholderSize("10000:1", "image"), { w: 640, h: 1 });
   assert.deepEqual(getPlaceholderSize("1:10000", "image"), { w: 1, h: 640 });
+});
+
+test("finished video results adopt the real aspect ratio and keep the frame center", () => {
+  assert.deepEqual(
+    getResizedResultFrame({ x: 0, y: 0, w: 640, h: 360 }, { width: 720, height: 1280 }, "video"),
+    { x: 140, y: -140, w: 360, h: 640 },
+  );
+  assert.deepEqual(
+    getResizedResultFrame({ x: 0, y: 0, w: 360, h: 640 }, { width: 1920, height: 1080 }, "video"),
+    { x: -140, y: 140, w: 640, h: 360 },
+  );
 });
 
 test("resizing preserves exact center for fractional coordinates and rotated frames", () => {

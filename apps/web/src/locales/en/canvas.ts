@@ -30,6 +30,21 @@ export const canvas = {
     loadFailed: "Could not load the original image.",
     retry: "Retry",
   },
+  videoPreview: {
+    open: "Preview video",
+    video: "Video",
+    description:
+      "Use the player controls: Space to play or pause, arrow keys to seek, M to mute. Press Escape to close.",
+    close: "Close video preview",
+    play: "Play video",
+    pause: "Pause video",
+    mute: "Mute video",
+    unmute: "Unmute video",
+    seek: "Seek video",
+    fullscreen: "View full screen",
+    loadFailed: "Could not load the video.",
+    retry: "Retry",
+  },
   sketchBoard,
   topBar: {
     back: "Back",

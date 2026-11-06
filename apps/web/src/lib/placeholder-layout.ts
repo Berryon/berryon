@@ -25,7 +25,7 @@ export interface PlaceholderDraftMeta {
 }
 
 export const DEFAULT_PLACEHOLDER_BASE_SIZE = 640;
-export const DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE = 320;
+export const DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE = 640;
 
 export function getPlaceholderSize(
   aspectRatio: string,
@@ -34,16 +34,17 @@ export function getPlaceholderSize(
     ? DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE
     : DEFAULT_PLACEHOLDER_BASE_SIZE,
 ): Pick<PlaceholderFrame, "w" | "h"> {
-  if (mediaType === "video") {
-    if (aspectRatio === "9:16") {
-      return { w: Math.round(baseSize * (9 / 16)), h: baseSize };
+  // Video aspect ratios follow the same long-edge rule as images. "auto" is a
+  // provider decision, so the frame stays 16:9 until the real result arrives.
+  const normalizedAspectRatio =
+    mediaType === "video" && aspectRatio === "auto" ? "16:9" : aspectRatio;
+  const [wRatio, hRatio] = normalizedAspectRatio.split(":").map(Number);
+  if (!wRatio || !hRatio) {
+    if (mediaType === "video") {
+      return { w: baseSize, h: Math.max(1, Math.round(baseSize * (9 / 16))) };
     }
-
-    return { w: baseSize, h: Math.round(baseSize * (9 / 16)) };
+    return { w: baseSize, h: baseSize };
   }
-
-  const [wRatio, hRatio] = aspectRatio.split(":").map(Number);
-  if (!wRatio || !hRatio) return { w: baseSize, h: baseSize };
 
   const ratio = wRatio / hRatio;
   if (ratio >= 1) {
@@ -68,6 +69,22 @@ export function getResizedPlaceholderFrame(
     w,
     h,
   };
+}
+
+/**
+ * Frame for a finished media result: keep the placeholder's long edge and
+ * center, then adopt the real result aspect ratio (preserving rotation).
+ */
+export function getResizedResultFrame(
+  frame: PlaceholderFrame,
+  dimensions: { width: number; height: number },
+  mediaType: PlaceholderMediaType,
+): PlaceholderFrame {
+  return getResizedPlaceholderFrame(frame, {
+    aspectRatio: `${dimensions.width}:${dimensions.height}`,
+    mediaType,
+    baseSize: Math.max(frame.w, frame.h),
+  });
 }
 
 export function getNextPlaceholderDraftState(

@@ -12,6 +12,7 @@ import { getImageDimensions } from "../image-assets-helpers";
 import {
   DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE,
   getResizedPlaceholderFrame,
+  getResizedResultFrame,
 } from "../placeholder-layout";
 import {
   safeCreateAssets,
@@ -153,14 +154,30 @@ export const updatePlaceholderWithVideo = (
   videoUrl: string,
   videoId: string,
   metaOverride?: Partial<ImageMeta>,
+  dimensions?: { width: number; height: number },
 ): void => {
   const shape = editor.getShape(shapeId as TLShapeId);
   if (!shape || shape.type !== "image") return;
 
   const currentMeta = shape.meta as ImageMeta;
-  const w = (shape.props as { w: number }).w || DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE;
-  const h = (shape.props as { h: number }).h || DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE;
-  const { x, y } = shape;
+  const placeholderW = (shape.props as { w: number }).w || DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE;
+  const placeholderH = (shape.props as { h: number }).h || DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE;
+  const hasDimensions = Boolean(dimensions && dimensions.width > 0 && dimensions.height > 0);
+  const width = hasDimensions ? dimensions!.width : placeholderW;
+  const height = hasDimensions ? dimensions!.height : placeholderH;
+  const frame = hasDimensions
+    ? getResizedResultFrame(
+        {
+          x: shape.x,
+          y: shape.y,
+          w: placeholderW,
+          h: placeholderH,
+          rotation: shape.rotation,
+        },
+        { width, height },
+        "video",
+      )
+    : { x: shape.x, y: shape.y, w: placeholderW, h: placeholderH };
 
   // Create video asset
   const newAssetId = AssetRecordType.createId();
@@ -175,8 +192,8 @@ export const updatePlaceholderWithVideo = (
           props: {
             name: "generated-video.mp4",
             src: videoUrl,
-            w,
-            h,
+            w: width,
+            h: height,
             mimeType: "video/mp4",
             isAnimated: true,
           },
@@ -195,9 +212,11 @@ export const updatePlaceholderWithVideo = (
     modelId: currentMeta.modelId,
     modelName: currentMeta.modelName,
     prompt: currentMeta.prompt,
-    aspectRatio: currentMeta.aspectRatio
-      ? normalizeAspectRatio(currentMeta.aspectRatio)
-      : currentMeta.aspectRatio,
+    aspectRatio: hasDimensions
+      ? normalizeAspectRatio(`${width}:${height}`)
+      : currentMeta.aspectRatio
+        ? normalizeAspectRatio(currentMeta.aspectRatio)
+        : currentMeta.aspectRatio,
     generatedAt: Date.now(),
     duration: currentMeta.duration,
     resolution: currentMeta.resolution,
@@ -205,8 +224,8 @@ export const updatePlaceholderWithVideo = (
     ...metaOverride,
     imageId: metaOverride?.imageId ?? videoId,
     videoUrl: metaOverride?.videoUrl ?? videoUrl,
-    originalWidth: metaOverride?.originalWidth ?? currentMeta.originalWidth ?? w,
-    originalHeight: metaOverride?.originalHeight ?? currentMeta.originalHeight ?? h,
+    originalWidth: metaOverride?.originalWidth ?? currentMeta.originalWidth ?? width,
+    originalHeight: metaOverride?.originalHeight ?? currentMeta.originalHeight ?? height,
   });
   const currentBinding =
     currentMeta.generation?.status === "pending" ? currentMeta.generation : undefined;
@@ -227,12 +246,12 @@ export const updatePlaceholderWithVideo = (
       {
         id: newShapeId,
         type: "video",
-        x,
-        y,
+        x: frame.x,
+        y: frame.y,
         props: {
           assetId: newAssetId,
-          w,
-          h,
+          w: frame.w,
+          h: frame.h,
         },
         meta: resolvedMeta,
       },

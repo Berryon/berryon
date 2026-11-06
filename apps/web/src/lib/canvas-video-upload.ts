@@ -23,6 +23,7 @@ import { i18n } from "@/i18n";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { fitPlacedSize } from "@/lib/canvas-placement-size";
 import { type ImageMeta, sanitizeMeta } from "@/lib/image-assets";
+import { DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE } from "@/lib/placeholder-layout";
 import { MAX_CONCURRENT_UPLOADS, type UploadTask } from "@/stores/upload-slice";
 import { useAIStore } from "@/stores/use-ai-store";
 
@@ -94,7 +95,10 @@ export async function handleCanvasVideoUpload(
   }
 
   const meta = await readVideoMetadata(file);
-  const placed = fitPlacedSize({ width: meta.width, height: meta.height });
+  const placed = fitPlacedSize(
+    { width: meta.width, height: meta.height },
+    DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE,
+  );
 
   const assetId: TLAssetId = AssetRecordType.createId();
   // Register the file as a temporary preview BEFORE creating the asset record.
