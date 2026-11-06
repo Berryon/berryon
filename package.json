@@ -23,6 +23,7 @@
     "check:domain-artifacts": "tsx scripts/check-domain-artifacts.ts",
     "check:domain-cutover": "tsx scripts/check-domain-cutover.ts",
     "check:shape-meta": "tsx scripts/check-shape-meta.ts",
+    "check:ui-primitives": "tsx scripts/check-ui-primitives.ts",
     "check:generation-runtime-boundary": "tsx scripts/check-generation-runtime-boundary.ts",
     "check:dead-code": "knip --include files,dependencies,unlisted,unresolved",
     "check:pnpm": "node --import tsx scripts/check-pnpm-version.ts",
