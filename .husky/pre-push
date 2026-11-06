@@ -1,0 +1,60 @@
+# Git safety guard; full rationale in docs/AGENT_GIT_RUNBOOK.md.
+#
+# Blocks:
+#   1. pushing a branch that is behind origin/main (rebase onto main before pushing),
+#   2. pushing content that deletes files still present on origin/main, unless the deletion is
+#      acknowledged with a "Deletions-Ack: <reason>" commit trailer or ALLOW_DELETIONS=1.
+#
+# This catches stale-worktree commits that carry an old tree on top of the latest main. They look
+# like normal commits but delete everything merged after the stale base.
+if [ "${SKIP_PREPUSH:-}" = "1" ]; then
+  echo "pre-push: skipped by SKIP_PREPUSH=1" >&2
+  exit 0
+fi
+
+git fetch origin main --quiet 2>/dev/null || true
+if ! git rev-parse --verify -q origin/main >/dev/null 2>&1; then
+  echo "pre-push: origin/main is unavailable; skipping stale-tree checks" >&2
+  exit 0
+fi
+
+zero=0000000000000000000000000000000000000000
+status=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_ref" in
+    refs/tags/*) continue ;;
+  esac
+  [ -z "$local_sha" ] && continue
+  [ "$local_sha" = "$zero" ] && continue
+  [ "$local_ref" = "refs/heads/main" ] && continue
+
+  if [ "${ALLOW_STALE_PUSH:-}" != "1" ] && ! git merge-base --is-ancestor origin/main "$local_sha" 2>/dev/null; then
+    echo "pre-push: $local_ref is behind origin/main." >&2
+    echo "  Run: git fetch origin && git rebase origin/main" >&2
+    echo "  Resolve conflicts file by file; deleting files is not a conflict fix." >&2
+    status=1
+    continue
+  fi
+
+  deleted=$(git diff --name-status --diff-filter=D origin/main..."$local_sha" -- 2>/dev/null | cut -f2-)
+  [ -z "$deleted" ] && continue
+
+  acknowledged=0
+  [ "${ALLOW_DELETIONS:-}" = "1" ] && acknowledged=1
+  if [ "$acknowledged" = 0 ] && git log --format=%B "origin/main..$local_sha" 2>/dev/null | grep -q "Deletions-Ack:"; then
+    acknowledged=1
+  fi
+
+  if [ "$acknowledged" = 0 ]; then
+    echo "pre-push: $local_ref would delete files that exist on origin/main:" >&2
+    printf '%s\n' "$deleted" | sed 's/^/  - /' >&2
+    echo "  If intentional: add a 'Deletions-Ack: <reason>' trailer to the commit." >&2
+    echo "  If not: this commit was probably built from a stale worktree." >&2
+    echo "  Stop, reset the branch onto origin/main, and reapply only your intended changes." >&2
+    echo "  See docs/AGENT_GIT_RUNBOOK.md." >&2
+    status=1
+  fi
+done
+
+exit $status

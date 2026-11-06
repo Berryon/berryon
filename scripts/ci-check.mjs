@@ -536,6 +536,8 @@ export function checkCommands(mode, scope, files = [], options = {}) {
     return commands;
   }
 
+  // Server-side guard against stale-worktree commits that delete merged files.
+  commands.push(["check:deletions"]);
   const changedBiomeFiles = biomeFiles(files);
   if (changedBiomeFiles.length) commands.push(["exec", "biome", "check", ...changedBiomeFiles]);
   commands.push(...structuralCommands(files));
