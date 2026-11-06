@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Starts the pinned PostgreSQL container used by hosted CI checks.
+# The image digest is pinned so a moved `postgres:16` tag cannot change CI behavior.
+set -euo pipefail
+
+container="${CONTAINER_NAME:?CONTAINER_NAME is required}"
+database="${POSTGRES_DB:-berryon_test}"
+image="postgres:16@sha256:933463a6c8eba2b9f5cd414138738cd8d5519cd2c471214c222652f547a66a32"
+
+docker run --rm --detach --name "$container" \
+  --env POSTGRES_USER=postgres \
+  --env POSTGRES_PASSWORD=postgres \
+  --env POSTGRES_DB="$database" \
+  --publish 127.0.0.1:5432:5432 \
+  "$image"
+
+for attempt in {1..30}; do
+  if docker exec "$container" pg_isready --username postgres >/dev/null 2>&1; then
+    echo "PostgreSQL is ready."
+    exit 0
+  fi
+  sleep 1
+done
+
+echo "PostgreSQL container did not become ready within 30 seconds." >&2
+exit 1

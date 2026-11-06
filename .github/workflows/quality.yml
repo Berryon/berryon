@@ -25,7 +25,7 @@ jobs:
       BETTER_AUTH_URL: http://127.0.0.1:3000
       FRONTEND_URL: http://127.0.0.1:5173
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 2
       - name: Fetch comparison commit
@@ -34,35 +34,26 @@ jobs:
       - id: scope
         run: node scripts/ci-scope.mjs
       - if: steps.scope.outputs.docs_only != 'true'
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 12.5.1
       - if: steps.scope.outputs.docs_only != 'true'
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - if: steps.scope.outputs.docs_only != 'true'
+        timeout-minutes: 5
         run: corepack pnpm@12.5.1 install --frozen-lockfile
       - id: test-plan
         if: steps.scope.outputs.docs_only != 'true'
         run: node scripts/ci-check.mjs plan
       - name: Start test database
         if: steps.test-plan.outputs.database == 'true'
-        run: |
-          docker run --rm --detach --name berryon-test-postgres \
-            --env POSTGRES_USER=postgres \
-            --env POSTGRES_PASSWORD=postgres \
-            --env POSTGRES_DB=berryon_test \
-            --publish 5432:5432 \
-            postgres:16
-          for attempt in {1..30}; do
-            if docker exec berryon-test-postgres pg_isready --username postgres; then
-              exit 0
-            fi
-            sleep 1
-          done
-          exit 1
+        timeout-minutes: 3
+        env:
+          CONTAINER_NAME: berryon-test-postgres
+        run: bash scripts/ci-start-postgres.sh
       - name: Check affected packages
         if: steps.scope.outputs.docs_only != 'true'
         run: node scripts/ci-check.mjs pr
