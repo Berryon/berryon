@@ -58,11 +58,11 @@ describe("inspect_image", () => {
       height: 1080,
       exactRatio: true,
       model: {
-        modelId: "gpt-image-2.5-flare",
+        modelId: "gpt-image-2.6-flare",
         supportsCustomDimensions: true,
         supportedSizes: ["1K", "2K", "4K"],
       },
-      suggestedParameters: { modelId: "gpt-image-2.5-flare", imageSize: "2K", aspectRatio: "16:9" },
+      suggestedParameters: { modelId: "gpt-image-2.6-flare", imageSize: "2K", aspectRatio: "16:9" },
     });
     expect(facts.suggestedParameters.width / facts.suggestedParameters.height).toBe(16 / 9);
     expect(facts.suggestedParameters.width * facts.suggestedParameters.height).toBeGreaterThan(

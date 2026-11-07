@@ -151,7 +151,7 @@ describe("Agent chat message segments", () => {
     expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
       expect.objectContaining({
         request: expect.objectContaining({
-          model: "gpt-image-2.5-flare",
+          model: "gpt-image-2.6-flare",
           quality: "medium",
           width: 1024,
           height: 1024,
@@ -318,7 +318,7 @@ describe("Agent chat message segments", () => {
     expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
       expect.objectContaining({
         request: expect.objectContaining({
-          model: "gpt-image-2.5-flare",
+          model: "gpt-image-2.6-flare",
           aspectRatio: "16:9",
           quality: "medium",
           width: 1536,

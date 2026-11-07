@@ -12,7 +12,7 @@ describe("auth trusted origins", () => {
     "uses the CSV list in %s and derives production API hosts",
     async (mode) => {
       vi.stubEnv("NODE_ENV", mode);
-      vi.stubEnv("ALLOWED_ORIGINS", "https://berryon.ai, https://berryon.ai");
+      vi.stubEnv("ALLOWED_ORIGINS", "https://berryon.ai");
       vi.stubEnv("FRONTEND_URL", "https://legacy.example");
       vi.stubEnv("MARKETING_URL", "https://marketing.example");
       vi.stubEnv("BETTER_AUTH_URL", "https://api.berryon.ai");
@@ -20,17 +20,12 @@ describe("auth trusted origins", () => {
       const { auth } = await import("./auth");
       expect(auth.options.trustedOrigins).toEqual(
         mode === "production"
-          ? ["https://berryon.ai", "https://berryon.ai"]
-          : [
-              "https://*.localhost",
-              "http://*.localhost",
-              "https://berryon.ai",
-              "https://berryon.ai",
-            ],
+          ? ["https://berryon.ai"]
+          : ["https://*.localhost", "http://*.localhost", "https://berryon.ai"],
       );
       expect(auth.options.baseURL).toEqual(
         mode === "production"
-          ? { allowedHosts: ["api.berryon.ai", "api.berryon.ai"], protocol: "https" }
+          ? { allowedHosts: ["api.berryon.ai"], protocol: "https" }
           : "https://api.berryon.ai",
       );
     },

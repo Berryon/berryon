@@ -22,7 +22,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { type Expression, Visitor, parseSync } from "oxc-parser";
+import { type Expression, parseSync, Visitor } from "oxc-parser";
 
 const SCAN_ROOT = path.join(process.cwd(), "apps/web/src");
 const EXTENSIONS = [".ts", ".tsx"];

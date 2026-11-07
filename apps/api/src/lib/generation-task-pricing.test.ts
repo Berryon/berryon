@@ -63,7 +63,7 @@ describe("generation task pricing payload helpers", () => {
         aiService: { canExecuteModel: () => true },
         effectiveTier: "pro",
       }),
-    ).resolves.toEqual({ provider: "fal", creditsToReserve: 12 });
+    ).resolves.toEqual({ provider: "apimart", creditsToReserve: 12 });
   });
 
   it.each(["jpg", "png", "webp"])(
