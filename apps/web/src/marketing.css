@@ -96,10 +96,10 @@
 .marketing .marketing-accent-glow::before {
   position: absolute;
   inset: 0 0 auto 0;
-  height: 30rem;
+  height: 34rem;
   background:
-    radial-gradient(ellipse 74% 60% at 50% -10%, hsl(var(--marketing-glow) / 0.34), transparent 72%),
-    radial-gradient(ellipse 40% 46% at 88% 6%, hsl(var(--marketing-cool) / 0.12), transparent 72%);
+    radial-gradient(ellipse 78% 62% at 50% -10%, hsl(var(--marketing-glow) / 0.5), transparent 72%),
+    radial-gradient(ellipse 42% 48% at 88% 6%, hsl(var(--marketing-cool) / 0.16), transparent 72%);
   content: "";
   pointer-events: none;
   z-index: -1;
