@@ -91,7 +91,7 @@ export function PricingPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">
       <header className="pt-14 pb-6 text-center sm:pt-20">
-        <p className="font-medium text-[11px] text-muted-foreground uppercase tracking-[0.22em]">
+        <p className="font-medium text-[11px] text-marketing-accent-strong uppercase tracking-[0.22em]">
           {t("public:pricingPage.eyebrow")}
         </p>
         <h1 className="mx-auto mt-4 max-w-3xl text-balance font-serif text-4xl leading-[1.05] sm:text-5xl md:text-6xl">
@@ -229,7 +229,7 @@ function CreditPackCard({
   const premiumImages = Math.floor(pack.credits / IMAGE_COST_PREMIUM);
   const gifCount = Math.floor(pack.credits / GIF_COST);
   const surface = featured
-    ? "border-foreground bg-foreground text-background"
+    ? "border-marketing-accent-border bg-foreground text-background"
     : "border-border bg-card";
   const muted = featured ? "text-background/65" : "text-muted-foreground";
   const rule = featured ? "border-background/15" : "border-border";
@@ -243,11 +243,11 @@ function CreditPackCard({
           {t(`public:pricingPage.creditPackNames.${pack.id}`)}
         </h3>
         {featured ? (
-          <span className="rounded-full bg-background px-2.5 py-1 font-semibold text-foreground text-xs">
+          <span className="rounded-full bg-marketing-accent-soft px-2.5 py-1 font-semibold text-marketing-accent-strong text-xs">
             {t("public:pricingPage.badges.mostPopular")}
           </span>
         ) : pack.bonusPercent > 0 ? (
-          <span className="rounded-full border border-border px-2.5 py-1 font-semibold text-xs">
+          <span className="rounded-full border border-marketing-accent-border px-2.5 py-1 font-semibold text-marketing-accent-strong text-xs">
             {t("public:pricingPage.badges.bonus", { percent: pack.bonusPercent })}
           </span>
         ) : null}
@@ -275,7 +275,9 @@ function CreditPackCard({
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="font-semibold text-3xl tracking-tight">{currency(price)}</span>
           <span className={`text-sm line-through ${muted}`}>{currency(listPrice)}</span>
-          <span className={`text-xs ${muted}`}>
+          <span
+            className={`text-xs ${featured ? "text-marketing-accent-soft" : "text-marketing-accent-strong"}`}
+          >
             {t("public:pricingPage.badges.earlyBird", {
               percent: BERRYON_EARLY_BIRD_DISCOUNT_PERCENT,
             })}
@@ -295,7 +297,10 @@ function CreditPackCard({
           t("public:pricingPage.credits.features.noRenewal"),
         ].map((item) => (
           <li className="flex items-start gap-2" key={item}>
-            <Check className="mt-0.5 h-4 w-4 shrink-0" weight="bold" />
+            <Check
+              className={`mt-0.5 h-4 w-4 shrink-0 ${featured ? "text-marketing-accent-soft" : "text-marketing-accent"}`}
+              weight="bold"
+            />
             {item}
           </li>
         ))}
@@ -383,7 +388,7 @@ function PlansSection({
             >
               {label}
               {value === "annual" ? (
-                <span className="rounded-full bg-foreground px-1.5 py-0.5 font-semibold text-background text-[10px]">
+                <span className="rounded-full bg-marketing-accent-soft px-1.5 py-0.5 font-semibold text-marketing-accent-strong text-[10px]">
                   {copy("saveBadge").replace("{{percent}}", String(annualSavingPercent))}
                 </span>
               ) : null}
@@ -442,7 +447,7 @@ function PlanCard({
   const annualSaving = getSubscriptionAnnualBillingSavingsUsd(plan);
   const storageGb = Math.round(entitlements.workspaceStorageLimitBytes / 1024 ** 3);
   const surface = featured
-    ? "border-foreground bg-foreground text-background"
+    ? "border-marketing-accent-border bg-foreground text-background"
     : "border-border bg-card";
   const muted = featured ? "text-background/65" : "text-muted-foreground";
   const rule = featured ? "border-background/15" : "border-border";
@@ -452,7 +457,7 @@ function PlanCard({
       <div className="flex min-h-6 items-center justify-between gap-2">
         <h3 className="font-medium text-lg capitalize">{plan.id}</h3>
         {featured ? (
-          <span className="rounded-full bg-background px-2.5 py-1 font-semibold text-foreground text-xs">
+          <span className="rounded-full bg-marketing-accent-soft px-2.5 py-1 font-semibold text-marketing-accent-strong text-xs">
             {t("public:pricingPage.plans.featured")}
           </span>
         ) : null}
@@ -502,7 +507,10 @@ function PlanCard({
           t("public:pricingPage.plans.topUps"),
         ].map((item) => (
           <li className="flex items-start gap-2" key={item}>
-            <Check className="mt-0.5 h-4 w-4 shrink-0" weight="bold" />
+            <Check
+              className={`mt-0.5 h-4 w-4 shrink-0 ${featured ? "text-marketing-accent-soft" : "text-marketing-accent"}`}
+              weight="bold"
+            />
             {item}
           </li>
         ))}

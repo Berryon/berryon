@@ -19,8 +19,16 @@
     --popover-foreground: 0 0% 10%;
     --border: 40 8% 86%;
     --input: 40 8% 82%;
-    --ring: 0 0% 10%;
+    --ring: 33 65% 38%;
     --surface: 40 12% 94%;
+    /* Brand accent lifted from the logo and footer gradient: amber primary, slate secondary.
+       Keep the action layer (--primary) black; accent is attention, not action. */
+    --marketing-accent: 33 65% 38%;
+    --marketing-accent-strong: 30 72% 30%;
+    --marketing-accent-soft: 38 85% 92%;
+    --marketing-accent-border: 35 60% 74%;
+    --marketing-cool: 212 30% 38%;
+    --marketing-glow: 38 80% 62%;
     --radius: 0.75rem;
     --font-sans:
       ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -74,6 +82,39 @@
     --berryon-slider-shadow: 0 0 0 1px #806735, 0 2px 5px rgb(48 45 39 / 12%);
     --berryon-slider-focus-shadow: 0 0 0 3px hsl(var(--ring));
   }
+}
+
+/* Warm brand glow behind every prerendered public page. Subtle by design: it should read as
+   paper light, not a colored hero panel. */
+.marketing main,
+.marketing .marketing-accent-glow {
+  position: relative;
+  isolation: isolate;
+}
+
+.marketing main::before,
+.marketing .marketing-accent-glow::before {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 30rem;
+  background:
+    radial-gradient(ellipse 74% 60% at 50% -10%, hsl(var(--marketing-glow) / 0.34), transparent 72%),
+    radial-gradient(ellipse 40% 46% at 88% 6%, hsl(var(--marketing-cool) / 0.12), transparent 72%);
+  content: "";
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Eyebrow convention: tiny uppercase labels that pair muted text with wide tracking. Recolor
+   them with the brand accent so public pages carry the theme without coloring body copy. */
+.marketing main [class*="tracking-[0.18em]"][class*="text-muted-foreground"],
+.marketing main [class*="tracking-[0.2em]"][class*="text-muted-foreground"],
+.marketing main [class*="tracking-[0.22em]"][class*="text-muted-foreground"] {
+  color: hsl(var(--marketing-accent-strong));
+}
+
+.marketing ::selection {
+  background: hsl(var(--marketing-accent) / 0.24);
 }
 
 /* Tool layouts follow their available width, including inside model landing pages. */

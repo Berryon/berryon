@@ -42,6 +42,11 @@
   --color-card-foreground: hsl(var(--card-foreground));
 
   --color-surface: hsl(var(--surface));
+  --color-marketing-accent: hsl(var(--marketing-accent));
+  --color-marketing-accent-strong: hsl(var(--marketing-accent-strong));
+  --color-marketing-accent-soft: hsl(var(--marketing-accent-soft));
+  --color-marketing-accent-border: hsl(var(--marketing-accent-border));
+  --color-marketing-cool: hsl(var(--marketing-cool));
   --color-dialog: hsl(var(--dialog));
 
   --radius-lg: var(--radius);

@@ -12,6 +12,30 @@ for the full rules.
 - Public and marketing surfaces use the light Marketing theme and `src/marketing.css`; the app
   workspace uses the dark Void theme. Do not mix the two on one surface.
 
+## Marketing theme color
+
+Public pages carry the brand accent; the app workspace stays monochrome on purpose. The color comes
+from existing brand assets (logo amber + footer gradient), not a new palette.
+
+| Token (`.marketing` scope) | Value | Use |
+| --- | --- | --- |
+| `--marketing-accent` | amber `33 65% 38%` | ticks, active markers, borders on dark cards |
+| `--marketing-accent-strong` | `30 72% 30%` | accent **text** (must stay ≥4.5:1 on `--background`) |
+| `--marketing-accent-soft` | `38 85% 92%` | badge/chip backgrounds |
+| `--marketing-accent-border` | `35 60% 74%` | featured-card outlines, chip borders |
+| `--marketing-cool` | slate `212 30% 38%` | secondary glow only |
+| `--marketing-glow` | `38 80% 62%` | `main::before` paper-light gradient |
+
+Rules:
+
+- `--primary` (black) stays the action color. Accent marks attention and value; it never replaces a
+  primary CTA fill, and body copy keeps neutral colors.
+- Wide-tracking muted eyebrows are recolored globally inside `main`; new surfaces follow the same
+  `uppercase tracking-[0.18em] text-muted-foreground` convention instead of hard-coding gold.
+- Accent tokens only exist on `.marketing`; never use `text-marketing-*` inside the app/Void theme.
+- Cover the accent area with restraint (well under ~10% of the viewport) and verify in en + zh-CN
+  screenshots, desktop and mobile.
+
 ## Selects: never a raw `<select>` on public/marketing surfaces
 
 Native `<select>` hands the caret and dropdown to the browser: Chrome draws the caret ~8px from the
