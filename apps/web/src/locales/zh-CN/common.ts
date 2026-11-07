@@ -107,13 +107,14 @@ export const common = {
     confirmationPending: "尚未确认付款，请重试查询付款状态。",
     retryConfirmation: "重新确认付款",
     paymentSuccess: "付款成功，算力通常会在几秒内到账。",
-    creditScopeLabel: "用于当前已解锁模型",
-    creditScopeText: "购买后的算力可用于你当前套餐已解锁的图像和视频模型，不会额外解锁模型。",
+    creditScopeLabel: "适用于全部图像和视频模型",
+    creditScopeText:
+      "购买后的算力可用于所有档位的全部图像和视频模型。模型本身按算力使用，因此不会额外解锁另一套模型。",
     securePaymentLabel: "安全结算",
     securePaymentText: "Stripe 通过加密结算页面处理你的支付信息。",
     subscriptionTitle: "持续创作，也可选择订阅",
     subscriptionPrompt:
-      "经常创作时，可以选择订阅获得每月算力、更高存储、会员模型权限和更多并行任务。这些会员权益与一次性算力购买独立。",
+      "经常创作时，订阅会增加每月算力、更多存储和更高并行任务。模型无论是否订阅都按算力使用，这些会员权益与一次性算力购买独立。",
     subscriptionCta: "去订阅",
     packagesTitle: "一次性算力包",
     packagesDescription: "按需一次性购买永久算力，即可开始创作，无需订阅。",
@@ -142,7 +143,7 @@ export const common = {
       tierDiffA: "不同算力包只在算力数量和单价上不同，不会改变会员权益。",
       membershipBenefitsQ: "购买算力包后，除了算力还会有其他权益吗？",
       membershipBenefitsA:
-        "没有。算力包只会增加永久算力。只有订阅才能获得更高的存储容量、解锁特定会员模型，并提高并行任务数。",
+        "没有。算力包只会增加永久算力。订阅增加更高存储容量和并行任务；所有模型本来就能用算力使用。",
       imageCostQ: "生成一张图片需要多少算力？",
       imageCostA:
         "GPT Image 2 medium 约 8 算力起。1K 标准图像约 12 算力/张，高级模型约 20 算力起，高质量大图最高可到 56 算力。",
@@ -165,7 +166,8 @@ export const common = {
     },
     eyebrow: "会员订阅 · 美元",
     title: "选择你的创作档位",
-    subtitle: "Free 有算力时可用标准模型。付费档位增加月度算力、存储空间和高级模型权限。",
+    subtitle:
+      "所有图像和视频模型在任何档位都按算力使用。付费档位增加每月算力、更多存储和更高并行任务。",
     perMonth: "/月",
     monthlyCredits: "每月 {{count}} 算力",
     gptImages: "约 {{count}} 张标准图",
@@ -178,7 +180,7 @@ export const common = {
     checkoutFailed: "打开订阅结算失败",
     topUpCta: "购买算力",
     disabledCheckoutCta: "订阅结算",
-    footerNote: "算力包仅补充永久算力，不增加存储、会员模型或并行任务权益。",
+    footerNote: "算力包仅补充永久算力，不增加存储或并行任务权益。",
     billing: {
       monthly: "月付",
       annual: "年付",
@@ -219,12 +221,13 @@ export const common = {
       plans: {
         eyebrow: "订阅",
         title: "会员档位",
-        subtitle: "同一权限，选择不同额度。",
+        subtitle: "模型目录一致，选择不同额度。",
       },
       planMatrix: {
         eyebrow: "档位对比",
         title: "Free、Starter 和 Pro 有什么不同",
-        subtitle: "把价格、核心权益和常用模型产出放在一起比较。",
+        subtitle:
+          "所有档位使用同一套按算力计费的模型目录。这里比较价格、存储、并行任务和常用模型产出。",
       },
       member: {
         eyebrow: "会员权益",
@@ -281,13 +284,13 @@ export const common = {
       storage: "工作区存储",
     },
     planFeatures: {
-      freeModels: "基础图片模型",
+      freeModels: "全部模型 · 按算力使用",
       freeTopUp: "仍可购买充值包",
       freeQueue: "标准队列",
       monthlyCredits: "月度算力",
       gptImage2: "适合稳定生成 GPT Image 2 图片",
       nanoBanana2: "Nano Banana 2 适合较轻量图片创作",
-      premiumModels: "高级模型权限",
+      creditBasedModels: "全部模型 · 按算力使用",
       activeTasks: "最多 {{count}} 个同时进行的生成任务",
       seedance2: "用 Seedance 2.0 生成短视频",
       topUp: "可叠加充值包",
@@ -297,7 +300,7 @@ export const common = {
       topUpBoost: "后续计划给会员充值加赠",
     },
     valueStrip: {
-      sameAccess: "高级模型权限一致",
+      sameAccess: "模型目录一致",
       monthlyRefresh: "算力每月刷新",
       topUp: "充值包仍可使用",
     },
@@ -308,7 +311,7 @@ export const common = {
       monthlyCredits: "月度额度",
       gptImage2: "GPT Image 2",
       nanoBanana2: "Nano Banana 2",
-      premiumModels: "高级模型",
+      creditBasedModels: "全部模型",
       seedance2: "Seedance 2.0",
       topUp: "充值包",
       memberQueue: "会员队列",
@@ -336,16 +339,16 @@ export const common = {
       creditValue: "{{count}} 算力",
       freeMonthlyCredits: "无月度算力",
       freeOutputValue: "赠送算力",
-      paidOnlyValue: "付费开放",
+      withCreditsValue: "按算力使用",
       notApplicableValue: "—",
       imageValue: "{{count}} 张图",
       videoValue: "{{count}} 秒视频",
       activeTasksValue: "{{count}} 个任务",
       modelAccessValues: {
-        free: "标准模型权限",
-        starter: "会员图片和视频模型",
-        pro: "会员图片和视频模型",
-        studio: "高级图片和视频模型",
+        free: "全部模型 · 按算力使用",
+        starter: "全部模型 · 按算力使用",
+        pro: "全部模型 · 按算力使用",
+        studio: "全部模型 · 按算力使用",
       },
     },
     enterprise: {
@@ -377,7 +380,7 @@ export const common = {
     member: {
       title: "付费档位包含什么",
       subtitle:
-        "Starter 和所有 Pro 容量都包含同一套高级模型权限。Pro 提供更优惠的算力单价，并可选择更多存储和生产空间。",
+        "Starter 和所有 Pro 容量共享同一套按算力计费的模型目录。Pro 提供更优惠的算力单价，并可选择更多存储和生产空间。",
       items: {
         monthlyGrant: {
           label: "月度额度",
@@ -388,8 +391,8 @@ export const common = {
           body: "Starter 和所有 Pro 容量都使用付费会员队列。",
         },
         launchAccess: {
-          label: "高级图片和视频模型",
-          body: "可使用 Nano Banana Pro、Flux 2 Pro、Kling Pro、Veo、Seedance 2.0，以及后续上线的高级生成模型。",
+          label: "全部图像和视频模型",
+          body: "所有图像和视频模型在任何档位都能用算力使用；付费档位增加每月算力、存储和并行任务。",
         },
         topUp: {
           label: "可叠加充值包",
@@ -408,9 +411,9 @@ export const common = {
             "会员算力会随每个账期刷新。未用完的会员算力会被新账期额度替换，充值包算力会单独保留，用完为止。",
         },
         modelAccess: {
-          question: "付费档位开放的模型不同吗？",
+          question: "必须订阅才能使用高级模型吗？",
           answer:
-            "不是。Starter 和所有 Pro 容量开放同一套高级模型，包括 Nano Banana Pro、Flux 2 Pro、Kling Pro、Veo 和 Seedance 2.0。Free 有算力时仍可使用标准模型。",
+            "不需要。所有图像和视频模型在任何档位都按算力使用。付费档位只增加每月算力、更多存储和更高并行任务，不会解锁另一套模型目录。",
         },
         activeTasks: {
           question: "活跃任务数量限制指什么？",
@@ -436,8 +439,7 @@ export const common = {
     },
     compare: {
       title: "Free 与付费档位的区别",
-      subtitle:
-        "Free 有赠送或充值算力时可使用标准模型；任一付费档位都会增加月度算力，并开放高级模型。",
+      subtitle: "所有档位使用同一套按算力计费的模型目录。付费档位增加每月算力、存储和并行任务。",
       headers: {
         topic: "变化",
         member: "付费会员",
@@ -451,8 +453,8 @@ export const common = {
         },
         modelAccess: {
           topic: "模型权限",
-          member: "可使用高级图片和视频模型。",
-          payg: "可用标准模型，高级模型保持锁定。",
+          member: "所有模型都可以用算力使用。",
+          payg: "同一套按算力计费的模型目录。",
         },
         costModel: {
           topic: "额外用量",

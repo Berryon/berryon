@@ -87,13 +87,15 @@ test("recharge dialog payment method FAQ mentions Alipay language switching", ()
   assert.match(zhCommonSource, /中文/);
 });
 
-test("recharge FAQ states that only subscriptions include membership benefits", () => {
+test("recharge FAQ keeps models credit-based and limits subscriptions to storage and concurrency", () => {
   assert.match(enCommonSource, /membershipBenefitsQ/);
   assert.match(enCommonSource, /higher storage/);
-  assert.match(enCommonSource, /member models/);
-  assert.match(enCommonSource, /increased concurrency/);
+  assert.match(enCommonSource, /concurrency/);
+  assert.match(enCommonSource, /every model is already available with credits/i);
+  assert.doesNotMatch(enCommonSource, /member models/i);
   assert.match(zhCommonSource, /membershipBenefitsQ/);
-  assert.match(zhCommonSource, /更高的存储容量/);
-  assert.match(zhCommonSource, /特定会员模型/);
-  assert.match(zhCommonSource, /提高并行任务数/);
+  assert.match(zhCommonSource, /更高存储容量/);
+  assert.match(zhCommonSource, /并行任务/);
+  assert.match(zhCommonSource, /所有模型本来就能用算力使用/);
+  assert.doesNotMatch(zhCommonSource, /会员模型/);
 });

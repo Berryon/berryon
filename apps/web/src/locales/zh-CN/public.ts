@@ -53,7 +53,7 @@ export const publicMessages = {
       wantMonthly: "需要每月算力？查看订阅计划 →",
       features: {
         permanent: "永久有效，不会过期",
-        anyModel: "可用于当前套餐解锁的所有模型",
+        anyModel: "可用于全部图像和视频模型",
         noRenewal: "无需订阅，不自动续费",
       },
     },
@@ -71,7 +71,7 @@ export const publicMessages = {
       imagesPerMonth: "每月约 {{count}} 张标准图",
       storage: "{{count}} GB 工作区存储",
       concurrency: "{{count}} 个并行任务",
-      premiumModels: "高级模型权限",
+      premiumModels: "全部模型 · 按算力使用",
       topUps: "支持追加算力",
       featured: "最受欢迎",
       cta: "订阅",
@@ -113,7 +113,7 @@ export const publicMessages = {
     },
     subscriptionSection: {
       title: "订阅计划",
-      description: "每月刷新算力，并解锁高级模型、并发和存储权益。",
+      description: "每月刷新算力，并增加并行任务和工作区存储权益。",
       monthlyCredits: "每月 {{count}} 算力",
       storage: "{{count}} GB 工作区存储",
     },

@@ -52,6 +52,18 @@ test("plan chooser renders two purchasable families plus Enterprise", () => {
   assert.match(dialogSource, /subscription-dialog-comparison/);
 });
 
+test("pricing copy matches the credit-only model access configuration", () => {
+  // PAID_REQUIRED_MODEL_IDS is intentionally empty: credits, not plans, gate models.
+  assert.match(planSource, /PAID_REQUIRED_MODEL_IDS = \[\] as const/);
+  assert.doesNotMatch(
+    enCommonSource,
+    /Premium model access|Premium models stay locked|member models/i,
+  );
+  assert.doesNotMatch(zhCommonSource, /高级模型权限|会员模型|高级模型保持锁定/);
+  assert.match(enCommonSource, /All models with credits/);
+  assert.match(zhCommonSource, /全部模型 · 按算力使用/);
+});
+
 test("subscription comparison table is retained without Lovart competitor copy", () => {
   assert.match(comparisonSource, /monthlyPrice/);
   assert.match(comparisonSource, /unitPrice/);

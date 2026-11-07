@@ -23,7 +23,7 @@ import { PlanStat } from "./subscription-plan-stat";
 import { EnterpriseContactCard, ValueStrip } from "./subscription-plan-supporting";
 import { formatPlanPrice, PlanCreditPill, PriceAmount } from "./subscription-price";
 
-const PAID_PLAN_FEATURE_KEYS = ["premiumModels", "topUp"] as const;
+const PAID_PLAN_FEATURE_KEYS = ["creditBasedModels", "topUp"] as const;
 
 type PaidSubscriptionPlan = BerryonSubscriptionPlan;
 

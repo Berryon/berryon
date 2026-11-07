@@ -55,7 +55,7 @@ export const publicMessages = {
       wantMonthly: "Want monthly credits instead? See subscription plans →",
       features: {
         permanent: "Permanent — never expires",
-        anyModel: "Works with every model your plan unlocks",
+        anyModel: "Works with every image and video model",
         noRenewal: "No subscription, no auto-renewal",
       },
     },
@@ -74,7 +74,7 @@ export const publicMessages = {
       imagesPerMonth: "≈ {{count}} standard images monthly",
       storage: "{{count}} GB workspace storage",
       concurrency: "{{count}} concurrent tasks",
-      premiumModels: "Premium model access",
+      premiumModels: "All models, paid with credits",
       topUps: "Top-ups allowed",
       featured: "Most popular",
       cta: "Subscribe",
@@ -118,7 +118,7 @@ export const publicMessages = {
     },
     subscriptionSection: {
       title: "Subscription plans",
-      description: "Monthly credits plus premium model, concurrency, and storage benefits.",
+      description: "Monthly credits, higher concurrency, and more workspace storage.",
       monthlyCredits: "{{count}} credits monthly",
       storage: "{{count}} GB workspace storage",
     },

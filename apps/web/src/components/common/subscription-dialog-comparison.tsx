@@ -196,7 +196,7 @@ export function PlanMatrix({
                 language,
               ),
             })
-          : t("subscription.planMatrix.paidOnlyValue"),
+          : t("subscription.planMatrix.withCreditsValue"),
       ),
     },
     {
@@ -209,7 +209,7 @@ export function PlanMatrix({
                 language,
               ),
             })
-          : t("subscription.planMatrix.paidOnlyValue"),
+          : t("subscription.planMatrix.withCreditsValue"),
       ),
     },
   ] as const;

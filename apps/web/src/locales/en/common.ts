@@ -112,14 +112,14 @@ export const common = {
     confirmationPending: "Payment confirmation is pending. Retry to check your payment.",
     retryConfirmation: "Check payment again",
     paymentSuccess: "Payment succeeded. Credits usually arrive within a few seconds.",
-    creditScopeLabel: "For models already unlocked",
+    creditScopeLabel: "For all image and video models",
     creditScopeText:
-      "Purchased credits work with image and video models unlocked by your current plan. They do not unlock additional models.",
+      "Purchased credits work with every image and video model on every plan. Models are already credit-based, so credits do not unlock a separate catalog.",
     securePaymentLabel: "Secure checkout",
     securePaymentText: "Stripe processes your payment details over an encrypted checkout session.",
     subscriptionTitle: "For regular creation, you can also subscribe",
     subscriptionPrompt:
-      "If you create regularly, a subscription adds monthly credits, more storage, member model access, and higher concurrency. These plan benefits are separate from one-time credit purchases.",
+      "If you create regularly, a subscription adds monthly credits, more storage, and higher concurrency. Every model uses credits either way, so these plan benefits are separate from one-time credit purchases.",
     subscriptionCta: "Subscribe",
     packagesTitle: "One-time credit packs",
     packagesDescription:
@@ -152,7 +152,7 @@ export const common = {
         "Credit packs differ only in credit quantity and unit price. They do not change membership benefits.",
       membershipBenefitsQ: "Do credit packs include benefits beyond credits?",
       membershipBenefitsA:
-        "No. Credit packs only add permanent credits. A subscription is required for higher storage, specific member models, and increased concurrency.",
+        "No. Credit packs only add permanent credits. Subscriptions add higher storage and concurrency; every model is already available with credits.",
       imageCostQ: "How many credits does image generation cost?",
       imageCostA:
         "GPT Image 2 medium starts around 8 credits. Standard 1K images are around 12 credits, premium models start around 20 credits, and high-quality large images can reach 56 credits.",
@@ -178,7 +178,7 @@ export const common = {
     eyebrow: "Plans · USD",
     title: "Plans for image and video work",
     subtitle:
-      "Free can use standard models with credits. Paid plans add monthly credits, storage, and Premium model access.",
+      "Every image and video model is paid with credits on any plan. Paid plans add monthly credits, more storage, and higher concurrency.",
     perMonth: "/mo",
     monthlyCredits: "{{count}} monthly credits",
     gptImages: "≈ {{count}} standard images",
@@ -192,7 +192,7 @@ export const common = {
     topUpCta: "Buy credits",
     disabledCheckoutCta: "Subscription checkout",
     footerNote:
-      "Credit packs only add permanent credits; they do not add storage, member models, or concurrency benefits.",
+      "Credit packs only add permanent credits; they do not add storage or concurrency benefits.",
     billing: {
       monthly: "Monthly",
       annual: "Annual",
@@ -233,12 +233,13 @@ export const common = {
       plans: {
         eyebrow: "Plans",
         title: "Subscription plans",
-        subtitle: "Same access, different monthly volume.",
+        subtitle: "Same model catalog, different monthly volume.",
       },
       planMatrix: {
         eyebrow: "Plan comparison",
         title: "How Free, Starter, and Pro differ",
-        subtitle: "Compare price, core benefits, and approximate output in one place.",
+        subtitle:
+          "All plans use the same credit-based model catalog. Compare price, storage, concurrency, and approximate output here.",
       },
       member: {
         eyebrow: "Included",
@@ -295,13 +296,13 @@ export const common = {
       storage: "Workspace storage",
     },
     planFeatures: {
-      freeModels: "Basic image models",
+      freeModels: "All models, paid with credits",
       freeTopUp: "Can still buy top-up credits",
       freeQueue: "Standard queue",
       monthlyCredits: "Monthly credits",
       gptImage2: "Create regular GPT Image 2 batches",
       nanoBanana2: "Use Nano Banana 2 for lighter image work",
-      premiumModels: "Premium model access",
+      creditBasedModels: "All models, paid with credits",
       activeTasks: "Active generation limit: {{count}}",
       seedance2: "Generate short videos with Seedance 2.0",
       topUp: "Top-ups available",
@@ -311,7 +312,7 @@ export const common = {
       topUpBoost: "Member top-up bonuses planned for later",
     },
     valueStrip: {
-      sameAccess: "Same Premium model access",
+      sameAccess: "Same model catalog",
       monthlyRefresh: "Credits refresh monthly",
       topUp: "Top-ups still work",
     },
@@ -322,7 +323,7 @@ export const common = {
       monthlyCredits: "Monthly grant",
       gptImage2: "GPT Image 2",
       nanoBanana2: "Nano Banana 2",
-      premiumModels: "Premium models",
+      creditBasedModels: "All models",
       seedance2: "Seedance 2.0",
       topUp: "Top-up",
       memberQueue: "Member queue",
@@ -350,16 +351,16 @@ export const common = {
       creditValue: "{{count}} credits",
       freeMonthlyCredits: "No monthly credits",
       freeOutputValue: "Granted credits",
-      paidOnlyValue: "Paid only",
+      withCreditsValue: "With credits",
       notApplicableValue: "—",
       imageValue: "{{count}} images",
       videoValue: "{{count}}s video",
       activeTasksValue: "{{count}} tasks",
       modelAccessValues: {
-        free: "Standard model access",
-        starter: "Member image and video models",
-        pro: "Member image and video models",
-        studio: "Premium image and video models",
+        free: "All models with credits",
+        starter: "All models with credits",
+        pro: "All models with credits",
+        studio: "All models with credits",
       },
     },
     enterprise: {
@@ -391,7 +392,7 @@ export const common = {
     member: {
       title: "Included with every paid plan",
       subtitle:
-        "Starter and every Pro capacity include the same Premium model access. Pro adds better credit value and lets you choose more storage and production room.",
+        "Starter and every Pro capacity share the same credit-based model catalog. Pro adds better credit value and lets you choose more storage and production room.",
       items: {
         monthlyGrant: {
           label: "Monthly credits",
@@ -402,8 +403,8 @@ export const common = {
           body: "Starter and every Pro capacity use the paid member queue.",
         },
         launchAccess: {
-          label: "Premium image and video models",
-          body: "Use Nano Banana Pro, Flux 2 Pro, Kling Pro, Veo, Seedance 2.0, and future premium generation models as they roll out.",
+          label: "All image and video models",
+          body: "Every image and video model is available with credits on any plan; paid plans add monthly credits, storage, and concurrency.",
         },
         topUp: {
           label: "Top-ups still work",
@@ -422,9 +423,9 @@ export const common = {
             "Subscription credits refresh each billing period. Unused subscription credits are replaced by the new allowance, while top-up credits stay separate until spent.",
         },
         modelAccess: {
-          question: "Do paid plans unlock different models?",
+          question: "Do I need a subscription to use premium models?",
           answer:
-            "No. Starter and every Pro capacity unlock the same Premium model set: Nano Banana Pro, Flux 2 Pro, Kling Pro, Veo, and Seedance 2.0. Standard models stay available on Free when you have credits.",
+            "No. Every image and video model is available on every plan and is paid with credits. Paid plans add monthly credits, more storage, and higher concurrency; they do not unlock a separate model catalog.",
         },
         activeTasks: {
           question: "What does the active task limit mean?",
@@ -451,7 +452,7 @@ export const common = {
     compare: {
       title: "Free vs paid access",
       subtitle:
-        "Free can use standard models with granted or top-up credits. Any paid plan adds monthly credits and unlocks Premium models.",
+        "Every plan uses the same credit-based model catalog. Paid plans add monthly credits, storage, and concurrency.",
       headers: {
         topic: "What changes",
         member: "Paid member",
@@ -465,8 +466,8 @@ export const common = {
         },
         modelAccess: {
           topic: "Model access",
-          member: "Premium image and video models available.",
-          payg: "Standard models; Premium models stay locked.",
+          member: "Every model is available with credits.",
+          payg: "Same credit-based catalog.",
         },
         costModel: {
           topic: "Extra usage",
