@@ -49,6 +49,15 @@ function currency(value: number) {
   }).format(value);
 }
 
+/**
+ * Jump to a purchase section. Scrolling is intentionally instant: smooth
+ * scrollIntoView is a no-op in some browsers/settings (which made the tab
+ * links appear dead), and the section already carries scroll-margin.
+ */
+function scrollToSection(id: string) {
+  document.getElementById(id)?.scrollIntoView({ block: "start" });
+}
+
 export function PricingPage() {
   const { t, i18n } = useTranslation(["public", "common"]);
   const location = useLocation();
@@ -58,31 +67,25 @@ export function PricingPage() {
     () => new Intl.NumberFormat(language === "zh-CN" ? "zh-CN" : "en-US"),
     [language],
   );
-  const [pendingAnchor, setPendingAnchor] = useState<string | null>(null);
-
   // Prerendered HTML has no query string, so both purchase paths render server-side and the
   // URL only decides which section to scroll to after mount.
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll once on mount; later URL changes are handled by goToSection.
   useEffect(() => {
     if (resolvePricingTab(location.search) !== "subscription") return;
-    document.getElementById("subscription-plans")?.scrollIntoView({ block: "start" });
+    scrollToSection("subscription-plans");
     // Intentionally run once: later URL changes are handled by goToSection.
   }, []);
 
-  useEffect(() => {
-    if (!pendingAnchor) return;
-    document.getElementById(pendingAnchor)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    setPendingAnchor(null);
-  }, [pendingAnchor]);
-
   function goToSection(next: PricingTab, anchor: string) {
-    setPendingAnchor(anchor);
     const params = new URLSearchParams(location.search);
     params.set("tab", next);
     void navigate(
       { pathname: location.pathname, search: `?${params.toString()}` },
       { replace: true },
     );
+    // Let the router commit the location and finish its scroll restoration before jumping;
+    // otherwise the restored position (top) wins and the section link looks dead.
+    window.setTimeout(() => scrollToSection(anchor), 120);
   }
 
   const creditsCopy = (key: string) => t(`public:pricingPage.credits.${key}`);

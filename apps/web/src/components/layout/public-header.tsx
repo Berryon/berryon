@@ -56,7 +56,7 @@ function NavigationEntry({
     dropdownWidth = "w-[min(52rem,calc(100vw-2rem))]";
     gridColumns = "grid gap-1 sm:grid-cols-3";
   }
-  const classes = `inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 font-normal tracking-normal transition-colors hover:bg-foreground/4 hover:text-foreground ${mobile ? "text-[13px]" : "text-[14px]"} ${active ? "text-foreground" : "text-muted-foreground"}`;
+  const classes = `relative inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 font-normal tracking-normal transition-colors after:pointer-events-none after:absolute after:inset-x-3 after:bottom-0 after:h-px after:content-[''] after:origin-center after:bg-marketing-accent after:transition-transform after:duration-200 hover:bg-foreground/4 hover:text-foreground hover:after:scale-x-100 ${mobile ? "text-[13px]" : "text-[14px]"} ${active ? "text-foreground after:scale-x-100" : "text-muted-foreground after:scale-x-0"}`;
   if (!menuGroups.length) {
     return (
       <Link
