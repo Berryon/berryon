@@ -46,9 +46,16 @@ function NavigationEntry({
   mobile: boolean;
 }) {
   const menuGroups = item.groups ?? (item.links ? [{ title: "", links: item.links }] : []);
+  // Compare localized paths and treat nested pages as part of their section, so
+  // /tools/image-tools keeps the Tools entry active.
+  function isCurrentPath(href?: string, localize?: boolean) {
+    if (!href) return false;
+    const target = localize === false ? href : getLocalizedPublicPath(href, locale);
+    return currentPath === target || (target !== "/" && currentPath.startsWith(`${target}/`));
+  }
   const active =
-    item.href === currentPath ||
-    menuGroups.some((group) => group.links.some((link) => link.href === currentPath));
+    isCurrentPath(item.href) ||
+    menuGroups.some((group) => group.links.some((link) => isCurrentPath(link.href, link.localize)));
   const threeColumns = menuGroups.length > 2;
   let dropdownWidth = item.groups ? "w-[min(34rem,calc(100vw-2rem))]" : "w-64";
   let gridColumns = item.groups ? "grid gap-1 sm:grid-cols-2" : "";
@@ -89,32 +96,36 @@ function NavigationEntry({
                   {group.title}
                 </p>
               ) : null}
-              {group.links.map((link) => (
-                <DropdownMenuItem
-                  asChild
-                  key={link.href}
-                  className={`relative rounded-xl px-3 py-2.5 text-[14px] text-muted-foreground focus:bg-foreground/4 focus:text-foreground ${link.badge ? "pr-12" : ""}`}
-                >
-                  <Link
-                    data-testid="marketing-nav-menu-link"
-                    to={
-                      link.localize === false
-                        ? link.href
-                        : getLocalizedPublicPath(link.href, locale)
-                    }
+              {group.links.map((link) => {
+                const linkActive = isCurrentPath(link.href, link.localize);
+                return (
+                  <DropdownMenuItem
+                    asChild
+                    key={link.href}
+                    className={`relative rounded-xl px-3 py-2.5 text-[14px] ${linkActive ? "text-marketing-accent-strong" : "text-muted-foreground"} focus:bg-foreground/4 focus:text-foreground ${link.badge ? "pr-12" : ""}`}
                   >
-                    {link.label}
-                    {link.badge ? (
-                      <Badge
-                        variant="secondary"
-                        className="pointer-events-none absolute top-1 right-2 px-1.5 py-0 text-[10px] leading-4"
-                      >
-                        {link.badge}
-                      </Badge>
-                    ) : null}
-                  </Link>
-                </DropdownMenuItem>
-              ))}
+                    <Link
+                      data-active={linkActive ? "true" : undefined}
+                      data-testid="marketing-nav-menu-link"
+                      to={
+                        link.localize === false
+                          ? link.href
+                          : getLocalizedPublicPath(link.href, locale)
+                      }
+                    >
+                      {link.label}
+                      {link.badge ? (
+                        <Badge
+                          variant="secondary"
+                          className="pointer-events-none absolute top-1 right-2 px-1.5 py-0 text-[10px] leading-4"
+                        >
+                          {link.badge}
+                        </Badge>
+                      ) : null}
+                    </Link>
+                  </DropdownMenuItem>
+                );
+              })}
             </div>
           ))}
         </div>

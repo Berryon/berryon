@@ -53,7 +53,7 @@ export function PublicFooter({
                 {group.links.map((link) => (
                   <li key={link.href}>
                     <Link
-                      className="rounded-sm text-[13px] leading-6 text-foreground/75 hover:text-foreground hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                      className="rounded-sm text-[13px] leading-6 text-foreground/75 decoration-foreground/35 underline-offset-4 hover:text-foreground hover:underline hover:decoration-marketing-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                       data-testid="marketing-footer-link"
                       to={getLocalizedPublicPath(link.href, activeLocale)}
                       rel={link.href.startsWith("mailto:") ? "nofollow" : undefined}
