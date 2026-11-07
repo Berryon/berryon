@@ -322,7 +322,7 @@ test("quotes image credits from effective references after URL dedupe", () => {
     const source = imageNode(`src-${index}`, "", `Source ${index}`);
     source.media = {
       id: `source-asset-${index}`,
-      url: `https://img.berryon.art/source-${index}.png`,
+      url: `https://img.berryon.ai/source-${index}.png`,
     };
     return source;
   });
@@ -336,7 +336,7 @@ test("quotes image credits from effective references after URL dedupe", () => {
         type: "asset",
         assetId: "44444444-4444-4444-8444-444444444444",
         title: "Duplicate of source 0",
-        media: { url: "https://img.berryon.art/source-0.png" },
+        media: { url: "https://img.berryon.ai/source-0.png" },
       },
     ],
   };
@@ -470,7 +470,7 @@ test("unknown run submissions block the group instead of being treated as idle",
 
 test("quotes only the pending members because a group run skips succeeded ones", () => {
   const a = imageNode("a");
-  a.media = { id: "media-a", url: "https://img.berryon.art/a.png" };
+  a.media = { id: "media-a", url: "https://img.berryon.ai/a.png" };
   const b = imageNode("b");
   const document = makeDocument({
     nodes: [a, b],
@@ -593,7 +593,7 @@ test("accepts an external image source that already has media but blocks a media
     {
       id: "source",
       title: "Source",
-      media: { id: "media-source", url: "https://img.berryon.art/source.png" },
+      media: { id: "media-source", url: "https://img.berryon.ai/source.png" },
     },
   );
   const allowed = makeDocument({
@@ -705,7 +705,7 @@ test("blocks confirmation while a pending member's credits are unknown", () => {
 
 test("a skipped succeeded member cannot block a resumed run with its own bad state", () => {
   const done = imageNode("done", "");
-  done.media = { id: "media-done", url: "https://img.berryon.art/done.png" };
+  done.media = { id: "media-done", url: "https://img.berryon.ai/done.png" };
   const caption = textNode("caption", "Caption");
   const document = makeDocument({
     nodes: [done, imageNode("next"), caption],

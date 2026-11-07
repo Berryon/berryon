@@ -44,7 +44,7 @@ test("plan chooser renders two purchasable families plus Enterprise", () => {
   assert.match(chooserSource, /<ProPlanCard/);
   assert.match(chooserSource, /<EnterpriseContactCard/);
   assert.match(chooserSource, /lg:grid-cols-3/);
-  assert.match(supportingSource, /mailto:hello@berryon\.art/);
+  assert.match(supportingSource, /mailto:hello@berryon\.ai/);
   assert.match(chooserSource, /subscription\.badges\.lowCommitment/);
   assert.match(chooserSource, /subscription\.badges\.bestValue/);
   assert.match(supportingSource, /subscription\.badges\.custom/);

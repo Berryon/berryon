@@ -15,7 +15,7 @@ export function registerMarketingUpload(
 ) {
   const key = marketingUploadKey(userId, filename);
   r2Service.setHeadSize(key, size);
-  return `https://img.berryon.art/${key}`;
+  return `https://img.berryon.ai/${key}`;
 }
 
 export async function createSucceededMarketingImage(userId: string) {
@@ -49,7 +49,7 @@ export async function createSucceededMarketingImage(userId: string) {
     results: [
       {
         mediaId,
-        url: `https://img.berryon.art/${r2Key}`,
+        url: `https://img.berryon.ai/${r2Key}`,
         mediaType: "image",
       },
     ],
@@ -68,7 +68,7 @@ export async function createSucceededMarketingImage(userId: string) {
     aspectRatio: "4:5",
     imageSize: "1K",
     r2Key,
-    r2Url: `https://img.berryon.art/${r2Key}`,
+    r2Url: `https://img.berryon.ai/${r2Key}`,
     width: 1024,
     height: 1280,
     fileSize: 123,

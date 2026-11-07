@@ -24,8 +24,8 @@ describe("generation task worker logging", () => {
             id: "00000000-0000-4000-8000-000000000001",
             name: "蒙眬风",
             styleSummary: "",
-            sourceReferenceImages: ["https://img.berryon.art/mood.png"],
-            appliedReferenceImages: ["https://img.berryon.art/mood.png"],
+            sourceReferenceImages: ["https://img.berryon.ai/mood.png"],
+            appliedReferenceImages: ["https://img.berryon.ai/mood.png"],
             truncated: false,
           },
         },
@@ -36,7 +36,7 @@ describe("generation task worker logging", () => {
           aspectRatio: "16:9",
           imageSize: "1K",
           numberOfImages: 1,
-          referenceImages: ["https://img.berryon.art/mood.png", "data:image/png;base64,abcdef"],
+          referenceImages: ["https://img.berryon.ai/mood.png", "data:image/png;base64,abcdef"],
         },
       },
     );
@@ -48,12 +48,12 @@ describe("generation task worker logging", () => {
       prompt: "Breathtaking landscape photography",
       referenceImageCount: 2,
       referenceImages: [
-        "https://img.berryon.art/mood.png",
+        "https://img.berryon.ai/mood.png",
         { index: 1, type: "image/png", length: 28 },
       ],
       moodboard: {
         name: "蒙眬风",
-        appliedReferenceImages: ["https://img.berryon.art/mood.png"],
+        appliedReferenceImages: ["https://img.berryon.ai/mood.png"],
       },
     });
   });

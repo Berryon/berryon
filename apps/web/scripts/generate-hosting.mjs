@@ -41,8 +41,8 @@ function validateManifestAssetUrls(manifest, assetBaseUrl, localAssets) {
 
   visit(manifest);
 }
-const contact = '<a href="mailto:hello@berryon.art">Contact</a>';
-const testAssetBase = "https://assets.berryon.art/web-assets/";
+const contact = '<a href="mailto:hello@berryon.ai">Contact</a>';
+const testAssetBase = "https://assets.berryon.ai/web-assets/";
 const testLocalAssets = new Set(["entry-abc.js", "route-abc.js"]);
 assert.throws(
   () =>
@@ -57,9 +57,9 @@ assert.doesNotThrow(() =>
   validateManifestAssetUrls(
     {
       entry: {
-        imports: ["https://assets.berryon.art/web-assets/assets/route-abc.js"],
-        module: "https://assets.berryon.art/web-assets/assets/entry-abc.js",
-        css: ["https://assets.berryon.art/web-assets/assets/route-abc.js#"],
+        imports: ["https://assets.berryon.ai/web-assets/assets/route-abc.js"],
+        module: "https://assets.berryon.ai/web-assets/assets/entry-abc.js",
+        css: ["https://assets.berryon.ai/web-assets/assets/route-abc.js#"],
       },
     },
     testAssetBase,
@@ -99,7 +99,7 @@ for (const file of fs.globSync("**/*.html", { cwd: clientDirectory })) {
 // Page redirects live in _redirects (Zeabur's native extension). Migrated media
 // redirects belong only in _redirects.caddy: the custom Caddyfile imports that
 // file, preserves query strings, and accepts cross-origin destinations.
-// Dumping hundreds of img.berryon.art rules into _redirects is redundant and can
+// Dumping hundreds of img.berryon.ai rules into _redirects is redundant and can
 // prevent the static service from publishing a new artifact.
 const source = fs.readFileSync(new URL("../public/_redirects", import.meta.url), "utf8");
 const redirects = compilePageRedirects(source);
@@ -114,7 +114,7 @@ const mediaRedirects = Object.entries(assets).map(([from, asset]) => {
   if (
     !/^\/[\w/.-]+$/.test(from) ||
     from.includes("..") ||
-    asset.url !== `https://img.berryon.art/marketing/seo/${asset.sha256.slice(0, 16)}${from}`
+    asset.url !== `https://img.berryon.ai/marketing/seo/${asset.sha256.slice(0, 16)}${from}`
   ) {
     throw new Error(`Invalid marketing asset redirect: ${from}`);
   }

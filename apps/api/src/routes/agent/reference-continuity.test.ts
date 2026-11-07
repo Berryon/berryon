@@ -50,7 +50,7 @@ const history = [
             id: "original",
             source: "attached" as const,
             mediaType: "image" as const,
-            url: "https://cdn.berryon.art/original-camera.webp",
+            url: "https://cdn.berryon.ai/original-camera.webp",
             label: "老相机",
           },
         ],
@@ -80,7 +80,7 @@ describe("Agent reference continuity", () => {
             id: "current",
             source: "attached" as const,
             mediaType: "image" as const,
-            url: "https://cdn.berryon.art/current.webp",
+            url: "https://cdn.berryon.ai/current.webp",
             label: "当前上传",
           },
         ],
@@ -92,7 +92,7 @@ describe("Agent reference continuity", () => {
       generatedImages: [
         {
           id: "generation:task-latest:1",
-          url: "https://cdn.berryon.art/generated-product.webp",
+          url: "https://cdn.berryon.ai/generated-product.webp",
         },
       ],
       projectId: "project-1",
@@ -108,7 +108,7 @@ describe("Agent reference continuity", () => {
       unknownIds: [],
     });
     expect(resolveSelectedReferenceImages(["original"], catalog)).toEqual({
-      images: ["https://cdn.berryon.art/original-camera.webp"],
+      images: ["https://cdn.berryon.ai/original-camera.webp"],
       unknownIds: [],
     });
     expect(resolveSelectedReferenceImages(["missing"], catalog)).toEqual({
@@ -126,7 +126,7 @@ describe("Agent reference continuity", () => {
       },
       {
         currentContent,
-        referenceImages: ["https://cdn.berryon.art/current.webp"],
+        referenceImages: ["https://cdn.berryon.ai/current.webp"],
         referenceCatalog: catalog,
       },
     );
@@ -136,7 +136,7 @@ describe("Agent reference continuity", () => {
           type: "text",
           text: expect.stringContaining('id="current"'),
         }),
-        { type: "image", url: "https://cdn.berryon.art/current.webp" },
+        { type: "image", url: "https://cdn.berryon.ai/current.webp" },
       ]),
     );
   });
@@ -152,7 +152,7 @@ describe("Agent reference continuity", () => {
       INSERT INTO "agent_messages" (project_id, user_id, role, content, created_at)
       VALUES
         (${project.id}, 'test-user-id', 'user',
-          ${referenceContent(`https://img.berryon.art/projects/${foreignProject.id}/stale.png`)}::jsonb,
+          ${referenceContent(`https://img.berryon.ai/projects/${foreignProject.id}/stale.png`)}::jsonb,
           TIMESTAMPTZ '2026-08-26 00:00:00+00'),
         (${foreignProject.id}, 'test-user-id', 'user',
           ${referenceContent("https://cdn.example.com/foreign-project.png")}::jsonb,

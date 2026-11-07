@@ -19,7 +19,7 @@ test("save targets freeze committed results, deduplicate copies and exclude unma
   const results = [1, 2].map((i) => ({
     mediaId: crypto.randomUUID(),
     mediaType: "image" as const,
-    url: `https://img.berryon.art/${i}.jpg`,
+    url: `https://img.berryon.ai/${i}.jpg`,
   }));
   const completed = applyNodeFlowTask(beginNodeFlowRun(doc, run), run.id, {
     id: crypto.randomUUID(),
@@ -35,14 +35,14 @@ test("save targets freeze committed results, deduplicate copies and exclude unma
     {
       ...owner,
       id: "stale",
-      media: { id: results[0].mediaId, url: "https://img.berryon.art/stale.jpg" },
+      media: { id: results[0].mediaId, url: "https://img.berryon.ai/stale.jpg" },
     },
   );
   const targets = getNodeFlowSaveTargets(completed, ["image", "copy", "stale"]);
   assert.deepEqual(targets, [
     { mediaId: results[0].mediaId, type: "image", title: "", url: results[0].url },
   ]);
-  owner.media!.url = "https://img.berryon.art/changed.jpg";
+  owner.media!.url = "https://img.berryon.ai/changed.jpg";
   assert.equal(targets[0].url, results[0].url);
   assert.deepEqual(getNodeFlowSaveTargets(completed, ["missing", "stale"]), []);
 });

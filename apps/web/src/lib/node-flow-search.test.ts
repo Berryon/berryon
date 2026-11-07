@@ -193,19 +193,19 @@ test("toggleSearchType adds, removes and keeps the canonical filter order", () =
 test("search thumbnails cover image/video nodes with media only", () => {
   const image = {
     type: "image" as const,
-    media: { id: "a", url: "https://img.berryon.art/a.png" },
+    media: { id: "a", url: "https://img.berryon.ai/a.png" },
   };
   const video = {
     type: "video" as const,
-    media: { id: "v", url: "https://img.berryon.art/v.mp4" },
+    media: { id: "v", url: "https://img.berryon.ai/v.mp4" },
   };
   assert.deepEqual(getNodeFlowSearchThumbnail(image), {
     kind: "image",
-    url: "https://img.berryon.art/a.png",
+    url: "https://img.berryon.ai/a.png",
   });
   assert.deepEqual(getNodeFlowSearchThumbnail(video), {
     kind: "video",
-    url: "https://img.berryon.art/v.mp4",
+    url: "https://img.berryon.ai/v.mp4",
   });
   assert.equal(getNodeFlowSearchThumbnail({ type: "image", media: null }), null);
   assert.equal(getNodeFlowSearchThumbnail({ type: "video", media: null }), null);

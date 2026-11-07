@@ -16,7 +16,7 @@ function fixture() {
     { x: 0, y: 0 },
     {
       id: "source",
-      media: { id: "chosen-result", url: "https://img.berryon.art/chosen-result.png" },
+      media: { id: "chosen-result", url: "https://img.berryon.ai/chosen-result.png" },
     },
   );
   const node = createNodeFlowNode(
@@ -37,7 +37,7 @@ test("manual video presentation matches the submitted first-frame request", () =
   const { node, run } = fixture();
   assert.equal(run.request.kind, "video");
   if (run.request.kind !== "video") throw new Error("Expected video request");
-  assert.equal(run.request.input.startImage, "https://img.berryon.art/chosen-result.png");
+  assert.equal(run.request.input.startImage, "https://img.berryon.ai/chosen-result.png");
   assert.deepEqual(getNodeFlowVideoPresentation(node), {
     prompt: run.request.input.prompt,
     model: FLOW_VIDEO_MODEL,
@@ -67,7 +67,7 @@ test("configured drafts and frozen runs retain independent model, mode, and reso
     resolution: "480p",
     videoInputMode: "reference",
     startImage: undefined,
-    referenceImages: ["https://img.berryon.art/frozen.png"],
+    referenceImages: ["https://img.berryon.ai/frozen.png"],
   };
   const frozen = getNodeFlowVideoPresentation(node, { ...run, status: "unknown" });
   assert.equal(frozen.model, "seedance-2.0-fast");
@@ -106,7 +106,7 @@ test("asset chips cannot masquerade as the one linked video first frame", () => 
       type: "asset",
       assetId: "00000000-0000-4000-8000-000000000002",
       title: "Asset",
-      media: { url: "https://img.berryon.art/unbound.png" },
+      media: { url: "https://img.berryon.ai/unbound.png" },
     },
   ];
   assert.equal(getNodeFlowVideoPresentation(node).unsupportedAssets, true);

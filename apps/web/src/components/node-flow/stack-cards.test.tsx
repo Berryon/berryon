@@ -30,21 +30,21 @@ function makeDocument(collapsed: boolean) {
       type: "image",
       position: { x: 0, y: 0 },
       title: "Alpha",
-      media: { id: "ma", url: "https://media.berryon.art/a.png" },
+      media: { id: "ma", url: "https://media.berryon.ai/a.png" },
     } as never,
     {
       id: "b",
       type: "image",
       position: { x: 20, y: 20 },
       title: "Beta",
-      media: { id: "mb", url: "https://media.berryon.art/b.png" },
+      media: { id: "mb", url: "https://media.berryon.ai/b.png" },
     } as never,
     {
       id: "c",
       type: "image",
       position: { x: 400, y: 0 },
       title: "Outside",
-      media: { id: "mc", url: "https://media.berryon.art/c.png" },
+      media: { id: "mc", url: "https://media.berryon.ai/c.png" },
     } as never,
   );
   document.stacks = [{ id: "s1", nodeIds: ["a", "b"], collapsed }] as never;

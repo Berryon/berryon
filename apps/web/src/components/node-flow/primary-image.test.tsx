@@ -20,7 +20,7 @@ await i18n.init({
   resources: { en: { nodeFlow: nodeFlowEn } },
 });
 
-const media = { id: "media-1", url: "https://img.berryon.art/primary.png" };
+const media = { id: "media-1", url: "https://img.berryon.ai/primary.png" };
 const loads: { media: { id: string }; dimensions: { width: number; height: number } }[] = [];
 
 function renderImage(overrides: Record<string, unknown> = {}) {

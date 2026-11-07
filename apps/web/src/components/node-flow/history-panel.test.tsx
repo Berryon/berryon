@@ -145,8 +145,8 @@ test("each result of a multi-result task is independently insertable", () => {
     status: "succeeded",
     requestPayload: { prompt: "two frames" },
     results: [
-      { mediaId: "media-1", url: "https://img.berryon.art/a.png", mediaType: "image" },
-      { mediaId: "media-2", url: "https://img.berryon.art/b.png", mediaType: "image" },
+      { mediaId: "media-1", url: "https://img.berryon.ai/a.png", mediaType: "image" },
+      { mediaId: "media-2", url: "https://img.berryon.ai/b.png", mediaType: "image" },
     ],
   });
   const results = getHistoryTaskResults(multi);
@@ -184,7 +184,7 @@ test("unusable result urls never produce an insert plan", () => {
     results: [
       {
         mediaId: "media-1",
-        url: "https://img.berryon.art/gone.png",
+        url: "https://img.berryon.ai/gone.png",
         mediaType: "image",
       },
     ],
@@ -192,7 +192,7 @@ test("unusable result urls never produce an insert plan", () => {
   const plan = planHistoryInsert({
     disabled: false,
     task: expired,
-    result: { ...getHistoryTaskResults(expired)[0]!, url: "https://img.berryon.art/gone.png" },
+    result: { ...getHistoryTaskResults(expired)[0]!, url: "https://img.berryon.ai/gone.png" },
     untitledTitle: "Untitled",
   });
   assert.equal(plan.kind, "insert");

@@ -280,7 +280,7 @@ describe("explore management routes", () => {
       title: "Uploaded frame",
       provider: "upload",
       providerModel: "unknown",
-      url: `https://img.berryon.art/${expectedPublishedKey}`,
+      url: `https://img.berryon.ai/${expectedPublishedKey}`,
     });
     expect(copySpy).toHaveBeenCalledWith(upload.r2Key, expectedPublishedKey);
     expect(json.data.work.coverAssetId).toBe(json.data.work.assets[0].id);
@@ -299,7 +299,7 @@ describe("explore management routes", () => {
       mediaId: upload.mediaId,
       provider: "upload",
       providerModel: "unknown",
-      resultUrlSnapshot: `https://img.berryon.art/${expectedPublishedKey}`,
+      resultUrlSnapshot: `https://img.berryon.ai/${expectedPublishedKey}`,
     });
     expect(untouchedAssets).toHaveLength(1);
     expect(untouchedAssets[0].mediaId).toBe(untouched.mediaId);

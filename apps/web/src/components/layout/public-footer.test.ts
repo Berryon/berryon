@@ -49,7 +49,7 @@ test("public footer preserves every navigation group and localized legal links",
       assert.ok(html.includes(`href="${getLocalizedPath(style.route, locale)}"`));
     }
     assert.ok(html.includes('href="/app"'));
-    assert.ok(!html.includes("https://app.berryon.art"));
+    assert.ok(!html.includes("https://berryon.ai"));
   }
 });
 

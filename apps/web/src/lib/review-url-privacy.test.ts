@@ -4,8 +4,8 @@ import { isReviewUrl, sanitizeReviewUrl } from "./review-url-privacy";
 
 test("sanitizes review invitation path tokens and project query tokens", () => {
   assert.equal(
-    sanitizeReviewUrl("https://app.berryon.art/review/invite/email-secret?token=duplicate#open"),
-    "https://app.berryon.art/review/invite/[redacted]",
+    sanitizeReviewUrl("https://berryon.ai/review/invite/email-secret?token=duplicate#open"),
+    "https://berryon.ai/review/invite/[redacted]",
   );
   assert.equal(
     sanitizeReviewUrl(

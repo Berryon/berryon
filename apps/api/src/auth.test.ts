@@ -12,26 +12,26 @@ describe("auth trusted origins", () => {
     "uses the CSV list in %s and derives production API hosts",
     async (mode) => {
       vi.stubEnv("NODE_ENV", mode);
-      vi.stubEnv("ALLOWED_ORIGINS", "https://berryon.art, https://berryon.ai");
+      vi.stubEnv("ALLOWED_ORIGINS", "https://berryon.ai, https://berryon.ai");
       vi.stubEnv("FRONTEND_URL", "https://legacy.example");
       vi.stubEnv("MARKETING_URL", "https://marketing.example");
-      vi.stubEnv("BETTER_AUTH_URL", "https://api.berryon.art");
+      vi.stubEnv("BETTER_AUTH_URL", "https://api.berryon.ai");
       vi.resetModules();
       const { auth } = await import("./auth");
       expect(auth.options.trustedOrigins).toEqual(
         mode === "production"
-          ? ["https://berryon.art", "https://berryon.ai"]
+          ? ["https://berryon.ai", "https://berryon.ai"]
           : [
               "https://*.localhost",
               "http://*.localhost",
-              "https://berryon.art",
+              "https://berryon.ai",
               "https://berryon.ai",
             ],
       );
       expect(auth.options.baseURL).toEqual(
         mode === "production"
-          ? { allowedHosts: ["api.berryon.art", "api.berryon.ai"], protocol: "https" }
-          : "https://api.berryon.art",
+          ? { allowedHosts: ["api.berryon.ai", "api.berryon.ai"], protocol: "https" }
+          : "https://api.berryon.ai",
       );
     },
   );
@@ -221,7 +221,7 @@ describe("auth signup attribution persistence", () => {
 describe("auth session", () => {
   it("resolves concurrent OAuth requests per host without a fixed baseURL", async () => {
     vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("ALLOWED_ORIGINS", "https://berryon.art,https://berryon.ai");
+    vi.stubEnv("ALLOWED_ORIGINS", "https://berryon.ai,https://berryon.ai");
     vi.stubEnv("BETTER_AUTH_URL", undefined);
     vi.stubEnv("PORTLESS_URL", undefined);
     vi.stubEnv("GOOGLE_CLIENT_ID", "test-google-client-id");
@@ -229,7 +229,7 @@ describe("auth session", () => {
     vi.resetModules();
     const { auth } = await import("./auth");
     await Promise.all(
-      ["berryon.art", "berryon.ai"].map(async (domain) => {
+      ["berryon.ai", "berryon.ai"].map(async (domain) => {
         const response = await auth.handler(
           new Request(`https://api.${domain}/api/auth/sign-in/social`, {
             method: "POST",

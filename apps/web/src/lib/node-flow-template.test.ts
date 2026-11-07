@@ -34,7 +34,7 @@ function imageNode(
 }
 
 function mediaFor(mediaId: string): NodeFlowMedia {
-  return { id: mediaId, url: `https://img.berryon.art/${mediaId}.png` };
+  return { id: mediaId, url: `https://img.berryon.ai/${mediaId}.png` };
 }
 
 function makeDocument({
@@ -196,12 +196,12 @@ test("extract includes selected-node runs and cleans dangling node references", 
   document.runs = [runA, runB];
   const resultA = {
     mediaId: crypto.randomUUID(),
-    url: `https://img.berryon.art/${crypto.randomUUID()}.png`,
+    url: `https://img.berryon.ai/${crypto.randomUUID()}.png`,
     mediaType: "image" as const,
   };
   const resultB = {
     mediaId: crypto.randomUUID(),
-    url: `https://img.berryon.art/${crypto.randomUUID()}.png`,
+    url: `https://img.berryon.ai/${crypto.randomUUID()}.png`,
     mediaType: "image" as const,
   };
   runA.results = [resultA];
@@ -272,7 +272,7 @@ test("apply remaps every node, edge and run id and rewires internal references",
   const run = runFor(source, "source-a");
   const result = {
     mediaId: crypto.randomUUID(),
-    url: `https://img.berryon.art/${crypto.randomUUID()}.png`,
+    url: `https://img.berryon.ai/${crypto.randomUUID()}.png`,
     mediaType: "image" as const,
   };
   run.results = [result];
@@ -526,7 +526,7 @@ test("extract then apply round-trips a template into an empty document", () => {
   source.runs = [run];
   const result = {
     mediaId: crypto.randomUUID(),
-    url: `https://img.berryon.art/${crypto.randomUUID()}.png`,
+    url: `https://img.berryon.ai/${crypto.randomUUID()}.png`,
     mediaType: "image" as const,
   };
   run.results = [result];

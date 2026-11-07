@@ -378,7 +378,7 @@ describe("generation-tasks cancel route", () => {
         inputPreparation: "media-v1",
         payload: {
           projectId: project.id,
-          imageUrl: "https://img.berryon.art/projects/p/images/source.webp",
+          imageUrl: "https://img.berryon.ai/projects/p/images/source.webp",
           model: "bria-ad-delayer",
           textMode: "font",
         },

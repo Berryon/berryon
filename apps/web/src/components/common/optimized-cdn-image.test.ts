@@ -12,7 +12,7 @@ function renderForwardRefComponent(component: unknown, props: Record<string, unk
 
 test("OptimizedCdnImage renders through CdnImage with a transformed src", () => {
   const element = renderForwardRefComponent(OptimizedCdnImage, {
-    src: "https://img.berryon.art/projects/p/images/a.png",
+    src: "https://img.berryon.ai/projects/p/images/a.png",
     preset: "assetCard",
     alt: "Asset",
     className: "h-full w-full object-cover",
@@ -23,7 +23,7 @@ test("OptimizedCdnImage renders through CdnImage with a transformed src", () => 
   assert.equal(element.type, CdnImage);
   assert.equal(
     element.props.src,
-    "https://img.berryon.art/cdn-cgi/image/width=640,height=640,fit=crop,gravity=auto,format=auto,quality=82,metadata=none,onerror=redirect/projects/p/images/a.png",
+    "https://img.berryon.ai/cdn-cgi/image/width=640,height=640,fit=crop,gravity=auto,format=auto,quality=82,metadata=none,onerror=redirect/projects/p/images/a.png",
   );
   assert.equal(element.props.alt, "Asset");
   assert.equal(element.props.className, "h-full w-full object-cover");
@@ -33,7 +33,7 @@ test("OptimizedCdnImage renders through CdnImage with a transformed src", () => 
 
 test("VideoPosterImage renders through CdnImage with a media frame src", () => {
   const element = renderForwardRefComponent(VideoPosterImage, {
-    src: "https://img.berryon.art/projects/p/videos/v.mp4",
+    src: "https://img.berryon.ai/projects/p/videos/v.mp4",
     preset: "thumb",
     alt: "",
   });
@@ -41,7 +41,7 @@ test("VideoPosterImage renders through CdnImage with a media frame src", () => {
   assert.equal(element.type, CdnImage);
   assert.equal(
     element.props.src,
-    "https://img.berryon.art/cdn-cgi/media/mode=frame,time=1s,width=160,height=160,fit=cover,format=jpg/https://img.berryon.art/projects/p/videos/v.mp4",
+    "https://img.berryon.ai/cdn-cgi/media/mode=frame,time=1s,width=160,height=160,fit=cover,format=jpg/https://img.berryon.ai/projects/p/videos/v.mp4",
   );
 });
 
@@ -85,7 +85,7 @@ test("optimized media components preserve non-transformable sources", () => {
 
 test("CdnMediaPreview uses video poster transforms for explicit video media", () => {
   const element = renderForwardRefComponent(CdnMediaPreview, {
-    src: "https://img.berryon.art/projects/p/videos/v.mp4",
+    src: "https://img.berryon.ai/projects/p/videos/v.mp4",
     mediaType: "video",
     imagePreset: "projectCard",
     videoPreset: "assetCard",
@@ -95,13 +95,13 @@ test("CdnMediaPreview uses video poster transforms for explicit video media", ()
   assert.equal(element.type, CdnImage);
   assert.equal(
     element.props.src,
-    "https://img.berryon.art/cdn-cgi/media/mode=frame,time=1s,width=640,height=640,fit=cover,format=jpg/https://img.berryon.art/projects/p/videos/v.mp4",
+    "https://img.berryon.ai/cdn-cgi/media/mode=frame,time=1s,width=640,height=640,fit=cover,format=jpg/https://img.berryon.ai/projects/p/videos/v.mp4",
   );
 });
 
 test("CdnMediaPreview falls back to URL extension when media type is missing", () => {
   const element = renderForwardRefComponent(CdnMediaPreview, {
-    src: "https://img.berryon.art/projects/p/videos/v.mp4",
+    src: "https://img.berryon.ai/projects/p/videos/v.mp4",
     imagePreset: "projectCard",
     videoPreset: "assetCard",
     alt: "Project",
@@ -110,6 +110,6 @@ test("CdnMediaPreview falls back to URL extension when media type is missing", (
   assert.equal(element.type, CdnImage);
   assert.equal(
     element.props.src,
-    "https://img.berryon.art/cdn-cgi/media/mode=frame,time=1s,width=640,height=640,fit=cover,format=jpg/https://img.berryon.art/projects/p/videos/v.mp4",
+    "https://img.berryon.ai/cdn-cgi/media/mode=frame,time=1s,width=640,height=640,fit=cover,format=jpg/https://img.berryon.ai/projects/p/videos/v.mp4",
   );
 });

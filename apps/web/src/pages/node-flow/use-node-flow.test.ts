@@ -193,7 +193,7 @@ test("busy submission blocks edits; active execution protects owner while unrela
   assert.equal(harness.render().document.nodes[1].draft.prompt, "Create variations");
   assert.equal(
     getNodeFlowRun(harness.render().document, "image")?.request.input.referenceImages?.[0],
-    "https://img.berryon.art/reference.png",
+    "https://img.berryon.ai/reference.png",
   );
 });
 
@@ -202,7 +202,7 @@ test("refresh resumes unknown submission with its persisted request despite upst
   const initial = seed.render().document;
   const attempt = createNodeFlowRun(initial, "image", projectId);
   const restored = beginNodeFlowRun(initial, attempt);
-  restored.nodes[0].media = { id: "changed", url: "https://img.berryon.art/changed.png" };
+  restored.nodes[0].media = { id: "changed", url: "https://img.berryon.ai/changed.png" };
   restored.nodes[1].draft = {
     prompt: "Changed prompt",
     count: 1,
@@ -220,7 +220,7 @@ test("refresh resumes unknown submission with its persisted request despite upst
 
 test("video refresh recovery reuses frozen frame roles, resolution, and key without recompiling or gating", async () => {
   const initial = setup().render().document;
-  initial.nodes[1].media = { id: "end", url: "https://img.berryon.art/end.png" };
+  initial.nodes[1].media = { id: "end", url: "https://img.berryon.ai/end.png" };
   initial.nodes.push(
     createNodeFlowNode(
       "video",
@@ -246,12 +246,12 @@ test("video refresh recovery reuses frozen frame roles, resolution, and key with
   const frozenRequest = structuredClone(attempt.request);
   assert.equal(frozenRequest.kind, "video");
   if (frozenRequest.kind !== "video") throw new Error("Expected video request");
-  assert.equal(frozenRequest.input.startImage, "https://img.berryon.art/reference.png");
-  assert.equal(frozenRequest.input.endImage, "https://img.berryon.art/end.png");
+  assert.equal(frozenRequest.input.startImage, "https://img.berryon.ai/reference.png");
+  assert.equal(frozenRequest.input.endImage, "https://img.berryon.ai/end.png");
   assert.equal(frozenRequest.input.resolution, "1080p");
   const restored = beginNodeFlowRun(initial, attempt);
-  restored.nodes[0].media = { id: "new-start", url: "https://img.berryon.art/new-start.png" };
-  restored.nodes[1].media = { id: "new-end", url: "https://img.berryon.art/new-end.png" };
+  restored.nodes[0].media = { id: "new-start", url: "https://img.berryon.ai/new-start.png" };
+  restored.nodes[1].media = { id: "new-end", url: "https://img.berryon.ai/new-end.png" };
   restored.nodes[2].draft = {
     prompt: "A different text-only draft",
     count: 1,
@@ -308,7 +308,7 @@ test("polling batches persisted tasks and associates reversed responses with the
       {
         mediaId: crypto.randomUUID(),
         mediaType: "image",
-        url: `https://img.berryon.art/${name}.png`,
+        url: `https://img.berryon.ai/${name}.png`,
       },
     ],
   });
@@ -321,11 +321,11 @@ test("polling batches persisted tasks and associates reversed responses with the
   const result = harness.render().document;
   assert.equal(
     result.nodes.find((node) => node.id === "image")?.media?.url,
-    "https://img.berryon.art/first.png",
+    "https://img.berryon.ai/first.png",
   );
   assert.equal(
     result.nodes.find((node) => node.id === "branch")?.media?.url,
-    "https://img.berryon.art/second.png",
+    "https://img.berryon.ai/second.png",
   );
   assert.equal(
     result.runs.every((run) => run.status === "succeeded"),
@@ -767,7 +767,7 @@ test("runs on different nodes submit in parallel and poll each result to its own
       {
         mediaId: crypto.randomUUID(),
         mediaType: "image",
-        url: `https://img.berryon.art/${name}.png`,
+        url: `https://img.berryon.ai/${name}.png`,
       },
     ],
   });
@@ -778,7 +778,7 @@ test("runs on different nodes submit in parallel and poll each result to its own
   const mediaUrl = (id: string) => polled.nodes.find((node) => node.id === id)?.media?.url;
   assert.deepEqual(
     [mediaUrl("image"), mediaUrl("branch")],
-    ["https://img.berryon.art/image.png", "https://img.berryon.art/branch.png"],
+    ["https://img.berryon.ai/image.png", "https://img.berryon.ai/branch.png"],
   );
 });
 

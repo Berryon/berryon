@@ -54,9 +54,9 @@ async function fixture() {
         type: "image",
         fileSize: 10,
         r2Key: `assets/${owner.id}/image.png`,
-        r2Url: "https://img.berryon.art/image.png",
+        r2Url: "https://img.berryon.ai/image.png",
         thumbnailR2Key: `assets/${owner.id}/thumb.png`,
-        thumbnailR2Url: "https://img.berryon.art/thumb.png",
+        thumbnailR2Url: "https://img.berryon.ai/thumb.png",
         width: 1280,
         height: 720,
         mimeType: "image/png",
@@ -69,7 +69,7 @@ async function fixture() {
         type: "video",
         fileSize: 20,
         r2Key: `assets/${owner.id}/video.mp4`,
-        r2Url: "https://img.berryon.art/video.mp4",
+        r2Url: "https://img.berryon.ai/video.mp4",
         width: 320,
         height: 180,
         duration: 5,
@@ -82,7 +82,7 @@ async function fixture() {
         type: "audio",
         fileSize: 30,
         r2Key: `assets/${owner.id}/voice.mp3`,
-        r2Url: "https://img.berryon.art/voice.mp3",
+        r2Url: "https://img.berryon.ai/voice.mp3",
         duration: 12,
         mimeType: "audio/mpeg",
       },
@@ -104,7 +104,7 @@ async function fixture() {
     const head = await services.r2Service.headObject(from);
     if (!head) throw new Error("Source object not found");
     services.r2Service.setHeadSize(to, head.size);
-    return `https://img.berryon.art/${to}`;
+    return `https://img.berryon.ai/${to}`;
   };
   const copies = vi.spyOn(services.r2Service, "copyObject").mockImplementation(physicalCopy);
   const app = new Hono().use("*", servicesMiddleware(services)).route("/folders", folderCopyRoute);
@@ -224,7 +224,7 @@ describe("POST /assets/folders/copy", () => {
       else {
         expect(asset.r2Key).toContain(`/folder-copies/${f.input.copyId}/`);
         expect(asset.r2Key).not.toBe(original.r2Key);
-        expect(asset.r2Url).toBe(`https://img.berryon.art/${asset.r2Key}`);
+        expect(asset.r2Url).toBe(`https://img.berryon.ai/${asset.r2Key}`);
       }
       expect(await db.query.assets.findFirst({ where: eq(assets.id, original.id) })).toEqual(
         original,

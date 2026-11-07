@@ -372,7 +372,7 @@ const capacityReferences = [
     type: "image" as const,
     title: "Image",
     number: 1,
-    media: { id: "image", url: "https://img.berryon.art/image.png" },
+    media: { id: "image", url: "https://img.berryon.ai/image.png" },
   },
 ];
 
@@ -415,8 +415,8 @@ const assetSnapshot = {
   type: "asset" as const,
   assetId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   title: "原始资产标题",
-  media: { url: "https://img.berryon.art/asset.png", width: 800, height: 600 },
-  previewUrl: "https://img.berryon.art/asset-preview.png",
+  media: { url: "https://img.berryon.ai/asset.png", width: 800, height: 600 },
+  previewUrl: "https://img.berryon.ai/asset-preview.png",
 };
 
 function assetNode(snapshot = assetSnapshot) {

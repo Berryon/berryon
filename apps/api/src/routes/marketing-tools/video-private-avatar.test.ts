@@ -295,7 +295,7 @@ describe("marketing private-avatar video route", () => {
       ).status,
     ).toBe(400);
 
-    const foreignUpload = `https://img.berryon.art/users/other-user/marketing-tools/uploads/${randomUUID()}.png`;
+    const foreignUpload = `https://img.berryon.ai/users/other-user/marketing-tools/uploads/${randomUUID()}.png`;
     expect(
       (
         await post(

@@ -147,6 +147,20 @@ const API_IMAGE_CONTEXT_EVAL_INPUTS = new Set([
   "apps/api/scripts/agent-image-context-eval.config.ts",
   "apps/api/src/routes/agent/agent-image-context-eval.test.ts",
 ]);
+// One-off asset/eval scripts only carry generated proof URLs or sample fixtures; a URL-domain
+// pass does not need an API test selection for them.
+const API_NON_PRODUCT_SCRIPT_INPUTS = new Set([
+  "apps/api/scripts/check-apimart-adapter-fixtures.ts",
+  "apps/api/scripts/generate-hotel-lobby-proofs.ts",
+  "apps/api/scripts/publish-marketing-assets.ts",
+  "apps/api/scripts/publish-web-assets.ts",
+  "apps/api/src/routes/explore/explore-test-helpers.ts",
+  "apps/api/src/routes/marketing-tools/index.test-helpers.ts",
+  "apps/api/src/test/media-fixtures.ts",
+  "apps/api/src/test/mocks.ts",
+  "apps/api/src/test/moodboard-fixtures.ts",
+  "apps/api/scripts/test-deepseek-mastra.ts",
+]);
 const API_FOCUSED_TEST_MAP = new Map([
   ["src/index.ts", ["src/health.test.ts", "src/routes/project-review/project-review.test.ts"]],
   [
@@ -187,6 +201,7 @@ const API_FOCUSED_TEST_MAP = new Map([
   ["src/worker.ts", ["src/lib/payment-notifications/runtime-dispatch.test.ts"]],
   ["src/lib/library-scope.ts", ["src/routes/assets/team-scope.test.ts"]],
   ["src/lib/r2.ts", ["src/lib/media-upload-service.test.ts"]],
+  ["src/lib/media-resource-access.ts", ["src/lib/media-upload-service.test.ts"]],
   [
     "src/routes/assets/index.ts",
     ["src/routes/assets/list.test.ts", "src/routes/assets/crud.test.ts"],
@@ -381,7 +396,8 @@ export function partitionApiInputs(inputs) {
       (file) =>
         !isApiDatabaseInfrastructure(file) &&
         !isApiUnitInfrastructure(file) &&
-        !API_IMAGE_CONTEXT_EVAL_INPUTS.has(file),
+        !API_IMAGE_CONTEXT_EVAL_INPUTS.has(file) &&
+        !API_NON_PRODUCT_SCRIPT_INPUTS.has(file),
     ),
     seed: hasDatabaseInfrastructure ? [{ path: "src/health.test.ts", project: "database" }] : [],
   };

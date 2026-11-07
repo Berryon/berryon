@@ -16,7 +16,7 @@ const baseRequest = {
 };
 
 const referenceImage = (name: string) =>
-  `https://img.berryon.art/users/user-1/marketing-tools/uploads/${name}.png`;
+  `https://img.berryon.ai/users/user-1/marketing-tools/uploads/${name}.png`;
 
 describe("marketingVideoGenerateSchema", () => {
   it("accepts a text-to-video request without reference images", () => {
@@ -62,7 +62,7 @@ describe("marketingVideoGenerateSchema", () => {
   it("rejects reference images that are not HTTPS resource URLs", () => {
     const parsed = marketingVideoGenerateSchema.safeParse({
       ...baseRequest,
-      referenceImages: ["http://img.berryon.art/users/user-1/source.png"],
+      referenceImages: ["http://img.berryon.ai/users/user-1/source.png"],
     });
 
     expect(parsed.success).toBe(false);
@@ -167,7 +167,7 @@ describe("private-avatar schemas", () => {
     expect(
       generateVideoTaskSchema.safeParse({
         ...baseRequest,
-        referenceAssets: ["https://img.berryon.art/not-an-asset.png"],
+        referenceAssets: ["https://img.berryon.ai/not-an-asset.png"],
       }).success,
     ).toBe(false);
 
@@ -221,7 +221,7 @@ describe("animated GIF image generation", () => {
     expect(
       generateImageSchema.safeParse({
         ...gifBase,
-        referenceImages: ["https://img.berryon.art/reference.png"],
+        referenceImages: ["https://img.berryon.ai/reference.png"],
       }).success,
     ).toBe(false);
     expect(generateImageSchema.safeParse({ ...gifBase, numberOfImages: 2 }).success).toBe(false);

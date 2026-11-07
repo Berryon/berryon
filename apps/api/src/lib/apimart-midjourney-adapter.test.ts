@@ -32,7 +32,7 @@ describe("APIMart Midjourney adapter", () => {
       imageSize: "2K",
       numberOfImages: 4,
       referenceImages: [
-        "https://img.berryon.art/reference.png",
+        "https://img.berryon.ai/reference.png",
         "https://cdn.example.com/reference.jpg",
       ],
       midjourneyOptions: { hd: true, raw: true, referenceStrength: 1.75 },
@@ -43,10 +43,7 @@ describe("APIMart Midjourney adapter", () => {
       size: "16:9",
       version: "8.2",
       speed: "fast",
-      image_urls: [
-        "https://img.berryon.art/reference.png",
-        "https://cdn.example.com/reference.jpg",
-      ],
+      image_urls: ["https://img.berryon.ai/reference.png", "https://cdn.example.com/reference.jpg"],
       iw: 1.75,
       hd: true,
       raw: true,

@@ -18,7 +18,7 @@ describe("fal-task-runner upscale", () => {
       operation: "upscale" as const,
       payload: {
         projectId: project.id,
-        imageData: "https://img.berryon.art/source.png",
+        imageData: "https://img.berryon.ai/source.png",
         upscaleFactor: "x2" as const,
       },
     };
@@ -100,7 +100,7 @@ describe("fal-task-runner upscale", () => {
       operation: "upscale" as const,
       payload: {
         projectId: project.id,
-        imageData: "https://img.berryon.art/source.png",
+        imageData: "https://img.berryon.ai/source.png",
         upscaleFactor: "x2" as const,
       },
     };

@@ -3,7 +3,7 @@ import { vi } from "vitest";
 vi.mock("./r2", () => ({
   uploadToR2: vi.fn(async ({ key, data }) => ({
     key,
-    url: `https://img.berryon.art/${key}`,
+    url: `https://img.berryon.ai/${key}`,
     size: data.length,
   })),
 }));

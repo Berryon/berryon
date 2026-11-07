@@ -37,7 +37,7 @@ test("uploadReferenceImageFile uses the ai image CDN upload contract", async () 
         calls.push({ name: "confirm", payload });
         return {
           id: "image-1",
-          r2Url: "https://img.berryon.art/uploads/ref.png",
+          r2Url: "https://img.berryon.ai/uploads/ref.png",
           width: payload.width,
           height: payload.height,
           fileSize: payload.fileSize,
@@ -48,7 +48,7 @@ test("uploadReferenceImageFile uses the ai image CDN upload contract", async () 
     },
   );
 
-  assert.equal(uploaded.r2Url, "https://img.berryon.art/uploads/ref.png");
+  assert.equal(uploaded.r2Url, "https://img.berryon.ai/uploads/ref.png");
   assert.deepEqual(calls, [
     {
       name: "presign",
@@ -149,7 +149,7 @@ test("applyReferenceImageUpload stores CDN URL and clears local file", () => {
   };
   const uploaded: ConfirmUploadResponse = {
     id: "image-1",
-    r2Url: "https://img.berryon.art/uploads/ref.png",
+    r2Url: "https://img.berryon.ai/uploads/ref.png",
     width: 320,
     height: 240,
     fileSize: 1234,

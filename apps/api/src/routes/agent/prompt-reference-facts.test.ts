@@ -2,7 +2,7 @@ import type { AgentContextInput, AgentMessageSegment } from "@repo/shared";
 import { describe, expect, it } from "vitest";
 import { buildAgentSessionRequest } from "./model-request";
 
-const url = "https://img.berryon.art/projects/project/uploaded-room.png";
+const url = "https://img.berryon.ai/projects/project/uploaded-room.png";
 const canvas: AgentContextInput = {
   shapes: [
     {

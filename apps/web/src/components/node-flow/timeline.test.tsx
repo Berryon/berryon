@@ -664,7 +664,7 @@ test("custom music uploads persist the file and clear back to the built-in track
   const uploads: Array<{ file: File; target: unknown }> = [];
   const onUploadAudio: NodeFlowTimelineAudioUpload = async (file, target) => {
     uploads.push({ file, target });
-    return { url: "https://cdn.berryon.art/music/custom.mp3", name: "My Song.mp3" };
+    return { url: "https://cdn.berryon.ai/music/custom.mp3", name: "My Song.mp3" };
   };
   const view = renderTimeline(normalizedThreeShotDocument(), { onUploadAudio });
   openPanel();
@@ -692,7 +692,7 @@ test("custom music uploads persist the file and clear back to the built-in track
   assert.equal(uploads[0]?.file, file);
   assert.deepEqual(uploads[0]?.target, { kind: "music" });
   const next = changedDocuments.at(-1)!;
-  assert.equal(next.timeline?.audio?.musicUrl, "https://cdn.berryon.art/music/custom.mp3");
+  assert.equal(next.timeline?.audio?.musicUrl, "https://cdn.berryon.ai/music/custom.mp3");
   assert.equal(next.timeline?.audio?.musicName, "My Song.mp3");
   assert.equal(nodeFlowDocumentSchema.safeParse(next).success, true);
   // Custom music keeps the built-in select in the DOM but disabled; clear returns to it.
@@ -715,7 +715,7 @@ test("voiceover upload targets its shot and clear removes it", async () => {
   const uploads: Array<{ file: File; target: unknown }> = [];
   const onUploadAudio: NodeFlowTimelineAudioUpload = async (file, target) => {
     uploads.push({ file, target });
-    return { url: "https://cdn.berryon.art/voiceover/shot-a.m4a", name: "VO shot a.m4a" };
+    return { url: "https://cdn.berryon.ai/voiceover/shot-a.m4a", name: "VO shot a.m4a" };
   };
   const view = renderTimeline(narratedThreeShotDocument(), { onUploadAudio });
   openPanel();
@@ -731,7 +731,7 @@ test("voiceover upload targets its shot and clear removes it", async () => {
   const next = changedDocuments.at(-1)!;
   assert.equal(
     next.timeline?.shots[0]?.voiceoverUrl,
-    "https://cdn.berryon.art/voiceover/shot-a.m4a",
+    "https://cdn.berryon.ai/voiceover/shot-a.m4a",
   );
   assert.equal(next.timeline?.shots[0]?.voiceoverName, "VO shot a.m4a");
   // Narration and trim windows are untouched by a voiceover upload.

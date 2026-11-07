@@ -82,13 +82,13 @@ describe("AI Image Generation moodboard context", () => {
         moodboard: {
           id: moodboard.id,
           name: "Editorial Glass",
-          appliedReferenceImages: ["https://img.berryon.art/mood-reference.png"],
+          appliedReferenceImages: ["https://img.berryon.ai/mood-reference.png"],
           truncated: false,
         },
       },
       payload: {
         prompt: expect.stringContaining("Moodboard visual direction"),
-        referenceImages: ["https://img.berryon.art/mood-reference.png"],
+        referenceImages: ["https://img.berryon.ai/mood-reference.png"],
       },
     });
   });

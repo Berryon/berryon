@@ -26,7 +26,7 @@ function fixture() {
     },
     results: [1, 2].map((index) => ({
       mediaId: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
-      url: `https://img.berryon.art/${index}.png`,
+      url: `https://img.berryon.ai/${index}.png`,
       mediaType: "image",
     })),
   };

@@ -18,7 +18,7 @@ test("the trial prepares a current Flare sketch reference without submitting a p
   assert.equal(draft.params.quality, "medium");
   assert.equal(draft.params.aspectRatio, "1:1");
   assert.equal(draft.referenceImages?.length, 1);
-  assert.match(draft.referenceImages?.[0] ?? "", /^https:\/\/img\.berryon\.art\/marketing\//);
+  assert.match(draft.referenceImages?.[0] ?? "", /^https:\/\/img\.berryon\.ai\/marketing\//);
   assert.match(draft.prompt, /rough sketch/);
   assert.equal(draft.autoSubmit, false);
 });

@@ -14,7 +14,7 @@ const asset: NodeFlowLibraryAsset = {
   id: "asset",
   title: "Original",
   type: "video",
-  r2Url: "https://img.berryon.art/original.mp4",
+  r2Url: "https://img.berryon.ai/original.mp4",
   folderId: null,
   isFavorite: false,
 };

@@ -18,7 +18,7 @@ export async function seedTestMoodboard(userId: string, options: SeedMoodboardOp
       type: "image",
       title: options.title ?? "Mood reference",
       r2Key: `assets/${userId}/${randomUUID()}.png`,
-      r2Url: options.url ?? "https://img.berryon.art/mood-reference.png",
+      r2Url: options.url ?? "https://img.berryon.ai/mood-reference.png",
       fileSize: 1024,
       mimeType: "image/png",
       width: 1024,

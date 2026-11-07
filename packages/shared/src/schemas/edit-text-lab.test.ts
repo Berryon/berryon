@@ -39,7 +39,7 @@ const makeSample = (sampleId: (typeof builtInSampleIds)[number]) => ({
   scenarioKey: `editTextLab.samples.${sampleId}.scenario`,
   sourceAssetPath: `apps/api/fixtures/edit-text-lab/v1/images/${sampleId}.png`,
   promptAssetPath: `apps/api/fixtures/edit-text-lab/v1/prompts/${sampleId}.txt`,
-  sourceUrl: `https://cdn.berryon.art/dev/edit-text-lab/v1/samples/${sampleId}.png`,
+  sourceUrl: `https://cdn.berryon.ai/dev/edit-text-lab/v1/samples/${sampleId}.png`,
   sourceSha256: "a".repeat(64),
   dimensions,
   defaultSourceText: "CALM SERUM",
@@ -104,11 +104,11 @@ const providerRequestIds = {
 };
 
 const completeArtifacts = {
-  maskUrl: "https://cdn.berryon.art/mask.png",
+  maskUrl: "https://cdn.berryon.ai/mask.png",
   maskSha256: "b".repeat(64),
-  rawUrl: "https://cdn.berryon.art/raw.png",
-  protectedUrl: "https://cdn.berryon.art/protected.png",
-  differenceUrl: "https://cdn.berryon.art/difference.png",
+  rawUrl: "https://cdn.berryon.ai/raw.png",
+  protectedUrl: "https://cdn.berryon.ai/protected.png",
+  differenceUrl: "https://cdn.berryon.ai/difference.png",
 };
 
 const successfulVerification = {
@@ -335,7 +335,7 @@ describe("Edit Text Lab verification and run contracts", () => {
     const mismatches = [
       { field: "sampleId", value: "cafe-menu" },
       { field: "recognitionId", value: "recognition-002" },
-      { field: "sourceUrl", value: "https://cdn.berryon.art/other-source.png" },
+      { field: "sourceUrl", value: "https://cdn.berryon.ai/other-source.png" },
       { field: "sourceSha256", value: "c".repeat(64) },
       { field: "dimensions", value: { width: 1024, height: 1536 } },
     ] as const;

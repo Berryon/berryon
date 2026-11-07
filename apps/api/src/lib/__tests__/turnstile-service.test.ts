@@ -23,7 +23,7 @@ function siteverifyResponse(body: object, ok = true) {
 
 describe("verifyTurnstileToken", () => {
   it.each([
-    ["berryon.art", true],
+    ["berryon.ai", true],
     ["berryon.ai", true],
     ["BERRYON.AI", true],
     ["legacy.example", false],
@@ -31,7 +31,7 @@ describe("verifyTurnstileToken", () => {
     ["override.example", false],
     ["berryon.ai.attacker.example", false],
   ])("checks %s against explicit origins (allowed: %s)", async (hostname, success) => {
-    process.env.ALLOWED_ORIGINS = "https://berryon.art, https://berryon.ai";
+    process.env.ALLOWED_ORIGINS = "https://berryon.ai, https://berryon.ai";
     process.env.FRONTEND_URL = "https://legacy.example";
     process.env.MARKETING_URL = "https://marketing.example";
     process.env.TURNSTILE_EXPECTED_HOSTNAME = "override.example";
@@ -97,13 +97,13 @@ describe("verifyTurnstileToken", () => {
   it("uses the frontend URL as the production hostname when the optional override is missing", async () => {
     process.env.NODE_ENV = "production";
     process.env.TURNSTILE_SECRET_KEY = "secret-key";
-    process.env.FRONTEND_URL = "https://app.berryon.art";
+    process.env.FRONTEND_URL = "https://berryon.ai";
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
         siteverifyResponse({
           success: true,
-          hostname: "app.berryon.art",
+          hostname: "berryon.ai",
           action: "signup",
         }),
       ),
@@ -115,7 +115,7 @@ describe("verifyTurnstileToken", () => {
     ).resolves.toEqual({
       enabled: true,
       success: true,
-      hostname: "app.berryon.art",
+      hostname: "berryon.ai",
       action: "signup",
     });
   });
@@ -125,7 +125,7 @@ describe("verifyTurnstileToken", () => {
     const fetchMock = vi.fn().mockResolvedValue(
       siteverifyResponse({
         success: true,
-        hostname: "berryon.art",
+        hostname: "berryon.ai",
         action: "signup",
         challenge_ts: "2026-04-29T10:00:00.000Z",
       }),
@@ -142,7 +142,7 @@ describe("verifyTurnstileToken", () => {
     expect(result).toEqual({
       enabled: true,
       success: true,
-      hostname: "berryon.art",
+      hostname: "berryon.ai",
       action: "signup",
       challengeTs: "2026-04-29T10:00:00.000Z",
     });
@@ -187,7 +187,7 @@ describe("verifyTurnstileToken", () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(siteverifyResponse({}, false))
-      .mockResolvedValueOnce(siteverifyResponse({ success: true, hostname: "berryon.art" }));
+      .mockResolvedValueOnce(siteverifyResponse({ success: true, hostname: "berryon.ai" }));
     vi.stubGlobal("fetch", fetchMock);
     const { verifyTurnstileToken } = await importService();
 
@@ -206,7 +206,7 @@ describe("verifyTurnstileToken", () => {
         ok: true,
         json: vi.fn().mockRejectedValue(new SyntaxError("Invalid JSON")),
       })
-      .mockResolvedValueOnce(siteverifyResponse({ success: true, hostname: "berryon.art" }));
+      .mockResolvedValueOnce(siteverifyResponse({ success: true, hostname: "berryon.ai" }));
     vi.stubGlobal("fetch", fetchMock);
     const { verifyTurnstileToken } = await importService();
 
@@ -224,7 +224,7 @@ describe("verifyTurnstileToken", () => {
       .mockResolvedValueOnce(
         siteverifyResponse({ success: false, "error-codes": ["internal-error"] }),
       )
-      .mockResolvedValueOnce(siteverifyResponse({ success: true, hostname: "berryon.art" }));
+      .mockResolvedValueOnce(siteverifyResponse({ success: true, hostname: "berryon.ai" }));
     vi.stubGlobal("fetch", fetchMock);
     const { verifyTurnstileToken } = await importService();
 
@@ -255,7 +255,7 @@ describe("verifyTurnstileToken", () => {
 
   it("returns success false when the hostname does not match the expected hostname", async () => {
     process.env.TURNSTILE_SECRET_KEY = "secret-key";
-    process.env.TURNSTILE_EXPECTED_HOSTNAME = "berryon.art";
+    process.env.TURNSTILE_EXPECTED_HOSTNAME = "berryon.ai";
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
@@ -279,17 +279,17 @@ describe("verifyTurnstileToken", () => {
 
   it("accepts the configured app and marketing hostnames", async () => {
     process.env.TURNSTILE_SECRET_KEY = "secret-key";
-    process.env.TURNSTILE_EXPECTED_HOSTNAME = "berryon.art";
-    process.env.FRONTEND_URL = "https://app.berryon.art";
+    process.env.TURNSTILE_EXPECTED_HOSTNAME = "berryon.ai";
+    process.env.FRONTEND_URL = "https://berryon.ai";
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(siteverifyResponse({ success: true, hostname: "app.berryon.art" })),
+      vi.fn().mockResolvedValue(siteverifyResponse({ success: true, hostname: "berryon.ai" })),
     );
     const { verifyTurnstileToken } = await importService();
 
     await expect(verifyTurnstileToken({ token: "token" })).resolves.toMatchObject({
       success: true,
-      hostname: "app.berryon.art",
+      hostname: "berryon.ai",
     });
   });
 
@@ -300,7 +300,7 @@ describe("verifyTurnstileToken", () => {
       vi.fn().mockResolvedValue(
         siteverifyResponse({
           success: true,
-          hostname: "berryon.art",
+          hostname: "berryon.ai",
           action: "login",
         }),
       ),

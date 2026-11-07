@@ -18,10 +18,10 @@ test("serializes prompt, model, and params into an app URL", () => {
         highQuality: true,
       },
     }),
-    "https://berryon.art",
+    "https://berryon.ai",
   );
 
-  assert.equal(url.toString().startsWith("https://berryon.art/app?intent="), true);
+  assert.equal(url.toString().startsWith("https://berryon.ai/app?intent="), true);
   const encoded = url.searchParams.get("intent");
   assert.ok(encoded);
   const intent = decodeIntent(encoded);

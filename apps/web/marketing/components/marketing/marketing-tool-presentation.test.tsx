@@ -173,7 +173,7 @@ test("keeps result review, model handoff, and canvas continuation visible", () =
       primaryResult: {
         mediaId: "media-1",
         mediaType: "image",
-        url: "https://img.berryon.art/results/generated.png",
+        url: "https://img.berryon.ai/results/generated.png",
       },
       resultAspectRatio: "4 / 5",
       resultLabel: "Processed output",
@@ -186,7 +186,7 @@ test("keeps result review, model handoff, and canvas continuation visible", () =
           {
             mediaId: "media-1",
             mediaType: "image",
-            url: "https://img.berryon.art/results/generated.png",
+            url: "https://img.berryon.ai/results/generated.png",
           },
         ],
         status: "succeeded",
@@ -194,7 +194,7 @@ test("keeps result review, model handoff, and canvas continuation visible", () =
     }),
   );
 
-  assert.match(html, /https:\/\/img\.berryon\.art\/results\/generated\.png/);
+  assert.match(html, /https:\/\/img\.berryon\.ai\/results\/generated\.png/);
   assert.match(html, /View larger/);
   assert.match(html, /First canvas asset/);
   assert.match(html, /View model/);

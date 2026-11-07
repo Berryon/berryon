@@ -126,7 +126,7 @@ test("portable paste reconnects existing external sources and rich mentions with
     { x: 0, y: 0 },
     {
       id: "source",
-      media: { id: "asset", url: "https://img.berryon.art/reference.png" },
+      media: { id: "asset", url: "https://img.berryon.ai/reference.png" },
     },
   );
   const target = createNodeFlowNode(
@@ -208,7 +208,7 @@ test("external edge metadata is strictly validated while old v1 envelopes remain
 test("portable mixed-input round trips retain both implicit and explicit reference ordering", () => {
   for (const explicit of [false, true]) {
     const document = createNodeFlowDocument();
-    const urls = ["a", "b", "c", "d"].map((name) => `https://img.berryon.art/${name}.png`);
+    const urls = ["a", "b", "c", "d"].map((name) => `https://img.berryon.ai/${name}.png`);
     document.nodes = ["a", "b", "c", "d"].map((id, index) =>
       createNodeFlowNode(
         "image",
@@ -359,7 +359,7 @@ test("portable result copies keep the selected single media and strip complete b
   const run = createNodeFlowRun(initial, "batch", "00000000-0000-4000-8000-000000000001");
   const results = [0, 1].map((index) => ({
     mediaId: crypto.randomUUID(),
-    url: `https://img.berryon.art/copy-${index}.png`,
+    url: `https://img.berryon.ai/copy-${index}.png`,
     mediaType: "image" as const,
   }));
   const document = applyNodeFlowTask(beginNodeFlowRun(initial, run), run.id, {

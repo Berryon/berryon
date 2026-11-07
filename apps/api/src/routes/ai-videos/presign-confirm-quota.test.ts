@@ -150,7 +150,7 @@ describe("Presigned Video Upload confirm quota", () => {
           source: mismatch === "source" ? "ai" : "upload",
           mediaType: mismatch === "type" ? "image" : "video",
           r2Key: key,
-          r2Url: `https://img.berryon.art/${key}`,
+          r2Url: `https://img.berryon.ai/${key}`,
           width: 20,
           height: 10,
           fileSize: 100,

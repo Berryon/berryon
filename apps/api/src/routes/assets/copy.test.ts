@@ -55,9 +55,9 @@ async function fixture(type: "image" | "video" | "audio" | "prompt" = "image", b
       title: "Original name",
       fileSize: bytes,
       r2Key: type === "prompt" ? null : sourceKey,
-      r2Url: type === "prompt" ? null : `https://img.berryon.art/${sourceKey}`,
+      r2Url: type === "prompt" ? null : `https://img.berryon.ai/${sourceKey}`,
       thumbnailR2Key: `assets/${owner.id}/source-thumb.png`,
-      thumbnailR2Url: `https://img.berryon.art/assets/${owner.id}/source-thumb.png`,
+      thumbnailR2Url: `https://img.berryon.ai/assets/${owner.id}/source-thumb.png`,
       mimeType: media.mimeType,
       width: media.width,
       height: media.height,
@@ -71,7 +71,7 @@ async function fixture(type: "image" | "video" | "audio" | "prompt" = "image", b
     const head = await services.r2Service.headObject(from);
     if (!head) throw new Error("Source object not found");
     services.r2Service.setHeadSize(to, head.size);
-    return `https://img.berryon.art/${to}`;
+    return `https://img.berryon.ai/${to}`;
   };
   const copies = vi.spyOn(services.r2Service, "copyObject").mockImplementation(physicalCopy);
   const app = new Hono()

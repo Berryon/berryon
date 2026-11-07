@@ -15,7 +15,7 @@ import type {
 } from "./layer-agent-lab-types";
 
 const FALLBACK_IMAGE =
-  "https://img.berryon.art/dev/decompose-lab/v2-real/skincare-product-packaging.jpg";
+  "https://img.berryon.ai/dev/decompose-lab/v2-real/skincare-product-packaging.jpg";
 
 const STRATEGY_COPY: Record<
   LayerAgentStrategy,

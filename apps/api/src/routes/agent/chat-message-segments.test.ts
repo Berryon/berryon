@@ -226,7 +226,7 @@ describe("Agent chat message segments", () => {
         agentEngine: "legacy",
         projectId: testProject.id,
         message: "Use this prompt direction and make another country.",
-        referenceImages: ["https://cdn.berryon.art/attached-reference.webp"],
+        referenceImages: ["https://cdn.berryon.ai/attached-reference.webp"],
         canvasContext: {
           shapes: [
             {
@@ -237,7 +237,7 @@ describe("Agent chat message segments", () => {
               w: 512,
               h: 288,
               props: {
-                assetUrl: "https://cdn.berryon.art/selected-reference.webp",
+                assetUrl: "https://cdn.berryon.ai/selected-reference.webp",
                 mediaType: "image",
                 source: "ai-generated",
                 prompt: "A candid live TV broadcast still for Brazil fans",
@@ -271,7 +271,7 @@ describe("Agent chat message segments", () => {
             id: "attached:1",
             source: "attached",
             mediaType: "image",
-            url: "https://cdn.berryon.art/attached-reference.webp",
+            url: "https://cdn.berryon.ai/attached-reference.webp",
             label: "Reference 1",
           },
           {
@@ -279,7 +279,7 @@ describe("Agent chat message segments", () => {
             source: "selected_shape",
             mediaType: "image",
             shapeId: "shape:selected",
-            url: "https://cdn.berryon.art/selected-reference.webp",
+            url: "https://cdn.berryon.ai/selected-reference.webp",
             label: "image",
           },
         ],

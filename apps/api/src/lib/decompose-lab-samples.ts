@@ -120,7 +120,7 @@ function sampleKey(sampleId: string) {
 }
 
 function cdnUrlForKey(key: string) {
-  const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.art";
+  const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.ai";
   return `https://${cdnDomain}/${key}`;
 }
 

@@ -10,11 +10,11 @@ describe("agent model environment", () => {
   it("parses and normalizes the optional CSV origin allowlist", async () => {
     vi.stubEnv(
       "ALLOWED_ORIGINS",
-      " https://BERRYON.art:443/, https://berryon.ai,https://berryon.art ",
+      " https://BERRYON.ai:443/, https://berryon.ai,https://berryon.ai ",
     );
     vi.resetModules();
     const { env } = await import("./env");
-    expect(env.ALLOWED_ORIGINS).toEqual(["https://berryon.art", "https://berryon.ai"]);
+    expect(env.ALLOWED_ORIGINS).toEqual(["https://berryon.ai"]);
   });
 
   it("leaves the allowlist absent for backwards compatibility", async () => {
@@ -29,7 +29,7 @@ describe("agent model environment", () => {
       vi.stubEnv("NODE_ENV", mode);
       vi.stubEnv("PORTLESS_URL", undefined);
       vi.stubEnv("BETTER_AUTH_URL", undefined);
-      vi.stubEnv("ALLOWED_ORIGINS", "https://berryon.art,https://berryon.ai");
+      vi.stubEnv("ALLOWED_ORIGINS", "https://berryon.ai,https://berryon.ai");
       vi.spyOn(console, "error").mockImplementation(() => {});
       vi.resetModules();
       if (mode === "production")
@@ -52,17 +52,17 @@ describe("agent model environment", () => {
     "",
     " ",
     ",",
-    "https://berryon.art,",
-    "berryon.art",
+    "https://berryon.ai,",
+    "berryon.ai",
     "*",
-    "https://*.berryon.art",
-    "https://berryon.art/path",
-    "https://berryon.art/?",
-    "https://berryon.art/#",
-    "https://user:pass@berryon.art",
-    "ftp://berryon.art",
+    "https://*.berryon.ai",
+    "https://berryon.ai/path",
+    "https://berryon.ai/?",
+    "https://berryon.ai/#",
+    "https://user:pass@berryon.ai",
+    "ftp://berryon.ai",
     "null",
-    "https://berryon.art/../",
+    "https://berryon.ai/../",
     "https://berryon.\nart",
   ])("rejects invalid ALLOWED_ORIGINS at startup: %j", async (value) => {
     vi.stubEnv("ALLOWED_ORIGINS", value);

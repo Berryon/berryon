@@ -155,8 +155,8 @@ test("createPendingGenerationDraft preserves optional creative recipe launch met
 test("createPendingGenerationDraft preserves home-uploaded reference image URLs", () => {
   const params = createDefaultGenerationParams();
   const referenceImages = [
-    "https://img.berryon.art/assets/user/reference-1.png",
-    "https://img.berryon.art/assets/user/reference-2.png",
+    "https://img.berryon.ai/assets/user/reference-1.png",
+    "https://img.berryon.ai/assets/user/reference-2.png",
   ];
   const draft = createPendingGenerationDraft("prompt", params, { referenceImages });
 
@@ -165,7 +165,7 @@ test("createPendingGenerationDraft preserves home-uploaded reference image URLs"
 
 test("shouldAutoSubmitPendingGenerationDraft submits text-ready home drafts", () => {
   const params = createDefaultGenerationParams();
-  const referenceImages = ["https://img.berryon.art/assets/user/reference.png"];
+  const referenceImages = ["https://img.berryon.ai/assets/user/reference.png"];
 
   assert.equal(
     shouldAutoSubmitPendingGenerationDraft(createPendingGenerationDraft("plain prompt", params)),

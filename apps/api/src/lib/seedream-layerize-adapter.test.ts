@@ -3,7 +3,7 @@ import { vi } from "vitest";
 vi.mock("./r2", () => ({
   uploadToR2: vi.fn(async ({ key, data }) => ({
     key,
-    url: `https://img.berryon.art/${key}`,
+    url: `https://img.berryon.ai/${key}`,
     size: data.length,
   })),
 }));
@@ -23,12 +23,12 @@ describe("normalizeSeedreamLayerizeOutput", () => {
   ] as const)("builds the documented APIMart %s request", (mode, size) => {
     expect(
       buildSeedreamLayerizeBody({
-        imageUrl: "https://img.berryon.art/source.png",
+        imageUrl: "https://img.berryon.ai/source.png",
         mode,
       }),
     ).toEqual({
       model: "seedream-5-0-pro",
-      image_urls: ["https://img.berryon.art/source.png"],
+      image_urls: ["https://img.berryon.ai/source.png"],
       layer_decomposition: true,
       size,
       output_format: "jpeg",
@@ -45,7 +45,7 @@ describe("normalizeSeedreamLayerizeOutput", () => {
       })
         .toFormat(format)
         .toBuffer();
-      const direct = "https://img.berryon.art/generation-results/task/0";
+      const direct = "https://img.berryon.ai/generation-results/task/0";
       expect(
         await prepareLayerizeImageUrl(
           direct,
@@ -76,12 +76,12 @@ describe("normalizeSeedreamLayerizeOutput", () => {
         .webp()
         .toBuffer();
       const converted = await prepareLayerizeImageUrl(
-        "https://img.berryon.art/misleading.jpg",
+        "https://img.berryon.ai/misleading.jpg",
         Date.now() + 10_000,
         async () => new Response(new Uint8Array(webp), { status: 200 }),
       );
 
-      expect(converted).toMatch(/^https:\/\/img\.berryon\.art\/generation-prepared\//);
+      expect(converted).toMatch(/^https:\/\/img\.berryon\.ai\/generation-prepared\//);
       const { uploadToR2 } = await import("./r2");
       const upload = vi.mocked(uploadToR2).mock.calls[0]![0];
       expect(upload.contentType).toBe(`image/${format}`);

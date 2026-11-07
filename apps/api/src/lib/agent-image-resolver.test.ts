@@ -14,7 +14,7 @@ vi.mock("./media-resource-access", () => ({
 }));
 vi.mock("./r2", () => ({ readR2Bytes: vi.fn() }));
 
-const url = "https://media.berryon.art/generation-results/task/attempt/0";
+const url = "https://media.berryon.ai/generation-results/task/attempt/0";
 
 describe("authorized Agent image resolution", () => {
   beforeEach(() => {

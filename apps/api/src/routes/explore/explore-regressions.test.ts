@@ -40,11 +40,11 @@ describe("explore route regressions", () => {
     });
     const payloadWithReferences = {
       ...seeded.requestPayload,
-      referenceImages: ["https://img.berryon.art/references/ref-1.png"],
-      startImage: "https://img.berryon.art/references/start.png",
-      endImage: "https://img.berryon.art/references/end.png",
-      videoUrl: "https://img.berryon.art/references/source.mp4",
-      imageUrl: "https://img.berryon.art/references/source.png",
+      referenceImages: ["https://img.berryon.ai/references/ref-1.png"],
+      startImage: "https://img.berryon.ai/references/start.png",
+      endImage: "https://img.berryon.ai/references/end.png",
+      videoUrl: "https://img.berryon.ai/references/source.mp4",
+      imageUrl: "https://img.berryon.ai/references/source.png",
     };
 
     await getDb()
@@ -92,8 +92,8 @@ describe("explore route regressions", () => {
         model: seeded.requestPayload.model,
         aspectRatio: seeded.requestPayload.aspectRatio,
         imageSize: seeded.requestPayload.imageSize,
-        referenceImages: ["https://img.berryon.art/references/ref-1.png"],
-        imageUrl: "https://img.berryon.art/references/source.png",
+        referenceImages: ["https://img.berryon.ai/references/ref-1.png"],
+        imageUrl: "https://img.berryon.ai/references/source.png",
       },
     };
 
@@ -139,8 +139,8 @@ describe("explore route regressions", () => {
           id: "11111111-1111-4111-8111-111111111111",
           name: "Editorial Glass",
           styleSummary: "Soft daylight and reflective glass",
-          sourceReferenceImages: ["https://img.berryon.art/references/source.png"],
-          appliedReferenceImages: ["https://img.berryon.art/references/applied.png"],
+          sourceReferenceImages: ["https://img.berryon.ai/references/source.png"],
+          appliedReferenceImages: ["https://img.berryon.ai/references/applied.png"],
           truncated: false,
         },
       },
@@ -189,10 +189,10 @@ describe("explore route regressions", () => {
         prompt: seeded.requestPayload.prompt,
         model: seeded.requestPayload.model,
         duration: 5,
-        reference_image_urls: ["https://img.berryon.art/references/ref-1.png"],
-        reference_image_url: "https://img.berryon.art/references/ref-2.png",
-        input_image_url: "https://img.berryon.art/references/input.png",
-        source_video_url: "https://img.berryon.art/references/source.mp4",
+        reference_image_urls: ["https://img.berryon.ai/references/ref-1.png"],
+        reference_image_url: "https://img.berryon.ai/references/ref-2.png",
+        input_image_url: "https://img.berryon.ai/references/input.png",
+        source_video_url: "https://img.berryon.ai/references/source.mp4",
       },
     };
 
@@ -279,10 +279,10 @@ describe("explore route regressions", () => {
       payload: {
         prompt: seeded.requestPayload.prompt,
         model: seeded.requestPayload.model,
-        referenceImages: ["https://img.berryon.art/references/ref-1.png"],
-        startImageUrl: "https://img.berryon.art/references/start.png",
-        end_image_url: "https://img.berryon.art/references/end.png",
-        videoUrl: "https://img.berryon.art/references/source.mp4",
+        referenceImages: ["https://img.berryon.ai/references/ref-1.png"],
+        startImageUrl: "https://img.berryon.ai/references/start.png",
+        end_image_url: "https://img.berryon.ai/references/end.png",
+        videoUrl: "https://img.berryon.ai/references/source.mp4",
       },
     };
 
@@ -315,21 +315,21 @@ describe("explore route regressions", () => {
             /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
           ),
           mediaType: "image",
-          url: "https://img.berryon.art/references/ref-1.png",
+          url: "https://img.berryon.ai/references/ref-1.png",
           width: null,
           height: null,
         }),
         expect.objectContaining({
           mediaType: "image",
-          url: "https://img.berryon.art/references/start.png",
+          url: "https://img.berryon.ai/references/start.png",
         }),
         expect.objectContaining({
           mediaType: "image",
-          url: "https://img.berryon.art/references/end.png",
+          url: "https://img.berryon.ai/references/end.png",
         }),
         expect.objectContaining({
           mediaType: "video",
-          url: "https://img.berryon.art/references/source.mp4",
+          url: "https://img.berryon.ai/references/source.mp4",
         }),
       ]),
     );

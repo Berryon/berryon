@@ -41,7 +41,7 @@ describe("generation task retry routing", () => {
           requestPayload: {
             operation: "expand",
             payload: {
-              imageData: "https://img.berryon.art/source.png",
+              imageData: "https://img.berryon.ai/source.png",
               sourceWidth: 100,
               sourceHeight: 100,
               targetWidth: 200,
@@ -64,7 +64,7 @@ describe("generation task retry routing", () => {
             projectId: "00000000-0000-4000-8000-000000000001",
             model: "happy-horse",
             prompt: "Restyle the clip",
-            videoUrl: "https://img.berryon.art/source.mp4",
+            videoUrl: "https://img.berryon.ai/source.mp4",
             inputDuration: 5,
             inputWidth: 1280,
             inputHeight: 720,
@@ -111,7 +111,7 @@ describe("generation task retry routing", () => {
         operation: "decompose",
         inputPreparation: "media-v1",
         payload: {
-          imageUrl: "https://img.berryon.art/source.webp",
+          imageUrl: "https://img.berryon.ai/source.webp",
           model: "bria-ad-delayer",
           textMode: "font",
         },
@@ -141,8 +141,8 @@ it("retries native Inpaint on APIMart using the stored alpha mask and the same r
       payload: {
         projectId: "00000000-0000-4000-8000-000000000001",
         prompt: "red hat",
-        imageData: "https://img.berryon.art/source.png",
-        maskData: "https://img.berryon.art/alpha.png",
+        imageData: "https://img.berryon.ai/source.png",
+        maskData: "https://img.berryon.ai/alpha.png",
       },
     },
   };
@@ -158,5 +158,5 @@ it("retries native Inpaint on APIMart using the stored alpha mask and the same r
       aiService: { canExecuteModel: (model) => model === "gpt-image-2-official" },
     }),
   ).toEqual({ provider: "apimart", creditsToReserve: 12 });
-  expect(task.requestPayload.payload.maskData).toBe("https://img.berryon.art/alpha.png");
+  expect(task.requestPayload.payload.maskData).toBe("https://img.berryon.ai/alpha.png");
 });

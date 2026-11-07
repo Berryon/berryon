@@ -80,7 +80,7 @@ describe("AI Image Upscale Route", () => {
         body: JSON.stringify({
           projectId: testProject.id,
           // 1x1 PNG — valid base64 data URL for the probe step.
-          imageData: "https://img.berryon.art/fixture.png",
+          imageData: "https://img.berryon.ai/fixture.png",
           upscaleFactor: "x2",
         }),
       });
@@ -126,7 +126,7 @@ describe("AI Image Upscale Route", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: testProject.id,
-          imageData: "https://img.berryon.art/fixture.png",
+          imageData: "https://img.berryon.ai/fixture.png",
           upscaleFactor: "x2",
         }),
       });
@@ -149,7 +149,7 @@ describe("AI Image Upscale Route", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: testProject.id,
-          imageData: "https://img.berryon.art/fixture.png",
+          imageData: "https://img.berryon.ai/fixture.png",
           upscaleFactor: "x2",
         }),
       });

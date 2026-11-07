@@ -20,9 +20,9 @@ export interface LegalDocumentContent {
 export const legalMeta = {
   eyebrow: "Legal",
   updatedAtLabel: "Last updated:",
-  contactEmail: "support@berryon.art",
+  contactEmail: "support@berryon.ai",
   footer:
-    "If you have questions about this policy or these terms, or want to exercise privacy rights, contact us at support@berryon.art.",
+    "If you have questions about this policy or these terms, or want to exercise privacy rights, contact us at support@berryon.ai.",
 } as const;
 
 export const legalDocuments = {
@@ -38,7 +38,7 @@ export const legalDocuments = {
         title: "1. Who We Are and Data Controller",
         paragraphs: [
           "Berryon is operated by DUMBOTECH LTD, a private limited company registered in England and Wales (company number 16497730), with its registered office at 128 City Road, London, EC1V 2NX, United Kingdom.",
-          "DUMBOTECH LTD is the data controller for the personal information described in this policy, including for the purposes of the UK GDPR and, where applicable, the EU GDPR. You can contact us about privacy and data protection at support@berryon.art.",
+          "DUMBOTECH LTD is the data controller for the personal information described in this policy, including for the purposes of the UK GDPR and, where applicable, the EU GDPR. You can contact us about privacy and data protection at support@berryon.ai.",
         ],
       },
       {
@@ -100,7 +100,7 @@ export const legalDocuments = {
         ],
         bullets: [
           "If you are in the United Kingdom or the European Economic Area, your rights include access, rectification, erasure, restriction of processing, objection to processing, data portability, and withdrawal of consent. Withdrawing consent does not affect processing carried out before you withdrew it.",
-          "To exercise a right, contact support@berryon.art. We may ask for the information needed to verify your identity, and we will respond within the period required by applicable law, generally within one month for UK and EEA requests.",
+          "To exercise a right, contact support@berryon.ai. We may ask for the information needed to verify your identity, and we will respond within the period required by applicable law, generally within one month for UK and EEA requests.",
           "If you are in the United Kingdom and are not satisfied with our response, you can complain to the Information Commissioner's Office (ICO), Wycliffe House, Water Lane, Wilmslow, Cheshire, SK9 5AF, United Kingdom, or through ico.org.uk. If you are in the EEA, you can complain to your local supervisory authority.",
         ],
       },
@@ -135,7 +135,7 @@ export const legalDocuments = {
       {
         title: "1. Who We Are and This Agreement",
         paragraphs: [
-          "Berryon is operated by DUMBOTECH LTD, a private limited company registered in England and Wales (company number 16497730), with its registered office at 128 City Road, London, EC1V 2NX, United Kingdom. These Terms form an agreement between you and DUMBOTECH LTD, and you can contact us at support@berryon.art.",
+          "Berryon is operated by DUMBOTECH LTD, a private limited company registered in England and Wales (company number 16497730), with its registered office at 128 City Road, London, EC1V 2NX, United Kingdom. These Terms form an agreement between you and DUMBOTECH LTD, and you can contact us at support@berryon.ai.",
         ],
       },
       {

@@ -173,11 +173,11 @@ test("reference surcharges use the real input count and model caps are enforced"
 
 test("reference URLs deduplicate exact matches in first-seen order for quote and request", () => {
   const urls = [
-    "https://img.berryon.art/b.png",
-    "https://img.berryon.art/a.png",
-    "https://img.berryon.art/b.png",
-    "https://img.berryon.art/a.png?v=2",
-    "https://img.berryon.art/a.png",
+    "https://img.berryon.ai/b.png",
+    "https://img.berryon.ai/a.png",
+    "https://img.berryon.ai/b.png",
+    "https://img.berryon.ai/a.png?v=2",
+    "https://img.berryon.ai/a.png",
   ] as const;
   const unique = uniqueNodeFlowImageReferenceUrls(urls);
   assert.deepEqual(unique, [urls[0], urls[1], urls[3]]);

@@ -135,7 +135,7 @@ describe("projects routes", () => {
       userId: user.id,
       prompt: "large prompt should stay out of project list",
       r2Key: "projects/test/images/cover.png",
-      r2Url: "https://img.berryon.art/projects/test/images/cover.png",
+      r2Url: "https://img.berryon.ai/projects/test/images/cover.png",
       width: 1024,
       height: 768,
       fileSize: 2048,
@@ -165,7 +165,7 @@ describe("projects routes", () => {
       folderId: null,
       images: [
         {
-          r2Url: "https://img.berryon.art/projects/test/images/cover.png",
+          r2Url: "https://img.berryon.ai/projects/test/images/cover.png",
           mediaType: "image",
           width: 1024,
           height: 768,

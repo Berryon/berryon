@@ -46,7 +46,7 @@ describe("marketing tool policy", () => {
         "Reference image is required",
       );
       expect(
-        validateMarketingToolReferenceImages(toolSlug, ["https://cdn.berryon.art/source.webp"]),
+        validateMarketingToolReferenceImages(toolSlug, ["https://cdn.berryon.ai/source.webp"]),
       ).toBeNull();
     }
 

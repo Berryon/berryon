@@ -124,7 +124,7 @@ async function runUploadScenario(
   // The canvas re-renders with the newer document while the old upload promise is still pending.
   view.rerender(element());
   await act(async () => {
-    resolveUpload({ url: "https://img.berryon.art/fake-upload.wav", name: "Fake upload" });
+    resolveUpload({ url: "https://img.berryon.ai/fake-upload.wav", name: "Fake upload" });
   });
   assert.equal(nodeFlowDocumentSchema.safeParse(current).success, true, "final document invalid");
 
@@ -132,7 +132,7 @@ async function runUploadScenario(
     target === "music"
       ? current.timeline?.audio?.musicUrl
       : current.timeline?.shots?.[0]?.voiceoverUrl;
-  assert.equal(uploadedUrl, "https://img.berryon.art/fake-upload.wav");
+  assert.equal(uploadedUrl, "https://img.berryon.ai/fake-upload.wav");
   if (mutation === "graph-edit") {
     assert.equal(current.nodes[0]?.title, "Edited while upload pending");
     assert.deepEqual(current.nodes[0]?.position, { x: 400, y: 300 });
@@ -226,14 +226,14 @@ test("music and voiceover finishing in the same tick both bind (value-only host)
   assert.equal(typeof uploads.resolvers.music, "function");
   assert.equal(typeof uploads.resolvers.voiceover, "function");
   await act(async () => {
-    uploads.resolvers.music?.({ url: "https://img.berryon.art/music.wav", name: "Music" });
-    uploads.resolvers.voiceover?.({ url: "https://img.berryon.art/voice.wav", name: "Voice" });
+    uploads.resolvers.music?.({ url: "https://img.berryon.ai/music.wav", name: "Music" });
+    uploads.resolvers.voiceover?.({ url: "https://img.berryon.ai/voice.wav", name: "Voice" });
   });
   assert.equal(state.commits, 2, "both completions are committed");
-  assert.equal(state.current.timeline?.audio?.musicUrl, "https://img.berryon.art/music.wav");
+  assert.equal(state.current.timeline?.audio?.musicUrl, "https://img.berryon.ai/music.wav");
   assert.equal(
     state.current.timeline?.shots?.[0]?.voiceoverUrl,
-    "https://img.berryon.art/voice.wav",
+    "https://img.berryon.ai/voice.wav",
   );
   assert.equal(nodeFlowDocumentSchema.safeParse(state.current).success, true);
   view.unmount();
@@ -276,14 +276,14 @@ test("music and voiceover both bind through the owner-side functional commit", a
     );
   });
   await act(async () => {
-    uploads.resolvers.music?.({ url: "https://img.berryon.art/music.wav", name: "Music" });
-    uploads.resolvers.voiceover?.({ url: "https://img.berryon.art/voice.wav", name: "Voice" });
+    uploads.resolvers.music?.({ url: "https://img.berryon.ai/music.wav", name: "Music" });
+    uploads.resolvers.voiceover?.({ url: "https://img.berryon.ai/voice.wav", name: "Voice" });
   });
   assert.equal(state.commits, 2);
-  assert.equal(state.current.timeline?.audio?.musicUrl, "https://img.berryon.art/music.wav");
+  assert.equal(state.current.timeline?.audio?.musicUrl, "https://img.berryon.ai/music.wav");
   assert.equal(
     state.current.timeline?.shots?.[0]?.voiceoverUrl,
-    "https://img.berryon.art/voice.wav",
+    "https://img.berryon.ai/voice.wav",
   );
   view.unmount();
   cleanup();
@@ -322,7 +322,7 @@ test("upload completion uses the commit entry from the latest render after busy 
     releaseBusy();
   });
   await act(async () => {
-    resolveUpload({ url: "https://img.berryon.art/music.wav", name: "Music" });
+    resolveUpload({ url: "https://img.berryon.ai/music.wav", name: "Music" });
     await new Promise((resolve) => setTimeout(resolve, 60));
   });
   assert.equal(view.container.querySelector("[data-timeline-music-upload-error]"), null);
@@ -373,13 +373,13 @@ test("onCommit retries observe the latest owner entry once busy clears", async (
     releaseBusy();
   });
   await act(async () => {
-    resolveUpload({ url: "https://img.berryon.art/music.wav", name: "Music" });
+    resolveUpload({ url: "https://img.berryon.ai/music.wav", name: "Music" });
     await new Promise((resolve) => setTimeout(resolve, 60));
   });
   assert.equal(view.container.querySelector("[data-timeline-music-upload-error]"), null);
   assert.equal(calls.length, 1, "owner-side commit succeeds on the first attempt");
   assert.equal(calls[0]?.capturedBusy, false);
-  assert.equal(state.current.timeline?.audio?.musicUrl, "https://img.berryon.art/music.wav");
+  assert.equal(state.current.timeline?.audio?.musicUrl, "https://img.berryon.ai/music.wav");
   view.unmount();
   cleanup();
 });

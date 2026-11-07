@@ -62,7 +62,7 @@ describe("ensureDecomposeLabSamples", () => {
     expect(samples).toHaveLength(4);
     expect(r2Service.getUploadCalls()).toHaveLength(0);
     expect(samples[0].imageUrl).toBe(
-      "https://img.berryon.art/dev/decompose-lab/v2-real/skincare-product-packaging.jpg",
+      "https://img.berryon.ai/dev/decompose-lab/v2-real/skincare-product-packaging.jpg",
     );
     expect(samples[0].sourceLabel).toBe("Unsplash / Mockup Free");
   });

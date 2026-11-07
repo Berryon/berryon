@@ -72,7 +72,7 @@ under `apps/web/marketing`.
 ## R2 CDN Media Delivery
 
 Original generated and uploaded media is stored in Cloudflare R2 and served from the R2 CDN
-domain (`img.berryon.art` by default). Backend API responses keep returning canonical
+domain (`img.berryon.ai` by default). Backend API responses keep returning canonical
 original URLs (`r2Url`). Frontend display surfaces derive optimized URLs only when rendering
 small previews, cards, or thumbnail strips.
 
@@ -99,8 +99,8 @@ small previews, cards, or thumbnail strips.
   must tolerate poster fallback.
 
 **Cloudflare rollout prerequisites:**
-- Enable Transformations for the Cloudflare zone that serves `img.berryon.art`.
-- Verify with a real `curl -I https://img.berryon.art/cdn-cgi/image/width=100/...` request
+- Enable Transformations for the Cloudflare zone that serves `img.berryon.ai`.
+- Verify with a real `curl -I https://img.berryon.ai/cdn-cgi/image/width=100/...` request
   before relying on transformed image/video poster URLs in production.
 - Restrict transformation source origins to Berryon-owned domains, especially the R2 CDN
   domain. Do not allow arbitrary public origins, or the zone can be abused as a transform

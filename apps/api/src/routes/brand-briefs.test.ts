@@ -78,7 +78,7 @@ function makeBrief(projectId: string, status: "draft" | "ready" = "draft"): Bran
       {
         id: "ref-logo",
         type: "logo",
-        url: "https://img.berryon.art/projects/demo/logo.png",
+        url: "https://img.berryon.ai/projects/demo/logo.png",
         note: "Logo reference",
         useAsGenerationReference: true,
       },

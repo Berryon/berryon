@@ -19,7 +19,7 @@ export function mediaResourceKey(value: string): string {
     );
   const url = new URL(parsed.data);
   if (
-    ![process.env.R2_CDN_DOMAIN || "img.berryon.art", "media.berryon.art"].includes(url.hostname) ||
+    ![process.env.R2_CDN_DOMAIN || "img.berryon.ai", "media.berryon.ai"].includes(url.hostname) ||
     url.search ||
     url.hash
   ) {

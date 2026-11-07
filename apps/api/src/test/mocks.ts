@@ -380,7 +380,7 @@ export class MockR2Service implements IR2Service {
     }
     return {
       key: options.key,
-      url: `https://img.berryon.art/${options.key}`,
+      url: `https://img.berryon.ai/${options.key}`,
       size: options.data.length,
     };
   }
@@ -427,7 +427,7 @@ export class MockR2Service implements IR2Service {
 
     return {
       uploadUrl: `https://mock-presign-url.r2.cloudflarestorage.com/${key}?signature=mock`,
-      cdnUrl: `https://img.berryon.art/${key}`,
+      cdnUrl: `https://img.berryon.ai/${key}`,
       key,
       expiresIn,
     };
@@ -450,7 +450,7 @@ export class MockR2Service implements IR2Service {
     if (this._shouldFail) {
       throw new Error(this._failMessage);
     }
-    return `https://img.berryon.art/${destinationKey}`;
+    return `https://img.berryon.ai/${destinationKey}`;
   }
 
   generateAssetKey(userId: string, ext: string): string {

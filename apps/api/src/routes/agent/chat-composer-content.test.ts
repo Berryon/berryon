@@ -96,7 +96,7 @@ describe("Agent chat ordered composer content", () => {
             items: [
               {
                 id: "product",
-                url: "https://cdn.berryon.art/product.webp",
+                url: "https://cdn.berryon.ai/product.webp",
                 label: "Product",
               },
             ],
@@ -107,7 +107,7 @@ describe("Agent chat ordered composer content", () => {
             items: [
               {
                 id: "layout",
-                url: "https://cdn.berryon.art/layout.webp",
+                url: "https://cdn.berryon.ai/layout.webp",
                 label: "Layout",
               },
             ],
@@ -129,8 +129,8 @@ describe("Agent chat ordered composer content", () => {
       expect.objectContaining({
         request: expect.objectContaining({
           referenceImages: [
-            "https://cdn.berryon.art/product.webp",
-            "https://cdn.berryon.art/layout.webp",
+            "https://cdn.berryon.ai/product.webp",
+            "https://cdn.berryon.ai/layout.webp",
           ],
         }),
       }),
@@ -144,7 +144,7 @@ describe("Agent chat ordered composer content", () => {
       currentContent
         .filter((part: { type: string }) => part.type === "image")
         .map((part: { source: { url: string } }) => part.source.url),
-    ).toEqual(["https://cdn.berryon.art/product.webp", "https://cdn.berryon.art/layout.webp"]);
+    ).toEqual(["https://cdn.berryon.ai/product.webp", "https://cdn.berryon.ai/layout.webp"]);
     expect(currentContent.at(-1)).toEqual({
       type: "text",
       text: expect.stringMatching(
@@ -167,7 +167,7 @@ describe("Agent chat ordered composer content", () => {
             id: "composer:product",
             source: "attached",
             mediaType: "image",
-            url: "https://cdn.berryon.art/product.webp",
+            url: "https://cdn.berryon.ai/product.webp",
             label: "Product",
           },
         ],
@@ -180,7 +180,7 @@ describe("Agent chat ordered composer content", () => {
             id: "composer:layout",
             source: "attached",
             mediaType: "image",
-            url: "https://cdn.berryon.art/layout.webp",
+            url: "https://cdn.berryon.ai/layout.webp",
             label: "Layout",
           },
         ],

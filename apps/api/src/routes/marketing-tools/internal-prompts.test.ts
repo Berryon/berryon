@@ -15,7 +15,7 @@ describe("internal marketing tool prompts", () => {
         "Reference image is required",
       );
       expect(
-        validateMarketingToolReferenceImages(toolSlug, ["https://cdn.berryon.art/source.webp"]),
+        validateMarketingToolReferenceImages(toolSlug, ["https://cdn.berryon.ai/source.webp"]),
       ).toBeNull();
       expect(buildInternalMarketingToolPrompt({ toolSlug })).toMatchObject({
         model: "gpt-image-2.5-flare",

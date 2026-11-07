@@ -47,12 +47,12 @@ function createTask(
     results: [
       {
         mediaId: `${id.slice(0, -1)}a`,
-        url: `https://img.berryon.art/${id}-a.png`,
+        url: `https://img.berryon.ai/${id}-a.png`,
         mediaType: "image",
       },
       {
         mediaId: `${id.slice(0, -1)}b`,
-        url: `https://img.berryon.art/${id}-b.png`,
+        url: `https://img.berryon.ai/${id}-b.png`,
         mediaType: "image",
       },
     ],
@@ -109,9 +109,9 @@ test("getTaskReferenceCount counts common flat and tagged payload fields", () =>
   const flat = createTask("0197d936-0d17-7d1d-a910-94642e2597f4", {
     requestPayload: {
       referenceImages: ["a", "b"],
-      startImageUrl: "https://img.berryon.art/start.png",
-      end_image_url: "https://img.berryon.art/end.png",
-      videoUrl: "https://img.berryon.art/source.mp4",
+      startImageUrl: "https://img.berryon.ai/start.png",
+      end_image_url: "https://img.berryon.ai/end.png",
+      videoUrl: "https://img.berryon.ai/source.mp4",
     },
   });
   const tagged = createTask("0197d936-0d17-7d1d-a910-94642e2597f5", {
@@ -119,7 +119,7 @@ test("getTaskReferenceCount counts common flat and tagged payload fields", () =>
       operation: "video_generate",
       payload: {
         reference_image_urls: ["a", "b", "c"],
-        imageUrl: "https://img.berryon.art/source.png",
+        imageUrl: "https://img.berryon.ai/source.png",
       },
     },
   });
@@ -181,8 +181,8 @@ test("getTaskMoodboardSnapshot reads tagged generation metadata", () => {
           id: "11111111-1111-4111-8111-111111111111",
           name: "Editorial Glass",
           styleSummary: "Soft daylight and reflective glass",
-          sourceReferenceImages: ["https://img.berryon.art/source.png"],
-          appliedReferenceImages: ["https://img.berryon.art/applied.png"],
+          sourceReferenceImages: ["https://img.berryon.ai/source.png"],
+          appliedReferenceImages: ["https://img.berryon.ai/applied.png"],
           truncated: true,
         },
       },
@@ -197,8 +197,8 @@ test("getTaskMoodboardSnapshot reads tagged generation metadata", () => {
     id: "11111111-1111-4111-8111-111111111111",
     name: "Editorial Glass",
     styleSummary: "Soft daylight and reflective glass",
-    sourceReferenceImages: ["https://img.berryon.art/source.png"],
-    appliedReferenceImages: ["https://img.berryon.art/applied.png"],
+    sourceReferenceImages: ["https://img.berryon.ai/source.png"],
+    appliedReferenceImages: ["https://img.berryon.ai/applied.png"],
     truncated: true,
   });
   assert.equal(getTaskMoodboardSnapshot(createTask("0197d936-0d17-7d1d-a910-94642e2597c5")), null);

@@ -27,8 +27,8 @@ function makeTask(overrides: Partial<GenerationTaskSummary>): GenerationTaskSumm
           id: "00000000-0000-4000-8000-000000000004",
           name: "Editorial Glass",
           styleSummary: "Soft daylight, reflective glass.",
-          sourceReferenceImages: ["https://img.berryon.art/mood.png"],
-          appliedReferenceImages: ["https://img.berryon.art/mood.png"],
+          sourceReferenceImages: ["https://img.berryon.ai/mood.png"],
+          appliedReferenceImages: ["https://img.berryon.ai/mood.png"],
           truncated: false,
         },
         agentArtifact: {
@@ -91,8 +91,8 @@ test("buildCanvasMetaFromTaskResult creates full AI metadata for placed image ta
     id: "00000000-0000-4000-8000-000000000004",
     name: "Editorial Glass",
     styleSummary: "Soft daylight, reflective glass.",
-    sourceReferenceImages: ["https://img.berryon.art/mood.png"],
-    appliedReferenceImages: ["https://img.berryon.art/mood.png"],
+    sourceReferenceImages: ["https://img.berryon.ai/mood.png"],
+    appliedReferenceImages: ["https://img.berryon.ai/mood.png"],
     truncated: false,
   });
   assert.equal(meta.prompt, "poster for an apple car campaign");
@@ -244,8 +244,8 @@ test("Inpaint restores its task binding and prompt from the saved task after ref
       payload: {
         projectId: PROJECT_ID,
         prompt: "red hat",
-        imageData: "https://img.berryon.art/original.png",
-        maskData: "https://img.berryon.art/mask.png",
+        imageData: "https://img.berryon.ai/original.png",
+        maskData: "https://img.berryon.ai/mask.png",
       },
     },
   });

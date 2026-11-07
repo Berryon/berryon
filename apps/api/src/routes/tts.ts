@@ -404,7 +404,7 @@ export const ttsRoute = new Hono().post(
 
     const extension = ttsAudioExtension(audio.contentType);
     const key = `assets/${userId}/tts-${Date.now()}-${randomUUID().slice(0, 8)}.${extension}`;
-    const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.art";
+    const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.ai";
     const r2Url = `https://${cdnDomain}/${key}`;
     try {
       await r2Service.upload({

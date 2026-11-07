@@ -31,7 +31,7 @@ function reference(
     type,
     title,
     media:
-      type === "image" ? { id: `m-${edgeId}`, url: `https://img.berryon.art/${edgeId}.png` } : null,
+      type === "image" ? { id: `m-${edgeId}`, url: `https://img.berryon.ai/${edgeId}.png` } : null,
     number,
   };
 }

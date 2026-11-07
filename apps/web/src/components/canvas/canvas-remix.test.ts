@@ -20,8 +20,8 @@ import type { RefImage } from "./reference-image-row";
 
 const PROJECT_ID = "00000000-0000-4000-8000-000000000001";
 const TASK_ID = "00000000-0000-4000-8000-000000000002";
-const RESULT_URL = "https://img.berryon.art/results/generated.png";
-const REFERENCE_URL = "https://img.berryon.art/references/source.png";
+const RESULT_URL = "https://img.berryon.ai/results/generated.png";
+const REFERENCE_URL = "https://img.berryon.ai/references/source.png";
 
 test("reference quotes include moodboards, deduplicate inputs and tolerate oversized selections", () => {
   const quote = (refs: string[], moodboardRefs: string[] = []) =>
@@ -31,7 +31,7 @@ test("reference quotes include moodboards, deduplicate inputs and tolerate overs
     }).finalCredits;
   assert.equal(quote([], [REFERENCE_URL]), 10);
   assert.equal(quote([REFERENCE_URL], [REFERENCE_URL, RESULT_URL]), 12);
-  assert.equal(quote(Array.from({ length: 15 }, (_, i) => `https://img.berryon.art/${i}.png`)), 36);
+  assert.equal(quote(Array.from({ length: 15 }, (_, i) => `https://img.berryon.ai/${i}.png`)), 36);
 });
 
 test("reference quotes retain pending and failed uploads while generation rejects them", () => {
@@ -58,7 +58,7 @@ test("reference quotes retain pending and failed uploads while generation reject
   }
   const readyRefs = refs.map((ref) => ({
     ...ref,
-    uploadedSrc: `https://img.berryon.art/${ref.id}`,
+    uploadedSrc: `https://img.berryon.ai/${ref.id}`,
   }));
   assert.equal(getCanvasImageQuoteReferenceCount(getReferenceImageQuoteUrls(readyRefs)), 3);
   assert.deepEqual(
@@ -144,7 +144,7 @@ test("buildCanvasRemixDraft copies reference images instead of retaining task pa
   assert.equal(result.ok, true);
   if (!result.ok) return;
 
-  result.draft.referenceImages.push("https://img.berryon.art/references/new.png");
+  result.draft.referenceImages.push("https://img.berryon.ai/references/new.png");
   const payload = task.requestPayload as {
     payload: { referenceImages?: string[] };
   };
@@ -364,8 +364,8 @@ test("getCanvasImageRequestContext uses only inherited inputs during Remix", () 
   assert.deepEqual(
     getCanvasImageRequestContext({
       selection: makeSelection(),
-      manualReferenceImages: ["https://img.berryon.art/references/manual.png"],
-      orderedReferenceImages: ["https://img.berryon.art/references/reordered.png"],
+      manualReferenceImages: ["https://img.berryon.ai/references/manual.png"],
+      orderedReferenceImages: ["https://img.berryon.ai/references/reordered.png"],
       activeMoodboardId: "00000000-0000-4000-8000-000000000004",
       remixDraft: draftResult.draft,
     }),
@@ -402,11 +402,11 @@ test("getCanvasImageRequestContext preserves selected references and Moodboard o
   assert.deepEqual(
     getCanvasImageRequestContext({
       selection: makeSelection(),
-      manualReferenceImages: ["https://img.berryon.art/references/manual.png"],
+      manualReferenceImages: ["https://img.berryon.ai/references/manual.png"],
       activeMoodboardId: "00000000-0000-4000-8000-000000000004",
     }),
     {
-      referenceImages: [RESULT_URL, "https://img.berryon.art/references/manual.png"],
+      referenceImages: [RESULT_URL, "https://img.berryon.ai/references/manual.png"],
       negativePrompt: undefined,
       moodboardId: "00000000-0000-4000-8000-000000000004",
     },
@@ -414,7 +414,7 @@ test("getCanvasImageRequestContext preserves selected references and Moodboard o
 });
 
 test("getCanvasImageRequestContext preserves an explicit reference order outside Remix", () => {
-  const manualReference = "https://img.berryon.art/references/manual.png";
+  const manualReference = "https://img.berryon.ai/references/manual.png";
 
   assert.deepEqual(
     getCanvasImageRequestContext({
@@ -529,7 +529,7 @@ test("createCanvasRemixReferenceImages exposes every inherited provider referenc
 
   const referenceImages = Array.from(
     { length: 14 },
-    (_, index) => `https://img.berryon.art/references/${index}.png`,
+    (_, index) => `https://img.berryon.ai/references/${index}.png`,
   );
   const refs = createCanvasRemixReferenceImages({ ...draftResult.draft, referenceImages });
 

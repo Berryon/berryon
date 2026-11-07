@@ -243,7 +243,7 @@ export const presignRoute = new Hono()
         return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
       }
 
-      const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.art";
+      const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.ai";
       const [asset] = await tx
         .insert(assets)
         .values({

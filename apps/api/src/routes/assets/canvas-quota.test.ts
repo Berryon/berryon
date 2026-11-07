@@ -39,7 +39,7 @@ async function fixture(mode: (typeof modes)[number]) {
       projectId: project.id,
       userId: owner.id,
       r2Key: `projects/${project.id}/source.png`,
-      r2Url: "https://img.berryon.art/source.png",
+      r2Url: "https://img.berryon.ai/source.png",
       width: 16,
       height: 8,
       fileSize: size,
@@ -53,13 +53,13 @@ async function fixture(mode: (typeof modes)[number]) {
       title: "Source",
       fileSize: size,
       r2Key: `assets/${owner.id}/source.png`,
-      r2Url: "https://img.berryon.art/asset.png",
+      r2Url: "https://img.berryon.ai/asset.png",
     })
     .returning();
   const services = createMockServices();
   const physicalCopy = async (_from: string, to: string) => {
     services.r2Service.setHeadSize(to, size);
-    return `https://img.berryon.art/${to}`;
+    return `https://img.berryon.ai/${to}`;
   };
   const copy = vi.spyOn(services.r2Service, "copyObject").mockImplementation(physicalCopy);
   const app = new Hono()

@@ -19,7 +19,7 @@ const cancelRequestedAt = "2026-10-21T00:00:01.000Z";
 function result(index: number) {
   return {
     mediaId: crypto.randomUUID(),
-    url: `https://img.berryon.art/result-${index}.png`,
+    url: `https://img.berryon.ai/result-${index}.png`,
     mediaType: "image" as const,
   };
 }
@@ -38,7 +38,7 @@ function videoRun(): NodeFlowRunRecord {
     createNodeFlowNode(
       "image",
       { x: 0, y: 0 },
-      { id: "reference", media: { id: "asset", url: "https://img.berryon.art/reference.png" } },
+      { id: "reference", media: { id: "asset", url: "https://img.berryon.ai/reference.png" } },
     ),
     createNodeFlowNode("video", { x: 400, y: 0 }, { id: "video", prompt: "Slow push-in" }),
   ];

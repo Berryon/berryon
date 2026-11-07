@@ -541,7 +541,7 @@ describe("Mastra Agent runtime", () => {
             y: 0,
             w: 100,
             h: 100,
-            props: { assetUrl: "https://img.berryon.art/project/final.webp" },
+            props: { assetUrl: "https://img.berryon.ai/project/final.webp" },
           },
         ],
         selectedShapeIds: [],
@@ -555,7 +555,7 @@ describe("Mastra Agent runtime", () => {
     ]);
     expect(JSON.stringify(model.doStreamCalls[0]?.prompt)).not.toContain("final.webp");
     expect(JSON.stringify(model.doStreamCalls[1]?.prompt)).toContain(
-      "https://img.berryon.art/project/final.webp",
+      "https://img.berryon.ai/project/final.webp",
     );
     expect(JSON.stringify(model.doStreamCalls[1]?.prompt)).not.toContain("base64");
     const action = writeSSE.mock.calls

@@ -422,7 +422,7 @@ test("chat panel keeps generation status and media results inside message-owned 
     type: "media_result",
     payload: {
       mediaType: "image",
-      url: "https://cdn.berryon.art/result.webp",
+      url: "https://cdn.berryon.ai/result.webp",
       taskId: "11111111-1111-4111-8111-111111111111",
     },
   } satisfies AgentEvent;

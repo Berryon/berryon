@@ -261,10 +261,10 @@ describe("generation task schema contract", () => {
           name: "Soft editorial glass",
           styleSummary: "Soft daylight, reflective glass, restrained palette.",
           sourceReferenceImages: [
-            "https://img.berryon.art/assets/source-a.png",
-            "https://img.berryon.art/assets/source-b.png",
+            "https://img.berryon.ai/assets/source-a.png",
+            "https://img.berryon.ai/assets/source-b.png",
           ],
-          appliedReferenceImages: ["https://img.berryon.art/assets/source-a.png"],
+          appliedReferenceImages: ["https://img.berryon.ai/assets/source-a.png"],
           truncated: true,
         },
       },
@@ -283,7 +283,7 @@ describe("generation task schema contract", () => {
         moodboard: {
           name: "Soft editorial glass",
           truncated: true,
-          appliedReferenceImages: ["https://img.berryon.art/assets/source-a.png"],
+          appliedReferenceImages: ["https://img.berryon.ai/assets/source-a.png"],
         },
       },
     });
@@ -297,8 +297,8 @@ describe("generation task schema contract", () => {
           id: "00000000-0000-0000-0000-000000000031",
           name: "Warm motion",
           styleSummary: "Handheld warm light and soft grain.",
-          sourceReferenceImages: ["https://img.berryon.art/assets/video-source.png"],
-          appliedReferenceImages: ["https://img.berryon.art/assets/video-source.png"],
+          sourceReferenceImages: ["https://img.berryon.ai/assets/video-source.png"],
+          appliedReferenceImages: ["https://img.berryon.ai/assets/video-source.png"],
           truncated: false,
         },
       },

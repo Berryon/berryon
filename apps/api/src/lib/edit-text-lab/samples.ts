@@ -154,7 +154,7 @@ function sampleKey(sampleId: SampleManifestEntry["sampleId"]): string {
 }
 
 function cdnUrlForKey(key: string): string {
-  const domain = process.env.R2_CDN_DOMAIN || "img.berryon.art";
+  const domain = process.env.R2_CDN_DOMAIN || "img.berryon.ai";
   return `https://${domain}/${key}`;
 }
 

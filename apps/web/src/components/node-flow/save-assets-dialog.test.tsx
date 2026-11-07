@@ -28,7 +28,7 @@ const node = createNodeFlowNode(
   { x: 0, y: 0 },
   { id: "node-1", title: "Image", prompt: "p" },
 );
-node.media = { id: "media-1", url: "https://media.berryon.art/one.png" };
+node.media = { id: "media-1", url: "https://media.berryon.ai/one.png" };
 document.nodes.push(node);
 const items = getNodeFlowSaveTargets(document, ["node-1"]);
 

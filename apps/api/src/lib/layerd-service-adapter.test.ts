@@ -39,7 +39,7 @@ describe("runLayerDService", () => {
 
     try {
       const result = await runLayerDService({
-        imageUrl: "https://img.berryon.art/source.png",
+        imageUrl: "https://img.berryon.ai/source.png",
         maxIterations: 2,
       });
 

@@ -6,7 +6,7 @@ import {
 
 describe("compileGenerationExecutionSpec", () => {
   it("compiles Nano Banana 2.1 generation and edit to the reviewed fal endpoints", () => {
-    const references = ["https://img.berryon.art/reference.webp"];
+    const references = ["https://img.berryon.ai/reference.webp"];
     for (const referenceImages of [undefined, references]) {
       const spec = compileGenerationExecutionSpec(
         {
@@ -55,7 +55,7 @@ describe("compileGenerationExecutionSpec", () => {
             aspectRatio: "1:1",
             imageSize: "1K",
             numberOfImages: 2,
-            referenceImages: ["https://img.berryon.art/reference.webp"],
+            referenceImages: ["https://img.berryon.ai/reference.webp"],
             quality: "medium",
             width: 1024,
             height: 1280,
@@ -72,7 +72,7 @@ describe("compileGenerationExecutionSpec", () => {
           quality: "medium",
           num_images: 2,
           output_format: "png",
-          image_urls: ["https://img.berryon.art/reference.webp"],
+          image_urls: ["https://img.berryon.ai/reference.webp"],
         },
       });
 
@@ -181,8 +181,8 @@ describe("compileGenerationExecutionSpec", () => {
           request: {
             projectId: "11111111-1111-4111-8111-111111111111",
             prompt: "replace the sky",
-            imageData: "https://img.berryon.art/input.webp",
-            maskData: "https://img.berryon.art/mask.png",
+            imageData: "https://img.berryon.ai/input.webp",
+            maskData: "https://img.berryon.ai/mask.png",
           },
         },
         "apimart",
@@ -201,7 +201,7 @@ describe("compileGenerationExecutionSpec", () => {
             model: "seedance-2.0",
             aspectRatio: "16:9",
             duration: 5,
-            referenceImages: ["https://img.berryon.art/reference.webp"],
+            referenceImages: ["https://img.berryon.ai/reference.webp"],
           },
         },
         "apimart",
@@ -261,19 +261,19 @@ describe("compileGenerationExecutionSpec", () => {
       compileGenerationExecutionSpec(
         {
           type: "image_upscale",
-          request: { imageData: "https://img.berryon.art/input.webp", upscaleFactor: "x4" },
+          request: { imageData: "https://img.berryon.ai/input.webp", upscaleFactor: "x4" },
         },
         "fal",
       ),
     ).toMatchObject({
       adapterKind: "fal-tool-image",
-      input: { image_url: "https://img.berryon.art/input.webp", upscale_factor: 4 },
+      input: { image_url: "https://img.berryon.ai/input.webp", upscale_factor: 4 },
     });
     expect(
       compileGenerationExecutionSpec(
         {
           type: "image_background_remove",
-          request: { imageData: "https://img.berryon.art/input.png" },
+          request: { imageData: "https://img.berryon.ai/input.png" },
         },
         "fal",
       ),
@@ -282,14 +282,14 @@ describe("compileGenerationExecutionSpec", () => {
       compileGenerationExecutionSpec(
         {
           type: "image_decompose",
-          request: { imageUrl: "https://img.berryon.art/input.webp", mode: "quality" },
+          request: { imageUrl: "https://img.berryon.ai/input.webp", mode: "quality" },
         },
         "apimart",
       ),
     ).toMatchObject({
       adapterKind: "apimart-decompose",
       input: {
-        image_urls: ["https://img.berryon.art/input.webp"],
+        image_urls: ["https://img.berryon.ai/input.webp"],
         size: "2K",
         output_format: "jpeg",
       },
@@ -299,7 +299,7 @@ describe("compileGenerationExecutionSpec", () => {
         {
           type: "image_decompose",
           request: {
-            imageUrl: "https://img.berryon.art/input.png",
+            imageUrl: "https://img.berryon.ai/input.png",
             model: "bria-ad-delayer",
             textMode: "font",
           },
@@ -315,7 +315,7 @@ describe("compileGenerationExecutionSpec", () => {
         {
           type: "image_expand",
           request: {
-            imageData: "https://img.berryon.art/input.webp",
+            imageData: "https://img.berryon.ai/input.webp",
             sourceWidth: 100,
             sourceHeight: 100,
             targetWidth: 200,
@@ -330,7 +330,7 @@ describe("compileGenerationExecutionSpec", () => {
       adapterKind: "fal-expand",
       endpoint: "fal-ai/flux-2-pro/outpaint",
       input: {
-        image_url: "https://img.berryon.art/input.webp",
+        image_url: "https://img.berryon.ai/input.webp",
         expand_left: 0,
         expand_right: 100,
         expand_top: 0,
@@ -375,7 +375,7 @@ describe("compileGenerationExecutionSpec", () => {
     const executionSpec = compileGenerationExecutionSpec(
       {
         type: "image_decompose",
-        request: { imageUrl: "https://img.berryon.art/input.webp", mode: "fast" },
+        request: { imageUrl: "https://img.berryon.ai/input.webp", mode: "fast" },
       },
       "apimart",
     );
@@ -385,7 +385,7 @@ describe("compileGenerationExecutionSpec", () => {
         {
           operation: "decompose",
           metadata: { layerizeBilling: { complimentary: false, userChargeCap: 32 } },
-          payload: { imageUrl: "https://img.berryon.art/input.webp", mode: "fast" },
+          payload: { imageUrl: "https://img.berryon.ai/input.webp", mode: "fast" },
         },
         executionSpec,
       ),

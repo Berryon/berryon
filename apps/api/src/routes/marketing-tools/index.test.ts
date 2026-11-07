@@ -653,7 +653,7 @@ describe("marketing-tools route", () => {
     expect(json.success).toBe(true);
     expect(json.data.media).toMatchObject({
       id: mediaId,
-      r2Url: `https://img.berryon.art/marketing-tools/task/${mediaId}.png`,
+      r2Url: `https://img.berryon.ai/marketing-tools/task/${mediaId}.png`,
       mediaType: "image",
       prompt: "Create a comparison infographic",
       model: "gpt-image-2",
@@ -709,7 +709,7 @@ describe("marketing-tools route", () => {
           operation: "decompose",
           metadata: { marketingTool: { toolSlug: "image-layer-separator" } },
           payload: {
-            imageUrl: "https://img.berryon.art/users/source.png",
+            imageUrl: "https://img.berryon.ai/users/source.png",
             model: "bria-ad-delayer",
             textMode: "svg",
           },

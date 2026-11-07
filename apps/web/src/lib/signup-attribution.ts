@@ -69,13 +69,7 @@ export function parseSignupFirstTouch({ url, referrer }: { url: string; referrer
       const referred = new URL(referrer);
       if (!/^https?:$/.test(referred.protocol)) throw new Error("Invalid referrer protocol");
       const host = referred.hostname;
-      if (
-        host === landing.hostname ||
-        host === "berryon.art" ||
-        host.endsWith(".berryon.art") ||
-        host === "berryon.ai" ||
-        host.endsWith(".berryon.ai")
-      ) {
+      if (host === landing.hostname || host === "berryon.ai" || host.endsWith(".berryon.ai")) {
         return null;
       }
       source = REFERRER_SOURCES[host] ?? "unknown";

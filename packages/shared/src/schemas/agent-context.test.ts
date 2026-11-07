@@ -17,7 +17,7 @@ describe("agent context schema", () => {
           y: 20,
           w: 300,
           h: 200,
-          props: { assetUrl: "https://cdn.berryon.art/logo.webp" },
+          props: { assetUrl: "https://cdn.berryon.ai/logo.webp" },
           meta: { source: "ai-generated" },
         },
       ],
@@ -33,7 +33,7 @@ describe("agent context schema", () => {
         {
           id: "asset:logo",
           mediaType: "image",
-          url: "https://cdn.berryon.art/logo.webp",
+          url: "https://cdn.berryon.ai/logo.webp",
           name: "Logo",
           width: 1024,
           height: 1024,

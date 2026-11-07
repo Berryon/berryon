@@ -224,7 +224,7 @@ describe("fal-task-runner", () => {
     const requestPayload = {
       projectId: project.id,
       prompt: "make this cinematic",
-      videoUrl: "https://img.berryon.art/source/video.mp4",
+      videoUrl: "https://img.berryon.ai/source/video.mp4",
       inputDuration: 5,
       inputWidth: 1280,
       inputHeight: 720,
@@ -286,7 +286,7 @@ describe("fal-task-runner", () => {
     const requestPayload = {
       projectId: project.id,
       prompt: "make this cinematic",
-      videoUrl: "https://img.berryon.art/source/video.mp4",
+      videoUrl: "https://img.berryon.ai/source/video.mp4",
       inputDuration: 5,
       inputWidth: 1280,
       inputHeight: 720,
@@ -350,7 +350,7 @@ describe("fal-task-runner", () => {
     const account = await createTestUser({ credits: 450 });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
-    const sourceUrl = "https://img.berryon.art/projects/source-video.mp4";
+    const sourceUrl = "https://img.berryon.ai/projects/source-video.mp4";
 
     const [sourceVideo] = await db
       .insert(aiImages)

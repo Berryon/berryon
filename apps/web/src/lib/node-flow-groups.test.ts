@@ -353,7 +353,7 @@ test("bounds use explicit sizes, default node sizes and padding", () => {
           id: "wide",
           media: {
             id: "media-wide",
-            url: "https://img.berryon.art/wide.png",
+            url: "https://img.berryon.ai/wide.png",
             width: 1000,
             height: 500,
           },

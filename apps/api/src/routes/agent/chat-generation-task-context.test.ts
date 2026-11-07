@@ -82,7 +82,7 @@ describe("Agent Chat generation task context", () => {
           {
             mediaId: "44444444-4444-4444-8444-444444444444",
             mediaType: "image",
-            url: "https://cdn.berryon.art/current.webp",
+            url: "https://cdn.berryon.ai/current.webp",
           },
         ],
       },

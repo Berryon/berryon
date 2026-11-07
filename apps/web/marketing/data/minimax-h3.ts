@@ -23,7 +23,7 @@ export const minimaxH3Sources = [
  */
 export const minimaxH3Proof = {
   id: "minimax-h3-market-sign",
-  src: "https://media.berryon.art/generation-results/cd7596dd-421c-4f4c-a0e6-0381ee5b4415/7e23143c-9d3e-4c4a-813a-ec3597101f26/0",
+  src: "https://media.berryon.ai/generation-results/cd7596dd-421c-4f4c-a0e6-0381ee5b4415/7e23143c-9d3e-4c4a-813a-ec3597101f26/0",
   modelId: minimaxH3CanvasModelId,
   duration: 6,
   resolution: "2k",

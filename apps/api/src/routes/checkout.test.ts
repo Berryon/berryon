@@ -113,22 +113,22 @@ describe("checkout route", () => {
       "https://evil.test",
       "pricing",
     ])("falls back to /app for missing or unsafe returnPath %s", (returnPath) => {
-      expect(buildUrl("https://berryon.art/", returnPath)).toBe(`https://berryon.art/app?${query}`);
+      expect(buildUrl("https://berryon.ai/", returnPath)).toBe(`https://berryon.ai/app?${query}`);
     });
 
     it("preserves explicit safe paths, queries, and hashes", () => {
-      expect(buildUrl("https://berryon.art", "/")).toBe(`https://berryon.art/?${query}`);
-      expect(buildUrl("https://berryon.art", "/pricing")).toBe(
-        `https://berryon.art/pricing?${query}`,
+      expect(buildUrl("https://berryon.ai", "/")).toBe(`https://berryon.ai/?${query}`);
+      expect(buildUrl("https://berryon.ai", "/pricing")).toBe(
+        `https://berryon.ai/pricing?${query}`,
       );
-      expect(buildUrl("https://berryon.art", "/canvas/project-1?from=billing")).toBe(
-        `https://berryon.art/canvas/project-1?from=billing&${query}`,
+      expect(buildUrl("https://berryon.ai", "/canvas/project-1?from=billing")).toBe(
+        `https://berryon.ai/canvas/project-1?from=billing&${query}`,
       );
-      expect(buildUrl("https://berryon.art", "/canvas/project-1#shape-1")).toBe(
-        `https://berryon.art/canvas/project-1?${query}#shape-1`,
+      expect(buildUrl("https://berryon.ai", "/canvas/project-1#shape-1")).toBe(
+        `https://berryon.ai/canvas/project-1?${query}#shape-1`,
       );
-      expect(buildUrl("https://berryon.art", "/app?tab=billing#plans")).toBe(
-        `https://berryon.art/app?tab=billing&${query}#plans`,
+      expect(buildUrl("https://berryon.ai", "/app?tab=billing#plans")).toBe(
+        `https://berryon.ai/app?tab=billing&${query}#plans`,
       );
     });
   });
@@ -270,10 +270,10 @@ describe("checkout route", () => {
     ["/subscription", { tier: "pro", interval: "monthly" }],
     ["/manage", {}],
   ])("domain-aware checkout %s", (route, body) => {
-    it.each(["https://berryon.art", "https://berryon.ai", "https://evil.example", "null"])(
+    it.each(["https://berryon.ai", "https://berryon.ai", "https://evil.example", "null"])(
       "uses only an allowlisted return origin (%s)",
       async (origin) => {
-        env.ALLOWED_ORIGINS = ["https://berryon.art", "https://berryon.ai"];
+        env.ALLOWED_ORIGINS = ["https://berryon.ai", "https://berryon.ai"];
         process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
         process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
         const account = await createTestUser({ id: `domain-checkout:${route}:${origin}` });
@@ -317,7 +317,7 @@ describe("checkout route", () => {
   });
 
   it("expires a same-plan session when its return domain differs", async () => {
-    env.ALLOWED_ORIGINS = ["https://berryon.art", "https://berryon.ai"];
+    env.ALLOWED_ORIGINS = ["https://berryon.ai", "https://berryon.ai"];
     process.env.STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY = "price_pro_monthly";
     process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID = "coupon_early_bird_20";
     const account = await createTestUser({ id: "checkout-domain-switch" });
@@ -328,8 +328,8 @@ describe("checkout route", () => {
         mode: "subscription",
         url: "https://checkout.stripe.test/old",
         metadata: { userId: account.id, planTier: "pro", billingInterval: "monthly" },
-        success_url: buildSubscriptionCheckoutSuccessUrl("https://berryon.art"),
-        cancel_url: buildSubscriptionCheckoutCancelUrl("https://berryon.art"),
+        success_url: buildSubscriptionCheckoutSuccessUrl("https://www.berryon.ai"),
+        cancel_url: buildSubscriptionCheckoutCancelUrl("https://www.berryon.ai"),
       };
     });
     mocks.checkoutSessionsCreate.mockResolvedValue({

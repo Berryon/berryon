@@ -15,7 +15,7 @@ const BASE_REQUEST: AgentModelSessionRequest = {
     {
       role: "user",
       content: [
-        { type: "image", url: "https://cdn.berryon.art/product.webp" },
+        { type: "image", url: "https://cdn.berryon.ai/product.webp" },
         { type: "text", text: "Arrange these shapes" },
       ],
     },
@@ -76,7 +76,7 @@ describe("createAnthropicMessagesAdapter", () => {
           content: [
             {
               type: "image",
-              source: { type: "url", url: "https://cdn.berryon.art/product.webp" },
+              source: { type: "url", url: "https://cdn.berryon.ai/product.webp" },
             },
             { type: "text", text: "Arrange these shapes" },
           ],

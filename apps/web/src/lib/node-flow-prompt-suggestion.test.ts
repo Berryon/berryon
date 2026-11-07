@@ -44,7 +44,7 @@ const image: NodeFlowReference = {
   type: "image",
   title: "Image",
   number: 1,
-  media: { id: "image", url: "https://img.berryon.art/image.png" },
+  media: { id: "image", url: "https://img.berryon.ai/image.png" },
 };
 
 // Exercise the actual suggestion/capacity plugins and PM history without mounting an EditorView.

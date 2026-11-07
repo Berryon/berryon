@@ -64,7 +64,7 @@ function createDeps(log: string[], overrides: Partial<NodeFlowFrameInsertDeps> =
     confirm: async (input) => {
       log.push("confirm");
       confirmInputs.push(input);
-      return { id: "asset-1", r2Url: "https://img.berryon.art/frame.png" };
+      return { id: "asset-1", r2Url: "https://img.berryon.ai/frame.png" };
     },
     ...overrides,
   };
@@ -140,7 +140,7 @@ test("successful capture uploads the PNG and inserts a connected image node", as
   assert.deepEqual(added[0], {
     position: { x: 40, y: 60 },
     sourceIds: ["video-1"],
-    media: { id: "asset-1", url: "https://img.berryon.art/frame.png", width: 1280, height: 720 },
+    media: { id: "asset-1", url: "https://img.berryon.ai/frame.png", width: 1280, height: 720 },
     title: "Clip · 截帧",
   });
 });
@@ -179,7 +179,7 @@ test("a non-ok upload response rejects before confirm and insert", async () => {
 
 test("confirm without an id or r2Url rejects without inserting", async () => {
   for (const confirmed of [
-    { id: "", r2Url: "https://img.berryon.art/frame.png" },
+    { id: "", r2Url: "https://img.berryon.ai/frame.png" },
     { id: "asset-1", r2Url: null },
   ]) {
     const log: string[] = [];

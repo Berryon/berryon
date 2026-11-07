@@ -29,7 +29,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
     return json({
       id: "copy-1",
       mediaType: "image",
-      r2Url: "https://media.berryon.art/copy-1.png",
+      r2Url: "https://media.berryon.ai/copy-1.png",
       width: 64,
       height: 64,
     });
@@ -58,7 +58,7 @@ const asset: NodeFlowLibraryAsset = {
   id: "a1",
   title: "Sunset",
   type: "image",
-  r2Url: "https://media.berryon.art/a1.png",
+  r2Url: "https://media.berryon.ai/a1.png",
   folderId: null,
   isFavorite: false,
   width: 64,
@@ -158,7 +158,7 @@ test("searching lists matching assets and inserting reports the media", async ()
   await waitFor(() => assert.ok(requests.some((url) => url.includes("assets/copy-to-canvas"))));
   await waitFor(() =>
     assert.ok(
-      calls.includes("insert:image:copy-1:https://media.berryon.art/copy-1.png:64x64:Sunset"),
+      calls.includes("insert:image:copy-1:https://media.berryon.ai/copy-1.png:64x64:Sunset"),
     ),
   );
 });

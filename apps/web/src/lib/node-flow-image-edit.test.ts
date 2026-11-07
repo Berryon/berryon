@@ -81,7 +81,7 @@ test("quality, resolution and count edits preserve geometry and unchanged object
 test("media nodes retain size, position, prompt and origin when their draft ratio changes", () => {
   const original = {
     ...emptyImage(),
-    media: { id: "asset", url: "https://img.berryon.art/asset.png", width: 1600, height: 900 },
+    media: { id: "asset", url: "https://img.berryon.ai/asset.png", width: 1600, height: 900 },
     origin: { runId: crypto.randomUUID(), mediaId: "asset" },
   };
   const result = applyNodeFlowImageDraftEdit(original, {

@@ -3,9 +3,9 @@ import type { LegalDocumentContent } from "../legal";
 export const koLegalMeta = {
   eyebrow: "법무",
   updatedAtLabel: "마지막 업데이트:",
-  contactEmail: "support@berryon.art",
+  contactEmail: "support@berryon.ai",
   footer:
-    "이 정책이나 약관에 대한 질문 또는 개인정보 권리 행사 요청은 support@berryon.art 로 문의하세요.",
+    "이 정책이나 약관에 대한 질문 또는 개인정보 권리 행사 요청은 support@berryon.ai 로 문의하세요.",
 } as const;
 
 export const koLegalDocuments = {
@@ -21,7 +21,7 @@ export const koLegalDocuments = {
         title: "1. 운영자 및 개인정보 관리자",
         paragraphs: [
           "Berryon은 DUMBOTECH LTD가 운영합니다. DUMBOTECH LTD는 잉글랜드 및 웨일스에 등록된 비상장 유한회사(회사 번호 16497730, 등록 사무소 128 City Road, London, EC1V 2NX, United Kingdom)입니다.",
-          "이 정책에 설명된 개인정보에 대해 UK GDPR 및(해당하는 경우) EU GDPR상 개인정보 관리자(controller)는 DUMBOTECH LTD입니다. 개인정보 및 데이터 보호 관련 문의는 support@berryon.art 로 연락하세요.",
+          "이 정책에 설명된 개인정보에 대해 UK GDPR 및(해당하는 경우) EU GDPR상 개인정보 관리자(controller)는 DUMBOTECH LTD입니다. 개인정보 및 데이터 보호 관련 문의는 support@berryon.ai 로 연락하세요.",
         ],
       },
       {
@@ -73,7 +73,7 @@ export const koLegalDocuments = {
         ],
         bullets: [
           "영국 또는 유럽경제지역(EEA)에 거주하는 경우 이러한 권리에는 접근, 정정, 삭제, 처리 제한, 처리에 대한 이의 제기, 데이터 이동성, 동의 철회가 포함됩니다. 동의를 철회해도 철회 전에 이루어진 처리에는 영향을 주지 않습니다.",
-          "권리를 행사하려면 support@berryon.art 로 연락하세요. 신원 확인에 필요한 정보를 요청할 수 있으며, 관련 법률이 요구하는 기간(영국 및 EEA 요청은 일반적으로 1개월 이내) 안에 답변합니다.",
+          "권리를 행사하려면 support@berryon.ai 로 연락하세요. 신원 확인에 필요한 정보를 요청할 수 있으며, 관련 법률이 요구하는 기간(영국 및 EEA 요청은 일반적으로 1개월 이내) 안에 답변합니다.",
           "영국에 거주하며 당사의 답변에 만족하지 못하는 경우 정보위원회(ICO, Wycliffe House, Water Lane, Wilmslow, Cheshire, SK9 5AF, United Kingdom, 또는 ico.org.uk)에 불만을 제기할 수 있습니다. EEA에 거주하는 경우 거주 국가의 감독기관에 불만을 제기할 수 있습니다.",
         ],
       },
@@ -103,7 +103,7 @@ export const koLegalDocuments = {
       {
         title: "1. 운영자와 본 약관",
         paragraphs: [
-          "Berryon은 DUMBOTECH LTD가 운영합니다. DUMBOTECH LTD는 잉글랜드 및 웨일스에 등록된 비상장 유한회사(회사 번호 16497730, 등록 사무소 128 City Road, London, EC1V 2NX, United Kingdom)입니다. 본 약관은 이용자와 DUMBOTECH LTD 사이의 계약을 구성하며, 문의는 support@berryon.art 로 연락하세요.",
+          "Berryon은 DUMBOTECH LTD가 운영합니다. DUMBOTECH LTD는 잉글랜드 및 웨일스에 등록된 비상장 유한회사(회사 번호 16497730, 등록 사무소 128 City Road, London, EC1V 2NX, United Kingdom)입니다. 본 약관은 이용자와 DUMBOTECH LTD 사이의 계약을 구성하며, 문의는 support@berryon.ai 로 연락하세요.",
         ],
       },
       {

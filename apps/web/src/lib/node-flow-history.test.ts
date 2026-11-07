@@ -26,7 +26,7 @@ function graph() {
     createNodeFlowNode(
       "image",
       { x: 0, y: 0 },
-      { id: "source", media: { id: "uploaded", url: "https://img.berryon.art/reference.png" } },
+      { id: "source", media: { id: "uploaded", url: "https://img.berryon.ai/reference.png" } },
     ),
     createNodeFlowNode("image", { x: 400, y: 0 }, { id: "output", prompt: "Create a variation" }),
   ];
@@ -74,7 +74,7 @@ test("copying a generated branch keeps media provenance and remaps connections w
       {
         mediaId: crypto.randomUUID(),
         mediaType: "image",
-        url: "https://img.berryon.art/result.png",
+        url: "https://img.berryon.ai/result.png",
         width: 1536,
         height: 864,
       },
@@ -146,7 +146,7 @@ test("duplicate placement anchors selection bounds and preserves geometry and in
 
 test("duplicate and portable paste preserve external inputs alongside their internal selected graph", () => {
   const document = graph();
-  document.nodes[1].media = { id: "result", url: "https://img.berryon.art/result.png" };
+  document.nodes[1].media = { id: "result", url: "https://img.berryon.ai/result.png" };
   document.nodes.push(
     createNodeFlowNode("image", { x: 800, y: 0 }, { id: "downstream", prompt: "Continue" }),
   );

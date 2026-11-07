@@ -112,7 +112,7 @@ describe("signup creation attribution", () => {
       attribution.getSignupAttributionForCreation(
         {
           path: "/callback/google",
-          request: new Request("https://api.berryon.art/api/auth/callback/google", {
+          request: new Request("https://api.berryon.ai/api/auth/callback/google", {
             headers: await signedHeaders(cookie),
           }),
         },

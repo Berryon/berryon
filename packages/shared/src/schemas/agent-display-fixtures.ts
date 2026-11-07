@@ -127,7 +127,7 @@ export const agentDisplayMessageFixtures = {
       results: [
         {
           mediaId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-          url: "https://cdn.berryon.art/agent-fixtures/sunscreen.mp4",
+          url: "https://cdn.berryon.ai/agent-fixtures/sunscreen.mp4",
           mediaType: "video",
         },
       ],

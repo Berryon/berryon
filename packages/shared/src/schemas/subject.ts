@@ -9,7 +9,7 @@ export const subjectRefSchema = z.strictObject({
     .max(2048)
     .refine((value) => {
       const host = new URL(value).hostname;
-      return host === "berryon.art" || host.endsWith(".berryon.art");
+      return host === "berryon.ai" || host.endsWith(".berryon.ai");
     }, "Subject references must use Berryon media URLs"),
   mediaType: z.enum(["image", "video"]),
   width: z.number().int().positive().max(100_000).optional(),

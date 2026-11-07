@@ -33,7 +33,7 @@ test("getReferenceStackLayout returns portrait card transforms for the home stac
 test("getVisibleReferenceStackItems caps visible images and reports overflow", () => {
   const items = Array.from({ length: MAX_VISIBLE_REFERENCE_STACK_ITEMS + 2 }, (_, index) => ({
     id: `ref-${index}`,
-    src: `https://img.berryon.art/ref-${index}.png`,
+    src: `https://img.berryon.ai/ref-${index}.png`,
     locked: false,
   }));
 

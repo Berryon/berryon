@@ -24,7 +24,7 @@ export interface BrandFont {
   sourceUrl: string;
 }
 
-const CDN_ROOT = "https://img.berryon.art/brand-fonts/v1";
+const CDN_ROOT = "https://img.berryon.ai/brand-fonts/v1";
 
 export const BRAND_FONTS: readonly BrandFont[] = [
   {

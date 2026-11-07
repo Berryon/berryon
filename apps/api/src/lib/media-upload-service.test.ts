@@ -61,19 +61,19 @@ describe("media upload resource lifecycle", () => {
     for (const unlisted of [
       example.url.replace("lamp-sketch.webp", "unregistered.webp"),
       example.url.replace(example.sha256.slice(0, 16), "0000000000000000"),
-      "https://img.berryon.art/users/someone-else/media-inputs/private.webp",
+      "https://img.berryon.ai/users/someone-else/media-inputs/private.webp",
     ]) {
       await expect(
         assertMediaResourceAccess(first.id, [example.url, unlisted]),
       ).rejects.toMatchObject({ status: 403 });
     }
     await expect(
-      assertMediaResourceAccess(first.id, [example.url.replace("img.berryon.art", "example.com")]),
+      assertMediaResourceAccess(first.id, [example.url.replace("img.berryon.ai", "example.com")]),
     ).rejects.toMatchObject({ status: 400 });
   });
   it("rejects malformed and external resource URLs at admission", () => {
     for (const url of [
-      "https://img.berryon.art/%ZZ",
+      "https://img.berryon.ai/%ZZ",
       "https://example.com/image.png",
       "data:image/png;base64,AA==",
     ]) {
@@ -97,7 +97,7 @@ describe("media upload resource lifecycle", () => {
       expect(first).toMatchObject({ width: 16, height: 8, fileSize: f.bytes.length });
       await expect(
         assertMediaResourceAccess(f.userId, [
-          first.r2Url.replace("img.berryon.art", "media.berryon.art"),
+          first.r2Url.replace("img.berryon.ai", "media.berryon.ai"),
         ]),
       ).resolves.toBeUndefined();
       const [usage] = await db

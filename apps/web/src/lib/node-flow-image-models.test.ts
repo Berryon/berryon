@@ -51,7 +51,7 @@ test("new image geometry uses its own initial ratio without moving the placement
   assert.deepEqual(node.draft, { prompt: "", count: 2, image });
   const media = {
     id: "upload",
-    url: "https://img.berryon.art/upload.png",
+    url: "https://img.berryon.ai/upload.png",
     width: 1600,
     height: 900,
   };

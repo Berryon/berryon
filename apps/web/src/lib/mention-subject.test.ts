@@ -17,7 +17,7 @@ function ref(
 ): MentionSubjectRef {
   return {
     mediaId,
-    url: `https://img.berryon.art/${mediaId}.png`,
+    url: `https://img.berryon.ai/${mediaId}.png`,
     mediaType,
     ...extra,
   };
@@ -60,14 +60,14 @@ test("mentionSubjectParts deduplicates by mediaId and keeps the first occurrence
     {
       assetId: "first",
       title: "Subject s1",
-      media: { url: "https://img.berryon.art/first.png", width: 100, height: 200 },
-      previewUrl: "https://img.berryon.art/first.png",
+      media: { url: "https://img.berryon.ai/first.png", width: 100, height: 200 },
+      previewUrl: "https://img.berryon.ai/first.png",
     },
     {
       assetId: "second",
       title: "Subject s1",
-      media: { url: "https://img.berryon.art/second.png" },
-      previewUrl: "https://img.berryon.art/second.png",
+      media: { url: "https://img.berryon.ai/second.png" },
+      previewUrl: "https://img.berryon.ai/second.png",
     },
   ]);
 });
@@ -106,8 +106,8 @@ test("mentionSubjectParts uses the subject name as title and the ref url as prev
     {
       assetId: "only",
       title: "Product hero",
-      media: { url: "https://img.berryon.art/only.png", width: 640, height: 480 },
-      previewUrl: "https://img.berryon.art/only.png",
+      media: { url: "https://img.berryon.ai/only.png", width: 640, height: 480 },
+      previewUrl: "https://img.berryon.ai/only.png",
     },
   ]);
 });
@@ -123,7 +123,7 @@ test("mentionSubjectParts tolerates empty and malformed data", () => {
       refs: [
         ref("missing-url", "image", { url: "" }),
         ref("", "image"),
-        { mediaId: "bad-type", url: "https://img.berryon.art/x.png", mediaType: "gif" } as never,
+        { mediaId: "bad-type", url: "https://img.berryon.ai/x.png", mediaType: "gif" } as never,
         null as unknown as MentionSubjectRef,
         ref("valid"),
       ],

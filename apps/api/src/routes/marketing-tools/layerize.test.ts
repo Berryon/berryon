@@ -75,7 +75,7 @@ describe("marketing Layerize route", () => {
       const user = await createSignedInUser();
       const { app, r2Service } = createTestApp();
       const key = `users/${user.id}/marketing-tools/uploads/source.png`;
-      const imageUrl = `https://img.berryon.art/${key}`;
+      const imageUrl = `https://img.berryon.ai/${key}`;
       r2Service.setHeadSize(key, 2048);
 
       const response = await post(app, {
@@ -124,7 +124,7 @@ describe("marketing Layerize route", () => {
 
     const response = await post(app, {
       toolSlug: "seedream-5-pro-layerize",
-      imageUrl: "https://img.berryon.art/users/someone-else/marketing-tools/uploads/source.png",
+      imageUrl: "https://img.berryon.ai/users/someone-else/marketing-tools/uploads/source.png",
       model: "seedream-5-pro",
       mode: "fast",
     });
@@ -136,7 +136,7 @@ describe("marketing Layerize route", () => {
     const user = await createSignedInUser();
     const { app, r2Service } = createTestApp();
     const key = `users/${user.id}/marketing-tools/uploads/source.png`;
-    const imageUrl = `https://img.berryon.art/${key}`;
+    const imageUrl = `https://img.berryon.ai/${key}`;
     r2Service.setHeadSize(key, 2048);
 
     const missingBriaModel = await post(app, { toolSlug: "bria-ad-delayer", imageUrl });

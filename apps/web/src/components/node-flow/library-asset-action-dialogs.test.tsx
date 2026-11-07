@@ -24,7 +24,7 @@ const asset = {
   id: "asset-1",
   title: "Sunset still",
   type: "image",
-  url: "https://media.berryon.art/one.png",
+  url: "https://media.berryon.ai/one.png",
   createdAt: "2026-10-01T00:00:00.000Z",
 };
 const submits: unknown[] = [];

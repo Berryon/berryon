@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getRequestFrontendOrigin } from "./allowed-origins";
 
 const config = {
-  ALLOWED_ORIGINS: ["https://berryon.art", "https://berryon.ai", "https://future.example:8443"],
+  ALLOWED_ORIGINS: ["https://berryon.ai", "https://berryon.ai", "https://future.example:8443"],
   FRONTEND_URL: "https://legacy.example",
 };
 

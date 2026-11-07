@@ -25,7 +25,7 @@ function makeMidjourneyTask(): GenerationTaskSummary {
         aspectRatio: "4:5",
         imageSize: "2K",
         numberOfImages: 4,
-        referenceImages: ["https://img.berryon.art/references/source.png"],
+        referenceImages: ["https://img.berryon.ai/references/source.png"],
         midjourneyOptions: { hd: true, raw: true, referenceStrength: 1.6 },
       },
     },
@@ -43,7 +43,7 @@ function makeMidjourneyTask(): GenerationTaskSummary {
     results: [
       {
         mediaId: "00000000-0000-4000-8000-000000000003",
-        url: "https://img.berryon.art/results/generated.png",
+        url: "https://img.berryon.ai/results/generated.png",
         mediaType: "image",
       },
     ],

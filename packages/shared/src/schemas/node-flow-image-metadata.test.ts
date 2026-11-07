@@ -7,7 +7,7 @@ function fixture() {
     type: "image",
     title: "",
     position: { x: 0, y: 0 },
-    media: { id: "current", url: "https://img.berryon.art/current.png", width: 1600, height: 900 },
+    media: { id: "current", url: "https://img.berryon.ai/current.png", width: 1600, height: 900 },
     draft: { prompt: "Saved", count: 1 },
     origin: null,
   };
@@ -19,7 +19,7 @@ it("keeps old documents unchanged and stores observed dimensions independently f
   expect(nodeFlowDocumentSchema.parse(doc).nodes[0]).not.toHaveProperty("imageDisplayMetadata");
   const canonical = structuredClone(doc.nodes[0].media);
   doc.nodes[0].imageDisplayMetadata = {
-    url: "https://img.berryon.art/previous.png",
+    url: "https://img.berryon.ai/previous.png",
     width: 200,
     height: 113,
   };
@@ -52,7 +52,7 @@ it("bounds observed dimensions and uses the canonical resource URL trust boundar
       }).success,
     ).toBe(false);
   for (const url of [
-    "http://img.berryon.art/image.png",
+    "http://img.berryon.ai/image.png",
     "data:image/png;base64,a",
     "blob:https://example.com/id",
     "https://user:secret@example.com/image.png",

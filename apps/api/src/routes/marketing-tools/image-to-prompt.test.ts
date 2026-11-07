@@ -72,7 +72,7 @@ async function signedInUpload(r2Service: ReturnType<typeof createMockServices>["
       confirmedAt: new Date(),
     });
   r2Service.setHeadSize(key, 1024);
-  return `https://img.berryon.art/${key}`;
+  return `https://img.berryon.ai/${key}`;
 }
 
 const validXml = `<analysis><observed><subject>red sneaker</subject><environment>white studio</environment><composition>centered product shot</composition><lighting>softbox light</lighting><palette>red and white</palette></observed><inferred><mood>clean</mood><style>commercial photography</style><technical>estimated short-telephoto perspective</technical></inferred><prompt>Studio product photograph of a red sneaker on white.</prompt></analysis>`;
@@ -82,7 +82,7 @@ describe("image-to-prompt route", () => {
     sessionUserId = null;
     const { app } = createTestApp();
     expect(
-      (await post(app, "https://img.berryon.art/users/a/marketing-tools/uploads/a.png")).status,
+      (await post(app, "https://img.berryon.ai/users/a/marketing-tools/uploads/a.png")).status,
     ).toBe(401);
   });
 
@@ -91,7 +91,7 @@ describe("image-to-prompt route", () => {
     await signedInUpload(r2Service);
     const res = await post(
       app,
-      "https://img.berryon.art/users/someone-else/marketing-tools/uploads/a.png",
+      "https://img.berryon.ai/users/someone-else/marketing-tools/uploads/a.png",
     );
     expect(res.status).toBe(400);
     expect(generateText).not.toHaveBeenCalled();

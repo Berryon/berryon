@@ -27,7 +27,7 @@ function harness() {
     results: [0, 1].map((index) => ({
       mediaId: crypto.randomUUID(),
       mediaType: "image" as const,
-      url: `https://img.berryon.art/result-${index}.png`,
+      url: `https://img.berryon.ai/result-${index}.png`,
       width: index ? 900 : 1600,
       height: index ? 1600 : 900,
     })),

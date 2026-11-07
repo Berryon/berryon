@@ -192,7 +192,7 @@ it("rejects unknown generation reference IDs before creating a paid task", async
       referenceCatalog: [
         {
           id: "current",
-          url: "https://img.berryon.art/projects/project-1/current.png",
+          url: "https://img.berryon.ai/projects/project-1/current.png",
           label: "current",
           source: "attached",
           currentTurn: true,

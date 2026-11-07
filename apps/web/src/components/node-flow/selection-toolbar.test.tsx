@@ -31,7 +31,7 @@ function makeDocument(locked = false) {
       type: "image",
       position: { x: 0, y: 0 },
       title: id,
-      media: { id: `m${id}`, url: `https://media.berryon.art/${id}.png` },
+      media: { id: `m${id}`, url: `https://media.berryon.ai/${id}.png` },
       origin: { runId: "r1" },
     } as never);
   }
@@ -41,8 +41,8 @@ function makeDocument(locked = false) {
       nodeId: "a",
       ...(locked && { status: "running" }),
       results: [
-        { mediaId: "ma", url: "https://media.berryon.art/a.png", mediaType: "image" },
-        { mediaId: "mb", url: "https://media.berryon.art/b.png", mediaType: "image" },
+        { mediaId: "ma", url: "https://media.berryon.ai/a.png", mediaType: "image" },
+        { mediaId: "mb", url: "https://media.berryon.ai/b.png", mediaType: "image" },
       ],
     },
   ] as never;

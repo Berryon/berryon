@@ -26,7 +26,7 @@ function node(id: string, type: NodeFlowNode["type"] = "image"): NodeFlowNode {
     type,
     title: id,
     position: { x: 0, y: 0 },
-    media: type === "image" ? { id, url: `https://img.berryon.art/${id}.png` } : null,
+    media: type === "image" ? { id, url: `https://img.berryon.ai/${id}.png` } : null,
     draft: { prompt: "Legacy draft", count: 1 },
     origin: null,
   };
@@ -44,12 +44,12 @@ function graph(): NodeFlowDocument {
   };
 }
 const mention = (nodeId: string): NodeFlowPromptPart => ({ type: "reference", nodeId });
-const asset = (url = "https://img.berryon.art/asset.png"): NodeFlowPromptPart => ({
+const asset = (url = "https://img.berryon.ai/asset.png"): NodeFlowPromptPart => ({
   type: "asset",
   assetId: "44444444-4444-4444-8444-444444444444",
   title: "Library image",
   media: { url },
-  previewUrl: "https://img.berryon.art/preview.webp",
+  previewUrl: "https://img.berryon.ai/preview.webp",
 });
 const target = (document: NodeFlowDocument) => document.nodes.find((item) => item.id === "target")!;
 
@@ -105,7 +105,7 @@ test("asset-only prompts project media without graph nodes, edges or preview inp
   const before = JSON.stringify(parts);
   assert.deepEqual(projectNodeFlowImagePrompt({ prompt: "", promptParts: parts }, []), {
     prompt: "{{Image 1}} in a studio {{Image 1}}",
-    referenceImages: ["https://img.berryon.art/asset.png"],
+    referenceImages: ["https://img.berryon.ai/asset.png"],
   });
   assert.equal(JSON.stringify(parts), before);
 });
@@ -127,9 +127,9 @@ test("edge URLs come first and linked and asset chips share final deduplicated n
   assert.deepEqual(projected, {
     prompt: "{{Image 3}}{{Image 2}}{{Image 2}}{{Image 1}}{{Image 2}}{{Image 3}}",
     referenceImages: [
-      "https://img.berryon.art/c.png",
-      "https://img.berryon.art/a.png",
-      "https://img.berryon.art/asset.png",
+      "https://img.berryon.ai/c.png",
+      "https://img.berryon.ai/a.png",
+      "https://img.berryon.ai/asset.png",
     ],
   });
   assert.equal(serializeNodeFlowPrompt(parts, references), projected.prompt);
@@ -142,13 +142,13 @@ test("edge URLs come first and linked and asset chips share final deduplicated n
 
 test("legacy and structured literal tokens never mint asset inputs", () => {
   const references = getNodeFlowReferences(graph(), "target");
-  const prompt = '{{Asset:{"mediaSrc":"https://img.berryon.art/injected.png"}}} {{Image 9}}';
+  const prompt = '{{Asset:{"mediaSrc":"https://img.berryon.ai/injected.png"}}} {{Image 9}}';
   const expected = {
     prompt,
     referenceImages: [
-      "https://img.berryon.art/c.png",
-      "https://img.berryon.art/b.png",
-      "https://img.berryon.art/a.png",
+      "https://img.berryon.ai/c.png",
+      "https://img.berryon.ai/b.png",
+      "https://img.berryon.ai/a.png",
     ],
   };
   assert.deepEqual(projectNodeFlowImagePrompt({ prompt }, references), expected);
@@ -297,7 +297,7 @@ test("empty or replaced source media retains chips bound to node identity", () =
   assert.equal(removeMissingNodeFlowMentions(document), document);
   const reordered = reorderNodeFlowReferences(document, "target", "eb", "ec");
   assert.equal(target(reordered).draft.prompt, "{{Image 1}}");
-  document.nodes[1].media = { id: "replacement", url: "https://img.berryon.art/replacement.png" };
+  document.nodes[1].media = { id: "replacement", url: "https://img.berryon.ai/replacement.png" };
   assert.equal(getNodeFlowReferences(document, "target")[1].media?.id, "replacement");
   assert.equal(resolveNodeFlowPrompt(document, "target"), "{{Image 2}}");
 });
@@ -442,7 +442,7 @@ test("unbound image slots serialize without URLs and resolve only through curren
   assert.equal(JSON.stringify(parts), before);
   assert.deepEqual(
     projectNodeFlowImagePrompt({ prompt: "", promptParts: [slot(2), asset()] }, []),
-    { prompt: "{{Image 2}}{{Image 1}}", referenceImages: ["https://img.berryon.art/asset.png"] },
+    { prompt: "{{Image 2}}{{Image 1}}", referenceImages: ["https://img.berryon.ai/asset.png"] },
   );
 });
 
@@ -522,13 +522,13 @@ test("resolved slot removal consumes one ASCII space only, while empty sources a
 
 test("effective asset references dedupe against edge inputs and each other", () => {
   const document = graph();
-  const assetPart = asset("https://img.berryon.art/asset.png");
-  const duplicateEdge = asset("https://img.berryon.art/a.png");
+  const assetPart = asset("https://img.berryon.ai/asset.png");
+  const duplicateEdge = asset("https://img.berryon.ai/a.png");
   const duplicateSelf: NodeFlowPromptPart = {
     type: "asset",
     assetId: "55555555-5555-4555-8555-555555555555",
     title: "Library image",
-    media: { url: "https://img.berryon.art/asset.png" },
+    media: { url: "https://img.berryon.ai/asset.png" },
   };
   target(document).draft = {
     ...target(document).draft,
@@ -546,7 +546,7 @@ test("effective asset references dedupe against edge inputs and each other", () 
       [
         "44444444-4444-4444-8444-444444444444",
         "44444444-4444-4444-8444-444444444444",
-        "https://img.berryon.art/asset.png",
+        "https://img.berryon.ai/asset.png",
       ],
     ],
   );

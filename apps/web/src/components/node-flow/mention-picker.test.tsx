@@ -8,14 +8,14 @@ const subject = {
   id: "sub1",
   name: "Hero",
   description: "hero desc",
-  refs: [{ mediaId: "m1", url: "https://media.berryon.art/hero.png", mediaType: "image" }],
+  refs: [{ mediaId: "m1", url: "https://media.berryon.ai/hero.png", mediaType: "image" }],
 };
 const asset = {
   id: "a1",
   type: "image",
   title: "Sunset",
   folderId: null,
-  r2Url: "https://media.berryon.art/a1.png",
+  r2Url: "https://media.berryon.ai/a1.png",
   thumbnailR2Url: null,
   width: 64,
   height: 64,
@@ -65,7 +65,7 @@ const reference = {
   title: "Linked image",
   type: "image",
   number: 1,
-  media: { url: "https://media.berryon.art/ref.png" },
+  media: { url: "https://media.berryon.ai/ref.png" },
 };
 
 function renderPicker(overrides: Record<string, unknown> = {}) {

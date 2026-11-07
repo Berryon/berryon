@@ -5,7 +5,7 @@ import { createNodeFlowNode } from "./node-flow.ts";
 import { getNodeFlowReferences, type NodeFlowReference } from "./node-flow-references.ts";
 import { getNodeFlowVideoFramePlan } from "./node-flow-video-frames.ts";
 
-const mediaUrl = (id: string) => `https://img.berryon.art/${id}.png`;
+const mediaUrl = (id: string) => `https://img.berryon.ai/${id}.png`;
 
 /** Ordered refs: image A (order 0), audio (1), image B (2), text (unordered, so last). */
 function fixture(): NodeFlowDocument {

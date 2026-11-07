@@ -138,7 +138,7 @@ describe("canvas harness", () => {
             props: {
               artifactIntent: "final product",
               generationTaskId: "task-final",
-              assetUrl: "https://img.berryon.art/private.png",
+              assetUrl: "https://img.berryon.ai/private.png",
               prompt: "private generation prompt",
             },
           },
@@ -264,7 +264,7 @@ describe("canvas harness", () => {
           y: 0,
           w: 100,
           h: 100,
-          props: { assetUrl: "https://img.berryon.art/project/image.png" },
+          props: { assetUrl: "https://img.berryon.ai/project/image.png" },
         },
       ],
       missingShapeIds: [],
@@ -273,7 +273,7 @@ describe("canvas harness", () => {
     expect(readCanvasImageUrls(text)).toEqual([
       {
         shapeId: "shape:cdn",
-        url: new URL("https://img.berryon.art/project/image.png"),
+        url: new URL("https://img.berryon.ai/project/image.png"),
       },
     ]);
   });
@@ -291,7 +291,7 @@ describe("canvas harness", () => {
           w: 100,
           h: 100,
           props: {
-            assetUrl: "https://media.berryon.art/generation-results/result.webp",
+            assetUrl: "https://media.berryon.ai/generation-results/result.webp",
           },
         },
       ],
@@ -301,7 +301,7 @@ describe("canvas harness", () => {
     expect(readCanvasImageUrls(text)).toEqual([
       {
         shapeId: "shape:generation-result",
-        url: new URL("https://media.berryon.art/generation-results/result.webp"),
+        url: new URL("https://media.berryon.ai/generation-results/result.webp"),
       },
     ]);
   });
@@ -420,7 +420,7 @@ describe("canvas harness", () => {
           w: 100,
           h: 100,
           props: {
-            assetUrl: "https://img.berryon.art/project/image.webp",
+            assetUrl: "https://img.berryon.ai/project/image.webp",
             prompt: "private prompt",
           },
         },
@@ -448,7 +448,7 @@ describe("canvas harness", () => {
       shapes: [
         {
           id: "shape:image",
-          props: { assetUrl: "https://img.berryon.art/project/image.webp" },
+          props: { assetUrl: "https://img.berryon.ai/project/image.webp" },
         },
       ],
       shapeWindow: { offset: 0, returnedCount: 1, totalCount: 2, nextOffset: 1 },

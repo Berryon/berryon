@@ -35,7 +35,7 @@ export const grokImagineVideoCanvasModelId = "grok-imagine-video-1.5" as const;
  */
 export const grokImagineVideoProof = {
   id: "grok-imagine-video-1.5-mug-brand",
-  src: "https://media.berryon.art/generation-results/40641d2e-84b5-4d98-b942-bdc2abcf59f2/58f68e6e-a183-45b3-9ddc-55ccf7059e8b/0",
+  src: "https://media.berryon.ai/generation-results/40641d2e-84b5-4d98-b942-bdc2abcf59f2/58f68e6e-a183-45b3-9ddc-55ccf7059e8b/0",
   modelId: grokImagineVideoCanvasModelId,
   duration: 6,
   resolution: "720p",

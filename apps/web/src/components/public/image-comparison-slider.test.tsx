@@ -9,13 +9,13 @@ test("comparison renders both labelled images without JavaScript and retains eac
     const html = renderToStaticMarkup(
       createElement(ImageComparisonSlider, {
         before: {
-          src: "https://cdn.berryon.art/source.webp",
+          src: "https://cdn.berryon.ai/source.webp",
           alt: "Original source",
           width: 888,
           height: 666,
         },
         after: {
-          src: "https://cdn.berryon.art/result.webp",
+          src: "https://cdn.berryon.ai/result.webp",
           alt: "Generated result",
           width: 888,
           height: 666,

@@ -75,7 +75,7 @@ describe("agent event schemas", () => {
           items: [
             {
               id: " product ",
-              url: "https://cdn.berryon.art/product.webp",
+              url: "https://cdn.berryon.ai/product.webp",
               label: " Product ",
             },
           ],
@@ -89,7 +89,7 @@ describe("agent event schemas", () => {
         items: [
           {
             id: "product",
-            url: "https://cdn.berryon.art/product.webp",
+            url: "https://cdn.berryon.ai/product.webp",
             label: "Product",
           },
         ],
@@ -104,7 +104,7 @@ describe("agent event schemas", () => {
         items: [
           {
             id: `reference-${index}`,
-            url: `https://cdn.berryon.art/reference-${index}.webp`,
+            url: `https://cdn.berryon.ai/reference-${index}.webp`,
             label: `Reference ${index}`,
           },
         ],
@@ -121,7 +121,7 @@ describe("agent event schemas", () => {
           id: "attached:1",
           source: "attached",
           mediaType: "image",
-          url: "https://cdn.berryon.art/reference.webp",
+          url: "https://cdn.berryon.ai/reference.webp",
           label: "Reference 1",
         },
         {
@@ -129,7 +129,7 @@ describe("agent event schemas", () => {
           source: "selected_shape",
           mediaType: "image",
           shapeId: "shape:selected",
-          url: "https://cdn.berryon.art/selected.webp",
+          url: "https://cdn.berryon.ai/selected.webp",
           label: "Selected image",
         },
       ],
@@ -188,7 +188,7 @@ describe("agent event schemas", () => {
       type: "media_result",
       payload: {
         mediaType: "image",
-        url: "https://cdn.berryon.art/generated.webp",
+        url: "https://cdn.berryon.ai/generated.webp",
         taskId: "task-1",
         mediaId: "media-1",
         prompt: "Minimal coffee brand logo",
@@ -244,7 +244,7 @@ describe("agent event schemas", () => {
         type: "media_result",
         payload: {
           mediaType: "audio",
-          url: "https://cdn.berryon.art/generated.mp3",
+          url: "https://cdn.berryon.ai/generated.mp3",
         },
       }),
     ).toThrow();

@@ -35,7 +35,7 @@ Track implementation separately in the [phased plan](plans/2026-09-13-agent-skil
 
 The repository now serves public pages and authenticated tools from the same React Router app on
 `berryon.ai`; the dashboard lives at `/app`. Public pages are prerendered, while account and
-canvas routes remain session-aware and non-indexable. `berryon.art` and `app.berryon.art` are legacy redirect hosts.
+canvas routes remain session-aware and non-indexable. `berryon.ai` and `berryon.ai` are legacy redirect hosts.
 These are repository routing contracts, not a claim that the hosted cutover has been verified.
 See `operations/berryon-ai-domain-migration.md` for separate artifact, live and Search Console checks.
 App layouts: `PublicLayout` for auth pages, `AppLayout` for workspace navigation, and

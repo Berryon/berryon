@@ -31,7 +31,7 @@ describe("signup rewards route", () => {
       enabled: true,
       success: true,
       action: "signup",
-      hostname: "berryon.art",
+      hostname: "berryon.ai",
       challengeTs: "2026-04-29T00:00:00Z",
     });
 
@@ -58,7 +58,7 @@ describe("signup rewards route", () => {
       amount: 0,
       ipHash: hashRewardIdentifier("203.0.113.10"),
       turnstileAction: "signup",
-      turnstileHostname: "berryon.art",
+      turnstileHostname: "berryon.ai",
     });
   });
 

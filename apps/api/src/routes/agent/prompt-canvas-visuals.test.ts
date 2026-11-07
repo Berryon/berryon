@@ -12,7 +12,7 @@ describe("canvas visual context", () => {
       w: 100,
       h: 100,
       props: {
-        assetUrl: `https://cdn.berryon.art/${index}.webp`,
+        assetUrl: `https://cdn.berryon.ai/${index}.webp`,
         name: `Image ${index}`,
         generatedAt: index * 1_000,
       },
@@ -31,13 +31,13 @@ describe("canvas visual context", () => {
       includeCanvasVisuals: true,
       groundVisualRoles: true,
       groundCanvasActions: true,
-      referenceImages: ["https://cdn.berryon.art/7.webp"],
+      referenceImages: ["https://cdn.berryon.ai/7.webp"],
     })[0].content;
     if (!Array.isArray(content)) throw new Error("Expected multimodal content");
     expect(content.filter((block) => block.type === "image")).toEqual(
       [1, 7, 6, 5, 4, 3].map((index) => ({
         type: "image",
-        url: `https://cdn.berryon.art/${index}.webp`,
+        url: `https://cdn.berryon.ai/${index}.webp`,
       })),
     );
     const text = content
@@ -70,7 +70,7 @@ describe("canvas visual context", () => {
   });
 
   it("keeps explicit reference images available in V2", () => {
-    const referenceUrl = "https://img.berryon.art/projects/p/images/final.png";
+    const referenceUrl = "https://img.berryon.ai/projects/p/images/final.png";
     const { request } = buildAgentSessionRequest({
       chatHistory: [],
       currentMessage: "把最终产品图和包装图排好",
@@ -126,7 +126,7 @@ describe("canvas visual context", () => {
           w: 512,
           h: 512,
           props: {
-            assetUrl: "https://img.berryon.art/final.png",
+            assetUrl: "https://img.berryon.ai/final.png",
             primaryArtifact: "hidden semantic product form",
           },
         },
@@ -138,7 +138,7 @@ describe("canvas visual context", () => {
           w: 320,
           h: 320,
           props: {
-            assetUrl: "https://img.berryon.art/old.png",
+            assetUrl: "https://img.berryon.ai/old.png",
             supersededByShapeId: "shape:final",
           },
         },
@@ -202,7 +202,7 @@ describe("canvas visual context", () => {
           parallelSafe: false,
         },
       ],
-      referenceImages: ["https://cdn.berryon.art/current-product.webp"],
+      referenceImages: ["https://cdn.berryon.ai/current-product.webp"],
       enableCanvasHarness: true,
     });
 

@@ -50,7 +50,7 @@ function completed(document = graph(), nodeId = "image", count: 1 | 2 | 3 | 4 = 
     errorMessage: null,
     results: Array.from({ length: count }, (_, index) => ({
       mediaId: crypto.randomUUID(),
-      url: `https://img.berryon.art/${run.id}-${index}.png`,
+      url: `https://img.berryon.ai/${run.id}-${index}.png`,
       mediaType: "image" as const,
       width: index === 0 ? 2048 : 1024,
       height: 1024,
@@ -146,7 +146,7 @@ test("every saved variant can independently feed video after Apply, reload, and 
     { x: -400, y: 40 },
     {
       id: "reference",
-      media: { id: "uploaded-reference", url: "https://img.berryon.art/reference.png" },
+      media: { id: "uploaded-reference", url: "https://img.berryon.ai/reference.png" },
     },
   );
   original.nodes.push(reference);
@@ -259,7 +259,7 @@ test("existing key recovery and old active completion never convert or hide lega
     errorMessage: null,
     results: [0, 1].map((index) => ({
       mediaId: crypto.randomUUID(),
-      url: `https://img.berryon.art/legacy-${index}.png`,
+      url: `https://img.berryon.ai/legacy-${index}.png`,
       mediaType: "image" as const,
     })),
   };
@@ -358,7 +358,7 @@ test("history count deduplicates stable media IDs and includes a current externa
   });
   assert.equal(getNodeFlowResultCount(first.doc, "image"), 2);
   owner(first.doc).origin = null;
-  owner(first.doc).media = { id: "uploaded", url: "https://img.berryon.art/uploaded.png" };
+  owner(first.doc).media = { id: "uploaded", url: "https://img.berryon.ai/uploaded.png" };
   assert.equal(getNodeFlowResultCount(first.doc, "image"), 3);
   assert.equal(getNodeFlowResultCount(first.doc, "missing"), 0);
 });
@@ -378,7 +378,7 @@ test("Select restores historical plain prompt and settings after incoming remova
     { x: 0, y: 0 },
     {
       id: "reference",
-      media: { id: "reference-media", url: "https://img.berryon.art/reference.png" },
+      media: { id: "reference-media", url: "https://img.berryon.ai/reference.png" },
     },
   );
   const middle = createNodeFlowNode("image", { x: 400, y: 0 }, { id: "middle" });
@@ -446,7 +446,7 @@ function videoFixture(settings: NodeFlowVideoDraft) {
   const source = createNodeFlowNode(
     "image",
     { x: -400, y: 0 },
-    { id: "source", media: { id: "frame-media", url: "https://img.berryon.art/frame.png" } },
+    { id: "source", media: { id: "frame-media", url: "https://img.berryon.ai/frame.png" } },
   );
   const video = createNodeFlowNode(
     "video",
@@ -465,7 +465,7 @@ function videoFixture(settings: NodeFlowVideoDraft) {
       {
         mediaId: crypto.randomUUID(),
         mediaType: "video" as const,
-        url: `https://img.berryon.art/${run.id}.mp4`,
+        url: `https://img.berryon.ai/${run.id}.mp4`,
       },
     ],
   });

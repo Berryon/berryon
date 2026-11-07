@@ -24,7 +24,7 @@ await i18n.init({
 
 const source: NodeFlowImageEditSource = {
   nodeId: "node-1",
-  url: "https://media.berryon.art/image.png",
+  url: "https://media.berryon.ai/image.png",
   width: 800,
   height: 400,
   title: "Image",

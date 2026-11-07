@@ -41,7 +41,7 @@ const IMAGE_EXTENSIONS = new Set([
 export const MEDIA_BLOCKED_REASON = "GENERATION_CONTENT_BLOCKED:moderation_image_sexual";
 
 export function mediaUrlForKey(key: string): string {
-  return `https://${process.env.R2_CDN_DOMAIN || "img.berryon.art"}/${key}`;
+  return `https://${process.env.R2_CDN_DOMAIN || "img.berryon.ai"}/${key}`;
 }
 
 export function keyFromMediaUrl(url: string): string | null {

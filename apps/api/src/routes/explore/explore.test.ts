@@ -262,7 +262,7 @@ describe("explore routes", () => {
       mediaCount: 1,
     });
     expect(json.data.work.coverUrl).toMatch(
-      new RegExp(`^https://img\\.berryon\\.art/explore/${json.data.work.id}/assets/`),
+      new RegExp(`^https://img\\.berryon\\.ai/explore/${json.data.work.id}/assets/`),
     );
     expect(json.data.work.coverUrl).not.toBe(seeded.imageUrl);
     expect(json.data.work.assets).toHaveLength(1);
@@ -276,7 +276,7 @@ describe("explore routes", () => {
       requestPayload: seeded.requestPayload,
       provider: "fal",
       providerModel: "nano-banana-2",
-      url: `https://img.berryon.art/${expectedPublishedKey}`,
+      url: `https://img.berryon.ai/${expectedPublishedKey}`,
     });
     expect(copySpy).toHaveBeenCalledWith(seeded.r2Key, expectedPublishedKey);
 
@@ -298,7 +298,7 @@ describe("explore routes", () => {
       generationTaskId: seeded.taskId,
       mediaId: seeded.mediaId,
       promptSnapshot: seeded.requestPayload.prompt,
-      resultUrlSnapshot: `https://img.berryon.art/${expectedPublishedKey}`,
+      resultUrlSnapshot: `https://img.berryon.ai/${expectedPublishedKey}`,
       width: 1024,
       height: 768,
     });
@@ -312,7 +312,7 @@ describe("explore routes", () => {
     });
     expect(detailAfterSourceDelete.status).toBe(200);
     const detailJson: any = await detailAfterSourceDelete.json();
-    expect(detailJson.data.work.coverUrl).toBe(`https://img.berryon.art/${expectedPublishedKey}`);
+    expect(detailJson.data.work.coverUrl).toBe(`https://img.berryon.ai/${expectedPublishedKey}`);
   });
 
   it("rejects an unbackfilled legacy task without canonical results JSON", async () => {

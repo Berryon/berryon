@@ -3,7 +3,7 @@ import { vi } from "vitest";
 vi.mock("./r2", () => ({
   uploadToR2: vi.fn(async ({ key, data }) => ({
     key,
-    url: `https://img.berryon.art/${key}`,
+    url: `https://img.berryon.ai/${key}`,
     size: data.length,
   })),
 }));
@@ -51,7 +51,7 @@ function makePartialAiService(methods: Partial<IAIService>): IAIService {
 
 describe("runDecomposeLabExperiment", () => {
   it("routes the Qwen baseline through aiService.decomposeImage with numLayers", async () => {
-    const imageUrl = "https://img.berryon.art/dev/decompose-lab/source.jpg";
+    const imageUrl = "https://img.berryon.ai/dev/decompose-lab/source.jpg";
     const background = await makePng(80, 60, () => "#eee8dd");
     const subject = await makePng(20, 30, () => "#b48a5c");
     const decomposeCalls: Array<{ imageUrl: string; numLayers?: number }> = [];
@@ -120,7 +120,7 @@ describe("runDecomposeLabExperiment", () => {
     });
 
     await runDecomposeLabExperiment({
-      imageUrl: "https://img.berryon.art/dev/decompose-lab/source.jpg",
+      imageUrl: "https://img.berryon.ai/dev/decompose-lab/source.jpg",
       strategies: ["qwen-layered"],
       numLayers: 4,
       processingMode: "quality",
@@ -149,7 +149,7 @@ describe("runDecomposeLabExperiment", () => {
     });
 
     const result = await runDecomposeLabExperiment({
-      imageUrl: "https://img.berryon.art/dev/decompose-lab/source.jpg",
+      imageUrl: "https://img.berryon.ai/dev/decompose-lab/source.jpg",
       strategies: ["qwen-layered", "layerd"],
       numLayers: 4,
       aiService,

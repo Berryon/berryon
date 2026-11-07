@@ -106,13 +106,13 @@ describe("invited registration email policy", () => {
 describe("transactional email", () => {
   it("sends through the configured Resend account", async () => {
     env.RESEND_API_KEY = "test-resend-key";
-    env.EMAIL_FROM = "noreply@berryon.art";
+    env.EMAIL_FROM = "noreply@berryon.ai";
     resendSendMock.mockResolvedValue({ data: { id: "email-id" }, error: null });
 
     await sendEmail("reviewer@company.example", "Review invitation", "<p>Review</p>");
 
     expect(resendSendMock).toHaveBeenCalledWith({
-      from: "noreply@berryon.art",
+      from: "noreply@berryon.ai",
       to: "reviewer@company.example",
       subject: "Review invitation",
       html: "<p>Review</p>",

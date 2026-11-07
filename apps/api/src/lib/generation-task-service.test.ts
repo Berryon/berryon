@@ -151,7 +151,7 @@ describe("generation-task-service submission", () => {
         aspectRatio: "1:1",
         imageSize: "2K",
         numberOfImages: 2,
-        referenceImages: ["https://img.berryon.art/fixture.png"],
+        referenceImages: ["https://img.berryon.ai/fixture.png"],
       },
     });
 
@@ -329,7 +329,7 @@ describe("generation-task-service finalization", () => {
         images: [
           {
             r2Key: "projects/test/image-1.png",
-            r2Url: "https://img.berryon.art/projects/test/image-1.png",
+            r2Url: "https://img.berryon.ai/projects/test/image-1.png",
             width: 1024,
             height: 1024,
             fileSize: 123,
@@ -337,7 +337,7 @@ describe("generation-task-service finalization", () => {
           },
           {
             r2Key: "projects/test/image-2.png",
-            r2Url: "https://img.berryon.art/projects/test/image-2.png",
+            r2Url: "https://img.berryon.ai/projects/test/image-2.png",
             width: 1024,
             height: 1024,
             fileSize: 456,
@@ -363,8 +363,8 @@ describe("generation-task-service finalization", () => {
     expect(storedTask?.results?.[0].mediaId).toBe(result.task.results![0].mediaId);
     expect(storedTask?.results?.[0]).toMatchObject({ width: 1024, height: 1024 });
     expect(storedTask?.results?.map((r) => r.url)).toEqual([
-      "https://img.berryon.art/projects/test/image-1.png",
-      "https://img.berryon.art/projects/test/image-2.png",
+      "https://img.berryon.ai/projects/test/image-1.png",
+      "https://img.berryon.ai/projects/test/image-2.png",
     ]);
 
     const storedImages = await db.select().from(aiImages).where(eq(aiImages.projectId, project.id));
@@ -433,7 +433,7 @@ describe("generation-task-service finalization", () => {
         durationMs: 2_345,
         video: {
           r2Key: "projects/test/video-1.mp4",
-          r2Url: "https://img.berryon.art/projects/test/video-1.mp4",
+          r2Url: "https://img.berryon.ai/projects/test/video-1.mp4",
           width: 1280,
           height: 720,
           fileSize: 999,

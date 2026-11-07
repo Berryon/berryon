@@ -23,7 +23,7 @@ function context(): EmitActionContext {
     referenceCatalog: [
       {
         id: "image-a",
-        url: "https://img.berryon.art/a.png",
+        url: "https://img.berryon.ai/a.png",
         label: "A",
         source: "attached",
         currentTurn: true,
@@ -51,7 +51,7 @@ describe("inspect_image", () => {
     const { result, facts } = await inspect({ referenceId: "image-a", imageSize: "2K" });
     expect(result.status).toBe("success");
     expect(assertMediaResourceAccess).toHaveBeenCalledWith("user-1", [
-      "https://img.berryon.art/a.png",
+      "https://img.berryon.ai/a.png",
     ]);
     expect(facts).toMatchObject({
       width: 1920,
@@ -158,7 +158,7 @@ describe("inspect_image", () => {
     await inspect({ referenceId: "image-a", modelId: "nano-banana-pro", imageSize: "2K" }, ctx);
     expect(readVerifiedImageDimensions).toHaveBeenCalledOnce();
     expect(assertMediaResourceAccess).toHaveBeenCalledTimes(2);
-    ctx.referenceCatalog![0]!.url = "https://img.berryon.art/replaced.png";
+    ctx.referenceCatalog![0]!.url = "https://img.berryon.ai/replaced.png";
     await inspect({ referenceId: "image-a" }, ctx);
     expect(readVerifiedImageDimensions).toHaveBeenCalledTimes(2);
   });

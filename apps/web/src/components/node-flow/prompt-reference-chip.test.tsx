@@ -27,7 +27,7 @@ function renderChip(overrides: Record<string, unknown> = {}) {
       { i18n },
       React.createElement(NodeFlowPromptReferenceChip, {
         title: "Reference image",
-        src: "https://media.berryon.art/reference.png",
+        src: "https://media.berryon.ai/reference.png",
         selected: false,
         disabled: false,
         onDelete: () => calls.push("delete"),

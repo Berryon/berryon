@@ -10,7 +10,7 @@ const hero: Subject = {
   id: "sub1",
   name: "Hero",
   description: "hero desc",
-  refs: [{ mediaId: "m1", url: "https://media.berryon.art/hero.png", mediaType: "image" }],
+  refs: [{ mediaId: "m1", url: "https://media.berryon.ai/hero.png", mediaType: "image" }],
 } as never;
 
 // The auth client captures fetch at import time, so install the stub before importing components.

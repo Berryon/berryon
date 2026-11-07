@@ -55,7 +55,7 @@ const PIN_ACTION_COLORS: Partial<Record<NodeFlowContextAction, NodeFlowPinColor>
 function isSubjectMediaUrl(url: string) {
   try {
     const host = new URL(url).hostname;
-    return host === "berryon.art" || host.endsWith(".berryon.art");
+    return host === "berryon.ai" || host.endsWith(".berryon.ai");
   } catch {
     return false;
   }

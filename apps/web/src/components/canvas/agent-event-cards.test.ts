@@ -75,7 +75,7 @@ test("AgentEventCards renders media results and tool status from event data", as
       type: "media_result",
       payload: {
         mediaType: "image",
-        url: "https://cdn.berryon.art/result.webp",
+        url: "https://cdn.berryon.ai/result.webp",
         prompt: "Minimal coffee logo",
       },
     },
@@ -85,7 +85,7 @@ test("AgentEventCards renders media results and tool status from event data", as
   assert.match(html, /Running Image generation/);
   assert.match(html, /Generated image/);
   assert.match(html, /Minimal coffee logo/);
-  assert.match(html, /https:\/\/cdn\.berryon\.art\/result\.webp/);
+  assert.match(html, /https:\/\/cdn\.berryon\.ai\/result\.webp/);
 });
 
 test("AgentEventCards renders canvas change and error states", async () => {

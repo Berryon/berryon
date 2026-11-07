@@ -57,7 +57,7 @@ test("linked mention row shows thumbnail, title, number and selects on click", (
       nodeId: "node-a",
       type: "image",
       title: "Ref A",
-      media: { id: "m", url: "https://img.berryon.art/a.png" },
+      media: { id: "m", url: "https://img.berryon.ai/a.png" },
       number: 2,
     },
   } satisfies MentionRow);
@@ -81,7 +81,7 @@ test("asset mention row highlights the query and shows the folder path", () => {
           type: "asset",
           assetId: "asset-1",
           title: "产品主图",
-          media: { url: "https://img.berryon.art/asset.png" },
+          media: { url: "https://img.berryon.ai/asset.png" },
         },
       },
       path: "/Products",
@@ -104,8 +104,8 @@ test("subject row shows cover, description, extra parts and user badge", () => {
       refs: [],
     },
     parts: [
-      { assetId: "a", title: "Hero cover", media: { url: "https://img.berryon.art/cover.png" } },
-      { assetId: "b", title: "Hero alt", media: { url: "https://img.berryon.art/alt.png" } },
+      { assetId: "a", title: "Hero cover", media: { url: "https://img.berryon.ai/cover.png" } },
+      { assetId: "b", title: "Hero alt", media: { url: "https://img.berryon.ai/alt.png" } },
     ],
   } satisfies MentionRow);
   const option = screen.getByRole("option");

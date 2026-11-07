@@ -89,7 +89,7 @@ describe("ttsGenerateSchema", () => {
   it("round-trips the canvas voiceover asset result", () => {
     const result: TtsGenerateResult = {
       assetId: "6f1d9a2e-4b1c-4f8e-9c3d-2a5b7e1f0d44",
-      url: "https://img.berryon.art/assets/user/tts-1700000000000-abcd1234.wav",
+      url: "https://img.berryon.ai/assets/user/tts-1700000000000-abcd1234.wav",
       title: "tts-af_heart.wav",
       mimeType: "audio/wav",
       durationSeconds: 2.5,

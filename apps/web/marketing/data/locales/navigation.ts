@@ -97,7 +97,7 @@ export const navigationCopy = {
         },
         {
           label: "Contact",
-          href: "mailto:hello@berryon.art",
+          href: "mailto:hello@berryon.ai",
         },
       ],
     },
@@ -192,7 +192,7 @@ export const navigationCopy = {
         },
         {
           label: "联系",
-          href: "mailto:hello@berryon.art",
+          href: "mailto:hello@berryon.ai",
         },
       ],
     },
@@ -287,7 +287,7 @@ export const navigationCopy = {
         },
         {
           label: "お問い合わせ",
-          href: "mailto:hello@berryon.art",
+          href: "mailto:hello@berryon.ai",
         },
       ],
     },
@@ -382,7 +382,7 @@ export const navigationCopy = {
         },
         {
           label: "문의",
-          href: "mailto:hello@berryon.art",
+          href: "mailto:hello@berryon.ai",
         },
       ],
     },

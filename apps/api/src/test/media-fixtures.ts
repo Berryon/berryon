@@ -4,7 +4,7 @@ export async function createTestMediaReference(
   userId: string,
   key = `test-media/${crypto.randomUUID()}.png`,
 ) {
-  const url = `https://img.berryon.art/${key}`;
+  const url = `https://img.berryon.ai/${key}`;
   await db.insert(aiImages).values({
     userId,
     source: "ai",

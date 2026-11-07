@@ -9,7 +9,7 @@ import {
   shouldShowPrimaryImageError,
 } from "./media-load-error";
 
-const url = "https://img.berryon.art/media/one.png";
+const url = "https://img.berryon.ai/media/one.png";
 
 test("a load failure stays visible until the same URL loads successfully", () => {
   const failed = mediaLoadFailed(INITIAL_MEDIA_LOAD_RETRY);

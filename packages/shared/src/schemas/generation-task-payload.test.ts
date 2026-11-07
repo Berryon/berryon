@@ -36,8 +36,8 @@ describe("extractImageTaskPayload", () => {
           id: "00000000-0000-4000-8000-000000000001",
           name: "Editorial Glass",
           styleSummary: "Soft daylight, reflective glass.",
-          sourceReferenceImages: ["https://img.berryon.art/source.png"],
-          appliedReferenceImages: ["https://img.berryon.art/source.png"],
+          sourceReferenceImages: ["https://img.berryon.ai/source.png"],
+          appliedReferenceImages: ["https://img.berryon.ai/source.png"],
           truncated: false,
         },
       },
@@ -58,7 +58,7 @@ describe("extractImageTaskPayload", () => {
     expect(tagged.inputPreparation).toBe("media-v1");
     expect(tagged.metadata?.moodboard?.name).toBe("Editorial Glass");
     expect(tagged.metadata?.moodboard?.appliedReferenceImages).toEqual([
-      "https://img.berryon.art/source.png",
+      "https://img.berryon.ai/source.png",
     ]);
     expect(tagged.metadata?.agent).toEqual({
       runId: "00000000-0000-4000-8000-000000000003",
@@ -77,7 +77,7 @@ describe("extractImageTaskPayload", () => {
         operation: "expand",
         inputPreparation: "media-v1",
         payload: {
-          imageData: "https://img.berryon.art/source.png",
+          imageData: "https://img.berryon.ai/source.png",
           sourceWidth: 1000,
           sourceHeight: 800,
           targetWidth: 1400,

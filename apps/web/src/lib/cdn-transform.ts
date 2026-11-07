@@ -53,7 +53,7 @@ interface BuildVideoPosterOptions extends TransformOptions {
 
 function getDefaultCdnDomain(): string {
   const env = import.meta.env as Record<string, string | undefined> | undefined;
-  return env?.VITE_R2_CDN_DOMAIN ?? "img.berryon.art";
+  return env?.VITE_R2_CDN_DOMAIN ?? "img.berryon.ai";
 }
 
 function getCdnDomain(options: TransformOptions): string {

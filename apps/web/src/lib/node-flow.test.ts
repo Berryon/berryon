@@ -33,7 +33,7 @@ function referenceDocument() {
       { x: 0, y: 0 },
       {
         id: "reference",
-        media: { id: "asset", url: "https://img.berryon.art/reference.png" },
+        media: { id: "asset", url: "https://img.berryon.ai/reference.png" },
       },
     ),
     createNodeFlowNode(
@@ -60,7 +60,7 @@ function completedDocument() {
     errorMessage: null,
     results: [0, 1, 2].map((i) => ({
       mediaId: crypto.randomUUID(),
-      url: `https://img.berryon.art/variant-${i}.png`,
+      url: `https://img.berryon.ai/variant-${i}.png`,
       mediaType: "image" as const,
     })),
   };
@@ -79,8 +79,8 @@ test("persists effective prompt assets in the run snapshot", () => {
         type: "asset",
         assetId: "44444444-4444-4444-8444-444444444444",
         title: "Library image",
-        media: { url: "https://img.berryon.art/library.png" },
-        previewUrl: "https://img.berryon.art/library-preview.webp",
+        media: { url: "https://img.berryon.ai/library.png" },
+        previewUrl: "https://img.berryon.ai/library-preview.webp",
       },
     ],
   };
@@ -92,13 +92,13 @@ test("persists effective prompt assets in the run snapshot", () => {
       title: "Library image",
       media: {
         id: "44444444-4444-4444-8444-444444444444",
-        url: "https://img.berryon.art/library.png",
+        url: "https://img.berryon.ai/library.png",
       },
     },
   ]);
   assert.deepEqual(run.request.input.referenceImages, [
-    "https://img.berryon.art/reference.png",
-    "https://img.berryon.art/library.png",
+    "https://img.berryon.ai/reference.png",
+    "https://img.berryon.ai/library.png",
   ]);
 });
 
@@ -113,13 +113,13 @@ test("does not duplicate a prompt asset that matches an edge input", () => {
         type: "asset",
         assetId: "44444444-4444-4444-8444-444444444444",
         title: "Same image",
-        media: { url: "https://img.berryon.art/reference.png" },
+        media: { url: "https://img.berryon.ai/reference.png" },
       },
     ],
   };
   const run = createNodeFlowRun(doc, "image", projectId);
   assert.equal(run.assetReferences, undefined);
-  assert.deepEqual(run.request.input.referenceImages, ["https://img.berryon.art/reference.png"]);
+  assert.deepEqual(run.request.input.referenceImages, ["https://img.berryon.ai/reference.png"]);
 });
 
 test("old run records without assetReferences still parse", () => {
@@ -148,10 +148,10 @@ test("legacy batch completion keeps split results once and snapshots the selecte
 
 test("upstream edits preserve prior results and independent branch attempts use independent keys", () => {
   const { doc, run, task } = completedDocument();
-  doc.nodes[0].media = { id: "new", url: "https://img.berryon.art/new.png" };
+  doc.nodes[0].media = { id: "new", url: "https://img.berryon.ai/new.png" };
   doc.nodes[1].draft.prompt = "Changed prompt";
   assert.equal(doc.nodes[1].media?.id, task.results[0].mediaId);
-  assert.equal(run.inputs[0].media.url, "https://img.berryon.art/reference.png");
+  assert.equal(run.inputs[0].media.url, "https://img.berryon.ai/reference.png");
   const left = createNodeFlowRun(doc, "image", projectId);
   const right = createNodeFlowRun(doc, `result-${task.results[1].mediaId}`, projectId);
   assert.notEqual(left.id, right.id);
@@ -280,7 +280,7 @@ test("generation checks image reference limits independently from graph links", 
       { x: 0, y: i * 250 },
       {
         id: `source-${i}`,
-        media: { id: `asset-${i}`, url: `https://img.berryon.art/${i}.png` },
+        media: { id: `asset-${i}`, url: `https://img.berryon.ai/${i}.png` },
       },
     );
     doc.nodes.push(source);
@@ -317,7 +317,7 @@ test("node sizing uses explicit dimensions and fixed empty defaults", () => {
     {
       media: {
         id: "uploaded",
-        url: "https://img.berryon.art/reference.png",
+        url: "https://img.berryon.ai/reference.png",
         width: 1200,
         height: 630,
       },
@@ -452,7 +452,7 @@ test("legacy v2 runs retain the exact original request without writing image def
       projectId,
       model: "gpt-image-2.5-flare",
       prompt: "Create variations",
-      referenceImages: ["https://img.berryon.art/reference.png"],
+      referenceImages: ["https://img.berryon.ai/reference.png"],
       numberOfImages: 3,
       aspectRatio: "16:9",
       imageSize: "1K",
@@ -477,7 +477,7 @@ test("model-specific reference caps reject paid run creation without changing th
       { x: 0, y: i * 250 },
       {
         id: `extra-${i}`,
-        media: { id: `asset-${i}`, url: `https://img.berryon.art/${i}.png` },
+        media: { id: `asset-${i}`, url: `https://img.berryon.ai/${i}.png` },
       },
     );
     doc.nodes.push(source);
@@ -532,7 +532,7 @@ test("image reference caps count unique request URLs while preserving incoming s
     image: { model: "ideogram-4.5", imageSize: "1K", aspectRatio: "auto", quality: "medium" },
   };
   for (let i = 0; i < 5; i++) {
-    const url = i === 1 ? doc.nodes[0].media!.url : `https://img.berryon.art/input-${i}.png`;
+    const url = i === 1 ? doc.nodes[0].media!.url : `https://img.berryon.ai/input-${i}.png`;
     const source = createNodeFlowNode(
       "image",
       { x: 0, y: (i + 1) * 200 },
@@ -549,13 +549,13 @@ test("image reference caps count unique request URLs while preserving incoming s
   if (run.request.kind !== "image") throw new Error("Expected image");
   assert.deepEqual(run.request.input.referenceImages, [
     doc.nodes[0].media!.url,
-    "https://img.berryon.art/input-0.png",
-    "https://img.berryon.art/input-2.png",
-    "https://img.berryon.art/input-3.png",
-    "https://img.berryon.art/input-4.png",
+    "https://img.berryon.ai/input-0.png",
+    "https://img.berryon.ai/input-2.png",
+    "https://img.berryon.ai/input-3.png",
+    "https://img.berryon.ai/input-4.png",
   ]);
   const duplicatedSource = doc.nodes.find((node) => node.id === "duplicate-input-1")!;
-  duplicatedSource.media = { id: "sixth", url: "https://img.berryon.art/sixth.png" };
+  duplicatedSource.media = { id: "sixth", url: "https://img.berryon.ai/sixth.png" };
   assert.throws(() => createNodeFlowRun(doc, "image", projectId), /tooManyInputs/);
 });
 
@@ -571,7 +571,7 @@ test("ordered inputs freeze prompt numbers, URL order and repeat mentions from t
         { x: 0, y: 0 },
         {
           id,
-          media: { id, url: `https://img.berryon.art/${id}.png` },
+          media: { id, url: `https://img.berryon.ai/${id}.png` },
         },
       ),
     );
@@ -597,7 +597,7 @@ test("ordered inputs freeze prompt numbers, URL order and repeat mentions from t
     run.inputs.map((input) => input.media.url),
   );
   const frozen = run.inputs[0].media.url;
-  doc.nodes.find((node) => node.id === "first")!.media!.url = "https://img.berryon.art/changed.png";
+  doc.nodes.find((node) => node.id === "first")!.media!.url = "https://img.berryon.ai/changed.png";
   assert.equal(run.inputs[0].media.url, frozen);
 });
 
@@ -668,7 +668,7 @@ test("legacy split cards keep rich identities; fresh reruns preserve the batch i
       { x: 0, y: 0 },
       {
         id: "first",
-        media: { id: "first", url: "https://img.berryon.art/first.png" },
+        media: { id: "first", url: "https://img.berryon.ai/first.png" },
       },
     ),
   );
@@ -683,7 +683,7 @@ test("legacy split cards keep rich identities; fresh reruns preserve the batch i
   const results = [0, 1].map((i) => ({
     mediaId: crypto.randomUUID(),
     mediaType: "image" as const,
-    url: `https://img.berryon.art/output-${i}.png`,
+    url: `https://img.berryon.ai/output-${i}.png`,
   }));
   const completed = applyNodeFlowTask({ ...doc, runs: [run] }, run.id, {
     id: crypto.randomUUID(),

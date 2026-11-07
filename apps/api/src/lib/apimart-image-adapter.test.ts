@@ -21,7 +21,7 @@ describe("APIMart image adapter", () => {
           width: 1024,
           height: 1024,
           quality: "medium",
-          referenceImages: ["https://img.berryon.art/sketch.png"],
+          referenceImages: ["https://img.berryon.ai/sketch.png"],
         }),
       ).toEqual({
         model,
@@ -30,7 +30,7 @@ describe("APIMart image adapter", () => {
         resolution: "1k",
         n: 1,
         quality: "medium",
-        image_urls: ["https://img.berryon.art/sketch.png"],
+        image_urls: ["https://img.berryon.ai/sketch.png"],
       });
     },
   );
@@ -102,7 +102,7 @@ describe("APIMart image adapter", () => {
         ...base,
         model: "gpt-image-2.6-flare",
         prompt: "loop",
-        referenceImages: ["https://img.berryon.art/reference.png"],
+        referenceImages: ["https://img.berryon.ai/reference.png"],
       }),
     ).toThrow(/image edits/);
     expect(() =>
@@ -124,8 +124,8 @@ describe("APIMart image adapter", () => {
       imageSize: "2K",
       numberOfImages: 2,
       referenceImages: [
-        "https://img.berryon.art/reference.png",
-        "https://img.berryon.art/reference2.jpg",
+        "https://img.berryon.ai/reference.png",
+        "https://img.berryon.ai/reference2.jpg",
       ],
     });
 
@@ -135,10 +135,7 @@ describe("APIMart image adapter", () => {
       size: "16:9",
       resolution: "2K",
       n: 2,
-      image_urls: [
-        "https://img.berryon.art/reference.png",
-        "https://img.berryon.art/reference2.jpg",
-      ],
+      image_urls: ["https://img.berryon.ai/reference.png", "https://img.berryon.ai/reference2.jpg"],
     });
   });
 
@@ -535,16 +532,16 @@ it("submits a staged PNG mask and preserves WebP output, request identity and di
   const adapter = new ApimartImageGenerationAdapter({ apiKey: "test", fetch: fetchMock });
   const result = await adapter.inpaintImage({
     prompt: "red hat",
-    imageData: "https://img.berryon.art/source.jpg",
-    maskData: "https://img.berryon.art/alpha.png",
+    imageData: "https://img.berryon.ai/source.jpg",
+    maskData: "https://img.berryon.ai/alpha.png",
     onProviderRequestId,
   });
   expect(result).toMatchObject({ width: 3, height: 2, mimeType: "image/webp", imageData: webp });
   expect(onProviderRequestId).toHaveBeenCalledWith("inpaint-1");
   expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
     model: "gpt-image-2-official",
-    image_urls: ["https://img.berryon.art/source.jpg"],
-    mask_url: "https://img.berryon.art/alpha.png",
+    image_urls: ["https://img.berryon.ai/source.jpg"],
+    mask_url: "https://img.berryon.ai/alpha.png",
     quality: "medium",
     resolution: "1k",
     output_format: "webp",

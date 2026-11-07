@@ -97,7 +97,7 @@ export function setup({
         { x: 0, y: 0 },
         {
           id: "reference",
-          media: { id: "upload", url: "https://img.berryon.art/reference.png" },
+          media: { id: "upload", url: "https://img.berryon.ai/reference.png" },
         },
       ),
       createNodeFlowNode(

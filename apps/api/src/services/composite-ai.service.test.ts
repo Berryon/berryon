@@ -166,21 +166,21 @@ describe("CompositeAIService", () => {
     const service = new CompositeAIService(fal, apimart);
 
     await service.decomposeImage({
-      imageUrl: "https://img.berryon.art/source.png",
+      imageUrl: "https://img.berryon.ai/source.png",
       mode: "fast",
     });
     await service.decomposeImage({
-      imageUrl: "https://img.berryon.art/source.png",
+      imageUrl: "https://img.berryon.ai/source.png",
       mode: "quality",
       strategy: "qwen-layered",
     });
 
     expect(apimart.getDecomposeCalls()).toEqual([
-      { imageUrl: "https://img.berryon.art/source.png", mode: "fast" },
+      { imageUrl: "https://img.berryon.ai/source.png", mode: "fast" },
     ]);
     expect(fal.getDecomposeCalls()).toEqual([
       {
-        imageUrl: "https://img.berryon.art/source.png",
+        imageUrl: "https://img.berryon.ai/source.png",
         mode: "quality",
         strategy: "qwen-layered",
       },
@@ -279,8 +279,8 @@ it("routes Inpaint to APIMart without fal and never falls back when APIMart is a
   const apimart = new MockAIService();
   const params = {
     prompt: "red hat",
-    imageData: "https://img.berryon.art/source.png",
-    maskData: "https://img.berryon.art/alpha.png",
+    imageData: "https://img.berryon.ai/source.png",
+    maskData: "https://img.berryon.ai/alpha.png",
   };
   await new CompositeAIService(null, apimart).inpaintImage(params);
   expect(apimart.getInpaintCalls()).toEqual([params]);

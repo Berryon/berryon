@@ -90,7 +90,7 @@ describe("legacy bounded node flow document", () => {
 
   it("accepts resource references and rejects inline or credential-bearing media", () => {
     const document = createNodeFlowDocument();
-    document.reference = { id: "upload", url: "https://img.berryon.art/reference.png" };
+    document.reference = { id: "upload", url: "https://img.berryon.ai/reference.png" };
     expect(nodeFlowDocumentSchema.safeParse(document).success).toBe(true);
     for (const url of [
       "data:image/png;base64,AAAA",
@@ -132,14 +132,14 @@ describe("legacy bounded node flow document", () => {
     document.nodes = [
       {
         ...mediaNode("owner"),
-        media: { id: projectId, url: "https://img.berryon.art/owner.png" },
+        media: { id: projectId, url: "https://img.berryon.ai/owner.png" },
       },
     ];
     document.edges = [];
     const assetReference = {
       assetId: projectId,
       title: "Library image",
-      media: { id: projectId, url: "https://img.berryon.art/library.png" },
+      media: { id: projectId, url: "https://img.berryon.ai/library.png" },
     };
     document.runs = [{ ...runRecord(), assetReferences: [assetReference] }];
     expect(documentV2Schema.safeParse(document).success).toBe(true);
@@ -210,7 +210,7 @@ function runRecord(nodeId = "owner"): NodeFlowRunRecord {
 function result(index = 1) {
   return {
     mediaId: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
-    url: `https://img.berryon.art/${index}.png`,
+    url: `https://img.berryon.ai/${index}.png`,
     mediaType: "image" as const,
   };
 }
@@ -294,7 +294,7 @@ describe("optional node image draft", () => {
         width: 1536,
         height: 864,
         numberOfImages: 3,
-        referenceImages: ["https://img.berryon.art/frozen.png"],
+        referenceImages: ["https://img.berryon.ai/frozen.png"],
       }),
     };
     doc.nodes = [mediaNode("owner")];
@@ -434,7 +434,7 @@ describe("free media graph v2", () => {
       { size: { width: 0, height: 250 } },
       { size: { width: 250, height: Infinity } },
       { size: { width: 10_001, height: 250 } },
-      { media: { id: "image", url: "https://img.berryon.art/reference.png" } },
+      { media: { id: "image", url: "https://img.berryon.ai/reference.png" } },
       { origin: { runId: imageRun().id, mediaId: "result" } },
     ])
       expect(
@@ -457,13 +457,13 @@ describe("free media graph v2", () => {
         documentV2Schema.safeParse({ ...doc, nodes: [owner], edges: [], runs: [runRecord()] })
           .success,
       ).toBe(false);
-      owner.media = { id: "asset", url: "https://img.berryon.art/reference.png" };
+      owner.media = { id: "asset", url: "https://img.berryon.ai/reference.png" };
       expect(documentV2Schema.safeParse({ ...doc, nodes: [owner], edges: [] }).success).toBe(false);
     }
     {
       // D06: audio nodes may own their uploaded/generated audio media.
       const owner = mediaNode("owner", "audio");
-      owner.media = { id: "asset", url: "https://img.berryon.art/reference.wav" };
+      owner.media = { id: "asset", url: "https://img.berryon.ai/reference.wav" };
       expect(documentV2Schema.safeParse({ ...doc, nodes: [owner], edges: [] }).success).toBe(true);
       expect(
         documentV2Schema.safeParse({ ...doc, nodes: [owner], edges: [], runs: [runRecord()] })
@@ -478,7 +478,7 @@ describe("free media graph v2", () => {
     run.inputs = [
       {
         nodeId: "deleted-source",
-        media: { id: "upload", url: "https://img.berryon.art/frozen.png" },
+        media: { id: "upload", url: "https://img.berryon.ai/frozen.png" },
       },
     ];
     doc.runs = [run];
@@ -511,7 +511,7 @@ describe("free media graph v2", () => {
     node.origin.mediaId = result(2).mediaId;
     expect(documentV2Schema.safeParse(doc).success).toBe(false);
     node.origin.mediaId = result().mediaId;
-    node.media.url = "https://img.berryon.art/different.png";
+    node.media.url = "https://img.berryon.ai/different.png";
     expect(documentV2Schema.safeParse(doc).success).toBe(false);
   });
 
@@ -560,7 +560,7 @@ describe("stable v1 to v2 migration", () => {
   it("preserves all stale results, paid identities, frozen inputs and selected media branches", () => {
     const legacy = createNodeFlowDocument();
     legacy.revision = 7;
-    legacy.reference = { id: "upload", url: "https://img.berryon.art/new-reference.png" };
+    legacy.reference = { id: "upload", url: "https://img.berryon.ai/new-reference.png" };
     legacy.variants.prompt = "Changed after generation";
     const outputs = [result(), result(2), result(3)];
     legacy.variants.run = {
@@ -570,7 +570,7 @@ describe("stable v1 to v2 migration", () => {
       results: outputs,
     };
     legacy.variants.run.request.input.referenceImages = [
-      "https://img.berryon.art/original-reference.png",
+      "https://img.berryon.ai/original-reference.png",
     ];
     legacy.selection.mediaId = outputs[1].mediaId;
     legacy.video.run = {
@@ -607,7 +607,7 @@ describe("stable v1 to v2 migration", () => {
       target: "video",
     });
     expect(migrated.runs[0].inputs[0].media.url).toBe(
-      "https://img.berryon.art/original-reference.png",
+      "https://img.berryon.ai/original-reference.png",
     );
     expect(migrated.runs[1].inputs[0]).toMatchObject({
       nodeId: `result-${outputs[1].mediaId}`,

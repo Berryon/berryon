@@ -23,22 +23,22 @@ await i18n.init({
 const canvasRefs: SubjectRef[] = [
   {
     mediaId: "m1",
-    url: "https://media.berryon.art/one.png",
+    url: "https://media.berryon.ai/one.png",
     mediaType: "image",
     width: 800,
     height: 400,
   },
-  { mediaId: "m2", url: "https://media.berryon.art/two.mp4", mediaType: "video" },
+  { mediaId: "m2", url: "https://media.berryon.ai/two.mp4", mediaType: "video" },
 ];
 const initialRefs: SubjectRef[] = [
   {
     mediaId: "m1",
-    url: "https://media.berryon.art/old.png",
+    url: "https://media.berryon.ai/old.png",
     mediaType: "image",
     width: 10,
     height: 10,
   },
-  { mediaId: "m3", url: "https://media.berryon.art/three.png", mediaType: "image" },
+  { mediaId: "m3", url: "https://media.berryon.ai/three.png", mediaType: "image" },
 ];
 
 const calls: string[] = [];

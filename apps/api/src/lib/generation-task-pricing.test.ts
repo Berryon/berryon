@@ -14,10 +14,7 @@ describe("generation task pricing payload helpers", () => {
       aspectRatio: "1:1" as const,
       imageSize: "2K" as const,
       numberOfImages: 1,
-      referenceImages: [
-        "https://img.berryon.art/source.webp",
-        "https://img.berryon.art/detail.webp",
-      ],
+      referenceImages: ["https://img.berryon.ai/source.webp", "https://img.berryon.ai/detail.webp"],
     };
     await expect(getCreditsToReserve({ type: "image_generate", request })).resolves.toBe(16);
     expect(buildRequestPayload({ type: "image_generate", request })).toMatchObject({
@@ -84,11 +81,11 @@ describe("generation task pricing payload helpers", () => {
       );
       const payload = buildRequestPayload({
         type: "image_generate",
-        request: { ...request, referenceImages: [`https://img.berryon.art/source.${format}`] },
+        request: { ...request, referenceImages: [`https://img.berryon.ai/source.${format}`] },
       });
       expect(payload).not.toHaveProperty("inputPreparation");
       expect(payload).toMatchObject({
-        payload: { referenceImages: [`https://img.berryon.art/source.${format}`] },
+        payload: { referenceImages: [`https://img.berryon.ai/source.${format}`] },
       });
     },
   );
@@ -98,7 +95,7 @@ describe("generation task pricing payload helpers", () => {
         type: "image_decompose",
         request: {
           projectId: "11111111-1111-4111-8111-111111111111",
-          imageUrl: "https://img.berryon.art/source.png",
+          imageUrl: "https://img.berryon.ai/source.png",
         },
       }),
     ).resolves.toBe(32);
@@ -108,7 +105,7 @@ describe("generation task pricing payload helpers", () => {
     const input = {
       type: "image_decompose" as const,
       request: {
-        imageUrl: "https://img.berryon.art/source.png",
+        imageUrl: "https://img.berryon.ai/source.png",
         model: "bria-ad-delayer" as const,
         textMode: "font" as const,
       },
@@ -126,7 +123,7 @@ describe("generation task pricing payload helpers", () => {
   it("keeps missing decompose models backward-compatible with Seedream", () => {
     const input = {
       type: "image_decompose" as const,
-      request: { imageUrl: "https://img.berryon.art/source.png" },
+      request: { imageUrl: "https://img.berryon.ai/source.png" },
     };
 
     expect(getProviderModel(input)).toBe("seedream-5-pro");

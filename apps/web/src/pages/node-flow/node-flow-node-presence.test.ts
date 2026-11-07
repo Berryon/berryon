@@ -69,7 +69,7 @@ test("uploaded image dimensions replace stale React Flow measurements as well as
     ...empty,
     media: {
       id: "upload",
-      url: "https://img.berryon.art/upload.png",
+      url: "https://img.berryon.ai/upload.png",
       width: 1200,
       height: 630,
     },

@@ -11,7 +11,7 @@ const rawPrompts = [
     recommendedModel: "gpt-image-2",
     compatibleModels: ["gpt-image-2", "nano-banana-2"],
     thumbnail:
-      "https://img.berryon.art/marketing/seo/6dda6ac014be9a05/gpt-image-2/volt-lane-sneakers.webp",
+      "https://img.berryon.ai/marketing/seo/6dda6ac014be9a05/gpt-image-2/volt-lane-sneakers.webp",
     prompt:
       "Create a premium studio product photo for an original field watch with a brushed steel case, cream dial, navy nylon strap, and water droplets on the lugs. Place it on wet dark stone with a brass flashlight in the background, controlled rim light, and a luxury ecommerce crop. No real brand logos, no watermark, no extra text, no bottles, no skincare, no droppers.",
     suggestedParams: { aspectRatio: "4:3", outputs: 4 },
@@ -69,7 +69,7 @@ const rawPrompts = [
     recommendedModel: "gpt-image-2",
     compatibleModels: ["gpt-image-2", "nano-banana-2"],
     thumbnail:
-      "https://img.berryon.art/marketing/seo/81903b47ab3d0a80/gpt-image-2/harbor-300-exploded.webp",
+      "https://img.berryon.ai/marketing/seo/81903b47ab3d0a80/gpt-image-2/harbor-300-exploded.webp",
     prompt:
       "Create a museum exploded-view hero of an original running shoe. Float the laces, padded tongue, mesh upper, heel counter, midsole, sockliner, shank, and outsole in a disciplined vertical composition with thin leader lines, short readable labels, and an archive-catalog mood. No real brand logos, no watermark, no skincare, no bottles, no droppers.",
     suggestedParams: { aspectRatio: "4:5", outputs: 4 },

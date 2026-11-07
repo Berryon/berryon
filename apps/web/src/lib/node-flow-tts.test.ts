@@ -15,7 +15,7 @@ import {
 
 const TTS_ASSET = {
   assetId: "asset-tts-1",
-  url: "https://img.berryon.art/tts.wav",
+  url: "https://img.berryon.ai/tts.wav",
   title: "tts-af_heart.wav",
   mimeType: "audio/wav",
   durationSeconds: 2.5,

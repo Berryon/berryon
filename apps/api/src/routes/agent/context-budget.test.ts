@@ -73,7 +73,7 @@ describe("buildContextBudget", () => {
             w: 512,
             h: 512,
             props: {
-              assetUrl: "https://cdn.berryon.art/selected.webp",
+              assetUrl: "https://cdn.berryon.ai/selected.webp",
               prompt: "selected product hero",
               modelId: "nano-banana-2",
             },
@@ -87,7 +87,7 @@ describe("buildContextBudget", () => {
             h: 512,
             props: {
               prompt: "do-not-send-full-unselected-prompt",
-              assetUrl: "https://cdn.berryon.art/unselected.webp",
+              assetUrl: "https://cdn.berryon.ai/unselected.webp",
             },
           },
           {
@@ -99,7 +99,7 @@ describe("buildContextBudget", () => {
             h: 288,
             props: {
               source: "ai-generated",
-              assetUrl: "https://cdn.berryon.art/recent-ai.webp",
+              assetUrl: "https://cdn.berryon.ai/recent-ai.webp",
               prompt: "A candid live TV broadcast still for Argentina fans",
               modelId: "gpt-image-2",
               aspectRatio: "16:9",
@@ -173,7 +173,7 @@ describe("buildContextBudget", () => {
   });
 
   it("keeps complete image URLs and text lengths in the canvas index", () => {
-    const assetUrl = `https://img.berryon.art/project/image.webp?signature=${"a".repeat(240)}`;
+    const assetUrl = `https://img.berryon.ai/project/image.webp?signature=${"a".repeat(240)}`;
     const budget = buildContextBudget({
       canvasContext: {
         ...emptyCanvasContext,

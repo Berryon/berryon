@@ -10,8 +10,8 @@ import {
 import { createPrimaryImageState, type PrimaryImageFrame } from "./primary-image-state";
 
 const target = (id: string, variant = "200") => ({
-  media: { id, url: `https://img.berryon.art/${id}.png` },
-  src: `https://img.berryon.art/cdn-cgi/image/width=${variant}/${id}.png`,
+  media: { id, url: `https://img.berryon.ai/${id}.png` },
+  src: `https://img.berryon.ai/cdn-cgi/image/width=${variant}/${id}.png`,
 });
 function deferred() {
   let resolve: () => void = () => {};

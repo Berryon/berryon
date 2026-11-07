@@ -84,7 +84,7 @@ describe("Agent Events Route", () => {
       type: "media_result",
       payload: {
         mediaType: "image",
-        url: "https://cdn.berryon.art/result.webp",
+        url: "https://cdn.berryon.ai/result.webp",
         taskId: "task-1",
       },
     });
@@ -109,7 +109,7 @@ describe("Agent Events Route", () => {
       type: "media_result",
       payload: {
         mediaType: "image",
-        url: "https://cdn.berryon.art/result.webp",
+        url: "https://cdn.berryon.ai/result.webp",
         taskId: "task-1",
       },
     });

@@ -25,7 +25,7 @@ const asset: NodeFlowPromptPart = {
   type: "asset",
   assetId: "00000000-0000-4000-8000-000000000002",
   title: "Personal image",
-  media: { url: "https://img.berryon.art/asset.png", width: 100, height: 80 },
+  media: { url: "https://img.berryon.ai/asset.png", width: 100, height: 80 },
 };
 function fixture(linked = false) {
   const doc = createNodeFlowDocument();
@@ -37,7 +37,7 @@ function fixture(linked = false) {
       createNodeFlowNode(
         "image",
         { x: -400, y: 0 },
-        { id: "source", media: { id: "linked", url: "https://img.berryon.art/source.png" } },
+        { id: "source", media: { id: "linked", url: "https://img.berryon.ai/source.png" } },
       ),
     );
     doc.edges.push({ id: "edge", source: "source", target: "target" });
@@ -55,7 +55,7 @@ function fixture(linked = false) {
     results: [0, 1].map((index) => ({
       mediaId: crypto.randomUUID(),
       mediaType: "image",
-      url: `https://img.berryon.art/result-${index}.png`,
+      url: `https://img.berryon.ai/result-${index}.png`,
     })),
   });
   return { doc: done, run };
@@ -86,7 +86,7 @@ test("history restores its own asset snapshot rather than newer draft or batch",
   const first = fixture();
   const newer = structuredClone(first.doc);
   target(newer).draft.promptParts = [
-    { ...asset, media: { url: "https://img.berryon.art/newer.png" } } as NodeFlowPromptPart,
+    { ...asset, media: { url: "https://img.berryon.ai/newer.png" } } as NodeFlowPromptPart,
   ];
   const second = createNodeFlowRun(newer, "target", projectId);
   const selected = selectNodeFlowResult(
@@ -106,7 +106,7 @@ test("modern selection restores frozen parts against the current graph after sou
       value.nodes[1].media!.id = "replacement";
     },
     (value: NodeFlowDocument) => {
-      value.nodes[1].media!.url = "https://img.berryon.art/changed.png";
+      value.nodes[1].media!.url = "https://img.berryon.ai/changed.png";
     },
     (value: NodeFlowDocument) => {
       value.nodes.pop();
@@ -131,7 +131,7 @@ test("modern selection restores frozen parts against the current graph after sou
     assert.deepEqual(target(selected).draft.promptParts?.[0], { type: "image-slot", number: 1 });
     const next = createNodeFlowRun(selected, "target", projectId);
     if (next.request.kind !== "image") throw new Error("Expected image run");
-    const expected = ["https://img.berryon.art/asset.png"];
+    const expected = ["https://img.berryon.ai/asset.png"];
     if (changed.edges.length) expected.unshift(changed.nodes[1].media!.url);
     assert.deepEqual(next.request.input.referenceImages, expected);
     assert.equal(JSON.stringify(changed), before);
@@ -218,7 +218,7 @@ test("plain snapshot restoration for Apply and Select survives removed historica
   const frozen = JSON.stringify(run);
   node.draft.promptParts = [asset];
   node.draft.prompt = "Unrelated current draft";
-  doc.nodes[1].media!.url = "https://img.berryon.art/replaced.png";
+  doc.nodes[1].media!.url = "https://img.berryon.ai/replaced.png";
   doc.edges = [];
   const applied = restoreNodeFlowAppliedResultDraft(doc, node, run)!;
   assert.equal(applied.prompt, run.request.input.prompt);
@@ -256,7 +256,7 @@ test("Apply preserves self-contained assets and turns frozen linked chips into u
     assert.notEqual(applied.promptParts, run.promptParts);
     const projected = projectNodeFlowImagePrompt(applied, []);
     assert.equal(applied.prompt, projected.prompt);
-    assert.deepEqual(projected.referenceImages, ["https://img.berryon.art/asset.png"]);
+    assert.deepEqual(projected.referenceImages, ["https://img.berryon.ai/asset.png"]);
     assert.equal(
       applied.prompt.includes("{{Image 2}}"),
       false,
@@ -271,7 +271,7 @@ test("Apply preserves self-contained assets and turns frozen linked chips into u
     );
     const next = createNodeFlowRun(copyDoc, "copy", projectId);
     if (next.request.kind !== "image") throw new Error("Expected image run");
-    assert.deepEqual(next.request.input.referenceImages, ["https://img.berryon.art/asset.png"]);
+    assert.deepEqual(next.request.input.referenceImages, ["https://img.berryon.ai/asset.png"]);
     assert.deepEqual(next.inputs, []);
   }
 });
@@ -291,8 +291,8 @@ test("Apply numbers frozen linked chips by deduplicated URL order rather than cu
     { type: "reference", nodeId: "source" },
   ];
   const run = createNodeFlowRun(doc, node.id, projectId);
-  doc.nodes[1].media!.url = "https://img.berryon.art/new-source.png";
-  doc.nodes[2].media!.url = "https://img.berryon.art/new-second.png";
+  doc.nodes[1].media!.url = "https://img.berryon.ai/new-source.png";
+  doc.nodes[2].media!.url = "https://img.berryon.ai/new-second.png";
   const applied = restoreNodeFlowAppliedResultDraft(doc, node, run)!;
   assert.deepEqual(applied.promptParts, [
     { type: "image-slot", number: 1 },
@@ -318,7 +318,7 @@ test("Apply rejects corrupt or ambiguous saved snapshots against frozen inputs w
       value.inputs.push(structuredClone(value.inputs[0]));
     },
     (value: typeof run) => {
-      value.inputs[0].media.url = "https://img.berryon.art/wrong-input.png";
+      value.inputs[0].media.url = "https://img.berryon.ai/wrong-input.png";
     },
   ]) {
     const corrupt = structuredClone(doc.runs[0]);
@@ -394,7 +394,7 @@ test("modern Select interprets frozen numbering against reordered current inputs
   const current = createNodeFlowNode(
     "image",
     { x: -500, y: 0 },
-    { id: "current", media: { id: "current-media", url: "https://img.berryon.art/current.png" } },
+    { id: "current", media: { id: "current-media", url: "https://img.berryon.ai/current.png" } },
   );
   doc.nodes.push(current);
   doc.nodes[1].media = { id: "replacement", url: current.media!.url };
@@ -411,7 +411,7 @@ test("modern Select interprets frozen numbering against reordered current inputs
   );
   assert.deepEqual(projected.referenceImages, [
     current.media!.url,
-    "https://img.berryon.art/asset.png",
+    "https://img.berryon.ai/asset.png",
   ]);
   assert.equal(projected.prompt, "{{Image 1}} and {{Image 2}} in a studio ");
   assert.equal(target(selected).draft.prompt, projected.prompt);
@@ -423,7 +423,7 @@ test("modern Select interprets frozen numbering against reordered current inputs
   if (next.request.kind !== "image") throw new Error("Expected image run");
   assert.deepEqual(next.request.input.referenceImages, projected.referenceImages);
   assert.equal(
-    next.request.input.referenceImages?.includes("https://img.berryon.art/source.png"),
+    next.request.input.referenceImages?.includes("https://img.berryon.ai/source.png"),
     false,
   );
   assert.equal(

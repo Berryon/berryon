@@ -10,7 +10,7 @@ import {
 
 describe("generation execution engine", () => {
   it("admits Nano Banana 2.1 generation and URL references to the fal Workflow adapter", () => {
-    for (const referenceImages of [undefined, ["https://img.berryon.art/reference.webp"]]) {
+    for (const referenceImages of [undefined, ["https://img.berryon.ai/reference.webp"]]) {
       const input = {
         taskType: "image_generate",
         providerModel: "nano-banana-2.1",
@@ -97,7 +97,7 @@ describe("generation execution engine", () => {
         engine: "cloudflare_workflow",
         taskType: "image_decompose",
         providerModel: "seedream-5-pro",
-        mediaInputs: ["https://img.berryon.art/source.png"],
+        mediaInputs: ["https://img.berryon.ai/source.png"],
       }),
     ).toBe("cloudflare_workflow");
     expect(
@@ -111,28 +111,28 @@ describe("generation execution engine", () => {
       getMigratedWorkflowProvider({
         taskType: "image_decompose",
         providerModel: "bria-ad-delayer",
-        mediaInputs: ["https://img.berryon.art/source.webp"],
+        mediaInputs: ["https://img.berryon.ai/source.webp"],
       }),
     ).toBe("fal");
     expect(
       getMigratedWorkflowProvider({
         taskType: "image_decompose",
         providerModel: "seedream-5-pro",
-        mediaInputs: ["https://img.berryon.art/source.webp"],
+        mediaInputs: ["https://img.berryon.ai/source.webp"],
       }),
     ).toBe("apimart");
     expect(
       getMigratedWorkflowProvider({
         taskType: "image_decompose",
         providerModel: "seedream-5-pro",
-        mediaInputs: ["https://img.berryon.art/layer-source"],
+        mediaInputs: ["https://img.berryon.ai/layer-source"],
       }),
     ).toBe("apimart");
     expect(
       getMigratedWorkflowProvider({
         taskType: "image_decompose",
         providerModel: "seedream-5-pro",
-        mediaInputs: ["https://user:password@img.berryon.art/source.webp"],
+        mediaInputs: ["https://user:password@img.berryon.ai/source.webp"],
       }),
     ).toBeNull();
 
@@ -178,7 +178,7 @@ describe("generation execution engine", () => {
       getMigratedWorkflowProvider({
         taskType: "image_generate",
         providerModel: "nano-banana-2",
-        referenceImages: ["https://img.berryon.art/reference.png"],
+        referenceImages: ["https://img.berryon.ai/reference.png"],
       }),
     ).toBe("apimart");
     expect(
@@ -218,7 +218,7 @@ describe("generation execution engine", () => {
   });
 
   it("admits APIMart video media only when every field is an HTTP(S) URL", () => {
-    const validMedia = ["https://img.berryon.art/reference.png", "http://video.example/input.mp4"];
+    const validMedia = ["https://img.berryon.ai/reference.png", "http://video.example/input.mp4"];
 
     expect(
       getMigratedWorkflowProvider({
@@ -238,7 +238,7 @@ describe("generation execution engine", () => {
     for (const mediaInput of [
       "data:image/png;base64,AAAA",
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB",
-      "blob:https://berryon.art/local-video",
+      "blob:https://berryon.ai/local-video",
       "asset://uploaded-video",
       "ftp://example.com/input.mp4",
       "https://user:password@example.com/input.mp4",
@@ -248,7 +248,7 @@ describe("generation execution engine", () => {
         getMigratedWorkflowProvider({
           taskType: "video_generate",
           providerModel: "seedance-2.0",
-          mediaInputs: ["https://img.berryon.art/reference.png", mediaInput],
+          mediaInputs: ["https://img.berryon.ai/reference.png", mediaInput],
         }),
       ).toBeNull();
     }
@@ -274,7 +274,7 @@ describe("generation execution engine", () => {
         getMigratedWorkflowProvider({
           taskType: "image_generate",
           providerModel,
-          referenceImages: ["https://img.berryon.art/reference.png"],
+          referenceImages: ["https://img.berryon.ai/reference.png"],
         }),
       ).toBe("apimart");
       expect(
@@ -290,7 +290,7 @@ describe("generation execution engine", () => {
       getMigratedWorkflowProvider({
         taskType: "image_generate",
         providerModel: "nano-banana-2",
-        referenceImages: ["https://img.berryon.art/reference.png"],
+        referenceImages: ["https://img.berryon.ai/reference.png"],
       }),
     ).toBe("apimart");
     expect(
@@ -311,14 +311,14 @@ describe("generation execution engine", () => {
         getMigratedWorkflowProvider({
           taskType,
           providerModel,
-          mediaInputs: ["https://img.berryon.art/source.png"],
+          mediaInputs: ["https://img.berryon.ai/source.png"],
         }),
       ).toBe("fal");
 
       for (const mediaInput of [
         "data:image/png;base64,AAAA",
         "base64-image-payload",
-        "blob:https://berryon.art/local-image",
+        "blob:https://berryon.ai/local-image",
         "asset://uploaded-image",
       ]) {
         expect(
@@ -344,7 +344,7 @@ describe("generation execution engine", () => {
       getMigratedWorkflowProvider({
         taskType: "image_expand",
         providerModel: "fal-ai/flux-2-pro/outpaint",
-        mediaInputs: ["https://img.berryon.art/source.png"],
+        mediaInputs: ["https://img.berryon.ai/source.png"],
       }),
     ).toBe("fal");
     expect(
@@ -358,7 +358,7 @@ describe("generation execution engine", () => {
       getMigratedWorkflowProvider({
         taskType: "image_expand",
         providerModel: "fal-ai/flux-lora-fill",
-        mediaInputs: ["https://img.berryon.art/source.png"],
+        mediaInputs: ["https://img.berryon.ai/source.png"],
       }),
     ).toBeNull();
   });

@@ -61,8 +61,8 @@ function createTestApp(overrides?: { aiService?: MockAIService; r2Service?: Mock
   };
 }
 
-const imageUrl = "https://img.berryon.art/projects/p/images/orig.png";
-const mediaGenerationImageUrl = "https://media.berryon.art/generation-results/task/layer.png";
+const imageUrl = "https://img.berryon.ai/projects/p/images/orig.png";
+const mediaGenerationImageUrl = "https://media.berryon.ai/generation-results/task/layer.png";
 const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
 describe("AI Image Decompose Route", () => {
   let testUser: { id: string; credits: number };

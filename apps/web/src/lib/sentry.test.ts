@@ -18,7 +18,7 @@ function createHarness(enabled = true) {
   let options: Parameters<typeof import("@sentry/react").init>[0];
   const users: unknown[] = [];
   const captured: unknown[] = [];
-  const location = { href: "https://berryon.art/app" };
+  const location = { href: "https://berryon.ai/app" };
   const module = { exports: {} as typeof import("./sentry") };
   runInNewContext(code, {
     module,
@@ -90,7 +90,7 @@ test("review events stay filtered and review URLs in breadcrumbs stay sanitized"
   await h.api.initSentry();
   const options = h.options();
   assert.ok(options);
-  const reviewUrl = "https://berryon.art/review/invite/secret-token";
+  const reviewUrl = "https://berryon.ai/review/invite/secret-token";
   assert.equal(options.beforeSend?.({ type: undefined, request: { url: reviewUrl } }, {}), null);
   assert.equal(
     options.beforeSendTransaction?.({ type: "transaction", transaction: reviewUrl }, {}),

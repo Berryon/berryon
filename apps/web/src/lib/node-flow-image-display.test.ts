@@ -33,7 +33,7 @@ function fixture(): NodeFlowDocument {
     results: [0, 1].map((index) => ({
       mediaId: crypto.randomUUID(),
       mediaType: "image",
-      url: `https://img.berryon.art/${index}.png`,
+      url: `https://img.berryon.ai/${index}.png`,
       width: 1600,
       height: 900,
     })),
@@ -86,12 +86,7 @@ test("late media identity, preview resource, missing node and locked owner loads
   assert.equal(applyNodeFlowImageLoad(doc, "missing", media, dims), doc);
   assert.equal(applyNodeFlowImageLoad(doc, "image", { ...media, id: "old" }, dims), doc);
   assert.equal(
-    applyNodeFlowImageLoad(
-      doc,
-      "image",
-      { ...media, url: "https://img.berryon.art/old.png" },
-      dims,
-    ),
+    applyNodeFlowImageLoad(doc, "image", { ...media, url: "https://img.berryon.ai/old.png" }, dims),
     doc,
   );
   const preview = previewNodeFlowResult(
@@ -139,7 +134,7 @@ test("same URL metadata deduplicates within one pixel but stale URL cache never 
   doc.nodes[0].size = { width: 443, height: 251 };
   doc.nodes[0].imageDisplayMetadata = { url: media.url, width: 640, height: 360 };
   assert.equal(applyNodeFlowImageLoad(doc, "image", media, { width: 200, height: 113 }), doc);
-  doc.nodes[0].imageDisplayMetadata.url = "https://img.berryon.art/stale.png";
+  doc.nodes[0].imageDisplayMetadata.url = "https://img.berryon.ai/stale.png";
   const updated = applyNodeFlowImageLoad(doc, "image", media, { width: 200, height: 113 });
   assert.notEqual(updated, doc);
   assert.deepEqual(updated.nodes[0].size, { width: 442, height: 250 });

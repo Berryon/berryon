@@ -26,16 +26,16 @@ it.each(["jpeg", "png", "webp"] as const)(
       key.endsWith("mask.png") ? mask : source,
     );
     storage.upload.mockImplementation(async ({ key }: { key: string }) => ({
-      url: `https://img.berryon.art/${key}`,
+      url: `https://img.berryon.ai/${key}`,
     }));
     const output = await prepareInpaintInputs(
-      "https://media.berryon.art/generation-results/task/attempt/0",
-      "https://img.berryon.art/users/owner/media-inputs/mask.png",
+      "https://media.berryon.ai/generation-results/task/attempt/0",
+      "https://img.berryon.ai/users/owner/media-inputs/mask.png",
       "task",
     );
-    expect(output.imageData).toBe("https://media.berryon.art/generation-results/task/attempt/0");
+    expect(output.imageData).toBe("https://media.berryon.ai/generation-results/task/attempt/0");
     expect(storage.read.mock.calls[0]).toEqual([
-      "https://media.berryon.art/generation-results/task/attempt/0",
+      "https://media.berryon.ai/generation-results/task/attempt/0",
     ]);
     expect(storage.upload).toHaveBeenCalledTimes(1);
     const convertedMask = storage.upload.mock.calls[0]![0].data;

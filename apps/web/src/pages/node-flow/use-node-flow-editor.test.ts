@@ -347,7 +347,7 @@ function resultsFixture() {
   const started = beginNodeFlowRun(document, run);
   const results = [0, 1].map((index) => ({
     mediaId: crypto.randomUUID(),
-    url: `https://img.berryon.art/result-${index}.png`,
+    url: `https://img.berryon.ai/result-${index}.png`,
     mediaType: "image" as const,
     width: 1768,
     height: 1000,
@@ -433,12 +433,12 @@ test("applying saved chips retains assets and unbound image slots through both u
     type: "asset" as const,
     assetId: crypto.randomUUID(),
     title: "Saved asset",
-    media: { url: "https://img.berryon.art/asset.png" },
+    media: { url: "https://img.berryon.ai/asset.png" },
   };
   run.inputs = [
     {
       nodeId: "removed-source",
-      media: { id: "old-input", url: "https://img.berryon.art/old.png" },
+      media: { id: "old-input", url: "https://img.berryon.ai/old.png" },
     },
   ];
   run.promptParts = [
@@ -499,7 +499,7 @@ test("selecting history after its input was removed restores the draft in one un
   run.inputs = [
     {
       nodeId: "removed-input",
-      media: { id: "old-input", url: "https://img.berryon.art/old.png" },
+      media: { id: "old-input", url: "https://img.berryon.ai/old.png" },
     },
   ];
   run.promptParts = [
@@ -585,7 +585,7 @@ test("busy editors reject previews and replacing uploaded media clears an old pr
   assert.equal(harness.flow.document, fixture.document);
   harness.flow.busy = false;
   harness.render().previewResult("source", fixture.runId, fixture.results[1].mediaId);
-  const replacement = { id: "upload", url: "https://img.berryon.art/replacement.png" };
+  const replacement = { id: "upload", url: "https://img.berryon.ai/replacement.png" };
   harness.render().updateNode("source", { media: replacement, size: undefined });
   assert.equal(harness.flow.document.nodes[0].resultPreview, undefined);
   assert.equal(harness.flow.document.nodes[0].origin, null);
@@ -622,7 +622,7 @@ test("library image and video insertions preserve the current selection and undo
   harness.render().onNodesChange([{ type: "select", id: "node-0", selected: true }]);
   const before = harness.flow.document;
   for (const type of ["image", "video"] as const) {
-    const media = { id: crypto.randomUUID(), url: `https://img.berryon.art/${type}.mp4` };
+    const media = { id: crypto.randomUUID(), url: `https://img.berryon.ai/${type}.mp4` };
     const node = harness
       .render()
       .addNode(type, { x: 600, y: 300 }, [], media, "Library media", "output", "preserve");

@@ -23,7 +23,7 @@ test("retry replays the preceding user turn with references in order", () => {
               id: "reference-1",
               source: "attached",
               mediaType: "image",
-              url: "https://img.berryon.art/reference.png",
+              url: "https://img.berryon.ai/reference.png",
               label: "Bottle",
             },
           ],
@@ -55,7 +55,7 @@ test("retry replays the preceding user turn with references in order", () => {
       items: [
         {
           id: "reference-1",
-          url: "https://img.berryon.art/reference.png",
+          url: "https://img.berryon.ai/reference.png",
           label: "Bottle",
         },
       ],

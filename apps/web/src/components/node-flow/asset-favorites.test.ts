@@ -19,7 +19,7 @@ const raw = (id: string, isFavorite?: unknown) => ({
   title: id,
   type: "image",
   folderId: null,
-  r2Url: `https://img.berryon.art/${id}`,
+  r2Url: `https://img.berryon.ai/${id}`,
   ...(isFavorite !== undefined && { isFavorite }),
 });
 const page = (items: unknown[], nextCursor: string | null = null) => ({ items, nextCursor });

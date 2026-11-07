@@ -36,7 +36,7 @@ function createTask(
     results: [
       {
         mediaId: "0197d936-0d17-7d1d-a910-94642e2597fb",
-        url: "https://img.berryon.art/result-a.png",
+        url: "https://img.berryon.ai/result-a.png",
         mediaType: "image",
       },
     ],
@@ -70,7 +70,7 @@ test("togglePublishAsset only selects results from publishable tasks", () => {
     results: [
       {
         mediaId: "0197d936-0d17-7d1d-a910-94642e2597fc",
-        url: "https://img.berryon.art/running.png",
+        url: "https://img.berryon.ai/running.png",
         mediaType: "image",
       },
     ],

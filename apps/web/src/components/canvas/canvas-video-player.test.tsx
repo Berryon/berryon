@@ -49,7 +49,7 @@ function renderPlayer(overrides: Record<string, unknown> = {}) {
       I18nextProvider,
       { i18n },
       React.createElement(CanvasVideoPlayer, {
-        src: "https://media.berryon.art/video.mp4",
+        src: "https://media.berryon.ai/video.mp4",
         label: "Clip",
         durationHint: 12,
         ...overrides,
@@ -83,7 +83,7 @@ test("renders the media element, label and a clickable play button", () => {
   const section = getPlayer(container);
   assert.equal(section.getAttribute("aria-label"), "Clip");
   const video = container.querySelector("video");
-  assert.equal(video?.getAttribute("src"), "https://media.berryon.art/video.mp4");
+  assert.equal(video?.getAttribute("src"), "https://media.berryon.ai/video.mp4");
   assert.ok(container.querySelector('button[aria-label="Play video"]'));
 
   fireEvent.click(container.querySelector('button[aria-label="Play video"]') as Element);

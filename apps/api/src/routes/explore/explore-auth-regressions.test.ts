@@ -91,8 +91,8 @@ describe("explore authenticated route regressions", () => {
         prompt: seeded.requestPayload.prompt,
         model: seeded.requestPayload.model,
         aspectRatio: seeded.requestPayload.aspectRatio,
-        referenceImages: ["https://img.berryon.art/references/ref-1.png"],
-        imageUrl: "https://img.berryon.art/references/source.png",
+        referenceImages: ["https://img.berryon.ai/references/ref-1.png"],
+        imageUrl: "https://img.berryon.ai/references/source.png",
       },
     };
 

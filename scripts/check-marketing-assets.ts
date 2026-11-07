@@ -12,7 +12,7 @@ export function checkMarketingAssets(root: string): void {
     assert.match(asset.sha256, /^[a-f0-9]{64}$/);
     assert.equal(
       asset.url,
-      `https://img.berryon.art/marketing/seo/${asset.sha256.slice(0, 16)}${src}`,
+      `https://img.berryon.ai/marketing/seo/${asset.sha256.slice(0, 16)}${src}`,
     );
     assert.ok(asset.bytes > 0, `${src}: missing size`);
     assert.ok(!existsSync(path.join(client, src)), `${src}: still in deployment`);
@@ -23,7 +23,7 @@ export function checkMarketingAssets(root: string): void {
     assert.ok(caddy.includes(`redir ${src} ${asset.url}{legacy_query} 301\n`), src);
   }
   assert.ok(
-    !redirects.includes("img.berryon.art/marketing/seo/"),
+    !redirects.includes("img.berryon.ai/marketing/seo/"),
     "Zeabur _redirects must not ingest CDN media rules",
   );
   for (const file of globSync("**/*.html", { cwd: client })) {
@@ -31,7 +31,7 @@ export function checkMarketingAssets(root: string): void {
     const markup = (html.match(/<(?:img|source|video|link|meta)\b[^>]*>/g) ?? []).join("\n");
     for (const [, value] of markup.matchAll(/(?:src|srcSet|poster|href|content)="([^"]+)"/gi)) {
       for (const candidate of value.split(/[\s,]+/)) {
-        const src = candidate.replace(/^https:\/\/berryon\.art(?=\/)/, "");
+        const src = candidate.replace(/^https:\/\/berryon\.ai(?=\/)/, "");
         assert.ok(
           !Object.hasOwn(marketingAssets, src),
           `${file}: still requesting migrated media from origin: ${src}`,
@@ -43,7 +43,7 @@ export function checkMarketingAssets(root: string): void {
     )) {
       for (const src of Object.keys(marketingAssets)) {
         assert.ok(
-          !schema[1].includes(`"https://berryon.art${src}"`),
+          !schema[1].includes(`"https://berryon.ai${src}"`),
           `${file}: JSON-LD still references origin: ${src}`,
         );
       }

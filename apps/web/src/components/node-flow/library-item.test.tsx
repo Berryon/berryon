@@ -24,7 +24,7 @@ const asset: NodeFlowLibraryAsset = {
   id: "asset-1",
   title: "Sunset still",
   type: "image",
-  r2Url: "https://media.berryon.art/sunset.png",
+  r2Url: "https://media.berryon.ai/sunset.png",
   folderId: null,
   createdAt: "2026-10-01T00:00:00.000Z",
   isFavorite: false,

@@ -27,7 +27,7 @@ await i18n.init({
   resources: { en: { nodeFlow: nodeFlowEn } },
 });
 
-const CDN = "https://img.berryon.art";
+const CDN = "https://img.berryon.ai";
 const closed: number[] = [];
 
 function videoNode(id: string, x: number, duration: number): NodeFlowNode {

@@ -72,7 +72,7 @@ test("materializing a revision retains provenance and original bytes without cha
     meta: { source: "generating", supersedesShapeIds: [original.id], aspectRatio: "1:1" },
   });
   const { editor, shapes, assets, updates } = canvas(original, revision);
-  await updatePlaceholderWithImage(editor, "shape:revision", "https://img.berryon.art/new.png");
+  await updatePlaceholderWithImage(editor, "shape:revision", "https://img.berryon.ai/new.png");
   assert.deepEqual(
     updates.map((update) => update.id),
     ["shape:revision"],
@@ -84,7 +84,7 @@ test("materializing a revision retains provenance and original bytes without cha
   assert.equal(result?.meta.originalWidth, 2048);
   assert.equal(result?.meta.originalHeight, 1024);
   assert.ok(assets[0].type === "image");
-  assert.equal(assets[0].props.src, "https://img.berryon.art/new.png");
+  assert.equal(assets[0].props.src, "https://img.berryon.ai/new.png");
   assert.equal(assets[0].props.w, 2048);
   assert.equal(assets[0].props.h, 1024);
   assert.deepEqual(
@@ -100,7 +100,7 @@ test("auto generation uses actual portrait aspect while retaining old and custom
     shape.props.w = edge;
     shape.props.h = edge;
     const { editor, shapes } = canvas(shape);
-    await updatePlaceholderWithImage(editor, shape.id, "https://img.berryon.art/portrait.png");
+    await updatePlaceholderWithImage(editor, shape.id, "https://img.berryon.ai/portrait.png");
     const result = shapes.get(shape.id);
     assert.equal(result?.props.w, edge / 2);
     assert.equal(result?.props.h, edge);
@@ -117,7 +117,7 @@ test("completion retains inpaint bounds and explicit crop constraints", async (t
   cropped.props.crop = { topLeft: { x: 0.25, y: 0 }, bottomRight: { x: 0.75, y: 1 } };
   for (const shape of [inpaint, cropped]) {
     const { editor, shapes } = canvas(shape);
-    await updatePlaceholderWithImage(editor, shape.id, "https://img.berryon.art/new.png");
+    await updatePlaceholderWithImage(editor, shape.id, "https://img.berryon.ai/new.png");
     const result = shapes.get(shape.id);
     assert.equal(result?.x, shape.x);
     assert.equal(result?.y, shape.y);
@@ -134,7 +134,7 @@ test("completion uses the latest frame and metadata after asynchronous image loa
   });
   const shape = placeholder();
   const { editor, shapes } = canvas(shape);
-  const pending = updatePlaceholderWithImage(editor, shape.id, "https://img.berryon.art/new.png");
+  const pending = updatePlaceholderWithImage(editor, shape.id, "https://img.berryon.ai/new.png");
   shapes.set(shape.id, {
     ...shape,
     x: 500,
@@ -160,7 +160,7 @@ test("late loads do not materialize deleted shapes, newer assets, or newer task 
   for (const change of ["delete", "asset", "task"]) {
     const shape = placeholder();
     const { editor, shapes, assets, updates } = canvas(shape);
-    const pending = updatePlaceholderWithImage(editor, shape.id, "https://img.berryon.art/new.png");
+    const pending = updatePlaceholderWithImage(editor, shape.id, "https://img.berryon.ai/new.png");
     if (change === "delete") shapes.delete(shape.id);
     if (change === "asset") {
       shapes.set(shape.id, {

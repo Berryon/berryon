@@ -90,7 +90,7 @@ describe("Mastra Agent runtime canvas acknowledgement", () => {
           y: 30,
           w: 100,
           h: 100,
-          props: { assetUrl: "https://img.berryon.art/project/final.webp" },
+          props: { assetUrl: "https://img.berryon.ai/project/final.webp" },
         },
       ],
       selectedShapeIds: [],

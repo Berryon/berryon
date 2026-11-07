@@ -5,7 +5,7 @@ import type { ProviderFetch } from "./apimart-provider-http";
 const API_KEY = "apimart-secret";
 const BASE_URL = "https://api.apimart.test";
 const USER_ID = "user-1";
-const IMAGES = ["https://img.berryon.art/users/user-1/marketing-tools/uploads/a.png"];
+const IMAGES = ["https://img.berryon.ai/users/user-1/marketing-tools/uploads/a.png"];
 
 function jsonResponse(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), {

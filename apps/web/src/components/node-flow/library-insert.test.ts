@@ -7,13 +7,13 @@ const asset: NodeFlowLibraryAsset = {
   id: "source",
   title: "Original video",
   type: "video",
-  r2Url: "https://img.berryon.art/assets/source.mp4",
+  r2Url: "https://img.berryon.ai/assets/source.mp4",
   folderId: null,
   isFavorite: false,
 };
 const response = {
   id: "project-copy",
-  r2Url: "https://img.berryon.art/projects/project/images/copy.mp4",
+  r2Url: "https://img.berryon.ai/projects/project/images/copy.mp4",
   mediaType: "video",
   width: 1920,
   height: 1080,

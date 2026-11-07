@@ -32,7 +32,7 @@ function createHarness(
   };
   const fetch = options.fetch ?? (async () => Response.json({ success: true }));
   const window = {
-    location: new URL(options.url ?? "https://berryon.art/pricing"),
+    location: new URL(options.url ?? "https://berryon.ai/pricing"),
     sessionStorage: storage,
   };
   const document = { referrer: options.referrer ?? "" };
@@ -61,7 +61,7 @@ function createHarness(
       require: (name: string) => {
         if (name === "./signup-attribution") return module.exports;
         if (name === "../env") {
-          return { env: { VITE_API_URL: "https://berryon.art", VITE_GOOGLE_CLIENT_ID: "" } };
+          return { env: { VITE_API_URL: "https://berryon.ai", VITE_GOOGLE_CLIENT_ID: "" } };
         }
         if (name === "better-auth/client/plugins") return authPlugins;
         if (name === "better-auth/react") {
@@ -92,7 +92,7 @@ test("public landing capture strips supported locales and never stores URLs or p
   for (const locale of ["", "/en", "/zh-CN", "/ja", "/ko"]) {
     for (const path of shared.signupLandingPaths) {
       const touch = lib.parseSignupFirstTouch({
-        url: `https://berryon.art${locale}${path}?token=secret&prompt=private#content`,
+        url: `https://berryon.ai${locale}${path}?token=secret&prompt=private#content`,
         referrer: "",
       });
       assert.equal(touch?.landingPath, path);
@@ -115,12 +115,12 @@ test("public landing capture strips supported locales and never stores URLs or p
     "/settings",
   ]) {
     assert.equal(
-      lib.parseSignupFirstTouch({ url: `https://berryon.art${path}?token=secret`, referrer: "" }),
+      lib.parseSignupFirstTouch({ url: `https://berryon.ai${path}?token=secret`, referrer: "" }),
       null,
     );
   }
   const unknown = lib.parseSignupFirstTouch({
-    url: "https://berryon.art/unobserved-public-tool?prompt=secret#private",
+    url: "https://berryon.ai/unobserved-public-tool?prompt=secret#private",
     referrer: "",
   });
   assert.equal(unknown?.landingPath, null);
@@ -146,26 +146,26 @@ test("real AI, search and social referrers use finite claims; internal navigatio
     ["chatgpt.com.attacker.invalid", "unknown", "referral"],
   ]) {
     const touch = lib.parseSignupFirstTouch({
-      url: "https://berryon.art/pricing",
+      url: "https://berryon.ai/pricing",
       referrer: `https://${host}/private-conversation?token=secret`,
     });
     assert.equal(touch?.source, source);
     assert.equal(touch?.medium, medium);
     assert.equal(JSON.stringify(touch).includes("secret"), false);
   }
-  for (const referrer of ["https://berryon.art/tools", "https://app.berryon.art/canvas/private"]) {
-    assert.equal(lib.parseSignupFirstTouch({ url: "https://berryon.art/pricing", referrer }), null);
+  for (const referrer of ["https://berryon.ai/tools", "https://berryon.ai/app/canvas/private"]) {
+    assert.equal(lib.parseSignupFirstTouch({ url: "https://berryon.ai/pricing", referrer }), null);
   }
   assert.equal(
-    lib.parseSignupFirstTouch({ url: "https://berryon.art/pricing", referrer: "invalid" })?.source,
+    lib.parseSignupFirstTouch({ url: "https://berryon.ai/pricing", referrer: "invalid" })?.source,
     "unknown",
   );
 });
 
-test("migration navigation between both domain families stays internal", () => {
+test("navigation inside the berryon.ai domain stays internal", () => {
   const { lib } = createHarness();
-  for (const landingHost of ["berryon.art", "berryon.ai"]) {
-    for (const referrerHost of ["berryon.art", "app.berryon.art", "berryon.ai", "www.berryon.ai"]) {
+  for (const landingHost of ["berryon.ai"]) {
+    for (const referrerHost of ["berryon.ai", "www.berryon.ai"]) {
       assert.equal(
         lib.parseSignupFirstTouch({
           url: `https://${landingHost}/pricing`,
@@ -174,11 +174,7 @@ test("migration navigation between both domain families stays internal", () => {
         null,
       );
     }
-    for (const referrerHost of [
-      "berryon.ai.attacker.invalid",
-      "fakeberryon.ai",
-      "berryon.art.attacker.invalid",
-    ]) {
+    for (const referrerHost of ["berryon.ai.attacker.invalid", "fakeberryon.ai"]) {
       assert.equal(
         lib.parseSignupFirstTouch({
           url: `https://${landingHost}/pricing`,
@@ -195,7 +191,7 @@ test("only approved UTM enums survive and random, incomplete or invalid UTM beco
   assert.deepEqual(
     plain(
       lib.parseSignupFirstTouch({
-        url: "https://berryon.art/tools?utm_source=x&utm_medium=organic_social&utm_campaign=melt_workflow_20261005&utm_content=thread&token=secret",
+        url: "https://berryon.ai/tools?utm_source=x&utm_medium=organic_social&utm_campaign=melt_workflow_20261005&utm_content=thread&token=secret",
         referrer: "https://www.google.com/search?q=private",
       }),
     ),
@@ -217,7 +213,7 @@ test("only approved UTM enums survive and random, incomplete or invalid UTM beco
     "utm_term=secret",
   ]) {
     const touch = lib.parseSignupFirstTouch({
-      url: `https://berryon.art/tools?${query}`,
+      url: `https://berryon.ai/tools?${query}`,
       referrer: "https://www.google.com/search",
     });
     assert.equal(touch?.source, "unknown");
@@ -230,13 +226,13 @@ test("only approved UTM enums survive and random, incomplete or invalid UTM beco
 test("first touch survives route changes, reload and denied session storage for seven days", () => {
   const first = createHarness();
   const touch = first.lib.rememberSignupFirstTouch(
-    { url: "https://berryon.art/tools", referrer: "https://chatgpt.com/" },
+    { url: "https://berryon.ai/tools", referrer: "https://chatgpt.com/" },
     first.storage as Storage,
     1000,
   );
   assert.deepEqual(
     first.lib.rememberSignupFirstTouch(
-      { url: "https://berryon.art/login?token=private", referrer: "" },
+      { url: "https://berryon.ai/login?token=private", referrer: "" },
       first.storage as Storage,
       2000,
     ),
@@ -247,7 +243,7 @@ test("first touch survives route changes, reload and denied session storage for 
   assert.deepEqual(
     plain(
       restored.lib.rememberSignupFirstTouch(
-        { url: "https://berryon.art/canvas/id", referrer: "" },
+        { url: "https://berryon.ai/canvas/id", referrer: "" },
         first.storage as Storage,
         3000,
       ),
@@ -256,7 +252,7 @@ test("first touch survives route changes, reload and denied session storage for 
   );
   assert.equal(
     restored.lib.rememberSignupFirstTouch(
-      { url: "https://berryon.art/login", referrer: "" },
+      { url: "https://berryon.ai/login", referrer: "" },
       first.storage as Storage,
       1000 + MAX_AGE_MS,
     ),
@@ -265,7 +261,7 @@ test("first touch survives route changes, reload and denied session storage for 
   assert.equal(first.values.size, 0);
   assert.equal(
     restored.lib.rememberSignupFirstTouch(
-      { url: "https://berryon.art/pricing", referrer: "" },
+      { url: "https://berryon.ai/pricing", referrer: "" },
       first.storage as Storage,
       1000 + MAX_AGE_MS,
     )?.source,
@@ -286,22 +282,22 @@ test("first touch survives route changes, reload and denied session storage for 
     },
   });
   const retained = denied.lib.rememberSignupFirstTouch({
-    url: "https://berryon.art/tools",
+    url: "https://berryon.ai/tools",
     referrer: "https://claude.ai/",
   });
   assert.equal(retained?.source, "claude");
   assert.deepEqual(
-    denied.lib.rememberSignupFirstTouch({ url: "https://berryon.art/pricing", referrer: "" }),
+    denied.lib.rememberSignupFirstTouch({ url: "https://berryon.ai/pricing", referrer: "" }),
     retained,
   );
 });
 
 test("stored full URLs, private paths, extra fields and future timestamps are rejected", () => {
   for (const stored of [
-    { firstTouch: { landingPath: "https://berryon.art/pricing" }, observedAt: 1000 },
+    { firstTouch: { landingPath: "https://berryon.ai/pricing" }, observedAt: 1000 },
     { firstTouch: { landingPath: "/review/invite/secret" }, observedAt: 1000 },
     {
-      firstTouch: { source: "chatgpt", fullUrl: "https://berryon.art/?token=secret" },
+      firstTouch: { source: "chatgpt", fullUrl: "https://berryon.ai/?token=secret" },
       observedAt: 1000,
     },
     {
@@ -321,7 +317,7 @@ test("stored full URLs, private paths, extra fields and future timestamps are re
     values.set("berryon:signup-first-touch", JSON.stringify(stored));
     assert.equal(
       lib.rememberSignupFirstTouch(
-        { url: "https://berryon.art/login", referrer: "" },
+        { url: "https://berryon.ai/login", referrer: "" },
         storage as Storage,
         3000,
       ),
@@ -343,7 +339,7 @@ test("installed Better Auth awaits global capture despite a per-call onRequest a
   const events: string[] = [];
   let capturedBody: unknown;
   const harness = createHarness({
-    url: "https://berryon.art/tools?token=private",
+    url: "https://berryon.ai/tools?token=private",
     referrer: "https://chatgpt.com/c/private",
     fetch: async (input, init) => {
       const path = new URL(input.toString()).pathname;
@@ -369,10 +365,10 @@ test("installed Better Auth awaits global capture despite a per-call onRequest a
   await started;
   const simultaneous = harness.lib.captureSignupAttributionForAuthRequest(
     {
-      url: "https://berryon.art/api/auth/one-tap/callback",
+      url: "https://berryon.ai/api/auth/one-tap/callback",
       method: "POST",
     },
-    "https://berryon.art",
+    "https://berryon.ai",
   );
   assert.deepEqual(events, ["per-call", "/api/registration-attribution/capture"]);
   releaseCapture(Response.json({ success: true }));
@@ -484,9 +480,9 @@ test("two-second timeout aborts optional capture and still releases actual auth;
       return Response.json({ success: false }, { status: 503 });
     },
   });
-  failedHttp.lib.rememberSignupFirstTouch({ url: "https://berryon.art/pricing", referrer: "" });
-  const request = { url: "https://berryon.art/api/auth/sign-in/social", method: "POST" };
-  await failedHttp.lib.captureSignupAttributionForAuthRequest(request, "https://berryon.art");
-  await failedHttp.lib.captureSignupAttributionForAuthRequest(request, "https://berryon.art");
+  failedHttp.lib.rememberSignupFirstTouch({ url: "https://berryon.ai/pricing", referrer: "" });
+  const request = { url: "https://berryon.ai/api/auth/sign-in/social", method: "POST" };
+  await failedHttp.lib.captureSignupAttributionForAuthRequest(request, "https://berryon.ai");
+  await failedHttp.lib.captureSignupAttributionForAuthRequest(request, "https://berryon.ai");
   assert.equal(calls, 2);
 });

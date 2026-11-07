@@ -128,7 +128,7 @@ describe("generation task refund lifecycle", () => {
         aiService,
         request: {
           projectId: project.id,
-          imageUrl: "https://img.berryon.art/projects/p/images/orig.png",
+          imageUrl: "https://img.berryon.ai/projects/p/images/orig.png",
         },
       },
       { taskId },
@@ -183,7 +183,7 @@ describe("generation task refund lifecycle", () => {
       aiService,
       request: {
         projectId: project.id,
-        imageUrl: "https://img.berryon.art/projects/p/images/orig.png",
+        imageUrl: "https://img.berryon.ai/projects/p/images/orig.png",
       },
     });
     expect(retry.creditsReserved).toBe(0);

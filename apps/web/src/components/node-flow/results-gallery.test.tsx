@@ -66,10 +66,10 @@ function makeDocument(
 }
 
 const media = [
-  { id: "m1", url: "https://img.berryon.art/1.png" },
-  { id: "m2", url: "https://img.berryon.art/2.png" },
-  { id: "m3", url: "https://img.berryon.art/3.png" },
-  { id: "m4", url: "https://img.berryon.art/4.png" },
+  { id: "m1", url: "https://img.berryon.ai/1.png" },
+  { id: "m2", url: "https://img.berryon.ai/2.png" },
+  { id: "m3", url: "https://img.berryon.ai/3.png" },
+  { id: "m4", url: "https://img.berryon.ai/4.png" },
 ];
 
 function renderGallery(

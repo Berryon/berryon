@@ -3,7 +3,7 @@ import test from "node:test";
 import { resolveRuntimeApiUrl } from "./runtime-api-url";
 
 test("production pairs the current domain with its API and ignores the build-time URL", () => {
-  for (const domain of ["berryon.art", "berryon.ai", "future.example", "www.future.example"]) {
+  for (const domain of ["berryon.ai", "berryon.ai", "future.example", "www.future.example"]) {
     assert.equal(
       resolveRuntimeApiUrl(true, `https://${domain}`, "https://api.legacy.example"),
       `https://api.${domain}`,

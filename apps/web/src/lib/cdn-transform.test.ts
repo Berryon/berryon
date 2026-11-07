@@ -9,39 +9,39 @@ import {
 } from "./cdn-transform";
 
 test("buildCdnImageUrl builds same-zone Cloudflare image transformation URLs", () => {
-  const url = buildCdnImageUrl("https://img.berryon.art/projects/p/images/a.png", {
+  const url = buildCdnImageUrl("https://img.berryon.ai/projects/p/images/a.png", {
     preset: "assetCard",
   });
 
   assert.equal(
     url,
-    "https://img.berryon.art/cdn-cgi/image/width=640,height=640,fit=crop,gravity=auto,format=auto,quality=82,metadata=none,onerror=redirect/projects/p/images/a.png",
+    "https://img.berryon.ai/cdn-cgi/image/width=640,height=640,fit=crop,gravity=auto,format=auto,quality=82,metadata=none,onerror=redirect/projects/p/images/a.png",
   );
 });
 
 test("buildCdnImageUrl builds wide project-card variants from the original path", () => {
-  const url = buildCdnImageUrl("https://img.berryon.art/projects/p/images/a.jpg", {
+  const url = buildCdnImageUrl("https://img.berryon.ai/projects/p/images/a.jpg", {
     preset: "projectCard",
   });
 
   assert.equal(
     url,
-    "https://img.berryon.art/cdn-cgi/image/width=960,height=600,fit=crop,gravity=auto,format=auto,quality=82,metadata=none,onerror=redirect/projects/p/images/a.jpg",
+    "https://img.berryon.ai/cdn-cgi/image/width=960,height=600,fit=crop,gravity=auto,format=auto,quality=82,metadata=none,onerror=redirect/projects/p/images/a.jpg",
   );
 });
 
 test("display previews scale down without cropping or changing their original source", () => {
-  const original = "https://img.berryon.art/marketing/seo/hash/transparent-layer.webp";
+  const original = "https://img.berryon.ai/marketing/seo/hash/transparent-layer.webp";
   const url = buildCdnImageUrl(original, { preset: "previewCard" });
   assert.equal(
     url,
-    "https://img.berryon.art/cdn-cgi/image/width=640,fit=scale-down,format=auto,quality=82,metadata=none,onerror=redirect/marketing/seo/hash/transparent-layer.webp",
+    "https://img.berryon.ai/cdn-cgi/image/width=640,fit=scale-down,format=auto,quality=82,metadata=none,onerror=redirect/marketing/seo/hash/transparent-layer.webp",
   );
   assert.doesNotMatch(url, /height=|gravity=|fit=crop/);
 });
 
 test("200px display thumbnails scale down without a crop, fixed height, or source-path changes", () => {
-  const original = "https://img.berryon.art/projects/p/images/wide%20image.png?version=2&key=a%2Fb";
+  const original = "https://img.berryon.ai/projects/p/images/wide%20image.png?version=2&key=a%2Fb";
   assert.deepEqual(CDN_IMAGE_TRANSFORM_PRESETS.previewThumb, {
     width: 200,
     fit: "scale-down",
@@ -50,17 +50,17 @@ test("200px display thumbnails scale down without a crop, fixed height, or sourc
   const transformed = buildCdnImageUrl(original, { preset: "previewThumb" });
   assert.equal(
     transformed,
-    "https://img.berryon.art/cdn-cgi/image/width=200,fit=scale-down,format=auto,quality=82,metadata=none,onerror=redirect/projects/p/images/wide%20image.png?version=2&key=a%2Fb",
+    "https://img.berryon.ai/cdn-cgi/image/width=200,fit=scale-down,format=auto,quality=82,metadata=none,onerror=redirect/projects/p/images/wide%20image.png?version=2&key=a%2Fb",
   );
   assert.doesNotMatch(transformed, /height=|gravity=|fit=crop/);
 });
 
 test("other CDN hosts retain original URLs until explicitly configured", () => {
-  const source = "https://media.berryon.art/projects/p/images/image.png";
+  const source = "https://media.berryon.ai/projects/p/images/image.png";
   assert.equal(isTransformableCdnUrl(source), false);
   assert.equal(buildCdnImageUrl(source, { preset: "previewThumb" }), source);
   assert.equal(buildCdnImageUrl(source, { preset: "previewThumb", enabled: false }), source);
-  const video = "https://media.berryon.art/projects/p/videos/video.mp4";
+  const video = "https://media.berryon.ai/projects/p/videos/video.mp4";
   assert.equal(buildCdnVideoPosterUrl(video, { preset: "thumb" }), video);
   assert.equal(buildCdnVideoPosterUrl(video, { preset: "thumb", enabled: false }), video);
 });
@@ -71,7 +71,7 @@ test("explicit domain overrides select only that exact host without adding defau
     buildCdnImageUrl(custom, { preset: "previewThumb", cdnDomain: "assets.example.test" }),
     /^https:\/\/assets\.example\.test\/cdn-cgi\/image\//,
   );
-  for (const host of ["img.berryon.art", "media.berryon.art", "cdn.assets.example.test"]) {
+  for (const host of ["img.berryon.ai", "media.berryon.ai", "cdn.assets.example.test"]) {
     const source = `https://${host}/image.png`;
     assert.equal(isTransformableCdnUrl(source, { cdnDomain: "assets.example.test" }), false);
     assert.equal(
@@ -80,11 +80,11 @@ test("explicit domain overrides select only that exact host without adding defau
     );
   }
   assert.equal(
-    isTransformableCdnUrl("https://media.berryon.art/image.png", { cdnDomain: "img.berryon.art" }),
+    isTransformableCdnUrl("https://media.berryon.ai/image.png", { cdnDomain: "img.berryon.ai" }),
     false,
   );
   assert.equal(
-    isTransformableCdnUrl("https://img.berryon.art/image.png", { cdnDomain: "media.berryon.art" }),
+    isTransformableCdnUrl("https://img.berryon.ai/image.png", { cdnDomain: "media.berryon.ai" }),
     false,
   );
   assert.equal(
@@ -98,26 +98,26 @@ test("explicit domain overrides select only that exact host without adding defau
 });
 
 test("buildCdnVideoPosterUrl extracts a static frame through Cloudflare media transformations", () => {
-  const url = buildCdnVideoPosterUrl("https://img.berryon.art/projects/p/videos/v.mp4", {
+  const url = buildCdnVideoPosterUrl("https://img.berryon.ai/projects/p/videos/v.mp4", {
     preset: "assetCard",
   });
 
   assert.equal(
     url,
-    "https://img.berryon.art/cdn-cgi/media/mode=frame,time=1s,width=640,height=640,fit=cover,format=jpg/https://img.berryon.art/projects/p/videos/v.mp4",
+    "https://img.berryon.ai/cdn-cgi/media/mode=frame,time=1s,width=640,height=640,fit=cover,format=jpg/https://img.berryon.ai/projects/p/videos/v.mp4",
   );
 });
 
 test("cdn transform helpers leave non-transformable sources unchanged", () => {
   const inputs = [
-    "blob:https://berryon.art/local",
+    "blob:https://berryon.ai/local",
     "data:image/png;base64,abc",
     "/assets/logo.png",
     "not a url",
     "https://example.com/a.png",
-    "https://media.berryon.art.example.com/a.png",
-    "https://other.media.berryon.art/a.png",
-    "https://img.berryon.art/icons/vector.svg",
+    "https://media.berryon.ai.example.com/a.png",
+    "https://other.media.berryon.ai/a.png",
+    "https://img.berryon.ai/icons/vector.svg",
   ];
 
   for (const input of inputs) {
@@ -127,23 +127,23 @@ test("cdn transform helpers leave non-transformable sources unchanged", () => {
 });
 
 test("buildCdnImageUrl leaves video sources unchanged", () => {
-  const src = "https://img.berryon.art/projects/p/videos/v.mp4";
+  const src = "https://img.berryon.ai/projects/p/videos/v.mp4";
 
   assert.equal(buildCdnImageUrl(src, { preset: "projectCard" }), src);
 });
 
 test("cdn transform helpers can be disabled explicitly", () => {
-  const src = "https://img.berryon.art/projects/p/images/a.png";
+  const src = "https://img.berryon.ai/projects/p/images/a.png";
 
   assert.equal(buildCdnImageUrl(src, { preset: "assetCard", enabled: false }), src);
   assert.equal(buildCdnVideoPosterUrl(src, { preset: "assetCard", enabled: false }), src);
 });
 
 test("isTransformableCdnUrl only accepts configured R2 CDN HTTP URLs", () => {
-  assert.equal(isTransformableCdnUrl("https://img.berryon.art/projects/p/images/a.png"), true);
-  assert.equal(isTransformableCdnUrl("http://img.berryon.art/projects/p/images/a.png"), true);
+  assert.equal(isTransformableCdnUrl("https://img.berryon.ai/projects/p/images/a.png"), true);
+  assert.equal(isTransformableCdnUrl("http://img.berryon.ai/projects/p/images/a.png"), true);
   assert.equal(isTransformableCdnUrl("https://example.com/projects/p/images/a.png"), false);
-  assert.equal(isTransformableCdnUrl("blob:https://img.berryon.art/a"), false);
+  assert.equal(isTransformableCdnUrl("blob:https://img.berryon.ai/a"), false);
 });
 
 test("cdn transform presets keep output dimensions finite", () => {

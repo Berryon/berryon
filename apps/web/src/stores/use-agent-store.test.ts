@@ -226,7 +226,7 @@ test("useAgentStore appends agent events by run without mutating chat history", 
     type: "media_result",
     payload: {
       mediaType: "image",
-      url: "https://cdn.berryon.art/result.webp",
+      url: "https://cdn.berryon.ai/result.webp",
       taskId: "task-1",
     },
   };
@@ -412,7 +412,7 @@ test("useAgentStore keeps generation task state inside the assistant message tha
     results: [
       {
         mediaId: "11111111-1111-4111-8111-111111111111",
-        url: "https://cdn.berryon.art/result.webp",
+        url: "https://cdn.berryon.ai/result.webp",
         mediaType: "image",
       },
     ],
@@ -432,7 +432,7 @@ test("useAgentStore keeps generation task state inside the assistant message tha
       results: [
         {
           mediaId: "11111111-1111-4111-8111-111111111111",
-          url: "https://cdn.berryon.art/result.webp",
+          url: "https://cdn.berryon.ai/result.webp",
           mediaType: "image",
         },
       ],

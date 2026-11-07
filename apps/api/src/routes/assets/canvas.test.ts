@@ -37,7 +37,7 @@ async function sourceMedia(userId: string, type: "image" | "video" = "image") {
       mediaType: type,
       prompt: "Generated reference",
       r2Key: key,
-      r2Url: `https://img.berryon.art/${key}`,
+      r2Url: `https://img.berryon.ai/${key}`,
       mimeType: `${type}/${extension}`,
       width: 1280,
       height: 720,

@@ -116,7 +116,7 @@ describe("Agent Chat moodboard context", () => {
 
   it("loads selected moodboard and compiles it into agent image generation", async () => {
     const moodboard = await seedTestMoodboard(testUser.id, {
-      url: "https://img.berryon.art/agent-mood-reference.png",
+      url: "https://img.berryon.ai/agent-mood-reference.png",
     });
     mockMessagesStream.mockImplementationOnce(() =>
       createMockStreamWithTools([
@@ -152,15 +152,15 @@ describe("Agent Chat moodboard context", () => {
       "Moodboard visual direction: Soft daylight, reflective glass, restrained palette.",
     );
     expect(submitted.request.referenceImages).toEqual([
-      "https://img.berryon.art/agent-mood-reference.png",
+      "https://img.berryon.ai/agent-mood-reference.png",
     ]);
     expect(submitted.metadata).toMatchObject({
       moodboard: {
         id: moodboard.id,
         name: "Editorial Glass",
         styleSummary: "Soft daylight, reflective glass, restrained palette.",
-        sourceReferenceImages: ["https://img.berryon.art/agent-mood-reference.png"],
-        appliedReferenceImages: ["https://img.berryon.art/agent-mood-reference.png"],
+        sourceReferenceImages: ["https://img.berryon.ai/agent-mood-reference.png"],
+        appliedReferenceImages: ["https://img.berryon.ai/agent-mood-reference.png"],
         truncated: false,
       },
     });

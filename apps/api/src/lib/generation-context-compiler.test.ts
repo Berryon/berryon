@@ -25,7 +25,7 @@ function makeBrandContext(): BrandContext {
       {
         id: "brand-ref",
         type: "product",
-        url: "https://img.berryon.art/brand.png",
+        url: "https://img.berryon.ai/brand.png",
         note: "",
         useAsGenerationReference: true,
       },
@@ -48,7 +48,7 @@ function makeMoodboardContext(): MoodboardContext {
     id: "00000000-0000-0000-0000-000000000030",
     name: "Soft Glass",
     styleSummary: "Soft daylight and reflective glass.",
-    referenceImages: ["https://img.berryon.art/mood-a.png", "https://img.berryon.art/mood-b.png"],
+    referenceImages: ["https://img.berryon.ai/mood-a.png", "https://img.berryon.ai/mood-b.png"],
   };
 }
 
@@ -64,7 +64,7 @@ describe("compileGenerationContext", () => {
     const compiled = compileGenerationContext({
       prompt: "A fragrance bottle",
       negativePrompt: "low quality",
-      referenceImages: ["https://img.berryon.art/selected.png"],
+      referenceImages: ["https://img.berryon.ai/selected.png"],
       brandContext: makeBrandContext(),
       moodboardContext: makeMoodboardContext(),
       referenceLimit: 3,
@@ -77,14 +77,14 @@ describe("compileGenerationContext", () => {
     expect(compiled.prompt.match(/Typography: use Inter/g)).toHaveLength(1);
     expect(compiled.negativePrompt).toBe("low quality\n\navoid clutter");
     expect(compiled.referenceImages).toEqual([
-      "https://img.berryon.art/selected.png",
-      "https://img.berryon.art/brand.png",
-      "https://img.berryon.art/mood-a.png",
+      "https://img.berryon.ai/selected.png",
+      "https://img.berryon.ai/brand.png",
+      "https://img.berryon.ai/mood-a.png",
     ]);
     expect(compiled.metadata?.moodboard).toMatchObject({
       id: "00000000-0000-0000-0000-000000000030",
       name: "Soft Glass",
-      appliedReferenceImages: ["https://img.berryon.art/mood-a.png"],
+      appliedReferenceImages: ["https://img.berryon.ai/mood-a.png"],
       truncated: true,
     });
   });
@@ -122,8 +122,8 @@ describe("compileGenerationContext", () => {
     );
     expect(compiled.prompt).not.toContain("Moodboard visual direction:");
     expect(compiled.referenceImages).toEqual([
-      "https://img.berryon.art/mood-a.png",
-      "https://img.berryon.art/mood-b.png",
+      "https://img.berryon.ai/mood-a.png",
+      "https://img.berryon.ai/mood-b.png",
     ]);
   });
 

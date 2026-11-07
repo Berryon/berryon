@@ -361,7 +361,7 @@ export function DecomposeLabPage() {
                 id="decompose-lab-custom-url"
                 value={customImageUrl}
                 onChange={(event) => setCustomImageUrl(event.target.value)}
-                placeholder="https://img.berryon.art/..."
+                placeholder="https://img.berryon.ai/..."
                 className="h-10 rounded-md"
               />
             </label>

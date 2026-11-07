@@ -13,7 +13,7 @@ const asset = (id: string, type = "image") => ({
   type,
   title: id,
   folderId: null,
-  r2Url: `https://img.berryon.art/${id}`,
+  r2Url: `https://img.berryon.ai/${id}`,
   createdAt: "2026-10-20T00:00:00Z",
 });
 const page = (items: unknown[], nextCursor: string | null = null) => ({ items, nextCursor });

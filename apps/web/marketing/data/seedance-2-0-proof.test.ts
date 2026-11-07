@@ -31,7 +31,7 @@ test("Seedance 2.0 proof reuses published comparison 2.0 clips only", () => {
     assert.equal(clip.poster, video.poster);
     assert.match(
       clip.src,
-      /^https:\/\/img\.berryon\.art\/marketing\/seedance-comparison\/2026-09-16\//,
+      /^https:\/\/img\.berryon\.ai\/marketing\/seedance-comparison\/2026-09-16\//,
     );
     assert.match(clip.src, /seedance-2\.0\.mp4$/);
     assert.match(clip.poster, /seedance-2\.0\.jpg$/);

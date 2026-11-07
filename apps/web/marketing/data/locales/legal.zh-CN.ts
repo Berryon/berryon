@@ -3,8 +3,8 @@ import type { LegalDocumentContent } from "../legal";
 export const zhLegalMeta = {
   eyebrow: "法律",
   updatedAtLabel: "最后更新：",
-  contactEmail: "support@berryon.art",
-  footer: "如果你对本政策或条款有疑问，或希望行使隐私权利，请通过 support@berryon.art 联系我们。",
+  contactEmail: "support@berryon.ai",
+  footer: "如果你对本政策或条款有疑问，或希望行使隐私权利，请通过 support@berryon.ai 联系我们。",
 } as const;
 
 export const zhLegalDocuments = {
@@ -20,7 +20,7 @@ export const zhLegalDocuments = {
         title: "1. 我们是谁与数据控制者",
         paragraphs: [
           "Berryon 由 DUMBOTECH LTD 运营。该公司为在英格兰和威尔士注册的私人有限公司（公司编号 16497730），注册地址为 128 City Road, London, EC1V 2NX, United Kingdom。",
-          "对于本政策所述的个人信息，DUMBOTECH LTD 是数据控制者，包括在英国 GDPR 以及（在适用情况下）欧盟 GDPR 的范围内。你可以通过 support@berryon.art 就隐私和数据保护事宜联系我们。",
+          "对于本政策所述的个人信息，DUMBOTECH LTD 是数据控制者，包括在英国 GDPR 以及（在适用情况下）欧盟 GDPR 的范围内。你可以通过 support@berryon.ai 就隐私和数据保护事宜联系我们。",
         ],
       },
       {
@@ -82,7 +82,7 @@ export const zhLegalDocuments = {
         ],
         bullets: [
           "如果你在英国或欧洲经济区，你的权利包括访问、更正、删除、限制处理、反对处理、数据可携带以及撤回同意。撤回同意不影响撤回之前已进行的处理。",
-          "如需行使权利，请通过 support@berryon.art 联系我们。我们可能要求提供必要信息以核实你的身份，并会在适用法律要求的期限内回复；对英国和欧洲经济区的请求，一般为一个月内。",
+          "如需行使权利，请通过 support@berryon.ai 联系我们。我们可能要求提供必要信息以核实你的身份，并会在适用法律要求的期限内回复；对英国和欧洲经济区的请求，一般为一个月内。",
           "如果你在英国且对我们的回复不满意，可以向英国信息专员办公室（ICO）投诉：Wycliffe House, Water Lane, Wilmslow, Cheshire, SK9 5AF, United Kingdom，或通过 ico.org.uk。如果你在欧洲经济区，可以向当地监管机构投诉。",
         ],
       },
@@ -117,7 +117,7 @@ export const zhLegalDocuments = {
       {
         title: "1. 我们是谁与本协议",
         paragraphs: [
-          "Berryon 由 DUMBOTECH LTD 运营。该公司为在英格兰和威尔士注册的私人有限公司（公司编号 16497730），注册地址为 128 City Road, London, EC1V 2NX, United Kingdom。本条款构成你与 DUMBOTECH LTD 之间的协议，你可以通过 support@berryon.art 联系我们。",
+          "Berryon 由 DUMBOTECH LTD 运营。该公司为在英格兰和威尔士注册的私人有限公司（公司编号 16497730），注册地址为 128 City Road, London, EC1V 2NX, United Kingdom。本条款构成你与 DUMBOTECH LTD 之间的协议，你可以通过 support@berryon.ai 联系我们。",
         ],
       },
       {

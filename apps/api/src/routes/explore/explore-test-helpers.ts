@@ -85,7 +85,7 @@ export async function seedImageTask(options: {
   const prompt = options.prompt ?? "cinematic glass studio, product render, soft rim light";
   const status = options.status ?? "succeeded";
   const r2Key = `projects/${options.projectId}/images/${mediaId}.png`;
-  const imageUrl = `https://img.berryon.art/${r2Key}`;
+  const imageUrl = `https://img.berryon.ai/${r2Key}`;
   const requestPayload = {
     projectId: options.projectId,
     prompt,
@@ -157,7 +157,7 @@ export async function seedProjectMedia(options: {
   const mediaType = options.mediaType ?? "image";
   const extension = mediaType === "video" ? "mp4" : "png";
   const r2Key = `projects/${options.projectId}/${mediaType}s/${mediaId}.${extension}`;
-  const r2Url = options.r2Url ?? `https://img.berryon.art/${r2Key}`;
+  const r2Url = options.r2Url ?? `https://img.berryon.ai/${r2Key}`;
 
   await db.insert(aiImages).values({
     id: mediaId,
@@ -201,7 +201,7 @@ export async function seedExploreWork(options: {
   const assetId = randomUUID();
   const slug = `explore-work-${randomUUID()}`;
   const publishedR2Key = `explore/${workId}/assets/${assetId}.png`;
-  const publishedUrl = `https://img.berryon.art/${publishedR2Key}`;
+  const publishedUrl = `https://img.berryon.ai/${publishedR2Key}`;
 
   await db.insert(exploreWorks).values({
     id: workId,

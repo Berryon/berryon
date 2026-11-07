@@ -21,7 +21,7 @@ vi.mock("../../lib/generation-execution-engine", async (original) => ({
 }));
 vi.mock("../../lib/r2", async (original) => ({
   ...(await original<typeof import("../../lib/r2")>()),
-  uploadToR2: async ({ key }: { key: string }) => ({ key, url: `https://img.berryon.art/${key}` }),
+  uploadToR2: async ({ key }: { key: string }) => ({ key, url: `https://img.berryon.ai/${key}` }),
 }));
 
 import inpaintRoute from "./inpaint";

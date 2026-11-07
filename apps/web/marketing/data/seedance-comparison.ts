@@ -10,15 +10,15 @@ export const seedanceComparisons = [
     videos: [
       {
         model: "2.0",
-        src: "https://img.berryon.art/marketing/seedance-comparison/2026-09-16/volleyball-seedance-2.0.mp4",
+        src: "https://img.berryon.ai/marketing/seedance-comparison/2026-09-16/volleyball-seedance-2.0.mp4",
         poster:
-          "https://img.berryon.art/marketing/seedance-comparison/2026-09-16/volleyball-seedance-2.0.jpg",
+          "https://img.berryon.ai/marketing/seedance-comparison/2026-09-16/volleyball-seedance-2.0.jpg",
       },
       {
         model: "2.5",
-        src: "https://img.berryon.art/marketing/seedance-comparison/2026-09-16/volleyball-seedance-2.5.mp4",
+        src: "https://img.berryon.ai/marketing/seedance-comparison/2026-09-16/volleyball-seedance-2.5.mp4",
         poster:
-          "https://img.berryon.art/marketing/seedance-comparison/2026-09-16/volleyball-seedance-2.5.jpg",
+          "https://img.berryon.ai/marketing/seedance-comparison/2026-09-16/volleyball-seedance-2.5.jpg",
       },
     ],
   },
@@ -33,15 +33,15 @@ export const seedanceComparisons = [
     videos: [
       {
         model: "2.0",
-        src: "https://img.berryon.art/marketing/seedance-comparison/2026-09-16/pottery-seedance-2.0.mp4",
+        src: "https://img.berryon.ai/marketing/seedance-comparison/2026-09-16/pottery-seedance-2.0.mp4",
         poster:
-          "https://img.berryon.art/marketing/seedance-comparison/2026-09-16/pottery-seedance-2.0.jpg",
+          "https://img.berryon.ai/marketing/seedance-comparison/2026-09-16/pottery-seedance-2.0.jpg",
       },
       {
         model: "2.5",
-        src: "https://img.berryon.art/marketing/seedance-comparison/2026-09-16/pottery-seedance-2.5.mp4",
+        src: "https://img.berryon.ai/marketing/seedance-comparison/2026-09-16/pottery-seedance-2.5.mp4",
         poster:
-          "https://img.berryon.art/marketing/seedance-comparison/2026-09-16/pottery-seedance-2.5.jpg",
+          "https://img.berryon.ai/marketing/seedance-comparison/2026-09-16/pottery-seedance-2.5.jpg",
       },
     ],
   },

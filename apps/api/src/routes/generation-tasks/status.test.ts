@@ -257,7 +257,7 @@ describe("generation-tasks status route", () => {
         operation: "upscale",
         payload: {
           projectId: testProject.id,
-          imageData: "https://img.berryon.art/source.png",
+          imageData: "https://img.berryon.ai/source.png",
           upscaleFactor: "x2",
         },
       },
@@ -269,7 +269,7 @@ describe("generation-tasks status route", () => {
       results: [
         {
           mediaId: randomUUID(),
-          url: "https://img.berryon.art/upscaled.png",
+          url: "https://img.berryon.ai/upscaled.png",
           mediaType: "image",
           width: 0,
           height: 0,
@@ -292,7 +292,7 @@ describe("generation-tasks status route", () => {
       const json: any = await response.json();
       expect(json.data.tasks[0].results[0]).toEqual({
         mediaId: expect.any(String),
-        url: "https://img.berryon.art/upscaled.png",
+        url: "https://img.berryon.ai/upscaled.png",
         mediaType: "image",
       });
     }

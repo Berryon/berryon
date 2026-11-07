@@ -10,7 +10,7 @@ test("GPT Image 2.5 examples have published images, complete translations and a 
   const priorOutputs = new Set<string>();
   for (const example of examples) {
     const asset = marketingAssets[gpt25Asset(example.after)];
-    assert.ok(asset?.url.startsWith("https://img.berryon.art/"), example.id);
+    assert.ok(asset?.url.startsWith("https://img.berryon.ai/"), example.id);
     assert.equal(asset.contentType, "image/webp");
     assert.ok(asset.bytes < 200_000, example.id);
     assert.equal(asset.width, 1024);

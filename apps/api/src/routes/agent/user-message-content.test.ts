@@ -12,7 +12,7 @@ describe("normalizeUserMessage", () => {
   it("compiles ordered composer segments into matching prompt, references, and history", () => {
     const normalized = normalizeUserMessage({
       message: "Legacy message should not be used",
-      referenceImages: ["https://cdn.berryon.art/legacy.webp"],
+      referenceImages: ["https://cdn.berryon.ai/legacy.webp"],
       content: [
         { type: "text", content: "Use " },
         {
@@ -20,7 +20,7 @@ describe("normalizeUserMessage", () => {
           items: [
             {
               id: "product",
-              url: "https://cdn.berryon.art/product.webp",
+              url: "https://cdn.berryon.ai/product.webp",
               label: "Product",
             },
           ],
@@ -31,7 +31,7 @@ describe("normalizeUserMessage", () => {
           items: [
             {
               id: "layout",
-              url: "https://cdn.berryon.art/layout.webp",
+              url: "https://cdn.berryon.ai/layout.webp",
               label: "Layout",
             },
           ],
@@ -43,8 +43,8 @@ describe("normalizeUserMessage", () => {
 
     expect(normalized.message).toBe("Use @Product first, then @Layout.");
     expect(normalized.referenceImages).toEqual([
-      "https://cdn.berryon.art/product.webp",
-      "https://cdn.berryon.art/layout.webp",
+      "https://cdn.berryon.ai/product.webp",
+      "https://cdn.berryon.ai/layout.webp",
     ]);
     expect(normalized.persistedContent).toEqual([
       { type: "text", content: "Use " },
@@ -55,7 +55,7 @@ describe("normalizeUserMessage", () => {
             id: "composer:product",
             source: "attached",
             mediaType: "image",
-            url: "https://cdn.berryon.art/product.webp",
+            url: "https://cdn.berryon.ai/product.webp",
             label: "Product",
           },
         ],
@@ -68,7 +68,7 @@ describe("normalizeUserMessage", () => {
             id: "composer:layout",
             source: "attached",
             mediaType: "image",
-            url: "https://cdn.berryon.art/layout.webp",
+            url: "https://cdn.berryon.ai/layout.webp",
             label: "Layout",
           },
         ],
@@ -80,7 +80,7 @@ describe("normalizeUserMessage", () => {
   it("keeps the legacy message and selected-shape reference behavior", () => {
     const normalized = normalizeUserMessage({
       message: "Use these references",
-      referenceImages: ["https://cdn.berryon.art/uploaded.webp"],
+      referenceImages: ["https://cdn.berryon.ai/uploaded.webp"],
       content: undefined,
       canvasContext: {
         ...emptyCanvasContext,
@@ -92,7 +92,7 @@ describe("normalizeUserMessage", () => {
             y: 0,
             w: 1280,
             h: 720,
-            props: { videoUrl: "https://cdn.berryon.art/selected.mp4" },
+            props: { videoUrl: "https://cdn.berryon.ai/selected.mp4" },
           },
         ],
         selectedShapeIds: ["shape:selected"],
@@ -100,7 +100,7 @@ describe("normalizeUserMessage", () => {
     });
 
     expect(normalized.message).toBe("Use these references");
-    expect(normalized.referenceImages).toEqual(["https://cdn.berryon.art/uploaded.webp"]);
+    expect(normalized.referenceImages).toEqual(["https://cdn.berryon.ai/uploaded.webp"]);
     expect(normalized.persistedContent).toEqual([
       { type: "text", content: "Use these references" },
       {
@@ -110,7 +110,7 @@ describe("normalizeUserMessage", () => {
             id: "attached:1",
             source: "attached",
             mediaType: "image",
-            url: "https://cdn.berryon.art/uploaded.webp",
+            url: "https://cdn.berryon.ai/uploaded.webp",
             label: "Reference 1",
           },
           {
@@ -118,7 +118,7 @@ describe("normalizeUserMessage", () => {
             source: "selected_shape",
             mediaType: "video",
             shapeId: "shape:selected",
-            url: "https://cdn.berryon.art/selected.mp4",
+            url: "https://cdn.berryon.ai/selected.mp4",
             label: "video",
           },
         ],
@@ -139,14 +139,14 @@ describe("normalizeUserMessage", () => {
             y: 0,
             w: 512,
             h: 512,
-            props: { assetUrl: "https://cdn.berryon.art/original.webp" },
+            props: { assetUrl: "https://cdn.berryon.ai/original.webp" },
           },
         ],
         selectedShapeIds: ["shape:original"],
       },
     });
 
-    expect(normalized.referenceImages).toEqual(["https://cdn.berryon.art/original.webp"]);
+    expect(normalized.referenceImages).toEqual(["https://cdn.berryon.ai/original.webp"]);
     expect(normalized.persistedContent).toEqual([
       { type: "text", content: "Clean the background." },
       {
@@ -157,7 +157,7 @@ describe("normalizeUserMessage", () => {
             source: "selected_shape",
             mediaType: "image",
             shapeId: "shape:original",
-            url: "https://cdn.berryon.art/original.webp",
+            url: "https://cdn.berryon.ai/original.webp",
             label: "image",
           },
         ],
@@ -174,7 +174,7 @@ describe("normalizeUserMessage", () => {
           items: [
             {
               id: "original",
-              url: "https://cdn.berryon.art/original.webp",
+              url: "https://cdn.berryon.ai/original.webp",
               label: "Original",
             },
           ],
@@ -190,14 +190,14 @@ describe("normalizeUserMessage", () => {
             y: 0,
             w: 512,
             h: 512,
-            props: { assetUrl: "https://cdn.berryon.art/anime.webp" },
+            props: { assetUrl: "https://cdn.berryon.ai/anime.webp" },
           },
         ],
         selectedShapeIds: ["shape:anime"],
       },
     });
 
-    expect(normalized.referenceImages).toEqual(["https://cdn.berryon.art/original.webp"]);
+    expect(normalized.referenceImages).toEqual(["https://cdn.berryon.ai/original.webp"]);
     expect(normalized.persistedContent).toEqual([
       { type: "text", content: "Clean " },
       {
@@ -207,7 +207,7 @@ describe("normalizeUserMessage", () => {
             id: "composer:original",
             source: "attached",
             mediaType: "image",
-            url: "https://cdn.berryon.art/original.webp",
+            url: "https://cdn.berryon.ai/original.webp",
             label: "Original",
           },
         ],

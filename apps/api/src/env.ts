@@ -31,7 +31,7 @@ const envSchema = z
     BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
     BETTER_AUTH_URL: optionalUrlEnv,
     FRONTEND_URL: z.string().url().default("http://localhost:5173"),
-    MARKETING_URL: z.string().url().default("https://berryon.art"),
+    MARKETING_URL: z.string().url().default("https://berryon.ai"),
     ALLOWED_ORIGINS: allowedOriginsEnv,
     PORT: z.coerce.number().default(3000),
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
@@ -40,7 +40,7 @@ const envSchema = z
     GOOGLE_CLIENT_SECRET: z.string().optional(),
     // Email delivery for passwordless auth
     RESEND_API_KEY: z.string().optional(),
-    EMAIL_FROM: z.string().default("noreply@berryon.art"),
+    EMAIL_FROM: z.string().default("noreply@berryon.ai"),
     // Stripe keys are optional in development, required in production
     STRIPE_SECRET_KEY: z.string().optional(),
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
@@ -116,7 +116,7 @@ const envSchema = z
     R2_ACCESS_KEY_ID: z.string().optional(),
     R2_SECRET_ACCESS_KEY: z.string().optional(),
     R2_BUCKET: z.string().default("berryon-medias"),
-    R2_CDN_DOMAIN: z.string().default("img.berryon.art"),
+    R2_CDN_DOMAIN: z.string().default("img.berryon.ai"),
     GENERATION_MEDIA_R2_BUCKET: z.string().default("berryon-medias"),
     // Generation/payment runtime migration. The default preserves the standalone Worker.
     GENERATION_EXECUTION_ENGINE: z

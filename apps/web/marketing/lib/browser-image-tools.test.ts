@@ -180,7 +180,7 @@ test("walk-cycle example matches its Phaser grid import recipe", () => {
   assert.equal(new Set(example.frames).size, 8);
   for (const path of example.frames) {
     const asset = marketingAssets[path];
-    assert.ok(asset?.url.startsWith("https://img.berryon.art/"));
+    assert.ok(asset?.url.startsWith("https://img.berryon.ai/"));
     assert.equal(asset.width, example.size);
     assert.equal(asset.height, example.size);
     assert.ok(asset.bytes < 200_000);

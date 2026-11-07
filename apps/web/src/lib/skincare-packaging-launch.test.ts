@@ -12,7 +12,7 @@ import {
 import { createSkincarePackagingTrialDraft } from "./skincare-packaging-launch";
 
 test("the MELT starter prepares one editable Image direction without submitting, including after reload", () => {
-  const url = new URL(skincarePackagingCase.trialUrl, "https://berryon.art");
+  const url = new URL(skincarePackagingCase.trialUrl, "https://berryon.ai");
   assert.equal(url.pathname, "/canvas/new");
   assert.equal(url.searchParams.get("example"), "skincare-packaging-design");
   assert.equal(getLoginRedirectTarget(url), skincarePackagingCase.trialUrl);
@@ -25,7 +25,7 @@ test("the MELT starter prepares one editable Image direction without submitting,
   assert.equal(draft.autoSubmit, false);
   assert.deepEqual(draft.referenceImages, [marketingAssetUrl(skincarePackagingCase.source.src)]);
   assert.equal(draft.referenceImages?.[0], publicMediaAssets[skincarePackagingCase.source.src].url);
-  assert.match(draft.referenceImages?.[0] ?? "", /^https:\/\/img\.berryon\.art\/marketing\//);
+  assert.match(draft.referenceImages?.[0] ?? "", /^https:\/\/img\.berryon\.ai\/marketing\//);
   assert.equal(draft.prompt, skincarePackagingCase.starterPrompt);
   assert.match(draft.prompt, /one Quiet Metal packaging concept/);
   assert.match(draft.prompt, /two low, wide tins, one closed and one open/);

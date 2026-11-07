@@ -25,17 +25,17 @@ const nodes = [
   createNodeFlowNode(
     "image",
     { x: 0, y: 0 },
-    { id: "img-1", title: "产品图", media: { id: "m1", url: "https://img.berryon.art/a.png" } },
+    { id: "img-1", title: "产品图", media: { id: "m1", url: "https://img.berryon.ai/a.png" } },
   ),
   createNodeFlowNode(
     "video",
     { x: 300, y: 0 },
-    { id: "vid-1", title: "产品视频", media: { id: "m2", url: "https://img.berryon.art/b.mp4" } },
+    { id: "vid-1", title: "产品视频", media: { id: "m2", url: "https://img.berryon.ai/b.mp4" } },
   ),
   createNodeFlowNode(
     "audio",
     { x: 600, y: 0 },
-    { id: "aud-1", title: "产品音频", media: { id: "m3", url: "https://img.berryon.art/c.mp3" } },
+    { id: "aud-1", title: "产品音频", media: { id: "m3", url: "https://img.berryon.ai/c.mp3" } },
   ),
   createNodeFlowNode("text", { x: 900, y: 0 }, { id: "txt-1", title: "产品文本", text: "copy" }),
 ];

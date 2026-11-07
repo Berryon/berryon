@@ -11,7 +11,7 @@ import {
 } from "./marketing-video-private-avatar";
 
 const referenceUrl = (name: string) =>
-  `https://img.berryon.art/users/user-1/marketing-tools/uploads/${name}.png`;
+  `https://img.berryon.ai/users/user-1/marketing-tools/uploads/${name}.png`;
 
 const config: PrivateAvatarConfig = {
   body: "One clear front-facing photo per person or pet.",

@@ -24,7 +24,7 @@ await i18n.init({
 const calls: string[] = [];
 const media = {
   id: "media-1",
-  url: "https://media.berryon.art/preview.png",
+  url: "https://media.berryon.ai/preview.png",
   width: 800,
   height: 400,
 };

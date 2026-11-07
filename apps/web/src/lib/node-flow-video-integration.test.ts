@@ -27,7 +27,7 @@ function fixture(settings: NodeFlowVideoDraft, count: number) {
         { x: i * 200, y: 0 },
         {
           id: `image-${i}`,
-          media: { id: `media-${i}`, url: `https://img.berryon.art/frame-${i}.jpg` },
+          media: { id: `media-${i}`, url: `https://img.berryon.ai/frame-${i}.jpg` },
         },
       ),
     );
@@ -73,8 +73,8 @@ test("video settings survive persisted documents and portable clipboard", () => 
   const run = createNodeFlowRun(restored, "video", projectId);
   assert.equal(run.request.kind, "video");
   if (run.request.kind !== "video") throw new Error("Expected video");
-  assert.equal(run.request.input.startImage, "https://img.berryon.art/frame-1.jpg");
-  assert.equal(run.request.input.endImage, "https://img.berryon.art/frame-0.jpg");
+  assert.equal(run.request.input.startImage, "https://img.berryon.ai/frame-1.jpg");
+  assert.equal(run.request.input.endImage, "https://img.berryon.ai/frame-0.jpg");
   assert.equal(run.request.input.resolution, settings.resolution);
 });
 
@@ -101,7 +101,7 @@ test("selecting and applying historical video restores its full generation confi
         {
           mediaId,
           mediaType: "video",
-          url: "https://img.berryon.art/result.mp4",
+          url: "https://img.berryon.ai/result.mp4",
           width: 720,
           height: 1280,
         },
@@ -156,7 +156,7 @@ test("video history keeps repeated URLs in distinct frame roles and reference po
         projectId,
         status: "succeeded",
         errorMessage: null,
-        results: [{ mediaId, mediaType: "video", url: "https://img.berryon.art/loop.mp4" }],
+        results: [{ mediaId, mediaType: "video", url: "https://img.berryon.ai/loop.mp4" }],
       });
       const node = completed.nodes.at(-1)!;
       node.draft.video = {

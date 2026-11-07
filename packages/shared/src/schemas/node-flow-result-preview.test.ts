@@ -25,7 +25,7 @@ function fixture() {
     results: [1, 2].map((index) => ({
       mediaId: `33333333-3333-4333-8333-${String(index).padStart(12, "0")}`,
       mediaType: "image",
-      url: `https://img.berryon.art/${index}.png`,
+      url: `https://img.berryon.ai/${index}.png`,
     })),
   };
   const node: NodeFlowNode = {
@@ -81,7 +81,7 @@ it("rejects a foreign batch, a result outside this node's subset, missing result
           resultPreview: {
             runId: doc.runs[0].id,
             mediaId: doc.runs[0].results[0].mediaId,
-            url: "https://img.berryon.art/injected.png",
+            url: "https://img.berryon.ai/injected.png",
           },
         },
       ],

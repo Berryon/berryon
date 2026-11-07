@@ -30,7 +30,7 @@ function makeDocument() {
       type: "image",
       position: { x: 0, y: 0 },
       title: id,
-      media: { id: `m${id}`, url: `https://media.berryon.art/${id}.png` },
+      media: { id: `m${id}`, url: `https://media.berryon.ai/${id}.png` },
     } as never);
   }
   doc.groups = [{ id: "g1", title: "My group", nodeIds: ["a", "b"] }] as never;

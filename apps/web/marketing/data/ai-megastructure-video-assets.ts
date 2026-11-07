@@ -1,5 +1,5 @@
 /** /ai-megastructure-video SEO proofs — reuse #621 Chinese megastructure stills on CDN (no re-upload).
- * Paths map via public-media-assets.json → img.berryon.art/marketing/seo/.../megastructure/
+ * Paths map via public-media-assets.json → img.berryon.ai/marketing/seo/.../megastructure/
  * Aesthetic: 中式巨构 (flying eaves, sky louge, mountain temple cities).
  * Hero video clips: optional; deferred CTA to Seedance/Kling when not published.
  */

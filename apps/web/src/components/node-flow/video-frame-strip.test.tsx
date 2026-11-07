@@ -26,7 +26,7 @@ function slot(role: "first" | "end", edgeId: string, title: string) {
     role,
     edgeId,
     title,
-    media: { id: `media-${edgeId}`, url: `https://img.berryon.art/${edgeId}.png` },
+    media: { id: `media-${edgeId}`, url: `https://img.berryon.ai/${edgeId}.png` },
   };
 }
 

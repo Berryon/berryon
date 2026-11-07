@@ -88,7 +88,7 @@ describe("AI Video Edit Route", () => {
         body: JSON.stringify({
           projectId: testProject.id,
           prompt: "make the camera move through rain",
-          videoUrl: "https://img.berryon.art/projects/test/videos/source.mp4",
+          videoUrl: "https://img.berryon.ai/projects/test/videos/source.mp4",
           inputDuration: 5,
           inputWidth: 1280,
           inputHeight: 720,
@@ -125,7 +125,7 @@ describe("AI Video Edit Route", () => {
       expect(task.requestPayload).toMatchObject({
         projectId: testProject.id,
         prompt: "make the camera move through rain",
-        videoUrl: "https://img.berryon.art/projects/test/videos/source.mp4",
+        videoUrl: "https://img.berryon.ai/projects/test/videos/source.mp4",
         inputDuration: 5,
         inputWidth: 1280,
         inputHeight: 720,
@@ -155,7 +155,7 @@ describe("AI Video Edit Route", () => {
         body: JSON.stringify({
           projectId: testProject.id,
           prompt: "make the camera move through rain",
-          videoUrl: "https://img.berryon.art/projects/test/videos/source.mp4",
+          videoUrl: "https://img.berryon.ai/projects/test/videos/source.mp4",
           inputDuration: 5,
           inputWidth: 1280,
           inputHeight: 720,
@@ -180,7 +180,7 @@ describe("AI Video Edit Route", () => {
         body: JSON.stringify({
           projectId: testProject.id,
           prompt: "make this too long",
-          videoUrl: "https://img.berryon.art/projects/test/videos/source.mp4",
+          videoUrl: "https://img.berryon.ai/projects/test/videos/source.mp4",
           inputDuration: 61,
           inputWidth: 1280,
           inputHeight: 720,

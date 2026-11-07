@@ -63,7 +63,7 @@ describe("AI Video Generation moodboard context", () => {
       name: "Warm Motion",
       styleSummary: "Warm handheld movement, film grain, soft backlight.",
       title: "Motion mood reference",
-      url: "https://img.berryon.art/motion-mood-reference.png",
+      url: "https://img.berryon.ai/motion-mood-reference.png",
     });
 
     const res = await app.request("/video", {
@@ -93,13 +93,13 @@ describe("AI Video Generation moodboard context", () => {
         moodboard: {
           id: moodboard.id,
           name: "Warm Motion",
-          appliedReferenceImages: ["https://img.berryon.art/motion-mood-reference.png"],
+          appliedReferenceImages: ["https://img.berryon.ai/motion-mood-reference.png"],
           truncated: false,
         },
       },
       payload: {
         prompt: expect.stringContaining("Moodboard visual direction"),
-        referenceImages: ["https://img.berryon.art/motion-mood-reference.png"],
+        referenceImages: ["https://img.berryon.ai/motion-mood-reference.png"],
       },
     });
   });

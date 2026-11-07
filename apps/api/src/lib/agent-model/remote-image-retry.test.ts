@@ -10,8 +10,8 @@ import {
 const modelLogs = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn() }));
 vi.mock("../logger", () => ({ appLogger: { child: () => modelLogs } }));
 
-const imageUrl = "https://media.berryon.art/generation-results/task/attempt/0";
-const otherImageUrl = "https://img.berryon.art/projects/project/images/reference.png";
+const imageUrl = "https://media.berryon.ai/generation-results/task/attempt/0";
+const otherImageUrl = "https://img.berryon.ai/projects/project/images/reference.png";
 const dataUrl = "data:image/png;base64,cG5n";
 const failureBody = JSON.stringify({
   error: { message: `Failed to download image from ${imageUrl}`, type: "invalid_request_error" },

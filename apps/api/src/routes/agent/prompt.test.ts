@@ -80,8 +80,8 @@ const moodboardContext = {
   name: "Editorial Glass",
   styleSummary: "Soft daylight, reflective glass, restrained palette. data:image/png;base64,abc",
   referenceImages: [
-    "https://img.berryon.art/mood-reference-1.png",
-    "https://img.berryon.art/mood-reference-2.png",
+    "https://img.berryon.ai/mood-reference-1.png",
+    "https://img.berryon.ai/mood-reference-2.png",
   ],
 };
 
@@ -339,7 +339,7 @@ describe("buildMessages", () => {
             results: [
               {
                 mediaType: "image" as const,
-                url: "https://cdn.berryon.art/worldcup-brazil.webp",
+                url: "https://cdn.berryon.ai/worldcup-brazil.webp",
                 mediaId: "media:brazil",
                 width: 1536,
                 height: 864,
@@ -389,7 +389,7 @@ describe("buildMessages", () => {
                 id: "attached:1",
                 source: "attached" as const,
                 mediaType: "image" as const,
-                url: "https://cdn.berryon.art/reference.webp",
+                url: "https://cdn.berryon.ai/reference.webp",
                 label: "Reference 1",
               },
             ],
@@ -403,7 +403,7 @@ describe("buildMessages", () => {
     expect(messages[0].role).toBe("user");
     expect(messages[0].content).toContain("Use this as visual reference.");
     expect(messages[0].content).toContain("Reference 1");
-    expect(messages[0].content).toContain("https://cdn.berryon.art/reference.webp");
+    expect(messages[0].content).toContain("https://cdn.berryon.ai/reference.webp");
   });
 
   it("should reference selected shape ids in user message without duplicating details", () => {
@@ -473,7 +473,7 @@ describe("buildMessages", () => {
 
   it("provides current image references as visual blocks and keeps the request last", () => {
     const messages = buildMessages([], "把瓶身改成蓝色", emptyCanvasContext, {
-      dynamicContext: "Old task prompt: Design the berryon.art Logo",
+      dynamicContext: "Old task prompt: Design the berryon.ai Logo",
       currentContent: [
         {
           type: "references",
@@ -482,7 +482,7 @@ describe("buildMessages", () => {
               id: "attached:1",
               source: "attached",
               mediaType: "image",
-              url: "https://cdn.berryon.art/product.webp",
+              url: "https://cdn.berryon.ai/product.webp",
               label: "商品图",
             },
           ],
@@ -497,7 +497,7 @@ describe("buildMessages", () => {
         type: "text",
         text: expect.stringContaining('id="attached:1"'),
       }),
-      { type: "image", url: "https://cdn.berryon.art/product.webp" },
+      { type: "image", url: "https://cdn.berryon.ai/product.webp" },
       {
         type: "text",
         text: expect.stringMatching(
@@ -510,7 +510,7 @@ describe("buildMessages", () => {
   it.each(["把背景弄干净一点。", "只参考它的颜色，修改刚才的另一张图。"])(
     "preserves the current pointer and its words in the model request: %s",
     (words) => {
-      const url = "https://cdn.berryon.art/pointed-image.webp";
+      const url = "https://cdn.berryon.ai/pointed-image.webp";
       const canvasContext = {
         ...emptyCanvasContext,
         shapes: [
@@ -543,7 +543,7 @@ describe("buildMessages", () => {
       const referenceCatalog = buildConversationReferenceCatalog({
         currentContent: normalized.persistedContent,
         chatHistory,
-        generatedImages: [{ id: "other", url: "https://cdn.berryon.art/other.webp" }],
+        generatedImages: [{ id: "other", url: "https://cdn.berryon.ai/other.webp" }],
         projectId: "project-1",
       });
       const { request } = buildAgentSessionRequest({

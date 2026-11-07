@@ -18,7 +18,7 @@ describe("Mastra runtime failure classification", () => {
   it("keeps provider request bodies out of logs and reports a submitted task truthfully", () => {
     const error = Object.assign(
       new Error(
-        ".messages[10].image[0]: Failed to download image from https://img.berryon.art/projects/project-id/reference.png",
+        ".messages[10].image[0]: Failed to download image from https://img.berryon.ai/projects/project-id/reference.png",
       ),
       {
         name: "AI_APICallError",
@@ -47,7 +47,7 @@ describe("Mastra runtime failure classification", () => {
       },
     });
     expect(JSON.stringify(failure)).not.toContain("secret prompt");
-    expect(failure.message).toContain("https://img.berryon.art/[redacted]");
+    expect(failure.message).toContain("https://img.berryon.ai/[redacted]");
     expect(failure.message).not.toContain("project-id");
   });
 });

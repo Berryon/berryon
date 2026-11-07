@@ -371,7 +371,7 @@ function videoFramesDocument(
           title: `Frame ${index + 1}`,
           media: {
             id: `media-${index + 1}`,
-            url: `https://img.berryon.art/frame-${index + 1}.png`,
+            url: `https://img.berryon.ai/frame-${index + 1}.png`,
           },
         },
       ),

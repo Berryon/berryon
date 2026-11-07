@@ -125,10 +125,10 @@ test("buildCanvasContext enriches selected image and video metadata only", () =>
     meta: {
       source: "ai-generated",
       mediaType: "video",
-      videoUrl: "https://cdn.berryon.art/video.mp4",
+      videoUrl: "https://cdn.berryon.ai/video.mp4",
       duration: 5,
       resolution: "720p",
-      sourceVideoUrl: "https://cdn.berryon.art/source.mp4",
+      sourceVideoUrl: "https://cdn.berryon.ai/source.mp4",
     },
   });
   const unselectedImage = makeShape({
@@ -144,14 +144,14 @@ test("buildCanvasContext enriches selected image and video metadata only", () =>
       assetsById: {
         "asset:image": {
           props: {
-            src: "https://cdn.berryon.art/image.webp",
+            src: "https://cdn.berryon.ai/image.webp",
             name: "hero.webp",
             mimeType: "image/webp",
           },
         },
         "asset:video": {
           props: {
-            src: "https://cdn.berryon.art/asset-video.mp4",
+            src: "https://cdn.berryon.ai/asset-video.mp4",
             name: "scene.mp4",
             mimeType: "video/mp4",
           },
@@ -162,7 +162,7 @@ test("buildCanvasContext enriches selected image and video metadata only", () =>
 
   assert.deepEqual(context.shapes[0].props, {
     assetId: "asset:image",
-    assetUrl: "https://cdn.berryon.art/image.webp",
+    assetUrl: "https://cdn.berryon.ai/image.webp",
     name: "hero.webp",
     mimeType: "image/webp",
     source: "ai-generated",
@@ -172,14 +172,14 @@ test("buildCanvasContext enriches selected image and video metadata only", () =>
   });
   assert.deepEqual(context.shapes[1].props, {
     assetId: "asset:video",
-    assetUrl: "https://cdn.berryon.art/video.mp4",
+    assetUrl: "https://cdn.berryon.ai/video.mp4",
     name: "scene.mp4",
     mimeType: "video/mp4",
     source: "ai-generated",
     mediaType: "video",
     duration: 5,
     resolution: "720p",
-    sourceVideoUrl: "https://cdn.berryon.art/source.mp4",
+    sourceVideoUrl: "https://cdn.berryon.ai/source.mp4",
   });
   assert.equal(context.shapes[2].props, undefined);
 });
@@ -221,7 +221,7 @@ test("buildCanvasContext keeps compact generation metadata for unselected AI med
       assetsById: {
         "asset:generated": {
           props: {
-            src: "https://cdn.berryon.art/worldcup-brazil.webp",
+            src: "https://cdn.berryon.ai/worldcup-brazil.webp",
             name: "worldcup-brazil.webp",
             mimeType: "image/webp",
           },
@@ -231,7 +231,7 @@ test("buildCanvasContext keeps compact generation metadata for unselected AI med
   );
 
   assert.deepEqual(context.shapes[0].props, {
-    assetUrl: "https://cdn.berryon.art/worldcup-brazil.webp",
+    assetUrl: "https://cdn.berryon.ai/worldcup-brazil.webp",
     name: "worldcup-brazil.webp",
     source: "ai-generated",
     mediaType: "image",
@@ -282,7 +282,7 @@ test("buildCanvasContext enriches selected script and storyboard props", () => {
         },
       ],
       characters: [
-        { shapeId: "shape:hero", name: "Hero", thumbnailUrl: "https://img.berryon.art/thumb.webp" },
+        { shapeId: "shape:hero", name: "Hero", thumbnailUrl: "https://img.berryon.ai/thumb.webp" },
       ],
       refImageIds: ["shape:ref"],
       w: 720,
@@ -329,7 +329,7 @@ test("buildCanvasContext enriches selected script and storyboard props", () => {
       },
     ],
     characters: [
-      { shapeId: "shape:hero", name: "Hero", thumbnailUrl: "https://img.berryon.art/thumb.webp" },
+      { shapeId: "shape:hero", name: "Hero", thumbnailUrl: "https://img.berryon.ai/thumb.webp" },
     ],
     refImageIds: ["shape:ref"],
   });
@@ -388,18 +388,18 @@ test("Agent media references exclude local previews and unfinished uploads", () 
       id: "shape:ready",
       type: "image",
       props: { assetId: "asset:ready" },
-      meta: { localPreviewUrl: "blob:https://berryon.art/preview" },
+      meta: { localPreviewUrl: "blob:https://berryon.ai/preview" },
     }),
     makeShape({ id: "shape:uploading", type: "image", props: { assetId: "asset:uploading" } }),
   ];
   const editor = makeEditor(shapes, {
     assetsById: {
-      "asset:ready": { props: { src: "https://img.berryon.art/ready.png" } },
-      "asset:uploading": { props: { src: "blob:https://berryon.art/upload" } },
+      "asset:ready": { props: { src: "https://img.berryon.ai/ready.png" } },
+      "asset:uploading": { props: { src: "blob:https://berryon.ai/upload" } },
     },
   });
   const context = buildCanvasContext(editor);
-  assert.equal(context.shapes[0]!.props?.assetUrl, "https://img.berryon.art/ready.png");
+  assert.equal(context.shapes[0]!.props?.assetUrl, "https://img.berryon.ai/ready.png");
   assert.equal(context.shapes[1]!.props?.assetUrl, undefined);
   assert.ok(!JSON.stringify(context).includes("blob:"));
 });

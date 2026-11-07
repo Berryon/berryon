@@ -45,7 +45,7 @@ describe("node flow ordered references and linked prompt parts", () => {
         id: "11111111-1111-4111-8111-111111111111",
         nodeId: "target",
         inputs: [
-          { nodeId: "source", media: { id: "old", url: "https://img.berryon.art/frozen.png" } },
+          { nodeId: "source", media: { id: "old", url: "https://img.berryon.ai/frozen.png" } },
         ],
         taskId: null,
         status: "unknown",
@@ -71,8 +71,8 @@ describe("node flow ordered references and linked prompt parts", () => {
       type: "asset" as const,
       assetId: "33333333-3333-4333-8333-333333333333",
       title: "素材 <b>title</b>",
-      media: { url: "https://img.berryon.art/asset.png", width: 1200, height: 800 },
-      previewUrl: "https://img.berryon.art/preview.webp",
+      media: { url: "https://img.berryon.ai/asset.png", width: 1200, height: 800 },
+      previewUrl: "https://img.berryon.ai/preview.webp",
     };
     original.nodes[1].draft.promptParts = [asset];
     expect(nodeFlowDocumentSchema.parse(JSON.parse(JSON.stringify(original)))).toEqual(original);
@@ -86,7 +86,7 @@ describe("node flow ordered references and linked prompt parts", () => {
       type: "asset",
       assetId: "33333333-3333-4333-8333-333333333333",
       title: "x".repeat(255),
-      media: { url: "https://img.berryon.art/asset.png" },
+      media: { url: "https://img.berryon.ai/asset.png" },
     };
     expect(nodeFlowPromptPartSchema.parse(asset)).toEqual(asset);
     for (const patch of [
@@ -101,7 +101,7 @@ describe("node flow ordered references and linked prompt parts", () => {
     ])
       expect(nodeFlowPromptPartSchema.safeParse({ ...asset, ...patch }).success).toBe(false);
     for (const url of [
-      "http://img.berryon.art/asset.png",
+      "http://img.berryon.ai/asset.png",
       "data:image/png;base64,AAAA",
       "blob:https://example.com/local",
       "https://user:secret@example.com/image",
@@ -158,7 +158,7 @@ describe("node flow ordered references and linked prompt parts", () => {
       );
     for (const extra of [
       { nodeId: "source" },
-      { media: { url: "https://img.berryon.art/source.png" } },
+      { media: { url: "https://img.berryon.ai/source.png" } },
       { runId: "11111111-1111-4111-8111-111111111111" },
     ])
       expect(

@@ -16,7 +16,7 @@ const BASE_REQUEST: AgentModelSessionRequest = {
     {
       role: "user",
       content: [
-        { type: "image", url: "https://cdn.berryon.art/product.webp" },
+        { type: "image", url: "https://cdn.berryon.ai/product.webp" },
         { type: "text", text: "Arrange these shapes" },
       ],
     },
@@ -105,7 +105,7 @@ describe("createOpenAIResponsesAdapter", () => {
           content: [
             {
               type: "input_image",
-              image_url: "https://cdn.berryon.art/product.webp",
+              image_url: "https://cdn.berryon.ai/product.webp",
               detail: "auto",
             },
             { type: "input_text", text: "Arrange these shapes" },

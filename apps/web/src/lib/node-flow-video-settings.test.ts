@@ -31,7 +31,7 @@ const node = (video?: NodeFlowVideoDraft): NodeFlowNode => ({
 const inputs = (count: number) =>
   Array.from({ length: count }, (_, index) => ({
     nodeId: `source-${index}`,
-    media: { id: `image-${index}`, url: `https://img.berryon.art/${index}.png` },
+    media: { id: `image-${index}`, url: `https://img.berryon.ai/${index}.png` },
   }));
 
 test("legacy drafts compile to the unchanged first-frame contract", () => {

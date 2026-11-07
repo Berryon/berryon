@@ -27,7 +27,7 @@ function submitLayerize(userId: string, projectId: string, suffix: string) {
     aiService,
     request: {
       projectId,
-      imageUrl: `https://img.berryon.art/source-${suffix}.png`,
+      imageUrl: `https://img.berryon.ai/source-${suffix}.png`,
     },
   });
 }
@@ -55,7 +55,7 @@ function buildStoredTaskInput(
 function buildImages(count: number, prefix: string) {
   return Array.from({ length: count }, (_, index) => ({
     r2Key: `projects/test/${prefix}-${index}.png`,
-    r2Url: `https://img.berryon.art/projects/test/${prefix}-${index}.png`,
+    r2Url: `https://img.berryon.ai/projects/test/${prefix}-${index}.png`,
     width: 1024,
     height: 1024,
     fileSize: 100,

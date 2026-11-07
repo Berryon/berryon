@@ -50,7 +50,7 @@ function renderPlayer(overrides: Record<string, unknown> = {}) {
       I18nextProvider,
       { i18n },
       React.createElement(NodeFlowVideoPlayer, {
-        src: "https://media.berryon.art/video.mp4",
+        src: "https://media.berryon.ai/video.mp4",
         label: "Clip",
         onOpenFullscreen: () => calls.push("fullscreen"),
         onCaptureFrame: (time: number) => calls.push(`capture:${time}`),
@@ -86,7 +86,7 @@ test("renders the labelled player, media element and toolbar", () => {
   const section = container.querySelector("section") as HTMLElement;
   assert.equal(section.getAttribute("aria-label"), "Clip");
   const video = container.querySelector("video");
-  assert.equal(video?.getAttribute("src"), "https://media.berryon.art/video.mp4");
+  assert.equal(video?.getAttribute("src"), "https://media.berryon.ai/video.mp4");
   assert.equal(video?.getAttribute("aria-label"), "Clip");
   assert.ok(screen.getByRole("toolbar", { name: "Clip" }));
   assert.equal(

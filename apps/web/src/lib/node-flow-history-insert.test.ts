@@ -51,7 +51,7 @@ function task(id: string, overrides: Partial<GenerationTaskSummary> = {}): Gener
 function result(overrides: Partial<GenerationTaskResult> = {}): GenerationTaskResult {
   return {
     mediaId: "44444444-4444-4444-8444-444444444444",
-    url: "https://img.berryon.art/flow/result.png",
+    url: "https://img.berryon.ai/flow/result.png",
     mediaType: "image",
     width: 1536,
     height: 1024,
@@ -145,29 +145,29 @@ test("createHistoryInsertMedia maps result identity, url and dimensions", () => 
   const media = createHistoryInsertMedia(result());
   assert.ok(media);
   assert.equal(media.id, "44444444-4444-4444-8444-444444444444");
-  assert.equal(media.url, "https://img.berryon.art/flow/result.png");
+  assert.equal(media.url, "https://img.berryon.ai/flow/result.png");
   assert.equal(media.width, 1536);
   assert.equal(media.height, 1024);
 
   const noDimensions = createHistoryInsertMedia(result({ width: undefined, height: undefined }));
   assert.deepEqual(noDimensions, {
     id: "44444444-4444-4444-8444-444444444444",
-    url: "https://img.berryon.art/flow/result.png",
+    url: "https://img.berryon.ai/flow/result.png",
   });
 
   const invalid = createHistoryInsertMedia(result({ width: 0, height: -1 }));
   assert.deepEqual(invalid, {
     id: "44444444-4444-4444-8444-444444444444",
-    url: "https://img.berryon.art/flow/result.png",
+    url: "https://img.berryon.ai/flow/result.png",
   });
 });
 
 test("createHistoryInsertMedia rejects unusable media references", () => {
   for (const url of [
-    "http://img.berryon.art/flow/result.png",
-    " https://img.berryon.art/flow/result.png",
-    "https://user:pass@img.berryon.art/flow.png",
-    "https://img.berryon.art:8443/flow.png",
+    "http://img.berryon.ai/flow/result.png",
+    " https://img.berryon.ai/flow/result.png",
+    "https://user:pass@img.berryon.ai/flow.png",
+    "https://img.berryon.ai:8443/flow.png",
     "not-a-url",
     "",
   ])
@@ -231,7 +231,7 @@ test("planHistoryInsert builds an insertable image and video input", () => {
     type: "image",
     media: {
       id: "44444444-4444-4444-8444-444444444444",
-      url: "https://img.berryon.art/flow/result.png",
+      url: "https://img.berryon.ai/flow/result.png",
       width: 1536,
       height: 1024,
     },
@@ -243,7 +243,7 @@ test("planHistoryInsert builds an insertable image and video input", () => {
     task: task("b", { type: "video_generate", requestPayload: {} }),
     result: result({
       mediaId: "55555555-5555-4555-8555-555555555555",
-      url: "https://img.berryon.art/flow/result.mp4",
+      url: "https://img.berryon.ai/flow/result.mp4",
       mediaType: "video",
       width: undefined,
       height: undefined,
@@ -255,7 +255,7 @@ test("planHistoryInsert builds an insertable image and video input", () => {
     type: "video",
     media: {
       id: "55555555-5555-4555-8555-555555555555",
-      url: "https://img.berryon.art/flow/result.mp4",
+      url: "https://img.berryon.ai/flow/result.mp4",
     },
     title: "Untitled",
   });
@@ -297,7 +297,7 @@ test("insertHistoryResult only calls addNode once and never touches the network"
     assert.deepEqual(sourceIds, []);
     assert.deepEqual(media, {
       id: "44444444-4444-4444-8444-444444444444",
-      url: "https://img.berryon.art/flow/result.png",
+      url: "https://img.berryon.ai/flow/result.png",
       width: 1536,
       height: 1024,
     });

@@ -11,12 +11,12 @@ describe("credentialed CORS origins", () => {
           NODE_ENV: "production",
           FRONTEND_URL: "https://legacy.example",
           MARKETING_URL: "https://marketing.example",
-          ALLOWED_ORIGINS: ["https://berryon.art", "https://berryon.ai"],
+          ALLOWED_ORIGINS: ["https://berryon.ai"],
         }),
       )
       .get("/", (c) => c.text("ok"));
     for (const origin of [
-      "https://berryon.art",
+      "https://berryon.ai",
       "https://berryon.ai",
       "https://legacy.example",
       "https://marketing.example",
@@ -32,7 +32,7 @@ describe("credentialed CORS origins", () => {
           method,
           headers: { Origin: origin, "Access-Control-Request-Method": "POST" },
         });
-        const allowed = ["https://berryon.art", "https://berryon.ai"].includes(origin);
+        const allowed = ["https://berryon.ai"].includes(origin);
         expect(response.headers.get("access-control-allow-origin"), origin).toBe(
           allowed ? origin : null,
         );
@@ -48,21 +48,20 @@ describe("credentialed CORS origins", () => {
           "*",
           createCorsMiddleware({
             NODE_ENV,
-            FRONTEND_URL: "https://berryon.art",
-            MARKETING_URL: "https://app.berryon.art",
+            FRONTEND_URL: "https://berryon.ai",
+            MARKETING_URL: "https://berryon.ai",
           }),
         )
         .get("/", (c) => c.text("ok"));
       for (const origin of [
-        "https://berryon.art",
-        "https://app.berryon.art",
+        "https://berryon.ai",
         "https://berryon.localhost",
         "http://localhost:5173",
         "http://127.0.0.1:3000",
         "http://[::1]:3000",
         "https://localhost.attacker.example",
         "https://127.0.0.1.attacker.example",
-        "https://berryon.art.attacker.example",
+        "https://berryon.ai.attacker.example",
         "https://notlocalhost",
         "null",
         "invalid",
@@ -71,7 +70,7 @@ describe("credentialed CORS origins", () => {
       ]) {
         const allowed =
           NODE_ENV === "production"
-            ? ["https://berryon.art", "https://app.berryon.art"].includes(origin)
+            ? ["https://berryon.ai"].includes(origin)
             : [
                 "https://berryon.localhost",
                 "http://localhost:5173",

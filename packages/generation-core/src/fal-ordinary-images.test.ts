@@ -163,11 +163,11 @@ describe("fal ordinary image endpoint and input contract", () => {
       const result = buildFalOrdinaryImageSubmission({
         ...BASE_REQUEST,
         model,
-        referenceImages: ["https://img.berryon.art/reference.png"],
+        referenceImages: ["https://img.berryon.ai/reference.png"],
       });
       expect(result.endpoint).toBe(getFalOrdinaryImageEditEndpoint(model));
       expect(result.mode).toBe("reference-image-edit");
-      expect(result.input.image_urls).toEqual(["https://img.berryon.art/reference.png"]);
+      expect(result.input.image_urls).toEqual(["https://img.berryon.ai/reference.png"]);
     }
   });
 });

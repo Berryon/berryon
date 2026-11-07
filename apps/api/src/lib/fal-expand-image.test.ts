@@ -36,7 +36,7 @@ describe("fal expand model input", () => {
         data: { images: [{ url: "https://example.com/result.jpg" }] },
       });
       const result = await expandFalImage({
-        imageData: "https://img.berryon.art/generation-results/task/0",
+        imageData: "https://img.berryon.ai/generation-results/task/0",
         sourceWidth: 100,
         sourceHeight: 50,
         targetWidth: 200,
@@ -49,7 +49,7 @@ describe("fal expand model input", () => {
         "fal-ai/flux-2-pro/outpaint",
         expect.objectContaining({
           input: expect.objectContaining({
-            image_url: "https://img.berryon.art/generation-results/task/0",
+            image_url: "https://img.berryon.ai/generation-results/task/0",
             output_format: "jpeg",
             expand_right: 100,
           }),

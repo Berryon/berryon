@@ -189,7 +189,7 @@ function assertNodeFlowCapacity(document: NodeFlowDocument) {
         mediaId: crypto.randomUUID(),
         mediaType: run.request.kind,
         // Reserve the contract's maximum URL length before accepting more paid work or edits.
-        url: "https://img.berryon.art/".padEnd(4096, "x"),
+        url: "https://img.berryon.ai/".padEnd(4096, "x"),
         width: 4096,
         height: 4096,
       })),

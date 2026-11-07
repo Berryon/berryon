@@ -9,7 +9,7 @@ import {
 
 const IMAGE_RESULT = {
   mediaId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-  url: "https://cdn.berryon.art/result.webp",
+  url: "https://cdn.berryon.ai/result.webp",
   mediaType: "image" as const,
 };
 

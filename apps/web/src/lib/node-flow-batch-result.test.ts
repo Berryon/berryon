@@ -13,7 +13,7 @@ function referenceDocument() {
       { x: 0, y: 0 },
       {
         id: "reference",
-        media: { id: "asset", url: "https://img.berryon.art/reference.png" },
+        media: { id: "asset", url: "https://img.berryon.ai/reference.png" },
       },
     ),
     createNodeFlowNode(
@@ -41,7 +41,7 @@ function completedDocument() {
     errorMessage: null,
     results: [0, 1, 2].map((i) => ({
       mediaId: crypto.randomUUID(),
-      url: `https://img.berryon.art/variant-${i}.png`,
+      url: `https://img.berryon.ai/variant-${i}.png`,
       mediaType: "image" as const,
     })),
   };
@@ -59,7 +59,7 @@ test("batch result stack mode groups the extra result nodes into a collapsed sta
   const run = createNodeFlowRun(original, "image", projectId);
   const results = [0, 1, 2].map((i) => ({
     mediaId: crypto.randomUUID(),
-    url: `https://img.berryon.art/variant-${i}.png`,
+    url: `https://img.berryon.ai/variant-${i}.png`,
     mediaType: "image" as const,
   }));
   const task = {
@@ -93,7 +93,7 @@ test("batch result stack mode falls back to tiling when there is only one extra 
   const run = createNodeFlowRun(original, "image", projectId);
   const results = [0, 1].map((i) => ({
     mediaId: crypto.randomUUID(),
-    url: `https://img.berryon.art/variant-${i}.png`,
+    url: `https://img.berryon.ai/variant-${i}.png`,
     mediaType: "image" as const,
   }));
   const task = {
@@ -115,7 +115,7 @@ test("unknown batch result modes keep the tiled layout", () => {
   const run = createNodeFlowRun(original, "image", projectId);
   const results = [0, 1, 2].map((i) => ({
     mediaId: crypto.randomUUID(),
-    url: `https://img.berryon.art/variant-${i}.png`,
+    url: `https://img.berryon.ai/variant-${i}.png`,
     mediaType: "image" as const,
   }));
   const task = {
@@ -156,7 +156,7 @@ function succeededTask(count: number) {
     errorMessage: null,
     results: Array.from({ length: count }, (_, i) => ({
       mediaId: crypto.randomUUID(),
-      url: `https://img.berryon.art/variant-${i}.png`,
+      url: `https://img.berryon.ai/variant-${i}.png`,
       mediaType: "image" as const,
     })),
   };

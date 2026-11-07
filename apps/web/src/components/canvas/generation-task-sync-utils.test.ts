@@ -253,7 +253,7 @@ test("getAgentMediaResultEventsForTask maps successful agent task results into m
     results: [
       {
         mediaId: "6e9eff1d-6496-4ff1-9eff-0aa4ef14d739",
-        url: "https://cdn.berryon.art/result.webp",
+        url: "https://cdn.berryon.ai/result.webp",
         mediaType: "image",
       },
     ],
@@ -269,7 +269,7 @@ test("getAgentMediaResultEventsForTask maps successful agent task results into m
       type: "media_result",
       payload: {
         mediaType: "image",
-        url: "https://cdn.berryon.art/result.webp",
+        url: "https://cdn.berryon.ai/result.webp",
         taskId: task.id,
         mediaId: "6e9eff1d-6496-4ff1-9eff-0aa4ef14d739",
         prompt: "Minimal coffee logo",
@@ -289,7 +289,7 @@ test("getAgentMediaResultEventsForTask ignores non-agent or unresolved tasks", (
         results: [
           {
             mediaId: "6e9eff1d-6496-4ff1-9eff-0aa4ef14d739",
-            url: "https://cdn.berryon.art/result.webp",
+            url: "https://cdn.berryon.ai/result.webp",
             mediaType: "image",
           },
         ],

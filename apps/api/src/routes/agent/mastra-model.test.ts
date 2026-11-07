@@ -83,7 +83,7 @@ describe("createMastraModel", () => {
             { type: "text", text: "Inspect this canvas image." },
             {
               type: "file",
-              data: { type: "url", url: new URL("https://img.berryon.art/project/final.webp") },
+              data: { type: "url", url: new URL("https://img.berryon.ai/project/final.webp") },
               mediaType: "image/webp",
             },
           ],
@@ -98,7 +98,7 @@ describe("createMastraModel", () => {
     const request = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
     expect(request.input[0].content).toContainEqual({
       type: "input_image",
-      image_url: "https://img.berryon.art/project/final.webp",
+      image_url: "https://img.berryon.ai/project/final.webp",
     });
     expect(request.model).toBe("deepseek-flash");
     expect(request.reasoning).toEqual({ effort: "low", summary: "detailed" });
@@ -136,7 +136,7 @@ describe("createMastraModel", () => {
             { type: "text", text: "Inspect this canvas image." },
             {
               type: "file",
-              data: { type: "url", url: new URL("https://img.berryon.art/project/final.webp") },
+              data: { type: "url", url: new URL("https://img.berryon.ai/project/final.webp") },
               mediaType: "image/webp",
             },
           ],
@@ -148,7 +148,7 @@ describe("createMastraModel", () => {
     const request = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
     expect(request.messages[0].content).toContainEqual({
       type: "image_url",
-      image_url: { url: "https://img.berryon.art/project/final.webp" },
+      image_url: { url: "https://img.berryon.ai/project/final.webp" },
     });
     expect(request.thinking).toEqual({ type: "disabled" });
     expect(request).not.toHaveProperty("reasoning_effort");
@@ -163,7 +163,7 @@ describe("createMastraModel", () => {
           JSON.stringify({
             error: {
               message:
-                ".messages[1].image[0]: Failed to download image from https://img.berryon.art/project/final.webp",
+                ".messages[1].image[0]: Failed to download image from https://img.berryon.ai/project/final.webp",
               type: "invalid_request_error",
             },
           }),
@@ -199,7 +199,7 @@ describe("createMastraModel", () => {
             { type: "text", text: "Inspect this canvas image." },
             {
               type: "file",
-              data: { type: "url", url: new URL("https://img.berryon.art/project/final.webp") },
+              data: { type: "url", url: new URL("https://img.berryon.ai/project/final.webp") },
               mediaType: "image/webp",
             },
           ],

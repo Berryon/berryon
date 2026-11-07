@@ -47,7 +47,7 @@ test("pending generation drafts survive reads and reloads until explicitly compl
 
 test("pending generation draft storage keeps serializable reference image URLs", () => {
   const storage = new MemoryStorage();
-  const referenceImages = ["https://img.berryon.art/assets/user/reference.png"];
+  const referenceImages = ["https://img.berryon.ai/assets/user/reference.png"];
   const draft = createPendingGenerationDraft(
     "use this reference",
     createDefaultGenerationParams(),

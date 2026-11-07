@@ -18,13 +18,13 @@ import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings.ts";
 import { getNodeFlowReferences, projectNodeFlowImagePrompt } from "./node-flow-references.ts";
 
 const projectId = "00000000-0000-4000-8000-000000000001";
-const imageUrl = "https://img.berryon.art/library-image.png";
+const imageUrl = "https://img.berryon.ai/library-image.png";
 const asset = (url = imageUrl): Extract<NodeFlowPromptPart, { type: "asset" }> => ({
   type: "asset",
   assetId: crypto.randomUUID(),
   title: "Library image",
   media: { url, width: 1200, height: 630 },
-  previewUrl: "https://img.berryon.art/library-preview.webp",
+  previewUrl: "https://img.berryon.ai/library-preview.webp",
 });
 function assetDocument() {
   const document = createNodeFlowDocument();
@@ -54,7 +54,7 @@ test("asset-only image runs keep inputs independent of graph dependencies and pr
     results: [0, 1].map((index) => ({
       mediaId: crypto.randomUUID(),
       mediaType: "image",
-      url: `https://img.berryon.art/library-result-${index}.png`,
+      url: `https://img.berryon.ai/library-result-${index}.png`,
     })),
   });
   assert.equal(completed.nodes.length, 1);
@@ -86,10 +86,10 @@ test("quote and request count edge and asset URLs once in the same order", () =>
     quality: "medium",
   };
   target.draft.promptParts = [
-    asset("https://img.berryon.art/second.png"),
+    asset("https://img.berryon.ai/second.png"),
     { type: "reference", nodeId: "source" },
     asset(imageUrl),
-    asset("https://img.berryon.art/second.png"),
+    asset("https://img.berryon.ai/second.png"),
   ];
   const projected = projectNodeFlowImagePrompt(
     target.draft,
@@ -103,7 +103,7 @@ test("quote and request count edge and asset URLs once in the same order", () =>
     projectId,
     ...quote.input,
     prompt: "{{Image 2}}{{Image 1}}{{Image 1}}{{Image 2}}",
-    referenceImages: [imageUrl, "https://img.berryon.art/second.png"],
+    referenceImages: [imageUrl, "https://img.berryon.ai/second.png"],
   });
   assert.deepEqual(
     run.inputs.map((input) => input.nodeId),
@@ -121,12 +121,12 @@ test("asset URLs obey the same model cap and duplicate URLs do not consume extra
     quality: "medium",
   };
   target.draft.promptParts = Array.from({ length: 6 }, (_, index) =>
-    asset(`https://img.berryon.art/asset-${index}.png`),
+    asset(`https://img.berryon.ai/asset-${index}.png`),
   );
   const before = structuredClone(document);
   assert.throws(() => createNodeFlowRun(document, "target", projectId), /tooManyInputs/);
   assert.deepEqual(document, before);
-  target.draft.promptParts[5] = asset("https://img.berryon.art/asset-0.png");
+  target.draft.promptParts[5] = asset("https://img.berryon.ai/asset-0.png");
   const run = createNodeFlowRun(document, "target", projectId);
   assert.equal(run.request.kind, "image");
   if (run.request.kind !== "image") throw new Error("Wrong request kind");
@@ -142,7 +142,7 @@ test("unknown recovery retains the frozen asset URL and rejects edits to the act
       ...value,
       nodes: value.nodes.map((node) => ({
         ...node,
-        draft: { ...node.draft, promptParts: [asset("https://img.berryon.art/replaced.png")] },
+        draft: { ...node.draft, promptParts: [asset("https://img.berryon.ai/replaced.png")] },
       })),
     })),
     active,

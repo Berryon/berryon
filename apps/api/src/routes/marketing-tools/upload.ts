@@ -27,7 +27,7 @@ import type { IR2Service } from "../../services/types";
 const MARKETING_TOOL_UPLOAD_PREFIX = "marketing-tools/uploads";
 
 function getCdnDomain() {
-  return process.env.R2_CDN_DOMAIN || "img.berryon.art";
+  return process.env.R2_CDN_DOMAIN || "img.berryon.ai";
 }
 
 function checkUploadRateLimit(userId: string) {

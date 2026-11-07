@@ -84,7 +84,7 @@ test("keeps a paid-plan rejection distinct from an insufficient-credit rejection
 });
 
 const referenceUrl = (name: string) =>
-  `https://img.berryon.art/users/user-1/marketing-tools/uploads/${name}.png`;
+  `https://img.berryon.ai/users/user-1/marketing-tools/uploads/${name}.png`;
 const referenceUpload = { body: "One photo per person.", max: 2 as const, title: "Upload photos" };
 
 test("clamps reference upload slots to what the selected model accepts", () => {

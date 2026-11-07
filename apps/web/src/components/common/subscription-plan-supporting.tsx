@@ -52,7 +52,7 @@ export function EnterpriseContactCard() {
         ))}
       </ul>
       <a
-        href="mailto:hello@berryon.art?subject=Berryon%20Enterprise%20plan"
+        href="mailto:hello@berryon.ai?subject=Berryon%20Enterprise%20plan"
         className="mt-auto inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[var(--subscription-border,rgb(255_255_255/0.15))] bg-[var(--subscription-selected,rgb(255_255_255/0.06))] px-4 text-sm font-semibold text-[color:var(--subscription-text,#fff)] transition-colors hover:bg-[var(--subscription-selected,rgb(255_255_255/0.1))] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         {t("subscription.enterprise.cta")}

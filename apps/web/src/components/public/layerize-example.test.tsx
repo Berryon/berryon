@@ -70,7 +70,7 @@ test("example cards optimize all image displays while preserving loading, geomet
     const source = images[0] ?? "";
     assert.match(
       source,
-      /src="https:\/\/img\.berryon\.art\/cdn-cgi\/image\/width=640,fit=scale-down/,
+      /src="https:\/\/img\.berryon\.ai\/cdn-cgi\/image\/width=640,fit=scale-down/,
     );
     assert.match(source, /sizes="\(min-width: 1024px\) 560px, calc\(100vw - 72px\)"/);
     assert.ok(source.includes(`loading="${eager ? "eager" : "lazy"}"`));

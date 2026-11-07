@@ -50,7 +50,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     return send({
       id: "copy1",
       mediaType: "image",
-      r2Url: "https://media.berryon.art/copy.png",
+      r2Url: "https://media.berryon.ai/copy.png",
       width: 64,
       height: 64,
     });
@@ -118,7 +118,7 @@ beforeEach(() => {
       id: "a1",
       title: "Hero",
       type: "image",
-      r2Url: "https://media.berryon.art/a1.png",
+      r2Url: "https://media.berryon.ai/a1.png",
       folderId: null,
       isFavorite: false,
     },
@@ -180,7 +180,7 @@ test("inserting copies the team asset into the canvas", async () => {
     type: "image",
     media: {
       id: "copy1",
-      url: "https://media.berryon.art/copy.png",
+      url: "https://media.berryon.ai/copy.png",
       width: 64,
       height: 64,
     },

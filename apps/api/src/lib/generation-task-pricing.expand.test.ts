@@ -55,7 +55,7 @@ describe("getProviderModel — image decompose", () => {
         type: "image_decompose",
         request: {
           projectId: "00000000-0000-4000-8000-000000000001",
-          imageUrl: "https://img.berryon.art/source.png",
+          imageUrl: "https://img.berryon.ai/source.png",
           mode: "fast",
         },
       }),

@@ -512,7 +512,7 @@ describe("AI Image Generation Route", () => {
           await requestGenerate(app, {
             ...base,
             model: "gpt-image-2.6-flare",
-            referenceImages: ["https://img.berryon.art/reference.png"],
+            referenceImages: ["https://img.berryon.ai/reference.png"],
           })
         ).status,
       ).toBe(400);

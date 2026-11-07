@@ -16,7 +16,7 @@ describe("brand font catalog", () => {
     for (const font of BRAND_FONTS) {
       expect(brandFontIdSchema.parse(font.id)).toBe(font.id);
       expect(font.url).toMatch(
-        /^https:\/\/img\.berryon\.art\/brand-fonts\/v1\/.+\/[0-9a-f]{16}\.woff2$/,
+        /^https:\/\/img\.berryon\.ai\/brand-fonts\/v1\/.+\/[0-9a-f]{16}\.woff2$/,
       );
       expect(font.licenseUrl).toMatch(/\/OFL\.txt$/);
     }

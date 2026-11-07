@@ -41,7 +41,7 @@ function stubTts(failures: number) {
         success: true,
         data: {
           assetId: "asset-tts-1",
-          url: "https://media.berryon.art/tts.wav",
+          url: "https://media.berryon.ai/tts.wav",
           title: "tts.wav",
           mimeType: "audio/wav",
           durationSeconds: 2,
@@ -122,7 +122,7 @@ test("generateTts clamps the speed to the shared contract and reuses the request
   assert.ok(firstUpdate);
   assert.equal(
     (firstUpdate.patch as { media?: { url?: string } }).media?.url,
-    "https://media.berryon.art/tts.wav",
+    "https://media.berryon.ai/tts.wav",
   );
 
   // A generate action after a successful response starts a new logical attempt.

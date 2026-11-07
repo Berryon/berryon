@@ -5,18 +5,18 @@ import type { RefImage } from "./reference-image-stack";
 
 test("resolveReferenceImageUrls preserves already uploaded and canvas reference URLs", () => {
   const refs: RefImage[] = [
-    { id: "canvas-a", src: "https://img.berryon.art/a.png", locked: true },
+    { id: "canvas-a", src: "https://img.berryon.ai/a.png", locked: true },
     {
       id: "local-ready",
       src: "blob:http://localhost/preview",
-      uploadedSrc: "https://img.berryon.art/uploaded.png",
+      uploadedSrc: "https://img.berryon.ai/uploaded.png",
       locked: false,
     },
   ];
 
   const urls = resolveReferenceImageUrls(refs);
 
-  assert.deepEqual(urls, ["https://img.berryon.art/a.png", "https://img.berryon.art/uploaded.png"]);
+  assert.deepEqual(urls, ["https://img.berryon.ai/a.png", "https://img.berryon.ai/uploaded.png"]);
 });
 
 test("resolveReferenceImageUrls rejects local file refs without an uploaded CDN URL", () => {

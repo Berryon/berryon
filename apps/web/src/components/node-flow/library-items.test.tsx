@@ -29,7 +29,7 @@ const asset = (
   id,
   title,
   type: "image",
-  r2Url: `https://media.berryon.art/${id}.png`,
+  r2Url: `https://media.berryon.ai/${id}.png`,
   folderId: null,
   isFavorite: false,
   width: 64,

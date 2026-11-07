@@ -45,7 +45,7 @@ function fixture(): NodeFlowDocument {
     results: [0, 1].map((result) => ({
       mediaId: crypto.randomUUID(),
       mediaType: "image",
-      url: `https://img.berryon.art/${index}-${result}.png`,
+      url: `https://img.berryon.ai/${index}-${result}.png`,
       width: result ? 1000 : 1600,
       height: result ? 2000 : 900,
     })),
@@ -207,12 +207,12 @@ test("fresh run and successful replacement clear preview, while same paid key re
       {
         mediaId: crypto.randomUUID(),
         mediaType: "image",
-        url: "https://img.berryon.art/new-result.png",
+        url: "https://img.berryon.ai/new-result.png",
       },
     ],
   });
   assert.equal(owner(done).resultPreview, undefined);
-  assert.equal(owner(done).media?.url, "https://img.berryon.art/new-result.png");
+  assert.equal(owner(done).media?.url, "https://img.berryon.ai/new-result.png");
 });
 
 test("ordinary and portable copies drop preview/history and retain the committed media", () => {

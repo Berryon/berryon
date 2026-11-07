@@ -68,7 +68,7 @@ interface SubjectResponseBody {
 
 const imageRef = {
   mediaId: "media-image",
-  url: "https://img.berryon.art/subjects/actor.png",
+  url: "https://img.berryon.ai/subjects/actor.png",
   mediaType: "image",
   width: 1024,
   height: 768,
@@ -76,7 +76,7 @@ const imageRef = {
 
 const videoRef = {
   mediaId: "media-video",
-  url: "https://cdn.berryon.art/subjects/clip.mp4",
+  url: "https://cdn.berryon.ai/subjects/clip.mp4",
   mediaType: "video",
 } as const;
 
@@ -349,7 +349,7 @@ describe("subjects routes", () => {
 
     const nonCdnRef = { ...imageRef, url: "https://example.com/actor.png" };
     expect((await request("/create", { name: "Bad url", refs: [nonCdnRef] })).status).toBe(400);
-    const lookalikeRef = { ...imageRef, url: "https://berryon.art.evil.com/actor.png" };
+    const lookalikeRef = { ...imageRef, url: "https://berryon.ai.evil.com/actor.png" };
     expect((await request("/create", { name: "Lookalike", refs: [lookalikeRef] })).status).toBe(
       400,
     );

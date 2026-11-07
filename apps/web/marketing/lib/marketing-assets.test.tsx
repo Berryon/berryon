@@ -13,7 +13,7 @@ test("batch crop proof images resolve to compact CDN assets at their declared di
   assert.equal(new Set(proofs.map((proof) => proof.src)).size, proofs.length);
   for (const proof of proofs) {
     const asset = marketingAssets[proof.src];
-    assert.ok(asset?.url.startsWith("https://img.berryon.art/"));
+    assert.ok(asset?.url.startsWith("https://img.berryon.ai/"));
     assert.deepEqual([asset.width, asset.height], [proof.width, proof.height]);
     assert.ok(asset.bytes < 200_000);
   }
@@ -34,7 +34,7 @@ test("published media uses immutable CDN URLs in src and srcset without changing
   const src = "/photo-to-illustration/burano-original.webp";
   const result = "/photo-to-illustration/example-1.webp";
   const url = marketingAssets[src].url;
-  assert.match(url, /^https:\/\/img\.berryon\.art\/marketing\/seo\/[a-f0-9]{16}\//);
+  assert.match(url, /^https:\/\/img\.berryon\.ai\/marketing\/seo\/[a-f0-9]{16}\//);
   assert.equal(marketingAssetUrl(src), url);
   for (const unchanged of [
     "/favicon.svg",

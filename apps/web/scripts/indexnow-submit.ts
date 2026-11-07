@@ -1,7 +1,7 @@
 /**
  * Notify IndexNow (Bing and other participating engines) that berryon.ai URLs changed.
  *
- * berryon.art 301-redirects every path, including the key file, so submissions must use
+ * berryon.ai 301-redirects every path, including the key file, so submissions must use
  * host berryon.ai. The key file in apps/web/public is public on purpose: IndexNow verifies
  * ownership by fetching https://berryon.ai/{key}.txt. Submit only after that URL returns the key.
  *

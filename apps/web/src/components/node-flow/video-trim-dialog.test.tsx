@@ -20,7 +20,7 @@ await i18n.init({
   resources: { en: { nodeFlow: nodeFlowEn } },
 });
 
-const CDN = "https://media.berryon.art";
+const CDN = "https://media.berryon.ai";
 const openChanges: boolean[] = [];
 const createCalls: Array<{
   nodeId: string;
