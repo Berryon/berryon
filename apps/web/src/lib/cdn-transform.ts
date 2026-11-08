@@ -60,6 +60,14 @@ function getCdnDomain(options: TransformOptions): string {
   return options.cdnDomain ?? getDefaultCdnDomain();
 }
 
+// Cloudflare Image Resizing is a paid zone feature. Until the berryon.ai zone has it enabled,
+// `VITE_CDN_IMAGE_TRANSFORMS=false` makes every consumer fall back to the original object URL
+// instead of a /cdn-cgi/image/ URL that the zone would answer with 404/403.
+function transformsEnabledByDefault(): boolean {
+  const env = import.meta.env as Record<string, string | undefined> | undefined;
+  return env?.VITE_CDN_IMAGE_TRANSFORMS !== "false";
+}
+
 function parseHttpUrl(src: string): URL | null {
   try {
     const url = new URL(src);
@@ -92,6 +100,7 @@ export function isSupportedVideoUrl(src: string): boolean {
 
 export function isTransformableCdnUrl(src: string, options: TransformOptions = {}): boolean {
   if (options.enabled === false) return false;
+  if (options.enabled === undefined && !transformsEnabledByDefault()) return false;
 
   const url = parseHttpUrl(src);
   if (!url) return false;
