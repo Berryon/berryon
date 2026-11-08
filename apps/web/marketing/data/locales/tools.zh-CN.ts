@@ -77,11 +77,16 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "ai-image-upscaler": {
-    title: "AI 图片放大",
+    title: "图片高清修复：AI 图片放大与 AI 图片放大器",
     description:
-      "上传一张照片，做一次 AI 图片放大。这个 AI 图片放大器在 Berryon 里也叫图片高清修复：它会推断边缘和纹理，而不是只把像素拉大。新账户有 100 积分。2 倍从 5 积分起，大图会更高。",
+      "上传一张照片，做一次图片高清修复。这个 AI 图片放大器会推断边缘和纹理，做成 2 倍的 AI 图片放大，而不是只把像素拉大。新账户有 100 积分。2 倍从 5 积分起，大图会更高。",
     primaryKeyword: "AI 图片放大器",
     faqs: [
+      {
+        question: "图片高清修复和照片高清修复一样吗？",
+        answer:
+          "一样。上传一张照片就能做照片高清修复，也就是这一页的高清修复：Berryon 会推断边缘和纹理，做成 2 倍图，而不是浏览器缩放。应用里的名称是图片高清修复。2 倍从 5 积分起。新账户有 100 积分，大图会更高。完成后核对人脸、产品标签、小字和重复纹理。",
+      },
       {
         question: "这里的 AI 图片放大会做什么？",
         answer:
@@ -98,9 +103,9 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
       },
     ],
     seo: {
-      title: "AI 图片放大 | AI 图片放大器 | Berryon",
+      title: "图片高清修复 | AI 图片放大 | AI 图片放大器 | Berryon",
       description:
-        "在 Berryon 上做 AI 图片放大。作为 AI 图片放大器，上传照片得到 2 倍结果，再检查人脸、文字和纹理。从 5 积分起。",
+        "图片高清修复：上传照片做 AI 图片放大。这个 AI 图片放大器会推断边缘和纹理，做成 2 倍图，不是浏览器拉大。从 5 积分起，新账户 100 积分，大图会更高。",
     },
   },
   "ai-watermark-remover": {
