@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { DAILY_GRANT_CREDITS, quoteImageCredits, SIGNUP_BONUS_CREDITS } from "@repo/shared";
 import { MARKETING_LOCALES } from "../lib/i18n";
+import { marketingAssets } from "../lib/marketing-assets";
 import { estimateMarketingToolCredits } from "../lib/marketing-tools-api";
 import {
   designStyleSlugs,
@@ -136,4 +137,50 @@ test("dreamcore lander copy matches Search queries and the real image quote", ()
     /무료/.test(ko.faqs.map((faq) => `${faq.question} ${faq.answer}`).join("\n")),
     false,
   );
+});
+
+test("dreamcore keeps the lily pair and adds distinct nostalgic studies", () => {
+  const english = getDesignStyleExamples("ai-dreamcore-generator", "en");
+  assert.equal(english?.examples.length, 4);
+  assert.deepEqual(
+    english?.examples.map((example) => [example.beforeSrc, example.afterSrc]),
+    [
+      ["/design-tools/dreamcore-source.webp", "/design-tools/dreamcore-result.webp"],
+      [
+        "/design-tools/dreamcore-corridor-source.webp",
+        "/design-tools/dreamcore-corridor-result.webp",
+      ],
+      [
+        "/design-tools/dreamcore-playground-source.webp",
+        "/design-tools/dreamcore-playground-result.webp",
+      ],
+      [
+        "/design-tools/dreamcore-residential-source.webp",
+        "/design-tools/dreamcore-residential-result.webp",
+      ],
+    ],
+  );
+  assert.equal(english?.examples[0]?.title, "A familiar subject in an unfamiliar dream");
+  assert.equal(new Set(english?.examples.map((example) => example.beforeSrc)).size, 4);
+  assert.equal(getDesignStyleExamples("ai-fauvism-generator", "en")?.examples.length, 1);
+  const banned = /mcdonald|berryon\.ai|\btcl\b/i;
+  for (const locale of MARKETING_LOCALES) {
+    const section = getDesignStyleExamples("ai-dreamcore-generator", locale);
+    assert.equal(section?.examples.length, 4);
+    section?.examples.forEach((example, index) => {
+      assert.equal(example.beforeSrc, english?.examples[index]?.beforeSrc);
+      assert.equal(example.afterSrc, english?.examples[index]?.afterSrc);
+      assert.equal(example.aspectRatio, "3 / 2");
+      assert.ok(example.title && example.note);
+      assert.equal(banned.test(`${example.title} ${example.note} ${example.beforeAlt}`), false);
+      const source = marketingAssets[example.beforeSrc];
+      const result = marketingAssets[example.afterSrc];
+      assert.ok(source && source.bytes > 0 && source.bytes <= 200 * 1024, example.beforeSrc);
+      assert.ok(result && result.bytes > 0 && result.bytes <= 200 * 1024, example.afterSrc);
+      if (locale !== "en") {
+        assert.notEqual(example.title, english?.examples[index]?.title);
+        assert.notEqual(example.note, english?.examples[index]?.note);
+      }
+    });
+  }
 });

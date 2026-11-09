@@ -372,6 +372,73 @@ export function getDesignStylePage(
   };
 }
 
+const dreamcoreExampleFiles = [
+  ["dreamcore-source.webp", "dreamcore-result.webp"],
+  ["dreamcore-corridor-source.webp", "dreamcore-corridor-result.webp"],
+  ["dreamcore-playground-source.webp", "dreamcore-playground-result.webp"],
+  ["dreamcore-residential-source.webp", "dreamcore-residential-result.webp"],
+] as const;
+
+/** Extra nostalgic pairs after the original lily study. */
+const dreamcoreExtraScenes: Record<MarketingLocale, { title: string; note: string }[]> = {
+  en: [
+    {
+      title: "A corridor you almost remember",
+      note: "The blue glass, rails, and vanishing point stay in place while fluorescent light turns into a soft, pearlescent haze.",
+    },
+    {
+      title: "The playground after everyone left",
+      note: "Swings, sand, and the apartment blocks remain readable as bright daylight softens into a hazy childhood afternoon.",
+    },
+    {
+      title: "A tiled balcony from an old summer",
+      note: "Window cages, laundry, and the blue stripe stay recognizable while the facade becomes a half-remembered afternoon.",
+    },
+  ],
+  "zh-CN": [
+    {
+      title: "几乎还记得的走廊",
+      note: "蓝色玻璃、栏杆和消失点仍在原处，日光灯变成柔和的珠光薄雾。",
+    },
+    {
+      title: "人都走了以后的游乐场",
+      note: "秋千、沙地和住宅楼仍可辨认，明亮的白天化成朦胧的童年午后。",
+    },
+    {
+      title: "旧夏天里的瓷砖阳台",
+      note: "窗栏、晾晒的衣物和蓝色条纹仍认得出来，楼面变成一段记不清的午后。",
+    },
+  ],
+  ja: [
+    {
+      title: "ほとんど覚えている廊下",
+      note: "青いガラス、手すり、消失点はそのままに、蛍光灯が柔らかな真珠色の霞になります。",
+    },
+    {
+      title: "みんなが帰ったあとの遊び場",
+      note: "ブランコ、砂場、集合住宅は読み取れたまま、明るい昼がぼんやりした子どもの午後になります。",
+    },
+    {
+      title: "昔の夏のタイルのベランダ",
+      note: "窓の柵、干した洗濯物、青い線は見分けられたまま、外壁が半分しか思い出せない午後になります。",
+    },
+  ],
+  ko: [
+    {
+      title: "거의 기억나는 복도",
+      note: "파란 유리와 난간, 소실점은 그대로 두고 형광등이 부드러운 진주빛 안개가 됩니다.",
+    },
+    {
+      title: "모두 돌아간 뒤의 놀이터",
+      note: "그네와 모래, 아파트는 알아볼 수 있고, 밝은 낮은 흐린 어린 시절의 오후가 됩니다.",
+    },
+    {
+      title: "오래된 여름의 타일 베란다",
+      note: "창문 난간과 널어 둔 빨래, 파란 줄은 그대로 읽히고 외벽은 희미하게 남는 오후가 됩니다.",
+    },
+  ],
+};
+
 export function getDesignStyleExamples(
   slug: string,
   locale: MarketingLocale,
@@ -381,24 +448,34 @@ export function getDesignStyleExamples(
   const style = slug as DesignStyleSlug;
   const text = copy[locale][style];
   const common = shared[locale];
-  const name = style === "ai-dreamcore-generator" ? "dreamcore" : "fauvism";
+  const scenes =
+    style === "ai-dreamcore-generator"
+      ? [{ title: text.exampleTitle, note: text.exampleNote }, ...dreamcoreExtraScenes[locale]]
+      : [{ title: text.exampleTitle, note: text.exampleNote }];
+  const files =
+    style === "ai-dreamcore-generator"
+      ? dreamcoreExampleFiles
+      : ([["fauvism-source.webp", "fauvism-result.webp"]] as const);
   return {
     title: common.examples,
     body: text.exampleNote,
     eyebrow: text.title,
     beforeLabel: common.before,
     afterLabel: common.after,
-    examples: [
-      {
-        title: text.exampleTitle,
-        note: text.exampleNote,
-        beforeSrc: `/design-tools/${name}-source.webp`,
-        afterSrc: `/design-tools/${name}-result.webp`,
-        beforeAlt: `${common.before}: ${text.exampleTitle}`,
-        afterAlt: `${common.after}: ${text.exampleTitle}`,
+    examples: scenes.map((scene, index) => {
+      const pair = files[index];
+      if (!pair) throw new Error(`Missing design-style example file at ${index}`);
+      const [beforeFile, afterFile] = pair;
+      return {
+        title: scene.title,
+        note: scene.note,
+        beforeSrc: `/design-tools/${beforeFile}`,
+        afterSrc: `/design-tools/${afterFile}`,
+        beforeAlt: `${common.before}: ${scene.title}`,
+        afterAlt: `${common.after}: ${scene.title}`,
         aspectRatio: "3 / 2",
-      },
-    ],
+      };
+    }),
   };
 }
 
