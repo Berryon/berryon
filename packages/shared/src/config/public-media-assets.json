@@ -6298,5 +6298,53 @@
     "contentType": "image/webp",
     "width": 1600,
     "height": 900
+  },
+  "/design-tools/dreamcore-corridor-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/b2b560af98c93f32/design-tools/dreamcore-corridor-result.webp",
+    "sha256": "b2b560af98c93f32871da1623ba9d200f3a570ae5afb759c43f670b8cafc6c42",
+    "bytes": 89588,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/dreamcore-corridor-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/ffb356b7a8f979b2/design-tools/dreamcore-corridor-source.webp",
+    "sha256": "ffb356b7a8f979b224209009619e594bcd31d236d6af202b8b413084e9c89da0",
+    "bytes": 37934,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/dreamcore-playground-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/d8f04cee1e364fa6/design-tools/dreamcore-playground-result.webp",
+    "sha256": "d8f04cee1e364fa6f541d83757631c841f7e39245c1a65de6c51922937ba96ce",
+    "bytes": 152266,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/dreamcore-playground-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/33906e15eceeef0d/design-tools/dreamcore-playground-source.webp",
+    "sha256": "33906e15eceeef0df80468b87d4f0320a9c3b95f57f8f6d1cd61a274dac8753f",
+    "bytes": 183498,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/dreamcore-residential-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/7127f9b9b8f041b6/design-tools/dreamcore-residential-result.webp",
+    "sha256": "7127f9b9b8f041b6b47ff21c0f22fd6701aa4806fa0261c8f2b9bf388e68545f",
+    "bytes": 137392,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/dreamcore-residential-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/5b07178f0b8cb9f5/design-tools/dreamcore-residential-source.webp",
+    "sha256": "5b07178f0b8cb9f5a218aac884d3e448739fe2773c6efb8b651bbe08212fa009",
+    "bytes": 152932,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
   }
 }
