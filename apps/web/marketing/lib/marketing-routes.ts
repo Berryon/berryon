@@ -43,6 +43,7 @@ const DESIGN_STYLE_PATHS = [
   "/brutalist-poster-maker",
   "/ai-dreamcore-generator",
   "/ai-fauvism-generator",
+  "/ai-christmas-photo",
 ] as const;
 
 const TOOL_PATHS = [
@@ -51,6 +52,7 @@ const TOOL_PATHS = [
   "/photo-to-crayon",
   "/ai-dreamcore-generator",
   "/ai-fauvism-generator",
+  "/ai-christmas-photo",
   "/ai-background-remover",
   "/ai-watermark-remover",
   "/ai-image-upscaler",

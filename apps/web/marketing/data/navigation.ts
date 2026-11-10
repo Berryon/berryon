@@ -287,6 +287,15 @@ const toolLinkData = [
     null,
   ],
   [
+    "/ai-christmas-photo",
+    "Christmas portrait",
+    "圣诞肖像",
+    "クリスマス肖像",
+    "크리스마스 초상",
+    true,
+    null,
+  ],
+  [
     "/clumsy-scribble-generator",
     "Clumsy Scribble Generator",
     "笨拙涂鸦生成器",
