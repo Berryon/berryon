@@ -33,6 +33,30 @@ const ageFilterPromptCopy: Record<
   },
 };
 
+const designStylePromptMeta: Record<
+  (typeof designStyleSlugs)[number],
+  { slug: string; title: string; description: string; thumbnail: string }
+> = {
+  "ai-dreamcore-generator": {
+    slug: "photo-to-dreamcore",
+    title: "dreamcore",
+    description: "Transform one photo into dreamcore style.",
+    thumbnail: "/design-tools/dreamcore-result.webp",
+  },
+  "ai-fauvism-generator": {
+    slug: "photo-to-fauvism",
+    title: "fauvism",
+    description: "Transform one photo into fauvism style.",
+    thumbnail: "/design-tools/fauvism-result.webp",
+  },
+  "ai-christmas-photo": {
+    slug: "photo-to-christmas",
+    title: "Christmas portrait",
+    description: "Turn one photo into a warm Christmas portrait with the same face.",
+    thumbnail: "/design-tools/christmas-result.webp",
+  },
+};
+
 const rawInternalToolPrompts = {
   "ai-age-filter": [
     {
@@ -73,19 +97,19 @@ const rawInternalToolPrompts = {
   ),
   ...Object.fromEntries(
     designStyleSlugs.map((slug) => {
-      const name = slug === "ai-dreamcore-generator" ? "dreamcore" : "fauvism";
+      const meta = designStylePromptMeta[slug];
       return [
         slug,
         [
           {
-            slug: `photo-to-${name}`,
-            title: name,
-            description: `Transform one photo into ${name} style.`,
+            slug: meta.slug,
+            title: meta.title,
+            description: meta.description,
             mediaType: "image",
             category: ["ad-creative"],
             recommendedModel: "gpt-image-2.5-flare",
             compatibleModels: ["gpt-image-2.5-flare"],
-            thumbnail: `/design-tools/${name}-result.webp`,
+            thumbnail: meta.thumbnail,
             prompt: "",
             suggestedParams: { aspectRatio: "auto", outputs: 1 },
             aspectRatio: "4 / 5",

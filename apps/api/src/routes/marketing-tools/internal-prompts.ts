@@ -14,6 +14,7 @@ const WESTERN_COMIC_PROMPT_SLUG = "photo-to-western-comic";
 const CLAYMATION_PROMPT_SLUG = "photo-to-claymation";
 const DREAMCORE_PROMPT_SLUG = "photo-to-dreamcore";
 const FAUVISM_PROMPT_SLUG = "photo-to-fauvism";
+const CHRISTMAS_PROMPT_SLUG = "photo-to-christmas";
 const GAME_CAMERA_PROMPT_SLUG = "photo-to-game-camera";
 
 export const automaticWatermarkCleanupPrompt =
@@ -63,6 +64,9 @@ const dreamcorePrompt =
 
 const fauvismPrompt =
   "Use the uploaded photo as the source for one finished Fauvist-style painting. Preserve the main subject's recognizable identity or species, pose, important shapes, camera angle, and overall composition. Repaint every part of the scene with expressive non-natural vivid color planes, loose bold brushstrokes, energetic contours, and visible painterly edges. Let warm and cool colors define form and space without requiring realistic local color. Keep the subject and spatial relationships readable while simplifying minor detail. This must be an actual painted reinterpretation, not a photographic color filter, neon overlay, smooth vector poster, or generic oil-paint texture. Do not imitate or name any artist. Avoid text, logos, watermarks, borders, and before-and-after layouts. Output one standalone image.";
+
+const christmasPrompt =
+  "Use the uploaded photo as the only source. Preserve the main subject's recognizable identity or species, age impression, facial features, hairstyle, skin tone, pose, expression, camera angle, crop, and composition. Rebuild the scene as one warm photorealistic Christmas portrait: place the subject in a cozy interior decorated for the holiday — a tree with warm string lights, soft candlelight, pine branches, a few wrapped gifts, and a snowy window behind the subject — without inventing extra people or changing who the subject is. Keep the subject's own clothing and its color family; if the source clothing is plain, a simple knit sweater in the same color family is acceptable. Use natural holiday lighting, shallow depth of field, and a realistic photographic finish. Keep adults mature and subjects recognizable. Do not add text, logos, watermarks, borders, captions, stickers, snow overlays on the face, cosplay, elf ears, cartoon or anime rendering, extra fingers or limbs, or a before-and-after layout. Output one standalone photo.";
 
 const gameCameraPrompt = `Use the uploaded photo as the only source. Re-render it as ONE screenshot captured with the in-game photo mode of a modern open-world fantasy adventure game running on a handheld console (Nintendo Switch–class third-person open-world camera), NOT a painting, NOT an illustration filter, NOT anime key art, NOT a phone selfie, NOT a cinematic film still.
 CAMERA (critical): slightly elevated third-person game-camera or over-the-shoulder photo-mode angle matching the source; FOV like a console third-person adventure camera (~50–65° equivalent) — not ultrawide anamorphic, not fisheye, not phone selfie FOV, not selfie-arm perspective. Mostly sharp game-engine depth of field across the scene; only mild soft blur on extreme near-camera foreground props if any; no heavy cinematic bokeh, no portrait-mode subject isolation. Preserve the source aspect ratio, horizon, mountain/landmark silhouettes, terrain, water paths, buildings, and the exact position/count of every person and animal that actually appears. Do not invent new people, animals, companions, horses, camps, floating islands, or glowing towers.
@@ -191,6 +195,12 @@ const internalToolPrompts = {
     model: "gpt-image-2.5-flare",
     prompt: fauvismPrompt,
     promptSlug: FAUVISM_PROMPT_SLUG,
+  },
+  "ai-christmas-photo": {
+    aspectRatio: "auto",
+    model: "gpt-image-2.5-flare",
+    prompt: christmasPrompt,
+    promptSlug: CHRISTMAS_PROMPT_SLUG,
   },
   "game-camera": {
     aspectRatio: "auto",

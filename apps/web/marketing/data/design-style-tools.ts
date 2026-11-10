@@ -38,7 +38,11 @@ function dreamcoreSignupCoverage(locale: "ja" | "ko") {
   return `${SIGNUP_BONUS_CREDITS}크레딧이면 이 이미지를 ${dreamcoreSheetsFromSignup}장까지 만들 수 있습니다.`;
 }
 
-export const designStyleSlugs = ["ai-dreamcore-generator", "ai-fauvism-generator"] as const;
+export const designStyleSlugs = [
+  "ai-dreamcore-generator",
+  "ai-fauvism-generator",
+  "ai-christmas-photo",
+] as const;
 type DesignStyleSlug = (typeof designStyleSlugs)[number];
 
 export function getDesignStyleTryExampleLabel(locale: MarketingLocale) {
@@ -101,6 +105,22 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       exampleNote:
         "AI style study from the source photo. Bold, non-natural color planes and brushwork remake the scene; your result may differ.",
     },
+    "ai-christmas-photo": {
+      title: "AI Christmas Photo Generator",
+      description:
+        "Upload one photo and turn it into a warm Christmas portrait — decorated tree, warm string lights, a snowy window — while keeping the same recognizable face.",
+      difference: [
+        "Is this a sticker or a filter?",
+        "No. The tool rebuilds the scene around the person you uploaded: a decorated tree, warm string lights, and a snowy window, while keeping the same face, pose, and crop. Nothing is pasted on top of the photo.",
+      ],
+      output: [
+        "Will the face stay the same?",
+        "The tool aims to preserve identity, pose, and composition, but AI can still change small details. Check faces, hands, glasses, and clothing before you send or print the result.",
+      ],
+      exampleTitle: "A phone snapshot, remade for the holidays",
+      exampleNote:
+        "AI style study from the source photo. The scene is rebuilt around the same subject; your result may differ.",
+    },
   },
   "zh-CN": {
     "ai-dreamcore-generator": {
@@ -135,6 +155,22 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       exampleTitle: "相同构图，强烈色彩",
       exampleNote:
         "基于展示原图制作的 AI 风格示意。鲜明的非自然色面和笔触重画场景；你的生成结果可能不同。",
+    },
+    "ai-christmas-photo": {
+      title: "AI 圣诞照片生成器",
+      description:
+        "上传一张照片，生成有圣诞树、暖色灯串和落雪窗景的节日肖像，尽量保留原本可辨认的面部特征。",
+      difference: [
+        "这是贴纸或滤镜吗？",
+        "不是。工具会围绕你上传的人重新构建场景：装饰好的圣诞树、暖色灯串和落雪的窗户，同时保留同一张脸、姿态和构图，而不是在照片上贴素材。",
+      ],
+      output: [
+        "脸会保持不变吗？",
+        "工具会尽量保留人物可辨认的五官、姿态和构图，但 AI 仍可能改变细节。发送或打印前请检查面部、手部、眼镜和服装。",
+      ],
+      exampleTitle: "一张手机随手拍，变成节日肖像",
+      exampleNote:
+        "基于展示原图制作的 AI 风格示意。场景围绕同一主体重新构建，主体仍可辨认；你的生成结果可能不同。",
     },
   },
   ja: {
@@ -188,6 +224,22 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       exampleNote:
         "表示した元写真から作成したAIスタイルの参考例です。鮮やかな色面と筆致で描き直しています。実際の結果は異なる場合があります。",
     },
+    "ai-christmas-photo": {
+      title: "AI クリスマスフォト生成",
+      description:
+        "写真を1枚アップロードすると、飾られたツリー、暖かなライト、雪の窓があるクリスマス肖像に加工します。顔立ちは見分けられるまま、プロンプトは要りません。",
+      difference: [
+        "ステッカーやフィルターですか？",
+        "いいえ。アップロードした人物を中心に、飾られたツリー、暖かなライト、雪の窓がある場面を作り直します。写真の上に素材を貼るのではなく、同じ顔、ポーズ、構図を保ちます。",
+      ],
+      output: [
+        "顔はそのまま残りますか？",
+        "本人と分かる顔立ち、ポーズ、構図を保つことを目指しますが、細部が変わる場合があります。送信や印刷の前に顔、手、眼鏡、服装を確認してください。",
+      ],
+      exampleTitle: "スマホの一枚を、祝日の肖像に",
+      exampleNote:
+        "表示した元写真から作成したAIスタイルの参考例です。同じ被写体を中心に場面を作り直しています。実際の結果は異なる場合があります。",
+    },
   },
   ko: {
     "ai-dreamcore-generator": {
@@ -239,6 +291,22 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       exampleTitle: "같은 구도, 대담한 색채",
       exampleNote:
         "표시된 원본 사진으로 만든 AI 스타일 참고 예시입니다. 선명한 색면과 붓질로 장면을 다시 그렸으며 실제 결과는 다를 수 있어요.",
+    },
+    "ai-christmas-photo": {
+      title: "AI 크리스마스 사진 생성기",
+      description:
+        "사진 한 장을 올리면 장식한 트리, 따뜻한 조명, 눈 내린 창가가 있는 크리스마스 인물 사진으로 바꿉니다. 알아볼 수 있는 얼굴은 유지하며 프롬프트는 필요 없어요.",
+      difference: [
+        "스티커나 필터인가요?",
+        "아니요. 업로드한 인물을 중심으로 장식한 트리, 따뜻한 조명, 눈 내린 창가 장면을 다시 만듭니다. 사진 위에 소재를 붙이는 방식이 아니라 같은 얼굴, 자세, 구도를 유지합니다.",
+      ],
+      output: [
+        "얼굴이 그대로 유지되나요?",
+        "본인임을 알아볼 수 있는 얼굴, 자세, 구도를 유지하려 하지만 작은 부분은 달라질 수 있어요. 보내거나 인쇄하기 전에 얼굴, 손, 안경, 옷을 확인하세요.",
+      ],
+      exampleTitle: "휴대폰 스냅 한 장, 연말 인물 사진으로",
+      exampleNote:
+        "표시된 원본 사진으로 만든 AI 스타일 참고 예시입니다. 같은 피사체를 중심으로 장면을 다시 만들며 실제 결과는 다를 수 있어요.",
     },
   },
 };
@@ -328,6 +396,26 @@ const shared = {
   }
 >;
 
+const designStylePromptSlugs: Record<DesignStyleSlug, string> = {
+  "ai-dreamcore-generator": "photo-to-dreamcore",
+  "ai-fauvism-generator": "photo-to-fauvism",
+  "ai-christmas-photo": "photo-to-christmas",
+};
+
+const designStyleRelatedTools: Record<DesignStyleSlug, string[]> = {
+  "ai-dreamcore-generator": [
+    "ai-fauvism-generator",
+    "photo-to-illustration",
+    "photo-to-oil-painting",
+  ],
+  "ai-fauvism-generator": [
+    "ai-dreamcore-generator",
+    "photo-to-illustration",
+    "photo-to-oil-painting",
+  ],
+  "ai-christmas-photo": ["ai-dreamcore-generator", "ai-fauvism-generator", "photo-to-illustration"],
+};
+
 export function getDesignStylePage(
   slug: string,
   locale: MarketingLocale,
@@ -346,14 +434,8 @@ export function getDesignStylePage(
     ...(text.faqBody ? { faqBody: text.faqBody } : {}),
     heroMode: "reference-redraw",
     requiresReferenceImage: true,
-    promptPresetIds: [
-      style === "ai-dreamcore-generator" ? "photo-to-dreamcore" : "photo-to-fauvism",
-    ],
-    relatedTools: [
-      style === "ai-dreamcore-generator" ? "ai-fauvism-generator" : "ai-dreamcore-generator",
-      "photo-to-illustration",
-      "photo-to-oil-painting",
-    ],
+    promptPresetIds: [designStylePromptSlugs[style]],
+    relatedTools: designStyleRelatedTools[style],
     faqs: [
       ...(text.leadingFaqs ?? []),
       text.difference,
@@ -372,12 +454,19 @@ export function getDesignStylePage(
   };
 }
 
-const dreamcoreExampleFiles = [
-  ["dreamcore-source.webp", "dreamcore-result.webp"],
-  ["dreamcore-corridor-source.webp", "dreamcore-corridor-result.webp"],
-  ["dreamcore-playground-source.webp", "dreamcore-playground-result.webp"],
-  ["dreamcore-residential-source.webp", "dreamcore-residential-result.webp"],
-] as const;
+const designStyleExampleFiles: Record<DesignStyleSlug, readonly (readonly [string, string])[]> = {
+  "ai-dreamcore-generator": [
+    ["dreamcore-source.webp", "dreamcore-result.webp"],
+    ["dreamcore-corridor-source.webp", "dreamcore-corridor-result.webp"],
+    ["dreamcore-playground-source.webp", "dreamcore-playground-result.webp"],
+    ["dreamcore-residential-source.webp", "dreamcore-residential-result.webp"],
+  ],
+  "ai-fauvism-generator": [["fauvism-source.webp", "fauvism-result.webp"]],
+  "ai-christmas-photo": [
+    ["christmas-source.webp", "christmas-result.webp"],
+    ["christmas-pet-source.webp", "christmas-pet-result.webp"],
+  ],
+};
 
 /** Extra nostalgic pairs after the original lily study. */
 const dreamcoreExtraScenes: Record<MarketingLocale, { title: string; note: string }[]> = {
@@ -439,6 +528,61 @@ const dreamcoreExtraScenes: Record<MarketingLocale, { title: string; note: strin
   ],
 };
 
+/** Two Christmas pairs: a portrait and a pet snapshot. */
+const christmasExampleScenes: Record<MarketingLocale, { title: string; note: string }[]> = {
+  en: [
+    {
+      title: "A casual selfie, remade as a Christmas portrait",
+      note: "The same face and pose stay in place while the room gains a tree, warm string lights, and a snowy window.",
+    },
+    {
+      title: "A pet snapshot in front of the tree",
+      note: "The dog keeps its markings and pose as the scene becomes a warm Christmas interior.",
+    },
+  ],
+  "zh-CN": [
+    {
+      title: "随手自拍，变成圣诞肖像",
+      note: "同一张脸和姿态保持不变，房间加上圣诞树、暖色灯串和落雪的窗。",
+    },
+    {
+      title: "宠物随手拍，移到圣诞树前",
+      note: "狗的花色与姿态保持不变，场景变成温暖的圣诞室内。",
+    },
+  ],
+  ja: [
+    {
+      title: "何気ない自撮りを、クリスマスの肖像に",
+      note: "同じ顔とポーズのまま、部屋にツリー、暖かなライト、雪の窓が加わります。",
+    },
+    {
+      title: "ツリーの前のペット写真",
+      note: "犬の毛柄とポーズを保ちながら、場面が温かなクリスマスの室内になります。",
+    },
+  ],
+  ko: [
+    {
+      title: "무심코 찍은 셀피, 크리스마스 초상으로",
+      note: "같은 얼굴과 자세는 그대로 두고 방에 트리, 따뜻한 조명, 눈 내린 창가를 더합니다.",
+    },
+    {
+      title: "트리 앞의 반려동물 스냅",
+      note: "강아지의 무늬와 자세는 유지한 채 장면이 따뜻한 크리스마스 실내로 바뀝니다.",
+    },
+  ],
+};
+
+function exampleScenesForStyle(
+  style: DesignStyleSlug,
+  text: Copy,
+  locale: MarketingLocale,
+): { title: string; note: string }[] {
+  const own = { title: text.exampleTitle, note: text.exampleNote };
+  if (style === "ai-dreamcore-generator") return [own, ...dreamcoreExtraScenes[locale]];
+  if (style === "ai-christmas-photo") return [...christmasExampleScenes[locale]];
+  return [own];
+}
+
 export function getDesignStyleExamples(
   slug: string,
   locale: MarketingLocale,
@@ -448,14 +592,8 @@ export function getDesignStyleExamples(
   const style = slug as DesignStyleSlug;
   const text = copy[locale][style];
   const common = shared[locale];
-  const scenes =
-    style === "ai-dreamcore-generator"
-      ? [{ title: text.exampleTitle, note: text.exampleNote }, ...dreamcoreExtraScenes[locale]]
-      : [{ title: text.exampleTitle, note: text.exampleNote }];
-  const files =
-    style === "ai-dreamcore-generator"
-      ? dreamcoreExampleFiles
-      : ([["fauvism-source.webp", "fauvism-result.webp"]] as const);
+  const scenes = exampleScenesForStyle(style, text, locale);
+  const files = designStyleExampleFiles[style];
   return {
     title: common.examples,
     body: text.exampleNote,

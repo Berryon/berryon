@@ -113,6 +113,7 @@ describe("private-avatar schemas", () => {
     consent: true as const,
     generateAudio: false,
     referenceImages: [referenceImage("one"), referenceImage("two")],
+    toolSlug: "hotel-lobby-ai",
   };
 
   it("accepts one or two uploaded photos with literal consent", () => {
@@ -127,6 +128,47 @@ describe("private-avatar schemas", () => {
       expect(parsed.referenceImages).toEqual(referenceImages);
       expect(parsed.generateAudio).toBe(false);
       expect(parsed.consent).toBe(true);
+    }
+  });
+
+  it("carries the owning trend-page slug for task attribution", () => {
+    for (const toolSlug of ["hotel-lobby-ai", "ai-christmas-video", "video2", "x".repeat(100)]) {
+      const parsed = marketingPrivateAvatarVideoGenerateSchema.parse({
+        ...privateAvatarRequest,
+        toolSlug,
+      });
+
+      expect(parsed.toolSlug).toBe(toolSlug);
+    }
+    // Surrounding whitespace is normalized before the kebab-case check.
+    expect(
+      marketingPrivateAvatarVideoGenerateSchema.parse({
+        ...privateAvatarRequest,
+        toolSlug: "  hotel-lobby-ai  ",
+      }).toolSlug,
+    ).toBe("hotel-lobby-ai");
+  });
+
+  it("rejects missing, blank, non-kebab, or overlong tool slugs", () => {
+    for (const patch of [
+      { toolSlug: undefined },
+      { toolSlug: "" },
+      { toolSlug: "   " },
+      { toolSlug: "Hotel-Lobby-AI" },
+      { toolSlug: "hotel lobby ai" },
+      { toolSlug: "hotel_lobby_ai" },
+      { toolSlug: "hotel--lobby" },
+      { toolSlug: "-hotel-lobby" },
+      { toolSlug: "hotel-lobby-" },
+      { toolSlug: "x".repeat(101) },
+      { toolSlug: 7 },
+    ]) {
+      expect(
+        marketingPrivateAvatarVideoGenerateSchema.safeParse({
+          ...privateAvatarRequest,
+          ...patch,
+        }).success,
+      ).toBe(false);
     }
   });
 

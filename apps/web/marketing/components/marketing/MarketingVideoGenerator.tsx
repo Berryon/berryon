@@ -440,6 +440,7 @@ export function MarketingVideoGenerator({
           generateAudio: request.body.generateAudio,
           referenceImages: request.body.referenceImages ?? [],
           consent,
+          toolSlug: slug,
         });
         if (!privateAvatarBody) {
           setError(copy.rejected);

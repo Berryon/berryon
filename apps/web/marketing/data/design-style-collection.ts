@@ -145,4 +145,18 @@ export const designStyleCollection = [
       ko: ["야수파 색채", "자유로운 붓질과 예상 밖의 색으로 사진을 표현력 있는 그림으로."],
     },
   },
+  {
+    id: "christmas",
+    route: "/ai-christmas-photo",
+    kind: "ai",
+    beforeSrc: "/design-tools/christmas-source.webp",
+    afterSrc: "/design-tools/christmas-result.webp",
+    position: "50% 50%",
+    copy: {
+      en: ["Christmas portrait", "One photo becomes a warm holiday portrait with the same face."],
+      "zh-CN": ["圣诞肖像", "一张照片，变成保留原本面孔的节日肖像。"],
+      ja: ["クリスマス肖像", "1枚の写真を、同じ顔のまま温かな祝日の肖像に。"],
+      ko: ["크리스마스 인물 사진", "사진 한 장이 같은 얼굴의 따뜻한 연말 인물 사진이 됩니다."],
+    },
+  },
 ] as const;

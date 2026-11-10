@@ -360,6 +360,12 @@ export const publicRouteEntries = [
     module: "pages/public/angry-dance-filter.tsx",
     locales: [],
   },
+  {
+    id: "ai-christmas-video",
+    path: "ai-christmas-video",
+    module: "pages/public/ai-christmas-video.tsx",
+    locales: [],
+  },
 ] as const;
 
 export const publicPrerenderPaths = [

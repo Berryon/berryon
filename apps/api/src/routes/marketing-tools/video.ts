@@ -116,7 +116,7 @@ export default new Hono()
             projectId: null,
             aiService,
             source: "marketing_tool",
-            metadata: { marketingTool: { toolSlug: "hotel-lobby-ai" } },
+            metadata: { marketingTool: { toolSlug: data.toolSlug } },
             request: {
               aspectRatio: data.aspectRatio,
               duration: data.duration,

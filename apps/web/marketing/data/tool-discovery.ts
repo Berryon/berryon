@@ -144,6 +144,12 @@ const angryDanceFilterDiscovery: [string, string] = [
   "Upload two photos and generate a silent 4-second 9:16 clip of the pair hitting an angry dance routine. Add the trend sound, then post it.",
 ];
 
+/** The page is English-only; discovery labels stay in English until it is translated. */
+const aiChristmasVideoDiscovery: [string, string] = [
+  "AI Christmas Video Generator",
+  "Describe a Christmas scene and get a silent 4-second 9:16 clip: a snowy street, a candlelit card, a tree-lit room. Add music in the app, then post or send it.",
+];
+
 const videoIntentDiscovery: Record<
   MarketingLocale,
   Record<"generator" | "film" | "trailer", [string, string]>
@@ -229,6 +235,14 @@ export function getDiscoveryTools(locale: MarketingLocale): DiscoveryTool[] {
       category: "design",
       kind: "ai",
       afterSrc: "/megalophobia-pictures/endless-cathedral-nave.webp",
+    },
+    {
+      href: "/ai-christmas-video",
+      label: aiChristmasVideoDiscovery[0],
+      body: aiChristmasVideoDiscovery[1],
+      category: "design",
+      kind: "ai",
+      afterSrc: "/ai-christmas-video/street-poster.webp",
     },
     {
       href: "/angry-dance-filter",

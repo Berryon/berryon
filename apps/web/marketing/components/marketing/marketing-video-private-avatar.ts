@@ -6,6 +6,9 @@ import type { ReferenceUploadConfig } from "./marketing-video-reference-upload";
 /** Server-side review budget is ~90s; the client gives the request a little more room. */
 export const PRIVATE_AVATAR_CLIENT_TIMEOUT_MS = 120_000;
 
+/** Kebab-case page slug; mirrors the shared private-avatar schema's `toolSlug` rule. */
+const TOOL_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 export type PrivateAvatarMode = "photos" | "presets";
 
 export type PrivateAvatarConfig = ReferenceUploadConfig & {
@@ -46,6 +49,8 @@ export type PrivateAvatarRequestBody = {
   generateAudio?: boolean;
   referenceImages: string[];
   consent: true;
+  /** Kebab-case slug of the trend page that owns the request; the task is attributed to it. */
+  toolSlug: string;
 };
 
 export type PrivateAvatarReviewFailure = {
@@ -54,7 +59,7 @@ export type PrivateAvatarReviewFailure = {
   retryable: boolean;
 };
 
-/** The endpoint accepts 1-2 uploaded photos and a literal `consent: true`. */
+/** The endpoint accepts 1-2 uploaded photos, a literal `consent: true`, and the page slug. */
 export function buildPrivateAvatarRequestBody(input: {
   prompt: string;
   model: VideoModel;
@@ -64,10 +69,13 @@ export function buildPrivateAvatarRequestBody(input: {
   generateAudio?: boolean;
   referenceImages: readonly (string | null | undefined)[];
   consent: boolean;
+  toolSlug: string;
 }): PrivateAvatarRequestBody | null {
   if (input.consent !== true || input.model !== "seedance-2.0") return null;
   const referenceImages = input.referenceImages.filter((url): url is string => Boolean(url));
   if (referenceImages.length < 1 || referenceImages.length > 2) return null;
+  const toolSlug = input.toolSlug.trim();
+  if (!toolSlug || toolSlug.length > 100 || !TOOL_SLUG_PATTERN.test(toolSlug)) return null;
   return {
     prompt: input.prompt.trim(),
     model: input.model,
@@ -77,6 +85,7 @@ export function buildPrivateAvatarRequestBody(input: {
     ...(input.generateAudio === undefined ? {} : { generateAudio: input.generateAudio }),
     referenceImages,
     consent: true,
+    toolSlug,
   };
 }
 

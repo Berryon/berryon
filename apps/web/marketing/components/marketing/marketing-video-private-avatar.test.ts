@@ -48,7 +48,7 @@ test("consent gate: needs consent plus every required upload before submit", () 
   assert.equal(ready({ slotCount: 0 }), false);
 });
 
-test("private-avatar request body carries consent and 1-2 uploaded photos", () => {
+test("private-avatar request body carries consent, 1-2 uploaded photos, and the page slug", () => {
   const input = {
     aspectRatio: "9:16" as const,
     consent: true,
@@ -58,6 +58,7 @@ test("private-avatar request body carries consent and 1-2 uploaded photos", () =
     prompt: "  Two friends perform on the orange set.  ",
     referenceImages: [referenceUrl("one"), referenceUrl("two")],
     resolution: "480p" as const,
+    toolSlug: "hotel-lobby-ai",
   };
 
   const body = buildPrivateAvatarRequestBody(input);
@@ -70,9 +71,30 @@ test("private-avatar request body carries consent and 1-2 uploaded photos", () =
     prompt: "Two friends perform on the orange set.",
     referenceImages: [referenceUrl("one"), referenceUrl("two")],
     resolution: "480p",
+    toolSlug: "hotel-lobby-ai",
   });
   // The body is exactly what the private-avatar endpoint's strict schema validates.
   assert.equal(marketingPrivateAvatarVideoGenerateSchema.safeParse(body).success, true);
+  assert.equal(
+    buildPrivateAvatarRequestBody({ ...input, toolSlug: "ai-christmas-video" })?.toolSlug,
+    "ai-christmas-video",
+  );
+  // Surrounding whitespace is normalized, matching the shared schema.
+  assert.equal(
+    buildPrivateAvatarRequestBody({ ...input, toolSlug: "  hotel-lobby-ai  " })?.toolSlug,
+    "hotel-lobby-ai",
+  );
+  for (const toolSlug of [
+    "",
+    "   ",
+    "Hotel-Lobby-AI",
+    "hotel lobby ai",
+    "hotel_lobby_ai",
+    "hotel--lobby",
+    "x".repeat(101),
+  ]) {
+    assert.equal(buildPrivateAvatarRequestBody({ ...input, toolSlug }), null);
+  }
   assert.equal(
     buildPrivateAvatarRequestBody({ ...input, referenceImages: [referenceUrl("one")] })
       ?.referenceImages.length,

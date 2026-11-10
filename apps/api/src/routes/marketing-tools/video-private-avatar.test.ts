@@ -95,7 +95,7 @@ async function createTwoUploads(app: App) {
   ]);
 }
 
-function privateAvatarBody(referenceImages: string[]) {
+function privateAvatarBody(referenceImages: string[], toolSlug = "hotel-lobby-ai") {
   return {
     aspectRatio: "9:16",
     consent: true,
@@ -105,6 +105,7 @@ function privateAvatarBody(referenceImages: string[]) {
     prompt: "Two people step into an orange photo booth.",
     referenceImages,
     resolution: "480p",
+    toolSlug,
   };
 }
 
@@ -135,10 +136,11 @@ describe("marketing private-avatar video route", () => {
     });
 
     const idempotencyKey = randomUUID();
+    const submittedSlug = "ai-christmas-video";
     const response = await post(
       app.app,
       "/marketing-tools/video/private-avatar",
-      privateAvatarBody(references),
+      privateAvatarBody(references, submittedSlug),
       idempotencyKey,
     );
 
@@ -158,7 +160,8 @@ describe("marketing private-avatar video route", () => {
 
     const [stored] = await readTasks(created.id);
     expect(stored?.requestPayload).toMatchObject({
-      metadata: { marketingTool: { toolSlug: "hotel-lobby-ai" } },
+      // The page's own slug is attributed, never a hardcoded one.
+      metadata: { marketingTool: { toolSlug: submittedSlug } },
       payload: {
         generateAudio: false,
         referenceAssets: ["asset://asset-a", "asset://asset-b"],
@@ -172,7 +175,7 @@ describe("marketing private-avatar video route", () => {
     const replay = await post(
       app.app,
       "/marketing-tools/video/private-avatar",
-      privateAvatarBody(references),
+      privateAvatarBody(references, submittedSlug),
       idempotencyKey,
     );
     expect(replay.status).toBe(201);
@@ -180,6 +183,33 @@ describe("marketing private-avatar video route", () => {
       json.data.task.id,
     );
     expect(await readTasks(created.id)).toHaveLength(1);
+  });
+
+  it("rejects a missing or invalid toolSlug before review and task submission", async () => {
+    const created = await createSignedInUser();
+    const app = createTestApp();
+    const references = await createTwoUploads(app);
+    const creditsBefore = await readUserCredits(created.id);
+
+    for (const patch of [
+      { toolSlug: undefined },
+      { toolSlug: "" },
+      { toolSlug: "   " },
+      { toolSlug: "Hotel Lobby AI" },
+      { toolSlug: "hotel_lobby_ai" },
+      { toolSlug: "hotel--lobby" },
+      { toolSlug: "x".repeat(101) },
+    ]) {
+      const response = await post(app.app, "/marketing-tools/video/private-avatar", {
+        ...privateAvatarBody(references),
+        ...patch,
+      });
+      expect(response.status).toBe(400);
+    }
+
+    expect(privateAvatar.review).not.toHaveBeenCalled();
+    expect(await readTasks(created.id)).toHaveLength(0);
+    expect(await readUserCredits(created.id)).toBe(creditsBefore);
   });
 
   it("returns 422 for a refused review without creating a task or charging credits", async () => {

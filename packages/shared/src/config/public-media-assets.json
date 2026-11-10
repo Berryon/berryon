@@ -6346,5 +6346,81 @@
     "contentType": "image/webp",
     "width": 1200,
     "height": 800
+  },
+  "/ai-christmas-video/card-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/d2c4368f6292416f/ai-christmas-video/card-poster.webp",
+    "sha256": "d2c4368f6292416ffae9287782863a74248c5737847470819b297dc91475a9e6",
+    "bytes": 51382,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 1280
+  },
+  "/ai-christmas-video/card.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/9bd5c0cdca636e5a/ai-christmas-video/card.mp4",
+    "sha256": "9bd5c0cdca636e5adae6d92873dac7a8da8ead328f98e27b093229135ffd2e57",
+    "bytes": 1041886,
+    "contentType": "video/mp4"
+  },
+  "/ai-christmas-video/og.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/ec5b88a930f12dbb/ai-christmas-video/og.webp",
+    "sha256": "ec5b88a930f12dbbaa2c817477aad102667360140f1fa6d8183ddfc27277c6a8",
+    "bytes": 73068,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 630
+  },
+  "/ai-christmas-video/street-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/bd7ea207d9a8f109/ai-christmas-video/street-poster.webp",
+    "sha256": "bd7ea207d9a8f109cc770fcc62d2bfcd1d3980e26fecab844146e53517346f39",
+    "bytes": 113964,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 1280
+  },
+  "/ai-christmas-video/street.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/5540f3a7b44deef0/ai-christmas-video/street.mp4",
+    "sha256": "5540f3a7b44deef071c1368ca96ae8ed45300843e6755f29d6c49af0866a092f",
+    "bytes": 1682619,
+    "contentType": "video/mp4"
+  },
+  "/blog/ai-christmas-photo-prompts/cover.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/fcfe55adfc1f4c20/blog/ai-christmas-photo-prompts/cover.webp",
+    "sha256": "fcfe55adfc1f4c202e3a960849a23d54f8d547e117595eb106e53283a259ae14",
+    "bytes": 124292,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 630
+  },
+  "/design-tools/christmas-pet-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/c99dc9d342d22d82/design-tools/christmas-pet-result.webp",
+    "sha256": "c99dc9d342d22d824c53183bfae6d35fd9797a8a35185af10710c59e2d46b185",
+    "bytes": 102736,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/christmas-pet-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/a0b0b6f27699e0d6/design-tools/christmas-pet-source.webp",
+    "sha256": "a0b0b6f27699e0d6ddf9c1a55f65cde721829f62b0e3ec8181cf71c1090ea0e6",
+    "bytes": 78370,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/christmas-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/fc89f16b46d05052/design-tools/christmas-result.webp",
+    "sha256": "fc89f16b46d05052fc37c73bedc33a0605c43feb28a12a4bfff6ebe7a67cbc7f",
+    "bytes": 109970,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/christmas-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/86df86d120f99201/design-tools/christmas-source.webp",
+    "sha256": "86df86d120f9920145a85ee09ba1f903d9c479ff289592b22b113831e33dcdf8",
+    "bytes": 76388,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
   }
 }

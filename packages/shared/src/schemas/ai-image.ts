@@ -344,6 +344,13 @@ export const marketingPrivateAvatarVideoGenerateSchema = z
     generateAudio: z.boolean().optional(),
     referenceImages: z.array(mediaReferenceSchema).min(1).max(2),
     consent: z.literal(true),
+    /** Kebab-case slug of the trend page that owns the request; stored for task attribution. */
+    toolSlug: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "toolSlug must be a kebab-case slug"),
   })
   .strict()
   .refine((value) => isVideoDurationInRange(value.model, value.duration), {
