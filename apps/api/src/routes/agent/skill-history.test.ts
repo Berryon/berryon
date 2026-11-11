@@ -22,6 +22,18 @@ async function createRun(userId: string, projectId: string, snapshot?: AgentSkil
 }
 
 describe("skill history", () => {
+  it("resolves a captured current version before it has been used, without replacing unknown versions", async () => {
+    const owner = await createTestUser();
+    const project = await createTestProject(owner.id);
+    const official = getProductSkillDefinition("photo-to-crayon")!;
+    expect(
+      await loadAgentSkillVersion(project.id, owner.id, official.id, official.version),
+    ).toEqual(official);
+    expect(
+      await loadAgentSkillVersion(project.id, owner.id, official.id, "unavailable-version"),
+    ).toBeUndefined();
+  });
+
   it("restores an explicitly requested persisted Skill version", async () => {
     const owner = await createTestUser();
     const project = await createTestProject(owner.id);

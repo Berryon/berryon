@@ -17,6 +17,7 @@ import { CanvasTopBar } from "@/components/canvas/canvas-top-bar";
 import { ChatPanel } from "@/components/canvas/chat-panel";
 import { getVisibleAgentEvents } from "@/components/canvas/chat-panel-visible-events";
 import { type ChatMessage, type ChatMessageMode, useAgentStore } from "@/stores/use-agent-store";
+import { AgentAppendLab } from "./agent-append-lab";
 
 type LabScenario = {
   id: string;
@@ -63,6 +64,13 @@ function buildLabScenarios(t: (key: string) => string): LabScenario[] {
       messages: [],
       events: [],
     },
+    ...["working", "queued", "paused"].map((state) => ({
+      id: `append-${state}`,
+      label: t(`appendLab.scenarios.${state}`),
+      description: t("appendLab.description"),
+      messages: [],
+      events: [],
+    })),
     {
       id: "empty",
       label: "Empty state",
@@ -446,6 +454,11 @@ export function AgentPanelLabPage() {
     () => getVisibleAgentEvents(activeScenario.events, activeScenario.messages.length > 0),
     [activeScenario],
   );
+
+  const appendScenario = activeScenario.id.replace("append-", "");
+  if (appendScenario === "working" || appendScenario === "queued" || appendScenario === "paused") {
+    return <AgentAppendLab key={appendScenario} initialScenario={appendScenario} />;
+  }
 
   if (isResizableDock) {
     return <ResizableDockLab />;

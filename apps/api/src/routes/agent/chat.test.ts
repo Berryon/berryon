@@ -5,6 +5,7 @@ vi.mock("../../lib/media-resource-access", async (original) => ({
   readVerifiedImageDimensions: vi.fn(async () => ({ width: 1, height: 1 })),
 }));
 
+import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +15,9 @@ import { grantGenerationClearance } from "../../lib/generation-clearance-service
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { createTestProject, createTestUser } from "../../test/setup";
+import { startAgentRun } from "./agent-run-persistence";
+import { createAgentSteeringController } from "./agent-steering-controller";
+import { acceptAgentSteering } from "./agent-steering-persistence";
 import { testBrandContext } from "./brand-context.fixture";
 import {
   createMockStreamWithTools,
@@ -111,6 +115,42 @@ describe("Agent Chat Route", () => {
   });
 
   describe("POST /chat", () => {
+    it("deduplicates a previously accepted steering ID before model setup or paid preflight", async () => {
+      const run = await startAgentRun({
+        projectId: testProject.id,
+        userId: testUser.id,
+        model: "steering-test",
+        selectedSkillId: null,
+        userMessage: { text: "Start", content: [{ type: "text", content: "Start" }] },
+      });
+      const scope = { runId: run.runId, projectId: testProject.id, userId: testUser.id };
+      await createAgentSteeringController(scope).open();
+      const clientSubmissionId = randomUUID();
+      await acceptAgentSteering({
+        ...scope,
+        clientSubmissionId,
+        content: [{ type: "text", content: "Use blue" }],
+        persistedContent: [{ type: "text", content: "Use blue" }],
+        message: "Use blue",
+        referenceImages: [],
+        canvasContext: validRequestBody.canvasContext,
+      });
+      env.ANTHROPIC_API_KEY = "";
+      const response = await postChat(createTestApp(), { ...validRequestBody, clientSubmissionId });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        success: true,
+        data: { runId: run.runId, duplicate: true },
+      });
+      expect(mockMessagesStream).not.toHaveBeenCalled();
+      expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
+      expect(mockUploadAgentLogJson).not.toHaveBeenCalled();
+      const rows = await getDb().execute(
+        sql`SELECT id FROM agent_runs WHERE project_id = ${testProject.id}`,
+      );
+      expect(rows).toHaveLength(1);
+    });
+
     it("finalizes a request stopped during preflight without calling the model", async () => {
       const abort = new AbortController();
       abort.abort();

@@ -13,10 +13,12 @@ import extractAssetsRoute from "./extract-assets";
 import generateStoryboardTableRoute from "./generate-storyboard-table";
 import messagesRoute from "./messages";
 import { getProductSkillMetadata } from "./skill-registry";
+import steerRoute from "./steer";
 
 const agentRoute = new Hono()
   .post("/skills/list", (c) => ok(c, { skills: getProductSkillMetadata() }))
   .route("/chat", chatRoute)
+  .route("/steer", steerRoute)
   .route("/actions", actionsRoute)
   .route("/events", eventsRoute)
   .route("/messages", messagesRoute)

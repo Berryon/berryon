@@ -59,6 +59,29 @@ describe("agent context schema", () => {
     expect(parsed.taskSummaries).toHaveLength(1);
   });
 
+  it("accepts optional safe snapshot sequences and rejects invalid ordering markers", () => {
+    const context = {
+      shapes: [],
+      selectedShapeIds: [],
+      viewportBounds: { x: 0, y: 0, w: 1280, h: 720 },
+    };
+    expect(agentContextSchema.parse(context).snapshotSequence).toBeUndefined();
+    for (const snapshotSequence of [0, 1, Number.MAX_SAFE_INTEGER]) {
+      expect(agentContextSchema.parse({ ...context, snapshotSequence }).snapshotSequence).toBe(
+        snapshotSequence,
+      );
+    }
+    for (const snapshotSequence of [
+      -1,
+      1.5,
+      Number.MAX_SAFE_INTEGER + 1,
+      Number.POSITIVE_INFINITY,
+      Number.NaN,
+    ]) {
+      expect(agentContextSchema.safeParse({ ...context, snapshotSequence }).success).toBe(false);
+    }
+  });
+
   it("defaults optional context collections to empty arrays", () => {
     const parsed = agentContextSchema.parse({
       shapes: [],

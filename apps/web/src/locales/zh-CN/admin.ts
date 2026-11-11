@@ -262,6 +262,7 @@ export const admin = {
         mediaResult: "媒体结果",
         error: "错误",
         suggestion: "建议",
+        steeringApplied: "已收到插话",
       },
       roles: {
         user: "用户",

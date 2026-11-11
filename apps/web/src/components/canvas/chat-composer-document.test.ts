@@ -147,3 +147,15 @@ test("send keeps reference and skill order and whitespace inside a mixed message
     [reference],
   );
 });
+
+test("a selected Skill keeps its catalog version in the captured editor snapshot", () => {
+  const attrs = { skillId: "photo-to-crayon", title: "Crayon Drawing", version: "2026-11-10-v2" };
+  const editorJson = {
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "composerSkill", attrs }] }],
+  };
+  const captured = serializeComposerDocument(editorJson);
+  assert.deepEqual(captured.skill, attrs);
+  assert.deepEqual(captured.content, [{ type: "skill", skillId: attrs.skillId }]);
+  assert.deepEqual(serializeComposerDocument(structuredClone(captured.editorJson)).skill, attrs);
+});

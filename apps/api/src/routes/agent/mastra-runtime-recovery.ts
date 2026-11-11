@@ -63,7 +63,9 @@ export async function recoverMastraRuntimeOutput(input: {
       maxProcessorRetries: MAX_AGENT_PROTOCOL_CORRECTIONS,
     });
     const recoveryOutput = await recoveryAgent.stream(
-      toMastraMessages(input.request.initialMessages.slice(-4)),
+      input.fullOutput.messages.length > 0
+        ? input.fullOutput.messages
+        : toMastraMessages(input.request.initialMessages),
       {
         runId: input.runId,
         maxSteps: MAX_AGENT_PROTOCOL_CORRECTIONS + 1,

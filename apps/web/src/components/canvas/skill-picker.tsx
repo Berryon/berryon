@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { api, unwrap } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { styleCollection } from "../../../marketing/data/style-collection";
+import type { ComposerSkillAttrs } from "./chat-composer-skill-node";
 import {
   initialPreviewSkillId,
   previewSkill,
@@ -30,7 +31,7 @@ export function SkillPicker({
 }: {
   committedSkillId?: string | null;
   disabled?: boolean;
-  onSelect: (skill: { skillId: string; title: string }) => void;
+  onSelect: (skill: ComposerSkillAttrs) => void;
 }) {
   const { t } = useTranslation("canvas");
   const [open, setOpen] = useState(false);
@@ -142,7 +143,7 @@ function SkillPreview({
   t,
 }: {
   skill: AgentSkillMetadata;
-  onSelect: (skill: { skillId: string; title: string }) => void;
+  onSelect: (skill: ComposerSkillAttrs) => void;
   t: ReturnType<typeof useTranslation<"canvas">>["t"];
 }) {
   const title = t(`agent.skills.${skill.id}`, { defaultValue: skill.title });
@@ -177,7 +178,7 @@ function SkillPreview({
           size="sm"
           className="w-full"
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => onSelect({ skillId: skill.id, title })}
+          onClick={() => onSelect({ skillId: skill.id, title, version: skill.version })}
         >
           {t("chat.skills.useSkill")}
         </Button>

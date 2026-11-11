@@ -141,6 +141,39 @@ describe("createOpenAIResponsesAdapter", () => {
     });
   });
 
+  it("keeps tool results, protocol correction, and multimodal steering together in order", async () => {
+    const { client, requests } = createFakeClient([
+      createFakeStream([completed(createResponse({}))]),
+    ]);
+    await createOpenAIResponsesAdapter({ client, model: "test" })
+      .createSession(BASE_REQUEST)
+      .streamTurn({
+        toolResults: [{ toolCallId: "call-1", content: "done", isError: false }],
+        userMessage: "Correct the protocol.",
+        userMessages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: "Use this reference instead." },
+              { type: "image", url: "https://cdn.berryon.ai/new.png" },
+            ],
+          },
+        ],
+      })
+      .final();
+    expect((requests[0].input as unknown[]).slice(-3)).toEqual([
+      { type: "function_call_output", call_id: "call-1", output: "done" },
+      { role: "user", content: "Correct the protocol." },
+      {
+        role: "user",
+        content: [
+          { type: "input_text", text: "Use this reference instead." },
+          { type: "input_image", image_url: "https://cdn.berryon.ai/new.png", detail: "auto" },
+        ],
+      },
+    ]);
+  });
+
   it("replays output and exact tool results for stateless continuation", async () => {
     const firstResponse = createResponse({
       output: [

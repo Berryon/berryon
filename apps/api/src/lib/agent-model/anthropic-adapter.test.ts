@@ -37,6 +37,42 @@ const BASE_REQUEST: AgentModelSessionRequest = {
 };
 
 describe("createAnthropicMessagesAdapter", () => {
+  it("keeps tool results, protocol correction, and multimodal steering together in order", async () => {
+    const { client, requests } = createFakeClient([
+      createFakeStream([messageDelta("end_turn", {}), messageStop()]),
+    ]);
+    await createAnthropicMessagesAdapter({ client, model: "test" })
+      .createSession(BASE_REQUEST)
+      .streamTurn({
+        toolResults: [{ toolCallId: "call-1", content: "done", isError: false }],
+        userMessage: "Correct the protocol.",
+        userMessages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: "Use this reference instead." },
+              { type: "image", url: "https://cdn.berryon.ai/new.png" },
+            ],
+          },
+        ],
+      })
+      .final();
+    expect(requests[0].messages.slice(-3)).toEqual([
+      {
+        role: "user",
+        content: [{ type: "tool_result", tool_use_id: "call-1", content: "done", is_error: false }],
+      },
+      { role: "user", content: "Correct the protocol." },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "Use this reference instead." },
+          { type: "image", source: { type: "url", url: "https://cdn.berryon.ai/new.png" } },
+        ],
+      },
+    ]);
+  });
+
   it("maps the neutral request to the exact Anthropic Messages payload", async () => {
     const stream = createFakeStream([
       messageStart({ input_tokens: 3 }),

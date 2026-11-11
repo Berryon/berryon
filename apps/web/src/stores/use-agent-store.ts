@@ -68,9 +68,33 @@ function sortMessages(messages: ChatMessage[]) {
   );
 }
 
-function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]) {
+function assistantMutationIndex(state: Pick<AgentState, "chatHistory" | "activeRequestId">) {
+  for (let index = state.chatHistory.length - 1; index >= 0; index--) {
+    const message = state.chatHistory[index];
+    if (state.activeRequestId) {
+      if (message.role === "assistant" && message.requestId === state.activeRequestId) return index;
+    } else return message.role === "assistant" ? index : -1;
+  }
+  return -1;
+}
+
+function mergeMessages(
+  current: ChatMessage[],
+  incoming: ChatMessage[],
+  activeRequestId?: string | null,
+) {
   const byId = new Map(current.map((message) => [message.id, message]));
   for (const message of incoming) {
+    // History can lag the stream; keep its request-owned assistant until transport cleanup.
+    if (
+      activeRequestId &&
+      message.run?.runId &&
+      current.some(
+        (existing) =>
+          existing.requestId === activeRequestId && existing.run?.runId === message.run?.runId,
+      )
+    )
+      continue;
     byId.set(message.id, message);
     if (message.run?.runId) {
       for (const [id, existing] of byId) {
@@ -170,11 +194,23 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       chatHistory: state.chatHistory.filter((message) => message.id !== messageId),
     })),
 
+  upsertSteeringMessage: (projectId, requestId, runId, message) => {
+    if (!get().isActiveRequest(projectId, requestId) || get().activeRunId !== runId) return;
+    set((state) => ({
+      chatHistory: mergeMessages(
+        state.chatHistory,
+        [toChatMessage(message)],
+        state.activeRequestId,
+      ),
+    }));
+  },
+
   appendToLastAssistant: (chunk) => {
     set((s) => {
       const history = [...s.chatHistory];
-      const last = history[history.length - 1];
-      if (!last || last.role !== "assistant") return s;
+      const index = assistantMutationIndex(s);
+      const last = history[index];
+      if (last?.role !== "assistant") return s;
       const segments = [...last.segments];
       const lastSeg = segments[segments.length - 1];
       if (lastSeg?.type === "text") {
@@ -182,7 +218,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       } else {
         segments.push({ type: "text", content: chunk });
       }
-      history[history.length - 1] = { ...last, segments };
+      history[index] = { ...last, segments };
       return { chatHistory: history };
     });
   },
@@ -190,11 +226,12 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   startTextSegment: () => {
     set((s) => {
       const history = [...s.chatHistory];
-      const last = history[history.length - 1];
-      if (!last || last.role !== "assistant") return s;
+      const index = assistantMutationIndex(s);
+      const last = history[index];
+      if (last?.role !== "assistant") return s;
       const lastSeg = last.segments[last.segments.length - 1];
       if (lastSeg?.type === "text" && lastSeg.content === "") return s;
-      history[history.length - 1] = {
+      history[index] = {
         ...last,
         segments: [...last.segments, { type: "text", content: "" }],
       };
@@ -271,6 +308,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       chatHistory: mergeMessages(
         state.chatHistory.filter((message) => message.id.startsWith("msg-")),
         messages.map(toChatMessage),
+        state.activeRequestId,
       ),
     }));
   },
@@ -278,14 +316,22 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   prependOlderMessages: (projectId, messages) => {
     if (get().activeProjectId !== projectId) return;
     set((state) => ({
-      chatHistory: mergeMessages(state.chatHistory, messages.map(toChatMessage)),
+      chatHistory: mergeMessages(
+        state.chatHistory,
+        messages.map(toChatMessage),
+        state.activeRequestId,
+      ),
     }));
   },
 
   appendNewerMessages: (projectId, messages) => {
     if (get().activeProjectId !== projectId) return;
     set((state) => ({
-      chatHistory: mergeMessages(state.chatHistory, messages.map(toChatMessage)),
+      chatHistory: mergeMessages(
+        state.chatHistory,
+        messages.map(toChatMessage),
+        state.activeRequestId,
+      ),
     }));
   },
 
@@ -297,7 +343,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     }
 
     set({
-      activeRunId: events.at(-1)?.runId ?? null,
+      activeRunId: get().activeRequestId ? get().activeRunId : (events.at(-1)?.runId ?? null),
       agentEventsByRunId: eventsByRunId,
     });
   },
@@ -354,14 +400,15 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   addActionToLastAssistant: (action) => {
     set((s) => {
       const history = [...s.chatHistory];
-      const last = history[history.length - 1];
-      if (!last || last.role !== "assistant") return s;
+      const index = assistantMutationIndex(s);
+      const last = history[index];
+      if (last?.role !== "assistant") return s;
       const existing = last.segments
         .filter((seg): seg is { type: "action"; action: ActionStatus } => seg.type === "action")
         .filter((seg) => seg.action.type === action.type);
       const prevFailed = existing.filter((seg) => seg.action.status === "error").length;
       const enriched = prevFailed > 0 ? { ...action, attempt: prevFailed + 1 } : action;
-      history[history.length - 1] = {
+      history[index] = {
         ...last,
         segments: [...last.segments, { type: "action", action: enriched }],
       };
@@ -372,9 +419,10 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   addErrorToLastAssistant: (segment: AgentMessageErrorSegment) => {
     set((state) => {
       const history = [...state.chatHistory];
-      const last = history.at(-1);
-      if (!last || last.role !== "assistant") return state;
-      history[history.length - 1] = {
+      const index = assistantMutationIndex(state);
+      const last = history[index];
+      if (last?.role !== "assistant") return state;
+      history[index] = {
         ...last,
         segments: [...last.segments.filter((item) => item.type !== "error"), segment],
       };
@@ -385,10 +433,11 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   setLastAssistantBrandKit: (segment) => {
     set((s) => {
       const history = [...s.chatHistory];
-      const last = history[history.length - 1];
-      if (!last || last.role !== "assistant") return s;
+      const index = assistantMutationIndex(s);
+      const last = history[index];
+      if (last?.role !== "assistant") return s;
       const segments = last.segments.filter((item) => item.type !== "brand_kit");
-      history[history.length - 1] = {
+      history[index] = {
         ...last,
         segments: [...segments, segment],
       };
@@ -400,8 +449,9 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     let didUpdate = false;
     set((s) => {
       const history = [...s.chatHistory];
-      const last = history[history.length - 1];
-      if (!last || last.role !== "assistant") return s;
+      const index = assistantMutationIndex(s);
+      const last = history[index];
+      if (last?.role !== "assistant") return s;
       const segments = [...last.segments];
       for (let i = segments.length - 1; i >= 0; i--) {
         const seg = segments[i];
@@ -415,7 +465,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
           break;
         }
       }
-      history[history.length - 1] = { ...last, segments };
+      history[index] = { ...last, segments };
       return { chatHistory: history };
     });
     return didUpdate;
@@ -451,8 +501,9 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   addGenerationTaskToLastAssistant: (segment) => {
     set((s) => {
       const history = [...s.chatHistory];
-      const last = history[history.length - 1];
-      if (!last || last.role !== "assistant") return s;
+      const index = assistantMutationIndex(s);
+      const last = history[index];
+      if (last?.role !== "assistant") return s;
 
       const segments = [...last.segments];
       const existingIndex = segments.findIndex(
@@ -472,7 +523,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
         segments.push(nextSegment);
       }
 
-      history[history.length - 1] = { ...last, segments };
+      history[index] = { ...last, segments };
       return { chatHistory: history };
     });
   },

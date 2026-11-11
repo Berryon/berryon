@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import type { AgentEvent } from "@repo/shared";
+import { canClearCapturedDraft } from "./chat-composer-intent";
 import { getVisibleAgentEvents } from "./chat-panel-visible-events";
 
 test("chat panel keeps composer visually separated from the message stream", () => {
@@ -58,8 +59,6 @@ test("chat composer makes generation modes visually unambiguous", () => {
 
   assert.match(composerSource, /chat-composer-agent-surface/);
   assert.doesNotMatch(composerSource, /ShineBorder/);
-  assert.match(controlsSource, /isAgentMode && <LiquidMetalSurface \/>/);
-  assert.doesNotMatch(controlsSource, /<LiquidMetalSurface[^>]*canSend/);
   assert.match(controlsSource, /agent: ArrowUpIcon/);
   assert.match(controlsSource, /"generate-image": ImageIcon/);
   assert.match(controlsSource, /"generate-video": FilmStripIcon/);
@@ -208,7 +207,7 @@ test("chat panel composer guards direct generation against double submit", () =>
   assert.match(source, /if \(submittingRef.current\) return;/);
   assert.match(source, /!isSubmitting &&/);
   assert.match(source, /setIsSubmitting\(true\)/);
-  assert.match(source, /finally \{[\s\S]*?setIsSubmitting\(false\)/);
+  assert.match(source, /finally \{\s*releaseCapture\(\)/);
   assert.match(controlsSource, /SpinnerGapIcon/);
   assert.match(controlsSource, /isSubmitting/);
 });
@@ -483,7 +482,7 @@ test("chat panel releases tldraw focus and keeps clipboard events inside chat", 
   assert.match(composerSource, /insertReferences\(\[reference\], false\)/);
   assert.match(
     composerSource,
-    /setComposerDraft\(""\);[\s\S]{0,160}canvasEditor\.focus\(\);[\s\S]{0,160}chatComposerMode === "generate-image"/,
+    /directClearedRevision = draftRevisionRef\.current;\s*canvasEditor\.focus\(\)/,
   );
   assert.match(composerEditorSource, /if \(focus\) focusComposerEditor\(editor\)/);
   assert.match(canvasSource, /editor\.focus\(\)/);
@@ -515,74 +514,89 @@ test("agent client sends selected Product Skill with the chat request", () => {
   assert.match(source, /setSelectedSkillId\(null\)/);
 });
 
-test("composer releases submission locks and restores only unaccepted requests on errors", async () => {
+test("direct generation releases locks without restoring over accepted requests or newer drafts", async () => {
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel-composer.tsx"), "utf8");
-  const start = source.indexOf("  const handleSend = useCallback(async () => {");
-  const body = source.slice(start, source.indexOf("\n  }, [", start)).split("async () => {")[1];
-  for (const mode of ["agent", "generate-image"]) {
-    for (const outcome of ["throw", "rejected", "accepted-cleanup-error"]) {
-      const snapshot = {
-        content: [{ type: "text", text: "prompt" }],
-        references: [],
-        editorJson: { type: "doc" },
-      };
-      const submittingRef = { current: false };
-      const restored: unknown[] = [];
-      let submitting = false;
-      const send = async () => {
+  const marker = 'async (intent: ComposerSubmitIntent = "queue") => {';
+  const start = source.indexOf(marker);
+  assert.ok(start > 0);
+  const body = source
+    .slice(start + marker.length, source.indexOf("\n    },\n    [", start))
+    .replace("let directClearedRevision: number | null = null", "let directClearedRevision = null");
+  for (const outcome of [
+    "throw",
+    "rejected",
+    "accepted-cleanup-error",
+    "newer-draft",
+    "sketch-error",
+  ]) {
+    const snapshot = {
+      content: [{ type: "text", text: "prompt" }],
+      references: [],
+      editorJson: { type: "doc" },
+    };
+    const submittingRef = { current: false };
+    const draftRevisionRef = { current: 0 };
+    const restored: unknown[] = [];
+    let submitting = false;
+    let cleared = false;
+    const handleSend = runInNewContext(`async () => {${body}\n}`, {
+      intent: "queue",
+      submittingRef,
+      draftRevisionRef,
+      captureSequenceRef: { current: 0 },
+      canClearCapturedDraft,
+      isSessionPending: false,
+      session: { user: { id: "user" } },
+      promptFirstPurchase: async () => false,
+      extractGenerationPrompt: () => "prompt",
+      referenceLimit: 4,
+      directVideoInputMode: "reference",
+      commitCanvasReferences() {},
+      captureCanvasSelectionRef: { current: false },
+      composerDisabled: false,
+      projectId: "project",
+      canvasEditor: { focus() {} },
+      composerEditorRef: {
+        current: {
+          confirmPending: () => snapshot,
+          clear() {
+            cleared = true;
+            draftRevisionRef.current += 1;
+          },
+          restore: (value: unknown) => restored.push(value),
+        },
+      },
+      hasComposerContent: () => true,
+      resolveSketchComposerReferences: async () => {
+        if (outcome === "sketch-error") throw new Error("snapshot unavailable");
+        return snapshot;
+      },
+      useAIStore: { getState: () => ({ projectId: "project" }) },
+      useAgentStore: { getState: () => ({ getChatGenerationOverrides: () => ({}) }) },
+      chatComposerMode: "generate-image",
+      setIsSubmitting: (value: boolean) => {
+        submitting = value;
+      },
+      handleDirectGenerationSend: async () => {
         if (outcome === "throw") throw new Error("canvas context unavailable");
-        return outcome !== "rejected";
-      };
-      const handleSend = runInNewContext(`async () => {${body}\n}`, {
-        submittingRef,
-        isSessionPending: false,
-        session: { user: { id: "user" } },
-        promptFirstPurchase: async () => false,
-        extractGenerationPrompt: () => "prompt",
-        referenceLimit: 4,
-        directVideoInputMode: "reference",
-        commitCanvasReferences() {},
-        captureCanvasSelectionRef: { current: false },
-        composerDisabled: false,
-        projectId: "project",
-        canvasEditor: { focus() {} },
-        composerEditorRef: {
-          current: {
-            confirmPending: () => snapshot,
-            clear() {},
-            restore: (value: unknown) => restored.push(value),
-          },
+        if (outcome === "newer-draft") draftRevisionRef.current += 1;
+        return outcome === "accepted-cleanup-error";
+      },
+      activeMoodboardId: null,
+      discardPendingGenerationDraft() {},
+      queryClient: {
+        invalidateQueries() {
+          throw new Error("cleanup failed");
         },
-        hasComposerContent: () => true,
-        resolveSketchComposerReferences: async () => snapshot,
-        useAIStore: { getState: () => ({ projectId: "project" }) },
-        draftStorageKey: "draft",
-        window: { localStorage: { setItem() {}, removeItem() {} } },
-        setDocument() {},
-        EMPTY_DOCUMENT: {},
-        setComposerDraft() {},
-        chatComposerMode: mode,
-        setIsSubmitting: (value: boolean) => {
-          submitting = value;
-        },
-        handleDirectGenerationSend: send,
-        sendAgentMessage: send,
-        requestChatScrollToBottom() {},
-        activeMoodboardId: null,
-        discardPendingGenerationDraft() {},
-        queryClient: {
-          invalidateQueries() {
-            throw new Error("cleanup failed");
-          },
-        },
-        agentEventKeys: { detail: () => [] },
-        toast: { error() {} },
-        t: (key: string) => key,
-      });
-      await handleSend();
-      assert.equal(submittingRef.current, false);
-      assert.equal(submitting, false);
-      assert.deepEqual(restored, outcome === "accepted-cleanup-error" ? [] : [snapshot]);
-    }
+      },
+      agentEventKeys: { detail: () => [] },
+      toast: { error() {} },
+      t: (key: string) => key,
+    });
+    await handleSend();
+    assert.equal(submittingRef.current, false);
+    assert.equal(submitting, false);
+    assert.equal(cleared, outcome !== "sketch-error");
+    assert.deepEqual(restored, outcome === "throw" || outcome === "rejected" ? [snapshot] : []);
   }
 });

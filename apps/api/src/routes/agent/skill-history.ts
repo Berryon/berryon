@@ -1,7 +1,8 @@
 import { type AgentSkillSnapshot, agentSkillSnapshotSchema } from "@repo/shared";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { agentRuns } from "../../db/schema";
+import { agentRunInputs, agentRuns } from "../../db/schema";
+import { getProductSkillDefinition } from "./skill-registry";
 
 export async function recordAgentSkillUsage(
   runId: string,
@@ -29,6 +30,8 @@ export async function loadAgentSkillVersion(
   skillId: string,
   version: string,
 ) {
+  const current = getProductSkillDefinition(skillId);
+  if (current?.version === version) return current;
   const [run] = await db
     .select({ snapshot: agentRuns.skillSnapshot })
     .from(agentRuns)
@@ -41,6 +44,22 @@ export async function loadAgentSkillVersion(
       ),
     )
     .limit(1);
-  const parsed = agentSkillSnapshotSchema.safeParse(run?.snapshot);
+  let snapshot = run?.snapshot;
+  if (!snapshot) {
+    const [input] = await db
+      .select({ snapshot: agentRunInputs.skillSnapshot })
+      .from(agentRunInputs)
+      .where(
+        and(
+          eq(agentRunInputs.projectId, projectId),
+          eq(agentRunInputs.userId, userId),
+          sql`${agentRunInputs.skillSnapshot}->>'id' = ${skillId}`,
+          sql`${agentRunInputs.skillSnapshot}->>'version' = ${version}`,
+        ),
+      )
+      .limit(1);
+    snapshot = input?.snapshot;
+  }
+  const parsed = agentSkillSnapshotSchema.safeParse(snapshot);
   return parsed.success && parsed.data.id === skillId ? parsed.data : undefined;
 }

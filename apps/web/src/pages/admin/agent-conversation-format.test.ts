@@ -142,6 +142,33 @@ function detail(
   };
 }
 
+test("conversation transcript includes applied follow-ups once before the final response", async () => {
+  const format = await loadFormatModule();
+  assert.ok(format);
+  const event: AdminAgentConversationEvent = {
+    id: "steer-event",
+    runId: RUN_ID,
+    sequence: 2,
+    type: "steering_applied",
+    createdAt: "2026-07-21T01:00:01.000Z",
+    payload: {
+      inputId: "input-1",
+      clientSubmissionId: "submission-1",
+      userMessageId: "steer-message",
+      stepIndex: 1,
+      content: [{ type: "text", content: "Use blue" }],
+      createdAt: "2026-07-21T01:00:01.000Z",
+    },
+  };
+  const transcript = format.buildConversationTranscript(detail({ events: [event, event] }));
+  assert.deepEqual(
+    transcript.map((entry) => entry.id),
+    [USER_MESSAGE_ID, "steer-message", ASSISTANT_MESSAGE_ID],
+  );
+  assert.equal(transcript[1].role, "user");
+  assert.deepEqual(transcript[1].content, event.payload.content);
+});
+
 test("Agent Run status variants preserve failure and in-progress emphasis", async () => {
   const format = await loadFormatModule();
   assert.ok(format, "agent conversation presentation helpers must exist");

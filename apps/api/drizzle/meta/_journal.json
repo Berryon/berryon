@@ -386,6 +386,13 @@
       "when": 1793268804065,
       "tag": "0054_tts_attempt_lease",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1794356897200,
+      "tag": "0055_agent_steering_inputs",
+      "breakpoints": true
     }
   ]
 }

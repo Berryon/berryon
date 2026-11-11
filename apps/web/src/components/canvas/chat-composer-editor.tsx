@@ -1,5 +1,6 @@
-import type { Editor } from "@tiptap/core";
+import { type Editor, Extension, type JSONContent } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { Plugin } from "@tiptap/pm/state";
 import { EditorContent, useEditorState, useEditor as useTiptapEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
@@ -10,8 +11,13 @@ import {
   type SerializedComposerDocument,
   serializeComposerDocument,
 } from "./chat-composer-document";
+import {
+  type ComposerSubmitIntent,
+  getComposerSubmitIntent,
+  getImmutableComposerNodes,
+} from "./chat-composer-intent";
 import { type ComposerReferenceAttrs, ComposerReferenceNode } from "./chat-composer-reference-node";
-import { ComposerSkillNode } from "./chat-composer-skill-node";
+import { type ComposerSkillAttrs, ComposerSkillNode } from "./chat-composer-skill-node";
 import { planComposerValueSync } from "./chat-composer-value-sync";
 import { createMentionExtension, type SuggestionState } from "./mention-extension";
 import type { RefImage } from "./reference-image-row";
@@ -23,7 +29,7 @@ export interface ChatComposerEditorHandle {
   getDocument: () => SerializedComposerDocument | null;
   insertMentionTrigger: () => void;
   insertReferences: (refs: RefImage[], focus?: boolean) => void;
-  insertSkill: (skill: { skillId: string; title: string } | null) => void;
+  insertSkill: (skill: ComposerSkillAttrs | null) => void;
   insertText: (text: string) => void;
   restore: (document: SerializedComposerDocument) => void;
   updateReference: (id: string, patch: Partial<ComposerReferenceAttrs>) => void;
@@ -36,7 +42,11 @@ interface ChatComposerEditorProps {
   onBlur: () => void;
   onChange: (document: SerializedComposerDocument) => void;
   onFocus: () => void;
-  onSubmit: () => void;
+  onSubmit: (intent: ComposerSubmitIntent) => void;
+  onCancel?: () => void;
+  initialDocument?: JSONContent;
+  compact?: boolean;
+  preserveInlineContent?: boolean;
   placeholder: string;
   value: string;
 }
@@ -51,6 +61,10 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
       onChange,
       onFocus,
       onSubmit,
+      onCancel,
+      initialDocument,
+      compact = false,
+      preserveInlineContent = false,
       placeholder,
       value,
     },
@@ -58,8 +72,15 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
   ) {
     const lastSyncedValueRef = useRef<string | null>(null);
     const mentionItemsRef = useRef(mentionItems);
-    const callbacksRef = useRef({ getReferenceLabel, onBlur, onChange, onFocus, onSubmit });
-    callbacksRef.current = { getReferenceLabel, onBlur, onChange, onFocus, onSubmit };
+    const callbacksRef = useRef({
+      getReferenceLabel,
+      onBlur,
+      onChange,
+      onFocus,
+      onSubmit,
+      onCancel,
+    });
+    callbacksRef.current = { getReferenceLabel, onBlur, onChange, onFocus, onSubmit, onCancel };
     mentionItemsRef.current = mentionItems;
     const suggestionStateRef = useRef<SuggestionState>({ isOpen: false });
     const mentionExtension = useRef(
@@ -115,32 +136,54 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
           underline: false,
           trailingNode: false,
         }),
+        Extension.create({
+          name: "preserveComposerInlineContent",
+          addProseMirrorPlugins() {
+            if (!preserveInlineContent) return [];
+            return [
+              new Plugin({
+                filterTransaction(transaction, state) {
+                  return (
+                    !transaction.docChanged ||
+                    JSON.stringify(getImmutableComposerNodes(state.doc.toJSON())) ===
+                      JSON.stringify(getImmutableComposerNodes(transaction.doc.toJSON()))
+                  );
+                },
+              }),
+            ];
+          },
+        }),
         mentionExtension,
         ComposerReferenceNode,
         ComposerSkillNode,
       ],
-      content: value || "",
+      content: initialDocument ?? (value || ""),
       editable: !disabled,
+      autofocus: compact ? "end" : false,
       editorProps: {
         attributes: {
           "data-agent-composer-input": "true",
-          class:
-            "min-h-[96px] max-h-40 w-full overflow-y-auto border-none bg-transparent text-sm leading-relaxed text-foreground outline-hidden",
+          "aria-label": placeholder,
+          class: compact
+            ? "min-h-7 max-h-32 w-full overflow-y-auto border-none bg-transparent text-xs leading-7 text-foreground outline-hidden [&_button]:hidden"
+            : "min-h-[96px] max-h-40 w-full overflow-y-auto border-none bg-transparent text-sm leading-relaxed text-foreground outline-hidden",
         },
         handleKeyDown: (_view, event) => {
-          if (suggestionStateRef.current.isOpen) return false;
           if (
-            event.key === "Enter" &&
-            !event.shiftKey &&
+            event.key === "Escape" &&
             !event.isComposing &&
-            event.keyCode !== 229 &&
-            !event.repeat
+            !suggestionStateRef.current.isOpen &&
+            callbacksRef.current.onCancel
           ) {
             event.preventDefault();
-            callbacksRef.current.onSubmit();
+            callbacksRef.current.onCancel();
             return true;
           }
-          return false;
+          const intent = getComposerSubmitIntent(event, suggestionStateRef.current.isOpen);
+          if (!intent) return false;
+          event.preventDefault();
+          if (intent !== "ignore") callbacksRef.current.onSubmit(intent);
+          return true;
         },
       },
       onUpdate: ({ editor: currentEditor }) => {
@@ -165,7 +208,7 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
     }, [disabled, editor]);
 
     useEffect(() => {
-      if (!editor) return;
+      if (!editor || initialDocument) return;
       const plan = planComposerValueSync({
         lastSyncedValue: lastSyncedValueRef.current,
         editorText: serializeComposerDocument(editor.getJSON()).text,
@@ -173,7 +216,7 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
       });
       lastSyncedValueRef.current = plan.lastSyncedValue;
       if (plan.applyValue) editor.commands.setContent(value || "");
-    }, [editor, value]);
+    }, [editor, initialDocument, value]);
 
     useImperativeHandle(
       ref,

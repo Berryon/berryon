@@ -1,13 +1,14 @@
 import type { AgentComposerSegment } from "@repo/shared";
 import type { JSONContent } from "@tiptap/core";
 import type { ComposerReferenceAttrs } from "./chat-composer-reference-node";
+import type { ComposerSkillAttrs } from "./chat-composer-skill-node";
 
 export interface SerializedComposerDocument {
   content: AgentComposerSegment[];
   text: string;
   references: ComposerReferenceAttrs[];
   editorJson: JSONContent;
-  skill?: { skillId: string; title: string };
+  skill?: ComposerSkillAttrs;
 }
 
 export function buildComposerReferenceContent(attrs: ComposerReferenceAttrs[]): JSONContent[] {
@@ -26,6 +27,9 @@ export function serializeComposerDocument(doc: JSONContent): SerializedComposerD
     ? {
         skillId: stringAttr(skillNode.attrs?.skillId),
         title: stringAttr(skillNode.attrs?.title) || stringAttr(skillNode.attrs?.skillId),
+        ...(stringAttr(skillNode.attrs?.version)
+          ? { version: stringAttr(skillNode.attrs?.version) }
+          : {}),
       }
     : undefined;
 

@@ -7,6 +7,7 @@ import type {
   AgentModelIdentity,
   AgentModelSession,
   AgentModelToolResult,
+  AgentTextMessage,
 } from "../../lib/agent-model/types";
 import { appLogger } from "../../lib/logger";
 import type { TurnLog } from "./agent-logger";
@@ -80,6 +81,7 @@ interface StreamAndEmitTurnInput {
   allowedToolNames: ReadonlySet<string>;
   toolResults?: AgentModelToolResult[];
   userMessage?: string;
+  userMessages?: AgentTextMessage[];
   fallbackLanguageText?: string;
   requiredToolName?: string;
   priorToolSignatures?: ReadonlySet<string>;
@@ -110,6 +112,7 @@ export async function streamAndEmitTurn({
   allowedToolNames,
   toolResults,
   userMessage,
+  userMessages,
   fallbackLanguageText,
   requiredToolName,
   priorToolSignatures,
@@ -128,6 +131,7 @@ export async function streamAndEmitTurn({
   const modelTurn = session.streamTurn({
     toolResults,
     userMessage,
+    userMessages,
     signal: abortSignal,
   });
 

@@ -23,7 +23,7 @@ import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { db } from "../../db";
-import { agentRuns, agentSteps } from "../../db/schema";
+import { agentRunInputs, agentRuns, agentSteps } from "../../db/schema";
 import { env } from "../../env";
 import { resolveAgentImageDataUrl } from "../../lib/agent-image-resolver";
 import { createAgentModelAdapter } from "../../lib/agent-model/factory";
@@ -44,6 +44,7 @@ import { type AgentRequestSnapshotRef, storeAgentRequestSnapshot } from "./agent
 import { writeSessionLog } from "./agent-logger";
 import { finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
 import { runAgentRuntime } from "./agent-runtime";
+import { createAgentSteeringController } from "./agent-steering-controller";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import { loadRecentGenerationTaskContext } from "./generation-task-context";
 import {
@@ -210,6 +211,17 @@ chatRoute.post("/", async (c) => {
         ),
       );
     if (existing) return ok(c, { runId: existing.runId, duplicate: true });
+    const [acceptedSteer] = await db
+      .select({ runId: agentRunInputs.runId })
+      .from(agentRunInputs)
+      .where(
+        and(
+          eq(agentRunInputs.userId, session.user.id),
+          eq(agentRunInputs.projectId, body.projectId),
+          eq(agentRunInputs.clientSubmissionId, body.clientSubmissionId),
+        ),
+      );
+    if (acceptedSteer) return ok(c, { runId: acceptedSteer.runId, duplicate: true });
   }
 
   try {
@@ -503,6 +515,11 @@ chatRoute.post("/", async (c) => {
   }
 
   const runtimeInput = {
+    steering: createAgentSteeringController({
+      runId,
+      projectId: body.projectId,
+      userId: session.user.id,
+    }),
     request: modelRequest,
     runId,
     userMessageId,

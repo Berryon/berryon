@@ -76,6 +76,17 @@ export function buildConversationTranscript(
 ): AgentConversationTranscriptEntry[] {
   const entries: AgentConversationTranscriptEntry[] = [];
   if (detail.userMessage) entries.push(linkedMessageEntry(detail.userMessage));
+  for (const event of detail.events) {
+    if (event.type !== "steering_applied") continue;
+    if (entries.some((entry) => entry.id === event.payload.userMessageId)) continue;
+    entries.push({
+      id: event.payload.userMessageId,
+      role: "user",
+      source: "linked_message",
+      content: event.payload.content,
+      createdAt: event.payload.createdAt,
+    });
+  }
 
   if (detail.assistantMessage) {
     entries.push(linkedMessageEntry(detail.assistantMessage));

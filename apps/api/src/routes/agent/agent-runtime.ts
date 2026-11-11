@@ -1,4 +1,5 @@
 import {
+  type AgentContextInput,
   type AgentMessageBrandKitSegment,
   type AgentMessageSegment,
   type AgentRunStatus,
@@ -14,6 +15,7 @@ import { appLogger } from "../../lib/logger";
 import { createTurnLog, type TurnLog, writeSessionLog } from "./agent-logger";
 import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
 import { persistAgentTurn, writeAgentEvent } from "./agent-runtime-persistence";
+import type { AgentSteeringController } from "./agent-steering-controller";
 import { buildAssistantActionSegments } from "./assistant-action-segments";
 import { type CanvasActionAckResult, waitForCanvasActionAcks } from "./canvas-action-ack-wait";
 import type { ContextBudgetTelemetry } from "./context-budget";
@@ -23,6 +25,7 @@ import {
   buildAgentProtocolCorrectionText,
   getAgentProtocolCorrectionLimit,
 } from "./protocol-guard";
+import { applyPendingSteering, selectLatestCanvasContext } from "./runtime-steering";
 import {
   buildToolActionSignature,
   type SSEStream,
@@ -52,10 +55,12 @@ interface RunAgentRuntimeParams {
   brandKitSnapshot?: AgentMessageBrandKitSegment;
   moodboardContext?: EmitActionContext["moodboardContext"];
   canvasShapeIds?: string[];
+  canvasContext?: AgentContextInput;
   contextBudget?: ContextBudgetTelemetry;
   waitForCanvasActionAcknowledgements?: boolean;
   ensureGenerationClearance?: EmitActionContext["ensureGenerationClearance"];
   timeoutMs?: number;
+  steering?: AgentSteeringController;
 }
 
 export async function runAgentRuntime({
@@ -74,10 +79,12 @@ export async function runAgentRuntime({
   brandKitSnapshot,
   moodboardContext,
   canvasShapeIds,
+  canvasContext,
   contextBudget,
   waitForCanvasActionAcknowledgements = false,
   ensureGenerationClearance,
   timeoutMs = DEFAULT_RUNTIME_TIMEOUT_MS,
+  steering,
 }: RunAgentRuntimeParams): Promise<void> {
   const sessionId = projectId;
   const startedAt = new Date().toISOString();
@@ -109,6 +116,7 @@ export async function runAgentRuntime({
         data: JSON.stringify(brandKitSnapshot),
       });
     }
+    await steering?.open();
     await stream.writeSSE({
       event: "run_started",
       data: JSON.stringify({
@@ -125,6 +133,7 @@ export async function runAgentRuntime({
       userId,
       projectId,
       userMessage,
+      trustedUserText: userMessage,
       selectedSkill: request.selectedSkill,
       toolResultTexts: [],
       abortSignal: clientAbort.signal,
@@ -135,6 +144,7 @@ export async function runAgentRuntime({
       brandContext,
       moodboardContext,
       canvasShapeIds: canvasShapeIds ? new Set(canvasShapeIds) : undefined,
+      canvasContext,
       ensureGenerationClearance,
     };
 
@@ -151,6 +161,17 @@ export async function runAgentRuntime({
         break;
       }
 
+      const steeringMessages = await applyPendingSteering({
+        controller: steering,
+        request,
+        ctx: emitCtx,
+        stream,
+        signal: clientAbort.signal,
+        stepIndex: turn,
+      });
+      clientAbort.signal.throwIfAborted();
+      modelMessageCount += steeringMessages.length;
+      if (steeringMessages.length > 0) requiredToolName = undefined;
       runtimeLogger.debug({ ...logCtx, turn }, "agent turn started");
       const turnResult = await streamAndEmitTurn({
         session: modelSession,
@@ -165,6 +186,7 @@ export async function runAgentRuntime({
         allowedToolNames,
         toolResults: pendingToolResults,
         userMessage: pendingUserMessage,
+        userMessages: steeringMessages,
         fallbackLanguageText: userMessage,
         requiredToolName,
         priorToolSignatures: completedToolSignatures,
@@ -249,6 +271,17 @@ export async function runAgentRuntime({
         turnResult.messageTexts.length === 0 &&
         turnResult.toolUseBlocks.length === 0 &&
         !turnResult.rawText.trim();
+      if (
+        isEmpty &&
+        steering &&
+        !clientAbort.signal.aborted &&
+        turn < MAX_TURNS - 1 &&
+        (await steering.closeOrDrain())
+      ) {
+        pendingToolResults = undefined;
+        pendingUserMessage = undefined;
+        continue;
+      }
       if (isEmpty) {
         runtimeLogger.warn(
           { ...logCtx, turn },
@@ -311,6 +344,15 @@ export async function runAgentRuntime({
           },
           "canvas actions acknowledged",
         );
+        for (const acknowledgement of acknowledgements.values()) {
+          if (acknowledgement.status === "success" && acknowledgement.canvasContext) {
+            emitCtx.canvasContext = selectLatestCanvasContext(
+              emitCtx.canvasContext,
+              acknowledgement.canvasContext,
+            );
+            emitCtx.canvasShapeIds = new Set(emitCtx.canvasContext.shapes.map((shape) => shape.id));
+          }
+        }
         rememberCompletedToolSignatures(
           completedToolSignatures,
           turnResult,
@@ -331,7 +373,27 @@ export async function runAgentRuntime({
           (!waitForCanvasActionAcknowledgements && status.status === "dispatched"),
       );
 
-      if (!turnResult.shouldContinue) break;
+      if (!turnResult.shouldContinue) {
+        const toolStopped =
+          turnResult.abortedAfterDispatch ||
+          turnResult.toolStatuses.some(
+            (status) =>
+              status.status === "pending" ||
+              status.status === "dispatched" ||
+              status.errorCode === "SUBSCRIPTION_REQUIRED",
+          );
+        if (
+          clientAbort.signal.aborted ||
+          toolStopped ||
+          turn === MAX_TURNS - 1 ||
+          !steering ||
+          !(await steering.closeOrDrain())
+        )
+          break;
+        pendingToolResults = undefined;
+        pendingUserMessage = undefined;
+        continue;
+      }
       if (turn === MAX_TURNS - 1) {
         finalRunStatus = "limit_reached";
         limitReason = "max_turns";
@@ -347,6 +409,22 @@ export async function runAgentRuntime({
       modelMessageCount += 2;
     }
 
+    if (
+      steering &&
+      !clientAbort.signal.aborted &&
+      finalRunStatus === "completed" &&
+      turnLogs.length >= MAX_TURNS &&
+      (await steering.takePending()).length > 0
+    ) {
+      finalRunStatus = "limit_reached";
+      limitReason = "max_turns";
+      await writeAgentEvent(runId, projectId, userId, "error", {
+        code: "AGENT_MAX_TURNS",
+        message: `Agent stopped after reaching the ${MAX_TURNS}-turn limit.`,
+        retryable: true,
+      });
+    }
+    await steering?.close();
     const finalization = await finalizeAgentRun({
       runId,
       projectId,
@@ -356,8 +434,8 @@ export async function runAgentRuntime({
         ? [...assistantSegments, brandKitSnapshot]
         : assistantSegments,
     });
-    if (finalization.status === "deleted") {
-      runtimeLogger.info(logCtx, "agent run deleted before finalization");
+    if (finalization.status !== "finalized") {
+      runtimeLogger.info(logCtx, "agent run no longer active at finalization");
       return;
     }
 
@@ -376,6 +454,7 @@ export async function runAgentRuntime({
       runtimeLogger.warn({ err, ...logCtx }, "terminal SSE failed after run finalization");
     }
   } catch (err) {
+    await steering?.close();
     const timedOut = clientAbort.signal.reason === RUNTIME_TIMEOUT_REASON;
     if (clientAbort.signal.aborted && !timedOut) {
       await finalizeAgentRun({
@@ -403,7 +482,7 @@ export async function runAgentRuntime({
         ...(brandKitSnapshot ? [brandKitSnapshot] : []),
       ],
     });
-    if (failure.status === "deleted") {
+    if (failure.status !== "failed") {
       runtimeLogger.info(logCtx, "agent run deleted while persisting runtime state");
       return;
     }
@@ -413,6 +492,7 @@ export async function runAgentRuntime({
     await stream.writeSSE({ event: "error", data: JSON.stringify({ message }) });
   } finally {
     clearTimeout(runtimeTimeout);
+    await steering?.close();
     const totalDurationMs = performance.now() - sessionStart;
     let status: AgentRunTerminalStatus;
     if (clientAbort.signal.reason === RUNTIME_TIMEOUT_REASON) {

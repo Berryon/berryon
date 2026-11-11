@@ -39,6 +39,11 @@ import {
   extractCommittedIdentityAnchors,
   MAX_AGENT_PROTOCOL_CORRECTIONS,
 } from "./protocol-guard";
+import {
+  applyPendingSteering,
+  selectedSkillBlock,
+  toMastraSteeringMessages,
+} from "./runtime-steering";
 import { getNativeSkills } from "./skill-registry";
 
 const NATIVE_TOOL_INSTRUCTION =
@@ -69,6 +74,7 @@ export async function runMastraAgentRuntime({
   waitForCanvasActionAcknowledgements = false,
   ensureGenerationClearance,
   timeoutMs = 120_000,
+  steering,
 }: RunMastraAgentRuntimeParams): Promise<void> {
   const startedAt = new Date().toISOString();
   const sessionStart = performance.now();
@@ -87,6 +93,8 @@ export async function runMastraAgentRuntime({
   let limitReason: "max_tokens" | "max_turns" | null = null;
   let sessionError: string | undefined;
   let requiredToolName = request.requiredToolName;
+  let steeringFailure: unknown;
+  let activeSkillBlock = selectedSkillBlock(request);
   let pendingCanvasImages: Array<{ shapeId: string; url: URL }> = [];
   const clearRequiredTool = (toolName: string) => {
     if (requiredToolName === toolName) requiredToolName = undefined;
@@ -142,6 +150,7 @@ export async function runMastraAgentRuntime({
         data: JSON.stringify(brandKitSnapshot),
       });
     }
+    await steering?.open();
     await stream.writeSSE({
       event: "run_started",
       data: JSON.stringify({
@@ -215,15 +224,53 @@ export async function runMastraAgentRuntime({
       abortSignal: abort.signal,
       toolCallConcurrency: 1,
       modelSettings,
-      prepareStep: ({ messages }) => {
+      prepareStep: async ({ messages, systemMessages, stepNumber }) => {
+        let steeringMessages: Awaited<ReturnType<typeof applyPendingSteering>>;
+        try {
+          steeringMessages = await applyPendingSteering({
+            controller: steering,
+            request,
+            ctx: emitCtx,
+            stream,
+            signal: abort.signal,
+            stepIndex: stepNumber,
+          });
+          abort.signal.throwIfAborted();
+        } catch (error) {
+          steeringFailure = error;
+          abort.abort("agent_steering_failure");
+          throw error;
+        }
+        const nextSkillBlock = selectedSkillBlock(request);
+        const updatedSystemMessages =
+          activeSkillBlock !== nextSkillBlock
+            ? [
+                ...systemMessages.map((message) =>
+                  message.role === "system" && activeSkillBlock
+                    ? { ...message, content: message.content.replace(activeSkillBlock, "") }
+                    : message,
+                ),
+                ...(nextSkillBlock ? [{ role: "system" as const, content: nextSkillBlock }] : []),
+              ]
+            : undefined;
+        activeSkillBlock = nextSkillBlock;
+        if (steeringMessages.length > 0) {
+          requiredToolName = undefined;
+          requiredObservationToolName = undefined;
+          protocolProcessorInput.trustedUserText = emitCtx.trustedUserText ?? trustedUserText;
+        }
         const canvasImages = pendingCanvasImages;
         pendingCanvasImages = [];
         const canvasObservation = {
-          ...(canvasImages.length > 0
+          ...(updatedSystemMessages ? { systemMessages: updatedSystemMessages } : {}),
+          ...(canvasImages.length > 0 || steeringMessages.length > 0
             ? {
                 messages: [
                   ...messages,
-                  buildCanvasImageObservationMessage(runId, toolRecords.length, canvasImages),
+                  ...(canvasImages.length > 0
+                    ? [buildCanvasImageObservationMessage(runId, toolRecords.length, canvasImages)]
+                    : []),
+                  ...toMastraSteeringMessages(steeringMessages, runId, stepNumber),
                 ],
               }
             : {}),
@@ -246,18 +293,43 @@ export async function runMastraAgentRuntime({
           toolChoice: { type: "tool", toolName: requiredToolName },
         };
       },
-      onIterationComplete: (iteration) => {
+      onIterationComplete: async (iteration) => {
         const now = performance.now();
         recordNativeSkillResults(iteration, toolRecords);
         iterations.push({ ...iteration, durationMs: now - previousIterationAt });
         previousIterationAt = now;
-        if (stopAfterIteration) return { continue: false };
+        if (!steering) {
+          if (stopAfterIteration) return { continue: false };
+          return;
+        }
+        try {
+          const hardStop =
+            stopAfterIteration ||
+            abort.signal.aborted ||
+            blockedReason ||
+            iteration.iteration >= MAX_MASTRA_STEPS ||
+            normalizeFinishReason(iteration.finishReason, iteration.toolCalls.length > 0) ===
+              "max_tokens" ||
+            iteration.finishReason === "tripwire";
+          if (hardStop) {
+            await steering.close();
+            return { continue: false };
+          }
+          if (iteration.isFinal) return { continue: await steering.closeOrDrain() };
+        } catch (error) {
+          // Mastra logs and swallows callback failures; carry this failure to the outer runtime.
+          steeringFailure = error;
+          abort.abort("agent_steering_failure");
+          return { continue: false };
+        }
       },
     });
     for await (const _chunk of output.fullStream) {
       if (firstChunkAt === null) firstChunkAt = performance.now();
     }
+    if (steeringFailure) throw steeringFailure;
     let fullOutput = await output.getFullOutput();
+    await steering?.close();
     if (abort.signal.reason === "agent_v2_runtime_timeout") {
       throw new Error("Agent V2 runtime timeout");
     }
@@ -403,6 +475,7 @@ export async function runMastraAgentRuntime({
       });
     }
     if (abort.signal.aborted) finalRunStatus = "cancelled";
+    await steering?.close();
     const finalization = await finalizeAgentRun({
       runId,
       projectId,
@@ -412,7 +485,7 @@ export async function runMastraAgentRuntime({
         ? [...assistantSegments, brandKitSnapshot]
         : assistantSegments,
     });
-    if (finalization.status === "deleted") return;
+    if (finalization.status !== "finalized") return;
     await stream.writeSSE({
       event: "done",
       data: JSON.stringify({
@@ -421,6 +494,7 @@ export async function runMastraAgentRuntime({
       }),
     });
   } catch (error) {
+    await steering?.close();
     if (assistantSegments.length === 0) {
       assistantSegments.push(
         ...buildAssistantActionSegments(toolRecords.map((record) => record.status)),
@@ -432,7 +506,7 @@ export async function runMastraAgentRuntime({
       }
     }
     const timedOut = abort.signal.reason === "agent_v2_runtime_timeout";
-    if (abort.signal.aborted && !timedOut) {
+    if (abort.signal.aborted && !timedOut && !steeringFailure) {
       await finalizeAgentRun({
         runId,
         projectId,
@@ -451,8 +525,7 @@ export async function runMastraAgentRuntime({
       userMessage,
       submittedGenerationTask: toolRecords.some((record) => record.status.generationTask),
     });
-    sessionError = failure.message;
-    await failAgentRun({
+    const persistedFailure = await failAgentRun({
       runId,
       projectId,
       userId,
@@ -470,6 +543,8 @@ export async function runMastraAgentRuntime({
         ...(brandKitSnapshot ? [brandKitSnapshot] : []),
       ],
     });
+    if (persistedFailure.status !== "failed") return;
+    sessionError = failure.message;
     runtimeLogger.error(
       { err: failure.logError, code: failure.code, ...logCtx, protocolViolations },
       "Mastra agent stream error",
@@ -484,6 +559,7 @@ export async function runMastraAgentRuntime({
     });
   } finally {
     clearTimeout(timer);
+    await steering?.close();
     const status: AgentRunTerminalStatus =
       abort.signal.reason === "agent_v2_runtime_timeout" || sessionError
         ? "failed"

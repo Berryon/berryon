@@ -11,6 +11,7 @@ import type {
   AgentModelToolCall,
   AgentModelToolResult,
   AgentModelUsage,
+  AgentTextMessage,
 } from "./types";
 
 interface AnthropicMessageStream extends AsyncIterable<Anthropic.MessageStreamEvent> {}
@@ -86,6 +87,7 @@ function createSession(
           state,
           input.toolResults,
           input.userMessage,
+          input.userMessages,
           input.signal,
           emitText,
         ),
@@ -143,10 +145,11 @@ async function executeTurn(
   state: SessionState,
   toolResults: AgentModelToolResult[] | undefined,
   userMessage: string | undefined,
+  userMessages: AgentTextMessage[] | undefined,
   signal: AbortSignal | undefined,
   emitText: (text: string) => void,
 ): Promise<AgentModelCompletion> {
-  const turnMessages = withTurnInput(state.messages, toolResults, userMessage);
+  const turnMessages = withTurnInput(state.messages, toolResults, userMessage, userMessages);
   const providerRequest = buildProviderRequest(
     model,
     state.request,
@@ -273,29 +276,23 @@ function withTurnInput(
   messages: Anthropic.MessageParam[],
   toolResults: AgentModelToolResult[] | undefined,
   userMessage: string | undefined,
+  userMessages: AgentTextMessage[] | undefined,
 ): Anthropic.MessageParam[] {
-  if ((!toolResults || toolResults.length === 0) && !userMessage) return messages.slice();
-  if (toolResults && toolResults.length > 0) {
-    return [
-      ...messages,
-      {
-        role: "user",
-        content: toolResults.map((result) => ({
-          type: "tool_result",
-          tool_use_id: result.toolCallId,
-          content: result.content,
-          is_error: result.isError,
-        })),
-      },
-    ];
-  }
-  return [
-    ...messages,
-    {
+  const next = messages.slice();
+  if (toolResults?.length) {
+    next.push({
       role: "user",
-      content: userMessage ?? "",
-    },
-  ];
+      content: toolResults.map((result) => ({
+        type: "tool_result",
+        tool_use_id: result.toolCallId,
+        content: result.content,
+        is_error: result.isError,
+      })),
+    });
+  }
+  if (userMessage) next.push({ role: "user", content: userMessage });
+  next.push(...(userMessages ?? []).map(toAnthropicMessage));
+  return next;
 }
 
 function createStreamBlock(block: Anthropic.ContentBlock): StreamBlock | null {

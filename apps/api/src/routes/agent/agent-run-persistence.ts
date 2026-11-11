@@ -1,7 +1,7 @@
 import type { AgentMessageSegment, AgentRunTerminalStatus, AgentSkillSnapshot } from "@repo/shared";
-import { and, eq, lt, sql } from "drizzle-orm";
+import { and, desc, eq, lt, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { agentEvents, agentMessages, agentRuns } from "../../db/schema";
+import { agentEvents, agentMessages, agentRunInputs, agentRuns } from "../../db/schema";
 
 interface PersistedMessageInput {
   text: string;
@@ -44,9 +44,13 @@ interface FailAgentRunInput {
 
 export type FinalizeAgentRunResult =
   | { status: "finalized"; assistantMessageId: string | null }
+  | { status: "already_finalized"; assistantMessageId: string | null }
   | { status: "deleted" };
 
-export type FailAgentRunResult = { status: "failed" } | { status: "deleted" };
+export type FailAgentRunResult =
+  | { status: "failed" }
+  | { status: "already_finalized" }
+  | { status: "deleted" };
 const AGENT_RUN_STALE_AFTER_MS = 120_000;
 
 export async function startAgentRun(input: StartAgentRunInput) {
@@ -58,6 +62,22 @@ export async function startAgentRun(input: StartAgentRunInput) {
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${input.userId}:${input.projectId}:${input.clientSubmissionId}`}, 0))`,
       );
+      const [steered] = await tx
+        .select({ runId: agentRunInputs.runId, userMessageId: agentRunInputs.userMessageId })
+        .from(agentRunInputs)
+        .where(
+          and(
+            eq(agentRunInputs.userId, input.userId),
+            eq(agentRunInputs.projectId, input.projectId),
+            eq(agentRunInputs.clientSubmissionId, input.clientSubmissionId),
+          ),
+        );
+      if (steered)
+        return {
+          runId: steered.runId,
+          userMessageId: steered.userMessageId ?? "",
+          duplicate: true as const,
+        };
       const [existing] = await tx
         .select({ runId: agentRuns.id, userMessageId: agentRuns.userMessageId })
         .from(agentRuns)
@@ -77,7 +97,7 @@ export async function startAgentRun(input: StartAgentRunInput) {
     }
     const staleRuns = await tx
       .update(agentRuns)
-      .set({ status: "failed", updatedAt: userMessageCreatedAt })
+      .set({ status: "failed", acceptsSteering: false, updatedAt: userMessageCreatedAt })
       .where(
         and(
           eq(agentRuns.projectId, input.projectId),
@@ -182,29 +202,26 @@ export async function finalizeAgentRun(
       eq(agentRuns.projectId, input.projectId),
       eq(agentRuns.userId, input.userId),
     );
-    const [existingRun] = await tx
-      .update(agentRuns)
-      .set({
-        status: input.status,
-        assistantMessageId: null,
-        updatedAt: new Date(),
-      })
-      .where(runScope)
-      .returning({ id: agentRuns.id, userMessageId: agentRuns.userMessageId });
-
+    const [existingRun] = await tx.select().from(agentRuns).where(runScope).for("update");
     if (!existingRun) return { status: "deleted" };
+    if (existingRun.status !== "running")
+      return { status: "already_finalized", assistantMessageId: existingRun.assistantMessageId };
+    await tx
+      .update(agentRuns)
+      .set({ status: input.status, acceptsSteering: false, updatedAt: new Date() })
+      .where(runScope);
 
     let assistantMessageId: string | null = null;
     if (input.assistantSegments.length > 0 || input.status !== "completed") {
       let assistantMessageCreatedAt = new Date();
-      if (existingRun.userMessageId) {
-        const [userMessage] = await tx
-          .select({ createdAt: agentMessages.createdAt })
-          .from(agentMessages)
-          .where(eq(agentMessages.id, existingRun.userMessageId));
-        if (userMessage && assistantMessageCreatedAt <= userMessage.createdAt) {
-          assistantMessageCreatedAt = new Date(userMessage.createdAt.getTime() + 1);
-        }
+      const [lastMessage] = await tx
+        .select({ createdAt: agentMessages.createdAt })
+        .from(agentMessages)
+        .where(eq(agentMessages.projectId, input.projectId))
+        .orderBy(desc(agentMessages.createdAt))
+        .limit(1);
+      if (lastMessage && assistantMessageCreatedAt <= lastMessage.createdAt) {
+        assistantMessageCreatedAt = new Date(lastMessage.createdAt.getTime() + 1);
       }
 
       const [assistantMessage] = await tx
@@ -235,6 +252,7 @@ export async function failAgentRun(input: FailAgentRunInput): Promise<FailAgentR
     assistantSegments: input.assistantSegments ?? [],
   });
   if (finalization.status === "deleted") return { status: "deleted" };
+  if (finalization.status === "already_finalized") return { status: "already_finalized" };
 
   const lastText = input.assistantSegments
     ?.filter((segment) => segment.type === "text")

@@ -4,6 +4,7 @@ import type {
   AgentTaskSummary,
 } from "@repo/shared";
 import type { AgentModelIdentity, AgentModelSessionRequest } from "../../lib/agent-model/types";
+import type { AgentSteeringController } from "./agent-steering-controller";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import type { EmitActionContext, GenerationOverrides } from "./emit-action";
 import type { MastraAgentLanguageModel } from "./mastra-model";
@@ -35,4 +36,5 @@ export interface RunMastraAgentRuntimeParams {
   waitForCanvasActionAcknowledgements?: boolean;
   ensureGenerationClearance?: EmitActionContext["ensureGenerationClearance"];
   timeoutMs?: number;
+  steering?: AgentSteeringController;
 }

@@ -135,6 +135,9 @@ export function buildMastraTools(input: {
                   resultText = `[${toolSpec.name}] Canvas action succeeded`;
                   if (acknowledgement.canvasContext) {
                     input.emitCtx.canvasContext = acknowledgement.canvasContext;
+                    input.emitCtx.canvasShapeIds = new Set(
+                      acknowledgement.canvasContext.shapes.map((shape) => shape.id),
+                    );
                     if (isPositionAction(toolSpec.name)) {
                       resultText = buildVerifiedPositionResult(
                         toolSpec.name,

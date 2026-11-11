@@ -505,6 +505,58 @@ export const agentSuggestionEventSchema = agentEventBaseSchema.extend({
   }),
 });
 
+export const MAX_AGENT_PENDING_STEERS = 3;
+export const MAX_AGENT_RUN_STEERS = 20;
+
+export const agentSteerRequestSchema = z.object({
+  projectId: z.guid(),
+  runId: z.guid(),
+  clientSubmissionId: z.guid(),
+  content: agentComposerContentSchema,
+  canvasContext: agentContextSchema,
+  generationOverrides: agentGenerationOverridesSchema.optional(),
+  moodboardId: z.guid().optional(),
+  selectedSkillVersion: z.string().min(1).max(128).optional(),
+});
+export const agentSteerListRequestSchema = z.object({ projectId: z.guid(), runId: z.guid() });
+export const agentSteerInputSchema = z.object({
+  id: z.guid(),
+  runId: z.guid(),
+  clientSubmissionId: z.guid(),
+  status: z.enum(["accepted", "applied"]),
+  content: z.array(agentComposerSegmentSchema),
+  userMessageId: z.guid().nullable(),
+  createdAt: z.string(),
+  appliedAt: z.string().nullable(),
+});
+export const agentSteerResponseSchema = z.object({
+  input: agentSteerInputSchema,
+  duplicate: z.boolean(),
+});
+export const agentSteerListResponseSchema = z.object({
+  runId: z.guid(),
+  status: agentRunStatusSchema,
+  acceptsSteering: z.boolean(),
+  inputs: z.array(agentSteerInputSchema).max(MAX_AGENT_RUN_STEERS),
+});
+export const agentSteeringAppliedSchema = z.object({
+  inputId: z.guid(),
+  clientSubmissionId: z.guid(),
+  userMessageId: z.guid(),
+  stepIndex: z.number().int().nonnegative(),
+  content: z.array(agentMessageSegmentSchema),
+  createdAt: z.string(),
+});
+export const agentSteeringAppliedEventSchema = agentEventBaseSchema.extend({
+  type: z.literal("steering_applied"),
+  payload: agentSteeringAppliedSchema,
+});
+export type AgentSteerRequest = z.infer<typeof agentSteerRequestSchema>;
+export type AgentSteerInput = z.infer<typeof agentSteerInputSchema>;
+export type AgentSteerResponse = z.infer<typeof agentSteerResponseSchema>;
+export type AgentSteerListResponse = z.infer<typeof agentSteerListResponseSchema>;
+export type AgentSteeringApplied = z.infer<typeof agentSteeringAppliedSchema>;
+
 export const agentEventSchema = z.discriminatedUnion("type", [
   agentTextSegmentEventSchema,
   agentToolCallEventSchema,
@@ -513,6 +565,7 @@ export const agentEventSchema = z.discriminatedUnion("type", [
   agentCanvasChangeEventSchema,
   agentErrorEventSchema,
   agentSuggestionEventSchema,
+  agentSteeringAppliedEventSchema,
 ]);
 
 // --- Derived types ---

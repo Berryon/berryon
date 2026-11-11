@@ -5,10 +5,13 @@ import {
   type AgentRunStatus,
   type AgentRunTerminalStatus,
   agentComposerContentSchema,
+  agentEventSchema,
   agentMediaResultEventSchema,
   agentMessageSegmentSchema,
   agentRunDoneSchema,
   agentRunStatusSchema,
+  agentSteeringAppliedSchema,
+  agentSteerRequestSchema,
   agentToolStatusEventSchema,
   committedConstraintsSchema,
   MAX_AGENT_COMPOSER_REFERENCES,
@@ -259,5 +262,53 @@ describe("agent event schemas", () => {
         },
       }),
     ).toThrow();
+  });
+});
+
+describe("same-run steering contracts", () => {
+  const id = "00000000-0000-4000-8000-000000000001";
+  it("validates durable input references and identifiers", () => {
+    const body = {
+      projectId: id,
+      runId: id,
+      clientSubmissionId: id,
+      content: [{ type: "text", content: "Make it blue" }],
+      canvasContext: {
+        shapes: [],
+        selectedShapeIds: [],
+        viewportBounds: { x: 0, y: 0, w: 100, h: 100 },
+      },
+    };
+    expect(agentSteerRequestSchema.safeParse(body).success).toBe(true);
+    expect(agentSteerRequestSchema.safeParse({ ...body, runId: "other" }).success).toBe(false);
+    expect(
+      agentSteerRequestSchema.safeParse({
+        ...body,
+        content: [
+          {
+            type: "references",
+            items: [{ id: "image", label: "Image", url: "data:image/png;base64,abc" }],
+          },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+  it("requires the exact applied message for SSE history hydration", () => {
+    const payload = {
+      inputId: id,
+      clientSubmissionId: id,
+      userMessageId: id,
+      stepIndex: 0,
+      content: [{ type: "text", content: "Make it blue" }],
+      createdAt: "2026-11-10T00:00:00.000Z",
+    };
+    expect(agentSteeringAppliedSchema.safeParse(payload).success).toBe(true);
+    expect(agentSteeringAppliedSchema.safeParse({ ...payload, stepIndex: -1 }).success).toBe(false);
+    expect(agentSteeringAppliedSchema.safeParse({ ...payload, content: undefined }).success).toBe(
+      false,
+    );
+    expect(
+      agentEventSchema.safeParse({ ...baseEvent, type: "steering_applied", payload }).success,
+    ).toBe(true);
   });
 });

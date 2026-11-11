@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { useValue } from "tldraw";
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
-import { sendAgentMessage } from "@/lib/agent/agent-client";
+import { useAgentAppendCoordinator } from "@/lib/agent/use-agent-append-coordinator";
 import { useSession } from "@/lib/auth-client";
 import { onComposerReferenceRequest } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
+import { AgentAppendQueueDock } from "./agent-append-queue-dock";
 import { useHomeGenerationDraft } from "./auto-generate-on-mount";
 import { ComposerControlRow } from "./chat-composer-controls";
 import {
@@ -32,6 +33,7 @@ import {
   serializeComposerDocument,
 } from "./chat-composer-document";
 import { ChatComposerEditor, type ChatComposerEditorHandle } from "./chat-composer-editor";
+import { type ComposerSubmitIntent, canClearCapturedDraft } from "./chat-composer-intent";
 import { ComposerReferenceChip } from "./chat-composer-reference-node";
 import {
   addReferenceImages,
@@ -75,10 +77,8 @@ export function ChatPanelComposer({
   const canvasEditor = useAgentStore((state) => state.editorRef);
   const composerDraft = useAgentStore((state) => state.composerDraft);
   const isWorking = useAgentStore((state) => state.isWorking);
-  const interrupt = useAgentStore((state) => state.interrupt);
   const selectedShapeInfo = useAgentStore((state) => state.selectedShapeInfo);
   const setComposerDraft = useAgentStore((state) => state.setComposerDraft);
-  const requestChatScrollToBottom = useAgentStore((state) => state.requestChatScrollToBottom);
   const projectId = useAIStore((state) => state.projectId);
   const enterPickRefImageModeForGeneration = useAIStore(
     (state) => state.enterPickRefImageModeForGeneration,
@@ -103,10 +103,18 @@ export function ChatPanelComposer({
   const [isReferenceDragActive, setIsReferenceDragActive] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
+  const draftRevisionRef = useRef(0);
+  const captureSequenceRef = useRef(0);
   const restoredStorageRef = useRef(false);
   const queryClient = useQueryClient();
   const { t } = useTranslation("canvas");
   const draftStorageKey = useMemo(() => getChatDraftStorageKey(projectId), [projectId]);
+  const appendCoordinator = useAgentAppendCoordinator({
+    userId: session?.user.id ?? null,
+    projectId,
+    editor: canvasEditor,
+    enabled: !disabled && !isSessionPending && !!session?.user.id && chatComposerMode === "agent",
+  });
   const handleDirectGenerationSend = useChatDirectGenerationSend({
     editor: canvasEditor,
     projectId,
@@ -159,7 +167,8 @@ export function ChatPanelComposer({
     setPendingReferences([]);
   }, [pendingReferences]);
   const canUseSelectedCanvasImages = selectedCanvasReferences.length > 0;
-  const composerDisabled = disabled || isWorking || isSubmitting || !canvasEditor;
+  const composerDisabled =
+    disabled || (chatComposerMode !== "agent" && (isWorking || isSubmitting)) || !canvasEditor;
   const canSend =
     !composerDisabled &&
     !isSubmitting &&
@@ -169,10 +178,17 @@ export function ChatPanelComposer({
       composerDraft.trim().length > 0);
   const hasModeSelection =
     chatComposerMode === "agent" ? Boolean(selectedShapeInfo) : selectedCanvasReferences.length > 0;
-  const placeholderKey = getChatModePlaceholderKey(chatComposerMode, hasModeSelection);
+  let placeholderKey = getChatModePlaceholderKey(chatComposerMode, hasModeSelection);
+  if (isWorking && chatComposerMode === "agent") {
+    placeholderKey =
+      appendCoordinator.items.length > 0 && !hasComposerContent(document.content)
+        ? "chat.append.placeholderSteerAll"
+        : "chat.append.placeholderWorking";
+  }
 
   const handleDocumentChange = useCallback(
     (nextDocument: SerializedComposerDocument) => {
+      draftRevisionRef.current += 1;
       setDocument(nextDocument);
       setComposerDraft(nextDocument.text);
     },
@@ -326,113 +342,155 @@ export function ChatPanelComposer({
       composerEditorRef.current?.insertSkill(null);
   }, [chatComposerMode, document.skill]);
 
-  const handleSend = useCallback(async () => {
-    if (submittingRef.current) return;
-    if (isSessionPending || !session?.user.id) return;
-    if (composerDisabled || !projectId || !canvasEditor) return;
-    commitCanvasReferences();
-    let snapshot = composerEditorRef.current?.confirmPending();
-    if (!snapshot || !hasComposerContent(snapshot.content)) return;
-    if (snapshot.references.some((reference) => reference.uploadState === "uploading")) {
-      toast.info(t("chat.referencesUploading"));
-      return;
-    }
-    if (snapshot.references.some((reference) => reference.uploadState === "failed")) {
-      toast.error(t("chat.referencesFailed"));
-      return;
-    }
-
-    if (!snapshot.skill && chatComposerMode !== "agent") {
-      if (!extractGenerationPrompt(snapshot.content)) return;
-      if (chatComposerMode === "generate-image" && snapshot.references.length > referenceLimit) {
-        toast.error(t("chat.referenceLimit", { count: referenceLimit }));
+  const handleSend = useCallback(
+    async (intent: ComposerSubmitIntent = "queue") => {
+      if (submittingRef.current) return;
+      if (isSessionPending || !session?.user.id) return;
+      if (composerDisabled || !projectId || !canvasEditor) return;
+      commitCanvasReferences();
+      let snapshot = composerEditorRef.current?.confirmPending();
+      if (!snapshot || !hasComposerContent(snapshot.content)) {
+        if (isWorking && intent === "steer") await appendCoordinator.steerAll();
         return;
       }
-      if (
-        chatComposerMode === "generate-video" &&
-        directVideoInputMode === "start-end" &&
-        snapshot.references.length < 2
-      ) {
-        toast.info(t("actionBar.startEndFramesRequired"));
+      if (snapshot.references.some((reference) => reference.uploadState === "uploading")) {
+        toast.info(t("chat.referencesUploading"));
         return;
       }
-    }
+      if (snapshot.references.some((reference) => reference.uploadState === "failed")) {
+        toast.error(t("chat.referencesFailed"));
+        return;
+      }
 
-    submittingRef.current = true;
-    setIsSubmitting(true);
-    let sent = false;
-    let cleared = false;
-    try {
-      if (await promptFirstPurchase(session.user.id)) return;
-      if (useAIStore.getState().projectId !== projectId) return;
-      snapshot = await resolveSketchComposerReferences(canvasEditor, projectId, snapshot);
-      if (useAIStore.getState().projectId !== projectId) return;
+      if (!snapshot.skill && chatComposerMode !== "agent") {
+        if (!extractGenerationPrompt(snapshot.content)) return;
+        if (chatComposerMode === "generate-image" && snapshot.references.length > referenceLimit) {
+          toast.error(t("chat.referenceLimit", { count: referenceLimit }));
+          return;
+        }
+        if (
+          chatComposerMode === "generate-video" &&
+          directVideoInputMode === "start-end" &&
+          snapshot.references.length < 2
+        ) {
+          toast.info(t("actionBar.startEndFramesRequired"));
+          return;
+        }
+      }
+
+      const generationOverrides = useAgentStore.getState().getChatGenerationOverrides();
+      const capturedRevision = draftRevisionRef.current;
+      const captureSequence = ++captureSequenceRef.current;
+      submittingRef.current = true;
+      setIsSubmitting(true);
+      const releaseCapture = () => {
+        if (captureSequence !== captureSequenceRef.current) return;
+        submittingRef.current = false;
+        setIsSubmitting(false);
+      };
+      const clearCapturedDraft = () => {
+        let cleared = false;
+        if (
+          canClearCapturedDraft(
+            capturedRevision,
+            draftRevisionRef.current,
+            projectId,
+            useAIStore.getState().projectId,
+          )
+        ) {
+          composerEditorRef.current?.clear();
+          captureCanvasSelectionRef.current = true;
+          discardPendingGenerationDraft(projectId);
+          cleared = true;
+        }
+        return cleared;
+      };
+      let directClearedRevision: number | null = null;
+      let sent = false;
       try {
-        if (draftStorageKey)
-          window.localStorage.setItem(draftStorageKey, JSON.stringify(snapshot.editorJson));
-      } catch {
-        /* The in-memory snapshot remains available for retry. */
-      }
-      composerEditorRef.current?.clear();
-      cleared = true;
-      setDocument(EMPTY_DOCUMENT);
-      setComposerDraft("");
-      canvasEditor.focus();
-      captureCanvasSelectionRef.current = true;
-
-      if (
-        !snapshot.skill &&
-        (chatComposerMode === "generate-image" || chatComposerMode === "generate-video")
-      ) {
+        const directGeneration = !snapshot.skill && chatComposerMode !== "agent";
+        if (directGeneration && (await promptFirstPurchase(session.user.id))) return;
+        if (useAIStore.getState().projectId !== projectId) return;
+        snapshot = await resolveSketchComposerReferences(canvasEditor, projectId, snapshot);
+        if (useAIStore.getState().projectId !== projectId) return;
+        if (!directGeneration) {
+          let captured = false;
+          await appendCoordinator.submitDraft({
+            snapshot: { document: snapshot, moodboardId: activeMoodboardId, generationOverrides },
+            intent,
+            onCaptured: () => {
+              captured = true;
+              if (!isWorking) useAgentStore.getState().requestChatScrollToBottom();
+              clearCapturedDraft();
+              releaseCapture();
+            },
+          });
+          if (!captured && useAIStore.getState().projectId === projectId) {
+            toast.info(
+              t(
+                appendCoordinator.items.length >= 3
+                  ? "chat.append.full"
+                  : "chat.append.unavailable",
+              ),
+            );
+          }
+          return;
+        }
+        if (clearCapturedDraft()) {
+          directClearedRevision = draftRevisionRef.current;
+          canvasEditor.focus();
+        }
         sent = await handleDirectGenerationSend(snapshot);
-      } else {
-        requestChatScrollToBottom();
-        sent = await sendAgentMessage({
-          editor: canvasEditor,
-          projectId,
-          content: snapshot.content,
-          skillTitle: snapshot.skill?.title,
-          moodboardId: activeMoodboardId,
-        });
+        if (
+          !sent &&
+          directClearedRevision !== null &&
+          canClearCapturedDraft(
+            directClearedRevision,
+            draftRevisionRef.current,
+            projectId,
+            useAIStore.getState().projectId,
+          )
+        )
+          composerEditorRef.current?.restore(snapshot);
+        if (sent) {
+          queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
+          queryClient.invalidateQueries({ queryKey: agentEventKeys.detail(projectId) });
+        }
+      } catch (error) {
+        if (
+          !sent &&
+          directClearedRevision !== null &&
+          canClearCapturedDraft(
+            directClearedRevision,
+            draftRevisionRef.current,
+            projectId,
+            useAIStore.getState().projectId,
+          )
+        )
+          composerEditorRef.current?.restore(snapshot);
+        toast.error(error instanceof Error ? error.message : t("common:errors.operationFailed"));
+      } finally {
+        releaseCapture();
       }
-      if (!sent) {
-        composerEditorRef.current?.restore(snapshot);
-        return;
-      }
-      discardPendingGenerationDraft(projectId);
-      try {
-        if (draftStorageKey) window.localStorage.removeItem(draftStorageKey);
-      } catch {
-        /* Best-effort cleanup. */
-      }
-      queryClient.invalidateQueries({ queryKey: ["agent-messages", projectId] });
-      queryClient.invalidateQueries({ queryKey: agentEventKeys.detail(projectId) });
-    } catch (error) {
-      if (!sent && cleared && useAIStore.getState().projectId === projectId)
-        composerEditorRef.current?.restore(snapshot);
-      toast.error(error instanceof Error ? error.message : t("common:errors.operationFailed"));
-    } finally {
-      submittingRef.current = false;
-      setIsSubmitting(false);
-    }
-  }, [
-    activeMoodboardId,
-    canvasEditor,
-    chatComposerMode,
-    composerDisabled,
-    commitCanvasReferences,
-    directVideoInputMode,
-    draftStorageKey,
-    handleDirectGenerationSend,
-    isSessionPending,
-    projectId,
-    queryClient,
-    requestChatScrollToBottom,
-    referenceLimit,
-    session?.user.id,
-    setComposerDraft,
-    t,
-  ]);
+    },
+    [
+      activeMoodboardId,
+      appendCoordinator,
+      canvasEditor,
+      chatComposerMode,
+      composerDisabled,
+      commitCanvasReferences,
+      directVideoInputMode,
+      handleDirectGenerationSend,
+      isSessionPending,
+      isWorking,
+      projectId,
+      queryClient,
+      referenceLimit,
+      session?.user.id,
+      t,
+    ],
+  );
 
   useEffect(() => {
     if (!captureCanvasSelectionRef.current) return;
@@ -501,6 +559,7 @@ export function ChatPanelComposer({
         className="sr-only"
         onChange={handleReferenceInputChange}
       />
+      <AgentAppendQueueDock coordinator={appendCoordinator} isWorking={isWorking} />
       <div
         data-agent-composer-shell
         onDragEnter={handleReferenceDragEnter}
@@ -543,14 +602,14 @@ export function ChatPanelComposer({
             disabled={composerDisabled}
             mentionItems={mentionItems}
             getReferenceLabel={(index) => t("chat.referenceMentionLabel", { index })}
-            placeholder={`${t(placeholderKey)} ${t("chat.composerHintNewline")}`}
+            placeholder={t(placeholderKey)}
             onChange={handleDocumentChange}
             onBlur={() => {
               captureCanvasSelectionRef.current = true;
               lastPendingSelectionKeyRef.current = null;
             }}
             onFocus={commitCanvasReferences}
-            onSubmit={() => void handleSend()}
+            onSubmit={(intent) => void handleSend(intent)}
           />
         </div>
         {document.skill && document.references.length === 0 && (
@@ -584,7 +643,7 @@ export function ChatPanelComposer({
           isSubmitting={isSubmitting}
           canSend={canSend}
           onSend={() => void handleSend()}
-          onInterrupt={interrupt}
+          onInterrupt={appendCoordinator.stop}
         />
         {isReferenceDragActive ? (
           <div

@@ -18,6 +18,7 @@ import type {
   AgentModelToolCall,
   AgentModelToolResult,
   AgentModelUsage,
+  AgentTextMessage,
 } from "./types";
 
 interface OpenAIResponseStream extends AsyncIterable<ResponseStreamEvent> {}
@@ -80,6 +81,7 @@ function createSession(
           state,
           input.toolResults,
           input.userMessage,
+          input.userMessages,
           input.signal,
           emitText,
         ),
@@ -119,10 +121,11 @@ async function executeTurn(
   state: SessionState,
   toolResults: AgentModelToolResult[] | undefined,
   userMessage: string | undefined,
+  userMessages: AgentTextMessage[] | undefined,
   signal: AbortSignal | undefined,
   emitText: (text: string) => void,
 ): Promise<AgentModelCompletion> {
-  const turnInput = withTurnInput(state.input, toolResults, userMessage);
+  const turnInput = withTurnInput(state.input, toolResults, userMessage, userMessages);
   const providerRequest = buildProviderRequest(
     model,
     state.request,
@@ -229,19 +232,19 @@ function withTurnInput(
   input: ResponseInputItem[],
   toolResults: AgentModelToolResult[] | undefined,
   userMessage: string | undefined,
+  userMessages: AgentTextMessage[] | undefined,
 ): ResponseInputItem[] {
-  if (toolResults?.length) {
-    return [
-      ...input,
-      ...toolResults.map((result) => ({
-        type: "function_call_output" as const,
-        call_id: result.toolCallId,
-        output: result.content,
-      })),
-    ];
-  }
-  if (!userMessage) return input.slice();
-  return [...input, { role: "user", content: userMessage }];
+  const next = input.slice();
+  next.push(
+    ...(toolResults ?? []).map((result) => ({
+      type: "function_call_output" as const,
+      call_id: result.toolCallId,
+      output: result.content,
+    })),
+  );
+  if (userMessage) next.push({ role: "user", content: userMessage });
+  next.push(...(userMessages ?? []).map(toResponseMessage));
+  return next;
 }
 
 function extractToolCalls(response: Response): AgentModelToolCall[] {

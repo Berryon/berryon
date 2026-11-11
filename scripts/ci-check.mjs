@@ -246,6 +246,25 @@ const API_FOCUSED_TEST_MAP = new Map([
     ],
   ],
   ["src/routes/agent/canvas-action-ack-wait.ts", ["src/routes/agent/actions.test.ts"]],
+  ...["steer", "agent-steering-controller", "agent-steering-persistence"].map((name) => [
+    `src/routes/agent/${name}.ts`,
+    ["src/routes/agent/agent-steering.test.ts"],
+  ]),
+  [
+    "src/routes/agent/index.ts",
+    ["src/routes/agent/agent-steering.test.ts", "src/routes/agent/chat-runtime-events.test.ts"],
+  ],
+  [
+    "src/lib/agent-model/types.ts",
+    [
+      "src/lib/agent-model/anthropic-adapter.test.ts",
+      "src/lib/agent-model/openai-responses-adapter.test.ts",
+    ],
+  ],
+  ...["mastra-runtime-types", "mastra-runtime-recovery"].map((name) => [
+    `src/routes/agent/${name}.ts`,
+    ["src/routes/agent/runtime-steering.test.ts"],
+  ]),
   [
     "src/routes/agent/image-reference-sizing.ts",
     [

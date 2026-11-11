@@ -83,6 +83,20 @@ test("serializeShapesForAgent does not expose removed typography props", () => {
   assert.equal(serialized.props, undefined);
 });
 
+test("buildCanvasContext orders successful snapshots per editor without counting shape-only serialization", () => {
+  const editor = makeEditor([]);
+  assert.equal(buildCanvasContext(editor).snapshotSequence, 1);
+  serializeShapesForAgent(editor);
+  assert.equal(buildCanvasContext(editor).snapshotSequence, 2);
+  assert.equal(buildCanvasContext(makeEditor([])).snapshotSequence, 1);
+  editor.getViewportPageBounds = () =>
+    ({ x: 0, y: 0, w: 0, h: 100 }) as ReturnType<Editor["getViewportPageBounds"]>;
+  assert.throws(() => buildCanvasContext(editor));
+  editor.getViewportPageBounds = () =>
+    ({ x: 0, y: 0, w: 100, h: 100 }) as ReturnType<Editor["getViewportPageBounds"]>;
+  assert.equal(buildCanvasContext(editor).snapshotSequence, 3);
+});
+
 test("buildCanvasContext returns the shared Agent Context shape", () => {
   const shape = makeShape({
     id: "shape:image",

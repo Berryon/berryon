@@ -8,8 +8,6 @@ import {
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
-import { LiquidMetalSurface } from "@/components/ui/liquid-metal-surface";
-import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { ComposerReferenceMenu } from "./chat-composer-references";
@@ -64,8 +62,8 @@ export function ComposerControlRow({
   const { t } = useTranslation("canvas");
 
   return (
-    <div className="flex items-center justify-between gap-3 px-3 pb-3 pt-1">
-      <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+    <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-1">
+      <div className="flex min-w-0 items-center gap-1 overflow-hidden">
         <ChatModeSwitch disabled={isWorking || isSubmitting} />
         <PromptLibraryPopover currentPrompt={currentPrompt} onInsertPrompt={onInsertPrompt} />
         <button
@@ -92,7 +90,7 @@ export function ComposerControlRow({
         />
       </div>
       <div className="ml-auto flex shrink-0 items-center justify-end gap-1.5">
-        {isDirectMode ? (
+        {isDirectMode && !isWorking ? (
           <DirectGenerationSettings
             mediaMode={chatComposerMode === "generate-video" ? "video" : "image"}
             hasReferenceImages={hasReferenceImages}
@@ -103,7 +101,7 @@ export function ComposerControlRow({
           <button
             type="button"
             onClick={onInterrupt}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-muted text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
             aria-label={t("chat.stopGeneration")}
           >
             <SquareIcon className="h-4 w-4" weight="fill" />
@@ -114,15 +112,9 @@ export function ComposerControlRow({
             onClick={onSend}
             disabled={!canSend}
             aria-busy={isSubmitting || undefined}
-            className={cn(
-              "relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-              isAgentMode
-                ? "liquid-metal-button disabled:[&_svg]:opacity-40"
-                : "bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-muted disabled:text-foreground disabled:opacity-70",
-            )}
+            className="relative grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
             aria-label={t("chat.sendMessage")}
           >
-            {isAgentMode && <LiquidMetalSurface />}
             {isSubmitting ? (
               <SpinnerGapIcon className="relative z-1 h-5 w-5 animate-spin" />
             ) : (

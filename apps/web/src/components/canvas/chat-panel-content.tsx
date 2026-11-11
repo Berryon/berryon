@@ -15,6 +15,7 @@ import { agentMessageKeys } from "@/hooks/use-agent-messages";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { useSession } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
+import { hasUnresolvedAppendInput } from "@/stores/agent-append-queue";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { AgentEventCards } from "./agent-event-cards";
 import { AgentIcon } from "./agent-icon";
@@ -130,6 +131,10 @@ export function ChatPanelContent({
     async (content: AgentComposerSegment[], skill?: { title: string; version: string }) => {
       if (!editorRef || !projectId || isWorking || content.length === 0) return;
       if (isSessionPending || !session?.user.id || retrySubmittingRef.current) return;
+      if (hasUnresolvedAppendInput({ userId: session.user.id, projectId }, content)) {
+        toast.info(t("chat.append.unavailable"));
+        return;
+      }
       retrySubmittingRef.current = true;
       try {
         if (await promptFirstPurchase(session.user.id)) return;

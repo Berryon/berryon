@@ -3,10 +3,13 @@ import {
   actionStatusSchema,
   agentMessageBrandKitSegmentSchema,
   agentRunDoneSchema,
+  agentSteeringAppliedSchema,
 } from "@repo/shared";
 import { toast } from "sonner";
 import type { Editor } from "tldraw";
 import { i18n } from "@/i18n";
+import { getCurrentUserId } from "@/lib/auth-client";
+import { applyAppendSteeringReceipt } from "@/stores/agent-append-queue";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { buildCanvasContext, type CanvasContext } from "./serialize-shapes";
 
@@ -38,7 +41,7 @@ export interface CanvasActionAck {
 
 interface ProcessSSEEventOptions {
   executeCanvasAction?: ExecuteCanvasAction;
-  request?: { projectId: string; requestId: string };
+  request?: { projectId: string; requestId: string; userId?: string };
   requestGenerationClearance?: () => Promise<void>;
 }
 
@@ -61,6 +64,7 @@ export async function processSSEEvent(
   if (!eventType || !data) return null;
 
   const store = useAgentStore.getState();
+  if (options.request?.userId && options.request.userId !== getCurrentUserId()) return null;
   if (
     options.request &&
     !store.isActiveRequest(options.request.projectId, options.request.requestId)
@@ -69,6 +73,23 @@ export async function processSSEEvent(
   }
 
   switch (eventType) {
+    case "steering_applied": {
+      if (!options.request || !store.activeRunId) break;
+      const parsed = agentSteeringAppliedSchema.parse(JSON.parse(data));
+      store.upsertSteeringMessage(
+        options.request.projectId,
+        options.request.requestId,
+        store.activeRunId,
+        {
+          id: parsed.userMessageId,
+          role: "user",
+          content: parsed.content,
+          createdAt: parsed.createdAt,
+        },
+      );
+      applyAppendSteeringReceipt(options.request.projectId, store.activeRunId, parsed);
+      break;
+    }
     case "brand_context": {
       try {
         const parsed = agentMessageBrandKitSegmentSchema.safeParse(JSON.parse(data));

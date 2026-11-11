@@ -5,11 +5,17 @@
  * Supports message_delta (streaming text) and action (canvas operations) events
  */
 
-import type { AgentComposerSegment, AgentMessageSegment } from "@repo/shared";
+import type {
+  AgentComposerSegment,
+  AgentGenerationOverrides,
+  AgentMessageSegment,
+  AgentRunState,
+} from "@repo/shared";
 import type { Editor } from "tldraw";
 import { ensureGenerationTurnstileClearance } from "@/components/auth/turnstile-widget";
 import { trimComposerContent } from "@/components/canvas/chat-composer-document";
 import { env } from "@/env";
+import { getCurrentUserId } from "@/lib/auth-client";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { executeAction } from "./action-executor";
 import { postCanvasActionAck } from "./agent-action-ack";
@@ -21,26 +27,44 @@ import {
 } from "./agent-submission";
 import { buildCanvasContext } from "./serialize-shapes";
 
-interface SendMessageOptions {
+export interface SendMessageOptions {
   editor: Editor;
   projectId: string;
   content: AgentComposerSegment[];
   moodboardId?: string | null;
   skillTitle?: string;
   skillVersion?: string;
+  clientSubmissionId?: string;
+  generationOverrides?: AgentGenerationOverrides;
+  expectedUserId?: string;
+  onAccepted?: (runId: string) => void;
 }
 
 /**
  * Send a message to the agent and handle SSE response
  */
-export async function sendAgentMessage({
+export interface AgentSendResult {
+  accepted: boolean;
+  status: AgentRunState["status"] | "interrupted" | null;
+  runId?: string;
+}
+
+export async function sendAgentMessage(options: SendMessageOptions): Promise<boolean> {
+  return (await sendAgentMessageDetailed(options)).accepted;
+}
+
+export async function sendAgentMessageDetailed({
   editor,
   projectId,
   content: rawContent,
   moodboardId,
   skillTitle,
   skillVersion,
-}: SendMessageOptions): Promise<boolean> {
+  clientSubmissionId: explicitSubmissionId,
+  generationOverrides: explicitOverrides,
+  expectedUserId,
+  onAccepted,
+}: SendMessageOptions): Promise<AgentSendResult> {
   const content = trimComposerContent(rawContent);
   const store = useAgentStore.getState();
 
@@ -48,17 +72,30 @@ export async function sendAgentMessage({
   const canvasContext = buildCanvasContext(editor);
 
   // Get generation overrides from chat composer state
-  const generationOverrides = store.getChatGenerationOverrides();
+  const generationOverrides = explicitSubmissionId
+    ? explicitOverrides
+    : store.getChatGenerationOverrides();
   const selectedSkillId =
-    content.find((segment) => segment.type === "skill")?.skillId ?? store.selectedSkillId;
-  const clientSubmissionId = getAgentSubmissionId(
-    projectId,
-    createAgentSubmissionFingerprint({
-      content,
-      selectedSkillId,
-    }),
-  );
+    content.find((segment) => segment.type === "skill")?.skillId ??
+    (explicitSubmissionId ? null : store.selectedSkillId);
+  const clientSubmissionId =
+    explicitSubmissionId ??
+    getAgentSubmissionId(
+      projectId,
+      createAgentSubmissionFingerprint({
+        content,
+        selectedSkillId,
+      }),
+    );
+  if (expectedUserId && getCurrentUserId() !== expectedUserId)
+    return { accepted: false, status: "interrupted" };
   let accepted = false;
+  let runId: string | undefined;
+  const result = (status: AgentSendResult["status"] = null): AgentSendResult => ({
+    accepted,
+    status,
+    ...(runId ? { runId } : {}),
+  });
   const requestId = crypto.randomUUID();
 
   // Create abort controller for this request
@@ -111,9 +148,12 @@ export async function sendAgentMessage({
       const json = await response.json();
       if (!json.success || !json.data?.duplicate || !json.data?.runId)
         throw new Error("Invalid Agent response");
+      if (!store.isActiveRequest(projectId, requestId)) return result("interrupted");
+      runId = json.data.runId;
       store.setActiveRunId(json.data.runId);
       accepted = true;
-      return true;
+      onAccepted?.(json.data.runId);
+      return result();
     }
     if (!response.body) {
       throw new Error("No response body");
@@ -125,27 +165,38 @@ export async function sendAgentMessage({
       response.body,
       abortController.signal,
       editor,
-      { projectId, requestId },
-      () => {
+      { projectId, requestId, userId: expectedUserId ?? getCurrentUserId() },
+      (acceptedRunId) => {
+        if (!store.isActiveRequest(projectId, requestId)) return;
         accepted = true;
+        runId = acceptedRunId;
+        onAccepted?.(acceptedRunId);
       },
     );
     if (!accepted)
       throw new Error("Agent did not acknowledge the submission. Your draft is preserved.");
-    return true;
+    const status = useAgentStore
+      .getState()
+      .chatHistory.find((message) => message.requestId === requestId)?.run?.status;
+    return result(status === "running" || !status ? "interrupted" : status);
   } catch (err) {
     abortController.abort();
-    if (!store.isActiveRequest(projectId, requestId)) return false;
-    if (accepted) return true;
+    if (!store.isActiveRequest(projectId, requestId)) return result("interrupted");
+    if (accepted) {
+      const status = useAgentStore
+        .getState()
+        .chatHistory.find((message) => message.requestId === requestId)?.run?.status;
+      return result(status && status !== "running" ? status : "interrupted");
+    }
     if (err instanceof DOMException && err.name === "AbortError") {
       // Request was intentionally aborted, not an error
-      return false;
+      return result("interrupted");
     }
 
     const outcome = useAgentStore
       .getState()
       .chatHistory.find((message) => message.requestId === requestId)?.run?.status;
-    if (outcome && outcome !== "running") return false;
+    if (outcome && outcome !== "running") return result(outcome);
     store.updateRequestRun(requestId, { status: responseStarted ? "interrupted" : "failed" });
 
     const errorMessage = err instanceof Error ? err.message : "Unknown error";
@@ -156,19 +207,24 @@ export async function sendAgentMessage({
       code: "AGENT_REQUEST_FAILED",
       retryable: true,
     });
-    return false;
+    return result(responseStarted ? "interrupted" : "failed");
   } finally {
     if (accepted) {
-      clearAgentSubmission(projectId);
-      store.setSelectedSkillId(null);
+      if (!explicitSubmissionId) clearAgentSubmission(projectId);
+      if (
+        store.isActiveRequest(projectId, requestId) &&
+        useAgentStore.getState().selectedSkillId === selectedSkillId
+      )
+        store.setSelectedSkillId(null);
     }
     store.finishRequest(requestId);
   }
 }
 
-function toOptimisticMessageSegments(
+export function toOptimisticMessageSegments(
   content: AgentComposerSegment[],
   skillTitle?: string,
+  skillVersion?: string,
 ): AgentMessageSegment[] {
   return content.map((segment) => {
     if (segment.type === "text") return segment;
@@ -179,7 +235,7 @@ function toOptimisticMessageSegments(
           id: segment.skillId,
           title: skillTitle || segment.skillId,
           description: "Skill",
-          version: "pending",
+          version: skillVersion ?? "pending",
         },
       };
     return {
@@ -202,8 +258,8 @@ async function parseSSEStream(
   body: ReadableStream<Uint8Array>,
   signal: AbortSignal,
   editor: Editor,
-  request: { projectId: string; requestId: string },
-  onAccepted: () => void,
+  request: { projectId: string; requestId: string; userId?: string },
+  onAccepted: (runId: string) => void,
 ): Promise<void> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -225,7 +281,11 @@ async function parseSSEStream(
 
       for (const event of events) {
         if (!event.trim()) continue;
-        if (/^event: run_started$/m.test(event)) onAccepted();
+        if (/^event: run_started$/m.test(event)) {
+          const data = event.split("\n").find((line) => line.startsWith("data: "));
+          const parsed = data && JSON.parse(data.slice(6));
+          if (typeof parsed?.runId === "string") onAccepted(parsed.runId);
+        }
         const ack = await processSSEEvent(event, editor, {
           executeCanvasAction: executeAction,
           request,
@@ -238,7 +298,11 @@ async function parseSSEStream(
 
     // Process any remaining buffer
     if (buffer.trim()) {
-      if (/^event: run_started$/m.test(buffer)) onAccepted();
+      if (/^event: run_started$/m.test(buffer)) {
+        const data = buffer.split("\n").find((line) => line.startsWith("data: "));
+        const parsed = data && JSON.parse(data.slice(6));
+        if (typeof parsed?.runId === "string") onAccepted(parsed.runId);
+      }
       const ack = await processSSEEvent(buffer, editor, {
         executeCanvasAction: executeAction,
         request,

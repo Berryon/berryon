@@ -1,6 +1,7 @@
 import { actionBar } from "./canvas-action-bar";
 import { agentEvents } from "./canvas-agent-events";
 import { annotationEdit } from "./canvas-annotation-edit";
+import { appendLab } from "./canvas-append-lab";
 import { brandSetup } from "./canvas-brand-setup";
 import { chat } from "./canvas-chat";
 import { debugShape } from "./canvas-debug-shape";
@@ -15,6 +16,7 @@ import { taskCenter } from "./canvas-task-center";
 import { taskDetail } from "./canvas-task-detail";
 
 export const canvas = {
+  appendLab,
   newModel: "NEW",
   imagePreview: {
     open: "查看原图",

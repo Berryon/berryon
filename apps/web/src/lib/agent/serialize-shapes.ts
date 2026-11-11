@@ -8,6 +8,7 @@ import {
 import type { Editor } from "tldraw";
 
 const STORYBOARD_ROWS_MAX_COUNT = 12;
+const canvasSnapshotSequences = new WeakMap<Editor, number>();
 // ponytail: keep one request bounded; use server-backed content handles if 64k notes become real.
 
 export type SimpleShape = AgentContextShape;
@@ -52,7 +53,9 @@ function serializeShapes(editor: Editor, selectedShapeIds: string[]): SimpleShap
 export function buildCanvasContext(editor: Editor): CanvasContext {
   const viewportBounds = editor.getViewportPageBounds();
   const selectedShapeIds = editor.getSelectedShapeIds().map(String);
-  return agentContextSchema.parse({
+  const snapshotSequence = (canvasSnapshotSequences.get(editor) ?? 0) + 1;
+  const context = agentContextSchema.parse({
+    snapshotSequence,
     shapes: serializeShapes(editor, selectedShapeIds),
     selectedShapeIds,
     viewportBounds: {
@@ -62,6 +65,8 @@ export function buildCanvasContext(editor: Editor): CanvasContext {
       h: Math.round(viewportBounds.h),
     },
   });
+  canvasSnapshotSequences.set(editor, snapshotSequence);
+  return context;
 }
 
 function extractRelevantProps(

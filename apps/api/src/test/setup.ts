@@ -38,6 +38,7 @@ const CLEANUP_TABLES = [
   "generation_tasks",
   "project_agent_memories",
   "agent_run_reviews",
+  "agent_run_inputs",
   "agent_events",
   "agent_steps",
   "agent_runs",

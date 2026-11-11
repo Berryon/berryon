@@ -268,6 +268,7 @@ export const admin = {
         mediaResult: "Media result",
         error: "Error",
         suggestion: "Suggestion",
+        steeringApplied: "Follow-up received",
       },
       roles: {
         user: "User",

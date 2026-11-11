@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 export interface ComposerSkillAttrs {
   skillId: string;
   title: string;
+  version?: string;
 }
 
 function ComposerSkillNodeView({ node, deleteNode }: NodeViewProps) {
@@ -48,6 +49,7 @@ export const ComposerSkillNode = TiptapNode.create({
     return {
       skillId: { default: "" },
       title: { default: "" },
+      version: { default: null },
     };
   },
 

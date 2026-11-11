@@ -87,6 +87,16 @@ function eventSummary(
       return { title: labels.error, detail: event.payload.message, status: "error" };
     case "suggestion":
       return { title: labels.suggestion, detail: event.payload.text, status: null };
+    case "steering_applied":
+      return {
+        title: labels.steering_applied,
+        detail: event.payload.content
+          .flatMap((segment) => (segment.type === "text" ? [segment.content] : []))
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .slice(0, 160),
+        status: null,
+      };
   }
 }
 
@@ -113,6 +123,7 @@ export function AgentRunProcessView({
     media_result: t("agentConversations.detail.process.mediaResult"),
     error: t("agentConversations.detail.process.error"),
     suggestion: t("agentConversations.detail.process.suggestion"),
+    steering_applied: t("agentConversations.detail.process.steeringApplied"),
   };
 
   return (

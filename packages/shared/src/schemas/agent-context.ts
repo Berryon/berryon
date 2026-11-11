@@ -116,6 +116,7 @@ export const agentTaskSummarySchema = z.object({
 
 export const agentContextSchema = z
   .object({
+    snapshotSequence: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
     shapes: z.array(agentContextShapeSchema).max(MAX_AGENT_CONTEXT_SHAPES),
     selectedShapeIds: z.array(agentContextStringSchema).max(MAX_AGENT_CONTEXT_SELECTED_IDS),
     viewportBounds: agentViewportBoundsSchema,

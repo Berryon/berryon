@@ -139,6 +139,12 @@ export interface AgentState {
     mode?: ChatMessageMode,
   ) => string;
   removeMessage: (messageId: string) => void;
+  upsertSteeringMessage: (
+    projectId: string,
+    requestId: string,
+    runId: string,
+    message: PersistedAgentMessage,
+  ) => void;
   appendToLastAssistant: (chunk: string) => void;
   startTextSegment: () => void;
   setWorking: (working: boolean) => void;

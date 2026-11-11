@@ -3,9 +3,14 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
+import { canClearCapturedDraft } from "./chat-composer-intent";
 
 const sources = {
-  composer: ["chat-panel-composer.tsx", "const handleSend = useCallback(async () => {", "\n  }, ["],
+  composer: [
+    "chat-panel-composer.tsx",
+    'async (intent: ComposerSubmitIntent = "queue") => {',
+    "\n    },\n    [",
+  ],
   decompose: [
     "floating-toolbar.tsx",
     "const handleDecompose = async () => {",
@@ -19,6 +24,15 @@ const sources = {
   ],
 } as const;
 
+const submissionCases = [
+  { surface: "composer", mode: "agent" },
+  { surface: "composer", mode: "generate-image" },
+  { surface: "composer", mode: "generate-video" },
+  { surface: "decompose" },
+  { surface: "retry" },
+  { surface: "storyboard" },
+] as const;
+
 function setup(
   surface: keyof typeof sources,
   {
@@ -26,11 +40,13 @@ function setup(
     mode = "agent",
     pending = false,
     userId = "user",
+    unresolved = false,
   }: {
     gate?: () => Promise<boolean>;
     mode?: string;
     pending?: boolean;
     userId?: string;
+    unresolved?: boolean;
   } = {},
 ) {
   const [file, marker, endMarker] = sources[surface];
@@ -45,26 +61,50 @@ function setup(
   const events: string[] = [];
   const snapshot = {
     content: [{ type: "text", content: "draw a forest" }],
-    references: [],
+    references: [
+      {
+        id: "reference-image",
+        url: "https://cdn.example.com/reference.png",
+        uploadedUrl: "https://cdn.example.com/reference.png",
+        label: "Reference",
+        pending: false,
+        uploadState: "ready",
+      },
+    ],
     editorJson: { type: "doc" },
   };
   const lock = { current: false };
   const busy = { current: false };
+  const draftRevisionRef = { current: 0 };
   const editor = { focus: () => events.push("focus") };
   const send = async () => {
     events.push("submit");
     return true;
   };
+  const preflight = async () => {
+    events.push("gate");
+    return gate();
+  };
   const globals = {
+    intent: "queue",
+    draftRevisionRef,
+    captureSequenceRef: { current: 0 },
+    canClearCapturedDraft,
+    hasUnresolvedAppendInput: () => unresolved,
     submittingRef: lock,
     decomposeSubmittingRef: lock,
     retrySubmittingRef: lock,
     generatingRef: lock,
     isSessionPending: pending,
     session: userId ? { user: { id: userId } } : null,
-    promptFirstPurchase: async () => {
-      events.push("gate");
-      return gate();
+    promptFirstPurchase: preflight,
+    appendCoordinator: {
+      items: [],
+      submitDraft: async ({ onCaptured }: { onCaptured: () => void }) => {
+        if (await preflight()) return;
+        onCaptured();
+        await send();
+      },
     },
     projectId: "project",
     composerDisabled: false,
@@ -77,7 +117,10 @@ function setup(
     composerEditorRef: {
       current: {
         confirmPending: () => snapshot,
-        clear: () => events.push("clear"),
+        clear: () => {
+          draftRevisionRef.current += 1;
+          events.push("clear");
+        },
         restore: () => events.push("restore"),
       },
     },
@@ -92,12 +135,15 @@ function setup(
     setIsGenerating: (value: boolean) => {
       busy.current = value;
     },
-    resolveSketchComposerReferences: async () => {
-      events.push("upload");
-      return snapshot;
-    },
+    resolveSketchComposerReferences: async () => snapshot,
     useAIStore: { getState: () => ({ projectId: "project" }) },
-    useAgentStore: { getState: () => ({ activeProjectId: "project" }) },
+    useAgentStore: {
+      getState: () => ({
+        activeProjectId: "project",
+        getChatGenerationOverrides: () => ({}),
+        requestChatScrollToBottom() {},
+      }),
+    },
     draftStorageKey: "draft",
     window: { localStorage: { setItem() {}, removeItem() {} } },
     setDocument() {},
@@ -160,7 +206,7 @@ test("composer Agent/image/video first-use interception keeps attachments and dr
   for (const mode of ["agent", "generate-image", "generate-video"]) {
     const { invoke, events, lock, busy } = setup("composer", { mode });
     await invoke();
-    assert.deepEqual(events, ["gate"]);
+    assert.deepEqual(events, mode === "agent" ? ["gate", "info"] : ["gate"]);
     assert.equal(lock.current, false);
     assert.equal(busy.current, false);
   }
@@ -177,8 +223,9 @@ test("decompose, retry and storyboard first-use interception has no paid or canv
 });
 
 test("all explicit canvas submissions continue normally when purchase history permits", async () => {
-  for (const surface of Object.keys(sources) as (keyof typeof sources)[]) {
-    const { invoke, events, lock } = setup(surface, { gate: async () => false });
+  for (const scenario of submissionCases) {
+    const { surface } = scenario;
+    const { invoke, events, lock } = setup(surface, { ...scenario, gate: async () => false });
     await invoke();
     assert.equal(events.filter((event) => event === "gate").length, 1);
     assert.equal(events.filter((event) => event === "submit").length, 1, `${surface}: ${events}`);
@@ -187,9 +234,9 @@ test("all explicit canvas submissions continue normally when purchase history pe
 });
 
 test("all entrypoints reject unknown identities without classifying them as free", async () => {
-  for (const surface of Object.keys(sources) as (keyof typeof sources)[]) {
+  for (const scenario of submissionCases) {
     for (const identity of [{ pending: true }, { userId: "" }]) {
-      const { invoke, events } = setup(surface, identity);
+      const { invoke, events } = setup(scenario.surface, { ...scenario, ...identity });
       await invoke();
       assert.deepEqual(events, []);
     }
@@ -197,8 +244,9 @@ test("all entrypoints reject unknown identities without classifying them as free
 });
 
 test("profile failures retain drafts and placeholders and release all submission locks", async () => {
-  for (const surface of Object.keys(sources) as (keyof typeof sources)[]) {
-    const { invoke, events, lock, busy } = setup(surface, {
+  for (const scenario of submissionCases) {
+    const { invoke, events, lock, busy } = setup(scenario.surface, {
+      ...scenario,
       gate: async () => {
         throw new Error("profile unavailable");
       },
@@ -211,9 +259,10 @@ test("profile failures retain drafts and placeholders and release all submission
 });
 
 test("concurrent clicks cannot bypass a pending first-use purchase check", async () => {
-  for (const surface of Object.keys(sources) as (keyof typeof sources)[]) {
+  for (const scenario of submissionCases) {
     let release!: (intercepted: boolean) => void;
-    const { invoke, events, lock } = setup(surface, {
+    const { invoke, events, lock } = setup(scenario.surface, {
+      ...scenario,
       gate: () =>
         new Promise((resolve) => {
           release = resolve;
@@ -226,4 +275,12 @@ test("concurrent clicks cannot bypass a pending first-use purchase check", async
     await first;
     assert.equal(lock.current, false);
   }
+});
+
+test("retrying unresolved append content never opens purchase checks or submits a duplicate", async () => {
+  const { invoke, events, lock, busy } = setup("retry", { unresolved: true });
+  await invoke();
+  assert.deepEqual(events, ["info"]);
+  assert.equal(lock.current, false);
+  assert.equal(busy.current, false);
 });

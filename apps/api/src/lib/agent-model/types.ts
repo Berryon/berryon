@@ -87,6 +87,7 @@ export interface AgentModelSession {
   streamTurn: (input: {
     toolResults?: AgentModelToolResult[];
     userMessage?: string;
+    userMessages?: AgentTextMessage[];
     signal?: AbortSignal;
   }) => AgentModelTurn;
 }

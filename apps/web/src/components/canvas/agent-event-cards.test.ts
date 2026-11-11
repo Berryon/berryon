@@ -15,6 +15,27 @@ const baseEvent = {
   createdAt: "2026-05-29T10:00:00.000Z",
 };
 
+test("applied follow-ups appear as user messages, not duplicate Agent event cards", () => {
+  assert.deepEqual(
+    getAgentEventDisplayItems([
+      {
+        ...baseEvent,
+        id: "event-steer",
+        type: "steering_applied",
+        payload: {
+          inputId: "input-1",
+          clientSubmissionId: "submission-1",
+          userMessageId: "message-1",
+          stepIndex: 1,
+          content: [{ type: "text", content: "Use blue" }],
+          createdAt: baseEvent.createdAt,
+        },
+      },
+    ]),
+    [],
+  );
+});
+
 test("native skill tools have distinct localized action labels", async () => {
   const i18n = createInstance();
   await i18n.init({

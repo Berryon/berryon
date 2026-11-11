@@ -1,7 +1,17 @@
-import type { AgentEvent, AgentRunStatus, AgentSkillSnapshot } from "@repo/shared";
+import type {
+  AgentComposerSegment,
+  AgentContextInput,
+  AgentEvent,
+  AgentGenerationOverrides,
+  AgentMessageSegment,
+  AgentRunStatus,
+  AgentSkillSnapshot,
+  MoodboardContext,
+} from "@repo/shared";
 import { relations, sql } from "drizzle-orm";
 import {
   bigserial,
+  boolean,
   check,
   index,
   integer,
@@ -32,6 +42,7 @@ export const agentRuns = pgTable(
     assistantMessageId: uuid("assistant_message_id").references(() => agentMessages.id, {
       onDelete: "set null",
     }),
+    acceptsSteering: boolean("accepts_steering").notNull().default(false),
     selectedSkillId: text("selected_skill_id"),
     skillSnapshot: jsonb("skill_snapshot").$type<AgentSkillSnapshot | null>(),
     clientSubmissionId: uuid("client_submission_id"),
@@ -55,6 +66,48 @@ export const agentRuns = pgTable(
       table.projectId,
       table.clientSubmissionId,
     ),
+  ],
+);
+
+export const agentRunInputs = pgTable(
+  "agent_run_inputs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => agentRuns.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    clientSubmissionId: uuid("client_submission_id").notNull(),
+    sequence: bigserial("sequence", { mode: "number" }).notNull(),
+    status: text("status").$type<"accepted" | "applied">().notNull().default("accepted"),
+    content: jsonb("content").$type<AgentComposerSegment[]>().notNull(),
+    persistedContent: jsonb("persisted_content").$type<AgentMessageSegment[]>().notNull(),
+    message: text("message").notNull(),
+    canvasContext: jsonb("canvas_context").$type<AgentContextInput>().notNull(),
+    referenceImages: jsonb("reference_images").$type<string[]>().notNull(),
+    skillSnapshot: jsonb("skill_snapshot").$type<AgentSkillSnapshot>(),
+    generationOverrides: jsonb("generation_overrides").$type<AgentGenerationOverrides>(),
+    moodboardContext: jsonb("moodboard_context").$type<MoodboardContext>(),
+    userMessageId: uuid("user_message_id").references(() => agentMessages.id, {
+      onDelete: "set null",
+    }),
+    stepIndex: integer("step_index"),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    appliedAt: timestamp("applied_at", { mode: "date", withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("agent_run_inputs_submission_unique").on(
+      table.userId,
+      table.projectId,
+      table.clientSubmissionId,
+    ),
+    index("agent_run_inputs_run_sequence_idx").on(table.runId, table.sequence),
+    check("agent_run_inputs_status_check", sql`${table.status} IN ('accepted', 'applied')`),
   ],
 );
 
@@ -150,6 +203,7 @@ export const agentRunsRelations = relations(agentRuns, ({ one, many }) => ({
     references: [agentMessages.id],
     relationName: "agentRunAssistantMessage",
   }),
+  inputs: many(agentRunInputs),
   events: many(agentEvents),
   steps: many(agentSteps),
   review: one(agentRunReviews),
@@ -186,4 +240,8 @@ export const agentRunReviewsRelations = relations(agentRunReviews, ({ one }) => 
     fields: [agentRunReviews.reviewerUserId],
     references: [user.id],
   }),
+}));
+
+export const agentRunInputsRelations = relations(agentRunInputs, ({ one }) => ({
+  run: one(agentRuns, { fields: [agentRunInputs.runId], references: [agentRuns.id] }),
 }));

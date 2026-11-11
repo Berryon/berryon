@@ -11,6 +11,8 @@ const unitTests = [
   "allowed-origins",
   "agent-image-resolver",
   "agent-model/remote-image-retry",
+  "agent-model/anthropic-adapter",
+  "agent-model/openai-responses-adapter",
   "local-date",
   "fal-ai-utils",
   "fal-ai-video-utils",
@@ -43,6 +45,7 @@ unitTests.push("src/routes/agent/web-fetch.test.ts");
 unitTests.push("src/routes/agent/web-research.test.ts");
 unitTests.push("src/routes/agent/mastra-model.test.ts");
 unitTests.push("src/routes/agent/mastra-runtime-error.test.ts");
+unitTests.push("src/routes/agent/runtime-steering.test.ts");
 unitTests.push("src/routes/registration-attribution.test.ts");
 unitTests.push("src/routes/payment-error-reporting.test.ts");
 unitTests.push("src/routes/marketing-tools/internal-prompts.test.ts");
