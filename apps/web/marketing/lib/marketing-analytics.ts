@@ -49,6 +49,7 @@ const FIRST_CREATION_TOOL_SLUGS = new Set([
   "seamless-texture-generator",
   "gpt-image-2-5",
   "sketch-to-image",
+  "ai-christmas-photo",
 ]);
 
 export function trackFirstCreationEvent(
