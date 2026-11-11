@@ -281,6 +281,90 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
         "Berryon 캔버스에서 Seedream 5.0 Pro 이미지 생성과 편집: 인포그래픽, 다국어 포스터, 초상, 스케치 편집. 로그인해야 하며 크레딧을 씁니다.",
     },
   },
+  "seedream-5-5": {
+    title: "여러 번 고쳐도 건드리지 않은 곳은 그대로",
+    description:
+      "Seedream 5.5 는 편집을 반복해도 손대지 않은 영역을 유지하고, 빽빽한 작은 글자와 사실감을 끌어올렸습니다. Berryon 은 1K 또는 2K, 참조 이미지 최대 10장, 요청당 1장을 제공합니다.",
+    bestFor: [
+      "한 이미지에 여러 차례 편집",
+      "포스터와 인포그래픽의 빽빽한 작은 글자",
+      "사실적인 제품·인물 질감",
+      "참조 이미지 기반 리터칭",
+    ],
+    practicalNotes: [
+      {
+        title: "작업 원본 한 장을 정해 두기",
+        body: "각 단계는 이전 결과를 입력으로 씁니다. 몇 라운드마다 저장하세요. 손대지 않은 영역은 이전 세대보다 오래 버티지만, 어떤 모델도 영원히 무손실은 아닙니다.",
+      },
+      {
+        title: "사실은 프롬프트에 쓰고 글자는 교정하기",
+        body: "Seedream 5.5 는 검색하지 않습니다. 라벨, 가격, 숫자를 프롬프트에 넣고 100% 확대해서 하나씩 확인하세요.",
+      },
+      {
+        title: "줄마다 문자 종류를 지정하기",
+        body: "빽빽한 중국어와 영어는 이 모델의 강점이지만 자동 통과는 아닙니다. 다른 문자는 여전히 줄마다 확인해야 합니다.",
+      },
+    ],
+    limits: [
+      {
+        title: "요청당 1장, 1K 또는 2K",
+        body: "Berryon 은 요청당 1장, 1K 또는 2K, 참조 이미지 최대 10장입니다. APIMart 는 이 모델에 4K 등급을 두지 않았습니다.",
+      },
+      {
+        title: "투명 출력은 아직 없음",
+        body: "Seedream 5.5 는 RGBA 를 기본 지원하지만 Berryon 의 이 경로는 일반 이미지를 반환합니다. 누끼가 필요하면 배경 제거 도구를 쓰세요.",
+      },
+      {
+        title: "레이어는 별도 도구",
+        body: "생성 결과는 평면 이미지 한 장입니다. 분리가 필요하면 Seedream 5.0 Pro 레이어 도구를 쓰세요.",
+      },
+      {
+        title: "실시간 조사 없음",
+        body: "모델은 웹을 탐색하지 않습니다. 차트나 가격표의 데이터는 직접 넣어야 합니다.",
+      },
+    ],
+    referenceLinks: [
+      {
+        source: "ByteDance Seed",
+        title: "Seedream 5.5",
+        href: "https://seed.bytedance.com/en/seedream5_5",
+        note: "공식 모델 페이지. 다중 편집, RGBA 자산, 텍스트 렌더링.",
+      },
+      {
+        source: "ByteDance Seed",
+        title: "Seedream 5.5 소개",
+        href: "https://seed.bytedance.com/en/blog/more-realistic-images-more-stable-editing-across-100-rounds-introducing-seedream-5-5",
+        note: "2026-11-09 공개된 출시 노트.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Berryon 의 Seedream 5.5 에서 무엇을 설정할 수 있나요?",
+        answer:
+          "1K 와 2K, 요청당 1장, 참조 이미지 최대 10장. 비율은 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, 21:9 입니다. 로그인해야 하며 생성마다 크레딧을 씁니다.",
+      },
+      {
+        question: "정말 100 라운드 편집이 되나요?",
+        answer:
+          "그 수치는 ByteDance 가 같은 이미지를 반복 편집해 평가한 결과입니다. Berryon 에서는 각 단계가 별도 실행이므로 이전 결과를 직접 다시 붙여야 합니다. 의존하기 전에 매 라운드 확인하세요.",
+      },
+      {
+        question: "투명 이미지를 받을 수 있나요?",
+        answer:
+          "아니요. 모델은 RGBA 를 출력할 수 있지만 Berryon 의 이 경로는 일반 이미지를 반환합니다. 누끼가 필요하면 별도 단계로 배경을 지우세요.",
+      },
+      {
+        question: "Seedream 5.5 는 Pro 인가요?",
+        answer:
+          "아니요. ByteDance 는 5.5 를 먼저 공개하고 이 시리즈의 Pro 버전은 추후라고 밝혔습니다. 레이어 도구는 여전히 Seedream 5.0 Pro 입니다.",
+      },
+    ],
+    seo: {
+      title: "Seedream 5.5: 안정적인 다중 편집과 선명한 작은 글자 | Berryon",
+      description:
+        "Berryon 캔버스에서 Seedream 5.5 사용: 편집을 반복해도 손대지 않은 영역을 유지하고 빽빽한 작은 글자와 사실감을 높였습니다. 1K 또는 2K, 참조 이미지 최대 10장. 로그인해야 하며 크레딧을 씁니다.",
+    },
+  },
   "seedance-2-0": {
     title: "배구 랠리와 도예 공방, 15초 Seedance 2.0 클립",
     description:

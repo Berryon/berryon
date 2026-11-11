@@ -38,6 +38,9 @@ export const IMAGE_MODEL_DISPLAY = {
   "seedream-5-pro": {
     descriptionKey: "modelDescriptions.image.seedream_5_pro",
   },
+  "seedream-5.5": {
+    descriptionKey: "modelDescriptions.image.seedream_5_5",
+  },
   "flux-2-pro": {
     descriptionKey: "modelDescriptions.image.flux_2_pro",
   },

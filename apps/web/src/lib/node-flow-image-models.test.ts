@@ -8,8 +8,8 @@ import {
 import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings.ts";
 
 test("catalogue never aliases missing source models to a nearby backend version", () => {
-  assert.equal(NODE_FLOW_IMAGE_CATALOG.length, 25);
-  assert.equal(new Set(NODE_FLOW_IMAGE_CATALOG.map((entry) => entry.id)).size, 25);
+  assert.equal(NODE_FLOW_IMAGE_CATALOG.length, 26);
+  assert.equal(new Set(NODE_FLOW_IMAGE_CATALOG.map((entry) => entry.id)).size, 26);
   for (const id of [
     "nano-banana-flash-lite",
     "doubao-seedream-4.0",
@@ -36,7 +36,7 @@ test("all enabled catalogue defaults satisfy the actual generation contract", ()
     assert.ok(result.credits > 0);
     enabled++;
   }
-  assert.equal(enabled, 8);
+  assert.equal(enabled, 9);
 });
 
 test("new image geometry uses its own initial ratio without moving the placement anchor", () => {

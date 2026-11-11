@@ -284,6 +284,90 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
         "Berryon のキャンバスで Seedream 5.0 Pro の画像生成と編集：図解、多言語ポスター、肖像、スケッチ編集。サインインが必要で、クレジットを使います。",
     },
   },
+  "seedream-5-5": {
+    title: "何度直しても、触っていない場所は動かさない",
+    description:
+      "Seedream 5.5 は編集を重ねても未編集の領域を保ち、小さな文字の精度と写実性を上げました。Berryon では 1K または 2K、参照画像は最大10枚、1回につき1枚です。",
+    bestFor: [
+      "同じ画像への多段編集",
+      "ポスターや図解の密な小さい文字",
+      "写実的な商品・人物の質感",
+      "参照画像からのレタッチ",
+    ],
+    practicalNotes: [
+      {
+        title: "作業用の1枚を決めておく",
+        body: "各パスは前回の結果を入力にします。数ラウンドごとに保存してください。未編集部分は旧世代より長く保ちますが、無劣化が永久に続くわけではありません。",
+      },
+      {
+        title: "事実はプロンプトに書き、文字は校正する",
+        body: "Seedream 5.5 は検索しません。ラベル、価格、数値をプロンプトに入れ、100% 表示で一つずつ確認します。",
+      },
+      {
+        title: "行ごとに文字種を指定する",
+        body: "密な中国語と英語はこのモデルの得意分野ですが、自動合格ではありません。他の文字種は行ごとに確認します。",
+      },
+    ],
+    limits: [
+      {
+        title: "1回1枚、1K または 2K",
+        body: "Berryon は1回につき1枚、1K または 2K、参照画像は最大10枚です。APIMart はこのモデルに 4K を用意していません。",
+      },
+      {
+        title: "透過出力はまだありません",
+        body: "Seedream 5.5 は RGBA をネイティブに出力できますが、Berryon のこの経路は通常の画像を返します。切り抜きが必要なら背景除去ツールを使ってください。",
+      },
+      {
+        title: "レイヤーは別ツール",
+        body: "生成結果は1枚の平面画像です。分けるときは Seedream 5.0 Pro のレイヤーツールを使います。",
+      },
+      {
+        title: "調査はしません",
+        body: "モデルはブラウズしません。図表や価格表のデータは自分で用意します。",
+      },
+    ],
+    referenceLinks: [
+      {
+        source: "ByteDance Seed",
+        title: "Seedream 5.5",
+        href: "https://seed.bytedance.com/en/seedream5_5",
+        note: "公式モデルページ。多段編集、RGBA 素材、テキスト描画。",
+      },
+      {
+        source: "ByteDance Seed",
+        title: "Seedream 5.5 の紹介",
+        href: "https://seed.bytedance.com/en/blog/more-realistic-images-more-stable-editing-across-100-rounds-introducing-seedream-5-5",
+        note: "2026-11-09 公開のリリースノート。",
+      },
+    ],
+    faqs: [
+      {
+        question: "Berryon の Seedream 5.5 で何が指定できますか？",
+        answer:
+          "1K と 2K、1回につき1枚、参照画像は最大10枚。比率は 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。サインインが必要で、生成ごとにクレジットを使います。",
+      },
+      {
+        question: "100 ラウンドの編集は本当ですか？",
+        answer:
+          "その数字は ByteDance 自身が同じ画像を繰り返し編集して評価したものです。Berryon では各パスが独立した実行なので、前回の結果を自分で戻す必要があります。頼る前に毎回確認してください。",
+      },
+      {
+        question: "透過画像は出ますか？",
+        answer:
+          "いいえ。モデルは RGBA を出力できますが、Berryon のこの経路は通常の画像を返します。切り抜きが必要なら別工程で背景を消してください。",
+      },
+      {
+        question: "Seedream 5.5 は Pro ですか？",
+        answer:
+          "いいえ。ByteDance はまず 5.5 を公開し、このシリーズの Pro 版は後日としています。レイヤーツールは現在も Seedream 5.0 Pro です。",
+      },
+    ],
+    seo: {
+      title: "Seedream 5.5：多段編集の安定性と小さい文字の精度 | Berryon",
+      description:
+        "Berryon のキャンバスで Seedream 5.5 を利用：編集を重ねても未編集領域を保ち、密な小さい文字の精度を上げ、1K または 2K、参照画像は最大10枚。サインインが必要で、クレジットを使います。",
+    },
+  },
   "seedance-2-0": {
     title: "バレーのラリーと陶芸スタジオ、15秒の Seedance 2.0 クリップ",
     description:

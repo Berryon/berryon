@@ -29,6 +29,7 @@ export const APIMART_IMAGE_MODEL_CONFIGS: Record<string, ApimartModelConfig> = {
   "nano-banana-pro": { model: APIMART_NANO_BANANA_PRO_MODEL },
   "seedream-5-lite": { model: "doubao-seedream-5-0-lite" },
   "seedream-5-pro": { model: "doubao-seedream-5-0-pro" },
+  "seedream-5.5": { model: "seedream-5-5" },
   "flux-2-pro": { model: "flux-2-pro" },
   "flux-3-image-klein": { model: "flux-3-image-klein", lowerCaseResolution: true },
   "gpt-image-1.5": {

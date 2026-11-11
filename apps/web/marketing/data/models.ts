@@ -339,6 +339,96 @@ const rawModelPages = [
     },
   },
   {
+    slug: "seedream-5-5",
+    route: "/seedream-5-5",
+    title: "Edits that stay stable across long rounds",
+    description:
+      "Seedream 5.5 holds unedited areas in place through repeated edits, renders dense small text more accurately, and pushes realism further. Berryon runs it at 1K or 2K with up to 10 reference images, one image per request.",
+    modelId: "seedream-5.5",
+    bestFor: [
+      "Multi-round edits on one working image",
+      "Dense small text in posters and infographics",
+      "Photoreal product and portrait detail",
+      "Reference-led retouching",
+    ],
+    practicalNotes: [
+      {
+        title: "Keep one image as the working file",
+        body: "Each pass feeds the previous result back in. Save a checkpoint every few rounds: untouched areas hold up far longer than in earlier Seedream versions, but no model is lossless forever.",
+      },
+      {
+        title: "Write the facts, then proof them",
+        body: "Seedream 5.5 does not look anything up. Put every label, price, and number in the prompt and proof each one at 100% zoom.",
+      },
+      {
+        title: "Name the script on each line",
+        body: "Dense Chinese and English copy is this model's strongest text case. That is not an automatic pass, and other scripts still need a line-by-line check.",
+      },
+    ],
+    limits: [
+      {
+        title: "One image, 1K or 2K",
+        body: "Berryon returns one image per request at 1K or 2K, with up to 10 reference images. APIMart lists no 4K tier for this model.",
+      },
+      {
+        title: "No transparent output yet",
+        body: "Seedream 5.5 can emit RGBA natively, but this Berryon route returns a normal image. Use the background remover when you need a cutout.",
+      },
+      {
+        title: "Layers are a separate tool",
+        body: "Generation returns one flat image. Use the Seedream 5.0 Pro layer tool when you need separated layers.",
+      },
+      {
+        title: "No live research",
+        body: "The model does not browse. Supply the data behind a chart or a price table yourself.",
+      },
+    ],
+    referenceLinks: [
+      {
+        source: "ByteDance Seed",
+        title: "Seedream 5.5",
+        href: "https://seed.bytedance.com/en/seedream5_5",
+        note: "Official model page for multi-round editing, RGBA assets, and text rendering.",
+      },
+      {
+        source: "ByteDance Seed",
+        title: "Introducing Seedream 5.5",
+        href: "https://seed.bytedance.com/en/blog/more-realistic-images-more-stable-editing-across-100-rounds-introducing-seedream-5-5",
+        note: "Launch note, published 2026-11-09.",
+      },
+    ],
+    relatedTools: ["ai-background-remover", "ai-image-upscaler"],
+    relatedPrompts: [],
+    faqs: [
+      {
+        question: "What does Berryon expose for Seedream 5.5?",
+        answer:
+          "1K and 2K, one image per request, up to 10 reference images, and the ratios 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, and 21:9. Sign in; each run uses credits.",
+      },
+      {
+        question: "Do I really get 100 rounds of editing?",
+        answer:
+          "That figure is ByteDance's own evaluation of repeated edits on one image. Berryon sends each pass as its own run, so you re-attach the last result yourself. Proof each round before you rely on it.",
+      },
+      {
+        question: "Do I get a transparent image?",
+        answer:
+          "No. The model can output RGBA, but this Berryon route returns a normal image. Remove the background in a separate step if you need a cutout.",
+      },
+      {
+        question: "Is Seedream 5.5 a Pro model?",
+        answer:
+          "No. ByteDance shipped 5.5 first and said a Pro version of the series will follow. Seedream 5.0 Pro remains the layer tool's model.",
+      },
+    ],
+    seo: {
+      title: "Seedream 5.5: Stable Multi-Round Edits & Sharper Text | Berryon",
+      description:
+        "Seedream 5.5 on the Berryon canvas: repeated edits that keep untouched areas, denser small text, and photoreal detail at 1K or 2K with up to 10 references. Sign in and use credits.",
+      canonicalPath: "/seedream-5-5",
+    },
+  },
+  {
     slug: "seedance-2-0",
     route: "/seedance-2-0",
     title: "Volleyball rally and pottery studio as 15s Seedance 2.0 clips",

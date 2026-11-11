@@ -11,6 +11,7 @@ export const modelDescriptions = {
     seedream_4_5: "Detailed, strong for realistic scenes",
     seedream_5_lite: "Lower-cost exploration at volume",
     seedream_5_pro: "Precise edits and high-quality final renders",
+    seedream_5_5: "Stable multi-turn edits, transparent assets, clearer text",
     flux_2_pro: "Strong style for concept art",
     flux_3_image: "Versatile image generation and reference edits",
     flux_3_image_klein: "Fast FLUX.3 drafts and reference edits",

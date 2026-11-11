@@ -9,6 +9,7 @@ export function getMarketingModelName(modelId: string) {
     "nano-banana-2": "Nano Banana 2",
     "seedream-5-lite": "Seedream 5.0 Lite",
     "seedream-5-pro": "Seedream 5.0 Pro",
+    "seedream-5.5": "Seedream 5.5",
     "seedance-2.5": "Seedance 2.5",
     "seedance-2.0": "Seedance 2.0",
   };

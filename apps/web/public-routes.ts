@@ -311,6 +311,11 @@ export const publicRouteEntries = [
     module: "pages/public/seedream-5-pro.tsx",
   },
   {
+    id: "seedream-5-5",
+    path: "seedream-5-5",
+    module: "pages/public/model-page.tsx",
+  },
+  {
     id: "photo-to-cartoon",
     path: "photo-to-cartoon",
     module: "pages/public/photo-to-cartoon.tsx",

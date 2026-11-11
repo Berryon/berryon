@@ -10,6 +10,7 @@ export type PricingProfileId =
   | "image-ideogram"
   | "image-seedream-lite"
   | "image-seedream-pro"
+  | "image-seedream-55"
   | "image-matrix"
   | "image-gpt2"
   | "image-gpt25"
@@ -229,6 +230,18 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     sizeCreditsMatrix: {
       "1K": creditsFromUsdCost(0.036),
       "2K": creditsFromUsdCost(0.072),
+    },
+  },
+  // Seedream 5.5 via APIMart, probed 2026-11-11: 1K text-to-image $0.013,
+  // 2K text-to-image $0.02275, 2K with two reference images $0.03315. The 1K
+  // quote adds the measured two-reference delta ($0.0104) and absorbs it.
+  "image-seedream-55": {
+    id: "image-seedream-55",
+    baseCredits: creditsFromUsdCost(0.0234),
+    roundingUnit: 2,
+    sizeCreditsMatrix: {
+      "1K": creditsFromUsdCost(0.0234),
+      "2K": creditsFromUsdCost(0.03315),
     },
   },
   // APIMart Midjourney Imagine is billed per four-image task. Berryon models

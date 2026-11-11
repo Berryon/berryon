@@ -26,6 +26,14 @@ export const NODE_FLOW_IMAGE_CATALOG = [
     tag: "new",
     model: "seedream-5-pro",
   },
+  {
+    id: "doubao-seedream-5.5",
+    name: "seedream55",
+    icon: "seedream",
+    resolution: "2K",
+    tag: "new",
+    model: "seedream-5.5",
+  },
   { id: "doubao-seedream-4.0", name: "seedream4", icon: "seedream", resolution: "4K" },
   {
     id: "doubao-seedream-4.5",
@@ -149,6 +157,7 @@ export function getNodeFlowImageModelDefaults(model: ImageModel): NodeFlowImageD
   switch (model) {
     case "seedream-5-lite":
     case "seedream-5-pro":
+    case "seedream-5.5":
       return { model, aspectRatio: "1:1", imageSize: "2K" };
     case "seedream-4.5":
       return { model, aspectRatio: "16:9", imageSize: "2K" };

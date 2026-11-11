@@ -76,6 +76,7 @@ const MODEL_PATHS = [
   "/nano-banana-2",
   "/seedream-5-lite",
   "/seedream-5-pro",
+  "/seedream-5-5",
   "/seedance-2-0",
 ] as const;
 

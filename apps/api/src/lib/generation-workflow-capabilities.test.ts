@@ -18,7 +18,7 @@ const TASK_TYPE_BY_OPERATION: Record<string, string> = {
 
 describe("Workflow capability registry", () => {
   it("contains one stable key for every reviewed operation/provider/model combination", () => {
-    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(37);
+    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(38);
     expect(new Set(WORKFLOW_CAPABILITY_KEYS).size).toBe(WORKFLOW_CAPABILITY_KEYS.length);
   });
 

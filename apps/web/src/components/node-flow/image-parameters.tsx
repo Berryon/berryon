@@ -25,7 +25,14 @@ type SeedreamQuality = "1K" | "2K" | "3K";
 const qualities = {
   "seedream-5-lite": ["2K", "3K"],
   "seedream-5-pro": ["1K", "2K"],
+  "seedream-5.5": ["1K", "2K"],
 } as const;
+
+const SEEDREAM_PARAMETER_MODELS: readonly NodeFlowImageDraft["model"][] = [
+  "seedream-5-lite",
+  "seedream-5-pro",
+  "seedream-5.5",
+];
 
 function RatioGlyph({ ratio, size }: { ratio: Ratio; size: number }) {
   const longest = Math.max(ratio.width, ratio.height);
@@ -55,8 +62,8 @@ export function NodeFlowSeedreamParameters({
   const { t } = useTranslation("nodeFlow");
   const [open, setOpen] = useState(false);
   const ratio = ratios.find((option) => option.value === settings.aspectRatio);
-  if (settings.model !== "seedream-5-lite" && settings.model !== "seedream-5-pro") return null;
-  const options: readonly SeedreamQuality[] = qualities[settings.model];
+  if (!SEEDREAM_PARAMETER_MODELS.includes(settings.model)) return null;
+  const options = qualities[settings.model as keyof typeof qualities];
   if (!ratio || !options.some((option) => option === settings.imageSize)) return null;
 
   return (

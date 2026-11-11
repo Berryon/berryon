@@ -5,6 +5,7 @@ const APIMART_IMAGE_MODELS = [
   "nano-banana-pro",
   "seedream-5-lite",
   "seedream-5-pro",
+  "seedream-5.5",
   "flux-2-pro",
   "flux-3-image-klein",
   "gpt-image-1.5",

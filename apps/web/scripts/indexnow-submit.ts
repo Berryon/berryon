@@ -35,6 +35,7 @@ export const DEFAULT_INDEXNOW_PATHS = [
   "/photo-to-illustration",
   "/gpt-image-2",
   "/seedream-5-pro",
+  "/seedream-5-5",
   "/nano-banana-2",
 ] as const;
 

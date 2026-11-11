@@ -58,6 +58,7 @@ export const nodeFlow = {
     nanoBananaLite: "Nano Banana 2 Lite",
     seedreamLite: "Seedream 5.0 Lite",
     seedreamPro: "Seedream 5.0 Pro",
+    seedream55: "Seedream 5.5",
     seedream4: "Seedream 4.0",
     seedream45: "Seedream 4.5",
     gptFlare: "GPT Image 2.5 Flare",

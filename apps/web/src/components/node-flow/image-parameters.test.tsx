@@ -102,3 +102,14 @@ test("seedream-5-pro lists and applies its own quality options", () => {
   fireEvent.click(screen.getByRole("button", { name: "1K" }));
   assert.deepEqual(changes, [{ imageSize: "1K" }]);
 });
+
+test("seedream-5.5 lists 1K and 2K and applies a size change", () => {
+  renderParameters({
+    settings: { model: "seedream-5.5", aspectRatio: "3:2", imageSize: "2K" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Image settings" }));
+  assert.ok(screen.getByRole("button", { name: "2K" }));
+  assert.equal(screen.queryByRole("button", { name: "3K" }), null);
+  fireEvent.click(screen.getByRole("button", { name: "1K" }));
+  assert.deepEqual(changes, [{ imageSize: "1K" }]);
+});

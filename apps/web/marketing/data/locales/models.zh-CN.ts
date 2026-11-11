@@ -277,6 +277,90 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
         "在 Berryon 画布里用 Seedream 5.0 Pro 做图像生成与编辑：信息图、多语言海报、写实人像和草图标注。需要登录并消耗积分。",
     },
   },
+  "seedream-5-5": {
+    title: "多轮改图，改动之外尽量不动",
+    description:
+      "Seedream 5.5 在反复改图时尽量保持未改动区域，密集小字更准，写实感更强。Berryon 提供 1K 或 2K、最多 10 张参考图，每次返回一张。",
+    bestFor: [
+      "同一张图多轮编辑",
+      "海报与信息图的密集小字",
+      "写实商品与人像细节",
+      "参考图驱动的修图",
+    ],
+    practicalNotes: [
+      {
+        title: "保留一张主文件",
+        body: "每一轮都把上一轮结果作为输入。每隔几轮存一次：未改动区域比旧版 Seedream 稳得多，但没有模型能永远无损。",
+      },
+      {
+        title: "事实写进提示词，再逐字校对",
+        body: "Seedream 5.5 不会联网查资料。标签、价格和数字都写进提示词，并按 100% 放大逐个核对。",
+      },
+      {
+        title: "写明每一行用哪种文字",
+        body: "密集的中英文是这一版最强项，但不等于自动通过；其他文字仍要逐行核对。",
+      },
+    ],
+    limits: [
+      {
+        title: "每次一张，1K 或 2K",
+        body: "Berryon 每次返回一张图，可选 1K 或 2K，最多 10 张参考图。APIMart 没有列出这一版的 4K 档。",
+      },
+      {
+        title: "暂不提供透明底",
+        body: "Seedream 5.5 原生支持 RGBA，但 Berryon 这条路径返回普通图片。需要抠图时用去背景工具。",
+      },
+      {
+        title: "图层是另一个工具",
+        body: "生图返回一张平面图。需要拆层时用 Seedream 5.0 Pro 的图层工具。",
+      },
+      {
+        title: "不会联网查资料",
+        body: "模型不浏览网页。图表或价目表里的数据需要自己提供。",
+      },
+    ],
+    referenceLinks: [
+      {
+        source: "字节跳动 Seed",
+        title: "Seedream 5.5",
+        href: "https://seed.bytedance.com/en/seedream5_5",
+        note: "官方模型页：多轮编辑、RGBA 素材与文字渲染。",
+      },
+      {
+        source: "字节跳动 Seed",
+        title: "Seedream 5.5 介绍",
+        href: "https://seed.bytedance.com/en/blog/more-realistic-images-more-stable-editing-across-100-rounds-introducing-seedream-5-5",
+        note: "2026-11-09 发布的模型说明。",
+      },
+    ],
+    faqs: [
+      {
+        question: "Berryon 上的 Seedream 5.5 能设什么？",
+        answer:
+          "1K 和 2K，每次一张，最多 10 张参考图，画幅为 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。需要登录，每次生成消耗积分。",
+      },
+      {
+        question: "真的能改 100 轮吗？",
+        answer:
+          "这个数字来自字节跳动自己对同一张图反复编辑的评测。Berryon 每一轮都是独立任务，需要你自己把上一轮结果接回来。依赖之前请逐轮校对。",
+      },
+      {
+        question: "能拿到透明底图片吗？",
+        answer:
+          "不能。模型可以输出 RGBA，但 Berryon 这条路径返回普通图片。需要透明素材时另做一步去背景。",
+      },
+      {
+        question: "Seedream 5.5 是 Pro 版吗？",
+        answer:
+          "不是。字节跳动先发布 5.5，并表示后续会推出这一系列的 Pro 版。图层工具目前仍用 Seedream 5.0 Pro。",
+      },
+    ],
+    seo: {
+      title: "Seedream 5.5：多轮改图更稳、小字更准 | Berryon",
+      description:
+        "在 Berryon 画布里使用 Seedream 5.5：反复编辑时尽量保持未改动区域，密集小字更准确，1K 或 2K、最多 10 张参考图。需要登录并消耗积分。",
+    },
+  },
   "seedance-2-0": {
     title: "排球回合与陶艺工坊，15 秒 Seedance 2.0 成片",
     description:
