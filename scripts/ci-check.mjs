@@ -307,6 +307,16 @@ const API_FOCUSED_TEST_MAP = new Map([
   ["scripts/generate-gpt-image-2-6-proofs.ts", ["src/routes/marketing-tools/index.test.ts"]],
   ["scripts/generate-hotel-lobby-proofs.ts", ["src/routes/marketing-tools/index.test.ts"]],
   ["scripts/generate-trend-proofs.ts", ["src/routes/marketing-tools/index.test.ts"]],
+  // The live APIMart smoke and the release-notification sender are operator wrappers around
+  // code that already has focused specs; point the scope gate at those specs.
+  ["scripts/smoke-apimart-live.ts", ["src/lib/apimart-image-adapter.test.ts"]],
+  [
+    "scripts/notifications/send-release.ts",
+    [
+      "src/lib/notifications/releases/seedream-5-5.test.ts",
+      "src/lib/notifications/releases/layerize.test.ts",
+    ],
+  ],
 ]);
 
 function packageName(path) {
