@@ -343,7 +343,7 @@ const rawModelPages = [
     route: "/seedream-5-5",
     title: "Edits that stay stable across long rounds",
     description:
-      "Seedream 5.5 holds unedited areas in place through repeated edits, renders dense small text more accurately, and pushes realism further. Berryon runs it at 1K or 2K with up to 10 reference images, one image per request.",
+      "Released 9 November 2026, Seedream 5.5 is built for multi-round work: unedited areas stay put, dense small text is set more accurately, and skin and light look more photographic. Berryon runs it at 1K or 2K with up to 10 references, one image per request. It is not the Pro tier.",
     modelId: "seedream-5.5",
     bestFor: [
       "Multi-round edits on one working image",
@@ -363,6 +363,96 @@ const rawModelPages = [
       {
         title: "Name the script on each line",
         body: "Dense Chinese and English copy is this model's strongest text case. That is not an automatic pass, and other scripts still need a line-by-line check.",
+      },
+      {
+        title: "Stills, not layers or alpha",
+        body: "This route returns one flat image. Native RGBA and layer splitting exist upstream, but Berryon has not opened them here, so plan a separate cutout or the Seedream 5.0 Pro layer tool.",
+      },
+    ],
+    proofs: [
+      {
+        id: "hero-desk",
+        src: "/seedream-5-5/hero-desk.webp",
+        width: 1600,
+        height: 900,
+        aspectRatio: "16:9",
+        title: "A desk held together by light",
+        caption:
+          "Wood grain, dust in the air, and a brass lamp keeping its highlights. Shot as a single 2K still, no reference images.",
+        prompt:
+          "A quiet designer's desk photographed from a low three-quarter angle at late afternoon: a matte black mechanical keyboard, a warm brass desk lamp, a stack of three hardcover books, a ceramic cup of black coffee, and a single monstera leaf in a stoneware vase. Soft window light rakes across the wood grain, dust motes visible, deep but clean shadows, natural colors, editorial product photography, no text, no logos.",
+      },
+      {
+        id: "edit-source",
+        src: "/seedream-5-5/edit-source.webp",
+        width: 1200,
+        height: 900,
+        aspectRatio: "4:3",
+        title: "The source still",
+        caption:
+          "Seven books in a fixed order, a stoneware vase, a brass clock, and one framed print. Each later pass has to leave these alone.",
+        prompt:
+          "A calm reading corner photographed straight on: a pale oak shelf with seven books of different heights, a stoneware vase with two dried branches, a linen armchair in oatmeal, a small round side table with a brass clock, a wool rug, and a white wall with a thin framed print. Soft daylight from the left, realistic interior photography, sharp small details, no text, no logos.",
+      },
+      {
+        id: "edit-round-1",
+        src: "/seedream-5-5/edit-round-1.webp",
+        width: 1200,
+        height: 900,
+        aspectRatio: "4:3",
+        title: "Edit 1 · add one stool",
+        caption:
+          "A woven-seat walnut stool joins the rug. The books stay in order and the branches keep their shape.",
+        prompt:
+          "Keep this photograph's camera angle, light, shelf, books, vase, branches, armchair, rug, wall, framed print and clock exactly as they are. Add one small walnut stool with a woven seat in front of the armchair, sitting on the rug. Do not move or restyle anything else. No text, no logos.",
+      },
+      {
+        id: "edit-round-2",
+        src: "/seedream-5-5/edit-round-2.webp",
+        width: 1200,
+        height: 900,
+        aspectRatio: "4:3",
+        title: "Edit 2 · change the upholstery",
+        caption:
+          "The armchair turns olive velvet with its folds intact; the new stool and every book stay where they were.",
+        prompt:
+          "Keep everything in this photograph unchanged, including the walnut stool, the books and their order, the vase, the branches, the framed print, the clock and the shadows. Change only the armchair upholstery from oatmeal linen to muted olive velvet, keeping its shape and folds. No text, no logos.",
+      },
+      {
+        id: "edit-round-3",
+        src: "/seedream-5-5/edit-round-3.webp",
+        width: 1200,
+        height: 900,
+        aspectRatio: "4:3",
+        title: "Edit 3 · swap only the wall print",
+        caption:
+          "Three passes later, the print is charcoal on the same nail. Camera angle, chair, stool and shadows survived.",
+        prompt:
+          "Keep everything in this photograph unchanged, including the olive velvet armchair, the walnut stool, the shelf, the books, the vase, the branches, the clock and the rug. Replace only the thin framed print on the wall with a small abstract charcoal drawing in a matching frame, same size and position. No text, no logos.",
+      },
+      {
+        id: "text-poster",
+        src: "/seedream-5-5/text-poster.webp",
+        width: 1080,
+        height: 1440,
+        aspectRatio: "3:4",
+        title: "Small type, still legible",
+        caption:
+          "Three paragraphs of 8pt body copy, a Chinese title block, four dates and a footer line. Every line came back spelled as prompted.",
+        prompt:
+          'A dense risograph exhibition poster titled "SMALL TYPE, STILL LEGIBLE" in bold condensed capitals. Below it, three stacked paragraphs of genuinely small English body copy about letterpress printing, set in two columns, 8pt equivalent, with a drop cap. A side column lists four dates: "03.14", "04.02", "04.19", "05.08". A footer line reads "HALL C · 11:00—19:00 · FREE ENTRY". A second poster block repeats the title in Simplified Chinese "小字依然清晰" plus one small Chinese caption line. Cream paper, deep teal and burnt orange inks, visible halftone dots, every line spelled exactly as given, no extra words, no logos.',
+      },
+      {
+        id: "portrait-baker",
+        src: "/seedream-5-5/portrait-baker.webp",
+        width: 1200,
+        height: 1600,
+        aspectRatio: "3:4",
+        title: "Photoreal skin, two light sources",
+        caption:
+          "Warm oven light on one side, cool kitchen on the other. Pores, flour on the knuckles, and a small burn scar all survive at 2K.",
+        prompt:
+          "A close environmental portrait of a baker in her fifties pulling a tray from a deck oven before dawn, warm oven light on her face, cool blue kitchen behind. Natural skin texture with pores, fine lines, a small burn scar on her forearm, flour dust on her apron and knuckles. Shot on 85mm at f/2, shallow depth of field, photojournalistic, no text, no logos.",
       },
     ],
     limits: [
@@ -532,13 +622,17 @@ export function getLocalizedModelPages(locale: MarketingLocale = DEFAULT_LOCALE)
 
   return modelPages.map((page) => {
     const copy = localizedModelPageCopy[locale][page.slug];
-    return copy
-      ? modelPageSchema.parse({
-          ...page,
-          ...copy,
-          seo: { ...page.seo, ...copy.seo },
-        })
-      : page;
+    if (!copy) return page;
+    const proofs = page.proofs.map((proof) => {
+      const localized = copy.proofs?.find((candidate) => candidate.id === proof.id);
+      return localized ? { ...proof, title: localized.title, caption: localized.caption } : proof;
+    });
+    return modelPageSchema.parse({
+      ...page,
+      ...copy,
+      proofs,
+      seo: { ...page.seo, ...copy.seo },
+    });
   });
 }
 

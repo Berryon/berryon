@@ -17,7 +17,7 @@ import {
 } from "@/lib/release-campaign";
 import { ReleaseCampaignCarousel } from "./release-campaign-carousel";
 
-const RELEASE_STEPS = ["discover", "edit", "model"] as const;
+const RELEASE_STEPS = ["rounds", "text", "price"] as const;
 
 export function ReleaseCampaignDialog({ blocked = false }: { blocked?: boolean }) {
   const { data: session, isPending } = useSession();
@@ -77,9 +77,11 @@ export function ReleaseCampaignDialog({ blocked = false }: { blocked?: boolean }
     let revealTimer = 0;
     let revealScheduled = false;
     let heroReady = false;
-    const releaseImages = [ACTIVE_RELEASE_CAMPAIGN.heroSrc, ACTIVE_RELEASE_CAMPAIGN.entrySrc].map(
-      (src) => loadCdnImage(src),
-    );
+    const releaseImages = [
+      ACTIVE_RELEASE_CAMPAIGN.beforeSrc,
+      ACTIVE_RELEASE_CAMPAIGN.afterSrc,
+      ACTIVE_RELEASE_CAMPAIGN.modelSrc,
+    ].map((src) => loadCdnImage(src));
     const pendingImages = new Set(releaseImages);
     const imageReadyHandlers = new Map<HTMLImageElement, () => void>();
     const observer = new MutationObserver(scheduleReveal);
@@ -164,10 +166,10 @@ export function ReleaseCampaignDialog({ blocked = false }: { blocked?: boolean }
             t("releaseCampaign.carousel.goToSlide", { number: slideNumber })
           }
           entryLabel={t("releaseCampaign.entryGuide.title")}
-          sketchLabel={t("releaseCampaign.sketchLabel")}
-          photoLabel={t("releaseCampaign.photoLabel")}
-          drawLabel={t("releaseCampaign.drawLabel")}
+          beforeLabel={t("releaseCampaign.beforeLabel")}
+          afterLabel={t("releaseCampaign.afterLabel")}
           modelLabel={t("releaseCampaign.modelLabel")}
+          modelName={t("releaseCampaign.bar")}
           entryImageAlt={t("releaseCampaign.entryGuide.imageAlt")}
         />
 
@@ -200,7 +202,7 @@ export function ReleaseCampaignDialog({ blocked = false }: { blocked?: boolean }
 
           <div className="mt-5 flex flex-wrap justify-end gap-3">
             <Button asChild>
-              <a href="/gpt-image-2-6" target="_blank" rel="noopener noreferrer" onClick={dismiss}>
+              <a href={ACTIVE_RELEASE_CAMPAIGN.href} onClick={dismiss}>
                 {t("releaseCampaign.try")}
               </a>
             </Button>

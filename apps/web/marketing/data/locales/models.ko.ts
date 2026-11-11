@@ -2,6 +2,7 @@ import type { MarketingModelPage } from "../schemas";
 
 type ModelPageCopy = Pick<MarketingModelPage, "bestFor" | "description" | "title"> & {
   faqs?: MarketingModelPage["faqs"];
+  proofs?: Array<{ id: string; title: string; caption: string }>;
   limits?: MarketingModelPage["limits"];
   practicalNotes?: MarketingModelPage["practicalNotes"];
   referenceLinks?: MarketingModelPage["referenceLinks"];
@@ -357,6 +358,49 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
         question: "Seedream 5.5 는 Pro 인가요?",
         answer:
           "아니요. ByteDance 는 5.5 를 먼저 공개하고 이 시리즈의 Pro 버전은 추후라고 밝혔습니다. 레이어 도구는 여전히 Seedream 5.0 Pro 입니다.",
+      },
+    ],
+    proofs: [
+      {
+        id: "hero-desk",
+        title: "빛으로 붙잡은 책상",
+        caption:
+          "나뭇결, 공기 중의 먼지, 놋쇠 스탠드의 하이라이트까지. 2K 한 장 생성, 참조 이미지 없음.",
+      },
+      {
+        id: "edit-source",
+        title: "원본 정지 이미지",
+        caption:
+          "책 일곱 권의 순서, 도자기 화병, 놋쇠 시계, 액자 하나. 이후 모든 단계는 이들을 건드리지 않아야 합니다.",
+      },
+      {
+        id: "edit-round-1",
+        title: "1회 · 스툴 추가",
+        caption: "짠 좌면의 월넛 스툴이 러그 위에 놓였습니다. 책 순서와 가지 모양은 그대로입니다.",
+      },
+      {
+        id: "edit-round-2",
+        title: "2회 · 천 교체",
+        caption:
+          "안락의자는 올리브 벨벳으로 바뀌고 주름은 유지됩니다. 새 스툴과 책은 제자리입니다.",
+      },
+      {
+        id: "edit-round-3",
+        title: "3회 · 액자만 교체",
+        caption:
+          "세 번의 편집 후, 벽의 프린트만 목탄 드로잉으로 바뀌었습니다. 위치와 크기, 카메라 각도, 의자, 스툴, 그림자 모두 그대로입니다.",
+      },
+      {
+        id: "text-poster",
+        title: "작은 글자도 읽힙니다",
+        caption:
+          "8pt 본문 세 단, 중국어 제목 블록, 날짜 네 개, 하단 한 줄. 모두 프롬프트대로 표기되었습니다.",
+      },
+      {
+        id: "portrait-baker",
+        title: "두 광원 아래의 사실적인 피부",
+        caption:
+          "한쪽은 화덕의 따뜻한 빛, 다른 쪽은 푸른 주방. 모공, 손가락의 밀가루, 작은 화상 자국까지 2K에 남습니다.",
       },
     ],
     seo: {

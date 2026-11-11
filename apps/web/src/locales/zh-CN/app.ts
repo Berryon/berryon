@@ -57,43 +57,40 @@ export const app = {
   releaseCampaign: {
     dismiss: "关闭发布公告",
     newLabel: "NEW",
-    bar: "GPT Image 2.6",
-    learn: "了解新功能",
-    eyebrow: "动效 × GPT Image 2.6",
-    title: "让你的图片动起来",
+    bar: "Seedream 5.5",
+    learn: "了解新模型",
+    eyebrow: "多轮编辑 × Seedream 5.5",
+    title: "同一张图，改上一百轮",
     description:
-      "描述主体、动作和循环方式，GPT Image 2.6 直接生成 GIF 动图。它还支持 4K 静帧、最多 16 张参考图的编辑，并已成为默认图像模型。",
+      "Seedream 5.5 在轮与轮之间保持未改动的区域，密集的小字更准确，皮肤和光线更接近真实照片。",
     steps: {
-      discover: {
-        title: "描述动作",
-        description: "写清主体、运动方式，以及循环如何回到第一帧。",
+      rounds: {
+        title: "留一张主文件",
+        description: "每轮都把上一轮结果作为输入。隔几轮存一次档，每一轮都校对。",
       },
-      edit: {
-        title: "决定循环",
-        description:
-          "选择 2–16 帧、每帧 20–2000 ms。帧数越多，单帧尺寸就要越小，才能塞进动画的像素预算。",
+      text: {
+        title: "文字写清楚，再逐字核对",
+        description: "密集的中英文是强项，不是保证。每个标签仍要按 100% 放大核对。",
       },
-      model: {
-        title: "默认升级到 GPT Image 2.6",
-        description:
-          "Flare 负责快速迭代，Sunburst 负责细节。静帧积分与 2.5 相同，GIF 按每 9 帧一个计费单元。",
+      price: {
+        title: "1K 4 算力起",
+        description: "1K 4 算力、2K 6 算力，最多 10 张参考图。透明底和图层拆分暂未开放。",
       },
     },
     carousel: {
-      label: "GPT Image 2.6 动图预览",
+      label: "Seedream 5.5 多轮编辑预览",
       previous: "查看上一张图片",
       next: "查看下一张图片",
       goToSlide: "查看第 {{number}} 张图片",
     },
     entryGuide: {
-      title: "GPT Image 2.6 · 现已上线",
-      imageAlt: "GPT Image 2.6 生成的橙色陶环在暖色画廊中循环旋转",
+      title: "Seedream 5.5 · 现已上线",
+      imageAlt: "Seedream 5.5 生成的密集小字海报",
     },
-    sketchLabel: "① 用文字描述生成 GIF 动图",
-    photoLabel: "② 同一个模型生成 4K 静帧",
-    drawLabel: "4K 静帧 · 3840 × 2160",
-    modelLabel: "GIF · 16 帧 · Sunburst · 896 × 504",
-    try: "试用 GPT Image 2.6 ↗",
+    beforeLabel: "① 同一张原始静帧",
+    afterLabel: "② 连续三轮编辑之后",
+    modelLabel: "1K · 4 算力 · 最多 10 张参考图",
+    try: "试用 Seedream 5.5 ↗",
     gotIt: "知道了",
   },
 } as const;

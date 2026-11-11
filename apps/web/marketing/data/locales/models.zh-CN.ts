@@ -2,6 +2,7 @@ import type { MarketingModelPage } from "../schemas";
 
 type ModelPageCopy = Pick<MarketingModelPage, "bestFor" | "description" | "title"> & {
   faqs?: MarketingModelPage["faqs"];
+  proofs?: Array<{ id: string; title: string; caption: string }>;
   limits?: MarketingModelPage["limits"];
   practicalNotes?: MarketingModelPage["practicalNotes"];
   referenceLinks?: MarketingModelPage["referenceLinks"];
@@ -353,6 +354,43 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
         question: "Seedream 5.5 是 Pro 版吗？",
         answer:
           "不是。字节跳动先发布 5.5，并表示后续会推出这一系列的 Pro 版。图层工具目前仍用 Seedream 5.0 Pro。",
+      },
+    ],
+    proofs: [
+      {
+        id: "hero-desk",
+        title: "被光线撑起来的桌面",
+        caption: "木纹、空气里的灰尘、黄铜台灯的高光都在。2K 单张直出，没有参考图。",
+      },
+      {
+        id: "edit-source",
+        title: "原始静帧",
+        caption: "七本书顺序固定，陶罐、黄铜钟、一幅挂画。后面每一轮都不许动这些。",
+      },
+      {
+        id: "edit-round-1",
+        title: "第 1 轮 · 加一张凳子",
+        caption: "编织坐面的胡桃木凳落到地毯上。书仍是原来的顺序，枝条形状没变。",
+      },
+      {
+        id: "edit-round-2",
+        title: "第 2 轮 · 换面料",
+        caption: "扶手椅变成橄榄绿丝绒，褶皱保留；新凳子和每本书各归原位。",
+      },
+      {
+        id: "edit-round-3",
+        title: "第 3 轮 · 只换挂画",
+        caption: "三轮之后，挂画换成炭笔素描，位置大小不变。机位、椅子、凳子和影子都还在。",
+      },
+      {
+        id: "text-poster",
+        title: "小字依然清晰",
+        caption: "三段 8pt 正文、中文标题块、四个日期和一行页脚，逐字按提示词生成。",
+      },
+      {
+        id: "portrait-baker",
+        title: "两个光源下的真实皮肤",
+        caption: "一侧是炉火暖光，另一侧是冷色后厨。毛孔、指节上的面粉和一道小烫伤都保留到 2K。",
       },
     ],
     seo: {

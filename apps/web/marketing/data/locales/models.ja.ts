@@ -2,6 +2,7 @@ import type { MarketingModelPage } from "../schemas";
 
 type ModelPageCopy = Pick<MarketingModelPage, "bestFor" | "description" | "title"> & {
   faqs?: MarketingModelPage["faqs"];
+  proofs?: Array<{ id: string; title: string; caption: string }>;
   limits?: MarketingModelPage["limits"];
   practicalNotes?: MarketingModelPage["practicalNotes"];
   referenceLinks?: MarketingModelPage["referenceLinks"];
@@ -360,6 +361,49 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
         question: "Seedream 5.5 は Pro ですか？",
         answer:
           "いいえ。ByteDance はまず 5.5 を公開し、このシリーズの Pro 版は後日としています。レイヤーツールは現在も Seedream 5.0 Pro です。",
+      },
+    ],
+    proofs: [
+      {
+        id: "hero-desk",
+        title: "光でまとめたデスク",
+        caption:
+          "木目、空気中のほこり、真鍮ランプのハイライトまで。2K の一発生成で、参照画像なし。",
+      },
+      {
+        id: "edit-source",
+        title: "元の静止画",
+        caption:
+          "本は7冊固定、陶器の花瓶、真鍮の時計、額装プリント。以降の各パスはこれらを動かせません。",
+      },
+      {
+        id: "edit-round-1",
+        title: "1回目 · スツールを追加",
+        caption:
+          "編み座面のウォールナットのスツールがラグに加わりました。本の順番も枝の形もそのまま。",
+      },
+      {
+        id: "edit-round-2",
+        title: "2回目 · 張地を変更",
+        caption: "肘掛け椅子はオリーブのベルベットに。しわは保たれ、新しいスツールと本は元の位置。",
+      },
+      {
+        id: "edit-round-3",
+        title: "3回目 · 額装だけ差し替え",
+        caption:
+          "3パス後、壁のプリントは木炭デッサンに。位置もサイズも同じで、カメラ位置・椅子・スツール・影も残っています。",
+      },
+      {
+        id: "text-poster",
+        title: "小さい文字も読める",
+        caption:
+          "8pt 相当の本文3段、中国語のタイトルブロック、4つの日付、フッター1行。すべて指定どおりに綴られました。",
+      },
+      {
+        id: "portrait-baker",
+        title: "2つの光源下のリアルな肌",
+        caption:
+          "片側は窯の暖色、もう片側は青い厨房。毛穴、指の粉、小さなやけど跡まで 2K で残ります。",
       },
     ],
     seo: {

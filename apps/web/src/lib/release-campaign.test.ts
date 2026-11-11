@@ -37,13 +37,13 @@ function createMemoryStorage(initial: Record<string, string> = {}): Storage {
   };
 }
 
-test("active release campaign announces the GPT Image 2.6 motion launch", () => {
-  assert.equal(ACTIVE_RELEASE_CAMPAIGN.id, "2026-11-gpt-image-2-6");
-  assert.deepEqual(ACTIVE_RELEASE_CAMPAIGN.features, [
-    "gpt-image-26",
-    "animated-gif",
-    "model-launch",
-  ]);
+test("active release campaign announces the Seedream 5.5 launch", () => {
+  assert.equal(ACTIVE_RELEASE_CAMPAIGN.id, "2026-11-seedream-5-5");
+  assert.deepEqual([...ACTIVE_RELEASE_CAMPAIGN.features], ["seedream-55", "model-launch"]);
+  assert.equal(ACTIVE_RELEASE_CAMPAIGN.href, "/seedream-5-5");
+  assert.match(ACTIVE_RELEASE_CAMPAIGN.beforeSrc, /^\/seedream-5-5\/.+\.webp$/);
+  assert.match(ACTIVE_RELEASE_CAMPAIGN.afterSrc, /^\/seedream-5-5\/.+\.webp$/);
+  assert.match(ACTIVE_RELEASE_CAMPAIGN.modelSrc, /^\/seedream-5-5\/.+\.webp$/);
 });
 
 test("campaign presentation waits for real app content and the loading screen to clear", () => {

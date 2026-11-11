@@ -82,6 +82,20 @@ export const modelPageSchema = z.object({
       }),
     )
     .default([]),
+  proofs: z
+    .array(
+      z.object({
+        id: z.string(),
+        src: z.string(),
+        width: z.number().int().positive(),
+        height: z.number().int().positive(),
+        aspectRatio: z.string(),
+        title: z.string(),
+        caption: z.string(),
+        prompt: z.string(),
+      }),
+    )
+    .default([]),
   relatedTools: z.array(z.string()).min(1),
   relatedPrompts: z.array(z.string()),
   faqs: z.array(faqSchema).min(1).default([]),

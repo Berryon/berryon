@@ -32,7 +32,7 @@ import {
   resolveLocaleFromLanguageTags,
   stripLocaleFromPath,
 } from "../../../marketing/lib/i18n";
-import { Gpt26LaunchBar } from "./gpt26-launch-bar";
+import { ReleaseLaunchBar } from "./release-launch-bar";
 
 function NavigationEntry({
   item,
@@ -173,7 +173,7 @@ export function PublicHeader({
 
   return (
     <header className="marketing-header sticky top-0 z-30 border-b border-foreground/6 bg-background/90 backdrop-blur-md">
-      <Gpt26LaunchBar locale={activeLocale} />
+      <ReleaseLaunchBar locale={activeLocale} />
       <nav className="mx-auto flex h-[60px] w-full max-w-352 items-center justify-between gap-2 px-4 md:px-6">
         <Link
           className="flex shrink-0 items-center gap-2 rounded-full pr-1 hover:opacity-80"

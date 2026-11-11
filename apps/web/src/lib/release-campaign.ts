@@ -4,12 +4,26 @@ export const RELEASE_CAMPAIGN_STORAGE_KEY = "berryon.releaseCampaign.seenIds";
 export const MAX_SEEN_RELEASE_CAMPAIGNS = 20;
 export const RELEASE_CAMPAIGN_PRESENT_DELAY_MS = 700;
 
+/**
+ * One campaign at a time. `beforeSrc`/`afterSrc` carry the story the carousel tells; both are
+ * real Berryon runs so the dialog never illustrates a capability the product cannot reproduce.
+ */
 export const ACTIVE_RELEASE_CAMPAIGN = {
-  id: "2026-11-gpt-image-2-6",
-  features: ["gpt-image-26", "animated-gif", "model-launch"],
-  heroSrc: "/release-campaign/2026-11-gpt-image-2-6/hero.gif",
-  entrySrc: "/gpt-image-2-6/hero-still.webp",
+  id: "2026-11-seedream-5-5",
+  features: ["seedream-55", "model-launch"],
+  href: "/seedream-5-5",
+  startedAt: "2026-11-11T00:00:00.000Z",
+  // One source image and the third successive edit, so the pair shows what survived.
+  beforeSrc: "/seedream-5-5/edit-source.webp",
+  afterSrc: "/seedream-5-5/edit-round-3.webp",
+  // Dense small text is the model's strongest text case.
+  modelSrc: "/seedream-5-5/text-poster.webp",
 } as const;
+
+export function isReleaseCampaignLaunchActive(days: number, now = Date.now()) {
+  const startedAt = Date.parse(ACTIVE_RELEASE_CAMPAIGN.startedAt);
+  return now >= startedAt && now < startedAt + days * 86_400_000;
+}
 
 export function isReleaseCampaignContentReady(
   documentLike: Pick<Document, "querySelector">,

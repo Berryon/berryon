@@ -160,10 +160,3 @@ export const gptImage26Vector = "/gpt-image-2-6/example-vector.svg";
 export const gptImage26Transparent = gptImage26Asset("example-transparent");
 
 export const gptImage26Og = gptImage26Asset("og");
-
-export const GPT26_RELEASE_AT = new Date("2026-11-04T00:00:00Z").getTime();
-
-/** Launch bar and "new" badges stay on while the model is inside its launch window. */
-export function isGpt26LaunchActive(days: number, now = Date.now()) {
-  return now >= GPT26_RELEASE_AT && now < GPT26_RELEASE_AT + days * 86_400_000;
-}

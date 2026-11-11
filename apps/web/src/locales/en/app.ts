@@ -58,44 +58,43 @@ export const app = {
   releaseCampaign: {
     dismiss: "Dismiss announcement",
     newLabel: "NEW",
-    bar: "GPT Image 2.6",
+    bar: "Seedream 5.5",
     learn: "Explore",
-    eyebrow: "Motion × GPT Image 2.6",
-    title: "Give your images motion.",
+    eyebrow: "Multi-round editing × Seedream 5.5",
+    title: "Edit the same image, a hundred times.",
     description:
-      "Describe a subject, the movement and how the loop returns, and GPT Image 2.6 renders an animated GIF. It also makes 4K stills, edits with up to 16 references, and is now the default image model.",
+      "Seedream 5.5 keeps the parts you did not touch in place between rounds, sets dense small text more accurately, and renders skin and light more like a photograph.",
     steps: {
-      discover: {
-        title: "Describe the motion",
+      rounds: {
+        title: "Keep one working image",
         description:
-          "Write the subject, the movement, and how the loop should return to its first frame.",
+          "Each pass feeds the previous result back in. Save a checkpoint every few rounds and proof every edit.",
       },
-      edit: {
-        title: "Choose the loop",
+      text: {
+        title: "Write the words, then proof them",
         description:
-          "Pick 2–16 frames and 20–2000 ms per frame. Longer loops need smaller frames to fit the animation pixel budget.",
+          "Dense Chinese and English copy is the strong case, not a guarantee. Every label still needs a 100% check.",
       },
-      model: {
-        title: "GPT Image 2.6 by default",
+      price: {
+        title: "1K from 4 credits",
         description:
-          "Flare is the default for fast iteration; Sunburst adds detail. Stills stay at the same credits as 2.5, and GIFs bill per nine-frame block.",
+          "1K costs 4 credits and 2K costs 6, with up to 10 reference images. Transparent output and layer splitting are not open yet.",
       },
     },
     carousel: {
-      label: "GPT Image 2.6 animated GIF preview",
+      label: "Seedream 5.5 multi-round edit preview",
       previous: "Previous image",
       next: "Next image",
       goToSlide: "View image {{number}}",
     },
     entryGuide: {
-      title: "GPT Image 2.6 · Now available",
-      imageAlt: "An orange ceramic torus looping in a warm gallery, generated with GPT Image 2.6",
+      title: "Seedream 5.5 · Now available",
+      imageAlt: "A dense small-type poster generated with Seedream 5.5",
     },
-    sketchLabel: "① Animated GIF from a written loop",
-    photoLabel: "② 4K still with the same model",
-    drawLabel: "4K still · 3840 × 2160",
-    modelLabel: "GIF · 16 frames · Sunburst · 896 × 504",
-    try: "Try GPT Image 2.6 ↗",
+    beforeLabel: "① One source still",
+    afterLabel: "② After three successive edits",
+    modelLabel: "1K · 4 credits · up to 10 references",
+    try: "Try Seedream 5.5 ↗",
     gotIt: "Got it",
   },
 } as const;

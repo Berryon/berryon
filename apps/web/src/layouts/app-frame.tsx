@@ -3,8 +3,8 @@ import { Outlet } from "react-router";
 import { FeedbackDialog } from "@/components/common/feedback-dialog";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
-import { Gpt26LaunchBar } from "@/components/layout/gpt26-launch-bar";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
+import { ReleaseLaunchBar } from "@/components/layout/release-launch-bar";
 import { cn } from "@/lib/utils";
 
 interface AppFrameProps {
@@ -23,7 +23,7 @@ export function AppFrame({ children }: AppFrameProps) {
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
       <ImpersonationBanner />
-      <Gpt26LaunchBar fixed />
+      <ReleaseLaunchBar fixed />
       <div className="relative flex min-h-screen" style={{ paddingTop: SHELL_TOP }}>
         <div
           className={cn(

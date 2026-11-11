@@ -6422,5 +6422,61 @@
     "contentType": "image/webp",
     "width": 1200,
     "height": 800
+  },
+  "/seedream-5-5/edit-round-1.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/f6f80c18118cf99d/seedream-5-5/edit-round-1.webp",
+    "sha256": "f6f80c18118cf99d431fec2098ed27a060030ef81aaee2b8f593e035ca95a6da",
+    "bytes": 85054,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/seedream-5-5/edit-round-2.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/bd0624256ad452b3/seedream-5-5/edit-round-2.webp",
+    "sha256": "bd0624256ad452b32383d36ba37b77fbdfbb5e162a81b85e2bcbf2d293780e68",
+    "bytes": 77182,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/seedream-5-5/edit-round-3.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/ad271a107b2bbfa2/seedream-5-5/edit-round-3.webp",
+    "sha256": "ad271a107b2bbfa215e17d80f816f20f3e86d93b585f29cbd5db278d6ba0cc17",
+    "bytes": 78478,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/seedream-5-5/edit-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/cdeb10bded8f4a42/seedream-5-5/edit-source.webp",
+    "sha256": "cdeb10bded8f4a427e578942a299a5b835df9bf24017e677e681619363c893bb",
+    "bytes": 84974,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 900
+  },
+  "/seedream-5-5/hero-desk.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/2e7bb1509f3892d6/seedream-5-5/hero-desk.webp",
+    "sha256": "2e7bb1509f3892d617d88bc0d60174ef3d36f7891b43bbc16a370021408f1098",
+    "bytes": 66716,
+    "contentType": "image/webp",
+    "width": 1600,
+    "height": 900
+  },
+  "/seedream-5-5/portrait-baker.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/30f34e3115c94c67/seedream-5-5/portrait-baker.webp",
+    "sha256": "30f34e3115c94c679710758507265ad833eca8d392f528828706ab7e1692cfa7",
+    "bytes": 102010,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 1600
+  },
+  "/seedream-5-5/text-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/0b7fc5eab8091c25/seedream-5-5/text-poster.webp",
+    "sha256": "0b7fc5eab8091c25d4ca62524a57426968883763c4de323967a3b28c42e6188d",
+    "bytes": 199038,
+    "contentType": "image/webp",
+    "width": 1080,
+    "height": 1440
   }
 }
