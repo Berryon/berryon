@@ -140,11 +140,13 @@ function canvasToolsHarness(selection: () => HookState, source: string) {
         return {
           useState: (initial: unknown) => [initial, () => {}],
           useEffect: () => {},
+          useLayoutEffect: () => {},
           useCallback: (fn: unknown) => fn,
         };
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: Symbol("fragment") };
       if (name === "tldraw") return { useEditor: () => ({}) };
       if (name === "@/hooks/use-selection-state") return { useSelectionState: selection };
+      if (name === "./canvas-media-preview") return { useCanvasMediaPreview: () => null };
       if (name === "./floating-toolbar") return { FloatingToolbar: Toolbar };
       if (name === "./floating-action-bar") return { FloatingActionBar: ActionBar };
       if (name === "./floating-action-bar-utils")
