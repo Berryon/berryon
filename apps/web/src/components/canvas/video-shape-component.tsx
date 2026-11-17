@@ -1,136 +1,74 @@
-import { useEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { TLVideoShape } from "tldraw";
+import { type TLVideoShape, useEditor, useImageOrVideoAsset, useValue } from "tldraw";
 import type { ImageMeta } from "@/lib/image-assets";
-import { useMediaLoadState } from "@/lib/use-media-load-state";
+import { useCanvasMediaPreview } from "./canvas-media-preview";
+import type { CanvasPlayerHandle } from "./canvas-media-session";
+import { CanvasMediaSurface } from "./canvas-media-surface";
+import { getCanvasMediaTarget } from "./canvas-media-target";
 import { CanvasVideoPlayer } from "./canvas-video-player";
 import { MediaPlaceholder } from "./media-placeholder";
-import { VideoPreviewDialog } from "./video-preview-dialog";
+import { useMediaControlsLayout } from "./use-media-controls-layout";
 
-interface BerryonVideoComponentProps {
-  shape: TLVideoShape;
-}
-
-/**
- * Canvas video shape: poster + inline player with seek/mute/fullscreen controls.
- *
- * - Click the center play button to start inline playback (no double-click edit mode).
- * - Controls stay out of the way until hover/play; double-click opens the large preview.
- * - The preview dialog uses the same player and stops playback of other canvas videos.
- */
-export function BerryonVideoComponent({ shape }: BerryonVideoComponentProps) {
+export function BerryonVideoComponent({ shape }: { shape: TLVideoShape }) {
   const { t } = useTranslation("canvas");
-  const [posterUrl, setPosterUrl] = useState<string | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const meta = shape.meta as ImageMeta | undefined;
-
-  const { url, showPlaceholder, onLoad } = useMediaLoadState({
+  const editor = useEditor();
+  const media = useCanvasMediaPreview();
+  const [player, setPlayer] = useState<CanvasPlayerHandle | null>(null);
+  const { url } = useImageOrVideoAsset({
     shapeId: shape.id,
-    assetId: shape.props.assetId ?? null,
+    assetId: shape.props.assetId,
     width: shape.props.w,
-    source: meta?.source,
   });
-
-  // Extract the first frame as a poster so the paused card is not a black box.
-  useEffect(() => {
-    if (!url) {
-      setPosterUrl(null);
-      return;
-    }
-
-    let cancelled = false;
-    let settled = false;
-    let removed = false;
-    const video = document.createElement("video");
-    video.crossOrigin = "anonymous";
-    video.muted = true;
-    video.preload = "metadata";
-
-    const settle = () => {
-      if (cancelled || settled) return;
-      settled = true;
-      onLoad();
-    };
-    const removeVideo = () => {
-      if (removed) return;
-      removed = true;
-      video.removeEventListener("loadeddata", handleLoadedData);
-      video.removeEventListener("seeked", handleSeeked);
-      video.removeEventListener("error", handleError);
-      video.remove();
-    };
-    const handleSeeked = () => {
-      try {
-        const canvas = document.createElement("canvas");
-        canvas.width = video.videoWidth || 640;
-        canvas.height = video.videoHeight || 360;
-        const context = canvas.getContext("2d");
-        if (context && !cancelled) {
-          context.drawImage(video, 0, 0, canvas.width, canvas.height);
-          setPosterUrl(canvas.toDataURL("image/jpeg", 0.8));
-        }
-      } catch {
-        // CORS or decode failure: fall back to the <video> element's own first frame.
-      }
-      settle();
-      removeVideo();
-    };
-    const handleLoadedData = () => {
-      video.currentTime = 0.1;
-    };
-    const handleError = () => {
-      settle();
-      removeVideo();
-    };
-
-    video.addEventListener("loadeddata", handleLoadedData);
-    video.addEventListener("seeked", handleSeeked);
-    video.addEventListener("error", handleError);
-    video.src = url;
-
-    return () => {
-      cancelled = true;
-      removeVideo();
-    };
-  }, [url, onLoad]);
-
-  const placeholder = showPlaceholder || !url;
-  if (placeholder) {
+  const target = useValue("video media target", () => getCanvasMediaTarget(editor, shape.id), [
+    editor,
+    shape.id,
+  ]);
+  const selected = useValue(
+    "selected video",
+    () => editor.getSelectedShapeIds().includes(shape.id),
+    [editor, shape.id],
+  );
+  const { scale, layout } = useMediaControlsLayout(shape.id);
+  const session = media?.session;
+  useLayoutEffect(() => {
+    if (target && player && session) return session.register(target, player);
+  }, [target, player, session]);
+  const attachPlayer = useCallback((handle: CanvasPlayerHandle | null) => setPlayer(handle), []);
+  const meta = shape.meta as ImageMeta;
+  const generating = ["draft", "generating", "decomposing", "uploading"].includes(
+    meta.source ?? "",
+  );
+  if (generating || !url)
     return (
       <div className="h-full w-full overflow-hidden rounded-xl">
         <MediaPlaceholder
           mediaType="video"
-          status={meta?.source === "draft" ? "draft" : "generating"}
+          status={meta.source === "draft" ? "draft" : "generating"}
           frameWidth={shape.props.w}
           frameHeight={shape.props.h}
         />
       </div>
     );
-  }
-
-  const label = meta?.name || t("videoPreview.video");
-  const duration = meta?.duration;
-
+  const openPreview = () => {
+    if (target && !media?.editing) media?.openPreview(target);
+  };
   return (
-    <>
+    <CanvasMediaSurface shapeId={shape.id} kind="video">
       <CanvasVideoPlayer
         src={url}
-        poster={posterUrl}
-        label={label}
-        durationHint={duration}
-        compact={shape.props.w < 260}
-        onOpenFullscreen={() => setPreviewOpen(true)}
-        onDoubleClick={() => setPreviewOpen(true)}
+        label={meta.name || t("videoPreview.video")}
+        durationHint={meta.duration}
+        playerRef={attachPlayer}
+        selected={selected}
+        compact={layout !== "full"}
+        hideControls={layout === "toolbar"}
+        controlsScale={scale}
+        onOpenFullscreen={openPreview}
+        onStartPlaying={() => {
+          if (target) session?.pauseOthers(target);
+        }}
       />
-      {previewOpen ? (
-        <VideoPreviewDialog
-          src={url}
-          poster={posterUrl}
-          label={label}
-          durationHint={duration}
-          onClose={() => setPreviewOpen(false)}
-        />
-      ) : null}
-    </>
+    </CanvasMediaSurface>
   );
 }

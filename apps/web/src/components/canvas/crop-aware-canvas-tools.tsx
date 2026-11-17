@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
 import { useSelectionState } from "@/hooks/use-selection-state";
 import { focusAnnotationShape } from "./annotation-edit-overlay-layout";
+import { useCanvasMediaPreview } from "./canvas-media-preview";
 import { FloatingActionBar } from "./floating-action-bar";
 import { getSelectionKey } from "./floating-action-bar-utils";
 import { FloatingToolbar } from "./floating-toolbar";
@@ -139,6 +140,11 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
 
   const isEditingImage =
     cropMode || expandMode || annotationEditMode || compressShapeId || sketchEditing;
+  const setMediaEditing = useCanvasMediaPreview()?.setEditing;
+  useLayoutEffect(() => {
+    setMediaEditing?.(Boolean(isEditingImage));
+    return () => setMediaEditing?.(false);
+  }, [isEditingImage, setMediaEditing]);
 
   return (
     <>

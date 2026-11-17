@@ -39,6 +39,8 @@ import {
   type InitialCanvasImportMedia,
 } from "./canvas-import-media-seeder";
 import { CanvasInner } from "./canvas-inner";
+import { CanvasMediaProvider } from "./canvas-media-preview";
+import { CanvasMediaPreviewHost } from "./canvas-media-preview-host";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
 import { CanvasRailToolbar } from "./canvas-rail-toolbar";
 import { CanvasStarterCaseSeeder } from "./canvas-starter-case-seeder";
@@ -461,36 +463,39 @@ export function TldrawCanvas({
   } as CSSProperties;
 
   return (
-    <div
-      ref={setContainerElement}
-      data-release-campaign-ready
-      className="berryon-workflow-canvas relative h-full w-full"
-      style={canvasBackgroundStyle}
-    >
-      <Tldraw
-        overrides={canvasLayerOverrides}
-        assetUrls={canvasAssetUrls}
-        shapeUtils={canvasShapeUtils}
-        tools={customTools}
-        options={{ createTextOnCanvasDoubleClick: false }}
-        components={{
-          InFrontOfTheCanvas,
-          LoadingScreen,
-          ...tldrawErrorComponents,
-          ...uiComponents,
-        }}
-        onMount={handleMount}
+    <CanvasMediaProvider projectKey={projectId}>
+      <div
+        ref={setContainerElement}
+        data-release-campaign-ready
+        className="berryon-workflow-canvas relative h-full w-full"
+        style={canvasBackgroundStyle}
       >
-        <CanvasInner
-          key={starterSeedKey}
-          canvasData={canvasData}
-          onStarterSeedReady={() => setStarterSeedReadyKey(starterSeedKey)}
+        <Tldraw
+          overrides={canvasLayerOverrides}
+          assetUrls={canvasAssetUrls}
+          shapeUtils={canvasShapeUtils}
+          tools={customTools}
+          options={{ createTextOnCanvasDoubleClick: false }}
+          components={{
+            InFrontOfTheCanvas,
+            LoadingScreen,
+            ...tldrawErrorComponents,
+            ...uiComponents,
+          }}
+          onMount={handleMount}
+        >
+          <CanvasMediaPreviewHost />
+          <CanvasInner
+            key={starterSeedKey}
+            canvasData={canvasData}
+            onStarterSeedReady={() => setStarterSeedReadyKey(starterSeedKey)}
+          />
+        </Tldraw>
+        <ChatPanel
+          canvasReady={starterSeedReadyKey === starterSeedKey}
+          onInitialDraftHandled={handleInitialPendingDraftHandled}
         />
-      </Tldraw>
-      <ChatPanel
-        canvasReady={starterSeedReadyKey === starterSeedKey}
-        onInitialDraftHandled={handleInitialPendingDraftHandled}
-      />
-    </div>
+      </div>
+    </CanvasMediaProvider>
   );
 }

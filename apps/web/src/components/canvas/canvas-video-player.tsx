@@ -1,4 +1,5 @@
 import {
+  ArrowsInIcon,
   ArrowsOutSimpleIcon,
   PauseIcon,
   PlayIcon,
@@ -6,22 +7,23 @@ import {
   SpeakerSlashIcon,
 } from "@phosphor-icons/react";
 import {
-  type KeyboardEvent,
-  type PointerEvent,
-  useCallback,
+  type CSSProperties,
+  type Ref,
   useEffect,
+  useImperativeHandle,
   useRef,
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
-  clampVideoTime,
-  formatVideoTime,
-  getVideoKeyboardCommand,
-  getVideoKeyboardSeekDelta,
-  normalizeVideoDuration,
-} from "@/lib/canvas-video-playback";
+  formatNodeFlowVideoTime,
+  nodeFlowVideoKeyboardAction,
+} from "@/lib/node-flow-video-controls";
 import { cn } from "@/lib/utils";
+import type { CanvasPlaybackSnapshot, CanvasPlayerHandle } from "./canvas-media-session";
+import { useCanvasVideoPlayback } from "./use-canvas-video-playback";
 
 export interface CanvasVideoPlayerProps {
   src: string;
@@ -30,121 +32,89 @@ export interface CanvasVideoPlayerProps {
   durationHint?: number;
   variant?: "inline" | "preview";
   compact?: boolean;
+  selected?: boolean;
+  controlsScale?: number;
+  hideControls?: boolean;
   autoPlay?: boolean;
   className?: string;
   onOpenFullscreen?: () => void;
   onDoubleClick?: () => void;
-  /** The preview dialog focuses this element after Radix finishes its own focus trap. */
   focusRef?: { current: HTMLElement | null };
+  playerRef?: Ref<CanvasPlayerHandle>;
+  initialPlayback?: CanvasPlaybackSnapshot;
+  onPlaybackChange?: (state: CanvasPlaybackSnapshot) => void;
+  onStartPlaying?: () => void;
 }
 
-// Only one canvas video should play at a time; starting another pauses the previous one.
-let activePause: (() => void) | null = null;
+export function CanvasVideoPlayer(props: CanvasVideoPlayerProps) {
+  // A resource change invalidates pending play promises and the previous media element.
+  return <VideoPlayer key={props.src} {...props} />;
+}
 
-export function CanvasVideoPlayer({
+function VideoPlayer({
   src,
   poster,
   label,
   durationHint,
   variant = "inline",
   compact = false,
+  selected = false,
+  controlsScale = 1,
+  hideControls = false,
   autoPlay = false,
   className,
   onOpenFullscreen,
   onDoubleClick,
   focusRef,
+  playerRef,
+  initialPlayback,
+  onPlaybackChange,
+  onStartPlaying,
 }: CanvasVideoPlayerProps) {
   const { t } = useTranslation("canvas");
   const rootRef = useRef<HTMLElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [duration, setDuration] = useState(normalizeVideoDuration(durationHint ?? 0));
-  const [currentTime, setCurrentTime] = useState(0);
-  const [muted, setMuted] = useState(true);
   const [hovered, setHovered] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  const pause = useCallback(() => {
-    setPlaying(false);
-    videoRef.current?.pause();
+  const [focused, setFocused] = useState(false);
+  const [volumeOpen, setVolumeOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const player = useCanvasVideoPlayback({
+    durationHint,
+    autoPlay,
+    initialPlayback,
+    onPlaybackChange,
+    onStartPlaying,
+  });
+  const { state, videoRef, status } = player;
+  useImperativeHandle(playerRef, () => player.handle, [player.handle]);
+  useEffect(() => {
+    const onChange = () => setFullscreen(document.fullscreenElement === rootRef.current);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
-
-  const togglePlay = useCallback(() => {
-    if (failed) return;
-    setPlaying((current) => !current);
-  }, [failed]);
-
-  // Keep the media element and the exclusive-playback registry in sync.
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (playing) {
-      if (activePause && activePause !== pause) activePause();
-      activePause = pause;
-      void Promise.resolve(video.play()).catch(() => setPlaying(false));
+  const failed = status === "failed";
+  const showControls =
+    !hideControls &&
+    (variant === "preview" || selected || state.playing || hovered || focused || volumeOpen);
+  const playLabel = t(state.playing ? "videoPreview.pause" : "videoPreview.play");
+  const muteLabel = t(state.muted ? "videoPreview.unmute" : "videoPreview.mute");
+  const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
+  const nativeFullscreen =
+    variant === "preview" && typeof document.documentElement.requestFullscreen === "function";
+  const controlStyle: CSSProperties = {
+    transformOrigin: "bottom left",
+    transform: `scale(${controlsScale})`,
+    width: `${100 / controlsScale}%`,
+    background: "linear-gradient(to top, rgb(0 0 0 / 85%), transparent)",
+  };
+  const buttonClass =
+    "h-8 w-8 min-h-8 min-w-8 shrink-0 rounded-md bg-transparent p-0 text-white hover:bg-white/15 hover:text-white [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11";
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement === rootRef.current) {
+      void document.exitFullscreen().catch(() => setFullscreen(false));
     } else {
-      video.pause();
-      if (activePause === pause) activePause = null;
+      void rootRef.current?.requestFullscreen().catch(() => setFullscreen(false));
     }
-    return () => {
-      if (activePause === pause) activePause = null;
-    };
-  }, [pause, playing]);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (video) video.muted = muted;
-  }, [muted]);
-
-  useEffect(() => {
-    // Intentional src dependency: a different video must reset playback state.
-    void src;
-    setPlaying(false);
-    setCurrentTime(0);
-    setDuration(normalizeVideoDuration(durationHint ?? 0));
-    setFailed(false);
-  }, [durationHint, src]);
-
-  useEffect(() => {
-    void src;
-    if (autoPlay) setPlaying(true);
-  }, [autoPlay, src]);
-
-  const seekTo = useCallback(
-    (time: number) => {
-      const video = videoRef.current;
-      const next = clampVideoTime(time, duration);
-      if (video) video.currentTime = next;
-      setCurrentTime(next);
-    },
-    [duration],
-  );
-
-  const handleSeekInput = (event: React.ChangeEvent<HTMLInputElement>) => {
-    seekTo(Number(event.currentTarget.value));
   };
-
-  const handleKeyboard = (event: KeyboardEvent<HTMLElement>) => {
-    if (variant !== "preview" || event.target !== event.currentTarget) return;
-    const command = getVideoKeyboardCommand(event.key);
-    if (!command) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (command === "toggle") togglePlay();
-    else if (command === "toggle-mute") setMuted((current) => !current);
-    else seekTo(currentTime + getVideoKeyboardSeekDelta(command, event.shiftKey));
-  };
-
-  const stopPointer = (event: PointerEvent<HTMLElement>) => event.stopPropagation();
-  const stopDoubleClick = (event: React.MouseEvent<HTMLElement>) => {
-    event.stopPropagation();
-    event.preventDefault();
-  };
-  const showControls = variant === "preview" || playing || hovered;
-  const labelText = label || t("videoPreview.video");
-  const playLabel = t(playing ? "videoPreview.pause" : "videoPreview.play");
-  const muteLabel = t(muted ? "videoPreview.unmute" : "videoPreview.mute");
-
   return (
     <section
       ref={(element) => {
@@ -153,180 +123,245 @@ export function CanvasVideoPlayer({
       }}
       data-video-player
       data-variant={variant}
-      data-playing={playing || undefined}
+      data-playing={state.playing || undefined}
       data-failed={failed || undefined}
-      aria-label={labelText}
+      aria-label={label || t("videoPreview.video")}
       tabIndex={variant === "preview" ? 0 : -1}
       className={cn(
         "relative h-full w-full overflow-hidden rounded-xl bg-black outline-none",
-        variant === "preview" && "focus-visible:ring-2 focus-visible:ring-white/70",
         className,
       )}
       style={{ pointerEvents: "all" }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      onFocus={() => setHovered(true)}
-      onBlur={() => setHovered(false)}
-      onKeyDown={handleKeyboard}
-      onDoubleClick={(event) => {
-        if (!onDoubleClick) return;
-        event.stopPropagation();
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+      }}
+      onKeyDown={(event) => {
+        if (variant !== "preview" || event.target !== event.currentTarget) return;
+        const action = nodeFlowVideoKeyboardAction(
+          event.shiftKey ? `Shift+${event.key}` : event.key,
+          state,
+        );
+        if (!action) return;
         event.preventDefault();
-        onDoubleClick();
+        event.stopPropagation();
+        if (action.type === "toggle") player.toggle();
+        else if (action.type === "seekBy") player.seek(state.currentTime + action.delta);
+        else player.dispatch(action);
+      }}
+      onDoubleClick={(event) => {
+        if (onDoubleClick) {
+          event.preventDefault();
+          event.stopPropagation();
+          onDoubleClick();
+        }
       }}
     >
       <video
         ref={videoRef}
         src={src}
         poster={poster ?? undefined}
-        muted={muted}
+        muted={state.muted}
         playsInline
         preload="metadata"
         draggable={false}
-        aria-label={labelText}
+        aria-label={label}
         className="block h-full w-full object-contain"
         onClick={() => {
-          if (playing) pause();
+          if (variant === "preview") player.toggle();
         }}
-        onLoadedMetadata={(event) => {
-          setDuration(normalizeVideoDuration(event.currentTarget.duration));
-          setCurrentTime(event.currentTarget.currentTime);
-          setFailed(false);
-        }}
+        onLoadedMetadata={(event) => player.metadata(event.currentTarget)}
         onDurationChange={(event) =>
-          setDuration(normalizeVideoDuration(event.currentTarget.duration))
+          player.dispatch({
+            type: "time",
+            currentTime: event.currentTarget.currentTime,
+            duration: event.currentTarget.duration,
+          })
         }
-        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
-        onError={() => setFailed(true)}
-      />
-
-      {!playing && !failed ? (
-        <button
+        onTimeUpdate={(event) => {
+          player.dispatch({ type: "time", currentTime: event.currentTarget.currentTime });
+          player.publish();
+        }}
+        onPlay={player.onPlay}
+        onPause={player.onPause}
+        onEnded={player.onPause}
+        onLoadedData={() => player.setStatus("ready")}
+        onCanPlay={() => player.setStatus("ready")}
+        onPlaying={() => player.setStatus("ready")}
+        onWaiting={() => player.setStatus("loading")}
+        onError={() => {
+          player.handle.pause();
+          player.setStatus("failed");
+        }}
+      >
+        <track kind="captions" />
+      </video>
+      {!state.playing && !failed && !hideControls && !(compact && showControls) && (
+        <Button
           type="button"
           aria-label={playLabel}
           title={playLabel}
-          onPointerDownCapture={stopPointer}
+          onPointerDown={stop}
+          onPointerUp={stop}
+          onDoubleClick={stop}
+          onKeyDown={stop}
           onClick={(event) => {
             event.stopPropagation();
-            togglePlay();
+            player.toggle();
           }}
-          onDoubleClick={stopDoubleClick}
-          className={cn(
-            "absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-black/55 text-white transition-colors hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80",
-            variant === "preview" ? "h-20 w-20" : "h-14 w-14",
-          )}
+          className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full border border-white/70 bg-black/55 p-0 text-white hover:bg-black/75"
+          style={{ transform: `translate(-50%, -50%) scale(${controlsScale})` }}
         >
-          <PlayIcon weight="fill" className={variant === "preview" ? "h-9 w-9" : "h-6 w-6"} />
-        </button>
-      ) : null}
-
-      {!playing && duration > 0 && !failed ? (
-        <span className="pointer-events-none absolute bottom-2 right-2 rounded bg-black/65 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-white">
-          {formatVideoTime(duration)}
+          <PlayIcon weight="fill" className="size-6" />
+        </Button>
+      )}
+      {status === "loading" && state.playing && (
+        <span
+          data-video-buffering
+          role="status"
+          className="pointer-events-none absolute left-1/2 top-1/3 -translate-x-1/2 rounded bg-black/70 px-2 py-1 text-xs text-white"
+        >
+          {t("videoPreview.buffering")}
         </span>
-      ) : null}
-
-      {failed ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80 p-4 text-center">
-          <p className="text-xs text-white/80">{t("videoPreview.loadFailed")}</p>
-          <button
-            type="button"
-            onPointerDownCapture={stopPointer}
-            onClick={(event) => {
-              event.stopPropagation();
-              setFailed(false);
-              const video = videoRef.current;
-              if (video && typeof video.load === "function") video.load();
-            }}
-            className="rounded-md border border-white/30 px-2 py-1 text-xs text-white hover:bg-white/10"
-          >
+      )}
+      {status === "loading" && !state.playing && (
+        <span data-video-buffering className="sr-only" role="status">
+          {t("videoPreview.loading")}
+        </span>
+      )}
+      {failed && (
+        <div
+          role="alert"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80 p-3 text-center text-white"
+          onPointerDown={stop}
+          onPointerUp={stop}
+          onDoubleClick={stop}
+          onClick={stop}
+          onKeyDown={stop}
+        >
+          <p className="text-xs">{t("videoPreview.loadFailed")}</p>
+          <Button variant="secondary" size="sm" onClick={player.retry}>
             {t("videoPreview.retry")}
-          </button>
+          </Button>
         </div>
-      ) : null}
-
-      {showControls && !failed ? (
+      )}
+      {showControls && !failed && (
         <div
           role="toolbar"
-          aria-label={labelText}
+          aria-label={label}
           data-video-controls
-          onPointerDownCapture={stopPointer}
-          onDoubleClick={stopDoubleClick}
-          className="absolute inset-x-0 bottom-0 flex items-center gap-2 px-2 pb-2 pt-6"
-          style={{
-            background: "linear-gradient(to top, rgba(0,0,0,0.82), rgba(0,0,0,0))",
-            pointerEvents: "all",
-          }}
+          onPointerDown={stop}
+          onPointerUp={stop}
+          onPointerMove={stop}
+          onDoubleClick={stop}
+          onClick={stop}
+          onKeyDown={stop}
+          className="absolute bottom-0 left-0 flex items-center gap-1 px-2 pb-2 pt-5 text-white"
+          style={controlStyle}
         >
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            className={buttonClass}
             aria-label={playLabel}
             title={playLabel}
-            onClick={() => togglePlay()}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            onClick={player.toggle}
           >
-            {playing ? (
-              <PauseIcon weight="fill" className="h-4 w-4" />
-            ) : (
-              <PlayIcon weight="fill" className="h-4 w-4" />
-            )}
-          </button>
-          <input
-            type="range"
-            min={0}
-            max={duration || 0}
-            step={0.1}
-            value={Math.min(currentTime, duration)}
-            disabled={duration <= 0}
-            aria-label={t("videoPreview.seek")}
-            aria-valuetext={`${formatVideoTime(currentTime)} / ${formatVideoTime(duration)}`}
-            onChange={handleSeekInput}
-            className={cn(
-              "h-4 min-w-0 flex-1 cursor-pointer appearance-none bg-transparent",
-              "[&::-webkit-slider-runnable-track]:h-[3px] [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-white/30",
-              "[&::-webkit-slider-thumb]:mt-[-3.5px] [&::-webkit-slider-thumb]:h-2.5 [&::-webkit-slider-thumb]:w-2.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white",
-              "[&::-moz-range-track]:h-[3px] [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-white/30",
-              "[&::-moz-range-thumb]:h-2.5 [&::-moz-range-thumb]:w-2.5 [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white",
-              "disabled:cursor-default disabled:opacity-50",
-            )}
-          />
-          {!compact ? (
-            <span className="shrink-0 text-[11px] tabular-nums text-white/80">
-              {`${formatVideoTime(currentTime)} / ${formatVideoTime(duration)}`}
+            {state.playing ? <PauseIcon weight="fill" /> : <PlayIcon weight="fill" />}
+          </Button>
+          {!compact && (
+            <input
+              type="range"
+              min={0}
+              max={state.duration || 0}
+              step={0.1}
+              value={Math.min(state.currentTime, state.duration)}
+              disabled={state.duration <= 0}
+              aria-label={t("videoPreview.seek")}
+              aria-valuetext={`${formatNodeFlowVideoTime(state.currentTime)} / ${formatNodeFlowVideoTime(state.duration)}`}
+              onChange={(event) => player.seek(Number(event.currentTarget.value))}
+              className="h-4 min-w-0 flex-1 cursor-pointer accent-white"
+            />
+          )}
+          {!compact && (
+            <span className="shrink-0 text-[11px] tabular-nums">
+              {formatNodeFlowVideoTime(state.currentTime)} /{" "}
+              {formatNodeFlowVideoTime(state.duration)}
             </span>
-          ) : null}
-          <button
-            type="button"
-            aria-label={muteLabel}
-            title={muteLabel}
-            onClick={() => setMuted((current) => !current)}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-          >
-            {muted ? (
-              <SpeakerSlashIcon weight="fill" className="h-4 w-4" />
-            ) : (
-              <SpeakerHighIcon weight="fill" className="h-4 w-4" />
-            )}
-          </button>
-          {onOpenFullscreen ? (
-            <button
-              type="button"
+          )}
+          {!compact && (
+            <Button
+              variant="ghost"
+              className={buttonClass}
+              aria-label={muteLabel}
+              title={muteLabel}
+              onClick={() => player.dispatch({ type: "setMuted", muted: !state.muted })}
+            >
+              {state.muted ? <SpeakerSlashIcon weight="fill" /> : <SpeakerHighIcon weight="fill" />}
+            </Button>
+          )}
+          {variant === "preview" && (
+            <Popover open={volumeOpen} onOpenChange={setVolumeOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  className="h-8 bg-transparent px-2 text-xs text-white hover:bg-white/15 hover:text-white"
+                  aria-label={t("videoPreview.volume")}
+                >
+                  {Math.round(state.volume * 100)}%
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                container={rootRef.current}
+                side="top"
+                className="z-[510] w-40 p-3"
+                onPointerDown={stop}
+                onKeyDown={stop}
+              >
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={state.volume}
+                  aria-label={t("videoPreview.volume")}
+                  className="w-full accent-current"
+                  onChange={(event) =>
+                    player.dispatch({
+                      type: "setVolume",
+                      volume: Number(event.currentTarget.value),
+                    })
+                  }
+                />
+              </PopoverContent>
+            </Popover>
+          )}
+          {onOpenFullscreen && (
+            <Button
+              variant="ghost"
+              className={cn(buttonClass, compact && "ml-auto")}
               aria-label={t("videoPreview.fullscreen")}
               title={t("videoPreview.fullscreen")}
-              onClick={(event) => {
-                event.stopPropagation();
-                onOpenFullscreen();
-              }}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              onClick={onOpenFullscreen}
             >
-              <ArrowsOutSimpleIcon weight="bold" className="h-4 w-4" />
-            </button>
-          ) : null}
+              <ArrowsOutSimpleIcon />
+            </Button>
+          )}
+          {nativeFullscreen && (
+            <Button
+              variant="ghost"
+              className={buttonClass}
+              aria-label={t(
+                fullscreen ? "videoPreview.exitFullscreen" : "videoPreview.nativeFullscreen",
+              )}
+              onClick={toggleFullscreen}
+            >
+              {fullscreen ? <ArrowsInIcon /> : <ArrowsOutSimpleIcon />}
+            </Button>
+          )}
         </div>
-      ) : null}
+      )}
     </section>
   );
 }

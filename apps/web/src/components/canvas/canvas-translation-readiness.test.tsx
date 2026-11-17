@@ -55,6 +55,9 @@ test("a cold canvas waits for descendant translations before initializing tldraw
     "@/hooks/use-prevent-browser-zoom": { usePreventBrowserZoom: noop },
     "./canvas-background-themes": { useCanvasBackgroundTheme: () => ({ theme: {} }) },
     "./chat-panel": { ChatPanel: () => null },
+    "./canvas-media-preview": {
+      CanvasMediaProvider: ({ children }: { children: React.ReactNode }) => children,
+    },
   };
   runInNewContext(
     transformSync(readFileSync(new URL("./tldraw-canvas.tsx", import.meta.url), "utf8"), {

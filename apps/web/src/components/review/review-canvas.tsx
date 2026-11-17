@@ -3,8 +3,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type Editor, loadSnapshot, type TLUiComponents, Tldraw, useEditor } from "tldraw";
 import "tldraw/tldraw.css";
 import { useCanvasBackgroundTheme } from "@/components/canvas/canvas-background-themes";
+import { CanvasMediaProvider } from "@/components/canvas/canvas-media-preview";
+import { CanvasMediaPreviewHost } from "@/components/canvas/canvas-media-preview-host";
 import { CanvasNavigationPanel } from "@/components/canvas/canvas-navigation-panel";
 import { getDefaultCanvasUserPreferences } from "@/components/canvas/canvas-user-preferences";
+import { ReadonlyMediaToolbar } from "@/components/canvas/readonly-media-toolbar";
 import { canvasAssetUrls, canvasShapeUtils } from "@/components/canvas/tldraw-config";
 import { tldrawErrorComponents } from "@/components/canvas/tldraw-error-fallbacks";
 import { LoadingScreen } from "@/components/loading-screen";
@@ -80,25 +83,29 @@ export function ReviewCanvas({ document, revision, onEditor, children }: ReviewC
   } as CSSProperties;
 
   return (
-    <div
-      ref={setContainerElement}
-      className="berryon-workflow-canvas relative h-full w-full"
-      style={canvasBackgroundStyle}
-    >
-      <Tldraw
-        assetUrls={canvasAssetUrls}
-        shapeUtils={canvasShapeUtils}
-        options={{ createTextOnCanvasDoubleClick: false }}
-        components={{
-          LoadingScreen,
-          ...tldrawErrorComponents,
-          ...reviewUiComponents,
-        }}
-        onMount={handleMount}
+    <CanvasMediaProvider projectKey={revision}>
+      <div
+        ref={setContainerElement}
+        className="berryon-workflow-canvas relative h-full w-full"
+        style={canvasBackgroundStyle}
       >
-        <ReviewDocument document={document} revision={revision} />
-      </Tldraw>
-      {children}
-    </div>
+        <Tldraw
+          assetUrls={canvasAssetUrls}
+          shapeUtils={canvasShapeUtils}
+          options={{ createTextOnCanvasDoubleClick: false }}
+          components={{
+            LoadingScreen,
+            ...tldrawErrorComponents,
+            ...reviewUiComponents,
+          }}
+          onMount={handleMount}
+        >
+          <ReviewDocument document={document} revision={revision} />
+          <CanvasMediaPreviewHost />
+          <ReadonlyMediaToolbar />
+        </Tldraw>
+        {children}
+      </div>
+    </CanvasMediaProvider>
   );
 }

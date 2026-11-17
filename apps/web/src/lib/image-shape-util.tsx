@@ -7,6 +7,8 @@
 import { editableVectorLayerSchema, layerMetadataSchema } from "@repo/shared";
 import type { SvgExportContext, TLImageShape } from "tldraw";
 import { HTMLContainer, ImageShapeUtil, useEditor, useReadonly } from "tldraw";
+import { CanvasMediaSurface } from "@/components/canvas/canvas-media-surface";
+import { usesNativeImageEditing } from "@/components/canvas/media-interaction-policy";
 import { MediaLabel } from "@/components/canvas/media-label";
 import { MediaPlaceholder } from "@/components/canvas/media-placeholder";
 import { CdnImage } from "@/components/common/cdn-image";
@@ -31,6 +33,10 @@ export function styledImageContent(shape: TLImageShape, natural?: { w: number; h
 
 export class BerryonImageShapeUtil extends ImageShapeUtil {
   static override type = "image" as const;
+
+  override canCrop(shape?: TLImageShape) {
+    return Boolean(shape && usesNativeImageEditing(shape.meta));
+  }
 
   private styledContent(shape: TLImageShape) {
     const asset = shape.props.assetId ? this.editor.getAsset(shape.props.assetId) : undefined;
@@ -81,21 +87,26 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
       );
     }
     // Decomposed assets use native crop geometry so image-fit survives editing and export.
-    if (shape.meta.source === "decomposed-layer" && shape.meta.imageFit)
-      return super.component(shape);
+    if (usesNativeImageEditing(shape.meta)) return super.component(shape);
     const meta = shape.meta as ImageMeta;
     const name = meta?.name || "";
     const isPlaceholder =
       meta?.source === "draft" || meta?.source === "generating" || meta?.source === "decomposing";
 
-    // No custom label / placeholder -> use default tldraw rendering.
+    // Keep native image geometry inside the common interaction surface.
     if (!name && !isPlaceholder) {
-      return super.component(shape);
+      return (
+        <CanvasMediaSurface shapeId={shape.id} kind="image">
+          {super.component(shape)}
+        </CanvasMediaSurface>
+      );
     }
 
     return (
       <HTMLContainer id={shape.id}>
-        <BerryonImageComponent shape={shape} name={name} />
+        <CanvasMediaSurface shapeId={shape.id} kind="image">
+          <BerryonImageComponent shape={shape} name={name} />
+        </CanvasMediaSurface>
       </HTMLContainer>
     );
   }
