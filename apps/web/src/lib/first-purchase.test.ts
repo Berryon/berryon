@@ -24,6 +24,7 @@ function harness(profile: {
   let failure: Error | null = null;
   let currentUserId = profile.id;
   let waitForProfile: Promise<void> | null = null;
+  const paywalls: Array<{ reason: string; extra?: Record<string, unknown> }> = [];
   const module = { exports: {} };
   runInNewContext(code, {
     module,
@@ -58,6 +59,13 @@ function harness(profile: {
         };
       }
       if (name === "./auth-client") return { getCurrentUserId: () => currentUserId };
+      if (name === "./product-analytics") {
+        return {
+          trackPaywallShown: (reason: string, extra?: Record<string, unknown>) => {
+            paywalls.push({ reason, extra });
+          },
+        };
+      }
       return {
         useRechargeStore: { getState: () => ({ isOpen: opened > 0 }) },
         openRechargeDialog: (
@@ -104,6 +112,9 @@ function harness(profile: {
     get openedContext() {
       return openedContext;
     },
+    get paywalls() {
+      return paywalls;
+    },
   };
 }
 
@@ -115,6 +126,9 @@ test("first use prompts once, stops the current submission, and permits an expli
   });
   assert.equal(await h.prompt("new-user"), true);
   assert.equal(h.opened, 1);
+  assert.equal(h.paywalls.length, 1);
+  assert.equal(h.paywalls[0].reason, "first_creation");
+  assert.equal(h.paywalls[0].extra?.tool_slug, null);
   assert.equal(await h.prompt("new-user"), true);
   assert.equal(h.reads, 1, "an open payment dialog blocks another attempt");
   h.dismiss();
