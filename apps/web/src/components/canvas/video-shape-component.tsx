@@ -31,9 +31,14 @@ export function BerryonVideoComponent({ shape }: { shape: TLVideoShape }) {
   );
   const { scale, layout } = useMediaControlsLayout(shape.id);
   const session = media?.session;
+  const assetId = target?.assetId;
+  const src = target?.src;
   useLayoutEffect(() => {
-    if (target && player && session) return session.register(target, player);
-  }, [target, player, session]);
+    if (!src || !player || !session) return;
+    const currentTarget = getCanvasMediaTarget(editor, shape.id);
+    if (currentTarget && currentTarget.assetId === assetId && currentTarget.src === src)
+      return session.register(currentTarget, player);
+  }, [editor, shape.id, assetId, src, player, session]);
   const attachPlayer = useCallback((handle: CanvasPlayerHandle | null) => setPlayer(handle), []);
   const meta = shape.meta as ImageMeta;
   const generating = ["draft", "generating", "decomposing", "uploading"].includes(

@@ -296,6 +296,58 @@ test("center play control never forwards canvas keyboard or pointer gestures", (
   assert.equal(events, 0);
 });
 
+test("a rejected fullscreen request keeps preview controls usable without a false fullscreen state", async () => {
+  const original = Object.getOwnPropertyDescriptor(document.documentElement, "requestFullscreen");
+  Object.defineProperty(document.documentElement, "requestFullscreen", {
+    configurable: true,
+    value: () => Promise.reject(new Error("Fullscreen denied")),
+  });
+  try {
+    const { container } = renderPlayer({ variant: "preview" });
+    const section = getPlayer(container);
+    section.requestFullscreen = () => Promise.reject(new Error("Fullscreen denied"));
+    await React.act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Play full screen" }));
+    });
+    assert.ok(screen.getByRole("button", { name: "Play full screen" }));
+    assert.equal(screen.queryByRole("button", { name: "Exit full screen" }), null);
+    const video = container.querySelector("video") as HTMLVideoElement;
+    fireEvent.click(video);
+    assert.equal(section.getAttribute("data-playing"), "true");
+    fireEvent.click(video);
+    assert.equal(section.hasAttribute("data-playing"), false);
+    fireEvent.change(screen.getByRole("slider", { name: "Seek video" }), {
+      target: { value: "5" },
+    });
+    assert.equal(video.currentTime, 5);
+  } finally {
+    if (original) Object.defineProperty(document.documentElement, "requestFullscreen", original);
+    else Reflect.deleteProperty(document.documentElement, "requestFullscreen");
+  }
+});
+
+test("unsupported fullscreen hides only that action and leaves playback and seeking usable", () => {
+  const original = Object.getOwnPropertyDescriptor(document.documentElement, "requestFullscreen");
+  Object.defineProperty(document.documentElement, "requestFullscreen", {
+    configurable: true,
+    value: undefined,
+  });
+  try {
+    const { container } = renderPlayer({ variant: "preview" });
+    assert.equal(screen.queryByRole("button", { name: "Play full screen" }), null);
+    const video = container.querySelector("video") as HTMLVideoElement;
+    fireEvent.click(video);
+    assert.equal(getPlayer(container).getAttribute("data-playing"), "true");
+    fireEvent.change(screen.getByRole("slider", { name: "Seek video" }), {
+      target: { value: "5" },
+    });
+    assert.equal(video.currentTime, 5);
+  } finally {
+    if (original) Object.defineProperty(document.documentElement, "requestFullscreen", original);
+    else Reflect.deleteProperty(document.documentElement, "requestFullscreen");
+  }
+});
+
 test("preview variant supports keyboard play and mute shortcuts", () => {
   const { container } = renderPlayer({ variant: "preview" });
   const section = getPlayer(container);
