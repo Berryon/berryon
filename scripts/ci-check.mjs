@@ -75,6 +75,7 @@ const WEB_FOCUSED_TEST_MAP = new Map([
   ["src/lib/image-upload-file.ts", ["src/lib/image-upload-file.test.ts"]],
   ["src/lib/marketing-tool-client.ts", ["src/lib/marketing-tool-client.test.ts"]],
   ["src/lib/first-purchase.ts", ["src/lib/first-purchase.test.ts"]],
+  ["scripts/indexnow-submit.ts", ["src/lib/indexnow.test.ts"]],
   [
     "src/stores/use-recharge-store.ts",
     ["src/lib/first-purchase.test.ts", "src/components/common/recharge-dialog-measurement.test.ts"],
@@ -315,6 +316,7 @@ const API_FOCUSED_TEST_MAP = new Map([
     [
       "src/lib/notifications/releases/seedream-5-5.test.ts",
       "src/lib/notifications/releases/layerize.test.ts",
+      "src/lib/notifications/releases/seedance-2-5-flash.test.ts",
     ],
   ],
 ]);
