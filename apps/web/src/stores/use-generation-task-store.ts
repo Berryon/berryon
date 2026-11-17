@@ -23,6 +23,7 @@ import {
   submitVideoEditTask,
   submitVideoTask,
 } from "@/lib/generation-task-submissions";
+import { trackGenerationCompleted } from "@/lib/product-analytics";
 import { queryClient } from "@/lib/query-client";
 import {
   type DecomposeContextEntry,
@@ -306,6 +307,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       const store = get();
       for (const task of newlySucceeded) {
         const op = getTaskOperation(task);
+        trackGenerationCompleted({ task, operation: op });
         if (op === "decompose") {
           finalizeDecomposeTask(task, store);
           refreshLayerizeOfferForTask(task);

@@ -11,6 +11,7 @@ import {
 } from "react-router";
 import { Toaster } from "sonner";
 import { siteUrl } from "../marketing/lib/routes";
+import { AccountSignUpAnalytics } from "./components/analytics/account-signup-analytics";
 import { GoogleAnalytics } from "./components/analytics/google-analytics";
 import { SentryUserSync } from "./components/analytics/sentry-user-sync";
 import { GoogleOneTapPrompt } from "./components/auth/google-one-tap-prompt";
@@ -144,6 +145,7 @@ export default function Root() {
       <Toaster position="top-right" richColors closeButton />
       <GoogleOneTapPrompt />
       <SentryUserSync />
+      <AccountSignUpAnalytics />
       <Outlet />
       {showPaymentDialogs ? (
         <Suspense fallback={null}>

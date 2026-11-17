@@ -10,6 +10,7 @@ import {
   isActiveGenerationLimitError,
   parseActiveGenerationLimitDetails,
 } from "./active-generation-limit";
+import { trackPaywallShown } from "./product-analytics";
 
 /**
  * Custom API error with error code support
@@ -104,8 +105,10 @@ async function apiFetch(
       errorCode === "LIMIT_REACHED" ||
       errorCode === "INSUFFICIENT_STORAGE"
     ) {
+      trackPaywallShown("subscription_required", { error_code: errorCode });
       openSubscriptionDialog();
     } else if (isPaywallError(errorCode)) {
+      trackPaywallShown("insufficient_credits", { error_code: errorCode });
       openRechargeDialog("insufficient_credits");
     } else if (
       response.status !== 401 &&

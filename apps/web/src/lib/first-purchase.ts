@@ -7,6 +7,7 @@ import {
   hasAcknowledgedFirstPurchase,
   shouldPromptFirstPurchase,
 } from "./first-purchase-policy";
+import { trackPaywallShown } from "./product-analytics";
 
 /** true means the purchase dialog owns this attempt; retry only after an explicit user action. */
 export async function promptFirstPurchase(
@@ -30,6 +31,7 @@ export async function promptFirstPurchase(
   }
   if (hasAcknowledgedFirstPurchase(userId)) return false;
   if (useRechargeStore.getState().isOpen) return true;
+  trackPaywallShown("first_creation", { tool_slug: analyticsContext?.toolSlug ?? null });
   openRechargeDialog("first_creation", userId, analyticsContext);
   return true;
 }
