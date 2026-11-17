@@ -71,6 +71,11 @@ export const publicRouteEntries = [
     locales: ["zh-CN"],
   },
   {
+    id: "seedance-2-5-flash",
+    path: "seedance-2-5-flash",
+    module: "pages/public/seedance-25-flash.tsx",
+  },
+  {
     id: "seedance-2-5-vs-2-0",
     path: "seedance-2-5-vs-2-0",
     module: "pages/public/seedance-comparison.tsx",

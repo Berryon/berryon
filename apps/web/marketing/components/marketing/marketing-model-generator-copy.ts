@@ -37,6 +37,7 @@ export const modelGeneratorCopy = {
       rejected: "This request was rejected. Check the prompt and settings.",
       retry: "Check submission again",
       promptPlaceholder: "Describe the subject, action, camera, and sound…",
+      audio: "Native audio",
     },
   },
   "zh-CN": {
@@ -75,6 +76,7 @@ export const modelGeneratorCopy = {
       rejected: "请求未被接受，请检查提示词和设置。",
       retry: "重新确认提交",
       promptPlaceholder: "描述主体、动作、镜头和声音。",
+      audio: "原生声音",
     },
   },
   ja: {
@@ -113,6 +115,7 @@ export const modelGeneratorCopy = {
       rejected: "リクエストが拒否されました。設定を確認してください。",
       retry: "送信をもう一度確認",
       promptPlaceholder: "被写体、動き、カメラ、音声を説明してください。",
+      audio: "ネイティブ音声",
     },
   },
   ko: {
@@ -151,6 +154,7 @@ export const modelGeneratorCopy = {
       rejected: "요청이 거부되었습니다. 설정을 확인하세요.",
       retry: "제출 다시 확인",
       promptPlaceholder: "주제, 동작, 카메라, 사운드를 설명하세요.",
+      audio: "네이티브 오디오",
     },
   },
 } as const satisfies Record<MarketingLocale, Record<string, unknown>>;

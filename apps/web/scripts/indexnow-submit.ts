@@ -37,6 +37,10 @@ export const DEFAULT_INDEXNOW_PATHS = [
   "/seedream-5-pro",
   "/seedream-5-5",
   "/nano-banana-2",
+  "/seedance-2-5-flash",
+  "/zh-CN/seedance-2-5-flash",
+  "/ja/seedance-2-5-flash",
+  "/ko/seedance-2-5-flash",
 ] as const;
 
 export interface IndexNowKey {

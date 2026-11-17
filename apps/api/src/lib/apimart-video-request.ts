@@ -55,6 +55,13 @@ const APIMART_VIDEO_MODEL_CONFIGS: Record<VideoModel, ApimartVideoModelConfig> =
     audioField: "generate_audio",
     defaultResolution: "720p",
   },
+  "seedance-2-5-flash": {
+    model: "seedance-2-5-flash",
+    aspectRatioField: "size",
+    autoAspectRatioValue: "adaptive",
+    audioField: "generate_audio",
+    defaultResolution: "720p",
+  },
   "seedance-2.0-fast": {
     model: "doubao-seedance-2.0-fast",
     aspectRatioField: "size",

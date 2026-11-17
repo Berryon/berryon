@@ -51,6 +51,7 @@ unitTests.push("src/routes/payment-error-reporting.test.ts");
 unitTests.push("src/routes/marketing-tools/internal-prompts.test.ts");
 unitTests.push("src/routes/marketing-tools/age-filter-prompts.test.ts");
 unitTests.push("src/routes/marketing-tools/marketing-tool-policy.test.ts");
+unitTests.push("src/lib/notifications/releases/seedance-2-5-flash.test.ts");
 
 export default defineConfig({
   test: {

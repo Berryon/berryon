@@ -6,8 +6,9 @@ import {
   type VideoModel,
   type VideoResolution,
 } from "@repo/shared";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { MarketingSelect } from "@/components/ui/marketing-select";
+import { Switch } from "@/components/ui/switch";
 import { ApiError, api, unwrap } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -73,6 +74,8 @@ type Props = {
   initialResolution?: VideoResolution;
   className?: string;
   generateAudio?: boolean;
+  /** Shows the native-audio switch for models that support it. Off leaves the historical prop. */
+  showAudioToggle?: boolean;
   locale: MarketingLocale;
   modelIds?: readonly VideoModel[];
   preview?: MarketingVideoPreview;
@@ -89,6 +92,7 @@ export function MarketingVideoGenerator({
   initialPrompt = "",
   className = "mx-auto my-12 w-full max-w-7xl scroll-mt-8 px-4 md:px-6",
   generateAudio,
+  showAudioToggle = false,
   initialResolution,
   locale,
   modelIds = ["seedance-2.5"],
@@ -138,6 +142,8 @@ export function MarketingVideoGenerator({
   const [referenceSlots, setReferenceSlots] = useState<ReferenceSlot[]>([]);
   const [privateAvatarMode, setPrivateAvatarMode] = useState<PrivateAvatarMode>("photos");
   const [consent, setConsent] = useState(false);
+  const [audio, setAudio] = useState(generateAudio ?? true);
+  const audioSwitchId = useId();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paywall, setPaywall] = useState<false | "credits" | "subscription">(false);
@@ -176,6 +182,7 @@ export function MarketingVideoGenerator({
       })
     : true;
   const submitReady = photosMode ? privateAvatarSubmitReady : referenceSubmitReady;
+  const audioControl = showAudioToggle && config.supportsAudio;
   const credits = quoteVideoCredits({ modelId: model, duration, resolution }).finalCredits;
   const active = Boolean(taskId && (!task || ACTIVE_TASK_STATUSES.has(task.status)));
   const locked = submitting || active || Boolean(pending) || referenceUploading;
@@ -217,6 +224,7 @@ export function MarketingVideoGenerator({
           setDuration(parsed.data.duration);
           setAspectRatio(parsed.data.aspectRatio);
           setResolution(parsed.data.resolution);
+          setAudio(parsed.data.generateAudio ?? true);
           setSelectedPresetId(findVideoPresetIdForRequest(promptPresetsRef.current, parsed.data));
           setReferenceSlots(restoreReferenceSlots(parsed.data.referenceImages));
           if (privateAvatarRef.current) {
@@ -419,7 +427,7 @@ export function MarketingVideoGenerator({
           aspectRatio,
           resolution,
           referenceImages: referenceSlots.slice(0, referenceSlotCount).map((slot) => slot.url),
-          generateAudio,
+          generateAudio: audioControl ? audio : generateAudio,
         }),
       };
       setPending(request);
@@ -627,6 +635,19 @@ export function MarketingVideoGenerator({
               supportedAspectRatios={config.supportedAspectRatios}
               supportedDurations={config.supportedDurations}
             />
+            {audioControl ? (
+              <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-muted/55 px-3 py-2 text-sm">
+                <span id={`${slug}-audio-label`}>{copy.audio}</span>
+                <Switch
+                  aria-labelledby={`${slug}-audio-label`}
+                  checked={audio}
+                  data-testid={`${slug}-audio`}
+                  disabled={locked}
+                  id={audioSwitchId}
+                  onCheckedChange={setAudio}
+                />
+              </div>
+            ) : null}
             <button
               className="mt-5 h-12 rounded-xl bg-primary px-6 font-semibold text-primary-foreground text-sm disabled:opacity-40"
               disabled={

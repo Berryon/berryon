@@ -20,6 +20,7 @@ export type PricingProfileId =
   | "video-veo"
   | "video-seedance"
   | "video-seedance-2-5"
+  | "video-seedance-2-5-flash"
   | "video-seedance-2"
   | "video-seedance-2-fast"
   | "video-happy-horse"
@@ -450,6 +451,27 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       ),
       "1080p": durationCreditsFromSecondCost(
         0.4811,
+        Array.from({ length: 27 }, (_, i) => i + 4),
+      ),
+    },
+  },
+  // APIMart Gold list prices checked 2026-11-17. Precharge per output second:
+  // 480p $0.06312, 720p $0.14192. These are catalog quotes, not a measured
+  // `data.cost`. Reference-video input rates (480p $0.0384/s and 720p $0.0864/s,
+  // times reference duration plus output duration) are intentionally absent:
+  // Flash rejects reference video the same way Seedance 2.5 does, so those
+  // jobs are not quoted at the cheaper output-only rate.
+  "video-seedance-2-5-flash": {
+    id: "video-seedance-2-5-flash",
+    baseCredits: creditsFromUsdCost(0.14192),
+    roundingUnit: 2,
+    resolutionDurationCreditsMatrix: {
+      "480p": durationCreditsFromSecondCost(
+        0.06312,
+        Array.from({ length: 27 }, (_, i) => i + 4),
+      ),
+      "720p": durationCreditsFromSecondCost(
+        0.14192,
         Array.from({ length: 27 }, (_, i) => i + 4),
       ),
     },

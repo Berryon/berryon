@@ -27,6 +27,7 @@ export const modelDescriptions = {
     kling_v3_pro: "运动稳定，支持原生音频",
     seedance_v1_5_pro: "短片质感好，支持原生音频",
     seedance_2_5: "最长 30 秒的有声文生视频",
+    seedance_2_5_flash: "更快的 480p/720p 有声文生视频，4–30 秒",
     seedance_2_0: "电影感短片，支持多参考控制",
     seedance_2_0_fast: "快速多参考视频草稿",
     happy_horse: "可控生成，也能编辑视频",

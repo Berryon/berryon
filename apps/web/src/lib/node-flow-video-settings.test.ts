@@ -49,7 +49,7 @@ test("legacy drafts compile to the unchanged first-frame contract", () => {
 });
 
 test("all registered models compile every legal duration, ratio, resolution, and mode", () => {
-  assert.equal(VIDEO_MODEL_LIST.length, 10);
+  assert.equal(VIDEO_MODEL_LIST.length, 11);
   for (const model of VIDEO_MODEL_LIST) {
     const base = clampNodeFlowVideoSettings(model.id, {});
     for (const duration of model.supportedDurations)
@@ -153,6 +153,7 @@ test("generation carries audio only for capable models and the shared schema acc
 
 test("mode capabilities use actual backend support, including the text-only model", () => {
   assert.deepEqual(getNodeFlowVideoModes("seedance-2.5"), ["text"]);
+  assert.deepEqual(getNodeFlowVideoModes("seedance-2-5-flash"), ["text"]);
   assert.deepEqual(getNodeFlowVideoModes("veo-3.1-generate-preview"), ["text", "first-frame"]);
   assert.deepEqual(getNodeFlowVideoModes("seedance-2.0"), [
     "text",

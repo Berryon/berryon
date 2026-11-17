@@ -561,6 +561,18 @@ describe("video generation model contract", () => {
       generateVideoSchema.safeParse({ ...base, model: "seedance-2.5", duration: 30 }).success,
     ).toBe(true);
     expect(
+      generateVideoSchema.safeParse({ ...base, model: "seedance-2-5-flash", duration: 4 }).success,
+    ).toBe(true);
+    expect(
+      generateVideoSchema.safeParse({ ...base, model: "seedance-2-5-flash", duration: 30 }).success,
+    ).toBe(true);
+    expect(
+      generateVideoSchema.safeParse({ ...base, model: "seedance-2-5-flash", duration: 3 }).success,
+    ).toBe(false);
+    expect(
+      generateVideoSchema.safeParse({ ...base, model: "seedance-2-5-flash", duration: -1 }).success,
+    ).toBe(false);
+    expect(
       generateVideoSchema.safeParse({ ...base, model: "kling-v3-pro", duration: 16 }).success,
     ).toBe(false);
     expect(
@@ -573,6 +585,28 @@ describe("video generation model contract", () => {
         duration: 3,
       }).success,
     ).toBe(false);
+  });
+
+  it("keeps Seedance 2.5 Flash on 480p/720p text-to-video", () => {
+    const flash = {
+      ...request,
+      model: "seedance-2-5-flash" as const,
+      duration: 5,
+      resolution: "720p" as const,
+    };
+    expect(() => assertVideoGenerationParameters(flash)).not.toThrow();
+    expect(() => assertVideoGenerationParameters({ ...flash, resolution: "480p" })).not.toThrow();
+    expect(() => assertVideoGenerationParameters({ ...flash, resolution: "1080p" })).toThrow(
+      expect.objectContaining({ details: expect.objectContaining({ field: "resolution" }) }),
+    );
+    expect(() =>
+      assertVideoGenerationParameters({
+        ...flash,
+        referenceImages: ["https://example.com/photo.jpg"],
+      }),
+    ).toThrow(
+      expect.objectContaining({ details: expect.objectContaining({ field: "referenceImages" }) }),
+    );
   });
 
   it("accepts every registered duration unchanged and advertises the same contract", () => {

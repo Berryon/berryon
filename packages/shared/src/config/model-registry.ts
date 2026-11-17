@@ -463,6 +463,17 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
     supportsAudio: true,
     maxReferenceImages: 0,
   },
+  // APIMart rejects the dotted id `seedance-2.5-flash`. 1080p/2k/4k and draft are not valid.
+  "seedance-2-5-flash": {
+    id: "seedance-2-5-flash",
+    name: "Seedance 2.5 Flash",
+    provider: "apimart",
+    supportedDurations: Array.from({ length: 27 }, (_, index) => index + 4),
+    supportedAspectRatios: ["auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+    supportedResolutions: ["480p", "720p"],
+    supportsAudio: true,
+    maxReferenceImages: 0,
+  },
   "seedance-2.0-fast": {
     id: "seedance-2.0-fast",
     name: "Seedance 2.0 Fast",

@@ -203,6 +203,7 @@ describe("generation execution engine", () => {
       "seedance-v1.5-pro",
       "seedance-2.0",
       "seedance-2.5",
+      "seedance-2-5-flash",
       "seedance-2.0-fast",
       "happy-horse",
       "minimax-h3",

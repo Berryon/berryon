@@ -27,6 +27,7 @@ export const modelDescriptions = {
     kling_v3_pro: "Stable motion with native audio",
     seedance_v1_5_pro: "Clean short clips with native audio",
     seedance_2_5: "Text-to-video with sound, up to 30 seconds",
+    seedance_2_5_flash: "Faster 480p/720p text-to-video with sound, 4–30 seconds",
     seedance_2_0: "Cinematic clips with multi-reference control",
     seedance_2_0_fast: "Fast multi-reference video drafts",
     happy_horse: "Controllable generation and video edits",
