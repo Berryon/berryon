@@ -456,7 +456,7 @@ const rawToolPages = [
       },
     ],
     seo: {
-      title: "AI Stipple Generator – Photo to Dot / Pointillism Art | Berryon",
+      title: "AI Stipple Generator – Photo to Pointillism | Berryon",
       description:
         "Upload a photo and generate stipple / pointillism art with ink-dot shading. An AI stipple generator distinct from risograph, cyanotype, and vintage posters.",
       canonicalPath: "/ai-stipple-generator",
@@ -558,9 +558,9 @@ const rawToolPages = [
       },
     ],
     seo: {
-      title: "AI Etching Generator – Photo to Intaglio / Copper-Plate Print | Berryon",
+      title: "AI Etching Generator – Photo to Intaglio Print | Berryon",
       description:
-        "Upload a photo and generate an etching / copper-plate print with bitten lines and plate tone. An AI etching generator to convert photo to etching, distinct from woodcut, laser engraving, stipple, cyanotype, and risograph.",
+        "Upload a photo and generate an etching-style print with bitten lines and plate tone. Then keep editing the result on Berryon's canvas.",
       canonicalPath: "/ai-etching-generator",
     },
   },
@@ -609,9 +609,9 @@ const rawToolPages = [
       },
     ],
     seo: {
-      title: "AI Linocut Generator – Photo to Linoleum Block Print | Berryon",
+      title: "AI Linocut Generator – Photo to Block Print | Berryon",
       description:
-        "Upload a photo and generate a linocut / block print with flat ink planes and carved edges. An AI linocut generator for photo to linocut, distinct from woodcut, etching, stipple, cyanotype, risograph, and vintage posters.",
+        "Upload a photo and generate a linocut-style block print with flat ink planes and carved edges. Continue editing on Berryon's canvas.",
       canonicalPath: "/ai-linocut-generator",
     },
   },

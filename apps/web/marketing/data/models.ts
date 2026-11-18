@@ -512,9 +512,9 @@ const rawModelPages = [
       },
     ],
     seo: {
-      title: "Seedream 5.5: Stable Multi-Round Edits & Sharper Text | Berryon",
+      title: "Seedream 5.5: Multi-Round Edits & Sharper Text | Berryon",
       description:
-        "Seedream 5.5 on the Berryon canvas: repeated edits that keep untouched areas, denser small text, and photoreal detail at 1K or 2K with up to 10 references. Sign in and use credits.",
+        "Seedream 5.5 on Berryon: repeated edits that keep untouched areas, denser small text, and photoreal detail at 1K or 2K.",
       canonicalPath: "/seedream-5-5",
     },
   },

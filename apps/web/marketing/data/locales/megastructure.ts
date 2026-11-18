@@ -36,9 +36,9 @@ type Copy = {
 };
 
 const en: Copy = {
-  title: "Chinese Megastructure AI Generator – 中式巨构 Stills & Video | Berryon",
+  title: "Chinese Megastructure AI Stills & Video | Berryon",
   description:
-    "Berryon generates Chinese megastructure stills and 5–15s clips — cliff palaces, sky louge, mountain temple cities — with Seedream, then Seedance or Kling. Open the canvas. Sign-in and credits required.",
+    "Generate Chinese megastructure stills and 5–15s clips on Berryon: cliff palaces, sky lounges, mountain temple cities, jade bridges.",
   h1: "Chinese megastructure stills and short AI video",
   eyebrow: "中式巨构 · image + video · canvas",
   lede: "Berryon generates Chinese megastructure stills and short clips: cliff palaces with flying eaves, sky louge pavilions, mountain temple cities, jade bridges, Silk Road fortresses, and submerged halls. Open the canvas, sign in, and spend credits. Seedream makes the still. Seedance or Kling turns that frame into a 5–15 second flyby.",
