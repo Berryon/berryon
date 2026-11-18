@@ -71,6 +71,10 @@ export const navigationCopy = {
       title: "Resources",
       links: [
         {
+          label: "Blog",
+          href: "/blog",
+        },
+        {
           label: "Skincare Packaging Design",
           href: "/guides/skincare-packaging-design",
         },
@@ -170,6 +174,10 @@ export const navigationCopy = {
       title: "资源",
       links: [
         {
+          label: "博客",
+          href: "/blog",
+        },
+        {
           label: "提示词库",
           href: "/prompts",
         },
@@ -265,6 +273,10 @@ export const navigationCopy = {
       title: "リソース",
       links: [
         {
+          label: "ブログ",
+          href: "/blog",
+        },
+        {
           label: "プロンプトライブラリ",
           href: "/prompts",
         },
@@ -359,6 +371,10 @@ export const navigationCopy = {
     footerResources: {
       title: "리소스",
       links: [
+        {
+          label: "블로그",
+          href: "/blog",
+        },
         {
           label: "프롬프트 라이브러리",
           href: "/prompts",
