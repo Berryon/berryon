@@ -179,7 +179,7 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       primaryKeyword: "ドリームコア画像生成",
       description:
         "写真を1枚アップロードすると、ドリームコア画像をAIで生成できます。被写体を見分けられるまま、夢のような場面へ加工するメーカーです。",
-      seoDescription: `写真1枚をアップロードして、ドリームコア画像をAIで生成できます。被写体を保ったまま夢の場面へ加工します。1枚${dreamcoreImageCredits}クレジット。新規登録で永続クレジット${SIGNUP_BONUS_CREDITS}。`,
+      seoDescription: `ドリームコア画像の作り方は、写真を1枚アップロードしてAIで生成するだけ。被写体を保ったまま夢の場面へ加工します。1枚${dreamcoreImageCredits}クレジット。新規登録で永続クレジット${SIGNUP_BONUS_CREDITS}。`,
       faqTitle: "作る前に確認すること",
       faqBody: "写真の形式、iPhoneからの加工、クレジット、仕上がりの確認だけをまとめます。",
       leadingFaqs: [
@@ -243,11 +243,11 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
   },
   ko: {
     "ai-dreamcore-generator": {
-      title: "사진·캐릭터로 드림코어 만들기",
-      primaryKeyword: "드림코어 만들기",
+      title: "드림코어 캐릭터 만들기",
+      primaryKeyword: "드림코어 캐릭터",
       description:
         "사진 한 장이나 캐릭터 그림, 인물 사진을 올리면 드림코어 이미지가 됩니다. 모습은 알아볼 수 있게 남기고, 처음부터 캐릭터를 만들지는 않습니다.",
-      seoDescription: `사진이나 캐릭터 그림을 올려 드림코어 이미지를 만드는 사이트입니다. 새 캐릭터를 처음부터 만들지는 않습니다. 한 장 ${dreamcoreImageCredits}크레딧, 가입 시 영구 크레딧 ${SIGNUP_BONUS_CREDITS}.`,
+      seoDescription: `드림코어 캐릭터 만들기 사이트입니다. 사진이나 캐릭터 그림을 올리면 드림코어 이미지가 되고, 새 캐릭터를 처음부터 만들지는 않습니다. 한 장 ${dreamcoreImageCredits}크레딧, 가입 시 영구 크레딧 ${SIGNUP_BONUS_CREDITS}.`,
       faqTitle: "만들기 전에 확인할 점",
       faqBody: "올리는 이미지, 캐릭터를 다루는 방식, 크레딧만 정리합니다.",
       leadingFaqs: [

@@ -92,6 +92,7 @@ test("dreamcore lander copy matches Search queries and the real image quote", ()
   assert.equal(zh.faqTitle, "生成前要确认的问题");
   assert.equal(resolveToolPageFaqCopy("zh-CN", zh).title.includes(" 生"), false);
   assert.equal(ja.title, "ドリームコア画像の作り方");
+  assert.match(ja.seo.description, /^ドリームコア画像の作り方/);
   assert.match(
     `${ja.title} ${ja.description} ${ja.primaryKeyword} ${ja.seo.description}`,
     /画像生成|AIで生成/,
@@ -120,7 +121,9 @@ test("dreamcore lander copy matches Search queries and the real image quote", ()
   assert.match(jaFaq, /動画にはなりません/);
   assert.equal(/無料/.test(jaFaq), false);
 
-  assert.match(ko.title, /드림코어 만들기/);
+  assert.match(ko.title, /드림코어 캐릭터 만들기/);
+  assert.equal(ko.primaryKeyword, "드림코어 캐릭터");
+  assert.match(ko.seo.description, /^드림코어 캐릭터 만들기 사이트/);
   assert.match(`${ko.description} ${ko.seo.description}`, /캐릭터/);
   assert.match(ko.seo.description, /사이트/);
   assert.match(ko.description, /드림코어 이미지/);
