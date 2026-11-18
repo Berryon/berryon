@@ -6,13 +6,14 @@ import { uglyStylePageCopy } from "./ugly-style";
 
 const locales = ["en", "zh-CN"] as const;
 
-test("homepage and scribble descriptions use the product listing copy", () => {
+test("homepage uses the listing copy while the scribble page keeps its own metadata", () => {
   for (const locale of locales) {
     const listing = productListingMeta[locale];
+    const scribble = locale === "en" ? uglyStylePageCopy.en : uglyStylePageCopy["zh-CN"];
     assert.equal(pageCopy[locale].home.seo.description, listing.description);
     assert.equal(pageCopy[locale].home.seo.socialDescription, listing.socialDescription);
-    assert.equal(uglyStylePageCopy[locale].seoDescription, listing.description);
-    assert.equal(uglyStylePageCopy[locale].seoSocialDescription, listing.socialDescription);
+    assert.notEqual(scribble.seoDescription, listing.description);
+    assert.notEqual(scribble.seoSocialDescription, listing.socialDescription);
     assert.match(listing.description, /Agent/);
     assert.match(listing.socialDescription, /Agent/);
     assert.ok(listing.description.length <= 160);
