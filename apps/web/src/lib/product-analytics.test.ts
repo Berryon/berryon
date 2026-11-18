@@ -49,17 +49,31 @@ function lastEvent(calls: unknown[][]) {
 test("sign_up fires once per account and stays silent afterwards", () => {
   const oldWindow = globalThis.window;
   const { calls, values } = stubWindow();
+  const justNow = new Date().toISOString();
   try {
-    assert.equal(trackNewAccountSignUp("user-1"), true);
+    assert.equal(trackNewAccountSignUp({ id: "user-1", createdAt: justNow }), true);
     assert.equal(lastEvent(calls).name, "sign_up");
     assert.equal(values.get("berryon:analytics:seen-user:user-1"), "1");
 
-    assert.equal(trackNewAccountSignUp("user-1"), false);
+    assert.equal(trackNewAccountSignUp({ id: "user-1", createdAt: justNow }), false);
     assert.equal(calls.length, 1);
+  } finally {
+    restoreWindow(oldWindow);
+  }
+});
 
-    // A different account in the same browser is a separate sign-up.
-    assert.equal(trackNewAccountSignUp("user-2"), true);
-    assert.equal(calls.length, 2);
+test("a returning account on an unrecognized browser is not a sign-up", () => {
+  const oldWindow = globalThis.window;
+  const { calls } = stubWindow();
+  const lastWeek = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  try {
+    assert.equal(trackNewAccountSignUp({ id: "user-1", createdAt: lastWeek }), false);
+    assert.equal(calls.length, 0);
+
+    // Without a usable creation time nothing is reported either.
+    assert.equal(trackNewAccountSignUp({ id: "user-2" }), false);
+    assert.equal(trackNewAccountSignUp({ id: "user-3", createdAt: "not-a-date" }), false);
+    assert.equal(calls.length, 0);
   } finally {
     restoreWindow(oldWindow);
   }
@@ -68,8 +82,9 @@ test("sign_up fires once per account and stays silent afterwards", () => {
 test("sign_up does not report when storage is unavailable", () => {
   const oldWindow = globalThis.window;
   const { calls } = stubWindow({ storageFails: true });
+  const justNow = new Date().toISOString();
   try {
-    assert.equal(trackNewAccountSignUp("user-1"), false);
+    assert.equal(trackNewAccountSignUp({ id: "user-1", createdAt: justNow }), false);
     assert.equal(calls.length, 0);
   } finally {
     restoreWindow(oldWindow);

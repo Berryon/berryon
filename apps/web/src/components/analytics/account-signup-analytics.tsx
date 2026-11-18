@@ -10,11 +10,12 @@ import { trackNewAccountSignUp } from "@/lib/product-analytics";
 export function AccountSignUpAnalytics() {
   const { data: session, isPending, error } = useSession();
   const userId = session?.user.id ?? null;
+  const createdAt = session?.user.createdAt ?? null;
 
   useEffect(() => {
     if (isPending || error || !userId) return;
-    trackNewAccountSignUp(userId);
-  }, [error, isPending, userId]);
+    trackNewAccountSignUp({ id: userId, createdAt });
+  }, [createdAt, error, isPending, userId]);
 
   return null;
 }

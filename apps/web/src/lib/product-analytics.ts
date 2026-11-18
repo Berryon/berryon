@@ -9,33 +9,37 @@ import { trackAnalyticsEvent } from "../../marketing/lib/marketing-analytics";
  * Names stay in GA4 snake_case so they can be marked as key events.
  */
 
+/** A window wide enough to cover OAuth redirects, short enough to exclude returning users. */
+const NEW_ACCOUNT_WINDOW_MS = 10 * 60 * 1000;
 const SEEN_USER_KEY_PREFIX = "berryon:analytics:seen-user:";
 
-export type PaywallReason =
-  | "first_creation"
-  | "insufficient_credits"
-  | "subscription_required"
-  | "generation_limit";
-
-export type GenerationCompletionParams = {
-  task: GenerationTaskSummary;
-  operation: string | null;
+export type SignUpIdentity = {
+  id: string;
+  /** Better Auth's `user.createdAt`, serialized as an ISO string in the session. */
+  createdAt?: Date | string | null;
 };
 
 /**
- * Records the first account this browser signs into and reports `sign_up`
- * once for it.
+ * Reports `sign_up` once, for an account that was created within the last few
+ * minutes.
  *
- * No API response exposes a user's creation time, so identity is the only
- * signal available on the client. That counts devices rather than accounts: a
- * returning user on a new browser, or one who cleared storage, looks like a
- * sign-up. Reporting an account-side event from `databaseHooks.user.create`
- * through the Measurement Protocol is the accurate follow-up.
+ * The creation time is what separates a real sign-up from a returning user on
+ * a new device: the browser-local marker alone reported every unrecognized
+ * device as a new account. Without a usable timestamp nothing is reported,
+ * because a false sign-up is worse than a missing one.
+ *
+ * Reporting from `databaseHooks.user.create` through the Measurement Protocol
+ * would count accounts exactly, without depending on the browser at all.
  */
-export function trackNewAccountSignUp(userId: string | null | undefined): boolean {
-  if (typeof window === "undefined" || !userId) return false;
+export function trackNewAccountSignUp(identity: SignUpIdentity | null | undefined): boolean {
+  if (typeof window === "undefined" || !identity?.id) return false;
 
-  const key = `${SEEN_USER_KEY_PREFIX}${userId}`;
+  const createdAt =
+    identity.createdAt instanceof Date ? identity.createdAt : new Date(identity.createdAt ?? "");
+  if (Number.isNaN(createdAt.getTime())) return false;
+  if (Date.now() - createdAt.getTime() > NEW_ACCOUNT_WINDOW_MS) return false;
+
+  const key = `${SEEN_USER_KEY_PREFIX}${identity.id}`;
   try {
     if (window.localStorage.getItem(key)) return false;
   } catch {
@@ -54,6 +58,17 @@ export function trackNewAccountSignUp(userId: string | null | undefined): boolea
   }
   return sent;
 }
+
+export type PaywallReason =
+  | "first_creation"
+  | "insufficient_credits"
+  | "subscription_required"
+  | "generation_limit";
+
+export type GenerationCompletionParams = {
+  task: GenerationTaskSummary;
+  operation: string | null;
+};
 
 export function trackGenerationCompleted({ task, operation }: GenerationCompletionParams): boolean {
   return trackAnalyticsEvent("generation_completed", {
