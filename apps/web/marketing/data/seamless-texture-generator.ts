@@ -23,6 +23,16 @@ const basePage: MarketingToolPage = {
       answer:
         "No. Large objects, text, strong shadows, and hard directional features can remain visible at the blended centre seam.",
     },
+    {
+      question: "What is a seamless texture?",
+      answer:
+        "A texture whose left edge continues into its right edge, and its top into its bottom, so copies placed side by side show no seam. Weave, stone, and brushed metal should read as one continuous surface at any repeat.",
+    },
+    {
+      question: "How do I make an image tileable?",
+      answer:
+        "Upload the image, run the local tile pass, then open the 3 by 3 repeat. The pass crops square, offsets the edges, and blends the new centre seam. Large objects or hard shadows can still break the repeat, so judge the preview before downloading.",
+    },
   ],
   seo: {
     title: "Seamless Texture Generator – Repeatable Material Tiles | Berryon",
@@ -49,6 +59,16 @@ const localizedPageCopy: Record<
         question: "所有图片都能变成完美无缝纹理吗？",
         answer: "不能。大物体、文字、强阴影和方向性明显的结构仍可能在中央接缝处可见。",
       },
+      {
+        question: "什么算无缝纹理？",
+        answer:
+          "左边接上右边、上边接下边都看不出接缝的纹理。编织、石材和拉丝金属在任何重复次数下都应该像同一块连续表面。",
+      },
+      {
+        question: "怎么把一张图片做成可平铺的？",
+        answer:
+          "上传图片、运行本地平铺处理，再打开 3×3 重复预览。处理会裁成正方形、偏移四边并柔化新的中央接缝；大物体或强阴影仍可能破坏重复，下载前先看预览再决定。",
+      },
     ],
     seo: {
       title: "无缝纹理生成器：可重复平铺的材质贴图 | Berryon",
@@ -72,6 +92,16 @@ const localizedPageCopy: Record<
         answer:
           "いいえ。大きな物体、文字、強い影、方向性のある模様は中央の継ぎ目に残ることがあります。",
       },
+      {
+        question: "シームレステクスチャとは何ですか？",
+        answer:
+          "左端が右端に、上端が下端につながり、並べても継ぎ目が見えないテクスチャです。織物、石材、ヘアライン金属は何回繰り返しても一枚の面として見える必要があります。",
+      },
+      {
+        question: "画像をタイル化するには？",
+        answer:
+          "画像をアップロードしてローカルのタイル処理を実行し、3×3 の繰り返しを開きます。処理は正方形に切り抜き、端をずらして新しい中央の継ぎ目をやわらげます。大きな物体や強い影は繰り返しを壊すことがあるので、ダウンロード前にプレビューで判断してください。",
+      },
     ],
     seo: {
       title: "シームレステクスチャ生成 | Berryon",
@@ -94,6 +124,16 @@ const localizedPageCopy: Record<
         question: "모든 이미지가 완벽한 심리스 텍스처가 되나요?",
         answer:
           "아닙니다. 큰 물체, 글자, 강한 그림자, 방향성이 뚜렷한 무늬는 중앙 이음새에 남을 수 있습니다.",
+      },
+      {
+        question: "심리스 텍스처란 무엇인가요?",
+        answer:
+          "왼쪽 끝이 오른쪽 끝으로, 위쪽이 아래쪽으로 이어져 나란히 붙여도 이음새가 보이지 않는 텍스처입니다. 직조, 석재, 헤어라인 금속은 몇 번을 반복해도 하나의 면처럼 보여야 합니다.",
+      },
+      {
+        question: "이미지를 타일로 만들려면?",
+        answer:
+          "이미지를 올리고 로컬 타일 처리를 실행한 뒤 3×3 반복을 엽니다. 처리 과정은 정사각형으로 자르고 가장자리를 옮긴 뒤 새 중앙 이음새를 부드럽게 합니다. 큰 물체나 강한 그림자는 반복을 깨뜨릴 수 있으니 다운로드 전에 미리보기로 판단하세요.",
       },
     ],
     seo: {
