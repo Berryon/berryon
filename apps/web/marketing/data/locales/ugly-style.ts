@@ -1,5 +1,4 @@
 import type { MarketingLocale } from "../../lib/i18n";
-import { productListingMeta } from "./listing-meta";
 import { jaUglyStylePageCopy } from "./ugly-style.ja";
 import { koUglyStylePageCopy } from "./ugly-style.ko";
 
@@ -42,8 +41,10 @@ type UglyStylePageCopy = {
 export const uglyStylePageCopy = {
   en: {
     seoTitle: "MS Paint Scribbles: Wedding Couple, Sneaker & Plant | Berryon",
-    seoDescription: productListingMeta.en.description,
-    seoSocialDescription: productListingMeta.en.socialDescription,
+    seoDescription:
+      "Turn a photo into a deliberately clumsy MS Paint scribble — wedding couple, sneaker, or plant — then keep editing it on Berryon's canvas.",
+    seoSocialDescription:
+      "Photo to clumsy MS Paint scribble, still editable on the Berryon canvas.",
     badge: "Scribble generator",
     title: "Wedding couple, sneaker, and plant as clumsy MS Paint scribbles",
     body: "A wedding couple, a red sneaker with a camera, and a potted plant, redrawn from a photo as shaky MS Paint scribbles.",
@@ -125,8 +126,9 @@ export const uglyStylePageCopy = {
   },
   "zh-CN": {
     seoTitle: "MS Paint 涂鸦：婚礼情侣、球鞋相机、盆栽 | Berryon",
-    seoDescription: productListingMeta["zh-CN"].description,
-    seoSocialDescription: productListingMeta["zh-CN"].socialDescription,
+    seoDescription:
+      "把照片变成故意画得很拙劣的 MS Paint 涂鸦：婚礼情侣、红色球鞋与相机、盆栽，保留原始构图，生成后还能在 Berryon 画布继续编辑。",
+    seoSocialDescription: "照片变拙劣 MS Paint 涂鸦，生成后可在 Berryon 画布继续编辑。",
     badge: "涂鸦生成器",
     title: "婚礼情侣、球鞋相机和盆栽，画成笨拙 MS Paint 涂鸦",
     body: "婚礼情侣、红色球鞋与相机、盆栽，从照片重绘成发抖的 MS Paint 涂鸦。",
