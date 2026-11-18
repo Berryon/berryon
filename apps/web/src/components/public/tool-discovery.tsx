@@ -122,6 +122,8 @@ export function ToolDiscovery({
     mode === "home"
       ? getHomeDiscoveryTools(locale, category)
       : getDiscoveryTools(locale).filter((tool) => !category || tool.category === category);
+  let gridTitle = mode === "home" ? copy.recommended : copy.all;
+  if (category) gridTitle = toolCategoryCopy[locale][category];
   const Heading = mode === "home" ? "h2" : "h1";
 
   function select(value: string) {
@@ -182,6 +184,7 @@ export function ToolDiscovery({
           ))}
         </TabsList>
         <TabsContent className="mt-7" value={selected}>
+          <h2 className="sr-only">{gridTitle}</h2>
           <div
             className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
             data-testid="tool-discovery-grid"
