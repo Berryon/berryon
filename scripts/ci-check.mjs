@@ -165,6 +165,7 @@ const API_IMAGE_CONTEXT_EVAL_INPUTS = new Set([
 const API_NON_PRODUCT_SCRIPT_INPUTS = new Set([
   "apps/api/scripts/check-apimart-adapter-fixtures.ts",
   "apps/api/scripts/generate-christmas-photo-proofs.ts",
+  "apps/api/scripts/generate-filter-proofs.ts",
   "apps/api/scripts/generate-hotel-lobby-proofs.ts",
   "apps/api/scripts/publish-marketing-assets.ts",
   "apps/api/scripts/publish-web-assets.ts",
