@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test, { after, afterEach, beforeEach } from "node:test";
+import { getVideoModelConfig, VIDEO_MODEL_LIST } from "@repo/shared";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
 const dom = installDomTestGlobals();
 const React = await import("react");
-const { cleanup, fireEvent, render, screen } = await import("@testing-library/react");
+const { cleanup, fireEvent, render, screen, within } = await import("@testing-library/react");
 const { I18nextProvider } = await import("react-i18next");
 const i18next = await import("i18next");
 const { nodeFlow: nodeFlowEn } = await import("@/locales/en/node-flow");
@@ -82,19 +83,20 @@ test("opening the parameter popover exposes mode, ratio, resolution and duration
 test("opening the model select lists every video model and marks the current one", () => {
   renderControls({ planTier: "free" });
   fireEvent.keyDown(screen.getByRole("combobox", { name: "Model" }), { key: "ArrowDown" });
-  const options = screen.getAllByRole("option");
-  // Radix also renders a hidden native select for form semantics, so option nodes are duplicated;
-  // assert on the unique model labels rather than the raw node count.
-  const labels = new Set(options.map((option) => option.textContent ?? ""));
-  assert.equal(labels.size, 10);
+  const options = within(screen.getByRole("listbox")).getAllByRole("option");
+  assert.deepEqual(
+    options.map((option) => option.textContent?.split(" · ")[0]),
+    VIDEO_MODEL_LIST.map((model) => model.name),
+  );
   const selected = options.filter(
     (option) =>
       option.getAttribute("aria-selected") === "true" ||
       option.getAttribute("data-state") === "checked",
   );
-  assert.equal(selected.length, 1);
-  // Every registered video model currently requires the free tier, so the disabled-by-plan
-  // branch is not exercisable with the current registry (documented in the evidence md).
+  assert.deepEqual(
+    selected.map((option) => option.textContent),
+    [getVideoModelConfig(settings.model).name],
+  );
 });
 
 const SEEDANCE_SETTINGS = {
