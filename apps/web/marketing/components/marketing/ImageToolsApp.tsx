@@ -22,6 +22,7 @@ import {
   type ImageToolOutput,
   type LoadedImageFile,
   loadImageFile,
+  normalizeCutYs,
   renderImageBlob,
 } from "../../lib/image-tools";
 import { ImageToolsOutputPanel } from "./ImageToolsOutputPanel";
@@ -39,7 +40,6 @@ type Props = {
 export function ImageToolsApp({ locale = DEFAULT_LOCALE }: Props) {
   const copy = imageToolsCopy[locale];
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const previewFrameRef = useRef<HTMLDivElement>(null);
   const [hydrated, setHydrated] = useState(false);
   const [mode, setMode] = useState<ImageToolMode>("slice");
   const [loadedFile, setLoadedFile] = useState<LoadedImageFile | null>(null);
@@ -161,23 +161,11 @@ export function ImageToolsApp({ locale = DEFAULT_LOCALE }: Props) {
     }
   }, []);
 
-  const addCutFromPointer = useCallback(
-    (clientY: number) => {
-      if (!loadedFile || !previewFrameRef.current) {
-        return;
+  const addCut = useCallback(
+    (position: number) => {
+      if (loadedFile) {
+        setCutYs((current) => normalizeCutYs([...current, position], loadedFile.height));
       }
-
-      const rect = previewFrameRef.current.getBoundingClientRect();
-      if (rect.height <= 0) {
-        return;
-      }
-
-      const y = Math.round(((clientY - rect.top) / rect.height) * loadedFile.height);
-      if (y <= 0 || y >= loadedFile.height) {
-        return;
-      }
-
-      setCutYs((current) => Array.from(new Set([...current, y])).sort((a, b) => a - b));
     },
     [loadedFile],
   );
@@ -456,15 +444,14 @@ export function ImageToolsApp({ locale = DEFAULT_LOCALE }: Props) {
           <div className="grid gap-5">
             <div className="border-border border-y py-4">
               <ImageToolsPreviewPanel
-                addCutFromPointer={addCutFromPointer}
                 cutYs={cutYs}
                 loadedFile={loadedFile}
                 mode={mode}
+                onAddCut={addCut}
                 onClearCuts={() => setCutYs([])}
-                onRemoveCut={(index) =>
-                  setCutYs((current) => current.filter((_, i) => i !== index))
+                onRemoveCut={(position) =>
+                  setCutYs((current) => current.filter((cutY) => cutY !== position))
                 }
-                previewFrameRef={previewFrameRef}
                 ui={copy}
               />
             </div>

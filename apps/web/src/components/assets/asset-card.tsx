@@ -11,7 +11,7 @@ import {
   TextAaIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useConfirm, usePrompt } from "@/components/common/dialogs";
@@ -68,6 +68,8 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
 
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const previewTriggerRef = useRef<HTMLButtonElement>(null);
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
 
   const handleCardClick = () => {
     if (selectionMode) {
@@ -80,6 +82,7 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
     const newTitle = await prompt({
       title: t("card.rename.title"),
       defaultValue: asset.title,
+      returnFocusTo: moreTriggerRef.current,
     });
     if (newTitle === null) return;
     if (newTitle === asset.title) return;
@@ -121,7 +124,7 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
   const canAddToCanvas = !isPrompt && Boolean(onAddAssetToCanvas);
 
   const overlayBtnClass =
-    "flex h-7 w-7 items-center justify-center rounded-md bg-black/60 text-white backdrop-blur-xs transition-colors hover:bg-black/80";
+    "flex h-7 w-7 items-center justify-center rounded-md bg-black/60 text-white backdrop-blur-xs transition-colors hover:bg-black/80 focus-visible:opacity-100";
 
   return (
     <>
@@ -236,6 +239,7 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
+                    ref={moreTriggerRef}
                     aria-label={t("card.more")}
                     className={cn(
                       overlayBtnClass,
@@ -275,6 +279,7 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
               {/* Bottom-right: Preview */}
               <button
                 type="button"
+                ref={previewTriggerRef}
                 title={t("card.preview")}
                 aria-label={t("card.preview")}
                 className={cn(
@@ -308,6 +313,7 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
       {/* Preview modal */}
       <AssetPreviewModal
         asset={previewOpen ? asset : null}
+        triggerRef={previewTriggerRef}
         onAddAssetToCanvas={onAddAssetToCanvas}
         onUsePrompt={onUsePrompt}
         onClose={() => setPreviewOpen(false)}

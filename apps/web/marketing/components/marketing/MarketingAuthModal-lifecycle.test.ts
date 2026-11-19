@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
+import * as otpCode from "../../../src/components/auth/otp-code";
 import { componentCopy } from "../../data/locales/components";
 import { marketingAuthCopy } from "../../data/locales/components.auth";
 
@@ -50,11 +51,13 @@ function setup(siteKey = "test-site-key") {
   let verifications = 0;
   let authenticated = 0;
   let socialRequests = 0;
+  let verificationError: { code: string; message?: string } | undefined;
   let socialResult: ReturnType<typeof deferred<{ data: { url: string } }>>;
   let sendResult: ReturnType<typeof deferred<{ error?: { message: string } }>>;
   const changed = (slot: Slot | undefined, deps: unknown[]) =>
     !slot?.deps || deps.some((dep, i) => !Object.is(dep, slot.deps?.[i]));
   const hooks = {
+    useId: () => "marketing-auth",
     useRef(current: unknown) {
       const index = cursor++;
       slots[index] ??= { current };
@@ -131,11 +134,12 @@ function setup(siteKey = "test-site-key") {
         name,
       ]),
     ),
+    "@/components/auth/otp-code": otpCode,
     "@/components/auth/turnstile-widget": { TurnstileWidget: "TurnstileWidget" },
     "@/env": { env: { VITE_TURNSTILE_SITE_KEY: siteKey } },
     "@/lib/api": {
       ApiError,
-      api: {
+      quietApi: {
         api: {
           "signup-rewards": {
             prepare: {
@@ -171,7 +175,7 @@ function setup(siteKey = "test-site-key") {
           },
           emailOtp: async () => {
             verifications++;
-            return {};
+            return { error: verificationError };
           },
         },
       },
@@ -218,40 +222,43 @@ function setup(siteKey = "test-site-key") {
     } while (dirty);
     return tree;
   }
-  function elements(node: any = tree): Element[] {
+  function elements(node: any): Element[] {
     if (Array.isArray(node)) return node.flatMap(elements);
     if (!node || typeof node !== "object") return [];
     return node.props?.children === undefined ? [node] : [node, ...elements(node.props.children)];
   }
-  function text(node: any = tree): string {
+  function text(node: any): string {
     if (Array.isArray(node)) return node.map(text).join("");
     if (node == null || typeof node === "boolean") return "";
     if (typeof node !== "object") return String(node);
     return node.props?.children === undefined ? "" : text(node.props.children);
   }
   const button = (label: string) => {
-    const found = elements().find((node) => node.type === "button" && text(node).startsWith(label));
+    const found = elements(tree).find(
+      (node) => node.type === "button" && text(node).startsWith(label),
+    );
     assert.ok(found, `button ${label} must exist`);
     return found;
   };
-  const widget = () => elements().find((node) => node.type === "TurnstileWidget")!;
-  const form = () => elements().find((node) => node.type === "form")!;
-  function input(id: string, value: string) {
-    elements()
-      .find((node) => node.props.id === id)!
-      .props.onChange({ currentTarget: { value } });
+  const widget = () => elements(tree).find((node) => node.type === "TurnstileWidget")!;
+  const form = () => elements(tree).find((node) => node.type === "form")!;
+  const field = (name: string) => elements(tree).find((node) => node.props.name === name)!;
+  function input(name: string, value: string) {
+    field(name).props.onChange({ currentTarget: { value } });
     render();
   }
   render();
   return {
     render,
+    elements: () => elements(tree),
     button,
+    field,
     widget,
-    text,
+    text: (node = tree) => text(node),
     preparations,
     events,
-    inputEmail: () => input("marketing-auth-email", "test@example.com"),
-    inputCode: () => input("marketing-auth-code", "123456"),
+    inputEmail: () => input("email", "test@example.com"),
+    inputCode: () => input("otp", "123456"),
     submit: () => form().props.onSubmit({ preventDefault() {} }),
     token(value = "verified-token") {
       widget().props.onToken(value);
@@ -286,6 +293,9 @@ function setup(siteKey = "test-site-key") {
     },
     emailSent() {
       sendResult.resolve({});
+    },
+    rejectCode(code: string, message?: string) {
+      verificationError = { code, message };
     },
     counts: () => ({ resets, sends, verifications, authenticated, socialRequests }),
   };
@@ -396,9 +406,78 @@ test("failed preparation never calls Google or sends an email and needs a fresh 
     assert.equal(flow.counts().sends, 0);
     assert.equal(flow.button(copy.continueWithGoogle).props.disabled, true);
     assert.equal(flow.button(copy.sendCode).props.disabled, true);
-    assert.ok(flow.text().includes("Preparation failed"));
+    const alert = flow.elements().find((node) => node.props.role === "alert");
+    assert.equal(flow.text(alert), "Preparation failed");
+    assert.equal(flow.field("email").props["aria-invalid"], false);
+    assert.equal(flow.field("email").props["aria-describedby"], undefined);
     flow.unmount();
   }
+});
+
+test("login fields link their labels and associate only validation errors with the invalid field", async () => {
+  const flow = setup();
+  const alert = () => flow.elements().find((node) => node.props.role === "alert")!;
+  const label = (name: string) =>
+    flow.elements().find((node) => node.props.htmlFor === flow.field(name).props.id);
+
+  assert.equal(flow.text(flow.elements().find((node) => node.type === "DialogTitle")), copy.title);
+  assert.equal(
+    flow.text(flow.elements().find((node) => node.type === "DialogDescription")),
+    copy.body,
+  );
+  assert.equal(flow.text(label("email")), copy.email);
+  assert.equal(flow.field("email").props.autoComplete, "username");
+  const alertId = alert().props.id;
+  assert.equal(flow.text(alert()), "");
+  let prevented = false;
+  let focused = false;
+  flow.field("email").props.onInvalid({
+    preventDefault: () => {
+      prevented = true;
+    },
+    currentTarget: {
+      focus: () => {
+        focused = true;
+      },
+    },
+  });
+  flow.render();
+  assert.equal(prevented, true);
+  assert.equal(focused, true);
+  assert.equal(alert().props.id, alertId);
+  assert.equal(flow.text(alert()), copy.invalidEmail);
+  assert.equal(flow.field("email").props["aria-invalid"], true);
+  assert.equal(flow.field("email").props["aria-describedby"], alertId);
+
+  flow.inputEmail();
+  assert.equal(flow.text(alert()), "");
+  assert.equal(flow.field("email").props["aria-invalid"], false);
+  flow.token();
+  const sending = flow.submit();
+  flow.preparations[0].result.resolve(undefined);
+  await flush();
+  flow.emailSent();
+  await sending;
+  flow.render();
+
+  assert.equal(flow.text(label("otp")), copy.code);
+  assert.equal(flow.field("otp").props.autoComplete, "one-time-code");
+  flow.inputCode();
+  for (const [code, message, invalid] of [
+    ["INVALID_OTP", copy.invalidCode, true],
+    ["OTP_EXPIRED", copy.requestNewCode, true],
+    ["HTTP_FAILURE", "Connection failed", false],
+  ] as const) {
+    flow.rejectCode(code, message);
+    await flow.submit();
+    flow.render();
+    assert.equal(flow.text(alert()), message);
+    assert.equal(flow.field("otp").props["aria-invalid"], invalid);
+    assert.equal(flow.field("otp").props["aria-describedby"].split(" ").includes(alertId), invalid);
+    flow.inputCode();
+    assert.equal(flow.text(alert()), invalid ? "" : message);
+  }
+  flow.unmount();
 });
 
 test("HTTP 200 preparation still blocks both methods unless the server confirms verification", async () => {

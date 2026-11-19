@@ -1,11 +1,12 @@
 import { PlusIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { type AssetFolderLike, assetFolderDescendantIds } from "@/lib/asset-folder-tree";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { FolderTreePicker } from "./folder-tree-picker";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 
@@ -49,6 +50,7 @@ export function NodeFlowLibraryUploadFolderDialog({
   const [title, description] = titles[purpose];
   const [folderId, setFolderId] = useState<string | null | undefined>(fixedFolderId);
   const [creating, setCreating] = useState(false);
+  const newFolderButton = useRef<HTMLButtonElement>(null);
   const [name, setName] = useState("");
   const [pending, setPending] = useState(false);
   const [createFailed, setCreateFailed] = useState(false);
@@ -96,6 +98,14 @@ export function NodeFlowLibraryUploadFolderDialog({
         ref={nodeFlowWheelGuard}
         className="nf-library-upload-dialog nodrag nopan nowheel"
         srDescription={t(description)}
+        onEscapeKeyDown={(event) => {
+          if (!creating) return;
+          event.preventDefault();
+          if (isComposingKey(event) || pending) return;
+          setCreating(false);
+          setName("");
+          requestAnimationFrame(() => newFolderButton.current?.focus());
+        }}
       >
         <DialogTitle>{t(title)}</DialogTitle>
         <Tabs value="personal">
@@ -135,16 +145,10 @@ export function NodeFlowLibraryUploadFolderDialog({
                 placeholder={t("library.folderName")}
                 onChange={(event) => setName(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.nativeEvent.isComposing) return;
+                  if (isComposingKey(event.nativeEvent)) return;
                   if (event.key === "Enter") {
                     event.preventDefault();
                     void submit();
-                  }
-                  if (event.key === "Escape") {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    setCreating(false);
-                    setName("");
                   }
                 }}
                 onBlur={() => {
@@ -153,6 +157,7 @@ export function NodeFlowLibraryUploadFolderDialog({
               />
             ) : (
               <Button
+                ref={newFolderButton}
                 type="button"
                 variant="ghost"
                 disabled={disabled || pending || fixedFolderId !== undefined}

@@ -65,7 +65,8 @@ export function compareProjectFolders(a: ProjectFolder, b: ProjectFolder) {
 export function buildProjectFolderTree(folders: readonly ProjectFolder[]): ProjectFolderNode[] {
   const byId = new Map(folders.map((folder) => [folder.id, folder]));
   const childrenByParent = new Map<string | null, ProjectFolder[]>();
-  for (const folder of [...folders].sort(compareProjectFolders)) {
+  const sortedFolders = [...folders].sort(compareProjectFolders);
+  for (const folder of sortedFolders) {
     const validParent =
       folder.parentId !== null && folder.parentId !== folder.id && byId.has(folder.parentId)
         ? folder.parentId
@@ -95,7 +96,7 @@ export function buildProjectFolderTree(folders: readonly ProjectFolder[]): Proje
   };
   const roots = buildLevel(null, 0, new Set());
   // Cyclic islands have no reachable root; keep them visible as roots instead of hiding them.
-  for (const folder of [...folders].sort(compareProjectFolders)) {
+  for (const folder of sortedFolders) {
     if (visited.has(folder.id)) continue;
     visited.add(folder.id);
     roots.push({

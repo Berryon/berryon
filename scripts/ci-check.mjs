@@ -4,7 +4,15 @@ import { appendFileSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, extname, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { changedFiles, classifyChanges } from "./ci-scope.mjs";
+import {
+  changedFiles,
+  classifyChanges,
+  getWebCheckScope,
+  isWebLintTool,
+  packageFiles,
+  packageName,
+  relativePackageFiles,
+} from "./ci-scope.mjs";
 import { getWebTestIndex, selectWebTests, WEB_ROUTE_SMOKE_TESTS } from "./web-test-selection.mjs";
 
 const VITEST_PACKAGES = new Set([
@@ -71,6 +79,10 @@ const WEB_FOCUSED_TEST_MAP = new Map([
   [
     "marketing/data/browser-image-tool-pages-core.ts",
     ["src/pages/public/image-resizer.test.tsx", "src/pages/public/webp-to-jpg.test.tsx"],
+  ],
+  [
+    "src/components/public/seedream-proof-thumbnail.tsx",
+    ["src/pages/public/seedream-5-lite.test.tsx", "src/pages/public/seedream-5-pro.test.tsx"],
   ],
   ["src/lib/image-upload-file.ts", ["src/lib/image-upload-file.test.ts"]],
   ["src/lib/marketing-tool-client.ts", ["src/lib/marketing-tool-client.test.ts"]],
@@ -320,18 +332,6 @@ const API_FOCUSED_TEST_MAP = new Map([
     ],
   ],
 ]);
-
-function packageName(path) {
-  return path.split("/")[1];
-}
-
-function packageFiles(files, path) {
-  return files.filter((file) => file.startsWith(`${path}/`));
-}
-
-function relativePackageFiles(files, path) {
-  return packageFiles(files, path).map((file) => relative(path, file));
-}
 
 function biomeFiles(files) {
   return files.filter(
@@ -596,10 +596,10 @@ function selectWebTestsSafely(changed) {
   }
 }
 
-function reportWebSelection(selection) {
+function reportWebSelection(selection, needsBuild) {
   const counts = {};
   for (const rule of selection.rules.values()) counts[rule] = (counts[rule] ?? 0) + 1;
-  const line = `Web test selection: ${selection.mode}; selected ${selection.tests.length} test files; build=${selection.build}; rules=${JSON.stringify(counts)}; reasons=${selection.reasons.join(" | ") || "-"}`;
+  const line = `Web test selection: ${selection.mode}; selected ${selection.tests.length} test files; build=${needsBuild}; rules=${JSON.stringify(counts)}; reasons=${selection.reasons.join(" | ") || "-"}`;
   console.log(line);
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- ${line}\n`);
@@ -619,7 +619,15 @@ export function checkCommands(mode, scope, files = [], options = {}) {
   // Server-side guard against stale-worktree commits that delete merged files.
   commands.push(["check:deletions"]);
   const changedBiomeFiles = biomeFiles(files);
-  if (changedBiomeFiles.length) commands.push(["exec", "biome", "check", ...changedBiomeFiles]);
+  if (files.includes("biome.json") || files.some(isWebLintTool)) {
+    const otherFiles = changedBiomeFiles.filter(
+      (file) => file !== "biome.json" && !file.startsWith("apps/web/"),
+    );
+    commands.push(["exec", "biome", "check", "apps/web", "biome.json", ...otherFiles]);
+    commands.push(["exec", "node", "--test", "scripts/biome/clipboard.test.mjs"]);
+  } else if (changedBiomeFiles.length) {
+    commands.push(["exec", "biome", "check", ...changedBiomeFiles]);
+  }
   commands.push(...structuralCommands(files));
   commands.push(...rootTestCommands(files));
   if (scope.migrations) commands.push(["--filter", "@repo/api", "db:migrate:test"]);
@@ -668,14 +676,17 @@ export function checkCommands(mode, scope, files = [], options = {}) {
       "--passWithNoTests",
     ]);
 
+  const { webChanges, needsHostingCheck, needsArtifactCheck } = getWebCheckScope(
+    files,
+    WEB_BUILD_TEST_MAP,
+  );
+
   for (const path of scope.direct_packages) {
     if (path === "apps/api") continue;
     if (globalSuites) continue;
     if (path === "apps/web") {
-      const selection = selectWebTestsSafely(
-        packageFiles(files, path).map((file) => relative(path, file)),
-      );
-      reportWebSelection(selection);
+      const selection = selectWebTestsSafely(webChanges);
+      reportWebSelection(selection, needsArtifactCheck);
       if (selection.mode === "full") commands.push(["--filter", "@repo/web", "test:run"]);
       else if (selection.tests.length)
         commands.push([
@@ -718,13 +729,11 @@ export function checkCommands(mode, scope, files = [], options = {}) {
       commands.push(packageTestCommand(path));
     }
   if (globalSuites) commands.push(["--filter", "@repo/web", "test:run"]);
-  if (
-    files.some(
-      (file) => file.startsWith("apps/web/") && WEB_BUILD_TEST_MAP.has(relative("apps/web", file)),
-    )
-  ) {
+  if (needsArtifactCheck) {
     commands.push(["--filter", "@repo/web", "build:bundle"]);
     commands.push(["check:domain-artifacts"]);
+  }
+  if (needsHostingCheck) {
     commands.push(["--filter", "@repo/web", "exec", "node", "scripts/check-hosting.mjs"]);
   }
   return commands;

@@ -28,10 +28,14 @@ export function ReferralTab() {
 
   const shareUrl = data?.referralCode ? `${window.location.origin}/?ref=${data.referralCode}` : "";
 
-  const handleCopyLink = () => {
+  const handleCopyLink = async () => {
     if (!shareUrl) return;
-    navigator.clipboard.writeText(shareUrl);
-    toast.success(t("referral.copyLinkSuccess"));
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success(t("referral.copyLinkSuccess"));
+    } catch {
+      toast.error(t("referral.copyLinkFailed"));
+    }
   };
 
   return (

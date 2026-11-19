@@ -27,6 +27,7 @@ import {
   useRemoveMoodboardItems,
   useUpdateMoodboard,
 } from "@/hooks/use-moodboards";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { ROUTES } from "@/lib/routes";
 import { AddFromUrlDialog, AssetPickerDialog, type MoodboardAssetOption } from "./detail-dialogs";
 
@@ -222,6 +223,7 @@ function EditableMoodboardTitle({
           setEditing(false);
         }}
         onKeyDown={(event) => {
+          if (isComposingKey(event.nativeEvent)) return;
           if (event.key === "Enter") {
             event.preventDefault();
             event.currentTarget.blur();

@@ -1,8 +1,10 @@
 import { FilmStripIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useEditor, useReadonly } from "tldraw";
+import { stopEventPropagation, useEditor, useReadonly } from "tldraw";
 import { handleEmbeddedCanvasWheel } from "@/lib/canvas-embedded-wheel";
+import { requestCanvasSave } from "@/lib/canvas-events";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import {
   getStoryboardShotTypeLabelKey,
   normalizeStoryboardShotType,
@@ -12,7 +14,7 @@ import type {
   StoryboardRow,
   TLStoryboardTableShape,
 } from "@/lib/shapes/storyboard-table/storyboard-table-types";
-import { InteractiveZone, ShapeContainer } from "../shape-container";
+import { ShapeContainer } from "../shape-container";
 
 interface Column {
   key: keyof StoryboardRow;
@@ -39,9 +41,15 @@ const COLUMNS: Column[] = [
 ];
 
 const ORDER_COL_WIDTH = "36px";
+const arrowOffsets: Partial<Record<string, readonly [number, number]>> = {
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+};
 
 interface EditingCell {
-  rowIndex: number;
+  rowId: string;
   column: keyof StoryboardRow;
 }
 
@@ -50,7 +58,9 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
   const isReadonly = useReadonly();
   const { t } = useTranslation("canvas");
   const { w, h, title, rows } = shape.props;
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLTableSectionElement>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const tabStop = Math.min(activeIndex, rows.length * COLUMNS.length - 1);
   const [editingCell, setEditingCell] = useState<EditingCell | null>(null);
 
   // Let wheel reach tldraw unless the table can consume it as internal scroll.
@@ -68,6 +78,7 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
     (rowIndex: number, key: keyof StoryboardRow, value: string) => {
       if (isReadonly) return;
       const normalizedValue = key === "shotType" ? normalizeStoryboardShotType(value) : value;
+      if (normalizedValue === rows[rowIndex]?.[key]) return;
       const updated = rows.map((row, i) =>
         i === rowIndex ? { ...row, [key]: normalizedValue } : row,
       );
@@ -76,6 +87,7 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
         type: shape.type,
         props: { rows: updated },
       });
+      requestCanvasSave();
     },
     [editor, isReadonly, shape.id, shape.type, rows],
   );
@@ -83,6 +95,19 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
   useEffect(() => {
     if (isReadonly) setEditingCell(null);
   }, [isReadonly]);
+
+  function moveFocus(rowIndex: number, columnIndex: number, key: string) {
+    const offset = arrowOffsets[key];
+    if (!offset) return false;
+    const row = rowIndex + offset[0];
+    const column = columnIndex + offset[1];
+    if (!rows[row] || !COLUMNS[column]) return false;
+    const index = row * COLUMNS.length + column;
+    const target = scrollRef.current?.querySelector<HTMLElement>(`[data-cell-index="${index}"]`);
+    if (!target) return false;
+    target.focus();
+    return true;
+  }
 
   const gridTemplateCols = `${ORDER_COL_WIDTH} ${COLUMNS.map((c) => c.width).join(" ")}`;
 
@@ -97,75 +122,95 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
       height={h}
       className="bg-surface"
     >
-      <div className="flex min-h-0 flex-1 flex-col">
+      <table
+        // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: this editable table provides arrow-key navigation between cells.
+        role="grid"
+        aria-label={title || t("storyboardTable.untitled")}
+        aria-readonly={isReadonly}
+        className="flex min-h-0 flex-1 flex-col"
+      >
         {/* Header row */}
-        <div
-          className="grid shrink-0 border-b border-border text-[10px] font-semibold text-muted-foreground"
-          style={{ gridTemplateColumns: gridTemplateCols }}
-        >
-          <div className="flex items-center justify-center border-r border-border px-1 py-1.5">
-            #
-          </div>
-          {COLUMNS.map((col) => (
-            <div
-              key={col.key}
-              className="flex items-center border-r border-border px-2 py-1.5 last:border-r-0"
+        <thead className="block shrink-0">
+          <tr
+            className="grid border-b border-border text-[10px] font-semibold text-muted-foreground"
+            style={{ gridTemplateColumns: gridTemplateCols }}
+          >
+            <th
+              scope="col"
+              className="flex items-center justify-center border-r border-border px-1 py-1.5"
             >
-              {t(`storyboardTable.columns.${col.labelKey}`)}
-            </div>
-          ))}
-        </div>
+              #
+            </th>
+            {COLUMNS.map((col) => (
+              <th
+                key={col.key}
+                scope="col"
+                className="flex items-center border-r border-border px-2 py-1.5 last:border-r-0"
+              >
+                {t(`storyboardTable.columns.${col.labelKey}`)}
+              </th>
+            ))}
+          </tr>
+        </thead>
 
-        {/* Scrollable body */}
-        <InteractiveZone className="min-h-0 flex-1">
-          <div ref={scrollRef} className="h-full overflow-y-auto overscroll-contain">
-            {rows.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                {t("storyboardTable.empty")}
-              </div>
-            ) : (
-              rows.map((row, rowIndex) => (
-                <div
-                  key={row.id}
-                  className="grid border-b border-border last:border-b-0 hover:bg-accent/50"
-                  style={{ gridTemplateColumns: gridTemplateCols }}
+        <tbody
+          ref={scrollRef}
+          className="block min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          data-interactive-zone=""
+          onPointerDown={stopEventPropagation}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          {rows.length === 0 ? (
+            <tr className="flex h-full items-center justify-center text-xs text-muted-foreground">
+              <td colSpan={COLUMNS.length + 1}>{t("storyboardTable.empty")}</td>
+            </tr>
+          ) : (
+            rows.map((row, rowIndex) => (
+              <tr
+                key={row.id}
+                className="grid border-b border-border last:border-b-0 hover:bg-accent/50"
+                style={{ gridTemplateColumns: gridTemplateCols }}
+              >
+                {/* Order number */}
+                <th
+                  scope="row"
+                  className="flex items-start justify-center border-r border-border px-1 py-1.5 text-[10px] font-bold text-foreground"
                 >
-                  {/* Order number */}
-                  <div className="flex items-start justify-center border-r border-border px-1 py-1.5 text-[10px] font-bold text-foreground">
-                    {rowIndex + 1}
-                  </div>
+                  {rowIndex + 1}
+                </th>
 
-                  {/* Data cells */}
-                  {COLUMNS.map((col) => (
-                    <TableCell
-                      key={col.key}
-                      value={row[col.key]}
-                      column={col}
-                      canEdit={!isReadonly && col.editable}
-                      isEditing={
-                        editingCell?.rowIndex === rowIndex && editingCell?.column === col.key
-                      }
-                      shotTypeOptions={STORYBOARD_SHOT_TYPE_OPTIONS}
-                      onStartEdit={() => setEditingCell({ rowIndex, column: col.key })}
-                      onEndEdit={(value) => {
-                        updateRow(rowIndex, col.key, value);
-                        setEditingCell(null);
-                      }}
-                      onCancel={() => setEditingCell(null)}
-                    />
-                  ))}
-                </div>
-              ))
-            )}
-          </div>
-        </InteractiveZone>
+                {/* Data cells */}
+                {COLUMNS.map((col, columnIndex) => (
+                  <TableCell
+                    key={col.key}
+                    value={row[col.key]}
+                    column={col}
+                    canEdit={!isReadonly && col.editable}
+                    cellIndex={rowIndex * COLUMNS.length + columnIndex}
+                    tabStop={tabStop}
+                    onFocusCell={setActiveIndex}
+                    onMove={(key) => moveFocus(rowIndex, columnIndex, key)}
+                    isEditing={editingCell?.rowId === row.id && editingCell?.column === col.key}
+                    shotTypeOptions={STORYBOARD_SHOT_TYPE_OPTIONS}
+                    onStartEdit={() => setEditingCell({ rowId: row.id, column: col.key })}
+                    onEndEdit={(value) => {
+                      updateRow(rowIndex, col.key, value);
+                      setEditingCell(null);
+                    }}
+                    onCancel={() => setEditingCell(null)}
+                  />
+                ))}
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
 
-        {/* Footer */}
-        <div className="shrink-0 border-t border-border px-3 py-1">
-          <span className="text-[10px] text-muted-foreground">
-            {t("storyboardTable.totalCount", { count: rows.length })}
-          </span>
-        </div>
+      {/* Footer */}
+      <div className="shrink-0 border-t border-border px-3 py-1">
+        <span className="text-[10px] text-muted-foreground">
+          {t("storyboardTable.totalCount", { count: rows.length })}
+        </span>
       </div>
     </ShapeContainer>
   );
@@ -177,6 +222,10 @@ function TableCell({
   value,
   column,
   canEdit,
+  cellIndex,
+  tabStop,
+  onFocusCell,
+  onMove,
   isEditing,
   shotTypeOptions,
   onStartEdit,
@@ -186,12 +235,18 @@ function TableCell({
   value: string;
   column: Column;
   canEdit: boolean;
+  cellIndex: number;
+  tabStop: number;
+  onFocusCell: (index: number) => void;
+  onMove: (key: string) => boolean;
   isEditing: boolean;
   shotTypeOptions: typeof STORYBOARD_SHOT_TYPE_OPTIONS;
   onStartEdit: () => void;
   onEndEdit: (value: string) => void;
   onCancel: () => void;
 }) {
+  const cellRef = useRef<HTMLTableCellElement>(null);
+  const restoreFocus = useRef(false);
   const [localValue, setLocalValue] = useState(value);
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(null);
   const { t } = useTranslation("canvas");
@@ -199,22 +254,25 @@ function TableCell({
   useEffect(() => {
     if (isEditing) {
       setLocalValue(value);
-      requestAnimationFrame(() => {
-        inputRef.current?.focus();
-        if (inputRef.current instanceof HTMLInputElement) {
-          inputRef.current.select();
-        }
-      });
+      inputRef.current?.focus();
+      if (inputRef.current instanceof HTMLInputElement) inputRef.current.select();
+    } else if (restoreFocus.current) {
+      restoreFocus.current = false;
+      cellRef.current?.focus();
     }
   }, [isEditing, value]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     e.stopPropagation();
+    if (isComposingKey(e.nativeEvent)) return;
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
+      restoreFocus.current = true;
       onEndEdit(localValue);
     }
     if (e.key === "Escape") {
+      e.preventDefault();
+      restoreFocus.current = true;
       onCancel();
     }
   };
@@ -226,69 +284,95 @@ function TableCell({
         : value
       : value;
 
-  if (isEditing) {
+  const editorLabel = t(`storyboardTable.columns.${column.labelKey}`);
+  function renderContent() {
+    if (!isEditing) {
+      return (
+        <span className="line-clamp-3 text-[10px] leading-relaxed text-foreground">
+          {displayValue || <span className="text-muted-foreground">-</span>}
+        </span>
+      );
+    }
+
     if (column.type === "select") {
       return (
-        <div className="border-r border-border last:border-r-0">
-          <select
-            ref={inputRef as React.RefObject<HTMLSelectElement>}
-            value={normalizeStoryboardShotType(localValue)}
-            onChange={(e) => {
-              onEndEdit(e.target.value);
-            }}
-            onBlur={() => onEndEdit(localValue)}
-            onKeyDown={handleKeyDown}
-            className="h-full w-full bg-background px-2 py-1 text-[10px] text-foreground outline-hidden"
-          >
-            {shotTypeOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {t(`storyboardTable.shotTypes.${opt.labelKey}`)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <select
+          aria-label={editorLabel}
+          ref={inputRef as React.RefObject<HTMLSelectElement>}
+          value={normalizeStoryboardShotType(localValue)}
+          onChange={(e) => {
+            restoreFocus.current = true;
+            onEndEdit(e.target.value);
+          }}
+          onBlur={() => onEndEdit(localValue)}
+          onKeyDown={handleKeyDown}
+          className="h-full w-full bg-background px-2 py-1 text-[10px] text-foreground outline-hidden"
+        >
+          {shotTypeOptions.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {t(`storyboardTable.shotTypes.${opt.labelKey}`)}
+            </option>
+          ))}
+        </select>
       );
     }
 
     if (column.type === "textarea") {
       return (
-        <div className="border-r border-border last:border-r-0">
-          <textarea
-            ref={inputRef as React.RefObject<HTMLTextAreaElement>}
-            value={localValue}
-            onChange={(e) => setLocalValue(e.target.value)}
-            onBlur={() => onEndEdit(localValue)}
-            onKeyDown={handleKeyDown}
-            rows={3}
-            className="h-full w-full resize-none bg-background px-2 py-1 text-[10px] leading-relaxed text-foreground outline-hidden"
-          />
-        </div>
-      );
-    }
-
-    return (
-      <div className="border-r border-border last:border-r-0">
-        <input
-          ref={inputRef as React.RefObject<HTMLInputElement>}
-          type="text"
+        <textarea
+          aria-label={editorLabel}
+          ref={inputRef as React.RefObject<HTMLTextAreaElement>}
           value={localValue}
           onChange={(e) => setLocalValue(e.target.value)}
           onBlur={() => onEndEdit(localValue)}
           onKeyDown={handleKeyDown}
-          className="h-full w-full bg-background px-2 py-1 text-[10px] text-foreground outline-hidden"
+          rows={3}
+          className="h-full w-full resize-none bg-background px-2 py-1 text-[10px] leading-relaxed text-foreground outline-hidden"
         />
-      </div>
+      );
+    }
+
+    return (
+      <input
+        aria-label={editorLabel}
+        ref={inputRef as React.RefObject<HTMLInputElement>}
+        type="text"
+        value={localValue}
+        onChange={(e) => setLocalValue(e.target.value)}
+        onBlur={() => onEndEdit(localValue)}
+        onKeyDown={handleKeyDown}
+        className="h-full w-full bg-background px-2 py-1 text-[10px] text-foreground outline-hidden"
+      />
     );
   }
 
+  const tabIndex = canEdit && cellIndex === tabStop && !isEditing ? 0 : -1;
   return (
-    <div
-      className={`${canEdit ? "cursor-text" : ""} border-r border-border px-2 py-1.5 last:border-r-0`}
-      onDoubleClick={canEdit ? onStartEdit : undefined}
+    <td
+      // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the focused cell opens its editor with Enter or F2.
+      role="gridcell"
+      ref={cellRef}
+      data-cell-index={cellIndex}
+      tabIndex={canEdit ? tabIndex : undefined}
+      onFocus={() => onFocusCell(cellIndex)}
+      className={`border-r border-border last:border-r-0 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring ${isEditing ? "" : "px-2 py-1.5"} ${canEdit ? "cursor-text" : ""}`}
+      onDoubleClick={canEdit && !isEditing ? onStartEdit : undefined}
+      onKeyDown={(event) => {
+        if (
+          !canEdit ||
+          event.target !== event.currentTarget ||
+          event.defaultPrevented ||
+          isComposingKey(event.nativeEvent)
+        )
+          return;
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key === "Enter" || event.key === "F2") {
+          event.preventDefault();
+          if (!event.repeat) onStartEdit();
+        } else if (onMove(event.key)) event.preventDefault();
+      }}
     >
-      <span className="line-clamp-3 text-[10px] leading-relaxed text-foreground">
-        {displayValue || <span className="text-muted-foreground">-</span>}
-      </span>
-    </div>
+      {renderContent()}
+    </td>
   );
 }

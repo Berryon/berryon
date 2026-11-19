@@ -45,14 +45,12 @@ export function MarketingVideoPreviewPanel({
         ) : activePreview && !active && !submitting ? (
           <video
             aria-label={activePreview.alt}
-            autoPlay
             className="public-tool-media"
             controls
-            loop
             muted
             playsInline
             poster={activePreview.poster ? marketingAssetUrl(activePreview.poster) : undefined}
-            preload="metadata"
+            preload={activePreview.poster ? "none" : "metadata"}
             src={marketingAssetUrl(activePreview.src)}
           />
         ) : (

@@ -3,6 +3,7 @@ import type { NodeFlowNode } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   describeNodeFlowVideoSegments,
   detectNodeFlowVideoCuts,
@@ -162,6 +163,8 @@ export function NodeFlowVideoTrimDialog({
   const [cutCount, setCutCount] = useState(0);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const detectRef = useRef(detectCuts ?? sampleNodeFlowVideoCuts);
   detectRef.current = detectCuts ?? sampleNodeFlowVideoCuts;
   const url = node.media?.url ?? null;
@@ -176,7 +179,6 @@ export function NodeFlowVideoTrimDialog({
     setAnalyzing(false);
     setSegments(null);
     setCutCount(0);
-    setCreating(false);
     setError(null);
   }, [open, draftDuration]);
 
@@ -210,6 +212,8 @@ export function NodeFlowVideoTrimDialog({
 
   const create = async (nextSegments: NodeFlowVideoSegment[], nextMode: NodeFlowVideoTrimMode) => {
     if (locked || creating || nextSegments.length === 0) return;
+    // The submit button becomes disabled while exporting.
+    dialogRef.current?.focus({ preventScroll: true });
     setCreating(true);
     setError(null);
     try {
@@ -225,16 +229,33 @@ export function NodeFlowVideoTrimDialog({
   if (!open) return null;
 
   return (
-    <div className="nf-video-trim-overlay" data-video-trim-overlay="true">
-      <div
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        ref={dialogRef}
         className="nf-video-trim-dialog"
         data-video-trim-dialog="true"
-        role="dialog"
+        style={{ zIndex: 61 }}
         aria-modal="true"
-        aria-label={t("videoTrim.title")}
+        hideCloseButton
+        onOpenAutoFocus={() => {
+          openerRef.current =
+            document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          // Export selects the new node and unmounts the original node's toolbar.
+          const target = openerRef.current?.isConnected
+            ? openerRef.current
+            : document.querySelector<HTMLElement>(".node-flow-canvas .react-flow__node.selected");
+          target?.focus({ preventScroll: true });
+        }}
+        onEscapeKeyDown={(event) => {
+          if (creating) event.preventDefault();
+        }}
+        onPointerDownOutside={(event) => event.preventDefault()}
       >
         <header className="nf-video-trim-header">
-          <h2 className="nf-video-trim-heading">{t("videoTrim.title")}</h2>
+          <DialogTitle className="nf-video-trim-heading">{t("videoTrim.title")}</DialogTitle>
           <Button
             type="button"
             variant="ghost"
@@ -436,7 +457,7 @@ export function NodeFlowVideoTrimDialog({
             {t("videoTrim.cancel")}
           </Button>
         </footer>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { quietApi, unwrap } from "@/lib/api";
 import { type AssetFolderLike, assetFolderPath } from "@/lib/asset-folder-tree";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { NodeFlowLibraryAssetActionDialogs } from "./library-asset-action-dialogs";
 import { createLibraryUploadArchive } from "./library-assets-upload";
 import { LibraryFolderActionDialogs, LibraryFolderRecovery } from "./library-folder-action-dialogs";
@@ -101,7 +102,7 @@ function LibrarySession({
   // text inputs keep their own Escape handling; this only fires for the panel itself.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      if (event.key !== "Escape" || event.defaultPrevented || isComposingKey(event)) return;
       if (
         event.target instanceof Element &&
         event.target.closest(
@@ -406,7 +407,7 @@ function LibrarySession({
         placeholder={t("library.folderName")}
         onChange={(event) => setFolderName(event.target.value)}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing) return;
+          if (isComposingKey(event.nativeEvent)) return;
           if (event.key === "Enter") {
             event.preventDefault();
             event.stopPropagation();
@@ -605,7 +606,7 @@ function LibrarySession({
               maxLength={255}
               onChange={(event) => setSearch(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+                if (event.key !== "Escape" || isComposingKey(event.nativeEvent)) return;
                 event.preventDefault();
                 event.stopPropagation();
                 // First Escape clears an active search; an empty search closes the panel.

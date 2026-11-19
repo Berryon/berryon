@@ -4,6 +4,7 @@ export const commonCopy = {
   en: {
     nav: {
       homeLabel: "Berryon home",
+      skipToContent: "Skip to main content",
       mobileLabel: "Marketing sections",
       openCanvas: "Get started",
       languageLabel: "Language",
@@ -33,6 +34,7 @@ export const commonCopy = {
   "zh-CN": {
     nav: {
       homeLabel: "Berryon 首页",
+      skipToContent: "跳到正文",
       mobileLabel: "营销站导航",
       openCanvas: "开始创作",
       languageLabel: "语言",
@@ -62,6 +64,7 @@ export const commonCopy = {
   ja: {
     nav: {
       homeLabel: "Berryon ホーム",
+      skipToContent: "本文へスキップ",
       mobileLabel: "マーケティングナビゲーション",
       openCanvas: "はじめる",
       languageLabel: "言語",
@@ -91,6 +94,7 @@ export const commonCopy = {
   ko: {
     nav: {
       homeLabel: "Berryon 홈",
+      skipToContent: "본문으로 건너뛰기",
       mobileLabel: "마케팅 내비게이션",
       openCanvas: "시작하기",
       languageLabel: "언어",

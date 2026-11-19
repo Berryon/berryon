@@ -14,7 +14,6 @@ export const NODE_FLOW_AUDIO_WAVEFORM_BARS = 48;
 export const AUDIO_SUBTITLE_MAX_LENGTH = 500;
 
 const SUBTITLE_TITLE_MAX_LENGTH = 32;
-const SUBTITLE_FALLBACK_TITLE = "音频字幕";
 
 function finiteSample(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
@@ -85,7 +84,7 @@ export function buildNodeFlowAudioSubtitlePayload(
   const normalized = normalizeNodeFlowAudioSubtitle(text);
   if (normalized.length === 0) return null;
   return {
-    title: normalized.slice(0, SUBTITLE_TITLE_MAX_LENGTH) || SUBTITLE_FALLBACK_TITLE,
+    title: normalized.slice(0, SUBTITLE_TITLE_MAX_LENGTH),
     text: normalized,
     sourceNodeId: audioNodeId,
   };

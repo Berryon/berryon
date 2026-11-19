@@ -193,6 +193,7 @@ export const settings = {
     linkLabel: "邀请链接",
     copyLink: "复制链接",
     copyLinkSuccess: "链接已复制",
+    copyLinkFailed: "无法复制链接，请重试。",
     friendsReferred: "邀请好友数",
     creditsEarned: "获得算力",
     statsFailed: "获取邀请数据失败",

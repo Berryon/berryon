@@ -275,8 +275,13 @@ function MediaTools({ node, onPreview }: { node: NodeFlowNode; onPreview: () => 
                 className="nf-media-tool"
                 data-video-trim="true"
                 aria-label={t("media.trim")}
+                aria-haspopup="dialog"
                 disabled={ui.disabled || !ui.onTrimVideo}
-                onClick={() => ui.onTrimVideo?.(node.id)}
+                onClick={(event) => {
+                  // Safari does not focus buttons on pointer activation.
+                  event.currentTarget.focus({ preventScroll: true });
+                  ui.onTrimVideo?.(node.id);
+                }}
               >
                 <FlowIcon name="toolbar-edit" />
               </Button>

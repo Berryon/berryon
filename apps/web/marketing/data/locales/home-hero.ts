@@ -4,6 +4,7 @@ export const enHomeHero = {
   proofOpenCanvas: "Open canvas",
   proofEntryHint: "Generate with your agent. Compare and refine on your canvas.",
   proofPreviewLabel: "Interactive preview",
+  availableModels: "Available generation models",
   proofItems: [
     { caption: "Perfume", alt: "Glass perfume bottle on black stone" },
     { caption: "Sneakers", alt: "White leather sneakers on concrete" },
@@ -36,6 +37,7 @@ export const zhCnHomeHero = {
   proofOpenCanvas: "打开画布",
   proofEntryHint: "和 Agent 一起生成图片，在画布上比较、修改、继续创作。",
   proofPreviewLabel: "交互预览",
+  availableModels: "可用的生成模型",
   proofItems: [
     { caption: "香水", alt: "黑石上的玻璃香水瓶" },
     { caption: "球鞋", alt: "混凝土上的白皮鞋" },
@@ -68,6 +70,7 @@ export const jaHomeHero = {
   proofOpenCanvas: "キャンバスを開く",
   proofEntryHint: "エージェントと画像を生成。キャンバスで比較し、磨き上げる。",
   proofPreviewLabel: "インタラクティブプレビュー",
+  availableModels: "利用可能な生成モデル",
   proofItems: [
     { caption: "香水", alt: "黒い石の上の香水瓶" },
     { caption: "スニーカー", alt: "コンクリートの上の白スニーカー" },
@@ -100,6 +103,7 @@ export const koHomeHero = {
   proofOpenCanvas: "캔버스 열기",
   proofEntryHint: "에이전트와 이미지를 생성하고, 캔버스에서 비교하며 다듬으세요.",
   proofPreviewLabel: "인터랙티브 미리보기",
+  availableModels: "사용 가능한 생성 모델",
   proofItems: [
     { caption: "향수", alt: "검은 돌 위 향수병" },
     { caption: "스니커즈", alt: "콘크리트 위 흰 스니커즈" },

@@ -24,6 +24,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { getNodeFlowDownloadTargets } from "@/lib/node-flow-download";
 import { previewNodeFlowGroupResizeBounds } from "@/lib/node-flow-group-resize";
 import { getNodeFlowGroupFrames, type NodeFlowGroupFrame } from "@/lib/node-flow-groups";
@@ -458,6 +459,7 @@ export function NodeFlowGroupFrames() {
                   }
                   onKeyDown={(event) => {
                     event.stopPropagation();
+                    if (isComposingKey(event.nativeEvent)) return;
                     if (event.key === "Enter") {
                       event.preventDefault();
                       finishTitleEdit("commit");

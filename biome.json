@@ -60,6 +60,7 @@
   "overrides": [
     {
       "includes": ["apps/web/**"],
+      "plugins": ["./scripts/biome/clipboard.grit"],
       "linter": {
         "rules": {
           "a11y": {

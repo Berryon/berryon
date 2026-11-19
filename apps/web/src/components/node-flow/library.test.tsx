@@ -143,6 +143,22 @@ test("a failed folders load shows retry that recovers", async () => {
   await waitFor(() => assert.ok(screen.getByText("Campaigns")));
 });
 
+test("search Escape preserves IME drafts, then clears the query before closing", () => {
+  renderLibrary();
+  const input = screen.getByRole<HTMLInputElement>("textbox", { name: nodeFlowEn.library.search });
+  fireEvent.change(input, { target: { value: "草稿" } });
+  for (const isComposing of [true, false]) {
+    fireEvent.keyDown(input, { key: "Escape", isComposing, keyCode: 229 });
+    assert.equal(input.value, "草稿");
+    assert.deepEqual(calls, []);
+  }
+  fireEvent.keyDown(input, { key: "Escape" });
+  assert.equal(input.value, "");
+  assert.deepEqual(calls, []);
+  fireEvent.keyDown(input, { key: "Escape" });
+  assert.deepEqual(calls, ["close"]);
+});
+
 test("searching lists matching assets and inserting reports the media", async () => {
   assetItems = [asset];
   renderLibrary();

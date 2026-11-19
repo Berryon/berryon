@@ -1,7 +1,8 @@
 export const auth = {
   title: "Welcome",
   description: "Sign in or create your account to continue",
-  emailPlaceholder: "Enter your email address",
+  email: "Email address",
+  invalidEmail: "Enter a valid email address.",
   sendCode: "Send verification code",
   orContinueWith: "or continue with",
   continueWithGoogle: "Continue with Google",
@@ -13,6 +14,8 @@ export const auth = {
     checkEmail: "Check your email",
     sentTo: "We sent a verification code to {{email}}",
     codePlaceholder: "Enter 6-digit code",
+    invalidCode: "That verification code is incorrect. Check the code and try again.",
+    requestNewCode: "Request a new verification code and try again.",
     verifyCode: "Verify code",
     resendCode: "Resend code",
     expiresIn: "The code expires in 10 minutes.",

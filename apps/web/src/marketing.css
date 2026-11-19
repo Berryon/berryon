@@ -52,6 +52,10 @@
     background-color: rgb(247 246 244 / 90%);
   }
 
+  #main-content {
+    scroll-margin-top: 10rem;
+  }
+
   /* Only inline public pricing opts in; App pricing and portalled dialogs
      retain the shared components' original dark fallbacks. */
   .marketing .public-pricing .subscription-pricing {

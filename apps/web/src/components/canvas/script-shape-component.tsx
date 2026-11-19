@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useEditor, useReadonly, useValue } from "tldraw";
 import { handleEmbeddedCanvasWheel } from "@/lib/canvas-embedded-wheel";
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import type { TLScriptShape } from "@/lib/shapes/script/script-types";
 import { getExpandedScriptHeight } from "./script-auto-height";
 import { scriptEditorMap } from "./script-editor/script-editor-store";
@@ -23,6 +24,8 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleValue, setTitleValue] = useState(title);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const titleButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreTitleFocus = useRef(false);
   const previousContentRef = useRef(content);
 
   const isSelected = useValue(
@@ -34,6 +37,10 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
   const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (isReadonly) setEditingTitle(false);
+  }, [isReadonly]);
+
+  useEffect(() => {
     if (!editingTitle) {
       setTitleValue(title);
     }
@@ -41,10 +48,11 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
 
   useEffect(() => {
     if (editingTitle) {
-      requestAnimationFrame(() => {
-        titleInputRef.current?.focus();
-        titleInputRef.current?.select();
-      });
+      titleInputRef.current?.focus();
+      titleInputRef.current?.select();
+    } else if (restoreTitleFocus.current) {
+      restoreTitleFocus.current = false;
+      titleButtonRef.current?.focus();
     }
   }, [editingTitle]);
 
@@ -82,6 +90,7 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
         type: shape.type,
         props: { title: trimmed },
       });
+      requestCanvasSave();
     }
   }, [isReadonly, shape.id, shape.type, title, titleValue, tldrawEditor]);
 
@@ -146,17 +155,22 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
         style={{ pointerEvents: "all" }}
         onPointerDown={(e) => e.stopPropagation()}
       >
-        {editingTitle ? (
+        {editingTitle && !isReadonly ? (
           <input
             ref={titleInputRef}
             type="text"
+            aria-label={t("shapeMenu.renameDialog.title")}
             value={titleValue}
             onChange={(e) => setTitleValue(e.target.value)}
             onBlur={commitTitle}
             onKeyDown={(e) => {
               e.stopPropagation();
+              if (isComposingKey(e.nativeEvent)) return;
+              if (e.key !== "Enter" && e.key !== "Escape") return;
+              e.preventDefault();
+              restoreTitleFocus.current = true;
               if (e.key === "Enter") commitTitle();
-              if (e.key === "Escape") {
+              else {
                 setTitleValue(title);
                 setEditingTitle(false);
               }
@@ -164,12 +178,24 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
             className="w-full border-none bg-transparent p-0 text-[10px] uppercase leading-tight tracking-[0.18em] text-muted-foreground outline-hidden"
           />
         ) : (
-          <div
-            className="truncate text-[10px] uppercase leading-tight tracking-[0.18em] text-muted-foreground"
-            onDoubleClick={isReadonly ? undefined : () => setEditingTitle(true)}
+          <button
+            ref={titleButtonRef}
+            type="button"
+            disabled={isReadonly}
+            className="block w-full truncate text-left text-[10px] uppercase leading-tight tracking-[0.18em] text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            onDoubleClick={() => setEditingTitle(true)}
+            onClick={(event) => {
+              if (event.detail === 0) setEditingTitle(true);
+            }}
+            onKeyDown={(event) => {
+              if (!["Enter", " ", "F2"].includes(event.key)) return;
+              event.stopPropagation();
+              event.preventDefault();
+              if (!isComposingKey(event.nativeEvent) && !event.repeat) setEditingTitle(true);
+            }}
           >
             {displayTitle}
-          </div>
+          </button>
         )}
       </div>
 

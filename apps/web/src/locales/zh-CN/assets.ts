@@ -84,6 +84,7 @@ export const assets = {
     copyPrompt: "复制 Prompt",
     usePrompt: "使用 Prompt",
     promptCopied: "Prompt 已复制",
+    copyFailed: "无法复制提示词，请重试。",
     promptUsed: "Prompt 已填入",
   },
   storage: {

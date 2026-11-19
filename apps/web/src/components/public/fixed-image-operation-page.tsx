@@ -36,7 +36,7 @@ export function FixedImageOperationPage({ config }: { config: FixedImageOperatio
   return (
     <div className="min-h-screen text-foreground">
       <PublicHeader />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <FixedImageOperationTool page={page} locale={locale} />
         <ToolExampleSections page={page} locale={locale} />
         <ToolStandardSections page={page} locale={locale} />

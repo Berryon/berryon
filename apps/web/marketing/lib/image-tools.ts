@@ -225,10 +225,10 @@ function normalizePositiveNumber(value: number): number {
   return Math.max(1, Math.round(value));
 }
 
-function normalizeCutYs(cutYs: number[], sourceHeight: number): number[] {
+export function normalizeCutYs(cutYs: number[], sourceHeight: number): number[] {
   const roundedCutYs = cutYs
-    .filter((cutY) => Number.isFinite(cutY) && cutY > 0 && cutY < sourceHeight)
-    .map((cutY) => Math.round(cutY));
+    .map((cutY) => Math.round(cutY))
+    .filter((cutY) => cutY > 0 && cutY < sourceHeight);
 
   return Array.from(new Set(roundedCutYs)).sort((a, b) => a - b);
 }

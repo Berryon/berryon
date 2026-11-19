@@ -279,14 +279,20 @@ test("useAgentStore hydrates persisted agent events by run", () => {
     payload: { role: "assistant", text: "Latest run" },
   };
 
-  useAgentStore.getState().hydrateAgentEvents(TEST_PROJECT_ID, [firstRunEvent, secondRunEvent]);
+  const resumedEvent: AgentEvent = { ...firstRunEvent, id: "event-3" };
+  useAgentStore
+    .getState()
+    .hydrateAgentEvents(TEST_PROJECT_ID, [firstRunEvent, secondRunEvent, resumedEvent]);
 
   const state = useAgentStore.getState();
-  assert.equal(state.activeRunId, "run-2");
+  assert.equal(state.activeRunId, firstRunEvent.runId);
   assert.deepEqual(state.agentEventsByRunId, {
-    "run-1": [firstRunEvent],
+    "run-1": [firstRunEvent, resumedEvent],
     "run-2": [secondRunEvent],
   });
+  useAgentStore.getState().hydrateAgentEvents(TEST_PROJECT_ID, []);
+  assert.equal(useAgentStore.getState().activeRunId, null);
+  assert.deepEqual(useAgentStore.getState().agentEventsByRunId, {});
 });
 
 test("useAgentStore clearHistory removes hydrated runtime events", () => {

@@ -84,6 +84,7 @@ export const assets = {
     copyPrompt: "Copy prompt",
     usePrompt: "Use prompt",
     promptCopied: "Prompt copied",
+    copyFailed: "Could not copy the prompt. Please try again.",
     promptUsed: "Prompt added",
   },
   storage: {

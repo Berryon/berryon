@@ -105,12 +105,39 @@ test("creating a folder submits the trimmed name", async () => {
   fireEvent.click(screen.getByRole("button", { name: nodeFlowEn.library.newFolder }));
   const input = screen.getByRole("textbox", { name: nodeFlowEn.library.folderName });
   fireEvent.change(input, { target: { value: "  New folder  " } });
+  for (const isComposing of [true, false]) {
+    fireEvent.keyDown(input, { key: "Enter", isComposing, keyCode: 229 });
+    assert.deepEqual(created, []);
+    assert.ok(input.isConnected);
+  }
   await act(async () => {
     fireEvent.keyDown(input, { key: "Enter" });
     await Promise.resolve();
   });
   await waitFor(() => assert.deepEqual(created, ["New folder"]));
   assert.equal(screen.queryByRole("textbox", { name: nodeFlowEn.library.folderName }), null);
+});
+
+test("IME Escape keeps the folder draft; ordinary Escape cancels the draft before the dialog", async () => {
+  renderDialog();
+  fireEvent.click(screen.getByRole("button", { name: nodeFlowEn.library.newFolder }));
+  const input = screen.getByRole<HTMLInputElement>("textbox", {
+    name: nodeFlowEn.library.folderName,
+  });
+  fireEvent.change(input, { target: { value: "草稿" } });
+  for (const isComposing of [true, false]) {
+    fireEvent.keyDown(input, { key: "Escape", isComposing, keyCode: 229 });
+    assert.equal(input.value, "草稿");
+    assert.ok(input.isConnected);
+    assert.deepEqual(calls, []);
+  }
+  fireEvent.keyDown(input, { key: "Escape" });
+  assert.ok(!input.isConnected);
+  assert.deepEqual(calls, []);
+  const trigger = screen.getByRole("button", { name: nodeFlowEn.library.newFolder });
+  await waitFor(() => assert.ok(document.activeElement === trigger));
+  fireEvent.keyDown(trigger, { key: "Escape" });
+  assert.deepEqual(calls, ["cancel"]);
 });
 
 test("a fixed folder confirms immediately and disables selection", () => {

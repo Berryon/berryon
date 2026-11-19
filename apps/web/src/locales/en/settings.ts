@@ -197,6 +197,7 @@ export const settings = {
     linkLabel: "Invite link",
     copyLink: "Copy link",
     copyLinkSuccess: "Link copied",
+    copyLinkFailed: "Could not copy the link. Please try again.",
     friendsReferred: "Friends referred",
     creditsEarned: "Credits earned",
     statsFailed: "Failed to load referral stats",

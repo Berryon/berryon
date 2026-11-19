@@ -31,6 +31,9 @@ export const jaImageToolsCopy = {
   slice: {
     hint: "一般的なソーシャル形式のプリセットを使うか、正確なスライス高さを入力します。",
     convertHint: "形式変換は元の寸法を保ち、出力タイプだけを変更します。",
+    cutPosition: "上端からのカット位置（px）",
+    addCut: "カットを追加",
+    clearCuts: "すべてのカットを削除",
     removeCut: "カットを削除",
     parts: "パーツ",
     cuts: "手動カット",

@@ -339,7 +339,8 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     if (get().activeProjectId !== projectId) return;
     const eventsByRunId: Record<string, AgentEvent[]> = {};
     for (const event of events) {
-      eventsByRunId[event.runId] = [...(eventsByRunId[event.runId] ?? []), event];
+      eventsByRunId[event.runId] ??= [];
+      eventsByRunId[event.runId].push(event);
     }
 
     set({

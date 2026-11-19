@@ -40,6 +40,7 @@ const ConfirmContext = createContext<ConfirmContextValue | null>(null);
 
 export interface PromptOptions {
   title: string;
+  returnFocusTo?: HTMLElement | null;
   description?: string;
   defaultValue?: string;
   placeholder?: string;
@@ -103,10 +104,14 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
 
   // Prompt state
   const [promptPending, setPromptPending] = useState<PendingPrompt | null>(null);
+  const promptReturnFocus = useRef<HTMLElement | null>(null);
   const promptResolveRef = useRef<((value: string | null) => void) | null>(null);
 
   const prompt = useCallback((opts: PromptOptions): Promise<string | null> => {
     return new Promise<string | null>((resolve) => {
+      promptReturnFocus.current =
+        opts.returnFocusTo ??
+        (document.activeElement instanceof HTMLElement ? document.activeElement : null);
       promptResolveRef.current = resolve;
       setPromptPending({ ...opts, id: Math.random().toString(36).slice(2) });
     });
@@ -162,7 +167,18 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
 
         {/* Prompt dialog */}
         <Dialog open={promptPending !== null} onOpenChange={handlePromptOpenChange}>
-          <DialogContent style={{ zIndex: 600 }} className="sm:max-w-md">
+          <DialogContent
+            style={{ zIndex: 600 }}
+            className="sm:max-w-md"
+            onCloseAutoFocus={(event) => {
+              const target = promptReturnFocus.current;
+              promptReturnFocus.current = null;
+              if (target?.isConnected) {
+                event.preventDefault();
+                target.focus({ preventScroll: true });
+              }
+            }}
+          >
             {promptPending !== null ? (
               <PromptForm
                 key={promptPending.id}

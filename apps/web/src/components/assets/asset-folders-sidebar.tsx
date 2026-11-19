@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAssetFolders, useCreateFolder } from "@/hooks/use-assets";
 import { assetFolderPath } from "@/lib/asset-folder-tree";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 import { useAssetStore } from "@/stores/use-asset-store";
 
@@ -84,6 +85,7 @@ export function AssetFoldersSidebar() {
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => {
+              if (isComposingKey(e.nativeEvent)) return;
               if (e.key === "Enter") handleCreate();
               if (e.key === "Escape") setIsCreating(false);
             }}

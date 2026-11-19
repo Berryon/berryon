@@ -104,6 +104,11 @@ test("renaming commits the new title on Enter", () => {
     name: nodeFlowEn.selection.groupTitlePlaceholder,
   }) as HTMLInputElement;
   fireEvent.change(input, { target: { value: "Renamed group" } });
+  for (const isComposing of [true, false]) {
+    fireEvent.keyDown(input, { key: "Enter", isComposing, keyCode: 229 });
+    assert.deepEqual(calls, []);
+    assert.ok(input.isConnected);
+  }
   fireEvent.keyDown(input, { key: "Enter" });
   assert.deepEqual(calls, ["rename:g1:Renamed group"]);
 });

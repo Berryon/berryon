@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { duplicateShapesWithOffset } from "@/lib/canvas-duplicate";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 
 /**
@@ -337,6 +338,7 @@ function RenameDialog({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
+            if (isComposingKey(e.nativeEvent)) return;
             if (e.key === "Enter") {
               e.preventDefault();
               handleSubmit();

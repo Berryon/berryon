@@ -8,7 +8,7 @@ const source = readFileSync(resolve(import.meta.dirname, "login.tsx"), "utf8");
 test("login verifies Turnstile once before starting authentication", () => {
   assert.match(source, /Boolean\(env\.VITE_TURNSTILE_SITE_KEY\)/);
   assert.doesNotMatch(source, /VITE_TURNSTILE_ENABLED/);
-  assert.match(source, /api\.api\["signup-rewards"\]\.prepare\.\$post/);
+  assert.match(source, /quietApi\.api\["signup-rewards"\]\.prepare\.\$post/);
   assert.equal(source.match(/await getCaptchaToken\(\)/g)?.length, 1);
   assert.match(source, /const result = await authClient\.signIn\.social/);
   assert.match(source, /if \(result\.error\)/);

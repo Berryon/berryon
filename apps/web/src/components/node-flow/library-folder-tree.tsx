@@ -21,6 +21,7 @@ import {
   type AssetFolderLike,
   buildAssetFolderTree,
 } from "@/lib/asset-folder-tree";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import type { LibraryFolderAction } from "./library-folder-actions";
 import type { createLibraryFolderRename } from "./library-folder-rename";
 
@@ -74,7 +75,7 @@ function FolderLevel({ branches, ...props }: FolderTreeProps & { branches: Asset
                 disabled={renameState.pending || props.disabled}
                 onChange={(event) => props.rename.change(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.nativeEvent.isComposing) return;
+                  if (isComposingKey(event.nativeEvent)) return;
                   if (event.key === "Enter") {
                     event.preventDefault();
                     event.stopPropagation();

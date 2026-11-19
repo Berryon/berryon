@@ -5,6 +5,7 @@ import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
 import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
+import * as otpCode from "../components/auth/otp-code";
 import { auth as authEn } from "../locales/en/auth";
 import { common as commonEn } from "../locales/en/common";
 import { auth as authZh } from "../locales/zh-CN/auth";
@@ -41,10 +42,12 @@ for (const [language, auth, common] of [
   ["en", authEn, commonEn],
   ["zh-CN", authZh, commonZh],
 ] as const) {
-  test(`Google login ${language} protects its label through loading and retry`, async () => {
+  test(`Login ${language} keeps localized labels and scopes feedback to the rejected field`, async () => {
     const state: unknown[] = [];
     let cursor = 0;
     let preparations = 0;
+    let prepareSucceeds = false;
+    let verificationError = { code: "INVALID_OTP", message: "Server verification error" };
     let finishPreparation!: (response: { ok: boolean }) => void;
     const preparation = new Promise<{ ok: boolean }>((resolve) => {
       finishPreparation = resolve;
@@ -72,13 +75,18 @@ for (const [language, auth, common] of [
           t: (key: string) => {
             if (key === "auth:continueWithGoogle") return auth.continueWithGoogle;
             if (key === "common:status.connecting") return common.status.connecting;
+            if (key === "common:errors.unexpected") return common.errors.unexpected;
+            if (key === "auth:email") return auth.email;
+            if (key === "auth:invalidEmail") return auth.invalidEmail;
+            if (key === "auth:emailOtp.codePlaceholder") return auth.emailOtp.codePlaceholder;
+            if (key === "auth:emailOtp.invalidCode") return auth.emailOtp.invalidCode;
             return key;
           },
         }),
       },
       "react-router": { useLocation: () => ({}), useNavigate: () => assert.fail },
       "@phosphor-icons/react": { EnvelopeSimple: "svg" },
-      "@/components/auth/otp-code": { isOtpCodeComplete: () => false, normalizeOtpCode: String },
+      "@/components/auth/otp-code": otpCode,
       "@/components/auth/otp-code-input": { OtpCodeInput: "input" },
       "@/components/auth/turnstile-widget": { TurnstileWidget: "div" },
       "@/components/common/logo": { Logo: "span" },
@@ -94,20 +102,26 @@ for (const [language, auth, common] of [
       "@/env": { env: { VITE_TURNSTILE_SITE_KEY: "" } },
       "@/lib/api": {
         ApiError: Error,
-        api: {
+        quietApi: {
           api: {
             "signup-rewards": {
               prepare: {
                 $post: () => {
                   preparations++;
-                  return preparation;
+                  return prepareSucceeds ? Promise.resolve({ ok: true }) : preparation;
                 },
               },
             },
           },
         },
       },
-      "@/lib/auth-client": { authClient: {}, useSession: () => ({ data: null, isPending: false }) },
+      "@/lib/auth-client": {
+        authClient: {
+          emailOtp: { sendVerificationOtp: async () => ({}) },
+          signIn: { emailOtp: async () => ({ error: verificationError }) },
+        },
+        useSession: () => ({ data: null, isPending: false }),
+      },
       "./login-redirect": { getLoginRedirectTarget: () => "/app" },
     };
     runInNewContext(compiled, {
@@ -117,14 +131,34 @@ for (const [language, auth, common] of [
         return dependencies[name];
       },
     });
-    const button = (label: string) => {
+    const render = () => {
       cursor = 0;
-      const found = elements(module.exports.LoginPage()).find(
+      return elements(module.exports.LoginPage());
+    };
+    const button = (label: string) => {
+      const found = render().find(
         (node) => node.type === "button" && text(node.props.children as React.ReactNode) === label,
       );
       assert.ok(found, `Google button keeps its localized label: ${label}`);
       return found;
     };
+    const find = (predicate: (node: Element) => boolean) => {
+      const found = render().find(predicate);
+      assert.ok(found);
+      return found.props;
+    };
+    const alert = () => find((node) => node.props.role === "alert");
+    const email = () => find((node) => node.props.name === "email");
+    const code = () => find((node) => node.props.id === "login-otp");
+    const label = (field: Record<string, unknown>) =>
+      find((node) => node.type === "label" && node.props.htmlFor === field.id).children;
+    const submit = () =>
+      (find((node) => node.type === "form").onSubmit as React.FormEventHandler<HTMLFormElement>)({
+        preventDefault() {},
+      } as React.FormEvent<HTMLFormElement>);
+    assert.equal(email().autoComplete, "username");
+    assert.equal(label(email()), auth.email);
+    assert.equal(alert().children, undefined);
     const idle = button(auth.continueWithGoogle);
     assert.equal(idle.props.disabled, false);
     const pending = (idle.props.onClick as () => Promise<void>)();
@@ -140,6 +174,8 @@ for (const [language, auth, common] of [
     await retry;
     assert.equal(preparations, 2, "retry runs the actual authentication preparation again");
     assert.equal(button(auth.continueWithGoogle).props.disabled, false);
+    assert.equal(alert().children, common.errors.unexpected);
+    assert.equal(email()["aria-invalid"], false);
     // A fragment cannot protect a text node replaced by browser translation before deletion.
     assert.ok(
       elements(idle.props.children as React.ReactNode).some(
@@ -147,5 +183,39 @@ for (const [language, auth, common] of [
       ),
       "the removable Google label needs a React-owned host element",
     );
+
+    let focused = false;
+    (email().onInvalid as React.FormEventHandler<HTMLInputElement>)({
+      preventDefault() {},
+      currentTarget: {
+        focus() {
+          focused = true;
+        },
+      },
+    } as React.FormEvent<HTMLInputElement>);
+    assert.equal(focused, true);
+    assert.equal(email()["aria-invalid"], true);
+    assert.equal(email()["aria-describedby"], alert().id);
+    assert.equal(alert().children, auth.invalidEmail);
+    (email().onChange as React.ChangeEventHandler<HTMLInputElement>)({
+      currentTarget: { value: "test@example.com" },
+    } as React.ChangeEvent<HTMLInputElement>);
+    assert.equal(email()["aria-invalid"], false);
+    assert.equal(alert().children, undefined);
+
+    prepareSucceeds = true;
+    await submit();
+    assert.equal(label(code()), auth.emailOtp.codePlaceholder);
+    (code().onChange as (value: string) => void)("123456");
+    await submit();
+    assert.equal(code()["aria-invalid"], true);
+    assert.ok((code()["aria-describedby"] as string).split(" ").includes(alert().id as string));
+    assert.equal(alert().children, auth.emailOtp.invalidCode);
+
+    verificationError = { code: "HTTP_FAILURE", message: "Connection failed" };
+    await submit();
+    assert.equal(alert().children, "Connection failed");
+    assert.equal(code()["aria-invalid"], false);
+    assert.ok(!(code()["aria-describedby"] as string).split(" ").includes(alert().id as string));
   });
 }

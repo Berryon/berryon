@@ -173,6 +173,12 @@ export function PublicHeader({
 
   return (
     <header className="marketing-header sticky top-0 z-30 border-b border-foreground/6 bg-background/90 backdrop-blur-md">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-foreground focus:outline-2"
+      >
+        {copy.nav.skipToContent}
+      </a>
       <ReleaseLaunchBar locale={activeLocale} />
       <nav className="mx-auto flex h-[60px] w-full max-w-352 items-center justify-between gap-2 px-4 md:px-6">
         <Link

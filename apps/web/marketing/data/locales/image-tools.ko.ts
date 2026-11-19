@@ -31,6 +31,9 @@ export const koImageToolsCopy = {
   slice: {
     hint: "일반 소셜 형식 프리셋을 사용하거나 정확한 조각 높이를 입력하세요.",
     convertHint: "형식 변환은 원래 크기를 유지하고 출력 유형만 바꿉니다.",
+    cutPosition: "위쪽 가장자리부터의 컷 위치 (px)",
+    addCut: "컷 추가",
+    clearCuts: "모든 컷 제거",
     removeCut: "컷 제거",
     parts: "조각",
     cuts: "수동 컷",

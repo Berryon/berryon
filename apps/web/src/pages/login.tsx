@@ -2,7 +2,7 @@ import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useNavigate } from "react-router";
-import { isOtpCodeComplete, normalizeOtpCode } from "@/components/auth/otp-code";
+import { getOtpErrorKey, isOtpCodeComplete, normalizeOtpCode } from "@/components/auth/otp-code";
 import { OtpCodeInput } from "@/components/auth/otp-code-input";
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/auth/turnstile-widget";
 import { Logo } from "@/components/common/logo";
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { env } from "@/env";
-import { ApiError, api } from "@/lib/api";
+import { ApiError, quietApi } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { getLoginRedirectTarget } from "./login-redirect";
 
@@ -29,7 +29,7 @@ export function LoginPage() {
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ message: string; field?: "email" | "otp" } | null>(null);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
 
@@ -45,14 +45,21 @@ export function LoginPage() {
   }, []);
 
   const handleTurnstileError = useCallback(() => {
-    setError(t("common:errors.unexpected"));
+    setError({ message: t("common:errors.unexpected") });
   }, [t]);
 
   const isLoading = isLoadingGoogle || isSendingOtp || isVerifyingOtp;
-  const getAuthError = (authError: unknown) =>
-    authError instanceof ApiError && authError.code === "EMAIL_DOMAIN_NOT_ALLOWED"
-      ? t("auth:unsupportedEmailDomain")
-      : t("common:errors.unexpected");
+  const emailInvalid = error?.field === "email";
+  const otpInvalid = error?.field === "otp";
+  const errorRegion = (
+    <div
+      id="login-error"
+      role="alert"
+      className={error ? "rounded-md bg-destructive/10 p-3 text-sm text-destructive" : "sr-only"}
+    >
+      {error?.message}
+    </div>
+  );
 
   const getCaptchaToken = useCallback(async () => {
     if (!isTurnstileRequired) return "";
@@ -68,7 +75,7 @@ export function LoginPage() {
   const prepareSignupReward = useCallback(
     async (signupEmail?: string) => {
       const turnstileToken = await getCaptchaToken();
-      const response = await api.api["signup-rewards"].prepare.$post({
+      const response = await quietApi.api["signup-rewards"].prepare.$post({
         json: {
           ...(signupEmail ? { email: signupEmail } : {}),
           ...(turnstileToken ? { turnstileToken } : {}),
@@ -90,7 +97,7 @@ export function LoginPage() {
   }
 
   const handleGoogleLogin = async () => {
-    setError("");
+    setError(null);
     setIsLoadingGoogle(true);
 
     try {
@@ -102,8 +109,8 @@ export function LoginPage() {
       if (result.error) {
         throw new Error(result.error.message || t("common:errors.unexpected"));
       }
-    } catch (authError) {
-      setError(getAuthError(authError));
+    } catch {
+      setError({ message: t("common:errors.unexpected") });
       resetTurnstile();
       setIsLoadingGoogle(false);
     }
@@ -113,7 +120,7 @@ export function LoginPage() {
     const trimmedEmail = email.trim();
     if (!trimmedEmail) return;
 
-    setError("");
+    setError(null);
     setIsSendingOtp(true);
     try {
       await prepareSignupReward(trimmedEmail);
@@ -122,7 +129,11 @@ export function LoginPage() {
         type: "sign-in",
       });
       if (result.error) {
-        setError(result.error.message || t("common:errors.unexpected"));
+        if (result.error.code === "INVALID_EMAIL" && !otpSent) {
+          setError({ field: "email", message: t("auth:invalidEmail") });
+        } else {
+          setError({ message: result.error.message || t("common:errors.unexpected") });
+        }
         resetTurnstile();
         setIsSendingOtp(false);
       } else {
@@ -132,7 +143,11 @@ export function LoginPage() {
         setIsSendingOtp(false);
       }
     } catch (authError) {
-      setError(getAuthError(authError));
+      if (authError instanceof ApiError && authError.code === "EMAIL_DOMAIN_NOT_ALLOWED") {
+        setError({ field: "email", message: t("auth:unsupportedEmailDomain") });
+      } else {
+        setError({ message: t("common:errors.unexpected") });
+      }
       resetTurnstile();
       setIsSendingOtp(false);
     }
@@ -148,7 +163,7 @@ export function LoginPage() {
     const code = normalizeOtpCode(otpCode);
     if (!isOtpCodeComplete(code)) return;
 
-    setError("");
+    setError(null);
     setIsVerifyingOtp(true);
 
     try {
@@ -158,14 +173,19 @@ export function LoginPage() {
       });
 
       if (result.error) {
-        setError(result.error.message || t("common:errors.unexpected"));
+        const errorKey = getOtpErrorKey(result.error.code);
+        if (errorKey) {
+          setError({ field: "otp", message: t(`auth:emailOtp.${errorKey}`) });
+        } else {
+          setError({ message: result.error.message || t("common:errors.unexpected") });
+        }
         setIsVerifyingOtp(false);
         return;
       }
 
       navigate(from, { replace: true });
     } catch {
-      setError(t("common:errors.unexpected"));
+      setError({ message: t("common:errors.unexpected") });
       setIsVerifyingOtp(false);
     }
   };
@@ -183,11 +203,7 @@ export function LoginPage() {
             <CardDescription>{t("auth:emailOtp.sentTo", { email })}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {error && (
-              <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                {error}
-              </div>
-            )}
+            {errorRegion}
             {isTurnstileRequired && (
               <TurnstileWidget
                 ref={turnstileRef}
@@ -203,10 +219,18 @@ export function LoginPage() {
               />
             )}
             <form onSubmit={handleVerifyOtp} className="space-y-3">
+              <label htmlFor="login-otp" className="block text-center font-medium text-sm">
+                {t("auth:emailOtp.codePlaceholder")}
+              </label>
               <OtpCodeInput
-                ariaLabel={t("auth:emailOtp.codePlaceholder")}
+                aria-describedby={otpInvalid ? "login-otp-expiry login-error" : "login-otp-expiry"}
+                aria-invalid={otpInvalid}
+                id="login-otp"
                 value={otpCode}
-                onChange={setOtpCode}
+                onChange={(value) => {
+                  setOtpCode(value);
+                  setError((current) => (current?.field === "otp" ? null : current));
+                }}
                 disabled={isLoading}
                 autoFocus
               />
@@ -218,7 +242,7 @@ export function LoginPage() {
                 {isVerifyingOtp ? t("common:status.loading") : t("auth:emailOtp.verifyCode")}
               </Button>
             </form>
-            <p className="text-center text-xs text-muted-foreground">
+            <p id="login-otp-expiry" className="text-center text-xs text-muted-foreground">
               {t("auth:emailOtp.expiresIn")}
             </p>
             <Button variant="outline" className="w-full" disabled={isLoading} onClick={sendOtp}>
@@ -232,7 +256,7 @@ export function LoginPage() {
                 setOtpSent(false);
                 setEmail("");
                 setOtpCode("");
-                setError("");
+                setError(null);
                 resetTurnstile();
               }}
             >
@@ -253,9 +277,7 @@ export function LoginPage() {
           <CardDescription>{t("auth:description")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {error && (
-            <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>
-          )}
+          {errorRegion}
 
           {isTurnstileRequired && (
             <TurnstileWidget
@@ -274,11 +296,27 @@ export function LoginPage() {
 
           {/* Email OTP form */}
           <form onSubmit={handleSendOtp} className="space-y-3">
+            <label htmlFor="login-email" className="block font-medium text-sm">
+              {t("auth:email")}
+            </label>
             <Input
+              aria-describedby={emailInvalid ? "login-error" : undefined}
+              aria-invalid={emailInvalid}
+              autoComplete="username"
+              id="login-email"
+              name="email"
               type="email"
-              placeholder={t("auth:emailPlaceholder")}
+              spellCheck={false}
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(event) => {
+                setEmail(event.currentTarget.value);
+                setError((current) => (current?.field === "email" ? null : current));
+              }}
+              onInvalid={(event) => {
+                event.preventDefault();
+                setError({ field: "email", message: t("auth:invalidEmail") });
+                event.currentTarget.focus();
+              }}
               disabled={isLoading}
               required
               className="bg-background"

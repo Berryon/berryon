@@ -1,6 +1,7 @@
 /** biome-ignore-all lint/suspicious/noUndeclaredEnvVars: Runs directly in GitHub Actions, outside Turbo caching. */
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
+import { relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const packagePaths = [
@@ -13,9 +14,54 @@ export const packagePaths = [
   "apps/worker",
 ];
 
+const WEB_ARTIFACT_CHECK = "scripts/check-domain-artifacts.ts";
+const WEB_ARTIFACT_SOURCES = new Set([
+  "react-router.config.ts",
+  "src/root.tsx",
+  "src/routes.ts",
+  "src/catchall.tsx",
+  "src/components/layout/public-header.tsx",
+  "src/layouts/public-layout.tsx",
+  "src/components/public/fixed-image-operation-page.tsx",
+  "src/components/public/marketing-tool-page.tsx",
+  "marketing/components/marketing/VideoIntentLander.tsx",
+]);
+
 const manifests = packagePaths.map((path) =>
   JSON.parse(readFileSync(new URL(`../${path}/package.json`, import.meta.url), "utf8")),
 );
+
+export function packageName(path) {
+  return path.split("/")[1];
+}
+
+export function packageFiles(files, path) {
+  return files.filter((file) => file.startsWith(`${path}/`));
+}
+
+export function relativePackageFiles(files, path) {
+  return packageFiles(files, path).map((file) => relative(path, file));
+}
+
+export function getWebCheckScope(files, hostingInputs) {
+  const webChanges = relativePackageFiles(files, "apps/web");
+  const needsHostingCheck = webChanges.some((file) => hostingInputs.has(file));
+  const needsArtifactCheck =
+    needsHostingCheck ||
+    files.includes(WEB_ARTIFACT_CHECK) ||
+    webChanges.some(
+      (file) =>
+        WEB_ARTIFACT_SOURCES.has(file) ||
+        (file.startsWith("src/pages/public/") &&
+          file.endsWith(".tsx") &&
+          !file.endsWith(".test.tsx")),
+    );
+  return { webChanges, needsHostingCheck, needsArtifactCheck };
+}
+
+export function isWebLintTool(file) {
+  return /^scripts\/biome\/[^/]+\.(?:grit|test\.mjs)$/.test(file);
+}
 
 export function classifyChanges(files) {
   const direct = new Set();
@@ -29,7 +75,10 @@ export function classifyChanges(files) {
     if (path) {
       direct.add(path);
       selected.add(path);
+    } else if (file === WEB_ARTIFACT_CHECK) {
+      selected.add("apps/web");
     } else if (
+      !isWebLintTool(file) &&
       !/^(?:\.github\/workflows\/[^/]+\.ya?ml|scripts\/(?:(?:ci-(?:scope|check)|web-test-selection|production-release|publish-production)(?:\.test)?\.(?:mjs|sh)|production-release-(?:cors|workflow)\.test\.mjs))$/.test(
         file,
       )

@@ -27,6 +27,7 @@ import { env } from "@/env";
 import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import type { BrandBindingStatus } from "@/lib/brand-brief";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { AGENT_PANEL_TOP_BAR_GAP, useAgentStore } from "@/stores/use-agent-store";
@@ -147,6 +148,7 @@ function EditableProjectName({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      if (isComposingKey(e.nativeEvent)) return;
       if (e.key === "Enter") {
         e.preventDefault();
         handleSubmit();

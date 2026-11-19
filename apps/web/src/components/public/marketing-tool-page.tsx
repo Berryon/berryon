@@ -78,7 +78,7 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
   return (
     <div className="min-h-screen text-foreground">
       <PublicHeader />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         {styleCollection.some((style) => style.route === page.route) && (
           <StyleCollectionLink locale={locale} route={page.route} />
         )}

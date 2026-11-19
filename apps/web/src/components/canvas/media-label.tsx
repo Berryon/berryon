@@ -1,3 +1,4 @@
+import { isComposingKey } from "@/lib/ime-keyboard";
 /**
  * MediaLabel — name label displayed above image/video shapes on canvas.
  * Rendered inside the shape's HTMLContainer, positioned above the media content.
@@ -128,6 +129,7 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
             onBlur={commit}
             onKeyDown={(e) => {
               e.stopPropagation();
+              if (isComposingKey(e.nativeEvent)) return;
               if (e.key === "Enter") commit();
               if (e.key === "Escape") {
                 setValue(name);

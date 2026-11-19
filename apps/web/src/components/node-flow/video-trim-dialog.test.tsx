@@ -5,7 +5,7 @@ import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
 const dom = installDomTestGlobals();
 const React = await import("react");
-const { act, cleanup, fireEvent, render, screen } = await import("@testing-library/react");
+const { act, cleanup, fireEvent, render, screen, waitFor } = await import("@testing-library/react");
 const { I18nextProvider } = await import("react-i18next");
 const i18next = await import("i18next");
 const { nodeFlow: nodeFlowEn } = await import("@/locales/en/node-flow");
@@ -89,6 +89,34 @@ beforeEach(() => {
 afterEach(() => cleanup());
 after(() => dom.restore());
 
+test("opening moves focus inside, Tab loops both ways, and Escape returns focus to the opener", async () => {
+  render(React.createElement("button", { type: "button" }, "Trim video"));
+  const opener = screen.getByRole("button", { name: "Trim video" });
+  opener.focus();
+  const dialog = renderDialog({
+    onOpenChange: (open: boolean) => {
+      openChanges.push(open);
+      if (!open) dialog.unmount();
+    },
+  });
+  assert.ok(screen.getByRole("dialog", { name: nodeFlowEn.videoTrim.title }));
+  const close = screen.getByRole("button", { name: nodeFlowEn.videoTrim.close });
+  const cancel = screen.getByRole("button", { name: nodeFlowEn.videoTrim.cancel });
+  assert.ok(document.activeElement === close);
+  fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+  assert.ok(document.activeElement === cancel);
+  fireEvent.keyDown(cancel, { key: "Tab" });
+  assert.ok(document.activeElement === close);
+  opener.focus();
+  assert.ok(document.activeElement === close);
+  const video = screen.getByLabelText("Clip");
+  video.focus();
+  fireEvent.keyDown(video, { key: "Escape" });
+  assert.deepEqual(openChanges, [false]);
+  assert.equal(screen.queryByRole("dialog"), null);
+  await waitFor(() => assert.ok(document.activeElement === opener));
+});
+
 test("trim mode creates one segment from the current in/out points", async () => {
   renderDialog();
   assert.ok(screen.getByRole("dialog"));
@@ -100,6 +128,33 @@ test("trim mode creates one segment from the current in/out points", async () =>
     { nodeId: "node-1", segments: [{ trimStart: 0, trimEnd: 8 }], mode: "trim" },
   ]);
   assert.deepEqual(openChanges, [false]);
+});
+
+test("after export replaces the source toolbar, focus moves to the selected result node", async () => {
+  const toolbar = render(React.createElement("button", { type: "button" }, "Trim video"));
+  screen.getByRole("button", { name: "Trim video" }).focus();
+  const dialog = renderDialog({
+    onCreateSegments: async () => {
+      toolbar.rerender(
+        React.createElement(
+          "div",
+          { className: "node-flow-canvas" },
+          React.createElement("div", {
+            className: "react-flow__node selected",
+            role: "group",
+            "aria-label": "Exported clip",
+            tabIndex: 0,
+          }),
+        ),
+      );
+    },
+    onOpenChange: () => dialog.unmount(),
+  });
+  await act(async () => {
+    fireEvent.click(confirmTrim());
+  });
+  const resultNode = screen.getByRole("group", { name: "Exported clip" });
+  await waitFor(() => assert.ok(document.activeElement === resultNode));
 });
 
 test("trim inputs and ranges update the exported segment", async () => {
@@ -244,6 +299,12 @@ test("pending creation disables the dialog and shows the creating state", async 
     (window.document.querySelector("[data-video-trim-confirm]") as HTMLButtonElement).disabled,
     true,
   );
+  assert.ok(document.activeElement === screen.getByRole("dialog"));
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  fireEvent.pointerDown(document.body);
+  fireEvent.click(screen.getByRole("button", { name: nodeFlowEn.videoTrim.close }));
+  fireEvent.click(screen.getByRole("button", { name: nodeFlowEn.videoTrim.cancel }));
+  assert.deepEqual(openChanges, []);
   await act(async () => {
     release();
   });

@@ -66,6 +66,4 @@ test("modal wires OTP, Turnstile reset, and guarded completion into the live flo
   assert.match(modalSource, /handleAuthenticated\(attempt\)/);
   assert.match(modalSource, /resendDisabled/);
   assert.match(modalSource, /useEffect\(\(\) => cancelEmailAuth, \[cancelEmailAuth\]\)/);
-  assert.match(modalSource, /aria-labelledby="marketing-auth-title"/);
-  assert.match(modalSource, /aria-describedby="marketing-auth-description"/);
 });

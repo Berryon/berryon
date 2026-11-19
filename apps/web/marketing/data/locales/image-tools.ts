@@ -38,6 +38,9 @@ export const imageToolsCopy = {
       hint: "Use presets for common social formats, or enter an exact slice height.",
       convertHint:
         "Format conversion keeps the original dimensions and changes only the output type.",
+      cutPosition: "Cut position from the top (px)",
+      addCut: "Add cut",
+      clearCuts: "Clear all cuts",
       removeCut: "Remove cut",
       parts: "parts",
       cuts: "manual cuts",
@@ -89,6 +92,9 @@ export const imageToolsCopy = {
     slice: {
       hint: "使用常见社媒比例预设，或输入精确的分片高度。",
       convertHint: "格式转换会保留原始尺寸，只改变输出类型。",
+      cutPosition: "切线距顶部的位置（像素）",
+      addCut: "添加切线",
+      clearCuts: "清除所有切线",
       removeCut: "移除切线",
       parts: "段",
       cuts: "条手动切线",

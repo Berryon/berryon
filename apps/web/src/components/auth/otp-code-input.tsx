@@ -3,17 +3,21 @@ import { cn } from "@/lib/utils";
 import { getOtpSlotValues, normalizeOtpCode } from "./otp-code";
 
 interface OtpCodeInputProps {
-  ariaLabel: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
   autoFocus?: boolean;
   disabled?: boolean;
+  id: string;
   onChange: (value: string) => void;
   value: string;
 }
 
 export function OtpCodeInput({
-  ariaLabel,
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
   autoFocus,
   disabled,
+  id,
   onChange,
   value,
 }: OtpCodeInputProps) {
@@ -31,10 +35,14 @@ export function OtpCodeInput({
     <div className="relative mx-auto grid w-full max-w-[20rem] grid-cols-6 gap-2">
       <input
         ref={inputRef}
+        id={id}
+        name="otp"
         type="text"
         inputMode="numeric"
         autoComplete="one-time-code"
-        aria-label={ariaLabel}
+        spellCheck={false}
+        aria-describedby={describedBy}
+        aria-invalid={invalid}
         value={value}
         onChange={(event) => onChange(normalizeOtpCode(event.target.value))}
         onFocus={() => setIsFocused(true)}
@@ -47,6 +55,7 @@ export function OtpCodeInput({
         <div
           // biome-ignore lint/suspicious/noArrayIndexKey: OTP slots have fixed positions.
           key={index}
+          aria-hidden="true"
           className={cn(
             "flex aspect-square min-h-11 items-center justify-center rounded-lg border border-input bg-background text-lg font-semibold tabular-nums text-foreground transition-colors",
             slot && "border-foreground/30",

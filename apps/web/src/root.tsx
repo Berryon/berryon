@@ -98,18 +98,19 @@ export function Layout({ children }: { children: ReactNode }) {
               href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap"
             />
           </>
-        ) : null}
+        ) : (
+          <link
+            rel="preload"
+            href="/fonts/inter-variable.woff2"
+            as="font"
+            type="font/woff2"
+            crossOrigin="anonymous"
+          />
+        )}
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-        <link
-          rel="preload"
-          href="/fonts/inter-variable.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
         <Meta />
         <Links crossOrigin="anonymous" />
         {isFallback ? null : <GoogleAnalytics disabled={isReview} />}

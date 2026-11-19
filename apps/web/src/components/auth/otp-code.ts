@@ -12,3 +12,15 @@ export function getOtpSlotValues(value: string): string[] {
   const normalized = normalizeOtpCode(value);
   return Array.from({ length: OTP_CODE_LENGTH }, (_, index) => normalized[index] ?? "");
 }
+
+export function getOtpErrorKey(code: string | undefined) {
+  switch (code) {
+    case "INVALID_OTP":
+      return "invalidCode";
+    case "OTP_EXPIRED":
+    case "TOO_MANY_ATTEMPTS":
+      return "requestNewCode";
+    default:
+      return undefined;
+  }
+}

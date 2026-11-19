@@ -1,5 +1,4 @@
 import {
-  CheckIcon,
   CopyIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
@@ -9,7 +8,7 @@ import {
   TrashIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { useCallback, useEffect, useState } from "react";
+import { type RefObject, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { CdnImage } from "@/components/common/cdn-image";
@@ -24,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { MoveToFolderDialog } from "./move-to-folder-dialog";
 import type { AddAssetToCanvasHandler, AssetLibraryItem, UsePromptAssetHandler } from "./types";
@@ -33,6 +33,7 @@ interface AssetPreviewModalProps {
   onAddAssetToCanvas?: AddAssetToCanvasHandler;
   onUsePrompt?: UsePromptAssetHandler;
   onClose: () => void;
+  triggerRef?: RefObject<HTMLButtonElement | null>;
 }
 
 function formatBytes(bytes: number): string {
@@ -79,6 +80,7 @@ export function AssetPreviewModal({
   onAddAssetToCanvas,
   onUsePrompt,
   onClose,
+  triggerRef,
 }: AssetPreviewModalProps) {
   const { t } = useTranslation("assets");
   const closeAssetDialog = useAssetStore((s) => s.closeDialog);
@@ -87,7 +89,8 @@ export function AssetPreviewModal({
   const prompt = usePrompt();
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
 
   const deleteAssets = useDeleteAssets();
   const updateAsset = useUpdateAsset();
@@ -97,6 +100,7 @@ export function AssetPreviewModal({
     const newTitle = await prompt({
       title: t("card.rename.title"),
       defaultValue: asset.title,
+      returnFocusTo: moreTriggerRef.current,
     });
     if (newTitle === null) return;
     if (newTitle === asset.title) return;
@@ -142,19 +146,26 @@ export function AssetPreviewModal({
     try {
       await navigator.clipboard.writeText(text);
     } catch {
+      const content = contentRef.current;
+      if (!content) return;
       const textarea = document.createElement("textarea");
       textarea.value = text;
-      textarea.setAttribute("readonly", "");
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      document.body.removeChild(textarea);
+      textarea.readOnly = true;
+      textarea.style.cssText = "position:fixed;opacity:0";
+      const focused = document.activeElement;
+      content.appendChild(textarea);
+      try {
+        textarea.select();
+        if (!document.execCommand("copy")) throw new Error("Copy failed");
+      } catch {
+        toast.error(t("preview.copyFailed"));
+        return;
+      } finally {
+        textarea.remove();
+        if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+      }
     }
-    setCopied(true);
     toast.success(t("preview.promptCopied"));
-    window.setTimeout(() => setCopied(false), 1400);
   }, [promptContent, t]);
 
   const handleUsePrompt = useCallback(() => {
@@ -170,25 +181,6 @@ export function AssetPreviewModal({
   const hasFile = asset?.type === "image" || asset?.type === "video";
   const canAddToCanvas = !isPrompt && Boolean(onAddAssetToCanvas);
   const canUsePrompt = isPrompt && Boolean(onUsePrompt);
-
-  // Keyboard: Esc closes, Enter adds to canvas when opened from canvas.
-  useEffect(() => {
-    if (!asset) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      } else if (e.key === "Enter" && canAddToCanvas) {
-        e.preventDefault();
-        void handleAddToCanvas();
-      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "c" && isPrompt) {
-        e.preventDefault();
-        void handleCopyPrompt();
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [asset, canAddToCanvas, onClose, handleAddToCanvas, isPrompt, handleCopyPrompt]);
 
   // Build meta string
   const metaParts: string[] = [];
@@ -212,6 +204,42 @@ export function AssetPreviewModal({
         }}
       >
         <DialogContent
+          ref={contentRef}
+          onCloseAutoFocus={(event) => {
+            if (triggerRef?.current?.isConnected) {
+              event.preventDefault();
+              triggerRef.current.focus({ preventScroll: true });
+            }
+          }}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            contentRef.current?.focus();
+          }}
+          onKeyDown={(event) => {
+            // Native controls and portaled menus handle their own keys.
+            if (
+              event.target !== event.currentTarget ||
+              event.defaultPrevented ||
+              event.repeat ||
+              event.altKey ||
+              event.shiftKey ||
+              isComposingKey(event.nativeEvent)
+            )
+              return;
+            if (event.metaKey || event.ctrlKey) {
+              if (
+                event.key.toLowerCase() === "c" &&
+                isPrompt &&
+                !window.getSelection()?.toString()
+              ) {
+                event.preventDefault();
+                void handleCopyPrompt();
+              }
+            } else if (event.key === "Enter" && canAddToCanvas) {
+              event.preventDefault();
+              void handleAddToCanvas();
+            }
+          }}
           hideCloseButton
           srTitle={t("preview.a11yTitle")}
           srDescription={t("preview.a11yDescription")}
@@ -230,6 +258,7 @@ export function AssetPreviewModal({
                   <button
                     type="button"
                     className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent/70 hover:text-foreground"
+                    ref={moreTriggerRef}
                     aria-label={t("card.more")}
                   >
                     <DotsThreeIcon className="h-4 w-4" weight="bold" />
@@ -310,11 +339,7 @@ export function AssetPreviewModal({
               ) : null}
               {isPrompt ? (
                 <Button variant="ghost" size="sm" onClick={handleCopyPrompt}>
-                  {copied ? (
-                    <CheckIcon className="mr-1.5 h-3.5 w-3.5" />
-                  ) : (
-                    <CopyIcon className="mr-1.5 h-3.5 w-3.5" />
-                  )}
+                  <CopyIcon className="mr-1.5 h-3.5 w-3.5" />
                   {t("preview.copyPrompt")}
                 </Button>
               ) : null}

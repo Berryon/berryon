@@ -38,7 +38,12 @@ export function VideoIntentLander({ pageId }: { pageId: VideoIntentPageId }) {
   return (
     <div className="min-h-screen text-foreground">
       <PublicHeader />
-      <main className="mx-auto max-w-6xl px-5 pt-8 pb-16 md:px-8" data-testid={page.slug}>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto max-w-6xl px-5 pt-8 pb-16 md:px-8"
+        data-testid={page.slug}
+      >
         <script
           // biome-ignore lint/security/noDangerouslySetInnerHtml: static structured page data
           dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replaceAll("<", "\\u003c") }}

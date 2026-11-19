@@ -1,3 +1,1 @@
-export function isComposingKey(event: Pick<KeyboardEvent, "isComposing" | "keyCode">) {
-  return event.isComposing || event.keyCode === 229;
-}
+export { isComposingKey } from "@/lib/ime-keyboard";

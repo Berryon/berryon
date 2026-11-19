@@ -14,7 +14,7 @@ export function PublicLayout() {
         <div className="absolute right-0 top-24 h-80 w-80 translate-x-1/3 rounded-full bg-white/4 blur-[120px]" />
       </div>
       <PublicHeader />
-      <main className="marketing-accent-glow relative">
+      <main id="main-content" tabIndex={-1} className="marketing-accent-glow relative">
         <Outlet />
       </main>
       {!hideFooter && (

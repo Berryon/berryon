@@ -2,6 +2,7 @@ import { X } from "@phosphor-icons/react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as React from "react";
 
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 
 const Dialog = DialogPrimitive.Root;
@@ -53,6 +54,10 @@ const DialogContent = React.forwardRef<
       )}
       style={style}
       {...props}
+      onEscapeKeyDown={(event) => {
+        if (isComposingKey(event)) event.preventDefault();
+        else props.onEscapeKeyDown?.(event);
+      }}
     >
       {srTitle ? (
         <DialogPrimitive.Title className="sr-only">{srTitle}</DialogPrimitive.Title>
