@@ -697,6 +697,7 @@ export function checkCommands(mode, scope, files = [], options = {}) {
           "node",
           "--import",
           "tsx",
+          "--import=./scripts/css-stub-register.mjs",
           "--test",
           "--test-force-exit",
           ...selection.tests,
