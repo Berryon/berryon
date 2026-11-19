@@ -78,6 +78,7 @@ type FlowController = ReturnType<typeof useNodeFlow>;
 export type CreateMenu = {
   point: XYPosition;
   worldAnchor?: XYPosition;
+  fromPort?: boolean;
   sourceIds: string[];
   nodeId?: string;
   kind?: "add" | "node" | "pane";

@@ -4,7 +4,9 @@ import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
 const dom = installDomTestGlobals();
 const React = await import("react");
-const { cleanup, fireEvent, render, screen, waitFor } = await import("@testing-library/react");
+const { cleanup, fireEvent, render, screen, waitFor, within } = await import(
+  "@testing-library/react"
+);
 const { I18nextProvider } = await import("react-i18next");
 const i18next = await import("i18next");
 const { nodeFlow: nodeFlowEn } = await import("@/locales/en/node-flow");
@@ -35,6 +37,7 @@ function props(overrides: Record<string, unknown> = {}) {
     ],
     onSwitch: (id: string) => calls.push(`switch:${id}`),
     onOpenAdd: (point: { x: number; y: number }) => calls.push(`add:${point.x},${point.y}`),
+    onAddNode: (type: "image" | "video") => calls.push(`node:${type}`),
     onAddMenuMouseLeave: () => {},
     onUpload: () => calls.push("upload"),
     onOpenAssets: () => calls.push("assets"),
@@ -167,7 +170,26 @@ test("the project switcher filters and switches canvases", async () => {
   assert.deepEqual(calls, ["switch:p2"]);
 });
 
-test("empty canvases show the double-click hint", () => {
+test("empty canvases show the double-click hint and offer direct creation and templates", () => {
   const { container } = renderWorkbench({ empty: true });
-  assert.ok(container.querySelector(".nf-workbench-empty"));
+  const empty = container.querySelector<HTMLElement>(".nf-workbench-empty");
+  assert.ok(empty);
+  const actions = within(empty);
+  assert.ok(actions.getByText(nodeFlowEn.workbench.doubleclick));
+  assert.equal(actions.getAllByRole("button").length, 3);
+  fireEvent.click(actions.getByRole("button", { name: nodeFlowEn.addImage }));
+  fireEvent.click(actions.getByRole("button", { name: nodeFlowEn.addVideo }));
+  fireEvent.click(actions.getByRole("button", { name: nodeFlowEn.workbench.templates }));
+  assert.deepEqual(calls, ["node:image", "node:video", "templates"]);
+});
+
+test("a locked empty canvas disables its creation and template buttons", () => {
+  const { container } = renderWorkbench({ empty: true, disabled: true });
+  const empty = container.querySelector<HTMLElement>(".nf-workbench-empty");
+  assert.ok(empty);
+  for (const action of within(empty).getAllByRole<HTMLButtonElement>("button")) {
+    assert.equal(action.disabled, true);
+    fireEvent.click(action);
+  }
+  assert.deepEqual(calls, []);
 });

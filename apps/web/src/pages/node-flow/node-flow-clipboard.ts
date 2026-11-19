@@ -1,4 +1,9 @@
-import { type NodeFlowDocument, type NodeFlowNode, nodeFlowDocumentSchema } from "@repo/shared";
+import {
+  createNodeFlowDocument,
+  type NodeFlowDocument,
+  type NodeFlowNode,
+  nodeFlowDocumentSchema,
+} from "@repo/shared";
 import { getNodeFlowNodeSize } from "../../lib/node-flow";
 import { getNodeFlowReferences } from "../../lib/node-flow-references";
 
@@ -103,10 +108,9 @@ export function serializeNodeFlowClipboard(document: NodeFlowDocument, ids: stri
     ids: nodes.map((node) => node.id),
     ...(externalEdges.length > 0 && { externalEdges: externalEdges.map(portableEdge) }),
     document: {
-      ...document,
+      ...createNodeFlowDocument(),
       nodes,
       edges: internalEdges.map(portableEdge),
-      runs: [],
     },
   });
   return parseNodeFlowClipboard(text) ? text : null;

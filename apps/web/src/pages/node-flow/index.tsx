@@ -2,7 +2,6 @@ import {
   isNodeFlowDocument,
   migrateNodeFlowDocument,
   type NodeFlowDocument,
-  type NodeFlowNode,
   nodeFlowStoredDocumentSchema,
 } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
@@ -46,7 +45,11 @@ import { reorderNodeFlowReferences } from "@/lib/node-flow-references";
 import { getNodeFlowSaveTargets } from "@/lib/node-flow-save-targets";
 import { requestNodeFlowSubjectCreate } from "@/lib/node-flow-subject-create-intent";
 import { getCanvasRoute, getNodeFlowRoute, ROUTES } from "@/lib/routes";
-import { snapNodeFlowPoint } from "./node-flow-clipboard";
+import {
+  createNodeFlowMenuNode,
+  createNodeFlowStarterNode,
+  NODE_FLOW_MIN_ZOOM,
+} from "./node-flow-menu-create";
 import { selectNodeFlowNodes } from "./node-flow-selection";
 import { createNodeFlowUploadBatch } from "./node-flow-upload-batch";
 import { createRailAddMenuHover } from "./rail-add-menu-hover";
@@ -342,6 +345,7 @@ function NodeFlowEditor({
     point: { x: number; y: number },
     sourceIds: string[] = [],
     direction: "input" | "output" = "output",
+    fromPort = false,
   ) => {
     if (!locked && !picking)
       editor.setMenu({
@@ -349,6 +353,7 @@ function NodeFlowEditor({
         sourceIds,
         kind: "add",
         direction,
+        fromPort,
         variant: sourceIds.length ? direction : "canvas",
       });
   };
@@ -366,28 +371,10 @@ function NodeFlowEditor({
         : document,
     );
   };
-  const chooseMenuNode = (type: NodeFlowNode["type"]) => {
-    const menu = editor.menu;
-    if (!menu) return;
-    if (menu.variant === "rail") return editor.addNode(type);
-    const anchor = snapNodeFlowPoint(
-      menu.worldAnchor ?? editor.graph.screenToFlowPosition(menu.point),
-      editor.snapToGrid,
-    );
-    const size = editor.getNewNodeSize(type);
-    editor.addNode(
-      type,
-      { x: anchor.x, y: anchor.y - size.height / 2 },
-      menu.sourceIds,
-      undefined,
-      undefined,
-      menu.direction,
-    );
-  };
   const fit = () => {
     void editor.graph.fitView({
       padding: 0.1,
-      minZoom: 0.15,
+      minZoom: NODE_FLOW_MIN_ZOOM,
       maxZoom: 2,
       duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300,
     });
@@ -416,7 +403,7 @@ function NodeFlowEditor({
         onSelectImageModel: editor.selectImageModel,
         getImageModelDraft: editor.getImageModelDraft,
         onBranch: editor.branch,
-        onOpenCreateMenu: openMenu,
+        onOpenCreateMenu: (point, sources, direction) => openMenu(point, sources, direction, true),
         onUploadMedia: upload,
         onResizeNode: editor.resizeNode,
         onLayoutNodes: editor.layoutNodes,
@@ -618,7 +605,7 @@ function NodeFlowEditor({
           }}
           fitView={migrated ? initial.nodes.length > 0 : !hasSavedViewport}
           fitViewOptions={{ padding: 0.1, minZoom: 0.7, maxZoom: migrated ? 2 : 1.3 }}
-          minZoom={0.15}
+          minZoom={NODE_FLOW_MIN_ZOOM}
           maxZoom={2}
         >
           <Background gap={20} size={1} color="rgba(255,255,255,.3)" bgColor="#000" />
@@ -653,6 +640,7 @@ function NodeFlowEditor({
             if (!locked && editor.menu?.variant !== "rail")
               editor.setMenu({ point, sourceIds: [], kind: "add", variant: "rail" });
           }}
+          onAddNode={(type) => createNodeFlowStarterNode(editor, type)}
           onAddMenuMouseLeave={railHover.leave}
           onUpload={upload}
           onOpenAssets={openLibrary}
@@ -712,7 +700,7 @@ function NodeFlowEditor({
           handleFiles={handleFiles}
           restorableRailMenu={restorableRailMenu}
           railHover={railHover}
-          chooseMenuNode={chooseMenuNode}
+          chooseMenuNode={(type) => createNodeFlowMenuNode(editor, flow.document.nodes, type)}
           upload={upload}
           runNode={(nodeId) => flow.run(nodeId)}
           {...playlist.overlayProps}

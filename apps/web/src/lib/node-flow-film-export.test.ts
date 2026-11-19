@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildNodeFlowSubtitleLines,
+  findNodeFlowFilmAvcConfig,
   getNodeFlowFilmFileName,
   getNodeFlowFilmPlanSeconds,
   getNodeFlowMusicDuckLevel,
@@ -54,6 +55,53 @@ test("export file name carries the rounded duration and extension", () => {
     "berryon-film-10s.webm",
   );
   assert.equal(getNodeFlowFilmFileName(plan([{}]), "video/mp4"), "berryon-film-5s.mp4");
+});
+
+test("AVC export probes the lowest qualifying level first and keeps source dimensions", async (t) => {
+  const cases = [
+    [1280, 720, "1f"],
+    [1920, 1080, "28"],
+    [2048, 1080, "2a"],
+    [2544, 1456, "32"],
+    [3840, 2160, "33"],
+    [4096, 2160, "34"],
+  ] as const;
+  const encoder = {
+    isConfigSupported: t.mock.fn(async (config: VideoEncoderConfig) => ({
+      supported: true,
+      config,
+    })),
+  };
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "VideoEncoder");
+  Object.defineProperty(globalThis, "VideoEncoder", { configurable: true, value: encoder });
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, "VideoEncoder", previous);
+    else Reflect.deleteProperty(globalThis, "VideoEncoder");
+  });
+
+  for (const [width, height, level] of cases) {
+    assert.deepEqual(await findNodeFlowFilmAvcConfig(width, height), {
+      codec: `avc1.4200${level}`,
+      width,
+      height,
+      bitrate: 5_000_000,
+      framerate: 30,
+      avc: { format: "avc" },
+    });
+  }
+  assert.equal(encoder.isConfigSupported.mock.callCount(), cases.length);
+
+  encoder.isConfigSupported.mock.resetCalls();
+  encoder.isConfigSupported.mock.mockImplementation(async (config) => ({
+    supported: config.codec === "avc1.420033",
+    config,
+  }));
+  assert.equal((await findNodeFlowFilmAvcConfig(2544, 1456))?.codec, "avc1.420033");
+  assert.deepEqual(
+    encoder.isConfigSupported.mock.calls.map(({ arguments: [config] }) => config.codec),
+    ["avc1.420032", "avc1.420033"],
+  );
+  assert.equal(await findNodeFlowFilmAvcConfig(4096, 2160), null);
 });
 
 test("subtitle lines wrap CJK per character and Latin at spaces", () => {

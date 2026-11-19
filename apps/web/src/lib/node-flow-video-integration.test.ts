@@ -18,7 +18,7 @@ import {
 import { restoreNodeFlowAppliedResultDraft, selectNodeFlowResult } from "./node-flow-results.ts";
 
 const projectId = "11111111-1111-4111-8111-111111111111";
-function fixture(settings: NodeFlowVideoDraft, count: number) {
+function fixture(settings: NodeFlowVideoDraft | undefined, count: number) {
   const document = createNodeFlowDocument();
   for (let i = 0; i < count; i++) {
     document.nodes.push(
@@ -51,6 +51,26 @@ function fixture(settings: NodeFlowVideoDraft, count: number) {
   );
   return document;
 }
+
+test("unconfigured video nodes use text without images and first-frame with one image", () => {
+  const text = createNodeFlowRun(fixture(undefined, 0), "video", projectId);
+  assert.equal(text.request.kind, "video");
+  assert.deepEqual(text.request.input, {
+    projectId,
+    prompt: "Slow camera movement",
+    model: "veo-3.1-fast-generate-preview",
+    aspectRatio: "16:9",
+    duration: 4,
+  });
+  const firstFrame = createNodeFlowRun(fixture(undefined, 1), "video", projectId);
+  assert.ok(firstFrame.request.kind === "video");
+  assert.equal(firstFrame.request.input.videoInputMode, "first-frame");
+  assert.equal(firstFrame.request.input.startImage, "https://img.berryon.ai/frame-0.jpg");
+  assert.throws(
+    () => createNodeFlowRun(fixture(undefined, 2), "video", projectId),
+    /videoTooManyFrames/,
+  );
+});
 
 test("video settings survive persisted documents and portable clipboard", () => {
   const settings: NodeFlowVideoDraft = {

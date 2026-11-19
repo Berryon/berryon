@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createNodeFlowDocument } from "@repo/shared";
+import { createNodeFlowDocument, nodeFlowDocumentSchema } from "@repo/shared";
 import {
   applyNodeFlowTask,
   beginNodeFlowRun,
@@ -50,6 +50,55 @@ test("clipboard carries a portable selected graph without unrelated nodes or exe
   assert.equal(Object.hasOwn(copied.document.nodes[1], "resultHistory"), false);
   assert.deepEqual(copied.document.runs, []);
   assert.equal(text.includes("Unrelated note"), false);
+});
+
+test("copy and paste a subset from a project with a timeline, group, and stack", () => {
+  const document = selection();
+  document.nodes.push(
+    createNodeFlowNode("video", { x: 600, y: 300 }, { id: "shot" }),
+    createNodeFlowNode("video", { x: 900, y: 300 }, { id: "other-shot" }),
+    createNodeFlowNode("image", { x: 1200, y: 0 }, { id: "stack-peer" }),
+  );
+  document.groups = [{ id: "group", title: "Notes", nodeIds: ["text", "private"], color: "blue" }];
+  document.stacks = [{ id: "stack", nodeIds: ["image", "stack-peer"] }];
+  document.timeline = {
+    shots: [{ nodeId: "shot", narration: "Project narration" }, { nodeId: "other-shot" }],
+    transition: "fade",
+    audio: { musicTrack: "rain-ambient", musicVolume: 0.25 },
+  };
+  assert.ok(nodeFlowDocumentSchema.safeParse(document).success);
+
+  const text = serializeNodeFlowClipboard(document, ["text", "image", "shot"]);
+  assert.ok(text);
+  const clipboard = parseNodeFlowClipboard(text);
+  assert.ok(clipboard);
+  assert.deepEqual(clipboard.ids, ["text", "image", "shot"]);
+  assert.equal(clipboard.document.timeline, undefined);
+  assert.equal(clipboard.document.groups, undefined);
+  assert.equal(clipboard.document.stacks, undefined);
+
+  const { document: pasted, nodeIds } = copyNodeFlowSelection(
+    document,
+    clipboard.document,
+    clipboard.ids,
+    48,
+    clipboard.externalEdges,
+  );
+  assert.deepEqual(
+    pasted.nodes.slice(-3).map((node) => node.type),
+    ["text", "image", "video"],
+  );
+  assert.deepEqual(
+    pasted.edges.slice(-2).map(({ source, target, order }) => ({ source, target, order })),
+    [
+      { source: nodeIds[0], target: nodeIds[1], order: 0 },
+      { source: "private", target: nodeIds[1], order: 1 },
+    ],
+  );
+  assert.equal(pasted.timeline, document.timeline);
+  assert.equal(pasted.groups, document.groups);
+  assert.equal(pasted.stacks, document.stacks);
+  assert.ok(nodeFlowDocumentSchema.safeParse(pasted).success);
 });
 
 test("foreign text, invalid IDs and malformed documents cannot be pasted", () => {

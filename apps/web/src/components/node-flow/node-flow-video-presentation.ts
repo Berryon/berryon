@@ -2,10 +2,14 @@ import type { NodeFlowNode, NodeFlowRunRecord } from "@repo/shared";
 import { isNodeFlowRunActive } from "@/lib/node-flow";
 import { getNodeFlowVideoDraftSettings } from "@/lib/node-flow-video-settings";
 
-export function getNodeFlowVideoPresentation(node: NodeFlowNode, run?: NodeFlowRunRecord) {
+export function getNodeFlowVideoPresentation(
+  node: NodeFlowNode,
+  run?: NodeFlowRunRecord,
+  imageCount?: number,
+) {
   const frozen =
     isNodeFlowRunActive(run) && run?.request.kind === "video" ? run.request.input : null;
-  const draft = getNodeFlowVideoDraftSettings(node);
+  const draft = getNodeFlowVideoDraftSettings(node, imageCount);
   let mode = draft.mode;
   if (frozen) {
     mode = "text";

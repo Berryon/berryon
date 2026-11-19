@@ -190,7 +190,11 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   const cancelling = lifecycle.kind === "cancelling";
   const isImage = node.type === "image";
   const frozenVideo = active && run?.request.kind === "video" ? run.request.input : null;
-  const video = getNodeFlowVideoPresentation(node, run);
+  const video = getNodeFlowVideoPresentation(
+    node,
+    run,
+    references.filter((reference) => reference.type === "image").length,
+  );
   const videoModel = getVideoModelConfig(video.model);
   const videoSupportsAudio = videoModel.supportsAudio === true;
   const videoAudio = video.audio ?? true;
@@ -266,10 +270,10 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   else if (videoPreview?.error) hint = t(videoPreview.error);
   else if (imagePreview?.error) hint = t(imagePreview.error);
   else if (ui.busy && !active) hint = t("runBusy");
-  const estimate =
-    credits === null
-      ? t(isImage ? "invalidImageParameters" : "invalidVideoParameters")
-      : t("composer.estimate", { count: credits });
+  const unavailableQuote = isImage
+    ? t("invalidImageParameters")
+    : (hint ?? t("invalidVideoParameters"));
+  const estimate = credits === null ? unavailableQuote : t("composer.estimate", { count: credits });
   const submitIcon = recovering ? (
     <ArrowClockwiseIcon aria-hidden />
   ) : (

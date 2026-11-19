@@ -1,0 +1,20 @@
+import type { MarketingLocale } from "../../lib/i18n";
+
+export const homeFlowFilmsCopy = {
+  en: {
+    heading: "Made with Berryon Flow",
+    titles: { "amber-study": "Amber Study", "last-tram": "Last Tram" },
+  },
+  "zh-CN": {
+    heading: "用 Berryon Flow 制作的短片",
+    titles: { "amber-study": "琥珀习作", "last-tram": "末班电车" },
+  },
+  ja: {
+    heading: "Berryon Flowで制作した短編映像",
+    titles: { "amber-study": "琥珀の習作", "last-tram": "最後のトラム" },
+  },
+  ko: {
+    heading: "Berryon Flow로 만든 단편 영상",
+    titles: { "amber-study": "호박빛 습작", "last-tram": "마지막 트램" },
+  },
+} as const satisfies Record<MarketingLocale, { heading: string; titles: Record<string, string> }>;

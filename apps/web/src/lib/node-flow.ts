@@ -252,7 +252,10 @@ export function resolveNodeFlowRunInput(
   if (!prompt.trim()) throw new Error("missingPrompt");
   if (prompt.length > MAX_NODE_FLOW_PROMPT_LENGTH) throw new Error("promptTooLong");
   if (node.type === "video") {
-    validateNodeFlowVideoInputCount(resolveNodeFlowVideoSettings(node), expectedInputCount);
+    validateNodeFlowVideoInputCount(
+      resolveNodeFlowVideoSettings(node, expectedInputCount),
+      expectedInputCount,
+    );
   }
   return { node, inputs, prompt, referenceImages, assetReferences };
 }

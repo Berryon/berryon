@@ -16,8 +16,9 @@ export const DEFAULT_NODE_FLOW_VIDEO_SETTINGS: NodeFlowVideoDraft = {
   aspectRatio: "16:9",
 };
 
-export function getNodeFlowVideoDraftSettings(node: Pick<NodeFlowNode, "draft">) {
+export function getNodeFlowVideoDraftSettings(node: Pick<NodeFlowNode, "draft">, imageCount = 1) {
   const settings = { ...(node.draft.video ?? DEFAULT_NODE_FLOW_VIDEO_SETTINGS) };
+  if (!node.draft.video && imageCount === 0) settings.mode = "text";
   const model = getVideoModelConfig(settings.model);
   const resolutions = model?.supportedResolutions;
   if (settings.resolution === undefined && resolutions?.length)
@@ -74,8 +75,11 @@ export function clampNodeFlowVideoSettings(
  */
 export function resolveNodeFlowVideoSettings(
   node: Pick<NodeFlowNode, "draft">,
+  imageCount?: number,
 ): NodeFlowVideoDraft {
-  const parsed = nodeFlowVideoDraftSchema.safeParse(getNodeFlowVideoDraftSettings(node));
+  const parsed = nodeFlowVideoDraftSchema.safeParse(
+    getNodeFlowVideoDraftSettings(node, imageCount),
+  );
   if (!parsed.success) throw new Error("invalidVideoParameters");
   const settings = parsed.data;
   const model = getVideoModelConfig(settings.model);
@@ -118,7 +122,7 @@ export function resolveNodeFlowVideoGeneration(
   node: Pick<NodeFlowNode, "draft">,
   orderedInputs: readonly NodeFlowRunRecord["inputs"][number][],
 ): { input: Omit<GenerateVideo, "projectId" | "prompt" | "moodboardId"> } {
-  const settings = resolveNodeFlowVideoSettings(node);
+  const settings = resolveNodeFlowVideoSettings(node, orderedInputs.length);
   if (node.draft.promptParts?.some((part) => part.type === "asset"))
     throw new Error("unsupportedInputType");
   const urls = orderedInputs.map((input) => input.media.url);

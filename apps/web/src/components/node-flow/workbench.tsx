@@ -33,6 +33,7 @@ export interface NodeFlowWorkbenchProps {
   projects?: { id: string; name: string; thumbnailUrl?: string | null }[];
   onSwitch?: (id: string) => void;
   onOpenAdd: (point: { x: number; y: number }) => void;
+  onAddNode: (type: "image" | "video") => void;
   onAddMenuMouseLeave?: () => void;
   onUpload: () => void;
   onOpenAssets: () => void;
@@ -398,24 +399,22 @@ export function NodeFlowWorkbench(props: NodeFlowWorkbenchProps) {
           <div className="nf-workbench-empty-actions">
             {(
               [
-                ["empty-text-to-video", "textVideo"],
-                ["empty-image-background", "background"],
-                ["empty-first-frame-video", "firstFrame"],
-                ["empty-audio-video", "audioVideo"],
-                ["empty-template", "templates"],
+                ["node-image", "addImage", () => props.onAddNode("image")],
+                ["node-video", "addVideo", () => props.onAddNode("video")],
+                ["empty-template", "workbench.templates", props.onOpenTemplates],
               ] as const
-            ).map(([icon, key]) => (
+            ).map(([icon, key, action]) => (
               <button
                 type="button"
                 key={key}
-                aria-disabled="true"
-                title={t("workbench.unavailable")}
-                disabled
+                className="text-foreground disabled:opacity-50"
+                disabled={props.disabled || !action}
+                onClick={action}
               >
                 <span className="nf-workbench-empty-icon">
                   <FlowIcon name={icon} />
                 </span>
-                {t(`workbench.${key}`)}
+                {t(key)}
               </button>
             ))}
           </div>

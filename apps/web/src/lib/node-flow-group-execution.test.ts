@@ -15,6 +15,7 @@ import {
 } from "./node-flow-group-execution.ts";
 import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings.ts";
 import {
+  DEFAULT_NODE_FLOW_VIDEO_SETTINGS,
   getNodeFlowVideoDraftSettings,
   resolveNodeFlowVideoGeneration,
 } from "./node-flow-video-settings.ts";
@@ -375,23 +376,24 @@ test("quotes video credits through the shared video pricing", () => {
 test("invalid drafts block the confirmed run through unknownCredits", () => {
   const invalidImage = imageNode("bad-image");
   invalidImage.draft.image = { model: "not-a-model" } as never;
-  const defaultVideo = createNodeFlowNode(
+  const firstFrameVideo = createNodeFlowNode(
     "video",
     { x: 0, y: 0 },
     {
       id: "bad-video",
       prompt: "Move",
+      video: DEFAULT_NODE_FLOW_VIDEO_SETTINGS,
     },
   );
   const document = makeDocument({
-    nodes: [invalidImage, defaultVideo],
+    nodes: [invalidImage, firstFrameVideo],
     groups: [group("g", ["bad-image", "bad-video"])],
   });
   const plan = planNodeFlowGroupExecution(document, "g");
   assert.ok(plan);
   assert.deepEqual(
     plan.steps.map((step) => step.credits),
-    [null, videoSettingsCredits(defaultVideo)],
+    [null, videoSettingsCredits(firstFrameVideo)],
   );
   assert.equal(plan.totalCredits, null);
   // Unknown credits are a blocker: a plan must not be confirmable without a known total.

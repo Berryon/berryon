@@ -44,6 +44,56 @@ const DEFAULT_HEIGHT = 720;
 const MIN_SHOT_SECONDS = 0.2;
 const VIDEO_BITS_PER_SECOND = 6_000_000;
 const MIME_CANDIDATES = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+const AAC_CONFIG: AudioEncoderConfig = {
+  codec: "mp4a.40.2",
+  sampleRate: 48_000,
+  numberOfChannels: 2,
+  bitrate: 192_000,
+};
+
+// H.264 Table A-1: level byte, macroblocks per frame, and macroblocks per second.
+const AVC_LEVELS = [
+  ["1f", 3_600, 108_000],
+  ["20", 5_120, 216_000],
+  ["28", 8_192, 245_760],
+  ["29", 8_192, 245_760],
+  ["2a", 8_704, 522_240],
+  ["32", 22_080, 589_824],
+  ["33", 36_864, 983_040],
+  ["34", 36_864, 2_073_600],
+] as const;
+
+export async function findNodeFlowFilmAvcConfig(
+  width: number,
+  height: number,
+): Promise<VideoEncoderConfig | null> {
+  const blockWidth = Math.ceil(width / 16);
+  const blockHeight = Math.ceil(height / 16);
+  const frameBlocks = blockWidth * blockHeight;
+  const longestSide = Math.max(blockWidth, blockHeight);
+  for (const [level, frameLimit, rateLimit] of AVC_LEVELS) {
+    if (frameBlocks > frameLimit || frameBlocks * OUTPUT_FPS > rateLimit) continue;
+    if (longestSide ** 2 > frameLimit * 8) continue;
+    const config: VideoEncoderConfig = {
+      codec: `avc1.4200${level}`,
+      width,
+      height,
+      bitrate: 5_000_000,
+      framerate: OUTPUT_FPS,
+      avc: { format: "avc" },
+    };
+    if ((await VideoEncoder.isConfigSupported(config)).supported) return config;
+  }
+  return null;
+}
+
+function hasFilmAudio(shots: LoadedShot[], audio: NodeFlowTimelinePlan["audio"]): boolean {
+  return (
+    Boolean(audio.musicUrl) ||
+    audio.musicTrack !== "none" ||
+    shots.some((shot) => shot.voiceover || shot.audio)
+  );
+}
 
 /** Clamp a timeline shot's trims to what the downloaded clip actually contains. */
 export function resolveNodeFlowFilmTrim(
@@ -248,8 +298,7 @@ export async function exportNodeFlowTimelineFilmWebm(
   const renderStart = audioContext.currentTime + 0.25;
 
   // Phase 2: mix shot ambience + music once, then play it on the recording timeline.
-  const webmHasAudio = loaded.some((shot) => shot.audio) || plan.audio.musicTrack !== "none";
-  if (webmHasAudio) {
+  if (hasFilmAudio(loaded, plan.audio)) {
     const mixed = await mixNodeFlowFilmAudio(
       loaded,
       totalSeconds,
@@ -449,10 +498,7 @@ async function exportNodeFlowTimelineFilmMp4(
   context.fillRect(0, 0, width, height);
   // Clamp-based total: a trimmed out-point may exceed the real clip by up to 0.5s in the UI.
   const totalSeconds = loaded.reduce((total, shot) => total + shot.trim.duration, 0);
-  const hasAudio =
-    loaded.some((shot) => shot.audio || shot.voiceover) ||
-    plan.audio.musicUrl !== null ||
-    plan.audio.musicTrack !== "none";
+  const hasAudio = hasFilmAudio(loaded, plan.audio);
   emit({
     phase: "loading",
     completedSeconds: 0,
@@ -460,6 +506,11 @@ async function exportNodeFlowTimelineFilmMp4(
     shotIndex: shots.length,
     shotCount: shots.length,
   });
+
+  const videoConfig = await findNodeFlowFilmAvcConfig(width, height);
+  if (!videoConfig || (hasAudio && !(await AudioEncoder.isConfigSupported(AAC_CONFIG)).supported)) {
+    throw new DOMException("This browser cannot encode the film as MP4", "NotSupportedError");
+  }
 
   const target = new ArrayBufferTarget();
   const muxer = new Muxer({
@@ -477,16 +528,8 @@ async function exportNodeFlowTimelineFilmMp4(
       encoderError = error instanceof Error ? error : new Error(String(error));
     },
   });
-  videoEncoder.configure({
-    codec: "avc1.42001f",
-    width,
-    height,
-    bitrate: 5_000_000,
-    framerate: OUTPUT_FPS,
-    avc: { format: "avc" },
-  });
-
   try {
+    videoEncoder.configure(videoConfig);
     // Encode audio first: a faster-than-realtime track that needs no rendering loop.
     if (hasAudio) {
       const mixed = await mixNodeFlowFilmAudio(
@@ -502,12 +545,7 @@ async function exportNodeFlowTimelineFilmMp4(
           encoderError = error instanceof Error ? error : new Error(String(error));
         },
       });
-      audioEncoder.configure({
-        codec: "mp4a.40.2",
-        sampleRate: 48_000,
-        numberOfChannels: 2,
-        bitrate: 192_000,
-      });
+      audioEncoder.configure(AAC_CONFIG);
       const framesPerChunk = 1024;
       for (let start = 0; start < mixed.length; start += framesPerChunk) {
         if (encoderError) throw encoderError;
@@ -642,7 +680,7 @@ export async function exportNodeFlowTimelineFilm(
       return await exportNodeFlowTimelineFilmMp4(plan, onProgress);
     } catch (error) {
       // A codec/config failure should degrade to MediaRecorder instead of failing the export.
-      if (error instanceof Error && error.name !== "NotSupportedError") throw error;
+      if (!(error instanceof Error) || error.name !== "NotSupportedError") throw error;
     }
   }
   return exportNodeFlowTimelineFilmWebm(plan, onProgress);

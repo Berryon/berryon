@@ -357,7 +357,7 @@ const SEEDANCE_START_END: NodeFlowVideoDraft = {
 
 /** Ordered image edges into the video node, matching the persisted start/end frame contract. */
 function videoFramesDocument(
-  settings: NodeFlowVideoDraft,
+  settings: NodeFlowVideoDraft | undefined,
   frameCount: number,
 ): { document: NodeFlowDocument; node: NodeFlowNode } {
   const document = createNodeFlowDocument();
@@ -438,14 +438,27 @@ test("swapping frames reorders the first and end edge ids", () => {
   assert.deepEqual(calls, ["reorder:video-1:edge-1:edge-2"]);
 });
 
-test("video text mode renders no input strip and no audio attribute", () => {
-  const node = videoNode();
-  const { container } = renderComposer(node);
+test("a video with a prompt and no chosen mode can generate from text without an input strip", () => {
+  const { document, node } = videoFramesDocument(undefined, 0);
+  const { container } = renderDocumentComposer(document, node);
   assert.equal(container.querySelector(".nf-reference-strip"), null);
   assert.equal(container.querySelector("[data-video-frame-count]"), null);
   const root = composerRoot(container, "video-1");
   assert.equal(root.getAttribute("data-video-mode"), "text");
   assert.equal(root.getAttribute("data-video-audio"), null);
+  assert.equal((runButton() as HTMLButtonElement).disabled, false);
+  assert.match(runButton().getAttribute("aria-label") ?? "", /Generate · Est\. \d+ credits?/);
+});
+
+test("an unconfigured video with a connected image shows the first-frame prompt", () => {
+  const { document, node } = videoFramesDocument(undefined, 1);
+  const { container } = renderDocumentComposer(document, node);
+  assert.equal(composerRoot(container, "video-1").getAttribute("data-video-mode"), "first-frame");
+  assert.equal(
+    container.querySelector("[data-video-frame-count]")?.getAttribute("data-video-frame-count"),
+    "1",
+  );
+  assert.equal((runButton() as HTMLButtonElement).disabled, false);
 });
 
 test("video reference mode keeps the reference strip instead of frame slots", () => {
@@ -473,6 +486,11 @@ test("first-frame video with no input offers the add-first action", () => {
   assert.equal(strip.getAttribute("data-video-frame-count"), "0");
   assert.ok(strip.querySelector('[data-video-frame-add="first"]'));
   assert.equal(composerRoot(container, "video-1").getAttribute("data-video-audio"), null);
+  assert.equal((runButton() as HTMLButtonElement).disabled, true);
+  assert.equal(
+    runButton().getAttribute("aria-label"),
+    `Generate · ${nodeFlowEn.missingVideoInput}`,
+  );
 });
 
 test("an active audio run displays its frozen audio setting", () => {
