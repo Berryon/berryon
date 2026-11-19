@@ -1,6 +1,7 @@
 import type { NodeFlowDocument } from "@repo/shared";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import {
   addNodeFlowPlaylistClips,
   buildNodeFlowPlaylistPlan,
@@ -43,6 +44,8 @@ export interface NodeFlowPlaylistEditorProps {
 function formatSeconds(value: number): string {
   return Number.isFinite(value) ? Math.max(0, value).toFixed(2) : "0.00";
 }
+
+const dialogSelector = 'dialog, [role="dialog"], [role="alertdialog"]';
 
 /** Trim input keeping a local draft so decimal typing is not clobbered by the commit round-trip. */
 function TrimInput({
@@ -110,6 +113,7 @@ export function NodeFlowPlaylistEditor({
   locked = false,
 }: NodeFlowPlaylistEditorProps) {
   const { t } = useTranslation("nodeFlow");
+  const panelRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -120,10 +124,6 @@ export function NodeFlowPlaylistEditor({
   const [collapsed, setCollapsed] = useState(false);
   const [editStatus, setEditStatus] = useState<string | null>(null);
   const [downloadingOriginals, setDownloadingOriginals] = useState(false);
-  const editorRef = useRef(editor);
-  const activeClipRef = useRef<ReturnType<typeof getNodeFlowPlaylistClips>[number] | null>(null);
-  const currentTimeRef = useRef(0);
-  const lockedRef = useRef(locked);
   const clips = useMemo(
     () => getNodeFlowPlaylistClips(document, playlistId),
     [document, playlistId],
@@ -157,10 +157,20 @@ export function NodeFlowPlaylistEditor({
     () => getNodeFlowPlaylistOriginalMedia(document, playlistId),
     [document, playlistId],
   );
-  editorRef.current = editor;
-  activeClipRef.current = activeClip;
-  currentTimeRef.current = currentTime;
-  lockedRef.current = locked;
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Opening another playlist reuses the mounted panel.
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const { activeElement, body } = panel.ownerDocument;
+    // Creating a playlist removes its selection toolbar, leaving focus on the body.
+    if (
+      activeElement === body ||
+      (activeElement?.matches("[data-playlist-open]") && !activeElement.closest(dialogSelector))
+    ) {
+      panel.focus({ preventScroll: true });
+    }
+  }, [playlistId]);
 
   useEffect(() => {
     if (clips.some((clip) => clip.index === activeIndex)) return;
@@ -266,48 +276,6 @@ export function NodeFlowPlaylistEditor({
     }
   };
 
-  // C/Q/E shortcuts (ignored while typing): C splits, Q/E set the active clip's in/out at the playhead.
-  useEffect(() => {
-    const playhead = () => {
-      const video = videoRef.current;
-      return video && Number.isFinite(video.currentTime)
-        ? video.currentTime
-        : currentTimeRef.current;
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat) return;
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const target = event.target as HTMLElement | null;
-      if (target) {
-        const tag = target.tagName;
-        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable)
-          return;
-      }
-      const key = event.key.toLowerCase();
-      if (key !== "c" && key !== "q" && key !== "e") return;
-      if (lockedRef.current) return;
-      const clip = activeClipRef.current;
-      if (!clip) return;
-      const time = playhead();
-      const apply = (update: (current: NodeFlowDocument) => NodeFlowDocument) =>
-        editorRef.current.commit(update);
-      if (key === "c") {
-        apply((current) => splitNodeFlowPlaylistClip(current, playlistId, clip.index, time));
-      } else if (key === "q") {
-        apply((current) =>
-          setNodeFlowPlaylistClipTrim(current, playlistId, clip.index, time, clip.trimEnd),
-        );
-      } else {
-        apply((current) =>
-          setNodeFlowPlaylistClipTrim(current, playlistId, clip.index, clip.trimStart, time),
-        );
-      }
-      event.preventDefault();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [playlistId]);
-
   const play = () => {
     if (clips.length === 0 || locked) return;
     setPlaying(true);
@@ -330,11 +298,47 @@ export function NodeFlowPlaylistEditor({
     }
   };
 
+  const getPlayheadTime = () => {
+    const video = videoRef.current;
+    return video && Number.isFinite(video.currentTime) ? video.currentTime : currentTime;
+  };
+
   const splitAtPlayhead = () => {
     if (locked || !activeClip) return;
-    const video = videoRef.current;
-    const time = video && Number.isFinite(video.currentTime) ? video.currentTime : currentTime;
+    const time = getPlayheadTime();
     commit((current) => splitNodeFlowPlaylistClip(current, playlistId, activeClip.index, time));
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (collapsed || locked || !activeClip || event.defaultPrevented || event.repeat) return;
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (isComposingKey(event.nativeEvent)) return;
+
+    const panel = event.currentTarget;
+    const focused = panel.ownerDocument.activeElement;
+    if (!focused || event.target !== focused || !panel.contains(focused)) return;
+    if (
+      focused.closest(
+        'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]',
+      ) ||
+      panel.contains(focused.closest(dialogSelector))
+    )
+      return;
+
+    switch (event.key.toLowerCase()) {
+      case "c":
+        splitAtPlayhead();
+        break;
+      case "q":
+        setTrim(activeClip.index, getPlayheadTime(), activeClip.trimEnd);
+        break;
+      case "e":
+        setTrim(activeClip.index, activeClip.trimStart, getPlayheadTime());
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
   };
 
   // Missing source clips are skipped by the plan; refuse to export an incomplete cut.
@@ -352,6 +356,9 @@ export function NodeFlowPlaylistEditor({
 
   return (
     <aside
+      ref={panelRef}
+      tabIndex={-1}
+      onKeyDown={handleKeyDown}
       className="nf-playlist-editor nodrag nopan nowheel"
       data-playlist-editor="true"
       aria-label={t("playlist.title")}

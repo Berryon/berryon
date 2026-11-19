@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
-import test, { after, afterEach, beforeEach } from "node:test";
+import test, { after, afterEach, beforeEach, mock } from "node:test";
 import { createNodeFlowDocument, type NodeFlowDocument, type NodeFlowNode } from "@repo/shared";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
 const dom = installDomTestGlobals();
 const React = await import("react");
+const { createPortal } = await import("react-dom");
 const { act, cleanup, fireEvent, render, screen } = await import("@testing-library/react");
 const { I18nextProvider } = await import("react-i18next");
 const i18next = await import("i18next");
 const { nodeFlow: nodeFlowEn } = await import("@/locales/en/node-flow");
 const { createNodeFlowNode } = await import("@/lib/node-flow");
+const { createNodeFlowHistory } = await import("@/lib/node-flow-history");
 const {
   buildNodeFlowPlaylistPlan,
   createNodeFlowPlaylist,
@@ -18,6 +20,7 @@ const {
   removeNodeFlowPlaylistClip,
 } = await import("@/lib/node-flow-playlist");
 const { NodeFlowPlaylistEditor } = await import("./playlist-editor");
+const { NodeFlowPlaylistNodeCard } = await import("./playlist-node");
 
 const i18n = i18next.createInstance();
 await i18n.init({
@@ -50,9 +53,9 @@ function videoNode(id: string, x: number, duration: number): NodeFlowNode {
   return node;
 }
 
-function playlistDocument(): { document: NodeFlowDocument; playlistId: string } {
+function playlistDocument(durations = [4, 6, 5]) {
   const document = createNodeFlowDocument();
-  const ids = [4, 6, 5].map((duration, index) => {
+  const ids = durations.map((duration, index) => {
     const node = videoNode(`clip-${index + 1}`, index * 400, duration);
     document.nodes.push(node);
     return node.id;
@@ -67,34 +70,31 @@ function playlistDocument(): { document: NodeFlowDocument; playlistId: string } 
   return { document: created.document, playlistId: created.playlistId };
 }
 
-interface FakeEditorState {
-  editor: unknown;
-  commits: NodeFlowDocument[];
-  current: NodeFlowDocument;
-}
-
-function createFakeEditor(document: NodeFlowDocument): FakeEditorState {
+function createFakeEditor(document: NodeFlowDocument) {
   let current = document;
   const commits: NodeFlowDocument[] = [];
-  const state: FakeEditorState = {
-    commits,
-    get current() {
-      return current;
-    },
-    editor: undefined,
-  };
-  state.editor = {
-    selectedIds: [] as string[],
-    commit: (update: (document: NodeFlowDocument) => NodeFlowDocument): boolean => {
+  const history = createNodeFlowHistory();
+  const commit = mock.fn(
+    (update: (value: NodeFlowDocument) => NodeFlowDocument, group?: string) => {
       const next = update(current);
       if (next === current) return false;
+      history.record(current, next, group);
       current = next;
       commits.push(next);
       return true;
     },
+  );
+  return {
+    editor: { selectedIds: [] as string[], commit },
+    commits,
+    history,
+    get current() {
+      return current;
+    },
   };
-  return state;
 }
+
+type FakeEditorState = ReturnType<typeof createFakeEditor>;
 
 function editorElement(
   document: NodeFlowDocument,
@@ -124,12 +124,21 @@ function renderEditor(
   return render(editorElement(document, editor, playlistId, overrides));
 }
 
+function renderEditorAtMidpoint() {
+  const { document, playlistId } = playlistDocument([4, 4]);
+  const fake = createFakeEditor(document);
+  const view = renderEditor(document, fake.editor, playlistId);
+  const video = view.container.querySelector("video")!;
+  video.currentTime = 2;
+  return { document, playlistId, fake, view, video };
+}
+
 function clipRows(container: HTMLElement) {
   return [...container.querySelectorAll("[data-playlist-clip]")];
 }
 
 function setSelection(fake: FakeEditorState, ids: string[]) {
-  (fake.editor as { selectedIds: string[] }).selectedIds = ids;
+  fake.editor.selectedIds = ids;
 }
 
 function clipRecord(fake: FakeEditorState, playlistId: string, index: number) {
@@ -554,65 +563,117 @@ test("dual trim ranges commit and clamp start/end", () => {
   assert.equal(clipRecord(fake, playlistId, 0)?.trimEnd, 4);
 });
 
-test("C/Q/E shortcuts act on the playhead and are ignored while typing", () => {
-  const { document, playlistId } = playlistDocument();
-  const fake = createFakeEditor(document);
-  const view = renderEditor(fake.current, fake.editor, playlistId);
-  const video = view.container.querySelector("[data-playlist-preview]") as HTMLVideoElement;
-  Object.defineProperty(video, "currentTime", { configurable: true, value: 2 });
-  fireEvent.keyDown(window, { key: "q" });
+test("focused Q/E/C edit the playhead in three separate undo steps", () => {
+  const { document, playlistId, fake, view, video } = renderEditorAtMidpoint();
+  const control = screen.getByRole("button", { name: nodeFlowEn.playlist.split });
+  control.focus();
+  fireEvent.keyDown(control, { key: "q" });
   assert.equal(clipRecord(fake, playlistId, 0)?.trimStart, 2);
   view.rerender(editorElement(fake.current, fake.editor, playlistId));
-  Object.defineProperty(
-    view.container.querySelector("[data-playlist-preview]") as HTMLVideoElement,
-    "currentTime",
-    { configurable: true, value: 3.5 },
-  );
-  fireEvent.keyDown(window, { key: "e" });
+  video.currentTime = 3.5;
+  fireEvent.keyDown(control, { key: "e" });
   assert.equal(clipRecord(fake, playlistId, 0)?.trimEnd, 3.5);
   view.rerender(editorElement(fake.current, fake.editor, playlistId));
-  Object.defineProperty(
-    view.container.querySelector("[data-playlist-preview]") as HTMLVideoElement,
-    "currentTime",
-    { configurable: true, value: 2.75 },
-  );
-  fireEvent.keyDown(window, { key: "c" });
+  video.currentTime = 2.75;
+  fireEvent.keyDown(control, { key: "c" });
   const clips = getNodeFlowPlaylistClips(fake.current, playlistId);
-  assert.equal(clips.length, 4);
+  assert.equal(clips.length, 3);
   assert.equal(clips[0]?.trimEnd, 2.75);
   assert.equal(clips[1]?.trimStart, 2.75);
   assert.ok(view.container.querySelector("[data-playlist-shortcuts]"));
-  const commits = fake.commits.length;
-  const trimInput = view.container.querySelector(
-    "[data-playlist-clip-trim-start]",
-  ) as HTMLInputElement;
-  fireEvent.keyDown(trimInput, { key: "e" });
-  assert.equal(fake.commits.length, commits);
+  assert.equal(fake.editor.commit.mock.callCount(), 3);
+  let current = fake.current;
+  for (const previous of [fake.commits[1], fake.commits[0], document]) {
+    current = fake.history.undo(current);
+    assert.deepEqual(current, previous);
+  }
 });
 
-test("holding the shortcut key does not split repeatedly", () => {
-  const { document, playlistId } = playlistDocument();
-  const fake = createFakeEditor(document);
-  const view = renderEditor(fake.current, fake.editor, playlistId);
-  const video = view.container.querySelector("[data-playlist-preview]") as HTMLVideoElement;
-  Object.defineProperty(video, "currentTime", { configurable: true, value: 2.5 });
-  fireEvent.keyDown(window, { key: "c", repeat: true });
-  assert.equal(getNodeFlowPlaylistClips(fake.current, playlistId).length, 3);
-  fireEvent.keyDown(window, { key: "c" });
-  assert.equal(getNodeFlowPlaylistClips(fake.current, playlistId).length, 4);
+test("typing, IME, modifiers, repeated keys and locked panels leave shortcuts unhandled", () => {
+  const { playlistId, fake, view } = renderEditorAtMidpoint();
+  const control = screen.getByRole("button", { name: nodeFlowEn.playlist.collapse });
+  control.focus();
+  for (const flag of ["repeat", "metaKey", "altKey", "ctrlKey", "shiftKey", "isComposing"]) {
+    assert.equal(fireEvent.keyDown(control, { key: "c", [flag]: true }), true, flag);
+  }
+  assert.equal(fireEvent.keyDown(control, { key: "c", keyCode: 229 }), true);
+  control.addEventListener("keydown", (event) => event.preventDefault(), { once: true });
+  fireEvent.keyDown(control, { key: "c" });
+  const input = screen.getAllByRole("spinbutton")[0];
+  act(() => input.focus());
+  assert.equal(fireEvent.keyDown(input, { key: "e" }), true);
+  act(() => control.focus());
+  view.rerender(editorElement(fake.current, fake.editor, playlistId, { locked: true }));
+  assert.equal(fireEvent.keyDown(control, { key: "c" }), true);
+  assert.equal(fake.editor.commit.mock.callCount(), 0);
 });
 
-test("the editor can collapse to free the canvas and expand again", () => {
-  const { document, playlistId } = playlistDocument();
-  const fake = createFakeEditor(document);
-  const view = renderEditor(fake.current, fake.editor, playlistId);
+test("a focused collapse button only accepts shortcuts after expanding again", () => {
+  const { playlistId, fake, view } = renderEditorAtMidpoint();
   const body = view.container.querySelector("[data-playlist-body]") as HTMLElement;
+  const toggle = screen.getByRole("button", { name: nodeFlowEn.playlist.collapse });
+  toggle.focus();
+  fireEvent.click(toggle);
+  assert.equal(body.hidden, true);
+  assert.equal(fireEvent.keyDown(toggle, { key: "c" }), true);
+  assert.equal(fake.editor.commit.mock.callCount(), 0);
+  assert.equal(getNodeFlowPlaylistClips(fake.current, playlistId).length, 2);
+  fireEvent.click(toggle);
   assert.equal(body.hidden, false);
-  fireEvent.click(view.container.querySelector("[data-playlist-collapse]") as Element);
-  assert.equal((view.container.querySelector("[data-playlist-body]") as HTMLElement).hidden, true);
-  fireEvent.click(view.container.querySelector("[data-playlist-collapse]") as Element);
-  assert.equal((view.container.querySelector("[data-playlist-body]") as HTMLElement).hidden, false);
-  assert.equal(clipRows(view.container).length, 3);
+  assert.equal(fireEvent.keyDown(toggle, { key: "c" }), false);
+  assert.equal(fake.editor.commit.mock.callCount(), 1);
+  assert.equal(getNodeFlowPlaylistClips(fake.current, playlistId).length, 3);
+});
+
+test("activating the focused playlist card opener hands keyboard control to the panel", () => {
+  const { document, playlistId } = playlistDocument([4, 4]);
+  const fake = createFakeEditor(document);
+  render(
+    <I18nextProvider i18n={i18n}>
+      <NodeFlowPlaylistNodeCard
+        document={document}
+        node={document.nodes.find((node) => node.id === playlistId)!}
+        onOpen={(id) => renderEditor(document, fake.editor, id)}
+      />
+    </I18nextProvider>,
+  );
+  const opener = screen.getByRole("button", { name: nodeFlowEn.playlist.open });
+  opener.focus();
+  fireEvent.click(opener, { detail: 0 });
+  const panel = screen.getByRole("complementary");
+  const focused = panel.ownerDocument.activeElement!;
+  assert.ok(panel.contains(focused));
+  panel.querySelector("video")!.currentTime = 2;
+  fireEvent.keyDown(focused, { key: "c" });
+  assert.equal(fake.editor.commit.mock.callCount(), 1);
+  assert.equal(getNodeFlowPlaylistClips(fake.current, playlistId).length, 3);
+});
+
+test("canvas and portaled dialog focus leave the playlist untouched", () => {
+  render(<button type="button">Canvas</button>);
+  const dialog = (
+    <dialog open>
+      <button type="button">Confirm</button>
+    </dialog>
+  );
+  const portal = render(createPortal(dialog, window.document.body));
+  const confirm = screen.getByRole("button", { name: "Confirm" });
+  confirm.focus();
+  const { playlistId, fake } = renderEditorAtMidpoint();
+  assert.ok(window.document.activeElement === confirm);
+  const control = screen.getByRole("button", { name: nodeFlowEn.playlist.split });
+  for (const outside of [confirm, screen.getByRole("button", { name: "Canvas" })]) {
+    control.focus();
+    outside.focus();
+    assert.equal(fireEvent.keyDown(outside, { key: "c" }), true);
+    assert.equal(fireEvent.keyDown(control, { key: "c" }), true);
+  }
+  portal.rerender(createPortal(dialog, screen.getByRole("complementary")));
+  const nested = screen.getByRole("button", { name: "Confirm" });
+  nested.focus();
+  assert.equal(fireEvent.keyDown(nested, { key: "c" }), true);
+  assert.equal(fake.editor.commit.mock.callCount(), 0);
+  assert.equal(getNodeFlowPlaylistClips(fake.current, playlistId).length, 2);
 });
 
 test("export runs in download or canvas mode behind one in-flight guard", async () => {
