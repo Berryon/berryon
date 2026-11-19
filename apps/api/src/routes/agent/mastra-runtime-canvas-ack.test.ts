@@ -1,4 +1,5 @@
 import { MastraLanguageModelV2Mock } from "@mastra/core/test-utils/llm-mock";
+import { publicMediaAssets } from "@repo/shared";
 import { asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -90,7 +91,7 @@ describe("Mastra Agent runtime canvas acknowledgement", () => {
           y: 30,
           w: 100,
           h: 100,
-          props: { assetUrl: "https://img.berryon.ai/project/final.webp" },
+          props: { assetUrl: publicMediaAssets["/background-remover/product-cutout.webp"]!.url },
         },
       ],
       selectedShapeIds: [],

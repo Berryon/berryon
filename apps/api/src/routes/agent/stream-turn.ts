@@ -13,6 +13,7 @@ import { appLogger } from "../../lib/logger";
 import type { TurnLog } from "./agent-logger";
 import type { EmitActionContext, ToolExecutionStatus } from "./emit-action";
 import { emitPreparedToolAction, prepareToolAction } from "./emit-action";
+import { REFERENCE_LIMIT_EXCEEDED, REFERENCE_NOT_FOUND } from "./image-reference-recovery";
 import {
   type AgentProtocolViolation,
   containsInternalCanvasMetadata,
@@ -183,7 +184,17 @@ export async function streamAndEmitTurn({
   }
   await textStream.flush();
 
-  if (!protocolViolation) {
+  // Reference validation can reject an entire batch. Hold its narration until we know the outcome.
+  const checkReferenceResult = untrustedToolCalls.some((call) => {
+    if (ctx.referenceRecovery) return true;
+    const args = call.input;
+    return (
+      args &&
+      typeof args === "object" &&
+      ("referenceIds" in args || "referenceId" in args || "preserveReferenceId" in args)
+    );
+  });
+  const publishText = async () => {
     if (containsInternalCanvasMetadata(textResult.rawText)) {
       for (const text of textResult.messageTexts) {
         await stream.writeSSE({ event: "text_segment_start", data: "{}" });
@@ -193,6 +204,9 @@ export async function streamAndEmitTurn({
     } else {
       for (const event of bufferedTextEvents) await stream.writeSSE(event);
     }
+  };
+  if (!protocolViolation && !checkReferenceResult) {
+    await publishText();
     throwIfTurnAborted(abortSignal, stream);
   }
 
@@ -210,13 +224,23 @@ export async function streamAndEmitTurn({
         priorToolSignatures,
         abortSignal,
       );
+  ctx.referenceRecovery = turnCtx.referenceRecovery;
   const { toolUseBlocks, toolStatuses, abortedAfterDispatch } = execution;
+  if (!protocolViolation && checkReferenceResult) {
+    const referenceFailed = toolStatuses.some(
+      ({ errorCode }) =>
+        errorCode === REFERENCE_NOT_FOUND || errorCode === REFERENCE_LIMIT_EXCEEDED,
+    );
+    if (referenceFailed || abortedAfterDispatch) textResult.messageTexts = [];
+    else await publishText();
+  }
   const hasSubmittedAsyncGenerationTask = toolStatuses.some(
     (status) => status.status === "pending" && Boolean(status.generationTask),
   );
   const hasDispatchedClientAction = toolStatuses.some((status) => status.status === "dispatched");
   const shouldContinue =
     !protocolViolation &&
+    !ctx.referenceRecovery?.exhausted &&
     !hasSubmittedAsyncGenerationTask &&
     !hasDispatchedClientAction &&
     !abortedAfterDispatch &&
@@ -343,6 +367,7 @@ async function executeToolCalls(
       abortedAfterDispatch = true;
       break;
     }
+    if (ctx.referenceRecovery?.exhausted) break;
   }
 
   return { toolUseBlocks, toolStatuses, abortedAfterDispatch };

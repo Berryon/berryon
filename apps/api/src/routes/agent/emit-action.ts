@@ -1,4 +1,7 @@
 import { appLogger } from "../../lib/logger";
+import { mediaResourceKey } from "../../lib/media-resource-access";
+import { REFERENCE_LIMIT_EXCEEDED, REFERENCE_NOT_FOUND } from "./image-reference-recovery";
+import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
 import {
   buildCommittedConstraintCorrection,
   buildDefinitionArtifactCorrection,
@@ -257,8 +260,50 @@ export async function emitPreparedToolAction(
   stream: SSEStream,
   ctx: EmitActionContext,
 ): Promise<ToolExecutionStatus> {
+  const { referenceIds, referenceId, preserveReferenceId } = prepared.tool.input;
+  const selected = Array.isArray(referenceIds) ? referenceIds : [];
+  const recovery = ctx.referenceRecovery;
+  if (recovery && prepared.definition.costsCredits && !recovery.exhausted) {
+    const { knownResources } = imageReferenceRequirements(selected, ctx);
+    if (
+      knownResources.size < recovery.minimumImages ||
+      [...recovery.knownResources].some((resource) => !knownResources.has(resource))
+    )
+      recovery.exhausted = recovery.cause;
+  }
+  if (recovery?.exhausted) {
+    const error = "The correction must retain all requested image references.";
+    ctx.toolResultTexts.push({
+      toolCallId: prepared.tool.toolUseId,
+      text: `[${prepared.tool.name}] Error: ${error}`,
+    });
+    return { ...prepared.baseStatus, status: "error", error, errorCode: recovery.exhausted };
+  }
   const status = await prepared.definition.handler(prepared.tool, stream, ctx);
+  if (status.errorCode === REFERENCE_NOT_FOUND || status.errorCode === REFERENCE_LIMIT_EXCEEDED) {
+    if (recovery) recovery.exhausted = status.errorCode;
+    else
+      ctx.referenceRecovery = {
+        cause: status.errorCode,
+        ...imageReferenceRequirements([...selected, referenceId, preserveReferenceId], ctx),
+      };
+  }
   return { ...prepared.baseStatus, ...status };
+}
+
+function imageReferenceRequirements(ids: unknown[], ctx: EmitActionContext) {
+  const { images, unknownIds } = resolveSelectedReferenceImages(ids, availableImageReferences(ctx));
+  const knownResources = new Set<string>();
+  let missing = new Set(unknownIds).size;
+  for (const url of images) {
+    try {
+      knownResources.add(mediaResourceKey(url));
+    } catch {
+      // Only a submit-ready resource can satisfy an image slot during a paid correction.
+      missing++;
+    }
+  }
+  return { knownResources, minimumImages: knownResources.size + missing };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

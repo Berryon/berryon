@@ -166,6 +166,7 @@ export const chat = {
       protocol: "Response protocol error",
       timeout: "Request timed out",
       reference: "Reference image unavailable",
+      referenceLimit: "Too many reference images for this model",
       limit: "Output limit reached",
       request: "Network request error",
       runtime: "Service runtime error",

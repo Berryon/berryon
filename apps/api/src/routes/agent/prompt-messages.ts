@@ -16,7 +16,7 @@ export interface AgentReferenceCandidate {
   id: string;
   url: string;
   label: string;
-  source: "attached" | "selected_shape" | "generated_result";
+  source: "attached" | "selected_shape" | "generated_result" | "canvas_shape";
   currentTurn: boolean;
 }
 
@@ -77,7 +77,7 @@ function buildCurrentMessageContent(
 ): AgentModelContentBlock[] {
   const referenceCatalog =
     options.referenceCatalog ?? buildCurrentContentReferenceCatalog(options.currentContent);
-  const availableReferenceIds = new Set(referenceCatalog.map((candidate) => candidate.id));
+  const availableById = new Map(referenceCatalog.map((candidate) => [candidate.id, candidate.url]));
   const contextNote =
     canvasContext.shapes.length > 0
       ? `[Canvas: ${canvasContext.shapes.length} shapes on canvas]`
@@ -116,9 +116,10 @@ function buildCurrentMessageContent(
             : `Current message reference: @${item.label || item.id}`;
         blocks.push({
           type: "text",
-          text: availableReferenceIds.has(item.id)
-            ? `[${pointer} points to image id=${JSON.stringify(item.id)}, source=${item.source}. Read this pointer together with the current user's words to determine this image's role. Use this exact id in referenceIds if the requested generation uses this image.]`
-            : `[Reference image: label=${JSON.stringify(item.label || item.id)}, source=${item.source}. This image is visible for context but is not available to generation tools.]`,
+          text:
+            availableById.get(item.id) === item.url
+              ? `[${pointer} points to image id=${JSON.stringify(item.id)}, source=${item.source}. Read this pointer together with the current user's words to determine this image's role. Use this exact id in referenceIds if the requested generation uses this image.]`
+              : `[Reference image: label=${JSON.stringify(item.label || item.id)}, source=${item.source}. This image is visible for context but is not available to generation tools.]`,
         });
         if (!includedImages.has(item.url)) {
           blocks.push({ type: "image", url: item.url });
@@ -228,6 +229,44 @@ export function buildConversationReferenceCatalog(input: {
   return candidates;
 }
 
+/** Keep conversation IDs stable and resolve canvas IDs against the latest snapshot. */
+export function availableImageReferences({
+  referenceCatalog = [],
+  canvasContext,
+  projectId,
+}: {
+  referenceCatalog?: AgentReferenceCandidate[];
+  canvasContext?: AgentContextInput;
+  projectId: string;
+}): AgentReferenceCandidate[] {
+  const references = new Map(referenceCatalog.map((reference) => [reference.id, reference]));
+  for (const shape of canvasContext?.shapes ?? []) {
+    const url = shape.props?.assetUrl;
+    const existing = references.get(shape.id);
+    if (existing && existing.source !== "selected_shape") continue;
+    // Legacy selections use the shape ID and may predate a change of its asset.
+    if (
+      shape.type !== "image" ||
+      shape.props?.mediaType === "video" ||
+      typeof url !== "string" ||
+      !shape.id ||
+      !isReferenceUrlAllowedForProject(url, projectId)
+    ) {
+      if (existing) references.delete(shape.id);
+      continue;
+    }
+    if (existing?.url === url) continue;
+    references.set(shape.id, {
+      id: shape.id,
+      url,
+      label: "Canvas image",
+      source: "canvas_shape",
+      currentTurn: false,
+    });
+  }
+  return [...references.values()];
+}
+
 export function resolveSelectedReferenceImages(
   referenceIds: unknown,
   catalog: AgentReferenceCandidate[] | undefined,
@@ -250,10 +289,10 @@ export function resolveSelectedReferenceImages(
   return { images, unknownIds };
 }
 
-function isReferenceUrlAllowedForProject(rawUrl: string, projectId: string) {
+export function isReferenceUrlAllowedForProject(rawUrl: string, projectId: string) {
   try {
     const url = new URL(rawUrl);
-    const [, namespace, scopedProjectId] = url.pathname.split("/");
+    const [, namespace, scopedProjectId] = decodeURIComponent(url.pathname).split("/");
     return namespace !== "projects" || scopedProjectId === projectId;
   } catch {
     return false;
@@ -268,21 +307,34 @@ function formatReferenceCatalog(
   if (!catalog?.length) return "Available reference IDs: none.";
   return [
     "Available reference IDs: (currentTurn=true identifies references supplied with this message; source records provenance, not an editing role.)",
-    ...catalog.map(
-      (candidate) =>
-        `- id=${JSON.stringify(candidate.id)}; label=${JSON.stringify(candidate.label)}; source=${candidate.source}; currentTurn=${candidate.currentTurn}; facts=${JSON.stringify(
-          {
-            visualInContext: includedImages.has(candidate.url),
-            ...getCanvasImageFacts(candidate.url, canvasContext),
-          },
-        )}`,
-    ),
+    ...(catalog.some((candidate) => candidate.source === "canvas_shape")
+      ? [
+          "A current canvas image with an available asset can also be referenced by its exact shape ID, including IDs obtained from read_canvas beyond this list.",
+        ]
+      : []),
+    ...catalog
+      .filter(
+        (candidate, index) =>
+          candidate.source !== "canvas_shape" || index < MAX_REFERENCE_CANDIDATES,
+      )
+      .map(
+        (candidate) =>
+          `- id=${JSON.stringify(candidate.id)}; label=${JSON.stringify(candidate.label)}; source=${candidate.source}; currentTurn=${candidate.currentTurn}; facts=${JSON.stringify(
+            {
+              visualInContext: includedImages.has(candidate.url),
+              ...getCanvasImageFacts(candidate, canvasContext),
+            },
+          )}`,
+      ),
   ].join("\n");
 }
 
-function getCanvasImageFacts(url: string, canvasContext: AgentContextInput) {
+function getCanvasImageFacts(reference: AgentReferenceCandidate, canvasContext: AgentContextInput) {
   const shape = canvasContext.shapes.find(
-    (item) => item.type === "image" && item.props?.assetUrl === url,
+    (item) =>
+      item.type === "image" &&
+      item.props?.assetUrl === reference.url &&
+      (reference.source !== "canvas_shape" || item.id === reference.id),
   );
   const width = shape?.props?.originalWidth;
   const height = shape?.props?.originalHeight;

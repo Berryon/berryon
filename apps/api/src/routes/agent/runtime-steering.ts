@@ -3,7 +3,12 @@ import type { AgentModelSessionRequest, AgentTextMessage } from "../../lib/agent
 import { appLogger } from "../../lib/logger";
 import type { AgentSteeringController, PreparedAgentSteerInput } from "./agent-steering-controller";
 import type { EmitActionContext } from "./emit-action";
-import { type AgentReferenceCandidate, buildMessages } from "./prompt-messages";
+import {
+  type AgentReferenceCandidate,
+  availableImageReferences,
+  buildMessages,
+  isReferenceUrlAllowedForProject,
+} from "./prompt-messages";
 import { buildProductSkillSystemBlock } from "./skill-runtime";
 import type { SSEStream } from "./stream-turn";
 
@@ -28,6 +33,7 @@ export function selectLatestCanvasContext(
 
 /** References already in use keep their IDs, even when a later composer reuses a local ID. */
 export function prepareSteeringMessages(
+  projectId: string,
   inputs: PreparedAgentSteerInput[],
   currentCatalog: AgentReferenceCandidate[] = [],
   currentCanvasContext?: AgentContextInput,
@@ -45,7 +51,12 @@ export function prepareSteeringMessages(
       return {
         ...segment,
         items: segment.items.map((item) => {
-          if (item.mediaType !== "image" || !item.url) return item;
+          if (
+            item.mediaType !== "image" ||
+            !item.url ||
+            !isReferenceUrlAllowedForProject(item.url, projectId)
+          )
+            return item;
           const existing = referenceCatalog.find((reference) => reference.id === item.id);
           const id = existing && existing.url !== item.url ? `${input.id}:${item.id}` : item.id;
           const candidate = referenceCatalog.find((reference) => reference.id === id);
@@ -74,7 +85,7 @@ export function prepareSteeringMessages(
       ...buildMessages([], input.message, canvasContext, {
         currentContent: content,
         referenceImages: input.referenceImages,
-        referenceCatalog,
+        referenceCatalog: availableImageReferences({ referenceCatalog, canvasContext, projectId }),
         dynamicContext: skillBlock?.text,
       }),
     );
@@ -94,6 +105,7 @@ export async function applyPendingSteering(input: {
   const pending = await input.controller.takePending();
   if (input.signal.aborted || pending.length === 0) return [];
   const prepared = prepareSteeringMessages(
+    input.ctx.projectId,
     pending,
     input.ctx.referenceCatalog,
     input.ctx.canvasContext,
@@ -103,6 +115,7 @@ export async function applyPendingSteering(input: {
     pending.map((item) => item.id),
     input.stepIndex,
   );
+  input.ctx.referenceRecovery = undefined;
   input.ctx.referenceCatalog = prepared.referenceCatalog;
   if (prepared.canvasContext) {
     input.ctx.canvasContext = prepared.canvasContext;

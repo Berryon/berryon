@@ -58,7 +58,7 @@ import { loadRecentAgentMessageHistory } from "./message-history";
 import { buildAgentSessionRequest } from "./model-request";
 import { prepareProjectMemory } from "./project-memory";
 import type { AgentRecentStepSummary } from "./prompt";
-import { buildConversationReferenceCatalog } from "./prompt-messages";
+import { availableImageReferences, buildConversationReferenceCatalog } from "./prompt-messages";
 import { loadAgentSkillVersion } from "./skill-history";
 import { getProductSkillMetadata } from "./skill-registry";
 import {
@@ -430,7 +430,11 @@ chatRoute.post("/", async (c) => {
     taskSummaries,
     moodboardContext: moodboardContext ?? undefined,
     referenceImages,
-    referenceCatalog,
+    referenceCatalog: availableImageReferences({
+      referenceCatalog,
+      canvasContext: body.canvasContext,
+      projectId: body.projectId,
+    }),
     projectMemory: preparedMemory.memory?.content,
     additionalSystemBlocks: skillSystemBlock ? [skillSystemBlock] : undefined,
     enableCanvasVision: Boolean(mastraModel),

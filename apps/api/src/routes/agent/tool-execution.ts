@@ -9,6 +9,7 @@ import type {
   MoodboardContext,
 } from "@repo/shared";
 import type { IAIService } from "../../services/types";
+import type { ImageReferenceRecovery } from "./image-reference-recovery";
 import type { VerifiedImageDimensions } from "./image-reference-sizing";
 import type { AgentReferenceCandidate } from "./prompt-messages";
 import type { ToolUseAction } from "./tool-result";
@@ -28,6 +29,7 @@ export interface EmitActionContext {
   abortSignal?: AbortSignal;
   generationOverrides?: GenerationOverrides;
   referenceCatalog?: AgentReferenceCandidate[];
+  referenceRecovery?: ImageReferenceRecovery;
   verifiedImageDimensions?: Map<string, VerifiedImageDimensions>;
   brandContext?: BrandContext;
   moodboardContext?: MoodboardContext;

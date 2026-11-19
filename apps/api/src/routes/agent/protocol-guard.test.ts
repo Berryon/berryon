@@ -252,6 +252,15 @@ describe("agent protocol guard", () => {
         "Keep the current colors.",
       ),
     ).toBeNull();
+    expect(
+      detectGenerationProvenanceViolation(call("Render at 1920 × 1080 pixels."), "Edit the photo."),
+    ).toBeNull();
+    expect(
+      detectGenerationProvenanceViolation(
+        call("Render at 1920 × 1080 pixels and add a 1920 inscription."),
+        "Export at 1920px x 1080px.",
+      ),
+    ).toBe("UNSUPPORTED_FACTUAL_MARKER");
   });
 
   it("requires one primary deliverable for definition documents only", () => {

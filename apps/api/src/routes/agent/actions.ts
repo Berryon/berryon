@@ -6,6 +6,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../../db";
 import { agentEvents, agentRuns } from "../../db/schema";
+import { assertMediaResourceAccess, collectMediaReferences } from "../../lib/media-resource-access";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
@@ -109,6 +110,14 @@ const actionsRoute = new Hono().post("/ack", zValidator("json", actionAckSchema)
       : null;
   if (!terminalStatus && latestStatus?.status !== "dispatched") {
     return errors.badRequest(c, "Canvas action is not awaiting confirmation");
+  }
+
+  if (!terminalStatus && input.canvasContext) {
+    try {
+      await assertMediaResourceAccess(session.user.id, collectMediaReferences(input.canvasContext));
+    } catch {
+      return errors.forbidden(c, "Canvas media must be accessible to this account");
+    }
   }
 
   const status = terminalStatus ?? (input.success ? "success" : "error");

@@ -18,7 +18,7 @@ vi.mock("../../lib/media-resource-access", () => ({
 
 import { handleInspectImage } from "./image-inspection";
 import { productSkillRegistry } from "./skill-registry";
-import { handleGenerateImage } from "./tool-handlers";
+import { handleGenerateImage, handleGenerateVideo } from "./tool-handlers";
 
 const stream = { writeSSE: vi.fn().mockResolvedValue(undefined) };
 const baseContext = {
@@ -58,6 +58,58 @@ describe("generation tool reference sizing", () => {
       currentTurn: false,
     },
   ];
+
+  it("inspects and animates the same unselected canvas image by exact shape ID", async () => {
+    const referenceId = "shape:canvas-photo";
+    const url = "https://img.berryon.ai/projects/project-1/photo.webp";
+    const ctx = {
+      ...baseContext,
+      canvasContext: {
+        selectedShapeIds: [],
+        viewportBounds: { x: 0, y: 0, w: 500, h: 500 },
+        shapes: [
+          { id: referenceId, type: "image", x: 0, y: 0, w: 100, h: 100, props: { assetUrl: url } },
+        ],
+      },
+    };
+    expect(
+      await handleInspectImage(
+        { toolUseId: "inspect", name: "inspect_image", input: { referenceId } },
+        stream,
+        ctx,
+      ),
+    ).toMatchObject({
+      status: "success",
+      resultSummary: { referenceId, width: 1707, height: 1280 },
+    });
+    expect(assertMediaResourceAccess).toHaveBeenCalledWith(ctx.userId, [url]);
+    expect(
+      await handleGenerateVideo(
+        {
+          toolUseId: "animate",
+          name: "generate_video",
+          input: { prompt: "Animate it", referenceIds: [referenceId] },
+        },
+        stream,
+        ctx,
+      ),
+    ).toMatchObject({ status: "pending" });
+    expect(mockSubmitGenerationTask.mock.calls[0][0].request.referenceImages).toEqual([url]);
+  });
+
+  it("declines a referenced video edit when the requested model accepts only text", async () => {
+    const result = await handleGenerateVideo(
+      {
+        toolUseId: "animate",
+        name: "generate_video",
+        input: { prompt: "Animate the photo", referenceIds: ["photo"], modelId: "seedance-2.5" },
+      },
+      stream,
+      { ...baseContext, referenceCatalog: catalog },
+    );
+    expect(result).toMatchObject({ status: "error", errorCode: "MODEL_REFERENCE_LIMIT_EXCEEDED" });
+    expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
+  });
 
   it("preserves a selected source with legal approximate 4:3 dimensions at the requested tier", async () => {
     const result = await handleGenerateImage(

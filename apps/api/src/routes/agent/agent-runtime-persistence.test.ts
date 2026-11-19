@@ -101,6 +101,7 @@ describe("agent runtime event persistence", () => {
       toolUseBlocks: Array<{ input: Record<string, unknown> }>;
     } | null;
     expect(responseContent?.anomalies).toEqual([]);
+    expect(responseContent).toMatchObject({ timing: { firstChunkMs: 1, totalMs: 2 } });
     expect(responseContent?.processorCorrections).toEqual(["REQUIRED_TOOL_MISSING"]);
     expect(responseContent?.modelToolUseBlocks[0]?.input).toEqual({
       shapeId: "shape:1",

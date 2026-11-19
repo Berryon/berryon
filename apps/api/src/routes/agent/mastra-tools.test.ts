@@ -466,3 +466,67 @@ it("grounds a required canvas read in every active shape on a small canvas", asy
     shapes: shapes.map((shape) => ({ id: shape.id })),
   });
 });
+
+it("keeps newer reference assets when a canvas ACK arrives with an older snapshot", async () => {
+  const canvasContext = {
+    snapshotSequence: 4,
+    shapes: [
+      {
+        id: "shape:card",
+        type: "image",
+        x: 0,
+        y: 0,
+        w: 64,
+        h: 64,
+        props: { assetUrl: "https://img.berryon.ai/fixtures/new.png" },
+      },
+    ],
+    selectedShapeIds: [],
+    viewportBounds: { x: 0, y: 0, w: 128, h: 128 },
+  };
+  const emitCtx: EmitActionContext = {
+    runId: "fixture",
+    userId: "user",
+    projectId: "project",
+    aiService: createMockServices().aiService,
+    toolResultTexts: [],
+    canvasContext,
+  };
+  const tools = buildMastraTools({
+    request: {
+      system: [],
+      initialMessages: [],
+      maxOutputTokens: 256,
+      disableParallelToolCalls: false,
+      tools: (await buildAgentTools()).filter((tool) => tool.name === "create_script"),
+    },
+    emitCtx,
+    stream: { aborted: false, writeSSE: vi.fn() },
+    toolRecords: [],
+    stop: vi.fn(),
+    clearRequiredTool: vi.fn(),
+    clearRequiredObservationTool: vi.fn(),
+    observeCanvasImages: vi.fn(),
+    confirmCanvasAction: async () => ({
+      status: "success",
+      canvasContext: {
+        ...canvasContext,
+        snapshotSequence: 3,
+        shapes: [
+          {
+            ...canvasContext.shapes[0],
+            props: { assetUrl: "https://img.berryon.ai/fixtures/old.png" },
+          },
+        ],
+      },
+    }),
+  });
+  await tools.create_script!.execute!(
+    { title: "Note", content: "Card layout", position: { x: 20, y: 40 } },
+    {
+      agent: { toolCallId: "fixture-card" },
+    } as never,
+  );
+  expect(emitCtx.canvasContext).toBe(canvasContext);
+  expect([...emitCtx.canvasShapeIds!]).toEqual(["shape:card"]);
+});

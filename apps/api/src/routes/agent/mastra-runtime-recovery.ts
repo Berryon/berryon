@@ -48,7 +48,6 @@ export async function recoverMastraRuntimeOutput(input: {
     input;
 
   if (finalViolation === "REQUIRED_TOOL_MISSING" && input.requiredToolName) {
-    input.iterations.length = 0;
     const recoveryAgent = new Agent({
       id: "berryon-agent-v2-required-tool-recovery",
       name: "Berryon Agent V2 Required Tool Recovery",
@@ -90,7 +89,7 @@ export async function recoverMastraRuntimeOutput(input: {
       if (firstChunkAt === null) firstChunkAt = performance.now();
     }
     fullOutput = await recoveryOutput.getFullOutput();
-    stepResults = fullOutput.steps;
+    stepResults = [...stepResults, ...fullOutput.steps];
     finalText = input.iterations.at(-1)?.text || fullOutput.text;
     finalViolation = detectMastraProtocolViolation({
       rawText: finalText,

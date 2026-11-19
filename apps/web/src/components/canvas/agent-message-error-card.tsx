@@ -6,6 +6,8 @@ import { useAgentStore } from "@/stores/use-agent-store";
 const ERROR_KIND_KEYS: Record<string, string> = {
   AGENT_PROTOCOL_VIOLATION: "protocol",
   AGENT_RUNTIME_TIMEOUT: "timeout",
+  MODEL_REFERENCE_NOT_FOUND: "reference",
+  MODEL_REFERENCE_LIMIT_EXCEEDED: "referenceLimit",
   REMOTE_IMAGE_FETCH_FAILED: "reference",
   AGENT_MAX_TOKENS: "limit",
   AGENT_MAX_TURNS: "limit",

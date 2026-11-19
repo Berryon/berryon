@@ -2,6 +2,7 @@ import type { AgentContextInput } from "@repo/shared";
 
 const GENERATION_TOOL_NAMES = new Set(["generate_image", "generate_video", "create_character"]);
 const YEAR_LIKE_MARKER = /(?<!\d)(?:1\d{3}|20\d{2}|21\d{2})(?!\d)/g;
+const PIXEL_DIMENSIONS = /(?<!\d)\d+\s*(?:px\s*)?[x×]\s*\d+\s*(?:px\b|pixels?\b|像素)/gi;
 const PROVENANCE_MARKER =
   /(?:\b(?:engraved|printed|visible|small|historic|historical|founding|establishment)\b.{0,24}\b(?:date|year)\b|\b(?:date|year)\b.{0,24}\b(?:mark|number|text|label|engraving|stamp)\b|\b(?:est\.?|established|since|founded)\b|(?:刻|印|标|显示|小|历史|创立|成立).{0,12}(?:日期|年份|年代数字)|(?:日期|年份|年代数字).{0,12}(?:标记|编号|文字|刻字))/i;
 const NEGATED_PROVENANCE_MARKER =
@@ -28,14 +29,18 @@ export function detectGenerationProvenanceViolation(
   const prompt = (generationCall.args as Record<string, unknown>).prompt;
   if (typeof prompt !== "string") return null;
 
-  const trustedYears = new Set(trustedUserText.match(YEAR_LIKE_MARKER) ?? []);
-  if ((prompt.match(YEAR_LIKE_MARKER) ?? []).some((year) => !trustedYears.has(year))) {
+  const trustedYears = new Set(yearMarkers(trustedUserText));
+  if (yearMarkers(prompt).some((year) => !trustedYears.has(year))) {
     return "UNSUPPORTED_FACTUAL_MARKER";
   }
   const requestedProvenance = hasPositiveProvenanceMarker(trustedUserText);
   return hasPositiveProvenanceMarker(prompt) && !requestedProvenance
     ? "UNSUPPORTED_FACTUAL_MARKER"
     : null;
+}
+
+function yearMarkers(text: string) {
+  return text.replace(PIXEL_DIMENSIONS, " ").match(YEAR_LIKE_MARKER) ?? [];
 }
 
 export function extractCommittedIdentityAnchors(

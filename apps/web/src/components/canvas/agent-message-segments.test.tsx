@@ -259,6 +259,36 @@ test("assistant message renders a categorized retryable error instead of raw Err
   assert.doesNotMatch(html, />Error:/);
 });
 
+test("a missing image reference directs the user to reselect it", async () => {
+  const html = await renderMessage(
+    "assistant",
+    [
+      {
+        type: "action",
+        action: {
+          type: "generate_image",
+          label: "Generate image",
+          status: "error",
+          error: "Reference image missing",
+          errorCode: "MODEL_REFERENCE_NOT_FOUND",
+        },
+      },
+      {
+        type: "error",
+        code: "MODEL_REFERENCE_NOT_FOUND",
+        message: "Select the image again.",
+        retryable: false,
+      },
+    ],
+    "agent",
+    () => undefined,
+  );
+
+  assert.match(html, /Reference image unavailable/);
+  assert.match(html, /Select the image again/);
+  assert.doesNotMatch(html, /Retry/);
+});
+
 test("user message renders persisted reference chips", async () => {
   const html = await renderUserMessage([
     { type: "text", content: "Use this as the reference." },

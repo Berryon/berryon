@@ -20,6 +20,7 @@ import { buildAssistantActionSegments } from "./assistant-action-segments";
 import { type CanvasActionAckResult, waitForCanvasActionAcks } from "./canvas-action-ack-wait";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import type { EmitActionContext, GenerationOverrides, ToolExecutionStatus } from "./emit-action";
+import { ImageReferenceCorrectionError } from "./image-reference-recovery";
 import type { AgentReferenceCandidate } from "./prompt-messages";
 import {
   buildAgentProtocolCorrectionText,
@@ -256,6 +257,13 @@ export async function runAgentRuntime({
         ...buildAssistantActionSegments(turnResult.toolStatuses),
       );
 
+      if (emitCtx.referenceRecovery?.exhausted) {
+        throw new ImageReferenceCorrectionError(
+          emitCtx.referenceRecovery.exhausted,
+          emitCtx.userMessage ?? userMessage,
+          assistantSegments.some((segment) => segment.type === "generation_task"),
+        );
+      }
       if (turnResult.completion.finishReason === "max_tokens") {
         finalRunStatus = "limit_reached";
         limitReason = "max_tokens";
@@ -471,14 +479,21 @@ export async function runAgentRuntime({
     let message = "Unknown error";
     if (timedOut) message = `Agent request timed out after ${timeoutMs}ms`;
     else if (err instanceof Error) message = err.message;
+    const referenceError =
+      !timedOut && err instanceof ImageReferenceCorrectionError
+        ? { code: err.code, retryable: err.retryable }
+        : undefined;
     const failure = await failAgentRun({
       runId,
       projectId,
       userId,
       message,
+      ...referenceError,
       assistantSegments: [
         ...assistantSegments,
-        { type: "text", content: `Error: ${message}` },
+        referenceError
+          ? { type: "error", message, ...referenceError }
+          : { type: "text", content: `Error: ${message}` },
         ...(brandKitSnapshot ? [brandKitSnapshot] : []),
       ],
     });
@@ -489,7 +504,7 @@ export async function runAgentRuntime({
 
     sessionError = message;
     runtimeLogger.error({ err, ...logCtx }, "agent stream error");
-    await stream.writeSSE({ event: "error", data: JSON.stringify({ message }) });
+    await stream.writeSSE({ event: "error", data: JSON.stringify({ message, ...referenceError }) });
   } finally {
     clearTimeout(runtimeTimeout);
     await steering?.close();

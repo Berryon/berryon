@@ -58,6 +58,38 @@ describe("Agent canvas action acknowledgement", () => {
     ]);
   });
 
+  it("rejects an acknowledged snapshot with an inaccessible image before recording success", async () => {
+    const app = new Hono().route("/actions", actionsRoute);
+    const response = await app.request("/actions/ack", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        runId,
+        projectId,
+        toolCallId: "tool-move",
+        success: true,
+        canvasContext: {
+          shapes: [
+            {
+              id: "shape:hero",
+              type: "image",
+              x: 0,
+              y: 0,
+              w: 400,
+              h: 400,
+              props: { assetUrl: `https://img.berryon.ai/projects/${projectId}/unconfirmed.webp` },
+            },
+          ],
+          selectedShapeIds: [],
+          viewportBounds: { x: 0, y: 0, w: 1200, h: 800 },
+        },
+      }),
+    });
+    expect(response.status).toBe(403);
+    const rows = await db.select().from(agentEvents).where(eq(agentEvents.runId, runId));
+    expect(rows).toHaveLength(2);
+  });
+
   it("records success and a canvas change only after the client confirms persistence", async () => {
     const app = new Hono().route("/actions", actionsRoute);
     const canvasContext = {

@@ -12,7 +12,7 @@ import {
   readVerifiedImageDimensions,
 } from "../../lib/media-resource-access";
 import { getAgentImageSizes } from "./generation-defaults";
-import type { AgentReferenceCandidate } from "./prompt-messages";
+import { type AgentReferenceCandidate, availableImageReferences } from "./prompt-messages";
 import type { EmitActionContext } from "./tool-execution";
 
 export interface VerifiedImageDimensions {
@@ -21,10 +21,10 @@ export interface VerifiedImageDimensions {
 }
 
 export function resolveImageReference(referenceId: unknown, ctx: EmitActionContext) {
-  const reference = ctx.referenceCatalog?.find((item) => item.id === referenceId);
+  const reference = availableImageReferences(ctx).find((item) => item.id === referenceId);
   if (!reference) {
     throw new GenerationTaskSubmissionError(
-      "Unknown referenceId. Choose an image ID from the available reference catalog.",
+      "Unknown referenceId. Choose an exact catalog or current canvas image ID.",
       400,
       "MODEL_REFERENCE_NOT_FOUND",
     );

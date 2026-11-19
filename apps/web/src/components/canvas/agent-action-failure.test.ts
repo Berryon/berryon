@@ -23,6 +23,11 @@ test("a blocked prompt never offers a replay", () => {
   });
 });
 
+test("reference failures require a new selection before submitting again", () => {
+  assert.deepEqual(getAgentActionFailureCta("MODEL_REFERENCE_NOT_FOUND"), { kind: "none" });
+  assert.deepEqual(getAgentActionFailureCta("MODEL_REFERENCE_LIMIT_EXCEEDED"), { kind: "none" });
+});
+
 test("other failures replay the turn", () => {
   assert.deepEqual(getAgentActionFailureCta(ERROR_CODES.PROVIDER_EXECUTION_FAILED), {
     kind: "retry",

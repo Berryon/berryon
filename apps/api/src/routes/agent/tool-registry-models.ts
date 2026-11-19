@@ -25,7 +25,7 @@ export function buildImageDescription(): string {
     "Create a new AI image or revise the pixels of referenced images, then place the result on the canvas.",
     "Use only when the user wants a new visual output or a pixel-level image revision.",
     "Do not use for image analysis, design discussion, selecting or moving whole canvas shapes, or editing standalone text notes.",
-    "Reference images are opt-in: choose their exact IDs from the available reference catalog only when the user intends to use them; omit referenceIds for an independent image.",
+    "Reference images are opt-in: choose exact catalog IDs or current canvas image shape IDs only when the user intends to use them; omit referenceIds for an independent image.",
     "This is a paid asynchronous submission and is not safe to retry automatically after an uncertain result.",
     `Supported image model IDs: ${IMAGE_MODEL_LIST.map((model) => model.id).join(", ")}.`,
   ].join(" ");
@@ -36,7 +36,7 @@ export function buildVideoDescription(): string {
     "Create an AI video or animate referenced visual material, then place the result on the canvas.",
     "Use only when the user wants a new video, animation, or motion output.",
     "Do not use for video analysis, motion advice, still-image generation, or moving whole canvas shapes.",
-    "Reference images are opt-in: choose their exact IDs from the available reference catalog only when the user intends to use them; omit referenceIds for an independent video.",
+    "Reference images are opt-in: choose exact catalog IDs or current canvas image shape IDs only when the user intends to use them; omit referenceIds for an independent video.",
     "This is a paid asynchronous submission and is not safe to retry automatically after an uncertain result.",
     "Model capabilities (not permission to select models outside the user's allowed models):",
     ...VIDEO_MODEL_LIST.map(

@@ -141,7 +141,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .max(14)
         .optional()
         .describe(
-          "Exact catalog IDs in provider input order. Resolve the current message pointers and text together: choose the edited image first and any supporting images in their stated roles. Ideogram 4.5 always edits the first image. Images are independent objects; recency and creation method do not determine the target. Only these IDs are sent. Omit for an independent new image; never copy raw URLs.",
+          "Exact catalog IDs or current canvas image shape IDs in provider input order. Resolve the current message pointers and text together: choose the edited image first and any supporting images in their stated roles. Ideogram 4.5 always edits the first image. Images are independent objects; recency and creation method do not determine the target. Only these IDs are sent. Omit for an independent new image; never copy raw URLs.",
         ),
     }),
     execution: "server",
@@ -168,7 +168,9 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
       referenceId: z
         .string()
         .min(1)
-        .describe("Exact available reference ID for the image whose dimensions you need."),
+        .describe(
+          "Exact catalog ID or current canvas image shape ID for the image whose dimensions you need.",
+        ),
       modelId: z
         .string()
         .optional()
@@ -218,7 +220,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .max(14)
         .optional()
         .describe(
-          "Exact IDs from the available reference catalog to send to the video model. Choose only images the user intends to animate or use as visual constraints. Omit for an independent video.",
+          "Exact catalog IDs or current canvas image shape IDs to send to the video model. Choose only images the user intends to animate or use as visual constraints. Omit for an independent video.",
         ),
     }),
     execution: "server",

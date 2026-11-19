@@ -1,5 +1,7 @@
 import { redactImageDataUrls } from "../../lib/agent-model/remote-image-retry";
 
+import { ImageReferenceCorrectionError } from "./image-reference-recovery";
+
 const REMOTE_IMAGE_FAILURE = /Failed to download image from https:\/\//i;
 const URL_PATTERN = /https?:\/\/[^\s"']+/g;
 
@@ -17,6 +19,15 @@ export function buildAgentRuntimeFailure(input: RuntimeFailureInput) {
     ? `Agent V2 request timed out after ${input.timeoutMs}ms`
     : sanitizeDiagnosticMessage(rawMessage);
   const isChinese = /[\u3400-\u9fff]/.test(input.userMessage);
+  if (!input.timedOut && input.error instanceof ImageReferenceCorrectionError) {
+    return {
+      code: input.error.code,
+      message,
+      userMessage: message,
+      retryable: input.error.retryable,
+      logError: { name: input.error.name, message },
+    };
+  }
   const remoteImageFailure = REMOTE_IMAGE_FAILURE.test(rawMessage);
   const code = input.timedOut
     ? "AGENT_RUNTIME_TIMEOUT"

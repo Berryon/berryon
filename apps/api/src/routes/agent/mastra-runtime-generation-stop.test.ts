@@ -1,13 +1,14 @@
 import { MastraLanguageModelV2Mock } from "@mastra/core/test-utils/llm-mock";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
-import { agentMessages, agentRuns } from "../../db/schema";
+import { agentEvents, agentMessages, agentRuns, agentSteps } from "../../db/schema";
 import type { AgentModelSessionRequest } from "../../lib/agent-model/types";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { createMockServices } from "../../test/mocks";
 import { createTestProject, createTestUser } from "../../test/setup";
 import { startAgentRun } from "./agent-run-persistence";
+import * as persistence from "./agent-runtime-persistence";
 import type { MastraAgentLanguageModel } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
 import { loadAgentMessagePage } from "./message-history";
@@ -157,6 +158,204 @@ describe("Mastra asynchronous generation boundary", () => {
       );
     },
   );
+  it.each([
+    "different ID",
+    "dropped ID",
+    "valid ID",
+    "already submitted",
+    "cancel",
+    "timeout",
+    "trace write failure",
+  ] as const)(
+    "preserves the image edit and its ordered trace after a missing reference (%s)",
+    async (scenario) => {
+      const userMessage = "Lighten the background of the illustrated postcard.";
+      const userId = "agent-v2-generation-user";
+      const { runId } = await startAgentRun({
+        projectId,
+        userId,
+        model: "fixture",
+        selectedSkillId: null,
+        userMessage: { text: userMessage, content: [{ type: "text", content: userMessage }] },
+      });
+      const generation = {
+        prompt: "Postcard with a lighter background",
+        artifactIntent: "edited postcard",
+      };
+      const cancelRequested = scenario === "cancel" || scenario === "trace write failure";
+      const interrupted = cancelRequested || scenario === "timeout";
+      if (scenario === "trace write failure")
+        vi.spyOn(persistence, "persistAgentTurn").mockRejectedValueOnce(
+          new Error("fixture trace failure"),
+        );
+      let cancel = () => {};
+      let step = 0;
+      const model = new MastraLanguageModelV2Mock({
+        doStream: async ({ abortSignal }) => {
+          step++;
+          if (step === 1)
+            return {
+              stream: toolBatch([
+                ["inspect-missing", "inspect_image", { referenceId: "missing-a" }],
+              ]),
+            };
+          if (step === 2) return { stream: toolBatch([["read-canvas", "read_canvas", {}]]) };
+          if (step !== 3) throw new Error("Unexpected additional model step");
+          if (interrupted) {
+            if (cancelRequested) cancel();
+            return {
+              stream: new ReadableStream({
+                start(controller) {
+                  const stop = () => controller.error(new DOMException("Aborted", "AbortError"));
+                  if (abortSignal?.aborted) stop();
+                  else abortSignal?.addEventListener("abort", stop, { once: true });
+                },
+              }),
+            };
+          }
+          const correction =
+            scenario === "dropped ID"
+              ? generation
+              : {
+                  ...generation,
+                  referenceIds: [scenario === "valid ID" ? "postcard" : "missing-b"],
+                };
+          const batch: Array<[string, string, object]> = [
+            ["corrected", "generate_image", correction],
+          ];
+          if (scenario === "already submitted")
+            batch.unshift([
+              "submitted",
+              "generate_image",
+              { ...generation, referenceIds: ["postcard"] },
+            ]);
+          if (scenario !== "valid ID") batch.push(["extra", "generate_image", generation]);
+          return { stream: toolBatch(batch) };
+        },
+      });
+      const tools = (await buildAgentTools({ includeV2CanvasTools: true })).filter((tool) =>
+        ["inspect_image", "generate_image", "read_canvas"].includes(tool.name),
+      );
+      const writeSSE = vi.fn(async (_event: { event: string; data: string }) => {});
+      await runMastraAgentRuntime({
+        stream: {
+          aborted: false,
+          onAbort: (callback) => {
+            cancel = callback;
+          },
+          writeSSE,
+        },
+        model: model as unknown as MastraAgentLanguageModel,
+        identity: { provider: "deepseek", protocol: "openai-chat-completions", model: "fixture" },
+        request: {
+          system: [],
+          initialMessages: [{ role: "user", content: userMessage }],
+          tools,
+          maxOutputTokens: 1024,
+          disableParallelToolCalls: false,
+        },
+        runId,
+        projectId,
+        userId,
+        userMessage,
+        aiService: createMockServices().aiService,
+        canvasContext: {
+          shapes: [],
+          selectedShapeIds: [],
+          viewportBounds: { x: 0, y: 0, w: 640, h: 480 },
+        },
+        enableCanvasHarness: true,
+        referenceCatalog: [
+          {
+            id: "postcard",
+            url: "https://img.berryon.ai/fixtures/postcard.png",
+            label: "Postcard",
+            source: "attached",
+            currentTurn: true,
+          },
+        ],
+        timeoutMs: scenario === "timeout" ? 1500 : 10000,
+      });
+
+      expect(step).toBe(3);
+      const expectedCalls = ["inspect-missing", "read-canvas"];
+      if (scenario === "already submitted") expectedCalls.push("submitted");
+      if (!interrupted) expectedCalls.push("corrected");
+      if (scenario === "trace write failure") {
+        expect(persistence.persistAgentTurn).toHaveBeenCalledTimes(1);
+        vi.restoreAllMocks();
+        expectedCalls.length = 0;
+      }
+      const steps = await db
+        .select()
+        .from(agentSteps)
+        .where(eq(agentSteps.runId, runId))
+        .orderBy(asc(agentSteps.turnIndex));
+      expect(steps.map((row) => row.turnIndex)).toEqual(steps.map((_, index) => index));
+      expect(
+        steps.flatMap((row) =>
+          (
+            row.responseContent as { toolUseBlocks: Array<{ toolUseId: string }> }
+          ).toolUseBlocks.map((tool) => tool.toolUseId),
+        ),
+      ).toEqual(expectedCalls);
+      const events = await db
+        .select()
+        .from(agentEvents)
+        .where(eq(agentEvents.runId, runId))
+        .orderBy(asc(agentEvents.sequence));
+      for (const type of ["tool_call", "tool_status"]) {
+        expect(
+          events
+            .filter((event) => event.type === type)
+            .map((event) => (event.payload as { toolCallId: string }).toolCallId),
+        ).toEqual(expectedCalls);
+      }
+      expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(
+        scenario === "valid ID" || scenario === "already submitted" ? 1 : 0,
+      );
+      const [run] = await db.select().from(agentRuns).where(eq(agentRuns.id, runId));
+      if (scenario === "valid ID") {
+        expect(run.status).toBe("completed");
+        expect(mockSubmitGenerationTask.mock.calls[0]?.[0]).toMatchObject({
+          request: { referenceImages: ["https://img.berryon.ai/fixtures/postcard.png"] },
+        });
+      } else if (cancelRequested) {
+        expect(run.status).toBe("cancelled");
+        expect(events.some((event) => event.type === "error")).toBe(false);
+      } else {
+        expect(run.status).toBe("failed");
+        const expectedCode = interrupted ? "AGENT_RUNTIME_TIMEOUT" : "MODEL_REFERENCE_NOT_FOUND";
+        const [assistant] = await db
+          .select()
+          .from(agentMessages)
+          .where(eq(agentMessages.id, run.assistantMessageId!));
+        expect(assistant.content).toContainEqual(
+          expect.objectContaining({
+            type: "error",
+            code: expectedCode,
+            ...(!interrupted && {
+              message: expect.stringContaining("Select it on the canvas"),
+              retryable: false,
+            }),
+          }),
+        );
+        if (scenario === "already submitted") {
+          expect(assistant.content).toContainEqual(
+            expect.objectContaining({ type: "generation_task", taskId: "task-agent-v2-image" }),
+          );
+          expect(assistant.content).toContainEqual(
+            expect.objectContaining({
+              type: "error",
+              message: expect.stringContaining("submitted tasks"),
+            }),
+          );
+        }
+        expect(events.at(-1)).toMatchObject({ type: "error", payload: { code: expectedCode } });
+        expect(writeSSE.mock.calls.map(([event]) => event.event)).not.toContain("done");
+      }
+    },
+  );
 });
 
 function streamParts(parts: unknown[]): ReadableStream {
@@ -166,4 +365,20 @@ function streamParts(parts: unknown[]): ReadableStream {
       controller.close();
     },
   });
+}
+
+function toolBatch(calls: Array<[string, string, object]>) {
+  return streamParts([
+    { type: "stream-start", warnings: [] },
+    ...calls.flatMap(([id, toolName, input]) => [
+      { type: "tool-input-start", id, toolName },
+      { type: "tool-input-delta", id, delta: JSON.stringify(input) },
+      { type: "tool-input-end", id },
+    ]),
+    {
+      type: "finish",
+      finishReason: "tool-calls",
+      usage: { inputTokens: 8, outputTokens: 4, totalTokens: 12 },
+    },
+  ]);
 }

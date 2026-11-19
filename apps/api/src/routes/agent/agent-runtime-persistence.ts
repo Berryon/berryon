@@ -63,6 +63,7 @@ export async function persistAgentTurn({
         protocolViolation: turnResult.protocolViolation,
         processorCorrections: turnResult.processorCorrections,
         anomalies: turnResult.anomalies,
+        timing: turnResult.completion.timing,
         modelIdentity: identity,
         contextBudget,
       },
@@ -80,11 +81,16 @@ export async function persistAgentTurn({
   });
 }
 
+type TurnEventTrace = Pick<
+  TurnResult,
+  "protocolViolation" | "messageTexts" | "toolUseBlocks" | "toolStatuses"
+>;
+
 export async function persistAgentTurnEvents(input: {
   runId: string;
   projectId: string;
   userId: string;
-  turnResult: TurnResult;
+  turnResult: TurnEventTrace;
   skipEventToolCallIds?: ReadonlySet<string>;
 }): Promise<void> {
   const rows = buildTurnEventRows(
@@ -143,7 +149,7 @@ export async function persistCanvasDispatch(input: {
 
 function buildTurnEventRows(
   base: AgentEventBase,
-  turnResult: TurnResult,
+  turnResult: TurnEventTrace,
   skipToolCallIds?: ReadonlySet<string>,
 ): AgentEventInsert[] {
   const rows: AgentEventInsert[] = turnResult.protocolViolation

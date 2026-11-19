@@ -19,7 +19,7 @@ import {
   resolveImageReference,
   resolveReferenceImageSize,
 } from "./image-reference-sizing";
-import { resolveSelectedReferenceImages } from "./prompt-messages";
+import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
 import { recordAgentSkillUsage } from "./skill-history";
 import { getProductSkillDefinition } from "./skill-registry";
 import type { AgentToolHandler, SSEStream } from "./tool-execution";
@@ -106,10 +106,20 @@ async function requireAgentGenerationClearance(
   };
 }
 
+function assertReferenceLimit(count: number, limit: number, modelName: string) {
+  if (count > limit) {
+    throw new GenerationTaskSubmissionError(
+      `Model ${modelName} supports at most ${limit} reference images`,
+      400,
+      "MODEL_REFERENCE_LIMIT_EXCEEDED",
+    );
+  }
+}
+
 export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) => {
   const selectedReferences = resolveSelectedReferenceImages(
     tool.input.referenceIds,
-    ctx.referenceCatalog,
+    availableImageReferences(ctx),
   );
   if (selectedReferences.unknownIds.length > 0) {
     return rejectUnknownReferences(
@@ -179,13 +189,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
     }
     // Preserve Seedream references for shared validation after the idempotent replay lookup.
     const referenceLimit = model === "seedream-5-pro" ? 14 : (modelConfig.maxReferenceImages ?? 14);
-    if (selectedReferences.images.length > referenceLimit) {
-      throw new GenerationTaskSubmissionError(
-        `Model ${modelConfig.name} supports at most ${referenceLimit} reference images`,
-        400,
-        "MODEL_REFERENCE_LIMIT_EXCEEDED",
-      );
-    }
+    assertReferenceLimit(selectedReferences.images.length, referenceLimit, modelConfig.name);
     const compiled = compileGenerationContext({
       model,
       prompt,
@@ -312,7 +316,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
 export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) => {
   const selectedReferences = resolveSelectedReferenceImages(
     tool.input.referenceIds,
-    ctx.referenceCatalog,
+    availableImageReferences(ctx),
   );
   if (selectedReferences.unknownIds.length > 0) {
     return rejectUnknownReferences(
@@ -335,6 +339,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
       : Math.min(...modelConfig.supportedDurations);
     const duration = Number(tool.input.duration ?? defaultDuration);
     const maxReferenceImages = modelConfig.maxReferenceImages ?? 1;
+    assertReferenceLimit(selectedReferences.images.length, maxReferenceImages, modelConfig.name);
     const compiled = compileGenerationContext({
       prompt: String(tool.input.prompt || ""),
       referenceImages: selectedReferences.images,
@@ -429,7 +434,7 @@ async function rejectUnknownReferences(
   });
   ctx.toolResultTexts.push({
     toolCallId: tool.toolUseId,
-    text: `[${tool.name}] Error: ${message}. Choose exact IDs from the current reference catalog or omit referenceIds.`,
+    text: `[${tool.name}] Error: ${message}. Use the intended image’s exact catalog or current canvas shape ID. If unavailable, ask the user to select or attach the image before continuing the edit.`,
   });
   return {
     status: "error" as const,

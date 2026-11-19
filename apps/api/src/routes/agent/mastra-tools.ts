@@ -15,6 +15,7 @@ import {
 } from "./canvas-harness";
 import { type EmitActionContext, emitPreparedToolAction, prepareToolAction } from "./emit-action";
 import type { ToolRecord } from "./mastra-runtime-result";
+import { selectLatestCanvasContext } from "./runtime-steering";
 import type { SSEStream } from "./stream-turn";
 import { agentToolRegistry } from "./tool-registry";
 import { buildToolResult, type ToolUseAction } from "./tool-result";
@@ -37,7 +38,7 @@ export function buildMastraTools(input: {
   confirmCanvasAction?: (toolCallId: string) => Promise<CanvasActionAckResult | null>;
   observeCanvasImages: (images: Array<{ shapeId: string; url: URL }>) => void;
 }) {
-  let blocked = false;
+  let blockedMessage: string | undefined;
   return Object.fromEntries(
     input.request.tools.map((toolSpec) => {
       const definition = agentToolRegistry.find((tool) => tool.name === toolSpec.name);
@@ -52,9 +53,8 @@ export function buildMastraTools(input: {
             ? { toModelOutput: toCanvasReadModelOutput }
             : {}),
           execute: async (toolInput, context) => {
-            // A prior call in the same model step can already have hit the paywall.
-            if (blocked)
-              return "Run blocked: subscription required. No further tools were executed.";
+            // Mastra can schedule several serial tool calls in one model step.
+            if (blockedMessage) return blockedMessage;
             const toolCallId = context.agent?.toolCallId;
             if (!toolCallId) throw new Error(`Missing Mastra tool call ID for ${toolSpec.name}`);
             const groundedToolInput = groundRequiredCanvasRead(
@@ -118,6 +118,11 @@ export function buildMastraTools(input: {
               };
               let status = await emitPreparedToolAction(prepared.action, toolStream, input.emitCtx);
               let resultText = buildToolResult(prepared.action.tool, input.emitCtx.toolResultTexts);
+              if (input.emitCtx.referenceRecovery?.exhausted) {
+                blockedMessage =
+                  "Image reference correction failed. No further tools were executed.";
+                input.stop();
+              }
               let toolSucceeded = status.status !== "error";
               if (status.status === "dispatched" && input.confirmCanvasAction) {
                 const acknowledgement = await input.confirmCanvasAction(status.toolCallId);
@@ -134,21 +139,25 @@ export function buildMastraTools(input: {
                   status = { ...status, status: "success" };
                   resultText = `[${toolSpec.name}] Canvas action succeeded`;
                   if (acknowledgement.canvasContext) {
-                    input.emitCtx.canvasContext = acknowledgement.canvasContext;
+                    const canvasContext = selectLatestCanvasContext(
+                      input.emitCtx.canvasContext,
+                      acknowledgement.canvasContext,
+                    );
+                    input.emitCtx.canvasContext = canvasContext;
                     input.emitCtx.canvasShapeIds = new Set(
-                      acknowledgement.canvasContext.shapes.map((shape) => shape.id),
+                      canvasContext.shapes.map((shape) => shape.id),
                     );
                     if (isPositionAction(toolSpec.name)) {
                       resultText = buildVerifiedPositionResult(
                         toolSpec.name,
-                        acknowledgement.canvasContext,
+                        canvasContext,
                         input.emitCtx.taskSummaries,
                       );
                       const layoutIssue = findPresentationLayoutIssue(
                         toolSpec.name,
                         input.emitCtx.userMessage ?? "",
                         prepared.action.tool.input,
-                        acknowledgement.canvasContext,
+                        canvasContext,
                       );
                       if (layoutIssue) {
                         const priorCorrections = input.toolRecords.filter(
@@ -182,7 +191,8 @@ export function buildMastraTools(input: {
                   ...status.errorDetails,
                   code: status.errorCode,
                 });
-                blocked = true;
+                blockedMessage =
+                  "Run blocked: subscription required. No further tools were executed.";
                 input.block?.(reason);
                 input.stop();
               }

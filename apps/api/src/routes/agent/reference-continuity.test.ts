@@ -1,3 +1,4 @@
+import { publicMediaAssets } from "@repo/shared";
 import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +9,7 @@ import { createMockServices } from "../../test/mocks";
 import { createTestProject, createTestUser } from "../../test/setup";
 import { createMockStreamWithTools, validRequestBody } from "./chat.test-helpers";
 import {
+  availableImageReferences,
   buildConversationReferenceCatalog,
   buildMessages,
   resolveSelectedReferenceImages,
@@ -68,6 +70,45 @@ describe("Agent reference continuity", () => {
     mockSubmitGenerationTask.mockResolvedValue({
       id: "task-reference-continuity",
       status: "queued",
+    });
+  });
+
+  it("keeps excess canvas IDs usable without listing them or accepting foreign, missing or non-image assets", () => {
+    const images = Array.from({ length: 17 }, (_, index) => ({
+      id: `shape:${index}`,
+      type: "image",
+      x: 0,
+      y: 0,
+      w: 100,
+      h: 100,
+      props: { assetUrl: `https://img.berryon.ai/projects/project/${index}.png` },
+    }));
+    const blocked = [
+      {
+        ...images[0],
+        id: "shape:foreign",
+        props: { assetUrl: "https://img.berryon.ai/projects%2Fother/a.png" },
+      },
+      { ...images[0], id: "shape:video", type: "video" },
+      { ...images[0], id: "shape:pending", props: {} },
+    ];
+    const canvasContext = {
+      shapes: [...images, ...blocked],
+      selectedShapeIds: [],
+      viewportBounds: { x: 0, y: 0, w: 800, h: 600 },
+    };
+    const catalog = availableImageReferences({ canvasContext, projectId: "project" });
+    const messages = buildMessages([], "Edit the image", canvasContext, {
+      referenceCatalog: catalog,
+    });
+    expect(JSON.stringify(messages)).not.toContain(images[16].id);
+    expect(resolveSelectedReferenceImages([images[16].id], catalog).images).toEqual([
+      images[16].props.assetUrl,
+    ]);
+    const invalid = [images[0].props.assetUrl, ...blocked.map(({ id }) => id)];
+    expect(resolveSelectedReferenceImages(invalid, catalog)).toEqual({
+      images: [],
+      unknownIds: invalid,
     });
   });
 
@@ -139,6 +180,68 @@ describe("Agent reference continuity", () => {
         { type: "image", url: "https://cdn.berryon.ai/current.webp" },
       ]),
     );
+  });
+
+  it("edits the only canvas image by its exact shape ID on a text-only chat request", async () => {
+    const project = await createTestProject("test-user-id");
+    const image = publicMediaAssets["/background-remover/product-cutout.webp"]!;
+    const shapeId = "shape:canvas-image";
+    mockMessagesStream.mockImplementationOnce(() =>
+      createMockStreamWithTools(
+        "",
+        [
+          {
+            id: "tool-edit",
+            name: "generate_image",
+            input: {
+              prompt: "Change the background color",
+              referenceIds: [shapeId],
+              preserveReferenceId: shapeId,
+            },
+          },
+        ],
+        "tool_use",
+      ),
+    );
+    const app = new Hono();
+    app.use("*", servicesMiddleware(createMockServices()));
+    app.route("/chat", chatRoute);
+    const response = await app.request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...validRequestBody,
+        projectId: project.id,
+        message: "Change the background color of the canvas image",
+        canvasContext: {
+          ...validRequestBody.canvasContext,
+          selectedShapeIds: [],
+          shapes: [
+            {
+              id: shapeId,
+              type: "image",
+              x: 0,
+              y: 0,
+              w: 220,
+              h: 180,
+              props: { assetUrl: image.url },
+            },
+          ],
+        },
+      }),
+    });
+    expect(response.status).toBe(200);
+    await response.text();
+    const blocks = mockMessagesStream.mock.calls[0][0].messages[0].content;
+    expect(blocks).toContainEqual(
+      expect.objectContaining({
+        type: "text",
+        text: expect.stringContaining(`id="${shapeId}"; label="Canvas image"`),
+      }),
+    );
+    expect(blocks).not.toContainEqual(expect.objectContaining({ type: "image" }));
+    expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
+    expect(mockSubmitGenerationTask.mock.calls[0][0].request.referenceImages).toEqual([image.url]);
   });
 
   it("submits only model-selected references from the current project catalog", async () => {

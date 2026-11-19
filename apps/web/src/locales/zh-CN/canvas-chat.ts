@@ -160,6 +160,7 @@ export const chat = {
       protocol: "响应协议异常",
       timeout: "请求超时",
       reference: "参考图读取失败",
+      referenceLimit: "参考图数量超出模型上限",
       limit: "输出达到上限",
       request: "网络请求异常",
       runtime: "服务运行异常",

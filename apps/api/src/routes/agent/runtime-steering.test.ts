@@ -7,11 +7,13 @@ import type {
 } from "../../lib/agent-model/types";
 import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
 import { runAgentRuntime } from "./agent-runtime";
+import { persistAgentTurn } from "./agent-runtime-persistence";
 import type { AgentSteeringController, PreparedAgentSteerInput } from "./agent-steering-controller";
 import { type EmitActionContext, emitPreparedToolAction, prepareToolAction } from "./emit-action";
 import type { MastraAgentLanguageModel } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
 import { recoverMastraRuntimeOutput } from "./mastra-runtime-recovery";
+import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
 import {
   applyPendingSteering,
   prepareSteeringMessages,
@@ -553,6 +555,7 @@ describe("same-run runtime steering", () => {
       steering: steering.api,
     });
     expect(failAgentRun).toHaveBeenCalledOnce();
+    expect(persistAgentTurn).toHaveBeenCalledOnce();
     expect(finalizeAgentRun).not.toHaveBeenCalled();
   });
 });
@@ -560,6 +563,7 @@ describe("same-run runtime steering", () => {
 describe("steering input boundary", () => {
   it("keeps prior reference IDs usable and namespaces conflicting new attachments", () => {
     const prepared = prepareSteeringMessages(
+      "project",
       [steer()],
       [
         {
@@ -576,6 +580,54 @@ describe("steering input boundary", () => {
       "steer-1:composer:image",
     ]);
     expect(JSON.stringify(prepared.messages)).toContain("steer-1:composer:image");
+  });
+
+  it("resolves a text-only steer against current image shapes and preserves conversation aliases", () => {
+    const input = steer();
+    input.persistedContent = [{ type: "text", content: "Edit the canvas image" }];
+    input.message = "Edit the canvas image";
+    input.referenceImages = [];
+    const image = {
+      id: "shape:room",
+      type: "image",
+      x: 0,
+      y: 0,
+      w: 200,
+      h: 100,
+      props: { assetUrl: referenceUrl },
+    };
+    input.canvasContext.shapes = [image];
+    const aliases = [
+      {
+        id: "composer:room",
+        url: referenceUrl,
+        label: "Room",
+        currentTurn: false,
+        source: "attached" as const,
+      },
+      {
+        id: image.id,
+        url: "https://img.berryon.ai/old.png",
+        label: "Old room",
+        currentTurn: false,
+        source: "selected_shape" as const,
+      },
+    ];
+    const prepared = prepareSteeringMessages("project", [input], aliases);
+    const blocks = prepared.messages.at(-1)?.content;
+    expect(blocks).toContainEqual(
+      expect.objectContaining({
+        type: "text",
+        text: expect.stringContaining('id="shape:room"; label="Canvas image"'),
+      }),
+    );
+    expect(blocks).not.toContainEqual(expect.objectContaining({ type: "image" }));
+    const available = availableImageReferences({ ...prepared, projectId: "project" });
+    expect(resolveSelectedReferenceImages([image.id, "composer:room"], available)).toEqual({
+      images: [referenceUrl],
+      unknownIds: [],
+    });
+    expect(resolveSelectedReferenceImages(undefined, available).images).toEqual([]);
   });
 
   it("adopts a later user snapshot so a newly added shape is usable by model and tools", async () => {

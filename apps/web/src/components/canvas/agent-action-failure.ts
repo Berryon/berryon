@@ -21,8 +21,10 @@ export function getAgentActionFailureCta(errorCode: string | undefined): AgentAc
     case ERROR_CODES.LIMIT_REACHED:
     case ERROR_CODES.SUBSCRIPTION_REQUIRED:
       return { kind: "upgrade" };
-    // Replaying a blocked prompt is rejected again; only editing it can help.
+    // These failures need a changed prompt or a new image selection.
     case ERROR_CODES.GENERATION_CONTENT_BLOCKED:
+    case "MODEL_REFERENCE_NOT_FOUND":
+    case "MODEL_REFERENCE_LIMIT_EXCEEDED":
       return { kind: "none" };
     default:
       return { kind: "retry" };
