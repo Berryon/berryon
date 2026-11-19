@@ -23,3 +23,14 @@ test("generation example buttons belong to a named group in every homepage local
     }
   }
 });
+
+test("the illustrative chat composer and close button do not accept input", () => {
+  const container = document.createElement("div");
+  container.innerHTML = renderToStaticMarkup(<HomeCanvasChat locale="en" />);
+  const preview = within(container);
+  const copy = homeCanvasChatCopy.en;
+  assert.ok(preview.getByRole("textbox").matches(":disabled"));
+  for (const name of [copy.closeLabel, copy.mentionLabel, copy.sendLabel]) {
+    assert.ok(preview.getByRole("button", { name }).matches(":disabled"), name);
+  }
+});

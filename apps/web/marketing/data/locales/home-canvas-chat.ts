@@ -31,7 +31,6 @@ type HomeCanvasChatCopy = {
   mentionLabel: string;
   sendLabel: string;
   placeholder: string;
-  composerHint: string;
   scrollToBottom: string;
 };
 
@@ -131,7 +130,6 @@ export const homeCanvasChatCopy: Record<MarketingLocale, HomeCanvasChatCopy> = {
     mentionLabel: "Mention a canvas image",
     sendLabel: "Send message",
     placeholder: "Describe the subject, setting, and style…",
-    composerHint: "Shift+Enter for a new line",
     scrollToBottom: "Scroll to latest message",
   },
   "zh-CN": {
@@ -222,7 +220,6 @@ export const homeCanvasChatCopy: Record<MarketingLocale, HomeCanvasChatCopy> = {
     mentionLabel: "引用画布上的图",
     sendLabel: "发送消息",
     placeholder: "描述主体、场景和风格…",
-    composerHint: "Shift+Enter 换行",
     scrollToBottom: "滚到最新消息",
   },
   ja: {
@@ -313,7 +310,6 @@ export const homeCanvasChatCopy: Record<MarketingLocale, HomeCanvasChatCopy> = {
     mentionLabel: "キャンバスの画像を言及",
     sendLabel: "メッセージを送信",
     placeholder: "被写体、場面、スタイルを書いて…",
-    composerHint: "Shift+Enter で改行",
     scrollToBottom: "最新のメッセージへ",
   },
   ko: {
@@ -404,7 +400,6 @@ export const homeCanvasChatCopy: Record<MarketingLocale, HomeCanvasChatCopy> = {
     mentionLabel: "캔버스 이미지 언급",
     sendLabel: "메시지 보내기",
     placeholder: "피사체, 장면, 스타일을 적어 주세요…",
-    composerHint: "Shift+Enter로 줄바꿈",
     scrollToBottom: "최신 메시지로",
   },
 };

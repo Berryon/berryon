@@ -130,7 +130,8 @@ export function HomeCanvasChat({ locale }: Props) {
         </div>
         <button
           type="button"
-          className="rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-black/5 hover:text-foreground"
+          disabled
+          className="rounded-[10px] p-1.5 text-muted-foreground"
           aria-label={copy.closeLabel}
         >
           <XIcon className="h-4 w-4" />
@@ -292,8 +293,9 @@ export function HomeCanvasChat({ locale }: Props) {
               </label>
               <textarea
                 id="home-canvas-chat-draft"
+                disabled
                 className="h-18 w-full resize-none bg-transparent text-sm leading-6 text-foreground outline-hidden placeholder:text-muted-foreground"
-                placeholder={`${copy.placeholder} ${copy.composerHint}`}
+                placeholder={copy.placeholder}
                 rows={3}
               />
             </div>
@@ -311,16 +313,18 @@ export function HomeCanvasChat({ locale }: Props) {
                 </span>
                 <button
                   type="button"
+                  disabled
                   aria-label={copy.mentionLabel}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/5 text-muted-foreground transition-colors hover:bg-black/8 hover:text-foreground"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/5 text-muted-foreground"
                 >
                   <AtIcon className="h-4 w-4" weight="bold" />
                 </button>
               </div>
               <button
                 type="button"
+                disabled
                 aria-label={copy.sendLabel}
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-transform hover:bg-black active:scale-95 motion-reduce:transform-none"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary/50 text-primary-foreground"
               >
                 <ArrowUpIcon className="h-5 w-5" />
               </button>
