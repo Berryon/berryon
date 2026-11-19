@@ -17,6 +17,7 @@ const chineseOnlyRoutes = new Set([
   "/gpt-image-2-vs-nano-banana-2",
   "/guides/canvas",
   "/seedance-2-5",
+  "/seedance-2-5-flash-vs-2-5",
   "/seedance-2-5-vs-2-0",
   "/sora-alternative",
   "/ai-video-generator",

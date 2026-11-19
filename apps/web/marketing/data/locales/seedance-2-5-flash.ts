@@ -66,6 +66,7 @@ const en = {
   relatedTitle: "Related video models",
   related: [
     ["Seedance 2.5", "/seedance-2-5"],
+    ["Seedance 2.5 Flash vs 2.5", "/seedance-2-5-flash-vs-2-5"],
     ["AI video generator", "/ai-video-generator"],
     ["AI film shots", "/ai-film-generator"],
   ],
@@ -128,6 +129,7 @@ const zh: typeof en = {
   relatedTitle: "相关视频模型",
   related: [
     ["Seedance 2.5", "/seedance-2-5"],
+    ["Seedance 2.5 Flash vs 2.5", "/seedance-2-5-flash-vs-2-5"],
     ["AI 视频生成器", "/ai-video-generator"],
     ["电影感镜头", "/ai-film-generator"],
   ],

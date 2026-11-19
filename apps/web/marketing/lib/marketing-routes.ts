@@ -28,6 +28,7 @@ export const STATIC_MARKETING_PATHS = [
   "/sketch-to-image",
   "/grok-imagine-video",
   "/seedance-2-5-flash",
+  "/seedance-2-5-flash-vs-2-5",
   "/kling-4-0",
   "/minimax-h3",
   "/ai-motion-graphics-generator",
