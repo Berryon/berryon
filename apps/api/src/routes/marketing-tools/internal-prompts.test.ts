@@ -291,4 +291,28 @@ describe("internal marketing tool prompts", () => {
       "Reference image is required",
     );
   });
+
+  it("keeps the bald and buzz cut directions server-owned", () => {
+    for (const toolSlug of ["bald-filter", "buzz-cut-filter"]) {
+      expect(isImageGenerationMarketingTool(toolSlug)).toBe(true);
+      expect(isReferenceImageMarketingTool(toolSlug)).toBe(true);
+      expect(validateMarketingToolReferenceImages(toolSlug, [])).toBe(
+        "Reference image is required",
+      );
+      expect(
+        validateMarketingToolReferenceImages(toolSlug, ["https://cdn.berryon.ai/source.webp"]),
+      ).toBeNull();
+      expect(buildInternalMarketingToolPrompt({ toolSlug })).toMatchObject({
+        aspectRatio: "4:5",
+        model: "gpt-image-2.5-flare",
+      });
+      expect(buildInternalMarketingToolPrompt({ toolSlug, promptSlug: "wrong-style" })).toBeNull();
+    }
+    expect(buildInternalMarketingToolPrompt({ toolSlug: "bald-filter" })?.prompt).toContain(
+      "Remove all scalp hair",
+    );
+    expect(buildInternalMarketingToolPrompt({ toolSlug: "buzz-cut-filter" })?.prompt).toContain(
+      "3 mm buzz cut",
+    );
+  });
 });

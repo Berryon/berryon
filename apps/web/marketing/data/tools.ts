@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE, type MarketingLocale } from "../lib/i18n";
 import { designStyleSlugs, getDesignStylePage } from "./design-style-tools";
+import { filterToolPages } from "./filter-tools";
 import { jaToolPageCopy } from "./locales/tools.ja";
 import { koToolPageCopy } from "./locales/tools.ko";
 import { zhToolPageCopy } from "./locales/tools.zh-CN";
@@ -13,6 +14,8 @@ export const inlineMarketingToolSlugs = [
   "ai-logo-generator",
   "ai-character-sheet-generator",
   "ai-age-filter",
+  "bald-filter",
+  "buzz-cut-filter",
   "ai-vintage-poster-maker",
   "ai-risograph-generator",
   "ai-cyanotype-generator",
@@ -258,6 +261,7 @@ const rawToolPages = [
       canonicalPath: "/ai-age-filter",
     },
   },
+  ...filterToolPages,
   {
     slug: "photo-to-cartoon",
     route: "/photo-to-cartoon",

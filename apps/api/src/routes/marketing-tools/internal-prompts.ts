@@ -16,6 +16,8 @@ const DREAMCORE_PROMPT_SLUG = "photo-to-dreamcore";
 const FAUVISM_PROMPT_SLUG = "photo-to-fauvism";
 const CHRISTMAS_PROMPT_SLUG = "photo-to-christmas";
 const GAME_CAMERA_PROMPT_SLUG = "photo-to-game-camera";
+const BALD_FILTER_PROMPT_SLUG = "bald-filter-portrait";
+const BUZZ_CUT_FILTER_PROMPT_SLUG = "buzz-cut-filter-portrait";
 
 export const automaticWatermarkCleanupPrompt =
   "Use the uploaded image as the only source. First identify removable watermark overlays that the user owns or has permission to edit, including repeated diagonal internal anti-leak text, operator email or timestamp overlays, AI-generated corner labels, platform-generated AI badges, preview-only proof marks, client-proof stamps, draft labels, or other temporary review overlays. Remove only those removable overlays. Reconstruct the covered pixels naturally so the result matches the original scene, background, UI, chart, texture, lighting, product geometry, shadows, faces, and surrounding color. Preserve the original crop, composition, aspect ratio, subject identity, product packaging, legitimate brand marks, copyright notices, creator signatures, stock-photo marks, owned product labels, and all intentional text. If an area is ambiguous, preserve it rather than deleting it. Do not invent new content, new labels, or redesigned details.";
@@ -25,6 +27,12 @@ const minimalistCutPaperPrompt =
 
 const clumsyScribblePrompt =
   "Redraw the uploaded image in the most clumsy, scribbly, and deliberately amateur way possible. Use a white background and make it look drawn in an old computer painting program with a mouse. Keep the subject vaguely recognizable while using shaky pixel-like lines, awkward proportions, crude flat fills, and an intentionally low-effort finish. Do not polish the result into clean line art or professional illustration.";
+
+const baldFilterPrompt =
+  "Remove all scalp hair and show a natural bald head. Keep the same recognizable adult, face, expression, pose, clothes, framing, lighting, and background; change only the hair on the scalp. Do not add text, logos, tattoos, jewelry, or glasses. Photorealistic, same camera angle, natural skin texture, no beautification.";
+
+const buzzCutFilterPrompt =
+  "Give this adult a very short 3 mm buzz cut with clippers all over, visible scalp through the even stubble, and a natural hairline. Keep the same recognizable adult, face, expression, pose, clothes, framing, lighting, and background; change only the hairstyle. Do not add text, logos, tattoos, jewelry, or glasses. Photorealistic, same camera angle, natural skin texture, no beautification.";
 
 const vintagePosterPrompt =
   "Transform the uploaded photo into a mid-century vintage print poster. Preserve the main subject, recognizable arrangement, and important identity details. Rebuild the image with a limited ink palette, bold graphic shapes, coarse halftone dots, slightly uneven ink coverage, subtle registration shift, and warm uncoated paper. Avoid glossy 3D rendering, fake brand marks, excessive distressing, generic AI illustration, and invented text.";
@@ -117,6 +125,18 @@ const internalToolPrompts = {
     model: "gpt-image-2.5-flare",
     prompt: clumsyScribblePrompt,
     promptSlug: CLUMSY_SCRIBBLE_PROMPT_SLUG,
+  },
+  "bald-filter": {
+    aspectRatio: "4:5",
+    model: "gpt-image-2.5-flare",
+    prompt: baldFilterPrompt,
+    promptSlug: BALD_FILTER_PROMPT_SLUG,
+  },
+  "buzz-cut-filter": {
+    aspectRatio: "4:5",
+    model: "gpt-image-2.5-flare",
+    prompt: buzzCutFilterPrompt,
+    promptSlug: BUZZ_CUT_FILTER_PROMPT_SLUG,
   },
   "ai-vintage-poster-maker": {
     aspectRatio: "4:5",

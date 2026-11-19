@@ -30,6 +30,8 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "ai-christmas-photo",
   "game-camera",
   "ai-age-filter",
+  "bald-filter",
+  "buzz-cut-filter",
   "seamless-texture-generator",
 ]);
 
@@ -60,6 +62,8 @@ const REFERENCE_IMAGE_TOOL_SLUGS = new Set([
   "ai-christmas-photo",
   "game-camera",
   "ai-age-filter",
+  "bald-filter",
+  "buzz-cut-filter",
 ]);
 
 export function isImageGenerationMarketingTool(toolSlug: string) {

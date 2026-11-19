@@ -61,6 +61,8 @@ const TOOL_PATHS = [
   "/ai-logo-generator",
   "/ai-character-sheet-generator",
   "/ai-age-filter",
+  "/bald-filter",
+  "/buzz-cut-filter",
   "/photo-to-cartoon",
   "/ai-vintage-poster-maker",
   "/ai-risograph-generator",

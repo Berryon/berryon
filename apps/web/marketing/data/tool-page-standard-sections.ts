@@ -1,6 +1,7 @@
 import type { MarketingLocale } from "../lib/i18n";
 import { ageFilterSections } from "./age-filter-sections";
 import { getDesignStyleSections } from "./design-style-tools";
+import { baldFilterSections, buzzCutFilterSections } from "./filter-sections";
 import { getPhotoArtSections } from "./photo-art-tools";
 import { localizedCyanotypeSections } from "./tool-page-cyanotype-sections";
 import { localizedEtchingSections } from "./tool-page-etching-sections";
@@ -677,6 +678,8 @@ export function getToolPageStandardSections(
   locale: MarketingLocale,
 ): ToolPageStandardSections {
   if (slug === "ai-age-filter") return ageFilterSections[locale];
+  if (slug === "bald-filter") return baldFilterSections[locale];
+  if (slug === "buzz-cut-filter") return buzzCutFilterSections[locale];
   if (locale !== "en" && localizedOperationSections[locale][slug]) {
     return localizedOperationSections[locale][slug];
   }

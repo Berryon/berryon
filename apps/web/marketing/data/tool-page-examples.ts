@@ -1,6 +1,7 @@
 import type { MarketingLocale } from "../lib/i18n";
 import { getAgeFilterExamples } from "./age-filter-examples";
 import { getDesignStyleExamples } from "./design-style-tools";
+import { getBaldFilterExamples, getBuzzCutFilterExamples } from "./filter-examples";
 import { getPhotoArtExamples } from "./photo-art-tools";
 import { backgroundRemoverExampleSection } from "./tool-page-background-remover-examples";
 import { cyanotypeExampleSection } from "./tool-page-cyanotype-examples";
@@ -640,6 +641,8 @@ export function getToolPageExampleSection(
   locale: MarketingLocale,
 ): ToolPageExampleSection | null {
   if (slug === "ai-age-filter") return getAgeFilterExamples(locale);
+  if (slug === "bald-filter") return getBaldFilterExamples(locale);
+  if (slug === "buzz-cut-filter") return getBuzzCutFilterExamples(locale);
   const photoArtExamples = getPhotoArtExamples(slug, locale);
   if (photoArtExamples) return photoArtExamples;
   const designStyleExamples = getDesignStyleExamples(slug, locale);

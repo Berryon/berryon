@@ -25,6 +25,8 @@ const styleRoutes = new Set([
   "/photo-to-comic",
   "/ai-claymation-filter",
   "/ai-age-filter",
+  "/bald-filter",
+  "/buzz-cut-filter",
   "/clumsy-scribble-generator",
   "/ai-risograph-generator",
   "/ai-cyanotype-generator",

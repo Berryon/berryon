@@ -56,6 +56,8 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
     photoArtSlugs.some((slug) => slug === page.slug) ||
     isCharacterSheet ||
     page.slug === "ai-age-filter" ||
+    page.slug === "bald-filter" ||
+    page.slug === "buzz-cut-filter" ||
     page.slug === "ai-vintage-poster-maker" ||
     page.slug === "ai-risograph-generator" ||
     page.slug === "ai-cyanotype-generator" ||
@@ -171,6 +173,8 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
   if (page.slug === "ai-logo-generator")
     return <LogoGeneratorHero locale={locale} title={page.title} />;
   if (page.slug === "ai-age-filter") return <AgeFilterHero page={page} locale={locale} />;
+  if (page.slug === "bald-filter" || page.slug === "buzz-cut-filter")
+    return <PortraitFilterHero locale={locale} page={page} />;
   const buttonClass = "h-11 rounded-full border-0 px-5 py-0 font-medium text-sm";
   const primaryButtonClass = `${buttonClass} bg-primary text-primary-foreground hover:bg-black`;
   const secondaryButtonClass = `${buttonClass} bg-black/6 text-foreground hover:bg-black/10`;
@@ -306,6 +310,56 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
     return <WatermarkRemoverHero locale={locale} page={page} />;
   }
   return null;
+}
+
+function PortraitFilterHero({ locale, page }: { locale: MarketingLocale; page: ToolPageData }) {
+  const copy = componentCopy[locale];
+  const section = getToolPageExampleSection(page.slug, locale);
+  const example = section?.examples[0];
+  if (!section || !example) throw new Error(`Portrait filter example is missing: ${page.slug}`);
+  const buttonClass = "h-11 rounded-full border-0 px-5 py-0 font-medium text-sm";
+  const primaryButtonClass = `${buttonClass} bg-primary text-primary-foreground hover:bg-black`;
+  const secondaryButtonClass = `${buttonClass} bg-black/6 text-foreground hover:bg-black/10`;
+  const badgeClass =
+    "inline-flex rounded-md border border-border bg-muted px-2.5 py-1 font-bold text-[0.68rem] text-muted-foreground";
+
+  return (
+    <section
+      className="mx-auto grid w-full max-w-352 gap-10 px-4 py-10 md:px-6 md:py-16 lg:grid-cols-[1.02fr_0.98fr] lg:items-center"
+      data-testid={`${page.slug}-hero`}
+    >
+      <div>
+        <span className={badgeClass}>{page.primaryKeyword}</span>
+        <h1 className="mt-5 max-w-3xl font-serif text-5xl leading-[0.92] tracking-[-0.055em] md:text-7xl">
+          {page.title}
+        </h1>
+        <p className="mt-6 max-w-2xl text-muted-foreground text-lg leading-8">{page.description}</p>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Button asChild className={primaryButtonClass}>
+            <a href="#marketing-tool-runner">{copy.marketingToolRunner.generateResult}</a>
+          </Button>
+          <Button asChild className={secondaryButtonClass} variant="secondary">
+            <a href={`#${page.slug}-examples`}>{copy.toolHero.seeExamples}</a>
+          </Button>
+        </div>
+      </div>
+      <figure className="overflow-hidden rounded-3xl border border-border bg-muted">
+        <CdnImage
+          alt={example.afterAlt}
+          className="aspect-4/5 w-full object-cover"
+          decoding="async"
+          fetchPriority="high"
+          height={1280}
+          loading="eager"
+          src={example.afterSrc}
+          width={1024}
+        />
+        <figcaption className="border-border border-t px-4 py-3 text-muted-foreground text-xs leading-5">
+          {example.note}
+        </figcaption>
+      </figure>
+    </section>
+  );
 }
 
 function WatermarkRemoverHero({ locale, page }: { locale: MarketingLocale; page: ToolPageData }) {

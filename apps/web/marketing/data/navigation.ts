@@ -349,6 +349,16 @@ const toolLinkData = [
     true,
     null,
   ],
+  ["/bald-filter", "Bald Filter", "光头滤镜", "ボウズフィルター", "대머리 필터", true, null],
+  [
+    "/buzz-cut-filter",
+    "Buzz Cut Filter",
+    "寸头滤镜",
+    "バズカットフィルター",
+    "버즈컷 필터",
+    true,
+    null,
+  ],
   [
     "/ai-risograph-generator",
     "Risograph Generator",

@@ -219,6 +219,18 @@ export const publicRouteEntries = [
     module: "pages/public/ai-age-filter.tsx",
   },
   {
+    id: "bald-filter",
+    path: "bald-filter",
+    module: "pages/public/bald-filter.tsx",
+    locales: ["zh-CN"],
+  },
+  {
+    id: "buzz-cut-filter",
+    path: "buzz-cut-filter",
+    module: "pages/public/buzz-cut-filter.tsx",
+    locales: ["zh-CN"],
+  },
+  {
     id: "ai-character-sheet-generator",
     path: "ai-character-sheet-generator",
     module: "pages/public/character-sheet-generator.tsx",
