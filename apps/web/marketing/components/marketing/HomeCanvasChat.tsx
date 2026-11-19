@@ -138,10 +138,8 @@ export function HomeCanvasChat({ locale }: Props) {
       </div>
 
       <div className="border-black/8 border-y px-3 py-2.5">
-        <div
-          aria-label={copy.modeLabel}
-          className="grid grid-cols-3 gap-1 rounded-[12px] bg-black/4 p-1"
-        >
+        <fieldset className="grid grid-cols-3 gap-1 rounded-[12px] bg-black/4 p-1">
+          <legend className="sr-only">{copy.modeLabel}</legend>
           {copy.modes.map((option) => (
             <button
               aria-controls="home-mode-transcript"
@@ -157,7 +155,7 @@ export function HomeCanvasChat({ locale }: Props) {
               <span>{option.label}</span>
             </button>
           ))}
-        </div>
+        </fieldset>
         <p
           className="mt-2 min-h-4 px-1 text-[11px] text-muted-foreground"
           data-testid="home-mode-hint"
