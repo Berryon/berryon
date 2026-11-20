@@ -296,6 +296,7 @@ const API_FOCUSED_TEST_MAP = new Map([
     ["src/routes/agent/prompt-reference-facts.test.ts", "src/routes/agent/prompt.test.ts"],
   ],
   ["src/routes/agent/tool-definitions.ts", ["src/routes/agent/tool-registry.test.ts"]],
+  ["src/routes/agent/tool-registry-models.ts", ["src/routes/agent/tool-registry.test.ts"]],
   ["src/routes/agent/tools.ts", ["src/routes/agent/tool-registry.test.ts"]],
   [
     "src/routes/agent/assistant-action-segments.ts",

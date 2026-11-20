@@ -125,6 +125,11 @@ describe("agent tool registry contract", () => {
     const tools = new Map((await buildAgentTools()).map((tool) => [tool.name, tool]));
     const image = tools.get("generate_image")?.inputSchema;
     const video = tools.get("generate_video")?.inputSchema;
+    for (const name of ["generate_image", "generate_video"]) {
+      expect(tools.get(name)?.description).toContain(
+        "exact catalog IDs or current canvas image shape IDs",
+      );
+    }
     const script = tools.get("create_script")?.inputSchema;
     const arrangeTool = tools.get("arrange_shapes");
     const arrange = arrangeTool?.inputSchema;
