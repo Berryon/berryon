@@ -10,6 +10,7 @@ import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
+import { aiImages } from "../../db/schema";
 import { env } from "../../env";
 import { grantGenerationClearance } from "../../lib/generation-clearance-service";
 import { servicesMiddleware } from "../../middleware/services";
@@ -428,6 +429,18 @@ describe("Agent Chat Route", () => {
     });
 
     it("should attach explicit reference images to generated image requests", async () => {
+      const r2Key = `projects/${testProject.id}/reference.png`;
+      const referenceUrl = `https://media.berryon.ai/${r2Key}`;
+      await getDb().insert(aiImages).values({
+        projectId: testProject.id,
+        userId: testUser.id,
+        source: "upload",
+        r2Key,
+        r2Url: referenceUrl,
+        width: 512,
+        height: 512,
+        fileSize: 4096,
+      });
       mockMessagesStream.mockImplementationOnce(() =>
         createMockStreamWithTools(
           "<message>Generating with your references.</message>",
@@ -449,7 +462,7 @@ describe("Agent Chat Route", () => {
       const app = createTestApp();
       const res = await postChat(app, {
         ...validRequestBody,
-        referenceImages: ["https://cdn.example.com/reference.png"],
+        referenceImages: [referenceUrl],
       });
 
       expect(res.status).toBe(200);
@@ -457,7 +470,7 @@ describe("Agent Chat Route", () => {
 
       expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
       const submitted = mockSubmitGenerationTask.mock.calls[0][0];
-      expect(submitted.request.referenceImages).toEqual(["https://cdn.example.com/reference.png"]);
+      expect(submitted.request.referenceImages).toEqual([referenceUrl]);
 
       const firstLlmCall = mockMessagesStream.mock.calls[0][0];
       const currentContent = firstLlmCall.messages.at(-1).content;
@@ -465,7 +478,7 @@ describe("Agent Chat Route", () => {
       expect(currentContent[0].text).toContain("Count: 1");
       expect(currentContent).toContainEqual({
         type: "image",
-        source: { type: "url", url: "https://cdn.example.com/reference.png" },
+        source: { type: "url", url: referenceUrl },
       });
     });
 

@@ -216,6 +216,32 @@ describe("Agent chat message segments", () => {
     });
   });
 
+  it("withholds image edit narration when the model omits the missing reference", async () => {
+    mockMessagesStream.mockImplementationOnce(() =>
+      createMockStreamWithImageTool("Recolor the photo"),
+    );
+    const response = await createTestApp().request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        agentEngine: "legacy",
+        projectId: testProject.id,
+        message: "Recolor this photo.",
+        canvasContext: {
+          shapes: [],
+          selectedShapeIds: [],
+          viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
+        },
+      }),
+    });
+    const events = parseSSE(await response.text());
+    expect(events.some(({ event }) => event === "message_delta")).toBe(false);
+    expect(events.find(({ event }) => event === "error")?.data).toMatchObject({
+      code: "MODEL_REFERENCE_NOT_FOUND",
+    });
+    expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
+  });
+
   it("persists user reference segments for attached references and selected canvas shapes", async () => {
     mockMessagesStream.mockImplementationOnce(() => createMockStreamWithText());
 

@@ -13,6 +13,7 @@ import { appLogger } from "../../lib/logger";
 import type { TurnLog } from "./agent-logger";
 import type { EmitActionContext, ToolExecutionStatus } from "./emit-action";
 import { emitPreparedToolAction, prepareToolAction } from "./emit-action";
+import { requestsImageEdit } from "./image-edit-target";
 import { REFERENCE_LIMIT_EXCEEDED, REFERENCE_NOT_FOUND } from "./image-reference-recovery";
 import {
   type AgentProtocolViolation,
@@ -186,12 +187,13 @@ export async function streamAndEmitTurn({
 
   // Reference validation can reject an entire batch. Hold its narration until we know the outcome.
   const checkReferenceResult = untrustedToolCalls.some((call) => {
-    if (ctx.referenceRecovery || call.name === "generate_image") return true;
-    const args = call.input;
+    const { input } = toPersistableToolUse(call);
     return (
-      args &&
-      typeof args === "object" &&
-      ("referenceIds" in args || "referenceId" in args || "preserveReferenceId" in args)
+      ctx.referenceRecovery ||
+      "referenceIds" in input ||
+      "referenceId" in input ||
+      "preserveReferenceId" in input ||
+      (call.name === "generate_image" && (requestsImageEdit(ctx) || "supersedesShapeIds" in input))
     );
   });
   const publishText = async () => {

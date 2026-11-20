@@ -63,6 +63,11 @@ function editRequest(ctx: ImageQuestionContext) {
   return ctx.currentEditRequest ?? ctx.questionState?.currentEditRequest ?? ctx.userMessage ?? "";
 }
 
+export function requestsImageEdit(ctx: ImageQuestionContext) {
+  const message = editRequest(ctx);
+  return EDIT.test(message) || ORIGINAL.test(message) || HISTORICAL_TARGET.test(message);
+}
+
 function resourceKey(url: string) {
   try {
     return mediaResourceKey(url);
@@ -253,19 +258,14 @@ export async function prepareImageEditTarget(
     );
   if (independent && NEW.test(message) && !recovery) return { tool };
   if (!confirmed && !recovery) {
-    const original = ORIGINAL.test(message) || HISTORICAL_TARGET.test(message);
+    const edit = requestsImageEdit(ctx);
     const declaredEdit = Boolean(
       tool.input.preserveReferenceId ||
         (Array.isArray(tool.input.supersedesShapeIds) && tool.input.supersedesShapeIds.length),
     );
     const creating = NEW.test(message);
-    if (creating && !original && !EDIT.test(message)) return { tool };
-    if (
-      !original &&
-      !declaredEdit &&
-      !EDIT.test(message) &&
-      (!submitted.length || STYLE.test(message) || !message)
-    )
+    if (creating && !edit) return { tool };
+    if (!edit && !declaredEdit && (!submitted.length || STYLE.test(message) || !message))
       return { tool };
   }
 
