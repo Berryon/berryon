@@ -155,6 +155,25 @@ export type DecompositionProvider =
   | "information";
 
 const bria = /\bbria(?:[ -]ad[ -]delayer)?\b/iu;
+
+// Only a complete question can be answered in place of the entire chat turn.
+export function isBriaInformationQuestion(ctx: ModeInput): boolean {
+  const message = (ctx.currentEditRequest ?? ctx.userMessage ?? "").normalize("NFKC").trim();
+  if (!bria.test(message)) return false;
+  const question = message
+    .replace(bria, "Bria")
+    .replace(/\s+/gu, " ")
+    .replace(/[?!.。]+$/u, "")
+    .replace(/[?.,!]\s*I(?: am|['’]m) (?:only|just) asking (?:for|about) the price$/iu, "")
+    .trim();
+  return [
+    /^(?:how much is bria|how (?:much|many credits) does bria cost|what(?: is|['’]s) the (?:price|cost) of bria)(?: to extract editable text(?: layers?)?)?$/iu,
+    /^(?:can bria extract editable text(?: layers?)?|does bria support editable text(?: layers?)?|can (?:you|I) use bria|do you support bria)$/iu,
+    /^(?:[请請][问問]\s*)?bria\s*(?:多少[钱錢]|(?:需要|要)?多少[积積]分|怎[么麼]收[费費]|的?[价價]格是多少)$/iu,
+    /^bria\s*(?:支持|支援|可以|能)(?:提取)?可(?:编辑|編輯)(?:文字|文本)(?:[图圖][层層])?[吗嗎]$/iu,
+  ].some((pattern) => pattern.test(question));
+}
+
 const editableObjects =
   /(?:可(?:编辑|編輯)(?:的)?(?:文字|文本|字體|字体)|(?:文字|文本)(?:可以|可)(?:编辑|編輯)|\b(?:editable (?:font|type|text)|text\b.{0,28}\beditable)\b)/iu;
 const editingWords =
@@ -207,6 +226,7 @@ export function resolveDecompositionProvider(ctx: ModeInput): DecompositionProvi
     .trim()
     .replace(/^(?:yes|好的|好|是的)[,，、]\s*/iu, "");
   if (ctx.confirmedBriaChoice === "keep") return "declined";
+  if (isBriaInformationQuestion(ctx)) return "information";
   const previous = latestCompletedOrQueuedSplit(ctx);
   const mentionsBria =
     bria.test(words) &&
@@ -364,7 +384,10 @@ export function shouldRouteDecompositionRequest(ctx: ModeInput) {
     (actionStart.test(commands.trim()) || layerShortcut.test(commands.trim()))
   )
     return true;
-  return resolveDecompositionProvider(ctx) !== "seedream-5-pro" || Boolean(writtenMode(commands));
+  const provider = resolveDecompositionProvider(ctx);
+  if (provider === "information")
+    return isBriaInformationQuestion(ctx) || Boolean(writtenMode(commands));
+  return provider !== "seedream-5-pro" || Boolean(writtenMode(commands));
 }
 
 export function resolveDecompositionMode(ctx: ModeInput): DecompositionMode | undefined {

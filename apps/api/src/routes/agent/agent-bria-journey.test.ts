@@ -26,6 +26,7 @@ import {
   readEvents,
   saveCanvas,
 } from "./agent-question-journey.test-helpers";
+import { startAgentRun } from "./agent-run-persistence";
 import agentRoute from "./index";
 
 const { makeModel } = vi.hoisted(() => ({ makeModel: vi.fn() }));
@@ -297,6 +298,62 @@ describe("Agent Bria decomposition journey", () => {
     expect((await projectGenerationTasks(projectId)).map(({ id }) => id).sort()).toEqual(
       prior.map(({ id }) => id).sort(),
     );
+    await expectCredits(0);
+  });
+
+  it("answers a price-only follow-up on an empty canvas without consulting a model", async () => {
+    const emptyCanvas = { ...canvasContext, shapes: [], selectedShapeIds: [] };
+    await saveCanvas(projectId, emptyCanvas);
+    const brief = "Write a poster brief in English without generating an image.";
+    const reply = "Use a short headline and one call to action.";
+    await startAgentRun({
+      projectId,
+      userId: owner,
+      model: "fixture",
+      selectedSkillId: null,
+      userMessage: { text: brief, content: [{ type: "text", content: brief }] },
+      assistantCompletion: { text: reply, content: [{ type: "text", content: reply }] },
+    });
+    stubModel(() => "<message>It costs 40 credits.</message>");
+    const events = await chat(
+      createApp(),
+      projectId,
+      "How many credits does Bria AD Delayer cost to extract editable text? I am only asking for the price.",
+      emptyCanvas,
+    );
+    expect(visibleText(events)).toContain(`${credits} credits per run`);
+    expect(events.at(-1)).toMatchObject({ event: "done", data: { status: "completed" } });
+    expect(makeModel).not.toHaveBeenCalled();
+    expect(events.some(({ event }) => event === "question" || event === "action")).toBe(false);
+    expect(await projectGenerationTasks(projectId)).toEqual([]);
+    await expectCredits(0);
+  });
+
+  it.each([
+    ["How much is Bria?", "40 credits"],
+    ["Bria 怎么收费？", "40 积分"],
+    ["Can Bria AD Delayer extract editable text?", "editable text layers"],
+    ["Bria 支持提取可编辑文字吗？", "可编辑文本"],
+  ])("directly answers the complete question %s", async (message, answer) => {
+    const events = await chat(createApp(), projectId, message);
+    expect(visibleText(events)).toContain(answer);
+    expect(makeModel).not.toHaveBeenCalled();
+    expect(await projectGenerationTasks(projectId)).toEqual([]);
+    await expectCredits(0);
+  });
+
+  it.each([
+    "How much does Bria AD Delayer cost? Then create a poster for my bakery.",
+    "Remove the background without using Bria AD Delayer.",
+    "Retry the failed poster generation without Bria AD Delayer.",
+    "Translate into Chinese: How much does Bria AD Delayer cost?",
+  ])("leaves the full request available to the model for %s", async (message) => {
+    const model = stubModel(() => "<message>I can help with that.</message>");
+    const events = await chat(createApp(), projectId, message);
+    expect(visibleText(events)).toBe("I can help with that.");
+    expect(model.doStreamCalls).toHaveLength(1);
+    expect(JSON.stringify(model.doStreamCalls[0]?.prompt)).toContain(message);
+    expect(await projectGenerationTasks(projectId)).toEqual([]);
     await expectCredits(0);
   });
 

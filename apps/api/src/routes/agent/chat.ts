@@ -43,6 +43,7 @@ import { finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
 import { runAgentRuntime } from "./agent-runtime";
 import { createAgentSteeringController } from "./agent-steering-controller";
 import type { ContextBudgetTelemetry } from "./context-budget";
+import { briaDecompositionInformation, isBriaInformationQuestion } from "./decompose-intent";
 import { loadRecentGenerationTaskContext } from "./generation-task-context";
 import {
   AGENT_V2_MODELS,
@@ -269,28 +270,29 @@ chatRoute.post("/", async (c) => {
       );
     } else body.persistedContent.push(skillSegment);
   }
-  if (skillRoute.kind === "needs_choice") {
+  const completeWithText = async (model: string, text: string) => {
     const startedAt = new Date().toISOString();
     const startMs = performance.now();
-    const choiceMessage = buildProductSkillChoiceMessage(skillRoute);
     const started = await startAgentRun({
       projectId: body.projectId,
       userId: session.user.id,
-      model: "skill-router",
+      model,
       requestId: c.var.requestId,
       clientSubmissionId: body.clientSubmissionId,
-      selectedSkillId: null,
+      selectedSkillId: skillRoute.skill?.id ?? null,
+      skillSnapshot: skillRoute.skill,
       userMessage: {
         text: body.message,
         content: body.persistedContent,
       },
       assistantCompletion: {
-        text: choiceMessage,
-        content: [{ type: "text", content: choiceMessage }],
+        text,
+        content: [{ type: "text", content: text }],
       },
     });
     if (started.duplicate) return ok(c, { runId: started.runId, duplicate: true });
     const { runId, userMessageId } = started;
+    c.header("X-Agent-Run-Id", runId);
     writeSessionLog({
       sessionId: body.projectId,
       projectId: body.projectId,
@@ -300,23 +302,23 @@ chatRoute.post("/", async (c) => {
       startedAt,
       finishedAt: new Date().toISOString(),
       userMessage: body.message,
-      model: "skill-router",
+      model,
       status: "completed",
       totalTurns: 0,
       totalDurationMs: performance.now() - startMs,
-      finalMessageTexts: [choiceMessage],
+      finalMessageTexts: [text],
       turns: [],
     });
 
     return streamSSE(c, async (stream) => {
       await stream.writeSSE({
         event: "run_started",
-        data: JSON.stringify({ runId, model: "skill-router" }),
+        data: JSON.stringify({ runId, model }),
       });
       await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
       await stream.writeSSE({
         event: "message_delta",
-        data: JSON.stringify({ text: choiceMessage }),
+        data: JSON.stringify({ text }),
       });
       await stream.writeSSE({ event: "text_segment_end", data: JSON.stringify({}) });
       await stream.writeSSE({
@@ -324,6 +326,14 @@ chatRoute.post("/", async (c) => {
         data: JSON.stringify(agentRunDoneSchema.parse({ runId, status: "completed" })),
       });
     });
+  };
+  if (skillRoute.kind === "needs_choice") {
+    return completeWithText("skill-router", buildProductSkillChoiceMessage(skillRoute));
+  }
+
+  const questionContext = { userMessage: body.message };
+  if (isBriaInformationQuestion(questionContext)) {
+    return completeWithText("decomposition-info", briaDecompositionInformation(questionContext));
   }
 
   let adapter: AgentModelAdapter | null = null;
