@@ -36,6 +36,8 @@ import {
   getVideoPlaceholderDimensions,
   type ImageMeta,
 } from "@/lib/image-assets";
+import { buildKlingLongImageFields } from "@/lib/kling-long-image-request";
+import { klingLongImagePlaceholderSize } from "@/lib/placeholder-layout";
 import { resizePlaceholderShape } from "@/lib/placeholder-shape";
 import { enhanceInpaintPrompt, enhancePrompt } from "@/lib/prompt-builder";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -96,6 +98,9 @@ export function useGenerationHandlers({
     animatedGif,
     gifFrameCount,
     gifFrameDurationMs,
+    longImageSkill,
+    longImageLength,
+    webpageSingleRole,
   } = generationParams;
   const isVideo = mediaMode === "video";
 
@@ -134,12 +139,28 @@ export function useGenerationHandlers({
         toast.error(t("actionBar.videoEdit.referenceLimit", { count: referenceLimit }));
         return false;
       }
+      const longImageFields = currentModel.longImage
+        ? buildKlingLongImageFields({
+            prompt: currentPrompt,
+            imageSize,
+            skill: longImageSkill,
+            length: longImageLength,
+            singleRole: webpageSingleRole,
+            referenceImages,
+          })
+        : null;
+      if (longImageFields && !longImageFields.ok) {
+        toast.error(longImageFields.message);
+        return false;
+      }
       if (await promptFirstPurchase(userId)) return false;
       if (useAIStore.getState().projectId !== projectId) return false;
       setPrompt("");
 
-      const { width: placeholderWidth, height: placeholderHeight } =
-        getPlaceholderDimensions(geomAspectRatio);
+      const placeholderFrame = currentModel.longImage
+        ? klingLongImagePlaceholderSize(longImageSkill, longImageLength)
+        : getPlaceholderDimensions(geomAspectRatio);
+      const { width: placeholderWidth, height: placeholderHeight } = placeholderFrame;
       const anchorShapeIds = getSelectedImageIds(selection);
       const reusableDraft =
         selection.type === "single-placeholder" && selection.mediaType === "image"
@@ -160,8 +181,13 @@ export function useGenerationHandlers({
         aspectRatio: currentAspectRatio,
         imageSize,
         numberOfImages: currentNumberOfImages,
-        referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
-        moodboardId: requestContext.moodboardId,
+        referenceImages: longImageFields?.ok
+          ? longImageFields.referenceImages
+          : referenceImages.length > 0
+            ? referenceImages
+            : undefined,
+        longImage: longImageFields?.ok ? longImageFields.longImage : undefined,
+        moodboardId: currentModel.longImage ? undefined : requestContext.moodboardId,
         quality: currentQuality,
         width: currentWidth,
         height: currentHeight,
@@ -228,9 +254,14 @@ export function useGenerationHandlers({
             taskId: task.id,
             aspectRatio: geomAspectRatio,
             modelId: currentModel.id,
-            modelName: currentModel.name,
+            modelName: currentModel.longImage
+              ? t("modelNames.klingV4LongImage")
+              : currentModel.name,
             prompt: currentPrompt,
             imageSize,
+            displaySize: currentModel.longImage
+              ? klingLongImagePlaceholderSize(longImageSkill, longImageLength)
+              : undefined,
             quality: currentQuality,
             requestedWidth: currentWidth,
             requestedHeight: currentHeight,

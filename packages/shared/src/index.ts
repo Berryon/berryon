@@ -33,6 +33,7 @@ export * from "./lib/apimart-content-policy";
 export * from "./lib/gif-output";
 export * from "./lib/gpt-image-2-validation";
 // Shared pricing helpers
+export * from "./lib/kling-long-image";
 export * from "./lib/quote-credits";
 export * from "./schemas/admin-agent-conversations";
 export * from "./schemas/admin-generation-tasks";

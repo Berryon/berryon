@@ -20,6 +20,7 @@ export const modelDescriptions = {
     midjourney_v8_2: "Latest Midjourney model with HD output",
     midjourney_v8_1: "Refined aesthetics with HD output",
     midjourney_v7: "Established Midjourney visual style",
+    kling_v4_long_image: "One tall product-detail or webpage image. Not Kling 4.0 video.",
   },
   video: {
     veo_3_1_fast_generate_preview: "Fast motion drafts",

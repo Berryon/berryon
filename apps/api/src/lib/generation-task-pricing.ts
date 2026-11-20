@@ -118,6 +118,7 @@ export async function getCreditsToReserve(input: SubmitGenerationRequest): Promi
       height: input.request.height,
       outputFormat: input.request.outputFormat,
       frameCount: input.request.frameCount,
+      longImage: input.request.longImage,
     }).finalCredits;
   }
 

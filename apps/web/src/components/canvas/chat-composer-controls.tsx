@@ -19,6 +19,7 @@ import { PromptLibraryPopover } from "./prompt-library-popover";
 interface ComposerControlRowProps {
   currentPrompt: string;
   hasReferenceImages: boolean;
+  referenceCount?: number;
   referenceDisabled: boolean;
   canUseSelectedCanvasImages: boolean;
   onInsertMentionTrigger: () => void;
@@ -36,6 +37,7 @@ interface ComposerControlRowProps {
 export function ComposerControlRow({
   currentPrompt,
   hasReferenceImages,
+  referenceCount = 0,
   referenceDisabled,
   canUseSelectedCanvasImages,
   onInsertMentionTrigger,
@@ -94,6 +96,7 @@ export function ComposerControlRow({
           <DirectGenerationSettings
             mediaMode={chatComposerMode === "generate-video" ? "video" : "image"}
             hasReferenceImages={hasReferenceImages}
+            referenceCount={referenceCount}
           />
         ) : null}
         {isAgentMode ? <ChatModelPreferences /> : null}

@@ -33,6 +33,8 @@ export interface PlaceholderOptions {
   resolution?: string;
   sourceVideoUrl?: string;
   position?: { x: number; y: number; anchorLeft?: boolean };
+  /** Visual frame. Stored aspect ratio stays the request value. */
+  displaySize?: { width: number; height: number };
 }
 
 // Create a placeholder shape for generating image
@@ -57,12 +59,14 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
     resolution,
     sourceVideoUrl,
     position,
+    displaySize,
   } = options;
   const normalizedAspectRatio = normalizeAspectRatio(aspectRatio);
 
   // Calculate dimensions based on aspect ratio
-  const { width, height } =
-    mediaType === "video"
+  const { width, height } = displaySize
+    ? displaySize
+    : mediaType === "video"
       ? getVideoPlaceholderDimensions(aspectRatio)
       : getPlaceholderDimensions(aspectRatio);
 

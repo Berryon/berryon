@@ -6,6 +6,7 @@ import {
   type GenerationTaskSummary,
   getImageModelConfig,
   getVideoModelConfig,
+  KLING_V4_LONG_IMAGE_MODEL_ID,
 } from "@repo/shared";
 import { compileGenerationContext } from "../../lib/generation-context-compiler";
 import {
@@ -33,6 +34,7 @@ import {
   resolveImageReference,
   resolveReferenceImageSize,
 } from "./image-reference-sizing";
+import { agentKlingLongImageOptions } from "./kling-long-image";
 import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
 import { recordAgentSkillUsage } from "./skill-history";
 import { getProductSkillDefinition } from "./skill-registry";
@@ -202,14 +204,23 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       );
     }
     // Preserve Seedream references for shared validation after the idempotent replay lookup.
-    const referenceLimit = model === "seedream-5-pro" ? 14 : (modelConfig.maxReferenceImages ?? 14);
+    const klingLongImage = model === KLING_V4_LONG_IMAGE_MODEL_ID;
+    const referenceLimit =
+      model === "seedream-5-pro"
+        ? 14
+        : klingLongImage
+          ? tool.input.longImageSkill === "webpage"
+            ? 2
+            : 3
+          : (modelConfig.maxReferenceImages ?? 14);
     assertReferenceLimit(selectedReferences.images.length, referenceLimit, modelConfig.name);
     const compiled = compileGenerationContext({
       model,
       prompt,
       referenceImages: selectedReferences.images,
-      brandContext: effect ? undefined : ctx.brandContext,
-      moodboardContext: effect ? undefined : ctx.moodboardContext,
+      brandContext: effect || klingLongImage ? undefined : ctx.brandContext,
+      moodboardContext: effect || klingLongImage ? undefined : ctx.moodboardContext,
+      applyMoodboardReferences: !klingLongImage,
       referenceLimit,
     });
     const effectAspectRatio = effect?.recipe.aspectRatio;
@@ -262,6 +273,9 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
           model,
           referenceImages: compiled.referenceImages,
           ...imageDefaults,
+          longImage: klingLongImage
+            ? agentKlingLongImageOptions(tool.input, compiled.referenceImages ?? [])
+            : undefined,
         },
         metadata: buildAgentTaskMetadata(
           compiled.metadata,

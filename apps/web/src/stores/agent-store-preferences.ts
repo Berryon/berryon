@@ -44,6 +44,9 @@ function persistDirectGenerationPreferences(projectId: string | null, state: Age
       width: state.directImageWidth,
       height: state.directImageHeight,
       midjourneyOptions: state.directMidjourneyOptions,
+      longImageSkill: state.directLongImageSkill,
+      longImageLength: state.directLongImageLength,
+      webpageSingleRole: state.directWebpageRole,
     },
     video: {
       modelId: state.directVideoModel.id,
@@ -68,6 +71,9 @@ function getDefaultDirectGenerationState() {
     directImageWidth: imageDefaults.width,
     directImageHeight: imageDefaults.height,
     directMidjourneyOptions: imageDefaults.midjourneyOptions,
+    directLongImageSkill: imageDefaults.longImageSkill,
+    directLongImageLength: imageDefaults.longImageLength,
+    directWebpageRole: imageDefaults.webpageSingleRole,
     directVideoAspectRatio: videoDefaults.videoAspectRatio,
     directVideoInputMode: undefined,
     directVideoDuration: videoDefaults.videoDuration,
@@ -305,6 +311,24 @@ export function createAgentPreferenceState(
       set({ directMidjourneyOptions: options });
       persistDirectGenerationPreferences(projectId, get());
     },
+    setDirectLongImageSkill: (
+      skill: AgentState["directLongImageSkill"],
+      projectId: string | null,
+    ) => {
+      set({ directLongImageSkill: skill });
+      persistDirectGenerationPreferences(projectId, get());
+    },
+    setDirectLongImageLength: (
+      length: AgentState["directLongImageLength"],
+      projectId: string | null,
+    ) => {
+      set({ directLongImageLength: length });
+      persistDirectGenerationPreferences(projectId, get());
+    },
+    setDirectWebpageRole: (role: AgentState["directWebpageRole"], projectId: string | null) => {
+      set({ directWebpageRole: role });
+      persistDirectGenerationPreferences(projectId, get());
+    },
     setDirectVideoAspectRatio: (
       ratio: AgentState["directVideoAspectRatio"],
       projectId: string | null,
@@ -355,6 +379,9 @@ export function createAgentPreferenceState(
         directImageWidth: imageClamped.width,
         directImageHeight: imageClamped.height,
         directMidjourneyOptions: imageClamped.midjourneyOptions,
+        directLongImageSkill: preferences.image.longImageSkill ?? imageClamped.longImageSkill,
+        directLongImageLength: preferences.image.longImageLength ?? imageClamped.longImageLength,
+        directWebpageRole: preferences.image.webpageSingleRole ?? imageClamped.webpageSingleRole,
         directVideoModel: videoModel,
         directVideoInputMode: preferences.video.videoInputMode,
         directVideoAspectRatio: videoClamped.videoAspectRatio,

@@ -27,6 +27,7 @@ export function buildImageDescription(): string {
     "Do not use for image analysis, design discussion, selecting or moving whole canvas shapes, or editing standalone text notes.",
     "Reference images are opt-in: choose exact catalog IDs or current canvas image shape IDs only when the user intends to use them; omit referenceIds for an independent image.",
     "This is a paid asynchronous submission and is not safe to retry automatically after an uncertain result.",
+    "kling-v4-long-image is Kling Image 4.0 Long Image, a single tall product-detail or webpage image, not Kling video. It requires longImageSkill ecommerce or webpage, imageSize 1K or 2K, numberOfImages 1, and no aspect ratio, width, height, or watermark. Ecommerce requires 1-3 referenceIds and longImageLength short, medium, or long. Webpage omits length; zero references, or at most two with the first as style and the second as subject unless longImageWebpageRole selects the single reference role.",
     `Supported image model IDs: ${IMAGE_MODEL_LIST.map((model) => model.id).join(", ")}.`,
   ].join(" ");
 }

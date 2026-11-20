@@ -25,6 +25,29 @@ export const canvasErrors = {
     outputPolicy:
       "The generated result did not pass platform content review and was not delivered.",
   },
+  klingLongImage: {
+    KLING_LONG_IMAGE_PROMPT: "Enter a prompt within the long-image length limit.",
+    KLING_LONG_IMAGE_SKILL: "Choose a product detail page or a webpage.",
+    KLING_LONG_IMAGE_LENGTH: "Choose short, medium, or long for a product detail page.",
+    KLING_LONG_IMAGE_RESOLUTION: "Kling Image 4.0 Long Image only supports 1K or 2K.",
+    KLING_LONG_IMAGE_COUNT: "This model returns one long image per request.",
+    KLING_LONG_IMAGE_ASPECT: "This model does not use an aspect ratio. Height follows the content.",
+    KLING_LONG_IMAGE_DIMENSIONS: "This model does not accept width or height.",
+    KLING_LONG_IMAGE_QUALITY: "This model does not have a quality tier.",
+    KLING_LONG_IMAGE_FORMAT: "This model does not support GIF or a custom format.",
+    KLING_LONG_IMAGE_ECOMMERCE_REFS: "A product detail page needs 1 to 3 product images.",
+    KLING_LONG_IMAGE_WEBPAGE_REFS:
+      "A webpage can use at most one style image and one subject image.",
+    KLING_LONG_IMAGE_WEBPAGE_LENGTH: "Webpage mode does not use a length setting.",
+    KLING_LONG_IMAGE_WEBPAGE_ROLES: "Use each webpage role once: style or subject.",
+    KLING_LONG_IMAGE_MOODBOARD:
+      "Attach product, style, or subject images directly. Moodboards are not used.",
+    KLING_LONG_IMAGE_NEGATIVE: "This model does not support a negative prompt.",
+    KLING_LONG_IMAGE_REF_TYPE: "Reference images must be JPG or PNG.",
+    KLING_LONG_IMAGE_REF_SIZE: "Each reference image must be 30 MB or smaller.",
+    KLING_LONG_IMAGE_REF_DIMENSIONS: "Each reference image must be at least 300 px on both sides.",
+    KLING_LONG_IMAGE_REF_RATIO: "Each reference image must have a ratio between 2:5 and 5:2.",
+  },
   gptImage2: {
     integer: "Width and height must be integers",
     positive: "Width and height must be greater than 0",

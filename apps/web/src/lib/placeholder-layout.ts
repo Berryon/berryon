@@ -24,6 +24,42 @@ export interface PlaceholderDraftMeta {
   [key: string]: string | number | boolean | undefined;
 }
 
+export const LONG_IMAGE_DISPLAY_WIDTH = 420;
+
+export function klingLongImagePlaceholderSize(
+  skill: "ecommerce" | "webpage",
+  length: "short" | "medium" | "long",
+): { width: number; height: number } {
+  const sections = skill === "webpage" ? 4 : length === "short" ? 3 : length === "long" ? 10 : 6;
+  return { width: LONG_IMAGE_DISPLAY_WIDTH, height: LONG_IMAGE_DISPLAY_WIDTH * sections };
+}
+
+/** Readable column for a very tall result. The asset keeps the real pixel size. */
+export function getLongImageDisplaySize(
+  pixelWidth: number,
+  pixelHeight: number,
+): { w: number; h: number } {
+  const width = LONG_IMAGE_DISPLAY_WIDTH;
+  const height = Math.max(1, Math.round((width * pixelHeight) / Math.max(1, pixelWidth)));
+  return { w: width, h: height };
+}
+
+export function getLongImageResultFrame(
+  frame: PlaceholderFrame,
+  dimensions: { width: number; height: number },
+): PlaceholderFrame {
+  const { w, h } = getLongImageDisplaySize(dimensions.width, dimensions.height);
+  const dx = (frame.w - w) / 2;
+  const dy = (frame.h - h) / 2;
+  const rotation = frame.rotation ?? 0;
+  return {
+    x: frame.x + dx * Math.cos(rotation) - dy * Math.sin(rotation),
+    y: frame.y + dx * Math.sin(rotation) + dy * Math.cos(rotation),
+    w,
+    h,
+  };
+}
+
 export const DEFAULT_PLACEHOLDER_BASE_SIZE = 640;
 export const DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE = 640;
 

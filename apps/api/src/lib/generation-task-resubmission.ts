@@ -109,6 +109,7 @@ async function quoteStoredGenerationTaskCredits(task: StoredGenerationTask) {
       height: tagged.payload.height,
       outputFormat: tagged.payload.outputFormat,
       frameCount: tagged.payload.frameCount,
+      longImage: tagged.payload.longImage,
     }).finalCredits;
   }
   if (tagged.operation === "upscale") {

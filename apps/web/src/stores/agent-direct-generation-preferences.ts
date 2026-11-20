@@ -30,6 +30,9 @@ export interface PersistedImagePreferences {
   width?: number;
   height?: number;
   midjourneyOptions?: MidjourneyOptions;
+  longImageSkill?: "ecommerce" | "webpage";
+  longImageLength?: "short" | "medium" | "long";
+  webpageSingleRole?: "style" | "subject";
 }
 
 export interface PersistedVideoPreferences {
@@ -127,6 +130,17 @@ function parseImagePreferences(raw: unknown): PersistedImagePreferences | null {
     midjourneyOptions: isMidjourneyOptions(value.midjourneyOptions)
       ? value.midjourneyOptions
       : undefined,
+    ...(value.longImageSkill === "webpage" || value.longImageSkill === "ecommerce"
+      ? { longImageSkill: value.longImageSkill }
+      : {}),
+    ...(value.longImageLength === "short" ||
+    value.longImageLength === "medium" ||
+    value.longImageLength === "long"
+      ? { longImageLength: value.longImageLength }
+      : {}),
+    ...(value.webpageSingleRole === "style" || value.webpageSingleRole === "subject"
+      ? { webpageSingleRole: value.webpageSingleRole }
+      : {}),
   };
 }
 

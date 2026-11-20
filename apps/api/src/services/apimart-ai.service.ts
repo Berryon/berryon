@@ -119,6 +119,7 @@ export class ApimartAIService implements IAIService {
       height: params.height,
       outputFormat: params.outputFormat,
       frameCount: params.frameCount,
+      longImage: params.longImage,
     }).finalCredits;
   }
 

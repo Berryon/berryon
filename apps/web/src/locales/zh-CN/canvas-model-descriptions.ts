@@ -20,6 +20,7 @@ export const modelDescriptions = {
     midjourney_v8_2: "最新版本，支持高清输出",
     midjourney_v8_1: "审美更稳，支持高清输出",
     midjourney_v7: "成熟的 Midjourney 视觉风格",
+    kling_v4_long_image: "一张商品详情或网页长图。不是可灵 4.0 视频。",
   },
   video: {
     veo_3_1_fast_generate_preview: "快速试镜头，适合草稿",

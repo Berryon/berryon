@@ -2,6 +2,9 @@ import type {
   AspectRatio,
   ImageQuality,
   ImageSize,
+  KlingLongImageLength,
+  KlingLongImageRole,
+  KlingLongImageSkill,
   MidjourneyOptions,
   VideoAspectRatio,
   VideoInputMode,
@@ -66,6 +69,10 @@ export interface GenerationParams {
   animatedGif: boolean;
   gifFrameCount: number;
   gifFrameDurationMs: number;
+  /** Kling Image 4.0 Long Image. Ignored by other models. */
+  longImageSkill: KlingLongImageSkill;
+  longImageLength: KlingLongImageLength;
+  webpageSingleRole: KlingLongImageRole;
 }
 
 export interface PendingGenerationDraft {
@@ -106,6 +113,9 @@ export interface ImageParamsWish {
   gifFrameDurationMs?: number;
   /** GIF is text-to-image only; references force the still-image edit path. */
   hasReferenceImages?: boolean;
+  longImageSkill?: KlingLongImageSkill;
+  longImageLength?: KlingLongImageLength;
+  webpageSingleRole?: KlingLongImageRole;
 }
 
 export interface VideoParamsWish {
@@ -251,6 +261,9 @@ export function clampImageParamsForModel(
   animatedGif: boolean;
   gifFrameCount: number;
   gifFrameDurationMs: number;
+  longImageSkill: KlingLongImageSkill;
+  longImageLength: KlingLongImageLength;
+  webpageSingleRole: KlingLongImageRole;
 } {
   let aspectRatio: AspectRatio;
   if (model.supportsCustomDimensions && wish.aspectRatio) {
@@ -299,6 +312,13 @@ export function clampImageParamsForModel(
     raw: Boolean(model.supportsRaw && wish.midjourneyOptions?.raw),
   };
 
+  const longImageSkill = wish.longImageSkill === "webpage" ? "webpage" : "ecommerce";
+  const longImageLength =
+    wish.longImageLength === "short" || wish.longImageLength === "long"
+      ? wish.longImageLength
+      : "medium";
+  const webpageSingleRole = wish.webpageSingleRole === "subject" ? "subject" : "style";
+
   return {
     aspectRatio,
     imageSize,
@@ -310,6 +330,9 @@ export function clampImageParamsForModel(
     animatedGif,
     gifFrameCount,
     gifFrameDurationMs,
+    longImageSkill,
+    longImageLength,
+    webpageSingleRole,
   };
 }
 
@@ -426,6 +449,11 @@ export function getGenerationSettingsSummary(params: GenerationParams): string {
     const width = params.width ?? 1024;
     const height = params.height ?? 1024;
     return `${width}x${height}${params.numberOfImages > 1 ? ` x${params.numberOfImages}` : ""}${gifSuffix}`;
+  }
+
+  if (params.currentModel.longImage) {
+    const length = params.longImageSkill === "webpage" ? "" : `${params.longImageLength} · `;
+    return `${params.longImageSkill} · ${length}${params.imageSize}`;
   }
 
   const sizePrefix = params.currentModel.supportedSizes.length > 1 ? `${params.imageSize} · ` : "";

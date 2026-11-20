@@ -2,6 +2,7 @@ import type { ConfirmUpload, ConfirmUploadResponse, PresignUploadResponse } from
 import { i18n } from "@/i18n";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
 import { normalizeImageFile } from "@/lib/image-upload-file";
+import { klingLongImageFileIssue } from "@/lib/kling-long-image-request";
 import type { RefImage } from "./reference-image-stack";
 
 type ReferenceImageContentType = ConfirmUpload["contentType"];
@@ -27,6 +28,8 @@ interface ConfirmReferenceImageInput extends PresignReferenceImageInput {
 interface UploadReferenceImageOptions {
   projectId: string;
   file: File;
+  /** Reject files Kling Image 4.0 Long Image cannot use as references. */
+  klingLongImage?: boolean;
 }
 
 interface UploadReferenceImageRefsOptions {
@@ -34,6 +37,7 @@ interface UploadReferenceImageRefsOptions {
   refs: readonly RefImage[];
   updateRefs: (updater: (refs: RefImage[]) => RefImage[]) => void;
   onError: (error: unknown) => void;
+  klingLongImage?: boolean;
 }
 
 export interface UploadReferenceImageDeps {
@@ -96,7 +100,7 @@ const defaultReferenceImageUploadDeps: UploadReferenceImageDeps = {
 };
 
 export async function uploadReferenceImageFile(
-  { projectId, file }: UploadReferenceImageOptions,
+  { projectId, file, klingLongImage = false }: UploadReferenceImageOptions,
   deps: UploadReferenceImageDeps = defaultReferenceImageUploadDeps,
 ): Promise<ConfirmUploadResponse> {
   const normalizedFile = await normalizeImageFile(file);
@@ -105,6 +109,15 @@ export async function uploadReferenceImageFile(
   }
   file = normalizedFile;
   const dimensions = await deps.readDimensions(file);
+  if (klingLongImage) {
+    const message = klingLongImageFileIssue({
+      mimeType: file.type,
+      fileSize: file.size,
+      width: dimensions.width,
+      height: dimensions.height,
+    });
+    if (message) throw new Error(message);
+  }
   const uploadInput = {
     projectId,
     filename: file.name,
@@ -153,10 +166,11 @@ export function uploadReferenceImageRefs({
   refs,
   updateRefs,
   onError,
+  klingLongImage,
 }: UploadReferenceImageRefsOptions): void {
   for (const ref of refs) {
     if (!ref.file) continue;
-    void uploadReferenceImageFile({ projectId, file: ref.file })
+    void uploadReferenceImageFile({ projectId, file: ref.file, klingLongImage })
       .then((uploaded) => {
         updateRefs((prev) =>
           prev.map((item) =>

@@ -136,6 +136,24 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .describe(
           "Source canvas shape IDs for this revision. Record only for an explicit refinement, revision, or new version of those shapes. This is provenance only: all originals remain visible and usable; it does not mark any image obsolete.",
         ),
+      longImageSkill: z
+        .enum(["ecommerce", "webpage"])
+        .optional()
+        .describe(
+          "Required for kling-v4-long-image only. ecommerce is a product detail page and needs 1-3 product referenceIds. webpage is a webpage design and must not send length.",
+        ),
+      longImageLength: z
+        .enum(["short", "medium", "long"])
+        .optional()
+        .describe(
+          "Ecommerce length for kling-v4-long-image: short, medium, or long. Omit for webpage; sending it is rejected.",
+        ),
+      longImageWebpageRole: z
+        .enum(["style", "subject"])
+        .optional()
+        .describe(
+          "When kling-v4-long-image webpage mode has exactly one reference, whether that image is style or subject. Two references are style then subject in referenceIds order.",
+        ),
       referenceIds: z
         .array(z.string())
         .max(14)

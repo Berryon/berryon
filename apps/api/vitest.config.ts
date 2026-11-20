@@ -33,6 +33,7 @@ const unitTests = [
   "provider-retry",
   "apimart-provider-http",
   "apimart-image-model-configs",
+  "apimart-image-adapter",
   "apimart-video-adapter",
   "rate-limit",
   "signup-attribution",

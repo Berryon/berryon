@@ -20,6 +20,7 @@ import {
   clampGifFrameDurationMs,
   clampImageParamsForModel as clampImageParams,
   clampVideoInputModeForModel,
+  type GenerationParams,
   getCustomDimensionError,
   getGenerationSettingsSummary,
   getGifFrameBudgetError,
@@ -109,6 +110,9 @@ export function FloatingActionBar({
     animatedGif,
     gifFrameCount,
     gifFrameDurationMs,
+    longImageSkill,
+    longImageLength,
+    webpageSingleRole,
   } = params;
   const isVideo = mediaMode === "video";
   const isRemixMode = remixSession.status === "active" && remixSession.draft !== null;
@@ -137,6 +141,9 @@ export function FloatingActionBar({
         gifFrameCount: prev.gifFrameCount,
         gifFrameDurationMs: prev.gifFrameDurationMs,
         hasReferenceImages: hasReferenceImagesRef.current,
+        longImageSkill: prev.longImageSkill,
+        longImageLength: prev.longImageLength,
+        webpageSingleRole: prev.webpageSingleRole,
       });
       return { ...prev, currentModel: model, ...clamped };
     });
@@ -156,6 +163,9 @@ export function FloatingActionBar({
         gifFrameCount: prev.gifFrameCount,
         gifFrameDurationMs: prev.gifFrameDurationMs,
         hasReferenceImages: hasReferenceImagesRef.current,
+        longImageSkill: prev.longImageSkill,
+        longImageLength: prev.longImageLength,
+        webpageSingleRole: prev.webpageSingleRole,
       });
       return { ...prev, ...clamped };
     });
@@ -175,6 +185,9 @@ export function FloatingActionBar({
         gifFrameCount: clampGifFrameCount(count),
         gifFrameDurationMs: prev.gifFrameDurationMs,
         hasReferenceImages: hasReferenceImagesRef.current,
+        longImageSkill: prev.longImageSkill,
+        longImageLength: prev.longImageLength,
+        webpageSingleRole: prev.webpageSingleRole,
       });
       return { ...prev, ...clamped };
     });
@@ -208,6 +221,15 @@ export function FloatingActionBar({
   }, []);
   const setImageSize = useCallback((size: ImageSize) => {
     setParams((prev) => ({ ...prev, imageSize: size }));
+  }, []);
+  const setLongImageSkill = useCallback((skill: GenerationParams["longImageSkill"]) => {
+    setParams((prev) => ({ ...prev, longImageSkill: skill }));
+  }, []);
+  const setLongImageLength = useCallback((length: GenerationParams["longImageLength"]) => {
+    setParams((prev) => ({ ...prev, longImageLength: length }));
+  }, []);
+  const setWebpageSingleRole = useCallback((role: GenerationParams["webpageSingleRole"]) => {
+    setParams((prev) => ({ ...prev, webpageSingleRole: role }));
   }, []);
   const setNumberOfImages = useCallback((num: number) => {
     setParams((prev) => ({ ...prev, numberOfImages: num }));
@@ -297,7 +319,11 @@ export function FloatingActionBar({
     () => (remixSession.draft ? createCanvasRemixReferenceImages(remixSession.draft) : []),
     [remixSession.draft],
   );
-  let referenceLimit = currentModel.maxReferenceImages ?? MAX_IMAGE_REFERENCE_IMAGES;
+  let referenceLimit = currentModel.longImage
+    ? longImageSkill === "webpage"
+      ? 2
+      : 3
+    : (currentModel.maxReferenceImages ?? MAX_IMAGE_REFERENCE_IMAGES);
   if (isRemixMode) {
     referenceLimit = inheritedRefImages.length;
   } else if (isVideo) {
@@ -316,6 +342,7 @@ export function FloatingActionBar({
     selection,
     projectId,
     referenceLimit,
+    klingLongImage: currentModel.longImage === true,
     referenceOverride: isRemixMode ? inheritedRefImages : null,
   });
   const displayedRefImages = isVideo ? visibleRefImages : orderedRefImages;
@@ -487,6 +514,12 @@ export function FloatingActionBar({
         height,
         outputFormat: animatedGif && displayedRefImages.length === 0 ? "gif" : undefined,
         frameCount: animatedGif ? gifFrameCount : undefined,
+        longImage: currentModel.longImage
+          ? {
+              skill: longImageSkill,
+              ...(longImageSkill === "ecommerce" ? { length: longImageLength } : {}),
+            }
+          : undefined,
       }).finalCredits;
 
   const gifFrameBudgetError =
@@ -500,10 +533,23 @@ export function FloatingActionBar({
       customDimensionError !== null) ||
     Boolean(gifFrameBudgetError);
 
-  const settingsSummary =
-    !isVideo && currentModel.preservesReferenceDimensions && displayedRefImages.length > 0
-      ? t("settings.referenceDimensionsSummary")
-      : getGenerationSettingsSummary(params);
+  let settingsSummary = getGenerationSettingsSummary(params);
+  if (!isVideo && currentModel.longImage) {
+    const modeLabel = t(
+      longImageSkill === "webpage" ? "settings.longImage.webpage" : "settings.longImage.ecommerce",
+    );
+    const lengthLabel =
+      longImageSkill === "ecommerce"
+        ? ` · ${t(`settings.longImage.lengthOption.${longImageLength}`)}`
+        : "";
+    settingsSummary = `${modeLabel}${lengthLabel} · ${imageSize}`;
+  } else if (
+    !isVideo &&
+    currentModel.preservesReferenceDimensions &&
+    displayedRefImages.length > 0
+  ) {
+    settingsSummary = t("settings.referenceDimensionsSummary");
+  }
 
   return (
     <div
@@ -581,6 +627,18 @@ export function FloatingActionBar({
           if (!quoteUnavailable) void handleGenerate();
         }}
         handleInpaint={handleInpaint}
+        longImage={
+          currentModel.longImage
+            ? {
+                skill: longImageSkill,
+                setSkill: setLongImageSkill,
+                length: longImageLength,
+                setLength: setLongImageLength,
+                singleRole: webpageSingleRole,
+                setSingleRole: setWebpageSingleRole,
+              }
+            : undefined
+        }
         refImages={displayedRefImages}
         maxReferenceImages={referenceLimit}
         onSwapStartEndFrames={handleSwapStartEndFrames}

@@ -3,6 +3,9 @@ import type {
   ImageModelConfig,
   ImageQuality,
   ImageSize,
+  KlingLongImageLength,
+  KlingLongImageRole,
+  KlingLongImageSkill,
   MidjourneyOptions,
   VideoAspectRatio,
   VideoModelConfig,
@@ -19,6 +22,7 @@ import {
 } from "@/stores/ai-store-constants";
 import { AspectRatioIcon } from "./aspect-ratio-icon";
 import { GptImageSizeInput } from "./gpt-image-size-input";
+import { LongImageSettings } from "./long-image-settings";
 import { MidjourneySettings } from "./midjourney-settings";
 import { VideoDurationSlider } from "./video-duration-slider";
 
@@ -96,6 +100,15 @@ export interface ImageSettingsProps {
   hasReferenceImages: boolean;
   /** Animated GIF controls; only passed for gif-capable models (GPT Image 2.6). */
   gifSettings?: ImageSettingsGifProps;
+  longImage?: {
+    skill: KlingLongImageSkill;
+    setSkill: (skill: KlingLongImageSkill) => void;
+    length: KlingLongImageLength;
+    setLength: (length: KlingLongImageLength) => void;
+    singleRole: KlingLongImageRole;
+    setSingleRole: (role: KlingLongImageRole) => void;
+    referenceCount: number;
+  };
 }
 
 export function ImageSettings({
@@ -118,6 +131,7 @@ export function ImageSettings({
   setMidjourneyOptions,
   hasReferenceImages,
   gifSettings,
+  longImage,
 }: ImageSettingsProps) {
   const { t } = useTranslation("canvas");
 
@@ -145,6 +159,22 @@ export function ImageSettings({
     () => Array.from({ length: currentModel.maxImages }, (_, i) => i + 1),
     [currentModel.maxImages],
   );
+
+  if (currentModel.longImage && longImage) {
+    return (
+      <LongImageSettings
+        skill={longImage.skill}
+        setSkill={longImage.setSkill}
+        length={longImage.length}
+        setLength={longImage.setLength}
+        singleRole={longImage.singleRole}
+        setSingleRole={longImage.setSingleRole}
+        referenceCount={longImage.referenceCount}
+        imageSize={imageSize}
+        setImageSize={setImageSize}
+      />
+    );
+  }
 
   return (
     <>

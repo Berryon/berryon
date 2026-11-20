@@ -16,6 +16,8 @@ import type {
 import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION } from "../schemas/ai-image";
 import type { DecomposeProcessingMode } from "../schemas/decompose-image";
 import { gifCreditsMultiplier } from "./gif-output";
+import type { KlingLongImageOptions } from "./kling-long-image";
+import { klingLongImageSupplierUsd } from "./kling-long-image";
 
 export type FixedOperationPricingId =
   | "image-edit"
@@ -88,12 +90,33 @@ export function quoteImageCredits(input: {
   /** Animated GIF output: one per-image credit block per GIF_CREDITS_FRAME_BLOCK frames. */
   outputFormat?: "png" | "gif";
   frameCount?: number;
+  /** Kling Image 4.0 Long Image mode. Defaults to ecommerce medium when omitted. */
+  longImage?: Pick<KlingLongImageOptions, "skill" | "length">;
 }): CreditQuote {
   const binding = IMAGE_MODEL_PRICING_MAP[input.modelId];
   const profile = getPricingProfile(binding.profileId);
   const numberOfImages = input.numberOfImages ?? 1;
   const referenceImageCount = input.referenceImageCount ?? 0;
   const gifMultiplier = input.outputFormat === "gif" ? gifCreditsMultiplier(input.frameCount) : 1;
+  if (profile.longImageUsd) {
+    const skill = input.longImage?.skill ?? "ecommerce";
+    const length = skill === "ecommerce" ? (input.longImage?.length ?? "medium") : undefined;
+    if (!Number.isInteger(referenceImageCount) || referenceImageCount < 0) {
+      throw new Error("referenceImageCount must be a non-negative integer");
+    }
+    return buildQuote({
+      profileId: binding.profileId,
+      baseCredits: creditsFromUsdCost(
+        klingLongImageSupplierUsd({
+          skill,
+          length,
+          imageSize: input.imageSize,
+          referenceImageCount,
+        }),
+      ),
+      quantity: 1,
+    });
+  }
   if (
     profile.referenceImageCredits !== undefined &&
     (!Number.isInteger(referenceImageCount) || referenceImageCount < 0 || referenceImageCount > 14)

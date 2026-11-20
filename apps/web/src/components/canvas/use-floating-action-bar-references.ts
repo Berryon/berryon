@@ -16,6 +16,7 @@ interface UseFloatingActionBarReferencesArgs {
   projectId: string | null;
   referenceLimit: number;
   referenceOverride?: RefImage[] | null;
+  klingLongImage?: boolean;
 }
 
 export function useFloatingActionBarReferences({
@@ -23,6 +24,7 @@ export function useFloatingActionBarReferences({
   projectId,
   referenceLimit,
   referenceOverride,
+  klingLongImage = false,
 }: UseFloatingActionBarReferencesArgs) {
   const { t } = useTranslation("canvas");
   const enterPickRefImageModeForGeneration = useAIStore(
@@ -80,7 +82,7 @@ export function useFloatingActionBarReferences({
       }
       const input = document.createElement("input");
       input.type = "file";
-      input.accept = "image/*";
+      input.accept = klingLongImage ? "image/jpeg,image/png,.jpg,.jpeg,.png" : "image/*";
       input.multiple = slotIndex === undefined;
       input.onchange = (event) => {
         const files = Array.from((event.target as HTMLInputElement).files ?? []);
@@ -98,6 +100,7 @@ export function useFloatingActionBarReferences({
         }
         uploadReferenceImageRefs({
           projectId,
+          klingLongImage,
           refs: newRefs,
           updateRefs: setManualRefImages,
           onError: (error) =>
@@ -106,7 +109,7 @@ export function useFloatingActionBarReferences({
       };
       input.click();
     },
-    [orderedRefImages.length, placeRefInOrder, projectId, referenceLimit, t],
+    [klingLongImage, orderedRefImages.length, placeRefInOrder, projectId, referenceLimit, t],
   );
 
   const handlePickFromCanvas = useCallback(

@@ -549,6 +549,28 @@ export const canvas = {
     gifFrameCount: "Frames",
     gifFrameDuration: "Frame ms",
     gifReferenceDisabled: "Animated GIF is only available without reference images.",
+    longImage: {
+      mode: "Page",
+      ecommerce: "Product page",
+      webpage: "Webpage",
+      length: "Length",
+      lengthOption: {
+        short: "Short",
+        medium: "Medium",
+        long: "Long",
+      },
+      shortHint: "About 2–5 sections",
+      mediumHint: "About 6–10 sections",
+      longHint: "About 11–18 sections",
+      ecommerceRefs: "Attach 1–3 product images. Mention them as @Image1, @Image2, and @Image3.",
+      webpageRefs:
+        "Optional: one style image and one subject image. With two images, the first is style and the second is subject. Reorder to swap.",
+      singleRole: "This image is",
+      style: "Style",
+      subject: "Subject",
+      wait: "A long page can take several minutes. 2K long pages are the slowest.",
+      notVideo: "This is Kling Image 4.0 Long Image, not Kling 4.0 video.",
+    },
     qualityOption: {
       low: "Low",
       medium: "Medium",
@@ -573,6 +595,9 @@ export const canvas = {
   modelSelect: {
     memberOnly: "Member plan required",
     premiumLabel: "Premium",
+  },
+  modelNames: {
+    klingV4LongImage: "Kling Image 4.0 Long Image",
   },
   modelDescriptions,
   scriptToolbar: {

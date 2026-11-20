@@ -10,6 +10,9 @@ import type {
   AspectRatio,
   ImageQuality,
   ImageSize,
+  KlingLongImageLength,
+  KlingLongImageRole,
+  KlingLongImageSkill,
   MidjourneyOptions,
   VideoAspectRatio,
   VideoInputMode,
@@ -97,6 +100,14 @@ interface FloatingActionBarSurfaceProps {
   remixReferenceCount: number;
   onExitRemix: () => void;
   promptFocusRequestKey?: number | string;
+  longImage?: {
+    skill: KlingLongImageSkill;
+    setSkill: (skill: KlingLongImageSkill) => void;
+    length: KlingLongImageLength;
+    setLength: (length: KlingLongImageLength) => void;
+    singleRole: KlingLongImageRole;
+    setSingleRole: (role: KlingLongImageRole) => void;
+  };
 }
 
 export function FloatingActionBarSurface({
@@ -167,6 +178,7 @@ export function FloatingActionBarSurface({
   remixReferenceCount,
   onExitRemix,
   promptFocusRequestKey,
+  longImage,
 }: FloatingActionBarSurfaceProps) {
   const { t } = useTranslation("canvas");
   const isInpaintMode = editMode === "inpaint";
@@ -330,6 +342,9 @@ export function FloatingActionBarSurface({
                             onFrameDurationChange: setGifFrameDurationMs,
                           }
                         : undefined,
+                    longImage: longImage
+                      ? { ...longImage, referenceCount: refImages.length }
+                      : undefined,
                   }}
                   videoSettingsProps={{
                     currentVideoModel,

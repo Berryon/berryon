@@ -12,6 +12,34 @@ import { getAgentImageSizes, resolveAgentImageRequestDefaults } from "./generati
 /** Validate the Agent's choices before submission; never infer an edit target or replace dimensions. */
 export function resolveAgentImageParameters(model: AIModel, input: Record<string, unknown>) {
   const config = getImageModelConfig(model);
+  if (config.longImage) {
+    const size = imageSizeSchema.safeParse(input.imageSize ?? "1K");
+    if (!size.success || (size.data !== "1K" && size.data !== "2K")) {
+      throw invalid(
+        "Kling Image 4.0 Long Image only supports 1K or 2K.",
+        "KLING_LONG_IMAGE_RESOLUTION",
+      );
+    }
+    if (input.width !== undefined || input.height !== undefined) {
+      throw invalid(
+        "Kling Image 4.0 Long Image does not accept width or height.",
+        "KLING_LONG_IMAGE_DIMENSIONS",
+      );
+    }
+    if (input.aspectRatio !== undefined && input.aspectRatio !== "1:1") {
+      throw invalid(
+        "Kling Image 4.0 Long Image does not support aspect ratio. Height follows the content.",
+        "KLING_LONG_IMAGE_ASPECT",
+      );
+    }
+    if (Number(input.numberOfImages ?? 1) !== 1) {
+      throw invalid(
+        "Kling Image 4.0 Long Image returns one image per request.",
+        "KLING_LONG_IMAGE_COUNT",
+      );
+    }
+    return { aspectRatio: "1:1" as const, numberOfImages: 1, imageSize: size.data };
+  }
   const supportedSizes = getAgentImageSizes(model);
   const defaultSize = supportedSizes.includes("1K") ? "1K" : supportedSizes[0];
   const size = imageSizeSchema.safeParse(input.imageSize ?? defaultSize);

@@ -40,6 +40,7 @@ export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
   "midjourney-v8.2": { profileId: "image-midjourney" },
   "midjourney-v8.1": { profileId: "image-midjourney" },
   "midjourney-v7": { profileId: "image-midjourney" },
+  "kling-v4-long-image": { profileId: "image-kling-long" },
 };
 
 export const VIDEO_MODEL_PRICING_MAP: Record<VideoModel, ModelPricingBinding> = {

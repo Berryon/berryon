@@ -1,3 +1,4 @@
+import { KLING_V4_LONG_IMAGE_MODEL_ID } from "@repo/shared";
 import {
   AssetRecordType,
   createShapeId,
@@ -11,6 +12,7 @@ import { writeGenerationBinding } from "../generation-binding";
 import { getImageDimensions } from "../image-assets-helpers";
 import {
   DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE,
+  getLongImageResultFrame,
   getResizedPlaceholderFrame,
   getResizedResultFrame,
 } from "../placeholder-layout";
@@ -29,12 +31,13 @@ export const updatePlaceholderWithImage = async (
   imageUrl: string,
   imageId?: string,
   metaOverride?: Partial<ImageMeta>,
+  knownDimensions?: { width: number; height: number },
 ): Promise<void> => {
   const initialShape = editor.getShape<TLImageShape>(shapeId as TLShapeId);
   if (!initialShape || initialShape.type !== "image") return;
 
-  // Get image dimensions
-  const dimensions = await getImageDimensions(imageUrl);
+  // Known task dimensions avoid decoding a multi-megabyte tall PNG in the browser.
+  const dimensions = knownDimensions ?? (await getImageDimensions(imageUrl));
   const shape = editor.getShape<TLImageShape>(shapeId as TLShapeId);
   if (!shape || shape.type !== "image") return;
   if (shape.props.assetId !== initialShape.props.assetId) return;
@@ -74,23 +77,35 @@ export const updatePlaceholderWithImage = async (
     throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
 
   // Get current meta and update it
+  const longImage = currentMeta.modelId === KLING_V4_LONG_IMAGE_MODEL_ID;
   const frame =
     currentMeta.modelId === "inpaint" || shape.props.crop
       ? undefined
-      : getResizedPlaceholderFrame(
-          {
-            x: shape.x,
-            y: shape.y,
-            w: shape.props.w,
-            h: shape.props.h,
-            rotation: shape.rotation,
-          },
-          {
-            aspectRatio: `${dimensions.width}:${dimensions.height}`,
-            mediaType: "image",
-            baseSize: Math.max(shape.props.w, shape.props.h),
-          },
-        );
+      : longImage
+        ? getLongImageResultFrame(
+            {
+              x: shape.x,
+              y: shape.y,
+              w: shape.props.w,
+              h: shape.props.h,
+              rotation: shape.rotation,
+            },
+            dimensions,
+          )
+        : getResizedPlaceholderFrame(
+            {
+              x: shape.x,
+              y: shape.y,
+              w: shape.props.w,
+              h: shape.props.h,
+              rotation: shape.rotation,
+            },
+            {
+              aspectRatio: `${dimensions.width}:${dimensions.height}`,
+              mediaType: "image",
+              baseSize: Math.max(shape.props.w, shape.props.h),
+            },
+          );
 
   const newMeta = sanitizeMeta({
     source: "ai-generated",

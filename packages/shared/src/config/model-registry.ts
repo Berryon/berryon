@@ -44,6 +44,11 @@ export interface ImageModelConfig {
   preservesReferenceDimensions?: boolean;
   /** Provider supports animated GIF output (text-to-image only). */
   supportsGif?: boolean;
+  /**
+   * Kling Image 4.0 Long Image. One tall ecommerce or webpage image.
+   * The UI must not offer aspect ratio, batch count, watermark, or 4K.
+   */
+  longImage?: boolean;
 }
 
 export interface VideoModelConfig {
@@ -405,6 +410,19 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     supportsHd: false,
     supportsRaw: true,
     supportsReferenceStrength: true,
+  },
+  // Kling Image 4.0 Long Image. Not the Kling 4.0 video model.
+  // Height follows the content; 1K is 1024px wide and 2K is 2048px wide.
+  "kling-v4-long-image": {
+    id: "kling-v4-long-image",
+    name: "Kling Image 4.0 Long Image",
+    provider: "apimart",
+    maxImages: 1,
+    supportsN: false,
+    maxReferenceImages: 3,
+    supportedSizes: ["1K", "2K"],
+    supportedAspectRatios: ["1:1"],
+    longImage: true,
   },
 };
 

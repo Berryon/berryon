@@ -665,3 +665,37 @@ it("rejects an image decoded after the overall deadline with ApimartTimeoutError
     now.mockRestore();
   }
 });
+
+describe("Kling Image 4.0 Long Image APIMart body", () => {
+  it("sends ecommerce product urls and omits still-image fields", () => {
+    expect(
+      buildApimartImageGenerationBody({
+        model: "kling-v4-long-image",
+        prompt: "Detail page for @Image1",
+        imageSize: "2K",
+        aspectRatio: "1:1",
+        numberOfImages: 1,
+        referenceImages: ["https://img.berryon.ai/product.png"],
+        longImage: { skill: "ecommerce", length: "medium" },
+      }),
+    ).toEqual({
+      model: "kling-v4-long-image",
+      prompt: "Detail page for @Image1",
+      skill: "ecommerce",
+      resolution: "2K",
+      length: "medium",
+      image_urls: ["https://img.berryon.ai/product.png"],
+    });
+  });
+
+  it("rejects webpage length before a provider request", () => {
+    expect(() =>
+      buildApimartImageGenerationBody({
+        model: "kling-v4-long-image",
+        prompt: "A webpage",
+        imageSize: "1K",
+        longImage: { skill: "webpage", length: "long" },
+      }),
+    ).toThrow(/length/);
+  });
+});

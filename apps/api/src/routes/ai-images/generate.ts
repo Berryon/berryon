@@ -206,6 +206,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
                   referenceStrength: data.midjourneyOptions?.referenceStrength ?? 1,
                 }
               : undefined,
+          longImage: data.longImage,
         },
         metadata: compiled.metadata,
       },

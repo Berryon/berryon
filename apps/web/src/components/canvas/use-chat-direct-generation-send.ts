@@ -17,6 +17,8 @@ import {
   getPlaceholderDimensions,
   getVideoPlaceholderDimensions,
 } from "@/lib/image-assets";
+import { buildKlingLongImageFields } from "@/lib/kling-long-image-request";
+import { klingLongImagePlaceholderSize } from "@/lib/placeholder-layout";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { type SerializedComposerDocument, trimComposerContent } from "./chat-composer-document";
@@ -43,6 +45,9 @@ export function useChatDirectGenerationSend({
   const imageWidth = useAgentStore((state) => state.directImageWidth);
   const imageHeight = useAgentStore((state) => state.directImageHeight);
   const midjourneyOptions = useAgentStore((state) => state.directMidjourneyOptions);
+  const longImageSkill = useAgentStore((state) => state.directLongImageSkill);
+  const longImageLength = useAgentStore((state) => state.directLongImageLength);
+  const webpageSingleRole = useAgentStore((state) => state.directWebpageRole);
   const videoAspectRatio = useAgentStore((state) => state.directVideoAspectRatio);
   const preferredVideoInputMode = useAgentStore((state) => state.directVideoInputMode);
   const videoDuration = useAgentStore((state) => state.directVideoDuration);
@@ -66,7 +71,26 @@ export function useChatDirectGenerationSend({
 
       const referenceImages = extractGenerationReferenceUrls(snapshot.references);
       const isVideo = mode === "generate-video";
-      const referenceLimit = imageModel.maxReferenceImages;
+      const longImageFields =
+        !isVideo && imageModel.longImage
+          ? buildKlingLongImageFields({
+              prompt,
+              imageSize,
+              skill: longImageSkill,
+              length: longImageLength,
+              singleRole: webpageSingleRole,
+              referenceImages,
+            })
+          : null;
+      if (longImageFields && !longImageFields.ok) {
+        toast.error(longImageFields.message);
+        return false;
+      }
+      const referenceLimit = imageModel.longImage
+        ? longImageSkill === "webpage"
+          ? 2
+          : 3
+        : imageModel.maxReferenceImages;
       if (!isVideo && referenceLimit !== undefined && referenceImages.length > referenceLimit) {
         toast.error(t("chat.referenceLimit", { count: referenceLimit }));
         return false;
@@ -140,8 +164,13 @@ export function useChatDirectGenerationSend({
             width: clamped.width,
             height: clamped.height,
             midjourneyOptions: clamped.midjourneyOptions,
-            referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
-            moodboardId: moodboardId ?? undefined,
+            referenceImages: longImageFields?.ok
+              ? longImageFields.referenceImages
+              : referenceImages.length > 0
+                ? referenceImages
+                : undefined,
+            longImage: longImageFields?.ok ? longImageFields.longImage : undefined,
+            moodboardId: imageModel.longImage ? undefined : (moodboardId ?? undefined),
           });
         }
 
@@ -166,7 +195,9 @@ export function useChatDirectGenerationSend({
         const count = isVideo ? 1 : clamped.numberOfImages;
         const dimensions = isVideo
           ? getVideoPlaceholderDimensions(geometry)
-          : getPlaceholderDimensions(geometry);
+          : imageModel.longImage
+            ? klingLongImagePlaceholderSize(longImageSkill, longImageLength)
+            : getPlaceholderDimensions(geometry);
         const position = findNonOverlappingPosition(
           editor,
           [],
@@ -179,7 +210,10 @@ export function useChatDirectGenerationSend({
             outputIndex,
             aspectRatio: geometry,
             modelId: model.id,
-            modelName: model.name,
+            modelName: imageModel.longImage ? t("modelNames.klingV4LongImage") : model.name,
+            displaySize: imageModel.longImage
+              ? klingLongImagePlaceholderSize(longImageSkill, longImageLength)
+              : undefined,
             prompt,
             imageSize: clamped.imageSize,
             mediaType,
@@ -226,6 +260,8 @@ export function useChatDirectGenerationSend({
       imageQuality,
       imageSize,
       imageWidth,
+      longImageLength,
+      longImageSkill,
       midjourneyOptions,
       mode,
       moodboardId,
@@ -235,6 +271,7 @@ export function useChatDirectGenerationSend({
       submitImageTask,
       submitVideoTask,
       t,
+      webpageSingleRole,
       videoAspectRatio,
       preferredVideoInputMode,
       videoDuration,

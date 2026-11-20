@@ -537,6 +537,27 @@ export const canvas = {
     gifFrameCount: "帧数",
     gifFrameDuration: "帧时长(ms)",
     gifReferenceDisabled: "动图仅支持无参考图的文生图。",
+    longImage: {
+      mode: "页面",
+      ecommerce: "商品详情",
+      webpage: "网页设计",
+      length: "长度",
+      lengthOption: {
+        short: "短",
+        medium: "中",
+        long: "长",
+      },
+      shortHint: "大约 2–5 个内容段",
+      mediumHint: "大约 6–10 个内容段",
+      longHint: "大约 11–18 个内容段",
+      ecommerceRefs: "需要 1–3 张商品图。可在提示词里用 @Image1、@Image2、@Image3 指代。",
+      webpageRefs: "可选一张风格图和一张主体图。两张时，第一张是风格，第二张是主体，拖动可对调。",
+      singleRole: "这张图是",
+      style: "风格",
+      subject: "主体",
+      wait: "长图可能需要几分钟，2K 长页最慢。",
+      notVideo: "这是可灵图像 4.0 长图，不是可灵 4.0 视频。",
+    },
     qualityOption: {
       low: "低",
       medium: "中",
@@ -561,6 +582,9 @@ export const canvas = {
   modelSelect: {
     memberOnly: "仅限会员使用",
     premiumLabel: "会员",
+  },
+  modelNames: {
+    klingV4LongImage: "可灵图像 4.0 长图",
   },
   modelDescriptions,
   scriptToolbar: {

@@ -74,6 +74,8 @@ export const APIMART_IMAGE_MODEL_CONFIGS: Record<string, ApimartModelConfig> = {
     useCustomDimensions: true,
     sendAutoSize: true,
   },
+  // Call ID is kling-v4-long-image. The body builder omits still-image fields.
+  "kling-v4-long-image": { model: "kling-v4-long-image" },
 };
 
 /** APIMart may list a `doubao-` prefixed alias while the adapter keeps its own prefix. */

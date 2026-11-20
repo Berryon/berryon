@@ -1,3 +1,8 @@
+import type { KlingLongImageLength } from "../lib/kling-long-image";
+import {
+  KLING_LONG_IMAGE_OUTPUT_USD,
+  KLING_LONG_IMAGE_REFERENCE_USD,
+} from "../lib/kling-long-image";
 import type { AspectRatio, ImageQuality, ImageSize, VideoResolution } from "../schemas/ai-image";
 
 export type PricingProfileId =
@@ -11,6 +16,7 @@ export type PricingProfileId =
   | "image-seedream-lite"
   | "image-seedream-pro"
   | "image-seedream-55"
+  | "image-kling-long"
   | "image-matrix"
   | "image-gpt2"
   | "image-gpt25"
@@ -67,6 +73,15 @@ export interface PricingProfile {
       maxPixels: number;
       credits: Record<ImageQuality, number>;
     }>;
+  };
+  /**
+   * Output-tier USD plus a per-reference USD. quoteImageCredits converts the
+   * sum with creditsFromUsdCost, the same rate as the other image profiles.
+   */
+  longImageUsd?: {
+    referenceUsd: number;
+    ecommerce: Record<KlingLongImageLength, Record<"1K" | "2K", number>>;
+    webpage: Record<"1K" | "2K", number>;
   };
 }
 
@@ -243,6 +258,18 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     sizeCreditsMatrix: {
       "1K": creditsFromUsdCost(0.0234),
       "2K": creditsFromUsdCost(0.03315),
+    },
+  },
+  // Kling Image 4.0 Long Image. Gold list: output tier + reference count × $0.0029.
+  // Tiers are kling-v4-long-image@1K-SHORT … @2K-WEBPAGE, plus @input.
+  "image-kling-long": {
+    id: "image-kling-long",
+    baseCredits: creditsFromUsdCost(KLING_LONG_IMAGE_OUTPUT_USD.ecommerce.medium["1K"]),
+    roundingUnit: 2,
+    longImageUsd: {
+      referenceUsd: KLING_LONG_IMAGE_REFERENCE_USD,
+      ecommerce: KLING_LONG_IMAGE_OUTPUT_USD.ecommerce,
+      webpage: KLING_LONG_IMAGE_OUTPUT_USD.webpage,
     },
   },
   // APIMart Midjourney Imagine is billed per four-image task. Berryon models

@@ -65,6 +65,9 @@ export const IMAGE_MODEL_DISPLAY = {
   "midjourney-v7": {
     descriptionKey: "modelDescriptions.image.midjourney_v7",
   },
+  "kling-v4-long-image": {
+    descriptionKey: "modelDescriptions.image.kling_v4_long_image",
+  },
 } satisfies Record<AIModel, ModelDisplay>;
 
 export const VIDEO_MODEL_DISPLAY = {

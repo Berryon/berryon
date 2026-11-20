@@ -1,6 +1,7 @@
 import type {
   EditVideo,
   ImageQuality,
+  KlingLongImageOptions,
   LayerMetadata,
   MidjourneyOptions,
   VideoResolution,
@@ -21,6 +22,7 @@ export interface GenerateImageParams {
   frameCount?: number;
   frameDurationMs?: number;
   midjourneyOptions?: MidjourneyOptions;
+  longImage?: KlingLongImageOptions;
   onProviderRequestId?: (requestId: string) => void;
 }
 

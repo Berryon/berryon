@@ -88,10 +88,15 @@ export function ChatPanelComposer({
   );
   const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
   const directImageModel = useAgentStore((s) => s.directImageModel);
+  const directLongImageSkill = useAgentStore((s) => s.directLongImageSkill);
   const directVideoInputMode = useAgentStore((s) => s.directVideoInputMode);
   const referenceLimit =
     chatComposerMode === "generate-image"
-      ? (directImageModel.maxReferenceImages ?? MAX_AGENT_REFERENCE_IMAGES)
+      ? directImageModel.longImage
+        ? directLongImageSkill === "webpage"
+          ? 2
+          : 3
+        : (directImageModel.maxReferenceImages ?? MAX_AGENT_REFERENCE_IMAGES)
       : MAX_AGENT_REFERENCE_IMAGES;
   const [document, setDocument] = useState(EMPTY_DOCUMENT);
   const composerEditorRef = useRef<ChatComposerEditorHandle>(null);
@@ -244,7 +249,12 @@ export function ChatPanelComposer({
       for (const reference of references) {
         const file = reference.file;
         if (!file) continue;
-        void uploadReferenceImageFile({ projectId, file })
+        void uploadReferenceImageFile({
+          projectId,
+          file,
+          klingLongImage:
+            chatComposerMode === "generate-image" && directImageModel.longImage === true,
+        })
           .then((uploaded) => {
             composerEditorRef.current?.updateReference(reference.id, {
               url: uploaded.r2Url,
@@ -261,7 +271,7 @@ export function ChatPanelComposer({
           });
       }
     },
-    [insertReferences, projectId, referenceLimit, t],
+    [chatComposerMode, directImageModel.longImage, insertReferences, projectId, referenceLimit, t],
   );
 
   const handleReferenceInputChange = useCallback(
@@ -554,7 +564,11 @@ export function ChatPanelComposer({
       <input
         ref={referenceInputRef}
         type="file"
-        accept="image/*"
+        accept={
+          chatComposerMode === "generate-image" && directImageModel.longImage
+            ? "image/jpeg,image/png,.jpg,.jpeg,.png"
+            : "image/*"
+        }
         multiple
         className="sr-only"
         onChange={handleReferenceInputChange}
@@ -630,6 +644,7 @@ export function ChatPanelComposer({
         <ComposerControlRow
           currentPrompt={document.text}
           hasReferenceImages={document.references.length > 0 || visiblePendingReferences.length > 0}
+          referenceCount={document.references.length}
           referenceDisabled={
             composerDisabled || !projectId || document.references.length >= referenceLimit
           }

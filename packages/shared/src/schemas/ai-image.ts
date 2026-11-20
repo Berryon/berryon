@@ -11,6 +11,7 @@ import {
   validateGifAnimationBudget,
   validateGifFrameDimensions,
 } from "../lib/gif-output";
+import { klingLongImageOptionsSchema, klingLongImageRequestIssue } from "../lib/kling-long-image";
 import { aiModelSchema, videoModelSchema } from "./generation-model";
 import { mediaReferenceSchema } from "./media-reference";
 
@@ -127,6 +128,8 @@ const generateImageObjectSchema = z.object({
     .optional(),
   midjourneyOptions: midjourneyOptionsSchema.optional(),
   moodboardId: z.guid().optional(),
+  /** Kling Image 4.0 Long Image mode. Required for that model and rejected for others. */
+  longImage: klingLongImageOptionsSchema.optional(),
 });
 
 type GenerateImageObject = z.infer<typeof generateImageObjectSchema>;
@@ -186,14 +189,30 @@ function validateGifImageRequest(
   }
 }
 
-export const generateImageSchema = generateImageObjectSchema.superRefine(validateGifImageRequest);
+function validateGenerateImageRequest(
+  value: Omit<GenerateImageObject, "projectId">,
+  ctx: z.RefinementCtx,
+) {
+  validateGifImageRequest(value, ctx);
+  const longImageIssue = klingLongImageRequestIssue(value);
+  if (!longImageIssue) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: longImageIssue.message,
+    path: longImageIssue.path,
+  });
+}
+
+export const generateImageSchema = generateImageObjectSchema.superRefine(
+  validateGenerateImageRequest,
+);
 
 export type GenerateImage = z.infer<typeof generateImageSchema>;
 
 /** Persisted task payload variant: projectId is optional for projectless tasks. */
 export const generateImageTaskSchema = generateImageObjectSchema
   .extend({ projectId: z.guid().optional() })
-  .superRefine(validateGifImageRequest);
+  .superRefine(validateGenerateImageRequest);
 
 export type GenerateImageTask = z.infer<typeof generateImageTaskSchema>;
 

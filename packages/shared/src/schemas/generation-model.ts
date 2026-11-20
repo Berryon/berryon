@@ -22,6 +22,7 @@ export const aiModelSchema = z.enum([
   "midjourney-v8.2",
   "midjourney-v8.1",
   "midjourney-v7",
+  "kling-v4-long-image",
 ]);
 
 export type AIModel = z.infer<typeof aiModelSchema>;

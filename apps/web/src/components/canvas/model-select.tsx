@@ -32,6 +32,13 @@ const MENU_GAP = 10;
 const MENU_VIEWPORT_PADDING = 12;
 const COMPOSER_SHELL_SELECTOR = "[data-agent-composer-shell]";
 
+function modelMenuName(
+  model: { id: string; name: string },
+  translate: (key: "modelNames.klingV4LongImage") => string,
+) {
+  return model.id === "kling-v4-long-image" ? translate("modelNames.klingV4LongImage") : model.name;
+}
+
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
@@ -279,7 +286,11 @@ export function ModelSelect({
               <button
                 type="button"
                 key={isLocked ? undefined : model.id}
-                aria-label={isLocked ? `${model.name} · ${memberOnlyLabel}` : model.name}
+                aria-label={
+                  isLocked
+                    ? `${modelMenuName(model, t)} · ${memberOnlyLabel}`
+                    : modelMenuName(model, t)
+                }
                 title={isLocked ? memberOnlyLabel : undefined}
                 onClick={() => {
                   if (isLocked) {
@@ -307,7 +318,9 @@ export function ModelSelect({
                 <Icon size={16} className="shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="truncate whitespace-nowrap font-medium">{model.name}</span>
+                    <span className="truncate whitespace-nowrap font-medium">
+                      {modelMenuName(model, t)}
+                    </span>
                     {showLaunchBadge && model.id === "seedream-5.5" && (
                       <span className="shrink-0 rounded border border-border px-1 py-0.5 text-[9px] leading-none">
                         {t("newModel")}
@@ -355,8 +368,12 @@ export function ModelSelect({
         <button
           type="button"
           onClick={() => setOpen(!open)}
-          aria-label={activeModel.name}
-          title={activeModelLocked ? `${activeModel.name} · ${memberOnlyLabel}` : activeModel.name}
+          aria-label={modelMenuName(activeModel, t)}
+          title={
+            activeModelLocked
+              ? `${modelMenuName(activeModel, t)} · ${memberOnlyLabel}`
+              : modelMenuName(activeModel, t)
+          }
           className={cn(
             `flex h-8 min-w-0 items-center overflow-hidden rounded-[9px] text-xs transition-colors ${
               open
@@ -369,11 +386,11 @@ export function ModelSelect({
         >
           <ActiveIcon size={isIconTrigger ? 17 : 14} className="shrink-0" />
           {isIconTrigger ? (
-            <span className="sr-only">{activeModel.name}</span>
+            <span className="sr-only">{modelMenuName(activeModel, t)}</span>
           ) : (
             <>
               <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left font-medium leading-none">
-                {activeModel.name}
+                {modelMenuName(activeModel, t)}
               </span>
               {activeModelLocked ? (
                 <LockSimpleIcon

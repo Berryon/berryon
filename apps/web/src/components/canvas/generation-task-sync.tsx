@@ -313,12 +313,17 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
             : undefined;
 
           if (result.kind === "image") {
+            const knownDimensions =
+              taskResult?.width && taskResult.height
+                ? { width: taskResult.width, height: taskResult.height }
+                : undefined;
             await updatePlaceholderWithImage(
               editor,
               binding.shapeId,
               result.resultUrl,
               result.mediaId,
               resolvedMeta,
+              knownDimensions,
             );
           } else {
             const videoDimensions =

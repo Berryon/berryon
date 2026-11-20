@@ -51,6 +51,7 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "minimax-h3": { Mono: Minimax, Color: Minimax.Color },
   "grok-imagine-video-1.5": { Mono: Grok, Color: Grok },
   "kling-v3-pro": { Mono: Kling, Color: Kling.Color },
+  "kling-v4-long-image": { Mono: Kling, Color: Kling.Color },
   "seedance-v1.5-pro": { Mono: Volcengine, Color: Volcengine.Color },
   "seedance-2.5": { Mono: Volcengine, Color: Volcengine.Color },
   "seedance-2-5-flash": { Mono: Volcengine, Color: Volcengine.Color },

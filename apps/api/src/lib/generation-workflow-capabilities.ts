@@ -14,6 +14,7 @@ const APIMART_IMAGE_MODELS = [
   "gpt-image-2.5-sunburst",
   "gpt-image-2.6-flare",
   "gpt-image-2.6-sunburst",
+  "kling-v4-long-image",
 ] as const;
 
 const APIMART_MIDJOURNEY_MODELS = ["midjourney-v8.2", "midjourney-v8.1", "midjourney-v7"] as const;

@@ -13,6 +13,9 @@ import type {
   ImageModelConfig,
   ImageQuality,
   ImageSize,
+  KlingLongImageLength,
+  KlingLongImageRole,
+  KlingLongImageSkill,
   MidjourneyOptions,
   VideoAspectRatio,
   VideoModelConfig,
@@ -88,6 +91,9 @@ export interface AgentState {
   directImageWidth: number | undefined;
   directImageHeight: number | undefined;
   directMidjourneyOptions: MidjourneyOptions;
+  directLongImageSkill: KlingLongImageSkill;
+  directLongImageLength: KlingLongImageLength;
+  directWebpageRole: KlingLongImageRole;
   directVideoAspectRatio: VideoAspectRatio;
   directVideoInputMode: import("@repo/shared").VideoInputMode | undefined;
   directVideoDuration: number;
@@ -123,6 +129,9 @@ export interface AgentState {
     projectId: string | null,
   ) => void;
   setDirectMidjourneyOptions: (options: MidjourneyOptions, projectId: string | null) => void;
+  setDirectLongImageSkill: (skill: KlingLongImageSkill, projectId: string | null) => void;
+  setDirectLongImageLength: (length: KlingLongImageLength, projectId: string | null) => void;
+  setDirectWebpageRole: (role: KlingLongImageRole, projectId: string | null) => void;
   setDirectVideoAspectRatio: (ratio: VideoAspectRatio, projectId: string | null) => void;
   setDirectVideoDuration: (duration: number, projectId: string | null) => void;
   setDirectVideoResolution: (resolution: VideoResolution, projectId: string | null) => void;

@@ -29,6 +29,11 @@ import { getGenerationMediaReferences } from "./generation-input-staging";
 import { assertSubmissionMediaModerated } from "./generation-media-moderation";
 import { GENERATION_PROMPT_POLICY_VERSION } from "./generation-prompt-policy";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
+import {
+  assertKlingLongImageReferenceFiles,
+  assertKlingLongImageRequest,
+  isKlingLongImageModel,
+} from "./kling-long-image-references";
 import { assertMediaResourceAccess } from "./media-resource-access";
 import { recordSecurityEvent } from "./security-audit";
 
@@ -225,6 +230,7 @@ async function submitGenerationTaskInternal(
         )
     : [];
   if (input.type === "image_generate" && !existingReplay) {
+    assertKlingLongImageRequest(input.request);
     assertImageGenerationParameters(input.request);
     assertMidjourneyPromptLength(input.request);
   }
@@ -267,6 +273,13 @@ async function submitGenerationTaskInternal(
   }
 
   await assertMediaResourceAccess(input.userId, getGenerationMediaReferences(input));
+  if (
+    input.type === "image_generate" &&
+    !existingReplay &&
+    isKlingLongImageModel(input.request.model)
+  ) {
+    await assertKlingLongImageReferenceFiles(input.request.referenceImages ?? []);
+  }
   const standardCreditsToReserve = await getCreditsToReserve(input);
   const initialMediaInputs = getWorkflowMediaInputs(input);
   const capabilityProvider =

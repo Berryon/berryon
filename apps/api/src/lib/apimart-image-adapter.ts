@@ -3,10 +3,13 @@ import { prepareImage } from "@repo/media-processor/image-processing";
 import {
   APIMART_IMAGE_GENERATION_TIMEOUT_MS,
   APIMART_REQUEST_TIMEOUT_MS,
+  buildKlingLongImageProviderBody,
   GIF_DEFAULT_FRAME_COUNT,
   GIF_MAX_FRAME_COUNT,
   GIF_MIN_FRAME_COUNT,
   isValidGifFrameDuration,
+  KLING_V4_LONG_IMAGE_DELIVERY_MS,
+  KLING_V4_LONG_IMAGE_MODEL_ID,
   mediaReferenceSchema,
   validateGifAnimationBudget,
   validateGifFrameDimensions,
@@ -44,13 +47,16 @@ export interface ApimartImageGenerationBody {
   prompt: string;
   size?: string;
   resolution?: string;
-  n: number;
+  n?: number;
   image_urls?: string[];
   quality?: string;
   mask_url?: string;
   output_format?: string;
   frame_count?: number;
   frame_duration_ms?: number;
+  skill?: "ecommerce" | "webpage";
+  length?: "short" | "medium" | "long";
+  image_with_roles?: Array<{ url: string; role: "style" | "subject" }>;
 }
 
 interface ApimartSubmitResponse {
@@ -126,6 +132,22 @@ export function buildApimartImageGenerationBody(
   const prompt = params.negativePrompt
     ? `${params.prompt}\n\nAvoid: ${params.negativePrompt}`
     : params.prompt;
+  if (params.model === KLING_V4_LONG_IMAGE_MODEL_ID) {
+    return buildKlingLongImageProviderBody({
+      prompt: params.prompt,
+      imageSize: params.imageSize,
+      numberOfImages: params.numberOfImages,
+      aspectRatio: params.aspectRatio,
+      referenceImages: params.referenceImages,
+      longImage: params.longImage,
+      negativePrompt: params.negativePrompt,
+      width: params.width,
+      height: params.height,
+      quality: params.quality,
+      outputFormat: params.outputFormat,
+    });
+  }
+
   const body: ApimartImageGenerationBody = {
     model: config.model,
     prompt,
@@ -321,7 +343,12 @@ export class ApimartImageGenerationAdapter {
     startTime: number,
     requestBody = buildApimartImageGenerationBody(params),
   ): Promise<GenerateMultipleImagesResult> {
-    const deadlineMs = startTime + this.timeoutMs;
+    const longImage = params.model === KLING_V4_LONG_IMAGE_MODEL_ID;
+    const timeoutMs = longImage
+      ? Math.max(this.timeoutMs, KLING_V4_LONG_IMAGE_DELIVERY_MS)
+      : this.timeoutMs;
+    const deadlineMs = startTime + timeoutMs;
+    const downloadTimeoutMs = longImage ? 120_000 : this.requestTimeoutMs;
     const taskId = await this.submitGeneration(requestBody, deadlineMs);
     params.onProviderRequestId?.(taskId);
 
@@ -332,7 +359,9 @@ export class ApimartImageGenerationAdapter {
     }
 
     const images = await Promise.all(
-      imageUrls.map((url, index) => this.downloadImage(url, startTime, index, deadlineMs)),
+      imageUrls.map((url, index) =>
+        this.downloadImage(url, startTime, index, deadlineMs, downloadTimeoutMs),
+      ),
     );
 
     return {
@@ -402,6 +431,7 @@ export class ApimartImageGenerationAdapter {
     startTime: number,
     index: number,
     deadlineMs: number,
+    requestTimeoutMs = this.requestTimeoutMs,
   ): Promise<GenerateImageResult> {
     const timed = await fetchWithTimeout(
       this.fetch,
@@ -414,7 +444,7 @@ export class ApimartImageGenerationAdapter {
         },
       },
       {
-        requestTimeoutMs: this.requestTimeoutMs,
+        requestTimeoutMs,
         deadlineMs,
         label: `APIMart image download ${index}`,
       },
@@ -426,7 +456,7 @@ export class ApimartImageGenerationAdapter {
     }
 
     const buffer = await readTimedResponseBody(timed, {
-      requestTimeoutMs: this.requestTimeoutMs,
+      requestTimeoutMs,
       deadlineMs,
       label: `APIMart image download ${index}`,
     });

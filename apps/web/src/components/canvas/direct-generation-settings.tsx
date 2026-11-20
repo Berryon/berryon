@@ -7,6 +7,7 @@ import type {
   VideoAspectRatio,
   VideoResolution,
 } from "@repo/shared";
+import { quoteImageCredits } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { MediaMode } from "@/stores/ai-store-constants";
@@ -26,9 +27,11 @@ import { SettingsPanel } from "./settings-panel";
 export function DirectGenerationSettings({
   mediaMode,
   hasReferenceImages = false,
+  referenceCount = 0,
 }: {
   mediaMode: MediaMode;
   hasReferenceImages?: boolean;
+  referenceCount?: number;
 }) {
   const { t } = useTranslation("canvas");
   const projectId = useAIStore((s) => s.projectId);
@@ -42,6 +45,9 @@ export function DirectGenerationSettings({
   const directImageWidth = useAgentStore((s) => s.directImageWidth);
   const directImageHeight = useAgentStore((s) => s.directImageHeight);
   const directMidjourneyOptions = useAgentStore((s) => s.directMidjourneyOptions);
+  const directLongImageSkill = useAgentStore((s) => s.directLongImageSkill);
+  const directLongImageLength = useAgentStore((s) => s.directLongImageLength);
+  const directWebpageRole = useAgentStore((s) => s.directWebpageRole);
   const directVideoAspectRatio = useAgentStore((s) => s.directVideoAspectRatio);
   const directVideoDuration = useAgentStore((s) => s.directVideoDuration);
   const directVideoResolution = useAgentStore((s) => s.directVideoResolution);
@@ -54,6 +60,9 @@ export function DirectGenerationSettings({
   const setDirectImageQuality = useAgentStore((s) => s.setDirectImageQuality);
   const setDirectImageDimensions = useAgentStore((s) => s.setDirectImageDimensions);
   const setDirectMidjourneyOptions = useAgentStore((s) => s.setDirectMidjourneyOptions);
+  const setDirectLongImageSkill = useAgentStore((s) => s.setDirectLongImageSkill);
+  const setDirectLongImageLength = useAgentStore((s) => s.setDirectLongImageLength);
+  const setDirectWebpageRole = useAgentStore((s) => s.setDirectWebpageRole);
   const setDirectVideoAspectRatio = useAgentStore((s) => s.setDirectVideoAspectRatio);
   const setDirectVideoDuration = useAgentStore((s) => s.setDirectVideoDuration);
   const setDirectVideoResolution = useAgentStore((s) => s.setDirectVideoResolution);
@@ -63,6 +72,27 @@ export function DirectGenerationSettings({
     summary = [directVideoAspectRatio, directVideoResolution, `${directVideoDuration}s`]
       .filter(Boolean)
       .join(" · ");
+  } else if (directImageModel.longImage) {
+    const credits = quoteImageCredits({
+      modelId: directImageModel.id,
+      imageSize: directImageSize,
+      numberOfImages: 1,
+      referenceImageCount: referenceCount,
+      longImage: {
+        skill: directLongImageSkill,
+        ...(directLongImageSkill === "ecommerce" ? { length: directLongImageLength } : {}),
+      },
+    }).finalCredits;
+    const modeLabel = t(
+      directLongImageSkill === "webpage"
+        ? "settings.longImage.webpage"
+        : "settings.longImage.ecommerce",
+    );
+    const lengthLabel =
+      directLongImageSkill === "ecommerce"
+        ? ` · ${t(`settings.longImage.lengthOption.${directLongImageLength}`)}`
+        : "";
+    summary = `${modeLabel}${lengthLabel} · ${directImageSize} · ${credits}`;
   } else if (hasReferenceImages && directImageModel.preservesReferenceDimensions) {
     summary = t("settings.referenceDimensionsSummary");
   } else {
@@ -137,6 +167,17 @@ export function DirectGenerationSettings({
             setMidjourneyOptions: (options: MidjourneyOptions) =>
               setDirectMidjourneyOptions(options, projectId),
             hasReferenceImages,
+            longImage: directImageModel.longImage
+              ? {
+                  skill: directLongImageSkill,
+                  setSkill: (skill) => setDirectLongImageSkill(skill, projectId),
+                  length: directLongImageLength,
+                  setLength: (length) => setDirectLongImageLength(length, projectId),
+                  singleRole: directWebpageRole,
+                  setSingleRole: (role) => setDirectWebpageRole(role, projectId),
+                  referenceCount,
+                }
+              : undefined,
           }}
           videoSettingsProps={{
             currentVideoModel: directVideoModel,
