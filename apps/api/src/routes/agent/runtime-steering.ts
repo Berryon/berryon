@@ -67,6 +67,7 @@ export function prepareSteeringMessages(
               url: item.url,
               label: item.label || id,
               source: item.source,
+              ...(item.shapeId ? { shapeId: item.shapeId } : {}),
               currentTurn: true,
             });
           return { ...item, id };
@@ -116,6 +117,8 @@ export async function applyPendingSteering(input: {
     input.stepIndex,
   );
   input.ctx.referenceRecovery = undefined;
+  input.ctx.currentEditRequest = pending.at(-1)?.message;
+  input.ctx.confirmedImageTarget = undefined;
   input.ctx.referenceCatalog = prepared.referenceCatalog;
   if (prepared.canvasContext) {
     input.ctx.canvasContext = prepared.canvasContext;

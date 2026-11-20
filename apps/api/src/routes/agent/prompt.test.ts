@@ -406,6 +406,56 @@ describe("buildMessages", () => {
     expect(messages[0].content).toContain("https://cdn.berryon.ai/reference.webp");
   });
 
+  it("retains resolved question outcomes as history and omits pending questions", () => {
+    const question = {
+      id: "22222222-2222-4222-8222-222222222222",
+      runId: "11111111-1111-4111-8111-111111111111",
+      toolCallId: "ask-1",
+    };
+    const messages = buildMessages(
+      [
+        {
+          role: "assistant",
+          content: [
+            {
+              type: "question",
+              question: {
+                ...question,
+                question: { kind: "text", prompt: "Which paper size?" },
+                status: "answered",
+                answer: "A4",
+              },
+            },
+            {
+              type: "question",
+              question: {
+                ...question,
+                question: { kind: "text", prompt: "Which color?" },
+                status: "cancelled",
+              },
+            },
+            {
+              type: "question",
+              question: {
+                ...question,
+                question: { kind: "text", prompt: "Which printer?" },
+                status: "pending",
+              },
+            },
+          ],
+        },
+      ],
+      "Use the same size.",
+      emptyCanvasContext,
+    );
+
+    expect(messages[0].role).toBe("assistant");
+    expect(messages[0].content).toContain("Treat this record as context only");
+    expect(messages[0].content).toContain('"status":"answered","answer":"A4"');
+    expect(messages[0].content).toContain('"prompt":"Which color?","status":"cancelled"');
+    expect(messages[0].content).not.toContain("Which printer?");
+  });
+
   it("should reference selected shape ids in user message without duplicating details", () => {
     const ctx = {
       ...emptyCanvasContext,

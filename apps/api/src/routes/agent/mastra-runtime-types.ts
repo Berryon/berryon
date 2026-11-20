@@ -1,15 +1,34 @@
+import type { MastraCompositeStore } from "@mastra/core/storage";
 import type {
   AgentContextInput,
   AgentMessageBrandKitSegment,
+  AgentMessageSegment,
+  AgentQuestionAnswer,
+  AgentQuestionCandidate,
+  AgentQuestionPrompt,
   AgentTaskSummary,
 } from "@repo/shared";
 import type { AgentModelIdentity, AgentModelSessionRequest } from "../../lib/agent-model/types";
 import type { AgentSteeringController } from "./agent-steering-controller";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import type { EmitActionContext, GenerationOverrides } from "./emit-action";
+import type { ImageReferenceRecovery } from "./image-reference-recovery";
 import type { MastraAgentLanguageModel } from "./mastra-model";
 import type { AgentReferenceCandidate } from "./prompt-messages";
 import type { SSEStream } from "./stream-turn";
+
+export type AgentQuestionRuntimeContext = Pick<
+  RunMastraAgentRuntimeParams,
+  | "request"
+  | "userMessage"
+  | "trustedUserText"
+  | "generationOverrides"
+  | "referenceCatalog"
+  | "moodboardContext"
+  | "canvasContext"
+  | "canvasShapeIds"
+  | "questionState"
+>;
 
 export interface RunMastraAgentRuntimeParams {
   stream: SSEStream & { onAbort: (callback: () => void) => void };
@@ -37,4 +56,38 @@ export interface RunMastraAgentRuntimeParams {
   ensureGenerationClearance?: EmitActionContext["ensureGenerationClearance"];
   timeoutMs?: number;
   steering?: AgentSteeringController;
+  questionState?: {
+    currentEditRequest?: string;
+    pendingImageTarget?: AgentQuestionCandidate;
+    referenceRecovery?: Omit<ImageReferenceRecovery, "knownResources" | "supportingResources"> & {
+      knownResources: string[];
+      supportingResources?: string[];
+    };
+    searchAttempts?: number;
+    fetchAttempts?: number;
+    fetchedUrls?: string[];
+  };
+  questions?: {
+    storage: MastraCompositeStore;
+    beforeSuspend?: (
+      toolCallId: string,
+      question: AgentQuestionPrompt,
+      updatedContext: AgentQuestionRuntimeContext,
+      assistantSegments: AgentMessageSegment[],
+    ) => Promise<void>;
+    onSuspend: (input: {
+      toolCallId: string;
+      question: AgentQuestionPrompt;
+      assistantSegments: AgentMessageSegment[];
+      updatedContext: AgentQuestionRuntimeContext;
+    }) => Promise<void>;
+    resume?: {
+      begin?: () => Promise<void>;
+      toolCallId: string;
+      question: AgentQuestionPrompt;
+      answer: AgentQuestionAnswer;
+      stepOffset: number;
+      priorSegments: AgentMessageSegment[];
+    };
+  };
 }

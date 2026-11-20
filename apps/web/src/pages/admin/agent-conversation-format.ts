@@ -10,7 +10,7 @@ import type {
 
 export function getAgentRunStatusVariant(status: AgentRunStatus) {
   if (status === "failed") return "destructive" as const;
-  if (status === "running" || status === "limit_reached") {
+  if (status === "running" || status === "awaiting_input" || status === "limit_reached") {
     return "secondary" as const;
   }
   return "outline" as const;

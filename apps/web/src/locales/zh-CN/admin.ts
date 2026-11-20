@@ -216,6 +216,7 @@ export const admin = {
     },
     status: {
       running: "运行中",
+      awaiting_input: "等待用户输入",
       completed: "已完成",
       failed: "失败",
       cancelled: "已取消",
@@ -264,6 +265,12 @@ export const admin = {
         suggestion: "建议",
         steeringApplied: "已收到插话",
       },
+      question: {
+        title: "Agent 提问",
+        pending: "等待回答",
+        answered: "已回答",
+        cancelled: "已取消",
+      },
       roles: {
         user: "用户",
         assistant: "助手",
@@ -281,7 +288,7 @@ export const admin = {
       },
       step: "模型步骤 {{turn}}",
       rawDescription:
-        "这里展示的是 PostgreSQL 诊断记录的脱敏视图。它包含脱敏后的请求快照（系统提示、历史、工具）、每个模型的完整响应以及每轮异常标记，足以完整重放本轮执行。",
+        "脱敏后的诊断数据包含初始请求快照，以及已保存的模型步骤、工具事件和异常记录。",
       copyJson: "复制 JSON",
       downloadJson: "下载 JSON",
       copySuccess: "已复制脱敏 JSON",

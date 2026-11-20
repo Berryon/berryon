@@ -45,8 +45,20 @@ export async function assertMediaResourceAccess(
   userId: string,
   urls: readonly string[],
 ): Promise<void> {
-  const keys = [...new Set(urls.map(mediaResourceKey))].filter((key) => !publicResources.has(key));
-  if (keys.length === 0) return;
+  const keys = [...new Set(urls.map(mediaResourceKey))];
+  const permitted = await accessibleMediaResourceKeys(userId, keys);
+  if (keys.some((key) => !permitted.has(key)))
+    throw new GenerationTaskSubmissionError(
+      "Media is not confirmed or accessible to this account",
+      403,
+      "GENERATION_INPUT_REUPLOAD_REQUIRED",
+    );
+}
+
+export async function accessibleMediaResourceKeys(userId: string, resourceKeys: readonly string[]) {
+  const keys = [...new Set(resourceKeys)].filter((key) => !publicResources.has(key));
+  const permitted = new Set(resourceKeys.filter((key) => publicResources.has(key)));
+  if (keys.length === 0) return permitted;
   const images = await db
     .select({ key: aiImages.r2Key })
     .from(aiImages)
@@ -71,9 +83,10 @@ export async function assertMediaResourceAccess(
         inArray(mediaUploads.r2Key, keys),
       ),
     );
-  const owned = new Set([...images, ...library, ...uploads].map((row) => row.key));
-  const missing = keys.filter((key) => !owned.has(key));
-  if (missing.length === 0) return;
+  for (const row of [...images, ...library, ...uploads])
+    if (row.key !== null) permitted.add(row.key);
+  const missing = keys.filter((key) => !permitted.has(key));
+  if (missing.length === 0) return permitted;
   const published = await db
     .select({ key: exploreAssets.r2Key })
     .from(exploreAssets)
@@ -86,15 +99,8 @@ export async function assertMediaResourceAccess(
         isNull(exploreWorks.deletedAt),
       ),
     );
-  const permitted = new Set(
-    [...images, ...library, ...uploads, ...published].map((row) => row.key),
-  );
-  if (keys.some((key) => !permitted.has(key)))
-    throw new GenerationTaskSubmissionError(
-      "Media is not confirmed or accessible to this account",
-      403,
-      "GENERATION_INPUT_REUPLOAD_REQUIRED",
-    );
+  for (const row of published) permitted.add(row.key);
+  return permitted;
 }
 
 /** Pricing uses resource metadata. Unknown dimensions are never quoted as a small image. */

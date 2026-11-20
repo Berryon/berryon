@@ -15,11 +15,13 @@ export const CANVAS_EVENTS = {
  * Request canvas to save immediately (silent save)
  * Call this after operations like upload complete, AI generation complete, etc.
  */
-export function requestCanvasSave(requestId?: string) {
-  window.dispatchEvent(new CustomEvent(CANVAS_EVENTS.REQUEST_SAVE, { detail: { requestId } }));
+export function requestCanvasSave(requestId?: string, dirtyOnly = false) {
+  window.dispatchEvent(
+    new CustomEvent(CANVAS_EVENTS.REQUEST_SAVE, { detail: { requestId, dirtyOnly } }),
+  );
 }
 
-export function requestCanvasSaveAndWait(timeoutMs = 30_000): Promise<void> {
+export function requestCanvasSaveAndWait(timeoutMs = 30_000, dirtyOnly = false): Promise<void> {
   const requestId = crypto.randomUUID();
   return new Promise((resolve, reject) => {
     const cleanupSaved = onCanvasSaved((savedRequestId) => {
@@ -41,7 +43,7 @@ export function requestCanvasSaveAndWait(timeoutMs = 30_000): Promise<void> {
       cleanupSaved();
       cleanupError();
     };
-    requestCanvasSave(requestId);
+    requestCanvasSave(requestId, dirtyOnly);
   });
 }
 
@@ -49,9 +51,10 @@ export function requestCanvasSaveAndWait(timeoutMs = 30_000): Promise<void> {
  * Subscribe to canvas save request events
  * @returns Unsubscribe function
  */
-export function onCanvasSaveRequest(callback: (requestId?: string) => void) {
+export function onCanvasSaveRequest(callback: (requestId?: string, dirtyOnly?: boolean) => void) {
   const handler = (event: Event) => {
-    callback((event as CustomEvent<{ requestId?: string }>).detail?.requestId);
+    const detail = (event as CustomEvent<{ requestId?: string; dirtyOnly?: boolean }>).detail;
+    callback(detail?.requestId, detail?.dirtyOnly);
   };
   window.addEventListener(CANVAS_EVENTS.REQUEST_SAVE, handler);
   return () => window.removeEventListener(CANVAS_EVENTS.REQUEST_SAVE, handler);

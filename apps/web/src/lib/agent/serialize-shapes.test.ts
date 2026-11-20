@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { agentContextSchema, MAX_AGENT_CONTEXT_PROP_STRING_VALUE } from "@repo/shared";
 import type { Editor, TLShape } from "tldraw";
-import { buildCanvasContext, serializeShapesForAgent } from "./serialize-shapes";
+import { notifyCanvasSaved, onCanvasSaveRequest } from "@/lib/canvas-events";
+import { installDomTestGlobals } from "@/lib/dom-test-setup";
+import {
+  buildCanvasContext,
+  buildCanvasContextWithSavedImages,
+  serializeShapesForAgent,
+} from "./serialize-shapes";
 
 function makeEditor(
   shapes: TLShape[],
@@ -43,6 +49,35 @@ function makeShape(input: {
     meta: input.meta ?? {},
   } as unknown as TLShape;
 }
+
+test("only an image-bearing Agent context flushes dirty canvas changes before serialization", async (context) => {
+  const dom = installDomTestGlobals();
+  let saves = 0;
+  const image = makeShape({
+    id: "shape:photo",
+    type: "image",
+    props: { assetId: "asset:photo" },
+  });
+  const unsubscribe = onCanvasSaveRequest((requestId, dirtyOnly) => {
+    saves += 1;
+    assert.equal(dirtyOnly, true);
+    image.x = 12;
+    notifyCanvasSaved(requestId);
+  });
+  context.after(() => {
+    unsubscribe();
+    dom.restore();
+  });
+  await buildCanvasContextWithSavedImages(makeEditor([]));
+  assert.equal(saves, 0);
+  const snapshot = await buildCanvasContextWithSavedImages(
+    makeEditor([image], {
+      assetsById: { "asset:photo": { props: { src: "https://example.com/photo.png" } } },
+    }),
+  );
+  assert.equal(saves, 1);
+  assert.equal(snapshot.shapes[0]?.x, 12);
+});
 
 test("serializeShapesForAgent includes native text props", () => {
   const shape = makeShape({

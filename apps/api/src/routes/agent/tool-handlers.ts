@@ -13,6 +13,7 @@ import {
 } from "../../lib/generation-task-service";
 import { resolveAgentImageModel, resolveAgentVideoModel } from "./generation-model-preferences";
 import { resolveAgentImageParameters } from "./generation-parameters";
+import { verifyImageEditBeforeSubmit } from "./image-edit-target";
 import {
   getReferenceImageSizing,
   readAgentReferenceDimensions,
@@ -233,6 +234,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         ? { ...(artifactIntent ? { intent: artifactIntent } : {}), supersedesShapeIds }
         : undefined;
 
+    await verifyImageEditBeforeSubmit(tool, ctx);
     ctx.abortSignal?.throwIfAborted();
     const task = await submitGenerationTask(
       {
@@ -348,6 +350,8 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
       referenceLimit: maxReferenceImages,
     });
 
+    await verifyImageEditBeforeSubmit(tool, ctx);
+    ctx.abortSignal?.throwIfAborted();
     const task = await submitGenerationTask(
       {
         type: "video_generate",

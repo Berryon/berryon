@@ -4,6 +4,9 @@ import type {
   AgentEvent,
   AgentGenerationOverrides,
   AgentMessageSegment,
+  AgentQuestion,
+  AgentQuestionAnswer,
+  AgentQuestionPrompt,
   AgentRunStatus,
   AgentSkillSnapshot,
   MoodboardContext,
@@ -19,9 +22,11 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { AgentQuestionRuntimeContext } from "../routes/agent/agent-question-context";
 import { projects, user } from "./schema";
 import { agentMessages } from "./schema-agent-messages";
 
@@ -48,6 +53,12 @@ export const agentRuns = pgTable(
     clientSubmissionId: uuid("client_submission_id"),
     model: text("model"),
     requestId: text("request_id"),
+    stagedQuestion: jsonb("staged_question").$type<{
+      toolCallId: string;
+      question?: AgentQuestionPrompt;
+      context: AgentQuestionRuntimeContext;
+      assistantSegments: AgentMessageSegment[];
+    }>(),
     requestSnapshot: jsonb("request_snapshot").$type<
       Record<string, unknown> | { r2Key: string; size: number } | null
     >(),
@@ -61,10 +72,82 @@ export const agentRuns = pgTable(
     index("agent_runs_user_message_id_idx").on(table.userMessageId),
     index("agent_runs_assistant_message_id_idx").on(table.assistantMessageId),
     index("agent_runs_request_id_idx").on(table.requestId),
+    index("agent_runs_staged_question_idx")
+      .on(table.updatedAt)
+      .where(sql`${table.stagedQuestion} IS NOT NULL`),
     uniqueIndex("agent_runs_submission_unique").on(
       table.userId,
       table.projectId,
       table.clientSubmissionId,
+    ),
+  ],
+);
+
+export const agentRunQuestions = pgTable(
+  "agent_run_questions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => agentRuns.id, { onDelete: "cascade" }),
+    toolCallId: text("tool_call_id").notNull(),
+    question: jsonb("question").$type<AgentQuestionPrompt>().notNull(),
+    context: jsonb("context").$type<AgentQuestionRuntimeContext>().notNull(),
+    status: text("status").$type<AgentQuestion["status"]>().notNull().default("pending"),
+    answer: jsonb("answer").$type<AgentQuestionAnswer>(),
+    needsContinuation: boolean("needs_continuation").notNull().default(false),
+    attempts: integer("attempts").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("agent_questions_live_call_unique")
+      .on(table.runId, table.toolCallId)
+      .where(sql`${table.status} = 'pending' OR ${table.needsContinuation}`),
+    uniqueIndex("agent_questions_pending_unique")
+      .on(table.runId)
+      .where(sql`${table.status} = 'pending'`),
+    index("agent_questions_continuation_idx")
+      .on(table.updatedAt)
+      .where(sql`${table.needsContinuation}`),
+    check(
+      "agent_questions_state_check",
+      sql`(${table.status} = 'answered' AND ${table.answer} IS NOT NULL) OR (${table.status} IN ('pending', 'cancelled') AND ${table.answer} IS NULL AND NOT ${table.needsContinuation})`,
+    ),
+  ],
+);
+
+// Column names, timestamp mirrors and indexes follow WorkflowsPG.getExportDDL("public") in @mastra/pg.
+export const mastraWorkflowSnapshots = pgTable(
+  "mastra_workflow_snapshot",
+  {
+    workflowName: text("workflow_name").notNull(),
+    runId: text("run_id").notNull(),
+    resourceId: text("resourceId"),
+    berryonRunId: uuid("berryon_run_id")
+      .generatedAlwaysAs(
+        sql`CASE WHEN "workflow_name" IN ('agentic-loop', 'executionWorkflow') THEN "run_id"::uuid END`,
+      )
+      .references(() => agentRuns.id, { onDelete: "cascade" }),
+    snapshot: jsonb("snapshot").notNull(),
+    createdAt: timestamp("createdAt").notNull(),
+    updatedAt: timestamp("updatedAt").notNull(),
+    createdAtZ: timestamp("createdAtZ", { withTimezone: true }).defaultNow(),
+    updatedAtZ: timestamp("updatedAtZ", { withTimezone: true }).defaultNow(),
+  },
+  (table) => [
+    unique("public_mastra_workflow_snapshot_workflow_name_run_id_key").on(
+      table.workflowName,
+      table.runId,
+    ),
+    index("mastra_workflow_snapshot_berryon_run_idx").on(table.berryonRunId),
+    index("mastra_workflow_snapshot_name_createdat_idx").on(
+      table.workflowName,
+      table.createdAt.desc(),
+    ),
+    index("mastra_workflow_snapshot_name_status_createdat_idx").on(
+      table.workflowName,
+      sql`(${table.snapshot} ->> 'status')`,
+      table.createdAt.desc(),
     ),
   ],
 );

@@ -13,6 +13,7 @@ import type {
   ActionStatus,
   AgentMessageGenerationTaskSegment,
   AgentMessageSegment,
+  AgentQuestion,
 } from "@repo/shared";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -41,6 +42,7 @@ import { AgentMessageErrorCard } from "./agent-message-error-card";
 import { AgentMessageModeLabel } from "./agent-message-mode-label";
 import { AgentMessageRoleLabel } from "./agent-message-role-label";
 import { AgentProcessTrace, buildAgentProcessTrace } from "./agent-process-trace";
+import { AgentQuestionCard } from "./agent-question-card";
 import { isGenerationTaskSubmissionUnknown } from "./generation-task-panel-utils";
 import { GenerationTaskResultImage } from "./generation-task-result-image";
 import { GenerationTaskRetryButton } from "./generation-task-retry-button";
@@ -54,6 +56,7 @@ type VisibleAssistantSegment =
   | Extract<AgentMessageSegment, { type: "action" }>
   | Extract<AgentMessageSegment, { type: "error" }>
   | Extract<AgentMessageSegment, { type: "generation_task" }>
+  | Extract<AgentMessageSegment, { type: "question" }>
   | Extract<AgentMessageSegment, { type: "skill" }>
   | Extract<AgentMessageSegment, { type: "text" }>;
 
@@ -64,6 +67,7 @@ function isVisibleAssistantSegment(
     segment.type === "action" ||
     segment.type === "error" ||
     segment.type === "generation_task" ||
+    segment.type === "question" ||
     (segment.type === "text" && segment.content.trim().length > 0) ||
     segment.type === "skill"
   );
@@ -403,11 +407,21 @@ export function MessageBubble({
   onRetry,
   assistantDetail,
   isWorking = false,
+  onAnswerQuestion,
+  onCancelQuestion,
+  onRefreshQuestion,
+  busyQuestionId,
+  questionError,
 }: {
   message: ChatMessage;
   onRetry?: () => void;
   assistantDetail?: ReactNode;
   isWorking?: boolean;
+  onAnswerQuestion?: (question: AgentQuestion, answer: string | string[]) => void;
+  onCancelQuestion?: (question: AgentQuestion) => void;
+  onRefreshQuestion?: (question: AgentQuestion) => void;
+  busyQuestionId?: string;
+  questionError?: { questionId: string; message: string };
 }) {
   const { t } = useTranslation("canvas");
   const isUser = message.role === "user";
@@ -590,6 +604,22 @@ export function MessageBubble({
 
         if (seg.type === "generation_task") {
           return <GenerationTaskSegmentCard key={segKey} task={seg} />;
+        }
+
+        if (seg.type === "question") {
+          return (
+            <AgentQuestionCard
+              key={seg.question.id}
+              question={seg.question}
+              busy={seg.question.id === busyQuestionId}
+              error={
+                seg.question.id === questionError?.questionId ? questionError.message : undefined
+              }
+              onAnswer={onAnswerQuestion}
+              onCancel={onCancelQuestion}
+              onRefresh={onRefreshQuestion}
+            />
+          );
         }
 
         if (seg.type === "skill") {

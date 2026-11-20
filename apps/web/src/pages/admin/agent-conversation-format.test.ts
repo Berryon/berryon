@@ -8,6 +8,13 @@ import type {
   AdminAgentConversationStep,
   AgentRunStatus,
 } from "@repo/shared";
+import { createInstance } from "i18next";
+import { createElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { I18nextProvider } from "react-i18next";
+import { admin } from "../../locales/en/admin";
+import { AgentConversationMessageContent } from "./agent-conversation-message-content";
+import { AgentRunProcessView } from "./agent-run-process-view";
 
 const modulePath = "./agent-conversation-format";
 
@@ -175,6 +182,7 @@ test("Agent Run status variants preserve failure and in-progress emphasis", asyn
 
   const statuses: AgentRunStatus[] = [
     "running",
+    "awaiting_input",
     "completed",
     "failed",
     "cancelled",
@@ -185,12 +193,57 @@ test("Agent Run status variants preserve failure and in-progress emphasis", asyn
     statuses.map((status) => [status, format.getAgentRunStatusVariant(status)]),
     [
       ["running", "secondary"],
+      ["awaiting_input", "secondary"],
       ["completed", "outline"],
       ["failed", "destructive"],
       ["cancelled", "outline"],
       ["limit_reached", "secondary"],
     ],
   );
+});
+
+test("Agent admin shows each question state in stored messages and the timeline", async () => {
+  const i18n = createInstance();
+  await i18n.init({ lng: "en", resources: { en: { admin } } });
+
+  const states = [
+    ["pending", "Awaiting answer"],
+    ["answered", "Answered"],
+    ["cancelled", "Cancelled"],
+  ] as const;
+  for (const [status, label] of states) {
+    const question = {
+      id: "question-id",
+      runId: RUN_ID,
+      toolCallId: "ask-1",
+      question: { kind: "text" as const, prompt: "Which layout?" },
+      status,
+      ...(status === "answered" ? { answer: "Portrait" } : {}),
+    };
+    const event: AdminAgentConversationEvent = {
+      id: "question-event",
+      runId: RUN_ID,
+      sequence: 1,
+      type: "question",
+      createdAt: "2026-07-21T01:00:01.000Z",
+      payload: { question, assistantMessageId: ASSISTANT_MESSAGE_ID },
+    };
+    const html = (component: ReactElement) =>
+      renderToStaticMarkup(createElement(I18nextProvider, { i18n }, component));
+    const message = html(
+      createElement(AgentConversationMessageContent, { content: [{ type: "question", question }] }),
+    );
+    const timeline = html(
+      createElement(AgentRunProcessView, {
+        items: [{ kind: "event", id: event.id, createdAt: event.createdAt, record: event }],
+        language: "en",
+      }),
+    );
+    for (const markup of [message, timeline]) {
+      assert.match(markup, /Which layout\?/);
+      assert.ok(markup.includes(label));
+    }
+  }
 });
 
 test("Agent durations stay compact and human-readable", async () => {

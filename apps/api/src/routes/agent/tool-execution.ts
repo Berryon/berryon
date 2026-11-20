@@ -3,6 +3,8 @@ import type {
   AgentContextInput,
   AgentGenerationOverrides,
   AgentMessageGenerationTaskSegment,
+  AgentQuestionCandidate,
+  AgentQuestionPrompt,
   AgentSkillSnapshot,
   AgentTaskSummary,
   BrandContext,
@@ -30,6 +32,10 @@ export interface EmitActionContext {
   generationOverrides?: GenerationOverrides;
   referenceCatalog?: AgentReferenceCandidate[];
   referenceRecovery?: ImageReferenceRecovery;
+  currentEditRequest?: string;
+  confirmedImageTarget?: { toolCallId: string; candidate: AgentQuestionCandidate };
+  imageEditBinding?: { toolCallId: string; candidates: AgentQuestionCandidate[] };
+  pendingImageQuestion?: Extract<AgentQuestionPrompt, { kind: "image" }>;
   verifiedImageDimensions?: Map<string, VerifiedImageDimensions>;
   brandContext?: BrandContext;
   moodboardContext?: MoodboardContext;

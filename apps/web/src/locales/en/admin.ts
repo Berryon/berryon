@@ -220,6 +220,7 @@ export const admin = {
     },
     status: {
       running: "Running",
+      awaiting_input: "Awaiting user input",
       completed: "Completed",
       failed: "Failed",
       cancelled: "Cancelled",
@@ -270,6 +271,12 @@ export const admin = {
         suggestion: "Suggestion",
         steeringApplied: "Follow-up received",
       },
+      question: {
+        title: "Agent question",
+        pending: "Awaiting answer",
+        answered: "Answered",
+        cancelled: "Cancelled",
+      },
       roles: {
         user: "User",
         assistant: "Assistant",
@@ -287,7 +294,7 @@ export const admin = {
       },
       step: "Model step {{turn}}",
       rawDescription:
-        "This Admin view hides sensitive fields in the PostgreSQL diagnostic record. It includes a sanitized request snapshot (system, history, tools), every model response, and per-turn anomalies, so the execution can be replayed.",
+        "Sanitized diagnostics include the initial request snapshot and any stored model steps, tool events, and anomalies.",
       copyJson: "Copy JSON",
       downloadJson: "Download JSON",
       copySuccess: "Sanitized JSON copied",

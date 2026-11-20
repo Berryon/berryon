@@ -75,7 +75,13 @@ export function getAgentEventDisplayItems(events: AgentEvent[]): AgentEventDispl
 }
 
 function toDisplayEvent(event: AgentEvent, hasCanvasChange: boolean): AgentDisplayEvent | null {
-  if (event.type === "tool_call" || event.type === "steering_applied") return null;
+  if (
+    event.type === "tool_call" ||
+    event.type === "steering_applied" ||
+    event.type === "question"
+  ) {
+    return null;
+  }
 
   if (event.type === "tool_status" && shouldSuppressToolStatus(event, hasCanvasChange)) {
     return null;

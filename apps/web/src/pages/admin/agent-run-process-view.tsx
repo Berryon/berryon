@@ -1,4 +1,4 @@
-import type { AdminAgentConversationEvent } from "@repo/shared";
+import type { AdminAgentConversationEvent, AgentQuestion } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { formatCount, formatDateTime } from "@/i18n/format";
@@ -51,6 +51,7 @@ function stepSummary(
 function eventSummary(
   event: AdminAgentConversationEvent,
   labels: Record<AdminAgentConversationEvent["type"], string>,
+  questionStatusLabel: (status: AgentQuestion["status"]) => string,
 ): ProcessSummary {
   switch (event.type) {
     case "text_segment":
@@ -85,6 +86,12 @@ function eventSummary(
       };
     case "error":
       return { title: labels.error, detail: event.payload.message, status: "error" };
+    case "question":
+      return {
+        title: labels.question,
+        detail: event.payload.question.question.prompt,
+        status: questionStatusLabel(event.payload.question.status),
+      };
     case "suggestion":
       return { title: labels.suggestion, detail: event.payload.text, status: null };
     case "steering_applied":
@@ -122,6 +129,7 @@ export function AgentRunProcessView({
     canvas_change: t("agentConversations.detail.process.canvasChange"),
     media_result: t("agentConversations.detail.process.mediaResult"),
     error: t("agentConversations.detail.process.error"),
+    question: t("agentConversations.detail.question.title"),
     suggestion: t("agentConversations.detail.process.suggestion"),
     steering_applied: t("agentConversations.detail.process.steeringApplied"),
   };
@@ -131,7 +139,9 @@ export function AgentRunProcessView({
       {items.map((item) => {
         let summary: ProcessSummary;
         if (item.kind === "event") {
-          summary = eventSummary(item.record, labels);
+          summary = eventSummary(item.record, labels, (status) =>
+            t(`agentConversations.detail.question.${status}`),
+          );
         } else {
           summary = stepSummary(
             item,

@@ -25,10 +25,10 @@ import {
   updateAppendQueue,
   useAgentAppendQueue,
 } from "@/stores/agent-append-queue";
-import { useAgentStore } from "@/stores/use-agent-store";
+import { getUnsettledAgentQuestion, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { sendAgentMessageDetailed, toOptimisticMessageSegments } from "./agent-client";
-import { buildCanvasContext } from "./serialize-shapes";
+import { buildCanvasContextWithSavedImages } from "./serialize-shapes";
 
 export type { AgentAppendSnapshot } from "@/stores/agent-append-queue";
 
@@ -49,13 +49,17 @@ async function submitSteeringInput(
   item: AgentAppendSteer,
   editor: Editor,
 ) {
+  const canvasContext = await buildCanvasContextWithSavedImages(editor);
+  if (getCurrentUserId() !== owner.userId || useAIStore.getState().projectId !== owner.projectId) {
+    throw new Error("Agent steering scope changed");
+  }
   return agentSteerResponseSchema.parse(
     await steerPost("submit", {
       projectId: owner.projectId,
       runId: item.runId,
       clientSubmissionId: item.clientSubmissionId,
       content: item.snapshot.document.content,
-      canvasContext: buildCanvasContext(editor),
+      canvasContext,
       generationOverrides: item.snapshot.generationOverrides,
       ...(item.snapshot.document.skill?.version
         ? { selectedSkillVersion: item.snapshot.document.skill.version }
@@ -171,7 +175,7 @@ export function useAgentAppendCoordinator(options: {
           await steerPost("list", { projectId: expected.projectId, runId }),
         );
         if (!currentOwner(expected) || result.runId !== runId) return;
-        const terminal = result.status !== "running";
+        const terminal = result.status !== "running" && result.status !== "awaiting_input";
         for (const input of result.inputs) {
           reconcileInput(expected, runId, input, terminal);
           if (input.status === "applied" && input.userMessageId) {
@@ -286,6 +290,7 @@ export function useAgentAppendCoordinator(options: {
         return false;
       }
       updateAppendQueue(expected, (value) => ({ ...value, activeSubmission: null }));
+      if (result.status === "awaiting_input") return false;
       if (result.status !== "completed") {
         pause(expected, result.status === "cancelled" ? "stopped" : result.status);
         await reconcile();
@@ -331,7 +336,8 @@ export function useAgentAppendCoordinator(options: {
           current.pauseReason ||
           current.activeSubmission ||
           !current.items.length ||
-          useAgentStore.getState().isWorking
+          useAgentStore.getState().isWorking ||
+          useAgentStore.getState().chatHistory.some(getUnsettledAgentQuestion)
         )
           break;
         const item = current.items[0];
@@ -559,7 +565,9 @@ export function useAgentAppendCoordinator(options: {
     if (status === "completed") {
       autoDrainReady.current = true;
       void drain();
-    } else pause(owner, status === "cancelled" ? "stopped" : "disconnected");
+    } else if (status !== "awaiting_input" && status !== "running") {
+      pause(owner, status === "cancelled" ? "stopped" : "disconnected");
+    }
   }, [activeRequestId, owner, drain, pause]);
 
   const setEditingItem = useCallback(

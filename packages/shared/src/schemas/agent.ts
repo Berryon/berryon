@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PAID_PLAN_TIERS } from "../config/plans";
 import { agentContextSchema } from "./agent-context";
+import { agentQuestionReceiptSchema, agentQuestionSchema } from "./agent-question";
 import { agentSkillMetadataSchema } from "./agent-skills";
 import { aiModelSchema, videoModelSchema } from "./ai-image";
 import {
@@ -12,6 +13,7 @@ import { mediaReferenceSchema } from "./media-reference";
 
 export const AGENT_RUN_STATUSES = [
   "running",
+  "awaiting_input",
   "completed",
   "failed",
   "cancelled",
@@ -34,7 +36,10 @@ export const agentRunStateSchema = z.object({
   reason: agentSubscriptionRequiredSchema.optional(),
 });
 export const agentRunDoneSchema = agentRunStateSchema.refine(
-  (run) => run.status !== "running" && (run.status !== "blocked" || !!run.reason),
+  (run) =>
+    run.status !== "running" &&
+    run.status !== "awaiting_input" &&
+    (run.status !== "blocked" || !!run.reason),
   { message: "A terminal run result is required; blocked runs must include a reason" },
 );
 export type AgentRunState = z.infer<typeof agentRunStateSchema>;
@@ -390,6 +395,7 @@ export const agentComposerContentSchema = z
   });
 
 export const agentMessageSegmentSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("question"), question: agentQuestionSchema }),
   agentMessageTextSegmentSchema,
   agentMessageActionSegmentSchema,
   agentMessageReferencesSegmentSchema,
@@ -558,6 +564,7 @@ export type AgentSteerListResponse = z.infer<typeof agentSteerListResponseSchema
 export type AgentSteeringApplied = z.infer<typeof agentSteeringAppliedSchema>;
 
 export const agentEventSchema = z.discriminatedUnion("type", [
+  agentEventBaseSchema.extend({ type: z.literal("question"), payload: agentQuestionReceiptSchema }),
   agentTextSegmentEventSchema,
   agentToolCallEventSchema,
   agentToolStatusEventSchema,
@@ -609,4 +616,4 @@ export type AgentErrorEvent = z.infer<typeof agentErrorEventSchema>;
 export type AgentSuggestionEvent = z.infer<typeof agentSuggestionEventSchema>;
 export type AgentEvent = z.infer<typeof agentEventSchema>;
 export type AgentRunStatus = z.infer<typeof agentRunStatusSchema>;
-export type AgentRunTerminalStatus = Exclude<AgentRunStatus, "running">;
+export type AgentRunTerminalStatus = Exclude<AgentRunStatus, "running" | "awaiting_input">;

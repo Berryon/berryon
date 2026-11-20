@@ -9,8 +9,10 @@ import {
   useAgentMessages,
 } from "@/hooks/use-agent-messages";
 import { useProject } from "@/hooks/use-projects";
+import { getCurrentUserId, useSession } from "@/lib/auth-client";
 import { resolveProjectComposerMode } from "@/lib/chat-composer-mode";
 import { cn } from "@/lib/utils";
+import { useAgentQuestionCanvasPick } from "@/stores/use-agent-question-canvas-pick";
 import {
   AGENT_PANEL_MAX_WIDTH,
   AGENT_PANEL_MIN_WIDTH,
@@ -61,7 +63,6 @@ interface ChatPanelProps {
 
 function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPanelProps) {
   const closePanel = useAgentStore((state) => state.closePanel);
-  const clearHistory = useAgentStore((state) => state.clearHistory);
   const hydrateMessages = useAgentStore((state) => state.hydrateMessages);
   const prependOlderMessages = useAgentStore((state) => state.prependOlderMessages);
   const appendNewerMessages = useAgentStore((state) => state.appendNewerMessages);
@@ -69,6 +70,8 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
   const agentPanelWidth = useAgentStore((state) => state.agentPanelWidth);
   const setAgentPanelWidth = useAgentStore((state) => state.setAgentPanelWidth);
   const setActiveProject = useAgentStore((state) => state.setActiveProject);
+  const activeUserId = useAgentStore((state) => state.activeUserId);
+  const activeProjectId = useAgentStore((state) => state.activeProjectId);
   const editorRef = useAgentStore((s) => s.editorRef);
   const projectId = useAIStore((s) => s.projectId);
   const { data: project } = useProject(projectId ?? "");
@@ -78,12 +81,22 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
     (s) => s.hydrateDirectGenerationPreferences,
   );
   const hydrateAgentModelPreferences = useAgentStore((s) => s.hydrateAgentModelPreferences);
+  const isPickingQuestionImage = useAgentQuestionCanvasPick((state) => Boolean(state.pick));
   const { t } = useTranslation("canvas");
-  const { data: dbPage, isError: isMessageHistoryError } = useAgentMessages(projectId ?? undefined);
-  useAgentEvents(projectId ?? undefined);
-  const activeProjectRef = useRef<string | null>(null);
-  const hydratedProjectRef = useRef<string | null>(null);
-  const hydratingProjectRef = useRef<string | null>(null);
+  const { data: session, isPending: isSessionPending } = useSession();
+  const userId = session?.user.id;
+  const ownsProject =
+    !!userId && !!projectId && project?.id === projectId && project.userId === userId;
+  const isActiveOwner = ownsProject && activeProjectId === projectId && activeUserId === userId;
+  const historyScope = projectId && userId ? `${userId}:${projectId}` : null;
+  const { data: dbPage, isError: isMessageHistoryError } = useAgentMessages(
+    isActiveOwner ? (projectId ?? undefined) : undefined,
+    userId,
+  );
+  useAgentEvents(isActiveOwner ? (projectId ?? undefined) : undefined, userId);
+  const activeHistoryScope = useRef<string | null>(null);
+  const hydratedScope = useRef<string | null>(null);
+  const hydratingScope = useRef<string | null>(null);
   const resizeDragRef = useRef<{ startX: number; startWidth: number } | null>(null);
   const [isResizing, setIsResizing] = useState(false);
   const [isMessageHistoryReady, setIsMessageHistoryReady] = useState(false);
@@ -99,14 +112,36 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
   const loadingOlderRef = useRef(false);
   const loadingNewerRef = useRef(false);
 
+  const isCurrentHistoryOwner = useCallback(() => {
+    const state = useAgentStore.getState();
+    return (
+      !!userId &&
+      !!projectId &&
+      getCurrentUserId() === userId &&
+      useAIStore.getState().projectId === projectId &&
+      state.activeProjectId === projectId &&
+      state.activeUserId === userId
+    );
+  }, [projectId, userId]);
+
   // When projectId changes, clear store so new project's messages can hydrate
   useEffect(() => {
-    if (projectId && project?.id === projectId && projectId !== activeProjectRef.current) {
-      setActiveProject(projectId);
-      clearHistory();
-      activeProjectRef.current = projectId;
-      hydratedProjectRef.current = null;
-      hydratingProjectRef.current = null;
+    const previousUserId = useAgentStore.getState().activeUserId;
+    if (!isSessionPending && previousUserId && previousUserId !== userId) {
+      setActiveProject(null);
+      activeHistoryScope.current = null;
+    }
+    if (
+      ownsProject &&
+      projectId &&
+      userId &&
+      project &&
+      historyScope !== activeHistoryScope.current
+    ) {
+      setActiveProject(projectId, userId);
+      activeHistoryScope.current = historyScope;
+      hydratedScope.current = null;
+      hydratingScope.current = null;
       setIsMessageHistoryReady(false);
       setOlderCursor(null);
       setOlderTaskCursor(null);
@@ -114,6 +149,10 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
       setHasMoreOlder(false);
       setHasMoreOlderTasks(false);
       setHasMoreNewer(false);
+      setIsLoadingOlder(false);
+      setIsLoadingNewer(false);
+      loadingOlderRef.current = false;
+      loadingNewerRef.current = false;
       let savedMode: string | null = null;
       try {
         savedMode = window.localStorage.getItem("berryon-chat-composer-mode");
@@ -130,20 +169,39 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
   }, [
     projectId,
     project,
-    clearHistory,
+    userId,
+    historyScope,
+    isSessionPending,
+    ownsProject,
     setActiveProject,
     setChatComposerMode,
     hydrateDirectGenerationPreferences,
     hydrateAgentModelPreferences,
   ]);
 
+  useEffect(() => {
+    if (!projectId || !userId || !dbPage || !isCurrentHistoryOwner()) return;
+    const questions = dbPage.messages.filter((message) =>
+      message.content.some((segment) => segment.type === "question"),
+    );
+    if (questions.length > 0) appendNewerMessages(projectId, questions, userId);
+  }, [appendNewerMessages, dbPage, isCurrentHistoryOwner, projectId, userId]);
+
   // Rebuild the project timeline from durable Agent messages and generation tasks.
   useEffect(() => {
-    if (!projectId || project?.id !== projectId || (!dbPage && !isMessageHistoryError)) return;
-    if (hydratedProjectRef.current === projectId || hydratingProjectRef.current === projectId) {
+    if (
+      !isActiveOwner ||
+      !projectId ||
+      !userId ||
+      !historyScope ||
+      !isCurrentHistoryOwner() ||
+      (!dbPage && !isMessageHistoryError)
+    )
+      return;
+    if (hydratedScope.current === historyScope || hydratingScope.current === historyScope) {
       return;
     }
-    hydratingProjectRef.current = projectId;
+    hydratingScope.current = historyScope;
 
     void browseProjectTasks(projectId, null, {
       orderBy: "createdAt",
@@ -154,13 +212,14 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
         return { tasks: [], nextCursor: null };
       })
       .then((taskPage) => {
-        if (activeProjectRef.current !== projectId) return;
+        if (!isCurrentHistoryOwner()) return;
         const messagePage = dbPage ?? { messages: [], nextCursor: null, hasMore: false };
         const canvasPrompts = collectCanvasTaskPrompts(editorRef?.getCurrentPageShapes() ?? []);
         const directMessages = toDirectGenerationMessages(taskPage.tasks, canvasPrompts);
         hydrateMessages(
           projectId,
           mergeProjectActivityMessages(messagePage.messages, directMessages),
+          userId,
         );
         const first = messagePage.messages[0];
         const last = messagePage.messages.at(-1);
@@ -170,13 +229,13 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
         setHasMoreOlder(messagePage.hasMore);
         setHasMoreOlderTasks(Boolean(taskPage.nextCursor));
         setHasMoreNewer(false);
-        hydratedProjectRef.current = projectId;
+        hydratedScope.current = historyScope;
         requestChatScrollToBottom();
         setIsMessageHistoryReady(true);
       })
       .finally(() => {
-        if (hydratingProjectRef.current === projectId) {
-          hydratingProjectRef.current = null;
+        if (hydratingScope.current === historyScope) {
+          hydratingScope.current = null;
         }
       });
   }, [
@@ -184,16 +243,26 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
     dbPage,
     editorRef,
     hydrateMessages,
+    historyScope,
+    isActiveOwner,
+    isCurrentHistoryOwner,
     isMessageHistoryError,
-    project,
     projectId,
     requestChatScrollToBottom,
+    userId,
   ]);
 
   const loadOlderMessages = useCallback(async () => {
     const canLoadMessages = hasMoreOlder && Boolean(olderCursor);
     const canLoadTasks = hasMoreOlderTasks && Boolean(olderTaskCursor);
-    if (!projectId || loadingOlderRef.current || (!canLoadMessages && !canLoadTasks)) return;
+    if (
+      !projectId ||
+      !userId ||
+      !isCurrentHistoryOwner() ||
+      loadingOlderRef.current ||
+      (!canLoadMessages && !canLoadTasks)
+    )
+      return;
     loadingOlderRef.current = true;
     setIsLoadingOlder(true);
     try {
@@ -208,7 +277,7 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
             })
           : null,
       ]);
-      if (activeProjectRef.current !== projectId) return;
+      if (!isCurrentHistoryOwner()) return;
       const canvasPrompts = collectCanvasTaskPrompts(editorRef?.getCurrentPageShapes() ?? []);
       prependOlderMessages(
         projectId,
@@ -216,6 +285,7 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
           messagePage?.messages ?? [],
           toDirectGenerationMessages(taskPage?.tasks ?? [], canvasPrompts),
         ),
+        userId,
       );
       if (messagePage) {
         setOlderCursor(messagePage.nextCursor);
@@ -227,22 +297,34 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
       }
       setOlderMergeCount((count) => count + 1);
     } finally {
-      loadingOlderRef.current = false;
-      setIsLoadingOlder(false);
+      if (isCurrentHistoryOwner()) {
+        loadingOlderRef.current = false;
+        setIsLoadingOlder(false);
+      }
     }
   }, [
     browseProjectTasks,
     editorRef,
     hasMoreOlder,
     hasMoreOlderTasks,
+    isCurrentHistoryOwner,
     olderCursor,
     olderTaskCursor,
     prependOlderMessages,
     projectId,
+    userId,
   ]);
 
   const loadNewerMessages = useCallback(async () => {
-    if (!projectId || loadingNewerRef.current || !hasMoreNewer || !newerCursor) return;
+    if (
+      !projectId ||
+      !userId ||
+      !isCurrentHistoryOwner() ||
+      loadingNewerRef.current ||
+      !hasMoreNewer ||
+      !newerCursor
+    )
+      return;
     loadingNewerRef.current = true;
     setIsLoadingNewer(true);
     try {
@@ -250,15 +332,17 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
         direction: "newer",
         cursor: newerCursor,
       });
-      if (activeProjectRef.current !== projectId) return;
-      appendNewerMessages(projectId, page.messages);
+      if (!isCurrentHistoryOwner()) return;
+      appendNewerMessages(projectId, page.messages, userId);
       setNewerCursor(page.nextCursor);
       setHasMoreNewer(page.hasMore);
     } finally {
-      loadingNewerRef.current = false;
-      setIsLoadingNewer(false);
+      if (isCurrentHistoryOwner()) {
+        loadingNewerRef.current = false;
+        setIsLoadingNewer(false);
+      }
     }
-  }, [appendNewerMessages, hasMoreNewer, newerCursor, projectId]);
+  }, [appendNewerMessages, hasMoreNewer, isCurrentHistoryOwner, newerCursor, projectId, userId]);
 
   const handleResizePointerDown = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
@@ -334,7 +418,10 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
       onCut={stopPanelEventPropagation}
       onPaste={stopPanelEventPropagation}
       onDragStart={stopPanelEventPropagation}
-      className="pointer-events-auto fixed inset-y-0 right-0 z-200 flex w-full max-w-full select-text flex-col border-border/80 border-l bg-popover/82 shadow-[-18px_0_48px_hsl(var(--background)/0.28)] backdrop-blur-md overscroll-contain md:min-w-[320px]"
+      className={cn(
+        "pointer-events-auto fixed inset-y-0 right-0 z-200 flex w-full max-w-full select-text flex-col border-border/80 border-l bg-popover/82 shadow-[-18px_0_48px_hsl(var(--background)/0.28)] backdrop-blur-md overscroll-contain md:min-w-[320px]",
+        isPickingQuestionImage && "invisible md:visible",
+      )}
       style={{ width: agentPanelWidth }}
     >
       <div
@@ -371,25 +458,31 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
         </div>
       </div>
 
-      <ChatPanelContent
-        hasOlderMessages={hasMoreOlder || hasMoreOlderTasks}
-        hasNewerMessages={hasMoreNewer}
-        isLoadingOlder={isLoadingOlder}
-        isLoadingNewer={isLoadingNewer}
-        onLoadOlder={loadOlderMessages}
-        onLoadNewer={loadNewerMessages}
-        olderMergeCount={olderMergeCount}
-      />
+      {isActiveOwner ? (
+        <ChatPanelContent
+          hasOlderMessages={hasMoreOlder || hasMoreOlderTasks}
+          hasNewerMessages={hasMoreNewer}
+          isLoadingOlder={isLoadingOlder}
+          isLoadingNewer={isLoadingNewer}
+          onLoadOlder={loadOlderMessages}
+          onLoadNewer={loadNewerMessages}
+          olderMergeCount={olderMergeCount}
+        />
+      ) : (
+        <div className="flex-1" />
+      )}
 
-      <AgentSubscriptionNotice />
+      {isActiveOwner ? <AgentSubscriptionNotice /> : null}
       <div className="relative border-t border-border/80 bg-[linear-gradient(180deg,hsl(var(--popover)/0.96),hsl(var(--popover)/0.9))]">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-[linear-gradient(180deg,hsl(var(--background)/0.12),transparent)]" />
         <div className="relative">
-          <ChatPanelComposer
-            key={projectId}
-            disabled={!isMessageHistoryReady || !canvasReady || project?.id !== projectId}
-            onInitialDraftHandled={onInitialDraftHandled}
-          />
+          {isActiveOwner ? (
+            <ChatPanelComposer
+              key={historyScope}
+              disabled={!isMessageHistoryReady || !canvasReady}
+              onInitialDraftHandled={onInitialDraftHandled}
+            />
+          ) : null}
         </div>
       </div>
     </div>

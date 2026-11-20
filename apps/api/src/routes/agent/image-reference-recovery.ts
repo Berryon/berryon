@@ -6,6 +6,8 @@ export interface ImageReferenceRecovery {
   cause: ReferenceFailureCode;
   knownResources: Set<string>;
   minimumImages: number;
+  supportingResources?: Set<string>;
+  guidance?: string;
   exhausted?: ReferenceFailureCode;
 }
 
@@ -15,6 +17,7 @@ export class ImageReferenceCorrectionError extends Error {
     readonly code: ReferenceFailureCode,
     languageText: string,
     submitted: boolean,
+    detail?: string,
   ) {
     const chinese = /[\u3400-\u9fff]/.test(languageText);
     let guidance = chinese
@@ -25,6 +28,7 @@ export class ImageReferenceCorrectionError extends Error {
         ? "所选模型无法使用全部参考图片。请指定要保留的图片，或选择支持这些参考图片的模型。"
         : "The selected model cannot use all the reference images. Choose which images to keep or select a model that supports them.";
     }
+    if (detail) guidance = detail;
     if (submitted)
       guidance += chinese
         ? "已提交的任务可在任务中心查看。"

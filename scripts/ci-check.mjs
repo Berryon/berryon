@@ -177,6 +177,22 @@ const API_NON_PRODUCT_SCRIPT_INPUTS = new Set([
   "apps/api/scripts/test-deepseek-mastra.ts",
 ]);
 const API_FOCUSED_TEST_MAP = new Map([
+  ["scripts/agent-journey-evidence.ts", ["src/routes/agent/agent-journey-evidence.test.ts"]],
+  ...[
+    "agent-question-context",
+    "agent-question-journey.test-helpers",
+    "question-continuation",
+    "questions",
+  ].map((name) => [
+    `src/routes/agent/${name}.ts`,
+    ["src/routes/agent/agent-question-journey.test.ts"],
+  ]),
+  ["src/routes/agent/image-edit-uploads.ts", ["src/routes/agent/image-edit-target.test.ts"]],
+  [
+    "src/routes/agent/mastra-question-storage.ts",
+    ["src/routes/agent/agent-question-persistence.test.ts"],
+  ],
+  ["src/routes/agent/mastra-question.ts", ["src/routes/agent/mastra-runtime-questions.test.ts"]],
   ["src/index.ts", ["src/health.test.ts", "src/routes/project-review/project-review.test.ts"]],
   [
     "src/lib/credit-allowance-service.ts",

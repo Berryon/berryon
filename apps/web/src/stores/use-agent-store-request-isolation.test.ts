@@ -6,6 +6,7 @@ function resetRequestState() {
   useAgentStore.getState().abortController?.abort();
   useAgentStore.setState({
     activeProjectId: null,
+    activeUserId: null,
     activeRequestId: null,
     abortController: null,
     isWorking: false,
@@ -26,6 +27,34 @@ test("project changes abort old work and stale completion cannot finish newer wo
   useAgentStore.getState().finishRequest("request-a");
   assert.equal(useAgentStore.getState().activeRequestId, "request-b");
   assert.equal(useAgentStore.getState().isWorking, true);
+});
+
+test("switching accounts on the same project clears and rejects the previous owner's history", () => {
+  resetRequestState();
+  const store = useAgentStore.getState();
+  const projectId = "project";
+  const controller = new AbortController();
+  const message = {
+    id: "old-message",
+    role: "assistant",
+    content: [{ type: "text" as const, content: "Private to the previous account" }],
+    createdAt: "2026-08-26T00:00:00.000Z",
+  };
+  store.setActiveProject(projectId, "first-account");
+  store.hydrateMessages(projectId, [message], "first-account");
+  store.beginRequest(projectId, "first-request", controller);
+  store.setActiveProject(projectId, "second-account");
+  assert.equal(controller.signal.aborted, true);
+  assert.deepEqual(useAgentStore.getState().chatHistory, []);
+  store.hydrateMessages(projectId, [message], "first-account");
+  store.prependOlderMessages(projectId, [message], "first-account");
+  store.appendNewerMessages(projectId, [message], "first-account");
+  assert.deepEqual(useAgentStore.getState().chatHistory, []);
+  store.hydrateMessages(projectId, [{ ...message, id: "new-message" }], "second-account");
+  assert.deepEqual(
+    useAgentStore.getState().chatHistory.map((item) => item.id),
+    ["new-message"],
+  );
 });
 
 test("stale project hydration cannot populate the active project", () => {

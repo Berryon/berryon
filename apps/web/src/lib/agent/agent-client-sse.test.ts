@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { AgentQuestion } from "@repo/shared";
 import { toast } from "sonner";
 import { i18n } from "@/i18n";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -16,11 +17,110 @@ function resetAgentStore(): void {
     composerDraft: "",
     selectedSkillId: null,
     lastExecutedActions: [],
+    isWorking: false,
+    abortController: null,
   });
 }
 
 const fakeEditor = {} as Parameters<typeof processSSEEvent>[1];
 const noOpExecuteAction = () => true;
+
+test("questions pause and continue one persisted assistant across successive streams", async () => {
+  resetAgentStore();
+  const projectId = "project";
+  const runId = "22222222-2222-4222-8222-222222222222";
+  const assistantMessageId = "33333333-3333-4333-8333-333333333333";
+  const question: AgentQuestion = {
+    id: "44444444-4444-4444-8444-444444444444",
+    runId,
+    toolCallId: "tool-call-1",
+    question: {
+      kind: "single",
+      prompt: "Use square or portrait?",
+      options: ["Square", "Portrait"],
+    },
+    status: "pending",
+  };
+  const question2: AgentQuestion = {
+    ...question,
+    id: "55555555-5555-4555-8555-555555555555",
+    toolCallId: "tool-call-2",
+  };
+  const emit = (requestId: string, type: string, data: unknown) =>
+    processSSEEvent(`event: ${type}\ndata: ${JSON.stringify(data)}`, fakeEditor, {
+      request: { projectId, requestId },
+    });
+  const store = useAgentStore.getState();
+  const assistant = () =>
+    useAgentStore.getState().chatHistory.find((msg) => msg.role === "assistant");
+  store.beginRequest(projectId, "initial", new AbortController());
+  store.addMessage("user", "Original request");
+  store.addMessage("assistant", "Checking the format.");
+  await emit("initial", "run_started", { runId });
+  await emit("initial", "question", { question, assistantMessageId });
+  store.finishRequest("initial");
+  assert.equal(assistant()?.id, assistantMessageId);
+  assert.equal(assistant()?.run?.status, "awaiting_input");
+  assert.equal(useAgentStore.getState().isWorking, false);
+
+  const firstPage = {
+    id: assistantMessageId,
+    role: "assistant",
+    createdAt: new Date().toISOString(),
+    content: [{ type: "question", question }] as const,
+    run: { runId, status: "awaiting_input" } as const,
+  };
+  store.hydrateMessages(projectId, [{ ...firstPage, content: [...firstPage.content] }]);
+  assert.equal(
+    store.beginQuestionResume(projectId, runId, question.id, "resume", new AbortController()),
+    true,
+  );
+  assert.equal(
+    store.beginQuestionResume(projectId, runId, question.id, "duplicate", new AbortController()),
+    false,
+  );
+  await emit("resume", "question", {
+    question: { ...question, status: "answered", answer: "Square" },
+    assistantMessageId,
+  });
+  assert.equal(assistant()?.run?.status, "running");
+  await emit("resume", "message_delta", { text: "Confirmed." });
+  await emit("resume", "question", { question: question2, assistantMessageId });
+  store.finishRequest("resume");
+
+  store.appendNewerMessages(projectId, [{ ...firstPage, content: [...firstPage.content] }]);
+  await emit("initial", "question", { question, assistantMessageId });
+  assert.equal(assistant()?.id, assistantMessageId);
+  assert.equal(assistant()?.run?.status, "awaiting_input");
+  assert.deepEqual(
+    assistant()?.segments.flatMap((segment) =>
+      segment.type === "question" ? [segment.question.status] : [],
+    ),
+    ["answered", "pending"],
+  );
+
+  assert.equal(
+    store.beginQuestionResume(
+      projectId,
+      runId,
+      question2.id,
+      "second-resume",
+      new AbortController(),
+    ),
+    true,
+  );
+  await emit("second-resume", "question", {
+    question: { ...question2, status: "answered", answer: "Portrait" },
+    assistantMessageId,
+  });
+  await emit("second-resume", "done", { runId, status: "completed" });
+  store.finishRequest("second-resume");
+  assert.equal(assistant()?.run?.status, "completed");
+  assert.equal(
+    useAgentStore.getState().chatHistory.filter((item) => item.role === "assistant").length,
+    1,
+  );
+});
 
 test("Agent content rejection shows the localized not-allowed toast", async (context) => {
   resetAgentStore();

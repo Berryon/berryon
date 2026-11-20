@@ -78,6 +78,31 @@ function assistantMutationIndex(state: Pick<AgentState, "chatHistory" | "activeR
   return -1;
 }
 
+const questionSegments = (message: ChatMessage) =>
+  message.segments.filter((segment) => segment.type === "question");
+
+function isOlderQuestionMessage(previous: ChatMessage | undefined, message: ChatMessage) {
+  if (!previous) return false;
+  const oldQuestions = questionSegments(previous);
+  if (oldQuestions.length === 0) return false;
+  const nextQuestions = new Map(
+    questionSegments(message).map(({ question }) => [question.id, question]),
+  );
+  if (
+    oldQuestions.some(({ question }) => {
+      const next = nextQuestions.get(question.id);
+      return !next || (question.status !== "pending" && next.status === "pending");
+    })
+  )
+    return true;
+  return (
+    message.run?.status === "running" &&
+    previous.run?.status !== "running" &&
+    previous.run?.status !== "awaiting_input" &&
+    previous.run?.status !== "interrupted"
+  );
+}
+
 function mergeMessages(
   current: ChatMessage[],
   incoming: ChatMessage[],
@@ -95,7 +120,14 @@ function mergeMessages(
       )
     )
       continue;
-    byId.set(message.id, message);
+    // A page read can race with the receipt or completed stream from this tab.
+    const previous = byId.get(message.id);
+    if (isOlderQuestionMessage(previous, message)) continue;
+    if (previous?.requestId && questionSegments(message).length > 0) {
+      byId.set(message.id, { ...message, requestId: previous.requestId });
+    } else {
+      byId.set(message.id, message);
+    }
     if (message.run?.runId) {
       for (const [id, existing] of byId) {
         if (id !== message.id && existing.requestId && existing.run?.runId === message.run.runId)
@@ -104,6 +136,21 @@ function mergeMessages(
     }
   }
   return sortMessages([...byId.values()]);
+}
+
+export function getUnsettledAgentQuestion(message: ChatMessage) {
+  const question = questionSegments(message).at(-1)?.question;
+  if (
+    question?.status === "pending" ||
+    message.run?.status === "awaiting_input" ||
+    message.run?.status === "running" ||
+    message.run?.status === "interrupted"
+  )
+    return question;
+}
+
+function isHistoryOwner(state: AgentState, projectId: string, userId?: string) {
+  return state.activeProjectId === projectId && (!userId || state.activeUserId === userId);
 }
 
 export const useAgentStore = create<AgentState>()((set, get) => ({
@@ -115,6 +162,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   selectedSkillId: null,
   chatScrollRequest: 0,
   activeProjectId: null,
+  activeUserId: null,
   historyHydratedProjectId: null,
   activeRequestId: null,
   activeRunId: null,
@@ -243,13 +291,18 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
 
   setAbortController: (controller) => set({ abortController: controller }),
 
-  setActiveProject: (projectId) => {
+  setActiveProject: (projectId, userId) => {
     const state = get();
-    if (state.activeProjectId === projectId) return;
+    if (state.activeProjectId === projectId && (!userId || state.activeUserId === userId)) return;
     state.abortController?.abort();
     set({
       activeProjectId: projectId,
+      activeUserId: userId ?? null,
       historyHydratedProjectId: null,
+      chatHistory: [],
+      composerDraft: "",
+      selectedSkillId: null,
+      agentEventsByRunId: {},
       activeRequestId: null,
       activeRunId: null,
       abortController: null,
@@ -268,10 +321,80 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     });
   },
 
-  finishRequest: (requestId) => {
+  beginQuestionResume: (
+    projectId,
+    runId,
+    questionId,
+    requestId,
+    controller,
+    questionStatus = "pending",
+  ) => {
+    const state = get();
+    if (state.activeProjectId !== projectId || state.isWorking) return false;
+    const target = state.chatHistory.find(
+      (message) =>
+        message.role === "assistant" &&
+        message.run?.runId === runId &&
+        questionSegments(message).some(
+          (segment) =>
+            segment.question.id === questionId && segment.question.status === questionStatus,
+        ),
+    );
+    if (!target) return false;
+    set({
+      activeRequestId: requestId,
+      activeRunId: runId,
+      abortController: controller,
+      isWorking: true,
+      chatHistory: state.chatHistory.map((message) =>
+        message === target ? { ...message, requestId } : message,
+      ),
+    });
+    return true;
+  },
+
+  applyQuestion: (projectId, { assistantMessageId, question }, requestId) => {
+    const state = get();
+    if (state.activeProjectId !== projectId) return;
+    if (requestId && !state.isActiveRequest(projectId, requestId)) return;
+    if (requestId && state.activeRunId && state.activeRunId !== question.runId) return;
+    const target = requestId
+      ? state.chatHistory[assistantMutationIndex(state)]
+      : state.chatHistory.find((message) => message.id === assistantMessageId);
+    if (target?.role !== "assistant") return;
+    if (target.run?.runId && target.run.runId !== question.runId) return;
+    const previous = questionSegments(target).find(
+      (segment) => segment.question.id === question.id,
+    );
+    if (previous && previous.question.status !== "pending" && question.status === "pending") return;
+    const segment = { type: "question", question } as const;
+    let status = target.run?.status ?? "running";
+    if (question.status === "pending") status = "awaiting_input";
+    else if (question.status === "cancelled") status = "cancelled";
+    else if (requestId && previous?.question.status === "pending" && status === "awaiting_input") {
+      status = "running";
+    }
+    set({
+      chatHistory: state.chatHistory.flatMap((message) => {
+        if (message !== target) return message.id === assistantMessageId ? [] : [message];
+        return [
+          {
+            ...target,
+            id: assistantMessageId,
+            run: { ...target.run, runId: question.runId, status },
+            segments: previous
+              ? target.segments.map((part) => (part === previous ? segment : part))
+              : [...target.segments, segment],
+          },
+        ];
+      }),
+    });
+  },
+
+  finishRequest: (requestId, keepRunning = false) => {
     if (get().activeRequestId !== requestId) return;
     const message = get().chatHistory.find((item) => item.requestId === requestId);
-    if (message?.run?.status === "running")
+    if (!keepRunning && message?.run?.status === "running")
       get().updateRequestRun(requestId, { status: "interrupted" });
     set({ activeRequestId: null, abortController: null, isWorking: false });
   },
@@ -301,20 +424,25 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       agentEventsByRunId: {},
     }),
 
-  hydrateMessages: (projectId, messages) => {
-    if (get().activeProjectId !== projectId) return;
+  hydrateMessages: (projectId, messages, userId) => {
+    if (!isHistoryOwner(get(), projectId, userId)) return;
     set((state) => ({
       historyHydratedProjectId: projectId,
       chatHistory: mergeMessages(
-        state.chatHistory.filter((message) => message.id.startsWith("msg-")),
+        state.chatHistory.filter(
+          (message) =>
+            message.id.startsWith("msg-") ||
+            (state.activeRequestId && message.requestId === state.activeRequestId) ||
+            questionSegments(message).length > 0,
+        ),
         messages.map(toChatMessage),
         state.activeRequestId,
       ),
     }));
   },
 
-  prependOlderMessages: (projectId, messages) => {
-    if (get().activeProjectId !== projectId) return;
+  prependOlderMessages: (projectId, messages, userId) => {
+    if (!isHistoryOwner(get(), projectId, userId)) return;
     set((state) => ({
       chatHistory: mergeMessages(
         state.chatHistory,
@@ -324,8 +452,8 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     }));
   },
 
-  appendNewerMessages: (projectId, messages) => {
-    if (get().activeProjectId !== projectId) return;
+  appendNewerMessages: (projectId, messages, userId) => {
+    if (!isHistoryOwner(get(), projectId, userId)) return;
     set((state) => ({
       chatHistory: mergeMessages(
         state.chatHistory,
@@ -335,8 +463,8 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     }));
   },
 
-  hydrateAgentEvents: (projectId, events) => {
-    if (get().activeProjectId !== projectId) return;
+  hydrateAgentEvents: (projectId, events, userId) => {
+    if (!isHistoryOwner(get(), projectId, userId)) return;
     const eventsByRunId: Record<string, AgentEvent[]> = {};
     for (const event of events) {
       eventsByRunId[event.runId] ??= [];
@@ -356,9 +484,15 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   },
 
   interrupt: () => {
-    const { abortController, activeRequestId } = get();
+    const { abortController, activeRequestId, chatHistory } = get();
     if (abortController) {
-      if (activeRequestId) get().updateRequestRun(activeRequestId, { status: "cancelled" });
+      const activeMessage = chatHistory.find((message) => message.requestId === activeRequestId);
+      if (
+        activeRequestId &&
+        !activeMessage?.segments.some((segment) => segment.type === "question")
+      ) {
+        get().updateRequestRun(activeRequestId, { status: "cancelled" });
+      }
       abortController.abort();
       set({ abortController: null, activeRequestId: null, isWorking: false });
     }

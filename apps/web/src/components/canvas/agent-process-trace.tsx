@@ -57,9 +57,10 @@ export function buildAgentProcessTrace(
   t: (key: string, options?: Record<string, unknown>) => string,
   run?: MessageRunState,
 ): AgentProcessTraceModel | null {
-  const terminal = run && run.status !== "running";
+  const waiting = run?.status === "awaiting_input";
+  const terminal = run && run.status !== "running" && !waiting;
   if (actions.length === 0 && (!terminal || run.status === "completed")) return null;
-  working = working && !terminal;
+  working = working && !terminal && !waiting;
   const steps: AgentProcessStep[] = actions.map((action, index) => {
     let status: AgentProcessStep["status"] = "pending";
     if (action.status === "success") status = "complete";

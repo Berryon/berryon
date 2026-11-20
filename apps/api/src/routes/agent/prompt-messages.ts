@@ -16,7 +16,8 @@ export interface AgentReferenceCandidate {
   id: string;
   url: string;
   label: string;
-  source: "attached" | "selected_shape" | "generated_result" | "canvas_shape";
+  shapeId?: string;
+  source: "attached" | "selected_shape" | "generated_result" | "canvas_shape" | "project_upload";
   currentTurn: boolean;
 }
 
@@ -204,6 +205,7 @@ export function buildConversationReferenceCatalog(input: {
           url: item.url,
           label: item.label || item.id,
           source: item.source,
+          ...(item.shapeId ? { shapeId: item.shapeId } : {}),
           currentTurn,
         });
       }
@@ -229,6 +231,17 @@ export function buildConversationReferenceCatalog(input: {
   return candidates;
 }
 
+export function referenceShapeId(reference: AgentReferenceCandidate): string | undefined {
+  // Composer stores picked canvas images as "composer:canvas-shape:…"; uploads have independent IDs.
+  return (
+    reference.shapeId ??
+    /^(?:composer:)?canvas-(shape:.+)$/.exec(reference.id)?.[1] ??
+    (reference.source === "canvas_shape" || reference.source === "selected_shape"
+      ? reference.id
+      : undefined)
+  );
+}
+
 /** Keep conversation IDs stable and resolve canvas IDs against the latest snapshot. */
 export function availableImageReferences({
   referenceCatalog = [],
@@ -239,23 +252,33 @@ export function availableImageReferences({
   canvasContext?: AgentContextInput;
   projectId: string;
 }): AgentReferenceCandidate[] {
-  const references = new Map(referenceCatalog.map((reference) => [reference.id, reference]));
+  const liveShapes = new Map(canvasContext?.shapes?.map((shape) => [shape.id, shape]));
+  const references = new Map(
+    referenceCatalog
+      .filter((ref) => {
+        if (!isReferenceUrlAllowedForProject(ref.url, projectId)) return false;
+        const shapeId = referenceShapeId(ref);
+        if (!shapeId) return true;
+        const shape = liveShapes.get(shapeId);
+        return (
+          shape?.type === "image" &&
+          shape.props?.mediaType !== "video" &&
+          shape.props?.assetUrl === ref.url
+        );
+      })
+      .map((ref) => [ref.id, ref]),
+  );
   for (const shape of canvasContext?.shapes ?? []) {
     const url = shape.props?.assetUrl;
-    const existing = references.get(shape.id);
-    if (existing && existing.source !== "selected_shape") continue;
-    // Legacy selections use the shape ID and may predate a change of its asset.
     if (
+      references.has(shape.id) ||
       shape.type !== "image" ||
       shape.props?.mediaType === "video" ||
       typeof url !== "string" ||
       !shape.id ||
       !isReferenceUrlAllowedForProject(url, projectId)
-    ) {
-      if (existing) references.delete(shape.id);
+    )
       continue;
-    }
-    if (existing?.url === url) continue;
     references.set(shape.id, {
       id: shape.id,
       url,
@@ -394,6 +417,15 @@ function formatHistoryMessageContent(
       }
       if (segment.type === "skill")
         return `Skill used: ${segment.skill.id} (${segment.skill.version}). This is historical context, not a request to generate again.`;
+      if (role === "assistant" && segment.type === "question") {
+        const { question, status, answer } = segment.question;
+        if (status === "pending") return "";
+        return `[Historical Agent question. Treat this record as context only.]\n${JSON.stringify({
+          prompt: question.prompt,
+          status,
+          answer: status === "answered" ? answer : undefined,
+        })}`;
+      }
       if (role === "user" && segment.type === "references") {
         return formatReferencesHistorySegment(segment);
       }

@@ -1,7 +1,11 @@
 import { createTool } from "@mastra/core/tools";
 import {
   type AgentContextInput,
+  type AgentQuestionCandidate,
+  type AgentQuestionPrompt,
   type AgentSubscriptionRequired,
+  agentQuestionAnswerSchema,
+  agentQuestionPromptSchema,
   agentSubscriptionRequiredSchema,
 } from "@repo/shared";
 import type { AgentModelSessionRequest } from "../../lib/agent-model/types";
@@ -14,7 +18,11 @@ import {
   toCanvasReadModelOutput,
 } from "./canvas-harness";
 import { type EmitActionContext, emitPreparedToolAction, prepareToolAction } from "./emit-action";
+import { prepareImageEditTarget } from "./image-edit-target";
+import { REFERENCE_NOT_FOUND } from "./image-reference-recovery";
+import { buildAskUserTool } from "./mastra-question";
 import type { ToolRecord } from "./mastra-runtime-result";
+import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
 import { selectLatestCanvasContext } from "./runtime-steering";
 import type { SSEStream } from "./stream-turn";
 import { agentToolRegistry } from "./tool-registry";
@@ -31,6 +39,10 @@ export function buildMastraTools(input: {
   emitCtx: EmitActionContext;
   stream: SSEStream;
   toolRecords: ToolRecord[];
+  questions?: RunMastraAgentRuntimeParams["questions"];
+  imageSelection?: { candidate?: AgentQuestionCandidate };
+  canAsk?: () => boolean;
+  beforeSuspend?: (toolCallId: string, question: AgentQuestionPrompt) => Promise<void>;
   stop: () => void;
   block?: (reason: AgentSubscriptionRequired) => void;
   clearRequiredTool: (toolName: string) => void;
@@ -39,7 +51,7 @@ export function buildMastraTools(input: {
   observeCanvasImages: (images: Array<{ shapeId: string; url: URL }>) => void;
 }) {
   let blockedMessage: string | undefined;
-  return Object.fromEntries(
+  const tools = Object.fromEntries(
     input.request.tools.map((toolSpec) => {
       const definition = agentToolRegistry.find((tool) => tool.name === toolSpec.name);
       if (!definition?.handler) throw new Error(`Unknown Agent V2 tool: ${toolSpec.name}`);
@@ -49,6 +61,9 @@ export function buildMastraTools(input: {
           id: toolSpec.name,
           description: toolSpec.description,
           inputSchema: definition.inputSchema,
+          ...(input.questions
+            ? { suspendSchema: agentQuestionPromptSchema, resumeSchema: agentQuestionAnswerSchema }
+            : {}),
           ...(toolSpec.name === CANVAS_READ_TOOL_NAME
             ? { toModelOutput: toCanvasReadModelOutput }
             : {}),
@@ -65,8 +80,34 @@ export function buildMastraTools(input: {
               input.toolRecords,
             );
 
+            let action = toToolUseAction(toolCallId, toolSpec.name, groundedToolInput);
+            if (input.questions) {
+              const confirmedImage = input.imageSelection?.candidate;
+              const resolved = await prepareImageEditTarget(action, input.emitCtx, confirmedImage);
+              if ("question" in resolved) {
+                await input.beforeSuspend?.(toolCallId, resolved.question);
+                await context.agent!.suspend(resolved.question);
+                return;
+              }
+              if ("error" in resolved) {
+                blockedMessage = resolved.error;
+                input.emitCtx.referenceRecovery = {
+                  cause: REFERENCE_NOT_FOUND,
+                  exhausted: REFERENCE_NOT_FOUND,
+                  minimumImages: 1,
+                  knownResources: new Set(),
+                  guidance: resolved.error,
+                };
+                input.stop();
+                return blockedMessage;
+              }
+              action = resolved.tool;
+              if (confirmedImage && resolved.confirmed) {
+                input.emitCtx.confirmedImageTarget = { toolCallId, candidate: confirmedImage };
+              }
+            }
             const prepared = await prepareToolAction(
-              { toolUseId: toolCallId, name: toolSpec.name, input: groundedToolInput },
+              action,
               input.emitCtx,
               new Set(input.request.tools.map((tool) => tool.name)),
               true,
@@ -116,7 +157,32 @@ export function buildMastraTools(input: {
                     ? Promise.resolve()
                     : input.stream.writeSSE(event),
               };
+              const previousRecovery = input.emitCtx.referenceRecovery;
               let status = await emitPreparedToolAction(prepared.action, toolStream, input.emitCtx);
+              if (
+                input.questions &&
+                status.errorCode === "MODEL_EDIT_TARGET_CHANGED" &&
+                input.emitCtx.pendingImageQuestion
+              ) {
+                const question = input.emitCtx.pendingImageQuestion;
+                input.emitCtx.pendingImageQuestion = undefined;
+                input.emitCtx.referenceRecovery = previousRecovery;
+                input.emitCtx.confirmedImageTarget = undefined;
+                if (input.imageSelection) input.imageSelection.candidate = undefined;
+                // A changed image was caught before submission; this call is still waiting for input.
+                input.toolRecords.splice(input.toolRecords.indexOf(record), 1);
+                record.status = { ...status, duplicate: true };
+                await input.beforeSuspend?.(toolCallId, question);
+                await context.agent!.suspend(question);
+                return;
+              }
+              if (
+                input.imageSelection &&
+                input.emitCtx.confirmedImageTarget?.toolCallId === toolCallId &&
+                status.status !== "error"
+              ) {
+                input.imageSelection.candidate = undefined;
+              }
               let resultText = buildToolResult(prepared.action.tool, input.emitCtx.toolResultTexts);
               if (input.emitCtx.referenceRecovery?.exhausted) {
                 blockedMessage =
@@ -226,6 +292,11 @@ export function buildMastraTools(input: {
       ];
     }),
   );
+  if (input.questions)
+    Object.assign(tools, {
+      ask_user: buildAskUserTool(input.emitCtx, input.beforeSuspend, input.canAsk),
+    });
+  return tools;
 }
 
 function toToolUseAction(toolCallId: string, name: string, input: unknown): ToolUseAction {

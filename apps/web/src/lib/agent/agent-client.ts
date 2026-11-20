@@ -17,15 +17,16 @@ import { trimComposerContent } from "@/components/canvas/chat-composer-document"
 import { env } from "@/env";
 import { getCurrentUserId } from "@/lib/auth-client";
 import { useAgentStore } from "@/stores/use-agent-store";
+import { useAIStore } from "@/stores/use-ai-store";
 import { executeAction } from "./action-executor";
 import { postCanvasActionAck } from "./agent-action-ack";
-import { processSSEEvent } from "./agent-sse-events";
+import { type AgentStreamRequest, processSSEEvent } from "./agent-sse-events";
 import {
   clearAgentSubmission,
   createAgentSubmissionFingerprint,
   getAgentSubmissionId,
 } from "./agent-submission";
-import { buildCanvasContext } from "./serialize-shapes";
+import { buildCanvasContextWithSavedImages } from "./serialize-shapes";
 
 export interface SendMessageOptions {
   editor: Editor;
@@ -68,9 +69,6 @@ export async function sendAgentMessageDetailed({
   const content = trimComposerContent(rawContent);
   const store = useAgentStore.getState();
 
-  // Build canvas context from current editor state
-  const canvasContext = buildCanvasContext(editor);
-
   // Get generation overrides from chat composer state
   const generationOverrides = explicitSubmissionId
     ? explicitOverrides
@@ -111,6 +109,14 @@ export async function sendAgentMessageDetailed({
   let responseStarted = false;
 
   try {
+    const canvasContext = await buildCanvasContextWithSavedImages(editor);
+    const currentProject = useAIStore.getState().projectId;
+    if (
+      !store.isActiveRequest(projectId, requestId) ||
+      (currentProject && currentProject !== projectId) ||
+      (expectedUserId && getCurrentUserId() !== expectedUserId)
+    )
+      return result("interrupted");
     const body = {
       projectId,
       clientSubmissionId,
@@ -254,12 +260,12 @@ export function toOptimisticMessageSegments(
 /**
  * Parse SSE stream from response body
  */
-async function parseSSEStream(
+export async function parseSSEStream(
   body: ReadableStream<Uint8Array>,
   signal: AbortSignal,
   editor: Editor,
-  request: { projectId: string; requestId: string; userId?: string },
-  onAccepted: (runId: string) => void,
+  request: AgentStreamRequest,
+  onAccepted?: (runId: string) => void,
 ): Promise<void> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -284,7 +290,7 @@ async function parseSSEStream(
         if (/^event: run_started$/m.test(event)) {
           const data = event.split("\n").find((line) => line.startsWith("data: "));
           const parsed = data && JSON.parse(data.slice(6));
-          if (typeof parsed?.runId === "string") onAccepted(parsed.runId);
+          if (typeof parsed?.runId === "string") onAccepted?.(parsed.runId);
         }
         const ack = await processSSEEvent(event, editor, {
           executeCanvasAction: executeAction,
@@ -301,7 +307,7 @@ async function parseSSEStream(
       if (/^event: run_started$/m.test(buffer)) {
         const data = buffer.split("\n").find((line) => line.startsWith("data: "));
         const parsed = data && JSON.parse(data.slice(6));
-        if (typeof parsed?.runId === "string") onAccepted(parsed.runId);
+        if (typeof parsed?.runId === "string") onAccepted?.(parsed.runId);
       }
       const ack = await processSSEEvent(buffer, editor, {
         executeCanvasAction: executeAction,

@@ -46,6 +46,7 @@ export async function fetchAgentMessagePage(
     direction?: "older" | "newer";
     cursor?: AgentMessagePageCursor | null;
     limit?: number;
+    signal?: AbortSignal;
   } = {},
 ): Promise<AgentMessagePage> {
   const searchParams = new URLSearchParams({ projectId });
@@ -55,6 +56,7 @@ export async function fetchAgentMessagePage(
 
   const res = await fetch(`${env.VITE_API_URL}/api/agent/messages?${searchParams}`, {
     credentials: "include",
+    signal: options.signal,
   });
   const json = (await res.json()) as AgentMessagePageResponse;
   if (!json.success) {
@@ -63,10 +65,12 @@ export async function fetchAgentMessagePage(
   return json.data;
 }
 
-export function useAgentMessages(projectId: string | undefined) {
+export function useAgentMessages(projectId: string | undefined, userId?: string) {
   return useQuery({
-    queryKey: agentMessageKeys.detail(projectId!),
-    queryFn: () => fetchAgentMessagePage(projectId!),
-    enabled: !!projectId,
+    queryKey: [...agentMessageKeys.detail(projectId!), userId],
+    queryFn: ({ signal }) => fetchAgentMessagePage(projectId!, { signal }),
+    enabled: !!projectId && !!userId,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
   });
 }

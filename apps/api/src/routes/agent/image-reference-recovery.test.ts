@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { asc, eq } from "drizzle-orm";
 import { beforeEach, expect, it, vi } from "vitest";
 import { db } from "../../db";
-import { agentEvents, agentRuns } from "../../db/schema";
+import { agentEvents, agentRuns, aiImages } from "../../db/schema";
 import type { AgentModelAdapter, AgentModelToolCall } from "../../lib/agent-model/types";
 import { createMockServices } from "../../test/mocks";
 import { createTestProject, createTestUser } from "../../test/setup";
@@ -36,7 +36,7 @@ it.each([
   async ({ name, retry, accepted }) => {
     const { id: userId } = await createTestUser({ credits: 1000 });
     const { id: projectId } = await createTestProject(userId);
-    const userMessage = "Recolor the postcard using this palette.";
+    const userMessage = "Recolor @subject using @style as a color reference.";
     const { runId } = await startAgentRun({
       projectId,
       userId,
@@ -123,6 +123,18 @@ it.each([
           ? "https://media.berryon.ai/fixtures/%73tyle.png"
           : `https://img.berryon.ai/fixtures/${id}.png`,
     }));
+    await db.insert(aiImages).values(
+      ["style", "subject", "another"].map((id) => ({
+        projectId,
+        userId,
+        r2Key: `fixtures/${id}.png`,
+        r2Url: `https://img.berryon.ai/fixtures/${id}.png`,
+        width: 64,
+        height: 64,
+        fileSize: 100,
+        status: "completed",
+      })),
+    );
     const writeSSE = vi.fn(async (_event: { event: string; data: string }) => {});
     await runAgentRuntime({
       ...scope,
@@ -166,7 +178,11 @@ it.each([
       expect(submit.mock.calls[0]?.[0]).toMatchObject({
         request: {
           referenceImages: retry.length
-            ? retry.map((id) => referenceCatalog.find((ref) => ref.id === id)!.url)
+            ? retry.map(
+                (id) =>
+                  referenceCatalog.find((ref) => ref.id === (id === "style-alias" ? "style" : id))!
+                    .url,
+              )
             : undefined,
         },
       });

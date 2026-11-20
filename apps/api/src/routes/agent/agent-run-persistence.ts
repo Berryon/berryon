@@ -1,7 +1,15 @@
 import type { AgentMessageSegment, AgentRunTerminalStatus, AgentSkillSnapshot } from "@repo/shared";
-import { and, desc, eq, lt, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, notExists, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { agentEvents, agentMessages, agentRunInputs, agentRuns } from "../../db/schema";
+import {
+  agentEvents,
+  agentMessages,
+  agentRunInputs,
+  agentRunQuestions,
+  agentRuns,
+} from "../../db/schema";
+
+import { deleteMastraQuestionCheckpoint } from "./mastra-question-storage";
 
 interface PersistedMessageInput {
   text: string;
@@ -30,6 +38,8 @@ interface FinalizeAgentRunInput {
   userId: string;
   status: AgentRunTerminalStatus;
   assistantSegments: AgentMessageSegment[];
+  expectedStagedToolCallId?: string;
+  expectedStagedUpdatedAt?: Date;
 }
 
 interface FailAgentRunInput {
@@ -39,6 +49,8 @@ interface FailAgentRunInput {
   message: string;
   code?: string;
   retryable?: boolean;
+  expectedStagedToolCallId?: string;
+  expectedStagedUpdatedAt?: Date;
   assistantSegments?: AgentMessageSegment[];
 }
 
@@ -103,6 +115,18 @@ export async function startAgentRun(input: StartAgentRunInput) {
           eq(agentRuns.projectId, input.projectId),
           eq(agentRuns.userId, input.userId),
           eq(agentRuns.status, "running"),
+          isNull(agentRuns.stagedQuestion),
+          notExists(
+            tx
+              .select({ id: agentRunQuestions.id })
+              .from(agentRunQuestions)
+              .where(
+                and(
+                  eq(agentRunQuestions.runId, agentRuns.id),
+                  eq(agentRunQuestions.needsContinuation, true),
+                ),
+              ),
+          ),
           lt(
             agentRuns.updatedAt,
             new Date(userMessageCreatedAt.getTime() - AGENT_RUN_STALE_AFTER_MS),
@@ -204,12 +228,59 @@ export async function finalizeAgentRun(
     );
     const [existingRun] = await tx.select().from(agentRuns).where(runScope).for("update");
     if (!existingRun) return { status: "deleted" };
-    if (existingRun.status !== "running")
+    if (
+      existingRun.status !== "running" ||
+      (input.expectedStagedToolCallId &&
+        existingRun.stagedQuestion?.toolCallId !== input.expectedStagedToolCallId) ||
+      (input.expectedStagedUpdatedAt &&
+        existingRun.updatedAt.getTime() !== input.expectedStagedUpdatedAt.getTime())
+    )
       return { status: "already_finalized", assistantMessageId: existingRun.assistantMessageId };
+    if (existingRun.stagedQuestion || existingRun.assistantMessageId)
+      await deleteMastraQuestionCheckpoint(input.runId, tx);
     await tx
       .update(agentRuns)
-      .set({ status: input.status, acceptsSteering: false, updatedAt: new Date() })
+      .set({
+        stagedQuestion: null,
+        status: input.status,
+        acceptsSteering: false,
+        updatedAt: new Date(),
+      })
       .where(runScope);
+
+    if (existingRun.assistantMessageId) {
+      const assistantMessageId = existingRun.assistantMessageId;
+      // A failure before the resume runtime rebuilds its segments must retain the answered card.
+      if (input.assistantSegments.length > 0) {
+        const [message] = await tx
+          .select({ content: agentMessages.content })
+          .from(agentMessages)
+          .where(eq(agentMessages.id, assistantMessageId));
+        const includesQuestions = input.assistantSegments.some(
+          (segment) => segment.type === "question",
+        );
+        const content = includesQuestions
+          ? input.assistantSegments
+          : [...message.content, ...input.assistantSegments];
+        await tx
+          .update(agentMessages)
+          .set({ content })
+          .where(eq(agentMessages.id, assistantMessageId));
+      }
+      await tx
+        .update(agentRunQuestions)
+        .set({
+          needsContinuation: false,
+          context: sql`${agentRunQuestions.context} - 'clientDeliveries'`,
+        })
+        .where(
+          and(
+            eq(agentRunQuestions.runId, input.runId),
+            eq(agentRunQuestions.needsContinuation, true),
+          ),
+        );
+      return { status: "finalized", assistantMessageId };
+    }
 
     let assistantMessageId: string | null = null;
     if (input.assistantSegments.length > 0 || input.status !== "completed") {
@@ -249,6 +320,8 @@ export async function failAgentRun(input: FailAgentRunInput): Promise<FailAgentR
     projectId: input.projectId,
     userId: input.userId,
     status: "failed",
+    expectedStagedToolCallId: input.expectedStagedToolCallId,
+    expectedStagedUpdatedAt: input.expectedStagedUpdatedAt,
     assistantSegments: input.assistantSegments ?? [],
   });
   if (finalization.status === "deleted") return { status: "deleted" };

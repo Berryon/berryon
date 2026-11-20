@@ -29,10 +29,6 @@ import { resolveAgentImageDataUrl } from "../../lib/agent-image-resolver";
 import { createAgentModelAdapter } from "../../lib/agent-model/factory";
 import type { AgentModelAdapter } from "../../lib/agent-model/types";
 import { buildBrandContextForAgent, readBrandBrief } from "../../lib/brand-brief-store";
-import {
-  getGenerationClearanceExpiry,
-  waitForGenerationClearance,
-} from "../../lib/generation-clearance-service";
 import { appLogger } from "../../lib/logger";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
@@ -42,6 +38,7 @@ import { needsGenerationClearance } from "../../middleware/generation-clearance"
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { type AgentRequestSnapshotRef, storeAgentRequestSnapshot } from "./agent-log-store";
 import { writeSessionLog } from "./agent-logger";
+import { createAgentQuestionLifecycle, questionClearance } from "./agent-question-context";
 import { finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
 import { runAgentRuntime } from "./agent-runtime";
 import { createAgentSteeringController } from "./agent-steering-controller";
@@ -518,19 +515,13 @@ chatRoute.post("/", async (c) => {
     return new Response(null, { status: 499 });
   }
 
-  const runtimeInput = {
-    steering: createAgentSteeringController({
-      runId,
-      projectId: body.projectId,
-      userId: session.user.id,
-    }),
+  const context = {
     request: modelRequest,
     runId,
     userMessageId,
     projectId: body.projectId,
     userId: session.user.id,
     userMessage: body.message,
-    aiService: c.var.aiService,
     generationOverrides: body.generationOverrides,
     referenceCatalog,
     brandContext: brandContext ?? undefined,
@@ -542,29 +533,36 @@ chatRoute.post("/", async (c) => {
     enableCanvasHarness: Boolean(mastraModel),
     contextBudget,
     waitForCanvasActionAcknowledgements: c.req.header("X-Agent-Canvas-Action-Ack") === "wait",
-    ensureGenerationClearance: needsGenerationClearance(session, "app")
-      ? async (notifyRequired: () => Promise<void>) => {
-          const clearance = {
-            userId: session.user.id,
-            sessionId: session.session.id,
-          };
-          if (await getGenerationClearanceExpiry(clearance)) return true;
-          await notifyRequired();
-          return waitForGenerationClearance({
-            ...clearance,
-            signal: c.req.raw.signal,
-          });
-        }
-      : undefined,
+  };
+  const clearanceSessionId = needsGenerationClearance(session, "app") ? session.session.id : null;
+  const runtimeInput = {
+    ...context,
+    aiService: c.var.aiService,
+    ensureGenerationClearance: questionClearance(
+      session.user.id,
+      clearanceSessionId,
+      requestSignal,
+    ),
+    steering: createAgentSteeringController(context),
   };
   return streamSSE(c, (stream) => {
-    if (mastraModel) {
+    if (mastraModel && runtimeSelection.engine === "mastra") {
       return runMastraAgentRuntime({
         ...runtimeInput,
         stream,
         model: mastraModel.model,
         identity: mastraModel.identity,
         trustedUserText,
+        questions: createAgentQuestionLifecycle(
+          {
+            ...context,
+            modelChoice: runtimeSelection.model,
+            identity: mastraModel.identity,
+            trustedUserText,
+            clearanceSessionId,
+          },
+          (receipt) => stream.writeSSE({ event: "question", data: JSON.stringify(receipt) }),
+        ),
       });
     }
     if (!adapter) throw new Error("Legacy Agent adapter was not initialized");

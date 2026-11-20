@@ -2,6 +2,7 @@ import {
   type AgentAction,
   actionStatusSchema,
   agentMessageBrandKitSegmentSchema,
+  agentQuestionReceiptSchema,
   agentRunDoneSchema,
   agentSteeringAppliedSchema,
 } from "@repo/shared";
@@ -11,6 +12,7 @@ import { i18n } from "@/i18n";
 import { getCurrentUserId } from "@/lib/auth-client";
 import { applyAppendSteeringReceipt } from "@/stores/agent-append-queue";
 import { useAgentStore } from "@/stores/use-agent-store";
+import { useAIStore } from "@/stores/use-ai-store";
 import { buildCanvasContext, type CanvasContext } from "./serialize-shapes";
 
 const GENERATION_ACTION_STATUS_TYPES = new Set([
@@ -39,9 +41,21 @@ export interface CanvasActionAck {
   };
 }
 
+export interface AgentStreamRequest {
+  projectId: string;
+  requestId: string;
+  userId?: string;
+  runId?: string;
+  claimDelivery?: (notice: unknown) => Promise<{
+    event: "action" | "generation_clearance_required";
+    data: string;
+    expiresAt: number;
+  } | null>;
+}
+
 interface ProcessSSEEventOptions {
   executeCanvasAction?: ExecuteCanvasAction;
-  request?: { projectId: string; requestId: string; userId?: string };
+  request?: AgentStreamRequest;
   requestGenerationClearance?: () => Promise<void>;
 }
 
@@ -65,9 +79,11 @@ export async function processSSEEvent(
 
   const store = useAgentStore.getState();
   if (options.request?.userId && options.request.userId !== getCurrentUserId()) return null;
+  const visibleProjectId = useAIStore.getState().projectId;
   if (
     options.request &&
-    !store.isActiveRequest(options.request.projectId, options.request.requestId)
+    (!store.isActiveRequest(options.request.projectId, options.request.requestId) ||
+      (visibleProjectId && visibleProjectId !== options.request.projectId))
   ) {
     return null;
   }
@@ -99,9 +115,22 @@ export async function processSSEEvent(
       }
       break;
     }
+    case "question": {
+      if (!options.request) break;
+      const receipt = agentQuestionReceiptSchema.parse(JSON.parse(data));
+      store.applyQuestion(options.request.projectId, receipt, options.request.requestId);
+      break;
+    }
+    case "question_client_delivery": {
+      const delivery = await options.request?.claimDelivery?.(JSON.parse(data));
+      if (delivery && performance.now() < delivery.expiresAt)
+        return processSSEEvent(`event: ${delivery.event}\ndata: ${delivery.data}`, editor, options);
+      break;
+    }
     case "run_started": {
       try {
         const parsed = JSON.parse(data) as { runId?: string };
+        if (options.request?.runId && parsed.runId !== options.request.runId) break;
         if (parsed.runId) store.setActiveRunId(parsed.runId);
       } catch {
         // Skip malformed data

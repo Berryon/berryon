@@ -1,5 +1,6 @@
 import { appLogger } from "../../lib/logger";
 import { mediaResourceKey } from "../../lib/media-resource-access";
+import { prepareImageEditTarget } from "./image-edit-target";
 import { REFERENCE_LIMIT_EXCEEDED, REFERENCE_NOT_FOUND } from "./image-reference-recovery";
 import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
 import {
@@ -260,32 +261,85 @@ export async function emitPreparedToolAction(
   stream: SSEStream,
   ctx: EmitActionContext,
 ): Promise<ToolExecutionStatus> {
-  const { referenceIds, referenceId, preserveReferenceId } = prepared.tool.input;
-  const selected = Array.isArray(referenceIds) ? referenceIds : [];
+  const raw = prepared.tool.input.referenceIds;
+  const rawIds = Array.isArray(raw) ? raw : [];
   const recovery = ctx.referenceRecovery;
-  if (recovery && prepared.definition.costsCredits && !recovery.exhausted) {
-    const { knownResources } = imageReferenceRequirements(selected, ctx);
-    if (
-      knownResources.size < recovery.minimumImages ||
-      [...recovery.knownResources].some((resource) => !knownResources.has(resource))
-    )
-      recovery.exhausted = recovery.cause;
+  function checkRecovery(ids: unknown[]): ToolExecutionStatus | undefined {
+    if (recovery && prepared.definition.costsCredits && !recovery.exhausted) {
+      const { knownResources } = imageReferenceRequirements(ids, ctx);
+      if (
+        knownResources.size < recovery.minimumImages ||
+        [...recovery.knownResources].some((resource) => !knownResources.has(resource))
+      )
+        recovery.exhausted = recovery.cause;
+    }
+    if (recovery?.exhausted) {
+      const error = "The correction must retain all requested image references.";
+      ctx.toolResultTexts.push({
+        toolCallId: prepared.tool.toolUseId,
+        text: `[${prepared.tool.name}] Error: ${error}`,
+      });
+      return { ...prepared.baseStatus, status: "error", error, errorCode: recovery.exhausted };
+    }
   }
-  if (recovery?.exhausted) {
-    const error = "The correction must retain all requested image references.";
-    ctx.toolResultTexts.push({
-      toolCallId: prepared.tool.toolUseId,
-      text: `[${prepared.tool.name}] Error: ${error}`,
-    });
-    return { ...prepared.baseStatus, status: "error", error, errorCode: recovery.exhausted };
+  const confirmed = ctx.confirmedImageTarget;
+  const loss = checkRecovery(rawIds);
+  if (loss) return loss;
+  // The generation handlers reject unknown IDs before all side effects. Preserve their first
+  // correction turn when legacy cannot suspend for input.
+  const rawMiss =
+    !recovery &&
+    (prepared.tool.name === "generate_image" || prepared.tool.name === "generate_video") &&
+    resolveSelectedReferenceImages(rawIds, availableImageReferences(ctx)).unknownIds.length > 0;
+  const target = rawMiss
+    ? { tool: prepared.tool, candidates: undefined }
+    : await prepareImageEditTarget(
+        prepared.tool,
+        ctx,
+        confirmed?.toolCallId === prepared.tool.toolUseId ? confirmed.candidate : undefined,
+      );
+  if (!("tool" in target)) {
+    const select = /[\u3400-\u9fff]/u.test(ctx.currentEditRequest ?? ctx.userMessage ?? "")
+      ? "请在画布上选中要编辑的图片，或附上原图后重新发送。"
+      : "Select the image you want to edit on the canvas or attach the original, then send the request again.";
+    const error = "error" in target ? target.error : select;
+    ctx.referenceRecovery = {
+      cause: REFERENCE_NOT_FOUND,
+      exhausted: REFERENCE_NOT_FOUND,
+      minimumImages: 1,
+      knownResources: new Set(),
+      guidance: error,
+    };
+    ctx.toolResultTexts.push({ toolCallId: prepared.tool.toolUseId, text: error });
+    return { ...prepared.baseStatus, status: "error", error, errorCode: REFERENCE_NOT_FOUND };
   }
-  const status = await prepared.definition.handler(prepared.tool, stream, ctx);
+  const { referenceIds, referenceId, preserveReferenceId } = target.tool.input;
+  const selected = Array.isArray(referenceIds) ? referenceIds : [];
+  if (selected !== rawIds) {
+    const resolvedLoss = checkRecovery(selected);
+    if (resolvedLoss) return resolvedLoss;
+  }
+  ctx.imageEditBinding = target.candidates
+    ? { toolCallId: target.tool.toolUseId, candidates: target.candidates }
+    : undefined;
+  ctx.pendingImageQuestion = undefined;
+  const status = await prepared.definition.handler(target.tool, stream, ctx);
+  if (status.errorCode === "MODEL_EDIT_TARGET_CHANGED") {
+    ctx.referenceRecovery = {
+      cause: REFERENCE_NOT_FOUND,
+      exhausted: REFERENCE_NOT_FOUND,
+      knownResources: new Set(),
+      minimumImages: 1,
+      guidance: status.error,
+    };
+  }
   if (status.errorCode === REFERENCE_NOT_FOUND || status.errorCode === REFERENCE_LIMIT_EXCEEDED) {
     if (recovery) recovery.exhausted = status.errorCode;
     else
       ctx.referenceRecovery = {
         cause: status.errorCode,
         ...imageReferenceRequirements([...selected, referenceId, preserveReferenceId], ctx),
+        supportingResources: imageReferenceRequirements(selected.slice(1), ctx).knownResources,
       };
   }
   return { ...prepared.baseStatus, ...status };

@@ -262,6 +262,7 @@ export async function runAgentRuntime({
           emitCtx.referenceRecovery.exhausted,
           emitCtx.userMessage ?? userMessage,
           assistantSegments.some((segment) => segment.type === "generation_task"),
+          emitCtx.referenceRecovery.guidance,
         );
       }
       if (turnResult.completion.finishReason === "max_tokens") {

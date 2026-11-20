@@ -55,6 +55,7 @@
     "@hono/node-server": "^2.1.1",
     "@hono/zod-validator": "^0.9.1",
     "@mastra/core": "1.64.0",
+    "@mastra/pg": "1.25.0",
     "@paddleocr/api-sdk": "0.2.3",
     "@repo/generation-core": "workspace:*",
     "@repo/media-processor": "workspace:*",

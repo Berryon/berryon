@@ -21,6 +21,7 @@ import { getDefaultR2Service, servicesMiddleware } from "./middleware/services";
 import adminRoute from "./routes/admin";
 import adminShowcaseRoute from "./routes/admin-showcase";
 import agentRoute from "./routes/agent/index";
+import { recoverAgentQuestions } from "./routes/agent/question-continuation";
 import aiImagesRoute from "./routes/ai-images/index";
 import aiVideosRoute from "./routes/ai-videos/index";
 import { assetsRoute } from "./routes/assets";
@@ -248,7 +249,19 @@ let securityCleanup: Promise<void> | undefined;
 let securityCleanupTimer: ReturnType<typeof setInterval> | undefined;
 let uploadCleanup: Promise<unknown> | undefined;
 let uploadCleanupTimer: ReturnType<typeof setInterval> | undefined;
+let questionRecovery: Promise<void> | undefined;
+let questionRecoveryTimer: ReturnType<typeof setInterval> | undefined;
 if (process.env.NODE_ENV !== "test") {
+  questionRecoveryTimer = setInterval(() => {
+    if (!questionRecovery) {
+      questionRecovery = recoverAgentQuestions()
+        .catch((err) => appLogger.error({ err }, "Agent question recovery failed"))
+        .finally(() => {
+          questionRecovery = undefined;
+        });
+    }
+  }, 30_000);
+  questionRecoveryTimer.unref();
   securityCleanupTimer = setInterval(
     () => {
       if (securityCleanup) return;
@@ -291,6 +304,8 @@ if (process.env.NODE_ENV !== "test") {
 async function gracefulShutdown(signal: string) {
   appLogger.info({ signal }, "graceful shutdown started");
   isShuttingDown = true;
+  clearInterval(questionRecoveryTimer);
+  await questionRecovery;
   clearInterval(securityCleanupTimer);
   await securityCleanup;
   clearInterval(uploadCleanupTimer);

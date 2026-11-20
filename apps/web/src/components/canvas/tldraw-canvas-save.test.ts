@@ -49,6 +49,24 @@ test("failed saves remain dirty and permit a later successful retry", async () =
   assert.equal(queue.isDirty(), false);
 });
 
+test("a dirty-only flush waits for existing changes without rewriting a clean canvas", async () => {
+  const queue = createCanvasSaveQueue();
+  const write = deferred();
+  let writes = 0;
+  queue.markDirty();
+  const save = queue.save(async () => {
+    writes += 1;
+    await write.promise;
+  });
+  const flush = queue.save(async () => {
+    writes += 1;
+  }, true);
+  write.resolve();
+  await Promise.all([save, flush]);
+  assert.equal(writes, 1);
+  assert.equal(queue.isDirty(), false);
+});
+
 test("departure waits for persistence and stays when saving fails or new edits arrive", async () => {
   const queue = createCanvasSaveQueue();
   queue.markDirty();

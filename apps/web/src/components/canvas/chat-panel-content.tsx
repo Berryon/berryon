@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { agentMessageKeys } from "@/hooks/use-agent-messages";
+import { useAgentQuestions } from "@/hooks/use-agent-questions";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { useSession } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -54,6 +55,7 @@ export function ChatPanelContent({
   olderMergeCount,
 }: ChatPanelContentProps) {
   const { data: session, isPending: isSessionPending } = useSession();
+  const questionActions = useAgentQuestions();
   const retrySubmittingRef = useRef(false);
   const chatHistory = useAgentStore((s) => s.chatHistory);
   const agentEvents = useAgentStore((s) => {
@@ -61,6 +63,7 @@ export function ChatPanelContent({
     return s.agentEventsByRunId[s.activeRunId] ?? EMPTY_AGENT_EVENTS;
   });
   const isWorking = useAgentStore((s) => s.isWorking);
+  const activeRequestId = useAgentStore((s) => s.activeRequestId);
   const editorRef = useAgentStore((s) => s.editorRef);
   const projectId = useAgentStore((s) => s.activeProjectId);
   const requestChatScrollToBottom = useAgentStore((s) => s.requestChatScrollToBottom);
@@ -146,6 +149,7 @@ export function ChatPanelContent({
           content,
           skillTitle: skill?.title,
           skillVersion: skill?.version,
+          expectedUserId: session.user.id,
         });
         if (!sent) return;
         queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) });
@@ -271,7 +275,9 @@ export function ChatPanelContent({
       <div ref={scrollRef} onScroll={handleScroll} className="h-full overflow-y-auto px-4 py-4">
         <div ref={contentRef} className="space-y-3">
           {chatHistory.map((msg, index) => {
-            const retryContent = getAgentRetryContent(chatHistory, index);
+            const retryContent = msg.segments.some((segment) => segment.type === "question")
+              ? []
+              : getAgentRetryContent(chatHistory, index);
             const retrySkill = chatHistory
               .slice(0, index)
               .reverse()
@@ -281,8 +287,13 @@ export function ChatPanelContent({
               <MessageBubble
                 key={msg.id}
                 message={msg}
+                {...questionActions}
                 isWorking={
-                  isWorking && index === chatHistory.length - 1 && msg.role === "assistant"
+                  isWorking &&
+                  msg.role === "assistant" &&
+                  (activeRequestId
+                    ? msg.requestId === activeRequestId
+                    : index === chatHistory.length - 1)
                 }
                 onRetry={
                   retryContent.length > 0

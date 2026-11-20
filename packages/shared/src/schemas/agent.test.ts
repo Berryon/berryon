@@ -16,6 +16,7 @@ import {
   committedConstraintsSchema,
   MAX_AGENT_COMPOSER_REFERENCES,
 } from "./agent";
+import { agentQuestionPromptSchema, validateAgentQuestionAnswer } from "./agent-question";
 
 const baseEvent = {
   id: "event-1",
@@ -23,14 +24,31 @@ const baseEvent = {
   createdAt: "2026-05-29T10:00:00.000Z",
 };
 
+it("validates question answers against the offered choices and normalizes multiselect receipts", () => {
+  const question = { kind: "multiple" as const, prompt: "Formats?", options: ["PNG", "JPEG"] };
+  expect(validateAgentQuestionAnswer(question, ["JPEG", "PNG"])).toEqual(["PNG", "JPEG"]);
+  for (const invalid of [["PNG", "PNG"], ["SVG"], [], "PNG"]) {
+    expect(validateAgentQuestionAnswer(question, invalid)).toBeNull();
+  }
+  expect(
+    agentQuestionPromptSchema.safeParse({ ...question, options: ["PNG", "PNG"] }).success,
+  ).toBe(false);
+  expect(validateAgentQuestionAnswer({ kind: "text", prompt: "Name?" }, "  Indigo  ")).toBe(
+    "Indigo",
+  );
+});
+
 describe("agent run status schema", () => {
   it("excludes running from terminal Agent Run statuses", () => {
-    expectTypeOf<AgentRunTerminalStatus>().toEqualTypeOf<Exclude<AgentRunStatus, "running">>();
+    expectTypeOf<AgentRunTerminalStatus>().toEqualTypeOf<
+      Exclude<AgentRunStatus, "running" | "awaiting_input">
+    >();
   });
 
   it("preserves the exact persisted Agent Run status values", () => {
     expect(AGENT_RUN_STATUSES).toEqual([
       "running",
+      "awaiting_input",
       "completed",
       "failed",
       "cancelled",
@@ -43,6 +61,7 @@ describe("agent run status schema", () => {
   it("validates terminal results and requires a structured paywall reason", () => {
     const runId = "00000000-0000-4000-8000-000000000001";
     expect(agentRunDoneSchema.safeParse({ runId, status: "running" }).success).toBe(false);
+    expect(agentRunDoneSchema.safeParse({ runId, status: "awaiting_input" }).success).toBe(false);
     expect(agentRunDoneSchema.safeParse({ runId, status: "blocked" }).success).toBe(false);
     expect(
       agentRunDoneSchema.safeParse({

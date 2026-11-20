@@ -41,6 +41,7 @@ export * from "./schemas/admin-ip-blocks";
 export * from "./schemas/agent";
 export * from "./schemas/agent-context";
 export * from "./schemas/agent-display-fixtures";
+export * from "./schemas/agent-question";
 export * from "./schemas/agent-skills";
 export * from "./schemas/agent-tools";
 // AI Image schemas

@@ -30,6 +30,8 @@ export async function recoverMastraRuntimeOutput(input: {
   request: AgentModelSessionRequest;
   runId: string;
   signal: AbortSignal;
+  questionAgent?: Agent;
+  onQuestionSuspended?: (toolCallId: string) => void;
   tools: ReturnType<typeof buildMastraTools>;
   toolRecords: ToolRecord[];
   iterations: IterationSnapshot[];
@@ -48,19 +50,21 @@ export async function recoverMastraRuntimeOutput(input: {
     input;
 
   if (finalViolation === "REQUIRED_TOOL_MISSING" && input.requiredToolName) {
-    const recoveryAgent = new Agent({
-      id: "berryon-agent-v2-required-tool-recovery",
-      name: "Berryon Agent V2 Required Tool Recovery",
-      instructions: [
-        ...input.request.system.map((block) => block.text),
-        "Execute the current user request with the single provided native tool. Return no prose-only answer. Use the recent messages only as context for the tool arguments.",
-      ].join("\n\n"),
-      model: input.model,
-      skills: getNativeSkills(input.request.selectedSkill),
-      tools: input.tools,
-      outputProcessors: [buildMastraProtocolProcessor(input.protocolProcessorInput)],
-      maxProcessorRetries: MAX_AGENT_PROTOCOL_CORRECTIONS,
-    });
+    const recoveryAgent =
+      input.questionAgent ??
+      new Agent({
+        id: "berryon-agent-v2-required-tool-recovery",
+        name: "Berryon Agent V2 Required Tool Recovery",
+        instructions: [
+          ...input.request.system.map((block) => block.text),
+          "Execute the current user request with the single provided native tool. Return no prose-only answer. Use the recent messages only as context for the tool arguments.",
+        ].join("\n\n"),
+        model: input.model,
+        skills: getNativeSkills(input.request.selectedSkill),
+        tools: input.tools,
+        outputProcessors: [buildMastraProtocolProcessor(input.protocolProcessorInput)],
+        maxProcessorRetries: MAX_AGENT_PROTOCOL_CORRECTIONS,
+      });
     const recoveryOutput = await recoveryAgent.stream(
       input.fullOutput.messages.length > 0
         ? input.fullOutput.messages
@@ -85,7 +89,9 @@ export async function recoverMastraRuntimeOutput(input: {
         },
       },
     );
-    for await (const _chunk of recoveryOutput.fullStream) {
+    for await (const chunk of recoveryOutput.fullStream) {
+      if (chunk.type === "tool-call-suspended")
+        input.onQuestionSuspended?.(chunk.payload.toolCallId);
       if (firstChunkAt === null) firstChunkAt = performance.now();
     }
     fullOutput = await recoveryOutput.getFullOutput();
@@ -102,6 +108,7 @@ export async function recoverMastraRuntimeOutput(input: {
 
   const lastIteration = input.iterations.at(-1);
   const shouldRecoverEmptyResponse =
+    fullOutput.finishReason !== "suspended" &&
     finalViolation === null &&
     finalText.trim().length === 0 &&
     (lastIteration?.toolCalls.length ?? 0) === 0 &&

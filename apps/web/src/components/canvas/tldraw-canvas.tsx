@@ -30,6 +30,7 @@ import { useTheme } from "@/providers/theme-provider";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
+import { AgentQuestionCanvasPicker } from "./agent-question-canvas-picker";
 import { CanvasAssetDialog } from "./canvas-asset-dialog";
 import { useCanvasBackgroundTheme } from "./canvas-background-themes";
 import { CanvasContextMenu } from "./canvas-context-menu";
@@ -127,6 +128,7 @@ function InFrontOfTheCanvas() {
       <GeneratingOverlay />
       <InpaintingOverlay />
       <PickRefImageOverlay />
+      <AgentQuestionCanvasPicker />
       <UploadingOverlay />
       <CanvasAssetDialog />
       <CanvasTopBar
@@ -213,15 +215,21 @@ export function TldrawCanvas({
   }, []);
 
   const performSave = useCallback(
-    async (showToast: boolean, requestId?: string) => {
-      if (savedStatusTimerRef.current) clearTimeout(savedStatusTimerRef.current);
+    async (showToast: boolean, requestId?: string, dirtyOnly = false) => {
       try {
+        let wrote = false;
         await saveQueueRef.current.save(async () => {
           if (!editorRef.current) throw new Error("Canvas editor is not ready");
+          if (savedStatusTimerRef.current) clearTimeout(savedStatusTimerRef.current);
           const { document, session } = getSnapshot(editorRef.current.store);
+          wrote = true;
           setSaveStatus("saving");
           await onSave({ document, session });
-        });
+        }, dirtyOnly);
+        if (dirtyOnly && !wrote) {
+          notifyCanvasSaved(requestId);
+          return true;
+        }
         setSaveStatus(saveQueueRef.current.isDirty() ? "idle" : "saved");
         notifyCanvasSaved(requestId);
         if (showToast) toast.success(t("page.saveSuccess"));
@@ -386,13 +394,13 @@ export function TldrawCanvas({
   }, []);
 
   useLayoutEffect(() => {
-    return onCanvasSaveRequest((requestId) => {
+    return onCanvasSaveRequest((requestId, dirtyOnly) => {
       if (autoSaveTimerRef.current) {
         clearTimeout(autoSaveTimerRef.current);
         autoSaveTimerRef.current = null;
       }
-      saveQueueRef.current.markDirty();
-      void performSave(false, requestId);
+      if (!dirtyOnly) saveQueueRef.current.markDirty();
+      void performSave(false, requestId, dirtyOnly);
     });
   }, [performSave]);
 

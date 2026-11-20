@@ -59,6 +59,22 @@ function MessageSegmentView({ segment }: { segment: MessageSegment }) {
           <Badge variant="outline">{segment.action.status}</Badge>
         </div>
       );
+    case "question":
+      return (
+        <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium">
+              {t("agentConversations.detail.question.title")}
+            </span>
+            <Badge variant="outline">
+              {t(`agentConversations.detail.question.${segment.question.status}`)}
+            </Badge>
+          </div>
+          <p className="whitespace-pre-wrap wrap-break-word text-sm">
+            {segment.question.question.prompt}
+          </p>
+        </div>
+      );
     case "references":
       return (
         <div className="rounded-lg border bg-muted/30 p-3">

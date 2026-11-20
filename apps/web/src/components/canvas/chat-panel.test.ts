@@ -187,7 +187,7 @@ test("chat panel sticks to the latest message and offers a jump-to-bottom button
   assert.match(panelSource, /direction: "older"/);
   assert.match(panelSource, /direction: "newer"/);
   assert.match(panelSource, /prependOlderMessages\(/);
-  assert.match(panelSource, /appendNewerMessages\(projectId, page\.messages\)/);
+  assert.match(panelSource, /appendNewerMessages\(projectId, page\.messages, userId\)/);
   assert.match(panelSource, /hasOlderMessages=\{hasMoreOlder \|\| hasMoreOlderTasks\}/);
   assert.match(contentSource, /LOAD_OLDER_THRESHOLD/);
   assert.match(contentSource, /onLoadOlder\(\)/);
@@ -450,7 +450,7 @@ test("chat panel hydrates Agent Runtime v2 events when a project is open", () =>
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel.tsx"), "utf8");
 
   assert.match(source, /import \{ useAgentEvents \} from "@\/hooks\/use-agent-events"/);
-  assert.match(source, /useAgentEvents\(projectId \?\? undefined\)/);
+  assert.match(source, /useAgentEvents\(isActiveOwner \?.*projectId.*: undefined, userId\)/);
 });
 
 test("chat panel releases tldraw focus and keeps clipboard events inside chat", () => {

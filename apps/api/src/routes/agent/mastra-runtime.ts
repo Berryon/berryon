@@ -1,4 +1,5 @@
-import { Agent } from "@mastra/core/agent";
+import { Agent, type AgentExecutionOptionsBase } from "@mastra/core/agent";
+import { Mastra } from "@mastra/core/mastra";
 import type { FullOutput } from "@mastra/core/stream";
 import {
   type AgentMessageSegment,
@@ -21,6 +22,11 @@ import type { EmitActionContext } from "./emit-action";
 import { ImageReferenceCorrectionError } from "./image-reference-recovery";
 import { createCanvasDispatchPersistence } from "./mastra-canvas-dispatch-persistence";
 import { deepSeekStep } from "./mastra-model";
+import {
+  readMastraQuestionCheckpoint,
+  restoreQuestionExecutionState,
+  snapshotQuestionExecutionState,
+} from "./mastra-question";
 import { buildAgentRuntimeFailure } from "./mastra-runtime-error";
 import { MAX_MASTRA_STEPS, recoverMastraRuntimeOutput } from "./mastra-runtime-recovery";
 import {
@@ -81,12 +87,27 @@ export async function runMastraAgentRuntime({
   ensureGenerationClearance,
   timeoutMs = 120_000,
   steering,
+  questions,
+  questionState,
 }: RunMastraAgentRuntimeParams): Promise<void> {
   const startedAt = new Date().toISOString();
   const sessionStart = performance.now();
   const logCtx = { sessionId: projectId, runId, projectId, engine: "mastra" };
   const turnLogs: TurnLog[] = [];
-  const assistantSegments: AgentMessageSegment[] = [];
+  const resume = questions?.resume;
+  let awaitingResumeEntry = Boolean(resume?.begin);
+  const assistantSegments: AgentMessageSegment[] = [...(resume?.priorSegments ?? [])];
+  const brandSegments =
+    brandKitSnapshot && !assistantSegments.some((s) => s.type === "brand_kit")
+      ? [brandKitSnapshot]
+      : [];
+  const imageSelection = {
+    candidate:
+      resume?.question.kind === "image"
+        ? resume.question.candidates.find((c) => c.id === resume.answer)
+        : questionState?.pendingImageTarget,
+  };
+  let suspendedCallId: string | undefined;
   const allMessageTexts: string[] = [];
   const toolRecords: ToolRecord[] = [];
   const iterations: IterationSnapshot[] = [];
@@ -96,7 +117,9 @@ export async function runMastraAgentRuntime({
     new ImageReferenceCorrectionError(
       code,
       userMessage,
-      toolRecords.some((record) => record.status.generationTask),
+      toolRecords.some((record) => record.status.generationTask) ||
+        assistantSegments.some((s) => s.type === "generation_task"),
+      emitCtx.referenceRecovery?.guidance,
     );
   let stepResults: FullOutput<undefined>["steps"] = [];
   let persistenceStarted = false;
@@ -107,13 +130,25 @@ export async function runMastraAgentRuntime({
   let limitReason: "max_tokens" | "max_turns" | null = null;
   let sessionError: string | undefined;
   let requiredToolName = request.requiredToolName;
+  if (
+    assistantSegments.some(
+      (s) =>
+        s.type === "action" && s.action.type === requiredToolName && s.action.status === "success",
+    )
+  ) {
+    requiredToolName = undefined;
+  }
   let steeringFailure: unknown;
   let activeSkillBlock = selectedSkillBlock(request);
   let pendingCanvasImages: Array<{ shapeId: string; url: URL }> = [];
   const clearRequiredTool = (toolName: string) => {
     if (requiredToolName === toolName) requiredToolName = undefined;
   };
-  const hasSuccessfulToolResult = () => toolRecords.some((x) => x.status.status === "success");
+  const hasSuccessfulToolResult = () =>
+    toolRecords.some((x) => x.status.status === "success") ||
+    Boolean(
+      resume?.priorSegments.some((s) => s.type === "action" && s.action.status === "success"),
+    );
   const modelSettings = {
     maxOutputTokens: request.maxOutputTokens,
     ...deepSeekStep(identity, request.requiredToolName),
@@ -149,9 +184,10 @@ export async function runMastraAgentRuntime({
       });
       // Interrupted steps retain raw model text in the trace, but never streamed a visible reply.
       if (interrupted) turnResult.messageTexts = [];
+      const turnIndex = (resume?.stepOffset ?? 0) + index;
       await persistAgentTurn({
         runId,
-        turnIndex: index,
+        turnIndex,
         projectId,
         userId,
         identity,
@@ -160,10 +196,58 @@ export async function runMastraAgentRuntime({
         skipEventToolCallIds: canvasDispatch.toolCallIds,
         skipEvents: canvasDispatch.hasPersistedEvents(index),
       });
-      turnLogs.push(createTurnLog(projectId, index, turnResult.turnLogData, turnResult.anomalies));
+      turnLogs.push(
+        createTurnLog(projectId, turnIndex, turnResult.turnLogData, turnResult.anomalies),
+      );
     }
     return snapshots.length;
   };
+  function currentActionSegments(): AgentMessageSegment[] {
+    const statuses = toolRecords.map((record) => record.status);
+    return [
+      ...statuses.flatMap((status): AgentMessageSegment[] =>
+        status.generationTask ? [{ type: "generation_task", ...status.generationTask }] : [],
+      ),
+      ...buildAssistantActionSegments(statuses),
+    ];
+  }
+  async function persistPartialToolEvents() {
+    // Tools can finish before Mastra delivers the iteration-complete callback.
+    const completedCalls = new Set(
+      iterations.flatMap((iteration) => iteration.toolCalls.map((call) => call.id)),
+    );
+    const partial = toolRecords.filter((record) => !completedCalls.has(record.tool.toolUseId));
+    if (partial.length > 0) {
+      await persistAgentTurnEvents({
+        runId,
+        projectId,
+        userId,
+        turnResult: {
+          protocolViolation: null,
+          messageTexts: [],
+          toolUseBlocks: partial.map((record) => record.tool),
+          toolStatuses: partial.map((record) => record.status),
+        },
+        skipEventToolCallIds: canvasDispatch.toolCallIds,
+      });
+    }
+  }
+  function suspensionContext() {
+    return {
+      questionState: snapshotQuestionExecutionState(emitCtx, imageSelection.candidate),
+      request: { ...request, requiredToolName },
+      userMessage: emitCtx.userMessage ?? userMessage,
+      trustedUserText: emitCtx.trustedUserText,
+      referenceCatalog: emitCtx.referenceCatalog,
+      canvasContext: emitCtx.canvasContext,
+      canvasShapeIds: emitCtx.canvasShapeIds ? [...emitCtx.canvasShapeIds] : undefined,
+      generationOverrides: emitCtx.generationOverrides,
+      moodboardContext: emitCtx.moodboardContext,
+    };
+  }
+  function suspensionSegments() {
+    return [...assistantSegments, ...currentActionSegments(), ...brandSegments];
+  }
   const emitCtx: EmitActionContext = {
     aiService,
     runId,
@@ -173,8 +257,7 @@ export async function runMastraAgentRuntime({
     selectedSkill: request.selectedSkill,
     toolResultTexts: [],
     abortSignal: abort.signal,
-    webSearchBudget: { attempts: 0 },
-    webFetchBudget: { attempts: 0, urls: new Set() },
+    ...restoreQuestionExecutionState(questionState),
     generationOverrides,
     referenceCatalog,
     brandContext,
@@ -189,7 +272,7 @@ export async function runMastraAgentRuntime({
     ensureGenerationClearance,
   };
   try {
-    if (brandKitSnapshot) {
+    if (brandKitSnapshot && !resume) {
       await stream.writeSSE({
         event: "brand_context",
         data: JSON.stringify(brandKitSnapshot),
@@ -205,11 +288,37 @@ export async function runMastraAgentRuntime({
         preflightMs: contextBudget?.preflightMs ?? null,
       }),
     });
+    // Ordinary chat stays in process; switch before the SDK writes its first recoverable suspension.
+    const mastra = questions
+      ? new Mastra({ logger: false, storage: resume ? questions.storage : undefined })
+      : undefined;
     const tools = buildMastraTools({
       request,
       emitCtx,
       stream,
       toolRecords,
+      questions,
+      imageSelection,
+      canAsk: () => !stopAfterIteration && !abort.signal.aborted,
+      beforeSuspend: questions
+        ? async (toolCallId, question) => {
+            try {
+              await persistSnapshots(true);
+              await persistPartialToolEvents();
+              await questions.beforeSuspend?.(
+                toolCallId,
+                question,
+                suspensionContext(),
+                suspensionSegments(),
+              );
+              if (!resume) mastra?.setStorage(questions.storage);
+            } catch (error) {
+              steeringFailure = error;
+              abort.abort("agent_steering_failure");
+              throw error;
+            }
+          }
+        : undefined,
       stop: () => {
         stopAfterIteration = true;
       },
@@ -246,23 +355,30 @@ export async function runMastraAgentRuntime({
       getCommittedConstraintAnchors: () => extractCommittedConstraintAnchors(emitCtx.canvasContext),
       hasSuccessfulToolResult,
       clearRequiredTool,
-      preparatoryToolNames: new Set([CANVAS_READ_TOOL_NAME]),
+      preparatoryToolNames: new Set([CANVAS_READ_TOOL_NAME, ...(questions ? ["ask_user"] : [])]),
       trustedUserText,
       violations: protocolViolations,
     };
     const agent = new Agent({
       id: "berryon-agent-v2",
       name: "Berryon Agent V2",
-      instructions: [...request.system.map((block) => block.text), NATIVE_TOOL_INSTRUCTION].join(
-        "\n\n",
-      ),
+      instructions: [
+        ...request.system.map((block) => block.text),
+        NATIVE_TOOL_INSTRUCTION,
+        ...(questions
+          ? [
+              "When a decision genuinely requires user input, use ask_user. Ask one question at a time. Wait for the answer before performing dependent actions.",
+            ]
+          : []),
+      ].join("\n\n"),
       model,
       skills: getNativeSkills(request.selectedSkill),
       tools,
       outputProcessors: [buildMastraProtocolProcessor(protocolProcessorInput)],
       maxProcessorRetries: MAX_AGENT_PROTOCOL_CORRECTIONS,
     });
-    const output = await agent.stream(toMastraMessages(request.initialMessages), {
+    mastra?.addAgent(agent);
+    const streamOptions: AgentExecutionOptionsBase<unknown> = {
       runId,
       maxSteps: MAX_MASTRA_STEPS,
       stopWhen: () => stopAfterIteration,
@@ -336,8 +452,8 @@ export async function runMastraAgentRuntime({
         if (!requiredToolName) return canvasObservation;
         return {
           ...canvasObservation,
-          activeTools: [requiredToolName],
-          toolChoice: { type: "tool", toolName: requiredToolName },
+          activeTools: questions ? [requiredToolName, "ask_user"] : [requiredToolName],
+          toolChoice: questions ? "required" : { type: "tool", toolName: requiredToolName },
         };
       },
       onIterationComplete: async (iteration) => {
@@ -370,14 +486,41 @@ export async function runMastraAgentRuntime({
           return { continue: false };
         }
       },
-    });
-    for await (const _chunk of output.fullStream) {
+    };
+    if (resume?.begin) {
+      abort.signal.throwIfAborted();
+      await resume.begin();
+      awaitingResumeEntry = false;
+    }
+    const output = resume
+      ? await agent.resumeStream(resume.answer, { ...streamOptions, toolCallId: resume.toolCallId })
+      : await agent.stream(toMastraMessages(request.initialMessages), streamOptions);
+    for await (const chunk of output.fullStream) {
       if (firstChunkAt === null) firstChunkAt = performance.now();
+      if (questions && chunk.type === "tool-call-suspended")
+        suspendedCallId = chunk.payload.toolCallId;
     }
     if (steeringFailure) throw steeringFailure;
     let fullOutput = await output.getFullOutput();
     await steering?.close();
+    // A resumed output includes steps completed before the question; callbacks cover this leg only.
     stepResults = fullOutput.steps;
+    if (resume) stepResults = iterations.length ? stepResults.slice(-iterations.length) : [];
+    const saveSuspension = async () => {
+      if (!questions || !suspendedCallId) throw new Error("Missing suspended agent question");
+      const checkpoint = await readMastraQuestionCheckpoint(questions.storage, runId);
+      if (!checkpoint || checkpoint.toolCallId !== suspendedCallId)
+        throw new Error("Missing recoverable agent question checkpoint");
+      await questions.onSuspend({
+        ...checkpoint,
+        assistantSegments: suspensionSegments(),
+        updatedContext: suspensionContext(),
+      });
+    };
+    if (suspendedCallId || fullOutput.finishReason === "suspended") {
+      await saveSuspension();
+      return;
+    }
     abort.signal.throwIfAborted();
     if (emitCtx.referenceRecovery?.exhausted)
       throw referenceFailure(emitCtx.referenceRecovery.exhausted);
@@ -412,12 +555,20 @@ export async function runMastraAgentRuntime({
         stopAfterIteration: () => stopAfterIteration,
         firstChunkAt,
         previousIterationAt,
+        questionAgent: questions ? agent : undefined,
+        onQuestionSuspended: (toolCallId) => {
+          suspendedCallId = toolCallId;
+        },
       });
       if (recovery.emptyResponseRetried) {
         runtimeLogger.warn(logCtx, "Retried empty Agent V2 response");
       }
       ({ fullOutput, stepResults, finalText, finalViolation, firstChunkAt, previousIterationAt } =
         recovery);
+      if (suspendedCallId || fullOutput.finishReason === "suspended") {
+        await saveSuspension();
+        return;
+      }
       abort.signal.throwIfAborted();
       if (emitCtx.referenceRecovery?.exhausted)
         throw referenceFailure(emitCtx.referenceRecovery.exhausted);
@@ -468,19 +619,14 @@ export async function runMastraAgentRuntime({
       ...textResult.messageTexts.map(
         (text): AgentMessageSegment => ({ type: "text", content: text }),
       ),
-      ...toolRecords
-        .map((record) => record.status)
-        .filter((status) => status.generationTask)
-        .map(
-          (status): AgentMessageSegment => ({
-            type: "generation_task",
-            ...status.generationTask!,
-          }),
-        ),
-      ...buildAssistantActionSegments(toolRecords.map((record) => record.status)),
+      ...currentActionSegments(),
     );
     const snapshotCount = await persistSnapshots();
-    if (!blockedReason && finalFinishReason !== "max_tokens" && snapshotCount >= MAX_MASTRA_STEPS) {
+    if (
+      !blockedReason &&
+      finalFinishReason !== "max_tokens" &&
+      (resume?.stepOffset ?? 0) + snapshotCount >= MAX_MASTRA_STEPS
+    ) {
       finalRunStatus = "limit_reached";
       limitReason = "max_turns";
     }
@@ -501,9 +647,7 @@ export async function runMastraAgentRuntime({
       projectId,
       userId,
       status: finalRunStatus,
-      assistantSegments: brandKitSnapshot
-        ? [...assistantSegments, brandKitSnapshot]
-        : assistantSegments,
+      assistantSegments: [...assistantSegments, ...brandSegments],
     });
     if (finalization.status !== "finalized") return;
     await stream.writeSSE({
@@ -514,6 +658,8 @@ export async function runMastraAgentRuntime({
       }),
     });
   } catch (error) {
+    // Reconciliation can publish a durable pause if saving its Berryon receipt failed.
+    if (suspendedCallId) throw error;
     clearTimeout(timer);
     const timedOut = abort.signal.reason === "agent_v2_runtime_timeout";
     const cancelled =
@@ -524,28 +670,11 @@ export async function runMastraAgentRuntime({
         "Could not close steering after runtime failure",
       );
     });
+    if (awaitingResumeEntry) throw error;
     if (!persistenceStarted && (iterations.length || stepResults.length || toolRecords.length)) {
       try {
         await persistSnapshots(true);
-        // Tools can finish before Mastra delivers the iteration-complete callback.
-        const completedCalls = new Set(
-          iterations.flatMap((iteration) => iteration.toolCalls.map((call) => call.id)),
-        );
-        const partial = toolRecords.filter((record) => !completedCalls.has(record.tool.toolUseId));
-        if (partial.length > 0) {
-          await persistAgentTurnEvents({
-            runId,
-            projectId,
-            userId,
-            turnResult: {
-              protocolViolation: null,
-              messageTexts: [],
-              toolUseBlocks: partial.map((record) => record.tool),
-              toolStatuses: partial.map((record) => record.status),
-            },
-            skipEventToolCallIds: canvasDispatch.toolCallIds,
-          });
-        }
+        await persistPartialToolEvents();
       } catch (traceError) {
         runtimeLogger.warn(
           { err: traceError, ...logCtx },
@@ -553,15 +682,8 @@ export async function runMastraAgentRuntime({
         );
       }
     }
-    if (assistantSegments.length === 0) {
-      assistantSegments.push(
-        ...buildAssistantActionSegments(toolRecords.map((record) => record.status)),
-      );
-      for (const record of toolRecords) {
-        if (record.status.generationTask) {
-          assistantSegments.push({ type: "generation_task", ...record.status.generationTask });
-        }
-      }
+    if (assistantSegments.length === (resume?.priorSegments.length ?? 0)) {
+      assistantSegments.push(...currentActionSegments());
     }
     if (cancelled) {
       await finalizeAgentRun({
@@ -569,9 +691,7 @@ export async function runMastraAgentRuntime({
         projectId,
         userId,
         status: "cancelled",
-        assistantSegments: brandKitSnapshot
-          ? [...assistantSegments, brandKitSnapshot]
-          : assistantSegments,
+        assistantSegments: [...assistantSegments, ...brandSegments],
       });
       return;
     }
@@ -599,7 +719,7 @@ export async function runMastraAgentRuntime({
           code: failure.code,
           retryable: failure.retryable,
         },
-        ...(brandKitSnapshot ? [brandKitSnapshot] : []),
+        ...brandSegments,
       ],
     });
     if (persistedFailure.status !== "failed") return;
@@ -624,22 +744,23 @@ export async function runMastraAgentRuntime({
         : abort.signal.aborted
           ? "cancelled"
           : finalRunStatus;
-    writeSessionLog({
-      sessionId: projectId,
-      runId,
-      userMessageId,
-      projectId,
-      userId,
-      startedAt,
-      finishedAt: new Date().toISOString(),
-      userMessage,
-      model: identity.model,
-      status,
-      totalTurns: turnLogs.length,
-      totalDurationMs: performance.now() - sessionStart,
-      finalMessageTexts: allMessageTexts,
-      turns: turnLogs,
-      error: sessionError,
-    });
+    if (!suspendedCallId && !awaitingResumeEntry)
+      writeSessionLog({
+        sessionId: projectId,
+        runId,
+        userMessageId,
+        projectId,
+        userId,
+        startedAt,
+        finishedAt: new Date().toISOString(),
+        userMessage,
+        model: identity.model,
+        status,
+        totalTurns: turnLogs.length,
+        totalDurationMs: performance.now() - sessionStart,
+        finalMessageTexts: allMessageTexts,
+        turns: turnLogs,
+        error: sessionError,
+      });
   }
 }

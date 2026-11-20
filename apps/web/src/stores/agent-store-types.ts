@@ -7,6 +7,7 @@ import type {
   AgentMessageErrorSegment,
   AgentMessageGenerationTaskSegment,
   AgentMessageSegment,
+  AgentQuestionReceipt,
   AgentRunState,
   AspectRatio,
   ImageModelConfig,
@@ -62,6 +63,7 @@ export interface AgentState {
   selectedSkillId: string | null;
   chatScrollRequest: number;
   activeProjectId: string | null;
+  activeUserId: string | null;
   historyHydratedProjectId: string | null;
   activeRequestId: string | null;
   activeRunId: string | null;
@@ -149,16 +151,33 @@ export interface AgentState {
   startTextSegment: () => void;
   setWorking: (working: boolean) => void;
   setAbortController: (controller: AbortController | null) => void;
-  setActiveProject: (projectId: string) => void;
+  setActiveProject: (projectId: string | null, userId?: string) => void;
   beginRequest: (projectId: string, requestId: string, controller: AbortController) => void;
-  finishRequest: (requestId: string) => void;
+  beginQuestionResume: (
+    projectId: string,
+    runId: string,
+    questionId: string,
+    requestId: string,
+    controller: AbortController,
+    questionStatus?: "pending" | "answered",
+  ) => boolean;
+  applyQuestion: (projectId: string, receipt: AgentQuestionReceipt, requestId?: string) => void;
+  finishRequest: (requestId: string, keepRunning?: boolean) => void;
   updateRequestRun: (requestId: string, run: MessageRunState) => void;
   isActiveRequest: (projectId: string, requestId: string) => boolean;
   clearHistory: () => void;
-  hydrateMessages: (projectId: string, messages: PersistedAgentMessage[]) => void;
-  prependOlderMessages: (projectId: string, messages: PersistedAgentMessage[]) => void;
-  appendNewerMessages: (projectId: string, messages: PersistedAgentMessage[]) => void;
-  hydrateAgentEvents: (projectId: string, events: AgentEvent[]) => void;
+  hydrateMessages: (projectId: string, messages: PersistedAgentMessage[], userId?: string) => void;
+  prependOlderMessages: (
+    projectId: string,
+    messages: PersistedAgentMessage[],
+    userId?: string,
+  ) => void;
+  appendNewerMessages: (
+    projectId: string,
+    messages: PersistedAgentMessage[],
+    userId?: string,
+  ) => void;
+  hydrateAgentEvents: (projectId: string, events: AgentEvent[], userId?: string) => void;
   setActiveRunId: (runId: string) => void;
   interrupt: () => void;
   appendAgentEvent: (event: AgentEvent) => void;

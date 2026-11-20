@@ -1,4 +1,5 @@
 import { MastraLanguageModelV2Mock } from "@mastra/core/test-utils/llm-mock";
+import { publicMediaAssets } from "@repo/shared";
 import { asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
@@ -14,6 +15,7 @@ import { runMastraAgentRuntime } from "./mastra-runtime";
 import { loadAgentMessagePage } from "./message-history";
 import { buildAgentTools } from "./tools";
 
+const postcardUrl = publicMediaAssets["/background-remover/portrait-original.webp"]!.url;
 const mockSubmitGenerationTask = vi.fn().mockResolvedValue({
   id: "task-agent-v2-image",
   status: "queued",
@@ -268,7 +270,7 @@ describe("Mastra asynchronous generation boundary", () => {
         referenceCatalog: [
           {
             id: "postcard",
-            url: "https://img.berryon.ai/fixtures/postcard.png",
+            url: postcardUrl,
             label: "Postcard",
             source: "attached",
             currentTurn: true,
@@ -318,7 +320,7 @@ describe("Mastra asynchronous generation boundary", () => {
       if (scenario === "valid ID") {
         expect(run.status).toBe("completed");
         expect(mockSubmitGenerationTask.mock.calls[0]?.[0]).toMatchObject({
-          request: { referenceImages: ["https://img.berryon.ai/fixtures/postcard.png"] },
+          request: { referenceImages: [postcardUrl] },
         });
       } else if (cancelRequested) {
         expect(run.status).toBe("cancelled");

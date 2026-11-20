@@ -186,6 +186,21 @@ describe("Agent reference continuity", () => {
     const project = await createTestProject("test-user-id");
     const image = publicMediaAssets["/background-remover/product-cutout.webp"]!;
     const shapeId = "shape:canvas-image";
+    const canvasData = {
+      document: {
+        store: {
+          [shapeId]: {
+            id: shapeId,
+            typeName: "shape",
+            type: "image",
+            props: { assetUrl: image.url, w: 220, h: 180 },
+          },
+        },
+      },
+    };
+    await getDb().execute(
+      sql`UPDATE projects SET canvas_data = ${JSON.stringify(canvasData)}::jsonb WHERE id = ${project.id}`,
+    );
     mockMessagesStream.mockImplementationOnce(() =>
       createMockStreamWithTools(
         "",

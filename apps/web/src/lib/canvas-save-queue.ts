@@ -8,8 +8,9 @@ export function createCanvasSaveQueue() {
       changeVersion += 1;
     },
     isDirty: () => changeVersion !== savedVersion,
-    save(persist: () => Promise<void>) {
+    save(persist: () => Promise<void>, dirtyOnly = false) {
       const save = queue.then(async () => {
+        if (dirtyOnly && changeVersion === savedVersion) return;
         const version = changeVersion;
         await persist();
         savedVersion = version;

@@ -186,7 +186,7 @@ export async function streamAndEmitTurn({
 
   // Reference validation can reject an entire batch. Hold its narration until we know the outcome.
   const checkReferenceResult = untrustedToolCalls.some((call) => {
-    if (ctx.referenceRecovery) return true;
+    if (ctx.referenceRecovery || call.name === "generate_image") return true;
     const args = call.input;
     return (
       args &&
@@ -229,7 +229,9 @@ export async function streamAndEmitTurn({
   if (!protocolViolation && checkReferenceResult) {
     const referenceFailed = toolStatuses.some(
       ({ errorCode }) =>
-        errorCode === REFERENCE_NOT_FOUND || errorCode === REFERENCE_LIMIT_EXCEEDED,
+        errorCode === REFERENCE_NOT_FOUND ||
+        errorCode === REFERENCE_LIMIT_EXCEEDED ||
+        errorCode === "MODEL_EDIT_TARGET_CHANGED",
     );
     if (referenceFailed || abortedAfterDispatch) textResult.messageTexts = [];
     else await publishText();

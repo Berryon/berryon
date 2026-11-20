@@ -6,6 +6,7 @@ import {
   mediaReferenceSchema,
 } from "@repo/shared";
 import type { Editor } from "tldraw";
+import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
 
 const STORYBOARD_ROWS_MAX_COUNT = 12;
 const canvasSnapshotSequences = new WeakMap<Editor, number>();
@@ -67,6 +68,19 @@ export function buildCanvasContext(editor: Editor): CanvasContext {
   });
   canvasSnapshotSequences.set(editor, snapshotSequence);
   return context;
+}
+
+export async function buildCanvasContextWithSavedImages(editor: Editor): Promise<CanvasContext> {
+  const context = buildCanvasContext(editor);
+  if (
+    !context.shapes.some(
+      (shape) => shape.type === "image" && typeof shape.props?.assetUrl === "string",
+    )
+  ) {
+    return context;
+  }
+  await requestCanvasSaveAndWait(undefined, true);
+  return buildCanvasContext(editor);
 }
 
 function extractRelevantProps(
