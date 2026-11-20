@@ -8,9 +8,11 @@ import { submitGenerationTask } from "../../lib/generation-task-service";
 import { writeSessionLog } from "./agent-logger";
 import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
 import { persistAgentTurn, persistCanvasDispatch } from "./agent-runtime-persistence";
+import * as decompositionAvailability from "./decomposition-availability";
 import { readMastraQuestionCheckpoint } from "./mastra-question";
 import { runMastraAgentRuntime } from "./mastra-runtime";
 import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
+import { buildAgentSessionRequest } from "./model-request";
 import { loadQuestionCanvasContext } from "./question-canvas-context";
 import { buildAgentTools } from "./tools";
 
@@ -134,15 +136,12 @@ async function fixture(replies: unknown[][]) {
 
 it("resumes two questions under the original run and preserves the pre-question action exactly once", async () => {
   const { params, onSuspend, beforeSuspend, questions, model } = await fixture([
-    [
-      ...call("note", "create_script", {
-        title: "Note",
-        content: "Design",
-        position: { x: 1, y: 2 },
-      }),
-      ...call("q1", "ask_user", first),
-    ],
-    call("q2", "ask_user", second),
+    call("note", "create_script", {
+      title: "Note",
+      content: "Design",
+      position: { x: 1, y: 2 },
+    }),
+    [...call("q1", "ask_user", first), ...call("q2", "ask_user", second)],
     [
       { type: "text-start", id: "t" },
       { type: "text-delta", id: "t", delta: "<message>Blue for readers.</message>" },
@@ -210,14 +209,11 @@ it.each([false, true])(
   "suspends the paid tool before submission and keeps its operation key (image changes during clearance: %s)",
   async (changeDuringClearance) => {
     const { params, onSuspend, questions } = await fixture([
-      [
-        ...call("edit", "generate_image", {
-          prompt: "Make the photo black and white.",
-          artifactIntent: "Black and white photo",
-          referenceIds: ["shape:a"],
-        }),
-        ...call("redundant-question", "ask_user", first),
-      ],
+      call("edit", "generate_image", {
+        prompt: "Make the photo black and white.",
+        artifactIntent: "Black and white photo",
+        referenceIds: ["shape:a"],
+      }),
     ]);
     params.request.tools = (await buildAgentTools()).filter(
       (tool) => tool.name === "generate_image",
@@ -364,4 +360,342 @@ it("only marks a continuation started at SDK entry and leaves earlier failures r
   expect(nativeResume).toHaveBeenCalledOnce();
   expect(begin.mock.invocationCallOrder[1]).toBeLessThan(nativeResume.mock.invocationCallOrder[0]);
   expect(finalizeAgentRun).toHaveBeenCalledOnce();
+});
+
+it.each([0, 1, 2])(
+  "defers paid and canvas actions at position %i until all same-step questions are answered",
+  async (position) => {
+    const questionsOnly = [call("q1", "ask_user", first), call("q2", "ask_user", second)];
+    questionsOnly.splice(position, 0, [
+      ...call("old-paid", "generate_image", {
+        prompt: "A generic poster with a default palette.",
+        artifactIntent: "poster",
+      }),
+      ...call("old-canvas", "create_script", {
+        title: "Unused",
+        content: "Generic",
+        position: { x: 0, y: 0 },
+      }),
+    ]);
+    const { params, model, onSuspend, questions } = await fixture([
+      questionsOnly.flat(),
+      call("new-paid", "generate_image", {
+        prompt: "A blue poster for readers.",
+        artifactIntent: "Audience-specific poster",
+      }),
+    ]);
+    params.request.tools = (await buildAgentTools()).filter((t) =>
+      ["create_script", "generate_image"].includes(t.name),
+    );
+    params.userMessage = "Create a new poster after asking about its audience and color.";
+    params.request.initialMessages = [{ role: "user", content: params.userMessage }];
+    await runMastraAgentRuntime(params);
+    const answers = ["readers", "blue"];
+    for (const [index, answer] of answers.entries()) {
+      const pending = onSuspend.mock.calls[index]?.[0];
+      expect(pending?.toolCallId).toBe(`q${index + 1}`);
+      expect(onSuspend).toHaveBeenCalledTimes(index + 1);
+      expect(model.doStreamCalls).toHaveLength(1);
+      expect(finalizeAgentRun).not.toHaveBeenCalled();
+      expect(submitGenerationTask).not.toHaveBeenCalled();
+      expect(persistCanvasDispatch).not.toHaveBeenCalled();
+      if (!pending) throw new Error("Missing question");
+      await runMastraAgentRuntime({
+        ...params,
+        ...pending.updatedContext,
+        // Old suspended runs do not have the current-step flag in their business receipt.
+        questionState: position === 2 ? undefined : pending.updatedContext?.questionState,
+        questions: {
+          ...questions,
+          resume: {
+            answer,
+            toolCallId: pending.toolCallId,
+            question: pending.question,
+            priorSegments: pending.assistantSegments,
+            stepOffset: 0,
+          },
+        },
+      });
+    }
+    const nextPrompt = JSON.stringify(model.doStreamCalls[1]?.prompt);
+    expect(nextPrompt).toContain("readers");
+    expect(nextPrompt).toContain("blue");
+    expect(nextPrompt).toContain("Not executed");
+    expect(persistCanvasDispatch).not.toHaveBeenCalled();
+    expect(submitGenerationTask).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        request: expect.objectContaining({
+          prompt: expect.stringContaining("A blue poster for readers."),
+        }),
+      }),
+      { idempotencyKey: `agent:${params.runId}:new-paid` },
+    );
+    expect(finalizeAgentRun).toHaveBeenCalledOnce();
+  },
+);
+
+it.each([
+  ["missing prompt", call("bad", "ask_user", { kind: "single", options: ["A", "B"] })],
+  [
+    "duplicate options",
+    call("bad", "ask_user", { kind: "multiple", prompt: "Which?", options: ["A", "A"] }),
+  ],
+  ["duplicate IDs", [...call("bad", "ask_user", first), ...call("bad", "ask_user", second)]],
+  ["truncated call", [{ type: "tool-input-start", id: "bad", toolName: "ask_user" }]],
+  [
+    "malformed JSON",
+    [
+      { type: "tool-input-start", id: "bad", toolName: "ask_user" },
+      { type: "tool-input-delta", id: "bad", delta: '{"kind":' },
+      { type: "tool-input-end", id: "bad" },
+    ],
+  ],
+] as const)("corrects %s before any action", async (_scenario, invalidQuestion) => {
+  const stale = call("unanswered", "create_script", {
+    title: "Draft",
+    content: "Default",
+    position: { x: 0, y: 0 },
+  });
+  const { params, onSuspend, model } = await fixture([
+    [...stale, ...invalidQuestion],
+    stale,
+    call("fixed", "ask_user", first),
+  ]);
+  await runMastraAgentRuntime(params);
+  expect(persistCanvasDispatch).not.toHaveBeenCalled();
+  expect(model.doStreamCalls.length).toBe(3);
+  expect(onSuspend.mock.calls.map(([pending]) => pending.toolCallId)).toEqual(["fixed"]);
+  expect(finalizeAgentRun).not.toHaveBeenCalled();
+});
+
+it.each(["1. 你选哪张图？\n2. 想要哪种风格？", "1) Which image? 2) Which style?"])(
+  "requests a separate native answer for each numbered question in %s",
+  async (prompt) => {
+    const image = { kind: "single", prompt: "Which image?", options: ["Portrait", "Landscape"] };
+    const style = { kind: "single", prompt: "Which style?", options: ["Ink", "Watercolor"] };
+    const { params, questions, beforeSuspend, onSuspend, model } = await fixture([
+      call("packed", "ask_user", { kind: "text", prompt }),
+      call("incomplete", "ask_user", image),
+      [...call("image", "ask_user", image), ...call("style", "ask_user", style)],
+      [
+        { type: "text-start", id: "t" },
+        { type: "text-delta", id: "t", delta: "<message>Understood.</message>" },
+        { type: "text-end", id: "t" },
+      ],
+    ]);
+    await runMastraAgentRuntime(params);
+    for (const [index, answer] of ["Portrait", "Ink"].entries()) {
+      expect(beforeSuspend).toHaveBeenCalledTimes(index + 1);
+      expect(onSuspend).toHaveBeenCalledTimes(index + 1);
+      expect(model.doStreamCalls).toHaveLength(3);
+      const pending = onSuspend.mock.calls[index]![0];
+      expect(pending.question).toEqual(index === 0 ? image : style);
+      await runMastraAgentRuntime({
+        ...params,
+        ...pending.updatedContext,
+        questions: {
+          ...questions,
+          resume: {
+            answer,
+            toolCallId: pending.toolCallId,
+            question: pending.question,
+            priorSegments: pending.assistantSegments,
+            stepOffset: index,
+          },
+        },
+      });
+    }
+    expect(beforeSuspend.mock.calls.map(([id]) => id)).toEqual(["image", "style"]);
+    const next = JSON.stringify(model.doStreamCalls[3]?.prompt);
+    expect(next).toContain('"answer":"Portrait"');
+    expect(next).toContain('"answer":"Ink"');
+    expect(finalizeAgentRun).toHaveBeenCalledOnce();
+  },
+);
+
+it.each([
+  "You asked “Why now?” Which headline would you like?",
+  'Which title do you prefer: 1) "Why now?" 2) "What next?"',
+  "1. “我们去哪里？”\n2. “几点出发？”\n你更喜欢哪句标题？",
+  "1. Portrait\n2. Landscape\nWhich image would you like?",
+])("keeps a single decision with context or quoted questions intact: %s", async (prompt) => {
+  const question = { kind: "text", prompt };
+  const { params, model, onSuspend } = await fixture([call("one", "ask_user", question)]);
+  await runMastraAgentRuntime(params);
+  expect(model.doStreamCalls).toHaveLength(1);
+  expect(onSuspend).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ toolCallId: "one", question }),
+  );
+});
+
+async function layerRequest(
+  userMessage: string,
+  taskSummaries?: RunMastraAgentRuntimeParams["taskSummaries"],
+) {
+  const tools = (await buildAgentTools()).filter((t) =>
+    ["generate_image", "decompose_image"].includes(t.name),
+  );
+  const canvasContext = {
+    viewportBounds: { x: 0, y: 0, w: 500, h: 500 },
+    selectedShapeIds: ["shape:a"],
+    shapes: [
+      {
+        id: "shape:a",
+        type: "image",
+        x: 0,
+        y: 0,
+        w: 100,
+        h: 100,
+        props: { assetUrl: publicMediaAssets["/background-remover/portrait-original.webp"].url },
+      },
+    ],
+  };
+  return {
+    userMessage,
+    trustedUserText: userMessage,
+    canvasContext,
+    taskSummaries,
+    request: buildAgentSessionRequest({
+      currentMessage: userMessage,
+      chatHistory: [],
+      tools,
+      canvasContext,
+      taskSummaries,
+    }).request,
+  };
+}
+
+function mockBriaAvailable() {
+  const availability = vi
+    .spyOn(decompositionAvailability, "briaDecompositionUnavailable")
+    .mockReturnValue(undefined);
+  onTestFinished(() => availability.mockRestore());
+}
+
+it.each([
+  ["image to layers", "seedream-5-pro"],
+  ["Use Bria to separate this image into editable layers.", "bria-ad-delayer"],
+])(
+  "recovers a refusal and rejects substitute generations before submitting %s",
+  async (message, expectedModel) => {
+    if (expectedModel === "bria-ad-delayer") mockBriaAvailable();
+    const spoof = { prompt: "Draw a fresh layer", artifactIntent: "stand-in" };
+    const { params, model } = await fixture([
+      [
+        { type: "text-start", id: "t" },
+        {
+          type: "text-delta",
+          id: "t",
+          delta: "<message>I cannot perform image layer decomposition.</message>",
+        },
+        { type: "text-end", id: "t" },
+      ],
+      [...call("fake-1", "generate_image", spoof), ...call("fake-2", "generate_image", spoof)],
+      call("separate", "decompose_image", {}),
+    ]);
+    const route = await layerRequest(message);
+    expect(route.request.requiredToolName).toBe("decompose_image");
+    await runMastraAgentRuntime({ ...params, ...route });
+    expect(model.doStreamCalls).toHaveLength(3);
+    expect(model.doStreamCalls[0]?.toolChoice).toEqual({
+      type: "tool",
+      toolName: "decompose_image",
+    });
+    expect(model.doStreamCalls[0]?.tools?.map((t) => t.name)).toEqual(["decompose_image"]);
+    expect(submitGenerationTask).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        type: "image_decompose",
+        request: expect.objectContaining({ model: expectedModel }),
+      }),
+      { idempotencyKey: `agent:${params.runId}:separate` },
+    );
+    expect(finalizeAgentRun).toHaveBeenCalledOnce();
+  },
+);
+
+it.each([
+  ["How much does Bria cost?", false],
+  ["Why not use Bria?", true],
+])(
+  "routes %s to accurate information or confirmation before any submission",
+  async (message, needsConfirmation) => {
+    mockBriaAvailable();
+    const { params, model, onSuspend } = await fixture([call("bria", "decompose_image", {})]);
+    const route = await layerRequest(
+      message,
+      needsConfirmation ? [{ id: "previous", type: "image_decompose", status: "succeeded" }] : [],
+    );
+    await runMastraAgentRuntime({ ...params, ...route });
+    expect(model.doStreamCalls[0]?.toolChoice).toEqual({
+      type: "tool",
+      toolName: "decompose_image",
+    });
+    expect(submitGenerationTask).not.toHaveBeenCalled();
+    if (needsConfirmation) {
+      expect(onSuspend).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          toolCallId: "bria",
+          question: expect.objectContaining({
+            kind: "single",
+            prompt: expect.stringContaining("credits"),
+          }),
+        }),
+      );
+    } else {
+      expect(finalizeAgentRun).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          assistantSegments: expect.arrayContaining([
+            expect.objectContaining({ type: "text", content: expect.stringContaining("credits") }),
+          ]),
+        }),
+      );
+    }
+  },
+);
+
+it.each([
+  "Generate a brand new poster.",
+  "Generate a poster titled Bria.",
+  "Remove the background from this photo.",
+  "Explain the difference between layers and masks.",
+  "Don't split this image into layers.",
+])("preserves normal tool choice for %s", async (message) => {
+  expect((await layerRequest(message)).request.requiredToolName).toBeUndefined();
+});
+
+it.each(["mixed", "duplicate"])("submits one decomposition task for a %s batch", async (kind) => {
+  const sibling =
+    kind === "mixed"
+      ? call("extra", "generate_image", { prompt: "background layer", artifactIntent: "layer" })
+      : call("extra", "decompose_image", {});
+  const { params, model } = await fixture([
+    [...call("bad", "decompose_image", {}), ...sibling],
+    call("retried", "decompose_image", {}),
+  ]);
+  const route = await layerRequest("image to layers");
+  await runMastraAgentRuntime({ ...params, ...route });
+  expect(model.doStreamCalls).toHaveLength(kind === "mixed" ? 2 : 1);
+  expect(submitGenerationTask).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ type: "image_decompose" }),
+    { idempotencyKey: `agent:${params.runId}:${kind === "mixed" ? "retried" : "bad"}` },
+  );
+});
+
+it("keeps the decomposition source picker available when the model omits a target", async () => {
+  const { params, onSuspend } = await fixture([call("split", "decompose_image", {})]);
+  const route = await layerRequest("image to layers");
+  route.canvasContext.shapes.push({
+    ...route.canvasContext.shapes[0],
+    id: "shape:b",
+    props: { assetUrl: publicMediaAssets["/background-remover/portrait-cutout.webp"].url },
+  });
+  route.canvasContext.selectedShapeIds = [];
+  await runMastraAgentRuntime({ ...params, ...route });
+  expect(onSuspend).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      toolCallId: "split",
+      question: expect.objectContaining({ kind: "image", candidates: expect.any(Array) }),
+    }),
+  );
+  expect(submitGenerationTask).not.toHaveBeenCalled();
 });

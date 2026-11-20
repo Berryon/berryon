@@ -1,11 +1,5 @@
 import { randomUUID } from "node:crypto";
-import {
-  type AgentMessageSegment,
-  type AgentQuestionReceipt,
-  type AgentRunState,
-  agentQuestionReceiptSchema,
-  createScriptActionSchema,
-} from "@repo/shared";
+import { agentQuestionReceiptSchema, createScriptActionSchema } from "@repo/shared";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,13 +16,30 @@ import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { createTestProject, createTestUser } from "../../test/setup";
 import {
+  acceptWithoutResuming,
+  batchedQuestions,
+  claimDelivery,
   createScriptedModel,
   emptyCanvas,
+  expectQueuedDecomposition,
+  getAssistant,
+  getQuestion,
+  imageCandidate,
   imageCanvas,
   imageIds,
+  type ModelResponder,
   type ModelToolCall,
+  owner,
+  parseQuestionResponse,
+  pendingQuestion,
+  post,
+  projectGenerationTasks,
   projectImageUrls,
+  questionScope,
+  readEvents,
   saveCanvas,
+  startImageChat,
+  startImageQuestion,
 } from "./agent-question-journey.test-helpers";
 import * as questionPersistence from "./agent-question-persistence";
 import { parseSSE } from "./chat-message-segments.test-helpers";
@@ -63,7 +74,6 @@ vi.mock("../../lib/generation-task-service", async (original) => ({
   submitGenerationTask: submitGeneration,
 }));
 
-const owner = "question-journey-owner";
 const visitor = "question-journey-visitor";
 function createApp() {
   const app = new Hono();
@@ -71,15 +81,7 @@ function createApp() {
   return app.route("/api/agent", agentRoute);
 }
 
-function post(app: ReturnType<typeof createApp>, path: string, payload: unknown, userId = owner) {
-  return app.request(`/api/agent/${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-fixture-user": userId },
-    body: JSON.stringify(payload),
-  });
-}
-
-function stubModel(respond: (step: number, prompt: string) => ModelToolCall) {
+function stubModel(respond: ModelResponder) {
   const model = createScriptedModel(respond);
   makeModel.mockReturnValue({
     model,
@@ -101,108 +103,6 @@ const guessedEdit: ModelToolCall = {
     artifactIntent: "Black-and-white edit of the selected image",
   },
 };
-
-async function readEvents(response: Response) {
-  const body = await response.text();
-  expect(response.status, body).toBe(200);
-  expect(response.headers.get("content-type")).toContain("text/event-stream");
-  const events = parseSSE(body);
-  expect(events.filter(({ event }) => event === "error")).toEqual([]);
-  return events;
-}
-
-function pendingQuestion(events: Awaited<ReturnType<typeof readEvents>>, kind: string) {
-  const pending = events.filter(
-    ({ event, data }) =>
-      event === "question" &&
-      agentQuestionReceiptSchema.safeParse(data).data?.question.status === "pending",
-  );
-  expect(pending).toHaveLength(1);
-  const receipt = agentQuestionReceiptSchema.parse(pending[0]?.data);
-  expect(receipt.question.question.kind).toBe(kind);
-  expect(events.filter(({ event }) => event === "action")).toEqual([]);
-  return receipt;
-}
-
-function questionScope(projectId: string, receipt: AgentQuestionReceipt) {
-  return { projectId, runId: receipt.question.runId, questionId: receipt.question.id };
-}
-
-function imageCandidate(receipt: AgentQuestionReceipt, shapeId: string) {
-  const prompt = receipt.question.question;
-  const candidate =
-    prompt.kind === "image"
-      ? prompt.candidates.find((item) => item.shapeId === shapeId)
-      : undefined;
-  if (!candidate) throw new Error(`Missing picker candidate ${shapeId}`);
-  return candidate;
-}
-
-async function getAssistant(app: ReturnType<typeof createApp>, projectId: string) {
-  const response = await app.request(`/api/agent/messages?projectId=${projectId}`, {
-    headers: { "x-fixture-user": owner },
-  });
-  expect(response.status).toBe(200);
-  const result = (await response.json()) as {
-    data: {
-      messages: Array<{
-        id: string;
-        role: string;
-        content: AgentMessageSegment[];
-        run?: AgentRunState;
-      }>;
-    };
-  };
-  expect(result.data.messages.map((message) => message.role)).toEqual(["user", "assistant"]);
-  return result.data.messages[1];
-}
-
-async function getQuestion(
-  app: ReturnType<typeof createApp>,
-  scope: ReturnType<typeof questionScope>,
-) {
-  const response = await post(app, "questions/get", scope);
-  expect(response.status).toBe(200);
-  return parseQuestionResponse(response);
-}
-
-async function parseQuestionResponse(response: Response) {
-  const body = (await response.json()) as { data: unknown };
-  return agentQuestionReceiptSchema.parse(body.data);
-}
-
-async function startImageChat(app: ReturnType<typeof createApp>, projectId: string) {
-  const canvasContext = imageCanvas();
-  await saveCanvas(projectId, canvasContext);
-  const response = await post(app, "chat", {
-    agentEngine: "mastra",
-    projectId,
-    message: "Edit this image to black and white.",
-    canvasContext,
-  });
-  return { response, canvasContext };
-}
-
-async function startImageQuestion(app: ReturnType<typeof createApp>, projectId: string) {
-  const { response, canvasContext } = await startImageChat(app, projectId);
-  const receipt = pendingQuestion(await readEvents(response), "image");
-  return { receipt, scope: questionScope(projectId, receipt), canvasContext };
-}
-
-async function acceptWithoutResuming(scope: ReturnType<typeof questionScope>, answer: string) {
-  const scoped = { ...scope, userId: owner };
-  const stored = await questionPersistence.getAgentQuestion(scoped);
-  if (!stored) throw new Error("Missing pending question fixture");
-  const accepted = await questionPersistence.answerAgentQuestion({
-    ...scoped,
-    answer,
-    expectedPrompt: stored.question.question,
-    context: stored.context,
-    expectedCanvasRevision: stored.context.canvasRevision,
-  });
-  expect(accepted).toMatchObject({ runStatus: "running", needsContinuation: true, attempts: 0 });
-  return accepted;
-}
 
 function persistGenerationFixture(projectId: string) {
   submitGeneration.mockImplementation(async (input, options) => {
@@ -245,6 +145,177 @@ describe("Agent question journey", () => {
     vi.restoreAllMocks();
   });
 
+  it.each(["拆成可编辑图层", "按网格切成多张图"])(
+    "clarifies an ambiguous split and handles %s",
+    async (mode) => {
+      const actual = await vi.importActual<typeof import("../../lib/generation-task-service")>(
+        "../../lib/generation-task-service",
+      );
+      submitGeneration.mockImplementation(actual.submitGenerationTask);
+      const split = (id: string) => ({
+        id,
+        name: "decompose_image",
+        input: { referenceId: imageIds[0] },
+      });
+      const model = stubModel((step, prompt) => {
+        if (step === 0) return split("choose-mode");
+        expect(step).toBe(1);
+        expect(prompt).toContain("拆成可编辑图层");
+        expect(prompt).toContain("Use the user's chosen split mode in a fresh tool call.");
+        return [split("choose-image"), split("duplicate-split")];
+      });
+      const canvasContext = imageCanvas();
+      await saveCanvas(projectId, canvasContext);
+      const app = createApp();
+      const first = pendingQuestion(
+        await readEvents(
+          await post(app, "chat", {
+            agentEngine: "mastra",
+            projectId,
+            canvasContext,
+            message: "帮我拆图",
+          }),
+        ),
+        "single",
+      );
+      expect(first.question.question).toMatchObject({
+        options: ["拆成可编辑图层", "按网格切成多张图"],
+      });
+      const firstScope = questionScope(projectId, first);
+      expect(first.question.toolCallId).toBe("choose-mode");
+      expect(await projectGenerationTasks(projectId)).toEqual([]);
+      const afterMode = await readEvents(
+        await post(createApp(), "questions/answer", {
+          ...firstScope,
+          canvasContext,
+          answer: mode,
+        }),
+      );
+      expect(submitGeneration).not.toHaveBeenCalled();
+      if (mode === "按网格切成多张图") {
+        expect(afterMode).toContainEqual({
+          event: "message_delta",
+          data: { text: expect.stringContaining("快速拆分") },
+        });
+        expect(afterMode.some(({ event }) => event === "action")).toBe(false);
+        expect(afterMode).toContainEqual({
+          event: "done",
+          data: expect.objectContaining({ runId: firstScope.runId, status: "completed" }),
+        });
+        expect(model.doStreamCalls).toHaveLength(1);
+        expect(await projectGenerationTasks(projectId)).toEqual([]);
+        return;
+      }
+      const second = pendingQuestion(afterMode, "image");
+      expect(second).toMatchObject({
+        assistantMessageId: first.assistantMessageId,
+        question: { runId: firstScope.runId, toolCallId: "choose-image" },
+      });
+      expect(second.question.question).toMatchObject({
+        candidates: [expect.anything(), expect.anything()],
+      });
+      const scope = questionScope(projectId, second);
+      const revision = imageCandidate(second, imageIds[1]);
+      const request = { ...scope, canvasContext, answer: revision.id };
+      const events = await readEvents(await post(createApp(), "questions/answer", request));
+      const submissions = events.filter(
+        ({ event, data }) => event === "action" && data._type === "generation_task_submitted",
+      );
+      expect(submissions.map(({ data }) => data)).toMatchObject([
+        { operation: "decompose", sourceShapeId: imageIds[1], status: "queued" },
+      ]);
+      expect(events).toContainEqual({
+        event: "done",
+        data: expect.objectContaining({ runId: scope.runId, status: "completed" }),
+      });
+      const replay = await post(createApp(), "questions/answer", request);
+      expect(await parseQuestionResponse(replay)).toEqual(await getQuestion(createApp(), scope));
+      expect(submitGeneration.mock.calls.map(([input]) => input.type)).toEqual(["image_decompose"]);
+      expect(model.doStreamCalls).toHaveLength(2);
+      await expectQueuedDecomposition(scope, submissions[0]?.data.taskId, "choose-image", revision);
+    },
+  );
+
+  it.each([false, true])(
+    "serializes two questions from one native model step (paid sibling: %s)",
+    async (hasPaidSibling) => {
+      const { format, theme, authorized, respond } = batchedQuestions(hasPaidSibling);
+      const model = stubModel(respond);
+      persistGenerationFixture(projectId);
+      const initial = await readEvents(
+        await post(createApp(), "chat", {
+          agentEngine: "mastra",
+          projectId,
+          canvasContext: emptyCanvas,
+          message: hasPaidSibling
+            ? "Create a new image after asking for format and theme."
+            : "Suggest a title after asking for format and theme.",
+        }),
+      );
+      const first = pendingQuestion(initial, "single");
+      const firstScope = questionScope(projectId, first);
+      expect(await getQuestion(createApp(), firstScope)).toEqual(first);
+      expect(first.question.toolCallId).toBe(format.id);
+      const followUp = await readEvents(
+        await post(createApp(), "questions/answer", {
+          ...firstScope,
+          answer: "Postcard",
+          canvasContext: emptyCanvas,
+        }),
+      );
+      const second = pendingQuestion(followUp, "text");
+      const secondScope = questionScope(projectId, second);
+      expect(second).toMatchObject({
+        assistantMessageId: first.assistantMessageId,
+        question: { runId: firstScope.runId, toolCallId: theme.id },
+      });
+      expect(second.question.id).not.toBe(first.question.id);
+      expect(await getQuestion(createApp(), secondScope)).toEqual(second);
+      expect(model.doStreamCalls).toHaveLength(1);
+      expect(submitGeneration).not.toHaveBeenCalled();
+      expect(await projectGenerationTasks(projectId)).toEqual([]);
+
+      const answer = { ...secondScope, answer: "Evening Orchard", canvasContext: emptyCanvas };
+      const events = await readEvents(await post(createApp(), "questions/answer", answer));
+      expect(
+        events.some(({ event, data }) => event === "done" && data.runId === firstScope.runId),
+      ).toBe(true);
+      expect(
+        events.some(
+          ({ event, data }) =>
+            event === "question" &&
+            agentQuestionReceiptSchema.parse(data).question.status === "pending",
+        ),
+      ).toBe(false);
+      const duplicate = await post(createApp(), "questions/answer", answer);
+      expect(await parseQuestionResponse(duplicate)).toEqual(
+        await getQuestion(createApp(), secondScope),
+      );
+      const assistant = await getAssistant(createApp(), projectId);
+      expect(assistant).toMatchObject({
+        id: first.assistantMessageId,
+        run: { runId: firstScope.runId, status: "completed" },
+      });
+      expect(
+        assistant.content
+          .filter((segment) => segment.type === "question")
+          .map(({ question }) => [question.toolCallId, question.answer]),
+      ).toEqual([
+        [format.id, "Postcard"],
+        [theme.id, "Evening Orchard"],
+      ]);
+      expect(model.doStreamCalls).toHaveLength(2);
+      if (hasPaidSibling)
+        expect(submitGeneration).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            request: expect.objectContaining({ prompt: authorized.input.prompt }),
+          }),
+          { idempotencyKey: `agent:${firstScope.runId}:${authorized.id}` },
+        );
+      else expect(submitGeneration).not.toHaveBeenCalled();
+    },
+  );
+
   it("persists an ambiguous edit, accepts one competing answer and submits once with the chosen resource", async () => {
     const model = stubModel(() => guessedEdit);
     persistGenerationFixture(projectId);
@@ -252,9 +323,7 @@ describe("Agent question journey", () => {
     const candidates = imageIds.map((shapeId) => imageCandidate(receipt, shapeId));
     expect(candidates.map(({ url }) => url)).toEqual(projectImageUrls.slice(0, 2));
     expect(submitGeneration).not.toHaveBeenCalled();
-    expect(
-      await db.select().from(generationTasks).where(eq(generationTasks.projectId, projectId)),
-    ).toEqual([]);
+    expect(await projectGenerationTasks(projectId)).toEqual([]);
 
     const refreshedApp = createApp();
     expect(await getQuestion(refreshedApp, scope)).toEqual(receipt);
@@ -293,9 +362,7 @@ describe("Agent question journey", () => {
         idempotencyKey: `agent:${scope.runId}:${receipt.question.toolCallId}`,
       }),
     );
-    expect(
-      await db.select().from(generationTasks).where(eq(generationTasks.projectId, projectId)),
-    ).toHaveLength(1);
+    expect(await projectGenerationTasks(projectId)).toHaveLength(1);
     const duplicate = await post(refreshedApp, "questions/answer", {
       ...scope,
       canvasContext,
@@ -690,14 +757,7 @@ describe("Agent question journey", () => {
       return data.clientDeliveries[0];
     });
     const deliveries = await Promise.all(
-      [randomUUID(), randomUUID()].map(async (claimId) => {
-        const claimed = await post(reloaded, "questions/claim-delivery", { ...scope, id, claimId });
-        expect(claimed.status).toBe(200);
-        const body = (await claimed.json()) as {
-          data: { delivery: { event: string; data: string } | null };
-        };
-        return body.data.delivery;
-      }),
+      [randomUUID(), randomUUID()].map((claimId) => claimDelivery(reloaded, scope, id, claimId)),
     );
     expect(deliveries.filter((delivery) => delivery === null)).toHaveLength(1);
     const delivery = deliveries.find((delivery) => delivery !== null);

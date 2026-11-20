@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AgentModelSession } from "../../lib/agent-model/types";
 import { createMockServices } from "../../test/mocks";
+import * as emitAction from "./emit-action";
 import {
   buildToolActionSignature,
   buildToolOnlyFallbackMessage,
@@ -315,6 +316,102 @@ describe("streamAndEmitTurn provider boundary", () => {
 
     expect(result.anomalies).not.toContain("GENERATION_PROMPT_IGNORED");
     expect(result.protocolViolation).toBeNull();
+  });
+  it("ends a legacy batch once decomposition has been accepted", async () => {
+    const handler = vi.spyOn(emitAction, "emitPreparedToolAction").mockResolvedValueOnce({
+      toolCallId: "layers",
+      toolName: "decompose_image",
+      status: "pending",
+      taskId: "task",
+      generationTask: {
+        operation: "decompose",
+        taskId: "task",
+        mediaType: "image",
+        status: "queued",
+      },
+    });
+    try {
+      const result = await streamAndEmitTurn({
+        session: createSession({
+          finishReason: "tool_calls",
+          toolCalls: [
+            { toolCallId: "layers", name: "decompose_image", input: {} },
+            { toolCallId: "duplicate", name: "decompose_image", input: {} },
+          ],
+        }),
+        identity,
+        stream: { aborted: false, writeSSE: vi.fn() },
+        ctx: { ...createContext(), userMessage: "Separate this image into editable layers" },
+        telemetry: { systemPromptChars: 10, messageCount: 1, toolCount: 1 },
+        allowedToolNames: new Set(["decompose_image"]),
+      });
+      expect(result.shouldContinue).toBe(false);
+      expect(result.toolStatuses).toMatchObject([{ taskId: "task" }]);
+      expect(handler).toHaveBeenCalledOnce();
+    } finally {
+      handler.mockRestore();
+    }
+  });
+  it("returns grid directions and stops a legacy batch before the next paid call", async () => {
+    const writeSSE = vi.fn();
+    const result = await streamAndEmitTurn({
+      session: createSession({
+        finishReason: "tool_calls",
+        toolCalls: [
+          { toolCallId: "wrong", name: "decompose_image", input: {} },
+          { toolCallId: "extra", name: "generate_image", input: { prompt: "grid" } },
+        ],
+      }),
+      identity,
+      stream: { aborted: false, writeSSE },
+      ctx: { ...createContext(), userMessage: "把这张图切成九宫格" },
+      telemetry: { systemPromptChars: 10, messageCount: 1, toolCount: 2 },
+      allowedToolNames: new Set(["generate_image", "decompose_image"]),
+    });
+    expect(result.shouldContinue).toBe(false);
+    expect(result.toolStatuses).toMatchObject([
+      { toolCallId: "wrong", errorCode: "DECOMPOSITION_MODE_REQUIRED" },
+    ]);
+    expect(result.messageTexts).toHaveLength(1);
+    expect(result.messageTexts[0]).toMatch(/Node Flow|节点画布|工作流/iu);
+    expect(writeSSE.mock.calls.filter(([entry]) => entry.event === "message_delta")).toEqual([
+      [{ event: "message_delta", data: JSON.stringify({ text: result.messageTexts[0] }) }],
+    ]);
+  });
+  it("returns the actual Bria admission error and prevents an automatic replacement task", async () => {
+    const error = "Bria AD Delayer requires the Workflow generation runtime";
+    const handler = vi.spyOn(emitAction, "emitPreparedToolAction").mockResolvedValueOnce({
+      toolCallId: "layers",
+      toolName: "decompose_image",
+      status: "error",
+      error,
+      errorCode: "MODEL_PROVIDER_UNAVAILABLE",
+      resultSummary: { submissionFailed: true },
+    });
+    try {
+      const result = await streamAndEmitTurn({
+        session: createSession({
+          finishReason: "tool_calls",
+          toolCalls: [
+            { toolCallId: "layers", name: "decompose_image", input: {} },
+            { toolCallId: "replacement", name: "generate_image", input: { prompt: "poster" } },
+          ],
+        }),
+        identity,
+        stream: { aborted: false, writeSSE: vi.fn() },
+        ctx: {
+          ...createContext(),
+          userMessage: "Split the poster into editable layers using Bria AD Delayer.",
+        },
+        telemetry: { systemPromptChars: 10, messageCount: 1, toolCount: 2 },
+        allowedToolNames: new Set(["decompose_image", "generate_image"]),
+      });
+      expect(result.shouldContinue).toBe(false);
+      expect(result.messageTexts).toEqual([error]);
+      expect(handler).toHaveBeenCalledOnce();
+    } finally {
+      handler.mockRestore();
+    }
   });
 });
 

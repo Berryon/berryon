@@ -193,6 +193,14 @@ const API_FOCUSED_TEST_MAP = new Map([
     ["src/routes/agent/agent-question-persistence.test.ts"],
   ],
   ["src/routes/agent/mastra-question.ts", ["src/routes/agent/mastra-runtime-questions.test.ts"]],
+  [
+    "src/routes/agent/decomposition-availability.ts",
+    ["src/routes/agent/agent-bria-journey.test.ts"],
+  ],
+  [
+    "src/routes/agent/generation-task-context.ts",
+    ["src/routes/agent/chat-generation-task-context.test.ts"],
+  ],
   ["src/index.ts", ["src/health.test.ts", "src/routes/project-review/project-review.test.ts"]],
   [
     "src/lib/credit-allowance-service.ts",

@@ -199,6 +199,7 @@ export const canvas = {
       loadSkill: "Load skill",
       readSkillFile: "Read skill file",
       searchSkills: "Search skill content",
+      decomposeImage: "Split layers",
       generateImage: "Image generation",
       generateVideo: "Video generation",
       createCharacter: "Character creation",

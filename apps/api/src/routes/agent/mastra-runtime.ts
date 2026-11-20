@@ -23,6 +23,8 @@ import { ImageReferenceCorrectionError } from "./image-reference-recovery";
 import { createCanvasDispatchPersistence } from "./mastra-canvas-dispatch-persistence";
 import { deepSeekStep } from "./mastra-model";
 import {
+  checkpointContainsAskUser,
+  guardQuestionStep,
   readMastraQuestionCheckpoint,
   restoreQuestionExecutionState,
   snapshotQuestionExecutionState,
@@ -107,12 +109,14 @@ export async function runMastraAgentRuntime({
         ? resume.question.candidates.find((c) => c.id === resume.answer)
         : questionState?.pendingImageTarget,
   };
+  const batch = { questionStep: questionState?.questionStep ?? false };
   let suspendedCallId: string | undefined;
   const allMessageTexts: string[] = [];
   const toolRecords: ToolRecord[] = [];
   const iterations: IterationSnapshot[] = [];
   const protocolViolations: string[] = [];
   let stopAfterIteration = false;
+  let finalToolGuidance: string | undefined;
   const referenceFailure = (code: ImageReferenceCorrectionError["code"]) =>
     new ImageReferenceCorrectionError(
       code,
@@ -234,7 +238,10 @@ export async function runMastraAgentRuntime({
   }
   function suspensionContext() {
     return {
-      questionState: snapshotQuestionExecutionState(emitCtx, imageSelection.candidate),
+      questionState: {
+        ...snapshotQuestionExecutionState(emitCtx, imageSelection.candidate),
+        questionStep: batch.questionStep,
+      },
       request: { ...request, requiredToolName },
       userMessage: emitCtx.userMessage ?? userMessage,
       trustedUserText: emitCtx.trustedUserText,
@@ -319,6 +326,9 @@ export async function runMastraAgentRuntime({
             }
           }
         : undefined,
+      finishWithMessage: (message) => {
+        finalToolGuidance = message;
+      },
       stop: () => {
         stopAfterIteration = true;
       },
@@ -329,6 +339,9 @@ export async function runMastraAgentRuntime({
         stopAfterIteration = true;
       },
       clearRequiredTool,
+      requireDecomposition: () => {
+        requiredToolName = "decompose_image";
+      },
       clearRequiredObservationTool: (toolName) => {
         if (requiredObservationToolName !== toolName) return;
         requiredObservationToolName = undefined;
@@ -359,6 +372,11 @@ export async function runMastraAgentRuntime({
       trustedUserText,
       violations: protocolViolations,
     };
+    if (questions && resume && questionState?.questionStep === undefined) {
+      batch.questionStep = await checkpointContainsAskUser(questions.storage, runId);
+    }
+    const protocolProcessor = buildMastraProtocolProcessor(protocolProcessorInput);
+    const questionGuard = questions ? guardQuestionStep(protocolProcessor, batch) : undefined;
     const agent = new Agent({
       id: "berryon-agent-v2",
       name: "Berryon Agent V2",
@@ -367,14 +385,15 @@ export async function runMastraAgentRuntime({
         NATIVE_TOOL_INSTRUCTION,
         ...(questions
           ? [
-              "When a decision genuinely requires user input, use ask_user. Ask one question at a time. Wait for the answer before performing dependent actions.",
+              "When decisions require user input, send one ask_user call per independent question. You can ask several in one step. After their answers arrive, use a new step to issue actions with the chosen inputs.",
             ]
           : []),
       ].join("\n\n"),
       model,
       skills: getNativeSkills(request.selectedSkill),
       tools,
-      outputProcessors: [buildMastraProtocolProcessor(protocolProcessorInput)],
+      outputProcessors: [questionGuard?.processor ?? protocolProcessor],
+      hooks: questionGuard?.hooks,
       maxProcessorRetries: MAX_AGENT_PROTOCOL_CORRECTIONS,
     });
     mastra?.addAgent(agent);
@@ -418,7 +437,7 @@ export async function runMastraAgentRuntime({
             : undefined;
         activeSkillBlock = nextSkillBlock;
         if (steeringMessages.length > 0) {
-          requiredToolName = undefined;
+          requiredToolName = request.requiredToolName;
           requiredObservationToolName = undefined;
           protocolProcessorInput.trustedUserText = emitCtx.trustedUserText ?? trustedUserText;
         }
@@ -450,10 +469,12 @@ export async function runMastraAgentRuntime({
           };
         }
         if (!requiredToolName) return canvasObservation;
+        // Decomposition handles its own source picker, price information and confirmations.
+        const allowQuestion = questions && requiredToolName !== "decompose_image";
         return {
           ...canvasObservation,
-          activeTools: questions ? [requiredToolName, "ask_user"] : [requiredToolName],
-          toolChoice: questions ? "required" : { type: "tool", toolName: requiredToolName },
+          activeTools: allowQuestion ? [requiredToolName, "ask_user"] : [requiredToolName],
+          toolChoice: allowQuestion ? "required" : { type: "tool", toolName: requiredToolName },
         };
       },
       onIterationComplete: async (iteration) => {
@@ -535,7 +556,7 @@ export async function runMastraAgentRuntime({
       requiredToolName,
       hasSuccessfulToolResult: hasSuccessfulToolResult(),
     });
-    if (!blockedReason) {
+    if (!blockedReason && !finalToolGuidance) {
       const recovery = await recoverMastraRuntimeOutput({
         model,
         identity,
@@ -598,7 +619,7 @@ export async function runMastraAgentRuntime({
       limitReason = "max_tokens";
     }
     const textResult = await streamFinalText(
-      finalText,
+      finalToolGuidance ? `<message>${finalToolGuidance}</message>` : finalText,
       stream,
       buildAgentVisibleTextBoundary(emitCtx.canvasContext, userMessage, toolRecords),
     );

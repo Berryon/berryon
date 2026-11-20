@@ -129,6 +129,7 @@ export const browseGenerationTasksSchema = z.object({
   cursor: z.string().nullable().default(null),
   orderBy: z.enum(["updatedAt", "createdAt"]).default("updatedAt"),
   directGenerationsOnly: z.boolean().default(false),
+  unappliedAgentDecompositions: z.boolean().optional(),
 });
 
 export type BrowseGenerationTasks = z.infer<typeof browseGenerationTasksSchema>;

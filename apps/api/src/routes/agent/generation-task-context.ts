@@ -1,9 +1,31 @@
 import type { AgentTaskSummary } from "@repo/shared";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";
 import { generationTasks } from "../../db/schema";
 
 const RECENT_GENERATION_TASK_LIMIT = 10;
+
+/** Resolve a previous task's input independently of its results and the model's suggested ID. */
+export async function loadDecompositionSource(projectId: string, userId: string, taskId: string) {
+  const [row] = await db
+    .select({ request: generationTasks.requestPayload })
+    .from(generationTasks)
+    .where(
+      and(
+        eq(generationTasks.id, taskId),
+        eq(generationTasks.projectId, projectId),
+        eq(generationTasks.userId, userId),
+        inArray(generationTasks.status, ["queued", "running", "succeeded"]),
+        isNull(generationTasks.deletedAt),
+      ),
+    );
+  const tagged = toRecord(row?.request);
+  if (tagged.operation !== "decompose") return;
+  const url = pickString(toRecord(tagged.payload).imageUrl);
+  if (!url) return;
+  const origin = toRecord(toRecord(tagged.metadata).agent);
+  return { url, shapeId: pickString(origin.sourceShapeId) };
+}
 
 export async function loadRecentGenerationTaskSummaries(
   projectId: string,
@@ -40,7 +62,7 @@ export async function loadRecentGenerationTaskContext(projectId: string, userId:
   return {
     summaries: rows.map((row) => ({
       id: row.id,
-      type: row.type,
+      type: toRecord(row.requestPayload).operation === "decompose" ? "image_decompose" : row.type,
       status: row.status,
       executionPhase: row.executionPhase ?? undefined,
       source: row.source,
@@ -62,7 +84,9 @@ export async function loadRecentGenerationTaskContext(projectId: string, userId:
                   taskId: row.id,
                   url: result.url,
                   label:
-                    readTaskArtifactIntent(row.requestPayload) ?? `Generated image ${index + 1}`,
+                    result.layerMetadata?.name ??
+                    readTaskArtifactIntent(row.requestPayload) ??
+                    `Generated image ${index + 1}`,
                 },
               ]
             : [],

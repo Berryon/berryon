@@ -5,6 +5,7 @@ import { type TLShapeId, useEditor } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
 import { postCanvasActionAck } from "@/lib/agent/agent-action-ack";
 import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
+import { getAgentDecomposition } from "@/lib/decompose-canvas-task";
 import { collectDecomposeRecovery } from "@/lib/decompose-recovery";
 import { buildCanvasMetaFromTaskResult } from "@/lib/generation-task-canvas-meta";
 import type { ImageMeta } from "@/lib/image-assets";
@@ -33,6 +34,7 @@ import {
   getGenerationTaskResolutionToasts,
   getResultForBinding,
 } from "./generation-task-sync-utils";
+import { useAgentDecompositionRecovery } from "./use-agent-decomposition-recovery";
 
 export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const editor = useEditor();
@@ -47,6 +49,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const previousTaskStatusesRef = useRef(new Map<string, (typeof tasks)[number]["status"]>());
   const consecutiveFailuresRef = useRef(0);
   const resolvingTaskIdsRef = useRef(new Set<string>());
+  useAgentDecompositionRecovery(editor, projectId);
   const chatTaskIds = useAgentStore(
     useShallow((state) => [
       ...new Set(
@@ -168,13 +171,16 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
 
   useEffect(() => {
     const store = useGenerationTaskStore.getState();
+    if (store.currentProjectId !== projectId) return;
     for (const task of tasks) {
+      if (task.projectId !== projectId) continue;
       if (!decomposeContext.has(task.id)) continue;
-      if (task.status === "succeeded") finalizeDecomposeTask(task, store);
+      if (task.status === "succeeded" && !getAgentDecomposition(task))
+        finalizeDecomposeTask(task, store, editor);
       if (task.status === "failed" || task.status === "cancelled")
-        finalizeFailedDecomposeTask(task, store);
+        finalizeFailedDecomposeTask(task, store, editor);
     }
-  }, [decomposeContext, tasks]);
+  }, [decomposeContext, editor, projectId, tasks]);
 
   useEffect(() => {
     const shouldBridgeAgentTasks = chatHistoryLength > 0;

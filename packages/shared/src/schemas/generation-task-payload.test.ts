@@ -2,6 +2,22 @@ import { describe, expect, it } from "vitest";
 import { extractImageTaskPayload } from "./generation-task-payload";
 
 describe("extractImageTaskPayload", () => {
+  it("retains the originating shape when a layer task includes its billing terms", () => {
+    const agent = {
+      runId: "00000000-0000-4000-8000-000000000003",
+      toolCallId: "split",
+      toolName: "decompose_image",
+      sourceShapeId: "shape:poster",
+    };
+    const tagged = extractImageTaskPayload({
+      operation: "decompose",
+      metadata: { agent, layerizeBilling: { complimentary: true, userChargeCap: 0 } },
+      payload: { imageUrl: "https://img.berryon.ai/source.png", model: "seedream-5-pro" },
+    });
+    expect(tagged.metadata?.agent).toEqual(agent);
+    expect(tagged.metadata?.layerizeBilling?.complimentary).toBe(true);
+  });
+
   it("preserves revision lineage independently of optional artifact description", () => {
     const tagged = extractImageTaskPayload({
       operation: "generate",

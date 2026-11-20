@@ -6,12 +6,13 @@ export function readDecomposeRecovery(meta: unknown) {
     !("taskId" in value) ||
     typeof value.taskId !== "string" ||
     !value.taskId ||
-    !("sourceShapeId" in value) ||
-    typeof value.sourceShapeId !== "string" ||
-    !value.sourceShapeId
+    ("sourceShapeId" in value && (typeof value.sourceShapeId !== "string" || !value.sourceShapeId))
   )
     return null;
-  return { taskId: value.taskId, sourceShapeId: value.sourceShapeId };
+  return {
+    taskId: value.taskId,
+    ...("sourceShapeId" in value ? { sourceShapeId: value.sourceShapeId as string } : {}),
+  };
 }
 
 export function collectDecomposeRecovery(

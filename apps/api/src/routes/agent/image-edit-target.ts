@@ -6,6 +6,12 @@ import {
 } from "@repo/shared";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { accessibleMediaResourceKeys, mediaResourceKey } from "../../lib/media-resource-access";
+import {
+  previousDecompositionForRedo,
+  requestsDecompositionRedo,
+  resolveDecompositionMode,
+} from "./decompose-intent";
+import { loadDecompositionSource } from "./generation-task-context";
 import { projectImageUploads } from "./image-edit-uploads";
 import {
   type AgentReferenceCandidate,
@@ -27,9 +33,12 @@ export type ImageQuestionContext = Pick<
   | "userMessage"
   | "currentEditRequest"
   | "referenceRecovery"
+  | "taskSummaries"
+  | "confirmedBriaChoice"
 > & {
   questionState?: {
     currentEditRequest?: string;
+    confirmedBriaChoice?: EmitActionContext["confirmedBriaChoice"];
     referenceRecovery?: { supportingResources?: string[] };
   };
 };
@@ -53,7 +62,11 @@ const ORIGINAL =
   /\b(?:original|first|earliest)\b.{0,35}\bupload(?:ed)?\b|\bupload(?:ed)?\b.{0,25}\boriginal\b|(?:最初|最早|最先|最开始|第[一1]|原[始图]).{0,15}上传|上传.{0,14}(?:原图|原始|最早|第一)/iu;
 const HISTORICAL_TARGET =
   /(?:\b(?:edit|use|revise|restore)\b.{0,24}\b(?:original|earlier|previous|initial)\s+(?:image|photo|upload|version)\b|(?:编辑|用|改|处理).{0,12}(?:原图|旧版|初稿|之前的图))/iu;
+const HISTORICAL_IMAGE =
+  /\b(?:original|earlier|previous|initial)\s+(?:image|photo|upload|version)\b|原图|旧版|初稿|之前的图/iu;
 const FIRST = /\b(?:first|earliest)\b|最初|最早|最先|最开始|第[一1]/iu;
+const USE_SELECTED_SOURCE =
+  /\b(?:use|using|on|split|separate|decompose)\s+(?:(?:the|this|currently)\s+)*selected (?:image|photo|picture)\b|(?:改用|使用|用|拆分|分解)(?:当前|目前|现在|當前|現在)?(?:选中|選中)(?:的|这张|這張)?(?:图片|圖片|照片|图|圖)/iu;
 const STYLE =
   /\b(?:style|palette|colou?r reference|colou?r scheme|style reference)\b|配色|色调|风格|色彩参考/iu;
 const STYLE_ONLY =
@@ -61,6 +74,38 @@ const STYLE_ONLY =
 
 function editRequest(ctx: ImageQuestionContext) {
   return ctx.currentEditRequest ?? ctx.questionState?.currentEditRequest ?? ctx.userMessage ?? "";
+}
+
+function redoContext(ctx: ImageQuestionContext) {
+  return {
+    ...ctx,
+    currentEditRequest: editRequest(ctx),
+    confirmedBriaChoice: ctx.confirmedBriaChoice ?? ctx.questionState?.confirmedBriaChoice,
+  };
+}
+
+function redoPicker(ctx: ImageQuestionContext) {
+  const inputs = redoContext(ctx);
+  return (
+    requestsDecompositionRedo(inputs) &&
+    (inputs.confirmedBriaChoice === "apply" || resolveDecompositionMode(inputs) === "layers")
+  );
+}
+
+function currentSource(choice: Choice) {
+  return Boolean(
+    choice.candidate.shapeId || (choice.ref.currentTurn && choice.ref.source === "attached"),
+  );
+}
+
+function redoSourcePrompt(chinese: boolean) {
+  return chinese
+    ? "请选择这次重新拆层的源图。选择其他图片将改为拆分那张图。"
+    : "Choose the source for this rerun. Selecting a different image will separate that image instead.";
+}
+
+export function isRedoSourceQuestion(prompt: string) {
+  return prompt === redoSourcePrompt(true) || prompt === redoSourcePrompt(false);
 }
 
 export function requestsImageEdit(ctx: ImageQuestionContext) {
@@ -156,7 +201,10 @@ async function permittedChoices(ctx: ImageQuestionContext, choices: Choice[]) {
 
 export async function currentImageQuestionCandidates(ctx: ImageQuestionContext) {
   const { subjects } = imageRoles(ctx, await imageChoices(ctx));
-  const choices = await permittedChoices(ctx, subjects);
+  const choices = await permittedChoices(
+    ctx,
+    redoPicker(ctx) ? subjects.filter(currentSource) : subjects,
+  );
   return choices.slice(0, MAX_AGENT_CONTEXT_SHAPES + 64).map((choice) => choice.candidate);
 }
 
@@ -165,7 +213,10 @@ export async function revalidateImageQuestionAnswer(
   ctx: ImageQuestionContext,
 ) {
   const { subjects } = imageRoles(ctx, await imageChoices(ctx));
-  const match = subjects.find((choice) => sameVersion(choice.candidate, candidate));
+  const redo = redoPicker(ctx);
+  const match = subjects.find(
+    (choice) => (!redo || currentSource(choice)) && sameVersion(choice.candidate, candidate),
+  );
   return Boolean(match && (await permittedChoices(ctx, [match])).length);
 }
 
@@ -246,18 +297,20 @@ export async function prepareImageEditTarget(
   confirmed?: ImageQuestionCandidate,
 ): Promise<ImageTargetResult> {
   const recovery = ctx.referenceRecovery;
-  if (tool.name !== "generate_image" && !(tool.name === "generate_video" && recovery))
+  const decompose = tool.name === "decompose_image";
+  if (!decompose && tool.name !== "generate_image" && !(tool.name === "generate_video" && recovery))
     return { tool };
   const message = editRequest(ctx);
-  const submitted = Array.isArray(tool.input.referenceIds)
-    ? tool.input.referenceIds.filter((id): id is string => typeof id === "string")
+  const requestedIds = decompose ? [tool.input.referenceId] : tool.input.referenceIds;
+  const submitted = Array.isArray(requestedIds)
+    ? requestedIds.filter((id): id is string => typeof id === "string")
     : [];
   const independent =
     /\b(?:independent|without (?:any )?(?:image )?references?|from scratch)\b|全新|不(?:要|用|需要)(?:任何)?参考图/iu.test(
       message,
     );
-  if (independent && NEW.test(message) && !recovery) return { tool };
-  if (!confirmed && !recovery) {
+  if (!decompose && independent && NEW.test(message) && !recovery) return { tool };
+  if (!decompose && !confirmed && !recovery) {
     const edit = requestsImageEdit(ctx);
     const declaredEdit = Boolean(
       tool.input.preserveReferenceId ||
@@ -270,26 +323,44 @@ export async function prepareImageEditTarget(
   }
 
   const choices = await imageChoices(ctx);
-  const { styles, subjects } = imageRoles(
-    ctx,
-    choices,
-    submitted,
-    tool.input.preserveReferenceId ?? submitted[0],
-  );
+  const roles = imageRoles(ctx, choices, submitted, tool.input.preserveReferenceId ?? submitted[0]);
+  const rerun = decompose && requestsDecompositionRedo(ctx);
+  const previous = rerun ? previousDecompositionForRedo(ctx) : undefined;
+  const subjects = rerun ? roles.subjects.filter(currentSource) : roles.subjects;
+  const styles = roles.styles;
   const active = subjects.filter((choice) => choice.selected);
   const attached = subjects.filter(
     (choice) => choice.ref.currentTurn && choice.ref.source === "attached",
   );
   const canvas = subjects.filter((choice) => choice.candidate.shapeId);
   const original = subjects.find((choice) => choice.originalUpload);
+  const words = rerun ? new Set(message.split(/[\s,，;；。.!！?？()（）]+/u)) : undefined;
   const explicit = subjects.filter(
-    (choice) => message.includes(`@${choice.ref.label}`) && choice.ref.currentTurn,
+    (choice) =>
+      (message.includes(`@${choice.ref.label}`) && choice.ref.currentTurn) ||
+      (choice.candidate.shapeId && words?.has(choice.candidate.shapeId)),
   );
   let target: Choice | undefined;
   if (confirmed) target = subjects.find((choice) => sameVersion(choice.candidate, confirmed));
-  else if (ORIGINAL.test(message)) {
+  else if (rerun) {
+    // A current selection alone does not change the input of an already submitted task.
+    if (explicit.length) target = unique(explicit);
+    else if (attached.length) target = unique(attached);
+    else if (USE_SELECTED_SOURCE.test(message)) target = unique(active);
+    else if (previous) {
+      const source = await loadDecompositionSource(ctx.projectId, ctx.userId, previous.id);
+      if (source && isReferenceUrlAllowedForProject(source.url, ctx.projectId)) {
+        const key = resourceKey(source.url);
+        const matches = subjects.filter(
+          (choice) =>
+            choice.key === key && (!source.shapeId || choice.candidate.shapeId === source.shapeId),
+        );
+        target = unique(await permittedChoices(ctx, matches));
+      }
+    }
+  } else if (ORIGINAL.test(message)) {
     target = original;
-  } else if (HISTORICAL_TARGET.test(message)) {
+  } else if (HISTORICAL_TARGET.test(message) || (decompose && HISTORICAL_IMAGE.test(message))) {
     target = unique(explicit);
   } else if (explicit.length) target = unique(explicit);
   else if (active.length && attached.length) {
@@ -309,22 +380,37 @@ export async function prepareImageEditTarget(
       )
     );
   });
-  if (!confirmed && stalePointer) target = undefined;
+  const missingDecomposeReference =
+    decompose &&
+    submitted.some(
+      (id) => !choices.some((choice) => choice.ref.id === id || choice.candidate.shapeId === id),
+    );
+  if (!confirmed && !rerun && (stalePointer || missingDecomposeReference)) target = undefined;
   if (!target || (confirmed && !(await permittedChoices(ctx, [target])).length)) {
     const options = (await permittedChoices(ctx, subjects))
       .slice(0, MAX_AGENT_CONTEXT_SHAPES + 64)
       .map((choice) => choice.candidate);
     const chinese = /[\u3400-\u9fff]/u.test(message);
+    if (!options.length && rerun)
+      return {
+        error: chinese
+          ? "找不到上次拆层的源图。请重新附上原图，或选择另一张图片再拆层。"
+          : "The previous source is unavailable. Reattach it or select a replacement before running layer separation again.",
+      };
     if (!options.length)
       return {
         error: chinese
           ? "请选择要编辑的画布图片或重新附上原图。"
           : "Select the canvas image to edit or attach the original again.",
       };
+    let prompt = chinese ? "你想编辑哪张图片？" : "Which image would you like to edit?";
+    if (decompose)
+      prompt = chinese ? "你想拆分哪张图片的图层？" : "Which image should I separate into layers?";
+    if (rerun) prompt = redoSourcePrompt(chinese);
     return {
       question: {
         kind: "image",
-        prompt: chinese ? "你想编辑哪张图片？" : "Which image would you like to edit?",
+        prompt,
         candidates: options,
       },
     };
@@ -335,6 +421,13 @@ export async function prepareImageEditTarget(
   ) {
     ctx.referenceCatalog ??= [];
     ctx.referenceCatalog.push(target.ref);
+  }
+  if (decompose) {
+    return {
+      tool: { ...tool, input: { ...tool.input, referenceId: target.ref.id } },
+      candidates: [target.candidate],
+      ...(confirmed ? { confirmed: true } : {}),
+    };
   }
 
   // A separate style input can come from the user's words, never from a guessed primary target.
@@ -433,14 +526,15 @@ export async function verifyImageEditBeforeSubmit(tool: ToolUseAction, ctx: Emit
   const supports = new Set(
     binding.candidates.slice(1).map((candidate) => resourceKey(candidate.url)),
   );
+  const redo = tool.name === "decompose_image" && requestsDecompositionRedo(ctx);
   const alternatives = accessible
-    .filter((choice) => !supports.has(choice.key))
+    .filter((choice) => !supports.has(choice.key) && (!redo || currentSource(choice)))
     .slice(0, MAX_AGENT_CONTEXT_SHAPES + 64);
   ctx.pendingImageQuestion =
     missingIndex <= 0
       ? {
           kind: "image",
-          prompt: message,
+          prompt: redo ? redoSourcePrompt(chinese) : message,
           candidates: alternatives.map((choice) => choice.candidate),
         }
       : undefined;

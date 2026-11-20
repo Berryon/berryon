@@ -56,6 +56,7 @@ describe("agent tool registry contract", () => {
   it("registers the current agent tools in a stable order", async () => {
     const expectedNames = [
       "generate_image",
+      "decompose_image",
       "inspect_image",
       "generate_video",
       "create_script",

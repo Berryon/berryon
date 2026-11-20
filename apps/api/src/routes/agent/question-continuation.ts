@@ -1,5 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
-import type { AgentMessageSegment, AgentQuestionReceipt } from "@repo/shared";
+import {
+  type AgentMessageSegment,
+  type AgentQuestionReceipt,
+  taggedDecomposePayloadSchema,
+} from "@repo/shared";
 import { and, eq, max, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { agentSteps, generationTasks } from "../../db/schema";
@@ -70,6 +74,7 @@ async function reconcileInterruptedAnswer(stored: StoredAgentQuestion, stream: R
       type: generationTasks.type,
       status: generationTasks.status,
       results: generationTasks.results,
+      requestPayload: generationTasks.requestPayload,
     })
     .from(generationTasks)
     .where(
@@ -83,12 +88,17 @@ async function reconcileInterruptedAnswer(stored: StoredAgentQuestion, stream: R
   const segments = [...stored.assistantSegments];
   for (const task of tasks) {
     if (segments.some((s) => s.type === "generation_task" && s.taskId === task.taskId)) continue;
+    const split = taggedDecomposePayloadSchema.safeParse(task.requestPayload);
     segments.push({
       type: "generation_task",
       taskId: task.taskId,
       mediaType: task.type === "image_generate" ? "image" : "video",
       status: task.status,
       results: task.results ?? undefined,
+      ...(split.success && {
+        operation: split.data.operation,
+        sourceShapeId: split.data.metadata?.agent?.sourceShapeId,
+      }),
     });
   }
   const zh = /[\p{Script=Han}]/u.test(stored.context.userMessage);

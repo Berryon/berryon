@@ -4,6 +4,7 @@ import {
   createShapeId,
   type Editor,
   type TLImageShape,
+  type TLPageId,
   type TLShapeId,
   toRichText,
 } from "tldraw";
@@ -19,9 +20,10 @@ export function createDecomposedLayerShape(
   pos: { x: number; y: number },
   sourceW: number,
   sourceH: number,
-  decompositionSourceId: string,
+  decompositionSourceId: string | undefined,
   metadata?: LayerMetadata,
   imageDimensions?: { width?: number; height?: number },
+  canvasTarget?: { shapeId?: TLShapeId; pageId: TLPageId; taskId?: string },
 ): TLShapeId {
   const bounds = metadata?.layoutBounds;
   const scaleX = sourceW / (metadata?.canvasSize?.width ?? sourceW);
@@ -31,12 +33,13 @@ export function createDecomposedLayerShape(
   const layerX = pos.x + (bounds ? bounds.x * scaleX : layer.bbox.x * sourceW);
   const layerY = pos.y + (bounds ? bounds.y * scaleY : layer.bbox.y * sourceH);
 
-  const layerShapeId = createShapeId();
+  const layerShapeId = canvasTarget?.shapeId ?? createShapeId();
   const meta = {
     source: "decomposed-layer",
     layerType: layer.type,
     layerIndex: layer.index,
     decompositionSourceId,
+    decompositionTaskId: canvasTarget?.taskId,
     name: metadata?.name,
     description: metadata?.description,
     originalLayerUrl: layer.r2Url,
@@ -63,7 +66,7 @@ export function createDecomposedLayerShape(
   };
   const placement = {
     id: layerShapeId,
-    parentId: editor.getCurrentPageId(),
+    parentId: canvasTarget?.pageId ?? editor.getCurrentPageId(),
     x: layerX,
     y: layerY,
     opacity: metadata?.hidden ? 0 : 1,

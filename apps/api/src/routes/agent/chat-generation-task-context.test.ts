@@ -6,7 +6,11 @@ import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { createTestProject, createTestUser } from "../../test/setup";
 import { createMockXMLStream, validRequestBody } from "./chat.test-helpers";
-import { loadRecentGenerationTaskSummaries } from "./generation-task-context";
+import {
+  loadDecompositionSource,
+  loadRecentGenerationTaskContext,
+  loadRecentGenerationTaskSummaries,
+} from "./generation-task-context";
 
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockResolvedValue({
@@ -54,6 +58,52 @@ describe("Agent Chat generation task context", () => {
     mockMessagesStream.mockImplementation(() =>
       createMockXMLStream("<message>继续处理。</message>"),
     );
+  });
+
+  it("describes a previous split and its named layers on the next turn", async () => {
+    const userId = "task-context-user";
+    const project = await createTestProject(userId);
+    await getDb()
+      .insert(generationTasks)
+      .values({
+        id: CURRENT_TASK_ID,
+        projectId: project.id,
+        userId,
+        type: "image_generate",
+        source: "agent",
+        status: "succeeded",
+        provider: "apimart",
+        providerModel: "seedream-5-pro",
+        requestPayload: {
+          operation: "decompose",
+          payload: { imageUrl: "https://cdn.berryon.ai/poster.png" },
+        },
+        results: [
+          {
+            mediaId: "44444444-4444-4444-8444-444444444444",
+            mediaType: "image",
+            url: "https://cdn.berryon.ai/background.png",
+            layerMetadata: {
+              name: "Background",
+              layerIndex: 0,
+              layerType: "background",
+              bbox: { x: 0, y: 0, w: 1, h: 1 },
+            },
+          },
+        ],
+      });
+    const context = await loadRecentGenerationTaskContext(project.id, userId);
+    expect(await loadDecompositionSource(project.id, userId, CURRENT_TASK_ID)).toEqual({
+      url: "https://cdn.berryon.ai/poster.png",
+      shapeId: undefined,
+    });
+    const otherProject = await createTestProject(userId);
+    expect(await loadDecompositionSource(otherProject.id, userId, CURRENT_TASK_ID)).toBeUndefined();
+    expect(
+      await loadDecompositionSource(project.id, "other-user", CURRENT_TASK_ID),
+    ).toBeUndefined();
+    expect(context.summaries).toMatchObject([{ type: "image_decompose", resultCount: 1 }]);
+    expect(context.recentGeneratedImages).toMatchObject([{ label: "Background" }]);
   });
 
   it("keeps runtime segments out of assistant history and uses current server task state", async () => {

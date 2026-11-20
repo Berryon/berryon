@@ -264,7 +264,8 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
     !isSubmittingRetry &&
     isGenerationTaskSubmissionUnknown({ status: task.status, executionPhase });
   const canRetry = !isSubmittingRetry && (task.status === "failed" || task.status === "cancelled");
-  const title = t(isVideo ? "chat.generationTask.videoTitle" : "chat.generationTask.imageTitle");
+  let title = t(isVideo ? "chat.generationTask.videoTitle" : "chat.generationTask.imageTitle");
+  if (task.operation === "decompose") title = t("agent.tools.decomposeImage");
   let statusLabel = t(`chat.generationTask.status.${task.status}`);
   if (isSubmissionUnknown) {
     statusLabel = t("rail.taskStatuses.submissionUnknown");
@@ -347,7 +348,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
                 />
               ) : (
                 <GenerationTaskResultImage
-                  alt={task.name ?? t("chat.generationTask.imageAlt")}
+                  alt={result.layerMetadata?.name ?? task.name ?? t("chat.generationTask.imageAlt")}
                   index={index}
                   result={result}
                   taskId={task.taskId}

@@ -421,6 +421,29 @@ test("processSSEEvent preserves awaiting submission generation status", () => {
   assert.equal(taskSegment.status, "awaiting_submission");
 });
 
+test("a split task retains its operation and source in the live assistant message", async () => {
+  resetAgentStore();
+  useAgentStore.getState().addMessage("assistant", "");
+  const action = {
+    _type: "generation_task_submitted",
+    taskId: "split",
+    projectId: "project-1",
+    mediaType: "image",
+    operation: "decompose",
+    sourceShapeId: "shape:poster",
+    prompt: "",
+    aspectRatio: "auto",
+  };
+  await processSSEEvent(`event: action\ndata: ${JSON.stringify(action)}`, fakeEditor, {
+    executeCanvasAction: noOpExecuteAction,
+  });
+  const segment = useAgentStore
+    .getState()
+    .chatHistory[0].segments.find((item) => item.type === "generation_task");
+  assert.equal(segment?.operation, "decompose");
+  assert.equal(segment?.sourceShapeId, "shape:poster");
+});
+
 test("processSSEEvent handles the backend generation submission stream shape", () => {
   resetAgentStore();
   useAgentStore.getState().addMessage("assistant", "");

@@ -7,6 +7,7 @@ import {
 } from "tldraw";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placeNextToShape } from "@/lib/canvas-placement";
+import { createDecomposePlaceholder } from "@/lib/decompose-canvas-task";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import {
   DEFAULT_MAX_IMAGE_SIZE,
@@ -143,40 +144,15 @@ export async function runDecompose(
   const { editor, t } = deps;
   const { projectId, assetUrl, shapeId, shapeW, shapeH } = opts;
 
-  const pos = placeNextToShape(editor, shapeId, { width: shapeW, height: shapeH });
-
-  const placeholderAssetId = AssetRecordType.createId();
-  editor.createAssets([
-    {
-      id: placeholderAssetId,
-      type: "image",
-      typeName: "asset",
-      props: {
-        name: "placeholder",
-        src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-        w: 1,
-        h: 1,
-        mimeType: "image/png",
-        isAnimated: false,
-      },
-      meta: {},
-    },
-  ]);
-  const placeholderId = createShapeId();
-  editor.createShape({
-    id: placeholderId,
-    type: "image",
-    x: pos.x,
-    y: pos.y,
-    props: { assetId: placeholderAssetId, w: shapeW, h: shapeH },
-    meta: sanitizeSerializableMeta({
-      source: "decomposing",
-      modelName: t("floatingToolbar.decompose"),
-    }),
-  });
-  editor.select(placeholderId);
-
+  let placeholderId: TLShapeId | undefined;
   try {
+    placeholderId = createDecomposePlaceholder(editor, {
+      sourceShapeId: shapeId,
+      modelName: t("floatingToolbar.decompose"),
+      width: shapeW,
+      height: shapeH,
+    });
+    editor.select(placeholderId);
     const store = useGenerationTaskStore.getState();
     const task = await store.submitDecomposeTask({ projectId, imageUrl: assetUrl });
     editor.updateShape({
@@ -196,7 +172,7 @@ export async function runDecompose(
     }
     requestCanvasSave();
   } catch (error) {
-    removePlaceholderShape(editor, placeholderId);
+    if (placeholderId) removePlaceholderShape(editor, placeholderId);
     const message = error instanceof Error ? error.message : t("floatingToolbar.decomposeFailed");
     alert(message);
   }

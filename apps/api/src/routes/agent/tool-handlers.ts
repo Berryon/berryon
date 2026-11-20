@@ -3,6 +3,7 @@ import {
   aiModelSchema,
   ERROR_CODES,
   type GenerationTaskMetadata,
+  type GenerationTaskSummary,
   getImageModelConfig,
   getVideoModelConfig,
 } from "@repo/shared";
@@ -11,6 +12,18 @@ import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
 } from "../../lib/generation-task-service";
+import { appLogger } from "../../lib/logger";
+import {
+  briaDecompositionInformation,
+  briaDecompositionQuestion,
+  decompositionExplanation,
+  decompositionModeQuestion,
+  decompositionWithheld,
+  gridSplitDirections,
+  resolveDecompositionMode,
+  resolveDecompositionProvider,
+} from "./decompose-intent";
+import { briaDecompositionUnavailable } from "./decomposition-availability";
 import { resolveAgentImageModel, resolveAgentVideoModel } from "./generation-model-preferences";
 import { resolveAgentImageParameters } from "./generation-parameters";
 import { verifyImageEditBeforeSubmit } from "./image-edit-target";
@@ -23,7 +36,7 @@ import {
 import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
 import { recordAgentSkillUsage } from "./skill-history";
 import { getProductSkillDefinition } from "./skill-registry";
-import type { AgentToolHandler, SSEStream } from "./tool-execution";
+import type { AgentToolHandler, EmitActionContext, SSEStream } from "./tool-execution";
 
 async function emitCanvasAction(
   stream: SSEStream,
@@ -313,6 +326,123 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       errorDetails: failure.details,
     };
   }
+};
+
+export const DECOMPOSITION_MODE_REQUIRED = "DECOMPOSITION_MODE_REQUIRED";
+export function resolveDecompositionSubmission(
+  ctx: EmitActionContext,
+): { model: "seedream-5-pro" | "bria-ad-delayer" } | { guidance: string } {
+  const mode = resolveDecompositionMode(ctx);
+  if (mode === "grid") return { guidance: gridSplitDirections(ctx) };
+  const provider = resolveDecompositionProvider(ctx);
+  if (provider === "confirmation_required")
+    return { guidance: briaDecompositionUnavailable(ctx) ?? briaDecompositionQuestion(ctx).prompt };
+  if (provider === "declined" || provider === "information")
+    return { guidance: briaDecompositionInformation(ctx) };
+  if (decompositionWithheld(ctx)) return { guidance: decompositionExplanation(ctx) };
+  if (mode !== "layers") return { guidance: decompositionModeQuestion(ctx).prompt };
+  return { model: provider };
+}
+
+export const handleDecomposeImage: AgentToolHandler = async (tool, stream, ctx) => {
+  const binding = ctx.imageEditBinding;
+  const candidate = binding?.toolCallId === tool.toolUseId ? binding.candidates[0] : undefined;
+  if (!candidate || binding?.candidates.length !== 1) {
+    return rejectUnknownReferences(tool, stream, ctx, [], "图片拆层失败");
+  }
+  let task: GenerationTaskSummary;
+  try {
+    const requested = resolveDecompositionSubmission(ctx);
+    if ("guidance" in requested)
+      throw new GenerationTaskSubmissionError(requested.guidance, 409, DECOMPOSITION_MODE_REQUIRED);
+    const clearanceError = await requireAgentGenerationClearance(tool, stream, ctx, "图片拆层失败");
+    if (clearanceError) return { ...clearanceError, resultSummary: { submissionFailed: true } };
+    await verifyImageEditBeforeSubmit(tool, ctx);
+    ctx.abortSignal?.throwIfAborted();
+    const selection = resolveDecompositionSubmission(ctx);
+    if ("guidance" in selection)
+      throw new GenerationTaskSubmissionError(selection.guidance, 409, DECOMPOSITION_MODE_REQUIRED);
+    if (selection.model !== requested.model) {
+      const guidance = /\p{Script=Han}/u.test(ctx.currentEditRequest ?? ctx.userMessage ?? "")
+        ? "拆层模型选择已更改，请按当前选择重新发起拆层。"
+        : "The layer separation model changed. Submit a new request with your current choice.";
+      throw new GenerationTaskSubmissionError(guidance, 409, DECOMPOSITION_MODE_REQUIRED);
+    }
+    const agent = {
+      runId: ctx.runId,
+      toolCallId: tool.toolUseId,
+      toolName: tool.name,
+      ...(candidate.shapeId ? { sourceShapeId: candidate.shapeId } : {}),
+    };
+    task = await submitGenerationTask(
+      {
+        type: "image_decompose",
+        source: "agent",
+        userId: ctx.userId,
+        projectId: ctx.projectId,
+        aiService: ctx.aiService,
+        request: {
+          projectId: ctx.projectId,
+          imageUrl: candidate.url,
+          model: selection.model,
+          ...(selection.model === "bria-ad-delayer" ? { textMode: "font" } : {}),
+        },
+        metadata: { agent },
+      },
+      { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}` },
+    );
+  } catch (error) {
+    const failure = getGenerationSubmissionFailure(
+      error,
+      "Failed to submit image layer decomposition",
+    );
+    await emitActionStatus(stream, tool.name, "图片拆层失败", "error", {
+      error: failure.message,
+      errorCode: failure.code,
+      errorDetails: failure.details,
+    });
+    ctx.toolResultTexts.push({
+      toolCallId: tool.toolUseId,
+      text: failure.message,
+    });
+    return {
+      status: "error",
+      error: failure.message,
+      errorCode: failure.code,
+      errorDetails: failure.details,
+      ...(failure.code === "MODEL_EDIT_TARGET_CHANGED"
+        ? {}
+        : { resultSummary: { submissionFailed: true } }),
+    };
+  }
+  const generationTask = {
+    taskId: task.id,
+    mediaType: "image" as const,
+    status: task.status,
+    operation: "decompose" as const,
+    ...(candidate.shapeId ? { sourceShapeId: candidate.shapeId } : {}),
+  };
+  ctx.toolResultTexts.push({
+    toolCallId: tool.toolUseId,
+    text: `[decompose_image] taskId=${task.id} — Image layer decomposition submitted.`,
+  });
+  try {
+    await emitActionStatus(stream, tool.name, "拆分图层", "pending", { taskId: task.id });
+    await stream.writeSSE({
+      event: "action",
+      data: JSON.stringify({
+        _type: "generation_task_submitted",
+        projectId: ctx.projectId,
+        prompt: "",
+        aspectRatio: "auto",
+        ...generationTask,
+      }),
+    });
+  } catch {
+    // The durable task and its origin still belong in history if the client disconnected.
+    appLogger.warn({ taskId: task.id }, "Agent decomposition submitted after stream disconnected");
+  }
+  return { status: "pending", taskId: task.id, generationTask };
 };
 
 export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) => {

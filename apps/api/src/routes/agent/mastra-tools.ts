@@ -17,8 +17,23 @@ import {
   readCanvasImageUrls,
   toCanvasReadModelOutput,
 } from "./canvas-harness";
+import {
+  answeredDecompositionMode,
+  briaDecompositionInformation,
+  briaDecompositionQuestion,
+  briaQuestionAnswer,
+  decompositionExplanation,
+  decompositionModeQuestion,
+  decompositionWithheld,
+  gridSplitDirections,
+  requestsDecompositionRedo,
+  resolveDecompositionMode,
+  resolveDecompositionProvider,
+  standardDecompositionAnswer,
+} from "./decompose-intent";
+import { briaDecompositionUnavailable } from "./decomposition-availability";
 import { type EmitActionContext, emitPreparedToolAction, prepareToolAction } from "./emit-action";
-import { prepareImageEditTarget } from "./image-edit-target";
+import { isRedoSourceQuestion, prepareImageEditTarget } from "./image-edit-target";
 import { REFERENCE_NOT_FOUND } from "./image-reference-recovery";
 import { buildAskUserTool } from "./mastra-question";
 import type { ToolRecord } from "./mastra-runtime-result";
@@ -44,13 +59,47 @@ export function buildMastraTools(input: {
   canAsk?: () => boolean;
   beforeSuspend?: (toolCallId: string, question: AgentQuestionPrompt) => Promise<void>;
   stop: () => void;
+  finishWithMessage?: (message: string) => void;
   block?: (reason: AgentSubscriptionRequired) => void;
   clearRequiredTool: (toolName: string) => void;
+  requireDecomposition?: () => void;
   clearRequiredObservationTool: (toolName: string) => void;
   confirmCanvasAction?: (toolCallId: string) => Promise<CanvasActionAckResult | null>;
   observeCanvasImages: (images: Array<{ shapeId: string; url: URL }>) => void;
 }) {
   let blockedMessage: string | undefined;
+  const resume = input.questions?.resume;
+  if (resume) {
+    const currentReceipt = resume.priorSegments.filter(
+      (segment) =>
+        segment.type === "question" &&
+        segment.question.toolCallId === resume.toolCallId &&
+        segment.question.status === "answered" &&
+        segment.question.answer === resume.answer,
+    );
+    if (resolveDecompositionProvider(input.emitCtx) === "confirmation_required") {
+      for (const segment of currentReceipt) {
+        if (segment.type === "question" && segment.question.runId === input.emitCtx.runId) {
+          input.emitCtx.confirmedBriaChoice = briaQuestionAnswer(
+            input.emitCtx,
+            segment.question.question,
+            segment.question.answer,
+          );
+        }
+      }
+    }
+    const mode = answeredDecompositionMode(currentReceipt, input.emitCtx.runId, input.emitCtx);
+    if (mode) input.emitCtx.confirmedDecompositionMode = mode;
+    if (mode === "layers" || input.emitCtx.confirmedBriaChoice === "apply")
+      input.requireDecomposition?.();
+  }
+  const finishDecomposition = (message: string) => {
+    blockedMessage = message;
+    input.clearRequiredTool("decompose_image");
+    input.finishWithMessage?.(blockedMessage);
+    input.stop();
+    return blockedMessage;
+  };
   const tools = Object.fromEntries(
     input.request.tools.map((toolSpec) => {
       const definition = agentToolRegistry.find((tool) => tool.name === toolSpec.name);
@@ -81,16 +130,80 @@ export function buildMastraTools(input: {
             );
 
             let action = toToolUseAction(toolCallId, toolSpec.name, groundedToolInput);
-            if (input.questions) {
-              const confirmedImage = input.imageSelection?.candidate;
-              const resolved = await prepareImageEditTarget(action, input.emitCtx, confirmedImage);
-              if ("question" in resolved) {
-                await input.beforeSuspend?.(toolCallId, resolved.question);
-                await context.agent!.suspend(resolved.question);
-                return;
+            const decompose = action.name === "decompose_image";
+            if (
+              decompose &&
+              input.toolRecords.some(
+                (record) => record.status.generationTask?.operation === "decompose",
+              )
+            )
+              return "The layer task is already queued.";
+            const suspend = async (question: AgentQuestionPrompt) => {
+              await input.beforeSuspend?.(toolCallId, question);
+              await context.agent!.suspend(question);
+            };
+            const resumedMode =
+              decompose &&
+              context.agent?.resumeData !== undefined &&
+              resume?.toolCallId === toolCallId
+                ? standardDecompositionAnswer(resume.question, resume.answer)
+                : undefined;
+            // Only the native paid tool can resume the question it actually suspended. A model's
+            // ask_user with identical wording cannot take this branch.
+            if (resumedMode) input.emitCtx.confirmedDecompositionMode = resumedMode;
+            const mode = decompose ? resolveDecompositionMode(input.emitCtx) : undefined;
+            if (mode === "grid") return finishDecomposition(gridSplitDirections(input.emitCtx));
+            const provider = decompose ? resolveDecompositionProvider(input.emitCtx) : undefined;
+            if (provider === "information" || provider === "declined")
+              return finishDecomposition(briaDecompositionInformation(input.emitCtx));
+            if (provider === "confirmation_required") {
+              const unavailable = briaDecompositionUnavailable(input.emitCtx);
+              if (unavailable) return finishDecomposition(unavailable);
+              if (context.agent?.resumeData !== undefined && resume?.toolCallId === toolCallId) {
+                // A stale price or unmatched receipt requires a fresh tool call and a new card.
+                input.requireDecomposition?.();
+                return { guidance: "Request a new Bria confirmation before running the tool." };
               }
+              return input.questions
+                ? suspend(briaDecompositionQuestion(input.emitCtx))
+                : finishDecomposition(briaDecompositionInformation(input.emitCtx));
+            }
+            if (decompose && decompositionWithheld(input.emitCtx))
+              return finishDecomposition(decompositionExplanation(input.emitCtx));
+            if (input.questions) {
+              if (
+                provider === "bria-ad-delayer" &&
+                resume?.toolCallId === toolCallId &&
+                context.agent?.resumeData === resume.answer &&
+                briaQuestionAnswer(input.emitCtx, resume.question, resume.answer) === "apply"
+              ) {
+                input.requireDecomposition?.();
+                return {
+                  answer: resume.answer,
+                  guidance: "Use the confirmed Bria method in a fresh decompose_image tool call.",
+                };
+              }
+              if (resumedMode && resume) {
+                input.requireDecomposition?.();
+                return {
+                  answer: resume.answer,
+                  guidance: "Use the user's chosen split mode in a fresh tool call.",
+                };
+              }
+              const answeringRedoSource =
+                resume?.toolCallId === toolCallId &&
+                context.agent?.resumeData === resume.answer &&
+                resume.question.kind === "image" &&
+                isRedoSourceQuestion(resume.question.prompt);
+              const allowPickedImage =
+                !decompose || !requestsDecompositionRedo(input.emitCtx) || answeringRedoSource;
+              const confirmedImage = allowPickedImage ? input.imageSelection?.candidate : undefined;
+              const resolved = await prepareImageEditTarget(action, input.emitCtx, confirmedImage);
               if ("error" in resolved) {
                 blockedMessage = resolved.error;
+                if (decompose && input.finishWithMessage) {
+                  return finishDecomposition(blockedMessage);
+                }
                 input.emitCtx.referenceRecovery = {
                   cause: REFERENCE_NOT_FOUND,
                   exhausted: REFERENCE_NOT_FOUND,
@@ -101,6 +214,8 @@ export function buildMastraTools(input: {
                 input.stop();
                 return blockedMessage;
               }
+              if (decompose && !mode) return suspend(decompositionModeQuestion(input.emitCtx));
+              if ("question" in resolved) return suspend(resolved.question);
               action = resolved.tool;
               if (confirmedImage && resolved.confirmed) {
                 input.emitCtx.confirmedImageTarget = { toolCallId, candidate: confirmedImage };
@@ -172,9 +287,7 @@ export function buildMastraTools(input: {
                 // A changed image was caught before submission; this call is still waiting for input.
                 input.toolRecords.splice(input.toolRecords.indexOf(record), 1);
                 record.status = { ...status, duplicate: true };
-                await input.beforeSuspend?.(toolCallId, question);
-                await context.agent!.suspend(question);
-                return;
+                return await suspend(question);
               }
               if (
                 input.imageSelection &&
@@ -262,6 +375,14 @@ export function buildMastraTools(input: {
                 input.block?.(reason);
                 input.stop();
               }
+              if (
+                decompose &&
+                status.errorCode !== "SUBSCRIPTION_REQUIRED" &&
+                status.resultSummary?.submissionFailed === true
+              ) {
+                const reason = status.error || resultText;
+                return finishDecomposition(reason.replace(/[<>]/gu, " "));
+              }
               if (toolSpec.name === CANVAS_READ_TOOL_NAME && status.status === "success") {
                 input.observeCanvasImages(readCanvasImageUrls(resultText));
               }
@@ -294,7 +415,12 @@ export function buildMastraTools(input: {
   );
   if (input.questions)
     Object.assign(tools, {
-      ask_user: buildAskUserTool(input.emitCtx, input.beforeSuspend, input.canAsk),
+      ask_user: buildAskUserTool(
+        input.emitCtx,
+        input.beforeSuspend,
+        input.canAsk,
+        finishDecomposition,
+      ),
     });
   return tools;
 }

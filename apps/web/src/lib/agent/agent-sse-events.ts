@@ -166,6 +166,10 @@ export async function processSSEEvent(
           store.addGenerationTaskToLastAssistant({
             taskId: action.taskId,
             mediaType: action.mediaType,
+            ...(action.operation && {
+              operation: action.operation,
+              sourceShapeId: action.sourceShapeId,
+            }),
             status: action.status ?? "queued",
             prompt: action.prompt,
             aspectRatio: action.aspectRatio,

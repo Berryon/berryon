@@ -5,12 +5,14 @@
 import type { GenerationTaskSubmittedAction } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { requestCanvasSave } from "@/lib/canvas-events";
+import { hasAppliedDecomposeTask, prepareAgentDecomposition } from "@/lib/decompose-canvas-task";
 import {
   createPlaceholderShape,
   findNonOverlappingPosition,
   getPlaceholderDimensions,
   getVideoPlaceholderDimensions,
 } from "@/lib/image-assets";
+import { useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { getGenerationTaskPlaceholderIndexes } from "./generation-task-placeholder-indexes";
 
@@ -43,40 +45,73 @@ export function executeGenerationTaskSubmitted(
   editor: Editor,
 ): boolean {
   try {
-    const mediaType = action.mediaType === "video" ? "video" : "image";
-    const outputIndexes = getGenerationTaskPlaceholderIndexes(action);
-    const layout = getPlaceholderLayout(
-      editor,
-      action.aspectRatio || "1:1",
-      mediaType,
-      outputIndexes.length,
-    );
-    for (const outputIndex of outputIndexes) {
-      createPlaceholderShape(editor, {
-        taskId: action.taskId,
-        outputIndex,
-        aspectRatio: action.aspectRatio || "1:1",
-        modelId: "agent",
-        modelName: "Agent",
-        prompt: action.prompt,
-        imageSize: "1K",
+    const taskStore = useGenerationTaskStore.getState();
+    const isDecomposing = action.operation === "decompose";
+    const existing = taskStore.tasks.get(action.taskId);
+    if (isDecomposing) {
+      if (
+        taskStore.currentProjectId !== action.projectId ||
+        useAgentStore.getState().editorRef !== editor
+      )
+        return false;
+      const status = existing?.status ?? action.status;
+      if (
+        !taskStore.decomposeContext.has(action.taskId) &&
+        !hasAppliedDecomposeTask(editor, action.taskId) &&
+        status !== "failed" &&
+        status !== "cancelled"
+      ) {
+        try {
+          taskStore.setDecomposeContext(
+            action.taskId,
+            prepareAgentDecomposition(
+              editor,
+              action.taskId,
+              action.sourceShapeId,
+              status !== "succeeded",
+              action.aspectRatio,
+            ),
+          );
+        } catch (error) {
+          console.warn("[Agent] Will recover decomposition from task status:", error);
+        }
+      }
+      if (existing) return true;
+    } else {
+      const mediaType = action.mediaType === "video" ? "video" : "image";
+      const outputIndexes = getGenerationTaskPlaceholderIndexes(action);
+      const layout = getPlaceholderLayout(
+        editor,
+        action.aspectRatio || "1:1",
         mediaType,
-        name: action.name,
-        artifactIntent: action.artifactIntent,
-        supersedesShapeIds: action.supersedesShapeIds,
-        position: {
-          x: layout.x + outputIndex * (layout.width + PLACEHOLDER_GAP),
-          y: layout.y + layout.height / 2,
-          anchorLeft: true,
-        },
-      });
+        outputIndexes.length,
+      );
+      for (const outputIndex of outputIndexes) {
+        createPlaceholderShape(editor, {
+          taskId: action.taskId,
+          outputIndex,
+          aspectRatio: action.aspectRatio || "1:1",
+          modelId: "agent",
+          modelName: "Agent",
+          prompt: action.prompt,
+          imageSize: "1K",
+          mediaType,
+          name: action.name,
+          artifactIntent: action.artifactIntent,
+          supersedesShapeIds: action.supersedesShapeIds,
+          position: {
+            x: layout.x + outputIndex * (layout.width + PLACEHOLDER_GAP),
+            y: layout.y + layout.height / 2,
+            anchorLeft: true,
+          },
+        });
+      }
+      requestCanvasSave();
     }
-    requestCanvasSave();
 
     // Register task in the generation task store so GenerationTaskSync starts polling.
     // projectId comes from the SSE event payload (set by the backend).
     const now = new Date().toISOString();
-    const taskStore = useGenerationTaskStore.getState();
     taskStore.upsertTasks([
       {
         id: action.taskId,
@@ -103,7 +138,8 @@ export function executeGenerationTaskSubmitted(
         finishedAt: null,
         heartbeatAt: null,
         createdAt: now,
-        updatedAt: now,
+        // A persisted task received after SSE can have an earlier server timestamp.
+        updatedAt: isDecomposing ? new Date(0).toISOString() : now,
       },
     ]);
     void taskStore

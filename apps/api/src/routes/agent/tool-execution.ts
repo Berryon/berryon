@@ -11,6 +11,7 @@ import type {
   MoodboardContext,
 } from "@repo/shared";
 import type { IAIService } from "../../services/types";
+import type { BriaChoice, DecompositionMode } from "./decompose-intent";
 import type { ImageReferenceRecovery } from "./image-reference-recovery";
 import type { VerifiedImageDimensions } from "./image-reference-sizing";
 import type { AgentReferenceCandidate } from "./prompt-messages";
@@ -33,6 +34,8 @@ export interface EmitActionContext {
   referenceCatalog?: AgentReferenceCandidate[];
   referenceRecovery?: ImageReferenceRecovery;
   currentEditRequest?: string;
+  confirmedDecompositionMode?: DecompositionMode;
+  confirmedBriaChoice?: BriaChoice;
   confirmedImageTarget?: { toolCallId: string; candidate: AgentQuestionCandidate };
   imageEditBinding?: { toolCallId: string; candidates: AgentQuestionCandidate[] };
   pendingImageQuestion?: Extract<AgentQuestionPrompt, { kind: "image" }>;

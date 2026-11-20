@@ -1,8 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
-import { agentEvents, agentRuns } from "../../db/schema";
+import { agentEvents, agentRuns, generationTasks, projects } from "../../db/schema";
+import { browseGenerationTasks } from "../../lib/generation-task-service";
 import { createTestProject, createTestUser } from "../../test/setup";
 import actionsRoute from "./actions";
 import { waitForCanvasActionAcks } from "./canvas-action-ack-wait";
@@ -366,5 +368,94 @@ describe("Agent canvas action acknowledgement", () => {
         toolCallId: "tool-image",
       },
     ]);
+  });
+  it("acknowledges saved Agent layers once even when tool history was lost and the user later removes them", async () => {
+    const taskId = randomUUID();
+    const toolCallId = "layers";
+    const userId = "test-user-id";
+    await db.insert(generationTasks).values({
+      id: taskId,
+      projectId,
+      userId,
+      type: "image_generate",
+      source: "agent",
+      status: "succeeded",
+      provider: "apimart",
+      providerModel: "seedream-5-pro",
+      creditsReserved: 1,
+      idempotencyKey: `agent:${runId}:${toolCallId}`,
+      requestPayload: {
+        operation: "decompose",
+        payload: { imageUrl: "https://img.berryon.ai/source.webp" },
+        metadata: { agent: { runId, toolCallId, toolName: "decompose_image" } },
+      },
+      results: [0, 1].map((layerIndex) => ({
+        mediaId: randomUUID(),
+        mediaType: "image" as const,
+        url: `https://img.berryon.ai/${layerIndex}.webp`,
+        layerMetadata: {
+          layerType: layerIndex === 0 ? ("background" as const) : ("subject" as const),
+          layerIndex,
+          bbox: { x: 0, y: 0, w: 1, h: 1 },
+        },
+      })),
+    });
+    const rootId = `shape:decompose-result-${taskId}`;
+    const layerIds = [0, 1].map((i) => `shape:decompose-layer-${taskId}-${i}`);
+    const app = new Hono().route("/actions", actionsRoute);
+    const ack = async (shapeIds: string[], action = "create", call = toolCallId, id = taskId) =>
+      (
+        await app.request("/actions/ack", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            projectId,
+            runId,
+            toolCallId: call,
+            success: true,
+            canvasChange: { action, shapeIds, taskId: id },
+          }),
+        })
+      ).status;
+    const discover = async () =>
+      (
+        await browseGenerationTasks({
+          userId,
+          projectId,
+          size: 20,
+          cursor: null,
+          unappliedAgentDecompositions: true,
+        })
+      ).tasks.map((t) => t.id);
+    expect(await ack([rootId])).toBe(400);
+    expect(await discover()).toEqual([taskId]);
+    await db
+      .update(projects)
+      .set({
+        canvasData: {
+          document: {
+            store: {
+              "document:document": { meta: { appliedDecomposeTasks: [taskId] } },
+            },
+          },
+        },
+      })
+      .where(eq(projects.id, projectId));
+    expect(await ack([rootId], "delete")).toBe(400);
+    expect(await ack([rootId], "create", "unrelated")).toBe(400);
+    expect(await ack([rootId], "create", toolCallId, randomUUID())).toBe(400);
+    expect(await ack(["shape:unrelated"])).toBe(400);
+    expect(await ack([layerIds[0]])).toBe(400);
+    expect(await ack([layerIds[0], layerIds[0]])).toBe(400);
+    expect(await ack(layerIds, "update")).toBe(200);
+    expect(await ack([rootId])).toBe(200);
+    await db.update(projects).set({ canvasData: [] }).where(eq(projects.id, projectId));
+    expect(await discover()).toEqual([]);
+    expect(
+      await db
+        .select()
+        .from(agentEvents)
+        .where(and(eq(agentEvents.runId, runId), eq(agentEvents.type, "canvas_change"))),
+    ).toHaveLength(1);
   });
 });

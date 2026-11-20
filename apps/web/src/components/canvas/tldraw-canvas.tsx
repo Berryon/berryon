@@ -107,7 +107,6 @@ function InFrontOfTheCanvas() {
 
   return (
     <>
-      {props?.projectId ? <GenerationTaskSync projectId={props.projectId} /> : null}
       <CanvasStarterCaseSeeder
         starterCaseId={props?.starterCaseId}
         canSeed={props?.canSeedStarterCase}
@@ -498,6 +497,7 @@ export function TldrawCanvas({
             canvasData={canvasData}
             onStarterSeedReady={() => setStarterSeedReadyKey(starterSeedKey)}
           />
+          {starterSeedReadyKey === starterSeedKey && <GenerationTaskSync projectId={projectId} />}
         </Tldraw>
         <ChatPanel
           canvasReady={starterSeedReadyKey === starterSeedKey}

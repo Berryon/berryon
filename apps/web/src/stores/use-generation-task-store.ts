@@ -12,6 +12,11 @@ import { create } from "zustand";
 import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
+import {
+  getAgentDecomposition,
+  hasAppliedDecomposeTask,
+  prepareAgentDecomposition,
+} from "@/lib/decompose-canvas-task";
 import { generationCommandHeaders } from "@/lib/generation-command-headers";
 import { shouldRefreshUserCreditsForTaskUpdate } from "@/lib/generation-task-credit-refresh";
 import { restoreRetriedTaskToCanvas } from "@/lib/generation-task-retry-canvas";
@@ -81,6 +86,7 @@ interface GenerationTaskStore {
     options?: {
       orderBy?: "updatedAt" | "createdAt";
       directGenerationsOnly?: boolean;
+      unappliedAgentDecompositions?: boolean;
     },
   ) => Promise<BrowseResult>;
   refreshTasks: (
@@ -309,7 +315,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
         const op = getTaskOperation(task);
         trackGenerationCompleted({ task, operation: op });
         if (op === "decompose") {
-          finalizeDecomposeTask(task, store);
+          if (!getAgentDecomposition(task)) finalizeDecomposeTask(task, store);
           refreshLayerizeOfferForTask(task);
         }
       }
@@ -400,6 +406,9 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
           cursor: cursor ?? null,
           orderBy: options.orderBy ?? "updatedAt",
           directGenerationsOnly: options.directGenerationsOnly ?? false,
+          ...(options.unappliedAgentDecompositions
+            ? { unappliedAgentDecompositions: true, size: 50 }
+            : {}),
         },
       });
       const json = await response.json();
@@ -502,7 +511,29 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       if (editor && useAgentStore.getState().editorRef === editor) {
         try {
           for (const task of tasks) {
-            if (task.projectId !== projectId || getTaskOperation(task) === "decompose") continue;
+            if (task.projectId !== projectId) continue;
+            if (getTaskOperation(task) === "decompose") {
+              const origin = getAgentDecomposition(task);
+              const store = get();
+              if (
+                origin &&
+                !store.decomposeContext.has(task.id) &&
+                !hasAppliedDecomposeTask(editor, task.id) &&
+                task.status !== "failed" &&
+                task.status !== "cancelled"
+              ) {
+                store.setDecomposeContext(
+                  task.id,
+                  prepareAgentDecomposition(
+                    editor,
+                    task.id,
+                    origin.sourceShapeId,
+                    task.status !== "succeeded",
+                  ),
+                );
+              }
+              continue;
+            }
             const shapeIds = restoreRetriedTaskToCanvas(editor, task);
             for (const shapeId of shapeIds) get().bindTask(task, shapeId);
           }

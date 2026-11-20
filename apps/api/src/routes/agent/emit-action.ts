@@ -25,6 +25,7 @@ import type {
   SSEStream,
   ToolExecutionStatus,
 } from "./tool-execution";
+import { DECOMPOSITION_MODE_REQUIRED, resolveDecompositionSubmission } from "./tool-handlers";
 import { type AgentRuntimeToolDefinition, getAgentToolDefinition } from "./tool-registry";
 import type { ToolUseAction, UntrustedToolUseCall } from "./tool-result";
 
@@ -34,6 +35,7 @@ export type {
   SSEStream,
   ToolExecutionStatus,
 } from "./tool-execution";
+export { DECOMPOSITION_MODE_REQUIRED } from "./tool-handlers";
 
 const actionLogger = appLogger.child({ component: "agent-emit-action" });
 const MAX_VALIDATION_ERROR_LENGTH = 500;
@@ -127,6 +129,18 @@ export async function prepareToolAction(
     };
   }
 
+  if (tool.name === "decompose_image") {
+    const decision = resolveDecompositionSubmission(ctx);
+    if ("guidance" in decision) {
+      return rejectGuardedToolInput({
+        baseStatus,
+        tool,
+        ctx,
+        errorCode: DECOMPOSITION_MODE_REQUIRED,
+        correction: decision.guidance,
+      });
+    }
+  }
   let trustedInput = parsedInput.data;
   if (enforceProtocolGuards) {
     const trustedUserText = ctx.trustedUserText ?? ctx.userMessage ?? "";
@@ -261,8 +275,7 @@ export async function emitPreparedToolAction(
   stream: SSEStream,
   ctx: EmitActionContext,
 ): Promise<ToolExecutionStatus> {
-  const raw = prepared.tool.input.referenceIds;
-  const rawIds = Array.isArray(raw) ? raw : [];
+  const rawIds = paidImageReferenceIds(prepared.tool);
   const recovery = ctx.referenceRecovery;
   function checkRecovery(ids: unknown[]): ToolExecutionStatus | undefined {
     if (recovery && prepared.definition.costsCredits && !recovery.exhausted) {
@@ -313,8 +326,8 @@ export async function emitPreparedToolAction(
     ctx.toolResultTexts.push({ toolCallId: prepared.tool.toolUseId, text: error });
     return { ...prepared.baseStatus, status: "error", error, errorCode: REFERENCE_NOT_FOUND };
   }
-  const { referenceIds, referenceId, preserveReferenceId } = target.tool.input;
-  const selected = Array.isArray(referenceIds) ? referenceIds : [];
+  const { referenceId, preserveReferenceId } = target.tool.input;
+  const selected = paidImageReferenceIds(target.tool);
   if (selected !== rawIds) {
     const resolvedLoss = checkRecovery(selected);
     if (resolvedLoss) return resolvedLoss;
@@ -343,6 +356,11 @@ export async function emitPreparedToolAction(
       };
   }
   return { ...prepared.baseStatus, ...status };
+}
+
+function paidImageReferenceIds(tool: ToolUseAction): unknown[] {
+  if (tool.name === "decompose_image") return [tool.input.referenceId];
+  return Array.isArray(tool.input.referenceIds) ? tool.input.referenceIds : [];
 }
 
 function imageReferenceRequirements(ids: unknown[], ctx: EmitActionContext) {

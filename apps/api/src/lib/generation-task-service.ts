@@ -13,7 +13,7 @@ import type {
 } from "@repo/shared";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
-import { generationDispatchOutbox, generationTasks } from "../db/schema";
+import { agentEvents, generationDispatchOutbox, generationTasks, projects } from "../db/schema";
 import { escalateChildSafetyBlock } from "./generation-content-escalation";
 import {
   constrainGenerationExecutionEngineToMigratedCapabilities,
@@ -527,6 +527,48 @@ export async function getGenerationTaskStatuses(input: {
   return addQueueMetadata(tasks);
 }
 
+const decompositionOrigin = sql`${generationTasks.requestPayload} #> '{metadata,agent}'`;
+const originalDecompositionKey = sql`'agent:' || ((${decompositionOrigin})->>'runId') || ':' || ((${decompositionOrigin})->>'toolCallId')`;
+
+function agentDecomposition() {
+  return and(
+    eq(generationTasks.source, "agent"),
+    eq(generationTasks.type, "image_generate"),
+    sql`${generationTasks.requestPayload}->>'operation' = 'decompose'`,
+    sql`(${decompositionOrigin})->>'toolName' = 'decompose_image'`,
+  );
+}
+
+export function originalAgentDecomposition() {
+  return and(
+    agentDecomposition(),
+    sql`${generationTasks.idempotencyKey} = ${originalDecompositionKey}`,
+  );
+}
+
+function unappliedDecompositionRetry(projectId: string) {
+  const guid = "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}";
+  // SUBSTRING yields NULL for a malformed key. UNION also terminates malformed cyclic histories.
+  return sql`${generationTasks.idempotencyKey} like 'retry:%' and exists (
+    with recursive lineage(key) as (
+      select ${generationTasks.idempotencyKey}
+      union
+      select parent.idempotency_key from lineage
+      join ${generationTasks} parent on parent.id = substring(lineage.key from ${`^retry:${guid}:(${guid})$`})::uuid
+      where parent.id::text = split_part(lineage.key, ':', 3)
+        and parent.project_id = ${generationTasks.projectId} and parent.user_id = ${generationTasks.userId}
+        and parent.source = 'agent' and parent.type = 'image_generate' and parent.status in ('failed','cancelled')
+        and parent.request_payload->>'operation' = 'decompose'
+        and parent.request_payload #> '{metadata,agent}' = ${decompositionOrigin}
+        and parent.request_payload->'payload' = ${generationTasks.requestPayload}->'payload'
+    )
+    select 1 from lineage where key = ${originalDecompositionKey}
+  ) and not coalesce(jsonb_exists((
+    select (${projects.canvasData} #> '{document,store,document:document,meta,appliedDecomposeTasks}')::jsonb
+    from ${projects} where ${projects.id} = ${projectId}
+  ), ${generationTasks.id}::text), false)`;
+}
+
 export async function browseGenerationTasks(input: {
   userId: string;
   projectId: string;
@@ -534,9 +576,12 @@ export async function browseGenerationTasks(input: {
   cursor: string | null;
   orderBy?: "updatedAt" | "createdAt";
   directGenerationsOnly?: boolean;
+  unappliedAgentDecompositions?: boolean;
 }) {
   const orderColumn =
-    input.orderBy === "createdAt" ? generationTasks.createdAt : generationTasks.updatedAt;
+    input.unappliedAgentDecompositions || input.orderBy === "createdAt"
+      ? generationTasks.createdAt
+      : generationTasks.updatedAt;
   const conditions = [
     eq(generationTasks.userId, input.userId),
     eq(generationTasks.projectId, input.projectId),
@@ -547,6 +592,23 @@ export async function browseGenerationTasks(input: {
     conditions.push(inArray(generationTasks.type, ["image_generate", "video_generate"]));
     conditions.push(
       sql`(${generationTasks.type} = 'video_generate' OR ${generationTasks.requestPayload}->>'operation' IS NULL OR ${generationTasks.requestPayload}->>'operation' = 'generate')`,
+    );
+  }
+
+  if (input.unappliedAgentDecompositions) {
+    const originalWithoutAck = sql`${generationTasks.idempotencyKey} = ${originalDecompositionKey} and not exists (
+      select 1 from ${agentEvents}
+      where ${agentEvents.projectId} = ${generationTasks.projectId}
+        and ${agentEvents.userId} = ${generationTasks.userId}
+        and ${agentEvents.runId}::text = (${decompositionOrigin})->>'runId'
+        and ${agentEvents.type} = 'canvas_change'
+        and ${agentEvents.payload}->>'action' in ('create','update')
+        and ${agentEvents.payload}->>'taskId' = ${generationTasks.id}::text
+        and ${agentEvents.payload}->>'toolCallId' = (${decompositionOrigin})->>'toolCallId'
+    )`;
+    conditions.push(
+      inArray(generationTasks.status, ["queued", "awaiting_submission", "running", "succeeded"]),
+      sql`(${agentDecomposition()}) and ((${originalWithoutAck}) or (${unappliedDecompositionRetry(input.projectId)}))`,
     );
   }
 
@@ -561,23 +623,22 @@ export async function browseGenerationTasks(input: {
     }
   }
 
-  // Fetch one extra to determine if there's a next page
-  const tasks = await db
-    .select()
+  // Keep the database's microseconds in the cursor, including when rows share a JS millisecond.
+  const rows = await db
+    .select({
+      task: generationTasks,
+      cursorTime: sql<string>`to_char(${orderColumn} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+    })
     .from(generationTasks)
     .where(and(...conditions))
     .orderBy(desc(orderColumn), desc(generationTasks.id))
     .limit(input.size + 1);
 
-  const hasMore = tasks.length > input.size;
-  const pageTasks = hasMore ? tasks.slice(0, input.size) : tasks;
-
-  const enriched = await addQueueMetadata(pageTasks);
-
-  const lastTask = pageTasks[pageTasks.length - 1];
-  const lastTimestamp = input.orderBy === "createdAt" ? lastTask?.createdAt : lastTask?.updatedAt;
-  const nextCursor =
-    hasMore && lastTask && lastTimestamp ? `${lastTimestamp.toISOString()}|${lastTask.id}` : null;
+  const hasMore = rows.length > input.size;
+  const page = hasMore ? rows.slice(0, input.size) : rows;
+  const enriched = await addQueueMetadata(page.map(({ task }) => task));
+  const last = page.at(-1);
+  const nextCursor = hasMore && last ? `${last.cursorTime}|${last.task.id}` : null;
 
   return { tasks: enriched, nextCursor };
 }

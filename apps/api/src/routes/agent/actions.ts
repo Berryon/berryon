@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { zValidator } from "@hono/zod-validator";
 import { agentContextSchema } from "@repo/shared";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../../db";
-import { agentEvents, agentRuns } from "../../db/schema";
+import { agentEvents, agentRuns, generationTasks, projects } from "../../db/schema";
+import { originalAgentDecomposition } from "../../lib/generation-task-service";
 import { assertMediaResourceAccess, collectMediaReferences } from "../../lib/media-resource-access";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
@@ -45,6 +46,70 @@ const actionsRoute = new Hono().post("/ack", zValidator("json", actionAckSchema)
   });
   if (!run) return errors.notFound(c, "Agent run not found");
 
+  const change = input.canvasChange;
+  if (change?.taskId) {
+    const [task] = await db
+      .select({
+        status: generationTasks.status,
+        results: generationTasks.results,
+        runId: sql<string>`${generationTasks.requestPayload} #>> '{metadata,agent,runId}'`,
+        toolCallId: sql<string>`${generationTasks.requestPayload} #>> '{metadata,agent,toolCallId}'`,
+        applied: sql<boolean>`jsonb_exists((${projects.canvasData} #> '{document,store,document:document,meta,appliedDecomposeTasks}')::jsonb, ${change.taskId})`,
+      })
+      .from(generationTasks)
+      .innerJoin(projects, eq(projects.id, generationTasks.projectId))
+      .where(
+        and(
+          eq(generationTasks.id, change.taskId),
+          eq(generationTasks.userId, session.user.id),
+          eq(generationTasks.projectId, input.projectId),
+          isNull(generationTasks.deletedAt),
+          originalAgentDecomposition(),
+        ),
+      );
+    if (task) {
+      const rootId = `shape:decompose-result-${change.taskId}`;
+      const layerIds = new Set(
+        (task.results ?? []).flatMap((r) =>
+          r.layerMetadata
+            ? [`shape:decompose-layer-${change.taskId}-${r.layerMetadata.layerIndex}`]
+            : [],
+        ),
+      );
+      const hasResultShapes =
+        (change.shapeIds.length === 1 && change.shapeIds[0] === rootId) ||
+        (change.shapeIds.length === layerIds.size &&
+          new Set(change.shapeIds).size === layerIds.size &&
+          change.shapeIds.every((id) => layerIds.has(id)));
+      if (
+        task.runId !== input.runId ||
+        task.toolCallId !== input.toolCallId ||
+        !input.success ||
+        input.canvasContext ||
+        change.action === "delete" ||
+        task.status !== "succeeded" ||
+        !task.applied ||
+        layerIds.size === 0 ||
+        !hasResultShapes
+      ) {
+        return errors.badRequest(c, "Layer result does not match a saved decomposition");
+      }
+      // The task row survives a lost SSE or Agent history write. A saved result is sufficient proof.
+      await db
+        .insert(agentEvents)
+        .values({
+          id: buildAckEventId("decompose-result", input.runId, input.toolCallId, change.taskId),
+          runId: input.runId,
+          projectId: input.projectId,
+          userId: session.user.id,
+          type: "canvas_change",
+          payload: { ...change, toolCallId: input.toolCallId },
+        })
+        .onConflictDoNothing({ target: agentEvents.id });
+      return ok(c, { status: "success" });
+    }
+  }
+
   const rows = await db
     .select()
     .from(agentEvents)
@@ -74,6 +139,9 @@ const actionsRoute = new Hono().post("/ack", zValidator("json", actionAckSchema)
     input?: unknown;
     costsCredits?: boolean;
   };
+  if (callPayload.toolName === "decompose_image") {
+    return errors.badRequest(c, "A matching saved decomposition task is required");
+  }
   if (input.canvasChange && !input.success) {
     return errors.badRequest(c, "Failed actions cannot report a canvas change");
   }

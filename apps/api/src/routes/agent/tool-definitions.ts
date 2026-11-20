@@ -155,6 +155,30 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     },
   }),
   defineAgentTool({
+    name: "decompose_image",
+    description:
+      "Separate one existing image into semantic layers on the canvas (拆分图层). Ordinary separation uses Seedream Layerize. For a request for Bria AD Delayer or editable text layers, the server can route to Bria with font text output using the user's request or a confirmed choice. Availability and pricing depend on the selected model. A question about Bria, pricing, or switching models is not a request to start another task. Clarify ambiguous splits; a grid cut produces rectangular tiles.",
+    inputSchema: z.strictObject({
+      referenceId: z
+        .string()
+        .min(1)
+        .max(500)
+        .optional()
+        .describe(
+          "Exact authorized catalog or canvas image shape ID for the user's source. Omit when the source needs selection. Never pass a URL.",
+        ),
+    }),
+    execution: "server",
+    mutatesCanvas: true,
+    costsCredits: true,
+    parallelSafe: false,
+    renderHint: {
+      labelKey: "canvas.agent.tools.decomposeImage",
+      icon: "layers",
+      resultCard: "media",
+    },
+  }),
+  defineAgentTool({
     name: "inspect_image",
     description:
       "Query source pixel dimensions and image-model capabilities, with advisory output parameters. Returns metadata, not a visual description or image pixels. Use when the user needs these facts or an output-size comparison. Ordinary edits can use generate_image preserveReferenceId directly; this query does not select an edit target, apply an effect, generate, or charge.",

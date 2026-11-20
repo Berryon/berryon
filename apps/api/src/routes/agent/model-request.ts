@@ -13,6 +13,7 @@ import type {
 } from "../../lib/agent-model/types";
 import type { ProjectAgentMemoryContent } from "../../lib/project-agent-memory-repository";
 import type { ContextBudgetTelemetry } from "./context-budget";
+import { shouldRouteDecompositionRequest } from "./decompose-intent";
 import {
   type AgentModelPreferences,
   type AgentRecentStepSummary,
@@ -44,6 +45,17 @@ interface BuildAgentSessionRequestInput {
   additionalSystemBlocks?: AgentSystemBlock[];
   enableCanvasVision?: boolean;
   enableCanvasHarness?: boolean;
+}
+
+export function requiredDecompositionTool(
+  tools: AgentModelSessionRequest["tools"],
+  context: Parameters<typeof shouldRouteDecompositionRequest>[0],
+) {
+  if (
+    tools.some((tool) => tool.name === "decompose_image") &&
+    shouldRouteDecompositionRequest(context)
+  )
+    return "decompose_image";
 }
 
 export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): {
@@ -79,6 +91,11 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
       groundCanvasActions: input.enableCanvasVision || input.enableCanvasHarness,
     }),
     tools: input.tools,
+  });
+  request.requiredToolName = requiredDecompositionTool(request.tools, {
+    userMessage: input.currentMessage,
+    referenceCatalog: input.referenceCatalog,
+    taskSummaries: input.taskSummaries,
   });
   return {
     request,

@@ -12,23 +12,25 @@ import { toast } from "sonner";
 import { createShapeId, type TLImageShape, type TLShapeId } from "tldraw";
 import { i18n } from "@/i18n";
 import { requestCanvasSave } from "@/lib/canvas-events";
-import { placeNextToShape } from "@/lib/canvas-placement";
+import {
+  type DecomposeContextEntry,
+  getAgentDecomposition,
+  getDecomposeResultRootId,
+  getDecomposeSourceShape,
+  hasAppliedDecomposeTask,
+  hasDecompositionShapeCapacity,
+  placeDecomposition,
+  recordAppliedDecomposeTask,
+} from "@/lib/decompose-canvas-task";
 import { createDecomposedLayerShape, sortLayersForCreation } from "@/lib/decompose-client";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { removePlaceholderShape } from "@/lib/image-assets";
 import { useAgentStore } from "./use-agent-store";
 
-export interface DecomposeContextEntry {
-  sourceShapeId: string;
-  placeholderShapeId: string;
-}
+export type { DecomposeContextEntry } from "@/lib/decompose-canvas-task";
 
-/**
- * Minimal slice of the generation-task store that the finalize handlers
- * need. Defined as a structural interface so we don't pull in the full
- * store type and create an import cycle.
- */
 export interface DecomposeFinalizeContext {
+  currentProjectId?: string | null;
   decomposeContext: Map<string, DecomposeContextEntry>;
   clearDecomposeContext: (taskId: string) => void;
 }
@@ -45,117 +47,141 @@ export interface DecomposeFinalizeContext {
 export function finalizeDecomposeTask(
   task: GenerationTaskSummary,
   store: DecomposeFinalizeContext,
+  editor = useAgentStore.getState().editorRef,
 ): void {
-  const editor = useAgentStore.getState().editorRef;
-  if (!editor) {
-    return;
-  }
-
+  if (!editor || (store.currentProjectId && store.currentProjectId !== task.projectId)) return;
   const ctx = store.decomposeContext.get(task.id);
-  if (!ctx) {
-    return;
-  }
+  if (!ctx) return;
 
-  const sourceShape = editor.getShape(ctx.sourceShapeId as TLShapeId);
-  // Fall back to the placeholder if the source was deleted. The
-  // `anchorShape.type === "image"` guard below ensures we only proceed when
-  // the anchor is an image shape; if neither anchor exists or the anchor
-  // isn't an image (shouldn't happen in practice but defended against),
-  // we drop the placeholder and abandon finalization.
-  const anchorShapeId = sourceShape ? ctx.sourceShapeId : ctx.placeholderShapeId;
-  const anchorShape = sourceShape ?? editor.getShape(ctx.placeholderShapeId as TLShapeId);
-  if (anchorShape?.type !== "image") {
-    removePlaceholderShape(editor, ctx.placeholderShapeId);
+  const agent = getAgentDecomposition(task);
+  if (agent && hasAppliedDecomposeTask(editor, task.id)) {
     store.clearDecomposeContext(task.id);
+    if (editor.getShape(ctx.placeholderShapeId as TLShapeId)) {
+      removePlaceholderShape(editor, ctx.placeholderShapeId);
+      requestCanvasSave();
+    }
     return;
   }
 
-  const imageShape = anchorShape as TLImageShape;
-  const sourceW = imageShape.props.w;
-  const sourceH = imageShape.props.h;
-
-  const results = task.results ?? [];
-  const layers: DecomposedLayer[] = results
-    .filter((r): r is typeof r & { layerMetadata: NonNullable<typeof r.layerMetadata> } =>
-      Boolean(r.layerMetadata),
-    )
-    .map((r) => ({
-      type: r.layerMetadata.layerType,
-      r2Url: r.url,
-      index: r.layerMetadata.layerIndex,
-      zOrder: r.layerMetadata.zOrder,
-      bbox: r.layerMetadata.bbox,
-    }));
-
-  const ordered = sortLayersForCreation(layers);
-  // Anchor layer placement at the placeholder's actual position when it
-  // still exists, so the new layer shapes literally replace the placeholder
-  // rather than being deflected to a third spot by `placeNextToShape`'s
-  // collision avoidance. Falls back to placing next to the source when the
-  // placeholder is gone (manual deletion, etc.).
-  const placeholder = editor.getShape(ctx.placeholderShapeId as TLShapeId) as
-    | TLImageShape
-    | undefined;
-  const pos =
-    placeholder && placeholder.type === "image"
-      ? editor.getShapePageTransform(placeholder).point()
-      : placeNextToShape(editor, anchorShapeId, { width: sourceW, height: sourceH });
-
-  // Track the (layer -> shape id) mapping so we can select the top subject
-  // after creation. Sync version did this; the migration dropped it.
-  editor.markHistoryStoppingPoint();
-  const createdByLayer = new Map<DecomposedLayer, TLShapeId>();
-  for (const layer of ordered) {
-    const result = results.find((r) => r.layerMetadata?.layerIndex === layer.index);
-    const metadata = result?.layerMetadata;
-    const layerShapeId = createDecomposedLayerShape(
-      editor,
-      layer,
-      pos,
-      sourceW,
-      sourceH,
-      ctx.sourceShapeId,
-      metadata,
+  const source = getDecomposeSourceShape(editor, ctx.sourceShapeId);
+  const pendingShape = editor.getShape(ctx.placeholderShapeId as TLShapeId);
+  const placeholder = pendingShape?.type === "image" ? (pendingShape as TLImageShape) : undefined;
+  const results = (task.results ?? []).filter(
+    (
       result,
-    );
-    createdByLayer.set(layer, layerShapeId);
-  }
+    ): result is typeof result & { layerMetadata: NonNullable<typeof result.layerMetadata> } =>
+      result.mediaType === "image" && Boolean(result.layerMetadata),
+  );
+  if (!results.length) return;
 
-  removePlaceholderShape(editor, ctx.placeholderShapeId);
+  const ordered = sortLayersForCreation(
+    results.map<DecomposedLayer>(({ url, layerMetadata }) => ({
+      type: layerMetadata.layerType,
+      r2Url: url,
+      index: layerMetadata.layerIndex,
+      zOrder: layerMetadata.zOrder,
+      bbox: layerMetadata.bbox,
+    })),
+  );
+  const size = getDecompositionCanvasSize(source, placeholder, results[0].layerMetadata.canvasSize);
+  const anchor = placeholder ?? source;
+  const pageId = (anchor && editor.getAncestorPageId(anchor)) ?? editor.getCurrentPageId();
+  const grouped = ordered.length > 1;
+  if (!hasDecompositionShapeCapacity(editor, pageId, ordered.length + Number(grouped))) return;
+  const pos = placeholder
+    ? editor.getShapePageTransform(placeholder).point()
+    : placeDecomposition(editor, source, size);
+
+  const root = agent ? getDecomposeResultRootId(task.id) : createShapeId();
+  if (editor.getShape(root)) return;
+  const previousAssets = new Set(editor.getAssets().map((asset) => asset.id));
+  const createdIds: TLShapeId[] = [];
+  let createdGroup = false;
+  editor.markHistoryStoppingPoint();
+  editor.run(() => {
+    try {
+      for (const layer of ordered) {
+        const result = results.find((item) => item.layerMetadata.layerIndex === layer.index);
+        const stableLayerId = grouped
+          ? createShapeId(`decompose-layer-${task.id}-${layer.index}`)
+          : root;
+        if (agent && editor.getShape(stableLayerId))
+          throw new Error("Decompose layer already exists");
+        const shapeId = createDecomposedLayerShape(
+          editor,
+          layer,
+          pos,
+          size.width,
+          size.height,
+          ctx.sourceShapeId,
+          result?.layerMetadata,
+          result,
+          {
+            pageId,
+            taskId: agent ? task.id : undefined,
+            shapeId: agent ? stableLayerId : undefined,
+          },
+        );
+        if (!editor.getShape(shapeId)) throw new Error("Decompose layer was not created");
+        createdIds.push(shapeId);
+      }
+      if (grouped) {
+        // Native groupShapes requires the select tool.
+        editor.createShape({
+          id: root,
+          type: "group",
+          parentId: pageId,
+          x: pos.x,
+          y: pos.y,
+          meta: sanitizeSerializableMeta({
+            name: i18n.t("canvas:layers.decomposedGroup"),
+            decompositionTaskId: agent ? task.id : undefined,
+            decompositionSourceId: ctx.sourceShapeId,
+            exportBounds: { x: 0, y: 0, w: size.width, h: size.height },
+          }),
+        });
+        createdGroup = editor.getShape(root)?.type === "group";
+        if (!createdGroup) throw new Error("Decompose group was not created");
+        editor.reparentShapes(createdIds, root);
+      }
+      if (
+        createdIds.some((id) => editor.getShape(id)?.parentId !== (grouped ? root : pageId)) ||
+        (grouped && editor.getShape(root)?.parentId !== pageId)
+      ) {
+        throw new Error("Decompose result was not attached to the target page");
+      }
+      if (agent) recordAppliedDecomposeTask(editor, task.id);
+    } catch (error) {
+      editor.deleteShapes(createdGroup ? [...createdIds, root] : createdIds);
+      editor.deleteAssets(editor.getAssets().filter((asset) => !previousAssets.has(asset.id)));
+      throw error;
+    }
+    if (placeholder) removePlaceholderShape(editor, placeholder.id);
+  });
   store.clearDecomposeContext(task.id);
 
-  const createdIds = [...createdByLayer.values()];
-  if (createdIds.length > 1) {
-    const groupId = createShapeId();
-    // Results can arrive while a text/drawing tool is active. Native groupShapes
-    // only runs in the select tool; build the same native group in one transaction.
-    editor.run(() => {
-      editor.createShape({
-        id: groupId,
-        type: "group",
-        parentId: editor.getCurrentPageId(),
-        x: pos.x,
-        y: pos.y,
-        meta: sanitizeSerializableMeta({
-          name: i18n.t("canvas:layers.decomposedGroup"),
-          decompositionSourceId: ctx.sourceShapeId,
-          exportBounds: { x: 0, y: 0, w: sourceW, h: sourceH },
-        }),
-      });
-      editor.reparentShapes(createdIds, groupId);
-    });
-    if (editor.getCurrentToolId() === "select" && !editor.getEditingShapeId())
-      editor.select(groupId);
-  } else if (
-    createdIds.length &&
+  if (
+    pageId === editor.getCurrentPageId() &&
     editor.getCurrentToolId() === "select" &&
     !editor.getEditingShapeId()
-  )
-    editor.select(createdIds[0]);
-
-  // Persist the new layer shapes so they survive a reload. Mirrors the call
-  // in `generation-task-sync.tsx` after binding-driven placeholder updates.
+  ) {
+    editor.select(createdIds.length > 1 ? root : createdIds[0]);
+  }
   requestCanvasSave();
+}
+
+function getDecompositionCanvasSize(
+  source: TLImageShape | undefined,
+  placeholder: TLImageShape | undefined,
+  canvasSize: { width: number; height: number } | undefined,
+) {
+  const anchor = placeholder ?? source;
+  const width = anchor?.props.w ?? 480;
+  const height = anchor?.props.h ?? 480;
+  if (source || !canvasSize || canvasSize.width <= 0 || canvasSize.height <= 0)
+    return { width, height };
+  const scale = Math.min(width / canvasSize.width, height / canvasSize.height);
+  return { width: canvasSize.width * scale, height: canvasSize.height * scale };
 }
 
 /**
@@ -168,18 +194,18 @@ export function finalizeDecomposeTask(
 export function finalizeFailedDecomposeTask(
   task: GenerationTaskSummary,
   store: DecomposeFinalizeContext,
+  editor = useAgentStore.getState().editorRef,
 ): void {
-  const editor = useAgentStore.getState().editorRef;
+  if (!editor || (store.currentProjectId && store.currentProjectId !== task.projectId)) return;
   const ctx = store.decomposeContext.get(task.id);
+  if (!ctx) return;
 
-  if (editor && ctx) {
+  if (editor.getShape(ctx.placeholderShapeId as TLShapeId)) {
     removePlaceholderShape(editor, ctx.placeholderShapeId);
     requestCanvasSave();
   }
 
-  if (ctx) {
-    store.clearDecomposeContext(task.id);
-  }
+  store.clearDecomposeContext(task.id);
 
   const messageKey =
     task.errorCode === ERROR_CODES.DECOMPOSE_NO_SUBJECT

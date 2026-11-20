@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { browseGenerationTasks } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
+import { verifyProjectAccess } from "../ai-images/helpers";
 
 const browseRoute = new Hono().post(
   "/",
@@ -14,14 +15,14 @@ const browseRoute = new Hono().post(
       return errors.unauthorized(c);
     }
 
-    const { projectId, size, cursor, orderBy, directGenerationsOnly } = c.req.valid("json");
+    const input = c.req.valid("json");
+    if (input.unappliedAgentDecompositions) {
+      const { error } = await verifyProjectAccess(c, input.projectId, session.user.id);
+      if (error) return error;
+    }
     const result = await browseGenerationTasks({
       userId: session.user.id,
-      projectId,
-      size,
-      cursor,
-      orderBy,
-      directGenerationsOnly,
+      ...input,
     });
 
     return ok(c, result);

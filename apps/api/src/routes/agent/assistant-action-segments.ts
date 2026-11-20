@@ -8,6 +8,7 @@ const TOOL_ACTION_LABELS: Record<string, string> = {
   arrange_shapes: "排列元素",
   create_character: "创建角色",
   create_script: "创建脚本",
+  decompose_image: "拆分图层",
   generate_image: "生成图片",
   generate_video: "生成视频",
   move_shape: "移动元素",

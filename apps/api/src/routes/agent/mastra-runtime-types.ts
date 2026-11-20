@@ -57,7 +57,10 @@ export interface RunMastraAgentRuntimeParams {
   timeoutMs?: number;
   steering?: AgentSteeringController;
   questionState?: {
+    questionStep?: boolean;
     currentEditRequest?: string;
+    confirmedBriaChoice?: EmitActionContext["confirmedBriaChoice"];
+    confirmedDecompositionMode?: EmitActionContext["confirmedDecompositionMode"];
     pendingImageTarget?: AgentQuestionCandidate;
     referenceRecovery?: Omit<ImageReferenceRecovery, "knownResources" | "supportingResources"> & {
       knownResources: string[];

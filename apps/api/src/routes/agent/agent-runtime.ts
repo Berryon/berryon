@@ -52,6 +52,7 @@ interface RunAgentRuntimeParams {
   aiService: EmitActionContext["aiService"];
   generationOverrides?: GenerationOverrides;
   referenceCatalog?: AgentReferenceCandidate[];
+  taskSummaries?: EmitActionContext["taskSummaries"];
   brandContext?: EmitActionContext["brandContext"];
   brandKitSnapshot?: AgentMessageBrandKitSegment;
   moodboardContext?: EmitActionContext["moodboardContext"];
@@ -76,6 +77,7 @@ export async function runAgentRuntime({
   aiService,
   generationOverrides,
   referenceCatalog,
+  taskSummaries,
   brandContext,
   brandKitSnapshot,
   moodboardContext,
@@ -142,6 +144,7 @@ export async function runAgentRuntime({
       webFetchBudget: { attempts: 0, urls: new Set() },
       generationOverrides,
       referenceCatalog,
+      taskSummaries,
       brandContext,
       moodboardContext,
       canvasShapeIds: canvasShapeIds ? new Set(canvasShapeIds) : undefined,
@@ -172,7 +175,7 @@ export async function runAgentRuntime({
       });
       clientAbort.signal.throwIfAborted();
       modelMessageCount += steeringMessages.length;
-      if (steeringMessages.length > 0) requiredToolName = undefined;
+      if (steeringMessages.length > 0) requiredToolName = request.requiredToolName;
       runtimeLogger.debug({ ...logCtx, turn }, "agent turn started");
       const turnResult = await streamAndEmitTurn({
         session: modelSession,

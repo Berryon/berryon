@@ -189,6 +189,7 @@ export const canvas = {
       loadSkill: "加载技能",
       readSkillFile: "读取技能文件",
       searchSkills: "搜索技能内容",
+      decomposeImage: "拆分图层",
       generateImage: "图片生成",
       generateVideo: "视频生成",
       createCharacter: "角色创建",

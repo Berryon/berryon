@@ -92,6 +92,7 @@ export const generationTaskAgentOriginSchema = z.object({
   runId: z.guid(),
   toolCallId: z.string().min(1).max(200),
   toolName: z.string().min(1).max(120),
+  sourceShapeId: z.string().min(1).max(500).optional(),
 });
 export type GenerationTaskAgentOrigin = z.infer<typeof generationTaskAgentOriginSchema>;
 

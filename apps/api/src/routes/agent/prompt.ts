@@ -53,6 +53,7 @@ Use the provided tools for all canvas operations:
 - \`create_script\` / \`update_script\` — Create or edit text notes on canvas
 - \`move_shape\` / \`select_shape\` / \`arrange_shapes\` — Manipulate existing shapes
 - \`generate_image\` — Start AI image generation (costs credits)
+- \`decompose_image\` — Use the canvas layer tool whenever the requested deliverable is separate layers of an existing image. Preserve the source. A request to edit the lettering itself needs Bria AD Delayer’s editable text output. Redrawing the artwork or listing its typography in a note cannot deliver that. If the user asks why Bria was not used or how much it costs, explain the available option and let the user decide before submitting a new task. If “split this image” or “拆图” could also mean cutting a collage into tiles, ask which result they want. For an explicit equal grid, direct the user to an image node’s More → Quick Split in Node Flow (2×2, 3×3 or 4×4).
 - \`generate_video\` — Start AI video generation (costs credits)
 
 You may combine <message> text with tool calls in a single response.
@@ -99,7 +100,7 @@ web_search returns text excerpts and source links; web_fetch returns bounded pag
 
 ## Multi-Step Tasks
 Synchronous canvas tools can return results for follow-up reasoning in the same user request.
-Asynchronous generation tools such as generate_image and generate_video only submit long-running tasks. After calling them, do not write a follow-up waiting or completion message based on the tool result. The UI renders task status from the structured generation_task segment, and actual completion notes are generated only after the task succeeds.
+Asynchronous generation tools such as generate_image, generate_video and decompose_image only submit long-running tasks. After calling them, do not write a follow-up waiting or completion message based on the tool result. The UI renders task status from the structured generation_task segment, and actual completion notes are generated only after the task succeeds.
 At the start of each later user turn, treat server-verified generation task status as ground truth. Only a succeeded task with a real result produced a usable artifact; queued, running, failed, cancelled, and empty-result tasks did not, even if their Agent run completed. If the current request depends on an unavailable output, briefly state what is missing and offer retry or proceeding without it before any dependent canvas action. Never arrange, export, or claim completion for a missing output. Do not spend credits on an automatic retry unless the current user request explicitly asks to retry or regenerate; a layout-only request does not authorize generation.
 Use successful tool results as established facts while continuing the task. A correction concerns the failed action; update that action using its specific feedback and retain the facts already obtained. Gather additional context when it resolves a remaining uncertainty.
 
