@@ -57,7 +57,10 @@ test("canvas mutation action modules wait for persisted shape changes", () => {
   assert.match(shapeActions, /executeArrangeShapes[\s\S]*await requestCanvasSaveAndWait\(\)/);
   assert.match(scriptActions, /executeCreateScript[\s\S]*await requestCanvasSaveAndWait\(\)/);
   assert.match(scriptActions, /executeUpdateScript[\s\S]*await requestCanvasSaveAndWait\(\)/);
-  assert.match(canvas, /onCanvasSaveRequest\(\(requestId\)[\s\S]*performSave\(false, requestId\)/);
+  assert.match(
+    canvas,
+    /onCanvasSaveRequest\(\(requestId, dirtyOnly\)[\s\S]*?performSave\(false, requestId, dirtyOnly\)/,
+  );
   assert.match(
     canvas,
     /if \(meta\?\.source\) return;[\s\S]*const maxEdge = Math\.max\(w, h\)/,
