@@ -13,6 +13,28 @@ import { defaultTextLayout, supportedWeight } from "@/lib/shapes/text/text-layou
 
 export { pickTopSubjectLayer, sortLayersForCreation } from "./decompose-layer-utils";
 
+function scaledVectorStyle(
+  style: NonNullable<LayerMetadata["imageStyle"]>,
+  scaleX: number,
+  scaleY: number,
+) {
+  return {
+    ...style,
+    borderRadius: style.borderRadius * scaleX,
+    borderRadiusCorners: style.borderRadiusCorners?.map((radius) => radius * scaleX),
+    borderWidth: style.borderWidth * scaleX,
+    shadow: style.shadow
+      ? {
+          ...style.shadow,
+          x: style.shadow.x * scaleX,
+          y: style.shadow.y * scaleY,
+          blur: style.shadow.blur * scaleX,
+          spread: style.shadow.spread * scaleX,
+        }
+      : undefined,
+  };
+}
+
 /** Place a semantic layer using the source canvas coordinate space. */
 export function createDecomposedLayerShape(
   editor: Editor,
@@ -48,20 +70,7 @@ export function createDecomposedLayerShape(
     imageFit: metadata?.imageFit,
     textMode: metadata?.textMode,
     imageStyle: metadata?.imageStyle
-      ? {
-          ...metadata.imageStyle,
-          borderRadius: metadata.imageStyle.borderRadius * scaleX,
-          borderWidth: metadata.imageStyle.borderWidth * scaleX,
-          shadow: metadata.imageStyle.shadow
-            ? {
-                ...metadata.imageStyle.shadow,
-                x: metadata.imageStyle.shadow.x * scaleX,
-                y: metadata.imageStyle.shadow.y * scaleY,
-                blur: metadata.imageStyle.shadow.blur * scaleX,
-                spread: metadata.imageStyle.shadow.spread * scaleX,
-              }
-            : undefined,
-        }
+      ? scaledVectorStyle(metadata.imageStyle, scaleX, scaleY)
       : undefined,
   };
   const placement = {
@@ -125,27 +134,13 @@ export function createDecomposedLayerShape(
     return layerShapeId;
   }
   if (editable?.kind === "vector") {
-    const scale = sourceW / (metadata?.canvasSize?.width ?? sourceW);
     editor.createShape({
       ...placement,
       type: "vector-box",
       props: { w: layerW, h: layerH },
       meta: sanitizeSerializableMeta({
         ...meta,
-        editable: {
-          ...editable,
-          borderRadius: editable.borderRadius * scale,
-          borderWidth: editable.borderWidth * scale,
-          shadow: editable.shadow
-            ? {
-                ...editable.shadow,
-                x: editable.shadow.x * scale,
-                y: editable.shadow.y * scale,
-                blur: editable.shadow.blur * scale,
-                spread: editable.shadow.spread * scale,
-              }
-            : undefined,
-        },
+        editable: scaledVectorStyle(editable, scaleX, scaleX),
       }),
     });
     return layerShapeId;

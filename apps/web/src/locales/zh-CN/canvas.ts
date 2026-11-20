@@ -634,6 +634,7 @@ export const canvas = {
     title: "矢量图层",
     color: "填充颜色",
     radius: "圆角",
+    radiusHint: "输入一个圆角半径，或从左上起顺时针输入四个值（像素）。",
     gradient: "渐变",
     none: "纯色填充",
     linear: "线性渐变",

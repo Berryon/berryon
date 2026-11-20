@@ -26,17 +26,14 @@ import {
   useValue,
 } from "tldraw";
 import { i18n } from "@/i18n";
+import { exportCanvasImage } from "@/lib/canvas-artwork-export";
 import {
   activateCanvasTextTool,
   editableSiblings,
   reorderLayers,
   selectContextTarget,
 } from "@/lib/canvas-layer-actions";
-import {
-  downloadFileWithFallback,
-  exportImageAsFormatWithFallback,
-  type ImageExportFormat,
-} from "@/lib/download-utils";
+import { downloadFileWithFallback, type ImageExportFormat } from "@/lib/download-utils";
 import type { ImageMeta } from "@/lib/image-assets";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { STICKY_NOTE_SHAPE_TYPE } from "@/lib/shapes/sticky-note/sticky-note-types";
@@ -124,23 +121,18 @@ function getMediaExportSource(
   return null;
 }
 
-async function exportImageVariant(
-  url: string,
-  filename: string,
-  format: ImageExportFormat,
-  failureMessageKey: string,
-) {
-  const result = await exportImageAsFormatWithFallback(url, filename, format);
-  if (!result.success) {
-    toast.error(i18n.t(failureMessageKey));
-  }
-}
-
 function ExportMenuItem({ shape }: { shape: TLShape | null }) {
   const editor = useEditor();
   const exportSource = getMediaExportSource(editor, shape);
 
-  if (!exportSource) return null;
+  if (!shape || !exportSource) return null;
+
+  const exportVariant = async (format: ImageExportFormat, failureMessageKey: string) => {
+    if (
+      !(await exportCanvasImage(editor, shape.id, exportSource.url, exportSource.filename, format))
+    )
+      toast.error(i18n.t(failureMessageKey));
+  };
 
   return (
     <TldrawUiMenuSubmenu
@@ -166,36 +158,21 @@ function ExportMenuItem({ shape }: { shape: TLShape | null }) {
               id="berryon-export-png"
               label={i18n.t("canvas:contextMenu.exportPng")}
               onSelect={async () => {
-                await exportImageVariant(
-                  exportSource.url,
-                  exportSource.filename,
-                  "png",
-                  "canvas:contextMenu.exportPngFailed",
-                );
+                await exportVariant("png", "canvas:contextMenu.exportPngFailed");
               }}
             />
             <TldrawUiMenuItem
               id="berryon-export-jpg"
               label={i18n.t("canvas:contextMenu.exportJpg")}
               onSelect={async () => {
-                await exportImageVariant(
-                  exportSource.url,
-                  exportSource.filename,
-                  "jpg",
-                  "canvas:contextMenu.exportJpgFailed",
-                );
+                await exportVariant("jpg", "canvas:contextMenu.exportJpgFailed");
               }}
             />
             <TldrawUiMenuItem
               id="berryon-export-webp"
               label={i18n.t("canvas:contextMenu.exportWebp")}
               onSelect={async () => {
-                await exportImageVariant(
-                  exportSource.url,
-                  exportSource.filename,
-                  "webp",
-                  "canvas:contextMenu.exportWebpFailed",
-                );
+                await exportVariant("webp", "canvas:contextMenu.exportWebpFailed");
               }}
             />
           </>

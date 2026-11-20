@@ -1,5 +1,4 @@
-import { editableVectorLayerSchema } from "@repo/shared";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor, useValue } from "tldraw";
 import { Input } from "@/components/ui/input";
@@ -13,26 +12,42 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
-import { getVectorStyle, type VectorBoxShape } from "@/lib/shapes/vector-box";
+import { isComposingKey } from "@/lib/ime-keyboard";
+import {
+  canvasVectorStyleSchema,
+  getVectorStyle,
+  type VectorBoxShape,
+} from "@/lib/shapes/vector-box";
+
+function radiusPatch(text: string) {
+  const parts = text.trim().split(/[\s,，]+/);
+  if (!parts.every((part) => /^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(part))) return;
+  const values = parts.map(Number);
+  if (values.length === 1) return { borderRadius: values[0], borderRadiusCorners: undefined };
+  const corners = canvasVectorStyleSchema.shape.borderRadiusCorners.safeParse(values);
+  if (corners.success) return { borderRadiusCorners: corners.data };
+}
 
 export function VectorLayerPanel() {
   const editor = useEditor();
   const fieldId = useId();
+  const [invalidRadius, setInvalidRadius] = useState(false);
   const { t } = useTranslation("canvas");
   const shape = useValue("vector layer", () => editor.getOnlySelectedShape(), [editor]);
   if (shape?.type !== "vector-box") return null;
   const layer = getVectorStyle(shape as VectorBoxShape);
   const locked = editor.isShapeOrAncestorLocked(shape);
   const update = (patch: Partial<typeof layer>) => {
-    if (locked) return;
-    const next = editableVectorLayerSchema.safeParse({ ...layer, ...patch });
-    if (!next.success) return;
+    if (locked) return false;
+    const next = canvasVectorStyleSchema.safeParse({ ...layer, ...patch });
+    if (!next.success) return false;
     editor.updateShape({
       id: shape.id,
       type: shape.type,
       meta: sanitizeSerializableMeta({ ...shape.meta, editable: next.data }),
     });
     requestCanvasSave();
+    return true;
   };
   const number = (
     key: string,
@@ -60,6 +75,7 @@ export function VectorLayerPanel() {
       />
     </label>
   );
+  const radius = layer.borderRadiusCorners?.join(" ") ?? String(layer.borderRadius);
   const gradient = layer.gradient;
   return (
     <fieldset disabled={locked} className="space-y-2">
@@ -76,7 +92,44 @@ export function VectorLayerPanel() {
           onChange={(e) => update({ color: e.target.value })}
         />
       </label>
-      {number("radius", layer.borderRadius, (borderRadius) => update({ borderRadius }), 0, 4096)}
+      <label
+        htmlFor={`${fieldId}-radius`}
+        className="group grid grid-cols-2 items-center gap-2 text-xs"
+      >
+        {t("vectorLayer.radius")}
+        <Input
+          key={`${shape.id}/${radius}`}
+          id={`${fieldId}-radius`}
+          className="h-7"
+          defaultValue={radius}
+          aria-invalid={invalidRadius}
+          aria-describedby={`${fieldId}-radius-hint`}
+          onChange={() => setInvalidRadius(false)}
+          onBlur={(event) => {
+            const text = event.currentTarget.value;
+            if (text === radius) return;
+            const patch = radiusPatch(text);
+            setInvalidRadius(!patch || !update(patch));
+          }}
+          onKeyDown={(event) => {
+            if (isComposingKey(event.nativeEvent)) return;
+            if (event.key === "Escape") {
+              event.currentTarget.value = radius;
+              setInvalidRadius(false);
+            }
+            if (event.key === "Escape" || event.key === "Enter") {
+              event.preventDefault();
+              event.currentTarget.blur();
+            }
+          }}
+        />
+        <span
+          id={`${fieldId}-radius-hint`}
+          className={`col-span-2 text-muted-foreground ${invalidRadius ? "" : "hidden group-focus-within:block"}`}
+        >
+          {t("vectorLayer.radiusHint")}
+        </span>
+      </label>
       {number("borderWidth", layer.borderWidth, (borderWidth) => update({ borderWidth }), 0, 512)}
       <label
         htmlFor={`${fieldId}-border-color`}

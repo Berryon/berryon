@@ -7,6 +7,7 @@ import {
   editableTextLayerSchema,
   editableVectorLayerSchema,
   layerMetadataSchema,
+  roundedRectPath,
 } from "@repo/shared";
 import { transformSync } from "esbuild";
 import {
@@ -22,7 +23,14 @@ import {
 } from "tldraw";
 import { pickTopSubjectLayer, sortLayersForCreation } from "./decompose-layer-utils";
 import { defaultTextLayout, supportedWeight } from "./shapes/text/text-layout";
-import { VectorBoxShapeUtil } from "./shapes/vector-box";
+import {
+  canvasVectorStyleSchema,
+  getVectorStyle,
+  type VectorBoxShape,
+  VectorBoxShapeUtil,
+  vectorBoxOutline,
+  vectorBoxStyle,
+} from "./shapes/vector-box";
 
 function loadModule(path: string, dependencies: Record<string, unknown>) {
   const module = { exports: {} as Record<string, (...args: any[]) => any> };
@@ -102,6 +110,7 @@ test("semantic layers preserve pixel bounds, editable text, vectors, hidden stat
     kind: "vector",
     color: "#ff0000",
     borderRadius: 20,
+    borderRadiusCorners: [15, 8, 0, 4],
     borderWidth: 2,
     borderColor: "#ECD099",
   });
@@ -111,6 +120,7 @@ test("semantic layers preserve pixel bounds, editable text, vectors, hidden stat
   });
   assert.equal(created[1].type, "vector-box");
   assert.equal(created[1].meta.editable.borderRadius, 10);
+  assert.deepEqual(created[1].meta.editable.borderRadiusCorners, [7.5, 4, 0, 2]);
   assert.equal(created[1].meta.editable.borderWidth, 1);
   assert.equal(created[1].meta.editable.borderColor, "#ECD099");
   createDecomposedLayerShape(editor, layer, { x: 0, y: 0 }, 500, 500, "source", {
@@ -183,6 +193,7 @@ test("semantic layers preserve pixel bounds, editable text, vectors, hidden stat
         kind: "vector",
         color: "#112233",
         borderRadius: 24,
+        borderRadiusCorners: [0, 18, 2, 4],
       }),
     },
     { width: 100, height: 100 },
@@ -192,6 +203,7 @@ test("semantic layers preserve pixel bounds, editable text, vectors, hidden stat
   assert.equal(created[7].x, -10);
   assert.equal(created[7].meta.imageStyle.color, "#112233");
   assert.equal(created[7].meta.imageStyle.borderRadius, 12);
+  assert.deepEqual(created[7].meta.imageStyle.borderRadiusCorners, [0, 9, 1, 2]);
   for (const [alignment, expected] of [
     ["left", "start"],
     ["center", "middle"],
@@ -203,6 +215,25 @@ test("semantic layers preserve pixel bounds, editable text, vectors, hidden stat
       textMode: "font",
     });
     assert.equal(created.at(-1).props.textAlign, expected);
+  }
+  const cap = editableVectorLayerSchema.parse({
+    kind: "vector",
+    color: "#fedcba",
+    borderRadiusCorners: [4096, 2048, 0, 0],
+  });
+  for (const field of ["editable", "imageStyle"]) {
+    createDecomposedLayerShape(editor, layer, { x: 0, y: 0 }, 2000, 2000, "source", {
+      ...metadata,
+      [field]: cap,
+    });
+    const enlarged = created.at(-1);
+    const display = canvasVectorStyleSchema.parse(enlarged.meta[field]);
+    assert.deepEqual(display.borderRadiusCorners, [8192, 4096, 0, 0]);
+    assert.equal(vectorBoxStyle(display).backgroundColor, "#fedcba");
+    assert.equal(
+      vectorBoxOutline(enlarged.props, display).props.d,
+      roundedRectPath(400, 200, [200, 100, 0, 0]),
+    );
   }
   const schema = createTLSchema({
     shapes: { ...defaultShapeSchemas, "vector-box": { props: VectorBoxShapeUtil.props } },
@@ -360,10 +391,6 @@ describe("pickTopSubjectLayer", () => {
 });
 
 test("border-only vectors stay visible without expanding their layout bounds", () => {
-  const { vectorBoxStyle } = loadModule("./shapes/vector-box.tsx", {
-    "@repo/shared": { editableVectorLayerSchema },
-    tldraw: { BaseBoxShapeUtil: class {}, T: { positiveNumber: {} } },
-  });
   const style = vectorBoxStyle(
     editableVectorLayerSchema.parse({ kind: "vector", borderWidth: 2, borderColor: "#ECD099" }),
   );
@@ -372,20 +399,99 @@ test("border-only vectors stay visible without expanding their layout bounds", (
   assert.equal(style.boxSizing, "border-box");
 });
 
+test("vector canvas, indicator and SVG follow the explicit corners over the scalar fallback", () => {
+  const util = VectorBoxShapeUtil.prototype;
+  const corners = [15, 8, 0, 4] as [number, number, number, number];
+  const props = { w: 100, h: 50 };
+  const editable = { kind: "vector", borderRadius: 2 };
+  const shape: Pick<VectorBoxShape, "props" | "meta"> = {
+    props,
+    meta: { editable: { ...editable, borderRadiusCorners: corners } },
+  };
+  const vector = shape as VectorBoxShape;
+  assert.equal(util.component(vector).props.children.props.style.borderRadius, "15px 8px 0px 4px");
+  assert.equal(util.indicator(vector).props.d, roundedRectPath(100, 50, corners));
+  assert.equal(
+    util.toSvg(vector).props.children.props.children.props.style.borderRadius,
+    "15px 8px 0px 4px",
+  );
+  const legacy = { ...vector, meta: { editable } };
+  assert.equal(util.indicator(legacy).props.rx, 2);
+  assert.equal(util.component(legacy).props.children.props.style.borderRadius, 2);
+});
+
+test("the radius field preserves scaled corners, saves valid changes and leaves invalid drafts unapplied", () => {
+  const shape = {
+    id: "shape:cap",
+    type: "vector-box",
+    meta: {
+      editable: canvasVectorStyleSchema.parse({
+        kind: "vector",
+        borderRadiusCorners: [8192, 4096, 0, 0],
+      }),
+    },
+  };
+  let saves = 0;
+  let invalid = false;
+  const editor = {
+    getOnlySelectedShape: () => shape,
+    isShapeOrAncestorLocked: () => false,
+    updateShape: (next: typeof shape) => Object.assign(shape, next),
+  };
+  const { VectorLayerPanel } = loadModule("../components/canvas/vector-layer-panel.tsx", {
+    react: { useId: () => "cap", useState: () => [invalid, (value: boolean) => (invalid = value)] },
+    "react-i18next": { useTranslation: () => ({ t: (key: string) => key }) },
+    tldraw: { useEditor: () => editor, useValue: (_: string, read: () => unknown) => read() },
+    "@/lib/shapes/vector-box": { canvasVectorStyleSchema, getVectorStyle },
+    "@/lib/generation-binding": {
+      sanitizeSerializableMeta: (data: object) => JSON.parse(JSON.stringify(data)),
+    },
+    "@/lib/canvas-events": { requestCanvasSave: () => saves++ },
+    "@/lib/ime-keyboard": { isComposingKey: (event: KeyboardEvent) => event.isComposing },
+  });
+  const field = (name: string) =>
+    VectorLayerPanel().props.children.find((label: any) => label?.props?.htmlFor === `cap-${name}`)
+      .props.children[1].props;
+  const submit = (value: string) => field("radius").onBlur({ currentTarget: { value } });
+  assert.equal(field("radius").defaultValue, "8192 4096 0 0");
+  field("color").onChange({ target: { value: "#123456" } });
+  assert.deepEqual(shape.meta.editable.borderRadiusCorners, [8192, 4096, 0, 0]);
+  submit("15 15 0 0");
+  assert.equal(field("radius").defaultValue, "15 15 0 0");
+  assert.equal(shape.meta.editable.color, "#123456");
+  for (const draft of ["15 15", "-1", "1e500", ""]) {
+    submit(draft);
+    assert.equal(field("radius")["aria-invalid"], true);
+    assert.deepEqual(shape.meta.editable.borderRadiusCorners, [15, 15, 0, 0]);
+  }
+  const currentTarget = { value: "99", blur: () => submit(currentTarget.value) };
+  const event = { currentTarget, preventDefault() {}, nativeEvent: { isComposing: true } };
+  field("radius").onKeyDown({ ...event, key: "Enter" });
+  field("radius").onKeyDown({ ...event, key: "Escape", nativeEvent: {} });
+  assert.equal(currentTarget.value, "15 15 0 0");
+  assert.equal(saves, 2);
+  currentTarget.value = "0";
+  field("radius").onKeyDown({ ...event, key: "Enter", nativeEvent: {} });
+  assert.equal(shape.meta.editable.borderRadius, 0);
+  assert.equal("borderRadiusCorners" in shape.meta.editable, false);
+  assert.equal(saves, 3);
+});
+
 test("styled contain images retain the complete background frame in rendering and export", async () => {
   const { styledImageContent, BerryonImageShapeUtil } = loadModule("./image-shape-util.tsx", {
-    "@repo/shared": { editableVectorLayerSchema, layerMetadataSchema },
+    "@repo/shared": { layerMetadataSchema, roundedRectPath },
     tldraw: {
       ImageShapeUtil: class {
         editor = { getAsset: () => ({ type: "image", props: { w: 100, h: 100 } }) };
+        component(shape: unknown) {
+          return { type: "native-image", shape };
+        }
         async toSvg(shape: unknown) {
           return { type: "native-image", shape };
         }
       },
     },
-    "./shapes/vector-box": {
-      vectorBoxStyle: (style: { color: string }) => ({ backgroundColor: style.color }),
-    },
+    "./shapes/vector-box": { canvasVectorStyleSchema, vectorBoxOutline, vectorBoxStyle },
   });
   const shape = {
     props: { w: 100, h: 50, crop: null },
@@ -417,6 +523,37 @@ test("styled contain images retain the complete background frame in rendering an
   assert.equal(background.props.children[0].props.style.backgroundColor, "#112233");
   assert.equal(clipped.props.children[0].props.transform, "translate(50 0)");
   assert.equal(clipped.props.children[0].props.children[0].shape.props.w, 50);
+
+  const corners = [15, 8, 0, 4] as const;
+  const mixed = {
+    ...styledShape,
+    meta: {
+      ...styledShape.meta,
+      imageStyle: {
+        ...styledShape.meta.imageStyle,
+        borderRadiusCorners: [...corners],
+        borderWidth: 4,
+        borderColor: "#ff0000",
+      },
+    },
+  };
+  const frame = util.component(mixed);
+  assert.equal(frame.props.style.overflow, "hidden");
+  assert.equal(frame.props.style.borderRadius, "15px 8px 0px 4px");
+  assert.equal(frame.props.children[0].props.children[0].type, "native-image");
+  const paintedBorder = frame.props.children[1].props.children[0];
+  assert.equal(paintedBorder.props.d, roundedRectPath(100, 50, [...corners], 2));
+  assert.equal(paintedBorder.props.stroke, "#ff0000");
+  assert.equal(paintedBorder.props.strokeWidth, 4);
+  const [mixedDefs, backdrop, image, exportedBorder] = (await util.toSvg(mixed, {})).props.children;
+  assert.equal(exportedBorder.props.d, paintedBorder.props.d);
+  assert.equal(exportedBorder.props.stroke, "#ff0000");
+  assert.equal(exportedBorder.props.strokeWidth, 4);
+  const clip = mixedDefs.props.children[0];
+  assert.equal(clip.props.children[0].props.d, roundedRectPath(100, 50, [...corners]));
+  assert.equal(backdrop.props.children[0].props.style.borderRadius, "15px 8px 0px 4px");
+  assert.equal(image.props.clipPath, `url(#${clip.props.id})`);
+  assert.equal(image.props.children[0].props.children[0].type, "native-image");
 });
 
 test("the shared artwork exporter renders a group containing vector, text and image layers", async () => {
@@ -431,7 +568,23 @@ test("the shared artwork exporter renders a group containing vector, text and im
   }));
   const shapes = [group, ...children];
   const rendered: string[][] = [];
-  const { renderArtwork } = loadModule("./canvas-artwork-export.ts", {
+  const downloads: Array<[Blob, string]> = [];
+  const conversions: string[] = [];
+  const originals: string[] = [];
+  const { renderArtwork, exportCanvasImage } = loadModule("./canvas-artwork-export.ts", {
+    "./download-utils": {
+      downloadBlob: (blob: Blob, name: string) => downloads.push([blob, name]),
+      encodeImageBlob: (blob: Blob, format: string) => {
+        conversions.push(format);
+        return blob;
+      },
+      getImageExportFileName: (name: string, format: string) =>
+        name.replace(/\.png$/, `.${format}`),
+      exportImageAsFormatWithFallback: (url: string) => {
+        originals.push(url);
+        return { success: true };
+      },
+    },
     tldraw: { Box },
     "@/i18n": { i18n: { t: (key: string) => key } },
     "./canvas-layer-actions": { selectionRoots: (_editor: unknown, ids: string[]) => ids },
@@ -459,6 +612,23 @@ test("the shared artwork exporter renders a group containing vector, text and im
     Array.from(rendered[0]),
     children.map((shape) => shape.id),
   );
+  const image = children[2];
+  const url = "https://example.com/layer.png";
+  assert.equal(await exportCanvasImage(editor, image.id, url, "frame.png", "png"), true);
+  image.meta = { imageStyle: { kind: "vector", borderRadiusCorners: [15, 15, 0, 0] } };
+  for (const format of ["png", "jpg", "webp"]) {
+    assert.equal(await exportCanvasImage(editor, image.id, url, "frame.png", format), true);
+    assert.deepEqual(Array.from(rendered.at(-1)!), [image.id]);
+  }
+  assert.deepEqual(downloads, [
+    [blob, "frame.png"],
+    [blob, "frame.jpg"],
+    [blob, "frame.webp"],
+  ]);
+  assert.deepEqual(conversions, ["jpg", "webp"]);
+  image.opacity = 0;
+  assert.equal(await exportCanvasImage(editor, image.id, url, "frame.png", "png"), false);
+  assert.deepEqual(originals, [url]);
 });
 
 test("native reparenting retains the original frame origin when a layer overhangs negatively", () => {

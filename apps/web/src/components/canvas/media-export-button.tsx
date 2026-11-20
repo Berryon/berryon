@@ -1,7 +1,7 @@
 import { DownloadIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { useMenuIsOpen } from "tldraw";
+import { type TLShapeId, useEditor, useMenuIsOpen } from "tldraw";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,14 +9,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { exportCanvasImage } from "@/lib/canvas-artwork-export";
 import {
   downloadFileWithFallback,
-  exportImageAsFormatWithFallback,
   IMAGE_EXPORT_FORMATS,
   type ImageExportFormat,
 } from "@/lib/download-utils";
 
 interface MediaExportSource {
+  shapeId: TLShapeId;
   url: string;
   fileName: string;
 }
@@ -41,6 +42,7 @@ export function MediaExportButton({
   getSource,
 }: MediaExportButtonProps) {
   const { t } = useTranslation("canvas");
+  const editor = useEditor();
   const [menuOpen, onMenuOpenChange] = useMenuIsOpen("berryon-media-export");
 
   const handleVideoExport = async () => {
@@ -53,8 +55,7 @@ export function MediaExportButton({
     const source = getSource();
     if (!source) return;
 
-    const result = await exportImageAsFormatWithFallback(source.url, source.fileName, format);
-    if (!result.success) {
+    if (!(await exportCanvasImage(editor, source.shapeId, source.url, source.fileName, format))) {
       toast.error(t("floatingToolbar.exportFailed"));
     }
   };

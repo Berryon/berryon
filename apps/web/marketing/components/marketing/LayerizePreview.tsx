@@ -45,6 +45,8 @@ function layerContent(
   const editable = layer.editable;
   const scaledPx = (value: number) =>
     layer.canvasSize ? `${(value / layer.canvasSize.width) * 100}cqw` : `${value}px`;
+  const scaledRadius = (style: NonNullable<LayerizeResultLayer["imageStyle"]>) =>
+    style.borderRadiusCorners?.map(scaledPx).join(" ") ?? scaledPx(style.borderRadius);
   if (editable?.kind === "vector") {
     let gradient = editable.color;
     if (editable.gradient) {
@@ -65,7 +67,7 @@ function layerContent(
         style={{
           background: gradient,
           border: `${scaledPx(editable.borderWidth)} solid ${editable.borderColor}`,
-          borderRadius: scaledPx(editable.borderRadius),
+          borderRadius: scaledRadius(editable),
           boxShadow: shadow,
           boxSizing: "border-box",
         }}
@@ -116,7 +118,7 @@ function layerContent(
         border: imageStyle
           ? `${scaledPx(imageStyle.borderWidth)} solid ${imageStyle.borderColor}`
           : undefined,
-        borderRadius: imageStyle ? scaledPx(imageStyle.borderRadius) : undefined,
+        borderRadius: imageStyle ? scaledRadius(imageStyle) : undefined,
         boxSizing: "border-box",
       }}
     >

@@ -1,4 +1,4 @@
-import type { EditableLayer } from "@repo/shared";
+import { type EditableLayer, roundedRectPath } from "@repo/shared";
 import { marketingAssetUrl } from "./marketing-assets";
 
 export type DownloadableLayer = {
@@ -56,18 +56,15 @@ function createLayerCanvas(layer: DownloadableLayer) {
   return canvas;
 }
 
-function roundedRect(
-  context: CanvasRenderingContext2D,
+function vectorPath(
   width: number,
   height: number,
-  radius: number,
+  style: NonNullable<DownloadableLayer["imageStyle"]>,
   inset = 0,
 ) {
-  const innerWidth = Math.max(0, width - inset * 2);
-  const innerHeight = Math.max(0, height - inset * 2);
-  const r = Math.max(0, Math.min(radius - inset, innerWidth / 2, innerHeight / 2));
-  context.beginPath();
-  context.roundRect(inset, inset, innerWidth, innerHeight, r);
+  const radius = style.borderRadius;
+  const corners = style.borderRadiusCorners ?? [radius, radius, radius, radius];
+  return new Path2D(roundedRectPath(width, height, corners, inset));
 }
 
 function vectorFill(
@@ -115,9 +112,8 @@ function renderVector(
     context.shadowColor = editable.shadow.color;
   }
   // ponytail: Canvas has no inset shadow; preserve it in layers.json for later vector export.
-  roundedRect(context, canvas.width, canvas.height, editable.borderRadius);
   context.fillStyle = vectorFill(context, canvas.width, canvas.height, editable);
-  context.fill();
+  context.fill(vectorPath(canvas.width, canvas.height, editable));
   strokeVectorBorder(context, canvas.width, canvas.height, editable);
 }
 
@@ -130,8 +126,7 @@ function strokeVectorBorder(
   if (editable.borderWidth <= 0) return;
   context.lineWidth = editable.borderWidth;
   context.strokeStyle = editable.borderColor;
-  roundedRect(context, width, height, editable.borderRadius, editable.borderWidth / 2);
-  context.stroke();
+  context.stroke(vectorPath(width, height, editable, editable.borderWidth / 2));
 }
 
 export function getEffectiveLayerTextAlign(
@@ -246,8 +241,7 @@ export async function renderLayerPng(layer: DownloadableLayer) {
             : (canvas.height - height) / 2;
       context.save();
       if (layer.imageStyle) {
-        roundedRect(context, canvas.width, canvas.height, layer.imageStyle.borderRadius);
-        context.clip();
+        context.clip(vectorPath(canvas.width, canvas.height, layer.imageStyle));
       }
       context.drawImage(bitmap, x, y, width, height);
       context.restore();

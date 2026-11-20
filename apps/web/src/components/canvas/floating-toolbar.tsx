@@ -192,8 +192,9 @@ function FloatingToolbarActions({
     requestCanvasSave();
   };
 
-  const getSelectedExportSource = (): { url: string; fileName: string } | null => {
+  const getSelectedExportSource = () => {
     const shape = getSelectedShape();
+    if (!shape) return null;
     const meta = getSelectedImageMeta();
     const isVid = shape?.type === "video";
 
@@ -210,7 +211,7 @@ function FloatingToolbarActions({
     const defaultName = isVid ? `video-${Date.now()}.mp4` : `image-${Date.now()}.png`;
     const fileName = meta?.originalFileName || meta?.name || defaultName;
 
-    return { url: downloadUrl, fileName };
+    return { shapeId: shape.id, url: downloadUrl, fileName };
   };
 
   const handleAnnotationEdit = () => {

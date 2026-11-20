@@ -2,6 +2,11 @@ import { z } from "zod";
 
 const color = z.string().regex(/^#[0-9a-f]{6}([0-9a-f]{2})?$/i);
 const bounded = z.number().finite();
+const radius = bounded.min(0).max(4096);
+
+// CSS order: top left, top right, bottom right, bottom left.
+export const cornerRadiiSchema = z.tuple([radius, radius, radius, radius]);
+export type CornerRadii = z.infer<typeof cornerRadiiSchema>;
 
 export const editableTextLayerSchema = z.object({
   kind: z.literal("text"),
@@ -34,7 +39,8 @@ export const editableVectorLayerSchema = z.object({
         .max(32),
     })
     .optional(),
-  borderRadius: bounded.min(0).max(4096).default(0),
+  borderRadius: radius.default(0),
+  borderRadiusCorners: cornerRadiiSchema.optional(),
   borderWidth: bounded.min(0).max(512).default(0),
   borderColor: color.default("#00000000"),
   shadow: z
@@ -64,3 +70,41 @@ export const layerRenderSchema = z
   })
   .refine(({ width, height }) => width * height <= 16_777_216, "Layer render exceeds pixel limit");
 export type LayerRender = z.infer<typeof layerRenderSchema>;
+
+function fitCornerRadii(width: number, height: number, radii: CornerRadii): CornerRadii {
+  const [tl, tr, br, bl] = radii;
+  // CSS scales every corner by the same factor when two adjacent radii overlap.
+  const factor = Math.min(
+    1,
+    width / (Math.max(tl + tr, bl + br) || 1),
+    height / (Math.max(tl + bl, tr + br) || 1),
+  );
+  return [tl * factor, tr * factor, br * factor, bl * factor];
+}
+
+export function roundedRectPath(
+  width: number,
+  height: number,
+  radii: CornerRadii,
+  inset = 0,
+): string {
+  const edge = Math.max(0, Math.min(inset, width / 2, height / 2));
+  const right = width - edge;
+  const bottom = height - edge;
+  let [tl, tr, br, bl] = fitCornerRadii(width, height, radii);
+  if (edge > 0) {
+    [tl, tr, br, bl] = fitCornerRadii(right - edge, bottom - edge, [
+      Math.max(0, tl - edge),
+      Math.max(0, tr - edge),
+      Math.max(0, br - edge),
+      Math.max(0, bl - edge),
+    ]);
+  }
+  return [
+    `M ${edge + tl} ${edge}`,
+    `H ${right - tr} A ${tr} ${tr} 0 0 1 ${right} ${edge + tr}`,
+    `V ${bottom - br} A ${br} ${br} 0 0 1 ${right - br} ${bottom}`,
+    `H ${edge + bl} A ${bl} ${bl} 0 0 1 ${edge} ${bottom - bl}`,
+    `V ${edge + tl} A ${tl} ${tl} 0 0 1 ${edge + tl} ${edge} Z`,
+  ].join(" ");
+}

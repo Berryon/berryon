@@ -644,6 +644,7 @@ export const canvas = {
     title: "Vector layer",
     color: "Fill color",
     radius: "Corner radius",
+    radiusHint: "Enter one radius in pixels, or four clockwise from the top left.",
     gradient: "Gradient",
     none: "Solid fill",
     linear: "Linear gradient",

@@ -10,7 +10,13 @@ import { i18n } from "@/i18n";
 import { loadBrandFont } from "./brand-fonts";
 import { selectionRoots } from "./canvas-layer-actions";
 import { loadCdnImage } from "./cdn-image";
-import { encodeImageBlob } from "./download-utils";
+import {
+  downloadBlob,
+  encodeImageBlob,
+  exportImageAsFormatWithFallback,
+  getImageExportFileName,
+  type ImageExportFormat,
+} from "./download-utils";
 import { getTextLayout } from "./shapes/text/text-layout";
 
 const supported = new Set(["group", "image", "text", "vector-box", "geo", "draw", "line", "arrow"]);
@@ -136,4 +142,25 @@ export async function renderArtwork(
     bbox,
     fingerprint,
   };
+}
+
+export async function exportCanvasImage(
+  editor: Editor,
+  shapeId: TLShapeId,
+  url: string,
+  fileName: string,
+  format: ImageExportFormat,
+): Promise<boolean> {
+  const shape = editor.getShape(shapeId);
+  if (shape?.type !== "image") return false;
+  if (!shape.meta.imageStyle && !(shape as TLImageShape).props.crop)
+    return (await exportImageAsFormatWithFallback(url, fileName, format)).success;
+  try {
+    const { blob } = await renderArtwork(editor, [shapeId]);
+    const encoded = format === "png" ? blob : await encodeImageBlob(blob, format);
+    downloadBlob(encoded, getImageExportFileName(fileName, format));
+    return true;
+  } catch {
+    return false;
+  }
 }

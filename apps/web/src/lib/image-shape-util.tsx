@@ -4,7 +4,7 @@
  * Images without a name render with the default tldraw behavior.
  */
 
-import { editableVectorLayerSchema, layerMetadataSchema } from "@repo/shared";
+import { type EditableLayer, layerMetadataSchema, roundedRectPath } from "@repo/shared";
 import type { SvgExportContext, TLImageShape } from "tldraw";
 import { HTMLContainer, ImageShapeUtil, useEditor, useReadonly } from "tldraw";
 import { CanvasMediaSurface } from "@/components/canvas/canvas-media-surface";
@@ -14,7 +14,7 @@ import { MediaPlaceholder } from "@/components/canvas/media-placeholder";
 import { CdnImage } from "@/components/common/cdn-image";
 import { sanitizeSerializableMeta } from "./generation-binding";
 import type { ImageMeta } from "./image-assets";
-import { vectorBoxStyle } from "./shapes/vector-box";
+import { canvasVectorStyleSchema, vectorBoxOutline, vectorBoxStyle } from "./shapes/vector-box";
 import { useMediaLoadState } from "./use-media-load-state";
 
 export function styledImageContent(shape: TLImageShape, natural?: { w: number; h: number }) {
@@ -31,6 +31,29 @@ export function styledImageContent(shape: TLImageShape, natural?: { w: number; h
   };
 }
 
+function imageFrameBorder(
+  { w, h }: TLImageShape["props"],
+  style: Extract<EditableLayer, { kind: "vector" }>,
+) {
+  const width = Math.min(style.borderWidth, w, h);
+  if (!width) return null;
+  const radius = style.borderRadius;
+  return (
+    <path
+      d={roundedRectPath(
+        w,
+        h,
+        style.borderRadiusCorners ?? [radius, radius, radius, radius],
+        width / 2,
+      )}
+      fill="none"
+      stroke={style.borderColor}
+      strokeLinejoin="miter"
+      strokeWidth={width}
+    />
+  );
+}
+
 export class BerryonImageShapeUtil extends ImageShapeUtil {
   static override type = "image" as const;
 
@@ -44,7 +67,7 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
   }
 
   override async toSvg(shape: TLImageShape, ctx: SvgExportContext) {
-    const style = editableVectorLayerSchema.safeParse(shape.meta.imageStyle);
+    const style = canvasVectorStyleSchema.safeParse(shape.meta.imageStyle);
     if (!style.success) return super.toSvg(shape, ctx);
     const content = this.styledContent(shape);
     const image = await super.toSvg(content.shape, ctx);
@@ -52,29 +75,30 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
     return (
       <g>
         <defs>
-          <clipPath id={clipId}>
-            <rect width={shape.props.w} height={shape.props.h} rx={style.data.borderRadius} />
-          </clipPath>
+          <clipPath id={clipId}>{vectorBoxOutline(shape.props, style.data)}</clipPath>
         </defs>
         <foreignObject width={shape.props.w} height={shape.props.h}>
-          <div style={vectorBoxStyle(style.data)} />
+          <div style={{ ...vectorBoxStyle(style.data), border: "none" }} />
         </foreignObject>
         <g clipPath={`url(#${clipId})`}>
           <g transform={`translate(${content.x} ${content.y})`}>{image}</g>
         </g>
+        {imageFrameBorder(shape.props, style.data)}
       </g>
     );
   }
 
   override component(shape: TLImageShape) {
-    const imageStyle = editableVectorLayerSchema.safeParse(shape.meta.imageStyle);
+    const imageStyle = canvasVectorStyleSchema.safeParse(shape.meta.imageStyle);
     if (imageStyle.success) {
       const content = this.styledContent(shape);
+      const border = imageFrameBorder(shape.props, imageStyle.data);
       return (
         <HTMLContainer
-          className="[&_.tl-image-container]:rounded-none"
+          className="[&_.tl-image-container]:rounded-none!"
           style={{
             ...vectorBoxStyle(imageStyle.data),
+            border: "none",
             width: shape.props.w,
             height: shape.props.h,
             overflow: "hidden",
@@ -83,6 +107,16 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
           <div style={{ position: "absolute", left: content.x, top: content.y }}>
             {super.component(content.shape)}
           </div>
+          {border && (
+            <svg
+              aria-hidden="true"
+              width={shape.props.w}
+              height={shape.props.h}
+              style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+            >
+              {border}
+            </svg>
+          )}
         </HTMLContainer>
       );
     }
