@@ -36,6 +36,12 @@ export const publicRouteEntries = [
     module: "pages/public/kling-4-0.tsx",
   },
   {
+    id: "kling-image-4-0-long-image",
+    path: "kling-image-4-0-long-image",
+    module: "pages/public/kling-image-4-0-long-image.tsx",
+    locales: ["zh-CN"],
+  },
+  {
     id: "minimax-h3",
     path: "minimax-h3",
     module: "pages/public/minimax-h3.tsx",

@@ -25,6 +25,7 @@ type Props = {
   primaryResult: PrimaryResult;
   resultAspectRatio: string;
   resultLabel?: string;
+  resultLayout?: "contain" | "scroll";
   compact?: boolean;
   presentation?: "default" | "workspace";
   status: "idle" | "submitting" | "polling" | "succeeded" | "failed";
@@ -43,6 +44,7 @@ export function MarketingToolResultPanel({
   primaryResult,
   resultAspectRatio,
   resultLabel = copy.result,
+  resultLayout = "contain",
   compact = false,
   presentation = "default",
   status,
@@ -51,6 +53,7 @@ export function MarketingToolResultPanel({
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const resultAlt = `${pageTitle} result`;
   const isWorkspace = presentation === "workspace";
+  const scrollResult = resultLayout === "scroll";
   const showExample = Boolean(
     emptyPreview && status === "idle" && !hasActiveTask && !primaryResult && !task && !error,
   );
@@ -62,7 +65,9 @@ export function MarketingToolResultPanel({
     panelClass = "grid content-start gap-3";
   }
   if (isWorkspace) {
-    frameClass = "public-tool-preview rounded-2xl bg-muted/50";
+    frameClass = scrollResult
+      ? "public-tool-preview public-tool-preview--scroll rounded-2xl bg-muted/50"
+      : "public-tool-preview rounded-2xl bg-muted/50";
     panelClass =
       "relative flex min-w-0 flex-col overflow-hidden rounded-[1.35rem] border border-border/75 bg-background/70";
   }
@@ -103,11 +108,17 @@ export function MarketingToolResultPanel({
         {primaryResult ? (
           <button
             aria-label={copy.enlargeResult}
-            className="block h-full w-full cursor-zoom-in"
+            className={
+              scrollResult ? "block w-full cursor-zoom-in" : "block h-full w-full cursor-zoom-in"
+            }
             onClick={() => setLightboxOpen(true)}
             type="button"
           >
-            <CdnImage alt={resultAlt} className="public-tool-media" src={primaryResult.url} />
+            <CdnImage
+              alt={resultAlt}
+              className={scrollResult ? "public-tool-media-scroll" : "public-tool-media"}
+              src={primaryResult.url}
+            />
           </button>
         ) : showExample && emptyPreview ? (
           <CdnImage alt={emptyPreview.alt} className="public-tool-media" src={emptyPreview.src} />
@@ -170,7 +181,11 @@ export function MarketingToolResultPanel({
 
       <Dialog onOpenChange={setLightboxOpen} open={lightboxOpen}>
         <DialogContent
-          className="max-h-[92vh] max-w-[min(92vw,56rem)] overflow-hidden border-border bg-background p-3"
+          className={
+            scrollResult
+              ? "max-h-[92vh] max-w-[min(92vw,32rem)] overflow-y-auto border-border bg-background p-3"
+              : "max-h-[92vh] max-w-[min(92vw,56rem)] overflow-hidden border-border bg-background p-3"
+          }
           srDescription={resultAlt}
           srTitle={copy.enlargeResult}
         >
@@ -182,7 +197,9 @@ export function MarketingToolResultPanel({
             >
               <CdnImage
                 alt={resultAlt}
-                className="max-h-[calc(92vh-2rem)] w-full object-contain"
+                className={
+                  scrollResult ? "h-auto w-full" : "max-h-[calc(92vh-2rem)] w-full object-contain"
+                }
                 src={primaryResult.url}
               />
             </button>

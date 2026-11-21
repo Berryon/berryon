@@ -72,9 +72,15 @@ function modelLinks(
     .map((model) => {
       const href = modelPageRoutes[model.id];
       return {
-        label: modelFamilyNames[href] ?? model.name,
+        label:
+          href === "/kling-image-4-0-long-image" && locale === "zh-CN"
+            ? "可灵图像 4.0 长图"
+            : (modelFamilyNames[href] ?? model.name),
         href,
-        localize: href !== "/seedance-2-5" || locale === "en" || locale === "zh-CN",
+        localize:
+          href === "/kling-image-4-0-long-image"
+            ? locale === "en" || locale === "zh-CN"
+            : href !== "/seedance-2-5" || locale === "en" || locale === "zh-CN",
       };
     })
     .filter((link, index, links) => links.findIndex(({ href }) => href === link.href) === index);
@@ -87,7 +93,7 @@ function modelGroups(locale: MarketingLocale): NavigationGroup[] {
       links: [
         { label: "Seedream 5 Pro Layerize", href: "/seedream-5-pro-layerize" },
         { label: "Bria AD Delayer", href: "/bria-ad-delayer" },
-        ...modelLinks(IMAGE_MODEL_LIST),
+        ...modelLinks(IMAGE_MODEL_LIST, locale),
       ],
     },
     {

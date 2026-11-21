@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+import { quoteImageCredits } from "@repo/shared";
 import { transformSync } from "esbuild";
 import { normalizeImageFile } from "./image-upload-file";
 import {
@@ -50,6 +51,34 @@ test("accepts only marketing tool image upload types", () => {
 
 test("quotes the registered model and aspect ratio", () => {
   assert.equal(estimateMarketingToolImageCredits("nano-banana-2", "16:9"), 12);
+});
+
+test("quotes Kling long image with mode, length, and references", () => {
+  assert.equal(
+    estimateMarketingToolImageCredits("kling-v4-long-image", "1:1", "1K", "medium", 1, {
+      length: "short",
+      skill: "ecommerce",
+    }),
+    quoteImageCredits({
+      imageSize: "1K",
+      longImage: { length: "short", skill: "ecommerce" },
+      modelId: "kling-v4-long-image",
+      numberOfImages: 1,
+      referenceImageCount: 1,
+    }).finalCredits,
+  );
+  assert.equal(
+    estimateMarketingToolImageCredits("kling-v4-long-image", "1:1", "2K", "medium", 0, {
+      skill: "webpage",
+    }),
+    quoteImageCredits({
+      imageSize: "2K",
+      longImage: { skill: "webpage" },
+      modelId: "kling-v4-long-image",
+      numberOfImages: 1,
+      referenceImageCount: 0,
+    }).finalCredits,
+  );
 });
 
 test("keeps only image layer results and sorts them by layer index", () => {

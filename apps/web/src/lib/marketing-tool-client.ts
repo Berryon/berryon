@@ -8,6 +8,7 @@ import {
   getImageModelConfig,
   type ImageQuality,
   type ImageSize,
+  type KlingLongImageOptions,
   type MarketingToolHistory,
   quoteImageCredits,
   type ThumbnailOptions,
@@ -86,6 +87,8 @@ export async function generateMarketingToolImage({
   prompt,
   promptSlug,
   referenceImageUrl,
+  referenceImageUrls,
+  longImage,
   toolSlug,
   thumbnail,
 }: {
@@ -96,9 +99,14 @@ export async function generateMarketingToolImage({
   prompt?: string;
   promptSlug?: string;
   referenceImageUrl?: string;
+  referenceImageUrls?: string[];
+  longImage?: KlingLongImageOptions;
   toolSlug: string;
   thumbnail?: ThumbnailOptions;
 }) {
+  let referenceImages: string[] | undefined;
+  if (referenceImageUrls?.length) referenceImages = referenceImageUrls;
+  else if (referenceImageUrl) referenceImages = [referenceImageUrl];
   return requireMarketingToolTask(
     await unwrap(
       api.api["marketing-tools"].generate.$post(
@@ -112,8 +120,8 @@ export async function generateMarketingToolImage({
             aspectRatio,
             imageSize,
             numberOfImages: 1,
-            quality,
-            ...(referenceImageUrl ? { referenceImages: [referenceImageUrl] } : {}),
+            ...(longImage ? { longImage } : { quality }),
+            ...(referenceImages ? { referenceImages } : {}),
           },
         },
         { headers: await generationCommandHeaders() },
@@ -128,6 +136,7 @@ export function estimateMarketingToolImageCredits(
   imageSize: ImageSize = "1K",
   quality: ImageQuality = "medium",
   referenceImageCount = 0,
+  longImage?: Pick<KlingLongImageOptions, "skill" | "length">,
 ) {
   try {
     return quoteImageCredits({
@@ -137,6 +146,7 @@ export function estimateMarketingToolImageCredits(
       numberOfImages: 1,
       referenceImageCount,
       quality,
+      ...(longImage ? { longImage } : {}),
       ...(getImageModelConfig(model).supportsCustomDimensions
         ? (getDefaultGptImage2Dimensions(aspectRatio) ?? {})
         : {}),

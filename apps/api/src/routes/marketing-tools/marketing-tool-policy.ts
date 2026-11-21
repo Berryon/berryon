@@ -33,6 +33,7 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "bald-filter",
   "buzz-cut-filter",
   "seamless-texture-generator",
+  "kling-image-4-0-long-image",
 ]);
 
 const REFERENCE_IMAGE_TOOL_SLUGS = new Set([

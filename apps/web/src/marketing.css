@@ -160,6 +160,21 @@
   object-fit: contain;
 }
 
+.public-tool-preview--scroll {
+  display: block;
+  overflow-x: hidden;
+  overflow-y: auto;
+  place-items: start;
+}
+
+.public-tool-media-scroll {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  max-height: none;
+}
+
 .public-tool-reference {
   max-width: 100%;
   max-height: 15rem;

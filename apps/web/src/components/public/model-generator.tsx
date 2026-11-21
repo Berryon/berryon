@@ -1,10 +1,12 @@
-import { Sparkle, SpinnerGap } from "@phosphor-icons/react";
 import {
   type AIModel,
   type AspectRatio,
   IMAGE_MODEL_REGISTRY,
   type ImageQuality,
   type ImageSize,
+  type KlingLongImageLength,
+  type KlingLongImageRole,
+  type KlingLongImageSkill,
 } from "@repo/shared";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MarketingSelect } from "@/components/ui/marketing-select";
@@ -19,31 +21,35 @@ import {
   type MarketingToolTask,
 } from "@/lib/marketing-tool-client";
 import { pollTask } from "@/lib/poll-task";
-import { MarketingAuthModal } from "../../../marketing/components/marketing/MarketingAuthModal";
-import { MarketingToolPromptVariables } from "../../../marketing/components/marketing/MarketingToolPromptVariables";
-import { MarketingToolResultPanel } from "../../../marketing/components/marketing/MarketingToolResultPanel";
 import { modelGeneratorCopy } from "../../../marketing/components/marketing/marketing-model-generator-copy";
 import { useMarketingToolAnalytics } from "../../../marketing/components/marketing/useMarketingToolAnalytics";
 import { useMarketingToolPrompts } from "../../../marketing/components/marketing/useMarketingToolPrompts";
 import { componentCopy } from "../../../marketing/data/locales/components";
 import type { MarketingModelPage, MarketingPrompt } from "../../../marketing/data/schemas";
-import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i18n";
+import type { MarketingLocale } from "../../../marketing/lib/i18n";
 import {
   consumePendingMarketingGeneration,
   getPrimaryImageResult,
-  getTaskAspectRatio,
   readStorage,
   removeStorage,
   storageKey,
-  toCssAspectRatio,
   writeStorage,
 } from "../../../marketing/lib/marketing-tools-api";
 import { extractPromptVariables } from "../../../marketing/lib/prompt-quality";
+import {
+  appendLongImageReferences,
+  type PublicLongImageReference,
+  removeLongImageReference,
+  trimLongImageReferences,
+  uploadLongImageRequest,
+} from "./long-image-public-controls";
+import { ModelGeneratorFrame } from "./model-generator-frame";
 
 type PreparedPrompt = {
   prompt: string;
   promptSlug: string;
 };
+
 
 type Props = {
   controls?: ReactNode;
@@ -93,11 +99,17 @@ export function ModelGenerator({
   const availableModels = modelIds?.length ? modelIds : [(modelId ?? page.modelId) as AIModel];
   const [model, setModel] = useState<AIModel>(availableModels[0]);
   const activeConfig = IMAGE_MODEL_REGISTRY[model];
+  const isLongImage = Boolean(activeConfig.longImage);
   const activeAspectRatios = activeConfig.supportedAspectRatios ?? supportedAspectRatios;
   const [imageSize, setImageSize] = useState<ImageSize>(
     activeConfig.supportedSizes.includes("1K") ? "1K" : activeConfig.supportedSizes[0],
   );
   const [quality, setQuality] = useState<ImageQuality>("medium");
+  const [longImageSkill, setLongImageSkill] = useState<KlingLongImageSkill>("ecommerce");
+  const [longImageLength, setLongImageLength] = useState<KlingLongImageLength>("medium");
+  const [longImageRole, setLongImageRole] = useState<KlingLongImageRole>("style");
+  const [longImageReferences, setLongImageReferences] = useState<PublicLongImageReference[]>([]);
+  const [longImageReferenceError, setLongImageReferenceError] = useState<string | null>(null);
   const runnerRef = useRef<HTMLElement | null>(null);
   const promptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const autoSubmittedRef = useRef(false);
@@ -166,6 +178,12 @@ export function ModelGenerator({
     }
     if (synchronizedPromptSlugRef.current === selectedPrompt.slug) return;
     synchronizedPromptSlugRef.current = selectedPrompt.slug;
+    const nextSkill = selectedPrompt.suggestedParams.longImageSkill;
+    if (nextSkill === "ecommerce" || nextSkill === "webpage") setLongImageSkill(nextSkill);
+    const nextLength = selectedPrompt.suggestedParams.longImageLength;
+    if (nextLength === "short" || nextLength === "medium" || nextLength === "long") {
+      setLongImageLength(nextLength);
+    }
     if (!nextModelId || nextModelId === model || !availableModels.includes(nextModelId)) return;
     applyModelSelection(nextModelId, selectedPrompt);
   }, [applyModelSelection, availableModels, model, selectedPrompt]);
@@ -187,21 +205,42 @@ export function ModelGenerator({
   const unresolvedVariables = useMemo(() => extractPromptVariables(prompt), [prompt]);
   const primaryResult = getPrimaryImageResult(task);
   const active = task?.status === "queued" || task?.status === "running";
-  const promptMaxLength = model === "nano-banana-2.1" ? 4000 : undefined;
+  let promptMaxLength: number | undefined;
+  if (model === "nano-banana-2.1") promptMaxLength = 4000;
+  else if (isLongImage) promptMaxLength = 6000;
   const promptMinLength = model === "nano-banana-2.1" ? 3 : 1;
+  const ecommerceReferencesReady =
+    longImageReferences.length >= 1 && longImageReferences.length <= 3;
+  const webpageReferencesReady = longImageReferences.length <= 2;
+  let longImageReferencesReady = true;
+  if (isLongImage && longImageSkill === "ecommerce") {
+    longImageReferencesReady = ecommerceReferencesReady;
+  }
+  if (isLongImage && longImageSkill === "webpage") {
+    longImageReferencesReady = webpageReferencesReady;
+  }
   const canSubmit =
     prompt.trim().length >= promptMinLength &&
     (!promptMaxLength || prompt.trim().length <= promptMaxLength) &&
     unresolvedVariables.length === 0 &&
+    longImageReferencesReady &&
+    !longImageReferenceError &&
     !active &&
     status !== "submitting";
-  const credits = estimateMarketingToolImageCredits(
-    model,
-    aspectRatio as AspectRatio,
-    imageSize,
-    quality,
-    0,
-  );
+  const longImageQuote = {
+    skill: longImageSkill,
+    ...(longImageSkill === "ecommerce" ? { length: longImageLength } : {}),
+  };
+  const credits = isLongImage
+    ? estimateMarketingToolImageCredits(
+        model,
+        "1:1",
+        imageSize === "2K" ? "2K" : "1K",
+        "medium",
+        longImageReferences.length,
+        longImageQuote,
+      )
+    : estimateMarketingToolImageCredits(model, aspectRatio as AspectRatio, imageSize, quality, 0);
   const activeTaskId = active ? task?.id : null;
   const isPilotPresentation = presentation === "pilot";
   const { trackMarketingToolEvent, trackResultReady } = useMarketingToolAnalytics({
@@ -274,13 +313,26 @@ export function ModelGenerator({
       setStatus("submitting");
       setError(null);
       setTask(null);
+      const longImageRequest = isLongImage
+        ? await uploadLongImageRequest({
+            length: longImageLength,
+            references: longImageReferences,
+            role: longImageRole,
+            skill: longImageSkill,
+          })
+        : null;
       const data = await generateImage({
-        aspectRatio: aspectRatio as AspectRatio,
-        imageSize,
+        aspectRatio: (isLongImage ? "1:1" : aspectRatio) as AspectRatio,
+        imageSize: isLongImage && imageSize !== "2K" ? "1K" : imageSize,
         model,
         prompt: generation.prompt,
         promptSlug: generation.promptSlug,
-        quality,
+        ...(longImageRequest
+          ? {
+              longImage: longImageRequest.longImage,
+              referenceImageUrls: longImageRequest.referenceImageUrls,
+            }
+          : { quality }),
         toolSlug: modelIds?.length ? "model-generator" : page.slug,
       });
       if (!mountedRef.current || generationRun !== generationRunRef.current) return;
@@ -323,7 +375,12 @@ export function ModelGenerator({
     canSubmit,
     hydrated,
     imageSize,
+    isLongImage,
     isSignedIn,
+    longImageLength,
+    longImageReferences,
+    longImageRole,
+    longImageSkill,
     lastTaskKey,
     model,
     modelIds,
@@ -543,6 +600,29 @@ export function ModelGenerator({
     );
   };
 
+  const changeLongImageSkill = (nextSkill: KlingLongImageSkill) => {
+    setLongImageSkill(nextSkill);
+    setLongImageReferenceError(null);
+    setLongImageReferences((current) => trimLongImageReferences(current, nextSkill));
+  };
+
+  const deleteLongImageReference = (id: string) => {
+    setLongImageReferences((current) => removeLongImageReference(current, id));
+    setLongImageReferenceError(null);
+  };
+
+  const addLongImageFiles = async (list: FileList | null) => {
+    if (!copy.longImage) return;
+    const next = await appendLongImageReferences({
+      files: list,
+      messages: copy.longImage,
+      references: longImageReferences,
+      skill: longImageSkill,
+    });
+    setLongImageReferenceError(next.error);
+    setLongImageReferences([...next.references]);
+  };
+
   if (!aspectRatio) return null;
   const configuredSelectedPrompt =
     selectedPrompt && prompts.some((item) => item.slug === selectedPrompt.slug)
@@ -551,15 +631,17 @@ export function ModelGenerator({
 
   const aspectAndCredits = (
     <div className="grid grid-cols-2 gap-3 text-sm">
-      <label className="grid min-w-0 gap-1.5" htmlFor={`${page.slug}-aspect-ratio`}>
-        <span className="text-muted-foreground text-xs">{copy.aspectRatio}</span>
-        <MarketingSelect
-          id={`${page.slug}-aspect-ratio`}
-          onValueChange={setAspectRatio}
-          options={activeAspectRatios.map((ratio) => ({ label: ratio, value: ratio }))}
-          value={aspectRatio}
-        />
-      </label>
+      {isLongImage ? null : (
+        <label className="grid min-w-0 gap-1.5" htmlFor={`${page.slug}-aspect-ratio`}>
+          <span className="text-muted-foreground text-xs">{copy.aspectRatio}</span>
+          <MarketingSelect
+            id={`${page.slug}-aspect-ratio`}
+            onValueChange={setAspectRatio}
+            options={activeAspectRatios.map((ratio) => ({ label: ratio, value: ratio }))}
+            value={aspectRatio}
+          />
+        </label>
+      )}
       {activeConfig.supportedSizes.length > 1 ? (
         <label className="grid min-w-0 gap-1.5" htmlFor={`${page.slug}-image-size`}>
           <span className="text-muted-foreground text-xs">{copy.resolution}</span>
@@ -593,143 +675,60 @@ export function ModelGenerator({
   );
 
   return (
-    <section
-      className={
-        isPilotPresentation
-          ? "mx-auto w-full max-w-7xl scroll-mt-8 px-4 py-6 md:px-6 md:py-8"
-          : "mx-auto w-full max-w-7xl scroll-mt-8 px-4 py-16 md:px-6"
-      }
-      data-hydrated={hydrated ? "true" : "false"}
-      data-testid="model-generator"
-      id="model-generator"
-      ref={runnerRef}
-    >
-      <div className="public-tool-workbench overflow-hidden rounded-[1.75rem] border border-border/75 bg-card/45 p-4 shadow-[0_28px_110px_rgba(0,0,0,0.12)]">
-        <div className="public-tool-grid">
-          <div className="flex min-w-0 flex-col rounded-[1.35rem] bg-background/70 p-5">
-            <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
-              {copy.console}
-            </p>
-            <h2 className="mt-2 font-serif text-3xl leading-tight">{page.title}</h2>
-            {availableModels.length > 1 ? (
-              <label className="mt-5 grid gap-2 text-sm" htmlFor={`${page.slug}-model`}>
-                {copy.model}
-                <MarketingSelect
-                  disabled={active || status === "submitting"}
-                  id={`${page.slug}-model`}
-                  onValueChange={(value) => {
-                    applyModelSelection(value as AIModel, selectedPrompt);
-                  }}
-                  options={availableModels.map((modelId) => ({
-                    label: IMAGE_MODEL_REGISTRY[modelId].name,
-                    value: modelId,
-                  }))}
-                  value={model}
-                />
-              </label>
-            ) : null}
-            {controls ? <div className="mt-5">{controls}</div> : null}
-            <label className="mt-5 font-medium text-sm" htmlFor={`${page.slug}-prompt`}>
-              {promptLabel ?? copy.prompt}
-            </label>
-            {promptHint ? (
-              <p className="mt-1.5 text-muted-foreground text-xs leading-5">{promptHint}</p>
-            ) : null}
-            <textarea
-              className="public-tool-textarea mt-2 w-full rounded-xl border border-input bg-background p-4 text-sm leading-6"
-              id={`${page.slug}-prompt`}
-              maxLength={promptMaxLength}
-              minLength={promptMinLength}
-              onChange={(event) => setPrompt(event.currentTarget.value)}
-              ref={promptTextareaRef}
-              value={prompt}
-            />
-            {!hidePromptExamples && prompts.length > 1 ? (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {prompts.map((item) => (
-                  <button
-                    className={
-                      item.slug === selectedPromptSlug
-                        ? "rounded-full bg-primary px-3 py-1.5 text-left text-primary-foreground text-xs"
-                        : "rounded-full border border-border px-3 py-1.5 text-left text-xs hover:bg-muted"
-                    }
-                    key={item.slug}
-                    onClick={() => handlePromptSelect(item.slug)}
-                    type="button"
-                  >
-                    {item.title}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            {!hidePromptExamples && selectedPrompt ? (
-              <div className="mt-3">
-                <MarketingToolPromptVariables
-                  copy={runnerCopy.promptVariables}
-                  key={selectedPrompt?.slug}
-                  onPromptChange={setPrompt}
-                  pageSlug={page.slug}
-                  prompt={selectedPrompt}
-                />
-              </div>
-            ) : null}
-            {unresolvedVariables.length > 0 ? (
-              <p className="mt-3 text-muted-foreground text-xs leading-5">
-                {runnerCopy.fillVariablesToGenerate}: {unresolvedVariables.join(", ")}
-              </p>
-            ) : null}
-            <div className="mt-5">{aspectAndCredits}</div>
-            <button
-              className="mt-5 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-60"
-              data-testid="model-generator-submit"
-              disabled={!canSubmit || sessionPending}
-              onClick={() => void submitGeneration()}
-              type="button"
-            >
-              {active || status === "submitting" ? (
-                <SpinnerGap className="h-4 w-4 animate-spin" />
-              ) : (
-                <Sparkle className="h-4 w-4" />
-              )}
-              {isSignedIn ? copy.generate : copy.signIn}
-            </button>
-          </div>
-
-          <div className="min-w-0">
-            <MarketingToolResultPanel
-              copy={runnerCopy}
-              emptyPreview={
-                hidePromptExamples
-                  ? preview
-                  : configuredSelectedPrompt
-                    ? {
-                        alt: configuredSelectedPrompt.title,
-                        src: configuredSelectedPrompt.thumbnail,
-                      }
-                    : undefined
-              }
-              error={error}
-              hasActiveTask={active}
-              isContinuing={isContinuing}
-              modelHref={getLocalizedPath(page.route, locale)}
-              onContinue={() => void handleContinue()}
-              pageTitle={page.title}
-              presentation="workspace"
-              primaryResult={primaryResult}
-              resultAspectRatio={toCssAspectRatio(getTaskAspectRatio(task) ?? aspectRatio)}
-              status={status}
-              task={task}
-            />
-          </div>
-        </div>
-      </div>
-      <MarketingAuthModal
-        copy={componentCopy[locale].marketingToolRunner.auth}
-        onAuthenticated={handleAuthenticated}
-        onOpenChange={handleAuthOpenChange}
-        open={authModalOpen && !isSignedIn}
-      />
-    </section>
+    <ModelGeneratorFrame
+      active={active}
+      addLongImageFiles={addLongImageFiles}
+      applyModelSelection={applyModelSelection}
+      aspectAndCredits={aspectAndCredits}
+      aspectRatio={aspectRatio}
+      authModalOpen={authModalOpen}
+      availableModels={availableModels}
+      canSubmit={canSubmit}
+      changeLongImageSkill={changeLongImageSkill}
+      controls={controls}
+      copy={copy}
+      deleteLongImageReference={deleteLongImageReference}
+      error={error}
+      handleAuthenticated={handleAuthenticated}
+      handleAuthOpenChange={handleAuthOpenChange}
+      handleContinue={handleContinue}
+      handlePromptSelect={handlePromptSelect}
+      hidePromptExamples={hidePromptExamples}
+      hydrated={hydrated}
+      isContinuing={isContinuing}
+      isLongImage={isLongImage}
+      isPilotPresentation={isPilotPresentation}
+      isSignedIn={isSignedIn}
+      locale={locale}
+      longImageLength={longImageLength}
+      longImageReferenceError={longImageReferenceError}
+      longImageReferences={longImageReferences}
+      longImageRole={longImageRole}
+      longImageSkill={longImageSkill}
+      model={model}
+      page={page}
+      preview={preview}
+      primaryResult={primaryResult}
+      prompt={prompt}
+      promptHint={promptHint}
+      promptLabel={promptLabel}
+      promptMaxLength={promptMaxLength}
+      promptMinLength={promptMinLength}
+      promptTextareaRef={promptTextareaRef}
+      prompts={prompts}
+      runnerCopy={runnerCopy}
+      runnerRef={runnerRef}
+      selectedPrompt={configuredSelectedPrompt}
+      selectedPromptSlug={selectedPromptSlug}
+      sessionPending={sessionPending}
+      setLongImageLength={setLongImageLength}
+      setLongImageRole={setLongImageRole}
+      setPrompt={setPrompt}
+      status={status}
+      submitGeneration={submitGeneration}
+      task={task}
+      unresolvedVariables={unresolvedVariables}
+    />
   );
 }
 

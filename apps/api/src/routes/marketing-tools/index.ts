@@ -10,6 +10,7 @@ import {
   type ImageQuality,
   imageQualitySchema,
   imageSizeSchema,
+  klingLongImageOptionsSchema,
   marketingToolHistorySchema,
   midjourneyOptionsSchema,
   thumbnailOptionsSchema,
@@ -36,6 +37,7 @@ import {
   type ResolvedMarketingGenerationData,
 } from "./generation-prompts";
 import imageToPromptRoute from "./image-to-prompt";
+import { finalizeMarketingImageRequest } from "./kling-long-image-request";
 import layerizeMarketingToolRoute from "./layerize";
 import {
   isImageGenerationMarketingTool,
@@ -67,10 +69,11 @@ const generateMarketingToolSchema = z.object({
   imageSize: imageSizeSchema.default("1K"),
   numberOfImages: z.coerce.number().int().min(1).max(4).default(1),
   quality: imageQualitySchema.optional(),
-  referenceImages: z.array(marketingToolImageUrlSchema).max(1).optional(),
+  referenceImages: z.array(marketingToolImageUrlSchema).max(3).optional(),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
   midjourneyOptions: midjourneyOptionsSchema.optional(),
+  longImage: klingLongImageOptionsSchema.optional(),
 });
 
 type GenerateMarketingToolData = z.infer<typeof generateMarketingToolSchema>;
@@ -110,6 +113,28 @@ function normalizeImageRequest(
   data: ResolvedMarketingGenerationData<GenerateMarketingToolData>,
 ): GenerateImageTaskRequest {
   const modelConfig = getImageModelConfig(data.model as AIModel);
+  if (modelConfig.longImage) {
+    if (!modelConfig.supportedSizes.includes(data.imageSize)) {
+      throw new GenerationTaskSubmissionError(
+        `Model ${modelConfig.name} does not support image size ${data.imageSize}`,
+        400,
+        "BAD_REQUEST",
+      );
+    }
+    const finalized = finalizeMarketingImageRequest({
+      aspectRatio: "1:1",
+      imageSize: data.imageSize,
+      longImage: data.longImage,
+      model: data.model,
+      numberOfImages: 1,
+      prompt: data.prompt,
+      referenceImages: data.referenceImages,
+    });
+    if (!finalized.ok) {
+      throw new GenerationTaskSubmissionError(finalized.message, 400, "BAD_REQUEST");
+    }
+    return finalized.request;
+  }
   const imageCount = data.numberOfImages || 1;
   const aspectRatio = data.aspectRatio;
   let width = data.width;
@@ -164,8 +189,7 @@ function normalizeImageRequest(
   const quality: ImageQuality | undefined = modelConfig.supportsQuality
     ? (data.quality ?? "medium")
     : undefined;
-
-  return {
+  const finalized = finalizeMarketingImageRequest({
     prompt: data.prompt,
     aspectRatio,
     imageSize: data.imageSize,
@@ -176,7 +200,12 @@ function normalizeImageRequest(
     width,
     height,
     midjourneyOptions: data.midjourneyOptions,
-  };
+    longImage: data.longImage,
+  });
+  if (!finalized.ok) {
+    throw new GenerationTaskSubmissionError(finalized.message, 400, "BAD_REQUEST");
+  }
+  return finalized.request;
 }
 
 function getMarketingTaskMetadata(data: { toolSlug: string; promptSlug?: string }) {

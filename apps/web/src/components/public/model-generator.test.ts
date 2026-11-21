@@ -4,11 +4,36 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
 
+const localModules = new Map<string, Value>();
+
 type Value = any;
 const code = transformSync(
   readFileSync(new URL("./model-generator.tsx", import.meta.url), "utf8"),
   { loader: "tsx", format: "cjs", jsx: "automatic", target: "es2022" },
 ).code;
+
+function loadLocalModule(name: string, requireImpl: (name: string) => Value) {
+  const fileName = name.includes("frame")
+    ? "model-generator-frame.tsx"
+    : "long-image-public-controls.tsx";
+  const cached = localModules.get(fileName);
+  if (cached) return cached;
+  const compiled = transformSync(readFileSync(new URL(`./${fileName}`, import.meta.url), "utf8"), {
+    format: "cjs",
+    jsx: "automatic",
+    loader: "tsx",
+    target: "es2022",
+  }).code;
+  const child = { exports: {} as Value };
+  localModules.set(fileName, child.exports);
+  runInNewContext(compiled, {
+    crypto: { randomUUID: () => "ref-id" },
+    module: child,
+    require: requireImpl,
+  });
+  localModules.set(fileName, child.exports);
+  return child.exports;
+}
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -135,153 +160,194 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
     getMarketingToolTask: async () => null,
   };
 
+  const requireModule = (name: string): Value => {
+    if (name.includes("model-generator-frame") || name.includes("long-image-public-controls")) {
+      return loadLocalModule(name, requireModule);
+    }
+    if (name === "@repo/shared") {
+      return {
+        IMAGE_MODEL_REGISTRY: {
+          "nano-banana-2.1": {
+            id: "nano-banana-2.1",
+            name: "Nano Banana 2.1",
+            supportedAspectRatios: ["1:1", "3:4"],
+            supportedSizes: ["1K", "2K", "4K"],
+            supportsQuality: false,
+          },
+          "gpt-image-2": {
+            id: "gpt-image-2",
+            name: "GPT Image 2",
+            supportedAspectRatios: ["1:1", "16:9"],
+            supportedSizes: ["1K"],
+            supportsQuality: true,
+          },
+          "midjourney-v7": {
+            id: "midjourney-v7",
+            name: "Midjourney V7",
+            supportedAspectRatios: ["1:1", "16:9"],
+            supportedSizes: ["1K"],
+            supportsQuality: false,
+          },
+          "kling-v4-long-image": {
+            id: "kling-v4-long-image",
+            longImage: true,
+            name: "Kling Image 4.0 Long Image",
+            supportedAspectRatios: ["1:1"],
+            supportedSizes: ["1K", "2K"],
+            supportsQuality: false,
+          },
+        },
+        klingWebpageRoles: (count: number, role = "style") => {
+          if (count <= 0 || count > 2) return undefined;
+          if (count === 1) return [role];
+          return ["style", "subject"];
+        },
+      };
+    }
+    if (name === "react") return hooks;
+    if (name === "react/jsx-runtime") return { Fragment: "Fragment", jsx, jsxs: jsx };
+    if (name === "@/lib/api") return { ApiError: TestApiError };
+    if (name === "@/lib/auth-client") {
+      return {
+        useSession: () => ({
+          data: state.signedIn ? { user: { id: "user-1" } } : null,
+          isPending: false,
+          refetch: () => refetch.promise,
+        }),
+      };
+    }
+    if (name === "@/lib/first-purchase")
+      return { promptFirstPurchase: () => state.promptPurchase() };
+    if (name === "@/lib/marketing-tool-client") return client;
+    if (name === "@/lib/poll-task") return { pollTask: () => () => {} };
+    if (name === "@/components/ui/marketing-select") {
+      // The harness renders one node per imported component, so keep the trigger
+      // discoverable as a select and expose the same props the fake tree reads.
+      return { MarketingSelect: "select" };
+    }
+    if (name.endsWith("/MarketingAuthModal")) return { MarketingAuthModal: "MarketingAuthModal" };
+    if (name.endsWith("/MarketingToolPromptVariables")) {
+      return { MarketingToolPromptVariables: "MarketingToolPromptVariables" };
+    }
+    if (name.endsWith("/MarketingToolResultPanel")) {
+      return { MarketingToolResultPanel: "MarketingToolResultPanel" };
+    }
+    if (name.endsWith("/marketing-model-generator-copy")) {
+      return {
+        modelGeneratorCopy: {
+          en: {
+            aspectRatio: "Aspect ratio",
+            console: "Model generator",
+            credits: "Estimated credits",
+            examples: "Prompt examples",
+            generate: "Generate",
+            prompt: "Prompt",
+            signIn: "Sign in to generate",
+            styles: "Style",
+            stylePreview: "Style preview",
+            subject: "Subject",
+            subjectHint: "Keep your own idea. The selected style is applied when you generate.",
+            longImage: {
+              add: "Add images",
+              ecommerce: "Product details",
+              ecommerceHint: "refs",
+              length: "Length",
+              long: "Long",
+              medium: "Medium",
+              mode: "Mode",
+              readFailed: "read",
+              refDimensions: "dim",
+              refRatio: "ratio",
+              refSize: "size",
+              refType: "type",
+              references: "References",
+              remove: "Remove",
+              role: "One reference is",
+              short: "Short",
+              style: "Style",
+              subject: "Subject",
+              wait: "wait",
+              webpage: "Webpage",
+              webpageHint: "web",
+            },
+          },
+        },
+      };
+    }
+    if (name.endsWith("/useMarketingToolAnalytics")) {
+      return {
+        useMarketingToolAnalytics: () => ({
+          trackMarketingToolEvent: (eventName: string) => events.push(eventName),
+          trackResultReady: (nextTask: Value) => {
+            if (nextTask.status === "succeeded") events.push("marketing_tool_generate_result");
+          },
+        }),
+      };
+    }
+    if (name.endsWith("/useMarketingToolPrompts")) {
+      return {
+        useMarketingToolPrompts: (args: Value) => {
+          promptHookArgs.push(args);
+          const { prompts } = args;
+          return {
+            availablePrompts: prompts,
+            draftKey: "draft",
+            hydrated: true,
+            prompt: (extra.selectedPrompt ?? prompts[0])?.prompt ?? "",
+            selectPrompt: () => prompts[0],
+            selectedPrompt: extra.selectedPrompt ?? prompts[0],
+            selectedPromptKey: "selected",
+            selectedPromptSlug: (extra.selectedPrompt ?? prompts[0])?.slug ?? "",
+            setPrompt: () => {},
+          };
+        },
+      };
+    }
+    if (name.endsWith("/i18n")) return { getLocalizedPath: (route: string) => route };
+    if (name.endsWith("/components")) {
+      return {
+        componentCopy: {
+          en: {
+            marketingToolRunner: {
+              auth: {},
+              errors: {
+                generationFailed: "Generation failed",
+                openCanvasFailed: "Could not open canvas",
+                refreshFailed: "Could not refresh",
+                startFailed: "Could not start",
+              },
+              fillVariablesToGenerate: "Fill variables",
+              promptVariables: {},
+            },
+          },
+        },
+      };
+    }
+    if (name.endsWith("/marketing-tools-api")) {
+      return {
+        consumePendingMarketingGeneration: (key: string, options: Value) => {
+          if (!options.ready) return false;
+          const token = storage.get(key);
+          storage.delete(key);
+          return options.canSubmit && token === options.expectedToken;
+        },
+        getPrimaryImageResult: (nextTask: Value) => nextTask?.results?.[0] ?? null,
+        getTaskAspectRatio: () => "1:1",
+        readStorage: (key: string) => storage.get(key) ?? null,
+        removeStorage: (key: string) => storage.delete(key),
+        storageKey: (slug: string, suffix: string) => `${slug}:${suffix}`,
+        toCssAspectRatio: (ratio: string) => ratio,
+        writeStorage: (key: string, value: string) => storage.set(key, value),
+      };
+    }
+    if (name.endsWith("/prompt-quality")) return { extractPromptVariables: () => [] };
+    return {};
+  };
+
   runInNewContext(code, {
     crypto: { randomUUID: () => "pending-token" },
     module,
-    require(name: string) {
-      if (name === "@repo/shared") {
-        return {
-          IMAGE_MODEL_REGISTRY: {
-            "nano-banana-2.1": {
-              id: "nano-banana-2.1",
-              name: "Nano Banana 2.1",
-              supportedAspectRatios: ["1:1", "3:4"],
-              supportedSizes: ["1K", "2K", "4K"],
-              supportsQuality: false,
-            },
-            "gpt-image-2": {
-              id: "gpt-image-2",
-              name: "GPT Image 2",
-              supportedAspectRatios: ["1:1", "16:9"],
-              supportedSizes: ["1K"],
-              supportsQuality: true,
-            },
-            "midjourney-v7": {
-              id: "midjourney-v7",
-              name: "Midjourney V7",
-              supportedAspectRatios: ["1:1", "16:9"],
-              supportedSizes: ["1K"],
-              supportsQuality: false,
-            },
-          },
-        };
-      }
-      if (name === "react") return hooks;
-      if (name === "react/jsx-runtime") return { Fragment: "Fragment", jsx, jsxs: jsx };
-      if (name === "@/lib/api") return { ApiError: TestApiError };
-      if (name === "@/lib/auth-client") {
-        return {
-          useSession: () => ({
-            data: state.signedIn ? { user: { id: "user-1" } } : null,
-            isPending: false,
-            refetch: () => refetch.promise,
-          }),
-        };
-      }
-      if (name === "@/lib/first-purchase")
-        return { promptFirstPurchase: () => state.promptPurchase() };
-      if (name === "@/lib/marketing-tool-client") return client;
-      if (name === "@/lib/poll-task") return { pollTask: () => () => {} };
-      if (name === "@/components/ui/marketing-select") {
-        // The harness renders one node per imported component, so keep the trigger
-        // discoverable as a select and expose the same props the fake tree reads.
-        return { MarketingSelect: "select" };
-      }
-      if (name.endsWith("/MarketingAuthModal")) return { MarketingAuthModal: "MarketingAuthModal" };
-      if (name.endsWith("/MarketingToolPromptVariables")) {
-        return { MarketingToolPromptVariables: "MarketingToolPromptVariables" };
-      }
-      if (name.endsWith("/MarketingToolResultPanel")) {
-        return { MarketingToolResultPanel: "MarketingToolResultPanel" };
-      }
-      if (name.endsWith("/marketing-model-generator-copy")) {
-        return {
-          modelGeneratorCopy: {
-            en: {
-              aspectRatio: "Aspect ratio",
-              console: "Model generator",
-              credits: "Estimated credits",
-              examples: "Prompt examples",
-              generate: "Generate",
-              prompt: "Prompt",
-              signIn: "Sign in to generate",
-              styles: "Style",
-              stylePreview: "Style preview",
-              subject: "Subject",
-              subjectHint: "Keep your own idea. The selected style is applied when you generate.",
-            },
-          },
-        };
-      }
-      if (name.endsWith("/useMarketingToolAnalytics")) {
-        return {
-          useMarketingToolAnalytics: () => ({
-            trackMarketingToolEvent: (eventName: string) => events.push(eventName),
-            trackResultReady: (nextTask: Value) => {
-              if (nextTask.status === "succeeded") events.push("marketing_tool_generate_result");
-            },
-          }),
-        };
-      }
-      if (name.endsWith("/useMarketingToolPrompts")) {
-        return {
-          useMarketingToolPrompts: (args: Value) => {
-            promptHookArgs.push(args);
-            const { prompts } = args;
-            return {
-              availablePrompts: prompts,
-              draftKey: "draft",
-              hydrated: true,
-              prompt: (extra.selectedPrompt ?? prompts[0])?.prompt ?? "",
-              selectPrompt: () => prompts[0],
-              selectedPrompt: extra.selectedPrompt ?? prompts[0],
-              selectedPromptKey: "selected",
-              selectedPromptSlug: (extra.selectedPrompt ?? prompts[0])?.slug ?? "",
-              setPrompt: () => {},
-            };
-          },
-        };
-      }
-      if (name.endsWith("/i18n")) return { getLocalizedPath: (route: string) => route };
-      if (name.endsWith("/components")) {
-        return {
-          componentCopy: {
-            en: {
-              marketingToolRunner: {
-                auth: {},
-                errors: {
-                  generationFailed: "Generation failed",
-                  openCanvasFailed: "Could not open canvas",
-                  refreshFailed: "Could not refresh",
-                  startFailed: "Could not start",
-                },
-                fillVariablesToGenerate: "Fill variables",
-                promptVariables: {},
-              },
-            },
-          },
-        };
-      }
-      if (name.endsWith("/marketing-tools-api")) {
-        return {
-          consumePendingMarketingGeneration: (key: string, options: Value) => {
-            if (!options.ready) return false;
-            const token = storage.get(key);
-            storage.delete(key);
-            return options.canSubmit && token === options.expectedToken;
-          },
-          getPrimaryImageResult: (nextTask: Value) => nextTask?.results?.[0] ?? null,
-          getTaskAspectRatio: () => "1:1",
-          readStorage: (key: string) => storage.get(key) ?? null,
-          removeStorage: (key: string) => storage.delete(key),
-          storageKey: (slug: string, suffix: string) => `${slug}:${suffix}`,
-          toCssAspectRatio: (ratio: string) => ratio,
-          writeStorage: (key: string, value: string) => storage.set(key, value),
-        };
-      }
-      if (name.endsWith("/prompt-quality")) return { extractPromptVariables: () => [] };
-      return {};
-    },
+    require: requireModule,
   });
 
   const render = () => {
@@ -300,7 +366,14 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
       for (const effect of effects.splice(0)) effect();
     } while (dirty);
   };
+  function expand(node: Value): Value {
+    if (node && typeof node === "object" && typeof node.type === "function") {
+      return expand(node.type(node.props));
+    }
+    return node;
+  }
   function find(type: string, node = tree): Value {
+    node = expand(node);
     if (!node || typeof node !== "object") return null;
     if (node.type === type) return node.props;
     for (const child of [node.props?.children].flat(Number.POSITIVE_INFINITY)) {
@@ -310,6 +383,7 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
     return null;
   }
   function findByTestId(testId: string, node = tree): Value {
+    node = expand(node);
     if (!node || typeof node !== "object") return null;
     if (node.props?.["data-testid"] === testId) return node.props;
     for (const child of [node.props?.children].flat(Number.POSITIVE_INFINITY)) {
@@ -319,6 +393,7 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
     return null;
   }
   function findAll(type: string, node = tree): Value[] {
+    node = expand(node);
     if (!node || typeof node !== "object") return [];
     const matches = node.type === type ? [node.props] : [];
     return matches.concat(
@@ -565,4 +640,45 @@ test("image-size presets select only supported sizes and preserve a manual chang
     },
   });
   assert.equal(fallback.findAll("select")[1].value, "1K");
+});
+
+test("Kling long image sends webpage settings without length, aspect, or quality", async () => {
+  const h = harness(true, {
+    modelId: "kling-v4-long-image",
+    page: {
+      modelId: "kling-v4-long-image",
+      route: "/kling-image-4-0-long-image",
+      slug: "kling-image-4-0-long-image",
+      title: "Kling Image 4.0 Long Image",
+    },
+    prompts: [
+      {
+        prompt: "Design a long webpage image for a ceramic studio.",
+        slug: "webpage",
+        suggestedParams: { longImageSkill: "webpage" },
+        title: "Webpage",
+      },
+    ],
+  });
+  const mode = h
+    .findAll("select")
+    .find((select) => select.options?.some((option: Value) => option.value === "webpage"));
+  assert.ok(mode);
+  assert.equal(mode.value, "webpage");
+  assert.equal(
+    h
+      .findAll("select")
+      .some((select) => select.options?.some((option: Value) => option.value === "16:9")),
+    false,
+  );
+  h.findByTestId("model-generator-submit").onClick();
+  await h.settle();
+  assert.equal(h.generateCalls[0].model, "kling-v4-long-image");
+  assert.equal(h.generateCalls[0].aspectRatio, "1:1");
+  assert.equal(h.generateCalls[0].quality, undefined);
+  assert.equal(h.generateCalls[0].longImage.skill, "webpage");
+  assert.equal(h.generateCalls[0].longImage.length, undefined);
+  assert.equal("webpageRoles" in h.generateCalls[0].longImage, false);
+  assert.equal(h.generateCalls[0].referenceImageUrls, undefined);
+  assert.equal(h.generateCalls[0].toolSlug, "kling-image-4-0-long-image");
 });
