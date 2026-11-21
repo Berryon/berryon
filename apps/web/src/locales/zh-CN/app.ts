@@ -56,9 +56,7 @@ export const app = {
   },
   releaseCampaign: {
     dismiss: "关闭发布公告",
-    newLabel: "NEW",
     bar: "Seedream 5.5",
-    learn: "了解新模型",
     eyebrow: "多轮编辑 × Seedream 5.5",
     title: "同一张图，改上一百轮",
     description:

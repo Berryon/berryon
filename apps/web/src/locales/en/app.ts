@@ -57,9 +57,7 @@ export const app = {
   },
   releaseCampaign: {
     dismiss: "Dismiss announcement",
-    newLabel: "NEW",
     bar: "Seedream 5.5",
-    learn: "Explore",
     eyebrow: "Multi-round editing × Seedream 5.5",
     title: "Edit the same image, a hundred times.",
     description:
