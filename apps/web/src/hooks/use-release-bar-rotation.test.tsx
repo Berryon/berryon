@@ -7,7 +7,7 @@ installDomTestGlobals();
 const { act, renderHook } = await import("@testing-library/react");
 const { useReleaseBarRotation } = await import("./use-release-bar-rotation");
 
-test("the bar advances every six seconds and stops after one cycle", async (t) => {
+test("the bar advances every six seconds and loops back to the newest", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
   const { result } = renderHook(() => useReleaseBarRotation({ count: 3, paused: false }));
   assert.equal(result.current.index, 0);
@@ -16,7 +16,7 @@ test("the bar advances every six seconds and stops after one cycle", async (t) =
   await act(async () => t.mock.timers.tick(6000));
   assert.equal(result.current.index, 2);
   await act(async () => t.mock.timers.tick(6000));
-  assert.equal(result.current.index, 2, "stays on the last item");
+  assert.equal(result.current.index, 0, "wraps back to the first item");
 });
 
 test("a paused bar does not advance", async (t) => {
@@ -30,12 +30,12 @@ test("a paused bar does not advance", async (t) => {
   assert.equal(result.current.index, 0);
 });
 
-test("a manual selection stops the rotation", async (t) => {
+test("a manual selection keeps rotating from the selected item", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
   const { result } = renderHook(() => useReleaseBarRotation({ count: 3, paused: false }));
   await act(async () => result.current.select(1));
   await act(async () => t.mock.timers.tick(6000));
-  assert.equal(result.current.index, 1);
+  assert.equal(result.current.index, 2);
 });
 
 test("a single item never starts a timer", async (t) => {

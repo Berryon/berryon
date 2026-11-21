@@ -2,6 +2,7 @@ import { ArrowRight } from "@phosphor-icons/react";
 import { type ComponentType, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
+import { RELEASE_BAR_SLIDE_MS } from "@/components/layout/release-bar-rotation";
 import { useReleaseBarRotation } from "@/hooks/use-release-bar-rotation";
 import { useActiveReleaseCampaigns } from "@/hooks/use-release-campaign-launch";
 import { getDocumentLanguage, getLocalizedPublicPath } from "@/lib/public-locale";
@@ -18,6 +19,13 @@ type CampaignIconState = { Icon: ModelIconComponent } | null;
 function focusStaysInside(container: Element, next: EventTarget | null): boolean {
   if (typeof Node === "undefined" || !(next instanceof Node)) return false;
   return container.contains(next);
+}
+
+/** The bar swaps vertically: the current slide rises from below while the old one is pushed up. */
+function slidePosition(slideIndex: number, index: number, previousIndex: number | null) {
+  if (slideIndex === index) return "current";
+  if (slideIndex === previousIndex) return "leaving";
+  return "waiting";
 }
 
 /** Loads the provider icon only when a slide needs it, so a missing icon cannot blank the bar. */
@@ -55,6 +63,21 @@ export function ReleaseLaunchBarView({
 }) {
   const [paused, setPaused] = useState(false);
   const { index, select } = useReleaseBarRotation({ count: campaigns.length, paused });
+  const [previousIndex, setPreviousIndex] = useState<number | null>(null);
+  const [lastIndex, setLastIndex] = useState(index);
+
+  // Derive the outgoing slide during render, so it starts from the on-screen position instead of
+  // jumping to the hidden slot first.
+  if (lastIndex !== index) {
+    setPreviousIndex(lastIndex);
+    setLastIndex(index);
+  }
+
+  useEffect(() => {
+    if (previousIndex === null) return;
+    const timer = setTimeout(() => setPreviousIndex(null), RELEASE_BAR_SLIDE_MS);
+    return () => clearTimeout(timer);
+  }, [previousIndex]);
 
   if (campaigns.length === 0) return null;
 
@@ -83,19 +106,23 @@ export function ReleaseLaunchBarView({
             event.preventDefault();
             onOpenDialog();
           }}
-          className="group flex min-w-0 flex-1 items-center justify-center rounded-md px-3 py-1 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          className="group relative flex h-10 min-w-0 flex-1 items-center justify-center overflow-hidden rounded-md transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
-          <span aria-live="off" className="grid">
+          <span aria-live="off" className="absolute inset-0">
             {campaigns.map((campaign, slideIndex) => {
-              const current = slideIndex === index;
+              const position = slidePosition(slideIndex, index, previousIndex);
               return (
                 <span
                   key={campaign.id}
-                  aria-hidden={!current}
-                  inert={!current}
+                  aria-hidden={position !== "current"}
+                  inert={position !== "current"}
                   className={cn(
-                    "col-start-1 row-start-1 flex items-center gap-3 transition-opacity motion-reduce:transition-none",
-                    current ? "opacity-100" : "pointer-events-none opacity-0",
+                    "absolute inset-0 flex items-center justify-center gap-3 px-3",
+                    position === "current" &&
+                      "translate-y-0 opacity-100 transition-[translate,opacity] duration-500 ease-out motion-reduce:transition-none",
+                    position === "leaving" &&
+                      "-translate-y-full pointer-events-none opacity-100 transition-[translate,opacity] duration-500 ease-out motion-reduce:transition-none",
+                    position === "waiting" && "translate-y-full pointer-events-none opacity-0",
                   )}
                 >
                   <span className="inline-flex h-[18px] shrink-0 items-center rounded border border-marketing-accent-border bg-marketing-accent-soft px-1.5 font-mono font-semibold text-[10px] text-marketing-accent-strong tracking-wider">

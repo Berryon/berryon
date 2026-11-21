@@ -64,6 +64,9 @@ test("hovering the bar pauses the rotation", async (t) => {
   await act(async () => t.mock.timers.tick(6000));
   assert.equal(linkHref(container), "/oldest");
 
+  await act(async () => t.mock.timers.tick(6000));
+  assert.equal(linkHref(container), "/newest", "the queue wraps instead of stopping");
+
   cleanup();
 });
 
@@ -110,7 +113,7 @@ test("focus leaving the bar resumes the rotation", async (t) => {
   cleanup();
 });
 
-test("a dot jumps to that announcement and stops the rotation", async (t) => {
+test("a dot jumps to that announcement and keeps rotating", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
   const { container } = renderBar();
   const dots = container.querySelectorAll("button");
@@ -120,7 +123,23 @@ test("a dot jumps to that announcement and stops the rotation", async (t) => {
   assert.equal(linkHref(container), "/oldest");
 
   await act(async () => t.mock.timers.tick(6000));
-  assert.equal(linkHref(container), "/oldest", "manual selection stops auto rotation");
+  assert.equal(linkHref(container), "/newest", "the queue keeps cycling from the selection");
+
+  cleanup();
+});
+
+test("the outgoing slide leaves upward while the next one rises from below", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const { container } = renderBar();
+  const dots = container.querySelectorAll("button");
+
+  fireEvent.click(dots[1]);
+
+  const slides = container.querySelectorAll('[aria-live="off"] > span');
+  const classes = [...slides].map((slide) => slide.getAttribute("class") ?? "");
+  assert.ok(classes[1]?.includes("translate-y-0"), "the selected slide sits in place");
+  assert.ok(classes[0]?.includes("-translate-y-full"), "the old slide is pushed out upward");
+  assert.ok(!classes[0]?.includes("translate-y-0"), "the old slide does not stay in place");
 
   cleanup();
 });

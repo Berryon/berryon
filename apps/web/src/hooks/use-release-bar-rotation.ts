@@ -2,16 +2,15 @@ import { useCallback, useEffect, useState } from "react";
 import {
   advanceRotation,
   RELEASE_BAR_ROTATION_MS,
-  type ReleaseBarRotation,
   shouldAutoRotate,
 } from "@/components/layout/release-bar-rotation";
 
 /**
- * Owns only the announcement bar's index. Auto-advance stops after one full cycle, while the
- * pointer or keyboard focus is inside the bar, and for reduced-motion visitors.
+ * Owns only the announcement bar's index. The queue cycles continuously, pausing while the
+ * pointer or keyboard focus is inside the bar, and never auto-advances for reduced-motion visitors.
  */
 export function useReleaseBarRotation({ count, paused }: { count: number; paused: boolean }) {
-  const [rotation, setRotation] = useState<ReleaseBarRotation>({ index: 0, stopped: false });
+  const [index, setIndex] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -20,23 +19,21 @@ export function useReleaseBarRotation({ count, paused }: { count: number; paused
   }, []);
 
   useEffect(() => {
-    // Campaigns arrive in an effect, so count starts at 0 and grows. Never latch `stopped`
-    // here: that would keep the timer from ever starting once the real count lands.
-    if (count <= 1) return;
-    setRotation((prev) => (prev.index >= count ? { index: 0, stopped: false } : prev));
+    // Campaigns arrive in an effect, so the count can shrink or grow after mount.
+    setIndex((prev) => (prev >= count ? 0 : prev));
   }, [count]);
 
   useEffect(() => {
-    if (!shouldAutoRotate(count, reducedMotion) || paused || rotation.stopped) return;
+    if (!shouldAutoRotate(count, reducedMotion) || paused) return;
     const timer = setInterval(() => {
-      setRotation((prev) => advanceRotation(prev.index, count));
+      setIndex((prev) => advanceRotation(prev, count).index);
     }, RELEASE_BAR_ROTATION_MS);
     return () => clearInterval(timer);
-  }, [count, paused, reducedMotion, rotation.stopped]);
+  }, [count, paused, reducedMotion]);
 
-  const select = useCallback((index: number) => {
-    setRotation({ index, stopped: true });
+  const select = useCallback((next: number) => {
+    setIndex(next);
   }, []);
 
-  return { index: rotation.index, select };
+  return { index, select };
 }
