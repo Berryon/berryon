@@ -94,13 +94,14 @@ export function ComposerReferenceChip({
             <TooltipContent
               side="top"
               sideOffset={8}
-              className="pointer-events-none z-330 overflow-hidden rounded-xl border border-border/80 bg-popover p-0 shadow-lg"
+              collisionPadding={8}
+              className="pointer-events-none z-330 rounded-md border border-border/80 bg-popover p-1 shadow-lg"
             >
               <OptimizedCdnImage
                 src={src}
-                preset="small"
+                preset="previewCard"
                 alt={attrs.label}
-                className="h-32 w-32 object-cover"
+                className="block h-auto w-auto max-h-[min(15rem,calc(var(--radix-tooltip-content-available-height)-10px))] max-w-[min(20rem,calc(var(--radix-tooltip-content-available-width)-10px))] object-contain"
                 decoding="async"
               />
             </TooltipContent>
