@@ -1,3 +1,5 @@
+import type { MarketingLocale } from "../../marketing/lib/i18n";
+
 export const OPEN_RELEASE_CAMPAIGN_EVENT = "berryon:open-release-campaign";
 
 export const RELEASE_CAMPAIGN_STORAGE_KEY = "berryon.releaseCampaign.seenIds";
@@ -88,4 +90,69 @@ export function shouldDismissReleaseCampaignAfterStorageChange(
   return (
     changedKey === RELEASE_CAMPAIGN_STORAGE_KEY && !shouldShowReleaseCampaign(storage, campaignId)
   );
+}
+
+/**
+ * An announcement-bar entry. The bar only carries a name and a destination; `target: "dialog"`
+ * marks the one campaign that still explains itself in-app instead of linking out.
+ */
+export type ReleaseCampaign = {
+  id: string;
+  modelId: string;
+  label: Record<MarketingLocale, string>;
+  href: string;
+  startedAt: string;
+  activeDays: number;
+  target?: "dialog";
+};
+
+export const MAX_ACTIVE_RELEASE_CAMPAIGNS = 3;
+
+export const RELEASE_CAMPAIGNS: ReleaseCampaign[] = [
+  {
+    id: ACTIVE_RELEASE_CAMPAIGN.id,
+    modelId: "seedream-5.5",
+    label: {
+      en: "Seedream 5.5",
+      "zh-CN": "Seedream 5.5",
+      ja: "Seedream 5.5",
+      ko: "Seedream 5.5",
+    },
+    href: ACTIVE_RELEASE_CAMPAIGN.href,
+    startedAt: ACTIVE_RELEASE_CAMPAIGN.startedAt,
+    activeDays: 30,
+    target: "dialog",
+  },
+  {
+    id: "2026-11-kling-image-4-0",
+    modelId: "kling-v4-long-image",
+    label: {
+      en: "Kling Image 4.0",
+      "zh-CN": "Kling Image 4.0",
+      ja: "Kling Image 4.0",
+      ko: "Kling Image 4.0",
+    },
+    href: "/kling-4-0",
+    startedAt: "2026-11-20T00:00:00.000Z",
+    activeDays: 30,
+  },
+];
+
+export function isCampaignActive(campaign: ReleaseCampaign, now: number = Date.now()): boolean {
+  const startedAt = Date.parse(campaign.startedAt);
+  return now >= startedAt && now < startedAt + campaign.activeDays * 86_400_000;
+}
+
+/** Newest first, capped so the bar never turns into a queue of stale announcements. */
+export function getActiveCampaigns(
+  now: number = Date.now(),
+  limit: number = MAX_ACTIVE_RELEASE_CAMPAIGNS,
+): ReleaseCampaign[] {
+  return RELEASE_CAMPAIGNS.filter((campaign) => isCampaignActive(campaign, now))
+    .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))
+    .slice(0, limit);
+}
+
+export function getLaunchModelIds(campaigns: ReleaseCampaign[]): Set<string> {
+  return new Set(campaigns.map((campaign) => campaign.modelId));
 }
