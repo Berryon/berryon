@@ -653,6 +653,7 @@ export const canvas = {
     untitled: "未命名脚本",
   },
   vectorLayer: {
+    style: "矢量样式",
     borderWidth: "描边宽度",
     borderColor: "描边颜色",
     title: "矢量图层",

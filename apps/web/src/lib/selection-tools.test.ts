@@ -14,6 +14,8 @@ test("text, media and general object tools follow the entire selection independe
     [["geo", "geo"], "objects"],
     [["group"], "objects"],
     [["geo"], null],
+    [["vector-box"], null],
+    [["vector-box", "vector-box"], "objects"],
   ] as const) {
     assert.equal(getSelectionTools(types.map((type) => ({ type }))), expected, types.join(" + "));
   }

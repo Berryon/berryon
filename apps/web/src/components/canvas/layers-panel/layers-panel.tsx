@@ -23,6 +23,7 @@ import {
 import { selectAndFocusCanvasShape } from "@/lib/canvas-shape-focus";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { PanelHeader, PanelPlaceholder } from "../rail-panel-chrome";
+import { VectorLayerPanel } from "../vector-layer-panel";
 import { ArtworkExportControls } from "./artwork-export-controls";
 import { LayerRow } from "./layer-row";
 import { LayerSelectionActions } from "./layer-selection-actions";
@@ -170,6 +171,18 @@ export function LayersPanel({ onClose }: { onClose?: () => void } = {}) {
                 {t("layers.locate")}
               </button>
             </div>
+          )}
+          {shapes.length === 1 && shapes[0].type === "vector-box" && (
+            <details
+              key={shapes[0].id}
+              className="mb-3"
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              <summary className="cursor-pointer rounded px-1 py-2 text-xs font-medium focus-visible:ring-1">
+                {t("vectorLayer.style")}
+              </summary>
+              <VectorLayerPanel />
+            </details>
           )}
           <fieldset
             className="mb-3 grid min-w-0 grid-cols-4 gap-1 rounded-[8px] border border-border/60 bg-background/40 p-1"

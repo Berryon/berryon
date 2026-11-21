@@ -664,6 +664,7 @@ export const canvas = {
   storyboardTable,
   scriptShape: { untitled: "Untitled script" },
   vectorLayer: {
+    style: "Vector style",
     borderWidth: "Border width",
     borderColor: "Border color",
     title: "Vector layer",
