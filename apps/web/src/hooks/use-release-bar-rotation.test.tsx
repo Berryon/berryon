@@ -44,3 +44,14 @@ test("a single item never starts a timer", async (t) => {
   await act(async () => t.mock.timers.tick(6000));
   assert.equal(result.current.index, 0);
 });
+
+test("campaigns that arrive after mount still start the rotation", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const { result, rerender } = renderHook(
+    ({ count }: { count: number }) => useReleaseBarRotation({ count, paused: false }),
+    { initialProps: { count: 0 } },
+  );
+  rerender({ count: 2 });
+  await act(async () => t.mock.timers.tick(6000));
+  assert.equal(result.current.index, 1);
+});

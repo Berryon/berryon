@@ -147,8 +147,10 @@ export function isCampaignActive(campaign: ReleaseCampaign, now: number = Date.n
 export function getActiveCampaigns(
   now: number = Date.now(),
   limit: number = MAX_ACTIVE_RELEASE_CAMPAIGNS,
+  campaigns: ReleaseCampaign[] = RELEASE_CAMPAIGNS,
 ): ReleaseCampaign[] {
-  return RELEASE_CAMPAIGNS.filter((campaign) => isCampaignActive(campaign, now))
+  return campaigns
+    .filter((campaign) => isCampaignActive(campaign, now))
     .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))
     .slice(0, limit);
 }

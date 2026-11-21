@@ -67,3 +67,8 @@ test("a dialog campaign does not open a new tab", () => {
   });
   assert.equal(html.includes('target="_blank"'), false);
 });
+
+test("the announcement link keeps the full bar width clickable", () => {
+  const html = render({ campaigns: [campaign({ id: "a" })] });
+  assert.match(html, /<a[^>]*class="[^"]*flex-1/);
+});

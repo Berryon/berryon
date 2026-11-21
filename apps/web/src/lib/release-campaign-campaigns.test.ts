@@ -44,6 +44,22 @@ test("an empty window yields no campaigns", () => {
   assert.deepEqual(getActiveCampaigns(Date.parse("2020-01-01T00:00:00.000Z")), []);
 });
 
+test("the limit caps a larger active set, newest first", () => {
+  const now = Date.parse("2026-11-21T00:00:00.000Z");
+  const pools = [1, 2, 3, 4].map((dayOffset) =>
+    campaign({
+      id: `c${dayOffset}`,
+      startedAt: `2026-11-1${dayOffset}T00:00:00.000Z`,
+      activeDays: 30,
+    }),
+  );
+  const active = getActiveCampaigns(now, 3, pools);
+  assert.deepEqual(
+    active.map((c) => c.id),
+    ["c4", "c3", "c2"],
+  );
+});
+
 test("launch model ids come from the given campaigns", () => {
   const ids = getLaunchModelIds([campaign({ id: "a", modelId: "m-1" })]);
   assert.deepEqual([...ids], ["m-1"]);

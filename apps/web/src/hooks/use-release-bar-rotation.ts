@@ -20,10 +20,9 @@ export function useReleaseBarRotation({ count, paused }: { count: number; paused
   }, []);
 
   useEffect(() => {
-    if (count <= 1) {
-      setRotation({ index: 0, stopped: true });
-      return;
-    }
+    // Campaigns arrive in an effect, so count starts at 0 and grows. Never latch `stopped`
+    // here: that would keep the timer from ever starting once the real count lands.
+    if (count <= 1) return;
     setRotation((prev) => (prev.index >= count ? { index: 0, stopped: false } : prev));
   }, [count]);
 

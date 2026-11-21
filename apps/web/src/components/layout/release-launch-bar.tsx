@@ -65,7 +65,7 @@ export function ReleaseLaunchBarView({
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
     >
-      <div className="flex h-10 w-full items-center justify-center gap-3 border-b border-border bg-card px-3 text-foreground">
+      <div className="flex h-10 w-full items-center gap-3 border-b border-border bg-card text-foreground">
         <a
           href={getLocalizedPublicPath(active.href, locale)}
           target={opensDialog ? undefined : "_blank"}
@@ -75,7 +75,7 @@ export function ReleaseLaunchBarView({
             event.preventDefault();
             onOpenDialog();
           }}
-          className="group flex min-w-0 items-center rounded-md px-2 py-1 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          className="group flex min-w-0 flex-1 items-center justify-center rounded-md px-3 py-1 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           <span className="grid">
             {campaigns.map((campaign, slideIndex) => {
@@ -118,7 +118,7 @@ export function ReleaseLaunchBarView({
           </span>
         </a>
         {campaigns.length > 1 ? (
-          <span className="flex items-center gap-1">
+          <span className="flex shrink-0 items-center gap-1 pr-3">
             {campaigns.map((campaign, slideIndex) => (
               <button
                 key={campaign.id}
