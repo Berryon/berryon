@@ -50,7 +50,6 @@ type PreparedPrompt = {
   promptSlug: string;
 };
 
-
 type Props = {
   controls?: ReactNode;
   generateImage?: typeof generateMarketingToolImage;
