@@ -19,10 +19,11 @@ import { type CSSProperties, useCallback, useEffect, useRef, useState } from "re
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { useReleaseCampaignLaunch } from "@/hooks/use-release-campaign-launch";
+import { useActiveReleaseCampaigns } from "@/hooks/use-release-campaign-launch";
 import { api } from "@/lib/api";
 import { getModelDescriptionKey } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
+import { getLaunchModelIds } from "@/lib/release-campaign";
 import { cn } from "@/lib/utils";
 import { IMAGE_MODELS, type MediaMode, VIDEO_MODELS } from "@/stores/ai-store-constants";
 import { openSubscriptionDialog } from "@/stores/use-subscription-store";
@@ -215,7 +216,7 @@ export function ModelSelect({
     setCurrentVideoModel,
   ]);
 
-  const showLaunchBadge = useReleaseCampaignLaunch(30);
+  const launchModelIds = getLaunchModelIds(useActiveReleaseCampaigns());
 
   const menu =
     open && menuStyle && typeof document !== "undefined" ? (
@@ -321,7 +322,7 @@ export function ModelSelect({
                     <span className="truncate whitespace-nowrap font-medium">
                       {modelMenuName(model, t)}
                     </span>
-                    {showLaunchBadge && model.id === "seedream-5.5" && (
+                    {launchModelIds.has(model.id) && (
                       <span className="shrink-0 rounded border border-border px-1 py-0.5 text-[9px] leading-none">
                         {t("newModel")}
                       </span>

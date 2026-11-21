@@ -26,3 +26,10 @@ test("model select quotes fixed-output image models with their actual result cou
     /numberOfImages: resolveImageOutputCount\(model as ImageModelConfig, 1\)/,
   );
 });
+
+test("model select marks every active launch model instead of a hardcoded one", () => {
+  assert.match(modelSelectSource, /getLaunchModelIds/);
+  assert.match(modelSelectSource, /useActiveReleaseCampaigns/);
+  assert.match(modelSelectSource, /launchModelIds\.has\(model\.id\)/);
+  assert.doesNotMatch(modelSelectSource, /model\.id === "seedream-5\.5"/);
+});
