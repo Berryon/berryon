@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import {
   advanceRotation,
   RELEASE_BAR_ROTATION_MS,
-  shouldAutoRotate,
   type ReleaseBarRotation,
+  shouldAutoRotate,
 } from "@/components/layout/release-bar-rotation";
 
 /**

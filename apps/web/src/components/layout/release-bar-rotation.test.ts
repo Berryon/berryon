@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  advanceRotation,
-  RELEASE_BAR_ROTATION_MS,
-  shouldAutoRotate,
-} from "./release-bar-rotation";
+import { advanceRotation, RELEASE_BAR_ROTATION_MS, shouldAutoRotate } from "./release-bar-rotation";
 
 test("a single item never auto-rotates", () => {
   assert.equal(shouldAutoRotate(1, false), false);

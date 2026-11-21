@@ -2,8 +2,8 @@ import { ArrowRight } from "@phosphor-icons/react";
 import { type ComponentType, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
-import { useActiveReleaseCampaigns } from "@/hooks/use-release-campaign-launch";
 import { useReleaseBarRotation } from "@/hooks/use-release-bar-rotation";
+import { useActiveReleaseCampaigns } from "@/hooks/use-release-campaign-launch";
 import { getDocumentLanguage, getLocalizedPublicPath } from "@/lib/public-locale";
 import { OPEN_RELEASE_CAMPAIGN_EVENT, type ReleaseCampaign } from "@/lib/release-campaign";
 import { captureException } from "@/lib/sentry";
@@ -59,14 +59,12 @@ export function ReleaseLaunchBarView({
     <aside
       className={fixed ? "fixed inset-x-0 z-50" : "relative"}
       style={fixed ? { top: "var(--impersonation-height, 0px)" } : undefined}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
     >
-      <div
-        className="flex h-10 w-full items-center justify-center gap-3 border-b border-border bg-card px-3 text-foreground"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onFocusCapture={() => setPaused(true)}
-        onBlurCapture={() => setPaused(false)}
-      >
+      <div className="flex h-10 w-full items-center justify-center gap-3 border-b border-border bg-card px-3 text-foreground">
         <a
           href={getLocalizedPublicPath(active.href, locale)}
           target={opensDialog ? undefined : "_blank"}
