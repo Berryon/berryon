@@ -55,6 +55,6 @@ test("the registry ships Seedream 5.5 with the dialog target and Kling Image 4.0
   assert.equal(seedream?.target, "dialog");
   assert.equal(seedream?.href, "/seedream-5-5");
   assert.equal(kling?.modelId, "kling-v4-long-image");
-  assert.equal(kling?.href, "/kling-4-0");
+  assert.equal(kling?.href, "/kling-image-4-0-long-image");
   assert.equal(kling?.target, undefined);
 });

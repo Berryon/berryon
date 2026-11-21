@@ -132,7 +132,7 @@ export const RELEASE_CAMPAIGNS: ReleaseCampaign[] = [
       ja: "Kling Image 4.0",
       ko: "Kling Image 4.0",
     },
-    href: "/kling-4-0",
+    href: "/kling-image-4-0-long-image",
     startedAt: "2026-11-20T00:00:00.000Z",
     activeDays: 30,
   },
