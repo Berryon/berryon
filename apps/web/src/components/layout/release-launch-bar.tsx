@@ -11,17 +11,18 @@ import { cn } from "@/lib/utils";
 import { releaseCampaignLaunchCopy } from "../../../marketing/data/locales/release-campaign";
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
 
-type ModelIconComponent = ComponentType<{ size?: number }>;
+type ModelIconComponent = ComponentType<{ size?: number | string; className?: string }>;
+type CampaignIconState = { Icon: ModelIconComponent } | null;
 
 /** Loads the provider icon only when a slide needs it, so a missing icon cannot blank the bar. */
 function CampaignIcon({ modelId }: { modelId: string }) {
-  const [Icon, setIcon] = useState<ModelIconComponent | null>(null);
+  const [icon, setIcon] = useState<CampaignIconState>(null);
 
   useEffect(() => {
     let cancelled = false;
     import("@/lib/model-icons")
       .then(({ getModelIcon }) => {
-        if (!cancelled) setIcon(() => getModelIcon(modelId).Mono);
+        if (!cancelled) setIcon({ Icon: getModelIcon(modelId).Mono });
       })
       .catch((error) => {
         captureException(error, { tags: { component: "ReleaseLaunchBar" } });
@@ -31,10 +32,10 @@ function CampaignIcon({ modelId }: { modelId: string }) {
     };
   }, [modelId]);
 
-  if (!Icon) return <span className="block h-[18px] w-[18px]" />;
+  if (!icon) return <span className="block h-[18px] w-[18px]" />;
+  const { Icon } = icon;
   return <Icon size={18} />;
 }
-
 export function ReleaseLaunchBarView({
   campaigns,
   locale,
