@@ -14,6 +14,12 @@ import type { MarketingLocale } from "../../../marketing/lib/i18n";
 type ModelIconComponent = ComponentType<{ size?: number | string; className?: string }>;
 type CampaignIconState = { Icon: ModelIconComponent } | null;
 
+/** Moving focus between two controls inside the bar must not count as leaving it. */
+function focusStaysInside(container: Element, next: EventTarget | null): boolean {
+  if (typeof Node === "undefined" || !(next instanceof Node)) return false;
+  return container.contains(next);
+}
+
 /** Loads the provider icon only when a slide needs it, so a missing icon cannot blank the bar. */
 function CampaignIcon({ modelId }: { modelId: string }) {
   const [icon, setIcon] = useState<CampaignIconState>(null);
@@ -63,7 +69,9 @@ export function ReleaseLaunchBarView({
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
+      onBlurCapture={(event) => {
+        if (!focusStaysInside(event.currentTarget, event.relatedTarget)) setPaused(false);
+      }}
     >
       <div className="flex h-10 w-full items-center gap-3 border-b border-border bg-card text-foreground">
         <a
@@ -77,7 +85,7 @@ export function ReleaseLaunchBarView({
           }}
           className="group flex min-w-0 flex-1 items-center justify-center rounded-md px-3 py-1 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
-          <span className="grid">
+          <span aria-live="off" className="grid">
             {campaigns.map((campaign, slideIndex) => {
               const current = slideIndex === index;
               return (
@@ -87,7 +95,7 @@ export function ReleaseLaunchBarView({
                   inert={!current}
                   className={cn(
                     "col-start-1 row-start-1 flex items-center gap-3 transition-opacity motion-reduce:transition-none",
-                    current ? "opacity-100" : "opacity-0",
+                    current ? "opacity-100" : "pointer-events-none opacity-0",
                   )}
                 >
                   <span className="inline-flex h-[18px] shrink-0 items-center rounded border border-marketing-accent-border bg-marketing-accent-soft px-1.5 font-mono font-semibold text-[10px] text-marketing-accent-strong tracking-wider">
@@ -139,29 +147,27 @@ export function ReleaseLaunchBarView({
   );
 }
 
-export function ReleaseLaunchBar({
-  locale,
-  fixed = false,
-}: {
-  locale?: MarketingLocale;
-  fixed?: boolean;
-}) {
-  const campaigns = useActiveReleaseCampaigns();
-  const { i18n } = useTranslation();
-  const location = useLocation();
-  const resolvedLocale =
-    locale ?? getDocumentLanguage(location.pathname, i18n.resolvedLanguage ?? "en");
-
+function useLaunchBarHeight(fixed: boolean, count: number) {
   useEffect(() => {
     if (!fixed) return;
-    document.documentElement.style.setProperty(
-      "--launch-bar-height",
-      campaigns.length > 0 ? "40px" : "0px",
-    );
+    document.documentElement.style.setProperty("--launch-bar-height", count > 0 ? "40px" : "0px");
     return () => {
       document.documentElement.style.removeProperty("--launch-bar-height");
     };
-  }, [campaigns.length, fixed]);
+  }, [count, fixed]);
+}
+
+/** Resolves the locale from the router; only mounted when no explicit locale was given. */
+function RouterReleaseLaunchBar({ fixed }: { fixed: boolean }) {
+  const { i18n } = useTranslation();
+  const location = useLocation();
+  const locale = getDocumentLanguage(location.pathname, i18n.resolvedLanguage ?? "en");
+  return <ResolvedReleaseLaunchBar locale={locale} fixed={fixed} />;
+}
+
+function ResolvedReleaseLaunchBar({ locale, fixed }: { locale: MarketingLocale; fixed: boolean }) {
+  const campaigns = useActiveReleaseCampaigns();
+  useLaunchBarHeight(fixed, campaigns.length);
 
   const openDialog = useCallback(() => {
     window.dispatchEvent(new Event(OPEN_RELEASE_CAMPAIGN_EVENT));
@@ -170,9 +176,22 @@ export function ReleaseLaunchBar({
   return (
     <ReleaseLaunchBarView
       campaigns={campaigns}
-      locale={resolvedLocale}
+      locale={locale}
       fixed={fixed}
       onOpenDialog={openDialog}
     />
   );
+}
+
+export function ReleaseLaunchBar({
+  locale,
+  fixed = false,
+}: {
+  locale?: MarketingLocale;
+  fixed?: boolean;
+}) {
+  // Public surfaces pass the locale they already resolved, so the bar must not require a
+  // router or i18n provider just to render.
+  if (locale) return <ResolvedReleaseLaunchBar locale={locale} fixed={fixed} />;
+  return <RouterReleaseLaunchBar fixed={fixed} />;
 }

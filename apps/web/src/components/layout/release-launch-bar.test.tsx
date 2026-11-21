@@ -3,7 +3,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReleaseCampaign } from "@/lib/release-campaign";
-import { ReleaseLaunchBarView } from "./release-launch-bar";
+import { ReleaseLaunchBar, ReleaseLaunchBarView } from "./release-launch-bar";
 
 const labels = { en: "x", "zh-CN": "x", ja: "x", ko: "x" };
 
@@ -71,4 +71,20 @@ test("a dialog campaign does not open a new tab", () => {
 test("the announcement link keeps the full bar width clickable", () => {
   const html = render({ campaigns: [campaign({ id: "a" })] });
   assert.match(html, /<a[^>]*class="[^"]*flex-1/);
+});
+
+test("inactive slides cannot catch pointer events", () => {
+  const html = render({
+    campaigns: [campaign({ id: "new" }), campaign({ id: "old", href: "/old" })],
+  });
+  assert.match(html, /aria-hidden="true"[^>]*pointer-events-none/);
+});
+
+test("the rotating container opts out of live-region announcements", () => {
+  const html = render({ campaigns: [campaign({ id: "a" }), campaign({ id: "b" })] });
+  assert.match(html, /aria-live="off"/);
+});
+
+test("a bar given a locale renders without router or i18n contexts", () => {
+  assert.equal(renderToStaticMarkup(createElement(ReleaseLaunchBar, { locale: "en" })), "");
 });

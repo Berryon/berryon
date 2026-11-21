@@ -216,7 +216,8 @@ export function ModelSelect({
     setCurrentVideoModel,
   ]);
 
-  const launchModelIds = getLaunchModelIds(useActiveReleaseCampaigns());
+  // Mark every launch model, not just the window the announcement bar rotates through.
+  const launchModelIds = getLaunchModelIds(useActiveReleaseCampaigns(Number.POSITIVE_INFINITY));
 
   const menu =
     open && menuStyle && typeof document !== "undefined" ? (

@@ -80,6 +80,36 @@ test("keyboard focus pauses the rotation", async (t) => {
   cleanup();
 });
 
+test("focus moving between bar controls keeps the rotation paused", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const { container } = renderBar();
+  const link = container.querySelector("a");
+  const dot = container.querySelector("button");
+  assert.ok(link);
+  assert.ok(dot);
+
+  fireEvent.focus(link);
+  fireEvent.blur(link, { relatedTarget: dot });
+  await act(async () => t.mock.timers.tick(6000));
+  assert.equal(linkHref(container), "/newest", "focus is still inside the bar");
+
+  cleanup();
+});
+
+test("focus leaving the bar resumes the rotation", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const { container } = renderBar();
+  const link = container.querySelector("a");
+  assert.ok(link);
+
+  fireEvent.focus(link);
+  fireEvent.blur(link, { relatedTarget: document.body });
+  await act(async () => t.mock.timers.tick(6000));
+  assert.equal(linkHref(container), "/oldest");
+
+  cleanup();
+});
+
 test("a dot jumps to that announcement and stops the rotation", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
   const { container } = renderBar();
