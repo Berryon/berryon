@@ -2,7 +2,7 @@ import { Image } from "@phosphor-icons/react";
 import type { ProjectSummary } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import type { AppLanguage } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import { projectEditorTypeLabelKey, projectRoute } from "@/lib/project-list-view";
@@ -48,7 +48,7 @@ export function ProjectList({
                 >
                   <span className="relative block h-9 w-14 shrink-0 overflow-hidden rounded-md bg-muted/60">
                     {project.images?.[0]?.r2Url ? (
-                      <CdnMediaPreview
+                      <MediaThumbnail
                         src={project.images[0].r2Url}
                         mediaType={project.images[0].mediaType}
                         imagePreset="assetCard"

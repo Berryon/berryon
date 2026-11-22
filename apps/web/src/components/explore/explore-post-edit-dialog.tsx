@@ -7,7 +7,7 @@ import type {
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -289,7 +289,7 @@ export function ExplorePostEditDialog({ work, open, onOpenChange }: ExplorePostE
                     )}
                   >
                     <div className="aspect-square">
-                      <CdnMediaPreview
+                      <MediaThumbnail
                         src={asset.url}
                         mediaType={asset.mediaType}
                         imagePreset="thumb"

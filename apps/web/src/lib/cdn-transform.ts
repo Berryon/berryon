@@ -51,13 +51,28 @@ interface BuildVideoPosterOptions extends TransformOptions {
   preset: CdnVideoPosterPresetName;
 }
 
-function getDefaultCdnDomain(): string {
+// Berryon serves user media from more than one R2 custom domain: uploads and published work
+// live on the img host, Workflow results live on the media host, and `.art` stays valid for
+// stored legacy URLs. All of them are the same zone, so the same transformations apply.
+const DEFAULT_MEDIA_CDN_DOMAINS = [
+  "img.berryon.ai",
+  "media.berryon.ai",
+  "img.berryon.art",
+  "media.berryon.art",
+] as const;
+
+function getConfiguredCdnDomain(): string | undefined {
   const env = import.meta.env as Record<string, string | undefined> | undefined;
-  return env?.VITE_R2_CDN_DOMAIN ?? "img.berryon.ai";
+  const configured = env?.VITE_R2_CDN_DOMAIN?.trim();
+  return configured && configured.length > 0 ? configured : undefined;
 }
 
-function getCdnDomain(options: TransformOptions): string {
-  return options.cdnDomain ?? getDefaultCdnDomain();
+/** Hosts that may be transformed; an explicit `cdnDomain` option still narrows to one host. */
+export function getMediaCdnDomains(options: TransformOptions = {}): readonly string[] {
+  if (options.cdnDomain) return [options.cdnDomain];
+  const configured = getConfiguredCdnDomain();
+  if (!configured) return DEFAULT_MEDIA_CDN_DOMAINS;
+  return [configured, ...DEFAULT_MEDIA_CDN_DOMAINS.filter((domain) => domain !== configured)];
 }
 
 function parseHttpUrl(src: string): URL | null {
@@ -96,7 +111,7 @@ export function isTransformableCdnUrl(src: string, options: TransformOptions = {
   const url = parseHttpUrl(src);
   if (!url) return false;
 
-  return url.hostname === getCdnDomain(options);
+  return getMediaCdnDomains(options).includes(url.hostname);
 }
 
 function buildOptionsString(options: Record<string, string | number | undefined>): string {

@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { getExploreWorkRoute } from "@/lib/routes";
 import { getVisibleExploreCategory } from "@/lib/showcase";
 
@@ -27,7 +27,7 @@ function ExploreCover({ work }: { work: ExploreWorkSummary }) {
   }
 
   return (
-    <CdnMediaPreview
+    <MediaThumbnail
       src={work.coverUrl}
       mediaType={null}
       imagePreset="projectCard"

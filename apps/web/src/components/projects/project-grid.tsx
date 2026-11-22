@@ -1,7 +1,7 @@
 import { Image } from "@phosphor-icons/react";
 import type { ProjectSummary } from "@repo/shared";
 import { Link } from "react-router";
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Card, CardContent } from "@/components/ui/card";
 import type { AppLanguage } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
@@ -26,7 +26,7 @@ export function ProjectGrid({
             <Card className="overflow-hidden border-white/10 bg-white/2 transition-colors hover:bg-white/5">
               <div className="relative aspect-16/10 bg-muted/60">
                 {project.images?.[0]?.r2Url ? (
-                  <CdnMediaPreview
+                  <MediaThumbnail
                     src={project.images[0].r2Url}
                     mediaType={project.images[0].mediaType}
                     imagePreset="projectCard"

@@ -6,7 +6,7 @@ import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -152,7 +152,7 @@ function ExploreMasonryCard({
       >
         <div className="absolute inset-0 overflow-hidden bg-muted/30">
           {work.coverUrl ? (
-            <CdnMediaPreview
+            <MediaThumbnail
               src={work.coverUrl}
               mediaType={null}
               imagePreset="preview"

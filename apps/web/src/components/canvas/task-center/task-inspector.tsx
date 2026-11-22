@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import { CdnImage } from "@/components/common/cdn-image";
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
 import { useTaskCancellable } from "@/hooks/use-task-cancellable";
 import type { PlacedBox } from "@/lib/image-assets";
@@ -355,7 +355,7 @@ export function TaskInspector({
                 )}
                 style={{ aspectRatio: getTaskResultAspectRatio(task, result) }}
               >
-                <CdnMediaPreview
+                <MediaThumbnail
                   src={result.url}
                   mediaType={result.mediaType}
                   imagePreset="thumb"

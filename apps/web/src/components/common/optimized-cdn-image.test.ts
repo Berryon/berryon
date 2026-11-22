@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { marketingAssets, marketingAssetUrl } from "../../../marketing/lib/marketing-assets";
 import { CdnImage } from "./cdn-image";
-import { CdnMediaPreview, OptimizedCdnImage, VideoPosterImage } from "./optimized-cdn-image";
+import { OptimizedCdnImage } from "./optimized-cdn-image";
 
 function renderForwardRefComponent(component: unknown, props: Record<string, unknown>) {
   return (
@@ -31,20 +31,6 @@ test("OptimizedCdnImage renders through CdnImage with a transformed src", () => 
   assert.equal(element.props.draggable, false);
 });
 
-test("VideoPosterImage renders through CdnImage with a media frame src", () => {
-  const element = renderForwardRefComponent(VideoPosterImage, {
-    src: "https://img.berryon.ai/projects/p/videos/v.mp4",
-    preset: "thumb",
-    alt: "",
-  });
-
-  assert.equal(element.type, CdnImage);
-  assert.equal(
-    element.props.src,
-    "https://img.berryon.ai/cdn-cgi/media/mode=frame,time=1s,width=160,height=160,fit=cover,format=jpg/https://img.berryon.ai/projects/p/videos/v.mp4",
-  );
-});
-
 test("public asset aliases resolve before display transforms while originals remain canonical", () => {
   const src = "/home-proof/perfume.webp";
   const original = marketingAssetUrl(src);
@@ -69,47 +55,11 @@ test("public asset aliases resolve before display transforms while originals rem
   assert.equal(disabled.props.src, original);
 });
 
-test("optimized media components preserve non-transformable sources", () => {
+test("optimized images preserve non-transformable sources", () => {
   const image = renderForwardRefComponent(OptimizedCdnImage, {
     src: "https://example.com/a.png",
     preset: "assetCard",
   });
-  const poster = renderForwardRefComponent(VideoPosterImage, {
-    src: "https://example.com/v.mp4",
-    preset: "assetCard",
-  });
 
   assert.equal(image.props.src, "https://example.com/a.png");
-  assert.equal(poster.props.src, "https://example.com/v.mp4");
-});
-
-test("CdnMediaPreview uses video poster transforms for explicit video media", () => {
-  const element = renderForwardRefComponent(CdnMediaPreview, {
-    src: "https://img.berryon.ai/projects/p/videos/v.mp4",
-    mediaType: "video",
-    imagePreset: "projectCard",
-    videoPreset: "assetCard",
-    alt: "Project",
-  });
-
-  assert.equal(element.type, CdnImage);
-  assert.equal(
-    element.props.src,
-    "https://img.berryon.ai/cdn-cgi/media/mode=frame,time=1s,width=640,height=640,fit=cover,format=jpg/https://img.berryon.ai/projects/p/videos/v.mp4",
-  );
-});
-
-test("CdnMediaPreview falls back to URL extension when media type is missing", () => {
-  const element = renderForwardRefComponent(CdnMediaPreview, {
-    src: "https://img.berryon.ai/projects/p/videos/v.mp4",
-    imagePreset: "projectCard",
-    videoPreset: "assetCard",
-    alt: "Project",
-  });
-
-  assert.equal(element.type, CdnImage);
-  assert.equal(
-    element.props.src,
-    "https://img.berryon.ai/cdn-cgi/media/mode=frame,time=1s,width=640,height=640,fit=cover,format=jpg/https://img.berryon.ai/projects/p/videos/v.mp4",
-  );
 });

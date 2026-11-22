@@ -16,7 +16,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import { useConfirm } from "@/components/common/dialogs";
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTaskCancellable } from "@/hooks/use-task-cancellable";
@@ -144,7 +144,7 @@ function TaskMediaTile({
             : "block w-full overflow-hidden rounded-lg bg-muted/30 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         }
       >
-        <CdnMediaPreview
+        <MediaThumbnail
           src={result.url}
           mediaType={result.mediaType}
           imagePreset="preview"

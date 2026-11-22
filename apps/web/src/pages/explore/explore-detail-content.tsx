@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { CdnImage } from "@/components/common/cdn-image";
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { LoadingScreen } from "@/components/loading-screen";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -283,7 +283,7 @@ export function ExploreDetailContent({
                         : "border-border/70 hover:border-border",
                     )}
                   >
-                    <CdnMediaPreview
+                    <MediaThumbnail
                       src={asset.url}
                       mediaType={asset.mediaType}
                       imagePreset="thumb"
@@ -382,7 +382,7 @@ export function ExploreDetailContent({
                             key={reference.mediaId}
                             className="aspect-square overflow-hidden rounded-lg border border-border/70 bg-muted/30"
                           >
-                            <CdnMediaPreview
+                            <MediaThumbnail
                               src={reference.url}
                               mediaType={reference.mediaType}
                               imagePreset="thumb"

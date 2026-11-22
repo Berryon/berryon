@@ -9,7 +9,7 @@ import type { ExploreMediaType, ExploreWorkSummary } from "@repo/shared";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -181,7 +181,7 @@ export function ExplorePostMediaDialog({ work, open, onOpenChange }: ExplorePost
                       )}
                     >
                       <div className="relative aspect-square bg-muted/30">
-                        <CdnMediaPreview
+                        <MediaThumbnail
                           src={media.url}
                           mediaType={media.mediaType}
                           imagePreset="thumb"
@@ -232,7 +232,7 @@ export function ExplorePostMediaDialog({ work, open, onOpenChange }: ExplorePost
                       className="flex gap-2 rounded-lg border border-border bg-background p-2"
                     >
                       <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md bg-muted/30">
-                        <CdnMediaPreview
+                        <MediaThumbnail
                           src={media.url}
                           mediaType={media.mediaType}
                           imagePreset="thumb"

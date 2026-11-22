@@ -5,7 +5,7 @@ import type {
   PublishExploreAssetSelection,
 } from "@repo/shared";
 import { useTranslation } from "react-i18next";
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -115,7 +115,7 @@ function SelectedMediaPreview({
               key={`${task.id}-${result.mediaId}`}
               className="overflow-hidden rounded-lg border border-border bg-background"
             >
-              <CdnMediaPreview
+              <MediaThumbnail
                 src={result.url}
                 mediaType={result.mediaType}
                 imagePreset="thumb"

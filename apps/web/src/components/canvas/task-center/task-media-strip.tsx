@@ -2,7 +2,7 @@ import { CheckIcon, FilmSlateIcon, ImageIcon } from "@phosphor-icons/react";
 import type { GenerationTaskSummary } from "@repo/shared";
 import type { WheelEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { CdnMediaPreview } from "@/components/common/optimized-cdn-image";
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { cn } from "@/lib/utils";
 import type { TaskResult, TaskSelectionConfig } from "./task-center-types";
 import {
@@ -70,7 +70,7 @@ export function TaskMediaStrip({
               aria-label={t("rail.taskCenter.selectResult", { index: index + 1 })}
               className="h-full w-full"
             >
-              <CdnMediaPreview
+              <MediaThumbnail
                 src={result.url}
                 mediaType={result.mediaType}
                 imagePreset="thumb"

@@ -11,7 +11,7 @@ import type { GenerationTaskSummary } from "@repo/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { OptimizedCdnImage, VideoPosterImage } from "@/components/common/optimized-cdn-image";
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
@@ -37,25 +37,16 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
   if (thumbnailUrl && !isActive && !isFailed) {
     return (
       <div className="relative h-full w-full">
-        {isVideo ? (
-          <VideoPosterImage
-            src={thumbnailUrl}
-            preset="thumb"
-            alt=""
-            className="h-full w-full rounded-lg object-cover"
-            loading="lazy"
-            decoding="async"
-          />
-        ) : (
-          <OptimizedCdnImage
-            src={thumbnailUrl}
-            preset="thumb"
-            alt=""
-            className="h-full w-full rounded-lg object-cover"
-            loading="lazy"
-            decoding="async"
-          />
-        )}
+        <MediaThumbnail
+          src={thumbnailUrl}
+          mediaType={isVideo ? "video" : "image"}
+          imagePreset="thumb"
+          videoPreset="thumb"
+          alt=""
+          className="h-full w-full rounded-lg object-cover"
+          loading="lazy"
+          decoding="async"
+        />
         {extraResultCount > 0 ? (
           <span className="pointer-events-none absolute right-[3px] bottom-[3px] rounded bg-background/80 px-1.5 py-0.5 text-[9px] font-semibold text-foreground backdrop-blur-xs">
             +{extraResultCount}

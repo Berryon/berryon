@@ -55,14 +55,27 @@ test("200px display thumbnails scale down without a crop, fixed height, or sourc
   assert.doesNotMatch(transformed, /height=|gravity=|fit=crop/);
 });
 
-test("other CDN hosts retain original URLs until explicitly configured", () => {
-  const source = "https://media.berryon.ai/projects/p/images/image.png";
-  assert.equal(isTransformableCdnUrl(source), false);
-  assert.equal(buildCdnImageUrl(source, { preset: "previewThumb" }), source);
-  assert.equal(buildCdnImageUrl(source, { preset: "previewThumb", enabled: false }), source);
-  const video = "https://media.berryon.ai/projects/p/videos/video.mp4";
-  assert.equal(buildCdnVideoPosterUrl(video, { preset: "thumb" }), video);
-  assert.equal(buildCdnVideoPosterUrl(video, { preset: "thumb", enabled: false }), video);
+test("every Berryon media host is transformable, including Workflow results and legacy .art URLs", () => {
+  for (const host of [
+    "img.berryon.ai",
+    "media.berryon.ai",
+    "img.berryon.art",
+    "media.berryon.art",
+  ]) {
+    const image = `https://${host}/projects/p/images/image.png`;
+    assert.equal(isTransformableCdnUrl(image), true, host);
+    assert.match(buildCdnImageUrl(image, { preset: "previewThumb" }), /\/cdn-cgi\/image\//, host);
+    assert.match(
+      buildCdnVideoPosterUrl(`https://${host}/projects/p/videos/video.mp4`, { preset: "thumb" }),
+      /\/cdn-cgi\/media\//,
+      host,
+    );
+  }
+
+  const external = "https://example.com/projects/p/images/image.png";
+  assert.equal(isTransformableCdnUrl(external), false);
+  assert.equal(buildCdnImageUrl(external, { preset: "previewThumb" }), external);
+  assert.equal(buildCdnImageUrl(external, { preset: "previewThumb", enabled: false }), external);
 });
 
 test("explicit domain overrides select only that exact host without adding default domains", () => {
@@ -141,6 +154,7 @@ test("cdn transform helpers can be disabled explicitly", () => {
 
 test("isTransformableCdnUrl only accepts configured R2 CDN HTTP URLs", () => {
   assert.equal(isTransformableCdnUrl("https://img.berryon.ai/projects/p/images/a.png"), true);
+  assert.equal(isTransformableCdnUrl("https://media.berryon.ai/generation-results/t/a/0"), true);
   assert.equal(isTransformableCdnUrl("http://img.berryon.ai/projects/p/images/a.png"), true);
   assert.equal(isTransformableCdnUrl("https://example.com/projects/p/images/a.png"), false);
   assert.equal(isTransformableCdnUrl("blob:https://img.berryon.ai/a"), false);

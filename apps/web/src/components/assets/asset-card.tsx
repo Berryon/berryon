@@ -15,7 +15,8 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useConfirm, usePrompt } from "@/components/common/dialogs";
-import { OptimizedCdnImage, VideoPosterImage } from "@/components/common/optimized-cdn-image";
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
+import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -156,9 +157,12 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
             </div>
           ) : asset.type === "video" ? (
             asset.r2Url ? (
-              <VideoPosterImage
-                src={asset.thumbnailR2Url ?? asset.r2Url}
-                preset="assetCard"
+              <MediaThumbnail
+                src={asset.r2Url}
+                mediaType="video"
+                coverSrc={asset.thumbnailR2Url}
+                imagePreset="assetCard"
+                videoPreset="assetCard"
                 alt={asset.title}
                 className="h-full w-full object-cover"
                 loading="lazy"
