@@ -24,6 +24,7 @@ const unitTests = [
   "generation-task-worker-logging",
   "provider-errors",
   "r2-read",
+  "media-cover",
   "generation-context-compiler",
   "generation-execution-engine",
   "generation-execution-spec",
