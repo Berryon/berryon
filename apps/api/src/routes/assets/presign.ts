@@ -28,6 +28,7 @@ import {
 } from "../../lib/rate-limit";
 import { err, errors, ok } from "../../lib/response";
 import { checkWorkspaceStorageQuota, incrementAssetStorageUsage } from "../../lib/storage-service";
+import { generateUploadVideoCover } from "../../lib/upload-video-cover";
 import "../../services/types";
 
 function extFromMime(mime: string): string {
@@ -149,7 +150,7 @@ export const presignRoute = new Hono()
       : contentType.startsWith("audio/")
         ? "audio"
         : "image";
-    return getDb().transaction(async (tx) => {
+    const result = await getDb().transaction(async (tx) => {
       const [owner] = await tx
         .select({ id: user.id })
         .from(user)
@@ -261,6 +262,38 @@ export const presignRoute = new Hono()
         })
         .returning();
       await incrementAssetStorageUsage(session.user.id, assetType, head.size, tx);
-      return ok(c, { id: asset.id, r2Url: asset.r2Url, type: asset.type, title: asset.title }, 201);
+      return { created: asset };
     });
+
+    if (result instanceof Response) return result;
+
+    const created = result.created;
+    let coverUrl: string | null = null;
+    if (created.type === "video" && created.r2Url && created.r2Key) {
+      const cover = await generateUploadVideoCover({
+        videoUrl: created.r2Url,
+        key: created.r2Key,
+        durationSeconds: created.duration,
+        r2: r2Service,
+      });
+      if (cover) {
+        coverUrl = cover.coverUrl;
+        await getDb()
+          .update(assets)
+          .set({ thumbnailR2Key: cover.coverKey, thumbnailR2Url: cover.coverUrl })
+          .where(eq(assets.id, created.id));
+      }
+    }
+
+    return ok(
+      c,
+      {
+        id: created.id,
+        r2Url: created.r2Url,
+        type: created.type,
+        title: created.title,
+        ...(coverUrl ? { coverUrl } : {}),
+      },
+      201,
+    );
   });

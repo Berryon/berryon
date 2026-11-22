@@ -178,7 +178,10 @@ const API_NON_PRODUCT_SCRIPT_INPUTS = new Set([
 ]);
 const API_FOCUSED_TEST_MAP = new Map([
   ["scripts/agent-journey-evidence.ts", ["src/routes/agent/agent-journey-evidence.test.ts"]],
-  ["scripts/backfill-video-covers.ts", ["src/lib/media-cover.test.ts"]],
+  [
+    "scripts/backfill-video-covers.ts",
+    ["src/lib/media-cover.test.ts", "src/lib/upload-video-cover.test.ts"],
+  ],
   ...[
     "agent-question-context",
     "agent-question-journey.test-helpers",

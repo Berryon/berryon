@@ -23,6 +23,7 @@ import {
 } from "../../lib/rate-limit";
 import { err, errors, ok } from "../../lib/response";
 import { checkWorkspaceStorageQuota, incrementCanvasUpload } from "../../lib/storage-service";
+import { generateUploadVideoCover } from "../../lib/upload-video-cover";
 import "../../services/types";
 import { verifyProjectAccess } from "../ai-images/helpers";
 
@@ -125,7 +126,7 @@ const presignRoute = new Hono()
     }
 
     const r2Service = c.var.r2Service;
-    return db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       const [owner] = await tx
         .select({ id: user.id })
         .from(user)
@@ -212,21 +213,44 @@ const presignRoute = new Hono()
         })
         .returning();
       await incrementCanvasUpload(session.user.id, head.size, tx);
-      return ok(
-        c,
-        {
-          id: videoRecord.id,
-          r2Url: videoRecord.r2Url,
-          width: videoRecord.width,
-          height: videoRecord.height,
-          fileSize: videoRecord.fileSize,
-          mimeType: videoRecord.mimeType,
-          originalFileName: videoRecord.originalFileName,
-          duration: videoRecord.duration ?? Math.round(duration),
-        },
-        201,
-      );
+      return { created: videoRecord };
     });
+
+    if (result instanceof Response) return result;
+
+    const created = result.created;
+    let coverUrl: string | null = null;
+    if (created.r2Url) {
+      const cover = await generateUploadVideoCover({
+        videoUrl: created.r2Url,
+        key: created.r2Key,
+        durationSeconds: created.duration,
+        r2: r2Service,
+      });
+      if (cover) {
+        coverUrl = cover.coverUrl;
+        await db
+          .update(aiImages)
+          .set({ coverR2Url: cover.coverUrl })
+          .where(eq(aiImages.id, created.id));
+      }
+    }
+
+    return ok(
+      c,
+      {
+        id: created.id,
+        r2Url: created.r2Url,
+        width: created.width,
+        height: created.height,
+        fileSize: created.fileSize,
+        mimeType: created.mimeType,
+        originalFileName: created.originalFileName,
+        duration: created.duration ?? Math.round(duration),
+        ...(coverUrl ? { coverUrl } : {}),
+      },
+      201,
+    );
   });
 
 export default presignRoute;

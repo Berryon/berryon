@@ -25,6 +25,7 @@ const unitTests = [
   "provider-errors",
   "r2-read",
   "media-cover",
+  "upload-video-cover",
   "generation-context-compiler",
   "generation-execution-engine",
   "generation-execution-spec",
