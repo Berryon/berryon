@@ -73,6 +73,7 @@ export function TaskMediaStrip({
               <MediaThumbnail
                 src={result.url}
                 mediaType={result.mediaType}
+                coverSrc={result.coverUrl}
                 imagePreset="thumb"
                 videoPreset="thumb"
                 alt=""

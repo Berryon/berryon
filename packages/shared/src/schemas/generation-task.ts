@@ -105,6 +105,8 @@ export const generationTaskResultSchema = z.object({
   mediaType: z.enum(["image", "video"]),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
+  // Still image for thumbnails. Images reuse `url`; videos only set it once a cover exists.
+  coverUrl: z.string().url().nullable().optional(),
   layerMetadata: layerMetadataSchema.optional(),
 });
 

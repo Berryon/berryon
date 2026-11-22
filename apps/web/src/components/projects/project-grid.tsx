@@ -29,6 +29,7 @@ export function ProjectGrid({
                   <MediaThumbnail
                     src={project.images[0].r2Url}
                     mediaType={project.images[0].mediaType}
+                    coverSrc={project.images[0].coverUrl}
                     imagePreset="projectCard"
                     videoPreset="assetCard"
                     alt={project.name}

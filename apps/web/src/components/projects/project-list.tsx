@@ -51,6 +51,7 @@ export function ProjectList({
                       <MediaThumbnail
                         src={project.images[0].r2Url}
                         mediaType={project.images[0].mediaType}
+                        coverSrc={project.images[0].coverUrl}
                         imagePreset="assetCard"
                         videoPreset="assetCard"
                         alt=""

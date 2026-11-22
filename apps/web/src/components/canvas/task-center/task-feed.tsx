@@ -147,6 +147,7 @@ function TaskMediaTile({
         <MediaThumbnail
           src={result.url}
           mediaType={result.mediaType}
+          coverSrc={result.coverUrl}
           imagePreset="preview"
           videoPreset="assetCard"
           alt=""

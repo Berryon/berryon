@@ -40,6 +40,7 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
         <MediaThumbnail
           src={thumbnailUrl}
           mediaType={isVideo ? "video" : "image"}
+          coverSrc={task.results?.[0]?.coverUrl}
           imagePreset="thumb"
           videoPreset="thumb"
           alt=""

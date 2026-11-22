@@ -252,6 +252,8 @@ export const aiImages = pgTable(
     originalFileName: text("original_file_name"),
     r2Key: text("r2_key").notNull().unique(),
     r2Url: text("r2_url").notNull(),
+    // Persisted WebP cover for videos (null for images and legacy rows).
+    coverR2Url: text("cover_r2_url"),
     width: integer("width").notNull(),
     height: integer("height").notNull(),
     fileSize: integer("file_size").notNull(),

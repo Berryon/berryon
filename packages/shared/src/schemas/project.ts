@@ -64,6 +64,9 @@ export const projectListImageSchema = z.object({
   mediaType: z.string(),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
+  // Still image suitable for cards. Always present for images (same as r2Url); for videos it is
+  // the persisted cover once one exists, otherwise null so clients use their video fallback.
+  coverUrl: z.string().url().nullable().optional(),
 });
 
 export type ProjectListImage = z.infer<typeof projectListImageSchema>;

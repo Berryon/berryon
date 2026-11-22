@@ -99,6 +99,7 @@ async function listUserProjects(
             mediaType: true,
             width: true,
             height: true,
+            coverR2Url: true,
           },
           limit: 1,
           orderBy: (images, { desc }) => [desc(images.createdAt)],
@@ -108,7 +109,21 @@ async function listUserProjects(
     db.select({ total: count() }).from(projects).where(where),
   ]);
 
-  return { projects: userProjects, total };
+  return {
+    projects: userProjects.map((project) => ({
+      ...project,
+      images: project.images.map((image) => ({
+        id: image.id,
+        r2Url: image.r2Url,
+        mediaType: image.mediaType,
+        width: image.width,
+        height: image.height,
+        // Videos only carry a cover once one was persisted; images reuse their own URL.
+        coverUrl: image.coverR2Url ?? (image.mediaType === "image" ? image.r2Url : null),
+      })),
+    })),
+    total,
+  };
 }
 
 const projectsRoute = new Hono()
