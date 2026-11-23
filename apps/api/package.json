@@ -32,6 +32,8 @@
     "moderation:smoke-live": "tsx scripts/check-moderation-live.ts",
     "purge:r2-prefix": "tsx scripts/purge-r2-prefix.ts",
     "cover:backfill": "tsx --import ./src/bootstrap.ts scripts/backfill-video-covers.ts",
+    "media-bucket:migrate": "tsx --import ./src/bootstrap.ts scripts/migrate-media-bucket.ts",
+    "media-bucket:lifecycle": "tsx --import ./src/bootstrap.ts scripts/apply-r2-lifecycle.ts",
     "apimart:check-adapters": "tsx scripts/check-apimart-adapter-fixtures.ts",
     "apimart:smoke-live": "tsx scripts/smoke-apimart-live.ts",
     "generation:cutover:audit": "tsx --import ./src/bootstrap.ts src/cli/generation-cutover-audit.ts",

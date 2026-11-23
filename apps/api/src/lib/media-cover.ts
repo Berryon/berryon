@@ -1,3 +1,12 @@
+import {
+  type MediaBucket,
+  mediaBucketForHost,
+  VIDEO_COVER_QUALITY,
+  VIDEO_COVER_WIDTH,
+  videoCoverKey,
+  videoCoverTimestamp,
+} from "@repo/shared/media-location";
+
 /**
  * Video cover protocol shared by generation, backfill and the API responses.
  *
@@ -6,14 +15,9 @@
  * `.../videos/abc.mp4` and extensionless Workflow results `.../generation-results/task/attempt/0`.
  */
 
-export const VIDEO_COVER_SUFFIX = "_cover.webp";
-export const VIDEO_COVER_WIDTH = 960;
-export const VIDEO_COVER_QUALITY = 80;
+export { VIDEO_COVER_QUALITY, VIDEO_COVER_WIDTH, videoCoverTimestamp };
 
-const IMAGE_CDN_HOSTS = new Set(["img.berryon.ai", "img.berryon.art"]);
-const MEDIA_CDN_HOSTS = new Set(["media.berryon.ai", "media.berryon.art"]);
-
-export type VideoCoverBucket = "berryon-images" | "berryon-medias";
+export type VideoCoverBucket = MediaBucket;
 
 export interface VideoCoverTarget {
   host: string;
@@ -23,17 +27,6 @@ export interface VideoCoverTarget {
   coverKey: string;
   /** Canonical public URL for the cover. */
   coverUrl: string;
-}
-
-/** Skip the opening fade/black frames and sample about ten percent into the clip. */
-export function videoCoverTimestamp(durationSeconds?: number | null): number {
-  if (durationSeconds === undefined || durationSeconds === null) return 0.5;
-  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) return 0.5;
-  const target = Math.min(
-    Math.max(0.5, durationSeconds * 0.1),
-    Math.max(0.5, durationSeconds - 0.1),
-  );
-  return Number(target.toFixed(3));
 }
 
 function canonicalDomain(bucket: VideoCoverBucket): string {
@@ -77,17 +70,13 @@ export function videoCoverTarget(url: string): VideoCoverTarget | null {
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
 
   const host = parsed.hostname.toLowerCase();
-  const bucket = MEDIA_CDN_HOSTS.has(host)
-    ? "berryon-medias"
-    : IMAGE_CDN_HOSTS.has(host)
-      ? "berryon-images"
-      : null;
+  const bucket = mediaBucketForHost(host);
   if (!bucket) return null;
 
   const key = decodeKey(parsed.pathname);
   if (!key) return null;
 
-  const coverKey = `${key}${VIDEO_COVER_SUFFIX}`;
+  const coverKey = videoCoverKey(key);
   return {
     host,
     bucket,

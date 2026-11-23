@@ -1,3 +1,5 @@
+import { MEDIA_CDN_HOSTS } from "@repo/shared";
+
 type ImageFit = "crop" | "scale-down" | "contain";
 type ImageGravity = "auto" | "center";
 type VideoFit = "contain" | "cover" | "scale-down";
@@ -51,15 +53,9 @@ interface BuildVideoPosterOptions extends TransformOptions {
   preset: CdnVideoPosterPresetName;
 }
 
-// Berryon serves user media from more than one R2 custom domain: uploads and published work
-// live on the img host, Workflow results live on the media host, and `.art` stays valid for
-// stored legacy URLs. All of them are the same zone, so the same transformations apply.
-const DEFAULT_MEDIA_CDN_DOMAINS = [
-  "img.berryon.ai",
-  "media.berryon.ai",
-  "img.berryon.art",
-  "media.berryon.art",
-] as const;
+// Shared with the API, scripts and runtime: uploads/published work on the img host, Workflow
+// results on the media host, and legacy `.art` aliases. All are the same zone.
+const DEFAULT_MEDIA_CDN_DOMAINS = MEDIA_CDN_HOSTS;
 
 function getConfiguredCdnDomain(): string | undefined {
   const env = import.meta.env as Record<string, string | undefined> | undefined;

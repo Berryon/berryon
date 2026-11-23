@@ -182,6 +182,8 @@ const API_FOCUSED_TEST_MAP = new Map([
     "scripts/backfill-video-covers.ts",
     ["src/lib/media-cover.test.ts", "src/lib/upload-video-cover.test.ts"],
   ],
+  ["scripts/migrate-media-bucket.ts", ["src/lib/media-cover.test.ts"]],
+  ["scripts/apply-r2-lifecycle.ts", ["src/lib/media-cover.test.ts"]],
   ...[
     "agent-question-context",
     "agent-question-journey.test-helpers",
