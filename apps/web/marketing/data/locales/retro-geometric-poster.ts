@@ -33,9 +33,9 @@ export const retroPosterCopy = {
       "The checked envelope becomes overlapping bands of color and the basket reduces to a dark block at the base.",
     ],
     sedan: [
-      "Open Warm · Desert road",
+      "Wide Still · Desert road",
       "A cream 1960s sedan parked on a desert road below red rock",
-      "Open Warm poster with the desert sedan redrawn against angular mesas in orange and mauve",
+      "Wide Still poster with the desert sedan redrawn against angular mesas in orange and mauve",
       "The layered ridgeline flattens into overlapping planes and the car keeps its stance as a single ochre silhouette.",
     ],
     cabin: [
@@ -153,9 +153,9 @@ export const retroPosterCopy = {
       "球体的格纹变成叠合色带，吊篮收缩成底部的一小块深色。",
     ],
     sedan: [
-      "Open Warm · 沙漠公路",
+      "Wide Still · 沙漠公路",
       "沙漠公路旁停着一辆奶油色 1960 年代轿车，远处是红色山岩",
-      "Open Warm 海报，沙漠轿车与橙色、紫褐色的几何山体同框",
+      "Wide Still 海报，沙漠轿车与橙色、紫褐色的几何山体同框",
       "层层山脊压成互相叠合的色面，车身保持原来的姿态，收成一整块赭色剪影。",
     ],
     cabin: [
@@ -270,9 +270,9 @@ export const retroPosterCopy = {
       "市松模様の球体は重なる色帯になり、ゴンドラは下部の小さな濃色の塊になります。",
     ],
     sedan: [
-      "Open Warm · 砂漠の道",
+      "Wide Still · 砂漠の道",
       "赤い岩山の下、砂漠の道に停まるクリーム色の1960年代セダン",
-      "砂漠のセダンをオレンジとモーヴの角張った山並みとともに描いた「Open Warm」のポスター",
+      "砂漠のセダンをオレンジとモーヴの角張った山並みとともに描いた「Wide Still」のポスター",
       "幾重もの尾根は重なる面に平らになり、車はオーカーの単一シルエットとして姿勢を保ちます。",
     ],
     cabin: [
@@ -390,9 +390,9 @@ export const retroPosterCopy = {
       "격자 무늬 기구는 겹치는 색 띠가 되고, 바구니는 아래쪽의 작은 진한 덩어리로 줄어듭니다.",
     ],
     sedan: [
-      "Open Warm · 사막 도로",
+      "Wide Still · 사막 도로",
       "붉은 암석 아래 사막 도로에 세워진 크림색 1960년대 세단",
-      "사막 세단을 주황·모브의 각진 산맥과 함께 그린 Open Warm 포스터",
+      "사막 세단을 주황·모브의 각진 산맥과 함께 그린 Wide Still 포스터",
       "겹겹의 능선은 겹치는 면으로 평평해지고, 차는 오커색 실루엣 하나로 자세를 유지합니다.",
     ],
     cabin: [
