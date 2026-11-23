@@ -73,10 +73,10 @@ export const bigHeadPhotoCopy = {
       },
     ],
     friends: [
-      "Four friends on the street",
-      "Four friends walking toward the camera on a city pavement",
-      "The same four friends with big heads and tiny bodies, walking on the same pavement",
-      "Heads grow past the shoulders while the pavement, glass wall and reflections stay exactly where they were.",
+      "Four friends laughing outdoors",
+      "Four friends laughing together on a hillside",
+      "The same four friends with huge heads and tiny bodies, still laughing",
+      "Heads grow past the shoulders while the treeline, the path and their shoes stay exactly where they were.",
     ],
     couple: [
       "Crossing the Paris street",
@@ -189,10 +189,10 @@ export const bigHeadPhotoCopy = {
       },
     ],
     friends: [
-      "街头四个人",
-      "四位朋友在城市人行道上朝镜头走来",
-      "同样的四位朋友头大身小，还走在同一条人行道上",
-      "头部高过肩膀，人行道、玻璃幕墙和倒影都留在原位。",
+      "户外大笑的四个人",
+      "四位朋友在土坡上笑作一团",
+      "同样的四位朋友头大身小，仍在笑",
+      "头部高过肩膀，树线、土路和鞋子都留在原位。",
     ],
     couple: [
       "穿过巴黎街头",
@@ -308,10 +308,10 @@ export const bigHeadPhotoCopy = {
       },
     ],
     friends: [
-      "街を歩く四人",
-      "街の歩道をカメラに向かって歩く四人の友人",
-      "同じ四人が頭でっかちの体で同じ歩道を歩く",
-      "頭は肩より大きくなり、歩道、ガラス壁、映り込みは元の位置のままです。",
+      "外で笑う四人",
+      "丘の上で笑い合う四人の友人",
+      "同じ四人が頭でっかちの体で笑う",
+      "頭は肩より大きくなり、樹列、小道、靴は元の位置のままです。",
     ],
     couple: [
       "パリの横断歩道",
@@ -427,10 +427,10 @@ export const bigHeadPhotoCopy = {
       },
     ],
     friends: [
-      "거리의 네 친구",
-      "도시 보도에서 카메라를 향해 걷는 네 친구",
-      "같은 네 친구가 머리 큰 몸으로 같은 보도를 걷는 모습",
-      "머리가 어깨보다 커지고 보도, 유리벽, 반사는 원래 자리에 남습니다.",
+      "야외에서 웃는 네 사람",
+      "언덕 위에서 함께 웃는 네 친구",
+      "같은 네 친구가 머리 큰 몸으로 여전히 웃는 모습",
+      "머리가 어깨보다 커지고 나무, 흙길, 신발은 제자리에 남습니다.",
     ],
     couple: [
       "파리 횡단보도",

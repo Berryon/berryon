@@ -32,8 +32,8 @@ export const bigHeadPhotoStyle = {
   afterSrc: friendsResult,
   position: "50% 50%",
   requiresPhoto: true,
-  photographer: "Daniel Silva",
-  sourceUrl: "https://unsplash.com/photos/a-group-of-people-walking-down-a-sidewalk-lUH49kHV7z8",
+  photographer: "Crosby Hinze",
+  sourceUrl: "https://unsplash.com/photos/four-women-laughing-outdoors-together-EU-Oc9VQHRg",
   copy: {
     en: styleCopy("en"),
     "zh-CN": styleCopy("zh-CN"),
