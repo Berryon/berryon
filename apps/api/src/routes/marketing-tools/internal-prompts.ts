@@ -1,3 +1,9 @@
+import {
+  bigHeadPhotoPrompt,
+  bigHeadPhotoPromptSlug,
+  bigHeadPhotoSettings,
+  bigHeadPhotoToolSlug,
+} from "./big-head-photo-recipe";
 import { futureArtPrompt } from "./future-art-recipe";
 import {
   retroGeometricPosterPrompt,
@@ -234,6 +240,12 @@ const internalToolPrompts = {
     model: "gpt-image-2.5-flare",
     prompt: futureArtPrompt,
     promptSlug: "future-art",
+  },
+  [bigHeadPhotoToolSlug]: {
+    aspectRatio: bigHeadPhotoSettings.aspectRatio,
+    model: "gpt-image-2.5-flare",
+    prompt: bigHeadPhotoPrompt,
+    promptSlug: bigHeadPhotoPromptSlug,
   },
   "ai-christmas-photo": {
     aspectRatio: "auto",

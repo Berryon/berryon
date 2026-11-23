@@ -62,6 +62,7 @@ unitTests.push("src/routes/payment-error-reporting.test.ts");
 unitTests.push("src/routes/marketing-tools/internal-prompts.test.ts");
 unitTests.push("src/routes/marketing-tools/future-art.test.ts");
 unitTests.push("src/routes/marketing-tools/retro-geometric-poster-recipe.test.ts");
+unitTests.push("src/routes/marketing-tools/big-head-photo-recipe.test.ts");
 unitTests.push("src/routes/marketing-tools/age-filter-prompts.test.ts");
 unitTests.push("src/routes/marketing-tools/marketing-tool-policy.test.ts");
 unitTests.push("src/routes/marketing-tools/kling-long-image-request.test.ts");

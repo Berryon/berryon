@@ -11,6 +11,7 @@ import {
   getToolPageStandardSections,
   type MarketingToolPage as ToolPageData,
 } from "../../../marketing/data";
+import { bigHeadPhotoSlug } from "../../../marketing/data/big-head-photo";
 import {
   characterSheetProofAssets,
   getCharacterSheetProofCopy,
@@ -77,7 +78,8 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
     page.slug === "ai-linocut-generator" ||
     page.slug === "ai-silkscreen-generator" ||
     page.slug === "cut-paper-collage-maker" ||
-    page.slug === "ai-watermark-remover";
+    page.slug === "ai-watermark-remover" ||
+    page.slug === bigHeadPhotoSlug;
   const usesUploadInstructions =
     page.slug === "ai-character-sheet-generator" || internalPrompts.length > 0;
   let exampleSectionPart: "comparisons" | "all" | "gallery" = "all";
@@ -262,6 +264,7 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
   }
   const printHeroTestId: Record<string, string> = {
     [futureArtSlug]: "future-art-hero",
+    [bigHeadPhotoSlug]: "big-head-hero",
     "photo-to-crayon": "crayon-hero",
     "photo-to-illustration": "illustration-hero",
     "photo-to-oil-painting": "oil-painting-hero",

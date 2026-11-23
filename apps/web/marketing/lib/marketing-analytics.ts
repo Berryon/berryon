@@ -35,6 +35,7 @@ const FIRST_CREATION_TOOL_SLUGS = new Set([
   "buzz-cut-filter",
   "photo-to-cartoon",
   "retro-geometric-poster-maker",
+  "big-head-photo-maker",
   "ai-future-art-generator",
   "ai-vintage-poster-maker",
   "ai-risograph-generator",

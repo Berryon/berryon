@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE, type MarketingLocale } from "../lib/i18n";
+import { bigHeadPhotoSlug, getBigHeadPhotoPage } from "./big-head-photo";
 import { designStyleSlugs, getDesignStylePage } from "./design-style-tools";
 import { filterToolPages } from "./filter-tools";
 import { futureArtSlug, getFutureArtPage } from "./future-art";
@@ -14,6 +15,7 @@ export const inlineMarketingToolSlugs = [
   ...designStyleSlugs,
   futureArtSlug,
   retroPosterSlug,
+  bigHeadPhotoSlug,
   "ai-watermark-remover",
   "ai-logo-generator",
   "ai-character-sheet-generator",
@@ -40,6 +42,7 @@ const rawToolPages = [
   ...designStyleSlugs.map((slug) => getDesignStylePage(slug, "en")),
   getFutureArtPage("en"),
   getRetroPosterPage("en"),
+  getBigHeadPhotoPage("en"),
   {
     slug: "ai-background-remover",
     route: "/ai-background-remover",
@@ -751,6 +754,7 @@ export function getLocalizedToolPages(locale: MarketingLocale = DEFAULT_LOCALE) 
 
   return toolPages.map((page) => {
     if (page.slug === retroPosterSlug) return getRetroPosterPage(locale);
+    if (page.slug === bigHeadPhotoSlug) return getBigHeadPhotoPage(locale);
     if (page.slug === futureArtSlug) return getFutureArtPage(locale);
     const photoArtPage = getPhotoArtPage(page.slug, locale);
     if (photoArtPage) return photoArtPage;

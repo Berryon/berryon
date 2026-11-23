@@ -1,4 +1,5 @@
 import { MARKETING_LOCALES, type MarketingLocale } from "../lib/i18n";
+import { bigHeadPhotoSlug, getBigHeadPhotoPreset } from "./big-head-photo";
 import { designStyleSlugs } from "./design-style-tools";
 import { futureArtSlug, getFutureArtPreset } from "./future-art";
 import { photoArtSlugs } from "./photo-art-tools";
@@ -429,6 +430,7 @@ const rawInternalToolPrompts = {
 
 const fixedStyleToolSlugs = new Set([
   retroPosterSlug,
+  bigHeadPhotoSlug,
   ...photoArtSlugs,
   ...designStyleSlugs,
   "ai-vintage-poster-maker",
@@ -484,6 +486,7 @@ const localizedBuzzCutFilterPrompts = Object.fromEntries(
 
 export function getInternalToolPrompts(toolSlug: string, locale: MarketingLocale = "en") {
   if (toolSlug === retroPosterSlug) return [getRetroPosterPreset(locale)];
+  if (toolSlug === bigHeadPhotoSlug) return [getBigHeadPhotoPreset(locale)];
   if (toolSlug === futureArtSlug) return [getFutureArtPreset(locale)];
   if (toolSlug === "ai-age-filter") return localizedAgeFilterPrompts[locale];
   if (toolSlug === "bald-filter") return localizedBaldFilterPrompts[locale];

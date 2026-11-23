@@ -135,6 +135,8 @@ export const canvas = {
       "ai-claymation-filterDescription":
         "柔软的雕塑形体、手作纹理与温和的定格灯光，营造黏土动画质感。",
       "retro-geometric-poster-maker": "复古几何海报",
+      "big-head-photo-maker": "大头小身照片",
+      "big-head-photo-makerDescription": "头超大、身体极小，仍是真实照片。",
       "retro-geometric-poster-makerDescription":
         "把一张照片重画成 3:4 复古几何印刷画，配两行英文标题和五个色样。",
       "ai-vintage-poster-maker": "复古海报",

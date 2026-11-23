@@ -300,6 +300,11 @@ export const publicRouteEntries = [
     module: "pages/public/retro-geometric-poster-maker.tsx",
   },
   {
+    id: "big-head-photo-maker",
+    path: "big-head-photo-maker",
+    module: "pages/public/big-head-photo-maker.tsx",
+  },
+  {
     id: "ai-vintage-poster-maker",
     path: "ai-vintage-poster-maker",
     module: "pages/public/ai-vintage-poster-maker.tsx",

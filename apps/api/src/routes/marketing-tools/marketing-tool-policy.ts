@@ -1,3 +1,4 @@
+import { bigHeadPhotoToolSlug } from "./big-head-photo-recipe";
 import { retroGeometricPosterToolSlug } from "./retro-geometric-poster-recipe";
 
 const IMAGE_GENERATION_TOOL_SLUGS = new Set([
@@ -31,6 +32,7 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "ai-dreamcore-generator",
   "ai-fauvism-generator",
   "ai-future-art-generator",
+  bigHeadPhotoToolSlug,
   "ai-christmas-photo",
   "game-camera",
   "ai-age-filter",
@@ -70,6 +72,7 @@ const REFERENCE_IMAGE_TOOL_SLUGS = new Set([
   "ai-age-filter",
   "bald-filter",
   "buzz-cut-filter",
+  bigHeadPhotoToolSlug,
 ]);
 
 export function isImageGenerationMarketingTool(toolSlug: string) {

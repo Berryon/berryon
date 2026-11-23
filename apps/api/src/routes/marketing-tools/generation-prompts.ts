@@ -1,3 +1,4 @@
+import { bigHeadPhotoSettings, bigHeadPhotoToolSlug } from "./big-head-photo-recipe";
 import { buildInternalMarketingToolPrompt } from "./internal-prompts";
 import { buildLogoGenerationPrompt } from "./logo-prompts";
 import {
@@ -57,6 +58,19 @@ export function normalizeMarketingGenerationData<T extends MarketingGenerationDa
       ...retroGeometricPosterSettings,
       width: undefined,
       height: undefined,
+    };
+  }
+  if (data.toolSlug === bigHeadPhotoToolSlug && internalPrompt) {
+    const brief = data.prompt?.trim();
+    return {
+      ...data,
+      ...internalPrompt,
+      ...bigHeadPhotoSettings,
+      width: undefined,
+      height: undefined,
+      prompt: brief
+        ? `${internalPrompt.prompt}\n\nUser refinements (preserve the effect): ${brief}`
+        : internalPrompt.prompt,
     };
   }
   if (data.toolSlug === "ai-future-art-generator" && internalPrompt) {

@@ -575,6 +575,15 @@ const toolLinkData = [
     null,
   ],
   [
+    "/big-head-photo-maker",
+    "Big Head Photo Maker",
+    "大头小身照片生成器",
+    "頭でっかち写真メーカー",
+    "큰머리 작은몸 사진 생성기",
+    true,
+    null,
+  ],
+  [
     "/ai-vintage-poster-maker",
     "Vintage Poster Maker",
     "复古海报生成器",

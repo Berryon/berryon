@@ -15,6 +15,10 @@ import {
 } from "../../lib/generation-task-service";
 import { appLogger } from "../../lib/logger";
 import {
+  bigHeadPhotoSettings,
+  bigHeadPhotoToolSlug,
+} from "../marketing-tools/big-head-photo-recipe";
+import {
   retroGeometricPosterSettings,
   retroGeometricPosterToolSlug,
 } from "../marketing-tools/retro-geometric-poster-recipe";
@@ -164,8 +168,11 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
     return { status: "error", error, errorCode: "INVALID_EFFECT_SKILL_INPUT" };
   }
   const isRetroPoster = effect?.id === retroGeometricPosterToolSlug;
-  if (isRetroPoster && selectedReferences.images.length !== 1) {
-    const error = "Choose exactly one source photograph for the retro geometric poster.";
+  const isBigHeadPhoto = effect?.id === bigHeadPhotoToolSlug;
+  if ((isRetroPoster || isBigHeadPhoto) && selectedReferences.images.length !== 1) {
+    const error = isRetroPoster
+      ? "Choose exactly one source photograph for the retro geometric poster."
+      : "Choose exactly one source photograph for the big head photo.";
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,
       text: `[generate_image] Error: ${error}`,
@@ -250,6 +257,8 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
     const hasExplicitFraming = hasExplicitDimensions || tool.input.aspectRatio !== undefined;
     if (isRetroPoster) {
       sizingInput = retroGeometricPosterSettings;
+    } else if (isBigHeadPhoto) {
+      sizingInput = { ...tool.input, ...bigHeadPhotoSettings };
     } else if (preserveReference && !hasExplicitFraming) {
       const imageSize = resolveReferenceImageSize(model, tool.input.imageSize);
       const source = await readAgentReferenceDimensions(preserveReference, ctx);

@@ -13,6 +13,7 @@ export const toolCategoryCopy: Record<MarketingLocale, Record<ToolCategory, stri
 const styleRoutes = new Set([
   "/ai-future-art-generator",
   "/retro-geometric-poster-maker",
+  "/big-head-photo-maker",
   "/styles",
   "/ascii-art-generator",
   "/image-dithering",

@@ -1,5 +1,6 @@
 import type { MarketingLocale } from "../lib/i18n";
 import { ageFilterSections } from "./age-filter-sections";
+import { bigHeadPhotoSlug, getBigHeadPhotoSections } from "./big-head-photo";
 import { getDesignStyleSections } from "./design-style-tools";
 import { baldFilterSections, buzzCutFilterSections } from "./filter-sections";
 import { futureArtSlug, getFutureArtSections } from "./future-art";
@@ -680,6 +681,7 @@ export function getToolPageStandardSections(
   locale: MarketingLocale,
 ): ToolPageStandardSections {
   if (slug === retroPosterSlug) return getRetroPosterSections(locale);
+  if (slug === bigHeadPhotoSlug) return getBigHeadPhotoSections(locale);
   if (slug === futureArtSlug) return getFutureArtSections(locale);
   if (slug === "ai-age-filter") return ageFilterSections[locale];
   if (slug === "bald-filter") return baldFilterSections[locale];

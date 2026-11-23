@@ -141,6 +141,8 @@ export const canvas = {
       "ai-claymation-filterDescription":
         "Soft sculpted forms, handmade texture, and gentle stop-motion lighting create a clay animation feel.",
       "retro-geometric-poster-maker": "Retro Geometric Poster",
+      "big-head-photo-maker": "Big Head Photo",
+      "big-head-photo-makerDescription": "Huge head, tiny body, still a real photo.",
       "retro-geometric-poster-makerDescription":
         "Redraw your photo as a 3:4 midcentury geometric print, with a two-word title and five color swatches.",
       "ai-vintage-poster-maker": "Vintage Poster",

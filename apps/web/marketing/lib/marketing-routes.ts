@@ -57,6 +57,7 @@ const TOOL_PATHS = [
   "/ai-christmas-photo",
   "/ai-future-art-generator",
   "/retro-geometric-poster-maker",
+  "/big-head-photo-maker",
   "/ai-background-remover",
   "/ai-watermark-remover",
   "/ai-image-upscaler",

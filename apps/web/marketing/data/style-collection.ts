@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../lib/i18n";
+import { bigHeadPhotoStyle } from "./big-head-photo";
 import { designStyleCollection } from "./design-style-collection";
 import { futureArtStyle } from "./future-art";
 import { retroPosterStyle } from "./retro-geometric-poster";
@@ -216,6 +217,7 @@ export const styleCollectionCopy = {
 export const styleCollection = [
   futureArtStyle,
   retroPosterStyle,
+  bigHeadPhotoStyle,
   ...designStyleCollection,
   {
     id: "crayon",
