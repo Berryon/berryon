@@ -4,6 +4,7 @@ import { componentCopy } from "../../../marketing/data/locales/components";
 import { resolveToolPageFaqCopy } from "../../../marketing/data/locales/tool-page-sections";
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
 import { getLocalizedPath } from "../../../marketing/lib/i18n";
+import { DisclosureIcon } from "./disclosure-icon";
 
 export function ToolPageFaq({
   collapsed = false,
@@ -30,12 +31,7 @@ export function ToolPageFaq({
                 {faqCopy.title}
               </h2>
             </span>
-            <span
-              aria-hidden="true"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground transition group-open:rotate-45 group-open:bg-primary group-open:text-primary-foreground"
-            >
-              +
-            </span>
+            <DisclosureIcon />
           </summary>
           <p className="max-w-3xl pb-4 text-muted-foreground text-sm leading-6">{faqCopy.body}</p>
           <div className="border-border/75 border-t">
@@ -81,12 +77,7 @@ export function ToolPageFaq({
               <summary className="min-h-14 cursor-pointer list-none py-4 font-medium text-foreground outline-hidden transition focus-visible:ring-2 focus-visible:ring-foreground/35 focus-visible:ring-offset-2 focus-visible:ring-offset-background md:px-5 [&::-webkit-details-marker]:hidden">
                 <span className="flex items-center justify-between gap-3 sm:gap-5">
                   <span className="leading-6 wrap-break-word">{faq.question}</span>
-                  <span
-                    aria-hidden="true"
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted/65 text-muted-foreground transition duration-300 group-hover:text-foreground group-open:rotate-45 group-open:bg-primary group-open:text-primary-foreground sm:h-8 sm:w-8"
-                  >
-                    +
-                  </span>
+                  <DisclosureIcon />
                 </span>
               </summary>
               <p className="max-w-3xl pb-5 text-muted-foreground text-sm leading-6 wrap-break-word md:px-5">

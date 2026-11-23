@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CutoutBackdropToggle } from "@/components/public/cutout-backdrop-toggle";
+import { DisclosureIcon } from "@/components/public/disclosure-icon";
 import {
   type CutoutBackdrop,
   ImageComparisonSlider,
@@ -201,12 +202,7 @@ function FoldedStandardSection({
             <span className="font-medium text-muted-foreground text-xs">{eyebrow}</span>
             <h2 className="mt-1 font-serif text-2xl leading-tight md:text-3xl">{title}</h2>
           </span>
-          <span
-            aria-hidden="true"
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground transition group-open:rotate-45 group-open:bg-primary group-open:text-primary-foreground"
-          >
-            +
-          </span>
+          <DisclosureIcon />
         </summary>
         <div className="grid border-border/75 border-t pb-6 md:grid-cols-3">
           {items.map((item, index) => (
