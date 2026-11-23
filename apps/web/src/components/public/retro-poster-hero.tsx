@@ -18,14 +18,14 @@ export function RetroPosterHero({ locale }: { locale: MarketingLocale }) {
       <figure className="mx-auto w-full max-w-[17rem] md:col-start-2 md:row-span-2 md:row-start-1 md:max-w-md">
         <CdnImage
           src={retroPosterStyle.afterSrc}
-          alt={copy.market[2]}
+          alt={copy.balloon[2]}
           width={768}
           height={1024}
           fetchPriority="high"
           className="aspect-3/4 w-full object-contain"
         />
         <figcaption className="mt-2 flex flex-wrap justify-between gap-2 border-border border-t pt-2 text-xs text-muted-foreground">
-          <span>{copy.market[0]}</span>
+          <span>{copy.balloon[0]}</span>
           <span>{copy.after}</span>
         </figcaption>
       </figure>

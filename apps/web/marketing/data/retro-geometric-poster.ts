@@ -5,8 +5,22 @@ import type { ToolPageExampleSection } from "./tool-page-examples";
 import type { ToolPageStandardSections } from "./tool-page-standard-sections";
 
 export const retroPosterSlug = "retro-geometric-poster-maker";
+const balloonSource = "/retro-geometric/balloon-source.webp";
+const balloonPoster = "/retro-geometric/balloon-poster.webp";
 const marketSource = "/retro-geometric/market-source.webp";
 const marketPoster = "/retro-geometric/market-poster.webp";
+
+// Every pair ships a licensed source photograph and the poster generated from it, in gallery order.
+const posterExamples = [
+  ["balloon", balloonSource, balloonPoster],
+  ["sedan", "/retro-geometric/sedan-source.webp", "/retro-geometric/sedan-poster.webp"],
+  ["cabin", "/retro-geometric/cabin-source.webp", "/retro-geometric/cabin-poster.webp"],
+  ["loungers", "/retro-geometric/loungers-source.webp", "/retro-geometric/loungers-poster.webp"],
+  ["diner", "/retro-geometric/diner-source.webp", "/retro-geometric/diner-poster.webp"],
+  ["float", "/retro-geometric/float-source.webp", "/retro-geometric/float-poster.webp"],
+  ["market", marketSource, marketPoster],
+  ["coast", "/retro-geometric/coast-source.webp", "/retro-geometric/coast-poster.webp"],
+] as const;
 
 function styleCopy(locale: MarketingLocale) {
   const copy = retroPosterCopy[locale];
@@ -16,13 +30,12 @@ function styleCopy(locale: MarketingLocale) {
 export const retroPosterStyle = {
   id: "retro-geometric-poster",
   route: "/retro-geometric-poster-maker",
-  beforeSrc: marketSource,
-  afterSrc: marketPoster,
+  beforeSrc: balloonSource,
+  afterSrc: balloonPoster,
   position: "50% 50%",
   requiresPhoto: true,
-  photographer: "Zhen Yao",
-  sourceUrl:
-    "https://unsplash.com/photos/a-person-selects-oranges-from-a-crate-at-a-market-4ulij6xSZAU",
+  photographer: "Florian Haun",
+  sourceUrl: "https://unsplash.com/photos/yellow-red-and-blue-hot-air-balloon-ir7v18onAqc",
   copy: {
     en: styleCopy("en"),
     "zh-CN": styleCopy("zh-CN"),
@@ -80,22 +93,18 @@ export function getRetroPosterExamples(locale: MarketingLocale): ToolPageExample
     title: copy.gallery,
     body: copy.galleryBody,
     eyebrow: "",
-    examples: [
-      { beforeSrc: marketSource, afterSrc: marketPoster, copy: copy.market },
-      {
-        beforeSrc: "/retro-geometric/coast-source.webp",
-        afterSrc: "/retro-geometric/coast-poster.webp",
-        copy: copy.coast,
-      },
-    ].map(({ beforeSrc, afterSrc, copy: [title, beforeAlt, afterAlt, note] }) => ({
-      beforeSrc,
-      afterSrc,
-      beforeAlt,
-      afterAlt,
-      title,
-      note,
-      aspectRatio: "3 / 4",
-    })),
+    examples: posterExamples.map(([key, beforeSrc, afterSrc]) => {
+      const [title, beforeAlt, afterAlt, note] = copy[key];
+      return {
+        beforeSrc,
+        afterSrc,
+        beforeAlt,
+        afterAlt,
+        title,
+        note,
+        aspectRatio: "3 / 4",
+      };
+    }),
   };
 }
 

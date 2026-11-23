@@ -26,6 +26,42 @@ export const retroPosterCopy = {
       "Bright Breeze poster with the lifeguard station photo above a geometric illustration of the same beach scene",
       "The circular roof and bright walls become overlapping planes of pink and lime below the original photograph.",
     ],
+    balloon: [
+      "Brighter Wilder · Hot air balloon",
+      "A single striped hot air balloon hanging in a clear blue sky",
+      "Brighter Wilder poster with the balloon photograph above a geometric illustration of the same balloon",
+      "The checked envelope becomes overlapping bands of color and the basket reduces to a dark block at the base.",
+    ],
+    sedan: [
+      "Quiet Heat · Desert road",
+      "A cream 1960s sedan parked on a desert road below red rock",
+      "Quiet Heat poster with the desert photograph above angular mesas in orange and mauve",
+      "The layered ridgeline flattens into overlapping planes and the car keeps its stance as a single ochre silhouette.",
+    ],
+    cabin: [
+      "Salt Stillness · Lifeguard cabin",
+      "A pale green lifeguard cabin on posts above the beach at dusk",
+      "Salt Stillness poster with the cabin photograph above a geometric version of the cabin against an orange disc",
+      "The cabin becomes stacked planes over a half-circle sun, and the railings reduce to evenly spaced lines.",
+    ],
+    loungers: [
+      "Golden Breeze · Beach loungers",
+      "Two dark parasols and wooden loungers on a glittering beach",
+      "Golden Breeze poster with the beach photograph above a faceted parasol and loungers",
+      "The parasol splits into alternating wedges, and the glitter on the water becomes a single light band.",
+    ],
+    diner: [
+      "Neon Evening · Roadside diner",
+      "A roadside diner with red neon script glowing after dark",
+      "Neon Evening poster with the night diner photograph above a red and teal illustration of the same building",
+      "The neon ring flattens into an arc across the facade and the lit windows become blocks of cream.",
+    ],
+    float: [
+      "Sunlit Drift · Pool float",
+      "A yellow rubber ring floating beside a pool ladder on turquoise water",
+      "Sunlit Drift poster with the pool photograph above a large yellow ring over teal water",
+      "The ring grows into overlapping yellow arcs and the ladder becomes two grey frames against the water.",
+    ],
     faqs: [
       [
         "What happens to the original photo?",
@@ -110,6 +146,42 @@ export const retroPosterCopy = {
       "Bright Breeze 海报，上半部为救生站原照，下半部为同一海滩场景的几何插画",
       "圆形屋顶和明亮的墙面，在原照下方变成彼此叠合的粉色和青柠绿色块。",
     ],
+    balloon: [
+      "Brighter Wilder · 热气球",
+      "晴朗蓝天下悬着一只条纹热气球",
+      "Brighter Wilder 海报，上半部是热气球原照，下半部是同一只热气球的几何插画",
+      "球体的格纹变成彼此叠合的色带，吊篮收缩成底部的一小块深色。",
+    ],
+    sedan: [
+      "Quiet Heat · 沙漠公路",
+      "沙漠公路旁停着一辆奶油色 1960 年代轿车，远处是红色山岩",
+      "Quiet Heat 海报，上半部是沙漠原照，下半部是橙色与紫褐色交叠的几何山体",
+      "层层山脊压成互相叠合的色面，车身保持原来的姿态，收成一整块赭色剪影。",
+    ],
+    cabin: [
+      "Salt Stillness · 救生小屋",
+      "黄昏时分，沙滩高脚上立着一间浅绿色救生小屋",
+      "Salt Stillness 海报，上半部是小屋原照，下半部是几何版小屋与橙色圆盘",
+      "小屋变成叠放的长方色面，栏干简化成间距均匀的细线，背后落下一枚半圆太阳。",
+    ],
+    loungers: [
+      "Golden Breeze · 沙滩躺椅",
+      "两把深色遮阳伞和木躺椅立在泛着波光的沙滩上",
+      "Golden Breeze 海报，上半部是沙滩原照，下半部是多面切割的遮阳伞与躺椅",
+      "伞面被切成明暗交替的扇形，海面波光收成一条窄窄的亮带。",
+    ],
+    diner: [
+      "Neon Evening · 公路餐车",
+      "夜幕下，路边餐车的红色霓虹招牌亮着",
+      "Neon Evening 海报，上半部是夜间餐车原照，下半部是红色与青色的同一栋建筑插画",
+      "霓虹灯环压成横跨立面的红色弧线，亮着的窗子变成几块奶油色。",
+    ],
+    float: [
+      "Sunlit Drift · 泳圈",
+      "绿松石色泳池边浮着黄色泳圈，旁边是扶梯",
+      "Sunlit Drift 海报，上半部是泳池原照，下半部是浮在青绿色水面上的巨大黄色圆环",
+      "泳圈放大成彼此交叠的黄色圆弧，扶梯变成水面上两道灰色框线。",
+    ],
     faqs: [
       [
         "原照在海报里会被裁切吗？",
@@ -187,6 +259,42 @@ export const retroPosterCopy = {
       "砂浜に立つ、丸い屋根のピンクとライムグリーンの監視所",
       "監視所の写真と同じ砂浜の幾何学イラストを上下に並べた「Bright Breeze」のポスター",
       "丸い屋根と明るい壁を、写真の下でピンクとライムグリーンの重なる色面に置き換えました。",
+    ],
+    balloon: [
+      "Brighter Wilder · 熱気球",
+      "澄んだ青空に浮かぶ縞模様の熱気球",
+      "気球の写真と、同じ気球を幾何学的に描いたイラストを上下に並べた「Brighter Wilder」のポスター",
+      "市松模様の球体は重なる色帯になり、ゴンドラは下部の小さな濃色の塊になります。",
+    ],
+    sedan: [
+      "Quiet Heat · 砂漠の道",
+      "赤い岩山の下、砂漠の道に停まるクリーム色の1960年代セダン",
+      "砂漠の写真と、オレンジとモーヴの角張った山並みを描いた「Quiet Heat」のポスター",
+      "幾重もの尾根は重なる面に平らになり、車はオーカーの単一シルエットとして姿勢を保ちます。",
+    ],
+    cabin: [
+      "Salt Stillness · 監視所の小屋",
+      "夕暮れの砂浜、支柱の上に立つ淡い緑の監視小屋",
+      "小屋の写真と、オレンジの円盤を背にした幾何学版の小屋を並べた「Salt Stillness」のポスター",
+      "小屋は積み重なる面になり、手すりは等間隔の細線に、背後には半円の太陽が沈みます。",
+    ],
+    loungers: [
+      "Golden Breeze · ビーチチェア",
+      "きらめく海辺に立つ二本の濃いパラソルと木製チェア",
+      "海辺の写真と、面で構成したパラソルとチェアを並べた「Golden Breeze」のポスター",
+      "パラソルは明暗のくさび形に分かれ、水面の反射は細い光の帯になります。",
+    ],
+    diner: [
+      "Neon Evening · ロードサイドダイナー",
+      "夜に赤いネオンが灯る道路沿いのダイナー",
+      "夜のダイナーの写真と、赤と青緑で描いた同じ建物を並べた「Neon Evening」のポスター",
+      "ネオンの輪はファサードを横切る弧になり、明るい窓はクリーム色の面になります。",
+    ],
+    float: [
+      "Sunlit Drift · プールフロート",
+      "ターコイズ色の水面、プールの梯子のそばに浮かぶ黄色い浮き輪",
+      "プールの写真と、青緑の水面に重なる大きな黄色い輪を並べた「Sunlit Drift」のポスター",
+      "浮き輪は重なり合う黄色い弧に拡大し、梯子は水面の二本の灰色の枠になります。",
     ],
     faqs: [
       [
@@ -271,6 +379,42 @@ export const retroPosterCopy = {
       "해변에 세워진 원형 지붕의 분홍색과 라임색 구조대 초소",
       "구조대 초소 사진 아래 같은 해변을 기하학적으로 그린 Bright Breeze 포스터",
       "사진 아래에서는 원형 지붕과 밝은 벽이 겹쳐진 분홍색과 라임색 색면으로 바뀝니다.",
+    ],
+    balloon: [
+      "Brighter Wilder · 열기구",
+      "맑은 하늘에 떠 있는 줄무늬 열기구 한 대",
+      "열기구 사진과 같은 열기구를 기하학적으로 그린 그림을 위아래로 놓은 Brighter Wilder 포스터",
+      "격자 무늬 기구는 겹치는 색 띠가 되고, 바구니는 아래쪽의 작은 진한 덩어리로 줄어듭니다.",
+    ],
+    sedan: [
+      "Quiet Heat · 사막 도로",
+      "붉은 암석 아래 사막 도로에 세워진 크림색 1960년대 세단",
+      "사막 사진과 주황·모브의 각진 산맥을 그린 Quiet Heat 포스터",
+      "겹겹의 능선은 겹치는 면으로 평평해지고, 차는 오커색 실루엣 하나로 자세를 유지합니다.",
+    ],
+    cabin: [
+      "Salt Stillness · 구조대 초소",
+      "해 질 무렵 해변 기둥 위에 선 연녹색 구조대 초소",
+      "초소 사진과 주황 원반을 배경으로 한 기하학적 초소를 놓은 Salt Stillness 포스터",
+      "초소는 쌓인 면이 되고 난간은 같은 간격의 선으로 줄며, 뒤로 반원 태양이 자리합니다.",
+    ],
+    loungers: [
+      "Golden Breeze · 해변 선베드",
+      "반짝이는 해변에 놓인 짙은 파라솔 두 개와 나무 선베드",
+      "해변 사진과 면으로 나눈 파라솔·선베드를 놓은 Golden Breeze 포스터",
+      "파라솔은 번갈아 드는 부채꼴이 되고, 물 위의 반짝임은 가느다란 빛 띠 하나로 바뀝니다.",
+    ],
+    diner: [
+      "Neon Evening · 로드사이드 다이너",
+      "밤에 붉은 네온이 빛나는 길가 다이너",
+      "밤 다이너 사진과 같은 건물을 빨강·청록으로 그린 Neon Evening 포스터",
+      "네온 고리는 건물 앞면을 가로지르는 호가 되고, 밝은 창문은 크림색 면이 됩니다.",
+    ],
+    float: [
+      "Sunlit Drift · 수영장 튜브",
+      "터키색 물, 사다리 옆에 떠 있는 노란 튜브",
+      "수영장 사진과 청록 물 위에 겹친 커다란 노란 고리를 놓은 Sunlit Drift 포스터",
+      "튜브는 겹치는 노란 호로 커지고, 사다리는 물 위의 회색 테두리 두 개로 남습니다.",
     ],
     faqs: [
       [

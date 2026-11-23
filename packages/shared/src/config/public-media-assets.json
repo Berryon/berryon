@@ -6618,5 +6618,101 @@
     "contentType": "image/webp",
     "width": 1440,
     "height": 960
+  },
+  "/retro-geometric/balloon-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/1f358d556b61ff76/retro-geometric/balloon-poster.webp",
+    "sha256": "1f358d556b61ff762b26807e5d94995c9a0f45ede6bf370564df4f3c04c94419",
+    "bytes": 46272,
+    "contentType": "image/webp",
+    "width": 768,
+    "height": 1024
+  },
+  "/retro-geometric/balloon-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/ecd378c124c6f826/retro-geometric/balloon-source.webp",
+    "sha256": "ecd378c124c6f826241af17976fc08bbcf17e892659a9f7a768a758a10760faf",
+    "bytes": 46554,
+    "contentType": "image/webp",
+    "width": 933,
+    "height": 1400
+  },
+  "/retro-geometric/cabin-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/8342ba8ed6f2d7e8/retro-geometric/cabin-poster.webp",
+    "sha256": "8342ba8ed6f2d7e8a2a7fd28229287d05dce58d7b357b63305ee02b539eecbcb",
+    "bytes": 60198,
+    "contentType": "image/webp",
+    "width": 768,
+    "height": 1024
+  },
+  "/retro-geometric/cabin-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/73605e67655140a0/retro-geometric/cabin-source.webp",
+    "sha256": "73605e67655140a08d3db5877d1dac1fd961138010bd4099a89e1de8a58c2521",
+    "bytes": 193798,
+    "contentType": "image/webp",
+    "width": 928,
+    "height": 1400
+  },
+  "/retro-geometric/diner-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/a1bae49ab2a1af05/retro-geometric/diner-poster.webp",
+    "sha256": "a1bae49ab2a1af0537ec8ff51d630a77f44599cddb82dd6e71f4978d6c03c46e",
+    "bytes": 133858,
+    "contentType": "image/webp",
+    "width": 768,
+    "height": 1024
+  },
+  "/retro-geometric/diner-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/9cfd3496b42a78da/retro-geometric/diner-source.webp",
+    "sha256": "9cfd3496b42a78dad1089c6122ab79df65308ca83eae53126cf50268922fdb40",
+    "bytes": 188964,
+    "contentType": "image/webp",
+    "width": 1400,
+    "height": 934
+  },
+  "/retro-geometric/float-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/0020ca426c8c8fa9/retro-geometric/float-poster.webp",
+    "sha256": "0020ca426c8c8fa992552923608cc7a2c9b8eabde928f865dbf8b4480888e501",
+    "bytes": 128128,
+    "contentType": "image/webp",
+    "width": 768,
+    "height": 1024
+  },
+  "/retro-geometric/float-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/ce3c66b1a04296ee/retro-geometric/float-source.webp",
+    "sha256": "ce3c66b1a04296ee878aa7d17afb69eb9d9d1c1a7cbf2a83e656173be7084456",
+    "bytes": 315266,
+    "contentType": "image/webp",
+    "width": 1050,
+    "height": 1400
+  },
+  "/retro-geometric/loungers-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/734be75a7409ed0e/retro-geometric/loungers-poster.webp",
+    "sha256": "734be75a7409ed0efe8bc0fa577bf2e1286ed2e0d49c54e06271729863f05418",
+    "bytes": 151430,
+    "contentType": "image/webp",
+    "width": 768,
+    "height": 1024
+  },
+  "/retro-geometric/loungers-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/3f368c5125828835/retro-geometric/loungers-source.webp",
+    "sha256": "3f368c51258288353e49d48ad20676ef010d43b13647cd834cbf1a9452dfa5a1",
+    "bytes": 192898,
+    "contentType": "image/webp",
+    "width": 1400,
+    "height": 928
+  },
+  "/retro-geometric/sedan-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/3a92f156f5df8556/retro-geometric/sedan-poster.webp",
+    "sha256": "3a92f156f5df855638a818282427384e3213bc55d61e1a8a51852f3d1e1a2184",
+    "bytes": 107862,
+    "contentType": "image/webp",
+    "width": 768,
+    "height": 1024
+  },
+  "/retro-geometric/sedan-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/d3e5c3775ba76807/retro-geometric/sedan-source.webp",
+    "sha256": "d3e5c3775ba76807e7bf93e0067ec05bfdc1dcecb52cf7c15ca201d122b0d527",
+    "bytes": 180778,
+    "contentType": "image/webp",
+    "width": 1400,
+    "height": 1082
   }
 }
