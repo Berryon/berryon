@@ -19,7 +19,7 @@ const posterExamples = [
   ["diner", "/retro-geometric/diner-source.webp", "/retro-geometric/diner-poster.webp"],
   ["float", "/retro-geometric/float-source.webp", "/retro-geometric/float-poster.webp"],
   ["market", marketSource, marketPoster],
-  ["coast", "/retro-geometric/coast-source.webp", "/retro-geometric/coast-poster.webp"],
+  ["scoop", "/retro-geometric/scoop-source.webp", "/retro-geometric/scoop-poster.webp"],
 ] as const;
 
 function styleCopy(locale: MarketingLocale) {
