@@ -13,7 +13,8 @@ import {
   quoteImageCredits,
   type ThumbnailOptions,
 } from "@repo/shared";
-import { api, unwrap } from "@/lib/api";
+import { ApiError, api, unwrap } from "@/lib/api";
+import { getCurrentUserId } from "@/lib/auth-client";
 import { generationCommandHeaders } from "@/lib/generation-command-headers";
 import { normalizeImageFile } from "@/lib/image-upload-file";
 
@@ -79,7 +80,7 @@ export async function uploadMarketingToolImage(file: File) {
   return confirmed.cdnUrl;
 }
 
-export async function generateMarketingToolImage({
+export function buildMarketingToolImageBody({
   aspectRatio = "4:5",
   model = "gpt-image-2.6-flare",
   imageSize = "1K",
@@ -107,27 +108,41 @@ export async function generateMarketingToolImage({
   let referenceImages: string[] | undefined;
   if (referenceImageUrls?.length) referenceImages = referenceImageUrls;
   else if (referenceImageUrl) referenceImages = [referenceImageUrl];
+  return {
+    toolSlug,
+    ...(thumbnail ? { thumbnail } : {}),
+    ...(promptSlug?.trim() ? { promptSlug } : {}),
+    ...(prompt ? { prompt } : {}),
+    model,
+    aspectRatio,
+    imageSize,
+    numberOfImages: 1,
+    ...(longImage ? { longImage } : { quality }),
+    ...(referenceImages ? { referenceImages } : {}),
+  };
+}
+
+export type MarketingToolImageBody = ReturnType<typeof buildMarketingToolImageBody>;
+
+export async function sendMarketingToolImageBody(
+  body: MarketingToolImageBody,
+  attempt?: { key: string; owner: string },
+) {
+  const headers: Record<string, string> = await generationCommandHeaders();
+  if (attempt) {
+    if (getCurrentUserId() !== attempt.owner)
+      throw new ApiError("Unauthorized", "UNAUTHORIZED", undefined, 401);
+    headers["Idempotency-Key"] = attempt.key;
+  }
   return requireMarketingToolTask(
-    await unwrap(
-      api.api["marketing-tools"].generate.$post(
-        {
-          json: {
-            toolSlug,
-            ...(thumbnail ? { thumbnail } : {}),
-            ...(promptSlug?.trim() ? { promptSlug } : {}),
-            ...(prompt ? { prompt } : {}),
-            model,
-            aspectRatio,
-            imageSize,
-            numberOfImages: 1,
-            ...(longImage ? { longImage } : { quality }),
-            ...(referenceImages ? { referenceImages } : {}),
-          },
-        },
-        { headers: await generationCommandHeaders() },
-      ),
-    ),
+    await unwrap(api.api["marketing-tools"].generate.$post({ json: body }, { headers })),
   );
+}
+
+export function generateMarketingToolImage(
+  input: Parameters<typeof buildMarketingToolImageBody>[0],
+) {
+  return sendMarketingToolImageBody(buildMarketingToolImageBody(input));
 }
 
 export function estimateMarketingToolImageCredits(

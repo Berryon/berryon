@@ -2,7 +2,9 @@ import type { MarketingLocale } from "../lib/i18n";
 import { getAgeFilterExamples } from "./age-filter-examples";
 import { getDesignStyleExamples } from "./design-style-tools";
 import { getBaldFilterExamples, getBuzzCutFilterExamples } from "./filter-examples";
+import { futureArtSlug, getFutureArtComparison, getFutureArtGallery } from "./future-art";
 import { getPhotoArtExamples } from "./photo-art-tools";
+import { getRetroPosterExamples, retroPosterSlug } from "./retro-geometric-poster";
 import { backgroundRemoverExampleSection } from "./tool-page-background-remover-examples";
 import { cyanotypeExampleSection } from "./tool-page-cyanotype-examples";
 import { etchingExampleSection } from "./tool-page-etching-examples";
@@ -640,6 +642,8 @@ export function getToolPageExampleSection(
   slug: string,
   locale: MarketingLocale,
 ): ToolPageExampleSection | null {
+  if (slug === retroPosterSlug) return getRetroPosterExamples(locale);
+  if (slug === futureArtSlug) return getFutureArtComparison(locale);
   if (slug === "ai-age-filter") return getAgeFilterExamples(locale);
   if (slug === "bald-filter") return getBaldFilterExamples(locale);
   if (slug === "buzz-cut-filter") return getBuzzCutFilterExamples(locale);
@@ -672,6 +676,7 @@ export function getToolPageExampleSection(
 }
 
 export function getToolPageGallerySection(slug: string, locale: MarketingLocale) {
+  if (slug === futureArtSlug) return getFutureArtGallery(locale);
   const section = gallerySections[slug];
   if (!section) return null;
 

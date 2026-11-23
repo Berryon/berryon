@@ -335,6 +335,17 @@ const API_FOCUSED_TEST_MAP = new Map([
   ["src/lib/generation-task-service-helpers.ts", ["src/lib/generation-video-validation.test.ts"]],
   ["scripts/generate-marketing-assets.ts", ["src/routes/marketing-tools/internal-prompts.test.ts"]],
   [
+    "src/routes/marketing-tools/generation-prompts.ts",
+    [
+      "src/routes/marketing-tools/retro-geometric-poster-recipe.test.ts",
+      "src/routes/marketing-tools/future-art.test.ts",
+    ],
+  ],
+  [
+    "src/routes/marketing-tools/future-art-recipe.ts",
+    ["src/routes/marketing-tools/future-art.test.ts"],
+  ],
+  [
     "scripts/generate-seedream-5-lite-proofs.ts",
     ["src/routes/marketing-tools/internal-prompts.test.ts"],
   ],

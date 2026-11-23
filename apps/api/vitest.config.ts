@@ -15,6 +15,7 @@ const unitTests = [
   "agent-model/openai-responses-adapter",
   "local-date",
   "fal-ai-utils",
+  "fal-task-runner-retro-poster",
   "fal-ai-video-utils",
   "fal-expand-image",
   "generation-workflow-capabilities",
@@ -52,11 +53,16 @@ unitTests.push("src/routes/agent/mastra-runtime-questions.test.ts");
 unitTests.push("src/routes/agent/question-canvas-context.test.ts");
 unitTests.push("src/routes/agent/question-client-delivery.test.ts");
 unitTests.push("src/routes/agent/image-edit-target.test.ts");
+unitTests.push("src/routes/agent/skill-registry.test.ts");
+unitTests.push("src/routes/agent/tool-handlers-model-preferences.test.ts");
+unitTests.push("src/routes/agent/tool-handlers-reference-sizing.test.ts");
 unitTests.push("src/routes/agent/decompose-intent.test.ts");
 unitTests.push("src/routes/agent/runtime-steering.test.ts");
 unitTests.push("src/routes/registration-attribution.test.ts");
 unitTests.push("src/routes/payment-error-reporting.test.ts");
 unitTests.push("src/routes/marketing-tools/internal-prompts.test.ts");
+unitTests.push("src/routes/marketing-tools/future-art.test.ts");
+unitTests.push("src/routes/marketing-tools/retro-geometric-poster-recipe.test.ts");
 unitTests.push("src/routes/marketing-tools/age-filter-prompts.test.ts");
 unitTests.push("src/routes/marketing-tools/marketing-tool-policy.test.ts");
 unitTests.push("src/routes/marketing-tools/kling-long-image-request.test.ts");

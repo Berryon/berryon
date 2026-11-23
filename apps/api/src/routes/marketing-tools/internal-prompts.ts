@@ -1,3 +1,10 @@
+import { futureArtPrompt } from "./future-art-recipe";
+import {
+  retroGeometricPosterPrompt,
+  retroGeometricPosterSettings,
+  retroGeometricPosterToolSlug,
+} from "./retro-geometric-poster-recipe";
+
 const AUTOMATIC_WATERMARK_PROMPT_SLUG = "automatic-watermark-cleanup";
 const MINIMALIST_CUT_PAPER_PROMPT_SLUG = "photo-to-minimalist-cut-paper-collage";
 const CLUMSY_SCRIBBLE_PROMPT_SLUG = "clumsy-scribble-ms-paint-redraw";
@@ -215,6 +222,18 @@ const internalToolPrompts = {
     model: "gpt-image-2.5-flare",
     prompt: fauvismPrompt,
     promptSlug: FAUVISM_PROMPT_SLUG,
+  },
+  [retroGeometricPosterToolSlug]: {
+    aspectRatio: retroGeometricPosterSettings.aspectRatio,
+    model: "gpt-image-2.5-flare",
+    prompt: retroGeometricPosterPrompt,
+    promptSlug: "retro-geometric-poster",
+  },
+  "ai-future-art-generator": {
+    aspectRatio: "3:4",
+    model: "gpt-image-2.5-flare",
+    prompt: futureArtPrompt,
+    promptSlug: "future-art",
   },
   "ai-christmas-photo": {
     aspectRatio: "auto",

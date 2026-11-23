@@ -30,6 +30,8 @@ export const ROUTES = {
   ADMIN: "/admin",
 } as const;
 
+export const HOME_RESUME_QUERY = "resumeDraft";
+
 export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
 
 /**

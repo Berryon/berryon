@@ -10,7 +10,7 @@ import {
 
 describe("native skill registry", () => {
   it("registers official effects with readable instructions and references", async () => {
-    expect(productSkillRegistry.map((skill) => skill.id)).toHaveLength(17);
+    expect(productSkillRegistry.map((skill) => skill.id)).toHaveLength(19);
     const agent = new Agent({
       id: "skill-contract-test",
       name: "Skill Contract Test",
@@ -25,6 +25,12 @@ describe("native skill registry", () => {
       const skill = await agent.getSkill(definition.id);
       expect(skill?.instructions).toBe(definition.instructions);
       expect(skill?.references).toContain("recipe.md");
+      if (definition.id === "retro-geometric-poster-maker") {
+        expect(definition.instructions).toContain("exactly one source photograph");
+        expect(definition.instructions).toContain("always one 3:4 portrait poster");
+        expect(definition.instructions).not.toContain("text-to-image");
+        continue;
+      }
       expect(definition.instructions).toContain(
         "preserve the chosen primary reference's aspect ratio",
       );

@@ -19,6 +19,11 @@ export const publicNoindexPaths = [
 ];
 
 export const publicRouteEntries = [
+  {
+    id: "ai-future-art-generator",
+    path: "ai-future-art-generator",
+    module: "pages/public/future-art.tsx",
+  },
   ...designStyleCollection.map((style) => ({
     id: style.route.slice(1),
     path: style.route.slice(1),
@@ -288,6 +293,11 @@ export const publicRouteEntries = [
     id: "ai-silkscreen-generator",
     path: "ai-silkscreen-generator",
     module: "pages/public/ai-silkscreen-generator.tsx",
+  },
+  {
+    id: "retro-geometric-poster-maker",
+    path: "retro-geometric-poster-maker",
+    module: "pages/public/retro-geometric-poster-maker.tsx",
   },
   {
     id: "ai-vintage-poster-maker",

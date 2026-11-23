@@ -51,6 +51,7 @@ test("verification timeout shows localized recovery and releases the submit lock
       removeStorage: () => {},
       isLogoGenerator: false,
       isThumbnail: false,
+      recoveryTool: undefined,
       isInternalPromptTool: true,
       referenceImage: null,
       selectedPrompt: undefined,

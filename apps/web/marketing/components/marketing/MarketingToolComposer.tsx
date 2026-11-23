@@ -6,8 +6,19 @@ import {
 } from "@phosphor-icons/react";
 import type { AIModel } from "@repo/shared";
 import type { ReactNode, RefObject } from "react";
+import { CdnImage } from "@/components/common/cdn-image";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { MarketingPrompt, MarketingToolPage } from "../../data";
+import { futureArtSlug } from "../../data/future-art";
 import { isFixedStyleMarketingTool } from "../../data/internal-tool-prompts";
+import { futureArtRunnerCopy } from "../../data/locales/future-art";
 import {
   getToolPageExampleSection,
   getToolPageGallerySection,
@@ -15,6 +26,7 @@ import {
 import type { MarketingLocale } from "../../lib/i18n";
 import {
   estimateMarketingToolCredits,
+  getPromptAspectRatio,
   type MarketingToolTaskSummary,
 } from "../../lib/marketing-tools-api";
 import { MarketingToolPromptPanel } from "./MarketingToolPromptPanel";
@@ -22,7 +34,11 @@ import { MarketingToolReferenceUpload } from "./MarketingToolReferenceUpload";
 import { MarketingToolResultPanel } from "./MarketingToolResultPanel";
 import { MarketingToolRunSettings } from "./MarketingToolRunSettings";
 import type { ReferenceImageState } from "./marketing-tool-reference-image";
-import type { MarketingToolRunnerCopy } from "./marketing-tool-runner-types";
+import {
+  type FutureArtTextRatio,
+  futureArtTextRatios,
+  type MarketingToolRunnerCopy,
+} from "./marketing-tool-runner-types";
 
 type ToolStatus = "idle" | "submitting" | "polling" | "succeeded" | "failed";
 type PrimaryResult = NonNullable<MarketingToolTaskSummary["results"]>[number] | null;
@@ -32,6 +48,9 @@ type Props = {
   thumbnailCost?: ReactNode;
   thumbnailResultAction?: ReactNode;
   availablePrompts: MarketingPrompt[];
+  unreadableSubmission?: boolean;
+  onNewDraft?: () => void;
+  pendingSubmission?: { prompt?: string; referenceImages?: string[]; aspectRatio: string };
   canSubmit: boolean;
   copy: MarketingToolRunnerCopy;
   error: string | null;
@@ -47,6 +66,7 @@ type Props = {
   needsReferenceImage: boolean;
   onContinue: () => void;
   onOpenCanvas: () => void;
+  onFutureArtRatioChange?: (ratio: FutureArtTextRatio) => void;
   onModelChange?: (model: AIModel) => void;
   onPromptChange: (prompt: string) => void;
   onPromptSelectChange: (slug: string) => void;
@@ -78,6 +98,9 @@ export function MarketingToolComposer({
   thumbnailResultAction,
   availablePrompts,
   canSubmit,
+  pendingSubmission,
+  unreadableSubmission,
+  onNewDraft,
   copy,
   error,
   fullCanvasUrl,
@@ -92,6 +115,7 @@ export function MarketingToolComposer({
   needsReferenceImage,
   onContinue,
   onOpenCanvas,
+  onFutureArtRatioChange,
   onModelChange,
   onPromptChange,
   onPromptSelectChange,
@@ -117,6 +141,8 @@ export function MarketingToolComposer({
   unresolvedPromptVariables,
 }: Props) {
   const TitleTag = titleLevel;
+  const recoveryCopy = futureArtRunnerCopy[locale];
+  const futureArt = page.slug === futureArtSlug ? recoveryCopy : undefined;
   const isThumbnail = page.slug === "ai-thumbnail-generator";
   const isCharacterSheet = page.slug === "ai-character-sheet-generator";
   const isClumsyScribble = page.slug === "clumsy-scribble-generator";
@@ -154,7 +180,7 @@ export function MarketingToolComposer({
       ) : (
         <SparkleIcon className="h-4 w-4" />
       )}
-      {generateLabel}
+      {pendingSubmission ? recoveryCopy.resumeSubmission : generateLabel}
     </button>
   );
 
@@ -200,11 +226,60 @@ export function MarketingToolComposer({
                 <h2 className="mt-2 font-serif text-3xl leading-tight">{page.title}</h2>
               </div>
             ) : null}
-            {needsReferenceImage ? (
+            {pendingSubmission || unreadableSubmission ? (
+              <div className="grid gap-2 text-sm">
+                <p>
+                  {unreadableSubmission
+                    ? recoveryCopy.unreadableSubmission
+                    : recoveryCopy.uncertainSubmission}
+                </p>
+                <button
+                  className="justify-self-start underline"
+                  type="button"
+                  onClick={onNewDraft}
+                  disabled={status === "submitting"}
+                >
+                  {recoveryCopy.newDraftAfterSubmission}
+                </button>
+              </div>
+            ) : null}
+            {pendingSubmission ? (
+              <div className="grid gap-2 text-sm">
+                {pendingSubmission.prompt ? (
+                  <p className="whitespace-pre-wrap break-words">{pendingSubmission.prompt}</p>
+                ) : null}
+                {pendingSubmission.referenceImages?.[0] ? (
+                  <CdnImage
+                    src={pendingSubmission.referenceImages[0]}
+                    alt={copy.referenceUpload.previewAlt}
+                    className="h-28 w-full object-contain"
+                  />
+                ) : null}
+                <p>
+                  {copy.runSettings.format}: {pendingSubmission.aspectRatio}
+                </p>
+              </div>
+            ) : null}
+            {futureArt && !pendingSubmission ? (
+              <label className="grid gap-2 font-medium text-sm">
+                {futureArt.briefLabel}
+                <textarea
+                  className="public-tool-textarea min-h-28 w-full resize-y rounded-xl border border-input bg-background/70 p-4 font-normal leading-6"
+                  value={prompt}
+                  ref={promptTextareaRef}
+                  onChange={(event) => onPromptChange(event.target.value)}
+                  maxLength={6000}
+                  placeholder={futureArt.briefPlaceholder}
+                />
+              </label>
+            ) : null}
+            {!pendingSubmission && (needsReferenceImage || futureArt) ? (
               <div className="min-w-0" data-testid="marketing-tool-reference-column">
                 <div className="mb-3 flex items-center gap-2 text-muted-foreground text-sm">
                   <ImageSquareIcon className="h-4 w-4 shrink-0" />
-                  {isFixedStyleTool ? copy.fixedStyle.source : copy.referenceUpload.title}
+                  {isFixedStyleTool
+                    ? copy.fixedStyle.source
+                    : (futureArt?.optionalPhotoLabel ?? copy.referenceUpload.title)}
                 </div>
                 <MarketingToolReferenceUpload
                   copy={copy.referenceUpload}
@@ -213,6 +288,39 @@ export function MarketingToolComposer({
                   onFileChange={onReferenceFileChange}
                   previewUrl={referenceImage?.previewUrl ?? null}
                 />
+                {futureArt && referenceImage ? (
+                  <button
+                    className="mt-2 text-sm underline"
+                    type="button"
+                    onClick={() => onReferenceFileChange(null)}
+                  >
+                    {futureArt.removePhotoLabel}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            {futureArt && !referenceImage && !pendingSubmission ? (
+              <div className="space-y-2">
+                <Label htmlFor="future-art-format">{copy.runSettings.format}</Label>
+                <Select
+                  value={getPromptAspectRatio(selectedPrompt)}
+                  disabled={status === "submitting" || hasActiveTask}
+                  onValueChange={(value) => {
+                    const ratio = futureArtTextRatios.find((item) => item === value);
+                    if (ratio) onFutureArtRatioChange?.(ratio);
+                  }}
+                >
+                  <SelectTrigger id="future-art-format" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {futureArtTextRatios.map((ratio) => (
+                      <SelectItem key={ratio} value={ratio}>
+                        {futureArt.formats[ratio]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             ) : null}
             {thumbnailControls}
@@ -222,7 +330,11 @@ export function MarketingToolComposer({
                 <AutomaticWatermarkPanel copy={copy.automaticWatermark} />
               </>
             ) : null}
-            {!isUploadOnlyTool && !isClumsyScribble && !isAutomaticWatermarkTool && !isThumbnail ? (
+            {!futureArt &&
+            !isUploadOnlyTool &&
+            !isClumsyScribble &&
+            !isAutomaticWatermarkTool &&
+            !isThumbnail ? (
               <MarketingToolPromptPanel
                 copy={copy}
                 locale={locale}
@@ -253,10 +365,11 @@ export function MarketingToolComposer({
                   {copy.runSettings.creditsSuffix}
                 </p>
               ) : null}
-              {isUploadOnlyTool || isThumbnail ? null : (
+              {isUploadOnlyTool || isThumbnail || pendingSubmission ? null : (
                 <MarketingToolRunSettings
                   copy={copy.runSettings}
                   locale={locale}
+                  referenceImageCount={futureArt && referenceImage ? 1 : 0}
                   prompt={selectedPrompt ?? availablePrompts[0]}
                   variant="compact"
                 />
@@ -265,7 +378,7 @@ export function MarketingToolComposer({
               {submitDisabledReason ? (
                 <p className="text-muted-foreground text-sm leading-6">{submitDisabledReason}</p>
               ) : null}
-              {isUploadOnlyTool || isThumbnail ? null : (
+              {isUploadOnlyTool || isThumbnail || futureArt ? null : (
                 <a
                   className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border px-5 py-3 font-semibold text-sm"
                   href={fullCanvasUrl}

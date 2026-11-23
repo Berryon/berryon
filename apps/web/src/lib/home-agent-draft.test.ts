@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { readHomeAgentDraft, saveHomeAgentDraft } from "./home-agent-draft";
+import { readHomeAgentDraft, resolveHomeLaunch, saveHomeAgentDraft } from "./home-agent-draft";
 
 class MemoryStorage {
   private readonly values = new Map<string, string>();
@@ -61,4 +61,64 @@ test("home draft rejects corrupt shape and filters unusable URLs", () => {
     storage.setItem("berryon:home-agent-draft", "{");
     assert.equal(readHomeAgentDraft(), null);
   });
+});
+
+test("a guest can resume an edited launch after sign-in without replaying the original brief", () => {
+  const intent = {
+    source: "marketing",
+    toolSlug: "ai-future-art-generator",
+    prompt: "Original poster",
+    modelId: "gpt-image-2.5-flare",
+    params: { aspectRatio: "3:4" },
+    requiresUpload: false,
+  };
+  const encoded = encodeURIComponent(JSON.stringify(intent));
+  const initial = new URLSearchParams({ intent: encoded });
+  const returned = new URLSearchParams({ intent: encoded, resumeDraft: "1" });
+  const fresh = resolveHomeLaunch(initial, null);
+  assert.equal(fresh.prompt, intent.prompt);
+  assert.deepEqual(fresh.fresh, intent);
+  withSessionStorage(new MemoryStorage(), () => {
+    for (const prompt of ["Edited poster", ""]) {
+      const draft = {
+        prompt,
+        launchIntent: fresh.launchIntent,
+        skill: { skillId: intent.toolSlug, title: "Future Art" },
+        referenceImages: ["https://cdn.example/shoe.png"],
+      };
+      saveHomeAgentDraft(draft);
+      const restored = readHomeAgentDraft();
+      assert.deepEqual(restored, draft);
+      const resume = resolveHomeLaunch(returned, restored);
+      assert.equal(resume.fresh, null);
+      assert.equal(resume.prompt, prompt);
+      assert.deepEqual(resume.referenceImages, draft.referenceImages);
+      assert.deepEqual(resolveHomeLaunch(returned, null).fresh, intent);
+      assert.deepEqual(resume.generationIntent, intent);
+      assert.equal(resolveHomeLaunch(initial, restored).prompt, intent.prompt);
+    }
+  });
+});
+
+test("a new agent CTA starts with its own brief and references even after an identical launch", () => {
+  const intent = { source: "marketing", mode: "agent", toolSlug: "ai-future-art-generator" };
+  const encoded = encodeURIComponent(JSON.stringify(intent));
+  const previous = {
+    launchIntent: encoded,
+    prompt: "Old draft",
+    skill: null,
+    referenceImages: ["https://cdn.example/old.png"],
+  };
+  const fresh = resolveHomeLaunch(new URLSearchParams({ intent: encoded }), previous);
+  assert.deepEqual(fresh.fresh, intent);
+  assert.equal(fresh.prompt, "");
+  assert.deepEqual(fresh.referenceImages, []);
+  const otherModel = resolveHomeLaunch(
+    new URLSearchParams({
+      intent: encodeURIComponent(JSON.stringify({ source: "marketing", modelId: "new-model" })),
+    }),
+    previous,
+  );
+  assert.equal(otherModel.prompt, previous.prompt);
+  assert.deepEqual(otherModel.referenceImages, previous.referenceImages);
 });

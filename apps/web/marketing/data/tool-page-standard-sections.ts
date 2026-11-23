@@ -2,7 +2,9 @@ import type { MarketingLocale } from "../lib/i18n";
 import { ageFilterSections } from "./age-filter-sections";
 import { getDesignStyleSections } from "./design-style-tools";
 import { baldFilterSections, buzzCutFilterSections } from "./filter-sections";
+import { futureArtSlug, getFutureArtSections } from "./future-art";
 import { getPhotoArtSections } from "./photo-art-tools";
+import { getRetroPosterSections, retroPosterSlug } from "./retro-geometric-poster";
 import { localizedCyanotypeSections } from "./tool-page-cyanotype-sections";
 import { localizedEtchingSections } from "./tool-page-etching-sections";
 import { localizedLinocutSections } from "./tool-page-linocut-sections";
@@ -677,6 +679,8 @@ export function getToolPageStandardSections(
   slug: string,
   locale: MarketingLocale,
 ): ToolPageStandardSections {
+  if (slug === retroPosterSlug) return getRetroPosterSections(locale);
+  if (slug === futureArtSlug) return getFutureArtSections(locale);
   if (slug === "ai-age-filter") return ageFilterSections[locale];
   if (slug === "bald-filter") return baldFilterSections[locale];
   if (slug === "buzz-cut-filter") return buzzCutFilterSections[locale];

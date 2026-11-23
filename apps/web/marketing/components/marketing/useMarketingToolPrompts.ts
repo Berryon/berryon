@@ -7,6 +7,7 @@ import { readPromptSlugFromHash } from "./marketing-tool-runner-helpers";
 
 type Args = {
   pageSlug: string;
+  allowExtraPrompts?: boolean;
   persistDraft?: boolean;
   promptDraftMode?: "brief" | "prompt";
   promptTextareaRef: RefObject<HTMLTextAreaElement | null>;
@@ -26,6 +27,7 @@ const deprecatedPromptSlugRedirects: Record<string, string> = {
 
 export function useMarketingToolPrompts({
   pageSlug,
+  allowExtraPrompts = true,
   persistDraft = true,
   promptDraftMode = "prompt",
   promptTextareaRef,
@@ -66,6 +68,7 @@ export function useMarketingToolPrompts({
 
   const loadExtraPrompt = useCallback(
     async (slug: string) => {
+      if (!allowExtraPrompts) return null;
       try {
         const loadedPrompt = await fetchMarketingPromptDetail(slug);
         if (!loadedPrompt) return null;
@@ -76,7 +79,7 @@ export function useMarketingToolPrompts({
         return null;
       }
     },
-    [addExtraPrompt],
+    [addExtraPrompt, allowExtraPrompts],
   );
 
   const selectPrompt = useCallback(

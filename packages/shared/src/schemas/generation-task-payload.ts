@@ -109,6 +109,7 @@ export const generationTaskLayerizeBillingSchema = z.object({
 export type GenerationTaskLayerizeBilling = z.infer<typeof generationTaskLayerizeBillingSchema>;
 
 export const generationTaskMetadataSchema = z.object({
+  imageComposition: z.literal("retro_geometric_poster").optional(),
   marketingTool: generationTaskMarketingToolMetadataSchema.optional(),
   moodboard: generationTaskMoodboardMetadataSchema.optional(),
   agent: generationTaskAgentOriginSchema.optional(),
@@ -199,6 +200,25 @@ export type GenerationTaskPayload = z.infer<typeof generationTaskRequestPayloadS
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Only trusted submission paths set the marker. Its sole reference has passed media access checks. */
+export function getRetroPosterPhotoUrl(raw: unknown): string | undefined {
+  if (
+    !isPlainObject(raw) ||
+    !isPlainObject(raw.metadata) ||
+    raw.metadata.imageComposition !== "retro_geometric_poster"
+  )
+    return undefined;
+  if (
+    raw.operation !== "generate" ||
+    !isPlainObject(raw.payload) ||
+    !Array.isArray(raw.payload.referenceImages) ||
+    raw.payload.referenceImages.length !== 1
+  ) {
+    throw new Error("Retro poster requires a single confirmed photo");
+  }
+  return mediaReferenceSchema.parse(raw.payload.referenceImages[0]);
 }
 
 /**

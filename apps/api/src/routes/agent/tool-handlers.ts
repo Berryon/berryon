@@ -15,6 +15,11 @@ import {
 } from "../../lib/generation-task-service";
 import { appLogger } from "../../lib/logger";
 import {
+  retroGeometricPosterMetadata,
+  retroGeometricPosterSettings,
+  retroGeometricPosterToolSlug,
+} from "../marketing-tools/retro-geometric-poster-recipe";
+import {
   briaDecompositionInformation,
   briaDecompositionQuestion,
   decompositionExplanation,
@@ -159,6 +164,15 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
     });
     return { status: "error", error, errorCode: "INVALID_EFFECT_SKILL_INPUT" };
   }
+  const isRetroPoster = effect?.id === retroGeometricPosterToolSlug;
+  if (isRetroPoster && selectedReferences.images.length !== 1) {
+    const error = "Choose exactly one source photograph for the retro geometric poster.";
+    ctx.toolResultTexts.push({
+      toolCallId: tool.toolUseId,
+      text: `[generate_image] Error: ${error}`,
+    });
+    return { status: "error", error, errorCode: "INVALID_EFFECT_SKILL_INPUT" };
+  }
   const clearanceError = await requireAgentGenerationClearance(tool, stream, ctx, "图片生成失败");
   if (clearanceError) return clearanceError;
 
@@ -235,7 +249,9 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       aspectRatio: tool.input.aspectRatio ?? defaultAspectRatio ?? "1:1",
     };
     const hasExplicitFraming = hasExplicitDimensions || tool.input.aspectRatio !== undefined;
-    if (preserveReference && !hasExplicitFraming) {
+    if (isRetroPoster) {
+      sizingInput = retroGeometricPosterSettings;
+    } else if (preserveReference && !hasExplicitFraming) {
       const imageSize = resolveReferenceImageSize(model, tool.input.imageSize);
       const source = await readAgentReferenceDimensions(preserveReference, ctx);
       sizingInput = {
@@ -278,7 +294,9 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
             : undefined,
         },
         metadata: buildAgentTaskMetadata(
-          compiled.metadata,
+          isRetroPoster
+            ? { ...compiled.metadata, ...retroGeometricPosterMetadata }
+            : compiled.metadata,
           ctx,
           tool.toolUseId,
           "generate_image",

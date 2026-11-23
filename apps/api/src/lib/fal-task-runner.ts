@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { composeRetroGeometricPoster } from "@repo/media-processor/image-processing";
 import type { AIProvider, EditVideo } from "@repo/shared";
-import { extractImageTaskPayload, extractVideoTaskPayload } from "@repo/shared";
+import {
+  extractImageTaskPayload,
+  extractVideoTaskPayload,
+  getRetroPosterPhotoUrl,
+} from "@repo/shared";
 import sharp from "sharp";
 import { generateVideoKey } from "../routes/ai-images/helpers";
 import type { IAIService, IR2Service } from "../services/types";
@@ -19,6 +24,7 @@ import type {
   GenerateMultipleImagesResult,
   GenerateVideoResult,
 } from "./generation-types";
+import { resolveImageToBuffer } from "./image-buffer";
 import { prepareInpaintInputs } from "./inpaint-input-preparation";
 import { getProviderTaskFailure } from "./provider-errors";
 import { createProviderRequestIdRecorder } from "./provider-request-id-recorder";
@@ -323,6 +329,32 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         return { status: "failed", ...failure };
       }
       await providerRequest.flush();
+
+      try {
+        const photoUrl = getRetroPosterPhotoUrl(task.requestPayload);
+        if (photoUrl) {
+          const photo = await resolveImageToBuffer(photoUrl);
+          for (const image of generation.images) {
+            const poster = await composeRetroGeometricPoster(image.imageData, photo);
+            image.imageData = poster.data;
+            image.width = poster.info.width;
+            image.height = poster.info.height;
+            image.mimeType = poster.mimeType;
+          }
+        }
+      } catch {
+        // The provider already accepted this paid request. A failed composition must not resubmit it.
+        const failure = {
+          errorCode: "IMAGE_COMPOSITION_FAILED",
+          errorMessage: "Could not assemble the poster from its reference photo.",
+        };
+        await finalizeGenerationTaskFailure(task, {
+          ...failure,
+          durationMs: Date.now() - startedAt,
+          providerRequestId: providerRequest.current(),
+        });
+        return { status: "failed", ...failure };
+      }
 
       // Gate before anything is written to storage: a blocked result is never uploaded, so there is
       // nothing to withhold, delete or reap afterwards, and the task fails with a refund.

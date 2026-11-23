@@ -48,6 +48,7 @@ function harness() {
     prompt: "test brief",
     isLogoGenerator: false,
     isThumbnail: false,
+    recoveryTool: undefined,
     isInternalPromptTool: false,
     selectedPrompt: undefined,
     selectedPromptSlug: "preset",

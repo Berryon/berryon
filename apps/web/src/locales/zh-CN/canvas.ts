@@ -115,6 +115,9 @@ export const canvas = {
   chat,
   agent: {
     skills: {
+      "ai-future-art-generator": "未来技术风",
+      "ai-future-art-generatorDescription":
+        "根据文字或参考照片，制作未来感产品广告、演出海报或概念插画。",
       "photo-to-crayon": "蜡笔画",
       "photo-to-crayonDescription": "松散的颗粒线条、少量柔和色彩和大片留白，适合轻盈的手账插画。",
       "photo-to-oil-painting": "油画",
@@ -131,6 +134,9 @@ export const canvas = {
       "ai-claymation-filter": "手捏黏土",
       "ai-claymation-filterDescription":
         "柔软的雕塑形体、手作纹理与温和的定格灯光，营造黏土动画质感。",
+      "retro-geometric-poster-maker": "复古几何海报",
+      "retro-geometric-poster-makerDescription":
+        "用一张照片制作 3:4 海报，上半幅保留原照，下半幅用几何色块描绘同一主体。",
       "ai-vintage-poster-maker": "复古海报",
       "ai-vintage-poster-makerDescription":
         "温暖旧纸、做旧油墨颗粒、醒目块面与有限配色，呈现复古印刷感。",

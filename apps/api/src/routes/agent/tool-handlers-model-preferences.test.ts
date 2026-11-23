@@ -3,6 +3,7 @@ import { GenerationTaskSubmissionError } from "../../lib/generation-task-service
 import { readVerifiedImageDimensions } from "../../lib/media-resource-access";
 
 const mockSubmitGenerationTask = vi.hoisted(() => vi.fn());
+vi.mock("../../db", () => ({ db: {} }));
 vi.mock("../../lib/generation-task-service", async () => ({
   GenerationTaskSubmissionError: (await import("../../lib/generation-task-service-helpers"))
     .GenerationTaskSubmissionError,
@@ -193,7 +194,7 @@ describe("generation tool model preferences", () => {
     },
   );
 
-  it.each(productSkillRegistry)(
+  it.each(productSkillRegistry.filter((skill) => skill.id !== "retro-geometric-poster-maker"))(
     "creates $id from text without requiring a reference image",
     async (skill) => {
       const result = await handleGenerateImage(

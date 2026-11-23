@@ -119,6 +119,9 @@ export const canvas = {
   chat,
   agent: {
     skills: {
+      "ai-future-art-generator": "Future Art",
+      "ai-future-art-generatorDescription":
+        "Create a futuristic product campaign, concert poster or concept illustration from a brief or a reference photo.",
       "photo-to-crayon": "Crayon Drawing",
       "photo-to-crayonDescription":
         "Loose grainy lines, a few soft colors, and generous white space for a light journal illustration.",
@@ -137,6 +140,9 @@ export const canvas = {
       "ai-claymation-filter": "Handmade Clay",
       "ai-claymation-filterDescription":
         "Soft sculpted forms, handmade texture, and gentle stop-motion lighting create a clay animation feel.",
+      "retro-geometric-poster-maker": "Retro Geometric Poster",
+      "retro-geometric-poster-makerDescription":
+        "Compose a 3:4 poster with your original photo above a geometric illustration of the same subject.",
       "ai-vintage-poster-maker": "Vintage Poster",
       "ai-vintage-poster-makerDescription":
         "Warm paper, aged ink grain, bold type-like shapes, and limited colors evoke a vintage print.",

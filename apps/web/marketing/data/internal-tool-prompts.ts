@@ -1,6 +1,8 @@
 import { MARKETING_LOCALES, type MarketingLocale } from "../lib/i18n";
 import { designStyleSlugs } from "./design-style-tools";
+import { futureArtSlug, getFutureArtPreset } from "./future-art";
 import { photoArtSlugs } from "./photo-art-tools";
+import { getRetroPosterPreset, retroPosterSlug } from "./retro-geometric-poster";
 import { type MarketingPrompt, promptSchema } from "./schemas";
 
 const ageFilterPromptCopy: Record<
@@ -426,6 +428,7 @@ const rawInternalToolPrompts = {
 } satisfies Record<string, MarketingPrompt[]>;
 
 const fixedStyleToolSlugs = new Set([
+  retroPosterSlug,
   ...photoArtSlugs,
   ...designStyleSlugs,
   "ai-vintage-poster-maker",
@@ -480,6 +483,8 @@ const localizedBuzzCutFilterPrompts = Object.fromEntries(
 ) as Record<MarketingLocale, MarketingPrompt[]>;
 
 export function getInternalToolPrompts(toolSlug: string, locale: MarketingLocale = "en") {
+  if (toolSlug === retroPosterSlug) return [getRetroPosterPreset(locale)];
+  if (toolSlug === futureArtSlug) return [getFutureArtPreset(locale)];
   if (toolSlug === "ai-age-filter") return localizedAgeFilterPrompts[locale];
   if (toolSlug === "bald-filter") return localizedBaldFilterPrompts[locale];
   if (toolSlug === "buzz-cut-filter") return localizedBuzzCutFilterPrompts[locale];

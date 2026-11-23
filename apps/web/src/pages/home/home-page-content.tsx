@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -6,16 +6,13 @@ import { MAX_VISIBLE_REFERENCE_STACK_ITEMS } from "@/components/canvas/reference
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCreateProject, useProjects } from "@/hooks/use-projects";
 import { createPendingGenerationDraft, type GenerationParams } from "@/lib/generation-params";
-import { readHomeAgentDraft, saveHomeAgentDraft } from "@/lib/home-agent-draft";
+import { readHomeAgentDraft, resolveHomeLaunch, saveHomeAgentDraft } from "@/lib/home-agent-draft";
 import { normalizeImageFile } from "@/lib/image-upload-file";
-import {
-  createGenerationParamsFromMarketingIntent,
-  parseMarketingLaunchIntent,
-} from "@/lib/marketing-launch-intent";
+import { createGenerationParamsFromMarketingIntent } from "@/lib/marketing-launch-intent";
 import { savePendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
 import { createProjectDescriptionPreview } from "@/lib/project-fields";
 import { getDocumentLanguage } from "@/lib/public-locale";
-import { getCanvasRoute, ROUTES } from "@/lib/routes";
+import { getCanvasRoute, HOME_RESUME_QUERY, ROUTES } from "@/lib/routes";
 import { useAIStore } from "@/stores/use-ai-store";
 import { styleCollection } from "../../../marketing/data/style-collection";
 import { ExploreFeedSection } from "./explore-feed-section";
@@ -59,17 +56,20 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   const { t, i18n } = useTranslation("projects");
   const [initialDraft] = useState(readHomeAgentDraft);
   const { currentPrompt, setCurrentPrompt } = useAIStore();
-  const marketingIntent = useMemo(() => {
-    const params = new URLSearchParams(location.search);
-    return parseMarketingLaunchIntent(params.get("intent"));
-  }, [location.search]);
-  const consumedMarketingIntent = useRef(false);
-  const [generationParams] = useState<GenerationParams>(() =>
-    createGenerationParamsFromMarketingIntent(marketingIntent),
+  const [launch] = useState(() =>
+    resolveHomeLaunch(new URLSearchParams(location.search), initialDraft),
   );
-  const [selectedSkill, setSelectedSkill] = useState(initialDraft?.skill ?? null);
+  const [generationParams] = useState<GenerationParams>(() =>
+    createGenerationParamsFromMarketingIntent(launch.generationIntent),
+  );
+  const [selectedSkill, setSelectedSkill] = useState(() => {
+    if (!launch.fresh) return initialDraft?.skill ?? null;
+    const style = styleCollection.find((item) => item.route === `/${launch.fresh?.toolSlug}`);
+    const locale = getDocumentLanguage(location.pathname, i18n.resolvedLanguage ?? i18n.language);
+    return style ? { skillId: style.route.slice(1), title: style.copy[locale][0] } : null;
+  });
   const [referenceFiles, setReferenceFiles] = useState<HomeReferenceFile[]>(() =>
-    (initialDraft?.referenceImages ?? []).map((url, index) => ({
+    launch.referenceImages.map((url, index) => ({
       id: `restored-${index}`,
       previewUrl: url,
       uploadedUrl: url,
@@ -80,39 +80,43 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   const referenceInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (initialDraft?.prompt && !marketingIntent?.prompt) setCurrentPrompt(initialDraft.prompt);
-  }, [initialDraft, marketingIntent?.prompt, setCurrentPrompt]);
+    if (launch.prompt !== undefined) setCurrentPrompt(launch.prompt);
+  }, [launch.prompt, setCurrentPrompt]);
 
   useEffect(() => {
     saveHomeAgentDraft({
+      launchIntent: launch.launchIntent,
       prompt: currentPrompt,
       skill: selectedSkill,
       referenceImages: referenceFiles.flatMap((reference) =>
         reference.uploadedUrl ? [reference.uploadedUrl] : [],
       ),
     });
-  }, [currentPrompt, selectedSkill, referenceFiles]);
+  }, [currentPrompt, selectedSkill, referenceFiles, launch.launchIntent]);
 
   useEffect(() => {
-    if (!marketingIntent || consumedMarketingIntent.current) {
-      return;
+    if (!launch.generationIntent) return;
+    const search = new URLSearchParams(location.search);
+    if (!search.has("intent")) return;
+    if (isAuthenticated) {
+      search.delete("intent");
+      search.delete(HOME_RESUME_QUERY);
+    } else {
+      if (search.get(HOME_RESUME_QUERY) === "1") return;
+      search.set(HOME_RESUME_QUERY, "1");
     }
-
-    if (marketingIntent.prompt) {
-      setCurrentPrompt(marketingIntent.prompt);
-    }
-    const style = styleCollection.find((item) => item.route === `/${marketingIntent.toolSlug}`);
-    const locale = getDocumentLanguage(location.pathname, i18n.resolvedLanguage ?? i18n.language);
-    setSelectedSkill(
-      style ? { skillId: style.route.slice(1), title: style.copy[locale][0] } : null,
+    navigate(
+      { pathname: location.pathname, search: search.toString(), hash: location.hash },
+      { replace: true },
     );
-    if (!isAuthenticated) {
-      return;
-    }
-
-    consumedMarketingIntent.current = true;
-    navigate(ROUTES.HOME, { replace: true });
-  }, [isAuthenticated, marketingIntent, navigate, setCurrentPrompt, location.pathname, i18n]);
+  }, [
+    isAuthenticated,
+    launch.generationIntent,
+    location.pathname,
+    location.search,
+    location.hash,
+    navigate,
+  ]);
 
   const requireLogin = () => {
     navigate(ROUTES.LOGIN, { state: { from: location } });

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { Logo } from "@/components/common/logo";
 import { ReleaseLaunchBar } from "@/components/layout/release-launch-bar";
@@ -13,6 +13,7 @@ import { ROUTES } from "@/lib/routes";
 import { HomePageContent } from "./home-page-content";
 
 function SignedOutHomeFrame({ children }: { children: ReactNode }) {
+  const location = useLocation();
   const { t, i18n } = useTranslation(["projects", "common"]);
 
   return (
@@ -26,10 +27,14 @@ function SignedOutHomeFrame({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2">
             <LanguageSwitcher />
             <Button variant="ghost" size="sm" asChild>
-              <Link to={ROUTES.LOGIN}>{t("common:actions.signIn")}</Link>
+              <Link to={ROUTES.LOGIN} state={{ from: location }}>
+                {t("common:actions.signIn")}
+              </Link>
             </Button>
             <Button size="sm" asChild>
-              <Link to="/register">{t("common:actions.getStarted")}</Link>
+              <Link to={ROUTES.LOGIN} state={{ from: location }}>
+                {t("common:actions.getStarted")}
+              </Link>
             </Button>
           </div>
         </div>

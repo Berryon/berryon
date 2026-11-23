@@ -233,6 +233,7 @@ export const chat = {
     empty: "No skills available",
     originalLabel: "Original",
     resultLabel: "Example result",
+    requiredPhoto: "Add a photo to use as the source for your poster.",
     optionalReference:
       "Reference images are optional; describe a scene to create a new image in this style.",
     useSkill: "Use this skill",

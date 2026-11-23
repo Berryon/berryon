@@ -1,3 +1,5 @@
+import { retroGeometricPosterToolSlug } from "./retro-geometric-poster-recipe";
+
 const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "ai-thumbnail-generator",
   "photo-to-crayon",
@@ -14,6 +16,7 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "ai-character-sheet-generator",
   "photo-to-cartoon",
   "ai-vintage-poster-maker",
+  retroGeometricPosterToolSlug,
   "ai-risograph-generator",
   "ai-cyanotype-generator",
   "ai-stipple-generator",
@@ -27,6 +30,7 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "ai-claymation-filter",
   "ai-dreamcore-generator",
   "ai-fauvism-generator",
+  "ai-future-art-generator",
   "ai-christmas-photo",
   "game-camera",
   "ai-age-filter",
@@ -47,6 +51,7 @@ const REFERENCE_IMAGE_TOOL_SLUGS = new Set([
   "ai-character-sheet-generator",
   "photo-to-cartoon",
   "ai-vintage-poster-maker",
+  retroGeometricPosterToolSlug,
   "ai-risograph-generator",
   "ai-cyanotype-generator",
   "ai-stipple-generator",

@@ -69,7 +69,7 @@ export function HomeSkillsSection({
                   alt={title}
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover"
+                  className={`h-full w-full ${"requiresPhoto" in style ? "object-contain" : "object-cover"}`}
                   style={{ objectPosition: style.position }}
                   width={600}
                   height={600}
@@ -154,7 +154,11 @@ export function HomeSkillsSection({
               </div>
               <div className="sticky -bottom-5 mt-6 flex items-center justify-between gap-4 border-t border-border bg-dialog py-4 sm:static sm:mt-7 sm:pt-6 sm:pb-0">
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  {t("home.skills.optionalReference")}
+                  {t(
+                    "requiresPhoto" in preview
+                      ? "home.skills.requiredPhoto"
+                      : "home.skills.optionalReference",
+                  )}
                 </p>
                 <Button className="shrink-0 gap-2 rounded-lg" onClick={() => applyStyle(preview)}>
                   {canvasT("chat.skills.useSkill")}

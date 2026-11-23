@@ -43,10 +43,13 @@ test("home no longer reserves the prompt's eye-line for a Showcase banner", () =
   assert.doesNotMatch(homeContentSource, /ShowcaseEntryCard/);
 });
 
-test("signed-out marketing launch intent remains in the URL until login", () => {
-  assert.match(homeContentSource, /if \(!isAuthenticated\) \{\s*return;\s*\}/);
+test("signed-out home retains the launch URL until authenticated and both login paths pass their location", () => {
   assert.match(
     homeContentSource,
-    /consumedMarketingIntent\.current = true;\s*navigate\(ROUTES\.HOME/,
+    /if \(isAuthenticated\) \{\s*search\.delete\("intent"\);\s*search\.delete\(HOME_RESUME_QUERY\);\s*\} else \{[^}]+search\.set\(HOME_RESUME_QUERY, "1"\);/,
+  );
+  assert.equal(
+    [...homeSource.matchAll(/<Link to=\{ROUTES\.LOGIN\} state=\{\{ from: location \}\}/g)].length,
+    2,
   );
 });

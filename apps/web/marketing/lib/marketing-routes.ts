@@ -55,6 +55,8 @@ const TOOL_PATHS = [
   "/ai-dreamcore-generator",
   "/ai-fauvism-generator",
   "/ai-christmas-photo",
+  "/ai-future-art-generator",
+  "/retro-geometric-poster-maker",
   "/ai-background-remover",
   "/ai-watermark-remover",
   "/ai-image-upscaler",

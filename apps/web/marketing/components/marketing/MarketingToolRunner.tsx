@@ -1,7 +1,6 @@
 import {
   type AIModel,
   type AspectRatio,
-  buildLogoGenerationPrompt,
   LOGO_MODELS,
   type ThumbnailOptions,
   type ThumbnailRatio,
@@ -9,7 +8,7 @@ import {
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { GenerationVerificationTimeoutError } from "@/components/auth/turnstile-widget";
 import { ApiError } from "@/lib/api";
-import { useSession } from "@/lib/auth-client";
+import { getCurrentUserId, useSession } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import {
   continueMarketingToolTask,
@@ -20,10 +19,13 @@ import {
 } from "@/lib/marketing-tool-client";
 import { pollTask } from "@/lib/poll-task";
 import type { MarketingPrompt, MarketingToolPage } from "../../data";
+import { futureArtSlug } from "../../data/future-art";
 import { isFixedStyleMarketingTool } from "../../data/internal-tool-prompts";
 import { accountCopy } from "../../data/locales/account";
 import { componentCopy } from "../../data/locales/components";
+import { futureArtRunnerCopy } from "../../data/locales/future-art";
 import { thumbnailCopy } from "../../data/locales/thumbnail";
+import { retroPosterSlug } from "../../data/retro-geometric-poster";
 import { DEFAULT_LOCALE, getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
 import { buildLaunchIntentUrl } from "../../lib/launch-intent";
 import { trackFirstCreationEvent } from "../../lib/marketing-analytics";
@@ -44,12 +46,18 @@ import {
   writeStorage,
 } from "../../lib/marketing-tools-api";
 import { extractPromptVariables } from "../../lib/prompt-quality";
+import { useMarketingSubmission } from "./future-art-submission";
 import { MarketingAuthModal } from "./MarketingAuthModal";
 import { MarketingToolComposer } from "./MarketingToolComposer";
 import { MarketingToolHistory } from "./MarketingToolHistory";
 import { getMarketingModelRoute } from "./marketing-model-routing";
 import { type ReferenceImageState, readReferenceImageFile } from "./marketing-tool-reference-image";
-import { readPromptSlugFromHash } from "./marketing-tool-runner-helpers";
+import {
+  buildSelectedToolPrompt,
+  readPromptSlugFromHash,
+  useRunnerPreset,
+} from "./marketing-tool-runner-helpers";
+import type { FutureArtTextRatio } from "./marketing-tool-runner-types";
 import { ThumbnailControls } from "./ThumbnailControls";
 import { useMarketingToolAnalytics } from "./useMarketingToolAnalytics";
 import { useMarketingToolPrompts } from "./useMarketingToolPrompts";
@@ -84,6 +92,7 @@ export function MarketingToolRunner({
   const [referenceImage, setReferenceImage] = useState<ReferenceImageState | null>(null);
   const [referenceImageError, setReferenceImageError] = useState<string | null>(null);
   const { data: sessionData, isPending: sessionPending, refetch } = useSession();
+  const isFutureArt = page.slug === futureArtSlug;
   const isLogoGenerator = page.slug === "ai-logo-generator";
   const isThumbnail = page.slug === "ai-thumbnail-generator";
   const [thumbnail, setThumbnail] = useState<ThumbnailOptions>({
@@ -91,6 +100,7 @@ export function MarketingToolRunner({
     headline: "",
     mode: "create",
   });
+  const [futureArtRatio, setFutureArtRatio] = useState<FutureArtTextRatio>("1:1");
   const [thumbnailRatio, setThumbnailRatio] = useState<ThumbnailRatio>("16:9");
   const thumbnailCredits = estimateMarketingToolImageCredits("gpt-image-2.5-flare", thumbnailRatio);
   const [logoModel, setLogoModel] = useState<AIModel>(LOGO_MODELS[0]);
@@ -115,7 +125,30 @@ export function MarketingToolRunner({
   const restoredTaskRef = useRef<string | null>(null);
   const runnerRef = useRef<HTMLElement | null>(null);
   const promptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const lastTaskKey = useMemo(() => storageKey(page.slug, "last-task-id"), [page.slug]);
+  const recoveryTool =
+    page.slug === futureArtSlug || page.slug === retroPosterSlug ? page.slug : undefined;
+  const owner = recoveryTool ? sessionData?.user.id : undefined;
+  const lastTaskKey = storageKey(page.slug, owner ? `last-task-id:${owner}` : "last-task-id");
+  const recovery = useMarketingSubmission(
+    recoveryTool,
+    owner,
+    lastTaskKey,
+    futureArtRunnerCopy[locale].storageUnavailable,
+  );
+  const priorOwner = useRef(owner);
+  useEffect(() => {
+    const previous = priorOwner.current;
+    priorOwner.current = owner;
+    if (!previous || previous === owner) return;
+    referenceLoadAttempt.current += 1;
+    setReferenceImage(null);
+    setReferenceImageError(null);
+    setLoadingReference(false);
+    setTask(null);
+    setStatus("idle");
+    setError(null);
+    restoredTaskRef.current = null;
+  }, [owner]);
   const pendingGenerateKey = useMemo(() => storageKey(page.slug, "pending-generate"), [page.slug]);
   useEffect(
     () => () => {
@@ -137,27 +170,27 @@ export function MarketingToolRunner({
   } = useMarketingToolPrompts({
     pageSlug: page.slug === "ai-age-filter" ? `${page.slug}:${locale}` : page.slug,
     persistDraft: !isInternalPromptTool,
-    promptDraftMode: isLogoGenerator || isThumbnail ? "brief" : "prompt",
+    promptDraftMode: isLogoGenerator || isThumbnail || isFutureArt ? "brief" : "prompt",
     prompts,
+    allowExtraPrompts: !recoveryTool,
     promptTextareaRef,
     runnerRef,
     startBlank: presentation === "model",
   });
-  const selectedPrompt = useMemo(() => {
-    if (baseSelectedPrompt && isThumbnail)
-      return {
-        ...baseSelectedPrompt,
-        recommendedModel: "gpt-image-2.5-flare",
-        suggestedParams: { aspectRatio: thumbnailRatio },
-      };
-    if (!baseSelectedPrompt || !isLogoGenerator) return baseSelectedPrompt;
-    return { ...baseSelectedPrompt, recommendedModel: logoModel };
-  }, [baseSelectedPrompt, isLogoGenerator, isThumbnail, logoModel, thumbnailRatio]);
+  const hasFutureArtReference = isFutureArt && Boolean(referenceImage?.file);
+  const selectedPrompt = useRunnerPreset(baseSelectedPrompt, {
+    futureArtRatio: isFutureArt ? futureArtRatio : undefined,
+    hasFutureArtReference,
+    thumbnailRatio: isThumbnail ? thumbnailRatio : undefined,
+    logoModel: isLogoGenerator ? logoModel : undefined,
+  });
   const isSignedIn = Boolean(sessionData);
   const unresolvedPromptVariables = useMemo(
     () =>
-      isLogoGenerator || isInternalPromptTool || isThumbnail ? [] : extractPromptVariables(prompt),
-    [prompt, isLogoGenerator, isInternalPromptTool, isThumbnail],
+      isLogoGenerator || isInternalPromptTool || isThumbnail || isFutureArt
+        ? []
+        : extractPromptVariables(prompt),
+    [prompt, isLogoGenerator, isInternalPromptTool, isThumbnail, isFutureArt],
   );
   const primaryResult = getPrimaryImageResult(task);
   const notifyPrimaryResult = useEffectEvent((url: string) => onPrimaryResultReady?.(url));
@@ -168,19 +201,23 @@ export function MarketingToolRunner({
   referenceSelectionAllowed.current = !submittingRef.current && !hasActiveTask;
   const activeTaskId = task && !TERMINAL_TASK_STATUSES.has(task.status) ? task.id : null;
   const needsReferenceImage = page.requiresReferenceImage;
+  const draftReady =
+    (!isThumbnail || (prompt.trim().length <= 1000 && thumbnailCredits !== null)) &&
+    (isInternalPromptTool || prompt.trim().length > 0 || hasFutureArtReference) &&
+    (!isFutureArt || prompt.trim().length <= 6000) &&
+    (!needsReferenceImage || Boolean(referenceImage?.file)) &&
+    unresolvedPromptVariables.length === 0;
   const canSubmit =
     hydrated &&
-    (!isThumbnail || (prompt.trim().length <= 1000 && thumbnailCredits !== null)) &&
-    (isInternalPromptTool || prompt.trim().length > 0) &&
-    (!needsReferenceImage || Boolean(referenceImage?.file)) &&
-    unresolvedPromptVariables.length === 0 &&
+    !recovery.unreadable &&
+    (Boolean(recovery.pending) || draftReady) &&
     status !== "submitting" &&
     !loadingReference &&
     !hasActiveTask;
   let submitDisabledReason: string | null = null;
   if (unresolvedPromptVariables.length > 0) {
     submitDisabledReason = `${copy.fillVariablesToGenerate}: ${unresolvedPromptVariables.join(", ")}`;
-  } else if (needsReferenceImage && !referenceImage?.file) {
+  } else if (needsReferenceImage && !referenceImage?.file && !recovery.pending) {
     submitDisabledReason = copy.addReferenceToGenerate;
   }
   const resultAspectRatio = toCssAspectRatio(
@@ -260,10 +297,11 @@ export function MarketingToolRunner({
       isLogoGenerator || (!isInternalPromptTool && trimmedPrompt !== selectedPrompt?.prompt.trim());
     try {
       if (
-        await promptFirstPurchase(sessionData!.user.id, {
+        !(recoveryTool && recovery.pending) &&
+        (await promptFirstPurchase(sessionData!.user.id, {
           toolSlug: page.slug,
           source: "tool_runner",
-        })
+        }))
       )
         return;
       trackMarketingToolEvent("marketing_tool_generate_submit", {
@@ -273,19 +311,24 @@ export function MarketingToolRunner({
       setStatus("submitting");
       setError(null);
       setTask(null);
-      const referenceImageUrl = referenceImage?.file
-        ? await uploadMarketingToolImage(referenceImage.file)
-        : null;
-      const data = await generateMarketingToolImage({
+      const input = {
         toolSlug: page.slug,
         ...(isThumbnail ? { thumbnail } : {}),
         prompt: isInternalPromptTool ? undefined : trimmedPrompt,
-        referenceImageUrl: referenceImageUrl ?? undefined,
         promptSlug: selectedPromptSlug,
         model: (selectedPrompt?.recommendedModel ?? "gpt-image-2.5-flare") as AIModel,
         aspectRatio: getPromptAspectRatio(selectedPrompt) as AspectRatio,
-      });
-      writeStorage(lastTaskKey, data.task.id);
+      };
+      const data = recoveryTool
+        ? await recovery.submit(input, referenceImage?.file)
+        : await generateMarketingToolImage({
+            ...input,
+            referenceImageUrl: referenceImage?.file
+              ? await uploadMarketingToolImage(referenceImage.file)
+              : undefined,
+          });
+      if (recoveryTool && getCurrentUserId() !== owner) return;
+      if (!recoveryTool) writeStorage(lastTaskKey, data.task.id);
       setTask(data.task);
       if (data.task.status === "failed" || data.task.status === "cancelled") {
         setStatus("failed");
@@ -302,8 +345,10 @@ export function MarketingToolRunner({
       });
       trackResultReady(data.task, "submit");
     } catch (err) {
+      if (recoveryTool && getCurrentUserId() !== owner) return;
       if (err instanceof ApiError && err.code === "UNAUTHORIZED") {
-        requestAuth(trimmedPrompt);
+        if (recoveryTool) setAuthModalOpen(true);
+        else requestAuth(trimmedPrompt);
         setStatus("idle");
         return;
       }
@@ -323,6 +368,9 @@ export function MarketingToolRunner({
     }
   }, [
     canSubmit,
+    recoveryTool,
+    recovery,
+    owner,
     copy.errors.generationFailed,
     copy.errors.startFailed,
     copy.errors.verificationTimedOut,
@@ -413,6 +461,7 @@ export function MarketingToolRunner({
       !hydrated ||
       sessionPending ||
       !isSignedIn ||
+      recovery.pending ||
       task ||
       status === "submitting" ||
       submittingRef.current
@@ -463,6 +512,7 @@ export function MarketingToolRunner({
     copy.errors.generationFailed,
     hydrated,
     isSignedIn,
+    recovery.pending,
     lastTaskKey,
     pendingGenerateKey,
     sessionPending,
@@ -609,7 +659,7 @@ export function MarketingToolRunner({
 
   return (
     <>
-      {presentation !== "model" && referenceExamples?.length ? (
+      {presentation !== "model" && !recovery.pending && referenceExamples?.length ? (
         <div className="mx-auto mb-4 flex max-w-4xl flex-wrap justify-center gap-2">
           {referenceExamples.map((example) => (
             <button
@@ -678,6 +728,14 @@ export function MarketingToolRunner({
           ) : undefined
         }
         availablePrompts={availablePrompts}
+        pendingSubmission={recovery.pending?.body}
+        unreadableSubmission={recovery.unreadable}
+        onNewDraft={() => {
+          if (submittingRef.current || !recovery.discard()) return;
+          setPrompt("");
+          void handleReferenceFileChange(null);
+          setError(null);
+        }}
         canSubmit={canSubmit}
         copy={copy}
         error={error}
@@ -695,6 +753,7 @@ export function MarketingToolRunner({
         onOpenCanvas={() =>
           trackMarketingToolEvent("marketing_tool_open_canvas", { source: "secondary_cta" })
         }
+        onFutureArtRatioChange={setFutureArtRatio}
         onModelChange={isLogoGenerator ? setLogoModel : undefined}
         onPromptChange={setPrompt}
         onPromptSelectChange={handlePromptSelectChange}
@@ -733,23 +792,5 @@ export function MarketingToolRunner({
         open={authModalOpen && !isSignedIn}
       />
     </>
-  );
-}
-
-function buildSelectedToolPrompt({
-  isLogoGenerator,
-  prompt,
-  selectedPrompt,
-}: {
-  isLogoGenerator: boolean;
-  prompt: string;
-  selectedPrompt: MarketingPrompt | undefined;
-}) {
-  const trimmedPrompt = prompt.trim();
-  if (!isLogoGenerator || !selectedPrompt?.prompt) return trimmedPrompt;
-
-  return (
-    buildLogoGenerationPrompt({ promptSlug: selectedPrompt.slug, userBrief: trimmedPrompt })
-      ?.prompt ?? trimmedPrompt
   );
 }

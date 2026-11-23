@@ -42,8 +42,10 @@ export function HomePromptPanel({
   const { t } = useTranslation("projects");
   const [isDraggingReference, setIsDraggingReference] = useState(false);
   const readyCount = referenceFiles.filter((reference) => reference.status === "ready").length;
+  const requiresPhoto = selectedSkill?.skillId === "retro-geometric-poster-maker";
   const canCreate =
     !isCreating &&
+    (!requiresPhoto || readyCount === 1) &&
     referenceFiles.every((reference) => reference.status === "ready") &&
     (Boolean(selectedSkill) || currentPrompt.trim().length > 0 || readyCount > 0);
   const handleDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
@@ -123,9 +125,9 @@ export function HomePromptPanel({
               )}
             </button>
           </div>
-          {selectedSkill && readyCount === 0 ? (
+          {selectedSkill && (readyCount === 0 || (requiresPhoto && readyCount > 1)) ? (
             <p className="mt-2 text-xs text-muted-foreground" role="status">
-              {t("home.skills.optionalReference")}
+              {t(requiresPhoto ? "home.skills.requiredPhoto" : "home.skills.optionalReference")}
             </p>
           ) : null}
         </div>

@@ -1,5 +1,9 @@
+import { parseMarketingLaunchIntent } from "./marketing-launch-intent";
+import { HOME_RESUME_QUERY } from "./routes";
+
 const KEY = "berryon:home-agent-draft";
 export interface HomeAgentDraft {
+  launchIntent?: string;
   prompt: string;
   skill: { skillId: string; title: string } | null;
   referenceImages: string[];
@@ -16,6 +20,7 @@ export function readHomeAgentDraft(): HomeAgentDraft | null {
     )
       return null;
     return {
+      ...(typeof draft.launchIntent === "string" ? { launchIntent: draft.launchIntent } : {}),
       prompt: draft.prompt,
       skill: draft.skill ?? null,
       referenceImages: draft.referenceImages.filter(
@@ -33,4 +38,20 @@ export function saveHomeAgentDraft(draft: HomeAgentDraft | null) {
   } catch {
     /* The visible draft is retained when storage is unavailable. */
   }
+}
+
+// Authentication returns to the original URL, even when this browser cannot save a draft.
+export function resolveHomeLaunch(search: URLSearchParams, draft: HomeAgentDraft | null) {
+  const encoded = search.get("intent");
+  const intent = parseMarketingLaunchIntent(encoded);
+  const resume = intent && search.get(HOME_RESUME_QUERY) === "1" && encoded === draft?.launchIntent;
+  const fresh = resume ? null : intent;
+  const blankComposer = fresh?.mode === "agent";
+  return {
+    fresh,
+    launchIntent: intent && encoded ? encoded : undefined,
+    generationIntent: intent,
+    prompt: fresh?.prompt ?? (blankComposer ? "" : draft?.prompt),
+    referenceImages: blankComposer ? [] : (draft?.referenceImages ?? []),
+  };
 }

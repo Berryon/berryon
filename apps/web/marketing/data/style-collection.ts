@@ -1,5 +1,7 @@
 import type { MarketingLocale } from "../lib/i18n";
 import { designStyleCollection } from "./design-style-collection";
+import { futureArtStyle } from "./future-art";
+import { retroPosterStyle } from "./retro-geometric-poster";
 
 type StyleCollectionFaq = {
   question: string;
@@ -212,6 +214,8 @@ export const styleCollectionCopy = {
 // Each cover is a distinct photograph and its generated transformation.
 // Photography credits, license and generation provenance: docs/marketing/style-collection-assets.md.
 export const styleCollection = [
+  futureArtStyle,
+  retroPosterStyle,
   ...designStyleCollection,
   {
     id: "crayon",

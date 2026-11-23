@@ -148,6 +148,7 @@ function SkillPreview({
 }) {
   const title = t(`agent.skills.${skill.id}`, { defaultValue: skill.title });
   const style = styleCollection.find((item) => item.route === `/${skill.id}`);
+  const requiresPhoto = style && "requiresPhoto" in style;
   const description = t(`agent.skills.${skill.id}Description`, {
     defaultValue: style?.copy.en[1] ?? skill.description,
   });
@@ -162,13 +163,21 @@ function SkillPreview({
           <p className="text-sm font-semibold text-foreground">{title}</p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
           <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground/80">
-            {t("chat.skills.optionalReference")}
+            {t(requiresPhoto ? "chat.skills.requiredPhoto" : "chat.skills.optionalReference")}
           </p>
         </div>
         {style ? (
           <div className="grid grid-cols-2 gap-2">
-            <SkillPreviewImage src={style.beforeSrc} label={t("chat.skills.originalLabel")} />
-            <SkillPreviewImage src={style.afterSrc} label={t("chat.skills.resultLabel")} />
+            <SkillPreviewImage
+              contain={requiresPhoto}
+              src={style.beforeSrc}
+              label={t("chat.skills.originalLabel")}
+            />
+            <SkillPreviewImage
+              contain={requiresPhoto}
+              src={style.afterSrc}
+              label={t("chat.skills.resultLabel")}
+            />
           </div>
         ) : null}
       </div>
@@ -187,10 +196,23 @@ function SkillPreview({
   );
 }
 
-function SkillPreviewImage({ src, label }: { src: string; label: string }) {
+function SkillPreviewImage({
+  src,
+  label,
+  contain,
+}: {
+  src: string;
+  label: string;
+  contain?: boolean;
+}) {
   return (
     <div className="overflow-hidden rounded-md border border-border bg-muted">
-      <CdnImage src={src} alt="" className="aspect-[4/3] w-full object-cover" loading="lazy" />
+      <CdnImage
+        src={src}
+        alt=""
+        className={`aspect-[4/3] w-full ${contain ? "object-contain" : "object-cover"}`}
+        loading="lazy"
+      />
       <p className="px-2 py-1 text-[10px] text-muted-foreground">{label}</p>
     </div>
   );

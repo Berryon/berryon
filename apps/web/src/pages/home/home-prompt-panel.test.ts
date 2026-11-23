@@ -106,6 +106,30 @@ for (const label of ["Create", "创建"]) {
         changes: { currentPrompt: "", selectedSkill: { skillId: "poster", title: "Poster" } },
         enabled: true,
       },
+      {
+        changes: {
+          selectedSkill: { skillId: "retro-geometric-poster-maker", title: "Retro poster" },
+        },
+        enabled: false,
+      },
+      {
+        changes: {
+          selectedSkill: { skillId: "retro-geometric-poster-maker", title: "Retro poster" },
+          currentPrompt: "",
+          referenceFiles: [{ id: "reference", previewUrl: "blob:reference", status: "ready" }],
+        },
+        enabled: true,
+      },
+      {
+        changes: {
+          selectedSkill: { skillId: "retro-geometric-poster-maker", title: "Retro poster" },
+          referenceFiles: [
+            { id: "a", previewUrl: "blob:a", status: "ready" },
+            { id: "b", previewUrl: "blob:b", status: "ready" },
+          ],
+        },
+        enabled: false,
+      },
       ...(["ready", "uploading", "failed"] as const).map((status) => ({
         changes: {
           currentPrompt: status === "ready" ? "" : props.currentPrompt,

@@ -44,6 +44,10 @@ import {
   isSupportedMarketingTool,
   validateMarketingToolReferenceImages,
 } from "./marketing-tool-policy";
+import {
+  retroGeometricPosterMetadata,
+  retroGeometricPosterToolSlug,
+} from "./retro-geometric-poster-recipe";
 import { serializeMarketingToolTask, validateMarketingToolUrls } from "./task-response";
 import { marketingToolUploadRoute, validateMarketingToolImageUrl } from "./upload";
 
@@ -59,22 +63,27 @@ const marketingToolImageUrlSchema = z
     message: "Image must be uploaded before generation",
   });
 
-const generateMarketingToolSchema = z.object({
-  thumbnail: thumbnailOptionsSchema.optional(),
-  toolSlug: z.string().min(1),
-  promptSlug: z.string().trim().min(1).max(180).optional(),
-  prompt: z.string().trim().min(1).max(6000).optional(),
-  model: aiModelSchema.default("gpt-image-2.6-flare"),
-  aspectRatio: aspectRatioSchema.default("4:5"),
-  imageSize: imageSizeSchema.default("1K"),
-  numberOfImages: z.coerce.number().int().min(1).max(4).default(1),
-  quality: imageQualitySchema.optional(),
-  referenceImages: z.array(marketingToolImageUrlSchema).max(3).optional(),
-  width: z.number().int().positive().optional(),
-  height: z.number().int().positive().optional(),
-  midjourneyOptions: midjourneyOptionsSchema.optional(),
-  longImage: klingLongImageOptionsSchema.optional(),
-});
+const generateMarketingToolSchema = z
+  .object({
+    thumbnail: thumbnailOptionsSchema.optional(),
+    toolSlug: z.string().min(1),
+    promptSlug: z.string().trim().min(1).max(180).optional(),
+    prompt: z.string().trim().min(1).max(6000).optional(),
+    model: aiModelSchema.default("gpt-image-2.6-flare"),
+    aspectRatio: aspectRatioSchema.optional(),
+    imageSize: imageSizeSchema.default("1K"),
+    numberOfImages: z.coerce.number().int().min(1).max(4).default(1),
+    quality: imageQualitySchema.optional(),
+    referenceImages: z.array(marketingToolImageUrlSchema).max(3).optional(),
+    width: z.number().int().positive().optional(),
+    height: z.number().int().positive().optional(),
+    midjourneyOptions: midjourneyOptionsSchema.optional(),
+    longImage: klingLongImageOptionsSchema.optional(),
+  })
+  .transform((data) => ({
+    ...data,
+    aspectRatio: data.aspectRatio ?? (data.toolSlug === "ai-future-art-generator" ? "1:1" : "4:5"),
+  }));
 
 type GenerateMarketingToolData = z.infer<typeof generateMarketingToolSchema>;
 
@@ -210,6 +219,7 @@ function normalizeImageRequest(
 
 function getMarketingTaskMetadata(data: { toolSlug: string; promptSlug?: string }) {
   return {
+    ...(data.toolSlug === retroGeometricPosterToolSlug ? retroGeometricPosterMetadata : {}),
     marketingTool: {
       toolSlug: data.toolSlug,
       ...(data.promptSlug ? { promptSlug: data.promptSlug } : {}),

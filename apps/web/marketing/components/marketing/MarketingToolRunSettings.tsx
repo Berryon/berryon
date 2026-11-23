@@ -25,6 +25,7 @@ type RunSettingsCopy = {
 type Props = {
   copy: RunSettingsCopy;
   locale?: MarketingLocale;
+  referenceImageCount?: number;
   prompt: MarketingPrompt | undefined;
   variant?: "default" | "compact";
 };
@@ -33,6 +34,7 @@ export function MarketingToolRunSettings({
   copy,
   locale = DEFAULT_LOCALE,
   prompt,
+  referenceImageCount = 0,
   variant = "default",
 }: Props) {
   if (!prompt) return null;
@@ -43,7 +45,7 @@ export function MarketingToolRunSettings({
   const aspectRatio = getStringParam(prompt.suggestedParams.aspectRatio) ?? prompt.aspectRatio;
   const outputCount = getNumberParam(prompt.suggestedParams.outputs) ?? 1;
   const primaryCategory = prompt.category[0];
-  const estimatedCredits = estimateMarketingToolCredits(prompt);
+  const estimatedCredits = estimateMarketingToolCredits(prompt, { referenceImageCount });
   const compatibleModels = prompt.compatibleModels
     .filter((modelId) => modelId !== prompt.recommendedModel)
     .map(getMarketingModelName);

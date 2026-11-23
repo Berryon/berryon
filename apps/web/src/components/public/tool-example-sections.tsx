@@ -6,11 +6,13 @@ import {
   ImageComparisonSlider,
 } from "@/components/public/image-comparison-slider";
 import type { MarketingToolPage } from "../../../marketing/data";
+import { futureArtSlug } from "../../../marketing/data/future-art";
 import {
   getToolPageExampleSection,
   getToolPageGallerySection,
 } from "../../../marketing/data/tool-page-examples";
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
+import { marketingAssets } from "../../../marketing/lib/marketing-assets";
 
 export function ToolExampleSections({
   page,
@@ -26,7 +28,9 @@ export function ToolExampleSections({
   const isBackgroundRemover = page.slug === "ai-background-remover";
   const [cutoutBackdrop, setCutoutBackdrop] = useState<CutoutBackdrop>("checkerboard");
   const isFigureLedGallery = page.slug === "ai-character-sheet-generator";
-  const isStackedComparison = page.slug === "cut-paper-collage-maker";
+  const showFullGalleryImage = isFigureLedGallery || page.slug === futureArtSlug;
+  const isPoster = page.slug === "retro-geometric-poster-maker";
+  const isStackedComparison = isPoster || page.slug === "cut-paper-collage-maker";
   const visibleExamples =
     section?.examples.filter((example) => example.placement !== "review") ?? [];
   const hasMultipleComparisonRows = visibleExamples.length > 3;
@@ -65,23 +69,27 @@ export function ToolExampleSections({
           <div className="grid gap-x-5 gap-y-8 md:grid-cols-2">
             {gallery.examples.map((example, index) => (
               <article key={example.src}>
-                <div className="aspect-3/2 overflow-hidden rounded-2xl border border-border bg-muted">
+                <div
+                  className={`overflow-hidden rounded-2xl border border-border bg-muted ${page.slug === futureArtSlug ? "" : "aspect-3/2"}`}
+                >
                   <CdnImage
                     alt={example.alt}
-                    className={`h-full w-full ${isFigureLedGallery ? "object-contain" : "object-cover"}`}
+                    className={`h-full w-full ${showFullGalleryImage ? "object-contain" : "object-cover"}`}
                     decoding="async"
-                    height={1024}
+                    height={marketingAssets[example.src]?.height ?? 1024}
                     loading={index < 2 ? "eager" : "lazy"}
                     src={example.src}
-                    width={example.src.endsWith("pixel-raccoon.webp") ? 920 : 1536}
+                    width={marketingAssets[example.src]?.width ?? 1536}
                   />
                 </div>
                 <div className="pt-3">
                   <h3 className="font-medium">{example.title}</h3>
                   <p className="mt-1 text-sm">{example.structure}</p>
-                  <p className="mt-1 max-w-2xl text-muted-foreground text-sm leading-6">
-                    {example.note}
-                  </p>
+                  {example.note && (
+                    <p className="mt-1 max-w-2xl text-muted-foreground text-sm leading-6">
+                      {example.note}
+                    </p>
+                  )}
                 </div>
               </article>
             ))}
@@ -125,9 +133,11 @@ export function ToolExampleSections({
           ) : (
             <div className="mb-8 grid gap-5 md:grid-cols-[0.72fr_1fr] md:items-end">
               <div>
-                <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
-                  {section.eyebrow}
-                </p>
+                {section.eyebrow && (
+                  <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
+                    {section.eyebrow}
+                  </p>
+                )}
                 <h2 className="mt-4 max-w-3xl font-serif text-4xl leading-none tracking-normal md:text-5xl">
                   {section.title}
                 </h2>
@@ -139,10 +149,18 @@ export function ToolExampleSections({
           )}
 
           {isStackedComparison ? (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div
+              className={
+                isPoster ? "grid gap-8 lg:grid-cols-2" : "grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+              }
+            >
               {section.examples.map((example, index) => (
                 <article
-                  className="overflow-hidden rounded-3xl border border-border bg-background"
+                  className={
+                    isPoster
+                      ? "grid grid-cols-[0.7fr_1fr] items-start gap-x-4 border-border border-t pt-3"
+                      : "overflow-hidden rounded-3xl border border-border bg-background"
+                  }
                   key={example.beforeSrc}
                 >
                   <figure>
@@ -151,23 +169,37 @@ export function ToolExampleSections({
                     </figcaption>
                     <CdnImage
                       alt={example.beforeAlt}
-                      className="aspect-4/5 w-full bg-[#e7e3da] object-contain"
+                      className={
+                        isPoster
+                          ? "mt-2 h-auto w-full object-contain"
+                          : "aspect-4/5 w-full bg-[#e7e3da] object-contain"
+                      }
                       loading={index === 0 ? "eager" : "lazy"}
                       src={example.beforeSrc}
                     />
                   </figure>
-                  <figure className="border-border border-t">
+                  <figure className={isPoster ? "" : "border-border border-t"}>
                     <figcaption className="border-border border-b px-4 py-3 font-bold text-[0.65rem] text-muted-foreground tracking-[0.16em]">
                       {section.afterLabel}
                     </figcaption>
                     <CdnImage
                       alt={example.afterAlt}
-                      className="aspect-4/5 w-full bg-[#f5f0e6] object-contain"
+                      className={
+                        isPoster
+                          ? "mt-2 aspect-3/4 w-full object-contain"
+                          : "aspect-4/5 w-full bg-[#f5f0e6] object-contain"
+                      }
                       loading={index === 0 ? "eager" : "lazy"}
                       src={example.afterSrc}
                     />
                   </figure>
-                  <div className="border-border border-t p-5">
+                  <div
+                    className={
+                      isPoster
+                        ? "col-span-2 border-border border-b py-4"
+                        : "border-border border-t p-5"
+                    }
+                  >
                     <h3 className="font-semibold">{example.title}</h3>
                     <p className="mt-2 text-muted-foreground text-sm leading-6">{example.note}</p>
                   </div>

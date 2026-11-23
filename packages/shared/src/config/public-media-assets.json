@@ -6554,5 +6554,69 @@
     "contentType": "image/webp",
     "width": 1280,
     "height": 720
+  },
+  "/future-art/duo-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/074700b53d859599/future-art/duo-poster.webp",
+    "sha256": "074700b53d859599ff22320b7b8abb4d409ec548bd1e82c8e8634aa8f027f567",
+    "bytes": 201098,
+    "contentType": "image/webp",
+    "width": 840,
+    "height": 1120
+  },
+  "/future-art/headphones-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/b1ae7b28112d8d38/future-art/headphones-result.webp",
+    "sha256": "b1ae7b28112d8d38641c18a6ac70c7c771b1a1fb1bb77b8ca18cf64d7fb013ac",
+    "bytes": 102436,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/future-art/headphones-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/08aac2b88dc77c7a/future-art/headphones-source.webp",
+    "sha256": "08aac2b88dc77c7afe88352a930357335fee568c7dbe684692259a5cc507b4f7",
+    "bytes": 65174,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/future-art/lunar-rover.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/57bf51118614210a/future-art/lunar-rover.webp",
+    "sha256": "57bf51118614210aabd34c6c24985aa1bb4dae877f8080839f3e579aa6a6c2d9",
+    "bytes": 181142,
+    "contentType": "image/webp",
+    "width": 1440,
+    "height": 810
+  },
+  "/retro-geometric/coast-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/e7e0776467bcee35/retro-geometric/coast-poster.webp",
+    "sha256": "e7e0776467bcee3509544abfa4dab48db4d2084da3673b6c0c558fe611a97d13",
+    "bytes": 75704,
+    "contentType": "image/webp",
+    "width": 768,
+    "height": 1024
+  },
+  "/retro-geometric/coast-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/e9f69cffad7c4ee2/retro-geometric/coast-source.webp",
+    "sha256": "e9f69cffad7c4ee2a18dcf981bf4eaf0aedb9695f1c5cdd5b950b7cc78af20fd",
+    "bytes": 88332,
+    "contentType": "image/webp",
+    "width": 1440,
+    "height": 1017
+  },
+  "/retro-geometric/market-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/a7c2d0586c7468ae/retro-geometric/market-poster.webp",
+    "sha256": "a7c2d0586c7468aedb3295aaea2b93918734acbfad2dc83531db4fe3786cd676",
+    "bytes": 123230,
+    "contentType": "image/webp",
+    "width": 768,
+    "height": 1024
+  },
+  "/retro-geometric/market-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/dfac311c9f4c5fd5/retro-geometric/market-source.webp",
+    "sha256": "dfac311c9f4c5fd576e3e2542b7ebb4e9081417fc4b2ed49f8594a00f3f9a402",
+    "bytes": 140360,
+    "contentType": "image/webp",
+    "width": 1440,
+    "height": 960
   }
 }

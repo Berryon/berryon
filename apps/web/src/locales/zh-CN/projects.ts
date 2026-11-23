@@ -126,6 +126,7 @@ export const projects = {
       use: "使用",
       label: "选择 {{title}}",
       remove: "移除 Skill",
+      requiredPhoto: "请选择一张照片作为这张海报的原图。",
       optionalReference: "可添加参考图以保留主体或构图，也可直接描述创作内容。",
     },
     updated: "更新于",

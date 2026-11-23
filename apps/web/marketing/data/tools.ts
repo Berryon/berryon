@@ -1,15 +1,19 @@
 import { DEFAULT_LOCALE, type MarketingLocale } from "../lib/i18n";
 import { designStyleSlugs, getDesignStylePage } from "./design-style-tools";
 import { filterToolPages } from "./filter-tools";
+import { futureArtSlug, getFutureArtPage } from "./future-art";
 import { jaToolPageCopy } from "./locales/tools.ja";
 import { koToolPageCopy } from "./locales/tools.ko";
 import { zhToolPageCopy } from "./locales/tools.zh-CN";
 import { getPhotoArtPage, photoArtSlugs } from "./photo-art-tools";
+import { getRetroPosterPage, retroPosterSlug } from "./retro-geometric-poster";
 import { toolPageSchema } from "./schemas";
 
 export const inlineMarketingToolSlugs = [
   ...photoArtSlugs,
   ...designStyleSlugs,
+  futureArtSlug,
+  retroPosterSlug,
   "ai-watermark-remover",
   "ai-logo-generator",
   "ai-character-sheet-generator",
@@ -34,6 +38,8 @@ const inlineMarketingToolSlugSet = new Set<string>(inlineMarketingToolSlugs);
 const rawToolPages = [
   ...photoArtSlugs.map((slug) => getPhotoArtPage(slug, "en")),
   ...designStyleSlugs.map((slug) => getDesignStylePage(slug, "en")),
+  getFutureArtPage("en"),
+  getRetroPosterPage("en"),
   {
     slug: "ai-background-remover",
     route: "/ai-background-remover",
@@ -300,7 +306,12 @@ const rawToolPages = [
     heroMode: "reference-redraw",
     primaryKeyword: "vintage poster maker",
     requiresReferenceImage: true,
-    relatedTools: ["cut-paper-collage-maker", "photo-to-cartoon", "ai-logo-generator"],
+    relatedTools: [
+      "retro-geometric-poster-maker",
+      "cut-paper-collage-maker",
+      "photo-to-cartoon",
+      "ai-logo-generator",
+    ],
     promptPresetIds: ["photo-to-vintage-poster"],
     faqs: [
       {
@@ -739,6 +750,8 @@ export function getLocalizedToolPages(locale: MarketingLocale = DEFAULT_LOCALE) 
   }
 
   return toolPages.map((page) => {
+    if (page.slug === retroPosterSlug) return getRetroPosterPage(locale);
+    if (page.slug === futureArtSlug) return getFutureArtPage(locale);
     const photoArtPage = getPhotoArtPage(page.slug, locale);
     if (photoArtPage) return photoArtPage;
     const designStylePage = getDesignStylePage(page.slug, locale);

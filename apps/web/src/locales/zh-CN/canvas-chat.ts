@@ -226,6 +226,7 @@ export const chat = {
     empty: "暂无可用技能",
     originalLabel: "原图",
     resultLabel: "效果示例",
+    requiredPhoto: "添加一张照片，作为海报的原图。",
     optionalReference: "参考图可选，描述画面即可创作这个风格的新图。",
     useSkill: "使用此技能",
     label: "产品 Skill",

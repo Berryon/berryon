@@ -1,4 +1,9 @@
-import { getLocalizedModelPages, type MarketingPrompt, type MarketingToolPage } from "../data";
+import {
+  getLocalizedModelPages,
+  getToolPageStandardSections,
+  type MarketingPrompt,
+  type MarketingToolPage,
+} from "../data";
 import { getLocalizedPath, type MarketingLocale } from "./i18n";
 import { marketingAssetUrl } from "./marketing-assets";
 import { getPromptAspectRatio } from "./marketing-tools-api";
@@ -164,13 +169,7 @@ export function createToolPageJsonLd({
       pageUrl,
       usesInlineToolRunner,
     }),
-    createHowToJsonLd({
-      copy,
-      page,
-      pageUrl,
-      usesPromptWorkflow,
-      usesInlineToolRunner,
-    }),
+    createHowToJsonLd({ copy, page, pageUrl, usesPromptWorkflow, usesInlineToolRunner, locale }),
   ];
   return prompts.length > 0
     ? [...jsonLd, createPromptItemListJsonLd({ copy, locale, page, pageUrl, prompts })]
@@ -210,12 +209,14 @@ function createToolWebPageJsonLd({
 }
 
 function createHowToJsonLd({
+  locale,
   copy,
   page,
   pageUrl,
   usesPromptWorkflow,
   usesInlineToolRunner,
 }: {
+  locale: MarketingLocale;
   copy: (typeof toolPageStructuredDataCopy)[MarketingLocale];
   page: MarketingToolPage;
   pageUrl: string;
@@ -226,7 +227,7 @@ function createHowToJsonLd({
     ? { name: copy.generateHere, text: copy.generateHereText }
     : { name: copy.openCanvas, text: copy.openCanvasText };
 
-  return {
+  const howTo = {
     "@context": "https://schema.org",
     "@type": "HowTo",
     "@id": `${pageUrl}#how-to`,
@@ -271,6 +272,20 @@ function createHowToJsonLd({
           },
         ],
   };
+  if (page.heroMode === "creative-brief" || page.slug === "retro-geometric-poster-maker") {
+    return {
+      ...howTo,
+      description: page.description,
+      step: getToolPageStandardSections(page.slug, locale).steps.map((item, index) => ({
+        "@type": "HowToStep",
+        position: index + 1,
+        name: item.title,
+        text: item.body,
+        url: pageUrl,
+      })),
+    };
+  }
+  return howTo;
 }
 
 function createPromptItemListJsonLd({

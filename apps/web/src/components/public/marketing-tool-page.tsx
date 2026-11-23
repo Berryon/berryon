@@ -19,10 +19,12 @@ import {
   getDesignStyleExamples,
   getDesignStyleTryExampleLabel,
 } from "../../../marketing/data/design-style-tools";
+import { futureArtSlug } from "../../../marketing/data/future-art";
 import { getInternalToolPrompts } from "../../../marketing/data/internal-tool-prompts";
 import { componentCopy } from "../../../marketing/data/locales/components";
 import { getLogoStylePrompts } from "../../../marketing/data/logo-styles";
 import { photoArtSlugs } from "../../../marketing/data/photo-art-tools";
+import { retroPosterSlug } from "../../../marketing/data/retro-geometric-poster";
 import { styleCollection } from "../../../marketing/data/style-collection";
 import {
   getToolPageExampleSection,
@@ -35,6 +37,7 @@ import { AgeFilterHero } from "./age-filter-hero";
 import { DesignStyleGallery } from "./design-style-gallery";
 import { ImageComparisonSlider } from "./image-comparison-slider";
 import { LogoGeneratorExamples, LogoGeneratorHero } from "./logo-generator-showcase";
+import { RetroPosterHero } from "./retro-poster-hero";
 import { StyleCollectionLink } from "./style-collection-link";
 import { ToolExampleSections } from "./tool-example-sections";
 import { RelatedTools, ToolPageFaq } from "./tool-page-footer";
@@ -46,12 +49,19 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
   if (!page) throw new Error(`Unknown marketing tool: ${toolSlug}`);
   const internalPrompts = getInternalToolPrompts(page.slug, locale);
   const designExample = getDesignStyleExamples(page.slug, locale)?.examples[0];
+  const briefPage = page.heroMode === "creative-brief";
+  const referenceExample =
+    briefPage || page.slug === retroPosterSlug
+      ? getToolPageExampleSection(page.slug, locale)?.examples[0]
+      : designExample;
   let prompts = getPromptsBySlugs(page.promptPresetIds);
   if (page.slug === "ai-logo-generator") prompts = getLogoStylePrompts(locale);
   else if (internalPrompts.length) prompts = internalPrompts;
   const isCharacterSheet = page.slug === "ai-character-sheet-generator";
   const isWatermarkRemover = page.slug === "ai-watermark-remover";
   const hasSeparateHero =
+    briefPage ||
+    page.slug === retroPosterSlug ||
     page.slug === "ai-logo-generator" ||
     photoArtSlugs.some((slug) => slug === page.slug) ||
     isCharacterSheet ||
@@ -70,6 +80,9 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
     page.slug === "ai-watermark-remover";
   const usesUploadInstructions =
     page.slug === "ai-character-sheet-generator" || internalPrompts.length > 0;
+  let exampleSectionPart: "comparisons" | "all" | "gallery" = "all";
+  if (isCharacterSheet) exampleSectionPart = "comparisons";
+  if (briefPage) exampleSectionPart = "gallery";
   const jsonLd = createToolPageJsonLd({
     locale,
     page,
@@ -96,10 +109,10 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
           prompts={prompts}
           showHeader={!hasSeparateHero}
           referenceExamples={
-            designExample
+            referenceExample
               ? [
                   {
-                    src: marketingAssetUrl(designExample.beforeSrc),
+                    src: marketingAssetUrl(referenceExample.beforeSrc),
                     label: getDesignStyleTryExampleLabel(locale),
                     promptSlug: page.promptPresetIds[0],
                   },
@@ -109,11 +122,7 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
         />
         {page.slug === "ai-logo-generator" ? <LogoGeneratorExamples locale={locale} /> : null}
         {page.slug !== "ai-logo-generator" && !isWatermarkRemover ? (
-          <ToolExampleSections
-            locale={locale}
-            page={page}
-            part={isCharacterSheet ? "comparisons" : "all"}
-          />
+          <ToolExampleSections locale={locale} page={page} part={exampleSectionPart} />
         ) : null}
         <ToolStandardSections
           folded={isCharacterSheet || isWatermarkRemover}
@@ -170,6 +179,7 @@ function CharacterSheetTurnaround({ locale }: { locale: MarketingLocale }) {
 
 function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingLocale }) {
   const copy = componentCopy[locale];
+  if (page.slug === retroPosterSlug) return <RetroPosterHero locale={locale} />;
   if (page.slug === "ai-logo-generator")
     return <LogoGeneratorHero locale={locale} title={page.title} />;
   if (page.slug === "ai-age-filter") return <AgeFilterHero page={page} locale={locale} />;
@@ -251,6 +261,7 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
     );
   }
   const printHeroTestId: Record<string, string> = {
+    [futureArtSlug]: "future-art-hero",
     "photo-to-crayon": "crayon-hero",
     "photo-to-illustration": "illustration-hero",
     "photo-to-oil-painting": "oil-painting-hero",
@@ -279,9 +290,18 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
             beforeLabel={section.beforeLabel}
             afterLabel={section.afterLabel}
             ariaLabel={`${page.title}: ${section.beforeLabel} to ${section.afterLabel}`}
-            aspectRatio={photoArtSlugs.some((slug) => slug === page.slug) ? "3 / 2" : "4 / 3"}
+            aspectRatio={
+              example.aspectRatio ??
+              (photoArtSlugs.some((slug) => slug === page.slug) ? "3 / 2" : "4 / 3")
+            }
             className="border border-border"
           />
+          {page.heroMode === "creative-brief" && (
+            <div className="mt-3">
+              <h2 className="font-medium">{section.title}</h2>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">{section.body}</p>
+            </div>
+          )}
         </div>
         <div className="order-1 lg:order-2">
           <span className={badgeClass}>{page.primaryKeyword}</span>

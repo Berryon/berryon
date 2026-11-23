@@ -137,6 +137,7 @@ export const projects = {
       use: "Use",
       label: "Select {{title}}",
       remove: "Remove skill",
+      requiredPhoto: "Choose exactly one source photo for this poster.",
       optionalReference:
         "Add a reference to preserve a subject or composition, or simply describe your idea.",
     },

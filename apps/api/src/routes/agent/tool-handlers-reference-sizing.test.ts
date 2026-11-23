@@ -6,6 +6,7 @@ import {
 import { createMockServices } from "../../test/mocks";
 
 const mockSubmitGenerationTask = vi.hoisted(() => vi.fn());
+vi.mock("../../db", () => ({ db: {} }));
 vi.mock("../../lib/generation-task-service", async () => ({
   GenerationTaskSubmissionError: (await import("../../lib/generation-task-service-helpers"))
     .GenerationTaskSubmissionError,
@@ -137,6 +138,98 @@ describe("generation tool reference sizing", () => {
     expect(assertMediaResourceAccess).toHaveBeenCalledWith("user-1", [catalog[0]!.url]);
     expect(readVerifiedImageDimensions).toHaveBeenCalledOnce();
     expect(result.generationTask?.aspectRatio).toBe(`${request.width}:${request.height}`);
+  });
+
+  it("frames a retro poster at 3:4 even with landscape source and conflicting requested settings", async () => {
+    const selectedSkill = productSkillRegistry.find(
+      (skill) => skill.id === "retro-geometric-poster-maker",
+    )!;
+    const result = await handleGenerateImage(
+      {
+        toolUseId: "poster",
+        name: "generate_image",
+        input: {
+          prompt: "Emphasize the curved roof",
+          referenceIds: ["photo"],
+          preserveReferenceId: "photo",
+          aspectRatio: "16:9",
+          width: 1536,
+          height: 864,
+          imageSize: "4K",
+          numberOfImages: 4,
+          modelId: "nano-banana-2",
+        },
+      },
+      stream,
+      { ...baseContext, selectedSkill, referenceCatalog: catalog },
+    );
+    expect(result.status).toBe("pending");
+    expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metadata: expect.objectContaining({ imageComposition: "retro_geometric_poster" }),
+        request: expect.objectContaining({
+          model: "gpt-image-2.5-flare",
+          aspectRatio: "3:4",
+          width: 960,
+          height: 1280,
+          quality: "medium",
+          imageSize: "1K",
+          numberOfImages: 1,
+          referenceImages: [catalog[0]!.url],
+          prompt:
+            selectedSkill.recipe.prompt +
+            "\n\nUser refinements (preserve the effect): Emphasize the curved roof",
+        }),
+      }),
+      { idempotencyKey: `agent:${baseContext.runId}:poster` },
+    );
+    expect(readVerifiedImageDimensions).not.toHaveBeenCalled();
+  });
+
+  it.each([[], ["photo", "anime"]])(
+    "requires exactly one source photo for a retro poster (%j)",
+    async (...referenceIds) => {
+      const result = await handleGenerateImage(
+        {
+          toolUseId: "missing-photo",
+          name: "generate_image",
+          input: { effectSkillId: "retro-geometric-poster-maker", prompt: "A boat", referenceIds },
+        },
+        stream,
+        { ...baseContext, referenceCatalog: catalog },
+      );
+      expect(result).toMatchObject({ status: "error", errorCode: "INVALID_EFFECT_SKILL_INPUT" });
+      expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
+    },
+  );
+
+  it("preserves the selected source framing for Future Art", async () => {
+    const selectedSkill = productSkillRegistry.find(
+      (skill) => skill.id === "ai-future-art-generator",
+    );
+    expect(selectedSkill).toBeDefined();
+    const result = await handleGenerateImage(
+      {
+        toolUseId: "future-art-preserve",
+        name: "generate_image",
+        input: {
+          prompt: "Keep the cyclist",
+          effectSkillId: "ai-future-art-generator",
+          referenceIds: ["photo", "anime"],
+          preserveReferenceId: "photo",
+        },
+      },
+      stream,
+      { ...baseContext, selectedSkill, referenceCatalog: catalog },
+    );
+    expect(result.status).toBe("pending");
+    const request = mockSubmitGenerationTask.mock.calls[0][0].request;
+    expect(request).toMatchObject({
+      model: "gpt-image-2.5-flare",
+      aspectRatio: "4:3",
+      referenceImages: catalog.map(({ url }) => url),
+    });
+    expect(request.width / request.height).toBeCloseTo(1707 / 1280, 2);
   });
 
   it("does not submit after cancellation during a pending source dimension read", async () => {
