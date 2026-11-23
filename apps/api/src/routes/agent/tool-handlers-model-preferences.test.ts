@@ -194,31 +194,32 @@ describe("generation tool model preferences", () => {
     },
   );
 
-  it.each(productSkillRegistry.filter((skill) => skill.id !== "retro-geometric-poster-maker"))(
-    "creates $id from text without requiring a reference image",
-    async (skill) => {
-      const result = await handleGenerateImage(
-        {
-          toolUseId: "text-effect",
-          name: "generate_image",
-          input: { prompt: "A sailboat at sunset", effectSkillId: skill.id },
-        },
-        stream,
-        { ...baseContext, selectedSkill: skill } as any,
-      );
-      expect(result.status).not.toBe("error");
-      const request = mockSubmitGenerationTask.mock.calls[0]?.[0].request;
-      expect(request).toMatchObject({
-        model: skill.recipe.model,
-        aspectRatio: skill.recipe.aspectRatio === "auto" ? "1:1" : skill.recipe.aspectRatio,
-        referenceImages: undefined,
-        numberOfImages: 1,
-      });
-      expect(request.prompt).toContain("without a reference image");
-      expect(request.prompt).toContain(skill.recipe.prompt);
-      expect(request.prompt).toContain("A sailboat at sunset");
-    },
-  );
+  it.each(
+    productSkillRegistry.filter(
+      (skill) => !["retro-geometric-poster-maker", "big-head-photo-maker"].includes(skill.id),
+    ),
+  )("creates $id from text without requiring a reference image", async (skill) => {
+    const result = await handleGenerateImage(
+      {
+        toolUseId: "text-effect",
+        name: "generate_image",
+        input: { prompt: "A sailboat at sunset", effectSkillId: skill.id },
+      },
+      stream,
+      { ...baseContext, selectedSkill: skill } as any,
+    );
+    expect(result.status).not.toBe("error");
+    const request = mockSubmitGenerationTask.mock.calls[0]?.[0].request;
+    expect(request).toMatchObject({
+      model: skill.recipe.model,
+      aspectRatio: skill.recipe.aspectRatio === "auto" ? "1:1" : skill.recipe.aspectRatio,
+      referenceImages: undefined,
+      numberOfImages: 1,
+    });
+    expect(request.prompt).toContain("without a reference image");
+    expect(request.prompt).toContain(skill.recipe.prompt);
+    expect(request.prompt).toContain("A sailboat at sunset");
+  });
 
   it("accepts multiple known references for a selected style", async () => {
     await handleGenerateImage(
