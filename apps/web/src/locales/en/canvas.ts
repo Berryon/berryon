@@ -142,7 +142,7 @@ export const canvas = {
         "Soft sculpted forms, handmade texture, and gentle stop-motion lighting create a clay animation feel.",
       "retro-geometric-poster-maker": "Retro Geometric Poster",
       "retro-geometric-poster-makerDescription":
-        "Compose a 3:4 poster with your original photo above a geometric illustration of the same subject.",
+        "Redraw your photo as a 3:4 midcentury geometric print, with a two-word title and five color swatches.",
       "ai-vintage-poster-maker": "Vintage Poster",
       "ai-vintage-poster-makerDescription":
         "Warm paper, aged ink grain, bold type-like shapes, and limited colors evoke a vintage print.",

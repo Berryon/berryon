@@ -136,7 +136,7 @@ export const canvas = {
         "柔软的雕塑形体、手作纹理与温和的定格灯光，营造黏土动画质感。",
       "retro-geometric-poster-maker": "复古几何海报",
       "retro-geometric-poster-makerDescription":
-        "用一张照片制作 3:4 海报，上半幅保留原照，下半幅用几何色块描绘同一主体。",
+        "把一张照片重画成 3:4 复古几何印刷画，配两行英文标题和五个色样。",
       "ai-vintage-poster-maker": "复古海报",
       "ai-vintage-poster-makerDescription":
         "温暖旧纸、做旧油墨颗粒、醒目块面与有限配色，呈现复古印刷感。",

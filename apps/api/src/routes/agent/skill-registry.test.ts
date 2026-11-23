@@ -27,7 +27,7 @@ describe("native skill registry", () => {
       expect(skill?.references).toContain("recipe.md");
       if (definition.id === "retro-geometric-poster-maker") {
         expect(definition.instructions).toContain("exactly one source photograph");
-        expect(definition.instructions).toContain("always one 3:4 portrait poster");
+        expect(definition.instructions).toContain("always one 3:4 portrait print");
         expect(definition.instructions).not.toContain("text-to-image");
         continue;
       }
