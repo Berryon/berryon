@@ -335,6 +335,10 @@ const API_FOCUSED_TEST_MAP = new Map([
   ["src/lib/generation-task-service-helpers.ts", ["src/lib/generation-video-validation.test.ts"]],
   ["scripts/generate-marketing-assets.ts", ["src/routes/marketing-tools/internal-prompts.test.ts"]],
   [
+    "scripts/generate-retro-poster-proofs.ts",
+    ["src/routes/marketing-tools/retro-geometric-poster-recipe.test.ts"],
+  ],
+  [
     "src/routes/marketing-tools/generation-prompts.ts",
     [
       "src/routes/marketing-tools/retro-geometric-poster-recipe.test.ts",
