@@ -44,10 +44,6 @@ import {
   isSupportedMarketingTool,
   validateMarketingToolReferenceImages,
 } from "./marketing-tool-policy";
-import {
-  retroGeometricPosterMetadata,
-  retroGeometricPosterToolSlug,
-} from "./retro-geometric-poster-recipe";
 import { serializeMarketingToolTask, validateMarketingToolUrls } from "./task-response";
 import { marketingToolUploadRoute, validateMarketingToolImageUrl } from "./upload";
 
@@ -219,7 +215,6 @@ function normalizeImageRequest(
 
 function getMarketingTaskMetadata(data: { toolSlug: string; promptSlug?: string }) {
   return {
-    ...(data.toolSlug === retroGeometricPosterToolSlug ? retroGeometricPosterMetadata : {}),
     marketingTool: {
       toolSlug: data.toolSlug,
       ...(data.promptSlug ? { promptSlug: data.promptSlug } : {}),

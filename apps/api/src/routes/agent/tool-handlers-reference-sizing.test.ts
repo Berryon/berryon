@@ -166,7 +166,6 @@ describe("generation tool reference sizing", () => {
     expect(result.status).toBe("pending");
     expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
       expect.objectContaining({
-        metadata: expect.objectContaining({ imageComposition: "retro_geometric_poster" }),
         request: expect.objectContaining({
           model: "gpt-image-2.5-flare",
           aspectRatio: "3:4",

@@ -69,7 +69,6 @@ describe("retro geometric poster submission", () => {
         source: "marketing_tool",
         userId: "poster-owner",
         metadata: {
-          imageComposition: "retro_geometric_poster",
           marketingTool: {
             toolSlug: "retro-geometric-poster-maker",
             promptSlug: "retro-geometric-poster",

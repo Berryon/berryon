@@ -15,7 +15,6 @@ import {
 } from "../../lib/generation-task-service";
 import { appLogger } from "../../lib/logger";
 import {
-  retroGeometricPosterMetadata,
   retroGeometricPosterSettings,
   retroGeometricPosterToolSlug,
 } from "../marketing-tools/retro-geometric-poster-recipe";
@@ -294,9 +293,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
             : undefined,
         },
         metadata: buildAgentTaskMetadata(
-          isRetroPoster
-            ? { ...compiled.metadata, ...retroGeometricPosterMetadata }
-            : compiled.metadata,
+          compiled.metadata,
           ctx,
           tool.toolUseId,
           "generate_image",

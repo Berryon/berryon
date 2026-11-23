@@ -15,7 +15,6 @@ const unitTests = [
   "agent-model/openai-responses-adapter",
   "local-date",
   "fal-ai-utils",
-  "fal-task-runner-retro-poster",
   "fal-ai-video-utils",
   "fal-expand-image",
   "generation-workflow-capabilities",
