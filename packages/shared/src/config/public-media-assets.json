@@ -7258,5 +7258,69 @@
     "contentType": "image/webp",
     "width": 1000,
     "height": 666
+  },
+  "/photo-to-illustration/example-5.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/86a7df6a22fcc888/photo-to-illustration/example-5.webp",
+    "sha256": "86a7df6a22fcc888fc7607791e94be85ff380bcbb1b43c0bb37f36e2e4ec5373",
+    "bytes": 74664,
+    "contentType": "image/webp",
+    "width": 797,
+    "height": 1000
+  },
+  "/photo-to-illustration/example-6.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/83d861cc82d0da9a/photo-to-illustration/example-6.webp",
+    "sha256": "83d861cc82d0da9ab76df0783dfca1f8e077415a286065c2b1ade309c6b75211",
+    "bytes": 90618,
+    "contentType": "image/webp",
+    "width": 656,
+    "height": 1000
+  },
+  "/photo-to-illustration/example-7.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/7d7e147e1e8419e7/photo-to-illustration/example-7.webp",
+    "sha256": "7d7e147e1e8419e736422d0f6113948ab9d2a8b7780260d9d6008362169a7025",
+    "bytes": 26618,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 656
+  },
+  "/photo-to-illustration/example-8.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/6c48639c0e4f37ba/photo-to-illustration/example-8.webp",
+    "sha256": "6c48639c0e4f37ba8b52dc0e8fbe3b2806e207df9e5ccb660aa5e800560d83f2",
+    "bytes": 102896,
+    "contentType": "image/webp",
+    "width": 797,
+    "height": 1000
+  },
+  "/photo-to-illustration/greenhouse-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/1e35df010c722322/photo-to-illustration/greenhouse-original.webp",
+    "sha256": "1e35df010c7223225152cf10b4a12603f42f0673e2102807a8fd80c8408ed89d",
+    "bytes": 149658,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
+  "/photo-to-illustration/lisbon-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/dabb3463a9c89365/photo-to-illustration/lisbon-original.webp",
+    "sha256": "dabb3463a9c89365627dec9b41d1b6d6d5a7fa74f1ada5d2d85741d065c8992c",
+    "bytes": 133652,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
+  "/photo-to-illustration/sailboat-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/aebc2f8c04a0cbb1/photo-to-illustration/sailboat-original.webp",
+    "sha256": "aebc2f8c04a0cbb1c134d624afec8c7f2914f807da103a41baf2fe291fa3ca17",
+    "bytes": 31206,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 666
+  },
+  "/photo-to-illustration/storefront-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/dc5ec1b3a907da88/photo-to-illustration/storefront-original.webp",
+    "sha256": "dc5ec1b3a907da884483105df1cf85348823c81b5daa8f0e4ee0952b61af3c47",
+    "bytes": 142816,
+    "contentType": "image/webp",
+    "width": 663,
+    "height": 1000
   }
 }

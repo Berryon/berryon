@@ -63,6 +63,22 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
         [
           "Architecture in color shapes",
           "Burano's red and yellow facades become clear geometric forms; grouped flowers and simplified shadows keep the street readable without photographic texture.",
+          [
+            "A Lisbon tram, flattened into shapes",
+            "The yellow tram, its window frames and the street behind it stay readable as clean editorial shapes with one warm shadow tone.",
+          ],
+          [
+            "A flower shop, simplified",
+            "Wreaths and plants collapse into grouped masses while the shopfront frame and awning keep the street reading.",
+          ],
+          [
+            "One sailboat, plain water",
+            "The hull, mast and rigging stay precise, the sea becomes banded shapes, and the sky is left empty.",
+          ],
+          [
+            "A greenhouse walkway",
+            "The frame and path hold the perspective while individual leaves become a few flat plant masses.",
+          ],
         ],
         [
           "A small coastal character",
@@ -150,6 +166,13 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
         [
           "用色块重画街道",
           "布拉诺红黄相间的外墙变成清晰的几何形状，花草与阴影被简化，不再依赖照片纹理。",
+          [
+            "压成色块的里斯本电车",
+            "黄色电车、车窗框和身后的街道都保留为清晰的编辑插画形状，只留一层暖色阴影。",
+          ],
+          ["简化后的花店门面", "花环与绿植合并成几组色块，店招与遮阳篷仍在，街道依然读得懂。"],
+          ["一条帆船，干净的海面", "船身、桅杆和缆绳保持准确，海面变成分层色带，天空留白。"],
+          ["温室里的走道", "结构与走道撑住透视，单片叶子被归纳成几块平涂植物体块。"],
         ],
         ["海岸边的小主角", "海面被归纳成大块蓝色，海鹦的橙色鸟喙与深色轮廓成为草坡上的视觉重点。"],
         [
@@ -222,6 +245,19 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
         [
           "色面で描く街角",
           "ブラーノの赤と黄色の壁を明確な形に。花や影を整理し、写真の質感に頼らず街並みを表現します。",
+          [
+            "図形に落とすリスボンの路面電車",
+            "黄色い電車、窓枠、背後の街並みは明快なエディトリアルの形として残り、暖かい影は一色だけになります。",
+          ],
+          [
+            "整理された花屋の店先",
+            "リースと植物はいくつかの塊にまとまり、店の枠と日よけが街の景観を保ちます。",
+          ],
+          [
+            "一艘のヨットと静かな海",
+            "船体、マスト、索は正確なまま、海は帯状の形になり、空は空白で残ります。",
+          ],
+          ["温室の通路", "骨組みと通路が遠近を支え、一枚ずつの葉は平らな植物の塊になります。"],
         ],
         [
           "海辺の小さな主人公",
@@ -303,6 +339,19 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
         [
           "색면으로 그린 거리",
           "부라노의 빨강과 노랑 벽을 명확한 형태로 정리하고 꽃과 그림자를 단순화해 사진 질감 없이 거리를 표현해요.",
+          [
+            "도형으로 정리한 리스본 트램",
+            "노란 트램과 창틀, 뒤쪽 거리는 또렷한 편집 일러스트 형태로 남고 따뜻한 그림자는 한 톤만 남습니다.",
+          ],
+          [
+            "단순해진 꽃가게 앞",
+            "화환과 식물은 몇 개의 덩어리로 묶이고, 가게 틀과 차양이 거리 풍경을 유지합니다.",
+          ],
+          [
+            "요트 한 척과 잔잔한 바다",
+            "선체와 돛대, 로프는 정확하게 남고 바다는 띠 모양으로, 하늘은 비워 둡니다.",
+          ],
+          ["온실 통로", "구조와 통로가 원근을 잡고, 낱개 잎은 몇 개의 평면 식물 덩어리가 됩니다."],
         ],
         [
           "해안의 작은 주인공",
