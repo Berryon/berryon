@@ -457,6 +457,8 @@ export function getDesignStylePage(
 const designStyleExampleFiles: Record<DesignStyleSlug, readonly (readonly [string, string])[]> = {
   "ai-dreamcore-generator": [
     ["dreamcore-source.webp", "dreamcore-result.webp"],
+    ["dreamcore-pool-source.webp", "dreamcore-pool-result.webp"],
+    ["dreamcore-hallway-source.webp", "dreamcore-hallway-result.webp"],
     ["dreamcore-corridor-source.webp", "dreamcore-corridor-result.webp"],
     ["dreamcore-playground-source.webp", "dreamcore-playground-result.webp"],
     ["dreamcore-residential-source.webp", "dreamcore-residential-result.webp"],
@@ -472,6 +474,14 @@ const designStyleExampleFiles: Record<DesignStyleSlug, readonly (readonly [strin
 const dreamcoreExtraScenes: Record<MarketingLocale, { title: string; note: string }[]> = {
   en: [
     {
+      title: "The pool you swam in at seven",
+      note: "Chlorine blue turns milky, the slides keep their shape, and the overgrowth blooms into a soft haze.",
+    },
+    {
+      title: "A hallway with no exit",
+      note: "Carpet, sconces and ceiling lights stay while the far end dissolves into warm light.",
+    },
+    {
       title: "A corridor you almost remember",
       note: "The blue glass, rails, and vanishing point stay in place while fluorescent light turns into a soft, pearlescent haze.",
     },
@@ -485,6 +495,14 @@ const dreamcoreExtraScenes: Record<MarketingLocale, { title: string; note: strin
     },
   ],
   "zh-CN": [
+    {
+      title: "七岁那年的泳池",
+      note: "池水的蓝变得奶白，滑梯的轮廓仍在，杂草化成柔和的光雾。",
+    },
+    {
+      title: "走不到头的走廊",
+      note: "地毯、壁灯和顶灯都还在，尽头融进暖光。",
+    },
     {
       title: "几乎还记得的走廊",
       note: "蓝色玻璃、栏杆和消失点仍在原处，日光灯变成柔和的珠光薄雾。",
@@ -500,6 +518,14 @@ const dreamcoreExtraScenes: Record<MarketingLocale, { title: string; note: strin
   ],
   ja: [
     {
+      title: "七歳の夏のプール",
+      note: "塩素の青は乳白色になり、滑り台の形は残り、草むらは柔らかな光の霞になります。",
+    },
+    {
+      title: "出口のない廊下",
+      note: "絨毯、壁灯、天井の灯りはそのまま、奥は暖かな光に溶けます。",
+    },
+    {
       title: "ほとんど覚えている廊下",
       note: "青いガラス、手すり、消失点はそのままに、蛍光灯が柔らかな真珠色の霞になります。",
     },
@@ -513,6 +539,14 @@ const dreamcoreExtraScenes: Record<MarketingLocale, { title: string; note: strin
     },
   ],
   ko: [
+    {
+      title: "일곱 살 여름의 수영장",
+      note: "염소 냄새의 파랑은 우윳빛이 되고, 미끄럼틀은 형태를 지키며 풀숲은 부드러운 빛 안개가 됩니다.",
+    },
+    {
+      title: "끝나지 않는 복도",
+      note: "카펫과 벽등, 천장 조명은 그대로이고 끝은 따뜻한 빛으로 사라집니다.",
+    },
     {
       title: "거의 기억나는 복도",
       note: "파란 유리와 난간, 소실점은 그대로 두고 형광등이 부드러운 진주빛 안개가 됩니다.",

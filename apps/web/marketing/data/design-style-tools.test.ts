@@ -144,11 +144,19 @@ test("dreamcore lander copy matches Search queries and the real image quote", ()
 
 test("dreamcore keeps the lily pair and adds distinct nostalgic studies", () => {
   const english = getDesignStyleExamples("ai-dreamcore-generator", "en");
-  assert.equal(english?.examples.length, 4);
+  assert.equal(english?.examples.length, 6);
   assert.deepEqual(
     english?.examples.map((example) => [example.beforeSrc, example.afterSrc]),
     [
       ["/design-tools/dreamcore-source.webp", "/design-tools/dreamcore-result.webp"],
+      [
+        "/design-tools/dreamcore-pool-source.webp",
+        "/design-tools/dreamcore-pool-result.webp",
+      ],
+      [
+        "/design-tools/dreamcore-hallway-source.webp",
+        "/design-tools/dreamcore-hallway-result.webp",
+      ],
       [
         "/design-tools/dreamcore-corridor-source.webp",
         "/design-tools/dreamcore-corridor-result.webp",
@@ -164,12 +172,12 @@ test("dreamcore keeps the lily pair and adds distinct nostalgic studies", () => 
     ],
   );
   assert.equal(english?.examples[0]?.title, "A familiar subject in an unfamiliar dream");
-  assert.equal(new Set(english?.examples.map((example) => example.beforeSrc)).size, 4);
+  assert.equal(new Set(english?.examples.map((example) => example.beforeSrc)).size, 6);
   assert.equal(getDesignStyleExamples("ai-fauvism-generator", "en")?.examples.length, 1);
   const banned = /mcdonald|berryon\.ai|\btcl\b/i;
   for (const locale of MARKETING_LOCALES) {
     const section = getDesignStyleExamples("ai-dreamcore-generator", locale);
-    assert.equal(section?.examples.length, 4);
+    assert.equal(section?.examples.length, 6);
     section?.examples.forEach((example, index) => {
       assert.equal(example.beforeSrc, english?.examples[index]?.beforeSrc);
       assert.equal(example.afterSrc, english?.examples[index]?.afterSrc);

@@ -7226,5 +7226,37 @@
     "contentType": "image/webp",
     "width": 933,
     "height": 1400
+  },
+  "/design-tools/dreamcore-hallway-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/53155315155d66f5/design-tools/dreamcore-hallway-result.webp",
+    "sha256": "53155315155d66f594457ca67a7908cd41be5899cd341202e12868786eed04dd",
+    "bytes": 59956,
+    "contentType": "image/webp",
+    "width": 489,
+    "height": 1000
+  },
+  "/design-tools/dreamcore-hallway-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/e4632fc411f0c139/design-tools/dreamcore-hallway-source.webp",
+    "sha256": "e4632fc411f0c139f5bda86cfa0c0a715dfc0d5d59a71af20db0252944fca028",
+    "bytes": 43952,
+    "contentType": "image/webp",
+    "width": 486,
+    "height": 1000
+  },
+  "/design-tools/dreamcore-pool-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/0ac182bd88d6dae1/design-tools/dreamcore-pool-result.webp",
+    "sha256": "0ac182bd88d6dae16fbf6931cd1877277cb4d40439cfcbd01acdc86bc6618e10",
+    "bytes": 120010,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 656
+  },
+  "/design-tools/dreamcore-pool-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/d124027087339675/design-tools/dreamcore-pool-source.webp",
+    "sha256": "d1240270873396756191096ec1e19c137a521b9464f3e84309418fbfc922514a",
+    "bytes": 124362,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 666
   }
 }
