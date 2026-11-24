@@ -149,10 +149,7 @@ test("dreamcore keeps the lily pair and adds distinct nostalgic studies", () => 
     english?.examples.map((example) => [example.beforeSrc, example.afterSrc]),
     [
       ["/design-tools/dreamcore-source.webp", "/design-tools/dreamcore-result.webp"],
-      [
-        "/design-tools/dreamcore-pool-source.webp",
-        "/design-tools/dreamcore-pool-result.webp",
-      ],
+      ["/design-tools/dreamcore-pool-source.webp", "/design-tools/dreamcore-pool-result.webp"],
       [
         "/design-tools/dreamcore-hallway-source.webp",
         "/design-tools/dreamcore-hallway-result.webp",
