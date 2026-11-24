@@ -26,6 +26,12 @@ export interface NodeFlowBatchQueueProps {
   projectId: string;
   /** Submits one shot's generation; the canvas owner wires the real run action. */
   runNode: (nodeId: string) => Promise<void>;
+  /**
+   * Controlled open state. The canvas owns one right-panel slot so the side panels never stack
+   * on top of each other; standalone tests and embeds can leave it uncontrolled.
+   */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 function storage(): Storage | null {
@@ -63,9 +69,20 @@ function countEntries(entries: readonly NodeFlowBatchEntry[]) {
  *
  * Queue state never touches the canvas document; reconciliation reads the runs the canvas stores.
  */
-export function NodeFlowBatchQueue({ document, projectId, runNode }: NodeFlowBatchQueueProps) {
+export function NodeFlowBatchQueue({
+  document,
+  projectId,
+  runNode,
+  open: openProp,
+  onOpenChange,
+}: NodeFlowBatchQueueProps) {
   const { t } = useTranslation("nodeFlow");
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = openProp ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (onOpenChange) onOpenChange(next);
+    else setUncontrolledOpen(next);
+  };
   const [state, setState] = useState<NodeFlowBatchQueueState | null>(null);
   const [selected, setSelected] = useState<string[] | null>(null);
   const [restored, setRestored] = useState(false);
@@ -301,7 +318,7 @@ export function NodeFlowBatchQueue({ document, projectId, runNode }: NodeFlowBat
         data-batch-trigger="true"
         aria-label={t("batch.open")}
         aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => setOpen(!open)}
       >
         <FlowIcon name="timeline" />
         <span>{t("batch.title")}</span>

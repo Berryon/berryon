@@ -23,6 +23,12 @@ export interface NodeFlowConsistencyProps {
   loadSubjects?: () => Promise<Subject[]>;
   /** Optional test/embedding injection for the tail-frame capture. */
   insertTailFrame?: TailFrameInserter;
+  /**
+   * Controlled open state. The canvas owns one right-panel slot so the side panels never stack
+   * on top of each other; standalone tests and embeds can leave it uncontrolled.
+   */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 interface ChainStatus {
@@ -62,9 +68,16 @@ export function NodeFlowConsistency({
   locked,
   loadSubjects,
   insertTailFrame,
+  open: openProp,
+  onOpenChange,
 }: NodeFlowConsistencyProps) {
   const { t } = useTranslation("nodeFlow");
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = openProp ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (onOpenChange) onOpenChange(next);
+    else setUncontrolledOpen(next);
+  };
   const [subjects, setSubjects] = useState<Subject[] | null>(null);
   const [subjectsFailed, setSubjectsFailed] = useState(false);
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
@@ -205,7 +218,7 @@ export function NodeFlowConsistency({
         data-consistency-trigger="true"
         aria-label={t("consistency.open")}
         aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => setOpen(!open)}
       >
         <FlowIcon name="selection-layout" />
         <span>{t("consistency.title")}</span>

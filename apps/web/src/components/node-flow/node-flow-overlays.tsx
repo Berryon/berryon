@@ -176,6 +176,8 @@ export function NodeFlowOverlays({
   const [subjectsOpen, setSubjectsOpen] = useState(false);
   // Audio and timeline share the bottom-left corner, so only one may be open at a time.
   const [bottomPanel, setBottomPanel] = useState<"audio" | "timeline" | null>(null);
+  // Storyboard, batch queue and consistency tools share the right edge.
+  const [rightPanel, setRightPanel] = useState<"storyboard" | "batch" | "consistency" | null>(null);
   const pendingSubjectCreate = useNodeFlowSubjectCreateIntent();
   const [subjectCreateIntent, setSubjectCreateIntent] = useState<{
     name: string;
@@ -386,11 +388,28 @@ export function NodeFlowOverlays({
         }
       />
       <NodeFlowPins document={document} editor={editor} onLocate={rail.locate} />
+      {/* These three share the right edge, so the canvas keeps one slot for them. */}
       {/* B1 is a read-only shot summary/export; editing lives in the timeline. */}
-      <NodeFlowStoryboard document={document} onSelect={rail.locate} />
-      {/* Timeline edits are derived from the document and written back as one commit step. */}
-      <NodeFlowBatchQueue document={document} projectId={projectId} runNode={runNode} />
-      <NodeFlowConsistency document={document} editor={editor} locked={locked} />
+      <NodeFlowStoryboard
+        document={document}
+        onSelect={rail.locate}
+        open={rightPanel === "storyboard"}
+        onOpenChange={(open) => setRightPanel(open ? "storyboard" : null)}
+      />
+      <NodeFlowBatchQueue
+        document={document}
+        projectId={projectId}
+        runNode={runNode}
+        open={rightPanel === "batch"}
+        onOpenChange={(open) => setRightPanel(open ? "batch" : null)}
+      />
+      <NodeFlowConsistency
+        document={document}
+        editor={editor}
+        locked={locked}
+        open={rightPanel === "consistency"}
+        onOpenChange={(open) => setRightPanel(open ? "consistency" : null)}
+      />
       {trimVideoNodeId &&
         (() => {
           const trimNode = document.nodes.find(

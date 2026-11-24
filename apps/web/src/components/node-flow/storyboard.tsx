@@ -44,6 +44,12 @@ export interface NodeFlowStoryboardProps {
   onCopy?: (markdown: string) => void;
   /** Receives edited documents (single commit in the canvas owner); absent = read-only. */
   onChange?: (nextDocument: NodeFlowDocument) => void;
+  /**
+   * Controlled open state. The canvas owns one right-panel slot so the side panels never stack
+   * on top of each other; standalone tests and embeds can leave it uncontrolled.
+   */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 function shotModelLabel(model: string | null): string | null {
@@ -87,10 +93,17 @@ export function NodeFlowStoryboard({
   onSelect,
   onCopy,
   onChange,
+  open: openProp,
+  onOpenChange,
 }: NodeFlowStoryboardProps) {
   const { t } = useTranslation("nodeFlow");
   const panelId = useId();
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = openProp ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (onOpenChange) onOpenChange(next);
+    else setUncontrolledOpen(next);
+  };
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
@@ -265,7 +278,7 @@ export function NodeFlowStoryboard({
         aria-label={t("storyboard.open")}
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => setOpen(!open)}
       >
         <FlowIcon name="selection-layout" />
         <span>{t("storyboard.title")}</span>
