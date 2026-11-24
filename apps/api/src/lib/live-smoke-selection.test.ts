@@ -23,9 +23,9 @@ describe("paid live smoke selection", () => {
     expect(() => selectLiveSmokeFixtures("all-images", "unknown", fixtures)).toThrow(
       "No image live smoke fixture",
     );
-    expect(() =>
-      selectLiveSmokeFixtures("image-cheap", "requested-image-model", fixtures),
-    ).toThrow("No image live smoke fixture");
+    expect(() => selectLiveSmokeFixtures("image-cheap", "requested-image-model", fixtures)).toThrow(
+      "No image live smoke fixture",
+    );
     expect(selectLiveSmokeFixtures("image-cheap", "gpt-image-1.5", fixtures)).toEqual([imageCheap]);
   });
   it("preserves explicitly unfiltered suites", () => {
