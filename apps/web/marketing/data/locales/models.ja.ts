@@ -451,7 +451,8 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
       },
       {
         title: "長図は別モデル",
-        body: "EC 詳細ページや Web 長図は kling-v4-long-image で、Berryon では未提供です。",
+        body: "Berryon の Kling Image 4.0 Long Image ページで、EC 詳細ページや Web ページの長図を生成できます。",
+        href: "/kling-image-4-0-long-image",
       },
     ],
     faqs: [

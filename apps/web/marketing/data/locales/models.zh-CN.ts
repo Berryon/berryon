@@ -433,7 +433,8 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
       },
       {
         title: "长图是另一个模型",
-        body: "电商详情页和网页长图用 kling-v4-long-image，Berryon 暂未开放。",
+        body: "在 Berryon 的可灵图像 4.0 长图页面生成电商详情页和网页长图。",
+        href: "/kling-image-4-0-long-image",
       },
     ],
     faqs: [

@@ -124,6 +124,49 @@ describe("marketing-tools route", () => {
       );
   });
 
+  it.each([
+    ["kling-image-4-0", "kling-v4-image", "2K"],
+    ["seedream-5-5", "seedream-5.5", "2K"],
+  ])(
+    "submits %s through the public generator and exposes private history",
+    async (toolSlug, model, imageSize) => {
+      const user = await createSignedInUser();
+      const { app } = createTestApp();
+      const body = {
+        toolSlug,
+        model,
+        imageSize,
+        aspectRatio: "1:1",
+        numberOfImages: 1,
+        prompt: "A ceramic cup on a wooden table",
+      };
+      const response = await post(app, "/marketing-tools/generate", body);
+      expect(response.status).toBe(201);
+      const { data }: any = await response.json();
+      expect(data.task).toMatchObject({
+        userId: user.id,
+        projectId: null,
+        status: "queued",
+        source: "marketing_tool",
+      });
+      expect(data.task.requestPayload.payload).toMatchObject({
+        model,
+        imageSize,
+        numberOfImages: 1,
+        prompt: body.prompt,
+      });
+      expect(data.task.requestPayload.metadata.marketingTool.toolSlug).toBe(toolSlug);
+      expect(data.task.creditsReserved).toBeGreaterThan(0);
+      const history: any = await (await post(app, "/marketing-tools/history", { toolSlug })).json();
+      expect(history.data.tasks.map((task: { id: string }) => task.id)).toContain(data.task.id);
+      const [stored] = await getDb()
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.id, data.task.id));
+      expect(stored?.status).toBe("queued");
+    },
+  );
+
   it("submits a projectless image generation task for a marketing model page", async () => {
     const user = await createSignedInUser();
     const { app } = createTestApp();

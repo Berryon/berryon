@@ -448,7 +448,8 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
       },
       {
         title: "롱 이미지는 다른 모델",
-        body: "이커머스 상세 페이지와 웹 롱 이미지는 kling-v4-long-image 이며 Berryon 은 아직 제공하지 않습니다.",
+        body: "Berryon의 Kling Image 4.0 Long Image 페이지에서 이커머스 상세 페이지와 웹페이지 롱 이미지를 생성하세요.",
+        href: "/kling-image-4-0-long-image",
       },
     ],
     faqs: [

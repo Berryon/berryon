@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+import { IMAGE_MODEL_REGISTRY } from "@repo/shared";
 import { transformSync } from "esbuild";
+import { isImageGenerationMarketingTool } from "../../../../api/src/routes/marketing-tools/marketing-tool-policy";
+import { modelPages } from "../../../marketing/data/models";
+import { publicRouteEntries } from "../../../public-routes";
 
 const localModules = new Map<string, Value>();
 
@@ -167,6 +171,7 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
     if (name === "@repo/shared") {
       return {
         IMAGE_MODEL_REGISTRY: {
+          ...IMAGE_MODEL_REGISTRY,
           "nano-banana-2.1": {
             id: "nano-banana-2.1",
             name: "Nano Banana 2.1",
@@ -682,3 +687,23 @@ test("Kling long image sends webpage settings without length, aspect, or quality
   assert.equal(h.generateCalls[0].referenceImageUrls, undefined);
   assert.equal(h.generateCalls[0].toolSlug, "kling-image-4-0-long-image");
 });
+
+for (const page of modelPages.filter(
+  (page) =>
+    page.modelId in IMAGE_MODEL_REGISTRY &&
+    publicRouteEntries.some(
+      (route) => route.path === page.slug && route.module === "pages/public/model-page.tsx",
+    ),
+)) {
+  test(`${page.slug} submit sends an API-supported slug and its selected model`, async () => {
+    const h = harness(true, { page });
+    h.findByTestId("model-generator-submit").onClick();
+    await h.settle();
+    assert.equal(h.generateCalls.length, 1);
+    const request = h.generateCalls[0];
+    assert.equal(request.toolSlug, page.slug);
+    assert.equal(request.model, page.modelId);
+    assert.equal(isImageGenerationMarketingTool(request.toolSlug), true);
+    assert.ok(request.prompt);
+  });
+}

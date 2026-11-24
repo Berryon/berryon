@@ -69,6 +69,7 @@ export const modelPageSchema = z.object({
       z.object({
         title: z.string(),
         body: z.string(),
+        href: z.string().startsWith("/").optional(),
       }),
     )
     .min(1),

@@ -40,6 +40,8 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "buzz-cut-filter",
   "seamless-texture-generator",
   "kling-image-4-0-long-image",
+  "kling-image-4-0",
+  "seedream-5-5",
 ]);
 
 const REFERENCE_IMAGE_TOOL_SLUGS = new Set([

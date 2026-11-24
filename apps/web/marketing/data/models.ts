@@ -560,7 +560,8 @@ const rawModelPages = [
       },
       {
         title: "Long images are another model",
-        body: "E-commerce detail pages and web-page long images use kling-v4-long-image, which Berryon does not offer yet.",
+        body: "Generate e-commerce detail pages and webpage images with Kling Image 4.0 Long Image on Berryon.",
+        href: "/kling-image-4-0-long-image",
       },
     ],
     referenceLinks: [
