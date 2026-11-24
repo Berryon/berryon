@@ -293,6 +293,7 @@ describe("generation-tasks status route", () => {
       expect(json.data.tasks[0].results[0]).toEqual({
         mediaId: expect.any(String),
         url: "https://img.berryon.ai/upscaled.png",
+        coverUrl: "https://img.berryon.ai/upscaled.png",
         mediaType: "image",
       });
     }

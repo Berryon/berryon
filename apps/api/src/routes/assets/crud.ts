@@ -11,6 +11,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { Hono } from "hono";
 import { getDb } from "../../db";
 import { assetFolders, assets, user } from "../../db/schema";
+import { mediaCdnUrl } from "../../lib/media-url";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import {
@@ -75,8 +76,16 @@ export const crudRoute = new Hono()
 
     const items = rows.slice(0, limit);
     const nextCursor = rows.length > limit ? items[items.length - 1].id : null;
+    // Keys are durable; stored URLs only serve legacy rows.
+    const withUrls = items.map((asset) => ({
+      ...asset,
+      r2Url: asset.r2Key ? mediaCdnUrl(asset.r2Key) : asset.r2Url,
+      thumbnailR2Url: asset.thumbnailR2Key
+        ? mediaCdnUrl(asset.thumbnailR2Key)
+        : asset.thumbnailR2Url,
+    }));
 
-    return ok(c, { items, nextCursor });
+    return ok(c, { items: withUrls, nextCursor });
   })
 
   .post("/create-prompt", zValidator("json", createPromptAssetSchema), async (c) => {

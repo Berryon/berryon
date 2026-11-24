@@ -26,6 +26,7 @@ import {
 import { Hono } from "hono";
 import { db } from "../db";
 import { projectFolders, projects } from "../db/schema";
+import { mediaCdnUrl } from "../lib/media-url";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 
@@ -95,6 +96,7 @@ async function listUserProjects(
         images: {
           columns: {
             id: true,
+            r2Key: true,
             r2Url: true,
             mediaType: true,
             width: true,
@@ -112,15 +114,19 @@ async function listUserProjects(
   return {
     projects: userProjects.map((project) => ({
       ...project,
-      images: project.images.map((image) => ({
-        id: image.id,
-        r2Url: image.r2Url,
-        mediaType: image.mediaType,
-        width: image.width,
-        height: image.height,
-        // Videos only carry a cover once one was persisted; images reuse their own URL.
-        coverUrl: image.coverR2Url ?? (image.mediaType === "image" ? image.r2Url : null),
-      })),
+      images: project.images.map((image) => {
+        // Resolve from the durable key so a bucket/domain move never changes stored data.
+        const r2Url = image.r2Key ? mediaCdnUrl(image.r2Key) : image.r2Url;
+        return {
+          id: image.id,
+          r2Url,
+          mediaType: image.mediaType,
+          width: image.width,
+          height: image.height,
+          // Videos only carry a cover once one was persisted; images reuse their own URL.
+          coverUrl: image.coverR2Url ?? (image.mediaType === "image" ? r2Url : null),
+        };
+      }),
     })),
     total,
   };

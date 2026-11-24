@@ -44,9 +44,9 @@ export async function inspectUploadedImage(bytes: Buffer) {
   };
 }
 
-export function mediaCdnUrl(key: string) {
-  return `https://${process.env.R2_CDN_DOMAIN || "img.berryon.ai"}/${key}`;
-}
+import { mediaCdnUrl } from "./media-url";
+
+export { mediaCdnUrl };
 
 export async function createMediaUpload(
   input: {

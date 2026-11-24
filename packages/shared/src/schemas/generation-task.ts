@@ -107,6 +107,9 @@ export const generationTaskResultSchema = z.object({
   height: z.number().int().positive().optional(),
   // Still image for thumbnails. Images reuse `url`; videos only set it once a cover exists.
   coverUrl: z.string().url().nullable().optional(),
+  // Object keys are the durable form; the API resolves them to absolute URLs on read.
+  key: z.string().min(1).optional(),
+  coverKey: z.string().min(1).optional(),
   layerMetadata: layerMetadataSchema.optional(),
 });
 

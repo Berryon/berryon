@@ -26,6 +26,7 @@ const unitTests = [
   "r2-read",
   "media-cover",
   "upload-video-cover",
+  "generation-task-result-compat",
   "generation-context-compiler",
   "generation-execution-engine",
   "generation-execution-spec",
