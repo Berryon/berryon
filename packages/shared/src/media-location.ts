@@ -2,9 +2,11 @@
  * Single source of truth for Berryon media locations.
  *
  * User media lives on two logical CDNs: uploads/published work on the image host and Workflow
- * results on the media host. `.art` hostnames remain valid aliases for stored legacy URLs. The
- * mapping to R2 buckets is shared by the API, the media container and operator scripts so a
- * bucket consolidation only changes this module.
+ * results on the media host. `.art` hostnames remain valid aliases for stored legacy URLs.
+ *
+ * Both host families now resolve to the consolidated `berryon-images` bucket; `media.berryon.ai`
+ * and `media.berryon.art` are custom-domain aliases on that bucket. `berryon-medias` is retained
+ * only for the migration/rollback window.
  */
 
 export const MEDIA_IMAGE_CDN_HOSTS = ["img.berryon.ai", "img.berryon.art"] as const;
@@ -29,10 +31,7 @@ export function isMediaCdnHost(hostname: string): boolean {
 
 /** Which R2 bucket stores the object behind a media host, or null for foreign hosts. */
 export function mediaBucketForHost(hostname: string): MediaBucket | null {
-  const host = normalizeHost(hostname);
-  if ((MEDIA_RESULT_CDN_HOSTS as readonly string[]).includes(host)) return "berryon-medias";
-  if ((MEDIA_IMAGE_CDN_HOSTS as readonly string[]).includes(host)) return "berryon-images";
-  return null;
+  return isMediaCdnHost(hostname) ? "berryon-images" : null;
 }
 
 /** Covers are stored next to the source object: `<original-key>_cover.webp`. */

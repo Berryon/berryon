@@ -18,7 +18,7 @@ describe("video cover targets", () => {
   it("maps workflow results on the media host to the media bucket", () => {
     expect(videoCoverTarget("https://media.berryon.ai/generation-results/t/a/0")).toEqual({
       host: "media.berryon.ai",
-      bucket: "berryon-medias",
+      bucket: "berryon-images",
       key: "generation-results/t/a/0",
       coverKey: "generation-results/t/a/0_cover.webp",
       coverUrl: "https://media.berryon.ai/generation-results/t/a/0_cover.webp",
@@ -30,7 +30,7 @@ describe("video cover targets", () => {
       "berryon-images",
     );
     expect(videoCoverTarget("https://media.berryon.art/generation-results/t/a/0")?.bucket).toBe(
-      "berryon-medias",
+      "berryon-images",
     );
   });
 

@@ -10,8 +10,8 @@ describe("media locations", () => {
   it("maps every Berryon media host to its bucket", () => {
     expect(mediaBucketForHost("img.berryon.ai")).toBe("berryon-images");
     expect(mediaBucketForHost("img.berryon.art")).toBe("berryon-images");
-    expect(mediaBucketForHost("media.berryon.ai")).toBe("berryon-medias");
-    expect(mediaBucketForHost("media.berryon.art")).toBe("berryon-medias");
+    expect(mediaBucketForHost("media.berryon.ai")).toBe("berryon-images");
+    expect(mediaBucketForHost("media.berryon.art")).toBe("berryon-images");
     expect(mediaBucketForHost("example.com")).toBeNull();
   });
 
