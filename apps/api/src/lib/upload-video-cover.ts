@@ -1,3 +1,4 @@
+import { isImageCdnHost } from "@repo/shared/media-location";
 import sharp from "sharp";
 import type { IR2Service } from "../services/types";
 import {
@@ -21,13 +22,14 @@ export function buildUploadFrameUrl(
   durationSeconds?: number | null,
 ): string | null {
   const target = videoCoverTarget(videoUrl);
-  if (target?.bucket !== "berryon-images") return null;
+  if (!target) return null;
   let source: URL;
   try {
     source = new URL(videoUrl);
   } catch {
     return null;
   }
+  if (!isImageCdnHost(source.hostname)) return null;
   const time = videoCoverTimestamp(durationSeconds);
   return `${source.origin}/cdn-cgi/media/mode=frame,time=${time},width=${VIDEO_COVER_WIDTH},height=${VIDEO_COVER_WIDTH},fit=cover,format=jpg/${source.href}`;
 }

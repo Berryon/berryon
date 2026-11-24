@@ -29,6 +29,11 @@ export function isMediaCdnHost(hostname: string): boolean {
   return (MEDIA_CDN_HOSTS as readonly string[]).includes(normalizeHost(hostname));
 }
 
+/** Uploads and published work live on the image host family. */
+export function isImageCdnHost(hostname: string): boolean {
+  return (MEDIA_IMAGE_CDN_HOSTS as readonly string[]).includes(normalizeHost(hostname));
+}
+
 /** Which R2 bucket stores the object behind a media host, or null for foreign hosts. */
 export function mediaBucketForHost(hostname: string): MediaBucket | null {
   return isMediaCdnHost(hostname) ? "berryon-images" : null;

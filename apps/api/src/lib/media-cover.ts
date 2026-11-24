@@ -29,8 +29,10 @@ export interface VideoCoverTarget {
   coverUrl: string;
 }
 
-function canonicalDomain(bucket: VideoCoverBucket): string {
-  if (bucket === "berryon-medias") {
+function canonicalDomain(host: string): string {
+  // Both host families serve the consolidated bucket; keep the cover on the source host family
+  // so stored URLs and cache keys do not flip hosts during the migration.
+  if (host.startsWith("media.")) {
     return process.env.MEDIA_CDN_DOMAIN || "media.berryon.ai";
   }
   return process.env.R2_CDN_DOMAIN || "img.berryon.ai";
@@ -82,6 +84,6 @@ export function videoCoverTarget(url: string): VideoCoverTarget | null {
     bucket,
     key,
     coverKey,
-    coverUrl: `https://${canonicalDomain(bucket)}/${encodeKey(coverKey)}`,
+    coverUrl: `https://${canonicalDomain(host)}/${encodeKey(coverKey)}`,
   };
 }
