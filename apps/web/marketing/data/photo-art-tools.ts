@@ -45,6 +45,26 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
           "A rainy afternoon in Busan",
           "A yellow umbrella and the traveler's silhouette anchor a small sketch, with the railing and falling rain reduced to a few loose marks.",
         ],
+        [
+          "The beach huts, in five colors",
+          "Each hut keeps one flat crayon color and a rough roof line, with sand left as a few pale strokes.",
+        ],
+        [
+          "A geranium on the table",
+          "The terracotta pot stays firm while petals and leaves become loose, broken crayon marks.",
+        ],
+        [
+          "Grapes on the counter",
+          "One bunch keeps its silhouette and the crate edge, with individual grapes suggested by texture rather than drawn.",
+        ],
+        [
+          "Durian crates, yellow wall",
+          "The stacked crates and the warm wall hold the frame while the spiky fruit simplifies into rough shapes.",
+        ],
+        [
+          "Snow on the crossing",
+          "The walking figure and the signals anchor the scene, and falling snow is left as open paper.",
+        ],
       ],
     },
     "photo-to-illustration": {
@@ -148,6 +168,11 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
           "釜山的雨天片刻",
           "黄伞与旅行者的身影成为小幅画作的重点，栏杆与雨滴被归纳成几笔松散的线条。",
         ],
+        ["五色的海边小屋", "每间小屋保留一块平涂蜡笔色和一条粗糙的屋脊线，沙滩只用几笔浅色带过。"],
+        ["桌上的天竺葵", "陶盆轮廓保持明确，花瓣与叶子化成断续的蜡笔笔触。"],
+        ["柜台上的葡萄", "一串葡萄保留整体轮廓与木箱边缘，单颗葡萄用颗粒感暗示而不逐个描画。"],
+        ["榴莲木箱与黄墙", "堆叠的木箱和暖色墙面撑住画面，带刺的果实简化为几块粗糙形状。"],
+        ["落雪的路口", "行走的人影与信号灯成为焦点，飘雪留成纸面的空白。"],
       ],
     },
     "photo-to-illustration": {
@@ -227,6 +252,23 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
           "釜山の雨の午後",
           "黄色い傘と旅人の姿を小さな絵の中心に。手すりと雨粒は少しのラフな線で表現します。",
         ],
+        [
+          "五色のビーチハッチ",
+          "それぞれの小屋は平らなクレヨンの色と粗い屋根の線だけを残し、砂は淡い数本の線になります。",
+        ],
+        [
+          "テーブルのゼラニウム",
+          "テラコッタの鉢はしっかり残し、花びらと葉は途切れたクレヨンの線になります。",
+        ],
+        [
+          "カウンターの葡萄",
+          "房のシルエットと木箱の縁を保ち、一粒ずつは描かずに粒状感で示します。",
+        ],
+        [
+          "ドリアンの木箱と黄色い壁",
+          "積まれた木箱と暖かな壁が画面を支え、棘のある果実は粗い形に単純化されます。",
+        ],
+        ["雪の交差点", "歩く人影と信号が軸になり、降る雪は紙の余白として残ります。"],
       ],
     },
     "photo-to-illustration": {
@@ -320,6 +362,23 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
         [
           "부산의 비 오는 오후",
           "노란 우산과 여행자의 실루엣을 작은 그림의 중심으로 삼고 난간과 빗방울은 몇 개의 느슨한 선으로 정리해요.",
+        ],
+        [
+          "다섯 색 해변 오두막",
+          "오두막마다 평평한 크레용 색과 거친 지붕선만 남기고, 모래는 옅은 선 몇 개로 끝냅니다.",
+        ],
+        ["테이블 위 제라늄", "테라코타 화분은 또렷하게 남고 꽃잎과 잎은 끊긴 크레용 선이 됩니다."],
+        [
+          "카운터 위 포도",
+          "송이 윤곽과 상자 가장자리를 지키고, 알맹이는 그리지 않고 질감으로 암시합니다.",
+        ],
+        [
+          "두리안 상자와 노란 벽",
+          "쌓인 상자와 따뜻한 벽이 화면을 잡고, 가시 열매는 거친 형태로 단순해집니다.",
+        ],
+        [
+          "눈 내리는 건널목",
+          "걷는 사람과 신호등이 중심이 되고, 내리는 눈은 종이 여백으로 남습니다.",
         ],
       ],
     },
@@ -541,6 +600,11 @@ const sources = {
     "/photo-to-crayon/bicycle-original.webp",
     "/photo-to-crayon/dog-original.webp",
     "/photo-to-crayon/umbrella-original.webp",
+    "/photo-to-crayon/beach-huts-original.webp",
+    "/photo-to-crayon/geranium-original.webp",
+    "/photo-to-crayon/grapes-original.webp",
+    "/photo-to-crayon/durian-original.webp",
+    "/photo-to-crayon/snow-walk-original.webp",
   ],
   "photo-to-illustration": [
     "/photo-to-illustration/burano-original.webp",
@@ -559,7 +623,16 @@ const sources = {
   ],
 };
 const exampleRatios = {
-  "photo-to-crayon": ["1200 / 1041", "2 / 3", "758 / 1200"],
+  "photo-to-crayon": [
+    "1200 / 1041",
+    "2 / 3",
+    "758 / 1200",
+    "1000 / 656",
+    "750 / 1000",
+    "1000 / 656",
+    "656 / 1000",
+    "1000 / 656",
+  ],
   "photo-to-illustration": [
     "3 / 2",
     "3 / 2",
