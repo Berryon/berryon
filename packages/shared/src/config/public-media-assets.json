@@ -6954,5 +6954,37 @@
     "contentType": "image/webp",
     "width": 933,
     "height": 1400
+  },
+  "/vintage-poster/coastal-car-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/28796dffe3f8cd62/vintage-poster/coastal-car-after.webp",
+    "sha256": "28796dffe3f8cd62d2f1d3bbb12a178a846bd6c342d634a1815c1714ce518f4f",
+    "bytes": 166312,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
+  "/vintage-poster/coastal-car-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/80c0d252535e1823/vintage-poster/coastal-car-original.webp",
+    "sha256": "80c0d252535e1823977097dd70bb9df4f8ce88186b7aeaf7d8c08dceb16cc1cb",
+    "bytes": 77788,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 666
+  },
+  "/vintage-poster/protea-stall-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/bfcc58782b48f82c/vintage-poster/protea-stall-after.webp",
+    "sha256": "bfcc58782b48f82c70477274bd0b697daef09099036e66890356767ebea0bc1c",
+    "bytes": 186068,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
+  "/vintage-poster/protea-stall-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/b5da7dde885d43ae/vintage-poster/protea-stall-original.webp",
+    "sha256": "b5da7dde885d43aebfb0827d431cb7c8c21946843385eb716d5c93cd2d23e337",
+    "bytes": 83206,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 666
   }
 }
