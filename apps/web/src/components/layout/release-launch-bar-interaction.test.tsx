@@ -143,3 +143,30 @@ test("the outgoing slide leaves upward while the next one rises from below", asy
 
   cleanup();
 });
+
+for (const locale of ["en", "zh-CN", "ja", "ko"] as const) {
+  test(`public ${locale} announcement follows the selected model link; app keeps its dialog`, () => {
+    const items = campaigns();
+    const dialogCampaign = { ...items[1], href: "/seedream-5-5", target: "dialog" as const };
+    let opened = 0;
+    const props = {
+      campaigns: [items[0], dialogCampaign],
+      locale,
+      onOpenDialog: () => {
+        opened++;
+      },
+    };
+    const { container, rerender } = render(React.createElement(ReleaseLaunchBarView, props));
+    fireEvent.click(container.querySelectorAll("button")[1]);
+    const link = container.querySelector("a");
+    assert.ok(link);
+    const expected = locale === "en" ? "/seedream-5-5" : `/${locale}/seedream-5-5`;
+    assert.equal(link.getAttribute("href"), expected);
+    assert.equal(fireEvent.click(link), true, "public click must not be cancelled");
+    assert.equal(opened, 0);
+    rerender(React.createElement(ReleaseLaunchBarView, { ...props, allowDialog: true }));
+    assert.equal(fireEvent.click(link), false, "app handles its dialog campaign");
+    assert.equal(opened, 1);
+    cleanup();
+  });
+}

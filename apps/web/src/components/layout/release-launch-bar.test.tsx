@@ -64,6 +64,7 @@ test("inactive slides are hidden from assistive tech and tab order", () => {
 test("a dialog campaign does not open a new tab", () => {
   const html = render({
     campaigns: [campaign({ id: "a", href: "/seedream-5-5", target: "dialog" })],
+    allowDialog: true,
   });
   assert.equal(html.includes('target="_blank"'), false);
 });

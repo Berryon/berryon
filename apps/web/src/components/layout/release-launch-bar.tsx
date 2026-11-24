@@ -55,11 +55,13 @@ export function ReleaseLaunchBarView({
   locale,
   fixed = false,
   onOpenDialog,
+  allowDialog = false,
 }: {
   campaigns: ReleaseCampaign[];
   locale: MarketingLocale;
   fixed?: boolean;
   onOpenDialog: () => void;
+  allowDialog?: boolean;
 }) {
   const [paused, setPaused] = useState(false);
   const { index, select } = useReleaseBarRotation({ count: campaigns.length, paused });
@@ -83,7 +85,7 @@ export function ReleaseLaunchBarView({
 
   const active = campaigns[index] ?? campaigns[0];
   const copy = releaseCampaignLaunchCopy[locale];
-  const opensDialog = active.target === "dialog";
+  const opensDialog = allowDialog && active.target === "dialog";
 
   return (
     <aside
@@ -185,14 +187,22 @@ function useLaunchBarHeight(fixed: boolean, count: number) {
 }
 
 /** Resolves the locale from the router; only mounted when no explicit locale was given. */
-function RouterReleaseLaunchBar({ fixed }: { fixed: boolean }) {
+function RouterReleaseLaunchBar({ fixed, allowDialog }: { fixed: boolean; allowDialog: boolean }) {
   const { i18n } = useTranslation();
   const location = useLocation();
   const locale = getDocumentLanguage(location.pathname, i18n.resolvedLanguage ?? "en");
-  return <ResolvedReleaseLaunchBar locale={locale} fixed={fixed} />;
+  return <ResolvedReleaseLaunchBar locale={locale} fixed={fixed} allowDialog={allowDialog} />;
 }
 
-function ResolvedReleaseLaunchBar({ locale, fixed }: { locale: MarketingLocale; fixed: boolean }) {
+function ResolvedReleaseLaunchBar({
+  locale,
+  fixed,
+  allowDialog,
+}: {
+  locale: MarketingLocale;
+  fixed: boolean;
+  allowDialog: boolean;
+}) {
   const campaigns = useActiveReleaseCampaigns();
   useLaunchBarHeight(fixed, campaigns.length);
 
@@ -206,6 +216,7 @@ function ResolvedReleaseLaunchBar({ locale, fixed }: { locale: MarketingLocale; 
       locale={locale}
       fixed={fixed}
       onOpenDialog={openDialog}
+      allowDialog={allowDialog}
     />
   );
 }
@@ -213,12 +224,15 @@ function ResolvedReleaseLaunchBar({ locale, fixed }: { locale: MarketingLocale; 
 export function ReleaseLaunchBar({
   locale,
   fixed = false,
+  allowDialog = false,
 }: {
   locale?: MarketingLocale;
   fixed?: boolean;
+  allowDialog?: boolean;
 }) {
   // Public surfaces pass the locale they already resolved, so the bar must not require a
   // router or i18n provider just to render.
-  if (locale) return <ResolvedReleaseLaunchBar locale={locale} fixed={fixed} />;
-  return <RouterReleaseLaunchBar fixed={fixed} />;
+  if (locale)
+    return <ResolvedReleaseLaunchBar locale={locale} fixed={fixed} allowDialog={allowDialog} />;
+  return <RouterReleaseLaunchBar fixed={fixed} allowDialog={allowDialog} />;
 }

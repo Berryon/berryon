@@ -23,7 +23,7 @@ export function AppFrame({ children }: AppFrameProps) {
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
       <ImpersonationBanner />
-      <ReleaseLaunchBar fixed />
+      <ReleaseLaunchBar fixed allowDialog />
       <div className="relative flex min-h-screen" style={{ paddingTop: SHELL_TOP }}>
         <div
           className={cn(

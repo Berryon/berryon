@@ -264,6 +264,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
 
     let creditsMayHaveChanged = false; // Dispatch terminal side effects after the state update.
     const newlySucceeded: CanvasGenerationTask[] = [];
+    const observedCompletions: CanvasGenerationTask[] = [];
     const newlyFailed: CanvasGenerationTask[] = [];
 
     set((state) => {
@@ -292,6 +293,8 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
         }
         if (justSucceeded(existing, mergedTask)) {
           newlySucceeded.push(mergedTask);
+          // Historical snapshots still restore canvas results, but are not new completions.
+          if (existing) observedCompletions.push(mergedTask);
         }
         if (justFailed(existing, mergedTask)) {
           newlyFailed.push(mergedTask);
@@ -309,11 +312,14 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       void queryClient.invalidateQueries({ queryKey: ["user", "me"] });
     }
 
+    for (const task of observedCompletions) {
+      trackGenerationCompleted({ task, operation: getTaskOperation(task) });
+    }
+
     if (newlySucceeded.length > 0) {
       const store = get();
       for (const task of newlySucceeded) {
         const op = getTaskOperation(task);
-        trackGenerationCompleted({ task, operation: op });
         if (op === "decompose") {
           if (!getAgentDecomposition(task)) finalizeDecomposeTask(task, store);
           refreshLayerizeOfferForTask(task);
