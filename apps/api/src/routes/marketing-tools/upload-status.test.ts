@@ -101,7 +101,7 @@ describe("marketing tool upload and status contracts", () => {
     const presignJson: any = await presignRes.json();
     expect(presignJson.success).toBe(true);
     expect(presignJson.data.key).toContain(`users/${user.id}/marketing-tools/uploads/`);
-    expect(presignJson.data.cdnUrl).toBe(`https://img.berryon.ai/${presignJson.data.key}`);
+    expect(presignJson.data.cdnUrl).toBe(`https://cdn.berryon.ai/${presignJson.data.key}`);
 
     const bytes = await sharp({ create: { width: 16, height: 8, channels: 3, background: "red" } })
       .png()

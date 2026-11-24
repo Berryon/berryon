@@ -1,8 +1,8 @@
 import { zValidator } from "@hono/zod-validator";
 import {
   ERROR_CODES,
+  isMediaCdnHost,
   MAX_UPLOAD_SIZE,
-  MEDIA_CANONICAL_CDN_HOST,
   marketingToolUploadConfirmSchema,
   marketingToolUploadSchema,
 } from "@repo/shared";
@@ -27,10 +27,6 @@ import type { IR2Service } from "../../services/types";
 
 const MARKETING_TOOL_UPLOAD_PREFIX = "marketing-tools/uploads";
 
-function getCdnDomain() {
-  return process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST;
-}
-
 function checkUploadRateLimit(userId: string) {
   const secondCheck = checkRateLimit(getPresignRateLimitKey(userId, "s"), PRESIGN_LIMIT_SECOND);
   if (secondCheck.limited) return "Upload rate limit exceeded — slow down a moment";
@@ -52,7 +48,9 @@ export function getMarketingToolUploadKeyFromUrl(value: string, userId: string) 
     return null;
   }
 
-  if (url.protocol !== "https:" || url.hostname !== getCdnDomain()) return null;
+  // Uploads keep their prefix check; the host check accepts every Berryon media alias so a
+  // reference uploaded before a canonical-host switch still validates.
+  if (url.protocol !== "https:" || !isMediaCdnHost(url.hostname)) return null;
 
   const key = url.pathname.replace(/^\/+/, "");
   const prefix = `users/${userId}/${MARKETING_TOOL_UPLOAD_PREFIX}/`;

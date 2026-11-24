@@ -24,7 +24,7 @@ import {
 } from "./generation-media-moderation";
 
 const originalEnv = { ...process.env };
-const CDN = "https://img.berryon.ai";
+const CDN = "https://cdn.berryon.ai";
 
 function moderationBody(sexual: boolean) {
   return { results: [{ flagged: sexual, categories: { sexual }, category_scores: { sexual } }] };

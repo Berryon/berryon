@@ -146,7 +146,7 @@ describe("Edit Text Lab samples", () => {
 
     expect(r2.upload).not.toHaveBeenCalled();
     expect(samples).toHaveLength(4);
-    expect(samples.every((sample) => sample.sourceUrl.startsWith("https://img.berryon.ai/"))).toBe(
+    expect(samples.every((sample) => sample.sourceUrl.startsWith("https://cdn.berryon.ai/"))).toBe(
       true,
     );
   });
