@@ -6842,5 +6842,85 @@
     "contentType": "image/webp",
     "width": 1400,
     "height": 934
+  },
+  "/future-art/chair-campaign.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/b13609a744887cb6/future-art/chair-campaign.webp",
+    "sha256": "b13609a744887cb6cb6c0530c599cc70040150e030df8bd3d6797a04ad0668f7",
+    "bytes": 63390,
+    "contentType": "image/webp",
+    "width": 1400,
+    "height": 1400
+  },
+  "/future-art/chair-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/179d344fb39fa9ef/future-art/chair-source.webp",
+    "sha256": "179d344fb39fa9ef9fc49458ccaf05173dd330b559a67c133f1d4f94ab16bae4",
+    "bytes": 15768,
+    "contentType": "image/webp",
+    "width": 1400,
+    "height": 788
+  },
+  "/future-art/lamp-campaign.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/4550b1b6b82f87f6/future-art/lamp-campaign.webp",
+    "sha256": "4550b1b6b82f87f6b20fb291349320d2cd65e5eac6fe4531846aad27cac7f04c",
+    "bytes": 76962,
+    "contentType": "image/webp",
+    "width": 1400,
+    "height": 1400
+  },
+  "/future-art/lamp-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/28552f681609beac/future-art/lamp-source.webp",
+    "sha256": "28552f681609beac03d554e33bdfb738828dd7c6ec6428c70b97fa46f83db4ac",
+    "bytes": 64542,
+    "contentType": "image/webp",
+    "width": 933,
+    "height": 1400
+  },
+  "/future-art/sunglasses-campaign.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/1302e202a633736e/future-art/sunglasses-campaign.webp",
+    "sha256": "1302e202a633736ebf4a04f34110dfc18ddd2ec01d172ecedcfe4218d080a367",
+    "bytes": 39938,
+    "contentType": "image/webp",
+    "width": 1400,
+    "height": 1400
+  },
+  "/future-art/sunglasses-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/6bb33bc158c4fb4d/future-art/sunglasses-source.webp",
+    "sha256": "6bb33bc158c4fb4d73daa2eee18f02c77ccf2bef936514d7e20bcb09d6b84a36",
+    "bytes": 27010,
+    "contentType": "image/webp",
+    "width": 1400,
+    "height": 933
+  },
+  "/future-art/vase-campaign.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/ccbd87d309ff099a/future-art/vase-campaign.webp",
+    "sha256": "ccbd87d309ff099a624f08c96e4e1994bcc3cc780935f964bc2dd250b64a5369",
+    "bytes": 66602,
+    "contentType": "image/webp",
+    "width": 1400,
+    "height": 1400
+  },
+  "/future-art/vase-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/4b26645b1dedd9d7/future-art/vase-source.webp",
+    "sha256": "4b26645b1dedd9d781b9e84f7c94b96878cf9d4822fd2f4f37055ed313b19788",
+    "bytes": 14246,
+    "contentType": "image/webp",
+    "width": 1400,
+    "height": 933
+  },
+  "/future-art/watch-campaign.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/751296cfb04132fa/future-art/watch-campaign.webp",
+    "sha256": "751296cfb04132fa1a9d92c7806e71ed66c786a304ab492fe788c9438e443327",
+    "bytes": 74894,
+    "contentType": "image/webp",
+    "width": 1400,
+    "height": 1400
+  },
+  "/future-art/watch-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/7a9af27d083f5f6f/future-art/watch-source.webp",
+    "sha256": "7a9af27d083f5f6f4eb29af20d684be068cc70a099f06d7bca4916dec8e41b50",
+    "bytes": 58932,
+    "contentType": "image/webp",
+    "width": 1400,
+    "height": 925
   }
 }

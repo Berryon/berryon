@@ -84,7 +84,7 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
     page.slug === "ai-character-sheet-generator" || internalPrompts.length > 0;
   let exampleSectionPart: "comparisons" | "all" | "gallery" = "all";
   if (isCharacterSheet) exampleSectionPart = "comparisons";
-  if (briefPage) exampleSectionPart = "gallery";
+  if (briefPage) exampleSectionPart = page.slug === futureArtSlug ? "all" : "gallery";
   const jsonLd = createToolPageJsonLd({
     locale,
     page,

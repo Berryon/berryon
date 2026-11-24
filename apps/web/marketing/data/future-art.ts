@@ -11,6 +11,16 @@ export const futureArtStyle = {
   afterSrc: "/future-art/headphones-result.webp",
   posterSrc: "/future-art/duo-poster.webp",
   roverSrc: "/future-art/lunar-rover.webp",
+  watchSrc: "/future-art/watch-source.webp",
+  watchCampaignSrc: "/future-art/watch-campaign.webp",
+  sunglassesSrc: "/future-art/sunglasses-source.webp",
+  sunglassesCampaignSrc: "/future-art/sunglasses-campaign.webp",
+  chairSrc: "/future-art/chair-source.webp",
+  chairCampaignSrc: "/future-art/chair-campaign.webp",
+  vaseSrc: "/future-art/vase-source.webp",
+  vaseCampaignSrc: "/future-art/vase-campaign.webp",
+  lampSrc: "/future-art/lamp-source.webp",
+  lampCampaignSrc: "/future-art/lamp-campaign.webp",
   position: "50% 50%",
   copy: {
     en: [
@@ -53,6 +63,39 @@ const copy = {
     product: "From product prototype to campaign image",
     productBody:
       "Create a futuristic audio launch ad for these transparent headphones. Keep the copper coils in the ear cups, the metal headband and the orange connector. Leave out all text.",
+    sectionTitle: "From product to campaign",
+    sectionBody:
+      "Each product photograph and the campaign image built around it. The product, its materials and its details stay; the world around it is new.",
+    watch: [
+      "Watch in a glass chamber",
+      "A rose-gold watch with a dark dial on a white background",
+      "The same watch suspended inside a lit glass chamber with chrome rings",
+      "The dial, hands and bracelet survive; the white backdrop becomes a glass cylinder and orbiting rings.",
+    ],
+    sunglasses: [
+      "Sunglasses on a pale sweep",
+      "Round tortoise-shell sunglasses on a white table",
+      "The same sunglasses floating over a pale blue studio sweep",
+      "The frames and lenses keep their tortoise pattern and reflection.",
+    ],
+    chair: [
+      "Chair under a circular skylight",
+      "A light plywood chair on a white background",
+      "The same chair alone in a plaster room under a round skylight",
+      "The chair keeps its plywood grain and joins; only the room and the light are new.",
+    ],
+    vase: [
+      "Vase in a red alcove",
+      "A slim red ceramic vase on a white surface",
+      "The same vase on dark stone in a deep red-lit alcove",
+      "The glaze pattern and silhouette stay; the white studio becomes red stone and shadow.",
+    ],
+    lamp: [
+      "Lamp lighting a dark desk",
+      "A teal anglepoise desk lamp on a wooden table beside books",
+      "The same lamp alone on a steel desk in the dark, lighting the frame",
+      "The paint, springs and shade are unchanged; the books are gone.",
+    ],
     gallery: "Made from text alone",
     galleryBody:
       "These two finished images started with written briefs. Neither used an uploaded photo.",
@@ -109,6 +152,38 @@ const copy = {
     product: "从产品原型到耳机广告",
     productBody:
       "给这副透明头戴耳机做一张未来音频新品广告。保留耳罩里的铜线圈、金属头梁和橙色接口。画面不要文字。",
+    sectionTitle: "从产品图到广告图",
+    sectionBody: "每张产品照片和围绕它搭出的广告画面。产品、材质和细节保留，周围的世界是新的。",
+    watch: [
+      "玻璃舱里的腕表",
+      "白底上的一只玫瑰金腕表，深色表盘",
+      "同一只表悬在打光的玻璃舱里，周围绕着铬色圆环",
+      "表盘、指针和表链都保留；白底变成了玻璃圆筒与环绕的金属圈。",
+    ],
+    sunglasses: [
+      "浅色背景上的墨镜",
+      "白桌上的圆框玳瑁墨镜",
+      "同一副墨镜浮在浅蓝色影棚背景前",
+      "镜框与镜片保留玳瑁纹理和反光。",
+    ],
+    chair: [
+      "圆形天窗下的椅子",
+      "白底上的一把浅色胶合板椅",
+      "同一把椅子独自放在石膏房间里，头顶一个圆形天窗",
+      "椅子的木纹和结构没变，变的只是房间和光。",
+    ],
+    vase: [
+      "红色壁龛里的花瓶",
+      "白面上的一只细长红色陶瓷花瓶",
+      "同一只花瓶放在深色石台上，处在深红打光的壁龛里",
+      "釉面纹理和轮廓保留，白色影棚变成红石与阴影。",
+    ],
+    lamp: [
+      "照亮暗桌的台灯",
+      "木桌上一盏青绿色摇臂台灯，旁边堆着书",
+      "同一盏灯单独放在暗处的钢桌上，自己照亮画面",
+      "漆面、弹簧和灯罩都没变，书不见了。",
+    ],
     gallery: "仅用文字生成的作品",
     galleryBody: "下面两张都是根据文字描述生成的最终成品，均未上传参考图。",
     poster: "PHASE SHIFT 双人演出海报",
@@ -156,6 +231,39 @@ const copy = {
     product: "試作品をもとにしたヘッドホン広告",
     productBody:
       "この透明ヘッドホンを使って近未来の新製品広告を作成。イヤーカップ内の銅製コイル、金属製ヘッドバンド、オレンジの端子を残し、文字は入れない。",
+    sectionTitle: "商品写真から広告へ",
+    sectionBody:
+      "商品写真と、それを軸に組み立てた広告画像。商品、素材、細部は残し、周囲の世界だけを作り替えます。",
+    watch: [
+      "ガラスチャンバーの中の時計",
+      "白い背景に置かれたローズゴールドの腕時計",
+      "同じ時計が、光るガラスチャンバーの中でクロームの輪に囲まれて浮かぶ",
+      "文字盤、針、ブレスレットはそのまま。白い背景がガラス筒と軌道リングに変わります。",
+    ],
+    sunglasses: [
+      "淡い背景のサングラス",
+      "白いテーブルの上の丸い鼈甲サングラス",
+      "同じサングラスが淡いブルーのスタジオ背景に浮かぶ",
+      "フレームとレンズの鼈甲模様と反射は保たれます。",
+    ],
+    chair: [
+      "円形天窓の下の椅子",
+      "白い背景に置かれた明るい合板の椅子",
+      "同じ椅子が石膏の部屋に一脚だけ、円形天窓の下に置かれる",
+      "椅子の木目と接合はそのまま。変わったのは部屋と光だけです。",
+    ],
+    vase: [
+      "赤い壁龕の花瓶",
+      "白い面に置かれた細長い赤い陶器の花瓶",
+      "同じ花瓶が暗い石の台に、深紅の光の壁龕の中で置かれる",
+      "釉薬の模様とシルエットは保たれ、白いスタジオが赤い石と影になります。",
+    ],
+    lamp: [
+      "暗い机を照らすランプ",
+      "木の机で本の横に置かれた青緑のアームランプ",
+      "同じランプが暗い部屋の鉄の机に一台だけ置かれ、自ら画面を照らす",
+      "塗装、バネ、シェードはそのまま。本は消えています。",
+    ],
     gallery: "文章だけで生成した作品",
     galleryBody: "以下はいずれも参考写真を使わず、文章から生成した完成画像です。",
     poster: "PHASE SHIFT ライブポスター",
@@ -209,6 +317,39 @@ const copy = {
     product: "시제품 이미지로 만든 헤드폰 광고",
     productBody:
       "이 투명 헤드폰으로 미래적인 오디오 신제품 광고를 만들어 주세요. 이어컵 안의 구리 코일, 금속 헤드밴드와 주황색 단자를 유지하고 글자는 넣지 마세요.",
+    sectionTitle: "제품 사진에서 광고로",
+    sectionBody:
+      "각 제품 사진과 그것을 중심으로 만든 광고 이미지. 제품과 재질, 디테일은 남고 주변 세계만 새로 만들어집니다.",
+    watch: [
+      "유리 챔버 속의 시계",
+      "흰 배경 위의 로즈골드 손목시계",
+      "같은 시계가 빛나는 유리 챔버 안에서 크롬 링에 둘러싸여 떠 있는 모습",
+      "다이얼, 바늘, 브레이슬릿은 그대로이고 흰 배경이 유리 원통과 궤도 링으로 바뀝니다.",
+    ],
+    sunglasses: [
+      "옅은 배경의 선글라스",
+      "흰 테이블 위의 둥근 거북이무늬 선글라스",
+      "같은 선글라스가 옅은 파란 스튜디오 배경 위에 떠 있는 모습",
+      "프레임과 렌즈의 거북이무늬와 반사는 유지됩니다.",
+    ],
+    chair: [
+      "원형 천창 아래의 의자",
+      "흰 배경 위의 밝은 합판 의자",
+      "같은 의자가 석고 방에 하나만, 원형 천창 아래에 놓인 모습",
+      "의자의 나뭇결과 구조는 그대로이고 방과 빛만 새로워집니다.",
+    ],
+    vase: [
+      "붉은 벽감 속의 화병",
+      "흰 면 위의 가느다란 붉은 도자기 화병",
+      "같은 화병이 어두운 돌 받침 위, 붉은 조명의 벽감 안에 놓인 모습",
+      "유약 무늬와 실루엣은 남고 흰 스튜디오가 붉은 돌과 그림자로 바뀝니다.",
+    ],
+    lamp: [
+      "어두운 책상을 비추는 램프",
+      "나무 책상에서 책 옆에 놓인 청록색 스탠드 램프",
+      "같은 램프가 어두운 방의 철제 책상에 하나만 놓여 스스로 화면을 비추는 모습",
+      "도장, 스프링, 갓은 그대로이고 책은 사라집니다.",
+    ],
     gallery: "글만으로 만든 작품",
     galleryBody: "아래 두 작품은 참고 사진 없이 글로 설명해서 만든 최종 이미지입니다.",
     poster: "PHASE SHIFT 공연 포스터",
@@ -293,8 +434,8 @@ export function getFutureArtComparison(locale: MarketingLocale): ToolPageExample
   return {
     beforeLabel: c.before,
     afterLabel: c.after,
-    title: c.product,
-    body: c.productBody,
+    title: c.sectionTitle,
+    body: c.sectionBody,
     eyebrow: futureArtStyle.copy[locale][0],
     examples: [
       {
@@ -306,6 +447,26 @@ export function getFutureArtComparison(locale: MarketingLocale): ToolPageExample
         title: c.product,
         note: c.productBody,
       },
+      ...(
+        [
+          ["watch", futureArtStyle.watchSrc, futureArtStyle.watchCampaignSrc],
+          ["sunglasses", futureArtStyle.sunglassesSrc, futureArtStyle.sunglassesCampaignSrc],
+          ["chair", futureArtStyle.chairSrc, futureArtStyle.chairCampaignSrc],
+          ["vase", futureArtStyle.vaseSrc, futureArtStyle.vaseCampaignSrc],
+          ["lamp", futureArtStyle.lampSrc, futureArtStyle.lampCampaignSrc],
+        ] as const
+      ).map(([key, beforeSrc, afterSrc]) => {
+        const [title, beforeAlt, afterAlt, note] = c[key];
+        return {
+          aspectRatio: "1 / 1",
+          beforeSrc,
+          afterSrc,
+          beforeAlt,
+          afterAlt,
+          title,
+          note,
+        };
+      }),
     ],
   };
 }
