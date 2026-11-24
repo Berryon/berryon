@@ -372,8 +372,8 @@ const sections: Record<string, RawExampleSection> = {
   "cut-paper-collage-maker": {
     eyebrow: { en: "PAPER RESULTS", "zh-CN": "纸面结果" },
     title: {
-      en: "Tulips, a cafe, a coast, then three more.",
-      "zh-CN": "郁金香、咖啡馆、海岸，再加三组。",
+      en: "Tulips, a cafe, a coast, then five more.",
+      "zh-CN": "郁金香、咖啡馆、海岸，再加五组。",
     },
     body: {
       en: "Original on top, cut paper below. A few shapes and open paper keep each subject readable.",
@@ -442,6 +442,42 @@ const sections: Record<string, RawExampleSection> = {
         beforeAlt: "Iced coffee and roses still life before minimalist cut paper conversion",
         afterSrc: "/cut-paper-collage/still-life-after.webp",
         afterAlt: "Coffee and roses reduced to a sparse cut paper collage",
+      },
+      {
+        title: {
+          en: "One gerbera, four paper shapes",
+          "zh-CN": "一朵非洲菊，四块纸片",
+          ja: "ガーベラ一本と四枚の紙",
+          ko: "거베라 한 송이와 종이 네 장",
+        },
+        note: {
+          en: "A single flower head, one stem strip, a pale vase and a shadow are all that survive.",
+          "zh-CN": "只留下一个花头、一条花茎、一只浅色花瓶和一道影子。",
+          ja: "花の頭、茎の一筋、淡い花瓶、影だけが残ります。",
+          ko: "꽃 한 송이, 줄기 한 줄, 옅은 화병, 그림자만 남습니다.",
+        },
+        beforeSrc: "/cut-paper-collage/gerbera-original.webp",
+        beforeAlt: "Single pink gerbera in a glass vase before minimalist cut paper conversion",
+        afterSrc: "/cut-paper-collage/gerbera-after.webp",
+        afterAlt: "The gerbera and vase reduced to four flat paper shapes",
+      },
+      {
+        title: {
+          en: "Bicycle against a vine wall",
+          "zh-CN": "藤墙前的自行车",
+          ja: "蔦の壁の前の自転車",
+          ko: "담쟁이 벽 앞의 자전거",
+        },
+        note: {
+          en: "Two wheel rings, a frame and a saddle hold the bicycle; the wall keeps two torn patches.",
+          "zh-CN": "两个车轮、一副车架和一只车座撑起自行车；藤墙只剩下两块撕纸。",
+          ja: "二つの車輪、フレーム、サドルで自転車を保ち、壁は二枚の破れた紙だけになります。",
+          ko: "바퀴 두 개, 프레임, 안장이 자전거를 지키고 벽은 찢긴 종이 두 장만 남습니다.",
+        },
+        beforeSrc: "/cut-paper-collage/bicycle-original.webp",
+        beforeAlt: "Green bicycle against a leafy wall before minimalist cut paper conversion",
+        afterSrc: "/cut-paper-collage/bicycle-after.webp",
+        afterAlt: "The bicycle and vine wall reduced to torn paper shapes",
       },
       {
         title: { en: "Misty forest path", "zh-CN": "雾中森林小径" },

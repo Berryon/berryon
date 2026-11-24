@@ -6922,5 +6922,37 @@
     "contentType": "image/webp",
     "width": 1400,
     "height": 925
+  },
+  "/cut-paper-collage/bicycle-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/af5f1e9e58481a2a/cut-paper-collage/bicycle-after.webp",
+    "sha256": "af5f1e9e58481a2af68f9de71aefada56f665a6201fdc633802198a659eb97b8",
+    "bytes": 148880,
+    "contentType": "image/webp",
+    "width": 1120,
+    "height": 1400
+  },
+  "/cut-paper-collage/bicycle-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/c6dda533b279b8a4/cut-paper-collage/bicycle-original.webp",
+    "sha256": "c6dda533b279b8a48c4f2ad6ef9c94ca9f7058af247d052ffd9aca972e1e55d4",
+    "bytes": 221036,
+    "contentType": "image/webp",
+    "width": 1400,
+    "height": 975
+  },
+  "/cut-paper-collage/gerbera-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/f4699ee51bda324f/cut-paper-collage/gerbera-after.webp",
+    "sha256": "f4699ee51bda324f27f33fec6c88309160e88aef3671ec894a380c02685b130b",
+    "bytes": 111988,
+    "contentType": "image/webp",
+    "width": 1120,
+    "height": 1400
+  },
+  "/cut-paper-collage/gerbera-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/a0a607a4d5ff942b/cut-paper-collage/gerbera-original.webp",
+    "sha256": "a0a607a4d5ff942b071d90476e98c0e3bd2efc3dcd3874190e7cb0abf2138ca5",
+    "bytes": 37628,
+    "contentType": "image/webp",
+    "width": 933,
+    "height": 1400
   }
 }
