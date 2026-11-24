@@ -7050,5 +7050,69 @@
     "contentType": "image/webp",
     "width": 667,
     "height": 1000
+  },
+  "/stipple/shells-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/33932abc28897f65/stipple/shells-after.webp",
+    "sha256": "33932abc28897f65bb5cedb5659dea23db642c9f90a188c43a1e985684ac2861",
+    "bytes": 118358,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
+  "/stipple/shells-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/3572e0c6601ae711/stipple/shells-original.webp",
+    "sha256": "3572e0c6601ae711ea8d9267263cd7b2b5e0dac84550a46485dc1ab6faa06f5c",
+    "bytes": 24444,
+    "contentType": "image/webp",
+    "width": 625,
+    "height": 1000
+  },
+  "/stipple/succulent-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/8e1a22af4ace751c/stipple/succulent-after.webp",
+    "sha256": "8e1a22af4ace751c5c8f420c086ba78b9e35b0d507ce08e67565104592e10784",
+    "bytes": 189908,
+    "contentType": "image/webp",
+    "width": 576,
+    "height": 720
+  },
+  "/stipple/succulent-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/f9d8fd44d9e7f28b/stipple/succulent-original.webp",
+    "sha256": "f9d8fd44d9e7f28bea0fff71098a1543233181921c419a7bc46180f9f8ec5740",
+    "bytes": 116266,
+    "contentType": "image/webp",
+    "width": 667,
+    "height": 1000
+  },
+  "/woodcut/cabin-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/4a12c386fc980a9a/woodcut/cabin-after.webp",
+    "sha256": "4a12c386fc980a9a271dd946c0d62e7272aaa366de5aa80a9c88931c67a65e38",
+    "bytes": 186304,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
+  "/woodcut/cabin-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/0ab005e24b5c8888/woodcut/cabin-original.webp",
+    "sha256": "0ab005e24b5c88885c1392603c7d1453568ecd0d6c53028e50a75d356847af37",
+    "bytes": 141480,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 750
+  },
+  "/woodcut/stag-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/276788315e1534c3/woodcut/stag-after.webp",
+    "sha256": "276788315e1534c3219aec4eaacbf38748466e593127766ce52217c6ef473a58",
+    "bytes": 179636,
+    "contentType": "image/webp",
+    "width": 680,
+    "height": 850
+  },
+  "/woodcut/stag-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/e9700e21a9cd6f5d/woodcut/stag-original.webp",
+    "sha256": "e9700e21a9cd6f5dfb1845d7f3c46d893acf3878cb9d45cdb0640663d87f9e35",
+    "bytes": 119310,
+    "contentType": "image/webp",
+    "width": 750,
+    "height": 1000
   }
 }

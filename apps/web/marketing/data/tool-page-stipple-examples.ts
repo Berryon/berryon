@@ -137,5 +137,41 @@ export const stippleExampleSection = {
       afterSrc: "/stipple/watch-after.webp",
       afterAlt: "Mechanical watch photograph transformed into ink stipple still life",
     },
+    {
+      title: {
+        en: "Succulent rosette to ink dots",
+        "zh-CN": "多肉莲座转墨点",
+        ja: "多肉のロゼットを点描に",
+        ko: "다육 로제트를 점묘로",
+      },
+      note: {
+        en: "Leaf edges stay crisp while the gaps between leaves deepen into dense dot shadow.",
+        "zh-CN": "叶片边缘保持清晰，叶隙间的暗部用更密的墨点压深。",
+        ja: "葉の縁は鋭いまま、葉の間の影は密度の高い点で沈めます。",
+        ko: "잎 가장자리는 선명하게, 잎 사이 그늘은 촘촘한 점으로 깊어집니다.",
+      },
+      beforeSrc: "/stipple/succulent-original.webp",
+      beforeAlt: "Close-up of a green succulent rosette",
+      afterSrc: "/stipple/succulent-after.webp",
+      afterAlt: "Succulent rosette shaded as black ink stipple",
+    },
+    {
+      title: {
+        en: "Fossil shells to stipple still life",
+        "zh-CN": "化石贝壳转点彩静物",
+        ja: "化石の貝を点描静物に",
+        ko: "화석 조개를 점묘 정물로",
+      },
+      note: {
+        en: "Each shell is built from contour and dot density, with paper left in the highlights.",
+        "zh-CN": "每枚贝壳都由轮廓与点的疏密堆出，高光处留出纸白。",
+        ja: "貝は輪郭と点の密度で描き、ハイライトは紙の白を残します。",
+        ko: "조개마다 윤곽과 점 밀도로 형태를 만들고 하이라이트는 종이 흰색을 남깁니다.",
+      },
+      beforeSrc: "/stipple/shells-original.webp",
+      beforeAlt: "Assortment of fossilized shells on a white background",
+      afterSrc: "/stipple/shells-after.webp",
+      afterAlt: "Fossil shells drawn as an ink stipple still life",
+    },
   ],
 };

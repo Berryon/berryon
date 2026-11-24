@@ -138,5 +138,41 @@ export const woodcutExampleSection = {
       afterSrc: "/woodcut/ship-after.webp",
       afterAlt: "Sailing ship photograph transformed into a woodcut maritime relief print",
     },
+    {
+      title: {
+        en: "Snow cabin to relief print",
+        "zh-CN": "雪夜小屋转木刻",
+        ja: "雪の小屋を木版に",
+        ko: "눈 덮인 오두막을 목판으로",
+      },
+      note: {
+        en: "The lit windows stay unprinted while snow, pines and tracks become carved gouge lines.",
+        "zh-CN": "亮着的窗子留白不印，雪地、松林和脚印变成刻刀线条。",
+        ja: "灯りの窓は刷らずに残し、雪原、松林、足跡は彫り跡の線になります。",
+        ko: "불 켜진 창은 인쇄하지 않고 남기며 눈밭, 소나무, 발자국은 조각선이 됩니다.",
+      },
+      beforeSrc: "/woodcut/cabin-original.webp",
+      beforeAlt: "Cabin glowing in snowy woods at night",
+      afterSrc: "/woodcut/cabin-after.webp",
+      afterAlt: "Snowy cabin printed as a black relief woodcut",
+    },
+    {
+      title: {
+        en: "Stag portrait to carved relief",
+        "zh-CN": "雄鹿肖像转木刻",
+        ja: "雄鹿の肖像を木版に",
+        ko: "수사슴 초상을 목판으로",
+      },
+      note: {
+        en: "Antlers read as bold gouge strokes and the coat as dense hatching, without losing the animal's face.",
+        "zh-CN": "鹿角是大胆的刻痕，皮毛是密集排线，同时保住鹿的脸。",
+        ja: "枝角は大胆な彫り跡、毛並みは密なハッチングで表し、顔は保ちます。",
+        ko: "뿔은 굵은 조각선, 털은 촘촘한 해칭으로 표현하고 얼굴은 유지합니다.",
+      },
+      beforeSrc: "/woodcut/stag-original.webp",
+      beforeAlt: "Portrait of a red deer stag with large antlers",
+      afterSrc: "/woodcut/stag-after.webp",
+      afterAlt: "Stag portrait carved as a bold relief woodcut",
+    },
   ],
 };
