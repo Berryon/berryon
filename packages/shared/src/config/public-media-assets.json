@@ -7426,5 +7426,85 @@
     "contentType": "image/webp",
     "width": 1000,
     "height": 666
+  },
+  "/photo-to-oil-painting/cafe-clock-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/9103af5786ba092e/photo-to-oil-painting/cafe-clock-original.webp",
+    "sha256": "9103af5786ba092e8b2f8baf4f7954261a2dde14389be4a6a9a416dfd2e9a868",
+    "bytes": 159552,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 773
+  },
+  "/photo-to-oil-painting/example-4.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/f3fbf072cf80cc37/photo-to-oil-painting/example-4.webp",
+    "sha256": "f3fbf072cf80cc37ec92297962e443e3673622fb7c39fb0cdd39b6767a785bd1",
+    "bytes": 146204,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 656
+  },
+  "/photo-to-oil-painting/example-5.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/769f70f9867d38a4/photo-to-oil-painting/example-5.webp",
+    "sha256": "769f70f9867d38a4030a122d9df428552218167bb1499a8733932531e62f10e9",
+    "bytes": 176556,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 750
+  },
+  "/photo-to-oil-painting/example-6.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/8e040f738da9fe50/photo-to-oil-painting/example-6.webp",
+    "sha256": "8e040f738da9fe500a351445c508490777c3e5f84443d13af5d651f87699fb4b",
+    "bytes": 177552,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 750
+  },
+  "/photo-to-oil-painting/example-7.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/1e05f480d1e93918/photo-to-oil-painting/example-7.webp",
+    "sha256": "1e05f480d1e93918b9de3430b355a662811a676c94a973f6df8491bc9cb58a1b",
+    "bytes": 140124,
+    "contentType": "image/webp",
+    "width": 656,
+    "height": 1000
+  },
+  "/photo-to-oil-painting/example-8.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/6852605e63958666/photo-to-oil-painting/example-8.webp",
+    "sha256": "6852605e63958666467ef00844208fa29410ec4bd4a32cc01592ea926b9868e4",
+    "bytes": 177776,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 766
+  },
+  "/photo-to-oil-painting/harbor-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/1830474f17d11079/photo-to-oil-painting/harbor-original.webp",
+    "sha256": "1830474f17d11079f5f8252db4b5d4065c5b5aee05fceb3bfda22dca106389af",
+    "bytes": 149768,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 750
+  },
+  "/photo-to-oil-painting/mountain-lake-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/c0b7a6f8ca0b9e65/photo-to-oil-painting/mountain-lake-original.webp",
+    "sha256": "c0b7a6f8ca0b9e65553e5a51383f32fca69c4437bc7515a15535a969d9fe0ef5",
+    "bytes": 117006,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 750
+  },
+  "/photo-to-oil-painting/pears-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/12df27fb41c9a53e/photo-to-oil-painting/pears-original.webp",
+    "sha256": "12df27fb41c9a53e1be7a76734ef1959114badf2ba7681f4852e54b54ca7b453",
+    "bytes": 32666,
+    "contentType": "image/webp",
+    "width": 667,
+    "height": 1000
+  },
+  "/photo-to-oil-painting/sunflowers-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/d7b565ddea4f3519/photo-to-oil-painting/sunflowers-original.webp",
+    "sha256": "d7b565ddea4f351996852b92e119947c014bd9a0a50d1f24323018b4e8c5dffe",
+    "bytes": 28100,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 666
   }
 }

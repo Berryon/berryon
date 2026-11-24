@@ -139,6 +139,26 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
           "Figs, linen, and side light",
           "Glossy fruit, pale ceramic, and folded linen offer three distinct textures for oil-painted edges and highlights.",
         ],
+        [
+          "One sunflower in a glass vase",
+          "The bloom keeps its heavy head and the window light stays pale, now built from thick impasto strokes.",
+        ],
+        [
+          "Moored boats at the harbor",
+          "Hulls, rigging and the harbor wall survive while sky and water become loaded, broken brush marks.",
+        ],
+        [
+          "Lake below the ridge",
+          "The ridgeline, grassland and water keep their shapes, painted with visible strokes and warm earth tones.",
+        ],
+        [
+          "Three pears on cloth",
+          "Fruit, cloth folds and shadow are built from loaded strokes, keeping the still life readable.",
+        ],
+        [
+          "A cafe facade with a clock",
+          "Stone, awning and the clock face hold the street while the whole facade turns into warm oils.",
+        ],
       ],
     },
   },
@@ -223,6 +243,11 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
         ["用宽笔触画出日落", "帆船剪影稳住画面，横向笔触把发光的水面与淡紫色天空区分开。"],
         ["冷暖光下的人像", "暖红与冷蓝光转化成面部的色彩平面，红色头饰用更厚的笔触表现。"],
         ["无花果、亚麻与侧光", "果肉、浅色陶盘与褶皱亚麻，分别展现油画对材质、边缘和高光的处理。"],
+        ["玻璃瓶里的一朵向日葵", "沉甸甸的花头与窗光都保留，只是改用厚重的厚涂笔触堆出来。"],
+        ["港口里停泊的渔船", "船体、缆绳与防波堤仍在，天空和水面变成有力的断续笔痕。"],
+        ["山脊下的湖面", "山脊、草地与湖面保持轮廓，用可见的笔触和温暖的土色画出。"],
+        ["布上的三只梨", "果实、布褶和阴影都由厚颜料笔触堆成，静物依然清楚。"],
+        ["带钟表的咖啡馆立面", "石材、遮阳篷和钟面撑住街景，整面外墙化成温暖的油彩。"],
       ],
     },
   },
@@ -333,6 +358,20 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
         [
           "イチジクとリネンと斜光",
           "果実、淡い陶器、折り重なる布で、油彩の質感と輪郭、光の違いを確認できます。",
+        ],
+        [
+          "ガラスの瓶に一輪のひまわり",
+          "重い花の頭と窓の光はそのまま、厚いインパストの筆致で描き直します。",
+        ],
+        [
+          "港に停まる漁船",
+          "船体、索具、防波堤は残し、空と水面は勢いのある途切れた筆跡になります。",
+        ],
+        ["尾根の下の湖", "尾根、草地、水面の形を保ち、目に見える筆致と暖かな土色で描きます。"],
+        ["布の上の三つの洋梨", "果実、布のひだ、影を厚い絵具の筆致で作り、静物として読めます。"],
+        [
+          "時計のあるカフェの正面",
+          "石、日よけ、時計の文字盤が街並みを支え、正面全体が暖かな油絵になります。",
         ],
       ],
     },
@@ -450,6 +489,23 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
         [
           "무화과, 리넨과 옆빛",
           "과육과 밝은 도자기, 접힌 리넨을 통해 유화의 재질과 가장자리, 하이라이트를 살펴보세요.",
+        ],
+        [
+          "유리병에 담긴 해바라기 한 송이",
+          "무거운 꽃송이와 창빛은 그대로 두고 두터운 임파스토 붓질로 다시 그립니다.",
+        ],
+        [
+          "항구에 정박한 어선",
+          "선체와 삭구, 방파제는 남고 하늘과 물은 힘 있는 끊긴 붓자국이 됩니다.",
+        ],
+        [
+          "능선 아래의 호수",
+          "능선과 초지, 수면의 형태를 지키고 눈에 보이는 붓질과 따뜻한 흙색으로 칠합니다.",
+        ],
+        ["천 위의 배 세 개", "과일과 천 주름, 그림자를 두터운 물감 붓질로 쌓아 정물로 읽힙니다."],
+        [
+          "시계가 있는 카페 정면",
+          "석재와 차양, 시계판이 거리를 잡고 정면 전체가 따뜻한 유화가 됩니다.",
         ],
       ],
     },
@@ -620,6 +676,11 @@ const sources = {
     "/photo-to-oil-painting/sailboat-original.webp",
     "/photo-to-oil-painting/portrait-original.webp",
     "/photo-to-oil-painting/figs-original.webp",
+    "/photo-to-oil-painting/sunflowers-original.webp",
+    "/photo-to-oil-painting/harbor-original.webp",
+    "/photo-to-oil-painting/mountain-lake-original.webp",
+    "/photo-to-oil-painting/pears-original.webp",
+    "/photo-to-oil-painting/cafe-clock-original.webp",
   ],
 };
 const exampleRatios = {
@@ -643,7 +704,16 @@ const exampleRatios = {
     "1000 / 656",
     "797 / 1000",
   ],
-  "photo-to-oil-painting": ["3 / 2", "150 / 173", "2 / 3"],
+  "photo-to-oil-painting": [
+    "3 / 2",
+    "150 / 173",
+    "2 / 3",
+    "1000 / 656",
+    "1000 / 750",
+    "1000 / 750",
+    "656 / 1000",
+    "1000 / 766",
+  ],
 };
 
 export function getPhotoArtPage(
