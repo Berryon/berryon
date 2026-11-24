@@ -345,6 +345,10 @@ const API_FOCUSED_TEST_MAP = new Map([
     ["src/routes/marketing-tools/big-head-photo-recipe.test.ts"],
   ],
   [
+    "scripts/generate-style-pair-proofs.ts",
+    ["src/routes/marketing-tools/internal-prompts.test.ts"],
+  ],
+  [
     "src/routes/marketing-tools/generation-prompts.ts",
     [
       "src/routes/marketing-tools/retro-geometric-poster-recipe.test.ts",
