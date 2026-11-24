@@ -1,3 +1,4 @@
+import { MEDIA_CANONICAL_CDN_HOST } from "@repo/shared";
 import sharp from "sharp";
 import type { IR2Service } from "../services/types";
 
@@ -120,7 +121,7 @@ function sampleKey(sampleId: string) {
 }
 
 function cdnUrlForKey(key: string) {
-  const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.ai";
+  const cdnDomain = process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST;
   return `https://${cdnDomain}/${key}`;
 }
 

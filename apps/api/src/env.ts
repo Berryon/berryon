@@ -12,6 +12,7 @@
  * Consumers: just use `env`. Do not wrap or re-parse.
  */
 
+import { MEDIA_CANONICAL_CDN_HOST } from "@repo/shared";
 import { z } from "zod";
 import { allowedOriginsEnv } from "./lib/allowed-origins";
 
@@ -116,7 +117,7 @@ const envSchema = z
     R2_ACCESS_KEY_ID: z.string().optional(),
     R2_SECRET_ACCESS_KEY: z.string().optional(),
     R2_BUCKET: z.string().default("berryon-medias"),
-    R2_CDN_DOMAIN: z.string().default("img.berryon.ai"),
+    R2_CDN_DOMAIN: z.string().default(MEDIA_CANONICAL_CDN_HOST),
     GENERATION_MEDIA_R2_BUCKET: z.string().default("berryon-medias"),
     // Generation/payment runtime migration. The default preserves the standalone Worker.
     GENERATION_EXECUTION_ENGINE: z

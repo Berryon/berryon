@@ -9,7 +9,17 @@
  * only for the migration/rollback window.
  */
 
-export const MEDIA_IMAGE_CDN_HOSTS = ["img.berryon.ai", "img.berryon.art"] as const;
+/**
+ * Canonical public media host. Every new URL is built here; the other hosts stay readable aliases
+ * so stored legacy URLs keep working without a rewrite.
+ */
+export const MEDIA_CANONICAL_CDN_HOST = "cdn.berryon.ai" as const;
+
+export const MEDIA_IMAGE_CDN_HOSTS = [
+  MEDIA_CANONICAL_CDN_HOST,
+  "img.berryon.ai",
+  "img.berryon.art",
+] as const;
 export const MEDIA_RESULT_CDN_HOSTS = ["media.berryon.ai", "media.berryon.art"] as const;
 
 export const MEDIA_CDN_HOSTS = [...MEDIA_IMAGE_CDN_HOSTS, ...MEDIA_RESULT_CDN_HOSTS] as const;

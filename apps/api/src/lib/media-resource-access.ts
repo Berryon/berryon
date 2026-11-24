@@ -1,4 +1,9 @@
-import { MAX_UPLOAD_SIZE, mediaReferenceSchema, publicMediaAssets } from "@repo/shared";
+import {
+  isMediaCdnHost,
+  MAX_UPLOAD_SIZE,
+  mediaReferenceSchema,
+  publicMediaAssets,
+} from "@repo/shared";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, assets, mediaUploads } from "../db/schema";
@@ -18,11 +23,8 @@ export function mediaResourceKey(value: string): string {
       "GENERATION_INPUT_REUPLOAD_REQUIRED",
     );
   const url = new URL(parsed.data);
-  if (
-    ![process.env.R2_CDN_DOMAIN || "img.berryon.ai", "media.berryon.ai"].includes(url.hostname) ||
-    url.search ||
-    url.hash
-  ) {
+  // Every media host (canonical plus the legacy aliases) serves the same bucket.
+  if (!isMediaCdnHost(url.hostname) || url.search || url.hash) {
     throw new GenerationTaskSubmissionError(
       "Use an uploaded Berryon media resource",
       400,

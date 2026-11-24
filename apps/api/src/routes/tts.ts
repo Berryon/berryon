@@ -1,3 +1,4 @@
+import { MEDIA_CANONICAL_CDN_HOST } from "@repo/shared";
 /**
  * Text-to-speech route
  * POST /api/tts/generate
@@ -404,7 +405,7 @@ export const ttsRoute = new Hono().post(
 
     const extension = ttsAudioExtension(audio.contentType);
     const key = `assets/${userId}/tts-${Date.now()}-${randomUUID().slice(0, 8)}.${extension}`;
-    const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.ai";
+    const cdnDomain = process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST;
     const r2Url = `https://${cdnDomain}/${key}`;
     try {
       await r2Service.upload({

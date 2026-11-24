@@ -1,3 +1,4 @@
+import { MEDIA_CANONICAL_CDN_HOST } from "@repo/shared";
 import {
   type MediaBucket,
   mediaBucketForHost,
@@ -29,13 +30,10 @@ export interface VideoCoverTarget {
   coverUrl: string;
 }
 
-function canonicalDomain(host: string): string {
-  // Both host families serve the consolidated bucket; keep the cover on the source host family
-  // so stored URLs and cache keys do not flip hosts during the migration.
-  if (host.startsWith("media.")) {
-    return process.env.MEDIA_CDN_DOMAIN || "media.berryon.ai";
-  }
-  return process.env.R2_CDN_DOMAIN || "img.berryon.ai";
+function canonicalDomain(): string {
+  // Every media host serves the consolidated bucket, so covers are published on the canonical
+  // host regardless of which legacy host the source video is stored under.
+  return process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST;
 }
 
 function decodeKey(pathname: string): string | null {
@@ -84,6 +82,6 @@ export function videoCoverTarget(url: string): VideoCoverTarget | null {
     bucket,
     key,
     coverKey,
-    coverUrl: `https://${canonicalDomain(host)}/${encodeKey(coverKey)}`,
+    coverUrl: `https://${canonicalDomain()}/${encodeKey(coverKey)}`,
   };
 }

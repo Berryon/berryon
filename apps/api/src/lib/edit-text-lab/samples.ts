@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-
 import {
   type EditTextLabDimensions,
   type EditTextLabSample,
   editTextLabDimensionsSchema,
   editTextLabSampleSchema,
+  MEDIA_CANONICAL_CDN_HOST,
   type NormalizedBoundingBox,
   type NormalizedPolygon,
 } from "@repo/shared";
@@ -154,7 +154,7 @@ function sampleKey(sampleId: SampleManifestEntry["sampleId"]): string {
 }
 
 function cdnUrlForKey(key: string): string {
-  const domain = process.env.R2_CDN_DOMAIN || "img.berryon.ai";
+  const domain = process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST;
   return `https://${domain}/${key}`;
 }
 

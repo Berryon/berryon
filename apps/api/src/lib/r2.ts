@@ -14,6 +14,7 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { MEDIA_CANONICAL_CDN_HOST } from "@repo/shared";
 
 // Presigned URL expiration time (seconds)
 const PRESIGN_EXPIRATION = 30 * 60; // 30 minutes
@@ -28,7 +29,7 @@ function getR2Config() {
     accessKeyId: process.env.R2_ACCESS_KEY_ID || "",
     secretAccessKey: process.env.R2_SECRET_ACCESS_KEY || "",
     bucketName: process.env.R2_BUCKET || "berryon-medias",
-    cdnDomain: process.env.R2_CDN_DOMAIN || "img.berryon.ai",
+    cdnDomain: process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST,
   };
 }
 

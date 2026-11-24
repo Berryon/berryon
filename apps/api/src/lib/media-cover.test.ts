@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { videoCoverTarget, videoCoverTimestamp } from "./media-cover";
 
 process.env.R2_CDN_DOMAIN = "img.berryon.ai";
-process.env.MEDIA_CDN_DOMAIN = "media.berryon.ai";
 
 describe("video cover targets", () => {
   it("maps image-host videos to the images bucket", () => {
@@ -21,7 +20,7 @@ describe("video cover targets", () => {
       bucket: "berryon-images",
       key: "generation-results/t/a/0",
       coverKey: "generation-results/t/a/0_cover.webp",
-      coverUrl: "https://media.berryon.ai/generation-results/t/a/0_cover.webp",
+      coverUrl: "https://img.berryon.ai/generation-results/t/a/0_cover.webp",
     });
   });
 

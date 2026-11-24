@@ -1,3 +1,4 @@
+import { MEDIA_CANONICAL_CDN_HOST } from "@repo/shared";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../db";
 import { mediaUploads } from "../db/schema";
@@ -41,7 +42,7 @@ const IMAGE_EXTENSIONS = new Set([
 export const MEDIA_BLOCKED_REASON = "GENERATION_CONTENT_BLOCKED:moderation_image_sexual";
 
 export function mediaUrlForKey(key: string): string {
-  return `https://${process.env.R2_CDN_DOMAIN || "img.berryon.ai"}/${key}`;
+  return `https://${process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST}/${key}`;
 }
 
 export function keyFromMediaUrl(url: string): string | null {

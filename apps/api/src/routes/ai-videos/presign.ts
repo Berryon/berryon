@@ -1,3 +1,4 @@
+import { MEDIA_CANONICAL_CDN_HOST } from "@repo/shared";
 /**
  * Presigned Video Upload URL Route
  * POST /ai-videos/presign         - Get presigned URL for direct R2 upload
@@ -192,7 +193,7 @@ const presignRoute = new Hono()
         return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
       }
 
-      const cdnDomain = process.env.R2_CDN_DOMAIN || "img.berryon.ai";
+      const cdnDomain = process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST;
       const [videoRecord] = await tx
         .insert(aiImages)
         .values({

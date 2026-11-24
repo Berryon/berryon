@@ -16,10 +16,10 @@ describe("media CDN URL", () => {
     );
   });
 
-  it("falls back to the image host", () => {
+  it("falls back to the canonical media host", () => {
     delete process.env.R2_CDN_DOMAIN;
     expect(mediaCdnUrl("generation-results/t/a/0")).toBe(
-      "https://img.berryon.ai/generation-results/t/a/0",
+      "https://cdn.berryon.ai/generation-results/t/a/0",
     );
   });
 });

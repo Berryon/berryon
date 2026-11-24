@@ -165,7 +165,7 @@ describe("projects routes", () => {
       folderId: null,
       images: [
         {
-          r2Url: "https://img.berryon.ai/projects/test/images/cover.png",
+          r2Url: "https://cdn.berryon.ai/projects/test/images/cover.png",
           mediaType: "image",
           width: 1024,
           height: 768,
@@ -600,7 +600,7 @@ describe("flow project persistence", () => {
     const { data } = (await created.json()) as { data: { id: string; canvasData: unknown } };
     // Keys are host-agnostic, so reads resolve to the configured canonical CDN host.
     const resolved = structuredClone(document);
-    resolved.nodes[0]!.media!.url = "https://img.berryon.ai/projects/p/images/a.png";
+    resolved.nodes[0]!.media!.url = "https://cdn.berryon.ai/projects/p/images/a.png";
     expect(data.canvasData).toEqual(resolved);
 
     const stored = await db.query.projects.findFirst({ where: eq(projects.id, data.id) });

@@ -2,6 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import {
   ERROR_CODES,
   MAX_UPLOAD_SIZE,
+  MEDIA_CANONICAL_CDN_HOST,
   marketingToolUploadConfirmSchema,
   marketingToolUploadSchema,
 } from "@repo/shared";
@@ -27,7 +28,7 @@ import type { IR2Service } from "../../services/types";
 const MARKETING_TOOL_UPLOAD_PREFIX = "marketing-tools/uploads";
 
 function getCdnDomain() {
-  return process.env.R2_CDN_DOMAIN || "img.berryon.ai";
+  return process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST;
 }
 
 function checkUploadRateLimit(userId: string) {

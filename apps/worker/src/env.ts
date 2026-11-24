@@ -15,7 +15,8 @@ const workerEnvSchema = z.object({
   R2_ACCESS_KEY_ID: z.string().optional(),
   R2_SECRET_ACCESS_KEY: z.string().optional(),
   R2_BUCKET: z.string().default("berryon-medias"),
-  R2_CDN_DOMAIN: z.string().default("img.berryon.ai"),
+  // Legacy worker stays dependency-free; production sets the canonical host explicitly.
+  R2_CDN_DOMAIN: z.string().default("cdn.berryon.ai"),
   // Worker tuning (all optional, have defaults in startWorker)
   GENERATION_WORKER_CONCURRENCY: z.string().optional(),
   GENERATION_WORKER_POLL_INTERVAL_MS: z.string().optional(),
