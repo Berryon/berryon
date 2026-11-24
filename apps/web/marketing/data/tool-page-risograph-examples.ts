@@ -136,5 +136,41 @@ export const risographExampleSection = {
       afterSrc: "/risograph/concert-after.webp",
       afterAlt: "Concert photograph transformed into a fluorescent zine risograph print",
     },
+    {
+      title: {
+        en: "Skater to pink-and-teal print",
+        "zh-CN": "滑板少年转粉青双色印刷",
+        ja: "スケーターをピンクとティールの印刷に",
+        ko: "스케이터를 핑크·틸 인쇄로",
+      },
+      note: {
+        en: "The skater, board, and the two dark foreground edges hold the frame while a magenta ink plate slides off the teal one.",
+        "zh-CN": "滑板者、脚下的板和两块深色前景撑住画面，洋红印版与青绿印版故意错开。",
+        ja: "スケーター、ボード、手前の二つの暗い縁が画面を支え、マゼンタの版がティールからずれます。",
+        ko: "스케이터와 보드, 앞쪽의 어두운 두 면이 화면을 잡고 마젠타 판이 틸 판에서 어긋납니다.",
+      },
+      beforeSrc: "/risograph/skater-original.webp",
+      beforeAlt: "Skateboarder standing with his board in a covered walkway",
+      afterSrc: "/risograph/skater-after.webp",
+      afterAlt: "Skateboarder photograph transformed into a fluorescent pink and teal risograph",
+    },
+    {
+      title: {
+        en: "Dog portrait to zine cover",
+        "zh-CN": "小狗肖像转独立刊物封面",
+        ja: "犬のポートレートをジン表紙に",
+        ko: "강아지 초상을 진 커버로",
+      },
+      note: {
+        en: "Ears, eye and tongue stay readable in two flat inks, with the halftone coarse enough to feel hand-pulled.",
+        "zh-CN": "耳朵、眼睛和舌头在两种平涂专色里依然清楚，网点粗到像手工印刷。",
+        ja: "耳、目、舌は二色の平らなインクでも読み取れ、網点は手刷りらしい粗さで残ります。",
+        ko: "귀와 눈, 혀는 두 가지 평면 잉크에서도 읽히고 망점은 손으로 찍은 듯 거칩니다.",
+      },
+      beforeSrc: "/risograph/dog-original.webp",
+      beforeAlt: "Happy dog with its tongue out against a light background",
+      afterSrc: "/risograph/dog-after.webp",
+      afterAlt: "Dog portrait printed as a fluorescent pink and teal zine cover",
+    },
   ],
 };

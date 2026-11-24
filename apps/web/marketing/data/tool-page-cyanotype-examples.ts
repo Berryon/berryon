@@ -135,5 +135,41 @@ export const cyanotypeExampleSection = {
       afterSrc: "/cyanotype/botanical-after.webp",
       afterAlt: "Botanical flat-lay transformed into a classic plant cyanotype photogram",
     },
+    {
+      title: {
+        en: "Fern fronds to blueprint",
+        "zh-CN": "蕨叶转蓝晒图",
+        ja: "シダの葉をブループリントに",
+        ko: "고사리 잎을 청사진으로",
+      },
+      note: {
+        en: "Three fronds print as cream silhouettes on an uneven Prussian-blue wash, with the paper tone left in the shadow.",
+        "zh-CN": "三片蕨叶以奶油色剪影印在不均匀的普鲁士蓝底色上，暗部保留纸张本色。",
+        ja: "三枚のシダの葉をクリーム色のシルエットとして、むらのあるプルシアンブルーの地に焼き付けます。",
+        ko: "고사리 세 잎이 크림색 실루엣으로 불균일한 프러시안 블루 위에 인화됩니다.",
+      },
+      beforeSrc: "/cyanotype/fern-original.webp",
+      beforeAlt: "Three green fern fronds photographed against a white background",
+      afterSrc: "/cyanotype/fern-after.webp",
+      afterAlt: "Fern fronds printed as a classic cyanotype photogram",
+    },
+    {
+      title: {
+        en: "Leaf shadow to window light",
+        "zh-CN": "叶片影子转窗光图",
+        ja: "葉の影を窓の光に",
+        ko: "잎 그림자를 창빛으로",
+      },
+      note: {
+        en: "The split-leaf silhouette stays intact inside a bright wall patch, printed as one deep blue shape on textured paper.",
+        "zh-CN": "龟背竹的裂叶剪影完整落在亮色墙面上，以一块深蓝色印在带纹理的纸上。",
+        ja: "モンステラの切れ込みのある影は明るい壁の面の中に残り、質感のある紙に濃い青の図として刷られます。",
+        ko: "갈라진 잎 그림자가 밝은 벽면 안에 그대로 남아, 질감 있는 종이 위에 짙은 파란 형태로 인화됩니다.",
+      },
+      beforeSrc: "/cyanotype/monstera-original.webp",
+      beforeAlt: "Monstera leaf shadow cast on a warm-toned wall",
+      afterSrc: "/cyanotype/monstera-after.webp",
+      afterAlt: "Leaf shadow printed as a deep blue cyanotype",
+    },
   ],
 };

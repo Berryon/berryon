@@ -6986,5 +6986,69 @@
     "contentType": "image/webp",
     "width": 1000,
     "height": 666
+  },
+  "/risograph/dog-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/9d0872fc50d2a775/risograph/dog-after.webp",
+    "sha256": "9d0872fc50d2a775b7538c7e5916c0be4bf5f800d393f6f31902611af5161716",
+    "bytes": 181756,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
+  "/risograph/dog-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/0eabc38bfeb9ccc7/risograph/dog-original.webp",
+    "sha256": "0eabc38bfeb9ccc7ddad22b124b70989224fe0c6ce2e5c6783bc717cd1ed8c65",
+    "bytes": 34216,
+    "contentType": "image/webp",
+    "width": 667,
+    "height": 1000
+  },
+  "/risograph/skater-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/cd2b235ddc659aa5/risograph/skater-after.webp",
+    "sha256": "cd2b235ddc659aa5a21cf5bc5e404c6a102e138d70bdbdb47693e46f285d0efb",
+    "bytes": 180962,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
+  "/risograph/skater-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/982e35d3393c77aa/risograph/skater-original.webp",
+    "sha256": "982e35d3393c77aa32b89518facd41fda29bdfcb921b4beb35c349ca60c10ca8",
+    "bytes": 23102,
+    "contentType": "image/webp",
+    "width": 667,
+    "height": 1000
+  },
+  "/cyanotype/fern-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/51b9212cafe03f56/cyanotype/fern-after.webp",
+    "sha256": "51b9212cafe03f56c9f06110e4fec21d4817fbb69b3f52f1dcda5c55b88909dd",
+    "bytes": 187896,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
+  "/cyanotype/fern-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/71a328847387f878/cyanotype/fern-original.webp",
+    "sha256": "71a328847387f878763fc2912f20807724c816f86a86ac304e7e324d81d20a35",
+    "bytes": 97624,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 667
+  },
+  "/cyanotype/monstera-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/7eaa7892b5cb3ef6/cyanotype/monstera-after.webp",
+    "sha256": "7eaa7892b5cb3ef6dc8f40d15ddf04104e482df7df722c9767a29f77ed420c5f",
+    "bytes": 176524,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
+  "/cyanotype/monstera-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/4f1344454efce226/cyanotype/monstera-original.webp",
+    "sha256": "4f1344454efce2262749863c467f5bd456a8e65616dc4b6236b97e831b10d694",
+    "bytes": 17356,
+    "contentType": "image/webp",
+    "width": 667,
+    "height": 1000
   }
 }
