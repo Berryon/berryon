@@ -28,7 +28,9 @@ vi.mock("../ai-images/helpers", async (original) => ({
 }));
 
 const key = "users/poster-owner/marketing-tools/uploads/landscape.jpg";
-const photo = `https://${process.env.R2_CDN_DOMAIN || "img.berryon.ai"}/${key}`;
+// References confirmed before the canonical-host cutover still live on the legacy hosts.
+const REFERENCE_HOSTS = ["cdn.berryon.ai", "img.berryon.ai"] as const;
+const photo = `https://${REFERENCE_HOSTS[0]}/${key}`;
 
 function generate(options: Record<string, unknown>) {
   const { r2Service, aiService } = createMockServices();
@@ -49,46 +51,50 @@ describe("retro geometric poster submission", () => {
     assertMediaResourceAccess.mockReset().mockResolvedValue(undefined);
   });
 
-  it("creates one fixed-format poster using the confirmed source, shared recipe and submission key", async () => {
-    const response = await generate({
-      referenceImages: [photo],
-      model: "nano-banana-2",
-      aspectRatio: "16:9",
-      quality: "high",
-      imageSize: "4K",
-      width: 1536,
-      height: 864,
-      numberOfImages: 4,
-      prompt: "override with another effect",
-    });
-    expect(response.status).toBe(201);
-    expect(assertMediaResourceAccess).toHaveBeenCalledWith("poster-owner", [photo]);
-    expect(submitGenerationTask).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: "image_generate",
-        source: "marketing_tool",
-        userId: "poster-owner",
-        metadata: {
-          marketingTool: {
-            toolSlug: "retro-geometric-poster-maker",
-            promptSlug: "retro-geometric-poster",
+  it.each(REFERENCE_HOSTS)(
+    "creates one fixed-format poster using a %s source, shared recipe and submission key",
+    async (host) => {
+      const reference = `https://${host}/${key}`;
+      const response = await generate({
+        referenceImages: [reference],
+        model: "nano-banana-2",
+        aspectRatio: "16:9",
+        quality: "high",
+        imageSize: "4K",
+        width: 1536,
+        height: 864,
+        numberOfImages: 4,
+        prompt: "override with another effect",
+      });
+      expect(response.status).toBe(201);
+      expect(assertMediaResourceAccess).toHaveBeenCalledWith("poster-owner", [reference]);
+      expect(submitGenerationTask).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "image_generate",
+          source: "marketing_tool",
+          userId: "poster-owner",
+          metadata: {
+            marketingTool: {
+              toolSlug: "retro-geometric-poster-maker",
+              promptSlug: "retro-geometric-poster",
+            },
           },
-        },
-        request: expect.objectContaining({
-          prompt: retroGeometricPosterPrompt,
-          referenceImages: [photo],
-          model: "gpt-image-2.5-flare",
-          aspectRatio: "3:4",
-          quality: "medium",
-          imageSize: "1K",
-          width: 960,
-          height: 1280,
-          numberOfImages: 1,
+          request: expect.objectContaining({
+            prompt: retroGeometricPosterPrompt,
+            referenceImages: [reference],
+            model: "gpt-image-2.5-flare",
+            aspectRatio: "3:4",
+            quality: "medium",
+            imageSize: "1K",
+            width: 960,
+            height: 1280,
+            numberOfImages: 1,
+          }),
         }),
-      }),
-      { idempotencyKey: "poster-submission" },
-    );
-  });
+        { idempotencyKey: "poster-submission" },
+      );
+    },
+  );
 
   it.each([
     {},

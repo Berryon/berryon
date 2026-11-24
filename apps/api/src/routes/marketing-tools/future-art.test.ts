@@ -31,6 +31,7 @@ import { futureArtPrompt } from "./future-art-recipe";
 
 const key = "users/future-art-test-user/marketing-tools/uploads/subject.png";
 const photo = `https://${process.env.R2_CDN_DOMAIN || "img.berryon.ai"}/${key}`;
+const legacyPhoto = `https://img.berryon.ai/${key}`;
 
 function makeGenerateRequest() {
   const { aiService, r2Service } = createMockServices();
@@ -106,6 +107,17 @@ describe("Future Art marketing generation", () => {
       width,
       height,
     });
+  });
+
+  it("accepts a photo confirmed on a legacy media host", async () => {
+    const response = await makeGenerateRequest()({
+      referenceImages: [legacyPhoto],
+      aspectRatio: "16:9",
+      width: 1536,
+      height: 864,
+    });
+    expect(response.status).toBe(201);
+    expect(assertMediaResourceAccess).toHaveBeenCalledWith("future-art-test-user", [legacyPhoto]);
   });
 
   it.each([{ prompt: undefined }, { prompt: "Keep the handle visible" }])(

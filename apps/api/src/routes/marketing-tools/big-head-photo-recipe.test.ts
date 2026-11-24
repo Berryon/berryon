@@ -37,7 +37,10 @@ function assertPrompt(prompt: string) {
 }
 
 const key = "users/big-head-owner/marketing-tools/uploads/portrait.jpg";
-const photo = `https://${process.env.R2_CDN_DOMAIN || "img.berryon.ai"}/${key}`;
+// References confirmed before the canonical-host cutover still live on the legacy hosts.
+const REFERENCE_HOSTS = ["cdn.berryon.ai", "img.berryon.ai"] as const;
+const photo = `https://${REFERENCE_HOSTS[0]}/${key}`;
+const photoOn = (host: string) => `https://${host}/${key}`;
 
 function generate(options: Record<string, unknown>) {
   const { r2Service, aiService } = createMockServices();
@@ -58,50 +61,54 @@ describe("big head photo submission", () => {
     assertMediaResourceAccess.mockReset().mockResolvedValue(undefined);
   });
 
-  it("keeps the source aspect ratio and the fixed reference recipe", async () => {
-    const response = await generate({
-      referenceImages: [photo],
-      model: "nano-banana-2",
-      aspectRatio: "16:9",
-      quality: "high",
-      imageSize: "4K",
-      width: 1536,
-      height: 864,
-      numberOfImages: 4,
-      prompt: "override with another effect",
-    });
-    expect(response.status).toBe(201);
-    expect(assertMediaResourceAccess).toHaveBeenCalledWith("big-head-owner", [photo]);
-    const submitted = submitGenerationTask.mock.calls[0]?.[0] as {
-      request: { prompt: string; width?: number; height?: number };
-    };
-    assertPrompt(submitted.request.prompt);
-    if (submitted.request.width !== undefined || submitted.request.height !== undefined) {
-      throw new Error("big head submissions must leave dimensions to the source photo");
-    }
-    expect(submitGenerationTask).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: "image_generate",
-        source: "marketing_tool",
-        userId: "big-head-owner",
-        metadata: {
-          marketingTool: {
-            toolSlug: "big-head-photo-maker",
-            promptSlug: "big-head-small-body",
+  it.each(REFERENCE_HOSTS)(
+    "keeps the source aspect ratio and the fixed reference recipe for %s references",
+    async (host) => {
+      const reference = photoOn(host);
+      const response = await generate({
+        referenceImages: [reference],
+        model: "nano-banana-2",
+        aspectRatio: "16:9",
+        quality: "high",
+        imageSize: "4K",
+        width: 1536,
+        height: 864,
+        numberOfImages: 4,
+        prompt: "override with another effect",
+      });
+      expect(response.status).toBe(201);
+      expect(assertMediaResourceAccess).toHaveBeenCalledWith("big-head-owner", [reference]);
+      const submitted = submitGenerationTask.mock.calls[0]?.[0] as {
+        request: { prompt: string; width?: number; height?: number };
+      };
+      assertPrompt(submitted.request.prompt);
+      if (submitted.request.width !== undefined || submitted.request.height !== undefined) {
+        throw new Error("big head submissions must leave dimensions to the source photo");
+      }
+      expect(submitGenerationTask).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "image_generate",
+          source: "marketing_tool",
+          userId: "big-head-owner",
+          metadata: {
+            marketingTool: {
+              toolSlug: "big-head-photo-maker",
+              promptSlug: "big-head-small-body",
+            },
           },
-        },
-        request: expect.objectContaining({
-          referenceImages: [photo],
-          model: "gpt-image-2.5-flare",
-          aspectRatio: "auto",
-          quality: "medium",
-          imageSize: "1K",
-          numberOfImages: 1,
+          request: expect.objectContaining({
+            referenceImages: [reference],
+            model: "gpt-image-2.5-flare",
+            aspectRatio: "auto",
+            quality: "medium",
+            imageSize: "1K",
+            numberOfImages: 1,
+          }),
         }),
-      }),
-      { idempotencyKey: "big-head-submission" },
-    );
-  });
+        { idempotencyKey: "big-head-submission" },
+      );
+    },
+  );
 
   it.each([
     {},

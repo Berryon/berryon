@@ -26,7 +26,9 @@ vi.mock("../../lib/mock-session", () => ({
   isMockSessionEnabled: vi.fn().mockReturnValue(false),
 }));
 
+import { mediaCdnUrl } from "../../lib/media-url";
 import marketingToolsRoute from ".";
+import { getMarketingToolUploadKeyFromUrl, validateMarketingToolImageUrl } from "./upload";
 
 function createTestApp() {
   const services = createMockServices();
@@ -101,7 +103,7 @@ describe("marketing tool upload and status contracts", () => {
     const presignJson: any = await presignRes.json();
     expect(presignJson.success).toBe(true);
     expect(presignJson.data.key).toContain(`users/${user.id}/marketing-tools/uploads/`);
-    expect(presignJson.data.cdnUrl).toBe(`https://cdn.berryon.ai/${presignJson.data.key}`);
+    expect(presignJson.data.cdnUrl).toBe(mediaCdnUrl(presignJson.data.key));
 
     const bytes = await sharp({ create: { width: 16, height: 8, channels: 3, background: "red" } })
       .png()
@@ -159,6 +161,64 @@ describe("marketing tool upload and status contracts", () => {
     expect(res.status).toBe(400);
     const json: any = await res.json();
     expect(json.success).toBe(false);
+  });
+
+  it("accepts references confirmed under the canonical or a legacy media host", async () => {
+    const user = await createSignedInUser();
+    const { app, r2Service } = createTestApp();
+
+    const presignRes = await post(app, "/marketing-tools/upload", {
+      contentType: "image/png",
+      fileSize: 2048,
+      filename: "reference.png",
+    });
+    const presignJson: any = await presignRes.json();
+    const key = presignJson.data.key as string;
+
+    const bytes = await sharp({ create: { width: 16, height: 8, channels: 3, background: "red" } })
+      .png()
+      .toBuffer();
+    const [receipt] = await getDb().select().from(mediaUploads).where(eq(mediaUploads.r2Key, key));
+    r2Service.setObject(receipt!.stagingKey, bytes);
+    const confirmRes = await post(app, "/marketing-tools/upload/confirm", {
+      contentType: "image/png",
+      fileSize: 2048,
+      filename: "reference.png",
+      key,
+    });
+    expect(confirmRes.status).toBe(200);
+    r2Service.setHeadSize(key, bytes.length);
+
+    // Uploads confirmed before the canonical-host cutover keep their legacy URL; both must work.
+    for (const host of [
+      "cdn.berryon.ai",
+      "img.berryon.ai",
+      "img.berryon.art",
+      "media.berryon.ai",
+      "media.berryon.art",
+    ]) {
+      const url = `https://${host}/${key}`;
+      expect(getMarketingToolUploadKeyFromUrl(url, user.id)).toBe(key);
+      await expect(
+        validateMarketingToolImageUrl({ r2Service, url, userId: user.id }),
+      ).resolves.toBeNull();
+    }
+
+    // The host allowlist must not relax the prefix (ownership) or confirmation checks.
+    expect(
+      getMarketingToolUploadKeyFromUrl(
+        `https://cdn.berryon.ai/users/other/marketing-tools/uploads/a.png`,
+        user.id,
+      ),
+    ).toBeNull();
+    expect(getMarketingToolUploadKeyFromUrl(`https://cdn.evil.example/${key}`, user.id)).toBeNull();
+    await expect(
+      validateMarketingToolImageUrl({
+        r2Service,
+        url: `http://cdn.berryon.ai/${key}`,
+        userId: user.id,
+      }),
+    ).resolves.toBe("Image URL must be a Berryon marketing upload URL");
   });
 
   it("returns lightweight marketing status without request payload or queue metadata", async () => {
