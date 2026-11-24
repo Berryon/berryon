@@ -17,6 +17,7 @@ export type PricingProfileId =
   | "image-seedream-pro"
   | "image-seedream-55"
   | "image-kling-long"
+  | "image-kling-v4"
   | "image-matrix"
   | "image-gpt2"
   | "image-gpt25"
@@ -251,6 +252,14 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
   // Seedream 5.5 via APIMart, probed 2026-11-11: 1K text-to-image $0.013,
   // 2K text-to-image $0.02275, 2K with two reference images $0.03315. The 1K
   // quote adds the measured two-reference delta ($0.0104) and absorbs it.
+  // Kling Image 4.0 via APIMart, probed 2026-11-24: 2K and 4K both bill $0.057144
+  // per output image; 8K is not exposed. Reference images bill separately upstream
+  // and are absorbed into this quote.
+  "image-kling-v4": {
+    id: "image-kling-v4",
+    baseCredits: creditsFromUsdCost(0.057144),
+    roundingUnit: 2,
+  },
   "image-seedream-55": {
     id: "image-seedream-55",
     baseCredits: creditsFromUsdCost(0.0234),

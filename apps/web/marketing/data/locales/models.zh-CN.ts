@@ -399,6 +399,85 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
         "在 Berryon 画布里使用 Seedream 5.5：反复编辑时尽量保持未改动区域，密集小字更准确，1K 或 2K、最多 10 张参考图。需要登录并消耗积分。",
     },
   },
+  "kling-image-4-0": {
+    title: "产品细节，稳稳拿住",
+    description:
+      "Kling Image 4.0 是 Kling 的静帧模型，不是它的视频线。Berryon 提供 2K 或 4K、最多 10 张参考图、每次 1–4 张，支持包括 21:9 在内的常用画幅。",
+    bestFor: ["商品与包装细节", "海报上的密集小字", "参考图驱动的构图", "21:9 宽画幅"],
+    practicalNotes: [
+      {
+        title: "给参考图，不要只给形容词",
+        body: "最多可以传 10 张参考图。在提示词里点名每张图负责什么（主体、包装、材质），比从零描述更稳。",
+      },
+      {
+        title: "先定画幅",
+        body: "模型只接受比例或 auto，不接受像素尺寸。21:9 也支持，这一档很多静帧模型没有。",
+      },
+      {
+        title: "文字不错，但仍要校对",
+        body: "密集小字比上一代 Kling 图像模型好，但每个标签仍要按 100% 放大核对。",
+      },
+    ],
+    limits: [
+      {
+        title: "这里只有 2K 和 4K",
+        body: "APIMart 这一版还列了 8K，Berryon 目前开放 2K 和 4K，两者都是 8 算力一张。",
+      },
+      {
+        title: "只出静帧",
+        body: "这是 Kling 的图像模型。Kling 视频是另外的入口，单独计费。",
+      },
+      {
+        title: "暂不支持组图模式",
+        body: "APIMart 支持一次生成 2–4 张内容相关的组图，Berryon 目前发的是普通 1–4 张，结果彼此独立。",
+      },
+      {
+        title: "长图是另一个模型",
+        body: "电商详情页和网页长图用 kling-v4-long-image，Berryon 暂未开放。",
+      },
+    ],
+    faqs: [
+      {
+        question: "Berryon 上的 Kling Image 4.0 能设什么？",
+        answer:
+          "2K 和 4K，每次 1–4 张，最多 10 张参考图，画幅为 auto、16:9、9:16、1:1、4:3、3:4、3:2、2:3、21:9。需要登录，每次生成消耗积分。",
+      },
+      {
+        question: "它和 Kling 视频是同一个模型吗？",
+        answer: "不是。Kling Image 4.0 只出静帧；Kling 视频是独立入口，单独计价。",
+      },
+      {
+        question: "为什么没有 8K？",
+        answer: "APIMart 列了 2K、4K、8K，Berryon 目前开放 2K 和 4K，都是 8 算力一张。",
+      },
+      {
+        question: "会一次返回一组相关图片吗？",
+        answer: "APIMart 有 2–4 张的组图模式，Berryon 目前发普通请求，最多四张，每张是独立结果。",
+      },
+    ],
+    proofs: [
+      {
+        id: "hero-wide",
+        title: "像拍产品一样拍相机",
+        caption: "拉丝铝、磨砂机身、深色胡桃木。2K 单张，没有参考图。",
+      },
+      {
+        id: "beauty-set",
+        title: "1:1 的静物美妆",
+        caption: "磨砂玻璃瓶、一碟面霜、一支兰花。侧光干净，接触阴影自然。",
+      },
+      {
+        id: "dense-poster",
+        title: "海报文字，逐字对上",
+        caption: "标题、三行正文、四个场次时间和一行页脚，2K 下全部按提示词生成。",
+      },
+    ],
+    seo: {
+      title: "Kling Image 4.0：商品细节、密集小字与 21:9 | Berryon",
+      description:
+        "在 Berryon 画布里使用 Kling Image 4.0：2K 或 4K 静帧、最多 10 张参考图、密集小字和 21:9 画幅。需要登录并消耗积分。",
+    },
+  },
   "seedance-2-0": {
     title: "排球回合与陶艺工坊，15 秒 Seedance 2.0 成片",
     description:

@@ -34,6 +34,14 @@ export const NODE_FLOW_IMAGE_CATALOG = [
     tag: "new",
     model: "seedream-5.5",
   },
+  {
+    id: "kling-image-4-0",
+    name: "klingImage4",
+    icon: "kling",
+    resolution: "4K",
+    tag: "new",
+    model: "kling-v4-image",
+  },
   { id: "doubao-seedream-4.0", name: "seedream4", icon: "seedream", resolution: "4K" },
   {
     id: "doubao-seedream-4.5",
@@ -158,6 +166,8 @@ export function getNodeFlowImageModelDefaults(model: ImageModel): NodeFlowImageD
     case "seedream-5-lite":
     case "seedream-5-pro":
     case "seedream-5.5":
+      return { model, aspectRatio: "1:1", imageSize: "2K" };
+    case "kling-v4-image":
       return { model, aspectRatio: "1:1", imageSize: "2K" };
     case "seedream-4.5":
       return { model, aspectRatio: "16:9", imageSize: "2K" };

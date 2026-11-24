@@ -11,6 +11,7 @@ export const modelPageRoutes: Record<string, string> = {
   "seedream-5-lite": "/seedream-5-lite",
   "seedream-5-pro": "/seedream-5-pro",
   "seedream-5.5": "/seedream-5-5",
+  "kling-v4-image": "/kling-image-4-0",
   "flux-2-pro": "/flux-2",
   "flux-3-image": "/flux-3",
   "ideogram-4.5": "/ideogram-4-5",

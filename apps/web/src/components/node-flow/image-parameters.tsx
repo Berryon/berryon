@@ -20,18 +20,20 @@ const ratios = [
 ] as const;
 
 type Ratio = (typeof ratios)[number];
-type SeedreamQuality = "1K" | "2K" | "3K";
+type SeedreamQuality = "1K" | "2K" | "3K" | "4K";
 
 const qualities = {
   "seedream-5-lite": ["2K", "3K"],
   "seedream-5-pro": ["1K", "2K"],
   "seedream-5.5": ["1K", "2K"],
+  "kling-v4-image": ["2K", "4K"],
 } as const;
 
 const SEEDREAM_PARAMETER_MODELS: readonly NodeFlowImageDraft["model"][] = [
   "seedream-5-lite",
   "seedream-5-pro",
   "seedream-5.5",
+  "kling-v4-image",
 ];
 
 function RatioGlyph({ ratio, size }: { ratio: Ratio; size: number }) {

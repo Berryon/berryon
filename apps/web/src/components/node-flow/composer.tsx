@@ -196,7 +196,10 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   const seedreamSettings =
     isImage &&
     displayedDraft.image &&
-    (imageModel === "seedream-5-lite" || imageModel === "seedream-5-pro")
+    (imageModel === "seedream-5-lite" ||
+      imageModel === "seedream-5-pro" ||
+      imageModel === "seedream-5.5" ||
+      imageModel === "kling-v4-image")
       ? displayedDraft.image
       : null;
   const hasMissingInput = inputs.length !== references.length;

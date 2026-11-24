@@ -3909,6 +3909,30 @@
     "width": 1152,
     "height": 864
   },
+  "/kling-image-4-0/beauty-set.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/e54d2ce857719e56/kling-image-4-0/beauty-set.webp",
+    "sha256": "e54d2ce857719e5603f5f6d2cb48e928ffcffba2e963eb132dc61198373a6f66",
+    "bytes": 69458,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 1200
+  },
+  "/kling-image-4-0/dense-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/0adf3b3bec97ac78/kling-image-4-0/dense-poster.webp",
+    "sha256": "0adf3b3bec97ac78eed740db3d484643e357ae59bc5920d642ae426f8ee240ea",
+    "bytes": 195818,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 1593
+  },
+  "/kling-image-4-0/hero-wide.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/5e07cd209d368f9d/kling-image-4-0/hero-wide.webp",
+    "sha256": "5e07cd209d368f9d6c413c101f3433da426f9e70cd8ee2f4effdef21addb8eed",
+    "bytes": 47052,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 678
+  },
   "/linocut/accordion-after.webp": {
     "url": "https://img.berryon.ai/marketing/seo/eb8806640d01fe83/linocut/accordion-after.webp",
     "sha256": "eb8806640d01fe83c2f0cb219bc90e7670797893c4d9ff36b2b7a203c68c4e86",

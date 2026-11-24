@@ -41,6 +41,9 @@ export const IMAGE_MODEL_DISPLAY = {
   "seedream-5.5": {
     descriptionKey: "modelDescriptions.image.seedream_5_5",
   },
+  "kling-v4-image": {
+    descriptionKey: "modelDescriptions.image.kling_v4_image",
+  },
   "flux-2-pro": {
     descriptionKey: "modelDescriptions.image.flux_2_pro",
   },

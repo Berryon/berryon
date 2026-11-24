@@ -22,6 +22,7 @@ export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
   "seedream-5-lite": { profileId: "image-seedream-lite" },
   "seedream-5-pro": { profileId: "image-seedream-pro" },
   "seedream-5.5": { profileId: "image-seedream-55" },
+  "kling-v4-image": { profileId: "image-kling-v4" },
   "flux-2-pro": { profileId: "image-flat" },
   "flux-3-image": { profileId: "image-flux3" },
   "flux-3-image-klein": { profileId: "image-flux3-klein" },

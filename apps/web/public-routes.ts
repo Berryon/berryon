@@ -358,6 +358,11 @@ export const publicRouteEntries = [
     module: "pages/public/model-page.tsx",
   },
   {
+    id: "kling-image-4-0",
+    path: "kling-image-4-0",
+    module: "pages/public/model-page.tsx",
+  },
+  {
     id: "photo-to-cartoon",
     path: "photo-to-cartoon",
     module: "pages/public/photo-to-cartoon.tsx",

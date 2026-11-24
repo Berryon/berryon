@@ -12,6 +12,7 @@ export const modelDescriptions = {
     seedream_5_lite: "低成本探索，适合批量出图",
     seedream_5_pro: "精准编辑与高质量成稿",
     seedream_5_5: "多轮改图稳定、透明素材直出、文字更清晰",
+    kling_v4_image: "原生高细节、长文本与 10 张参考图",
     flux_2_pro: "风格表现强，适合概念图",
     flux_3_image: "通用出图与多参考图编辑",
     flux_3_image_klein: "更快的 FLUX.3 出图与参考图编辑",

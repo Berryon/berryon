@@ -9,6 +9,7 @@ export const aiModelSchema = z.enum([
   "seedream-5-lite",
   "seedream-5-pro",
   "seedream-5.5",
+  "kling-v4-image",
   "flux-2-pro",
   "flux-3-image",
   "flux-3-image-klein",

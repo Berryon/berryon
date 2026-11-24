@@ -236,6 +236,17 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     supportedSizes: ["1K", "2K"],
     supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "9:16", "16:9", "21:9"],
   },
+  "kling-v4-image": {
+    id: "kling-v4-image",
+    name: "Kling Image 4.0",
+    provider: "apimart",
+    maxImages: 4,
+    supportsN: true,
+    maxReferenceImages: 10,
+    // APIMart exposes 2K, 4K and 8K; the product schema stops at 4K.
+    supportedSizes: ["2K", "4K"],
+    supportedAspectRatios: ["auto", "16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3", "21:9"],
+  },
   "seedream-5.5": {
     id: "seedream-5.5",
     name: "SeedDream 5.5",

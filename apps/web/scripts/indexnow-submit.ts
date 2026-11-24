@@ -36,6 +36,7 @@ export const DEFAULT_INDEXNOW_PATHS = [
   "/gpt-image-2",
   "/seedream-5-pro",
   "/seedream-5-5",
+  "/kling-image-4-0",
   "/nano-banana-2",
   "/seedance-2-5-flash",
   "/zh-CN/seedance-2-5-flash",

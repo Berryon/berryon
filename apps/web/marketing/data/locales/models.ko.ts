@@ -409,6 +409,93 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
         "Berryon 캔버스에서 Seedream 5.5 사용: 편집을 반복해도 손대지 않은 영역을 유지하고 빽빽한 작은 글자와 사실감을 높였습니다. 1K 또는 2K, 참조 이미지 최대 10장. 로그인해야 하며 크레딧을 씁니다.",
     },
   },
+  "kling-image-4-0": {
+    title: "제품 디테일을 흔들림 없이",
+    description:
+      "Kling Image 4.0 은 Kling 의 정지 이미지 모델이며 비디오 라인과 다릅니다. Berryon 은 2K 또는 4K, 참조 이미지 최대 10장, 요청당 1~4장, 21:9 를 포함한 주요 비율을 제공합니다.",
+    bestFor: [
+      "제품과 패키지 디테일",
+      "포스터의 빽빽한 작은 글자",
+      "참조 이미지 기반 구도",
+      "21:9 와이드",
+    ],
+    practicalNotes: [
+      {
+        title: "형용사보다 참조 이미지",
+        body: "최대 10장의 참조 이미지를 넣을 수 있습니다. 각 이미지의 역할(주체, 패키지, 질감)을 프롬프트에 적는 편이 안정적입니다.",
+      },
+      {
+        title: "비율을 먼저 정하기",
+        body: "비율 또는 auto 만 받고 픽셀 크기는 받지 않습니다. 21:9 도 지원합니다.",
+      },
+      {
+        title: "글자는 좋아졌지만 교정은 필요",
+        body: "빽빽한 작은 글자는 이전 세대보다 좋아졌지만, 모든 라벨을 100% 확대해서 확인하세요.",
+      },
+    ],
+    limits: [
+      {
+        title: "여기서는 2K 와 4K",
+        body: "APIMart 는 8K 도 제공하지만 Berryon 은 2K 와 4K 만 엽니다. 둘 다 장당 8 크레딧입니다.",
+      },
+      {
+        title: "정지 이미지 전용",
+        body: "Kling 의 이미지 모델입니다. Kling 비디오는 별도 경로이고 가격도 따로입니다.",
+      },
+      {
+        title: "시리즈 모드 미지원",
+        body: "APIMart 는 2~4장 세트를 지원하지만, Berryon 은 일반 요청으로 최대 4장을 보냅니다.",
+      },
+      {
+        title: "롱 이미지는 다른 모델",
+        body: "이커머스 상세 페이지와 웹 롱 이미지는 kling-v4-long-image 이며 Berryon 은 아직 제공하지 않습니다.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Berryon 의 Kling Image 4.0 에서 무엇을 설정할 수 있나요?",
+        answer:
+          "2K 와 4K, 요청당 1~4장, 참조 이미지 최대 10장, 비율은 auto, 16:9, 9:16, 1:1, 4:3, 3:4, 3:2, 2:3, 21:9 입니다. 로그인해야 하며 생성마다 크레딧을 씁니다.",
+      },
+      {
+        question: "Kling 비디오와 같은 모델인가요?",
+        answer:
+          "아니요. Kling Image 4.0 은 정지 이미지만 만듭니다. 비디오는 별도 경로와 별도 가격입니다.",
+      },
+      {
+        question: "8K 는 왜 없나요?",
+        answer:
+          "APIMart 는 2K/4K/8K 를 제공하지만 Berryon 은 2K 와 4K 를 엽니다. 둘 다 8 크레딧입니다.",
+      },
+      {
+        question: "관련 이미지 세트가 나오나요?",
+        answer:
+          "APIMart 에는 2~4장 세트 모드가 있지만, Berryon 은 일반 요청으로 최대 4장을 보내며 각각 독립된 결과입니다.",
+      },
+    ],
+    proofs: [
+      {
+        id: "hero-wide",
+        title: "카메라를 제품처럼",
+        caption: "헤어라인 알루미늄, 매트 바디, 짙은 월넛. 2K 한 장, 참조 이미지 없음.",
+      },
+      {
+        id: "beauty-set",
+        title: "1:1 뷰티 정물",
+        caption: "반투명 유리병, 크림 접시, 난초 한 송이. 부드러운 측광과 자연스러운 접지 그림자.",
+      },
+      {
+        id: "dense-poster",
+        title: "포스터 글자, 지정한 대로",
+        caption: "제목, 본문 세 줄, 네 개의 시간, 하단 한 줄. 2K에서 모두 프롬프트대로 나왔습니다.",
+      },
+    ],
+    seo: {
+      title: "Kling Image 4.0: 제품 디테일, 빽빽한 글자, 21:9 | Berryon",
+      description:
+        "Berryon 캔버스에서 Kling Image 4.0 사용: 2K 또는 4K 정지 이미지, 참조 이미지 최대 10장, 빽빽한 작은 글자와 21:9. 로그인해야 하며 크레딧을 씁니다.",
+    },
+  },
   "seedance-2-0": {
     title: "배구 랠리와 도예 공방, 15초 Seedance 2.0 클립",
     description:

@@ -519,6 +519,133 @@ const rawModelPages = [
     },
   },
   {
+    slug: "kling-image-4-0",
+    route: "/kling-image-4-0",
+    title: "Product detail, held together",
+    description:
+      "Kling Image 4.0 is Kling's still-image model, not its video line. Berryon runs it at 2K or 4K with up to 10 reference images, one to four images per request, and the usual ratios including 21:9.",
+    modelId: "kling-v4-image",
+    bestFor: [
+      "Product and packaging detail",
+      "Dense small text on posters",
+      "Reference-led compositions",
+      "Wide 21:9 frames",
+    ],
+    practicalNotes: [
+      {
+        title: "Give it references, not adjectives",
+        body: "Up to 10 images can guide a run. Naming each reference in the prompt (subject, pack, texture) beats describing it from scratch.",
+      },
+      {
+        title: "Set the ratio first",
+        body: "The model accepts a ratio or auto, never pixel dimensions. 21:9 is supported, which most still models drop.",
+      },
+      {
+        title: "Text is good, not proofed",
+        body: "Dense small text renders better than the previous Kling image line, but every label still needs a 100% check.",
+      },
+    ],
+    limits: [
+      {
+        title: "2K and 4K here, 8K upstream",
+        body: "APIMart lists 8K for this model; Berryon exposes 2K and 4K. Both cost 8 credits per image.",
+      },
+      {
+        title: "Stills only",
+        body: "This is Kling's image model. Kling video generation lives in the video routes; the two are priced separately.",
+      },
+      {
+        title: "No series mode yet",
+        body: "APIMart can return a related set of 2–4 images in series mode. Berryon sends normal runs of up to four images instead.",
+      },
+      {
+        title: "Long images are another model",
+        body: "E-commerce detail pages and web-page long images use kling-v4-long-image, which Berryon does not offer yet.",
+      },
+    ],
+    referenceLinks: [
+      {
+        source: "Kling",
+        title: "Kling Image 4.0",
+        href: "https://kling.ai/dev/model/image",
+        note: "Official model page and API price list for the image line.",
+      },
+      {
+        source: "APIMart",
+        title: "Kling Image 4.0 API",
+        href: "https://docs.apimart.ai/en/api-reference/images/kling-v4-image/generation",
+        note: "The route Berryon uses: 2K/4K/8K, 10 references, ratio-only sizing.",
+      },
+    ],
+    relatedTools: ["ai-background-remover", "ai-image-upscaler"],
+    relatedPrompts: [],
+    proofs: [
+      {
+        id: "hero-wide",
+        src: "/kling-image-4-0/hero-wide.webp",
+        width: 1200,
+        height: 678,
+        aspectRatio: "16:9",
+        title: "A camera, lit like a product",
+        caption: "Brushed aluminium, matte body, dark walnut. One 2K still, no reference images.",
+        prompt:
+          "A wide cinematic product scene: a matte black camera body and a brushed aluminium lens on a dark walnut table, warm rim light, deep shadows, shallow depth of field, photoreal commercial photography, no text, no logos.",
+      },
+      {
+        id: "beauty-set",
+        src: "/kling-image-4-0/beauty-set.webp",
+        width: 1200,
+        height: 1200,
+        aspectRatio: "1:1",
+        title: "Beauty still life at 1:1",
+        caption:
+          "Frosted glass, a dish of cream, one orchid. Soft side light, clean contact shadows, no retouching.",
+        prompt:
+          "A premium skincare still life: a frosted glass serum bottle, a ceramic dish with cream, and a single white orchid on warm travertine, soft side light, subtle shadows, editorial beauty photography, no text, no logos.",
+      },
+      {
+        id: "dense-poster",
+        src: "/kling-image-4-0/dense-poster.webp",
+        width: 1200,
+        height: 1593,
+        aspectRatio: "3:4",
+        title: "Poster text, spelled as asked",
+        caption:
+          "Title, three body lines, four session times, and a footer. Every line came back as prompted at 2K.",
+        prompt:
+          'A dense event poster titled "KLING IMAGE 4.0" in bold condensed type, followed by three short paragraphs of 8pt English body copy about lighting and material studies, a stacked list of four session times "10:00", "12:30", "15:00", "17:30", and a footer line "STUDIO B · FREE ENTRY". Deep teal and warm sand palette, fine paper grain, every line spelled exactly as given, no extra words, no logos.',
+      },
+    ],
+    faqs: [
+      {
+        question: "What does Berryon expose for Kling Image 4.0?",
+        answer:
+          "2K and 4K, one to four images per request, up to 10 reference images, and the ratios auto, 16:9, 9:16, 1:1, 4:3, 3:4, 3:2, 2:3, and 21:9. Sign in; each run uses credits.",
+      },
+      {
+        question: "Is this the same model as Kling video?",
+        answer:
+          "No. Kling Image 4.0 generates stills. Kling's video models are separate routes with separate pricing.",
+      },
+      {
+        question: "Why is 8K missing?",
+        answer:
+          "APIMart lists 2K, 4K and 8K for this model. Berryon exposes 2K and 4K; both cost 8 credits per image.",
+      },
+      {
+        question: "Does it return a related set of images?",
+        answer:
+          "APIMart supports a series mode of 2–4 related images. Berryon sends normal runs of up to four images, so each result is independent.",
+      },
+    ],
+    seo: {
+      title: "Kling Image 4.0: Product Detail, Dense Text & 21:9 | Berryon",
+      description:
+        "Kling Image 4.0 on the Berryon canvas: stills at 2K or 4K, up to 10 reference images, dense small text, and 21:9 frames. Sign in and use credits.",
+      canonicalPath: "/kling-image-4-0",
+    },
+  },
+  {
     slug: "seedance-2-0",
     route: "/seedance-2-0",
     title: "Volleyball rally and pottery studio as 15s Seedance 2.0 clips",
