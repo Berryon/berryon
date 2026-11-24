@@ -27,6 +27,7 @@ const unitTests = [
   "media-cover",
   "upload-video-cover",
   "generation-task-result-compat",
+  "media-url",
   "generation-context-compiler",
   "generation-execution-engine",
   "generation-execution-spec",
