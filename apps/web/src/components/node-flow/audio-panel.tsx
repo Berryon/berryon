@@ -91,6 +91,12 @@ export interface NodeFlowAudioPanelProps {
   generateVoiceover?: typeof generateNodeFlowVoiceover;
   /** Optional test/embedding injection replacing the stored-audio-assets list. */
   loadAudioAssets?: () => Promise<AudioAssetOption[]>;
+  /**
+   * Controlled open state. The canvas owns it so the bottom-left panels never stack on top of
+   * each other; standalone tests and embeds can leave it uncontrolled.
+   */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 function defaultNarrationText(shot: NodeFlowTimelineShotPlan): string {
@@ -119,9 +125,16 @@ export function NodeFlowAudioPanel({
   locked,
   generateVoiceover,
   loadAudioAssets,
+  open: openProp,
+  onOpenChange,
 }: NodeFlowAudioPanelProps) {
   const { t } = useTranslation("nodeFlow");
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = openProp ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (onOpenChange) onOpenChange(next);
+    else setUncontrolledOpen(next);
+  };
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [model, setModel] = useState<TtsModelId>("kokoro");
@@ -305,7 +318,7 @@ export function NodeFlowAudioPanel({
         data-audio-trigger="true"
         aria-label={t("audio.open")}
         aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => setOpen(!open)}
       >
         <FlowIcon name="voice-input" />
         <span>{t("audio.title")}</span>

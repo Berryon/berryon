@@ -174,6 +174,8 @@ export function NodeFlowOverlays({
 }: NodeFlowOverlaysProps) {
   const { t } = useTranslation("nodeFlow");
   const [subjectsOpen, setSubjectsOpen] = useState(false);
+  // Audio and timeline share the bottom-left corner, so only one may be open at a time.
+  const [bottomPanel, setBottomPanel] = useState<"audio" | "timeline" | null>(null);
   const pendingSubjectCreate = useNodeFlowSubjectCreateIntent();
   const [subjectCreateIntent, setSubjectCreateIntent] = useState<{
     name: string;
@@ -419,12 +421,20 @@ export function NodeFlowOverlays({
           onLocate={onLocatePlaylistSource}
         />
       )}
-      <NodeFlowAudioPanel document={document} editor={editor} locked={locked} />
+      <NodeFlowAudioPanel
+        document={document}
+        editor={editor}
+        locked={locked}
+        open={bottomPanel === "audio"}
+        onOpenChange={(open) => setBottomPanel(open ? "audio" : null)}
+      />
       <NodeFlowTimeline
         document={document}
         onChange={(next) => editor.commit(() => next)}
         onCommit={(update) => editor.commit(update)}
         onUploadAudio={(file) => uploadNodeFlowAudioAsset(file)}
+        open={bottomPanel === "timeline"}
+        onOpenChange={(open) => setBottomPanel(open ? "timeline" : null)}
       />
     </>
   );

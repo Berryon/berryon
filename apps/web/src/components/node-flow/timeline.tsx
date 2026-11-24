@@ -57,6 +57,12 @@ export interface NodeFlowTimelineProps {
   onExport?: NodeFlowTimelineExport;
   /** Optional upload sink; without it the upload buttons stay disabled. */
   onUploadAudio?: NodeFlowTimelineAudioUpload;
+  /**
+   * Controlled open state. The canvas owns it so the bottom-left panels never stack on top of
+   * each other; standalone tests and embeds can leave it uncontrolled.
+   */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 type TimelineExportState =
@@ -129,9 +135,16 @@ export function NodeFlowTimeline({
   onCommit,
   onExport,
   onUploadAudio,
+  open: openProp,
+  onOpenChange,
 }: NodeFlowTimelineProps) {
   const { t } = useTranslation("nodeFlow");
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = openProp ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (onOpenChange) onOpenChange(next);
+    else setUncontrolledOpen(next);
+  };
   const [exportState, setExportState] = useState<TimelineExportState>({ kind: "idle" });
   const panelId = useId();
   const plan = useMemo(() => buildNodeFlowTimeline(document), [document]);
@@ -327,7 +340,7 @@ export function NodeFlowTimeline({
         aria-label={t("timeline.title")}
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => setOpen(!open)}
       >
         <FlowIcon name="timeline" />
         <span>{t("timeline.title")}</span>
