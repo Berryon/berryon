@@ -57,3 +57,49 @@ export function videoCoverTimestamp(durationSeconds?: number | null): number {
   );
   return Number(target.toFixed(3));
 }
+
+const MEDIA_KEY_PREFIXES = [
+  "projects/",
+  "assets/",
+  "users/",
+  "explore/",
+  "generation-results/",
+  "generation-prepared/",
+  "generation-inputs/",
+  "marketing/",
+  "showcase/",
+  "brand-fonts/",
+] as const;
+
+/**
+ * Extract the durable object key from a Berryon media URL. Query strings and fragments are not
+ * object keys, so those URLs stay absolute (the caller keeps them unchanged).
+ */
+export function mediaKeyFromUrl(value: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  if (!isMediaCdnHost(url.hostname)) return null;
+  if (url.search || url.hash) return null;
+  const encoded = url.pathname.replace(/^\/+/, "");
+  if (!encoded) return null;
+  try {
+    return encoded
+      .split("/")
+      .map((segment) => decodeURIComponent(segment))
+      .join("/");
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a bare string looks like a stored Berryon media key (no scheme, known prefix). */
+export function isMediaKey(value: string): boolean {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return false;
+  if (!MEDIA_KEY_PREFIXES.some((prefix) => value.startsWith(prefix))) return false;
+  return value.length > 0 && !/\s/.test(value);
+}

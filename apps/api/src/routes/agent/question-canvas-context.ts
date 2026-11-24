@@ -7,6 +7,7 @@ import {
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "../../db";
 import { projects } from "../../db/schema";
+import { resolveMediaKeys } from "../../lib/media-storage-normalize";
 
 type SavedRecord = Record<string, unknown>;
 
@@ -140,7 +141,7 @@ export async function loadQuestionCanvasContext(
   const [project] = await (tx ? query.for("share") : query);
   if (!project) return null;
   return {
-    canvasContext: projectQuestionCanvasContext(project.canvas, clientContext),
+    canvasContext: projectQuestionCanvasContext(resolveMediaKeys(project.canvas), clientContext),
     revision: project.revision,
   };
 }

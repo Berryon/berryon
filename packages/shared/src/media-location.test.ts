@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   isMediaCdnHost,
+  isMediaKey,
   mediaBucketForHost,
+  mediaKeyFromUrl,
   videoCoverKey,
   videoCoverTimestamp,
 } from "./media-location";
@@ -24,6 +26,24 @@ describe("media locations", () => {
   it("builds covers next to the source key", () => {
     expect(videoCoverKey("projects/p/videos/a.mp4")).toBe("projects/p/videos/a.mp4_cover.webp");
     expect(videoCoverKey("generation-results/t/a/0")).toBe("generation-results/t/a/0_cover.webp");
+  });
+
+  it("extracts durable keys from media URLs", () => {
+    expect(mediaKeyFromUrl("https://img.berryon.ai/projects/p/images/a.png")).toBe(
+      "projects/p/images/a.png",
+    );
+    expect(mediaKeyFromUrl("https://media.berryon.art/generation-results/t/a/0")).toBe(
+      "generation-results/t/a/0",
+    );
+    expect(mediaKeyFromUrl("https://example.com/a.png")).toBeNull();
+    expect(mediaKeyFromUrl("https://img.berryon.ai/a.png?version=2")).toBeNull();
+  });
+
+  it("recognizes stored keys but not URLs or arbitrary text", () => {
+    expect(isMediaKey("projects/p/images/a.png")).toBe(true);
+    expect(isMediaKey("generation-results/t/a/0")).toBe(true);
+    expect(isMediaKey("https://img.berryon.ai/a.png")).toBe(false);
+    expect(isMediaKey("not a key")).toBe(false);
   });
 
   it("samples a representative frame", () => {

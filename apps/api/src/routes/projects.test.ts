@@ -573,6 +573,47 @@ describe("flow project persistence", () => {
     expect(deleted.status).toBe(200);
   });
 
+  it("stores flow media as durable keys and resolves them on read", async () => {
+    const owner = await createTestUser();
+    sessionState.userId = owner.id;
+    const document = createNodeFlowDocument();
+    document.nodes.push({
+      id: "reference",
+      type: "image",
+      position: { x: 0, y: 0 },
+      title: "",
+      media: {
+        id: "media-1",
+        url: "https://media.berryon.ai/projects/p/images/a.png",
+        width: 1024,
+        height: 1024,
+      },
+      draft: { prompt: "", count: 1 },
+      origin: null,
+    });
+    const created = await createTestApp().request("/api/projects", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Media flow", canvasData: document }),
+    });
+    expect(created.status).toBe(201);
+    const { data } = (await created.json()) as { data: { id: string; canvasData: unknown } };
+    // Keys are host-agnostic, so reads resolve to the configured canonical CDN host.
+    const resolved = structuredClone(document);
+    resolved.nodes[0]!.media!.url = "https://img.berryon.ai/projects/p/images/a.png";
+    expect(data.canvasData).toEqual(resolved);
+
+    const stored = await db.query.projects.findFirst({ where: eq(projects.id, data.id) });
+    expect(stored?.canvasData).toMatchObject({
+      nodes: [{ media: { url: "projects/p/images/a.png" } }],
+    });
+
+    const read = await createTestApp().request(`/api/projects/${data.id}`);
+    expect(read.status).toBe(200);
+    const readBody = (await read.json()) as { data: { canvasData: unknown } };
+    expect(readBody.data.canvasData).toEqual(resolved);
+  });
+
   it("rejects replacing either editor with the other and preserves persisted documents", async () => {
     const flow = await createFlowProject();
     const legacy = await createTestProject(flow.owner.id);

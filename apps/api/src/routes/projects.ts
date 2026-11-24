@@ -26,6 +26,7 @@ import {
 import { Hono } from "hono";
 import { db } from "../db";
 import { projectFolders, projects } from "../db/schema";
+import { resolveMediaKeys, storeMediaKeys } from "../lib/media-storage-normalize";
 import { mediaCdnUrl } from "../lib/media-url";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
@@ -202,7 +203,7 @@ const projectsRoute = new Hono()
       return errors.forbidden(c);
     }
 
-    return ok(c, project);
+    return ok(c, { ...project, canvasData: resolveMediaKeys(project.canvasData) });
   })
 
   /**
@@ -216,6 +217,7 @@ const projectsRoute = new Hono()
     }
 
     const data = c.req.valid("json");
+    if (data.canvasData !== undefined) data.canvasData = storeMediaKeys(data.canvasData);
 
     const [newProject] = await db
       .insert(projects)
@@ -226,7 +228,7 @@ const projectsRoute = new Hono()
       })
       .returning();
 
-    return ok(c, newProject, 201);
+    return ok(c, { ...newProject, canvasData: resolveMediaKeys(newProject.canvasData) }, 201);
   })
 
   /**
@@ -305,6 +307,10 @@ const projectsRoute = new Hono()
         }
       }
 
+      if (updates.canvasData !== undefined) {
+        updates.canvasData = storeMediaKeys(updates.canvasData);
+      }
+
       const update = db
         .update(projects)
         .set({
@@ -321,7 +327,12 @@ const projectsRoute = new Hono()
       if (!updatedProject) {
         return errors.conflict(c, "Project editor or flow revision changed; reload before saving");
       }
-      return ok(c, updatedProject);
+      return ok(c, {
+        ...updatedProject,
+        ...("canvasData" in updatedProject
+          ? { canvasData: resolveMediaKeys(updatedProject.canvasData) }
+          : {}),
+      });
     },
   )
 

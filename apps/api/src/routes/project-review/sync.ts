@@ -10,6 +10,7 @@ import {
   projects,
   user,
 } from "../../db/schema";
+import { resolveMediaKeys } from "../../lib/media-storage-normalize";
 import { ok } from "../../lib/response";
 import { reviewDocument } from "./document";
 import { reject, withAccess } from "./helpers";
@@ -166,7 +167,7 @@ export const syncRoute = new Hono().post(
             .select({ canvas: projects.canvasData })
             .from(projects)
             .where(eq(projects.id, input.projectId));
-          response.document = reviewDocument(stored.canvas);
+          response.document = reviewDocument(resolveMediaKeys(stored.canvas));
         }
         return response;
       },
