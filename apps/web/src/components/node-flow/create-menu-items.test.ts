@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getPortMenuItems, type NodeFlowMenuNodeType } from "./create-menu-items";
 
-test("eight observed port menus expose only their basic creation candidates", () => {
+const nodeType = (type: NodeFlowMenuNodeType) => (item: { nodeType: NodeFlowMenuNodeType }) =>
+  item.nodeType === type;
+
+test("port menus expose exactly the node types the editor can create", () => {
   const cases: [NodeFlowMenuNodeType, "input" | "output", NodeFlowMenuNodeType[]][] = [
     ["text", "input", ["text", "image"]],
     ["text", "output", ["text", "image", "video", "audio"]],
@@ -15,55 +18,38 @@ test("eight observed port menus expose only their basic creation candidates", ()
   ];
   for (const [type, direction, candidates] of cases) {
     assert.deepEqual(
-      getPortMenuItems(type, direction).flatMap(({ action }) =>
-        action.kind === "create" ? [action.nodeType] : [],
-      ),
+      getPortMenuItems(type, direction).map(({ nodeType: entry }) => entry),
       candidates,
       `${type} ${direction}`,
     );
   }
 });
 
-test("dedicated modes remain unavailable instead of creating ordinary nodes", () => {
-  const order = {
-    text: ["generateText", "generateImage", "generateVideo", "audio", "threeD"],
-    image: [
-      "generateText",
-      "generateImage",
-      "generateVideo",
-      "generateAudio",
-      "imageEditor",
-      "threeD",
-    ],
-    video: ["generateText", "generateAudio", "videoEdit", "threeD"],
-    audio: ["generateVideo", "digitalHuman"],
-  };
-  const modes = new Set<string>();
+test("every port-menu row maps to a creatable node instead of a dead action", () => {
+  const titles: string[] = [];
   for (const type of ["text", "image", "video", "audio"] as const) {
-    assert.deepEqual(
-      getPortMenuItems(type, "output").map((item) => item.title),
-      order[type],
-    );
-    for (const item of getPortMenuItems(type, "output")) {
-      if (item.action.kind === "unavailable") {
-        assert.equal("nodeType" in item.action, false);
-        modes.add(item.action.mode);
+    for (const direction of ["input", "output"] as const) {
+      for (const item of getPortMenuItems(type, direction)) {
+        assert.ok(item.nodeType, `${type} ${direction} ${item.title}`);
+        assert.ok(item.description, `${type} ${direction} ${item.title}`);
+        titles.push(item.title);
       }
     }
   }
-  assert.deepEqual([...modes].sort(), ["digitalHuman", "imageEditor", "threeD", "videoEdit"]);
+  for (const dead of ["imageEditor", "videoEdit", "digitalHuman", "threeD"]) {
+    assert.equal(titles.includes(dead), false, dead);
+  }
 });
 
-test("Audio output starts with video and keeps the dedicated user action second", () => {
+test("Audio output starts with video", () => {
   const rows = getPortMenuItems("audio", "output");
   assert.equal(rows[0]?.title, "generateVideo");
-  assert.deepEqual(rows[0]?.action, { kind: "create", nodeType: "video" });
-  assert.equal(rows[1]?.title, "digitalHuman");
-  assert.equal(rows[1]?.icon, "output-digital-human");
+  assert.equal(rows[0]?.nodeType, "video");
+  assert.equal(rows[0]?.icon, "node-video");
 });
 
 test("context-specific audio and image-input copy stay distinct", () => {
-  const plainAudio = getPortMenuItems("text", "output").find((item) => item.title === "audio");
+  const plainAudio = getPortMenuItems("text", "output").find(nodeType("audio"));
   const generationAudio = getPortMenuItems("video", "input").find(
     (item) => item.title === "generateAudio",
   );

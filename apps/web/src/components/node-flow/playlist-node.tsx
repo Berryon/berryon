@@ -2,7 +2,7 @@ import type { NodeFlowDocument, NodeFlowNode } from "@repo/shared";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { getNodeFlowPlaylistClips, getNodeFlowPlaylistSummary } from "@/lib/node-flow-playlist";
-import { FlowIcon } from "./reference-icons";
+import { FlowIcon } from "./flow-icons";
 import "./playlist.css";
 
 export interface NodeFlowPlaylistNodeCardProps {

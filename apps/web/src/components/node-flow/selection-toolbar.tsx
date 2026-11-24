@@ -21,20 +21,11 @@ import {
 } from "@/lib/node-flow-layout-types";
 import { getNodeFlowSaveTargets } from "@/lib/node-flow-save-targets";
 import { useNodeFlowUI } from "./context";
-import { FlowIcon, type FlowIconName } from "./reference-icons";
+import { FlowIcon, type FlowIconName } from "./flow-icons";
 import { FlowTooltip } from "./reference-tooltip";
 import { useNodeFlowDownload } from "./use-node-flow-download";
 
-const actions = [
-  "layout",
-  "stack",
-  "group",
-  "subject",
-  "playlist",
-  "download",
-  "save",
-  "feedback",
-] as const;
+const actions = ["layout", "stack", "group", "playlist", "download", "save"] as const;
 
 const LAYOUT_MODE_OPTIONS: readonly { mode: NodeFlowAutoLayoutMode; labelKey: string }[] = [
   { mode: "grid", labelKey: "selection.layoutGrid" },
@@ -220,7 +211,7 @@ export function NodeFlowSelectionToolbar({ ids }: { ids: string[] }) {
     ).length >= 2;
   const canStack = ids.length >= 2 && !ui.disabled && !!ui.onStackSelection;
   const canDownload = !ui.disabled && getNodeFlowDownloadTargets(ui.document, ids).length > 0;
-  // Subject/feedback still have no implementation; stack/group/save actions are wired.
+  // Every rendered action maps to a wired handler; unwired ones are not listed above.
   const actionHandlers: Partial<Record<(typeof actions)[number], () => void>> = {
     ...(canSave ? { save: () => ui.onSaveNodes(ids) } : {}),
     ...(canGroup ? { group: () => void ui.onGroupSelection?.(ids) } : {}),

@@ -18,7 +18,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { quietApi, unwrap } from "@/lib/api";
 import { type AssetFolderLike, assetFolderPath } from "@/lib/asset-folder-tree";
 import { isComposingKey } from "@/lib/ime-keyboard";
@@ -29,7 +28,6 @@ import { createLibraryFolderMove } from "./library-folder-move";
 import { createLibraryFolderRename, isLibraryOwnerQuery } from "./library-folder-rename";
 import { LibraryFolderTree } from "./library-folder-tree";
 import { LibraryError, LibraryItems } from "./library-items";
-import { NodeFlowLibraryTeam } from "./library-team";
 import type { InsertNodeFlowLibraryMedia, NodeFlowLibraryAsset } from "./library-types";
 import { NodeFlowLibraryUploadFolderDialog } from "./library-upload-folder-dialog";
 import { type LibraryAssetActions, useLibraryAssetActions } from "./use-library-asset-actions";
@@ -84,7 +82,6 @@ function LibrarySession({
   const [opening] = useState(() => crypto.randomUUID());
   const scopeKey = `${ownerId}:${projectId}:${opening}`;
   const [search, setSearch] = useState("");
-  const [tab, setTab] = useState<"personal" | "team">("personal");
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [expanded, setExpanded] = useState<string[]>([]);
   const [creatingParentId, setCreatingParentId] = useState<string | null | undefined>();
@@ -542,62 +539,49 @@ function LibrarySession({
           <ArrowLeftIcon />
         </Button>
         <strong>{t("library.title")}</strong>
-        <Button type="button" variant="ghost" size="sm" disabled title={t("library.unavailable")}>
-          {t("library.aiCharacters")}
-        </Button>
-        {tab === "personal" && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                disabled={blocked}
-                aria-label={t("library.add")}
-              >
-                <PlusIcon />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              side="bottom"
-              align="end"
-              onCloseAutoFocus={(event) => {
-                if (operation.current === "create") event.preventDefault();
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={blocked}
+              aria-label={t("library.add")}
+            >
+              <PlusIcon />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            side="bottom"
+            align="end"
+            onCloseAutoFocus={(event) => {
+              if (operation.current === "create") event.preventDefault();
+            }}
+          >
+            <DropdownMenuItem
+              onSelect={() => {
+                if (claim("upload")) {
+                  uploadDialogActive.current = true;
+                  setUploadFolderOpen(true);
+                }
               }}
             >
-              <DropdownMenuItem
-                onSelect={() => {
-                  if (claim("upload")) {
-                    uploadDialogActive.current = true;
-                    setUploadFolderOpen(true);
-                  }
-                }}
-              >
-                <UploadSimpleIcon />
-                {t("library.upload")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => {
-                  beginCreate(null);
-                }}
-              >
-                <FolderSimpleIcon />
-                {t("library.newFolder")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+              <UploadSimpleIcon />
+              {t("library.upload")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => {
+                beginCreate(null);
+              }}
+            >
+              <FolderSimpleIcon />
+              {t("library.newFolder")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </header>
-      <Tabs
-        value={tab}
-        onValueChange={(value) => setTab(value === "team" ? "team" : "personal")}
-        className="nf-library-tabs"
-      >
-        <TabsList aria-label={t("library.title")}>
-          <TabsTrigger value="personal">{t("library.personal")}</TabsTrigger>
-          <TabsTrigger value="team">{t("library.team")}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="personal" className="nf-library-content">
+      <div className="nf-library-tabs">
+        <div className="nf-library-content">
           <div className="nf-library-search">
             <MagnifyingGlassIcon aria-hidden />
             <Input
@@ -618,16 +602,8 @@ function LibrarySession({
             />
           </div>
           <div className="nf-library-scroll">{libraryContent}</div>
-        </TabsContent>
-        <TabsContent value="team" className="nf-library-content">
-          <NodeFlowLibraryTeam
-            ownerId={ownerId}
-            projectId={projectId}
-            disabled={disabled}
-            onInsert={onInsert}
-          />
-        </TabsContent>
-      </Tabs>
+        </div>
+      </div>
       {favorites.failed && (
         <div className="nf-library-status" role="alert">
           <span>{t("library.favoriteFailed")}</span>

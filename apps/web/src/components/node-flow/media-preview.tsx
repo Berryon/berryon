@@ -38,9 +38,9 @@ import {
 } from "@/lib/node-flow-video-controls";
 import type { NodeFlowVideoControlAction } from "@/lib/node-flow-video-controls-types";
 import { useNodeFlowUI } from "./context";
+import { FlowIcon } from "./flow-icons";
 import { NodeFlowMediaLoadError } from "./media-load-error";
 import { getNodeFlowPreviewApplyAction } from "./media-preview-actions";
-import { FlowIcon } from "./reference-icons";
 import { FlowTooltip } from "./reference-tooltip";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./preview.css";
@@ -294,20 +294,6 @@ export function NodeFlowMediaPreview({
                 }}
               >
                 <FlowIcon name="preview-download" />
-              </Button>
-            </span>
-          </FlowTooltip>
-          <FlowTooltip label={t("p1.preview.favorite")} zIndex={101}>
-            <span className="nf-preview-action">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="nf-preview-button"
-                disabled
-                aria-label={t("p1.preview.favorite")}
-              >
-                <FlowIcon name="preview-favorite" />
               </Button>
             </span>
           </FlowTooltip>

@@ -7,8 +7,8 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useNodeFlowUI } from "./context";
+import { FlowIcon } from "./flow-icons";
 import { isComposingKey } from "./ime-keyboard";
-import { FlowIcon } from "./reference-icons";
 import {
   createNodeFlowTextPaste,
   NODE_FLOW_TEXT_LIMIT,
@@ -20,19 +20,6 @@ import { createNodeFlowTextDraft } from "./text-draft";
 import { clearNodeFlowDraft, reportNodeFlowDraft } from "./uncommitted-drafts";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./text-node.css";
-
-const TEXT_TOOLS = [
-  ["text-copy", "copy"],
-  ["text-h1", "heading1"],
-  ["text-h2", "heading2"],
-  ["text-h3", "heading3"],
-  ["text-paragraph", "paragraph"],
-  ["text-bold", "bold"],
-  ["text-italic", "italic"],
-  ["text-list", "bulletList"],
-  ["text-ordered", "orderedList"],
-  ["text-rule", "horizontalRule"],
-] as const;
 
 export function NodeFlowTextEditor({ node, onClose }: { node: NodeFlowNode; onClose: () => void }) {
   const { t } = useTranslation("nodeFlow");
@@ -213,22 +200,6 @@ export function NodeFlowTextEditor({ node, onClose }: { node: NodeFlowNode; onCl
               : t("saveConflict")}
           </p>
         )}
-        <div className="nf-text-formatting" role="toolbar" aria-label={t("p1.textFormatting")}>
-          {TEXT_TOOLS.map(([icon, label]) => (
-            <Button
-              key={icon}
-              type="button"
-              variant="ghost"
-              size="icon"
-              className={icon === "text-paragraph" ? "nf-text-format-active" : undefined}
-              disabled
-              title={t(`p1.format.${label}`)}
-              aria-label={t(`p1.format.${label}`)}
-            >
-              <FlowIcon name={icon} />
-            </Button>
-          ))}
-        </div>
       </DialogContent>
     </Dialog>
   );

@@ -3,8 +3,8 @@ import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
+import { FlowIcon } from "./flow-icons";
 import type { MentionRow } from "./mention-library-model";
-import { FlowIcon } from "./reference-icons";
 import "./mention-library.css";
 
 /** Source vendor-packages yP/bP/EP: an empty actual folder, with its hinged front. */

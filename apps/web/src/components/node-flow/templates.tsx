@@ -27,7 +27,7 @@ import {
 } from "@/lib/node-flow-template";
 import { buildNodeFlowTemplatePreview } from "@/lib/node-flow-template-preview";
 import type { useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
-import { FlowIcon } from "./reference-icons";
+import { FlowIcon } from "./flow-icons";
 import { NodeFlowTemplateLayoutPreview } from "./template-layout-preview";
 import {
   formatNodeFlowTemplateTypeSummary,

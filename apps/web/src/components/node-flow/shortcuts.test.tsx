@@ -51,25 +51,21 @@ test("shortcuts popover shows the key rows and close paths", () => {
     "Delete",
     "Undo",
     "Redo",
-    "Stack",
-    "Search nodes",
-    "Cut",
-    "Toggle Agent",
-    "Voice input",
+    "Copy",
+    "Paste",
+    "Multi-select",
+    "Zoom in",
+    "Pan canvas",
   ]) {
     assert.ok(screen.getByText(label), label);
   }
   const rows = window.document.querySelectorAll(".nf-workbench-shortcut-row");
   assert.ok(rows.length >= 10);
-  const unavailable = [
-    ...window.document.querySelectorAll('.nf-workbench-shortcut-row[aria-disabled="true"]'),
-  ];
-  assert.equal(unavailable.length, 9);
-  for (const label of ["Stack", "Search nodes", "Cut", "Toggle Agent", "Voice input"]) {
-    const row = screen.getByText(label).closest(".nf-workbench-shortcut-row");
-    assert.ok(row, label);
-    assert.equal(row.getAttribute("aria-disabled"), "true", label);
-  }
+  // Every listed shortcut must actually work; unsupported ones are not shipped.
+  assert.equal(
+    window.document.querySelectorAll('.nf-workbench-shortcut-row[aria-disabled="true"]').length,
+    0,
+  );
   for (const label of ["Delete", "Undo", "Redo", "Copy", "Paste", "Multi-select", "Zoom in"]) {
     const row = screen.getByText(label).closest(".nf-workbench-shortcut-row");
     assert.ok(row, label);

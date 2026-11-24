@@ -14,7 +14,7 @@ export const projects = {
     newCanvasHint: "Start blank or set up a Brand Kit",
     blankCanvas: "Blank",
     brandCanvas: "Brand",
-    newBlankProject: "New blank project",
+    newBlankProject: "New blank canvas",
     newBrandCanvas: "New brand canvas",
     brandCanvasHint: "Set up a fixed Brand Kit first",
     createBrandCanvasFailed: "Failed to create brand canvas",
@@ -414,6 +414,13 @@ export const projects = {
   page: {
     title: "All Projects",
     newProject: "New Project",
+    newProjectHint: "Pick the editor to start with. Both kinds stay in your project library.",
+    canvasKind: "Infinite canvas",
+    canvasDescription:
+      "Free placement, selection, and local edits for single images, posters, and exploration.",
+    flowKind: "Node workflow",
+    flowDescription:
+      "References, shots, and sound in one pipeline for multi-shot films and repeatable runs.",
     newBrandCanvas: "Brand Canvas",
     createTitle: "Create New Project",
     createDescription: "Create a new canvas project to start generating AI images.",
@@ -450,7 +457,7 @@ export const projects = {
     listColumnType: "Type",
     listColumnUpdated: "Updated",
     typeCanvas: "Canvas",
-    typeFlow: "Flow canvas",
+    typeFlow: "Flow",
     actionsLabel: "Project actions",
     deleteNamedDescription: "\u201c{{name}}\u201d will be deleted. This action cannot be undone.",
     deleteFailed: "Could not delete the project.",

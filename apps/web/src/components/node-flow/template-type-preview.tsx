@@ -1,5 +1,5 @@
 import type { NodeFlowTemplateTypeCounts } from "@/lib/node-flow-builtin-templates";
-import { FlowIcon, type FlowIconName } from "./reference-icons";
+import { FlowIcon, type FlowIconName } from "./flow-icons";
 
 const PREVIEW_TYPES = [
   ["image", "node-image"],

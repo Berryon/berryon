@@ -12,7 +12,7 @@ import {
 import { getNodeFlowResultBatches, getNodeFlowResultCount } from "@/lib/node-flow-results";
 import { cn } from "@/lib/utils";
 import { useNodeFlowUI } from "./context";
-import { FlowIcon } from "./reference-icons";
+import { FlowIcon } from "./flow-icons";
 import { FlowTooltip } from "./reference-tooltip";
 import { type GalleryResult, useResultsGallery } from "./use-results-gallery";
 import { nodeFlowWheelGuard } from "./wheel-guard";

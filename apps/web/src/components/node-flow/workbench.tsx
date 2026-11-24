@@ -2,8 +2,8 @@ import * as Popover from "@radix-ui/react-popover";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
+import { FlowIcon, type FlowIconName } from "./flow-icons";
 import { NodeFlowHelpMenu } from "./help-menu";
-import { FlowIcon, type FlowIconName } from "./reference-icons";
 import { FlowTooltip } from "./reference-tooltip";
 import { NodeFlowSaveStatus } from "./save-status";
 import { NodeFlowShortcuts } from "./shortcuts";
@@ -45,7 +45,6 @@ export interface NodeFlowWorkbenchProps {
   onOpenTemplates?: () => void;
   templatesOpen?: boolean;
   credits?: number;
-  userInitial?: string;
   addMenuOpen?: boolean;
   snapToGrid: boolean;
   onToggleSnap: () => void;
@@ -246,20 +245,8 @@ export function NodeFlowWorkbench(props: NodeFlowWorkbenchProps) {
           {iconButton("node-search", "search", props.onOpenSearch, props.searchOpen)}
           {iconButton("asset-library", "assets", props.onOpenAssets)}
           {iconButton("templates", "templates", props.onOpenTemplates, props.templatesOpen)}
-          {iconButton("conversation", "comments")}
           {iconButton("history", "history", props.onOpenHistory, props.historyOpen)}
         </div>
-        <span className="nf-workbench-rail-divider" />
-        <button
-          type="button"
-          className="nf-workbench-avatar"
-          aria-label={t("workbench.account")}
-          aria-disabled="true"
-          title={t("workbench.unavailable")}
-          disabled
-        >
-          <span>{props.userInitial ?? ""}</span>
-        </button>
       </div>
       <div className="nf-workbench-bottom">
         <div className="nf-workbench-viewport">
@@ -324,69 +311,11 @@ export function NodeFlowWorkbench(props: NodeFlowWorkbenchProps) {
         />
       </div>
       <div className="nf-workbench-top-actions">
-        <FlowTooltip
-          label={t("workbench.connectAgent")}
-          side="bottom"
-          sideOffset={4}
-          delayDuration={200}
-          contentClassName="nf-workbench-mcp-tooltip"
-        >
-          <span className="nf-workbench-mcp-badge">
-            <button
-              type="button"
-              className="nf-workbench-mcp"
-              aria-label={t("workbench.connectAgent")}
-              aria-disabled="true"
-              title={t("workbench.unavailable")}
-              disabled
-            >
-              <FlowIcon name="top-plug" />
-            </button>
-            <span className="nf-workbench-mcp-dot" aria-hidden="true" />
-          </span>
-        </FlowTooltip>
-        <button
-          type="button"
-          className="nf-workbench-credits"
-          aria-label={t("credits", { count: props.credits ?? 0 })}
-          aria-disabled="true"
-          title={t("workbench.unavailable")}
-          disabled
-        >
+        <span className="nf-workbench-credits" title={t("credits", { count: props.credits ?? 0 })}>
           <FlowIcon name="credits" />
           {props.credits ?? "—"}
-        </button>
-        <button
-          type="button"
-          className="nf-workbench-community"
-          aria-disabled="true"
-          title={t("workbench.unavailable")}
-          disabled
-        >
-          <FlowIcon name="community" />
-          {t("workbench.community")}
-        </button>
-        <button
-          type="button"
-          className="nf-workbench-share"
-          aria-label={t("workbench.share")}
-          aria-disabled="true"
-          title={t("workbench.shareUnavailable")}
-          disabled
-        >
-          <FlowIcon name="share" />
-        </button>
+        </span>
       </div>
-      <button
-        type="button"
-        className="nf-workbench-agent"
-        aria-label={t("workbench.agent")}
-        aria-disabled="true"
-        title={t("workbench.agentUnavailable")}
-        disabled
-      >
-        <CdnImage src="/assets/node-flow/source-agent-medium.webp" width={32} height={32} alt="" />
-      </button>
       {props.empty && (
         <div className="nf-workbench-empty">
           <div className="nf-workbench-empty-heading">

@@ -104,12 +104,9 @@ test("renders the selection actions", () => {
   for (const label of ["layout", "save", "group", "stack", "download"] as const) {
     assert.ok(screen.getByRole("button", { name: nodeFlowEn.selection[label] }));
   }
-  assert.equal(
-    screen
-      .getByRole("button", { name: nodeFlowEn.selection.subject })
-      .getAttribute("aria-disabled"),
-    "true",
-  );
+  // Unimplemented actions are not rendered at all.
+  assert.equal(screen.queryByRole("button", { name: nodeFlowEn.selection.subject }), null);
+  assert.equal(screen.queryByRole("button", { name: nodeFlowEn.selection.feedback }), null);
 });
 
 test("save and group and stack forward the selected ids", () => {

@@ -62,15 +62,14 @@ beforeEach(() => {
 afterEach(() => cleanup());
 after(() => dom.restore());
 
-test("renders the text dialog with its content and formatting toolbar", async () => {
+test("renders the text dialog with its content and no dead formatting toolbar", async () => {
   renderEditor();
   const textbox = await waitFor(() =>
     screen.getByRole("textbox", { name: nodeFlowEn.p1.textContent }),
   );
   assert.match(textbox.textContent ?? "", /Hello text/);
   assert.ok(screen.getByText(nodeFlowEn.p1.textEditorDescription));
-  const toolbar = screen.getByRole("toolbar", { name: nodeFlowEn.p1.textFormatting });
-  assert.equal(toolbar.querySelectorAll("button").length, 10);
+  assert.equal(screen.queryByRole("toolbar"), null);
   assert.ok(screen.getByRole("button", { name: nodeFlowEn.p1.backToCanvas }));
 });
 
@@ -96,16 +95,6 @@ test("Escape closes the dialog", async () => {
   );
   fireEvent.keyDown(textbox, { key: "Escape" });
   await waitFor(() => assert.ok(calls.includes("close")));
-});
-
-test("formatting buttons are frozen in the current editor", async () => {
-  renderEditor();
-  await waitFor(() => screen.getByRole("toolbar", { name: nodeFlowEn.p1.textFormatting }));
-  const buttons = screen
-    .getByRole("toolbar", { name: nodeFlowEn.p1.textFormatting })
-    .querySelectorAll("button");
-  assert.equal(buttons.length, 10);
-  for (const button of buttons) assert.equal((button as HTMLButtonElement).disabled, true);
 });
 
 test("text above the limit shows the length alert", async () => {

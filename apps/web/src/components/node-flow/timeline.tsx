@@ -20,7 +20,7 @@ import {
   setNodeFlowTimelineTransition,
   updateNodeFlowTimelineShot,
 } from "@/lib/node-flow-timeline";
-import { FlowIcon } from "./reference-icons";
+import { FlowIcon } from "./flow-icons";
 import { VoiceoverControl } from "./timeline-voiceover";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./timeline.css";

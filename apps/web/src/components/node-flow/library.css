@@ -29,24 +29,12 @@
   width: 28px;
   height: 28px;
 }
-.nf-library-header > button:nth-last-child(2) {
-  width: auto;
-  font-size: 11px;
-}
 .nf-library-tabs,
 .nf-library-content {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-}
-.nf-library-tabs > [role="tablist"] {
-  margin: 0 12px;
-  background: transparent;
-}
-.nf-library-tabs [role="tab"] {
-  flex: 1;
-  font-size: 12px;
 }
 .nf-library-search {
   display: flex;

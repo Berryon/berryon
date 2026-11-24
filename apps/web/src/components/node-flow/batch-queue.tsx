@@ -15,7 +15,7 @@ import {
   reconcileNodeFlowBatchQueue,
 } from "@/lib/node-flow-batch-queue";
 import { buildNodeFlowTimeline } from "@/lib/node-flow-timeline";
-import { FlowIcon } from "./reference-icons";
+import { FlowIcon } from "./flow-icons";
 import "./batch-queue.css";
 
 const STORAGE_PREFIX = "node-flow-batch-queue:v1:";

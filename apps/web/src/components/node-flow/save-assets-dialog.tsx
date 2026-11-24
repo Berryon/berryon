@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSaveFromCanvas } from "@/hooks/use-assets";
 import { quietApi, unwrap } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
@@ -35,7 +34,6 @@ export function NodeFlowSaveAssetsDialog({
   const { data: session, isPending: sessionPending } = useSession();
   const ownerId = !sessionPending && session?.user.id ? session.user.id : null;
   const [batch] = useState(() => createNodeFlowAssetSaveBatch(items));
-  const [tab, setTab] = useState("personal");
   const [folderId, setFolderId] = useState<string | null | undefined>(undefined);
   const [creating, setCreating] = useState(false);
   const [folderName, setFolderName] = useState("");
@@ -109,7 +107,7 @@ export function NodeFlowSaveAssetsDialog({
     }
   };
   const save = async () => {
-    if (!validFolder || folderId === undefined || tab !== "personal" || !current(ownerId)) return;
+    if (!validFolder || folderId === undefined || !current(ownerId)) return;
     setSaving(true);
     setFailed(false);
     const result = await batch.save(folderId, (input) => {
@@ -158,81 +156,68 @@ export function NodeFlowSaveAssetsDialog({
             variant="ghost"
             size="sm"
             className="h-7 gap-1 px-1 text-xs text-muted-foreground"
-            disabled={unavailable || hasSaved || tab !== "personal" || creating}
+            disabled={unavailable || hasSaved || creating}
             onClick={() => setCreating(true)}
           >
             <PlusIcon aria-hidden className="size-3" />
             {t("saveAssets.newFolder")}
           </Button>
         </div>
-        <Tabs value={tab} onValueChange={setTab} className="mt-4 flex min-h-0 flex-1 flex-col">
-          <TabsList className="h-9 w-full rounded-2xl">
-            <TabsTrigger value="personal" disabled={saving} className="h-7 flex-1 rounded-xl">
-              {t("saveAssets.personal")}
-            </TabsTrigger>
-            <TabsTrigger value="team" disabled={saving} className="h-7 flex-1 rounded-xl">
-              {t("saveAssets.team")}
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="personal" className="min-h-0 flex-1 overflow-y-auto pt-2">
-            {creating && (
-              <form
-                className="mb-2 flex items-center gap-2"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void createFolder();
-                }}
+        <div className="mt-4 flex min-h-0 flex-1 flex-col overflow-y-auto pt-2">
+          {creating && (
+            <form
+              className="mb-2 flex items-center gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void createFolder();
+              }}
+            >
+              <FolderSimpleIcon aria-hidden className="ml-2 size-5 shrink-0" />
+              <Input
+                autoFocus
+                value={folderName}
+                maxLength={100}
+                aria-label={t("saveAssets.folderName")}
+                placeholder={t("saveAssets.folderName")}
+                disabled={unavailable}
+                onChange={(event) => setFolderName(event.target.value)}
+                className="h-8 min-w-0 rounded-md px-2 text-sm"
+              />
+              <Button
+                type="submit"
+                size="icon"
+                className="size-8 shrink-0"
+                disabled={unavailable || !folderName.trim()}
+                aria-label={t("saveAssets.createFolder")}
               >
-                <FolderSimpleIcon aria-hidden className="ml-2 size-5 shrink-0" />
-                <Input
-                  autoFocus
-                  value={folderName}
-                  maxLength={100}
-                  aria-label={t("saveAssets.folderName")}
-                  placeholder={t("saveAssets.folderName")}
-                  disabled={unavailable}
-                  onChange={(event) => setFolderName(event.target.value)}
-                  className="h-8 min-w-0 rounded-md px-2 text-sm"
-                />
-                <Button
-                  type="submit"
-                  size="icon"
-                  className="size-8 shrink-0"
-                  disabled={unavailable || !folderName.trim()}
-                  aria-label={t("saveAssets.createFolder")}
-                >
-                  <CheckIcon aria-hidden className="size-4" />
-                </Button>
-              </form>
-            )}
-            {(sessionPending || folders.isPending) && (
-              <p className="py-4 text-sm text-muted-foreground">{t("saveAssets.foldersLoading")}</p>
-            )}
-            {folders.isError && (
-              <div className="flex items-center gap-2 py-3 text-sm">
-                <span role="alert">{t("saveAssets.foldersFailed")}</span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => void folders.refetch()}
-                >
-                  {t("saveAssets.retry")}
-                </Button>
-              </div>
-            )}
-            <FolderTreePicker
-              folders={folderItems}
-              value={folderId}
-              onChange={setFolderId}
-              disabled={unavailable || hasSaved || !folders.isSuccess}
-              unfiledLabel={t("saveAssets.unfiled")}
-            />
-          </TabsContent>
-          <TabsContent value="team" className="flex-1 py-6 text-sm text-muted-foreground">
-            {t("saveAssets.teamUnavailable")}
-          </TabsContent>
-        </Tabs>
+                <CheckIcon aria-hidden className="size-4" />
+              </Button>
+            </form>
+          )}
+          {(sessionPending || folders.isPending) && (
+            <p className="py-4 text-sm text-muted-foreground">{t("saveAssets.foldersLoading")}</p>
+          )}
+          {folders.isError && (
+            <div className="flex items-center gap-2 py-3 text-sm">
+              <span role="alert">{t("saveAssets.foldersFailed")}</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => void folders.refetch()}
+              >
+                {t("saveAssets.retry")}
+              </Button>
+            </div>
+          )}
+          <FolderTreePicker
+            folders={folderItems}
+            value={folderId}
+            onChange={setFolderId}
+            disabled={unavailable || hasSaved || !folders.isSuccess}
+            unfiledLabel={t("saveAssets.unfiled")}
+          />
+        </div>
         {failed && (
           <p role="alert" className="mt-2 text-xs text-destructive">
             {t(batch.completed.length ? "saveAssets.partialFailure" : "saveAssets.saveFailed", {
@@ -248,9 +233,7 @@ export function NodeFlowSaveAssetsDialog({
           <Button
             type="button"
             size="sm"
-            disabled={
-              unavailable || tab !== "personal" || !validFolder || creating || batch.size === 0
-            }
+            disabled={unavailable || !validFolder || creating || batch.size === 0}
             onClick={() => void save()}
           >
             {t(saving ? "saveAssets.saving" : "saveAssets.save")}

@@ -65,8 +65,12 @@ test("image node menu follows the availability matrix", () => {
   for (const action of ["save", "download", "copy", "copyMedia", "duplicate", "delete"]) {
     assert.equal(row(action)?.getAttribute("aria-disabled"), "false", action);
   }
-  for (const action of ["applyHistory", "feedback", "group", "ungroup"]) {
+  for (const action of ["group", "ungroup"]) {
     assert.equal(row(action)?.getAttribute("aria-disabled"), "true", action);
+  }
+  // Unimplemented rows are not rendered at all.
+  for (const action of ["applyHistory", "feedback", "tools"]) {
+    assert.equal(row(action), null, action);
   }
   assert.equal(row("paste")?.getAttribute("aria-disabled"), "true");
   assert.ok(row("pin-yellow"));
@@ -87,9 +91,9 @@ test("enabled rows dispatch the action, disabled rows stay inert", () => {
   assert.equal(calls[0], "action:copy");
   assert.ok(calls.includes("close"));
   calls.length = 0;
-  const applyHistory = row("applyHistory");
-  assert.ok(applyHistory);
-  activate(applyHistory);
+  const disabledGroup = row("group");
+  assert.ok(disabledGroup);
+  activate(disabledGroup);
   assert.equal(calls.length, 0);
 });
 
@@ -100,7 +104,6 @@ test("audio and text menus drop media rows and disable save", () => {
     renderMenu({ nodeId: `${type}-1`, nodeType: type });
     assert.equal(row("save")?.getAttribute("aria-disabled"), "true");
     assert.equal(row("download"), null);
-    assert.equal(row("applyHistory"), null);
     assert.equal(row("copyMedia"), null);
     assert.equal(row("copy")?.getAttribute("aria-disabled"), "false");
     assert.equal(row("delete")?.getAttribute("aria-disabled"), "false");
@@ -115,7 +118,7 @@ test("pane menu disables paste and undo/redo without history", () => {
   for (const action of ["paste", "undo", "redo"]) {
     assert.equal(row(action)?.getAttribute("aria-disabled"), "true", action);
   }
-  assert.equal(row("tools")?.getAttribute("aria-disabled"), "true");
+  assert.equal(row("tools"), null);
 });
 
 test("keyboard enter runs the highlighted available action", () => {

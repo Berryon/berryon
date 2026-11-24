@@ -7,8 +7,8 @@ import type {
   NodeFlowVideoFrameRole,
   NodeFlowVideoFrameSlot,
 } from "@/lib/node-flow-video-frames";
+import { FlowIcon } from "./flow-icons";
 import { isComposingKey } from "./ime-keyboard";
-import { FlowIcon } from "./reference-icons";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 
 export interface VideoFrameStripProps {

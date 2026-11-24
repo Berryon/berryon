@@ -11,7 +11,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { getPortMenuItems, type NodeFlowMenuNodeType } from "./create-menu-items";
 import { getCreateMenuPosition } from "./create-menu-position";
-import { FlowIcon, type FlowIconName } from "./reference-icons";
+import { FlowIcon, type FlowIconName } from "./flow-icons";
 import "./workbench.css";
 import "./create-menu.css";
 
@@ -163,8 +163,7 @@ export function NodeFlowAddMenu({
   const row = (
     key: string,
     icon: FlowIconName,
-    action?: () => void,
-    extra?: "beta" | "arrow",
+    action: () => void,
     descriptionKey = `${key}Description`,
     first = key === "text",
   ) => (
@@ -172,33 +171,19 @@ export function NodeFlowAddMenu({
       key={key}
       ref={first ? firstRow : undefined}
       className="nf-menu-create-row"
-      data-muted={(key === "threeD" && (variant === "rail" || variant === "canvas")) || undefined}
-      aria-disabled={!action}
-      title={
-        (key === "threeD" || key === "scene") && (variant === "rail" || variant === "canvas")
-          ? t("menu.threeDUnavailable")
-          : undefined
-      }
       onSelect={(event) => {
-        if (!open || !action) return event.preventDefault();
+        if (!open) return event.preventDefault();
         action();
         onClose();
       }}
     >
       <span className="nf-menu-icon">
         <FlowIcon name={icon} />
-        {(key === "threeD" || key === "scene") && (variant === "rail" || variant === "canvas") && (
-          <span className="nf-menu-dot" />
-        )}
       </span>
       <span className="nf-menu-copy">
-        <span className="nf-menu-title">
-          {t(`menu.${key}`)}
-          {extra === "beta" && <span className="nf-menu-beta">{t("menu.beta")}</span>}
-        </span>
+        <span className="nf-menu-title">{t(`menu.${key}`)}</span>
         <span className="nf-menu-description">{t(`menu.${descriptionKey}`)}</span>
       </span>
-      {extra === "arrow" && <FlowIcon className="nf-menu-chevron" name="submenu-chevron" />}
     </Menu.Item>
   );
   const nodeRows: NodeFlowMenuNodeType[] = ["text", "image", "video", "audio"];
@@ -265,28 +250,19 @@ export function NodeFlowAddMenu({
           <Menu.Label className="nf-menu-heading">{t(`menu.${heading}`)}</Menu.Label>
           <Menu.Group className="nf-menu-group">
             {portRows
-              ? portRows.map((item, index) => {
-                  const action = item.action;
-                  return row(
+              ? portRows.map((item, index) =>
+                  row(
                     item.title,
                     item.icon,
-                    action.kind === "create" ? () => onCreate(action.nodeType) : undefined,
-                    undefined,
+                    () => onCreate(item.nodeType),
                     item.description,
                     index === 0,
-                  );
-                })
+                  ),
+                )
               : nodeRows.map((type) => row(type, `node-${type}`, () => onCreate(type)))}
-            {!portRows && row("threeD", "node-3d")}
           </Menu.Group>
           {(variant === "rail" || variant === "canvas") && (
             <>
-              <Menu.Label className="nf-menu-heading">{t("menu.tools")}</Menu.Label>
-              <Menu.Group className="nf-menu-group">
-                {row("timeline", "timeline", undefined, "beta")}
-                {row("scene", "scene-3d", undefined, "arrow")}
-                {variant === "rail" && row("imageEditor", "image-editor")}
-              </Menu.Group>
               <Menu.Label className="nf-menu-heading">{t("menu.resources")}</Menu.Label>
               <Menu.Group className="nf-menu-group">{row("upload", "upload", onUpload)}</Menu.Group>
             </>

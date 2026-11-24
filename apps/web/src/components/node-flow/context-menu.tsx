@@ -21,12 +21,9 @@ export type NodeFlowContextAction =
   | "save"
   | "copyMedia"
   | "download"
-  | "applyHistory"
-  | "feedback"
   | "upload"
   | "assets"
   | "add"
-  | "tools"
   | "undo"
   | "redo"
   | "pin-yellow"
@@ -286,11 +283,7 @@ export function NodeFlowContextMenu({
               {hasMedia && (
                 <>
                   <Menu.Separator className="nf-menu-separator" />
-                  <Menu.Group className="nf-menu-context-group">
-                    {row("applyHistory")}
-                    {row("download")}
-                  </Menu.Group>
-                  <Menu.Separator className="nf-menu-separator" />
+                  <Menu.Group className="nf-menu-context-group">{row("download")}</Menu.Group>
                 </>
               )}
               <Menu.Group className="nf-menu-context-group">
@@ -316,8 +309,6 @@ export function NodeFlowContextMenu({
                   {row("copyMedia")}
                 </>
               )}
-              <Menu.Separator className="nf-menu-separator" />
-              {row("feedback")}
             </>
           ) : (
             <>
@@ -326,10 +317,7 @@ export function NodeFlowContextMenu({
                 {row("assets")}
               </Menu.Group>
               <Menu.Separator className="nf-menu-separator" />
-              <Menu.Group className="nf-menu-context-group">
-                {row("add")}
-                {row("tools")}
-              </Menu.Group>
+              <Menu.Group className="nf-menu-context-group">{row("add")}</Menu.Group>
               <Menu.Separator className="nf-menu-separator" />
               <Menu.Group className="nf-menu-context-group">
                 {row("undo", "⌘Z")}

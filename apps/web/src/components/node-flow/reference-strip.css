@@ -33,18 +33,6 @@
   width: 16px;
   height: 16px;
 }
-.node-flow-canvas .nf-reference-strip-first {
-  border: 1px solid rgb(255 255 255 / 10%);
-}
-.node-flow-canvas .nf-reference-strip-first:disabled {
-  opacity: 1;
-}
-.node-flow-canvas .nf-reference-strip-divider {
-  flex: none;
-  width: 1px;
-  height: 16px;
-  background: rgb(255 255 255 / 10%);
-}
 .node-flow-canvas .nf-reference-strip-window {
   min-width: 0;
 }

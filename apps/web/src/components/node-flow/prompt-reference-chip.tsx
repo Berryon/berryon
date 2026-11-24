@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor } from "@/components/ui/popover";
-import { FlowIcon } from "./reference-icons";
+import { FlowIcon } from "./flow-icons";
 import "./prompt-reference-chip.css";
 
 interface PromptReferenceChipProps {

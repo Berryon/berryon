@@ -66,13 +66,11 @@ test("canvas create menu lists node rows and creates the clicked type", () => {
   assert.ok(calls.includes("close"));
 });
 
-test("canvas create menu marks the 3D row disabled and uploads from the resources row", () => {
+test("canvas create menu only lists working rows and uploads from the resources row", () => {
   renderMenu();
-  const threeD = rowByTitle("3D");
-  assert.ok(threeD);
-  assert.equal(threeD.getAttribute("aria-disabled"), "true");
-  activate(threeD);
-  assert.equal(calls.length, 0);
+  for (const dead of ["3D", "3D stage", "Editing timeline", "Image editor"]) {
+    assert.equal(screen.queryByText(dead), null, dead);
+  }
   const upload = rowByTitle("Upload");
   assert.ok(upload);
   activate(upload);
@@ -83,17 +81,11 @@ test("canvas create menu marks the 3D row disabled and uploads from the resource
 test("port menus show the reference/generate heading and context actions", () => {
   renderMenu({ variant: "output", contextNodeType: "image" });
   assert.ok(screen.getByText("Generate with this node"));
-  for (const title of [
-    "Generate text",
-    "Generate image",
-    "Generate video",
-    "Generate audio",
-    "Image editor",
-    "3D",
-  ]) {
+  for (const title of ["Generate text", "Generate image", "Generate video", "Generate audio"]) {
     assert.ok(screen.getByText(title), title);
   }
   assert.equal(screen.queryByText("Upload"), null);
+  assert.equal(screen.queryByText("Image editor"), null);
 });
 
 test("closing the menu reports close without creating", () => {

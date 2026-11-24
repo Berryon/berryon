@@ -8,7 +8,7 @@ import {
   splitNodeSearchMatch,
 } from "@/lib/node-flow-search";
 import { nodeFlowVideoThumbnailUrl } from "@/lib/node-flow-video-thumbnail";
-import { FlowIcon, type FlowIconName } from "./reference-icons";
+import { FlowIcon, type FlowIconName } from "./flow-icons";
 
 const TYPE_ICONS: Record<NodeFlowNodeType, FlowIconName> = {
   image: "node-image",

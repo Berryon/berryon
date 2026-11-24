@@ -66,12 +66,11 @@ test("a closed save dialog renders no content", () => {
   assert.equal(screen.queryByRole("dialog"), null);
 });
 
-test("an open save dialog shows its title, tabs and disabled save action", () => {
+test("an open save dialog shows its title and disabled actions", () => {
   renderDialog();
   assert.ok(screen.getByRole("dialog"));
   assert.ok(screen.getByText(nodeFlowEn.saveAssets.title));
-  assert.ok(screen.getByRole("tab", { name: nodeFlowEn.saveAssets.personal }));
-  assert.ok(screen.getByRole("tab", { name: nodeFlowEn.saveAssets.team }));
+  assert.equal(screen.queryByRole("tab"), null);
   assert.equal(
     (screen.getByRole("button", { name: nodeFlowEn.saveAssets.save }) as HTMLButtonElement)
       .disabled,
@@ -79,30 +78,6 @@ test("an open save dialog shows its title, tabs and disabled save action", () =>
   );
   assert.equal(
     (screen.getByRole("button", { name: nodeFlowEn.saveAssets.newFolder }) as HTMLButtonElement)
-      .disabled,
-    true,
-  );
-});
-
-test("the team tab explains that team saving is unavailable", () => {
-  renderDialog();
-  // Radix tabs need the pointer-down path in happy-dom before the click activates them.
-  const teamTab = () => screen.getByRole("tab", { name: nodeFlowEn.saveAssets.team });
-  const personalTab = () => screen.getByRole("tab", { name: nodeFlowEn.saveAssets.personal });
-  fireEvent.mouseDown(teamTab());
-  fireEvent.click(teamTab());
-  assert.ok(screen.getByText(nodeFlowEn.saveAssets.teamUnavailable));
-  assert.equal(teamTab().getAttribute("aria-selected"), "true");
-  assert.equal(
-    (screen.getByRole("button", { name: nodeFlowEn.saveAssets.save }) as HTMLButtonElement)
-      .disabled,
-    true,
-  );
-  fireEvent.mouseDown(personalTab());
-  fireEvent.click(personalTab());
-  assert.equal(personalTab().getAttribute("aria-selected"), "true");
-  assert.equal(
-    (screen.getByRole("button", { name: nodeFlowEn.saveAssets.save }) as HTMLButtonElement)
       .disabled,
     true,
   );

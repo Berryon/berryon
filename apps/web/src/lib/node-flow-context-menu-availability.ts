@@ -9,12 +9,9 @@ export type NodeFlowContextMenuRowAction =
   | "save"
   | "copyMedia"
   | "download"
-  | "applyHistory"
-  | "feedback"
   | "upload"
   | "assets"
   | "add"
-  | "tools"
   | "undo"
   | "redo"
   | `pin-${string}`;
@@ -50,8 +47,6 @@ export function isNodeFlowContextMenuRowAvailable(
     switch (action) {
       case "save":
         return Boolean(state.canSave);
-      case "applyHistory":
-        return false;
       case "download":
         return Boolean(state.hasMedia);
       case "copy":
@@ -66,8 +61,6 @@ export function isNodeFlowContextMenuRowAvailable(
         return Boolean(state.groupedNodeId);
       case "copyMedia":
         return Boolean(state.canCopyMedia);
-      case "feedback":
-        return false;
       default:
         return false;
     }
@@ -77,8 +70,6 @@ export function isNodeFlowContextMenuRowAvailable(
     case "assets":
     case "add":
       return true;
-    case "tools":
-      return false;
     case "undo":
       return state.canUndo;
     case "redo":

@@ -38,6 +38,7 @@ import {
   useNodeFlowBatchResultMode,
 } from "@/pages/node-flow/use-node-flow-batch-result-mode";
 import { useNodeFlowUI } from "./context";
+import { FlowIcon } from "./flow-icons";
 import { NodeFlowImageModelSelector } from "./image-model-selector";
 import {
   NodeFlowImageQuantity,
@@ -46,7 +47,6 @@ import {
 } from "./image-parameters";
 import { getNodeFlowVideoPresentation } from "./node-flow-video-presentation";
 import { NodeFlowPromptEditor } from "./prompt-editor";
-import { FlowIcon } from "./reference-icons";
 import { NodeFlowReferenceStrip } from "./reference-strip";
 import { NodeFlowVideoControls } from "./video-controls";
 import { VideoFrameStrip } from "./video-frame-strip";
@@ -60,9 +60,9 @@ export function NodeFlowComposer({
   node: NodeFlowNode;
   visible?: boolean;
 }) {
-  if (node.type === "image" || node.type === "video")
-    return <MediaComposer node={node} visible={visible} />;
-  return visible ? <UnavailableComposer node={node} /> : null;
+  // Only image and video nodes generate here; text and audio have their own editors.
+  if (node.type !== "image" && node.type !== "video") return null;
+  return <MediaComposer node={node} visible={visible} />;
 }
 
 // The run button keeps the primary generation label until a finished run can be retried. A
@@ -121,48 +121,6 @@ function videoFramePlanPreview(
   } catch {
     return null;
   }
-}
-
-function UnavailableComposer({ node }: { node: NodeFlowNode }) {
-  const { t } = useTranslation("nodeFlow");
-  return (
-    <div ref={nodeFlowWheelGuard} className="nf-composer nodrag nopan nowheel">
-      <div className="nf-composer-references">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="nf-composer-action"
-          disabled
-          aria-label={t("composer.references")}
-        >
-          <FlowIcon name="composer-add-reference" />
-        </Button>
-      </div>
-      <Textarea
-        disabled
-        className="nf-composer-prompt"
-        aria-label={t(`p1.${node.type}Prompt`)}
-        placeholder={t(`p1.${node.type}Prompt`)}
-      />
-      <div className="nf-composer-footer">
-        <span className="nf-composer-footer-space" />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="nf-composer-voice"
-          disabled
-          aria-label={t("p1.voiceInput")}
-        >
-          <FlowIcon name="voice-input" />
-        </Button>
-        <Button className="nf-composer-run" disabled aria-label={t("composer.run")}>
-          <FlowIcon name="run-submit" />
-        </Button>
-      </div>
-    </div>
-  );
 }
 
 function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean }) {
@@ -439,18 +397,6 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
           </div>
           <span className="nf-composer-footer-space" />
           <div className="nf-composer-footer-right">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="nf-composer-voice"
-              disabled
-              aria-label={t("p1.voiceInput")}
-              title={t("p1.voiceInput")}
-            >
-              <FlowIcon name="voice-input" />
-            </Button>
-            <span className="nf-tool-divider" />
             <div className="nf-composer-run-group">
               {isImage && (
                 <NodeFlowImageQuantity

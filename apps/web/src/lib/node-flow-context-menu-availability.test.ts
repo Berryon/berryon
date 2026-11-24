@@ -18,10 +18,9 @@ const nodeState: NodeFlowContextMenuAvailabilityState = {
   canRedo: false,
 };
 
-test("image node rows enable save/download/copyMedia and disable paste/group/ungroup/feedback", () => {
+test("image node rows enable save/download/copyMedia and disable paste/group/ungroup", () => {
   const actions = [
     "save",
-    "applyHistory",
     "download",
     "copy",
     "paste",
@@ -32,14 +31,12 @@ test("image node rows enable save/download/copyMedia and disable paste/group/ung
     "pin-clear",
     "delete",
     "copyMedia",
-    "feedback",
   ] as const;
   const availability = Object.fromEntries(
     actions.map((action) => [action, isNodeFlowContextMenuRowAvailable(action, nodeState)]),
   );
   assert.deepEqual(availability, {
     save: true,
-    applyHistory: false,
     download: true,
     copy: true,
     paste: false,
@@ -50,7 +47,6 @@ test("image node rows enable save/download/copyMedia and disable paste/group/ung
     "pin-clear": true,
     delete: true,
     copyMedia: true,
-    feedback: false,
   });
 });
 
@@ -82,7 +78,6 @@ test("pane rows follow clipboard/history availability", () => {
   assert.equal(isNodeFlowContextMenuRowAvailable("upload", pane), true);
   assert.equal(isNodeFlowContextMenuRowAvailable("assets", pane), true);
   assert.equal(isNodeFlowContextMenuRowAvailable("add", pane), true);
-  assert.equal(isNodeFlowContextMenuRowAvailable("tools", pane), false);
   assert.equal(isNodeFlowContextMenuRowAvailable("undo", pane), false);
   assert.equal(isNodeFlowContextMenuRowAvailable("redo", pane), false);
   assert.equal(isNodeFlowContextMenuRowAvailable("paste", pane), false);

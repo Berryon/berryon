@@ -177,7 +177,7 @@ function baseUI(document: NodeFlowDocument) {
   };
 }
 
-test("text nodes show the disabled unavailable composer", () => {
+test("text nodes render no generation composer", () => {
   const document = createNodeFlowDocument();
   const node = createNodeFlowNode("text", { x: 0, y: 0 }, { id: "text-1", title: "Text" });
   document.nodes.push(node);
@@ -192,14 +192,8 @@ test("text nodes show the disabled unavailable composer", () => {
       ),
     ),
   );
-  const prompt = container.querySelector("textarea") as HTMLTextAreaElement;
-  assert.equal(prompt.getAttribute("aria-label"), nodeFlowEn.p1.textPrompt);
-  assert.equal(prompt.disabled, true);
-  const generate = [...container.querySelectorAll("button")].find((button) =>
-    (button.getAttribute("aria-label") ?? "").startsWith("Generate"),
-  );
-  assert.ok(generate);
-  assert.equal(generate.disabled, true);
+  assert.equal(container.querySelector("textarea"), null);
+  assert.equal(container.querySelector("button"), null);
 });
 
 const PROJECT_ID = "11111111-1111-4111-8111-111111111111";

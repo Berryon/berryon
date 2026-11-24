@@ -18,7 +18,7 @@ import {
 } from "@/lib/node-flow-playlist";
 import type { NodeFlowTimelinePlan } from "@/lib/node-flow-timeline";
 import type { useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
-import { FlowIcon } from "./reference-icons";
+import { FlowIcon } from "./flow-icons";
 import "./playlist.css";
 
 type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;

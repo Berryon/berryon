@@ -107,26 +107,6 @@
   font-size: 10px;
   line-height: 10px;
 }
-.node-flow-canvas .nf-menu-chevron {
-  width: 14px;
-  height: 14px;
-  margin-right: 2px;
-  color: #7a7a7a;
-}
-
-.node-flow-canvas .nf-menu-create-row[data-muted] {
-  opacity: 0.5;
-}
-.node-flow-canvas .nf-menu-dot {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #90c4e5;
-  pointer-events: none;
-}
 .node-flow-canvas .nf-menu-glow {
   filter: blur(64px);
   position: absolute;

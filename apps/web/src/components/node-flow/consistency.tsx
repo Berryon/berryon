@@ -9,7 +9,7 @@ import {
 } from "@/lib/node-flow-consistency";
 import { insertNodeFlowCapturedFrame } from "@/lib/node-flow-frame-insert";
 import type { useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
-import { FlowIcon } from "./reference-icons";
+import { FlowIcon } from "./flow-icons";
 import "./consistency.css";
 
 type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;

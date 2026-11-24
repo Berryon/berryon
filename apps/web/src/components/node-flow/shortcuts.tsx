@@ -1,11 +1,11 @@
 import * as Popover from "@radix-ui/react-popover";
 import { useTranslation } from "react-i18next";
-import { FlowIcon } from "./reference-icons";
+import { FlowIcon } from "./flow-icons";
 
 export function NodeFlowShortcuts({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation("nodeFlow");
-  const row = (label: string, keys: string[], unavailable = false) => (
-    <div className="nf-workbench-shortcut-row" key={label} aria-disabled={unavailable || undefined}>
+  const row = (label: string, keys: string[]) => (
+    <div className="nf-workbench-shortcut-row" key={label}>
       <span>{t(`shortcuts.${label}`)}</span>
       <span className="nf-workbench-shortcut-keys">
         {keys.map((key) => {
@@ -67,8 +67,6 @@ export function NodeFlowShortcuts({ onClose }: { onClose: () => void }) {
             {row("redo", ["⇧", "⌘", "Z"])}
             {row("copy", ["⌘", "C"])}
             {row("paste", ["⌘", "V"])}
-            {row("stack", ["⌘", "G"], true)}
-            {row("search", ["⌘", "F"], true)}
             {row("multiselect", ["⇧", "mouse"])}
           </section>
           <section>
@@ -84,19 +82,6 @@ export function NodeFlowShortcuts({ onClose }: { onClose: () => void }) {
             {heading("pan")}
             {row("keyboardPan", ["⌘", "Space", "mouse"])}
             {row("trackpadPan", ["panGesture"])}
-          </section>
-          <section>
-            {heading("timeline")}
-            {row("cut", ["C"], true)}
-            {row("trimLeft", ["Q"], true)}
-            {row("trimRight", ["E"], true)}
-          </section>
-          <section>
-            {heading("other")}
-            {row("agent", ["⌘", "J"], true)}
-            {row("focus", ["⌘", "I"], true)}
-            {row("voice", ["hold", "V"], true)}
-            {row("voiceFinish", ["V"], true)}
           </section>
         </div>
       </Popover.Content>

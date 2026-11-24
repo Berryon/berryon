@@ -19,7 +19,7 @@ import {
   nodeFlowTtsTextLimit,
 } from "@/lib/node-flow-tts";
 import type { useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
-import { FlowIcon } from "./reference-icons";
+import { FlowIcon } from "./flow-icons";
 import "./audio-panel.css";
 
 type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;

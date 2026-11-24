@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { NodeFlowBatchResultMode } from "@/lib/node-flow-batch-result-preferences";
-import { FlowIcon } from "./reference-icons";
+import { FlowIcon } from "./flow-icons";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./image-parameters.css";
 

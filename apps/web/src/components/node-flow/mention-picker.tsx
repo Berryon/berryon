@@ -9,6 +9,7 @@ import {
   NODE_FLOW_MENTION_SHORTCUT_LIMIT,
 } from "@/lib/node-flow-mention-shortcut";
 import type { NodeFlowReference } from "@/lib/node-flow-references";
+import { FlowIcon } from "./flow-icons";
 import { isComposingKey } from "./ime-keyboard";
 import { MentionLibraryRow, MentionLibrarySkeleton, MentionLibraryStatus } from "./mention-library";
 import {
@@ -24,7 +25,6 @@ import {
   mentionSubjectRows,
   mentionUnfiledLabel,
 } from "./mention-library-model";
-import { FlowIcon } from "./reference-icons";
 import { useMentionAssets } from "./use-mention-assets";
 import { useMentionSubjects } from "./use-mention-subjects";
 import { nodeFlowWheelGuard } from "./wheel-guard";

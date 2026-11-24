@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { NodeFlowImageEditSource } from "@/lib/node-flow-image-edit-types";
 import { NODE_FLOW_IMAGE_GRID_SIZES, type NodeFlowImageGridSize } from "@/lib/node-flow-image-grid";
-import { FlowIcon } from "./reference-icons";
+import { FlowIcon } from "./flow-icons";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./image-more-menu.css";
 

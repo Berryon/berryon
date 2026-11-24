@@ -61,11 +61,10 @@ beforeEach(() => {
 afterEach(() => cleanup());
 after(() => dom.restore());
 
-test("the dialog renders its title, disabled team tab and disabled confirm", () => {
+test("the dialog renders its title, personal folders and disabled confirm", () => {
   renderDialog();
   assert.ok(screen.getByText(nodeFlowEn.library.chooseUploadFolder));
-  assert.ok(screen.getByRole("tab", { name: nodeFlowEn.library.personal }));
-  assert.equal((screen.getByRole("tab", { name: /^Team/ }) as HTMLButtonElement).disabled, true);
+  assert.equal(screen.queryByRole("tab"), null);
   assert.equal((confirmButton() as HTMLButtonElement).disabled, true);
   fireEvent.click(screen.getByRole("button", { name: nodeFlowEn.library.cancel }));
   assert.deepEqual(calls, ["cancel"]);

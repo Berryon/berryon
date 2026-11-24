@@ -64,24 +64,17 @@ test("mouse hover opens the menu after the hover delay", async () => {
   renderMenu();
   fireEvent.pointerEnter(trigger(), { pointerType: "mouse" });
   await waitFor(() => assert.ok(screen.getByRole("menu")), { timeout: 2000 });
-  assert.ok(screen.getByRole("menuitem", { name: nodeFlowEn.workbench.updates }));
-  assert.ok(screen.getByRole("menuitem", { name: nodeFlowEn.workbench.tutorial }));
-  assert.ok(screen.getByRole("menuitem", { name: nodeFlowEn.workbench.connectAgent }));
-  assert.ok(screen.getByRole("menuitem", { name: nodeFlowEn.workbench.feedback }));
+  assert.ok(screen.getByRole("menu"));
+  assert.equal(screen.getAllByRole("menuitem").length, 1);
   assert.ok(screen.getByRole("menuitem", { name: nodeFlowEn.workbench.shortcuts }));
 });
 
-test("only the shortcuts row activates and non-shortcuts rows are aria-disabled", async () => {
+test("the shortcuts row opens the shortcut sheet", async () => {
   renderMenu();
   fireEvent.pointerEnter(trigger(), { pointerType: "mouse" });
   const shortcutsItem = await screen.findByRole("menuitem", {
     name: nodeFlowEn.workbench.shortcuts,
   });
-  const updates = screen.getByRole("menuitem", { name: nodeFlowEn.workbench.updates });
-  assert.equal(updates.getAttribute("aria-disabled"), "true");
-  assert.equal(shortcutsItem.getAttribute("aria-disabled"), "false");
-  fireEvent.click(updates);
-  assert.equal(shortcuts, 0);
   fireEvent.click(shortcutsItem);
   assert.equal(shortcuts, 1);
 });

@@ -19,8 +19,8 @@ import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import type { NodeFlowReference } from "@/lib/node-flow-references";
+import { FlowIcon } from "./flow-icons";
 import { isComposingKey } from "./ime-keyboard";
-import { FlowIcon } from "./reference-icons";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./reference-strip.css";
 
@@ -77,18 +77,6 @@ export function NodeFlowReferenceStrip({
       }}
     >
       <div className="nf-reference-strip-main">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="nf-reference-strip-control nf-reference-strip-first"
-          disabled
-          title={t("p1.promptActions")}
-          aria-label={t("p1.promptActions")}
-        >
-          <FlowIcon name="composer-first-action" />
-        </Button>
-        <span aria-hidden className="nf-reference-strip-divider" />
         {references.length > 0 && (
           <div className="nf-reference-strip-window">
             <DndContext

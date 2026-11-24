@@ -7,7 +7,7 @@ import {
   formatNodeFlowAudioDuration,
   NODE_FLOW_AUDIO_WAVEFORM_BARS,
 } from "@/lib/node-flow-audio-node";
-import { FlowIcon } from "./reference-icons";
+import { FlowIcon } from "./flow-icons";
 import "./audio-node.css";
 
 export interface NodeFlowAudioNodeCardProps {

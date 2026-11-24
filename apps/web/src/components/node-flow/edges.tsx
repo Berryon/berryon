@@ -10,7 +10,7 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNodeFlowUI } from "./context";
-import { FlowIcon } from "./reference-icons";
+import { FlowIcon } from "./flow-icons";
 
 function NodeFlowEdge(props: EdgeProps) {
   const { t } = useTranslation("nodeFlow");

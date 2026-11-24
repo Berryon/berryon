@@ -27,7 +27,6 @@
 .node-flow-canvas .nf-workbench-rail,
 .node-flow-canvas .nf-workbench-bottom,
 .node-flow-canvas .nf-workbench-top-actions,
-.node-flow-canvas .nf-workbench-agent,
 .node-flow-canvas .nf-workbench-empty,
 .node-flow-canvas .nf-menu {
   pointer-events: auto;
@@ -236,34 +235,6 @@
   .nf-workbench-idle-icon {
   opacity: 0;
 }
-.node-flow-canvas .nf-workbench-rail-divider {
-  width: 16px;
-  height: 1px;
-  margin: 0 0 8px;
-  background: rgb(255 255 255 / 0.1);
-}
-.node-flow-canvas .nf-workbench-avatar {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  margin-top: 4px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  border-radius: 50%;
-  background: transparent;
-  color: #7a7a7a;
-  font-size: 16px;
-  font-weight: 600;
-}
-.node-flow-canvas .nf-workbench-avatar > span {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: #2b2b2b;
-}
 .node-flow-canvas .nf-workbench-bottom {
   position: absolute;
   z-index: 5;
@@ -380,77 +351,22 @@
   align-items: center;
   gap: 8px;
 }
-.node-flow-canvas .nf-workbench-top-actions button {
-  position: relative;
-  z-index: 0;
+.node-flow-canvas .nf-workbench-top-actions .nf-workbench-credits {
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
   height: 40px;
+  padding: 0 12px;
   border-radius: 12px;
   background: #171717;
+  color: #ccc;
   font-size: 14px;
   line-height: 20px;
-  transition-property:
-    color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
-  transition-duration: 300ms;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-.node-flow-canvas .nf-workbench-top-actions button:hover {
-  background: #242424;
-}
-.node-flow-canvas .nf-workbench-mcp-badge {
-  position: relative;
-  display: inline-flex;
-}
-.node-flow-canvas .nf-workbench-mcp-dot {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #33a8ff;
-  pointer-events: none;
-}
-.node-flow-canvas .nf-workbench-top-actions .nf-workbench-mcp {
-  width: 44px;
-  color: white;
-}
-.node-flow-canvas .nf-workbench-top-actions .nf-workbench-credits {
-  z-index: 10;
-  padding: 0 12px;
-  color: #ccc;
 }
 .node-flow-canvas .nf-workbench-credits svg {
   color: white;
-}
-.node-flow-canvas .nf-workbench-top-actions .nf-workbench-community {
-  min-width: 80px;
-  margin-left: 8px;
-  padding: 0 12px;
-  gap: 8px;
-  color: white;
-}
-.node-flow-canvas .nf-workbench-top-actions .nf-workbench-share {
-  width: 40px;
-  border-radius: 50%;
-  color: white;
-}
-.node-flow-canvas .nf-workbench-agent {
-  position: absolute;
-  z-index: 50;
-  right: 24px;
-  bottom: 24px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 4px;
-  border: 1px solid oklab(0.442 0.00462477 -0.0163588 / 0.5);
-  border-radius: 50%;
-  background: oklch(0.274 0.006 286.033);
 }
 .node-flow-canvas .nf-workbench-empty {
   position: absolute;

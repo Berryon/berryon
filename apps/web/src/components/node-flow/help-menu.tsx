@@ -1,19 +1,10 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { useCallback, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { createHelpMenuState, type HelpMenuItem, type HelpMenuState } from "./help-menu-state";
-import { FlowIcon, type FlowIconName } from "./reference-icons";
+import { FlowIcon } from "./flow-icons";
+import { createHelpMenuState, type HelpMenuState } from "./help-menu-state";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./help-menu.css";
-
-const items = ["updates", "tutorial", "connectAgent", "feedback", "shortcuts"] as const;
-const icons: Record<HelpMenuItem, FlowIconName> = {
-  updates: "help-updates",
-  tutorial: "help-tutorial",
-  connectAgent: "help-connect-agent",
-  feedback: "help-feedback",
-  shortcuts: "help-shortcuts",
-};
 
 export function NodeFlowHelpMenu({
   portalContainer,
@@ -23,7 +14,7 @@ export function NodeFlowHelpMenu({
   onShortcuts: () => void;
 }) {
   const { t } = useTranslation("nodeFlow");
-  const [state, setState] = useState<HelpMenuState>({ open: false, highlighted: "updates" });
+  const [state, setState] = useState<HelpMenuState>({ open: false, highlighted: "shortcuts" });
   const [hover] = useState(() => createHelpMenuState(setState, 150));
   const [content, setContent] = useState<HTMLDivElement | null>(null);
   const contentRef = useCallback(
@@ -71,24 +62,16 @@ export function NodeFlowHelpMenu({
           >
             <div className="nf-workbench-help-surface">
               <Menu.Group className="nf-workbench-help-group">
-                {items.map((key) => (
-                  <Menu.Item
-                    className="nf-workbench-help-row"
-                    key={key}
-                    aria-disabled={key !== "shortcuts"}
-                    title={key === "shortcuts" ? undefined : t("workbench.unavailable")}
-                    data-help-highlighted={state.highlighted === key || undefined}
-                    onPointerMove={() => hover.highlight(key)}
-                    onFocus={() => hover.highlight(key)}
-                    onSelect={(event) => {
-                      if (key === "shortcuts") onShortcuts();
-                      else event.preventDefault();
-                    }}
-                  >
-                    <FlowIcon name={icons[key]} />
-                    {t(`workbench.${key}`)}
-                  </Menu.Item>
-                ))}
+                <Menu.Item
+                  className="nf-workbench-help-row"
+                  data-help-highlighted={state.highlighted === "shortcuts" || undefined}
+                  onPointerMove={() => hover.highlight("shortcuts")}
+                  onFocus={() => hover.highlight("shortcuts")}
+                  onSelect={() => onShortcuts()}
+                >
+                  <FlowIcon name="help-shortcuts" />
+                  {t("workbench.shortcuts")}
+                </Menu.Item>
               </Menu.Group>
             </div>
           </Menu.Content>

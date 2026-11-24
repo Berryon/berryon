@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { type AssetFolderLike, assetFolderDescendantIds } from "@/lib/asset-folder-tree";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import { FolderTreePicker } from "./folder-tree-picker";
@@ -108,71 +107,63 @@ export function NodeFlowLibraryUploadFolderDialog({
         }}
       >
         <DialogTitle>{t(title)}</DialogTitle>
-        <Tabs value="personal">
-          <TabsList>
-            <TabsTrigger value="personal">{t("library.personal")}</TabsTrigger>
-            <TabsTrigger value="team" disabled>
-              {t("library.team")} · {t("library.unavailable")}
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="personal">
-            {loading && <p role="status">{t("library.loading")}</p>}
-            {failed && (
-              <div role="alert">
-                {t("library.loadFailed")}
-                <Button type="button" variant="ghost" onClick={onRetry}>
-                  {t("library.retry")}
-                </Button>
-              </div>
-            )}
-            <div className="nf-library-upload-folders">
-              <FolderTreePicker
-                folders={folders}
-                value={folderId}
-                onChange={setFolderId}
-                disabled={disabled || pending || loading || failed || fixedFolderId !== undefined}
-                disabledFolderIds={blockedIds}
-                unfiledLabel={isFolderAction ? undefined : t("library.unfiled")}
-              />
-            </div>
-            {creating ? (
-              <Input
-                autoFocus
-                value={name}
-                maxLength={100}
-                disabled={pending || disabled}
-                aria-label={t("library.folderName")}
-                placeholder={t("library.folderName")}
-                onChange={(event) => setName(event.target.value)}
-                onKeyDown={(event) => {
-                  if (isComposingKey(event.nativeEvent)) return;
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    void submit();
-                  }
-                }}
-                onBlur={() => {
-                  if (!name.trim() && !pending) setCreating(false);
-                }}
-              />
-            ) : (
-              <Button
-                ref={newFolderButton}
-                type="button"
-                variant="ghost"
-                disabled={disabled || pending || fixedFolderId !== undefined}
-                onClick={() => {
-                  setCreating(true);
-                  setCreateFailed(false);
-                }}
-              >
-                <PlusIcon />
-                {t("library.newFolder")}
+        <div>
+          {loading && <p role="status">{t("library.loading")}</p>}
+          {failed && (
+            <div role="alert">
+              {t("library.loadFailed")}
+              <Button type="button" variant="ghost" onClick={onRetry}>
+                {t("library.retry")}
               </Button>
-            )}
-            {createFailed && <p role="alert">{t("library.createFailed")}</p>}
-          </TabsContent>
-        </Tabs>
+            </div>
+          )}
+          <div className="nf-library-upload-folders">
+            <FolderTreePicker
+              folders={folders}
+              value={folderId}
+              onChange={setFolderId}
+              disabled={disabled || pending || loading || failed || fixedFolderId !== undefined}
+              disabledFolderIds={blockedIds}
+              unfiledLabel={isFolderAction ? undefined : t("library.unfiled")}
+            />
+          </div>
+          {creating ? (
+            <Input
+              autoFocus
+              value={name}
+              maxLength={100}
+              disabled={pending || disabled}
+              aria-label={t("library.folderName")}
+              placeholder={t("library.folderName")}
+              onChange={(event) => setName(event.target.value)}
+              onKeyDown={(event) => {
+                if (isComposingKey(event.nativeEvent)) return;
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  void submit();
+                }
+              }}
+              onBlur={() => {
+                if (!name.trim() && !pending) setCreating(false);
+              }}
+            />
+          ) : (
+            <Button
+              ref={newFolderButton}
+              type="button"
+              variant="ghost"
+              disabled={disabled || pending || fixedFolderId !== undefined}
+              onClick={() => {
+                setCreating(true);
+                setCreateFailed(false);
+              }}
+            >
+              <PlusIcon />
+              {t("library.newFolder")}
+            </Button>
+          )}
+          {createFailed && <p role="alert">{t("library.createFailed")}</p>}
+        </div>
         {message && <p role="alert">{message}</p>}
         <footer className="nf-library-upload-footer">
           <Button type="button" variant="ghost" disabled={disableDismiss} onClick={onCancel}>

@@ -655,7 +655,6 @@ function NodeFlowEditor({
           }}
           templatesOpen={templatesOpen}
           credits={account?.credits}
-          userInitial={(session?.user.name || session?.user.email || "").charAt(0).toUpperCase()}
           addMenuOpen={editor.menu?.variant === "rail"}
           snapToGrid={editor.snapToGrid}
           onToggleSnap={() => editor.setSnapToGrid(!editor.snapToGrid)}

@@ -45,7 +45,6 @@ function props(overrides: Record<string, unknown> = {}) {
     onOpenHistory: () => calls.push("history"),
     onOpenTemplates: () => calls.push("templates"),
     credits: 12,
-    userInitial: "D",
     snapToGrid: true,
     onToggleSnap: () => calls.push("snap"),
     showEdges: true,
@@ -87,11 +86,12 @@ beforeEach(() => {
 afterEach(() => cleanup());
 after(() => dom.restore());
 
-test("renders the title, credits and account initial", () => {
+test("renders the title and credits without placeholder chrome", () => {
   renderWorkbench();
   assert.ok(screen.getByText("Campaign canvas"));
-  assert.ok(screen.getByRole("button", { name: nodeFlowEn.credits.replace("{{count}}", "12") }));
-  assert.ok(screen.getByText("D"));
+  assert.ok(screen.getByText("12"));
+  assert.equal(screen.queryByRole("button", { name: nodeFlowEn.workbench.account }), null);
+  assert.equal(screen.queryByRole("button", { name: nodeFlowEn.workbench.agent }), null);
 });
 
 test("the brand button returns to projects", () => {

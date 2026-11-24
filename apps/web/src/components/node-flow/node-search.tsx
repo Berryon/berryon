@@ -21,9 +21,9 @@ import {
   queryNodes,
   toggleSearchType,
 } from "@/lib/node-flow-search";
+import { FlowIcon } from "./flow-icons";
 import { isComposingKey } from "./ime-keyboard";
 import { NodeFlowSearchResults } from "./node-search-results";
-import { FlowIcon } from "./reference-icons";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./node-search.css";
 

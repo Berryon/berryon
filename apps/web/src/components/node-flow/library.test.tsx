@@ -109,17 +109,15 @@ test("a closed library renders nothing", () => {
   assert.equal(container.querySelector(".nf-library"), null);
 });
 
-test("renders the library shell with an enabled team tab and close", () => {
+test("renders the library shell without the unlaunched team tab", () => {
   const { container } = renderLibrary();
   assert.equal(
     container.querySelector(".nf-library")?.getAttribute("aria-label"),
     nodeFlowEn.library.title,
   );
   assert.ok(screen.getAllByText(nodeFlowEn.library.title).length > 0);
-  const teamTab = screen.getByRole("tab", { name: new RegExp(`^${nodeFlowEn.library.team}`) });
-  assert.equal((teamTab as HTMLButtonElement).disabled, false);
-  // The Team tab content is covered by library-team.test.tsx; Radix tab switching needs
-  // pointer events that happy-dom does not deliver reliably.
+  assert.equal(screen.queryByRole("tab"), null);
+  assert.equal(screen.queryByText(nodeFlowEn.library.team), null);
   fireEvent.click(screen.getByRole("button", { name: nodeFlowEn.library.back }));
   assert.deepEqual(calls, ["close"]);
 });

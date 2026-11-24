@@ -20,7 +20,7 @@ import {
 import { getNodeFlowCollapsedMemberIds, getNodeFlowStackFrames } from "@/lib/node-flow-stacks";
 import { nodeFlowVideoThumbnailUrl } from "@/lib/node-flow-video-thumbnail";
 import { type NodeFlowUIContextValue, useNodeFlowUI } from "./context";
-import { FlowIcon, type FlowIconName } from "./reference-icons";
+import { FlowIcon, type FlowIconName } from "./flow-icons";
 import { FlowTooltip } from "./reference-tooltip";
 import { useNodeFlowDownload } from "./use-node-flow-download";
 import "./stack-cards.css";

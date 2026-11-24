@@ -21,7 +21,7 @@ import {
   parseNodeFlowStoryboardCsv,
   updateNodeFlowTimelineShot,
 } from "@/lib/node-flow-timeline";
-import { FlowIcon } from "./reference-icons";
+import { FlowIcon } from "./flow-icons";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./storyboard.css";
 

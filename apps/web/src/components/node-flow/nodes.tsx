@@ -33,6 +33,7 @@ import { NodeFlowAudioNodeCard } from "./audio-node";
 import { NodeFlowAudioNodePanel } from "./audio-node-panel";
 import { NodeFlowComposer } from "./composer";
 import { useNodeFlowUI } from "./context";
+import { FlowIcon } from "./flow-icons";
 import { NodeFlowCropDialog } from "./image-crop-dialog";
 import { useNodeFlowImageEdit } from "./image-edit-context";
 import { NodeFlowImageMoreMenu } from "./image-more-menu";
@@ -42,7 +43,6 @@ import { NodeFlowRunStatus } from "./node-flow-run-status";
 import { NodeFlowNodeTitle } from "./node-title";
 import { NodeFlowPlaylistNodeCard } from "./playlist-node";
 import { NodeFlowPrimaryImage } from "./primary-image";
-import { FlowIcon } from "./reference-icons";
 import { NodeFlowReferencePickTarget } from "./reference-picking";
 import { FlowTooltip } from "./reference-tooltip";
 import { NodeFlowResultsGallery } from "./results-gallery";
@@ -141,12 +141,6 @@ function NodePort({
   );
 }
 
-const DISABLED_IMAGE_TOOLS = [
-  ["toolbar-3d", "threeD"],
-  ["toolbar-edit", "edit"],
-  ["toolbar-cleanup", "cleanup"],
-] as const;
-
 function MediaTools({ node, onPreview }: { node: NodeFlowNode; onPreview: () => void }) {
   const { t } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
@@ -225,46 +219,7 @@ function MediaTools({ node, onPreview }: { node: NodeFlowNode; onPreview: () => 
               </span>
             </>
           )}
-          {node.type === "image" &&
-            DISABLED_IMAGE_TOOLS.map(([icon, label]) => (
-              <FlowTooltip key={icon} label={t(`p1.tools.${label}`)}>
-                <span className="nf-media-tool-anchor">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="nf-media-tool"
-                    disabled
-                    aria-label={t(`p1.tools.${label}`)}
-                  >
-                    <FlowIcon name={icon} />
-                  </Button>
-                </span>
-              </FlowTooltip>
-            ))}
         </div>
-        {node.type === "image" && (
-          <>
-            <span className="nf-media-divider" />
-            <div className="nf-media-tool-group">
-              <FlowTooltip label={t("p1.tools.tag")}>
-                <span className="nf-media-tool-anchor">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="nf-media-tool nf-media-tag"
-                    disabled
-                    aria-label={t("p1.tools.tag")}
-                  >
-                    <FlowIcon name="toolbar-tag" />
-                  </Button>
-                </span>
-              </FlowTooltip>
-            </div>
-            <span className="nf-media-divider" />
-          </>
-        )}
         {node.type === "video" && node.media && (
           <FlowTooltip label={t("media.trim")}>
             <span className="nf-media-tool-anchor">
