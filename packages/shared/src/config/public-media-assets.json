@@ -7114,5 +7114,69 @@
     "contentType": "image/webp",
     "width": 750,
     "height": 1000
+  },
+  "/etching/crab-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/6de99e01c175b137/etching/crab-after.webp",
+    "sha256": "6de99e01c175b137aea3b57f472f1e25ea246b60601be78f5b0f3212ba70cb0a",
+    "bytes": 148064,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
+  "/etching/crab-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/73851506964b25cd/etching/crab-original.webp",
+    "sha256": "73851506964b25cd734747ac62aaa5ef6028f4915cd8d17298db1b868fc05269",
+    "bytes": 55068,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 829
+  },
+  "/etching/padlock-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/b89c9457395bd40e/etching/padlock-after.webp",
+    "sha256": "b89c9457395bd40ed8faf8a19cad6fe5a5de19c845d22ebd822e90e532d9a441",
+    "bytes": 181986,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
+  "/etching/padlock-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/c8af308cce804ac4/etching/padlock-original.webp",
+    "sha256": "c8af308cce804ac43d9b40c5b50e0a960ad747e120633b9d93cec6ca298c9c22",
+    "bytes": 134764,
+    "contentType": "image/webp",
+    "width": 750,
+    "height": 1000
+  },
+  "/linocut/cactus-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/f99e98e58734ea1d/linocut/cactus-after.webp",
+    "sha256": "f99e98e58734ea1d6f00b5919891160cbe5e8f8509d7b9efacdb22706b754b43",
+    "bytes": 151286,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
+  "/linocut/cactus-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/f11f5a5c1fe27371/linocut/cactus-original.webp",
+    "sha256": "f11f5a5c1fe27371d8f98c7a06e38ae28d417d51e9c07d6effdd255663734a3d",
+    "bytes": 54590,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 666
+  },
+  "/linocut/hare-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/99c2ec2e44960274/linocut/hare-after.webp",
+    "sha256": "99c2ec2e44960274ab517807b946beeffd312b5373bf43280f576b1b94dfb676",
+    "bytes": 150550,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
+  "/linocut/hare-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/dcb35ff0a9f3e065/linocut/hare-original.webp",
+    "sha256": "dcb35ff0a9f3e06536079cc3eb8450c35440887568c1e852db43e49c3ab893c8",
+    "bytes": 74882,
+    "contentType": "image/webp",
+    "width": 664,
+    "height": 1000
   }
 }

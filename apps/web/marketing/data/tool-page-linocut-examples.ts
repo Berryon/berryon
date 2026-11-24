@@ -144,5 +144,41 @@ export const linocutExampleSection = {
       afterSrc: "/linocut/accordion-after.webp",
       afterAlt: "Accordion still life transformed into a classical linoleum block print",
     },
+    {
+      title: {
+        en: "Hare portrait to linocut",
+        "zh-CN": "野兔肖像转油毡版",
+        ja: "野ウサギをリノカットに",
+        ko: "산토끼 초상을 리노컷으로",
+      },
+      note: {
+        en: "Ears, eye and whiskers stay readable while fur prints as flat black planes with clean carved edges.",
+        "zh-CN": "耳朵、眼睛和胡须保持清楚，皮毛变成平涂黑块与干净的刻边。",
+        ja: "耳、目、ひげは読み取れ、毛並みは平らな黒の面と鋭い彫り縁になります。",
+        ko: "귀와 눈, 수염은 읽히고 털은 평면 검정과 깔끔한 조각 가장자리로 인쇄됩니다.",
+      },
+      beforeSrc: "/linocut/hare-original.webp",
+      beforeAlt: "Close-up portrait of a grey hare",
+      afterSrc: "/linocut/hare-after.webp",
+      afterAlt: "Hare portrait printed as a flat black linocut",
+    },
+    {
+      title: {
+        en: "Cactus pots to two-colour print",
+        "zh-CN": "仙人掌盆栽转双色版画",
+        ja: "サボテンの鉢を二色刷りに",
+        ko: "선인장 화분을 두 색 판화로",
+      },
+      note: {
+        en: "Terracotta pots print as one ochre spot while the cacti stay flat black.",
+        "zh-CN": "陶盆用一个赭色专色印，仙人掌保持平涂黑。",
+        ja: "テラコッタの鉢はオーカーの一点で、サボテンは平らな黒で刷ります。",
+        ko: "테라코타 화분은 오커 한 색으로, 선인장은 평면 검정으로 인쇄됩니다.",
+      },
+      beforeSrc: "/linocut/cactus-original.webp",
+      beforeAlt: "Several small cacti in terracotta pots on a wooden table",
+      afterSrc: "/linocut/cactus-after.webp",
+      afterAlt: "Cactus pots printed as a black and ochre linocut",
+    },
   ],
 };

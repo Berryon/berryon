@@ -140,5 +140,41 @@ export const etchingExampleSection = {
       afterSrc: "/etching/fountain-pen-after.webp",
       afterAlt: "Fountain-pen still life transformed into a classical stationery intaglio etching",
     },
+    {
+      title: {
+        en: "Crab study to copper etching",
+        "zh-CN": "螃蟹转铜版蚀刻",
+        ja: "蟹を銅版エッチングに",
+        ko: "게를 동판 에칭으로",
+      },
+      note: {
+        en: "Shell, claws and leg joints become fine bitten lines with a light plate tone on cream paper.",
+        "zh-CN": "蟹壳、蟹钳和腿节变成细密的腐蚀线条，奶油色纸上留一层浅版灰。",
+        ja: "甲羅、はさみ、脚の節は細い腐食線になり、クリーム色の紙に薄い版の調子が残ります。",
+        ko: "껍질과 집게, 다리 마디가 가는 부식선이 되고 크림색 종이에 옅은 판 톤이 남습니다.",
+      },
+      beforeSrc: "/etching/crab-original.webp",
+      beforeAlt: "Dark crab with raised claws photographed on white",
+      afterSrc: "/etching/crab-after.webp",
+      afterAlt: "Crab drawn as a fine copper-plate etching with plate tone",
+    },
+    {
+      title: {
+        en: "Rusted padlock to etch",
+        "zh-CN": "锈锁转蚀刻",
+        ja: "錆びた錠前をエッチングに",
+        ko: "녹슨 자물쇠를 에칭으로",
+      },
+      note: {
+        en: "Corrosion becomes dense needle hatching inside a soft plate mark.",
+        "zh-CN": "锈迹化为密集针刻排线，外面留一圈柔和的版痕。",
+        ja: "錆は密なニードルハッチングになり、柔らかな版の跡が残ります。",
+        ko: "부식은 촘촘한 니들 해칭이 되고 부드러운 판 자국이 남습니다.",
+      },
+      beforeSrc: "/etching/padlock-original.webp",
+      beforeAlt: "Old rusted padlock photographed at close range",
+      afterSrc: "/etching/padlock-after.webp",
+      afterAlt: "Rusted padlock bitten into a copper-plate etching",
+    },
   ],
 };
