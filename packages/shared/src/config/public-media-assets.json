@@ -7178,5 +7178,53 @@
     "contentType": "image/webp",
     "width": 664,
     "height": 1000
+  },
+  "/silkscreen/banana-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/fc8c357278f55968/silkscreen/banana-after.webp",
+    "sha256": "fc8c357278f55968070529db9a5bbe68cbc9c5ce231c1230f903ca6c494e47df",
+    "bytes": 48452,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
+  "/silkscreen/banana-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/cd5c9a0e4b49ebb0/silkscreen/banana-original.webp",
+    "sha256": "cd5c9a0e4b49ebb0ee56fc346b61cbbc4b687730cda1866625d7340f611333ff",
+    "bytes": 24400,
+    "contentType": "image/webp",
+    "width": 667,
+    "height": 1000
+  },
+  "/silkscreen/keyboard-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/97d908444b8b0d8e/silkscreen/keyboard-after.webp",
+    "sha256": "97d908444b8b0d8e7dcb2c0f7388b31dcc64f4b9cf97afa0d5d85f911f15f43d",
+    "bytes": 139374,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
+  "/silkscreen/keyboard-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/c655129e9cfec3a4/silkscreen/keyboard-original.webp",
+    "sha256": "c655129e9cfec3a48d812215cfcf717080d79a7268e7b77c556e8a96757847af",
+    "bytes": 25034,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 666
+  },
+  "/future-art/skate-campaign.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/c08beb31c58539ff/future-art/skate-campaign.webp",
+    "sha256": "c08beb31c58539ff435508b5971c41837e199b3d1c22c171456b218c9e62a555",
+    "bytes": 45590,
+    "contentType": "image/webp",
+    "width": 1400,
+    "height": 1400
+  },
+  "/future-art/skate-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/346447c506b287c1/future-art/skate-source.webp",
+    "sha256": "346447c506b287c1fdc8a3867c49e6332ff6b490588d1973157ca0f7606c85d9",
+    "bytes": 24912,
+    "contentType": "image/webp",
+    "width": 933,
+    "height": 1400
   }
 }

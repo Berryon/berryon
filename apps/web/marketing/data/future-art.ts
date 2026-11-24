@@ -21,6 +21,8 @@ export const futureArtStyle = {
   vaseCampaignSrc: "/future-art/vase-campaign.webp",
   lampSrc: "/future-art/lamp-source.webp",
   lampCampaignSrc: "/future-art/lamp-campaign.webp",
+  skateSrc: "/future-art/skate-source.webp",
+  skateCampaignSrc: "/future-art/skate-campaign.webp",
   position: "50% 50%",
   copy: {
     en: [
@@ -95,6 +97,12 @@ const copy = {
       "A teal anglepoise desk lamp on a wooden table beside books",
       "The same lamp alone on a steel desk in the dark, lighting the frame",
       "The paint, springs and shade are unchanged; the books are gone.",
+    ],
+    skate: [
+      "Roller skate on an orange sweep",
+      "A white roller skate with blue wheels on a white background",
+      "The same skate floating on an orange gradient with a long shadow",
+      "The boot, laces and wheels are unchanged; only the set and the light are new.",
     ],
     gallery: "Made from text alone",
     galleryBody:
@@ -184,6 +192,12 @@ const copy = {
       "同一盏灯单独放在暗处的钢桌上，自己照亮画面",
       "漆面、弹簧和灯罩都没变，书不见了。",
     ],
+    skate: [
+      "橙色背景上的旱冰鞋",
+      "白底上一只白色旱冰鞋，蓝轮子",
+      "同一只旱冰鞋浮在橙色渐变上，带一道长影",
+      "鞋身、鞋带和轮子都没变，换的只是布景和光。",
+    ],
     gallery: "仅用文字生成的作品",
     galleryBody: "下面两张都是根据文字描述生成的最终成品，均未上传参考图。",
     poster: "PHASE SHIFT 双人演出海报",
@@ -263,6 +277,12 @@ const copy = {
       "木の机で本の横に置かれた青緑のアームランプ",
       "同じランプが暗い部屋の鉄の机に一台だけ置かれ、自ら画面を照らす",
       "塗装、バネ、シェードはそのまま。本は消えています。",
+    ],
+    skate: [
+      "オレンジの背景のローラースケート",
+      "白い背景に置かれた白いローラースケートと青い車輪",
+      "同じスケートがオレンジのグラデーションに浮かび、長い影を落とす",
+      "ブーツ、紐、車輪はそのまま。変わったのは舞台と光だけです。",
     ],
     gallery: "文章だけで生成した作品",
     galleryBody: "以下はいずれも参考写真を使わず、文章から生成した完成画像です。",
@@ -349,6 +369,12 @@ const copy = {
       "나무 책상에서 책 옆에 놓인 청록색 스탠드 램프",
       "같은 램프가 어두운 방의 철제 책상에 하나만 놓여 스스로 화면을 비추는 모습",
       "도장, 스프링, 갓은 그대로이고 책은 사라집니다.",
+    ],
+    skate: [
+      "주황 배경의 롤러스케이트",
+      "흰 배경 위의 흰 롤러스케이트와 파란 바퀴",
+      "같은 스케이트가 주황 그라데이션 위에 떠 있고 긴 그림자가 생김",
+      "부츠와 끈, 바퀴는 그대로이고 배경과 빛만 새로워집니다.",
     ],
     gallery: "글만으로 만든 작품",
     galleryBody: "아래 두 작품은 참고 사진 없이 글로 설명해서 만든 최종 이미지입니다.",
@@ -454,6 +480,7 @@ export function getFutureArtComparison(locale: MarketingLocale): ToolPageExample
           ["chair", futureArtStyle.chairSrc, futureArtStyle.chairCampaignSrc],
           ["vase", futureArtStyle.vaseSrc, futureArtStyle.vaseCampaignSrc],
           ["lamp", futureArtStyle.lampSrc, futureArtStyle.lampCampaignSrc],
+          ["skate", futureArtStyle.skateSrc, futureArtStyle.skateCampaignSrc],
         ] as const
       ).map(([key, beforeSrc, afterSrc]) => {
         const [title, beforeAlt, afterAlt, note] = c[key];

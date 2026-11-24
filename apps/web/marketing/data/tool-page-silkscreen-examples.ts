@@ -143,5 +143,41 @@ export const silkscreenExampleSection = {
       afterSrc: "/silkscreen/boombox-after.webp",
       afterAlt: "Boombox photograph transformed into a classical silkscreen print",
     },
+    {
+      title: {
+        en: "Banana bunch to pop print",
+        "zh-CN": "香蕉串转波普印",
+        ja: "バナナをポッププリントに",
+        ko: "바나나를 팝 프린트로",
+      },
+      note: {
+        en: "Yellow fruit, a hot pink field and one black shadow line, printed as three flat screens.",
+        "zh-CN": "黄色果实、桃红底色和一条黑色影线，用三个平涂网版印出。",
+        ja: "黄色い実、ホットピンクの地、黒い影線を三つのフラットな版で刷ります。",
+        ko: "노란 열매, 핫핑크 바탕, 검은 그림자 선을 세 개의 평면 판으로 인쇄합니다.",
+      },
+      beforeSrc: "/silkscreen/banana-original.webp",
+      beforeAlt: "Yellow bananas arranged on a pink surface",
+      afterSrc: "/silkscreen/banana-after.webp",
+      afterAlt: "Bananas printed as a three-colour pop silkscreen",
+    },
+    {
+      title: {
+        en: "Keyboard to spot-colour print",
+        "zh-CN": "键盘转专色印",
+        ja: "キーボードをスポットカラーに",
+        ko: "키보드를 별색 인쇄로",
+      },
+      note: {
+        en: "Key rows stay readable in red, black and cream with a slight screen shift.",
+        "zh-CN": "键位在红、黑、奶油三色里依然清楚，网版略有错位。",
+        ja: "赤、黒、クリームの版でキーの列は読み取れ、わずかな版ずれが残ります。",
+        ko: "빨강, 검정, 크림 판으로 키 배열이 읽히고 판이 살짝 어긋납니다.",
+      },
+      beforeSrc: "/silkscreen/keyboard-original.webp",
+      beforeAlt: "Black and red mechanical keyboard photographed at an angle",
+      afterSrc: "/silkscreen/keyboard-after.webp",
+      afterAlt: "Mechanical keyboard printed in red, black and cream spot screens",
+    },
   ],
 };
