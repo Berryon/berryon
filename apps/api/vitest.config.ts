@@ -9,6 +9,7 @@ dotenv.config({ path: path.resolve(__dirname, ".env") });
 // All other tests retain the existing cleanup and serial execution.
 const unitTests = [
   "allowed-origins",
+  "live-smoke-selection",
   "agent-image-resolver",
   "agent-model/remote-image-retry",
   "agent-model/anthropic-adapter",
