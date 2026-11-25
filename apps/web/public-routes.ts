@@ -418,6 +418,12 @@ export const publicRouteEntries = [
     module: "pages/public/ai-christmas-video.tsx",
     locales: [],
   },
+  {
+    id: "animate-old-photos",
+    path: "animate-old-photos",
+    module: "pages/public/animate-old-photos.tsx",
+    locales: [],
+  },
 ] as const;
 
 export const publicPrerenderPaths = [

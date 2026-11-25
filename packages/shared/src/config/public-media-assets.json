@@ -7506,5 +7506,41 @@
     "contentType": "image/webp",
     "width": 1000,
     "height": 666
+  },
+  "/animate-old-photos/daughter-smile-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/5fa3b7623f846e92/animate-old-photos/daughter-smile-poster.webp",
+    "sha256": "5fa3b7623f846e92cc21577b888b44214cf221cb03c7e9c94c521136130c0aff",
+    "bytes": 52028,
+    "contentType": "image/webp",
+    "width": 496,
+    "height": 864
+  },
+  "/animate-old-photos/daughter-smile.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/75d82d91d5f2a91e/animate-old-photos/daughter-smile.mp4",
+    "sha256": "75d82d91d5f2a91eba375906e4617431dc0883593ee05dad2cebe67ab7cf5463",
+    "bytes": 757907,
+    "contentType": "video/mp4"
+  },
+  "/animate-old-photos/mother-blink-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/3140471a45a8853b/animate-old-photos/mother-blink-poster.webp",
+    "sha256": "3140471a45a8853b48adc885bd70208d81491ff94d968532be3e436c5266c30b",
+    "bytes": 54504,
+    "contentType": "image/webp",
+    "width": 496,
+    "height": 864
+  },
+  "/animate-old-photos/mother-blink.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/dd694a84b922a60d/animate-old-photos/mother-blink.mp4",
+    "sha256": "dd694a84b922a60d10bb9b4e35296bef8059c8a046ce6680af11a7f7e4bee240",
+    "bytes": 726552,
+    "contentType": "video/mp4"
+  },
+  "/animate-old-photos/og.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/fb1390c16f422117/animate-old-photos/og.webp",
+    "sha256": "fb1390c16f422117f44822f1f67901625bc0b3a7875a70f754c48b9b94299bc1",
+    "bytes": 36408,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 630
   }
 }
