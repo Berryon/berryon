@@ -175,9 +175,12 @@ const API_NON_PRODUCT_SCRIPT_INPUTS = new Set([
   "apps/api/src/test/mocks.ts",
   "apps/api/src/test/moodboard-fixtures.ts",
   "apps/api/scripts/test-deepseek-mastra.ts",
+  "apps/api/scripts/upload-verify-shots.ts",
 ]);
 const API_FOCUSED_TEST_MAP = new Map([
   ["scripts/agent-journey-evidence.ts", ["src/routes/agent/agent-journey-evidence.test.ts"]],
+  ["scripts/agent-eval-splits.ts", ["src/routes/agent/agent-eval-splits.test.ts"]],
+  ["scripts/agent-flow-scenarios.ts", ["src/routes/agent/agent-eval-splits.test.ts"]],
   [
     "scripts/backfill-video-covers.ts",
     ["src/lib/media-cover.test.ts", "src/lib/upload-video-cover.test.ts"],

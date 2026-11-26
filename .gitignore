@@ -61,6 +61,8 @@ i18n-profile.json
 !/.agents/skills/agent-journey-eval/**
 !/.agents/skills/source-command-agent-test/
 !/.agents/skills/source-command-agent-test/**
+!/.agents/skills/verify-web/
+!/.agents/skills/verify-web/**
 /.claude/skills/
 /skills-lock.json
 
@@ -75,3 +77,6 @@ apps/api/.local/
 
 # Local Playwright CLI debug logs
 .playwright-cli/
+
+# Local visual verification output (pnpm verify:web)
+/artifacts/
