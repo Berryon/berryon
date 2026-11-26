@@ -20,6 +20,10 @@ export const canvasErrors = {
   localReferenceUploadRequired: "本地参考图需要先上传后才能生成。",
   generateStoryboardFailed: "生成分镜表失败",
   generation: {
+    generation_input_preparation_failed: "图片预处理失败，积分已退回。",
+    generation_attempt_preparation_failed: "生成任务准备失败，积分已退回。",
+    generation_lane_admission_failed: "生成任务加入队列失败，积分已退回。",
+    generation_start_failed: "生成任务启动失败，积分已退回。",
     contentPolicy:
       "模型服务的内容审核拒绝了本次请求。请检查描述与参考图；若认为是误判，可通过反馈联系我们。",
     outputPolicy: "生成结果未通过平台内容审核，已停止交付。",

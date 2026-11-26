@@ -24,6 +24,7 @@ import {
 } from "@/lib/decompose-canvas-task";
 import { createDecomposedLayerShape, sortLayersForCreation } from "@/lib/decompose-client";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
+import { getGenerationPreparationErrorMessage } from "@/lib/generation-preparation-error";
 import { removePlaceholderShape } from "@/lib/image-assets";
 import { useAgentStore } from "./use-agent-store";
 
@@ -186,10 +187,7 @@ function getDecompositionCanvasSize(
 
 /**
  * Finalize a failed decompose task: tear down the placeholder, clear the
- * context entry, and surface a user-visible toast. We map the
- * `DECOMPOSE_NO_SUBJECT` error code to a dedicated copy ("no subjects
- * found in this image") and fall back to the generic "split layers failed"
- * for everything else.
+ * context entry, and surface a user-visible toast.
  */
 export function finalizeFailedDecomposeTask(
   task: GenerationTaskSummary,
@@ -211,5 +209,5 @@ export function finalizeFailedDecomposeTask(
     task.errorCode === ERROR_CODES.DECOMPOSE_NO_SUBJECT
       ? "canvas:floatingToolbar.decomposeNoSubject"
       : "canvas:floatingToolbar.decomposeFailed";
-  toast.error(i18n.t(messageKey));
+  toast.error(getGenerationPreparationErrorMessage(task.errorCode) ?? i18n.t(messageKey));
 }

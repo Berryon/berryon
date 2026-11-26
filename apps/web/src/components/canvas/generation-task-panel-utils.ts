@@ -4,6 +4,7 @@ import {
   type GenerationTaskSummary,
   isApimartContentPolicyMessage,
 } from "@repo/shared";
+import { getGenerationPreparationErrorMessage } from "@/lib/generation-preparation-error";
 import { getModelDisplayName } from "@/lib/model-display";
 
 export function getGenerationTaskActionKind(status: GenerationTaskSummary["status"]) {
@@ -134,7 +135,7 @@ export function getGenerationTaskErrorMessage(
     return copy.contentPolicy;
   }
 
-  return task.errorMessage;
+  return getGenerationPreparationErrorMessage(task.errorCode) ?? task.errorMessage;
 }
 
 export function getRecentTaskSummary(

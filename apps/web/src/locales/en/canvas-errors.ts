@@ -20,6 +20,13 @@ export const canvasErrors = {
   localReferenceUploadRequired: "Local reference images must upload before generation.",
   generateStoryboardFailed: "Failed to generate storyboard table",
   generation: {
+    generation_input_preparation_failed:
+      "Image preparation failed. Your credits have been refunded.",
+    generation_attempt_preparation_failed:
+      "Generation could not be prepared. Your credits have been refunded.",
+    generation_lane_admission_failed:
+      "Generation could not enter the processing queue. Your credits have been refunded.",
+    generation_start_failed: "Generation could not start. Your credits have been refunded.",
     contentPolicy:
       "The model service declined this request during content review. Check the description and reference images; if you think this was a mistake, contact us through Feedback.",
     outputPolicy:

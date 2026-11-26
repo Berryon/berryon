@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { GenerationTaskSummary } from "@repo/shared";
+import { i18n, i18nReady } from "@/i18n";
 import {
   getGenerationTaskActionKind,
   getGenerationTaskErrorMessage,
@@ -179,4 +180,22 @@ test("submission_unknown is only a running task state", () => {
     ),
     false,
   );
+});
+
+test("preparation failure explains the refund in the selected canvas language", async () => {
+  await i18nReady;
+  await i18n.loadNamespaces("canvas");
+  for (const [language, expected] of [
+    ["en", "Image preparation failed. Your credits have been refunded."],
+    ["zh-CN", "图片预处理失败，积分已退回。"],
+  ]) {
+    await i18n.changeLanguage(language);
+    assert.equal(
+      getGenerationTaskErrorMessage(
+        { errorCode: "generation_input_preparation_failed", errorMessage: "private host" },
+        policyCopy,
+      ),
+      expected,
+    );
+  }
 });
