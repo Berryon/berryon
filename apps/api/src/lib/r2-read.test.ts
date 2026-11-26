@@ -28,6 +28,16 @@ describe("bounded R2 reads", () => {
     vi.unstubAllEnvs();
   });
 
+  it("falls back to the configured default bucket when no generation override is set", async () => {
+    vi.stubEnv("GENERATION_MEDIA_R2_BUCKET", "");
+    send.mockResolvedValue({ Body: Readable.from([Buffer.from("new-only")]) });
+    expect(await readR2Bytes("generation-results/new-task/0", 20)).toEqual(Buffer.from("new-only"));
+    expect(send.mock.calls[0]![0].input).toEqual({
+      Bucket: "unit-media",
+      Key: "generation-results/new-task/0",
+    });
+  });
+
   it("rejects a pre-aborted read without sending a request", async () => {
     const reason = new Error("Agent cancelled");
     await expect(readR2Bytes("uploads/image", 4, AbortSignal.abort(reason))).rejects.toBe(reason);

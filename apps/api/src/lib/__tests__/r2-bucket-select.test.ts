@@ -18,6 +18,17 @@ describe("resolveR2Bucket", () => {
     expect(resolveR2Bucket("generation-results/task/attempt/0")).toBe("berryon-medias");
   });
 
+  it("defaults generation results to the consolidated bucket when no override is set", () => {
+    delete process.env.GENERATION_MEDIA_R2_BUCKET;
+    delete process.env.R2_BUCKET;
+    expect(resolveR2Bucket("generation-results/task/attempt/0")).toBe("berryon-images");
+  });
+
+  it("defaults other media keys to the consolidated bucket when R2_BUCKET is unset", () => {
+    delete process.env.R2_BUCKET;
+    expect(resolveR2Bucket("assets/abc.png")).toBe("berryon-images");
+  });
+
   it("routes agent-logs keys to the dedicated agent-log bucket", () => {
     expect(resolveR2Bucket("agent-logs/dev/run.json")).toBe("berryon-agent-logs");
   });

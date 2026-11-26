@@ -25,7 +25,11 @@ export const MEDIA_RESULT_CDN_HOSTS = ["media.berryon.ai", "media.berryon.art"] 
 export const MEDIA_CDN_HOSTS = [...MEDIA_IMAGE_CDN_HOSTS, ...MEDIA_RESULT_CDN_HOSTS] as const;
 
 export type MediaCdnHost = (typeof MEDIA_CDN_HOSTS)[number];
-export type MediaBucket = "berryon-images" | "berryon-medias";
+
+/** Consolidated bucket for every media host; `berryon-medias` is rollback-only. */
+export const MEDIA_CONSOLIDATED_BUCKET = "berryon-images" as const;
+
+export type MediaBucket = typeof MEDIA_CONSOLIDATED_BUCKET | "berryon-medias";
 
 export const VIDEO_COVER_SUFFIX = "_cover.webp";
 export const VIDEO_COVER_WIDTH = 960;
@@ -46,7 +50,7 @@ export function isImageCdnHost(hostname: string): boolean {
 
 /** Which R2 bucket stores the object behind a media host, or null for foreign hosts. */
 export function mediaBucketForHost(hostname: string): MediaBucket | null {
-  return isMediaCdnHost(hostname) ? "berryon-images" : null;
+  return isMediaCdnHost(hostname) ? MEDIA_CONSOLIDATED_BUCKET : null;
 }
 
 /** Covers are stored next to the source object: `<original-key>_cover.webp`. */

@@ -12,7 +12,7 @@
  * Consumers: just use `env`. Do not wrap or re-parse.
  */
 
-import { MEDIA_CANONICAL_CDN_HOST } from "@repo/shared";
+import { MEDIA_CANONICAL_CDN_HOST, MEDIA_CONSOLIDATED_BUCKET } from "@repo/shared";
 import { z } from "zod";
 import { allowedOriginsEnv } from "./lib/allowed-origins";
 
@@ -116,9 +116,9 @@ const envSchema = z
     R2_ACCOUNT_ID: z.string().optional(),
     R2_ACCESS_KEY_ID: z.string().optional(),
     R2_SECRET_ACCESS_KEY: z.string().optional(),
-    R2_BUCKET: z.string().default("berryon-medias"),
+    R2_BUCKET: z.string().default(MEDIA_CONSOLIDATED_BUCKET),
     R2_CDN_DOMAIN: z.string().default(MEDIA_CANONICAL_CDN_HOST),
-    GENERATION_MEDIA_R2_BUCKET: z.string().default("berryon-medias"),
+    GENERATION_MEDIA_R2_BUCKET: z.string().default(MEDIA_CONSOLIDATED_BUCKET),
     // Generation/payment runtime migration. The default preserves the standalone Worker.
     GENERATION_EXECUTION_ENGINE: z
       .enum(["legacy_worker", "cloudflare_workflow", "canary"])
