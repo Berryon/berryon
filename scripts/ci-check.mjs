@@ -181,6 +181,8 @@ const API_FOCUSED_TEST_MAP = new Map([
   ["scripts/agent-journey-evidence.ts", ["src/routes/agent/agent-journey-evidence.test.ts"]],
   ["scripts/agent-eval-splits.ts", ["src/routes/agent/agent-eval-splits.test.ts"]],
   ["scripts/agent-flow-scenarios.ts", ["src/routes/agent/agent-eval-splits.test.ts"]],
+  ["scripts/agent-flow-lark-export.ts", ["src/routes/agent/agent-flow-lark-export.test.ts"]],
+  ["scripts/test-agent-flow.ts", ["src/routes/agent/agent-eval-splits.test.ts"]],
   [
     "scripts/backfill-video-covers.ts",
     ["src/lib/media-cover.test.ts", "src/lib/upload-video-cover.test.ts"],
