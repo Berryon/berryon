@@ -98,3 +98,26 @@ A merged fix can be silently reverted by a stale worktree commit that rewrites i
 guard test were deleted by a feature commit whose parent already contained them). When a PR touches
 these shared primitives unexpectedly, or when a page regresses, re-run the checks above and verify
 the deployed surface instead of trusting the earlier merge.
+
+## Workspace visual system (Void)
+
+The app workspace is black/white/gray, content-forward, with a cinematic workstation feel. Public
+pages keep the light Marketing theme above; do not impose workspace dark surfaces or compact
+layouts on them.
+
+- Semantic tokens only: `bg-card`, `bg-muted`, `bg-background`, `text-foreground`,
+  `text-muted-foreground`, `border-border`, `bg-primary`, `text-primary-foreground`. No hardcoded
+  gray utilities or colored surfaces such as `bg-blue-500`; colored text only for
+  `text-destructive` or narrow semantic status exceptions.
+- Buttons are solid fills, not gradients. Inputs and textareas need `bg-background`. Use
+  `text-primary-foreground`, not `text-white`, on `bg-primary`.
+- Canvas shapes use a 12px radius (`rounded-xl`); custom shapes use `ShapeContainer`, and shape
+  cards use `bg-surface` to separate from the canvas background.
+- Keep panels compact, dense, and quiet. Use restrained dark glass, thin borders, and subtle depth
+  only when it improves hierarchy. Content should be the strongest color on the canvas.
+- Avoid unnecessary secondary labels and descriptions; let the layout do the explaining. Avoid
+  oversized utility-panel headings, marketing cards for tool menus, playful/bubbly UI, and dominant
+  colorful surfaces.
+- Ongoing Agent status text uses the shared `Shimmer` with specific phase labels. Stop it for
+  completed, failed, or cancelled states; do not pair it with a spinner. Keep measurable progress
+  bars and respect reduced motion through the shared styles.

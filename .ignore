@@ -1,0 +1,3 @@
+# Excluded from ripgrep-based search (including agent search) by default.
+# Archived docs are historical; open them by path or search with `rg --no-ignore-dot`.
+docs/archive/
