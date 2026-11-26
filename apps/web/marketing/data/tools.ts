@@ -229,9 +229,9 @@ const rawToolPages = [
       },
     ],
     seo: {
-      title: "AI Character Sheet Generator & Turnaround | Berryon",
+      title: "AI Character Sheet Generator: Consistent Turnaround | Berryon",
       description:
-        "Upload a character and get a turnaround reference sheet: front, side, back, expressions, and palette. New accounts get 100 free credits, enough for this sheet.",
+        "Keep the same face, outfit, and colors across front, side, and back views. One turnaround reference sheet with expressions and a palette. 100 free credits.",
       canonicalPath: "/ai-character-sheet-generator",
     },
   },
