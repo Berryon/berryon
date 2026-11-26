@@ -4,7 +4,21 @@ import { SITE_BASE_URL as SITE_URL } from "../marketing/lib/routes.ts";
 
 const outputDirectory = path.resolve(import.meta.dirname, "../build/client");
 
-function getIndexablePaths(directory) {
+function readMeta(html, key, value) {
+  const tag = new RegExp(`<meta\\b[^>]*${key}="${value}"[^>]*>`, "i").exec(html)?.[0];
+  if (!tag) return null;
+  return /content="([^"]*)"/i.exec(tag)?.[1] ?? null;
+}
+
+/** The example image a page shows first; it is also the OG image. */
+function pageImages(html) {
+  const image = readMeta(html, "property", "og:image");
+  if (!image) return [];
+  const title = /<title>([^<]*)<\/title>/i.exec(html)?.[1] ?? null;
+  return [{ loc: image.startsWith("http") ? image : `${SITE_URL}${image}`, title }];
+}
+
+function getIndexablePages(directory) {
   return fs
     .globSync("**/index.html", { cwd: directory })
     .filter((relativePath) => {
@@ -19,26 +33,35 @@ function getIndexablePaths(directory) {
     })
     .map((relativePath) => {
       const route = relativePath.replace(/\/?index\.html$/, "");
-      return route ? `/${route}` : "/";
+      const html = fs.readFileSync(path.join(directory, relativePath), "utf8");
+      return { route: route ? `/${route}` : "/", images: pageImages(html) };
     })
-    .sort();
+    .sort((a, b) => a.route.localeCompare(b.route));
 }
 
 function escapeXml(value) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
-const paths = getIndexablePaths(outputDirectory);
-if (!paths.includes("/") || paths.length < 2) {
+const pages = getIndexablePages(outputDirectory);
+if (!pages.some((page) => page.route === "/") || pages.length < 2) {
   throw new Error("Prerender output does not contain the expected indexable public routes");
 }
 
 const sitemap = [
   '<?xml version="1.0" encoding="UTF-8"?>',
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-  ...paths.map(
-    (route) => `  <url><loc>${escapeXml(`${SITE_URL}${route === "/" ? "" : route}`)}</loc></url>`,
-  ),
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+  ...pages.map((page) => {
+    const loc = escapeXml(`${SITE_URL}${page.route === "/" ? "" : page.route}`);
+    if (page.images.length === 0) return `  <url><loc>${loc}</loc></url>`;
+    const images = page.images
+      .map((image) => {
+        const title = image.title ? `<image:title>${escapeXml(image.title)}</image:title>` : "";
+        return `<image:image><image:loc>${escapeXml(image.loc)}</image:loc>${title}</image:image>`;
+      })
+      .join("");
+    return `  <url><loc>${loc}</loc>${images}</url>`;
+  }),
   "</urlset>",
   "",
 ].join("\n");
@@ -53,4 +76,5 @@ const sitemapIndex = [
 
 fs.writeFileSync(path.join(outputDirectory, "sitemap-0.xml"), sitemap);
 fs.writeFileSync(path.join(outputDirectory, "sitemap-index.xml"), sitemapIndex);
-console.log(`[sitemap] wrote ${paths.length} indexable routes`);
+const imageCount = pages.reduce((total, page) => total + page.images.length, 0);
+console.log(`[sitemap] wrote ${pages.length} indexable routes with ${imageCount} images`);
