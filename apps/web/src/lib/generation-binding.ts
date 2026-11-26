@@ -130,13 +130,13 @@ function sanitizeSerializableValue(value: unknown): SerializableMetaValue | unde
     return undefined;
   }
 
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "boolean"
-  ) {
+  if (value === null || typeof value === "string" || typeof value === "boolean") {
     return value;
+  }
+
+  // NaN and ±Infinity are not JSON: persistence would silently turn them into null.
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : undefined;
   }
 
   if (Array.isArray(value)) {
