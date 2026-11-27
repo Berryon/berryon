@@ -10,6 +10,7 @@ export const workerStages = [
   "submission",
   "reconciliation",
   "poll-provider",
+  "moderate-output",
   "materialization",
   "settlement",
   "release-lane",
