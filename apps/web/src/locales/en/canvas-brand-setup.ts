@@ -158,6 +158,7 @@ export const brandSetup = {
     title: "Project Brand Kit",
     description: "Choose the Brand Kit that future Agent replies should use.",
     use: "Use Brand Kit",
+    short: "Brand",
     active: "Brand · {{brandName}}",
     current: "This project is using {{brandName}}.",
     unavailable: "Brand Kit unavailable",

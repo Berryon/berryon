@@ -1,5 +1,5 @@
 import { XIcon } from "@phosphor-icons/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BetaBadge } from "@/components/common/beta-badge";
 import { useAgentEvents } from "@/hooks/use-agent-events";
@@ -59,9 +59,14 @@ function ChatTriggerButton() {
 interface ChatPanelProps {
   canvasReady?: boolean;
   onInitialDraftHandled?: () => void;
+  composerAccessory?: ReactNode;
 }
 
-function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPanelProps) {
+function ChatPanelExpanded({
+  canvasReady = true,
+  onInitialDraftHandled,
+  composerAccessory,
+}: ChatPanelProps) {
   const closePanel = useAgentStore((state) => state.closePanel);
   const hydrateMessages = useAgentStore((state) => state.hydrateMessages);
   const prependOlderMessages = useAgentStore((state) => state.prependOlderMessages);
@@ -481,6 +486,7 @@ function ChatPanelExpanded({ canvasReady = true, onInitialDraftHandled }: ChatPa
               key={historyScope}
               disabled={!isMessageHistoryReady || !canvasReady}
               onInitialDraftHandled={onInitialDraftHandled}
+              accessory={composerAccessory}
             />
           ) : null}
         </div>

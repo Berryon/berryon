@@ -30,6 +30,10 @@ export const sharing = {
     publicHelp: "Anyone can view without an account and comment after signing in.",
     publicWarning: "The canvas and existing comments will be visible to link visitors.",
     copyLink: "Copy link",
+    publishTitle: "Publish to Explore",
+    publishDescription:
+      "Pick results to share with the community so others can view and remix them.",
+    publishAction: "Publish",
     resetLink: "Reset link",
     enableLinkTitle: "Allow anyone with the link?",
     enableLinkDescription:

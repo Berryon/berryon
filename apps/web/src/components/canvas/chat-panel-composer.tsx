@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   type ChangeEvent,
   type DragEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -69,9 +70,12 @@ function getChatDraftStorageKey(projectId: string | null) {
 export function ChatPanelComposer({
   disabled = false,
   onInitialDraftHandled,
+  accessory,
 }: {
   disabled?: boolean;
   onInitialDraftHandled?: () => void;
+  /** Project-level generation context shown beside the skill picker, e.g. the brand kit. */
+  accessory?: ReactNode;
 }) {
   const { data: session, isPending: isSessionPending } = useSession();
   const canvasEditor = useAgentStore((state) => state.editorRef);
@@ -635,7 +639,7 @@ export function ChatPanelComposer({
             )}
           </p>
         )}
-        <div className="px-3 pb-1">
+        <div className="flex min-w-0 items-center gap-1 px-3 pb-1">
           <SkillPicker
             disabled={composerDisabled}
             committedSkillId={document.skill?.skillId ?? null}
@@ -644,6 +648,7 @@ export function ChatPanelComposer({
               composerEditorRef.current?.insertSkill(skill);
             }}
           />
+          {accessory}
         </div>
         <ComposerControlRow
           currentPrompt={document.text}

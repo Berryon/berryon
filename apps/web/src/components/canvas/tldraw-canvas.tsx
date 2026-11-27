@@ -31,6 +31,7 @@ import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { AgentQuestionCanvasPicker } from "./agent-question-canvas-picker";
+import { BrandKitChip } from "./brand-kit-chip";
 import { CanvasAssetDialog } from "./canvas-asset-dialog";
 import { useCanvasBackgroundTheme } from "./canvas-background-themes";
 import { CanvasContextMenu } from "./canvas-context-menu";
@@ -137,8 +138,6 @@ function InFrontOfTheCanvas() {
         onSave={props?.onSave}
         isSaving={props?.isSaving ?? false}
         saveStatus={props?.saveStatus ?? "idle"}
-        brandBrief={props?.brandBrief ?? null}
-        brandBindingStatus={props?.brandBindingStatus ?? "checking"}
       />
       <CanvasEmptyState
         key={props?.projectId}
@@ -502,6 +501,13 @@ export function TldrawCanvas({
         <ChatPanel
           canvasReady={starterSeedReadyKey === starterSeedKey}
           onInitialDraftHandled={handleInitialPendingDraftHandled}
+          composerAccessory={
+            <BrandKitChip
+              projectId={projectId}
+              brandBrief={brandBrief}
+              brandBindingStatus={brandBindingStatus}
+            />
+          }
         />
       </div>
     </CanvasMediaProvider>

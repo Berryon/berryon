@@ -14,6 +14,7 @@ import { sketchBoard } from "./canvas-sketch-board";
 import { storyboardTable } from "./canvas-storyboard";
 import { taskCenter } from "./canvas-task-center";
 import { taskDetail } from "./canvas-task-detail";
+import { canvasTopBarMenu } from "./canvas-top-bar-menu";
 
 export const canvas = {
   appendLab,
@@ -58,18 +59,17 @@ export const canvas = {
   },
   sketchBoard,
   topBar: {
+    ...canvasTopBarMenu,
     back: "返回",
     saveProject: "保存项目",
     retrySave: "保存失败 · 重试",
     saving: "保存中",
     saved: "已保存",
-    manualSave: "手动保存",
     openBilling: "打开计费",
     openSubscription: "打开订阅方案",
     buyCredits: "购买算力",
     script: "脚本",
     storyboard: "分镜表",
-    clickToRename: "点击重命名",
   },
   publish: canvasPublish,
   page: {

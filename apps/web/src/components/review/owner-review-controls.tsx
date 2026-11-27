@@ -8,7 +8,13 @@ import { ReviewCommentControls } from "./review-comments";
 import { ReviewPresenceAvatars, ReviewPresenceCursors, useReviewCamera } from "./review-presence";
 import { ShareDialog } from "./share-dialog";
 
-export function OwnerReviewControls({ projectId }: { projectId: string }) {
+export function OwnerReviewControls({
+  projectId,
+  onPublishToExplore,
+}: {
+  projectId: string;
+  onPublishToExplore?: () => void;
+}) {
   const { t } = useTranslation("review");
   const editor = useAgentStore((state) => state.editorRef);
   const [shareOpen, setShareOpen] = useState(false);
@@ -39,7 +45,12 @@ export function OwnerReviewControls({ projectId }: { projectId: string }) {
         <ShareNetworkIcon />
         <span className="hidden lg:inline">{t("share")}</span>
       </Button>
-      <ShareDialog projectId={projectId} open={shareOpen} onOpenChange={setShareOpen} />
+      <ShareDialog
+        projectId={projectId}
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        onPublishToExplore={onPublishToExplore}
+      />
     </>
   );
 }

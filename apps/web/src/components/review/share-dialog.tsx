@@ -1,6 +1,7 @@
 import {
   DotsThree,
   EnvelopeSimple,
+  GlobeHemisphereWest,
   LinkSimple,
   LockSimple,
   Repeat,
@@ -45,6 +46,8 @@ export interface ShareDialogProps {
   projectId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Hands off to the Explore publish flow; omitted where publishing is unavailable. */
+  onPublishToExplore?: () => void;
 }
 
 function initials(name: string) {
@@ -55,7 +58,12 @@ function reviewUrl(projectId: string, token?: string | null) {
   return new URL(getReviewRoute(projectId, token ?? undefined), window.location.origin).toString();
 }
 
-export function ShareDialog({ projectId, open, onOpenChange }: ShareDialogProps) {
+export function ShareDialog({
+  projectId,
+  open,
+  onOpenChange,
+  onPublishToExplore,
+}: ShareDialogProps) {
   const { t, i18n } = useTranslation(["sharing", "common"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const { data: session } = useSession();
@@ -388,6 +396,33 @@ export function ShareDialog({ projectId, open, onOpenChange }: ShareDialogProps)
               </Button>
             </div>
           </div>
+
+          {onPublishToExplore ? (
+            <div className="flex items-center justify-between gap-4 border-t border-border pt-5">
+              <div className="flex min-w-0 gap-3">
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+                  <GlobeHemisphereWest className="h-4 w-4 text-muted-foreground" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-medium">{t("sharing:dialog.publishTitle")}</h3>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {t("sharing:dialog.publishDescription")}
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="shrink-0"
+                onClick={() => {
+                  handleOpenChange(false);
+                  onPublishToExplore();
+                }}
+              >
+                {t("sharing:dialog.publishAction")}
+              </Button>
+            </div>
+          ) : null}
         </div>
       </DialogContent>
     </Dialog>

@@ -421,7 +421,6 @@ function ResizableDockLab() {
         projectName="Agent Panel Lab Canvas"
         isSaving={false}
         saveStatus="saved"
-        brandBindingStatus="unbound"
       />
       <ChatPanel />
     </div>

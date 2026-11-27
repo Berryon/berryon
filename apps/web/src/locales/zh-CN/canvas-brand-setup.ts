@@ -154,6 +154,7 @@ export const brandSetup = {
     title: "项目品牌套件",
     description: "选择后续 Agent 回复要使用的品牌套件。",
     use: "使用品牌套件",
+    short: "品牌",
     active: "品牌 · {{brandName}}",
     current: "这个项目正在使用「{{brandName}}」。",
     unavailable: "品牌状态暂不可用",

@@ -110,15 +110,19 @@ test("chat panel exposes a resizable dock edge for width changes", () => {
   assert.match(zhLocale, /resizePanel/);
 });
 
-test("canvas top bar caps the project name save capsule width", () => {
+test("canvas top bar folds project actions into one menu", () => {
   const topBarSource = readFileSync(resolve(import.meta.dirname, "canvas-top-bar.tsx"), "utf8");
+  const canvasSource = readFileSync(resolve(import.meta.dirname, "tldraw-canvas.tsx"), "utf8");
 
-  assert.match(topBarSource, /max-w-\[300px\]/);
-  assert.match(topBarSource, /overflow-hidden rounded-full/);
-  assert.match(topBarSource, /focus-within:border-ring\/80/);
-  assert.match(topBarSource, /bg-background\/0 px-2 md:px-4/);
-  assert.doesNotMatch(topBarSource, /h-8 w-32 rounded-md border/);
-  assert.match(topBarSource, /className="block min-w-0 flex-1 truncate/);
+  // The project name is the menu trigger and stays truncated.
+  assert.match(topBarSource, /truncate md:max-w-\[240px\]/);
+  assert.match(topBarSource, /topBar\.rename/);
+  assert.match(topBarSource, /topBar\.saveNow/);
+  // Publishing moves into the Share dialog; brand kit moves into the Agent composer.
+  assert.match(topBarSource, /onPublishToExplore=/);
+  assert.doesNotMatch(topBarSource, /t\("publish\.button"\)/);
+  assert.doesNotMatch(topBarSource, /BrandKit/);
+  assert.match(canvasSource, /composerAccessory=\{\s*<BrandKitChip/);
 });
 
 test("chat panel composer keeps canvas references inline and independently removable", () => {

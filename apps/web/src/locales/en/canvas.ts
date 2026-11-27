@@ -14,6 +14,7 @@ import { sketchBoard } from "./canvas-sketch-board";
 import { storyboardTable } from "./canvas-storyboard";
 import { taskCenter } from "./canvas-task-center";
 import { taskDetail } from "./canvas-task-detail";
+import { canvasTopBarMenu } from "./canvas-top-bar-menu";
 
 export const canvas = {
   appendLab,
@@ -60,18 +61,17 @@ export const canvas = {
   },
   sketchBoard,
   topBar: {
+    ...canvasTopBarMenu,
     back: "Back",
     saveProject: "Save project",
     retrySave: "Save failed · Retry",
     saving: "Saving",
     saved: "Saved",
-    manualSave: "Save",
     openBilling: "Open billing",
     openSubscription: "Open subscription plans",
     buyCredits: "Buy credits",
     script: "Script",
     storyboard: "Storyboard",
-    clickToRename: "Click to rename",
   },
   publish: canvasPublish,
   page: {
