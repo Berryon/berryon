@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./editable-layer": "./src/schemas/editable-layer.ts",
+    "./worker-sentry": "./src/worker-sentry.ts",
     "./media-location": "./src/media-location.ts"
   },
   "scripts": {
