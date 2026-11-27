@@ -357,6 +357,9 @@ const API_FOCUSED_TEST_MAP = new Map([
     "scripts/generate-style-pair-proofs.ts",
     ["src/routes/marketing-tools/internal-prompts.test.ts"],
   ],
+  ["scripts/pdp-packs/generate.ts", ["src/lib/pdp-pack/prompt.test.ts"]],
+  ["scripts/pdp-packs/qa.ts", ["src/lib/pdp-pack/prompt.test.ts"]],
+  ["scripts/pdp-packs/board.ts", ["src/lib/pdp-pack/board-layout.test.ts"]],
   [
     "src/routes/marketing-tools/generation-prompts.ts",
     [

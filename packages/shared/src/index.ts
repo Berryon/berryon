@@ -76,6 +76,8 @@ export * from "./schemas/moodboard";
 export * from "./schemas/node-flow";
 // Order schemas
 export * from "./schemas/order";
+// PDP pack schemas
+export * from "./schemas/pdp-pack";
 // Project schemas
 export * from "./schemas/project";
 export * from "./schemas/project-folder";

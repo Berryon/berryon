@@ -65,6 +65,8 @@ unitTests.push("src/routes/agent/agent-eval-splits.test.ts");
 unitTests.push("src/routes/registration-attribution.test.ts");
 unitTests.push("src/routes/payment-error-reporting.test.ts");
 unitTests.push("src/routes/marketing-tools/internal-prompts.test.ts");
+unitTests.push("src/lib/pdp-pack/prompt.test.ts");
+unitTests.push("src/lib/pdp-pack/board-layout.test.ts");
 unitTests.push("src/routes/marketing-tools/future-art.test.ts");
 unitTests.push("src/routes/marketing-tools/retro-geometric-poster-recipe.test.ts");
 unitTests.push("src/routes/marketing-tools/big-head-photo-recipe.test.ts");

@@ -80,3 +80,6 @@ apps/api/.local/
 
 # Local visual verification output (pnpm verify:web)
 /artifacts/
+
+# Local PDP pack artefacts (generated image sets, boards, exports)
+/.pdp-packs/
