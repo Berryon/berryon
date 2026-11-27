@@ -104,7 +104,7 @@ const designStylePromptMeta: Record<
     slug: "photo-to-dreamcore",
     title: "dreamcore",
     description: "Transform one photo into dreamcore style.",
-    thumbnail: "/design-tools/dreamcore-result.webp",
+    thumbnail: "/design-tools/dreamcore-film-flower-field-result.webp",
   },
   "ai-fauvism-generator": {
     slug: "photo-to-fauvism",

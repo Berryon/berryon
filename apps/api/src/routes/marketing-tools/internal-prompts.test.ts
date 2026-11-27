@@ -258,10 +258,10 @@ describe("internal marketing tool prompts", () => {
     }
     expect(
       buildInternalMarketingToolPrompt({ toolSlug: "ai-dreamcore-generator" })?.prompt,
-    ).toContain("Reimagine the surrounding location");
+    ).toContain("faded 1970s to 1980s 35mm film print");
     expect(
       buildInternalMarketingToolPrompt({ toolSlug: "ai-dreamcore-generator" })?.prompt,
-    ).toContain("rather than applying only blur");
+    ).toContain("exactly ONE impossible element");
     expect(
       buildInternalMarketingToolPrompt({ toolSlug: "ai-fauvism-generator" })?.prompt,
     ).toContain("expressive non-natural vivid color planes");

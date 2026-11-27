@@ -7542,5 +7542,205 @@
     "contentType": "image/webp",
     "width": 1200,
     "height": 630
+  },
+  "/design-tools/dreamcore-film-blossom-street-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/451a1a3e6f096579/design-tools/dreamcore-film-blossom-street-result.webp",
+    "sha256": "451a1a3e6f096579315d106534a5bae0cc077f8bd16bdecd03190f3960ce9990",
+    "bytes": 105138,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 788
+  },
+  "/design-tools/dreamcore-film-blossom-street-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/ea8e10143701b8b2/design-tools/dreamcore-film-blossom-street-source.webp",
+    "sha256": "ea8e10143701b8b2fb953290b2618090732b41f6c0ee153483666abb8a71cc3b",
+    "bytes": 173642,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/dreamcore-film-classroom-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/6f8d681848bb8a6a/design-tools/dreamcore-film-classroom-result.webp",
+    "sha256": "6f8d681848bb8a6aeead6a5871f57c4274e97fef549b19861494e6acc5abfd4c",
+    "bytes": 79418,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 788
+  },
+  "/design-tools/dreamcore-film-classroom-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/cca9d2503fb42c8e/design-tools/dreamcore-film-classroom-source.webp",
+    "sha256": "cca9d2503fb42c8ef69c169c88ef2098a664d7b70b3fbc26c05cad9179c6200a",
+    "bytes": 87346,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/dreamcore-film-corridor-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/2dd1a46833e389c8/design-tools/dreamcore-film-corridor-result.webp",
+    "sha256": "2dd1a46833e389c85111c60db23250a86c0613fe9749cb6bd1e600565ad83701",
+    "bytes": 66564,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 788
+  },
+  "/design-tools/dreamcore-film-flower-field-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/0d2566d3208f9abe/design-tools/dreamcore-film-flower-field-result.webp",
+    "sha256": "0d2566d3208f9abe8e1b783ae63ac9c69cbf7ac091c848e3a45673f8cbfe22eb",
+    "bytes": 79958,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 708
+  },
+  "/design-tools/dreamcore-film-flower-field-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/806d4f553fa337f2/design-tools/dreamcore-film-flower-field-source.webp",
+    "sha256": "806d4f553fa337f2b4af5a448e75f17b39ed26ce82c4791568ce48d2feabd34d",
+    "bytes": 115972,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 726
+  },
+  "/design-tools/dreamcore-film-hallway-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/4ae7d30838958ab1/design-tools/dreamcore-film-hallway-result.webp",
+    "sha256": "4ae7d30838958ab12993427af9774dea53ee33dad3e7de29c12066302d6c8b33",
+    "bytes": 44700,
+    "contentType": "image/webp",
+    "width": 587,
+    "height": 1200
+  },
+  "/design-tools/dreamcore-film-kitchen-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/7a2b2d3327f37efc/design-tools/dreamcore-film-kitchen-result.webp",
+    "sha256": "7a2b2d3327f37efca064ed2f13ba9bc7e2097368be4ee51534479594ce1b453a",
+    "bytes": 55038,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 788
+  },
+  "/design-tools/dreamcore-film-kitchen-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/e6f1d9cae7a287a9/design-tools/dreamcore-film-kitchen-source.webp",
+    "sha256": "e6f1d9cae7a287a9d2be7c643304f8c1d5a667ab2f49f0639306f2d3dcb73232",
+    "bytes": 58046,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/dreamcore-film-laundromat-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/2b671b718150c813/design-tools/dreamcore-film-laundromat-result.webp",
+    "sha256": "2b671b718150c81301fa30109c0e065851dee470c7ee839342073487ce9618d5",
+    "bytes": 66562,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 1200
+  },
+  "/design-tools/dreamcore-film-laundromat-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/882aa095efccbf5e/design-tools/dreamcore-film-laundromat-source.webp",
+    "sha256": "882aa095efccbf5ea42d4ddc723c8b9eff9d00eecacbc089b70da68a540e8075",
+    "bytes": 88584,
+    "contentType": "image/webp",
+    "width": 902,
+    "height": 1200
+  },
+  "/design-tools/dreamcore-film-lily-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/e2e85aab97dd018d/design-tools/dreamcore-film-lily-result.webp",
+    "sha256": "e2e85aab97dd018d707a61532628941a342a4764203ba4111e9573d49e5cd0b3",
+    "bytes": 87180,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 788
+  },
+  "/design-tools/dreamcore-film-playground-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/2c147dfb660c3839/design-tools/dreamcore-film-playground-result.webp",
+    "sha256": "2c147dfb660c3839a7e708abbeff0929272ef0a81d681448df6e784687f79d38",
+    "bytes": 105380,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 788
+  },
+  "/design-tools/dreamcore-film-pool-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/4c6b715bfd7beb1b/design-tools/dreamcore-film-pool-result.webp",
+    "sha256": "4c6b715bfd7beb1b9b2cf8259bb924eccc0eb16bf04dbcff00f6345fa8907ac5",
+    "bytes": 105878,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 788
+  },
+  "/design-tools/dreamcore-film-residential-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/4d10c0f542953006/design-tools/dreamcore-film-residential-result.webp",
+    "sha256": "4d10c0f5429530065d4bfa8fb84e018cd0b08e615ce23d6f54865991244951a8",
+    "bytes": 122702,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 788
+  },
+  "/design-tools/dreamcore-film-wheat-field-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/c5d1259ce2dc7265/design-tools/dreamcore-film-wheat-field-result.webp",
+    "sha256": "c5d1259ce2dc7265a457ce821bd1b5c84808c64d5d448507e5b24f91d95bc9c1",
+    "bytes": 46746,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 788
+  },
+  "/design-tools/dreamcore-film-wheat-field-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/818d895b4dd9605d/design-tools/dreamcore-film-wheat-field-source.webp",
+    "sha256": "818d895b4dd9605d65ad9bb582151ef67a796b202a0f9c5f785fb344307f21c0",
+    "bytes": 58866,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/dreamcore-film-classroom-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/619fb593a2bfa5b9/design-tools/dreamcore-film-classroom-poster.webp",
+    "sha256": "619fb593a2bfa5b9a1d71dfcb6dba60071dd8838d713403ca9fa5525425423b0",
+    "bytes": 50436,
+    "contentType": "image/webp",
+    "width": 960,
+    "height": 540
+  },
+  "/design-tools/dreamcore-film-classroom.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/3cd60ea39e51d632/design-tools/dreamcore-film-classroom.mp4",
+    "sha256": "3cd60ea39e51d632cb2bfed3997b6a10c42dc770705fa5c6fc900344960f6f65",
+    "bytes": 2242080,
+    "contentType": "video/mp4"
+  },
+  "/design-tools/dreamcore-film-flower-field-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/27298d4b3c3f6ba5/design-tools/dreamcore-film-flower-field-poster.webp",
+    "sha256": "27298d4b3c3f6ba58c96fe8dc17937cc66b4fbc1d8f176357e950eb16d177bb9",
+    "bytes": 56944,
+    "contentType": "image/webp",
+    "width": 960,
+    "height": 540
+  },
+  "/design-tools/dreamcore-film-flower-field.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/6c4013e9df6eae7e/design-tools/dreamcore-film-flower-field.mp4",
+    "sha256": "6c4013e9df6eae7ec9d2ce7e70453ce95b51f3e78032f8668f411f231b548609",
+    "bytes": 1963400,
+    "contentType": "video/mp4"
+  },
+  "/design-tools/dreamcore-film-pool-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/631f756b8a0736be/design-tools/dreamcore-film-pool-poster.webp",
+    "sha256": "631f756b8a0736be04c9831b8be45fd0d41360ccc1fe743036d670a06a1b2fe8",
+    "bytes": 74166,
+    "contentType": "image/webp",
+    "width": 960,
+    "height": 540
+  },
+  "/design-tools/dreamcore-film-pool.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/2a396407d3a63fda/design-tools/dreamcore-film-pool.mp4",
+    "sha256": "2a396407d3a63fda04969e781798cc60fbcd31df7b34192aa25f899bd1a26b1c",
+    "bytes": 2217509,
+    "contentType": "video/mp4"
+  },
+  "/design-tools/dreamcore-film-wheat-field-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/fad0c0eb16d04cb5/design-tools/dreamcore-film-wheat-field-poster.webp",
+    "sha256": "fad0c0eb16d04cb552df9eb2f06650e12d08c09b58ce70981ddb35530c963baa",
+    "bytes": 29676,
+    "contentType": "image/webp",
+    "width": 960,
+    "height": 540
+  },
+  "/design-tools/dreamcore-film-wheat-field.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/a3d23e2b26e3e0e9/design-tools/dreamcore-film-wheat-field.mp4",
+    "sha256": "a3d23e2b26e3e0e9f0703438de4da870c5ad52fa0bdc7af8cefb7b472090e8f6",
+    "bytes": 1760669,
+    "contentType": "video/mp4"
   }
 }

@@ -36,6 +36,7 @@ import { marketingAssetUrl } from "../../../marketing/lib/marketing-assets";
 import { createToolPageJsonLd } from "../../../marketing/lib/tool-page-json-ld";
 import { AgeFilterHero } from "./age-filter-hero";
 import { DesignStyleGallery } from "./design-style-gallery";
+import { DreamcoreVideoExamples } from "./dreamcore-video-examples";
 import { ImageComparisonSlider } from "./image-comparison-slider";
 import { LogoGeneratorExamples, LogoGeneratorHero } from "./logo-generator-showcase";
 import { RetroPosterHero } from "./retro-poster-hero";
@@ -126,6 +127,7 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
         {page.slug !== "ai-logo-generator" && !isWatermarkRemover ? (
           <ToolExampleSections locale={locale} page={page} part={exampleSectionPart} />
         ) : null}
+        {page.slug === "ai-dreamcore-generator" ? <DreamcoreVideoExamples locale={locale} /> : null}
         <ToolStandardSections
           folded={isCharacterSheet || isWatermarkRemover}
           locale={locale}

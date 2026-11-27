@@ -115,17 +115,17 @@ export const designStyleCollection = [
     id: "dreamcore",
     route: "/ai-dreamcore-generator",
     kind: "ai",
-    beforeSrc: "/design-tools/dreamcore-source.webp",
-    afterSrc: "/design-tools/dreamcore-result.webp",
+    beforeSrc: "/design-tools/dreamcore-film-flower-field-source.webp",
+    afterSrc: "/design-tools/dreamcore-film-flower-field-result.webp",
     position: "50% 50%",
     copy: {
-      en: [
-        "Sparkle dreamcore",
-        "Reimagine a familiar scene with luminous haze and pearlescent light.",
+      en: ["Film dreamcore", "A faded pastel film photo with one quiet, impossible detail."],
+      "zh-CN": ["胶片梦核", "褪色粉彩胶片里，多出一个安静而不可能的细节。"],
+      ja: [
+        "フィルム・ドリームコア",
+        "色あせたパステルのフィルム写真に、静かでありえない一つの景色を。",
       ],
-      "zh-CN": ["发光梦核", "用发光薄雾与珠光，把熟悉的场景重新想象成梦境。"],
-      ja: ["スパークル・ドリームコア", "見慣れた情景を、光る霧と真珠のような輝きの夢に。"],
-      ko: ["스파클 드림코어", "익숙한 풍경을 빛나는 안개와 진주빛이 흐르는 꿈으로."],
+      ko: ["필름 드림코어", "바랜 파스텔 필름 사진 속에 조용하고 불가능한 장면 하나를."],
     },
   },
   {
