@@ -7,6 +7,7 @@ import { normalizeAspectRatio } from "@/lib/aspect-ratio";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import {
+  clampCanvasVideoAspectRatio,
   clampImageParamsForModel,
   getVideoInputReferenceLimit,
   getVideoRequestResolution,
@@ -142,7 +143,12 @@ export function useChatDirectGenerationSend({
             projectId,
             prompt,
             model: videoModel.id,
-            aspectRatio: videoAspectRatio,
+            aspectRatio: clampCanvasVideoAspectRatio({
+              modelId: videoModel.id,
+              videoInputMode,
+              referenceCount: limitedReferences.length,
+              aspectRatio: videoAspectRatio,
+            }),
             duration: videoDuration,
             videoInputMode,
             referenceImages:

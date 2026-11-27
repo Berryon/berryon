@@ -1,11 +1,15 @@
 import {
   type GenerateVideo,
   getVideoModelConfig,
+  MAGI_2_MODEL_ID,
+  magi2AspectRatios,
   mediaReferenceSchema,
   type NodeFlowNode,
   type NodeFlowRunRecord,
   type NodeFlowVideoDraft,
   nodeFlowVideoDraftSchema,
+  resolveVideoDuration,
+  type VideoAspectRatio,
   type VideoModel,
 } from "@repo/shared";
 
@@ -27,6 +31,32 @@ export function getNodeFlowVideoDraftSettings(node: Pick<NodeFlowNode, "draft">,
   return settings;
 }
 
+function nodeFlowAspectRatios(
+  modelId: VideoModel,
+  mode: NodeFlowVideoDraft["mode"],
+): readonly VideoAspectRatio[] {
+  if (modelId !== MAGI_2_MODEL_ID) return getVideoModelConfig(modelId).supportedAspectRatios;
+  if (mode === "reference" || mode === "text") return magi2AspectRatios(mode);
+  return magi2AspectRatios("image");
+}
+
+function clampNodeFlowAspectRatio(
+  modelId: VideoModel,
+  mode: NodeFlowVideoDraft["mode"],
+  aspectRatio: VideoAspectRatio | undefined,
+): VideoAspectRatio {
+  const allowed = nodeFlowAspectRatios(modelId, mode);
+  if (aspectRatio && allowed.includes(aspectRatio)) return aspectRatio;
+  return allowed.includes("16:9") ? "16:9" : allowed[0];
+}
+
+export function getNodeFlowVideoAspectRatios(
+  modelId: VideoModel,
+  mode: NodeFlowVideoDraft["mode"],
+): readonly VideoAspectRatio[] {
+  return nodeFlowAspectRatios(modelId, mode);
+}
+
 export function getNodeFlowVideoModes(modelId: VideoModel): NodeFlowVideoDraft["mode"][] {
   const model = getVideoModelConfig(modelId);
   const modes: NodeFlowVideoDraft["mode"][] = ["text"];
@@ -43,24 +73,19 @@ export function clampNodeFlowVideoSettings(
 ): NodeFlowVideoDraft {
   const model = getVideoModelConfig(modelId);
   const modes = getNodeFlowVideoModes(modelId);
+  const mode =
+    wish.mode && modes.includes(wish.mode)
+      ? wish.mode
+      : (modes.find((item) => item === "first-frame") ?? "text");
   let resolution = model.supportedResolutions?.[0];
   if (model.supportedResolutions?.includes("720p")) resolution = "720p";
   if (wish.resolution && model.supportedResolutions?.includes(wish.resolution))
     resolution = wish.resolution;
   return {
     model: modelId,
-    mode:
-      wish.mode && modes.includes(wish.mode)
-        ? wish.mode
-        : (modes.find((mode) => mode === "first-frame") ?? "text"),
-    duration:
-      wish.duration && model.supportedDurations.includes(wish.duration)
-        ? wish.duration
-        : model.supportedDurations[0],
-    aspectRatio:
-      wish.aspectRatio && model.supportedAspectRatios.includes(wish.aspectRatio)
-        ? wish.aspectRatio
-        : "16:9",
+    mode,
+    duration: resolveVideoDuration(model, wish.duration),
+    aspectRatio: clampNodeFlowAspectRatio(modelId, mode, wish.aspectRatio),
     ...(resolution && { resolution }),
     // Audio is a provider capability: only capable models keep the persisted wish (audio on by
     // default), and model switches drop it so the payload never carries an unsupported field.
@@ -86,7 +111,7 @@ export function resolveNodeFlowVideoSettings(
   if (
     !getNodeFlowVideoModes(settings.model).includes(settings.mode) ||
     !model.supportedDurations.includes(settings.duration) ||
-    !model.supportedAspectRatios.includes(settings.aspectRatio) ||
+    !nodeFlowAspectRatios(settings.model, settings.mode).includes(settings.aspectRatio) ||
     (settings.resolution && !model.supportedResolutions?.includes(settings.resolution))
   )
     throw new Error("invalidVideoParameters");

@@ -1,5 +1,6 @@
 import type { GenerationExecutionSpec } from "@repo/generation-core";
 import {
+  assertMagi2Generation,
   type CreditRecordType,
   canUseModelWithPlan,
   ERROR_CODES,
@@ -10,6 +11,8 @@ import {
   getPlanEntitlements,
   getRequiredPlanTierForModel,
   getVideoModelConfig,
+  MAGI_2_MODEL_ID,
+  Magi2RequestError,
   type PlanTier,
   type SubscriptionStatus,
 } from "@repo/shared";
@@ -212,6 +215,21 @@ export function assertVideoGenerationParameters(
     });
   };
   if (!model) reject("model", `Unknown video model: ${request.model}`);
+  if (request.model === MAGI_2_MODEL_ID) {
+    try {
+      assertMagi2Generation(request);
+    } catch (error) {
+      if (!(error instanceof Magi2RequestError)) throw error;
+      reject(error.field, error.message);
+    }
+  } else if (
+    request.referenceVideos?.length ||
+    request.referenceAudios?.length ||
+    request.referenceVideoSeconds?.length ||
+    request.referenceAudioSeconds?.length
+  ) {
+    reject("referenceVideos", `Model ${model.name} does not accept reference video or audio`);
+  }
   if (!model.supportedDurations.includes(request.duration)) {
     reject(
       "duration",
@@ -219,7 +237,10 @@ export function assertVideoGenerationParameters(
       model.supportedDurations,
     );
   }
-  if (!model.supportedAspectRatios.includes(request.aspectRatio)) {
+  if (
+    request.model !== MAGI_2_MODEL_ID &&
+    !model.supportedAspectRatios.includes(request.aspectRatio)
+  ) {
     reject(
       "aspectRatio",
       `Model ${model.name} does not support aspect ratio ${request.aspectRatio}. Supported aspect ratios: ${model.supportedAspectRatios.join(", ")}.`,

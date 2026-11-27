@@ -354,6 +354,8 @@ export function FloatingActionBarSurface({
                     setVideoDuration,
                     videoResolution,
                     setVideoResolution,
+                    videoInputMode,
+                    referenceCount: refImages.length,
                   }}
                 />
               )}

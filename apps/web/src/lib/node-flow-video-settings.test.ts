@@ -49,7 +49,7 @@ test("legacy drafts compile to the unchanged first-frame contract", () => {
 });
 
 test("all registered models compile every legal duration, ratio, resolution, and mode", () => {
-  assert.equal(VIDEO_MODEL_LIST.length, 11);
+  assert.equal(VIDEO_MODEL_LIST.length, 12);
   for (const model of VIDEO_MODEL_LIST) {
     const base = clampNodeFlowVideoSettings(model.id, {});
     for (const duration of model.supportedDurations)

@@ -10,6 +10,7 @@ import {
   type ImageSize,
   type KlingLongImageOptions,
   type MarketingToolHistory,
+  magi2ReferenceMediaByteLimit,
   quoteImageCredits,
   type ThumbnailOptions,
 } from "@repo/shared";
@@ -75,6 +76,32 @@ export async function uploadMarketingToolImage(file: File) {
         contentType,
         fileSize: normalizedFile.size,
         filename: normalizedFile.name,
+        key: presign.key,
+      },
+    }),
+  );
+  return confirmed.cdnUrl;
+}
+
+export async function uploadMarketingReferenceMedia(file: File) {
+  if (!magi2ReferenceMediaByteLimit(file.type)) throw new Error("Unsupported media type");
+  const presign = await unwrap(
+    api.api["marketing-tools"].upload.reference.$post({
+      json: { contentType: file.type as "video/mp4", fileSize: file.size, filename: file.name },
+    }),
+  );
+  const upload = await fetch(presign.uploadUrl, {
+    method: "PUT",
+    body: file,
+    headers: { "Content-Type": file.type },
+  });
+  if (!upload.ok) throw new Error(`Upload failed with status ${upload.status}`);
+  const confirmed = await unwrap(
+    api.api["marketing-tools"].upload.reference.confirm.$post({
+      json: {
+        contentType: file.type as "video/mp4",
+        fileSize: file.size,
+        filename: file.name,
         key: presign.key,
       },
     }),

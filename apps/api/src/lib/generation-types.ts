@@ -82,6 +82,10 @@ export interface GenerateVideoParams {
   aspectRatio?: string;
   duration?: number;
   referenceImages?: string[];
+  referenceVideos?: string[];
+  referenceAudios?: string[];
+  referenceVideoSeconds?: number[];
+  referenceAudioSeconds?: number[];
   /** Server-issued private-avatar `asset://` refs. Never populated from public bodies. */
   referenceAssets?: string[];
   referenceImage?: string;

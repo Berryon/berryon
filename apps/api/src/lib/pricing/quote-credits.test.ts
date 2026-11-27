@@ -12,6 +12,14 @@ import { describe, expect, it } from "vitest";
 // See packages/shared/src/config/pricing-profiles.ts for source data.
 
 describe("quote credits", () => {
+  it("prices MAGI-2 at $0.08 per second, rounded up to the next even credit", () => {
+    expect(
+      quoteVideoCredits({ modelId: "magi-2", duration: 5, resolution: "1080p" }).finalCredits,
+    ).toBe(54);
+    expect(quoteVideoCredits({ modelId: "magi-2", duration: 30 }).finalCredits).toBe(320);
+    expect(quoteVideoCredits({ modelId: "magi-2" }).finalCredits).toBe(54);
+  });
+
   it("nano-banana-2 @ 1K = 12 credits", () => {
     expect(
       quoteImageCredits({

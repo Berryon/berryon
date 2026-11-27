@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { getEffectivePlanTier, getPlanEntitlements, MAX_UPLOAD_SIZE } from "@repo/shared";
+import {
+  getEffectivePlanTier,
+  getPlanEntitlements,
+  MAX_UPLOAD_SIZE,
+  magi2ReferenceMediaByteLimit,
+  referenceMediaMatchesDeclaredType,
+} from "@repo/shared";
 import { and, eq, sql } from "drizzle-orm";
 import sharp, { type Metadata } from "sharp";
 import { db } from "../db";
@@ -91,15 +97,16 @@ export async function createMediaUpload(
 
 type Upload = typeof mediaUploads.$inferSelect;
 function confirmedUpload(row: Upload) {
-  if (!row.width || !row.height || !row.fileSize)
+  const image = row.mimeType.startsWith("image/");
+  if (!row.fileSize || (image && (!row.width || !row.height)))
     throw new MediaUploadError("Upload metadata is incomplete");
   return {
     id: row.id,
     key: row.r2Key,
     cdnUrl: mediaCdnUrl(row.r2Key),
     r2Url: mediaCdnUrl(row.r2Key),
-    width: row.width,
-    height: row.height,
+    width: row.width ?? 0,
+    height: row.height ?? 0,
     fileSize: row.fileSize,
     mimeType: row.mimeType,
     originalFileName: row.filename,
@@ -128,42 +135,52 @@ export async function confirmMediaUpload(
     throw new MediaUploadError("Upload expired; please upload again");
 
   // The browser can overwrite only staging. The first validated write fixes the final bytes.
+  const referenceMediaLimit = magi2ReferenceMediaByteLimit(upload.mimeType);
+  const byteLimit = referenceMediaLimit ?? MAX_UPLOAD_SIZE;
   let object = await r2.headObject(upload.r2Key);
   if (!object) {
     const staged = await r2.headObject(upload.stagingKey);
-    if (!staged || staged.size <= 0 || staged.size > Math.min(upload.declaredSize, MAX_UPLOAD_SIZE))
+    if (!staged || staged.size <= 0 || staged.size > Math.min(upload.declaredSize, byteLimit))
       throw new MediaUploadError("Uploaded object is missing or exceeds the declared size");
-    const bytes = await r2.readBytes(
-      upload.stagingKey,
-      Math.min(upload.declaredSize, MAX_UPLOAD_SIZE),
-    );
-    const metadata = await inspectUploadedImage(bytes);
-    const expectedType = upload.mimeType === "image/jpg" ? "image/jpeg" : upload.mimeType;
-    if (metadata.mimeType !== expectedType)
-      throw new MediaUploadError("Uploaded image format does not match upload type");
-    await r2.upload({
-      key: upload.r2Key,
-      data: bytes,
-      contentType: metadata.mimeType,
-      onlyIfAbsent: true,
-      metadata: {
-        "upload-version": "1",
-        width: String(metadata.width),
-        height: String(metadata.height),
-        "mime-type": metadata.mimeType,
-      },
-    });
+    const bytes = await r2.readBytes(upload.stagingKey, Math.min(upload.declaredSize, byteLimit));
+    if (referenceMediaLimit) {
+      if (!referenceMediaMatchesDeclaredType(bytes, upload.mimeType))
+        throw new MediaUploadError("Uploaded media format does not match upload type");
+      await r2.upload({
+        key: upload.r2Key,
+        data: bytes,
+        contentType: upload.mimeType,
+        onlyIfAbsent: true,
+        metadata: { "upload-version": "1", "mime-type": upload.mimeType },
+      });
+    } else {
+      const metadata = await inspectUploadedImage(bytes);
+      const expectedType = upload.mimeType === "image/jpg" ? "image/jpeg" : upload.mimeType;
+      if (metadata.mimeType !== expectedType)
+        throw new MediaUploadError("Uploaded image format does not match upload type");
+      await r2.upload({
+        key: upload.r2Key,
+        data: bytes,
+        contentType: metadata.mimeType,
+        onlyIfAbsent: true,
+        metadata: {
+          "upload-version": "1",
+          width: String(metadata.width),
+          height: String(metadata.height),
+          "mime-type": metadata.mimeType,
+        },
+      });
+    }
     object = await r2.headObject(upload.r2Key);
   }
   const metadata = object?.metadata;
   const width = Number(metadata?.width);
   const height = Number(metadata?.height);
+  const visual = !referenceMediaLimit;
   if (
     metadata?.["upload-version"] !== "1" ||
-    !Number.isInteger(width) ||
-    !Number.isInteger(height) ||
-    width <= 0 ||
-    height <= 0 ||
+    (visual &&
+      (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0)) ||
     !object?.size ||
     object.size > upload.declaredSize
   )
@@ -212,7 +229,13 @@ export async function confirmMediaUpload(
       });
     const [row] = await tx
       .update(mediaUploads)
-      .set({ width, height, fileSize, mimeType, confirmedAt: new Date() })
+      .set({
+        width: visual ? width : null,
+        height: visual ? height : null,
+        fileSize,
+        mimeType,
+        confirmedAt: new Date(),
+      })
       .where(and(eq(mediaUploads.id, upload.id), sql`${mediaUploads.confirmedAt} IS NULL`))
       .returning();
     await incrementCanvasUpload(input.userId, fileSize, tx);

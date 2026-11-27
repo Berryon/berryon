@@ -35,5 +35,6 @@ export const modelDescriptions = {
     happy_horse: "可控生成，也能编辑视频",
     minimax_h3: "4–15 秒有声短片，768P 或 2K",
     grok_imagine_video_1_5: "1–15 秒有声短片，最高 1080p",
+    magi_2: "1080p 有声短片，4–30 秒",
   },
 } as const;

@@ -50,6 +50,7 @@ export function DirectGenerationSettings({
   const directWebpageRole = useAgentStore((s) => s.directWebpageRole);
   const directVideoAspectRatio = useAgentStore((s) => s.directVideoAspectRatio);
   const directVideoDuration = useAgentStore((s) => s.directVideoDuration);
+  const directVideoInputMode = useAgentStore((s) => s.directVideoInputMode);
   const directVideoResolution = useAgentStore((s) => s.directVideoResolution);
 
   const setDirectImageModel = useAgentStore((s) => s.setDirectImageModel);
@@ -189,6 +190,8 @@ export function DirectGenerationSettings({
             videoResolution: directVideoResolution,
             setVideoResolution: (resolution: VideoResolution) =>
               setDirectVideoResolution(resolution, projectId),
+            videoInputMode: directVideoInputMode,
+            referenceCount,
           }}
         />
       </PopoverContent>

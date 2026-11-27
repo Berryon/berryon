@@ -34,6 +34,7 @@ export * from "./lib/gif-output";
 export * from "./lib/gpt-image-2-validation";
 // Shared pricing helpers
 export * from "./lib/kling-long-image";
+export * from "./lib/magi-2";
 export * from "./lib/quote-credits";
 export * from "./media-location";
 export * from "./schemas/admin-agent-conversations";

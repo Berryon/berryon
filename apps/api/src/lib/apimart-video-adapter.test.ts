@@ -7,6 +7,31 @@ import {
 } from "./apimart-video-adapter";
 
 describe("APIMart video adapter", () => {
+  it("builds MAGI-2 frames without an edit payload", () => {
+    expect(
+      buildApimartVideoGenerationBody(
+        {
+          prompt: "Hold the opening frame",
+          model: "magi-2",
+          duration: 5,
+          aspectRatio: "auto",
+          videoInputMode: "first-frame",
+          generateAudio: false,
+        },
+        { startImageUrl: "https://img.example/start.png" },
+      ),
+    ).toEqual({
+      model: "magi-2",
+      prompt: "Hold the opening frame",
+      duration: 5,
+      resolution: "1080p",
+      generate_audio: false,
+      aspect_ratio: "auto",
+      image_urls: ["https://img.example/start.png"],
+    });
+    expect(canApimartExecuteVideoModel("magi-2")).toBe(true);
+  });
+
   it("builds Seedance 2.0 Fast reference-to-video requests", () => {
     const body = buildApimartVideoGenerationBody(
       {

@@ -30,6 +30,7 @@ export const STATIC_MARKETING_PATHS = [
   "/seedance-2-5-flash",
   "/seedance-2-5-flash-vs-2-5",
   "/kling-4-0",
+  "/magi-2",
   "/minimax-h3",
   "/ai-motion-graphics-generator",
   "/megastructure",

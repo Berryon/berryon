@@ -63,4 +63,6 @@ export const VIDEO_MODEL_PRICING_MAP: Record<VideoModel, ModelPricingBinding> = 
   "happy-horse": { profileId: "video-happy-horse" },
   "minimax-h3": { profileId: "video-minimax-h3" },
   "grok-imagine-video-1.5": { profileId: "video-grok-imagine-1-5" },
+  // APIMart Gold list. References and generate_audio do not change the rate.
+  "magi-2": { profileId: "video-magi-2" },
 };

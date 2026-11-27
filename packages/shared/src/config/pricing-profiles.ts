@@ -34,6 +34,7 @@ export type PricingProfileId =
   | "video-edit-happy-horse"
   | "video-minimax-h3"
   | "video-grok-imagine-1-5"
+  | "video-magi-2"
   | "image-edit"
   | "image-layerize"
   | "image-bria-delayer"
@@ -117,6 +118,8 @@ const MINIMAX_H3_2K_USD_PER_SECOND = 0.09144;
 const GROK_IMAGINE_15_480_USD_PER_SECOND = 0.064;
 const GROK_IMAGINE_15_720_USD_PER_SECOND = 0.112;
 const GROK_IMAGINE_15_1080_USD_PER_SECOND = 0.2;
+const MAGI_2_USD_PER_SECOND = 0.08;
+const MAGI_2_DURATIONS = Array.from({ length: 27 }, (_, index) => index + 4);
 const SEEDANCE_2_720_USD_PER_SECOND = 0.3034;
 const SEEDANCE_2_FAST_720_USD_PER_SECOND = 0.2419;
 const VIDEO_480P_TO_720P_PIXEL_RATIO = (854 * 480) / (1280 * 720);
@@ -556,6 +559,14 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "768p": durationCreditsFromSecondCost(MINIMAX_H3_768P_USD_PER_SECOND, DURATIONS_4_TO_15),
       "2k": durationCreditsFromSecondCost(MINIMAX_H3_2K_USD_PER_SECOND, DURATIONS_4_TO_15),
     },
+  },
+  // APIMart MAGI-2 Gold, $0.08 per output second. No reference surcharge and no
+  // membership discount. Audio off uses the same rate. 5s at $0.40 is 54 credits.
+  "video-magi-2": {
+    id: "video-magi-2",
+    baseCredits: creditsFromUsdCost(MAGI_2_USD_PER_SECOND),
+    roundingUnit: 2,
+    durationCreditsMatrix: durationCreditsFromSecondCost(MAGI_2_USD_PER_SECOND, MAGI_2_DURATIONS),
   },
   // APIMart grok-imagine-video-1.5 Gold, verified 2026-10-10.
   // 480p $0.064/s, 720p $0.112/s, 1080p $0.20/s. Per-image input is extra

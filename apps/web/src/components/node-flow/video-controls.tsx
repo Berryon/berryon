@@ -17,7 +17,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { getModelIcon } from "@/lib/model-icons";
-import { clampNodeFlowVideoSettings, getNodeFlowVideoModes } from "@/lib/node-flow-video-settings";
+import {
+  clampNodeFlowVideoSettings,
+  getNodeFlowVideoAspectRatios,
+  getNodeFlowVideoModes,
+} from "@/lib/node-flow-video-settings";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 
 export function NodeFlowVideoControls({
@@ -110,7 +114,7 @@ export function NodeFlowVideoControls({
             }))}
             onChange={(value) => {
               const mode = getNodeFlowVideoModes(settings.model).find((item) => item === value);
-              if (mode) onChange({ ...settings, mode });
+              if (mode) onChange(clampNodeFlowVideoSettings(settings.model, { ...settings, mode }));
             }}
           />
           <VideoSetting
@@ -118,12 +122,14 @@ export function NodeFlowVideoControls({
             dataSetting="aspectRatio"
             value={settings.aspectRatio}
             disabled={disabled}
-            options={model.supportedAspectRatios.map((value) => ({
+            options={getNodeFlowVideoAspectRatios(settings.model, settings.mode).map((value) => ({
               value,
               label: value === "auto" ? t("video.auto") : value,
             }))}
             onChange={(value) => {
-              const aspectRatio = model.supportedAspectRatios.find((item) => item === value);
+              const aspectRatio = getNodeFlowVideoAspectRatios(settings.model, settings.mode).find(
+                (item) => item === value,
+              );
               if (aspectRatio) onChange({ ...settings, aspectRatio });
             }}
           />

@@ -63,6 +63,8 @@ export interface VideoModelConfig {
   /** Provider exposes an audio on/off field for this model (VI05 audio switch). */
   supportsAudio?: boolean;
   maxReferenceImages?: number;
+  /** Used when a saved duration is not legal for the model. */
+  defaultDuration?: number;
 }
 
 export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
@@ -543,9 +545,34 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
     supportedResolutions: ["480p", "720p", "1080p"],
     maxReferenceImages: 9,
   },
+  // APIMart `magi-2`. 1080p only. Image-to-video drops 21:9 and may use auto;
+  // that split is enforced in lib/magi-2.ts, not by this ratio list.
+  "magi-2": {
+    id: "magi-2",
+    name: "MAGI-2",
+    provider: "apimart",
+    supportedDurations: Array.from({ length: 27 }, (_, index) => index + 4),
+    defaultDuration: 5,
+    supportedAspectRatios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
+    supportedResolutions: ["1080p"],
+    supportsStartEndFrames: true,
+    supportsAudio: true,
+    maxReferenceImages: 10,
+  },
 };
 
 /** supportedDurations is ascending. The range is inclusive; discrete lists are enforced separately. */
+export function resolveVideoDuration(
+  model: Pick<VideoModelConfig, "supportedDurations" | "defaultDuration">,
+  duration?: number,
+): number {
+  if (duration && model.supportedDurations.includes(duration)) return duration;
+  if (model.defaultDuration && model.supportedDurations.includes(model.defaultDuration)) {
+    return model.defaultDuration;
+  }
+  return model.supportedDurations[0];
+}
+
 export function isVideoDurationInRange(model: VideoModel, duration: number): boolean {
   const durations = VIDEO_MODEL_REGISTRY[model].supportedDurations;
   const min = durations[0];

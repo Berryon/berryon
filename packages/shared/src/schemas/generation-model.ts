@@ -40,6 +40,7 @@ export const videoModelSchema = z.enum([
   "happy-horse",
   "minimax-h3",
   "grok-imagine-video-1.5",
+  "magi-2",
 ]);
 
 export type VideoModel = z.infer<typeof videoModelSchema>;

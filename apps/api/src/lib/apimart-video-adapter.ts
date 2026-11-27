@@ -1,6 +1,8 @@
 import {
   APIMART_REQUEST_TIMEOUT_MS,
   APIMART_VIDEO_GENERATION_TIMEOUT_MS,
+  MAGI_2_DELIVERY_MS,
+  MAGI_2_MODEL_ID,
   mediaReferenceSchema,
   privateAvatarAssetReferenceSchema,
 } from "@repo/shared";
@@ -124,7 +126,8 @@ export class ApimartVideoGenerationAdapter {
   }
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
     const startTime = Date.now();
-    const deadlineMs = startTime + this.timeoutMs;
+    const budgetMs = params.model === MAGI_2_MODEL_ID ? MAGI_2_DELIVERY_MS : this.timeoutMs;
+    const deadlineMs = startTime + budgetMs;
     const media = await this.resolveGenerationMedia(params, deadlineMs);
     const requestBody = buildApimartVideoGenerationBody(params, media);
     const taskId = await this.submitGeneration(requestBody, deadlineMs);

@@ -609,6 +609,55 @@ describe("video generation model contract", () => {
     );
   });
 
+  it("accepts MAGI-2 modes and rejects edit, 21:9 image-to-video, and reference caps", () => {
+    const base = {
+      ...request,
+      model: "magi-2" as const,
+      duration: 5,
+      resolution: "1080p" as const,
+    };
+    expect(() => assertVideoGenerationParameters(base)).not.toThrow();
+    expect(() =>
+      assertVideoGenerationParameters({
+        ...base,
+        aspectRatio: "21:9",
+        videoInputMode: "first-frame",
+        startImage: "https://img.example/start.png",
+      }),
+    ).toThrow(
+      expect.objectContaining({ details: expect.objectContaining({ field: "aspectRatio" }) }),
+    );
+    expect(() =>
+      assertVideoGenerationParameters({
+        ...base,
+        videoInputMode: "reference",
+        referenceImages: Array.from({ length: 11 }, () => "https://img.example/a.png"),
+      }),
+    ).toThrow(
+      expect.objectContaining({ details: expect.objectContaining({ field: "referenceImages" }) }),
+    );
+    expect(() =>
+      assertVideoGenerationParameters({
+        ...base,
+        videoInputMode: "reference",
+        referenceVideos: ["https://img.example/a.mp4"],
+        referenceVideoSeconds: [40],
+      }),
+    ).toThrow(
+      expect.objectContaining({
+        details: expect.objectContaining({ field: "referenceVideoSeconds" }),
+      }),
+    );
+    expect(() =>
+      assertVideoGenerationParameters({
+        ...request,
+        referenceVideos: ["https://img.example/a.mp4"],
+      }),
+    ).toThrow(
+      expect.objectContaining({ details: expect.objectContaining({ field: "referenceVideos" }) }),
+    );
+  });
+
   it("accepts every registered duration unchanged and advertises the same contract", () => {
     const description = buildVideoDescription();
     for (const model of VIDEO_MODEL_LIST) {

@@ -47,6 +47,11 @@ export const publicRouteEntries = [
     locales: ["zh-CN"],
   },
   {
+    id: "magi-2",
+    path: "magi-2",
+    module: "pages/public/magi-2.tsx",
+  },
+  {
     id: "minimax-h3",
     path: "minimax-h3",
     module: "pages/public/minimax-h3.tsx",

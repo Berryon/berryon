@@ -208,6 +208,7 @@ describe("generation execution engine", () => {
       "happy-horse",
       "minimax-h3",
       "grok-imagine-video-1.5",
+      "magi-2",
     ]) {
       expect(
         getMigratedWorkflowProvider({

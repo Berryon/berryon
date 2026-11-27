@@ -1,4 +1,4 @@
-import { IMAGE_MODEL_LIST, VIDEO_MODEL_LIST } from "@repo/shared";
+import { IMAGE_MODEL_LIST, MAGI_2_MODEL_ID, VIDEO_MODEL_LIST } from "@repo/shared";
 
 function collectImageAspectRatios(): string[] {
   const set = new Set<string>();
@@ -40,9 +40,10 @@ export function buildVideoDescription(): string {
     "Reference images are opt-in: choose exact catalog IDs or current canvas image shape IDs only when the user intends to use them; omit referenceIds for an independent video.",
     "This is a paid asynchronous submission and is not safe to retry automatically after an uncertain result.",
     "Model capabilities (not permission to select models outside the user's allowed models):",
-    ...VIDEO_MODEL_LIST.map(
-      (model) =>
-        `${model.id}: durations ${model.supportedDurations.join("/")} seconds; aspect ratios ${model.supportedAspectRatios.join(", ")}; max ${model.maxReferenceImages ?? 1} reference images.`,
+    ...VIDEO_MODEL_LIST.map((model) =>
+      model.id === MAGI_2_MODEL_ID
+        ? `${model.id}: durations ${model.supportedDurations.join("/")} seconds; text and reference aspect ratios 16:9, 9:16, 1:1, 4:3, 3:4, 21:9; image-to-video uses auto or those ratios except 21:9; 1080p only; max 10 reference images, 5 reference videos, and 5 reference audio clips; audio can be turned off at the same price. Do not offer video editing, extension, or intermediate keyframes.`
+        : `${model.id}: durations ${model.supportedDurations.join("/")} seconds; aspect ratios ${model.supportedAspectRatios.join(", ")}; max ${model.maxReferenceImages ?? 1} reference images.`,
     ),
   ].join(" ");
 }

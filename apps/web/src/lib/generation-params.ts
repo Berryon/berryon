@@ -11,6 +11,7 @@ import type {
   VideoResolution,
 } from "@repo/shared";
 import {
+  clampMagi2AspectRatio,
   GIF_DEFAULT_FRAME_COUNT,
   GIF_DEFAULT_FRAME_DURATION_MS,
   GIF_FRAME_DURATION_STEP_MS,
@@ -20,7 +21,10 @@ import {
   GIF_MIN_FRAME_DURATION_MS,
   GIF_TOTAL_PIXELS_MAX,
   GIF_TOTAL_PIXELS_MIN,
+  MAGI_2_MODEL_ID,
+  magi2CanvasMode,
   resolveImageOutputCount,
+  resolveVideoDuration,
   validateGifAnimationBudget,
   validateGifFrameDimensions,
   validateGptImage2Dimensions,
@@ -350,10 +354,7 @@ export function clampVideoParamsForModel(
       ? wish.videoAspectRatio
       : (model.supportedAspectRatios[0] as VideoAspectRatio);
 
-  const videoDuration =
-    wish.videoDuration && model.supportedDurations.includes(wish.videoDuration)
-      ? wish.videoDuration
-      : model.supportedDurations[0];
+  const videoDuration = resolveVideoDuration(model, wish.videoDuration);
 
   const supportedResolutions = model.supportedResolutions;
   let videoResolution: VideoResolution | undefined;
@@ -370,6 +371,22 @@ export function clampVideoParamsForModel(
   const videoInputMode = clampVideoInputModeForModel(model, wish.videoInputMode);
 
   return { videoAspectRatio, videoDuration, videoResolution, videoInputMode };
+}
+
+export function clampCanvasVideoAspectRatio(input: {
+  modelId: string;
+  videoInputMode: VideoInputMode;
+  referenceCount: number;
+  aspectRatio: VideoAspectRatio;
+}): VideoAspectRatio {
+  if (input.modelId !== MAGI_2_MODEL_ID) return input.aspectRatio;
+  return clampMagi2AspectRatio({
+    mode: magi2CanvasMode({
+      videoInputMode: input.videoInputMode,
+      referenceCount: input.referenceCount,
+    }),
+    aspectRatio: input.aspectRatio,
+  });
 }
 
 export function getAllowedVideoInputModes(

@@ -3,6 +3,8 @@ import {
   ERROR_CODES,
   isMediaCdnHost,
   MAX_UPLOAD_SIZE,
+  marketingReferenceMediaUploadConfirmSchema,
+  marketingReferenceMediaUploadSchema,
   marketingToolUploadConfirmSchema,
   marketingToolUploadSchema,
 } from "@repo/shared";
@@ -147,4 +149,51 @@ export const marketingToolUploadRoute = new Hono()
         error.status === 402 ? ERROR_CODES.INSUFFICIENT_STORAGE : ERROR_CODES.VALIDATION_ERROR,
       );
     }
-  });
+  })
+  .post("/reference", zValidator("json", marketingReferenceMediaUploadSchema), async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) return errors.unauthorized(c);
+    const r2Service = c.var.r2Service;
+    if (!r2Service.isConfigured()) {
+      return errors.serviceUnavailable(c, "Marketing tool upload storage is not configured");
+    }
+    const data = c.req.valid("json");
+    const rateLimitError = checkUploadRateLimit(session.user.id);
+    if (rateLimitError) return errors.tooManyRequests(c, rateLimitError);
+    const quota = await checkWorkspaceStorageQuota(session.user.id, data.fileSize);
+    if (!quota.allowed) {
+      return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
+    }
+    return ok(
+      c,
+      await createMediaUpload(
+        { ...data, userId: session.user.id, purpose: "marketing" },
+        r2Service,
+      ),
+    );
+  })
+  .post(
+    "/reference/confirm",
+    zValidator("json", marketingReferenceMediaUploadConfirmSchema),
+    async (c) => {
+      const session = await getSessionOrMock(c);
+      if (!session) return errors.unauthorized(c);
+      try {
+        return ok(
+          c,
+          await confirmMediaUpload(
+            { key: c.req.valid("json").key, userId: session.user.id, purpose: "marketing" },
+            c.var.r2Service,
+          ),
+        );
+      } catch (error) {
+        if (!(error instanceof MediaUploadError)) throw error;
+        return err(
+          c,
+          error.status,
+          error.message,
+          error.status === 402 ? ERROR_CODES.INSUFFICIENT_STORAGE : ERROR_CODES.VALIDATION_ERROR,
+        );
+      }
+    },
+  );

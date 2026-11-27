@@ -46,7 +46,9 @@ export default new Hono()
           request: {
             ...request,
             referenceImages,
-            videoInputMode: referenceImages ? "reference" : request.videoInputMode,
+            // An explicit mode wins: reference media without images (MAGI-2) still sends
+            // "reference", and first-frame/start-end keep their own mode.
+            videoInputMode: request.videoInputMode ?? (referenceImages ? "reference" : undefined),
           },
         },
         { idempotencyKey: c.req.header("idempotency-key") },

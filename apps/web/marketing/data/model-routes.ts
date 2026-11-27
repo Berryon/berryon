@@ -30,6 +30,7 @@ export const modelPageRoutes: Record<string, string> = {
   "happy-horse": "/happy-horse",
   "minimax-h3": "/minimax-h3",
   "grok-imagine-video-1.5": "/grok-imagine-video",
+  "magi-2": "/magi-2",
 };
 
 export const modelFamilyNames: Record<string, string> = {

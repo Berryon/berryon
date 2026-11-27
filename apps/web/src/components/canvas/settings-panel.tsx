@@ -11,8 +11,15 @@ import type {
   VideoModelConfig,
   VideoResolution,
 } from "@repo/shared";
-import { GIF_MAX_FRAME_COUNT, validateGifAnimationBudget } from "@repo/shared";
-import { useMemo } from "react";
+import {
+  GIF_MAX_FRAME_COUNT,
+  MAGI_2_MODEL_ID,
+  magi2AspectRatios,
+  magi2CanvasMode,
+  type VideoInputMode,
+  validateGifAnimationBudget,
+} from "@repo/shared";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ASPECT_RATIOS,
@@ -370,6 +377,8 @@ export interface VideoSettingsProps {
   setVideoDuration: (duration: number) => void;
   videoResolution: VideoResolution | undefined;
   setVideoResolution: (resolution: VideoResolution) => void;
+  videoInputMode?: VideoInputMode;
+  referenceCount?: number;
 }
 
 export function VideoSettings({
@@ -381,12 +390,22 @@ export function VideoSettings({
   setVideoDuration,
   videoResolution,
   setVideoResolution,
+  videoInputMode,
+  referenceCount = 0,
 }: VideoSettingsProps) {
   const { t } = useTranslation("canvas");
+  const aspectRatios =
+    currentVideoModel.id === MAGI_2_MODEL_ID && videoInputMode
+      ? magi2AspectRatios(magi2CanvasMode({ videoInputMode, referenceCount }))
+      : currentVideoModel.supportedAspectRatios;
 
   const availableAspectRatios = VIDEO_ASPECT_RATIOS.filter((opt) =>
-    currentVideoModel.supportedAspectRatios.includes(opt.value),
+    aspectRatios.includes(opt.value),
   );
+  useEffect(() => {
+    const fallback = availableAspectRatios[0]?.value;
+    if (fallback && !aspectRatios.includes(videoAspectRatio)) setVideoAspectRatio(fallback);
+  }, [aspectRatios, availableAspectRatios, setVideoAspectRatio, videoAspectRatio]);
   const availableDurations = currentVideoModel.supportedDurations;
   const availableResolutions = currentVideoModel.supportedResolutions;
   const selectedVideoResolution = videoResolution ?? availableResolutions?.[0];

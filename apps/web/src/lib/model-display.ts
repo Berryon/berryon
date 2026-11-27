@@ -103,6 +103,9 @@ export const VIDEO_MODEL_DISPLAY = {
   "grok-imagine-video-1.5": {
     descriptionKey: "modelDescriptions.video.grok_imagine_video_1_5",
   },
+  "magi-2": {
+    descriptionKey: "modelDescriptions.video.magi_2",
+  },
 } satisfies Record<VideoModel, ModelDisplay>;
 
 export function getModelDescriptionKey(

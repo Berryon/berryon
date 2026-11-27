@@ -18,9 +18,10 @@ const TASK_TYPE_BY_OPERATION: Record<string, string> = {
 
 describe("Workflow capability registry", () => {
   it("contains one stable key for every reviewed operation/provider/model combination", () => {
-    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(41);
+    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(42);
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("generate:apimart:kling-v4-long-image");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:seedance-2-5-flash");
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:magi-2");
     expect(new Set(WORKFLOW_CAPABILITY_KEYS).size).toBe(WORKFLOW_CAPABILITY_KEYS.length);
   });
 
@@ -97,4 +98,7 @@ it("covers every selectable image/video model, with and without reference media"
         model.id,
       ).toBe("apimart");
   }
+  expect(
+    getWorkflowCapabilityProvider({ taskType: "video_edit", providerModel: "magi-2" }),
+  ).toBeNull();
 });

@@ -1,4 +1,9 @@
-import type { VideoModel, VideoResolution } from "@repo/shared";
+import {
+  buildMagi2ApimartBody,
+  MAGI_2_MODEL_ID,
+  type VideoModel,
+  type VideoResolution,
+} from "@repo/shared";
 import type { EditVideoParams, GenerateVideoParams } from "./generation-types";
 
 interface ApimartVideoModelConfig {
@@ -91,6 +96,13 @@ const APIMART_VIDEO_MODEL_CONFIGS: Record<VideoModel, ApimartVideoModelConfig> =
     defaultDuration: 8,
     requireHttps: true,
   },
+  "magi-2": {
+    model: "magi-2",
+    aspectRatioField: "aspect_ratio",
+    defaultResolution: "1080p",
+    defaultDuration: 5,
+    audioField: "generate_audio",
+  },
 };
 
 export interface ApimartVideoGenerationBody {
@@ -107,6 +119,9 @@ export interface ApimartVideoGenerationBody {
   image_with_roles?: Array<{ url: string; role: "first_frame" | "last_frame" }>;
   first_frame_image?: string;
   last_frame_image?: string;
+  video_urls?: string[];
+  audio_urls?: string[];
+  omni_reference_task_type?: "reference";
 }
 
 export interface ApimartVideoEditBody {
@@ -147,6 +162,14 @@ export function buildApimartVideoGenerationBody(
   params: GenerateVideoParams,
   media: ResolvedVideoMedia = {},
 ): ApimartVideoGenerationBody {
+  if (params.model === MAGI_2_MODEL_ID) {
+    return buildMagi2ApimartBody({
+      ...params,
+      referenceImages: media.referenceImageUrls ?? params.referenceImages,
+      startImage: media.startImageUrl ?? params.startImage,
+      endImage: media.endImageUrl ?? params.endImage,
+    });
+  }
   const config = getModelConfig(params.model);
   const body: ApimartVideoGenerationBody = {
     model: config.model,

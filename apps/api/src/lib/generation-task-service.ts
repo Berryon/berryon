@@ -122,6 +122,8 @@ function getWorkflowMediaInputs(input: SubmitGenerationTaskInput): readonly stri
   if (input.type === "video_generate") {
     return [
       ...(input.request.referenceImages ?? []),
+      ...(input.request.referenceVideos ?? []),
+      ...(input.request.referenceAudios ?? []),
       ...(input.request.startImage === undefined ? [] : [input.request.startImage]),
       ...(input.request.endImage === undefined ? [] : [input.request.endImage]),
     ];

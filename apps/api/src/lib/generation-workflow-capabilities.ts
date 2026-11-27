@@ -35,6 +35,7 @@ const APIMART_VIDEO_MODELS = [
   "happy-horse",
   "minimax-h3",
   "grok-imagine-video-1.5",
+  "magi-2",
 ] as const satisfies readonly VideoModel[];
 
 const APIMART_VIDEO_EDIT_MODELS = ["happy-horse"] as const satisfies readonly VideoModel[];

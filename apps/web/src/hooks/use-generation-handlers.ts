@@ -22,6 +22,7 @@ import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { writeGenerationBinding } from "@/lib/generation-binding";
 import {
+  clampCanvasVideoAspectRatio,
   type GenerationParams,
   getGifRequestParams,
   getVideoInputReferenceLimit,
@@ -369,7 +370,12 @@ export function useGenerationHandlers({
         projectId: projectId ?? "",
         prompt: enhancePrompt(currentPrompt),
         model: currentVideoModel.id,
-        aspectRatio: videoAspectRatio,
+        aspectRatio: clampCanvasVideoAspectRatio({
+          modelId: currentVideoModel.id,
+          videoInputMode,
+          referenceCount: limitedReferenceImages.length,
+          aspectRatio: videoAspectRatio,
+        }),
         duration: videoDuration,
         videoInputMode,
         referenceImages: referenceImages.length > 0 ? referenceImages : undefined,

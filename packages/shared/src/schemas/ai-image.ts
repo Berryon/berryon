@@ -12,6 +12,11 @@ import {
   validateGifFrameDimensions,
 } from "../lib/gif-output";
 import { klingLongImageOptionsSchema, klingLongImageRequestIssue } from "../lib/kling-long-image";
+import {
+  MAGI_2_REFERENCE_AUDIO_TYPES,
+  MAGI_2_REFERENCE_VIDEO_TYPES,
+  magi2ReferenceMediaByteLimit,
+} from "../lib/magi-2";
 import { aiModelSchema, videoModelSchema } from "./generation-model";
 import { mediaReferenceSchema } from "./media-reference";
 
@@ -309,8 +314,12 @@ const generateVideoObjectSchema = z.object({
   // Reference images for image-to-video generation (uploaded URLs)
   referenceImages: z
     .array(mediaReferenceSchema)
-    .max(9, "Maximum 9 reference images allowed")
+    .max(10, "Maximum 10 reference images allowed")
     .optional(),
+  referenceVideos: z.array(mediaReferenceSchema).max(5).optional(),
+  referenceAudios: z.array(mediaReferenceSchema).max(5).optional(),
+  referenceVideoSeconds: z.array(z.number()).max(5).optional(),
+  referenceAudioSeconds: z.array(z.number()).max(5).optional(),
   videoInputMode: videoInputModeSchema.optional(),
   generateAudio: z.boolean().optional(),
   startImage: mediaReferenceSchema.optional(),
@@ -385,24 +394,60 @@ export type MarketingPrivateAvatarVideoGenerate = z.infer<
 
 export const marketingVideoGenerateSchema = z
   .object({
-    prompt: z.string().trim().min(1).max(6000),
+    prompt: z.string().trim().min(1).max(15_000),
     model: videoModelSchema,
     duration: z.coerce.number().int().min(1).max(30),
     resolution: videoResolutionSchema.optional(),
     aspectRatio: videoAspectRatioSchema,
-    referenceImages: z
-      .array(mediaReferenceSchema)
-      .max(2, "Maximum 2 reference images allowed")
-      .optional(),
+    referenceImages: z.array(mediaReferenceSchema).max(10).optional(),
+    referenceVideos: z.array(mediaReferenceSchema).max(5).optional(),
+    referenceAudios: z.array(mediaReferenceSchema).max(5).optional(),
+    referenceVideoSeconds: z.array(z.number()).max(5).optional(),
+    referenceAudioSeconds: z.array(z.number()).max(5).optional(),
+    startImage: mediaReferenceSchema.optional(),
+    endImage: mediaReferenceSchema.optional(),
     videoInputMode: videoInputModeSchema.optional(),
     generateAudio: z.boolean().optional(),
     /** Kebab-case slug of the public page that owns the request; stored for task attribution. */
     toolSlug: marketingToolSlugSchema.optional(),
   })
   .strict()
-  .refine((value) => isVideoDurationInRange(value.model, value.duration), {
-    message: "Unsupported duration for this video model",
-    path: ["duration"],
+  .superRefine((value, ctx) => {
+    if (!isVideoDurationInRange(value.model, value.duration)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Unsupported duration for this video model",
+        path: ["duration"],
+      });
+    }
+    if (value.model !== "magi-2") {
+      if (value.prompt.length > 6000) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Prompt is too long",
+          path: ["prompt"],
+        });
+      }
+      if ((value.referenceImages?.length ?? 0) > 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Maximum 2 reference images allowed",
+          path: ["referenceImages"],
+        });
+      }
+      if (
+        value.referenceVideos?.length ||
+        value.referenceAudios?.length ||
+        value.startImage ||
+        value.endImage
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "This model does not accept MAGI-2 reference media",
+          path: ["model"],
+        });
+      }
+    }
   });
 
 const EXPAND_MIN_DIMENSION = 64;
@@ -625,6 +670,28 @@ export const marketingToolUploadSchema = presignUploadSchema.omit({
 export const marketingToolUploadConfirmSchema = marketingToolUploadSchema.extend({
   key: z.string().min(1).max(512),
 });
+
+export const marketingReferenceMediaUploadSchema = z
+  .object({
+    filename: z.string().min(1).max(255),
+    contentType: z.enum([...MAGI_2_REFERENCE_VIDEO_TYPES, ...MAGI_2_REFERENCE_AUDIO_TYPES]),
+    fileSize: z.number().int().positive(),
+  })
+  .superRefine((value, ctx) => {
+    const limit = magi2ReferenceMediaByteLimit(value.contentType);
+    if (limit !== undefined && value.fileSize > limit) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Reference media exceeds the upload limit",
+        path: ["fileSize"],
+      });
+    }
+  });
+
+export const marketingReferenceMediaUploadConfirmSchema =
+  marketingReferenceMediaUploadSchema.extend({
+    key: z.string().min(1).max(512),
+  });
 
 export const imageToPromptRequestSchema = z.object({
   imageUrl: z.string().url("Image must be uploaded before analysis"),

@@ -14,7 +14,7 @@ import Minimax from "@lobehub/icons/es/Minimax";
 import NanoBanana from "@lobehub/icons/es/NanoBanana";
 import OpenAI from "@lobehub/icons/es/OpenAI";
 import Volcengine from "@lobehub/icons/es/Volcengine";
-import type { ComponentType } from "react";
+import { type ComponentType, createElement } from "react";
 
 interface IconSet {
   Mono: ComponentType<{ size?: number | string; className?: string }>;
@@ -22,6 +22,35 @@ interface IconSet {
 }
 
 const DEFAULT_MODEL_ICON: IconSet = { Mono: Google, Color: Google.Color };
+
+/** Berryon monogram. Sand.ai is not in the icon set, and this is not their logo. */
+function MagiMark({ className, size = 24 }: { className?: string; size?: number | string }) {
+  return createElement(
+    "svg",
+    { "aria-hidden": true, className, height: size, viewBox: "0 0 24 24", width: size },
+    createElement("rect", {
+      fill: "currentColor",
+      height: 18,
+      rx: 4,
+      width: 18,
+      x: 3,
+      y: 3,
+    }),
+    createElement(
+      "text",
+      {
+        fill: "var(--background, #fff)",
+        fontFamily: "ui-sans-serif, system-ui, sans-serif",
+        fontSize: 8,
+        fontWeight: 700,
+        textAnchor: "middle",
+        x: 12,
+        y: 15.5,
+      },
+      "M2",
+    ),
+  );
+}
 
 // Model-specific overrides (when a model's icon differs from its provider)
 const MODEL_ICONS: Record<string, IconSet> = {
@@ -50,6 +79,7 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "happy-horse": { Mono: Alibaba, Color: Alibaba.Color },
   "minimax-h3": { Mono: Minimax, Color: Minimax.Color },
   "grok-imagine-video-1.5": { Mono: Grok, Color: Grok },
+  "magi-2": { Mono: MagiMark, Color: MagiMark },
   "kling-v3-pro": { Mono: Kling, Color: Kling.Color },
   "kling-v4-long-image": { Mono: Kling, Color: Kling.Color },
   "kling-v4-image": { Mono: Kling, Color: Kling.Color },
