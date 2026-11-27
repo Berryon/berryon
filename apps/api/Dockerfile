@@ -1,0 +1,39 @@
+# syntax=docker/dockerfile:1
+#
+# Runtime image for the Berryon API.
+#
+# The API runs from TypeScript sources through tsx because the workspace packages
+# (@repo/shared, @repo/generation-core) export raw .ts files. That matches the
+# current production start command, so no separate compile step is required.
+
+FROM node:24-bookworm-slim
+
+ENV CI=true \
+    PNPM_HOME=/pnpm \
+    PATH=/pnpm:$PATH \
+    NODE_ENV=production \
+    NODE_OPTIONS=--max-old-space-size=2048
+
+RUN corepack enable && corepack prepare pnpm@12.5.1 --activate
+
+WORKDIR /app
+
+# Workspace manifests first so the dependency layer survives source changes.
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY patches ./patches
+COPY packages/shared/package.json ./packages/shared/
+COPY packages/generation-core/package.json ./packages/generation-core/
+COPY apps/api/package.json ./apps/api/
+COPY apps/generation-runtime/package.json ./apps/generation-runtime/
+COPY apps/media-processor/package.json ./apps/media-processor/
+COPY apps/web/package.json ./apps/web/
+COPY apps/worker/package.json ./apps/worker/
+
+# Only the API and its workspace dependencies; sharp builds from prebuilt binaries.
+RUN pnpm install --frozen-lockfile --filter "@repo/api..."
+
+COPY . .
+
+EXPOSE 3000
+
+CMD ["pnpm", "--filter", "@repo/api", "start"]
