@@ -1,5 +1,6 @@
 import { ArrowRight, Check, Sparkle } from "@phosphor-icons/react";
 import {
+  BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT,
   type BerryonSubscriptionPlan,
   GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR,
   getPlanEntitlements,
@@ -321,7 +322,24 @@ function PlanOfferCard({
         </span>
       </div>
 
-      <div className="mt-4">
+      {listPriceUsd > priceUsd ? (
+        <div className="mt-2">
+          <span
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+              highlighted
+                ? "border-[var(--subscription-border,rgb(232_207_121/0.3))] bg-[var(--subscription-pro-soft,rgba(232,207,121,0.12))] text-[color:var(--subscription-pro,#f2dc98)]"
+                : "border-[var(--subscription-border,rgb(142_203_255/0.25))] bg-[var(--subscription-starter-soft,rgba(142,203,255,0.12))] text-[color:var(--subscription-starter,#a9d8ff)]"
+            }`}
+          >
+            <Sparkle className="h-3 w-3 shrink-0" weight="fill" aria-hidden />
+            {t("subscription.billing.earlyBirdPrice", {
+              percent: BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT,
+            })}
+          </span>
+        </div>
+      ) : null}
+
+      <div className="mt-3">
         <PlanPriceNote plan={plan} language={language} highlighted={highlighted} />
       </div>
 

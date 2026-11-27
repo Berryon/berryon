@@ -477,6 +477,17 @@ function PlanCard({
             <span className={`ml-1 text-sm line-through ${muted}`}>{currency(listPrice)}</span>
           ) : null}
         </div>
+        {listPrice > price ? (
+          <p
+            className={`mt-1 text-xs font-medium ${
+              featured ? "text-marketing-accent-soft" : "text-marketing-accent-strong"
+            }`}
+          >
+            {t("public:pricingPage.badges.earlyBird", {
+              percent: BERRYON_EARLY_BIRD_DISCOUNT_PERCENT,
+            })}
+          </p>
+        ) : null}
         <p className={`mt-1 min-h-5 text-xs ${muted}`}>
           {billingInterval === "annual"
             ? t("public:pricingPage.plans.billedAnnually", { price: currency(annualTotal) })

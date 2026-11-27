@@ -126,8 +126,11 @@ test("annual and monthly choices still use shared list prices and early-bird mat
   assert.match(chooserSource, /SUBSCRIPTION_BILLING_INTERVALS\.map/);
   assert.match(chooserSource, /getSubscriptionListMonthlyPriceUsd/);
   assert.match(chooserSource, /getSubscriptionMonthlyPriceUsd/);
+  assert.match(chooserSource, /BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT/);
+  assert.match(chooserSource, /subscription\.billing\.earlyBirdPrice/);
+  assert.match(comparisonSource, /getSubscriptionListMonthlyPriceUsd/);
+  assert.match(comparisonSource, /subscription\.billing\.earlyBirdPrice/);
   assert.match(priceNoteSource, /getSubscriptionAnnualPriceUsd/);
-  assert.match(priceNoteSource, /BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT/);
 });
 
 test("checkout keeps the existing tier and interval contract", () => {

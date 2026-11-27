@@ -42,6 +42,12 @@ test("pricing keeps checkout pricing data-driven and the tab query as a scroll a
   assert.match(pricingSource, /params\.set\("tab", next\)/);
 });
 
+test("subscription plan cards label the early-bird discount like credit packs", () => {
+  assert.match(pricingSource, /getSubscriptionListMonthlyPriceUsd/);
+  assert.match(pricingSource, /BERRYON_EARLY_BIRD_DISCOUNT_PERCENT/);
+  assert.match(pricingSource, /pricingPage\.badges\.earlyBird/);
+});
+
 test("pricing copy presents models as credit-based rather than plan-gated", () => {
   assert.doesNotMatch(
     enPublicSource,

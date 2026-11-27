@@ -1,8 +1,11 @@
+import { Sparkle } from "@phosphor-icons/react";
 import {
+  BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT,
   BERRYON_SUBSCRIPTION_PLANS,
   type BerryonSubscriptionPlan,
   GPT_IMAGE_2_MEDIUM_CREDITS_ANCHOR,
   getPlanEntitlements,
+  getSubscriptionListMonthlyPriceUsd,
   getSubscriptionMonthlyPriceUsd,
   quoteImageCredits,
   quoteVideoCredits,
@@ -216,6 +219,14 @@ export function PlanMatrix({
 
   return (
     <div className="overflow-hidden rounded-2xl border border-[var(--subscription-border,rgb(255_255_255/0.1))] bg-[var(--subscription-surface,#09090a)] shadow-[var(--subscription-shadow,0_28px_80px_rgba(0,0,0,0.42))]">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--subscription-border,rgb(255_255_255/0.1))] px-5 py-3">
+        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--subscription-border,rgb(232_207_121/0.3))] bg-[var(--subscription-pro-soft,rgba(232,207,121,0.12))] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--subscription-pro,#f2dc98)]">
+          <Sparkle className="h-3 w-3 shrink-0" weight="fill" aria-hidden />
+          {t("subscription.billing.earlyBirdPrice", {
+            percent: BERRYON_SUBSCRIPTION_EARLY_BIRD_DISCOUNT_PERCENT,
+          })}
+        </span>
+      </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1040px] border-separate border-spacing-0 text-sm">
           <thead>
@@ -242,14 +253,24 @@ export function PlanMatrix({
                       {t(`subscription.plans.${plan.id}.name`)}
                     </div>
                     <p className={cn("mt-1 text-xs font-normal", toneStyles.value)}>
-                      {isPaidMatrixPlan(plan)
-                        ? formatPlanBillingPrice(
+                      {isPaidMatrixPlan(plan) ? (
+                        <>
+                          <span className="mr-1.5 line-through opacity-70">
+                            {`${formatPlanPrice(
+                              getSubscriptionListMonthlyPriceUsd(plan, billingInterval),
+                              language,
+                            )}${t("subscription.perMonth")}`}
+                          </span>
+                          {formatPlanBillingPrice(
                             plan,
                             billingInterval,
                             language,
                             t("subscription.perMonth"),
-                          )
-                        : t("subscription.free.price")}
+                          )}
+                        </>
+                      ) : (
+                        t("subscription.free.price")
+                      )}
                     </p>
                   </th>
                 );
