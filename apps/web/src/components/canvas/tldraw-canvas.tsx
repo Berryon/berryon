@@ -31,7 +31,7 @@ import { useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { AgentQuestionCanvasPicker } from "./agent-question-canvas-picker";
-import { BrandKitChip } from "./brand-kit-chip";
+import { BrandKitChip } from "./brand-kit-pill";
 import { CanvasAssetDialog } from "./canvas-asset-dialog";
 import { useCanvasBackgroundTheme } from "./canvas-background-themes";
 import { CanvasContextMenu } from "./canvas-context-menu";
