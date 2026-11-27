@@ -88,7 +88,7 @@ export async function reportWorkerFailure(
     };
     const response = await fetch(`${target.origin}/api${target.pathname}/envelope/`, {
       method: "POST",
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(2000),
       headers: {
         "content-type": "application/x-sentry-envelope",
