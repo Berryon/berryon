@@ -191,6 +191,7 @@ const API_FOCUSED_TEST_MAP = new Map([
       "src/lib/backfill-video-cover-selection.test.ts",
     ],
   ],
+  ["scripts/generate-dreamcore-proofs.ts", ["src/routes/marketing-tools/internal-prompts.test.ts"]],
   ["scripts/migrate-media-bucket.ts", ["src/lib/media-cover.test.ts"]],
   ["scripts/apply-r2-lifecycle.ts", ["src/lib/media-cover.test.ts"]],
   ...[
