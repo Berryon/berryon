@@ -4,6 +4,7 @@ import {
   type MarketingPrompt,
   type MarketingToolPage,
 } from "../data";
+import { createDreamcoreVideoJsonLd } from "../data/dreamcore-examples";
 import { getLocalizedPath, type MarketingLocale } from "./i18n";
 import { marketingAssetUrl } from "./marketing-assets";
 import { getPromptAspectRatio } from "./marketing-tools-api";
@@ -170,6 +171,9 @@ export function createToolPageJsonLd({
       usesInlineToolRunner,
     }),
     createHowToJsonLd({ copy, page, pageUrl, usesPromptWorkflow, usesInlineToolRunner, locale }),
+    ...(page.slug === "ai-dreamcore-generator"
+      ? createDreamcoreVideoJsonLd(locale, marketingAssetUrl)
+      : []),
   ];
   return prompts.length > 0
     ? [...jsonLd, createPromptItemListJsonLd({ copy, locale, page, pageUrl, prompts })]

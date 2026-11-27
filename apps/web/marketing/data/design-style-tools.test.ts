@@ -63,9 +63,8 @@ test("dreamcore lander copy matches Search queries and the real image quote", ()
   for (const locale of MARKETING_LOCALES) {
     const page = pages[locale];
     assert.ok(page);
-    const titleHead = (page.seo.title.split("|")[0] ?? "").trim();
-    assert.equal(titleHead, page.title);
-    assert.ok(titleHead.length <= 60, `${locale} title ${titleHead.length}`);
+    assert.ok(page.seo.title.length <= 60, `${locale} title ${page.seo.title.length}`);
+    assert.equal(page.seo.title.includes("Berryon"), false);
     assert.ok(
       page.seo.description.length <= 160,
       `${locale} description ${page.seo.description.length}`,
@@ -92,7 +91,15 @@ test("dreamcore lander copy matches Search queries and the real image quote", ()
   assert.equal(zh.faqTitle, "生成前要确认的问题");
   assert.equal(resolveToolPageFaqCopy("zh-CN", zh).title.includes(" 生"), false);
   assert.equal(ja.title, "ドリームコア画像の作り方");
-  assert.match(ja.seo.description, /^ドリームコア画像の作り方/);
+  assert.match(en.seo.title, /^Dreamcore AI Image Generator/);
+  assert.match(zh.seo.title, /^AI 梦核图像生成器/);
+  assert.match(ja.seo.title, /^ドリームコア画像12選と作り方/);
+  assert.match(ko.seo.title, /^드림코어 캐릭터 만들기/);
+  assert.match(ja.seo.description, /^ドリームコア画像の例12枚と作り方/);
+  assert.equal(
+    /作らない|만들지는 않습니다/.test(`${ja.seo.description} ${ko.seo.description}`),
+    false,
+  );
   assert.match(
     `${ja.title} ${ja.description} ${ja.primaryKeyword} ${ja.seo.description}`,
     /画像生成|AIで生成/,

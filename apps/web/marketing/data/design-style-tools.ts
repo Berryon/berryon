@@ -61,6 +61,8 @@ type Copy = {
   title: string;
   description: string;
   primaryKeyword?: string;
+  /** Search title when it should differ from the on-page H1; the brand suffix is omitted. */
+  seoTitle?: string;
   seoDescription?: string;
   faqTitle?: string;
   faqBody?: string;
@@ -76,6 +78,9 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
   en: {
     "ai-dreamcore-generator": {
       title: "Dreamcore AI Image Generator",
+      seoTitle: "Dreamcore AI Image Generator: Photo to Retro Film Dream",
+      seoDescription:
+        "Turn one photo into dreamcore: a faded 70s film look plus one impossible detail, like a ladder to the sky or clouds indoors. See 12 before-and-after examples.",
       description:
         "Upload one photo to this dreamcore AI image generator. The subject stays recognizable while the scene and light turn dreamlike.",
       difference: [
@@ -126,6 +131,8 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
   "zh-CN": {
     "ai-dreamcore-generator": {
       title: "AI 梦核图像生成器",
+      seoTitle: "AI 梦核图像生成器：一张照片变成胶片梦核（12 组示例）",
+      seoDescription: `上传一张照片，生成褪色七八十年代胶片质感的梦核图：通向天空的梯子、室内的云、漫进教室的水。场景仍认得出，只多一个不可能的细节。附 12 组前后对比，新账户有 ${SIGNUP_BONUS_CREDITS} 积分。`,
       description:
         "上传一张照片，生成梦核风格的图像：褪色胶片色调，加上一个不可能的细节，主体仍可辨认。风格会自动应用。",
       faqTitle: "生成前要确认的问题",
@@ -181,7 +188,8 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       primaryKeyword: "ドリームコア画像生成",
       description:
         "写真を1枚アップロードすると、ドリームコア画像をAIで生成できます。被写体を見分けられるまま、夢のような場面へ加工するメーカーです。",
-      seoDescription: `ドリームコア画像の作り方は、写真を1枚アップロードしてAIで生成するだけ。被写体を保ったまま夢の場面へ加工します。1枚${dreamcoreImageCredits}クレジット。新規登録で永続クレジット${SIGNUP_BONUS_CREDITS}。`,
+      seoTitle: "ドリームコア画像12選と作り方｜写真1枚をAIでフィルム風に加工",
+      seoDescription: `ドリームコア画像の例12枚と作り方。写真を1枚アップロードすると、色あせた70〜80年代フィルムの色に、空へのはしごや部屋に浮かぶ雲など、ありえない景色を一つ足して加工します。1枚${dreamcoreImageCredits}クレジット、新規登録で永続クレジット${SIGNUP_BONUS_CREDITS}。`,
       faqTitle: "作る前に確認すること",
       faqBody: "写真の形式、iPhoneからの加工、クレジット、仕上がりの確認だけをまとめます。",
       leadingFaqs: [
@@ -249,7 +257,8 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       primaryKeyword: "드림코어 캐릭터",
       description:
         "사진 한 장이나 캐릭터 그림, 인물 사진을 올리면 드림코어 이미지가 됩니다. 모습은 알아볼 수 있게 남기고, 처음부터 캐릭터를 만들지는 않습니다.",
-      seoDescription: `드림코어 캐릭터 만들기 사이트입니다. 사진이나 캐릭터 그림을 올리면 드림코어 이미지가 되고, 새 캐릭터를 처음부터 만들지는 않습니다. 한 장 ${dreamcoreImageCredits}크레딧, 가입 시 영구 크레딧 ${SIGNUP_BONUS_CREDITS}.`,
+      seoTitle: "드림코어 캐릭터 만들기 – 사진 한 장으로 필름 감성 드림코어",
+      seoDescription: `드림코어 캐릭터 만들기 사이트입니다. 인물 사진이나 캐릭터 그림을 올리면 바랜 필름 색감에 하늘로 이어진 계단, 방 안의 구름 같은 불가능한 장면 하나를 더합니다. 예시 12장, 한 장 ${dreamcoreImageCredits}크레딧, 가입 시 영구 크레딧 ${SIGNUP_BONUS_CREDITS}.`,
       faqTitle: "만들기 전에 확인할 점",
       faqBody: "올리는 이미지, 캐릭터를 다루는 방식, 크레딧만 정리합니다.",
       leadingFaqs: [
@@ -449,7 +458,7 @@ export function getDesignStylePage(
       answer,
     })),
     seo: {
-      title: `${text.title} | Berryon`,
+      title: text.seoTitle ?? `${text.title} | Berryon`,
       description: text.seoDescription ?? text.description,
       canonicalPath: `/${slug}`,
     },

@@ -356,3 +356,23 @@ export const dreamcoreVideoCopy: Record<
     link: "AI 영상 생성기 열기",
   },
 };
+
+/** VideoObject entries for the tool page JSON-LD (one script per page). */
+export function createDreamcoreVideoJsonLd(
+  locale: MarketingLocale,
+  assetUrl: (src: string) => string,
+) {
+  const copy = dreamcoreVideoCopy[locale];
+  return dreamcoreVideoExamples.map((video) => ({
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: video.title[locale],
+    description: `${video.title[locale]} — ${copy.spec}`,
+    thumbnailUrl: assetUrl(video.poster),
+    contentUrl: assetUrl(video.src),
+    uploadDate: "2026-11-27",
+    duration: "PT5S",
+    width: video.width,
+    height: video.height,
+  }));
+}
