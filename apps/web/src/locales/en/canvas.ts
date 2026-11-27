@@ -93,7 +93,7 @@ export const canvas = {
     brandKitGuide: {
       title: "Keep new creations on brand",
       description:
-        "Bind a Brand Kit at the top left, then brief Agent Chat on the right. It applies only to new work.",
+        "Pick a Brand Kit from Brand in the Agent composer, then describe the task. It applies only to new work.",
       action: "View canvas guide",
     },
     actions: {

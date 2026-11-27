@@ -89,7 +89,7 @@ export const canvas = {
     description: "选择一种方式开始，之后仍然可以随时切换。",
     brandKitGuide: {
       title: "让之后的创作保持品牌一致",
-      description: "先点左上角绑定品牌套件，再在右侧 Agent Chat 描述任务；绑定只影响新的创作。",
+      description: "在 Agent 输入框的「品牌」里选择品牌套件，再描述任务；绑定只影响新的创作。",
       action: "查看画布指南",
     },
     actions: {
