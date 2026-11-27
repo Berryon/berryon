@@ -204,7 +204,10 @@ test("canvas departure rerenders save once, use the latest target, and cancel st
     "@/stores/use-ai-store": { useAIStore: () => ({ setProjectId: noop }) },
     "@/stores/use-generation-task-store": { useGenerationTaskStore: () => noop },
     "@/stores/use-agent-store": {
-      useAgentStore: { getState: () => ({ openPanel: noop, setEditor: noop }) },
+      useAgentStore: Object.assign(
+        (select: (state: object) => unknown) => select({ isOpen: true, agentPanelWidth: 400 }),
+        { getState: () => ({ openPanel: noop, setEditor: noop }) },
+      ),
     },
     "@/providers/theme-provider": { useTheme: () => ({ resolvedTheme: "dark" }) },
     "@/lib/pending-generation-draft-storage": { hasPendingGenerationDraft: () => false },

@@ -48,6 +48,10 @@ test("a cold canvas waits for descendant translations before initializing tldraw
       },
     },
     "@/stores/use-ai-store": { useAIStore: () => ({ setProjectId: noop }) },
+    "@/stores/use-agent-store": {
+      useAgentStore: (select: (state: object) => unknown) =>
+        select({ isOpen: true, agentPanelWidth: 400 }),
+    },
     "@/stores/use-generation-task-store": { useGenerationTaskStore: () => noop },
     "@/providers/theme-provider": { useTheme: () => ({ resolvedTheme: "dark" }) },
     "@/lib/pending-generation-draft-storage": { hasPendingGenerationDraft: () => false },
