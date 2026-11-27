@@ -360,6 +360,8 @@ const API_FOCUSED_TEST_MAP = new Map([
   ["scripts/pdp-packs/generate.ts", ["src/lib/pdp-pack/prompt.test.ts"]],
   ["scripts/pdp-packs/qa.ts", ["src/lib/pdp-pack/prompt.test.ts"]],
   ["scripts/pdp-packs/board.ts", ["src/lib/pdp-pack/board-layout.test.ts"]],
+  ["src/lib/pdp-pack/ceramic-dripper.ts", ["src/lib/pdp-pack/prompt.test.ts"]],
+  ["src/lib/pdp-pack/packs.ts", ["src/lib/pdp-pack/prompt.test.ts"]],
   [
     "src/routes/marketing-tools/generation-prompts.ts",
     [
