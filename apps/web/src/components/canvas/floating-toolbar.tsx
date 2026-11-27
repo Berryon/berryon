@@ -16,7 +16,7 @@ import { requestCanvasSave } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import type { ImageMeta } from "@/lib/image-assets";
 import { getSelectionTools } from "@/lib/selection-tools";
-import { useAgentStore } from "@/stores/use-agent-store";
+import { getAgentPanelInset, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { useCanvasMediaPreview } from "./canvas-media-preview";
@@ -343,9 +343,11 @@ function FloatingToolbarActions({
   const isUploading = currentMeta?.source === "uploading";
   const isVideo = getSelectedShape()?.type === "video";
   const canvasViewport = editor.getViewportScreenBounds();
+  const chatInset = getAgentPanelInset(chatOpen, chatWidth, canvasViewport.w);
   const viewport = {
     ...canvasViewport,
-    w: Math.max(0, canvasViewport.w - (chatOpen ? Math.min(chatWidth, canvasViewport.w) : 0)),
+    x: canvasViewport.x + chatInset,
+    w: Math.max(0, canvasViewport.w - chatInset),
   };
   const compact = viewport.w < 600 || zoom < 0.5;
   const selectedBounds = selectedImageId

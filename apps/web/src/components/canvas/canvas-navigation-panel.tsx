@@ -169,7 +169,7 @@ export function CanvasNavigationPanel() {
     <div
       ref={rootRef}
       className={cn(
-        "pointer-events-auto absolute bottom-3 left-2 z-260 flex items-center gap-1.5",
+        "pointer-events-auto absolute bottom-3 left-2 z-260 flex items-center gap-1.5 md:left-[calc(var(--agent-dock-inset,0px)+0.5rem)]",
         !isReadonly && isAgentPanelOpen && "max-md:hidden",
       )}
     >

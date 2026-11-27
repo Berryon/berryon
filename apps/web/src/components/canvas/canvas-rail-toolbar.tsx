@@ -288,7 +288,7 @@ export function CanvasRailToolbar() {
       )}
       <div
         className={cn(
-          "pointer-events-none fixed bottom-16 left-2 z-260 flex items-center md:inset-y-0 md:bottom-0",
+          "pointer-events-none fixed bottom-16 left-2 z-260 flex items-center md:inset-y-0 md:bottom-0 md:left-[calc(var(--agent-dock-inset,0px)+0.5rem)]",
           isAgentPanelOpen && "max-md:hidden",
         )}
       >
@@ -435,7 +435,7 @@ export function CanvasRailToolbar() {
         {activePanel === "layers" && (
           <div
             id={panelId}
-            className="pointer-events-auto absolute bottom-20 left-0 max-h-[calc(100dvh-180px)] w-[calc(100vw-16px)] max-w-[380px] overflow-y-auto overscroll-contain rounded-xl border border-border/80 bg-popover p-3 md:fixed md:top-24 md:bottom-auto md:left-[86px] md:w-[332px]"
+            className="pointer-events-auto absolute bottom-20 left-0 max-h-[calc(100dvh-180px)] w-[calc(100vw-16px)] max-w-[380px] overflow-y-auto overscroll-contain rounded-xl border border-border/80 bg-popover p-3 md:fixed md:top-24 md:bottom-auto md:left-[calc(var(--agent-dock-inset,0px)+86px)] md:w-[332px]"
           >
             <LayersPanel onClose={dismissPanel} />
           </div>

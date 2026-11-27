@@ -1,7 +1,6 @@
-import { XIcon } from "@phosphor-icons/react";
+import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BetaBadge } from "@/components/common/beta-badge";
 import { useAgentEvents } from "@/hooks/use-agent-events";
 import {
   type AgentMessagePageCursor,
@@ -20,7 +19,6 @@ import {
 } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import { AgentIcon } from "./agent-icon";
 import { AgentSubscriptionNotice } from "./agent-subscription-notice";
 import {
   collectCanvasTaskPrompts,
@@ -40,32 +38,19 @@ function stopPanelEventPropagation(event: React.SyntheticEvent) {
   event.stopPropagation();
 }
 
-function ChatTriggerButton() {
-  const openPanel = useAgentStore((state) => state.openPanel);
-  const { t } = useTranslation("canvas");
-
-  return (
-    <button
-      type="button"
-      onClick={openPanel}
-      className="pointer-events-auto fixed bottom-6 right-6 z-200 flex h-12 w-12 items-center justify-center rounded-full bg-popover text-foreground transition-all hover:bg-accent active:scale-95"
-      aria-label={t("chat.openAssistant")}
-    >
-      <AgentIcon className="h-6 w-6" />
-    </button>
-  );
-}
-
 interface ChatPanelProps {
   canvasReady?: boolean;
   onInitialDraftHandled?: () => void;
   composerAccessory?: ReactNode;
+  /** Leading header content; the canvas passes its project menu here. */
+  header?: ReactNode;
 }
 
 function ChatPanelExpanded({
   canvasReady = true,
   onInitialDraftHandled,
   composerAccessory,
+  header,
 }: ChatPanelProps) {
   const closePanel = useAgentStore((state) => state.closePanel);
   const hydrateMessages = useAgentStore((state) => state.hydrateMessages);
@@ -361,10 +346,10 @@ function ChatPanelExpanded({
 
   const handleResizeKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (event.key === "ArrowLeft") {
+      if (event.key === "ArrowRight") {
         event.preventDefault();
         setAgentPanelWidth(agentPanelWidth + 24);
-      } else if (event.key === "ArrowRight") {
+      } else if (event.key === "ArrowLeft") {
         event.preventDefault();
         setAgentPanelWidth(agentPanelWidth - 24);
       } else if (event.key === "Home") {
@@ -393,7 +378,7 @@ function ChatPanelExpanded({
     const handlePointerMove = (event: PointerEvent) => {
       const drag = resizeDragRef.current;
       if (!drag) return;
-      setAgentPanelWidth(drag.startWidth + drag.startX - event.clientX);
+      setAgentPanelWidth(drag.startWidth + event.clientX - drag.startX);
     };
 
     const stopResize = () => {
@@ -424,7 +409,7 @@ function ChatPanelExpanded({
       onPaste={stopPanelEventPropagation}
       onDragStart={stopPanelEventPropagation}
       className={cn(
-        "pointer-events-auto fixed inset-y-0 right-0 z-200 flex w-full max-w-full select-text flex-col border-border/80 border-l bg-popover/82 shadow-[-18px_0_48px_hsl(var(--background)/0.28)] backdrop-blur-md overscroll-contain md:min-w-[320px]",
+        "pointer-events-auto fixed inset-y-0 left-0 z-200 flex w-full max-w-full select-text flex-col border-border/80 border-r bg-popover/82 shadow-[18px_0_48px_hsl(var(--background)/0.28)] backdrop-blur-md overscroll-contain md:min-w-[320px]",
         isPickingQuestionImage && "invisible md:visible",
       )}
       style={{ width: agentPanelWidth }}
@@ -440,27 +425,21 @@ function ChatPanelExpanded({
         onPointerDown={handleResizePointerDown}
         onKeyDown={handleResizeKeyDown}
         className={cn(
-          "absolute inset-y-0 -left-1.5 z-20 flex w-3 cursor-col-resize justify-center outline-hidden transition-colors before:my-3 before:w-px before:rounded-full before:bg-transparent before:transition-colors hover:bg-foreground/2 hover:before:bg-border focus-visible:before:bg-ring",
+          "absolute inset-y-0 -right-1.5 z-20 flex w-3 cursor-col-resize justify-center outline-hidden transition-colors before:my-3 before:w-px before:rounded-full before:bg-transparent before:transition-colors hover:bg-foreground/2 hover:before:bg-border focus-visible:before:bg-ring",
           isResizing && "bg-foreground/3 before:bg-ring",
         )}
       />
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3">
-        <div className="flex items-center gap-2">
-          <AgentIcon className="h-5 w-5 text-foreground" />
-          <span className="text-sm font-semibold text-foreground">{t("chat.assistantName")}</span>
-          <BetaBadge label={t("chat.betaLabel")} />
-        </div>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={closePanel}
-            className="rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            aria-label={t("chat.closePanel")}
-          >
-            <XIcon className="h-4 w-4" />
-          </button>
-        </div>
+      <div className="flex items-center gap-1 border-border/60 border-b py-1.5 pr-2 pl-1.5">
+        <div className="flex min-w-0 flex-1 items-center">{header}</div>
+        <button
+          type="button"
+          onClick={closePanel}
+          className="shrink-0 rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          aria-label={t("chat.closePanel")}
+          title={t("chat.closePanel")}
+        >
+          <SidebarSimpleIcon className="h-4 w-4" />
+        </button>
       </div>
 
       {isActiveOwner ? (
@@ -498,5 +477,5 @@ function ChatPanelExpanded({
 export function ChatPanel(props: ChatPanelProps) {
   const isOpen = useAgentStore((s) => s.isOpen);
 
-  return isOpen ? <ChatPanelExpanded {...props} /> : <ChatTriggerButton />;
+  return isOpen ? <ChatPanelExpanded {...props} /> : null;
 }

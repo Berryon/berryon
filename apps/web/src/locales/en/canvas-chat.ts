@@ -3,7 +3,6 @@ export const chat = {
   stopGeneration: "Stop generation",
   sendMessage: "Send message",
   assistantName: "Berryon Agent",
-  betaLabel: "Beta",
   question: {
     waiting: "Waiting for your answer",
     sending: "Sending…",

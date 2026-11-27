@@ -12,7 +12,7 @@ test("empty canvas exposes four direct starter actions and Brand Kit guidance", 
   assert.match(source, /openComposerMode\("agent"\)/);
   assert.match(source, /openCanvasUploadPicker\(editor\)/);
   assert.match(source, /data-agent-composer-input/);
-  assert.match(source, /canvas-empty-agent-offset/);
+  assert.match(source, /var\(--agent-dock-inset,0px\)/);
   assert.doesNotMatch(source, /isAgentOpen \|\|/);
   assert.match(source, /getFeatureGuideUrl\("empty_canvas"\)/);
   assert.match(source, /emptyState\.brandKitGuide\.description/);

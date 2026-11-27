@@ -295,7 +295,7 @@ export function InpaintingOverlay() {
       </div>
 
       {/* Brush size controls */}
-      <div className="pointer-events-auto fixed left-4 top-1/2 z-200 flex -translate-y-1/2 flex-col items-center gap-2 rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-2.5">
+      <div className="pointer-events-auto fixed left-4 top-1/2 z-200 flex -translate-y-1/2 flex-col items-center gap-2 rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-2.5 md:left-[calc(var(--agent-dock-inset,0px)+1rem)]">
         <button
           type="button"
           onClick={() => setBrushSize((s) => Math.min(MAX_BRUSH_SIZE, s + 5))}

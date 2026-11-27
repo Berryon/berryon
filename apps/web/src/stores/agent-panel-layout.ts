@@ -2,7 +2,6 @@ export const AGENT_PANEL_DEFAULT_WIDTH = 400;
 export const AGENT_PANEL_MIN_WIDTH = 320;
 export const AGENT_PANEL_MAX_WIDTH = 720;
 export const AGENT_PANEL_MIN_CANVAS_WIDTH = 320;
-export const AGENT_PANEL_TOP_BAR_GAP = 24;
 
 const AGENT_PANEL_WIDTH_STORAGE_KEY = "berryon-agent-panel-width";
 
@@ -46,4 +45,9 @@ export function persistAgentPanelWidth(width: number): void {
   } catch {
     // Storage failure should not block resizing for this session.
   }
+}
+
+/** Width the left-docked Agent panel covers on a viewport of `viewportWidth` pixels. */
+export function getAgentPanelInset(isOpen: boolean, width: number, viewportWidth: number): number {
+  return isOpen ? Math.min(width, viewportWidth) : 0;
 }

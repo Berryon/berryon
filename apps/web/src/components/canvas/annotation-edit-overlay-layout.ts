@@ -1,5 +1,5 @@
 import type { Editor, TLShapeId } from "tldraw";
-import { useAgentStore } from "@/stores/use-agent-store";
+import { getAgentPanelInset, useAgentStore } from "@/stores/use-agent-store";
 import type { ResizeCorner } from "./annotation-edit-types";
 
 export interface AnnotationScreenBounds {
@@ -39,8 +39,11 @@ export function getAnnotationScreenBounds(
 export function getEditingViewport(editor: Editor) {
   const viewport = editor.getViewportScreenBounds();
   const { isOpen, agentPanelWidth } = useAgentStore.getState();
-  const panelWidth = isOpen ? Math.min(agentPanelWidth, viewport.w) : 0;
-  return { ...viewport, w: Math.max(240, viewport.w - panelWidth) };
+  const inset = getAgentPanelInset(isOpen, agentPanelWidth, viewport.w);
+  const w = Math.max(240, viewport.w - inset);
+  // The Agent panel docks on the left, so the free area starts where it ends.
+  const left = Math.min(inset, viewport.w - w);
+  return { ...viewport, x: viewport.x + left, w, insetLeft: left };
 }
 
 export function focusAnnotationShape(editor: Editor, shapeId: TLShapeId, duration = 0) {
@@ -59,7 +62,7 @@ export function focusAnnotationShape(editor: Editor, shapeId: TLShapeId, duratio
   );
   editor.setCamera(
     {
-      x: viewport.w / (2 * zoom) - (bounds.x + bounds.w / 2),
+      x: (viewport.insetLeft + viewport.w / 2) / zoom - (bounds.x + bounds.w / 2),
       y: (142 + Math.max(100, viewport.h - 384) / 2) / zoom - (bounds.y + bounds.h / 2),
       z: zoom,
     },

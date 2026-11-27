@@ -25,8 +25,8 @@ export {
   AGENT_PANEL_DEFAULT_WIDTH,
   AGENT_PANEL_MAX_WIDTH,
   AGENT_PANEL_MIN_WIDTH,
-  AGENT_PANEL_TOP_BAR_GAP,
   clampAgentPanelWidth,
+  getAgentPanelInset,
 } from "./agent-panel-layout";
 
 export type {

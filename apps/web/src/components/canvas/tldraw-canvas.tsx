@@ -44,6 +44,7 @@ import { CanvasInner } from "./canvas-inner";
 import { CanvasMediaProvider } from "./canvas-media-preview";
 import { CanvasMediaPreviewHost } from "./canvas-media-preview-host";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
+import { CanvasProjectMenu } from "./canvas-project-menu";
 import { CanvasRailToolbar } from "./canvas-rail-toolbar";
 import { CanvasStarterCaseSeeder } from "./canvas-starter-case-seeder";
 import { CanvasTopBar } from "./canvas-top-bar";
@@ -463,9 +464,13 @@ export function TldrawCanvas({
   const { theme: canvasBackgroundTheme } = useCanvasBackgroundTheme();
   usePreventBrowserZoom(containerElement);
 
+  const isAgentPanelOpen = useAgentStore((s) => s.isOpen);
+  const agentPanelWidth = useAgentStore((s) => s.agentPanelWidth);
   const canvasBackgroundStyle = {
     "--canvas-background": canvasBackgroundTheme.background,
     "--canvas-dot": canvasBackgroundTheme.dot,
+    // Left edge free of the docked Agent panel; canvas chrome on the left offsets by it.
+    "--agent-dock-inset": `${isAgentPanelOpen ? agentPanelWidth : 0}px`,
   } as CSSProperties;
 
   return (
@@ -501,6 +506,16 @@ export function TldrawCanvas({
         <ChatPanel
           canvasReady={starterSeedReadyKey === starterSeedKey}
           onInitialDraftHandled={handleInitialPendingDraftHandled}
+          header={
+            <CanvasProjectMenu
+              variant="embedded"
+              projectName={projectName}
+              onRename={onRename}
+              onSave={handleSave}
+              isSaving={isSaving}
+              saveStatus={saveStatus}
+            />
+          }
           composerAccessory={
             <BrandKitChip
               projectId={projectId}

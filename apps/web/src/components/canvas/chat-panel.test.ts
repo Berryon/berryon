@@ -10,12 +10,12 @@ import { getVisibleAgentEvents } from "./chat-panel-visible-events";
 test("chat panel keeps composer visually separated from the message stream", () => {
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel.tsx"), "utf8");
 
-  assert.match(source, /import \{ BetaBadge \} from "@\/components\/common\/beta-badge"/);
   assert.match(source, /import \{ ChatPanelComposer \} from "\.\/chat-panel-composer"/);
   assert.match(source, /import \{ ChatPanelContent \} from "\.\/chat-panel-content"/);
   assert.match(source, /<ChatPanelContent/);
   assert.match(source, /setIsMessageHistoryReady\(true\)/);
-  assert.match(source, /<BetaBadge label=\{t\("chat\.betaLabel"\)\} \/>/);
+  // The project menu heads the panel instead of an "Agent" title.
+  assert.match(source, /\{header\}/);
   assert.match(source, /border-t border-border\/80/);
   assert.match(source, /hsl\(var\(--background\)\/0\.12\)/);
 });
@@ -88,9 +88,9 @@ test("chat panel model picker floats above the composer and keeps labels single-
   assert.match(controlsSource, /ChatModelPreferences/);
 });
 
-test("chat panel exposes a resizable dock edge for width changes", () => {
+test("chat panel docks left with a resizable right edge", () => {
   const source = readFileSync(resolve(import.meta.dirname, "chat-panel.tsx"), "utf8");
-  const topBarSource = readFileSync(resolve(import.meta.dirname, "canvas-top-bar.tsx"), "utf8");
+  const canvasSource = readFileSync(resolve(import.meta.dirname, "tldraw-canvas.tsx"), "utf8");
   const enLocale = readFileSync(
     resolve(import.meta.dirname, "../../locales/en/canvas-chat.ts"),
     "utf8",
@@ -105,19 +105,27 @@ test("chat panel exposes a resizable dock edge for width changes", () => {
   assert.match(source, /onPointerDown=\{handleResizePointerDown\}/);
   assert.match(source, /cursor-col-resize/);
   assert.match(source, /aria-valuenow=\{agentPanelWidth\}/);
-  assert.match(topBarSource, /agentPanelWidth \+ AGENT_PANEL_TOP_BAR_GAP/);
+  assert.match(source, /fixed inset-y-0 left-0/);
+  assert.match(source, /-right-1\.5/);
+  assert.match(source, /drag\.startWidth \+ event\.clientX - drag\.startX/);
+  // Left-side canvas chrome offsets itself by the docked panel's width.
+  assert.match(canvasSource, /"--agent-dock-inset"/);
   assert.match(enLocale, /resizePanel/);
   assert.match(zhLocale, /resizePanel/);
 });
 
-test("canvas top bar folds project actions into one menu", () => {
+test("project menu heads the Agent panel and floats only while it is closed", () => {
   const topBarSource = readFileSync(resolve(import.meta.dirname, "canvas-top-bar.tsx"), "utf8");
+  const menuSource = readFileSync(resolve(import.meta.dirname, "canvas-project-menu.tsx"), "utf8");
   const canvasSource = readFileSync(resolve(import.meta.dirname, "tldraw-canvas.tsx"), "utf8");
 
   // The project name is the menu trigger and stays truncated.
-  assert.match(topBarSource, /truncate md:max-w-\[240px\]/);
-  assert.match(topBarSource, /topBar\.rename/);
-  assert.match(topBarSource, /topBar\.saveNow/);
+  assert.match(menuSource, /truncate md:max-w-\[240px\]/);
+  assert.match(menuSource, /topBar\.rename/);
+  assert.match(menuSource, /topBar\.saveNow/);
+  assert.match(canvasSource, /header=\{\s*<CanvasProjectMenu\s+variant="embedded"/);
+  assert.match(topBarSource, /isAgentPanelOpen \? null/);
+  assert.match(topBarSource, /chat\.openAssistant/);
   // Publishing moves into the Share dialog; brand kit moves into the Agent composer.
   assert.match(topBarSource, /onPublishToExplore=/);
   assert.doesNotMatch(topBarSource, /t\("publish\.button"\)/);

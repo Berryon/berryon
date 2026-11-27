@@ -7,7 +7,7 @@ import {
   UploadSimpleIcon,
   VideoCameraIcon,
 } from "@phosphor-icons/react";
-import type { ComponentType, CSSProperties, SVGProps } from "react";
+import type { ComponentType, SVGProps } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
@@ -63,8 +63,6 @@ function StarterCard({ icon: Icon, title, description, onClick, active }: Starte
 export function CanvasEmptyState({ projectId, hydrated, suppressed }: CanvasEmptyStateProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const isAgentOpen = useAgentStore((state) => state.isOpen);
-  const agentPanelWidth = useAgentStore((state) => state.agentPanelWidth);
   const chatComposerMode = useAgentStore((state) => state.chatComposerMode);
   const historyReady = useAgentStore((state) => state.historyHydratedProjectId === projectId);
   const hasAgentActivity = useAgentStore((state) => hasCanvasAgentActivity(projectId, state));
@@ -120,15 +118,8 @@ export function CanvasEmptyState({ projectId, hydrated, suppressed }: CanvasEmpt
   )
     return null;
 
-  const panelOffsetStyle = {
-    "--canvas-empty-agent-offset": isAgentOpen ? `${agentPanelWidth}px` : "0px",
-  } as CSSProperties;
-
   return (
-    <div
-      className="pointer-events-none absolute inset-0 z-40 flex items-start justify-center overflow-y-auto px-6 py-6 sm:py-24 md:left-20 md:right-(--canvas-empty-agent-offset)"
-      style={panelOffsetStyle}
-    >
+    <div className="pointer-events-none absolute inset-0 z-40 flex items-start justify-center overflow-y-auto px-6 py-6 sm:py-24 md:right-0 md:left-[calc(var(--agent-dock-inset,0px)+5rem)]">
       <div
         className="pointer-events-auto my-auto w-full max-w-3xl overscroll-contain"
         onWheel={(event) => {
