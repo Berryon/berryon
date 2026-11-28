@@ -1,8 +1,10 @@
 import {
   BRAND_FONTS,
+  type PdpBoardDocument,
+  type PdpBoardNode,
+  type PdpBoardText,
   type PdpPackDefinition,
   type PdpPackSlot,
-  type PdpStyleLock,
 } from "@repo/shared";
 
 /**
@@ -21,71 +23,9 @@ const DETAIL_WIDTH = 340;
 const DETAIL_HEIGHT = 510;
 const DETAIL_GAP = 26;
 
-export type BoardTextKind =
-  | "headline"
-  | "subhead"
-  | "body"
-  | "bullet"
-  | "spec"
-  | "step"
-  | "row"
-  | "caption";
-
-export type BoardText = {
-  kind: BoardTextKind;
-  text: string;
-  emphasis?: boolean;
-};
-
-export type BoardNode =
-  | {
-      type: "image";
-      id: string;
-      x: number;
-      y: number;
-      w: number;
-      h: number;
-      src: string;
-      radius: number;
-      overlay?: { zone: "top" | "bottom" | "left" | "right"; padding: number; items: BoardText[] };
-    }
-  | {
-      type: "text";
-      id: string;
-      x: number;
-      y: number;
-      w: number;
-      text: string;
-      font: "headline" | "body" | "mono";
-      size: number;
-      weight: number;
-      color: string;
-      opacity?: number;
-      lineHeight: number;
-      letterSpacing?: number;
-      uppercase?: boolean;
-      align?: "left" | "center";
-    }
-  | {
-      type: "rect";
-      id: string;
-      x: number;
-      y: number;
-      w: number;
-      h: number;
-      fill: string;
-      radius: number;
-      opacity?: number;
-    };
-
-export type BoardDocument = {
-  version: 1;
-  packId: string;
-  width: number;
-  height: number;
-  styleLock: PdpStyleLock;
-  nodes: BoardNode[];
-};
+export type BoardText = PdpBoardText;
+export type BoardNode = PdpBoardNode;
+export type BoardDocument = PdpBoardDocument;
 
 /** Turn declared copy fields into typed text items, keeping their authored order. */
 export function copyItems(slot: PdpPackSlot): BoardText[] {

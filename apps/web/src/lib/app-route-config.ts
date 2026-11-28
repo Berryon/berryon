@@ -58,6 +58,7 @@ export const APP_ROUTE_CONFIG = [
   { id: "decomposeLab", path: "/dev/decompose-lab", developmentOnly: true },
   { id: "layerAgentLab", path: "/dev/layer-agent-lab", developmentOnly: true },
   { id: "editTextLab", path: "/dev/edit-text-lab", developmentOnly: true },
+  { id: "pdpBoardLab", path: "/dev/pdp-board-lab", developmentOnly: true },
   {
     id: "canvasLayout",
     children: [
