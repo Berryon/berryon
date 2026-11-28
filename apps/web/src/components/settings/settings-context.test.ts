@@ -7,8 +7,8 @@ const settingsContextSource = readFileSync(
   resolve(import.meta.dirname, "./settings-context.tsx"),
   "utf8",
 );
-const canvasTopBarSource = readFileSync(
-  resolve(import.meta.dirname, "../canvas/canvas-top-bar.tsx"),
+const canvasProjectMenuSource = readFileSync(
+  resolve(import.meta.dirname, "../canvas/canvas-project-menu.tsx"),
   "utf8",
 );
 const settingsModalSource = readFileSync(
@@ -30,13 +30,15 @@ function readDialogZIndex(source: string): number {
   return Number(match[1]);
 }
 
-test("canvas top bar opens the billing settings tab from the credits badge", () => {
-  assert.match(canvasTopBarSource, /import \{ openSettingsModal \}/);
-  assert.match(canvasTopBarSource, /onClick=\{\(\) => openSettingsModal\("billing"\)\}/);
-  assert.match(canvasTopBarSource, /topBar\.openBilling/);
-  assert.doesNotMatch(canvasTopBarSource, /openRechargeDialog/);
-  assert.doesNotMatch(canvasTopBarSource, /openSubscriptionDialog/);
-  assert.doesNotMatch(canvasTopBarSource, /useSettingsModal/);
+test("canvas credits badge opens the billing settings tab", () => {
+  // The canvas top bar was folded into the project menu on 2026-11-27; the credits badge and its
+  // billing entry point moved with it.
+  assert.match(canvasProjectMenuSource, /import \{ openSettingsModal \}/);
+  assert.match(canvasProjectMenuSource, /onClick=\{\(\) => openSettingsModal\("billing"\)\}/);
+  assert.match(canvasProjectMenuSource, /topBar\.openBilling/);
+  assert.doesNotMatch(canvasProjectMenuSource, /openRechargeDialog/);
+  assert.doesNotMatch(canvasProjectMenuSource, /openSubscriptionDialog/);
+  assert.doesNotMatch(canvasProjectMenuSource, /useSettingsModal/);
 });
 
 test("settings context error points portal and tldraw callers to the bridge", () => {
