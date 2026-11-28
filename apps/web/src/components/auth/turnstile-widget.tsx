@@ -46,6 +46,8 @@ type TurnstileRenderOptions = {
   callback: (token: string) => void;
   "expired-callback": () => void;
   "error-callback": (code: string) => void;
+  "timeout-callback"?: () => void;
+  "refresh-timeout"?: "auto" | "manual" | "never";
   "unsupported-callback": () => void;
 };
 
@@ -239,10 +241,8 @@ async function createGenerationClearance(siteKey: string, apiUrl: string) {
       cleanup();
       reject(error);
     };
-    const timeout = setTimeout(
-      () => fail(new GenerationVerificationTimeoutError()),
-      GENERATION_CHALLENGE_TIMEOUT_MS,
-    );
+    const handleTimeout = () => fail(new GenerationVerificationTimeoutError());
+    const timeout = setTimeout(handleTimeout, GENERATION_CHALLENGE_TIMEOUT_MS);
 
     try {
       widgetId = turnstile.render(container, {
@@ -250,7 +250,7 @@ async function createGenerationClearance(siteKey: string, apiUrl: string) {
         action: "generation",
         theme: "auto",
         execution: "execute",
-        appearance: "interaction-only",
+        appearance: "execute",
         callback: (token) => {
           if (settled || verifying) return;
           if (!token) {
@@ -271,6 +271,8 @@ async function createGenerationClearance(siteKey: string, apiUrl: string) {
         },
         "expired-callback": () => undefined,
         "error-callback": (code) => fail(new GenerationVerificationError(code)),
+        "timeout-callback": handleTimeout,
+        "refresh-timeout": "never",
         "unsupported-callback": () => fail(new Error("Turnstile is not supported")),
       });
       if (!settled) turnstile.execute(widgetId);

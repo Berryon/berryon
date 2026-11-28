@@ -20,7 +20,6 @@ const agentClientSource = readFileSync(
 );
 
 test("generation for all users reuses server-side clearance instead of a token per command", () => {
-  assert.match(widgetSource, /appearance: "interaction-only"/);
   assert.match(widgetSource, /generationClearancePromise/);
   assert.match(widgetSource, /generationClearanceExpiresAt/);
   assert.match(widgetSource, /fetchGenerationClearanceStatus/);
@@ -65,8 +64,12 @@ test("reset and unmount reject a pending Turnstile execution", () => {
 });
 
 type ChallengeOptions = {
+  appearance: string;
+  execution: string;
   callback: (token: string) => void;
   "error-callback": (code: string) => void;
+  "timeout-callback": () => void;
+  "refresh-timeout": string;
 };
 type ClearanceExports = {
   ensureGenerationTurnstileClearance: (
@@ -295,6 +298,32 @@ test("stalled challenge cleans up and ignores late callbacks while an explicit r
   await retry;
   assert.equal(h.containers.length, 0);
   assert.deepEqual(h.removedWidgets, ["widget-1", "widget-2"]);
+});
+
+test("generation verification is shown on execution and an interactive timeout allows retry", async () => {
+  const h = browserHarness();
+  const first = h.start();
+  const rejected = assert.rejects(first, h.GenerationVerificationTimeoutError);
+  await flush();
+  const widget = h.widgets[0];
+  assert.equal(widget.execution, "execute");
+  assert.equal(widget.appearance, "execute");
+  assert.equal(widget["refresh-timeout"], "never");
+  assert.deepEqual(h.executedWidgets, ["widget-1"]);
+
+  widget["timeout-callback"]();
+  await rejected;
+  assert.deepEqual(h.removedWidgets, ["widget-1"]);
+  assert.equal(h.containers.length, 0);
+  assert.equal(h.requests.length, 1);
+
+  const retry = h.start();
+  await flush();
+  assert.deepEqual(h.executedWidgets, ["widget-1", "widget-2"]);
+  h.respond(async () => h.active());
+  h.widgets[1].callback("retry-token");
+  await retry;
+  assert.equal(h.requests.filter((request) => request.method === "POST").length, 1);
 });
 
 test("clearance GET, POST and response-body stalls abort after 15 seconds and remain retryable", async (t) => {
