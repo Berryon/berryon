@@ -4,9 +4,10 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
 import { parseSync, Visitor } from "oxc-parser";
+import { ApiError } from "@/lib/api";
 import { componentCopy } from "../../data/locales/components";
 
-test("verification precedes the reference upload and a timeout allows a localized retry", async () => {
+test("verification gates the upload, allows a localized timeout retry, and reopens login on 401", async () => {
   const source = readFileSync(new URL("./MarketingToolRunner.tsx", import.meta.url), "utf8");
   const parsed = parseSync("MarketingToolRunner.tsx", source);
   assert.deepEqual(parsed.errors, []);
@@ -34,10 +35,12 @@ test("verification precedes the reference upload and a timeout allows a localize
     const statuses: string[] = [];
     const errors: (string | null)[] = [];
     const calls: string[] = [];
-    let timedOut = true;
+    let verificationError: Error | null = new GenerationVerificationTimeoutError(
+      "raw internal timeout",
+    );
     const submit = runInNewContext(code, {
       Error,
-      ApiError: class extends Error {},
+      ApiError,
       GenerationVerificationTimeoutError,
       copy,
       compact: undefined,
@@ -52,8 +55,9 @@ test("verification precedes the reference upload and a timeout allows a localize
       ensureAppGenerationClearance: async () => {
         assert.equal(statuses.at(-1), "submitting");
         calls.push("verify");
-        if (timedOut) throw new GenerationVerificationTimeoutError("raw internal timeout");
+        if (verificationError) throw verificationError;
       },
+      requestAuth: () => calls.push("sign in"),
       submittingRef,
       prompt: "",
       pendingGenerateAttemptRef: { current: null },
@@ -91,11 +95,20 @@ test("verification precedes the reference upload and a timeout allows a localize
     assert.equal(submittingRef.current, false);
     assert.deepEqual(calls, ["purchase gate", "verify"]);
 
-    timedOut = false;
+    verificationError = null;
     calls.length = 0;
     await submit();
     assert.deepEqual(calls, ["purchase gate", "verify", "upload", "generate"]);
     assert.equal(statuses.at(-1), "succeeded");
+
+    verificationError = new ApiError("Unauthorized", "UNAUTHORIZED", undefined, 401);
+    calls.length = 0;
+    await submit();
+    assert.deepEqual(calls, ["purchase gate", "verify", "sign in"]);
+    assert.equal(statuses.at(-1), "idle");
+    assert.equal(errors.at(-1), null);
+    assert.equal(submittingRef.current, false);
+
     if (locale !== "en") {
       assert.notEqual(
         copy.errors.verificationTimedOut,

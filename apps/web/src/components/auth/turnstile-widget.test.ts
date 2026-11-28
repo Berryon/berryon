@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
+import { ApiError } from "@/lib/api";
 
 const widgetSource = readFileSync(resolve(import.meta.dirname, "turnstile-widget.tsx"), "utf8");
 const generationHeadersSource = readFileSync(
@@ -158,6 +159,7 @@ function browserHarness(renderFailure?: { code: string | number } | { error: Err
     module,
     require: (name: string) => {
       if (name === "react") return { forwardRef: (value: unknown) => value };
+      if (name === "@/lib/api") return { ApiError };
       if (name === "@/i18n") {
         return {
           i18n: {
@@ -324,6 +326,33 @@ test("generation verification is shown on execution and an interactive timeout a
   h.widgets[1].callback("retry-token");
   await retry;
   assert.equal(h.requests.filter((request) => request.method === "POST").length, 1);
+});
+
+test("clearance GET and POST return an unauthorized error for an expired session", async () => {
+  for (const method of ["GET", "POST"]) {
+    const h = browserHarness();
+    h.respond(async (init) =>
+      (init.method ?? "GET") === method ? new Response(null, { status: 401 }) : h.expired(),
+    );
+    const rejected = assert.rejects(h.start(), (error) => {
+      assert.ok(error instanceof ApiError);
+      assert.equal(error.code, "UNAUTHORIZED");
+      assert.equal(error.status, 401);
+      return true;
+    });
+    if (method === "POST") {
+      await flush();
+      h.widgets[0].callback("token");
+    }
+    await rejected;
+    assert.equal(h.containers.length, 0);
+    assert.deepEqual(h.executedWidgets, method === "GET" ? [] : ["widget-1"]);
+    assert.deepEqual(h.removedWidgets, method === "GET" ? [] : ["widget-1"]);
+    assert.deepEqual(
+      h.requests.map((request) => request.method ?? "GET"),
+      method === "GET" ? ["GET"] : ["GET", "POST"],
+    );
+  }
 });
 
 test("clearance GET, POST and response-body stalls abort after 15 seconds and remain retryable", async (t) => {

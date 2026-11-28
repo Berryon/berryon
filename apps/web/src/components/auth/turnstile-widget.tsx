@@ -1,6 +1,7 @@
 import type { GenerationClearanceStatus } from "@repo/shared";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from "react";
 import { i18n } from "@/i18n";
+import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 export const TURNSTILE_SCRIPT_SRC =
@@ -185,6 +186,7 @@ async function fetchGenerationClearanceStatus(
       signal,
       ...(token ? { method: "POST", headers: { "CF-Turnstile-Response": token } } : {}),
     });
+    if (response.status === 401) throw new ApiError("Unauthorized", "UNAUTHORIZED", undefined, 401);
     if (!response.ok) {
       throw new Error(
         token ? "Turnstile verification failed" : "Generation verification status failed",
