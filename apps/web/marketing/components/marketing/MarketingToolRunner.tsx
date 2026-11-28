@@ -14,10 +14,8 @@ import {
   continueMarketingToolTask,
   estimateMarketingToolImageCredits,
   generateMarketingToolImage,
-  getMarketingToolTask,
   uploadMarketingToolImage,
 } from "@/lib/marketing-tool-client";
-import { pollTask } from "@/lib/poll-task";
 import type { MarketingPrompt, MarketingToolPage } from "../../data";
 import { futureArtSlug } from "../../data/future-art";
 import { isFixedStyleMarketingTool } from "../../data/internal-tool-prompts";
@@ -37,7 +35,6 @@ import {
   getPromptAspectRatio,
   getTaskAspectRatio,
   getTaskModelId,
-  type MarketingToolTaskSummary,
   readStorage,
   removeStorage,
   storageKey,
@@ -59,8 +56,10 @@ import {
 } from "./marketing-tool-runner-helpers";
 import type { FutureArtTextRatio } from "./marketing-tool-runner-types";
 import { ThumbnailControls } from "./ThumbnailControls";
+import { useMarketingTaskPolling, useOwnedMarketingTask } from "./useMarketingTaskPolling";
 import { useMarketingToolAnalytics } from "./useMarketingToolAnalytics";
 import { useMarketingToolPrompts } from "./useMarketingToolPrompts";
+import { useRestoreMarketingTask } from "./useRestoreMarketingTask";
 
 type Props = {
   locale?: MarketingLocale;
@@ -84,7 +83,6 @@ export function MarketingToolRunner({
   onPrimaryResultReady,
 }: Props) {
   const copy = componentCopy[locale].marketingToolRunner;
-  const [task, setTask] = useState<MarketingToolTaskSummary | null>(null);
   const [status, setStatus] = useState<ToolStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -92,6 +90,8 @@ export function MarketingToolRunner({
   const [referenceImage, setReferenceImage] = useState<ReferenceImageState | null>(null);
   const [referenceImageError, setReferenceImageError] = useState<string | null>(null);
   const { data: sessionData, isPending: sessionPending, refetch } = useSession();
+  const userId = sessionData?.user.id;
+  const { task, setTask, updateTask, signedOutTaskId } = useOwnedMarketingTask(userId);
   const isFutureArt = page.slug === futureArtSlug;
   const isLogoGenerator = page.slug === "ai-logo-generator";
   const isThumbnail = page.slug === "ai-thumbnail-generator";
@@ -122,33 +122,31 @@ export function MarketingToolRunner({
 
   const authenticatedCloseRef = useRef(false);
   const pendingGenerateAttemptRef = useRef<string | null>(null);
-  const restoredTaskRef = useRef<string | null>(null);
   const runnerRef = useRef<HTMLElement | null>(null);
   const promptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const recoveryTool =
     page.slug === futureArtSlug || page.slug === retroPosterSlug ? page.slug : undefined;
-  const owner = recoveryTool ? sessionData?.user.id : undefined;
-  const lastTaskKey = storageKey(page.slug, owner ? `last-task-id:${owner}` : "last-task-id");
+  const owner = recoveryTool ? userId : undefined;
+  const legacyTaskKey = storageKey(page.slug, "last-task-id");
+  const lastTaskKey = userId ? storageKey(page.slug, `last-task-id:${userId}`) : legacyTaskKey;
   const recovery = useMarketingSubmission(
     recoveryTool,
     owner,
     lastTaskKey,
     futureArtRunnerCopy[locale].storageUnavailable,
   );
-  const priorOwner = useRef(owner);
+  const priorOwner = useRef(userId);
   useEffect(() => {
     const previous = priorOwner.current;
-    priorOwner.current = owner;
-    if (!previous || previous === owner) return;
+    priorOwner.current = userId;
+    if (!previous || previous === userId) return;
     referenceLoadAttempt.current += 1;
     setReferenceImage(null);
     setReferenceImageError(null);
     setLoadingReference(false);
-    setTask(null);
     setStatus("idle");
     setError(null);
-    restoredTaskRef.current = null;
-  }, [owner]);
+  }, [userId]);
   const pendingGenerateKey = useMemo(() => storageKey(page.slug, "pending-generate"), [page.slug]);
   useEffect(
     () => () => {
@@ -197,9 +195,9 @@ export function MarketingToolRunner({
   useEffect(() => {
     if (primaryResult?.url) notifyPrimaryResult(primaryResult.url);
   }, [primaryResult?.url]);
-  const hasActiveTask = task ? ACTIVE_TASK_STATUSES.has(task.status) : false;
+  const hasActiveTask = Boolean(signedOutTaskId || (task && ACTIVE_TASK_STATUSES.has(task.status)));
   referenceSelectionAllowed.current = !submittingRef.current && !hasActiveTask;
-  const activeTaskId = task && !TERMINAL_TASK_STATUSES.has(task.status) ? task.id : null;
+  const activeTaskId = task && !TERMINAL_TASK_STATUSES.has(task.status) ? task.id : signedOutTaskId;
   const needsReferenceImage = page.requiresReferenceImage;
   const draftReady =
     (!isThumbnail || (prompt.trim().length <= 1000 && thumbnailCredits !== null)) &&
@@ -389,6 +387,7 @@ export function MarketingToolRunner({
     selectedPromptSlug,
     sessionPending,
     sessionData?.user.id,
+    setTask,
     trackMarketingToolEvent,
     trackResultReady,
   ]);
@@ -456,92 +455,55 @@ export function MarketingToolRunner({
     },
     [referenceImage?.previewUrl],
   );
-  useEffect(() => {
-    if (
-      !hydrated ||
-      sessionPending ||
-      !isSignedIn ||
-      recovery.pending ||
-      task ||
-      status === "submitting" ||
-      submittingRef.current
-    )
-      return;
-    if (
-      pendingGenerateAttemptRef.current &&
-      readStorage(pendingGenerateKey) === pendingGenerateAttemptRef.current
-    )
-      return;
+  useRestoreMarketingTask({
+    ready:
+      hydrated &&
+      !sessionPending &&
+      isSignedIn &&
+      !recovery.pending &&
+      !task &&
+      status !== "submitting",
+    ownerKey: lastTaskKey,
+    legacyKey: recoveryTool ? undefined : legacyTaskKey,
+    canRestore: () =>
+      !submittingRef.current &&
+      !(
+        pendingGenerateAttemptRef.current &&
+        readStorage(pendingGenerateKey) === pendingGenerateAttemptRef.current
+      ),
+    onRestore: (restoredTask) => {
+      setTask(restoredTask);
+      if (restoredTask.status === "succeeded") {
+        setStatus("succeeded");
+        trackMarketingToolEvent("marketing_tool_result_restore", {
+          resultCount: restoredTask.results?.length ?? 0,
+          source: "local_storage",
+          taskStatus: restoredTask.status,
+        });
+      } else if (restoredTask.status === "failed" || restoredTask.status === "cancelled") {
+        setStatus("failed");
+        setError(restoredTask.errorMessage || copy.errors.generationFailed);
+      } else setStatus("polling");
+    },
+  });
+  const polling = useMarketingTaskPolling({
+    taskId: activeTaskId,
+    signedIn: isSignedIn,
+    onUnauthorized: () => void refetch(),
+    onError: (err) => setError(err instanceof Error ? err.message : copy.errors.refreshFailed),
+    onTask: (nextTask) => {
+      setError(null);
+      updateTask(nextTask);
+      trackResultReady(nextTask, "poll");
+      if (nextTask.status === "succeeded") setStatus("succeeded");
+      else if (nextTask.status === "failed" || nextTask.status === "cancelled") {
+        setStatus("failed");
+        setError(nextTask.errorMessage || copy.errors.generationFailed);
+      } else setStatus("polling");
+    },
+  });
 
-    const savedTaskId = readStorage(lastTaskKey);
-    if (!savedTaskId || restoredTaskRef.current === savedTaskId) return;
-    restoredTaskRef.current = savedTaskId;
-    let cancelled = false;
-    let settled = false;
-    const restoreTask = async () => {
-      try {
-        const restoredTask = await getMarketingToolTask(savedTaskId);
-        if (cancelled) return;
-        settled = true;
-        if (!restoredTask) {
-          removeStorage(lastTaskKey);
-          return;
-        }
-        setTask(restoredTask);
-        if (restoredTask.status === "succeeded") {
-          setStatus("succeeded");
-          trackMarketingToolEvent("marketing_tool_result_restore", {
-            resultCount: restoredTask.results?.length ?? 0,
-            source: "local_storage",
-            taskStatus: restoredTask.status,
-          });
-        } else if (restoredTask.status === "failed" || restoredTask.status === "cancelled") {
-          setStatus("failed");
-          setError(restoredTask.errorMessage || copy.errors.generationFailed);
-        } else setStatus("polling");
-      } catch {
-        if (!cancelled) restoredTaskRef.current = null;
-      }
-    };
-    void restoreTask();
-    return () => {
-      cancelled = true;
-      if (!settled && restoredTaskRef.current === savedTaskId) restoredTaskRef.current = null;
-    };
-  }, [
-    copy.errors.generationFailed,
-    hydrated,
-    isSignedIn,
-    recovery.pending,
-    lastTaskKey,
-    pendingGenerateKey,
-    sessionPending,
-    status,
-    task,
-    trackMarketingToolEvent,
-  ]);
-  useEffect(() => {
-    if (!activeTaskId) return;
-
-    return pollTask(
-      () => getMarketingToolTask(activeTaskId),
-      (nextTask) => {
-        setError(null);
-        setTask(nextTask);
-        trackResultReady(nextTask, "poll");
-        if (nextTask.status === "succeeded") {
-          setStatus("succeeded");
-        } else if (nextTask.status === "failed" || nextTask.status === "cancelled") {
-          setStatus("failed");
-          setError(nextTask.errorMessage || copy.errors.generationFailed);
-        } else setStatus("polling");
-      },
-      (err) => {
-        setError(err instanceof Error ? err.message : copy.errors.refreshFailed);
-      },
-      2500,
-    );
-  }, [activeTaskId, copy.errors.generationFailed, copy.errors.refreshFailed, trackResultReady]);
+  const retryStatus = isSignedIn ? polling.resume : () => setAuthModalOpen(true);
 
   const handlePromptSelectChange = (slug: string) => {
     const nextPrompt = selectPrompt(slug);
@@ -675,6 +637,7 @@ export function MarketingToolRunner({
         </div>
       ) : null}
       <MarketingToolComposer
+        onRetryStatus={polling.paused ? retryStatus : undefined}
         thumbnailControls={
           isThumbnail ? (
             <ThumbnailControls

@@ -7,6 +7,7 @@ import {
 import type { AIModel } from "@repo/shared";
 import type { ReactNode, RefObject } from "react";
 import { CdnImage } from "@/components/common/cdn-image";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -18,6 +19,7 @@ import {
 import type { MarketingPrompt, MarketingToolPage } from "../../data";
 import { futureArtSlug } from "../../data/future-art";
 import { isFixedStyleMarketingTool } from "../../data/internal-tool-prompts";
+import { accountCopy } from "../../data/locales/account";
 import { futureArtRunnerCopy } from "../../data/locales/future-art";
 import {
   getToolPageExampleSection,
@@ -44,6 +46,7 @@ type ToolStatus = "idle" | "submitting" | "polling" | "succeeded" | "failed";
 type PrimaryResult = NonNullable<MarketingToolTaskSummary["results"]>[number] | null;
 
 type Props = {
+  onRetryStatus?: () => void;
   thumbnailControls?: ReactNode;
   thumbnailCost?: ReactNode;
   thumbnailResultAction?: ReactNode;
@@ -93,6 +96,7 @@ type Props = {
 };
 
 export function MarketingToolComposer({
+  onRetryStatus,
   thumbnailControls,
   thumbnailCost,
   thumbnailResultAction,
@@ -406,6 +410,14 @@ export function MarketingToolComposer({
               status={status}
               task={task}
             />
+            {onRetryStatus && (
+              <div role="status" className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                {isSignedIn ? copy.errors.refreshFailed : accountCopy[locale].historyLogin}
+                <Button variant="outline" type="button" onClick={onRetryStatus}>
+                  {isSignedIn ? accountCopy[locale].retry : accountCopy[locale].signIn}
+                </Button>
+              </div>
+            )}
             {thumbnailResultAction}
           </div>
         </div>

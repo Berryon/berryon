@@ -12,7 +12,7 @@ import {
 } from "@phosphor-icons/react";
 import type { MarketingToolHistory as HistoryInput } from "@repo/shared";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link } from "react-router";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,10 @@ import {
   type MarketingToolTaskSummary,
 } from "../../lib/marketing-tools-api";
 import { MarketingAuthModal } from "./MarketingAuthModal";
+import {
+  isUnauthorizedMarketingRead,
+  marketingHistoryReadOptions,
+} from "./useMarketingTaskPolling";
 
 type Props = {
   isSignedIn: boolean;
@@ -93,7 +97,7 @@ export function MarketingToolHistory({
         getMarketingToolHistoryPage({ toolSlug, limit: 6, cursor: pageParam }),
       initialPageParam: null as HistoryInput["cursor"],
       getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-      enabled: isSignedIn && Boolean(session?.user.id),
+      ...marketingHistoryReadOptions(isSignedIn && Boolean(session?.user.id)),
       refetchOnWindowFocus: true,
       refetchOnMount: "always",
       refetchInterval: (query) =>
@@ -109,6 +113,12 @@ export function MarketingToolHistory({
     queryClient,
   );
 
+  const unauthorized = isUnauthorizedMarketingRead(history.error);
+  const refreshSession = useEffectEvent(() => void refetchSession());
+  useEffect(() => {
+    if (unauthorized) refreshSession();
+  }, [unauthorized]);
+
   useEffect(() => {
     if (!selectedTaskId || !selectedTaskStatus) return;
     void queryClient.invalidateQueries({ queryKey: ["marketing-history"] });
@@ -121,7 +131,8 @@ export function MarketingToolHistory({
     return () => window.clearTimeout(timer);
   }, [copiedId]);
 
-  const tasks = isSignedIn ? (history.data?.pages.flatMap((page) => page.tasks) ?? []) : [];
+  const tasks =
+    isSignedIn && !unauthorized ? (history.data?.pages.flatMap((page) => page.tasks) ?? []) : [];
   const checkedAt = history.dataUpdatedAt || Date.now();
   const preview = tasks.find((task) => task.id === selection?.taskId);
   const result = selection ? preview?.results?.[selection.index] : undefined;
