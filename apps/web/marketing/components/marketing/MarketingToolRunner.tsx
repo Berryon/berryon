@@ -14,6 +14,7 @@ import { BackgroundDirection } from "@/components/home-tools/tool-options";
 import { ApiError } from "@/lib/api";
 import { getCurrentUserId, useSession } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
+import { ensureAppGenerationClearance } from "@/lib/generation-command-headers";
 import {
   continueMarketingToolTask,
   estimateMarketingToolImageCredits,
@@ -320,6 +321,7 @@ export function MarketingToolRunner({
       setStatus("submitting");
       setError(null);
       setTask(null);
+      await ensureAppGenerationClearance();
       const input = {
         toolSlug: page.slug,
         ...(isThumbnail ? { thumbnail } : {}),

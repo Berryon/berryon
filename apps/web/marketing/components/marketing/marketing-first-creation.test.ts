@@ -79,6 +79,7 @@ function harness() {
       if (guardWait) await guardWait;
       return intercepted;
     },
+    ensureAppGenerationClearance: async () => {},
     generateMarketingToolImage: async () => {
       events.push("server");
       return { task: { id: "task", status: "succeeded", results: [] } };

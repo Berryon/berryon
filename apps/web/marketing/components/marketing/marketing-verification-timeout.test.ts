@@ -6,7 +6,7 @@ import { transformSync } from "esbuild";
 import { parseSync, Visitor } from "oxc-parser";
 import { componentCopy } from "../../data/locales/components";
 
-test("verification timeout shows localized recovery and releases the submit lock", async () => {
+test("verification precedes the reference upload and a timeout allows a localized retry", async () => {
   const source = readFileSync(new URL("./MarketingToolRunner.tsx", import.meta.url), "utf8");
   const parsed = parseSync("MarketingToolRunner.tsx", source);
   assert.deepEqual(parsed.errors, []);
@@ -33,7 +33,8 @@ test("verification timeout shows localized recovery and releases the submit lock
     const submittingRef = { current: false };
     const statuses: string[] = [];
     const errors: (string | null)[] = [];
-    let attempts = 0;
+    const calls: string[] = [];
+    let timedOut = true;
     const submit = runInNewContext(code, {
       Error,
       ApiError: class extends Error {},
@@ -44,7 +45,15 @@ test("verification timeout shows localized recovery and releases the submit lock
       sessionPending: false,
       isSignedIn: true,
       sessionData: { user: { id: "test-user" } },
-      promptFirstPurchase: async () => false,
+      promptFirstPurchase: async () => {
+        calls.push("purchase gate");
+        return false;
+      },
+      ensureAppGenerationClearance: async () => {
+        assert.equal(statuses.at(-1), "submitting");
+        calls.push("verify");
+        if (timedOut) throw new GenerationVerificationTimeoutError("raw internal timeout");
+      },
       submittingRef,
       prompt: "",
       pendingGenerateAttemptRef: { current: null },
@@ -54,26 +63,39 @@ test("verification timeout shows localized recovery and releases the submit lock
       isThumbnail: false,
       recoveryTool: undefined,
       isInternalPromptTool: true,
-      referenceImage: null,
+      referenceImage: { file: {} },
       selectedPrompt: undefined,
-      selectedPromptSlug: "oil-painting",
-      page: { slug: "photo-to-oil-painting" },
+      selectedPromptSlug: "photo-to-dreamcore",
+      page: { slug: "ai-dreamcore-generator" },
       getPromptAspectRatio: () => "1:1",
       trackMarketingToolEvent: () => {},
       setTask: () => {},
       setStatus: (status: string) => statuses.push(status),
       setError: (error: string | null) => errors.push(error),
-      generateMarketingToolImage: async () => {
-        attempts++;
-        throw new GenerationVerificationTimeoutError("raw internal timeout");
+      uploadMarketingToolImage: async () => {
+        calls.push("upload");
+        return "https://example.com/reference.png";
       },
+      generateMarketingToolImage: async ({ referenceImageUrl }: { referenceImageUrl: string }) => {
+        assert.equal(referenceImageUrl, "https://example.com/reference.png");
+        calls.push("generate");
+        return { task: { id: "task", status: "succeeded" } };
+      },
+      lastTaskKey: "last-task",
+      writeStorage: () => {},
+      trackResultReady: () => {},
     }) as () => Promise<void>;
     await submit();
     assert.equal(errors.at(-1), copy.errors.verificationTimedOut);
     assert.equal(statuses.at(-1), "failed");
     assert.equal(submittingRef.current, false);
+    assert.deepEqual(calls, ["purchase gate", "verify"]);
+
+    timedOut = false;
+    calls.length = 0;
     await submit();
-    assert.equal(attempts, 2, "explicit retry is not blocked by the old submit lock");
+    assert.deepEqual(calls, ["purchase gate", "verify", "upload", "generate"]);
+    assert.equal(statuses.at(-1), "succeeded");
     if (locale !== "en") {
       assert.notEqual(
         copy.errors.verificationTimedOut,
