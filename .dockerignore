@@ -4,6 +4,8 @@
 **/.turbo
 **/dist
 **/build
+# The Web image serves the release build output that the CI job produced.
+!apps/web/build/client
 **/coverage
 **/.env
 **/.env.*
