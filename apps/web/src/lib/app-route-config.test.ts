@@ -92,8 +92,10 @@ test("legacy redirects preserve base paths and arbitrary nested splats", () => {
 
 test("development labs match only when enabled and never enter production hosting paths", () => {
   const developmentRoutes = APP_ROUTE_CONFIG.filter((route) => "developmentOnly" in route);
-  assert.equal(developmentRoutes.length, 4);
+  assert.ok(developmentRoutes.length > 0);
   for (const { path, id } of developmentRoutes) {
+    // Labs live under /dev so a product route can never be marked development-only by mistake.
+    assert.ok(path.startsWith("/dev/"), path);
     assert.deepEqual(matchedIds(path), ["notFound"], path);
     assert.deepEqual(matchedIds(path, true), [id], path);
     assert.equal(productionAppRoutePaths().includes(path), false);
