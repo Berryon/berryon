@@ -211,7 +211,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         const subjectLead = trimmedPrompt
           ? `Create one finished original image depicting: ${trimmedPrompt}`
           : `Create one finished original, concrete scene that showcases the ${effect.title} medium.`;
-        prompt = `${subjectLead}\n\nVisual medium and craft direction (apply this exact medium and palette to the new scene above, with no source photograph):\n${effect.recipe.prompt}`;
+        prompt = `${subjectLead}\n\nVisual medium and craft direction (apply this exact medium and palette to the new scene above, without a reference image):\n${effect.recipe.prompt}`;
       }
     }
     const model = effect

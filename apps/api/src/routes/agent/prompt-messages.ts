@@ -139,7 +139,7 @@ function buildCurrentMessageContent(
     includedImages.size > 0 || referenceCatalog.length > 0
       ? `[Reference grounding for this turn]\n${
           options.groundVisualRoles
-            ? "Identify the requested output artifact first; reference images constrain or supply inputs rather than replacing the requested deliverable unless asked.\n"
+            ? "Identify the requested output artifact first. Reference images provide source constraints or edit inputs rather than replacing the requested deliverable unless asked.\n"
             : ""
         }Read @image pointers and current words together: the words determine whether it is an edit target, subject, or style reference. Do not carry a prior transformation onto a newly pointed image unless requested; preserve the target's appearance on local edits and leave unrelated objects out. Recency and catalog order do not determine role; ask concisely if target or role remains unclear.\nSelect referenceIds explicitly in role order (omit for text-to-image).\n${formatReferenceCatalog(referenceCatalog, canvasContext, includedImages)}\n\n`
       : "";
