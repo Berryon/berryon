@@ -50,7 +50,7 @@ const pottery = seedanceComparisons[1];
 const volleyball = seedanceComparisons[0];
 
 const ridgePrompt =
-  "Wide landscape shot of a misty alpine ridge at golden hour. A small distant hiker in a red jacket walks along the rocky path toward camera, tiny against vast peaks and low clouds. Slow gentle crane-up revealing more valley below. Natural wind in grass, continuous cinematic take, photoreal travel film, no logos, no text overlays, no paper crafts, no product bottles.";
+  "Wide landscape shot of a misty alpine ridge at golden hour. A small distant hiker in a red jacket walks along the rocky path toward camera, tiny against vast peaks and low clouds. Slow gentle crane-up revealing more valley below. Natural wind in grass, continuous cinematic take, photoreal travel film, no logos, no text overlays.";
 
 const kitePrompt =
   "A dramatic wide shot of a red paper kite racing above a windswept salt flat at golden hour, graceful camera tracking, crisp shadows, no text, no logos.";
@@ -62,7 +62,7 @@ const koiPrompt =
   "An elegant underwater ballet of a silver koi weaving through luminous blue reeds in a quiet pond, smooth lateral camera move, refined cinematic lighting, no text, no logos.";
 
 const scooterPrompt =
-  "A cinematic orbiting camera move around a matte black motor scooter parked at a rainy night market. Neon signs blur in the background, wet asphalt reflections, steam from a food stall. The camera slowly arcs from three-quarter rear to three-quarter front while raindrops bead on the chrome mirrors. Photoreal, continuous single take, shallow depth of field, no rider in frame, no paper objects, no text, no logos, no skincare bottles.";
+  "A cinematic orbiting camera move around a matte black motor scooter parked at a rainy night market. Neon signs blur in the background, wet asphalt reflections, steam from a food stall. The camera slowly arcs from three-quarter rear to three-quarter front while raindrops bead on the chrome mirrors. Photoreal, continuous single take, shallow depth of field, no rider in frame, no text, no logos.";
 
 const courtPrompt =
   "One continuous medium-wide shot inside a brightly lit indoor basketball court. A young athlete in a cobalt practice jersey dribbles a orange basketball, then executes a sharp crossover and drives past a cone. Readable footwork, ball bounce physics, sneakers squeaking lightly on polished wood. Steady handheld follow-cam at chest height, natural gym fluorescent plus high windows, no cuts, no text, no logos, no brand marks on clothing or ball.";
@@ -80,7 +80,7 @@ const peachPrompt =
   "A continuous smooth orbit around a single ripe peach dropping into a shallow pool of clear water, an elegant splash rises and falls around it, natural droplets and ripples, pale ivory seamless studio background, crisp high-speed commercial photography aesthetic. No text, no people, no cuts.";
 
 const citrusPrompt =
-  "Macro commercial product shot: a chilled clear glass of fresh orange juice on a sunlit marble counter. A bright orange half is squeezed just above the rim so juice sprays and droplets hang in slow motion, pulp visible, condensation on the glass. Smooth premium push-in, continuous take, photoreal food photography, no droppers, no text, no logos, no brand names.";
+  "Macro commercial product shot: a chilled clear glass of fresh orange juice on a sunlit marble counter. A bright orange half is squeezed just above the rim so juice sprays and droplets hang in slow motion, pulp visible, condensation on the glass. Smooth premium push-in, continuous take, photoreal food photography, no text, no logos, no brand names.";
 
 const ferryPrompt =
   "One continuous medium-wide shot on an open ferry deck crossing a harbor at late afternoon. Wind moves hair and jacket fabric of a passenger leaning on the rail; distant skyline and other boats soft in the haze. An orange life ring mounted on a white bulkhead is stenciled with the readable lowercase text berryon.ai. Camera slowly pans from the life ring across the rail to the water wake, keeping berryon.ai readable early in the move. Photoreal travel film, natural wind and water sound. No other logos and no watermark.";

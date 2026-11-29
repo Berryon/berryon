@@ -50,46 +50,37 @@ generateStoryboardTableRoute.post("/", async (c) => {
       baseURL: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1",
     });
 
-    const prompt = `你是一位专业的影视导演。将以下脚本按场景拆分，每个场景生成一张分镜表。
+    const prompt = `You are a film director and storyboard supervisor breaking a script into shootable video scenes.
 
-## 分场规则（关键约束）
-1. 每个场景（一张分镜表）= 一次视频生成任务，**总时长不超过 15 秒**
-2. 如果脚本内容超过 15 秒，必须拆成多个场景（多张表）
-3. 按剧本的自然场景/段落/情节单元切分，每个场给一个简短的场景名
-4. 每个场景内再拆分镜，每个分镜代表一个独立镜头
+## Scene Splitting Constraints (Critical)
+1. Each scene (one storyboard table) maps to a single video generation block with **total duration ≤ 15 seconds**.
+2. If the script spans more than 15 seconds, split cleanly at natural dramatic beats or location shifts into multiple scenes.
+3. Match the language of the input script for all human-readable fields (scene names, row names, cameraWork, soundEffect, dialogue, visual).
 
-## 时间轴规则
-- 每个场景的时间轴从 0:00 开始，最后一个镜头的结束时点 ≤ 0:15
-- 分镜时点必须**连续衔接**：第一个镜头 0:00-0:05，第二个 0:05-0:08，第三个 0:08-0:12...
-- 前一个镜头的结束时点 = 下一个镜头的起始时点，不允许有间隙或重叠
+## Timeline & Physical Motion Rules
+- Every scene timeline starts at 0:00 and ends at ≤ 0:15.
+- Shots must be strictly contiguous with zero gaps or overlaps (e.g., 0:00-0:04, 0:04-0:08, 0:08-0:13).
+- Respect real video-model motion density: at most **1 clear physical action per 2.5–3 seconds** per shot. Never cram multiple complex actions or rapid cuts into one 3-second shot.
+- Maintain spatial, wardrobe, and lighting continuity between consecutive shots in the same scene.
 
-## 返回 XML 格式
+## Output XML Format (return XML only)
 <scenes>
-  <scene name="场景名">
-    <row name="分镜名" timeRange="0:00-0:05" shotType="wide">
-      <cameraWork>运镜描述</cameraWork>
-      <soundEffect>音效描述</soundEffect>
-      <dialogue>台词或旁白</dialogue>
-      <visual>导演讲戏式的画面描述</visual>
+  <scene name="Scene Name">
+    <row name="Shot Label" timeRange="0:00-0:05" shotType="wide">
+      <cameraWork>Concrete camera movement (e.g., locked frame, slow dolly-in, lateral track)</cameraWork>
+      <soundEffect>Concrete ambient or foley sound; empty if silent</soundEffect>
+      <dialogue>Exact spoken line or voiceover; empty if none</dialogue>
+      <visual>Shootable director note (2-3 sentences): framing, single physical beat, directional lighting, surface atmosphere.</visual>
     </row>
-    <row name="下一镜" timeRange="0:05-0:10" shotType="close-up">
-      ...
-    </row>
-    <!-- 该场景总时长 ≤ 0:15 -->
   </scene>
 </scenes>
 
-## 字段说明
-- name（属性）：简短的分镜名称（中文，2-6 字）
-- timeRange（属性）：该分镜在场景时间轴上的起止时点，格式 "M:SS-M:SS"，与前一镜衔接
-- shotType（属性）：景别，从以下选择：close-up / medium / wide / aerial / pov / over-shoulder
-- cameraWork：运镜描述（中文，如"推进"、"横移跟拍"、"固定"）
-- soundEffect：音效描述（中文，如"环境白噪音"、"脚步声渐近"，无则留空）
-- dialogue：台词或旁白（中文原文，无则留空）
-- visual：导演讲戏式的画面描述（中文，具体物理动作 + 光影 + 氛围，2-3 句）
+## Field Rules
+- shotType attribute: strictly one of close-up / medium / wide / aerial / pov / over-shoulder
+- timeRange attribute: "M:SS-M:SS"
 
-脚本标题：${body.scriptTitle || "未命名"}
-脚本内容：
+Script title: ${body.scriptTitle || "Untitled"}
+Script content:
 ${body.scriptContent}`;
 
     const message = await client.messages.create({

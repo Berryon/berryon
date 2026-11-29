@@ -32,9 +32,9 @@ type StyleCollectionLocaleCopy = {
 export const styleCollectionCopy = {
   en: {
     title: "AI style transfer for your photo",
-    lead: "Style transfer AI here means you pick a look, open that tool, and upload a photo. This hub does not generate the image, and it does not take a second picture as the style.",
+    lead: "Browse tactile photo styles—from risograph prints and woodcuts to claymation and editorial illustration—then open any dedicated tool to transform your own photo.",
     description:
-      "AI style transfer for a photo you upload. Pick a style, open that tool, and generate. Style transfer AI here is a collection, not a reference-image model.",
+      "AI style transfer collection for your photos. Pick a curated preset look—oil painting, anime, cyanotype, or clay—open its tool, and generate.",
     seoTitle: "AI Style Transfer — Style Transfer AI | Berryon",
     eyebrow: "AI STYLE TRANSFER",
     before: "Original",
@@ -76,11 +76,11 @@ export const styleCollectionCopy = {
     ],
   },
   "zh-CN": {
-    title: "给你的照片，做 AI 风格迁移",
-    lead: "AI style transfer：从合集选一种效果，打开那个工具，再上传照片。这里的 style transfer AI 不在本页出图，也不接收第二张图当作风格。",
+    title: "给你的照片换一种视觉语言",
+    lead: "从孔版印刷、木刻版画到黏土定格与手绘插画——挑一种合眼缘的画风，点开对应工具上传照片即可重绘。",
     description:
-      "AI style transfer：选一种照片风格，打开该工具再上传生成。Style transfer AI 不是任意风格参考图，也不会在本页直接出图。",
-    seoTitle: "AI 风格迁移 — AI Style Transfer | Berryon",
+      "精选照片 AI 风格迁移合集：油画、动漫、蓝晒、孔版印刷与黏土定格。选定一种预设风格，进入专属工具页上传照片即可生成。",
+    seoTitle: "AI 风格迁移合集 — 照片转插画、版画与油画 | Berryon",
     eyebrow: "AI 风格迁移",
     before: "原图",
     after: "效果",
@@ -91,41 +91,41 @@ export const styleCollectionCopy = {
     photo: "摄影",
     count: "种风格，随你挑",
     note: "选风格 → 上传照片 → 生成图片",
-    faqTitle: "关于 AI 风格迁移",
+    faqTitle: "关于风格迁移合集",
     faqs: [
       {
-        question: "这一页的 AI 风格迁移是什么意思？",
+        question: "这一页和具体工具页是什么关系？",
         answer:
-          "从合集里选一种照片风格，打开对应工具，再上传一张照片。Berryon 上的 AI image style transfer 就是这条路径。/styles 只列出效果，出图在链接过去的工具页。",
+          "这里是风格目录：选定喜欢的画风后，点卡片进入对应的专属工具页上传照片生成，无需自己反复调提示词。",
       },
       {
-        question: "可以上传一张风格参考图吗？",
+        question: "可以另外上传一张“风格参考图”吗？",
         answer:
-          "不能。经典的神经风格迁移通常是内容照片加另一张风格图。这里的照片风格迁移用的是你打开的那个工具里的预设，不是你另传的风格图。这个合集也不做视频风格迁移。",
+          "这里每个工具都使用独立打磨的固定风格配方，不需要额外上传风格图，也不支持视频风格迁移。如果想自由混搭参考图，可以直接在画布里操作。",
       },
       {
         question: "手机浏览器能用吗？",
         answer:
-          "可以。合集和链接过去的风格工具都能在手机浏览器里打开。AI 风格仍要登录并上传照片，不用另装应用。",
+          "可以。风格目录和各个工具页都支持手机浏览器直接打开，无需安装独立应用；AI 生成前需要登录并上传照片。",
       },
       {
-        question: "要花积分吗？",
+        question: "生成要消耗积分吗？",
         answer:
-          "新账号会一次性获得 100 个永久积分，每日奖励已关闭。AI 风格需要登录，生成前在那个工具页看到积分估价。ASCII 字符画和像素抖动在浏览器里完成，不消耗生成积分。这个合集页本身不扣积分。",
+          "新账号注册后会一次性获得 100 永久积分（无每日签到赠送）。AI 风格在提交前会显示明确估价；ASCII 字符画、像素抖动等本地工具在浏览器内运行，完全免费。浏览目录本身不扣费。",
       },
       {
-        question: "结果在哪里出现？",
+        question: "生成结果会在哪里出现？",
         answer:
-          "在卡片打开的风格工具页，例如动漫、油画、木刻或点绘。/styles 是合集，不是一个包办所有风格的生成器，这些卡片也不会在本页当成同一个模型一起跑。",
+          "结果直接出现在你打开的对应工具页里（例如动漫、油画、木刻或点绘），随后可以下载，也可以一键带进 Berryon 画布继续细改。",
       },
     ],
   },
   ja: {
-    title: "写真の AI スタイル変換",
-    lead: "AI style transfer は、画風を選んでそのツールを開き、写真をアップロードすることです。ここでの style transfer AI は、このページでは生成せず、2枚目をスタイル画像としても受け取りません。",
+    title: "写真に、新しい表現の質感を。",
+    lead: "リソグラフや木版画、クレイアニメ、手描きイラストまで。気になる画風を選び、専用ツールで写真を1枚アップロードするだけで仕上げられます。",
     description:
-      "AI style transfer：写真の画風を選び、そのツールでアップロードして生成します。Style transfer AI は任意の参照画像ではなく、このページ自体では生成しません。",
-    seoTitle: "AIスタイル変換 — AI Style Transfer | Berryon",
+      "写真のAIスタイル変換コレクション。油彩、アニメ、サイアノタイプ、木版画など好みの画風を選び、専用ページで写真を変換できます。",
+    seoTitle: "AIスタイル変換コレクション — 写真を版画・油絵・アニメに | Berryon",
     eyebrow: "AIスタイル変換",
     before: "元の写真",
     after: "変換後",
@@ -139,38 +139,38 @@ export const styleCollectionCopy = {
     faqTitle: "AIスタイル変換について",
     faqs: [
       {
-        question: "このページの AI スタイル変換とは？",
+        question: "このページでは何ができますか？",
         answer:
-          "コレクションから写真の画風を選び、そのツールを開いて写真を1枚アップロードします。Berryon の AI image style transfer はこの流れです。/styles は一覧で、生成はリンク先のページで行われます。",
+          "画風ごとの作例を見比べて、使いたい専用ツールを開くためのコレクションです。生成はリンク先の各ツールページで行われます。",
       },
       {
-        question: "スタイルの参照画像をアップロードできますか？",
+        question: "別の画像をスタイル参照として使えますか？",
         answer:
-          "できません。古典的なニューラルスタイル転送は、写真と別のスタイル画像を組にします。ここでの写真スタイル変換は、開いたツールのプリセットを使い、渡した画像をスタイルにはしません。このハブは動画のスタイル変換もしません。",
+          "各ページは検証済みの固定レシピで変換するため、2枚目のスタイル画像や動画変換には対応していません。自由な参照組み合わせはキャンバスで行えます。",
       },
       {
         question: "スマホのブラウザで使えますか？",
         answer:
-          "はい。コレクションとリンク先のスタイルツールはモバイルブラウザで開きます。AI スタイルはログインと写真のアップロードが必要です。別のアプリは要りません。",
+          "はい。一覧も各ツールページもモバイルブラウザでそのまま開けます。AIスタイルはログインと写真のアップロードが必要です。",
       },
       {
         question: "クレジットはかかりますか？",
         answer:
-          "新規アカウントには永続クレジット 100 が一度だけ付きます。デイリー付与はありません。AI スタイルはログインが必要で、生成前にそのツールページで見積もりを表示します。ASCII 文字アートとピクセルディザはブラウザ内で動き、生成クレジットを使いません。このハブ自体は課金しません。",
+          "新規アカウントには永続クレジット 100 が一度だけ付与されます。AIスタイルは生成前に必要クレジットを表示し、ASCIIアートやピクセルディザはブラウザ内で無料実行できます。",
       },
       {
         question: "結果はどこに出ますか？",
         answer:
-          "カードが開くスタイルツール上です。アニメ、油彩、木版、点描などです。/styles はコレクションであり、すべての画風を一つの生成器では作りません。各カードがこのページで単一の共通モデルとして走ることもありません。",
+          "開いた各スタイルツールのページ上に生成されます。そのまま保存することも、Berryonのキャンバスへ送って編集を続けることもできます。",
       },
     ],
   },
   ko: {
-    title: "내 사진으로 하는 AI 스타일 변환",
-    lead: "AI style transfer는 스타일을 고르고 그 도구를 연 뒤 사진을 올리는 일입니다. 여기서 style transfer AI는 이 페이지에서 바로 생성하지 않고, 두 번째 사진을 스타일로 받지도 않습니다.",
+    title: "내 사진에 새로운 화풍을 입히세요",
+    lead: "리소그래프, 우드컷 판화부터 클레이 애니메이션과 손그림 일러스트까지. 마음에 드는 스타일을 고르고 전용 도구에서 사진 한 장만 올리면 됩니다.",
     description:
-      "AI style transfer: 사진 스타일을 고르고 그 도구에서 업로드해 생성합니다. Style transfer AI는 임의 참조 이미지가 아니며 이 페이지에서 바로 만들지 않습니다.",
-    seoTitle: "AI 스타일 변환 — AI Style Transfer | Berryon",
+      "사진 AI 스타일 변환 컬렉션. 유화, 애니메이션, 시아노타입, 목판화 등 원하는 화풍을 선택해 전용 도구에서 바로 변환해 보세요.",
+    seoTitle: "AI 스타일 변환 컬렉션 — 사진을 판화·유화·애니로 | Berryon",
     eyebrow: "AI 스타일 변환",
     before: "원본",
     after: "결과",
@@ -184,29 +184,29 @@ export const styleCollectionCopy = {
     faqTitle: "AI 스타일 변환, 짧게",
     faqs: [
       {
-        question: "이 페이지의 AI 스타일 변환은 무엇인가요?",
+        question: "이 페이지는 어떻게 사용하나요?",
         answer:
-          "컬렉션에서 사진 스타일을 고르고, 그 도구를 연 다음 사진 한 장을 올립니다. Berryon의 AI image style transfer는 이 경로입니다. /styles는 목록이고, 생성은 연결된 도구 페이지에서 합니다.",
+          "원하는 사진 화풍을 비교해 고른 뒤, 카드를 눌러 연결된 전용 도구 페이지에서 사진을 올려 생성하는 카탈로그입니다.",
       },
       {
-        question: "스타일 참고 이미지를 올릴 수 있나요?",
+        question: "별도의 스타일 참고 이미지를 올릴 수 있나요?",
         answer:
-          "없습니다. 고전적인 뉴럴 스타일 트랜스퍼는 보통 사진과 별도의 스타일 이미지를 짝짓습니다. 여기서의 사진 스타일 변환은 연 도구의 프리셋을 쓰며, 올린 이미지를 스타일로 받지 않습니다. 이 허브에서 영상 스타일 변환도 하지 않습니다.",
+          "각 도구는 미리 검증된 고정 레시피로 변환하므로 두 번째 스타일 이미지나 영상 변환은 지원하지 않습니다. 자유로운 레퍼런스 조합은 캔버스에서 할 수 있습니다.",
       },
       {
         question: "모바일 브라우저에서 되나요?",
         answer:
-          "됩니다. 컬렉션과 연결된 스타일 도구는 모바일 브라우저에서 열립니다. AI 스타일은 로그인과 사진 업로드가 필요합니다. 별도 앱은 없습니다.",
+          "됩니다. 컬렉션과 각 스타일 도구 모두 별도 앱 없이 모바일 브라우저에서 열리며, AI 변환은 로그인 후 사진을 올려 실행합니다.",
       },
       {
         question: "크레딧이 드나요?",
         answer:
-          "새 계정은 영구 크레딧 100을 한 번 받습니다. 일일 지급은 꺼져 있습니다. AI 스타일은 로그인이 필요하고, 생성 전에 그 도구 페이지에서 견적을 보여 줍니다. ASCII 문자 아트와 픽셀 디더링은 브라우저에서 동작하며 생성 크레딧을 쓰지 않습니다. 이 허브 자체는 차감하지 않습니다.",
+          "새 계정은 영구 크레딧 100을 한 번 받습니다. AI 스타일은 실행 전 예상 크레딧을 보여 주며, ASCII 문자 아트와 픽셀 디더링은 브라우저에서 무료로 동작합니다.",
       },
       {
         question: "결과는 어디에 나오나요?",
         answer:
-          "카드가 여는 스타일 도구에서 나옵니다. 애니메이션, 유화, 우드컷, 점묘 같은 페이지입니다. /styles는 컬렉션이고, 모든 스타일을 한 생성기에서 만들지 않습니다. 카드들이 이 페이지에서 하나의 공유 모델로 실행되지도 않습니다.",
+          "선택한 스타일 도구 페이지에 바로 생성됩니다. 이미지로 저장하거나 Berryon 캔버스로 가져가 이어서 편집할 수 있습니다.",
       },
     ],
   },

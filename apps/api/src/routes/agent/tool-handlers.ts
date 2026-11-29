@@ -201,11 +201,18 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
     let prompt = String(tool.input.prompt || "");
     if (effect) {
       if (!ctx.selectedSkill) await recordAgentSkillUsage(ctx.runId, ctx.userId, effect);
-      const refinement = prompt ? `\n\nUser refinements (preserve the effect): ${prompt}` : "";
-      const inputMode = selectedReferences.images.length
-        ? ""
-        : "Create a new image from the user description, without a reference image. The style recipe below was written for photo transformation: in this text-to-image mode, treat all mentions of an uploaded photo, source, or reference as the scene to create, and apply its visual style constraints. Do not ask for or invent an input image. If no subject is specified, choose one concrete scene that demonstrates the style.\n\n";
-      prompt = inputMode + effect.recipe.prompt + refinement;
+      const trimmedPrompt = prompt.trim();
+      if (selectedReferences.images.length > 0) {
+        const refinement = trimmedPrompt
+          ? `\n\nUser refinements (preserve the effect): ${trimmedPrompt}`
+          : "";
+        prompt = effect.recipe.prompt + refinement;
+      } else {
+        const subjectLead = trimmedPrompt
+          ? `Create one finished original image depicting: ${trimmedPrompt}`
+          : `Create one finished original, concrete scene that showcases the ${effect.title} medium.`;
+        prompt = `${subjectLead}\n\nVisual medium and craft direction (apply this exact medium and palette to the new scene above, with no source photograph):\n${effect.recipe.prompt}`;
+      }
     }
     const model = effect
       ? aiModelSchema.parse(effect.recipe.model)

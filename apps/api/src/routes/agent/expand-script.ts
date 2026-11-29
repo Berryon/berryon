@@ -46,22 +46,20 @@ expandScriptRoute.post("/", async (c) => {
       baseURL: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com/v1",
     });
 
-    const prompt = `你是一位资深编剧和故事创作者。请将以下故事大纲/概要扩写成一个完整的、细节丰富的故事脚本。
+    const prompt = `You are a senior screenwriter and visual storyteller. Expand the story outline below into a production-ready narrative script.
 
-要求：
-1. 保留原文的核心情节和人物
-2. 补充场景描写：环境、氛围、光影、天气
-3. 补充人物动作细节：表情、肢体语言、习惯性动作
-4. 补充对话：让角色用符合其性格的方式说话
-5. 补充内心活动和情绪转变
-6. 添加过渡段落，让场景之间衔接流畅
-7. 适当的节奏控制：紧张场景用短句，抒情场景用长句
-8. 保持中文写作，文风统一
+Requirements:
+1. Match the language of the source script exactly (e.g., write in Chinese if the source is Chinese, English if English).
+2. Preserve all core plot beats, characters, and tone from the original outline.
+3. Write filmable, sensory scene descriptions: concrete locations, time of day, directional light, weather, and tactile surfaces rather than abstract summaries.
+4. Show emotion through observable physical action, posture, micro-expressions, and pacing—avoid explaining feelings directly.
+5. Write subtext-rich dialogue that reflects each character's voice and relationship.
+6. Build clean visual transitions between scenes so the script translates naturally into storyboard frames.
 
-输出格式：直接输出扩写后的完整故事脚本文本，不要任何额外解释或标注。使用 Markdown 格式（标题、加粗、分隔线等）来组织结构。
+Output format: Return only the expanded script in clean Markdown (scene headings, bold character cues, dividers). Do not include commentary or meta notes.
 
-${body.scriptTitle ? `标题：${body.scriptTitle}\n` : ""}
-原文：
+${body.scriptTitle ? `Title: ${body.scriptTitle}\n` : ""}
+Source outline:
 ${body.scriptContent}`;
 
     const message = await client.messages.create({

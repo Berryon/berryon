@@ -21,7 +21,7 @@ export const gptImage2TryoutStyles = [
       ko: ["포토리얼", "같은 주홍따오기를 시네마틱 야생 사진으로."],
     },
     guidance:
-      "Render as a photoreal cinematic photograph. Natural materials, believable anatomy and lighting, restrained film grain. No text, no watermark, no illustration look.",
+      "Render as a natural, on-location 35mm photograph. True-to-life surface texture, directional daylight with soft shadow falloff, believable anatomy, and subtle fine film grain. Avoid plastic sheen, over-saturated HDR, text, or watermarks.",
   },
   {
     id: "cut-paper",
@@ -33,7 +33,7 @@ export const gptImage2TryoutStyles = [
       ko: ["오린 종이", "같은 새를 겹친 수제 종이로 다시 만듭니다."],
     },
     guidance:
-      "Render as a meticulously handmade layered cut-paper illustration. Visible fibrous paper edges, offset layers with real soft shadows, bold flat shapes. No photographic feathers or skin.",
+      "Render as a tactile layered cut-paper illustration on warm cotton stock. Distinct hand-cut fibrous paper edges, stepped elevation shadows between stacked paper planes, bold simplified silhouettes, and matte pigment ink. No photographic feathers, skin, or glossy gradients.",
   },
   {
     id: "clay",
@@ -45,7 +45,7 @@ export const gptImage2TryoutStyles = [
       ko: ["손빚은 클레이", "같은 새를 스톱모션 클레이 인형으로."],
     },
     guidance:
-      "Render as a whimsical handcrafted stop-motion clay set. Visible finger impressions, miniature studio lighting, charming slightly imperfect sculpture. Not a live photograph.",
+      "Render as a handcrafted stop-motion clay miniature set. Matte plasticine with visible thumb impressions, rolled clay seams, chunky simplified silhouettes, practical tabletop lighting, and shallow miniature depth of field. Not glossy 3D plastic or a live photograph.",
   },
   {
     id: "risograph",
@@ -57,7 +57,7 @@ export const gptImage2TryoutStyles = [
       ko: ["리소그래프", "같은 새를 두 가지 잉크 아트 프린트로."],
     },
     guidance:
-      "Render as a graphic two-ink risograph art print on warm ivory uncoated paper. Limited spot inks, uneven coverage, visible halftone, slight registration offset, open paper margins. Flat print, no mockup frame.",
+      "Render as a two-ink risograph art print on warm ivory uncoated stock. Translucent soy spot inks with overprint blends, coarse halftone grain, deliberate slight registration offset, and generous open paper margins. Flat face-on print, no wall mockup or frame.",
   },
   {
     id: "anime",
@@ -69,19 +69,19 @@ export const gptImage2TryoutStyles = [
       ko: ["애니 영화", "영화의 한 장면처럼 그려진 스틸."],
     },
     guidance:
-      "Render as a polished anime-film still. Clean character and environment drawing, cinematic lighting, painted backgrounds, expressive but controlled line. Not photoreal, not a screenshot of a named show.",
+      "Render as a hand-drawn feature anime film still. Confident fine ink linework, restrained two-tone cel shading with cool atmospheric shadows, gouache-painted backgrounds, believable proportions, and warm key light. No glossy 3D or named show imitation.",
   },
   {
     id: "vintage",
     previewSrc: "/style-collection/vintage-after.webp",
     copy: {
       en: ["Vintage print", "Grainy ink and warm paper, mid-century poster."],
-      "zh-CN": ["复古印刷", "颗粒油墨与暖色纸，中世纪海报感。"],
+      "zh-CN": ["复古印刷", "颗粒油墨与暖色纸面，50年代印刷海报感。"],
       ja: ["レトロ印刷", "粒子のあるインクと温かな紙のポスター。"],
       ko: ["빈티지 인쇄", "입자 있는 잉크와 따뜻한 종이의 포스터."],
     },
     guidance:
-      "Render as a tactile mid-century print poster. Grainy ink, warm paper, slightly imperfect registration, bold simplified shapes. Flat printed artwork, not a photograph of a poster on a wall.",
+      "Render as a flat 1950s mid-century offset print poster on warm uncoated ivory stock. Limited 3–4 ink palette, decisive geometric planes, coarse halftone texture, slight ink coverage variation, and subtle registration shift. Full-bleed flat artwork, no frame or wall mockup.",
   },
   {
     id: "comic",
@@ -93,7 +93,7 @@ export const gptImage2TryoutStyles = [
       ko: ["그래픽 노블", "굵은 잉크, 망점, 그래픽 그림자."],
     },
     guidance:
-      "Render as a graphic-novel panel. Heavy ink contours, halftone dots, high-contrast shadow shapes, limited print palette. Keep adult proportions. No speech bubbles unless the user asked for text.",
+      "Render as a composed graphic-novel panel on matte newsprint. Expressive variable-weight black brush ink, crisp spotted-black shadow masses, restrained Ben-Day halftone dots, and a muted editorial print palette. Believable adult proportions; no speech bubbles unless requested.",
   },
   {
     id: "oil-painting",
@@ -105,7 +105,7 @@ export const gptImage2TryoutStyles = [
       ko: ["유화", "넓은 붓질과 보이는 물감."],
     },
     guidance:
-      "Render as an oil painting. Broad brushstrokes, visible pigment, directional studio or natural light interpreted in paint. Not a photograph, not digital smoothness.",
+      "Render as an oil painting on primed linen. Confident directional hog-bristle strokes following form, warm impasto highlights against thin cool glazed shadows, rich mineral pigments, and soft lost-and-found edges. Never photographic or airbrushed.",
   },
 ] as const satisfies readonly GptImage2TryoutStyle[];
 

@@ -55,38 +55,32 @@ extractAssetsRoute.post("/", async (c) => {
 
     const style = body.styleId ? getAssetStyle(body.styleId) : undefined;
     const styleInstruction = style
-      ? `\n\n## 风格要求\n所有 prompt 必须融入以下风格：\n${style.promptSuffix}`
+      ? `\n\n## Visual Style Lock\nIntegrate this exact visual medium and lighting language into every prompt:\n${style.promptSuffix}`
       : "";
 
-    const prompt = `你是一位专业的影视美术指导。分析以下脚本，提取需要生成的关键视觉素材。
+    const prompt = `You are a senior production designer preparing visual reference assets from a script. Extract the unique, reusable visual anchors (main characters, key locations, hero props) needed to keep downstream shots consistent.
 
-## 提取规则
-1. 提取脚本中出现的**主要人物、重要场景、关键道具**
-2. 每个素材只提取一次（去重）
-3. 人物：提取外貌特征、服装风格、气质
-4. 场景：提取环境、光影、氛围
-5. 道具/物品：提取外观、材质、用途
+## Extraction Rules
+1. Extract only recurring or narratively pivotal characters, locations, and hero props; deduplicate entries.
+2. Keep each asset name concise in the same language as the script.
+3. Characters: produce a clean costume-and-likeness reference (age impression, facial cues, hairstyle, exact garment silhouettes and fabrics, neutral three-quarter studio pose, even soft directional light, calm uncluttered backdrop—no dramatic action blur).
+4. Scenes: establish spatial architecture, foreground-to-background depth, time of day, light direction, surface materials, and atmosphere without crowding random figures into frame.
+5. Props: hero studio/tabletop view highlighting exact form, material finish, wear marks, and readable scale.
 
-## 返回 XML 格式
+## Output XML Format (return XML only)
 <assets>
-  <asset name="素材名称" category="character">
-    <prompt>English description for AI image generation, detailed, specific, visual, 50-100 words</prompt>
+  <asset name="Asset Name" category="character">
+    <prompt>Concrete English production prompt (60-100 words), directing physical light, material texture, framing, and restrained color palette. Avoid empty buzzwords like "8k, masterpiece, ultra-detailed".</prompt>
   </asset>
-  <asset name="场景名" category="scene">
+  <asset name="Location Name" category="scene">
     <prompt>...</prompt>
   </asset>
 </assets>
 
-## category 取值：character / scene / prop
+## Allowed category values: character / scene / prop${styleInstruction}
 
-## prompt 要求
-- 用英文描述，详细、具体、画面感强，50-100 词
-- 人物：描述外貌、表情、服装、姿态、背景，风格化
-- 场景：描述环境细节、光影、色调、氛围
-- 道具：描述外观、材质、特写镜头角度${styleInstruction}
-
-脚本标题：${body.scriptTitle || "未命名"}
-脚本内容：
+Script title: ${body.scriptTitle || "Untitled"}
+Script content:
 ${body.scriptContent}`;
 
     const message = await client.messages.create({

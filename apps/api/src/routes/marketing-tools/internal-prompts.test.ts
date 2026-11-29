@@ -161,10 +161,10 @@ describe("internal marketing tool prompts", () => {
     ).toContain("intaglio etching");
     expect(
       buildInternalMarketingToolPrompt({ toolSlug: "ai-etching-generator" })?.prompt,
-    ).toContain("bold woodcut gouge relief");
+    ).toContain("acid-bitten copper plate");
     expect(
       buildInternalMarketingToolPrompt({ toolSlug: "ai-etching-generator" })?.prompt,
-    ).toContain("serum or botanical bottle products");
+    ).not.toContain("serum");
   });
 
   it("keeps the linocut direction server-owned", () => {
@@ -189,13 +189,10 @@ describe("internal marketing tool prompts", () => {
     ).toContain("linoleum block print");
     expect(
       buildInternalMarketingToolPrompt({ toolSlug: "ai-linocut-generator" })?.prompt,
-    ).toContain("woodcut wood grain");
+    ).toContain("broad flat ink planes");
     expect(
       buildInternalMarketingToolPrompt({ toolSlug: "ai-linocut-generator" })?.prompt,
-    ).toContain("intaglio etching fine needle lines");
-    expect(
-      buildInternalMarketingToolPrompt({ toolSlug: "ai-linocut-generator" })?.prompt,
-    ).toContain("serum or botanical bottle products");
+    ).not.toContain("serum");
   });
 
   it("keeps the silkscreen direction server-owned", () => {
@@ -220,13 +217,13 @@ describe("internal marketing tool prompts", () => {
     ).toContain("silkscreen / screen-print");
     expect(
       buildInternalMarketingToolPrompt({ toolSlug: "ai-silkscreen-generator" })?.prompt,
-    ).toContain("linocut carved planes");
+    ).toContain("squeegee-pulled graphic edges");
     expect(
       buildInternalMarketingToolPrompt({ toolSlug: "ai-silkscreen-generator" })?.prompt,
-    ).toContain("industrial garment color separations");
+    ).not.toContain("serum");
     expect(
       buildInternalMarketingToolPrompt({ toolSlug: "ai-silkscreen-generator" })?.prompt,
-    ).toContain("serum or botanical bottle products");
+    ).not.toContain("woodcut");
   });
 
   it("keeps each cartoon style fixed and server-owned", () => {

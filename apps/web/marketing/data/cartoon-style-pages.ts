@@ -63,10 +63,10 @@ export const cartoonStylePages = [
       en: {
         seoTitle: "Image to Anime | Photo to Anime | Berryon",
         seoDescription:
-          "Image to anime: upload one photo and keep the person, pose, clothing, and scene recognizable. The photo-to-anime treatment needs no prompt.",
+          "Turn a photo into a hand-drawn anime film still while keeping the person, pose, outfit, and scene recognizable. No prompt required.",
         badge: "Photo to anime",
         title: "Image to anime",
-        body: "Turn an image into anime with the same photo-to-anime treatment. Upload one portrait and Berryon keeps the person, pose, clothing, and setting recognizable. You do not write a prompt.",
+        body: "Upload one portrait and redraw it as a hand-drawn anime film frame—keeping the person, pose, clothing, and setting intact without writing a prompt.",
         runnerTitle: "Turn an image into anime",
         runnerBody: "Upload one photo. Berryon applies the anime direction automatically.",
         primaryKeyword: "image to anime",
@@ -129,10 +129,10 @@ export const cartoonStylePages = [
       "zh-CN": {
         seoTitle: "图片转动漫 | 照片转动漫 | Berryon",
         seoDescription:
-          "图片转动漫：上传一张照片，人物、姿势、服装和场景仍然认得出来。照片转动漫不需要写提示词。",
+          "上传一张人像照片，直接重绘为电影感手绘动漫画面，保留人物特征、姿势、服装与背景，无需编写提示词。",
         badge: "照片转动漫",
         title: "图片转动漫",
-        body: "把一张图片转成动漫，用的就是照片转动漫这一套。上传一张人像，人物、姿势、服装和场景仍然认得出来。不用写提示词。",
+        body: "上传一张照片，重绘成电影质感的手绘动漫画面——保留人物五官、姿态、穿搭与原场景，不用自己写提示词。",
         runnerTitle: "把图片转成动漫",
         runnerBody: "上传一张照片，Berryon 会自动应用动漫风格。",
         primaryKeyword: "图片转动漫",
@@ -175,10 +175,10 @@ export const cartoonStylePages = [
       ja: {
         seoTitle: "画像をアニメに | 写真をアニメに | Berryon",
         seoDescription:
-          "画像をアニメに：写真を 1 枚上げると、人物、ポーズ、服装、背景が分かります。写真をアニメにする処理にプロンプトは不要です。",
+          "写真を1枚アップロードするだけで、人物・ポーズ・服装・背景を保ったまま映画のような手描きアニメ画へ変換。プロンプト不要です。",
         badge: "写真をアニメに",
         title: "画像をアニメに",
-        body: "画像をアニメにします。写真をアニメにするのと同じ処理です。人物写真を 1 枚上げると、人物、ポーズ、服装、背景が分かるアニメ画になります。プロンプトは不要です。",
+        body: "人物写真を1枚アップロードすると、表情・ポーズ・服装・背景の雰囲気を保ったまま、映画のワンシーンのような手描きアニメへ描き直します。プロンプト入力は不要です。",
         runnerTitle: "画像をアニメに変換",
         runnerBody: "写真を 1 枚アップロードすると、アニメ表現を自動で適用します。",
         primaryKeyword: "画像をアニメに",
@@ -218,10 +218,10 @@ export const cartoonStylePages = [
       ko: {
         seoTitle: "이미지를 애니메이션으로 | 사진을 애니메이션으로 | Berryon",
         seoDescription:
-          "이미지를 애니메이션으로: 사진 한 장을 올리면 인물, 포즈, 의상, 장면이 남습니다. 사진을 애니메이션으로 바꾸는 처리에 프롬프트는 필요 없습니다.",
+          "사진 한 장을 올리면 인물, 포즈, 의상과 배경을 유지한 채 영화 같은 손그림 애니메이션 장면으로 변환합니다. 프롬프트는 필요 없습니다.",
         badge: "사진을 애니메이션으로",
         title: "이미지를 애니메이션으로",
-        body: "이미지를 애니메이션으로 바꿉니다. 사진을 애니메이션으로 바꾸는 것과 같은 처리입니다. 인물 사진 한 장을 올리면 인물, 포즈, 의상, 장면이 알아볼 수 있게 남습니다. 프롬프트는 필요 없습니다.",
+        body: "인물 사진 한 장을 올리면 얼굴 특징, 포즈, 의상과 배경 분위기를 살린 채 영화의 한 장면 같은 손그림 애니메이션으로 다시 그립니다. 프롬프트는 필요 없습니다.",
         runnerTitle: "이미지를 애니메이션으로",
         runnerBody: "사진 한 장을 올리면 애니메이션 방향을 자동으로 적용합니다.",
         primaryKeyword: "이미지를 애니메이션으로",

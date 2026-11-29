@@ -13,7 +13,7 @@ const rawPrompts = [
     thumbnail:
       "https://img.berryon.ai/marketing/seo/6dda6ac014be9a05/gpt-image-2/volt-lane-sneakers.webp",
     prompt:
-      "Create a premium studio product photo for an original field watch with a brushed steel case, cream dial, navy nylon strap, and water droplets on the lugs. Place it on wet dark stone with a brass flashlight in the background, controlled rim light, and a luxury ecommerce crop. No real brand logos, no watermark, no extra text, no bottles, no skincare, no droppers.",
+      "Studio product photograph of an original mechanical field watch with a brushed 316L steel case, matte cream dial, woven navy nylon strap, and fine water droplets beaded on the lugs. Resting on wet honed dark basalt with an out-of-focus brass pocket torch behind it; hard side rim light, crisp contact shadow, and clean commercial framing. No real brand logos, no extra text, no watermark.",
     suggestedParams: { aspectRatio: "4:3", outputs: 4 },
     aspectRatio: "4 / 3",
     featured: true,
@@ -28,7 +28,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2", "nano-banana-2"],
     thumbnail: "https://cms-assets.youmind.com/media/1777711129817_xev8ss_HHOYQvSWcAAWgkE.jpg",
     prompt:
-      "Generate a clean ecommerce packshot for a premium wireless headphone. Preserve crisp product geometry and readable brand-mark zones. Place it on a warm white surface with a precise geometric shadow, subtle reflection, and catalog-ready negative space.",
+      "Studio ecommerce packshot of matte graphite over-ear wireless headphones with brushed aluminum yokes and stitched leather earcups, set upright at a slight three-quarter angle on warm off-white plaster. A single hard overhead-left spotlight casts a sharp, architectural diagonal shadow across the surface, leaving generous uncluttered negative space at the top third. Crisp optical focus, subtle metal catchlight, no text, no watermark.",
     suggestedParams: { aspectRatio: "3:4", outputs: 4 },
     aspectRatio: "3 / 4",
   },
@@ -42,7 +42,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2", "nano-banana-2"],
     thumbnail: "/prompts/real/coffee-table-editorial.webp",
     prompt:
-      "Create a refined coffee table editorial still life for a premium skincare product. Add a magazine, ceramic cup, textured fabric, and late afternoon window light. Keep the product sharp, centered, and visually dominant.",
+      "Editorial still-life photograph on a low travertine coffee table in late-afternoon window light: an amber-glass apothecary bottle with a blank matte cream paper label stands sharp and dominant near center, flanked by an open linen-bound art monograph, an unglazed stoneware espresso cup, and folded oatmeal linen. Long warm directional shadows, natural film grain, shallow depth of field. No readable text, no logos, no watermark.",
     suggestedParams: { aspectRatio: "3:2", outputs: 4 },
     aspectRatio: "3 / 2",
   },
@@ -56,7 +56,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2", "nano-banana-2"],
     thumbnail: "https://pbs.twimg.com/media/G7Uz7jZXoAAGEV0?format=jpg&name=900x900",
     prompt:
-      "Photograph a transparent cosmetic bottle as a premium glass object. Use controlled caustics, crisp edge highlights, black-to-white gradient cards, realistic refraction, and a clean commercial composition.",
+      "Studio glass-optics photograph of a heavy square clear-glass perfume flacon filled with pale amber liquid and topped with a brushed-brass cylindrical cap, standing on a pale matte limestone plinth. Lit through white diffusion scrims with black negative-fill flags to carve razor-crisp dark glass edges and bright caustic light patterns across the stone. Clean commercial crop, zero glare blowout, no text or watermark.",
     suggestedParams: { aspectRatio: "4:5", outputs: 4 },
     aspectRatio: "4 / 5",
   },
@@ -71,7 +71,7 @@ const rawPrompts = [
     thumbnail:
       "https://img.berryon.ai/marketing/seo/81903b47ab3d0a80/gpt-image-2/harbor-300-exploded.webp",
     prompt:
-      "Create a museum exploded-view hero of an original running shoe. Float the laces, padded tongue, mesh upper, heel counter, midsole, sockliner, shank, and outsole in a disciplined vertical composition with thin leader lines, short readable labels, and an archive-catalog mood. No real brand logos, no watermark, no skincare, no bottles, no droppers.",
+      "Museum-catalog exploded view of an original technical running shoe against a matte warm-stone backdrop. Separate and suspend the flat woven laces, padded tongue, breathable mesh upper, molded heel counter, EVA midsole, sockliner, carbon shank, and lugged gum outsole along one disciplined vertical axis. Fine hair-thin leader lines with concise uppercase labels (UPPER, MIDSOLE, SHANK, OUTSOLE), crisp overhead studio light, tactile materials. No real brand logos, no watermark.",
     suggestedParams: { aspectRatio: "4:5", outputs: 4 },
     aspectRatio: "4 / 5",
   },
@@ -85,7 +85,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2", "nano-banana-2"],
     thumbnail: "/prompts/real/marketplace-detail-strip.webp",
     prompt:
-      "Design a vertical ecommerce product detail strip for a premium skincare product. Include a hero packshot, three material close-ups, usage context, clear feature callouts, and restrained editable copy zones.",
+      "Vertical 9:16 ecommerce product showcase sheet for a matte-ceramic pour-over coffee kettle on warm limestone: top band features a clean hero three-quarter packshot with open upper-left negative space; middle band pairs two tight macro frames showing the gooseneck spout weld and walnut handle grain; lower band shows hot water pouring in morning side light. Cohesive warm-stone and espresso palette, clean thin grid dividers, no rendered text or fake UI.",
     suggestedParams: { aspectRatio: "9:16", outputs: 2 },
     aspectRatio: "1024 / 1824",
   },
@@ -99,7 +99,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2"],
     thumbnail: "/prompts/real/comparison-infographic.webp",
     prompt:
-      "Create a polished comparison infographic with two balanced columns, short readable labels, precise icon-like visual cues, and a premium dark editorial style. Keep hierarchy clear for mobile viewing.",
+      "Swiss-grid editorial comparison poster on deep charcoal matte stock comparing two mechanical coffee grinders side by side: left column shows a hand-crank brushed-steel burr grinder (labeled MANUAL), right column shows a compact electric flat-burr grinder (labeled ELECTRIC). Thin off-white hairlines divide three clean rows comparing footprint, burr geometry, and brew workflow with crisp geometric diagrams and generous margins. Restrained warm-ivory and signal-orange accents, legible at phone size, no clutter or 3D gloss.",
     suggestedParams: { aspectRatio: "4:5", outputs: 3 },
     aspectRatio: "4 / 5",
     featured: true,
@@ -114,7 +114,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2"],
     thumbnail: "/prompts/real/process-map-infographic.webp",
     prompt:
-      "Turn the topic into a five-step process infographic. Use numbered stages, compact captions, one visual metaphor per stage, and strong spacing so the result can be read on a phone.",
+      "Editorial five-step vertical process poster on warm uncoated cream paper illustrating ceramic stoneware production: 01 CLAY, 02 WHEEL, 03 TRIM, 04 GLAZE, 05 KILN. Each stage pairs one tactile flat-ink spot illustration with a bold tabular numeral and a thin connecting flow rule. Limited terracotta, charcoal, and cobalt-blue palette, generous whitespace between rows, clean Swiss typographic rhythm, no decorative clutter or wall mockup.",
     suggestedParams: { aspectRatio: "4:5", outputs: 3 },
     aspectRatio: "4 / 5",
   },
@@ -128,7 +128,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2"],
     thumbnail: "/prompts/real/anatomy-breakdown-poster.webp",
     prompt:
-      "Create a museum catalog style anatomy breakdown poster for the subject. Use exploded-view parts, thin leader lines, concise labels, careful alignment, and a restrained premium print design.",
+      "Archival industrial-design breakdown poster on warm off-white cotton paper showing a classic 35mm rangefinder camera disassembled into its core optical and mechanical assemblies: top plate, brass shutter dial, prism viewfinder, 35mm lens elements, aperture blades, and leatherette chassis. Crisp isometric technical rendering, razor-thin leader lines, short uppercase callouts, balanced symmetrical margins, flat full-bleed print with no frame.",
     suggestedParams: { aspectRatio: "3:4", outputs: 3 },
     aspectRatio: "1024 / 1360",
   },
@@ -142,7 +142,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2"],
     thumbnail: "/prompts/real/framework-matrix-card.webp",
     prompt:
-      "Design a four-quadrant framework card for the topic. Use crisp section labels, minimal supporting icons, a dark professional background, and enough whitespace for legibility.",
+      "Minimalist square 2×2 editorial matrix diagram on deep graphite matte stock mapping creative workflow choices across Speed vs. Control. Crisp 1px warm-ivory axes, four clean geometric icon marks (one per quadrant), short uppercase quadrant labels, and one muted amber highlight tile. Disciplined Swiss spacing, generous outer padding, high legibility at mobile thumbnail scale, flat graphic with no bevels or glow effects.",
     suggestedParams: { aspectRatio: "1:1", outputs: 4 },
     aspectRatio: "1 / 1",
   },
@@ -156,7 +156,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2"],
     thumbnail: "https://cms-assets.youmind.com/media/1776661968404_8a5flm_HGQc_KOaMAA2vt0.jpg",
     prompt:
-      "Create a vertical timeline knowledge card with six milestones, concise captions, small supporting visuals, and a refined editorial layout. Make the reading path obvious.",
+      "Vertical 9:16 editorial timeline poster on warm archival paper tracing six decades of portable audio hardware (1970s–2020s) along a clean left-aligned vertical spine. Each milestone pairs a bold year numeral, a crisp flat-shaded industrial silhouette of the device, and a short two-word label. Charcoal ink with muted vermilion milestone markers, calm negative space, flat print composition with zero clutter.",
     suggestedParams: { aspectRatio: "9:16", outputs: 3 },
     aspectRatio: "9 / 16",
   },
@@ -284,7 +284,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2", "nano-banana-2"],
     thumbnail: "/prompts/real/social-ad-variant-board.webp",
     prompt:
-      "Create a social ad variant board for the product with four distinct concepts: benefit-led, lifestyle, testimonial, and offer-led. Use realistic product placement and concise editable headline areas.",
+      "Four-panel 16:9 creative direction board for an insulated matte-sage stainless travel mug, separated by clean thin ivory gutters: (1) tight studio macro showing brushed steel lid seal, (2) morning commuter hand holding the mug by a sunlit tram window, (3) overhead flat-lay on oak beside a notebook and espresso dripper, (4) clean hero packshot on warm stone with open space at left for ad copy. Cohesive natural daylight across all four frames, no rendered text or badges.",
     suggestedParams: { aspectRatio: "16:9", outputs: 2 },
     aspectRatio: "16 / 9",
     featured: true,
@@ -299,7 +299,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2", "nano-banana-2"],
     thumbnail: "/prompts/real/paid-social-hook-frame.webp",
     prompt:
-      "Design a scroll-stopping paid social hook frame for the product. Use one strong visual contrast, a clear editable benefit headline, and a composition that still feels premium rather than loud.",
+      "Vertical 9:16 editorial hero frame for a cobalt-blue anodized aluminum portable speaker suspended just above a dark rippled water surface, catching a single crisp rim highlight and sharp reflection. Keep the upper third calm dark slate so a headline can be overlaid cleanly in post. High-contrast commercial lighting, authentic metal bead-blast texture, no text, no logos, no watermark.",
     suggestedParams: { aspectRatio: "9:16", outputs: 4 },
     aspectRatio: "1024 / 1824",
   },
@@ -314,7 +314,7 @@ const rawPrompts = [
     thumbnail:
       "https://raw.githubusercontent.com/freestylefly/awesome-gpt-image-2/main/data/images/case298.jpg",
     prompt:
-      "Create a seasonal campaign poster for the product. Use cinematic lighting, restrained typography zones, a clear offer area, and a brand-safe composition suitable for a landing page hero.",
+      "Vertical 2:3 autumn launch campaign photograph of a sculptural terracotta wool overcoat draped over a travertine bench in a quiet concrete courtyard. Crisp low afternoon sun casts a sharp diagonal band of light across the fabric weave while the upper wall stays calm and uncluttered for poster typography. Editorial 50mm lens, restrained film grain, no text, no logos, no watermark.",
     suggestedParams: { aspectRatio: "2:3", outputs: 3 },
     aspectRatio: "2 / 3",
   },
@@ -328,7 +328,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2", "nano-banana-2"],
     thumbnail: "/gpt-image-2/volt-lane-sneakers.webp",
     prompt:
-      'Create a striking commercial packshot of an original racing sneaker named "VOLT LANE". Pair of low-top sneakers in cherry-lacquer leather with cream midsoles, charcoal gum outsoles, and a small cream woven tongue tag reading VOLT LANE. Place them on a wet black acrylic cube with a hard beauty-dish key light, razor rim light, deep shadow, and a luxury ecommerce crop. Photoreal, art-directed, vivid red against black, visible stitching and material texture. No real brand logos, no watermark, no extra text, no bottles, no skincare, no droppers.',
+      'Commercial packshot of an original racing sneaker named "VOLT LANE": a pair of low-top sneakers in cherry-lacquer leather with cream midsoles, charcoal gum outsoles, and a small cream woven tongue tag reading VOLT LANE. Resting on a wet black acrylic cube under a hard beauty-dish key light and razor rim light, deep shadow, luxury ecommerce crop. Vivid red against black, visible stitching and material texture. No real brand logos, no extra text, no watermark.',
     suggestedParams: { aspectRatio: "4:3", outputs: 4 },
     aspectRatio: "4 / 3",
   },
@@ -342,7 +342,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2", "nano-banana-2"],
     thumbnail: "/gpt-image-2/northframe-desk.webp",
     prompt:
-      'Create a lived-in editorial still life of a creative director\'s desk featuring an original compact 35mm camera named "NORTHFRAME 35". Brushed aluminum body, tan leather half-case, one exposed film canister, a marked-up contact sheet, ceramic espresso cup with a coffee ring, linen cloth, scattered 4x5 polaroids, late afternoon window light from the left, fingerprints on a phone face-down. The camera is sharp and dominant but the scene feels human and publishable, not a catalog. No real brand logos, no magazine mastheads, no watermark, no skincare, no bottles, no droppers.',
+      'Lived-in editorial still life of a creative director\'s desk featuring an original compact 35mm camera named "NORTHFRAME 35". Brushed aluminum body, tan leather half-case, one exposed film canister, a marked-up contact sheet, ceramic espresso cup with a coffee ring, linen cloth, scattered 4x5 polaroids, late afternoon window light from the left, fingerprints on a face-down phone. The camera stays sharp and dominant while the scene feels human and publishable. No real brand logos, no magazine mastheads, no watermark.',
     suggestedParams: { aspectRatio: "4:3", outputs: 4 },
     aspectRatio: "4 / 3",
   },
@@ -356,7 +356,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2"],
     thumbnail: "/gpt-image-2/harbor-300-exploded.webp",
     prompt:
-      'Create a museum exploded-view of an original mechanical dive watch named "HARBOR 300". The steel case, ceramic bezel, sapphire crystal, gilt rotor, balance wheel, mainspring barrel, and rubber strap float apart in space like a gallery installation. Thin engraved leader lines, short readable labels (CASE, BEZEL, ROTOR, BALANCE, CRYSTAL), charcoal linen backdrop, cinematic museum spotlight, brass and steel material catchlights. Poster-scale schematic that looks collectible and cool, not a corporate slide. No real brand logos, no watermark, no skincare.',
+      'Museum exploded-view schematic of an original mechanical dive watch named "HARBOR 300". The steel case, ceramic bezel, sapphire crystal, gilt rotor, balance wheel, mainspring barrel, and rubber strap float apart in disciplined vertical alignment against a charcoal linen backdrop under a gallery spotlight. Thin engraved leader lines, short readable labels (CASE, BEZEL, ROTOR, BALANCE, CRYSTAL), crisp brass and steel catchlights. Collectible poster scale, no real brand logos, no watermark.',
     suggestedParams: { aspectRatio: "3:4", outputs: 3 },
     aspectRatio: "3 / 4",
   },
@@ -370,7 +370,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2", "nano-banana-2"],
     thumbnail: "/gpt-image-2/fog-overpass-poster.webp",
     prompt:
-      "Create a cinematic poster-scale still: a lone scooter rider paused under a foggy concrete overpass at night. Teal neon from a distant tunnel, sodium streetlamps, rain-slick asphalt reflections, anamorphic bokeh, wet chrome helmet visor, a giant hand-painted film title painted on the abutment wall with weathered letters reading AFTER MIDNIGHT. Atmospheric, scroll-stopping, no stock-photo posing, no smiling model looking at camera, no logos of real brands, no watermark, no extra UI, no skincare.",
+      "Cinematic poster-scale night still: a lone scooter rider paused under a foggy concrete overpass. Teal neon from a distant tunnel, warm sodium streetlamps, rain-slick asphalt reflections, subtle anamorphic bokeh, wet chrome helmet visor, and a giant weathered film title painted directly onto the concrete abutment reading AFTER MIDNIGHT. Atmospheric and candid, no stock posing, no real brand logos, no watermark or UI chrome.",
     suggestedParams: { aspectRatio: "3:4", outputs: 3 },
     aspectRatio: "3 / 4",
   },
@@ -384,7 +384,7 @@ const rawPrompts = [
     compatibleModels: ["gpt-image-2", "nano-banana-2"],
     thumbnail: "/prompts/real/ugc-concept-shotlist.webp",
     prompt:
-      "Create a creator-style UGC shotlist board with six frames: unboxing, problem, product close-up, use moment, result, and CTA. Keep it authentic but visually controlled.",
+      "Six-frame 16:9 director's contact sheet in natural handheld daylight for a compact desk lamp launch: (1) hands lifting the corrugated kraft box lid, (2) cluttered dark desk before setup, (3) close-up clicking the brass dimmer switch, (4) warm pool of light across an open sketchbook, (5) creator working comfortably at dusk, (6) clean wide desk shot with calm wall space at right. Authentic 35mm documentary color, consistent lamp geometry across all six panels, no text overlays or watermarks.",
     suggestedParams: { aspectRatio: "16:9", outputs: 2 },
     aspectRatio: "16 / 9",
   },

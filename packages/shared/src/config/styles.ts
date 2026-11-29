@@ -20,42 +20,42 @@ export const ASSET_STYLES: AssetStylePreset[] = [
     id: "cinematic",
     name: "写实电影",
     promptSuffix:
-      "Use a cinematic realistic photography style. Emphasize dramatic lighting, shallow depth of field, film grain, and natural color grading like a Hollywood movie still.",
+      "Render as a natural 35mm live-action film frame. Grounded directional lighting with believable shadow falloff, restrained color grading, subtle lens depth of field, authentic skin and fabric textures, and fine organic film grain. No glossy CGI sheen.",
     defaultModel: "gpt-image-2.6-flare",
   },
   {
     id: "anime",
     name: "动漫",
     promptSuffix:
-      "Use a Japanese anime illustration style. Clean line art, vibrant colors, expressive character designs, and stylized backgrounds typical of high-quality anime productions.",
+      "Render as a hand-drawn feature anime production still. Clean confident ink contours, restrained two-tone cel shading with cool atmospheric shadows, gouache-painted background planes, and believable mature character proportions.",
     defaultModel: "gpt-image-2.6-flare",
   },
   {
     id: "3d-render",
     name: "3D 渲染",
     promptSuffix:
-      "Use a high-quality 3D render style. Clean geometry, soft global illumination, subtle subsurface scattering, and studio-quality materials like Pixar or Blender Cycles output.",
+      "Render as a tactile physical-based 3D miniature or stylized feature frame. Sculpted readable silhouettes, soft bounced global illumination, subtle matte subsurface scattering on organic surfaces, and grounded studio materials without waxy plastic gloss.",
     defaultModel: "gpt-image-2.6-flare",
   },
   {
     id: "illustration",
     name: "插画",
     promptSuffix:
-      "Use a digital illustration style. Painterly brushstrokes, rich textures, warm color palettes, and artistic composition like high-end concept art or children's book illustrations.",
+      "Render as a cohesive editorial gouache and ink illustration. Confident grouped shapes, restrained harmonious color palette, visible matte brush texture, clear figure-ground hierarchy, and calm negative space.",
     defaultModel: "gpt-image-2.6-flare",
   },
   {
     id: "ink-wash",
     name: "中国风水墨",
     promptSuffix:
-      "Use a traditional Chinese ink wash painting style. Flowing brushstrokes, monochrome with subtle color accents, negative space, and an ethereal atmospheric quality.",
+      "Render as a traditional East Asian ink-wash painting on textured xuan paper. Expressive wet-on-wet sumi ink diffusion, deliberate dry-brush contours, generous untouched paper negative space, and at most one muted mineral pigment accent.",
     defaultModel: "gpt-image-2.6-flare",
   },
   {
     id: "retro-film",
     name: "复古胶片",
     promptSuffix:
-      "Use a vintage analog film photography style. Faded colors, warm highlights, cool shadows, visible film grain, light leaks, and a nostalgic 1970s-80s aesthetic.",
+      "Render as a candid 1970s–1980s medium-format analog photograph. Slightly warm amber highlights, muted slate shadows, natural halation around practical light sources, authentic silver-halide grain, and understated wardrobe and set dressing.",
     defaultModel: "gpt-image-2.6-flare",
   },
 ];
