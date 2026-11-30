@@ -44,7 +44,6 @@ import {
   normalizeProjectSearch,
   PROJECT_LIST_PAGE_SIZE,
   PROJECT_SEARCH_DEBOUNCE_MS,
-  type ProjectEditorType,
   type ProjectSort,
   type ProjectSortOrder,
   type ProjectView,
@@ -75,7 +74,6 @@ export function ProjectsPage() {
   const [view, setView] = useState<ProjectView>("grid");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [editorType, setEditorType] = useState<ProjectEditorType | undefined>(undefined);
   const [sort, setSort] = useState<ProjectSort>("updatedAt");
   const [order, setOrder] = useState<ProjectSortOrder>("desc");
   const [folderId, setFolderId] = useState<string | null | undefined>(undefined);
@@ -133,7 +131,7 @@ export function ProjectsPage() {
   );
 
   const projectsQuery = useInfiniteProjects(
-    { search, sort, order, folderId, editorType },
+    { search, sort, order, folderId },
     { enabled: activeTab === "mine", limit: PROJECT_LIST_PAGE_SIZE },
   );
   const pages = projectsQuery.data?.pages ?? [];
@@ -146,7 +144,6 @@ export function ProjectsPage() {
     projectCount: projects.length,
     search,
     folderSelected,
-    typeFilterActive: editorType !== undefined,
   });
   const selectedFolderLabel =
     folderId === undefined
@@ -327,8 +324,6 @@ export function ProjectsPage() {
           }}
           view={view}
           onViewChange={setView}
-          editorType={editorType}
-          onEditorTypeChange={setEditorType}
           total={status === "ready" ? pagination.total : undefined}
         />
         <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">

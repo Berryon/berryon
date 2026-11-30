@@ -11,15 +11,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
-  PROJECT_EDITOR_TYPE_VALUES,
   PROJECT_SEARCH_MAX_LENGTH,
   PROJECT_SORT_ORDER_VALUES,
   PROJECT_SORT_VALUES,
-  type ProjectEditorType,
   type ProjectSort,
   type ProjectSortOrder,
   type ProjectView,
-  projectEditorTypeLabelKey,
   projectSortLabelKey,
   projectSortOrderLabelKey,
 } from "@/lib/project-list-view";
@@ -32,8 +29,6 @@ export interface ProjectToolbarProps {
   onSortChange: (change: { sort: ProjectSort; order: ProjectSortOrder }) => void;
   view: ProjectView;
   onViewChange: (view: ProjectView) => void;
-  editorType?: ProjectEditorType;
-  onEditorTypeChange: (editorType?: ProjectEditorType) => void;
   total?: number;
   disabled?: boolean;
 }
@@ -46,8 +41,6 @@ export function ProjectToolbar({
   onSortChange,
   view,
   onViewChange,
-  editorType,
-  onEditorTypeChange,
   total,
   disabled = false,
 }: ProjectToolbarProps) {
@@ -71,36 +64,6 @@ export function ProjectToolbar({
         />
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-10 gap-2 px-3 text-sm"
-              disabled={disabled}
-              aria-label={t("page.typeFilterLabel")}
-            >
-              <span>
-                {editorType ? t(projectEditorTypeLabelKey(editorType)) : t("page.typeAll")}
-              </span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-40">
-            <DropdownMenuRadioGroup
-              value={editorType ?? "all"}
-              onValueChange={(value) =>
-                onEditorTypeChange(value === "all" ? undefined : (value as ProjectEditorType))
-              }
-            >
-              <DropdownMenuRadioItem value="all">{t("page.typeAll")}</DropdownMenuRadioItem>
-              {PROJECT_EDITOR_TYPE_VALUES.map((value) => (
-                <DropdownMenuRadioItem key={value} value={value}>
-                  {t(projectEditorTypeLabelKey(value))}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button

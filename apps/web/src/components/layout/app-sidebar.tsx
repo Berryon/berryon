@@ -21,7 +21,6 @@ import type { SidebarNavItem } from "@/components/layout/sidebar-admin-navigatio
 import { buildAdminSidebarNavItems } from "@/components/layout/sidebar-admin-navigation";
 import { SidebarCommerceCard } from "@/components/layout/sidebar-commerce-card";
 import { SidebarInviteCta } from "@/components/layout/sidebar-invite-cta";
-import { CreateProjectDialog } from "@/components/projects/create-project-dialog";
 import { useSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -59,7 +58,6 @@ export function AppSidebar({
   const location = useLocation();
   const navigate = useNavigate();
   const [internalExpanded, setInternalExpanded] = useState(true);
-  const [createOpen, setCreateOpen] = useState(false);
   const isExpanded = mobile || (expanded ?? internalExpanded);
   const setIsExpanded = onExpandedChange ?? setInternalExpanded;
   const { t, i18n } = useTranslation(["app", "common"]);
@@ -173,14 +171,17 @@ export function AppSidebar({
                 <BetaBadge label={t("sidebar.betaLabel")} className="shrink-0" />
               </Link>
               <Button
+                asChild
                 className="h-11 w-full justify-start gap-2.5 rounded-xl px-4 text-sm [@media(max-height:520px)]:h-8"
-                onClick={() => {
-                  handleInternalNavigation();
-                  setCreateOpen(true);
-                }}
               >
-                <Plus aria-hidden={true} />
-                {t("sidebar.createProject")}
+                <Link
+                  to={ROUTES.CANVAS_NEW}
+                  state={navigationState}
+                  onClick={handleInternalNavigation}
+                >
+                  <Plus aria-hidden={true} />
+                  {t("sidebar.createProject")}
+                </Link>
               </Button>
               <SidebarCommerceCard
                 expanded
@@ -208,17 +209,15 @@ export function AppSidebar({
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleInternalNavigation();
-                      setCreateOpen(true);
-                    }}
+                  <Link
+                    to={ROUTES.CANVAS_NEW}
+                    state={navigationState}
+                    onClick={handleInternalNavigation}
                     aria-label={t("sidebar.createProject")}
                     className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Plus size={18} aria-hidden={true} />
-                  </button>
+                  </Link>
                 </TooltipTrigger>
                 <TooltipContent side="right">{t("sidebar.createProject")}</TooltipContent>
               </Tooltip>
@@ -363,7 +362,6 @@ export function AppSidebar({
           ) : null}
         </div>
       </aside>
-      <CreateProjectDialog open={createOpen} onOpenChange={setCreateOpen} />
     </TooltipProvider>
   );
 }

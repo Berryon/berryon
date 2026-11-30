@@ -51,15 +51,12 @@ test("app sidebar places Brand Kits directly after Projects", () => {
   assert.equal(zhCnApp.sidebar.brandKits, "品牌套件");
 });
 
-test("app sidebar create buttons open the project chooser", () => {
+test("app sidebar create buttons link directly to a new canvas", () => {
   const source = readFileSync(resolve(import.meta.dirname, "app-sidebar.tsx"), "utf8");
-  const openMatches = source.match(/setCreateOpen\(true\)/g) ?? [];
+  const canvasNewLinks = source.match(/to=\{ROUTES\.CANVAS_NEW\}/g) ?? [];
 
-  assert.equal(openMatches.length, 2);
-  assert.match(
-    source,
-    /<CreateProjectDialog open=\{createOpen\} onOpenChange=\{setCreateOpen\} \/>/,
-  );
+  assert.equal(canvasNewLinks.length, 2);
+  assert.doesNotMatch(source, /CreateProjectDialog|ROUTES\.FLOW_NEW/);
 });
 
 test("admin sidebar navigation is empty for non-admins and exact for admins", () => {
