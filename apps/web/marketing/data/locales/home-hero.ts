@@ -1,9 +1,11 @@
 export const enHomeHero = {
-  proofEyebrow: "Berryon · Brand & ecommerce visuals",
-  proofTitle: "An AI canvas with a design agent built in.",
+  proofEyebrow: "Berryon · AI canvas with a design agent",
+  proofTitle: "One prototype. One canvas. A complete product launch.",
   proofOpenCanvas: "Open canvas",
-  proofEntryHint: "Generate with your agent. Compare and refine on your canvas.",
-  proofPreviewLabel: "Interactive preview",
+  proofEntryHint:
+    "Drop in a product shot. Your design agent builds the stills, lookbook, layers, and launch film on one canvas.",
+  proofScrollHint: "See how MONO was made",
+  proofPreviewLabel: "Interactive Studio",
   availableModels: "Available generation models",
   proofItems: [
     { caption: "Perfume", alt: "Glass perfume bottle on black stone" },
@@ -25,18 +27,19 @@ export const enHomeHero = {
     { caption: "Candle", alt: "Cream soy candle in frosted glass" },
     { caption: "Olive oil", alt: "Green glass olive oil bottle" },
   ],
-  jobsTitle: "From product reference to your next visual.",
+  jobsTitle: "Built for art direction, not prompt roulette.",
   jobsBody:
-    "Give your design agent a product reference and a brief. Generate brand and ecommerce images, compare directions on the canvas, and keep refining through conversation.",
-  jobsCta: "Get started",
+    "Bring a raw prototype onto one infinite canvas, compare models side by side, separate editable transparent layers, and finish with a commercial TVC.",
+  jobsCta: "Open canvas",
 } as const;
 
 export const zhCnHomeHero = {
-  proofEyebrow: "Berryon · 为品牌与电商制作视觉素材",
-  proofTitle: "AI 创作画布，内置你的设计 Agent。",
+  proofEyebrow: "Berryon · 内置设计 Agent 的 AI 画布",
+  proofTitle: "一台研发素机，在一张画布里做成整场新品发布。",
   proofOpenCanvas: "打开画布",
-  proofEntryHint: "和 Agent 一起生成图片，在画布上比较、修改、继续创作。",
-  proofPreviewLabel: "交互预览",
+  proofEntryHint: "放进一张产品图，设计 Agent 在同一张画布上做出静物、Lookbook、分层和发布短片。",
+  proofScrollHint: "看 MONO 是怎么做出来的",
+  proofPreviewLabel: "画布演进预览",
   availableModels: "可用的生成模型",
   proofItems: [
     { caption: "香水", alt: "黑石上的玻璃香水瓶" },
@@ -58,18 +61,20 @@ export const zhCnHomeHero = {
     { caption: "蜡烛", alt: "磨砂玻璃杯里的奶油色香薰蜡烛" },
     { caption: "橄榄油", alt: "绿色玻璃橄榄油瓶" },
   ],
-  jobsTitle: "从产品参考图，做到下一张新视觉。",
+  jobsTitle: "为可控的视觉决策而生，告别盲目抽卡。",
   jobsBody:
-    "给设计 Agent 产品参考图，说出你的需求。生成品牌与电商图片，在画布上比较不同方向，再通过对话继续修改。",
-  jobsCta: "开始创作",
+    "把产品样机与视觉参考放进同一张无限画布，跨模型比稿、延展真人 Lookbook、拆解独立透明图层并直出 15 秒品牌 TVC。",
+  jobsCta: "打开画布",
 } as const;
 
 export const jaHomeHero = {
-  proofEyebrow: "Berryon · ブランド・EC向けビジュアル制作",
-  proofTitle: "AIキャンバスとデザインエージェント。",
+  proofEyebrow: "Berryon · デザインエージェント搭載のAIキャンバス",
+  proofTitle: "1台の試作機から、ひとつのキャンバスで新製品発表まで。",
   proofOpenCanvas: "キャンバスを開く",
-  proofEntryHint: "エージェントと画像を生成。キャンバスで比較し、磨き上げる。",
-  proofPreviewLabel: "インタラクティブプレビュー",
+  proofEntryHint:
+    "製品写真を1枚置くだけ。デザインエージェントが静物、ルックブック、レイヤー、ローンチ映像を1枚のキャンバスで仕上げます。",
+  proofScrollHint: "MONO ができるまでを見る",
+  proofPreviewLabel: "スタジオプレビュー",
   availableModels: "利用可能な生成モデル",
   proofItems: [
     { caption: "香水", alt: "黒い石の上の香水瓶" },
@@ -91,18 +96,20 @@ export const jaHomeHero = {
     { caption: "キャンドル", alt: "フロストガラスのソイキャンドル" },
     { caption: "オリーブオイル", alt: "緑のガラスのオリーブオイル瓶" },
   ],
-  jobsTitle: "商品リファレンスから、次のビジュアルへ。",
+  jobsTitle: "偶然任せではなく、コントロールできるアートディレクションを。",
   jobsBody:
-    "商品リファレンスとご希望をデザインエージェントに伝えます。ブランドやEC向けの画像を生成し、キャンバスで方向性を比較しながら、対話で調整できます。",
-  jobsCta: "はじめる",
+    "試作写真とリファレンスを無限キャンバスに並べ、複数モデルの比較・透過レイヤー分解・15秒TVCまで一貫して制作できます。",
+  jobsCta: "キャンバスを開く",
 } as const;
 
 export const koHomeHero = {
-  proofEyebrow: "Berryon · 브랜드와 이커머스를 위한 비주얼",
-  proofTitle: "AI 캔버스와 디자인 에이전트, 한곳에서.",
+  proofEyebrow: "Berryon · 디자인 에이전트가 내장된 AI 캔버스",
+  proofTitle: "시제품 한 대로, 하나의 캔버스에서 신제품 론칭 전체를 완성.",
   proofOpenCanvas: "캔버스 열기",
-  proofEntryHint: "에이전트와 이미지를 생성하고, 캔버스에서 비교하며 다듬으세요.",
-  proofPreviewLabel: "인터랙티브 미리보기",
+  proofEntryHint:
+    "제품 사진 한 장을 올리면 디자인 에이전트가 스틸, 룩북, 레이어, 론칭 영상을 하나의 캔버스에서 완성합니다.",
+  proofScrollHint: "MONO가 만들어진 과정 보기",
+  proofPreviewLabel: "스튜디오 프리뷰",
   availableModels: "사용 가능한 생성 모델",
   proofItems: [
     { caption: "향수", alt: "검은 돌 위 향수병" },
@@ -124,8 +131,8 @@ export const koHomeHero = {
     { caption: "캔들", alt: "프로스티드 글라스 소이 캔들" },
     { caption: "올리브오일", alt: "초록 유리 올리브오일 병" },
   ],
-  jobsTitle: "상품 참고 이미지에서 새로운 비주얼까지.",
+  jobsTitle: "운에 맡기는 생성이 아니라, 통제 가능한 아트 디렉션.",
   jobsBody:
-    "디자인 에이전트에게 상품 참고 이미지와 원하는 방향을 알려주세요. 브랜드 및 이커머스 이미지를 생성하고, 캔버스에서 비교하며 대화로 계속 다듬을 수 있습니다.",
-  jobsCta: "시작하기",
+    "시제품 사진과 레퍼런스를 무한 캔버스에 펼쳐 두고, 모델 비교·룩북·투명 레이어 분해·15초 TVC까지 끊김 없이 완성합니다.",
+  jobsCta: "캔버스 열기",
 } as const;

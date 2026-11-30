@@ -7742,5 +7742,131 @@
     "sha256": "a3d23e2b26e3e0e9f0703438de4da870c5ad52fa0bdc7af8cefb7b472090e8f6",
     "bytes": 1760669,
     "contentType": "video/mp4"
+  },
+  "/studio-demo/mono-01-prototype.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/90b74c471b9f1a64/studio-demo/mono-01-prototype.webp",
+    "sha256": "90b74c471b9f1a647d0055bfacc1c02929f5d72216056be06be4527826e67743",
+    "bytes": 47080,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/studio-demo/mono-01-ref-light.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/302b30b18f647bcc/studio-demo/mono-01-ref-light.webp",
+    "sha256": "302b30b18f647bcc29562bbe00e49f7d9a8db73b891c236825565c0ed9e81a8e",
+    "bytes": 103910,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 896
+  },
+  "/studio-demo/mono-01-ref-material.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/85397e48120ad179/studio-demo/mono-01-ref-material.webp",
+    "sha256": "85397e48120ad179580c32e5b23e9e2c014fdd192d89f92bf791a952c08e9d20",
+    "bytes": 160282,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 896
+  },
+  "/studio-demo/mono-02a-bright.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/fcfef427734a98b6/studio-demo/mono-02a-bright.webp",
+    "sha256": "fcfef427734a98b6b20353138b92a75be06827357b1f891dfe7770a0273fc28e",
+    "bytes": 94858,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/studio-demo/mono-02b-dark.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/39209a103a1771ab/studio-demo/mono-02b-dark.webp",
+    "sha256": "39209a103a1771ab85d97c000cc78c8c42d182123f808c0116ed86b18f7f0a91",
+    "bytes": 73942,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/studio-demo/mono-02c-concrete.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/d64c68321ca77ad8/studio-demo/mono-02c-concrete.webp",
+    "sha256": "d64c68321ca77ad896d9ec5f7d3e13de915704fc9c317f8b73ce4251fba2742e",
+    "bytes": 107080,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/studio-demo/mono-03a-profile.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/d859c600a88ebe51/studio-demo/mono-03a-profile.webp",
+    "sha256": "d859c600a88ebe515c32e9fe08ab18ce93c5a24a0069165ac1fdf3e789d29e56",
+    "bytes": 122788,
+    "contentType": "image/webp",
+    "width": 896,
+    "height": 1200
+  },
+  "/studio-demo/mono-03b-neck.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/38790e7691808047/studio-demo/mono-03b-neck.webp",
+    "sha256": "38790e7691808047a1f6380b9aab1a73521ae0942d5d1c9f526c4f08bce791b5",
+    "bytes": 139458,
+    "contentType": "image/webp",
+    "width": 896,
+    "height": 1200
+  },
+  "/studio-demo/mono-03c-front.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/e03ff6e78838014d/studio-demo/mono-03c-front.webp",
+    "sha256": "e03ff6e78838014d481079a3988dd20109c60bf634c4c06b1036e3c20bcdb796",
+    "bytes": 133348,
+    "contentType": "image/webp",
+    "width": 896,
+    "height": 1200
+  },
+  "/studio-demo/mono-04-desk-bg.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/625e97007905f68b/studio-demo/mono-04-desk-bg.webp",
+    "sha256": "625e97007905f68b4184fb1756831027ff0633a68d149a0ae6e282472c642067",
+    "bytes": 149748,
+    "contentType": "image/webp",
+    "width": 1376,
+    "height": 768
+  },
+  "/studio-demo/mono-04-inst-1.png": {
+    "url": "https://img.berryon.ai/marketing/seo/b2f8ea3d023259f9/studio-demo/mono-04-inst-1.png",
+    "sha256": "b2f8ea3d023259f90d48c2e01541bf4919c0d8c84c370c607dc75a4c5577266b",
+    "bytes": 90935,
+    "contentType": "image/png",
+    "width": 1376,
+    "height": 768
+  },
+  "/studio-demo/mono-04-inst-2.png": {
+    "url": "https://img.berryon.ai/marketing/seo/ac51031eeffdd1ef/studio-demo/mono-04-inst-2.png",
+    "sha256": "ac51031eeffdd1ef4c2c06095dac1652565bb400a3262436d28250df9f7313fa",
+    "bytes": 63233,
+    "contentType": "image/png",
+    "width": 1376,
+    "height": 768
+  },
+  "/studio-demo/mono-04-inst-3.png": {
+    "url": "https://img.berryon.ai/marketing/seo/9b7e2617f0831066/studio-demo/mono-04-inst-3.png",
+    "sha256": "9b7e2617f083106603312958aaa68e0aef904229d2a9fadd5eff0b4c97eaea5b",
+    "bytes": 187766,
+    "contentType": "image/png",
+    "width": 1376,
+    "height": 768
+  },
+  "/studio-demo/mono-04-inst-4.png": {
+    "url": "https://img.berryon.ai/marketing/seo/a1b5aee0d5155039/studio-demo/mono-04-inst-4.png",
+    "sha256": "a1b5aee0d5155039c3c8cf86121d84fbc9f9865836632cb841e467003b6df5e6",
+    "bytes": 117704,
+    "contentType": "image/png",
+    "width": 1376,
+    "height": 768
+  },
+  "/studio-demo/mono-04-scene.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/05f45903e207db31/studio-demo/mono-04-scene.webp",
+    "sha256": "05f45903e207db3143769ea56334bf4398ae40c7f2431d0d71a47f33a8e85777",
+    "bytes": 172044,
+    "contentType": "image/webp",
+    "width": 1376,
+    "height": 768
+  },
+  "/studio-demo/mono-05-launch-tvc.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/ef2d2454689dede8/studio-demo/mono-05-launch-tvc.mp4",
+    "sha256": "ef2d2454689dede8102a84daec61bf795e83b2cfcc8073f3ffd2f51eb32443da",
+    "bytes": 2695442,
+    "contentType": "video/mp4"
   }
 }

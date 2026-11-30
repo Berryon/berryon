@@ -149,7 +149,7 @@ export function ToolDiscovery({
       aria-labelledby="tool-discovery-title"
       className={
         mode === "home"
-          ? "mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24 lg:px-10"
+          ? "mx-auto w-full max-w-[88rem] px-4 py-16 md:px-6 md:py-24"
           : "mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 md:py-16 lg:px-10"
       }
       data-testid={mode === "home" ? "home-tool-discovery" : "tool-directory"}

@@ -122,8 +122,8 @@ export const homeCapabilitiesCopy = {
       {
         id: "remove-background",
         eyebrow: "Remove background",
-        title: "Keep the product. Drop the bathroom.",
-        body: "A coral hair dryer starts in a real product scene. Background removal returns the same device as a transparent asset, ready for a listing, ad, or another layout.",
+        title: "Turn a bathroom shot into a transparent cutout.",
+        body: "Lift this coral hair dryer out of its bright bathroom scene as a clean transparent asset for listings, ads, or layouts.",
         cta: "Try background removal",
         href: "/ai-background-remover",
         visual: {
@@ -138,7 +138,7 @@ export const homeCapabilitiesCopy = {
         id: "remix",
         eyebrow: "Remix",
         title: "Keep the product. Change only the scene.",
-        body: "The same performance shoe, stride, and low camera angle move from a sunlit track to a rain-dark city route. Berryon carries over the original prompt, references, and model, so you only describe the new direction.",
+        body: "Same running shoe and stride, from a sunlit track to a rain-dark city at blue hour. Remix keeps prompt, references, and model.",
         cta: "See remix on the canvas",
         href: "/guides/canvas",
         visual: {
@@ -152,8 +152,8 @@ export const homeCapabilitiesCopy = {
       {
         id: "expand-canvas",
         eyebrow: "Expand canvas",
-        title: "One square still. One genuinely wider frame.",
-        body: "The complete square chair image stays intact. The 3:2 result continues the same plaster room, window light, floor, and shadow on both sides without stretching or redesigning the chair.",
+        title: "Extend a square still into a 3:2 frame.",
+        body: "Start with a 1:1 lounge chair photo. The plaster wall, window light, and floor continue to 3:2 without redrawing the chair.",
         cta: "See expand on the canvas",
         href: "/guides/canvas",
         visual: {
@@ -167,9 +167,9 @@ export const homeCapabilitiesCopy = {
       {
         id: "compare",
         eyebrow: "Compare models",
-        title: "Same launch brief. Two actual model outputs.",
-        body: "We sent the same yuzu sparkling tea hero brief to GPT Image 2 and Nano Banana 2. Compare composition, packaging, and usable headline space before choosing a direction.",
-        cta: "Compare GPT Image 2 and Nano Banana 2",
+        title: "Test two models on one launch brief.",
+        body: "Send one yuzu sparkling tea brief to GPT Image 2 and Nano Banana 2. Compare composition, packaging, and headline space side by side.",
+        cta: "Compare both models",
         href: "/gpt-image-2-vs-nano-banana-2",
         visual: {
           ...comparePair,
@@ -182,8 +182,8 @@ export const homeCapabilitiesCopy = {
       {
         id: "upscale",
         eyebrow: "HD Restore",
-        title: "Start low-res. Recover usable product detail.",
-        body: "This candle packshot starts at 384 × 288 and runs through SeedVR2 at 4×. Compare it with the 1536 × 1152 result, then inspect glass ribs, paper fibers, and edges before export.",
+        title: "Bring back glass and paper detail at 4×.",
+        body: "SeedVR2 upscales this candle packshot 4× from 384 × 288 to 1536 × 1152, restoring glass ribs, paper fibers, and edges.",
         cta: "Try HD Restore",
         href: "/ai-image-upscaler",
         visual: {
@@ -201,8 +201,8 @@ export const homeCapabilitiesCopy = {
       {
         id: "remove-background",
         eyebrow: "去背景",
-        title: "商品留下，浴室场景拿掉。",
-        body: "珊瑚红吹风机先放在真实商品场景里。去背景后得到同一个产品的透明素材，可以继续做商品页、广告或新构图。",
+        title: "保留吹风机，去掉浴室背景。",
+        body: "把珊瑚红吹风机从浴室原图中分离，直接得到透明抠图，方便继续排进商品页或广告图。",
         cta: "试试去背景",
         href: "/ai-background-remover",
         visual: {
@@ -217,8 +217,8 @@ export const homeCapabilitiesCopy = {
         id: "remix",
         eyebrow: "Remix",
         title: "保留产品，只改场景。",
-        body: "同一双跑鞋、动作和低机位镜头，从日光跑道换到雨后的蓝调城市路线。原提示词、参考图和模型会自动带入，你只需要描述新的场景方向。",
-        cta: "看画布上的 Remix",
+        body: "同一双跑鞋和步伐，从日光跑道切到雨后蓝调城市。Remix 自动保留原提示词、参考图和模型。",
+        cta: "看画布 Remix",
         href: "/guides/canvas",
         visual: {
           ...remixSlider,
@@ -231,8 +231,8 @@ export const homeCapabilitiesCopy = {
       {
         id: "expand-canvas",
         eyebrow: "扩图",
-        title: "一张 1:1 成片，一张真正拉开的横版。",
-        body: "左边保留完整的方形单椅成片，右边把同一面灰泥墙、窗光、地面和阴影向两侧补到 3:2，不拉伸，也不重新设计产品。",
+        title: "方图拉宽到 3:2，不重绘单椅。",
+        body: "完整的 1:1 休闲椅原图保持不变，两侧的灰泥墙、窗光、地面与阴影自然延展到 3:2。",
         cta: "看画布上的扩图",
         href: "/guides/canvas",
         visual: {
@@ -245,25 +245,25 @@ export const homeCapabilitiesCopy = {
       },
       {
         id: "compare",
-        eyebrow: "对比两个模型",
-        title: "同一条新品 brief，两张真实模型结果。",
-        body: "同一条柚子气泡茶新品 hero brief，分别交给 GPT Image 2 和香蕉2。直接比较构图、包装和可放标题的空间，再选方向。",
-        cta: "对比 GPT Image 2 和香蕉2",
+        eyebrow: "对比模型",
+        title: "一份新品需求，并排对比两个模型。",
+        body: "把同一份柚子气泡茶需求发给 GPT Image 2 和香蕉2，直接对比构图、包装和留白再做决定。",
+        cta: "对比两款模型",
         href: "/gpt-image-2-vs-nano-banana-2",
         visual: {
           ...comparePair,
           leftAlt: "GPT Image 2 生成的柚子气泡茶新品成片",
-          rightAlt: "香蕉2用同一条 brief 生成的柚子气泡茶新品成片",
+          rightAlt: "香蕉2用同一份需求生成的柚子气泡茶新品成片",
           leftLabel: "GPT Image 2",
           rightLabel: "香蕉2",
         },
       },
       {
         id: "upscale",
-        eyebrow: "提升清晰度",
-        title: "低清原图与 4× 超分结果对比。",
-        body: "这张香氛蜡烛商品图从 384 × 288 开始，经 SeedVR2 做 4× 超分得到 1536 × 1152。导出前重点检查玻璃纹理、纸纤维和边缘。",
-        cta: "试试图片高清修复",
+        eyebrow: "高清修复",
+        title: "从低清原图恢复玻璃与纸张细节。",
+        body: "蜡烛商品图经 SeedVR2 4× 超分，从 384 × 288 升至 1536 × 1152。",
+        cta: "试试高清修复",
         href: "/ai-image-upscaler",
         visual: {
           ...upscaleSlider,
@@ -280,8 +280,8 @@ export const homeCapabilitiesCopy = {
       {
         id: "remove-background",
         eyebrow: "背景削除",
-        title: "商品を残し、バスルームの背景を外す。",
-        body: "コーラル色のヘアドライヤーを実際の商品シーンから切り抜きます。同じ商品を透明素材にして、商品ページや広告、次のレイアウトへ使えます。",
+        title: "ドライヤーだけを背景から切り抜く。",
+        body: "明るい浴室のコーラル色ドライヤーから背景を外し、商品ページや広告に使える透過素材にします。",
         cta: "背景削除を試す",
         href: "/ai-background-remover",
         visual: {
@@ -296,7 +296,7 @@ export const homeCapabilitiesCopy = {
         id: "remix",
         eyebrow: "Remix",
         title: "商品を残し、シーンだけ変える。",
-        body: "同じランニングシューズ、走り、ローアングルのまま、日差しのあるトラックから雨上がりのブルーアワーの街へ移します。元のプロンプト、参照画像、モデルは引き継がれるため、新しい方向だけを説明します。",
+        body: "同じランシューズと走りを日向のトラックから雨のブルーアワーの街へ。指示・参照・モデルを保持します。",
         cta: "キャンバスで始める",
         href: appUrl(),
         visual: {
@@ -310,9 +310,9 @@ export const homeCapabilitiesCopy = {
       {
         id: "expand-canvas",
         eyebrow: "キャンバス拡張",
-        title: "1:1 の完成カットを、本当に横へ広げる。",
-        body: "左は完成した正方形のラウンジチェア写真。右は椅子を変形させず、同じ漆喰の壁、窓光、床、影を両側へ補った 3:2 の結果です。",
-        cta: "キャンバスで拡図する",
+        title: "1:1を3:2へ自然に広げる。",
+        body: "正方形のラウンジチェアは描き直さず、漆喰の壁、窓光、床と影だけを両側へ補って3:2に広げます。",
+        cta: "キャンバスで拡張する",
         href: appUrl(),
         visual: {
           ...outpaintPair,
@@ -325,23 +325,23 @@ export const homeCapabilitiesCopy = {
       {
         id: "compare",
         eyebrow: "モデル比較",
-        title: "同じ新商品 brief、2つの実際の出力。",
-        body: "同じ柚子スパークリングティーの hero brief を GPT Image 2 と Nano Banana 2 に渡しました。構図、パッケージ、見出し用の余白を直接比べます。",
-        cta: "GPT Image 2 を見る",
+        title: "同じ指示で2モデルを並べて比較。",
+        body: "同じ柚子スパークリングティー案をGPT Image 2とNano Banana 2で比べます。",
+        cta: "モデル詳細を見る",
         href: "/gpt-image-2",
         visual: {
           ...comparePair,
           leftAlt: "GPT Image 2 が生成した柚子スパークリングティーの商品写真",
-          rightAlt: "Nano Banana 2 が同じ brief から生成した商品写真",
+          rightAlt: "Nano Banana 2 が同じ指示から生成した柚子スパークリングティーの商品写真",
           leftLabel: "GPT Image 2",
           rightLabel: "Nano Banana 2",
         },
       },
       {
         id: "upscale",
-        eyebrow: "解像感",
-        title: "低解像度の入力から、使える商品ディテールへ。",
-        body: "384 × 288 のキャンドル商品写真を SeedVR2 で 4 倍にし、1536 × 1152 にしました。書き出す前にガラスのリブ、紙の繊維、輪郭を確認します。",
+        eyebrow: "高画質化",
+        title: "4倍拡大で商品の細部を取り戻す。",
+        body: "384×288のキャンドル写真をSeedVR2で4倍の1536×1152にし、質感を復元します。",
         cta: "画像高画質化を試す",
         href: "/ai-image-upscaler",
         visual: {
@@ -359,9 +359,9 @@ export const homeCapabilitiesCopy = {
       {
         id: "remove-background",
         eyebrow: "배경 제거",
-        title: "제품은 남기고 욕실 배경은 뺍니다.",
-        body: "코랄색 헤어드라이어를 실제 제품 장면에서 분리합니다. 같은 제품을 투명 소재로 만들어 상품 페이지, 광고, 다음 레이아웃에 바로 씁니다.",
-        cta: "배경 제거 사용해 보기",
+        title: "드라이어만 배경에서 분리합니다.",
+        body: "욕실 장면 속 코랄 헤어드라이어를 투명 컷아웃으로 분리해 상품 페이지나 광고에 씁니다.",
+        cta: "배경 제거 해보기",
         href: "/ai-background-remover",
         visual: {
           ...backgroundRemovalPair,
@@ -375,7 +375,7 @@ export const homeCapabilitiesCopy = {
         id: "remix",
         eyebrow: "Remix",
         title: "제품은 남기고 장면만 바꿉니다.",
-        body: "같은 러닝화와 동작, 로우 앵글을 유지한 채 햇빛이 드는 트랙을 비 온 뒤 블루아워의 도심 러닝 코스로 바꿉니다. 원래 프롬프트, 참조 이미지, 모델은 이어지므로 새로운 방향만 설명하면 됩니다.",
+        body: "같은 러닝화·보폭이 햇빛 트랙에서 빗속 블루아워 도심으로. 프롬프트·참조·모델이 남습니다.",
         cta: "캔버스에서 시작하기",
         href: appUrl(),
         visual: {
@@ -389,8 +389,8 @@ export const homeCapabilitiesCopy = {
       {
         id: "expand-canvas",
         eyebrow: "캔버스 확장",
-        title: "1:1 완성 컷을 실제 가로 프레임으로 넓힙니다.",
-        body: "왼쪽은 완성된 정사각 라운지체어 사진입니다. 오른쪽은 의자를 늘리거나 다시 디자인하지 않고 같은 회벽, 창빛, 바닥과 그림자를 양옆으로 채운 3:2 결과입니다.",
+        title: "정사각 컷을 3:2로 넓힙니다.",
+        body: "의자는 다시 그리지 않고 회벽·창빛·바닥만 양옆으로 이어 1:1을 3:2로 넓힙니다.",
         cta: "캔버스에서 확장하기",
         href: appUrl(),
         visual: {
@@ -404,24 +404,24 @@ export const homeCapabilitiesCopy = {
       {
         id: "compare",
         eyebrow: "모델 비교",
-        title: "같은 신제품 brief, 두 개의 실제 모델 결과.",
-        body: "같은 유자 스파클링 티 hero brief를 GPT Image 2와 Nano Banana 2에 보냈습니다. 구도, 패키지, 헤드라인 여백을 직접 비교합니다.",
-        cta: "GPT Image 2 보기",
+        title: "브리프 하나로 두 모델 비교.",
+        body: "유자 스파클링 티 브리프를 GPT Image 2·Nano Banana 2로 비교합니다.",
+        cta: "이미지 모델 보기",
         href: "/gpt-image-2",
         visual: {
           ...comparePair,
           leftAlt: "GPT Image 2가 만든 유자 스파클링 티 제품 사진",
-          rightAlt: "Nano Banana 2가 같은 brief로 만든 제품 사진",
+          rightAlt: "Nano Banana 2가 같은 브리프로 만든 유자 스파클링 티 제품 사진",
           leftLabel: "GPT Image 2",
           rightLabel: "Nano Banana 2",
         },
       },
       {
         id: "upscale",
-        eyebrow: "선명도",
-        title: "저해상도 입력에서 쓸 수 있는 제품 디테일로.",
-        body: "384 × 288 캔들 상품 사진을 SeedVR2로 4배 업스케일해 1536 × 1152로 만들었습니다. 내보내기 전에 유리 리브, 종이 섬유, 가장자리를 확인하세요.",
-        cta: "이미지 고화질 복원 사용해 보기",
+        eyebrow: "고화질 복원",
+        title: "4배 확대로 질감을 되살립니다.",
+        body: "384×288 캔들 사진을 SeedVR2로 4배 키워 1536×1152로 복원합니다.",
+        cta: "고화질 복원 해보기",
         href: "/ai-image-upscaler",
         visual: {
           ...upscaleSlider,
