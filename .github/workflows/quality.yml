@@ -45,7 +45,6 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
-          cache: pnpm
       - if: steps.scope.outputs.docs_only != 'true'
         timeout-minutes: 5
         run: corepack pnpm@12.5.1 install --frozen-lockfile
