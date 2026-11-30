@@ -13,8 +13,9 @@ interface CanvasTopBarProps extends CanvasProjectMenuProps {
 }
 
 /**
- * The collapsed Agent entry. It floats bottom-right where the canvas has no other chrome, carries
- * the product name so it is discoverable without hovering, and keeps a 48px target.
+ * The collapsed Agent entry. It stays on the left side where the Agent panel docks—directly
+ * beneath the project menu on desktop and above the bottom toolbar on mobile—so opening and
+ * closing the panel stay spatially continuous without colliding with the minimap or tool rail.
  */
 function AgentPanelEntry() {
   const { t } = useTranslation("canvas");
@@ -25,7 +26,7 @@ function AgentPanelEntry() {
       onClick={openPanel}
       aria-label={t("chat.openAssistant")}
       title={t("chat.openAssistant")}
-      className="group pointer-events-auto fixed right-4 bottom-36 z-200 flex h-12 items-center gap-2.5 rounded-full border border-border/70 bg-popover/95 pr-4 pl-2 text-foreground shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55)] backdrop-blur-md transition-all hover:border-border hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] sm:right-6 sm:bottom-12"
+      className="group pointer-events-auto fixed bottom-36 left-4 z-200 flex h-12 items-center gap-2.5 rounded-full border border-border/70 bg-popover/95 pr-4 pl-2 text-foreground shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55)] backdrop-blur-md transition-all hover:border-border hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] sm:top-[76px] sm:bottom-auto sm:left-6"
     >
       <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
         <AgentIcon className="h-5 w-5" />

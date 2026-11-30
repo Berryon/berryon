@@ -131,9 +131,9 @@ test("project menu heads the Agent panel and floats only while it is closed", ()
   assert.doesNotMatch(topBarSource, /t\("publish\.button"\)/);
   assert.doesNotMatch(topBarSource, /BrandKit/);
   assert.match(canvasSource, /composerAccessory=\{\s*<BrandKitChip/);
-  // The collapsed Agent entry is a floating labeled pill, not a chip inside the project menu.
-  assert.match(topBarSource, /fixed right-4 bottom-36/);
-  assert.match(topBarSource, /sm:bottom-12/);
+  // The collapsed Agent entry is a floating labeled pill on the left dock edge, not inside the menu.
+  assert.match(topBarSource, /fixed bottom-36 left-4/);
+  assert.match(topBarSource, /sm:top-\[76px\] sm:bottom-auto sm:left-6/);
   assert.match(topBarSource, /chat\.assistantName/);
   assert.match(topBarSource, /BetaBadge/);
   assert.doesNotMatch(topBarSource, /trailing=\{\s*<AgentPanelEntry/);
