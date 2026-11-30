@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { BetaBadge } from "@/components/common/beta-badge";
 import { OwnerReviewControls } from "@/components/review/owner-review-controls";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -11,7 +12,11 @@ interface CanvasTopBarProps extends CanvasProjectMenuProps {
   projectId: string;
 }
 
-function OpenAgentButton() {
+/**
+ * The collapsed Agent entry. It floats bottom-right where the canvas has no other chrome, carries
+ * the product name so it is discoverable without hovering, and keeps a 48px target.
+ */
+function AgentPanelEntry() {
   const { t } = useTranslation("canvas");
   const openPanel = useAgentStore((state) => state.openPanel);
   return (
@@ -20,10 +25,13 @@ function OpenAgentButton() {
       onClick={openPanel}
       aria-label={t("chat.openAssistant")}
       title={t("chat.openAssistant")}
-      className="ml-0.5 flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+      className="group pointer-events-auto fixed right-4 bottom-36 z-200 flex h-12 items-center gap-2.5 rounded-full border border-border/70 bg-popover/95 pr-4 pl-2 text-foreground shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55)] backdrop-blur-md transition-all hover:border-border hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] sm:right-6 sm:bottom-12"
     >
-      <AgentIcon className="h-4 w-4" />
-      <span className="max-sm:hidden">{t("chat.assistantName")}</span>
+      <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
+        <AgentIcon className="h-5 w-5" />
+      </span>
+      <span className="text-sm font-medium">{t("chat.assistantName")}</span>
+      <BetaBadge label={t("chat.betaLabel")} />
     </button>
   );
 }
@@ -49,7 +57,7 @@ export function CanvasTopBar({ projectId, ...menuProps }: CanvasTopBarProps) {
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 lg:gap-4">
           {isAgentPanelOpen ? null : (
             <div className="pointer-events-auto flex min-w-0 shrink items-center">
-              <CanvasProjectMenu {...menuProps} trailing={<OpenAgentButton />} />
+              <CanvasProjectMenu {...menuProps} />
             </div>
           )}
           <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-2">
@@ -60,6 +68,7 @@ export function CanvasTopBar({ projectId, ...menuProps }: CanvasTopBarProps) {
           </div>
         </div>
       </div>
+      {isAgentPanelOpen ? null : <AgentPanelEntry />}
       <PublishModal projectId={projectId} open={isPublishOpen} onOpenChange={setIsPublishOpen} />
     </>
   );
