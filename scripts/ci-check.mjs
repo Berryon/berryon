@@ -479,11 +479,13 @@ export function selectApiTests(files, specifications) {
           basename(test.path).startsWith(`${source.stem}-`)))
     );
   };
-  for (const source of sources) {
-    if (!specifications.length || specifications.some((test) => matchesSource(test, source)))
-      continue;
-    throw new Error(
-      `Vitest found related API specs, but none is focused for: ${source.path}. Add a colocated test or API_FOCUSED_TEST_MAP entry.`,
+  const unfocused = sources.filter(
+    (source) =>
+      specifications.length && !specifications.some((test) => matchesSource(test, source)),
+  );
+  if (unfocused.length) {
+    console.warn(
+      `No focused API spec for ${unfocused.map((source) => source.path).join(", ")}. Running all ${specifications.length} related specs.`,
     );
   }
   const sameStem = (test) => sources.some((source) => matchesSource(test, source));
@@ -495,10 +497,10 @@ export function selectApiTests(files, specifications) {
     return 4;
   };
 
-  // ponytail: API aggregators fan one leaf into 70-150 DB specs. The hosted gate keeps changed
-  // or colocated DB specs and all cheap related unit specs; local `pnpm quality` is exhaustive.
+  // API aggregators can pull in over 100 DB specs. When every source has focused coverage,
+  // keep the focused and changed specs plus all related unit specs.
   const selected = [...specifications]
-    .filter((test) => priority(test) < 4)
+    .filter((test) => unfocused.length > 0 || priority(test) < 4)
     .sort((left, right) => priority(left) - priority(right) || left.path.localeCompare(right.path));
   return selected;
 }
@@ -600,7 +602,7 @@ function rootTestCommands(files) {
     tests.push("scripts/check-pnpm-version.test.ts");
   if (
     files.some((file) =>
-      /^(?:scripts\/(?:ci-(?:scope|check)|web-test-selection)(?:\.test)?\.mjs|\.github\/workflows\/(?:quality|nightly-web)\.yml)$/.test(
+      /^(?:scripts\/(?:ci-(?:scope|check)|web-test-selection)(?:\.test)?\.mjs|\.github\/workflows\/(?:quality|nightly-web|visual-evidence)\.yml)$/.test(
         file,
       ),
     )
@@ -619,6 +621,15 @@ function rootTestCommands(files) {
   )
     tests.push("scripts/publish-production.test.mjs");
   const commands = tests.length ? [["exec", "node", "--test", ...tests]] : [];
+  if (files.some((file) => /^scripts\/check-pr-deletions(?:\.test)?\.ts$/.test(file)))
+    commands.push([
+      "exec",
+      "node",
+      "--import",
+      "tsx",
+      "--test",
+      "scripts/check-pr-deletions.test.ts",
+    ]);
   if (
     files.some((file) =>
       /^apps\/api\/(?:scripts\/publish-web-assets(?:\.test)?\.ts|src\/lib\/r2\.ts)$/.test(file),
@@ -699,8 +710,6 @@ export function checkCommands(mode, scope, files = [], options = {}) {
     return commands;
   }
 
-  // Server-side guard against stale-worktree commits that delete merged files.
-  commands.push(["check:deletions"]);
   const changedBiomeFiles = biomeFiles(files);
   if (files.includes("biome.json") || files.some(isWebLintTool)) {
     const otherFiles = changedBiomeFiles.filter(

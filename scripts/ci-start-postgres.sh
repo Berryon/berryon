@@ -8,7 +8,23 @@ database="${POSTGRES_DB:-berryon_test}"
 port="${POSTGRES_PORT:-5432}"
 image="postgres:16@sha256:933463a6c8eba2b9f5cd414138738cd8d5519cd2c471214c222652f547a66a32"
 
-docker rm -f "$container" >/dev/null 2>&1 || true
+# A cancelled job can leave its container behind on a persistent Docker daemon.
+# Only collect a previous attempt once GitHub confirms it has finished.
+if [[ -n "${GITHUB_REPOSITORY:-}" && -n "${GH_TOKEN:-}" ]]; then
+  candidates=$(docker ps -a --filter 'name=berryon-test-postgres-' --format '{{.Names}}')
+  while read -r candidate; do
+    [[ "$candidate" =~ ^berryon-test-postgres-([0-9]+)-([0-9]+)$ ]] || continue
+    attempt_path="repos/$GITHUB_REPOSITORY/actions/runs/${BASH_REMATCH[1]}/attempts/${BASH_REMATCH[2]}"
+    if status=$(gh api "$attempt_path" --jq .status) && [[ "$status" == completed ]]; then
+      docker rm -f "$candidate" || echo "Could not remove completed attempt $candidate" >&2
+    fi
+  done <<< "$candidates"
+fi
+
+if [[ "$port" == auto ]]; then
+  : "${GITHUB_ENV:?Automatic PostgreSQL ports require GITHUB_ENV}"
+  port=""
+fi
 
 docker run --rm --detach --name "$container" \
   --env POSTGRES_USER=postgres \
@@ -16,6 +32,13 @@ docker run --rm --detach --name "$container" \
   --env POSTGRES_DB="$database" \
   --publish "127.0.0.1:${port}:5432" \
   "$image"
+
+if [[ -z "$port" ]]; then
+  binding=$(docker port "$container" 5432/tcp)
+  port=${binding##*:}
+  url="postgresql://postgres:postgres@127.0.0.1:$port/$database"
+  printf 'DATABASE_URL=%s\nTEST_DATABASE_URL=%s\n' "$url" "$url" >> "$GITHUB_ENV"
+fi
 
 for attempt in {1..30}; do
   if docker exec "$container" pg_isready --username postgres >/dev/null 2>&1; then

@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
@@ -19,10 +20,10 @@ jobs:
     env:
       CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       NODE_ENV: test
-      POSTGRES_PORT: 15432
+      # Unit checks validate these URLs. DB jobs override both with the allocated Docker port.
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:1/berryon_test
+      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:1/berryon_test
       CI_POSTGRES_CONTAINER: berryon-test-postgres-${{ github.run_id }}-${{ github.run_attempt }}
-      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:15432/berryon_test
-      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:15432/berryon_test
       BETTER_AUTH_SECRET: ci-only-secret-at-least-thirty-two-characters
       BETTER_AUTH_URL: http://127.0.0.1:3000
       FRONTEND_URL: http://127.0.0.1:5173
@@ -58,7 +59,8 @@ jobs:
         timeout-minutes: 3
         env:
           CONTAINER_NAME: ${{ env.CI_POSTGRES_CONTAINER }}
-          POSTGRES_PORT: ${{ env.POSTGRES_PORT }}
+          GH_TOKEN: ${{ github.token }}
+          POSTGRES_PORT: auto
         run: bash scripts/ci-start-postgres.sh
       - name: Check affected packages
         if: steps.scope.outputs.docs_only != 'true'

@@ -2,17 +2,18 @@
  * PR deletion guard.
  *
  * Fails a PR whose diff deletes files that exist on the base commit, unless the deletion is
- * explicitly acknowledged with the `allow-deletions` PR label (GitHub Actions event payload or
+ * explicitly acknowledged with the `allow-deletions` PR label (current GitHub labels, event fallback, or
  * `PR_LABELS`) or `ALLOW_DELETIONS=1` for local runs.
  *
  * This is the server-side guard for stale-worktree commits: a commit can have the latest `main` as
  * its parent while carrying an older tree, which shows up as deletions of files merged after that
  * older base. Deletions are cheap to review and expensive to miss, so they require an explicit opt-in.
  *
- * Base commit: `CI_BASE_SHA` (set by the quality workflow) or `git merge-base HEAD origin/main`.
+ * Base commit: `CI_BASE_SHA` (set by the PR workflow) or `git merge-base HEAD origin/main`.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 export const ALLOW_DELETIONS_LABEL = "allow-deletions";
 
@@ -30,8 +31,10 @@ export function deletionAllowed(input: {
   env?: NodeJS.ProcessEnv;
   labels?: readonly string[];
 }): boolean {
-  if (input.env?.ALLOW_DELETIONS === "1") return true;
-  const labels = [...(input.labels ?? []), ...(input.env?.PR_LABELS?.split(",") ?? [])];
+  const local = input.env?.GITHUB_ACTIONS !== "true";
+  if (local && input.env?.ALLOW_DELETIONS === "1") return true;
+  const labels = [...(input.labels ?? [])];
+  if (local && input.env?.PR_LABELS) labels.push(...input.env.PR_LABELS.split(","));
   return labels.some((label) => label.trim().toLowerCase() === ALLOW_DELETIONS_LABEL);
 }
 
@@ -49,6 +52,33 @@ function eventLabels(env: NodeJS.ProcessEnv): string[] {
   } catch {
     return [];
   }
+}
+
+export function readPrLabels(env: NodeJS.ProcessEnv): string[] {
+  if (env.GITHUB_TOKEN && env.GITHUB_REPOSITORY && env.PR_NUMBER) {
+    try {
+      const output = execFileSync(
+        "gh",
+        [
+          "api",
+          "--paginate",
+          `repos/${env.GITHUB_REPOSITORY}/issues/${env.PR_NUMBER}/labels`,
+          "--jq",
+          ".[].name",
+        ],
+        {
+          encoding: "utf8",
+          env: { ...env, GH_TOKEN: env.GITHUB_TOKEN },
+          timeout: 15000,
+          stdio: ["ignore", "pipe", "pipe"],
+        },
+      );
+      return output.split("\n").filter(Boolean);
+    } catch {
+      console.warn("Could not read current PR labels. Using the labels in the event payload.");
+    }
+  }
+  return eventLabels(env);
 }
 
 function resolveBase(env: NodeJS.ProcessEnv): string | null {
@@ -80,7 +110,7 @@ function main(): number {
     return 0;
   }
 
-  const labels = eventLabels(env);
+  const labels = readPrLabels(env);
   if (deletionAllowed({ env, labels })) {
     console.log(
       `⚠️  check:deletions: ${deleted.length} deletion(s) acknowledged by the ${ALLOW_DELETIONS_LABEL} label / ALLOW_DELETIONS=1:`,
@@ -123,4 +153,5 @@ function main(): number {
   return 1;
 }
 
-process.exitCode = main();
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url)
+  process.exitCode = main();
