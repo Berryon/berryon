@@ -96,6 +96,8 @@ export function AppSidebar({
   const handleSignOut = async () => {
     clearAdminQueryCache(queryClient);
     await authClient.signOut();
+    // After sign-out, so a refetch cannot repopulate it: the sidebar admin link reads user/me.
+    queryClient.removeQueries({ queryKey: ["user", "me"] });
     navigate(ROUTES.LOGIN);
   };
 
