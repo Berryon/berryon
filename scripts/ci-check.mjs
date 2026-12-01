@@ -178,6 +178,29 @@ const API_NON_PRODUCT_SCRIPT_INPUTS = new Set([
   "apps/api/scripts/upload-verify-shots.ts",
 ]);
 const API_FOCUSED_TEST_MAP = new Map([
+  [
+    "src/routes/agent/runtime-steering.fixture.ts",
+    ["src/routes/agent/runtime-steering.test.ts", "src/routes/agent/brand-board-runtime.test.ts"],
+  ],
+  [
+    "src/routes/agent/brand-board.fixture.ts",
+    [
+      "src/routes/agent/brand-board-runtime.test.ts",
+      "src/routes/agent/mastra-runtime-questions.test.ts",
+    ],
+  ],
+  [
+    "src/routes/agent/brand-board-admission.ts",
+    ["src/routes/agent/skill-registry.test.ts", "src/routes/agent/brand-board-runtime.test.ts"],
+  ],
+  [
+    "src/routes/agent/brand-board-handler.ts",
+    ["src/routes/agent/brand-board-runtime.test.ts", "src/routes/agent/skill-registry.test.ts"],
+  ],
+  [
+    "src/routes/agent/brand-board-spec.ts",
+    ["src/routes/agent/skill-registry.test.ts", "src/routes/agent/brand-board-runtime.test.ts"],
+  ],
   ["scripts/agent-journey-evidence.ts", ["src/routes/agent/agent-journey-evidence.test.ts"]],
   ["scripts/agent-eval-splits.ts", ["src/routes/agent/agent-eval-splits.test.ts"]],
   ["scripts/agent-flow-scenarios.ts", ["src/routes/agent/agent-eval-splits.test.ts"]],
