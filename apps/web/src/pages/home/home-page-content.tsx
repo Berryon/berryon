@@ -351,7 +351,6 @@ export function HomePageContent({
         </TabsList>
         <TabsContent value="skills" className="mt-3">
           <HomeSkillsSection
-            isAuthenticated={isAuthenticated}
             selectedSkillId={selectedSkill?.skillId ?? null}
             onSelect={handleSelectSkill}
           />

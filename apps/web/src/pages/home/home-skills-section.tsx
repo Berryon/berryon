@@ -1,5 +1,5 @@
 import { ArrowRightIcon } from "@phosphor-icons/react";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
@@ -8,28 +8,18 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { getDocumentLanguage } from "@/lib/public-locale";
 import { homeSkills } from "./home-skills";
 
-const fourColumnQuery = "(min-width: 64rem)";
-const publicCardSizes =
-  "(min-width: 64rem) min(264px, calc(25vw - 24px)), (min-width: 40rem) calc(50vw - 32px), calc(50vw - 26px)";
-
-// AppFrame adds horizontal padding and a collapsible desktop rail.
-const appCardSizes =
-  "(min-width: 64rem) min(262px, calc(25vw - 58px)), (min-width: 40rem) calc(50vw - 50px), calc(50vw - 40px)";
+// Cards are at most 262px wide in the four-column layout and roughly half the viewport below it.
+const skillCardSizes =
+  "(min-width: 64rem) 262px, (min-width: 40rem) calc(50vw - 40px), calc(50vw - 32px)";
 const comparisonSizes =
   "(min-width: 67.5rem) 476px, (min-width: 40rem) calc(50vw - 80px), calc(100vw - 72px)";
-
-function subscribeToGridColumns(onChange: () => void) {
-  const media = window.matchMedia(fourColumnQuery);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
+// The first desktop row holds the LCP image; on two-column layouts this also covers row two.
+const EAGER_SKILL_CARD_COUNT = 4;
 
 export function HomeSkillsSection({
-  isAuthenticated,
   selectedSkillId,
   onSelect,
 }: {
-  isAuthenticated: boolean;
   selectedSkillId: string | null;
   onSelect: (skill: { skillId: string; title: string }) => void;
 }) {
@@ -43,12 +33,6 @@ export function HomeSkillsSection({
     useLocation().pathname,
     i18n.resolvedLanguage ?? i18n.language,
   );
-  const fourColumns = useSyncExternalStore(
-    subscribeToGridColumns,
-    () => window.matchMedia(fourColumnQuery).matches,
-    () => false,
-  );
-  const skillCardSizes = isAuthenticated ? appCardSizes : publicCardSizes;
   const previewId = preview?.route.slice(1);
   const applyStyle = (style: (typeof homeSkills)[number]) => {
     appliedRef.current = true;
@@ -70,7 +54,7 @@ export function HomeSkillsSection({
         {homeSkills.map((style, index) => {
           const [title] = style.copy[locale];
           const skillId = style.route.slice(1);
-          const firstRow = index < (fourColumns ? 4 : 2);
+          const firstRow = index < EAGER_SKILL_CARD_COUNT;
           const selected = skillId === selectedSkillId;
           return (
             <div
@@ -92,7 +76,7 @@ export function HomeSkillsSection({
                 <OptimizedCdnImage
                   preset="previewSmall"
                   largerPreset="previewCard"
-                  sizes={firstRow ? skillCardSizes : `auto, ${skillCardSizes}`}
+                  sizes={skillCardSizes}
                   src={style.afterSrc}
                   alt={title}
                   loading={firstRow ? "eager" : "lazy"}
