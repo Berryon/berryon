@@ -9,7 +9,7 @@ import { stripLocaleFromPath } from "../../marketing/lib/i18n";
 const STORAGE_KEY = "berryon:signup-first-touch";
 const MAX_AGE_MS = SIGNUP_ATTRIBUTION_MAX_AGE_SECONDS * 1000;
 const PRIVATE_PATH =
-  /^\/(app|api|login|register|oauth-callback|review|projects?|canvas|brand-kits|brand-setup|assets|moodboards|admin|settings|dev|welcome|u|explore)(\/|$)/;
+  /^\/(app\/.+|api|login|register|oauth-callback|review|projects?|canvas|brand-kits|brand-setup|assets|moodboards|admin|settings|dev|welcome|u|explore)(\/|$)/;
 const AUTH_PATHS = new Set([
   "/api/auth/sign-in/social",
   "/api/auth/sign-in/email-otp",

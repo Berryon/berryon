@@ -12,6 +12,11 @@ it("keeps attribution bounded and missing evidence explicit", () => {
     utmContent: null,
   };
   expect(captureSignupAttributionSchema.safeParse({ firstTouch }).success).toBe(true);
+  expect(
+    captureSignupAttributionSchema.safeParse({
+      firstTouch: { ...firstTouch, landingPath: "/app" },
+    }).success,
+  ).toBe(true);
   for (const unsafe of [
     { ...firstTouch, landingPath: "/review-project/private-token" },
     { ...firstTouch, source: "customer@example.com" },

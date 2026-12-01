@@ -4,7 +4,6 @@ import { Link, useLocation } from "react-router";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { Logo } from "@/components/common/logo";
 import { ReleaseLaunchBar } from "@/components/layout/release-launch-bar";
-import { LoadingScreen } from "@/components/loading-screen";
 import { Button } from "@/components/ui/button";
 import { AppFrame } from "@/layouts/app-frame";
 import { useSession } from "@/lib/auth-client";
@@ -12,7 +11,13 @@ import { getDocumentLanguage } from "@/lib/public-locale";
 import { ROUTES } from "@/lib/routes";
 import { HomePageContent } from "./home-page-content";
 
-function SignedOutHomeFrame({ children }: { children: ReactNode }) {
+function SignedOutHomeFrame({
+  children,
+  showAuthActions,
+}: {
+  children: ReactNode;
+  showAuthActions: boolean;
+}) {
   const location = useLocation();
   const { t, i18n } = useTranslation(["projects", "common"]);
 
@@ -26,16 +31,20 @@ function SignedOutHomeFrame({ children }: { children: ReactNode }) {
           </Link>
           <div className="flex items-center gap-2">
             <LanguageSwitcher />
-            <Button variant="ghost" size="sm" asChild>
-              <Link to={ROUTES.LOGIN} state={{ from: location }}>
-                {t("common:actions.signIn")}
-              </Link>
-            </Button>
-            <Button size="sm" asChild>
-              <Link to={ROUTES.LOGIN} state={{ from: location }}>
-                {t("common:actions.getStarted")}
-              </Link>
-            </Button>
+            {showAuthActions ? (
+              <>
+                <Button variant="ghost" size="sm" asChild>
+                  <Link to={ROUTES.LOGIN} state={{ from: location }}>
+                    {t("common:actions.signIn")}
+                  </Link>
+                </Button>
+                <Button size="sm" asChild>
+                  <Link to={ROUTES.LOGIN} state={{ from: location }}>
+                    {t("common:actions.getStarted")}
+                  </Link>
+                </Button>
+              </>
+            ) : null}
           </div>
         </div>
       </header>
@@ -48,24 +57,20 @@ function SignedOutHomeFrame({ children }: { children: ReactNode }) {
 export function HomePage() {
   const { data: session, isPending } = useSession();
 
-  if (isPending) {
-    return <LoadingScreen />;
-  }
-
   if (session) {
     return (
       <AppFrame>
         <div className="mx-auto w-full max-w-6xl px-5 py-4 sm:px-6">
-          <HomePageContent isAuthenticated={Boolean(session)} />
+          <HomePageContent isAuthenticated={Boolean(session)} isSessionPending={isPending} />
         </div>
       </AppFrame>
     );
   }
 
   return (
-    <SignedOutHomeFrame>
+    <SignedOutHomeFrame showAuthActions={!isPending}>
       <div className="mx-auto w-full max-w-6xl px-5 py-4 sm:px-6">
-        <HomePageContent isAuthenticated={Boolean(session)} />
+        <HomePageContent isAuthenticated={Boolean(session)} isSessionPending={isPending} />
       </div>
     </SignedOutHomeFrame>
   );

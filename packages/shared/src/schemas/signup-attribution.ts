@@ -5,6 +5,7 @@ export const SIGNUP_ATTRIBUTION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 // ponytail: measure current growth entry points; extend this list when another route has an observation plan.
 export const signupLandingPaths = [
   "/",
+  "/app",
   "/pricing",
   "/tools",
   "/guides/skincare-packaging-design",

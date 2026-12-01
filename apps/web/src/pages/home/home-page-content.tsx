@@ -23,6 +23,7 @@ import { RecentProjectsSection } from "./recent-projects-section";
 
 interface HomePageContentProps {
   isAuthenticated: boolean;
+  isSessionPending?: boolean;
 }
 
 interface HomeReferenceFile {
@@ -43,7 +44,10 @@ const HOME_REFERENCE_IMAGE_TYPES = [
   "image/gif",
 ];
 
-export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
+export function HomePageContent({
+  isAuthenticated,
+  isSessionPending = false,
+}: HomePageContentProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { data: projectsData } = useProjects(1, 10, {
@@ -95,7 +99,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   }, [currentPrompt, selectedSkill, referenceFiles, launch.launchIntent]);
 
   useEffect(() => {
-    if (!launch.generationIntent) return;
+    if (isSessionPending || !launch.generationIntent) return;
     const search = new URLSearchParams(location.search);
     if (!search.has("intent")) return;
     if (isAuthenticated) {
@@ -111,6 +115,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
     );
   }, [
     isAuthenticated,
+    isSessionPending,
     launch.generationIntent,
     location.pathname,
     location.search,
@@ -155,6 +160,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
   const acceptReferenceFiles = useCallback(
     async (files: File[]) => {
       if (!isAuthenticated) {
+        if (isSessionPending) return;
         navigate(ROUTES.LOGIN, { state: { from: location } });
         return;
       }
@@ -224,7 +230,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
           });
       }
     },
-    [isAuthenticated, location, navigate, t],
+    [isAuthenticated, isSessionPending, location, navigate, t],
   );
 
   const openReferencePicker = useCallback(() => {
@@ -256,6 +262,7 @@ export function HomePageContent({ isAuthenticated }: HomePageContentProps) {
     if (skill) draft.skill = skill;
     if (!draft.prompt && !skill && referenceImages.length === 0) return;
     if (!isAuthenticated) {
+      if (isSessionPending) return;
       requireLogin();
       return;
     }

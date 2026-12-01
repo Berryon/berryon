@@ -109,7 +109,7 @@ test("public landing capture strips supported locales and never stores URLs or p
     "/login",
     "/register",
     "/oauth-callback",
-    "/app",
+    "/app/private",
     "/assets/private",
     "/brand-kits/private",
     "/settings",

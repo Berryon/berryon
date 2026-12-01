@@ -13,9 +13,13 @@ const useProjectsSource = readFileSync(
   "utf8",
 );
 
-test("signed-out home uses the same home content instead of a separate public hero", () => {
+test("signed-out home uses the same home content without blocking initial paint on session loading", () => {
   assert.doesNotMatch(homeSource, /function PublicHomePage/);
-  assert.match(homeSource, /<HomePageContent isAuthenticated=\{Boolean\(session\)\} \/>/);
+  assert.doesNotMatch(homeSource, /<LoadingScreen/);
+  assert.match(
+    homeSource,
+    /<HomePageContent isAuthenticated=\{Boolean\(session\)\} isSessionPending=\{isPending\} \/>/,
+  );
 });
 
 test("home skips private project fetching while signed out", () => {
