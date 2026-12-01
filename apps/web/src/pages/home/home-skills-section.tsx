@@ -6,6 +6,7 @@ import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getDocumentLanguage } from "@/lib/public-locale";
+import { skillInputHintKey } from "@/lib/skill-input-hint";
 import { homeSkills } from "./home-skills";
 
 // Cards are at most 262px wide in the four-column layout and roughly half the viewport below it.
@@ -23,7 +24,7 @@ export function HomeSkillsSection({
   selectedSkillId: string | null;
   onSelect: (skill: { skillId: string; title: string }) => void;
 }) {
-  const { t, i18n } = useTranslation("projects");
+  const { t, i18n } = useTranslation(["projects", "canvas"]);
   const { t: canvasT } = useTranslation("canvas");
   const [preview, setPreview] = useState<(typeof homeSkills)[number] | null>(null);
   const [open, setOpen] = useState(false);
@@ -173,13 +174,7 @@ export function HomeSkillsSection({
               </div>
               <div className="sticky -bottom-5 mt-6 flex items-center justify-between gap-4 border-t border-border bg-dialog py-4 sm:static sm:mt-7 sm:pt-6 sm:pb-0">
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  {previewId === "logo-brand-board"
-                    ? canvasT("brandBoard.input")
-                    : t(
-                        "requiresPhoto" in preview
-                          ? "home.skills.requiredPhoto"
-                          : "home.skills.optionalReference",
-                      )}
+                  {t(skillInputHintKey(previewId, "home", "requiresPhoto" in preview))}
                 </p>
                 <Button className="shrink-0 gap-2 rounded-lg" onClick={() => applyStyle(preview)}>
                   {canvasT("chat.skills.useSkill")}

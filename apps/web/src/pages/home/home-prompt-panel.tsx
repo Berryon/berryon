@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ReferenceImageStack, type RefImage } from "@/components/canvas/reference-image-stack";
 import { ROUTES } from "@/lib/routes";
+import { skillInputHintKey } from "@/lib/skill-input-hint";
 import { HomePromptEditor } from "./home-prompt-editor";
 
 interface HomePromptReferenceFile {
@@ -39,7 +40,7 @@ export function HomePromptPanel({
   selectedSkill,
   onSkillChange,
 }: HomePromptPanelProps) {
-  const { t } = useTranslation("projects");
+  const { t } = useTranslation(["projects", "canvas"]);
   const [isDraggingReference, setIsDraggingReference] = useState(false);
   const readyCount = referenceFiles.filter((reference) => reference.status === "ready").length;
   const requiresPhoto = selectedSkill?.skillId === "retro-geometric-poster-maker";
@@ -127,9 +128,7 @@ export function HomePromptPanel({
           </div>
           {selectedSkill && (readyCount === 0 || (requiresPhoto && readyCount > 1)) ? (
             <p className="mt-2 text-xs text-muted-foreground" role="status">
-              {selectedSkill.skillId === "logo-brand-board"
-                ? t("canvas:brandBoard.input")
-                : t(requiresPhoto ? "home.skills.requiredPhoto" : "home.skills.optionalReference")}
+              {t(skillInputHintKey(selectedSkill.skillId, "home"))}
             </p>
           ) : null}
         </div>

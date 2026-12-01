@@ -6,6 +6,7 @@ import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { api, unwrap } from "@/lib/api";
+import { skillInputHintKey } from "@/lib/skill-input-hint";
 import { cn } from "@/lib/utils";
 import { homeSkills } from "@/pages/home/home-skills";
 import type { ComposerSkillAttrs } from "./chat-composer-skill-node";
@@ -177,9 +178,7 @@ function SkillPreview({
           <p className="text-sm font-semibold text-foreground">{title}</p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
           <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground/80">
-            {skill.id === "logo-brand-board"
-              ? t("brandBoard.input")
-              : t(requiresPhoto ? "chat.skills.requiredPhoto" : "chat.skills.optionalReference")}
+            {t(skillInputHintKey(skill.id, "canvas", requiresPhoto))}
           </p>
         </div>
         {style ? (

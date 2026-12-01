@@ -3,23 +3,13 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { isEqual, type TLShapeId, useComputed, useEditor, useValue } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
-import {
-  bindBoardSlot,
-  collectUnboundBoardSlots,
-  keepEmptyBoardSlot,
-} from "@/lib/agent/action-executor/brand-board";
 import { postCanvasActionAck } from "@/lib/agent/agent-action-ack";
-import { requestCanvasSave, requestCanvasSaveAndWait } from "@/lib/canvas-events";
+import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
 import { getAgentDecomposition } from "@/lib/decompose-canvas-task";
-import { collectDecomposeRecovery } from "@/lib/decompose-recovery";
 import { readGenerationBinding } from "@/lib/generation-binding";
 import { buildCanvasMetaFromTaskResult } from "@/lib/generation-task-canvas-meta";
 import type { ImageMeta } from "@/lib/image-assets";
-import {
-  removePlaceholderShape,
-  updatePlaceholderWithImage,
-  updatePlaceholderWithVideo,
-} from "@/lib/image-assets";
+import { updatePlaceholderWithImage, updatePlaceholderWithVideo } from "@/lib/image-assets";
 import {
   finalizeDecomposeTask,
   finalizeFailedDecomposeTask,
@@ -32,6 +22,7 @@ import {
   useGenerationTaskStore,
 } from "@/stores/use-generation-task-store";
 import { getGenerationTaskErrorMessage } from "./generation-task-panel-utils";
+import { listenForGenerationRecovery, settleEmptyGenerationSlot } from "./generation-task-recovery";
 import {
   collectPendingGenerationBindings,
   findResolvedGenerationShapeId,
@@ -151,59 +142,10 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
     };
   }, [pollableTaskIds, refreshTasks]);
 
-  useEffect(() => {
-    const requestedTaskIds = new Set<string>();
-    const recover = () => {
-      const store = useGenerationTaskStore.getState();
-      if (store.currentProjectId !== projectId || editor.getCurrentPageId() !== pageId) return;
-      const shapes = editor.getCurrentPageShapes();
-      let repaired = false;
-      for (const slot of collectUnboundBoardSlots(editor)) {
-        if (store.tasks.get(slot.taskId)?.projectId === projectId) {
-          repaired = bindBoardSlot(editor, slot.boardId, slot.slotId, slot.taskId) || repaired;
-        } else if (!requestedTaskIds.has(slot.taskId)) {
-          requestedTaskIds.add(slot.taskId);
-          void refreshTasks([slot.taskId], { includePayload: true }).catch((error) => {
-            requestedTaskIds.delete(slot.taskId);
-            console.error("Failed to recover brand board slot", error);
-          });
-        }
-      }
-      if (repaired) requestCanvasSave();
-      for (const binding of collectPendingGenerationBindings(shapes)) {
-        if (!store.tasks.has(binding.taskId) && !requestedTaskIds.has(binding.taskId)) {
-          requestedTaskIds.add(binding.taskId);
-          void refreshTasks([binding.taskId], { includePayload: true }).catch((error) => {
-            requestedTaskIds.delete(binding.taskId);
-            console.error("Failed to recover bound generation task", error);
-          });
-        }
-      }
-      for (const context of collectDecomposeRecovery(shapes)) {
-        const existing = store.decomposeContext.get(context.taskId);
-        if (existing?.placeholderShapeId !== context.placeholderShapeId) {
-          store.setDecomposeContext(context.taskId, context);
-        }
-        if (!store.tasks.has(context.taskId) && !requestedTaskIds.has(context.taskId)) {
-          requestedTaskIds.add(context.taskId);
-          void refreshTasks([context.taskId], { includePayload: true }).catch((error) => {
-            requestedTaskIds.delete(context.taskId);
-            console.error("Failed to recover decompose task", error);
-          });
-        }
-      }
-    };
-    recover();
-    const unlisten = editor.store.listen(recover, { scope: "document" });
-    const unsubscribe = useGenerationTaskStore.subscribe((next, previous) => {
-      if (next.tasks !== previous.tasks || next.currentProjectId !== previous.currentProjectId)
-        recover();
-    });
-    return () => {
-      unlisten();
-      unsubscribe();
-    };
-  }, [editor, projectId, refreshTasks, pageId]);
+  useEffect(
+    () => listenForGenerationRecovery(editor, projectId, pageId),
+    [editor, projectId, pageId],
+  );
 
   useEffect(() => {
     const store = useGenerationTaskStore.getState();
@@ -307,19 +249,14 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
         if (task.status === "failed" || task.status === "cancelled") {
           resolvingTaskIdsRef.current.add(task.id);
           ownedTaskIds.add(task.id);
-          const emptied = [];
-          const removed = [];
-          for (const binding of bindings) {
-            if (keepEmptyBoardSlot(editor, binding.shapeId as TLShapeId, task.id, task.status)) {
-              emptied.push(binding.shapeId);
-            } else {
-              removePlaceholderShape(editor, binding.shapeId);
-              removed.push(binding.shapeId);
-            }
-          }
-          if (emptied.length) canvasChanges.push({ task, action: "update", shapeIds: emptied });
-          if (removed.length) canvasChanges.push({ task, action: "delete", shapeIds: removed });
-          resolvedTaskIds.add(task.id);
+          const changes: { update: string[]; delete: string[] } = { update: [], delete: [] };
+          for (const binding of bindings)
+            settleEmptyGenerationSlot(editor, binding, task.status, changes);
+          if (changes.update.length)
+            canvasChanges.push({ task, action: "update", shapeIds: changes.update });
+          if (changes.delete.length)
+            canvasChanges.push({ task, action: "delete", shapeIds: changes.delete });
+          if (changes.update.length || changes.delete.length) resolvedTaskIds.add(task.id);
           continue;
         }
 
@@ -340,12 +277,10 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
             continue;
           const result = getResultForBinding(task, binding);
           if (!result) {
-            if (keepEmptyBoardSlot(editor, binding.shapeId as TLShapeId, task.id, "failed")) {
-              updatedShapeIds.push(binding.shapeId);
-            } else {
-              removePlaceholderShape(editor, binding.shapeId);
-              deletedShapeIds.push(binding.shapeId);
-            }
+            settleEmptyGenerationSlot(editor, binding, "failed", {
+              update: updatedShapeIds,
+              delete: deletedShapeIds,
+            });
             continue;
           }
 

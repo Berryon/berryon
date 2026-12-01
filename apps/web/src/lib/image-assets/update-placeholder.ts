@@ -52,30 +52,6 @@ export const updatePlaceholderWithImage = async (
 
   // Create new asset with real image
   const newAssetId = AssetRecordType.createId();
-  if (
-    !safeCreateAssets(
-      editor,
-      [
-        {
-          id: newAssetId,
-          type: "image",
-          typeName: "asset",
-          props: {
-            name: "generated-image.png",
-            src: imageUrl,
-            w: dimensions.width,
-            h: dimensions.height,
-            mimeType: "image/png",
-            isAnimated: false,
-          },
-          meta: {},
-        },
-      ],
-      false,
-    )
-  )
-    throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
-
   // Get current meta and update it
   const longImage = currentMeta.modelId === KLING_V4_LONG_IMAGE_MODEL_ID;
   const frame =
@@ -149,6 +125,30 @@ export const updatePlaceholderWithImage = async (
 
   // Update shape with new asset and meta
   const update = () => {
+    if (
+      !safeCreateAssets(
+        editor,
+        [
+          {
+            id: newAssetId,
+            type: "image",
+            typeName: "asset",
+            props: {
+              name: "generated-image.png",
+              src: imageUrl,
+              w: dimensions.width,
+              h: dimensions.height,
+              mimeType: "image/png",
+              isAnimated: false,
+            },
+            meta: {},
+          },
+        ],
+        false,
+      )
+    )
+      throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
+
     const updated = safeUpdateShape(
       editor,
       {
@@ -165,7 +165,7 @@ export const updatePlaceholderWithImage = async (
     );
     if (!updated) throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
   };
-  if (currentMeta.brandBoardSlot) editor.run(update, { ignoreShapeLock: true });
+  if (currentMeta.brandBoardSlot) editor.run(update, { ignoreShapeLock: true, history: "ignore" });
   else update();
 };
 

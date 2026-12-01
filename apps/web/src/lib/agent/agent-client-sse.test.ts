@@ -517,3 +517,17 @@ test("processSSEEvent ignores malformed data without corrupting message state", 
     { type: "text", content: "稳定内容" },
   ]);
 });
+
+test("rejected board success immediately posts a failed ack and lets the stream continue", async (t) => {
+  const bodies: unknown[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    bodies.push(JSON.parse(String(init.body)));
+    return new Response(null, { status: bodies.length === 1 ? 400 : 200 });
+  });
+  const ack = { runId: "run", projectId: "project", toolCallId: "create" };
+  await postCanvasActionAck({ ...ack, boardSave: true, success: true });
+  assert.deepEqual(bodies, [
+    { ...ack, success: true },
+    { ...ack, success: false, error: "Board save rejected" },
+  ]);
+});

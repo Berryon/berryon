@@ -28,6 +28,7 @@ type ExecuteCanvasAction = (
 ) => boolean | Promise<boolean>;
 
 export interface CanvasActionAck {
+  boardSave?: true;
   runId: string;
   projectId: string;
   toolCallId: string;
@@ -195,6 +196,7 @@ export async function processSSEEvent(
               projectId: action.projectId,
               toolCallId: action.toolCallId,
               success,
+              ...(action._type === "create_brand_board" && { boardSave: true as const }),
               ...(!success ? { error: "Canvas action or save failed" } : {}),
               ...(success && POSITION_ACTION_TYPES.has(action._type)
                 ? { canvasContext: buildCanvasContext(editor) }
