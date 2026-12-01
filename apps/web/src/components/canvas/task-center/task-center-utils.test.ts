@@ -268,12 +268,10 @@ test("getTaskFeedGroups groups tasks by activity calendar day", () => {
   });
 
   assert.deepEqual(
-    getTaskFeedGroups([earlier, today, yesterday], new Date(2026, 4, 28, 16)).map(
-      (group) => ({
-        key: group.key,
-        taskIds: group.tasks.map((task) => task.id),
-      }),
-    ),
+    getTaskFeedGroups([earlier, today, yesterday], new Date(2026, 4, 28, 16)).map((group) => ({
+      key: group.key,
+      taskIds: group.tasks.map((task) => task.id),
+    })),
     [
       { key: "today", taskIds: [today.id] },
       { key: "yesterday", taskIds: [yesterday.id] },
