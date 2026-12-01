@@ -550,7 +550,8 @@ async function discoverRelatedTests(path, related) {
 async function discoverApiTests(files) {
   const inputs = packageFiles(files, "apps/api");
   if (!inputs.length) return [];
-  const { related, seed } = partitionApiInputs(inputs);
+  const { related: candidates, seed } = partitionApiInputs(inputs);
+  const related = candidates.filter(existsSync);
   if (!related.length) return seed;
   const selected = selectApiTests(related, await discoverRelatedTests("apps/api", related));
   return [
@@ -562,7 +563,7 @@ async function discoverApiTests(files) {
 
 export async function discoverRuntimeTests(files) {
   if (files.some(isGlobalDependencyInput) || files.some(isRuntimeFullSuiteInput)) return [];
-  const related = packageFiles(files, "apps/generation-runtime");
+  const related = packageFiles(files, "apps/generation-runtime").filter(existsSync);
   if (!related.length) return [];
   return (await discoverRelatedTests("apps/generation-runtime", related)).map((test) => test.path);
 }
@@ -767,7 +768,9 @@ export function checkCommands(mode, scope, files = [], options = {}) {
     if (path === "apps/api") continue;
     if (globalSuites) continue;
     if (path === "apps/web") {
-      const selection = selectWebTestsSafely(webChanges);
+      const selection = selectWebTestsSafely(
+        webChanges.filter((file) => existsSync(resolve("apps/web", file))),
+      );
       reportWebSelection(selection, needsArtifactCheck);
       if (selection.mode === "full") commands.push(["--filter", "@repo/web", "test:run"]);
       else if (selection.tests.length)
@@ -793,7 +796,7 @@ export function checkCommands(mode, scope, files = [], options = {}) {
       commands.push(packageTestCommand(path));
       continue;
     }
-    const related = relativePackageFiles(files, path);
+    const related = relativePackageFiles(files.filter(existsSync), path);
     if (related.length)
       commands.push([
         "--filter",
