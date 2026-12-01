@@ -4,8 +4,8 @@
 
 ## How verified
 
-<!-- Commands run and what they showed. Web changes: `pnpm verify:web --publish` writes the
-screenshot section below. Not verified? Say so and why. -->
+<!-- Commands run and what they showed. For visible UI changes, attach screenshots manually or with
+`pnpm verify:web --publish`. Not verified? Say so and why. -->
 
 ## Risk
 
