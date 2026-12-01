@@ -10,12 +10,32 @@ function readMeta(html, key, value) {
   return /content="([^"]*)"/i.exec(tag)?.[1] ?? null;
 }
 
+const FIRST_PARTY_IMAGE_HOSTS = new Set([
+  new URL(SITE_URL).host,
+  "img.berryon.ai",
+  "cdn.berryon.ai",
+]);
+
+function isIndexableSitemapImage(loc) {
+  let parsed;
+  try {
+    parsed = new URL(loc);
+  } catch {
+    return false;
+  }
+  if (!FIRST_PARTY_IMAGE_HOSTS.has(parsed.host)) return false;
+  if (parsed.pathname.toLowerCase().endsWith(".svg")) return false;
+  return true;
+}
+
 /** The example image a page shows first; it is also the OG image. */
 function pageImages(html) {
   const image = readMeta(html, "property", "og:image");
   if (!image) return [];
+  const loc = image.startsWith("http") ? image : `${SITE_URL}${image}`;
+  if (!isIndexableSitemapImage(loc)) return [];
   const title = /<title>([^<]*)<\/title>/i.exec(html)?.[1] ?? null;
-  return [{ loc: image.startsWith("http") ? image : `${SITE_URL}${image}`, title }];
+  return [{ loc, title }];
 }
 
 function getIndexablePages(directory) {

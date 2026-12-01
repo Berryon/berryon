@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE, type MarketingLocale } from "../lib/i18n";
 import { bigHeadPhotoSlug, getBigHeadPhotoPage } from "./big-head-photo";
+import { commercialToolPages } from "./commercial-tools";
 import { designStyleSlugs, getDesignStylePage } from "./design-style-tools";
 import { filterToolPages } from "./filter-tools";
 import { futureArtSlug, getFutureArtPage } from "./future-art";
@@ -22,6 +23,8 @@ export const inlineMarketingToolSlugs = [
   "ai-age-filter",
   "bald-filter",
   "buzz-cut-filter",
+  "ai-product-photography",
+  "photo-restoration",
   "ai-vintage-poster-maker",
   "ai-risograph-generator",
   "ai-cyanotype-generator",
@@ -271,6 +274,7 @@ const rawToolPages = [
     },
   },
   ...filterToolPages,
+  ...commercialToolPages,
   {
     slug: "photo-to-cartoon",
     route: "/photo-to-cartoon",

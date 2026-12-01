@@ -24,6 +24,7 @@ const chineseOnlyRoutes = new Set([
   "/ai-video-generator",
   "/ai-film-generator",
   "/ai-movie-trailer-generator",
+  "/image-to-image",
 ]);
 
 export function getPublicRouteLocales(pathname: string): readonly MarketingLocale[] {

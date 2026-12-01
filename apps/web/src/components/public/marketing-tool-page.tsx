@@ -50,12 +50,34 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
   const page = getToolPageBySlug(toolSlug, locale);
   if (!page) throw new Error(`Unknown marketing tool: ${toolSlug}`);
   const internalPrompts = getInternalToolPrompts(page.slug, locale);
-  const designExample = getDesignStyleExamples(page.slug, locale)?.examples[0];
+  const designExamples = getDesignStyleExamples(page.slug, locale)?.examples ?? [];
+  const designExample = designExamples[0];
   const briefPage = page.heroMode === "creative-brief";
+  const pageExampleSection = getToolPageExampleSection(page.slug, locale);
   const referenceExample =
-    briefPage || page.slug === retroPosterSlug
-      ? getToolPageExampleSection(page.slug, locale)?.examples[0]
+    briefPage ||
+    page.slug === retroPosterSlug ||
+    page.slug === "ai-product-photography" ||
+    page.slug === "photo-restoration"
+      ? pageExampleSection?.examples[0]
       : designExample;
+  const fallbackPromptSlug = page.promptPresetIds[0] ?? internalPrompts[0]?.slug ?? page.slug;
+  const runnerReferenceExamples =
+    page.slug === "ai-dreamcore-generator" && designExamples.length > 0
+      ? designExamples.slice(0, 3).map((example) => ({
+          src: marketingAssetUrl(example.beforeSrc),
+          label: example.title,
+          promptSlug: fallbackPromptSlug,
+        }))
+      : referenceExample
+        ? [
+            {
+              src: marketingAssetUrl(referenceExample.beforeSrc),
+              label: getDesignStyleTryExampleLabel(locale),
+              promptSlug: fallbackPromptSlug,
+            },
+          ]
+        : undefined;
   let prompts = getPromptsBySlugs(page.promptPresetIds);
   if (page.slug === "ai-logo-generator") prompts = getLogoStylePrompts(locale);
   else if (internalPrompts.length) prompts = internalPrompts;
@@ -70,6 +92,9 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
     page.slug === "ai-age-filter" ||
     page.slug === "bald-filter" ||
     page.slug === "buzz-cut-filter" ||
+    page.slug === "ai-product-photography" ||
+    page.slug === "photo-restoration" ||
+    page.slug === "ai-dreamcore-generator" ||
     page.slug === "ai-vintage-poster-maker" ||
     page.slug === "ai-risograph-generator" ||
     page.slug === "ai-cyanotype-generator" ||
@@ -111,17 +136,7 @@ export function MarketingToolPage({ toolSlug }: { toolSlug: string }) {
           page={page}
           prompts={prompts}
           showHeader={!hasSeparateHero}
-          referenceExamples={
-            referenceExample
-              ? [
-                  {
-                    src: marketingAssetUrl(referenceExample.beforeSrc),
-                    label: getDesignStyleTryExampleLabel(locale),
-                    promptSlug: page.promptPresetIds[0],
-                  },
-                ]
-              : undefined
-          }
+          referenceExamples={runnerReferenceExamples}
         />
         {page.slug === "ai-logo-generator" ? <LogoGeneratorExamples locale={locale} /> : null}
         {page.slug !== "ai-logo-generator" && !isWatermarkRemover ? (
@@ -278,6 +293,9 @@ function ToolPageHero({ page, locale }: { page: ToolPageData; locale: MarketingL
     "ai-etching-generator": "etching-hero",
     "ai-linocut-generator": "linocut-hero",
     "ai-silkscreen-generator": "silkscreen-hero",
+    "ai-product-photography": "product-photography-hero",
+    "photo-restoration": "photo-restoration-hero",
+    "ai-dreamcore-generator": "dreamcore-hero",
   };
   if (printHeroTestId[page.slug]) {
     const section = getToolPageExampleSection(page.slug, locale);

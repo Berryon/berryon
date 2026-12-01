@@ -38,6 +38,8 @@ const IMAGE_GENERATION_TOOL_SLUGS = new Set([
   "ai-age-filter",
   "bald-filter",
   "buzz-cut-filter",
+  "ai-product-photography",
+  "photo-restoration",
   "seamless-texture-generator",
   "kling-image-4-0-long-image",
   "kling-image-4-0",
@@ -74,6 +76,8 @@ const REFERENCE_IMAGE_TOOL_SLUGS = new Set([
   "ai-age-filter",
   "bald-filter",
   "buzz-cut-filter",
+  "ai-product-photography",
+  "photo-restoration",
   bigHeadPhotoToolSlug,
 ]);
 

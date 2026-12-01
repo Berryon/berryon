@@ -1,6 +1,10 @@
 import type { MarketingLocale } from "../lib/i18n";
 import { getAgeFilterExamples } from "./age-filter-examples";
 import { bigHeadPhotoSlug, getBigHeadPhotoExamples } from "./big-head-photo";
+import {
+  getPhotoRestorationExamples,
+  getProductPhotographyExamples,
+} from "./commercial-tool-examples";
 import { getDesignStyleExamples } from "./design-style-tools";
 import { getBaldFilterExamples, getBuzzCutFilterExamples } from "./filter-examples";
 import { futureArtSlug, getFutureArtComparison, getFutureArtGallery } from "./future-art";
@@ -721,6 +725,8 @@ export function getToolPageExampleSection(
   if (slug === "ai-age-filter") return getAgeFilterExamples(locale);
   if (slug === "bald-filter") return getBaldFilterExamples(locale);
   if (slug === "buzz-cut-filter") return getBuzzCutFilterExamples(locale);
+  if (slug === "ai-product-photography") return getProductPhotographyExamples(locale);
+  if (slug === "photo-restoration") return getPhotoRestorationExamples(locale);
   const photoArtExamples = getPhotoArtExamples(slug, locale);
   if (photoArtExamples) return photoArtExamples;
   const designStyleExamples = getDesignStyleExamples(slug, locale);

@@ -48,6 +48,13 @@ export const DEFAULT_INDEXNOW_PATHS = [
   "/zh-CN/bald-filter",
   "/buzz-cut-filter",
   "/zh-CN/buzz-cut-filter",
+  "/image-to-image",
+  "/zh-CN/image-to-image",
+  "/ai-product-photography",
+  "/zh-CN/ai-product-photography",
+  "/photo-restoration",
+  "/zh-CN/photo-restoration",
+  "/blog/consistent-brand-mascot-guide",
 ] as const;
 
 export interface IndexNowKey {

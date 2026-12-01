@@ -31,6 +31,8 @@ const CHRISTMAS_PROMPT_SLUG = "photo-to-christmas";
 const GAME_CAMERA_PROMPT_SLUG = "photo-to-game-camera";
 const BALD_FILTER_PROMPT_SLUG = "bald-filter-portrait";
 const BUZZ_CUT_FILTER_PROMPT_SLUG = "buzz-cut-filter-portrait";
+const PRODUCT_PHOTOGRAPHY_PROMPT_SLUG = "product-photography-studio";
+const PHOTO_RESTORATION_PROMPT_SLUG = "photo-restoration-repair";
 
 export const automaticWatermarkCleanupPrompt =
   "Use the uploaded image as the only source. First identify removable watermark overlays that the user owns or has permission to edit, including repeated diagonal internal anti-leak text, operator email or timestamp overlays, AI-generated corner labels, platform-generated AI badges, preview-only proof marks, client-proof stamps, draft labels, or other temporary review overlays. Remove only those removable overlays. Reconstruct the covered pixels naturally so the result matches the original scene, background, UI, chart, texture, lighting, product geometry, shadows, faces, and surrounding color. Preserve the original crop, composition, aspect ratio, subject identity, product packaging, legitimate brand marks, copyright notices, creator signatures, stock-photo marks, owned product labels, and all intentional text. If an area is ambiguous, preserve it rather than deleting it. Do not invent new content, new labels, or redesigned details.";
@@ -46,6 +48,12 @@ const baldFilterPrompt =
 
 const buzzCutFilterPrompt =
   "Give this adult a very short 3 mm buzz cut with clippers all over, visible scalp through the even stubble, and a natural hairline. Keep the same recognizable adult, face, expression, pose, clothes, framing, lighting, and background; change only the hairstyle. Do not add text, logos, tattoos, jewelry, or glasses. Photorealistic, same camera angle, natural skin texture, no beautification.";
+
+const productPhotographyPrompt =
+  "Use the uploaded product photograph as the sole product reference. Place the exact same physical product in a clean, commercial e-commerce studio photograph: soft architectural daylight, warm neutral stone or matte light-grey cyclorama surface, realistic grounded contact shadow, subtle fill light, and crisp depth of field. Strictly preserve the product's exact silhouette, proportions, materials, cap or hardware geometry, colors, brand logo, and every printed word or number on the label without altering spelling or inventing extra copy. Remove household clutter, hands, harsh flash reflections, and messy backgrounds. Output one clean commercial product photograph with no added text, badges, props covering the label, or watermarks.";
+
+const photoRestorationPrompt =
+  "Use the uploaded old or damaged photograph as the only source. Cleanly restore physical wear—remove creases, fold lines, dust specks, white scratches, stains, faded yellow or magenta color cast, and motion softness—while strictly preserving the exact recognizable people, facial features, age, expression, hair, clothing, pose, background, and original crop. Keep natural photographic skin texture and period-authentic tones; do not smooth faces into plastic, do not beautify or invent new facial features, do not add extra people or objects, and do not add text, borders, or frames. Output one single restored photograph.";
 
 const vintagePosterPrompt =
   "Reinterpret the uploaded photo as a flat 1950s mid-century lithographic print poster on warm uncoated ivory stock. Preserve the main subject, silhouette, and spatial arrangement while simplifying tones into decisive graphic planes and a restrained 3–4 ink palette sampled from the source. Show authentic offset-print character: coarse halftone shadow transitions, velvety matte ink coverage with slight paper tooth showing through solids, and subtle 1 mm registration shift between color plates. Deliver flat face-on artwork with clean corners—no glossy 3D, no heavy artificial grunge, no wall mockup, and no invented typography or logos.";
@@ -150,6 +158,18 @@ const internalToolPrompts = {
     model: "gpt-image-2.5-flare",
     prompt: buzzCutFilterPrompt,
     promptSlug: BUZZ_CUT_FILTER_PROMPT_SLUG,
+  },
+  "ai-product-photography": {
+    aspectRatio: "4:5",
+    model: "gpt-image-2.5-flare",
+    prompt: productPhotographyPrompt,
+    promptSlug: PRODUCT_PHOTOGRAPHY_PROMPT_SLUG,
+  },
+  "photo-restoration": {
+    aspectRatio: "auto",
+    model: "gpt-image-2.5-flare",
+    prompt: photoRestorationPrompt,
+    promptSlug: PHOTO_RESTORATION_PROMPT_SLUG,
   },
   "ai-vintage-poster-maker": {
     aspectRatio: "4:5",

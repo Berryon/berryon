@@ -240,6 +240,16 @@ export const publicRouteEntries = [
     module: "pages/public/buzz-cut-filter.tsx",
   },
   {
+    id: "ai-product-photography",
+    path: "ai-product-photography",
+    module: "pages/public/ai-product-photography.tsx",
+  },
+  {
+    id: "photo-restoration",
+    path: "photo-restoration",
+    module: "pages/public/photo-restoration.tsx",
+  },
+  {
     id: "ai-character-sheet-generator",
     path: "ai-character-sheet-generator",
     module: "pages/public/character-sheet-generator.tsx",
@@ -423,6 +433,12 @@ export const publicRouteEntries = [
     path: "animate-old-photos",
     module: "pages/public/animate-old-photos.tsx",
     locales: [],
+  },
+  {
+    id: "image-to-image",
+    path: "image-to-image",
+    module: "pages/public/image-to-image.tsx",
+    locales: ["zh-CN"],
   },
 ] as const;
 

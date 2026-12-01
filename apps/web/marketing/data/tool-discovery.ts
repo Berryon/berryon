@@ -351,6 +351,41 @@ export function getDiscoveryTools(locale: MarketingLocale): DiscoveryTool[] {
       }),
     ),
     {
+      href: "/image-to-image",
+      label: locale === "zh-CN" ? "AI 图生图合集" : "Image to Image AI",
+      body:
+        locale === "zh-CN"
+          ? "按商拍、老照片修复、人像滤镜、版画风格与多轮参考模型直达图生图入口。"
+          : "Choose an image-to-image workflow by job: product photography, old photo restoration, portrait filters, print styles, and multi-reference models.",
+      category: "edit",
+      kind: "ai",
+      afterSrc: "/seedream-5-5/hero-desk.webp",
+    },
+    {
+      href: "/ai-product-photography",
+      label: locale === "zh-CN" ? "AI 商品摄影" : "AI Product Photography",
+      body:
+        locale === "zh-CN"
+          ? "上传一张手机实拍商品图，生成保留包装文字与外形的电商白底图与场景大片。"
+          : "Turn one phone product photo into studio white-background or sunlit lifestyle shots while keeping packaging labels intact.",
+      category: "edit",
+      kind: "ai",
+      beforeSrc: "/ai-product-photography/source-01.webp",
+      afterSrc: "/ai-product-photography/result-01.webp",
+    },
+    {
+      href: "/photo-restoration",
+      label: locale === "zh-CN" ? "AI 老照片修复" : "AI Photo Restoration",
+      body:
+        locale === "zh-CN"
+          ? "修复折痕、划痕、泛黄与模糊的老照片，保留真实五官，并可衔接「老照片动起来」。"
+          : "Repair creases, scratches, blur, and fading on old family photos while keeping real facial identity intact.",
+      category: "edit",
+      kind: "ai",
+      beforeSrc: "/photo-restoration/source-01.webp",
+      afterSrc: "/photo-restoration/result-01.webp",
+    },
+    {
       href: "/image-layer-separator",
       label: layerLabels[locale],
       body: homeToolsCopy[locale].featured.body,

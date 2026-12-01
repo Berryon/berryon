@@ -312,4 +312,32 @@ describe("internal marketing tool prompts", () => {
       "3 mm buzz cut",
     );
   });
+
+  it("keeps product photography and photo restoration directions server-owned", () => {
+    for (const [toolSlug, promptSlug, aspectRatio] of [
+      ["ai-product-photography", "product-photography-studio", "4:5"],
+      ["photo-restoration", "photo-restoration-repair", "auto"],
+    ] as const) {
+      expect(isImageGenerationMarketingTool(toolSlug)).toBe(true);
+      expect(isReferenceImageMarketingTool(toolSlug)).toBe(true);
+      expect(validateMarketingToolReferenceImages(toolSlug, [])).toBe(
+        "Reference image is required",
+      );
+      expect(
+        validateMarketingToolReferenceImages(toolSlug, ["https://cdn.berryon.ai/source.webp"]),
+      ).toBeNull();
+      expect(buildInternalMarketingToolPrompt({ toolSlug, promptSlug })).toMatchObject({
+        aspectRatio,
+        model: "gpt-image-2.5-flare",
+        promptSlug,
+      });
+      expect(buildInternalMarketingToolPrompt({ toolSlug, promptSlug: "wrong-style" })).toBeNull();
+    }
+    expect(
+      buildInternalMarketingToolPrompt({ toolSlug: "ai-product-photography" })?.prompt,
+    ).toContain("commercial e-commerce studio photograph");
+    expect(buildInternalMarketingToolPrompt({ toolSlug: "photo-restoration" })?.prompt).toContain(
+      "remove creases, fold lines",
+    );
+  });
 });

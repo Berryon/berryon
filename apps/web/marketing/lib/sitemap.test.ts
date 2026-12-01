@@ -25,6 +25,18 @@ test("sitemap keeps canonical pages but excludes English-only locale copies and 
         "",
         '<meta property="og:image" content="https://cdn.berryon.ai/example-cropper.webp"><title>Batch Image Cropper | Berryon</title>',
       ],
+      [
+        "ai-logo-generator",
+        "/ai-logo-generator",
+        "",
+        '<meta property="og:image" content="https://img.berryon.ai/logo-after.svg"><title>AI Logo Generator | Berryon</title>',
+      ],
+      [
+        "kling-4-0",
+        "/kling-4-0",
+        "",
+        '<meta property="og:image" content="https://static-36.klingai-cdn-aws.com/example.jpg"><title>Kling 4.0 | Berryon</title>',
+      ],
       ["ja/batch-image-cropper", "/batch-image-cropper", "", ""],
       ["zh-CN/batch-image-cropper", "/batch-image-cropper", "", ""],
       ["ko/batch-image-cropper", "/batch-image-cropper", "", ""],
@@ -59,8 +71,10 @@ test("sitemap keeps canonical pages but excludes English-only locale copies and 
       [...sitemap.matchAll(/<url><loc>(.*?)<\/loc>/g)].map((match) => match[1]),
       [
         "https://berryon.ai",
+        "https://berryon.ai/ai-logo-generator",
         "https://berryon.ai/batch-image-cropper",
         "https://berryon.ai/ja/ai-character-sheet-generator",
+        "https://berryon.ai/kling-4-0",
       ],
     );
     assert.match(sitemap, /xmlns:image="http:\/\/www\.google\.com\/schemas\/sitemap-image\/1\.1"/);
@@ -68,6 +82,8 @@ test("sitemap keeps canonical pages but excludes English-only locale copies and 
       sitemap,
       /<image:image><image:loc>https:\/\/cdn\.berryon\.ai\/example-cropper\.webp<\/image:loc><image:title>Batch Image Cropper \| Berryon<\/image:title><\/image:image>/,
     );
+    assert.doesNotMatch(sitemap, /klingai-cdn-aws\.com/);
+    assert.doesNotMatch(sitemap, /logo-after\.svg/);
     assert.equal([...sitemap.matchAll(/<image:loc>/g)].length, 1);
   } finally {
     rmSync(directory, { recursive: true, force: true });

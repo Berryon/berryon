@@ -7868,5 +7868,77 @@
     "sha256": "ef2d2454689dede8102a84daec61bf795e83b2cfcc8073f3ffd2f51eb32443da",
     "bytes": 2695442,
     "contentType": "video/mp4"
+  },
+  "/ai-product-photography/result-01-lifestyle.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/ba51c5f1e1b1abb1/ai-product-photography/result-01-lifestyle.webp",
+    "sha256": "ba51c5f1e1b1abb1ee55940989b494b6f0a93e2a80ce091cef7047a845b0a312",
+    "bytes": 102360,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1280
+  },
+  "/ai-product-photography/result-01.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/33cf6269a822c999/ai-product-photography/result-01.webp",
+    "sha256": "33cf6269a822c9998ce73c9217c3113f52df62e10e785d510632407bbb0c798b",
+    "bytes": 46128,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1280
+  },
+  "/ai-product-photography/result-02.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/507fed1f325e55cb/ai-product-photography/result-02.webp",
+    "sha256": "507fed1f325e55cb06c4ba39912ca19179d3f1fa0b6da668de8e7a3c56c5722f",
+    "bytes": 43672,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1280
+  },
+  "/ai-product-photography/source-01.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/1226ab3370b69df3/ai-product-photography/source-01.webp",
+    "sha256": "1226ab3370b69df337d453b186129df691ecd737bcd46d657416229ea5ca5345",
+    "bytes": 114152,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1280
+  },
+  "/ai-product-photography/source-02.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/dc659eb46e496443/ai-product-photography/source-02.webp",
+    "sha256": "dc659eb46e4964437630ec7459d0130ba28c819c59ee896baf5485f847f19fa7",
+    "bytes": 71276,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1280
+  },
+  "/photo-restoration/result-01.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/d2960888732365c6/photo-restoration/result-01.webp",
+    "sha256": "d2960888732365c64aed3206b91f3f1b90b699c5509589b2e1a1a54a66206d22",
+    "bytes": 116740,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1280
+  },
+  "/photo-restoration/result-02.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/b4f8dc37dd7ffd51/photo-restoration/result-02.webp",
+    "sha256": "b4f8dc37dd7ffd515135995cb7571b2e2e26adfa6ab335adf6c478b0107ae227",
+    "bytes": 166604,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1280
+  },
+  "/photo-restoration/source-01.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/0dbe52335430f8e9/photo-restoration/source-01.webp",
+    "sha256": "0dbe52335430f8e9991cc45c6268f03ce33b0b74f3df0002a045bed4624e63ab",
+    "bytes": 79708,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1280
+  },
+  "/photo-restoration/source-02.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/a2141fc59b96798a/photo-restoration/source-02.webp",
+    "sha256": "a2141fc59b96798ae8fa6f9578bf5ac380ec6ab6d54a38e5ded83094ffae9650",
+    "bytes": 131042,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1280
   }
 }

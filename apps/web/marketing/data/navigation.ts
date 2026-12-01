@@ -132,6 +132,33 @@ function modelGroups(locale: MarketingLocale): NavigationGroup[] {
 
 const toolLinkData = [
   [
+    "/image-to-image",
+    "Image to Image AI",
+    "AI 图生图合集",
+    "画像から画像 AI",
+    "이미지 투 이미지 AI",
+    true,
+    "New",
+  ],
+  [
+    "/ai-product-photography",
+    "AI Product Photography",
+    "AI 商品摄影",
+    "AI 商品写真",
+    "AI 상품 사진",
+    true,
+    "New",
+  ],
+  [
+    "/photo-restoration",
+    "AI Photo Restoration",
+    "AI 老照片修复",
+    "AI 写真修復",
+    "AI 사진 복원",
+    true,
+    "New",
+  ],
+  [
     "/image-to-prompt",
     "Image to Prompt",
     "图片转提示词",

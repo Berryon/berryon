@@ -96,6 +96,71 @@ const buzzCutFilterPromptCopy: Record<
   },
 };
 
+const productPhotographyPromptCopy: Record<
+  MarketingLocale,
+  Pick<MarketingPrompt, "title" | "description" | "prompt">
+> = {
+  en: {
+    title: "Choose your studio or lifestyle set",
+    description:
+      "Keep the default clean studio instruction or edit the surface, lighting, and mood while keeping the product locked.",
+    prompt:
+      "Place the exact same physical product in a clean commercial e-commerce studio photograph: soft architectural daylight on a warm neutral stone or matte light-grey cyclorama surface, realistic grounded contact shadow, subtle bounce fill, and crisp depth of field. Strictly preserve the exact silhouette, proportions, materials, cap geometry, colors, logo, and every printed word on the label with zero spelling changes. Remove household clutter and messy backgrounds. No added text or watermarks.",
+  },
+  "zh-CN": {
+    title: "指定棚拍白底或生活场景",
+    description:
+      "可直接使用默认电商棚拍指令，或自由修改台面材质、光线方向和氛围，同时保持商品原貌。",
+    prompt:
+      "将图中的同一件实体商品置入干净的商业电商棚拍画面：柔和自然建筑光，温润浅灰或洞石台面，真实接地阴影与细腻补光。严格保留商品的外形轮廓、比例、材质、瓶盖结构、配色、品牌标识以及包装上的全部印刷文字和数字，不要拼写错乱或额外添加文字。去除居家杂物与凌乱背景，不要水印。",
+  },
+  ja: {
+    title: "スタジオまたはシーンを指定",
+    description: "デフォルトのECスタジオ指示のまま使うか、背景素材や光を自由に編集してください。",
+    prompt:
+      "アップロードした商品そのものを清潔なECスタジオ写真に配置してください。柔らかな自然光、ニュートラルな石材またはライトグレー背景、自然な接地影。商品の形状、比率、素材、キャップ構造、色、ロゴ、ラベルの文字や数字を正確に維持し、余計な背景や雑物を除いてください。",
+  },
+  ko: {
+    title: "스튜디오 또는 연출 배경 지정",
+    description: "기본 스튜디오 지시를 그대로 쓰거나 표면 재질과 조명을 자유롭게 수정하세요.",
+    prompt:
+      "업로드한 실물 상품을 깔끔한 커머스 스튜디오 사진으로 배치하세요. 부드러운 자연광, 중성 톤 스톤 또는 라이트 그레이 배경, 자연스러운 바닥 그림자. 상품의 실루엣, 비율, 재질, 뚜껑 구조, 색상, 로고와 라벨의 모든 글자 및 숫자를 그대로 유지하고 주변 잡동사니를 제거하세요.",
+  },
+};
+
+const photoRestorationPromptCopy: Record<
+  MarketingLocale,
+  Pick<MarketingPrompt, "title" | "description" | "prompt">
+> = {
+  en: {
+    title: "Repair wear while keeping the real face",
+    description:
+      "Default instruction cleans creases, scratches, blur, and fade. Edit it if you prefer black-and-white tones.",
+    prompt:
+      "Cleanly restore physical wear on this old photograph: remove creases, fold lines, dust specks, white scratches, stains, yellow or magenta fading, and mild softness. Strictly preserve the exact recognizable people, facial features, age, expression, hair, clothing, pose, background, and original crop. Keep natural photographic skin texture and period-authentic tones; no plastic smoothing, no beautification, no invented features, no text or borders.",
+  },
+  "zh-CN": {
+    title: "修复折痕划痕并保留真实面貌",
+    description:
+      "默认指令会自动修复折痕、划痕、模糊与偏色；如需保留黑白胶片质感可直接修改下方文字。",
+    prompt:
+      "清晰修复这张老照片的物理损伤：去除折痕、白点划痕、灰尘斑点、泛黄或洋红褪色以及轻微模糊。严格保留原有可辨认的人物、五官特征、年龄、神态、发型、衣物、姿势、背景与裁切构图。保持自然的摄影皮肤纹理与年代感色调，不要过度磨皮、不要美化换脸、不要添加文字或边框。",
+  },
+  ja: {
+    title: "元の顔立ちを守りながら写真を修復",
+    description:
+      "折り目・傷・色あせを修復します。白黒のまま保ちたい場合は下の文を編集してください。",
+    prompt:
+      "この古い写真の折り目、白い傷、ホコリ、シミ、黄ばみや退色、軽いボケを自然に修復してください。人物の顔立ち、年齢、表情、髪型、服装、姿勢、背景、構図を正確に保ち、自然な写真の質感を維持します。過度な美化や顔の作り替え、文字や枠の追加は行わないでください。",
+  },
+  ko: {
+    title: "원래 얼굴을 유지하며 손상 복원",
+    description: "접힘, 긁힘, 흐림, 색 바램을 복원합니다. 흑백 톤을 유지하려면 문구를 수정하세요.",
+    prompt:
+      "이 오래된 사진의 접힘 자국, 하얀 긁힘, 먼지, 얼룩, 변색과 약한 흐림을 자연스럽게 복원하세요. 인물의 얼굴 특징, 나이, 표정, 머리, 옷, 자세, 배경과 구도를 정확히 유지하고 자연스러운 사진 질감을 살립니다. 과도한 보정이나 얼굴 변경, 글자나 테두리 추가는 하지 마세요.",
+  },
+};
+
 const designStylePromptMeta: Record<
   (typeof designStyleSlugs)[number],
   { slug: string; title: string; description: string; thumbnail: string }
@@ -164,6 +229,38 @@ const rawInternalToolPrompts = {
       compatibleModels: ["gpt-image-2.5-flare"],
       thumbnail: "/buzz-cut-filter/result-01.webp",
       prompt: buzzCutFilterPromptCopy.en.prompt,
+      suggestedParams: { aspectRatio: "auto", outputs: 1 },
+      aspectRatio: "4 / 5",
+      featured: false,
+    },
+  ],
+  "ai-product-photography": [
+    {
+      slug: "product-photography-studio",
+      title: productPhotographyPromptCopy.en.title,
+      description: productPhotographyPromptCopy.en.description,
+      mediaType: "image",
+      category: ["product-photography"],
+      recommendedModel: "gpt-image-2.5-flare",
+      compatibleModels: ["gpt-image-2.5-flare"],
+      thumbnail: "/ai-product-photography/result-01.webp",
+      prompt: productPhotographyPromptCopy.en.prompt,
+      suggestedParams: { aspectRatio: "4:5", outputs: 1 },
+      aspectRatio: "4 / 5",
+      featured: false,
+    },
+  ],
+  "photo-restoration": [
+    {
+      slug: "photo-restoration-repair",
+      title: photoRestorationPromptCopy.en.title,
+      description: photoRestorationPromptCopy.en.description,
+      mediaType: "image",
+      category: ["ad-creative"],
+      recommendedModel: "gpt-image-2.5-flare",
+      compatibleModels: ["gpt-image-2.5-flare"],
+      thumbnail: "/photo-restoration/result-01.webp",
+      prompt: photoRestorationPromptCopy.en.prompt,
       suggestedParams: { aspectRatio: "auto", outputs: 1 },
       aspectRatio: "4 / 5",
       featured: false,
@@ -484,6 +581,26 @@ const localizedBuzzCutFilterPrompts = Object.fromEntries(
   ]),
 ) as Record<MarketingLocale, MarketingPrompt[]>;
 
+const localizedProductPhotographyPrompts = Object.fromEntries(
+  MARKETING_LOCALES.map((locale) => [
+    locale,
+    internalToolPrompts["ai-product-photography"].map((prompt) => ({
+      ...prompt,
+      ...productPhotographyPromptCopy[locale],
+    })),
+  ]),
+) as Record<MarketingLocale, MarketingPrompt[]>;
+
+const localizedPhotoRestorationPrompts = Object.fromEntries(
+  MARKETING_LOCALES.map((locale) => [
+    locale,
+    internalToolPrompts["photo-restoration"].map((prompt) => ({
+      ...prompt,
+      ...photoRestorationPromptCopy[locale],
+    })),
+  ]),
+) as Record<MarketingLocale, MarketingPrompt[]>;
+
 export function getInternalToolPrompts(toolSlug: string, locale: MarketingLocale = "en") {
   if (toolSlug === retroPosterSlug) return [getRetroPosterPreset(locale)];
   if (toolSlug === bigHeadPhotoSlug) return [getBigHeadPhotoPreset(locale)];
@@ -491,6 +608,8 @@ export function getInternalToolPrompts(toolSlug: string, locale: MarketingLocale
   if (toolSlug === "ai-age-filter") return localizedAgeFilterPrompts[locale];
   if (toolSlug === "bald-filter") return localizedBaldFilterPrompts[locale];
   if (toolSlug === "buzz-cut-filter") return localizedBuzzCutFilterPrompts[locale];
+  if (toolSlug === "ai-product-photography") return localizedProductPhotographyPrompts[locale];
+  if (toolSlug === "photo-restoration") return localizedPhotoRestorationPrompts[locale];
   return internalToolPrompts[toolSlug] ?? [];
 }
 

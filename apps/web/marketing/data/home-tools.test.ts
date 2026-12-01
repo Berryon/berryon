@@ -25,6 +25,7 @@ test("the directory preserves published tools while homepage choices stay curate
     beforeAfterRoute,
     SOCIAL_IMAGE_ROUTE,
     "/image-layer-separator",
+    "/image-to-image",
     "/image-to-prompt",
     "/megastructure",
     "/ai-megastructure-video",

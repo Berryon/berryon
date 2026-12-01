@@ -33,6 +33,8 @@ const FIRST_CREATION_TOOL_SLUGS = new Set([
   "ai-age-filter",
   "bald-filter",
   "buzz-cut-filter",
+  "ai-product-photography",
+  "photo-restoration",
   "photo-to-cartoon",
   "retro-geometric-poster-maker",
   "big-head-photo-maker",
