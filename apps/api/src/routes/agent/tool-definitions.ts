@@ -2,6 +2,7 @@ import {
   type AgentToolDefinition,
   agentToolDefinitionSchema,
   committedConstraintsSchema,
+  createBrandBoardInputSchema,
   imageSizeSchema,
 } from "@repo/shared";
 import { z } from "zod";
@@ -33,6 +34,22 @@ const relativePlacementSchema = z.object({
     .number()
     .nonnegative()
     .describe("Exact non-negative gap to preserve or establish between the shapes."),
+});
+
+export const brandBoardTool = defineAgentTool({
+  name: "create_brand_board",
+  description:
+    "Create one editable brand board from the selected logo, or retry one requested image slot of an existing board. Use the board UUID from shape:brand-board-<UUID>. For text or layout edits use a canvas edit.",
+  inputSchema: createBrandBoardInputSchema,
+  execution: "server",
+  mutatesCanvas: true,
+  costsCredits: true,
+  parallelSafe: false,
+  renderHint: {
+    labelKey: "canvas.agent.tools.createBrandBoard",
+    icon: "image",
+    resultCard: "canvas",
+  },
 });
 
 export const agentToolDefinitions: AgentToolDefinition[] = [

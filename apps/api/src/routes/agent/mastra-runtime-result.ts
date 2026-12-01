@@ -17,6 +17,7 @@ import {
 } from "./protocol-guard";
 import { buildToolOnlyFallbackMessage, type SSEStream, type TurnResult } from "./stream-turn";
 import { AgentTextStreamParser, type AgentTextStreamResult } from "./stream-turn-parser";
+import { generationSegments } from "./tool-execution";
 import type { ToolUseAction } from "./tool-result";
 import { buildTurnAnomalies } from "./turn-anomalies";
 
@@ -137,7 +138,7 @@ export async function buildTurnResult(input: {
       name: record.status.toolName,
       status: record.status.status,
       taskId: record.status.taskId,
-      hasGenerationTask: Boolean(record.status.generationTask),
+      hasGenerationTask: generationSegments(record.status).length > 0,
       error: record.status.error,
     })),
     shouldContinue: false,

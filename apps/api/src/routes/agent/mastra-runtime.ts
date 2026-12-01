@@ -16,6 +16,7 @@ import {
   writeAgentEvent,
 } from "./agent-runtime-persistence";
 import { buildAssistantActionSegments } from "./assistant-action-segments";
+import { restoreBoardLogoAnswer } from "./brand-board-spec";
 import { waitForCanvasActionAcks } from "./canvas-action-ack-wait";
 import { buildCanvasImageObservationMessage, CANVAS_READ_TOOL_NAME } from "./canvas-harness";
 import type { EmitActionContext } from "./emit-action";
@@ -45,7 +46,7 @@ import {
   writeTextSegment,
 } from "./mastra-runtime-result";
 import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
-import { buildMastraTools } from "./mastra-tools";
+import { buildMastraTools, stepToolNames } from "./mastra-tools";
 import {
   buildMastraProtocolProcessor,
   detectMastraProtocolViolation,
@@ -59,6 +60,7 @@ import {
   toMastraSteeringMessages,
 } from "./runtime-steering";
 import { getNativeSkills } from "./skill-registry";
+import { generationSegments } from "./tool-execution";
 
 const NATIVE_TOOL_INSTRUCTION =
   "Use native tools for actions. Wrap conversational text in <message> tags; tool calls belong in native tool-call fields.";
@@ -121,7 +123,7 @@ export async function runMastraAgentRuntime({
     new ImageReferenceCorrectionError(
       code,
       userMessage,
-      toolRecords.some((record) => record.status.generationTask) ||
+      toolRecords.some((record) => generationSegments(record.status).length > 0) ||
         assistantSegments.some((s) => s.type === "generation_task"),
       emitCtx.referenceRecovery?.guidance,
     );
@@ -208,12 +210,7 @@ export async function runMastraAgentRuntime({
   };
   function currentActionSegments(): AgentMessageSegment[] {
     const statuses = toolRecords.map((record) => record.status);
-    return [
-      ...statuses.flatMap((status): AgentMessageSegment[] =>
-        status.generationTask ? [{ type: "generation_task", ...status.generationTask }] : [],
-      ),
-      ...buildAssistantActionSegments(statuses),
-    ];
+    return [...statuses.flatMap(generationSegments), ...buildAssistantActionSegments(statuses)];
   }
   async function persistPartialToolEvents() {
     // Tools can finish before Mastra delivers the iteration-complete callback.
@@ -279,6 +276,7 @@ export async function runMastraAgentRuntime({
     ensureGenerationClearance,
   };
   try {
+    await restoreBoardLogoAnswer(emitCtx, resume?.answer);
     if (brandKitSnapshot && !resume) {
       await stream.writeSSE({
         event: "brand_context",
@@ -300,6 +298,7 @@ export async function runMastraAgentRuntime({
       ? new Mastra({ logger: false, storage: resume ? questions.storage : undefined })
       : undefined;
     const tools = buildMastraTools({
+      acceptsSkillSwitch: Boolean(steering),
       request,
       emitCtx,
       stream,
@@ -404,7 +403,7 @@ export async function runMastraAgentRuntime({
       abortSignal: abort.signal,
       toolCallConcurrency: 1,
       modelSettings,
-      prepareStep: async ({ messages, systemMessages, stepNumber }) => {
+      prepareStep: async ({ messages, systemMessages, stepNumber, tools: registered }) => {
         let steeringMessages: Awaited<ReturnType<typeof applyPendingSteering>>;
         try {
           steeringMessages = await applyPendingSteering({
@@ -468,7 +467,10 @@ export async function runMastraAgentRuntime({
             toolChoice: { type: "tool", toolName: requiredObservationToolName },
           };
         }
-        if (!requiredToolName) return canvasObservation;
+        if (!requiredToolName) {
+          const activeTools = steering && stepToolNames(registered, request);
+          return activeTools ? { ...canvasObservation, activeTools } : canvasObservation;
+        }
         // Decomposition handles its own source picker, price information and confirmations.
         const allowQuestion = questions && requiredToolName !== "decompose_image";
         return {
@@ -723,7 +725,9 @@ export async function runMastraAgentRuntime({
       timedOut,
       timeoutMs,
       userMessage,
-      submittedGenerationTask: toolRecords.some((record) => record.status.generationTask),
+      submittedGenerationTask: toolRecords.some(
+        (record) => generationSegments(record.status).length > 0,
+      ),
     });
     const persistedFailure = await failAgentRun({
       runId,

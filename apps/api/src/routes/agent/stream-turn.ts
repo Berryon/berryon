@@ -1,3 +1,4 @@
+import { generationSegments } from "./tool-execution";
 /**
  * Executes one provider-neutral model turn, renders message deltas, and dispatches tools.
  */
@@ -33,6 +34,7 @@ const streamLogger = appLogger.child({ component: "agent-stream-turn" });
 const TOOL_ONLY_FALLBACK_MESSAGES: Record<string, string> = {
   arrange_shapes: "I'll arrange the canvas elements.",
   create_character: "I'll generate the character image.",
+  create_brand_board: "I'll prepare the brand board.",
   create_script: "I'll create a script.",
   decompose_image: "I'll separate the image into layers.",
   generate_image: "I'll generate the image.",
@@ -44,6 +46,7 @@ const TOOL_ONLY_FALLBACK_MESSAGES: Record<string, string> = {
 const TOOL_ONLY_FALLBACK_MESSAGES_ZH: Record<string, string> = {
   arrange_shapes: "我来整理画布元素。",
   create_character: "我来生成角色图片。",
+  create_brand_board: "我来准备品牌板。",
   create_script: "我来创建这张文字卡片。",
   decompose_image: "我来拆分图片图层。",
   generate_image: "我来生成图片。",
@@ -196,6 +199,7 @@ export async function streamAndEmitTurn({
     const { input } = toPersistableToolUse(call);
     return (
       ctx.referenceRecovery ||
+      call.name === "create_brand_board" ||
       call.name === "decompose_image" ||
       "referenceIds" in input ||
       "referenceId" in input ||
@@ -236,7 +240,13 @@ export async function streamAndEmitTurn({
       status.errorCode === DECOMPOSITION_MODE_REQUIRED ||
       status.resultSummary?.submissionFailed === true,
   );
-  if (decompositionFailure) {
+  const boardMessage = toolStatuses.find(
+    (status) => status.toolName === "create_brand_board" && status.resultSummary?.boardId,
+  )?.resultSummary?.message;
+  if (typeof boardMessage === "string") {
+    textResult.messageTexts = [boardMessage];
+    await publishMessage(stream, boardMessage);
+  } else if (decompositionFailure) {
     const message =
       decompositionFailure.resultSummary?.submissionFailed === true
         ? decompositionFailure.error
@@ -255,7 +265,7 @@ export async function streamAndEmitTurn({
     else await publishText();
   }
   const hasSubmittedAsyncGenerationTask = toolStatuses.some(
-    (status) => status.status === "pending" && Boolean(status.generationTask),
+    (status) => status.status === "pending" && generationSegments(status).length > 0,
   );
   const hasDispatchedClientAction = toolStatuses.some((status) => status.status === "dispatched");
   const shouldContinue =
@@ -263,6 +273,9 @@ export async function streamAndEmitTurn({
     !decompositionFailure &&
     !ctx.referenceRecovery?.exhausted &&
     !hasSubmittedAsyncGenerationTask &&
+    !toolStatuses.some(
+      (status) => status.toolName === "create_brand_board" && status.resultSummary?.boardId,
+    ) &&
     !hasDispatchedClientAction &&
     !abortedAfterDispatch &&
     completion.finishReason === "tool_calls" &&
@@ -287,7 +300,7 @@ export async function streamAndEmitTurn({
       name: status.toolName,
       status: status.status,
       taskId: status.taskId,
-      hasGenerationTask: Boolean(status.generationTask),
+      hasGenerationTask: generationSegments(status).length > 0,
       error: status.error,
     })),
     shouldContinue,
@@ -398,6 +411,7 @@ async function executeToolCalls(
     }
     if (
       ctx.referenceRecovery?.exhausted ||
+      (status.toolName === "create_brand_board" && status.resultSummary?.boardId) ||
       status.generationTask?.operation === "decompose" ||
       status.resultSummary?.submissionFailed === true
     )

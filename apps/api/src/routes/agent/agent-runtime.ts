@@ -14,7 +14,11 @@ import type {
 import { appLogger } from "../../lib/logger";
 import { createTurnLog, type TurnLog, writeSessionLog } from "./agent-logger";
 import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
-import { persistAgentTurn, writeAgentEvent } from "./agent-runtime-persistence";
+import {
+  persistAgentTurn,
+  persistCanvasDispatch,
+  writeAgentEvent,
+} from "./agent-runtime-persistence";
 import type { AgentSteeringController } from "./agent-steering-controller";
 import { buildAssistantActionSegments } from "./assistant-action-segments";
 import { type CanvasActionAckResult, waitForCanvasActionAcks } from "./canvas-action-ack-wait";
@@ -33,6 +37,7 @@ import {
   streamAndEmitTurn,
   type TurnResult,
 } from "./stream-turn";
+import { generationSegments } from "./tool-execution";
 import { buildToolResult } from "./tool-result";
 
 const MAX_TURNS = 20;
@@ -130,6 +135,7 @@ export async function runAgentRuntime({
     });
 
     const modelSession = adapter.createSession(request);
+    const boardDispatchIds = new Set<string>();
     const emitCtx: EmitActionContext = {
       aiService,
       runId,
@@ -149,6 +155,11 @@ export async function runAgentRuntime({
       moodboardContext,
       canvasShapeIds: canvasShapeIds ? new Set(canvasShapeIds) : undefined,
       canvasContext,
+      beforeCanvasActionDispatch: async (tool) => {
+        if (tool.name !== "create_brand_board") return;
+        await persistCanvasDispatch({ runId, projectId, userId, tool });
+        boardDispatchIds.add(tool.toolUseId);
+      },
       ensureGenerationClearance,
     };
 
@@ -156,7 +167,6 @@ export async function runAgentRuntime({
     let pendingUserMessage: string | undefined;
     let requiredToolName = request.requiredToolName;
     let modelMessageCount = request.initialMessages.length;
-    const allowedToolNames = new Set(request.tools.map((tool) => tool.name));
     const completedToolSignatures = new Set<string>();
 
     for (let turn = 0; turn < MAX_TURNS; turn++) {
@@ -187,7 +197,7 @@ export async function runAgentRuntime({
           messageCount: modelMessageCount,
           toolCount: request.tools.length,
         },
-        allowedToolNames,
+        allowedToolNames: new Set(request.tools.map((tool) => tool.name)),
         toolResults: pendingToolResults,
         userMessage: pendingUserMessage,
         userMessages: steeringMessages,
@@ -210,6 +220,7 @@ export async function runAgentRuntime({
         projectId,
         userId,
         identity: adapter.identity,
+        skipEventToolCallIds: boardDispatchIds,
         turnResult,
         contextBudget,
       });
@@ -249,14 +260,7 @@ export async function runAgentRuntime({
         ...turnResult.messageTexts.map(
           (text): AgentMessageSegment => ({ type: "text", content: text }),
         ),
-        ...turnResult.toolStatuses
-          .filter((status) => status.generationTask)
-          .map(
-            (status): AgentMessageSegment => ({
-              type: "generation_task",
-              ...status.generationTask!,
-            }),
-          ),
+        ...turnResult.toolStatuses.flatMap(generationSegments),
         ...buildAssistantActionSegments(turnResult.toolStatuses),
       );
 
@@ -392,6 +396,8 @@ export async function runAgentRuntime({
             (status) =>
               status.status === "pending" ||
               status.status === "dispatched" ||
+              (status.toolName === "create_brand_board" &&
+                Boolean(status.resultSummary?.boardId)) ||
               status.errorCode === "SUBSCRIPTION_REQUIRED",
           );
         if (

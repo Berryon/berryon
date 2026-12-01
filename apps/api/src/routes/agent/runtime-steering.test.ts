@@ -1,14 +1,10 @@
 import { MastraLanguageModelV2Mock } from "@mastra/core/test-utils/llm-mock";
+import { publicMediaAssets } from "@repo/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type {
-  AgentModelAdapter,
-  AgentModelSession,
-  AgentModelSessionRequest,
-} from "../../lib/agent-model/types";
+import type { AgentModelSession } from "../../lib/agent-model/types";
 import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
 import { runAgentRuntime } from "./agent-runtime";
 import { persistAgentTurn } from "./agent-runtime-persistence";
-import type { AgentSteeringController, PreparedAgentSteerInput } from "./agent-steering-controller";
 import { type EmitActionContext, emitPreparedToolAction, prepareToolAction } from "./emit-action";
 import type { MastraAgentLanguageModel } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
@@ -19,6 +15,17 @@ import {
   prepareSteeringMessages,
   selectLatestCanvasContext,
 } from "./runtime-steering";
+import {
+  aiService,
+  controller,
+  identity,
+  legacyAdapter,
+  modelResponse,
+  referenceUrl,
+  request,
+  steer,
+  stream,
+} from "./runtime-steering.fixture";
 import { getProductSkillDefinition } from "./skill-registry";
 import { buildProductSkillSystemBlock } from "./skill-runtime";
 
@@ -52,145 +59,6 @@ vi.mock("./agent-logger", () => ({
   createTurnLog: vi.fn((_session, _turn, data) => data),
   writeSessionLog: vi.fn(),
 }));
-
-const identity = { provider: "test", protocol: "openai-chat-completions", model: "test" };
-const aiService = {} as EmitActionContext["aiService"];
-const referenceUrl = "https://cdn.berryon.ai/steering-reference.png";
-function steer(id = "steer-1"): PreparedAgentSteerInput {
-  return {
-    id,
-    clientSubmissionId: id,
-    message: "Use this blue reference instead.",
-    persistedContent: [
-      { type: "text", content: "Use this blue reference instead." },
-      {
-        type: "references",
-        items: [
-          {
-            id: "composer:image",
-            source: "attached",
-            mediaType: "image",
-            url: referenceUrl,
-            label: "Blue image",
-          },
-        ],
-      },
-    ],
-    canvasContext: {
-      shapes: [],
-      selectedShapeIds: [],
-      viewportBounds: { x: 0, y: 0, w: 1000, h: 1000 },
-    },
-    referenceImages: [referenceUrl],
-  };
-}
-function controller() {
-  const pending: PreparedAgentSteerInput[] = [];
-  const api = {
-    open: vi.fn(async () => undefined),
-    takePending: vi.fn(async () => pending.slice()),
-    markApplied: vi.fn(async (ids: string[], stepIndex: number) =>
-      ids.map((id) => {
-        const index = pending.findIndex((item) => item.id === id);
-        const [input] = pending.splice(index, 1);
-        return {
-          inputId: id,
-          clientSubmissionId: input.clientSubmissionId,
-          userMessageId: `message-${id}`,
-          stepIndex,
-          content: input.persistedContent,
-          createdAt: new Date().toISOString(),
-        };
-      }),
-    ),
-    closeOrDrain: vi.fn(async () => pending.length > 0),
-    close: vi.fn(async () => undefined),
-  } satisfies AgentSteeringController;
-  return { api, pending };
-}
-function request(): AgentModelSessionRequest {
-  return {
-    system: [{ text: "Answer the user." }],
-    initialMessages: [{ role: "user", content: "Describe the image." }],
-    tools: [],
-    maxOutputTokens: 1024,
-    disableParallelToolCalls: false,
-  };
-}
-function stream() {
-  let abort = () => {};
-  return {
-    aborted: false,
-    writeSSE: vi.fn(async (_event: { event: string; data: string }) => undefined),
-    onAbort: (callback: () => void) => {
-      abort = callback;
-    },
-    cancel: () => abort(),
-  };
-}
-function modelResponse(
-  finishReason = "stop",
-  tool?: { toolCallId: string; toolName: string; args: string },
-) {
-  return {
-    stream: new ReadableStream({
-      start(controller) {
-        for (const part of [
-          { type: "stream-start", warnings: [] },
-          { type: "text-start", id: "answer" },
-          { type: "text-delta", id: "answer", delta: "<message>Understood.</message>" },
-          { type: "text-end", id: "answer" },
-          ...(tool
-            ? [
-                { type: "tool-input-start", id: tool.toolCallId, toolName: tool.toolName },
-                { type: "tool-input-delta", id: tool.toolCallId, delta: tool.args },
-                { type: "tool-input-end", id: tool.toolCallId },
-                {
-                  type: "tool-call",
-                  toolCallId: tool.toolCallId,
-                  toolName: tool.toolName,
-                  input: tool.args,
-                },
-              ]
-            : []),
-          {
-            type: "finish",
-            finishReason,
-            usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
-          },
-        ])
-          controller.enqueue(part);
-        controller.close();
-      },
-    }),
-  };
-}
-function legacyAdapter(
-  onTurn: (input: Parameters<AgentModelSession["streamTurn"]>[0]) => void,
-  finishReason: "stop" | "max_tokens" | "tool_calls" = "stop",
-  toolCalls: import("../../lib/agent-model/types").AgentModelToolCall[] = [],
-): AgentModelAdapter {
-  return {
-    identity,
-    createSession: vi.fn(() => ({
-      streamTurn: (input: Parameters<AgentModelSession["streamTurn"]>[0]) => {
-        onTurn(input);
-        return {
-          async *[Symbol.asyncIterator]() {
-            yield { type: "text_delta" as const, text: "<message>Understood.</message>" };
-          },
-          final: async () => ({
-            finishReason,
-            toolCalls,
-            usage: null,
-            requestHash: "test",
-            timing: { firstChunkMs: 1, totalMs: 1 },
-          }),
-        };
-      },
-    })),
-  };
-}
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -230,59 +98,75 @@ describe("same-run runtime steering", () => {
     expect(failAgentRun).not.toHaveBeenCalled();
   });
 
-  it("continues Mastra after a final text step and retains the steered image and Skill", async () => {
-    const steering = controller();
-    const oldSkill = getProductSkillDefinition("photo-to-crayon")!;
-    const newSkill = getProductSkillDefinition("photo-to-oil-painting")!;
-    const initial = request();
-    initial.selectedSkill = oldSkill;
-    initial.system.push(
-      buildProductSkillSystemBlock({
-        kind: "explicit",
-        confidence: 1,
-        skill: oldSkill,
-        candidates: [],
-      })!,
-    );
-    const prompts: string[] = [];
-    const model = new MastraLanguageModelV2Mock({
-      doStream: async (options) => {
-        prompts.push(JSON.stringify(options.prompt));
-        if (prompts.length === 1) steering.pending.push({ ...steer(), selectedSkill: newSkill });
-        return modelResponse();
-      },
-    });
-    Object.defineProperty(model, "supportedUrls", { value: { "image/*": [/^https?:\/\/.*$/] } });
-    await runMastraAgentRuntime({
-      stream: stream(),
-      model: model as unknown as MastraAgentLanguageModel,
-      identity,
-      request: initial,
-      runId: "11111111-1111-4111-8111-111111111111",
-      projectId: "project",
-      userId: "user",
-      userMessage: "Describe the image.",
-      aiService,
-      steering: steering.api,
-    });
-    expect(prompts).toHaveLength(2);
-    expect(prompts[1]).toContain(referenceUrl);
-    expect(prompts[1]).toContain("Use this blue reference instead.");
-    expect(prompts[1]).not.toContain(JSON.stringify(oldSkill.instructions).slice(1, -1));
-    expect(initial.selectedSkill).toEqual(newSkill);
-    expect(initial.system.map((block) => block.text).join("\n")).not.toContain(
-      oldSkill.instructions,
-    );
-    expect(initial.initialMessages).toHaveLength(2);
-    expect(steering.api.markApplied).toHaveBeenCalledWith(["steer-1"], 1);
-    expect(finalizeAgentRun).toHaveBeenCalledWith(
-      expect.objectContaining({
+  it.each(["photo-to-oil-painting", "logo-brand-board"])(
+    "continues Mastra with the steered image and %s Skill",
+    async (skillId) => {
+      const steering = controller();
+      const oldSkill = getProductSkillDefinition("photo-to-crayon")!;
+      const newSkill = getProductSkillDefinition(skillId)!;
+      const initial = request();
+      initial.selectedSkill = oldSkill;
+      initial.system.push(
+        buildProductSkillSystemBlock({
+          kind: "explicit",
+          confidence: 1,
+          skill: oldSkill,
+          candidates: [],
+        })!,
+      );
+      const prompts: string[] = [];
+      const exposed: string[][] = [];
+      const input = { ...steer(), selectedSkill: newSkill };
+      const url = publicMediaAssets["/background-remover/portrait-original.webp"]!.url;
+      input.referenceImages = [url];
+      for (const segment of input.persistedContent) {
+        if (segment.type === "references") for (const item of segment.items) item.url = url;
+      }
+      const model = new MastraLanguageModelV2Mock({
+        doStream: async (options) => {
+          exposed.push((options.tools ?? []).map((tool) => tool.name));
+          prompts.push(JSON.stringify(options.prompt));
+          if (prompts.length === 1) steering.pending.push(input);
+          return modelResponse();
+        },
+      });
+      Object.defineProperty(model, "supportedUrls", { value: { "image/*": [/^https?:\/\/.*$/] } });
+      await runMastraAgentRuntime({
+        stream: stream(),
+        model: model as unknown as MastraAgentLanguageModel,
+        identity,
+        request: initial,
         runId: "11111111-1111-4111-8111-111111111111",
-        status: "completed",
-      }),
-    );
-    expect(failAgentRun).not.toHaveBeenCalled();
-  });
+        projectId: "project",
+        userId: "user",
+        userMessage: "Describe the image.",
+        aiService,
+        steering: steering.api,
+      });
+      expect(prompts).toHaveLength(2);
+      expect(prompts[1]).toContain(url);
+      expect(prompts[1]).toContain("Use this blue reference instead.");
+      expect(prompts[1]).not.toContain(JSON.stringify(oldSkill.instructions).slice(1, -1));
+      expect(initial.selectedSkill).toEqual(newSkill);
+      expect(initial.system.map((block) => block.text).join("\n")).not.toContain(
+        oldSkill.instructions,
+      );
+      expect(exposed[0]).not.toContain("create_brand_board");
+      if (skillId === "logo-brand-board") {
+        expect(prompts[1]).toContain("Current logo candidates");
+        expect(exposed[1]).toContain("create_brand_board");
+        expect(exposed[1]).not.toContain("generate_image");
+      } else expect(initial.initialMessages).toHaveLength(2);
+      expect(steering.api.markApplied).toHaveBeenCalledWith(["steer-1"], 1);
+      expect(finalizeAgentRun).toHaveBeenCalledWith(
+        expect.objectContaining({
+          runId: "11111111-1111-4111-8111-111111111111",
+          status: "completed",
+        }),
+      );
+      expect(failAgentRun).not.toHaveBeenCalled();
+    },
+  );
 
   it.each(["legacy", "mastra"])(
     "keeps inputs pending when %s reaches its token cap",

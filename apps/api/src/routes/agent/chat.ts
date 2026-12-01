@@ -42,6 +42,7 @@ import { createAgentQuestionLifecycle, questionClearance } from "./agent-questio
 import { finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
 import { runAgentRuntime } from "./agent-runtime";
 import { createAgentSteeringController } from "./agent-steering-controller";
+import { boardLogoInput } from "./brand-board-spec";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import { briaDecompositionInformation, isBriaInformationQuestion } from "./decompose-intent";
 import { loadRecentGenerationTaskContext } from "./generation-task-context";
@@ -413,7 +414,7 @@ chatRoute.post("/", async (c) => {
     loadRecentGenerationTaskContext(body.projectId, session.user.id),
   ]);
   const taskSummaries = generationTaskContext.summaries;
-  const referenceImages = body.referenceImages;
+  let referenceImages = body.referenceImages;
   const referenceCatalog = buildConversationReferenceCatalog({
     currentContent: body.persistedContent,
     chatHistory,
@@ -421,7 +422,31 @@ chatRoute.post("/", async (c) => {
     projectId: body.projectId,
   });
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
+  let boardLogoContext: string | undefined;
+  const boardSelected = skillRoute.skill?.id === "logo-brand-board";
+  if (boardSelected && skillSystemBlock) {
+    try {
+      const logos = await boardLogoInput({
+        referenceCatalog,
+        canvasContext: body.canvasContext,
+        projectId: body.projectId,
+        userId: session.user.id,
+        brandContext: brandContext ?? undefined,
+        userMessage: body.message,
+      });
+      boardLogoContext = logos.text;
+      referenceImages = [...new Set([...logos.urls, ...(referenceImages ?? [])])];
+    } catch {
+      return errors.forbidden(c, "The selected logo is unavailable");
+    }
+  }
   const agentTools = await buildAgentTools({
+    boardSelected,
+    includeBrandBoard:
+      boardSelected ||
+      body.canvasContext.shapes.some(
+        (shape) => shape.type === "frame" && shape.id.startsWith("shape:brand-board-"),
+      ),
     includeV2CanvasTools: Boolean(mastraModel),
     includeWebResearch: includeAgentWebResearch(),
   });
@@ -448,6 +473,9 @@ chatRoute.post("/", async (c) => {
     enableCanvasHarness: Boolean(mastraModel),
   });
   const modelRequest = sessionRequest.request;
+  if (boardLogoContext) {
+    modelRequest.initialMessages.push({ role: "user", content: boardLogoContext });
+  }
   modelRequest.selectedSkill = skillRoute.skill;
   const requestSnapshot = {
     system: modelRequest.system.map((block) => ({

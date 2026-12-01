@@ -110,6 +110,7 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"image_decompose", DecomposeImageRequest | DecomposeImageTaskPayload>;
 
 type SubmitGenerationTaskOptions = {
+  signal?: AbortSignal;
   taskId?: string;
   idempotencyKey?: string;
 };
@@ -424,6 +425,7 @@ async function submitGenerationTaskInternal(
           : baseRequestPayload;
       const persistedRequestPayload = attachGenerationExecutionSpec(requestPayload, executionSpec);
 
+      options?.signal?.throwIfAborted();
       await tx.insert(generationTasks).values({
         id: taskId,
         projectId: input.projectId,
@@ -441,6 +443,28 @@ async function submitGenerationTaskInternal(
         executionPhase: executionEngine === "cloudflare_workflow" ? "dispatching" : null,
       });
 
+      const origin = input.metadata?.agent;
+      if (
+        source === "agent" &&
+        origin?.toolName === "create_brand_board" &&
+        input.metadata?.brandBoard &&
+        input.projectId
+      ) {
+        await tx.insert(agentEvents).values({
+          runId: origin.runId,
+          projectId: input.projectId,
+          userId: input.userId,
+          type: "tool_status",
+          payload: {
+            toolCallId: origin.toolCallId,
+            toolName: origin.toolName,
+            status: "pending",
+            taskId,
+            costsCredits: true,
+            mutatesCanvas: true,
+          },
+        });
+      }
       if (layerizeBilling?.complimentary) {
         await markComplimentaryReservationTx(tx, taskId);
       }

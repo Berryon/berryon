@@ -1,3 +1,4 @@
+import { boardSlotIdSchema } from "./brand-board";
 import { mediaReferenceSchema } from "./media-reference";
 /**
  * Operation-tagged request payloads for generation tasks.
@@ -112,6 +113,9 @@ export const generationTaskMetadataSchema = z.object({
   marketingTool: generationTaskMarketingToolMetadataSchema.optional(),
   moodboard: generationTaskMoodboardMetadataSchema.optional(),
   agent: generationTaskAgentOriginSchema.optional(),
+  brandBoard: z
+    .object({ boardId: z.guid(), slotId: boardSlotIdSchema, attempt: z.number().int().positive() })
+    .optional(),
   agentArtifact: generationTaskAgentArtifactSchema.optional(),
   layerizeBilling: generationTaskLayerizeBillingSchema.optional(),
 });

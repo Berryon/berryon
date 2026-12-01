@@ -10,7 +10,7 @@ const metadata = {
 
 describe("native agent skill schemas", () => {
   it("validates metadata and snapshots", () => {
-    expect(agentSkillMetadataSchema.parse(metadata)).toEqual(metadata);
+    expect(agentSkillMetadataSchema.parse(metadata)).toEqual({ ...metadata, kind: "effect" });
     expect(
       agentSkillSnapshotSchema.parse({
         ...metadata,
@@ -23,7 +23,23 @@ describe("native agent skill schemas", () => {
           aspectRatio: "auto",
         },
       }),
-    ).toMatchObject({ id: metadata.id, references: { "recipe.md": "fixed recipe" } });
+    ).toMatchObject({
+      id: metadata.id,
+      version: metadata.version,
+      kind: "effect",
+      references: { "recipe.md": "fixed recipe" },
+    });
+  });
+  it("accepts a deliverable snapshot without a recipe", () => {
+    const snapshot = {
+      ...metadata,
+      id: "logo-brand-board",
+      kind: "deliverable",
+      instructions: "Build a board.",
+      references: {},
+    };
+    expect(agentSkillSnapshotSchema.parse(snapshot)).toEqual(snapshot);
+    expect(agentSkillSnapshotSchema.safeParse({ ...snapshot, kind: "effect" }).success).toBe(false);
   });
   it("rejects unknown fields and invalid ids", () => {
     expect(() => agentSkillMetadataSchema.parse({ ...metadata, extra: true })).toThrow();

@@ -58,6 +58,7 @@ export interface RunMastraAgentRuntimeParams {
   steering?: AgentSteeringController;
   questionState?: {
     questionStep?: boolean;
+    boardLogoChoice?: string;
     currentEditRequest?: string;
     confirmedBriaChoice?: EmitActionContext["confirmedBriaChoice"];
     confirmedDecompositionMode?: EmitActionContext["confirmedDecompositionMode"];

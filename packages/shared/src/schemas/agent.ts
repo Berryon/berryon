@@ -1,9 +1,12 @@
+export * from "./brand-board";
+
 import { z } from "zod";
 import { PAID_PLAN_TIERS } from "../config/plans";
 import { agentContextSchema } from "./agent-context";
 import { agentQuestionReceiptSchema, agentQuestionSchema } from "./agent-question";
 import { agentSkillMetadataSchema } from "./agent-skills";
 import { aiModelSchema, videoModelSchema } from "./ai-image";
+import { boardDispatchSchema, boardSlotIdSchema } from "./brand-board";
 import {
   generationTaskCreditsReservationStatusSchema,
   generationTaskResultSchema,
@@ -211,6 +214,9 @@ export const generateVideoErrorActionSchema = z.object({
 
 export const generationTaskSubmittedActionSchema = z.object({
   _type: z.literal("generation_task_submitted"),
+  ...canvasActionCorrelationSchema,
+  boardId: z.guid().optional(),
+  slotId: boardSlotIdSchema.optional(),
   taskId: z.string(),
   projectId: z.string(),
   mediaType: z.enum(["image", "video"]),
@@ -243,6 +249,11 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
   generateVideoResultActionSchema,
   generateVideoErrorActionSchema,
   generationTaskSubmittedActionSchema,
+  z.object({
+    _type: z.literal("create_brand_board"),
+    ...canvasActionCorrelationSchema,
+    board: boardDispatchSchema,
+  }),
   createScriptActionSchema,
   updateScriptActionSchema,
 ]);
@@ -369,7 +380,7 @@ export const agentComposerSkillSegmentSchema = z.object({
 
 export const agentMessageSkillSegmentSchema = z.object({
   type: z.literal("skill"),
-  skill: agentSkillMetadataSchema,
+  skill: agentSkillMetadataSchema.extend({ kind: agentSkillMetadataSchema.shape.kind.optional() }),
   source: z.enum(["user_selected", "inherited"]).optional(),
 });
 

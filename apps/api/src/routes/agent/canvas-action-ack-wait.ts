@@ -16,6 +16,7 @@ export async function waitForCanvasActionAcks(input: {
   toolCallIds: string[];
   signal?: AbortSignal;
   timeoutMs?: number;
+  saveOnly?: boolean;
 }): Promise<Map<string, CanvasActionAckResult> | null> {
   const deadline = Date.now() + (input.timeoutMs ?? 30_000);
   const requestedToolCallIds = new Set(input.toolCallIds);
@@ -38,11 +39,13 @@ export async function waitForCanvasActionAcks(input: {
       const payload = row.payload as {
         toolCallId?: unknown;
         status?: unknown;
+        taskId?: unknown;
         error?: unknown;
         canvasContext?: unknown;
       };
       if (
         typeof payload.toolCallId === "string" &&
+        (!input.saveOnly || !payload.taskId) &&
         requestedToolCallIds.has(payload.toolCallId) &&
         (payload.status === "success" || payload.status === "error")
       ) {

@@ -38,6 +38,7 @@ describe("skill history", () => {
     const owner = await createTestUser();
     const project = await createTestProject(owner.id);
     const official = getProductSkillDefinition("photo-to-crayon")!;
+    if (official.kind !== "effect") throw new Error("Expected effect fixture");
     const oldSnapshot = {
       ...official,
       version: "old-version",

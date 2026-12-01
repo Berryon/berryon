@@ -18,7 +18,7 @@ vi.mock("../../lib/media-resource-access", () => ({
 }));
 
 import { handleInspectImage } from "./image-inspection";
-import { productSkillRegistry } from "./skill-registry";
+import { effectSkillRegistry } from "./skill-registry";
 import { handleGenerateImage, handleGenerateVideo } from "./tool-handlers";
 
 const stream = { writeSSE: vi.fn().mockResolvedValue(undefined) };
@@ -141,7 +141,7 @@ describe("generation tool reference sizing", () => {
   });
 
   it("frames a retro poster at 3:4 even with landscape source and conflicting requested settings", async () => {
-    const selectedSkill = productSkillRegistry.find(
+    const selectedSkill = effectSkillRegistry.find(
       (skill) => skill.id === "retro-geometric-poster-maker",
     )!;
     const result = await handleGenerateImage(
@@ -203,7 +203,7 @@ describe("generation tool reference sizing", () => {
   );
 
   it("preserves the selected source framing for Future Art", async () => {
-    const selectedSkill = productSkillRegistry.find(
+    const selectedSkill = effectSkillRegistry.find(
       (skill) => skill.id === "ai-future-art-generator",
     );
     expect(selectedSkill).toBeDefined();
@@ -310,7 +310,7 @@ describe("generation tool reference sizing", () => {
   });
 
   it("does not inherit source dimensions from a style-only reference or a selected effect", async () => {
-    for (const selectedSkill of [undefined, productSkillRegistry[0]]) {
+    for (const selectedSkill of [undefined, effectSkillRegistry[0]]) {
       await handleGenerateImage(
         {
           toolUseId: `style-${selectedSkill?.id ?? "general"}`,
@@ -324,7 +324,7 @@ describe("generation tool reference sizing", () => {
     expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(2);
     expect(mockSubmitGenerationTask.mock.calls[0][0].request.aspectRatio).toBe("1:1");
     expect(mockSubmitGenerationTask.mock.calls[1][0].request.aspectRatio).toBe(
-      productSkillRegistry[0]!.recipe.aspectRatio,
+      effectSkillRegistry[0]!.recipe.aspectRatio,
     );
     expect(readVerifiedImageDimensions).not.toHaveBeenCalled();
   });

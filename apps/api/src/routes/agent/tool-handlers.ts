@@ -45,7 +45,7 @@ import {
 import { agentKlingLongImageOptions } from "./kling-long-image";
 import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
 import { recordAgentSkillUsage } from "./skill-history";
-import { getProductSkillDefinition } from "./skill-registry";
+import { resolveEffectSkill } from "./skill-registry";
 import type { AgentToolHandler, EmitActionContext, SSEStream } from "./tool-execution";
 
 async function emitCanvasAction(
@@ -98,7 +98,7 @@ function buildAgentTaskMetadata(
   };
 }
 
-async function requireAgentGenerationClearance(
+export async function requireAgentGenerationClearance(
   tool: Parameters<AgentToolHandler>[0],
   stream: SSEStream,
   ctx: Parameters<AgentToolHandler>[2],
@@ -154,11 +154,8 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       "图片生成失败",
     );
   }
-  const effectId = tool.input.effectSkillId ?? ctx.selectedSkill?.id;
-  let effect = ctx.selectedSkill;
-  if (!effect && typeof effectId === "string") {
-    effect = getProductSkillDefinition(effectId);
-  }
+  const effectId = tool.input.effectSkillId;
+  const effect = resolveEffectSkill(ctx.selectedSkill, effectId);
   if (effectId !== undefined && (!effect || effect.id !== effectId)) {
     const error = "Choose a valid effect Skill before generating.";
     ctx.toolResultTexts.push({
