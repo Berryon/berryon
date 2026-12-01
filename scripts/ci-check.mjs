@@ -192,6 +192,14 @@ const API_FOCUSED_TEST_MAP = new Map([
     ],
   ],
   ["scripts/generate-dreamcore-proofs.ts", ["src/routes/marketing-tools/internal-prompts.test.ts"]],
+  [
+    "scripts/generate-product-and-restoration-proofs.ts",
+    ["src/routes/marketing-tools/internal-prompts.test.ts"],
+  ],
+  [
+    "scripts/generate-hair-color-proofs.ts",
+    ["src/routes/marketing-tools/internal-prompts.test.ts"],
+  ],
   ["scripts/migrate-media-bucket.ts", ["src/lib/media-cover.test.ts"]],
   ["scripts/apply-r2-lifecycle.ts", ["src/lib/media-cover.test.ts"]],
   ...[
