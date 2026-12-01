@@ -200,6 +200,7 @@ const API_FOCUSED_TEST_MAP = new Map([
     "scripts/generate-hair-color-proofs.ts",
     ["src/routes/marketing-tools/internal-prompts.test.ts"],
   ],
+  ["scripts/generate-dance-proofs.ts", ["src/routes/marketing-tools/index.test.ts"]],
   ["scripts/migrate-media-bucket.ts", ["src/lib/media-cover.test.ts"]],
   ["scripts/apply-r2-lifecycle.ts", ["src/lib/media-cover.test.ts"]],
   ...[

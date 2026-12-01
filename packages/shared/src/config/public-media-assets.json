@@ -7972,5 +7972,41 @@
     "contentType": "image/webp",
     "width": 1024,
     "height": 1280
+  },
+  "/ai-dance-generator/duo-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/fb5261618f37adc8/ai-dance-generator/duo-poster.webp",
+    "sha256": "fb5261618f37adc81d687e9ce9d5739255aa21be910855a57d5010494318bfa4",
+    "bytes": 30782,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 1280
+  },
+  "/ai-dance-generator/duo.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/e538ddba0336b6b8/ai-dance-generator/duo.mp4",
+    "sha256": "e538ddba0336b6b83c3658814ad17c8157c53d8ab49af4516a4b9e0c03557176",
+    "bytes": 1125695,
+    "contentType": "video/mp4"
+  },
+  "/ai-dance-generator/og.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/16553834568b176f/ai-dance-generator/og.webp",
+    "sha256": "16553834568b176f91498c343d4477a6f01861af94f99a38475eb3dc2ac21ff7",
+    "bytes": 16666,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 630
+  },
+  "/ai-dance-generator/solo-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/8d3a751dd8c91f0e/ai-dance-generator/solo-poster.webp",
+    "sha256": "8d3a751dd8c91f0ebf97724ba74ac8bfb11bc68d2a3a31d035cb1c9543b89dd4",
+    "bytes": 21286,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 1280
+  },
+  "/ai-dance-generator/solo.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/3fd5d27cb7c1ea3c/ai-dance-generator/solo.mp4",
+    "sha256": "3fd5d27cb7c1ea3c3c16fb3ac540cb5b5b92a15d38d52918bf44ac7d18f04a1f",
+    "bytes": 829495,
+    "contentType": "video/mp4"
   }
 }

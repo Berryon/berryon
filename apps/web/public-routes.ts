@@ -428,6 +428,12 @@ export const publicRouteEntries = [
     locales: [],
   },
   {
+    id: "ai-dance-generator",
+    path: "ai-dance-generator",
+    module: "pages/public/ai-dance-generator.tsx",
+    locales: [],
+  },
+  {
     id: "ai-christmas-video",
     path: "ai-christmas-video",
     module: "pages/public/ai-christmas-video.tsx",
