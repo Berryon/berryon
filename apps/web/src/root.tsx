@@ -11,6 +11,7 @@ import {
 } from "react-router";
 import { Toaster } from "sonner";
 import { siteUrl } from "../marketing/lib/routes";
+import interFontUrl from "./assets/fonts/inter-variable.woff2?url";
 import { AccountSignUpAnalytics } from "./components/analytics/account-signup-analytics";
 import { GoogleAnalytics } from "./components/analytics/google-analytics";
 import { SentryUserSync } from "./components/analytics/sentry-user-sync";
@@ -101,7 +102,7 @@ export function Layout({ children }: { children: ReactNode }) {
         ) : (
           <link
             rel="preload"
-            href="/fonts/inter-variable.woff2"
+            href={interFontUrl}
             as="font"
             type="font/woff2"
             crossOrigin="anonymous"
