@@ -252,21 +252,23 @@ test("getTaskActivityTimestamp keeps active task time stable across refreshes", 
 });
 
 test("getTaskFeedGroups groups tasks by activity calendar day", () => {
+  // Groups follow the viewer's local calendar, so build the instants in local time.
+  const local = (day: number, hour: number) => new Date(2026, 4, day, hour).toISOString();
   const today = createTask("0197d936-0d17-7d1d-a910-94642e2597f9", {
-    finishedAt: "2026-05-28T06:00:00.000Z",
-    updatedAt: "2026-05-28T06:00:00.000Z",
+    finishedAt: local(28, 9),
+    updatedAt: local(28, 9),
   });
   const yesterday = createTask("0197d936-0d17-7d1d-a910-94642e2597e1", {
-    finishedAt: "2026-05-27T14:00:00.000Z",
-    updatedAt: "2026-05-27T14:00:00.000Z",
+    finishedAt: local(27, 22),
+    updatedAt: local(27, 22),
   });
   const earlier = createTask("0197d936-0d17-7d1d-a910-94642e2597e2", {
-    finishedAt: "2026-05-20T14:00:00.000Z",
-    updatedAt: "2026-05-20T14:00:00.000Z",
+    finishedAt: local(20, 22),
+    updatedAt: local(20, 22),
   });
 
   assert.deepEqual(
-    getTaskFeedGroups([earlier, today, yesterday], new Date("2026-05-28T08:00:00.000Z")).map(
+    getTaskFeedGroups([earlier, today, yesterday], new Date(2026, 4, 28, 16)).map(
       (group) => ({
         key: group.key,
         taskIds: group.tasks.map((task) => task.id),
