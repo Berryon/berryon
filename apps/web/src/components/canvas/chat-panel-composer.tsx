@@ -632,11 +632,13 @@ export function ChatPanelComposer({
         </div>
         {document.skill && document.references.length === 0 && (
           <p className="px-4 pb-2 text-xs text-muted-foreground" role="status">
-            {t(
-              document.skill.skillId === "retro-geometric-poster-maker"
-                ? "chat.skills.requiredPhoto"
-                : "chat.skills.optionalReference",
-            )}
+            {document.skill.skillId === "logo-brand-board"
+              ? t("brandBoard.input")
+              : t(
+                  document.skill.skillId === "retro-geometric-poster-maker"
+                    ? "chat.skills.requiredPhoto"
+                    : "chat.skills.optionalReference",
+                )}
           </p>
         )}
         <div className="flex min-w-0 items-center gap-1 px-3 pb-1">

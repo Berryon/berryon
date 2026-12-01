@@ -170,3 +170,20 @@ test("restoring an editor draft removes obsolete skill chips and keeps the messa
   assert.deepEqual(restored.editorJson.content?.[0].content, [text]);
   assert.deepEqual(restored.content, [{ type: "text", content: text.text }]);
 });
+
+test("a deliverable alone survives draft restoration and serialization", () => {
+  const doc = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "composerSkill", attrs: { skillId: "logo-brand-board", title: "Brand board" } },
+        ],
+      },
+    ],
+  };
+  assert.deepEqual(serializeComposerDocument(removeUnsupportedComposerSkills(doc)).content, [
+    { type: "skill", skillId: "logo-brand-board" },
+  ]);
+});

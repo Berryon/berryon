@@ -1,5 +1,5 @@
 import { CaretDownIcon, CheckIcon, PuzzlePieceIcon } from "@phosphor-icons/react";
-import { type AgentSkillMetadata, isAgentEffectSkillId } from "@repo/shared";
+import type { AgentSkillMetadata } from "@repo/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
@@ -7,11 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { api, unwrap } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { styleCollection } from "../../../marketing/data/style-collection";
+import { homeSkills } from "@/pages/home/home-skills";
 import type { ComposerSkillAttrs } from "./chat-composer-skill-node";
 import {
   initialPreviewSkillId,
   previewSkill,
+  productSkillsForPicker,
   type SkillPickerRowTone,
   skillPickerRowTone,
   skillShownInPreview,
@@ -43,7 +44,7 @@ export function SkillPicker({
     if (!open || skills.length > 0) return;
     setLoading(true);
     void unwrap(api.api.agent.skills.list.$post({}))
-      .then((data) => setSkills(data.skills.filter((skill) => isAgentEffectSkillId(skill.id))))
+      .then((data) => setSkills(productSkillsForPicker(data.skills)))
       .catch(() => setSkills([]))
       .finally(() => setLoading(false));
   }, [open, skills.length]);
@@ -93,32 +94,45 @@ export function SkillPicker({
         {!loading && shownSkill ? (
           <div className="grid h-[min(70dvh,480px)] max-h-[min(70dvh,var(--radix-popover-content-available-height,70dvh))] grid-rows-[minmax(0,10rem)_minmax(0,1fr)] overflow-hidden md:grid-cols-[minmax(150px,0.7fr)_minmax(280px,1.3fr)] md:grid-rows-1">
             <div className="min-h-0 overflow-y-auto overscroll-contain border-border md:border-r">
-              {skills.map((skill) => {
-                const title = t(`agent.skills.${skill.id}`, { defaultValue: skill.title });
-                const tone = skillPickerRowTone(skill.id, shownSkill.id, committedSkillId);
-                const committed = tone === "selected" || tone === "selected-preview";
+              {(["deliverable", "effect"] as const).map((kind) => {
+                const group = skills.filter((skill) => skill.kind === kind);
+                if (!group.length) return null;
                 return (
-                  <button
-                    type="button"
-                    key={skill.id}
-                    onClick={() => setPreviewSkillId(previewSkill(previewSkillId, skill.id))}
-                    onFocus={() => setPreviewSkillId(previewSkill(previewSkillId, skill.id))}
-                    onMouseEnter={() => setPreviewSkillId(previewSkill(previewSkillId, skill.id))}
-                    aria-pressed={committed}
-                    className={cn(
-                      "flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs transition-colors",
-                      SKILL_ROW_CLASS[tone],
-                    )}
-                  >
-                    <span className="min-w-0 flex-1 truncate">{title}</span>
-                    {committed ? (
-                      <CheckIcon
-                        className="h-3.5 w-3.5 shrink-0"
-                        weight="bold"
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                  </button>
+                  <section key={kind}>
+                    <h3 className="px-3 pt-3 pb-1 text-xs font-semibold">
+                      {t(kind === "deliverable" ? "brandBoard.deliverables" : "brandBoard.effects")}
+                    </h3>
+                    {group.map((skill) => {
+                      const title = t(`agent.skills.${skill.id}`, { defaultValue: skill.title });
+                      const tone = skillPickerRowTone(skill.id, shownSkill.id, committedSkillId);
+                      const committed = tone === "selected" || tone === "selected-preview";
+                      return (
+                        <button
+                          type="button"
+                          key={skill.id}
+                          onClick={() => setPreviewSkillId(previewSkill(previewSkillId, skill.id))}
+                          onFocus={() => setPreviewSkillId(previewSkill(previewSkillId, skill.id))}
+                          onMouseEnter={() =>
+                            setPreviewSkillId(previewSkill(previewSkillId, skill.id))
+                          }
+                          aria-pressed={committed}
+                          className={cn(
+                            "flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs transition-colors",
+                            SKILL_ROW_CLASS[tone],
+                          )}
+                        >
+                          <span className="min-w-0 flex-1 truncate">{title}</span>
+                          {committed ? (
+                            <CheckIcon
+                              className="h-3.5 w-3.5 shrink-0"
+                              weight="bold"
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </section>
                 );
               })}
             </div>
@@ -147,7 +161,7 @@ function SkillPreview({
   t: ReturnType<typeof useTranslation<"canvas">>["t"];
 }) {
   const title = t(`agent.skills.${skill.id}`, { defaultValue: skill.title });
-  const style = styleCollection.find((item) => item.route === `/${skill.id}`);
+  const style = homeSkills.find((item) => item.route === `/${skill.id}`);
   const requiresPhoto = style && "requiresPhoto" in style;
   const description = t(`agent.skills.${skill.id}Description`, {
     defaultValue: style?.copy.en[1] ?? skill.description,
@@ -163,7 +177,9 @@ function SkillPreview({
           <p className="text-sm font-semibold text-foreground">{title}</p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
           <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground/80">
-            {t(requiresPhoto ? "chat.skills.requiredPhoto" : "chat.skills.optionalReference")}
+            {skill.id === "logo-brand-board"
+              ? t("brandBoard.input")
+              : t(requiresPhoto ? "chat.skills.requiredPhoto" : "chat.skills.optionalReference")}
           </p>
         </div>
         {style ? (

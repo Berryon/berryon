@@ -1,3 +1,4 @@
+import { brandBoard } from "./brand-board";
 import { actionBar } from "./canvas-action-bar";
 import { agentEvents } from "./canvas-agent-events";
 import { annotationEdit } from "./canvas-annotation-edit";
@@ -8,6 +9,7 @@ import { debugShape } from "./canvas-debug-shape";
 import { canvasDefaults } from "./canvas-defaults";
 import { canvasErrors } from "./canvas-errors";
 import { floatingToolbar } from "./canvas-floating-toolbar";
+import { imagePreview } from "./canvas-image-preview";
 import { modelDescriptions } from "./canvas-model-descriptions";
 import { canvasPublish } from "./canvas-publish";
 import { sketchBoard } from "./canvas-sketch-board";
@@ -17,21 +19,10 @@ import { taskDetail } from "./canvas-task-detail";
 import { canvasTopBarMenu } from "./canvas-top-bar-menu";
 
 export const canvas = {
+  brandBoard,
   appendLab,
   newModel: "NEW",
-  imagePreview: {
-    open: "放大查看",
-    description: "使用控件或滚轮缩放，拖动画面平移，也可聚焦图片后使用方向键平移。按 Esc 关闭。",
-    close: "关闭预览",
-    zoomOut: "缩小",
-    zoomIn: "放大",
-    fit: "适应窗口",
-    actualSize: "1:1",
-    actualSizeDescription: "100%：一个图片像素对应一个 CSS 像素",
-    loading: "正在加载原图…",
-    loadFailed: "原图加载失败。",
-    retry: "重试",
-  },
+  imagePreview,
   mediaPreview: {
     back: "返回画布",
     download: "下载",
@@ -115,6 +106,8 @@ export const canvas = {
   chat,
   agent: {
     skills: {
+      "logo-brand-board": brandBoard.title,
+      "logo-brand-boardDescription": brandBoard.description,
       "ai-future-art-generator": "未来技术风",
       "ai-future-art-generatorDescription":
         "根据文字或参考照片，制作未来感产品广告、演出海报或概念插画。",

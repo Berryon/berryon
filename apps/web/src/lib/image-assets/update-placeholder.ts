@@ -79,7 +79,7 @@ export const updatePlaceholderWithImage = async (
   // Get current meta and update it
   const longImage = currentMeta.modelId === KLING_V4_LONG_IMAGE_MODEL_ID;
   const frame =
-    currentMeta.modelId === "inpaint" || shape.props.crop
+    currentMeta.brandBoardSlot || currentMeta.modelId === "inpaint" || shape.props.crop
       ? undefined
       : longImage
         ? getLongImageResultFrame(
@@ -127,6 +127,10 @@ export const updatePlaceholderWithImage = async (
     requestedHeight: currentMeta.requestedHeight,
     generatedAt: Date.now(),
     ...metaOverride,
+    ...(currentMeta.brandBoardSlot && {
+      brandBoardSlot: currentMeta.brandBoardSlot,
+      name: currentMeta.name,
+    }),
     imageId: metaOverride?.imageId ?? imageId,
     originalWidth: metaOverride?.originalWidth ?? dimensions.width,
     originalHeight: metaOverride?.originalHeight ?? dimensions.height,
@@ -144,21 +148,25 @@ export const updatePlaceholderWithImage = async (
       : newMeta;
 
   // Update shape with new asset and meta
-  const updated = safeUpdateShape(
-    editor,
-    {
-      id: shapeId as TLShapeId,
-      type: "image",
-      ...(frame && { x: frame.x, y: frame.y }),
-      props: {
-        assetId: newAssetId,
-        ...(frame && { w: frame.w, h: frame.h }),
+  const update = () => {
+    const updated = safeUpdateShape(
+      editor,
+      {
+        id: shapeId as TLShapeId,
+        type: "image",
+        ...(frame && { x: frame.x, y: frame.y }),
+        props: {
+          assetId: newAssetId,
+          ...(frame && { w: frame.w, h: frame.h }),
+        },
+        meta: resolvedMeta,
       },
-      meta: resolvedMeta,
-    },
-    false,
-  );
-  if (!updated) throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
+      false,
+    );
+    if (!updated) throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
+  };
+  if (currentMeta.brandBoardSlot) editor.run(update, { ignoreShapeLock: true });
+  else update();
 };
 
 // Update placeholder shape with video result.

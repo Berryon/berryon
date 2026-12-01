@@ -5,6 +5,9 @@
 
 import type { AgentAction } from "@repo/shared";
 import type { Editor } from "tldraw";
+import { useAgentStore } from "@/stores/use-agent-store";
+import { useAIStore } from "@/stores/use-ai-store";
+import { executeBrandBoard } from "./brand-board";
 import { executeGenerationTaskSubmitted } from "./image-actions";
 import { executeCreateScript, executeUpdateScript } from "./script-actions";
 import { executeArrangeShapes, executeMoveShape, executeSelectShape } from "./shape-actions";
@@ -45,6 +48,15 @@ export function executeAction(
 
     case "generation_task_submitted":
       return executeGenerationTaskSubmitted(action, editor);
+
+    case "create_brand_board":
+      return executeBrandBoard(
+        action,
+        editor,
+        () =>
+          useAgentStore.getState().editorRef === editor &&
+          useAIStore.getState().projectId === action.projectId,
+      );
 
     case "create_script":
       return executeCreateScript(action, editor);

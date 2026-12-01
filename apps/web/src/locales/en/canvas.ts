@@ -1,3 +1,4 @@
+import { brandBoard } from "./brand-board";
 import { actionBar } from "./canvas-action-bar";
 import { agentEvents } from "./canvas-agent-events";
 import { annotationEdit } from "./canvas-annotation-edit";
@@ -8,6 +9,7 @@ import { debugShape } from "./canvas-debug-shape";
 import { canvasDefaults } from "./canvas-defaults";
 import { canvasErrors } from "./canvas-errors";
 import { floatingToolbar } from "./canvas-floating-toolbar";
+import { imagePreview } from "./canvas-image-preview";
 import { modelDescriptions } from "./canvas-model-descriptions";
 import { canvasPublish } from "./canvas-publish";
 import { sketchBoard } from "./canvas-sketch-board";
@@ -17,22 +19,10 @@ import { taskDetail } from "./canvas-task-detail";
 import { canvasTopBarMenu } from "./canvas-top-bar-menu";
 
 export const canvas = {
+  brandBoard,
   appendLab,
   newModel: "NEW",
-  imagePreview: {
-    open: "View larger",
-    description:
-      "Zoom with the controls or scroll wheel. Drag to pan, or focus the image and use arrow keys. Press Escape to close.",
-    close: "Close preview",
-    zoomOut: "Zoom out",
-    zoomIn: "Zoom in",
-    fit: "Fit",
-    actualSize: "1:1",
-    actualSizeDescription: "100%: one image pixel per CSS pixel",
-    loading: "Loading original image…",
-    loadFailed: "Could not load the original image.",
-    retry: "Retry",
-  },
+  imagePreview,
   mediaPreview: {
     back: "Back to canvas",
     download: "Download",
@@ -119,6 +109,8 @@ export const canvas = {
   chat,
   agent: {
     skills: {
+      "logo-brand-board": brandBoard.title,
+      "logo-brand-boardDescription": brandBoard.description,
       "ai-future-art-generator": "Future Art",
       "ai-future-art-generatorDescription":
         "Create a futuristic product campaign, concert poster or concept illustration from a brief or a reference photo.",

@@ -1,3 +1,9 @@
+import { type AgentSkillMetadata, isAgentProductSkillId } from "@repo/shared";
+export function productSkillsForPicker(skills: AgentSkillMetadata[]) {
+  return skills
+    .filter((skill) => isAgentProductSkillId(skill.id))
+    .sort((a, b) => Number(b.kind === "deliverable") - Number(a.kind === "deliverable"));
+}
 export type SkillPickerRowTone = "idle" | "preview" | "selected" | "selected-preview";
 
 /** Hover, focus, and row clicks only choose what the detail pane shows. */

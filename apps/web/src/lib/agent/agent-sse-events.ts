@@ -176,7 +176,9 @@ export async function processSSEEvent(
             name: action.name,
           });
         }
-        const success = (await options.executeCanvasAction?.(action, { editor })) ?? true;
+        const success =
+          (await options.executeCanvasAction?.(action, { editor })) ??
+          action._type !== "create_brand_board";
         if (
           success &&
           (!options.request ||
@@ -184,6 +186,8 @@ export async function processSSEEvent(
         ) {
           store.addExecutedAction(action);
         }
+        // The frame save and the terminal result each have their own acknowledgement.
+        if (action._type === "generation_task_submitted" && action.boardId) break;
         if ("runId" in action && "projectId" in action && "toolCallId" in action) {
           if (action.runId && action.projectId && action.toolCallId) {
             return {

@@ -127,7 +127,9 @@ export function HomePromptPanel({
           </div>
           {selectedSkill && (readyCount === 0 || (requiresPhoto && readyCount > 1)) ? (
             <p className="mt-2 text-xs text-muted-foreground" role="status">
-              {t(requiresPhoto ? "home.skills.requiredPhoto" : "home.skills.optionalReference")}
+              {selectedSkill.skillId === "logo-brand-board"
+                ? t("canvas:brandBoard.input")
+                : t(requiresPhoto ? "home.skills.requiredPhoto" : "home.skills.optionalReference")}
             </p>
           ) : null}
         </div>

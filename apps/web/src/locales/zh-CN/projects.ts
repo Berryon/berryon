@@ -119,8 +119,8 @@ export const projects = {
     },
     skills: {
       eyebrow: "产品 Skill",
-      title: "从成熟风格开始",
-      description: "点击卡片查看效果，选择喜欢的风格开始创作。",
+      title: "选择创作技能",
+      description: "预览品牌板或视觉效果，选择适合项目的技能。",
       previewLabel: "预览 {{title}}",
       useLabel: "使用 {{title}}",
       use: "使用",
