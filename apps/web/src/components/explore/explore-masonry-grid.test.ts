@@ -20,7 +20,7 @@ test("explore masonry grid measures after async works mount the container", () =
 });
 
 test("explore masonry grid uses non-cropping image previews", () => {
-  assert.match(source, /imagePreset="preview"/);
+  assert.match(source, /imagePreset="previewCard"/);
   assert.match(source, /object-contain/);
   assert.doesNotMatch(source, /imagePreset="projectCard"/);
   assert.doesNotMatch(source, /object-cover/);

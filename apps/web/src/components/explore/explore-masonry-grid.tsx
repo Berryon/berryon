@@ -155,7 +155,7 @@ function ExploreMasonryCard({
             <MediaThumbnail
               src={work.coverUrl}
               mediaType={null}
-              imagePreset="preview"
+              imagePreset="previewCard"
               videoPreset="assetCard"
               alt={work.title}
               className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.025] group-focus-visible:scale-[1.025]"

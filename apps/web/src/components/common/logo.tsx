@@ -14,7 +14,7 @@ const iconSizes = {
 export function LogoIcon({ className, size = "sm" }: LogoIconProps) {
   return (
     <img
-      src="/assets/logo.png"
+      src="/assets/logo.webp"
       alt="Berryon"
       className={cn("shrink-0 object-contain", iconSizes[size], className)}
       draggable={false}

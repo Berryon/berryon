@@ -1,17 +1,35 @@
 import { ArrowRightIcon } from "@phosphor-icons/react";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
-import { CdnImage } from "@/components/common/cdn-image";
+import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getDocumentLanguage } from "@/lib/public-locale";
 import { homeSkills } from "./home-skills";
 
+const fourColumnQuery = "(min-width: 64rem)";
+const publicCardSizes =
+  "(min-width: 64rem) min(264px, calc(25vw - 24px)), (min-width: 40rem) calc(50vw - 32px), calc(50vw - 26px)";
+
+// AppFrame adds horizontal padding and a collapsible desktop rail.
+const appCardSizes =
+  "(min-width: 64rem) min(262px, calc(25vw - 58px)), (min-width: 40rem) calc(50vw - 50px), calc(50vw - 40px)";
+const comparisonSizes =
+  "(min-width: 67.5rem) 476px, (min-width: 40rem) calc(50vw - 80px), calc(100vw - 72px)";
+
+function subscribeToGridColumns(onChange: () => void) {
+  const media = window.matchMedia(fourColumnQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
 export function HomeSkillsSection({
+  isAuthenticated,
   selectedSkillId,
   onSelect,
 }: {
+  isAuthenticated: boolean;
   selectedSkillId: string | null;
   onSelect: (skill: { skillId: string; title: string }) => void;
 }) {
@@ -25,6 +43,12 @@ export function HomeSkillsSection({
     useLocation().pathname,
     i18n.resolvedLanguage ?? i18n.language,
   );
+  const fourColumns = useSyncExternalStore(
+    subscribeToGridColumns,
+    () => window.matchMedia(fourColumnQuery).matches,
+    () => false,
+  );
+  const skillCardSizes = isAuthenticated ? appCardSizes : publicCardSizes;
   const previewId = preview?.route.slice(1);
   const applyStyle = (style: (typeof homeSkills)[number]) => {
     appliedRef.current = true;
@@ -43,9 +67,10 @@ export function HomeSkillsSection({
         </p>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {homeSkills.map((style) => {
+        {homeSkills.map((style, index) => {
           const [title] = style.copy[locale];
           const skillId = style.route.slice(1);
+          const firstRow = index < (fourColumns ? 4 : 2);
           const selected = skillId === selectedSkillId;
           return (
             <div
@@ -64,10 +89,14 @@ export function HomeSkillsSection({
                 }}
                 className="absolute inset-0 w-full text-left outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
-                <CdnImage
+                <OptimizedCdnImage
+                  preset="previewSmall"
+                  largerPreset="previewCard"
+                  sizes={firstRow ? skillCardSizes : `auto, ${skillCardSizes}`}
                   src={style.afterSrc}
                   alt={title}
-                  loading="lazy"
+                  loading={firstRow ? "eager" : "lazy"}
+                  fetchPriority={firstRow ? "high" : undefined}
                   decoding="async"
                   className={`h-full w-full ${"requiresPhoto" in style ? "object-contain" : "object-cover"}`}
                   style={{ objectPosition: style.position }}
@@ -118,7 +147,10 @@ export function HomeSkillsSection({
                   <figcaption className="mb-3 text-sm text-foreground">
                     {canvasT("chat.skills.originalLabel")}
                   </figcaption>
-                  <CdnImage
+                  <OptimizedCdnImage
+                    preset="previewCard"
+                    largerPreset="previewLarge"
+                    sizes={comparisonSizes}
                     key={preview.beforeSrc}
                     src={preview.beforeSrc}
                     alt={canvasT("chat.skills.originalLabel")}
@@ -144,7 +176,10 @@ export function HomeSkillsSection({
                   <figcaption className="mb-3 text-sm text-foreground">
                     {canvasT("chat.skills.resultLabel")}
                   </figcaption>
-                  <CdnImage
+                  <OptimizedCdnImage
+                    preset="previewCard"
+                    largerPreset="previewLarge"
+                    sizes={comparisonSizes}
                     key={preview.afterSrc}
                     src={preview.afterSrc}
                     alt={canvasT("chat.skills.resultLabel")}

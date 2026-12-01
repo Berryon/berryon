@@ -63,3 +63,25 @@ test("optimized images preserve non-transformable sources", () => {
 
   assert.equal(image.props.src, "https://example.com/a.png");
 });
+
+test("responsive skill images emit two CDN widths only when the original can be resized", () => {
+  const props = {
+    src: "/etching/owl-after.webp",
+    preset: "previewSmall",
+    largerPreset: "previewCard",
+  };
+  const { props: image } = renderForwardRefComponent(OptimizedCdnImage, props);
+  assert.match(
+    String(image.src),
+    /^https:\/\/img\.berryon\.ai\/cdn-cgi\/image\/width=320,fit=scale-down,/,
+  );
+  assert.equal(
+    image.srcSet,
+    `${image.src} 320w, ${String(image.src).replace("width=320", "width=640")} 640w`,
+  );
+  const disabled = renderForwardRefComponent(OptimizedCdnImage, {
+    ...props,
+    transformsEnabled: false,
+  });
+  assert.equal(disabled.props.srcSet, undefined);
+});

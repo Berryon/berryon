@@ -125,7 +125,7 @@ test("cdn transform helpers leave non-transformable sources unchanged", () => {
   const inputs = [
     "blob:https://berryon.ai/local",
     "data:image/png;base64,abc",
-    "/assets/logo.png",
+    "/assets/logo.webp",
     "not a url",
     "https://example.com/a.png",
     "https://media.berryon.ai.example.com/a.png",
