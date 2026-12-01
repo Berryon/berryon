@@ -6,7 +6,7 @@ import {
   getProductPhotographySections,
 } from "./commercial-tool-sections";
 import { getDesignStyleSections } from "./design-style-tools";
-import { baldFilterSections, buzzCutFilterSections } from "./filter-sections";
+import { baldFilterSections, buzzCutFilterSections, hairColorSections } from "./filter-sections";
 import { futureArtSlug, getFutureArtSections } from "./future-art";
 import { getPhotoArtSections } from "./photo-art-tools";
 import { getRetroPosterSections, retroPosterSlug } from "./retro-geometric-poster";
@@ -690,6 +690,7 @@ export function getToolPageStandardSections(
   if (slug === "ai-age-filter") return ageFilterSections[locale];
   if (slug === "bald-filter") return baldFilterSections[locale];
   if (slug === "buzz-cut-filter") return buzzCutFilterSections[locale];
+  if (slug === "ai-hair-color-changer") return hairColorSections[locale];
   if (slug === "ai-product-photography") return getProductPhotographySections(locale);
   if (slug === "photo-restoration") return getPhotoRestorationSections(locale);
   if (locale !== "en" && localizedOperationSections[locale][slug]) {

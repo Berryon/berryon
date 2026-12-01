@@ -6,7 +6,11 @@ import {
   getProductPhotographyExamples,
 } from "./commercial-tool-examples";
 import { getDesignStyleExamples } from "./design-style-tools";
-import { getBaldFilterExamples, getBuzzCutFilterExamples } from "./filter-examples";
+import {
+  getBaldFilterExamples,
+  getBuzzCutFilterExamples,
+  getHairColorExamples,
+} from "./filter-examples";
 import { futureArtSlug, getFutureArtComparison, getFutureArtGallery } from "./future-art";
 import { getPhotoArtExamples } from "./photo-art-tools";
 import { getRetroPosterExamples, retroPosterSlug } from "./retro-geometric-poster";
@@ -725,6 +729,7 @@ export function getToolPageExampleSection(
   if (slug === "ai-age-filter") return getAgeFilterExamples(locale);
   if (slug === "bald-filter") return getBaldFilterExamples(locale);
   if (slug === "buzz-cut-filter") return getBuzzCutFilterExamples(locale);
+  if (slug === "ai-hair-color-changer") return getHairColorExamples(locale);
   if (slug === "ai-product-photography") return getProductPhotographyExamples(locale);
   if (slug === "photo-restoration") return getPhotoRestorationExamples(locale);
   const photoArtExamples = getPhotoArtExamples(slug, locale);

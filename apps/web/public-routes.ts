@@ -240,6 +240,11 @@ export const publicRouteEntries = [
     module: "pages/public/buzz-cut-filter.tsx",
   },
   {
+    id: "ai-hair-color-changer",
+    path: "ai-hair-color-changer",
+    module: "pages/public/ai-hair-color-changer.tsx",
+  },
+  {
     id: "ai-product-photography",
     path: "ai-product-photography",
     module: "pages/public/ai-product-photography.tsx",

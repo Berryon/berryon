@@ -101,4 +101,54 @@ export const filterToolPages: MarketingToolPage[] = [
       canonicalPath: "/buzz-cut-filter",
     },
   },
+  {
+    slug: "ai-hair-color-changer",
+    route: "/ai-hair-color-changer",
+    title: "AI Hair Color Changer",
+    description:
+      "Upload an adult portrait and preview a new hair color while keeping the same person, haircut, outfit, framing, and background. This is a creative preview, not a dye or salon simulation.",
+    heroMode: "reference-redraw",
+    primaryKeyword: "ai hair color changer",
+    requiresReferenceImage: true,
+    relatedTools: ["bald-filter", "buzz-cut-filter", "ai-age-filter", "photo-to-illustration"],
+    promptPresetIds: [],
+    faqs: [
+      {
+        question: "Can I see a new hair color without dyeing my hair?",
+        answer:
+          "Yes. Upload a clear adult portrait and generate an edit where only the hair color changes. It is a creative preview, not a photograph of a real dye job and not a prediction of how a specific product will look.",
+      },
+      {
+        question: "Will my face, haircut, and background stay the same?",
+        answer:
+          "The default instruction preserves the same person, expression, skin tone, pose, clothes, framing, lighting, and background, and keeps the haircut, length, and parting unchanged. Hair color changes how the strands catch light, so inspect the hairline and highlights in the result.",
+      },
+      {
+        question: "How many colors can I try?",
+        answer:
+          "One generated image carries one color, but the prompt is editable: name the shade you want, generate, then re-run with another shade. Saving each result to the same canvas project lets you compare them as a color board.",
+      },
+      {
+        question: "Does it work on dark or previously dyed hair?",
+        answer:
+          "It can run on any adult portrait, but results vary. Very dark hair going several shades lighter, or heavily highlighted hair going darker, may lose strand texture or look flat. Inspect the result before using it as a reference.",
+      },
+      {
+        question: "Do I need an account or credits?",
+        answer:
+          "Yes. The upload preview is local, but generating the edited image requires sign-in and Berryon credits. Use only photos you own or have permission to edit.",
+      },
+      {
+        question: "Can I upload a photo of someone else?",
+        answer:
+          "Only with their permission. Do not upload public figures, celebrities, or images of children. The provider may refuse a photo that fails its likeness review.",
+      },
+    ],
+    seo: {
+      title: "AI Hair Color Changer: Try a New Shade on Your Own Photo | Berryon",
+      description:
+        "Upload an adult portrait and preview a new hair color while keeping the same face, haircut, outfit, and background. Editable prompt, real examples, credits required.",
+      canonicalPath: "/ai-hair-color-changer",
+    },
+  },
 ];

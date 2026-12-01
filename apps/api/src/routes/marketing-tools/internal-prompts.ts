@@ -31,6 +31,7 @@ const CHRISTMAS_PROMPT_SLUG = "photo-to-christmas";
 const GAME_CAMERA_PROMPT_SLUG = "photo-to-game-camera";
 const BALD_FILTER_PROMPT_SLUG = "bald-filter-portrait";
 const BUZZ_CUT_FILTER_PROMPT_SLUG = "buzz-cut-filter-portrait";
+const HAIR_COLOR_PROMPT_SLUG = "hair-color-portrait";
 const PRODUCT_PHOTOGRAPHY_PROMPT_SLUG = "product-photography-studio";
 const PHOTO_RESTORATION_PROMPT_SLUG = "photo-restoration-repair";
 
@@ -48,6 +49,9 @@ const baldFilterPrompt =
 
 const buzzCutFilterPrompt =
   "Give this adult a very short 3 mm buzz cut with clippers all over, visible scalp through the even stubble, and a natural hairline. Keep the same recognizable adult, face, expression, pose, clothes, framing, lighting, and background; change only the hairstyle. Do not add text, logos, tattoos, jewelry, or glasses. Photorealistic, same camera angle, natural skin texture, no beautification.";
+
+const hairColorPrompt =
+  "Recolor only the hair to a cool ash brown. Keep the same recognizable adult, face, expression, skin tone, pose, clothes, framing, lighting, and background; keep the haircut, length, volume, and parting exactly as they are. Change only the hair pigment, adding strand-level highlights and shadow depth so the new color reads as real hair rather than a flat fill. Do not recolor the scalp, eyebrows, eyelashes, or skin; do not add text, logos, tattoos, jewelry, or glasses. Photorealistic, same camera angle, natural skin texture, no beautification.";
 
 const productPhotographyPrompt =
   "Use the uploaded product photograph as the sole product reference. Place the exact same physical product in a clean, commercial e-commerce studio photograph: soft architectural daylight, warm neutral stone or matte light-grey cyclorama surface, realistic grounded contact shadow, subtle fill light, and crisp depth of field. Strictly preserve the product's exact silhouette, proportions, materials, cap or hardware geometry, colors, brand logo, and every printed word or number on the label without altering spelling or inventing extra copy. Remove household clutter, hands, harsh flash reflections, and messy backgrounds. Output one clean commercial product photograph with no added text, badges, props covering the label, or watermarks.";
@@ -158,6 +162,12 @@ const internalToolPrompts = {
     model: "gpt-image-2.5-flare",
     prompt: buzzCutFilterPrompt,
     promptSlug: BUZZ_CUT_FILTER_PROMPT_SLUG,
+  },
+  "ai-hair-color-changer": {
+    aspectRatio: "4:5",
+    model: "gpt-image-2.5-flare",
+    prompt: hairColorPrompt,
+    promptSlug: HAIR_COLOR_PROMPT_SLUG,
   },
   "ai-product-photography": {
     aspectRatio: "4:5",

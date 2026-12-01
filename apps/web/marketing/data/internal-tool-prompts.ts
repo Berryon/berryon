@@ -96,6 +96,39 @@ const buzzCutFilterPromptCopy: Record<
   },
 };
 
+const hairColorPromptCopy: Record<
+  MarketingLocale,
+  Pick<MarketingPrompt, "title" | "description" | "prompt">
+> = {
+  en: {
+    title: "Try a new hair color",
+    description:
+      "Edit the instruction to name any shade: ash brown, copper, icy blonde, or cherry red.",
+    prompt:
+      "Recolor only the hair to a cool ash brown. Keep the same recognizable adult, face, expression, skin tone, pose, clothes, framing, lighting, and background; keep the haircut, length, volume, and parting exactly as they are. Change only the hair pigment, adding strand-level highlights and shadow depth so the new color reads as real hair rather than a flat fill. Do not recolor the scalp, eyebrows, eyelashes, or skin; do not add text, logos, tattoos, jewelry, or glasses. Photorealistic, same camera angle, natural skin texture, no beautification.",
+  },
+  "zh-CN": {
+    title: "试一个新发色",
+    description: "修改下方文字，换上任意色号：冷灰棕、铜色、雾金或樱桃红。",
+    prompt:
+      "只把头发颜色改成冷灰棕。保留同一个人可辨认的五官、表情、肤色、姿势、衣服、构图、光线和背景；发型、长度、发量和分缝保持完全不变。只改变发色，加入发丝级高光和暗部层次，让新颜色看起来像真实头发，而不是平涂。不要给头皮、眉毛、睫毛或皮肤上色；不要添加文字、logo、纹身、首饰或眼镜。写实摄影，保持同一机位和自然皮肤质感，不要美化。",
+  },
+  ja: {
+    title: "新しい髪色を試す",
+    description:
+      "下の文を編集し、アッシュブラウン、カッパー、アイシーブロンド、チェリーレッドなどを指定できます。",
+    prompt:
+      "髪の色だけをクールなアッシュブラウンに変えてください。同一人物と分かる顔立ち、表情、肌の色、姿勢、服、構図、光、背景を保ち、髪型、長さ、ボリューム、分け目はまったく変えないでください。髪の色素だけを変え、毛束レベルのハイライトと陰影を加えて、平面的な塗りではなく本物の髪に見えるようにしてください。頭皮、眉毛、まつげ、肌は着色しないでください。文字、ロゴ、入れ墨、装飾品、眼鏡を追加しないでください。写実的な写真、同じカメラ角度、自然な肌の質感、美化なし。",
+  },
+  ko: {
+    title: "새 머리색 시험하기",
+    description:
+      "아래 문구를 수정해 애쉬 브라운, 코퍼, 아이시 블론드, 체리 레드 등 원하는 색을 지정하세요.",
+    prompt:
+      "머리카락 색만 쿨한 애쉬 브라운으로 바꿔 주세요. 알아볼 수 있는 얼굴, 표정, 피부톤, 자세, 옷, 구도, 조명, 배경은 유지하고 헤어스타일, 길이, 볼륨, 가르마는 그대로 두세요. 모발 색소만 바꾸고 가닥 단위의 하이라이트와 음영을 더해 평면적인 채우기가 아닌 실제 머리카락처럼 보이게 하세요. 두피, 눈썹, 속눈썹, 피부는 착색하지 마세요. 글자, 로고, 문신, 장신구, 안경을 추가하지 마세요. 사실적인 사진, 같은 카메라 각도, 자연스러운 피부 질감, 미화 없음.",
+  },
+};
+
 const productPhotographyPromptCopy: Record<
   MarketingLocale,
   Pick<MarketingPrompt, "title" | "description" | "prompt">
@@ -229,6 +262,22 @@ const rawInternalToolPrompts = {
       compatibleModels: ["gpt-image-2.5-flare"],
       thumbnail: "/buzz-cut-filter/result-01.webp",
       prompt: buzzCutFilterPromptCopy.en.prompt,
+      suggestedParams: { aspectRatio: "auto", outputs: 1 },
+      aspectRatio: "4 / 5",
+      featured: false,
+    },
+  ],
+  "ai-hair-color-changer": [
+    {
+      slug: "hair-color-portrait",
+      title: hairColorPromptCopy.en.title,
+      description: hairColorPromptCopy.en.description,
+      mediaType: "image",
+      category: ["ad-creative"],
+      recommendedModel: "gpt-image-2.5-flare",
+      compatibleModels: ["gpt-image-2.5-flare"],
+      thumbnail: "/ai-hair-color-changer/result-01.webp",
+      prompt: hairColorPromptCopy.en.prompt,
       suggestedParams: { aspectRatio: "auto", outputs: 1 },
       aspectRatio: "4 / 5",
       featured: false,
@@ -581,6 +630,16 @@ const localizedBuzzCutFilterPrompts = Object.fromEntries(
   ]),
 ) as Record<MarketingLocale, MarketingPrompt[]>;
 
+const localizedHairColorPrompts = Object.fromEntries(
+  MARKETING_LOCALES.map((locale) => [
+    locale,
+    internalToolPrompts["ai-hair-color-changer"].map((prompt) => ({
+      ...prompt,
+      ...hairColorPromptCopy[locale],
+    })),
+  ]),
+) as Record<MarketingLocale, MarketingPrompt[]>;
+
 const localizedProductPhotographyPrompts = Object.fromEntries(
   MARKETING_LOCALES.map((locale) => [
     locale,
@@ -608,6 +667,7 @@ export function getInternalToolPrompts(toolSlug: string, locale: MarketingLocale
   if (toolSlug === "ai-age-filter") return localizedAgeFilterPrompts[locale];
   if (toolSlug === "bald-filter") return localizedBaldFilterPrompts[locale];
   if (toolSlug === "buzz-cut-filter") return localizedBuzzCutFilterPrompts[locale];
+  if (toolSlug === "ai-hair-color-changer") return localizedHairColorPrompts[locale];
   if (toolSlug === "ai-product-photography") return localizedProductPhotographyPrompts[locale];
   if (toolSlug === "photo-restoration") return localizedPhotoRestorationPrompts[locale];
   return internalToolPrompts[toolSlug] ?? [];

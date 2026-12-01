@@ -66,6 +66,7 @@ const TOOL_PATHS = [
   "/ai-age-filter",
   "/bald-filter",
   "/buzz-cut-filter",
+  "/ai-hair-color-changer",
   "/ai-product-photography",
   "/photo-restoration",
   "/photo-to-cartoon",

@@ -30,6 +30,7 @@ const styleRoutes = new Set([
   "/ai-age-filter",
   "/bald-filter",
   "/buzz-cut-filter",
+  "/ai-hair-color-changer",
   "/clumsy-scribble-generator",
   "/ai-risograph-generator",
   "/ai-cyanotype-generator",

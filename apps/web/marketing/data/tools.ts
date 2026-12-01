@@ -23,6 +23,7 @@ export const inlineMarketingToolSlugs = [
   "ai-age-filter",
   "bald-filter",
   "buzz-cut-filter",
+  "ai-hair-color-changer",
   "ai-product-photography",
   "photo-restoration",
   "ai-vintage-poster-maker",

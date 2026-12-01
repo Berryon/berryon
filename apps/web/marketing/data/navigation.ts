@@ -384,6 +384,15 @@ const toolLinkData = [
   ],
   ["/bald-filter", "Bald Filter", "光头滤镜", "ボウズフィルター", "대머리 필터", true, null],
   [
+    "/ai-hair-color-changer",
+    "AI Hair Color Changer",
+    "AI 换发色",
+    "AI 髪色チェンジャー",
+    "AI 헤어 컬러 체인저",
+    true,
+    null,
+  ],
+  [
     "/buzz-cut-filter",
     "Buzz Cut Filter",
     "寸头滤镜",
