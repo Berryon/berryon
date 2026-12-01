@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { zValidator } from "@hono/zod-validator";
-import { agentContextSchema, boardDispatchSchema } from "@repo/shared";
+import { agentContextSchema } from "@repo/shared";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -11,7 +11,6 @@ import { assertMediaResourceAccess, collectMediaReferences } from "../../lib/med
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
-import { boardSaveMatches, boardShapeId } from "./brand-board-store";
 import { buildCanvasChangePayload } from "./canvas-change-events";
 
 const actionAckSchema = z.object({
@@ -152,26 +151,6 @@ const actionsRoute = new Hono().post("/ack", zValidator("json", actionAckSchema)
   ) {
     return errors.badRequest(c, "Canvas observation does not match the dispatched tool");
   }
-  if (callPayload.toolName === "create_brand_board" && !change?.taskId && input.success) {
-    const parsed = boardDispatchSchema.safeParse(toRecord(callPayload.input).board);
-    if (
-      !parsed.success ||
-      !(await boardSaveMatches(
-        { projectId: input.projectId, userId: session.user.id },
-        parsed.data,
-      ))
-    )
-      return errors.badRequest(c, "Board slots are missing from the saved frame");
-    const board = parsed.data;
-    const id = board.mode === "create" ? board.frame.boardId : board.boardId;
-    if (
-      change &&
-      (change.action !== (board.mode === "create" ? "create" : "update") ||
-        change.shapeIds.length !== 1 ||
-        change.shapeIds[0] !== boardShapeId(id))
-    )
-      return errors.badRequest(c, "Board frame does not match the dispatch");
-  }
   const suppliedCanvasChange = validateCanvasChange(
     input.canvasChange,
     callPayload.toolName,
@@ -192,11 +171,7 @@ const actionsRoute = new Hono().post("/ack", zValidator("json", actionAckSchema)
       )
     : null;
   const canvasChange = suppliedCanvasChange ?? derivedCanvasChange;
-  const saveStatuses =
-    callPayload.toolName === "create_brand_board"
-      ? statuses.filter((row) => !toRecord(row.payload).taskId)
-      : statuses;
-  const latestStatus = saveStatuses.at(-1)?.payload as { status?: unknown } | undefined;
+  const latestStatus = statuses.at(-1)?.payload as { status?: unknown } | undefined;
   const terminalStatus =
     latestStatus?.status === "success" || latestStatus?.status === "error"
       ? latestStatus.status
@@ -278,8 +253,7 @@ function validateCanvasChange(
   if (toolName === "create_script") {
     return change.action === "create" && !change.taskId ? { ...change, toolCallId } : null;
   }
-  if (toolName === "create_brand_board" && !change.taskId) return { ...change, toolCallId };
-  if (!["generate_image", "generate_video", "create_brand_board"].includes(toolName)) return null;
+  if (toolName !== "generate_image" && toolName !== "generate_video") return null;
   if (!change.taskId || (change.action !== "update" && change.action !== "delete")) return null;
   const hasTask = statuses.some(
     ({ payload }) =>

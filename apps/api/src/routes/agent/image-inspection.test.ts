@@ -4,10 +4,9 @@ import {
   readVerifiedImageDimensions,
 } from "../../lib/media-resource-access";
 import { handleInspectImage } from "./image-inspection";
-import { effectSkillRegistry, getProductSkillDefinition } from "./skill-registry";
+import { productSkillRegistry } from "./skill-registry";
 import type { EmitActionContext, SSEStream } from "./tool-execution";
 
-vi.mock("../../db", () => ({ db: {} }));
 vi.mock("../../lib/media-resource-access", () => ({
   assertMediaResourceAccess: vi.fn(),
   readVerifiedImageDimensions: vi.fn(),
@@ -94,14 +93,14 @@ describe("inspect_image", () => {
 
   it("inspects the explicitly selected Skill model used by generation", async () => {
     const ctx = context();
-    ctx.selectedSkill = effectSkillRegistry[0]!;
+    ctx.selectedSkill = productSkillRegistry[0]!;
     const { facts } = await inspect({ referenceId: "image-a", modelId: "nano-banana-pro" }, ctx);
     expect(facts.suggestedParameters.modelId).toBe(ctx.selectedSkill.recipe.model);
   });
 
   it("uses an explicitly requested effect model even when general model preferences exclude it", async () => {
     const ctx = context();
-    const effect = effectSkillRegistry[0]!;
+    const effect = productSkillRegistry[0]!;
     ctx.generationOverrides = { imageModelIds: ["nano-banana-pro"] };
     const { result, facts } = await inspect(
       { referenceId: "image-a", effectSkillId: effect.id, modelId: effect.recipe.model },
@@ -116,15 +115,8 @@ describe("inspect_image", () => {
     const unknown = await inspect({ referenceId: "image-a", effectSkillId: "unknown-effect" });
     expect(unknown.result.errorCode).toBe("INVALID_EFFECT_SKILL_INPUT");
     const ctx = context();
-    ctx.selectedSkill = effectSkillRegistry[0]!;
-    const board = context();
-    board.selectedSkill = getProductSkillDefinition("logo-brand-board");
-    const leaked = await inspect(
-      { referenceId: "image-a", effectSkillId: effectSkillRegistry[0]!.id },
-      board,
-    );
-    expect(leaked.result.errorCode).toBe("INVALID_EFFECT_SKILL_INPUT");
-    const otherEffect = effectSkillRegistry.find((effect) => effect.id !== ctx.selectedSkill!.id)!;
+    ctx.selectedSkill = productSkillRegistry[0]!;
+    const otherEffect = productSkillRegistry.find((effect) => effect.id !== ctx.selectedSkill!.id)!;
     const mismatch = await inspect({ referenceId: "image-a", effectSkillId: otherEffect.id }, ctx);
     expect(mismatch.result.errorCode).toBe("INVALID_EFFECT_SKILL_INPUT");
     expect(readVerifiedImageDimensions).not.toHaveBeenCalled();

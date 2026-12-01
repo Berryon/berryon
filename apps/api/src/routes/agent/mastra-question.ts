@@ -22,7 +22,6 @@ export function snapshotQuestionExecutionState(
 ): QuestionExecutionState {
   const recovery = ctx.referenceRecovery;
   return {
-    boardLogoChoice: ctx.boardLogoChoice,
     currentEditRequest: ctx.currentEditRequest,
     confirmedBriaChoice: ctx.confirmedBriaChoice,
     confirmedDecompositionMode: ctx.confirmedDecompositionMode,
@@ -48,7 +47,6 @@ export function restoreQuestionExecutionState(questionState?: QuestionExecutionS
       attempts: questionState?.fetchAttempts ?? 0,
       urls: new Set(questionState?.fetchedUrls),
     },
-    boardLogoChoice: questionState?.boardLogoChoice,
     currentEditRequest: questionState?.currentEditRequest,
     confirmedBriaChoice: questionState?.confirmedBriaChoice,
     confirmedDecompositionMode: questionState?.confirmedDecompositionMode,

@@ -28,7 +28,6 @@ type ExecuteCanvasAction = (
 ) => boolean | Promise<boolean>;
 
 export interface CanvasActionAck {
-  boardSave?: true;
   runId: string;
   projectId: string;
   toolCallId: string;
@@ -177,9 +176,7 @@ export async function processSSEEvent(
             name: action.name,
           });
         }
-        const success =
-          (await options.executeCanvasAction?.(action, { editor })) ??
-          action._type !== "create_brand_board";
+        const success = (await options.executeCanvasAction?.(action, { editor })) ?? true;
         if (
           success &&
           (!options.request ||
@@ -187,8 +184,6 @@ export async function processSSEEvent(
         ) {
           store.addExecutedAction(action);
         }
-        // The frame save and the terminal result each have their own acknowledgement.
-        if (action._type === "generation_task_submitted" && action.boardId) break;
         if ("runId" in action && "projectId" in action && "toolCallId" in action) {
           if (action.runId && action.projectId && action.toolCallId) {
             return {
@@ -196,7 +191,6 @@ export async function processSSEEvent(
               projectId: action.projectId,
               toolCallId: action.toolCallId,
               success,
-              ...(action._type === "create_brand_board" && { boardSave: true as const }),
               ...(!success ? { error: "Canvas action or save failed" } : {}),
               ...(success && POSITION_ACTION_TYPES.has(action._type)
                 ? { canvasContext: buildCanvasContext(editor) }

@@ -134,15 +134,3 @@ test("restoring a home draft drops an obsolete skill and keeps text and referenc
     assert.deepEqual(readHomeAgentDraft(), { ...draft, skill: null });
   });
 });
-
-test("a home draft containing just the brand board survives", () => {
-  const draft = {
-    prompt: "",
-    skill: { skillId: "logo-brand-board", title: "Brand board" },
-    referenceImages: [],
-  };
-  withSessionStorage(new MemoryStorage(), () => {
-    saveHomeAgentDraft(draft);
-    assert.deepEqual(readHomeAgentDraft(), draft);
-  });
-});

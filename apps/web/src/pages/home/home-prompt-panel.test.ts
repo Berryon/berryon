@@ -6,7 +6,6 @@ import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
 import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
-import { skillInputHintKey } from "../../lib/skill-input-hint";
 import type { HomePromptPanel } from "./home-prompt-panel";
 
 const source = readFileSync(resolve(import.meta.dirname, "./home-prompt-panel.tsx"), "utf8");
@@ -46,7 +45,6 @@ function loadPanel(label: string) {
     },
     "@/components/canvas/reference-image-stack": { ReferenceImageStack: () => null },
     "@/lib/routes": { ROUTES: { BRAND_KITS: "/brand-kits" } },
-    "@/lib/skill-input-hint": { skillInputHintKey },
     "./home-prompt-editor": { HomePromptEditor },
   };
   runInNewContext(transformSync(source, { loader: "tsx", format: "cjs", jsx: "automatic" }).code, {

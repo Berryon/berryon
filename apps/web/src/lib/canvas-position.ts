@@ -103,7 +103,7 @@ export const findNonOverlappingPosition = (
   anchorShapeIds: string[],
   newWidth: number,
   newHeight: number,
-  options?: { gap?: number; excludeShapeIds?: string[]; allPageShapes?: boolean },
+  options?: { gap?: number; excludeShapeIds?: string[] },
 ): { x: number; y: number } => {
   const screenGap = options?.gap ?? 30;
   const zoom = editor.getZoomLevel();
@@ -118,7 +118,8 @@ export const findNonOverlappingPosition = (
   const vp = editor.getViewportPageBounds();
   const viewportBox: BoundingBox = { x: vp.x, y: vp.y, width: vp.w, height: vp.h };
 
-  // Small inserts use nearby bounds. A large board can extend well beyond the viewport.
+  // Gather existing shape bounding boxes that intersect the viewport.
+  // Distant shapes are irrelevant to placing something near the current view.
   const existingBoxes: BoundingBox[] = editor
     .getCurrentPageShapes()
     .filter((shape) => !excludeIds.has(shape.id) && !anchorShapeIds.includes(shape.id))
@@ -127,10 +128,7 @@ export const findNonOverlappingPosition = (
       if (!bounds) return null;
       return { x: bounds.x, y: bounds.y, width: bounds.w, height: bounds.h };
     })
-    .filter(
-      (box): box is BoundingBox =>
-        box !== null && (options?.allPageShapes === true || boxesOverlap(box, viewportBox, 0)),
-    );
+    .filter((box): box is BoundingBox => box !== null && boxesOverlap(box, viewportBox, 0));
 
   // Compute the anchor box. Real anchors combine the bounds of every anchor
   // shape id; if no anchor is provided, we use a zero-size anchor centered in

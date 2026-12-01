@@ -1,6 +1,5 @@
 import type { AgentMessageSegment } from "@repo/shared";
 import type { ToolExecutionStatus } from "./emit-action";
-import { generationSegments } from "./tool-execution";
 
 const TOOL_ACTION_LABELS: Record<string, string> = {
   web_search: "搜索网页",
@@ -8,7 +7,6 @@ const TOOL_ACTION_LABELS: Record<string, string> = {
   read_canvas: "查看画布",
   arrange_shapes: "排列元素",
   create_character: "创建角色",
-  create_brand_board: "创建品牌板",
   create_script: "创建脚本",
   decompose_image: "拆分图层",
   generate_image: "生成图片",
@@ -26,7 +24,7 @@ export function buildAssistantActionSegments(
     .filter((status) => status.durationMs !== undefined || !status.errorCode?.startsWith("MODEL_"))
     .map((status): AgentMessageSegment => {
       let actionStatus = status.status;
-      if (generationSegments(status).length) actionStatus = "success";
+      if (status.generationTask) actionStatus = "success";
       if (actionStatus === "retry") actionStatus = "error";
       const action = {
         type: status.toolName,

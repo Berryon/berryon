@@ -6,7 +6,6 @@ import type {
   AgentSteeringApplied,
   MoodboardContext,
 } from "@repo/shared";
-import { agentSkillSnapshotSchema } from "@repo/shared";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../../db";
 import { agentEvents, agentMessages, agentRunInputs, agentRuns } from "../../db/schema";
@@ -66,9 +65,7 @@ export function createAgentSteeringController(scope: AgentSteeringScope): AgentS
           persistedContent: row.persistedContent,
           canvasContext: row.canvasContext,
           referenceImages: row.referenceImages,
-          ...(row.skillSnapshot
-            ? { selectedSkill: agentSkillSnapshotSchema.parse(row.skillSnapshot) }
-            : {}),
+          ...(row.skillSnapshot ? { selectedSkill: row.skillSnapshot } : {}),
           ...(row.generationOverrides ? { generationOverrides: row.generationOverrides } : {}),
           ...(row.moodboardContext ? { moodboardContext: row.moodboardContext } : {}),
         }));

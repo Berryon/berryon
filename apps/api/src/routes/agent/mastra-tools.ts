@@ -54,7 +54,6 @@ export function buildMastraTools(input: {
   emitCtx: EmitActionContext;
   stream: SSEStream;
   toolRecords: ToolRecord[];
-  acceptsSkillSwitch?: boolean;
   questions?: RunMastraAgentRuntimeParams["questions"];
   imageSelection?: { candidate?: AgentQuestionCandidate };
   canAsk?: () => boolean;
@@ -101,16 +100,8 @@ export function buildMastraTools(input: {
     input.stop();
     return blockedMessage;
   };
-  const specs = new Map<string, { name: string; description: string }>(
-    input.request.tools.map((tool) => [tool.name, tool]),
-  );
-  if (input.acceptsSkillSwitch) {
-    for (const tool of agentToolRegistry) {
-      if (tool.costsCredits && !specs.has(tool.name)) specs.set(tool.name, tool);
-    }
-  }
   const tools = Object.fromEntries(
-    [...specs.values()].map((toolSpec) => {
+    input.request.tools.map((toolSpec) => {
       const definition = agentToolRegistry.find((tool) => tool.name === toolSpec.name);
       if (!definition?.handler) throw new Error(`Unknown Agent V2 tool: ${toolSpec.name}`);
       return [
@@ -395,13 +386,6 @@ export function buildMastraTools(input: {
               if (toolSpec.name === CANVAS_READ_TOOL_NAME && status.status === "success") {
                 input.observeCanvasImages(readCanvasImageUrls(resultText));
               }
-              // The board handler has completed its admission loop, including any account block.
-              if (toolSpec.name === "create_brand_board" && status.resultSummary?.boardId) {
-                const message = status.resultSummary.message;
-                blockedMessage = typeof message === "string" ? message : resultText;
-                if (typeof message === "string") input.finishWithMessage?.(message);
-                input.stop();
-              }
               if (toolSucceeded) input.clearRequiredTool(toolSpec.name);
               if (status.status === "success") {
                 input.clearRequiredObservationTool(toolSpec.name);
@@ -546,19 +530,4 @@ function normalizeShapeId(shapeId: string) {
 
 function roundMetric(value: number) {
   return Math.round(value * 100) / 100;
-}
-
-export function stepToolNames(
-  registered: Record<string, unknown> | undefined,
-  request: AgentModelSessionRequest,
-) {
-  if (!registered) return undefined;
-  const enabled = new Set(request.tools.map((tool) => tool.name));
-  const names = Object.keys(registered);
-  const active = names.filter(
-    (name) =>
-      enabled.has(name) ||
-      !agentToolRegistry.some((tool) => tool.name === name && tool.costsCredits),
-  );
-  return active.length === names.length ? undefined : active;
 }

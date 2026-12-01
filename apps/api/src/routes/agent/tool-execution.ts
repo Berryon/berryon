@@ -25,7 +25,6 @@ export interface EmitActionContext {
   userId: string;
   projectId: string;
   userMessage?: string;
-  boardLogoChoice?: string;
   selectedSkill?: AgentSkillSnapshot;
   toolResultTexts: ToolResultText[];
   webSearchBudget?: { attempts: number };
@@ -78,7 +77,6 @@ export interface ToolExecutionStatus {
   mutatesCanvas?: boolean;
   costsCredits?: boolean;
   duplicate?: boolean;
-  generationTasks?: Omit<AgentMessageGenerationTaskSegment, "type">[];
   generationTask?: Omit<AgentMessageGenerationTaskSegment, "type">;
 }
 
@@ -87,10 +85,3 @@ export type AgentToolHandler = (
   stream: SSEStream,
   ctx: EmitActionContext,
 ) => Promise<Omit<ToolExecutionStatus, "toolCallId" | "toolName">>;
-
-export function generationSegments(
-  status: ToolExecutionStatus,
-): AgentMessageGenerationTaskSegment[] {
-  const tasks = status.generationTasks ?? (status.generationTask ? [status.generationTask] : []);
-  return tasks.map((task) => ({ type: "generation_task", ...task }));
-}

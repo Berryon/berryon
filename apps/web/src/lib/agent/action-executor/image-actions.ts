@@ -14,7 +14,6 @@ import {
 } from "@/lib/image-assets";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import { bindBoardSlot } from "./brand-board";
 import { getGenerationTaskPlaceholderIndexes } from "./generation-task-placeholder-indexes";
 
 const PLACEHOLDER_GAP = 24;
@@ -49,18 +48,7 @@ export function executeGenerationTaskSubmitted(
     const taskStore = useGenerationTaskStore.getState();
     const isDecomposing = action.operation === "decompose";
     const existing = taskStore.tasks.get(action.taskId);
-    if (action.boardId || action.slotId) {
-      if (
-        !action.boardId ||
-        !action.slotId ||
-        taskStore.currentProjectId !== action.projectId ||
-        useAgentStore.getState().editorRef !== editor ||
-        !bindBoardSlot(editor, action.boardId, action.slotId, action.taskId)
-      )
-        return false;
-      requestCanvasSave();
-      if (existing) return true;
-    } else if (isDecomposing) {
+    if (isDecomposing) {
       if (
         taskStore.currentProjectId !== action.projectId ||
         useAgentStore.getState().editorRef !== editor
@@ -151,7 +139,7 @@ export function executeGenerationTaskSubmitted(
         heartbeatAt: null,
         createdAt: now,
         // A persisted task received after SSE can have an earlier server timestamp.
-        updatedAt: isDecomposing || action.boardId ? new Date(0).toISOString() : now,
+        updatedAt: isDecomposing ? new Date(0).toISOString() : now,
       },
     ]);
     void taskStore

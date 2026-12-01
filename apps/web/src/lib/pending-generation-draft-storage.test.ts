@@ -168,17 +168,3 @@ test("a pending Agent draft keeps its other fields when its skill is obsolete", 
   );
   assert.deepEqual(readPendingGenerationDraft("p", storage), draft);
 });
-
-test("a deliverable alone survives the project handoff and can auto-submit", () => {
-  const storage = new MemoryStorage();
-  const draft = {
-    ...createPendingGenerationDraft("", createDefaultGenerationParams()),
-    mode: "agent" as const,
-    skill: { skillId: "logo-brand-board", title: "Brand board" },
-  };
-  savePendingGenerationDraft("board", draft, storage);
-  const restored = readPendingGenerationDraft("board", storage);
-  assert.ok(restored);
-  assert.deepEqual(restored.skill, draft.skill);
-  assert.ok(shouldAutoSubmitPendingGenerationDraft(restored));
-});

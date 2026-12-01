@@ -5,7 +5,6 @@ import test from "node:test";
 import {
   initialPreviewSkillId,
   previewSkill,
-  productSkillsForPicker,
   skillPickerRowTone,
   skillShownInPreview,
 } from "./skill-picker-state";
@@ -73,18 +72,4 @@ test("the confirm control stays outside the clipped preview scroller", () => {
   assert.match(source, /aria-pressed=\{committed\}/);
   assert.match(source, /min-h-0/);
   assert.doesNotMatch(source, /md:overflow-hidden/);
-});
-
-test("deliverables appear first and unsupported server catalog entries stay hidden", () => {
-  const input = ["photo-to-crayon", "unknown", "logo-brand-board"].map((id) => ({
-    id,
-    title: id,
-    description: id,
-    version: "1",
-    kind: id === "logo-brand-board" ? ("deliverable" as const) : ("effect" as const),
-  }));
-  assert.deepEqual(
-    productSkillsForPicker(input).map((skill) => skill.id),
-    ["logo-brand-board", "photo-to-crayon"],
-  );
 });

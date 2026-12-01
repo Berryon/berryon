@@ -181,7 +181,6 @@ describe("startAgentRun", () => {
 
   it("persists the server skill snapshot with the first submission", async () => {
     const skillSnapshot = {
-      kind: "effect",
       id: "photo-to-crayon",
       title: "Crayon Drawing",
       description: "A tested drawing effect",

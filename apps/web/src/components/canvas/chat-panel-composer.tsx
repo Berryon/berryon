@@ -21,7 +21,6 @@ import { onComposerReferenceRequest } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { normalizeImageFile } from "@/lib/image-upload-file";
 import { discardPendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
-import { skillInputHintKey } from "@/lib/skill-input-hint";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -633,7 +632,11 @@ export function ChatPanelComposer({
         </div>
         {document.skill && document.references.length === 0 && (
           <p className="px-4 pb-2 text-xs text-muted-foreground" role="status">
-            {t(skillInputHintKey(document.skill.skillId, "canvas"))}
+            {t(
+              document.skill.skillId === "retro-geometric-poster-maker"
+                ? "chat.skills.requiredPhoto"
+                : "chat.skills.optionalReference",
+            )}
           </p>
         )}
         <div className="flex min-w-0 items-center gap-1 px-3 pb-1">

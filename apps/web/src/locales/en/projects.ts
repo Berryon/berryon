@@ -130,8 +130,8 @@ export const projects = {
     },
     skills: {
       eyebrow: "Product skills",
-      title: "Choose a creative skill",
-      description: "Preview a brand board or visual effect and choose one for your project.",
+      title: "Start with a proven look",
+      description: "Preview a look, then choose a style for your next creation.",
       previewLabel: "Preview {{title}}",
       useLabel: "Use {{title}}",
       use: "Use",

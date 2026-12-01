@@ -8,14 +8,12 @@ import { submitGenerationTask } from "../../lib/generation-task-service";
 import { writeSessionLog } from "./agent-logger";
 import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
 import { persistAgentTurn, persistCanvasDispatch } from "./agent-runtime-persistence";
-import { boardTestLogo } from "./brand-board.fixture";
 import * as decompositionAvailability from "./decomposition-availability";
 import { readMastraQuestionCheckpoint } from "./mastra-question";
 import { runMastraAgentRuntime } from "./mastra-runtime";
 import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
 import { buildAgentSessionRequest } from "./model-request";
 import { loadQuestionCanvasContext } from "./question-canvas-context";
-import { getProductSkillDefinition } from "./skill-registry";
 import { buildAgentTools } from "./tools";
 
 vi.mock("../../lib/generation-task-service", async () => ({
@@ -700,56 +698,4 @@ it("keeps the decomposition source picker available when the model omits a targe
     }),
   );
   expect(submitGenerationTask).not.toHaveBeenCalled();
-});
-
-it("carries a selected board logo through an unrelated Mastra question", async () => {
-  const choose = {
-    kind: "single",
-    prompt: "Which logo?",
-    options: ["First [one]", "Second [two]"],
-  };
-  const { params, onSuspend, questions } = await fixture([
-    [
-      ...call("logo", "ask_user", choose),
-      ...call("color", "ask_user", second),
-      ...call("audience", "ask_user", first),
-    ],
-    [
-      { type: "text-start", id: "done" },
-      { type: "text-delta", id: "done", delta: "<message>Understood.</message>" },
-      { type: "text-end", id: "done" },
-    ],
-  ]);
-  params.request.selectedSkill = getProductSkillDefinition("logo-brand-board");
-  params.referenceCatalog = [
-    { id: "one", label: "First", url: boardTestLogo.url, source: "attached", currentTurn: true },
-    {
-      id: "two",
-      label: "Second",
-      url: publicMediaAssets["/background-remover/portrait-cutout.webp"]!.url,
-      source: "attached",
-      currentTurn: true,
-    },
-  ];
-  await runMastraAgentRuntime(params);
-  for (const [index, answer] of ["Second [two]", "blue", "readers"].entries()) {
-    const pending = onSuspend.mock.calls[index]![0];
-    if (index > 0) expect(pending.updatedContext?.questionState?.boardLogoChoice).toBe("two");
-    await runMastraAgentRuntime({
-      ...params,
-      ...pending.updatedContext,
-      questions: {
-        ...questions,
-        resume: {
-          toolCallId: pending.toolCallId,
-          question: pending.question,
-          answer,
-          priorSegments: pending.assistantSegments,
-          stepOffset: vi.mocked(persistAgentTurn).mock.calls.length,
-        },
-      },
-    });
-  }
-  expect(finalizeAgentRun).toHaveBeenCalledOnce();
-  expect(failAgentRun).not.toHaveBeenCalled();
 });

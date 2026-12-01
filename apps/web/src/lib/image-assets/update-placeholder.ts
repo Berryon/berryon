@@ -52,10 +52,34 @@ export const updatePlaceholderWithImage = async (
 
   // Create new asset with real image
   const newAssetId = AssetRecordType.createId();
+  if (
+    !safeCreateAssets(
+      editor,
+      [
+        {
+          id: newAssetId,
+          type: "image",
+          typeName: "asset",
+          props: {
+            name: "generated-image.png",
+            src: imageUrl,
+            w: dimensions.width,
+            h: dimensions.height,
+            mimeType: "image/png",
+            isAnimated: false,
+          },
+          meta: {},
+        },
+      ],
+      false,
+    )
+  )
+    throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
+
   // Get current meta and update it
   const longImage = currentMeta.modelId === KLING_V4_LONG_IMAGE_MODEL_ID;
   const frame =
-    currentMeta.brandBoardSlot || currentMeta.modelId === "inpaint" || shape.props.crop
+    currentMeta.modelId === "inpaint" || shape.props.crop
       ? undefined
       : longImage
         ? getLongImageResultFrame(
@@ -103,10 +127,6 @@ export const updatePlaceholderWithImage = async (
     requestedHeight: currentMeta.requestedHeight,
     generatedAt: Date.now(),
     ...metaOverride,
-    ...(currentMeta.brandBoardSlot && {
-      brandBoardSlot: currentMeta.brandBoardSlot,
-      name: currentMeta.name,
-    }),
     imageId: metaOverride?.imageId ?? imageId,
     originalWidth: metaOverride?.originalWidth ?? dimensions.width,
     originalHeight: metaOverride?.originalHeight ?? dimensions.height,
@@ -124,49 +144,21 @@ export const updatePlaceholderWithImage = async (
       : newMeta;
 
   // Update shape with new asset and meta
-  const update = () => {
-    if (
-      !safeCreateAssets(
-        editor,
-        [
-          {
-            id: newAssetId,
-            type: "image",
-            typeName: "asset",
-            props: {
-              name: "generated-image.png",
-              src: imageUrl,
-              w: dimensions.width,
-              h: dimensions.height,
-              mimeType: "image/png",
-              isAnimated: false,
-            },
-            meta: {},
-          },
-        ],
-        false,
-      )
-    )
-      throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
-
-    const updated = safeUpdateShape(
-      editor,
-      {
-        id: shapeId as TLShapeId,
-        type: "image",
-        ...(frame && { x: frame.x, y: frame.y }),
-        props: {
-          assetId: newAssetId,
-          ...(frame && { w: frame.w, h: frame.h }),
-        },
-        meta: resolvedMeta,
+  const updated = safeUpdateShape(
+    editor,
+    {
+      id: shapeId as TLShapeId,
+      type: "image",
+      ...(frame && { x: frame.x, y: frame.y }),
+      props: {
+        assetId: newAssetId,
+        ...(frame && { w: frame.w, h: frame.h }),
       },
-      false,
-    );
-    if (!updated) throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
-  };
-  if (currentMeta.brandBoardSlot) editor.run(update, { ignoreShapeLock: true, history: "ignore" });
-  else update();
+      meta: resolvedMeta,
+    },
+    false,
+  );
+  if (!updated) throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
 };
 
 // Update placeholder shape with video result.

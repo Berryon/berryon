@@ -1,10 +1,8 @@
-import { type AgentEvent, boardDispatchSchema } from "@repo/shared";
-import { eq } from "drizzle-orm";
+import type { AgentEvent } from "@repo/shared";
 import { db } from "../../db";
 import { agentEvents, agentSteps } from "../../db/schema";
 import { reconcileAgentGenerationTaskOutcomeTx } from "../../lib/agent-generation-task-outcome";
 import type { AgentModelIdentity, AgentModelUsage } from "../../lib/agent-model/types";
-import { boardUuid } from "./brand-board-spec";
 import { buildCanvasChangePayload } from "./canvas-change-events";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import type { ToolExecutionStatus } from "./emit-action";
@@ -121,7 +119,7 @@ export async function persistCanvasDispatch(input: {
 }) {
   const definition = getAgentToolDefinition(input.tool.name);
   const base = { runId: input.runId, projectId: input.projectId, userId: input.userId };
-  const events: AgentEventInsert[] = [
+  await db.insert(agentEvents).values([
     {
       ...base,
       type: "tool_call",
@@ -146,32 +144,7 @@ export async function persistCanvasDispatch(input: {
         costsCredits: definition?.costsCredits,
       },
     },
-  ];
-  if (input.tool.name !== "create_brand_board") {
-    await db.insert(agentEvents).values(events);
-    return;
-  }
-  // Concurrent clients can both read the same saved slot before either has dispatched.
-  // Its attempt owns one immutable tool call. Replays use the existing save receipt.
-  const board = boardDispatchSchema.parse(input.tool.input.board);
-  const identity = board.mode === "create" ? board.frame.boardId : board.slot.taskId;
-  const rows = events.map((row) => ({ ...row, id: boardUuid("dispatch", identity, row.type) }));
-  const inserted = await db
-    .insert(agentEvents)
-    .values(rows)
-    .onConflictDoNothing({ target: agentEvents.id })
-    .returning({ id: agentEvents.id });
-  if (inserted.length) return;
-  const [owner] = await db
-    .select({ runId: agentEvents.runId, payload: agentEvents.payload })
-    .from(agentEvents)
-    .where(eq(agentEvents.id, rows[0].id));
-  if (
-    owner?.runId !== input.runId ||
-    !("toolCallId" in owner.payload) ||
-    owner.payload.toolCallId !== input.tool.toolUseId
-  )
-    throw new Error("Another request already dispatched this board attempt.");
+  ]);
 }
 
 function buildTurnEventRows(
@@ -192,7 +165,10 @@ function buildTurnEventRows(
   const correlatedStatusIds = new Set<string>();
 
   for (const tool of turnResult.toolUseBlocks) {
-    if (skipToolCallIds?.has(tool.toolUseId)) continue;
+    if (skipToolCallIds?.has(tool.toolUseId)) {
+      correlatedStatusIds.add(tool.toolUseId);
+      continue;
+    }
     const definition = getAgentToolDefinition(tool.name);
     rows.push({
       ...base,
@@ -217,10 +193,7 @@ function buildTurnEventRows(
   }
 
   for (const status of turnResult.toolStatuses) {
-    // Board dispatch records its own receipt before saving. Admission finishes later.
-    const needsStatus =
-      status.toolName === "create_brand_board" || !skipToolCallIds?.has(status.toolCallId);
-    if (needsStatus && !correlatedStatusIds.has(status.toolCallId)) {
+    if (!skipToolCallIds?.has(status.toolCallId) && !correlatedStatusIds.has(status.toolCallId)) {
       rows.push(buildToolStatusEvent(base, status));
     }
   }

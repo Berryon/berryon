@@ -8,14 +8,17 @@ import {
   resolveImageReference,
   resolveReferenceImageSize,
 } from "./image-reference-sizing";
-import { resolveEffectSkill } from "./skill-registry";
+import { getProductSkillDefinition } from "./skill-registry";
 import type { AgentToolHandler } from "./tool-execution";
 
 export const handleInspectImage: AgentToolHandler = async (tool, _stream, ctx) => {
   try {
     const reference = resolveImageReference(tool.input.referenceId, ctx);
-    const effectId = tool.input.effectSkillId;
-    const effect = resolveEffectSkill(ctx.selectedSkill, effectId);
+    const effectId = tool.input.effectSkillId ?? ctx.selectedSkill?.id;
+    let effect = ctx.selectedSkill;
+    if (!effect && typeof effectId === "string") {
+      effect = getProductSkillDefinition(effectId);
+    }
     if (effectId !== undefined && (!effect || effect.id !== effectId)) {
       throw new GenerationTaskSubmissionError(
         "Choose a valid effect Skill before inspecting its image capabilities.",

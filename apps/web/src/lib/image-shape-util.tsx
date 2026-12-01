@@ -89,18 +89,6 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
   }
 
   override component(shape: TLImageShape) {
-    if (shape.meta.brandBoardSlot && shape.meta.source === "draft" && !shape.props.assetId) {
-      return (
-        <HTMLContainer
-          style={{
-            width: shape.props.w,
-            height: shape.props.h,
-            backgroundColor: "#ECEBE6",
-            border: "1px solid #DAD9D4",
-          }}
-        />
-      );
-    }
     const imageStyle = canvasVectorStyleSchema.safeParse(shape.meta.imageStyle);
     if (imageStyle.success) {
       const content = this.styledContent(shape);
@@ -183,18 +171,16 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
   return (
     <div style={{ position: "relative", width: shape.props.w, height: shape.props.h }}>
       {/* Label floats above the shape — outside tldraw's bounding box */}
-      {!meta.brandBoardSlot && (
-        <div style={{ position: "absolute", bottom: "100%", left: 0, width: shape.props.w }}>
-          <MediaLabel
-            shapeId={shape.id}
-            name={name}
-            type="image"
-            modelId={meta?.modelId}
-            modelName={meta?.modelName}
-            onRename={isReadonly ? undefined : handleRename}
-          />
-        </div>
-      )}
+      <div style={{ position: "absolute", bottom: "100%", left: 0, width: shape.props.w }}>
+        <MediaLabel
+          shapeId={shape.id}
+          name={name}
+          type="image"
+          modelId={meta?.modelId}
+          modelName={meta?.modelName}
+          onRename={isReadonly ? undefined : handleRename}
+        />
+      </div>
       {/* Image fills the entire shape area (0,0,w,h) */}
       <div
         style={{
