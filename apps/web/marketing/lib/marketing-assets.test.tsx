@@ -30,6 +30,13 @@ test("marketing examples are published to R2 instead of shipped in public", () =
   );
 });
 
+test("every published src and srcset candidate resolves to the exact manifest URL", () => {
+  for (const [src, { url }] of Object.entries(marketingAssets)) {
+    assert.equal(marketingAssetUrl(src), url, src);
+    assert.equal(marketingAssetSrcSet(`${src} 2x`), `${url} 2x`, src);
+  }
+});
+
 test("published media uses immutable CDN URLs in src and srcset without changing other URLs", () => {
   const src = "/photo-to-illustration/burano-original.webp";
   const result = "/photo-to-illustration/example-1.webp";

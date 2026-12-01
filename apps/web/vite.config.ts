@@ -110,6 +110,21 @@ export default defineConfig(({ command, mode }) => {
       renderBuiltUrl: (filename, { type }) => (type === "public" ? `/${filename}` : undefined),
     },
     plugins: [
+      {
+        name: "precompute-marketing-asset-hashes",
+        apply: "build",
+        enforce: "pre",
+        load: {
+          filter: { id: /\/marketing\/lib\/marketing-asset-hashes\.ts$/ },
+          async handler() {
+            // Compute the index in Node to keep the original metadata out of the image component.
+            const { marketingAssetHashes } = await import(
+              "./marketing/lib/marketing-asset-hashes.ts"
+            );
+            return `export const marketingAssetHashes = ${JSON.stringify(marketingAssetHashes)};`;
+          },
+        },
+      },
       tailwindcss(),
       reactRouter(),
       {
