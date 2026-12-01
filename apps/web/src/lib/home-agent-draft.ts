@@ -1,3 +1,4 @@
+import { isAgentEffectSkillId } from "@repo/shared";
 import { parseMarketingLaunchIntent } from "./marketing-launch-intent";
 import { HOME_RESUME_QUERY } from "./routes";
 
@@ -22,7 +23,7 @@ export function readHomeAgentDraft(): HomeAgentDraft | null {
     return {
       ...(typeof draft.launchIntent === "string" ? { launchIntent: draft.launchIntent } : {}),
       prompt: draft.prompt,
-      skill: draft.skill ?? null,
+      skill: isAgentEffectSkillId(draft.skill?.skillId) ? draft.skill : null,
       referenceImages: draft.referenceImages.filter(
         (url: unknown) => typeof url === "string" && /^https?:\/\//.test(url),
       ),

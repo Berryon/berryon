@@ -154,3 +154,17 @@ test("Agent Skill drafts survive the startup handoff with optional references", 
     true,
   );
 });
+
+test("a pending Agent draft keeps its other fields when its skill is obsolete", () => {
+  const storage = new MemoryStorage();
+  const draft = {
+    ...createPendingGenerationDraft("keep me", createDefaultGenerationParams()),
+    mode: "agent" as const,
+  };
+  savePendingGenerationDraft(
+    "p",
+    { ...draft, skill: { skillId: "ascii-art-generator", title: "ASCII" } },
+    storage,
+  );
+  assert.deepEqual(readPendingGenerationDraft("p", storage), draft);
+});

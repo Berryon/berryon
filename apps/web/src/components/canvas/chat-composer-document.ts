@@ -1,4 +1,4 @@
-import type { AgentComposerSegment } from "@repo/shared";
+import { type AgentComposerSegment, isAgentEffectSkillId } from "@repo/shared";
 import type { JSONContent } from "@tiptap/core";
 import type { ComposerReferenceAttrs } from "./chat-composer-reference-node";
 import type { ComposerSkillAttrs } from "./chat-composer-skill-node";
@@ -16,6 +16,16 @@ export function buildComposerReferenceContent(attrs: ComposerReferenceAttrs[]): 
     { type: "composerReference", attrs: item },
     { type: "text", text: " " },
   ]);
+}
+
+export function removeUnsupportedComposerSkills(doc: JSONContent): JSONContent {
+  if (!doc.content) return doc;
+  return {
+    ...doc,
+    content: doc.content
+      .filter((node) => node.type !== "composerSkill" || isAgentEffectSkillId(node.attrs?.skillId))
+      .map(removeUnsupportedComposerSkills),
+  };
 }
 
 export function serializeComposerDocument(doc: JSONContent): SerializedComposerDocument {

@@ -11,6 +11,7 @@ import type {
   AgentMessageSegment,
   AgentRunState,
 } from "@repo/shared";
+import { isAgentEffectSkillId } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { ensureGenerationTurnstileClearance } from "@/components/auth/turnstile-widget";
 import { trimComposerContent } from "@/components/canvas/chat-composer-document";
@@ -66,7 +67,11 @@ export async function sendAgentMessageDetailed({
   expectedUserId,
   onAccepted,
 }: SendMessageOptions): Promise<AgentSendResult> {
-  const content = trimComposerContent(rawContent);
+  const content = trimComposerContent(
+    rawContent.filter(
+      (segment) => segment.type !== "skill" || isAgentEffectSkillId(segment.skillId),
+    ),
+  );
   const store = useAgentStore.getState();
 
   // Get generation overrides from chat composer state
@@ -75,7 +80,9 @@ export async function sendAgentMessageDetailed({
     : store.getChatGenerationOverrides();
   const selectedSkillId =
     content.find((segment) => segment.type === "skill")?.skillId ??
-    (explicitSubmissionId ? null : store.selectedSkillId);
+    (!explicitSubmissionId && isAgentEffectSkillId(store.selectedSkillId)
+      ? store.selectedSkillId
+      : null);
   const clientSubmissionId =
     explicitSubmissionId ??
     getAgentSubmissionId(
@@ -124,7 +131,9 @@ export async function sendAgentMessageDetailed({
       canvasContext,
       generationOverrides,
       ...(selectedSkillId ? { selectedSkillId } : {}),
-      ...(skillVersion && skillVersion !== "pending" ? { selectedSkillVersion: skillVersion } : {}),
+      ...(selectedSkillId && skillVersion && skillVersion !== "pending"
+        ? { selectedSkillVersion: skillVersion }
+        : {}),
       ...(moodboardId ? { moodboardId } : {}),
     };
     const response = await fetch(`${env.VITE_API_URL}/api/agent/chat`, {

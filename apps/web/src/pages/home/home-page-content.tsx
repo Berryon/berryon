@@ -14,10 +14,10 @@ import { createProjectDescriptionPreview } from "@/lib/project-fields";
 import { getDocumentLanguage } from "@/lib/public-locale";
 import { getCanvasRoute, HOME_RESUME_QUERY, ROUTES } from "@/lib/routes";
 import { useAIStore } from "@/stores/use-ai-store";
-import { styleCollection } from "../../../marketing/data/style-collection";
 import { ExploreFeedSection } from "./explore-feed-section";
 import { HomePromptPanel } from "./home-prompt-panel";
 import { uploadHomeReferenceFile } from "./home-reference-upload";
+import { homeSkills } from "./home-skills";
 import { HomeSkillsSection } from "./home-skills-section";
 import { RecentProjectsSection } from "./recent-projects-section";
 
@@ -68,7 +68,7 @@ export function HomePageContent({
   );
   const [selectedSkill, setSelectedSkill] = useState(() => {
     if (!launch.fresh) return initialDraft?.skill ?? null;
-    const style = styleCollection.find((item) => item.route === `/${launch.fresh?.toolSlug}`);
+    const style = homeSkills.find((item) => item.route === `/${launch.fresh?.toolSlug}`);
     const locale = getDocumentLanguage(location.pathname, i18n.resolvedLanguage ?? i18n.language);
     return style ? { skillId: style.route.slice(1), title: style.copy[locale][0] } : null;
   });

@@ -6,7 +6,7 @@ import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getDocumentLanguage } from "@/lib/public-locale";
-import { styleCollection } from "../../../marketing/data/style-collection";
+import { homeSkills } from "./home-skills";
 
 export function HomeSkillsSection({
   selectedSkillId,
@@ -17,7 +17,7 @@ export function HomeSkillsSection({
 }) {
   const { t, i18n } = useTranslation("projects");
   const { t: canvasT } = useTranslation("canvas");
-  const [preview, setPreview] = useState<(typeof styleCollection)[number] | null>(null);
+  const [preview, setPreview] = useState<(typeof homeSkills)[number] | null>(null);
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const appliedRef = useRef(false);
@@ -26,7 +26,7 @@ export function HomeSkillsSection({
     i18n.resolvedLanguage ?? i18n.language,
   );
   const previewId = preview?.route.slice(1);
-  const applyStyle = (style: (typeof styleCollection)[number]) => {
+  const applyStyle = (style: (typeof homeSkills)[number]) => {
     appliedRef.current = true;
     setOpen(false);
     onSelect({ skillId: style.route.slice(1), title: style.copy[locale][0] });
@@ -43,7 +43,7 @@ export function HomeSkillsSection({
         </p>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {styleCollection.map((style) => {
+        {homeSkills.map((style) => {
           const [title] = style.copy[locale];
           const skillId = style.route.slice(1);
           const selected = skillId === selectedSkillId;

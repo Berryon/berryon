@@ -1,4 +1,5 @@
 import { Agent } from "@mastra/core/agent";
+import { AGENT_EFFECT_SKILL_IDS } from "@repo/shared";
 import { describe, expect, it } from "vitest";
 import { buildInternalMarketingToolPrompt } from "../marketing-tools/internal-prompts";
 import {
@@ -10,7 +11,9 @@ import {
 
 describe("native skill registry", () => {
   it("registers official effects with readable instructions and references", async () => {
-    expect(productSkillRegistry.map((skill) => skill.id)).toHaveLength(20);
+    expect(productSkillRegistry.map((skill) => skill.id).sort()).toEqual(
+      [...AGENT_EFFECT_SKILL_IDS].sort(),
+    );
     const agent = new Agent({
       id: "skill-contract-test",
       name: "Skill Contract Test",

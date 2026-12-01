@@ -1,5 +1,34 @@
 import { z } from "zod";
 
+export const AGENT_EFFECT_SKILL_IDS = [
+  "photo-to-crayon",
+  "photo-to-oil-painting",
+  "cut-paper-collage-maker",
+  "photo-to-illustration",
+  "photo-to-anime",
+  "ai-claymation-filter",
+  "ai-vintage-poster-maker",
+  "retro-geometric-poster-maker",
+  "big-head-photo-maker",
+  "photo-to-comic",
+  "clumsy-scribble-generator",
+  "ai-risograph-generator",
+  "ai-cyanotype-generator",
+  "ai-stipple-generator",
+  "ai-woodcut-generator",
+  "ai-etching-generator",
+  "ai-linocut-generator",
+  "ai-silkscreen-generator",
+  "ai-future-art-generator",
+  "game-camera",
+] as const;
+
+const effectSkillIds: ReadonlySet<string> = new Set(AGENT_EFFECT_SKILL_IDS);
+
+export function isAgentEffectSkillId(id: unknown): id is (typeof AGENT_EFFECT_SKILL_IDS)[number] {
+  return typeof id === "string" && effectSkillIds.has(id);
+}
+
 // Persisted usage snapshots remain readable when the official catalog changes.
 export const agentSkillMetadataSchema = z
   .object({

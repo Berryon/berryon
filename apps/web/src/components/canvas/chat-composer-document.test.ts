@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   buildComposerReferenceContent,
   hasComposerContent,
+  removeUnsupportedComposerSkills,
   serializeComposerDocument,
   trimComposerContent,
 } from "./chat-composer-document";
@@ -158,4 +159,14 @@ test("a selected Skill keeps its catalog version in the captured editor snapshot
   assert.deepEqual(captured.skill, attrs);
   assert.deepEqual(captured.content, [{ type: "skill", skillId: attrs.skillId }]);
   assert.deepEqual(serializeComposerDocument(structuredClone(captured.editorJson)).skill, attrs);
+});
+
+test("restoring an editor draft removes obsolete skill chips and keeps the message", () => {
+  const text = { type: "text", text: "Keep this prompt" };
+  const obsolete = { type: "composerSkill", attrs: { skillId: "ascii-art-generator" } };
+  const doc = { type: "doc", content: [{ type: "paragraph", content: [obsolete, text] }] };
+  const restored = serializeComposerDocument(removeUnsupportedComposerSkills(doc));
+  assert.equal(restored.skill, undefined);
+  assert.deepEqual(restored.editorJson.content?.[0].content, [text]);
+  assert.deepEqual(restored.content, [{ type: "text", content: text.text }]);
 });

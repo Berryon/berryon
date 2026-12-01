@@ -1,5 +1,5 @@
 import { CaretDownIcon, CheckIcon, PuzzlePieceIcon } from "@phosphor-icons/react";
-import type { AgentSkillMetadata } from "@repo/shared";
+import { type AgentSkillMetadata, isAgentEffectSkillId } from "@repo/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
@@ -43,7 +43,7 @@ export function SkillPicker({
     if (!open || skills.length > 0) return;
     setLoading(true);
     void unwrap(api.api.agent.skills.list.$post({}))
-      .then((data) => setSkills(data.skills))
+      .then((data) => setSkills(data.skills.filter((skill) => isAgentEffectSkillId(skill.id))))
       .catch(() => setSkills([]))
       .finally(() => setLoading(false));
   }, [open, skills.length]);

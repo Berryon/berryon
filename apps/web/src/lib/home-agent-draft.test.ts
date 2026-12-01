@@ -122,3 +122,15 @@ test("a new agent CTA starts with its own brief and references even after an ide
   assert.equal(otherModel.prompt, previous.prompt);
   assert.deepEqual(otherModel.referenceImages, previous.referenceImages);
 });
+
+test("restoring a home draft drops an obsolete skill and keeps text and references", () => {
+  withSessionStorage(new MemoryStorage(), () => {
+    const draft = {
+      prompt: "keep me",
+      referenceImages: ["https://example.com/a.png"],
+      skill: { skillId: "ascii-art-generator", title: "ASCII" },
+    };
+    saveHomeAgentDraft(draft);
+    assert.deepEqual(readHomeAgentDraft(), { ...draft, skill: null });
+  });
+});

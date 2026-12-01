@@ -1,4 +1,4 @@
-import { getImageModelConfig, getVideoModelConfig } from "@repo/shared";
+import { getImageModelConfig, getVideoModelConfig, isAgentEffectSkillId } from "@repo/shared";
 import type { PendingGenerationDraft } from "@/lib/generation-params";
 
 const STORAGE_PREFIX = "berryon:pending-generation-draft:";
@@ -87,6 +87,7 @@ export function readPendingGenerationDraft(
         !parsed.referenceImages.every((url) => typeof url === "string" && /^https?:\/\//.test(url)))
     )
       return null;
+    if (parsed.skill && !isAgentEffectSkillId(parsed.skill.skillId)) delete parsed.skill;
     // Models come from the current registry, never from a stale serialized config.
     const currentModel = getImageModelConfig(parsed.params.currentModel.id);
     const currentVideoModel = getVideoModelConfig(parsed.params.currentVideoModel.id);

@@ -8,6 +8,7 @@ import type { MentionItem } from "@/hooks/use-mention-items";
 import { focusComposerEditor } from "@/lib/composer-focus";
 import {
   buildComposerReferenceContent,
+  removeUnsupportedComposerSkills,
   type SerializedComposerDocument,
   serializeComposerDocument,
 } from "./chat-composer-document";
@@ -157,7 +158,7 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
         ComposerReferenceNode,
         ComposerSkillNode,
       ],
-      content: initialDocument ?? (value || ""),
+      content: initialDocument ? removeUnsupportedComposerSkills(initialDocument) : value || "",
       editable: !disabled,
       autofocus: compact ? "end" : false,
       editorProps: {
@@ -277,8 +278,9 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
         },
         restore(document) {
           if (!editor) return;
-          editor.commands.setContent(document.editorJson);
-          callbacksRef.current.onChange(document);
+          const restored = removeUnsupportedComposerSkills(document.editorJson);
+          editor.commands.setContent(restored);
+          callbacksRef.current.onChange(serializeComposerDocument(restored));
         },
         updateReference(id, patch) {
           if (!editor) return;
