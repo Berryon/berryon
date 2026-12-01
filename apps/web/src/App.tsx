@@ -16,7 +16,6 @@ import { useCaptureInviteCode } from "./hooks/use-capture-invite-code";
 import { AppLayout } from "./layouts/app-layout";
 import { CanvasLayout } from "./layouts/canvas-layout";
 import { ContentLayout } from "./layouts/content-layout";
-import { PublicLayout } from "./layouts/public-layout";
 import { type AppRouteDefinition, type AppRouteId, appRoutes } from "./lib/app-route-config";
 import { getFeatureGuideUrl } from "./lib/feature-guide";
 import { queryClient } from "./lib/query-client";
@@ -24,6 +23,9 @@ import { ROUTES } from "./lib/routes";
 import { useRechargeStore } from "./stores/use-recharge-store";
 import { useSubscriptionStore } from "./stores/use-subscription-store";
 
+const PublicLayout = lazy(() =>
+  import("./layouts/public-layout").then((m) => ({ default: m.PublicLayout })),
+);
 const ReviewPage = lazy(() =>
   import("./pages/review/index").then((m) => ({ default: m.ReviewPage })),
 );
@@ -161,7 +163,7 @@ const routeElements = {
   oauthCallback: <OAuthCallbackPage />,
   review: loadingPage(<ReviewPage />),
   reviewInvite: loadingPage(<ReviewInvitePage />),
-  publicLayout: <PublicLayout />,
+  publicLayout: loadingPage(<PublicLayout />),
   login: <LoginPage />,
   register: <Navigate to={ROUTES.LOGIN} replace />,
   contentLayout: <ContentLayout />,

@@ -19,8 +19,7 @@ import { GoogleOneTapPrompt } from "./components/auth/google-one-tap-prompt";
 import { LoadingScreen } from "./components/loading-screen";
 import "./index.css";
 import "./marketing.css";
-import { listingSocialDescription } from "../marketing/data/locales/listing-meta";
-import { pageCopy } from "../marketing/data/locales/pages";
+import { productListingMeta } from "../marketing/data/locales/listing-meta";
 import { i18n, i18nReady } from "./i18n";
 import { getCheckoutReturnState } from "./lib/checkout-return";
 import { getDocumentLanguage } from "./lib/public-locale";
@@ -48,8 +47,7 @@ export const meta: MetaFunction = ({ matches }) => {
   );
   if (isIndexable) return [];
 
-  const { title, description } = pageCopy.en.home.seo;
-  const socialDescription = listingSocialDescription(pageCopy.en.home.seo);
+  const { title, description, socialDescription } = productListingMeta.en;
   return [
     { title },
     { name: "description", content: description },

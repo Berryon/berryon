@@ -1,3 +1,7 @@
+import { retroPosterStyle } from "./style-cards";
+
+export { retroPosterStyle } from "./style-cards";
+
 import type { MarketingLocale } from "../lib/i18n";
 import { retroPosterCopy } from "./locales/retro-geometric-poster";
 import type { MarketingPrompt, MarketingToolPage } from "./schemas";
@@ -5,14 +9,12 @@ import type { ToolPageExampleSection } from "./tool-page-examples";
 import type { ToolPageStandardSections } from "./tool-page-standard-sections";
 
 export const retroPosterSlug = "retro-geometric-poster-maker";
-const balloonSource = "/retro-geometric/balloon-source.webp";
-const balloonPoster = "/retro-geometric/balloon-poster.webp";
 const marketSource = "/retro-geometric/market-source.webp";
 const marketPoster = "/retro-geometric/market-poster.webp";
 
 // Every pair ships a licensed source photograph and the poster generated from it, in gallery order.
 const posterExamples = [
-  ["balloon", balloonSource, balloonPoster],
+  ["balloon", retroPosterStyle.beforeSrc, retroPosterStyle.afterSrc],
   ["sedan", "/retro-geometric/sedan-source.webp", "/retro-geometric/sedan-poster.webp"],
   ["cabin", "/retro-geometric/cabin-source.webp", "/retro-geometric/cabin-poster.webp"],
   ["loungers", "/retro-geometric/loungers-source.webp", "/retro-geometric/loungers-poster.webp"],
@@ -21,28 +23,6 @@ const posterExamples = [
   ["market", marketSource, marketPoster],
   ["scoop", "/retro-geometric/scoop-source.webp", "/retro-geometric/scoop-poster.webp"],
 ] as const;
-
-function styleCopy(locale: MarketingLocale) {
-  const copy = retroPosterCopy[locale];
-  return [copy.name, copy.intro] as const;
-}
-
-export const retroPosterStyle = {
-  id: "retro-geometric-poster",
-  route: "/retro-geometric-poster-maker",
-  beforeSrc: balloonSource,
-  afterSrc: balloonPoster,
-  position: "50% 50%",
-  requiresPhoto: true,
-  photographer: "Florian Haun",
-  sourceUrl: "https://unsplash.com/photos/yellow-red-and-blue-hot-air-balloon-ir7v18onAqc",
-  copy: {
-    en: styleCopy("en"),
-    "zh-CN": styleCopy("zh-CN"),
-    ja: styleCopy("ja"),
-    ko: styleCopy("ko"),
-  },
-} as const;
 
 export function getRetroPosterPage(locale: MarketingLocale): MarketingToolPage {
   const copy = retroPosterCopy[locale];

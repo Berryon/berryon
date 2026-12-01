@@ -1,14 +1,12 @@
 import type { MarketingLocale } from "../lib/i18n";
 import type { MarketingPrompt, MarketingToolPage } from "./schemas";
+import { futureArtCard } from "./style-cards";
 import type { ToolPageExampleSection, ToolPageGallerySection } from "./tool-page-examples";
 import type { ToolPageStandardSections } from "./tool-page-standard-sections";
 
 export const futureArtSlug = "ai-future-art-generator";
 export const futureArtStyle = {
-  id: "future-art",
-  route: "/ai-future-art-generator",
-  beforeSrc: "/future-art/headphones-source.webp",
-  afterSrc: "/future-art/headphones-result.webp",
+  ...futureArtCard,
   posterSrc: "/future-art/duo-poster.webp",
   roverSrc: "/future-art/lunar-rover.webp",
   watchSrc: "/future-art/watch-source.webp",
@@ -23,22 +21,6 @@ export const futureArtStyle = {
   lampCampaignSrc: "/future-art/lamp-campaign.webp",
   skateSrc: "/future-art/skate-source.webp",
   skateCampaignSrc: "/future-art/skate-campaign.webp",
-  position: "50% 50%",
-  copy: {
-    en: [
-      "Future Art",
-      "Create a futuristic product campaign, concert poster or concept illustration from a brief or photo.",
-    ],
-    "zh-CN": ["未来技术风", "从一句描述或一张照片开始，制作未来感产品广告、演出海报或概念插画。"],
-    ja: [
-      "フューチャーアート",
-      "文章や写真から、近未来の商品広告、ライブポスター、コンセプトアートを制作。",
-    ],
-    ko: [
-      "퓨처 아트",
-      "글이나 사진으로 미래적인 제품 광고, 공연 포스터, 콘셉트 일러스트를 만드세요.",
-    ],
-  },
 } as const;
 
 const copy = {

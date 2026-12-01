@@ -7,11 +7,7 @@ import { koPageCopy } from "./pages.ko";
 export const pageCopy = {
   en: {
     home: {
-      seo: {
-        title: "Berryon — AI Canvas & Design Agent",
-        description: productListingMeta.en.description,
-        socialDescription: productListingMeta.en.socialDescription,
-      },
+      seo: productListingMeta.en,
       hero: enHomeHero,
       faqTitle: "Before you start.",
       faqs: [
@@ -171,11 +167,7 @@ export const pageCopy = {
   },
   "zh-CN": {
     home: {
-      seo: {
-        title: "Berryon｜AI 创作画布与设计 Agent",
-        description: productListingMeta["zh-CN"].description,
-        socialDescription: productListingMeta["zh-CN"].socialDescription,
-      },
+      seo: productListingMeta["zh-CN"],
       hero: zhCnHomeHero,
       faqTitle: "开始之前。",
       faqs: [

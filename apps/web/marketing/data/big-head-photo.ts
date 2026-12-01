@@ -1,3 +1,7 @@
+import { bigHeadPhotoStyle } from "./style-cards";
+
+export { bigHeadPhotoStyle } from "./style-cards";
+
 import type { MarketingLocale } from "../lib/i18n";
 import { bigHeadPhotoCopy } from "./locales/big-head-photo";
 import type { MarketingPrompt, MarketingToolPage } from "./schemas";
@@ -5,12 +9,10 @@ import type { ToolPageExampleSection } from "./tool-page-examples";
 import type { ToolPageStandardSections } from "./tool-page-standard-sections";
 
 export const bigHeadPhotoSlug = "big-head-photo-maker";
-const friendsSource = "/big-head/friends-source.webp";
-const friendsResult = "/big-head/friends-result.webp";
 
 // Every pair ships a licensed source photograph and the result the page's own recipe produced.
 const photoExamples = [
-  ["friends", friendsSource, friendsResult],
+  ["friends", bigHeadPhotoStyle.beforeSrc, bigHeadPhotoStyle.afterSrc],
   ["couple", "/big-head/couple-source.webp", "/big-head/couple-result.webp"],
   ["group", "/big-head/group-source.webp", "/big-head/group-result.webp"],
   ["coat", "/big-head/coat-source.webp", "/big-head/coat-result.webp"],
@@ -19,28 +21,6 @@ const photoExamples = [
   ["denim", "/big-head/denim-source.webp", "/big-head/denim-result.webp"],
   ["maroon", "/big-head/maroon-source.webp", "/big-head/maroon-result.webp"],
 ] as const;
-
-function styleCopy(locale: MarketingLocale) {
-  const copy = bigHeadPhotoCopy[locale];
-  return [copy.name, copy.intro] as const;
-}
-
-export const bigHeadPhotoStyle = {
-  id: "big-head-photo",
-  route: "/big-head-photo-maker",
-  beforeSrc: friendsSource,
-  afterSrc: friendsResult,
-  position: "50% 50%",
-  requiresPhoto: true,
-  photographer: "Crosby Hinze",
-  sourceUrl: "https://unsplash.com/photos/four-women-laughing-outdoors-together-EU-Oc9VQHRg",
-  copy: {
-    en: styleCopy("en"),
-    "zh-CN": styleCopy("zh-CN"),
-    ja: styleCopy("ja"),
-    ko: styleCopy("ko"),
-  },
-} as const;
 
 export function getBigHeadPhotoPage(locale: MarketingLocale): MarketingToolPage {
   const copy = bigHeadPhotoCopy[locale];
@@ -76,7 +56,7 @@ export function getBigHeadPhotoPreset(locale: MarketingLocale): MarketingPrompt 
     compatibleModels: ["gpt-image-2.5-flare"],
     mediaType: "image",
     category: ["ad-creative"],
-    thumbnail: friendsResult,
+    thumbnail: bigHeadPhotoStyle.afterSrc,
     featured: false,
     aspectRatio: "auto",
     suggestedParams: { aspectRatio: "auto", outputs: 1 },

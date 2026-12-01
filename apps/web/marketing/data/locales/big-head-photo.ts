@@ -1,10 +1,11 @@
+import { bigHeadPhotoStyle } from "../style-cards";
+
 export const bigHeadPhotoCopy = {
   en: {
-    name: "Big Head Photo",
+    name: bigHeadPhotoStyle.copy.en[0],
     title: "Big Head Small Body Photo Maker",
     seoTitle: "Big Head Small Body Photo Maker",
-    intro:
-      "Turn a photo of friends, a couple or just you into a real-looking picture with an absurdly big head and a tiny body. Faces, clothes, pose and background stay exactly as they were.",
+    intro: bigHeadPhotoStyle.copy.en[1],
     meta: "Make a big head, small body photo from one picture. The head grows to about half the body height while faces, clothes and background stay real.",
     make: "Make my big head photo",
     gallery: "From photo to bobblehead",
@@ -122,11 +123,10 @@ export const bigHeadPhotoCopy = {
     ],
   },
   "zh-CN": {
-    name: "大头娃娃照片",
+    name: bigHeadPhotoStyle.copy["zh-CN"][0],
     title: "大头小身照片生成器",
     seoTitle: "大头小身照片生成器",
-    intro:
-      "把朋友、情侣或者你自己的照片，变成一张头超大、身体极小的真实照片。五官、衣服、姿势和背景都保持原样。",
+    intro: bigHeadPhotoStyle.copy["zh-CN"][1],
     meta: "用一张照片生成大头小身效果。头部放大到约占身高一半，五官、衣服和背景仍是真实照片。",
     make: "生成我的大头照",
     gallery: "从原照到大头娃娃",
@@ -238,11 +238,10 @@ export const bigHeadPhotoCopy = {
     ],
   },
   ja: {
-    name: "ビッグヘッド写真",
+    name: bigHeadPhotoStyle.copy.ja[0],
     title: "頭でっかち写真メーカー",
     seoTitle: "頭でっかち・小さい体の写真メーカー",
-    intro:
-      "友人、カップル、自分の写真を、頭が異常に大きく体が極端に小さい「本物の写真」に。顔、服、ポーズ、背景はそのまま残します。",
+    intro: bigHeadPhotoStyle.copy.ja[1],
     meta: "一枚の写真から頭でっかち・小さい体の写真を作成。頭は身長の約半分まで大きくなり、顔や服、背景は写真のまま。",
     make: "写真で作る",
     gallery: "写真からボブルヘッドへ",
@@ -357,11 +356,10 @@ export const bigHeadPhotoCopy = {
     ],
   },
   ko: {
-    name: "큰머리 사진",
+    name: bigHeadPhotoStyle.copy.ko[0],
     title: "큰머리 작은몸 사진 생성기",
     seoTitle: "큰머리 작은몸 사진 생성기",
-    intro:
-      "친구, 커플, 또는 나의 사진을 머리는 터무니없이 크고 몸은 아주 작은 '진짜 사진'으로 바꿉니다. 얼굴, 옷, 자세, 배경은 그대로 둡니다.",
+    intro: bigHeadPhotoStyle.copy.ko[1],
     meta: "사진 한 장으로 머리는 크고 몸은 작은 사진을 만드세요. 머리는 키의 절반 정도까지 커지고 얼굴과 옷, 배경은 사진 그대로입니다.",
     make: "내 사진으로 만들기",
     gallery: "사진에서 보블헤드로",

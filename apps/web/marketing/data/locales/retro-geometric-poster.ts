@@ -1,10 +1,11 @@
+import { retroPosterStyle } from "../style-cards";
+
 export const retroPosterCopy = {
   en: {
-    name: "Retro Geometric Poster",
+    name: retroPosterStyle.copy.en[0],
     title: "Retro Geometric Poster Maker",
     seoTitle: "Retro Geometric Poster Maker From a Photo",
-    intro:
-      "Turn one photo into a mid-century geometric print. The scene is redrawn in flat overlapping shapes, with a two-word serif title and five colors pulled from your photo.",
+    intro: retroPosterStyle.copy.en[1],
     meta: "Turn a photo into a 3:4 mid-century geometric poster: flat overlapping shapes, a two-word serif title and five colors sampled from your photograph.",
     make: "Make my poster",
     gallery: "From photograph to poster",
@@ -120,11 +121,10 @@ export const retroPosterCopy = {
     ],
   },
   "zh-CN": {
-    name: "复古几何海报",
+    name: retroPosterStyle.copy["zh-CN"][0],
     title: "复古几何海报生成器",
     seoTitle: "复古几何海报生成器｜把照片重画成几何印刷画",
-    intro:
-      "把一张照片做成世纪中期风格的几何印刷画。场景用平涂与叠色重新描绘，配上两行英文标题和取自照片的五种颜色。",
+    intro: retroPosterStyle.copy["zh-CN"][1],
     meta: "用一张照片生成 3:4 复古几何海报：场景以平涂色块重画，配两行衬线标题和五个取自照片的色样。",
     make: "制作我的海报",
     gallery: "从原照到海报",
@@ -237,11 +237,10 @@ export const retroPosterCopy = {
     ],
   },
   ja: {
-    name: "レトロ幾何学ポスター",
+    name: retroPosterStyle.copy.ja[0],
     title: "写真から作るレトロ幾何学ポスター",
     seoTitle: "レトロ幾何学ポスターメーカー｜写真をミッドセンチュリー風に",
-    intro:
-      "一枚の写真をミッドセンチュリー風の幾何学プリントに。風景は平らな図形の重なりで描き直し、英単語二つのセリフ見出しと、写真から拾った五色を添えます。",
+    intro: retroPosterStyle.copy.ja[1],
     meta: "写真から 3:4 のレトロ幾何学ポスターを作成。平らな色面で描き直し、二段のセリフ見出しと写真から拾った五色を添えます。",
     make: "写真でポスターを作る",
     gallery: "元写真と完成ポスター",
@@ -357,11 +356,10 @@ export const retroPosterCopy = {
     ],
   },
   ko: {
-    name: "레트로 기하학 포스터",
+    name: retroPosterStyle.copy.ko[0],
     title: "사진으로 만드는 레트로 기하학 포스터",
     seoTitle: "레트로 기하학 포스터 메이커 | 사진을 미드센추리 일러스트로",
-    intro:
-      "사진 한 장을 미드센추리풍 기하학 인쇄물로. 장면은 평평한 도형의 겹침으로 다시 그리고, 두 단어 세리프 제목과 사진에서 고른 다섯 색을 더합니다.",
+    intro: retroPosterStyle.copy.ko[1],
     meta: "사진으로 3:4 레트로 기하학 포스터를 만드세요. 평평한 색면으로 다시 그리고 두 줄 세리프 제목과 사진에서 고른 다섯 색을 더합니다.",
     make: "내 사진으로 포스터 만들기",
     gallery: "원본 사진과 완성 포스터",
