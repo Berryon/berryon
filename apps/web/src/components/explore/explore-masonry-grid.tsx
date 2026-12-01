@@ -1,6 +1,5 @@
 import { DotsThreeVertical, EyeSlashIcon, Image } from "@phosphor-icons/react";
 import type { ExploreWorkSummary } from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,9 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useHideShowcaseWork } from "@/hooks/use-explore";
-import { adminQueryKeys } from "@/lib/admin-query-cache";
-import { api } from "@/lib/api";
-import { useSession } from "@/lib/auth-client";
+import { useUserMe } from "@/hooks/use-user-me";
 import { buildExploreMasonryLayout, getVisibleExploreMasonryItems } from "@/lib/explore-masonry";
 import { getExploreWorkRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -250,18 +247,7 @@ export function ExploreMasonryGrid({
   const hasWorks = works.length > 0;
   const width = useContainerWidth(containerRef, hasWorks);
   const [viewport, setViewport] = useState(DEFAULT_VIEWPORT);
-  const { data: session } = useSession();
-  const userId = session?.user.id;
-  const { data: adminData } = useQuery({
-    queryKey: adminQueryKeys.check(userId),
-    queryFn: async () => {
-      const response = await api.api.admin.check.$get();
-      const json = await response.json();
-      return json.success ? json.data : { isAdmin: false };
-    },
-    enabled: Boolean(userId),
-    retry: false,
-  });
+  const { data: userData } = useUserMe();
   const hideWork = useHideShowcaseWork();
   const { t } = useTranslation("projects");
 
@@ -390,7 +376,7 @@ export function ExploreMasonryGrid({
               <ExploreMasonryCard
                 key={item.work.id}
                 item={item}
-                showAdminActions={adminData?.isAdmin === true && item.work.category === "showcase"}
+                showAdminActions={userData?.isAdmin === true && item.work.category === "showcase"}
                 onHide={handleHide}
               />
             ))

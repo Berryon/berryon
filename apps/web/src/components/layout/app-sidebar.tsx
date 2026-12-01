@@ -10,7 +10,7 @@ import {
   Plus,
   Sidebar,
 } from "@phosphor-icons/react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -24,8 +24,8 @@ import { SidebarInviteCta } from "@/components/layout/sidebar-invite-cta";
 import { useSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useUserMe } from "@/hooks/use-user-me";
 import { clearAdminQueryCache } from "@/lib/admin-query-cache";
-import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { getFeatureGuideUrl } from "@/lib/feature-guide";
 import { ROUTES } from "@/lib/routes";
@@ -64,15 +64,7 @@ export function AppSidebar({
   const { openSettingsModal } = useSettingsModal();
   const navigationState = mobile ? MOBILE_SIDEBAR_NAVIGATION_STATE : undefined;
 
-  const { data: userData } = useQuery({
-    queryKey: ["user", "me"],
-    queryFn: async () => {
-      const response = await api.api.user.me.$get();
-      const json = await response.json();
-      if (!json.success) throw new Error(json.error?.message || "Failed to fetch user data");
-      return json.data;
-    },
-  });
+  const { data: userData } = useUserMe();
 
   const handleInternalNavigation = () => {
     onRequestClose?.();

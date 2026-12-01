@@ -59,10 +59,11 @@ test("explore masonry grid does not render category metadata on cards", () => {
 });
 
 test("explore masonry grid only shows showcase moderation actions to admins", () => {
-  assert.match(source, /adminQueryKeys\.check\(userId\)/);
-  assert.match(source, /adminData\?\.isAdmin === true && item\.work\.category === "showcase"/);
+  assert.match(source, /const \{ data: userData \} = useUserMe\(\)/);
+  assert.match(source, /userData\?\.isAdmin === true && item\.work\.category === "showcase"/);
   assert.match(source, /t\("explore\.moderation\.more"\)/);
   assert.match(source, /useHideShowcaseWork/);
+  assert.doesNotMatch(source, /admin\.check/);
 });
 
 test("explore masonry grid uses a scroll-root aware sentinel for pagination", () => {

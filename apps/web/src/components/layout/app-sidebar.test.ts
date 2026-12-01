@@ -59,6 +59,14 @@ test("app sidebar create buttons link directly to a new canvas", () => {
   assert.doesNotMatch(source, /CreateProjectDialog|ROUTES\.FLOW_NEW/);
 });
 
+test("app sidebar derives admin navigation from the user profile without an admin check request", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "app-sidebar.tsx"), "utf8");
+
+  assert.match(source, /const \{ data: userData \} = useUserMe\(\)/);
+  assert.match(source, /buildAdminSidebarNavItems\(\{ isAdmin: userData\?\.isAdmin/);
+  assert.doesNotMatch(source, /admin\.check/);
+});
+
 test("admin sidebar navigation is empty for non-admins and exact for admins", () => {
   assert.deepEqual(buildAdminSidebarNavItems({ isAdmin: false, title: "Admin" }), []);
   assert.deepEqual(buildAdminSidebarNavItems({ isAdmin: undefined, title: "Admin" }), []);
