@@ -24,7 +24,7 @@ import { SidebarInviteCta } from "@/components/layout/sidebar-invite-cta";
 import { useSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { adminQueryKeys, clearAdminQueryCache } from "@/lib/admin-query-cache";
+import { clearAdminQueryCache } from "@/lib/admin-query-cache";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { getFeatureGuideUrl } from "@/lib/feature-guide";
@@ -54,7 +54,6 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const { data: session } = useSession();
   const queryClient = useQueryClient();
-  const userId = session?.user.id;
   const location = useLocation();
   const navigate = useNavigate();
   const [internalExpanded, setInternalExpanded] = useState(true);
@@ -65,17 +64,6 @@ export function AppSidebar({
   const { openSettingsModal } = useSettingsModal();
   const navigationState = mobile ? MOBILE_SIDEBAR_NAVIGATION_STATE : undefined;
 
-  const { data: adminData } = useQuery({
-    queryKey: adminQueryKeys.check(userId),
-    queryFn: async () => {
-      const res = await api.api.admin.check.$get();
-      const json = await res.json();
-      if (!json.success) return { isAdmin: false };
-      return json.data;
-    },
-    enabled: Boolean(userId),
-    retry: false,
-  });
   const { data: userData } = useQuery({
     queryKey: ["user", "me"],
     queryFn: async () => {
@@ -127,7 +115,7 @@ export function AppSidebar({
     { title: t("sidebar.explore"), href: ROUTES.EXPLORE, icon: ImageSquare },
     { title: t("sidebar.assets"), href: ROUTES.ASSETS, icon: FolderSimple },
     { title: t("sidebar.moodboards"), href: ROUTES.MOODBOARDS, icon: ImagesSquare },
-    ...buildAdminSidebarNavItems({ isAdmin: adminData?.isAdmin, title: t("header.admin") }),
+    ...buildAdminSidebarNavItems({ isAdmin: userData?.isAdmin, title: t("header.admin") }),
     {
       title: t("sidebar.featureGuide"),
       href: getFeatureGuideUrl("sidebar"),
