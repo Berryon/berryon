@@ -69,6 +69,8 @@ function setup({
     getPlaceholderDimensions: () => ({ width: 100, height: 100 }),
     getVideoPlaceholderDimensions: () => ({ width: 100, height: 100 }),
     getVideoRequestResolution: () => undefined,
+    // The harness stubs imported helpers; only non-MAGI-2 clamping is exercised here.
+    clampCanvasVideoAspectRatio: (input: { aspectRatio: string }) => input.aspectRatio,
     getSelectedImageIds: () => [],
     findNonOverlappingPosition: () => ({ x: 0, y: 0 }),
     createPlaceholderShape: () => {
