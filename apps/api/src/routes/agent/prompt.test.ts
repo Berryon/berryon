@@ -120,7 +120,8 @@ describe("buildSystemPrompt", () => {
 
   it("guides copy, reviews, unresolved targets and distinct series pieces", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
-    expect(prompt).toContain("Reproduce quoted copy exactly");
+    expect(prompt).toContain("use the words inside them");
+    expect(prompt).toContain("outer quotation marks when the user wants them printed");
     expect(prompt).toContain("sole lettering");
     expect(prompt).toContain("open every relevant artwork");
     expect(prompt).toContain("Attribute each observation to the version");
