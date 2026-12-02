@@ -268,7 +268,7 @@ export const jaComponentCopy = {
     auth: {
       closeLogin: "ログインを閉じる",
       title: "ログインして生成",
-      body: "新規登録で100クレジットを付与。ログイン後、必要に応じてクレジットを購入し、このページで続けられます。",
+      body: "Google またはメールの認証コードでログインしてください。",
       continueWithGoogle: "Google で続ける",
       connectingGoogle: "Googleに接続しています…",
       separator: "または",
@@ -290,10 +290,7 @@ export const jaComponentCopy = {
       unsupportedEmailDomain: "このメールドメインは新規登録に使用できません。",
       verificationFailed: "認証に失敗しました。もう一度お試しください。",
       verificationCheckFailed: "Cloudflareのセキュリティ確認に失敗しました。再試行してください。",
-      verificationExpired: "セキュリティ確認の有効期限が切れました。再試行してください。",
-      verificationRetry: "再試行",
-      verificationUnavailable:
-        "セキュリティ確認を利用できないため、現在ログインできません。しばらくしてから再試行してください。",
+      verificationUnavailable: "メール認証を利用できません。しばらくしてから再試行してください。",
     },
   },
   uploadDropzone: {

@@ -2,7 +2,7 @@ export const marketingAuthCopy = {
   en: {
     closeLogin: "Close login",
     title: "Sign in to generate",
-    body: "New accounts receive 100 starter credits. Sign in, buy credits as needed, and continue here.",
+    body: "Continue with Google or get a code by email.",
     continueWithGoogle: "Continue with Google",
     connectingGoogle: "Connecting to Google…",
     separator: "or",
@@ -24,15 +24,12 @@ export const marketingAuthCopy = {
     unsupportedEmailDomain: "This email domain is not supported for new registrations.",
     verificationFailed: "Verification failed. Please try again.",
     verificationCheckFailed: "Cloudflare verification failed. Please retry the check.",
-    verificationExpired: "Security check expired. Please retry the check.",
-    verificationRetry: "Retry",
-    verificationUnavailable:
-      "Security check is unavailable. Sign-in is temporarily unavailable. Please try again later.",
+    verificationUnavailable: "Email verification is unavailable. Please try again later.",
   },
   "zh-CN": {
     closeLogin: "关闭登录",
     title: "登录后生成",
-    body: "注册赠送 100 算力。登录后按需购买算力，在当前工具页继续创作。",
+    body: "使用 Google 登录，或通过邮箱接收验证码。",
     continueWithGoogle: "使用 Google 继续",
     connectingGoogle: "正在连接 Google…",
     separator: "或",
@@ -54,8 +51,6 @@ export const marketingAuthCopy = {
     unsupportedEmailDomain: "暂不支持使用该邮箱域名注册。",
     verificationFailed: "验证失败，请重试。",
     verificationCheckFailed: "Cloudflare 安全验证失败，请重试。",
-    verificationExpired: "安全验证已过期，请重新验证。",
-    verificationRetry: "重试",
-    verificationUnavailable: "安全验证暂时不可用，当前无法登录，请稍后重试。",
+    verificationUnavailable: "邮箱安全验证暂时不可用，请稍后重试。",
   },
 } as const;

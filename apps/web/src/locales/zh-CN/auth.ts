@@ -11,6 +11,7 @@ export const auth = {
     "请使用受支持的公共邮箱注册，例如 Gmail、Outlook、iCloud、Yahoo、Proton Mail、QQ 邮箱或 163 邮箱。",
   agreement: "继续即表示你同意我们的服务条款与隐私政策。",
   emailOtp: {
+    securityCheckFailed: "邮箱安全验证失败，请重新发送验证码。",
     checkEmail: "查看你的邮箱",
     sentTo: "我们已向 {{email}} 发送了验证码",
     codePlaceholder: "输入 6 位验证码",

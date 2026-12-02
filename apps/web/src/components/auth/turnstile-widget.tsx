@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 
 import { i18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 
-const TURNSTILE_SCRIPT_SRC =
+export const TURNSTILE_SCRIPT_SRC =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 const TURNSTILE_SCRIPT_ID = "cloudflare-turnstile-script";
 
@@ -69,9 +69,9 @@ type TurnstileWidgetProps = {
   execution?: TurnstileRenderOptions["execution"];
   appearance?: TurnstileRenderOptions["appearance"];
   size?: TurnstileRenderOptions["size"];
-  onToken: (token: string) => void;
-  onExpire: () => void;
-  onError: () => void;
+  onToken?: (token: string) => void;
+  onExpire?: () => void;
+  onError?: () => void;
   className?: string;
 };
 
@@ -359,7 +359,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
     const handleToken = useCallback(
       (token: string) => {
         tokenRef.current = token;
-        callbacksRef.current.onToken(token);
+        callbacksRef.current.onToken?.(token);
 
         const pending = pendingExecutionRef.current;
         if (pending) {
@@ -372,13 +372,13 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
 
     const handleExpire = useCallback(() => {
       tokenRef.current = "";
-      callbacksRef.current.onExpire();
+      callbacksRef.current.onExpire?.();
     }, []);
 
     const handleFailure = useCallback(() => {
       tokenRef.current = "";
       rejectPendingExecution("Turnstile verification failed");
-      callbacksRef.current.onError();
+      callbacksRef.current.onError?.();
     }, [rejectPendingExecution]);
 
     const renderTurnstile = useCallback(async () => {
@@ -433,7 +433,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
       void readyPromise.catch(() => {
         if (readyPromiseRef.current === readyPromise) {
           readyPromiseRef.current = null;
-          callbacksRef.current.onError();
+          callbacksRef.current.onError?.();
         }
       });
 

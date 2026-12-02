@@ -45,12 +45,11 @@ for (const [language, auth, common] of [
   test(`Login ${language} keeps localized labels and scopes feedback to the rejected field`, async () => {
     const state: unknown[] = [];
     let cursor = 0;
-    let preparations = 0;
-    let prepareSucceeds = false;
+    let googleStarts = 0;
     let verificationError = { code: "INVALID_OTP", message: "Server verification error" };
-    let finishPreparation!: (response: { ok: boolean }) => void;
-    const preparation = new Promise<{ ok: boolean }>((resolve) => {
-      finishPreparation = resolve;
+    let finishOAuth!: () => void;
+    const oauth = new Promise<void>((resolve) => {
+      finishOAuth = resolve;
     });
     const module = { exports: {} as { LoginPage: typeof LoginPage } };
     const dependencies: Record<string, unknown> = {
@@ -100,25 +99,22 @@ for (const [language, auth, common] of [
       },
       "@/components/ui/input": { Input: "input" },
       "@/env": { env: { VITE_TURNSTILE_SITE_KEY: "" } },
-      "@/lib/api": {
-        ApiError: Error,
-        quietApi: {
-          api: {
-            "signup-rewards": {
-              prepare: {
-                $post: () => {
-                  preparations++;
-                  return prepareSucceeds ? Promise.resolve({ ok: true }) : preparation;
-                },
-              },
-            },
-          },
-        },
+      "react-dom": { preload() {} },
+      "@/components/auth/email-otp-send": {
+        sendLoginOtp: async () => ({ error: null }),
+        trackLoginTiming() {},
       },
       "@/lib/auth-client": {
         authClient: {
           emailOtp: { sendVerificationOtp: async () => ({}) },
-          signIn: { emailOtp: async () => ({ error: verificationError }) },
+          signIn: {
+            social: async () => {
+              googleStarts++;
+              await oauth;
+              return { error: { message: "offline" } };
+            },
+            emailOtp: async () => ({ error: verificationError }),
+          },
         },
         useSession: () => ({ data: null, isPending: false }),
       },
@@ -126,6 +122,8 @@ for (const [language, auth, common] of [
     };
     runInNewContext(compiled, {
       module,
+      performance,
+      window: { location: { origin: "https://berryon.ai" } },
       require: (name: string) => {
         assert.ok(name in dependencies, `Unexpected login dependency: ${name}`);
         return dependencies[name];
@@ -164,15 +162,15 @@ for (const [language, auth, common] of [
     const pending = (idle.props.onClick as () => Promise<void>)();
     assert.equal(button(common.status.connecting).props.disabled, true);
     await Promise.resolve();
-    assert.equal(preparations, 1, "the actual click handler prepares authentication");
-    finishPreparation({ ok: false });
+    assert.equal(googleStarts, 1);
+    finishOAuth();
     await pending;
     const restored = button(auth.continueWithGoogle);
     assert.equal(restored.props.disabled, false);
     const retry = (restored.props.onClick as () => Promise<void>)();
     assert.equal(button(common.status.connecting).props.disabled, true);
     await retry;
-    assert.equal(preparations, 2, "retry runs the actual authentication preparation again");
+    assert.equal(googleStarts, 2);
     assert.equal(button(auth.continueWithGoogle).props.disabled, false);
     assert.equal(alert().children, common.errors.unexpected);
     assert.equal(email()["aria-invalid"], false);
@@ -203,7 +201,6 @@ for (const [language, auth, common] of [
     assert.equal(email()["aria-invalid"], false);
     assert.equal(alert().children, undefined);
 
-    prepareSucceeds = true;
     await submit();
     assert.equal(label(code()), auth.emailOtp.codePlaceholder);
     (code().onChange as (value: string) => void)("123456");

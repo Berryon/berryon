@@ -8,7 +8,6 @@ import { componentCopy } from "../../data/locales/components";
 import { marketingAuthCopy } from "../../data/locales/components.auth";
 
 type Element = { type: string; props: Record<string, any>; key?: unknown };
-type PreparationPayload = { success: boolean; data?: { turnstileVerified?: boolean } };
 type Slot = { current?: unknown; deps?: unknown[]; value?: any; cleanup?: () => void };
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -30,16 +29,14 @@ const modalSource = compile("./MarketingAuthModal.tsx", "tsx");
 const popupSource = compile("../../lib/marketing-popup-login.ts", "ts");
 const copy = marketingAuthCopy.en;
 
-function setup(siteKey = "test-site-key") {
+function setup(siteKey = "test-site-key", mode: "desktop" | "mobile" | "blocked" = "desktop") {
   const slots: Slot[] = [];
   const effects: (() => void)[] = [];
   const intervals = new Map<number, () => void>();
   const listeners = new Set<(event: unknown) => void>();
-  const preparations: {
-    json: { email?: string; turnstileToken: string };
-    signal: AbortSignal;
-    result: ReturnType<typeof deferred<PreparationPayload | undefined>>;
-  }[] = [];
+  const executions: ReturnType<typeof deferred<string>>[] = [];
+  const sentTokens: string[] = [];
+  const callbacks: string[] = [];
   const events: string[] = [];
   let cursor = 0;
   let dirty = false;
@@ -92,18 +89,32 @@ function setup(siteKey = "test-site-key") {
     },
   };
   const jsx = (type: string, props: Element["props"], key?: unknown) => {
-    if (type === "TurnstileWidget") props.ref.current = { reset: () => resets++ };
+    if (type === "TurnstileWidget")
+      props.ref.current = {
+        execute() {
+          const result = deferred<string>();
+          executions.push(result);
+          return result.promise;
+        },
+        reset: () => resets++,
+      };
     return { type, props, key };
   };
   const window = {
-    location: { href: "https://berryon.ai/tools/test", origin: "https://berryon.ai" },
+    location: {
+      href: "https://berryon.ai/tools/test",
+      origin: "https://berryon.ai",
+      assign: (url: string) => events.push(`assign:${url}`),
+    },
     screenX: 0,
     screenY: 0,
     outerWidth: 1200,
     outerHeight: 900,
     open(url: string) {
       events.push(`open:${url}`);
+      if (mode === "blocked") return null;
       return {
+        location: { replace: (url: string) => events.push(`replace:${url}`) },
         closed: false,
         close() {
           this.closed = true;
@@ -121,11 +132,10 @@ function setup(siteKey = "test-site-key") {
     removeEventListener: (_type: string, callback: (event: unknown) => void) =>
       listeners.delete(callback),
   };
-  class ApiError extends Error {
-    code = "";
-  }
   const dependencies: Record<string, unknown> = {
     react: hooks,
+    "react-dom": { preload() {} },
+    "../../../marketing/lib/marketing-analytics": { trackAnalyticsEvent() {} },
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "@phosphor-icons/react": new Proxy({}, { get: (_target, name) => String(name) }),
     "@/components/ui/dialog": Object.fromEntries(
@@ -137,29 +147,15 @@ function setup(siteKey = "test-site-key") {
     "@/components/auth/otp-code": otpCode,
     "@/components/auth/turnstile-widget": { TurnstileWidget: "TurnstileWidget" },
     "@/env": { env: { VITE_TURNSTILE_SITE_KEY: siteKey } },
-    "@/lib/api": {
-      ApiError,
-      quietApi: {
-        api: {
-          "signup-rewards": {
-            prepare: {
-              $post: ({ json }: any, { init }: any) => {
-                events.push("prepare");
-                const result = deferred<PreparationPayload | undefined>();
-                preparations.push({ json, signal: init.signal, result });
-                return result.promise.then((payload) => ({
-                  json: async () => payload ?? { success: true, data: { turnstileVerified: true } },
-                }));
-              },
-            },
-          },
-        },
-      },
-    },
     "@/lib/auth-client": {
       authClient: {
         emailOtp: {
-          sendVerificationOtp: () => {
+          sendVerificationOtp: ({
+            fetchOptions,
+          }: {
+            fetchOptions: { headers: Record<string, string> };
+          }) => {
+            sentTokens.push(fetchOptions.headers["CF-Turnstile-Response"]);
             sends++;
             events.push("send");
             sendResult = deferred();
@@ -167,7 +163,8 @@ function setup(siteKey = "test-site-key") {
           },
         },
         signIn: {
-          social: () => {
+          social: ({ callbackURL }: { callbackURL: string }) => {
+            callbacks.push(callbackURL);
             socialRequests++;
             events.push("social");
             socialResult = deferred();
@@ -187,7 +184,8 @@ function setup(siteKey = "test-site-key") {
       module,
       require: (name: string) => dependencies[name],
       window,
-      navigator: { userAgent: "Desktop" },
+      performance,
+      navigator: { userAgent: mode === "mobile" ? "iPhone" : "Desktop" },
       AbortController,
       DOMException,
       Error,
@@ -199,6 +197,9 @@ function setup(siteKey = "test-site-key") {
     });
     return module.exports;
   }
+  dependencies["@/components/auth/email-otp-send"] = evaluate(
+    compile("../../../src/components/auth/email-otp-send.ts", "ts"),
+  );
   dependencies["../../lib/marketing-popup-login"] = evaluate(popupSource);
   const { MarketingAuthModal } = evaluate(modalSource);
   function render() {
@@ -255,23 +256,13 @@ function setup(siteKey = "test-site-key") {
     field,
     widget,
     text: (node = tree) => text(node),
-    preparations,
+    executions,
+    sentTokens,
+    callbacks,
     events,
     inputEmail: () => input("email", "test@example.com"),
     inputCode: () => input("otp", "123456"),
     submit: () => form().props.onSubmit({ preventDefault() {} }),
-    token(value = "verified-token") {
-      widget().props.onToken(value);
-      render();
-    },
-    expire() {
-      widget().props.onExpire();
-      render();
-    },
-    fail() {
-      widget().props.onError();
-      render();
-    },
     close() {
       open = false;
       render();
@@ -309,107 +300,22 @@ test("all public locales include the complete auth status and action copy", () =
   }
 });
 
-test("managed check gates Google, email click and Enter, and missing configuration fails closed", async () => {
-  for (const siteKey of ["test-site-key", ""]) {
-    const flow = setup(siteKey);
-    flow.inputEmail();
+test("Google starts immediately without a widget and chooses the callback on the first request", async () => {
+  for (const mode of ["desktop", "mobile", "blocked"] as const) {
+    const flow = setup("", mode);
     const google = flow.button(copy.continueWithGoogle);
-    assert.equal(google.props.disabled, true);
-    assert.equal(flow.button(copy.sendCode).props.disabled, true);
+    assert.equal(google.props.disabled, false);
     google.props.onClick();
-    await flow.submit();
-    assert.equal(flow.preparations.length, 0);
-    assert.equal(flow.counts().socialRequests, 0);
-    assert.equal(flow.counts().sends, 0);
-    assert.equal(flow.text().includes("Cloudflare security check"), false);
-    assert.equal(flow.text().includes("Security check complete"), false);
-    if (siteKey) {
-      assert.equal(flow.widget().props.execution, "render");
-      assert.equal(flow.widget().props.appearance, "interaction-only");
-      assert.equal(flow.widget().props.theme, "light");
-      assert.equal(flow.widget().props.size, "flexible");
-      flow.token("   ");
-      assert.equal(flow.button(copy.sendCode).props.disabled, true);
-      flow.token();
-      assert.equal(flow.button(copy.sendCode).props.disabled, false);
-      assert.equal(flow.button(copy.continueWithGoogle).props.disabled, false);
-      assert.equal(flow.text().includes("Security check complete"), false);
-    } else assert.ok(flow.text().includes(copy.verificationUnavailable));
-    flow.unmount();
-  }
-});
-
-test("expiry, error, retry and close clear readiness without reset loops", () => {
-  const flow = setup();
-  flow.inputEmail();
-  flow.token();
-  flow.expire();
-  assert.ok(flow.text().includes(copy.verificationExpired));
-  assert.equal(flow.button(copy.sendCode).props.disabled, true);
-  const expiredWidgetKey = flow.widget().key;
-  flow.button(copy.verificationRetry).props.onClick();
-  flow.render();
-  assert.notEqual(flow.widget().key, expiredWidgetKey, "retry must remount the managed check");
-  assert.equal(flow.button(copy.sendCode).props.disabled, true);
-  assert.equal(flow.text().includes("Security check complete"), false);
-  flow.token();
-  flow.fail();
-  assert.ok(flow.text().includes(copy.verificationCheckFailed));
-  assert.equal(flow.button(copy.continueWithGoogle).props.disabled, true);
-  flow.button(copy.verificationRetry).props.onClick();
-  flow.render();
-  flow.token();
-  flow.close();
-  assert.equal(flow.widget(), undefined);
-  flow.reopen();
-  assert.equal(flow.button(copy.continueWithGoogle).props.disabled, true);
-  assert.equal(flow.text().includes("Security check complete"), false);
-  assert.ok(flow.counts().resets <= 2);
-  flow.unmount();
-});
-
-test("Google consumes its token once and opens only after successful preparation and OAuth URL", async () => {
-  const flow = setup();
-  flow.token();
-  const google = flow.button(copy.continueWithGoogle);
-  google.props.onClick();
-  flow.render();
-  assert.equal(flow.button(copy.connectingGoogle).props.disabled, true);
-  google.props.onClick();
-  assert.equal(flow.preparations.length, 1);
-  assert.equal(flow.preparations[0].json.turnstileToken, "verified-token");
-  assert.deepEqual(flow.events, ["prepare"]);
-  flow.preparations[0].result.resolve(undefined);
-  await flush();
-  assert.deepEqual(flow.events, ["prepare", "social"]);
-  flow.socialReady();
-  await flush();
-  assert.deepEqual(flow.events, ["prepare", "social", "open:https://accounts.google.com/oauth"]);
-  assert.equal(flow.counts().resets, 1);
-  flow.close();
-  flow.unmount();
-});
-
-test("failed preparation never calls Google or sends an email and needs a fresh token", async () => {
-  for (const method of ["google", "email"]) {
-    const flow = setup();
-    flow.inputEmail();
-    flow.token();
-    let sending: Promise<void> | undefined;
-    if (method === "google") flow.button(copy.continueWithGoogle).props.onClick();
-    else sending = flow.submit();
-    flow.preparations[0].result.reject(new Error("Preparation failed"));
-    await sending;
+    assert.deepEqual(flow.events, mode === "mobile" ? ["social"] : ["open:about:blank", "social"]);
+    assert.deepEqual(flow.callbacks, [
+      mode === "desktop" ? "https://berryon.ai/oauth-callback" : "https://berryon.ai/tools/test",
+    ]);
+    flow.socialReady();
     await flush();
-    flow.render();
-    assert.equal(flow.counts().socialRequests, 0);
-    assert.equal(flow.counts().sends, 0);
-    assert.equal(flow.button(copy.continueWithGoogle).props.disabled, true);
-    assert.equal(flow.button(copy.sendCode).props.disabled, true);
-    const alert = flow.elements().find((node) => node.props.role === "alert");
-    assert.equal(flow.text(alert), "Preparation failed");
-    assert.equal(flow.field("email").props["aria-invalid"], false);
-    assert.equal(flow.field("email").props["aria-describedby"], undefined);
+    assert.equal(
+      flow.events.at(-1),
+      `${mode === "desktop" ? "replace" : "assign"}:https://accounts.google.com/oauth`,
+    );
     flow.unmount();
   }
 });
@@ -452,9 +358,8 @@ test("login fields link their labels and associate only validation errors with t
   flow.inputEmail();
   assert.equal(flow.text(alert()), "");
   assert.equal(flow.field("email").props["aria-invalid"], false);
-  flow.token();
   const sending = flow.submit();
-  flow.preparations[0].result.resolve(undefined);
+  flow.executions[0].resolve("initial");
   await flush();
   flow.emailSent();
   await sending;
@@ -480,128 +385,55 @@ test("login fields link their labels and associate only validation errors with t
   flow.unmount();
 });
 
-test("HTTP 200 preparation still blocks both methods unless the server confirms verification", async () => {
-  const rejections: PreparationPayload[] = [
-    { success: true, data: { turnstileVerified: false } },
-    { success: true, data: {} },
-    { success: true },
-    { success: false, data: { turnstileVerified: true } },
-  ];
-  for (const payload of rejections) {
-    for (const method of ["google", "email"]) {
-      const flow = setup();
-      flow.inputEmail();
-      flow.token();
-      let sending: Promise<void> | undefined;
-      if (method === "google") flow.button(copy.continueWithGoogle).props.onClick();
-      else sending = flow.submit();
-      flow.preparations[0].result.resolve(payload);
-      await sending;
-      await flush();
-      flow.render();
-      assert.equal(flow.counts().socialRequests, 0);
-      assert.equal(flow.counts().sends, 0);
-      assert.deepEqual(flow.events, ["prepare"]);
-      assert.equal(flow.button(copy.continueWithGoogle).props.disabled, true);
-      assert.equal(flow.button(copy.sendCode).props.disabled, true);
-      assert.ok(flow.text().includes(copy.verificationCheckFailed));
-      assert.ok(flow.button(copy.verificationRetry));
-      assert.equal(flow.counts().resets, 1);
-      flow.button(copy.verificationRetry).props.onClick();
-      flow.render();
-      assert.equal(flow.button(copy.sendCode).props.disabled, true);
-      flow.unmount();
-    }
-  }
-});
-
-test("email consumes its token, guards resend and cooldown, and OTP entry survives failed checks", async () => {
+test("only send executes the check, each resend needs a fresh token, and failure preserves OTP entry", async () => {
   const flow = setup();
   flow.inputEmail();
-  flow.token();
-  const sending = flow.submit();
-  flow.render();
-  assert.equal(flow.button(copy.sendingCode).props.disabled, true);
-  await flow.submit();
-  assert.equal(flow.preparations.length, 1);
-  flow.preparations[0].result.resolve(undefined);
+  assert.equal(flow.widget().props.execution, "execute");
+  assert.equal(flow.widget().props.action, "email_otp_send");
+  assert.equal(flow.widget().props.appearance, "interaction-only");
+  assert.equal(flow.executions.length, 0);
+  const first = flow.submit();
+  flow.executions[0].resolve("first-token");
   await flush();
   flow.emailSent();
-  await sending;
+  await first;
   flow.render();
-  assert.equal(flow.counts().sends, 1);
   flow.button(copy.resendCode).props.onClick();
-  assert.equal(flow.preparations.length, 1);
-  flow.token("resend-token");
-  flow.button(copy.resendCode).props.onClick();
-  assert.equal(flow.preparations.length, 1, "ready check cannot bypass cooldown");
+  assert.equal(flow.executions.length, 1);
   flow.advance();
-  flow.expire();
   flow.button(copy.resendCode).props.onClick();
-  assert.equal(flow.preparations.length, 1, "expired check blocks resend even after cooldown");
-  flow.fail();
-  flow.inputCode();
-  assert.equal(flow.button(copy.verifyCode).props.disabled, false);
-  await flow.submit();
+  flow.executions[1].reject(new Error("verification failed"));
+  await flush();
   flow.render();
-  assert.equal(flow.counts().verifications, 1);
+  assert.ok(flow.text().includes(copy.verificationCheckFailed));
+  assert.deepEqual(flow.sentTokens, ["first-token"]);
+  flow.button(copy.resendCode).props.onClick();
+  flow.executions[2].resolve("fresh-token");
+  await flush();
+  flow.emailSent();
+  await flush();
+  flow.render();
+  assert.deepEqual(flow.sentTokens, ["first-token", "fresh-token"]);
+  assert.equal(flow.counts().resets, 3);
+  flow.inputCode();
+  await flow.submit();
   assert.equal(flow.counts().authenticated, 1);
-  assert.equal(flow.widget(), undefined);
   flow.unmount();
 });
 
-test("resend requires a fresh token and preserves the sent-code form if preparation fails", async () => {
+test("closing the modal discards pending OAuth and challenge results", async () => {
   const flow = setup();
   flow.inputEmail();
-  flow.token();
-  const sending = flow.submit();
-  flow.preparations[0].result.resolve(undefined);
+  const send = flow.submit();
+  flow.close();
+  flow.reopen();
+  flow.executions[0].resolve("late-token");
+  await send;
+  assert.equal(flow.counts().sends, 0);
+  flow.button(copy.continueWithGoogle).props.onClick();
+  flow.close();
+  flow.socialReady();
   await flush();
-  flow.emailSent();
-  await sending;
-  flow.render();
-  flow.advance();
-  flow.button(copy.resendCode).props.onClick();
-  assert.equal(flow.preparations.length, 1);
-  flow.token("fresh-token");
-  assert.equal(flow.button(copy.resendCode).props.disabled, false);
-  flow.button(copy.resendCode).props.onClick();
-  flow.render();
-  assert.equal(flow.button(copy.resendingCode).props.disabled, true);
-  assert.equal(flow.preparations[1].json.turnstileToken, "fresh-token");
-  flow.preparations[1].result.reject(new Error("Preparation failed"));
-  await flush();
-  flow.render();
-  assert.ok(flow.text().includes(copy.sent));
-  assert.equal(flow.counts().sends, 1);
-  assert.equal(flow.button(copy.resendCode).props.disabled, true);
-  flow.inputCode();
-  await flow.submit();
-  assert.equal(flow.counts().verifications, 1);
+  assert.deepEqual(flow.events, ["open:about:blank", "social"]);
   flow.unmount();
-});
-
-test("closing during preparation cancels late email and Google results without clearing a reopened check", async () => {
-  for (const method of ["google", "email"]) {
-    const flow = setup();
-    flow.inputEmail();
-    flow.token();
-    let sending: Promise<void> | undefined;
-    if (method === "google") flow.button(copy.continueWithGoogle).props.onClick();
-    else sending = flow.submit();
-    flow.close();
-    assert.equal(flow.preparations[0].signal.aborted, true);
-    flow.reopen();
-    flow.token("new-open-token");
-    const resets = flow.counts().resets;
-    flow.preparations[0].result.resolve(undefined);
-    await sending;
-    await flush();
-    flow.render();
-    assert.equal(flow.counts().sends, 0);
-    assert.equal(flow.counts().socialRequests, 0);
-    assert.equal(flow.button(copy.continueWithGoogle).props.disabled, false);
-    assert.equal(flow.counts().resets, resets);
-    flow.unmount();
-  }
 });

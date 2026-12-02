@@ -1,6 +1,7 @@
 import { getApiOrigin } from "@repo/shared";
 import { APIError, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { createAuthMiddleware } from "better-auth/api";
 import { admin, oneTap } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { authAdminUserIds } from "./auth-admin-ids";
@@ -8,9 +9,22 @@ import { db } from "./db";
 import { env } from "./env";
 import { getAllowedOrigins } from "./lib/allowed-origins";
 import { REGISTRATION_EMAIL_DOMAIN_ERROR } from "./lib/email-risk";
-import { getRegistrationEmailBlockReasonForSignup } from "./lib/registration-email-policy";
-import { getSignupAttributionForCreation } from "./lib/signup-attribution";
+import { getClientIp } from "./lib/rate-limit";
+import {
+  getRegistrationEmailBlockReasonForSignup,
+  isNewRegistrationEmailBlocked,
+} from "./lib/registration-email-policy";
+import { getSignupAttributionForCreation, googleFirstTouchCookie } from "./lib/signup-attribution";
 import { sendEmail } from "./lib/transactional-email";
+import { verifyTurnstileToken } from "./lib/turnstile-service";
+
+// Public email-OTP endpoints that can create and deliver a code in Better Auth.
+const otpSendPaths = new Set([
+  "/email-otp/send-verification-otp",
+  "/email-otp/request-password-reset",
+  "/forget-password/email-otp",
+  "/email-otp/request-email-change",
+]);
 
 /**
  * Build social providers config based on available environment variables
@@ -118,6 +132,54 @@ export const auth = betterAuth({
           // Traditional localhost with any port
           ...getAllowedOrigins(env),
         ],
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (!otpSendPaths.has(ctx.path)) return;
+      const token = ctx.headers?.get("CF-Turnstile-Response")?.trim();
+      if (!token)
+        throw new APIError("BAD_REQUEST", {
+          code: "TURNSTILE_REQUIRED",
+          message: "Security verification is required.",
+        });
+      const result = await verifyTurnstileToken({
+        token,
+        expectedAction: "email_otp_send",
+        forceEnabled: true,
+        remoteIp: ctx.headers ? getClientIp(ctx.headers) : undefined,
+      });
+      if (
+        !result.enabled ||
+        result.reason === "not_configured" ||
+        result.errorCodes?.includes("internal-error")
+      ) {
+        throw new APIError("SERVICE_UNAVAILABLE", {
+          code: "TURNSTILE_UNAVAILABLE",
+          message: "Security verification is unavailable.",
+        });
+      }
+      if (!result.success)
+        throw new APIError("BAD_REQUEST", {
+          code: "TURNSTILE_INVALID",
+          message: "Security verification failed. Please retry.",
+        });
+      if (
+        ctx.path === "/email-otp/send-verification-otp" &&
+        ctx.body?.type === "sign-in" &&
+        typeof ctx.body.email === "string" &&
+        (await isNewRegistrationEmailBlocked(ctx.body.email))
+      ) {
+        throw new APIError("FORBIDDEN", {
+          code: "EMAIL_DOMAIN_NOT_ALLOWED",
+          message: REGISTRATION_EMAIL_DOMAIN_ERROR,
+        });
+      }
+    }),
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-in/social") return;
+      const cookie = await googleFirstTouchCookie(ctx.headers, env.BETTER_AUTH_SECRET);
+      if (cookie) ctx.setHeader("set-cookie", cookie);
+    }),
+  },
   databaseHooks: {
     user: {
       create: {

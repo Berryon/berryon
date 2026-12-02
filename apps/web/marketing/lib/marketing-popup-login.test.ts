@@ -60,9 +60,8 @@ test("modal wires OTP, Turnstile reset, and guarded completion into the live flo
   assert.match(helperSource, /from "@\/lib\/auth-client"/);
   assert.match(helperSource, /`\$\{window\.location\.origin\}\/oauth-callback`/);
   assert.match(callbackSource, /type: "oauth-callback", success: true/);
-  assert.match(modalSource, /authClient\.emailOtp\.sendVerificationOtp/);
+  assert.match(modalSource, /sendLoginOtp\(/);
   assert.match(modalSource, /authClient\.signIn\.emailOtp/);
-  assert.match(modalSource, /turnstileRef\.current\?\.reset\(\)/);
   assert.match(modalSource, /handleAuthenticated\(attempt\)/);
   assert.match(modalSource, /resendDisabled/);
   assert.match(modalSource, /useEffect\(\(\) => cancelEmailAuth, \[cancelEmailAuth\]\)/);

@@ -1,8 +1,14 @@
 import { SignInIcon, SpinnerGapIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { preload } from "react-dom";
+import { sendLoginOtp, trackLoginTiming } from "@/components/auth/email-otp-send";
 import { getOtpErrorKey, normalizeOtpCode, OTP_CODE_LENGTH } from "@/components/auth/otp-code";
-import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/auth/turnstile-widget";
+import {
+  TURNSTILE_SCRIPT_SRC,
+  TurnstileWidget,
+  type TurnstileWidgetHandle,
+} from "@/components/auth/turnstile-widget";
 import {
   Dialog,
   DialogClose,
@@ -11,7 +17,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { env } from "@/env";
-import { ApiError, quietApi } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import {
   getResendSecondsRemaining,
@@ -54,8 +59,6 @@ export type MarketingAuthModalCopy = {
   unsupportedEmailDomain: string;
   verificationFailed: string;
   verificationCheckFailed: string;
-  verificationExpired: string;
-  verificationRetry: string;
   verificationUnavailable: string;
   verifyCode: string;
 };
@@ -66,105 +69,29 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
   const [emailState, setEmailState] = useState<EmailState>("idle");
   const [error, setError] = useState<{ message: string; field?: "email" | "otp" } | null>(null);
   const [otpCode, setOtpCode] = useState("");
-  const [verificationState, setVerificationState] = useState<
-    "pending" | "ready" | "failed" | "expired"
-  >("pending");
-  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [resendAvailableAt, setResendAvailableAt] = useState<number | null>(null);
   const [resendSeconds, setResendSeconds] = useState(0);
   const authAttemptRef = useRef(0);
   const emailAbortRef = useRef<AbortController | null>(null);
   const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
-  const turnstileTokenRef = useRef("");
+  const openedAt = useRef<number | null>(null);
+  const readyReported = useRef(false);
   const openRef = useRef(open);
   openRef.current = open;
   const turnstileSiteKey = env.VITE_TURNSTILE_SITE_KEY.trim();
 
-  const resetTurnstile = useCallback(() => {
-    turnstileTokenRef.current = "";
-    setVerificationState("pending");
-    turnstileRef.current?.reset();
+  if (open && turnstileSiteKey) preload(TURNSTILE_SCRIPT_SRC, { as: "script" });
+  if (open && openedAt.current === null) openedAt.current = performance.now();
+  if (!open) {
+    openedAt.current = null;
+    readyReported.current = false;
+  }
+  const googleButtonRef = useCallback((button: HTMLButtonElement | null) => {
+    if (button && !button.disabled && openedAt.current !== null && !readyReported.current) {
+      readyReported.current = true;
+      trackLoginTiming("google_ready", "marketing_modal", openedAt.current);
+    }
   }, []);
-
-  const retryTurnstile = useCallback(() => {
-    turnstileTokenRef.current = "";
-    setVerificationState("pending");
-    setError(null);
-    setTurnstileResetKey((key) => key + 1);
-  }, []);
-
-  const handleTurnstileToken = useCallback((token: string) => {
-    if (!openRef.current) return;
-    turnstileTokenRef.current = token.trim();
-    setVerificationState(token.trim() ? "ready" : "failed");
-  }, []);
-
-  const handleTurnstileError = useCallback(() => {
-    turnstileTokenRef.current = "";
-    setVerificationState("failed");
-  }, []);
-
-  const handleTurnstileExpire = useCallback(() => {
-    turnstileTokenRef.current = "";
-    setVerificationState("expired");
-  }, []);
-
-  const prepareAuth = useCallback(
-    async (signupEmail?: string, signal?: AbortSignal) => {
-      if (signal?.aborted) throw new DOMException("The operation was aborted", "AbortError");
-
-      const turnstileToken = turnstileTokenRef.current;
-      if (!openRef.current || !turnstileSiteKey || !turnstileToken) {
-        throw new Error(
-          turnstileSiteKey ? copy.verificationCheckFailed : copy.verificationUnavailable,
-        );
-      }
-      // Clear synchronously: one verified token can prepare only one auth attempt.
-      turnstileTokenRef.current = "";
-      setVerificationState("pending");
-      let serverVerificationFailed = false;
-      try {
-        const response = await quietApi.api["signup-rewards"].prepare.$post(
-          {
-            json: {
-              ...(signupEmail ? { email: signupEmail } : {}),
-              turnstileToken,
-            },
-          },
-          { init: { signal } },
-        );
-        const result = await response.json();
-        if (signal?.aborted) throw new DOMException("The operation was aborted", "AbortError");
-        if (!result.success || result.data?.turnstileVerified !== true) {
-          serverVerificationFailed = true;
-          throw new Error(copy.verificationCheckFailed);
-        }
-      } catch (err) {
-        if (err instanceof ApiError) {
-          if (err.code === "EMAIL_DOMAIN_NOT_ALLOWED") throw err;
-          throw new Error(copy.verificationFailed);
-        }
-        throw err;
-      } finally {
-        if (!signal?.aborted) {
-          resetTurnstile();
-          if (serverVerificationFailed) setVerificationState("failed");
-        }
-      }
-    },
-    [
-      copy.verificationFailed,
-      copy.verificationCheckFailed,
-      copy.verificationUnavailable,
-      resetTurnstile,
-      turnstileSiteKey,
-    ],
-  );
-
-  const prepareGoogleAuth = useCallback(
-    (signal: AbortSignal) => prepareAuth(undefined, signal),
-    [prepareAuth],
-  );
 
   const cancelEmailAuth = useCallback(() => {
     authAttemptRef.current += 1;
@@ -185,10 +112,8 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
 
   const handlePopupError = useCallback((message: string) => setError({ message }), []);
   const popupLogin = useMarketingPopupLogin({
-    onCancel: resetTurnstile,
     onError: handlePopupError,
     onSuccess: () => void handleAuthenticated(),
-    prepareAuth: prepareGoogleAuth,
   });
 
   useEffect(() => {
@@ -212,8 +137,6 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
     setEmailState("idle");
     setError(null);
     setOtpCode("");
-    turnstileTokenRef.current = "";
-    setVerificationState("pending");
     setResendAvailableAt(null);
   }, [cancelEmailAuth, open, popupLogin.cancel]);
 
@@ -221,54 +144,40 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
   const isEmailLoading =
     emailState === "sending" || emailState === "resending" || emailState === "verifying";
   const isBusy = isGoogleLoading || isEmailLoading;
-  const verificationReady = Boolean(turnstileSiteKey) && verificationState === "ready";
   const resendDisabled =
-    isBusy ||
-    !verificationReady ||
-    (resendAvailableAt !== null && getResendSecondsRemaining(resendAvailableAt) > 0);
+    isBusy || (resendAvailableAt !== null && getResendSecondsRemaining(resendAvailableAt) > 0);
 
-  const verificationIssue = !turnstileSiteKey
-    ? copy.verificationUnavailable
-    : verificationState === "failed"
-      ? copy.verificationCheckFailed
-      : verificationState === "expired"
-        ? copy.verificationExpired
-        : null;
-  const visibleError = error?.message === verificationIssue ? null : error?.message;
   const emailInvalid = error?.field === "email";
   const otpInvalid = error?.field === "otp";
 
   const sendOtp = async (isResend = false) => {
     const trimmedEmail = email.trim();
-    if (
-      !openRef.current ||
-      isBusy ||
-      !turnstileSiteKey ||
-      !turnstileTokenRef.current ||
-      !trimmedEmail
-    )
-      return;
+    if (!openRef.current || isBusy || emailAbortRef.current || !trimmedEmail) return;
     if (isResend && resendAvailableAt !== null && getResendSecondsRemaining(resendAvailableAt) > 0)
       return;
     const attempt = authAttemptRef.current + 1;
     authAttemptRef.current = attempt;
-    emailAbortRef.current?.abort();
     const controller = new AbortController();
     emailAbortRef.current = controller;
 
     setError(null);
     setEmailState(isResend ? "resending" : "sending");
     try {
-      await prepareAuth(trimmedEmail, controller.signal);
-      if (!isCurrentAuthAttempt(authAttemptRef.current, attempt, controller.signal)) return;
-      const result = await authClient.emailOtp.sendVerificationOtp({
-        email: trimmedEmail,
-        type: "sign-in",
-        fetchOptions: { signal: controller.signal },
-      });
+      const result = await sendLoginOtp(
+        turnstileRef.current,
+        trimmedEmail,
+        "marketing_modal",
+        controller.signal,
+      );
       if (!isCurrentAuthAttempt(authAttemptRef.current, attempt, controller.signal)) return;
       if (result.error) {
-        if (result.error.code === "INVALID_EMAIL" && !isResend) {
+        if (result.error.code === "EMAIL_DOMAIN_NOT_ALLOWED") {
+          setError({ field: "email", message: copy.unsupportedEmailDomain });
+        } else if (result.error.code === "TURNSTILE_UNAVAILABLE") {
+          setError({ message: copy.verificationUnavailable });
+        } else if (result.error.code?.startsWith("TURNSTILE_")) {
+          setError({ message: copy.verificationCheckFailed });
+        } else if (result.error.code === "INVALID_EMAIL" && !isResend) {
           setError({ field: "email", message: copy.invalidEmail });
         } else {
           setError({ message: result.error.message || copy.sendFailed });
@@ -281,11 +190,7 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
       setResendAvailableAt(Date.now() + RESEND_COOLDOWN_SECONDS * 1000);
     } catch (err) {
       if (!isCurrentAuthAttempt(authAttemptRef.current, attempt, controller.signal)) return;
-      if (err instanceof ApiError && err.code === "EMAIL_DOMAIN_NOT_ALLOWED") {
-        setError({ field: "email", message: copy.unsupportedEmailDomain });
-      } else {
-        setError({ message: err instanceof Error ? err.message : copy.sendFailed });
-      }
+      setError({ message: err instanceof Error ? err.message : copy.sendFailed });
       setEmailState(isResend ? "sent" : "idle");
     } finally {
       if (emailAbortRef.current === controller) emailAbortRef.current = null;
@@ -363,40 +268,16 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
           </DialogClose>
         </div>
 
-        <div
-          className={
-            verificationIssue
-              ? "mt-6 rounded-lg border border-border bg-background p-3 text-sm leading-5"
-              : "sr-only"
-          }
-        >
-          <p role="status">{verificationIssue}</p>
-          {turnstileSiteKey &&
-          (verificationState === "failed" || verificationState === "expired") ? (
-            <button
-              className="mt-2 text-sm underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35"
-              onClick={retryTurnstile}
-              type="button"
-            >
-              {copy.verificationRetry}
-            </button>
-          ) : null}
-        </div>
-
         {open && turnstileSiteKey ? (
           <div className="mt-3">
             <TurnstileWidget
               ref={turnstileRef}
-              key={turnstileResetKey}
               siteKey={turnstileSiteKey}
-              action="signup"
+              action="email_otp_send"
               theme="light"
               size="flexible"
-              execution="render"
+              execution="execute"
               appearance="interaction-only"
-              onToken={handleTurnstileToken}
-              onExpire={handleTurnstileExpire}
-              onError={handleTurnstileError}
               className="min-h-0 border-0 bg-transparent p-0"
             />
           </div>
@@ -404,10 +285,11 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
 
         <button
           className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-primary-foreground text-sm transition hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
+          ref={googleButtonRef}
           aria-busy={isGoogleLoading}
-          disabled={isBusy || !verificationReady}
+          disabled={isBusy}
           onClick={() => {
-            if (openRef.current && !isBusy && turnstileSiteKey && turnstileTokenRef.current) {
+            if (openRef.current && !isBusy) {
               setError(null);
               void popupLogin.login("google");
             }
@@ -509,7 +391,7 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
             />
             <button
               className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-border px-4 font-semibold text-foreground text-sm transition hover:bg-muted/55 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={isBusy || !verificationReady || !email.trim()}
+              disabled={isBusy || !email.trim()}
               type="submit"
             >
               {isEmailLoading ? <SpinnerGapIcon className="h-4 w-4 animate-spin" /> : null}
@@ -522,15 +404,15 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
           id={`${id}-error`}
           role="alert"
           className={
-            visibleError
+            error?.message
               ? "mt-4 flex items-start gap-2 text-destructive text-sm leading-6"
               : "sr-only"
           }
         >
-          {visibleError && (
+          {error?.message && (
             <WarningCircleIcon aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" />
           )}
-          {visibleError}
+          {error?.message}
         </p>
 
         <button

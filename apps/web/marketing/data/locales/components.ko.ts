@@ -268,7 +268,7 @@ export const koComponentCopy = {
     auth: {
       closeLogin: "로그인 닫기",
       title: "로그인하고 생성",
-      body: "신규 가입 시 시작 크레딧 100개를 드립니다. 로그인 후 필요하면 크레딧을 구매하고 이 페이지에서 계속하세요.",
+      body: "Google 계정이나 이메일 인증 코드로 로그인하세요.",
       continueWithGoogle: "Google로 계속",
       connectingGoogle: "Google에 연결하는 중…",
       separator: "또는",
@@ -290,10 +290,7 @@ export const koComponentCopy = {
       unsupportedEmailDomain: "이 이메일 도메인은 신규 가입에 사용할 수 없습니다.",
       verificationFailed: "인증에 실패했습니다. 다시 시도해 주세요.",
       verificationCheckFailed: "Cloudflare 보안 확인에 실패했습니다. 다시 시도해 주세요.",
-      verificationExpired: "보안 확인이 만료되었습니다. 다시 시도해 주세요.",
-      verificationRetry: "다시 시도",
-      verificationUnavailable:
-        "보안 확인을 사용할 수 없어 지금은 로그인할 수 없습니다. 나중에 다시 시도해 주세요.",
+      verificationUnavailable: "이메일 인증을 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.",
     },
   },
   uploadDropzone: {

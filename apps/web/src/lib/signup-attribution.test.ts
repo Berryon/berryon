@@ -327,63 +327,26 @@ test("stored full URLs, private paths, extra fields and future timestamps are re
   }
 });
 
-test("installed Better Auth awaits global capture despite a per-call onRequest and shares concurrent requests", async () => {
-  let releaseCapture: (response: Response) => void = () => {};
-  let captureStarted: () => void = () => {};
-  const started = new Promise<void>((resolve) => {
-    captureStarted = resolve;
-  });
-  const capture = new Promise<Response>((resolve) => {
-    releaseCapture = resolve;
-  });
-  const events: string[] = [];
-  let capturedBody: unknown;
+test("Google carries first touch on the OAuth request without another fetch", async () => {
+  const paths: string[] = [];
   const harness = createHarness({
     url: "https://berryon.ai/tools?token=private",
     referrer: "https://chatgpt.com/c/private",
     fetch: async (input, init) => {
-      const path = new URL(input.toString()).pathname;
-      events.push(path);
-      if (path === "/api/registration-attribution/capture") {
-        assert.equal(init?.credentials, "include");
-        capturedBody = JSON.parse(String(init?.body));
-        captureStarted();
-        return capture;
-      }
+      paths.push(new URL(input.toString()).pathname);
+      const header = new Headers(init?.headers).get(shared.SIGNUP_FIRST_TOUCH_HEADER);
+      assert.ok(header);
+      assert.equal(JSON.parse(header).source, "chatgpt");
+      assert.equal(header.includes("private"), false);
       return Response.json({ redirect: false, url: "https://accounts.google.com/" });
     },
   });
-  const auth = harness.loadAuth();
-  const social = auth.signIn.social(
-    { provider: "google", disableRedirect: true },
-    {
-      onRequest: () => {
-        events.push("per-call");
-      },
-    },
-  );
-  await started;
-  const simultaneous = harness.lib.captureSignupAttributionForAuthRequest(
-    {
-      url: "https://berryon.ai/api/auth/one-tap/callback",
-      method: "POST",
-    },
-    "https://berryon.ai",
-  );
-  assert.deepEqual(events, ["per-call", "/api/registration-attribution/capture"]);
-  releaseCapture(Response.json({ success: true }));
-  await Promise.all([social, simultaneous]);
-  assert.deepEqual(events, [
-    "per-call",
-    "/api/registration-attribution/capture",
-    "/api/auth/sign-in/social",
-  ]);
-  assert.equal(JSON.stringify(capturedBody).includes("private"), false);
-  assert.equal((capturedBody as { firstTouch: { source: string } }).firstTouch.source, "chatgpt");
+  await harness.loadAuth().signIn.social({ provider: "google", disableRedirect: true });
+  assert.deepEqual(paths, ["/api/auth/sign-in/social"]);
 });
 
 test("only account-creating auth mutations capture and every optional failure still reaches actual auth", async () => {
-  for (const authPath of ["/sign-in/social", "/sign-in/email-otp", "/one-tap/callback"]) {
+  for (const authPath of ["/sign-in/email-otp", "/one-tap/callback"]) {
     const events: string[] = [];
     let failedOnce = false;
     const harness = createHarness({
@@ -481,7 +444,7 @@ test("two-second timeout aborts optional capture and still releases actual auth;
     },
   });
   failedHttp.lib.rememberSignupFirstTouch({ url: "https://berryon.ai/pricing", referrer: "" });
-  const request = { url: "https://berryon.ai/api/auth/sign-in/social", method: "POST" };
+  const request = { url: "https://berryon.ai/api/auth/sign-in/email-otp", method: "POST" };
   await failedHttp.lib.captureSignupAttributionForAuthRequest(request, "https://berryon.ai");
   await failedHttp.lib.captureSignupAttributionForAuthRequest(request, "https://berryon.ai");
   assert.equal(calls, 2);

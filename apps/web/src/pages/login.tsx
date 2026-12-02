@@ -1,16 +1,21 @@
 import { EnvelopeSimple } from "@phosphor-icons/react";
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { preload } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useNavigate } from "react-router";
+import { sendLoginOtp, trackLoginTiming } from "@/components/auth/email-otp-send";
 import { getOtpErrorKey, isOtpCodeComplete, normalizeOtpCode } from "@/components/auth/otp-code";
 import { OtpCodeInput } from "@/components/auth/otp-code-input";
-import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/auth/turnstile-widget";
+import {
+  TURNSTILE_SCRIPT_SRC,
+  TurnstileWidget,
+  type TurnstileWidgetHandle,
+} from "@/components/auth/turnstile-widget";
 import { Logo } from "@/components/common/logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { env } from "@/env";
-import { ApiError, quietApi } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { getLoginRedirectTarget } from "./login-redirect";
 
@@ -30,23 +35,8 @@ export function LoginPage() {
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [error, setError] = useState<{ message: string; field?: "email" | "otp" } | null>(null);
-  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
-
   const isTurnstileRequired = Boolean(env.VITE_TURNSTILE_SITE_KEY);
-
-  const handleTurnstileToken = useCallback(() => {}, []);
-
-  const handleTurnstileExpire = useCallback(() => {}, []);
-
-  const resetTurnstile = useCallback(() => {
-    turnstileRef.current?.reset();
-    setTurnstileResetKey((key) => key + 1);
-  }, []);
-
-  const handleTurnstileError = useCallback(() => {
-    setError({ message: t("common:errors.unexpected") });
-  }, [t]);
 
   const isLoading = isLoadingGoogle || isSendingOtp || isVerifyingOtp;
   const emailInvalid = error?.field === "email";
@@ -61,35 +51,7 @@ export function LoginPage() {
     </div>
   );
 
-  const getCaptchaToken = useCallback(async () => {
-    if (!isTurnstileRequired) return "";
-
-    const token = await turnstileRef.current?.execute();
-    if (!token) {
-      throw new Error("Turnstile verification failed");
-    }
-
-    return token;
-  }, [isTurnstileRequired]);
-
-  const prepareSignupReward = useCallback(
-    async (signupEmail?: string) => {
-      const turnstileToken = await getCaptchaToken();
-      const response = await quietApi.api["signup-rewards"].prepare.$post({
-        json: {
-          ...(signupEmail ? { email: signupEmail } : {}),
-          ...(turnstileToken ? { turnstileToken } : {}),
-        },
-      });
-      if (!response.ok) {
-        throw new Error("Signup reward verification failed");
-      }
-
-      // Siteverify tokens are single-use. Reset for a later login attempt or resend.
-      turnstileRef.current?.reset();
-    },
-    [getCaptchaToken],
-  );
+  if (isTurnstileRequired) preload(TURNSTILE_SCRIPT_SRC, { as: "script" });
 
   // Already logged in — redirect
   if (!isPending && session) {
@@ -101,17 +63,19 @@ export function LoginPage() {
     setIsLoadingGoogle(true);
 
     try {
-      await prepareSignupReward();
+      const start = performance.now();
       const result = await authClient.signIn.social({
         provider: "google",
+        disableRedirect: true,
         callbackURL: `${window.location.origin}${from}`,
       });
-      if (result.error) {
-        throw new Error(result.error.message || t("common:errors.unexpected"));
+      if (result.error || !result.data?.url) {
+        throw new Error(result.error?.message || t("common:errors.unexpected"));
       }
+      trackLoginTiming("google_navigation", "login", start);
+      window.location.assign(result.data.url);
     } catch {
       setError({ message: t("common:errors.unexpected") });
-      resetTurnstile();
       setIsLoadingGoogle(false);
     }
   };
@@ -123,32 +87,22 @@ export function LoginPage() {
     setError(null);
     setIsSendingOtp(true);
     try {
-      await prepareSignupReward(trimmedEmail);
-      const result = await authClient.emailOtp.sendVerificationOtp({
-        email: trimmedEmail,
-        type: "sign-in",
-      });
-      if (result.error) {
-        if (result.error.code === "INVALID_EMAIL" && !otpSent) {
-          setError({ field: "email", message: t("auth:invalidEmail") });
-        } else {
-          setError({ message: result.error.message || t("common:errors.unexpected") });
-        }
-        resetTurnstile();
-        setIsSendingOtp(false);
-      } else {
-        turnstileRef.current?.reset();
+      const { error } = await sendLoginOtp(turnstileRef.current, trimmedEmail, "login");
+      if (!error) {
         setOtpSent(true);
         setOtpCode("");
-        setIsSendingOtp(false);
-      }
-    } catch (authError) {
-      if (authError instanceof ApiError && authError.code === "EMAIL_DOMAIN_NOT_ALLOWED") {
+      } else if (error.code === "EMAIL_DOMAIN_NOT_ALLOWED") {
         setError({ field: "email", message: t("auth:unsupportedEmailDomain") });
+      } else if (error.code === "INVALID_EMAIL" && !otpSent) {
+        setError({ field: "email", message: t("auth:invalidEmail") });
+      } else if (error.code?.startsWith("TURNSTILE_")) {
+        setError({ message: t("auth:emailOtp.securityCheckFailed") });
       } else {
-        setError({ message: t("common:errors.unexpected") });
+        setError({ message: error.message || t("common:errors.unexpected") });
       }
-      resetTurnstile();
+    } catch {
+      setError({ message: t("common:errors.unexpected") });
+    } finally {
       setIsSendingOtp(false);
     }
   };
@@ -207,14 +161,10 @@ export function LoginPage() {
             {isTurnstileRequired && (
               <TurnstileWidget
                 ref={turnstileRef}
-                key={turnstileResetKey}
                 siteKey={env.VITE_TURNSTILE_SITE_KEY}
-                action="signup"
+                action="email_otp_send"
                 execution="execute"
                 appearance="interaction-only"
-                onToken={handleTurnstileToken}
-                onExpire={handleTurnstileExpire}
-                onError={handleTurnstileError}
                 className="min-h-0 border-0 bg-transparent p-0"
               />
             )}
@@ -257,7 +207,6 @@ export function LoginPage() {
                 setEmail("");
                 setOtpCode("");
                 setError(null);
-                resetTurnstile();
               }}
             >
               {t("auth:emailOtp.useDifferentEmail")}
@@ -282,14 +231,10 @@ export function LoginPage() {
           {isTurnstileRequired && (
             <TurnstileWidget
               ref={turnstileRef}
-              key={turnstileResetKey}
               siteKey={env.VITE_TURNSTILE_SITE_KEY}
-              action="signup"
+              action="email_otp_send"
               execution="execute"
-              appearance="execute"
-              onToken={handleTurnstileToken}
-              onExpire={handleTurnstileExpire}
-              onError={handleTurnstileError}
+              appearance="interaction-only"
               className="min-h-0 border-0 bg-transparent p-0"
             />
           )}

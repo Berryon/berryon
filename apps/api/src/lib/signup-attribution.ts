@@ -1,10 +1,12 @@
 import {
   SIGNUP_ATTRIBUTION_MAX_AGE_SECONDS,
+  SIGNUP_FIRST_TOUCH_HEADER,
   type SignupAttribution,
   type SignupAttributionCookie,
   signupAttributionCookieSchema,
+  signupFirstTouchSchema,
 } from "@repo/shared";
-import { type CookieOptions, parseSigned } from "hono/utils/cookie";
+import { type CookieOptions, parseSigned, serializeSigned } from "hono/utils/cookie";
 
 export const SIGNUP_ATTRIBUTION_COOKIE = "berryon_signup_attribution";
 
@@ -36,6 +38,26 @@ export async function readSignupAttributionCookie(
     return parsed.data;
   } catch {
     // Attribution is optional; a malformed cookie must never prevent signup.
+    return null;
+  }
+}
+
+/** Capture first touch on the OAuth response that already sets the state cookie. */
+export async function googleFirstTouchCookie(headers: Headers | undefined, secret: string) {
+  const claim = headers?.get(SIGNUP_FIRST_TOUCH_HEADER);
+  if (!claim || (await readSignupAttributionCookie(headers, secret))) return null;
+  try {
+    const firstTouch = signupFirstTouchSchema.parse(JSON.parse(claim));
+    return await serializeSigned(
+      SIGNUP_ATTRIBUTION_COOKIE,
+      JSON.stringify({
+        firstTouch,
+        capturedAt: new Date().toISOString(),
+      }),
+      secret,
+      getSignupAttributionCookieOptions(),
+    );
+  } catch {
     return null;
   }
 }

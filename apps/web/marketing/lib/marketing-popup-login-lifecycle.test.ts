@@ -21,7 +21,6 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 const originalUrl = "https://berryon.ai/tools/test?draft=keep";
 const oauthUrl = "https://accounts.google.com/oauth?state=popup";
 const hookSource = transformSync(
@@ -30,10 +29,8 @@ const hookSource = transformSync(
 ).code;
 
 function setup({ mobile = false, blocked = false } = {}) {
-  const preparation = deferred<void>();
   const requests: { options: SocialOptions; result: ReturnType<typeof deferred<SocialResult>> }[] =
     [];
-  const signals: AbortSignal[] = [];
   const opened: string[] = [];
   const notifications: string[] = [];
   const state: unknown[] = [];
@@ -41,13 +38,25 @@ function setup({ mobile = false, blocked = false } = {}) {
   const listeners = new Set<(event: unknown) => void>();
   const intervals = new Map<number, () => void>();
   const popup = {
+    location: {
+      href: "about:blank",
+      replace(url: string) {
+        this.href = url;
+      },
+    },
     closed: false,
     close() {
       popup.closed = true;
     },
   };
   const window = {
-    location: { href: originalUrl, origin: "https://berryon.ai" },
+    location: {
+      href: originalUrl,
+      origin: "https://berryon.ai",
+      assign(url: string) {
+        this.href = url;
+      },
+    },
     screenX: 0,
     screenY: 0,
     outerWidth: 1200,
@@ -83,6 +92,7 @@ function setup({ mobile = false, blocked = false } = {}) {
         cleanups.push(callback());
       },
     },
+    "@/components/auth/email-otp-send": { trackLoginTiming() {} },
     "@/lib/auth-client": {
       authClient: {
         signIn: {
@@ -107,25 +117,19 @@ function setup({ mobile = false, blocked = false } = {}) {
     module,
     require: (name: string) => dependencies[name],
     window,
+    performance,
     navigator: { userAgent: mobile ? "iPhone" : "Desktop" },
     AbortController,
     Error,
   });
   // biome-ignore lint/correctness/useHookAtTopLevel: This VM harness supplies fake hooks to execute the real login hook.
   const hook = module.exports.useMarketingPopupLogin({
-    prepareAuth: (signal: AbortSignal) => {
-      signals.push(signal);
-      return preparation.promise;
-    },
-    onCancel: () => notifications.push("cancel"),
     onSuccess: () => notifications.push("success"),
     onError: (error: string) => notifications.push(error),
   });
   return {
     hook,
-    preparation,
     requests,
-    signals,
     opened,
     notifications,
     state,
@@ -144,21 +148,16 @@ function setup({ mobile = false, blocked = false } = {}) {
   };
 }
 
-test("desktop finishes preparation and URL request before opening OAuth directly", async () => {
+test("desktop reserves a popup on click then navigates it to the OAuth URL", async () => {
   const flow = setup();
   const login = flow.hook.login("google");
-  assert.equal(flow.requests.length, 0);
-  assert.deepEqual(flow.opened, []);
-  flow.preparation.resolve();
-  await flush();
+  assert.deepEqual(flow.opened, ["about:blank"]);
   assert.equal(flow.requests.length, 1);
   assert.equal(flow.requests[0].options.callbackURL, "https://berryon.ai/oauth-callback");
   assert.equal(flow.requests[0].options.disableRedirect, true);
-  assert.equal(flow.requests[0].options.fetchOptions.signal, flow.signals[0]);
-  assert.deepEqual(flow.opened, []);
   flow.requests[0].result.resolve({ data: { url: oauthUrl } });
   await login;
-  assert.deepEqual(flow.opened, [oauthUrl]);
+  assert.equal(flow.popup.location.href, oauthUrl);
   assert.equal(flow.intervals.size, 1);
   flow.message({});
   flow.message(flow.popup, "https://attacker.test");
@@ -172,136 +171,80 @@ test("desktop finishes preparation and URL request before opening OAuth directly
   assert.equal(flow.listeners.size, 0);
 });
 
-test("failed preparation or OAuth URL never opens a popup", async () => {
-  for (const failure of ["preparation", "social", "missing-url"]) {
+test("failure and early close dispose the reserved popup", async () => {
+  for (const outcome of ["error", "missing-url", "closed"]) {
     const flow = setup();
     const login = flow.hook.login("google");
-    if (failure === "preparation") {
-      flow.preparation.reject(new Error("Verification failed"));
-    } else {
-      flow.preparation.resolve();
-      await flush();
-      flow.requests[0].result.resolve(
-        failure === "social" ? { error: { message: "Google unavailable" } } : { data: {} },
-      );
+    if (outcome === "closed") flow.popup.close();
+    let result: SocialResult = { data: { url: oauthUrl } };
+    if (outcome === "error") result = { error: { message: "Google unavailable" } };
+    if (outcome === "missing-url") result = { data: {} };
+    flow.requests[0].result.resolve(result);
+    await login;
+    assert.equal(flow.notifications.length, outcome === "closed" ? 0 : 1);
+    assert.equal(flow.popup.closed, true);
+    assert.equal(flow.popup.location.href, "about:blank");
+    assert.equal(flow.state[0], null);
+  }
+});
+
+test("cancel, unmount and replacement suppress late OAuth results", async () => {
+  for (const action of ["cancel", "unmount", "replace"]) {
+    const flow = setup();
+    const login = flow.hook.login("google");
+    let replacement: Promise<void> | undefined;
+    if (action === "unmount") flow.unmount();
+    else {
+      if (action === "replace") replacement = flow.hook.login("google");
+      flow.hook.cancel();
+    }
+    for (const req of flow.requests) {
+      assert.equal(req.options.fetchOptions.signal.aborted, true);
+      req.result.resolve({ data: { url: oauthUrl } });
     }
     await login;
-    assert.deepEqual(flow.opened, []);
-    assert.equal(flow.notifications.length, 1);
-    assert.equal(flow.state[0], null);
-    flow.unmount();
+    await replacement;
+    assert.equal(flow.popup.closed, true);
+    assert.equal(flow.popup.location.href, "about:blank");
+    assert.equal(flow.intervals.size, 0);
+    assert.deepEqual(flow.notifications, []);
   }
 });
 
-test("cancel, unmount, or replacement suppresses late preparation and OAuth results", async () => {
-  for (const phase of ["preparation", "social"]) {
-    for (const action of ["cancel", "unmount", "replace"]) {
-      const flow = setup();
-      const login = flow.hook.login("google");
-      if (phase === "social") {
-        flow.preparation.resolve();
-        await flush();
-      }
-      let replacement: Promise<void> | undefined;
-      if (action === "cancel") flow.hook.cancel();
-      if (action === "unmount") flow.unmount();
-      if (action === "replace") {
-        replacement = flow.hook.login("google");
-        flow.hook.cancel();
-      }
-      assert.equal(flow.signals[0].aborted, true);
-      flow.preparation.resolve();
-      for (const request of flow.requests) request.result.resolve({ data: { url: oauthUrl } });
-      await login;
-      await replacement;
-      assert.deepEqual(flow.opened, []);
-      assert.equal(flow.requests.length, phase === "social" ? 1 : 0);
-    }
-  }
+test("closing a navigated popup restores the Google button", async () => {
+  const flow = setup();
+  const login = flow.hook.login("google");
+  flow.requests[0].result.resolve({ data: { url: oauthUrl } });
+  await login;
+  flow.popup.close();
+  for (const poll of flow.intervals.values()) poll();
+  assert.equal(flow.state[0], null);
+  assert.equal(flow.intervals.size, 0);
 });
 
-test("closing, cancelling, replacing, or unmounting cleans up the ready popup", async () => {
-  for (const action of ["close", "cancel", "replace", "unmount"]) {
-    const flow = setup();
+test("mobile and blocked popup each use one request with the original return URL", async () => {
+  for (const mobile of [true, false]) {
+    const flow = setup({ mobile, blocked: !mobile });
     const login = flow.hook.login("google");
-    flow.preparation.resolve();
-    await flush();
+    assert.equal(flow.requests.length, 1);
+    assert.equal(flow.requests[0].options.callbackURL, originalUrl);
     flow.requests[0].result.resolve({ data: { url: oauthUrl } });
     await login;
-    if (action === "close") {
-      flow.popup.closed = true;
-      for (const poll of flow.intervals.values()) poll();
-    }
-    if (action === "cancel") flow.hook.cancel();
-    if (action === "unmount") flow.unmount();
-    if (action === "replace") {
-      const replacement = flow.hook.login("google");
-      assert.equal(flow.popup.closed, true);
-      assert.equal(flow.intervals.size, 0);
-      flow.hook.cancel();
-      await replacement;
-    }
-    assert.equal(flow.popup.closed, true);
-    assert.equal(flow.intervals.size, 0);
-    assert.equal(flow.signals[0].aborted, true);
-    assert.deepEqual(flow.notifications, action === "unmount" ? [] : ["cancel"]);
+    assert.deepEqual(flow.opened, mobile ? [] : ["about:blank"]);
+    assert.equal(flow.window.location.href, oauthUrl);
   }
 });
 
-test("mobile prepares before requesting a same-tab return and never opens a popup", async () => {
-  const flow = setup({ mobile: true });
-  const login = flow.hook.login("google");
-  assert.equal(flow.requests.length, 0);
-  flow.preparation.resolve();
-  await flush();
-  assert.equal(flow.requests[0].options.callbackURL, originalUrl);
-  flow.requests[0].result.resolve({ data: { url: oauthUrl } });
-  await login;
-  assert.deepEqual(flow.opened, []);
-  assert.equal(flow.window.location.href, oauthUrl);
-});
-
-test("blocked popup requests a same-tab return without repeating preparation", async () => {
-  const flow = setup({ blocked: true });
-  const login = flow.hook.login("google");
-  flow.preparation.resolve();
-  await flush();
-  flow.requests[0].result.resolve({ data: { url: oauthUrl } });
-  await flush();
-  assert.deepEqual(flow.opened, [oauthUrl]);
-  assert.equal(flow.signals.length, 1);
-  assert.equal(flow.requests.length, 2);
-  assert.equal(flow.requests[1].options.callbackURL, originalUrl);
-  assert.equal(flow.requests[1].options.fetchOptions.signal, flow.signals[0]);
-  assert.equal(flow.window.location.href, originalUrl);
-  const sameTabUrl = "https://accounts.google.com/oauth?state=same-tab";
-  flow.requests[1].result.resolve({ data: { url: sameTabUrl } });
-  await login;
-  assert.equal(flow.window.location.href, sameTabUrl);
-  assert.equal(flow.intervals.size, 0);
-  assert.deepEqual(flow.notifications, []);
-});
-
-test("blocked-popup fallback errors and cancellation never navigate the opener", async () => {
-  for (const outcome of ["error", "missing-url", "cancel", "unmount"]) {
+test("cancelled and failed same-tab requests keep their original page", async () => {
+  for (const cancelled of [true, false]) {
     const flow = setup({ blocked: true });
     const login = flow.hook.login("google");
-    flow.preparation.resolve();
-    await flush();
-    flow.requests[0].result.resolve({ data: { url: oauthUrl } });
-    await flush();
-    if (outcome === "cancel") flow.hook.cancel();
-    if (outcome === "unmount") flow.unmount();
-    const result: SocialResult = { data: { url: oauthUrl } };
-    if (outcome === "error") result.error = { message: "Fallback failed" };
-    if (outcome === "missing-url") result.data = {};
-    flow.requests[1].result.resolve(result);
+    if (cancelled) flow.hook.cancel();
+    flow.requests[0].result.resolve(
+      cancelled ? { data: { url: oauthUrl } } : { error: { message: "Failed" } },
+    );
     await login;
     assert.equal(flow.window.location.href, originalUrl);
-    assert.equal(flow.intervals.size, 0);
-    if (outcome === "error" || outcome === "missing-url") {
-      assert.equal(flow.notifications.length, 1);
-      assert.equal(flow.state[0], null);
-    }
+    assert.equal(flow.notifications.length, cancelled ? 0 : 1);
   }
 });

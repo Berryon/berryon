@@ -3,6 +3,8 @@ import { serializeSigned } from "hono/utils/cookie";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.resetModules();
 });
@@ -65,11 +67,7 @@ describe("auth signup verification", () => {
     env.NODE_ENV = "production";
     env.TURNSTILE_SECRET_KEY = "test-secret";
     try {
-      for (const path of [
-        "sign-in/social",
-        "one-tap/callback",
-        "email-otp/send-verification-otp",
-      ]) {
+      for (const path of ["sign-in/social", "one-tap/callback", "sign-in/email-otp"]) {
         const response = await app.request(`/api/auth/${path}`, {
           method: "POST",
           headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.249" },
@@ -87,6 +85,102 @@ describe("auth signup verification", () => {
 });
 
 describe("auth email OTP", () => {
+  let client = 0; // Independent HTTP clients for verification cases within the same rate-limit window.
+  const send = async (email: string, token?: string, path = "email-otp/send-verification-otp") => {
+    const { auth } = await import("./auth");
+    const { env } = await import("./env");
+    return auth.handler(
+      new Request(`${env.BETTER_AUTH_URL}/api/auth/${path}`, {
+        method: "POST",
+        headers: {
+          "x-forwarded-for": `192.0.2.${++client}`,
+          origin: env.FRONTEND_URL,
+          "content-type": "application/json",
+          ...(token && { "CF-Turnstile-Response": token }),
+        },
+        body: JSON.stringify({ email, type: "sign-in" }),
+      }),
+    );
+  };
+
+  it("keeps an issued code intact when resend verification fails", async () => {
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "unit-secret");
+    const { env } = await import("./env");
+    const email = "otp-test@gmail.com";
+    const siteverify = vi.fn().mockImplementation(async () =>
+      Response.json({
+        success: true,
+        hostname: new URL(env.FRONTEND_URL).hostname,
+        action: "email_otp_send",
+      }),
+    );
+    vi.stubGlobal("fetch", siteverify);
+    const delivery = vi
+      .spyOn(await import("./lib/transactional-email"), "sendEmail")
+      .mockResolvedValue();
+    const { db } = await import("./db");
+    expect((await send(email, "first")).status).toBe(200);
+    const prior = await db.query.verification.findMany();
+    expect(prior).toHaveLength(1);
+    const missing = await send(email);
+    expect(missing.status).toBe(400);
+    expect(await missing.json()).toMatchObject({ code: "TURNSTILE_REQUIRED" });
+    expect(siteverify).toHaveBeenCalledTimes(1);
+    for (const failure of [
+      { success: false, "error-codes": ["timeout-or-duplicate"] },
+      { success: false, "error-codes": ["invalid-input-response"] },
+      { success: true, hostname: "unrelated.example", action: "email_otp_send" },
+      { success: true, hostname: new URL(env.FRONTEND_URL).hostname, action: "signup" },
+    ]) {
+      siteverify.mockResolvedValueOnce(Response.json(failure));
+      const response = await send(email, "rejected");
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ code: "TURNSTILE_INVALID" });
+    }
+    expect(await db.query.verification.findMany()).toEqual(prior);
+    expect(delivery).toHaveBeenCalledTimes(1);
+    expect((await send(email, "fresh")).status).toBe(200);
+    expect(delivery).toHaveBeenCalledTimes(2);
+  });
+
+  it("requires verification on every code delivery endpoint and fails closed without a secret", async () => {
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "");
+    for (const path of [
+      "email-otp/request-password-reset",
+      "forget-password/email-otp",
+      "email-otp/request-email-change",
+    ]) {
+      const response = await send("bound@gmail.com", undefined, path);
+      expect(await response.json()).toMatchObject({ code: "TURNSTILE_REQUIRED" });
+    }
+    const response = await send("bound@gmail.com", "unverified");
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "TURNSTILE_UNAVAILABLE" });
+  });
+
+  it("preserves registration policy and existing accounts on legacy domains during send", async () => {
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "unit-secret");
+    const { env } = await import("./env");
+    vi.stubGlobal("fetch", async () =>
+      Response.json({
+        success: true,
+        hostname: new URL(env.FRONTEND_URL).hostname,
+        action: "email_otp_send",
+      }),
+    );
+    const delivery = vi
+      .spyOn(await import("./lib/transactional-email"), "sendEmail")
+      .mockResolvedValue();
+    const { createTestUser } = await import("./test/setup");
+    await createTestUser({ email: "legacy@company.example" });
+    const response = await send("new@company.example", "verified");
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "EMAIL_DOMAIN_NOT_ALLOWED" });
+    expect(delivery).not.toHaveBeenCalled();
+    expect((await send("Legacy@company.example", "another")).status).toBe(200);
+    expect(delivery).toHaveBeenCalledTimes(1);
+  });
+
   it("uses email OTP instead of magic link for passwordless auth", async () => {
     const { auth } = await import("./auth");
 
@@ -231,6 +325,15 @@ describe("auth session", () => {
             headers: {
               "content-type": "application/json",
               origin: `https://${domain}`,
+              "X-Berryon-First-Touch": JSON.stringify({
+                landingPath: "/",
+                source: "direct",
+                medium: "direct",
+                utmSource: null,
+                utmMedium: null,
+                utmContent: null,
+                utmCampaign: null,
+              }),
               host: `api.${domain}`,
             },
             body: JSON.stringify({
@@ -245,6 +348,9 @@ describe("auth session", () => {
         expect(new URL(data.url).searchParams.get("redirect_uri")).toBe(
           `https://api.${domain}/api/auth/callback/google`,
         );
+        expect(
+          response.headers.getSetCookie().some((c) => c.startsWith("berryon_signup_attribution=")),
+        ).toBe(true);
         expect(response.headers.get("set-cookie")).toContain("__Secure-");
         expect(response.headers.get("set-cookie")).toContain("Secure");
         expect(response.headers.get("set-cookie")).not.toMatch(/domain=/i);

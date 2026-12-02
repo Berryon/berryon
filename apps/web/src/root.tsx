@@ -88,6 +88,9 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         {isReview || isFallback ? <meta name="referrer" content="no-referrer" /> : null}
         <meta name="theme-color" content={isMarketing ? "#F7F6F4" : "#09090B"} />
+        {(isMarketing || pathname === "/login") && (
+          <link rel="preconnect" href="https://challenges.cloudflare.com" />
+        )}
         {isMarketing ? (
           <>
             <link rel="preconnect" href="https://fonts.googleapis.com" />

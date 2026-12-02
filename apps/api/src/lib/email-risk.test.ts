@@ -9,6 +9,8 @@ const { hasPendingReviewInvitationMock, resendSendMock } = vi.hoisted(() => ({
   resendSendMock: vi.fn(),
 }));
 
+vi.mock("../db", () => ({ db: {} }));
+
 vi.mock("./project-review-invitations", () => ({
   hasPendingReviewInvitation: hasPendingReviewInvitationMock,
 }));

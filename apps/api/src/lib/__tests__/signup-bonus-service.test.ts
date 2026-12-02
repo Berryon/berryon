@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { db } from "../../db";
-import { creditRecords, rewardEvents, user } from "../../db/schema";
+import { account, creditRecords, rewardEvents, user } from "../../db/schema";
 import { createTestUser as createBaseTestUser } from "../../test/setup";
 import { addPermanentCredits, ensureDailyGranted } from "../credits-service";
 import { canonicalizeEmailForReward } from "../email-risk";
@@ -84,13 +84,19 @@ async function getSignupBonusRecords(userId: string) {
 }
 
 describe("ensureSignupBonusEvaluated", () => {
-  it("grants a new One Tap user signup credits once without a prepared event", async () => {
+  it("grants a Google signup once across parallel requests and a later login without prepare", async () => {
     const testUser = await createTestUser({
       email: "new-direct@gmail.com",
       dailyBalance: 0,
       permanentBalance: 0,
     });
 
+    await db.insert(account).values({
+      id: "google-link",
+      accountId: "google-subject",
+      providerId: "google",
+      userId: testUser.id,
+    });
     const app = createTestApp(testUser.id, testUser.email);
     await Promise.all([
       app.request("/evaluate", { headers: { "cf-connecting-ip": "203.0.113.9" } }),
@@ -106,6 +112,7 @@ describe("ensureSignupBonusEvaluated", () => {
       .from(rewardEvents)
       .where(eq(rewardEvents.userId, testUser.id));
     expect(event).toMatchObject({ status: "granted", reason: null });
+    await app.request("/evaluate", { headers: { "cf-connecting-ip": "203.0.113.91" } });
     await db.transaction((tx) => ensureDailyGranted(tx, testUser.id));
     expect(await getUserCredits(testUser.id)).toBe(SIGNUP_BONUS_CREDITS);
     expect(await getSignupBonusRecords(testUser.id)).toHaveLength(1);
@@ -179,7 +186,7 @@ describe("ensureSignupBonusEvaluated", () => {
     expect(res.headers.get("set-cookie")).toContain("Max-Age=0");
   });
 
-  it("blocks when same IP hash already has 3 granted signup bonuses in current UTC day", async () => {
+  it("blocks when same IP hash already has 3 granted signup bonuses in current UTC day without prepare", async () => {
     const ip = "203.0.113.20";
     const ipHash = hashRewardIdentifier(ip);
     for (let i = 0; i < 3; i++) {
@@ -187,11 +194,9 @@ describe("ensureSignupBonusEvaluated", () => {
       await createGrantedSignupRewardEvent({ userId: existing.id, ipHash });
     }
     const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
-    const event = await createPendingSignupRewardEvent({ email: testUser.email, ip });
 
     await createTestApp(testUser.id, testUser.email).request("/evaluate", {
       headers: {
-        cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${event.id}`,
         "cf-connecting-ip": ip,
       },
     });
@@ -200,7 +205,7 @@ describe("ensureSignupBonusEvaluated", () => {
     const [updatedEvent] = await db
       .select()
       .from(rewardEvents)
-      .where(eq(rewardEvents.id, event.id));
+      .where(eq(rewardEvents.userId, testUser.id));
     expect(updatedEvent).toMatchObject({
       status: "blocked",
       reason: "ip_daily_limit",

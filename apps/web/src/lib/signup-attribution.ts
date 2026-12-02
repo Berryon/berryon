@@ -1,6 +1,7 @@
 import { hcWithType } from "@repo/api/client";
 import {
   SIGNUP_ATTRIBUTION_MAX_AGE_SECONDS,
+  SIGNUP_FIRST_TOUCH_HEADER,
   type SignupFirstTouch,
   signupFirstTouchSchema,
 } from "@repo/shared";
@@ -166,13 +167,17 @@ export function rememberSignupFirstTouch(
 }
 
 export async function captureSignupAttributionForAuthRequest(
-  request: { url: string | URL; method: string },
+  request: { url: string | URL; method: string; headers?: Headers },
   apiUrl: string,
 ) {
   const pathname = new URL(request.url, apiUrl || "http://localhost").pathname;
   if (request.method.toUpperCase() !== "POST" || !AUTH_PATHS.has(pathname)) return;
   const firstTouch = getFirstTouch();
   if (!firstTouch || captured === firstTouch) return;
+  if (pathname === "/api/auth/sign-in/social") {
+    request.headers?.set(SIGNUP_FIRST_TOUCH_HEADER, JSON.stringify(firstTouch));
+    return;
+  }
   if (!pendingCapture) {
     pendingCapture = (async () => {
       const controller = new AbortController();
