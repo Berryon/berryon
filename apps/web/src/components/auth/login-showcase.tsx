@@ -1,35 +1,38 @@
 import { PauseIcon, PlayIcon } from "@phosphor-icons/react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { marketingAssetUrl } from "../../../marketing/lib/marketing-assets";
-import { CdnImage } from "../common/cdn-image";
+import type { CdnImageProps } from "../common/cdn-image";
 import { Button } from "../ui/button";
 import { ShowcaseComparison } from "./login-showcase-comparison";
+import { ShowcaseRemoval } from "./login-showcase-removal";
 
+// The first slide gets the most views, so it carries the strongest result.
 const slides = [
   {
-    id: "mono",
-    image: "/login-showcase/v2/mono-after.webp",
-    before: "/login-showcase/v2/mono-before.webp",
-  },
-  { id: "sill", image: "/login-showcase/sill-applications.webp" },
-  {
-    id: "cover",
-    image: "/login-showcase/v2/cover-after.webp",
-    before: "/login-showcase/v2/cover-before.webp",
-  },
-  {
     id: "product",
+    kind: "compare",
     image: "/login-showcase/v2/product-after.webp",
     before: "/login-showcase/v2/product-before.webp",
   },
   {
+    id: "mono",
+    kind: "compare",
+    image: "/studio-demo/mono-03a-profile.webp",
+    before: "/login-showcase/v2/mono-before.webp",
+  },
+  {
+    id: "cover",
+    kind: "compare",
+    image: "/login-showcase/v2/cover-after.webp",
+    before: "/login-showcase/v2/cover-before.webp",
+  },
+  {
     id: "removal",
+    kind: "remove",
     image: "/login-showcase/v2/removal-after.webp",
     before: "/login-showcase/v2/removal-before.webp",
     point: { x: 0.752, y: 0.673 },
   },
-  { id: "tram", image: "/login-showcase/last-tram.webp" },
 ] as const;
 
 const slideDuration = 6500;
@@ -50,26 +53,21 @@ function useMatches(query: string) {
   );
 }
 
-function Film({ playing, poster }: { playing: boolean; poster: string }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const video = ref.current;
-    if (playing) void video?.play().catch(() => {});
-    else video?.pause();
-  }, [playing]);
-  return (
-    <video
-      crossOrigin="anonymous"
-      ref={ref}
-      src={marketingAssetUrl("/login-showcase/last-tram.mp4")}
-      poster={marketingAssetUrl(poster)}
-      muted
-      playsInline
-      loop
-      preload="none"
-      className="showcase-still"
-    />
-  );
+type SlideMediaProps = {
+  slide: (typeof slides)[number];
+  still: CdnImageProps;
+  loadBefore: boolean;
+  ready: boolean;
+  current: boolean;
+  playing: boolean;
+  reduced: boolean;
+};
+
+function SlideMedia({ slide, ...props }: SlideMediaProps) {
+  if (slide.kind === "remove") {
+    return <ShowcaseRemoval before={slide.before} point={slide.point} {...props} />;
+  }
+  return <ShowcaseComparison before={slide.before} {...props} />;
 }
 
 function DesktopShowcase() {
@@ -180,22 +178,17 @@ function DesktopShowcase() {
             inert={!current}
             className="showcase-frame absolute inset-0"
           >
-            {mounted &&
-              ("before" in slide ? (
-                <ShowcaseComparison
-                  still={still}
-                  before={slide.before}
-                  point={"point" in slide ? slide.point : undefined}
-                  loadBefore={index !== 0 || media[index] === "loaded"}
-                  ready={media[index] === "loaded"}
-                  current={current}
-                  playing={playing}
-                  reduced={reduced}
-                />
-              ) : (
-                <CdnImage {...still} className="showcase-still" />
-              ))}
-            {id === "tram" && current && !reduced && <Film playing={playing} poster={image} />}
+            {mounted && (
+              <SlideMedia
+                slide={slide}
+                still={still}
+                loadBefore={index !== 0 || media[index] === "loaded"}
+                ready={media[index] === "loaded"}
+                current={current}
+                playing={playing}
+                reduced={reduced}
+              />
+            )}
             <figcaption className="showcase-caption">
               <p className="showcase-prompt">
                 <span className="showcase-prompt-label">{t("story.prompt")}</span>

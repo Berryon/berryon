@@ -25,11 +25,6 @@ export const auth = {
       caption: "A silver headphone prototype becomes a studio portrait.",
       prompt: "Put these headphones on a model in profile and keep the red dot visible.",
     },
-    sill: {
-      title: "SILL",
-      caption: "One logo, carried from a business card to a studio door.",
-      prompt: "Apply this wordmark to a business card and the studio’s front door.",
-    },
     cover: {
       title: "AVRELINE",
       caption: "A fashion portrait with a masthead and two cover lines.",
@@ -45,11 +40,6 @@ export const auth = {
       title: "Ceramic still life",
       caption: "A glazed vase on pale travertine.",
       prompt: "Remove the blue cup and its shadow, then fill in the stone underneath.",
-    },
-    tram: {
-      title: "Last Tram",
-      caption: "A streetcar after the rain.",
-      prompt: "Follow the last tram through rain-soaked streets after dark.",
     },
   },
   emailPlaceholder: copy.emailPlaceholder,

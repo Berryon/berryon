@@ -25,11 +25,6 @@ export const auth = {
       caption: "从银色耳机原型到摄影棚里的模特侧像。",
       prompt: "让模特侧身戴上这副耳机，露出耳罩上的小红点。",
     },
-    sill: {
-      title: "SILL",
-      caption: "同一个标志，印在名片上，也挂在工作室门口。",
-      prompt: "把这个文字标志用在名片和工作室的门上。",
-    },
     cover: {
       title: "AVRELINE",
       caption: "在时装人像上排入刊名和两行封面标题。",
@@ -45,11 +40,6 @@ export const auth = {
       title: "陶瓷静物",
       caption: "浅色洞石台面上的釉面花瓶。",
       prompt: "去掉蓝色塑料杯和它的影子，补全下面的石材纹理。",
-    },
-    tram: {
-      title: "末班电车",
-      caption: "一辆驶过雨后街头的电车。",
-      prompt: "夜幕降临后，跟拍末班电车驶过被雨水打湿的街道。",
     },
   },
   emailPlaceholder: copy.emailPlaceholder,

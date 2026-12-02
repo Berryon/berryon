@@ -39,8 +39,8 @@
   backdrop-filter: blur(14px);
 }
 
-.showcase-still,
 .showcase-comparison,
+.showcase-removal,
 .showcase-photo,
 .showcase-photo-image {
   position: absolute;
@@ -49,7 +49,7 @@
   height: 100%;
 }
 
-.showcase-still {
+.showcase-photo-image {
   object-fit: cover;
 }
 
@@ -59,7 +59,7 @@
   background: var(--muted);
 }
 
-/* Both photos use the same 4:5 plane. The removal point shares that plane's crop and scale. */
+/* Both photos use the same 4:5 plane. The removal cue shares that plane's crop and scale. */
 .showcase-photo-plane {
   position: absolute;
   top: 50%;
@@ -100,16 +100,49 @@
   clip-path: inset(0 calc(100% - var(--showcase-before-share)) 0 0);
 }
 
-.showcase-point {
+.showcase-removal-before {
+  opacity: 0;
+}
+
+.showcase-removal-cue {
   position: absolute;
-  width: 1.75rem;
-  height: 1.75rem;
-  transform: translate(-50%, -50%);
-  border: 2px solid white;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.showcase-removal-pin,
+.showcase-removal-ripple {
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
+}
+
+/* Matches the canvas image pin. */
+.showcase-removal-pin {
+  border: 2px solid var(--color-primary);
+  background: radial-gradient(var(--color-primary) 0 2px, transparent 2.5px);
   box-shadow:
-    0 0 0 1px rgb(0 0 0 / 45%),
-    inset 0 0 0 1px rgb(0 0 0 / 45%);
+    0 0 0 1.5px rgb(0 0 0 / 35%),
+    0 2px 8px rgb(0 0 0 / 45%);
+  opacity: 0;
+}
+
+.showcase-removal-ripple {
+  border: 2px solid white;
+  opacity: 0;
+}
+
+.showcase-removal-cursor {
+  position: absolute;
+  top: -3px;
+  left: -4px;
+  color: white;
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 70%)) drop-shadow(0 2px 4px rgb(0 0 0 / 35%));
+  opacity: 0;
 }
 
 .showcase-range {
@@ -252,8 +285,34 @@
     animation: showcase-reveal 5s ease-in-out both paused;
   }
 
+  .showcase-removal[data-animate="true"] .showcase-removal-before {
+    animation: showcase-remove-before 4.8s ease-in-out both;
+  }
+
+  .showcase-removal[data-animate="true"] .showcase-removal-pin {
+    animation: showcase-remove-pin 4.8s ease-in-out both;
+  }
+
+  .showcase-removal[data-animate="true"] .showcase-removal-ripple {
+    animation: showcase-remove-ripple 4.8s ease-in-out both;
+  }
+
+  .showcase-removal[data-animate="true"] .showcase-removal-cursor {
+    animation: showcase-remove-cursor 4.8s ease-in-out both;
+  }
+
   .showcase-comparison[data-running="true"] {
     animation-play-state: running;
+  }
+
+  .showcase-removal[data-running="false"]
+    :is(
+      .showcase-removal-before,
+      .showcase-removal-pin,
+      .showcase-removal-ripple,
+      .showcase-removal-cursor
+    ) {
+    animation-play-state: paused;
   }
 }
 
@@ -266,5 +325,86 @@
   16%,
   33% {
     --showcase-before-share: 100%;
+  }
+}
+
+/* Original with the cup, a cursor pins it, then the cup fades out and the result holds. */
+@keyframes showcase-remove-before {
+  0%,
+  58% {
+    opacity: 1;
+  }
+  76%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes showcase-remove-cursor {
+  0% {
+    opacity: 0;
+    transform: translate(5.5rem, 4.5rem);
+  }
+  10% {
+    opacity: 1;
+    transform: translate(5.5rem, 4.5rem);
+  }
+  30% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(0, 0) scale(0.84);
+  }
+  37% {
+    transform: translate(0, 0) scale(1);
+  }
+  /* Step aside so the pin stays readable while the cup fades. */
+  46%,
+  54% {
+    opacity: 1;
+    transform: translate(1.75rem, 1.5rem);
+  }
+  64%,
+  100% {
+    opacity: 0;
+    transform: translate(2.5rem, 2.25rem);
+  }
+}
+
+@keyframes showcase-remove-ripple {
+  0%,
+  33% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  34% {
+    opacity: 0.9;
+  }
+  50%,
+  100% {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+@keyframes showcase-remove-pin {
+  0%,
+  33% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  37% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+  41%,
+  58% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  72%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
   }
 }

@@ -8,7 +8,6 @@ const beforeShareProperty = "--showcase-before-share";
 export function ShowcaseComparison({
   still,
   before,
-  point,
   loadBefore,
   ready,
   current,
@@ -17,7 +16,6 @@ export function ShowcaseComparison({
 }: {
   still: CdnImageProps;
   before: string;
-  point?: { x: number; y: number };
   loadBefore: boolean;
   ready: boolean;
   current: boolean;
@@ -73,12 +71,6 @@ export function ShowcaseComparison({
               fetchPriority="low"
               onLoad={() => setBeforeLoaded(true)}
             />
-            {point && (
-              <span
-                className="showcase-point"
-                style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
-              />
-            )}
           </div>
         </div>
       )}
