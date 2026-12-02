@@ -691,9 +691,7 @@ test("Kling long image sends webpage settings without length, aspect, or quality
 for (const page of modelPages.filter(
   (page) =>
     page.modelId in IMAGE_MODEL_REGISTRY &&
-    publicRouteEntries.some(
-      (route) => route.path === page.slug && route.module === "pages/public/model-page.tsx",
-    ),
+    publicRouteEntries.some((route) => route.path === page.slug),
 )) {
   test(`${page.slug} submit sends an API-supported slug and its selected model`, async () => {
     const h = harness(true, { page });

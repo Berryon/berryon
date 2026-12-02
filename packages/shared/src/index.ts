@@ -74,6 +74,7 @@ export * from "./schemas/flow-template";
 export * from "./schemas/generation-clearance";
 export * from "./schemas/generation-task";
 export * from "./schemas/generation-task-payload";
+export * from "./schemas/marketing-tool-slugs";
 export * from "./schemas/media-reference";
 export * from "./schemas/moodboard";
 // Node flow schemas

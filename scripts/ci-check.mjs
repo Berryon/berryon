@@ -126,6 +126,42 @@ const WEB_FOCUSED_TEST_MAP = new Map([
     ],
   ],
   [
+    "marketing/components/marketing/use-marketing-generation-task.ts",
+    [
+      "marketing/components/marketing/Magi2Generator.test.ts",
+      "marketing/components/marketing/public-generator-contracts.test.ts",
+    ],
+  ],
+  [
+    "marketing/components/marketing/Magi2Generator.tsx",
+    [
+      "marketing/components/marketing/Magi2Generator.test.ts",
+      "marketing/components/marketing/public-generator-contracts.test.ts",
+    ],
+  ],
+  [
+    "marketing/components/marketing/MarketingStyleTryout.tsx",
+    [
+      "marketing/components/marketing/MarketingStyleTryout.test.ts",
+      "marketing/components/marketing/public-generator-contracts.test.ts",
+    ],
+  ],
+  [
+    "marketing/data/models.ts",
+    ["marketing/components/marketing/public-generator-contracts.test.ts"],
+  ],
+  [
+    "marketing/data/tools.ts",
+    ["marketing/components/marketing/public-generator-contracts.test.ts"],
+  ],
+  [
+    "src/components/public/model-generator.tsx",
+    [
+      "src/components/public/model-generator.test.ts",
+      "marketing/components/marketing/public-generator-contracts.test.ts",
+    ],
+  ],
+  [
     "src/components/public/image-to-prompt-tool.tsx",
     ["marketing/components/marketing/thumbnail-reference.test.ts"],
   ],

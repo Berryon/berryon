@@ -14,7 +14,10 @@ export const packagePaths = [
   "apps/worker",
 ];
 
-const WEB_ARTIFACT_CHECK = "scripts/check-domain-artifacts.ts";
+const WEB_ARTIFACT_CHECKS = new Set([
+  "scripts/check-domain-artifacts.ts",
+  "scripts/check-public-generators.ts",
+]);
 const WEB_ARTIFACT_SOURCES = new Set([
   "react-router.config.ts",
   "src/root.tsx",
@@ -48,7 +51,7 @@ export function getWebCheckScope(files, hostingInputs) {
   const needsHostingCheck = webChanges.some((file) => hostingInputs.has(file));
   const needsArtifactCheck =
     needsHostingCheck ||
-    files.includes(WEB_ARTIFACT_CHECK) ||
+    files.some((file) => WEB_ARTIFACT_CHECKS.has(file)) ||
     webChanges.some(
       (file) =>
         WEB_ARTIFACT_SOURCES.has(file) ||
@@ -75,7 +78,7 @@ export function classifyChanges(files) {
     if (path) {
       direct.add(path);
       selected.add(path);
-    } else if (file === WEB_ARTIFACT_CHECK) {
+    } else if (WEB_ARTIFACT_CHECKS.has(file)) {
       selected.add("apps/web");
     } else if (
       !isWebLintTool(file) &&

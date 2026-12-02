@@ -126,6 +126,8 @@ describe("marketing-tools route", () => {
 
   it.each([
     ["kling-image-4-0", "kling-v4-image", "2K"],
+    ["seedream-5-lite", "seedream-5-lite", "2K"],
+    ["seedream-5-pro", "seedream-5-pro", "2K"],
     ["seedream-5-5", "seedream-5.5", "2K"],
   ])(
     "submits %s through the public generator and exposes private history",

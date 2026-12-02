@@ -105,5 +105,15 @@ describe("marketing tool policy", () => {
     expect(validateMarketingToolReferenceImages("ai-logo-generator", undefined)).toBeNull();
     expect(isImageGenerationMarketingTool("seamless-texture-generator")).toBe(true);
     expect(isReferenceImageMarketingTool("seamless-texture-generator")).toBe(false);
+    for (const toolSlug of [
+      "seedream-5-lite",
+      "seedream-5-pro",
+      "seedream-5-5",
+      "kling-image-4-0",
+    ]) {
+      expect(isImageGenerationMarketingTool(toolSlug)).toBe(true);
+      expect(isReferenceImageMarketingTool(toolSlug)).toBe(false);
+      expect(validateMarketingToolReferenceImages(toolSlug, undefined)).toBeNull();
+    }
   });
 });

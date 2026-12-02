@@ -70,6 +70,7 @@ export function ImageToPromptTool({
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [prompt, setPrompt] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(
@@ -99,7 +100,7 @@ export function ImageToPromptTool({
   };
 
   const submit = async (userId = session?.user.id) => {
-    if (!image?.file || submitting) {
+    if (!image?.file || submitting || submittingRef.current) {
       if (!image?.file) setError(copy.uploadRequired);
       return;
     }
@@ -109,6 +110,7 @@ export function ImageToPromptTool({
     }
     const attempt = currentAttempt.current + 1;
     currentAttempt.current = attempt;
+    submittingRef.current = true;
     setSubmitting(true);
     setError(null);
     setPaymentRequired(false);
@@ -138,7 +140,10 @@ export function ImageToPromptTool({
         setError(submitError instanceof Error ? submitError.message : copy.uploadRequired);
       }
     } finally {
-      if (attempt === currentAttempt.current) setSubmitting(false);
+      if (attempt === currentAttempt.current) {
+        submittingRef.current = false;
+        setSubmitting(false);
+      }
     }
   };
 
