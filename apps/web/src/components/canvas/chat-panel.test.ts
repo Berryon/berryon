@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import type { AgentEvent } from "@repo/shared";
+import { serializeComposerDocument } from "./chat-composer-document";
 import { canClearCapturedDraft } from "./chat-composer-intent";
 import { getVisibleAgentEvents } from "./chat-panel-visible-events";
 
@@ -547,16 +548,17 @@ test("direct generation releases locks without restoring over accepted requests 
     "newer-draft",
     "sketch-error",
   ]) {
-    const snapshot = {
-      content: [{ type: "text", text: "prompt" }],
-      references: [],
-      editorJson: { type: "doc" },
-    };
+    const snapshot = serializeComposerDocument({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "prompt" }] }],
+    });
     const submittingRef = { current: false };
     const draftRevisionRef = { current: 0 };
+    const submitted: unknown[] = [];
     const restored: unknown[] = [];
-    let submitting = false;
+    const submitting: boolean[] = [];
     let cleared = false;
+    let cleanupAttempted = false;
     const handleSend = runInNewContext(`async () => {${body}\n}`, {
       intent: "queue",
       submittingRef,
@@ -592,10 +594,9 @@ test("direct generation releases locks without restoring over accepted requests 
       useAIStore: { getState: () => ({ projectId: "project" }) },
       useAgentStore: { getState: () => ({ getChatGenerationOverrides: () => ({}) }) },
       chatComposerMode: "generate-image",
-      setIsSubmitting: (value: boolean) => {
-        submitting = value;
-      },
-      handleDirectGenerationSend: async () => {
+      setIsSubmitting: (value: boolean) => submitting.push(value),
+      handleDirectGenerationSend: async (value: unknown) => {
+        submitted.push(value);
         if (outcome === "throw") throw new Error("canvas context unavailable");
         if (outcome === "newer-draft") draftRevisionRef.current += 1;
         return outcome === "accepted-cleanup-error";
@@ -604,6 +605,7 @@ test("direct generation releases locks without restoring over accepted requests 
       discardPendingGenerationDraft() {},
       queryClient: {
         invalidateQueries() {
+          cleanupAttempted = true;
           throw new Error("cleanup failed");
         },
       },
@@ -613,8 +615,10 @@ test("direct generation releases locks without restoring over accepted requests 
     });
     await handleSend();
     assert.equal(submittingRef.current, false);
-    assert.equal(submitting, false);
+    assert.deepEqual(submitting, [true, false]);
     assert.equal(cleared, outcome !== "sketch-error");
+    assert.deepEqual(submitted, outcome === "sketch-error" ? [] : [snapshot]);
+    assert.equal(cleanupAttempted, outcome === "accepted-cleanup-error");
     assert.deepEqual(restored, outcome === "throw" || outcome === "rejected" ? [snapshot] : []);
   }
 });

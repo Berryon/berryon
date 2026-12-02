@@ -34,8 +34,15 @@ test("floating toolbar forwards compress only for ready image shapes", () => {
 test("canvas tools own the compress dialog so toolbar unmounting cannot close it", () => {
   assert.match(toolsSource, /import \{ ImageCompressDialog \}/);
   assert.match(toolsSource, /const \[compressShapeId, setCompressShapeId\]/);
-  assert.match(toolsSource, /compressShapeId \|\| sketchEditing/);
+  const imageEditingModes = /const isEditingImage =([^;]+);/.exec(toolsSource)?.[1];
+  assert.ok(imageEditingModes);
+  assert.ok(imageEditingModes.split("||").some((mode) => mode.trim() === "compressShapeId"));
+  assert.match(toolsSource, /\{!isEditingImage\s*&&\s*\(\s*<FloatingToolbar\b/);
   assert.match(toolsSource, /onStartCompress=\{startImageCompress\}/);
+  assert.match(
+    toolsSource,
+    /\{projectId\s*&&\s*compressShapeId\s*\?\s*\(\s*<ImageCompressDialog\b/,
+  );
   assert.match(toolsSource, /shapeId=\{compressShapeId\}/);
 });
 
