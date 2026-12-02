@@ -268,6 +268,9 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
   const executionPhase = useGenerationTaskStore(
     (state) => state.tasks.get(task.taskId)?.executionPhase,
   );
+  const queuePosition = useGenerationTaskStore(
+    (state) => state.tasks.get(task.taskId)?.queuePosition,
+  );
   const receipt = useGenerationTaskStore((state) => state.tasks.get(task.taskId)?.creditReceipt);
   const isActive = isSubmittingRetry || task.status === "queued" || task.status === "running";
   const isSubmissionUnknown =
@@ -315,7 +318,8 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
         >
           <MediaPlaceholder
             mediaType={task.mediaType}
-            status="generating"
+            status={isSubmittingRetry || task.status === "queued" ? "queued" : "generating"}
+            queuePosition={isSubmittingRetry ? undefined : queuePosition}
             frameWidth="100%"
             frameHeight="100%"
           />

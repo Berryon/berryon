@@ -29,6 +29,7 @@ export const common = {
     close: "Close",
   },
   status: {
+    loaderLabel: "Loading",
     loading: "Loading...",
     connecting: "Connecting...",
     sending: "Sending...",

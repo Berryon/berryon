@@ -7,7 +7,7 @@ import type { CanvasPlayerHandle } from "./canvas-media-session";
 import { CanvasMediaSurface } from "./canvas-media-surface";
 import { getCanvasMediaTarget } from "./canvas-media-target";
 import { CanvasVideoPlayer } from "./canvas-video-player";
-import { MediaPlaceholder } from "./media-placeholder";
+import { ShapeMediaPlaceholder } from "./shape-media-placeholder";
 import { useMediaControlsLayout } from "./use-media-controls-layout";
 
 export function BerryonVideoComponent({ shape }: { shape: TLVideoShape }) {
@@ -47,9 +47,9 @@ export function BerryonVideoComponent({ shape }: { shape: TLVideoShape }) {
   if (generating || !url)
     return (
       <div className="h-full w-full overflow-hidden rounded-xl">
-        <MediaPlaceholder
+        <ShapeMediaPlaceholder
           mediaType="video"
-          status={meta.source === "draft" ? "draft" : "generating"}
+          meta={meta}
           frameWidth={shape.props.w}
           frameHeight={shape.props.h}
         />

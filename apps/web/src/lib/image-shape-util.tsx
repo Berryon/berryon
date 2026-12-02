@@ -10,7 +10,7 @@ import { HTMLContainer, ImageShapeUtil, useEditor, useReadonly } from "tldraw";
 import { CanvasMediaSurface } from "@/components/canvas/canvas-media-surface";
 import { usesNativeImageEditing } from "@/components/canvas/media-interaction-policy";
 import { MediaLabel } from "@/components/canvas/media-label";
-import { MediaPlaceholder } from "@/components/canvas/media-placeholder";
+import { ShapeMediaPlaceholder } from "@/components/canvas/shape-media-placeholder";
 import { CdnImage } from "@/components/common/cdn-image";
 import { sanitizeSerializableMeta } from "./generation-binding";
 import type { ImageMeta } from "./image-assets";
@@ -213,9 +213,9 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
         {/* Placeholder overlay until image is loaded */}
         {showPlaceholder && (
           <div style={{ position: "absolute", inset: 0 }}>
-            <MediaPlaceholder
+            <ShapeMediaPlaceholder
               mediaType={mediaType}
-              status={meta?.source === "draft" ? "draft" : "generating"}
+              meta={meta}
               frameWidth={shape.props.w}
               frameHeight={shape.props.h}
             />

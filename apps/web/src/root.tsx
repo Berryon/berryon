@@ -128,7 +128,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
 export function HydrateFallback() {
   // SPA fallback HTML is shared by all browser languages until hydration finishes.
-  return <LoadingScreen label={common.status.loading} />;
+  return <LoadingScreen label={common.status.loaderLabel} />;
 }
 
 export default function Root() {

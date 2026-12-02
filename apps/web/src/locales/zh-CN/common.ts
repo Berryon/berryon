@@ -29,6 +29,7 @@ export const common = {
     close: "关闭",
   },
   status: {
+    loaderLabel: "正在加载",
     loading: "加载中...",
     connecting: "连接中...",
     sending: "发送中...",

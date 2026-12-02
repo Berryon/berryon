@@ -8,8 +8,9 @@ const React = await import("react");
 const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 const { EditorContext, atom, createShapeId, AssetRecordType } = await import("tldraw");
 const { createInstance } = await import("i18next");
-const { initReactI18next } = await import("react-i18next");
-await createInstance().use(initReactI18next).init({ lng: "en", resources: {} });
+const { I18nextProvider } = await import("react-i18next");
+const i18n = createInstance();
+await i18n.init({ lng: "en", resources: { en: { canvas: {} } } });
 const { CanvasMediaProvider } = await import("./canvas-media-preview");
 const { BerryonVideoComponent } = await import("./video-shape-component");
 afterEach(cleanup);
@@ -54,7 +55,9 @@ test("moving, resizing, rotating and renaming a playing video preserve its playb
         React.createElement(BerryonVideoComponent, { shape }),
       ),
     );
-  const view = render(tree(initial));
+  const view = render(tree(initial), {
+    wrapper: ({ children }) => React.createElement(I18nextProvider, { i18n }, children),
+  });
   await waitFor(() => assert.ok(view.container.querySelector("video")));
   const video = view.container.querySelector("video") as HTMLVideoElement;
   Object.defineProperty(video, "readyState", { configurable: true, value: 1 });

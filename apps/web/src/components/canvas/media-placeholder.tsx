@@ -1,11 +1,15 @@
 import { ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 
-interface MediaPlaceholderProps {
+export interface MediaPlaceholderProps {
   mediaType: "image" | "video";
-  status: "draft" | "generating";
+  status: "draft" | "generating" | "queued" | "loading";
   frameWidth: number | string;
   frameHeight: number | string;
+  queuePosition?: number | null;
+  progressFraction?: number;
+  detail?: string;
 }
 
 export function MediaPlaceholder({
@@ -13,112 +17,70 @@ export function MediaPlaceholder({
   status,
   frameWidth,
   frameHeight,
+  queuePosition,
+  progressFraction,
+  detail,
 }: MediaPlaceholderProps) {
+  const { t, i18n } = useTranslation("canvas");
   const isVideo = mediaType === "video";
   const Icon = isVideo ? VideoCameraIcon : ImageIcon;
-  const { t } = useTranslation("canvas");
+  const fraction =
+    status === "generating" && progressFraction !== undefined && Number.isFinite(progressFraction)
+      ? Math.max(0, Math.min(1, progressFraction))
+      : undefined;
+  let statusDetail = detail;
+  if (!statusDetail && status === "queued" && queuePosition != null) {
+    statusDetail = t("rail.taskDetail.queuePosition", { position: queuePosition + 1 });
+  } else if (!statusDetail && fraction !== undefined) {
+    statusDetail = new Intl.NumberFormat(i18n.resolvedLanguage, { style: "percent" }).format(
+      fraction,
+    );
+  }
 
   return (
     <div
-      style={{
-        width: frameWidth,
-        height: frameHeight,
-        borderRadius: "0.75rem",
-        overflow: "hidden",
-        position: "relative",
-        background: "linear-gradient(180deg, rgba(34,34,40,0.96) 0%, rgba(22,22,27,0.98) 100%)",
-        border: "1px solid rgba(255,255,255,0.08)",
-        boxShadow: "0 18px 42px rgba(0,0,0,0.22)",
-      }}
+      className="berry-media relative overflow-hidden rounded-xl"
+      style={{ width: frameWidth, height: frameHeight }}
     >
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px)",
-          backgroundSize: "24px 24px",
-          opacity: 0.32,
-        }}
-      />
-      {status === "generating" ? (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            overflow: "hidden",
-          }}
-        >
-          <div
-            className="berryon-placeholder-shine"
-            style={{
-              position: "absolute",
-              inset: "-20%",
-              background:
-                "linear-gradient(110deg, transparent 32%, rgba(255,255,255,0.04) 42%, rgba(255,255,255,0.18) 50%, rgba(255,255,255,0.05) 58%, transparent 68%)",
-            }}
-          />
-        </div>
-      ) : null}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          padding: "14px",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <div
-            style={{
-              fontSize: "11px",
-              lineHeight: 1.2,
-              color: "rgba(255,255,255,0.36)",
-              letterSpacing: "0.08em",
-            }}
-          >
-            {isVideo ? t("mediaMode.video") : t("mediaMode.image")}
-          </div>
-          <div
-            style={{
-              width: "7px",
-              height: "7px",
-              borderRadius: "999px",
-              background:
-                status === "generating" ? "rgba(255,255,255,0.92)" : "rgba(255,255,255,0.22)",
-              boxShadow: status === "generating" ? "0 0 14px rgba(255,255,255,0.28)" : "none",
-            }}
-          />
-        </div>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flex: 1,
-          }}
-        >
-          {status === "draft" ? (
-            <div className="flex flex-col items-center gap-2 text-center text-foreground">
-              <Icon size={28} weight="regular" />
-              <div className="text-sm font-medium">
-                {t(isVideo ? "rail.copy.videoDraft" : "rail.copy.imageDraft")}
-              </div>
-              <div className="max-w-56 text-xs leading-5 text-muted-foreground">
-                {t(isVideo ? "rail.copy.videoNext" : "rail.copy.imageNext")}
-              </div>
+      {status === "draft" ? (
+        <>
+          <span className="absolute top-3 left-3 text-[11px] opacity-60">
+            {t(isVideo ? "mediaMode.video" : "mediaMode.image")}
+          </span>
+          <div className="flex h-full flex-col items-center justify-center gap-2 p-3 text-center">
+            <Icon size={28} weight="regular" />
+            <div className="text-sm font-medium">
+              {t(isVideo ? "rail.copy.videoDraft" : "rail.copy.imageDraft")}
             </div>
-          ) : null}
-        </div>
-      </div>
+            <div className="max-w-56 text-xs leading-5 opacity-70">
+              {t(isVideo ? "rail.copy.videoNext" : "rail.copy.imageNext")}
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          {(status === "generating" || status === "queued") && <div className="berry-media-veil" />}
+          <div className="absolute inset-x-2.5 bottom-2.5 flex items-center gap-[7px] text-[11px]">
+            <BerryOrbit />
+            <span className="font-medium opacity-90">{t(statusLabels[status])}</span>
+            {statusDetail && (
+              <span className="ml-auto text-right tabular-nums opacity-65">{statusDetail}</span>
+            )}
+          </div>
+          {fraction !== undefined && (
+            <div
+              className="berry-media-progress absolute bottom-0 left-0 opacity-70"
+              style={{ width: `${fraction * 100}%` }}
+            />
+          )}
+        </>
+      )}
     </div>
   );
 }
+
+const statusLabels = {
+  generating: "rail.taskPhases.waiting_provider",
+  queued: "rail.taskStatuses.queued",
+  loading: "common:status.loaderLabel",
+} as const;

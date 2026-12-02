@@ -1,4 +1,5 @@
 export const taskDetail = {
+  queuePosition: "#{{position}} in queue",
   section: {
     error: "Error",
     prompt: "Prompt",
