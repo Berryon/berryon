@@ -283,10 +283,10 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
   } else if (isActive && executionPhase) {
     statusLabel = t(`rail.taskPhases.${executionPhase}`);
   }
+  // Only failed cards carry a receipt line; successful generations follow the normal
+  // per-generation price and need no per-card accounting.
   let creditLabel: string | undefined;
-  if (!isSubmittingRetry && receipt?.reservationStatus === "reserved") {
-    creditLabel = t("chat.generationTask.creditsReserved", { reserved: receipt.reserved });
-  } else if (!isActive && (canRetry || task.status === "succeeded")) {
+  if (!isSubmittingRetry && task.status === "failed") {
     creditLabel =
       receipt && receipt.netCharged !== null
         ? t("chat.generationTask.creditReceipt", receipt)

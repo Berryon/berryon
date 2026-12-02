@@ -204,7 +204,6 @@ export const chat = {
     upgrade: "升级方案",
   },
   generationTask: {
-    creditsReserved: "已预留 {{reserved}} 积分，暂时无法核实最终扣费。",
     creditReceipt: "预留 {{reserved}} 积分 · 退回 {{refunded}} · 实扣 {{netCharged}}",
     chargeUnverified: "暂时无法核实本次扣费。",
     retrying: "重试中…",
