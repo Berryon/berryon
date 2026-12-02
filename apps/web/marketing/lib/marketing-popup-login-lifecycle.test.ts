@@ -28,7 +28,7 @@ const hookSource = transformSync(
   { loader: "ts", format: "cjs" },
 ).code;
 
-function setup({ mobile = false, blocked = false } = {}) {
+function setup({ mobile = false, blocked = false, closed = false } = {}) {
   const requests: { options: SocialOptions; result: ReturnType<typeof deferred<SocialResult>> }[] =
     [];
   const opened: string[] = [];
@@ -44,7 +44,7 @@ function setup({ mobile = false, blocked = false } = {}) {
         this.href = url;
       },
     },
-    closed: false,
+    closed,
     close() {
       popup.closed = true;
     },
@@ -223,8 +223,9 @@ test("closing a navigated popup restores the Google button", async () => {
 });
 
 test("mobile and blocked popup each use one request with the original return URL", async () => {
-  for (const mobile of [true, false]) {
-    const flow = setup({ mobile, blocked: !mobile });
+  for (const mode of ["mobile", "blocked", "closed"]) {
+    const mobile = mode === "mobile";
+    const flow = setup({ mobile, blocked: mode === "blocked", closed: mode === "closed" });
     const login = flow.hook.login("google");
     assert.equal(flow.requests.length, 1);
     assert.equal(flow.requests[0].options.callbackURL, originalUrl);

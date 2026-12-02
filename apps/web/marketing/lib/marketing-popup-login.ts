@@ -117,6 +117,7 @@ export function useMarketingPopupLogin(options: PopupLoginOptions) {
             "berryon-oauth-popup",
             `width=${POPUP_WIDTH},height=${POPUP_HEIGHT},left=${left},top=${top},toolbar=no,menubar=no,scrollbars=yes,resizable=yes`,
           );
+          if (popup?.closed) popup = null;
           popupRef.current = popup;
         }
         const result = await authClient.signIn.social({

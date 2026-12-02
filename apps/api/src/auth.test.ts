@@ -103,6 +103,34 @@ describe("auth email OTP", () => {
     );
   };
 
+  it.each([
+    ["development", "", "INVALID_EMAIL"],
+    ["development", "unit-secret", "TURNSTILE_REQUIRED"],
+    ["production", "", "TURNSTILE_REQUIRED"],
+  ] as const)("applies the %s OTP policy with key %s", async (mode, secret, code) => {
+    vi.stubEnv("NODE_ENV", mode);
+    vi.stubEnv("TURNSTILE_SECRET_KEY", secret);
+    const policy = vi.spyOn(
+      await import("./lib/registration-email-policy"),
+      "isNewRegistrationEmailBlocked",
+    );
+    const response = await send("alice@gmail");
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code });
+    expect(policy).not.toHaveBeenCalled();
+  });
+
+  it.each(["invalid-input-secret", "missing-input-secret"])(
+    "classifies %s as unavailable",
+    async (code) => {
+      vi.stubEnv("TURNSTILE_SECRET_KEY", "unit-secret");
+      vi.stubGlobal("fetch", async () => Response.json({ success: false, "error-codes": [code] }));
+      const response = await send("otp@gmail.com", "token");
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({ code: "TURNSTILE_UNAVAILABLE" });
+    },
+  );
+
   it("keeps an issued code intact when resend verification fails", async () => {
     vi.stubEnv("TURNSTILE_SECRET_KEY", "unit-secret");
     const { env } = await import("./env");

@@ -106,6 +106,7 @@ test("callback updates preserve the widget and in-flight verification", async ()
     "expired-callback": () => void;
     "error-callback": () => void;
   };
+  let expire: (() => void) | undefined;
   const container = {};
   const widgets = new Map<string, Options>();
   let renders = 0;
@@ -151,7 +152,21 @@ test("callback updates preserve the widget and in-flight verification", async ()
       format: "cjs",
       jsx: "automatic",
     }).code,
-    { module, require: (name: string) => dependencies[name], window: { turnstile } },
+    {
+      module,
+      require: (name: string) => dependencies[name],
+      window: {
+        turnstile,
+        setTimeout(cb: () => void, ms: number) {
+          assert.equal(ms, 30_000);
+          expire = cb;
+          return 1;
+        },
+        clearTimeout() {
+          expire = undefined;
+        },
+      },
+    },
   );
   const ref = { current: null as TurnstileWidgetHandle | null };
   const notifications: string[] = [];
@@ -187,6 +202,13 @@ test("callback updates preserve the widget and in-flight verification", async ()
   options["expired-callback"]();
   options["error-callback"]();
   assert.deepEqual(notifications, ["latest:verified-token", "latest:expired", "latest:error"]);
+
+  const timedOut = assert.rejects(ref.current!.execute(), /timed out/);
+  await flush();
+  assert.ok(expire);
+  expire();
+  await timedOut;
+  assert.equal(expire, undefined);
 
   const cancelled = ref.current!.execute();
   const rejection = assert.rejects(cancelled, /Turnstile verification cancelled/);

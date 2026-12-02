@@ -1,3 +1,4 @@
+import { env } from "@/env";
 import { authClient } from "@/lib/auth-client";
 import { trackAnalyticsEvent } from "../../../marketing/lib/marketing-analytics";
 import type { TurnstileWidgetHandle } from "./turnstile-widget";
@@ -21,21 +22,28 @@ export async function sendLoginOtp(
   signal?: AbortSignal,
 ): Promise<{ error: { code?: string; message?: string } | null }> {
   const start = performance.now();
-  if (!widget) return { error: { code: "TURNSTILE_UNAVAILABLE" } };
-  let token: string;
-  try {
-    token = await widget.execute();
-  } catch {
-    return { error: { code: "TURNSTILE_INVALID" } };
-  } finally {
-    widget.reset();
+  let token: string | undefined;
+  if (widget) {
+    try {
+      token = await widget.execute();
+    } catch {
+      return { error: { code: "TURNSTILE_INVALID" } };
+    } finally {
+      try {
+        widget.reset();
+      } catch {
+        /* The widget may already be gone. */
+      }
+    }
+    if (!token) return { error: { code: "TURNSTILE_INVALID" } };
+  } else if (!(import.meta.env.DEV && !env.VITE_TURNSTILE_SITE_KEY.trim())) {
+    return { error: { code: "TURNSTILE_UNAVAILABLE" } };
   }
   signal?.throwIfAborted();
-  if (!token) return { error: { code: "TURNSTILE_INVALID" } };
   const result = await authClient.emailOtp.sendVerificationOtp({
     email,
     type: "sign-in",
-    fetchOptions: { headers: { "CF-Turnstile-Response": token }, signal },
+    fetchOptions: { headers: token ? { "CF-Turnstile-Response": token } : undefined, signal },
   });
   if (!result.error) trackLoginTiming("otp_sent", entry, start);
   return result;

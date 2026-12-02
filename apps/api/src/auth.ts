@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
 import { admin, oneTap } from "better-auth/plugins";
 import { emailOTP } from "better-auth/plugins/email-otp";
+import { z } from "zod";
 import { authAdminUserIds } from "./auth-admin-ids";
 import { db } from "./db";
 import { env } from "./env";
@@ -25,6 +26,39 @@ const otpSendPaths = new Set([
   "/forget-password/email-otp",
   "/email-otp/request-email-change",
 ]);
+
+async function verifyOtpSend(headers?: Headers) {
+  if (env.NODE_ENV === "development" && !env.TURNSTILE_SECRET_KEY) return;
+  const token = headers?.get("CF-Turnstile-Response")?.trim();
+  if (!token)
+    throw new APIError("BAD_REQUEST", {
+      code: "TURNSTILE_REQUIRED",
+      message: "Security verification is required.",
+    });
+  const result = await verifyTurnstileToken({
+    token,
+    expectedAction: "email_otp_send",
+    forceEnabled: true,
+    remoteIp: headers ? getClientIp(headers) : undefined,
+  });
+  if (
+    !result.enabled ||
+    result.reason === "not_configured" ||
+    result.errorCodes?.some((code) =>
+      ["internal-error", "missing-input-secret", "invalid-input-secret"].includes(code),
+    )
+  ) {
+    throw new APIError("SERVICE_UNAVAILABLE", {
+      code: "TURNSTILE_UNAVAILABLE",
+      message: "Security verification is unavailable.",
+    });
+  }
+  if (!result.success)
+    throw new APIError("BAD_REQUEST", {
+      code: "TURNSTILE_INVALID",
+      message: "Security verification failed. Please retry.",
+    });
+}
 
 /**
  * Build social providers config based on available environment variables
@@ -135,37 +169,12 @@ export const auth = betterAuth({
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (!otpSendPaths.has(ctx.path)) return;
-      const token = ctx.headers?.get("CF-Turnstile-Response")?.trim();
-      if (!token)
-        throw new APIError("BAD_REQUEST", {
-          code: "TURNSTILE_REQUIRED",
-          message: "Security verification is required.",
-        });
-      const result = await verifyTurnstileToken({
-        token,
-        expectedAction: "email_otp_send",
-        forceEnabled: true,
-        remoteIp: ctx.headers ? getClientIp(ctx.headers) : undefined,
-      });
-      if (
-        !result.enabled ||
-        result.reason === "not_configured" ||
-        result.errorCodes?.includes("internal-error")
-      ) {
-        throw new APIError("SERVICE_UNAVAILABLE", {
-          code: "TURNSTILE_UNAVAILABLE",
-          message: "Security verification is unavailable.",
-        });
-      }
-      if (!result.success)
-        throw new APIError("BAD_REQUEST", {
-          code: "TURNSTILE_INVALID",
-          message: "Security verification failed. Please retry.",
-        });
+      await verifyOtpSend(ctx.headers);
       if (
         ctx.path === "/email-otp/send-verification-otp" &&
         ctx.body?.type === "sign-in" &&
         typeof ctx.body.email === "string" &&
+        z.email().safeParse(ctx.body.email.toLowerCase()).success &&
         (await isNewRegistrationEmailBlocked(ctx.body.email))
       ) {
         throw new APIError("FORBIDDEN", {

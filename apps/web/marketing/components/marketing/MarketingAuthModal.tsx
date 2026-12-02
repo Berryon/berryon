@@ -287,9 +287,14 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
           className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-primary-foreground text-sm transition hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
           ref={googleButtonRef}
           aria-busy={isGoogleLoading}
-          disabled={isBusy}
+          disabled={isGoogleLoading || emailState === "verifying"}
           onClick={() => {
-            if (openRef.current && !isBusy) {
+            if (openRef.current && !isGoogleLoading && emailState !== "verifying") {
+              if (emailAbortRef.current) {
+                cancelEmailAuth();
+                turnstileRef.current?.reset();
+                setEmailState(emailState === "resending" ? "sent" : "idle");
+              }
               setError(null);
               void popupLogin.login("google");
             }

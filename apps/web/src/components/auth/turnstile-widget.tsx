@@ -81,6 +81,7 @@ export type TurnstileWidgetHandle = {
 };
 
 type PendingExecution = {
+  timeout: number;
   promise: Promise<string>;
   resolve: (token: string) => void;
   reject: (error: Error) => void;
@@ -333,6 +334,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
       const pending = pendingExecutionRef.current;
       if (!pending) return;
 
+      window.clearTimeout(pending.timeout);
       pendingExecutionRef.current = null;
     }, []);
 
@@ -352,7 +354,11 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
       tokenRef.current = "";
       const widgetId = widgetIdRef.current;
       if (widgetId && window.turnstile) {
-        window.turnstile.reset(widgetId);
+        try {
+          window.turnstile.reset(widgetId);
+        } catch {
+          /* Already removed. */
+        }
       }
     }, [rejectPendingExecution]);
 
@@ -440,7 +446,11 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
       return () => {
         rejectPendingExecution("Turnstile verification cancelled");
         if (widgetIdRef.current && window.turnstile) {
-          window.turnstile.remove(widgetIdRef.current);
+          try {
+            window.turnstile.remove(widgetIdRef.current);
+          } catch {
+            /* Already removed. */
+          }
           widgetIdRef.current = null;
         }
         tokenRef.current = "";
@@ -475,6 +485,10 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
           });
 
           pendingExecutionRef.current = {
+            timeout: window.setTimeout(
+              () => rejectPendingExecution("Turnstile verification timed out"),
+              30_000,
+            ),
             promise,
             resolve: resolvePending,
             reject: rejectPending,
@@ -495,7 +509,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
         },
         reset,
       }),
-      [clearPendingExecution, renderTurnstile, reset],
+      [clearPendingExecution, rejectPendingExecution, renderTurnstile, reset],
     );
 
     return (

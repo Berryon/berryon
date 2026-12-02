@@ -11,6 +11,7 @@ export const auth = {
     "Please use a supported public email provider such as Gmail, Outlook, iCloud, Yahoo, Proton Mail, QQ Mail, or 163 Mail.",
   agreement: "By continuing, you agree to our Terms of Service and Privacy Policy.",
   emailOtp: {
+    verificationUnavailable: "Email verification is unavailable. Please try again later.",
     securityCheckFailed: "Email verification failed. Please try sending the code again.",
     checkEmail: "Check your email",
     sentTo: "We sent a verification code to {{email}}",

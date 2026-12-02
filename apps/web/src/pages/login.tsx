@@ -36,7 +36,9 @@ export function LoginPage() {
   const [otpSent, setOtpSent] = useState(false);
   const [error, setError] = useState<{ message: string; field?: "email" | "otp" } | null>(null);
   const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
-  const isTurnstileRequired = Boolean(env.VITE_TURNSTILE_SITE_KEY);
+  const googlePending = useRef(false);
+  const otpPending = useRef(false);
+  const siteKey = env.VITE_TURNSTILE_SITE_KEY.trim();
 
   const isLoading = isLoadingGoogle || isSendingOtp || isVerifyingOtp;
   const emailInvalid = error?.field === "email";
@@ -51,7 +53,7 @@ export function LoginPage() {
     </div>
   );
 
-  if (isTurnstileRequired) preload(TURNSTILE_SCRIPT_SRC, { as: "script" });
+  if (siteKey) preload(TURNSTILE_SCRIPT_SRC, { as: "script" });
 
   // Already logged in — redirect
   if (!isPending && session) {
@@ -59,6 +61,8 @@ export function LoginPage() {
   }
 
   const handleGoogleLogin = async () => {
+    if (googlePending.current) return;
+    googlePending.current = true;
     setError(null);
     setIsLoadingGoogle(true);
 
@@ -76,13 +80,15 @@ export function LoginPage() {
       window.location.assign(result.data.url);
     } catch {
       setError({ message: t("common:errors.unexpected") });
+      googlePending.current = false;
       setIsLoadingGoogle(false);
     }
   };
 
   const sendOtp = async () => {
     const trimmedEmail = email.trim();
-    if (!trimmedEmail) return;
+    if (!trimmedEmail || otpPending.current || googlePending.current) return;
+    otpPending.current = true;
 
     setError(null);
     setIsSendingOtp(true);
@@ -95,6 +101,8 @@ export function LoginPage() {
         setError({ field: "email", message: t("auth:unsupportedEmailDomain") });
       } else if (error.code === "INVALID_EMAIL" && !otpSent) {
         setError({ field: "email", message: t("auth:invalidEmail") });
+      } else if (error.code === "TURNSTILE_UNAVAILABLE") {
+        setError({ message: t("auth:emailOtp.verificationUnavailable") });
       } else if (error.code?.startsWith("TURNSTILE_")) {
         setError({ message: t("auth:emailOtp.securityCheckFailed") });
       } else {
@@ -103,6 +111,7 @@ export function LoginPage() {
     } catch {
       setError({ message: t("common:errors.unexpected") });
     } finally {
+      otpPending.current = false;
       setIsSendingOtp(false);
     }
   };
@@ -158,10 +167,10 @@ export function LoginPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             {errorRegion}
-            {isTurnstileRequired && (
+            {siteKey && (
               <TurnstileWidget
                 ref={turnstileRef}
-                siteKey={env.VITE_TURNSTILE_SITE_KEY}
+                siteKey={siteKey}
                 action="email_otp_send"
                 execution="execute"
                 appearance="interaction-only"
@@ -228,10 +237,10 @@ export function LoginPage() {
         <CardContent className="space-y-4">
           {errorRegion}
 
-          {isTurnstileRequired && (
+          {siteKey && (
             <TurnstileWidget
               ref={turnstileRef}
-              siteKey={env.VITE_TURNSTILE_SITE_KEY}
+              siteKey={siteKey}
               action="email_otp_send"
               execution="execute"
               appearance="interaction-only"
@@ -286,7 +295,7 @@ export function LoginPage() {
             variant="outline"
             className="w-full border-white/10 bg-white/2 hover:bg-white/6"
             onClick={handleGoogleLogin}
-            disabled={isLoading}
+            disabled={isLoadingGoogle}
           >
             {isLoadingGoogle ? (
               t("common:status.connecting")

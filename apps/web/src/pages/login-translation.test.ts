@@ -45,6 +45,8 @@ for (const [language, auth, common] of [
   test(`Login ${language} keeps localized labels and scopes feedback to the rejected field`, async () => {
     const state: unknown[] = [];
     let cursor = 0;
+    let otpStarts = 0;
+    let unavailable = true;
     let googleStarts = 0;
     let verificationError = { code: "INVALID_OTP", message: "Server verification error" };
     let finishOAuth!: () => void;
@@ -56,7 +58,7 @@ for (const [language, auth, common] of [
       react: {
         ...React,
         useCallback: (callback: unknown) => callback,
-        useRef: (current: unknown) => ({ current }),
+        useRef: (current: unknown) => (state[cursor++] ??= { current }),
         useState: (initial: unknown) => {
           const index = cursor++;
           if (!(index in state)) state[index] = initial;
@@ -75,6 +77,8 @@ for (const [language, auth, common] of [
             if (key === "auth:continueWithGoogle") return auth.continueWithGoogle;
             if (key === "common:status.connecting") return common.status.connecting;
             if (key === "common:errors.unexpected") return common.errors.unexpected;
+            if (key === "auth:emailOtp.verificationUnavailable")
+              return auth.emailOtp.verificationUnavailable;
             if (key === "auth:email") return auth.email;
             if (key === "auth:invalidEmail") return auth.invalidEmail;
             if (key === "auth:emailOtp.codePlaceholder") return auth.emailOtp.codePlaceholder;
@@ -101,7 +105,10 @@ for (const [language, auth, common] of [
       "@/env": { env: { VITE_TURNSTILE_SITE_KEY: "" } },
       "react-dom": { preload() {} },
       "@/components/auth/email-otp-send": {
-        sendLoginOtp: async () => ({ error: null }),
+        sendLoginOtp: async () => {
+          otpStarts++;
+          return { error: unavailable ? { code: "TURNSTILE_UNAVAILABLE" } : null };
+        },
         trackLoginTiming() {},
       },
       "@/lib/auth-client": {
@@ -160,6 +167,7 @@ for (const [language, auth, common] of [
     const idle = button(auth.continueWithGoogle);
     assert.equal(idle.props.disabled, false);
     const pending = (idle.props.onClick as () => Promise<void>)();
+    await (idle.props.onClick as () => Promise<void>)();
     assert.equal(button(common.status.connecting).props.disabled, true);
     await Promise.resolve();
     assert.equal(googleStarts, 1);
@@ -201,6 +209,13 @@ for (const [language, auth, common] of [
     assert.equal(email()["aria-invalid"], false);
     assert.equal(alert().children, undefined);
 
+    const first = submit();
+    assert.equal(button(auth.continueWithGoogle).props.disabled, false);
+    await submit();
+    await first;
+    assert.equal(otpStarts, 1);
+    assert.equal(alert().children, auth.emailOtp.verificationUnavailable);
+    unavailable = false;
     await submit();
     assert.equal(label(code()), auth.emailOtp.codePlaceholder);
     (code().onChange as (value: string) => void)("123456");
