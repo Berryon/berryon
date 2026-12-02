@@ -9,6 +9,7 @@ import { db } from "../../db";
 import { agentSteps, generationTasks } from "../../db/schema";
 import { env } from "../../env";
 import { resolveAgentImageDataUrl } from "../../lib/agent-image-resolver";
+import { designEvalModelFetch } from "../../lib/agent-model/design-eval-limits";
 import { appLogger } from "../../lib/logger";
 import { getDefaultAIService } from "../../middleware/services";
 import { createAgentQuestionLifecycle, questionClearance } from "./agent-question-context";
@@ -185,6 +186,7 @@ export async function continueAgentQuestion(
             : "openai-chat-completions",
       },
       {
+        fetchModel: designEvalModelFetch(scope.userId),
         resolveImageDataUrl: (url, signal) => resolveAgentImageDataUrl(scope.userId, url, signal),
       },
     );

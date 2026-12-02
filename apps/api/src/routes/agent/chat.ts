@@ -1,3 +1,4 @@
+import { designEvalModelFetch } from "../../lib/agent-model/design-eval-limits";
 import { assertMediaResourceAccess, collectMediaReferences } from "../../lib/media-resource-access";
 /**
  * Agent Chat Route
@@ -342,6 +343,7 @@ chatRoute.post("/", async (c) => {
     try {
       mastraModel = createMastraModel(runtimeSelection.model, env, {
         requestId: c.var.requestId,
+        fetchModel: designEvalModelFetch(session.user.id),
         resolveImageDataUrl: (url, signal) =>
           resolveAgentImageDataUrl(session.user.id, url, signal, c.var.requestId),
       });

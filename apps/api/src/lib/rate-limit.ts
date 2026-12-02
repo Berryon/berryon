@@ -28,7 +28,7 @@ setInterval(() => {
       store.delete(key);
     }
   }
-}, CLEANUP_INTERVAL_MS);
+}, CLEANUP_INTERVAL_MS).unref();
 
 /**
  * Check if a request should be rate limited

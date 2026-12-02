@@ -361,10 +361,11 @@ export async function finalizeGenerationTaskFailure(
     durationMs: number;
     providerRequestId?: string | null;
   },
+  executor: Pick<typeof db, "transaction"> = db,
 ) {
   const now = new Date();
 
-  return db.transaction(async (tx) => {
+  return executor.transaction(async (tx) => {
     const [task] = await tx
       .update(generationTasks)
       .set({

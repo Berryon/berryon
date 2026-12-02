@@ -40,6 +40,7 @@
     "brand-kit:lab": "tsx --import ./src/bootstrap.ts scripts/brand-kit-parser-lab.ts",
     "marketing:generate-assets": "tsx scripts/generate-marketing-assets.ts",
     "notify:release": "tsx --import ./src/bootstrap.ts scripts/notifications/send-release.ts",
+    "design-eval": "tsx scripts/design-eval/cli.ts",
     "agent:eval": "tsx scripts/test-agent-flow.ts",
     "agent:eval:faults": "corepack pnpm@12.5.1 db:push:test && vitest run src/routes/agent/mastra-runtime.test.ts src/routes/agent/mastra-runtime-protocol-recovery.test.ts src/routes/agent/mastra-tools.test.ts src/routes/agent/agent-runtime-portability.test.ts src/lib/provider-retry.test.ts src/lib/generation-task-workflow-submission.test.ts src/lib/agent-generation-task-outcome.test.ts --reporter=dot",
     "agent:eval:sandbox": "tsx scripts/test-agent-sandbox.ts",
@@ -86,6 +87,7 @@
     "@biomejs/biome": "^2.5.12",
     "@types/node": "^24.13.3",
     "drizzle-kit": "^0.31.10",
+    "playwright-core": "^1.65.1",
     "typescript": "7.0.2",
     "vitest": "^4.1.11"
   }

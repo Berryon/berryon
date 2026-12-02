@@ -14,6 +14,7 @@ import type {
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { agentEvents, generationDispatchOutbox, generationTasks, projects } from "../db/schema";
+import { usesDesignEvalFault } from "./design-eval-fault";
 import { escalateChildSafetyBlock } from "./generation-content-escalation";
 import {
   constrainGenerationExecutionEngineToMigratedCapabilities,
@@ -29,6 +30,7 @@ import { getGenerationMediaReferences } from "./generation-input-staging";
 import { assertSubmissionMediaModerated } from "./generation-media-moderation";
 import { GENERATION_PROMPT_POLICY_VERSION } from "./generation-prompt-policy";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
+import { finalizeGenerationTaskFailure } from "./generation-task-finalization";
 import {
   assertKlingLongImageReferenceFiles,
   assertKlingLongImageRequest,
@@ -249,6 +251,7 @@ async function submitGenerationTaskInternal(
   const creditRecordType = getCreditRecordType(input.type);
   const dbTaskType = getDbTaskType(input.type);
   const taskId = options?.taskId ?? randomUUID();
+  const fault = usesDesignEvalFault(input.userId);
   const desiredExecutionEngine = getGenerationExecutionEngine(input.userId);
   const source = input.source ?? "ui";
   const replayIdentity = {
@@ -430,7 +433,9 @@ async function submitGenerationTaskInternal(
         userId: input.userId,
         type: dbTaskType,
         source,
-        status: "queued",
+        // The local cassette owns this claim. No worker or outbox can race it.
+        status: fault ? "running" : "queued",
+        ...(fault ? { attemptCount: 1, startedAt: new Date(), heartbeatAt: new Date() } : {}),
         priority: plan.entitlements.queuePriority,
         requestPayload: persistedRequestPayload as Record<string, unknown>,
         provider,
@@ -471,7 +476,7 @@ async function submitGenerationTaskInternal(
         throw error;
       }
 
-      if (executionEngine === "cloudflare_workflow") {
+      if (!fault && executionEngine === "cloudflare_workflow") {
         await tx.insert(generationDispatchOutbox).values({
           taskId,
           workflowInstanceId: taskId,
@@ -483,6 +488,18 @@ async function submitGenerationTaskInternal(
         .from(generationTasks)
         .where(eq(generationTasks.id, taskId));
 
+      if (fault) {
+        await finalizeGenerationTaskFailure(
+          taskRecord,
+          {
+            errorCode: "DESIGN_EVAL_PROVIDER_FAILURE",
+            errorMessage: "The local eval provider failed this generation.",
+            durationMs: 0,
+          },
+          tx,
+        );
+      }
+      // Return the admitted claim. Terminal status is read independently.
       return taskRecord;
     });
 

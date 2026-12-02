@@ -40,6 +40,7 @@ export interface MastraModelConfig {
 }
 
 interface MastraModelOptions {
+  fetchModel?: typeof fetch;
   resolveImageDataUrl?: AgentImageResolver;
   requestId?: string;
 }
@@ -77,11 +78,11 @@ export function createMastraModel(
   env: MastraModelEnv,
   options: MastraModelOptions = {},
 ): MastraModelConfig {
-  if (modelChoice === "minimax-m3") return createMiniMaxModel(env);
+  if (modelChoice === "minimax-m3") return createMiniMaxModel(env, options);
   return createDeepSeekModel(env, options);
 }
 
-function createMiniMaxModel(env: MastraModelEnv): MastraModelConfig {
+function createMiniMaxModel(env: MastraModelEnv, options: MastraModelOptions): MastraModelConfig {
   if (!env.ANTHROPIC_API_KEY || !env.ANTHROPIC_BASE_URL) {
     throw new Error("[Agent V2] MiniMax Anthropic-compatible endpoint is not configured");
   }
@@ -90,6 +91,7 @@ function createMiniMaxModel(env: MastraModelEnv): MastraModelConfig {
     authToken: undefined,
     baseURL: toVersionedAnthropicBaseURL(env.ANTHROPIC_BASE_URL),
     name: "minimax",
+    fetch: options.fetchModel,
   });
   return {
     identity: {
@@ -145,7 +147,7 @@ function normalizeDeepSeekBaseURL(
 async function deepSeekFetch(
   input: Parameters<typeof fetch>[0],
   init: Parameters<typeof fetch>[1],
-  { resolveImageDataUrl, requestId }: MastraModelOptions,
+  { resolveImageDataUrl, requestId, fetchModel: transport = fetch }: MastraModelOptions,
 ) {
   const fetchModel = async (
     request: Parameters<typeof fetch>[1],
@@ -153,7 +155,7 @@ async function deepSeekFetch(
   ) => {
     const startedAt = performance.now();
     try {
-      const response = await fetch(input, request);
+      const response = await transport(input, request);
       const traceId = response.headers.get("x-ds-trace-id");
       modelLogger[response.ok ? "info" : "warn"](
         {

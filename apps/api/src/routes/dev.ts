@@ -23,6 +23,7 @@ import {
   runDecomposeLabExperiment,
 } from "../lib/decompose-lab";
 import { ensureDecomposeLabSamples } from "../lib/decompose-lab-samples";
+import { localDesignEvalFaultEnabled } from "../lib/design-eval-fault";
 import { formatLocalDate } from "../lib/local-date";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
@@ -174,6 +175,11 @@ export async function applyDevPlanState(
 }
 
 const devRoute = new Hono()
+  .get("/design-eval", (c) =>
+    process.env.NODE_ENV === "development"
+      ? ok(c, { version: 1, fault: localDesignEvalFaultEnabled() })
+      : errors.notFound(c),
+  )
   .post(
     "/plan-state",
     requireDevEnvironment,
