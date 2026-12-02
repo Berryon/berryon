@@ -106,8 +106,8 @@ describe("team routes", () => {
   });
 
   it("lets the owner invite a viewer and lists members for both", async () => {
-    const owner = await createTestUser();
-    const viewer = await createTestUser();
+    const owner = await createTestUser({ emailVerified: true });
+    const viewer = await createTestUser({ emailVerified: true });
     sessionState.userId = owner.id;
     const created = (await (await request("/create", { name: "Shared team" })).json()) as TeamBody;
 
@@ -136,9 +136,9 @@ describe("team routes", () => {
   });
 
   it("forbids non-owners from inviting or removing members", async () => {
-    const owner = await createTestUser();
-    const editor = await createTestUser();
-    const extra = await createTestUser();
+    const owner = await createTestUser({ emailVerified: true });
+    const editor = await createTestUser({ emailVerified: true });
+    const extra = await createTestUser({ emailVerified: true });
     sessionState.userId = owner.id;
     const created = (await (await request("/create", { name: "Role team" })).json()) as TeamBody;
     await request("/members/add", {
@@ -162,8 +162,8 @@ describe("team routes", () => {
   });
 
   it("removes a member but refuses to remove the owner", async () => {
-    const owner = await createTestUser();
-    const viewer = await createTestUser();
+    const owner = await createTestUser({ emailVerified: true });
+    const viewer = await createTestUser({ emailVerified: true });
     sessionState.userId = owner.id;
     const created = (await (await request("/create", { name: "Removal team" })).json()) as TeamBody;
     await request("/members/add", {
@@ -191,9 +191,10 @@ describe("team routes", () => {
     expect(afterList.data.items).toHaveLength(1);
   });
 
-  it("rejects unknown emails and duplicate invites", async () => {
-    const owner = await createTestUser();
-    const viewer = await createTestUser();
+  it("rejects unknown, unverified, and duplicate invites", async () => {
+    const owner = await createTestUser({ emailVerified: true });
+    const viewer = await createTestUser({ emailVerified: true });
+    const unverified = await createTestUser({ emailVerified: false });
     sessionState.userId = owner.id;
     const created = (await (
       await request("/create", { name: "Duplicate team" })
@@ -205,6 +206,13 @@ describe("team routes", () => {
       role: "viewer",
     });
     expect(unknown.status).toBe(404);
+
+    const unverifiedInvite = await request("/members/add", {
+      teamId: created.data.id,
+      email: unverified.email,
+      role: "viewer",
+    });
+    expect(unverifiedInvite.status).toBe(404);
 
     const first = await request("/members/add", {
       teamId: created.data.id,

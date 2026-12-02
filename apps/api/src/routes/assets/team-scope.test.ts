@@ -16,10 +16,10 @@ vi.mock("../../lib/mock-session", () => ({
 type TeamBody = { success: boolean; data: { id: string } };
 
 async function setup() {
-  const owner = await createTestUser();
-  const editor = await createTestUser();
-  const viewer = await createTestUser();
-  const stranger = await createTestUser();
+  const owner = await createTestUser({ emailVerified: true });
+  const editor = await createTestUser({ emailVerified: true });
+  const viewer = await createTestUser({ emailVerified: true });
+  const stranger = await createTestUser({ emailVerified: true });
   const services = createMockServices();
   const app = new Hono()
     .use("*", servicesMiddleware(services))
