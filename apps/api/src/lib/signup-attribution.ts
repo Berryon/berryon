@@ -62,9 +62,31 @@ export async function googleFirstTouchCookie(headers: Headers | undefined, secre
   }
 }
 
+export function resolveOAuthCallbackProvider(
+  context: {
+    path?: string;
+    params?: Record<string, unknown>;
+    request?: Request;
+  } | null,
+): string | null {
+  if (!context?.path) return null;
+  if (context.path === "/callback/:id") {
+    const paramId = context.params?.id;
+    if (typeof paramId === "string" && paramId) return paramId;
+    if (context.request?.url) {
+      const match = new URL(context.request.url).pathname.match(/\/callback\/([^/]+)$/);
+      if (match?.[1]) return match[1];
+    }
+    return null;
+  }
+  const match = context.path.match(/^\/callback\/([^/]+)$/);
+  return match?.[1] ?? null;
+}
+
 export async function getSignupAttributionForCreation(
   context: {
     path?: string;
+    params?: Record<string, unknown>;
     body?: { provider?: unknown };
     headers?: Headers;
     request?: Request;
@@ -72,21 +94,33 @@ export async function getSignupAttributionForCreation(
   secret: string,
 ): Promise<SignupAttribution | null> {
   let method: SignupAttribution["method"];
-  switch (context?.path) {
-    case "/callback/google":
-      method = "google_oauth";
-      break;
-    case "/one-tap/callback":
-      method = "google_one_tap";
-      break;
-    case "/sign-in/email-otp":
-      method = "email_otp";
-      break;
-    case "/sign-in/social":
-      method = context.body?.provider === "google" ? "google_oauth" : "unknown";
-      break;
-    default:
-      return null;
+  const callbackProvider = resolveOAuthCallbackProvider(context);
+  if (callbackProvider === "google") {
+    method = "google_oauth";
+  } else if (callbackProvider === "discord") {
+    method = "discord_oauth";
+  } else {
+    switch (context?.path) {
+      case "/one-tap/callback":
+        method = "google_one_tap";
+        break;
+      case "/sign-in/email-otp":
+        method = "email_otp";
+        break;
+      case "/sign-in/social": {
+        const provider = context.body?.provider;
+        if (provider === "google") {
+          method = "google_oauth";
+        } else if (provider === "discord") {
+          method = "discord_oauth";
+        } else {
+          method = "unknown";
+        }
+        break;
+      }
+      default:
+        return null;
+    }
   }
 
   const cookie = await readSignupAttributionCookie(

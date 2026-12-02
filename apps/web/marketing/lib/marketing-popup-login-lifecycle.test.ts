@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
+import * as oauthError from "../../src/lib/oauth-error";
 
 type SocialResult = { data?: { url?: string }; error?: { message: string } };
 type SocialOptions = {
@@ -93,6 +94,7 @@ function setup({ mobile = false, blocked = false, closed = false } = {}) {
       },
     },
     "@/components/auth/email-otp-send": { trackLoginTiming() {} },
+    "@/lib/oauth-error": oauthError,
     "@/lib/auth-client": {
       authClient: {
         signIn: {

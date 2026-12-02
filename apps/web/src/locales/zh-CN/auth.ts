@@ -8,7 +8,8 @@ export const auth = {
   email: "邮箱地址",
   invalidEmail: "请输入有效的邮箱地址。",
   sendCode: "发送验证码",
-  moreOptions: "更多登录方式",
+  discordEmailUnverified: copy.discordEmailUnverified,
+  accountNotLinked: copy.accountNotLinked,
   story: {
     label: "作品选集",
     pause: "暂停轮播",
@@ -21,8 +22,10 @@ export const auth = {
   },
   emailPlaceholder: copy.emailPlaceholder,
   separator: copy.separator,
+  continueWithDiscord: copy.continueWithDiscord,
   continueWithGoogle: copy.continueWithGoogle,
   oauthCallbackSuccess: "登录成功，正在返回...",
+  oauthCallbackFailed: "登录未完成，正在返回...",
   unsupportedEmailDomain:
     "请使用受支持的公共邮箱注册，例如 Gmail、Outlook、iCloud、Yahoo、Proton Mail、QQ 邮箱或 163 邮箱。",
   agreement: "继续即表示你同意我们的<terms>服务条款</terms>与<privacy>隐私政策</privacy>。",

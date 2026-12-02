@@ -25,7 +25,7 @@ vi.mock("../lib/mock-session", () => ({
   getSessionOrMock: vi.fn(async () => {
     const current = sessionState.current;
     if (!current) return null;
-    return { user: current, session: { id: `session-${current.id}` } };
+    return { user: { ...current, emailVerified: true }, session: { id: `session-${current.id}` } };
   }),
   isMockSessionEnabled: vi.fn(() => false),
 }));

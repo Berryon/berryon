@@ -10,7 +10,7 @@ import { env } from "./env";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { cleanupAbandonedMediaUploads } from "./lib/media-upload-cleanup";
 import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT } from "./lib/rate-limit";
-import { err } from "./lib/response";
+import { err, ok } from "./lib/response";
 import { cleanupSecurityEvents } from "./lib/security-audit";
 import { createAuthAdminGuard } from "./middleware/auth-admin";
 import { createCorsMiddleware } from "./middleware/cors";
@@ -194,6 +194,10 @@ const app = baseApp
     }
     const dbHealth = await checkDatabaseHealth();
     return c.json({ status: dbHealth.healthy ? "ok" : "degraded" }, dbHealth.healthy ? 200 : 503);
+  })
+  .get("/api/login-providers", (c) => {
+    c.header("Cache-Control", "no-store");
+    return ok(c, { discord: Boolean(auth.options.socialProviders.discord) });
   })
   .route("/api/projects", projectsRoute)
   .route("/api/project-folders", projectFoldersRoute)

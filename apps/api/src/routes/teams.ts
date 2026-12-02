@@ -168,7 +168,7 @@ export const teamsRoute = new Hono()
     const [target] = await db
       .select({ id: user.id, name: user.name, email: user.email })
       .from(user)
-      .where(eq(user.email, normalized))
+      .where(and(eq(user.email, normalized), eq(user.emailVerified, true)))
       .limit(1);
     if (!target) return errors.notFound(c, "User not found");
 

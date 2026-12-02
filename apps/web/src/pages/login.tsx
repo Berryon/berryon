@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useNavigate } from "react-router";
@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { env } from "@/env";
 import { authClient, useSession } from "@/lib/auth-client";
+import { parseOAuthErrorCode } from "@/lib/oauth-error";
 import { getLoginRedirectTarget } from "./login-redirect";
 
 export function LoginPage() {
@@ -29,17 +30,17 @@ export function LoginPage() {
   const { t } = useTranslation(["common", "auth"]);
   const [email, setEmail] = useState("");
   const [otpCode, setOtpCode] = useState("");
-  const [isLoadingGoogle, setIsLoadingGoogle] = useState(false);
+  const [pendingProvider, setPendingProvider] = useState<"google" | "discord" | null>(null);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [error, setError] = useState<{ message: string; field?: "email" | "otp" } | null>(null);
   const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
-  const googlePending = useRef(false);
+  const socialPending = useRef(false);
   const otpPending = useRef(false);
   const siteKey = env.VITE_TURNSTILE_SITE_KEY.trim();
 
-  const isLoading = isLoadingGoogle || isSendingOtp || isVerifyingOtp;
+  const isLoading = pendingProvider !== null || isSendingOtp || isVerifyingOtp;
   const emailInvalid = error?.field === "email";
   const otpInvalid = error?.field === "otp";
   const errorRegion = (
@@ -54,6 +55,37 @@ export function LoginPage() {
     </div>
   );
 
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search ?? "");
+    const rawError = searchParams.get("error");
+    const errorKind = parseOAuthErrorCode(rawError);
+    if (!errorKind) return;
+
+    if (errorKind === "discord_email_unverified") {
+      setError({ message: t("auth:discordEmailUnverified") });
+    } else if (errorKind === "email_domain_not_allowed") {
+      setError({ message: t("auth:unsupportedEmailDomain") });
+    } else if (errorKind === "account_not_linked") {
+      setError({ message: t("auth:accountNotLinked") });
+    } else if (errorKind === "generic") {
+      setError({ message: t("common:errors.unexpected") });
+    } else {
+      setError(null);
+    }
+
+    searchParams.delete("error");
+    searchParams.delete("error_description");
+    const nextSearch = searchParams.toString();
+    navigate(
+      {
+        pathname: location.pathname ?? "/login",
+        search: nextSearch ? `?${nextSearch}` : "",
+        hash: location.hash ?? "",
+      },
+      { replace: true, state: location.state },
+    );
+  }, [location.hash, location.pathname, location.search, location.state, navigate, t]);
+
   if (siteKey) preload(TURNSTILE_SCRIPT_SRC, { as: "script" });
 
   // Already logged in — redirect
@@ -61,34 +93,35 @@ export function LoginPage() {
     return <Navigate to={from} replace />;
   }
 
-  const handleGoogleLogin = async () => {
-    if (googlePending.current) return;
-    googlePending.current = true;
+  const handleSocialLogin = async (provider: "google" | "discord") => {
+    if (socialPending.current) return;
+    socialPending.current = true;
     setError(null);
-    setIsLoadingGoogle(true);
+    setPendingProvider(provider);
 
     try {
       const start = performance.now();
       const result = await authClient.signIn.social({
-        provider: "google",
+        provider,
         disableRedirect: true,
         callbackURL: `${window.location.origin}${from}`,
+        errorCallbackURL: `${window.location.origin}/login`,
       });
       if (result.error || !result.data?.url) {
         throw new Error(result.error?.message || t("common:errors.unexpected"));
       }
-      trackLoginTiming("google_navigation", "login", start);
+      trackLoginTiming(`${provider}_navigation`, "login", start, provider);
       window.location.assign(result.data.url);
     } catch {
       setError({ message: t("common:errors.unexpected") });
-      googlePending.current = false;
-      setIsLoadingGoogle(false);
+      socialPending.current = false;
+      setPendingProvider(null);
     }
   };
 
   const sendOtp = async () => {
     const trimmedEmail = email.trim();
-    if (!trimmedEmail || otpPending.current || googlePending.current) return;
+    if (!trimmedEmail || otpPending.current || socialPending.current) return;
     otpPending.current = true;
 
     setError(null);
@@ -218,14 +251,23 @@ export function LoginPage() {
         </div>
       ) : (
         <>
-          <LoginProviders>
+          <LoginProviders
+            discordLabel={
+              pendingProvider === "discord"
+                ? t("common:status.connecting")
+                : t("auth:continueWithDiscord")
+            }
+            discordBusy={pendingProvider === "discord"}
+            disabled={pendingProvider !== null}
+            onDiscord={() => handleSocialLogin("discord")}
+          >
             <Button
               size="lg"
               className="w-full"
-              onClick={handleGoogleLogin}
-              disabled={isLoadingGoogle}
+              onClick={() => handleSocialLogin("google")}
+              disabled={pendingProvider !== null}
             >
-              {isLoadingGoogle ? (
+              {pendingProvider === "google" ? (
                 t("common:status.connecting")
               ) : (
                 <>

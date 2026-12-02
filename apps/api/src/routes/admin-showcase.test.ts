@@ -30,6 +30,7 @@ vi.mock("../lib/mock-session", () => ({
       user: {
         id: currentSession.id,
         email: currentSession.email,
+        emailVerified: true,
         name: currentSession.name ?? "Admin User",
       },
       session: { id: `test-session-${currentSession.id}` },

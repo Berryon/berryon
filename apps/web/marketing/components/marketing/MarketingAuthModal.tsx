@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { sendLoginOtp, trackLoginTiming } from "@/components/auth/email-otp-send";
+import { LoginProviders } from "@/components/auth/login-providers";
 import { getOtpErrorKey, normalizeOtpCode, OTP_CODE_LENGTH } from "@/components/auth/otp-code";
 import {
   TURNSTILE_SCRIPT_SRC,
@@ -18,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { env } from "@/env";
 import { authClient } from "@/lib/auth-client";
+import { parseOAuthErrorCode } from "@/lib/oauth-error";
 import {
   getResendSecondsRemaining,
   isCurrentAuthAttempt,
@@ -36,6 +38,7 @@ type EmailState = "idle" | "resending" | "sending" | "sent" | "verifying";
 const RESEND_COOLDOWN_SECONDS = 30;
 
 export type MarketingAuthModalCopy = {
+  accountNotLinked: string;
   alreadySignedIn: string;
   body: string;
   code: string;
@@ -43,6 +46,9 @@ export type MarketingAuthModalCopy = {
   closeLogin: string;
   continueWithGoogle: string;
   connectingGoogle: string;
+  continueWithDiscord: string;
+  connectingDiscord: string;
+  discordEmailUnverified: string;
   email: string;
   emailPlaceholder: string;
   invalidCode: string;
@@ -110,7 +116,25 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
     [onAuthenticated, onOpenChange],
   );
 
-  const handlePopupError = useCallback((message: string) => setError({ message }), []);
+  const handlePopupError = useCallback(
+    (message: string) => {
+      const errorKind = parseOAuthErrorCode(message);
+      if (errorKind === "discord_email_unverified") {
+        setError({ message: copy.discordEmailUnverified });
+        return;
+      }
+      if (errorKind === "email_domain_not_allowed") {
+        setError({ message: copy.unsupportedEmailDomain });
+        return;
+      }
+      if (errorKind === "account_not_linked") {
+        setError({ message: copy.accountNotLinked });
+        return;
+      }
+      setError({ message });
+    },
+    [copy.accountNotLinked, copy.discordEmailUnverified, copy.unsupportedEmailDomain],
+  );
   const popupLogin = useMarketingPopupLogin({
     onError: handlePopupError,
     onSuccess: () => void handleAuthenticated(),
@@ -143,7 +167,7 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
   const isGoogleLoading = popupLogin.isLoading === "google";
   const isEmailLoading =
     emailState === "sending" || emailState === "resending" || emailState === "verifying";
-  const isBusy = isGoogleLoading || isEmailLoading;
+  const isBusy = popupLogin.isLoading !== null || isEmailLoading;
   const resendDisabled =
     isBusy || (resendAvailableAt !== null && getResendSecondsRemaining(resendAvailableAt) > 0);
 
@@ -241,6 +265,18 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
     }
   };
 
+  const socialDisabled = popupLogin.isLoading !== null || emailState === "verifying";
+  const startSocial = (provider: "google" | "discord") => {
+    if (!openRef.current || socialDisabled) return;
+    if (emailAbortRef.current) {
+      cancelEmailAuth();
+      turnstileRef.current?.reset();
+      setEmailState(emailState === "resending" ? "sent" : "idle");
+    }
+    setError(null);
+    void popupLogin.login(provider);
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -283,27 +319,28 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
           </div>
         ) : null}
 
-        <button
-          className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-primary-foreground text-sm transition hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
-          ref={googleButtonRef}
-          aria-busy={isGoogleLoading}
-          disabled={isGoogleLoading || emailState === "verifying"}
-          onClick={() => {
-            if (openRef.current && !isGoogleLoading && emailState !== "verifying") {
-              if (emailAbortRef.current) {
-                cancelEmailAuth();
-                turnstileRef.current?.reset();
-                setEmailState(emailState === "resending" ? "sent" : "idle");
-              }
-              setError(null);
-              void popupLogin.login("google");
-            }
-          }}
-          type="button"
+        <LoginProviders
+          className="mt-4"
+          discordButtonClassName="h-11 rounded-lg"
+          discordLabel={
+            popupLogin.isLoading === "discord" ? copy.connectingDiscord : copy.continueWithDiscord
+          }
+          discordBusy={popupLogin.isLoading === "discord"}
+          disabled={socialDisabled}
+          onDiscord={() => startSocial("discord")}
         >
-          {isGoogleLoading ? <SpinnerGapIcon className="h-4 w-4 animate-spin" /> : null}
-          {isGoogleLoading ? copy.connectingGoogle : copy.continueWithGoogle}
-        </button>
+          <button
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-primary-foreground text-sm transition hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
+            ref={googleButtonRef}
+            aria-busy={isGoogleLoading}
+            disabled={socialDisabled}
+            onClick={() => startSocial("google")}
+            type="button"
+          >
+            {isGoogleLoading ? <SpinnerGapIcon className="h-4 w-4 animate-spin" /> : null}
+            <span>{isGoogleLoading ? copy.connectingGoogle : copy.continueWithGoogle}</span>
+          </button>
+        </LoginProviders>
 
         <div className="my-5 flex items-center gap-3 text-foreground/50 text-xs">
           <span className="h-px flex-1 bg-border" />

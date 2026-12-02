@@ -1,34 +1,39 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 /**
  * OAuth popup callback handler.
- * This page runs inside the OAuth popup window after successful authentication.
- * It signals the opener window via postMessage and closes automatically.
+ * Runs inside the OAuth popup window after authentication succeeds or fails,
+ * forwards the result to the opener window via postMessage, and closes itself.
  */
 export function OAuthCallbackPage() {
   const { t } = useTranslation("auth");
+  const [failed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return Boolean(new URLSearchParams(window.location.search).get("error")?.trim());
+  });
 
   useEffect(() => {
+    const error = new URLSearchParams(window.location.search).get("error")?.trim();
     if (window.opener) {
-      window.opener.postMessage({ type: "oauth-callback", success: true }, window.location.origin);
+      if (error) {
+        window.opener.postMessage(
+          { type: "oauth-callback", success: false, error },
+          window.location.origin,
+        );
+      } else {
+        window.opener.postMessage(
+          { type: "oauth-callback", success: true },
+          window.location.origin,
+        );
+      }
     }
     setTimeout(() => window.close(), 100);
   }, []);
 
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        height: "100vh",
-        background: "#0C0C0E",
-        color: "hsl(220, 18%, 92%)",
-        fontFamily: "Inter, sans-serif",
-      }}
-    >
-      <p>{t("oauthCallbackSuccess")}</p>
+    <div className="flex h-screen items-center justify-center bg-background text-foreground">
+      <p>{failed ? t("oauthCallbackFailed") : t("oauthCallbackSuccess")}</p>
     </div>
   );
 }

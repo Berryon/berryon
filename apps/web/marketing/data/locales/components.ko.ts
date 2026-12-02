@@ -270,7 +270,13 @@ export const koComponentCopy = {
       title: "로그인하고 생성",
       body: "신규 가입 시 시작 크레딧 100개를 드립니다. 로그인 후 필요하면 크레딧을 구매하고 이 페이지에서 계속하세요.",
       continueWithGoogle: "Google로 계속",
+      continueWithDiscord: "Discord로 계속",
       connectingGoogle: "Google에 연결하는 중…",
+      connectingDiscord: "Discord에 연결하는 중…",
+      discordEmailUnverified:
+        "먼저 Discord에서 이메일을 인증한 뒤 다시 시도하거나 Google 또는 이메일 코드로 로그인해 주세요.",
+      accountNotLinked:
+        "이 이메일은 다른 로그인 방식으로 가입되어 있습니다. Google 또는 이메일 코드로 로그인해 주세요.",
       separator: "또는",
       email: "이메일",
       emailPlaceholder: "you@example.com",

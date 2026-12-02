@@ -6,6 +6,7 @@ import { transformSync } from "esbuild";
 import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
 import * as otpCode from "../components/auth/otp-code";
+import * as oauthError from "../lib/oauth-error";
 import { auth as authEn } from "../locales/en/auth";
 import { common as commonEn } from "../locales/en/common";
 import { auth as authZh } from "../locales/zh-CN/auth";
@@ -47,7 +48,7 @@ for (const [language, auth, common] of [
     let cursor = 0;
     let otpStarts = 0;
     let unavailable = true;
-    let googleStarts = 0;
+    const providers: string[] = [];
     let verificationError = { code: "INVALID_OTP", message: "Server verification error" };
     let finishOAuth!: () => void;
     const oauth = new Promise<void>((resolve) => {
@@ -58,6 +59,7 @@ for (const [language, auth, common] of [
       react: {
         ...React,
         useCallback: (callback: unknown) => callback,
+        useEffect: () => undefined,
         useRef: (current: unknown) => (state[cursor++] ??= { current }),
         useState: (initial: unknown) => {
           const index = cursor++;
@@ -74,6 +76,7 @@ for (const [language, auth, common] of [
       "react-i18next": {
         useTranslation: () => ({
           t: (key: string) => {
+            if (key === "auth:continueWithDiscord") return auth.continueWithDiscord;
             if (key === "auth:continueWithGoogle") return auth.continueWithGoogle;
             if (key === "common:status.connecting") return common.status.connecting;
             if (key === "common:errors.unexpected") return common.errors.unexpected;
@@ -104,12 +107,13 @@ for (const [language, auth, common] of [
         },
         trackLoginTiming() {},
       },
+      "@/lib/oauth-error": oauthError,
       "@/lib/auth-client": {
         authClient: {
           emailOtp: { sendVerificationOtp: async () => ({}) },
           signIn: {
-            social: async () => {
-              googleStarts++;
+            social: async ({ provider }: { provider: string }) => {
+              providers.push(provider);
               await oauth;
               return { error: { message: "offline" } };
             },
@@ -163,7 +167,7 @@ for (const [language, auth, common] of [
     await (idle.props.onClick as () => Promise<void>)();
     assert.equal(button(common.status.connecting).props.disabled, true);
     await Promise.resolve();
-    assert.equal(googleStarts, 1);
+    assert.deepEqual(providers, ["google"]);
     finishOAuth();
     await pending;
     const restored = button(auth.continueWithGoogle);
@@ -171,7 +175,11 @@ for (const [language, auth, common] of [
     const retry = (restored.props.onClick as () => Promise<void>)();
     assert.equal(button(common.status.connecting).props.disabled, true);
     await retry;
-    assert.equal(googleStarts, 2);
+    assert.deepEqual(providers, ["google", "google"]);
+    const discord = find((node) => node.props.discordLabel === auth.continueWithDiscord);
+    const startDiscord = discord.onDiscord as () => Promise<void>;
+    await Promise.all([startDiscord(), startDiscord()]);
+    assert.deepEqual(providers, ["google", "google", "discord"]);
     assert.equal(button(auth.continueWithGoogle).props.disabled, false);
     assert.equal(alert().children, common.errors.unexpected);
     assert.equal(email()["aria-invalid"], false);

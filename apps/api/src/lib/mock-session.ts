@@ -4,7 +4,7 @@
  */
 
 import { createHash, timingSafeEqual } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Context } from "hono";
 import { auth } from "../auth";
 import { db } from "../db";
@@ -110,7 +110,7 @@ async function getAutomationSession(headers: Headers): Promise<SessionData | nul
   let automationUser: typeof user.$inferSelect | undefined;
   for (const adminEmail of adminEmails) {
     automationUser = await db.query.user.findFirst({
-      where: eq(user.email, adminEmail),
+      where: and(eq(user.email, adminEmail), eq(user.emailVerified, true)),
     });
     if (automationUser) break;
   }

@@ -5,12 +5,14 @@ import type { TurnstileWidgetHandle } from "./turnstile-widget";
 
 type Entry = "login" | "marketing_modal";
 export function trackLoginTiming(
-  event: "google_ready" | "google_navigation" | "otp_sent",
+  event: "google_ready" | "google_navigation" | "discord_navigation" | "otp_sent",
   entry: Entry,
   start: number,
+  provider?: "discord" | "google",
 ) {
   trackAnalyticsEvent(`auth_${event}`, {
     ui_source: entry,
+    ...(provider && { provider }),
     duration_ms: Math.round(performance.now() - start),
   });
 }

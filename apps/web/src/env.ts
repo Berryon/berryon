@@ -16,6 +16,13 @@ const envSchema = z.object({
     .prefault("false"),
   // Community join URLs
   VITE_DISCORD_URL: z.string().url().optional().default("https://discord.gg/wtGHrbnwUF"),
+  VITE_DISCORD_LOGIN_ENABLED: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
+      .enum(["true", "false"])
+      .prefault("true")
+      .transform((v) => v === "true"),
+  ),
   VITE_GOOGLE_CLIENT_ID: z.string().optional().default(""),
   VITE_GA_MEASUREMENT_ID: z.string().optional().default(""),
   VITE_TURNSTILE_SITE_KEY: z.string().optional().default(""),

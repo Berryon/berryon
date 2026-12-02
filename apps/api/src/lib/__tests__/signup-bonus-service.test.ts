@@ -12,6 +12,7 @@ import { ensureSignupBonusEvaluated } from "../signup-bonus-service";
 
 function createTestUser(overrides?: Parameters<typeof createBaseTestUser>[0]) {
   return createBaseTestUser({
+    emailVerified: true,
     ...overrides,
     email:
       overrides?.email ??
@@ -19,9 +20,9 @@ function createTestUser(overrides?: Parameters<typeof createBaseTestUser>[0]) {
   });
 }
 
-function createTestApp(userId: string, email: string) {
+function createTestApp(userId: string) {
   return new Hono().get("/evaluate", async (c) => {
-    await ensureSignupBonusEvaluated(c, userId, email);
+    await ensureSignupBonusEvaluated(c, userId);
     return c.json({ ok: true });
   });
 }
@@ -97,7 +98,7 @@ describe("ensureSignupBonusEvaluated", () => {
       providerId: "google",
       userId: testUser.id,
     });
-    const app = createTestApp(testUser.id, testUser.email);
+    const app = createTestApp(testUser.id);
     await Promise.all([
       app.request("/evaluate", { headers: { "cf-connecting-ip": "203.0.113.9" } }),
       app.request("/evaluate", { headers: { "cf-connecting-ip": "203.0.113.9" } }),
@@ -132,7 +133,7 @@ describe("ensureSignupBonusEvaluated", () => {
       reason: "missing_signup_verification",
     });
     for (const account of [old, blocked]) {
-      await createTestApp(account.id, account.email).request("/evaluate");
+      await createTestApp(account.id).request("/evaluate");
       expect(await getUserCredits(account.id)).toBe(0);
       expect(await getSignupBonusRecords(account.id)).toHaveLength(0);
     }
@@ -149,7 +150,7 @@ describe("ensureSignupBonusEvaluated", () => {
       ip: "203.0.113.10",
     });
 
-    const res = await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+    const res = await createTestApp(testUser.id).request("/evaluate", {
       headers: {
         cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${event.id}`,
         "cf-connecting-ip": "203.0.113.10",
@@ -195,7 +196,7 @@ describe("ensureSignupBonusEvaluated", () => {
     }
     const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
 
-    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+    await createTestApp(testUser.id).request("/evaluate", {
       headers: {
         "cf-connecting-ip": ip,
       },
@@ -236,10 +237,10 @@ describe("ensureSignupBonusEvaluated", () => {
     await createPendingSignupRewardEvent({ email: secondUser.email, ip });
 
     await Promise.all([
-      createTestApp(firstUser.id, firstUser.email).request("/evaluate", {
+      createTestApp(firstUser.id).request("/evaluate", {
         headers: { "cf-connecting-ip": ip },
       }),
-      createTestApp(secondUser.id, secondUser.email).request("/evaluate", {
+      createTestApp(secondUser.id).request("/evaluate", {
         headers: { "cf-connecting-ip": ip },
       }),
     ]);
@@ -276,7 +277,7 @@ describe("ensureSignupBonusEvaluated", () => {
     const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
     const event = await createPendingSignupRewardEvent({ email: testUser.email, ip });
 
-    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+    await createTestApp(testUser.id).request("/evaluate", {
       headers: {
         cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${event.id}`,
         "cf-connecting-ip": ip,
@@ -307,7 +308,7 @@ describe("ensureSignupBonusEvaluated", () => {
     const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
     const event = await createPendingSignupRewardEvent({ email: testUser.email, ip });
 
-    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+    await createTestApp(testUser.id).request("/evaluate", {
       headers: {
         cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${event.id}`,
         "cf-connecting-ip": ip,
@@ -331,7 +332,7 @@ describe("ensureSignupBonusEvaluated", () => {
     const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
     const event = await createPendingSignupRewardEvent({ email: testUser.email });
 
-    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+    await createTestApp(testUser.id).request("/evaluate", {
       headers: {
         cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=00000000-0000-0000-0000-000000000000`,
         "cf-connecting-ip": "203.0.113.10",
@@ -356,7 +357,7 @@ describe("ensureSignupBonusEvaluated", () => {
   it("grants email fallback signup bonus once under concurrent evaluation", async () => {
     const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
     const event = await createPendingSignupRewardEvent({ email: testUser.email });
-    const app = createTestApp(testUser.id, testUser.email);
+    const app = createTestApp(testUser.id);
 
     await Promise.all([
       app.request("/evaluate", {
@@ -385,7 +386,7 @@ describe("ensureSignupBonusEvaluated", () => {
     const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
     const firstEvent = await createPendingSignupRewardEvent({ email: testUser.email });
     const secondEvent = await createPendingSignupRewardEvent({ email: testUser.email });
-    const app = createTestApp(testUser.id, testUser.email);
+    const app = createTestApp(testUser.id);
 
     await Promise.all([
       app.request("/evaluate", {
@@ -422,7 +423,7 @@ describe("ensureSignupBonusEvaluated", () => {
     const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
     const event = await createPendingSignupRewardEvent({ email: "other@example.com" });
 
-    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+    await createTestApp(testUser.id).request("/evaluate", {
       headers: {
         "cf-connecting-ip": "203.0.113.10",
       },
@@ -444,7 +445,7 @@ describe("ensureSignupBonusEvaluated", () => {
     await addPermanentCredits(testUser.id, SIGNUP_BONUS_CREDITS, "signup_bonus");
     const event = await createPendingSignupRewardEvent({ email: testUser.email });
 
-    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+    await createTestApp(testUser.id).request("/evaluate", {
       headers: {
         cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${event.id}`,
         "cf-connecting-ip": "203.0.113.10",
@@ -477,7 +478,7 @@ describe("ensureSignupBonusEvaluated", () => {
       ipHash: hashRewardIdentifier("203.0.113.10"),
     });
 
-    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+    await createTestApp(testUser.id).request("/evaluate", {
       headers: {
         cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${event.id}`,
         "cf-connecting-ip": "203.0.113.10",

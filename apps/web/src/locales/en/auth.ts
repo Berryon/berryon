@@ -8,7 +8,8 @@ export const auth = {
   email: "Email address",
   invalidEmail: "Enter a valid email address.",
   sendCode: "Send verification code",
-  moreOptions: "More options",
+  discordEmailUnverified: copy.discordEmailUnverified,
+  accountNotLinked: copy.accountNotLinked,
   story: {
     label: "Selected work",
     pause: "Pause showcase",
@@ -27,8 +28,10 @@ export const auth = {
   },
   emailPlaceholder: copy.emailPlaceholder,
   separator: copy.separator,
+  continueWithDiscord: copy.continueWithDiscord,
   continueWithGoogle: copy.continueWithGoogle,
   oauthCallbackSuccess: "Sign-in successful. Returning...",
+  oauthCallbackFailed: "Sign-in did not complete. Returning...",
   unsupportedEmailDomain:
     "Please use a supported public email provider such as Gmail, Outlook, iCloud, Yahoo, Proton Mail, QQ Mail, or 163 Mail.",
   agreement:

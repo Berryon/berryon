@@ -91,16 +91,20 @@ describe("signup attribution signed cookie", () => {
 
 describe("signup creation attribution", () => {
   it.each([
-    ["/callback/google", undefined, "google_oauth"],
-    ["/one-tap/callback", undefined, "google_one_tap"],
-    ["/sign-in/email-otp", undefined, "email_otp"],
-    ["/sign-in/social", "google", "google_oauth"],
-    ["/sign-in/social", "other", "unknown"],
+    ["/callback/google", undefined, undefined, "google_oauth"],
+    ["/callback/discord", undefined, undefined, "discord_oauth"],
+    ["/callback/:id", { id: "google" }, undefined, "google_oauth"],
+    ["/callback/:id", { id: "discord" }, undefined, "discord_oauth"],
+    ["/one-tap/callback", undefined, undefined, "google_one_tap"],
+    ["/sign-in/email-otp", undefined, undefined, "email_otp"],
+    ["/sign-in/social", undefined, "google", "google_oauth"],
+    ["/sign-in/social", undefined, "discord", "discord_oauth"],
+    ["/sign-in/social", undefined, "other", "unknown"],
   ])(
     "infers %s from server context and persists explicit unknown acquisition",
-    async (path, provider, method) => {
+    async (path, params, provider, method) => {
       await expect(
-        attribution.getSignupAttributionForCreation({ path, body: { provider } }, secret),
+        attribution.getSignupAttributionForCreation({ path, params, body: { provider } }, secret),
       ).resolves.toEqual({ version: 1, firstTouch: null, capturedAt: null, method });
     },
   );
@@ -158,7 +162,9 @@ describe("signup creation attribution", () => {
       },
     });
     await expect(beforeCreate(newUser)).resolves.toBeUndefined();
-    expect(auth.options.databaseHooks?.user?.create).not.toHaveProperty("after");
+    await expect(
+      auth.options.databaseHooks?.user?.create?.after?.(newUser, context ?? null),
+    ).resolves.toBeUndefined();
     expect(auth.options.databaseHooks?.user).not.toHaveProperty("update");
     const { getRegistrationEmailBlockReasonForSignup } = await import(
       "./registration-email-policy"

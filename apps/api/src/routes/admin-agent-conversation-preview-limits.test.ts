@@ -22,7 +22,7 @@ vi.mock("../lib/mock-session", () => ({
     const current = sessionState.current;
     if (!current) return null;
     return {
-      user: current,
+      user: { ...current, emailVerified: true },
       session: { id: `session-${current.id}` },
     };
   }),

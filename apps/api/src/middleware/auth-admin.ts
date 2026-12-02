@@ -8,7 +8,7 @@ import { user } from "../db/schema";
 import { appLogger } from "../lib/logger";
 import { identifyRequest } from "../lib/request-context";
 import { recordSecurityEvent } from "../lib/security-audit";
-import { isAdminEmail } from "./admin";
+import { isVerifiedAdmin } from "./admin";
 
 const IMPERSONATE_PATH = "/api/auth/admin/impersonate-user";
 const STOP_PATH = "/api/auth/admin/stop-impersonating";
@@ -22,13 +22,15 @@ const targetActionBodySchema = z.object({
 });
 
 export type AuthAdminBrowserSession = {
-  user: { id: string; email: string };
+  user: { id: string; email: string; emailVerified: boolean };
   session: { id: string; impersonatedBy?: string | null };
 };
 
 export type AuthAdminDependencies = {
   getBrowserSession(headers: Headers): Promise<AuthAdminBrowserSession | null>;
-  findUserById(userId: string): Promise<{ id: string; email: string; role: string | null } | null>;
+  findUserById(
+    userId: string,
+  ): Promise<{ id: string; email: string; emailVerified: boolean; role: string | null } | null>;
   logLifecycle(data: Record<string, unknown>, message: string): void;
 };
 
@@ -59,7 +61,12 @@ const productionDependencies: AuthAdminDependencies = {
   },
   findUserById: async (userId) => {
     const [targetUser] = await db
-      .select({ id: user.id, email: user.email, role: user.role })
+      .select({
+        id: user.id,
+        email: user.email,
+        emailVerified: user.emailVerified,
+        role: user.role,
+      })
       .from(user)
       .where(eq(user.id, userId))
       .limit(1);
@@ -121,7 +128,7 @@ export function createAuthAdminGuard(
       return authError(c, 401, "UNAUTHORIZED", "Authentication required");
     }
     identifyRequest(actorSession.user.id, actorSession.session.id);
-    if (!isAdminEmail(actorSession.user.email)) {
+    if (!isVerifiedAdmin(actorSession.user)) {
       return authError(c, 403, "FORBIDDEN", "Admin access required");
     }
 
@@ -136,7 +143,7 @@ export function createAuthAdminGuard(
       return authError(c, 403, code, "You cannot target your own administrator account");
     }
     if (
-      isAdminEmail(targetUser.email) ||
+      isVerifiedAdmin(targetUser) ||
       targetUser.role?.split(",").some((role) => role.trim() === "admin") ||
       authAdminUserIds.includes(targetUser.id)
     ) {

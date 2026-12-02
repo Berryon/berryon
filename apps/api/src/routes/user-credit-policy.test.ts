@@ -19,7 +19,11 @@ async function profile(account: Awaited<ReturnType<typeof createTestUser>>) {
 
 describe("profile credit policy", () => {
   it("grants a new account 100 permanent credits once with no daily grant", async () => {
-    const account = await createTestUser({ email: "profile-new@gmail.com", permanentBalance: 0 });
+    const account = await createTestUser({
+      email: "profile-new@gmail.com",
+      emailVerified: true,
+      permanentBalance: 0,
+    });
     for (let read = 0; read < 2; read++) {
       expect(await profile(account)).toMatchObject({
         credits: 100,

@@ -4,6 +4,7 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
 import * as otpCode from "../../../src/components/auth/otp-code";
+import * as oauthError from "../../../src/lib/oauth-error";
 import { componentCopy } from "../../data/locales/components";
 import { marketingAuthCopy } from "../../data/locales/components.auth";
 
@@ -37,6 +38,8 @@ function setup(siteKey = "test-site-key", mode: "desktop" | "mobile" | "blocked"
   const executions: ReturnType<typeof deferred<string>>[] = [];
   const sentTokens: string[] = [];
   const callbacks: string[] = [];
+  const providers: string[] = [];
+  const analytics: { name: string; params: Record<string, unknown> }[] = [];
   const events: string[] = [];
   let cursor = 0;
   let dirty = false;
@@ -135,7 +138,11 @@ function setup(siteKey = "test-site-key", mode: "desktop" | "mobile" | "blocked"
   const dependencies: Record<string, unknown> = {
     react: hooks,
     "react-dom": { preload() {} },
-    "../../../marketing/lib/marketing-analytics": { trackAnalyticsEvent() {} },
+    "../../../marketing/lib/marketing-analytics": {
+      trackAnalyticsEvent(name: string, params: Record<string, unknown>) {
+        analytics.push({ name, params });
+      },
+    },
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "@phosphor-icons/react": new Proxy({}, { get: (_target, name) => String(name) }),
     "@/components/ui/dialog": Object.fromEntries(
@@ -144,9 +151,11 @@ function setup(siteKey = "test-site-key", mode: "desktop" | "mobile" | "blocked"
         name,
       ]),
     ),
+    "@/components/auth/login-providers": { LoginProviders: "LoginProviders" },
     "@/components/auth/otp-code": otpCode,
     "@/components/auth/turnstile-widget": { TurnstileWidget: "TurnstileWidget" },
     "@/env": { env: { VITE_TURNSTILE_SITE_KEY: siteKey } },
+    "@/lib/oauth-error": oauthError,
     "@/lib/auth-client": {
       authClient: {
         emailOtp: {
@@ -163,7 +172,8 @@ function setup(siteKey = "test-site-key", mode: "desktop" | "mobile" | "blocked"
           },
         },
         signIn: {
-          social: ({ callbackURL }: { callbackURL: string }) => {
+          social: ({ callbackURL, provider }: { callbackURL: string; provider: string }) => {
+            providers.push(provider);
             callbacks.push(callbackURL);
             socialRequests++;
             events.push("social");
@@ -259,6 +269,8 @@ function setup(siteKey = "test-site-key", mode: "desktop" | "mobile" | "blocked"
     executions,
     sentTokens,
     callbacks,
+    providers,
+    analytics,
     events,
     inputEmail: () => input("email", "test@example.com"),
     inputCode: () => input("otp", "123456"),
@@ -279,8 +291,8 @@ function setup(siteKey = "test-site-key", mode: "desktop" | "mobile" | "blocked"
     unmount() {
       for (const slot of slots) slot.cleanup?.();
     },
-    socialReady() {
-      socialResult.resolve({ data: { url: "https://accounts.google.com/oauth" } });
+    socialReady(url = "https://accounts.google.com/oauth") {
+      socialResult.resolve({ data: { url } });
     },
     emailSent() {
       sendResult.resolve({});
@@ -316,6 +328,38 @@ test("Google starts immediately without a widget and chooses the callback on the
       flow.events.at(-1),
       `${mode === "desktop" ? "replace" : "assign"}:https://accounts.google.com/oauth`,
     );
+    flow.unmount();
+  }
+});
+
+test("Discord starts once from the modal with the right return URL and timing fields", async () => {
+  for (const mode of ["desktop", "mobile", "blocked"] as const) {
+    const flow = setup("pending-widget", mode);
+    const props = flow.elements().find((element) => element.type === "LoginProviders")!.props;
+    assert.equal(props.discordLabel, copy.continueWithDiscord);
+    props.onDiscord();
+    props.onDiscord();
+    flow.render();
+    const loadingProps = flow
+      .elements()
+      .find((element) => element.type === "LoginProviders")!.props;
+    assert.equal(loadingProps.discordLabel, copy.connectingDiscord);
+    assert.equal(loadingProps.discordBusy, true);
+    assert.deepEqual(flow.providers, ["discord"]);
+    assert.equal(flow.executions.length, 0);
+    assert.deepEqual(flow.callbacks, [
+      mode === "desktop" ? "https://berryon.ai/oauth-callback" : "https://berryon.ai/tools/test",
+    ]);
+    flow.socialReady("https://discord.com/oauth2/authorize");
+    await flush();
+    assert.equal(
+      flow.events.at(-1),
+      `${mode === "desktop" ? "replace" : "assign"}:https://discord.com/oauth2/authorize`,
+    );
+    const event = flow.analytics.find((event) => event.name === "auth_discord_navigation")!;
+    assert.deepEqual(Object.keys(event.params).sort(), ["duration_ms", "provider", "ui_source"]);
+    assert.equal(event.params.provider, "discord");
+    assert.equal(event.params.ui_source, "marketing_modal");
     flow.unmount();
   }
 });

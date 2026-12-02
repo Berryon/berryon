@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { trackLoginTiming } from "@/components/auth/email-otp-send";
 import { authClient } from "@/lib/auth-client";
+import { parseOAuthErrorCode } from "@/lib/oauth-error";
 
-type Provider = "google";
+type Provider = "google" | "discord";
 
 type PopupLoginOptions = {
   onError?: (error: string) => void;
@@ -86,6 +87,11 @@ export function useMarketingPopupLogin(options: PopupLoginOptions) {
         return;
       }
 
+      if (parseOAuthErrorCode(errorMessage) === "cancelled") {
+        setError(null);
+        return;
+      }
+
       const nextError = errorMessage || "Login failed";
       setError(nextError);
       onError?.(nextError);
@@ -99,6 +105,7 @@ export function useMarketingPopupLogin(options: PopupLoginOptions) {
 
   const login = useCallback(
     async (provider: Provider) => {
+      if (oauthAbortRef.current) return;
       invalidateAttempt();
       const controller = new AbortController();
       oauthAbortRef.current = controller;
@@ -120,9 +127,13 @@ export function useMarketingPopupLogin(options: PopupLoginOptions) {
           if (popup?.closed) popup = null;
           popupRef.current = popup;
         }
+        const callbackTarget = popup
+          ? `${window.location.origin}/oauth-callback`
+          : window.location.href;
         const result = await authClient.signIn.social({
           provider,
-          callbackURL: popup ? `${window.location.origin}/oauth-callback` : window.location.href,
+          callbackURL: callbackTarget,
+          errorCallbackURL: callbackTarget,
           disableRedirect: true,
           fetchOptions: { signal: controller.signal },
         });
@@ -131,7 +142,7 @@ export function useMarketingPopupLogin(options: PopupLoginOptions) {
         const redirectUrl = result.data?.url;
         if (!redirectUrl) throw new Error("No redirect URL received");
         if (!popup) {
-          trackLoginTiming("google_navigation", "marketing_modal", start);
+          trackLoginTiming(`${provider}_navigation`, "marketing_modal", start, provider);
           window.location.assign(redirectUrl);
           return;
         }
@@ -140,13 +151,14 @@ export function useMarketingPopupLogin(options: PopupLoginOptions) {
           return;
         }
         popup.location.replace(redirectUrl);
-        trackLoginTiming("google_navigation", "marketing_modal", start);
+        trackLoginTiming(`${provider}_navigation`, "marketing_modal", start, provider);
         checkIntervalRef.current = window.setInterval(() => {
           if (!popup.closed) return;
           cancel();
         }, 500);
       } catch (err) {
         if (attemptRef.current !== attempt) return;
+        oauthAbortRef.current = null;
         cleanup();
         const nextError = err instanceof Error ? err.message : "Failed to start login";
         setIsLoading(null);

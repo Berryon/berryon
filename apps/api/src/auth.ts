@@ -1,5 +1,5 @@
 import { getApiOrigin } from "@repo/shared";
-import { APIError, betterAuth } from "better-auth";
+import { APIError, type BetterAuthOptions, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
 import { admin, oneTap } from "better-auth/plugins";
@@ -15,7 +15,12 @@ import {
   getRegistrationEmailBlockReasonForSignup,
   isNewRegistrationEmailBlocked,
 } from "./lib/registration-email-policy";
-import { getSignupAttributionForCreation, googleFirstTouchCookie } from "./lib/signup-attribution";
+import {
+  getSignupAttributionForCreation,
+  googleFirstTouchCookie,
+  resolveOAuthCallbackProvider,
+} from "./lib/signup-attribution";
+import { deferUnverifiedSignupBonus } from "./lib/signup-bonus-service";
 import { sendEmail } from "./lib/transactional-email";
 import { verifyTurnstileToken } from "./lib/turnstile-service";
 
@@ -65,7 +70,7 @@ async function verifyOtpSend(headers?: Headers) {
  * Only adds providers that have both clientId and clientSecret configured
  */
 function buildSocialProviders() {
-  const providers: Record<string, { clientId: string; clientSecret: string }> = {};
+  const providers: NonNullable<BetterAuthOptions["socialProviders"]> = {};
 
   if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
     providers.google = {
@@ -74,6 +79,14 @@ function buildSocialProviders() {
     };
   }
 
+  if (env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET) {
+    providers.discord = {
+      clientId: env.DISCORD_CLIENT_ID,
+      clientSecret: env.DISCORD_CLIENT_SECRET,
+      // The native Discord provider requests identify and email and maps profile.verified.
+      prompt: "consent",
+    };
+  }
   return providers;
 }
 
@@ -193,14 +206,29 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (newUser, context = null) => {
+          if (resolveOAuthCallbackProvider(context) === "discord" && !newUser.emailVerified) {
+            throw new APIError("FORBIDDEN", {
+              code: "DISCORD_EMAIL_UNVERIFIED",
+              message: "Please verify your email address in Discord before signing up.",
+            });
+          }
           if (await getRegistrationEmailBlockReasonForSignup(newUser.email)) {
-            throw new APIError("FORBIDDEN", { message: REGISTRATION_EMAIL_DOMAIN_ERROR });
+            throw new APIError("FORBIDDEN", {
+              code: "EMAIL_DOMAIN_NOT_ALLOWED",
+              message: REGISTRATION_EMAIL_DOMAIN_ERROR,
+            });
           }
           const signupAttribution = await getSignupAttributionForCreation(
             context,
             env.BETTER_AUTH_SECRET,
           );
           if (signupAttribution) return { data: { ...newUser, signupAttribution } };
+        },
+        after: async (newUser, context) => {
+          if (!newUser.emailVerified) {
+            const headers = context?.headers ?? context?.request?.headers;
+            await deferUnverifiedSignupBonus(newUser.id, getClientIp(headers ?? new Headers()));
+          }
         },
       },
     },

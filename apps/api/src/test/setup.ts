@@ -84,6 +84,7 @@ export async function createTestUser(overrides?: {
   id?: string;
   name?: string;
   email?: string;
+  emailVerified?: boolean;
   credits?: number;
   dailyBalance?: number;
   subscriptionBalance?: number;
@@ -125,11 +126,11 @@ export async function createTestUser(overrides?: {
   const stripeSubscriptionId = overrides?.stripeSubscriptionId ?? null;
 
   await db.execute(sql`
-    INSERT INTO "user" (id, name, email, credits, daily_balance, subscription_balance,
+    INSERT INTO "user" (id, name, email, email_verified, credits, daily_balance, subscription_balance,
                         permanent_balance, timezone, daily_granted_at, subscription_granted_at,
                         plan_tier, subscription_status, subscription_billing_interval,
                         stripe_subscription_id, created_at, updated_at)
-    VALUES (${id}, ${name}, ${email}, ${credits}, ${dailyBalance}, ${subscriptionBalance},
+    VALUES (${id}, ${name}, ${email}, ${overrides?.emailVerified ?? false}, ${credits}, ${dailyBalance}, ${subscriptionBalance},
             ${permanentBalance}, ${timezone}, ${dailyGrantedAt}, ${subscriptionGrantedAt},
             ${planTier}, ${subscriptionStatus}, ${subscriptionBillingInterval},
             ${stripeSubscriptionId}, NOW(), NOW())

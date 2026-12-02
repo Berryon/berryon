@@ -65,7 +65,7 @@ export const signupAttributionSchema = z
     version: z.literal(1),
     firstTouch: signupFirstTouchSchema.nullable(),
     capturedAt: z.iso.datetime().nullable(),
-    method: z.enum(["google_oauth", "google_one_tap", "email_otp", "unknown"]),
+    method: z.enum(["google_oauth", "google_one_tap", "discord_oauth", "email_otp", "unknown"]),
   })
   .strict();
 

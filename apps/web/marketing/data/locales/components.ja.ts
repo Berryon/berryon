@@ -270,7 +270,13 @@ export const jaComponentCopy = {
       title: "ログインして生成",
       body: "新規登録で100クレジットを付与。ログイン後、必要に応じてクレジットを購入し、このページで続けられます。",
       continueWithGoogle: "Google で続ける",
+      continueWithDiscord: "Discord で続ける",
       connectingGoogle: "Googleに接続しています…",
+      connectingDiscord: "Discordに接続しています…",
+      discordEmailUnverified:
+        "Discordでメールアドレスを確認してから再度お試しいただくか、Googleまたはメールコードでログインしてください。",
+      accountNotLinked:
+        "このメールアドレスは別のログイン方法で登録されています。Googleまたはメールコードでログインしてください。",
       separator: "または",
       email: "メール",
       emailPlaceholder: "you@example.com",

@@ -39,6 +39,8 @@ const envSchema = z
     // OAuth providers (optional in development, required in production)
     GOOGLE_CLIENT_ID: z.string().optional(),
     GOOGLE_CLIENT_SECRET: z.string().optional(),
+    DISCORD_CLIENT_ID: z.string().trim().optional(),
+    DISCORD_CLIENT_SECRET: z.string().trim().optional(),
     // Email delivery for passwordless auth
     RESEND_API_KEY: z.string().optional(),
     EMAIL_FROM: z.string().default("noreply@berryon.ai"),
