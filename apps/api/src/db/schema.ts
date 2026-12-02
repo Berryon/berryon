@@ -164,20 +164,24 @@ export const verification = pgTable("verification", {
   updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 // Orders table — credit purchase transactions
-export const orders = pgTable("orders", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  packageId: text("package_id").notNull(),
-  amount: integer("amount").notNull(),
-  currency: text("currency").notNull().default("usd"),
-  credits: integer("credits").notNull(),
-  status: text("status").notNull().default("pending"),
-  stripeSessionId: text("stripe_session_id").notNull().unique(),
-  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-});
+export const orders = pgTable(
+  "orders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    packageId: text("package_id").notNull(),
+    amount: integer("amount").notNull(),
+    currency: text("currency").notNull().default("usd"),
+    credits: integer("credits").notNull(),
+    status: text("status").notNull().default("pending"),
+    stripeSessionId: text("stripe_session_id").notNull().unique(),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("orders_user_id_idx").on(table.userId)],
+);
 
 export const stripeWebhookEvents = pgTable("stripe_webhook_events", {
   stripeEventId: text("stripe_event_id").primaryKey(),

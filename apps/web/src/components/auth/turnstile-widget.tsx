@@ -11,6 +11,7 @@ let turnstileScriptPromise: Promise<void> | null = null;
 let generationClearancePromise: Promise<void> | null = null;
 let generationClearanceExpiresAt = 0;
 const GENERATION_CLEARANCE_EXPIRY_BUFFER_MS = 5_000;
+const GENERATION_EXEMPT_TTL_MS = 5 * 60_000;
 const SCRIPT_TIMEOUT_MS = 20_000;
 const CLEARANCE_REQUEST_TIMEOUT_MS = 15_000;
 const GENERATION_CHALLENGE_TIMEOUT_MS = 90_000;
@@ -145,6 +146,7 @@ function loadTurnstileScript(): Promise<void> {
 }
 
 export async function preloadGenerationTurnstile(apiUrl: string) {
+  if (hasCachedGenerationClearance()) return;
   const status = await fetchGenerationClearanceStatus(apiUrl);
   if (!status.exempt && status.expiresAt <= Date.now() + GENERATION_CLEARANCE_EXPIRY_BUFFER_MS)
     await loadTurnstileScript();
@@ -190,7 +192,9 @@ async function fetchGenerationClearanceStatus(
     const expiresAt = readGenerationClearanceExpiry(payload);
     signal.throwIfAborted();
     if (token && !expiresAt) throw new Error("Generation verification failed");
-    return { expiresAt, exempt: payload.success === true && payload.data?.exempt === true };
+    const exempt = payload.success === true && payload.data?.exempt === true;
+    if (exempt) generationClearanceExpiresAt = Date.now() + GENERATION_EXEMPT_TTL_MS;
+    return { expiresAt, exempt };
   } catch (error) {
     if (signal.aborted) throw signal.reason;
     throw error;
@@ -276,13 +280,21 @@ async function createGenerationClearance(siteKey: string, apiUrl: string) {
   });
 }
 
+export function clearGenerationClearanceCache() {
+  generationClearanceExpiresAt = 0;
+}
+
+function hasCachedGenerationClearance() {
+  return Date.now() + GENERATION_CLEARANCE_EXPIRY_BUFFER_MS < generationClearanceExpiresAt;
+}
+
 export function ensureGenerationTurnstileClearance(
   siteKey: string,
   apiUrl: string,
   refresh = false,
 ) {
-  if (refresh) generationClearanceExpiresAt = 0;
-  if (Date.now() + GENERATION_CLEARANCE_EXPIRY_BUFFER_MS < generationClearanceExpiresAt) {
+  if (refresh) clearGenerationClearanceCache();
+  if (hasCachedGenerationClearance()) {
     return Promise.resolve();
   }
 

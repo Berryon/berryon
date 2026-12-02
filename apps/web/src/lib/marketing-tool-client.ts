@@ -15,7 +15,7 @@ import {
 } from "@repo/shared";
 import { ApiError, api, unwrap } from "@/lib/api";
 import { getCurrentUserId } from "@/lib/auth-client";
-import { generationCommandHeaders } from "@/lib/generation-command-headers";
+import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import { normalizeImageFile } from "@/lib/image-upload-file";
 
 export type MarketingToolImageContentType = "image/png" | "image/jpeg" | "image/webp";
@@ -23,11 +23,13 @@ export type MarketingToolOperation = "remove-background" | "upscale";
 
 export async function analyzeImageToPrompt(imageUrl: string) {
   return unwrap(
-    api.api["marketing-tools"]["image-to-prompt"].$post(
-      {
-        json: { imageUrl },
-      },
-      { headers: await generationCommandHeaders() },
+    submitGenerationCommand((headers) =>
+      api.api["marketing-tools"]["image-to-prompt"].$post(
+        {
+          json: { imageUrl },
+        },
+        { headers },
+      ),
     ),
   );
 }
@@ -128,14 +130,12 @@ export async function sendMarketingToolImageBody(
   body: MarketingToolImageBody,
   attempt?: { key: string; owner: string },
 ) {
-  const headers: Record<string, string> = await generationCommandHeaders();
-  if (attempt) {
-    if (getCurrentUserId() !== attempt.owner)
-      throw new ApiError("Unauthorized", "UNAUTHORIZED", undefined, 401);
-    headers["Idempotency-Key"] = attempt.key;
-  }
   return requireMarketingToolTask(
-    await unwrap(api.api["marketing-tools"].generate.$post({ json: body }, { headers })),
+    await submitGenerationCommand((headers) => {
+      if (attempt && getCurrentUserId() !== attempt.owner)
+        throw new ApiError("Unauthorized", "UNAUTHORIZED", undefined, 401);
+      return unwrap(api.api["marketing-tools"].generate.$post({ json: body }, { headers }));
+    }, attempt?.key),
   );
 }
 
@@ -178,19 +178,20 @@ export async function runMarketingToolOperation({
   imageUrl: string;
   operation: MarketingToolOperation;
 }) {
-  const headers = await generationCommandHeaders();
   if (operation === "upscale") {
     return requireMarketingToolTask(
       await unwrap(
-        api.api["marketing-tools"].upscale.$post(
-          {
-            json: {
-              imageUrl,
-              toolSlug: "ai-image-upscaler",
-              upscaleFactor: "x2",
+        submitGenerationCommand((headers) =>
+          api.api["marketing-tools"].upscale.$post(
+            {
+              json: {
+                imageUrl,
+                toolSlug: "ai-image-upscaler",
+                upscaleFactor: "x2",
+              },
             },
-          },
-          { headers },
+            { headers },
+          ),
         ),
       ),
     );
@@ -198,14 +199,16 @@ export async function runMarketingToolOperation({
 
   return requireMarketingToolTask(
     await unwrap(
-      api.api["marketing-tools"]["remove-background"].$post(
-        {
-          json: {
-            imageUrl,
-            toolSlug: "ai-background-remover",
+      submitGenerationCommand((headers) =>
+        api.api["marketing-tools"]["remove-background"].$post(
+          {
+            json: {
+              imageUrl,
+              toolSlug: "ai-background-remover",
+            },
           },
-        },
-        { headers },
+          { headers },
+        ),
       ),
     ),
   );
@@ -268,11 +271,13 @@ export async function runMarketingLayerize(
 ) {
   return requireMarketingToolTask(
     await unwrap(
-      api.api["marketing-tools"].layerize.$post(
-        {
-          json: buildMarketingLayerizeRequest(imageUrl, { model, textMode }),
-        },
-        { headers: await generationCommandHeaders() },
+      submitGenerationCommand((headers) =>
+        api.api["marketing-tools"].layerize.$post(
+          {
+            json: buildMarketingLayerizeRequest(imageUrl, { model, textMode }),
+          },
+          { headers },
+        ),
       ),
     ),
   );

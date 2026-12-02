@@ -173,25 +173,16 @@ function setup(
       events.push("placeholder");
       return "shape";
     },
-    generationCommandHeaders: async () => ({}),
-    api: {
-      api: {
-        "ai-images": {
-          video: {
-            $post: async () => {
-              events.push("submit");
-              return {
-                json: async () => ({
-                  success: true,
-                  data: { video: { r2Url: "result", id: "task" } },
-                }),
-              };
-            },
-          },
+    useGenerationTaskStore: {
+      getState: () => ({
+        submitVideoTask: async () => {
+          await send();
+          return { id: "task" };
         },
-      },
+        bindTask: (task: { id: string }, shapeId: string) =>
+          events.push(`bind:${task.id}:${shapeId}`),
+      }),
     },
-    updatePlaceholderWithVideo: () => events.push("result"),
     requestCanvasSave: () => events.push("save"),
     removePlaceholderShape: () => events.push("remove"),
     toast: { error: () => events.push("error"), info: () => events.push("info") },
@@ -229,6 +220,8 @@ test("all explicit canvas submissions continue normally when purchase history pe
     await invoke();
     assert.equal(events.filter((event) => event === "gate").length, 1);
     assert.equal(events.filter((event) => event === "submit").length, 1, `${surface}: ${events}`);
+    if (surface === "storyboard")
+      assert.deepEqual(events, ["gate", "submit", "placeholder", "bind:task:shape", "save"]);
     assert.equal(lock.current, false);
   }
 });

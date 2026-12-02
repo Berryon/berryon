@@ -640,7 +640,9 @@ test("all marketing task entry points reject an empty task id at the shared clie
         };
       }
       if (name === "@/lib/generation-command-headers") {
-        return { generationCommandHeaders: async () => ({}) };
+        return {
+          submitGenerationCommand: (send: (headers: Record<string, string>) => unknown) => send({}),
+        };
       }
       return new Proxy({}, { get: (_target, property) => property });
     },
@@ -680,7 +682,9 @@ test("omits missing or blank prompt slugs and preserves selected presets in gene
         };
       }
       if (name === "@/lib/generation-command-headers") {
-        return { generationCommandHeaders: async () => ({}) };
+        return {
+          submitGenerationCommand: (send: (headers: Record<string, string>) => unknown) => send({}),
+        };
       }
       return new Proxy({}, { get: (_target, property) => property });
     },

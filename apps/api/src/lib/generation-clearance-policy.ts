@@ -1,5 +1,5 @@
-import { type GenerationClearanceReason, isPaidPlanTier } from "@repo/shared";
-import { and, desc, eq, exists, gt, lt } from "drizzle-orm";
+import { type GenerationClearanceReason, PAID_PLAN_TIERS } from "@repo/shared";
+import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { db } from "../db";
 import { generationTasks, orders, user } from "../db/schema";
 import { env } from "../env";
@@ -58,47 +58,33 @@ export async function requiresGenerationClearance(
   const exemption = sessionExemption(sessionId, scope);
   if (exemption) return { required: false, reason: exemption };
 
-  const now = Date.now();
-  const [account] = await db
-    .select({
-      plan: user.planTier,
-      status: user.subscriptionStatus,
-      emailVerified: user.emailVerified,
-      createdAt: user.createdAt,
-      purchased: exists(
-        db
-          .select({ id: orders.id })
-          .from(orders)
-          .where(
-            and(eq(orders.userId, userId), eq(orders.status, "completed"), gt(orders.amount, 0)),
-          ),
-      ),
-      highVelocity: exists(
-        db
-          .select({ id: generationTasks.id })
-          .from(generationTasks)
-          .where(
-            and(
-              eq(generationTasks.userId, userId),
-              gt(
-                generationTasks.createdAt,
-                new Date(now - generationClearancePolicy.velocityWindowMs),
-              ),
-            ),
-          )
-          .offset(generationClearancePolicy.velocityThreshold),
-      ),
-    })
-    .from(user)
-    .where(eq(user.id, userId));
-  if (account?.purchased || (account?.status === "active" && isPaidPlanTier(account.plan)))
-    return { required: false, reason: "paid" };
-  if (account?.highVelocity) return { required: true, reason: "high_velocity" };
-  if (
-    account?.emailVerified &&
-    now - account.createdAt.getTime() >= generationClearancePolicy.trustedAgeMs &&
-    (await hasTrustedGenerationHistory(userId))
-  )
+  const { velocityWindowMs, velocityThreshold, trustedAgeMs } = generationClearancePolicy;
+  // CASE evaluates in order, so paid subscriptions never need either activity lookup.
+  // TODO: Exclude refunded or disputed purchases once their webhooks update order status.
+  const [account] = await db.execute<{
+    reason: "paid" | "purchased" | "high_velocity" | null;
+    eligible_for_trust: boolean;
+  }>(sql`
+    select case
+      when ${user.subscriptionStatus} = 'active' and ${inArray(user.planTier, PAID_PLAN_TIERS)} then 'paid'
+      when exists (
+        select 1 from ${generationTasks}
+        where ${generationTasks.userId} = ${user.id}
+          and ${generationTasks.createdAt} > statement_timestamp() - ${velocityWindowMs} * interval '1 millisecond'
+        offset ${velocityThreshold}
+      ) then 'high_velocity'
+      when exists (
+        select 1 from ${orders} where ${orders.userId} = ${user.id}
+          and ${orders.status} = 'completed' and ${orders.amount} > 0
+      ) then 'purchased'
+    end as reason,
+      ${user.emailVerified} and
+      ${user.createdAt} <= statement_timestamp() - ${trustedAgeMs} * interval '1 millisecond' as eligible_for_trust
+    from ${user} where ${user.id} = ${userId}
+  `);
+  if (account?.reason)
+    return { required: account.reason === "high_velocity", reason: account.reason };
+  if (account?.eligible_for_trust && (await hasTrustedGenerationHistory(userId)))
     return { required: false, reason: "trusted" };
   return { required: true, reason: "new_account" };
 }

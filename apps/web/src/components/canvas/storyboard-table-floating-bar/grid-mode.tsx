@@ -4,22 +4,17 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { stopEventPropagation, useEditor } from "tldraw";
 import { i18n } from "@/i18n";
-import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
-import { generationCommandHeaders } from "@/lib/generation-command-headers";
-import {
-  createPlaceholderShape,
-  removePlaceholderShape,
-  updatePlaceholderWithImage,
-} from "@/lib/image-assets";
+import { createPlaceholderShape } from "@/lib/image-assets";
 import { getStoryboardShotTypeLabelKey } from "@/lib/shapes/storyboard-table/storyboard-shot-types";
 import type {
   StoryboardRow,
   TLStoryboardTableShape,
 } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useAIStore } from "@/stores/use-ai-store";
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 
 const PANEL_COUNT_OPTIONS = [6, 9, 12, 15] as const;
 
@@ -80,27 +75,11 @@ export function GridMode({ shape, refImages }: GridModeProps) {
     if (!session || !projectId || isGenerating || shape.props.rows.length === 0) return;
     setIsGenerating(true);
 
-    let shapeIdStr: string | null = null;
     try {
       if (await promptFirstPurchase(session.user.id)) return;
       if (useAIStore.getState().projectId !== projectId) return;
       const prompt = buildGridPrompt(shape.props.rows, panelCount, shotRatio, gridPrompt);
       const tableProps = shape.props as { w?: number };
-      const taskId = `grid-image-${Date.now()}`;
-
-      shapeIdStr = createPlaceholderShape(editor, {
-        taskId,
-        aspectRatio: "auto",
-        modelId: "nano-banana-2",
-        modelName: "Nanobanana",
-        prompt,
-        imageSize: "2K",
-        position: {
-          x: shape.x + (tableProps.w ?? 600) + 40,
-          y: shape.y + 200,
-          anchorLeft: true,
-        },
-      });
 
       let referenceImages: string[] | undefined;
       if (refImages.length > 0) {
@@ -116,22 +95,29 @@ export function GridMode({ shape, refImages }: GridModeProps) {
         numberOfImages: 1,
         referenceImages,
       };
-      const response = await api.api["ai-images"].generate.$post(
-        { json: body },
-        { headers: await generationCommandHeaders() },
-      );
-
-      const json = await response.json();
-      if (!json.success) throw new Error(t("storyboardBar.generateGrid"));
-
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const data = json.data as any;
-      const image = data.image as { r2Url: string; id: string };
-      await updatePlaceholderWithImage(editor, shapeIdStr, image.r2Url, image.id);
+      const store = useGenerationTaskStore.getState();
+      const task = await store.submitImageTask(body);
+      if (useAIStore.getState().projectId !== projectId) return;
+      const shapeId = createPlaceholderShape(editor, {
+        taskId: task.id,
+        outputIndex: 0,
+        mediaType: "image",
+        source: "generating",
+        aspectRatio: "auto",
+        modelId: "nano-banana-2",
+        modelName: "Nanobanana",
+        prompt,
+        imageSize: "2K",
+        position: {
+          x: shape.x + (tableProps.w ?? 600) + 40,
+          y: shape.y + 200,
+          anchorLeft: true,
+        },
+      });
+      store.bindTask(task, shapeId);
       requestCanvasSave();
     } catch (err) {
       console.error("[GridImage] generation failed:", err);
-      if (shapeIdStr) removePlaceholderShape(editor, shapeIdStr);
       toast.error(
         err instanceof Error && err.message ? err.message : t("storyboardBar.generateGrid"),
       );

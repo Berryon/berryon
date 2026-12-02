@@ -69,7 +69,11 @@ type ChallengeOptions = {
   "error-callback": (code: string) => void;
 };
 type ClearanceExports = {
-  ensureGenerationTurnstileClearance: (siteKey: string, apiUrl: string) => Promise<void>;
+  ensureGenerationTurnstileClearance: (
+    siteKey: string,
+    apiUrl: string,
+    refresh?: boolean,
+  ) => Promise<void>;
   preloadGenerationTurnstile: (apiUrl: string) => Promise<void>;
   GenerationVerificationTimeoutError: new () => Error;
   GenerationVerificationError: new (code?: string) => Error & { readonly code?: string };
@@ -475,7 +479,8 @@ test("a thrown render error cleans up its container without attempting widget di
   assert.equal(h.requests.length, 1);
 });
 
-test("exempt prewarm and generation skip the SDK and recheck on the next submission", async () => {
+test("exempt submissions reuse the status until refresh or expiry", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
   const h = browserHarness();
   delete h.window.turnstile;
   h.respond(async () => ({
@@ -487,7 +492,13 @@ test("exempt prewarm and generation skip the SDK and recheck on the next submiss
   }));
   await h.preloadGenerationTurnstile("https://example.com");
   await h.start();
+  await h.start();
+  assert.equal(h.requests.length, 1);
+  await h.ensureGenerationTurnstileClearance("site-key", "https://example.com", true);
   assert.equal(h.requests.length, 2);
+  t.mock.timers.tick(300_000);
+  await h.start();
+  assert.equal(h.requests.length, 3);
   assert.equal(h.scripts.length, 0);
   assert.equal(h.widgets.length, 0);
   assert.equal(h.executedWidgets.length, 0);

@@ -61,12 +61,20 @@ test("a clearance rejection retries once with the same key; network errors never
       "./generation-task-submissions.ts",
       {
         "@/i18n": { i18n: { t: (key: string) => key } },
-        "@/lib/generation-command-headers": {
-          generationCommandHeaders: async (options: unknown) => {
-            checks.push(options);
-            return { "Idempotency-Key": "unused" };
+        "@/lib/generation-command-headers": load("./generation-command-headers.ts", {
+          "@/env": { env: { VITE_TURNSTILE_SITE_KEY: "test" } },
+          "@/lib/api": { ApiError },
+          "@/components/auth/turnstile-widget": {
+            ensureGenerationTurnstileClearance: async (
+              _key: string,
+              _url: string,
+              refresh: boolean,
+            ) => {
+              checks.push(refresh);
+            },
+            clearGenerationClearanceCache: () => checks.push("cleared"),
           },
-        },
+        }),
         "@/lib/generation-submission-attempt": {
           getGenerationSubmissionKey: () => ({
             id: "stable-key",
@@ -109,8 +117,9 @@ test("a clearance rejection retries once with the same key; network errors never
       assert.equal(completed, 0);
     }
     assert.deepEqual(keys, failure === "network" ? ["stable-key"] : ["stable-key", "stable-key"]);
-    if (failure !== "network")
-      assert.equal((checks[1] as { refreshClearance: boolean }).refreshClearance, true);
+    if (failure === "network") assert.deepEqual(checks, [false]);
+    if (failure === "clearance") assert.deepEqual(checks, [false, true]);
+    if (failure === "repeated-clearance") assert.deepEqual(checks, [false, true, "cleared"]);
   }
 });
 
@@ -125,7 +134,9 @@ test("flow submissions reuse the persisted run key without claiming legacy canva
     submitVideoTask: (input: unknown, key: string) => Promise<unknown>;
   }>("./generation-task-submissions.ts", {
     "@/i18n": { i18n: { t: (key: string) => key } },
-    "@/lib/generation-command-headers": { generationCommandHeaders: async () => ({}) },
+    "@/lib/generation-command-headers": load("./generation-command-headers.ts", {
+      "@/env": { env: {} },
+    }),
     "@/lib/generation-submission-attempt": {
       getGenerationSubmissionKey: () => {
         throw new Error("Legacy canvas storage must not be used");

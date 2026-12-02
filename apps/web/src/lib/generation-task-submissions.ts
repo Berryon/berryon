@@ -12,8 +12,8 @@ import type {
   UpscaleImage,
 } from "@repo/shared";
 import { i18n } from "@/i18n";
-import { ApiError, api } from "@/lib/api";
-import { generationCommandHeaders } from "@/lib/generation-command-headers";
+import { api } from "@/lib/api";
+import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import { getGenerationSubmissionKey } from "@/lib/generation-submission-attempt";
 
 async function readTask(
@@ -33,18 +33,8 @@ async function submitDirectTask(
   send: (headers: Record<string, string>) => Promise<Response>,
   idempotencyKey?: string,
 ) {
-  const headers: Record<string, string> = await generationCommandHeaders();
   const attempt = idempotencyKey ? null : getGenerationSubmissionKey(input, mediaType);
-  headers["Idempotency-Key"] = idempotencyKey ?? attempt!.id;
-  let response: Response;
-  try {
-    response = await send(headers);
-  } catch (error) {
-    if (!(error instanceof ApiError) || error.code !== "GENERATION_CLEARANCE_REQUIRED") throw error;
-    // Only a verified rejection is retried automatically; never a network timeout.
-    await generationCommandHeaders({ refreshClearance: true });
-    response = await send(headers);
-  }
+  const response = await submitGenerationCommand(send, idempotencyKey ?? attempt?.id);
   const task = await readTask(
     response,
     i18n.t(
@@ -77,9 +67,8 @@ export async function submitVideoTask(input: GenerateVideo, idempotencyKey?: str
 
 export async function submitVideoEditTask(input: EditVideo) {
   return readTask(
-    await api.api["ai-images"]["edit-video"].$post(
-      { json: input },
-      { headers: await generationCommandHeaders() },
+    await submitGenerationCommand((headers) =>
+      api.api["ai-images"]["edit-video"].$post({ json: input }, { headers }),
     ),
     i18n.t("canvas:actionBar.videoEdit.failed"),
   );
@@ -87,9 +76,8 @@ export async function submitVideoEditTask(input: EditVideo) {
 
 export async function submitUpscaleTask(input: UpscaleImage) {
   return readTask(
-    await api.api["ai-images"].upscale.$post(
-      { json: input },
-      { headers: await generationCommandHeaders() },
+    await submitGenerationCommand((headers) =>
+      api.api["ai-images"].upscale.$post({ json: input }, { headers }),
     ),
     i18n.t("canvas:floatingToolbar.upscaleFailed"),
   );
@@ -97,9 +85,8 @@ export async function submitUpscaleTask(input: UpscaleImage) {
 
 export async function submitBackgroundRemovalTask(input: RemoveBackgroundImage) {
   return readTask(
-    await api.api["ai-images"]["remove-background"].$post(
-      { json: input },
-      { headers: await generationCommandHeaders() },
+    await submitGenerationCommand((headers) =>
+      api.api["ai-images"]["remove-background"].$post({ json: input }, { headers }),
     ),
     i18n.t("canvas:floatingToolbar.removeBackgroundFailed"),
   );
@@ -107,9 +94,8 @@ export async function submitBackgroundRemovalTask(input: RemoveBackgroundImage) 
 
 export async function submitDecomposeTask(input: DecomposeImageRequest) {
   return readTask(
-    await api.api["ai-images"].decompose.$post(
-      { json: input },
-      { headers: await generationCommandHeaders() },
+    await submitGenerationCommand((headers) =>
+      api.api["ai-images"].decompose.$post({ json: input }, { headers }),
     ),
     i18n.t("canvas:floatingToolbar.decomposeFailed"),
   );
@@ -117,9 +103,8 @@ export async function submitDecomposeTask(input: DecomposeImageRequest) {
 
 export async function submitExpandTask(input: ExpandImage) {
   return readTask(
-    await api.api["ai-images"].expand.$post(
-      { json: input },
-      { headers: await generationCommandHeaders() },
+    await submitGenerationCommand((headers) =>
+      api.api["ai-images"].expand.$post({ json: input }, { headers }),
     ),
     i18n.t("canvas:floatingToolbar.expandFailed"),
   );
@@ -127,9 +112,8 @@ export async function submitExpandTask(input: ExpandImage) {
 
 export async function submitInpaintTask(input: InpaintImage) {
   return readTask(
-    await api.api["ai-images"].inpaint.$post(
-      { json: input },
-      { headers: await generationCommandHeaders() },
+    await submitGenerationCommand((headers) =>
+      api.api["ai-images"].inpaint.$post({ json: input }, { headers }),
     ),
     i18n.t("canvas:actionBar.inpaintFailed"),
   );

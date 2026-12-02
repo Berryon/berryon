@@ -17,7 +17,7 @@ import {
   hasAppliedDecomposeTask,
   prepareAgentDecomposition,
 } from "@/lib/decompose-canvas-task";
-import { generationCommandHeaders } from "@/lib/generation-command-headers";
+import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import { shouldRefreshUserCreditsForTaskUpdate } from "@/lib/generation-task-credit-refresh";
 import { restoreRetriedTaskToCanvas } from "@/lib/generation-task-retry-canvas";
 import {
@@ -490,9 +490,8 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     set((state) => ({ retryingTaskIds: new Set([...state.retryingTaskIds, ...taskIds]) }));
     try {
       const body = { requestId: crypto.randomUUID(), taskIds };
-      const response = await api.api["generation-tasks"].retry.$post(
-        { json: body },
-        { headers: await generationCommandHeaders() },
+      const response = await submitGenerationCommand((headers) =>
+        api.api["generation-tasks"].retry.$post({ json: body }, { headers }),
       );
       const json = await response.json();
 

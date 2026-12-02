@@ -12,7 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { ApiError, api, unwrap } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
-import { generationCommandHeaders } from "@/lib/generation-command-headers";
+import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import { getMarketingToolTask, uploadMarketingToolImage } from "@/lib/marketing-tool-client";
 import { pollTask } from "@/lib/poll-task";
 import { accountCopy } from "../../data/locales/account";
@@ -435,10 +435,6 @@ export function MarketingVideoGenerator({
       };
       setPending(request);
       writeStorage(`${key}:pending`, JSON.stringify(request));
-      const headers = {
-        ...(await generationCommandHeaders()),
-        "Idempotency-Key": request.key,
-      };
       let response: { task: MarketingToolTaskSummary };
       if (privateAvatar && photosMode) {
         // Consent is not persisted with the pending request, so it is attached only at submit.
@@ -459,17 +455,24 @@ export function MarketingVideoGenerator({
           removeStorage(`${key}:pending`);
           return;
         }
-        response = await submitPrivateAvatarVideo(privateAvatarBody, headers);
+        response = await submitGenerationCommand(
+          (headers) => submitPrivateAvatarVideo(privateAvatarBody, headers),
+          request.key,
+        );
       } else {
-        response = await unwrap(
-          api.api["marketing-tools"].video.$post(
-            {
-              json: marketingVideoGenerateSchema.parse(
-                attributeToSlug ? { ...request.body, toolSlug: slug } : request.body,
+        response = await submitGenerationCommand(
+          (headers) =>
+            unwrap(
+              api.api["marketing-tools"].video.$post(
+                {
+                  json: marketingVideoGenerateSchema.parse(
+                    attributeToSlug ? { ...request.body, toolSlug: slug } : request.body,
+                  ),
+                },
+                { headers },
               ),
-            },
-            { headers },
-          ),
+            ),
+          request.key,
         );
       }
       writeStorage(`${key}:task`, response.task.id);

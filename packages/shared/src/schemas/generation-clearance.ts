@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const generationClearanceReasonSchema = z.enum([
   "paid",
+  "purchased",
   "trusted",
   "development",
   "automation",

@@ -5,23 +5,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
-import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
-import { generationCommandHeaders } from "@/lib/generation-command-headers";
-import {
-  createPlaceholderShape,
-  getVideoPlaceholderDimensions,
-  removePlaceholderShape,
-  updatePlaceholderWithVideo,
-} from "@/lib/image-assets";
+import { createPlaceholderShape, getVideoPlaceholderDimensions } from "@/lib/image-assets";
 import { getModelDescriptionKey } from "@/lib/model-display";
 import type {
   StoryboardRow,
   TLStoryboardTableShape,
 } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useAIStore } from "@/stores/use-ai-store";
+import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { AspectRatioIcon } from "../aspect-ratio-icon";
 import { VideoDurationSlider } from "../video-duration-slider";
 
@@ -146,7 +140,6 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
       return;
     generatingRef.current = true;
     setIsGenerating(true);
-    let shapeIdStr: string | null = null;
     try {
       if (await promptFirstPurchase(session.user.id)) return;
       if (useAIStore.getState().projectId !== projectId) return;
@@ -154,20 +147,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
       const prompt = buildVideoPrompt(title, rows);
       const tableProps = shape.props as { w?: number };
       const { height: ph } = getVideoPlaceholderDimensions(aspectRatio);
-      const taskId = `storyboard-video-${Date.now()}`;
-      shapeIdStr = createPlaceholderShape(editor, {
-        taskId,
-        aspectRatio,
-        modelId: model.id,
-        modelName: model.name,
-        prompt,
-        imageSize: "1K",
-        position: {
-          x: shape.x + (tableProps.w ?? 600) + 40,
-          y: shape.y + ph / 2,
-          anchorLeft: true,
-        },
-      });
+
       let referenceImage: string | undefined;
       if (refImages.length > 0) referenceImage = refImages[0].src;
       const referenceImages = referenceImage ? [referenceImage] : undefined;
@@ -179,32 +159,29 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
         duration,
         referenceImages,
       };
-      const response = await api.api["ai-images"].video.$post(
-        { json: body },
-        { headers: await generationCommandHeaders() },
-      );
-      const json = await response.json();
-      if (!json.success) throw new Error(t("storyboardBar.generateVideo"));
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const data = json.data as any;
-      const video = data.video as {
-        r2Url: string;
-        id: string;
-        width?: number;
-        height?: number;
-      };
-      updatePlaceholderWithVideo(
-        editor,
-        shapeIdStr,
-        video.r2Url,
-        video.id,
-        undefined,
-        video.width && video.height ? { width: video.width, height: video.height } : undefined,
-      );
+      const store = useGenerationTaskStore.getState();
+      const task = await store.submitVideoTask(body);
+      if (useAIStore.getState().projectId !== projectId) return;
+      const shapeId = createPlaceholderShape(editor, {
+        taskId: task.id,
+        outputIndex: 0,
+        mediaType: "video",
+        source: "generating",
+        aspectRatio,
+        modelId: model.id,
+        modelName: model.name,
+        prompt,
+        imageSize: "1K",
+        position: {
+          x: shape.x + (tableProps.w ?? 600) + 40,
+          y: shape.y + ph / 2,
+          anchorLeft: true,
+        },
+      });
+      store.bindTask(task, shapeId);
       requestCanvasSave();
     } catch (err) {
       console.error("[StoryboardVideo] generation failed:", err);
-      if (shapeIdStr) removePlaceholderShape(editor, shapeIdStr);
       toast.error(
         err instanceof Error && err.message ? err.message : t("storyboardBar.generateVideo"),
       );

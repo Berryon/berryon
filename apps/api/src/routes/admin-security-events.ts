@@ -5,7 +5,7 @@ import {
   type SecurityEventListResponse,
   securityEventListInputSchema,
 } from "@repo/shared";
-import { and, count, desc, eq, gte, ilike, inArray, lte, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, ilike, inArray, lte, ne, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
 import { securityEvents as events, generationTasks, rewardEvents, user } from "../db/schema";
@@ -25,6 +25,7 @@ export async function listSecurityEvents(
   // Exact identifiers/IPs, partial email. Escape LIKE wildcards supplied by the user.
   const emailPattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
   const conditions = and(
+    ne(events.event, "agent_chat_admission"),
     gte(events.createdAt, from),
     lte(events.createdAt, to),
     input.outcome ? eq(events.outcome, input.outcome) : undefined,

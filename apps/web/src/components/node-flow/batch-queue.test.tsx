@@ -167,6 +167,62 @@ test("starting the batch submits at most the concurrency limit", async () => {
   view.unmount();
 });
 
+test("a clearance rejection mid-batch retries only that shot with its persisted run key", async (t) => {
+  const { submitVideoTask } = await import("@/lib/generation-task-submissions");
+  const { env } = await import("@/env");
+  const { clearGenerationClearanceCache } = await import("@/components/auth/turnstile-widget");
+  const previousSiteKey = env.VITE_TURNSTILE_SITE_KEY;
+  const previousUrl = env.VITE_API_URL;
+  env.VITE_TURNSTILE_SITE_KEY = "test";
+  env.VITE_API_URL = "https://example.test";
+  clearGenerationClearanceCache();
+  t.after(() => {
+    clearGenerationClearanceCache();
+    env.VITE_TURNSTILE_SITE_KEY = previousSiteKey;
+    env.VITE_API_URL = previousUrl;
+  });
+  const posts: string[] = [];
+  const accepted: string[] = [];
+  let statusReads = 0;
+  t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).endsWith("/turnstile/generation")) {
+      statusReads++;
+      const data =
+        statusReads === 1
+          ? { exempt: true }
+          : { active: true, expiresAt: new Date(Date.now() + 60_000).toISOString() };
+      return Response.json({ success: true, data });
+    }
+    assert.ok(String(input).endsWith("/ai-images/video"));
+    const key = new Headers(init?.headers).get("Idempotency-Key")!;
+    posts.push(key);
+    if (posts.length === 2) {
+      return Response.json(
+        { success: false, error: { code: "GENERATION_CLEARANCE_REQUIRED" } },
+        { status: 403 },
+      );
+    }
+    return Response.json({ success: true, data: { task: { id: key } } });
+  });
+  const document = threeShotDocument();
+  document.nodes = document.nodes.filter((node) => node.id !== "shot-c");
+  const view = renderBatch(document, async (nodeId) => {
+    const run = createNodeFlowRun(document, nodeId, RUN_PROJECT_ID);
+    if (run.request.kind !== "video") throw new Error("Expected a video shot");
+    const task = await submitVideoTask(run.request.input, run.id);
+    accepted.push(task.id);
+  });
+  openPanel();
+  await act(async () => {
+    fireEvent.click(view.container.querySelector("[data-batch-start]") as Element);
+  });
+  assert.equal(statusReads, 2);
+  assert.equal(posts.length, 3);
+  assert.notEqual(posts[0], posts[1]);
+  assert.equal(posts[1], posts[2]);
+  assert.deepEqual(accepted.sort(), posts.slice(0, 2).sort());
+});
+
 test("resolved submissions become generating once the canvas stores the run", async () => {
   const run = deferredRun();
   const document = threeShotDocument();

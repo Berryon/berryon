@@ -10,6 +10,7 @@ import { env } from "./env";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { cleanupAbandonedMediaUploads } from "./lib/media-upload-cleanup";
 import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT } from "./lib/rate-limit";
+import { err } from "./lib/response";
 import { cleanupSecurityEvents } from "./lib/security-audit";
 import { createAuthAdminGuard } from "./middleware/auth-admin";
 import { createCorsMiddleware } from "./middleware/cors";
@@ -127,6 +128,11 @@ baseApp.on(["POST", "GET"], "/api/auth/*", (c) => {
 // Inject services into context for dependency injection
 baseApp.use("*", servicesMiddleware());
 
+const generationBodyLimit = bodyLimit({
+  maxSize: 256 * 1024,
+  onError: (c) => err(c, 413, "Generation request exceeds 256 KiB", "PAYLOAD_TOO_LARGE"),
+});
+
 const appGenerationClearanceRoutes = [
   "/api/ai-images/decompose",
   "/api/ai-images/edit-video",
@@ -137,17 +143,17 @@ const appGenerationClearanceRoutes = [
   "/api/ai-images/upscale",
   "/api/ai-images/video",
   "/api/generation-tasks/retry",
-  "/api/generation-tasks/submit",
 ] as const;
 
 for (const path of appGenerationClearanceRoutes) {
-  baseApp.use(path, bodyLimit({ maxSize: 256 * 1024 }));
+  baseApp.use(path, generationBodyLimit);
   baseApp.use(path, requireGenerationClearance("app"));
 }
 
 const marketingGenerationClearanceRoutes = [
   "/api/marketing-tools/generate",
   "/api/marketing-tools/video",
+  "/api/marketing-tools/video/private-avatar",
   "/api/marketing-tools/layerize",
   "/api/marketing-tools/remove-background",
   "/api/marketing-tools/upscale",
@@ -155,7 +161,7 @@ const marketingGenerationClearanceRoutes = [
 ] as const;
 
 for (const path of marketingGenerationClearanceRoutes) {
-  baseApp.use(path, bodyLimit({ maxSize: 256 * 1024 }));
+  baseApp.use(path, generationBodyLimit);
   baseApp.use(path, requireGenerationClearance("marketing"));
 }
 

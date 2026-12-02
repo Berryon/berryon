@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
 import { orders, user } from "../db/schema";
 import { createTestUser } from "../test/setup";
@@ -33,7 +33,7 @@ describe("generation clearance policy", () => {
     expect(await decide()).toEqual({ required: false, reason: "paid" });
   });
 
-  it("only counts positive completed orders", async () => {
+  it("only counts positive completed orders, subject to velocity", async () => {
     await db.insert(orders).values({
       userId: owner,
       packageId: "fixture",
@@ -45,7 +45,14 @@ describe("generation clearance policy", () => {
     await db.update(orders).set({ status: "completed", amount: 0 }).where(eq(orders.userId, owner));
     expect((await decide()).required).toBe(true);
     await db.update(orders).set({ amount: 100 }).where(eq(orders.userId, owner));
-    expect(await decide()).toEqual({ required: false, reason: "paid" });
+    expect(await decide()).toEqual({ required: false, reason: "purchased" });
+    await tasks(new Date(), 31);
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2100, 0, 1));
+    try {
+      expect(await decide()).toEqual({ required: true, reason: "high_velocity" });
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("requires age, verified email and successes on separate UTC days, with velocity taking precedence", async () => {
@@ -53,7 +60,7 @@ describe("generation clearance policy", () => {
     await tasks(new Date("2020-02-02T00:00:00Z"), 1, "failed");
     await db
       .update(user)
-      .set({ createdAt: new Date(Date.now() - 7 * 86400_000), emailVerified: true })
+      .set({ createdAt: sql`statement_timestamp() - interval '7 days'`, emailVerified: true })
       .where(eq(user.id, owner));
     expect((await decide()).reason).toBe("new_account");
     await tasks(new Date("2020-02-02T00:00:00Z"));
@@ -67,7 +74,7 @@ describe("generation clearance policy", () => {
     expect((await decide()).reason).toBe("new_account");
     await db
       .update(user)
-      .set({ createdAt: new Date(Date.now() - 7 * 86400_000) })
+      .set({ createdAt: sql`statement_timestamp() - interval '7 days'` })
       .where(eq(user.id, owner));
     await tasks(new Date(), 30, "queued");
     expect((await decide()).reason).toBe("trusted");

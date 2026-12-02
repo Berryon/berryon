@@ -111,6 +111,7 @@ it("filters evidence and links rewards across accounts by the existing IP hash",
       ipHash: hash,
       requestId: randomUUID(),
     },
+    { createdAt, event: "agent_chat_admission", outcome: "allowed", userId: user.id },
     { createdAt, event: "generation_rejected", outcome: "rejected", userId: other.id },
   ]);
   await db.insert(rewardEvents).values({
@@ -125,6 +126,7 @@ it("filters evidence and links rewards across accounts by the existing IP hash",
     securityEventListInputSchema.parse({ search: user.email }),
   );
   expect(result.events).toHaveLength(1);
+  expect(result.pagination.total).toBe(1);
   expect(result.rewards).toHaveLength(1);
   expect(result.rewards[0].userId).toBe(other.id);
   expect(
