@@ -59,6 +59,7 @@ const FIRST_CREATION_TOOL_SLUGS = new Set([
   "sketch-to-image",
   "ai-christmas-photo",
   "ai-candy-cane-photo",
+  "ai-80s-style",
 ]);
 
 export function trackFirstCreationEvent(
