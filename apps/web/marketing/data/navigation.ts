@@ -420,6 +420,15 @@ const toolLinkData = [
     null,
   ],
   [
+    "/ai-80s-style",
+    "80s Style AI",
+    "80 年代风格 AI",
+    "80年代スタイル AI",
+    "80년대 스타일 AI",
+    true,
+    null,
+  ],
+  [
     "/ai-cyanotype-generator",
     "Cyanotype Generator",
     "蓝晒生成器",
