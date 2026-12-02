@@ -291,6 +291,7 @@ test("buildCanvasContext keeps compact generation metadata for unselected AI med
     requestedHeight: 864,
     generatedAt: 1_787_823_001_511,
     generationTaskId: "task:worldcup-brazil",
+    outputIndex: 0,
     artifactIntent: "refined final render",
     supersedesShapeIds: ["shape:initial"],
   });

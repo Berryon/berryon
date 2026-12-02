@@ -14,6 +14,7 @@ import type {
 import type { ProjectAgentMemoryContent } from "../../lib/project-agent-memory-repository";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import { shouldRouteDecompositionRequest } from "./decompose-intent";
+import type { AgentPinPromptContext } from "./image-pins";
 import {
   type AgentModelPreferences,
   type AgentRecentStepSummary,
@@ -45,6 +46,7 @@ interface BuildAgentSessionRequestInput {
   additionalSystemBlocks?: AgentSystemBlock[];
   enableCanvasVision?: boolean;
   enableCanvasHarness?: boolean;
+  pinContext?: AgentPinPromptContext;
 }
 
 export function requiredDecompositionTool(
@@ -89,6 +91,7 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
       includeCanvasVisuals: input.enableCanvasVision && !input.enableCanvasHarness,
       groundVisualRoles: input.enableCanvasVision,
       groundCanvasActions: input.enableCanvasVision || input.enableCanvasHarness,
+      pinContext: input.pinContext,
     }),
     tools: input.tools,
   });

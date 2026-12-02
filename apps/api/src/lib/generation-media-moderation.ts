@@ -9,7 +9,7 @@ import {
   logModerationUnavailable,
   type ModerationPayload,
 } from "./apimart-moderation";
-import { getRetryCapability, type TaskMediaInputSource } from "./generation-task-media-inputs";
+import { type TaskMediaInputSource, taskResourceReferences } from "./generation-task-media-inputs";
 import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
 import { appLogger } from "./logger";
 import { mediaResourceKey } from "./media-resource-access";
@@ -160,12 +160,12 @@ export async function assertSubmissionMediaModerated(input: {
   requestPayload: unknown;
 }): Promise<void> {
   if (!isMediaModerationEnabled()) return;
-  const capability = getRetryCapability({
+  const references = taskResourceReferences({
     type: input.taskType,
     requestPayload: input.requestPayload,
     providerModel: "",
   } as TaskMediaInputSource);
-  const keys = imageKeysFromMediaInputs(capability.mediaInputs ?? []);
+  const keys = imageKeysFromMediaInputs(references);
   if (keys.length === 0) return;
 
   const verdict = await moderateImageKeys(keys);
@@ -214,9 +214,7 @@ export async function assertRetryMediaModerated(input: {
   if (!isMediaModerationEnabled()) return;
   const keys = [
     ...new Set(
-      input.tasks.flatMap((task) =>
-        imageKeysFromMediaInputs(getRetryCapability(task).mediaInputs ?? []),
-      ),
+      input.tasks.flatMap((task) => imageKeysFromMediaInputs(taskResourceReferences(task))),
     ),
   ];
   if (keys.length === 0) return;

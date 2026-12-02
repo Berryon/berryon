@@ -7,7 +7,9 @@ import {
   getImageModelConfig,
   getVideoModelConfig,
   KLING_V4_LONG_IMAGE_MODEL_ID,
+  mediaKeyFromUrl,
 } from "@repo/shared";
+import { composeExistingImage } from "../../lib/compose-existing-image";
 import { compileGenerationContext } from "../../lib/generation-context-compiler";
 import {
   GenerationTaskSubmissionError,
@@ -33,6 +35,7 @@ import {
   resolveDecompositionProvider,
 } from "./decompose-intent";
 import { briaDecompositionUnavailable } from "./decomposition-availability";
+import { prepareExactLogo } from "./exact-logo";
 import { resolveAgentImageModel, resolveAgentVideoModel } from "./generation-model-preferences";
 import { resolveAgentImageParameters } from "./generation-parameters";
 import { verifyImageEditBeforeSubmit } from "./image-edit-target";
@@ -42,47 +45,15 @@ import {
   resolveImageReference,
   resolveReferenceImageSize,
 } from "./image-reference-sizing";
+import { revisionRoleGuidance } from "./image-revisions";
 import { agentKlingLongImageOptions } from "./kling-long-image";
+import { currentLogoRequest } from "./logo-placement-intent";
+import { appendPinnedEditLocations, pinsForEdit } from "./pin-prompt";
 import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
 import { recordAgentSkillUsage } from "./skill-history";
 import { getProductSkillDefinition } from "./skill-registry";
 import type { AgentToolHandler, EmitActionContext, SSEStream } from "./tool-execution";
-
-async function emitCanvasAction(
-  stream: SSEStream,
-  action: Record<string, unknown>,
-  ctx: Parameters<AgentToolHandler>[2],
-  tool: Parameters<AgentToolHandler>[0],
-): Promise<void> {
-  await ctx.beforeCanvasActionDispatch?.(tool);
-  await stream.writeSSE({
-    event: "action",
-    data: JSON.stringify({
-      ...action,
-      runId: ctx.runId,
-      projectId: ctx.projectId,
-      toolCallId: tool.toolUseId,
-    }),
-  });
-}
-
-async function emitActionStatus(
-  stream: SSEStream,
-  type: string,
-  label: string,
-  status: "pending" | "dispatched" | "success" | "error",
-  options?: {
-    error?: string;
-    errorCode?: string;
-    errorDetails?: Record<string, unknown>;
-    taskId?: string;
-  },
-): Promise<void> {
-  await stream.writeSSE({
-    event: "action_status",
-    data: JSON.stringify({ type, label, status, ...options }),
-  });
-}
+import { emitActionStatus, emitCanvasAction } from "./tool-handler-events";
 
 function buildAgentTaskMetadata(
   metadata: GenerationTaskMetadata | undefined,
@@ -141,6 +112,9 @@ function assertReferenceLimit(count: number, limit: number, modelName: string) {
 }
 
 export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) => {
+  const binding =
+    ctx.imageEditBinding?.toolCallId === tool.toolUseId ? ctx.imageEditBinding : undefined;
+  const editBase = binding?.supportingOnly ? undefined : binding?.candidates[0];
   const selectedReferences = resolveSelectedReferenceImages(
     tool.input.referenceIds,
     availableImageReferences(ctx),
@@ -240,16 +214,34 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
             ? 2
             : 3
           : (modelConfig.maxReferenceImages ?? 14);
-    assertReferenceLimit(selectedReferences.images.length, referenceLimit, modelConfig.name);
+    const placementRequest = currentLogoRequest(ctx);
+    const logo = await prepareExactLogo(tool.input, selectedReferences.images, ctx, binding);
+    assertReferenceLimit(logo.references.length, referenceLimit, modelConfig.name);
+    const editBaseUrl = editBase?.url;
+    const baseInSlotOne =
+      editBase && logo.referenceSources[0] === editBaseUrl ? editBase : undefined;
+    prompt += revisionRoleGuidance(
+      ctx.currentEditRequest ?? ctx.userMessage ?? "",
+      logo.referenceSources,
+      ctx.referenceCatalog ?? [],
+      Boolean(baseInSlotOne),
+    );
+    if (logo.instruction) prompt += `\n\n${logo.instruction}`;
     const compiled = compileGenerationContext({
       model,
-      prompt,
-      referenceImages: selectedReferences.images,
+      prompt: appendPinnedEditLocations(prompt, baseInSlotOne, pinsForEdit(ctx)),
+      referenceImages: logo.references,
       brandContext: effect || klingLongImage ? undefined : ctx.brandContext,
       moodboardContext: effect || klingLongImage ? undefined : ctx.moodboardContext,
       applyMoodboardReferences: !klingLongImage,
       referenceLimit,
     });
+    if (logo.exactLogo && compiled.referenceImages) {
+      const logoKey = mediaKeyFromUrl(logo.exactLogo.logoUrl);
+      compiled.referenceImages = compiled.referenceImages.filter(
+        (url) => mediaKeyFromUrl(url) !== logoKey,
+      );
+    }
     const effectAspectRatio = effect?.recipe.aspectRatio;
     const hasExplicitDimensions = tool.input.width !== undefined || tool.input.height !== undefined;
     const defaultAspectRatio =
@@ -275,7 +267,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       };
     }
     const imageDefaults = resolveAgentImageParameters(model, sizingInput);
-    const displayAspectRatio =
+    let displayAspectRatio =
       imageDefaults.width && imageDefaults.height
         ? `${imageDefaults.width}:${imageDefaults.height}`
         : imageDefaults.aspectRatio;
@@ -285,40 +277,63 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       ? tool.input.supersedesShapeIds.filter((id): id is string => typeof id === "string")
       : [];
     const artifact =
-      artifactIntent || supersedesShapeIds.length > 0
-        ? { ...(artifactIntent ? { intent: artifactIntent } : {}), supersedesShapeIds }
+      artifactIntent || editBaseUrl || supersedesShapeIds.length > 0
+        ? {
+            ...(artifactIntent ? { intent: artifactIntent } : {}),
+            ...(editBaseUrl && { editBaseUrl }),
+            supersedesShapeIds,
+          }
         : undefined;
 
     await verifyImageEditBeforeSubmit(tool, ctx);
+    if (placementRequest !== currentLogoRequest(ctx))
+      throw new Error(
+        "The edit instruction changed. Rebuild this generation for the current request.",
+      );
     ctx.abortSignal?.throwIfAborted();
-    const task = await submitGenerationTask(
-      {
-        type: "image_generate",
-        userId: ctx.userId,
-        projectId: ctx.projectId,
-        aiService: ctx.aiService,
-        source: "agent",
-        request: {
-          projectId: ctx.projectId,
-          prompt: compiled.prompt,
-          model,
-          referenceImages: compiled.referenceImages,
-          ...imageDefaults,
-          longImage: klingLongImage
-            ? agentKlingLongImageOptions(tool.input, compiled.referenceImages ?? [])
-            : undefined,
-        },
-        metadata: buildAgentTaskMetadata(
-          compiled.metadata,
-          ctx,
-          tool.toolUseId,
-          "generate_image",
-          artifact,
-        ),
-      },
-      { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}` },
+    const request = {
+      projectId: ctx.projectId,
+      prompt: compiled.prompt,
+      model,
+      referenceImages: compiled.referenceImages,
+      ...imageDefaults,
+      longImage: klingLongImage
+        ? agentKlingLongImageOptions(tool.input, compiled.referenceImages ?? [])
+        : undefined,
+    };
+    const metadata = buildAgentTaskMetadata(
+      { ...compiled.metadata, ...(logo.exactLogo ? { exactLogo: logo.exactLogo } : {}) },
+      ctx,
+      tool.toolUseId,
+      "generate_image",
+      artifact,
     );
+    const idempotencyKey = `agent:${ctx.runId}:${tool.toolUseId}`;
+    const owner = { userId: ctx.userId, projectId: ctx.projectId };
+    const task =
+      logo.baseUrl && logo.exactLogo
+        ? await composeExistingImage({
+            ...owner,
+            idempotencyKey,
+            request,
+            metadata,
+            baseUrl: logo.baseUrl,
+            exactLogo: logo.exactLogo,
+          })
+        : await submitGenerationTask(
+            {
+              ...owner,
+              type: "image_generate",
+              aiService: ctx.aiService,
+              source: "agent",
+              request,
+              metadata,
+            },
+            { idempotencyKey },
+          );
 
+    const first = task.results?.[0];
+    if (first?.width && first.height) displayAspectRatio = `${first.width}:${first.height}`;
     await emitActionStatus(stream, "generate_image", "生成图片", "pending", {
       taskId: task.id,
     });
@@ -332,7 +347,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         status: task.status,
         prompt: compiled.prompt,
         aspectRatio: displayAspectRatio,
-        outputCount: imageDefaults.numberOfImages,
+        outputCount: logo.baseUrl ? 1 : imageDefaults.numberOfImages,
         artifactIntent,
         supersedesShapeIds,
       }),
@@ -340,10 +355,12 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
 
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,
-      text: `[generate_image] taskId=${task.id} — Generation task submitted for image.`,
+      text: logo.baseUrl
+        ? `[generate_image] taskId=${task.id} — Finished the composed PNG with no generation charge.`
+        : `[generate_image] taskId=${task.id} — Generation task submitted for image.`,
     });
     return {
-      status: "pending",
+      status: task.status === "succeeded" ? "success" : "pending",
       taskId: task.id,
       generationTask: {
         taskId: task.id,

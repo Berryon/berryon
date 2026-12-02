@@ -6,13 +6,15 @@ import { generateVideoKey } from "../routes/ai-images/helpers";
 import type { IAIService, IR2Service } from "../services/types";
 import type { TaskExecutionResult } from "../worker/execute-task";
 import { DecomposeNoSubjectError } from "./decompose";
-import { uploadGeneratedImages } from "./generated-image-upload";
-import { resolveOutputModerationFailure } from "./generation-output-moderation";
+import { prepareGeneratedImages, uploadGeneratedImages } from "./generated-image-upload";
 import {
   finalizeGenerationTaskFailure,
   finalizeGenerationTaskSuccess,
 } from "./generation-task-finalization";
-import type { ClaimedTaskExecutionPayload } from "./generation-task-repository";
+import {
+  type ClaimedTaskExecutionPayload,
+  GenerationTaskRepository,
+} from "./generation-task-repository";
 import { logImageGenerationProviderRequest } from "./generation-task-worker-logging";
 import type {
   GenerateImageResult,
@@ -85,7 +87,7 @@ interface CreateTaskRunnerOptions {
   >;
   r2Service: Pick<
     IR2Service,
-    "upload" | "generateImageKey" | "generateProjectlessImageKey" | "delete"
+    "upload" | "generateImageKey" | "generateProjectlessImageKey" | "delete" | "readBytes"
   >;
   providerConcurrency: Readonly<Record<AIProvider, number>>;
   logger?: Pick<Console, "log">;
@@ -326,21 +328,17 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
 
       // Gate before anything is written to storage: a blocked result is never uploaded, so there is
       // nothing to withhold, delete or reap afterwards, and the task fails with a refund.
-      const moderationFailure = await resolveOutputModerationFailure(generation.images);
-      if (moderationFailure) {
+      const prepared = await prepareGeneratedImages(task, generation.images, options.r2Service);
+      if ("failure" in prepared) {
         await finalizeGenerationTaskFailure(task, {
-          ...moderationFailure,
+          ...prepared.failure,
           durationMs: Date.now() - startedAt,
           providerRequestId: providerRequest.current(),
         });
-        return { status: "failed", ...moderationFailure };
+        return { status: "failed", ...prepared.failure };
       }
 
-      const uploadedImages = await uploadGeneratedImages(
-        task,
-        generation.images,
-        options.r2Service,
-      );
+      const uploadedImages = await uploadGeneratedImages(task, prepared.images, options.r2Service);
 
       try {
         await finalizeGenerationTaskSuccess(task, {
@@ -349,8 +347,24 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           images: uploadedImages,
         });
       } catch (error) {
+        if (uploadedImages.some((image) => image.baseKey)) {
+          // A lost transaction acknowledgement may already have published these exact UUID-owned objects.
+          const current = await new GenerationTaskRepository().getTaskById(task.id);
+          if (
+            current?.status === "succeeded" &&
+            uploadedImages.every((image) =>
+              current.results?.some(
+                (row) =>
+                  row.url === image.r2Url && row.compositionBaseUrl === image.compositionBaseUrl,
+              ),
+            )
+          )
+            return { status: "succeeded" };
+        }
         await cleanupUploadedAssets(
-          uploadedImages.map((image) => image.r2Key),
+          uploadedImages.flatMap((image) =>
+            image.baseKey ? [image.baseKey, image.r2Key] : [image.r2Key],
+          ),
           options.r2Service,
         );
         throw error;

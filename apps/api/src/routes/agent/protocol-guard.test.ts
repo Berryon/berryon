@@ -263,6 +263,27 @@ describe("agent protocol guard", () => {
     ).toBe("UNSUPPORTED_FACTUAL_MARKER");
   });
 
+  it("separates palette values from printed years in a generation brief", () => {
+    const call = (prompt: string) => [{ toolName: "generate_image", args: { prompt } }];
+    for (const palette of ["#BA1826", "#CD1826FF", "fill: #1826", "色号 #1826"]) {
+      expect(
+        detectGenerationProvenanceViolation(call(`Use ${palette} on the cover.`), ""),
+      ).toBeNull();
+      expect(
+        detectGenerationProvenanceViolation(call("Print 1826 below the title."), palette),
+      ).toBe("UNSUPPORTED_FACTUAL_MARKER");
+    }
+    expect(
+      detectGenerationProvenanceViolation(call("Use #BA1826 and print #1826 below it."), ""),
+    ).toBe("UNSUPPORTED_FACTUAL_MARKER");
+    expect(
+      detectGenerationProvenanceViolation(
+        call("Use #BA1826 and print 1826 below it."),
+        "Print 1826.",
+      ),
+    ).toBeNull();
+  });
+
   it("requires one primary deliverable for definition documents only", () => {
     expect(
       detectDefinitionArtifactViolation([

@@ -131,6 +131,9 @@ describe("output moderation decision", () => {
     stubModeration("error");
     const images = [{ imageData: await image(256) }];
     await expect(resolveOutputModerationFailure(images)).resolves.toBeNull();
+    await expect(
+      resolveOutputModerationFailure(images, { requireVerdict: true }),
+    ).resolves.toMatchObject({ errorCode: "GENERATION_OUTPUT_MODERATION_UNAVAILABLE" });
 
     process.env.GENERATION_OUTPUT_MODERATION_FAIL_CLOSED = "1";
     expect(shouldOutputFailClosed()).toBe(true);

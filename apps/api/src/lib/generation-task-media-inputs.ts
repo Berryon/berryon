@@ -59,3 +59,11 @@ export function getRetryCapability(task: TaskMediaInputSource): {
   }
   return { taskType: "image_expand", mediaInputs: [tagged.payload.imageData] };
 }
+
+/** Provider capability counts exclude overlays. Permission and moderation include them. */
+export function taskResourceReferences(task: TaskMediaInputSource): readonly string[] {
+  const references = getRetryCapability(task).mediaInputs ?? [];
+  if (task.type !== "image_generate") return references;
+  const logo = extractImageTaskPayload(task.requestPayload).metadata?.exactLogo;
+  return logo ? [...references, logo.logoUrl] : references;
+}

@@ -19,9 +19,13 @@ describe("extractImageTaskPayload", () => {
   });
 
   it("preserves revision lineage independently of optional artifact description", () => {
+    const artifact = {
+      editBaseUrl: "https://img.berryon.ai/base.png",
+      supersedesShapeIds: ["shape:original"],
+    };
     const tagged = extractImageTaskPayload({
       operation: "generate",
-      metadata: { agentArtifact: { supersedesShapeIds: ["shape:original"] } },
+      metadata: { agentArtifact: artifact },
       payload: {
         projectId: "00000000-0000-4000-8000-000000000002",
         prompt: "Edit this room",
@@ -31,7 +35,7 @@ describe("extractImageTaskPayload", () => {
         numberOfImages: 1,
       },
     });
-    expect(tagged.metadata?.agentArtifact).toEqual({ supersedesShapeIds: ["shape:original"] });
+    expect(tagged.metadata?.agentArtifact).toEqual(artifact);
   });
 
   it("preserves tagged generation metadata", () => {

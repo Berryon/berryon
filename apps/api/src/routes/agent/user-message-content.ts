@@ -1,4 +1,9 @@
-import type { AgentComposerSegment, AgentContextInput, AgentMessageSegment } from "@repo/shared";
+import type {
+  AgentComposerPin,
+  AgentComposerSegment,
+  AgentContextInput,
+  AgentMessageSegment,
+} from "@repo/shared";
 import { getProductSkillDefinition, getProductSkillMetadata } from "./skill-registry";
 
 interface NormalizeUserMessageInput {
@@ -12,6 +17,7 @@ export interface NormalizedUserMessage {
   message: string;
   referenceImages: string[];
   persistedContent: AgentMessageSegment[];
+  pins?: AgentComposerPin[];
 }
 
 export function normalizeUserMessage(input: NormalizeUserMessageInput): NormalizedUserMessage {
@@ -26,8 +32,13 @@ function normalizeComposerContent(
   const persistedContent: AgentMessageSegment[] = [];
   const referenceImages: string[] = [];
   const messageParts: string[] = [];
+  let pins: AgentComposerPin[] | undefined;
 
   for (const segment of content) {
+    if (segment.type === "pins") {
+      pins = segment.items;
+      continue;
+    }
     if (segment.type === "text") {
       if (!segment.content) continue;
       persistedContent.push(segment);
@@ -58,6 +69,17 @@ function normalizeComposerContent(
     persistedContent.push({ type: "references", items });
   }
 
+  if (pins) {
+    // The pinned original travels as an ordinary current-turn reference so generation tools can
+    // select it; the pins segment itself carries only coordinates and per-pin instructions.
+    const items = pinnedImageReferences(pins, referenceImages);
+    if (items.length > 0) persistedContent.push({ type: "references", items });
+    referenceImages.push(...items.map((item) => item.url));
+    persistedContent.push({ type: "pins", items: pins });
+    const notes = pins.flatMap((pin) => (pin.note ? [`[Pin ${pin.number}] ${pin.note}`] : []));
+    if (notes.length > 0) messageParts.push(`\n${notes.join("\n")}`);
+  }
+
   if (referenceImages.length === 0) {
     const selectedImages = buildLegacyReferenceItems(undefined, canvasContext).filter(
       (item) => item.source === "selected_shape" && item.mediaType === "image" && item.url,
@@ -72,7 +94,29 @@ function normalizeComposerContent(
     message: messageParts.join("").trim(),
     referenceImages,
     persistedContent,
+    ...(pins ? { pins } : {}),
   };
+}
+
+function pinnedImageReferences(pins: AgentComposerPin[], existingUrls: string[]) {
+  const seen = new Set(existingUrls);
+  let added = 0;
+  return pins.flatMap((pin) => {
+    if (seen.has(pin.image.url)) return [];
+    seen.add(pin.image.url);
+    added += 1;
+    const shapeId = pin.image.shapeId;
+    return [
+      {
+        id: shapeId ? `composer:canvas-${shapeId}` : `composer:pinned-image-${added}`,
+        source: "attached" as const,
+        mediaType: "image" as const,
+        url: pin.image.url,
+        label: pin.image.label ?? "Pinned image",
+        ...(shapeId ? { shapeId } : {}),
+      },
+    ];
+  });
 }
 
 function normalizeLegacyContent(input: NormalizeUserMessageInput): NormalizedUserMessage {

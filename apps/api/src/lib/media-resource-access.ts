@@ -8,6 +8,7 @@ import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, assets, mediaUploads } from "../db/schema";
 import { exploreAssets, exploreWorks } from "../db/schema-explore";
+import { loadLogoCompositions } from "./composition-provenance";
 import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
 
 const publicResources = new Map(
@@ -87,6 +88,13 @@ export async function accessibleMediaResourceKeys(userId: string, resourceKeys: 
     );
   for (const row of [...images, ...library, ...uploads])
     if (row.key !== null) permitted.add(row.key);
+  const bases = keys.filter(
+    (key) =>
+      (key.startsWith("generation-prepared/") ||
+        /^generation-results\/[^/]+\/[^/]+-logo\/\d+$/.test(key)) &&
+      !permitted.has(key),
+  );
+  for (const { baseKey } of await loadLogoCompositions(userId, bases)) permitted.add(baseKey);
   const missing = keys.filter((key) => !permitted.has(key));
   if (missing.length === 0) return permitted;
   const published = await db

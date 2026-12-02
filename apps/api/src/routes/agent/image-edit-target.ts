@@ -7,12 +7,19 @@ import {
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { accessibleMediaResourceKeys, mediaResourceKey } from "../../lib/media-resource-access";
 import {
+  loadConversationImageRevisions,
+  withConversationRevisions,
+} from "./conversation-image-revisions";
+import {
   previousDecompositionForRedo,
   requestsDecompositionRedo,
   resolveDecompositionMode,
 } from "./decompose-intent";
 import { loadDecompositionSource } from "./generation-task-context";
 import { projectImageUploads } from "./image-edit-uploads";
+import { hasRevisionSourceFraming, revisionMentions, selectRevision } from "./image-revisions";
+import { logoPlacementIntent } from "./logo-placement-intent";
+import { pinMatchesBase, pinsForEdit, refersToEarlierPin } from "./pin-prompt";
 import {
   type AgentReferenceCandidate,
   availableImageReferences,
@@ -30,6 +37,7 @@ export type ImageQuestionContext = Pick<
   | "userId"
   | "canvasContext"
   | "referenceCatalog"
+  | "imagePins"
   | "userMessage"
   | "currentEditRequest"
   | "referenceRecovery"
@@ -50,12 +58,17 @@ type Choice = {
   originalUpload?: boolean;
 };
 type ImageTargetResult =
-  | { tool: ToolUseAction; confirmed?: boolean; candidates?: ImageQuestionCandidate[] }
+  | {
+      tool: ToolUseAction;
+      confirmed?: boolean;
+      candidates?: ImageQuestionCandidate[];
+      supportingOnly?: boolean;
+    }
   | { question: Extract<AgentQuestionPrompt, { kind: "image" }> }
   | { error: string };
 
 const EDIT =
-  /\b(?:edit|revise|retouch|recolou?r|lighten|darken|remove|replace|crop|clean up|modify|change|alter|restore)\b|\b(?:make|turn|convert)\s+(?:this|that|it|the\s+(?:original|image|photo))\b|改图|改色|改成|改为|修改|编辑|修图|移除|去掉|去除|换成|换为|调亮|调暗|把.{0,30}(?:换|改|调|变|转|修)/iu;
+  /\b(?:edit|revise|retouch|recolou?r|lighten|darken|remove|replace|crop|clean up|modify|change|alter|restore|reframe|resize|adapt)\b|\b(?:make|turn|convert)\s+(?:this|that|it|the\s+(?:original|image|photo))\b|另排|重新排版|(?:其他|其余).{0,6}(?:不动|不变)|改图|改色|改成|改为|修改|编辑|修图|移除|去掉|去除|换成|换为|调亮|调暗|把.{0,30}(?:换|改|调|变|转|修)/iu;
 const NEW =
   /\b(?:create|generate|design|draw|make (?:a|an|me)|fresh|independent)\b|生成|新建|全新|画一|做一张|做一个|设计一/iu;
 const ORIGINAL =
@@ -66,9 +79,11 @@ const HISTORICAL_IMAGE =
   /\b(?:original|earlier|previous|initial)\s+(?:image|photo|upload|version)\b|原图|旧版|初稿|之前的图/iu;
 const FIRST = /\b(?:first|earliest)\b|最初|最早|最先|最开始|第[一1]/iu;
 const USE_SELECTED_SOURCE =
-  /\b(?:use|using|on|split|separate|decompose)\s+(?:(?:the|this|currently)\s+)*selected (?:image|photo|picture)\b|(?:改用|使用|用|拆分|分解)(?:当前|目前|现在|當前|現在)?(?:选中|選中)(?:的|这张|這張)?(?:图片|圖片|照片|图|圖)/iu;
+  /\b(?:use|using|on|edit|change|modify|split|separate|decompose)\s+(?:(?:the|this|currently)\s+)*selected (?:image|photo|picture)\b|(?:改用|使用|用|编辑|修改|拆分|分解)(?:当前|目前|现在|當前|現在)?(?:选中|選中)(?:的|这张|這張)?(?:图片|圖片|照片|图|圖)/iu;
 const STYLE =
   /\b(?:style|palette|colou?r reference|colou?r scheme|style reference)\b|配色|色调|风格|色彩参考/iu;
+const STYLE_SOURCE =
+  /@|\b(?:attached|selected|uploaded|reference image)\b|\b(?:from|of) (?:the |this |that |my )?(?:poster|photo|image|artwork|sample)\b|作为参考|附件|附图|这张图|选中|参考图/iu;
 const STYLE_ONLY =
   /\b(?:only|just|solely)\b.{0,24}\b(?:style|palette|colou?r)|\b(?:style|palette|colou?r).{0,20}\bonly\b|只(?:作|做|用|参考)|仅(?:作|做|用|参考)/iu;
 
@@ -220,6 +235,24 @@ export async function revalidateImageQuestionAnswer(
   return Boolean(match && (await permittedChoices(ctx, [match])).length);
 }
 
+/** Multiple pinned images are independent edit bases. A tool can name one, or ask. */
+function pinnedEditBase(pinned: Choice[], submitted: string[], preserveId: unknown) {
+  if (pinned.length === 1) return pinned[0];
+  const match = (id: unknown) =>
+    pinned.find(
+      (choice) =>
+        typeof id === "string" && (id === choice.ref.id || id === choice.candidate.shapeId),
+    );
+  const first = match(submitted[0]);
+  if (!first) return undefined;
+  if (preserveId !== undefined) return match(preserveId) === first ? first : undefined;
+  const conflictingBase = submitted.slice(1).some((id) => {
+    const other = match(id);
+    return other && other !== first;
+  });
+  return conflictingBase ? undefined : first;
+}
+
 function unique(choices: Choice[]) {
   return choices.length === 1 ? choices[0] : undefined;
 }
@@ -267,8 +300,14 @@ function imageRoles(
   const supportingIds = unresolvedPrimary
     ? new Set(submitted.filter((id) => id !== proposedTarget))
     : new Set<string>();
+  const supportingRounds = new Set(
+    revisionMentions(message)
+      .filter((m) => m.supporting)
+      .map((m) => m.round),
+  );
   const indicatedStyles = choices.filter(
     (choice) =>
+      (choice.ref.revision && supportingRounds.has(choice.ref.revision.round)) ||
       namedStyle(message, choice) ||
       supportingKeys.has(choice.key) ||
       supportingIds.has(choice.ref.id),
@@ -305,20 +344,58 @@ export async function prepareImageEditTarget(
   const submitted = Array.isArray(requestedIds)
     ? requestedIds.filter((id): id is string => typeof id === "string")
     : [];
+  const mentions = revisionMentions(message);
+  const namedTarget = mentions.some((mention) => !mention.supporting);
+  const pinContext = pinsForEdit(ctx);
+  const currentPins = Boolean(pinContext && !pinContext.carried);
+  const refersToPins = !currentPins && refersToEarlierPin(message);
+  const edit =
+    requestsImageEdit(ctx) ||
+    namedTarget ||
+    refersToPins ||
+    (tool.name === "generate_image" && logoPlacementIntent(ctx).mode === "placement");
+  const supportingCreation =
+    tool.name === "generate_image" &&
+    NEW.test(message) &&
+    !edit &&
+    (mentions.length > 0 ||
+      (STYLE.test(message) &&
+        STYLE_SOURCE.test(message) &&
+        (STYLE_ONLY.test(message) ||
+          /(?:as (?:an? )?(?:style|palette|colou?r) reference|参考)/iu.test(message))));
   const independent =
     /\b(?:independent|without (?:any )?(?:image )?references?|from scratch)\b|全新|不(?:要|用|需要)(?:任何)?参考图/iu.test(
       message,
     );
-  if (!decompose && independent && NEW.test(message) && !recovery) return { tool };
-  if (!decompose && !confirmed && !recovery) {
-    const edit = requestsImageEdit(ctx);
+  if (
+    !decompose &&
+    !currentPins &&
+    !supportingCreation &&
+    independent &&
+    NEW.test(message) &&
+    !recovery
+  )
+    return { tool };
+  if (
+    !decompose &&
+    !confirmed &&
+    !recovery &&
+    !supportingCreation &&
+    !currentPins &&
+    !refersToPins
+  ) {
     const declaredEdit = Boolean(
       tool.input.preserveReferenceId ||
         (Array.isArray(tool.input.supersedesShapeIds) && tool.input.supersedesShapeIds.length),
     );
     const creating = NEW.test(message);
     if (creating && !edit) return { tool };
-    if (!edit && !declaredEdit && (!submitted.length || STYLE.test(message) || !message))
+    if (
+      !edit &&
+      !declaredEdit &&
+      !mentions.length &&
+      (!submitted.length || STYLE.test(message) || !message)
+    )
       return { tool };
   }
 
@@ -327,19 +404,72 @@ export async function prepareImageEditTarget(
   const rerun = decompose && requestsDecompositionRedo(ctx);
   const previous = rerun ? previousDecompositionForRedo(ctx) : undefined;
   const subjects = rerun ? roles.subjects.filter(currentSource) : roles.subjects;
-  const styles = roles.styles;
+  const styles: Choice[] = [];
+  for (const mention of mentions.filter((item) => item.supporting)) {
+    const matches = choices.filter((choice) => choice.ref.revision?.round === mention.round);
+    if (new Set(matches.map((choice) => choice.key)).size !== 1) {
+      return {
+        error: /[\u3400-\u9fff]/u.test(message)
+          ? `请指定第 ${mention.round} 轮中要借用的参考图。`
+          : `Specify the supporting image from round ${mention.round}.`,
+      };
+    }
+    const sample = matches.find((choice) => choice.candidate.shapeId) ?? matches[0];
+    if (!styles.some((choice) => choice.key === sample.key)) styles.push(sample);
+  }
+  for (const style of roles.styles) {
+    if (!styles.some((choice) => choice.key === style.key)) styles.push(style);
+  }
+  if (supportingCreation) {
+    if (!styles.length) {
+      const selected = /\bselected\b|选中/iu.test(message)
+        ? unique(choices.filter((choice) => choice.selected))
+        : undefined;
+      if (!selected)
+        return {
+          error: /[\u3400-\u9fff]/u.test(message)
+            ? "请选择或附上要借用风格的参考图。"
+            : "Select or attach the image to use as the style reference.",
+        };
+      styles.push(selected);
+    }
+    // A sampled palette or layout can guide a new composition, with no version to supersede.
+    const input: ToolUseAction["input"] = {
+      ...tool.input,
+      referenceIds: styles.map((style) => style.ref.id),
+    };
+    delete input.preserveReferenceId;
+    delete input.supersedesShapeIds;
+    return {
+      tool: { ...tool, input },
+      candidates: styles.map((style) => style.candidate),
+      supportingOnly: true,
+    };
+  }
   const active = subjects.filter((choice) => choice.selected);
   const attached = subjects.filter(
     (choice) => choice.ref.currentTurn && choice.ref.source === "attached",
   );
   const canvas = subjects.filter((choice) => choice.candidate.shapeId);
   const original = subjects.find((choice) => choice.originalUpload);
-  const words = rerun ? new Set(message.split(/[\s,，;；。.!！?？()（）]+/u)) : undefined;
+  const pinned = subjects.filter((choice) =>
+    pinContext?.pins.some((pin) => pinMatchesBase(pin, choice.key, choice.candidate.shapeId)),
+  );
+  const words = new Set(message.split(/[\s,，;；。.!！?？()（）]+/u));
   const explicit = subjects.filter(
     (choice) =>
       (message.includes(`@${choice.ref.label}`) && choice.ref.currentTurn) ||
-      (choice.candidate.shapeId && words?.has(choice.candidate.shapeId)),
+      (choice.candidate.shapeId && words.has(choice.candidate.shapeId)),
   );
+  // Prefer a live shape binding to a conversation alias for the same output.
+  const revisions = subjects.flatMap((choice) => {
+    const revision = choice.ref.revision;
+    if (!revision || (!choice.candidate.shapeId && canvas.some((item) => item.key === choice.key)))
+      return [];
+    return [{ choice, revision, live: Boolean(choice.candidate.shapeId) }];
+  });
+  const hasLiveRevisions = revisions.some((item) => item.live);
+  const versionTarget = decompose ? undefined : selectRevision(revisions, message)?.choice;
   let target: Choice | undefined;
   if (confirmed) target = subjects.find((choice) => sameVersion(choice.candidate, confirmed));
   else if (rerun) {
@@ -358,16 +488,28 @@ export async function prepareImageEditTarget(
         target = unique(await permittedChoices(ctx, matches));
       }
     }
+  } else if (currentPins && namedTarget && !decompose) {
+    if (versionTarget && pinned.includes(versionTarget)) target = versionTarget;
+  } else if (currentPins) {
+    target = pinnedEditBase(pinned, submitted, tool.input.preserveReferenceId);
   } else if (ORIGINAL.test(message)) {
     target = original;
   } else if (HISTORICAL_TARGET.test(message) || (decompose && HISTORICAL_IMAGE.test(message))) {
-    target = unique(explicit);
+    target = mentions.length ? versionTarget : unique(explicit);
   } else if (explicit.length) target = unique(explicit);
-  else if (active.length && attached.length) {
+  else if (!decompose && (namedTarget || (hasLiveRevisions && hasRevisionSourceFraming(message))))
+    target = versionTarget;
+  else if (refersToPins) {
+    // A canvas selection alone does not relocate the previous pin.
+    if (USE_SELECTED_SOURCE.test(message)) target = unique(active);
+    else if (attached.length) target = unique(attached);
+    else target = pinnedEditBase(pinned, submitted, tool.input.preserveReferenceId);
+  } else if (active.length && attached.length) {
     if (active.length === 1 && attached.every((choice) => choice.key === active[0].key))
       target = active[0];
   } else if (active.length) target = unique(active);
   else if (attached.length) target = unique(attached);
+  else if (!decompose && hasLiveRevisions) target = versionTarget;
   else target = unique(canvas);
 
   const stalePointer = ctx.referenceCatalog?.some((ref) => {
@@ -457,9 +599,10 @@ export async function prepareImageEditTarget(
       referenceIds.push(id);
   }
   const input = { ...tool.input, referenceIds };
-  if (tool.input.preserveReferenceId !== undefined)
+  const continuingRevision = tool.name === "generate_image" && Boolean(target.ref.revision);
+  if (continuingRevision || tool.input.preserveReferenceId !== undefined)
     Object.assign(input, { preserveReferenceId: target.ref.id });
-  if (tool.input.supersedesShapeIds !== undefined)
+  if (continuingRevision || tool.input.supersedesShapeIds !== undefined)
     Object.assign(input, {
       supersedesShapeIds: target.candidate.shapeId ? [target.candidate.shapeId] : [],
     });
@@ -487,6 +630,16 @@ export async function verifyImageEditBeforeSubmit(tool: ToolUseAction, ctx: Emit
     ctx.canvasContext = live;
     ctx.canvasShapeIds = new Set(live?.shapes.map((shape) => shape.id));
   }
+  // Re-evaluate the branch head if another generation finished during clearance.
+  if (live && ctx.referenceCatalog?.some((ref) => ref.revision)) {
+    const revisions = await loadConversationImageRevisions(ctx.projectId, ctx.userId, live);
+    ctx.referenceCatalog = withConversationRevisions(
+      ctx.referenceCatalog,
+      revisions,
+      live,
+      editRequest(ctx),
+    );
+  }
   const choices = await imageChoices(ctx);
   const accessible = await permittedChoices(ctx, choices);
   const missingIndex = binding.candidates.findIndex(
@@ -505,6 +658,7 @@ export async function verifyImageEditBeforeSubmit(tool: ToolUseAction, ctx: Emit
   if (
     resolved &&
     "tool" in resolved &&
+    resolved.supportingOnly === binding.supportingOnly &&
     resolved.candidates?.length === binding.candidates.length &&
     resolved.candidates.every((candidate, index) =>
       sameVersion(candidate, binding.candidates[index]),
@@ -522,7 +676,7 @@ export async function verifyImageEditBeforeSubmit(tool: ToolUseAction, ctx: Emit
         support:
           "A supporting image changed or is unavailable. Select the supporting reference again.",
       };
-  const message = missingIndex > 0 ? messages.support : messages.target;
+  const message = binding.supportingOnly || missingIndex > 0 ? messages.support : messages.target;
   const supports = new Set(
     binding.candidates.slice(1).map((candidate) => resourceKey(candidate.url)),
   );
@@ -531,7 +685,7 @@ export async function verifyImageEditBeforeSubmit(tool: ToolUseAction, ctx: Emit
     .filter((choice) => !supports.has(choice.key) && (!redo || currentSource(choice)))
     .slice(0, MAX_AGENT_CONTEXT_SHAPES + 64);
   ctx.pendingImageQuestion =
-    missingIndex <= 0
+    !binding.supportingOnly && missingIndex <= 0
       ? {
           kind: "image",
           prompt: redo ? redoSourcePrompt(chinese) : message,

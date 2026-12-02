@@ -1,5 +1,8 @@
 import type { AgentContextInput, AgentMessageSegment } from "@repo/shared";
 import type { AgentModelContentBlock, AgentTextMessage } from "../../lib/agent-model/types";
+import type { AgentPinPromptContext } from "./image-pins";
+import { type ImageRevision, revisionMentions, selectRevision } from "./image-revisions";
+import { buildPinContextBlocks, formatPinsHistorySegment } from "./pin-prompt";
 import { stripServerGenerationTaskClaims } from "./protocol-guard";
 
 const MAX_RECENT_HISTORY_MESSAGES = 20;
@@ -18,6 +21,7 @@ export interface AgentReferenceCandidate {
   label: string;
   shapeId?: string;
   source: "attached" | "selected_shape" | "generated_result" | "canvas_shape" | "project_upload";
+  revision?: ImageRevision;
   currentTurn: boolean;
 }
 
@@ -33,6 +37,7 @@ export function buildMessages(
     includeCanvasVisuals?: boolean;
     groundVisualRoles?: boolean;
     groundCanvasActions?: boolean;
+    pinContext?: AgentPinPromptContext;
   } = {},
 ): AgentTextMessage[] {
   const messages: AgentTextMessage[] = [];
@@ -74,6 +79,7 @@ function buildCurrentMessageContent(
     includeCanvasVisuals?: boolean;
     groundVisualRoles?: boolean;
     groundCanvasActions?: boolean;
+    pinContext?: AgentPinPromptContext;
   },
 ): AgentModelContentBlock[] {
   const referenceCatalog =
@@ -135,13 +141,15 @@ function buildCurrentMessageContent(
       includedImages.add(url);
     }
   }
+  if (options.pinContext?.pins.length)
+    blocks.push(...buildPinContextBlocks(options.pinContext, includedImages));
   const referenceGrounding =
     includedImages.size > 0 || referenceCatalog.length > 0
       ? `[Reference grounding for this turn]\n${
           options.groundVisualRoles
             ? "Identify the requested output artifact first. Reference images provide source constraints or edit inputs rather than replacing the requested deliverable unless asked.\n"
             : ""
-        }Read @image pointers and current words together: the words determine whether it is an edit target, subject, or style reference. Do not carry a prior transformation onto a newly pointed image unless requested; preserve the target's appearance on local edits and leave unrelated objects out. Recency and catalog order do not determine role; ask concisely if target or role remains unclear.\nSelect referenceIds explicitly in role order (omit for text-to-image).\n${formatReferenceCatalog(referenceCatalog, canvasContext, includedImages)}\n\n`
+        }Read @image pointers and current words together: the words determine whether it is an edit target, subject, or style reference. Do not carry a prior transformation onto a newly pointed image unless requested; preserve the target's appearance on local edits and leave unrelated objects out. Recency and catalog order do not determine role; ask concisely if target or role remains unclear.\nFor an ongoing revision with no new target, continue the active branch head. Use revision aliases and source rounds to return to a named format or historical draft. Leave sibling versions intact. Ask once if multiple heads fit equally well. For a partial restoration use the current base first, then supporting images in referenceIds order. State which property to take from each support in the generation prompt (e.g. position, palette or style). Omit referenceIds for text-to-image.\n${formatReferenceCatalog(referenceCatalog, canvasContext, includedImages, currentMessage)}\n\n`
       : "";
   const canvasActionGrounding = options.groundCanvasActions
     ? "[Canvas action grounding]\nRead-only observation tools are always allowed before a canvas mutation when exact target identity, content, version, or visual state is uncertain. Observation does not replace the mutation explicitly requested by the user, and inspecting the current canvas needs no extra user confirmation. For batch canvas actions, include only shapes required by the current request and leave unrelated shapes unchanged. Earlier versions remain visible and usable; revision source IDs are provenance only, not a reason to exclude shapes from a requested action. Never invent names, logos, identity marks, or factual provenance that the user or provided Brand Kit did not supply.\n\n"
@@ -268,6 +276,9 @@ export function availableImageReferences({
       })
       .map((ref) => [ref.id, ref]),
   );
+  const revisions = new Map(
+    referenceCatalog.filter((ref) => ref.revision).map((ref) => [ref.url, ref.revision]),
+  );
   for (const shape of canvasContext?.shapes ?? []) {
     const url = shape.props?.assetUrl;
     if (
@@ -283,6 +294,7 @@ export function availableImageReferences({
       id: shape.id,
       url,
       label: "Canvas image",
+      ...(revisions.has(url) && { revision: revisions.get(url) }),
       source: "canvas_shape",
       currentTurn: false,
     });
@@ -326,8 +338,25 @@ function formatReferenceCatalog(
   catalog: AgentReferenceCandidate[] | undefined,
   canvasContext: AgentContextInput,
   includedImages: ReadonlySet<string>,
+  message: string,
 ) {
   if (!catalog?.length) return "Available reference IDs: none.";
+  const named = new Set(revisionMentions(message).map((mention) => mention.round));
+  const liveUrls = new Set(canvasContext.shapes.map((shape) => shape.props?.assetUrl));
+  const byUrl = new Map(catalog.filter((ref) => ref.revision).map((ref) => [ref.url, ref]));
+  const active = selectRevision(
+    [...byUrl.values()].flatMap((ref) =>
+      ref.revision ? [{ url: ref.url, revision: ref.revision, live: liveUrls.has(ref.url) }] : [],
+    ),
+    "",
+  );
+  function priority(ref: AgentReferenceCandidate) {
+    if (ref.currentTurn) return 4;
+    if (ref.revision && named.has(ref.revision.round)) return 3;
+    if (ref.url === active?.url) return 2;
+    if (ref.revision?.head) return 1;
+    return 0;
+  }
   return [
     "Available reference IDs: (currentTurn=true identifies references supplied with this message; source records provenance, not an editing role.)",
     ...(catalog.some((candidate) => candidate.source === "canvas_shape")
@@ -335,15 +364,17 @@ function formatReferenceCatalog(
           "A current canvas image with an available asset can also be referenced by its exact shape ID, including IDs obtained from read_canvas beyond this list.",
         ]
       : []),
-    ...catalog
-      .filter(
-        (candidate, index) =>
-          candidate.source !== "canvas_shape" || index < MAX_REFERENCE_CANDIDATES,
-      )
+    ...[...catalog]
+      .sort((a, b) => priority(b) - priority(a))
+      .slice(0, MAX_REFERENCE_CANDIDATES)
       .map(
         (candidate) =>
           `- id=${JSON.stringify(candidate.id)}; label=${JSON.stringify(candidate.label)}; source=${candidate.source}; currentTurn=${candidate.currentTurn}; facts=${JSON.stringify(
             {
+              ...(candidate.revision && {
+                revision: candidate.revision,
+                activeHead: candidate.url === active?.url,
+              }),
               visualInContext: includedImages.has(candidate.url),
               ...getCanvasImageFacts(candidate, canvasContext),
             },
@@ -429,6 +460,7 @@ function formatHistoryMessageContent(
       if (role === "user" && segment.type === "references") {
         return formatReferencesHistorySegment(segment);
       }
+      if (role === "user" && segment.type === "pins") return formatPinsHistorySegment(segment);
       return "";
     })
     .filter((text) => text.trim().length > 0)

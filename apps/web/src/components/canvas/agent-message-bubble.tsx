@@ -49,6 +49,7 @@ import { GenerationTaskRetryButton } from "./generation-task-retry-button";
 import { MediaPlaceholder } from "./media-placeholder";
 import { downloadTaskResult } from "./task-center/task-center-utils";
 import { TaskResultPreviewDialog } from "./task-center/task-result-preview-dialog";
+import { UserPinList } from "./user-pin-list";
 import { UserReferenceChip } from "./user-reference-chip";
 
 type AgentMessageBrandKitSegment = Extract<AgentMessageSegment, { type: "brand_kit" }>;
@@ -454,6 +455,7 @@ export function MessageBubble({
       (segment) =>
         (segment.type === "text" && segment.content.trim().length > 0) ||
         (segment.type === "references" && segment.items.length > 0) ||
+        segment.type === "pins" ||
         segment.type === "skill",
     );
     if (!hasVisibleContent) return null;
@@ -479,6 +481,14 @@ export function MessageBubble({
                   item={item}
                 />
               ));
+            }
+            if (segment.type === "pins") {
+              return (
+                <UserPinList
+                  key={`${message.id}-pins-${segment.items.map((pin) => pin.id).join(",")}`}
+                  segment={segment}
+                />
+              );
             }
             if (segment.type === "skill") {
               return (

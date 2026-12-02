@@ -43,6 +43,7 @@ export * from "./schemas/admin-ip-blocks";
 export * from "./schemas/agent";
 export * from "./schemas/agent-context";
 export * from "./schemas/agent-display-fixtures";
+export * from "./schemas/agent-pins";
 export * from "./schemas/agent-question";
 export * from "./schemas/agent-skills";
 export * from "./schemas/agent-tools";
@@ -62,6 +63,7 @@ export * from "./schemas/dev";
 export * from "./schemas/edit-text-lab";
 export * from "./schemas/edit-video";
 export * from "./schemas/editable-layer";
+export * from "./schemas/exact-logo";
 // Explore schemas
 export * from "./schemas/explore";
 // Feedback schemas

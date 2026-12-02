@@ -44,8 +44,14 @@ import { finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
 import { runAgentRuntime } from "./agent-runtime";
 import { createAgentSteeringController } from "./agent-steering-controller";
 import type { ContextBudgetTelemetry } from "./context-budget";
+import {
+  loadConversationImageRevisions,
+  withConversationRevisions,
+} from "./conversation-image-revisions";
 import { briaDecompositionInformation, isBriaInformationQuestion } from "./decompose-intent";
+import { resolveGenerationPlaceholders } from "./generation-placeholders";
 import { loadRecentGenerationTaskContext } from "./generation-task-context";
+import { ImagePinError, prepareMessagePins } from "./image-pins";
 import {
   AGENT_V2_MODELS,
   createMastraModel,
@@ -55,6 +61,8 @@ import {
 import { runMastraAgentRuntime } from "./mastra-runtime";
 import { loadRecentAgentMessageHistory } from "./message-history";
 import { buildAgentSessionRequest } from "./model-request";
+import { preparePinModelViews } from "./pin-model-views";
+import { redactInlineImageBlocks } from "./pin-prompt";
 import { prepareProjectMemory } from "./project-memory";
 import type { AgentRecentStepSummary } from "./prompt";
 import { availableImageReferences, buildConversationReferenceCatalog } from "./prompt-messages";
@@ -95,6 +103,7 @@ type ParsedChatRequest = z.infer<typeof chatRequestSchema>;
 export type ChatRequest = Omit<ParsedChatRequest, "message"> & {
   message: string;
   persistedContent: AgentMessageSegment[];
+  pins?: ReturnType<typeof normalizeUserMessage>["pins"];
 };
 
 const chatRoute = new Hono();
@@ -185,6 +194,7 @@ chatRoute.post("/", async (c) => {
       message: normalized.message,
       referenceImages: normalized.referenceImages,
       persistedContent: normalized.persistedContent,
+      pins: normalized.pins,
     };
   } catch {
     return errors.badRequest(c, "Invalid JSON body");
@@ -232,6 +242,26 @@ chatRoute.post("/", async (c) => {
       c,
       "Reference images must be confirmed resources accessible to this account",
     );
+  }
+
+  // Current pins are verified and bound to their resource version before anything is persisted.
+  let pinPreparation: Awaited<ReturnType<typeof prepareMessagePins>> | undefined;
+  if (body.pins?.length) {
+    try {
+      pinPreparation = await prepareMessagePins({
+        userId: session.user.id,
+        currentPins: body.pins,
+        persistedContent: body.persistedContent,
+        chatHistory: [],
+        canvasContext: body.canvasContext,
+      });
+    } catch (pinError) {
+      if (!(pinError instanceof ImagePinError)) throw pinError;
+      if (pinError.status === 403) return errors.forbidden(c, pinError.message);
+      if (pinError.status === 409) return errors.conflict(c, pinError.message);
+      return errors.badRequest(c, pinError.message);
+    }
+    body.persistedContent = pinPreparation.persistedContent;
   }
 
   const moodboardContext = body.moodboardId
@@ -372,6 +402,12 @@ chatRoute.post("/", async (c) => {
     role: m.role as "user" | "assistant",
     content: m.content,
   }));
+  pinPreparation ??= await prepareMessagePins({
+    userId: session.user.id,
+    persistedContent: body.persistedContent,
+    chatHistory,
+    canvasContext: body.canvasContext,
+  });
   const trustedUserText = [
     ...dbMessages
       .filter((message) => message.role === "user")
@@ -409,18 +445,27 @@ chatRoute.post("/", async (c) => {
     return errors.internal(c, "Failed to load Brand Kit");
   }
   const brandContext = brandApplication?.context ?? null;
-  const [recentSteps, generationTaskContext] = await Promise.all([
+  const [recentSteps, generationTaskContext, revisions, resolvedCanvas] = await Promise.all([
     loadRecentAgentStepSummaries(body.projectId, session.user.id),
     loadRecentGenerationTaskContext(body.projectId, session.user.id),
+    loadConversationImageRevisions(body.projectId, session.user.id, body.canvasContext),
+    resolveGenerationPlaceholders(body.canvasContext, body.projectId, session.user.id),
   ]);
+
   const taskSummaries = generationTaskContext.summaries;
   const referenceImages = body.referenceImages;
-  const referenceCatalog = buildConversationReferenceCatalog({
+  const catalog = buildConversationReferenceCatalog({
     currentContent: body.persistedContent,
     chatHistory,
     generatedImages: generationTaskContext.recentGeneratedImages,
     projectId: body.projectId,
   });
+  const referenceCatalog = withConversationRevisions(
+    catalog,
+    revisions,
+    resolvedCanvas,
+    body.message,
+  );
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
   const agentTools = await buildAgentTools({
     includeV2CanvasTools: Boolean(mastraModel),
@@ -430,7 +475,7 @@ chatRoute.post("/", async (c) => {
     chatHistory,
     currentMessage: body.message,
     persistedContent: body.persistedContent,
-    canvasContext: body.canvasContext,
+    canvasContext: resolvedCanvas,
     tools: agentTools,
     brandContext: brandContext ?? undefined,
     modelPreferences: body.generationOverrides,
@@ -440,22 +485,34 @@ chatRoute.post("/", async (c) => {
     referenceImages,
     referenceCatalog: availableImageReferences({
       referenceCatalog,
-      canvasContext: body.canvasContext,
+      canvasContext: resolvedCanvas,
       projectId: body.projectId,
     }),
     projectMemory: preparedMemory.memory?.content,
     additionalSystemBlocks: skillSystemBlock ? [skillSystemBlock] : undefined,
     enableCanvasVision: Boolean(mastraModel),
     enableCanvasHarness: Boolean(mastraModel),
+    pinContext: pinPreparation.prompt,
   });
-  const modelRequest = sessionRequest.request;
+  const runId = randomUUID();
+  let modelRequest = sessionRequest.request;
+  if (mastraModel && pinPreparation.prompt) {
+    const prepared = preparePinModelViews(
+      mastraModel.model,
+      modelRequest,
+      runId,
+      pinPreparation.prompt.images,
+    );
+    mastraModel = { ...mastraModel, model: prepared.model };
+    modelRequest = prepared.request;
+  }
   modelRequest.selectedSkill = skillRoute.skill;
   const requestSnapshot = {
     system: modelRequest.system.map((block) => ({
       text: block.text,
       ...(block.cacheHint ? { cacheHint: block.cacheHint } : {}),
     })),
-    initialMessages: modelRequest.initialMessages,
+    initialMessages: redactInlineImageBlocks(modelRequest.initialMessages),
     tools: modelRequest.tools.map((tool) => ({
       name: tool.name,
       description: tool.description,
@@ -475,7 +532,6 @@ chatRoute.post("/", async (c) => {
     projectMemoryCompactionSucceeded: preparedMemory.telemetry.compactionSucceeded,
     projectMemoryCompactedMessageCount: preparedMemory.telemetry.compactedMessageCount,
   };
-  const runId = randomUUID();
   let persistedRequestSnapshot: AgentRequestSnapshotRef | null = null;
   try {
     persistedRequestSnapshot = await storeAgentRequestSnapshot({
@@ -535,11 +591,12 @@ chatRoute.post("/", async (c) => {
     userMessage: body.message,
     generationOverrides: body.generationOverrides,
     referenceCatalog,
+    imagePins: pinPreparation.runtime,
     brandContext: brandContext ?? undefined,
     brandKitSnapshot: brandApplication?.snapshot,
     moodboardContext: moodboardContext ?? undefined,
-    canvasShapeIds: body.canvasContext.shapes.map((shape) => shape.id),
-    canvasContext: body.canvasContext,
+    canvasShapeIds: resolvedCanvas.shapes.map((shape) => shape.id),
+    canvasContext: resolvedCanvas,
     taskSummaries,
     enableCanvasHarness: Boolean(mastraModel),
     contextBudget,

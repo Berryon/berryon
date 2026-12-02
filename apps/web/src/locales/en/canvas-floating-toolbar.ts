@@ -49,6 +49,8 @@ export const floatingToolbar = {
   compressResultName: "{{name}} (compressed)",
   remix: "Generate again",
   inpaint: "Inpaint",
+  pinToChat: "Pin to chat",
+  pinToChatHelp: "Point at exact spots on this image and tell the Agent what to change there.",
   annotationEdit: "Draw to edit",
   crop: "Crop",
   inpaintUnavailableGenerating: "Please wait for the image to finish generating",

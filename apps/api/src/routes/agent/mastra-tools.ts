@@ -391,6 +391,7 @@ export function buildMastraTools(input: {
                 input.clearRequiredObservationTool(toolSpec.name);
               }
               if (
+                status.generationTask?.status === "succeeded" ||
                 status.status === "pending" ||
                 (status.status === "dispatched" && !input.confirmCanvasAction)
               ) {

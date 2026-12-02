@@ -16,6 +16,7 @@ import { isAutomaticLayerize, settleLayerizeSuccessTx } from "./layerize-finaliz
 import { grantQualifiedReferralRewardsForUser } from "./referral-service";
 
 interface UploadedImageAsset {
+  compositionBaseUrl?: string;
   r2Key: string;
   r2Url: string;
   width: number;
@@ -192,6 +193,7 @@ export async function finalizeGenerationTaskSuccess(
             (img, index): GenerationTaskResult => ({
               mediaId: insertedImages[index]?.id ?? "",
               url: img.r2Url,
+              ...(img.compositionBaseUrl ? { compositionBaseUrl: img.compositionBaseUrl } : {}),
               mediaType: "image",
               width: img.width,
               height: img.height,

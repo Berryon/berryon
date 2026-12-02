@@ -1,6 +1,6 @@
 import { PassThrough, Readable } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readR2Bytes } from "./r2";
+import { readR2Bytes, uploadToR2 } from "./r2";
 
 const { send } = vi.hoisted(() => ({ send: vi.fn() }));
 
@@ -26,6 +26,13 @@ describe("bounded R2 reads", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
+  });
+
+  it("writes and retains composed media in the bucket used on later reads and cleanup", async () => {
+    const key = "generation-results/task/composition-logo/0";
+    send.mockResolvedValue({});
+    await uploadToR2({ key, data: Buffer.from("artwork"), contentType: "image/png" });
+    expect(send.mock.calls[0]?.[0].input).toMatchObject({ Bucket: "unit-generation", Key: key });
   });
 
   it("falls back to the configured default bucket when no generation override is set", async () => {

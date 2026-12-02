@@ -89,9 +89,15 @@ function isEditorDocument(value: unknown): value is JSONContent {
     if (--remaining < 0 || depth > 12 || !node || typeof node !== "object") return false;
     const item = node as JSONContent;
     if (
-      !["doc", "paragraph", "text", "hardBreak", "composerReference", "composerSkill"].includes(
-        item.type ?? "",
-      )
+      ![
+        "doc",
+        "paragraph",
+        "text",
+        "hardBreak",
+        "composerReference",
+        "composerSkill",
+        "composerPin",
+      ].includes(item.type ?? "")
     )
       return false;
     if (item.type === "text" && (typeof item.text !== "string" || item.text.length > 10_000))

@@ -9,6 +9,8 @@ import { db } from "../../db";
 import { projects } from "../../db/schema";
 import { resolveMediaKeys } from "../../lib/media-storage-normalize";
 
+import { resolveGenerationPlaceholders } from "./generation-placeholders";
+
 type SavedRecord = Record<string, unknown>;
 
 function record(value: unknown): SavedRecord {
@@ -58,6 +60,7 @@ function projectImage(shape: SavedRecord, id: string, store: SavedRecord): Agent
       ...(url && { assetUrl: url }),
       ...(typeof name === "string" && { name }),
       ...(typeof meta.source === "string" && { source: meta.source }),
+      ...(typeof generation.outputIndex === "number" && { outputIndex: generation.outputIndex }),
       ...(typeof taskId === "string" && { generationTaskId: taskId }),
     },
   };
@@ -140,8 +143,19 @@ export async function loadQuestionCanvasContext(
     );
   const [project] = await (tx ? query.for("share") : query);
   if (!project) return null;
+  const projected = projectQuestionCanvasContext(resolveMediaKeys(project.canvas), clientContext);
+  const canvasContext = await resolveGenerationPlaceholders(projected, projectId, userId, tx);
+  const hints = new Map(clientContext.shapes.map((shape) => [shape.id, shape.props?.assetUrl]));
+  const selected = new Set(projected.selectedShapeIds);
+  for (const shape of canvasContext.shapes) {
+    if (shape.props?.assetUrl && hints.get(shape.id) === shape.props.assetUrl)
+      selected.add(shape.id);
+  }
   return {
-    canvasContext: projectQuestionCanvasContext(resolveMediaKeys(project.canvas), clientContext),
+    canvasContext: {
+      ...canvasContext,
+      selectedShapeIds: clientContext.selectedShapeIds.filter((id) => selected.has(id)),
+    },
     revision: project.revision,
   };
 }

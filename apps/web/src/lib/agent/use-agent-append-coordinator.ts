@@ -5,7 +5,10 @@ import {
 } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Editor } from "tldraw";
-import type { SerializedComposerDocument } from "@/components/canvas/chat-composer-document";
+import {
+  hasComposerPins,
+  type SerializedComposerDocument,
+} from "@/components/canvas/chat-composer-document";
 import { env } from "@/env";
 import { getCurrentUserId } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -433,6 +436,8 @@ export function useAgentAppendCoordinator(options: {
         for (const id of ids) {
           const item = useAgentAppendQueue.getState().items.find((entry) => entry.id === id);
           if (item?.status !== "queued") continue;
+          // Pins are verified when a run starts, so a pinned message waits for its own turn.
+          if (hasComposerPins(item.snapshot.document.content)) continue;
           const pending = useAgentAppendQueue.getState().pendingSteers;
           if (
             pending.length >= 20 ||
@@ -488,7 +493,7 @@ export function useAgentAppendCoordinator(options: {
       )
         return;
       const agent = useAgentStore.getState();
-      if (intent === "steer" && agent.isWorking) {
+      if (intent === "steer" && agent.isWorking && !hasComposerPins(normalized.document.content)) {
         if (!agent.activeRunId || agent.activeProjectId !== expected.projectId || steering.current)
           return;
         const pending = useAgentAppendQueue.getState().pendingSteers;

@@ -12,6 +12,7 @@ import type {
 } from "@repo/shared";
 import type { IAIService } from "../../services/types";
 import type { BriaChoice, DecompositionMode } from "./decompose-intent";
+import type { AgentImagePinContext } from "./image-pins";
 import type { ImageReferenceRecovery } from "./image-reference-recovery";
 import type { VerifiedImageDimensions } from "./image-reference-sizing";
 import type { AgentReferenceCandidate } from "./prompt-messages";
@@ -32,12 +33,18 @@ export interface EmitActionContext {
   abortSignal?: AbortSignal;
   generationOverrides?: GenerationOverrides;
   referenceCatalog?: AgentReferenceCandidate[];
+  /** Verified designer pins active for this turn (current or carried from an earlier turn). */
+  imagePins?: AgentImagePinContext;
   referenceRecovery?: ImageReferenceRecovery;
   currentEditRequest?: string;
   confirmedDecompositionMode?: DecompositionMode;
   confirmedBriaChoice?: BriaChoice;
   confirmedImageTarget?: { toolCallId: string; candidate: AgentQuestionCandidate };
-  imageEditBinding?: { toolCallId: string; candidates: AgentQuestionCandidate[] };
+  imageEditBinding?: {
+    toolCallId: string;
+    candidates: AgentQuestionCandidate[];
+    supportingOnly?: boolean;
+  };
   pendingImageQuestion?: Extract<AgentQuestionPrompt, { kind: "image" }>;
   verifiedImageDimensions?: Map<string, VerifiedImageDimensions>;
   brandContext?: BrandContext;

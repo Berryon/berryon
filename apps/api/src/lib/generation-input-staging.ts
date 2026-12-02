@@ -29,6 +29,7 @@ export function getGenerationMediaReferences(input: SubmitGenerationRequest): st
   const moodboard = input.metadata?.moodboard;
   return [
     ...references,
+    ...(input.metadata?.exactLogo ? [input.metadata.exactLogo.logoUrl] : []),
     ...(moodboard?.sourceReferenceImages ?? []),
     ...(moodboard?.appliedReferenceImages ?? []),
   ];

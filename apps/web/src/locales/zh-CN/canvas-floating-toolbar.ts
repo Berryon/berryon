@@ -49,6 +49,8 @@ export const floatingToolbar = {
   compressResultName: "{{name}}（已压缩）",
   remix: "重新生成",
   inpaint: "局部重绘",
+  pinToChat: "点选标注",
+  pinToChatHelp: "在图上点出具体位置，告诉 Agent 每处要怎么改。",
   annotationEdit: "画图修改",
   crop: "裁剪",
   inpaintUnavailableGenerating: "请等待图片生成完成",

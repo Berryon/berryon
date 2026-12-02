@@ -1,3 +1,4 @@
+import { logoPlacementSchema } from "./exact-logo";
 import { mediaReferenceSchema } from "./media-reference";
 /**
  * Operation-tagged request payloads for generation tasks.
@@ -97,6 +98,7 @@ export const generationTaskAgentOriginSchema = z.object({
 export type GenerationTaskAgentOrigin = z.infer<typeof generationTaskAgentOriginSchema>;
 
 export const generationTaskAgentArtifactSchema = z.object({
+  editBaseUrl: mediaReferenceSchema.optional(),
   intent: z.string().min(1).max(160).optional(),
   supersedesShapeIds: z.array(z.string().min(1).max(4_000)).max(6).default([]),
 });
@@ -113,6 +115,7 @@ export const generationTaskMetadataSchema = z.object({
   moodboard: generationTaskMoodboardMetadataSchema.optional(),
   agent: generationTaskAgentOriginSchema.optional(),
   agentArtifact: generationTaskAgentArtifactSchema.optional(),
+  exactLogo: logoPlacementSchema.extend({ logoUrl: mediaReferenceSchema }).optional(),
   layerizeBilling: generationTaskLayerizeBillingSchema.optional(),
 });
 export type GenerationTaskMetadata = z.infer<typeof generationTaskMetadataSchema>;

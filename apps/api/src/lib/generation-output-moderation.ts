@@ -1,10 +1,13 @@
-import sharp from "sharp";
+import { normalizeForModeration } from "@repo/media-processor/image-processing";
+
 import {
   callModeration,
   isModerationConfigured,
   isSexualFlagged,
   logModerationUnavailable,
 } from "./apimart-moderation";
+
+export { normalizeForModeration };
 
 // Output gate for the legacy worker path (apps/api/src/lib/fal-task-runner.ts).
 //
@@ -21,9 +24,6 @@ import {
 //
 // 768px is still far more detail than the classifier's own internal resolution, and the sharp resize
 // costs ~60ms. Images are moderated in parallel, so the delay is per submission, not per image.
-
-const NORMALIZE_MAX_EDGE = 768;
-const NORMALIZE_QUALITY = 88;
 
 // Reported on the task so the user sees the localized content-policy message and the credits refund.
 export const OUTPUT_BLOCKED_ERROR_CODE = "GENERATION_OUTPUT_BLOCKED";
@@ -50,18 +50,6 @@ export function isOutputModerationEnabled(): boolean {
 
 export function shouldOutputFailClosed(): boolean {
   return process.env.GENERATION_OUTPUT_MODERATION_FAIL_CLOSED === "1";
-}
-
-export async function normalizeForModeration(bytes: Buffer | Uint8Array): Promise<Buffer> {
-  return await sharp(Buffer.from(bytes))
-    .resize({
-      width: NORMALIZE_MAX_EDGE,
-      height: NORMALIZE_MAX_EDGE,
-      fit: "inside",
-      withoutEnlargement: true,
-    })
-    .jpeg({ quality: NORMALIZE_QUALITY })
-    .toBuffer();
 }
 
 /** One call per image, issued in parallel: the endpoint accepts exactly one image per request. */
@@ -104,12 +92,19 @@ export async function moderateGeneratedImages(
  */
 export async function resolveOutputModerationFailure(
   images: readonly GeneratedImageLike[],
+  options: { requireVerdict?: boolean } = {},
 ): Promise<{ errorCode: string; errorMessage: string } | null> {
   if (!isOutputModerationEnabled()) return null;
   const verdict = await moderateGeneratedImages(images);
   if (verdict.kind === "clear") return null;
   if (verdict.kind === "unavailable") {
     logModerationUnavailable("image", verdict.reason);
+    if (options.requireVerdict)
+      return {
+        errorCode: "GENERATION_OUTPUT_MODERATION_UNAVAILABLE",
+        errorMessage:
+          "The generated image could not be reviewed. Please try again. No credits were consumed.",
+      };
     if (!shouldOutputFailClosed()) return null;
   }
   return { errorCode: OUTPUT_BLOCKED_ERROR_CODE, errorMessage: OUTPUT_BLOCKED_ERROR_MESSAGE };

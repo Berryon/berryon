@@ -1,6 +1,7 @@
 import {
   ArrowsOutSimpleIcon,
   CropIcon,
+  MapPinIcon,
   PencilSimpleIcon,
   PlayPauseIcon,
 } from "@phosphor-icons/react";
@@ -40,6 +41,7 @@ interface FloatingToolbarProps {
   remixStatus: CanvasRemixStatus;
   onActivateRemix: () => void;
   onStartAnnotationEdit?: (shapeId: TLShapeId) => void;
+  onStartPinMode?: (shapeId: TLShapeId) => void;
   onStartCompress?: (shapeId: TLShapeId) => void;
   onStartVideoEdit?: (shapeId: TLShapeId) => void;
 }
@@ -55,6 +57,7 @@ function FloatingToolbarActions({
   remixStatus,
   onActivateRemix,
   onStartAnnotationEdit,
+  onStartPinMode,
   onStartCompress,
   onStartVideoEdit,
 }: FloatingToolbarProps) {
@@ -230,6 +233,20 @@ function FloatingToolbarActions({
     const shape = getSelectedShape();
     if (shape?.type !== "image") return;
     onStartAnnotationEdit?.(shape.id);
+  };
+
+  const handlePinMode = () => {
+    const meta = getSelectedImageMeta();
+    if (meta?.source === "generating" || meta?.source === "decomposing") {
+      toast.error(t("floatingToolbar.annotationEditUnavailableGenerating"));
+      return;
+    }
+    if (meta?.source === "uploading") {
+      toast.error(t("floatingToolbar.annotationEditUnavailableUploading"));
+      return;
+    }
+    const shape = getSelectedShape();
+    if (shape?.type === "image") onStartPinMode?.(shape.id);
   };
 
   const handleDecompose = async () => {
@@ -498,6 +515,23 @@ function FloatingToolbarActions({
               onActivate={onActivateRemix}
               compact={compact}
             />
+            {onStartPinMode ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={handlePinMode}
+                    className={toolbarButtonClassName}
+                    aria-label={t("floatingToolbar.pinToChat")}
+                    data-image-pin-entry
+                  >
+                    <MapPinIcon className="h-4 w-4" />
+                    {!compact && <span>{t("floatingToolbar.pinToChat")}</span>}
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top">{t("floatingToolbar.pinToChatHelp")}</TooltipContent>
+              </Tooltip>
+            ) : null}
             <Tooltip>
               <TooltipTrigger asChild>
                 <button

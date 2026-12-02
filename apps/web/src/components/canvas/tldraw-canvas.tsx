@@ -53,6 +53,7 @@ import { ChatPanel } from "./chat-panel";
 import { CropAwareCanvasTools } from "./crop-aware-canvas-tools";
 import { GeneratingOverlay } from "./generating-overlay";
 import { GenerationTaskSync } from "./generation-task-sync";
+import { ImagePinCanvasLayer } from "./image-pin-canvas-layer";
 import { InpaintingOverlay } from "./inpainting-overlay";
 import { PickRefImageOverlay } from "./pick-ref-image-overlay";
 import { ScriptToolbar } from "./script-toolbar";
@@ -489,6 +490,7 @@ export function TldrawCanvas({
           options={{ createTextOnCanvasDoubleClick: false }}
           components={{
             InFrontOfTheCanvas,
+            OnTheCanvas: ImagePinCanvasLayer,
             LoadingScreen,
             ...tldrawErrorComponents,
             ...uiComponents,

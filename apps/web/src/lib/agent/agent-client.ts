@@ -253,6 +253,7 @@ export function toOptimisticMessageSegments(
           version: skillVersion ?? "pending",
         },
       };
+    if (segment.type === "pins") return segment;
     return {
       type: "references",
       items: segment.items.map((item) => ({

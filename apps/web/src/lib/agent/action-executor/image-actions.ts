@@ -139,7 +139,7 @@ export function executeGenerationTaskSubmitted(
         heartbeatAt: null,
         createdAt: now,
         // A persisted task received after SSE can have an earlier server timestamp.
-        updatedAt: isDecomposing ? new Date(0).toISOString() : now,
+        updatedAt: isDecomposing || action.status === "succeeded" ? new Date(0).toISOString() : now,
       },
     ]);
     void taskStore

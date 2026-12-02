@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
 import { useSelectionState } from "@/hooks/use-selection-state";
+import { useAgentStore } from "@/stores/use-agent-store";
+import { useComposerPins } from "@/stores/use-composer-pins";
 import { focusAnnotationShape } from "./annotation-edit-overlay-layout";
 import { useCanvasMediaPreview } from "./canvas-media-preview";
 import { FloatingActionBar } from "./floating-action-bar";
@@ -10,6 +12,7 @@ import { ImageAnnotationEditOverlay } from "./image-annotation-edit-overlay";
 import { ImageCompressDialog } from "./image-compress-dialog";
 import { ImageCropOverlay } from "./image-crop-overlay";
 import { ImageExpandOverlay } from "./image-expand-overlay";
+import { ImagePinModeBar } from "./image-pin-mode-bar";
 import { ShapeInfoButton } from "./shape-info-button";
 import { SketchBoardPanel } from "./sketch-board-panel";
 import { useCanvasRemixSession } from "./use-canvas-remix-session";
@@ -138,8 +141,25 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
 
   const closeImageCompress = useCallback(() => setCompressShapeId(null), []);
 
+  const pinModeShapeId = useComposerPins((state) => state.pinModeShapeId);
+  const startPinMode = useCallback(
+    (shapeId: TLShapeId) => {
+      // Pins travel with an Agent message, so the composer switches to the Agent.
+      const agent = useAgentStore.getState();
+      if (agent.chatComposerMode !== "agent") agent.setChatComposerMode("agent", projectId ?? null);
+      agent.openPanel();
+      useComposerPins.getState().setPinMode(shapeId);
+    },
+    [projectId],
+  );
+
   const isEditingImage =
-    cropMode || expandMode || annotationEditMode || compressShapeId || sketchEditing;
+    cropMode ||
+    expandMode ||
+    annotationEditMode ||
+    compressShapeId ||
+    sketchEditing ||
+    pinModeShapeId;
   const setMediaEditing = useCanvasMediaPreview()?.setEditing;
   useLayoutEffect(() => {
     setMediaEditing?.(Boolean(isEditingImage));
@@ -164,6 +184,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           remixStatus={remixSession.status}
           onActivateRemix={remixSession.activate}
           onStartAnnotationEdit={startAnnotationEdit}
+          onStartPinMode={startPinMode}
           onStartCompress={startImageCompress}
           onStartVideoEdit={setVideoEditShapeId}
         />
@@ -201,6 +222,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           onClose={closeAnnotationEdit}
         />
       ) : null}
+      {pinModeShapeId ? <ImagePinModeBar /> : null}
       {projectId && compressShapeId ? (
         <ImageCompressDialog
           projectId={projectId}

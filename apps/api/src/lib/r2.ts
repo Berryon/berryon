@@ -101,7 +101,7 @@ export async function uploadToR2(options: UploadOptions): Promise<UploadResult> 
   const config = getR2Config();
 
   const command = new PutObjectCommand({
-    Bucket: config.bucketName,
+    Bucket: resolveR2Bucket(options.key),
     Key: options.key,
     Body: options.data,
     ContentType: options.contentType,

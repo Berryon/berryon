@@ -52,6 +52,9 @@ const steerRoute = new Hono()
         const normalized = normalizeUserMessage(body);
         if (!normalized.message || normalized.message.length > 10_000)
           return errors.badRequest(c, "Message content must be between 1 and 10000 characters");
+        // Pins are verified and rendered when a run starts; queue them as the next message.
+        if (normalized.pins?.length)
+          return errors.badRequest(c, "Image pins must be sent as a new message");
         const moodboardContext = body.moodboardId
           ? await loadMoodboardContext(session.user.id, body.moodboardId)
           : null;

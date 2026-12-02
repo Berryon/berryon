@@ -170,3 +170,108 @@ test("restoring an editor draft removes obsolete skill chips and keeps the messa
   assert.deepEqual(restored.editorJson.content?.[0].content, [text]);
   assert.deepEqual(restored.content, [{ type: "text", content: text.text }]);
 });
+
+test("inline pins become one ordered pins segment numbered by message order", () => {
+  const pinNode = (pinId: string, x: number, note: string, number = 9) => ({
+    type: "composerPin",
+    attrs: {
+      pinId,
+      number,
+      imageUrl: "https://cdn.berryon.ai/projects/p/images/original.png",
+      shapeId: "shape:poster",
+      imageLabel: "Poster",
+      x,
+      y: 0.5,
+      note,
+    },
+  });
+  const serialized = serializeComposerDocument({
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Two directions on the original " },
+          pinNode("pin-b", 0.4999, " 杯身换宝蓝 "),
+          pinNode("pin-a", 0.25, ""),
+        ],
+      },
+    ],
+  });
+  assert.equal(serialized.text, "Two directions on the original ");
+  assert.deepEqual(
+    serialized.pins.map((pin) => [pin.pinId, pin.number]),
+    [
+      ["pin-b", 1],
+      ["pin-a", 2],
+    ],
+  );
+  const pins = serialized.content.at(-1);
+  assert.deepEqual(pins, {
+    type: "pins",
+    items: [
+      {
+        id: "pin-b",
+        number: 1,
+        image: {
+          url: "https://cdn.berryon.ai/projects/p/images/original.png",
+          shapeId: "shape:poster",
+          label: "Poster",
+        },
+        x: 0.4999,
+        y: 0.5,
+        note: "杯身换宝蓝",
+      },
+      {
+        id: "pin-a",
+        number: 2,
+        image: {
+          url: "https://cdn.berryon.ai/projects/p/images/original.png",
+          shapeId: "shape:poster",
+          label: "Poster",
+        },
+        x: 0.25,
+        y: 0.5,
+      },
+    ],
+  });
+  // Trimming keeps the pins after the text.
+  assert.deepEqual(trimComposerContent(serialized.content).at(-1), pins);
+  const first = trimComposerContent(serialized.content)[0];
+  assert.deepEqual(first, { type: "text", content: "Two directions on the original" });
+});
+
+test("a pin needs its own instruction or message text before it can be sent", () => {
+  const pin = {
+    id: "pin-1",
+    number: 1,
+    image: { url: "https://cdn.berryon.ai/a.png" },
+    x: 0.5,
+    y: 0.5,
+  };
+  assert.equal(hasComposerContent([{ type: "pins", items: [pin] }]), false);
+  assert.equal(hasComposerContent([{ type: "pins", items: [{ ...pin, note: "blue" }] }]), true);
+  assert.equal(
+    hasComposerContent([
+      { type: "text", content: "make it blue" },
+      { type: "pins", items: [pin] },
+    ]),
+    true,
+  );
+});
+
+test("invalid pin nodes are dropped instead of sent", () => {
+  const serialized = serializeComposerDocument({
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "composerPin", attrs: { pinId: "p", imageUrl: "https://cdn/a.png", x: 2, y: 0 } },
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(serialized.pins, []);
+  assert.deepEqual(serialized.content, []);
+});

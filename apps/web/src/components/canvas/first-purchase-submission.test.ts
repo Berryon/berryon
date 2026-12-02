@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
+import type { ComposerPinAttrs } from "@/stores/use-composer-pins";
 import { canClearCapturedDraft } from "./chat-composer-intent";
 
 const sources = {
@@ -39,12 +40,14 @@ function setup(
     gate = async () => true,
     mode = "agent",
     pending = false,
+    pins = [],
     userId = "user",
     unresolved = false,
   }: {
     gate?: () => Promise<boolean>;
     mode?: string;
     pending?: boolean;
+    pins?: ComposerPinAttrs[];
     userId?: string;
     unresolved?: boolean;
   } = {},
@@ -60,6 +63,7 @@ function setup(
   ).code;
   const events: string[] = [];
   const snapshot = {
+    pins,
     content: [{ type: "text", content: "draw a forest" }],
     references: [
       {
@@ -173,6 +177,7 @@ function setup(
       events.push("placeholder");
       return "shape";
     },
+    selectPollableGenerationTaskIds: () => [],
     useGenerationTaskStore: {
       getState: () => ({
         submitVideoTask: async () => {
@@ -198,6 +203,26 @@ test("composer Agent/image/video first-use interception keeps attachments and dr
     const { invoke, events, lock, busy } = setup("composer", { mode });
     await invoke();
     assert.deepEqual(events, mode === "agent" ? ["gate", "info"] : ["gate"]);
+    assert.equal(lock.current, false);
+    assert.equal(busy.current, false);
+  }
+});
+
+test("direct generation retains a pinned draft before opening purchase or creating a task", async () => {
+  const pin: ComposerPinAttrs = {
+    pinId: "pin-cup",
+    number: 1,
+    imageUrl: "https://cdn.berryon.ai/projects/p/images/poster.png",
+    shapeId: "shape:poster",
+    imageLabel: "Poster",
+    x: 0.5,
+    y: 0.7,
+    note: "Make the cup blue",
+  };
+  for (const mode of ["generate-image", "generate-video"]) {
+    const { invoke, events, lock, busy } = setup("composer", { mode, pins: [pin] });
+    await invoke();
+    assert.deepEqual(events, ["info"]);
     assert.equal(lock.current, false);
     assert.equal(busy.current, false);
   }

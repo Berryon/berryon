@@ -12,6 +12,7 @@ import type { AgentModelIdentity, AgentModelSessionRequest } from "../../lib/age
 import type { AgentSteeringController } from "./agent-steering-controller";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import type { EmitActionContext, GenerationOverrides } from "./emit-action";
+import type { AgentImagePinContext } from "./image-pins";
 import type { ImageReferenceRecovery } from "./image-reference-recovery";
 import type { MastraAgentLanguageModel } from "./mastra-model";
 import type { AgentReferenceCandidate } from "./prompt-messages";
@@ -44,6 +45,7 @@ export interface RunMastraAgentRuntimeParams {
   aiService: EmitActionContext["aiService"];
   generationOverrides?: GenerationOverrides;
   referenceCatalog?: AgentReferenceCandidate[];
+  imagePins?: AgentImagePinContext;
   brandContext?: EmitActionContext["brandContext"];
   brandKitSnapshot?: AgentMessageBrandKitSegment;
   moodboardContext?: EmitActionContext["moodboardContext"];

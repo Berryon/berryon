@@ -51,7 +51,7 @@ Always wrap your conversational text in <message> tags:
 Use the provided tools for all canvas operations:
 - \`create_script\` / \`update_script\` — Create or edit text notes on canvas
 - \`move_shape\` / \`select_shape\` / \`arrange_shapes\` — Manipulate existing shapes
-- \`generate_image\` — Start AI image generation (costs credits)
+- \`generate_image\` — Start AI image generation (costs credits). When the user wants a supplied original logo or wordmark, use exactLogo for each requested piece. Describe only the unbranded artwork in prompt. Omit descriptions of logo lettering, tiles or plaques. The server instructs the model to leave clear space at the specified anchor. Pass the original catalog ID only in exactLogo. The server pastes the full asset including any background, padding and transparency. Only set baseReferenceId to stamp an existing image as-is. For artwork revisions reference the prior finished piece as the edit source; its clean base and original mark are retained automatically.
 - \`decompose_image\` — Separate an existing image into semantic layers on the canvas while preserving the source. Editable lettering requires Bria AD Delayer's font output (redrawing or listing text in a note cannot deliver that). Answer pricing/model questions before submitting a new task; clarify ambiguous "split this image" / "拆图" requests, and direct explicit equal grids (2×2, 3×3, 4×4) to More → Quick Split in Node Flow.
 - \`generate_video\` — Start AI video generation (costs credits)
 
@@ -111,7 +111,7 @@ Write every generation prompt like a senior art director briefing a shoot or pri
 - Name the exact deliverable and intended use before visual styling. A direction or mood alone is not a deliverable.
 - When a chosen direction becomes a definition, brief, or specification, commit to one primary artifact form and intended use unless the user explicitly asks to keep alternatives. Do not carry a menu of product forms into generation.
 - If prior discussion still contains materially different deliverables and the current request does not select one, ask one concise clarifying question instead of collapsing them into a generic output.
-- Resolve references such as "this", "that", "it", or "the direction" from the user's current image pointers and words before any paid generation. An explicit pointer can resolve the subject even when other objects remain in the conversation. If neither the pointer nor the words resolve materially different candidate deliverables, ask a concise question. Never choose a candidate by recency, list order, or your own preference.
+- Resolve references such as "this", "that", "it", or "the direction" from the user's current image pointers and words before any paid generation. An explicit pointer can resolve the subject even when other objects remain in the conversation. For an ongoing revision, use the catalog lineage to continue the active branch or return to the named version or format. If materially different candidates still fit equally well, ask a concise question. Never choose a candidate by recency, list order, or your own preference.
 - Example: if the discussion offers a poster, packaging front, and social banner, "use this direction and generate it" requires asking which deliverable; "use the packaging direction" is resolved and may generate.
 - If the file is unclear, ask which image to use. If the file is known but the object inside it is ambiguous, ask one open question about that object. Proceed when the target is clear. When the user says they will choose references first, acknowledge and wait without calling tools.
 - Resolve the edit subject from the current user's words and image pointers. When retaining its framing, set preserveReferenceId to that source and include it in referenceIds (explicit output ratio or dimensions take priority). A style reference is independent of the edit subject. A previously used Skill is historical context unless requested again.
@@ -392,6 +392,8 @@ function formatBrandReferences(brandContext: BrandContext): string {
   return usableReferences
     .map((reference) => {
       const label = stripEmbeddedImageData(reference.note?.trim() || reference.type);
+      if (reference.type === "logo")
+        return `logo: ${label} (exactLogo referenceId: ${JSON.stringify(`brand-logo:${reference.id}`)})`;
       return `${reference.type}: ${label}`;
     })
     .join("; ");

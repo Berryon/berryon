@@ -24,6 +24,10 @@ import { discardPendingGenerationDraft } from "@/lib/pending-generation-draft-st
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
+import {
+  selectPollableGenerationTaskIds,
+  useGenerationTaskStore,
+} from "@/stores/use-generation-task-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import { AgentAppendQueueDock } from "./agent-append-queue-dock";
 import { useHomeGenerationDraft } from "./auto-generate-on-mount";
@@ -51,11 +55,13 @@ import { createUploadingReferenceImage, uploadReferenceImageFile } from "./refer
 import { resolveSketchComposerReferences } from "./sketch-composer-references";
 import { SkillPicker } from "./skill-picker";
 import { useChatDirectGenerationSend } from "./use-chat-direct-generation-send";
+import { useComposerPinBridge } from "./use-composer-pin-bridge";
 
 const EMPTY_DOCUMENT: SerializedComposerDocument = {
   content: [],
   text: "",
   references: [],
+  pins: [],
   editorJson: { type: "doc", content: [{ type: "paragraph" }] },
 };
 
@@ -124,6 +130,7 @@ export function ChatPanelComposer({
     editor: canvasEditor,
     enabled: !disabled && !isSessionPending && !!session?.user.id && chatComposerMode === "agent",
   });
+  useComposerPinBridge(composerEditorRef, document.pins, chatComposerMode === "agent");
   const handleDirectGenerationSend = useChatDirectGenerationSend({
     editor: canvasEditor,
     projectId,
@@ -377,6 +384,10 @@ export function ChatPanelComposer({
       }
 
       if (!snapshot.skill && chatComposerMode !== "agent") {
+        if (snapshot.pins.length) {
+          toast.info(t("chat.pins.agentModeRequired"));
+          return;
+        }
         if (!extractGenerationPrompt(snapshot.content)) return;
         if (chatComposerMode === "generate-image" && snapshot.references.length > referenceLimit) {
           toast.error(t("chat.referenceLimit", { count: referenceLimit }));
@@ -425,6 +436,12 @@ export function ChatPanelComposer({
         const directGeneration = !snapshot.skill && chatComposerMode !== "agent";
         if (directGeneration && (await promptFirstPurchase(session.user.id))) return;
         if (useAIStore.getState().projectId !== projectId) return;
+        if (!directGeneration) {
+          const store = useGenerationTaskStore.getState();
+          const ids = selectPollableGenerationTaskIds(store);
+          if (store.currentProjectId === projectId && ids.length)
+            void store.refreshTasks(ids.slice(0, 100)).catch(console.error);
+        }
         snapshot = await resolveSketchComposerReferences(canvasEditor, projectId, snapshot);
         if (useAIStore.getState().projectId !== projectId) return;
         if (!directGeneration) {

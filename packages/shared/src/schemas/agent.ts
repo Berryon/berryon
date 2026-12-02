@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PAID_PLAN_TIERS } from "../config/plans";
 import { agentContextSchema } from "./agent-context";
+import { agentComposerPinsSegmentSchema, agentMessagePinsSegmentSchema } from "./agent-pins";
 import { agentQuestionReceiptSchema, agentQuestionSchema } from "./agent-question";
 import { agentSkillMetadataSchema } from "./agent-skills";
 import { aiModelSchema, videoModelSchema } from "./ai-image";
@@ -377,6 +378,7 @@ export const agentComposerSegmentSchema = z.discriminatedUnion("type", [
   agentComposerTextSegmentSchema,
   agentComposerReferencesSegmentSchema,
   agentComposerSkillSegmentSchema,
+  agentComposerPinsSegmentSchema,
 ]);
 
 export const agentComposerContentSchema = z
@@ -386,6 +388,9 @@ export const agentComposerContentSchema = z
   .superRefine((segments, context) => {
     if (segments.filter((segment) => segment.type === "skill").length > 1) {
       context.addIssue({ code: "custom", message: "Choose one effect Skill per message" });
+    }
+    if (segments.filter((segment) => segment.type === "pins").length > 1) {
+      context.addIssue({ code: "custom", message: "Send all image pins in one ordered list" });
     }
     const referenceCount = segments.reduce(
       (count, segment) => count + (segment.type === "references" ? segment.items.length : 0),
@@ -407,6 +412,7 @@ export const agentMessageSegmentSchema = z.discriminatedUnion("type", [
   agentMessageBrandKitSegmentSchema,
   agentMessageErrorSegmentSchema,
   agentMessageSkillSegmentSchema,
+  agentMessagePinsSegmentSchema,
 ]);
 
 // --- Agent Runtime v2 event schemas ---

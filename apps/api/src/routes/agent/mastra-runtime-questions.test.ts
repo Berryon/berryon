@@ -13,6 +13,8 @@ import { readMastraQuestionCheckpoint } from "./mastra-question";
 import { runMastraAgentRuntime } from "./mastra-runtime";
 import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
 import { buildAgentSessionRequest } from "./model-request";
+import { preparePinModelViews, restorePinModelViews } from "./pin-model-views";
+import { pinnedModelInput } from "./pin-model-views.test-helpers";
 import { loadQuestionCanvasContext } from "./question-canvas-context";
 import { buildAgentTools } from "./tools";
 
@@ -85,6 +87,7 @@ const second: AgentQuestionPrompt = {
 
 async function fixture(replies: unknown[][]) {
   const model = new MastraLanguageModelV2Mock({
+    supportedUrls: { "image/*": [/^https:/] },
     doStream: async (): Promise<{ stream: ReadableStream }> => {
       const parts = replies.shift();
       if (!parts) throw new Error("Unexpected extra model call");
@@ -698,4 +701,79 @@ it("keeps the decomposition source picker available when the model omits a targe
     }),
   );
   expect(submitGenerationTask).not.toHaveBeenCalled();
+});
+
+it("suspends with byte-free pin references and restores the same model images from a verified original", async () => {
+  const { params, beforeSuspend, questions, onSuspend, model } = await fixture([
+    call("target", "ask_user", first),
+    [
+      { type: "text-start", id: "t" },
+      { type: "text-delta", id: "t", delta: "<message>Got it.</message>" },
+      { type: "text-end", id: "t" },
+    ],
+  ]);
+  const { url, deps, pins, images, initialMessages, canvasContext, bytes } = await pinnedModelInput(
+    params.userId,
+  );
+  const request = { ...params.request, initialMessages };
+  const prepared = preparePinModelViews(params.model, request, params.runId, images);
+  await runMastraAgentRuntime({ ...params, ...prepared, imagePins: { carried: false, pins } });
+  expect(onSuspend).toHaveBeenCalledOnce();
+  const pending = onSuspend.mock.calls[0][0];
+  const restored = {
+    ...params,
+    ...pending.updatedContext,
+    imagePins: { carried: false, pins },
+    canvasContext,
+  };
+  const store = await questions.storage.getStore("workflows");
+  const snapshots = await Promise.all(
+    ["agentic-loop", "executionWorkflow"].map((workflowName) =>
+      store!.loadWorkflowSnapshot({ workflowName, runId: params.runId }),
+    ),
+  );
+  for (const record of [...snapshots, beforeSuspend.mock.calls[0][2], pending.updatedContext]) {
+    const saved = JSON.stringify(record);
+    expect(saved).toContain("Berryon pin view");
+    for (const value of bytes) expect(saved).not.toContain(value);
+  }
+  await expect(
+    restorePinModelViews(params.model, restored, {
+      ...deps,
+      readBytes: async () => Buffer.from("changed-pixels"),
+    }),
+  ).rejects.toMatchObject({ code: "PIN_IMAGE_CHANGED" });
+  await expect(
+    restorePinModelViews(params.model, restored, {
+      ...deps,
+      accessibleKeys: async () => new Set(),
+    }),
+  ).rejects.toMatchObject({ code: "PIN_IMAGE_FORBIDDEN" });
+  await runMastraAgentRuntime({
+    ...restored,
+    model: await restorePinModelViews(params.model, restored, deps),
+    questions: {
+      ...questions,
+      resume: {
+        toolCallId: "target",
+        question: first,
+        answer: "readers",
+        stepOffset: 1,
+        priorSegments: [],
+      },
+    },
+  });
+  expect(failAgentRun).not.toHaveBeenCalled();
+  expect(finalizeAgentRun).toHaveBeenCalledOnce();
+  expect(model.doStreamCalls).toHaveLength(2);
+  for (const { prompt } of model.doStreamCalls) {
+    const input = prompt
+      .filter((message) => message.role === "user")
+      .flatMap((message) => message.content);
+    const files = input.flatMap((part) => (part.type === "file" ? [part.data] : []));
+    expect(files).toEqual([
+      { type: "url", url: new URL(url) },
+      ...bytes.map((data) => ({ type: "data", data })),
+    ]);
+  }
 });

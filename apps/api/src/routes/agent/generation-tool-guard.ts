@@ -3,6 +3,9 @@ import type { AgentContextInput } from "@repo/shared";
 const GENERATION_TOOL_NAMES = new Set(["generate_image", "generate_video", "create_character"]);
 const YEAR_LIKE_MARKER = /(?<!\d)(?:1\d{3}|20\d{2}|21\d{2})(?!\d)/g;
 const PIXEL_DIMENSIONS = /(?<!\d)\d+\s*(?:px\s*)?[x×]\s*\d+\s*(?:px\b|pixels?\b|像素)/gi;
+// A bare four-digit hashtag can be a printed year. Short color notation requires a color label.
+const HEX_COLOR =
+  /#[0-9a-f]{6}(?:[0-9a-f]{2})?(?![\w-])|(?:\b(?:colou?r|background(?:-colou?r)?|fill|stroke|palette|hex)|色值|色号|颜色)\s*[:=：]?\s*#[0-9a-f]{4}(?![\w-])/gi;
 const PROVENANCE_MARKER =
   /(?:\b(?:engraved|printed|visible|small|historic|historical|founding|establishment)\b.{0,24}\b(?:date|year)\b|\b(?:date|year)\b.{0,24}\b(?:mark|number|text|label|engraving|stamp)\b|\b(?:est\.?|established|since|founded)\b|(?:刻|印|标|显示|小|历史|创立|成立).{0,12}(?:日期|年份|年代数字)|(?:日期|年份|年代数字).{0,12}(?:标记|编号|文字|刻字))/i;
 const NEGATED_PROVENANCE_MARKER =
@@ -40,7 +43,7 @@ export function detectGenerationProvenanceViolation(
 }
 
 function yearMarkers(text: string) {
-  return text.replace(PIXEL_DIMENSIONS, " ").match(YEAR_LIKE_MARKER) ?? [];
+  return text.replace(PIXEL_DIMENSIONS, " ").replace(HEX_COLOR, " ").match(YEAR_LIKE_MARKER) ?? [];
 }
 
 export function extractCommittedIdentityAnchors(

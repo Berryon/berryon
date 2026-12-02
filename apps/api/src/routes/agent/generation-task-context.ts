@@ -2,6 +2,7 @@ import type { AgentTaskSummary } from "@repo/shared";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";
 import { generationTasks } from "../../db/schema";
+import { normalizeGenerationTaskResults } from "../../lib/generation-task-result-compat";
 import { withTaskCreditReceipts } from "../../lib/task-credit-receipt";
 
 const RECENT_GENERATION_TASK_LIMIT = 10;
@@ -81,7 +82,7 @@ export async function loadRecentGenerationTaskContext(projectId: string, userId:
     recentGeneratedImages: rows
       .filter((row) => row.source === "agent" && row.status === "succeeded")
       .flatMap((row) =>
-        (row.results ?? []).flatMap((result, index) =>
+        (normalizeGenerationTaskResults(row.results) ?? []).flatMap((result, index) =>
           result.mediaType === "image"
             ? [
                 {

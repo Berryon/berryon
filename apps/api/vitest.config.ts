@@ -9,6 +9,10 @@ dotenv.config({ path: path.resolve(__dirname, ".env") });
 // All other tests retain the existing cleanup and serial execution.
 const unitTests = [
   "allowed-origins",
+  "generated-image-upload",
+  "composition-provenance",
+  "compose-existing-image",
+  "generation-output-moderation",
   "live-smoke-selection",
   "agent-image-resolver",
   "agent-model/remote-image-retry",
@@ -48,6 +52,10 @@ const unitTests = [
   "pricing/quote-credits-gpt2-auto",
   "pricing/quote-video-seedance",
 ].map((name) => `src/lib/${name}.test.ts`);
+unitTests.push(
+  "src/routes/agent/exact-logo.test.ts",
+  "src/routes/agent/logo-edit-dispatch.test.ts",
+);
 unitTests.push("scripts/design-eval/runner.test.ts", "scripts/design-eval/orchestrate.test.ts");
 unitTests.push("src/routes/agent/web-search.test.ts");
 unitTests.push("src/routes/agent/web-fetch.test.ts");
@@ -57,8 +65,14 @@ unitTests.push("src/routes/agent/mastra-runtime-error.test.ts");
 unitTests.push("src/routes/agent/mastra-runtime-questions.test.ts");
 unitTests.push("src/routes/agent/question-canvas-context.test.ts");
 unitTests.push("src/routes/agent/question-client-delivery.test.ts");
-unitTests.push("src/routes/agent/image-edit-target.test.ts");
+unitTests.push(
+  "src/routes/agent/image-edit-target.test.ts",
+  "src/routes/agent/image-edit-decomposition.test.ts",
+);
 unitTests.push("src/routes/agent/prompt.test.ts");
+unitTests.push("src/routes/agent/image-revisions.test.ts");
+unitTests.push("src/routes/agent/generation-placeholders.test.ts");
+unitTests.push("src/routes/agent/image-pins.test.ts");
 unitTests.push("src/routes/agent/skill-registry.test.ts");
 unitTests.push("src/routes/agent/expand-script.test.ts");
 unitTests.push("src/routes/agent/extract-assets.test.ts");

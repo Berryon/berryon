@@ -26,11 +26,13 @@ import {
 import { failAgentRun } from "./agent-run-persistence";
 import { createAgentSteeringController } from "./agent-steering-controller";
 import { currentImageQuestionCandidates, revalidateImageQuestionAnswer } from "./image-edit-target";
+import { ImagePinError } from "./image-pins";
 import { createMastraModel } from "./mastra-model";
 import { readMastraQuestionCheckpoint } from "./mastra-question";
 import { getMastraQuestionStorage } from "./mastra-question-storage";
 import { runMastraAgentRuntime } from "./mastra-runtime";
 import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
+import { restorePinModelViews } from "./pin-model-views";
 import { loadQuestionCanvasContext } from "./question-canvas-context";
 import { questionResponseStream } from "./question-client-delivery";
 
@@ -190,13 +192,21 @@ export async function continueAgentQuestion(
         resolveImageDataUrl: (url, signal) => resolveAgentImageDataUrl(scope.userId, url, signal),
       },
     );
+    let resumedModel: typeof model.model;
+    try {
+      resumedModel = await restorePinModelViews(model.model, runtime);
+    } catch (error) {
+      if (!(error instanceof ImagePinError)) throw error;
+      await stopContinuation(stored, stream, error.code, error.message);
+      return;
+    }
     const [previous] = await db
       .select({ last: max(agentSteps.turnIndex) })
       .from(agentSteps)
       .where(eq(agentSteps.runId, scope.runId));
     await runMastraAgentRuntime({
       ...runtime,
-      model: model.model,
+      model: resumedModel,
       stream,
       aiService,
       steering: createAgentSteeringController(scope),

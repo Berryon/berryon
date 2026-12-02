@@ -6,6 +6,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import type { MentionItem } from "@/hooks/use-mention-items";
 import { focusComposerEditor } from "@/lib/composer-focus";
+import type { ComposerPinCommands } from "@/stores/use-composer-pins";
 import {
   buildComposerReferenceContent,
   removeUnsupportedComposerSkills,
@@ -17,13 +18,14 @@ import {
   getComposerSubmitIntent,
   getImmutableComposerNodes,
 } from "./chat-composer-intent";
+import { COMPOSER_PIN_NODE, ComposerPinNode } from "./chat-composer-pin-node";
 import { type ComposerReferenceAttrs, ComposerReferenceNode } from "./chat-composer-reference-node";
 import { type ComposerSkillAttrs, ComposerSkillNode } from "./chat-composer-skill-node";
 import { planComposerValueSync } from "./chat-composer-value-sync";
 import { createMentionExtension, type SuggestionState } from "./mention-extension";
 import type { RefImage } from "./reference-image-row";
 
-export interface ChatComposerEditorHandle {
+export interface ChatComposerEditorHandle extends ComposerPinCommands {
   clear: () => void;
   confirmPending: () => SerializedComposerDocument | null;
   focus: (position?: "start" | "end") => void;
@@ -157,6 +159,7 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
         mentionExtension,
         ComposerReferenceNode,
         ComposerSkillNode,
+        ComposerPinNode,
       ],
       content: initialDocument ? removeUnsupportedComposerSkills(initialDocument) : value || "",
       editable: !disabled,
@@ -282,6 +285,21 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
           editor.commands.setContent(restored);
           callbacksRef.current.onChange(serializeComposerDocument(restored));
         },
+        insert(pin) {
+          if (!editor) return;
+          const node = editor.schema.nodes[COMPOSER_PIN_NODE].create({ ...pin, number: 0 });
+          const transaction = editor.state.tr.insert(editor.state.doc.content.size - 1, [
+            editor.schema.text(" "),
+            node,
+          ]);
+          editor.view.dispatch(transaction);
+        },
+        update(pinId, patch) {
+          updatePinNodes(editor, pinId, (attrs) => ({ ...attrs, ...patch }));
+        },
+        remove(pinId) {
+          updatePinNodes(editor, pinId, null);
+        },
         updateReference(id, patch) {
           if (!editor) return;
           const transaction = editor.state.tr;
@@ -307,6 +325,25 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
     );
   },
 );
+
+function updatePinNodes(
+  editor: Editor | null,
+  pinId: string,
+  next: ((attrs: Record<string, unknown>) => Record<string, unknown>) | null,
+) {
+  if (!editor) return;
+  const transaction = editor.state.tr;
+  const matches: Array<{ position: number; size: number; attrs: Record<string, unknown> }> = [];
+  editor.state.doc.descendants((node, position) => {
+    if (node.type.name === COMPOSER_PIN_NODE && node.attrs.pinId === pinId)
+      matches.push({ position, size: node.nodeSize, attrs: node.attrs });
+  });
+  for (const match of matches.reverse()) {
+    if (next) transaction.setNodeMarkup(match.position, undefined, next(match.attrs));
+    else transaction.delete(match.position, match.position + match.size);
+  }
+  if (transaction.docChanged) editor.view.dispatch(transaction);
+}
 
 function confirmPendingNodes(editor: Editor) {
   const transaction = editor.state.tr;

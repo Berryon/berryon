@@ -52,6 +52,7 @@ interface RunAgentRuntimeParams {
   aiService: EmitActionContext["aiService"];
   generationOverrides?: GenerationOverrides;
   referenceCatalog?: AgentReferenceCandidate[];
+  imagePins?: EmitActionContext["imagePins"];
   taskSummaries?: EmitActionContext["taskSummaries"];
   brandContext?: EmitActionContext["brandContext"];
   brandKitSnapshot?: AgentMessageBrandKitSegment;
@@ -77,6 +78,7 @@ export async function runAgentRuntime({
   aiService,
   generationOverrides,
   referenceCatalog,
+  imagePins,
   taskSummaries,
   brandContext,
   brandKitSnapshot,
@@ -144,6 +146,7 @@ export async function runAgentRuntime({
       webFetchBudget: { attempts: 0, urls: new Set() },
       generationOverrides,
       referenceCatalog,
+      imagePins,
       taskSummaries,
       brandContext,
       moodboardContext,

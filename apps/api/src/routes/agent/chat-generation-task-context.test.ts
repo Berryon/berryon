@@ -1,11 +1,18 @@
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
-import { agentMessages, agentRuns, agentSteps, generationTasks } from "../../db/schema";
+import {
+  agentMessages,
+  agentRunInputs,
+  agentRuns,
+  agentSteps,
+  generationTasks,
+} from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { createTestProject, createTestUser } from "../../test/setup";
 import { createMockXMLStream, validRequestBody } from "./chat.test-helpers";
+import { loadConversationImageRevisions } from "./conversation-image-revisions";
 import {
   loadDecompositionSource,
   loadRecentGenerationTaskContext,
@@ -58,6 +65,80 @@ describe("Agent Chat generation task context", () => {
     mockMessagesStream.mockImplementation(() =>
       createMockXMLStream("<message>继续处理。</message>"),
     );
+  });
+
+  it("attributes each image to the user turn applied before its own tool call", async () => {
+    const database = getDb();
+    const userId = "task-context-user";
+    const { id: projectId } = await createTestProject(userId);
+    const canvasContext = {
+      shapes: [],
+      selectedShapeIds: [],
+      viewportBounds: { x: 0, y: 0, w: 1, h: 1 },
+    };
+    const [original, steer] = await database
+      .insert(agentMessages)
+      .values(
+        ["Draw the poster", "Now draw a banner"].map((message, i) => ({
+          userId,
+          projectId,
+          role: "user",
+          content: [{ type: "text" as const, content: message }],
+          createdAt: new Date(1000 * (i + 1)),
+        })),
+      )
+      .returning({ id: agentMessages.id });
+    const [run] = await database
+      .insert(agentRuns)
+      .values({ userId, projectId, userMessageId: original.id, status: "completed" })
+      .returning({ id: agentRuns.id });
+    await database.insert(agentRunInputs).values({
+      userId,
+      projectId,
+      runId: run.id,
+      clientSubmissionId: crypto.randomUUID(),
+      status: "applied",
+      userMessageId: steer.id,
+      stepIndex: 1,
+      message: "Now draw a banner",
+      content: [],
+      persistedContent: [],
+      referenceImages: [],
+      canvasContext,
+    });
+    for (const [turnIndex, toolUseId] of ["poster-tool", "banner-tool"].entries()) {
+      await database.insert(agentSteps).values({
+        runId: run.id,
+        turnIndex,
+        responseContent: { toolUseBlocks: [{ toolUseId, name: "generate_image" }] },
+      });
+      await database.insert(generationTasks).values({
+        userId,
+        projectId,
+        source: "agent",
+        status: "succeeded",
+        type: "image_generate",
+        provider: "apimart",
+        providerModel: "seedream-5-pro",
+        requestPayload: {
+          operation: "generate",
+          payload: { prompt: "Poster" },
+          metadata: { agent: { runId: run.id, toolCallId: toolUseId, toolName: "generate_image" } },
+        },
+        results: [
+          {
+            mediaType: "image",
+            mediaId: crypto.randomUUID(),
+            url: `https://cdn.berryon.ai/${toolUseId}.png`,
+          },
+        ],
+      });
+    }
+    const images = await loadConversationImageRevisions(projectId, userId, canvasContext);
+    expect(images.map(({ url, revision }) => [url, revision.round])).toEqual([
+      ["https://cdn.berryon.ai/poster-tool.png", 1],
+      ["https://cdn.berryon.ai/banner-tool.png", 2],
+    ]);
   });
 
   it("describes a previous split and its named layers on the next turn", async () => {

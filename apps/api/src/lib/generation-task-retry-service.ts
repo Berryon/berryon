@@ -46,7 +46,7 @@ type RetriedTask = Pick<
   "providerModel" | "requestPayload" | "type"
 >;
 
-import { getRetryCapability } from "./generation-task-media-inputs";
+import { getRetryCapability, taskResourceReferences } from "./generation-task-media-inputs";
 
 export { getRetryCapability };
 
@@ -197,7 +197,7 @@ async function retryGenerationTasksInternal(input: {
   await assertRetryMediaModerated({ userId: input.userId, tasks: retryInputs });
   for (const task of retryInputs) {
     await assertGenerationPromptModerated(task.requestPayload);
-    await assertMediaResourceAccess(input.userId, getRetryCapability(task).mediaInputs ?? []);
+    await assertMediaResourceAccess(input.userId, taskResourceReferences(task));
     if (task.type === "image_generate") {
       const tagged = extractImageTaskPayload(task.requestPayload);
       if (tagged.operation === "upscale")

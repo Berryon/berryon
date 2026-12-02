@@ -1,68 +1,40 @@
-import { publicMediaAssets } from "@repo/shared";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
-import { createMockServices } from "../../test/mocks";
+import "./image-edit-target.test-setup";
+
+import { mediaKeyFromUrl, publicMediaAssets } from "@repo/shared";
+import { describe, expect, it, vi } from "vitest";
+import { loadLogoCompositions } from "../../lib/composition-provenance";
+import { loadConversationImageRevisions } from "./conversation-image-revisions";
 import { emitPreparedToolAction, prepareToolAction } from "./emit-action";
-import { loadDecompositionSource } from "./generation-task-context";
 import {
   currentImageQuestionCandidates,
   prepareImageEditTarget,
   revalidateImageQuestionAnswer,
 } from "./image-edit-target";
+import { base, palette, photo, scene, shape, style, submit } from "./image-edit-target.test-setup";
 import { projectImageUploads } from "./image-edit-uploads";
 import { loadQuestionCanvasContext } from "./question-canvas-context";
-import type { EmitActionContext } from "./tool-execution";
 
-vi.mock("../../db", () => ({ db: {} }));
-vi.mock("./question-canvas-context", () => ({ loadQuestionCanvasContext: vi.fn() }));
-vi.mock("./image-edit-uploads", () => ({ projectImageUploads: vi.fn() }));
-vi.mock("./generation-task-context", async (original) => ({
-  ...(await original<typeof import("./generation-task-context")>()),
-  loadDecompositionSource: vi.fn(),
-}));
-vi.mock("./decomposition-availability", () => ({ briaDecompositionUnavailable: vi.fn() }));
-const submit = vi.hoisted(() => vi.fn(async () => ({ id: "task", status: "queued" })));
-vi.mock("../../lib/generation-task-service", async () => ({
-  ...(await import("../../lib/generation-task-service-helpers")),
-  submitGenerationTask: submit,
-}));
-const scene = publicMediaAssets["/background-remover/portrait-original.webp"]!.url;
-const style = publicMediaAssets["/background-remover/product-cutout.webp"]!.url;
-const shape = (id: string, url: string) => ({
-  id,
-  type: "image",
-  x: 0,
-  y: 0,
-  w: 100,
-  h: 100,
-  props: { assetUrl: url },
-});
-const photo = shape("shape:photo", scene);
-const palette = shape("shape:palette", style);
-const base = (): EmitActionContext => ({
-  runId: "run",
-  projectId: "project",
-  userId: "user",
-  aiService: createMockServices().aiService,
-  toolResultTexts: [],
-  userMessage: "Edit this image to black and white",
-  referenceCatalog: [],
-  canvasContext: {
-    shapes: [photo, palette],
-    selectedShapeIds: [],
-    viewportBounds: { x: 0, y: 0, w: 100, h: 100 },
-  },
-});
 const generate = (input: Record<string, unknown> = {}) => ({
   name: "generate_image",
   toolUseId: "edit",
   input: { prompt: "Black and white", ...input },
 });
-beforeEach(() => {
-  vi.mocked(projectImageUploads).mockReset().mockResolvedValue([]);
-  vi.mocked(loadDecompositionSource).mockReset();
-  submit.mockClear();
-});
+function pinOn(target: typeof photo, number = 1) {
+  return {
+    id: `pin-${number}`,
+    number,
+    image: { url: target.props.assetUrl, shapeId: target.id },
+    x: 0.28,
+    y: 0.71,
+    note: `change object on ${target.id}`,
+    source: {
+      resourceKey: new URL(target.props.assetUrl).pathname.slice(1),
+      contentHash: "a".repeat(64),
+      width: 1600,
+      height: 2000,
+    },
+  };
+}
 describe("grounding an image edit before paid submission", () => {
   it("requires a choice even when the model supplies a valid but arbitrary subject and accepts only that version", async () => {
     const ctx = base();
@@ -93,6 +65,209 @@ describe("grounding an image edit before paid submission", () => {
     expect(await prepareImageEditTarget(tool, ctx, candidate)).toHaveProperty("question");
     ctx.canvasContext!.shapes = [shape("shape:copy", scene)];
     expect(await revalidateImageQuestionAnswer(candidate, ctx)).toBe(false);
+  });
+  it("resolves the active revision and keeps a historic position sample after the base", async () => {
+    const ctx = base();
+    ctx.referenceCatalog = [photo, palette].map((shape, index) => ({
+      id: `generation:example:${index + 1}`,
+      url: shape.props.assetUrl,
+      label: "Sketch",
+      currentTurn: false,
+      source: "generated_result",
+      revision: {
+        alias: `R${index + 1} of square`,
+        format: "square",
+        round: index + 1,
+        outputIndex: 0,
+        head: index === 1,
+        family: "design",
+      },
+    }));
+    ctx.userMessage = "Keep the second draft, use only the position from round 1";
+    expect(
+      await prepareImageEditTarget(generate({ referenceIds: [photo.id, palette.id] }), ctx),
+    ).toMatchObject({
+      tool: {
+        input: {
+          referenceIds: [palette.id, photo.id],
+          supersedesShapeIds: [palette.id],
+          preserveReferenceId: palette.id,
+        },
+      },
+    });
+    ctx.canvasContext!.shapes = [palette];
+    ctx.userMessage = "Edit the first draft";
+    expect(
+      await prepareImageEditTarget(generate({ referenceIds: [palette.id] }), ctx),
+    ).toMatchObject({
+      tool: { input: { referenceIds: ["generation:example:1"] } },
+      candidates: [{ url: scene }],
+    });
+  });
+  function revisionContext(message: string) {
+    const ctx = base();
+    const revisions = [photo, palette].map((shape, index) => ({
+      id: `generation:round:${index + 1}`,
+      url: shape.props.assetUrl,
+      revision: {
+        alias: `R${index + 1} of square`,
+        format: "square" as const,
+        round: index + 1,
+        outputIndex: 0,
+        head: index === 1,
+        family: "logo",
+      },
+    }));
+    ctx.userMessage = message;
+    ctx.canvasContext!.selectedShapeIds = [palette.id];
+    ctx.referenceCatalog = revisions.map((r) => ({
+      ...r,
+      label: r.revision.alias,
+      currentTurn: false,
+      source: "generated_result",
+    }));
+    vi.mocked(loadConversationImageRevisions).mockResolvedValue(revisions);
+    vi.mocked(loadQuestionCanvasContext).mockResolvedValue({
+      canvasContext: ctx.canvasContext!,
+      revision: 1,
+    });
+    return ctx;
+  }
+  it.each(["Change R1's color to blue", "把第一版的配色改成蓝色"])(
+    "persists the explicitly named historical edit base for %s",
+    async (message) => {
+      const ctx = revisionContext(message);
+      const prepared = await prepareToolAction(
+        generate({ referenceIds: [palette.id], aspectRatio: "1:1" }),
+        ctx,
+      );
+      if (!prepared.success) throw new Error("Expected a valid generation");
+      expect(
+        (await emitPreparedToolAction(prepared.action, { writeSSE: vi.fn() }, ctx)).status,
+      ).toBe("pending");
+      expect(submit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          request: expect.objectContaining({ referenceImages: [scene] }),
+          metadata: expect.objectContaining({
+            agentArtifact: { editBaseUrl: scene, supersedesShapeIds: [photo.id] },
+          }),
+        }),
+        expect.anything(),
+      );
+    },
+  );
+  it.each([
+    "Use only the palette from R1 to create a new logo",
+    "只借用第一版的配色，设计一个新标志",
+  ])("submits only the requested sample with no edit provenance for %s", async (message) => {
+    const ctx = revisionContext(message);
+    const prepared = await prepareToolAction(
+      generate({
+        referenceIds: [palette.id],
+        preserveReferenceId: palette.id,
+        supersedesShapeIds: [palette.id],
+      }),
+      ctx,
+    );
+    if (!prepared.success) throw new Error("Expected a valid generation");
+    expect((await emitPreparedToolAction(prepared.action, { writeSSE: vi.fn() }, ctx)).status).toBe(
+      "pending",
+    );
+    expect(submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        request: expect.objectContaining({
+          referenceImages: [scene],
+          prompt: expect.stringContaining("Image 1: use only as the color reference."),
+        }),
+        metadata: expect.not.objectContaining({ agentArtifact: expect.anything() }),
+      }),
+      expect.anything(),
+    );
+  });
+  it.each([true, false])(
+    "keeps public revision and pin roles aligned with the provider's clean artwork (edit=%s)",
+    async (edit) => {
+      const message = edit
+        ? "Edit R2 using only the color from R1"
+        : "Use only the palette from R1 to create a new logo";
+      const ctx = revisionContext(message);
+      ctx.imagePins = { carried: false, pins: [pinOn(palette), pinOn(photo, 2)] };
+      const logoUrl = publicMediaAssets["/background-remover/portrait-cutout.webp"]!.url;
+      const logo = {
+        logoUrl,
+        anchor: "bottom-left" as const,
+        widthFraction: 0.2,
+        marginFraction: 0.04,
+      };
+      const clean = (url: string) =>
+        `https://cdn.berryon.ai/generation-prepared/clean/${new URL(url).pathname.split("/").at(-1)}`;
+      vi.mocked(loadLogoCompositions).mockResolvedValueOnce(
+        [style, scene].map((url) => ({
+          key: mediaKeyFromUrl(url)!,
+          baseUrl: clean(url),
+          baseKey: mediaKeyFromUrl(clean(url))!,
+          logo,
+        })),
+      );
+      const action = await prepareToolAction(
+        generate({ referenceIds: [photo.id, palette.id], aspectRatio: "1:1" }),
+        ctx,
+      );
+      if (!action.success) throw new Error("Expected valid generation");
+      expect((await emitPreparedToolAction(action.action, { writeSSE: vi.fn() }, ctx)).status).toBe(
+        "pending",
+      );
+      const request = submit.mock.lastCall![0].request;
+      if (edit) {
+        expect(request.referenceImages).toEqual([clean(style), clean(scene)]);
+        expect(request.prompt).toContain("Image 2: use only as the color reference.");
+        expect(request.prompt).toContain("change object on shape:palette");
+        expect(request.prompt).not.toContain("change object on shape:photo");
+        expect(submit).toHaveBeenCalledWith(
+          expect.objectContaining({
+            metadata: expect.objectContaining({
+              exactLogo: logo,
+              agentArtifact: { editBaseUrl: style, supersedesShapeIds: [palette.id] },
+            }),
+          }),
+          expect.anything(),
+        );
+      } else {
+        expect(request.referenceImages).toEqual([clean(scene)]);
+        expect(request.prompt).toContain("Image 1: use only as the color reference.");
+        expect(request.prompt).not.toContain("Pinned edit locations");
+        expect(submit).toHaveBeenCalledWith(
+          expect.objectContaining({
+            metadata: { agent: { runId: "run", toolCallId: "edit", toolName: "generate_image" } },
+          }),
+          expect.anything(),
+        );
+      }
+    },
+  );
+  it("uses an explicitly named source format over a selected newer banner", async () => {
+    const ctx = revisionContext("Reframe the square as a portrait");
+    const [square, banner] = ctx.referenceCatalog!;
+    square.revision = { ...square.revision!, head: true, aspectRatio: "1:1" };
+    banner.revision = { ...banner.revision!, format: "landscape", aspectRatio: "16:9" };
+    expect(
+      await prepareImageEditTarget(generate({ referenceIds: [palette.id] }), ctx),
+    ).toMatchObject({
+      tool: { input: { referenceIds: [photo.id], preserveReferenceId: photo.id } },
+    });
+    ctx.userMessage = "Edit the 4:3 version";
+    expect(await prepareImageEditTarget(generate(), ctx)).toHaveProperty("question");
+  });
+  it("uses the sole current image for an ordinary edit when every revision is historical", async () => {
+    const ctx = revisionContext("Edit this photo");
+    ctx.referenceCatalog = ctx.referenceCatalog!.slice(0, 1);
+    ctx.canvasContext!.shapes = [palette];
+    ctx.canvasContext!.selectedShapeIds = [];
+    expect(await prepareImageEditTarget(generate(), ctx)).toMatchObject({
+      tool: { input: { referenceIds: [palette.id] } },
+    });
+    ctx.userMessage = "Edit R3";
+    expect(await prepareImageEditTarget(generate(), ctx)).toHaveProperty("question");
   });
   it("honors the answered entity for a terse request with no model-provided references", async () => {
     const ctx = base();
@@ -138,6 +313,108 @@ describe("grounding an image edit before paid submission", () => {
     ctx.userMessage = "Generate an independent poster about climate change";
     expect(await prepareImageEditTarget(generate(), ctx)).toEqual({ tool: generate() });
   });
+  it("binds an explicitly recalled pin to its own image and respects a deliberate change of target", async () => {
+    const ctx = base();
+    ctx.userMessage = "画一个蓝色小圆点";
+    ctx.imagePins = { carried: false, pins: [pinOn(palette)] };
+    expect(await prepareImageEditTarget(generate({ referenceIds: [photo.id] }), ctx)).toMatchObject(
+      { tool: { input: { referenceIds: [palette.id] } } },
+    );
+    ctx.imagePins = { carried: true, pins: [pinOn(palette)] };
+    ctx.userMessage = "Edit the spot I pinned to blue";
+    expect(await prepareImageEditTarget(generate(), ctx)).toMatchObject({
+      tool: { input: { referenceIds: [palette.id] } },
+    });
+    ctx.canvasContext!.selectedShapeIds = [photo.id];
+    expect(await prepareImageEditTarget(generate(), ctx)).toMatchObject({
+      tool: { input: { referenceIds: [palette.id] } },
+    });
+    ctx.userMessage = "Edit the selected image instead of the spot I pinned.";
+    expect(await prepareImageEditTarget(generate(), ctx)).toMatchObject({
+      tool: { input: { referenceIds: [photo.id] } },
+    });
+  });
+  it("submits each requested pinned base with only its own locations, including duplicate-URL shapes", async () => {
+    const ctx = base();
+    const copy = shape("shape:copy", scene);
+    ctx.canvasContext!.shapes.push(copy);
+    ctx.imagePins = { carried: false, pins: [pinOn(photo), pinOn(copy, 2), pinOn(palette, 3)] };
+    vi.mocked(loadQuestionCanvasContext).mockResolvedValue({
+      canvasContext: ctx.canvasContext!,
+      revision: 1,
+    });
+    for (const [index, source] of [copy, photo, palette].entries()) {
+      const tool = { ...generate({ referenceIds: [source.id] }), toolUseId: `edit-${index}` };
+      const planned = await prepareToolAction(tool, ctx);
+      if (!planned.success) throw new Error("Expected valid edit");
+      expect(
+        (await emitPreparedToolAction(planned.action, { writeSSE: vi.fn() }, ctx)).status,
+      ).toBe("pending");
+      const request = submit.mock.lastCall![0].request;
+      expect(request.referenceImages).toEqual([source.props.assetUrl]);
+      expect(request.prompt).toContain(`change object on ${source.id}`);
+      for (const other of [photo, copy, palette].filter((item) => item.id !== source.id))
+        expect(request.prompt).not.toContain(`change object on ${other.id}`);
+    }
+    expect(await prepareImageEditTarget(generate(), ctx)).toHaveProperty("question");
+    expect(
+      await prepareImageEditTarget(generate({ referenceIds: [photo.id, copy.id] }), ctx),
+    ).toHaveProperty("question");
+    expect(
+      await prepareImageEditTarget(
+        generate({ referenceIds: [photo.id, copy.id], preserveReferenceId: copy.id }),
+        ctx,
+      ),
+    ).toHaveProperty("question");
+    expect(
+      await prepareImageEditTarget(
+        generate({ referenceIds: [copy.id, palette.id], preserveReferenceId: copy.id }),
+        ctx,
+      ),
+    ).toMatchObject({
+      tool: { input: { referenceIds: [copy.id, palette.id], preserveReferenceId: copy.id } },
+    });
+  });
+  it("binds a numbered follow-up to the referenced pin even when another pinned image is selected", async () => {
+    const ctx = base();
+    ctx.imagePins = { carried: true, pins: [pinOn(photo), pinOn(palette, 2)] };
+    ctx.canvasContext!.selectedShapeIds = [photo.id];
+    ctx.userMessage = "Change the object at pin 2";
+    expect(await prepareImageEditTarget(generate({ referenceIds: [photo.id] }), ctx)).toMatchObject(
+      {
+        tool: { input: { referenceIds: [palette.id] } },
+      },
+    );
+    ctx.userMessage = "Change the object at pin 8";
+    expect(
+      await prepareImageEditTarget(generate({ referenceIds: [photo.id] }), ctx),
+    ).toHaveProperty("question");
+  });
+  it.each([
+    ["Edit the spot I pinned to blue", true],
+    ["Edit the title; leave that area unchanged", false],
+    ["Edit the title but leave the pinned area unchanged", false],
+  ])(
+    "carries only applicable coordinates when dispatching %s",
+    async (message, receivesLocation) => {
+      const ctx = base();
+      ctx.userMessage = message;
+      ctx.canvasContext!.selectedShapeIds = [photo.id];
+      ctx.imagePins = { carried: true, pins: [pinOn(photo)] };
+      vi.mocked(loadQuestionCanvasContext).mockResolvedValue({
+        canvasContext: ctx.canvasContext!,
+        revision: 1,
+      });
+      const planned = await prepareToolAction(generate({ referenceIds: [photo.id] }), ctx);
+      if (!planned.success) throw new Error("Expected valid edit");
+      expect(
+        (await emitPreparedToolAction(planned.action, { writeSSE: vi.fn() }, ctx)).status,
+      ).toBe("pending");
+      const prompt = submit.mock.lastCall![0].request.prompt!;
+      expect(prompt.includes("Pinned edit locations")).toBe(receivesLocation);
+      expect(prompt).not.toContain("change object on");
+    },
+  );
   it("keeps the image question open when the last available target is removed before submission", async () => {
     const ctx = base();
     ctx.canvasContext!.shapes = [photo];
@@ -230,362 +507,4 @@ describe("grounding an image edit before paid submission", () => {
     expect(ctx.referenceRecovery?.exhausted).toBe("MODEL_REFERENCE_NOT_FOUND");
     expect(submit).not.toHaveBeenCalled();
   });
-});
-
-describe("Agent image layer decomposition", () => {
-  const layerContext = (): EmitActionContext => ({
-    ...base(),
-    userMessage: "Separate this image into editable layers",
-  });
-  const decompose = (referenceId?: string) => ({
-    name: "decompose_image",
-    toolUseId: "layers",
-    input: referenceId ? { referenceId } : {},
-  });
-  function repeatContext() {
-    const ctx = layerContext();
-    ctx.userMessage = "Why not try Bria for the text layers?";
-    ctx.confirmedBriaChoice = "apply";
-    ctx.taskSummaries = [
-      { id: "previous", type: "image_decompose", status: "succeeded", model: "seedream-5-pro" },
-    ];
-    ctx.canvasContext!.selectedShapeIds = [palette.id];
-    vi.mocked(loadDecompositionSource).mockResolvedValue({ url: scene, shapeId: undefined });
-    return ctx;
-  }
-  async function run(ctx: EmitActionContext, referenceId?: string) {
-    const prepared = await prepareToolAction(decompose(referenceId), ctx);
-    if (!prepared.success) throw new Error("Expected a valid decomposition tool");
-    const events: Array<{ event: string; data: string }> = [];
-    const result = await emitPreparedToolAction(
-      prepared.action,
-      {
-        writeSSE: async (event) => {
-          events.push(event);
-        },
-      },
-      ctx,
-    );
-    return { result, events };
-  }
-  it("submits the canvas source with clearance, idempotency, durable origin and placement evidence", async () => {
-    const ctx = layerContext();
-    ctx.userMessage = "拆分图层";
-    ctx.canvasContext!.shapes = [photo];
-    ctx.ensureGenerationClearance = vi.fn(async () => true);
-    vi.mocked(loadQuestionCanvasContext).mockResolvedValue({
-      canvasContext: ctx.canvasContext!,
-      revision: 1,
-    });
-    const { result, events } = await run(ctx);
-    expect(ctx.ensureGenerationClearance).toHaveBeenCalledOnce();
-    expect(submit).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        type: "image_decompose",
-        projectId: ctx.projectId,
-        userId: ctx.userId,
-        source: "agent",
-        request: { projectId: ctx.projectId, imageUrl: scene, model: "seedream-5-pro" },
-        metadata: {
-          agent: {
-            runId: ctx.runId,
-            toolCallId: "layers",
-            toolName: "decompose_image",
-            sourceShapeId: photo.id,
-          },
-        },
-      }),
-      { idempotencyKey: "agent:run:layers" },
-    );
-    const receipt = {
-      operation: "decompose",
-      taskId: "task",
-      sourceShapeId: photo.id,
-      mediaType: "image",
-      status: "queued",
-    };
-    expect(result).toMatchObject({ status: "pending", generationTask: receipt });
-    expect(JSON.parse(events.find((event) => event.event === "action")!.data)).toMatchObject({
-      _type: "generation_task_submitted",
-      ...receipt,
-    });
-  });
-  it.each([
-    "Split the poster into editable layers using Bria AD Delayer.",
-    "Separate the poster into layers so I can edit its text.",
-  ])("requests Bria font text for a trusted executable instruction: %s", async (userMessage) => {
-    const ctx = layerContext();
-    ctx.userMessage = userMessage;
-    ctx.canvasContext!.shapes = [photo];
-    vi.mocked(loadQuestionCanvasContext).mockResolvedValue({
-      canvasContext: ctx.canvasContext!,
-      revision: 1,
-    });
-    expect((await run(ctx)).result.status).toBe("pending");
-    expect(submit).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        type: "image_decompose",
-        request: {
-          projectId: ctx.projectId,
-          imageUrl: scene,
-          model: "bria-ad-delayer",
-          textMode: "font",
-        },
-      }),
-      { idempotencyKey: "agent:run:layers" },
-    );
-  });
-  it("rejects a model-authored provider override on an ordinary split", async () => {
-    const ctx = layerContext();
-    const result = await prepareToolAction(
-      { ...decompose(), input: { model: "bria-ad-delayer", textMode: "font" } },
-      ctx,
-    );
-    expect(result).toMatchObject({
-      success: false,
-      status: { errorCode: "MODEL_TOOL_INPUT_INVALID" },
-    });
-    expect(submit).not.toHaveBeenCalled();
-  });
-  it("requires confirmation to replace a submitted split after a Bria suggestion", async () => {
-    const ctx = layerContext();
-    ctx.userMessage = "Why not try Bria for the text layers?";
-    ctx.taskSummaries = [
-      { id: "previous", type: "image_decompose", status: "succeeded", model: "seedream-5-pro" },
-    ];
-    ctx.canvasContext!.shapes = [photo];
-    const decision = await prepareToolAction(decompose(), ctx);
-    expect(decision).toMatchObject({
-      success: false,
-      status: { errorCode: "DECOMPOSITION_MODE_REQUIRED" },
-    });
-    expect(ctx.toolResultTexts.at(-1)?.text).toMatch(/40/);
-    expect(submit).not.toHaveBeenCalled();
-    ctx.confirmedBriaChoice = "apply";
-    vi.mocked(loadDecompositionSource).mockResolvedValue({ url: scene, shapeId: photo.id });
-    vi.mocked(loadQuestionCanvasContext).mockResolvedValue({
-      canvasContext: ctx.canvasContext!,
-      revision: 1,
-    });
-    const { result } = await run(ctx);
-    expect(result.status).toBe("pending");
-    expect(submit).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        request: expect.objectContaining({ model: "bria-ad-delayer", textMode: "font" }),
-      }),
-      { idempotencyKey: "agent:run:layers" },
-    );
-  });
-  it.each([
-    [503, "MODEL_PROVIDER_UNAVAILABLE", "Bria requires the Workflow generation runtime"],
-    [402, "INSUFFICIENT_CREDITS", "Insufficient credits for this task"],
-  ] as const)(
-    "preserves Bria admission failure %s without submitting another task",
-    async (status, code, message) => {
-      const ctx = layerContext();
-      ctx.userMessage = "Split the poster into editable layers using Bria AD Delayer.";
-      ctx.canvasContext!.shapes = [photo];
-      vi.mocked(loadQuestionCanvasContext).mockResolvedValue({
-        canvasContext: ctx.canvasContext!,
-        revision: 1,
-      });
-      submit.mockRejectedValueOnce(new GenerationTaskSubmissionError(message, status, code));
-      const result = await run(ctx);
-      expect(result.result).toMatchObject({
-        status: "error",
-        errorCode: code,
-        error: message,
-        resultSummary: { submissionFailed: true },
-      });
-      expect(submit).toHaveBeenCalledOnce();
-      expect(result.events.some((event) => event.event === "action")).toBe(false);
-    },
-  );
-  it("rechecks the requested provider after clearance before spending credits", async () => {
-    const ctx = layerContext();
-    ctx.userMessage = "Split the poster into editable layers using Bria AD Delayer.";
-    ctx.canvasContext!.shapes = [photo];
-    vi.mocked(loadQuestionCanvasContext).mockResolvedValue({
-      canvasContext: ctx.canvasContext!,
-      revision: 1,
-    });
-    ctx.ensureGenerationClearance = async () => {
-      ctx.currentEditRequest = "Separate this image into editable layers";
-      return true;
-    };
-    expect((await run(ctx)).result.errorCode).toBe("DECOMPOSITION_MODE_REQUIRED");
-    expect(submit).not.toHaveBeenCalled();
-  });
-  it("requires a choice among multiple images despite a model guess and honors the confirmed version", async () => {
-    const ctx = layerContext();
-    ctx.userMessage = "Separate into layers";
-    const tool = decompose(palette.id);
-    const target = await prepareImageEditTarget(tool, ctx);
-    if (!("question" in target)) throw new Error("Expected an image picker");
-    expect(target.question.candidates.map((choice) => choice.shapeId)).toEqual([
-      photo.id,
-      palette.id,
-    ]);
-    expect((await run(ctx, palette.id)).result.status).toBe("error");
-    expect(submit).not.toHaveBeenCalled();
-    ctx.referenceRecovery = undefined;
-    ctx.confirmedImageTarget = { toolCallId: "layers", candidate: target.question.candidates[0] };
-    vi.mocked(loadQuestionCanvasContext).mockResolvedValue({
-      canvasContext: ctx.canvasContext!,
-      revision: 1,
-    });
-    expect((await run(ctx, palette.id)).result.generationTask?.sourceShapeId).toBe(photo.id);
-  });
-  it("reruns the previous task's verified input even when its output is now selected and proposed", async () => {
-    const ctx = repeatContext();
-    vi.mocked(loadQuestionCanvasContext).mockResolvedValue({
-      canvasContext: ctx.canvasContext!,
-      revision: 1,
-    });
-    expect((await run(ctx, palette.id)).result.generationTask?.sourceShapeId).toBe(photo.id);
-    expect(loadDecompositionSource).toHaveBeenCalledWith(ctx.projectId, ctx.userId, "previous");
-    expect(submit).toHaveBeenCalledWith(
-      expect.objectContaining({ request: expect.objectContaining({ imageUrl: scene }) }),
-      expect.anything(),
-    );
-  });
-  it.each(["Yes, use Bria instead.", "Switch to Bria instead."])(
-    "binds a model switch to the original source for %s",
-    async (instruction) => {
-      const ctx = repeatContext();
-      ctx.userMessage = instruction;
-      ctx.confirmedBriaChoice = undefined;
-      expect(await prepareImageEditTarget(decompose(palette.id), ctx)).toMatchObject({
-        tool: { input: { referenceId: photo.id } },
-      });
-      expect(loadDecompositionSource).toHaveBeenCalledWith(ctx.projectId, ctx.userId, "previous");
-    },
-  );
-  it("asks for the source when a switch cannot be tied to a prior task, and honors an explicitly named replacement", async () => {
-    const ctx = repeatContext();
-    ctx.confirmedBriaChoice = undefined;
-    ctx.taskSummaries = [];
-    ctx.userMessage = "Use Bria instead.";
-    expect(await prepareImageEditTarget(decompose(palette.id), ctx)).toHaveProperty("question");
-    ctx.taskSummaries = [
-      { id: "previous", type: "image_decompose", status: "succeeded", model: "seedream-5-pro" },
-    ];
-    ctx.userMessage = "Use Bria instead on shape:palette.";
-    expect(await prepareImageEditTarget(decompose(photo.id), ctx)).toMatchObject({
-      tool: { input: { referenceId: palette.id } },
-    });
-  });
-  it("asks for an explicit replacement when the previous source is deleted and filters history from the picker", async () => {
-    const ctx = repeatContext();
-    ctx.canvasContext!.shapes = [palette];
-    ctx.referenceCatalog = [
-      { id: "old", url: scene, label: "Old source", source: "attached", currentTurn: false },
-    ];
-    const resolved = await prepareImageEditTarget(decompose(palette.id), ctx);
-    if (!("question" in resolved)) throw new Error("Expected explicit source replacement");
-    expect(resolved.question.prompt).toContain("different image");
-    expect(resolved.question.candidates.map((choice) => choice.shapeId)).toEqual([palette.id]);
-    expect((await currentImageQuestionCandidates(ctx)).map((choice) => choice.url)).toEqual([
-      style,
-    ]);
-    expect((await run(ctx, palette.id)).result.status).toBe("error");
-    expect(submit).not.toHaveBeenCalled();
-    ctx.referenceRecovery = undefined;
-    ctx.confirmedImageTarget = { toolCallId: "layers", candidate: resolved.question.candidates[0] };
-    vi.mocked(loadQuestionCanvasContext).mockResolvedValue({
-      canvasContext: ctx.canvasContext!,
-      revision: 2,
-    });
-    expect((await run(ctx, palette.id)).result.generationTask?.sourceShapeId).toBe(palette.id);
-  });
-  it("respects an explicitly attached replacement and keeps a new split independent of a prior source", async () => {
-    const ctx = repeatContext();
-    ctx.referenceCatalog = [
-      {
-        id: "composer:new",
-        url: style,
-        label: "My new source",
-        source: "attached",
-        currentTurn: true,
-      },
-    ];
-    expect(await prepareImageEditTarget(decompose(), ctx)).toMatchObject({
-      tool: { input: { referenceId: "composer:new" } },
-    });
-    ctx.confirmedBriaChoice = undefined;
-    ctx.userMessage = "Separate this image into layers";
-    ctx.referenceCatalog = [];
-    expect(await prepareImageEditTarget(decompose(), ctx)).toMatchObject({
-      tool: { input: { referenceId: palette.id } },
-    });
-    expect(loadDecompositionSource).not.toHaveBeenCalled();
-  });
-  it("blocks a replaced shape after clearance before creating a paid task", async () => {
-    const ctx = layerContext();
-    ctx.canvasContext!.selectedShapeIds = [photo.id];
-    vi.mocked(loadQuestionCanvasContext).mockResolvedValue({
-      canvasContext: { ...ctx.canvasContext!, shapes: [shape(photo.id, style)] },
-      revision: 2,
-    });
-    expect((await run(ctx, photo.id)).result.errorCode).toBe("MODEL_EDIT_TARGET_CHANGED");
-    expect(submit).not.toHaveBeenCalled();
-  });
-  it("uses the authorized original upload when a different canvas revision is selected", async () => {
-    const ctx = layerContext();
-    ctx.userMessage = "Separate my first uploaded image into layers";
-    ctx.canvasContext!.selectedShapeIds = [palette.id];
-    vi.mocked(projectImageUploads).mockResolvedValue([
-      { id: "original", url: scene, label: "Original", createdAt: new Date(0) },
-    ]);
-    const { result } = await run(ctx, palette.id);
-    expect(result.generationTask).toMatchObject({ operation: "decompose" });
-    expect(result.generationTask).not.toHaveProperty("sourceShapeId");
-    expect(submit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        request: expect.objectContaining({ imageUrl: scene }),
-      }),
-      expect.anything(),
-    );
-  });
-  it("refuses arbitrary URLs or a foreign project source", async () => {
-    const ctx = layerContext();
-    const foreign = "https://cdn.berryon.com/projects/other/private.png";
-    ctx.canvasContext!.shapes = [shape("shape:foreign", foreign)];
-    expect((await run(ctx, foreign)).result.status).toBe("error");
-    expect(submit).not.toHaveBeenCalled();
-  });
-  it("does not substitute the only canvas image for a missing or historical source", async () => {
-    const ctx = layerContext();
-    ctx.canvasContext!.shapes = [photo];
-    ctx.userMessage = "Separate the previous version into layers";
-    expect(await prepareImageEditTarget(decompose(photo.id), ctx)).toHaveProperty("question");
-    ctx.userMessage = "Separate into layers";
-    expect(await prepareImageEditTarget(decompose("missing"), ctx)).toHaveProperty("question");
-    expect(submit).not.toHaveBeenCalled();
-  });
-  it("stops before submission when generation clearance is unavailable", async () => {
-    const ctx = layerContext();
-    ctx.canvasContext!.shapes = [photo];
-    ctx.ensureGenerationClearance = vi.fn(async () => false);
-    expect((await run(ctx, photo.id)).result.errorCode).toBe("GENERATION_CLEARANCE_REQUIRED");
-    expect(submit).not.toHaveBeenCalled();
-  });
-  it.each([
-    ["拆图", /[？?]/u],
-    ["把这张图切成九宫格", /Node Flow|节点画布|工作流/iu],
-  ])(
-    "stops a legacy semantic-layer call for %s and provides next steps",
-    async (userMessage, directions) => {
-      const ctx = layerContext();
-      ctx.userMessage = userMessage;
-      ctx.canvasContext!.shapes = [photo];
-      const result = await prepareToolAction(decompose(photo.id), ctx);
-      expect(result).toMatchObject({
-        success: false,
-        status: { errorCode: "DECOMPOSITION_MODE_REQUIRED" },
-      });
-      expect(ctx.toolResultTexts.at(-1)?.text).toMatch(directions);
-      expect(submit).not.toHaveBeenCalled();
-    },
-  );
 });

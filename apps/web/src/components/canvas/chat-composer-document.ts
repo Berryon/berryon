@@ -1,5 +1,10 @@
-import { type AgentComposerSegment, isAgentEffectSkillId } from "@repo/shared";
+import {
+  type AgentComposerPin,
+  type AgentComposerSegment,
+  isAgentEffectSkillId,
+} from "@repo/shared";
 import type { JSONContent } from "@tiptap/core";
+import type { ComposerPinAttrs } from "@/stores/use-composer-pins";
 import type { ComposerReferenceAttrs } from "./chat-composer-reference-node";
 import type { ComposerSkillAttrs } from "./chat-composer-skill-node";
 
@@ -7,6 +12,8 @@ export interface SerializedComposerDocument {
   content: AgentComposerSegment[];
   text: string;
   references: ComposerReferenceAttrs[];
+  /** Image pins in message order; sent as one ordered pins segment after the text. */
+  pins: ComposerPinAttrs[];
   editorJson: JSONContent;
   skill?: ComposerSkillAttrs;
 }
@@ -31,6 +38,7 @@ export function removeUnsupportedComposerSkills(doc: JSONContent): JSONContent {
 export function serializeComposerDocument(doc: JSONContent): SerializedComposerDocument {
   const content: AgentComposerSegment[] = [];
   const references: ComposerReferenceAttrs[] = [];
+  const pins: ComposerPinAttrs[] = [];
   const blocks = doc.content ?? [];
   const skillNode = findNode(doc, "composerSkill");
   const skill = skillNode
@@ -45,13 +53,16 @@ export function serializeComposerDocument(doc: JSONContent): SerializedComposerD
 
   for (const [index, block] of blocks.entries()) {
     if (index > 0) appendText(content, "\n");
-    walkNode(block, content, references);
+    walkNode(block, content, references, pins);
   }
+  const numberedPins = pins.map((pin, index) => ({ ...pin, number: index + 1 }));
+  if (numberedPins.length > 0)
+    content.push({ type: "pins", items: numberedPins.map(toComposerPinItem) });
 
   return {
     content: content.filter((segment) => {
       if (segment.type === "text") return segment.content.length > 0;
-      if (segment.type === "references") return segment.items.length > 0;
+      if (segment.type === "references" || segment.type === "pins") return segment.items.length > 0;
       return Boolean(segment.skillId);
     }),
     text: content
@@ -59,18 +70,44 @@ export function serializeComposerDocument(doc: JSONContent): SerializedComposerD
         if (segment.type === "text") return segment.content;
         if (segment.type === "references")
           return segment.items.map((item) => `@${item.label}`).join("");
+        if (segment.type === "pins") return "";
         return `@${skill?.title ?? segment.skillId}`;
       })
       .join(""),
     references,
+    pins: numberedPins,
     editorJson: doc,
     ...(skill?.skillId ? { skill } : {}),
   };
 }
 
+export function toComposerPinItem(pin: ComposerPinAttrs): AgentComposerPin {
+  const note = pin.note.trim();
+  const label = pin.imageLabel.trim().slice(0, 120);
+  return {
+    id: pin.pinId,
+    number: pin.number,
+    image: {
+      url: pin.imageUrl,
+      ...(pin.shapeId ? { shapeId: pin.shapeId } : {}),
+      ...(label ? { label } : {}),
+    },
+    x: pin.x,
+    y: pin.y,
+    ...(note ? { note } : {}),
+  };
+}
+
+export function hasComposerPins(content: AgentComposerSegment[]) {
+  return content.some((segment) => segment.type === "pins" && segment.items.length > 0);
+}
+
 /** Trim the whole message, preserving whitespace between text and inline references. */
 export function trimComposerContent(content: AgentComposerSegment[]): AgentComposerSegment[] {
-  const trimmed = content.map((segment) => ({ ...segment }));
+  const pins = content.filter((segment) => segment.type === "pins");
+  const trimmed = content
+    .filter((segment) => segment.type !== "pins")
+    .map((segment) => ({ ...segment }));
   while (trimmed[0]?.type === "text") {
     trimmed[0].content = trimmed[0].content.trimStart();
     if (trimmed[0].content) break;
@@ -83,13 +120,15 @@ export function trimComposerContent(content: AgentComposerSegment[]): AgentCompo
     if (last.content) break;
     trimmed.pop();
   }
-  return trimmed;
+  return [...trimmed, ...pins];
 }
 
 export function hasComposerContent(content: AgentComposerSegment[]): boolean {
   return content.some((segment) => {
     if (segment.type === "text") return segment.content.trim().length > 0;
     if (segment.type === "references") return segment.items.length > 0;
+    // A pin alone is only a location; it needs its own instruction or message text.
+    if (segment.type === "pins") return segment.items.some((item) => Boolean(item.note));
     return Boolean(segment.skillId);
   });
 }
@@ -98,6 +137,7 @@ function walkNode(
   node: JSONContent,
   content: AgentComposerSegment[],
   references: ComposerReferenceAttrs[],
+  pins: ComposerPinAttrs[],
 ) {
   if (node.type === "text") {
     appendText(content, node.text ?? "");
@@ -113,6 +153,11 @@ function walkNode(
     appendReference(content, attrs);
     return;
   }
+  if (node.type === "composerPin") {
+    const pin = normalizePinAttrs(node.attrs);
+    if (pin) pins.push(pin);
+    return;
+  }
   if (node.type === "composerSkill") {
     const skillId = stringAttr(node.attrs?.skillId);
     if (skillId) {
@@ -122,7 +167,7 @@ function walkNode(
     }
     return;
   }
-  for (const child of node.content ?? []) walkNode(child, content, references);
+  for (const child of node.content ?? []) walkNode(child, content, references, pins);
 }
 
 function findNode(node: JSONContent, type: string): JSONContent | undefined {
@@ -171,6 +216,30 @@ function normalizeReferenceAttrs(
       attrs?.uploadState === "uploading" || attrs?.uploadState === "failed"
         ? attrs.uploadState
         : "ready",
+  };
+}
+
+function unitAttr(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1
+    ? value
+    : null;
+}
+
+function normalizePinAttrs(attrs: Record<string, unknown> | undefined): ComposerPinAttrs | null {
+  const x = unitAttr(attrs?.x);
+  const y = unitAttr(attrs?.y);
+  const pinId = stringAttr(attrs?.pinId);
+  const imageUrl = stringAttr(attrs?.imageUrl);
+  if (x === null || y === null || !pinId || !imageUrl) return null;
+  return {
+    pinId,
+    number: typeof attrs?.number === "number" ? attrs.number : 0,
+    imageUrl,
+    shapeId: stringAttr(attrs?.shapeId),
+    imageLabel: stringAttr(attrs?.imageLabel),
+    x,
+    y,
+    note: stringAttr(attrs?.note).slice(0, 500),
   };
 }
 

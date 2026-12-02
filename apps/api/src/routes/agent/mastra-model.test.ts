@@ -1,9 +1,16 @@
+import { generateText } from "ai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createMastraModel,
   getDeepSeekOptions,
   resolveAgentRuntimeSelection,
 } from "./mastra-model";
+
+import { toMastraMessages } from "./mastra-runtime-result";
+import { preparePinModelViews } from "./pin-model-views";
+import { pinnedModelInput } from "./pin-model-views.test-helpers";
+
+vi.mock("../../db", () => ({ db: {} }));
 
 const BASE_ENV = {
   AGENT_MODEL_PROTOCOL: "anthropic-messages" as const,
@@ -18,6 +25,70 @@ const BASE_ENV = {
 
 describe("createMastraModel", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it.each(["anthropic-messages", "openai-responses", "openai-chat-completions"] as const)(
+    "expands pin views in the final %s HTTP payload and redacts rejected requests",
+    async (protocol) => {
+      const fixture = await pinnedModelInput("pin-owner");
+      const model =
+        protocol === "anthropic-messages"
+          ? createMastraModel("minimax-m3", BASE_ENV)
+          : createMastraModel("deepseek-v4-flash-vision", {
+              ...BASE_ENV,
+              AGENT_V2_DEEPSEEK_PROTOCOL: protocol,
+            });
+      const prepared = preparePinModelViews(
+        model.model,
+        {
+          initialMessages: fixture.initialMessages,
+          system: [],
+          tools: [],
+          maxOutputTokens: 128,
+          disableParallelToolCalls: true,
+        },
+        "pin-run",
+        fixture.images,
+      );
+      const dataUrls = fixture.bytes.map((data) => `data:image/jpeg;base64,${data}`);
+      const send = vi.fn(async (_input: unknown, _init: RequestInit) =>
+        Response.json(
+          { error: { type: "invalid_request_error", message: `Invalid image ${dataUrls[0]}` } },
+          { status: 400 },
+        ),
+      );
+      vi.stubGlobal("fetch", send);
+      await expect(
+        generateText({
+          model: prepared.model,
+          messages: toMastraMessages(prepared.request.initialMessages),
+          maxRetries: 0,
+        }),
+      ).rejects.toMatchObject({
+        message: expect.not.stringContaining(fixture.bytes[0]),
+      });
+      expect(send).toHaveBeenCalledOnce();
+      const body = JSON.parse(String(send.mock.calls[0][1].body));
+      const message = (body.input ?? body.messages).find(
+        (item: { role: string }) => item.role === "user",
+      );
+      const parts = message.content.filter((p: { type: string }) =>
+        ["image", "input_image", "image_url"].includes(p.type),
+      );
+      if (protocol === "anthropic-messages") {
+        expect(parts.map((part: { source: unknown }) => part.source)).toEqual([
+          { type: "url", url: fixture.url },
+          ...fixture.bytes.map((data) => ({ type: "base64", media_type: "image/jpeg", data })),
+        ]);
+      } else {
+        expect(
+          parts.map((part: { image_url: string | { url: string } }) =>
+            typeof part.image_url === "string" ? part.image_url : part.image_url.url,
+          ),
+        ).toEqual([fixture.url, ...dataUrls]);
+      }
+      expect(JSON.stringify(body)).not.toContain("Berryon pin view");
+    },
+  );
 
   it("keeps MiniMax identity separate from its Anthropic-compatible protocol", () => {
     const config = createMastraModel("minimax-m3", BASE_ENV);

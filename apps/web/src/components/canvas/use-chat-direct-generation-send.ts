@@ -97,8 +97,10 @@ export function useChatDirectGenerationSend({
       }
       const mediaType = isVideo ? "video" : "image";
       const userSegments: AgentMessageSegment[] = trimComposerContent(snapshot.content)
-        .filter((segment) => segment.type !== "skill")
-        .map((segment) => {
+        .flatMap((segment) =>
+          segment.type === "skill" || segment.type === "pins" ? [] : [segment],
+        )
+        .map((segment): AgentMessageSegment => {
           if (segment.type === "text") return segment;
           return {
             type: "references",

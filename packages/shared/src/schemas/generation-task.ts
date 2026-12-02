@@ -119,6 +119,7 @@ export const generationTaskResultSchema = z.object({
   key: z.string().min(1).optional(),
   coverKey: z.string().min(1).optional(),
   layerMetadata: layerMetadataSchema.optional(),
+  compositionBaseUrl: z.url().optional(),
 });
 
 export type GenerationTaskResult = z.infer<typeof generationTaskResultSchema>;
