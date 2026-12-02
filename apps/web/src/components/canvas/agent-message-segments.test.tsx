@@ -71,6 +71,14 @@ function renderUserMessage(segments: AgentMessageSegment[]): Promise<string> {
   return renderMessage("user", segments);
 }
 
+test("only the working assistant message animates its role icon", async () => {
+  const segments: AgentMessageSegment[] = [{ type: "text", content: "Image update" }];
+  const historical = await renderAssistantMessage(segments);
+  const active = await renderAssistantMessage(segments, true);
+  assert.match(historical, /data-agent-state="idle"/);
+  assert.match(active, /data-agent-state="working"/);
+});
+
 test("search sources live inside the expandable process step without embedding third-party media", async () => {
   const html = await renderAssistantMessage(
     [

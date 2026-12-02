@@ -1,4 +1,6 @@
 export const assets = {
+  loadingAssets: "Loading assets…",
+  uploadProgress: "Processed {{completed}} of {{total}} files",
   page: {
     title: "Asset Library",
     subtitle: "Manage saved images, videos, and prompts.",

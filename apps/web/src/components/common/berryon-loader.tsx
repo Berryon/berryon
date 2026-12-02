@@ -131,6 +131,10 @@ export function BerryonLoader({
   );
 }
 
-export function Skeleton({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div aria-hidden="true" {...props} className={cn("berryon-skeleton", className)} />;
+export function Skeleton({
+  as: Tag = "div",
+  className,
+  ...props
+}: HTMLAttributes<HTMLElement> & { as?: "div" | "span" }) {
+  return <Tag aria-hidden="true" {...props} className={cn("berryon-skeleton", className)} />;
 }

@@ -28,6 +28,7 @@ import {
   useUpdateMoodboard,
 } from "@/hooks/use-moodboards";
 import { isComposingKey } from "@/lib/ime-keyboard";
+import { queryContentState } from "@/lib/query-content-state";
 import { ROUTES } from "@/lib/routes";
 import { AddFromUrlDialog, AssetPickerDialog, type MoodboardAssetOption } from "./detail-dialogs";
 
@@ -54,7 +55,7 @@ function MoodboardWorkspace({
   const addItems = useAddMoodboardItems();
   const addFromUrl = useAddMoodboardFromUrl();
   const removeItems = useRemoveMoodboardItems();
-  const { data: assetData } = useAssetList({ type: "image" });
+  const assetQuery = useAssetList({ type: "image" });
   const [name, setName] = useState("");
   const [assetPickerOpen, setAssetPickerOpen] = useState(false);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
@@ -80,7 +81,7 @@ function MoodboardWorkspace({
     disabled: isUploading || addItems.isPending,
   });
   const existingAssetIds = new Set(data?.items.map((item) => item.assetId) ?? []);
-  const availableAssets: MoodboardAssetOption[] = (assetData?.items ?? []).filter(
+  const availableAssets: MoodboardAssetOption[] = (assetQuery.data?.items ?? []).filter(
     (asset) => asset.type === "image" && !existingAssetIds.has(asset.id),
   );
 
@@ -179,6 +180,8 @@ function MoodboardWorkspace({
           open={assetPickerOpen}
           onClose={() => setAssetPickerOpen(false)}
           assets={availableAssets}
+          state={queryContentState(assetQuery.data, assetQuery.isError)}
+          onRetry={() => void assetQuery.refetch()}
           onSubmit={handleAddAssets}
           pending={addItems.isPending}
           t={t}

@@ -17,6 +17,7 @@ export const common = {
     },
   },
   actions: {
+    retry: "Try again",
     getStarted: "Get Started",
     signIn: "Sign In",
     goToApp: "Go to App",

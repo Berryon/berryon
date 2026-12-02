@@ -1,4 +1,6 @@
 export const assets = {
+  loadingAssets: "正在加载素材…",
+  uploadProgress: "已处理 {{completed}} / {{total}} 个文件",
   page: {
     title: "资产库",
     subtitle: "管理已保存的图片、视频和 Prompt。",

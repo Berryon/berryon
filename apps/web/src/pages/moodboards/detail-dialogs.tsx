@@ -2,6 +2,7 @@ import { CheckIcon, ImageSquareIcon, MagnifyingGlassIcon, PlusIcon } from "@phos
 import type { FormEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { AssetGridSkeleton } from "@/components/assets/asset-grid-skeleton";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import {
@@ -100,6 +101,8 @@ export function AssetPickerDialog({
   open,
   onClose,
   assets,
+  state,
+  onRetry,
   onSubmit,
   pending,
   t,
@@ -107,6 +110,8 @@ export function AssetPickerDialog({
   open: boolean;
   onClose: () => void;
   assets: MoodboardAssetOption[];
+  state: "ready" | "error" | "loading";
+  onRetry: () => void;
   onSubmit: (assetIds: string[]) => Promise<void>;
   pending: boolean;
   t: TranslationFn;
@@ -169,7 +174,16 @@ export function AssetPickerDialog({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
-          {filteredAssets.length > 0 ? (
+          {state === "loading" && <AssetGridSkeleton compact />}
+          {state === "error" && (
+            <div className="space-y-3 py-8 text-center" role="alert">
+              <p>{t("common:errors.unexpected")}</p>
+              <Button variant="outline" onClick={onRetry}>
+                {t("common:actions.retry")}
+              </Button>
+            </div>
+          )}
+          {state === "ready" && filteredAssets.length > 0 && (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-3">
               {filteredAssets.map((asset) => {
                 const selected = selectedAssetIds.has(asset.id);
@@ -209,7 +223,8 @@ export function AssetPickerDialog({
                 );
               })}
             </div>
-          ) : (
+          )}
+          {state === "ready" && filteredAssets.length === 0 && (
             <div className="flex min-h-52 items-center justify-center rounded-lg border border-dashed border-border text-center text-sm text-muted-foreground">
               {assets.length === 0
                 ? t("moodboards.detail.noAvailableAssets")

@@ -50,7 +50,7 @@ export function HomePageContent({
 }: HomePageContentProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { data: projectsData } = useProjects(1, 10, {
+  const { data: projectsData, isPending: projectsPending } = useProjects(1, 10, {
     enabled: isAuthenticated,
   });
   const createProject = useCreateProject();
@@ -342,7 +342,9 @@ export function HomePageContent({
         onReferenceFilesDrop={acceptReferenceFiles}
         onRemoveReferenceFile={removeReferenceFile}
       />
-      {shouldShowRecentProjects && <RecentProjectsSection recentProjects={recentProjects} />}
+      {shouldShowRecentProjects && (
+        <RecentProjectsSection recentProjects={recentProjects} isLoading={projectsPending} />
+      )}
 
       <Tabs defaultValue="skills" className="mt-3">
         <TabsList aria-label={t("home.tabs.label")}>

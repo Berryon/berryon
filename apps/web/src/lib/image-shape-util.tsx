@@ -5,15 +5,26 @@
  */
 
 import { type EditableLayer, layerMetadataSchema, roundedRectPath } from "@repo/shared";
+import { useTranslation } from "react-i18next";
 import type { SvgExportContext, TLImageShape } from "tldraw";
-import { HTMLContainer, ImageShapeUtil, useEditor, useReadonly } from "tldraw";
+import {
+  HTMLContainer,
+  ImageShapeUtil,
+  useEditor,
+  useImageOrVideoAsset,
+  useReadonly,
+} from "tldraw";
 import { CanvasMediaSurface } from "@/components/canvas/canvas-media-surface";
 import { usesNativeImageEditing } from "@/components/canvas/media-interaction-policy";
 import { MediaLabel } from "@/components/canvas/media-label";
 import { ShapeMediaPlaceholder } from "@/components/canvas/shape-media-placeholder";
+import { Skeleton } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
-import { sanitizeSerializableMeta } from "./generation-binding";
+import { Button } from "@/components/ui/button";
+import { readGenerationBinding, sanitizeSerializableMeta } from "./generation-binding";
 import type { ImageMeta } from "./image-assets";
+import { PLACEHOLDER_IMAGE } from "./image-assets-helpers";
+import { imageDisplayState, usesNativeImageRenderer } from "./image-display-state";
 import { canvasVectorStyleSchema, vectorBoxOutline, vectorBoxStyle } from "./shapes/vector-box";
 import { useMediaLoadState } from "./use-media-load-state";
 
@@ -124,11 +135,9 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
     if (usesNativeImageEditing(shape.meta)) return super.component(shape);
     const meta = shape.meta as ImageMeta;
     const name = meta?.name || "";
-    const isPlaceholder =
-      meta?.source === "draft" || meta?.source === "generating" || meta?.source === "decomposing";
 
     // Keep native image geometry inside the common interaction surface.
-    if (!name && !isPlaceholder) {
+    if (usesNativeImageRenderer(name, meta.source, readGenerationBinding(meta)?.status)) {
       return (
         <CanvasMediaSurface shapeId={shape.id} kind="image">
           {super.component(shape)}
@@ -139,7 +148,7 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
     return (
       <HTMLContainer id={shape.id}>
         <CanvasMediaSurface shapeId={shape.id} kind="image">
-          <BerryonImageComponent shape={shape} name={name} />
+          <BerryonImageComponent key={shape.props.assetId ?? shape.id} shape={shape} name={name} />
         </CanvasMediaSurface>
       </HTMLContainer>
     );
@@ -150,14 +159,13 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
   const editor = useEditor();
   const isReadonly = useReadonly();
   const meta = shape.meta as ImageMeta;
-  const mediaType = meta?.mediaType ?? "image";
-
-  const { url, showPlaceholder, onLoad, imgRef } = useMediaLoadState({
+  const { url } = useImageOrVideoAsset({
     shapeId: shape.id,
     assetId: shape.props.assetId ?? null,
     width: shape.props.w,
-    source: meta?.source,
   });
+
+  const imageUrl = url === PLACEHOLDER_IMAGE ? null : url;
 
   const handleRename = (newName: string) => {
     if (isReadonly) return;
@@ -181,47 +189,88 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
           onRename={isReadonly ? undefined : handleRename}
         />
       </div>
-      {/* Image fills the entire shape area (0,0,w,h) */}
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          borderRadius: "0.75rem",
-          overflow: "hidden",
-          background: "transparent",
-          position: "relative",
-        }}
-      >
-        {/* Image is always in DOM for preloading, hidden until loaded */}
-        {url && (
-          <CdnImage
-            ref={imgRef}
-            src={url}
-            alt=""
-            onLoad={onLoad}
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: shape.props.crop ? "cover" : "contain",
-              display: "block",
-              opacity: showPlaceholder ? 0 : 1,
-              transition: "opacity 0.15s ease-out",
-            }}
-            draggable={false}
+      <CanvasImageBytes key={imageUrl} shape={shape} url={imageUrl} />
+    </div>
+  );
+}
+
+function CanvasImageBytes({ shape, url }: { shape: TLImageShape; url: string | null }) {
+  const { t } = useTranslation("canvas");
+  const { imgRef, attempt, state, retryLoad } = useMediaLoadState();
+  const meta = shape.meta as ImageMeta;
+  const status = imageDisplayState(meta.source, readGenerationBinding(meta)?.status, state);
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        borderRadius: "0.75rem",
+        overflow: "hidden",
+        background: "transparent",
+        position: "relative",
+      }}
+    >
+      {/* Image is always in DOM for preloading, hidden until loaded */}
+      {url && (
+        <CdnImage
+          key={attempt}
+          ref={imgRef}
+          src={url}
+          alt=""
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: shape.props.crop ? "cover" : "contain",
+            display: "block",
+            opacity: status === "ready" ? 1 : 0,
+            transition: "opacity 0.15s ease-out",
+          }}
+          draggable={false}
+        />
+      )}
+      {/* Placeholder overlay until image is loaded */}
+      {(status === "draft" || status === "generating") && (
+        <div style={{ position: "absolute", inset: 0 }}>
+          <ShapeMediaPlaceholder
+            mediaType={meta.mediaType ?? "image"}
+            meta={meta}
+            frameWidth={shape.props.w}
+            frameHeight={shape.props.h}
           />
-        )}
-        {/* Placeholder overlay until image is loaded */}
-        {showPlaceholder && (
-          <div style={{ position: "absolute", inset: 0 }}>
-            <ShapeMediaPlaceholder
-              mediaType={mediaType}
-              meta={meta}
-              frameWidth={shape.props.w}
-              frameHeight={shape.props.h}
-            />
-          </div>
-        )}
-      </div>
+        </div>
+      )}
+      {status === "loading" && (
+        <div role="status" aria-busy="true" className="absolute inset-0">
+          <Skeleton className="h-full w-full" />
+          <span className="sr-only">{t("imagePreview.loading")}</span>
+        </div>
+      )}
+      {(status === "error" || status === "failed" || status === "cancelled") && (
+        <div
+          role="status"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted p-2 text-center text-xs text-muted-foreground"
+        >
+          {status === "error" && (
+            <>
+              {t("imagePreview.loadFailed")}
+              <Button
+                size="sm"
+                variant="outline"
+                onPointerDown={(event) => event.stopPropagation()}
+                onPointerUp={(event) => event.stopPropagation()}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  retryLoad();
+                }}
+              >
+                {t("imagePreview.retry")}
+              </Button>
+            </>
+          )}
+          {status === "failed" && t("rail.taskStatuses.failed")}
+          {status === "cancelled" && t("rail.taskStatuses.cancelled")}
+        </div>
+      )}
     </div>
   );
 }

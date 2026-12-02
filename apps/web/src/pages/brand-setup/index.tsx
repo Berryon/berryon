@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { BrandBriefForm } from "@/components/brand-kit/brand-brief-form";
-import { LoadingScreen } from "@/components/loading-screen";
+import { Skeleton } from "@/components/common/berryon-loader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,11 +37,18 @@ function toEditableBrief(brief: BrandBrief | null, projectId: string) {
 
 export function BrandSetupPage() {
   const { projectId = "" } = useParams<{ projectId: string }>();
+  return <BrandSetupContent key={projectId} projectId={projectId} />;
+}
+
+function BrandSetupContent({ projectId }: { projectId: string }) {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation("canvas");
-  const { data: project, isLoading: isProjectLoading } = useProject(projectId);
-  const { data: briefData, isLoading: isBriefLoading } = useBrandBrief(projectId);
-  const { data: brandKits = [], isLoading: isBrandKitsLoading } = useBrandKits();
+  const projectQuery = useProject(projectId);
+  const project = projectQuery.data;
+  const briefQuery = useBrandBrief(projectId);
+  const briefData = briefQuery.data;
+  const kitsQuery = useBrandKits();
+  const brandKits = kitsQuery.data ?? [];
   const bindBrandKit = useBindBrandKit();
   const saveBrandBrief = useSaveBrandBrief();
   const parseBrandManual = useParseBrandManual();
@@ -52,13 +59,13 @@ export function BrandSetupPage() {
   const [manualPreview, setManualPreview] = useState<BrandManualParseResponse | null>(null);
 
   useEffect(() => {
-    if (!projectId || initializedRef.current || isBriefLoading) return;
+    if (!projectId || initializedRef.current || !briefData) return;
     initializedRef.current = true;
-    const nextBrief = toEditableBrief(briefData?.brief ?? null, projectId);
+    const nextBrief = toEditableBrief(briefData.brief, projectId);
     setBrief(nextBrief);
     setSelectedBrandKitId(nextBrief.brandKitId ?? null);
     setMode(nextBrief.status === "draft" ? "create" : "library");
-  }, [briefData, isBriefLoading, projectId]);
+  }, [briefData, projectId]);
 
   useEffect(() => {
     if (selectedBrandKitId || brandKits.length === 0) return;
@@ -111,8 +118,40 @@ export function BrandSetupPage() {
     setMode("create");
   };
 
-  if (isProjectLoading || isBriefLoading || isBrandKitsLoading || !project) {
-    return <LoadingScreen />;
+  const loadingCards = (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label={t("common:status.loading")}
+      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+    >
+      {["first", "second", "third"].map((slot) => (
+        <Skeleton key={slot} className="h-40 rounded-xl" />
+      ))}
+    </div>
+  );
+  const loadError = (retry: () => void) => (
+    <div role="alert" className="space-y-4 rounded-xl border border-border p-10 text-center">
+      <p>{t("common:errors.unexpected")}</p>
+      <Button variant="outline" onClick={retry}>
+        {t("common:actions.retry")}
+      </Button>
+    </div>
+  );
+
+  if (!project || !briefData) {
+    const failed = (!project && !projectQuery.isPending) || (!briefData && !briefQuery.isPending);
+    return (
+      <main className="mx-auto max-w-5xl space-y-6 px-6 py-8">
+        <h1 className="text-xl font-semibold">{t("brandSetup.eyebrow")}</h1>
+        {failed
+          ? loadError(() => {
+              if (!project) void projectQuery.refetch();
+              if (!briefData) void briefQuery.refetch();
+            })
+          : loadingCards}
+      </main>
+    );
   }
 
   return (
@@ -128,7 +167,9 @@ export function BrandSetupPage() {
           {mode === "library" ? (
             <Button
               onClick={handleBindExisting}
-              disabled={!selectedBrandKitId || bindBrandKit.isPending}
+              disabled={
+                !brandKits.some((kit) => kit.id === selectedBrandKitId) || bindBrandKit.isPending
+              }
             >
               {t("brandSetup.library.bindAndEnter")}
               <ArrowRightIcon className="ml-2 h-4 w-4" />
@@ -163,7 +204,9 @@ export function BrandSetupPage() {
             </Button>
           </div>
 
-          {brandKits.length > 0 ? (
+          {kitsQuery.isPending && loadingCards}
+          {kitsQuery.isLoadingError && loadError(() => void kitsQuery.refetch())}
+          {brandKits.length > 0 && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {brandKits.map((kit) => {
                 const selected = kit.id === selectedBrandKitId;
@@ -206,7 +249,8 @@ export function BrandSetupPage() {
                 );
               })}
             </div>
-          ) : (
+          )}
+          {kitsQuery.data?.length === 0 && (
             <div className="rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center">
               <p className="text-sm font-medium">{t("brandSetup.library.emptyTitle")}</p>
               <p className="mt-1 text-sm text-muted-foreground">

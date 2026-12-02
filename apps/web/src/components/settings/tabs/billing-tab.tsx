@@ -10,6 +10,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { Skeleton } from "@/components/common/berryon-loader";
 import { PlanBadge } from "@/components/layout/plan-badge";
 import { DevPlanStatePanel } from "@/components/settings/dev-plan-state-panel";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatCount, formatCurrency, formatDate, formatDateOnly } from "@/i18n/format";
 import { api } from "@/lib/api";
+import { queryContentState } from "@/lib/query-content-state";
 import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
 import { useSubscriptionStore } from "@/stores/use-subscription-store";
@@ -36,7 +38,7 @@ export function BillingTab() {
   const isRefreshing = refreshState === "refreshing";
   const isRefreshDone = refreshState === "done";
 
-  const { data: userData, isLoading: isLoadingUser } = useQuery({
+  const { data: userData, isError: userError } = useQuery({
     queryKey: ["user", "me"],
     queryFn: async () => {
       const response = await api.api.user.me.$get();
@@ -65,21 +67,37 @@ export function BillingTab() {
     },
   });
 
-  const subscriptionBalance = userData?.subscriptionBalance ?? 0;
-  const permanentBalance = userData?.permanentBalance ?? 0;
+  const subscriptionBalance = userData?.subscriptionBalance;
+  const permanentBalance = userData?.permanentBalance;
   const totalAvailable = userData?.credits;
   const isFreePlan = userData?.plan?.effectiveTier === "free";
-  const planTier = userData?.plan?.tier ?? "free";
+  const planTier = userData?.plan?.tier;
+  const planState = queryContentState(planTier, userError || Boolean(userData));
   const subscriptionStatus = userData?.plan?.subscriptionStatus ?? "inactive";
   const subscriptionNextRefreshAt = userData?.plan?.nextRefreshAt ?? null;
-  const hasSubscriptionBillingAccount = planTier !== "free";
-  const exactPlanName = t(`common:subscription.plans.${planTier}.name`);
+  const hasSubscriptionBillingAccount = planTier != null && planTier !== "free";
+  const exactPlanName = planTier && t(`common:subscription.plans.${planTier}.name`);
   const currentPlanLabel = t("settings:billing.activePlan", { tier: exactPlanName });
   const subscriptionStatusLabel = hasSubscriptionBillingAccount
     ? t(`settings:billing.subscriptionStatuses.${subscriptionStatus}`)
     : t("settings:billing.defaultMode");
   const hasOrders = (ordersData?.orders.length ?? 0) > 0;
   const canOpenBillingPortal = hasOrders || hasSubscriptionBillingAccount;
+  const loadingField = (className: string) => (
+    <Skeleton
+      as="span"
+      aria-hidden="false"
+      role="status"
+      aria-label={t("common:status.loading")}
+      aria-busy="true"
+      className={cn("inline-block rounded align-middle", className)}
+    />
+  );
+  const balanceField = (amount: number | undefined, size: string) => {
+    if (amount != null) return formatCount(amount, language);
+    if (userError || userData) return "—";
+    return loadingField(size);
+  };
   let refreshStatusText = "";
   if (isRefreshing) {
     refreshStatusText = t("settings:billing.refreshingBalance");
@@ -173,7 +191,7 @@ export function BillingTab() {
             </div>
             <div className="flex items-baseline gap-3">
               <span className="text-5xl font-semibold tracking-tight tabular-nums">
-                {totalAvailable == null ? "—" : formatCount(totalAvailable, language)}
+                {balanceField(totalAvailable, "h-12 w-24")}
               </span>
               <span className="text-sm text-muted-foreground">
                 {t("settings:billing.totalAvailableHint")}
@@ -213,7 +231,7 @@ export function BillingTab() {
             <div className="flex flex-col items-end gap-1">
               <Button
                 type="button"
-                disabled={!userData}
+                disabled={planState !== "ready"}
                 onClick={() => (isFreePlan ? openRecharge() : openSubscription())}
                 size="default"
                 className="gap-2"
@@ -225,7 +243,7 @@ export function BillingTab() {
                 type="button"
                 variant="link"
                 size="sm"
-                disabled={!userData}
+                disabled={planState !== "ready"}
                 onClick={() => (isFreePlan ? openSubscription() : openRecharge())}
                 className="h-8 px-1 text-xs text-blue-400 underline decoration-blue-400/55 underline-offset-4 hover:text-blue-300"
               >
@@ -248,16 +266,26 @@ export function BillingTab() {
               {t("settings:billing.currentPlan")}
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              {hasSubscriptionBillingAccount ? (
-                <PlanBadge tier={planTier} className="shrink-0" />
-              ) : null}
-              <span className="text-sm font-medium">{currentPlanLabel}</span>
-              <Badge
-                variant="outline"
-                className="whitespace-nowrap border-border/60 px-1.5 py-0 text-[10px] font-normal"
-              >
-                {subscriptionStatusLabel}
-              </Badge>
+              {planState === "loading" && loadingField("h-5 w-32")}
+              {planState === "error" && (
+                <span className="text-sm text-muted-foreground">
+                  {t("settings:billing.userDataFailed")}
+                </span>
+              )}
+              {planState === "ready" && (
+                <>
+                  {hasSubscriptionBillingAccount ? (
+                    <PlanBadge tier={planTier} className="shrink-0" />
+                  ) : null}
+                  <span className="text-sm font-medium">{currentPlanLabel}</span>
+                  <Badge
+                    variant="outline"
+                    className="whitespace-nowrap border-border/60 px-1.5 py-0 text-[10px] font-normal"
+                  >
+                    {subscriptionStatusLabel}
+                  </Badge>
+                </>
+              )}
             </div>
             {hasSubscriptionBillingAccount && userData?.plan?.currentPeriodEnd ? (
               <p className="text-xs text-muted-foreground">
@@ -278,7 +306,7 @@ export function BillingTab() {
               {t("settings:billing.subscriptionTitle")}
             </div>
             <div className="text-sm font-semibold text-[#f2dc98] tabular-nums">
-              {isLoadingUser ? "—" : formatCount(subscriptionBalance, language)}
+              {balanceField(subscriptionBalance, "h-5 w-14")}
             </div>
             <p className="text-xs text-muted-foreground">
               {subscriptionNextRefreshAt
@@ -294,7 +322,7 @@ export function BillingTab() {
               {t("settings:billing.permanentTitle")}
             </div>
             <div className="text-sm font-medium text-blue-200 tabular-nums">
-              {isLoadingUser ? "—" : formatCount(permanentBalance, language)}
+              {balanceField(permanentBalance, "h-5 w-14")}
             </div>
             <p className="text-xs text-muted-foreground">{t("settings:billing.permanentHint")}</p>
           </div>

@@ -4,6 +4,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useAssetList } from "@/hooks/use-assets";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { AssetCard } from "./asset-card";
+import { AssetGridSkeleton } from "./asset-grid-skeleton";
 import type { AddAssetToCanvasHandler, UsePromptAssetHandler } from "./types";
 
 interface AssetGridProps {
@@ -43,11 +44,7 @@ export function AssetGrid({
   const hasSearchOrFilter = !!search || typeFilter !== null;
 
   if (isLoading) {
-    return (
-      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-        Loading...
-      </div>
-    );
+    return <AssetGridSkeleton />;
   }
 
   // Truly empty (no search/filter applied) — show dropzone

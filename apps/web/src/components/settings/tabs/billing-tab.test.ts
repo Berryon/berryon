@@ -19,8 +19,11 @@ test("billing tab replaces history when redirecting to Stripe portal", () => {
 });
 
 test("billing tab exposes Stripe portal for subscription billing accounts", () => {
-  assert.match(billingTabSource, /const planTier = userData\?\.plan\?\.tier \?\? "free"/);
-  assert.match(billingTabSource, /const hasSubscriptionBillingAccount = planTier !== "free"/);
+  assert.match(billingTabSource, /const planTier = userData\?\.plan\?\.tier;/);
+  assert.match(
+    billingTabSource,
+    /const hasSubscriptionBillingAccount = planTier != null && planTier !== "free"/,
+  );
   assert.match(
     billingTabSource,
     /const canOpenBillingPortal = hasOrders \|\| hasSubscriptionBillingAccount/,
@@ -30,7 +33,7 @@ test("billing tab exposes Stripe portal for subscription billing accounts", () =
 
 test("billing tab offers credit purchases first for confirmed free accounts", () => {
   assert.match(billingTabSource, /const isFreePlan = userData\?\.plan\?\.effectiveTier === "free"/);
-  assert.match(billingTabSource, /disabled=\{!userData\}/);
+  assert.match(billingTabSource, /disabled=\{planState !== "ready"\}/);
   assert.match(billingTabSource, /isFreePlan \? openRecharge\(\) : openSubscription\(\)/);
   assert.match(
     billingTabSource,

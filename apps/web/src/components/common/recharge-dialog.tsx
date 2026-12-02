@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
+import { Skeleton } from "@/components/common/berryon-loader";
 import {
   Accordion,
   AccordionContent,
@@ -117,7 +118,7 @@ export function RechargePricingContent({
   const isAuthenticated = Boolean(session);
   const copy = getRechargeCopy(reason);
 
-  const { data: userData } = useQuery({
+  const { data: userData, isPending: balancePending } = useQuery({
     queryKey: ["user", "me", session?.user.id],
     queryFn: async () => {
       const response = await api.api.user.me.$get();
@@ -181,13 +182,24 @@ export function RechargePricingContent({
               {t(`common:${copy.subtitle}`)}
             </p>
           </div>
-          {userData?.credits != null && (
-            <div className="shrink-0 text-right">
+          {isAuthenticated && (
+            <div className="min-w-20 shrink-0 text-right">
               <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
                 {t("common:recharge.balanceLabel")}
               </p>
               <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-primary">
-                {formatCount(userData.credits, language)}
+                {balancePending && (
+                  <Skeleton
+                    as="span"
+                    aria-hidden="false"
+                    role="status"
+                    aria-label={t("common:status.loading")}
+                    aria-busy="true"
+                    className="inline-block h-9 w-20 rounded align-top"
+                  />
+                )}
+                {!balancePending &&
+                  (userData?.credits == null ? "—" : formatCount(userData.credits, language))}
               </p>
               <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                 {t("common:recharge.balanceUnit")}

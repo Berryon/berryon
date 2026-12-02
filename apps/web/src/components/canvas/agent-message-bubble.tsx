@@ -536,7 +536,7 @@ export function MessageBubble({
 
   return (
     <div data-chat-message-role="assistant" className="flex w-full flex-col items-start gap-2">
-      <AgentMessageRoleLabel />
+      <AgentMessageRoleLabel working={isWorking} />
       {assistantDetail ?? (processTrace ? <AgentProcessTrace trace={processTrace} /> : null)}
       {isWorking && !processTrace ? (
         <Shimmer className="px-1 text-xs text-muted-foreground">

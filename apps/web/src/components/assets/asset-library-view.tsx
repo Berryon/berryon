@@ -85,7 +85,7 @@ export function AssetLibraryView({
     (item) => selectedAssetIds.has(item.id) && (item.type === "image" || item.type === "video"),
   ).length;
 
-  const { handleFiles, isUploading, openFilePicker, inputRef } = useAssetUpload();
+  const { handleFiles, isUploading, uploadProgress, openFilePicker, inputRef } = useAssetUpload();
   const { dropZoneProps, isDragging } = useAssetDropZone({
     handleFiles,
     disabled: !enabled || isUploading,
@@ -306,6 +306,11 @@ export function AssetLibraryView({
           </div>
 
           <div className={cn("min-h-0 flex-1 overflow-y-auto p-4", isPage && "px-5 py-5")}>
+            {uploadProgress && (
+              <p role="status" className="mb-2 text-xs text-muted-foreground">
+                {t("uploadProgress", uploadProgress)}
+              </p>
+            )}
             <AssetGrid
               onUploadClick={openFilePicker}
               onAddAssetToCanvas={onAddAssetToCanvas}

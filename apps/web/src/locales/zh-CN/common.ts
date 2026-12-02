@@ -17,6 +17,7 @@ export const common = {
     },
   },
   actions: {
+    retry: "重试",
     getStarted: "开始使用",
     signIn: "登录",
     goToApp: "进入应用",
