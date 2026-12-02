@@ -8,12 +8,14 @@ import { Button } from "../ui/button";
 type CachedProviderState = {
   apiUrl: string;
   discord: boolean | null;
+  expiresAt: number;
   pending: Promise<boolean> | null;
 };
 
 const providerCache: CachedProviderState = {
   apiUrl: "",
   discord: null,
+  expiresAt: 0,
   pending: null,
 };
 
@@ -24,7 +26,7 @@ export function resetLoginProvidersCacheForTests() {
 }
 
 function getCachedDiscordAvailability(apiUrl: string): boolean | null {
-  if (providerCache.apiUrl !== apiUrl) return null;
+  if (providerCache.apiUrl !== apiUrl || Date.now() >= providerCache.expiresAt) return null;
   return providerCache.discord;
 }
 
@@ -34,7 +36,8 @@ async function fetchDiscordAvailability(apiUrl: string): Promise<boolean> {
     providerCache.discord = null;
     providerCache.pending = null;
   }
-  if (providerCache.discord !== null) return providerCache.discord;
+  const cached = getCachedDiscordAvailability(apiUrl);
+  if (cached !== null) return cached;
   if (providerCache.pending) return providerCache.pending;
 
   const client = hcWithType(apiUrl);
@@ -45,7 +48,10 @@ async function fetchDiscordAvailability(apiUrl: string): Promise<boolean> {
       if (!response.ok) return false;
       const result = await response.json();
       const enabled = result.data.discord === true;
-      if (providerCache.apiUrl === apiUrl) providerCache.discord = enabled;
+      if (providerCache.pending === request) {
+        providerCache.discord = enabled;
+        providerCache.expiresAt = Date.now() + 60_000;
+      }
       return enabled;
     } catch {
       // Google and email stay available when the optional provider list is unavailable.

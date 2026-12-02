@@ -25,7 +25,7 @@ import {
 import { applyReferral, grantQualifiedReferralRewardsForUser } from "../lib/referral-service";
 import { errors, ok } from "../lib/response";
 import { ensureSignupBonusEvaluated } from "../lib/signup-bonus-service";
-import { isVerifiedAdmin } from "../middleware/admin";
+import { isAdminEmail } from "../middleware/admin";
 
 async function applySignupReferralAttribution(c: Context, userId: string) {
   const referralCode = readReferralAttributionCookie(c.req.raw.headers);
@@ -89,7 +89,7 @@ const userRoute = new Hono()
       return errors.unauthorized(c);
     }
 
-    await ensureSignupBonusEvaluated(c, session.user.id);
+    await ensureSignupBonusEvaluated(c, session.user.id, session.user.email);
     await applySignupReferralAttribution(c, session.user.id);
 
     // Lazy temporary-credit refresh, wrapped in its own tx.
@@ -152,7 +152,7 @@ const userRoute = new Hono()
     return ok(c, {
       ...userData,
       hasPurchasedCredits: !!purchasedCredits,
-      isAdmin: isVerifiedAdmin(session.user),
+      isAdmin: isAdminEmail(session.user.email),
       dailyGrantAmount: DAILY_GRANT_CREDITS,
       plan: {
         tier: userData.planTier,

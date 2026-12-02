@@ -5,7 +5,7 @@ import { rejectBlockedIp } from "./ip-block";
 
 vi.mock("../lib/mock-session", () => ({
   getSessionOrMock: vi.fn(async () => ({
-    user: { id: "admin-1", email: "admin@example.com", emailVerified: true, name: "Admin" },
+    user: { id: "admin-1", email: "admin@example.com", name: "Admin" },
     session: { id: "session-admin-1" },
   })),
   isMockSessionEnabled: vi.fn(() => false),

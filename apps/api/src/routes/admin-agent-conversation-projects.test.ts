@@ -26,7 +26,7 @@ vi.mock("../lib/mock-session", () => ({
     const current = sessionState.current;
     if (!current) return null;
     return {
-      user: { ...current, emailVerified: true },
+      user: current,
       session: { id: `session-${current.id}` },
     };
   }),

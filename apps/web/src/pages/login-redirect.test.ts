@@ -31,3 +31,17 @@ test("home login preserves the marked guest draft and other URL fields", () => {
   assert.equal(result.searchParams.get("tab"), "skills");
   assert.equal(result.hash, "#compose");
 });
+
+test("same-tab login restores a local tool URL and rejects external return paths", () => {
+  const search = (returnTo: string) => new URLSearchParams({ returnTo }).toString();
+  const tool = "/tools/test?draft=keep#details";
+  assert.equal(getLoginRedirectTarget(null, search(tool)), tool);
+  for (const path of [
+    "https://elsewhere.test",
+    "//elsewhere.test",
+    "/\\elsewhere.test",
+    "/a/..//elsewhere.test",
+  ]) {
+    assert.equal(getLoginRedirectTarget(null, search(path)), "/app");
+  }
+});

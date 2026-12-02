@@ -26,6 +26,7 @@ export function LoginPage() {
   const from = getLoginRedirectTarget(
     (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)
       ?.from,
+    location.search,
   );
   const { t } = useTranslation(["common", "auth"]);
   const [email, setEmail] = useState("");
@@ -105,7 +106,7 @@ export function LoginPage() {
         provider,
         disableRedirect: true,
         callbackURL: `${window.location.origin}${from}`,
-        errorCallbackURL: `${window.location.origin}/login`,
+        errorCallbackURL: `${window.location.origin}/login?returnTo=${encodeURIComponent(from)}`,
       });
       if (result.error || !result.data?.url) {
         throw new Error(result.error?.message || t("common:errors.unexpected"));

@@ -131,9 +131,14 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
         setError({ message: copy.accountNotLinked });
         return;
       }
-      setError({ message });
+      setError({ message: copy.verificationFailed });
     },
-    [copy.accountNotLinked, copy.discordEmailUnverified, copy.unsupportedEmailDomain],
+    [
+      copy.accountNotLinked,
+      copy.discordEmailUnverified,
+      copy.unsupportedEmailDomain,
+      copy.verificationFailed,
+    ],
   );
   const popupLogin = useMarketingPopupLogin({
     onError: handlePopupError,

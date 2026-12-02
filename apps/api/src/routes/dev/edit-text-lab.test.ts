@@ -17,10 +17,7 @@ import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { createEditTextLabRoute } from "./edit-text-lab";
 
-let session: {
-  user: { id: string; email: string; emailVerified: boolean; name: string };
-  session: { id: string };
-} | null;
+let session: { user: { id: string; email: string; name: string }; session: { id: string } } | null;
 
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn(async () => session),
@@ -191,7 +188,7 @@ function successData(body: unknown): unknown {
 beforeEach(() => {
   process.env.ADMIN_EMAILS = "admin@example.com";
   session = {
-    user: { id: "admin", email: "admin@example.com", name: "Admin", emailVerified: true },
+    user: { id: "admin", email: "admin@example.com", name: "Admin" },
     session: { id: "session" },
   };
 });
@@ -203,7 +200,7 @@ describe("Edit Text Lab dev routes", () => {
     );
 
     session = {
-      user: { id: "user", email: "user@example.com", name: "User", emailVerified: true },
+      user: { id: "user", email: "user@example.com", name: "User" },
       session: { id: "session" },
     };
     expect((await post(createApp(), "/edit-text-lab/prepare", {})).status).toBe(403);

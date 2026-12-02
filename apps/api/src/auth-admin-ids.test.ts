@@ -15,9 +15,8 @@ afterEach(async () => {
 
 describe("initializeAuthAdminUserIds", () => {
   it("resolves normalized configured emails to existing user ids", async () => {
-    const admin = await createTestUser({ emailVerified: true, email: "owner@example.com" });
-    await createTestUser({ email: "unverified@example.com", emailVerified: false });
-    process.env.ADMIN_EMAILS = " OWNER@example.com, unverified@example.com, missing@example.com ";
+    const admin = await createTestUser({ email: "owner@example.com" });
+    process.env.ADMIN_EMAILS = " OWNER@example.com, missing@example.com ";
     const resolver = await loadResolver();
 
     expect(resolver).not.toBeNull();
@@ -52,8 +51,8 @@ describe("initializeAuthAdminUserIds", () => {
   });
 
   it("replaces ids across repeated initialization", async () => {
-    const first = await createTestUser({ emailVerified: true, email: "first@example.com" });
-    const second = await createTestUser({ emailVerified: true, email: "second@example.com" });
+    const first = await createTestUser({ email: "first@example.com" });
+    const second = await createTestUser({ email: "second@example.com" });
     const resolver = await loadResolver();
 
     expect(resolver).not.toBeNull();

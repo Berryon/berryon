@@ -4,11 +4,11 @@
  */
 
 import type { Context, Next } from "hono";
-import { isVerifiedAdmin } from "../auth-admin-ids";
+import { isAdminEmail } from "../auth-admin-ids";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors } from "../lib/response";
 
-export { getAdminEmails, isAdminEmail, isVerifiedAdmin } from "../auth-admin-ids";
+export { getAdminEmails, isAdminEmail } from "../auth-admin-ids";
 
 /**
  * Middleware that requires admin access.
@@ -20,7 +20,7 @@ export async function requireAdmin(c: Context, next: Next) {
     return errors.unauthorized(c);
   }
 
-  if (!isVerifiedAdmin(session.user)) {
+  if (!isAdminEmail(session.user.email)) {
     return errors.forbidden(c, "Admin access required");
   }
 

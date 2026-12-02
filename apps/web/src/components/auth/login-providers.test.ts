@@ -23,6 +23,7 @@ function elements(node: React.ReactNode): Element[] {
 }
 
 function createHarness(options: {
+  now?: () => number;
   enabledFlag?: boolean;
   apiUrl?: string;
   fetchResult?: () => Promise<{ ok: boolean; json: () => Promise<{ data: { discord: boolean } }> }>;
@@ -83,6 +84,7 @@ function createHarness(options: {
   };
 
   runInNewContext(compiled, {
+    Date: { now: options.now ?? Date.now },
     module,
     require: (name: string) => {
       assert.ok(name in dependencies, `Unexpected dependency: ${name}`);
@@ -117,7 +119,9 @@ function createHarness(options: {
 }
 
 test("renders Discord directly below Google at the same tier when enabled and caches availability", async () => {
+  let now = 0;
   const harness = createHarness({
+    now: () => now,
     enabledFlag: true,
     fetchResult: async () => ({ ok: true, json: async () => ({ data: { discord: true } }) }),
   });
@@ -154,6 +158,14 @@ test("renders Discord directly below Google at the same tier when enabled and ca
   assert.equal(remount.nodes.filter((n) => n.type === "button").length, 2);
   remount.runEffects();
   assert.equal(harness.getFetches(), 1);
+
+  now = 60_000;
+  harness.resetSlots();
+  const expired = harness.render(props);
+  assert.equal(expired.nodes.filter((n) => n.type === "button").length, 1);
+  expired.runEffects();
+  harness.render(props).runEffects();
+  assert.equal(harness.getFetches(), 2);
 });
 
 test("skips fetching when VITE_DISCORD_LOGIN_ENABLED is false and degrades cleanly on API failure", async () => {

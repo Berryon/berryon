@@ -20,7 +20,6 @@ import {
   googleFirstTouchCookie,
   resolveOAuthCallbackProvider,
 } from "./lib/signup-attribution";
-import { deferUnverifiedSignupBonus } from "./lib/signup-bonus-service";
 import { sendEmail } from "./lib/transactional-email";
 import { verifyTurnstileToken } from "./lib/turnstile-service";
 
@@ -223,12 +222,6 @@ export const auth = betterAuth({
             env.BETTER_AUTH_SECRET,
           );
           if (signupAttribution) return { data: { ...newUser, signupAttribution } };
-        },
-        after: async (newUser, context) => {
-          if (!newUser.emailVerified) {
-            const headers = context?.headers ?? context?.request?.headers;
-            await deferUnverifiedSignupBonus(newUser.id, getClientIp(headers ?? new Headers()));
-          }
         },
       },
     },

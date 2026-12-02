@@ -4,26 +4,24 @@ import { afterEach, describe, expect, it } from "vitest";
 import { authAdminUserIds } from "../auth-admin-ids";
 
 type BrowserSession = {
-  user: { id: string; email: string; emailVerified: boolean };
+  user: { id: string; email: string };
   session: { id: string; impersonatedBy?: string | null };
 };
 
 type Dependencies = {
   getBrowserSession(headers: Headers): Promise<BrowserSession | null>;
-  findUserById(
-    userId: string,
-  ): Promise<{ id: string; email: string; emailVerified: boolean; role: string | null } | null>;
+  findUserById(userId: string): Promise<{ id: string; email: string; role: string | null } | null>;
   logLifecycle(data: Record<string, unknown>, message: string): void;
 };
 
 type GuardFactory = (dependencies?: Dependencies) => MiddlewareHandler;
 
 const adminSession: BrowserSession = {
-  user: { id: "admin-1", emailVerified: true, email: "owner@example.com" },
+  user: { id: "admin-1", email: "owner@example.com" },
   session: { id: "admin-session" },
 };
 
-const target = { id: "target-1", email: "target@example.com", emailVerified: true, role: null };
+const target = { id: "target-1", email: "target@example.com", role: null };
 const initialAuthAdminUserIds = [...authAdminUserIds];
 
 async function loadGuardFactory(): Promise<GuardFactory> {
@@ -94,7 +92,7 @@ describe("createAuthAdminGuard", () => {
     const app = await createGuardedApp(
       createDependencies({
         getBrowserSession: async () => ({
-          user: { ...target, emailVerified: true },
+          user: target,
           session: { id: "target-session", impersonatedBy: adminSession.user.id },
         }),
       }),
@@ -116,24 +114,6 @@ describe("createAuthAdminGuard", () => {
       body: JSON.stringify({ userId: target.id }),
     });
 
-    expect(response.status).toBe(403);
-  });
-
-  it("requires a verified email for an allowlisted actor", async () => {
-    process.env.ADMIN_EMAILS = adminSession.user.email;
-    const app = await createGuardedApp(
-      createDependencies({
-        getBrowserSession: async () => ({
-          ...adminSession,
-          user: { ...adminSession.user, emailVerified: false },
-        }),
-      }),
-    );
-    const response = await app.request("/api/auth/admin/ban-user", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ userId: target.id }),
-    });
     expect(response.status).toBe(403);
   });
 
@@ -182,24 +162,12 @@ describe("createAuthAdminGuard", () => {
 
   it("returns stable errors for self and configured-admin targets", async () => {
     process.env.ADMIN_EMAILS = `${adminSession.user.email},second-admin@example.com`;
-    const secondAdmin = {
-      id: "admin-2",
-      email: "second-admin@example.com",
-      emailVerified: true,
-      role: null,
-    };
-    const unverifiedSquatter = {
-      id: "squatter-1",
-      email: "second-admin@example.com",
-      emailVerified: false,
-      role: null,
-    };
+    const secondAdmin = { id: "admin-2", email: "second-admin@example.com", role: null };
     const app = await createGuardedApp(
       createDependencies({
         findUserById: async (userId) => {
           if (userId === adminSession.user.id) return { ...adminSession.user, role: null };
           if (userId === secondAdmin.id) return secondAdmin;
-          if (userId === unverifiedSquatter.id) return unverifiedSquatter;
           return null;
         },
       }),
@@ -214,17 +182,11 @@ describe("createAuthAdminGuard", () => {
 
     const selfResponse = await requestTarget(adminSession.user.id);
     const adminResponse = await requestTarget(secondAdmin.id);
-    const banSquatterResponse = await app.request("/api/auth/admin/ban-user", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ userId: unverifiedSquatter.id }),
-    });
 
     expect(selfResponse.status).toBe(403);
     expect(await selfResponse.json()).toMatchObject({ code: "IMPERSONATION_SELF_TARGET" });
     expect(adminResponse.status).toBe(403);
     expect(await adminResponse.json()).toMatchObject({ code: "IMPERSONATION_ADMIN_TARGET" });
-    expect(banSquatterResponse.status).toBe(200);
   });
 
   it("preserves the request body for Better Auth downstream", async () => {
@@ -241,8 +203,8 @@ describe("createAuthAdminGuard", () => {
   });
 
   it.each([
-    ["role", { id: target.id, email: target.email, emailVerified: true, role: "user, admin" }],
-    ["configured id", { id: target.id, email: target.email, emailVerified: true, role: null }],
+    ["role", { id: target.id, email: target.email, role: "user, admin" }],
+    ["configured id", { id: target.id, email: target.email, role: null }],
   ])(
     "protects %s admin targets from impersonation, ban, and unban",
     async (kind, protectedTarget) => {

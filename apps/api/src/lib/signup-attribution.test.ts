@@ -162,9 +162,7 @@ describe("signup creation attribution", () => {
       },
     });
     await expect(beforeCreate(newUser)).resolves.toBeUndefined();
-    await expect(
-      auth.options.databaseHooks?.user?.create?.after?.(newUser, context ?? null),
-    ).resolves.toBeUndefined();
+    expect(auth.options.databaseHooks?.user?.create).not.toHaveProperty("after");
     expect(auth.options.databaseHooks?.user).not.toHaveProperty("update");
     const { getRegistrationEmailBlockReasonForSignup } = await import(
       "./registration-email-policy"

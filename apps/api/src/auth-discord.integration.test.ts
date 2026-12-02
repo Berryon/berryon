@@ -79,10 +79,10 @@ async function discordLogin(email: string, verified: boolean, id = "101") {
   return response.headers.get("location");
 }
 
-function evaluate(userId: string) {
+function evaluate(userId: string, email: string) {
   return new Hono()
     .get("/", async (c) => {
-      await ensureSignupBonusEvaluated(c, userId);
+      await ensureSignupBonusEvaluated(c, userId, email);
       return c.body(null, 204);
     })
     .request("/", { headers: { "cf-connecting-ip": "192.0.2.99" } });
@@ -150,7 +150,7 @@ describe("Discord sign-in", () => {
         signupAttribution: { version: 1, method: "discord_oauth" },
       });
       if (!owner) throw new Error("Missing signup");
-      await Promise.all([evaluate(owner.id), evaluate(owner.id)]);
+      await Promise.all([evaluate(owner.id, owner.email), evaluate(owner.id, owner.email)]);
       const granted = n <= 3;
       expect(await db.query.user.findFirst({ where: eq(user.id, owner.id) })).toMatchObject({
         emailVerified: true,

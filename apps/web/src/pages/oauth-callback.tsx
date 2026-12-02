@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { parseOAuthErrorCode } from "@/lib/oauth-error";
+
 /**
  * OAuth popup callback handler.
  * Runs inside the OAuth popup window after authentication succeeds or fails,
@@ -18,7 +20,11 @@ export function OAuthCallbackPage() {
     if (window.opener) {
       if (error) {
         window.opener.postMessage(
-          { type: "oauth-callback", success: false, error },
+          {
+            type: "oauth-callback",
+            success: false,
+            error: parseOAuthErrorCode(error) === "generic" ? "generic" : error,
+          },
           window.location.origin,
         );
       } else {

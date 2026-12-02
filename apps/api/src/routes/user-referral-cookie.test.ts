@@ -48,7 +48,7 @@ vi.mock("../lib/credits-service", () => ({
   ensureDailyGranted: mocks.ensureDailyGranted,
   ensureSubscriptionAllowance: mocks.ensureSubscriptionAllowance,
 }));
-vi.mock("../middleware/admin", () => ({ isVerifiedAdmin: () => false }));
+vi.mock("../middleware/admin", () => ({ isAdminEmail: () => false }));
 
 const origin = "https://api.berryon.example";
 const code = "NEW123XY";

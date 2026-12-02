@@ -294,6 +294,9 @@ function setup(siteKey = "test-site-key", mode: "desktop" | "mobile" | "blocked"
     socialReady(url = "https://accounts.google.com/oauth") {
       socialResult.resolve({ data: { url } });
     },
+    socialFailed(message: string) {
+      socialResult.reject(new Error(message));
+    },
     emailSent() {
       sendResult.resolve({});
     },
@@ -362,6 +365,17 @@ test("Discord starts once from the modal with the right return URL and timing fi
     assert.equal(event.params.ui_source, "marketing_modal");
     flow.unmount();
   }
+});
+
+test("unknown social sign-in errors display localized generic copy", async () => {
+  const flow = setup();
+  flow.button(copy.continueWithGoogle).props.onClick();
+  flow.socialFailed("unknown-provider-detail");
+  await flush();
+  flow.render();
+  assert.ok(flow.text().includes(copy.verificationFailed));
+  assert.ok(!flow.text().includes("unknown-provider-detail"));
+  flow.unmount();
 });
 
 test("login fields link their labels and associate only validation errors with the invalid field", async () => {

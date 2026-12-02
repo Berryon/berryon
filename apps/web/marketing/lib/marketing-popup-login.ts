@@ -133,7 +133,11 @@ export function useMarketingPopupLogin(options: PopupLoginOptions) {
         const result = await authClient.signIn.social({
           provider,
           callbackURL: callbackTarget,
-          errorCallbackURL: callbackTarget,
+          errorCallbackURL: popup
+            ? callbackTarget
+            : `${window.location.origin}/login?returnTo=${encodeURIComponent(
+                window.location.href.slice(window.location.origin.length),
+              )}`,
           disableRedirect: true,
           fetchOptions: { signal: controller.signal },
         });

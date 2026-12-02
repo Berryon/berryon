@@ -185,12 +185,7 @@ it("requires an administrator and validates investigation filters", async () => 
   } as never);
   expect((await post()).status).toBe(403);
   session.mockResolvedValue({
-    user: { id: "admin", email: "admin@example.com", emailVerified: false },
-    session: { id: "s" },
-  } as never);
-  expect((await post()).status).toBe(403);
-  session.mockResolvedValue({
-    user: { id: "admin", email: "admin@example.com", emailVerified: true },
+    user: { id: "admin", email: "admin@example.com" },
     session: { id: "s" },
   } as never);
   expect((await post({ limit: 1000 })).status).toBe(400);

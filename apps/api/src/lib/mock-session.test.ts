@@ -25,7 +25,7 @@ describe("automation admin sessions", () => {
   });
 
   it("maps a configured bearer token to the configured user", async () => {
-    const user = await createTestUser({ emailVerified: true, email: "ops-admin@example.com" });
+    const user = await createTestUser({ email: "ops-admin@example.com" });
     const token = "local-machine-token";
     process.env.ADMIN_AUTOMATION_TOKEN_SHA256 = hashToken(token);
     process.env.ADMIN_EMAILS = user.email;
@@ -42,7 +42,7 @@ describe("automation admin sessions", () => {
   });
 
   it("rejects an invalid automation bearer token", async () => {
-    const user = await createTestUser({ emailVerified: true, email: "ops-admin@example.com" });
+    const user = await createTestUser({ email: "ops-admin@example.com" });
     process.env.ADMIN_AUTOMATION_TOKEN_SHA256 = hashToken("expected-token");
     process.env.ADMIN_EMAILS = user.email;
 
@@ -58,7 +58,7 @@ describe("automation admin sessions", () => {
   });
 
   it("uses the first existing admin email from ADMIN_EMAILS", async () => {
-    const user = await createTestUser({ emailVerified: true, email: "real-admin@example.com" });
+    const user = await createTestUser({ email: "real-admin@example.com" });
     const token = "local-machine-token";
     process.env.ADMIN_AUTOMATION_TOKEN_SHA256 = hashToken(token);
     process.env.ADMIN_EMAILS = `missing-admin@example.com, ${user.email}`;

@@ -15,7 +15,7 @@ import { feedback, user } from "../db/schema";
 import { addPermanentCredits } from "../lib/credits-service";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
-import { isVerifiedAdmin, requireAdmin } from "../middleware/admin";
+import { isAdminEmail, requireAdmin } from "../middleware/admin";
 import adminAgentConversationsRoute from "./admin-agent-conversations";
 import adminGenerationTasksRoute from "./admin-generation-tasks";
 import adminIpBlocksRoute from "./admin-ip-blocks";
@@ -176,7 +176,7 @@ const adminRoute = new Hono()
     if (!session) {
       return errors.unauthorized(c);
     }
-    return ok(c, { isAdmin: isVerifiedAdmin(session.user) });
+    return ok(c, { isAdmin: isAdminEmail(session.user.email) });
   })
 
   /**

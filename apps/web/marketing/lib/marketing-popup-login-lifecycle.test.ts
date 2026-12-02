@@ -8,6 +8,7 @@ import * as oauthError from "../../src/lib/oauth-error";
 type SocialResult = { data?: { url?: string }; error?: { message: string } };
 type SocialOptions = {
   callbackURL: string;
+  errorCallbackURL: string;
   disableRedirect: boolean;
   fetchOptions: { signal: AbortSignal };
 };
@@ -156,6 +157,7 @@ test("desktop reserves a popup on click then navigates it to the OAuth URL", asy
   assert.deepEqual(flow.opened, ["about:blank"]);
   assert.equal(flow.requests.length, 1);
   assert.equal(flow.requests[0].options.callbackURL, "https://berryon.ai/oauth-callback");
+  assert.equal(flow.requests[0].options.errorCallbackURL, "https://berryon.ai/oauth-callback");
   assert.equal(flow.requests[0].options.disableRedirect, true);
   flow.requests[0].result.resolve({ data: { url: oauthUrl } });
   await login;
@@ -231,6 +233,9 @@ test("mobile and blocked popup each use one request with the original return URL
     const login = flow.hook.login("google");
     assert.equal(flow.requests.length, 1);
     assert.equal(flow.requests[0].options.callbackURL, originalUrl);
+    const errorURL = new URL(flow.requests[0].options.errorCallbackURL);
+    assert.equal(errorURL.origin + errorURL.pathname, "https://berryon.ai/login");
+    assert.equal(errorURL.searchParams.get("returnTo"), "/tools/test?draft=keep");
     flow.requests[0].result.resolve({ data: { url: oauthUrl } });
     await login;
     assert.deepEqual(flow.opened, mobile ? [] : ["about:blank"]);

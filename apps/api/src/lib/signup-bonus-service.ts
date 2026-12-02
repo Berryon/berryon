@@ -52,14 +52,19 @@ async function hasEvaluatedSignupBonusEvent(
   return (event?.value ?? 0) > 0;
 }
 
-/** Keep the original signup IP and eligibility when verification takes longer than an hour. */
-export async function deferUnverifiedSignupBonus(userId: string, ip: string) {
-  await db.insert(rewardEvents).values({
-    userId,
-    type: "signup_bonus",
-    status: "awaiting_verification",
-    ipHash: hashRewardIdentifier(ip),
-  });
+async function lockUserForSignupBonusEvaluation(
+  executor: CreditExecutor,
+  userId: string,
+): Promise<Date> {
+  const result = await executor.execute(sql`
+    SELECT id, created_at
+    FROM "user"
+    WHERE id = ${userId}
+    FOR UPDATE
+  `);
+  const [row] = result as unknown as Array<{ created_at: Date | string }>;
+  if (!row) throw new Error("User not found");
+  return row.created_at instanceof Date ? row.created_at : new Date(row.created_at);
 }
 
 async function lockSignupBonusIpCaps(executor: CreditExecutor, ipHash: string): Promise<void> {
@@ -217,41 +222,28 @@ async function blockSignupRewardEvent(input: {
  * This is intentionally non-throwing for authenticated user
  * flows: reward evaluation must not break an otherwise valid session.
  */
-export async function ensureSignupBonusEvaluated(c: Context, userId: string): Promise<void> {
+export async function ensureSignupBonusEvaluated(
+  c: Context,
+  userId: string,
+  email: string,
+): Promise<void> {
   try {
     const cookieEventId = getCookie(c, SIGNUP_REWARD_EVENT_COOKIE);
+    const emailHash = hashRewardIdentifier(canonicalizeEmailForReward(email));
     const ip = getClientIp(c.req.raw.headers);
     const requestIpHash = hashRewardIdentifier(ip);
 
     await db.transaction(async (tx) => {
-      const [owner] = await tx
-        .select({ email: user.email, verified: user.emailVerified, createdAt: user.createdAt })
-        .from(user)
-        .where(eq(user.id, userId))
-        .for("update");
-      if (!owner?.verified) return;
-      const email = owner.email;
-      const emailHash = hashRewardIdentifier(canonicalizeEmailForReward(email));
+      const userCreatedAt = await lockUserForSignupBonusEvaluation(tx, userId);
       const alreadyEvaluated =
         (await hasSignupBonusCreditRecord(tx, userId)) ||
         (await hasEvaluatedSignupBonusEvent(tx, userId));
 
-      const deferred = alreadyEvaluated
-        ? undefined
-        : await tx.query.rewardEvents.findFirst({
-            where: and(
-              eq(rewardEvents.userId, userId),
-              eq(rewardEvents.type, "signup_bonus"),
-              eq(rewardEvents.status, "awaiting_verification"),
-            ),
-          });
-      let event =
-        deferred ??
-        (await findPendingSignupRewardEvent({
-          executor: tx,
-          cookieEventId,
-          emailHash,
-        }));
+      let event = await findPendingSignupRewardEvent({
+        executor: tx,
+        cookieEventId,
+        emailHash,
+      });
 
       if (alreadyEvaluated) {
         if (event) {
@@ -268,8 +260,7 @@ export async function ensureSignupBonusEvaluated(c: Context, userId: string): Pr
 
       if (!event) {
         // Keep the existing new-account window; historical rewards are handled manually.
-        if (Date.now() - owner.createdAt.getTime() > NEW_ACCOUNT_REWARD_EVALUATION_WINDOW_MS)
-          return;
+        if (Date.now() - userCreatedAt.getTime() > NEW_ACCOUNT_REWARD_EVALUATION_WINDOW_MS) return;
         [event] = await tx
           .insert(rewardEvents)
           .values({

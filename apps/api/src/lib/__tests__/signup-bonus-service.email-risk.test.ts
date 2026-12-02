@@ -10,9 +10,9 @@ import { canonicalizeEmailForReward } from "../email-risk";
 import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "../reward-event-service";
 import { ensureSignupBonusEvaluated } from "../signup-bonus-service";
 
-function createTestApp(userId: string) {
+function createTestApp(userId: string, email: string) {
   return new Hono().get("/evaluate", async (c) => {
-    await ensureSignupBonusEvaluated(c, userId);
+    await ensureSignupBonusEvaluated(c, userId, email);
     return c.json({ ok: true });
   });
 }
@@ -31,8 +31,8 @@ async function createPendingEvent(email: string | undefined, ip: string) {
   return event;
 }
 
-async function evaluate(userId: string, eventId: string, ip: string) {
-  await createTestApp(userId).request("/evaluate", {
+async function evaluate(userId: string, email: string, eventId: string, ip: string) {
+  await createTestApp(userId, email).request("/evaluate", {
     headers: {
       cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${eventId}`,
       "cf-connecting-ip": ip,
@@ -48,22 +48,20 @@ async function getCredits(userId: string) {
 describe("signup bonus email risk", () => {
   it("blocks a second reward claimed through a Gmail alias", async () => {
     const first = await createTestUser({
-      emailVerified: true,
       email: "john.smith+first@gmail.com",
       dailyBalance: 0,
       permanentBalance: 0,
     });
     const firstEvent = await createPendingEvent(first.email, "203.0.113.41");
-    await evaluate(first.id, firstEvent.id, "203.0.113.41");
+    await evaluate(first.id, first.email, firstEvent.id, "203.0.113.41");
 
     const alias = await createTestUser({
-      emailVerified: true,
       email: "j.o.h.n.s.m.i.t.h+second@googlemail.com",
       dailyBalance: 0,
       permanentBalance: 0,
     });
     const aliasEvent = await createPendingEvent(alias.email, "203.0.113.42");
-    await evaluate(alias.id, aliasEvent.id, "203.0.113.42");
+    await evaluate(alias.id, alias.email, aliasEvent.id, "203.0.113.42");
 
     expect(await getCredits(first.id)).toBe(SIGNUP_BONUS_CREDITS);
     expect(await getCredits(alias.id)).toBe(0);
@@ -76,7 +74,6 @@ describe("signup bonus email risk", () => {
 
   it("blocks a prepared event carrying an email eligibility reason", async () => {
     const testUser = await createTestUser({
-      emailVerified: true,
       email: "creator@unknown-company.example",
       dailyBalance: 0,
       permanentBalance: 0,
@@ -87,7 +84,7 @@ describe("signup bonus email risk", () => {
       .set({ reason: "untrusted_email_domain" })
       .where(eq(rewardEvents.id, event.id));
 
-    await evaluate(testUser.id, event.id, "203.0.113.43");
+    await evaluate(testUser.id, testUser.email, event.id, "203.0.113.43");
 
     expect(await getCredits(testUser.id)).toBe(0);
     const [updated] = await db.select().from(rewardEvents).where(eq(rewardEvents.id, event.id));
@@ -96,14 +93,13 @@ describe("signup bonus email risk", () => {
 
   it("rechecks email eligibility when an OAuth preparation has no email hash", async () => {
     const testUser = await createTestUser({
-      emailVerified: true,
       email: "creator@unknown-company.example",
       dailyBalance: 0,
       permanentBalance: 0,
     });
     const event = await createPendingEvent(undefined, "203.0.113.44");
 
-    await evaluate(testUser.id, event.id, "203.0.113.44");
+    await evaluate(testUser.id, testUser.email, event.id, "203.0.113.44");
 
     expect(await getCredits(testUser.id)).toBe(0);
     const [updated] = await db.select().from(rewardEvents).where(eq(rewardEvents.id, event.id));
@@ -116,7 +112,6 @@ describe("signup bonus email risk", () => {
 
   it("blocks a Gmail alias of a historical signup credit without a reward event", async () => {
     const historical = await createTestUser({
-      emailVerified: true,
       email: "legacy.user+old@gmail.com",
       dailyBalance: 0,
       permanentBalance: 0,
@@ -124,13 +119,12 @@ describe("signup bonus email risk", () => {
     await addPermanentCredits(historical.id, SIGNUP_BONUS_CREDITS, "signup_bonus");
 
     const alias = await createTestUser({
-      emailVerified: true,
       email: "l.e.g.a.c.y.u.s.e.r+new@googlemail.com",
       dailyBalance: 0,
       permanentBalance: 0,
     });
     const event = await createPendingEvent(alias.email, "203.0.113.45");
-    await evaluate(alias.id, event.id, "203.0.113.45");
+    await evaluate(alias.id, alias.email, event.id, "203.0.113.45");
 
     expect(await getCredits(alias.id)).toBe(0);
     const [updated] = await db.select().from(rewardEvents).where(eq(rewardEvents.id, event.id));
