@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { browseGenerationTasks } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
+import { withTaskCreditReceipts } from "../../lib/task-credit-receipt";
 import { verifyProjectAccess } from "../ai-images/helpers";
 
 const browseRoute = new Hono().post(
@@ -25,7 +26,7 @@ const browseRoute = new Hono().post(
       ...input,
     });
 
-    return ok(c, result);
+    return ok(c, { ...result, tasks: await withTaskCreditReceipts(session.user.id, result.tasks) });
   },
 );
 

@@ -44,6 +44,14 @@ export type GenerationTaskCreditsReservationStatus = z.infer<
   typeof generationTaskCreditsReservationStatusSchema
 >;
 
+export const taskCreditReceiptSchema = z.object({
+  reservationStatus: generationTaskCreditsReservationStatusSchema,
+  reserved: z.number().int().nonnegative().nullable(),
+  refunded: z.number().int().nonnegative().nullable(),
+  netCharged: z.number().int().nonnegative().nullable(),
+});
+export type TaskCreditReceipt = z.infer<typeof taskCreditReceiptSchema>;
+
 export type GenerationTaskRequestPayload = z.infer<typeof generationTaskRequestPayloadSchema>;
 
 export const layerMetadataSchema = z.object({
@@ -190,6 +198,7 @@ export const generationTaskSummarySchema = z.object({
   providerModel: z.string().min(1),
   providerTaskId: z.string().min(1).nullable(),
   providerRequestId: z.string().min(1).nullable(),
+  creditReceipt: taskCreditReceiptSchema.optional(),
   creditsReserved: z.number().int(),
   creditsReservationStatus: generationTaskCreditsReservationStatusSchema,
   errorCode: z.string().min(1).nullable(),

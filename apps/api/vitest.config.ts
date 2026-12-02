@@ -28,6 +28,7 @@ const unitTests = [
   "media-cover",
   "upload-video-cover",
   "generation-task-result-compat",
+  "task-credit-receipt",
   "media-storage-normalize",
   "media-url",
   "generation-context-compiler",

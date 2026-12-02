@@ -369,7 +369,7 @@ export const canvas = {
     },
     submissionUnknown: "暂未确认提交结果，生成可能仍在进行。我们正在查询结果，无需重复提交。",
     deliveryTimeout:
-      "未能在限定时间内交付结果，算力已退还。如果稍后找回结果，会自动出现在任务历史中，不再扣费。",
+      "未能在限定时间内交付结果。如果稍后找回结果，会自动出现在任务历史中，不再扣费。",
     taskResults: {
       imageReady: "图片已回到画布",
       videoReady: "视频已回到画布",

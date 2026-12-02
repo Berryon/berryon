@@ -211,6 +211,10 @@ export const chat = {
     upgrade: "Upgrade plan",
   },
   generationTask: {
+    creditsReserved: "{{reserved}} credits reserved. The final charge is not yet verified.",
+    creditReceipt:
+      "Reserved {{reserved}} credits · Refunded {{refunded}} · Net charge {{netCharged}}",
+    chargeUnverified: "Cannot verify the charge yet.",
     retrying: "Retrying…",
     imageTitle: "Image generation",
     videoTitle: "Video generation",

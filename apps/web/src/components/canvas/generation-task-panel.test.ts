@@ -182,12 +182,12 @@ test("submission_unknown is only a running task state", () => {
   );
 });
 
-test("preparation failure explains the refund in the selected canvas language", async () => {
+test("preparation failure reports the cause in the selected canvas language", async () => {
   await i18nReady;
   await i18n.loadNamespaces("canvas");
   for (const [language, expected] of [
-    ["en", "Image preparation failed. Your credits have been refunded."],
-    ["zh-CN", "图片预处理失败，积分已退回。"],
+    ["en", "Image preparation failed."],
+    ["zh-CN", "图片预处理失败。"],
   ]) {
     await i18n.changeLanguage(language);
     assert.equal(

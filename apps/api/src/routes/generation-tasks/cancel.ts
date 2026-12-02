@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { cancelGenerationTasks } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
+import { withTaskCreditReceipts } from "../../lib/task-credit-receipt";
 
 const cancelRoute = new Hono().post(
   "/",
@@ -20,7 +21,7 @@ const cancelRoute = new Hono().post(
       taskIds,
     });
 
-    return ok(c, { tasks });
+    return ok(c, { tasks: await withTaskCreditReceipts(session.user.id, tasks) });
   },
 );
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { taskCreditReceiptSchema } from "./generation-task";
 import { mediaReferenceSchema } from "./media-reference";
 
 export const agentViewportBoundsSchema = z.object({
@@ -110,6 +111,7 @@ export const agentTaskSummarySchema = z.object({
   artifactIntent: agentContextStringSchema.optional(),
   model: agentContextStringSchema.optional(),
   errorCode: agentContextStringSchema.optional(),
+  creditReceipt: taskCreditReceiptSchema.optional(),
   resultCount: z.number().int().nonnegative().optional(),
   updatedAt: agentContextStringSchema.optional(),
 });

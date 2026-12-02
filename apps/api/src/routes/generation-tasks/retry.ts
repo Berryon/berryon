@@ -7,6 +7,7 @@ import {
 } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
+import { withTaskCreditReceipts } from "../../lib/task-credit-receipt";
 
 const retryRoute = new Hono().post(
   "/",
@@ -32,7 +33,7 @@ const retryRoute = new Hono().post(
         aiService,
       });
 
-      return ok(c, { tasks }, 201);
+      return ok(c, { tasks: await withTaskCreditReceipts(session.user.id, tasks) }, 201);
     } catch (error) {
       if (error instanceof GenerationTaskSubmissionError) {
         return err(c, error.status, error.message, error.code, undefined, error.details);

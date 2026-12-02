@@ -21,7 +21,10 @@ export function shouldPollGenerationTask(task: GenerationTaskSummary, now = Date
 function hasSameTaskValues(existing: CanvasGenerationTask, next: CanvasGenerationTask): boolean {
   return (Object.keys(next) as Array<keyof CanvasGenerationTask>).every((key) => {
     if (Object.is(existing[key], next[key])) return true;
-    return key === "results" && JSON.stringify(existing.results) === JSON.stringify(next.results);
+    return (
+      (key === "results" || key === "creditReceipt") &&
+      JSON.stringify(existing[key]) === JSON.stringify(next[key])
+    );
   });
 }
 

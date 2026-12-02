@@ -380,7 +380,7 @@ export const canvas = {
     submissionUnknown:
       "Submission has not been confirmed yet; generation may still be running. We are checking for a result. No need to submit again.",
     deliveryTimeout:
-      "The result was not ready within the time limit. Your credits have been refunded. If a result arrives later, it will appear in task history at no extra charge.",
+      "The result was not ready within the time limit. If a result arrives later, it will appear in task history at no extra charge.",
     taskResults: {
       imageReady: "Image ready on canvas",
       videoReady: "Video ready on canvas",

@@ -312,21 +312,27 @@ export const aiUsageHistory = pgTable("ai_usage_history", {
   createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
-export const creditRecords = pgTable("credit_records", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  // Record type: signup_bonus, purchase, generation, inpaint, upscale, video, manual_grant, referral, daily_grant
-  type: text("type").notNull(),
-  // Positive for additions, negative for deductions
-  amount: integer("amount").notNull(),
-  balanceBefore: integer("balance_before").notNull(),
-  balanceAfter: integer("balance_after").notNull(),
-  // Optional metadata (e.g. orderId, projectId, model, reason)
-  metadata: jsonb("metadata"),
-  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
-});
+export const creditRecords = pgTable(
+  "credit_records",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // Record type: signup_bonus, purchase, generation, inpaint, upscale, video, manual_grant, referral, daily_grant
+    type: text("type").notNull(),
+    // Positive for additions, negative for deductions
+    amount: integer("amount").notNull(),
+    balanceBefore: integer("balance_before").notNull(),
+    balanceAfter: integer("balance_after").notNull(),
+    // Optional metadata (e.g. orderId, projectId, model, reason)
+    metadata: jsonb("metadata"),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("credit_records_user_task_idx").on(table.userId, sql`(${table.metadata}->>'taskId')`),
+  ],
+);
 
 export const feedback = pgTable("feedback", {
   id: uuid("id").primaryKey().defaultRandom(),

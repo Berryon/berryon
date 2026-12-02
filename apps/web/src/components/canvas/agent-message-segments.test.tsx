@@ -390,7 +390,23 @@ test("assistant message renders generation failure state inside the message bubb
   assert.match(html, /Image generation/);
   assert.match(html, /Failed/);
   assert.match(html, /生成服务暂时不可用，请稍后重试。/);
+  assert.match(html, /Cannot verify the charge yet/);
   assert.match(html, />Retry</);
+});
+
+test("a stored failure explains the cause without promising an unverified refund", async () => {
+  const html = await renderAssistantMessage([
+    {
+      type: "generation_task",
+      taskId: "legacy",
+      status: "failed",
+      mediaType: "image",
+      error: "Generation could not be submitted. Your credits have been refunded.",
+    },
+  ]);
+  assert.match(html, /Generation could not be submitted/);
+  assert.match(html, /Cannot verify the charge yet/);
+  assert.doesNotMatch(html, /Your credits have been refunded/);
 });
 
 test("assistant message renders legacy awaiting tasks without submission controls", async () => {

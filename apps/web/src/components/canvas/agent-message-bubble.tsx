@@ -246,6 +246,14 @@ function GenerationPromptPopover({ prompt }: { prompt: string }) {
     </Popover>
   );
 }
+// Older chat entries and some Workflow errors include a canned refund claim after the cause.
+function generationFailureCause(error?: string) {
+  return error
+    ?.split("Your credits have been refunded.")[0]
+    .split(/，(?:积分已退回|算力已退还)。/)[0]
+    .trim();
+}
+
 function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskSegment }) {
   const { t } = useTranslation("canvas");
   const [previewMediaId, setPreviewMediaId] = useState<string | null>(null);
@@ -259,6 +267,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
   const executionPhase = useGenerationTaskStore(
     (state) => state.tasks.get(task.taskId)?.executionPhase,
   );
+  const receipt = useGenerationTaskStore((state) => state.tasks.get(task.taskId)?.creditReceipt);
   const isActive = isSubmittingRetry || task.status === "queued" || task.status === "running";
   const isSubmissionUnknown =
     !isSubmittingRetry &&
@@ -273,6 +282,15 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
     statusLabel = t("chat.generationTask.retrying");
   } else if (isActive && executionPhase) {
     statusLabel = t(`rail.taskPhases.${executionPhase}`);
+  }
+  let creditLabel: string | undefined;
+  if (!isSubmittingRetry && receipt?.reservationStatus === "reserved") {
+    creditLabel = t("chat.generationTask.creditsReserved", { reserved: receipt.reserved });
+  } else if (!isActive && (canRetry || task.status === "succeeded")) {
+    creditLabel =
+      receipt && receipt.netCharged !== null
+        ? t("chat.generationTask.creditReceipt", receipt)
+        : t("chat.generationTask.chargeUnverified");
   }
   const results = task.results ?? [];
   const hasResults = task.status === "succeeded" && results.length > 0;
@@ -385,8 +403,12 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
 
       {task.status === "failed" && !isSubmittingRetry ? (
         <p className="mt-2 rounded-[10px] bg-destructive/8 px-3 py-2 text-xs text-destructive">
-          {task.error || t("chat.generationTask.failedFallback")}
+          {generationFailureCause(task.error) || t("chat.generationTask.failedFallback")}
         </p>
+      ) : null}
+
+      {creditLabel ? (
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">{creditLabel}</p>
       ) : null}
 
       {canRetry ? <GenerationTaskRetryButton taskId={task.taskId} /> : null}
