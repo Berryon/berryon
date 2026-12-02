@@ -18,7 +18,7 @@ describe("dev plan state", () => {
         balancePreset,
         billingInterval: "monthly",
       });
-      const balances = { full: 20, half: 10, empty: 0 };
+      const balances = { full: SIGNUP_BONUS_CREDITS, half: SIGNUP_BONUS_CREDITS / 2, empty: 0 };
       expect(result).toMatchObject({
         dailyBalance: 0,
         subscriptionBalance: 0,
