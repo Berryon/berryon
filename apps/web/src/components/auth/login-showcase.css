@@ -1,52 +1,270 @@
+@property --showcase-before-share {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
+.showcase {
+  --showcase-gutter: clamp(1.25rem, 3vw, 3.75rem);
+  --showcase-nav-top: clamp(0.875rem, 2.5vh, 2rem);
+  --showcase-overlay-ink: white;
+  --showcase-overlay: rgb(12 12 14 / 62%);
+}
+
 .showcase-frame {
   opacity: 0;
-  transition: opacity 700ms ease-in-out;
+  pointer-events: none;
 }
 
 .showcase-frame[data-visible="true"] {
   opacity: 1;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+.showcase-nav {
+  position: absolute;
+  z-index: 2;
+  top: var(--showcase-nav-top);
+  left: var(--showcase-gutter);
+  display: flex;
+  width: max-content;
+  align-items: center;
+  gap: 0.25rem;
+  padding-inline: 0.625rem;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 999px;
+  background: var(--showcase-overlay);
+  color: var(--showcase-overlay-ink);
+  backdrop-filter: blur(14px);
+}
+
+.showcase-still,
+.showcase-comparison,
+.showcase-photo,
+.showcase-photo-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.showcase-still {
+  object-fit: cover;
+}
+
+.showcase-photo {
+  container-type: size;
+  overflow: hidden;
+  background: var(--muted);
+}
+
+/* Both photos use the same 4:5 plane. The removal point shares that plane's crop and scale. */
+.showcase-photo-plane {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100cqw, 80cqh);
+  aspect-ratio: 4 / 5;
+  transform: translate(-50%, -50%);
+}
+
+.showcase-frame:where([data-slide="mono"], [data-slide="product"]) .showcase-photo-plane {
+  top: 0;
+  transform: translateX(-50%);
+}
+
+.showcase-frame[data-slide="cover"] .showcase-comparison {
+  top: calc(var(--showcase-nav-top) + 3rem);
+  height: auto;
+}
+
+.showcase-frame[data-slide="cover"],
+.showcase-frame[data-slide="cover"] .showcase-photo {
+  background: #d7cec7;
+}
+
+.showcase-frame[data-slide="cover"] .showcase-photo-plane {
+  width: min(100cqw, 80cqh);
+}
+
+@container (max-aspect-ratio: 2 / 3) or (min-aspect-ratio: 21 / 20) {
+  .showcase-frame .showcase-photo-plane {
+    top: 50%;
+    width: min(100cqw, 80cqh);
+    transform: translate(-50%, -50%);
+  }
+}
+
+.showcase-before {
+  clip-path: inset(0 calc(100% - var(--showcase-before-share)) 0 0);
+}
+
+.showcase-point {
+  position: absolute;
+  width: 1.75rem;
+  height: 1.75rem;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 45%),
+    inset 0 0 0 1px rgb(0 0 0 / 45%);
+}
+
+.showcase-range {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.showcase-range::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+
+.showcase-range::-webkit-slider-thumb {
+  width: 1px;
+  height: 100%;
+  appearance: none;
+  background: transparent;
+}
+
+.showcase-range::-moz-range-track {
+  height: 100%;
+  background: transparent;
+}
+
+.showcase-range::-moz-range-thumb {
+  width: 1px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+
+.showcase-range:focus-visible {
+  outline: 2px solid var(--showcase-overlay-ink);
+  outline-offset: -5px;
+}
+
+.showcase-divider {
+  position: absolute;
+  inset-block: 0;
+  left: var(--showcase-before-share);
+  width: 1px;
+  background: rgb(255 255 255 / 85%);
+  box-shadow: 0 0 6px rgb(0 0 0 / 50%);
+  pointer-events: none;
+}
+
+.showcase-handle {
+  position: absolute;
+  top: 54%;
+  left: clamp(1.3rem, var(--showcase-before-share), calc(100% - 1.3rem));
+  display: flex;
+  width: 2.125rem;
+  height: 2.125rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgb(255 255 255 / 72%);
+  border-radius: 50%;
+  background: var(--showcase-overlay);
+  color: var(--showcase-overlay-ink);
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+}
+
+.showcase-range:focus-visible ~ .showcase-handle {
+  outline: 2px solid var(--showcase-overlay-ink);
+  outline-offset: 2px;
 }
 
 .showcase-caption {
-  background: linear-gradient(transparent, rgb(0 0 0 / 65%));
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 3.5rem var(--showcase-gutter) clamp(1.25rem, 3.5vh, 2.75rem);
+  background: linear-gradient(transparent, rgb(0 0 0 / 69%));
+  color: var(--showcase-overlay-ink);
+  pointer-events: none;
 }
 
-.showcase-frame[data-slide="flower"] .showcase-caption {
-  background: linear-gradient(transparent, rgb(246 238 219 / 88%));
-  color: #302c27;
+.showcase-prompt {
+  width: fit-content;
+  max-width: 26rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid rgb(255 255 255 / 32%);
+  border-radius: 1rem;
+  background: var(--showcase-overlay);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 16%),
+    0 6px 24px rgb(0 0 0 / 14%);
+  backdrop-filter: blur(18px) saturate(130%);
+  font-size: clamp(0.8125rem, 1vw, 0.9375rem);
+  font-weight: 500;
+  line-height: 1.45;
 }
 
-.showcase-frame:is([data-slide="flower"], [data-slide="garment"]) .showcase-title {
-  font-family: Georgia, "Songti SC", serif;
-  font-weight: 400;
+.showcase-prompt-label {
+  display: block;
+  margin-bottom: 0.125rem;
+  color: rgb(255 255 255 / 82%);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.showcase-title {
+  margin-top: 0.625rem;
+  font-size: clamp(1.5rem, 3.2vw, 3.25rem);
+  font-weight: 600;
   letter-spacing: -0.055em;
+  line-height: 1;
+  text-wrap: balance;
 }
 
-.showcase-reveal {
-  clip-path: inset(0 48% 0 0);
-  animation: showcase-fabric 6.5s ease-in-out infinite;
+.showcase-description {
+  margin-top: 0.35rem;
+  font-size: clamp(0.8125rem, 1vw, 1rem);
+  line-height: 1.3;
+  text-wrap: pretty;
 }
 
-@keyframes showcase-fabric {
+@media (prefers-reduced-motion: no-preference) {
+  .showcase-frame {
+    transition: opacity 400ms ease;
+  }
+
+  .showcase-comparison[data-animate="true"] {
+    animation: showcase-reveal 5s ease-in-out both paused;
+  }
+
+  .showcase-comparison[data-running="true"] {
+    animation-play-state: running;
+  }
+}
+
+@keyframes showcase-reveal {
   0%,
+  84%,
   100% {
-    clip-path: inset(0 48% 0 0);
+    --showcase-before-share: 0%;
   }
   16%,
-  28% {
-    clip-path: inset(0 100% 0 0);
-  }
-  70%,
-  85% {
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .showcase-frame {
-    transition: none;
-  }
-  .showcase-reveal {
-    animation: none;
+  33% {
+    --showcase-before-share: 100%;
   }
 }

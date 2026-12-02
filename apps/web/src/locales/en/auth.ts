@@ -12,18 +12,44 @@ export const auth = {
   accountNotLinked: copy.accountNotLinked,
   story: {
     label: "Selected work",
+    carousel: "carousel",
+    slideType: "slide",
+    slide: "{{title}}, {{position}} of {{total}}",
     pause: "Pause showcase",
     resume: "Resume showcase",
-    mono: { title: "MONO", caption: "One prototype. One canvas." },
-    sill: { title: "SILL", caption: "One logo, carried from a business card to a studio door." },
-    garment: { title: "Cut & color", caption: "Trade cotton for rust-colored wool. Keep the cut." },
+    prompt: "Prompt",
+    compare: "Compare before and after",
+    share: "{{before}}% before, {{after}}% after",
+    mono: {
+      title: "MONO",
+      caption: "A silver headphone prototype becomes a studio portrait.",
+      prompt: "Put these headphones on a model in profile and keep the red dot visible.",
+    },
+    sill: {
+      title: "SILL",
+      caption: "One logo, carried from a business card to a studio door.",
+      prompt: "Apply this wordmark to a business card and the studio’s front door.",
+    },
+    cover: {
+      title: "AVRELINE",
+      caption: "A fashion portrait with a masthead and two cover lines.",
+      prompt: "Make this an AVRELINE cover with two quiet headlines and a soft print finish.",
+    },
+    product: {
+      title: "SALT & STONE",
+      caption: "A studio packshot alongside the outdoor campaign photo.",
+      prompt:
+        "Shoot low against clear blue sky, pressing this bottle to a sunlit, lathered shoulder as she looks back.",
+    },
+    removal: {
+      title: "Ceramic still life",
+      caption: "A glazed vase on pale travertine.",
+      prompt: "Remove the blue cup and its shadow, then fill in the stone underneath.",
+    },
     tram: {
       title: "Last Tram",
-      caption: "A streetcar after the rain. A short film made in Berryon Flow.",
-    },
-    flower: {
-      title: "Paper garden",
-      caption: "A gerbera, a glass vase and a shadow cut from paper.",
+      caption: "A streetcar after the rain.",
+      prompt: "Follow the last tram through rain-soaked streets after dark.",
     },
   },
   emailPlaceholder: copy.emailPlaceholder,

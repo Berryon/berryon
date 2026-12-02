@@ -8090,5 +8090,69 @@
     "contentType": "image/webp",
     "width": 1080,
     "height": 1350
+  },
+  "/login-showcase/v2/cover-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/ea23be692eaede96/login-showcase/v2/cover-after.webp",
+    "sha256": "ea23be692eaede96ace27400de68f01d8dcb71289ab824976cde5da097957e2e",
+    "bytes": 504244,
+    "contentType": "image/webp",
+    "width": 1080,
+    "height": 1350
+  },
+  "/login-showcase/v2/cover-before.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/cbe67c2ae9f7c7af/login-showcase/v2/cover-before.webp",
+    "sha256": "cbe67c2ae9f7c7af7c1f116e15948c4cac5bfc8aaa3eb219a9b5512e43ffb9ad",
+    "bytes": 85456,
+    "contentType": "image/webp",
+    "width": 1080,
+    "height": 1350
+  },
+  "/login-showcase/v2/mono-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/795631f23b8fd67c/login-showcase/v2/mono-after.webp",
+    "sha256": "795631f23b8fd67cd89a59a2703b862c62fb2d040a9b7cd2fc2292038a017bd1",
+    "bytes": 104660,
+    "contentType": "image/webp",
+    "width": 1080,
+    "height": 1350
+  },
+  "/login-showcase/v2/mono-before.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/b62f423ac9184752/login-showcase/v2/mono-before.webp",
+    "sha256": "b62f423ac9184752aa4debcd20bf5e4bb2e55f0ef352d412c495dbcd51a30a22",
+    "bytes": 29264,
+    "contentType": "image/webp",
+    "width": 1080,
+    "height": 1350
+  },
+  "/login-showcase/v2/product-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/73a5adadbd7dbfec/login-showcase/v2/product-after.webp",
+    "sha256": "73a5adadbd7dbfec985e1311d54436909e4a95c2892291857318005d88a5da8e",
+    "bytes": 77932,
+    "contentType": "image/webp",
+    "width": 1080,
+    "height": 1350
+  },
+  "/login-showcase/v2/product-before.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/b12f8dc9fc5b9358/login-showcase/v2/product-before.webp",
+    "sha256": "b12f8dc9fc5b9358b51dbbb3decf772f86af630a619b14def4e9c24885cd6d9a",
+    "bytes": 25854,
+    "contentType": "image/webp",
+    "width": 1080,
+    "height": 1350
+  },
+  "/login-showcase/v2/removal-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/da089c3382487b3c/login-showcase/v2/removal-after.webp",
+    "sha256": "da089c3382487b3c7517d9497c0a0dce073aeecf29cc2e02f5939408548c7bed",
+    "bytes": 669834,
+    "contentType": "image/webp",
+    "width": 1080,
+    "height": 1350
+  },
+  "/login-showcase/v2/removal-before.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/71ba00d90c8dfd59/login-showcase/v2/removal-before.webp",
+    "sha256": "71ba00d90c8dfd59450802ac62fef1c46309835c5827c9f5df1bc5ef54697ed9",
+    "bytes": 88180,
+    "contentType": "image/webp",
+    "width": 1080,
+    "height": 1350
   }
 }
