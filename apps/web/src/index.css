@@ -558,6 +558,80 @@
   }
 }
 
+/* Collapsed Agent orb: a hairline ring with one slow satellite of light while idle, and a
+   blue-to-amber arc that circles faster while the Agent or its images are working. */
+.agent-launcher-orb {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: hsl(var(--popover));
+}
+
+.agent-launcher-orb::before,
+.agent-launcher-orb::after {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.agent-launcher-orb::before {
+  border: 1px solid hsl(var(--foreground) / 0.11);
+}
+
+.agent-launcher-orb::after {
+  background: radial-gradient(
+    circle at 50% 1.5px,
+    #fff3c9 0 1.3px,
+    rgb(246 214 123 / 45%) 2.2px,
+    transparent 5px
+  );
+  animation: agent-launcher-orbit 11s linear infinite;
+}
+
+.agent-launcher-orb[data-busy="true"]::after {
+  padding: 1px;
+  background: conic-gradient(
+    transparent 0 40%,
+    #7098c6 58%,
+    #f6d67b 70%,
+    #f2ab67 80%,
+    transparent 94%
+  );
+  filter: drop-shadow(0 0 3px rgb(242 171 103 / 45%));
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation-duration: 3.6s;
+}
+
+.agent-launcher-unread {
+  position: absolute;
+  z-index: 20;
+  top: -2px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: hsl(var(--primary));
+  box-shadow:
+    0 0 0 2px hsl(var(--popover)),
+    0 0 8px hsl(var(--primary) / 0.6);
+}
+
+@keyframes agent-launcher-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .chat-composer-agent-surface {
   isolation: isolate;
   background:
@@ -626,6 +700,10 @@
   }
 
   .agent-mark-wave-flow {
+    animation: none;
+  }
+
+  .agent-launcher-orb::after {
     animation: none;
   }
 

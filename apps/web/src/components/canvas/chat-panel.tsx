@@ -1,6 +1,7 @@
 import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { BetaBadge } from "@/components/common/beta-badge";
 import { useAgentEvents } from "@/hooks/use-agent-events";
 import {
   type AgentMessagePageCursor,
@@ -431,6 +432,7 @@ function ChatPanelExpanded({
       />
       <div className="flex items-center gap-1 border-border/60 border-b py-1.5 pr-2 pl-1.5">
         <div className="flex min-w-0 flex-1 items-center">{header}</div>
+        <BetaBadge label={t("chat.betaLabel")} className="shrink-0" />
         <button
           type="button"
           onClick={closePanel}

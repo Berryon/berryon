@@ -1,40 +1,13 @@
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import { BetaBadge } from "@/components/common/beta-badge";
 import { OwnerReviewControls } from "@/components/review/owner-review-controls";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
-import { AgentIcon } from "./agent-icon";
+import { CanvasAgentLauncher } from "./canvas-agent-launcher";
 import { CanvasProjectMenu, type CanvasProjectMenuProps } from "./canvas-project-menu";
 import { PublishModal } from "./publish-modal";
 
 interface CanvasTopBarProps extends CanvasProjectMenuProps {
   projectId: string;
-}
-
-/**
- * The collapsed Agent entry. It stays on the left side where the Agent panel docks—directly
- * beneath the project menu on desktop and above the bottom toolbar on mobile—so opening and
- * closing the panel stay spatially continuous without colliding with the minimap or tool rail.
- */
-function AgentPanelEntry() {
-  const { t } = useTranslation("canvas");
-  const openPanel = useAgentStore((state) => state.openPanel);
-  return (
-    <button
-      type="button"
-      onClick={openPanel}
-      aria-label={t("chat.openAssistant")}
-      title={t("chat.openAssistant")}
-      className="group pointer-events-auto fixed bottom-36 left-4 z-200 flex h-12 items-center gap-2.5 rounded-full border border-border/70 bg-popover/95 pr-4 pl-2 text-foreground shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55)] backdrop-blur-md transition-all hover:border-border hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] sm:top-[76px] sm:bottom-auto sm:left-6"
-    >
-      <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
-        <AgentIcon className="h-5 w-5" />
-      </span>
-      <span className="text-sm font-medium">{t("chat.assistantName")}</span>
-      <BetaBadge label={t("chat.betaLabel")} />
-    </button>
-  );
 }
 
 /**
@@ -69,7 +42,7 @@ export function CanvasTopBar({ projectId, ...menuProps }: CanvasTopBarProps) {
           </div>
         </div>
       </div>
-      {isAgentPanelOpen ? null : <AgentPanelEntry />}
+      {isAgentPanelOpen ? null : <CanvasAgentLauncher />}
       <PublishModal projectId={projectId} open={isPublishOpen} onOpenChange={setIsPublishOpen} />
     </>
   );

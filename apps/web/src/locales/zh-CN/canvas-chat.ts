@@ -21,6 +21,15 @@ export const chat = {
   sendMessage: "发送消息",
   assistantName: "Berryon Agent",
   betaLabel: "Beta",
+  launcher: {
+    placeholder: "让 Agent 帮你改图、出新方案…",
+    thinking: "Agent 正在处理…",
+    generating: "正在生成{{name}} · {{finished}}/{{total}}",
+    doneImages: "已把 {{count}} 张新图放到画布",
+    doneResults: "已把 {{count}} 个新结果放到画布",
+    replied: "Agent 回复了你",
+    view: "查看",
+  },
   question: {
     waiting: "等待你的回答",
     sending: "正在发送…",

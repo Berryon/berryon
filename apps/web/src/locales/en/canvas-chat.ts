@@ -21,6 +21,17 @@ export const chat = {
   sendMessage: "Send message",
   assistantName: "Berryon Agent",
   betaLabel: "Beta",
+  launcher: {
+    placeholder: "Ask the Agent to edit or try new directions…",
+    thinking: "The Agent is working…",
+    generating: "Generating{{name}} · {{finished}}/{{total}}",
+    doneImages_one: "Added {{count}} new image to the canvas",
+    doneImages_other: "Added {{count}} new images to the canvas",
+    doneResults_one: "Added {{count}} new result to the canvas",
+    doneResults_other: "Added {{count}} new results to the canvas",
+    replied: "The Agent replied",
+    view: "View",
+  },
   question: {
     waiting: "Waiting for your answer",
     sending: "Sending…",

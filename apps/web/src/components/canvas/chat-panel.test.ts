@@ -126,18 +126,24 @@ test("project menu heads the Agent panel and floats only while it is closed", ()
   assert.match(menuSource, /topBar\.saveNow/);
   assert.match(canvasSource, /header=\{\s*<CanvasProjectMenu\s+variant="embedded"/);
   assert.match(topBarSource, /isAgentPanelOpen \? null/);
-  assert.match(topBarSource, /chat\.openAssistant/);
   // Publishing moves into the Share dialog; brand kit moves into the Agent composer.
   assert.match(topBarSource, /onPublishToExplore=/);
   assert.doesNotMatch(topBarSource, /t\("publish\.button"\)/);
   assert.doesNotMatch(topBarSource, /BrandKit/);
   assert.match(canvasSource, /composerAccessory=\{\s*<BrandKitChip/);
-  // The collapsed Agent entry is a floating labeled pill on the left dock edge, not inside the menu.
-  assert.match(topBarSource, /fixed bottom-36 left-4/);
-  assert.match(topBarSource, /sm:top-\[76px\] sm:bottom-auto sm:left-6/);
-  assert.match(topBarSource, /chat\.assistantName/);
-  assert.match(topBarSource, /BetaBadge/);
-  assert.doesNotMatch(topBarSource, /trailing=\{\s*<AgentPanelEntry/);
+  // The collapsed Agent is a floating launcher at the bottom-left dock edge, not inside the menu;
+  // its name and Beta label move into the open panel's header.
+  const launcherSource = readFileSync(
+    resolve(import.meta.dirname, "canvas-agent-launcher.tsx"),
+    "utf8",
+  );
+  const panelSource = readFileSync(resolve(import.meta.dirname, "chat-panel.tsx"), "utf8");
+  assert.match(topBarSource, /<CanvasAgentLauncher \/>/);
+  assert.match(launcherSource, /fixed bottom-36 left-4/);
+  assert.match(launcherSource, /md:bottom-3 md:left-3/);
+  assert.match(launcherSource, /chat\.openAssistant/);
+  assert.doesNotMatch(topBarSource, /BetaBadge/);
+  assert.match(panelSource, /<BetaBadge label=\{t\("chat\.betaLabel"\)\}/);
 });
 
 test("chat panel composer keeps canvas references inline and independently removable", () => {
