@@ -23,9 +23,6 @@ import { ROUTES } from "./lib/routes";
 import { useRechargeStore } from "./stores/use-recharge-store";
 import { useSubscriptionStore } from "./stores/use-subscription-store";
 
-const PublicLayout = lazy(() =>
-  import("./layouts/public-layout").then((m) => ({ default: m.PublicLayout })),
-);
 const ReviewPage = lazy(() =>
   import("./pages/review/index").then((m) => ({ default: m.ReviewPage })),
 );
@@ -163,7 +160,6 @@ const routeElements = {
   oauthCallback: <OAuthCallbackPage />,
   review: loadingPage(<ReviewPage />),
   reviewInvite: loadingPage(<ReviewInvitePage />),
-  publicLayout: loadingPage(<PublicLayout />),
   login: <LoginPage />,
   register: <Navigate to={ROUTES.LOGIN} replace />,
   contentLayout: <ContentLayout />,

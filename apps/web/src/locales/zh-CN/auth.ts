@@ -1,15 +1,27 @@
+import { marketingAuthCopy } from "../../../marketing/data/locales/components.auth";
+
+const copy = marketingAuthCopy["zh-CN"];
+
 export const auth = {
-  title: "欢迎",
-  description: "登录或创建你的账号以继续",
+  title: "登录 Berryon",
+  description: copy.body,
   email: "邮箱地址",
   invalidEmail: "请输入有效的邮箱地址。",
   sendCode: "发送验证码",
-  orContinueWith: "或通过以下方式继续",
-  continueWithGoogle: "使用 Google 继续",
+  moreOptions: "更多登录方式",
+  story: {
+    caption: "一台研发素机，一张画布。",
+    portrait: "模特佩戴 MONO 耳机的侧面肖像",
+    prototype: "工程样机",
+    finished: "广告成片",
+  },
+  emailPlaceholder: copy.emailPlaceholder,
+  separator: copy.separator,
+  continueWithGoogle: copy.continueWithGoogle,
   oauthCallbackSuccess: "登录成功，正在返回...",
   unsupportedEmailDomain:
     "请使用受支持的公共邮箱注册，例如 Gmail、Outlook、iCloud、Yahoo、Proton Mail、QQ 邮箱或 163 邮箱。",
-  agreement: "继续即表示你同意我们的服务条款与隐私政策。",
+  agreement: "继续即表示你同意我们的<terms>服务条款</terms>与<privacy>隐私政策</privacy>。",
   emailOtp: {
     verificationUnavailable: "邮箱安全验证暂时不可用，请稍后重试。",
     securityCheckFailed: "邮箱安全验证失败，请重新发送验证码。",

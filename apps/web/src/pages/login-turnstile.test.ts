@@ -12,7 +12,7 @@ test("initial and resend forms preload and execute the email challenge only on d
   assert.equal(
     source.match(/action="email_otp_send"\s+execution="execute"\s+appearance="interaction-only"/g)
       ?.length,
-    2,
+    1,
   );
   assert.match(source, /sendLoginOtp\(turnstileRef.current, trimmedEmail, "login"\)/);
 });

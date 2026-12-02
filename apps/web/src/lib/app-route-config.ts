@@ -21,13 +21,8 @@ export const APP_ROUTE_CONFIG = [
   { id: "oauthCallback", path: "/oauth-callback" },
   { id: "review", path: ROUTES.REVIEW },
   { id: "reviewInvite", path: ROUTES.REVIEW_INVITE },
-  {
-    id: "publicLayout",
-    children: [
-      { id: "login", path: ROUTES.LOGIN },
-      { id: "register", path: "/register" },
-    ],
-  },
+  { id: "login", path: ROUTES.LOGIN },
+  { id: "register", path: "/register" },
   { id: "contentLayout", children: [{ id: "profile", path: ROUTES.PROFILE }] },
   { id: "home", path: ROUTES.HOME },
   { id: "exploreDetail", path: ROUTES.EXPLORE_DETAIL, modal: true },

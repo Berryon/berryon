@@ -11,8 +11,8 @@ function matchedIds(path: string, development = false) {
 test("app routes retain their public, content, app and canvas layouts", () => {
   for (const [path, ids] of [
     ["/app", ["home"]],
-    ["/login", ["publicLayout", "login"]],
-    ["/register", ["publicLayout", "register"]],
+    ["/login", ["login"]],
+    ["/register", ["register"]],
     ["/u/creator", ["contentLayout", "profile"]],
     ["/projects", ["appLayout", "projects"]],
     ["/brand-kits", ["appLayout", "brandKits"]],

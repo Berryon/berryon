@@ -1,15 +1,28 @@
+import { marketingAuthCopy } from "../../../marketing/data/locales/components.auth";
+
+const copy = marketingAuthCopy.en;
+
 export const auth = {
-  title: "Welcome",
-  description: "Sign in or create your account to continue",
+  title: "Sign in to Berryon",
+  description: copy.body,
   email: "Email address",
   invalidEmail: "Enter a valid email address.",
   sendCode: "Send verification code",
-  orContinueWith: "or continue with",
-  continueWithGoogle: "Continue with Google",
+  moreOptions: "More options",
+  story: {
+    caption: "One prototype. One canvas.",
+    portrait: "Model wearing MONO headphones in profile",
+    prototype: "Prototype",
+    finished: "Campaign still",
+  },
+  emailPlaceholder: copy.emailPlaceholder,
+  separator: copy.separator,
+  continueWithGoogle: copy.continueWithGoogle,
   oauthCallbackSuccess: "Sign-in successful. Returning...",
   unsupportedEmailDomain:
     "Please use a supported public email provider such as Gmail, Outlook, iCloud, Yahoo, Proton Mail, QQ Mail, or 163 Mail.",
-  agreement: "By continuing, you agree to our Terms of Service and Privacy Policy.",
+  agreement:
+    "By continuing, you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.",
   emailOtp: {
     verificationUnavailable: "Email verification is unavailable. Please try again later.",
     securityCheckFailed: "Email verification failed. Please try sending the code again.",
