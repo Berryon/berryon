@@ -268,7 +268,7 @@ export const koComponentCopy = {
     auth: {
       closeLogin: "로그인 닫기",
       title: "로그인하고 생성",
-      body: "Google 계정이나 이메일 인증 코드로 로그인하세요.",
+      body: "신규 가입 시 시작 크레딧 100개를 드립니다. 로그인 후 필요하면 크레딧을 구매하고 이 페이지에서 계속하세요.",
       continueWithGoogle: "Google로 계속",
       connectingGoogle: "Google에 연결하는 중…",
       separator: "또는",
