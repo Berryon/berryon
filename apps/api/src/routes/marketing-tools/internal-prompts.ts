@@ -28,6 +28,7 @@ const CLAYMATION_PROMPT_SLUG = "photo-to-claymation";
 const DREAMCORE_PROMPT_SLUG = "photo-to-dreamcore";
 const FAUVISM_PROMPT_SLUG = "photo-to-fauvism";
 const CHRISTMAS_PROMPT_SLUG = "photo-to-christmas";
+const CANDY_CANE_PROMPT_SLUG = "photo-to-candy-cane";
 const GAME_CAMERA_PROMPT_SLUG = "photo-to-game-camera";
 const BALD_FILTER_PROMPT_SLUG = "bald-filter-portrait";
 const BUZZ_CUT_FILTER_PROMPT_SLUG = "buzz-cut-filter-portrait";
@@ -100,6 +101,9 @@ const fauvismPrompt =
 
 const christmasPrompt =
   "Use the uploaded photo as the only source. Preserve the main subject's recognizable identity or species, age impression, facial features, hairstyle, skin tone, pose, expression, camera angle, crop, and composition. Rebuild the scene as one warm photorealistic Christmas portrait: place the subject in a cozy interior decorated for the holiday — a tree with warm string lights, soft candlelight, pine branches, a few wrapped gifts, and a snowy window behind the subject — without inventing extra people or changing who the subject is. Keep the subject's own clothing and its color family; if the source clothing is plain, a simple knit sweater in the same color family is acceptable. Use natural holiday lighting, shallow depth of field, and a realistic photographic finish. Keep adults mature and subjects recognizable. Do not add text, logos, watermarks, borders, captions, stickers, snow overlays on the face, cosplay, elf ears, cartoon or anime rendering, extra fingers or limbs, or a before-and-after layout. Output one standalone photo.";
+
+const candyCanePrompt =
+  "Use the uploaded photo as the only source. Preserve the main subject's recognizable identity or species, age impression, facial features, hairstyle, skin tone, and expression. Rebuild the image as one glamorous photorealistic Christmas studio portrait in a candy cane theme: a seamless glossy red-and-white diagonal striped backdrop, a few oversized peppermint candy canes and wrapped peppermint candies arranged around the subject, the subject holding or leaning on one large candy cane, styled in an elegant red, white or cream holiday outfit that suits the subject, such as a red satin dress, a cream cable knit, or a tailored red suit. Use a soft beauty-dish key light with a gentle rim light, a crisp high-end editorial finish, and shallow depth of field. Keep adults mature and tasteful; for a child or a pet, use a playful cozy version with a striped scarf or sweater instead of fashion styling. Do not invent extra people or change who the subject is. Do not add text, logos, watermarks, borders, captions, stickers, cartoon or anime rendering, extra fingers or limbs, or a before-and-after layout. Output one standalone photo.";
 
 const gameCameraPrompt = `Use the uploaded photo as the only source. Re-render it as ONE screenshot captured with the in-game photo mode of a modern open-world fantasy adventure game running on a handheld console (Nintendo Switch–class third-person open-world camera), NOT a painting, NOT an illustration filter, NOT anime key art, NOT a phone selfie, NOT a cinematic film still.
 CAMERA (critical): slightly elevated third-person game-camera or over-the-shoulder photo-mode angle matching the source; FOV like a console third-person adventure camera (~50–65° equivalent) — not ultrawide anamorphic, not fisheye, not phone selfie FOV, not selfie-arm perspective. Mostly sharp game-engine depth of field across the scene; only mild soft blur on extreme near-camera foreground props if any; no heavy cinematic bokeh, no portrait-mode subject isolation. Preserve the source aspect ratio, horizon, mountain/landmark silhouettes, terrain, water paths, buildings, and the exact position/count of every person and animal that actually appears. Do not invent new people, animals, companions, horses, camps, floating islands, or glowing towers.
@@ -282,6 +286,12 @@ const internalToolPrompts = {
     model: "gpt-image-2.5-flare",
     prompt: christmasPrompt,
     promptSlug: CHRISTMAS_PROMPT_SLUG,
+  },
+  "ai-candy-cane-photo": {
+    aspectRatio: "auto",
+    model: "gpt-image-2.5-flare",
+    prompt: candyCanePrompt,
+    promptSlug: CANDY_CANE_PROMPT_SLUG,
   },
   "game-camera": {
     aspectRatio: "auto",

@@ -329,6 +329,15 @@ const toolLinkData = [
     null,
   ],
   [
+    "/ai-candy-cane-photo",
+    "Candy cane portrait",
+    "糖果棍写真",
+    "キャンディケイン写真",
+    "캔디케인 화보",
+    true,
+    null,
+  ],
+  [
     "/clumsy-scribble-generator",
     "Clumsy Scribble Generator",
     "笨拙涂鸦生成器",

@@ -8008,5 +8008,65 @@
     "sha256": "3fd5d27cb7c1ea3c3c16fb3ac540cb5b5b92a15d38d52918bf44ac7d18f04a1f",
     "bytes": 829495,
     "contentType": "video/mp4"
+  },
+  "/design-tools/candy-cane-result.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/350da79f6168e207/design-tools/candy-cane-result.webp",
+    "sha256": "350da79f6168e207b540ae8b26511bfe90b05b8e5c46a5872f1cdcffe54a2908",
+    "bytes": 75904,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/design-tools/candy-cane-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/c165de7a226ae43e/design-tools/candy-cane-source.webp",
+    "sha256": "c165de7a226ae43e096406e95dca9b672a8d1913680fa23a8ed86885bdbee32f",
+    "bytes": 66498,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 800
+  },
+  "/santa-caught-on-camera/doorbell-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/0adc7d309445170e/santa-caught-on-camera/doorbell-poster.webp",
+    "sha256": "0adc7d309445170e9b6899e959b0f7ec3656ab2715bfc1015b0fe75bdc49bac9",
+    "bytes": 59802,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 1280
+  },
+  "/santa-caught-on-camera/doorbell-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/7d12afcf9549956c/santa-caught-on-camera/doorbell-source.webp",
+    "sha256": "7d12afcf9549956c887e44a9283ea897c457912a285495934ef89468e8fa5b40",
+    "bytes": 80002,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 1280
+  },
+  "/santa-caught-on-camera/doorbell.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/7c0ae0f23c382e7f/santa-caught-on-camera/doorbell.mp4",
+    "sha256": "7c0ae0f23c382e7f9d66d419e44743c81562c80efc5ab43238a8350560689efb",
+    "bytes": 2310258,
+    "contentType": "video/mp4"
+  },
+  "/santa-caught-on-camera/living-room-poster.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/ce73e6279d8e57c0/santa-caught-on-camera/living-room-poster.webp",
+    "sha256": "ce73e6279d8e57c0197ef1958662884c56f8c0856c377a238e5855ec20346165",
+    "bytes": 73750,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 1280
+  },
+  "/santa-caught-on-camera/living-room-source.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/4dd1ee234b75133a/santa-caught-on-camera/living-room-source.webp",
+    "sha256": "4dd1ee234b75133a2dd22419909e41a850330a7b0df079147fa22fd30a48d182",
+    "bytes": 61650,
+    "contentType": "image/webp",
+    "width": 720,
+    "height": 1280
+  },
+  "/santa-caught-on-camera/living-room.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/80f2be2e975e2f94/santa-caught-on-camera/living-room.mp4",
+    "sha256": "80f2be2e975e2f945953fd9e01f578970525debc0c1940ca9a4bc83dce315149",
+    "bytes": 1727057,
+    "contentType": "video/mp4"
   }
 }

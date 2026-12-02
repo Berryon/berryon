@@ -451,6 +451,12 @@ export const publicRouteEntries = [
     module: "pages/public/image-to-image.tsx",
     locales: ["zh-CN"],
   },
+  {
+    id: "santa-caught-on-camera",
+    path: "santa-caught-on-camera",
+    module: "pages/public/santa-caught-on-camera.tsx",
+    locales: [],
+  },
 ] as const;
 
 export const publicPrerenderPaths = [

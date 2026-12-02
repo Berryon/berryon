@@ -43,6 +43,7 @@ export const designStyleSlugs = [
   "ai-dreamcore-generator",
   "ai-fauvism-generator",
   "ai-christmas-photo",
+  "ai-candy-cane-photo",
 ] as const;
 type DesignStyleSlug = (typeof designStyleSlugs)[number];
 
@@ -127,6 +128,25 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       exampleNote:
         "AI style study from the source photo. The scene is rebuilt around the same subject; your result may differ.",
     },
+    "ai-candy-cane-photo": {
+      title: "AI Candy Cane Christmas Photo",
+      seoTitle: "AI Candy Cane Photoshoot: One Selfie to a Glam Christmas Portrait",
+      seoDescription:
+        "Upload one selfie and get the candy cane Christmas photoshoot look: a red-and-white striped studio set, oversized candy canes and a glam holiday outfit, with the same recognizable face. No prompt needed.",
+      description:
+        "Upload one photo and get a glam candy cane Christmas studio portrait — red-and-white stripes, giant peppermint canes, a holiday outfit — with the same recognizable face.",
+      difference: [
+        "How is this different from the Christmas photo tool?",
+        "The Christmas photo tool keeps a cozy living-room look. This one builds a styled studio shoot instead: a striped red-and-white set, oversized candy canes and an editorial holiday outfit, the look people post as a candy cane photoshoot.",
+      ],
+      output: [
+        "Will it still look like me?",
+        "The prompt keeps your face, hairstyle, skin tone and expression, and changes the set and outfit around you. AI can still shift small details, so check the face and hands before you post or print it.",
+      ],
+      exampleTitle: "A plain selfie, restyled as a candy cane studio shoot",
+      exampleNote:
+        "AI result from the source photo shown. The same face is kept while the set, outfit and lighting become a candy cane studio portrait; your result may differ.",
+    },
   },
   "zh-CN": {
     "ai-dreamcore-generator": {
@@ -180,6 +200,22 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       exampleTitle: "一张手机随手拍，变成节日肖像",
       exampleNote:
         "基于展示原图制作的 AI 风格示意。场景围绕同一主体重新构建，主体仍可辨认；你的生成结果可能不同。",
+    },
+    "ai-candy-cane-photo": {
+      title: "AI 糖果棍圣诞写真",
+      description:
+        "上传一张照片，生成红白条纹影棚、巨型糖果棍和节日造型的圣诞写真，尽量保留原本可辨认的面孔。",
+      difference: [
+        "和 AI 圣诞照片有什么不同？",
+        "AI 圣诞照片保留温馨客厅的氛围；这个工具改成有造型的影棚写真：红白条纹背景、超大的糖果棍和杂志感的节日服装，也就是社交平台上流行的糖果棍写真。",
+      ],
+      output: [
+        "还会像我本人吗？",
+        "提示词会保留你的五官、发型、肤色和表情，只改变背景和服装。AI 仍可能改变细节，发布或打印前请检查面部和手部。",
+      ],
+      exampleTitle: "一张普通自拍，变成糖果棍影棚写真",
+      exampleNote:
+        "基于展示原图生成的 AI 结果：保留同一张脸，背景、服装和光线变成糖果棍主题的影棚写真。你的结果可能不同。",
     },
   },
   ja: {
@@ -250,6 +286,22 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       exampleNote:
         "表示した元写真から作成したAIスタイルの参考例です。同じ被写体を中心に場面を作り直しています。実際の結果は異なる場合があります。",
     },
+    "ai-candy-cane-photo": {
+      title: "AI キャンディケイン・クリスマスフォト",
+      description:
+        "写真を1枚アップロードすると、赤白ストライプのスタジオ、大きなキャンディケイン、華やかな衣装のクリスマスポートレートにします。顔立ちは見分けられるままです。",
+      difference: [
+        "AI クリスマスフォトとの違いは？",
+        "AI クリスマスフォトは温かなリビングの雰囲気です。こちらは赤白ストライプのセット、大きなキャンディケイン、雑誌風の衣装でスタジオ撮影のように仕上げます。",
+      ],
+      output: [
+        "本人らしさは残りますか？",
+        "顔立ち、髪型、肌の色、表情を保ち、セットと衣装だけを変えるよう指示しています。細部が変わることがあるため、投稿や印刷の前に顔と手を確認してください。",
+      ],
+      exampleTitle: "普通の自撮りを、キャンディケインのスタジオ写真に",
+      exampleNote:
+        "表示した元写真から作成したAIの結果です。同じ顔のまま、セット、衣装、照明をキャンディケインのスタジオ写真にしています。実際の結果は異なる場合があります。",
+    },
   },
   ko: {
     "ai-dreamcore-generator": {
@@ -318,6 +370,22 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       exampleTitle: "휴대폰 스냅 한 장, 연말 인물 사진으로",
       exampleNote:
         "표시된 원본 사진으로 만든 AI 스타일 참고 예시입니다. 같은 피사체를 중심으로 장면을 다시 만들며 실제 결과는 다를 수 있어요.",
+    },
+    "ai-candy-cane-photo": {
+      title: "AI 캔디케인 크리스마스 사진",
+      description:
+        "사진 한 장을 올리면 빨간·흰 줄무늬 스튜디오, 커다란 캔디케인, 화려한 연말 의상의 크리스마스 화보로 바꿉니다. 알아볼 수 있는 얼굴은 유지해요.",
+      difference: [
+        "AI 크리스마스 사진과 무엇이 다른가요?",
+        "AI 크리스마스 사진은 따뜻한 거실 분위기를 유지합니다. 이 도구는 줄무늬 세트, 커다란 캔디케인, 화보 같은 의상으로 스튜디오 촬영처럼 만듭니다.",
+      ],
+      output: [
+        "제 얼굴처럼 보이나요?",
+        "얼굴, 헤어스타일, 피부 톤, 표정은 유지하고 세트와 의상만 바꾸도록 지시합니다. 작은 부분은 달라질 수 있으니 올리거나 인쇄하기 전에 얼굴과 손을 확인하세요.",
+      ],
+      exampleTitle: "평범한 셀피, 캔디케인 스튜디오 화보로",
+      exampleNote:
+        "표시된 원본 사진으로 만든 AI 결과입니다. 같은 얼굴을 유지한 채 세트, 의상, 조명을 캔디케인 스튜디오 화보로 바꿨어요. 실제 결과는 다를 수 있어요.",
     },
   },
 };
@@ -411,6 +479,7 @@ const designStylePromptSlugs: Record<DesignStyleSlug, string> = {
   "ai-dreamcore-generator": "photo-to-dreamcore",
   "ai-fauvism-generator": "photo-to-fauvism",
   "ai-christmas-photo": "photo-to-christmas",
+  "ai-candy-cane-photo": "photo-to-candy-cane",
 };
 
 const designStyleRelatedTools: Record<DesignStyleSlug, string[]> = {
@@ -425,6 +494,7 @@ const designStyleRelatedTools: Record<DesignStyleSlug, string[]> = {
     "photo-to-oil-painting",
   ],
   "ai-christmas-photo": ["ai-dreamcore-generator", "ai-fauvism-generator", "photo-to-illustration"],
+  "ai-candy-cane-photo": ["ai-christmas-photo", "big-head-photo-maker", "photo-to-illustration"],
 };
 
 export function getDesignStylePage(
@@ -474,6 +544,7 @@ const designStyleExampleFiles: Record<
     ["christmas-source.webp", "christmas-result.webp"],
     ["christmas-pet-source.webp", "christmas-pet-result.webp"],
   ],
+  "ai-candy-cane-photo": [["candy-cane-source.webp", "candy-cane-result.webp"]],
 };
 
 /** Two Christmas pairs: a portrait and a pet snapshot. */

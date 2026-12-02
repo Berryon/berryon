@@ -7,6 +7,7 @@ import { estimateMarketingToolCredits } from "../lib/marketing-tools-api";
 import {
   designStyleSlugs,
   getDesignStyleExamples,
+  getDesignStylePage,
   getDesignStyleSections,
   getDesignStyleTryExampleLabel,
 } from "./design-style-tools";
@@ -176,4 +177,21 @@ test("dreamcore shows retro-film studies with distinct sources", () => {
       }
     });
   }
+});
+
+test("candy cane photo is its own server-prompted style with one example pair", () => {
+  for (const locale of MARKETING_LOCALES) {
+    const page = getDesignStylePage("ai-candy-cane-photo", locale);
+    assert.equal(page?.route, "/ai-candy-cane-photo");
+    assert.deepEqual(page?.promptPresetIds, ["photo-to-candy-cane"]);
+    assert.equal(page?.requiresReferenceImage, true);
+    const examples = getDesignStyleExamples("ai-candy-cane-photo", locale)?.examples;
+    assert.equal(examples?.length, 1);
+    assert.equal(examples?.[0]?.beforeSrc, "/design-tools/candy-cane-source.webp");
+    assert.equal(examples?.[0]?.afterSrc, "/design-tools/candy-cane-result.webp");
+  }
+  assert.equal(
+    getDesignStylePage("ai-candy-cane-photo", "en")?.seo.title,
+    "AI Candy Cane Photoshoot: One Selfie to a Glam Christmas Portrait",
+  );
 });

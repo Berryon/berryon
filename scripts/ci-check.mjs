@@ -167,6 +167,7 @@ const API_NON_PRODUCT_SCRIPT_INPUTS = new Set([
   "apps/api/scripts/generate-christmas-photo-proofs.ts",
   "apps/api/scripts/generate-filter-proofs.ts",
   "apps/api/scripts/generate-hotel-lobby-proofs.ts",
+  "apps/api/scripts/generate-santa-camera-proofs.ts",
   "apps/api/scripts/publish-marketing-assets.ts",
   "apps/api/scripts/publish-web-assets.ts",
   "apps/api/src/routes/explore/explore-test-helpers.ts",
@@ -398,6 +399,7 @@ const API_FOCUSED_TEST_MAP = new Map([
   ["scripts/generate-gpt-image-2-6-motion.ts", ["src/routes/marketing-tools/index.test.ts"]],
   ["scripts/generate-gpt-image-2-6-proofs.ts", ["src/routes/marketing-tools/index.test.ts"]],
   ["scripts/generate-hotel-lobby-proofs.ts", ["src/routes/marketing-tools/index.test.ts"]],
+  ["scripts/generate-santa-camera-proofs.ts", ["src/routes/marketing-tools/video.test.ts"]],
   ["scripts/generate-trend-proofs.ts", ["src/routes/marketing-tools/index.test.ts"]],
   // The live APIMart smoke and the release-notification sender are operator wrappers around
   // code that already has focused specs; point the scope gate at those specs.

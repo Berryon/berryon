@@ -83,6 +83,8 @@ type Props = {
   privateAvatar?: PrivateAvatarConfig;
   referenceUpload?: ReferenceUploadConfig;
   slug?: string;
+  /** Store `slug` on the task instead of the shared "model-generator" attribution. */
+  attributeToSlug?: boolean;
   title?: string;
 };
 
@@ -101,6 +103,7 @@ export function MarketingVideoGenerator({
   promptPresets = [],
   referenceUpload,
   slug = "seedance-2-5",
+  attributeToSlug = false,
   title,
 }: Props) {
   const generatorCopy = modelGeneratorCopy[locale];
@@ -460,7 +463,11 @@ export function MarketingVideoGenerator({
       } else {
         response = await unwrap(
           api.api["marketing-tools"].video.$post(
-            { json: marketingVideoGenerateSchema.parse(request.body) },
+            {
+              json: marketingVideoGenerateSchema.parse(
+                attributeToSlug ? { ...request.body, toolSlug: slug } : request.body,
+              ),
+            },
             { headers },
           ),
         );

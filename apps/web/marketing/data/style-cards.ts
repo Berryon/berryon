@@ -199,6 +199,23 @@ export const designStyleCollection = [
       ko: ["크리스마스 인물 사진", "사진 한 장이 같은 얼굴의 따뜻한 연말 인물 사진이 됩니다."],
     },
   },
+  {
+    id: "candy-cane",
+    route: "/ai-candy-cane-photo",
+    kind: "ai",
+    beforeSrc: "/design-tools/candy-cane-source.webp",
+    afterSrc: "/design-tools/candy-cane-result.webp",
+    position: "50% 35%",
+    copy: {
+      en: [
+        "Candy cane portrait",
+        "One selfie becomes a glam red-and-white Christmas studio shoot.",
+      ],
+      "zh-CN": ["糖果棍写真", "一张自拍，变成红白条纹的圣诞影棚写真。"],
+      ja: ["キャンディケイン写真", "1枚の自撮りを、赤白ストライプのクリスマススタジオ写真に。"],
+      ko: ["캔디케인 화보", "셀피 한 장이 빨간·흰 줄무늬 크리스마스 스튜디오 화보가 됩니다."],
+    },
+  },
 ] as const;
 
 // Each cover is a distinct photograph and its generated transformation.

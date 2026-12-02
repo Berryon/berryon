@@ -46,6 +46,7 @@ const DESIGN_STYLE_PATHS = [
   "/ai-dreamcore-generator",
   "/ai-fauvism-generator",
   "/ai-christmas-photo",
+  "/ai-candy-cane-photo",
 ] as const;
 
 const TOOL_PATHS = [
@@ -55,6 +56,7 @@ const TOOL_PATHS = [
   "/ai-dreamcore-generator",
   "/ai-fauvism-generator",
   "/ai-christmas-photo",
+  "/ai-candy-cane-photo",
   "/ai-future-art-generator",
   "/retro-geometric-poster-maker",
   "/big-head-photo-maker",

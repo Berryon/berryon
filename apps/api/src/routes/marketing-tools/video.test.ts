@@ -133,8 +133,25 @@ describe("marketing video generation", () => {
     });
     expect(stored?.creditsReservationStatus).toBe("consumed");
     expect(stored?.requestPayload).toMatchObject({
+      metadata: { marketingTool: { toolSlug: "model-generator" } },
       payload: expect.objectContaining({ generateAudio: false }),
     });
+    expect((await post("video", { ...request, toolSlug: "Santa Cam" })).status).toBe(400);
+    const attributed = await post("video", { ...request, toolSlug: "santa-caught-on-camera" });
+    expect(attributed.status).toBe(201);
+    const attributedTask = ((await attributed.json()) as { data: { task: { id: string } } }).data
+      .task;
+    const attributedStored = await db.query.generationTasks.findFirst({
+      where: eq(generationTasks.id, attributedTask.id),
+    });
+    expect(attributedStored?.requestPayload).toMatchObject({
+      metadata: { marketingTool: { toolSlug: "santa-caught-on-camera" } },
+    });
+    const attributedPayload = attributedStored?.requestPayload as
+      | { payload?: Record<string, unknown> }
+      | undefined;
+    expect(attributedPayload?.payload).toBeDefined();
+    expect(attributedPayload?.payload).not.toHaveProperty("toolSlug");
     auth.userId = poor.id;
     expect(
       (

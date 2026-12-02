@@ -42,6 +42,19 @@ describe("marketingVideoGenerateSchema", () => {
     }
   });
 
+  it("accepts an optional kebab-case toolSlug for page attribution", () => {
+    expect(marketingVideoGenerateSchema.parse(baseRequest).toolSlug).toBeUndefined();
+    expect(
+      marketingVideoGenerateSchema.parse({ ...baseRequest, toolSlug: "santa-caught-on-camera" })
+        .toolSlug,
+    ).toBe("santa-caught-on-camera");
+    for (const toolSlug of ["", "Santa Cam", "santa_cam"]) {
+      expect(marketingVideoGenerateSchema.safeParse({ ...baseRequest, toolSlug }).success).toBe(
+        false,
+      );
+    }
+  });
+
   it("rejects more than two reference images", () => {
     const parsed = marketingVideoGenerateSchema.safeParse({
       ...baseRequest,

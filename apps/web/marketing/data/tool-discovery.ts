@@ -156,6 +156,12 @@ const animateOldPhotosDiscovery: [string, string] = [
   "Upload one old family photo and generate a silent four-second 9:16 clip with subtle motion. Keep the original face, clothing and background; add the trend sound inside your social app.",
 ];
 
+/** The page is English-only; discovery labels stay in English until it is translated. */
+const santaCaughtOnCameraDiscovery: [string, string] = [
+  "Santa Caught on Camera AI Video",
+  "Upload a photo of your living room, tree, or front door and get a silent 5-second clip that looks like your home camera caught Santa delivering gifts.",
+];
+
 const videoIntentDiscovery: Record<
   MarketingLocale,
   Record<"generator" | "film" | "trailer", [string, string]>
@@ -241,6 +247,14 @@ export function getDiscoveryTools(locale: MarketingLocale): DiscoveryTool[] {
       category: "design",
       kind: "ai",
       afterSrc: "/megalophobia-pictures/endless-cathedral-nave.webp",
+    },
+    {
+      href: "/santa-caught-on-camera",
+      label: santaCaughtOnCameraDiscovery[0],
+      body: santaCaughtOnCameraDiscovery[1],
+      category: "design",
+      kind: "ai",
+      afterSrc: "/santa-caught-on-camera/living-room-poster.webp",
     },
     {
       href: "/animate-old-photos",

@@ -33,7 +33,8 @@ export default new Hono()
     if (rateLimitError) return rateLimitError;
     try {
       const data = c.req.valid("json");
-      const referenceImages = data.referenceImages?.length ? data.referenceImages : undefined;
+      const { toolSlug, ...request } = data;
+      const referenceImages = request.referenceImages?.length ? request.referenceImages : undefined;
       const task = await submitGenerationTask(
         {
           type: "video_generate",
@@ -41,11 +42,11 @@ export default new Hono()
           projectId: null,
           aiService: c.var.aiService,
           source: "marketing_tool",
-          metadata: { marketingTool: { toolSlug: "model-generator" } },
+          metadata: { marketingTool: { toolSlug: toolSlug ?? "model-generator" } },
           request: {
-            ...data,
+            ...request,
             referenceImages,
-            videoInputMode: referenceImages ? "reference" : data.videoInputMode,
+            videoInputMode: referenceImages ? "reference" : request.videoInputMode,
           },
         },
         { idempotencyKey: c.req.header("idempotency-key") },

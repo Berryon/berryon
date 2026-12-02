@@ -39,7 +39,12 @@ describe("marketing tool policy", () => {
         "Reference image is required",
       );
     }
-    for (const toolSlug of ["ai-dreamcore-generator", "ai-fauvism-generator", "ai-age-filter"]) {
+    for (const toolSlug of [
+      "ai-dreamcore-generator",
+      "ai-fauvism-generator",
+      "ai-age-filter",
+      "ai-candy-cane-photo",
+    ]) {
       expect(isImageGenerationMarketingTool(toolSlug)).toBe(true);
       expect(isReferenceImageMarketingTool(toolSlug)).toBe(true);
       expect(validateMarketingToolReferenceImages(toolSlug, [])).toBe(

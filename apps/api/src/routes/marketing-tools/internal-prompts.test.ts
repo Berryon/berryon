@@ -267,6 +267,26 @@ describe("internal marketing tool prompts", () => {
     ).toContain("not a photographic color filter");
   });
 
+  it("keeps the candy cane Christmas portrait server-owned and identity-preserving", () => {
+    const config = buildInternalMarketingToolPrompt({
+      toolSlug: "ai-candy-cane-photo",
+      promptSlug: "photo-to-candy-cane",
+    });
+    expect(config).toMatchObject({
+      model: "gpt-image-2.5-flare",
+      aspectRatio: "auto",
+      promptSlug: "photo-to-candy-cane",
+    });
+    expect(config?.prompt).toContain("red-and-white diagonal striped backdrop");
+    expect(config?.prompt).toContain("Preserve the main subject's recognizable identity");
+    expect(
+      buildInternalMarketingToolPrompt({
+        toolSlug: "ai-candy-cane-photo",
+        promptSlug: "photo-to-christmas",
+      }),
+    ).toBeNull();
+  });
+
   it("keeps the game camera direction server-owned", () => {
     expect(
       buildInternalMarketingToolPrompt({

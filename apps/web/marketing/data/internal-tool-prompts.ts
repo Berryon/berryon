@@ -216,6 +216,12 @@ const designStylePromptMeta: Record<
     description: "Turn one photo into a warm Christmas portrait with the same face.",
     thumbnail: "/design-tools/christmas-result.webp",
   },
+  "ai-candy-cane-photo": {
+    slug: "photo-to-candy-cane",
+    title: "Candy cane portrait",
+    description: "Turn one photo into a glam candy cane Christmas studio portrait.",
+    thumbnail: "/design-tools/candy-cane-result.webp",
+  },
 };
 
 const rawInternalToolPrompts = {

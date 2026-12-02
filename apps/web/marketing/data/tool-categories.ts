@@ -20,6 +20,7 @@ const styleRoutes = new Set([
   "/ai-dreamcore-generator",
   "/ai-fauvism-generator",
   "/ai-christmas-photo",
+  "/ai-candy-cane-photo",
   "/photo-to-crayon",
   "/photo-to-illustration",
   "/photo-to-oil-painting",
