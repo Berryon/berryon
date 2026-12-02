@@ -8068,5 +8068,27 @@
     "sha256": "80f2be2e975e2f945953fd9e01f578970525debc0c1940ca9a4bc83dce315149",
     "bytes": 1727057,
     "contentType": "video/mp4"
+  },
+  "/login-showcase/last-tram.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/bc6853c5000ee13a/login-showcase/last-tram.mp4",
+    "sha256": "bc6853c5000ee13af0a6eb113a247aa8bfd41c45aa591eb56d697910b5a088d3",
+    "bytes": 544582,
+    "contentType": "video/mp4"
+  },
+  "/login-showcase/last-tram.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/29a351447f2841ac/login-showcase/last-tram.webp",
+    "sha256": "29a351447f2841ac62880d25500be198ba067ab49074fdd7a4c7bdbc7ccf41db",
+    "bytes": 56740,
+    "contentType": "image/webp",
+    "width": 576,
+    "height": 720
+  },
+  "/login-showcase/sill-applications.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/bbada5d80dea50c8/login-showcase/sill-applications.webp",
+    "sha256": "bbada5d80dea50c83f7dbd9c13be0aabf8d20a11d72b10150993de7ddb5639a8",
+    "bytes": 174456,
+    "contentType": "image/webp",
+    "width": 1080,
+    "height": 1350
   }
 }

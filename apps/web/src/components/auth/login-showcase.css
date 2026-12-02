@@ -1,0 +1,52 @@
+.showcase-frame {
+  opacity: 0;
+  transition: opacity 700ms ease-in-out;
+}
+
+.showcase-frame[data-visible="true"] {
+  opacity: 1;
+}
+
+.showcase-caption {
+  background: linear-gradient(transparent, rgb(0 0 0 / 65%));
+}
+
+.showcase-frame[data-slide="flower"] .showcase-caption {
+  background: linear-gradient(transparent, rgb(246 238 219 / 88%));
+  color: #302c27;
+}
+
+.showcase-frame:is([data-slide="flower"], [data-slide="garment"]) .showcase-title {
+  font-family: Georgia, "Songti SC", serif;
+  font-weight: 400;
+  letter-spacing: -0.055em;
+}
+
+.showcase-reveal {
+  clip-path: inset(0 48% 0 0);
+  animation: showcase-fabric 6.5s ease-in-out infinite;
+}
+
+@keyframes showcase-fabric {
+  0%,
+  100% {
+    clip-path: inset(0 48% 0 0);
+  }
+  16%,
+  28% {
+    clip-path: inset(0 100% 0 0);
+  }
+  70%,
+  85% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase-frame {
+    transition: none;
+  }
+  .showcase-reveal {
+    animation: none;
+  }
+}
