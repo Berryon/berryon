@@ -1,10 +1,10 @@
 import { zValidator } from "@hono/zod-validator";
 import { agentSteerListRequestSchema, agentSteerRequestSchema } from "@repo/shared";
 import { type Context, Hono } from "hono";
+import { AgentChatRateLimitError } from "../../lib/agent-chat-rate-limit";
 import { assertMediaResourceAccess, collectMediaReferences } from "../../lib/media-resource-access";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
-import { AGENT_CHAT_LIMIT, checkRateLimit, getAgentChatRateLimitKey } from "../../lib/rate-limit";
 import { errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import {
@@ -17,6 +17,7 @@ import { getProductSkillDefinition, getProductSkillMetadata } from "./skill-regi
 import { normalizeUserMessage } from "./user-message-content";
 
 function steeringError(c: Context, error: unknown) {
+  if (error instanceof AgentChatRateLimitError) return error.response(c);
   if (!(error instanceof AgentSteeringError)) throw error;
   if (error.reason === "not_found") return errors.notFound(c, "Agent run not found");
   if (error.reason === "limit") return errors.conflict(c, "The steering queue is full");
@@ -35,11 +36,6 @@ const steerRoute = new Hono()
     async (c) => {
       const session = await getSessionOrMock(c);
       if (!session) return errors.unauthorized(c);
-      const limit = checkRateLimit(getAgentChatRateLimitKey(session.user.id), AGENT_CHAT_LIMIT);
-      if (limit.limited) {
-        c.header("Retry-After", Math.ceil(limit.resetMs / 1000).toString());
-        return errors.tooManyRequests(c);
-      }
       const body = c.req.valid("json");
       const { error } = await verifyProjectAccess(c, body.projectId, session.user.id);
       if (error) return error;
@@ -50,6 +46,7 @@ const steerRoute = new Hono()
           (input) => input.clientSubmissionId === body.clientSubmissionId,
         );
         if (existing) return ok(c, { input: existing, duplicate: true });
+
         if (state.status !== "running" || !state.acceptsSteering)
           throw new AgentSteeringError("closed");
         const normalized = normalizeUserMessage(body);

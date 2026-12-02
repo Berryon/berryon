@@ -1,4 +1,6 @@
+import type { GenerationClearanceStatus } from "@repo/shared";
 import { Hono } from "hono";
+import { requiresGenerationClearance } from "../lib/generation-clearance-policy";
 import {
   getGenerationClearanceExpiry,
   grantGenerationClearance,
@@ -13,14 +15,20 @@ const generationClearanceRoute = new Hono()
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
 
-    const expiresAt = await getGenerationClearanceExpiry({
-      userId: session.user.id,
-      sessionId: session.session.id,
-    });
+    c.header("Cache-Control", "private, no-store");
+    const decision = await requiresGenerationClearance(session.user.id, session.session.id, "app");
+    const expiresAt = decision.required
+      ? await getGenerationClearanceExpiry({
+          userId: session.user.id,
+          sessionId: session.session.id,
+        })
+      : null;
     return ok(c, {
+      exempt: !decision.required,
+      reason: decision.reason,
       active: Boolean(expiresAt),
       expiresAt: expiresAt?.toISOString() ?? null,
-    });
+    } satisfies GenerationClearanceStatus);
   })
   .post(
     "/",

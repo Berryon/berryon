@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { agentEvents, agentMessages, agentRunInputs, agentRuns } from "../../db/schema";
+import { agentChatRateLimit } from "../../lib/agent-chat-rate-limit";
 import { createTestProject, createTestUser } from "../../test/setup";
 import { failAgentRun, finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
 import { createAgentSteeringController } from "./agent-steering-controller";
@@ -19,11 +20,6 @@ vi.mock("../../lib/media-resource-access", async (original) => ({
   assertMediaResourceAccess: mocks.media,
 }));
 vi.mock("../../lib/moodboard-context", () => ({ loadMoodboardContext: mocks.moodboard }));
-vi.mock("../../lib/rate-limit", () => ({
-  checkRateLimit: () => ({ limited: false }),
-  getAgentChatRateLimitKey: (id: string) => id,
-  AGENT_CHAT_LIMIT: {},
-}));
 
 const canvasContext = {
   shapes: [],
@@ -71,8 +67,14 @@ describe("durable same-run steering", () => {
     const value = input();
     await expect(acceptAgentSteering(value)).rejects.toMatchObject({ reason: "closed" });
     await createAgentSteeringController(scope).open();
+    await getDb().execute(sql`insert into agent_runs (user_id, project_id)
+      select ${scope.userId}, ${scope.projectId} from generate_series(1,28)`);
     const results = await Promise.all([acceptAgentSteering(value), acceptAgentSteering(value)]);
     expect(results.map((result) => result.duplicate).sort()).toEqual([false, true]);
+    expect(await agentChatRateLimit(scope.userId)).not.toBeNull();
+    const denied = await request("submit", input("another steer"));
+    expect(denied.status).toBe(429);
+    expect(await denied.json()).toMatchObject({ error: { code: "RATE_LIMITED" } });
     expect(new Set(results.map((result) => result.input.id)).size).toBe(1);
     expect(
       await getDb()

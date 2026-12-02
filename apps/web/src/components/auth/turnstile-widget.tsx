@@ -1,3 +1,4 @@
+import type { GenerationClearanceStatus } from "@repo/shared";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from "react";
 import { i18n } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -143,16 +144,15 @@ function loadTurnstileScript(): Promise<void> {
   return retryablePromise;
 }
 
-export function preloadGenerationTurnstile() {
-  return loadTurnstileScript();
+export async function preloadGenerationTurnstile(apiUrl: string) {
+  const status = await fetchGenerationClearanceStatus(apiUrl);
+  if (!status.exempt && status.expiresAt <= Date.now() + GENERATION_CLEARANCE_EXPIRY_BUFFER_MS)
+    await loadTurnstileScript();
 }
 
 type GenerationClearanceResponse = {
   success?: boolean;
-  data?: {
-    active?: boolean;
-    expiresAt?: string | null;
-  };
+  data?: Partial<GenerationClearanceStatus>;
 };
 
 function readGenerationClearanceExpiry(payload: GenerationClearanceResponse): number {
@@ -161,7 +161,7 @@ function readGenerationClearanceExpiry(payload: GenerationClearanceResponse): nu
   return Number.isFinite(expiresAt) ? expiresAt : 0;
 }
 
-async function fetchGenerationClearanceExpiry(
+async function fetchGenerationClearanceStatus(
   apiUrl: string,
   token?: string,
   challengeSignal?: AbortSignal,
@@ -186,12 +186,11 @@ async function fetchGenerationClearanceExpiry(
         token ? "Turnstile verification failed" : "Generation verification status failed",
       );
     }
-    const expiresAt = readGenerationClearanceExpiry(
-      (await response.json()) as GenerationClearanceResponse,
-    );
+    const payload = (await response.json()) as GenerationClearanceResponse;
+    const expiresAt = readGenerationClearanceExpiry(payload);
     signal.throwIfAborted();
     if (token && !expiresAt) throw new Error("Generation verification failed");
-    return expiresAt;
+    return { expiresAt, exempt: payload.success === true && payload.data?.exempt === true };
   } catch (error) {
     if (signal.aborted) throw signal.reason;
     throw error;
@@ -255,8 +254,8 @@ async function createGenerationClearance(siteKey: string, apiUrl: string) {
             return;
           }
           verifying = true;
-          void fetchGenerationClearanceExpiry(apiUrl, token, controller.signal)
-            .then((expiresAt) => {
+          void fetchGenerationClearanceStatus(apiUrl, token, controller.signal)
+            .then(({ expiresAt }) => {
               if (!settled) {
                 settled = true;
                 generationClearanceExpiresAt = expiresAt;
@@ -289,7 +288,8 @@ export function ensureGenerationTurnstileClearance(
 
   if (!generationClearancePromise) {
     generationClearancePromise = (async () => {
-      const serverExpiresAt = await fetchGenerationClearanceExpiry(apiUrl);
+      const { expiresAt: serverExpiresAt, exempt } = await fetchGenerationClearanceStatus(apiUrl);
+      if (exempt) return;
       if (Date.now() + GENERATION_CLEARANCE_EXPIRY_BUFFER_MS < serverExpiresAt) {
         generationClearanceExpiresAt = serverExpiresAt;
         return;

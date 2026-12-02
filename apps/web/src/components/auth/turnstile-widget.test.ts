@@ -23,7 +23,7 @@ test("generation for all users reuses server-side clearance instead of a token p
   assert.match(widgetSource, /appearance: "interaction-only"/);
   assert.match(widgetSource, /generationClearancePromise/);
   assert.match(widgetSource, /generationClearanceExpiresAt/);
-  assert.match(widgetSource, /fetchGenerationClearanceExpiry/);
+  assert.match(widgetSource, /fetchGenerationClearanceStatus/);
   assert.match(widgetSource, /\/api\/turnstile\/generation/);
   assert.match(widgetSource, /left-1\/2 top-1\/2/);
   assert.match(generationHeadersSource, /env\.VITE_TURNSTILE_SITE_KEY/);
@@ -40,7 +40,7 @@ test("generation for all users reuses server-side clearance instead of a token p
 test("a failed Turnstile script load can be retried", () => {
   const loaderSource = widgetSource.slice(
     widgetSource.indexOf("function loadTurnstileScript"),
-    widgetSource.indexOf("export function preloadGenerationTurnstile"),
+    widgetSource.indexOf("export async function preloadGenerationTurnstile"),
   );
 
   assert.match(loaderSource, /scriptPromise\.catch/);
@@ -70,7 +70,7 @@ type ChallengeOptions = {
 };
 type ClearanceExports = {
   ensureGenerationTurnstileClearance: (siteKey: string, apiUrl: string) => Promise<void>;
-  preloadGenerationTurnstile: () => Promise<void>;
+  preloadGenerationTurnstile: (apiUrl: string) => Promise<void>;
   GenerationVerificationTimeoutError: new () => Error;
   GenerationVerificationError: new (code?: string) => Error & { readonly code?: string };
 };
@@ -473,4 +473,22 @@ test("a thrown render error cleans up its container without attempting widget di
   assert.equal(h.containers.length, 0);
   assert.deepEqual(h.removedWidgets, []);
   assert.equal(h.requests.length, 1);
+});
+
+test("exempt prewarm and generation skip the SDK and recheck on the next submission", async () => {
+  const h = browserHarness();
+  delete h.window.turnstile;
+  h.respond(async () => ({
+    ok: true,
+    json: async () => ({
+      success: true,
+      data: { active: false, exempt: true, reason: "trusted", expiresAt: null },
+    }),
+  }));
+  await h.preloadGenerationTurnstile("https://example.com");
+  await h.start();
+  assert.equal(h.requests.length, 2);
+  assert.equal(h.scripts.length, 0);
+  assert.equal(h.widgets.length, 0);
+  assert.equal(h.executedWidgets.length, 0);
 });

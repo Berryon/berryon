@@ -2,6 +2,7 @@ import { type AgentSteerInput, MAX_AGENT_PENDING_STEERS, MAX_AGENT_RUN_STEERS } 
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { agentRunInputs, agentRuns } from "../../db/schema";
+import { admitAgentTurn, lockAgentChatQuota } from "../../lib/agent-chat-rate-limit";
 
 export interface AgentSteeringScope {
   runId: string;
@@ -39,6 +40,7 @@ export async function acceptAgentSteering(
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${input.userId}:${input.projectId}:${input.clientSubmissionId}`}, 0))`,
     );
+    await lockAgentChatQuota(tx, input.userId);
     const [run] = await tx
       .select()
       .from(agentRuns)
@@ -87,6 +89,7 @@ export async function acceptAgentSteering(
     ) {
       throw new AgentSteeringError("limit");
     }
+    await admitAgentTurn(tx, input.userId, "steer");
     const [accepted] = await tx.insert(agentRunInputs).values(input).returning();
     return { input: serializeAgentSteerInput(accepted), duplicate: false };
   });

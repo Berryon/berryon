@@ -74,11 +74,17 @@ export async function waitForGenerationClearance(input: {
   sessionId: string;
   signal?: AbortSignal;
   timeoutMs?: number;
+  isExempt?: () => Promise<boolean>;
 }): Promise<boolean> {
   const deadline = Date.now() + (input.timeoutMs ?? 90_000);
 
+  let nextPolicyCheck = Date.now() + 5_000;
   while (!input.signal?.aborted && Date.now() < deadline) {
     if (await getGenerationClearanceExpiry(input)) return true;
+    if (input.isExempt && Date.now() >= nextPolicyCheck) {
+      if (await input.isExempt()) return true;
+      nextPolicyCheck = Date.now() + 5_000;
+    }
     await wait(250, input.signal);
   }
 

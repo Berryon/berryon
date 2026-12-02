@@ -9,13 +9,13 @@ describe("AI generation rate limit", () => {
     vi.resetModules();
     try {
       const limiter = await import("./rate-limit");
-      for (let i = 0; i < limiter.AGENT_CHAT_LIMIT.maxRequests; i++) {
-        limiter.checkRateLimit("agent:test", limiter.AGENT_CHAT_LIMIT);
+      for (let i = 0; i < limiter.CHECKOUT_LIMIT.maxRequests; i++) {
+        limiter.checkRateLimit("checkout:test", limiter.CHECKOUT_LIMIT);
       }
       await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
-      expect(limiter.checkRateLimit("agent:test", limiter.AGENT_CHAT_LIMIT).limited).toBe(true);
+      expect(limiter.checkRateLimit("checkout:test", limiter.CHECKOUT_LIMIT).limited).toBe(true);
       await vi.advanceTimersByTimeAsync(55 * 60 * 1000);
-      expect(limiter.checkRateLimit("agent:test", limiter.AGENT_CHAT_LIMIT).limited).toBe(false);
+      expect(limiter.checkRateLimit("checkout:test", limiter.CHECKOUT_LIMIT).limited).toBe(false);
     } finally {
       vi.clearAllTimers();
       vi.useRealTimers();

@@ -1,24 +1,12 @@
 import { ERROR_CODES } from "@repo/shared";
 import type { MiddlewareHandler } from "hono";
-import { env } from "../env";
+import { requiresGenerationClearance } from "../lib/generation-clearance-policy";
 import { getGenerationClearanceExpiry } from "../lib/generation-clearance-service";
-import { getSessionOrMock, type SessionData } from "../lib/mock-session";
+import { getSessionOrMock } from "../lib/mock-session";
 import { requestContext } from "../lib/request-context";
 import { err } from "../lib/response";
 
 type GenerationClearanceScope = "app" | "marketing";
-
-export function needsGenerationClearance(
-  session: SessionData,
-  scope: GenerationClearanceScope,
-): boolean {
-  // Match token verification's local no-key mode without weakening production checks.
-  if (env.NODE_ENV === "development" && !env.TURNSTILE_SECRET_KEY) return false;
-  if (session.session.id.startsWith("automation-session-")) return false;
-  if (scope === "marketing" && env.NODE_ENV !== "production")
-    return Boolean(env.TURNSTILE_SECRET_KEY);
-  return true;
-}
 
 export function requireGenerationClearance(scope: GenerationClearanceScope): MiddlewareHandler {
   return async (c, next) => {
@@ -27,7 +15,7 @@ export function requireGenerationClearance(scope: GenerationClearanceScope): Mid
     const session = await getSessionOrMock(c);
     const context = requestContext.getStore();
     if (!session) return next();
-    if (!needsGenerationClearance(session, scope)) {
+    if (!(await requiresGenerationClearance(session.user.id, session.session.id, scope)).required) {
       if (context) context.verification = "exempt";
       return next();
     }

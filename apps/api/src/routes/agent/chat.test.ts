@@ -43,7 +43,7 @@ vi.mock("../../lib/mock-session", () => ({
 const mockMessagesStream = vi.fn();
 const mockSubmitGenerationTask = vi.hoisted(() => vi.fn());
 const mockUploadAgentLogJson = vi.hoisted(() =>
-  vi.fn(async ({ key, value }: { key: string; value: unknown }) => ({ key, size: 123 })),
+  vi.fn(async ({ key }: { key: string; value: unknown }) => ({ key, size: 123 })),
 );
 const mockReadR2Object = vi.hoisted(() => vi.fn());
 
@@ -106,16 +106,59 @@ describe("Agent Chat Route", () => {
     mockSubmitGenerationTask.mockReset();
     mockSubmitGenerationTask.mockResolvedValue({ id: "task-brand-context", status: "queued" });
     mockUploadAgentLogJson.mockReset();
-    mockUploadAgentLogJson.mockImplementation(
-      async ({ key, value }: { key: string; value: unknown }) => ({
-        key,
-        size: 123,
-      }),
-    );
+    mockUploadAgentLogJson.mockImplementation(async ({ key }: { key: string; value: unknown }) => ({
+      key,
+      size: 123,
+    }));
     mockReadR2Object.mockReset();
   });
 
   describe("POST /chat", () => {
+    it("returns the hourly DB limit across projects and serializes competing run admissions", async () => {
+      const other = await createTestProject(testUser.id);
+      await getDb().execute(sql`insert into agent_runs (user_id, project_id, created_at)
+        select ${testUser.id}, ${other.id}, now() - interval '2 hours' from generate_series(1,5)`);
+      await getDb().execute(sql`insert into agent_runs (user_id, project_id)
+        select ${testUser.id}, ${other.id} from generate_series(1,29)`);
+      const app = createTestApp();
+      const responses = await Promise.all([
+        postChat(app, validRequestBody),
+        postChat(app, validRequestBody),
+      ]);
+      expect(responses.map((r) => r.status).sort()).toEqual([200, 429]);
+      for (const response of responses) {
+        if (response.status === 429) {
+          expect(Number(response.headers.get("Retry-After"))).toBeGreaterThan(0);
+          expect(await response.json()).toMatchObject({ error: { code: "RATE_LIMITED" } });
+        } else await response.text();
+      }
+    });
+
+    it("submits a paid user's generation tool without a ticket or clearance SSE", async () => {
+      await getDb().execute(sql`delete from generation_tickets where user_id = ${testUser.id}`);
+      await getDb().execute(
+        sql`update "user" set plan_tier = 'pro', subscription_status = 'active' where id = ${testUser.id}`,
+      );
+      mockMessagesStream.mockImplementationOnce(() =>
+        createMockStreamWithTools(
+          "<message>Generating.</message>",
+          [
+            {
+              id: "toolu_01",
+              name: "generate_image",
+              input: { prompt: "A tree", aspectRatio: "1:1" },
+            },
+          ],
+          "tool_use",
+        ),
+      );
+      const response = await postChat(createTestApp(), validRequestBody);
+      const events = await response.text();
+      expect(events).toContain("generation_task_submitted");
+      expect(events).not.toContain("generation_clearance_required");
+      expect(mockSubmitGenerationTask).toHaveBeenCalledOnce();
+    });
+
     it("deduplicates a previously accepted steering ID before model setup or paid preflight", async () => {
       const run = await startAgentRun({
         projectId: testProject.id,

@@ -8,6 +8,7 @@ import {
   agentRunQuestions,
   agentRuns,
 } from "../../db/schema";
+import { admitAgentTurn, lockAgentChatQuota } from "../../lib/agent-chat-rate-limit";
 
 import { deleteMastraQuestionCheckpoint } from "./mastra-question-storage";
 
@@ -107,6 +108,8 @@ export async function startAgentRun(input: StartAgentRunInput) {
           duplicate: true as const,
         };
     }
+    await lockAgentChatQuota(tx, input.userId);
+    await admitAgentTurn(tx, input.userId, "run");
     const staleRuns = await tx
       .update(agentRuns)
       .set({ status: "failed", acceptsSteering: false, updatedAt: userMessageCreatedAt })

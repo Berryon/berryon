@@ -188,7 +188,7 @@ export function CanvasProjectMenu({
 
   useEffect(() => {
     if (!user?.isAdmin || !env.VITE_TURNSTILE_SITE_KEY) return;
-    void preloadGenerationTurnstile().catch(() => undefined);
+    void preloadGenerationTurnstile(env.VITE_API_URL).catch(() => undefined);
   }, [user?.isAdmin]);
 
   return (

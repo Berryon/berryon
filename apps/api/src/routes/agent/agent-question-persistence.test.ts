@@ -9,6 +9,7 @@ import {
   agentRuns,
   mastraWorkflowSnapshots,
 } from "../../db/schema";
+import { agentChatRateLimit } from "../../lib/agent-chat-rate-limit";
 import { createTestProject, createTestUser } from "../../test/setup";
 import type { AgentQuestionRuntimeContext } from "./agent-question-context";
 import {
@@ -76,12 +77,15 @@ async function createQuestion() {
 describe("durable agent questions", () => {
   it("accepts one competing answer and records one receipt and one resumable action", async () => {
     const { scope, assistantMessageId } = await createQuestion();
+    await db.execute(sql`insert into agent_runs (user_id, project_id)
+      select ${scope.userId}, ${scope.projectId} from generate_series(1,28)`);
     const choices = await Promise.allSettled(
       ["Large", "Small"].map((answer) =>
         answerAgentQuestion({ ...scope, answer, expectedPrompt: prompt }),
       ),
     );
     expect(choices.filter((choice) => choice.status === "fulfilled")).toHaveLength(1);
+    expect(await agentChatRateLimit(scope.userId)).not.toBeNull();
     const winner = await getAgentQuestion(scope);
     expect(winner?.question.status).toBe("answered");
     await expect(

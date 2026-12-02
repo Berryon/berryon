@@ -1,4 +1,5 @@
 import type { AgentQuestionReceipt } from "@repo/shared";
+import { requiresGenerationClearance } from "../../lib/generation-clearance-policy";
 import {
   getGenerationClearanceExpiry,
   waitForGenerationClearance,
@@ -22,9 +23,12 @@ export function questionClearance(userId: string, sessionId: string | null, sign
   if (!sessionId) return undefined;
   return async (notify: () => Promise<void>) => {
     const owner = { userId, sessionId };
+    const isExempt = async () =>
+      !(await requiresGenerationClearance(userId, sessionId, "app")).required;
+    if (await isExempt()) return true;
     if (await getGenerationClearanceExpiry(owner)) return true;
     await notify();
-    return waitForGenerationClearance({ ...owner, signal });
+    return waitForGenerationClearance({ ...owner, signal, isExempt });
   };
 }
 

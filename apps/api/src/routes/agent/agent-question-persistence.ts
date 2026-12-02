@@ -18,6 +18,7 @@ import {
   agentRuns,
   projects,
 } from "../../db/schema";
+import { admitAgentTurn, lockAgentChatQuota } from "../../lib/agent-chat-rate-limit";
 import type { AgentQuestionRuntimeContext } from "./agent-question-context";
 import { deleteMastraQuestionCheckpoint } from "./mastra-question-storage";
 
@@ -375,6 +376,7 @@ async function changeQuestion(
   change: QuestionChange,
 ): Promise<StoredAgentQuestion> {
   return db.transaction(async (tx) => {
+    if (change.kind === "answer") await lockAgentChatQuota(tx, scope.userId);
     const run = await lockRun(scope, tx);
     const stored = await readQuestion(scope, tx);
     if (!stored) throw new AgentQuestionNotFound();
@@ -416,6 +418,7 @@ async function changeQuestion(
     switch (change.kind) {
       case "answer":
         if (answer === null) throw new AgentQuestionConflict();
+        await admitAgentTurn(tx, scope.userId, "answer");
         updates.answer = answer;
         updates.status = "answered";
         updates.needsContinuation = true;

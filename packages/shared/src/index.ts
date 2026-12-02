@@ -68,6 +68,7 @@ export * from "./schemas/explore";
 export * from "./schemas/feedback";
 export * from "./schemas/flow-template";
 // Generation task schemas
+export * from "./schemas/generation-clearance";
 export * from "./schemas/generation-task";
 export * from "./schemas/generation-task-payload";
 export * from "./schemas/media-reference";

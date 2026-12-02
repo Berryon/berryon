@@ -305,7 +305,7 @@ export async function parseSSEStream(
           executeCanvasAction: executeAction,
           request,
           requestGenerationClearance: () =>
-            ensureGenerationTurnstileClearance(env.VITE_TURNSTILE_SITE_KEY, env.VITE_API_URL),
+            ensureGenerationTurnstileClearance(env.VITE_TURNSTILE_SITE_KEY, env.VITE_API_URL, true),
         });
         if (ack) await postCanvasActionAck(ack);
       }
@@ -322,7 +322,7 @@ export async function parseSSEStream(
         executeCanvasAction: executeAction,
         request,
         requestGenerationClearance: () =>
-          ensureGenerationTurnstileClearance(env.VITE_TURNSTILE_SITE_KEY, env.VITE_API_URL),
+          ensureGenerationTurnstileClearance(env.VITE_TURNSTILE_SITE_KEY, env.VITE_API_URL, true),
       });
       if (ack) await postCanvasActionAck(ack);
     }

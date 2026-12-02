@@ -11,10 +11,10 @@ import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { db } from "../../db";
 import { projects } from "../../db/schema";
+import { AgentChatRateLimitError } from "../../lib/agent-chat-rate-limit";
+import { agentClearanceSessionId } from "../../lib/generation-clearance-policy";
 import { getSessionOrMock } from "../../lib/mock-session";
-import { AGENT_CHAT_LIMIT, checkRateLimit, getAgentChatRateLimitKey } from "../../lib/rate-limit";
 import { errors, ok } from "../../lib/response";
-import { needsGenerationClearance } from "../../middleware/generation-clearance";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import {
   AgentQuestionConflict,
@@ -37,6 +37,7 @@ import { continueAgentQuestion, questionReceipt } from "./question-continuation"
 
 const questions = new Hono();
 questions.onError((err, c) => {
+  if (err instanceof AgentChatRateLimitError) return err.response(c);
   if (err instanceof AgentQuestionNotFound) return errors.notFound(c, "Question not found");
   if (err instanceof AgentQuestionConflict)
     return errors.conflict(c, "The question has changed. Refresh the conversation.");
@@ -153,12 +154,7 @@ questions.post("/continue", zValidator("json", agentQuestionScopeSchema), async 
   const stored = await getAgentQuestion(scope);
   if (!stored) return errors.notFound(c, "Question not found");
   if (!stored.needsContinuation || stored.runStatus !== "running") return ok(c, response(stored));
-  return continuationResponse(
-    c,
-    scope,
-    stored,
-    needsGenerationClearance(auth.session, "app") ? auth.session.session.id : null,
-  );
+  return continuationResponse(c, scope, stored, agentClearanceSessionId(auth.session.session.id));
 });
 
 questions.post("/cancel", zValidator("json", agentQuestionScopeSchema), async (c) => {
@@ -191,11 +187,7 @@ questions.post("/answer", zValidator("json", agentQuestionAnswerRequestSchema), 
       ? errors.conflict(c, "That image choice is no longer available.")
       : errors.badRequest(c, "Choose a valid answer to this question.");
   }
-  const limit = checkRateLimit(getAgentChatRateLimitKey(userId), AGENT_CHAT_LIMIT);
-  if (limit.limited) {
-    c.header("Retry-After", Math.ceil(limit.resetMs / 1000).toString());
-    return errors.tooManyRequests(c);
-  }
+
   const latest = await loadQuestionCanvasContext(scope.projectId, userId, canvasContext);
   if (!latest) return errors.notFound(c, "Project not found");
   const context = {
@@ -203,9 +195,7 @@ questions.post("/answer", zValidator("json", agentQuestionAnswerRequestSchema), 
     canvasContext: latest.canvasContext,
     canvasRevision: latest.revision,
     canvasShapeIds: latest.canvasContext.shapes.map((s) => s.id),
-    clearanceSessionId: needsGenerationClearance(auth.session, "app")
-      ? auth.session.session.id
-      : null,
+    clearanceSessionId: agentClearanceSessionId(auth.session.session.id),
   };
   if (question.kind === "image") {
     const candidate = question.candidates.find((item) => item.id === validated);

@@ -25,16 +25,16 @@ import { z } from "zod";
 import { db } from "../../db";
 import { agentRunInputs, agentRuns, agentSteps } from "../../db/schema";
 import { env } from "../../env";
+import { AgentChatRateLimitError, agentChatRateLimit } from "../../lib/agent-chat-rate-limit";
 import { resolveAgentImageDataUrl } from "../../lib/agent-image-resolver";
 import { createAgentModelAdapter } from "../../lib/agent-model/factory";
 import type { AgentModelAdapter } from "../../lib/agent-model/types";
 import { buildBrandContextForAgent, readBrandBrief } from "../../lib/brand-brief-store";
+import { agentClearanceSessionId } from "../../lib/generation-clearance-policy";
 import { appLogger } from "../../lib/logger";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
-import { AGENT_CHAT_LIMIT, checkRateLimit, getAgentChatRateLimitKey } from "../../lib/rate-limit";
 import { errors, ok } from "../../lib/response";
-import { needsGenerationClearance } from "../../middleware/generation-clearance";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { type AgentRequestSnapshotRef, storeAgentRequestSnapshot } from "./agent-log-store";
 import { writeSessionLog } from "./agent-logger";
@@ -97,6 +97,10 @@ export type ChatRequest = Omit<ParsedChatRequest, "message"> & {
 };
 
 const chatRoute = new Hono();
+chatRoute.onError((error, c) => {
+  if (error instanceof AgentChatRateLimitError) return error.response(c);
+  throw error;
+});
 const chatLogger = appLogger.child({ component: "agent-chat-route" });
 
 async function loadServerBrandApplication(projectId: string) {
@@ -159,14 +163,6 @@ chatRoute.post("/", async (c) => {
   const session = await getSessionOrMock(c);
   if (!session) return errors.unauthorized(c);
 
-  // Each turn can trigger tool_use that burns credits + AI spend,
-  // so cap per-user chat throughput before any DB/LLM work.
-  const limit = checkRateLimit(getAgentChatRateLimitKey(session.user.id), AGENT_CHAT_LIMIT);
-  if (limit.limited) {
-    c.header("Retry-After", Math.ceil(limit.resetMs / 1000).toString());
-    return errors.tooManyRequests(c);
-  }
-
   let body: ChatRequest;
   try {
     const raw = await c.req.json();
@@ -221,6 +217,9 @@ chatRoute.post("/", async (c) => {
       );
     if (acceptedSteer) return ok(c, { runId: acceptedSteer.runId, duplicate: true });
   }
+
+  const limit = await agentChatRateLimit(session.user.id);
+  if (limit) return limit.response(c);
 
   try {
     await assertMediaResourceAccess(session.user.id, [
@@ -544,7 +543,7 @@ chatRoute.post("/", async (c) => {
     contextBudget,
     waitForCanvasActionAcknowledgements: c.req.header("X-Agent-Canvas-Action-Ack") === "wait",
   };
-  const clearanceSessionId = needsGenerationClearance(session, "app") ? session.session.id : null;
+  const clearanceSessionId = agentClearanceSessionId(session.session.id);
   const runtimeInput = {
     ...context,
     aiService: c.var.aiService,

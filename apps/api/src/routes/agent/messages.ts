@@ -10,6 +10,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../../db";
 import { agentMessages, agentRuns, projectAgentMemories } from "../../db/schema";
+import { lockAgentChatQuota, retainClearedRunAdmissions } from "../../lib/agent-chat-rate-limit";
 import { appLogger } from "../../lib/logger";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
@@ -93,6 +94,8 @@ messagesRoute.delete("/", async (c) => {
   if (error) return error;
 
   const result = await db.transaction(async (tx) => {
+    await lockAgentChatQuota(tx, session.user.id);
+    await retainClearedRunAdmissions(tx, session.user.id, projectId);
     await tx.delete(projectAgentMemories).where(eq(projectAgentMemories.projectId, projectId));
     const deletedRuns = await tx
       .delete(agentRuns)

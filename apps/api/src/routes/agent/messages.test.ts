@@ -5,7 +5,6 @@
 
 import {
   type AgentMessageSegment,
-  agentDisplayEventFixtures,
   agentDisplayMessageFixtures,
   agentMessageSegmentSchema,
 } from "@repo/shared";
@@ -14,6 +13,7 @@ import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { agentEvents, agentRuns, agentSteps } from "../../db/schema";
+import { agentChatRateLimit } from "../../lib/agent-chat-rate-limit";
 import { ProjectAgentMemoryRepository } from "../../lib/project-agent-memory-repository";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
@@ -382,6 +382,17 @@ describe("Agent Messages Route", () => {
   });
 
   describe("DELETE /messages", () => {
+    it("retains the hourly limit when the user clears the conversation", async () => {
+      await getDb().execute(sql`insert into agent_runs (user_id, project_id)
+        select ${testUser.id}, ${testProject.id} from generate_series(1,30)`);
+      const app = createTestApp();
+      expect(
+        (await app.request(`/messages?projectId=${testProject.id}`, { method: "DELETE" })).status,
+      ).toBe(200);
+      expect(await agentChatRateLimit(testUser.id)).not.toBeNull();
+      expect(await countRuntimeRows(testProject.id, testUser.id)).toMatchObject({ runs: 0 });
+    });
+
     it("should delete all messages for a project", async () => {
       await insertMessage(testProject.id, testUser.id, "user", "Hello");
       await insertMessage(testProject.id, testUser.id, "assistant", "Hi");
