@@ -21,6 +21,7 @@ export const AGENT_EFFECT_SKILL_IDS = [
   "ai-silkscreen-generator",
   "ai-future-art-generator",
   "game-camera",
+  "ai-80s-style",
 ] as const;
 
 const effectSkillIds: ReadonlySet<string> = new Set(AGENT_EFFECT_SKILL_IDS);

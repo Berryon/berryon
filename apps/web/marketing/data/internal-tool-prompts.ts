@@ -416,6 +416,22 @@ const rawInternalToolPrompts = {
       featured: false,
     },
   ],
+  "ai-80s-style": [
+    {
+      slug: "photo-to-80s-style",
+      title: "1980s studio portrait",
+      description: "Turn one photo into a soft-focus 1980s studio portrait of the same people.",
+      mediaType: "image",
+      category: ["ad-creative"],
+      recommendedModel: "gpt-image-2.5-flare",
+      compatibleModels: ["gpt-image-2.5-flare"],
+      thumbnail: "/80s-style/portrait-after.webp",
+      prompt: "",
+      suggestedParams: { aspectRatio: "auto", outputs: 1 },
+      aspectRatio: "auto",
+      featured: false,
+    },
+  ],
   "ai-risograph-generator": [
     {
       slug: "photo-to-risograph",
@@ -586,6 +602,7 @@ const fixedStyleToolSlugs = new Set([
   ...photoArtSlugs,
   ...designStyleSlugs,
   "ai-vintage-poster-maker",
+  "ai-80s-style",
   "ai-risograph-generator",
   "ai-cyanotype-generator",
   "ai-stipple-generator",

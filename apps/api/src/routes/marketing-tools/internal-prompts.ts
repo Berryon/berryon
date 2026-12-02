@@ -32,6 +32,7 @@ const CANDY_CANE_PROMPT_SLUG = "photo-to-candy-cane";
 const GAME_CAMERA_PROMPT_SLUG = "photo-to-game-camera";
 const BALD_FILTER_PROMPT_SLUG = "bald-filter-portrait";
 const BUZZ_CUT_FILTER_PROMPT_SLUG = "buzz-cut-filter-portrait";
+const EIGHTIES_STYLE_PROMPT_SLUG = "photo-to-80s-style";
 const HAIR_COLOR_PROMPT_SLUG = "hair-color-portrait";
 const PRODUCT_PHOTOGRAPHY_PROMPT_SLUG = "product-photography-studio";
 const PHOTO_RESTORATION_PROMPT_SLUG = "photo-restoration-repair";
@@ -59,6 +60,9 @@ const productPhotographyPrompt =
 
 const photoRestorationPrompt =
   "Use the uploaded old or damaged photograph as the only source. Cleanly restore physical wear—remove creases, fold lines, dust specks, white scratches, stains, faded yellow or magenta color cast, and motion softness—while strictly preserving the exact recognizable people, facial features, age, expression, hair, clothing, pose, background, and original crop. Keep natural photographic skin texture and period-authentic tones; do not smooth faces into plastic, do not beautify or invent new facial features, do not add extra people or objects, and do not add text, borders, or frames. Output one single restored photograph.";
+
+const eightiesStylePrompt =
+  "Make a single 1980s department-store studio portrait photograph drawn from the one supplied photograph, using that source photo as the sole source of identity for the person or people shown. Deliver the portrait full-bleed with clean square corners and no photographic inset, no second picture, no before-and-after layout, no collage, no studio mount, no border, no frame, and no surrounding objects. Reinterpret the supplied photograph as authentic soft-focus 1980s mall glamour studio photography rather than a synthwave poster, neon-grid graphic, or illustration. Preserve the exact number of people, every individual facial structure and likeness, age, skin tone, expression, gaze, pose, relative spacing, framing, camera angle, and overall composition of the original frame; do not smooth, reshape, or beautify faces into different people. Replace the original background with one seamless pastel studio backdrop in dusty rose, peach, or teal, evenly illuminated behind the subjects and softly vignetted toward the edges. Light the scene with a warm tungsten key light combined with a direct on-camera flash, producing crisp catchlights, gentle falloff across the backdrop, and soft halation and glow around bright highlights and hair edges. Restyle hair into voluminous feathered, layered, or blow-dried 1980s shapes suited to each person, and apply era-authentic glamour styling with bold blush, strong eyeshadow, and glossy lips where natural to the subject while keeping every face unmistakably true to life. Shift existing clothing into plausible 1980s silhouettes featuring structured padded shoulders, satin sheen, bold collars, or tailored lapels that remain natural on each person's body and posture. Grade the portrait with slightly crushed blacks, warm glowing highlights, gentle optical softness, mild chroma bloom across rich hues, and fine 35mm film grain across the frame. Omit every letter, numeral, logo, watermark, date stamp, signature, or symbol copied from the original clothing or scene, and render no text, letters, numbers, logos, watermarks, borders, or frames of any kind anywhere in the image.";
 
 const vintagePosterPrompt =
   "Reinterpret the uploaded photo as a flat 1950s mid-century lithographic print poster on warm uncoated ivory stock. Preserve the main subject, silhouette, and spatial arrangement while simplifying tones into decisive graphic planes and a restrained 3–4 ink palette sampled from the source. Show authentic offset-print character: coarse halftone shadow transitions, velvety matte ink coverage with slight paper tooth showing through solids, and subtle 1 mm registration shift between color plates. Deliver flat face-on artwork with clean corners—no glossy 3D, no heavy artificial grunge, no wall mockup, and no invented typography or logos.";
@@ -298,6 +302,12 @@ const internalToolPrompts = {
     model: "gpt-image-2.5-flare",
     prompt: gameCameraPrompt,
     promptSlug: GAME_CAMERA_PROMPT_SLUG,
+  },
+  "ai-80s-style": {
+    aspectRatio: "auto",
+    model: "gpt-image-2.5-flare",
+    prompt: eightiesStylePrompt,
+    promptSlug: EIGHTIES_STYLE_PROMPT_SLUG,
   },
 } as const;
 

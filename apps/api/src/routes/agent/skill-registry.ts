@@ -112,6 +112,11 @@ const officialEffects = [
     "Game Camera",
     "Handheld open-world cel-shaded adventure game photo-mode screenshot preserving source terrain, framing, and people with subtle in-game HUD.",
   ],
+  [
+    "ai-80s-style",
+    "80s Studio Portrait",
+    "Soft-focus 1980s department-store studio portrait of the same people with feathered hair, bold blush, pastel backdrop, and warm film color.",
+  ],
 ] as const;
 
 export const productSkillRegistry: ProductSkillDefinition[] = officialEffects.map(
@@ -120,7 +125,8 @@ export const productSkillRegistry: ProductSkillDefinition[] = officialEffects.ma
     if (!recipe) throw new Error(`Missing official effect recipe: ${id}`);
     const isRetroPoster = id === retroGeometricPosterToolSlug;
     const isBigHeadPhoto = id === bigHeadPhotoToolSlug;
-    const requiresPhoto = isRetroPoster || isBigHeadPhoto;
+    const isEightiesStyle = id === "ai-80s-style";
+    const requiresPhoto = isRetroPoster || isBigHeadPhoto || isEightiesStyle;
     const instructions = [
       `# ${title}`,
       description,

@@ -334,6 +334,21 @@ export const styleCollection = [
     },
   },
   {
+    id: "eighties-studio",
+    beforeSrc: "/80s-style/portrait-original.webp",
+    afterSrc: "/80s-style/portrait-after.webp",
+    route: "/ai-80s-style",
+    position: "50% 38%",
+    photographer: "OSPAN ALI",
+    sourceUrl: "https://unsplash.com/photos/woman-in-black-crew-neck-shirt-6xv4A1VA1rU",
+    copy: {
+      en: ["1980s studio", "Soft-focus mall glamour, feathered hair and a dusty rose backdrop."],
+      "zh-CN": ["1980 年代影楼", "柔焦、蓬松羽毛剪和藕粉背景，一张影楼写真。"],
+      ja: ["1980年代スタジオ", "ソフトフォーカスと羽のようなヘア、ダスティローズの背景。"],
+      ko: ["1980년대 스튜디오", "소프트 포커스와 풍성한 헤어, 더스티 로즈 배경."],
+    },
+  },
+  {
     id: "comic",
     beforeSrc: "/style-collection/comic-before.webp",
     afterSrc: "/style-collection/comic-after.webp",

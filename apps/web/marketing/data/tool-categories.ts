@@ -41,6 +41,7 @@ const styleRoutes = new Set([
   "/ai-linocut-generator",
   "/ai-silkscreen-generator",
   "/cut-paper-collage-maker",
+  "/ai-80s-style",
 ]);
 
 const designRoutes = new Set([

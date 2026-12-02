@@ -16,6 +16,7 @@ import { getPhotoArtExamples } from "./photo-art-tools";
 import { getRetroPosterExamples, retroPosterSlug } from "./retro-geometric-poster";
 import { backgroundRemoverExampleSection } from "./tool-page-background-remover-examples";
 import { cyanotypeExampleSection } from "./tool-page-cyanotype-examples";
+import { eightiesExampleSection } from "./tool-page-eighties-examples";
 import { etchingExampleSection } from "./tool-page-etching-examples";
 import { linocutExampleSection } from "./tool-page-linocut-examples";
 import { risographExampleSection } from "./tool-page-risograph-examples";
@@ -41,7 +42,7 @@ type RawExample = {
   title: LocalizedText;
 };
 
-type RawExampleSection = {
+export type RawExampleSection = {
   afterLabel: LocalizedText;
   backdropCheckerboard?: LocalizedText;
   backdropDark?: LocalizedText;
@@ -231,6 +232,7 @@ const sections: Record<string, RawExampleSection> = {
       },
     ],
   },
+  "ai-80s-style": eightiesExampleSection,
   "ai-vintage-poster-maker": {
     eyebrow: {
       en: "PHOTO TO VINTAGE POSTER",

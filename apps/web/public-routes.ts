@@ -324,6 +324,11 @@ export const publicRouteEntries = [
     path: "ai-vintage-poster-maker",
     module: "pages/public/ai-vintage-poster-maker.tsx",
   },
+  {
+    id: "ai-80s-style",
+    path: "ai-80s-style",
+    module: "pages/public/ai-80s-style.tsx",
+  },
   { id: "changelog", path: "changelog", module: "pages/public/changelog.tsx" },
   {
     id: "clumsy-scribble-generator",

@@ -10,6 +10,7 @@ import { zhToolPageCopy } from "./locales/tools.zh-CN";
 import { getPhotoArtPage, photoArtSlugs } from "./photo-art-tools";
 import { getRetroPosterPage, retroPosterSlug } from "./retro-geometric-poster";
 import { toolPageSchema } from "./schemas";
+import { eightiesToolPage } from "./tool-page-eighties";
 
 export const inlineMarketingToolSlugs = [
   ...photoArtSlugs,
@@ -27,6 +28,7 @@ export const inlineMarketingToolSlugs = [
   "ai-product-photography",
   "photo-restoration",
   "ai-vintage-poster-maker",
+  "ai-80s-style",
   "ai-risograph-generator",
   "ai-cyanotype-generator",
   "ai-stipple-generator",
@@ -350,6 +352,7 @@ const rawToolPages = [
       canonicalPath: "/ai-vintage-poster-maker",
     },
   },
+  eightiesToolPage,
   {
     slug: "ai-risograph-generator",
     route: "/ai-risograph-generator",

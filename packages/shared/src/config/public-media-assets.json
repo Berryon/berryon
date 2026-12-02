@@ -1,4 +1,68 @@
 {
+  "/80s-style/couple-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/25ecb8b964731515/80s-style/couple-after.webp",
+    "sha256": "25ecb8b9647315150a808b0429f2252a65b679695750c4525ec7fd56e2b47ed0",
+    "bytes": 57534,
+    "contentType": "image/webp",
+    "width": 656,
+    "height": 1000
+  },
+  "/80s-style/couple-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/147f827302c33755/80s-style/couple-original.webp",
+    "sha256": "147f827302c33755837f2ff2b24959b5bb470a4960304c0f1e09289c8d54f3d4",
+    "bytes": 17344,
+    "contentType": "image/webp",
+    "width": 668,
+    "height": 1000
+  },
+  "/80s-style/family-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/6112d06ca96191a8/80s-style/family-after.webp",
+    "sha256": "6112d06ca96191a853eeb0b3b93baee9b455a2ee0b5bfeb3d728d3637497bf44",
+    "bytes": 59854,
+    "contentType": "image/webp",
+    "width": 641,
+    "height": 1000
+  },
+  "/80s-style/family-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/1938a4692e5e161a/80s-style/family-original.webp",
+    "sha256": "1938a4692e5e161ac4a096d2c3b06ce2ba9fd165aef6fadba232988579161602",
+    "bytes": 56340,
+    "contentType": "image/webp",
+    "width": 641,
+    "height": 1000
+  },
+  "/80s-style/friends-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/88e88a625835716a/80s-style/friends-after.webp",
+    "sha256": "88e88a625835716a963d945b8611a483d00933b05ba2813dd786fad612163bf6",
+    "bytes": 85962,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 656
+  },
+  "/80s-style/friends-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/efefd1e2f4ef3ab8/80s-style/friends-original.webp",
+    "sha256": "efefd1e2f4ef3ab86d4c523f18a1edfc2c2b2df9bf219d3523ae7d6b43a43df3",
+    "bytes": 85856,
+    "contentType": "image/webp",
+    "width": 1000,
+    "height": 666
+  },
+  "/80s-style/portrait-after.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/1eecbfb6d035916d/80s-style/portrait-after.webp",
+    "sha256": "1eecbfb6d035916da59e49e761eec55afeac1f330c299d9ecb6c516518d850f0",
+    "bytes": 92420,
+    "contentType": "image/webp",
+    "width": 797,
+    "height": 1000
+  },
+  "/80s-style/portrait-original.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/943c5835ae5e9ac7/80s-style/portrait-original.webp",
+    "sha256": "943c5835ae5e9ac768542efd539507500837c195a6f11698011bccdb15fb6e3b",
+    "bytes": 66938,
+    "contentType": "image/webp",
+    "width": 800,
+    "height": 1000
+  },
   "/background-remover/portrait-cutout.webp": {
     "url": "https://img.berryon.ai/marketing/seo/a89550727118f54d/background-remover/portrait-cutout.webp",
     "sha256": "a89550727118f54db77c63898421dba910b7f555b8168aeb7a6fa9460a33a387",

@@ -73,6 +73,7 @@ const TOOL_PATHS = [
   "/photo-restoration",
   "/photo-to-cartoon",
   "/ai-vintage-poster-maker",
+  "/ai-80s-style",
   "/ai-risograph-generator",
   "/ai-cyanotype-generator",
   "/ai-stipple-generator",
