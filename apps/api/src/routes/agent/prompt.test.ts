@@ -2,11 +2,13 @@
  * Agent Prompt Builder Tests
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildAgentSessionRequest } from "./model-request";
 import { buildDynamicSystemBlock, buildMessages, buildSystemPrompt } from "./prompt";
 import { buildConversationReferenceCatalog } from "./prompt-messages";
 import { normalizeUserMessage } from "./user-message-content";
+
+vi.mock("../../db", () => ({ db: {} }));
 
 const emptyCanvasContext = {
   shapes: [],
@@ -114,6 +116,17 @@ describe("buildSystemPrompt", () => {
       "A request to arrange, align, or place existing canvas items is layout-only",
     );
     expect(prompt).toContain("never create navigation cards, summaries, overview sheets");
+  });
+
+  it("guides copy, reviews, unresolved targets and distinct series pieces", () => {
+    const prompt = buildSystemPrompt(emptyCanvasContext);
+    expect(prompt).toContain("Reproduce quoted copy exactly");
+    expect(prompt).toContain("sole lettering");
+    expect(prompt).toContain("open every relevant artwork");
+    expect(prompt).toContain("Attribute each observation to the version");
+    expect(prompt).toContain("one open question about that object");
+    expect(prompt).toContain("wait without calling tools");
+    expect(prompt).toContain("issue one generate_image call per piece");
   });
 
   it("should indicate empty canvas when no shapes", () => {

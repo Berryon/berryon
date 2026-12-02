@@ -71,7 +71,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
       prompt: z
         .string()
         .describe(
-          "English production prompt: exact deliverable and intended use; observable category cues; requested pixel change; critical invariants; composition and style. Refer to input images by position and role. For physical packaging, include visible structural evidence unless flat artwork is explicitly requested.",
+          "English production prompt: exact deliverable and intended use; observable category cues; requested pixel change; critical invariants; composition and style. Distinguish art direction from visible copy. Preserve quoted lettering and source every printed factual claim from the brief or chosen assets. Refer to input images by position and role. For physical packaging, include visible structural evidence unless flat artwork is explicitly requested.",
         ),
       aspectRatio: imageAspectRatioSchema
         .optional()

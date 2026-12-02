@@ -57,6 +57,7 @@ unitTests.push("src/routes/agent/mastra-runtime-questions.test.ts");
 unitTests.push("src/routes/agent/question-canvas-context.test.ts");
 unitTests.push("src/routes/agent/question-client-delivery.test.ts");
 unitTests.push("src/routes/agent/image-edit-target.test.ts");
+unitTests.push("src/routes/agent/prompt.test.ts");
 unitTests.push("src/routes/agent/skill-registry.test.ts");
 unitTests.push("src/routes/agent/expand-script.test.ts");
 unitTests.push("src/routes/agent/extract-assets.test.ts");

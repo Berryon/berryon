@@ -77,7 +77,7 @@ export function buildAskUserTool(
   return createTool({
     id: "ask_user",
     description:
-      "Use a separate call with its own prompt and options for each decision. You may call ask_user several times in one step for independent questions. Wait for the answers before calling an action with the chosen inputs. Use image for choosing an edit target. The server supplies its candidates. For single or multiple choice supply distinct option labels.",
+      "Use a separate call with its own prompt and options for each decision. You may call ask_user several times in one step for independent questions. Wait for the answers before calling an action with the chosen inputs. Use image for choosing between files. Use text for an open question about which object inside a known image to edit. The server supplies its candidates. For single or multiple choice supply distinct option labels.",
     inputSchema: askUserInputSchema,
     suspendSchema: agentQuestionPromptSchema,
     resumeSchema: agentQuestionAnswerSchema,
