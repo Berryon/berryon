@@ -269,3 +269,27 @@ test("a legacy square with an already accepted portrait is corrected on refresh"
   assert.equal(shape.props.w / shape.props.h, 4 / 5);
   assert.equal(shape.meta.imageId, slot.artifact.assetId);
 });
+
+test("reconcile translates legacy frame and indexed slot defaults while preserving renames", async () => {
+  const pack = deliveryFixture("p", "complete");
+  const live = snapshotEditor();
+  await reconcileDelivery(live.editor, pack);
+  const saved = live.save();
+  for (const shape of saved.shapes) delete shape.meta.deliveryAutoName;
+  const detail = deliveryShapeId(pack.deliverableId, "detail.2");
+  const custom = deliveryShapeId(pack.deliverableId, "detail.1");
+  saved.shapes.find((shape) => shape.id === custom)!.meta.name = "My detail";
+  const reopened = snapshotEditor(saved);
+  const frame = deliveryShapeId(pack.deliverableId);
+  const frameName = () =>
+    reopened.editor.getShape<import("tldraw").TLFrameShape>(frame)?.props.name;
+  await reconcileDelivery(reopened.editor, pack, false, ["zh-CN", "en"], "商品套图");
+  assert.equal(frameName(), "商品套图");
+  assert.equal(reopened.shapes.get(detail)?.meta.name, "细节 2");
+  assert.equal(reopened.shapes.get(custom)?.meta.name, "My detail");
+  reopened.editor.updateShape({ id: frame, type: "frame", props: { name: "My frame" } });
+  await reconcileDelivery(reopened.editor, pack, false, ["fr", "en"]);
+  assert.equal(frameName(), "My frame");
+  assert.equal(reopened.shapes.get(detail)?.meta.name, "Detail 2");
+  assert.equal(reopened.shapes.get(custom)?.meta.name, "My detail");
+});

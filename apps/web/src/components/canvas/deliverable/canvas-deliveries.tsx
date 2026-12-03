@@ -14,7 +14,10 @@ import { type Delivery, type ProjectLedger, useDeliveryLedger } from "./ledger-a
 
 function DeliveryPanel({ delivery, ledger }: { delivery: Delivery; ledger: ProjectLedger }) {
   const editor = useEditor();
-  const { t, i18n } = useTranslation("canvas");
+  const { t, i18n } = useTranslation(["canvas", "projects"]);
+  const title = t(`projects:home.catalog.names.${delivery.skillId}`, {
+    defaultValue: delivery.title,
+  });
   const [failed, setFailed] = useState(false);
   const removed = useValue("removed delivery shapes", () => {
     const ids = new Set(removedShapes(editor));
@@ -26,13 +29,14 @@ function DeliveryPanel({ delivery, ledger }: { delivery: Delivery; ledger: Proje
   const reconcile = useCallback(
     async (restore = false) => {
       try {
-        if (await reconcileDelivery(editor, delivery, restore, i18n.languages)) requestCanvasSave();
+        if (await reconcileDelivery(editor, delivery, restore, i18n.languages, title))
+          requestCanvasSave();
         setFailed(false);
       } catch {
         setFailed(true);
       }
     },
-    [delivery, editor, i18n.languages],
+    [delivery, editor, i18n.languages, title],
   );
   useEffect(() => {
     void reconcile();
@@ -42,6 +46,7 @@ function DeliveryPanel({ delivery, ledger }: { delivery: Delivery; ledger: Proje
       <DeliveryStatus
         delivery={delivery}
         ledger={ledger}
+        title={title}
         restore={() => void reconcile(true)}
         removed={removed}
       />

@@ -1,4 +1,10 @@
-import { createShapeId, type Editor, type TLImageShape, type TLShapeId } from "tldraw";
+import {
+  createShapeId,
+  type Editor,
+  type TLFrameShape,
+  type TLImageShape,
+  type TLShapeId,
+} from "tldraw";
 import { normalizeAspectRatio } from "@/lib/aspect-ratio";
 import { findNonOverlappingPosition } from "@/lib/canvas-position";
 import { type GenerationBinding, sanitizeSerializableMeta } from "@/lib/generation-binding";
@@ -84,6 +90,7 @@ export async function reconcileDelivery(
   delivery: Delivery,
   restore = false,
   languages: readonly string[] = ["en"],
+  title = delivery.title,
 ) {
   const removed = new Set(removedShapes(editor));
   const frame = deliveryShapeId(delivery.deliverableId);
@@ -101,7 +108,8 @@ export async function reconcileDelivery(
   }
   editor.run(
     () => {
-      if (canPlace(frame) && !editor.getShape(frame)) {
+      const existing = editor.getShape<TLFrameShape>(frame);
+      if (canPlace(frame) && !existing) {
         const w = columns * (tile + gap) + gap;
         const h = Math.ceil(delivery.slots.length / columns) * (tile + gap) + gap;
         const position = findNonOverlappingPosition(editor, [], w, h);
@@ -110,8 +118,23 @@ export async function reconcileDelivery(
           type: "frame",
           parentId: editor.getCurrentPageId(),
           ...position,
-          props: { name: delivery.title, w, h },
-          meta: sanitizeSerializableMeta({ deliverableId: delivery.deliverableId }),
+          props: { name: title, w, h },
+          meta: sanitizeSerializableMeta({
+            deliverableId: delivery.deliverableId,
+            deliveryAutoName: title,
+          }),
+        });
+        changed = true;
+      } else if (
+        existing?.type === "frame" &&
+        existing.props.name === (existing.meta.deliveryAutoName ?? delivery.title) &&
+        existing.meta.deliveryAutoName !== title
+      ) {
+        editor.updateShape({
+          id: frame,
+          type: "frame",
+          props: { name: title },
+          meta: sanitizeSerializableMeta({ ...existing.meta, deliveryAutoName: title }),
         });
         changed = true;
       }
@@ -121,6 +144,7 @@ export async function reconcileDelivery(
         const pixels = slot.artifact ?? slot.finalPixels ?? { width: 1, height: 1 };
         const aspectRatio = normalizeAspectRatio(`${pixels.width}:${pixels.height}`);
         const box = tileBounds(i, columns, pixels.width / pixels.height);
+        const label = slotLabel(delivery, slot, languages);
         if (!editor.getShape(id)) {
           if (!editor.getShape(frame)) continue;
           createPlaceholderShape(editor, {
@@ -128,7 +152,7 @@ export async function reconcileDelivery(
             parentId: frame,
             taskId: slot.taskId ?? id,
             source: "generating",
-            name: slotLabel(delivery, slot, languages),
+            name: label,
             prompt: "",
             modelId: "",
             modelName: "",
@@ -162,7 +186,14 @@ export async function reconcileDelivery(
             layoutEdited = true;
           }
         }
+        // Before auto names were tracked, the canvas stored the snapshot's localized slot name.
+        const previousName = shape.meta.deliveryAutoName;
+        const autoNamed =
+          typeof previousName === "string"
+            ? shape.meta.name === previousName
+            : ["en", "zh-CN"].some((lang) => shape.meta.name === slotLabel(delivery, slot, [lang]));
         const meta = {
+          ...(autoNamed && { name: label, deliveryAutoName: label }),
           ...(layoutEdited && { deliveryLayoutEdited: true }),
           aspectRatio,
           deliverableId: delivery.deliverableId,

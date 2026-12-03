@@ -26,11 +26,13 @@ import type { Delivery, ProjectLedger, RedoQuote } from "./ledger-adapter";
 
 export function DeliveryStatus({
   delivery,
+  title,
   ledger,
   restore,
   removed,
 }: {
   delivery: Delivery;
+  title: string;
   ledger: ProjectLedger;
   restore: () => void;
   removed: boolean;
@@ -75,7 +77,7 @@ export function DeliveryStatus({
           onClick={() => setExpanded(!expanded)}
         >
           <span className="min-w-0">
-            <span className="block truncate font-semibold">{delivery.title}</span>
+            <span className="block truncate font-semibold">{title}</span>
             <span role="status" className="block whitespace-normal text-xs text-muted-foreground">
               {[progress, ...failures].join(" · ")}
             </span>
