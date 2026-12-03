@@ -849,7 +849,7 @@ export async function runMastraAgentRuntime({
     }
     if (request.deliverableLedger && isInventoryReply(finalText)) {
       await refreshProgress(request, projectId, userId);
-      finalText = `<message>${renderInventory(request.deliverableLedger)}</message>`;
+      finalText = `<message>${renderInventory(request.deliverableLedger, userMessage)}</message>`;
     }
     const textResult = await streamFinalText(
       finalToolGuidance ? `<message>${finalToolGuidance}</message>` : finalText,

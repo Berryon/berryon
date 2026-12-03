@@ -6,7 +6,7 @@ import {
 } from "@repo/shared";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "../db";
-import { aiImages, assets, mediaUploads } from "../db/schema";
+import { aiImages, assets, deliverableAttempts, mediaUploads } from "../db/schema";
 import { exploreAssets, exploreWorks } from "../db/schema-explore";
 import { loadLogoCompositions } from "./composition-provenance";
 import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
@@ -97,6 +97,30 @@ export async function accessibleMediaResourceKeys(userId: string, resourceKeys: 
       !permitted.has(key),
   );
   for (const { baseKey } of await loadLogoCompositions(userId, bases)) permitted.add(baseKey);
+  // A carousel style reference is the raw plate of an accepted, owner-scoped cover.
+  // Resolve the exact completed result key before granting access to its sibling object.
+  const plates = new Map<string, string>();
+  for (const key of keys) {
+    const finalKey = key.replace(/^(generation-results\/[^/]+\/[^/]+)-plate(\/\d+)$/, "$1$2");
+    if (finalKey !== key) plates.set(finalKey, key);
+  }
+  if (plates.size) {
+    const accepted = await db
+      .select({ key: aiImages.r2Key, metadata: deliverableAttempts.metadata })
+      .from(aiImages)
+      .innerJoin(deliverableAttempts, eq(deliverableAttempts.resultAssetId, aiImages.id))
+      .where(
+        and(
+          eq(aiImages.userId, userId),
+          eq(aiImages.status, "completed"),
+          inArray(aiImages.r2Key, [...plates.keys()]),
+        ),
+      );
+    for (const row of accepted) {
+      if (row.key && row.metadata.deliverable?.render?.template === "carousel")
+        permitted.add(plates.get(row.key)!);
+    }
+  }
   const missing = keys.filter((key) => !permitted.has(key));
   if (missing.length === 0) return permitted;
   const published = await db

@@ -38,12 +38,13 @@ export function expandPlan(definition: DeliverableSkillDefinition): ExpectedSlot
     }),
   );
 }
-export type Predecessor = { assetId: string; url: string; cutoutUrl?: string };
+export type Predecessor = { assetId: string; url: string; cutoutUrl?: string; plateUrl?: string };
 // Pricing needs the exact reference count and framing before predecessor assets exist.
 export function quotePredecessors(slot: ExpectedSlot): Predecessor[] {
   return slot.dependsOn.map((key) => ({
     assetId: key,
     url: `https://img.berryon.ai/expected/${key}`,
+    plateUrl: `https://img.berryon.ai/expected-plate/${key}`,
     cutoutUrl: `https://img.berryon.ai/expected-plate/${key}`,
   }));
 }
@@ -79,7 +80,22 @@ export function describeSlot(
       }
     }
   }
-  const referenceImages = [...references, ...dependencies.map((d) => d.url)];
+  function plateReferences() {
+    switch (recipe.plateReferences) {
+      case "none":
+        return [];
+      case "source":
+        return references;
+      case "predecessor-plate":
+        return dependencies.map((d) => {
+          if (!d.plateUrl) throw new Error("Missing predecessor plate");
+          return d.plateUrl;
+        });
+      default:
+        return [...references, ...dependencies.map((d) => d.url)];
+    }
+  }
+  const referenceImages = plateReferences();
   const gen = recipe.generation;
   let request: SlotRequest;
   if (gen.operation === "image_background_remove") {
@@ -99,7 +115,7 @@ export function describeSlot(
         ...slot.framing,
         quality: gen.quality,
         numberOfImages: 1,
-        prompt: [prompt, direction].filter(Boolean).join("\n"),
+        prompt: recipe.plateReferences ? prompt : [prompt, direction].filter(Boolean).join("\n"),
         referenceImages,
       },
     };

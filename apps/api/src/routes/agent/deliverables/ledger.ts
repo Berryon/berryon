@@ -80,10 +80,13 @@ async function predecessors(tx: Tx, pack: Pack, slot: ExpectedSlot) {
     const isCutout =
       pack.snapshot.slots.find((s) => s.key === pred.role)?.composition?.template ===
       "cutout-white";
-    const cutoutUrl = isCutout
-      ? image.r2Url.replace(/\/([^/]+)\/(\d+)$/, "/$1-plate/$2")
-      : undefined;
-    deps.push({ url: image.r2Url, assetId: image.id, cutoutUrl });
+    const plateUrl = image.r2Url.replace(/\/([^/]+)\/(\d+)$/, "/$1-plate/$2");
+    deps.push({
+      url: image.r2Url,
+      assetId: image.id,
+      plateUrl,
+      cutoutUrl: isCutout ? plateUrl : undefined,
+    });
   }
   return deps;
 }
@@ -174,6 +177,8 @@ export async function statusTx(tx: Tx, pack: Pack): Promise<DeliverableStatus> {
       id: deliverableAttempts.id,
       slotKey: deliverableAttempts.slotKey,
       number: deliverableAttempts.number,
+      resultAssetId: deliverableAttempts.resultAssetId,
+      metadata: deliverableAttempts.metadata,
     })
     .from(deliverableAttempts)
     .where(eq(deliverableAttempts.deliverableId, pack.id));
@@ -210,7 +215,21 @@ export async function statusTx(tx: Tx, pack: Pack): Promise<DeliverableStatus> {
     )
       state = "blocked";
     const spec = pack.snapshot.slots.find((v) => v.key === s.role)!;
+    const accepted =
+      artifact && attempts.find((a) => a.slotKey === s.key && a.resultAssetId === artifact.assetId);
+    const render = accepted ? accepted.metadata.deliverable?.render : undefined;
+    const source = pack.bindings.visual?.[0];
+    const recordedCampaign =
+      render?.template === "campaign" &&
+      typeof source === "object" &&
+      render.overlayUrl === source.resource &&
+      render.text.length === 2 &&
+      render.text[0] === pack.bindings.copy?.[0] &&
+      render.text[1] === pack.bindings.date?.[0] &&
+      render.width === artifact?.width &&
+      render.height === artifact.height;
     slots.push({
+      ...(recordedCampaign && { composition: "campaign-source-and-type" as const }),
       slotKey: s.key,
       name: spec.name,
       finalPixels: spec.finalPixels,

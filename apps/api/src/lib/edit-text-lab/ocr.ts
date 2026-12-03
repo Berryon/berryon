@@ -1,9 +1,8 @@
 import { fal } from "@fal-ai/client";
-import type { EditTextLabDimensions, OcrRegion } from "@repo/shared";
+import { type EditTextLabDimensions, FLORENCE_OCR_ENDPOINT, type OcrRegion } from "@repo/shared";
 
 import { ensureFalInitialized } from "../fal-ai";
 
-const FLORENCE_OCR_ENDPOINT = "fal-ai/florence-2-large/ocr-with-region";
 const NORMALIZED_PRECISION = 1_000_000;
 const BOUNDARY_EPSILON = 1e-6;
 

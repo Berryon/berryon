@@ -10,10 +10,11 @@ const card = {
   } as const,
   finalPixels: { width: 1080, height: 1350 },
   composition: { template: "carousel", revision: "1" },
+  plateReferences: "predecessor-plate" as const,
   dependsOn: ["cover"],
 };
 const design =
-  "Compose one editorial illustration in the upper two thirds, with generous crop-safe margins. Leave the bottom third quiet for typesetting. Use {{swatch}} as an accent. Return only a text-free plate without letters, numbers, swatches, captions or logos.";
+  "Compose one editorial illustration in the upper two thirds, with generous crop-safe margins. Leave the bottom third quiet for typesetting. Use {{swatch}} as an accent. Tell the story entirely through silhouettes, textured shapes and their shadows. Keep every surface unlettered and the lower field one uninterrupted color.";
 
 export default {
   id: "social-carousel-pack",
@@ -96,7 +97,7 @@ export default {
       count: 3,
       inputRoles: ["points.index", "swatch"],
       promptTemplate:
-        "Illustrate this action: {{points.index}}. Match the reference cover's motif, medium and palette. Exclude its typeset overlay. " +
+        "Illustrate this action: {{points.index}}. Match the reference cover's motif, medium and palette. " +
         design,
     },
     {
@@ -106,7 +107,7 @@ export default {
       count: 1,
       inputRoles: ["cta", "swatch"],
       promptTemplate:
-        "Close the series with a single simplified echo of the cover motif and its palette. Exclude the reference's typeset overlay. " +
+        "Close the series with a single simplified echo of the cover motif and its palette. " +
         design,
     },
   ],

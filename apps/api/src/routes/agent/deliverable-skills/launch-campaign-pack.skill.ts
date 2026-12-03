@@ -9,6 +9,7 @@ const generation = {
 const format = {
   count: 1,
   inputRoles: ["visual", "copy", "date"],
+  plateReferences: "source" as const,
   dependsOn: ["poster"],
   composition: { template: "campaign", revision: "1" },
 };
@@ -75,6 +76,7 @@ export default {
     {
       ...format,
       key: "poster",
+      composition: { template: "campaign", revision: "2" },
       name: { en: "Launch poster", "zh-CN": "发布海报" },
       dependsOn: [],
       generation: { ...generation, aspectRatio: "3:4" },

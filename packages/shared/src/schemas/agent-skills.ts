@@ -139,6 +139,8 @@ const slot = publicSlot.extend({
   finalPixels: z
     .strictObject({ width: z.int().positive().max(16384), height: z.int().positive().max(16384) })
     .optional(),
+  // Frozen with the recipe. Older packs keep their original reference list and fingerprint.
+  plateReferences: z.enum(["none", "predecessor-plate", "source"]).optional(),
   promptTemplate: z.string().max(10000),
   inputRoles: z.array(binding),
   dependsOn: z.array(binding),

@@ -11,11 +11,12 @@ const scene = {
   } as const,
   finalPixels: { width: 1600, height: 1600 },
   dependsOn: ["hero"],
+  plateReferences: "none" as const,
   inputRoles: [],
   composition: { template: "product-scene", revision: "1" },
 };
 const emptySet =
-  "Photograph only the empty setting. Use the reference to match light direction and product scale. Leave clear central space and a level support plane near the bottom for the original product. Exclude products, lettering, logos and packaging.";
+  "Photograph the empty set at countertop height. Keep the middle open and the supporting surface continuous across the lower half.";
 const photo = {
   assetKey: "/guides/skincare-packaging-design/product-hero.webp",
   alt: { en: "Source photograph of the blue MELT tins", "zh-CN": "蓝色 MELT 小罐的产品原图" },
@@ -82,7 +83,7 @@ export default {
       key: "daylight",
       name: { en: "Window-side scene", "zh-CN": "窗边场景" },
       promptTemplate:
-        "Soft window light across a pale oak worktop. A linen curtain just enters the far edge. " +
+        "An open casement window fills the upper left, with a visible sill, white mullions and leafy daylight beyond. Sunlight casts the mullion shadows across an empty oak worktop. " +
         emptySet,
     },
     {
@@ -90,7 +91,7 @@ export default {
       key: "stone",
       name: { en: "Stone shelf scene", "zh-CN": "石台场景" },
       promptTemplate:
-        "A honed slate display shelf against warm plaster, with grazing side light and soft shade. " +
+        "An empty charcoal slate slab spans the frame. Its thick chipped front edge and pale mineral veins catch low side light against a rough quarry-stone wall. " +
         emptySet,
     },
     {
@@ -101,7 +102,7 @@ export default {
       inputRoles: ["points.index"],
       composition: { template: "product-claim", revision: "1" },
       promptTemplate:
-        "Make a text-free matte studio backplate, taking color cues from the reference packaging. Reserve the upper center for an original cutout and lower third for typesetting. Approved message for mood only: {{points.index}}. No product, text, logo, or lettering on the plate.",
+        "Photograph an empty matte studio sweep. Let soft side light grade gently across the upper field and keep the lower third an uninterrupted tone.",
     },
   ],
 } satisfies DeliverableSkillRegistration;

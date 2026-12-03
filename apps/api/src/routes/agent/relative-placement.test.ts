@@ -82,3 +82,59 @@ describe("relative canvas placement", () => {
     });
   });
 });
+
+it("rejects a row spilling outside a delivery frame before either canvas tool dispatches", async () => {
+  const frame = { id: "shape:delivery/pack", type: "frame", x: 460, y: 309, w: 584, h: 396 };
+  const card = { id: `${frame.id}/content.3`, type: "image", x: 20, y: 208, w: 135, h: 168 };
+  const cta = { ...card, id: `${frame.id}/cta.1` };
+  const items = [frame, card, cta];
+  const context = {
+    toolResultTexts: [],
+    canvasShapeIds: new Set(items.map((shape) => shape.id)),
+    canvasContext: { shapes: items },
+  } as unknown as EmitActionContext;
+  const positions = [
+    { shapeId: card.id, x: 601, y: 20 },
+    { shapeId: cta.id, x: 789, y: 20 },
+  ];
+  for (const call of [
+    { name: "arrange_shapes", input: { layout: "row", positions } },
+    { name: "move_shape", input: positions[0]! },
+  ]) {
+    const prepared = await prepareToolAction({ ...call, toolUseId: "invalid-fit" }, context);
+    expect(prepared).toMatchObject({
+      success: false,
+      status: { errorCode: "MODEL_DELIVERY_FRAME_OVERFLOW" },
+    });
+  }
+  const shrink = await prepareToolAction(
+    {
+      toolUseId: "shrink",
+      name: "arrange_shapes",
+      input: {
+        layout: "free",
+        positions: [{ shapeId: frame.id, x: frame.x, y: frame.y, w: 100, h: 100 }],
+      },
+    },
+    context,
+  );
+  expect(shrink).toMatchObject({
+    success: false,
+    status: { errorCode: "MODEL_DELIVERY_FRAME_OVERFLOW" },
+  });
+  const wrapped = await prepareToolAction(
+    {
+      toolUseId: "wrapped",
+      name: "arrange_shapes",
+      input: {
+        layout: "grid",
+        positions: [
+          { shapeId: card.id, x: 20, y: 209 },
+          { shapeId: cta.id, x: 208, y: 209 },
+        ],
+      },
+    },
+    context,
+  );
+  expect(wrapped.success).toBe(true);
+});

@@ -447,3 +447,5 @@ export const editTextLabRunResponseSchema = z
 export type EditTextLabRunSuccess = z.infer<typeof editTextLabRunSuccessSchema>;
 export type EditTextLabRunFailure = z.infer<typeof editTextLabRunFailureSchema>;
 export type EditTextLabRunResponse = z.infer<typeof editTextLabRunResponseSchema>;
+
+export const FLORENCE_OCR_ENDPOINT = "fal-ai/florence-2-large/ocr-with-region";

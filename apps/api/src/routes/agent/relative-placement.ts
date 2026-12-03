@@ -46,6 +46,47 @@ export function resolveRelativeMoveInput(
   return { shapeId: input.shapeId, x, y };
 }
 
+// Delivery frames have stable frame/slot IDs. The canvas serializes and applies child
+// coordinates relative to the parent, including when the frame is away from the page origin.
+export function exceedsDeliveryFrame(
+  toolName: string,
+  input: Record<string, unknown>,
+  shapes: readonly CanvasShape[] = [],
+) {
+  let positions: unknown[] = [];
+  if (toolName === "move_shape") positions = [input];
+  if (toolName === "arrange_shapes" && Array.isArray(input.positions)) positions = input.positions;
+  const proposed = new Map<string, Record<string, unknown>>();
+  for (const position of positions) {
+    if (isRecord(position) && typeof position.shapeId === "string") {
+      proposed.set(position.shapeId.replace(/^shape:/, ""), position);
+    }
+  }
+  if (![...proposed.keys()].some((id) => id.startsWith("delivery/"))) return false;
+  const byId = new Map(shapes.map((shape) => [shape.id.replace(/^shape:/, ""), shape]));
+  for (const [id, child] of byId) {
+    const match = /^(delivery\/[^/]+)\/[^/]+$/.exec(id);
+    if (!match) continue;
+    const frameId = match[1]!;
+    const frame = byId.get(frameId);
+    const resize = proposed.get(frameId);
+    const move = proposed.get(id);
+    if (frame?.type !== "frame" || (!move && resize?.w === undefined)) continue;
+    const x = Number(move?.x ?? child.x),
+      y = Number(move?.y ?? child.y);
+    const right = x + Number(move?.w ?? child.w),
+      bottom = y + Number(move?.h ?? child.h);
+    if (
+      x < 0 ||
+      y < 0 ||
+      right > Number(resize?.w ?? frame.w) ||
+      bottom > Number(resize?.h ?? frame.h)
+    )
+      return true;
+  }
+  return false;
+}
+
 function findShape(shapes: readonly CanvasShape[], shapeId: string): CanvasShape | undefined {
   const normalized = shapeId.startsWith("shape:") ? shapeId : `shape:${shapeId}`;
   return shapes.find((shape) => {

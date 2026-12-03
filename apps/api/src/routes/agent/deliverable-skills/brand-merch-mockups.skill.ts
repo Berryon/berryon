@@ -11,10 +11,11 @@ const substrate = {
   } as const,
   finalPixels: { width: 1600, height: 1600 },
   inputRoles: ["logo"],
+  plateReferences: "none" as const,
   dependsOn: [],
 };
 const lighting =
-  "Soft studio light, neutral background, camera level and square to the front face. Return one unbranded substrate only. Omit the supplied logo, all text, seams in the print area, watermarks and decoration.";
+  "Soft studio light, neutral background, camera level and square to the front face. Show the whole object in silhouette against the sweep. The front is a continuous expanse of plain, unprinted material.";
 
 export default {
   id: "brand-merch-mockups",
@@ -56,16 +57,16 @@ export default {
       name: { en: "Canvas tote", "zh-CN": "帆布包" },
       composition: { template: "print-tote", revision: "1" },
       promptTemplate:
-        "Photograph a plain ivory canvas tote. Handles rise above a broad, flat bag body. Keep the rectangle from 32% to 68% across and 41% to 70% down entirely on flat front fabric. " +
+        "A single ivory canvas tote bag hangs upright by two long loop handles. Woven cotton, stitched side seams and a soft folded bottom outline the flat bag body. Keep the rectangle from 32% to 68% across and 41% to 70% down entirely on flat front fabric. " +
         lighting,
     },
     {
       ...substrate,
       key: "mug",
       name: { en: "Ceramic mug", "zh-CN": "马克杯" },
-      composition: { template: "print-mug", revision: "1" },
+      composition: { template: "print-mug", revision: "2" },
       promptTemplate:
-        "Photograph a straight-sided white ceramic mug, handle to the right. Keep the rectangle from 28% to 60% across and 39% to 63% down entirely within the front-facing wall. " +
+        "A single white ceramic coffee mug stands upright, its oval open rim visible and its curved loop handle silhouetted on the right. Keep the rectangle from 37% to 59% across and 40% to 63% down entirely within the front-facing wall. " +
         lighting,
     },
     {
@@ -74,7 +75,7 @@ export default {
       name: { en: "Packaging box", "zh-CN": "包装盒" },
       composition: { template: "print-box", revision: "1" },
       promptTemplate:
-        "Photograph a closed cream paperboard packaging box with a single flat front panel. Keep the rectangle from 27% to 73% across and 37% to 62% down entirely on that panel. " +
+        "A single closed cream paperboard packaging box stands upright, its folded lid above a broad blank front panel. Keep the rectangle from 27% to 73% across and 37% to 62% down entirely on that panel. " +
         lighting,
     },
   ],

@@ -228,7 +228,7 @@ export async function streamAndEmitTurn({
   const publishText = async () => {
     if (deliverableLedger && isInventoryReply(textResult.rawText)) {
       const current = await loadProjectDeliverables({ projectId: ctx.projectId }, ctx.userId);
-      textResult.messageTexts = [renderInventory(current.map(describeProgress))];
+      textResult.messageTexts = [renderInventory(current.map(describeProgress), userMessage)];
       await publishMessage(stream, textResult.messageTexts[0]!);
     } else if (containsInternalCanvasMetadata(textResult.rawText)) {
       for (const text of textResult.messageTexts) await publishMessage(stream, text);

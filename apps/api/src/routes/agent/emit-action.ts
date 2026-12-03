@@ -19,7 +19,7 @@ import {
   extractCommittedIdentityAnchors,
   groundGenerationIdentityContinuity,
 } from "./protocol-guard";
-import { resolveRelativeMoveInput } from "./relative-placement";
+import { exceedsDeliveryFrame, resolveRelativeMoveInput } from "./relative-placement";
 import type {
   AgentToolHandler,
   EmitActionContext,
@@ -272,6 +272,16 @@ export async function prepareToolAction(
       errorCode: MODEL_CANVAS_RELATION_INVALID,
       correction:
         "[System correction: The relative move could not be resolved from the current canvas bounds. Read the referenced shapes, then retry move_shape with valid current shape IDs and one relative destination. Do not guess absolute coordinates.]",
+    });
+  }
+  if (exceedsDeliveryFrame(tool.name, guardedInput, ctx.canvasContext?.shapes)) {
+    return rejectGuardedToolInput({
+      baseStatus,
+      tool,
+      ctx,
+      errorCode: "MODEL_DELIVERY_FRAME_OVERFLOW",
+      correction:
+        "[System correction: A proposed slot extends beyond its delivery frame. Use frame-local coordinates and its current width and height. Wrap the cards into additional rows if needed and retry the complete arrangement.]",
     });
   }
   if (isNoOpPositionAction(tool.name, guardedInput, ctx)) {

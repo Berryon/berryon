@@ -12,7 +12,7 @@ export const renderTemplateSchema = z.enum([
 ]);
 export const deliverableRenderSchema = z.strictObject({
   template: renderTemplateSchema,
-  revision: z.literal("1"),
+  revision: z.enum(["1", "2"]),
   width: z.int().min(32).max(4096),
   height: z.int().min(32).max(4096),
   overlayUrl: z.url().max(4096).optional(),
