@@ -12,10 +12,12 @@ test("sitemap keeps canonical pages but excludes English-only locale copies and 
     const script = path.join(directory, "scripts/generate-sitemap.mjs");
     copyFileSync(new URL("../../scripts/generate-sitemap.mjs", import.meta.url), script);
     mkdirSync(path.join(directory, "marketing/lib"), { recursive: true });
-    copyFileSync(
-      new URL("./routes.ts", import.meta.url),
-      path.join(directory, "marketing/lib/routes.ts"),
-    );
+    for (const file of ["routes.ts", "sitemap-xml.ts"]) {
+      copyFileSync(
+        new URL(`./${file}`, import.meta.url),
+        path.join(directory, "marketing/lib", file),
+      );
+    }
     const output = path.join(directory, "build/client");
     for (const [route, canonical, robots, image] of [
       ["", "", "", ""],
@@ -54,6 +56,13 @@ test("sitemap keeps canonical pages but excludes English-only locale copies and 
         "",
       ],
       ["login", "/login", '<meta name="robots" content="noindex,nofollow">', ""],
+      ["blog", "/blog", "", ""],
+      [
+        "blog/canvas-guide",
+        "/blog/canvas-guide",
+        "",
+        '<meta property="og:image" content="https://img.berryon.ai/canvas.webp"><title>Canvas &amp; Agent | Berryon</title><script type="application/ld+json">{"datePublished":"2026-11-01","dateModified":"2026-11-18"}</script>',
+      ],
     ]) {
       mkdirSync(path.join(output, route), { recursive: true });
       writeFileSync(
@@ -73,6 +82,8 @@ test("sitemap keeps canonical pages but excludes English-only locale copies and 
         "https://berryon.ai",
         "https://berryon.ai/ai-logo-generator",
         "https://berryon.ai/batch-image-cropper",
+        "https://berryon.ai/blog",
+        "https://berryon.ai/blog/canvas-guide",
         "https://berryon.ai/ja/ai-character-sheet-generator",
         "https://berryon.ai/kling-4-0",
       ],
@@ -84,7 +95,15 @@ test("sitemap keeps canonical pages but excludes English-only locale copies and 
     );
     assert.doesNotMatch(sitemap, /klingai-cdn-aws\.com/);
     assert.doesNotMatch(sitemap, /logo-after\.svg/);
-    assert.equal([...sitemap.matchAll(/<image:loc>/g)].length, 1);
+    assert.equal([...sitemap.matchAll(/<image:loc>/g)].length, 2);
+    assert.match(
+      sitemap,
+      /<loc>https:\/\/berryon\.ai\/blog\/canvas-guide<\/loc><lastmod>2026-11-18<\/lastmod><image:image>/,
+    );
+    assert.match(sitemap, /<image:title>Canvas &amp; Agent \| Berryon<\/image:title>/);
+    assert.doesNotMatch(sitemap, /&amp;amp;/);
+    assert.match(sitemap, /<loc>https:\/\/berryon\.ai\/blog<\/loc><lastmod>2026-11-18<\/lastmod>/);
+    assert.equal([...sitemap.matchAll(/<lastmod>/g)].length, 2);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
