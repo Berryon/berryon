@@ -97,39 +97,25 @@ export function SidebarAccountMenu({
         data-sidebar-account-trigger
         aria-label={expanded ? undefined : moreLabel}
         className={cn(
-          "flex items-center rounded-xl transition-colors hover:bg-accent/55 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-          expanded
-            ? "w-full gap-3 px-2 py-2 text-left [@media(max-height:520px)]:gap-2 [@media(max-height:520px)]:py-1"
-            : "h-11 w-11 justify-center",
+          "flex items-center rounded-lg transition-colors hover:bg-accent/55 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          expanded ? "w-full gap-2 px-2 py-1.5 text-left" : "h-10 w-10 justify-center rounded-xl",
         )}
       >
-        <Avatar
-          className={cn(
-            "border border-border/80 bg-secondary/70",
-            expanded
-              ? "h-9 w-9 [@media(max-height:520px)]:h-8 [@media(max-height:520px)]:w-8"
-              : "h-8 w-8",
-          )}
-        >
-          <AvatarFallback className="bg-transparent text-sm font-medium text-foreground">
+        <Avatar className="h-7 w-7 border border-border/80 bg-secondary/70">
+          <AvatarFallback className="bg-transparent text-xs font-medium text-foreground">
             {userInitials}
           </AvatarFallback>
         </Avatar>
         {expanded && (
           <>
-            <span className="min-w-0 flex-1">
-              <span className="flex min-w-0 items-center gap-1.5">
-                <span className="truncate text-sm font-medium text-foreground">
-                  {userName ?? "Berryon"}
-                </span>
-                <PlanBadge tier={planTier} className="shrink-0" />
+            <span className="flex min-w-0 flex-1 items-center gap-1.5">
+              <span className="truncate text-[12.5px] font-medium text-foreground">
+                {userName ?? "Berryon"}
               </span>
-              <span className="block truncate text-xs text-muted-foreground [@media(max-height:520px)]:hidden">
-                {userEmail}
-              </span>
+              {planTier !== "free" ? <PlanBadge tier={planTier} className="shrink-0" /> : null}
             </span>
             <DotsThree
-              size={18}
+              size={16}
               weight="bold"
               className="shrink-0 text-muted-foreground"
               aria-hidden={true}
@@ -141,98 +127,96 @@ export function SidebarAccountMenu({
   );
 
   return (
-    <>
-      <DropdownMenu>
-        {expanded ? (
-          trigger
-        ) : (
-          <TooltipProvider delayDuration={0}>
-            <Tooltip>
-              <TooltipTrigger asChild>{trigger}</TooltipTrigger>
-              <TooltipContent side="right">{moreLabel}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+    <DropdownMenu>
+      {expanded ? (
+        trigger
+      ) : (
+        <TooltipProvider delayDuration={0}>
+          <Tooltip>
+            <TooltipTrigger asChild>{trigger}</TooltipTrigger>
+            <TooltipContent side="right">{moreLabel}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
+
+      <DropdownMenuContent
+        side={expanded ? "top" : "right"}
+        align="start"
+        sideOffset={8}
+        className="max-h-[calc(100vh-1rem)] w-64 overflow-y-auto"
+      >
+        <DropdownMenuLabel className="font-normal">
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate text-sm font-medium">{userName ?? "Berryon"}</span>
+              <PlanBadge tier={planTier} className="shrink-0" />
+            </div>
+            <span className="truncate text-xs text-muted-foreground">{userEmail}</span>
+          </div>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+
+        <DropdownMenuItem onSelect={handleOpenSettings}>
+          <GearSix aria-hidden={true} />
+          {t("sidebar.settings")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={handleOpenFeedback}>
+          <ChatDots aria-hidden={true} />
+          {t("sidebar.feedback")}
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <a
+            href={communityLink.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onBeforeAction}
+          >
+            <UsersThree aria-hidden={true} />
+            {t("sidebar.community")}
+          </a>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="px-3 pb-1 pt-2 text-xs font-normal text-muted-foreground">
+          {t("common:languageSwitcher.label")}
+        </DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={language} onValueChange={handleLanguageChange}>
+          {(["en", "zh-CN"] as const).map((option) => (
+            <DropdownMenuRadioItem key={option} value={option}>
+              {t(`common:languageSwitcher.options.${option}`)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <a href={MARKETING_PRIVACY_URL} onClick={onBeforeAction}>
+            <LockKey aria-hidden={true} />
+            {t("common:legal.privacy")}
+          </a>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <a href={MARKETING_TERMS_URL} onClick={onBeforeAction}>
+            <FileText aria-hidden={true} />
+            {t("common:legal.terms")}
+          </a>
+        </DropdownMenuItem>
+
+        {expanded && !mobile && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onCollapse}>
+              <SidebarSimple aria-hidden={true} />
+              {t("sidebar.collapse")}
+            </DropdownMenuItem>
+          </>
         )}
 
-        <DropdownMenuContent
-          side={expanded ? "top" : "right"}
-          align="start"
-          sideOffset={8}
-          className="max-h-[calc(100vh-1rem)] w-64 overflow-y-auto"
-        >
-          <DropdownMenuLabel className="font-normal">
-            <div className="flex min-w-0 flex-col gap-1">
-              <div className="flex min-w-0 items-center gap-1.5">
-                <span className="truncate text-sm font-medium">{userName ?? "Berryon"}</span>
-                <PlanBadge tier={planTier} className="shrink-0" />
-              </div>
-              <span className="truncate text-xs text-muted-foreground">{userEmail}</span>
-            </div>
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-
-          <DropdownMenuItem onSelect={handleOpenSettings}>
-            <GearSix aria-hidden={true} />
-            {t("sidebar.settings")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={handleOpenFeedback}>
-            <ChatDots aria-hidden={true} />
-            {t("sidebar.feedback")}
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <a
-              href={communityLink.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={onBeforeAction}
-            >
-              <UsersThree aria-hidden={true} />
-              {t("sidebar.community")}
-            </a>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel className="px-3 pb-1 pt-2 text-xs font-normal text-muted-foreground">
-            {t("common:languageSwitcher.label")}
-          </DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={language} onValueChange={handleLanguageChange}>
-            {(["en", "zh-CN"] as const).map((option) => (
-              <DropdownMenuRadioItem key={option} value={option}>
-                {t(`common:languageSwitcher.options.${option}`)}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-
-          <DropdownMenuSeparator />
-          <DropdownMenuItem asChild>
-            <a href={MARKETING_PRIVACY_URL} onClick={onBeforeAction}>
-              <LockKey aria-hidden={true} />
-              {t("common:legal.privacy")}
-            </a>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <a href={MARKETING_TERMS_URL} onClick={onBeforeAction}>
-              <FileText aria-hidden={true} />
-              {t("common:legal.terms")}
-            </a>
-          </DropdownMenuItem>
-
-          {expanded && !mobile && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={onCollapse}>
-                <SidebarSimple aria-hidden={true} />
-                {t("sidebar.collapse")}
-              </DropdownMenuItem>
-            </>
-          )}
-
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={handleSignOut}>
-            <SignOut aria-hidden={true} />
-            {t("header.signOut")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={handleSignOut}>
+          <SignOut aria-hidden={true} />
+          {t("header.signOut")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

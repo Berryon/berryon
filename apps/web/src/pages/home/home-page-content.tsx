@@ -499,6 +499,8 @@ export function HomePageContent({
         <SkillCatalog
           catalog={catalog}
           selected={selectedSkill?.skillId}
+          quotedSkillId={active?.id}
+          quotedCredits={quote.quote?.total}
           locale={locale}
           onUse={handleUseSkill}
         />

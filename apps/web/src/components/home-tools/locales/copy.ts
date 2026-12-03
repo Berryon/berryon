@@ -1,5 +1,6 @@
 export const en = {
   title: "Quick tools",
+  subtitle: "Upload an image, get results in seconds — no canvas needed",
   all: "All tools",
   back: "Back to all tools",
   history: "View Generations",
@@ -7,6 +8,12 @@ export const en = {
   "ai-background-changer": "Change background",
   "ai-image-upscaler": "Upscale image",
   "ai-watermark-remover": "Remove watermark",
+  descriptions: {
+    "ai-background-remover": "One-click cutout, transparent PNG",
+    "ai-background-changer": "Keep subject, swap scene or color",
+    "ai-image-upscaler": "Crisp 2× resolution upscale",
+    "ai-watermark-remover": "Clean text and mark overlays",
+  },
   direction: "New background",
   example: "A sunlit studio, or #B7DAF0",
   colorNote: "A HEX color guides the generated background.",
@@ -17,7 +24,8 @@ export const en = {
   again: "Edit another image",
 };
 export const zhCN: typeof en = {
-  title: "常用工具",
+  title: "快捷工具",
+  subtitle: "上传一张图，几秒出结果，不进画布",
   all: "全部工具",
   back: "返回全部工具",
   history: "查看生成记录",
@@ -25,6 +33,12 @@ export const zhCN: typeof en = {
   "ai-background-changer": "换背景",
   "ai-image-upscaler": "图片放大",
   "ai-watermark-remover": "去水印",
+  descriptions: {
+    "ai-background-remover": "一键抠出主体，透明 PNG",
+    "ai-background-changer": "保留主体，换场景或底色",
+    "ai-image-upscaler": "无损放大到 2 倍清晰度",
+    "ai-watermark-remover": "清除文字和标识水印",
+  },
   direction: "新背景",
   example: "阳光照进的摄影棚，或 #B7DAF0",
   colorNote: "HEX 颜色用作生成背景的参考色。",

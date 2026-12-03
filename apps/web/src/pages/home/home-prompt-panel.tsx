@@ -82,13 +82,13 @@ export function HomePromptPanel({
   );
   return (
     <div className="relative z-20">
-      <div className="mb-4 pt-2 text-center sm:pt-3">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("home.title")}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{t("home.description")}</p>
+      <div className="mb-4 pt-1 text-center sm:pt-2">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-[26px]">{t("home.title")}</h1>
+        <p className="mt-1.5 text-[13px] text-muted-foreground">{t("home.description")}</p>
       </div>
       <div className="mx-auto max-w-3xl" inert={isCreating} aria-busy={isCreating}>
         <div
-          className={`rounded-2xl border p-3 shadow-[0_24px_70px_rgba(0,0,0,0.28)] backdrop-blur-xl ${isDraggingReference ? "border-ring bg-card" : "border-border/80 bg-card/90"}`}
+          className={`rounded-2xl border p-3 shadow-[0_22px_54px_-24px_rgba(0,0,0,0.72)] ${isDraggingReference ? "border-ring bg-card" : "border-border/80 bg-card"}`}
           onDragOver={handleDragOver}
           onDragLeave={() => setIsDraggingReference(false)}
           onDrop={handleDrop}
@@ -123,7 +123,7 @@ export function HomePromptPanel({
               {t("home.referenceUpload.failed")}
             </p>
           )}
-          <div className="mt-2 flex items-center justify-between gap-2">
+          <div className="mt-2 flex items-center justify-between gap-2 px-1">
             <p className="text-xs text-muted-foreground">{t("home.promptHint")}</p>
             {estimate && <span className="ml-auto text-xs">{estimate}</span>}
             <button
@@ -131,13 +131,13 @@ export function HomePromptPanel({
               onClick={onCreate}
               disabled={!canCreate}
               aria-label={t("home.create")}
-              className="flex h-9 items-center gap-1.5 rounded-full bg-primary px-3 text-primary-foreground transition-opacity hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-30"
+              className="flex h-8 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-opacity hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-30"
             >
               <span>{t("home.create")}</span>
               {isCreating ? (
                 <BerryonLoader size="inline" />
               ) : (
-                <ArrowUp className="h-4 w-4" weight="bold" />
+                <ArrowUp className="h-3.5 w-3.5" weight="bold" />
               )}
             </button>
           </div>
@@ -147,7 +147,7 @@ export function HomePromptPanel({
             </p>
           ) : null}
         </div>
-        <div className="mx-auto mt-2 flex w-fit max-w-full items-center gap-2 rounded-full border border-border/70 bg-card/65 px-3 py-1.5 text-xs text-muted-foreground">
+        <div className="mx-auto mt-2.5 flex w-fit max-w-full items-center gap-2 rounded-full border border-border/60 bg-card/60 px-3 py-1 text-xs text-muted-foreground">
           <PaletteIcon className="h-3.5 w-3.5 shrink-0 text-foreground" aria-hidden="true" />
           <span className="min-w-0">
             <span className="font-medium text-foreground">{t("home.brandKitIntro.label")}</span>

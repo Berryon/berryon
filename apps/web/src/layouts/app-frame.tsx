@@ -28,7 +28,7 @@ export function AppFrame({ children }: AppFrameProps) {
         <div
           className={cn(
             "hidden transition-[width] duration-200 lg:fixed lg:left-0 lg:block",
-            isSidebarExpanded ? "lg:w-[272px]" : "lg:w-[80px]",
+            isSidebarExpanded ? "lg:w-[232px]" : "lg:w-[80px]",
           )}
           style={{
             top: SHELL_TOP,
@@ -45,7 +45,7 @@ export function AppFrame({ children }: AppFrameProps) {
         <div
           className={cn(
             "flex min-w-0 flex-1 flex-col overflow-hidden px-3 pb-3 pt-3 transition-[margin-left] duration-200 sm:px-4 lg:px-6 lg:pb-6 lg:pt-4",
-            isSidebarExpanded ? "lg:ml-[272px]" : "lg:ml-[80px]",
+            isSidebarExpanded ? "lg:ml-[232px]" : "lg:ml-[80px]",
           )}
         >
           <AppHeader onOpenFeedback={handleOpenFeedback} />

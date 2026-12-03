@@ -1,8 +1,6 @@
-import { ArrowRight, CrownSimple } from "@phosphor-icons/react";
+import { CrownSimple } from "@phosphor-icons/react";
 import type { PlanTier } from "@repo/shared";
-import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { SidebarCommerceBeams } from "@/components/layout/sidebar-commerce-beams";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatCount } from "@/i18n/format";
 
@@ -24,14 +22,8 @@ export function SidebarCommerceCard({
   onOpen,
 }: SidebarCommerceCardProps) {
   const { t } = useTranslation(["app", "common"]);
-  const crownGradientId = `sidebar-commerce-crown-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const openLabel = t("sidebar.openCommerceCenter");
-  const localizedPlanName = planTier ? t(`common:subscription.plans.${planTier}.name`) : undefined;
-  let planLabel = UNRESOLVED_VALUE;
-  if (localizedPlanName) {
-    planLabel =
-      planTier === "free" ? localizedPlanName : t("sidebar.planValue", { tier: localizedPlanName });
-  }
+  const planLabel = planTier ? t(`common:subscription.plans.${planTier}.name`) : UNRESOLVED_VALUE;
   const creditsLabel = credits === undefined ? UNRESOLVED_VALUE : formatCount(credits, language);
 
   if (!expanded) {
@@ -43,34 +35,15 @@ export function SidebarCommerceCard({
               type="button"
               onClick={onOpen}
               aria-label={openLabel}
-              className="group flex h-11 w-11 items-center justify-center rounded-xl border border-[rgba(119,158,184,0.28)] bg-[radial-gradient(circle_at_20%_18%,rgba(63,169,195,0.22),transparent_44%),radial-gradient(circle_at_86%_76%,rgba(50,105,175,0.2),transparent_48%),linear-gradient(150deg,rgba(18,25,32,0.97),rgba(6,8,12,0.99)_68%,rgba(8,14,23,0.98))] shadow-[inset_0_1px_rgba(255,255,255,0.08)] transition-[border-color,background-color] duration-200 hover:border-[rgba(144,188,214,0.48)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              data-sidebar-commerce-card
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-border/70 bg-secondary/40 text-primary transition-colors hover:border-border hover:bg-accent/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[rgba(194,240,224,0.16)] bg-[linear-gradient(145deg,rgba(91,172,157,0.09),rgba(244,220,145,0.045)),rgba(4,5,7,0.44)] shadow-[inset_0_1px_rgba(255,255,255,0.085)]">
-                <CrownSimple
-                  size={18}
-                  weight="duotone"
-                  color={`url(#${crownGradientId})`}
-                  aria-hidden={true}
-                >
-                  <defs>
-                    <linearGradient
-                      id={crownGradientId}
-                      x1="34"
-                      y1="54"
-                      x2="224"
-                      y2="196"
-                      gradientUnits="userSpaceOnUse"
-                    >
-                      <stop stopColor="#bff8ea" />
-                      <stop offset="0.52" stopColor="#d8f4d4" />
-                      <stop offset="1" stopColor="#f6dfa0" />
-                    </linearGradient>
-                  </defs>
-                </CrownSimple>
-              </span>
+              <CrownSimple size={17} weight="duotone" aria-hidden={true} />
             </button>
           </TooltipTrigger>
-          <TooltipContent side="right">{openLabel}</TooltipContent>
+          <TooltipContent side="right">
+            {planLabel} · {creditsLabel}
+          </TooltipContent>
         </Tooltip>
       </TooltipProvider>
     );
@@ -82,72 +55,20 @@ export function SidebarCommerceCard({
       onClick={onOpen}
       aria-label={openLabel}
       data-sidebar-commerce-card
-      className="group relative isolate w-full overflow-hidden rounded-[14px] border border-[rgba(119,158,184,0.3)] bg-[#080a0f] px-3 py-3 text-left shadow-[inset_0_1px_rgba(255,255,255,0.085),inset_0_-24px_54px_rgba(0,0,0,0.34),0_12px_28px_rgba(0,0,0,0.3)] transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-px hover:border-[rgba(144,188,214,0.5)] hover:shadow-[inset_0_1px_rgba(255,255,255,0.11),inset_0_-24px_54px_rgba(0,0,0,0.29),0_16px_34px_rgba(0,0,0,0.36)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transform-none [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-2"
+      className="flex w-full items-center justify-between gap-2 rounded-lg border border-border/60 bg-secondary/40 px-2.5 py-1.5 text-left text-xs transition-colors hover:border-border hover:bg-accent/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
-      <SidebarCommerceBeams />
-      <span
-        aria-hidden={true}
-        className="pointer-events-none absolute inset-0 z-2 bg-[linear-gradient(145deg,rgba(255,255,255,0.055),transparent_28%,rgba(255,255,255,0.008)_68%),radial-gradient(ellipse_92%_78%_at_50%_110%,rgba(0,0,0,0.48),transparent_72%)]"
-      />
-      <span
-        aria-hidden={true}
-        className="pointer-events-none absolute inset-0 z-3 rounded-[inherit] p-px opacity-60 transition-opacity duration-200 [-webkit-mask-composite:xor] [-webkit-mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] [background:linear-gradient(118deg,rgba(255,255,255,0.14),rgba(83,188,215,0.28),rgba(69,132,207,0.3),rgba(255,255,255,0.055))] mask-exclude [mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] group-hover:opacity-90"
-      />
-
-      <span className="relative z-4 block">
-        <span className="flex items-center justify-between gap-3">
-          <span className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[rgba(194,240,224,0.16)] bg-[linear-gradient(145deg,rgba(91,172,157,0.09),rgba(244,220,145,0.045)),rgba(4,5,7,0.44)] shadow-[inset_0_1px_rgba(255,255,255,0.085),0_0_18px_rgba(92,210,190,0.035)]">
-              <CrownSimple
-                size={18}
-                weight="duotone"
-                color={`url(#${crownGradientId})`}
-                aria-hidden={true}
-              >
-                <defs>
-                  <linearGradient
-                    id={crownGradientId}
-                    x1="34"
-                    y1="54"
-                    x2="224"
-                    y2="196"
-                    gradientUnits="userSpaceOnUse"
-                  >
-                    <stop stopColor="#bff8ea" />
-                    <stop offset="0.52" stopColor="#d8f4d4" />
-                    <stop offset="1" stopColor="#f6dfa0" />
-                  </linearGradient>
-                </defs>
-              </CrownSimple>
-            </span>
-            <span className="truncate text-sm font-semibold text-foreground">
-              {t("sidebar.commerceCenter")}
-            </span>
-          </span>
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[rgba(104,185,208,0.22)] bg-[linear-gradient(145deg,rgba(27,80,94,0.4),rgba(29,61,105,0.36))] text-foreground transition-[transform,border-color] duration-200 group-hover:translate-x-0.5 group-hover:border-[rgba(132,207,228,0.38)] group-focus-visible:translate-x-0.5">
-            <ArrowRight size={15} aria-hidden={true} />
-          </span>
-        </span>
-
-        <span className="mt-3 grid grid-cols-2 gap-2 [@media(max-height:520px)]:mt-1.5">
-          <span className="flex min-h-[54px] min-w-0 flex-col justify-center rounded-lg border border-white/8 bg-black/35 px-2.5 py-2 shadow-[inset_0_1px_rgba(255,255,255,0.035)] backdrop-blur-[2px] [@media(max-height:520px)]:min-h-10 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-0.5">
-            <span className="text-[10px] leading-4 text-white/50">
-              {t("sidebar.currentPlanLabel")}
-            </span>
-            <span className="mt-0.5 truncate text-[13px] font-semibold leading-5 text-foreground">
-              {planLabel}
-            </span>
-          </span>
-          <span className="flex min-h-[54px] min-w-0 flex-col justify-center rounded-lg border border-white/8 bg-black/35 px-2.5 py-2 shadow-[inset_0_1px_rgba(255,255,255,0.035)] backdrop-blur-[2px] [@media(max-height:520px)]:min-h-10 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-0.5">
-            <span className="text-[10px] leading-4 text-white/50">
-              {t("sidebar.availableCreditsLabel")}
-            </span>
-            <span className="mt-0.5 truncate text-[13px] font-semibold leading-5 text-foreground tabular-nums">
-              {creditsLabel}
-            </span>
-          </span>
+      <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+        <CrownSimple
+          size={14}
+          weight="duotone"
+          className="shrink-0 text-primary/85"
+          aria-hidden={true}
+        />
+        <span className="truncate">
+          {planLabel} · {t("sidebar.credits")}
         </span>
       </span>
+      <span className="shrink-0 font-semibold text-primary tabular-nums">{creditsLabel}</span>
     </button>
   );
 }

@@ -232,6 +232,21 @@
   background-size: 16px 16px;
 }
 
+.cutout-checkerboard-dark {
+  background-color: hsl(var(--muted));
+  background-image:
+    linear-gradient(45deg, hsl(var(--accent)) 25%, transparent 25%),
+    linear-gradient(-45deg, hsl(var(--accent)) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, hsl(var(--accent)) 75%),
+    linear-gradient(-45deg, transparent 75%, hsl(var(--accent)) 75%);
+  background-position:
+    0 0,
+    0 4px,
+    4px -4px,
+    -4px 0;
+  background-size: 8px 8px;
+}
+
 .marketing-light {
   color-scheme: light;
   --background: 40 14% 96%;

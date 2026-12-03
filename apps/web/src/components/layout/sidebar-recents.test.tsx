@@ -12,6 +12,7 @@ test("keeps the five server-ordered projects and opens each in its editor", asyn
     id: String(i),
     name: `Board ${i}`,
     editorType: i === 1 ? "flow" : "canvas",
+    thumbnail: i === 0 ? "https://img.berryon.ai/thumbs/board-0.webp" : null,
   }));
   const render = (rows: typeof projects) =>
     renderToStaticMarkup(
@@ -26,5 +27,6 @@ test("keeps the five server-ordered projects and opens each in its editor", asyn
   );
   assert.match(html, /Board 4/);
   assert.doesNotMatch(html, /Board 5/);
+  assert.match(html, /thumbs\/board-0\.webp/);
   assert.equal(render([]), "");
 });

@@ -282,11 +282,8 @@ test("app sidebar composes the unified commerce, invite, and account contract", 
     commerceSource.match(/<button\b(?=[^>]*onClick=\{onOpen\})[^>]*>[\s\S]*?<\/button>/g) ?? [];
   assert.ok(commerceButtons.length > 0, "SidebarCommerceCard must bind onOpen to a real button");
   assert.ok(
-    commerceButtons.some(
-      (buttonSource) =>
-        /<CrownSimple\b/.test(buttonSource) && /<SidebarCommerceBeams\b/.test(buttonSource),
-    ),
-    "SidebarCommerceCard must render CrownSimple and SidebarCommerceBeams inside its button",
+    commerceButtons.some((buttonSource) => /<CrownSimple\b/.test(buttonSource)),
+    "SidebarCommerceCard must render CrownSimple inside its button",
   );
   assert.match(commerceBeamsSource, /<canvas\b(?=[^>]*aria-hidden(?:="true"|=\{true\}))[^>]*>/);
   assert.match(commerceBeamsSource, /const BEAM_HUE_START = 190/);

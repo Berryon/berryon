@@ -6,10 +6,11 @@ import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
 import { HomeToolsRow } from "@/components/home-tools/home-tools-row";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { AppLanguage } from "@/i18n/config";
 import { api, unwrap } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { homeSkills } from "./home-skills";
+import { SkillPreviewDialog } from "./skill-preview-dialog";
 
 export function useHomeCatalog(enabled: boolean) {
   return useQuery({
@@ -25,21 +26,15 @@ export function useHomeCatalog(enabled: boolean) {
 }
 
 function cardMedia(skill: AgentSkillCatalogEntry, locale: AppLanguage) {
-  const style = homeSkills.find((style) => style.route === `/${skill.id}`);
-  if (style)
+  const style = homeSkills.find((item) => item.route === `/${skill.id}`);
+  if (style) {
     return {
       title: style.copy[locale][0],
       src: style.afterSrc,
       position: style.position,
       fit: "cover" as const,
-      samples: [style.beforeSrc, style.afterSrc].map((src, index) => ({
-        captionKey:
-          index === 0 ? "canvas:chat.skills.originalLabel" : "canvas:chat.skills.resultLabel",
-        caption: undefined,
-        src,
-        alt: style.copy[locale][0],
-      })),
     };
+  }
   const cover = skill.cover && "assetKey" in skill.cover ? skill.cover : skill.samples[0];
   const position = cover?.focalPoint?.map((n) => `${n * 100}%`).join(" ");
   return {
@@ -47,13 +42,6 @@ function cardMedia(skill: AgentSkillCatalogEntry, locale: AppLanguage) {
     src: cover && publicMediaAssets[cover.assetKey]?.url,
     position,
     fit: cover?.crop ?? "cover",
-    samples: skill.samples.map((sample) => ({
-      src: publicMediaAssets[sample.assetKey]?.url,
-      captionKey: undefined,
-      caption:
-        skill.slots.find((slot) => slot.key === sample.slot)?.name[locale] ?? sample.alt[locale],
-      alt: sample.alt[locale],
-    })),
   };
 }
 
@@ -61,157 +49,136 @@ export function SkillCatalog({
   catalog,
   locale,
   selected,
+  quotedSkillId,
+  quotedCredits,
   onUse,
 }: {
   catalog: ReturnType<typeof useHomeCatalog>;
   locale: AppLanguage;
   selected?: string;
+  quotedSkillId?: string;
+  quotedCredits?: number;
   onUse: (skill: AgentSkillCatalogEntry, title: string) => void;
 }) {
-  const { t } = useTranslation("projects");
+  // Skill names come from the canvas namespace, so load it with projects to keep cards, preview and chip in sync.
+  const { t } = useTranslation(["projects", "canvas"]);
   const [preview, setPreview] = useState<AgentSkillCatalogEntry | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const restoreFocus = useRef(true);
   const skills = catalog.data ?? [];
   const recommended = skills.filter((s) => s.recommended);
+  const regularSkills = recommended.length > 0 ? skills.filter((s) => !s.recommended) : skills;
   const titleFor = (s: AgentSkillCatalogEntry) =>
     t(`canvas:agent.skills.${s.id}`, {
       defaultValue: t(`home.catalog.names.${s.id}`, { defaultValue: cardMedia(s, locale).title }),
     });
-  function collection(title: string, items: AgentSkillCatalogEntry[]) {
+
+  function collection(title: string, subtitle: string, items: AgentSkillCatalogEntry[]) {
+    if (items.length === 0) return null;
     return (
-      <section aria-label={title} className="space-y-3">
-        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-        <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 lg:grid-cols-4">
+      <section aria-label={title}>
+        <div className="mb-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <h2 className="text-sm font-semibold tracking-tight text-foreground">{title}</h2>
+          <p className="text-xs text-muted-foreground">{subtitle}</p>
+        </div>
+        <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 lg:grid-cols-4">
           {items.map((skill, index) => {
             const media = cardMedia(skill, locale);
             const name = titleFor(skill);
+            const isSelected = selected === skill.id;
+            const outputCount = skill.slots.reduce((n, slot) => n + slot.count, 0);
             return (
-              <article
+              <button
                 key={skill.id}
-                className="overflow-hidden rounded-xl border border-border bg-card"
+                type="button"
+                data-skill-card={skill.id}
+                aria-label={t("home.skills.previewLabel", { title: name })}
+                aria-haspopup="dialog"
+                aria-current={isSelected ? "true" : undefined}
+                onClick={(event) => {
+                  trigger.current = event.currentTarget;
+                  restoreFocus.current = true;
+                  setPreview(skill);
+                }}
+                className={cn(
+                  "group flex flex-col overflow-hidden rounded-xl border bg-card text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                  isSelected
+                    ? "border-primary ring-1 ring-primary/40"
+                    : "border-border/70 hover:border-border",
+                )}
               >
-                <button
-                  type="button"
-                  aria-label={t("home.skills.previewLabel", { title: name })}
-                  aria-haspopup="dialog"
-                  onClick={(e) => {
-                    trigger.current = e.currentTarget;
-                    restoreFocus.current = true;
-                    setPreview(skill);
-                  }}
-                  className="block aspect-[4/3] w-full overflow-hidden bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                >
+                <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
                   {media.src ? (
                     <CdnImage
                       src={media.src}
                       alt={skill.cover?.alt[locale] ?? name}
                       loading={index < 4 ? "eager" : "lazy"}
-                      className="h-full w-full"
+                      decoding="async"
+                      className="h-full w-full transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none"
                       style={{ objectFit: media.fit, objectPosition: media.position }}
                     />
                   ) : (
-                    <GameController
-                      aria-hidden="true"
-                      className="m-auto size-14 text-muted-foreground"
-                    />
+                    <div className="flex h-full w-full items-center justify-center">
+                      <GameController
+                        aria-hidden={true}
+                        className="size-10 text-muted-foreground"
+                      />
+                    </div>
                   )}
-                </button>
-                <div className="space-y-1.5 p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-semibold">{name}</h3>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-7 shrink-0"
-                      aria-pressed={selected === skill.id}
-                      aria-label={t("home.skills.useLabel", { title: name })}
-                      onClick={() => onUse(skill, name)}
-                    >
-                      {t("home.skills.use")}
-                    </Button>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {[
-                      ...skill.inputs
-                        .filter((role) => role.min)
-                        .map((role) => role.label[locale] + (role.min > 1 ? ` × ${role.min}` : "")),
-                      t("home.catalog.outputs", {
-                        count: skill.slots.reduce((n, slot) => n + slot.count, 0),
-                      }),
-                    ].join(" · ")}
-                  </p>
                 </div>
-              </article>
+                <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                  <span className="truncate text-[13px] font-semibold text-foreground">{name}</span>
+                  <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                    {t("home.catalog.shortOutputs", { count: outputCount })}
+                  </span>
+                </div>
+              </button>
             );
           })}
         </div>
       </section>
     );
   }
+
+  const previewCredits = preview && quotedSkillId === preview.id ? quotedCredits : undefined;
+
   return (
-    <div className="mt-8 space-y-8 pb-8">
-      {recommended.length > 0 && collection(t("home.catalog.recommended"), recommended)}
+    <div className="mt-7 space-y-6 pb-8">
       <HomeToolsRow />
+      {recommended.length > 0
+        ? collection(
+            t("home.catalog.recommended"),
+            t("home.catalog.recommendedSubtitle"),
+            recommended,
+          )
+        : null}
       {catalog.isError ? (
-        <p role="alert">
+        <p role="alert" className="text-sm text-muted-foreground">
           {t("home.catalog.error")}{" "}
           <Button variant="outline" size="sm" onClick={() => void catalog.refetch()}>
             {t("common:actions.retry")}
           </Button>
         </p>
       ) : (
-        collection(t("home.catalog.all"), skills)
+        collection(t("home.catalog.skillsTitle"), t("home.catalog.skillsSubtitle"), regularSkills)
       )}
-      <Dialog
-        open={!!preview}
+      <SkillPreviewDialog
+        skill={preview}
+        title={preview ? titleFor(preview) : ""}
+        locale={locale}
+        estimatedCredits={previewCredits}
         onOpenChange={(open) => {
           if (!open) setPreview(null);
         }}
-      >
-        <DialogContent
-          className="max-h-[88dvh] overflow-y-auto sm:max-w-3xl"
-          onCloseAutoFocus={(e) => {
-            e.preventDefault();
-            if (restoreFocus.current) trigger.current?.focus();
-          }}
-        >
-          {preview && (
-            <>
-              <DialogTitle>{titleFor(preview)}</DialogTitle>
-              <DialogDescription>
-                {t(`canvas:agent.skills.${preview.id}Description`, {
-                  defaultValue: preview.description,
-                })}
-              </DialogDescription>
-              {cardMedia(preview, locale).samples.map(
-                ({ src, alt, caption, captionKey }) =>
-                  src && (
-                    <figure key={`${src}-${alt}`}>
-                      <CdnImage
-                        src={src}
-                        alt={alt}
-                        className="max-h-[65vh] w-full rounded-lg object-contain"
-                      />
-                      <figcaption className="mt-1 text-sm text-muted-foreground">
-                        {captionKey ? t(captionKey) : caption}
-                      </figcaption>
-                    </figure>
-                  ),
-              )}
-              <Button
-                onClick={() => {
-                  restoreFocus.current = false;
-                  setPreview(null);
-                  onUse(preview, titleFor(preview));
-                }}
-              >
-                {t("home.skills.use")}
-              </Button>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+        onUse={(chosen, title) => {
+          restoreFocus.current = false;
+          setPreview(null);
+          onUse(chosen, title);
+        }}
+        onRestoreFocus={() => {
+          if (restoreFocus.current) trigger.current?.focus();
+        }}
+      />
     </div>
   );
 }
