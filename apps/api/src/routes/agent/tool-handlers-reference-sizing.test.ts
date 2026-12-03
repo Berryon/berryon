@@ -167,7 +167,7 @@ describe("generation tool reference sizing", () => {
     expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
       expect.objectContaining({
         request: expect.objectContaining({
-          model: "gpt-image-2.5-flare",
+          model: "gpt-image-2.6-flare",
           aspectRatio: "3:4",
           width: 960,
           height: 1280,
@@ -230,7 +230,7 @@ describe("generation tool reference sizing", () => {
     expect(result.status).toBe("pending");
     const request = mockSubmitGenerationTask.mock.calls[0][0].request;
     expect(request).toMatchObject({
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       aspectRatio: "4:3",
       referenceImages: catalog.map(({ url }) => url),
     });

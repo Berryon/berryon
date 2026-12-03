@@ -9,7 +9,7 @@ test("every localized logo style is accepted by the API with both requested mode
     const styles = getLogoStylePrompts(locale);
     assert.equal(styles.length, 8);
     for (const style of styles) {
-      assert.deepEqual(style.compatibleModels, ["gpt-image-2.5-flare", "gpt-image-2"]);
+      assert.deepEqual(style.compatibleModels, ["gpt-image-2.6-flare", "nano-banana-2.1"]);
       const example = logoExamples.find((item) => item.slug === style.slug);
       assert.ok(example);
       const result = buildLogoGenerationPrompt({
