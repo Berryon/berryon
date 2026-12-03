@@ -18,7 +18,7 @@ interface HomePromptReferenceFile {
 }
 interface HomePromptPanelProps {
   taskFields?: React.ReactNode;
-  estimate?: string;
+  estimate?: React.ReactNode;
   taskValid?: boolean;
   currentPrompt: string;
   setCurrentPrompt: (value: string) => void;

@@ -16,7 +16,10 @@ import type { Editor } from "tldraw";
 import { ensureGenerationTurnstileClearance } from "@/components/auth/turnstile-widget";
 import { trimComposerContent } from "@/components/canvas/chat-composer-document";
 import { env } from "@/env";
+import { i18n } from "@/i18n";
 import { getCurrentUserId } from "@/lib/auth-client";
+import { ensureAppGenerationClearance } from "@/lib/generation-command-headers";
+import { queryClient } from "@/lib/query-client";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { executeAction } from "./action-executor";
@@ -144,6 +147,7 @@ export async function sendAgentMessageDetailed({
         : {}),
       ...(moodboardId ? { moodboardId } : {}),
     };
+    if (homeSubmission?.quoteToken) await ensureAppGenerationClearance();
     const response = await fetch(`${env.VITE_API_URL}/api/agent/chat`, {
       method: "POST",
       headers: {
@@ -161,6 +165,9 @@ export async function sendAgentMessageDetailed({
       try {
         const errorJson = JSON.parse(errorText);
         errorMessage = errorJson.error?.message || errorMessage;
+        if (homeSubmission?.quoteToken && errorJson.error?.code === "QUOTE_CHANGED") {
+          errorMessage = i18n.t("projects:home.catalog.requoteHome");
+        }
       } catch {
         // Use default error message
       }
@@ -233,6 +240,11 @@ export async function sendAgentMessageDetailed({
     return result(responseStarted ? "interrupted" : "failed");
   } finally {
     if (accepted) {
+      if (homeSubmission?.quoteToken) {
+        const queryKey = ["deliverables", projectId];
+        await queryClient.cancelQueries({ queryKey });
+        void queryClient.invalidateQueries({ queryKey });
+      }
       if (!explicitSubmissionId) clearAgentSubmission(projectId);
       if (
         store.isActiveRequest(projectId, requestId) &&

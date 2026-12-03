@@ -105,11 +105,21 @@ const inputSchema = z
       kind: z.literal("text"),
       maxLength: z.int().positive().max(10000),
       distinct: z.boolean().optional(),
+      defaultValue: localized.optional(),
     }),
     inputBase.extend({ kind: z.literal("color") }),
     inputBase.extend({ kind: z.literal("date") }),
   ])
-  .refine((input) => input.min <= input.max, "Input minimum exceeds maximum");
+  .refine((input) => input.min <= input.max, "Input minimum exceeds maximum")
+  .refine(
+    (input) =>
+      input.kind !== "text" ||
+      !input.defaultValue ||
+      Object.values(input.defaultValue).every(
+        (value) => value.length <= input.maxLength && !/^[.…]+$/.test(value),
+      ),
+    "Text defaults must fit the input and contain more than a placeholder",
+  );
 
 export type SkillInputRole = z.infer<typeof inputSchema>;
 const publicSlot = z.strictObject({ key, name: localized, count: z.int().positive().max(32) });

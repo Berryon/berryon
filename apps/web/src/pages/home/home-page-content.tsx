@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { MAX_VISIBLE_REFERENCE_STACK_ITEMS } from "@/components/canvas/reference-image-stack";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCreateProject } from "@/hooks/use-projects";
 import { assertSkillSubmission } from "@/lib/agent/skill-submission";
@@ -327,7 +328,8 @@ export function HomePageContent({
         );
       if (active && active.category !== "style" && direction.length > 4000)
         throw new Error(t("home.catalog.notesLimit"));
-      const quoteToken = await quote.confirm();
+      const quoteToken = quote.token();
+      if (quote.required && !quoteToken) throw new Error(t("home.catalog.refreshQuote"));
       submissionId.current ??= crypto.randomUUID();
       draft.homeSubmission = {
         clientSubmissionId: submissionId.current,
@@ -378,7 +380,7 @@ export function HomePageContent({
   };
 
   function handleUseSkill(skill: AgentSkillCatalogEntry, title: string) {
-    setFields((previous) => selectTaskFields(skill, previous));
+    setFields((previous) => selectTaskFields(skill, locale, previous));
     setSelectedSkill({ skillId: skill.id, title });
     requestAnimationFrame(() => {
       const input =
@@ -389,6 +391,23 @@ export function HomePageContent({
     });
   }
   const isCreatingProject = isPreparing || createProject.isPending;
+
+  let quoteMessage: string | undefined;
+  if (quote.changed || (active && fields?.version !== active.version))
+    quoteMessage = t("home.catalog.changed");
+  else if (quote.loading) quoteMessage = t("home.catalog.quoting");
+  else if (quote.error) quoteMessage = t("home.catalog.quoteFailed");
+  else if (quote.expired) quoteMessage = t("home.catalog.quoteExpired");
+  else if (quote.quote && !quote.quote.eligible) quoteMessage = t("home.catalog.planRequired");
+  else if (quote.quote && quote.quote.availableCredits < quote.quote.total)
+    quoteMessage = t("home.catalog.lowBalance", { count: quote.quote.availableCredits });
+  else if (quote.quote)
+    quoteMessage = t("home.catalog.expiresAt", {
+      time: new Date(quote.quote.expiresAt).toLocaleTimeString(locale, {
+        hour: "numeric",
+        minute: "2-digit",
+      }),
+    });
 
   return (
     <>
@@ -416,7 +435,12 @@ export function HomePageContent({
         }}
         taskValid={
           fields && isAuthenticated
-            ? Boolean(active && !taskIssues(active, bindings).length)
+            ? Boolean(
+                active &&
+                  fields.version === active.version &&
+                  !taskIssues(active, bindings).length &&
+                  (!quote.required || quote.ready),
+              )
             : undefined
         }
         taskFields={
@@ -439,7 +463,30 @@ export function HomePageContent({
           )
         }
         estimate={
-          quote.total !== undefined ? t("home.catalog.credits", { count: quote.total }) : undefined
+          quote.required && direction.length > 4000
+            ? t("home.catalog.notesLimit")
+            : quote.valid && (
+                <span
+                  className="inline-flex flex-wrap items-center justify-end gap-2"
+                  role="status"
+                >
+                  {quote.quote && (
+                    <strong>{t("home.catalog.credits", { count: quote.quote.total })}</strong>
+                  )}
+                  {quoteMessage}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={quote.loading}
+                    onClick={() => {
+                      if (quote.changed) void catalog.refetch();
+                      else quote.refresh();
+                    }}
+                  >
+                    {t("home.catalog.refreshQuote")}
+                  </Button>
+                </span>
+              )
         }
         isCreating={isCreatingProject}
         onCreate={handleQuickCreate}

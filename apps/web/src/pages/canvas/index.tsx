@@ -202,6 +202,7 @@ export function CanvasPage() {
       key={project.id}
       projectId={project.id}
       projectName={project.name}
+      deliverablesEnabled={project.deliverablesEnabled}
       canvasData={project.canvasData}
       onSave={handleSave}
       onRename={handleRename}

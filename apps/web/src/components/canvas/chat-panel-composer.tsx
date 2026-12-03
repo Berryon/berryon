@@ -454,6 +454,12 @@ export function ChatPanelComposer({
           !snapshot.pins.length
             ? pending.homeSubmission
             : undefined;
+        if (
+          pending?.homeSubmission?.quoteToken &&
+          pending.skill?.skillId === snapshot.skill?.skillId &&
+          !homeSubmission
+        )
+          throw new Error(t("projects:home.catalog.requoteHome"));
         if (snapshot.skill)
           await assertSkillSubmission(
             snapshot.skill.skillId,

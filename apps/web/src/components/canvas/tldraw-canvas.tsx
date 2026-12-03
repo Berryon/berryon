@@ -69,6 +69,7 @@ import { UploadingOverlay } from "./uploading-overlay";
 const AUTO_SAVE_DELAY = 2000;
 
 interface TldrawCanvasProps {
+  deliverablesEnabled?: boolean;
   projectId: string;
   projectName: string;
   canvasData?: unknown;
@@ -163,6 +164,7 @@ const uiComponents: Partial<TLUiComponents> = {
 const customTools = [StickyNoteTool];
 
 export function TldrawCanvas({
+  deliverablesEnabled = false,
   projectId,
   projectName,
   canvasData,
@@ -504,7 +506,9 @@ export function TldrawCanvas({
             canvasData={canvasData}
             onStarterSeedReady={() => setStarterSeedReadyKey(starterSeedKey)}
           />
-          {starterSeedReadyKey === starterSeedKey && <CanvasDeliveries projectId={projectId} />}
+          {deliverablesEnabled && starterSeedReadyKey === starterSeedKey && (
+            <CanvasDeliveries projectId={projectId} />
+          )}
           {starterSeedReadyKey === starterSeedKey && <GenerationTaskSync projectId={projectId} />}
         </Tldraw>
         <ChatPanel

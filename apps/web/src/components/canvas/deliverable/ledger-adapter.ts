@@ -1,38 +1,14 @@
-// Mirrors DeliverableStatus in B1's packages/shared/src/schemas/deliverable-execution.ts.
-// Replace the wire type with its @repo/shared export when the branches integrate.
-export interface DeliveryAsset {
-  assetId: string;
-  url: string;
-  mimeType: string;
-  filename: string;
-  width: number;
-  height: number;
-}
+import type { DeliverableStatus } from "@repo/shared";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, quietApi, unwrap } from "@/lib/api";
+import { submitGenerationCommand } from "@/lib/generation-command-headers";
+import { getGenerationTaskPollDelayMs } from "../generation-task-sync-utils";
 
-export interface DeliverySlot {
-  slotKey: string;
-  name: { en: string; "zh-CN": string };
-  state: "pending" | "running" | "ready" | "failed" | "blocked" | "paused";
-  attempt: number;
-  taskId: string | null;
-  failureReason: string | null;
-  credits: number;
-  artifact: DeliveryAsset | null;
-  dependsOn: string[];
-}
+import { hasPendingDeliveryWork } from "./delivery-state";
 
-export interface Delivery {
-  deliverableId: string;
-  projectId: string;
-  runId: string;
-  submissionId: string;
-  skillId: string;
-  version: string;
-  title: string;
-  complete: boolean;
-  slots: DeliverySlot[];
-  manifest: DeliveryAsset[];
-}
+export type Delivery = DeliverableStatus;
+export type DeliverySlot = Delivery["slots"][number];
+export type DeliveryAsset = Delivery["manifest"][number];
 
 export interface SlotRedo {
   projectId: string;
@@ -54,15 +30,47 @@ export interface ProjectLedger {
   confirmRedo: (quote: RedoQuote) => Promise<void>;
 }
 
-async function disconnected(): Promise<never> {
-  throw new Error("No deliverable ledger connected");
-}
-const inactiveLedger: ProjectLedger = {
-  deliveries: [],
-  quoteRedo: disconnected,
-  confirmRedo: disconnected,
-};
+export function useDeliveryLedger(projectId: string): ProjectLedger {
+  const client = useQueryClient();
+  const queryKey = ["deliverables", projectId];
+  const status = useQuery({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      const result = await unwrap(
+        quietApi.api.agent.deliverables.status.$post({ json: { projectId } }, { init: { signal } }),
+      );
+      return result.deliverables;
+    },
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchInterval: ({ state }) => {
+      const active = state.data?.some(hasPendingDeliveryWork);
+      return active || state.status === "error"
+        ? getGenerationTaskPollDelayMs(state.fetchFailureCount)
+        : false;
+    },
+  });
 
-export function useDeliveryLedger(_projectId: string): ProjectLedger {
-  return inactiveLedger;
+  return {
+    deliveries: status.data ?? [],
+    async quoteRedo(slot) {
+      const json = { projectId, deliverableId: slot.deliverableId, slotKey: slot.slotKey };
+      const quote = await unwrap(api.api.agent.deliverables["quote-retry"].$post({ json }));
+      return { ...slot, ...quote };
+    },
+    async confirmRedo({ deliverableId, slotKey, quoteToken }) {
+      try {
+        await submitGenerationCommand((headers) =>
+          unwrap(
+            api.api.agent.deliverables.retry.$post(
+              { json: { projectId, deliverableId, slotKey, quoteToken } },
+              { headers },
+            ),
+          ),
+        );
+      } finally {
+        await client.invalidateQueries({ queryKey });
+      }
+    },
+  };
 }

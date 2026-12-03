@@ -6,7 +6,13 @@ import { collectPendingGenerationBindings } from "../generation-task-sync-utils"
 import { deliveryFixture } from "./delivery.test.fixture";
 import { buildDeliveryZip, fetchSlotFile } from "./delivery-export";
 import { deliveryShapeId, observeDeliveryDeletion, reconcileDelivery } from "./delivery-frame";
-import { canConfirmRedo, completeManifest, isCurrentQuote, quoteSlotRedo } from "./delivery-state";
+import {
+  canConfirmRedo,
+  completeManifest,
+  hasPendingDeliveryWork,
+  isCurrentQuote,
+  quoteSlotRedo,
+} from "./delivery-state";
 
 test("ZIP retry includes every accepted byte in slot order with the fetched MIME extension", async () => {
   const delivery = deliveryFixture("p", "complete");
@@ -177,4 +183,19 @@ test("snapshot recovery preserves moved slots, user-deleted shapes, accepted rep
     },
   };
   assert.deepEqual(collectPendingGenerationBindings([pending]), []);
+});
+
+test("status polling follows active attempts even when a redo retains a complete manifest", () => {
+  const delivery = deliveryFixture("p", "complete");
+  const slot = delivery.slots[0];
+  const withStates = (...states: (typeof slot.state)[]) => ({
+    ...delivery,
+    slots: states.map((state) => ({ ...slot, state })),
+  });
+  assert.equal(hasPendingDeliveryWork(delivery), false);
+  assert.equal(hasPendingDeliveryWork(withStates("ready", "pending")), true);
+  assert.equal(hasPendingDeliveryWork(withStates("ready", "running")), true);
+  assert.equal(hasPendingDeliveryWork(withStates("failed", "blocked")), false);
+  assert.equal(hasPendingDeliveryWork(withStates("paused", "pending")), false);
+  assert.equal(quoteSlotRedo(withStates("ready", "running"), slot), null);
 });

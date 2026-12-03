@@ -1,6 +1,14 @@
 export const projects = {
   home: {
     catalog: {
+      refreshQuote: "刷新报价",
+      quoting: "正在获取报价…",
+      quoteFailed: "暂时无法获取报价",
+      quoteExpired: "报价已过期",
+      planRequired: "当前套餐不支持此技能包",
+      lowBalance: "积分不足，当前可用 {{count}} 积分。",
+      expiresAt: "有效期至 {{time}}",
+      requoteHome: "报价已变更或过期。请回到首页打开该技能，确认新报价。",
       editBrief: "编辑任务描述",
       notesLimit: "补充要求最多可填写 4000 个字符。",
       names: {

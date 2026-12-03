@@ -1,5 +1,14 @@
 import type { Delivery, DeliverySlot, RedoQuote, SlotRedo } from "./ledger-adapter";
 
+// A redo can still be running while every slot retains an accepted artifact.
+export function hasPendingDeliveryWork({ slots }: Delivery) {
+  return (
+    slots.some((slot) => slot.state === "running") ||
+    (!slots.some((slot) => slot.state === "paused") &&
+      slots.some((slot) => slot.state === "pending"))
+  );
+}
+
 export function acceptedSlot(slot: DeliverySlot) {
   return Boolean(slot.artifact?.assetId && slot.artifact.url);
 }
@@ -33,6 +42,7 @@ export function slotLabel(pack: Delivery, slot: DeliverySlot, languages: readonl
 
 export function quoteSlotRedo(delivery: Delivery, slot: DeliverySlot): SlotRedo | null {
   if (
+    delivery.slots.some((other) => other.state === "running") ||
     !Number.isSafeInteger(slot.credits) ||
     slot.credits < 0 ||
     !["ready", "failed", "paused"].includes(slot.state)

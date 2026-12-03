@@ -166,6 +166,53 @@ describe("registration and public contracts", () => {
       vi.unstubAllEnvs();
     }
   });
+  it("publishes valid localized text defaults and rejects invalid defaults during registration", () => {
+    const defaultValue = { en: "Save for later", "zh-CN": "收藏备用" };
+    const withDefault = {
+      ...pack,
+      inputs: pack.inputs.map((role) => (role.kind === "text" ? { ...role, defaultValue } : role)),
+    };
+    vi.stubEnv("AGENT_DELIVERABLE_SKILLS_ENABLED", "true");
+    try {
+      const catalog = getProductSkillCatalog(registerSkillDefinitions([withDefault]));
+      expect(catalog[0]?.inputs.find((role) => role.kind === "text")).toMatchObject({
+        defaultValue,
+      });
+      for (const invalid of [
+        { en: "Missing Chinese" },
+        { ...defaultValue, en: "…" },
+        { ...defaultValue, en: " " },
+      ]) {
+        expect(() =>
+          registerSkillDefinitions([
+            {
+              ...pack,
+              inputs: pack.inputs.map((role) =>
+                role.kind === "text" ? { ...role, defaultValue: invalid } : role,
+              ),
+            } as typeof pack,
+          ]),
+        ).toThrow();
+      }
+      expect(() =>
+        registerSkillDefinitions([
+          {
+            ...withDefault,
+            inputs: withDefault.inputs.map((role) =>
+              role.kind === "text" ? { ...role, maxLength: 3 } : role,
+            ),
+          },
+        ]),
+      ).toThrow();
+      expect(() =>
+        registerSkillDefinitions([
+          { ...pack, inputs: pack.inputs.map((role) => ({ ...role, defaultValue })) },
+        ]),
+      ).toThrow();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
   it("rejects invalid definitions before discovery", () => {
     const invalidSlots = [
       { ...slot, count: 6 },

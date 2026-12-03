@@ -1,6 +1,14 @@
 export const projects = {
   home: {
     catalog: {
+      refreshQuote: "Refresh quote",
+      quoting: "Getting price…",
+      quoteFailed: "Price unavailable",
+      quoteExpired: "Quote expired",
+      planRequired: "Your plan doesn’t include this pack",
+      lowBalance: "Insufficient credits. {{count}} available.",
+      expiresAt: "Valid until {{time}}",
+      requoteHome: "This quote changed or expired. Open the skill on Home to review a fresh quote.",
       editBrief: "Edit task wording",
       notesLimit: "Keep additional direction under 4,001 characters.",
       names: {

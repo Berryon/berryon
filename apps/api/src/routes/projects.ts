@@ -203,7 +203,11 @@ const projectsRoute = new Hono()
       return errors.forbidden(c);
     }
 
-    return ok(c, { ...project, canvasData: resolveMediaKeys(project.canvasData) });
+    return ok(c, {
+      ...project,
+      canvasData: resolveMediaKeys(project.canvasData),
+      deliverablesEnabled: process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true",
+    });
   })
 
   /**
