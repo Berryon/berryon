@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Agent, IterationCompleteContext } from "@mastra/core/agent";
+import { isValidationError } from "@mastra/core/tools";
 import type { AgentContextInput } from "@repo/shared";
 import type { ModelMessage } from "ai";
 import type {
@@ -10,13 +11,14 @@ import type {
   AgentModelUsage,
 } from "../../lib/agent-model/types";
 import type { AgentVisibleTextBoundary } from "./agent-visible-text";
-import type { ToolExecutionStatus } from "./emit-action";
+import { MODEL_TOOL_INPUT_INVALID, type ToolExecutionStatus } from "./emit-action";
 import {
   createServerClaimFilteringWriter,
   stripServerGenerationTaskClaims,
 } from "./protocol-guard";
 import { buildToolOnlyFallbackMessage, type SSEStream, type TurnResult } from "./stream-turn";
 import { AgentTextStreamParser, type AgentTextStreamResult } from "./stream-turn-parser";
+import { getAgentToolDefinition } from "./tool-registry";
 import type { ToolUseAction } from "./tool-result";
 import { buildTurnAnomalies } from "./turn-anomalies";
 
@@ -59,6 +61,41 @@ export function recordNativeSkillResults(
         typeof result.result === "string" ? result.result : JSON.stringify(result.result ?? null),
     });
   }
+}
+
+// Mastra rejects schema-invalid input before the business-tool adapter runs, so record it here.
+export function recordRejectedToolInputs(
+  iteration: IterationCompleteContext,
+  records: ToolRecord[],
+): ToolRecord[] {
+  const rejected: ToolRecord[] = [];
+  for (const result of iteration.toolResults) {
+    if (
+      !isValidationError(result.result) ||
+      records.some((record) => record.tool.toolUseId === result.id)
+    )
+      continue;
+    const call = iteration.toolCalls.find((tool) => tool.id === result.id);
+    if (!call) continue;
+    const definition = getAgentToolDefinition(call.name);
+    const record: ToolRecord = {
+      tool: { toolUseId: call.id, name: call.name, input: call.args },
+      status: {
+        toolCallId: call.id,
+        toolName: call.name,
+        labelKey: definition?.renderHint.labelKey,
+        mutatesCanvas: definition?.mutatesCanvas,
+        costsCredits: definition?.costsCredits,
+        status: "error",
+        error: `Invalid input for tool ${call.name}`,
+        errorCode: MODEL_TOOL_INPUT_INVALID,
+      },
+      resultText: result.result.message,
+    };
+    records.push(record);
+    rejected.push(record);
+  }
+  return rejected;
 }
 
 export interface IterationSnapshot extends IterationCompleteContext {

@@ -47,6 +47,7 @@ import {
   type IterationSnapshot,
   normalizeFinishReason,
   recordNativeSkillResults,
+  recordRejectedToolInputs,
   streamFinalText,
   type ToolRecord,
   toMastraMessages,
@@ -125,6 +126,10 @@ export async function runMastraAgentRuntime({
   const iterations: IterationSnapshot[] = [];
   const protocolViolations: string[] = [];
   let stopAfterIteration = false;
+  // A submitted task ends the turn. A schema-rejected sibling gets one repair step first.
+  let stopAfterSubmission = false;
+  let repairedRejectedInput = false;
+  const stopRequested = () => stopAfterIteration || stopAfterSubmission;
   let finalToolGuidance: string | undefined;
   const referenceFailure = (code: ImageReferenceCorrectionError["code"]) =>
     new ImageReferenceCorrectionError(
@@ -316,7 +321,7 @@ export async function runMastraAgentRuntime({
       toolRecords,
       questions,
       imageSelection,
-      canAsk: () => !stopAfterIteration && !abort.signal.aborted,
+      canAsk: () => !stopRequested() && !abort.signal.aborted,
       beforeSuspend: questions
         ? async (toolCallId, question) => {
             try {
@@ -342,6 +347,10 @@ export async function runMastraAgentRuntime({
       stop: () => {
         stopAfterIteration = true;
       },
+      stopAfterSubmission: () => {
+        stopAfterSubmission = true;
+      },
+      isRepairingRejectedInput: () => repairedRejectedInput,
       block: (reason) => {
         blockedReason = reason;
         requiredToolName = undefined;
@@ -417,7 +426,7 @@ export async function runMastraAgentRuntime({
     const streamOptions: AgentExecutionOptionsBase<unknown> = {
       runId,
       maxSteps: MAX_MASTRA_STEPS,
-      stopWhen: () => stopAfterIteration,
+      stopWhen: stopRequested,
       abortSignal: abort.signal,
       toolCallConcurrency: 1,
       modelSettings,
@@ -517,15 +526,29 @@ export async function runMastraAgentRuntime({
       onIterationComplete: async (iteration) => {
         const now = performance.now();
         recordNativeSkillResults(iteration, toolRecords);
+        const rejected = recordRejectedToolInputs(iteration, toolRecords);
         iterations.push({ ...iteration, durationMs: now - previousIterationAt });
         previousIterationAt = now;
+        if (
+          rejected.length > 0 &&
+          stopAfterSubmission &&
+          !stopAfterIteration &&
+          !repairedRejectedInput &&
+          !abort.signal.aborted &&
+          iteration.iteration < MAX_MASTRA_STEPS
+        ) {
+          // Without this step the model never sees the rejection and that request is silently lost.
+          repairedRejectedInput = true;
+          stopAfterSubmission = false;
+          return { continue: true };
+        }
         if (!steering) {
-          if (stopAfterIteration) return { continue: false };
+          if (stopRequested()) return { continue: false };
           return;
         }
         try {
           const hardStop =
-            stopAfterIteration ||
+            stopRequested() ||
             abort.signal.aborted ||
             blockedReason ||
             iteration.iteration >= MAX_MASTRA_STEPS ||
@@ -622,7 +645,7 @@ export async function runMastraAgentRuntime({
         requiredToolName,
         hasSuccessfulToolResult,
         protocolProcessorInput,
-        stopAfterIteration: () => stopAfterIteration,
+        stopAfterIteration: stopRequested,
         firstChunkAt,
         previousIterationAt,
         questionAgent: questions ? agent : undefined,

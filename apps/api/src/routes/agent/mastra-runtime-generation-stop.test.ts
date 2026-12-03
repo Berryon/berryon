@@ -358,6 +358,102 @@ describe("Mastra asynchronous generation boundary", () => {
       }
     },
   );
+  it.each(["reissues only the rejected call", "repeats the submitted call"] as const)(
+    "lets the model repair a schema-rejected sibling of a submitted generation (%s)",
+    async (scenario) => {
+      const userMessage = "Make version A and version B, one image each.";
+      const userId = "agent-v2-generation-user";
+      const { runId, userMessageId } = await startAgentRun({
+        projectId,
+        userId,
+        model: "fixture",
+        selectedSkillId: null,
+        userMessage: { text: userMessage, content: [{ type: "text", content: userMessage }] },
+      });
+      const versionA = { prompt: "Poster version A pasted on a wall", artifactIntent: "poster A" };
+      const versionB = { prompt: "Poster version B as a flat print", artifactIntent: "poster B" };
+      let step = 0;
+      const model = new MastraLanguageModelV2Mock({
+        doStream: async () => {
+          step++;
+          if (step === 1)
+            return {
+              stream: toolBatch([
+                // The strict tool schema rejects the extra key before the tool executes.
+                ["call-a", "generate_image", { ...versionA, prompt_note: "wall texture" }],
+                ["call-b", "generate_image", versionB],
+              ]),
+            };
+          if (step === 2)
+            return {
+              stream: toolBatch([
+                ["call-a2", "generate_image", versionA],
+                ...(scenario === "repeats the submitted call"
+                  ? ([["call-b2", "generate_image", versionB]] as Array<[string, string, object]>)
+                  : []),
+              ]),
+            };
+          throw new Error("Unexpected extra model call");
+        },
+      });
+      mockSubmitGenerationTask
+        .mockResolvedValueOnce({ id: "task-b", status: "queued" })
+        .mockResolvedValueOnce({ id: "task-a", status: "queued" });
+
+      await runMastraAgentRuntime({
+        stream: { aborted: false, onAbort: vi.fn(), writeSSE: vi.fn(async () => undefined) },
+        model: model as unknown as MastraAgentLanguageModel,
+        identity: { provider: "deepseek", protocol: "openai-chat-completions", model: "fixture" },
+        request: {
+          system: [{ text: "Generate every requested version." }],
+          initialMessages: [{ role: "user", content: userMessage }],
+          tools: (await buildAgentTools({ includeV2CanvasTools: true })).filter(
+            (tool) => tool.name === "generate_image",
+          ),
+          maxOutputTokens: 8192,
+          disableParallelToolCalls: false,
+        },
+        runId,
+        userMessageId,
+        projectId,
+        userId,
+        userMessage,
+        aiService: createMockServices().aiService,
+      });
+
+      expect(model.doStreamCalls).toHaveLength(2);
+      expect(JSON.stringify(model.doStreamCalls[1]?.prompt)).toContain("prompt_note");
+      expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(2);
+      const [run] = await db
+        .select({ status: agentRuns.status })
+        .from(agentRuns)
+        .where(eq(agentRuns.id, runId));
+      expect(run.status).toBe("completed");
+      const steps = await db
+        .select({ responseContent: agentSteps.responseContent })
+        .from(agentSteps)
+        .where(eq(agentSteps.runId, runId))
+        .orderBy(asc(agentSteps.turnIndex));
+      expect(steps[0]?.responseContent).toMatchObject({
+        toolUseBlocks: expect.arrayContaining([expect.objectContaining({ toolUseId: "call-a" })]),
+      });
+      const events = await db
+        .select({ type: agentEvents.type, payload: agentEvents.payload })
+        .from(agentEvents)
+        .where(eq(agentEvents.runId, runId))
+        .orderBy(asc(agentEvents.sequence));
+      expect(events).toContainEqual(
+        expect.objectContaining({
+          type: "tool_status",
+          payload: expect.objectContaining({
+            toolCallId: "call-a",
+            status: "error",
+            errorCode: "MODEL_TOOL_INPUT_INVALID",
+          }),
+        }),
+      );
+    },
+  );
 });
 
 function streamParts(parts: unknown[]): ReadableStream {

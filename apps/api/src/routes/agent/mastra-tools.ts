@@ -39,7 +39,7 @@ import { buildAskUserTool } from "./mastra-question";
 import type { ToolRecord } from "./mastra-runtime-result";
 import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
 import { selectLatestCanvasContext } from "./runtime-steering";
-import type { SSEStream } from "./stream-turn";
+import { buildToolActionSignature, type SSEStream } from "./stream-turn";
 import { agentToolRegistry } from "./tool-registry";
 import { buildToolResult, type ToolUseAction } from "./tool-result";
 
@@ -59,6 +59,10 @@ export function buildMastraTools(input: {
   canAsk?: () => boolean;
   beforeSuspend?: (toolCallId: string, question: AgentQuestionPrompt) => Promise<void>;
   stop: () => void;
+  /** Ends the turn after a submitted task, unless a sibling call still needs repair. */
+  stopAfterSubmission?: () => void;
+  /** True once a repair step for a schema-rejected sibling of a submitted task has started. */
+  isRepairingRejectedInput?: () => boolean;
   finishWithMessage?: (message: string) => void;
   block?: (reason: AgentSubscriptionRequired) => void;
   clearRequiredTool: (toolName: string) => void;
@@ -243,6 +247,17 @@ export function buildMastraTools(input: {
               }
               return resultText;
             }
+            if (input.isRepairingRejectedInput?.()) {
+              const signature = buildToolActionSignature(prepared.action.tool);
+              const submitted = input.toolRecords.some(
+                (record) =>
+                  record.status.generationTask &&
+                  buildToolActionSignature(record.tool) === signature,
+              );
+              // The repair step may restate the whole batch; never charge a submitted task twice.
+              if (submitted)
+                return `[${toolSpec.name}] This task was already submitted in this request. Do not call it again.`;
+            }
 
             const startedAt = performance.now();
             const record: ToolRecord = {
@@ -395,7 +410,7 @@ export function buildMastraTools(input: {
                 status.status === "pending" ||
                 (status.status === "dispatched" && !input.confirmCanvasAction)
               ) {
-                input.stop();
+                (input.stopAfterSubmission ?? input.stop)();
               }
               return resultText;
             } catch (error) {

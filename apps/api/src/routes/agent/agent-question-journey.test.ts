@@ -386,6 +386,74 @@ describe("Agent question journey", () => {
     expect(submitGeneration).toHaveBeenCalledTimes(1);
   });
 
+  it("repairs a schema-rejected sibling after the answered edit is submitted", async () => {
+    const sibling = {
+      prompt: "Black-and-white poster pasted on a concrete wall.",
+      referenceIds: [imageIds[0]],
+      artifactIntent: "Wall-pasted black-and-white version",
+    };
+    const model = stubModel((step) => {
+      if (step === 0)
+        return [
+          // The strict schema rejects the extra key before the business tool runs.
+          { id: "sibling", name: "generate_image", input: { ...sibling, prompt_note: "wall" } },
+          guessedEdit,
+        ];
+      if (step === 1) return { id: "sibling-retry", name: "generate_image", input: sibling };
+      return "Both versions are queued.";
+    });
+    persistGenerationFixture(projectId);
+    const { receipt, scope, canvasContext } = await startImageQuestion(createApp(), projectId);
+    expect(receipt.question.toolCallId).toBe(guessedEdit.id);
+    expect(submitGeneration).not.toHaveBeenCalled();
+
+    const response = await post(createApp(), "questions/answer", {
+      ...scope,
+      canvasContext,
+      answer: imageCandidate(receipt, imageIds[0]).id,
+    });
+    expect(response.status).toBe(200);
+    const events = await readEvents(response);
+    expect(events.filter(({ event }) => event === "error")).toEqual([]);
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect(JSON.stringify(model.doStreamCalls[1]?.prompt)).toContain("prompt_note");
+    // The repaired call is still an edit with two candidates, so it asks for its own target.
+    const retry = agentQuestionReceiptSchema.parse(
+      events.filter(({ event }) => event === "question").at(-1)?.data,
+    );
+    expect(retry.question).toMatchObject({ toolCallId: "sibling-retry", status: "pending" });
+    const retryResponse = await post(createApp(), "questions/answer", {
+      ...questionScope(projectId, retry),
+      canvasContext,
+      answer: imageCandidate(retry, imageIds[0]).id,
+    });
+    expect(retryResponse.status).toBe(200);
+    expect((await readEvents(retryResponse)).filter(({ event }) => event === "error")).toEqual([]);
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect(submitGeneration.mock.calls.map(([, options]) => options.idempotencyKey)).toEqual([
+      `agent:${scope.runId}:${guessedEdit.id}`,
+      `agent:${scope.runId}:sibling-retry`,
+    ]);
+    const [run] = await db
+      .select({ status: agentRuns.status })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, scope.runId));
+    expect(run.status).toBe("completed");
+    const rejected = await db
+      .select({ payload: agentEvents.payload })
+      .from(agentEvents)
+      .where(
+        and(
+          eq(agentEvents.runId, scope.runId),
+          eq(agentEvents.type, "tool_status"),
+          sql`${agentEvents.payload}->>'toolCallId' = 'sibling'`,
+        ),
+      );
+    expect(rejected).toContainEqual({
+      payload: expect.objectContaining({ status: "error", errorCode: "MODEL_TOOL_INPUT_INVALID" }),
+    });
+  });
+
   it("refuses a foreign project and refreshes an image that was replaced while waiting", async () => {
     stubModel(() => guessedEdit);
     const app = createApp();
