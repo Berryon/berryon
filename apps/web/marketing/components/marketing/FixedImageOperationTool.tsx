@@ -164,7 +164,10 @@ export function FixedImageOperationTool({
         operation: page.slug === "ai-image-upscaler" ? "upscale" : "remove-background",
       });
       const nextTask = data.task as MarketingToolTaskSummary;
-      if (compact?.owner || isCurrentAttempt()) writeStorage(lastTaskKey, nextTask.id);
+      if (compact?.owner || isCurrentAttempt()) {
+        writeStorage(lastTaskKey, nextTask.id);
+        writeStorage(`${lastTaskKey}:source`, `${nextTask.id}\n${imageUrl}`);
+      }
       if (!isCurrentAttempt()) return;
       setTask(nextTask);
       if (nextTask.status === "failed" || nextTask.status === "cancelled") {
