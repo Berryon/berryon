@@ -4,7 +4,6 @@ import {
   GridFourIcon,
   ImagesSquareIcon,
   PencilSimpleIcon,
-  SpinnerGapIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import type { MoodboardSummary } from "@repo/shared";
@@ -12,6 +11,7 @@ import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { toast } from "sonner";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -173,8 +173,7 @@ export function MoodboardPicker({
         <div className="mt-1 max-h-72 overflow-y-auto pr-1">
           {isLoading ? (
             <div className="flex h-24 items-center justify-center gap-2 text-xs text-muted-foreground">
-              <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
-              {t("moodboardPicker.loading")}
+              <BerryonLoader size="region" label={t("moodboardPicker.loading")} />
             </div>
           ) : imageMoodboards.length > 0 ? (
             <div className="space-y-1">

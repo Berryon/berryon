@@ -2,6 +2,7 @@ import { CheckCircle, Play, SpinnerGap, Stack, WarningCircle } from "@phosphor-i
 import type { EditTextLabPrepareResponse, EditTextLabSample } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -294,7 +295,7 @@ export function EditTextLabPage() {
               disabled={!!busy}
               className="rounded-md"
             >
-              <SpinnerGap className={busy === "prepare" ? "animate-spin" : ""} />
+              {busy === "prepare" ? <BerryonLoader size="inline" /> : <SpinnerGap />}
               {t("controls.prepare")}
             </Button>
             <Button
@@ -339,7 +340,7 @@ export function EditTextLabPage() {
 
         {batchProgress ? (
           <div className="flex gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm">
-            <SpinnerGap className="mt-0.5 shrink-0 animate-spin" />
+            <BerryonLoader size="inline" />
             {t("status.batchProgress", {
               current: batchProgress.current,
               total: batchProgress.total,

@@ -1,6 +1,7 @@
 import { CalendarBlank, FolderOpen, UserCircle } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
+import { Skeleton } from "@/components/common/berryon-loader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
 import { useAcceptReviewInvitation, useSharedReviewProjects } from "@/hooks/use-project-sharing";
@@ -18,7 +19,7 @@ export function SharedProjects() {
     return (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
         {["shared-skeleton-1", "shared-skeleton-2", "shared-skeleton-3"].map((id) => (
-          <Card key={id} className="h-40 animate-pulse border-white/10 bg-white/4" />
+          <Skeleton key={id} className="h-40 rounded-xl" />
         ))}
       </div>
     );

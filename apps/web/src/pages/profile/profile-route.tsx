@@ -1,7 +1,8 @@
-import { ArrowLeftIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { profileHandleSchema } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
+import { BerryonLoader, Skeleton } from "@/components/common/berryon-loader";
 import { ExploreWorkCardSkeleton } from "@/components/explore/explore-work-card";
 import { Button } from "@/components/ui/button";
 import { useProfileDetail } from "@/hooks/use-profile";
@@ -48,22 +49,22 @@ export function ProfileRoute() {
         data-profile-handle={handle}
       >
         {hasValidHandle && isPending ? (
-          <div className="space-y-8" aria-label={t("profile.loading")}>
+          <section aria-busy="true" className="space-y-8" aria-label={t("profile.loading")}>
             <section className="overflow-hidden rounded-2xl border border-border/80 bg-card/80">
               <div className="border-b border-border/70 px-4 py-3 sm:px-6">
-                <div className="h-3 w-32 animate-pulse rounded bg-muted/50" />
+                <Skeleton className="h-3 w-32 rounded" />
               </div>
               <div className="flex flex-col gap-4 px-4 py-5 sm:flex-row sm:px-6">
-                <div className="h-20 w-20 animate-pulse rounded-2xl bg-muted/50" />
+                <Skeleton className="h-20 w-20 rounded-2xl" />
                 <div className="min-w-0 flex-1 space-y-3">
-                  <div className="h-8 w-56 max-w-full animate-pulse rounded bg-muted/50" />
-                  <div className="h-4 w-28 animate-pulse rounded bg-muted/40" />
-                  <div className="h-4 w-full max-w-lg animate-pulse rounded bg-muted/40" />
+                  <Skeleton className="h-8 w-56 max-w-full rounded" />
+                  <Skeleton className="h-4 w-28 rounded" />
+                  <Skeleton className="h-4 w-full max-w-lg rounded" />
                 </div>
               </div>
             </section>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <SpinnerGapIcon className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <BerryonLoader size="inline" />
               {t("profile.loading")}
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -71,7 +72,7 @@ export function ProfileRoute() {
                 <ExploreWorkCardSkeleton key={id} />
               ))}
             </div>
-          </div>
+          </section>
         ) : null}
 
         {shouldShowNotFound || (!isPending && !isError && !profile) ? (

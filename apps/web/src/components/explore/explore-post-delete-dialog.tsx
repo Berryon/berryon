@@ -1,8 +1,9 @@
-import { SpinnerGapIcon } from "@phosphor-icons/react";
+import { TrashIcon } from "@phosphor-icons/react";
 import type { ExploreWorkSummary } from "@repo/shared";
 import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -61,8 +62,10 @@ export function ExplorePostDeleteDialog({
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
             {deleteWork.isPending ? (
-              <SpinnerGapIcon className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : null}
+              <BerryonLoader size="inline" />
+            ) : (
+              <TrashIcon aria-hidden="true" className="size-4" />
+            )}
             {t("profile.delete.actions.delete")}
           </AlertDialogAction>
         </AlertDialogFooter>

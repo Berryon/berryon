@@ -1,7 +1,8 @@
-import { CheckCircle, PencilSimple, SpinnerGap, Trash, WarningCircle } from "@phosphor-icons/react";
+import { CheckCircle, PencilSimple, Trash, WarningCircle } from "@phosphor-icons/react";
 import type { EditTextLabRecognizeResponse, OcrRegion } from "@repo/shared";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -40,7 +41,7 @@ export function EditTextLabRegions({
   const selected = regions.find((region) => region.id === selectedRegionId) ?? null;
   let status: { icon: ReactNode; label: string } | null = null;
   if (recognizing) {
-    status = { icon: <SpinnerGap className="animate-spin" />, label: t("ocr.running") };
+    status = { icon: <BerryonLoader size="inline" />, label: t("ocr.running") };
   } else if (recognition?.status === "succeeded") {
     status = { icon: <CheckCircle weight="fill" />, label: t("ocr.succeeded") };
   } else if (recognition?.status === "failed") {

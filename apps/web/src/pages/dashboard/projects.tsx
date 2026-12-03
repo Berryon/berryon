@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Skeleton } from "@/components/common/berryon-loader";
 import { AppContentShell } from "@/components/layout/app-content-shell";
 import { CreateProjectActions } from "@/components/projects/create-project-actions";
 import { ProjectFolderDialogs } from "@/components/projects/project-folder-dialogs";
@@ -183,7 +184,7 @@ export function ProjectsPage() {
       return (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           {SKELETON_IDS.map((skeletonId) => (
-            <Card key={skeletonId} className="h-48 animate-pulse border-white/10 bg-white/4" />
+            <Skeleton key={skeletonId} className="h-48 rounded-xl" />
           ))}
         </div>
       );

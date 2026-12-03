@@ -29,10 +29,7 @@ test("App renders the shared route definitions and typed element registry", () =
     appSource,
     /exploreDetail: loadingPage\(<ExploreDetailRoute presentation="page" \/>\)/,
   );
-  assert.match(
-    appSource,
-    /<Suspense fallback=\{null\}>\s*<ExploreDetailRoute presentation="modal" \/>/,
-  );
+  assert.match(appSource, /exploreDetail: <ExploreDetailRoute presentation="modal" \/>/);
 });
 
 test("one global toaster mounts before app and public routes, including checkout redirects", () => {
@@ -97,8 +94,8 @@ test("public pricing stays outside the SPA router", () => {
 
 test("remaining app and content pages are lazy-loaded", () => {
   assert.match(
-    appSource,
-    /const HomePage = lazy\(\(\) =>[\s\S]*import\("\.\/pages\/home\/index"\)/,
+    readFileSync(resolve(import.meta.dirname, "./pages/home/index.tsx"), "utf8"),
+    /const HomePageContent = lazy\(\(\) =>[\s\S]*import\("\.\/home-page-content"\)/,
   );
   assert.match(
     appSource,
@@ -118,7 +115,6 @@ test("remaining app and content pages are lazy-loaded", () => {
     appSource,
     /import \{ ProjectsPage \} from "\.\/pages\/dashboard\/projects";/,
   );
-  assert.doesNotMatch(appSource, /import \{ HomePage \} from "\.\/pages\/home\/index";/);
   assert.doesNotMatch(appSource, /import\("\.\/pages\/image-tools"\)/);
   assert.doesNotMatch(appSource, /import\("\.\/pages\/legal"\)/);
   assert.doesNotMatch(appSource, /import \{ PrivacyPage, TermsPage \} from "\.\/pages\/legal";/);
@@ -173,7 +169,7 @@ test("legacy SPA image tools and legal routes redirect to the marketing apex", (
 test("home page is only registered at its session-aware app route", () => {
   assert.doesNotMatch(appSource, /function LegacyHomeRedirect\(\)/);
   assert.doesNotMatch(appSource, /path="\/home"/);
-  assertRouteElement("/app", "home", /home: loadingPage\(<HomePage \/>\)/);
+  assertRouteElement("/app", "home", /home: <HomePage \/>/);
   assert.equal(matchRoutes(appRoutes(), "/home")?.at(-1)?.route.id, "notFound");
 });
 
@@ -201,7 +197,7 @@ test("explore index route is protected by the app layout", () => {
     ["appLayout", "explore"],
   );
   assert.match(appSource, /appLayout: <AppLayout \/>/);
-  assert.match(appSource, /explore: loadingPage\(<ExplorePage \/>\)/);
+  assert.match(appSource, /explore: loadingContent\(<ExplorePage \/>\)/);
 });
 
 test("canvas new route is protected by the canvas layout before wildcard redirects", () => {

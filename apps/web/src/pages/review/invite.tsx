@@ -2,6 +2,7 @@ import { CheckCircle, EnvelopeSimple, WarningCircle } from "@phosphor-icons/reac
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router";
+import { Skeleton } from "@/components/common/berryon-loader";
 import { Logo } from "@/components/common/logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,7 +57,7 @@ export function InvitePage() {
       />
     );
   } else if (preview.isLoading || sessionPending) {
-    content = <div className="h-64 animate-pulse rounded-xl bg-muted/60" aria-busy="true" />;
+    content = <Skeleton className="h-64 rounded-xl" aria-hidden="false" aria-busy="true" />;
   } else if (preview.isError || !preview.data) {
     content = (
       <StatusContent

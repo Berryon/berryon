@@ -1,6 +1,7 @@
-import { DiscordLogo, SpinnerGap } from "@phosphor-icons/react";
+import { DiscordLogo } from "@phosphor-icons/react";
 import { hcWithType } from "@repo/api/client";
 import { type ReactNode, useEffect, useState } from "react";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { env } from "@/env";
 import { cn } from "@/lib/utils";
 import { Button } from "../ui/button";
@@ -122,7 +123,7 @@ export function LoginProviders({
           onClick={onDiscord}
         >
           {discordBusy ? (
-            <SpinnerGap className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+            <BerryonLoader size="inline" />
           ) : (
             <DiscordLogo weight="fill" className="h-4 w-4 shrink-0" aria-hidden="true" />
           )}

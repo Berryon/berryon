@@ -57,7 +57,7 @@ function createHarness(options: {
       },
     },
     "react/jsx-runtime": jsxRuntime,
-    "@phosphor-icons/react": { DiscordLogo: "DiscordLogo", SpinnerGap: "SpinnerGap" },
+    "@phosphor-icons/react": { DiscordLogo: "DiscordLogo" },
     "@repo/api/client": {
       hcWithType: () => ({
         api: {
@@ -71,6 +71,7 @@ function createHarness(options: {
         },
       }),
     },
+    "@/components/common/berryon-loader": { BerryonLoader: "output" },
     "@/env": {
       env: {
         VITE_DISCORD_LOGIN_ENABLED: options.enabledFlag ?? true,

@@ -10,7 +10,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Skeleton } from "@/components/common/berryon-loader";
+import { BerryonLoader, Skeleton } from "@/components/common/berryon-loader";
 import { PlanBadge } from "@/components/layout/plan-badge";
 import { DevPlanStatePanel } from "@/components/settings/dev-plan-state-panel";
 import { Badge } from "@/components/ui/badge";
@@ -98,10 +98,13 @@ export function BillingTab() {
     if (userError || userData) return "—";
     return loadingField(size);
   };
+  let refreshIcon = <ArrowClockwise className="h-4 w-4" weight="bold" />;
   let refreshStatusText = "";
   if (isRefreshing) {
+    refreshIcon = <BerryonLoader size="inline" />;
     refreshStatusText = t("settings:billing.refreshingBalance");
   } else if (isRefreshDone) {
+    refreshIcon = <CheckCircle className="h-4 w-4" weight="fill" />;
     refreshStatusText = t("settings:billing.balanceRefreshed");
   }
 
@@ -215,14 +218,7 @@ export function BillingTab() {
                       isRefreshDone && "bg-primary text-primary-foreground",
                     )}
                   >
-                    {isRefreshDone ? (
-                      <CheckCircle className="h-4 w-4" weight="fill" />
-                    ) : (
-                      <ArrowClockwise
-                        className={isRefreshing ? "h-4 w-4 animate-spin" : "h-4 w-4"}
-                        weight="bold"
-                      />
-                    )}
+                    {refreshIcon}
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>{t("settings:billing.refreshBalance")}</TooltipContent>

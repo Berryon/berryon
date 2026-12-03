@@ -2,6 +2,7 @@ import { CheckCircle, Gift, LinkSimple, ShieldCheck, Users } from "@phosphor-ico
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { Skeleton } from "@/components/common/berryon-loader";
 import { Button } from "@/components/ui/button";
 import { CardDescription, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -62,7 +63,7 @@ export function ReferralTab() {
         </div>
 
         {isLoading ? (
-          <div className="h-10 w-full animate-pulse rounded bg-muted" />
+          <Skeleton className="h-10 w-full rounded" />
         ) : (
           <div className="space-y-3">
             <div className="space-y-2">

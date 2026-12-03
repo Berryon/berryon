@@ -1,6 +1,7 @@
-import { CheckCircle, Question, Sparkle, SpinnerGap } from "@phosphor-icons/react";
+import { CheckCircle, Question, Sparkle } from "@phosphor-icons/react";
 import type { DecomposeModel, DecomposeTextMode } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import {
   Select,
   SelectContent,
@@ -589,7 +590,7 @@ export function LayerizeInteractiveTool({
               type="button"
             >
               {busy ? (
-                <SpinnerGap className="h-4 w-4 animate-spin" />
+                <BerryonLoader size="inline" />
               ) : (
                 <Sparkle className="h-4 w-4" weight="fill" />
               )}

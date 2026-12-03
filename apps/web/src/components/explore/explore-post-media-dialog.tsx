@@ -1,14 +1,9 @@
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  CheckIcon,
-  SpinnerGapIcon,
-  StarIcon,
-} from "@phosphor-icons/react";
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, StarIcon } from "@phosphor-icons/react";
 import type { ExploreMediaType, ExploreWorkSummary } from "@repo/shared";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
 import {
@@ -133,8 +128,7 @@ export function ExplorePostMediaDialog({ work, open, onOpenChange }: ExplorePost
 
         {isPending ? (
           <div className="flex min-h-56 items-center justify-center text-sm text-muted-foreground">
-            <SpinnerGapIcon className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-            {t("profile.media.loading")}
+            <BerryonLoader size="region" label={t("profile.media.loading")} />
           </div>
         ) : null}
 
@@ -308,8 +302,10 @@ export function ExplorePostMediaDialog({ work, open, onOpenChange }: ExplorePost
             onClick={handleSave}
           >
             {updateAssets.isPending ? (
-              <SpinnerGapIcon className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : null}
+              <BerryonLoader size="inline" />
+            ) : (
+              <CheckIcon aria-hidden="true" className="size-4" />
+            )}
             {t("profile.media.actions.save")}
           </Button>
         </DialogFooter>

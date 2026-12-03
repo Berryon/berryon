@@ -10,8 +10,8 @@ import { type BrandKitSummary, getBrandFont } from "@repo/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
+import { Skeleton } from "@/components/common/berryon-loader";
 import { AppContentShell } from "@/components/layout/app-content-shell";
-import { LoadingScreen } from "@/components/loading-screen";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -205,7 +205,21 @@ export function BrandKitsPage() {
 
       <main className="py-6">
         {isLoading ? (
-          <LoadingScreen fullScreen={false} className="min-h-80" label={t("page.loading")} />
+          <section
+            aria-busy="true"
+            aria-label={t("page.loading")}
+            className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4"
+          >
+            {["first", "second", "third"].map((id) => (
+              <div key={id} className="overflow-hidden rounded-lg border border-border">
+                <Skeleton className="h-28" />
+                <div className="space-y-2 p-4">
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+              </div>
+            ))}
+          </section>
         ) : isError ? (
           <div className="flex min-h-80 flex-col items-center justify-center text-center">
             <p className="text-sm font-medium text-foreground">{t("page.loadError")}</p>

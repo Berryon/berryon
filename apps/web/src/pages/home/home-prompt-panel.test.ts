@@ -20,7 +20,7 @@ test("home prompt panel keeps the composer clean without a featured model strip"
 type PanelProps = Parameters<typeof HomePromptPanel>[0];
 type Element = React.ReactElement<Record<string, unknown>>;
 const HomePromptEditor = () => null;
-const Sparkle = () => null;
+const BerryonLoader = () => null;
 const noop = () => {};
 
 function loadPanel(label: string) {
@@ -41,9 +41,9 @@ function loadPanel(label: string) {
       ArrowUp: () => null,
       ImageSquare: () => null,
       PaletteIcon: () => null,
-      Sparkle,
     },
     "@/components/canvas/reference-image-stack": { ReferenceImageStack: () => null },
+    "@/components/common/berryon-loader": { BerryonLoader },
     "@/lib/routes": { ROUTES: { BRAND_KITS: "/brand-kits" } },
     "./home-prompt-editor": { HomePromptEditor },
   };
@@ -160,7 +160,11 @@ for (const label of ["Create", "创建"]) {
       assert.equal(editor.props.onSubmit, props.onCreate);
       const children = button.props.children as React.ReactNode;
       if (current.isCreating) {
-        assert.ok(elements(children).some((node) => node.type === Sparkle));
+        assert.ok(
+          elements(children).some(
+            (node) => node.type === BerryonLoader && node.props.size === "inline",
+          ),
+        );
       } else {
         assert.equal(textContent(children), label);
         // Fragments do not protect translated text from React's native child removal.

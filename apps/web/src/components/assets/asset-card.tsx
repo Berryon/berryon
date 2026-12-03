@@ -7,13 +7,13 @@ import {
   FolderSimpleIcon,
   PencilSimpleIcon,
   PlusIcon,
-  SpinnerGapIcon,
   TextAaIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { useConfirm, usePrompt } from "@/components/common/dialogs";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
@@ -226,7 +226,7 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
                   disabled={isAdding}
                 >
                   {isAdding ? (
-                    <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+                    <BerryonLoader size="inline" />
                   ) : (
                     <PlusIcon className="h-4 w-4" weight="bold" />
                   )}

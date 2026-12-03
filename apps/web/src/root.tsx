@@ -16,13 +16,15 @@ import { AccountSignUpAnalytics } from "./components/analytics/account-signup-an
 import { GoogleAnalytics } from "./components/analytics/google-analytics";
 import { SentryUserSync } from "./components/analytics/sentry-user-sync";
 import { GoogleOneTapPrompt } from "./components/auth/google-one-tap-prompt";
+import { PaymentDialogLoading } from "./components/common/payment-dialog-loading";
 import { LoadingScreen } from "./components/loading-screen";
 import "./index.css";
 import "./marketing.css";
 import { productListingMeta } from "../marketing/data/locales/listing-meta";
 import { i18n, i18nReady } from "./i18n";
+import { normalizeLanguage } from "./i18n/language";
 import { getCheckoutReturnState } from "./lib/checkout-return";
-import { getDocumentLanguage } from "./lib/public-locale";
+import { getDocumentLanguage, getPublicLocale } from "./lib/public-locale";
 import { getDefaultSocialImageMeta } from "./lib/public-social-meta";
 import { isReviewUrl } from "./lib/review-url-privacy";
 import { common } from "./locales/en/common";
@@ -151,7 +153,13 @@ export default function Root() {
       <AccountSignUpAnalytics />
       <Outlet />
       {showPaymentDialogs ? (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <PaymentDialogLoading
+              language={normalizeLanguage(getPublicLocale(location.pathname))}
+            />
+          }
+        >
           <PublicPaymentDialogs />
         </Suspense>
       ) : null}

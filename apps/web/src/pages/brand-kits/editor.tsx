@@ -1,17 +1,12 @@
-import {
-  ArrowLeftIcon,
-  FilePdfIcon,
-  SpinnerGapIcon,
-  UploadSimpleIcon,
-} from "@phosphor-icons/react";
+import { ArrowLeftIcon, FilePdfIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import type { BrandBrief, BrandManualParseResponse } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { BrandBriefForm } from "@/components/brand-kit/brand-brief-form";
+import { BerryonLoader, Skeleton } from "@/components/common/berryon-loader";
 import { AppContentShell } from "@/components/layout/app-content-shell";
-import { LoadingScreen } from "@/components/loading-screen";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -91,7 +86,7 @@ function ManualImportPanel({
       <Button asChild variant="outline" size="sm" className="mt-4 h-9 w-full rounded-full">
         <label htmlFor="brand-kit-manual">
           {parseBrandManual.isPending ? (
-            <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+            <BerryonLoader size="inline" />
           ) : (
             <UploadSimpleIcon className="h-4 w-4" />
           )}
@@ -260,7 +255,18 @@ export function BrandKitEditorPage() {
   if (!isCreating && isLoading) {
     return (
       <AppContentShell>
-        <LoadingScreen fullScreen={false} className="min-h-80" label={t("editor.loading")} />
+        <section aria-busy="true" aria-label={t("editor.loading")}>
+          <div className="space-y-3 border-b border-border pb-6">
+            <Skeleton className="h-8 w-32" />
+            <Skeleton className="h-9 w-64" />
+            <Skeleton className="h-4 w-1/2" />
+          </div>
+          <div className="mx-auto max-w-5xl space-y-5 py-6">
+            <Skeleton className="h-20" />
+            <Skeleton className="h-40" />
+            <Skeleton className="h-28" />
+          </div>
+        </section>
       </AppContentShell>
     );
   }
@@ -308,14 +314,21 @@ export function BrandKitEditorPage() {
           disabled={isSaving}
           onClick={() => void handleSave()}
         >
-          {isSaving ? (
-            <>
-              <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+          <span className="inline-grid place-items-center">
+            <span
+              className="col-start-1 row-start-1"
+              style={{ visibility: isSaving ? "hidden" : "visible" }}
+            >
+              {saveLabel}
+            </span>
+            <span
+              className="col-start-1 row-start-1 inline-flex items-center gap-2"
+              style={{ visibility: isSaving ? "visible" : "hidden" }}
+            >
+              {isSaving ? <BerryonLoader size="inline" /> : <span className="size-4" />}
               {t("editor.saving")}
-            </>
-          ) : (
-            saveLabel
-          )}
+            </span>
+          </span>
         </Button>
       </header>
 

@@ -1,11 +1,6 @@
-import {
-  CopyIcon,
-  ImageSquareIcon,
-  SparkleIcon,
-  SpinnerGapIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { CopyIcon, ImageSquareIcon, SparkleIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useRef, useState } from "react";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
@@ -234,8 +229,21 @@ export function ImageToPromptTool({
                 onClick={() => void submit()}
                 type="button"
               >
-                {submitting ? <SpinnerGapIcon className="animate-spin" /> : <SparkleIcon />}
-                {submitting ? copy.analyzing : copy.analyze}
+                {submitting ? <BerryonLoader size="inline" /> : <SparkleIcon />}
+                <span className="inline-grid">
+                  <span
+                    className="col-start-1 row-start-1"
+                    style={{ visibility: submitting ? "hidden" : "visible" }}
+                  >
+                    {copy.analyze}
+                  </span>
+                  <span
+                    className="col-start-1 row-start-1"
+                    style={{ visibility: submitting ? "visible" : "hidden" }}
+                  >
+                    {copy.analyzing}
+                  </span>
+                </span>
               </Button>
               <span className="text-muted-foreground text-sm">{copy.credit}</span>
             </div>

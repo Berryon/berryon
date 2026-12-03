@@ -1,4 +1,4 @@
-import { CheckIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { CheckIcon } from "@phosphor-icons/react";
 import type {
   ExplorePromptVisibility,
   ExploreReferencesVisibility,
@@ -7,6 +7,7 @@ import type {
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
 import {
@@ -166,8 +167,7 @@ export function ExplorePostEditDialog({ work, open, onOpenChange }: ExplorePostE
 
         {isPending ? (
           <div className="flex min-h-48 items-center justify-center text-sm text-muted-foreground">
-            <SpinnerGapIcon className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-            {t("profile.edit.loading")}
+            <BerryonLoader size="region" label={t("profile.edit.loading")} />
           </div>
         ) : null}
 
@@ -314,8 +314,10 @@ export function ExplorePostEditDialog({ work, open, onOpenChange }: ExplorePostE
               </Button>
               <Button type="submit" disabled={!canSave || updateWork.isPending}>
                 {updateWork.isPending ? (
-                  <SpinnerGapIcon className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : null}
+                  <BerryonLoader size="inline" />
+                ) : (
+                  <CheckIcon aria-hidden="true" className="size-4" />
+                )}
                 {t("profile.edit.actions.save")}
               </Button>
             </DialogFooter>

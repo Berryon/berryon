@@ -5,6 +5,7 @@ import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
+import { Skeleton } from "@/components/common/berryon-loader";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
 import {
@@ -205,8 +206,9 @@ function ExploreMasonrySkeleton({ loadingLabel }: { loadingLabel: string }) {
   const heights = [240, 180, 280, 210, 320, 190, 260, 230];
 
   return (
-    <div
+    <section
       className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      aria-busy="true"
       aria-label={loadingLabel}
     >
       {heights.map((height, index) => (
@@ -215,14 +217,14 @@ function ExploreMasonrySkeleton({ loadingLabel }: { loadingLabel: string }) {
           key={index}
           className="overflow-hidden rounded-xl border border-border/70 bg-card/70"
         >
-          <div className="animate-pulse bg-muted/40" style={{ height }} />
+          <Skeleton style={{ height }} />
           <div className="space-y-2 p-3">
-            <div className="h-4 w-3/4 animate-pulse rounded bg-muted/50" />
-            <div className="h-3 w-1/2 animate-pulse rounded bg-muted/40" />
+            <Skeleton className="h-4 w-3/4 rounded" />
+            <Skeleton className="h-3 w-1/2 rounded" />
           </div>
         </div>
       ))}
-    </div>
+    </section>
   );
 }
 

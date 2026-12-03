@@ -4,7 +4,6 @@ import {
   CaretRightIcon,
   CopyIcon,
   ImageIcon,
-  XIcon,
 } from "@phosphor-icons/react";
 import type { ExploreAssetDetail } from "@repo/shared";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
@@ -13,7 +12,6 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { CdnImage } from "@/components/common/cdn-image";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
-import { LoadingScreen } from "@/components/loading-screen";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useExploreWorkDetail } from "@/hooks/use-explore";
@@ -21,12 +19,12 @@ import { getModelDisplayName } from "@/lib/model-display";
 import { getVisibleExploreCategory } from "@/lib/showcase";
 import { cn } from "@/lib/utils";
 import { buildExploreDetailParams, getExploreRequestParamRows } from "./explore-detail-helpers";
+import { ExploreDetailSkeleton } from "./explore-detail-skeleton";
 
 interface ExploreDetailContentProps {
   slugOrId: string;
   initialAssetId?: string;
   presentation: "modal" | "page";
-  onClose?: () => void;
 }
 
 function getAspectRatio(asset: ExploreAssetDetail): string {
@@ -71,17 +69,6 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-function LoadingState() {
-  const { t } = useTranslation("projects");
-  return (
-    <LoadingScreen
-      fullScreen={false}
-      className="min-h-[420px]"
-      label={t("explore.detail.loading")}
-    />
-  );
-}
-
 function PromptReadOnlyBox({ prompt }: { prompt: string | null }) {
   const { t } = useTranslation("projects");
   const hasPrompt = Boolean(prompt);
@@ -123,7 +110,6 @@ export function ExploreDetailContent({
   slugOrId,
   initialAssetId,
   presentation,
-  onClose,
 }: ExploreDetailContentProps) {
   const { t } = useTranslation("projects");
   const navigate = useNavigate();
@@ -182,7 +168,7 @@ export function ExploreDetailContent({
   };
 
   if (isPending) {
-    return <LoadingState />;
+    return <ExploreDetailSkeleton label={t("explore.detail.loading")} />;
   }
 
   if (isError || !work) {
@@ -300,22 +286,12 @@ export function ExploreDetailContent({
 
           <aside className="flex min-h-0 flex-col border-t border-border/70 bg-card/95 lg:border-l lg:border-t-0">
             <div className="shrink-0 border-b border-border/70 p-4 sm:p-5">
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start justify-between gap-3 pe-8">
                 <div className="min-w-0">
                   <h1 className="wrap-break-word text-xl font-semibold leading-tight text-foreground">
                     {work.title}
                   </h1>
                 </div>
-                {onClose ? (
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label={t("explore.detail.actions.close")}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <XIcon className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                ) : null}
               </div>
 
               <div className="mt-4 flex flex-wrap gap-2">

@@ -1,7 +1,8 @@
-import { ArrowClockwise, ArrowLeft, SpinnerGap } from "@phosphor-icons/react";
+import { ArrowClockwise, ArrowLeft } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { Button } from "@/components/ui/button";
 import { useCreateProject } from "@/hooks/use-projects";
 import type { PendingGenerationDraft } from "@/lib/generation-params";
@@ -106,7 +107,7 @@ export function CanvasNewPage() {
     >
       <div className="flex max-w-sm flex-col items-center text-center">
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-          <SpinnerGap className="h-5 w-5 animate-spin text-foreground" aria-hidden={true} />
+          <BerryonLoader size="region" />
         </div>
         <p className="mt-5 text-lg font-medium text-foreground">{t("home.creatingCanvas")}</p>
         <p className="mt-2 text-sm text-muted-foreground">{t("home.creatingCanvasDescription")}</p>

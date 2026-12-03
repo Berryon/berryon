@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
+import { Skeleton } from "@/components/common/berryon-loader";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { getExploreWorkRoute } from "@/lib/routes";
 import { getVisibleExploreCategory } from "@/lib/showcase";
@@ -91,10 +92,10 @@ export function ExploreWorkCard({ work, className, actions }: ExploreWorkCardPro
 export function ExploreWorkCardSkeleton() {
   return (
     <div className="overflow-hidden rounded-xl border border-border/70 bg-card/70">
-      <div className="aspect-4/3 animate-pulse bg-muted/40" />
+      <Skeleton className="aspect-4/3" />
       <div className="space-y-2 p-3">
-        <div className="h-4 w-3/4 animate-pulse rounded bg-muted/50" />
-        <div className="h-3 w-1/2 animate-pulse rounded bg-muted/40" />
+        <Skeleton className="h-4 w-3/4 rounded" />
+        <Skeleton className="h-3 w-1/2 rounded" />
       </div>
     </div>
   );

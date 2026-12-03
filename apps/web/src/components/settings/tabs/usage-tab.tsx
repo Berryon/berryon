@@ -3,6 +3,7 @@ import type { CreditRecordType } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Skeleton } from "@/components/common/berryon-loader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -76,7 +77,7 @@ export function UsageTab() {
               SKELETON_KEYS.map((key) => (
                 <TableRow key={key}>
                   <TableCell colSpan={4}>
-                    <div className="h-5 w-full animate-pulse rounded bg-muted" />
+                    <Skeleton className="h-5 w-full rounded" />
                   </TableCell>
                 </TableRow>
               ))

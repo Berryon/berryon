@@ -12,6 +12,7 @@ import type { ReviewIdentity, ReviewInvitation } from "@repo/shared";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { Skeleton } from "@/components/common/berryon-loader";
 import { useConfirm } from "@/components/common/dialogs";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -214,7 +215,7 @@ export function ShareDialog({
             </h3>
 
             {settings.isLoading ? (
-              <div className="h-28 animate-pulse rounded-xl bg-muted/60" aria-busy="true" />
+              <Skeleton className="h-28 rounded-xl" aria-hidden="false" aria-busy="true" />
             ) : settings.isError ? (
               <div className="rounded-xl border border-border bg-muted/30 p-4 text-sm">
                 <p className="text-muted-foreground">{t("sharing:dialog.loadError")}</p>

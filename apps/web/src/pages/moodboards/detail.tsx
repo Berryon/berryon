@@ -15,9 +15,9 @@ import {
   useAssetDropZone,
   useAssetUpload,
 } from "@/components/assets/asset-upload";
+import { Skeleton } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { AppContentShell } from "@/components/layout/app-content-shell";
-import { LoadingScreen } from "@/components/loading-screen";
 import { Button } from "@/components/ui/button";
 import { useAssetList } from "@/hooks/use-assets";
 import {
@@ -102,11 +102,20 @@ function MoodboardWorkspace({
 
   if (isLoading) {
     return (
-      <AppContentShell
-        className="items-center justify-center text-sm text-muted-foreground"
-        variant="workspace"
-      >
-        <LoadingScreen fullScreen={false} label={t("moodboards.loading")} />
+      <AppContentShell variant="workspace" aria-busy="true" aria-label={t("moodboards.loading")}>
+        <div className="border-b border-border pb-6">
+          <Skeleton className="mx-auto h-10 w-56" />
+        </div>
+        <div className="my-8 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
+          {["upload", "link", "assets"].map((id) => (
+            <Skeleton key={id} className="h-24" />
+          ))}
+        </div>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
+          {["first", "second", "third"].map((id) => (
+            <Skeleton key={id} className="aspect-square" />
+          ))}
+        </div>
       </AppContentShell>
     );
   }

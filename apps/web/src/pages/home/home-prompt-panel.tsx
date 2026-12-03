@@ -1,9 +1,10 @@
-import { ArrowRightIcon, ArrowUp, ImageSquare, PaletteIcon, Sparkle } from "@phosphor-icons/react";
+import { ArrowRightIcon, ArrowUp, ImageSquare, PaletteIcon } from "@phosphor-icons/react";
 import type { DragEvent } from "react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ReferenceImageStack, type RefImage } from "@/components/canvas/reference-image-stack";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { ROUTES } from "@/lib/routes";
 import { HomePromptEditor } from "./home-prompt-editor";
 
@@ -114,14 +115,11 @@ export function HomePromptPanel({
               aria-label={t("home.create")}
               className="flex h-9 items-center gap-1.5 rounded-full bg-primary px-3 text-primary-foreground transition-opacity hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-30"
             >
+              <span>{t("home.create")}</span>
               {isCreating ? (
-                <Sparkle className="h-4 w-4 animate-spin" />
+                <BerryonLoader size="inline" />
               ) : (
-                <>
-                  {/* Keep translated text inside an element React can safely remove. */}
-                  <span>{t("home.create")}</span>
-                  <ArrowUp className="h-4 w-4" weight="bold" />
-                </>
+                <ArrowUp className="h-4 w-4" weight="bold" />
               )}
             </button>
           </div>

@@ -30,6 +30,7 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   hideCloseButton?: boolean;
+  closeLabel?: string;
   // When the dialog has no visible heading/description, pass these so Radix can
   // wire up aria-labelledby / aria-describedby. Rendered via `sr-only` — they
   // never appear visually but satisfy Radix's accessibility contract and avoid
@@ -41,42 +42,56 @@ type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, children, hideCloseButton, srTitle, srDescription, style, ...props }, ref) => (
-  <DialogPortal>
-    <DialogOverlay
-      style={style?.zIndex !== undefined ? { zIndex: (style.zIndex as number) - 1 } : undefined}
-    />
-    <DialogPrimitive.Content
-      ref={ref}
-      className={cn(
-        "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 rounded-2xl border border-border bg-dialog p-6 text-foreground shadow-[0_24px_100px_hsl(var(--background)/0.7)] duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]",
-        className,
-      )}
-      style={style}
-      {...props}
-      onEscapeKeyDown={(event) => {
-        if (isComposingKey(event)) event.preventDefault();
-        else props.onEscapeKeyDown?.(event);
-      }}
-    >
-      {srTitle ? (
-        <DialogPrimitive.Title className="sr-only">{srTitle}</DialogPrimitive.Title>
-      ) : null}
-      {srDescription ? (
-        <DialogPrimitive.Description className="sr-only">
-          {srDescription}
-        </DialogPrimitive.Description>
-      ) : null}
-      {children}
-      {!hideCloseButton && (
-        <DialogPrimitive.Close className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground opacity-70 ring-offset-background transition-colors hover:bg-accent/70 hover:text-foreground hover:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
-          <X className="h-4 w-4" />
-          <span className="sr-only">Close</span>
-        </DialogPrimitive.Close>
-      )}
-    </DialogPrimitive.Content>
-  </DialogPortal>
-));
+>(
+  (
+    {
+      className,
+      children,
+      hideCloseButton,
+      closeLabel = "Close",
+      srTitle,
+      srDescription,
+      style,
+      ...props
+    },
+    ref,
+  ) => (
+    <DialogPortal>
+      <DialogOverlay
+        style={style?.zIndex !== undefined ? { zIndex: (style.zIndex as number) - 1 } : undefined}
+      />
+      <DialogPrimitive.Content
+        ref={ref}
+        className={cn(
+          "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 rounded-2xl border border-border bg-dialog p-6 text-foreground shadow-[0_24px_100px_hsl(var(--background)/0.7)] duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]",
+          className,
+        )}
+        style={style}
+        {...props}
+        onEscapeKeyDown={(event) => {
+          if (isComposingKey(event)) event.preventDefault();
+          else props.onEscapeKeyDown?.(event);
+        }}
+      >
+        {srTitle ? (
+          <DialogPrimitive.Title className="sr-only">{srTitle}</DialogPrimitive.Title>
+        ) : null}
+        {srDescription ? (
+          <DialogPrimitive.Description className="sr-only">
+            {srDescription}
+          </DialogPrimitive.Description>
+        ) : null}
+        {children}
+        {!hideCloseButton && (
+          <DialogPrimitive.Close className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground opacity-70 ring-offset-background transition-colors hover:bg-accent/70 hover:text-foreground hover:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+            <X className="h-4 w-4" />
+            <span className="sr-only">{closeLabel}</span>
+          </DialogPrimitive.Close>
+        )}
+      </DialogPrimitive.Content>
+    </DialogPortal>
+  ),
+);
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

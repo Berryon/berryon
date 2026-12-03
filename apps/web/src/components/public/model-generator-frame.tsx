@@ -1,7 +1,8 @@
-import { Sparkle, SpinnerGap } from "@phosphor-icons/react";
+import { Sparkle } from "@phosphor-icons/react";
 import type { KlingLongImageLength, KlingLongImageRole, KlingLongImageSkill } from "@repo/shared";
 import { type AIModel, IMAGE_MODEL_REGISTRY } from "@repo/shared";
 import type { ReactNode, RefObject } from "react";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { MarketingSelect } from "@/components/ui/marketing-select";
 import type { MarketingToolTask } from "@/lib/marketing-tool-client";
 import { MarketingAuthModal } from "../../../marketing/components/marketing/MarketingAuthModal";
@@ -200,7 +201,7 @@ export function ModelGeneratorFrame(props: {
               type="button"
             >
               {props.active || props.status === "submitting" ? (
-                <SpinnerGap className="h-4 w-4 animate-spin" />
+                <BerryonLoader size="inline" />
               ) : (
                 <Sparkle className="h-4 w-4" />
               )}

@@ -1,5 +1,6 @@
-import { Flask, ImageSquare, Play, SpinnerGap, StackSimple } from "@phosphor-icons/react";
+import { Flask, ImageSquare, Play, StackSimple } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -231,7 +232,7 @@ export function LayerAgentLabPage() {
             >
               {isRunning ? (
                 <>
-                  <SpinnerGap className="animate-spin" />
+                  <BerryonLoader size="inline" />
                   Running Responses API
                 </>
               ) : (

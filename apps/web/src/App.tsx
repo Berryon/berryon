@@ -4,10 +4,12 @@ import { type Location, Navigate, Route, Routes, useLocation } from "react-route
 import { siteUrl } from "../marketing/lib/routes";
 import { CheckoutReturnHandler } from "./components/common/checkout-return-handler";
 import { DialogsProvider } from "./components/common/dialogs";
+import { PaymentDialogLoading } from "./components/common/payment-dialog-loading";
 import { UpdateNotifier } from "./components/common/update-notifier";
 import { ErrorBoundary } from "./components/error-boundary";
 import { AppEntryDialogs } from "./components/layout/app-entry-dialogs";
 import { LoadingScreen } from "./components/loading-screen";
+import { ContentSuspense } from "./components/routing/content-suspense";
 import { ExternalReplaceRedirect } from "./components/routing/external-replace-redirect";
 import { SettingsProvider } from "./components/settings/settings-context";
 import { useCanvasGestureGuard } from "./hooks/use-canvas-gesture-guard";
@@ -20,6 +22,8 @@ import { type AppRouteDefinition, type AppRouteId, appRoutes } from "./lib/app-r
 import { getFeatureGuideUrl } from "./lib/feature-guide";
 import { queryClient } from "./lib/query-client";
 import { ROUTES } from "./lib/routes";
+import { ExploreDetailRoute } from "./pages/explore/explore-detail-route";
+import { HomePage } from "./pages/home";
 import { useRechargeStore } from "./stores/use-recharge-store";
 import { useSubscriptionStore } from "./stores/use-subscription-store";
 
@@ -31,7 +35,6 @@ const ReviewInvitePage = lazy(() =>
 );
 
 // Canvas Pages (lazy-loaded to keep tldraw out of initial bundle)
-const HomePage = lazy(() => import("./pages/home/index").then((m) => ({ default: m.HomePage })));
 const ProjectsPage = lazy(() =>
   import("./pages/dashboard/projects").then((m) => ({ default: m.ProjectsPage })),
 );
@@ -68,9 +71,6 @@ const BrandSetupPage = lazy(() =>
 );
 const ExplorePage = lazy(() =>
   import("./pages/explore/index").then((m) => ({ default: m.ExplorePage })),
-);
-const ExploreDetailRoute = lazy(() =>
-  import("./pages/explore/explore-detail-route").then((m) => ({ default: m.ExploreDetailRoute })),
 );
 const ProfileRoute = lazy(() =>
   import("./pages/profile/profile-route").then((m) => ({ default: m.ProfileRoute })),
@@ -138,7 +138,7 @@ function GlobalPaymentDialogs() {
   if (!isRechargeOpen && !isSubscriptionOpen) return null;
 
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PaymentDialogLoading />}>
       {isRechargeOpen ? <RechargeDialog /> : null}
       {isSubscriptionOpen ? <SubscriptionDialog /> : null}
     </Suspense>
@@ -147,6 +147,10 @@ function GlobalPaymentDialogs() {
 
 function loadingPage(page: ReactNode) {
   return <Suspense fallback={<LoadingScreen />}>{page}</Suspense>;
+}
+
+function loadingContent(page: ReactNode) {
+  return <ContentSuspense>{page}</ContentSuspense>;
 }
 
 const routeElements = {
@@ -163,20 +167,20 @@ const routeElements = {
   login: <LoginPage />,
   register: <Navigate to={ROUTES.LOGIN} replace />,
   contentLayout: <ContentLayout />,
-  profile: loadingPage(<ProfileRoute />),
-  home: loadingPage(<HomePage />),
+  profile: loadingContent(<ProfileRoute />),
+  home: <HomePage />,
   exploreDetail: loadingPage(<ExploreDetailRoute presentation="page" />),
   appLayout: <AppLayout />,
-  projects: loadingPage(<ProjectsPage />),
-  brandKits: loadingPage(<BrandKitsPage />),
-  brandKitNew: loadingPage(<BrandKitEditorPage />),
-  brandKitDetail: loadingPage(<BrandKitEditorPage />),
-  assets: loadingPage(<AssetsPage />),
-  moodboards: loadingPage(<MoodboardsPage />),
-  moodboardDetail: loadingPage(<MoodboardDetailPage />),
+  projects: loadingContent(<ProjectsPage />),
+  brandKits: loadingContent(<BrandKitsPage />),
+  brandKitNew: loadingContent(<BrandKitEditorPage />),
+  brandKitDetail: loadingContent(<BrandKitEditorPage />),
+  assets: loadingContent(<AssetsPage />),
+  moodboards: loadingContent(<MoodboardsPage />),
+  moodboardDetail: loadingContent(<MoodboardDetailPage />),
   legacyProjects: <Navigate to={ROUTES.PROJECTS} replace />,
-  explore: loadingPage(<ExplorePage />),
-  admin: loadingPage(<AdminPage />),
+  explore: loadingContent(<ExplorePage />),
+  admin: loadingContent(<AdminPage />),
   legacySettings: <LegacySettingsRedirect />,
   legacyCanvasBase: <Navigate to={ROUTES.PROJECTS} replace />,
   legacyBrandSetupBase: <Navigate to={ROUTES.PROJECTS} replace />,
@@ -203,11 +207,7 @@ const routes = appRoutes(areDevLabsEnabled);
 const modalRoutes = routes.filter((route) => route.modal);
 const modalRouteElements = {
   ...routeElements,
-  exploreDetail: (
-    <Suspense fallback={null}>
-      <ExploreDetailRoute presentation="modal" />
-    </Suspense>
-  ),
+  exploreDetail: <ExploreDetailRoute presentation="modal" />,
 };
 
 function renderRoutes(
