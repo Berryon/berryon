@@ -59,6 +59,7 @@ export default {
       key: "cta",
       kind: "text",
       label: { en: "Call to action", "zh-CN": "行动号召" },
+      defaultValue: { en: "Save for later", "zh-CN": "收藏备用" },
       min: 1,
       max: 1,
       maxLength: 60,
