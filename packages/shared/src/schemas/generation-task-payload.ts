@@ -1,3 +1,4 @@
+import { deliverableRenderSchema } from "./deliverable-render";
 import { logoPlacementSchema } from "./exact-logo";
 import { mediaReferenceSchema } from "./media-reference";
 /**
@@ -111,6 +112,13 @@ export const generationTaskLayerizeBillingSchema = z.object({
 export type GenerationTaskLayerizeBilling = z.infer<typeof generationTaskLayerizeBillingSchema>;
 
 export const generationTaskMetadataSchema = z.object({
+  deliverable: z
+    .strictObject({
+      id: z.guid(),
+      slotKey: z.string().max(80),
+      render: deliverableRenderSchema.optional(),
+    })
+    .optional(),
   marketingTool: generationTaskMarketingToolMetadataSchema.optional(),
   moodboard: generationTaskMoodboardMetadataSchema.optional(),
   agent: generationTaskAgentOriginSchema.optional(),

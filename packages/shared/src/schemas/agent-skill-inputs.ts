@@ -88,7 +88,7 @@ export function skillSubmissionIssues(
 
 // Free-text briefs, including a bare chip, request creation. Recognize discussion and
 // questions without requiring an upload; native tool calls still validate independently.
-function isSkillCreationRequest(text: string) {
+export function isSkillCreationRequest(text: string) {
   const brief = text.trim();
   if (!brief) return true;
   if (

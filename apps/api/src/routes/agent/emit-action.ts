@@ -83,7 +83,9 @@ export async function prepareToolAction(
     costsCredits: definition?.costsCredits,
   };
 
-  if (allowedToolNames && !allowedToolNames.has(tool.name)) {
+  const unquotedPackCall =
+    definition?.costsCredits && ctx.selectedSkill && ctx.selectedSkill.category !== "style";
+  if (unquotedPackCall || (allowedToolNames && !allowedToolNames.has(tool.name))) {
     const error = `Tool not available for this session: ${tool.name}`;
     actionLogger.warn({ toolName: tool.name, toolCallId: tool.toolUseId }, error);
     ctx.toolResultTexts.push({

@@ -7,6 +7,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./deliverable-render": "./src/schemas/deliverable-render.ts",
     "./exact-logo": "./src/schemas/exact-logo.ts",
     "./editable-layer": "./src/schemas/editable-layer.ts",
     "./worker-sentry": "./src/worker-sentry.ts",

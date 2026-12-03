@@ -1,3 +1,4 @@
+import { deliverableRoutes } from "./deliverables/routes";
 /**
  * Agent Route
  * AI agent chat and canvas interaction endpoints
@@ -17,6 +18,7 @@ import { getProductSkillCatalog } from "./skill-registry";
 import steerRoute from "./steer";
 
 const agentRoute = new Hono()
+  .route("/", deliverableRoutes)
   .post("/skills/list", (c) => ok(c, { skills: getProductSkillCatalog() }))
   .route("/chat", chatRoute)
   .route("/questions", questionsRoute)

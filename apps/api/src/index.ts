@@ -21,6 +21,7 @@ import { requestLogging } from "./middleware/request-logging";
 import { getDefaultR2Service, servicesMiddleware } from "./middleware/services";
 import adminRoute from "./routes/admin";
 import adminShowcaseRoute from "./routes/admin-showcase";
+import { startDeliverableSweep } from "./routes/agent/deliverables/continuation";
 import agentRoute from "./routes/agent/index";
 import { recoverAgentQuestions } from "./routes/agent/question-continuation";
 import aiImagesRoute from "./routes/ai-images/index";
@@ -259,6 +260,7 @@ let securityCleanup: Promise<void> | undefined;
 let securityCleanupTimer: ReturnType<typeof setInterval> | undefined;
 let uploadCleanup: Promise<unknown> | undefined;
 let uploadCleanupTimer: ReturnType<typeof setInterval> | undefined;
+const deliverableTimer = process.env.NODE_ENV !== "test" ? startDeliverableSweep() : undefined;
 let questionRecovery: Promise<void> | undefined;
 let questionRecoveryTimer: ReturnType<typeof setInterval> | undefined;
 if (process.env.NODE_ENV !== "test") {
@@ -315,6 +317,7 @@ async function gracefulShutdown(signal: string) {
   appLogger.info({ signal }, "graceful shutdown started");
   isShuttingDown = true;
   clearInterval(questionRecoveryTimer);
+  clearInterval(deliverableTimer);
   await questionRecovery;
   clearInterval(securityCleanupTimer);
   await securityCleanup;

@@ -112,6 +112,8 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"image_decompose", DecomposeImageRequest | DecomposeImageTaskPayload>;
 
 type SubmitGenerationTaskOptions = {
+  approvedCredits?: number;
+  beforeReserve?: (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => Promise<void>;
   taskId?: string;
   idempotencyKey?: string;
 };
@@ -348,6 +350,13 @@ async function submitGenerationTaskInternal(
       "GENERATION_INPUT_STAGING_FAILED",
     );
   }
+  if (input.metadata?.deliverable && executionEngine !== "cloudflare_workflow") {
+    throw new GenerationTaskSubmissionError(
+      "Deliverable materialization requires Workflow",
+      409,
+      "WORKFLOW_REQUIRED",
+    );
+  }
   const migratedProvider = getMigratedWorkflowProvider({
     taskType: preparedInput.type,
     providerModel,
@@ -423,6 +432,9 @@ async function submitGenerationTaskInternal(
           ? await resolveLayerizeBillingForSubmissionTx(tx, input.userId)
           : null;
       const creditsToReserve = layerizeBilling?.complimentary ? 0 : standardCreditsToReserve;
+      if (options?.approvedCredits !== undefined && options.approvedCredits !== creditsToReserve)
+        throw new GenerationTaskSubmissionError("Slot price changed", 409, "QUOTE_CHANGED");
+      await options?.beforeReserve?.(tx);
       const requestPayload =
         layerizeBilling && "operation" in baseRequestPayload
           ? withLayerizeBillingMetadata(baseRequestPayload, layerizeBilling)

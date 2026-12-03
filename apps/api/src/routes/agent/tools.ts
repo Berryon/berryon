@@ -4,13 +4,18 @@ import type { AgentModelTool, AgentModelToolInputSchema } from "../../lib/agent-
 import { agentToolDefinitions, agentV2ToolDefinitions } from "./tool-definitions";
 
 export async function buildAgentTools(
-  options: { includeV2CanvasTools?: boolean; includeWebResearch?: boolean } = {},
+  options: {
+    includeV2CanvasTools?: boolean;
+    includeWebResearch?: boolean;
+    allowPaidTools?: boolean;
+  } = {},
 ): Promise<AgentModelTool[]> {
   const definitions = options.includeV2CanvasTools
     ? [...agentToolDefinitions, ...agentV2ToolDefinitions]
     : agentToolDefinitions;
   return Promise.all(
     definitions
+      .filter((tool) => options.allowPaidTools !== false || !tool.costsCredits)
       .filter(
         (tool) => !["web_search", "web_fetch"].includes(tool.name) || options.includeWebResearch,
       )

@@ -148,6 +148,20 @@ async function retryGenerationTasksInternal(input: {
       ),
     );
   if (retryInputs.length === 0) return [];
+  if (
+    retryInputs.some(
+      (t) =>
+        "metadata" in t.requestPayload &&
+        t.requestPayload.metadata &&
+        typeof t.requestPayload.metadata === "object" &&
+        "deliverable" in t.requestPayload.metadata,
+    )
+  )
+    throw new GenerationTaskSubmissionError(
+      "Use the quoted slot retry",
+      409,
+      "DELIVERABLE_RETRY_REQUIRED",
+    );
   const reviewedInputs = new Map(retryInputs.map((task) => [task.id, task]));
   const existingRetryKeys = new Set(
     input.retryRequestId && retryInputs.length > 0

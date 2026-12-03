@@ -18,6 +18,10 @@ interface PersistedMessageInput {
 }
 
 interface StartAgentRunInput {
+  onCreated?: (
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+    runId: string,
+  ) => Promise<void>;
   runId?: string;
   projectId: string;
   userId: string;
@@ -193,6 +197,7 @@ export async function startAgentRun(input: StartAgentRunInput) {
       })
       .returning({ id: agentRuns.id });
 
+    await input.onCreated?.(tx, agentRun.id);
     await tx.insert(agentEvents).values([
       {
         runId: agentRun.id,

@@ -61,6 +61,7 @@ export * from "./schemas/common";
 // Decompose image schemas
 export * from "./schemas/decompose-image";
 export * from "./schemas/deliverable-execution";
+export * from "./schemas/deliverable-render";
 // Development-only schemas
 export * from "./schemas/dev";
 export * from "./schemas/edit-text-lab";

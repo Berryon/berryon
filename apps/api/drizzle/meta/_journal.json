@@ -421,6 +421,13 @@
       "when": 1796205199295,
       "tag": "0059_credit_records_task_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796275073760,
+      "tag": "0060_agent_deliverable_execution",
+      "breakpoints": true
     }
   ]
 }

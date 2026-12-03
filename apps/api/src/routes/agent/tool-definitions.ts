@@ -62,7 +62,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "generate_image",
     description: buildImageDescription(),
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       exactLogo: exactLogoInputSchema
         .optional()
         .describe(

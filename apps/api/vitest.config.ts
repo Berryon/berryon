@@ -112,7 +112,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "database",
-          include: ["src/**/*.test.ts"],
+          include: ["src/**/*.test.ts", "scripts/deliverables-v1/execution.test.ts"],
           exclude: [...unitTests, "src/routes/agent/agent-image-context-eval.test.ts"],
           setupFiles: ["./src/test/setup.ts"],
         },

@@ -254,7 +254,7 @@ export function toNativeSkill(skill: ProductSkillDefinition) {
 
 export function getNativeSkills(selected?: ProductSkillDefinition) {
   return productSkillRegistry
-    .filter(skillIsEnabled)
+    .filter((skill) => skill.category === "style" && skillIsEnabled(skill))
     .map((skill) => toNativeSkill(selected?.id === skill.id ? selected : skill));
 }
 

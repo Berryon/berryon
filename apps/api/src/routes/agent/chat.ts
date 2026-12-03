@@ -1,5 +1,3 @@
-import { designEvalModelFetch } from "../../lib/agent-model/design-eval-limits";
-import { assertMediaResourceAccess, collectMediaReferences } from "../../lib/media-resource-access";
 /**
  * Agent Chat Route
  * POST / — SSE streaming endpoint for AI agent conversation
@@ -16,6 +14,8 @@ import {
   agentGenerationOverridesSchema,
   agentRunDoneSchema,
   type BrandContext,
+  deliverableBindingsSchema,
+  isSkillCreationRequest,
   MAX_AGENT_COMPOSER_REFERENCES,
   mediaReferenceSchema,
 } from "@repo/shared";
@@ -28,14 +28,17 @@ import { agentRunInputs, agentRuns, agentSteps } from "../../db/schema";
 import { env } from "../../env";
 import { AgentChatRateLimitError, agentChatRateLimit } from "../../lib/agent-chat-rate-limit";
 import { resolveAgentImageDataUrl } from "../../lib/agent-image-resolver";
+import { designEvalModelFetch } from "../../lib/agent-model/design-eval-limits";
 import { createAgentModelAdapter } from "../../lib/agent-model/factory";
 import type { AgentModelAdapter } from "../../lib/agent-model/types";
 import { buildBrandContextForAgent, readBrandBrief } from "../../lib/brand-brief-store";
 import { agentClearanceSessionId } from "../../lib/generation-clearance-policy";
+import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { appLogger } from "../../lib/logger";
+import { assertMediaResourceAccess, collectMediaReferences } from "../../lib/media-resource-access";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
-import { errors, ok } from "../../lib/response";
+import { err, errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { type AgentRequestSnapshotRef, storeAgentRequestSnapshot } from "./agent-log-store";
 import { writeSessionLog } from "./agent-logger";
@@ -49,6 +52,7 @@ import {
   withConversationRevisions,
 } from "./conversation-image-revisions";
 import { briaDecompositionInformation, isBriaInformationQuestion } from "./decompose-intent";
+import { recoverChat, submitQuotedChat } from "./deliverables/routes";
 import { resolveGenerationPlaceholders } from "./generation-placeholders";
 import { loadRecentGenerationTaskContext } from "./generation-task-context";
 import { ImagePinError, prepareMessagePins } from "./image-pins";
@@ -85,6 +89,9 @@ const chatRequestSchema = z
     canvasContext: agentContextSchema,
     selectedSkillId: z.string().min(1).max(64).optional(),
     clientSubmissionId: z.guid().optional(),
+    quoteToken: z.string().min(1).max(256).optional(),
+    direction: z.string().trim().max(4000).optional(),
+    roleBindings: deliverableBindingsSchema.optional(),
     selectedSkillVersion: z.string().min(1).max(128).optional(),
     generationOverrides: agentGenerationOverridesSchema.optional(),
     referenceImages: z.array(mediaReferenceSchema).max(MAX_AGENT_COMPOSER_REFERENCES).optional(),
@@ -108,6 +115,8 @@ export type ChatRequest = Omit<ParsedChatRequest, "message"> & {
 
 const chatRoute = new Hono();
 chatRoute.onError((error, c) => {
+  if (error instanceof GenerationTaskSubmissionError)
+    return err(c, error.status, error.message, error.code, undefined, error.details);
   if (error instanceof AgentChatRateLimitError) return error.response(c);
   throw error;
 });
@@ -215,6 +224,7 @@ chatRoute.post("/", async (c) => {
           eq(agentRuns.clientSubmissionId, body.clientSubmissionId),
         ),
       );
+    if (existing && body.quoteToken) return recoverChat(c, body, session.user.id, existing.runId);
     if (existing) return ok(c, { runId: existing.runId, duplicate: true });
     const [acceptedSteer] = await db
       .select({ runId: agentRunInputs.runId })
@@ -270,6 +280,10 @@ chatRoute.post("/", async (c) => {
   if (body.moodboardId && !moodboardContext) {
     return errors.notFound(c, "Moodboard not found");
   }
+
+  if (body.quoteToken) return submitQuotedChat(c, body, session.user.id, session.session.id);
+  if (body.roleBindings && !body.selectedSkillId)
+    return errors.badRequest(c, "Choose a skill for the bound inputs");
 
   const retrySkill =
     body.selectedSkillVersion && body.selectedSkillId
@@ -371,6 +385,17 @@ chatRoute.post("/", async (c) => {
     return completeWithText("skill-router", buildProductSkillChoiceMessage(skillRoute));
   }
 
+  const discussingPack = skillRoute.skill && skillRoute.skill.category !== "style";
+  if (
+    discussingPack &&
+    isSkillCreationRequest(
+      body.content
+        ? body.content.flatMap((part) => (part.type === "text" ? [part.content] : [])).join("")
+        : body.message,
+    )
+  ) {
+    return errors.badRequest(c, "Approve the deliverable quote before creation");
+  }
   const questionContext = { userMessage: body.message };
   if (isBriaInformationQuestion(questionContext)) {
     return completeWithText("decomposition-info", briaDecompositionInformation(questionContext));
@@ -479,6 +504,7 @@ chatRoute.post("/", async (c) => {
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
   const agentTools = await buildAgentTools({
     includeV2CanvasTools: Boolean(mastraModel),
+    allowPaidTools: !discussingPack,
     includeWebResearch: includeAgentWebResearch(),
   });
   const sessionRequest = buildAgentSessionRequest({

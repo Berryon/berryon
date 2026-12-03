@@ -43,6 +43,8 @@ const CLEANUP_TABLES = [
   "agent_run_inputs",
   "agent_events",
   "agent_steps",
+  "agent_deliverable_attempts",
+  "agent_deliverables",
   "agent_runs",
   "agent_messages",
   "referrals",

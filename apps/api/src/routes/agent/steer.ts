@@ -93,6 +93,8 @@ const steerRoute = new Hono()
         }
         if ((skillId || body.selectedSkillVersion) && !skill)
           return errors.badRequest(c, "Skill version is not available");
+        if (skill && skill.category !== "style")
+          return errors.conflict(c, "Start a quoted skill submission to execute this pack");
         if (skill) {
           const text = body.content
             .flatMap((part) => (part.type === "text" ? [part.content] : []))
