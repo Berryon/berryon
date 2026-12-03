@@ -60,6 +60,7 @@ export * from "./schemas/brand-brief";
 export * from "./schemas/common";
 // Decompose image schemas
 export * from "./schemas/decompose-image";
+export * from "./schemas/deliverable-execution";
 // Development-only schemas
 export * from "./schemas/dev";
 export * from "./schemas/edit-text-lab";
