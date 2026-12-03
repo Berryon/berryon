@@ -127,6 +127,12 @@ test("claimed drafts retain every field but cannot automatically submit on reloa
     ...createPendingGenerationDraft("prompt", createDefaultGenerationParams(), {
       referenceImages: ["https://example.com/image.png"],
     }),
+    homeSubmission: {
+      clientSubmissionId: crypto.randomUUID(),
+      catalogVersion: "v2",
+      roleBindings: { points: ["Soft", "Durable"] },
+      quoteToken: "test-quote",
+    },
     autoSubmit: false,
   };
   savePendingGenerationDraft("p", draft, storage);

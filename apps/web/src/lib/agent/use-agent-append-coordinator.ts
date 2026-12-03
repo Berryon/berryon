@@ -260,6 +260,7 @@ export function useAgentAppendCoordinator(options: {
         projectId: expected.projectId,
         content: item.snapshot.document.content,
         moodboardId: item.snapshot.moodboardId,
+        homeSubmission: item.snapshot.homeSubmission,
         skillTitle: item.snapshot.document.skill?.title,
         skillVersion: item.snapshot.document.skill?.version,
         clientSubmissionId: item.clientSubmissionId,
@@ -493,7 +494,12 @@ export function useAgentAppendCoordinator(options: {
       )
         return;
       const agent = useAgentStore.getState();
-      if (intent === "steer" && agent.isWorking && !hasComposerPins(normalized.document.content)) {
+      if (
+        intent === "steer" &&
+        agent.isWorking &&
+        !normalized.homeSubmission &&
+        !hasComposerPins(normalized.document.content)
+      ) {
         if (!agent.activeRunId || agent.activeProjectId !== expected.projectId || steering.current)
           return;
         const pending = useAgentAppendQueue.getState().pendingSteers;

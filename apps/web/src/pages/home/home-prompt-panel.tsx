@@ -17,6 +17,9 @@ interface HomePromptReferenceFile {
   status: "uploading" | "ready" | "failed";
 }
 interface HomePromptPanelProps {
+  taskFields?: React.ReactNode;
+  estimate?: string;
+  taskValid?: boolean;
   currentPrompt: string;
   setCurrentPrompt: (value: string) => void;
   isCreating: boolean;
@@ -30,6 +33,9 @@ interface HomePromptPanelProps {
 }
 
 export function HomePromptPanel({
+  taskFields,
+  estimate,
+  taskValid,
   currentPrompt,
   setCurrentPrompt,
   isCreating,
@@ -56,7 +62,7 @@ export function HomePromptPanel({
     ).length > 0;
   const canCreate =
     !isCreating &&
-    !photoIssues &&
+    (taskValid ?? !photoIssues) &&
     referenceFiles.every((reference) => reference.status === "ready") &&
     (Boolean(selectedSkill) || currentPrompt.trim().length > 0 || readyCount > 0);
   const handleDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
@@ -87,6 +93,7 @@ export function HomePromptPanel({
           onDragLeave={() => setIsDraggingReference(false)}
           onDrop={handleDrop}
         >
+          {taskFields}
           <div className="flex items-start gap-3 px-2 py-2">
             <div className="shrink-0 pt-0.5">
               <ReferenceUploadControl
@@ -103,7 +110,7 @@ export function HomePromptPanel({
               disabled={isCreating}
               canSubmit={canCreate}
               onSubmit={onCreate}
-              placeholder={t("home.promptPlaceholder")}
+              placeholder={t(taskFields ? "home.catalog.notes" : "home.promptPlaceholder")}
             />
           </div>
           {referenceFiles.some((reference) => reference.status === "uploading") && (
@@ -118,6 +125,7 @@ export function HomePromptPanel({
           )}
           <div className="mt-2 flex items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">{t("home.promptHint")}</p>
+            {estimate && <span className="ml-auto text-xs">{estimate}</span>}
             <button
               type="button"
               onClick={onCreate}
@@ -133,7 +141,7 @@ export function HomePromptPanel({
               )}
             </button>
           </div>
-          {selectedSkill && ((optionalPhoto && readyCount === 0) || photoIssues) ? (
+          {!taskFields && selectedSkill && ((optionalPhoto && readyCount === 0) || photoIssues) ? (
             <p className="mt-2 text-xs text-muted-foreground" role="status">
               {t(photoIssues ? "home.skills.requiredPhoto" : "home.skills.optionalReference")}
             </p>

@@ -22,7 +22,10 @@ import { useSession } from "@/lib/auth-client";
 import { onComposerReferenceRequest } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { normalizeImageFile } from "@/lib/image-upload-file";
-import { discardPendingGenerationDraft } from "@/lib/pending-generation-draft-storage";
+import {
+  discardPendingGenerationDraft,
+  readPendingGenerationDraft,
+} from "@/lib/pending-generation-draft-storage";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -442,7 +445,23 @@ export function ChatPanelComposer({
       let directClearedRevision: number | null = null;
       let sent = false;
       try {
-        if (snapshot.skill) await assertSkillSubmission(snapshot.skill.skillId, text, photos);
+        const pending = readPendingGenerationDraft(projectId);
+        const homeSubmission =
+          pending &&
+          pending.skill?.skillId === snapshot.skill?.skillId &&
+          pending.prompt.trim() === text.trim() &&
+          JSON.stringify(pending.referenceImages ?? []) === JSON.stringify(photos) &&
+          !snapshot.pins.length
+            ? pending.homeSubmission
+            : undefined;
+        if (snapshot.skill)
+          await assertSkillSubmission(
+            snapshot.skill.skillId,
+            text,
+            photos,
+            homeSubmission?.roleBindings,
+            homeSubmission?.catalogVersion,
+          );
         const directGeneration = !snapshot.skill && chatComposerMode !== "agent";
         if (directGeneration && (await promptFirstPurchase(session.user.id))) return;
         if (useAIStore.getState().projectId !== projectId) return;
@@ -457,7 +476,12 @@ export function ChatPanelComposer({
         if (!directGeneration) {
           let captured = false;
           await appendCoordinator.submitDraft({
-            snapshot: { document: snapshot, moodboardId: activeMoodboardId, generationOverrides },
+            snapshot: {
+              document: snapshot,
+              moodboardId: activeMoodboardId,
+              generationOverrides,
+              homeSubmission,
+            },
             intent,
             onCaptured: () => {
               captured = true;

@@ -158,6 +158,7 @@ function setup(
     sendAgentMessage: send,
     requestChatScrollToBottom() {},
     activeMoodboardId: null,
+    readPendingGenerationDraft: () => null,
     discardPendingGenerationDraft() {},
     queryClient: { invalidateQueries() {} },
     agentEventKeys: { detail: () => [] },

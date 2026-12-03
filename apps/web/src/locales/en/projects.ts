@@ -1,5 +1,28 @@
 export const projects = {
   home: {
+    catalog: {
+      editBrief: "Edit task wording",
+      notesLimit: "Keep additional direction under 4,001 characters.",
+      names: {
+        "product-listing-pack": "Product listing pack",
+        "social-carousel-pack": "Social carousel",
+        "brand-merch-mockups": "Brand merch mockups",
+        "launch-campaign-pack": "Launch campaign",
+        "game-camera": "Game Camera",
+      },
+      recommended: "Recommended skills",
+      all: "All skills",
+      outputs_one: "{{count}} output",
+      outputs_other: "{{count}} outputs",
+      error: "Could not load skills.",
+      complete: "Complete",
+      incomplete: "Needs input",
+      reference: "Image {{index}}",
+      viewAll: "View all",
+      credits: "{{count}} credits",
+      notes: "Additional direction…",
+      changed: "The skill has changed. Select it again.",
+    },
     title: "What are you creating today?",
     description: "Describe your direction, and AI brings it to life on the canvas",
     quickPromptPlaceholder: "A minimal brand hero image...",

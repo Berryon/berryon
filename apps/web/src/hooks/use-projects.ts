@@ -25,13 +25,15 @@ export { projectKeys };
 export function useProjects(
   page = 1,
   limit = 20,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; ownerId?: string },
   filters: Partial<ProjectListFilters> = {},
 ) {
   const resolved = resolveProjectListFilters(filters);
   const request = projectListRequest({ page, limit, filters: resolved });
   return useQuery({
-    queryKey: projectKeys.list(request),
+    queryKey: options?.ownerId
+      ? [...projectKeys.list(request), options.ownerId]
+      : projectKeys.list(request),
     queryFn: async ({ signal }) => {
       const response = await api.api.projects.list.$post({ json: request }, { init: { signal } });
       const json = (await response.json()) as ApiResponse<ListProjectsResponse>;

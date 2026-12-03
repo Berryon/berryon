@@ -1,6 +1,8 @@
 import { getImageModelConfig, getVideoModelConfig, isOfficialSkillId } from "@repo/shared";
 import type { PendingGenerationDraft } from "@/lib/generation-params";
 
+import { homeSubmissionSchema } from "./home-skill-submission";
+
 const STORAGE_PREFIX = "berryon:pending-generation-draft:";
 
 interface DraftStorage {
@@ -41,6 +43,7 @@ export function savePendingGenerationDraft(
     prompt: draft.prompt,
     mode: draft.mode,
     skill: draft.skill,
+    homeSubmission: draft.homeSubmission,
     params: draft.params,
     recipe: draft.recipe,
     referenceImages: draft.referenceImages,
@@ -72,6 +75,8 @@ export function readPendingGenerationDraft(
     if (!raw) return null;
     const parsed = JSON.parse(raw) as unknown;
     if (!isStoredPendingGenerationDraft(parsed)) return null;
+    if (parsed.homeSubmission && !homeSubmissionSchema.safeParse(parsed.homeSubmission).success)
+      return null;
     if (parsed.mode !== undefined && parsed.mode !== "agent") return null;
     if (
       parsed.skill &&

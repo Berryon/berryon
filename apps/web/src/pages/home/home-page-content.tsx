@@ -1,10 +1,11 @@
+import type { AgentSkillCatalogEntry } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { MAX_VISIBLE_REFERENCE_STACK_ITEMS } from "@/components/canvas/reference-image-stack";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useCreateProject, useProjects } from "@/hooks/use-projects";
+import { useCreateProject } from "@/hooks/use-projects";
 import { assertSkillSubmission } from "@/lib/agent/skill-submission";
 import { createPendingGenerationDraft, type GenerationParams } from "@/lib/generation-params";
 import { readHomeAgentDraft, resolveHomeLaunch, saveHomeAgentDraft } from "@/lib/home-agent-draft";
@@ -18,9 +19,19 @@ import { useAIStore } from "@/stores/use-ai-store";
 import { ExploreFeedSection } from "./explore-feed-section";
 import { HomePromptPanel } from "./home-prompt-panel";
 import { uploadHomeReferenceFile } from "./home-reference-upload";
+import { useHomeSkillQuote } from "./home-skill-quote";
 import { homeSkills } from "./home-skills";
 import { HomeSkillsSection } from "./home-skills-section";
-import { RecentProjectsSection } from "./recent-projects-section";
+import { SkillCatalog, useHomeCatalog } from "./skill-catalog";
+import {
+  cleanTaskBindings,
+  selectTaskFields,
+  type TaskFields,
+  taskBindings,
+  taskIssues,
+  taskText,
+} from "./skill-task-draft";
+import { SkillTaskFields } from "./skill-task-fields";
 
 interface HomePageContentProps {
   isAuthenticated: boolean;
@@ -30,6 +41,7 @@ interface HomePageContentProps {
 interface HomeReferenceFile {
   id: string;
   file?: File;
+  mediaType?: string;
   previewUrl: string;
   uploadedUrl?: string;
   status: "uploading" | "ready" | "failed";
@@ -51,9 +63,8 @@ export function HomePageContent({
 }: HomePageContentProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { data: projectsData, isPending: projectsPending } = useProjects(1, 10, {
-    enabled: isAuthenticated,
-  });
+  const catalog = useHomeCatalog(isAuthenticated);
+  const submissionId = useRef<string | null>(null);
   const createProject = useCreateProject();
   const submittingRef = useRef(false);
   const [isPreparing, setIsPreparing] = useState(false);
@@ -77,10 +88,29 @@ export function HomePageContent({
     launch.referenceImages.map((url, index) => ({
       id: `restored-${index}`,
       previewUrl: url,
+      mediaType: initialDraft?.referenceTypes?.[url],
       uploadedUrl: url,
       status: "ready",
     })),
   );
+  const [fields, setFields] = useState<TaskFields | null>(() =>
+    launch.fresh ? null : (initialDraft?.taskFields ?? null),
+  );
+  const active =
+    isAuthenticated && fields?.skillId === selectedSkill?.skillId
+      ? catalog.data?.find((skill) => skill.id === selectedSkill?.skillId)
+      : undefined;
+  const bindings = active && fields ? taskBindings(active, fields, referenceFiles) : {};
+  const roleBindings = active ? cleanTaskBindings(bindings) : undefined;
+  const locale = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
+  const brief = active
+    ? taskText(active, locale, bindings, currentPrompt, fields?.phrases)
+    : currentPrompt;
+  const editedTemplate = Object.keys(fields?.phrases ?? {}).some((key) =>
+    key.startsWith(`${locale}-`),
+  );
+  const direction = editedTemplate ? brief.trim() : currentPrompt.trim();
+  const quote = useHomeSkillQuote(active, roleBindings ?? {}, direction);
   const referenceFilesRef = useRef<HomeReferenceFile[]>([]);
   const referenceInputRef = useRef<HTMLInputElement>(null);
 
@@ -93,11 +123,17 @@ export function HomePageContent({
       launchIntent: launch.launchIntent,
       prompt: currentPrompt,
       skill: selectedSkill,
+      taskFields: fields ?? undefined,
+      referenceTypes: Object.fromEntries(
+        referenceFiles.flatMap((ref) =>
+          ref.uploadedUrl && ref.mediaType ? [[ref.uploadedUrl, ref.mediaType]] : [],
+        ),
+      ),
       referenceImages: referenceFiles.flatMap((reference) =>
         reference.uploadedUrl ? [reference.uploadedUrl] : [],
       ),
     });
-  }, [currentPrompt, selectedSkill, referenceFiles, launch.launchIntent]);
+  }, [currentPrompt, selectedSkill, referenceFiles, launch.launchIntent, fields]);
 
   useEffect(() => {
     if (isSessionPending || !launch.generationIntent) return;
@@ -199,6 +235,7 @@ export function HomePageContent({
       const nextReferences = acceptedFiles.map((file, index) => ({
         id: `home-ref-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`,
         file,
+        mediaType: file.type,
         previewUrl: URL.createObjectURL(file),
         status: "uploading" as const,
       }));
@@ -256,8 +293,15 @@ export function HomePageContent({
       toast.error(t("home.referenceUpload.failed"));
       return;
     }
-    const draft = createPendingGenerationDraft(prompt, params, {
-      referenceImages,
+    const selectedImages = active?.inputs
+      .filter((role) => role.kind === "image")
+      .flatMap((role) =>
+        (bindings[role.key] ?? []).map((value) =>
+          typeof value === "string" ? value : value.resource,
+        ),
+      );
+    const draft = createPendingGenerationDraft(brief, params, {
+      referenceImages: selectedImages ?? referenceImages,
     });
     draft.mode = "agent";
     if (skill) draft.skill = skill;
@@ -271,7 +315,27 @@ export function HomePageContent({
     submittingRef.current = true;
     setIsPreparing(true);
     try {
-      if (skill) await assertSkillSubmission(skill.skillId, prompt, referenceImages);
+      if (fields && skill && fields.version !== active?.version)
+        throw new Error(t("home.catalog.changed"));
+      if (skill)
+        await assertSkillSubmission(
+          skill.skillId,
+          prompt,
+          draft.referenceImages ?? [],
+          active ? bindings : undefined,
+          active?.version,
+        );
+      if (active && active.category !== "style" && direction.length > 4000)
+        throw new Error(t("home.catalog.notesLimit"));
+      const quoteToken = await quote.confirm();
+      submissionId.current ??= crypto.randomUUID();
+      draft.homeSubmission = {
+        clientSubmissionId: submissionId.current,
+        catalogVersion: active?.version,
+        roleBindings,
+        direction: active && active.category !== "style" ? direction : undefined,
+        quoteToken,
+      };
       const project = pendingProjectRef.current
         ? { id: pendingProjectRef.current }
         : await createProject.mutateAsync({
@@ -285,6 +349,7 @@ export function HomePageContent({
       }
       setCurrentPrompt("");
       setSelectedSkill(null);
+      setFields(null);
       saveHomeAgentDraft(null);
       clearReferenceFiles();
       navigate(getCanvasRoute(project.id));
@@ -312,9 +377,18 @@ export function HomePageContent({
     });
   };
 
-  const recentProjects = projectsData?.projects || [];
+  function handleUseSkill(skill: AgentSkillCatalogEntry, title: string) {
+    setFields((previous) => selectTaskFields(skill, previous));
+    setSelectedSkill({ skillId: skill.id, title });
+    requestAnimationFrame(() => {
+      const input =
+        document.querySelector<HTMLElement>("[data-missing=true]") ??
+        document.querySelector<HTMLElement>("[data-home-prompt-input]");
+      input?.scrollIntoView({ block: "center" });
+      input?.focus({ preventScroll: true });
+    });
+  }
   const isCreatingProject = isPreparing || createProject.isPending;
-  const shouldShowRecentProjects = isAuthenticated;
 
   return (
     <>
@@ -336,7 +410,37 @@ export function HomePageContent({
         currentPrompt={currentPrompt}
         setCurrentPrompt={setCurrentPrompt}
         selectedSkill={selectedSkill}
-        onSkillChange={setSelectedSkill}
+        onSkillChange={(skill) => {
+          setSelectedSkill(skill);
+          if (!skill) setFields(null);
+        }}
+        taskValid={
+          fields && isAuthenticated
+            ? Boolean(active && !taskIssues(active, bindings).length)
+            : undefined
+        }
+        taskFields={
+          active &&
+          fields && (
+            <SkillTaskFields
+              skill={active}
+              locale={locale}
+              fields={fields}
+              bindings={bindings}
+              refs={referenceFiles}
+              onPhraseChange={(key, text) =>
+                setFields({ ...fields, phrases: { ...fields.phrases, [key]: text } })
+              }
+              onPick={openReferencePicker}
+              onChange={(key, values) =>
+                setFields({ ...fields, values: { ...fields.values, [key]: values } })
+              }
+            />
+          )
+        }
+        estimate={
+          quote.total !== undefined ? t("home.catalog.credits", { count: quote.total }) : undefined
+        }
         isCreating={isCreatingProject}
         onCreate={handleQuickCreate}
         referenceFiles={referenceFiles}
@@ -344,25 +448,30 @@ export function HomePageContent({
         onReferenceFilesDrop={acceptReferenceFiles}
         onRemoveReferenceFile={removeReferenceFile}
       />
-      {shouldShowRecentProjects && (
-        <RecentProjectsSection recentProjects={recentProjects} isLoading={projectsPending} />
+      {isAuthenticated ? (
+        <SkillCatalog
+          catalog={catalog}
+          selected={selectedSkill?.skillId}
+          locale={locale}
+          onUse={handleUseSkill}
+        />
+      ) : (
+        <Tabs defaultValue="skills" className="mt-3">
+          <TabsList aria-label={t("home.tabs.label")}>
+            <TabsTrigger value="skills">{t("home.tabs.skills")}</TabsTrigger>
+            <TabsTrigger value="showcase">{t("home.tabs.showcase")}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="skills" className="mt-3">
+            <HomeSkillsSection
+              selectedSkillId={selectedSkill?.skillId ?? null}
+              onSelect={handleSelectSkill}
+            />
+          </TabsContent>
+          <TabsContent value="showcase" className="mt-3">
+            <ExploreFeedSection className="mt-0" />
+          </TabsContent>
+        </Tabs>
       )}
-
-      <Tabs defaultValue="skills" className="mt-3">
-        <TabsList aria-label={t("home.tabs.label")}>
-          <TabsTrigger value="skills">{t("home.tabs.skills")}</TabsTrigger>
-          <TabsTrigger value="showcase">{t("home.tabs.showcase")}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="skills" className="mt-3">
-          <HomeSkillsSection
-            selectedSkillId={selectedSkill?.skillId ?? null}
-            onSelect={handleSelectSkill}
-          />
-        </TabsContent>
-        <TabsContent value="showcase" className="mt-3">
-          <ExploreFeedSection className="mt-0" />
-        </TabsContent>
-      </Tabs>
     </>
   );
 }

@@ -1,5 +1,28 @@
 export const projects = {
   home: {
+    catalog: {
+      editBrief: "编辑任务描述",
+      notesLimit: "补充要求最多可填写 4000 个字符。",
+      names: {
+        "product-listing-pack": "电商上架套图",
+        "social-carousel-pack": "社媒轮播套图",
+        "brand-merch-mockups": "品牌周边样机",
+        "launch-campaign-pack": "发布活动视觉包",
+        "game-camera": "游戏相机",
+      },
+      recommended: "推荐技能",
+      all: "全部技能",
+      outputs_one: "{{count}} 张成品",
+      outputs_other: "{{count}} 张成品",
+      error: "技能加载失败。",
+      complete: "已填写",
+      incomplete: "待填写",
+      reference: "图片 {{index}}",
+      viewAll: "查看全部",
+      credits: "{{count}} 积分",
+      notes: "补充创作要求…",
+      changed: "技能已更新，请重新选择。",
+    },
     title: "今天想做什么？",
     description: "描述你的创意方向，AI 在画布上把它变成可视化的素材",
     quickPromptPlaceholder: "一张极简风格的品牌主视觉……",

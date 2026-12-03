@@ -11,7 +11,7 @@ import {
   Sidebar,
 } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { BetaBadge } from "@/components/common/beta-badge";
@@ -31,6 +31,7 @@ import { getFeatureGuideUrl } from "@/lib/feature-guide";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { siteUrl } from "../../../marketing/lib/routes";
+import { SidebarRecents } from "./sidebar-recents";
 
 const MARKETING_CHANGELOG_URL = siteUrl("/changelog");
 const MOBILE_SIDEBAR_NAVIGATION_STATE = { restoreMobileMenuFocus: true } as const;
@@ -260,15 +261,23 @@ export function AppSidebar({
                   {navContent}
                 </a>
               ) : (
-                <Link
-                  key={item.href}
-                  to={item.href}
-                  state={navigationState}
-                  onClick={handleInternalNavigation}
-                  className={navClassName}
-                >
-                  {navContent}
-                </Link>
+                <Fragment key={item.href}>
+                  <Link
+                    to={item.href}
+                    state={navigationState}
+                    onClick={handleInternalNavigation}
+                    className={navClassName}
+                  >
+                    {navContent}
+                  </Link>
+                  {item.href === ROUTES.PROJECTS && session?.user.id && (
+                    <SidebarRecents
+                      ownerId={session.user.id}
+                      onNavigate={handleInternalNavigation}
+                      state={navigationState}
+                    />
+                  )}
+                </Fragment>
               );
             }
 

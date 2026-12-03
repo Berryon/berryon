@@ -1,9 +1,18 @@
 import { isOfficialSkillId } from "@repo/shared";
+import { z } from "zod";
 import { parseMarketingLaunchIntent } from "./marketing-launch-intent";
 import { HOME_RESUME_QUERY } from "./routes";
 
 const KEY = "berryon:home-agent-draft";
+const taskFieldsSchema = z.object({
+  phrases: z.record(z.string(), z.string()).optional(),
+  skillId: z.string(),
+  version: z.string(),
+  values: z.record(z.string(), z.array(z.string()).max(32)),
+});
 export interface HomeAgentDraft {
+  taskFields?: z.infer<typeof taskFieldsSchema>;
+  referenceTypes?: Record<string, string>;
   launchIntent?: string;
   prompt: string;
   skill: { skillId: string; title: string } | null;
@@ -22,6 +31,12 @@ export function readHomeAgentDraft(): HomeAgentDraft | null {
       return null;
     return {
       ...(typeof draft.launchIntent === "string" ? { launchIntent: draft.launchIntent } : {}),
+      ...(taskFieldsSchema.safeParse(draft.taskFields).success
+        ? { taskFields: draft.taskFields }
+        : {}),
+      ...(z.record(z.string(), z.string()).safeParse(draft.referenceTypes).success
+        ? { referenceTypes: draft.referenceTypes }
+        : {}),
       prompt: draft.prompt,
       skill: isOfficialSkillId(draft.skill?.skillId) ? draft.skill : null,
       referenceImages: draft.referenceImages.filter(

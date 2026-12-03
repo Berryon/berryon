@@ -8,11 +8,6 @@ const homeContentSource = readFileSync(
   resolve(import.meta.dirname, "./home-page-content.tsx"),
   "utf8",
 );
-const useProjectsSource = readFileSync(
-  resolve(import.meta.dirname, "../../hooks/use-projects.ts"),
-  "utf8",
-);
-
 test("signed-out home uses the same home content without blocking initial paint on session loading", () => {
   assert.doesNotMatch(homeSource, /function PublicHomePage/);
   assert.doesNotMatch(homeSource, /<LoadingScreen/);
@@ -23,20 +18,11 @@ test("signed-out home uses the same home content without blocking initial paint 
 });
 
 test("home skips private project fetching while signed out", () => {
-  assert.match(useProjectsSource, /options\?: \{ enabled\?: boolean \}/);
-  assert.match(homeContentSource, /useProjects\(1, 10, \{\s*enabled: isAuthenticated,\s*\}\)/);
+  assert.doesNotMatch(homeContentSource, /useProjects\(/);
 });
 
 test("signed-out project actions on home route through login", () => {
   assert.match(homeContentSource, /navigate\(ROUTES\.LOGIN, \{ state: \{ from: location \} \}\)/);
-});
-
-test("recent projects are auth-gated without hiding the signed-in empty state", () => {
-  assert.match(homeContentSource, /const shouldShowRecentProjects = isAuthenticated;/);
-  assert.match(
-    homeContentSource,
-    /shouldShowRecentProjects && (?:\(\s*)?<RecentProjectsSection\s+recentProjects=\{recentProjects\}/,
-  );
 });
 
 test("home hides canvas starter cases while the entrypoint is paused", () => {

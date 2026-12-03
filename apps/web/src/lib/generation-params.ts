@@ -80,6 +80,7 @@ export interface GenerationParams {
 }
 
 export interface PendingGenerationDraft {
+  homeSubmission?: import("./home-skill-submission").HomeSubmission;
   mode?: "agent";
   skill?: { skillId: string; title: string };
   autoSubmit?: boolean;

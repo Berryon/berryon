@@ -37,7 +37,7 @@ const snapshot = (text = "first"): AgentAppendSnapshot => ({
           },
           {
             type: "composerSkill",
-            attrs: { skillId: "test-skill", title: "Test", version: "recipe-v1" },
+            attrs: { skillId: "photo-to-crayon", title: "Test", version: "recipe-v1" },
           },
         ],
       },
@@ -174,4 +174,23 @@ test("an unacknowledged current submission reserves a recovery slot", () => {
     hasUnresolvedAppendInput({ ...owner, userId: "other" }, item.snapshot.document.content),
     false,
   );
+});
+
+test("a captured home submission keeps its identity through reload and loses its quote after editing", () => {
+  start();
+  const homeSubmission = {
+    clientSubmissionId: crypto.randomUUID(),
+    catalogVersion: "v2",
+    roleBindings: { subject: ["lamp"] },
+    quoteToken: "approved",
+  };
+  const item = enqueueAppendSnapshot(owner, { ...snapshot(), homeSubmission })!;
+  assert.equal(item.clientSubmissionId, homeSubmission.clientSubmissionId);
+  hydrateAppendQueue(null);
+  hydrateAppendQueue(owner);
+  assert.deepEqual(useAgentAppendQueue.getState().items[0].snapshot.homeSubmission, homeSubmission);
+  assert.equal(editAppendItem(owner, item.id, snapshot("new brief").document), true);
+  const edited = useAgentAppendQueue.getState().items[0];
+  assert.equal(edited.snapshot.homeSubmission, undefined);
+  assert.notEqual(edited.clientSubmissionId, item.clientSubmissionId);
 });

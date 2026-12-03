@@ -14,6 +14,8 @@ import {
 } from "@/components/canvas/chat-composer-document";
 import { createAgentSubmissionFingerprint } from "@/lib/agent/agent-submission";
 
+import { type HomeSubmission, homeSubmissionSchema } from "@/lib/home-skill-submission";
+
 export type AgentAppendPauseReason =
   | "stopped"
   | "failed"
@@ -25,6 +27,7 @@ export type AgentAppendPauseReason =
   | "gated"
   | "uncertain";
 export interface AgentAppendSnapshot {
+  homeSubmission?: HomeSubmission;
   document: SerializedComposerDocument;
   moodboardId: string | null;
   generationOverrides?: AgentGenerationOverrides;
@@ -136,7 +139,10 @@ export function normalizeAppendSnapshot(value: unknown): AgentAppendSnapshot | n
       .optional()
       .safeParse(input.generationOverrides);
     if (!overrides.success) return null;
+    const home = homeSubmissionSchema.optional().safeParse(input.homeSubmission);
+    if (!home.success) return null;
     return {
+      ...(home.data ? { homeSubmission: home.data } : {}),
       document,
       moodboardId: input.moodboardId,
       ...(overrides.data ? { generationOverrides: overrides.data } : {}),
@@ -257,7 +263,7 @@ export function hydrateAppendQueue(owner: AgentAppendOwner | null) {
 export function createAppendItem(snapshot: AgentAppendSnapshot): AgentAppendQueueItem {
   return {
     id: crypto.randomUUID(),
-    clientSubmissionId: crypto.randomUUID(),
+    clientSubmissionId: snapshot.homeSubmission?.clientSubmissionId ?? crypto.randomUUID(),
     snapshot,
     createdAt: new Date().toISOString(),
     status: "queued",
@@ -294,7 +300,11 @@ export function editAppendItem(
 ): boolean {
   const item = useAgentAppendQueue.getState().items.find((entry) => entry.id === id);
   if (item?.status !== "queued") return false;
-  const snapshot = normalizeAppendSnapshot({ ...item.snapshot, document });
+  const snapshot = normalizeAppendSnapshot({
+    ...item.snapshot,
+    document,
+    homeSubmission: undefined,
+  });
   if (!snapshot) return false;
   const atoms = (doc: SerializedComposerDocument) =>
     JSON.stringify(doc.content.filter((segment) => segment.type !== "text"));

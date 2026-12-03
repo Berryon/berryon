@@ -11,7 +11,7 @@ import type {
   AgentMessageSegment,
   AgentRunState,
 } from "@repo/shared";
-import { isOfficialSkillId } from "@repo/shared";
+import { isAgentEffectSkillId, isOfficialSkillId } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { ensureGenerationTurnstileClearance } from "@/components/auth/turnstile-widget";
 import { trimComposerContent } from "@/components/canvas/chat-composer-document";
@@ -30,6 +30,7 @@ import {
 import { buildCanvasContextWithSavedImages } from "./serialize-shapes";
 
 export interface SendMessageOptions {
+  homeSubmission?: import("@/lib/home-skill-submission").HomeSubmission;
   editor: Editor;
   projectId: string;
   content: AgentComposerSegment[];
@@ -61,6 +62,7 @@ export async function sendAgentMessageDetailed({
   content: rawContent,
   moodboardId,
   skillTitle,
+  homeSubmission,
   skillVersion,
   clientSubmissionId: explicitSubmissionId,
   generationOverrides: explicitOverrides,
@@ -128,6 +130,14 @@ export async function sendAgentMessageDetailed({
       content,
       canvasContext,
       generationOverrides,
+      ...(homeSubmission &&
+        selectedSkillId &&
+        !isAgentEffectSkillId(selectedSkillId) && {
+          roleBindings: homeSubmission.roleBindings,
+          selectedSkillVersion: homeSubmission.catalogVersion,
+          direction: homeSubmission.direction,
+          quoteToken: homeSubmission.quoteToken,
+        }),
       ...(selectedSkillId ? { selectedSkillId } : {}),
       ...(selectedSkillId && skillVersion && skillVersion !== "pending"
         ? { selectedSkillVersion: skillVersion }
