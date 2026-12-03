@@ -14,6 +14,25 @@ describe("native skill runtime router", () => {
       formatSkillActivation(getNativeSkills()[0]!),
     );
   });
+  it.each([
+    "retro-geometric-poster-maker",
+    "big-head-photo-maker",
+    "ai-80s-style",
+    "photo-to-crayon",
+  ])("resolves chosen inputs for %s before model dispatch", (selectedSkillId) => {
+    for (const count of [0, 1, 2]) {
+      const photos = ["a", "b"].slice(0, count);
+      const result = routeProductSkill({ selectedSkillId, message: "Create an image", photos });
+      const required = selectedSkillId !== "photo-to-crayon";
+      const reason = count === 0 ? "missing" : "ambiguous";
+      expect(result.inputIssues).toEqual(
+        required && count !== 1 ? [{ role: "photo", reason }] : [],
+      );
+    }
+    expect(
+      routeProductSkill({ selectedSkillId, message: "How does this work?" }).inputIssues,
+    ).toEqual([]);
+  });
   it("does not force a Skill from keywords", () => {
     expect(routeProductSkill({ message: "帮我做一个 logo" })).toMatchObject({
       kind: "none",

@@ -1,6 +1,16 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
+import { AGENT_DELIVERABLE_SKILL_IDS } from "@repo/shared";
+import {
+  removeUnsupportedComposerSkills,
+  serializeComposerDocument,
+} from "../components/canvas/chat-composer-document";
+import { createDefaultGenerationParams, createPendingGenerationDraft } from "./generation-params";
 import { readHomeAgentDraft, resolveHomeLaunch, saveHomeAgentDraft } from "./home-agent-draft";
+import {
+  readPendingGenerationDraft,
+  savePendingGenerationDraft,
+} from "./pending-generation-draft-storage";
 
 class MemoryStorage {
   private readonly values = new Map<string, string>();
@@ -133,4 +143,34 @@ test("restoring a home draft drops an obsolete skill and keeps text and referenc
     saveHomeAgentDraft(draft);
     assert.deepEqual(readHomeAgentDraft(), { ...draft, skill: null });
   });
+});
+
+test("reserved pack selections round trip across home, pending draft and editor", () => {
+  for (const skillId of AGENT_DELIVERABLE_SKILL_IDS) {
+    const skill = { skillId, title: "Fixture", version: "v1" };
+    const home = { prompt: "my notes", skill, referenceImages: [] };
+    withSessionStorage(new MemoryStorage(), () => {
+      saveHomeAgentDraft(home);
+      assert.deepEqual(readHomeAgentDraft(), home);
+    });
+    const pending = {
+      ...createPendingGenerationDraft(home.prompt, createDefaultGenerationParams()),
+      skill,
+      mode: "agent" as const,
+    };
+    const storage = new MemoryStorage();
+    savePendingGenerationDraft("project", pending, storage);
+    const restored = readPendingGenerationDraft("project", storage);
+    assert.deepEqual(restored?.skill, skill);
+    const doc = serializeComposerDocument(
+      removeUnsupportedComposerSkills({
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "composerSkill", attrs: restored?.skill }] },
+        ],
+      }),
+    );
+    assert.deepEqual(doc.content, [{ type: "skill", skillId }]);
+    assert.deepEqual(doc.skill, skill);
+  }
 });

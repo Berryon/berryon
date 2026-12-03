@@ -259,12 +259,14 @@ export const chat = {
     },
   },
   skills: {
+    unavailable: "This skill is unavailable.",
+    completeInputs: "Complete the required inputs: {{roles}}.",
     title: "Skill",
     loading: "Loading skills…",
     empty: "No skills available",
     originalLabel: "Original",
     resultLabel: "Example result",
-    requiredPhoto: "Add a photo to use as the source for your poster.",
+    requiredPhoto: "Choose exactly one source photo.",
     optionalReference:
       "Reference images are optional; describe a scene to create a new image in this style.",
     useSkill: "Use this skill",

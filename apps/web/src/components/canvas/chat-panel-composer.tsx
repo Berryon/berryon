@@ -1,4 +1,5 @@
 import { UploadSimpleIcon } from "@phosphor-icons/react";
+import { styleSkillInputs } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   type ChangeEvent,
@@ -15,6 +16,7 @@ import { toast } from "sonner";
 import { useValue } from "tldraw";
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
+import { assertSkillSubmission } from "@/lib/agent/skill-submission";
 import { useAgentAppendCoordinator } from "@/lib/agent/use-agent-append-coordinator";
 import { useSession } from "@/lib/auth-client";
 import { onComposerReferenceRequest } from "@/lib/canvas-events";
@@ -383,6 +385,13 @@ export function ChatPanelComposer({
         return;
       }
 
+      const text = snapshot.content
+        .flatMap((part) => (part.type === "text" ? [part.content] : []))
+        .join("");
+      const photos = [
+        ...snapshot.references.map((ref) => ref.uploadedUrl || ref.url),
+        ...snapshot.pins.map((pin) => pin.imageUrl),
+      ];
       if (!snapshot.skill && chatComposerMode !== "agent") {
         if (snapshot.pins.length) {
           toast.info(t("chat.pins.agentModeRequired"));
@@ -433,6 +442,7 @@ export function ChatPanelComposer({
       let directClearedRevision: number | null = null;
       let sent = false;
       try {
+        if (snapshot.skill) await assertSkillSubmission(snapshot.skill.skillId, text, photos);
         const directGeneration = !snapshot.skill && chatComposerMode !== "agent";
         if (directGeneration && (await promptFirstPurchase(session.user.id))) return;
         if (useAIStore.getState().projectId !== projectId) return;
@@ -650,7 +660,9 @@ export function ChatPanelComposer({
         {document.skill && document.references.length === 0 && (
           <p className="px-4 pb-2 text-xs text-muted-foreground" role="status">
             {t(
-              document.skill.skillId === "retro-geometric-poster-maker"
+              styleSkillInputs(document.skill.skillId).some(
+                (role) => role.kind === "image" && role.min > 0,
+              )
                 ? "chat.skills.requiredPhoto"
                 : "chat.skills.optionalReference",
             )}

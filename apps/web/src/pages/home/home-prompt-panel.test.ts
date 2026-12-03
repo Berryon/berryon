@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+import * as shared from "@repo/shared";
 import { transformSync } from "esbuild";
 import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
@@ -26,6 +27,7 @@ const noop = () => {};
 function loadPanel(label: string) {
   const module = { exports: {} as { HomePromptPanel: typeof HomePromptPanel } };
   const dependencies: Record<string, unknown> = {
+    "@repo/shared": shared,
     react: {
       ...React,
       useCallback: (callback: unknown) => callback,
@@ -106,29 +108,30 @@ for (const label of ["Create", "创建"]) {
         changes: { currentPrompt: "", selectedSkill: { skillId: "poster", title: "Poster" } },
         enabled: true,
       },
+      ...[
+        "retro-geometric-poster-maker",
+        "big-head-photo-maker",
+        "ai-80s-style",
+        "photo-to-crayon",
+      ].flatMap((skillId) =>
+        [0, 1, 2].map((count) => ({
+          changes: {
+            selectedSkill: { skillId, title: skillId },
+            referenceFiles: Array.from({ length: count }, (_, i) => ({
+              id: String(i),
+              previewUrl: `blob:${i}`,
+              status: "ready" as const,
+            })),
+          },
+          enabled: skillId === "photo-to-crayon" || count === 1,
+        })),
+      ),
       {
         changes: {
-          selectedSkill: { skillId: "retro-geometric-poster-maker", title: "Retro poster" },
-        },
-        enabled: false,
-      },
-      {
-        changes: {
-          selectedSkill: { skillId: "retro-geometric-poster-maker", title: "Retro poster" },
-          currentPrompt: "",
-          referenceFiles: [{ id: "reference", previewUrl: "blob:reference", status: "ready" }],
+          selectedSkill: { skillId: "ai-80s-style", title: "80s" },
+          currentPrompt: "How does this style work?",
         },
         enabled: true,
-      },
-      {
-        changes: {
-          selectedSkill: { skillId: "retro-geometric-poster-maker", title: "Retro poster" },
-          referenceFiles: [
-            { id: "a", previewUrl: "blob:a", status: "ready" },
-            { id: "b", previewUrl: "blob:b", status: "ready" },
-          ],
-        },
-        enabled: false,
       },
       ...(["ready", "uploading", "failed"] as const).map((status) => ({
         changes: {

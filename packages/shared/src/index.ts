@@ -46,6 +46,7 @@ export * from "./schemas/agent-context";
 export * from "./schemas/agent-display-fixtures";
 export * from "./schemas/agent-pins";
 export * from "./schemas/agent-question";
+export * from "./schemas/agent-skill-inputs";
 export * from "./schemas/agent-skills";
 export * from "./schemas/agent-tools";
 // AI Image schemas

@@ -125,6 +125,30 @@ describe("Agent Chat Skill Runtime", () => {
     expect(call.system[1].text).toContain("recipe.md");
   });
 
+  it("answers missing and ambiguous creation inputs before opening a model stream", async () => {
+    const photos = Object.values(publicMediaAssets)
+      .filter((asset) => asset.contentType.startsWith("image/"))
+      .slice(0, 2)
+      .map((asset) => asset.url);
+    for (const [count, reason] of [
+      [0, "missing"],
+      [2, "ambiguous"],
+    ] as const) {
+      const res = await createTestApp().request("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...validRequestBody,
+          message: "Create the portrait",
+          selectedSkillId: "ai-80s-style",
+          referenceImages: photos.slice(0, count),
+        }),
+      });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ error: { issues: [{ role: "photo", reason }] } });
+    }
+    expect(mockMessagesStream).not.toHaveBeenCalled();
+  });
   it("restores an explicitly requested historical Skill version", async () => {
     const current = getProductSkillDefinition("photo-to-crayon")!;
     const historical = {

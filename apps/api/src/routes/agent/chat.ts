@@ -67,7 +67,7 @@ import { prepareProjectMemory } from "./project-memory";
 import type { AgentRecentStepSummary } from "./prompt";
 import { availableImageReferences, buildConversationReferenceCatalog } from "./prompt-messages";
 import { loadAgentSkillVersion } from "./skill-history";
-import { getProductSkillMetadata } from "./skill-registry";
+import { getProductSkillMetadata, snapshotForStorage } from "./skill-registry";
 import {
   buildProductSkillChoiceMessage,
   buildProductSkillSystemBlock,
@@ -284,10 +284,20 @@ chatRoute.post("/", async (c) => {
     return errors.badRequest(c, "Skill version is not available in this project's history");
 
   const skillRoute = routeProductSkill({
-    message: body.message,
+    message: body.content
+      ? body.content.flatMap((part) => (part.type === "text" ? [part.content] : [])).join("")
+      : body.message,
+    photos: body.referenceImages,
     selectedSkillId: body.selectedSkillId,
     ...(retrySkill ? { skills: [retrySkill] } : {}),
   });
+  if (skillRoute.inputIssues?.length) {
+    return errors.badRequest(
+      c,
+      "Complete the selected Skill inputs before creating.",
+      skillRoute.inputIssues,
+    );
+  }
   if (skillRoute.skill) {
     const skillSegment: AgentMessageSegment = {
       type: "skill",
@@ -310,7 +320,7 @@ chatRoute.post("/", async (c) => {
       requestId: c.var.requestId,
       clientSubmissionId: body.clientSubmissionId,
       selectedSkillId: skillRoute.skill?.id ?? null,
-      skillSnapshot: skillRoute.skill,
+      skillSnapshot: skillRoute.skill && snapshotForStorage(skillRoute.skill),
       userMessage: {
         text: body.message,
         content: body.persistedContent,
@@ -557,7 +567,7 @@ chatRoute.post("/", async (c) => {
     model: runtimeIdentity.model,
     requestId: c.var.requestId,
     selectedSkillId: skillRoute.skill?.id ?? null,
-    skillSnapshot: skillRoute.skill,
+    skillSnapshot: skillRoute.skill && snapshotForStorage(skillRoute.skill),
     clientSubmissionId: body.clientSubmissionId,
     userMessage: {
       text: body.message,

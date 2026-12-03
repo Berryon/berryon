@@ -1,8 +1,4 @@
-import {
-  type AgentComposerPin,
-  type AgentComposerSegment,
-  isAgentEffectSkillId,
-} from "@repo/shared";
+import { type AgentComposerPin, type AgentComposerSegment, isOfficialSkillId } from "@repo/shared";
 import type { JSONContent } from "@tiptap/core";
 import type { ComposerPinAttrs } from "@/stores/use-composer-pins";
 import type { ComposerReferenceAttrs } from "./chat-composer-reference-node";
@@ -30,7 +26,7 @@ export function removeUnsupportedComposerSkills(doc: JSONContent): JSONContent {
   return {
     ...doc,
     content: doc.content
-      .filter((node) => node.type !== "composerSkill" || isAgentEffectSkillId(node.attrs?.skillId))
+      .filter((node) => node.type !== "composerSkill" || isOfficialSkillId(node.attrs?.skillId))
       .map(removeUnsupportedComposerSkills),
   };
 }
@@ -41,15 +37,16 @@ export function serializeComposerDocument(doc: JSONContent): SerializedComposerD
   const pins: ComposerPinAttrs[] = [];
   const blocks = doc.content ?? [];
   const skillNode = findNode(doc, "composerSkill");
-  const skill = skillNode
-    ? {
-        skillId: stringAttr(skillNode.attrs?.skillId),
-        title: stringAttr(skillNode.attrs?.title) || stringAttr(skillNode.attrs?.skillId),
-        ...(stringAttr(skillNode.attrs?.version)
-          ? { version: stringAttr(skillNode.attrs?.version) }
-          : {}),
-      }
-    : undefined;
+  const skill =
+    skillNode && isOfficialSkillId(skillNode.attrs?.skillId)
+      ? {
+          skillId: stringAttr(skillNode.attrs?.skillId),
+          title: stringAttr(skillNode.attrs?.title) || stringAttr(skillNode.attrs?.skillId),
+          ...(stringAttr(skillNode.attrs?.version)
+            ? { version: stringAttr(skillNode.attrs?.version) }
+            : {}),
+        }
+      : undefined;
 
   for (const [index, block] of blocks.entries()) {
     if (index > 0) appendText(content, "\n");
@@ -160,7 +157,7 @@ function walkNode(
   }
   if (node.type === "composerSkill") {
     const skillId = stringAttr(node.attrs?.skillId);
-    if (skillId) {
+    if (isOfficialSkillId(skillId)) {
       if (!content.some((segment) => segment.type === "skill")) {
         content.push({ type: "skill", skillId });
       }

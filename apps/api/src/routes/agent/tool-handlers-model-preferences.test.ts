@@ -14,7 +14,7 @@ vi.mock("../../lib/media-resource-access", () => ({
   readVerifiedImageDimensions: vi.fn(),
 }));
 
-import { productSkillRegistry } from "./skill-registry";
+import { styleSkillRegistry } from "./skill-registry";
 import { handleGenerateImage, handleGenerateVideo } from "./tool-handlers";
 
 const stream = { writeSSE: vi.fn().mockResolvedValue(undefined) };
@@ -54,7 +54,7 @@ describe("generation tool model preferences", () => {
   ];
 
   it("honors explicit dimensions ahead of an effect's automatic ratio default", async () => {
-    const skill = productSkillRegistry[0]!;
+    const skill = styleSkillRegistry[0]!;
     const result = await handleGenerateImage(
       {
         toolUseId: "effect-explicit-dimensions",
@@ -145,7 +145,7 @@ describe("generation tool model preferences", () => {
     },
   );
 
-  it.each(productSkillRegistry)(
+  it.each(styleSkillRegistry)(
     "applies the shared $id recipe even if the model omits the effect ID",
     async (skill) => {
       await handleGenerateImage(
@@ -195,8 +195,11 @@ describe("generation tool model preferences", () => {
   );
 
   it.each(
-    productSkillRegistry.filter(
-      (skill) => !["retro-geometric-poster-maker", "big-head-photo-maker"].includes(skill.id),
+    styleSkillRegistry.filter(
+      (skill) =>
+        !["retro-geometric-poster-maker", "big-head-photo-maker", "ai-80s-style"].includes(
+          skill.id,
+        ),
     ),
   )("creates $id from text without requiring a reference image", async (skill) => {
     const result = await handleGenerateImage(
@@ -231,7 +234,7 @@ describe("generation tool model preferences", () => {
       stream,
       {
         ...baseContext,
-        selectedSkill: productSkillRegistry[0],
+        selectedSkill: styleSkillRegistry[0],
         referenceCatalog: ["one", "two"].map((id) => ({
           id,
           url: `https://example.com/${id}.png`,

@@ -1,5 +1,5 @@
 import { CaretDownIcon, CheckIcon, PuzzlePieceIcon } from "@phosphor-icons/react";
-import { type AgentSkillMetadata, isAgentEffectSkillId } from "@repo/shared";
+import { type AgentSkillCatalogEntry, isOfficialSkillId, styleSkillInputs } from "@repo/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
@@ -35,7 +35,7 @@ export function SkillPicker({
 }) {
   const { t } = useTranslation("canvas");
   const [open, setOpen] = useState(false);
-  const [skills, setSkills] = useState<AgentSkillMetadata[]>([]);
+  const [skills, setSkills] = useState<AgentSkillCatalogEntry[]>([]);
   const [previewSkillId, setPreviewSkillId] = useState<string>();
   const [loading, setLoading] = useState(false);
 
@@ -43,7 +43,7 @@ export function SkillPicker({
     if (!open || skills.length > 0) return;
     setLoading(true);
     void unwrap(api.api.agent.skills.list.$post({}))
-      .then((data) => setSkills(data.skills.filter((skill) => isAgentEffectSkillId(skill.id))))
+      .then((data) => setSkills(data.skills.filter((skill) => isOfficialSkillId(skill.id))))
       .catch(() => setSkills([]))
       .finally(() => setLoading(false));
   }, [open, skills.length]);
@@ -142,13 +142,15 @@ function SkillPreview({
   onSelect,
   t,
 }: {
-  skill: AgentSkillMetadata;
+  skill: AgentSkillCatalogEntry;
   onSelect: (skill: ComposerSkillAttrs) => void;
   t: ReturnType<typeof useTranslation<"canvas">>["t"];
 }) {
   const title = t(`agent.skills.${skill.id}`, { defaultValue: skill.title });
   const style = styleCollection.find((item) => item.route === `/${skill.id}`);
-  const requiresPhoto = style && "requiresPhoto" in style;
+  const requiresPhoto = (skill.inputs ?? styleSkillInputs(skill.id)).some(
+    (role) => role.kind === "image" && role.min > 0,
+  );
   const description = t(`agent.skills.${skill.id}Description`, {
     defaultValue: style?.copy.en[1] ?? skill.description,
   });
@@ -169,12 +171,12 @@ function SkillPreview({
         {style ? (
           <div className="grid grid-cols-2 gap-2">
             <SkillPreviewImage
-              contain={requiresPhoto}
+              contain={!!style && "requiresPhoto" in style}
               src={style.beforeSrc}
               label={t("chat.skills.originalLabel")}
             />
             <SkillPreviewImage
-              contain={requiresPhoto}
+              contain={!!style && "requiresPhoto" in style}
               src={style.afterSrc}
               label={t("chat.skills.resultLabel")}
             />

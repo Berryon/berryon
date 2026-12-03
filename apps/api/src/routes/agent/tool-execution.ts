@@ -5,7 +5,7 @@ import type {
   AgentMessageGenerationTaskSegment,
   AgentQuestionCandidate,
   AgentQuestionPrompt,
-  AgentSkillSnapshot,
+  AgentSkillDefinition,
   AgentTaskSummary,
   BrandContext,
   MoodboardContext,
@@ -26,7 +26,7 @@ export interface EmitActionContext {
   userId: string;
   projectId: string;
   userMessage?: string;
-  selectedSkill?: AgentSkillSnapshot;
+  selectedSkill?: AgentSkillDefinition;
   toolResultTexts: ToolResultText[];
   webSearchBudget?: { attempts: number };
   webFetchBudget?: { attempts: number; urls: Set<string> };

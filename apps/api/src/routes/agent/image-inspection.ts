@@ -1,4 +1,4 @@
-import { aiModelSchema, getImageModelConfig } from "@repo/shared";
+import { getImageModelConfig } from "@repo/shared";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { getAgentImageSizes } from "./generation-defaults";
 import { resolveAgentImageModel } from "./generation-model-preferences";
@@ -15,10 +15,11 @@ export const handleInspectImage: AgentToolHandler = async (tool, _stream, ctx) =
   try {
     const reference = resolveImageReference(tool.input.referenceId, ctx);
     const effectId = tool.input.effectSkillId ?? ctx.selectedSkill?.id;
-    let effect = ctx.selectedSkill;
-    if (!effect && typeof effectId === "string") {
-      effect = getProductSkillDefinition(effectId);
+    let definition = ctx.selectedSkill;
+    if (!definition && typeof effectId === "string") {
+      definition = getProductSkillDefinition(effectId);
     }
+    const effect = definition?.category === "style" ? definition : undefined;
     if (effectId !== undefined && (!effect || effect.id !== effectId)) {
       throw new GenerationTaskSubmissionError(
         "Choose a valid effect Skill before inspecting its image capabilities.",
@@ -27,7 +28,7 @@ export const handleInspectImage: AgentToolHandler = async (tool, _stream, ctx) =
       );
     }
     const modelId = effect
-      ? aiModelSchema.parse(effect.recipe.model)
+      ? effect.slots[0].generation.model
       : resolveAgentImageModel(tool.input.modelId, ctx.generationOverrides);
     const model = getImageModelConfig(modelId);
     const supportedSizes = getAgentImageSizes(modelId);

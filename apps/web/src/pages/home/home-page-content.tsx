@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { MAX_VISIBLE_REFERENCE_STACK_ITEMS } from "@/components/canvas/reference-image-stack";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCreateProject, useProjects } from "@/hooks/use-projects";
+import { assertSkillSubmission } from "@/lib/agent/skill-submission";
 import { createPendingGenerationDraft, type GenerationParams } from "@/lib/generation-params";
 import { readHomeAgentDraft, resolveHomeLaunch, saveHomeAgentDraft } from "@/lib/home-agent-draft";
 import { normalizeImageFile } from "@/lib/image-upload-file";
@@ -270,6 +271,7 @@ export function HomePageContent({
     submittingRef.current = true;
     setIsPreparing(true);
     try {
+      if (skill) await assertSkillSubmission(skill.skillId, prompt, referenceImages);
       const project = pendingProjectRef.current
         ? { id: pendingProjectRef.current }
         : await createProject.mutateAsync({

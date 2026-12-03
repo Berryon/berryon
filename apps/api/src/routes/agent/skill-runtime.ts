@@ -1,5 +1,5 @@
 import { formatSkillActivation } from "@mastra/core/workspace";
-import type { AgentSkillMetadata } from "@repo/shared";
+import { type AgentSkillMetadata, skillSubmissionIssues } from "@repo/shared";
 import type { AgentSystemBlock } from "../../lib/agent-model/types";
 import {
   getProductSkillDefinition,
@@ -16,23 +16,34 @@ export type ProductSkillRouteResult = {
   confidence: number;
   skill?: ProductSkillDefinition;
   candidates: AgentSkillMetadata[];
+  inputIssues?: ReturnType<typeof skillSubmissionIssues>;
   reason?: string;
 };
 
 type RouteProductSkillInput = {
   message: string;
+  photos?: string[];
   selectedSkillId?: string;
   skills?: readonly ProductSkillDefinition[];
 };
 
 export function routeProductSkill({
   selectedSkillId,
+  message,
+  photos = [],
   skills = productSkillRegistry,
 }: RouteProductSkillInput): ProductSkillRouteResult {
   if (selectedSkillId) {
     const skill = getProductSkillDefinition(selectedSkillId, skills);
     if (skill) {
-      return { kind: "explicit", confidence: 1, skill, candidates: [toMetadata(skill)] };
+      const inputIssues = skillSubmissionIssues(skill.inputs, message, photos);
+      return {
+        inputIssues,
+        kind: "explicit",
+        confidence: 1,
+        skill,
+        candidates: [toMetadata(skill)],
+      };
     }
     return {
       kind: "needs_choice",

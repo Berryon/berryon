@@ -1,4 +1,4 @@
-import type { AgentSkillSnapshot } from "@repo/shared";
+import type { AgentSkillDefinition } from "@repo/shared";
 export interface AgentModelIdentity {
   provider: string;
   protocol: string;
@@ -37,7 +37,7 @@ export interface AgentModelTool extends AgentModelToolSpec {
 }
 
 export interface AgentModelSessionRequest {
-  selectedSkill?: AgentSkillSnapshot;
+  selectedSkill?: AgentSkillDefinition;
   system: AgentSystemBlock[];
   initialMessages: AgentTextMessage[];
   tools: AgentModelToolSpec[];

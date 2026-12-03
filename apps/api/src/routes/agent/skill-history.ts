@@ -1,8 +1,19 @@
-import { type AgentSkillSnapshot, agentSkillSnapshotSchema } from "@repo/shared";
+import {
+  type AgentSkillSnapshot,
+  agentSkillSnapshotSchema,
+  isAgentEffectSkillId,
+  isOfficialSkillId,
+} from "@repo/shared";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { agentRunInputs, agentRuns } from "../../db/schema";
-import { getProductSkillDefinition } from "./skill-registry";
+import {
+  getLegacySkillVersion,
+  getProductSkillDefinition,
+  normalizeSkillSnapshot,
+  skillIsEnabled,
+  snapshotForStorage,
+} from "./skill-registry";
 
 export async function recordAgentSkillUsage(
   runId: string,
@@ -11,7 +22,7 @@ export async function recordAgentSkillUsage(
 ) {
   await db
     .update(agentRuns)
-    .set({ skillSnapshot: skill, selectedSkillId: skill.id })
+    .set({ skillSnapshot: snapshotForStorage(skill), selectedSkillId: skill.id })
     .where(
       and(eq(agentRuns.id, runId), eq(agentRuns.userId, userId), isNull(agentRuns.skillSnapshot)),
     );
@@ -30,8 +41,11 @@ export async function loadAgentSkillVersion(
   skillId: string,
   version: string,
 ) {
+  if (!isOfficialSkillId(skillId)) return undefined;
   const current = getProductSkillDefinition(skillId);
   if (current?.version === version) return current;
+  const legacy = getLegacySkillVersion(skillId, version);
+  if (legacy) return legacy;
   const [run] = await db
     .select({ snapshot: agentRuns.skillSnapshot })
     .from(agentRuns)
@@ -61,5 +75,9 @@ export async function loadAgentSkillVersion(
     snapshot = input?.snapshot;
   }
   const parsed = agentSkillSnapshotSchema.safeParse(snapshot);
-  return parsed.success && parsed.data.id === skillId ? parsed.data : undefined;
+  if (!parsed.success || parsed.data.id !== skillId || parsed.data.version !== version)
+    return undefined;
+  if (!("snapshotVersion" in parsed.data) && !isAgentEffectSkillId(skillId)) return undefined;
+  const definition = normalizeSkillSnapshot(parsed.data);
+  return skillIsEnabled(definition) ? definition : undefined;
 }

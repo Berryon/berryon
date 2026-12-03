@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import {
-  aiModelSchema,
   ERROR_CODES,
   type GenerationTaskMetadata,
   type GenerationTaskSummary,
@@ -8,6 +7,7 @@ import {
   getVideoModelConfig,
   KLING_V4_LONG_IMAGE_MODEL_ID,
   mediaKeyFromUrl,
+  validateSkillInputs,
 } from "@repo/shared";
 import { composeExistingImage } from "../../lib/compose-existing-image";
 import { compileGenerationContext } from "../../lib/generation-context-compiler";
@@ -16,14 +16,6 @@ import {
   submitGenerationTask,
 } from "../../lib/generation-task-service";
 import { appLogger } from "../../lib/logger";
-import {
-  bigHeadPhotoSettings,
-  bigHeadPhotoToolSlug,
-} from "../marketing-tools/big-head-photo-recipe";
-import {
-  retroGeometricPosterSettings,
-  retroGeometricPosterToolSlug,
-} from "../marketing-tools/retro-geometric-poster-recipe";
 import {
   briaDecompositionInformation,
   briaDecompositionQuestion,
@@ -129,10 +121,11 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
     );
   }
   const effectId = tool.input.effectSkillId ?? ctx.selectedSkill?.id;
-  let effect = ctx.selectedSkill;
-  if (!effect && typeof effectId === "string") {
-    effect = getProductSkillDefinition(effectId);
+  let definition = ctx.selectedSkill;
+  if (!definition && typeof effectId === "string") {
+    definition = getProductSkillDefinition(effectId);
   }
+  const effect = definition?.category === "style" ? definition : undefined;
   if (effectId !== undefined && (!effect || effect.id !== effectId)) {
     const error = "Choose a valid effect Skill before generating.";
     ctx.toolResultTexts.push({
@@ -141,12 +134,21 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
     });
     return { status: "error", error, errorCode: "INVALID_EFFECT_SKILL_INPUT" };
   }
-  const isRetroPoster = effect?.id === retroGeometricPosterToolSlug;
-  const isBigHeadPhoto = effect?.id === bigHeadPhotoToolSlug;
-  if ((isRetroPoster || isBigHeadPhoto) && selectedReferences.images.length !== 1) {
-    const error = isRetroPoster
-      ? "Choose exactly one source photograph for the retro geometric poster."
-      : "Choose exactly one source photograph for the big head photo.";
+  if (effect) {
+    const seen = new Set<string>();
+    selectedReferences.images = selectedReferences.images.filter((url) => {
+      const key = mediaKeyFromUrl(url) ?? url;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+  const slot = effect?.slots[0];
+  const inputIssues =
+    effect && validateSkillInputs(effect.inputs, { photo: selectedReferences.images });
+  if (inputIssues?.length) {
+    const roles = inputIssues.map((issue) => `${issue.role} (${issue.reason})`).join(", ");
+    const error = `Invalid inputs for ${effect?.title}: ${roles}. Choose the required number of source photos.`;
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,
       text: `[generate_image] Error: ${error}`,
@@ -173,23 +175,23 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       );
     }
     let prompt = String(tool.input.prompt || "");
-    if (effect) {
+    if (effect && slot) {
       if (!ctx.selectedSkill) await recordAgentSkillUsage(ctx.runId, ctx.userId, effect);
       const trimmedPrompt = prompt.trim();
       if (selectedReferences.images.length > 0) {
         const refinement = trimmedPrompt
           ? `\n\nUser refinements (preserve the effect): ${trimmedPrompt}`
           : "";
-        prompt = effect.recipe.prompt + refinement;
+        prompt = slot.promptTemplate + refinement;
       } else {
         const subjectLead = trimmedPrompt
           ? `Create one finished original image depicting: ${trimmedPrompt}`
           : `Create one finished original, concrete scene that showcases the ${effect.title} medium.`;
-        prompt = `${subjectLead}\n\nVisual medium and craft direction (apply this exact medium and palette to the new scene above, without a reference image):\n${effect.recipe.prompt}`;
+        prompt = `${subjectLead}\n\nVisual medium and craft direction (apply this exact medium and palette to the new scene above, without a reference image):\n${slot.promptTemplate}`;
       }
     }
-    const model = effect
-      ? aiModelSchema.parse(effect.recipe.model)
+    const model = slot
+      ? slot.generation.model
       : resolveAgentImageModel(tool.input.modelId, ctx.generationOverrides);
     const modelConfig = getImageModelConfig(model);
     if (
@@ -242,22 +244,26 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         (url) => mediaKeyFromUrl(url) !== logoKey,
       );
     }
-    const effectAspectRatio = effect?.recipe.aspectRatio;
+    const effectAspectRatio = slot?.generation.aspectRatio;
     const hasExplicitDimensions = tool.input.width !== undefined || tool.input.height !== undefined;
     const defaultAspectRatio =
       effectAspectRatio === "auto" &&
       (selectedReferences.images.length === 0 || hasExplicitDimensions)
         ? "1:1"
         : effectAspectRatio;
-    let sizingInput = {
+    let sizingInput: Record<string, unknown> = {
       ...tool.input,
       aspectRatio: tool.input.aspectRatio ?? defaultAspectRatio ?? "1:1",
     };
     const hasExplicitFraming = hasExplicitDimensions || tool.input.aspectRatio !== undefined;
-    if (isRetroPoster) {
-      sizingInput = retroGeometricPosterSettings;
-    } else if (isBigHeadPhoto) {
-      sizingInput = { ...tool.input, ...bigHeadPhotoSettings };
+    if (slot && slot.generation.framing !== "prefer-source") {
+      sizingInput = {
+        ...(slot.generation.framing === "source" ? tool.input : {}),
+        aspectRatio: slot.generation.aspectRatio,
+        imageSize: slot.generation.imageSize,
+        quality: slot.generation.quality,
+        numberOfImages: slot.count,
+      };
     } else if (preserveReference && !hasExplicitFraming) {
       const imageSize = resolveReferenceImageSize(model, tool.input.imageSize);
       const source = await readAgentReferenceDimensions(preserveReference, ctx);
@@ -297,6 +303,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       model,
       referenceImages: compiled.referenceImages,
       ...imageDefaults,
+      ...(slot?.generation.quality && { quality: slot.generation.quality }),
       longImage: klingLongImage
         ? agentKlingLongImageOptions(tool.input, compiled.referenceImages ?? [])
         : undefined,

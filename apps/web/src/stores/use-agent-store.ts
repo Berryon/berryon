@@ -12,6 +12,7 @@ import type {
   AgentMessageSegment,
   AgentRunState,
 } from "@repo/shared";
+import { isOfficialSkillId } from "@repo/shared";
 import { create } from "zustand";
 import {
   clampAgentPanelWidth,
@@ -207,7 +208,8 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     set({ agentPanelWidth: nextWidth });
   },
   setComposerDraft: (draft) => set({ composerDraft: draft }),
-  setSelectedSkillId: (skillId) => set({ selectedSkillId: skillId }),
+  setSelectedSkillId: (skillId) =>
+    set({ selectedSkillId: isOfficialSkillId(skillId) ? skillId : null }),
   requestChatScrollToBottom: () => set((s) => ({ chatScrollRequest: s.chatScrollRequest + 1 })),
 
   addMessage: (role, content, mode = "agent") => {

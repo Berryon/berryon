@@ -2,7 +2,7 @@ import type {
   AgentContextInput,
   AgentGenerationOverrides,
   AgentMessageSegment,
-  AgentSkillSnapshot,
+  AgentSkillDefinition,
   AgentSteeringApplied,
   MoodboardContext,
 } from "@repo/shared";
@@ -10,6 +10,7 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../../db";
 import { agentEvents, agentMessages, agentRunInputs, agentRuns } from "../../db/schema";
 import { AgentSteeringError, type AgentSteeringScope } from "./agent-steering-persistence";
+import { normalizeSkillSnapshot } from "./skill-registry";
 
 export interface PreparedAgentSteerInput {
   id: string;
@@ -18,7 +19,7 @@ export interface PreparedAgentSteerInput {
   persistedContent: AgentMessageSegment[];
   canvasContext: AgentContextInput;
   referenceImages: string[];
-  selectedSkill?: AgentSkillSnapshot;
+  selectedSkill?: AgentSkillDefinition;
   generationOverrides?: AgentGenerationOverrides;
   moodboardContext?: MoodboardContext;
 }
@@ -65,7 +66,9 @@ export function createAgentSteeringController(scope: AgentSteeringScope): AgentS
           persistedContent: row.persistedContent,
           canvasContext: row.canvasContext,
           referenceImages: row.referenceImages,
-          ...(row.skillSnapshot ? { selectedSkill: row.skillSnapshot } : {}),
+          ...(row.skillSnapshot
+            ? { selectedSkill: normalizeSkillSnapshot(row.skillSnapshot) }
+            : {}),
           ...(row.generationOverrides ? { generationOverrides: row.generationOverrides } : {}),
           ...(row.moodboardContext ? { moodboardContext: row.moodboardContext } : {}),
         }));

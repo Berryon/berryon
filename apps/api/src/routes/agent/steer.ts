@@ -1,5 +1,9 @@
 import { zValidator } from "@hono/zod-validator";
-import { agentSteerListRequestSchema, agentSteerRequestSchema } from "@repo/shared";
+import {
+  agentSteerListRequestSchema,
+  agentSteerRequestSchema,
+  skillSubmissionIssues,
+} from "@repo/shared";
 import { type Context, Hono } from "hono";
 import { AgentChatRateLimitError } from "../../lib/agent-chat-rate-limit";
 import { assertMediaResourceAccess, collectMediaReferences } from "../../lib/media-resource-access";
@@ -13,7 +17,11 @@ import {
   listAgentSteering,
 } from "./agent-steering-persistence";
 import { loadAgentSkillVersion } from "./skill-history";
-import { getProductSkillDefinition, getProductSkillMetadata } from "./skill-registry";
+import {
+  getProductSkillDefinition,
+  getProductSkillMetadata,
+  snapshotForStorage,
+} from "./skill-registry";
 import { normalizeUserMessage } from "./user-message-content";
 
 function steeringError(c: Context, error: unknown) {
@@ -86,6 +94,16 @@ const steerRoute = new Hono()
         if ((skillId || body.selectedSkillVersion) && !skill)
           return errors.badRequest(c, "Skill version is not available");
         if (skill) {
+          const text = body.content
+            .flatMap((part) => (part.type === "text" ? [part.content] : []))
+            .join("");
+          const issues = skillSubmissionIssues(skill.inputs, text, normalized.referenceImages);
+          if (issues.length)
+            return errors.badRequest(
+              c,
+              "Complete the selected Skill inputs before creating.",
+              issues,
+            );
           const segment = {
             type: "skill" as const,
             skill: getProductSkillMetadata([skill])[0]!,
@@ -112,7 +130,7 @@ const steerRoute = new Hono()
             content: body.content,
             ...normalized,
             canvasContext: body.canvasContext,
-            skillSnapshot: skill,
+            skillSnapshot: skill && snapshotForStorage(skill),
             generationOverrides: body.generationOverrides,
             moodboardContext,
           }),

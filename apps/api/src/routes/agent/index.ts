@@ -13,11 +13,11 @@ import extractAssetsRoute from "./extract-assets";
 import generateStoryboardTableRoute from "./generate-storyboard-table";
 import messagesRoute from "./messages";
 import questionsRoute from "./questions";
-import { getProductSkillMetadata } from "./skill-registry";
+import { getProductSkillCatalog } from "./skill-registry";
 import steerRoute from "./steer";
 
 const agentRoute = new Hono()
-  .post("/skills/list", (c) => ok(c, { skills: getProductSkillMetadata() }))
+  .post("/skills/list", (c) => ok(c, { skills: getProductSkillCatalog() }))
   .route("/chat", chatRoute)
   .route("/questions", questionsRoute)
   .route("/steer", steerRoute)

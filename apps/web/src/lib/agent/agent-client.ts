@@ -11,7 +11,7 @@ import type {
   AgentMessageSegment,
   AgentRunState,
 } from "@repo/shared";
-import { isAgentEffectSkillId } from "@repo/shared";
+import { isOfficialSkillId } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { ensureGenerationTurnstileClearance } from "@/components/auth/turnstile-widget";
 import { trimComposerContent } from "@/components/canvas/chat-composer-document";
@@ -68,9 +68,7 @@ export async function sendAgentMessageDetailed({
   onAccepted,
 }: SendMessageOptions): Promise<AgentSendResult> {
   const content = trimComposerContent(
-    rawContent.filter(
-      (segment) => segment.type !== "skill" || isAgentEffectSkillId(segment.skillId),
-    ),
+    rawContent.filter((segment) => segment.type !== "skill" || isOfficialSkillId(segment.skillId)),
   );
   const store = useAgentStore.getState();
 
@@ -80,7 +78,7 @@ export async function sendAgentMessageDetailed({
     : store.getChatGenerationOverrides();
   const selectedSkillId =
     content.find((segment) => segment.type === "skill")?.skillId ??
-    (!explicitSubmissionId && isAgentEffectSkillId(store.selectedSkillId)
+    (!explicitSubmissionId && isOfficialSkillId(store.selectedSkillId)
       ? store.selectedSkillId
       : null);
   const clientSubmissionId =

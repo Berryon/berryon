@@ -1,4 +1,5 @@
 import { ArrowRightIcon } from "@phosphor-icons/react";
+import { styleSkillInputs } from "@repo/shared";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
@@ -174,7 +175,9 @@ export function HomeSkillsSection({
               <div className="sticky -bottom-5 mt-6 flex items-center justify-between gap-4 border-t border-border bg-dialog py-4 sm:static sm:mt-7 sm:pt-6 sm:pb-0">
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   {t(
-                    "requiresPhoto" in preview
+                    styleSkillInputs(previewId).some(
+                      (role) => role.kind === "image" && role.min > 0,
+                    )
                       ? "home.skills.requiredPhoto"
                       : "home.skills.optionalReference",
                   )}

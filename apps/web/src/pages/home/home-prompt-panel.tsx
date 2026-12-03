@@ -1,4 +1,5 @@
 import { ArrowRightIcon, ArrowUp, ImageSquare, PaletteIcon } from "@phosphor-icons/react";
+import { skillSubmissionIssues, styleSkillInputs } from "@repo/shared";
 import type { DragEvent } from "react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -43,10 +44,19 @@ export function HomePromptPanel({
   const { t } = useTranslation("projects");
   const [isDraggingReference, setIsDraggingReference] = useState(false);
   const readyCount = referenceFiles.filter((reference) => reference.status === "ready").length;
-  const requiresPhoto = selectedSkill?.skillId === "retro-geometric-poster-maker";
+  const inputs = styleSkillInputs(selectedSkill?.skillId);
+  const optionalPhoto = inputs.some((input) => input.kind === "image" && input.min === 0);
+  const photoIssues =
+    skillSubmissionIssues(
+      inputs,
+      currentPrompt,
+      referenceFiles
+        .filter((ref) => ref.status === "ready")
+        .map((ref) => ref.uploadedUrl ?? ref.id),
+    ).length > 0;
   const canCreate =
     !isCreating &&
-    (!requiresPhoto || readyCount === 1) &&
+    !photoIssues &&
     referenceFiles.every((reference) => reference.status === "ready") &&
     (Boolean(selectedSkill) || currentPrompt.trim().length > 0 || readyCount > 0);
   const handleDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
@@ -123,9 +133,9 @@ export function HomePromptPanel({
               )}
             </button>
           </div>
-          {selectedSkill && (readyCount === 0 || (requiresPhoto && readyCount > 1)) ? (
+          {selectedSkill && ((optionalPhoto && readyCount === 0) || photoIssues) ? (
             <p className="mt-2 text-xs text-muted-foreground" role="status">
-              {t(requiresPhoto ? "home.skills.requiredPhoto" : "home.skills.optionalReference")}
+              {t(photoIssues ? "home.skills.requiredPhoto" : "home.skills.optionalReference")}
             </p>
           ) : null}
         </div>

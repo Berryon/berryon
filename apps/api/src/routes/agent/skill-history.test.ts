@@ -38,15 +38,29 @@ describe("skill history", () => {
     const owner = await createTestUser();
     const project = await createTestProject(owner.id);
     const official = getProductSkillDefinition("photo-to-crayon")!;
+    const { id, title, description, instructions, references, recipe } = official;
     const oldSnapshot = {
-      ...official,
+      id,
+      title,
+      description,
+      instructions,
+      references,
+      recipe: { ...recipe, prompt: "old prompt" },
       version: "old-version",
-      recipe: { ...official.recipe, prompt: "old prompt" },
     };
-    await createRun(owner.id, project.id, oldSnapshot);
-    expect(await loadAgentSkillVersion(project.id, owner.id, official.id, "old-version")).toEqual(
-      oldSnapshot,
-    );
+    const runId = await createRun(owner.id, project.id, oldSnapshot);
+    expect(
+      await loadAgentSkillVersion(project.id, owner.id, official.id, "old-version"),
+    ).toMatchObject({
+      ...oldSnapshot,
+      snapshotVersion: 2,
+      slots: [{ promptTemplate: "old prompt" }],
+    });
+    const [run] = await getDb()
+      .select({ snapshot: agentRuns.skillSnapshot })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, runId));
+    expect(run.snapshot).toEqual(oldSnapshot);
     expect(
       await loadAgentSkillVersion(project.id, "another-user", official.id, "old-version"),
     ).toBeUndefined();

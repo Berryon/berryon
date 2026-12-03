@@ -18,7 +18,7 @@ vi.mock("../../lib/media-resource-access", () => ({
 }));
 
 import { handleInspectImage } from "./image-inspection";
-import { productSkillRegistry } from "./skill-registry";
+import { styleSkillRegistry } from "./skill-registry";
 import { handleGenerateImage, handleGenerateVideo } from "./tool-handlers";
 
 const stream = { writeSSE: vi.fn().mockResolvedValue(undefined) };
@@ -141,7 +141,7 @@ describe("generation tool reference sizing", () => {
   });
 
   it("frames a retro poster at 3:4 even with landscape source and conflicting requested settings", async () => {
-    const selectedSkill = productSkillRegistry.find(
+    const selectedSkill = styleSkillRegistry.find(
       (skill) => skill.id === "retro-geometric-poster-maker",
     )!;
     const result = await handleGenerateImage(
@@ -185,25 +185,31 @@ describe("generation tool reference sizing", () => {
     expect(readVerifiedImageDimensions).not.toHaveBeenCalled();
   });
 
-  it.each([[], ["photo", "anime"]])(
-    "requires exactly one source photo for a retro poster (%j)",
-    async (...referenceIds) => {
+  it.each([
+    "retro-geometric-poster-maker",
+    "big-head-photo-maker",
+    "ai-80s-style",
+    "photo-to-crayon",
+  ])("checks chosen photos before a paid %s submission", async (id) => {
+    const selectedSkill = styleSkillRegistry.find((skill) => skill.id === id)!;
+    for (const count of [0, 1, 2]) {
+      mockSubmitGenerationTask.mockClear();
       const result = await handleGenerateImage(
         {
-          toolUseId: "missing-photo",
+          toolUseId: `photo-${count}`,
           name: "generate_image",
-          input: { effectSkillId: "retro-geometric-poster-maker", prompt: "A boat", referenceIds },
+          input: { prompt: "A boat", referenceIds: catalog.slice(0, count).map((ref) => ref.id) },
         },
         stream,
-        { ...baseContext, referenceCatalog: catalog },
+        { ...baseContext, referenceCatalog: catalog, selectedSkill },
       );
-      expect(result).toMatchObject({ status: "error", errorCode: "INVALID_EFFECT_SKILL_INPUT" });
-      expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
-    },
-  );
-
+      const valid = count === 1 || id === "photo-to-crayon";
+      expect(result.status).toBe(valid ? "pending" : "error");
+      expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(valid ? 1 : 0);
+    }
+  });
   it("preserves the selected source framing for Future Art", async () => {
-    const selectedSkill = productSkillRegistry.find(
+    const selectedSkill = styleSkillRegistry.find(
       (skill) => skill.id === "ai-future-art-generator",
     );
     expect(selectedSkill).toBeDefined();
@@ -310,7 +316,7 @@ describe("generation tool reference sizing", () => {
   });
 
   it("does not inherit source dimensions from a style-only reference or a selected effect", async () => {
-    for (const selectedSkill of [undefined, productSkillRegistry[0]]) {
+    for (const selectedSkill of [undefined, styleSkillRegistry[0]]) {
       await handleGenerateImage(
         {
           toolUseId: `style-${selectedSkill?.id ?? "general"}`,
@@ -324,7 +330,7 @@ describe("generation tool reference sizing", () => {
     expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(2);
     expect(mockSubmitGenerationTask.mock.calls[0][0].request.aspectRatio).toBe("1:1");
     expect(mockSubmitGenerationTask.mock.calls[1][0].request.aspectRatio).toBe(
-      productSkillRegistry[0]!.recipe.aspectRatio,
+      styleSkillRegistry[0]!.recipe.aspectRatio,
     );
     expect(readVerifiedImageDimensions).not.toHaveBeenCalled();
   });
