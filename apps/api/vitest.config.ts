@@ -54,6 +54,7 @@ const unitTests = [
 ].map((name) => `src/lib/${name}.test.ts`);
 unitTests.push(
   "src/routes/agent/exact-logo.test.ts",
+  "src/routes/agent/deliverables/plan.test.ts",
   "src/routes/agent/logo-edit-dispatch.test.ts",
 );
 unitTests.push("scripts/design-eval/runner.test.ts", "scripts/design-eval/orchestrate.test.ts");

@@ -57,6 +57,7 @@ export function describeSlot(
   const recipe = def.slots.find((s) => s.key === slot.role)!;
   const references: string[] = [],
     text: string[] = [];
+  const textRoles: string[] = [];
   let color: string | undefined;
   const variables = new Map<string, string>();
   for (const binding of recipe.inputRoles) {
@@ -72,7 +73,10 @@ export function describeSlot(
         continue;
       }
       if (def.inputs.find((r) => r.key === role)?.kind === "color") color = v;
-      else text.push(v);
+      else {
+        text.push(v);
+        textRoles.push(binding.replace(/\.index$/, `.${slot.index}`));
+      }
     }
   }
   const referenceImages = [...references, ...dependencies.map((d) => d.url)];
@@ -119,7 +123,7 @@ export function describeSlot(
     if ((needsCutout || template.startsWith("print-") || template === "campaign") && !overlayUrl)
       throw new Error("Missing protected overlay");
   }
-  return { request, render };
+  return { request, render, textRoles };
 }
 export function nextEligible(slots: ExpectedSlot[]) {
   if (slots.some((s) => s.state === "running" || s.state === "paused")) return undefined;

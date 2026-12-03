@@ -1,5 +1,10 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
+  assertPrintLogo,
+  DeliverableInputError,
+  shapeDeliverableText,
+} from "@repo/media-processor/deliverable-inputs";
+import {
   canUseModelWithPlan,
   type DeliverableBindings,
   type DeliverableQuoteRequest,
@@ -8,6 +13,7 @@ import {
   getDefaultGptImage2Dimensions,
   getEffectivePlanTier,
   getImageModelConfig,
+  MAX_UPLOAD_SIZE,
   publicMediaAssets,
   validateSkillInputs,
 } from "@repo/shared";
@@ -21,6 +27,7 @@ import {
   GenerationTaskSubmissionError,
 } from "../../../lib/generation-task-service-helpers";
 import { assertMediaResourceAccess, mediaResourceKey } from "../../../lib/media-resource-access";
+import { readR2Bytes } from "../../../lib/r2";
 import { getReferenceImageSizing } from "../image-reference-sizing";
 import { getProductSkillDefinition } from "../skill-registry";
 import { describeSlot, expandPlan, quotePredecessors } from "./slot-plan";
@@ -81,7 +88,11 @@ export async function verifyBindings(
   if (Object.keys(bindings).some((key) => !definition.inputs.some((role) => role.key === key)))
     reject("Unknown input role");
   const problems = validateSkillInputs(definition.inputs, bindings);
-  if (problems.length) reject(`Invalid input role: ${problems[0]!.role}`);
+  const problem = problems[0];
+  if (problem) {
+    const label = problem.reason === "missing" ? "Missing" : "Invalid";
+    reject(`${label} input role: ${problem.role}`);
+  }
   for (const role of definition.inputs) {
     const values = bindings[role.key] ?? [];
     if (values.length > role.max) reject(`Too many values for ${role.key}`);
@@ -149,7 +160,53 @@ export async function verifyBindings(
         sizes.set(value.resource, { width: size.width, height: size.height });
     }
   }
+  await validateRenderInputs(definition, bindings);
   return sizes;
+}
+async function validateStoredPrintLogo(url: string) {
+  let bytes: Buffer;
+  try {
+    bytes = await readR2Bytes(mediaResourceKey(url), MAX_UPLOAD_SIZE);
+  } catch (error) {
+    if (error instanceof Error) {
+      if (error.name === "NoSuchKey" || error.name === "NotFound")
+        reject("Missing input role logo: upload the original PNG again");
+      if (["Uploaded object is empty", "Uploaded image exceeds size limit"].includes(error.message))
+        reject(`Invalid input role logo: ${error.message}`);
+    }
+    throw error;
+  }
+  await assertPrintLogo(bytes);
+}
+// Quote, submission, and saved-pack retry paths all verify the authorized bindings here.
+async function validateRenderInputs(
+  def: DeliverableSkillDefinition,
+  bindings: DeliverableBindings,
+) {
+  const validatedMarks = new Set<string>();
+  for (const slot of expandPlan(def)) {
+    const template = def.slots.find((recipe) => recipe.key === slot.role)?.composition?.template;
+    if (template !== "campaign" && template !== "carousel" && !template?.startsWith("print-"))
+      continue;
+    const placeholders = quotePredecessors(slot);
+    const { render, textRoles } = describeSlot(def, bindings, "", slot, placeholders);
+    try {
+      if (
+        render?.overlayUrl &&
+        render.template.startsWith("print-") &&
+        !validatedMarks.has(render.overlayUrl)
+      ) {
+        await validateStoredPrintLogo(render.overlayUrl);
+        validatedMarks.add(render.overlayUrl);
+      }
+      if (render && (render.template === "campaign" || render.template === "carousel")) {
+        await shapeDeliverableText(render, textRoles);
+      }
+    } catch (error) {
+      if (error instanceof DeliverableInputError) reject(error.message);
+      throw error;
+    }
+  }
 }
 export async function pricePlan(
   def: DeliverableSkillDefinition,
