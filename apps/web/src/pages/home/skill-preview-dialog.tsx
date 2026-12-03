@@ -345,8 +345,11 @@ function SkillPreviewBody({
   const activeSample = samples[sampleIndex] ?? samples[0];
   const outputCount = skill.slots.reduce((total, slot) => total + slot.count, 0);
   const requirements = formatSkillRequirements(skill, locale, t);
+  const localizedStyleDesc = homeSkills.find((item) => item.route === `/${skill.id}`)?.copy[
+    locale
+  ][1];
   const description = t(`canvas:agent.skills.${skill.id}Description`, {
-    defaultValue: skill.description,
+    defaultValue: localizedStyleDesc ?? skill.description,
   });
 
   let stage: React.ReactNode = (

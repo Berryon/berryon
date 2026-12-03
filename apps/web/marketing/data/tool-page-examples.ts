@@ -233,6 +233,66 @@ const sections: Record<string, RawExampleSection> = {
     ],
   },
   "ai-80s-style": eightiesExampleSection,
+  "game-camera": {
+    eyebrow: {
+      en: "OPEN-WORLD PHOTO MODE",
+      "zh-CN": "开放世界拍照模式",
+      ja: "オープンワールド・フォトモード",
+      ko: "오픈월드 포토 모드",
+    },
+    title: {
+      en: "Real travel shots rebuilt as handheld adventure screenshots.",
+      "zh-CN": "真实旅行实拍，变成掌机开放世界冒险截图。",
+      ja: "実写の旅写真を携帯ゲーム機の冒険スクリーンショットに。",
+      ko: "실제 여행 사진을 오픈월드 어드벤처 스크린샷으로.",
+    },
+    body: {
+      en: "Keeps the original framing, terrain silhouettes, and people while translating the scene into cel-shaded game lighting and subtle HUD.",
+      "zh-CN": "保留原图构图、山川轮廓与人物位置，重绘成赛璐璐游戏光影与清爽游戏 HUD。",
+      ja: "構図や地形・人物の位置を保ったまま、セルシェーディングと控えめなHUDで再現します。",
+      ko: "원본 구도와 지형·인물 위치를 유지하면서 셀 셰이딩 조명과 깔끔한 HUD로 재구성합니다.",
+    },
+    beforeLabel: { en: "PHOTO", "zh-CN": "实拍原图", ja: "元写真", ko: "원본 사진" },
+    afterLabel: { en: "GAME SHOT", "zh-CN": "游戏截图", ja: "ゲーム風", ko: "게임 샷" },
+    examples: [
+      {
+        title: {
+          en: "Alpine trail overlook",
+          "zh-CN": "雪山步道远眺",
+          ja: "アルプス登山道",
+          ko: "설산 트레일 전망",
+        },
+        note: {
+          en: "Preserves the hut doorway, hiker silhouette, and jagged alpine range as a third-person photo-mode capture.",
+          "zh-CN": "保留木屋门框、徒步者背影与雪山轮廓，呈现第三人称游戏拍照模式视角。",
+          ja: "山小屋の入口や登山者、雪山の稜線を保ちながら三人称フォトモード風に仕上げます。",
+          ko: "산장 문틀과 등산객 실루엣, 설산 능선을 유지한 3인칭 포토 모드 화면입니다.",
+        },
+        beforeSrc: "/game-camera/mountain-hiker-before.webp",
+        beforeAlt: "Hiker standing on a rocky alpine trail looking out over snow-capped mountains",
+        afterSrc: "/game-camera/mountain-hiker-after.webp",
+        afterAlt: "The same alpine hiker scene rendered as an open-world adventure game screenshot",
+      },
+      {
+        title: {
+          en: "Highland lake vista",
+          "zh-CN": "高山湖泊全景",
+          ja: "高原の湖",
+          ko: "고원 호수 전경",
+        },
+        note: {
+          en: "Turns an empty mountain-lake landscape into a bright open-world exploration vista without inventing foreground characters.",
+          "zh-CN": "纯风景原图保留开阔山湖视野，不强行塞入人物，自然叠加探索发现提示与小地图。",
+          ja: "人物のいない湖の風景を、キャラクターを足さずに明るい探索ビューへと変換します。",
+          ko: "인물이 없는 산호수 풍경을 캐릭터 추가 없이 밝은 오픈월드 탐험 화면으로 바꿉니다.",
+        },
+        beforeSrc: "/game-camera/alpine-lake-before.webp",
+        beforeAlt: "Snowy mountain range reflected across a quiet highland lake",
+        afterSrc: "/game-camera/alpine-lake-after.webp",
+        afterAlt: "The same highland lake rendered as a cel-shaded open-world game screenshot",
+      },
+    ],
+  },
   "ai-vintage-poster-maker": {
     eyebrow: {
       en: "PHOTO TO VINTAGE POSTER",

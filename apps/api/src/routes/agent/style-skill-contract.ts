@@ -76,7 +76,14 @@ export function normalizeStyleSnapshot(snapshot: LegacySkillSnapshot): StyleSkil
         : { en: `Create a ${title} image of {{subject}}`, "zh-CN": `用${zh}创作一张{{subject}}` },
       placeholders,
     },
-    cover: id === "game-camera" ? null : { styleRoute: `/${id}`, alt: { en: title, "zh-CN": zh } },
+    cover:
+      id === "game-camera"
+        ? {
+            assetKey: "/game-camera/mountain-hiker-after.webp",
+            alt: { en: title, "zh-CN": zh },
+            crop: "cover" as const,
+          }
+        : { styleRoute: `/${id}`, alt: { en: title, "zh-CN": zh } },
     samples: [],
     recommended: false,
     order: AGENT_EFFECT_SKILL_IDS.indexOf(id),

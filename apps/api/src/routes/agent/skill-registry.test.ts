@@ -115,7 +115,11 @@ describe("registration and public contracts", () => {
         expect(card.beforeSrc && card.afterSrc).toBeTruthy();
       } else {
         expect(entry.id).toBe("game-camera");
-        expect(entry.cover).toBeNull();
+        expect(entry.cover).toEqual({
+          assetKey: "/game-camera/mountain-hiker-after.webp",
+          alt: { en: "Game Camera", "zh-CN": "游戏相机" },
+          crop: "cover",
+        });
       }
       expect(Object.keys(entry).sort()).toEqual(
         [

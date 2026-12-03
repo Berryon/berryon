@@ -90,6 +90,23 @@ test("resolveSkillPreviewSamples returns before/after pairs for style skills and
     assert.ok(styleSamples[0].afterSrc.length > 0);
   }
 
+  const gameCameraSamples = resolveSkillPreviewSamples(
+    {
+      ...oilPaintingSkill,
+      id: "game-camera",
+      title: "Game Camera",
+      cover: {
+        assetKey: "/game-camera/mountain-hiker-after.webp",
+        alt: { en: "Game Camera", "zh-CN": "游戏相机" },
+        crop: "cover",
+      },
+    },
+    "zh-CN",
+  );
+  assert.equal(gameCameraSamples.length, 2);
+  assert.equal(gameCameraSamples[0]?.kind, "pair");
+  assert.equal(gameCameraSamples[1]?.kind, "pair");
+
   const packSamples = resolveSkillPreviewSamples(listingPackSkill, "en");
   assert.equal(packSamples.length, 1);
   assert.equal(packSamples[0]?.kind, "single");

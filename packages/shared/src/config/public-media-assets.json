@@ -8218,5 +8218,37 @@
     "contentType": "image/webp",
     "width": 1080,
     "height": 1350
+  },
+  "/game-camera/alpine-lake-after.webp": {
+    "url": "https://cdn.berryon.ai/marketing/seo/83b37300d850d3d8/game-camera/alpine-lake-after.webp",
+    "sha256": "83b37300d850d3d8fa0113150413c3e10ea1cb9fa05f1e22e9e451b2a6603828",
+    "bytes": 89212,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 672
+  },
+  "/game-camera/alpine-lake-before.webp": {
+    "url": "https://cdn.berryon.ai/marketing/seo/ec9c3fc405289f08/game-camera/alpine-lake-before.webp",
+    "sha256": "ec9c3fc405289f0838e40c0f04943c59bc8770da072b5a984792284ccc32ed20",
+    "bytes": 39908,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 600
+  },
+  "/game-camera/mountain-hiker-after.webp": {
+    "url": "https://cdn.berryon.ai/marketing/seo/be273ef914d6a742/game-camera/mountain-hiker-after.webp",
+    "sha256": "be273ef914d6a742676d9a1e54ad73c06cf764f10bfc731016d500ed2cdcf42f",
+    "bytes": 106630,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 678
+  },
+  "/game-camera/mountain-hiker-before.webp": {
+    "url": "https://cdn.berryon.ai/marketing/seo/916a901284d19184/game-camera/mountain-hiker-before.webp",
+    "sha256": "916a901284d19184889b4a8bdcf2e1436276f16a6336af464767a6f90c448517",
+    "bytes": 84244,
+    "contentType": "image/webp",
+    "width": 1200,
+    "height": 675
   }
 }
