@@ -1,11 +1,11 @@
 import {
   FileZipIcon,
   ImageSquareIcon,
-  SpinnerGapIcon,
   StackSimpleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { useState } from "react";
+import { BerryonLoader, Skeleton } from "@/components/common/berryon-loader";
 import type { LayerizeDraftLayer } from "@/lib/layerize-draft";
 import { layerizePreviewCopy } from "../../data/locales/layerize-preview";
 import type { MarketingLocale } from "../../lib/i18n";
@@ -46,26 +46,42 @@ function LoadingLayers({
   const description =
     status === "submitting" ? copy.uploadPending : `${modelLabel} ${copy.separating}`;
   return (
-    <div className="public-tool-preview content-center gap-5 px-3 py-10 text-center">
-      <div className="mx-auto grid grid-cols-3 items-center gap-2">
-        {[0, 1, 2].map((index) => (
-          <span
-            className="layerize-checker block h-20 w-16 animate-pulse rounded-lg border border-black/6"
-            key={index}
-            style={{ animationDelay: `${index * 160}ms` }}
+    <div className="public-tool-preview px-3 py-10 text-center">
+      <div className="grid justify-items-center gap-5">
+        <div className="mx-auto grid grid-cols-3 items-center gap-2">
+          {[0, 1, 2].map((index) => (
+            <Skeleton
+              as="span"
+              className="block h-20 w-16 rounded-lg border border-border"
+              key={index}
+            />
+          ))}
+        </div>
+        <div>
+          <BerryonLoader
+            size="region"
+            label={status === "submitting" ? copy.uploading : copy.finding}
           />
-        ))}
-      </div>
-      <div>
-        <p className="inline-flex items-center gap-2 font-serif text-2xl">
-          <SpinnerGapIcon className="h-5 w-5 animate-spin text-muted-foreground" />
-          {status === "submitting" ? copy.uploading : copy.finding}
-        </p>
-        <p className="mx-auto mt-2 max-w-sm text-muted-foreground text-sm leading-6">
-          {description}
-        </p>
+          <p className="mx-auto mt-2 max-w-sm text-muted-foreground text-sm leading-6">
+            {description}
+          </p>
+        </div>
       </div>
     </div>
+  );
+}
+
+// Stack the two translations so the button keeps its width while the label changes.
+function ActionLabel({ busy, idle, pending }: { busy: boolean; idle: string; pending: string }) {
+  return (
+    <span className="inline-grid">
+      <span className={busy ? "invisible col-start-1 row-start-1" : "col-start-1 row-start-1"}>
+        {idle}
+      </span>
+      <span className={busy ? "col-start-1 row-start-1" : "invisible col-start-1 row-start-1"}>
+        {pending}
+      </span>
+    </span>
   );
 }
 
@@ -135,25 +151,34 @@ export function LayerizeResultPanel({
       <div className="flex flex-wrap gap-2">
         <button
           className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-black/8 px-3.5 font-medium text-xs transition hover:bg-black/4 disabled:opacity-60"
+          aria-label={isDownloadingArchive ? copy.downloadingAll : copy.downloadAll}
+          aria-busy={isDownloadingArchive}
           disabled={isDownloadingArchive}
           onClick={handleDownloadAll}
           type="button"
         >
           {isDownloadingArchive ? (
-            <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+            <BerryonLoader size="inline" label={copy.downloadingAll} />
           ) : (
             <FileZipIcon className="h-4 w-4" />
           )}
-          {isDownloadingArchive ? copy.downloadingAll : copy.downloadAll}
+          <ActionLabel
+            busy={isDownloadingArchive}
+            idle={copy.downloadAll}
+            pending={copy.downloadingAll}
+          />
         </button>
         <button
           className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-primary px-3.5 font-medium text-primary-foreground text-xs disabled:opacity-60"
+          aria-busy={isContinuing}
           disabled={isContinuing}
           onClick={onContinue}
           type="button"
         >
-          {isContinuing ? <SpinnerGapIcon className="h-4 w-4 animate-spin" /> : null}
-          {isContinuing ? copy.continuing : copy.continueInCanvas}
+          <span aria-hidden="true" className="inline-flex size-4">
+            {isContinuing && <BerryonLoader size="inline" label={copy.continuing} />}
+          </span>
+          <ActionLabel busy={isContinuing} idle={copy.continueInCanvas} pending={copy.continuing} />
         </button>
       </div>
     );

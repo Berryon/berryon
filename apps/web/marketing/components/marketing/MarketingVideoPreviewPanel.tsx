@@ -1,4 +1,5 @@
 import type { VideoResolution } from "@repo/shared";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { marketingAssetUrl } from "../../lib/marketing-assets";
 
 export type MarketingVideoPreview = { alt: string; poster?: string; src: string };
@@ -54,8 +55,8 @@ export function MarketingVideoPreviewPanel({
             src={marketingAssetUrl(activePreview.src)}
           />
         ) : (
-          <div className="flex h-full items-center justify-center p-6 text-center text-sm text-white/65">
-            {active || submitting ? busyLabel : emptyLabel}
+          <div className="flex h-full items-center justify-center p-6 text-center text-sm text-white/65 [&_.berry-loader-copy]:text-current">
+            {active || submitting ? <BerryonLoader size="region" label={busyLabel} /> : emptyLabel}
           </div>
         )}
         <div className="pointer-events-none absolute top-4 left-4 rounded-full bg-black/65 px-3 py-1.5 text-white text-xs backdrop-blur">

@@ -1,7 +1,8 @@
-import { ArrowCounterClockwise, DownloadSimple, SpinnerGap } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, DownloadSimple } from "@phosphor-icons/react";
 import type { EditableLayer } from "@repo/shared";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { useRef, useState } from "react";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import type { LayerizeDraftLayer } from "@/lib/layerize-draft";
@@ -368,12 +369,14 @@ export function LayerizePreview({
           {copy.resetAll}
         </Button>
         <Button
+          aria-label={copy.download}
+          aria-busy={downloading}
           disabled={!active || downloading}
           onClick={() => void downloadSelected()}
           size="sm"
           variant="outline"
         >
-          {downloading ? <SpinnerGap className="animate-spin" /> : <DownloadSimple />}
+          {downloading ? <BerryonLoader size="inline" label={copy.download} /> : <DownloadSimple />}
           {copy.download}
         </Button>
       </div>

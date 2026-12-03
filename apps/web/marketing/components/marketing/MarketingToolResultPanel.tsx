@@ -1,10 +1,6 @@
-import {
-  ArrowRightIcon,
-  ImageSquareIcon,
-  SpinnerGapIcon,
-  WarningCircleIcon,
-} from "@phosphor-icons/react";
+import { ArrowRightIcon, ImageSquareIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { MarketingToolTaskSummary } from "../../lib/marketing-tools-api";
@@ -125,10 +121,7 @@ export function MarketingToolResultPanel({
         ) : (
           <div className="flex h-full items-center justify-center p-6 text-center text-muted-foreground text-sm">
             {status === "submitting" || hasActiveTask ? (
-              <span className="inline-flex items-center gap-2">
-                <SpinnerGapIcon className="h-4 w-4 animate-spin" />
-                {copy.generating}
-              </span>
+              <BerryonLoader size="region" label={copy.generating} />
             ) : (
               copy.emptyResult
             )}
@@ -170,11 +163,13 @@ export function MarketingToolResultPanel({
 
       <button
         className={continueButtonClass}
+        aria-label={copy.continueInCanvas}
+        aria-busy={isContinuing}
         disabled={!primaryResult || isContinuing}
         onClick={onContinue}
         type="button"
       >
-        {isContinuing ? <SpinnerGapIcon className="h-4 w-4 animate-spin" /> : null}
+        {isContinuing ? <BerryonLoader size="inline" label={copy.continueInCanvas} /> : null}
         {copy.continueInCanvas}
         <ArrowRightIcon className="h-4 w-4" />
       </button>

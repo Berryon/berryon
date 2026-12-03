@@ -1,4 +1,4 @@
-import { SignInIcon, SpinnerGapIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
+import { SignInIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { preload } from "react-dom";
@@ -10,6 +10,7 @@ import {
   TurnstileWidget,
   type TurnstileWidgetHandle,
 } from "@/components/auth/turnstile-widget";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import {
   Dialog,
   DialogClose,
@@ -342,8 +343,10 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
             onClick={() => startSocial("google")}
             type="button"
           >
-            {isGoogleLoading ? <SpinnerGapIcon className="h-4 w-4 animate-spin" /> : null}
-            <span>{isGoogleLoading ? copy.connectingGoogle : copy.continueWithGoogle}</span>
+            {isGoogleLoading ? <BerryonLoader size="inline" label={copy.connectingGoogle} /> : null}
+            <span aria-hidden={isGoogleLoading}>
+              {isGoogleLoading ? copy.connectingGoogle : copy.continueWithGoogle}
+            </span>
           </button>
         </LoginProviders>
 
@@ -386,24 +389,28 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
             />
             <button
               className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-border px-4 font-semibold text-foreground text-sm transition hover:bg-muted/55 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
+              aria-busy={emailState === "verifying"}
               disabled={isBusy || otpCode.length !== OTP_CODE_LENGTH}
               type="submit"
             >
               {emailState === "verifying" ? (
-                <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+                <BerryonLoader size="inline" label={copy.verifyCode} />
               ) : null}
-              {copy.verifyCode}
+              <span aria-hidden={emailState === "verifying"}>{copy.verifyCode}</span>
             </button>
             <button
-              className="text-foreground/60 text-xs underline-offset-4 transition-colors hover:text-foreground hover:underline disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-1 text-foreground/60 text-xs underline-offset-4 transition-colors hover:text-foreground hover:underline disabled:opacity-60"
+              aria-busy={emailState === "resending"}
               disabled={resendDisabled}
               onClick={() => void sendOtp(true)}
               type="button"
             >
               {emailState === "resending" ? (
-                <SpinnerGapIcon className="mr-1 inline h-3.5 w-3.5 animate-spin" />
+                <BerryonLoader size="inline" label={copy.resendingCode} />
               ) : null}
-              {emailState === "resending" ? copy.resendingCode : null}
+              {emailState === "resending" ? (
+                <span aria-hidden="true">{copy.resendingCode}</span>
+              ) : null}
               {emailState !== "resending" &&
                 (resendSeconds > 0 ? `${copy.resendCode} (${resendSeconds}s)` : copy.resendCode)}
             </button>
@@ -438,11 +445,14 @@ export function MarketingAuthModal({ copy, onAuthenticated, onOpenChange, open }
             />
             <button
               className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-border px-4 font-semibold text-foreground text-sm transition hover:bg-muted/55 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/35 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
+              aria-busy={isEmailLoading}
               disabled={isBusy || !email.trim()}
               type="submit"
             >
-              {isEmailLoading ? <SpinnerGapIcon className="h-4 w-4 animate-spin" /> : null}
-              {emailState === "sending" ? copy.sendingCode : copy.sendCode}
+              {isEmailLoading ? <BerryonLoader size="inline" label={copy.sendingCode} /> : null}
+              <span aria-hidden={emailState === "sending"}>
+                {emailState === "sending" ? copy.sendingCode : copy.sendCode}
+              </span>
             </button>
           </form>
         )}

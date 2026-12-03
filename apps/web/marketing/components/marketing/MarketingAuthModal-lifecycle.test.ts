@@ -145,6 +145,7 @@ function setup(siteKey = "test-site-key", mode: "desktop" | "mobile" | "blocked"
     },
     "react/jsx-runtime": { jsx, jsxs: jsx },
     "@phosphor-icons/react": new Proxy({}, { get: (_target, name) => String(name) }),
+    "@/components/common/berryon-loader": { BerryonLoader: "BerryonLoader" },
     "@/components/ui/dialog": Object.fromEntries(
       ["Dialog", "DialogClose", "DialogContent", "DialogDescription", "DialogTitle"].map((name) => [
         name,

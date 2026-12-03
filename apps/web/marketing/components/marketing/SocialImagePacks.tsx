@@ -1,5 +1,6 @@
 import { DownloadSimpleIcon, ImagesIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -369,6 +370,7 @@ export function SocialImagePacks({ locale }: { locale: MarketingLocale }) {
             )}
             <Button
               className="w-full"
+              aria-busy={busy === "render"}
               disabled={!!busy || !total || total > MAX_SOCIAL_OUTPUTS}
               onClick={() => void generate()}
             >
@@ -410,7 +412,6 @@ export function SocialImagePacks({ locale }: { locale: MarketingLocale }) {
           </div>
           <div role="status" aria-live="polite" className="text-sm text-muted-foreground">
             {busy === "zip" && copy.packing}
-            {busy === "render" && `${copy.processing} ${progress}/${total}`}
             {busy === "load" && copy.processing}
           </div>
           {error && (
@@ -421,7 +422,12 @@ export function SocialImagePacks({ locale }: { locale: MarketingLocale }) {
               {error}
             </p>
           )}
-          {!outputs.length && (
+          {busy === "render" && (
+            <div className="grid min-h-96 place-items-center rounded-xl bg-muted/30">
+              <BerryonLoader size="region" label={`${copy.processing} ${progress}/${total}`} />
+            </div>
+          )}
+          {!outputs.length && busy !== "render" && (
             <div className="flex min-h-96 flex-col items-center justify-center rounded-xl bg-muted/30 px-6 py-16 text-center">
               <div className="mb-8 flex items-end gap-3 text-muted-foreground/45" aria-hidden>
                 <div className="grid h-20 w-20 place-items-center rounded-md border border-current">

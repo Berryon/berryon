@@ -1,11 +1,7 @@
-import {
-  ArrowRightIcon,
-  ImageSquareIcon,
-  SparkleIcon,
-  SpinnerGapIcon,
-} from "@phosphor-icons/react";
+import { ArrowRightIcon, ImageSquareIcon, SparkleIcon } from "@phosphor-icons/react";
 import type { AIModel } from "@repo/shared";
 import type { ReactNode, RefObject } from "react";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -175,12 +171,13 @@ export function MarketingToolComposer({
   const generateButton = (
     <button
       className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-60"
+      aria-busy={status === "submitting" || hasActiveTask}
       disabled={!canSubmit || sessionPending}
       onClick={onSubmit}
       type="button"
     >
       {status === "submitting" || hasActiveTask ? (
-        <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+        <BerryonLoader size="inline" label={copy.generating} />
       ) : (
         <SparkleIcon className="h-4 w-4" />
       )}

@@ -6,7 +6,6 @@ import {
   Copy,
   DownloadSimple,
   Play,
-  SpinnerGap,
   WarningCircle,
   X,
 } from "@phosphor-icons/react";
@@ -14,6 +13,7 @@ import type { MarketingToolHistory as HistoryInput } from "@repo/shared";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link } from "react-router";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import {
@@ -149,9 +149,7 @@ export function MarketingToolHistory({
     dateStyle: "medium",
     timeStyle: "short",
   });
-  let message = copy.historyEmpty;
-  if (isPending || (isSignedIn && history.isPending)) message = copy.historyLoading;
-  else if (!isSignedIn) message = copy.historyLogin;
+  const loading = isPending || (isSignedIn && history.isPending);
 
   async function copyId(id: string) {
     setCopyError(null);
@@ -237,7 +235,13 @@ export function MarketingToolHistory({
       ) : null}
       {!tasks.length && !(isSignedIn && history.isError) ? (
         <div className="mt-4 rounded-xl border border-dashed border-border p-6 text-center">
-          <output className="block text-sm text-muted-foreground">{message}</output>
+          {loading ? (
+            <BerryonLoader size="region" label={copy.historyLoading} />
+          ) : (
+            <output className="block text-sm text-muted-foreground">
+              {isSignedIn ? copy.historyEmpty : copy.historyLogin}
+            </output>
+          )}
           {!isSignedIn && !isPending ? (
             <Button
               variant="outline"
@@ -285,9 +289,11 @@ export function MarketingToolHistory({
                   </p>
                 </div>
                 <span className="mt-1 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs">
-                  {active ? <SpinnerGap aria-hidden className="size-3 animate-spin" /> : null}
+                  {active ? (
+                    <BerryonLoader size="inline" label={runnerCopy.status[status]} />
+                  ) : null}
                   {task.status === "succeeded" ? <Check aria-hidden className="size-3" /> : null}
-                  {runnerCopy.status[status]}
+                  <span aria-hidden={active}>{runnerCopy.status[status]}</span>
                 </span>
               </div>
               {isHistoryQueueDelayed(task, checkedAt) ? (
@@ -298,12 +304,15 @@ export function MarketingToolHistory({
                   <Button
                     variant="outline"
                     className="h-11"
+                    aria-busy={cancellingId === task.id}
                     disabled={Boolean(cancellingId)}
                     onClick={() => void cancelTask(task.id)}
                   >
-                    {cancellingId === task.id ? (
-                      <SpinnerGap aria-hidden className="size-4 animate-spin" />
-                    ) : null}
+                    <span aria-hidden="true" className="inline-flex size-4">
+                      {cancellingId === task.id ? (
+                        <BerryonLoader size="inline" label={copy.cancelTask} />
+                      ) : null}
+                    </span>
                     {copy.cancelTask}
                   </Button>
                 </div>
@@ -486,11 +495,13 @@ export function MarketingToolHistory({
               </div>
               <Button
                 className="h-11 rounded-full px-5"
+                aria-label={copy.download}
+                aria-busy={downloading}
                 disabled={downloading || !result}
                 onClick={() => void download()}
               >
                 {downloading ? (
-                  <SpinnerGap aria-hidden className="size-4 animate-spin" />
+                  <BerryonLoader size="inline" label={copy.download} />
                 ) : (
                   <DownloadSimple aria-hidden className="size-4" />
                 )}

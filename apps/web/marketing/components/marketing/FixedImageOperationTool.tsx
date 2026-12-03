@@ -1,5 +1,6 @@
-import { ImageSquareIcon, SparkleIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { ImageSquareIcon, SparkleIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { ApiError } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -427,12 +428,13 @@ export function FixedImageOperationTool({
             <div className="mt-6 flex flex-col gap-3">
               <button
                 className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-60"
+                aria-busy={status === "submitting" || hasActiveTask}
                 disabled={!canSubmit || sessionPending}
                 onClick={() => void submitOperation()}
                 type="button"
               >
                 {status === "submitting" || hasActiveTask ? (
-                  <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+                  <BerryonLoader size="inline" label={copy.generating} />
                 ) : (
                   <SparkleIcon className="h-4 w-4" />
                 )}
