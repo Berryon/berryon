@@ -44,7 +44,7 @@ berryon/
 │   └── web/             # React Router Framework Mode — prerendered public pages + SPA product
 ├── packages/
 │   └── shared/          # Zod schemas, types, config (pricing, models, credits)
-├── scripts/             # check-file-lines.ts (pre-commit: max 800 lines/file)
+├── scripts/             # Repo guardrails (CI scope, CDN image, shape meta, public generator contracts)
 ├── turbo.json           # Build pipeline
 ├── biome.json           # Lint/format config
 └── pnpm-workspace.yaml  # Workspace definition

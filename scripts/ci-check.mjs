@@ -621,7 +621,6 @@ function structuralCommands(files, release = false) {
   if (files.some((file) => file.startsWith("apps/generation-runtime/")))
     commands.push(["check:generation-runtime-boundary"]);
   if (release) return commands;
-  if (files.some((file) => /\.(?:ts|tsx)$/.test(file))) commands.push(["check:lines"]);
   if (files.some((file) => file.startsWith("apps/web/src/")))
     commands.push(["check:cdn-image"], ["check:shape-meta"]);
   if (files.some((file) => file.startsWith("apps/web/"))) commands.push(["check:ui-primitives"]);

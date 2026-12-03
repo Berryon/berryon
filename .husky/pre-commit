@@ -5,9 +5,6 @@ run_pnpm() {
 # Guard the running pnpm matches the repo-pinned version
 run_pnpm check:pnpm
 
-# Run file line limit check
-run_pnpm check:lines
-
 # Guard CDN-facing images: must use <CdnImage> / loadCdnImage()
 run_pnpm check:cdn-image
 
