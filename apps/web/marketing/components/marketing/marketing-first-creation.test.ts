@@ -37,6 +37,7 @@ function harness() {
   let guardWait: Promise<void> | undefined;
   let pending: Promise<void> | undefined;
   const context: Record<string, unknown> = {
+    compact: undefined,
     canSubmit: true,
     sessionPending: false,
     hydrated: true,

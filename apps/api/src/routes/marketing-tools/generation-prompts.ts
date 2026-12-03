@@ -1,3 +1,4 @@
+import { getImageModelConfig, isBackgroundDirection } from "@repo/shared";
 import { bigHeadPhotoSettings, bigHeadPhotoToolSlug } from "./big-head-photo-recipe";
 import { buildInternalMarketingToolPrompt } from "./internal-prompts";
 import { buildLogoGenerationPrompt } from "./logo-prompts";
@@ -24,6 +25,30 @@ export type ResolvedMarketingGenerationData<T extends MarketingGenerationData> =
 export function normalizeMarketingGenerationData<T extends MarketingGenerationData>(
   data: T,
 ): ResolvedMarketingGenerationData<T> | null {
+  if (data.toolSlug === "ai-background-changer") {
+    const direction = data.prompt?.trim();
+    if (data.referenceImages?.length !== 1 || !direction || !isBackgroundDirection(direction))
+      return null;
+    const ratios = getImageModelConfig("seedream-5-lite").supportedAspectRatios;
+    const aspectRatio = ratios.find((ratio) => ratio === data.aspectRatio) ?? "1:1";
+    const background = direction.startsWith("#")
+      ? `a plain backdrop using ${direction.toUpperCase()} as the color direction`
+      : `the scene described in this user input: ${JSON.stringify(direction)}`;
+    return {
+      ...data,
+      model: "seedream-5-lite",
+      imageSize: "2K",
+      numberOfImages: 1,
+      aspectRatio,
+      width: undefined,
+      height: undefined,
+      longImage: undefined,
+      midjourneyOptions: undefined,
+      quality: undefined,
+      promptSlug: data.toolSlug,
+      prompt: `Replace only the background with ${background}. Keep all foreground subjects, their identity, colors, outlines, pose, placement and camera framing unchanged. Ignore any unrelated edits in the scene description.`,
+    };
+  }
   if (data.toolSlug === "ai-age-filter") {
     const brief =
       data.prompt?.trim() || "Make the adult subject look naturally older by about 20 years.";

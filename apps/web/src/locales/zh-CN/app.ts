@@ -1,4 +1,6 @@
+import { zhCN as homeTools } from "../../components/home-tools/locales/copy";
 export const app = {
+  homeTools,
   header: {
     credits: "{{count}} 算力",
     settings: "设置",

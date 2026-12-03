@@ -1,6 +1,9 @@
 import { ImageSquareIcon, SparkleIcon } from "@phosphor-icons/react";
+import type { UpscaleFactor } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BerryonLoader } from "@/components/common/berryon-loader";
+import { type CompactPresentation, CompactTool } from "@/components/home-tools/compact-tool";
+import { UpscaleSettings } from "@/components/home-tools/tool-options";
 import { ApiError } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -39,10 +42,12 @@ import { MarketingToolResultPanel } from "./MarketingToolResultPanel";
 import { getMarketingModelRoute } from "./marketing-model-routing";
 import { type ReferenceImageState, readReferenceImageFile } from "./marketing-tool-reference-image";
 import { useMarketingToolAnalytics } from "./useMarketingToolAnalytics";
+import { useRestoreMarketingTask } from "./useRestoreMarketingTask";
 
 type Props = {
+  compact?: CompactPresentation;
   locale?: MarketingLocale;
-  page: MarketingToolPage;
+  page: Pick<MarketingToolPage, "slug" | "title" | "description" | "primaryKeyword">;
   titleLevel?: "h1" | "h2";
 };
 
@@ -55,10 +60,12 @@ function isFixedOperationSlug(slug: string): slug is "ai-background-remover" | "
 }
 
 export function FixedImageOperationTool({
+  compact,
   locale = DEFAULT_LOCALE,
   page,
   titleLevel = "h1",
 }: Props) {
+  const [upscaleFactor, setUpscaleFactor] = useState<UpscaleFactor>("x2");
   const copy = componentCopy[locale].marketingToolRunner;
   const [task, setTask] = useState<MarketingToolTaskSummary | null>(null);
   const [status, setStatus] = useState<ToolStatus>("idle");
@@ -74,9 +81,11 @@ export function FixedImageOperationTool({
   const referenceLoadAttempt = useRef(0);
   const pendingGenerateAttemptRef = useRef<string | null>(null);
   const authenticatedCloseRef = useRef(false);
-  const restoredTaskRef = useRef<string | null>(null);
   const runnerRef = useRef<HTMLElement | null>(null);
-  const lastTaskKey = useMemo(() => storageKey(page.slug, "last-task-id"), [page.slug]);
+  const lastTaskKey = storageKey(
+    page.slug,
+    compact ? `last-task-id:${compact.owner}` : "last-task-id",
+  );
   const pendingGenerateKey = useMemo(() => storageKey(page.slug, "pending-generate"), [page.slug]);
   const isSignedIn = Boolean(sessionData);
   const primaryResult = getPrimaryImageResult(task);
@@ -146,15 +155,17 @@ export function FixedImageOperationTool({
       setStatus("submitting");
       setError(null);
       setTask(null);
-      const imageUrl = await uploadMarketingToolImage(referenceImage.file);
+      const imageUrl = await uploadMarketingToolImage(referenceImage.file, compact?.owner);
       if (!isCurrentAttempt()) return;
       const data = await runMarketingToolOperation({
         imageUrl,
+        upscaleFactor,
+        owner: compact?.owner,
         operation: page.slug === "ai-image-upscaler" ? "upscale" : "remove-background",
       });
-      if (!isCurrentAttempt()) return;
       const nextTask = data.task as MarketingToolTaskSummary;
-      writeStorage(lastTaskKey, nextTask.id);
+      if (compact?.owner || isCurrentAttempt()) writeStorage(lastTaskKey, nextTask.id);
+      if (!isCurrentAttempt()) return;
       setTask(nextTask);
       if (nextTask.status === "failed" || nextTask.status === "cancelled") {
         setStatus("failed");
@@ -183,6 +194,8 @@ export function FixedImageOperationTool({
     }
   }, [
     canSubmit,
+    compact?.owner,
+    upscaleFactor,
     copy.errors.generationFailed,
     copy.errors.startFailed,
     isSignedIn,
@@ -278,59 +291,33 @@ export function FixedImageOperationTool({
     );
   }, [activeTaskId, copy.errors, trackResultReady]);
 
-  useEffect(() => {
-    if (sessionPending || !isSignedIn || task || status === "submitting") return;
-    if (
-      pendingGenerateAttemptRef.current &&
-      readStorage(pendingGenerateKey) === pendingGenerateAttemptRef.current
-    )
-      return;
-
-    const savedTaskId = readStorage(lastTaskKey);
-    if (!savedTaskId || restoredTaskRef.current === savedTaskId) return;
-    restoredTaskRef.current = savedTaskId;
-    let cancelled = false;
-    const restoreTask = async () => {
-      try {
-        const restoredTask = await getMarketingToolTask(savedTaskId);
-        if (cancelled) return;
-        if (!restoredTask) {
-          removeStorage(lastTaskKey);
-          return;
-        }
-        const taskSummary = restoredTask as MarketingToolTaskSummary;
-        setTask(taskSummary);
-        if (taskSummary.status === "succeeded") {
-          setStatus("succeeded");
-          trackMarketingToolEvent("marketing_tool_result_restore", {
-            resultCount: taskSummary.results?.length ?? 0,
-            source: "local_storage",
-            taskStatus: taskSummary.status,
-          });
-        } else if (taskSummary.status === "failed" || taskSummary.status === "cancelled") {
-          setStatus("failed");
-          setError(taskSummary.errorMessage || copy.errors.generationFailed);
-        } else {
-          setStatus("polling");
-        }
-      } catch {
-        if (!cancelled) restoredTaskRef.current = null;
+  useRestoreMarketingTask({
+    ready: !sessionPending && isSignedIn && !task && status !== "submitting",
+    ownerKey: lastTaskKey,
+    legacyKey: undefined,
+    canRestore: () =>
+      !submittingRef.current &&
+      !(
+        pendingGenerateAttemptRef.current &&
+        readStorage(pendingGenerateKey) === pendingGenerateAttemptRef.current
+      ),
+    onRestore: (taskSummary) => {
+      setTask(taskSummary);
+      if (taskSummary.status === "succeeded") {
+        setStatus("succeeded");
+        trackMarketingToolEvent("marketing_tool_result_restore", {
+          resultCount: taskSummary.results?.length ?? 0,
+          source: "local_storage",
+          taskStatus: taskSummary.status,
+        });
+      } else if (taskSummary.status === "failed" || taskSummary.status === "cancelled") {
+        setStatus("failed");
+        setError(taskSummary.errorMessage || copy.errors.generationFailed);
+      } else {
+        setStatus("polling");
       }
-    };
-    void restoreTask();
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    copy.errors.generationFailed,
-    isSignedIn,
-    lastTaskKey,
-    pendingGenerateKey,
-    sessionPending,
-    status,
-    task,
-    trackMarketingToolEvent,
-  ]);
+    },
+  });
 
   const handleContinue = async () => {
     if (!task || !primaryResult) return;
@@ -371,6 +358,27 @@ export function FixedImageOperationTool({
     [pendingGenerateKey],
   );
 
+  if (compact)
+    return (
+      <CompactTool
+        compact={compact}
+        sourceKey={lastTaskKey}
+        slug={page.slug}
+        locale={locale}
+        task={task}
+        reference={referenceImage}
+        referenceError={referenceImageError}
+        error={error}
+        busy={status === "submitting" || hasActiveTask}
+        canSubmit={canSubmit && !sessionPending}
+        onFile={handleReferenceFileChange}
+        onSubmit={submitOperation}
+      >
+        {page.slug === "ai-image-upscaler" && (
+          <UpscaleSettings value={upscaleFactor} onChange={setUpscaleFactor} />
+        )}
+      </CompactTool>
+    );
   const TitleTag = titleLevel;
 
   return (

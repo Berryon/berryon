@@ -39,6 +39,7 @@ test("verification timeout shows localized recovery and releases the submit lock
       ApiError: class extends Error {},
       GenerationVerificationTimeoutError,
       copy,
+      compact: undefined,
       canSubmit: true,
       sessionPending: false,
       isSignedIn: true,

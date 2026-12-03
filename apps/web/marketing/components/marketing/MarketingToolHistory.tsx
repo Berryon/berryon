@@ -15,6 +15,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link } from "react-router";
 import { BerryonLoader } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
+import { backgroundChangerLabel } from "@/components/home-tools/locales/copy";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -141,6 +142,8 @@ export function MarketingToolHistory({
   );
   function toolLink(task: MarketingToolTaskSummary) {
     const slug = getTaskMarketingToolMetadata(task)?.toolSlug;
+    if (slug === "ai-background-changer")
+      return { label: backgroundChangerLabel[locale], href: null };
     const toolPath = slug === "seedream-5-pro-layerize" ? "image-layer-separator" : slug;
     return toolPath ? links.find((link) => link.href === `/${toolPath}`) : undefined;
   }
@@ -263,7 +266,7 @@ export function MarketingToolHistory({
             <article key={task.id} className="min-w-0 py-5" data-task-id={task.id}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  {link ? (
+                  {link?.href ? (
                     <Link
                       to={getLocalizedPath(link.href, locale)}
                       className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
@@ -273,7 +276,7 @@ export function MarketingToolHistory({
                     </Link>
                   ) : (
                     <p className="py-2 text-sm font-medium text-muted-foreground">
-                      {copy.unknownTool}
+                      {link?.label ?? copy.unknownTool}
                     </p>
                   )}
                   <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">

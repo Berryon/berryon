@@ -1,6 +1,14 @@
 export const BIG_HEAD_PHOTO_TOOL_SLUG = "big-head-photo-maker" as const;
 export const RETRO_GEOMETRIC_POSTER_TOOL_SLUG = "retro-geometric-poster-maker" as const;
 
+export const MAX_BACKGROUND_DIRECTION_LENGTH = 300;
+
+export function isBackgroundDirection(value: string) {
+  const direction = value.trim();
+  if (direction.startsWith("#")) return /^#[0-9a-f]{6}$/i.test(direction);
+  return direction.length > 0 && direction.length <= MAX_BACKGROUND_DIRECTION_LENGTH;
+}
+
 /**
  * Single source of truth for public marketing tool & image model page slugs accepted by
  * POST /api/marketing-tools/generate. Shared by apps/api and apps/web so newly launched
@@ -17,6 +25,7 @@ export const IMAGE_GENERATION_MARKETING_TOOL_SLUGS = [
   "sketch-to-image",
   "nano-banana-2",
   "clumsy-scribble-generator",
+  "ai-background-changer",
   "ai-watermark-remover",
   "ai-logo-generator",
   "ai-character-sheet-generator",

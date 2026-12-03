@@ -71,7 +71,7 @@ type Props = {
   onPromptSelectChange: (slug: string) => void;
   onReferenceFileChange: (file: File | null) => void;
   onSubmit: () => void;
-  page: MarketingToolPage;
+  page: Pick<MarketingToolPage, "slug" | "title" | "description" | "primaryKeyword">;
   presentation?: "default" | "model";
   primaryResult: PrimaryResult;
   prompt: string;

@@ -1,4 +1,6 @@
+import { en as homeTools } from "../../components/home-tools/locales/copy";
 export const app = {
+  homeTools,
   header: {
     credits: "{{count}} credits",
     settings: "Settings",

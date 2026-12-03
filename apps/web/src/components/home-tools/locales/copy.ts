@@ -1,0 +1,43 @@
+export const en = {
+  title: "Quick tools",
+  all: "All tools",
+  back: "Back to all tools",
+  history: "View Generations",
+  "ai-background-remover": "Remove background",
+  "ai-background-changer": "Change background",
+  "ai-image-upscaler": "Upscale image",
+  "ai-watermark-remover": "Remove watermark",
+  direction: "New background",
+  example: "A sunlit studio, or #B7DAF0",
+  colorNote: "A HEX color guides the generated background.",
+  invalid: "Enter a scene (up to 300 characters) or a six-digit HEX color.",
+  factor: "Upscale factor",
+  before: "Before",
+  after: "After",
+  again: "Edit another image",
+};
+export const zhCN: typeof en = {
+  title: "常用工具",
+  all: "全部工具",
+  back: "返回全部工具",
+  history: "查看生成记录",
+  "ai-background-remover": "去背景",
+  "ai-background-changer": "换背景",
+  "ai-image-upscaler": "图片放大",
+  "ai-watermark-remover": "去水印",
+  direction: "新背景",
+  example: "阳光照进的摄影棚，或 #B7DAF0",
+  colorNote: "HEX 颜色用作生成背景的参考色。",
+  invalid: "请输入 300 字以内的场景描述或六位 HEX 色值。",
+  factor: "放大倍数",
+  before: "原图",
+  after: "结果",
+  again: "处理另一张图片",
+};
+
+export const backgroundChangerLabel = {
+  en: en["ai-background-changer"],
+  "zh-CN": zhCN["ai-background-changer"],
+  ja: "背景を変更",
+  ko: "배경 변경",
+};

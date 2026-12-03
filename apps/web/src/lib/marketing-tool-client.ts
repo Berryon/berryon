@@ -48,11 +48,17 @@ export function isMarketingToolImageContentType(
   return value === "image/png" || value === "image/jpeg" || value === "image/webp";
 }
 
-export async function uploadMarketingToolImage(file: File) {
+function assertMarketingOwner(owner?: string) {
+  if (owner && owner !== getCurrentUserId())
+    throw new ApiError("Unauthorized", "UNAUTHORIZED", undefined, 401);
+}
+
+export async function uploadMarketingToolImage(file: File, owner?: string) {
   const normalizedFile = await normalizeImageFile(file);
   if (!normalizedFile || !isMarketingToolImageContentType(normalizedFile.type)) {
     throw new Error("Unsupported image type");
   }
+  assertMarketingOwner(owner);
   const contentType = normalizedFile.type;
   const presign = await unwrap(
     api.api["marketing-tools"].upload.$post({
@@ -70,6 +76,7 @@ export async function uploadMarketingToolImage(file: File) {
   });
   if (!upload.ok) throw new Error(`Upload failed with status ${upload.status}`);
 
+  assertMarketingOwner(owner);
   const confirmed = await unwrap(
     api.api["marketing-tools"].upload.confirm.$post({
       json: {
@@ -159,8 +166,7 @@ export async function sendMarketingToolImageBody(
 ) {
   return requireMarketingToolTask(
     await submitGenerationCommand((headers) => {
-      if (attempt && getCurrentUserId() !== attempt.owner)
-        throw new ApiError("Unauthorized", "UNAUTHORIZED", undefined, 401);
+      assertMarketingOwner(attempt?.owner);
       return unwrap(api.api["marketing-tools"].generate.$post({ json: body }, { headers }));
     }, attempt?.key),
   );
@@ -201,10 +207,18 @@ export function estimateMarketingToolImageCredits(
 export async function runMarketingToolOperation({
   imageUrl,
   operation,
+  upscaleFactor = "x2",
+  owner,
 }: {
+  upscaleFactor?: "x2" | "x4";
+  owner?: string;
   imageUrl: string;
   operation: MarketingToolOperation;
 }) {
+  function ownedHeaders(headers: Record<string, string>) {
+    assertMarketingOwner(owner);
+    return headers;
+  }
   if (operation === "upscale") {
     return requireMarketingToolTask(
       await unwrap(
@@ -214,10 +228,10 @@ export async function runMarketingToolOperation({
               json: {
                 imageUrl,
                 toolSlug: "ai-image-upscaler",
-                upscaleFactor: "x2",
+                upscaleFactor,
               },
             },
-            { headers },
+            { headers: ownedHeaders(headers) },
           ),
         ),
       ),
@@ -234,7 +248,7 @@ export async function runMarketingToolOperation({
               toolSlug: "ai-background-remover",
             },
           },
-          { headers },
+          { headers: ownedHeaders(headers) },
         ),
       ),
     ),

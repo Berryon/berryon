@@ -9,6 +9,7 @@ const REFERENCE_IMAGE_TOOL_SLUGS = new Set([
   "photo-to-illustration",
   "photo-to-oil-painting",
   "clumsy-scribble-generator",
+  "ai-background-changer",
   "ai-watermark-remover",
   "ai-character-sheet-generator",
   "photo-to-cartoon",
@@ -56,6 +57,9 @@ export function validateMarketingToolReferenceImages(
   toolSlug: string,
   referenceImages: string[] | undefined,
 ) {
+  if (toolSlug === "ai-background-changer" && referenceImages?.length !== 1) {
+    return "Exactly one reference image is required";
+  }
   if (!isReferenceImageMarketingTool(toolSlug)) {
     return null;
   }

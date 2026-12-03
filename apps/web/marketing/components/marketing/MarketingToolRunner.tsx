@@ -1,12 +1,16 @@
 import {
   type AIModel,
   type AspectRatio,
+  isBackgroundDirection,
   LOGO_MODELS,
   type ThumbnailOptions,
   type ThumbnailRatio,
 } from "@repo/shared";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { GenerationVerificationTimeoutError } from "@/components/auth/turnstile-widget";
+import { type CompactPresentation, CompactTool } from "@/components/home-tools/compact-tool";
+import { submitCompactImage } from "@/components/home-tools/compact-tool-submission";
+import { BackgroundDirection } from "@/components/home-tools/tool-options";
 import { ApiError } from "@/lib/api";
 import { getCurrentUserId, useSession } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -63,7 +67,11 @@ import { useRestoreMarketingTask } from "./useRestoreMarketingTask";
 
 type Props = {
   locale?: MarketingLocale;
-  page: MarketingToolPage;
+  page: Pick<
+    MarketingToolPage,
+    "slug" | "title" | "description" | "requiresReferenceImage" | "primaryKeyword"
+  >;
+  compact?: CompactPresentation;
   presentation?: "default" | "model";
   prompts: MarketingPrompt[];
   showHeader?: boolean;
@@ -73,6 +81,7 @@ type Props = {
 };
 type ToolStatus = "idle" | "submitting" | "polling" | "succeeded" | "failed";
 export function MarketingToolRunner({
+  compact,
   locale = DEFAULT_LOCALE,
   page,
   presentation = "default",
@@ -92,6 +101,7 @@ export function MarketingToolRunner({
   const { data: sessionData, isPending: sessionPending, refetch } = useSession();
   const userId = sessionData?.user.id;
   const { task, setTask, updateTask, signedOutTaskId } = useOwnedMarketingTask(userId);
+  const isBackgroundChanger = page.slug === "ai-background-changer";
   const isFutureArt = page.slug === futureArtSlug;
   const isLogoGenerator = page.slug === "ai-logo-generator";
   const isThumbnail = page.slug === "ai-thumbnail-generator";
@@ -167,13 +177,13 @@ export function MarketingToolRunner({
     setPrompt,
   } = useMarketingToolPrompts({
     pageSlug: page.slug === "ai-age-filter" ? `${page.slug}:${locale}` : page.slug,
-    persistDraft: !isInternalPromptTool,
+    persistDraft: !compact && !isInternalPromptTool,
     promptDraftMode: isLogoGenerator || isThumbnail || isFutureArt ? "brief" : "prompt",
     prompts,
-    allowExtraPrompts: !recoveryTool,
+    allowExtraPrompts: !compact && !recoveryTool,
     promptTextareaRef,
     runnerRef,
-    startBlank: presentation === "model",
+    startBlank: isBackgroundChanger || presentation === "model",
   });
   const hasFutureArtReference = isFutureArt && Boolean(referenceImage?.file);
   const selectedPrompt = useRunnerPreset(baseSelectedPrompt, {
@@ -185,10 +195,10 @@ export function MarketingToolRunner({
   const isSignedIn = Boolean(sessionData);
   const unresolvedPromptVariables = useMemo(
     () =>
-      isLogoGenerator || isInternalPromptTool || isThumbnail || isFutureArt
+      isBackgroundChanger || isLogoGenerator || isInternalPromptTool || isThumbnail || isFutureArt
         ? []
         : extractPromptVariables(prompt),
-    [prompt, isLogoGenerator, isInternalPromptTool, isThumbnail, isFutureArt],
+    [prompt, isBackgroundChanger, isLogoGenerator, isInternalPromptTool, isThumbnail, isFutureArt],
   );
   const primaryResult = getPrimaryImageResult(task);
   const notifyPrimaryResult = useEffectEvent((url: string) => onPrimaryResultReady?.(url));
@@ -202,6 +212,7 @@ export function MarketingToolRunner({
   const draftReady =
     (!isThumbnail || (prompt.trim().length <= 1000 && thumbnailCredits !== null)) &&
     (isInternalPromptTool || prompt.trim().length > 0 || hasFutureArtReference) &&
+    (!isBackgroundChanger || isBackgroundDirection(prompt)) &&
     (!isFutureArt || prompt.trim().length <= 6000) &&
     (!needsReferenceImage || Boolean(referenceImage?.file)) &&
     unresolvedPromptVariables.length === 0;
@@ -317,14 +328,17 @@ export function MarketingToolRunner({
         model: (selectedPrompt?.recommendedModel ?? "gpt-image-2.5-flare") as AIModel,
         aspectRatio: getPromptAspectRatio(selectedPrompt) as AspectRatio,
       };
-      const data = recoveryTool
-        ? await recovery.submit(input, referenceImage?.file)
-        : await generateMarketingToolImage({
-            ...input,
-            referenceImageUrl: referenceImage?.file
-              ? await uploadMarketingToolImage(referenceImage.file)
-              : undefined,
-          });
+      let data: Awaited<ReturnType<typeof generateMarketingToolImage>>;
+      if (recoveryTool) data = await recovery.submit(input, referenceImage?.file);
+      else if (compact)
+        data = await submitCompactImage(input, referenceImage?.file, compact.owner, lastTaskKey);
+      else
+        data = await generateMarketingToolImage({
+          ...input,
+          referenceImageUrl: referenceImage?.file
+            ? await uploadMarketingToolImage(referenceImage.file)
+            : undefined,
+        });
       if (recoveryTool && getCurrentUserId() !== owner) return;
       if (!recoveryTool) writeStorage(lastTaskKey, data.task.id);
       setTask(data.task);
@@ -366,6 +380,7 @@ export function MarketingToolRunner({
     }
   }, [
     canSubmit,
+    compact,
     recoveryTool,
     recovery,
     owner,
@@ -464,7 +479,7 @@ export function MarketingToolRunner({
       !task &&
       status !== "submitting",
     ownerKey: lastTaskKey,
-    legacyKey: recoveryTool ? undefined : legacyTaskKey,
+    legacyKey: compact || recoveryTool ? undefined : legacyTaskKey,
     canRestore: () =>
       !submittingRef.current &&
       !(
@@ -619,6 +634,30 @@ export function MarketingToolRunner({
     [pendingGenerateKey],
   );
 
+  if (compact)
+    return (
+      <CompactTool
+        compact={compact}
+        sourceKey={lastTaskKey}
+        slug={page.slug}
+        locale={locale}
+        task={task}
+        reference={referenceImage}
+        referenceError={referenceImageError}
+        error={error}
+        busy={status === "submitting" || hasActiveTask}
+        canSubmit={canSubmit && !sessionPending}
+        onFile={handleReferenceFileChange}
+        onSubmit={handleSubmit}
+      >
+        {isBackgroundChanger && <BackgroundDirection value={prompt} onChange={setPrompt} />}
+        {polling.paused && (
+          <button type="button" onClick={retryStatus}>
+            {accountCopy[locale].retry}
+          </button>
+        )}
+      </CompactTool>
+    );
   return (
     <>
       {presentation !== "model" && !recovery.pending && referenceExamples?.length ? (

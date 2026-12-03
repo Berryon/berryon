@@ -1,24 +1,11 @@
-import {
-  CaretDown,
-  ClockCounterClockwise,
-  Coins,
-  GearSix,
-  SignOut,
-  X,
-} from "@phosphor-icons/react";
+import { CaretDown, ClockCounterClockwise, Coins, GearSix, SignOut } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactElement, type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { CdnImage } from "@/components/common/cdn-image";
+import { GenerationsDialog } from "@/components/home-tools/generations-dialog";
 import { PlanBadge } from "@/components/layout/plan-badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Sheet,
@@ -32,7 +19,6 @@ import { authClient, useSession } from "@/lib/auth-client";
 import { queryClient } from "@/lib/query-client";
 import { ROUTES } from "@/lib/routes";
 import { MarketingAuthModal } from "../../../marketing/components/marketing/MarketingAuthModal";
-import { MarketingToolHistory } from "../../../marketing/components/marketing/MarketingToolHistory";
 import { accountCopy } from "../../../marketing/data/locales/account";
 import { componentCopy } from "../../../marketing/data/locales/components";
 import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i18n";
@@ -334,30 +320,7 @@ export function PublicAccountMenu({
           ) : null}
         </div>
       </AccountPanel>
-      <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
-        <DialogContent
-          hideCloseButton
-          className="flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-2xl p-0"
-          style={{ zIndex: 60 }}
-        >
-          <div className="shrink-0 border-b border-border px-5 py-5 pr-12 sm:px-6">
-            <DialogTitle>{copy.history}</DialogTitle>
-            <DialogDescription className="mt-2">{copy.historyAll}</DialogDescription>
-          </div>
-          <DialogClose asChild>
-            <Button
-              variant="ghost"
-              className="absolute right-2 top-2 size-11 p-0"
-              aria-label={copy.close}
-            >
-              <X aria-hidden className="size-4" />
-            </Button>
-          </DialogClose>
-          <div className="min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6">
-            {historyOpen ? <MarketingToolHistory locale={locale} isSignedIn={true} /> : null}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <GenerationsDialog locale={locale} open={historyOpen} onOpenChange={setHistoryOpen} />
     </div>
   );
 }
