@@ -128,6 +128,14 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .describe(
           "Optional description of the output and intended use, retained for later canvas identification and revisions. It is descriptive metadata, not a generation prerequisite.",
         ),
+      baseReferenceId: z
+        .string()
+        .min(1)
+        .nullable()
+        .optional()
+        .describe(
+          "For a revision, select the exact catalog or canvas ID of the image to edit, including when reframing. Put it first in referenceIds, followed by supporting images in provider order. For a new composition with reference samples set this to null. Ask the user when the intended base is unclear.",
+        ),
       preserveReferenceId: z
         .string()
         .min(1)

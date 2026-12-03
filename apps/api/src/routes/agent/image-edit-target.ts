@@ -17,7 +17,7 @@ import {
 } from "./decompose-intent";
 import { loadDecompositionSource } from "./generation-task-context";
 import { projectImageUploads } from "./image-edit-uploads";
-import { hasRevisionSourceFraming, revisionMentions, selectRevision } from "./image-revisions";
+import { revisionMentions } from "./image-revisions";
 import { logoPlacementIntent } from "./logo-placement-intent";
 import { pinMatchesBase, pinsForEdit, refersToEarlierPin } from "./pin-prompt";
 import {
@@ -300,14 +300,8 @@ function imageRoles(
   const supportingIds = unresolvedPrimary
     ? new Set(submitted.filter((id) => id !== proposedTarget))
     : new Set<string>();
-  const supportingRounds = new Set(
-    revisionMentions(message)
-      .filter((m) => m.supporting)
-      .map((m) => m.round),
-  );
   const indicatedStyles = choices.filter(
     (choice) =>
-      (choice.ref.revision && supportingRounds.has(choice.ref.revision.round)) ||
       namedStyle(message, choice) ||
       supportingKeys.has(choice.key) ||
       supportingIds.has(choice.ref.id),
@@ -345,24 +339,41 @@ export async function prepareImageEditTarget(
     ? requestedIds.filter((id): id is string => typeof id === "string")
     : [];
   const mentions = revisionMentions(message);
-  const namedTarget = mentions.some((mention) => !mention.supporting);
+  const imageGeneration = tool.name === "generate_image";
+  const declaredBase = imageGeneration ? tool.input.baseReferenceId : undefined;
+  const hasRevisions = imageGeneration && ctx.referenceCatalog?.some((ref) => ref.revision);
+  const proposedId = submitted[0];
+  const references =
+    hasRevisions || declaredBase !== undefined ? availableImageReferences(ctx) : [];
+  const proposedRevision =
+    proposedId !== undefined &&
+    hasRevisions &&
+    references.some(
+      (ref) => ref.revision && (ref.id === proposedId || referenceShapeId(ref) === proposedId),
+    );
+  const structuredEdit =
+    typeof declaredBase === "string" ||
+    (declaredBase !== null &&
+      proposedRevision &&
+      (tool.input.preserveReferenceId !== undefined ||
+        !NEW.test(message) ||
+        requestsImageEdit(ctx)));
   const pinContext = pinsForEdit(ctx);
   const currentPins = Boolean(pinContext && !pinContext.carried);
   const refersToPins = !currentPins && refersToEarlierPin(message);
   const edit =
     requestsImageEdit(ctx) ||
-    namedTarget ||
+    structuredEdit ||
     refersToPins ||
     (tool.name === "generate_image" && logoPlacementIntent(ctx).mode === "placement");
   const supportingCreation =
     tool.name === "generate_image" &&
     NEW.test(message) &&
     !edit &&
-    (mentions.length > 0 ||
-      (STYLE.test(message) &&
-        STYLE_SOURCE.test(message) &&
-        (STYLE_ONLY.test(message) ||
-          /(?:as (?:an? )?(?:style|palette|colou?r) reference|参考)/iu.test(message))));
+    STYLE.test(message) &&
+    STYLE_SOURCE.test(message) &&
+    (STYLE_ONLY.test(message) ||
+      /(?:as (?:an? )?(?:style|palette|colou?r) reference|参考)/iu.test(message));
   const independent =
     /\b(?:independent|without (?:any )?(?:image )?references?|from scratch)\b|全新|不(?:要|用|需要)(?:任何)?参考图/iu.test(
       message,
@@ -371,6 +382,8 @@ export async function prepareImageEditTarget(
     !decompose &&
     !currentPins &&
     !supportingCreation &&
+    declaredBase === undefined &&
+    !structuredEdit &&
     independent &&
     NEW.test(message) &&
     !recovery
@@ -379,6 +392,7 @@ export async function prepareImageEditTarget(
   if (
     !decompose &&
     !confirmed &&
+    declaredBase === undefined &&
     !recovery &&
     !supportingCreation &&
     !currentPins &&
@@ -389,10 +403,11 @@ export async function prepareImageEditTarget(
         (Array.isArray(tool.input.supersedesShapeIds) && tool.input.supersedesShapeIds.length),
     );
     const creating = NEW.test(message);
-    if (creating && !edit) return { tool };
+    if (creating && !edit && !declaredEdit && !(hasRevisions && mentions.length)) return { tool };
     if (
       !edit &&
       !declaredEdit &&
+      !hasRevisions &&
       !mentions.length &&
       (!submitted.length || STYLE.test(message) || !message)
     )
@@ -404,23 +419,35 @@ export async function prepareImageEditTarget(
   const rerun = decompose && requestsDecompositionRedo(ctx);
   const previous = rerun ? previousDecompositionForRedo(ctx) : undefined;
   const subjects = rerun ? roles.subjects.filter(currentSource) : roles.subjects;
-  const styles: Choice[] = [];
-  for (const mention of mentions.filter((item) => item.supporting)) {
-    const matches = choices.filter((choice) => choice.ref.revision?.round === mention.round);
-    if (new Set(matches.map((choice) => choice.key)).size !== 1) {
-      return {
-        error: /[\u3400-\u9fff]/u.test(message)
-          ? `请指定第 ${mention.round} 轮中要借用的参考图。`
-          : `Specify the supporting image from round ${mention.round}.`,
-      };
-    }
-    const sample = matches.find((choice) => choice.candidate.shapeId) ?? matches[0];
-    if (!styles.some((choice) => choice.key === sample.key)) styles.push(sample);
+  function findChoice(id: string | undefined) {
+    if (id === undefined) return;
+    const direct = choices.find(
+      (choice) => choice.ref.id === id || choice.candidate.shapeId === id,
+    );
+    if (direct) return direct;
+    // Several composer IDs can point to the same live shape binding.
+    const alias = references.find((ref) => ref.id === id);
+    const shapeId = alias && referenceShapeId(alias);
+    if (shapeId)
+      return choices.find(
+        (choice) => choice.candidate.shapeId === shapeId && choice.key === resourceKey(alias.url),
+      );
   }
-  for (const style of roles.styles) {
-    if (!styles.some((choice) => choice.key === style.key)) styles.push(style);
+  if (declaredBase === null && !confirmed) {
+    if (
+      tool.input.preserveReferenceId !== undefined ||
+      (Array.isArray(tool.input.supersedesShapeIds) && tool.input.supersedesShapeIds.length)
+    )
+      return { error: "A new composition cannot also declare an edit source." };
+    const samples = submitted.map(findChoice).filter((choice) => choice !== undefined);
+    const accessible = await permittedChoices(ctx, samples);
+    if (accessible.length !== submitted.length)
+      return { error: "Choose available supporting images." };
+    return { tool, candidates: accessible.map((choice) => choice.candidate), supportingOnly: true };
   }
-  if (supportingCreation) {
+  const structuredRoles = structuredEdit || Boolean(confirmed && imageGeneration && hasRevisions);
+  const styles = structuredRoles ? [] : roles.styles;
+  if (supportingCreation && !confirmed && !structuredEdit) {
     if (!styles.length) {
       const selected = /\bselected\b|选中/iu.test(message)
         ? unique(choices.filter((choice) => choice.selected))
@@ -461,18 +488,32 @@ export async function prepareImageEditTarget(
       (message.includes(`@${choice.ref.label}`) && choice.ref.currentTurn) ||
       (choice.candidate.shapeId && words.has(choice.candidate.shapeId)),
   );
-  // Prefer a live shape binding to a conversation alias for the same output.
-  const revisions = subjects.flatMap((choice) => {
-    const revision = choice.ref.revision;
-    if (!revision || (!choice.candidate.shapeId && canvas.some((item) => item.key === choice.key)))
-      return [];
-    return [{ choice, revision, live: Boolean(choice.candidate.shapeId) }];
-  });
-  const hasLiveRevisions = revisions.some((item) => item.live);
-  const versionTarget = decompose ? undefined : selectRevision(revisions, message)?.choice;
+  const revisionKeys = new Set(
+    choices.filter((choice) => choice.ref.revision).map((choice) => choice.key),
+  );
   let target: Choice | undefined;
   if (confirmed) target = subjects.find((choice) => sameVersion(choice.candidate, confirmed));
-  else if (rerun) {
+  else if (structuredEdit) {
+    const proposed = findChoice(proposedId);
+    if (
+      proposed &&
+      (declaredBase === undefined || declaredBase === proposedId) &&
+      (tool.input.preserveReferenceId === undefined ||
+        tool.input.preserveReferenceId === proposedId)
+    ) {
+      // A catalog alias can identify an image but not one of several canvas copies.
+      const copies = choices.filter(
+        (choice) => choice.candidate.shapeId && choice.key === proposed.key,
+      );
+      target = !proposed.candidate.shapeId && copies.length ? unique(copies) : proposed;
+      if (
+        target &&
+        ((currentPins && !pinned.includes(target)) ||
+          recovery?.supportingResources?.has(target.key))
+      )
+        target = undefined;
+    }
+  } else if (rerun) {
     // A current selection alone does not change the input of an already submitted task.
     if (explicit.length) target = unique(explicit);
     else if (attached.length) target = unique(attached);
@@ -488,28 +529,26 @@ export async function prepareImageEditTarget(
         target = unique(await permittedChoices(ctx, matches));
       }
     }
-  } else if (currentPins && namedTarget && !decompose) {
-    if (versionTarget && pinned.includes(versionTarget)) target = versionTarget;
   } else if (currentPins) {
     target = pinnedEditBase(pinned, submitted, tool.input.preserveReferenceId);
   } else if (ORIGINAL.test(message)) {
     target = original;
   } else if (HISTORICAL_TARGET.test(message) || (decompose && HISTORICAL_IMAGE.test(message))) {
-    target = mentions.length ? versionTarget : unique(explicit);
+    target = unique(explicit);
   } else if (explicit.length) target = unique(explicit);
-  else if (!decompose && (namedTarget || (hasLiveRevisions && hasRevisionSourceFraming(message))))
-    target = versionTarget;
   else if (refersToPins) {
     // A canvas selection alone does not relocate the previous pin.
     if (USE_SELECTED_SOURCE.test(message)) target = unique(active);
     else if (attached.length) target = unique(attached);
     else target = pinnedEditBase(pinned, submitted, tool.input.preserveReferenceId);
+  } else if (hasRevisions && (mentions.length || revisionKeys.size > 1)) {
+    // A round label can identify a supporting image just as easily as an edit base.
+    target = undefined;
   } else if (active.length && attached.length) {
     if (active.length === 1 && attached.every((choice) => choice.key === active[0].key))
       target = active[0];
   } else if (active.length) target = unique(active);
   else if (attached.length) target = unique(attached);
-  else if (!decompose && hasLiveRevisions) target = versionTarget;
   else target = unique(canvas);
 
   const stalePointer = ctx.referenceCatalog?.some((ref) => {
@@ -528,7 +567,10 @@ export async function prepareImageEditTarget(
       (id) => !choices.some((choice) => choice.ref.id === id || choice.candidate.shapeId === id),
     );
   if (!confirmed && !rerun && (stalePointer || missingDecomposeReference)) target = undefined;
-  if (!target || (confirmed && !(await permittedChoices(ctx, [target])).length)) {
+  if (
+    !target ||
+    ((confirmed || structuredEdit) && !(await permittedChoices(ctx, [target])).length)
+  ) {
     const options = (await permittedChoices(ctx, subjects))
       .slice(0, MAX_AGENT_CONTEXT_SHAPES + 64)
       .map((choice) => choice.candidate);
@@ -575,6 +617,7 @@ export async function prepareImageEditTarget(
   // A separate style input can come from the user's words, never from a guessed primary target.
   const remaining = choices.filter((choice) => choice.key !== target.key);
   if (
+    !structuredRoles &&
     !styles.length &&
     STYLE.test(message) &&
     /\b(?:other|another|second)\b|另一|其他|第二/iu.test(message) &&
@@ -588,10 +631,8 @@ export async function prepareImageEditTarget(
   // Keep remaining requested slots for normal limit/unknown-ID validation. A model guess cannot
   // silently erase an unresolved supporting image while correcting its primary.
   for (const id of submitted.slice(1)) {
-    if (referenceIds.includes(id) || confirmed) continue;
-    const support = choices.find(
-      (choice) => choice.ref.id === id || choice.candidate.shapeId === id,
-    );
+    if (referenceIds.includes(id) || (confirmed && !structuredRoles)) continue;
+    const support = findChoice(id);
     if (
       !support ||
       (support.key !== target.key && !styles.some((style) => style.key === support.key))
@@ -599,20 +640,23 @@ export async function prepareImageEditTarget(
       referenceIds.push(id);
   }
   const input = { ...tool.input, referenceIds };
-  const continuingRevision = tool.name === "generate_image" && Boolean(target.ref.revision);
+  if (declaredBase !== undefined) Object.assign(input, { baseReferenceId: target.ref.id });
+  const continuingRevision =
+    imageGeneration && (Boolean(target.ref.revision) || typeof declaredBase === "string");
   if (continuingRevision || tool.input.preserveReferenceId !== undefined)
     Object.assign(input, { preserveReferenceId: target.ref.id });
   if (continuingRevision || tool.input.supersedesShapeIds !== undefined)
     Object.assign(input, {
       supersedesShapeIds: target.candidate.shapeId ? [target.candidate.shapeId] : [],
     });
-  const bindings = referenceIds
-    .map(
-      (id) =>
-        choices.find((choice) => choice.ref.id === id || choice.candidate.shapeId === id)
-          ?.candidate,
-    )
-    .filter((item): item is ImageQuestionCandidate => item !== undefined);
+  const bound = referenceIds.map(findChoice).filter((choice) => choice !== undefined);
+  if (
+    structuredRoles &&
+    (bound.length !== referenceIds.length ||
+      (await permittedChoices(ctx, bound.slice(1))).length !== bound.length - 1)
+  )
+    return { error: "Choose available supporting images." };
+  const bindings = bound.map((choice) => choice.candidate);
   return {
     tool: { ...tool, input },
     candidates: bindings,

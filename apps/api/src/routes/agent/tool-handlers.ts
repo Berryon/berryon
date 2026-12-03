@@ -37,7 +37,6 @@ import {
   resolveImageReference,
   resolveReferenceImageSize,
 } from "./image-reference-sizing";
-import { revisionRoleGuidance } from "./image-revisions";
 import { agentKlingLongImageOptions } from "./kling-long-image";
 import { currentLogoRequest } from "./logo-placement-intent";
 import { appendPinnedEditLocations, pinsForEdit } from "./pin-prompt";
@@ -230,12 +229,6 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
     const editBaseUrl = editBase?.url;
     const baseInSlotOne =
       editBase && logo.referenceSources[0] === editBaseUrl ? editBase : undefined;
-    prompt += revisionRoleGuidance(
-      ctx.currentEditRequest ?? ctx.userMessage ?? "",
-      logo.referenceSources,
-      ctx.referenceCatalog ?? [],
-      Boolean(baseInSlotOne),
-    );
     if (logo.instruction) prompt += `\n\n${logo.instruction}`;
     const compiled = compileGenerationContext({
       model,

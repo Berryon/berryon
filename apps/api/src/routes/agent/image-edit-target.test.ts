@@ -66,44 +66,6 @@ describe("grounding an image edit before paid submission", () => {
     ctx.canvasContext!.shapes = [shape("shape:copy", scene)];
     expect(await revalidateImageQuestionAnswer(candidate, ctx)).toBe(false);
   });
-  it("resolves the active revision and keeps a historic position sample after the base", async () => {
-    const ctx = base();
-    ctx.referenceCatalog = [photo, palette].map((shape, index) => ({
-      id: `generation:example:${index + 1}`,
-      url: shape.props.assetUrl,
-      label: "Sketch",
-      currentTurn: false,
-      source: "generated_result",
-      revision: {
-        alias: `R${index + 1} of square`,
-        format: "square",
-        round: index + 1,
-        outputIndex: 0,
-        head: index === 1,
-        family: "design",
-      },
-    }));
-    ctx.userMessage = "Keep the second draft, use only the position from round 1";
-    expect(
-      await prepareImageEditTarget(generate({ referenceIds: [photo.id, palette.id] }), ctx),
-    ).toMatchObject({
-      tool: {
-        input: {
-          referenceIds: [palette.id, photo.id],
-          supersedesShapeIds: [palette.id],
-          preserveReferenceId: palette.id,
-        },
-      },
-    });
-    ctx.canvasContext!.shapes = [palette];
-    ctx.userMessage = "Edit the first draft";
-    expect(
-      await prepareImageEditTarget(generate({ referenceIds: [palette.id] }), ctx),
-    ).toMatchObject({
-      tool: { input: { referenceIds: ["generation:example:1"] } },
-      candidates: [{ url: scene }],
-    });
-  });
   function revisionContext(message: string) {
     const ctx = base();
     const revisions = [photo, palette].map((shape, index) => ({
@@ -133,12 +95,159 @@ describe("grounding an image edit before paid submission", () => {
     });
     return ctx;
   }
+  it.each([
+    [
+      "菜单",
+      "这张菜单保留现在的菜名、价格和排版，颜色用回第一版的就好。",
+      "只借第一版的字体，其他沿用这版菜单。",
+      "就改第一版菜单，把价格都放大。",
+    ],
+    [
+      "book cover",
+      "Keep the current cover, bring back the v1 lettering.",
+      "Give this cover the first draft’s type treatment.",
+      "Discard this cover and edit v1 directly.",
+    ],
+    [
+      "护肤包装",
+      "瓶身沿用当前设计，触感参考第一版。",
+      "只取初稿的磨砂效果，标签还是现在的。",
+      "打开初稿，把那版瓶子上的净含量放大。",
+    ],
+    [
+      "UI card",
+      "Use the current UI card with the first draft’s elevation.",
+      "Bring the original shadow back under this card.",
+      "Start on the first card itself and increase its padding.",
+    ],
+    [
+      "studio portrait",
+      "Keep this crop and bring back the lighting from v1.",
+      "Light this portrait like the first sitting.",
+      "Retouch the first portrait directly, preserving its crop.",
+    ],
+  ])("binds two partial restorations and a rollback for %s", async (_, first, second, rollback) => {
+    // R1 remains a live canvas object. R2 and R3 belong to the same branch.
+    const ctx = revisionContext("");
+    const third = shape(
+      "shape:current",
+      publicMediaAssets["/background-remover/portrait-cutout.webp"]!.url,
+    );
+    ctx.canvasContext!.shapes.push(third);
+    ctx.canvasContext!.selectedShapeIds = [third.id];
+    const secondRef = ctx.referenceCatalog![1];
+    secondRef.revision!.head = false;
+    ctx.referenceCatalog!.push({
+      ...secondRef,
+      id: "generation:round:3",
+      url: third.props.assetUrl,
+      revision: {
+        ...secondRef.revision!,
+        alias: "R3 of square",
+        round: 3,
+        sourceRound: 2,
+        head: true,
+      },
+    });
+    for (const message of [first, second, rollback]) {
+      ctx.userMessage = message;
+      const restoring = message !== rollback;
+      const base = restoring ? third : photo;
+      const refs = restoring ? [third.id, photo.id] : [photo.id];
+      expect(
+        await prepareImageEditTarget(
+          generate({ baseReferenceId: base.id, referenceIds: refs }),
+          ctx,
+        ),
+      ).toMatchObject({
+        tool: {
+          input: {
+            referenceIds: refs,
+            preserveReferenceId: base.id,
+            supersedesShapeIds: [base.id],
+          },
+        },
+        candidates: refs.map((shapeId) => ({ shapeId })),
+      });
+    }
+  });
+  it("keeps the ordered revision slots of older tool calls and resolves an archived base", async () => {
+    const ctx = revisionContext("这版菜单颜色用回第一版");
+    expect(
+      await prepareImageEditTarget(generate({ referenceIds: [palette.id, photo.id] }), ctx),
+    ).toMatchObject({
+      tool: { input: { referenceIds: [palette.id, photo.id], preserveReferenceId: palette.id } },
+    });
+    ctx.canvasContext!.shapes = [palette];
+    ctx.userMessage = "Edit the first draft";
+    const id = ctx.referenceCatalog![0].id;
+    expect(await prepareImageEditTarget(generate({ referenceIds: [id] }), ctx)).toMatchObject({
+      tool: { input: { referenceIds: [id], supersedesShapeIds: [] } },
+      candidates: [{ url: scene }],
+    });
+  });
+  it.each([
+    {},
+    { baseReferenceId: "missing", referenceIds: [photo.id] },
+    { baseReferenceId: photo.id, referenceIds: [palette.id] },
+  ])("asks before submitting with an absent or conflicting revision choice (%j)", async (input) => {
+    const ctx = revisionContext("Edit the draft with the older typography.");
+    expect(await prepareImageEditTarget(generate(input), ctx)).toHaveProperty(
+      "question.kind",
+      "image",
+    );
+    const prepared = await prepareToolAction(generate(input), ctx);
+    if (!prepared.success) throw new Error("expected valid tool schema");
+    expect((await emitPreparedToolAction(prepared.action, { writeSSE: vi.fn() }, ctx)).status).toBe(
+      "error",
+    );
+    expect(submit).not.toHaveBeenCalled();
+  });
+  it("asks when a canvas contains a revision head and another plausible image", async () => {
+    const ctx = revisionContext("Edit this image.");
+    ctx.referenceCatalog = ctx.referenceCatalog!.slice(1);
+    ctx.canvasContext!.selectedShapeIds = [];
+    expect(await prepareImageEditTarget(generate(), ctx)).toHaveProperty("question.kind", "image");
+  });
+  it("blocks an unavailable supporting slot before generation", async () => {
+    const ctx = revisionContext("Keep this layout and borrow the lighting from v1.");
+    expect(
+      await prepareImageEditTarget(
+        generate({
+          baseReferenceId: palette.id,
+          referenceIds: [palette.id, "removed"],
+        }),
+        ctx,
+      ),
+    ).toHaveProperty("error");
+    expect(submit).not.toHaveBeenCalled();
+  });
+  it("asks for the canvas copy when a generation ID matches two live shapes", async () => {
+    const ctx = revisionContext("Use the first square cover as the base.");
+    const copy = shape("shape:copy", scene);
+    ctx.canvasContext!.shapes.push(copy);
+    const id = ctx.referenceCatalog![0].id;
+    const ambiguous = generate({ baseReferenceId: id, referenceIds: [id, palette.id] });
+    const result = await prepareImageEditTarget(ambiguous, ctx);
+    if (!("question" in result)) throw new Error("Expected a choice of canvas copies");
+    const selected = result.question.candidates.find((candidate) => candidate.shapeId === copy.id)!;
+    expect(await prepareImageEditTarget(ambiguous, ctx, selected)).toMatchObject({
+      confirmed: true,
+      tool: {
+        input: {
+          baseReferenceId: copy.id,
+          referenceIds: [copy.id, palette.id],
+          supersedesShapeIds: [copy.id],
+        },
+      },
+    });
+  });
   it.each(["Change R1's color to blue", "把第一版的配色改成蓝色"])(
     "persists the explicitly named historical edit base for %s",
     async (message) => {
       const ctx = revisionContext(message);
       const prepared = await prepareToolAction(
-        generate({ referenceIds: [palette.id], aspectRatio: "1:1" }),
+        generate({ referenceIds: [photo.id], baseReferenceId: photo.id, aspectRatio: "1:1" }),
         ctx,
       );
       if (!prepared.success) throw new Error("Expected a valid generation");
@@ -163,9 +272,9 @@ describe("grounding an image edit before paid submission", () => {
     const ctx = revisionContext(message);
     const prepared = await prepareToolAction(
       generate({
-        referenceIds: [palette.id],
-        preserveReferenceId: palette.id,
-        supersedesShapeIds: [palette.id],
+        referenceIds: [photo.id],
+        baseReferenceId: null,
+        prompt: "Create a new mark using only the palette from image 1.",
       }),
       ctx,
     );
@@ -177,7 +286,7 @@ describe("grounding an image edit before paid submission", () => {
       expect.objectContaining({
         request: expect.objectContaining({
           referenceImages: [scene],
-          prompt: expect.stringContaining("Image 1: use only as the color reference."),
+          prompt: expect.stringContaining("only the palette from image 1"),
         }),
         metadata: expect.not.objectContaining({ agentArtifact: expect.anything() }),
       }),
@@ -210,7 +319,14 @@ describe("grounding an image edit before paid submission", () => {
         })),
       );
       const action = await prepareToolAction(
-        generate({ referenceIds: [photo.id, palette.id], aspectRatio: "1:1" }),
+        generate({
+          baseReferenceId: edit ? palette.id : null,
+          referenceIds: edit ? [palette.id, photo.id] : [photo.id],
+          aspectRatio: "1:1",
+          prompt: edit
+            ? "Keep image 1, borrow only the color from image 2."
+            : "Use only the color from image 1.",
+        }),
         ctx,
       );
       if (!action.success) throw new Error("Expected valid generation");
@@ -220,7 +336,7 @@ describe("grounding an image edit before paid submission", () => {
       const request = submit.mock.lastCall![0].request;
       if (edit) {
         expect(request.referenceImages).toEqual([clean(style), clean(scene)]);
-        expect(request.prompt).toContain("Image 2: use only as the color reference.");
+        expect(request.prompt).toContain("only the color from image 2");
         expect(request.prompt).toContain("change object on shape:palette");
         expect(request.prompt).not.toContain("change object on shape:photo");
         expect(submit).toHaveBeenCalledWith(
@@ -234,7 +350,7 @@ describe("grounding an image edit before paid submission", () => {
         );
       } else {
         expect(request.referenceImages).toEqual([clean(scene)]);
-        expect(request.prompt).toContain("Image 1: use only as the color reference.");
+        expect(request.prompt).toContain("only the color from image 1");
         expect(request.prompt).not.toContain("Pinned edit locations");
         expect(submit).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -251,9 +367,18 @@ describe("grounding an image edit before paid submission", () => {
     square.revision = { ...square.revision!, head: true, aspectRatio: "1:1" };
     banner.revision = { ...banner.revision!, format: "landscape", aspectRatio: "16:9" };
     expect(
-      await prepareImageEditTarget(generate({ referenceIds: [palette.id] }), ctx),
+      await prepareImageEditTarget(
+        generate({ referenceIds: [square.id], baseReferenceId: square.id }),
+        ctx,
+      ),
     ).toMatchObject({
-      tool: { input: { referenceIds: [photo.id], preserveReferenceId: photo.id } },
+      tool: {
+        input: {
+          referenceIds: [photo.id],
+          preserveReferenceId: photo.id,
+          supersedesShapeIds: [photo.id],
+        },
+      },
     });
     ctx.userMessage = "Edit the 4:3 version";
     expect(await prepareImageEditTarget(generate(), ctx)).toHaveProperty("question");

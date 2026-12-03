@@ -1,7 +1,7 @@
 import type { AgentContextInput, AgentMessageSegment } from "@repo/shared";
 import type { AgentModelContentBlock, AgentTextMessage } from "../../lib/agent-model/types";
 import type { AgentPinPromptContext } from "./image-pins";
-import { type ImageRevision, revisionMentions, selectRevision } from "./image-revisions";
+import { type ImageRevision, revisionMentions, uniqueLiveHead } from "./image-revisions";
 import { buildPinContextBlocks, formatPinsHistorySegment } from "./pin-prompt";
 import { stripServerGenerationTaskClaims } from "./protocol-guard";
 
@@ -149,7 +149,7 @@ function buildCurrentMessageContent(
           options.groundVisualRoles
             ? "Identify the requested output artifact first. Reference images provide source constraints or edit inputs rather than replacing the requested deliverable unless asked.\n"
             : ""
-        }Read @image pointers and current words together: the words determine whether it is an edit target, subject, or style reference. Do not carry a prior transformation onto a newly pointed image unless requested; preserve the target's appearance on local edits and leave unrelated objects out. Recency and catalog order do not determine role; ask concisely if target or role remains unclear.\nFor an ongoing revision with no new target, continue the active branch head. Use revision aliases and source rounds to return to a named format or historical draft. Leave sibling versions intact. Ask once if multiple heads fit equally well. For a partial restoration use the current base first, then supporting images in referenceIds order. State which property to take from each support in the generation prompt (e.g. position, palette or style). Omit referenceIds for text-to-image.\n${formatReferenceCatalog(referenceCatalog, canvasContext, includedImages, currentMessage)}\n\n`
+        }Read @image pointers and current words together: the words determine whether it is an edit target, subject, or style reference. Do not carry a prior transformation onto a newly pointed image unless requested; preserve the target's appearance on local edits and leave unrelated objects out. Recency and catalog order do not determine role; ask concisely if target or role remains unclear.\nFor an ongoing revision with no new target, continue the active branch head. Use revision aliases and source rounds to return to a named format or historical draft. Leave sibling versions intact. Ask once if multiple heads fit equally well. Set baseReferenceId to the exact image being edited and put it first in referenceIds. To borrow a detail, keep the current draft as base and include the older draft as a support. To edit an older draft directly, choose it as base. Describe each supporting slot’s specific contribution in the generation prompt. For a new composition using samples, set baseReferenceId to null. Omit referenceIds for text-to-image.\n${formatReferenceCatalog(referenceCatalog, canvasContext, includedImages, currentMessage)}\n\n`
       : "";
   const canvasActionGrounding = options.groundCanvasActions
     ? "[Canvas action grounding]\nRead-only observation tools are always allowed before a canvas mutation when exact target identity, content, version, or visual state is uncertain. Observation does not replace the mutation explicitly requested by the user, and inspecting the current canvas needs no extra user confirmation. For batch canvas actions, include only shapes required by the current request and leave unrelated shapes unchanged. Earlier versions remain visible and usable; revision source IDs are provenance only, not a reason to exclude shapes from a requested action. Never invent names, logos, identity marks, or factual provenance that the user or provided Brand Kit did not supply.\n\n"
@@ -344,11 +344,10 @@ function formatReferenceCatalog(
   const named = new Set(revisionMentions(message).map((mention) => mention.round));
   const liveUrls = new Set(canvasContext.shapes.map((shape) => shape.props?.assetUrl));
   const byUrl = new Map(catalog.filter((ref) => ref.revision).map((ref) => [ref.url, ref]));
-  const active = selectRevision(
+  const active = uniqueLiveHead(
     [...byUrl.values()].flatMap((ref) =>
       ref.revision ? [{ url: ref.url, revision: ref.revision, live: liveUrls.has(ref.url) }] : [],
     ),
-    "",
   );
   function priority(ref: AgentReferenceCandidate) {
     if (ref.currentTurn) return 4;
@@ -373,6 +372,7 @@ function formatReferenceCatalog(
             {
               ...(candidate.revision && {
                 revision: candidate.revision,
+                live: liveUrls.has(candidate.url),
                 activeHead: candidate.url === active?.url,
               }),
               visualInContext: includedImages.has(candidate.url),
