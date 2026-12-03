@@ -13,7 +13,7 @@ const format = {
   composition: { template: "campaign", revision: "1" },
 };
 const plate =
-  "Use only the color relationships and lighting of the reference. Create a text-free abstract background with generous quiet space for the complete original key visual above and approved copy below. Do not reproduce the supplied motif, dates, lettering, logos or text panels.";
+  "Make an empty sheet of matte paper in two muted tones sampled from the reference. Let soft side light roll from one tone to the other across the sheet. The original artwork and copy will be mounted separately.";
 const visual = {
   assetKey: "/image-to-prompt/poster-source.webp",
   alt: { en: "Source geometric poster artwork", "zh-CN": "几何海报主视觉原图" },

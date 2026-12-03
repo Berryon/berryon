@@ -87,7 +87,7 @@ export default {
       count: 1,
       dependsOn: [],
       inputRoles: ["topic", "swatch"],
-      promptTemplate: `Visualize the subject {{topic}} with one recognizable motif. ${design}`,
+      promptTemplate: `Give {{topic}} one recognizable silhouette in the upper half. Let the illustration taper into a broad field of color beneath it for the headline. ${design}`,
     },
     {
       ...card,
