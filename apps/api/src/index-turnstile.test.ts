@@ -37,6 +37,8 @@ describe("Turnstile configuration", () => {
       "/api/generation-tasks/delete",
       "/api/marketing-tools/upload",
       "/api/marketing-tools/upload/confirm",
+      "/api/marketing-tools/upload/reference",
+      "/api/marketing-tools/upload/reference/confirm",
       "/api/marketing-tools/status",
       "/api/marketing-tools/history",
       "/api/marketing-tools/import-media",
