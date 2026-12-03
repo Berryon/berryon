@@ -18,6 +18,13 @@ import type { MastraAgentLanguageModel } from "./mastra-model";
 import type { AgentReferenceCandidate } from "./prompt-messages";
 import type { SSEStream } from "./stream-turn";
 
+export interface SiblingRepairState {
+  attempted: boolean;
+  remainingSlots?: number;
+  submittedSignatures: string[];
+  submittedIntents: string[];
+}
+
 export type AgentQuestionRuntimeContext = Pick<
   RunMastraAgentRuntimeParams,
   | "request"
@@ -64,6 +71,8 @@ export interface RunMastraAgentRuntimeParams {
     confirmedBriaChoice?: EmitActionContext["confirmedBriaChoice"];
     confirmedDecompositionMode?: EmitActionContext["confirmedDecompositionMode"];
     pendingImageTarget?: AgentQuestionCandidate;
+    pendingImageTargetUsed?: boolean;
+    siblingRepair?: SiblingRepairState;
     referenceRecovery?: Omit<ImageReferenceRecovery, "knownResources" | "supportingResources"> & {
       knownResources: string[];
       supportingResources?: string[];

@@ -53,7 +53,7 @@ import {
   toMastraMessages,
   writeTextSegment,
 } from "./mastra-runtime-result";
-import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
+import type { RunMastraAgentRuntimeParams, SiblingRepairState } from "./mastra-runtime-types";
 import { buildMastraTools } from "./mastra-tools";
 import {
   buildMastraProtocolProcessor,
@@ -118,6 +118,8 @@ export async function runMastraAgentRuntime({
       resume?.question.kind === "image"
         ? resume.question.candidates.find((c) => c.id === resume.answer)
         : questionState?.pendingImageTarget,
+    used:
+      resume?.question.kind === "image" ? false : Boolean(questionState?.pendingImageTargetUsed),
   };
   const batch = { questionStep: questionState?.questionStep ?? false };
   let suspendedCallId: string | undefined;
@@ -126,9 +128,15 @@ export async function runMastraAgentRuntime({
   const iterations: IterationSnapshot[] = [];
   const protocolViolations: string[] = [];
   let stopAfterIteration = false;
-  // A submitted task ends the turn. A schema-rejected sibling gets one repair step first.
+  // A submitted task ends the turn. Any recoverable MODEL_* sibling failure gets one repair step first.
   let stopAfterSubmission = false;
-  let repairedRejectedInput = false;
+  const siblingRepair: SiblingRepairState = {
+    attempted: questionState?.siblingRepair?.attempted ?? false,
+    remainingSlots: questionState?.siblingRepair?.remainingSlots,
+    submittedSignatures: [...(questionState?.siblingRepair?.submittedSignatures ?? [])],
+    submittedIntents: [...(questionState?.siblingRepair?.submittedIntents ?? [])],
+  };
+  let pendingRepairNotice: string | undefined;
   const stopRequested = () => stopAfterIteration || stopAfterSubmission;
   let finalToolGuidance: string | undefined;
   const referenceFailure = (code: ImageReferenceCorrectionError["code"]) =>
@@ -251,10 +259,27 @@ export async function runMastraAgentRuntime({
     }
   }
   function suspensionContext() {
+    const hasSiblingRepairState =
+      siblingRepair.attempted ||
+      siblingRepair.submittedSignatures.length > 0 ||
+      siblingRepair.submittedIntents.length > 0;
     return {
       questionState: {
         ...snapshotQuestionExecutionState(emitCtx, imageSelection.candidate),
+        ...(imageSelection.used ? { pendingImageTargetUsed: true } : {}),
         questionStep: batch.questionStep,
+        ...(hasSiblingRepairState
+          ? {
+              siblingRepair: {
+                attempted: siblingRepair.attempted,
+                ...(siblingRepair.remainingSlots !== undefined
+                  ? { remainingSlots: siblingRepair.remainingSlots }
+                  : {}),
+                submittedSignatures: [...siblingRepair.submittedSignatures],
+                submittedIntents: [...siblingRepair.submittedIntents],
+              },
+            }
+          : {}),
       },
       request: { ...request, requiredToolName },
       userMessage: emitCtx.userMessage ?? userMessage,
@@ -350,7 +375,7 @@ export async function runMastraAgentRuntime({
       stopAfterSubmission: () => {
         stopAfterSubmission = true;
       },
-      isRepairingRejectedInput: () => repairedRejectedInput,
+      siblingRepair,
       block: (reason) => {
         blockedReason = reason;
         requiredToolName = undefined;
@@ -482,15 +507,33 @@ export async function runMastraAgentRuntime({
               { role: "system" as const, content: ledgerBlock },
             ]
           : updatedSystemMessages;
+        const repairNotice = pendingRepairNotice;
+        pendingRepairNotice = undefined;
+        const baseSystem = (currentSystem ?? system).filter(
+          (message) =>
+            !(
+              message.role === "system" &&
+              typeof message.content === "string" &&
+              message.content.startsWith("Sibling repair step (server-owned):")
+            ),
+        );
+        let systemWithRepair: typeof baseSystem | undefined;
+        if (repairNotice) {
+          systemWithRepair = [...baseSystem, { role: "system" as const, content: repairNotice }];
+        } else if (currentSystem || baseSystem.length !== system.length) {
+          systemWithRepair = baseSystem;
+        }
         if (steeringMessages.length > 0) {
           requiredToolName = request.requiredToolName;
           requiredObservationToolName = undefined;
+          imageSelection.candidate = undefined;
+          imageSelection.used = false;
           protocolProcessorInput.trustedUserText = emitCtx.trustedUserText ?? trustedUserText;
         }
         const canvasImages = pendingCanvasImages;
         pendingCanvasImages = [];
         const canvasObservation = {
-          ...(currentSystem ? { systemMessages: currentSystem } : {}),
+          ...(systemWithRepair ? { systemMessages: systemWithRepair } : {}),
           ...(canvasImages.length > 0 || steeringMessages.length > 0
             ? {
                 messages: [
@@ -526,20 +569,54 @@ export async function runMastraAgentRuntime({
       onIterationComplete: async (iteration) => {
         const now = performance.now();
         recordNativeSkillResults(iteration, toolRecords);
-        const rejected = recordRejectedToolInputs(iteration, toolRecords);
+        recordRejectedToolInputs(iteration, toolRecords);
         iterations.push({ ...iteration, durationMs: now - previousIterationAt });
         previousIterationAt = now;
+        const iterationCallIds = new Set(iteration.toolCalls.map((call) => call.id));
+        const repairableFailures = toolRecords.filter(
+          (record) =>
+            iterationCallIds.has(record.tool.toolUseId) &&
+            record.status.status === "error" &&
+            Boolean(record.status.errorCode?.startsWith("MODEL_")),
+        );
         if (
-          rejected.length > 0 &&
+          repairableFailures.length > 0 &&
           stopAfterSubmission &&
           !stopAfterIteration &&
-          !repairedRejectedInput &&
+          !blockedReason &&
+          !siblingRepair.attempted &&
           !abort.signal.aborted &&
           iteration.iteration < MAX_MASTRA_STEPS
         ) {
-          // Without this step the model never sees the rejection and that request is silently lost.
-          repairedRejectedInput = true;
+          // Without this step the model never sees the sibling error and that request is silently lost.
+          siblingRepair.attempted = true;
+          siblingRepair.remainingSlots = repairableFailures.length;
           stopAfterSubmission = false;
+          const submittedSummary = toolRecords
+            .filter((record) => record.status.generationTask)
+            .map((record) => {
+              const intent =
+                typeof record.tool.input.artifactIntent === "string" &&
+                record.tool.input.artifactIntent.trim()
+                  ? ` (${record.tool.input.artifactIntent.trim()})`
+                  : "";
+              return `- ${record.tool.name}${intent} [taskId=${record.status.generationTask!.taskId}]`;
+            })
+            .join("\n");
+          const failedSummary = repairableFailures
+            .map(
+              (record) =>
+                `- ${record.tool.name} [callId=${record.tool.toolUseId}]: ${record.status.error ?? record.status.errorCode}`,
+            )
+            .join("\n");
+          pendingRepairNotice = [
+            "Sibling repair step (server-owned): One or more tool calls in the previous step failed while another generation task was already submitted.",
+            submittedSummary ? `Already submitted (DO NOT call again):\n${submittedSummary}` : "",
+            `Failed call(s) to repair and reissue (at most ${repairableFailures.length}):\n${failedSummary}`,
+            "Reissue ONLY the failed call(s) with corrected parameters. Do not repeat any already-submitted task.",
+          ]
+            .filter(Boolean)
+            .join("\n");
           return { continue: true };
         }
         if (!steering) {

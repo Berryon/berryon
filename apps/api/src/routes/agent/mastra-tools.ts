@@ -37,7 +37,7 @@ import { isRedoSourceQuestion, prepareImageEditTarget } from "./image-edit-targe
 import { REFERENCE_NOT_FOUND } from "./image-reference-recovery";
 import { buildAskUserTool } from "./mastra-question";
 import type { ToolRecord } from "./mastra-runtime-result";
-import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
+import type { RunMastraAgentRuntimeParams, SiblingRepairState } from "./mastra-runtime-types";
 import { selectLatestCanvasContext } from "./runtime-steering";
 import { buildToolActionSignature, type SSEStream } from "./stream-turn";
 import { agentToolRegistry } from "./tool-registry";
@@ -55,14 +55,14 @@ export function buildMastraTools(input: {
   stream: SSEStream;
   toolRecords: ToolRecord[];
   questions?: RunMastraAgentRuntimeParams["questions"];
-  imageSelection?: { candidate?: AgentQuestionCandidate };
+  imageSelection?: { candidate?: AgentQuestionCandidate; used?: boolean };
   canAsk?: () => boolean;
   beforeSuspend?: (toolCallId: string, question: AgentQuestionPrompt) => Promise<void>;
   stop: () => void;
   /** Ends the turn after a submitted task, unless a sibling call still needs repair. */
   stopAfterSubmission?: () => void;
-  /** True once a repair step for a schema-rejected sibling of a submitted task has started. */
-  isRepairingRejectedInput?: () => boolean;
+  /** Tracks already-submitted tasks and repair budget across sibling repair and question resumes. */
+  siblingRepair?: SiblingRepairState;
   finishWithMessage?: (message: string) => void;
   block?: (reason: AgentSubscriptionRequired) => void;
   clearRequiredTool: (toolName: string) => void;
@@ -134,6 +134,7 @@ export function buildMastraTools(input: {
             );
 
             let action = toToolUseAction(toolCallId, toolSpec.name, groundedToolInput);
+            const rawAction = action;
             const decompose = action.name === "decompose_image";
             if (
               decompose &&
@@ -142,6 +143,10 @@ export function buildMastraTools(input: {
               )
             )
               return "The layer task is already queued.";
+            if (definition.costsCredits) {
+              const duplicateNotice = checkDuplicateSiblingRepairCall(action, input.siblingRepair);
+              if (duplicateNotice) return duplicateNotice;
+            }
             const suspend = async (question: AgentQuestionPrompt) => {
               await input.beforeSuspend?.(toolCallId, question);
               await context.agent!.suspend(question);
@@ -201,8 +206,24 @@ export function buildMastraTools(input: {
                 isRedoSourceQuestion(resume.question.prompt);
               const allowPickedImage =
                 !decompose || !requestsDecompositionRedo(input.emitCtx) || answeringRedoSource;
-              const confirmedImage = allowPickedImage ? input.imageSelection?.candidate : undefined;
-              const resolved = await prepareImageEditTarget(action, input.emitCtx, confirmedImage);
+              const pickedImage = allowPickedImage ? input.imageSelection?.candidate : undefined;
+              const forcePickedImage = Boolean(pickedImage) && !input.imageSelection?.used;
+              let resolved = await prepareImageEditTarget(
+                action,
+                input.emitCtx,
+                forcePickedImage ? pickedImage : undefined,
+              );
+              let reusedPickedImage = forcePickedImage;
+              if (
+                !forcePickedImage &&
+                pickedImage &&
+                "question" in resolved &&
+                resolved.question.kind === "image" &&
+                resolved.question.candidates.some((candidate) => candidate.id === pickedImage.id)
+              ) {
+                resolved = await prepareImageEditTarget(action, input.emitCtx, pickedImage);
+                reusedPickedImage = true;
+              }
               if ("error" in resolved) {
                 blockedMessage = resolved.error;
                 if (decompose && input.finishWithMessage) {
@@ -221,8 +242,8 @@ export function buildMastraTools(input: {
               if (decompose && !mode) return suspend(decompositionModeQuestion(input.emitCtx));
               if ("question" in resolved) return suspend(resolved.question);
               action = resolved.tool;
-              if (confirmedImage && resolved.confirmed) {
-                input.emitCtx.confirmedImageTarget = { toolCallId, candidate: confirmedImage };
+              if (reusedPickedImage && pickedImage && resolved.confirmed) {
+                input.emitCtx.confirmedImageTarget = { toolCallId, candidate: pickedImage };
               }
             }
             const prepared = await prepareToolAction(
@@ -247,16 +268,12 @@ export function buildMastraTools(input: {
               }
               return resultText;
             }
-            if (input.isRepairingRejectedInput?.()) {
-              const signature = buildToolActionSignature(prepared.action.tool);
-              const submitted = input.toolRecords.some(
-                (record) =>
-                  record.status.generationTask &&
-                  buildToolActionSignature(record.tool) === signature,
+            if (definition.costsCredits) {
+              const duplicateNotice = checkDuplicateSiblingRepairCall(
+                prepared.action.tool,
+                input.siblingRepair,
               );
-              // The repair step may restate the whole batch; never charge a submitted task twice.
-              if (submitted)
-                return `[${toolSpec.name}] This task was already submitted in this request. Do not call it again.`;
+              if (duplicateNotice) return duplicateNotice;
             }
 
             const startedAt = performance.now();
@@ -298,7 +315,10 @@ export function buildMastraTools(input: {
                 input.emitCtx.pendingImageQuestion = undefined;
                 input.emitCtx.referenceRecovery = previousRecovery;
                 input.emitCtx.confirmedImageTarget = undefined;
-                if (input.imageSelection) input.imageSelection.candidate = undefined;
+                if (input.imageSelection) {
+                  input.imageSelection.candidate = undefined;
+                  input.imageSelection.used = false;
+                }
                 // A changed image was caught before submission; this call is still waiting for input.
                 input.toolRecords.splice(input.toolRecords.indexOf(record), 1);
                 record.status = { ...status, duplicate: true };
@@ -309,7 +329,10 @@ export function buildMastraTools(input: {
                 input.emitCtx.confirmedImageTarget?.toolCallId === toolCallId &&
                 status.status !== "error"
               ) {
-                input.imageSelection.candidate = undefined;
+                input.imageSelection.used = true;
+              }
+              if (status.generationTask && input.siblingRepair) {
+                recordSubmittedSiblingCall(rawAction, prepared.action.tool, input.siblingRepair);
               }
               let resultText = buildToolResult(prepared.action.tool, input.emitCtx.toolResultTexts);
               if (input.emitCtx.referenceRecovery?.exhausted) {
@@ -439,6 +462,50 @@ export function buildMastraTools(input: {
       ),
     });
   return tools;
+}
+
+function normalizeArtifactIntent(input: Record<string, unknown>): string | undefined {
+  if (typeof input.artifactIntent !== "string") return undefined;
+  const trimmed = input.artifactIntent.trim();
+  return trimmed ? trimmed.toLowerCase() : undefined;
+}
+
+function checkDuplicateSiblingRepairCall(
+  tool: ToolUseAction,
+  repair?: SiblingRepairState,
+): string | null {
+  if (!repair?.attempted) return null;
+  if (repair.submittedSignatures.includes(buildToolActionSignature(tool))) {
+    return `[${tool.name}] This task was already submitted in this request. Do not call it again.`;
+  }
+  const intent = normalizeArtifactIntent(tool.input);
+  if (intent && repair.submittedIntents.includes(intent)) {
+    return `[${tool.name}] A task for "${String(tool.input.artifactIntent).trim()}" was already submitted in this request. Do not call it again.`;
+  }
+  if (repair.remainingSlots !== undefined && repair.remainingSlots <= 0) {
+    return `[${tool.name}] The failed sibling call(s) have already been repaired and submitted. Do not submit additional tasks.`;
+  }
+  return null;
+}
+
+function recordSubmittedSiblingCall(
+  rawTool: ToolUseAction,
+  resolvedTool: ToolUseAction,
+  repair: SiblingRepairState,
+) {
+  for (const tool of [rawTool, resolvedTool]) {
+    const signature = buildToolActionSignature(tool);
+    if (!repair.submittedSignatures.includes(signature)) {
+      repair.submittedSignatures.push(signature);
+    }
+    const intent = normalizeArtifactIntent(tool.input);
+    if (intent && !repair.submittedIntents.includes(intent)) {
+      repair.submittedIntents.push(intent);
+    }
+  }
+  if (repair.attempted && repair.remainingSlots !== undefined && repair.remainingSlots > 0) {
+    repair.remainingSlots -= 1;
+  }
 }
 
 function toToolUseAction(toolCallId: string, name: string, input: unknown): ToolUseAction {

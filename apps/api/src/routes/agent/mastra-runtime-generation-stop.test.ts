@@ -358,7 +358,12 @@ describe("Mastra asynchronous generation boundary", () => {
       }
     },
   );
-  it.each(["reissues only the rejected call", "repeats the submitted call"] as const)(
+  it.each([
+    "reissues only the rejected call",
+    "repeats the submitted call",
+    "repeats the submitted call with a rephrased prompt",
+    "tries to submit an extra unrequested call",
+  ] as const)(
     "lets the model repair a schema-rejected sibling of a submitted generation (%s)",
     async (scenario) => {
       const userMessage = "Make version A and version B, one image each.";
@@ -372,6 +377,24 @@ describe("Mastra asynchronous generation boundary", () => {
       });
       const versionA = { prompt: "Poster version A pasted on a wall", artifactIntent: "poster A" };
       const versionB = { prompt: "Poster version B as a flat print", artifactIntent: "poster B" };
+      const repairBatch: Array<[string, string, object]> = [
+        ["call-a2", "generate_image", versionA],
+      ];
+      if (scenario === "repeats the submitted call") {
+        repairBatch.unshift(["call-b2", "generate_image", versionB]);
+      } else if (scenario === "repeats the submitted call with a rephrased prompt") {
+        repairBatch.unshift([
+          "call-b2",
+          "generate_image",
+          { prompt: "Poster version B flat studio print, reworded", artifactIntent: "Poster B" },
+        ]);
+      } else if (scenario === "tries to submit an extra unrequested call") {
+        repairBatch.push([
+          "call-c2",
+          "generate_image",
+          { prompt: "Extra unrequested poster version C", artifactIntent: "poster C" },
+        ]);
+      }
       let step = 0;
       const model = new MastraLanguageModelV2Mock({
         doStream: async () => {
@@ -384,15 +407,7 @@ describe("Mastra asynchronous generation boundary", () => {
                 ["call-b", "generate_image", versionB],
               ]),
             };
-          if (step === 2)
-            return {
-              stream: toolBatch([
-                ["call-a2", "generate_image", versionA],
-                ...(scenario === "repeats the submitted call"
-                  ? ([["call-b2", "generate_image", versionB]] as Array<[string, string, object]>)
-                  : []),
-              ]),
-            };
+          if (step === 2) return { stream: toolBatch(repairBatch) };
           throw new Error("Unexpected extra model call");
         },
       });
@@ -422,7 +437,10 @@ describe("Mastra asynchronous generation boundary", () => {
       });
 
       expect(model.doStreamCalls).toHaveLength(2);
-      expect(JSON.stringify(model.doStreamCalls[1]?.prompt)).toContain("prompt_note");
+      const repairPrompt = JSON.stringify(model.doStreamCalls[1]?.prompt);
+      expect(repairPrompt).toContain("prompt_note");
+      expect(repairPrompt).toContain("Sibling repair step (server-owned):");
+      expect(repairPrompt).toContain("task-b");
       expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(2);
       const [run] = await db
         .select({ status: agentRuns.status })
@@ -454,6 +472,68 @@ describe("Mastra asynchronous generation boundary", () => {
       );
     },
   );
+
+  it("lets the model repair a sibling that failed with a recoverable MODEL_* error during execution", async () => {
+    const userMessage = "Make version A and version B, one image each.";
+    const userId = "agent-v2-generation-user";
+    const { runId, userMessageId } = await startAgentRun({
+      projectId,
+      userId,
+      model: "fixture",
+      selectedSkillId: null,
+      userMessage: { text: userMessage, content: [{ type: "text", content: userMessage }] },
+    });
+    const versionA = { prompt: "Poster version A pasted on a wall", artifactIntent: "poster A" };
+    const versionB = { prompt: "Poster version B as a flat print", artifactIntent: "poster B" };
+    let step = 0;
+    const model = new MastraLanguageModelV2Mock({
+      doStream: async () => {
+        step++;
+        if (step === 1)
+          return {
+            stream: toolBatch([
+              // Passes Zod schema, then fails inside handleGenerateImage with MODEL_IMAGE_DIMENSIONS_INVALID.
+              ["call-a", "generate_image", { ...versionA, width: 1001, height: 1000 }],
+              ["call-b", "generate_image", versionB],
+            ]),
+          };
+        if (step === 2) return { stream: toolBatch([["call-a2", "generate_image", versionA]]) };
+        throw new Error("Unexpected extra model call");
+      },
+    });
+    mockSubmitGenerationTask
+      .mockResolvedValueOnce({ id: "task-b", status: "queued" })
+      .mockResolvedValueOnce({ id: "task-a", status: "queued" });
+
+    await runMastraAgentRuntime({
+      stream: { aborted: false, onAbort: vi.fn(), writeSSE: vi.fn(async () => undefined) },
+      model: model as unknown as MastraAgentLanguageModel,
+      identity: { provider: "deepseek", protocol: "openai-chat-completions", model: "fixture" },
+      request: {
+        system: [{ text: "Generate every requested version." }],
+        initialMessages: [{ role: "user", content: userMessage }],
+        tools: (await buildAgentTools({ includeV2CanvasTools: true })).filter(
+          (tool) => tool.name === "generate_image",
+        ),
+        maxOutputTokens: 8192,
+        disableParallelToolCalls: false,
+      },
+      runId,
+      userMessageId,
+      projectId,
+      userId,
+      userMessage,
+      aiService: createMockServices().aiService,
+    });
+
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(2);
+    const [run] = await db
+      .select({ status: agentRuns.status })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, runId));
+    expect(run.status).toBe("completed");
+  });
 });
 
 function streamParts(parts: unknown[]): ReadableStream {
