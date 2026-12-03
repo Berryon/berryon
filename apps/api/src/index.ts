@@ -260,7 +260,11 @@ let securityCleanup: Promise<void> | undefined;
 let securityCleanupTimer: ReturnType<typeof setInterval> | undefined;
 let uploadCleanup: Promise<unknown> | undefined;
 let uploadCleanupTimer: ReturnType<typeof setInterval> | undefined;
-const deliverableTimer = process.env.NODE_ENV !== "test" ? startDeliverableSweep() : undefined;
+// The sweep reads deliverable tables, so it runs only where the release switch enables the feature.
+const deliverableTimer =
+  process.env.NODE_ENV !== "test" && process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true"
+    ? startDeliverableSweep()
+    : undefined;
 let questionRecovery: Promise<void> | undefined;
 let questionRecoveryTimer: ReturnType<typeof setInterval> | undefined;
 if (process.env.NODE_ENV !== "test") {
