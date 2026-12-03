@@ -69,15 +69,23 @@ async function requireAgentGenerationClearance(
 ) {
   if (!ctx.ensureGenerationClearance) return null;
 
-  const allowed = await ctx.ensureGenerationClearance(() =>
-    stream.writeSSE({
-      event: "generation_clearance_required",
-      data: JSON.stringify({ toolName: tool.name }),
-    }),
+  const allowed = await ctx.ensureGenerationClearance(
+    () =>
+      stream.writeSSE({
+        event: "generation_clearance_required",
+        data: JSON.stringify({ toolName: tool.name }),
+      }),
+    () =>
+      stream.writeSSE({
+        event: "heartbeat",
+        data: "{}",
+      }),
   );
   if (allowed) return null;
 
-  const error = "Generation verification timed out";
+  const error = ctx.abortSignal?.aborted
+    ? "Generation verification interrupted"
+    : "Generation verification timed out";
   await emitActionStatus(stream, tool.name, label, "error", {
     error,
     errorCode: ERROR_CODES.GENERATION_CLEARANCE_REQUIRED,

@@ -28,7 +28,7 @@ import {
   verifyClaimInputs,
 } from "./ledger";
 import { runSlotTurn } from "./native-turn";
-import { reject, requireEnabled } from "./plan";
+import { isDeliverablesEnabled, reject, requireEnabled } from "./plan";
 import { describeProgress, type PackProgress } from "./progress";
 import { nextEligible } from "./slot-plan";
 
@@ -282,7 +282,7 @@ export async function consumeDeliverable(turn: Turn = nativeTurn, submit: typeof
 export function startDeliverableSweep() {
   let active = false;
   const timer = setInterval(async () => {
-    if (active) return;
+    if (active || !isDeliverablesEnabled()) return;
     active = true;
     try {
       for (let i = 0; i < 8; i++) {

@@ -39,9 +39,11 @@ export function reject(
 ): never {
   throw new GenerationTaskSubmissionError(message, status, code);
 }
+export function isDeliverablesEnabled() {
+  return process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true";
+}
 export function requireEnabled() {
-  if (process.env.AGENT_DELIVERABLE_SKILLS_ENABLED !== "true")
-    reject("Deliverables unavailable", "NOT_FOUND", 404);
+  if (!isDeliverablesEnabled()) reject("Deliverables unavailable", "NOT_FOUND", 404);
 }
 function canonical(value: unknown): string {
   return JSON.stringify(value, (_k, v) =>

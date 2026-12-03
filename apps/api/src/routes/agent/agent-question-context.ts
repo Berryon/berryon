@@ -21,14 +21,14 @@ export type AgentQuestionRuntimeContext = Omit<
 
 export function questionClearance(userId: string, sessionId: string | null, signal?: AbortSignal) {
   if (!sessionId) return undefined;
-  return async (notify: () => Promise<void>) => {
+  return async (notify: () => Promise<void>, onHeartbeat?: () => Promise<void>) => {
     const owner = { userId, sessionId };
     const isExempt = async () =>
       !(await requiresGenerationClearance(userId, sessionId, "app")).required;
     if (await isExempt()) return true;
     if (await getGenerationClearanceExpiry(owner)) return true;
     await notify();
-    return waitForGenerationClearance({ ...owner, signal, isExempt });
+    return waitForGenerationClearance({ ...owner, signal, isExempt, onHeartbeat });
   };
 }
 

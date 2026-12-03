@@ -53,6 +53,7 @@ import {
 } from "./conversation-image-revisions";
 import { briaDecompositionInformation, isBriaInformationQuestion } from "./decompose-intent";
 import { loadProjectDeliverables } from "./deliverables/ledger";
+import { isDeliverablesEnabled } from "./deliverables/plan";
 import { describeProgress } from "./deliverables/progress";
 import { recoverChat, submitQuotedChat } from "./deliverables/routes";
 import { resolveGenerationPlaceholders } from "./generation-placeholders";
@@ -487,7 +488,9 @@ chatRoute.post("/", async (c) => {
     loadRecentGenerationTaskContext(body.projectId, session.user.id),
     loadConversationImageRevisions(body.projectId, session.user.id, body.canvasContext),
     resolveGenerationPlaceholders(body.canvasContext, body.projectId, session.user.id),
-    loadProjectDeliverables({ projectId: body.projectId }, session.user.id),
+    isDeliverablesEnabled()
+      ? loadProjectDeliverables({ projectId: body.projectId }, session.user.id)
+      : Promise.resolve([]),
   ]);
 
   const taskSummaries = generationTaskContext.summaries;

@@ -55,6 +55,25 @@ export interface AgentSendResult {
   runId?: string;
 }
 
+class AgentGenerationClearanceError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AgentGenerationClearanceError";
+  }
+}
+
+async function requestAgentGenerationClearance() {
+  try {
+    await ensureGenerationTurnstileClearance(env.VITE_TURNSTILE_SITE_KEY, env.VITE_API_URL, true);
+  } catch (error) {
+    const message =
+      error instanceof Error && error.message
+        ? error.message
+        : i18n.t("common:errors.generationVerificationFailed");
+    throw new AgentGenerationClearanceError(message);
+  }
+}
+
 export async function sendAgentMessage(options: SendMessageOptions): Promise<boolean> {
   return (await sendAgentMessageDetailed(options)).accepted;
 }
@@ -235,6 +254,16 @@ export async function sendAgentMessageDetailed({
   } catch (err) {
     abortController.abort();
     if (!store.isActiveRequest(projectId, requestId)) return result("interrupted");
+    if (err instanceof AgentGenerationClearanceError) {
+      store.updateRequestRun(requestId, { status: "failed" });
+      store.addErrorToLastAssistant({
+        type: "error",
+        message: err.message,
+        code: "GENERATION_CLEARANCE_REQUIRED",
+        retryable: true,
+      });
+      return result("failed");
+    }
     if (accepted) {
       const status = useAgentStore
         .getState()
@@ -348,8 +377,7 @@ export async function parseSSEStream(
         const ack = await processSSEEvent(event, editor, {
           executeCanvasAction: executeAction,
           request,
-          requestGenerationClearance: () =>
-            ensureGenerationTurnstileClearance(env.VITE_TURNSTILE_SITE_KEY, env.VITE_API_URL, true),
+          requestGenerationClearance: requestAgentGenerationClearance,
         });
         if (ack) await postCanvasActionAck(ack);
       }
@@ -365,8 +393,7 @@ export async function parseSSEStream(
       const ack = await processSSEEvent(buffer, editor, {
         executeCanvasAction: executeAction,
         request,
-        requestGenerationClearance: () =>
-          ensureGenerationTurnstileClearance(env.VITE_TURNSTILE_SITE_KEY, env.VITE_API_URL, true),
+        requestGenerationClearance: requestAgentGenerationClearance,
       });
       if (ack) await postCanvasActionAck(ack);
     }

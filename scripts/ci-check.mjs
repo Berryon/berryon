@@ -657,7 +657,7 @@ function structuralCommands(files, release = false) {
   const commands = [];
   if (
     files.some((file) =>
-      /^(?:package\.json|zeabur\.json|zbpack\.(?:api|web)\.json|apps\/web\/(?:Caddyfile|package\.json|public\/(?:robots\.txt|_headers|_redirects))|scripts\/(?:check-domain-config|cloudflare-redirect-worker)(?:\.test)?\.(?:ts|mjs|js)|scripts\/cloudflare-redirect-worker\.wrangler\.toml)$/.test(
+      /^(?:package\.json|zeabur\.json|zbpack\.(?:api|web)\.json|apps\/api\/Dockerfile|apps\/web\/(?:Caddyfile|package\.json|public\/(?:robots\.txt|_headers|_redirects))|scripts\/(?:check-domain-config|cloudflare-redirect-worker)(?:\.test)?\.(?:ts|mjs|js)|scripts\/cloudflare-redirect-worker\.wrangler\.toml)$/.test(
         file,
       ),
     )

@@ -75,15 +75,27 @@ export async function waitForGenerationClearance(input: {
   signal?: AbortSignal;
   timeoutMs?: number;
   isExempt?: () => Promise<boolean>;
+  onHeartbeat?: () => Promise<void> | void;
+  heartbeatIntervalMs?: number;
 }): Promise<boolean> {
   const deadline = Date.now() + (input.timeoutMs ?? 90_000);
+  const heartbeatIntervalMs = input.heartbeatIntervalMs ?? 15_000;
 
   let nextPolicyCheck = Date.now() + 5_000;
+  let nextHeartbeat = Date.now() + heartbeatIntervalMs;
   while (!input.signal?.aborted && Date.now() < deadline) {
     if (await getGenerationClearanceExpiry(input)) return true;
     if (input.isExempt && Date.now() >= nextPolicyCheck) {
       if (await input.isExempt()) return true;
       nextPolicyCheck = Date.now() + 5_000;
+    }
+    if (input.onHeartbeat && Date.now() >= nextHeartbeat) {
+      try {
+        await input.onHeartbeat();
+      } catch {
+        // Closed streams surface via input.signal.aborted on the next iteration.
+      }
+      nextHeartbeat = Date.now() + heartbeatIntervalMs;
     }
     await wait(250, input.signal);
   }

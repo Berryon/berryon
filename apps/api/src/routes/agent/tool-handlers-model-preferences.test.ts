@@ -529,6 +529,44 @@ describe("generation tool model preferences", () => {
 
     expect(result).toMatchObject({
       status: "error",
+      error: "Generation verification timed out",
+      errorCode: "GENERATION_CLEARANCE_REQUIRED",
+    });
+    expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
+  });
+
+  it("emits SSE heartbeats while waiting and distinguishes aborted clearance from timeout", async () => {
+    const controller = new AbortController();
+    const ensureGenerationClearance = vi.fn(
+      async (notifyRequired: () => Promise<void>, onHeartbeat?: () => Promise<void>) => {
+        await notifyRequired();
+        await onHeartbeat?.();
+        controller.abort();
+        return false;
+      },
+    );
+
+    const result = await handleGenerateImage(
+      {
+        toolUseId: "toolu_aborted_clearance",
+        name: "generate_image",
+        input: { prompt: "Aborted image", aspectRatio: "1:1" },
+      },
+      stream,
+      {
+        ...baseContext,
+        abortSignal: controller.signal,
+        ensureGenerationClearance,
+      } as any,
+    );
+
+    expect(stream.writeSSE).toHaveBeenCalledWith({
+      event: "heartbeat",
+      data: "{}",
+    });
+    expect(result).toMatchObject({
+      status: "error",
+      error: "Generation verification interrupted",
       errorCode: "GENERATION_CLEARANCE_REQUIRED",
     });
     expect(mockSubmitGenerationTask).not.toHaveBeenCalled();

@@ -181,6 +181,7 @@ test("processSSEEvent requests clearance only when generation is reached", async
   );
 
   assert.equal(requested, 1);
+  assert.equal(await processSSEEvent("event: heartbeat\ndata: {}", fakeEditor), null);
 });
 
 test("postCanvasActionAck retries transient failures before acknowledging success", async () => {

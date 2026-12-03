@@ -36,4 +36,4 @@ COPY . .
 
 EXPOSE 3000
 
-CMD ["pnpm", "--filter", "@repo/api", "start"]
+CMD ["sh", "-c", "pnpm --filter @repo/api db:migrate && exec pnpm --filter @repo/api start"]

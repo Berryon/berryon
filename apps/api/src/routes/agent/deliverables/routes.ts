@@ -21,7 +21,7 @@ import { startAgentRun } from "../agent-run-persistence";
 import type { ChatRequest } from "../chat";
 import { getProductSkillMetadata } from "../skill-registry";
 import { loadProjectDeliverables, redo, resumeRemaining } from "./ledger";
-import { fingerprint, prepareQuote, reject } from "./plan";
+import { fingerprint, isDeliverablesEnabled, prepareQuote, reject } from "./plan";
 
 const packScope = z.strictObject({ projectId: z.guid(), deliverableId: z.guid() });
 const scopeSchema = deliverableToolInputSchema.extend({ projectId: z.guid() });
@@ -47,6 +47,7 @@ export const deliverableRoutes = new Hono()
       const session = await getSessionOrMock(c);
       if (!session) return errors.unauthorized(c);
       const input = c.req.valid("json");
+      if (!isDeliverablesEnabled()) return ok(c, { deliverables: [] });
       const results = await loadProjectDeliverables(input, session.user.id);
       return ok(c, { deliverables: results });
     },
