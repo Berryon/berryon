@@ -132,7 +132,7 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       title: "AI Candy Cane Christmas Photo",
       seoTitle: "AI Candy Cane Photoshoot: One Selfie to a Glam Christmas Portrait",
       seoDescription:
-        "Upload one selfie and get the candy cane Christmas photoshoot look: a red-and-white striped studio set, oversized candy canes and a glam holiday outfit, with the same recognizable face. No prompt needed.",
+        "Upload one selfie for the candy cane Christmas photoshoot look: red-and-white striped studio, giant candy canes, and a holiday outfit with your same face.",
       description:
         "Upload one photo and get a glam candy cane Christmas studio portrait — red-and-white stripes, giant peppermint canes, a holiday outfit — with the same recognizable face.",
       difference: [
@@ -173,6 +173,8 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       title: "AI 野兽派风格生成器",
       description:
         "用鲜明的非自然色彩和松散有力的笔触重新画出照片。上传一张照片，即可自动应用富有表现力的绘画风格。",
+      seoDescription:
+        "AI 野兽派风格生成器：上传照片即可用鲜明大胆的非自然色块与松散有力的表现主义笔触重绘画面，保留原主体与构图辨识度，无需手写提示词即可生成。",
       difference: [
         "这只是调色滤镜吗？",
         "不是。工具会把场景重画成有表现力的色面和可见笔触，同时保留主体与构图的辨识度。",
@@ -189,6 +191,8 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       title: "AI 圣诞照片生成器",
       description:
         "上传一张照片，生成有圣诞树、暖色灯串和落雪窗景的节日肖像，尽量保留原本可辨认的面部特征。",
+      seoDescription:
+        "AI 圣诞照片生成器：上传一张日常人像，围绕同一张脸与姿态重建圣诞树、暖色灯串与落雪窗景的节日肖像，保留自然面部特征，无需写提示词即可在线生成。",
       difference: [
         "这是贴纸或滤镜吗？",
         "不是。工具会围绕你上传的人重新构建场景：装饰好的圣诞树、暖色灯串和落雪的窗户，同时保留同一张脸、姿态和构图，而不是在照片上贴素材。",
@@ -205,6 +209,8 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       title: "AI 糖果棍圣诞写真",
       description:
         "上传一张照片，生成红白条纹影棚、巨型糖果棍和节日造型的圣诞写真，尽量保留原本可辨认的面孔。",
+      seoDescription:
+        "AI 糖果棍圣诞写真生成器：上传一张自拍，即可生成红白条纹影棚、巨型糖果棍与节日礼服造型的圣诞肖像，保留原本五官与表情，无需填写提示词。",
       difference: [
         "和 AI 圣诞照片有什么不同？",
         "AI 圣诞照片保留温馨客厅的氛围；这个工具改成有造型的影棚写真：红白条纹背景、超大的糖果棍和杂志感的节日服装，也就是社交平台上流行的糖果棍写真。",

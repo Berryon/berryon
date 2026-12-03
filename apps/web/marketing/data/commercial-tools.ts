@@ -48,7 +48,7 @@ export const commercialToolPages: MarketingToolPage[] = [
     seo: {
       title: "AI Product Photography: Studio & Lifestyle Shots from One Photo | Berryon",
       description:
-        "Turn one smartphone product photo into clean white-background or editorial lifestyle shots while keeping packaging labels and geometry intact. Editable prompt, real proofs, canvas ready.",
+        "Turn one smartphone product photo into clean studio or lifestyle shots while keeping packaging labels and geometry intact. Editable prompt, canvas ready.",
       canonicalPath: "/ai-product-photography",
     },
   },
@@ -98,7 +98,7 @@ export const commercialToolPages: MarketingToolPage[] = [
     seo: {
       title: "AI Photo Restoration: Fix Old, Creased & Faded Photos Online | Berryon",
       description:
-        "Restore creased, scratched, faded, and blurry old family photographs while preserving real facial features and natural film grain. Then animate your restored print in one click.",
+        "Restore creased, scratched, faded, and blurry old family photos while preserving real faces and natural film grain, then animate your restored print.",
       canonicalPath: "/photo-restoration",
     },
   },

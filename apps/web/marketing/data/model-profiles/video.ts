@@ -26,6 +26,8 @@ export const videoProfiles: ModelProfile[] = [
         headline: "Real clips: platform violin, coast drone, ramen pour, alley bike.",
         summary:
           "Berryon runs veo-3.1-generate-preview and veo-3.1-fast-generate-preview as text-to-video, 4, 6, or 8 seconds, in 16:9 or 9:16. Image references stay on the canvas. These clips are real Berryon outputs: individual studies, not a benchmark.",
+        seoDescription:
+          "Generate 4s, 6s, or 8s text-to-video in 16:9 or 9:16 with Veo 3.1 Quality and Fast on Berryon. Inspect real Berryon clips; use canvas for image inputs.",
         capabilities: [
           {
             title: "4, 6, or 8 seconds",
@@ -49,6 +51,8 @@ export const videoProfiles: ModelProfile[] = [
         headline: "真实成片：地铁小提琴、海岸航拍、拉面浇汤、雨巷骑行。",
         summary:
           "Berryon 用 veo-3.1-generate-preview 和 veo-3.1-fast-generate-preview 做文生视频，时长为 4、6 或 8 秒，比例为 16:9 或 9:16。参考图在画布中使用。这些片段是 Berryon 的真实输出，属于单次研究，不是基准测试。",
+        seoDescription:
+          "在 Berryon 使用 Veo 3.1 质量档与快速档做文生视频，支持 4、6、8 秒及 16:9 / 9:16 比例，查看真实成片并在画布中使用参考图。",
         capabilities: [
           {
             title: "时长 4、6 或 8 秒",
@@ -72,6 +76,8 @@ export const videoProfiles: ModelProfile[] = [
         headline: "実写クリップ：駅のバイオリン、海岸ドローン、ラーメン注ぎ、雨の路地バイク。",
         summary:
           "Berryon は veo-3.1-generate-preview と veo-3.1-fast-generate-preview でテキストから動画を生成します。長さは 4・6・8 秒、比率は 16:9 または 9:16 です。参照画像はキャンバスで使います。掲載クリップは Berryon の実出力で、個別の作例でありベンチマークではありません。",
+        seoDescription:
+          "Berryon で Veo 3.1（品質・Fast）のテキスト動画生成。4・6・8 秒、16:9／9:16 に対応。実出力クリップを確認でき、参照画像はキャンバスで使えます。",
         capabilities: [
           {
             title: "4・6・8 秒",
@@ -95,6 +101,8 @@ export const videoProfiles: ModelProfile[] = [
         headline: "실제 클립: 지하철 바이올린, 해변 드론, 라멘 붓기, 빗골목 자전거.",
         summary:
           "Berryon은 veo-3.1-generate-preview와 veo-3.1-fast-generate-preview로 텍스트 투 비디오를 만듭니다. 길이는 4·6·8초, 화면 비율은 16:9 또는 9:16입니다. 참고 이미지는 캔버스에서 사용합니다. 이 클립은 Berryon의 실제 출력이며 개별 연구이지 벤치마크가 아닙니다.",
+        seoDescription:
+          "Berryon에서 Veo 3.1 품질·Fast 모델로 4·6·8초 16:9/9:16 텍스트 영상을 생성하세요. 실제 출력 클립을 확인하고 참고 이미지는 캔버스에서 사용합니다.",
         capabilities: [
           {
             title: "4·6·8초",
@@ -136,6 +144,8 @@ export const videoProfiles: ModelProfile[] = [
         headline: "Real clips: court crossover, scooter orbit, citrus spray, ridge hike.",
         summary:
           "Berryon runs kling-v3-pro (Kling 3.0 Pro) as text-to-video, 3–15 seconds, in 16:9, 9:16, or 1:1. Image references stay on the canvas. These clips are real Berryon outputs: individual studies, not a benchmark.",
+        seoDescription:
+          "Generate 3–15s text-to-video in 16:9, 9:16, or 1:1 with Kling 3.0 Pro (kling-v3-pro) on Berryon. Watch real Berryon clips; use canvas for image inputs.",
         capabilities: [
           {
             title: "3–15 second runs",
@@ -268,6 +278,8 @@ export const videoProfiles: ModelProfile[] = [
         ...videoSectionCopy["seedance-1-5-pro"]["zh-CN"],
         headline: "让声音带着故事往前走。",
         summary: "Seedance 1.5 Pro 同时生成声音与画面，重点表现对白、运镜与情绪的延续。",
+        seoDescription:
+          "Seedance 1.5 Pro 音画同步 AI 视频生成模型：支持 4–12 秒横屏、竖屏与方形输出，兼顾多语种对白表现、运镜节奏与情绪延续。",
         capabilities: [
           {
             title: "让对白带上表情",
@@ -287,6 +299,8 @@ export const videoProfiles: ModelProfile[] = [
         headline: "声で物語を前へ。",
         summary:
           "Seedance 1.5 Pro は音と映像を同時に生成し、会話、カメラワーク、感情のつながりを表現します。",
+        seoDescription:
+          "Seedance 1.5 Pro は音声と映像を同時に生成する AI 動画モデル。4〜12 秒・横長／縦長／正方形に対応し、会話やカメラワーク、感情表現を自然に描きます。",
         capabilities: [
           {
             title: "感情を込めた会話",

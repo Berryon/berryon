@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../lib/i18n";
+import { photoArtShared as shared } from "./locales/photo-art-shared";
 import type { MarketingToolPage } from "./schemas";
 import type { ToolPageExampleSection } from "./tool-page-examples";
 import type { ToolPageStandardSections } from "./tool-page-standard-sections";
@@ -13,6 +14,7 @@ type PhotoArtSlug = (typeof photoArtSlugs)[number];
 type ArtCopy = {
   title: string;
   description: string;
+  seoDescription?: string;
   difference: [string, string];
   output: [string, string];
   examples: [string, string][];
@@ -24,6 +26,8 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
       title: "Photo to Crayon Drawing",
       description:
         "Turn a photo into a light pastel crayon drawing with grainy lines, a few soft colors, and room to breathe. Upload your photo to apply the AI crayon effect—no prompt needed.",
+      seoDescription:
+        "Turn a photo into a pastel crayon drawing with grainy lines, soft colors, and open paper. Upload a photo to apply the AI crayon effect—no prompt needed.",
       difference: [
         "What does this crayon filter do?",
         "It redraws the subject with loose, broken crayon lines and simplifies the surroundings on near-white paper. It keeps recognizable visual cues rather than tracing every detail or applying a texture overlay.",
@@ -71,6 +75,8 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
       title: "Photo to Illustration",
       description:
         "Redraw your photo as a clean, hand-drawn illustration with simple color shapes, selective lines, and a quieter background. Upload a photo to begin—no prompt needed.",
+      seoDescription:
+        "Redraw a photo as a clean hand-drawn illustration with simplified color shapes, selective lines, and a quiet background. Upload a photo—no prompt needed.",
       difference: [
         "How is this different from photo to cartoon?",
         "This tool focuses on clean 2D editorial illustration: simplified shapes, coordinated colors, and selective hand-drawn lines. It does not aim for anime, exaggerated cartoon faces, or thick paint texture. The subject stays recognizable, but details can change.",
@@ -118,6 +124,8 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
       title: "Photo to Oil Painting",
       description:
         "Turn a photo into a digital oil painting with visible brushstrokes, rich pigments, and canvas texture. Upload a portrait, pet, or still life—no physical painting is shipped.",
+      seoDescription:
+        "Turn a photo into a digital oil painting with visible brushstrokes, rich pigments, and canvas texture. Upload a portrait, pet, or still life on Berryon.",
       difference: [
         "Is this a commissioned oil painting?",
         "No. Berryon generates a digital image with an oil-painted appearance. It is not a hand-painted physical canvas, printing service, or delivery service.",
@@ -167,6 +175,8 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
       title: "照片转蜡笔画",
       description:
         "用粗颗粒线条、柔和粉彩与大面积留白，把照片画成轻盈的蜡笔插画。上传一张照片即可生成，无需填写提示词。",
+      seoDescription:
+        "照片转蜡笔画 AI 工具：用粗颗粒蜡笔线条、柔和粉彩色块与纸面留白重绘人像、宠物和风景。上传一张照片即可在线生成，无需提示词，并可在画布继续编辑。",
       difference: [
         "这个蜡笔滤镜会怎样处理照片？",
         "它会用松弛、断续的蜡笔线条重新描绘主体，把周围环境简化在近白纸面上。画面保留辨识特征，不会逐个临摹细节或只叠加一层纹理。",
@@ -199,6 +209,8 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
       title: "照片转插画",
       description:
         "保留照片中主体的主要特征，用简洁色块、手绘线条和更清晰的层次重新画成插画。上传照片即可开始，无需填写提示词。",
+      seoDescription:
+        "照片转插画在线 AI 工具：保留主体特征，用简洁二维色块、手绘线条与干净背景重绘人像、建筑与静物。上传照片即可生成，无需写提示词，支持画布二次编辑。",
       difference: [
         "这和照片转卡通有什么区别？",
         "这里采用清晰的二维插画表达：简化形状、协调配色，并用少量手绘线条勾勒细节，不追求动漫脸、夸张卡通比例或厚重颜料纹理。主体仍可辨认，但细节可能发生变化。",
@@ -231,6 +243,8 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
       title: "照片转油画",
       description:
         "把照片转成有笔触、浓郁颜料和画布质感的数字油画。支持人像、宠物和静物，生成的是图片，不寄送实体油画。",
+      seoDescription:
+        "照片转油画在线 AI 工具：将人像、宠物或风景照片转为厚涂笔触、浓郁颜料与亚麻画布质感的数字油画。无需写提示词，生成后可下载或在画布继续调整。",
       difference: [
         "这是人工定制的实体油画吗？",
         "不是。Berryon 生成具有油画外观的数字图片，不提供人工手绘、实体画布、印刷或配送服务。",
@@ -512,145 +526,6 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
   },
 };
 
-const shared = {
-  en: {
-    before: "Original photo",
-    after: "AI style study",
-    examples: "See the transformation",
-    eyebrow: "PHOTO → ARTWORK",
-    note: "These AI-generated style studies use the source photos shown here. They illustrate the intended treatment, not guaranteed Berryon outputs; your result will vary.",
-    upload: [
-      "Upload one photo",
-      "Use a JPG, PNG, or WebP you own or have permission to edit. A clear subject and readable lighting work best.",
-    ],
-    generate: [
-      "Generate the artwork",
-      "Sign in, review the credit estimate, and generate. The style is applied automatically; there is no preset menu or prompt to write.",
-    ],
-    review: [
-      "Review and continue",
-      "Check identity, composition, and small details. Download the result or continue editing in the canvas.",
-    ],
-    cost: [
-      "Is this photo converter free?",
-      "Local file preview is free. AI generation requires sign-in and Berryon credits; the estimated cost is shown before you generate.",
-    ],
-    identity: [
-      "Will every detail stay unchanged?",
-      "No. AI redraws the image, so faces, lettering, textures, and small objects can change. Inspect the result before using it.",
-    ],
-    files: [
-      "Which photos should I upload?",
-      "Use one clear JPG, PNG, or WebP that you own or have permission to edit. Portraits, pets, landscapes, and still lifes are useful starting points.",
-    ],
-  },
-  "zh-CN": {
-    before: "原始照片",
-    after: "AI 风格示意",
-    examples: "先看照片如何变化",
-    eyebrow: "照片 → 艺术表达",
-    note: "这些 AI 风格示意由展示的原图生成，用于说明预期画风，不是 Berryon 输出效果的保证；你的生成结果会有所不同。",
-    upload: [
-      "上传一张照片",
-      "使用你拥有或获准编辑的 JPG、PNG 或 WebP，主体与光线清晰的照片更合适。",
-    ],
-    generate: [
-      "生成画作",
-      "登录并查看预计积分后生成。系统自动应用画风，无需选择预设或填写提示词。",
-    ],
-    review: ["检查并继续编辑", "检查身份特征、构图与细节，再下载结果或进入画布继续编辑。"],
-    cost: [
-      "照片转换是免费的吗？",
-      "本地选图预览免费。AI 生成需要登录并消耗 Berryon 积分，开始前会显示预计费用。",
-    ],
-    identity: [
-      "所有细节都会保持不变吗？",
-      "不会。AI 会重绘图片，面部、文字、纹理和小物件可能改变。使用前请检查结果。",
-    ],
-    files: [
-      "适合上传什么照片？",
-      "上传一张清晰且拥有编辑权限的 JPG、PNG 或 WebP。人像、宠物、风景和静物都可以尝试。",
-    ],
-  },
-  ja: {
-    before: "元の写真",
-    after: "AI表現サンプル",
-    examples: "写真の変化を確認",
-    eyebrow: "写真 → アート表現",
-    note: "表示した元写真から生成したAI表現サンプルです。画風の方向を示すもので、Berryonでの出力を保証するものではありません。",
-    upload: [
-      "写真を1枚アップロード",
-      "所有または編集許可のあるJPG、PNG、WebPを使用します。被写体と光が明瞭な写真がおすすめです。",
-    ],
-    generate: [
-      "作品を生成",
-      "ログインし、必要なクレジットを確認して生成します。画風は自動適用され、プリセットやプロンプトの入力は不要です。",
-    ],
-    review: [
-      "確認して編集を続ける",
-      "人物の特徴、構図、細部を確認し、ダウンロードするかキャンバスで編集を続けます。",
-    ],
-    cost: [
-      "変換は無料ですか？",
-      "ローカルでの写真プレビューは無料です。AI生成にはログインとBerryonクレジットが必要で、生成前に見積もりが表示されます。",
-    ],
-    identity: [
-      "すべての細部が保持されますか？",
-      "いいえ。AIが描き直すため、顔、文字、質感、小さな物体は変わる場合があります。使用前に確認してください。",
-    ],
-    files: [
-      "どんな写真を使えますか？",
-      "編集権限のある鮮明なJPG、PNG、WebPを1枚使用します。人物、ペット、風景、静物を試せます。",
-    ],
-  },
-  ko: {
-    before: "원본 사진",
-    after: "AI 스타일 예시",
-    examples: "사진의 변화를 확인하세요",
-    eyebrow: "사진 → 아트워크",
-    note: "표시된 원본 사진으로 만든 AI 스타일 예시입니다. 의도한 화풍을 보여주며 Berryon의 실제 출력 결과를 보장하지 않습니다.",
-    upload: [
-      "사진 한 장 업로드",
-      "소유했거나 편집 권한이 있는 JPG, PNG, WebP를 사용하세요. 피사체와 빛이 선명한 사진이 좋아요.",
-    ],
-    generate: [
-      "작품 생성",
-      "로그인하고 예상 크레딧을 확인한 후 생성하세요. 화풍이 자동 적용되므로 프리셋이나 프롬프트 입력이 필요 없어요.",
-    ],
-    review: [
-      "확인 후 계속 편집",
-      "인물의 특징, 구도와 세부 요소를 확인하고 다운로드하거나 캔버스에서 편집을 계속하세요.",
-    ],
-    cost: [
-      "사진 변환은 무료인가요?",
-      "로컬 사진 미리보기는 무료입니다. AI 생성은 로그인과 Berryon 크레딧이 필요하며 생성 전에 예상 비용이 표시됩니다.",
-    ],
-    identity: [
-      "모든 디테일이 그대로 유지되나요?",
-      "아니요. AI가 다시 그리므로 얼굴, 글자, 질감과 작은 사물이 바뀔 수 있어요. 사용 전에 결과를 확인하세요.",
-    ],
-    files: [
-      "어떤 사진을 업로드하면 되나요?",
-      "편집 권한이 있는 선명한 JPG, PNG, WebP 한 장을 사용하세요. 인물, 반려동물, 풍경과 정물로 시작할 수 있어요.",
-    ],
-  },
-} satisfies Record<
-  MarketingLocale,
-  {
-    before: string;
-    after: string;
-    examples: string;
-    eyebrow: string;
-    note: string;
-    upload: [string, string];
-    generate: [string, string];
-    review: [string, string];
-    cost: [string, string];
-    identity: [string, string];
-    files: [string, string];
-  }
->;
-
 const sources = {
   "photo-to-crayon": [
     "/photo-to-crayon/bicycle-original.webp",
@@ -735,7 +610,7 @@ export function getPhotoArtPage(
     promptPresetIds: [slug],
     relatedTools: [
       ...photoArtSlugs.filter((other) => other !== slug),
-      "photo-to-cartoon",
+      "photo-to-anime",
       "ai-age-filter",
     ],
     faqs: [text.difference, text.output, common.cost, common.identity, common.files].map(
@@ -743,7 +618,7 @@ export function getPhotoArtPage(
     ),
     seo: {
       title: `${text.title} | Berryon`,
-      description: text.description,
+      description: text.seoDescription ?? text.description,
       canonicalPath: `/${slug}`,
     },
   };

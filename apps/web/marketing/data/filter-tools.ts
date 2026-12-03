@@ -60,7 +60,7 @@ export const filterToolPages: MarketingToolPage[] = [
     heroMode: "reference-redraw",
     primaryKeyword: "buzz cut filter",
     requiresReferenceImage: true,
-    relatedTools: ["bald-filter", "ai-age-filter", "photo-to-cartoon"],
+    relatedTools: ["bald-filter", "ai-age-filter", "photo-to-anime"],
     promptPresetIds: [],
     faqs: [
       {
@@ -147,7 +147,7 @@ export const filterToolPages: MarketingToolPage[] = [
     seo: {
       title: "AI Hair Color Changer: Try a New Shade on Your Own Photo | Berryon",
       description:
-        "Upload an adult portrait and preview a new hair color while keeping the same face, haircut, outfit, and background. Editable prompt, real examples, credits required.",
+        "Upload an adult portrait and preview a new hair color while keeping the same face, haircut, outfit, and background. Editable prompt, real examples.",
       canonicalPath: "/ai-hair-color-changer",
     },
   },

@@ -32,7 +32,7 @@ export function getBigHeadPhotoPage(locale: MarketingLocale): MarketingToolPage 
     primaryKeyword: copy.name,
     heroMode: "reference-redraw",
     requiresReferenceImage: true,
-    relatedTools: ["photo-to-cartoon", "ai-age-filter", "bald-filter"],
+    relatedTools: ["photo-to-comic", "ai-age-filter", "bald-filter"],
     promptPresetIds: ["big-head-small-body"],
     faqTitle: copy.gallery,
     faqBody: copy.galleryBody,

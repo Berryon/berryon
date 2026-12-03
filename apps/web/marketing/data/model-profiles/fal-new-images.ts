@@ -21,6 +21,8 @@ export const falNewImageProfiles: ModelProfile[] = [
         headline: "Put the right words in the right place.",
         summary:
           "Use Ideogram 4.5 to explore posters and product graphics with short, exact copy. This page generates images from text; targeted edits with reference images happen in the Berryon canvas.",
+        seoDescription:
+          "Generate posters and product graphics with short, exact text using Ideogram 4.5 at 1K or 2K. Open the Berryon canvas for multi-reference image edits.",
         capabilities: [
           {
             title: "Short copy in the composition",
@@ -288,6 +290,8 @@ export const falNewImageProfiles: ModelProfile[] = [
         headline: "FLUX.3 Image AI image generator",
         summary:
           "Text-to-image with FLUX.3 Image at 1K. Each request returns one image for 8 credits. The lead stills are Berryon outputs: a gallery wall, a stone-hall coat, a rain courtyard, and a woven chair. Only the gallery wall reads berryon.ai.",
+        seoDescription:
+          "Text-to-image with FLUX.3 Image at 1K—one image per request for 8 credits. Explore real Berryon outputs and open the canvas for reference-guided edits.",
         capabilities: [
           {
             title: "Campaign stills",

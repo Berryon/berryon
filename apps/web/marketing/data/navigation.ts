@@ -347,15 +347,6 @@ const toolLinkData = [
     "Hot",
   ],
   [
-    "/photo-to-cartoon",
-    "Photo to Cartoon",
-    "照片转卡通",
-    "写真をカートゥーン化",
-    "사진을 카툰으로",
-    true,
-    null,
-  ],
-  [
     "/photo-to-anime",
     "Photo to Anime",
     "照片转动漫",

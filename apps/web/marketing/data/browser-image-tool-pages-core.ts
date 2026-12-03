@@ -152,7 +152,7 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     seo: {
       title: "Free Image Converter | Convert PNG, JPG, and WebP Locally",
       description:
-        "Convert PNG, JPG, and WebP images in your browser. No upload, no signup, no credits.",
+        "Convert PNG, JPG, and WebP images directly in your browser with batch export and quality control. 100% local processing—no upload, no signup, no credits.",
     },
     inputHint: "Upload one or more browser-readable images and choose the output format.",
     primaryAction: "Convert images",
@@ -249,7 +249,7 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     seo: {
       title: "PNG to WebP Converter | Convert PNG Images Locally",
       description:
-        "Convert PNG to WebP in your browser. Reduce web image weight without uploading files to a server.",
+        "Convert PNG to WebP directly in your browser to shrink web image weight while keeping transparency. Runs locally with no upload, signup, or credits.",
     },
     inputHint: "Upload PNG images or any browser-readable image.",
     primaryAction: "Convert to WebP",
@@ -286,7 +286,7 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     seo: {
       title: "JPG to PNG Converter | Convert JPEG to PNG Locally",
       description:
-        "Convert JPG to PNG in your browser with no upload. Create PNG copies for design and editing tools.",
+        "Convert JPG and JPEG files to PNG directly in your browser with batch export. Create PNG copies for design tools with no upload, signup, or credits.",
     },
     inputHint: "Upload JPG images or any image your browser can read.",
     primaryAction: "Convert to PNG",

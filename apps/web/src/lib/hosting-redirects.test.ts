@@ -232,6 +232,7 @@ test("app robots allow answer-engine crawlers and block low-value scrapers", () 
 
   assert.match(robots, /User-agent:\s*\*\nAllow:\s*\//);
   assert.doesNotMatch(robots, /User-agent:\s*\*\nDisallow:\s*\//);
+  assert.doesNotMatch(robots, /Disallow:\s*\/app(?:\r?\n|$)/);
   assert.match(robots, /Sitemap:\s*https:\/\/berryon\.ai\/sitemap-index\.xml/);
 
   for (const bot of [
@@ -241,8 +242,14 @@ test("app robots allow answer-engine crawlers and block low-value scrapers", () 
     "Googlebot",
     "ChatGPT-User",
     "Applebot",
+    "\\*",
   ]) {
-    assert.match(robots, new RegExp(`User-agent:\\s*${bot}\\nAllow:\\s*/`));
+    assert.match(
+      robots,
+      new RegExp(
+        `User-agent:\\s*${bot}\\nAllow:\\s*/\\nDisallow:\\s*/app\\$\\nDisallow:\\s*/app/\\nDisallow:\\s*/app\\?\\nDisallow:\\s*/canvas`,
+      ),
+    );
   }
 
   for (const bot of ["CCBot", "Bytespider"]) {

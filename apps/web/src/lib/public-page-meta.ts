@@ -11,6 +11,7 @@ export function createPublicPageMeta({
   availableLocales,
   description,
   imagePath,
+  includeAlternateLinks = true,
   socialDescription,
   title,
 }: {
@@ -18,6 +19,7 @@ export function createPublicPageMeta({
   availableLocales?: readonly MarketingLocale[];
   description: string;
   imagePath?: string;
+  includeAlternateLinks?: boolean;
   socialDescription?: string;
   title: string;
 }): MetaFunction {
@@ -39,7 +41,9 @@ export function createPublicPageMeta({
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: social },
       ...(image ? [{ name: "twitter:image", content: image }] : []),
-      ...createPublicLocaleLinks(canonicalPath, location.pathname, availableLocales),
+      ...(includeAlternateLinks
+        ? createPublicLocaleLinks(canonicalPath, location.pathname, availableLocales)
+        : [{ tagName: "link" as const, rel: "canonical", href: canonical }]),
     ];
   };
 }

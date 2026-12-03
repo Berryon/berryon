@@ -1,5 +1,5 @@
 import type { MarketingToolPage } from "../../../marketing/data";
-import { getLocalizedToolPages } from "../../../marketing/data";
+import { getToolPageBySlug } from "../../../marketing/data";
 import { componentCopy } from "../../../marketing/data/locales/components";
 import { resolveToolPageFaqCopy } from "../../../marketing/data/locales/tool-page-sections";
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
@@ -99,9 +99,8 @@ export function RelatedTools({
   page: Pick<MarketingToolPage, "relatedTools">;
 }) {
   const copy = componentCopy[locale].relatedTools;
-  const toolPages = getLocalizedToolPages(locale);
   const related = page.relatedTools
-    .map((slug) => toolPages.find((tool) => tool.slug === slug))
+    .map((slug) => getToolPageBySlug(slug, locale))
     .filter((tool): tool is MarketingToolPage => Boolean(tool));
 
   return (

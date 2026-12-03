@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE, type MarketingLocale } from "../lib/i18n";
 import { bigHeadPhotoSlug, getBigHeadPhotoPage } from "./big-head-photo";
+import { getCartoonStyleToolPageBySlug } from "./cartoon-style-pages";
 import { commercialToolPages } from "./commercial-tools";
 import { designStyleSlugs, getDesignStylePage } from "./design-style-tools";
 import { filterToolPages } from "./filter-tools";
@@ -112,7 +113,7 @@ const rawToolPages = [
     heroMode: "reference-redraw",
     primaryKeyword: "AI watermark remover",
     requiresReferenceImage: true,
-    relatedTools: ["ai-background-remover", "ai-image-upscaler", "photo-to-cartoon"],
+    relatedTools: ["ai-background-remover", "ai-image-upscaler", "photo-to-anime"],
     promptPresetIds: ["automatic-watermark-cleanup"],
     faqs: [
       {
@@ -129,7 +130,7 @@ const rawToolPages = [
     seo: {
       title: "AI Watermark Remover: Proof Stamps, Corner Logos & PREVIEW | Berryon",
       description:
-        "Remove proof stamps, corner logos, and tiled PREVIEW marks from sneaker shots, travel photos, and desk renders you own. Covered pixels are rebuilt; real labels stay.",
+        "Remove proof stamps, corner logos, and tiled PREVIEW marks from photos and renders you own. Berryon rebuilds covered pixels while real labels stay.",
       canonicalPath: "/ai-watermark-remover",
     },
   },
@@ -175,7 +176,7 @@ const rawToolPages = [
       "Free to try. New accounts get 100 credits once. A square logo is 6 credits on GPT Image 2.5, or 8 on GPT Image 2. Sculptural initials, playful lettering, a symbol you remember — then keep editing the image in the canvas.",
     heroMode: "prompt-composer",
     primaryKeyword: "AI logo generator",
-    relatedTools: ["photo-to-cartoon", "ai-image-upscaler", "ai-background-remover"],
+    relatedTools: ["photo-to-anime", "ai-image-upscaler", "ai-background-remover"],
     promptPresetIds: [],
     faqs: [
       {
@@ -210,7 +211,7 @@ const rawToolPages = [
     heroMode: "reference-redraw",
     primaryKeyword: "AI character sheet generator",
     requiresReferenceImage: true,
-    relatedTools: ["photo-to-cartoon", "ai-logo-generator", "ai-image-upscaler"],
+    relatedTools: ["photo-to-anime", "ai-logo-generator", "ai-image-upscaler"],
     promptPresetIds: ["character-sheet-turnaround", "archive-official-character-reference-sheet"],
     faqs: [
       {
@@ -250,7 +251,7 @@ const rawToolPages = [
     heroMode: "reference-redraw",
     primaryKeyword: "AI age filter",
     requiresReferenceImage: true,
-    relatedTools: ["photo-to-cartoon", "photo-to-illustration", "ai-background-remover"],
+    relatedTools: ["photo-to-anime", "photo-to-illustration", "ai-background-remover"],
     promptPresetIds: [],
     faqs: [
       {
@@ -319,7 +320,7 @@ const rawToolPages = [
     relatedTools: [
       "retro-geometric-poster-maker",
       "cut-paper-collage-maker",
-      "photo-to-cartoon",
+      "photo-to-comic",
       "ai-logo-generator",
     ],
     promptPresetIds: ["photo-to-vintage-poster"],
@@ -348,7 +349,7 @@ const rawToolPages = [
     seo: {
       title: "AI Vintage Poster Maker – Turn Photos into Retro Posters | Berryon",
       description:
-        "Upload a photo and turn it into a vintage poster with limited inks, halftone texture, and editable art direction. Generate the first result in Berryon.",
+        "Turn photo into vintage poster art with limited inks, halftone texture, and editable art direction. Upload an image and generate your first result.",
       canonicalPath: "/ai-vintage-poster-maker",
     },
   },
@@ -362,7 +363,7 @@ const rawToolPages = [
     heroMode: "reference-redraw",
     primaryKeyword: "risograph generator",
     requiresReferenceImage: true,
-    relatedTools: ["ai-vintage-poster-maker", "cut-paper-collage-maker", "photo-to-cartoon"],
+    relatedTools: ["ai-vintage-poster-maker", "cut-paper-collage-maker", "photo-to-comic"],
     promptPresetIds: ["photo-to-risograph"],
     faqs: [
       {
@@ -407,7 +408,7 @@ const rawToolPages = [
     heroMode: "reference-redraw",
     primaryKeyword: "cyanotype generator",
     requiresReferenceImage: true,
-    relatedTools: ["ai-vintage-poster-maker", "cut-paper-collage-maker", "photo-to-cartoon"],
+    relatedTools: ["ai-vintage-poster-maker", "cut-paper-collage-maker", "photo-to-comic"],
     promptPresetIds: ["photo-to-cyanotype"],
     faqs: [
       {
@@ -535,7 +536,7 @@ const rawToolPages = [
     seo: {
       title: "AI Woodcut Generator – Photo to Relief Print | Berryon",
       description:
-        "Upload a photo and generate a woodcut relief print with gouge lines and wood grain. An AI woodcut generator distinct from stipple, cyanotype, risograph, and vintage posters.",
+        "Upload a photo to generate a woodcut relief print with carved gouge lines and wood grain—an AI woodcut generator distinct from stipple or risograph.",
       canonicalPath: "/ai-woodcut-generator",
     },
   },
@@ -637,7 +638,7 @@ const rawToolPages = [
     seo: {
       title: "AI Linocut Generator – Photo to Block Print | Berryon",
       description:
-        "Upload a photo and generate a linocut-style block print with flat ink planes and carved edges. Continue editing on Berryon's canvas.",
+        "Make a linocut from a photo with flat ink planes and clean carved edges. Generate a linocut AI block print, then continue editing on Berryon's canvas.",
       canonicalPath: "/ai-linocut-generator",
     },
   },
@@ -687,7 +688,7 @@ const rawToolPages = [
     seo: {
       title: "AI Silkscreen Generator – Photo to Screen Print | Berryon",
       description:
-        "Upload a photo and generate a silkscreen / screen print with limited spot-color inks. An AI silkscreen generator for photo to silkscreen, distinct from linocut, woodcut, etching, and risograph.",
+        "Upload a photo to generate a silkscreen print with 2–4 matte spot-color inks and bold graphic shapes—an AI screen-print generator on Berryon's canvas.",
       canonicalPath: "/ai-silkscreen-generator",
     },
   },
@@ -780,7 +781,10 @@ export function getLocalizedToolPages(locale: MarketingLocale = DEFAULT_LOCALE) 
 }
 
 export function getToolPageBySlug(slug: string, locale: MarketingLocale = DEFAULT_LOCALE) {
-  return getLocalizedToolPages(locale).find((page) => page.slug === slug);
+  return (
+    getLocalizedToolPages(locale).find((page) => page.slug === slug) ??
+    getCartoonStyleToolPageBySlug(slug, locale)
+  );
 }
 
 export function getToolPageByRoute(route: string, locale: MarketingLocale = DEFAULT_LOCALE) {

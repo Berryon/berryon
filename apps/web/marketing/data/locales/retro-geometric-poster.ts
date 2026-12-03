@@ -125,7 +125,7 @@ export const retroPosterCopy = {
     title: "复古几何海报生成器",
     seoTitle: "复古几何海报生成器｜把照片重画成几何印刷画",
     intro: retroPosterStyle.copy["zh-CN"][1],
-    meta: "用一张照片生成 3:4 复古几何海报：场景以平涂色块重画，配两行衬线标题和五个取自照片的色样。",
+    meta: "复古几何海报生成器：上传一张照片即可生成 3:4 复古几何平涂海报，自动提炼五个画面色样并搭配两行衬线标题，无需手写提示词，支持画布续编。",
     make: "制作我的海报",
     gallery: "从原照到海报",
     galleryBody:

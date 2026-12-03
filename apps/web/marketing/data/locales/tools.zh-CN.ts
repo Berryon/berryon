@@ -72,7 +72,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "光头滤镜 – 预览自己光头的样子 | Berryon",
       description:
-        "上传成年人肖像，预览光头效果，保留同一个人、衣服和背景。可编辑提示词、真实示例，生成需要登录和积分。",
+        "在线 AI 光头滤镜：上传成年人肖像即可预览光头造型，尽量保留原本五官、服装、构图与背景。提供真实前后示例与可编辑提示词，生成需登录与积分。",
     },
   },
   "ai-hair-color-changer": {
@@ -115,7 +115,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "AI 换发色：用自己的照片试新发色 | Berryon",
       description:
-        "上传成年人肖像，预览新发色，同时保留同一张脸、发型、衣服和背景。提示词可编辑，含真实示例，生成需要算力。",
+        "上传成年人肖像照片，在线预览不同新发色，同时保留同一张脸、发型、服装与背景。支持编辑提示词，含真实前后示例，生成需消耗积分。",
     },
   },
   "buzz-cut-filter": {
@@ -200,7 +200,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "AI 抠图 / 背景移除 – 头发、毛发、玻璃的透明 PNG | Berryon",
       description:
-        "把头发、毛发和玻璃抠成透明 PNG，放大检查边缘，再在 Berryon 画布里继续修。运行需要登录和积分。",
+        "在线 AI 抠图与去背景工具：精准处理发丝、宠物毛发与透明玻璃边缘并输出透明 PNG，支持放大核对边缘并在 Berryon 画布继续精修，运行需登录与积分。",
     },
   },
   "ai-image-upscaler": {
@@ -362,7 +362,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "AI 复古海报生成器 – 把照片转成复古印刷海报 | Berryon",
       description:
-        "上传照片，用有限色油墨、网点纹理和可编辑的视觉方向生成复古海报，并在 Berryon 中继续创作。",
+        "AI 复古海报生成器：上传一张照片即可自动转为有限色油墨、半色调网点与复古排版质感的印刷海报，支持在 Berryon 画布中调整方向与二次创作。",
     },
   },
   "ai-80s-style": {
@@ -439,7 +439,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "AI 孔版印刷 / Risograph 生成器 | Berryon",
       description:
-        "上传照片，用荧光专色油墨、网点颗粒和套印错位生成孔版印刷成片，视觉语言不同于复古海报。",
+        "AI 孔版印刷与 Risograph 生成器：上传照片即可生成带荧光专色油墨、粗糙网点颗粒与套印错位质感的孔版印刷作品，视觉风格区别于普通复古海报。",
     },
   },
   "ai-cyanotype-generator": {
@@ -473,7 +473,8 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     ],
     seo: {
       title: "AI 蓝晒生成器 – 照片转氰版摄影风格 | Berryon",
-      description: "上传照片，用普鲁士蓝、纸纹和剪影层次生成蓝晒光影图，视觉语言不同于复古海报。",
+      description:
+        "AI 蓝晒生成器：上传人像、植物或建筑照片，自动生成普鲁士蓝、水洗纸纹与清晰剪影层次的古典蓝晒光影图，无需写提示词，视觉语言区别于复古海报。",
     },
   },
   "ai-stipple-generator": {
@@ -509,7 +510,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "AI 点绘 / 点彩生成器 – 照片转点描风格 | Berryon",
       description:
-        "上传照片，用墨点疏密生成点绘 / 点彩成片。这是 AI 点绘生成器，视觉语言不同于孔版印刷、蓝晒和复古海报。",
+        "AI 点绘与点彩生成器：上传照片即可用黑白墨点疏密表现光影与立体层次，自动生成古典点绘插画成片，视觉语言区别于孔版印刷、蓝晒与复古海报。",
     },
   },
   "ai-woodcut-generator": {
@@ -654,7 +655,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "AI 丝网印刷生成器 – 照片转丝印 / 套色网印 | Berryon",
       description:
-        "上传照片，用有限专色网印生成丝网印刷 / 波普丝印成片。这是 AI 丝网印刷生成器，把照片转成丝印，视觉语言不同于橡胶版画、木刻、蚀刻和孔版印刷。",
+        "AI 丝网印刷生成器，支持图片转丝印与位图转丝网印刷在线生成：上传照片即得 2–4 专色平涂网印与波普版画成片，视觉语言区别于木刻、橡胶版画和孔版印刷。",
     },
   },
   "cut-paper-collage-maker": {
@@ -688,7 +689,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "剪纸拼贴：郁金香、咖啡馆与海岸留白 | Berryon",
       description:
-        "郁金香、咖啡馆肖像和海岸场景，都收成留白剪纸。上传一张照片，只留几块纸片、干刷颜色和空白纸面。",
+        "AI 极简剪纸拼贴生成器：把郁金香、咖啡馆人像与海岸照片收成留白剪纸画面。上传一张照片，仅保留几块纸片、干刷色块与呼吸感纸面，无需写提示词。",
     },
   },
   "ai-product-photography": {
@@ -752,7 +753,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "AI 老照片修复：在线去折痕、去划痕、还原清晰色彩 | Berryon",
       description:
-        "在线修复折痕、划痕、褪色与模糊的老照片，保留真实五官与自然胶片质感，修复后可继续生成动态纪念视频。",
+        "在线 AI 老照片修复工具：修复折痕、划痕、褪色与模糊的家庭老照片，保留真实五官与自然胶片质感，修复后可一键生成动态纪念视频。",
     },
   },
 };

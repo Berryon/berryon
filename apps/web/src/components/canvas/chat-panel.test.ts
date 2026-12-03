@@ -608,6 +608,7 @@ test("direct generation releases locks without restoring over accepted requests 
         return outcome === "accepted-cleanup-error";
       },
       activeMoodboardId: null,
+      readPendingGenerationDraft: () => null,
       discardPendingGenerationDraft() {},
       queryClient: {
         invalidateQueries() {

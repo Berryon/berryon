@@ -257,7 +257,7 @@ const rawModelPages = [
     seo: {
       title: "Seedream 5.0 Lite: Layouts, Multilingual Type & Sketch Edits | Berryon",
       description:
-        "Seedream 5.0 Lite on the Berryon canvas: layouts, multilingual type, and sketch edits at 2K or 3K, up to four images. The stills are Berryon runs. Sign in and use credits.",
+        "Seedream 5.0 Lite on the Berryon canvas: layouts, multilingual type, and sketch edits at 2K or 3K, up to four images. Real Berryon runs. Sign in with credits.",
       canonicalPath: "/seedream-5-lite",
     },
   },
@@ -334,7 +334,7 @@ const rawModelPages = [
     seo: {
       title: "Seedream 5.0 Pro: Infographics, Multilingual Posters & Sketch Edits | Berryon",
       description:
-        "Seedream 5.0 Pro image generator and editor on the Berryon canvas: infographics, multilingual posters, portraits, and sketch-guided edits. Sign in and use credits.",
+        "Seedream 5.0 Pro on the Berryon canvas: infographics, multilingual posters, portraits, and sketch-guided edits at 1K or 2K. Sign in and use credits.",
       canonicalPath: "/seedream-5-pro",
     },
   },

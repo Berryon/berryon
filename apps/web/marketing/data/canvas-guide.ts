@@ -79,7 +79,8 @@ const reviewedBy = "Codex visual QA";
 export const canvasGuide = {
   meta: {
     title: "把一个想法，在画布上做完整｜Berryon 功能指南",
-    description: "用同一个 Aurel 精华项目，真实演示生成对比、Remix、去除背景、Reframe 与分图层。",
+    description:
+      "Berryon AI 创意画布完整工作流指南：以同一套 Aurel 精华项目真实演示多模型生成对比、Remix 改图、一键去背景、Reframe 扩图与图层拆分。",
     canonicalPath: "/guides/canvas",
     socialImage: "/guides/canvas/social.webp",
   },

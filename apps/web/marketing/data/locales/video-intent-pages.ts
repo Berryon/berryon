@@ -427,7 +427,7 @@ const zh: Record<VideoIntentPageId, VideoIntentCopy> = {
   trailer: {
     title: "AI 电影预告片生成器：一个节拍 | Berryon",
     description:
-      "在 Berryon 生成一个预告片节拍：体育回合、夜戏环绕或慢动作。一条视频，不是带片名和配乐的成片预告。",
+      "在 Berryon 用 AI 生成高张力预告片节拍镜头：覆盖体育对抗回合、夜戏环绕运镜与升格慢动作，一次输出一条电影感短镜头，支持在画布中继续串联剪辑。",
     h1: "AI 电影预告片生成器",
     eyebrow: "一个预告片节拍",
     lede: "一次突破、一次夜戏环绕、一次水花。节拍可以用。剪辑和音乐不在这一页。",

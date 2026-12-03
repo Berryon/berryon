@@ -19,11 +19,13 @@ export function getHomeSupportingTools(locale: MarketingLocale, featured: readon
       href: beforeAfterRoute,
       body: beforeAfterCopy[locale].shortDescription,
     },
-    ...getLocalizedToolPages(locale).map((page) => ({
-      label: page.title,
-      href: page.route,
-      body: page.description,
-    })),
+    ...getLocalizedToolPages(locale)
+      .filter((page) => page.slug !== "photo-to-cartoon")
+      .map((page) => ({
+        label: page.title,
+        href: page.route,
+        body: page.description,
+      })),
     ...cartoonStylePages.map((page) => ({
       label: page.copy[locale].title,
       href: page.route,

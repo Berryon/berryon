@@ -1,4 +1,5 @@
 import { type MarketingLocale, stripLocaleFromPath } from "../lib/i18n";
+import type { MarketingToolPage } from "./schemas";
 
 export type CartoonStyleSlug = "photo-to-anime" | "photo-to-comic" | "ai-claymation-filter";
 
@@ -129,7 +130,7 @@ export const cartoonStylePages = [
       "zh-CN": {
         seoTitle: "图片转动漫 | 照片转动漫 | Berryon",
         seoDescription:
-          "上传一张人像照片，直接重绘为电影感手绘动漫画面，保留人物特征、姿势、服装与背景，无需编写提示词。",
+          "图片转动漫与照片转动漫 AI 工具：上传一张人像或风景照片，保留原人物五官、姿势、服装与场景辨识度，自动应用清透线稿与电影感配色，无需填写提示词。",
         badge: "照片转动漫",
         title: "图片转动漫",
         body: "上传一张照片，重绘成电影质感的手绘动漫画面——保留人物五官、姿态、穿搭与原场景，不用自己写提示词。",
@@ -347,7 +348,8 @@ export const cartoonStylePages = [
       },
       "zh-CN": {
         seoTitle: "AI 漫画滤镜 | 照片转欧美漫画 | Berryon",
-        seoDescription: "把真人照片变成欧美漫画画面，加入有力墨线、半色调网点和克制的印刷配色。",
+        seoDescription:
+          "AI 漫画滤镜与照片转欧美漫画工具：上传人像或街拍照片，自动重绘为粗细墨线、半色调网点与克制印刷配色的图像小说分镜，无需写提示词，支持画布续编。",
         badge: "AI 漫画滤镜",
         title: "把照片变成欧美漫画",
         body: "上传一张人像，用有力墨线、半色调网点和克制印刷色重绘成欧美漫画画面。不用挑风格，也不用写提示词。",
@@ -384,7 +386,7 @@ export const cartoonStylePages = [
       ja: {
         seoTitle: "AIコミックフィルター | 写真をアメコミ風に | Berryon",
         seoDescription:
-          "写真を力強いインク線、ハーフトーン、抑えた印刷色のアメコミ風アートに変換します。",
+          "写真を欧米コミック・グラフィックノベル風に変換する AI コミックフィルター。力強いインク線とハーフトーン網点、抑えた印刷色をプロンプト不要で自動適用します。",
         badge: "AIコミックフィルター",
         title: "写真をコミックアートに",
         body: "人物写真を、力強い線とハーフトーン、印刷色を使った欧米コミックの一場面へ変換します。文章入力は不要です。",
@@ -422,7 +424,7 @@ export const cartoonStylePages = [
       ko: {
         seoTitle: "AI 코믹 필터 | 사진을 서양 만화로 | Berryon",
         seoDescription:
-          "인물 사진을 굵은 잉크선, 하프톤과 절제된 인쇄 색상의 서양 코믹 아트로 바꿉니다.",
+          "인물과 거리 사진을 굵은 잉크선, 하프톤 망점, 절제된 인쇄 색상의 서양 코믹 아트로 바꾸는 AI 코믹 필터. 프롬프트 입력 없이 사진 한 장으로 생성하세요.",
         badge: "AI 코믹 필터",
         title: "사진을 코믹 아트로",
         body: "인물 사진을 강한 잉크선, 하프톤과 절제된 인쇄 색상의 서양 코믹 장면으로 바꿉니다. 스타일 선택이나 프롬프트가 필요 없습니다.",
@@ -544,7 +546,8 @@ export const cartoonStylePages = [
       },
       "zh-CN": {
         seoTitle: "AI 黏土动画滤镜 | 照片转黏土风 | Berryon",
-        seoDescription: "把真人照片变成有哑光黏土材质、手工塑形痕迹和微缩布光的定格动画画面。",
+        seoDescription:
+          "AI 黏土动画滤镜与照片转黏土风工具：将人物、宠物或静物照片重绘为哑光黏土质感、手工指纹塑形与微缩实景布光的定格动画画面，无需填写提示词即可生成。",
         badge: "AI 黏土动画滤镜",
         title: "把照片变成黏土动画",
         body: "上传人物、宠物或静物，把它重建成一眼可见的手工定格黏土场景：概括体块、塑形接缝、指纹和微缩布光。不需要写提示词。",
@@ -581,7 +584,7 @@ export const cartoonStylePages = [
       ja: {
         seoTitle: "AIクレイアニメフィルター | 写真を粘土風に | Berryon",
         seoDescription:
-          "写真をマットな粘土、手作りの跡、ミニチュア照明を持つクレイアニメ風の場面に変換します。",
+          "人物・ペット・静物写真をマットな粘土質感と指跡、ミニチュア照明のストップモーション風に変換する AI クレイアニメフィルター。プロンプト不要で生成できます。",
         badge: "AIクレイアニメフィルター",
         title: "写真をクレイアニメに",
         body: "人物、ペット、静物を、太い造形、指跡、継ぎ目、ミニチュア照明を持つ明快な手作りクレイアニメへ変換します。",
@@ -624,7 +627,7 @@ export const cartoonStylePages = [
       ko: {
         seoTitle: "AI 클레이메이션 필터 | 사진을 점토 스타일로 | Berryon",
         seoDescription:
-          "사진을 무광 점토 질감, 손으로 빚은 흔적과 미니어처 조명이 있는 클레이메이션 장면으로 바꿉니다.",
+          "인물·반려동물·정물 사진을 무광 점토 질감, 손으로 빚은 자국과 미니어처 조명의 스톱모션 장면으로 바꾸는 AI 클레이메이션 필터. 프롬프트 없이 생성하세요.",
         badge: "AI 클레이메이션 필터",
         title: "사진을 클레이메이션으로",
         body: "인물, 반려동물 또는 정물을 두툼한 형태, 지문, 이음새와 미니어처 조명이 분명한 수제 스톱모션 장면으로 바꿉니다.",
@@ -673,4 +676,37 @@ export function getCartoonStylePageBySlug(slug: string) {
 export function getCartoonStylePageByPathname(pathname: string) {
   const route = stripLocaleFromPath(pathname.split(/[?#]/)[0] || "/");
   return cartoonStylePages.find((page) => page.route === route);
+}
+
+export function getCartoonStyleToolPageDefinition(
+  definition: CartoonStylePageDefinition,
+  locale: MarketingLocale,
+): MarketingToolPage {
+  const copy = definition.copy[locale];
+  const peerStyleSlug = definition.slug === "photo-to-anime" ? "photo-to-comic" : "photo-to-anime";
+  return {
+    slug: definition.slug,
+    route: definition.route,
+    title: copy.runnerTitle,
+    description: copy.runnerBody,
+    heroMode: "reference-redraw",
+    primaryKeyword: copy.primaryKeyword,
+    requiresReferenceImage: true,
+    relatedTools: [peerStyleSlug, "ai-age-filter", "ai-image-upscaler"],
+    promptPresetIds: [definition.promptSlug],
+    faqs: copy.faqs.map(([question, answer]) => ({ question, answer })),
+    seo: {
+      title: copy.seoTitle,
+      description: copy.seoDescription,
+      canonicalPath: definition.route,
+    },
+  };
+}
+
+export function getCartoonStyleToolPageBySlug(
+  slug: string,
+  locale: MarketingLocale,
+): MarketingToolPage | undefined {
+  const definition = getCartoonStylePageBySlug(slug);
+  return definition ? getCartoonStyleToolPageDefinition(definition, locale) : undefined;
 }

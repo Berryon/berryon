@@ -27,6 +27,8 @@ export const imageProfiles: ModelProfile[] = [
         headline: "Real stills: trail map, bilingual tin, sneaker board, berryon.ai desk.",
         summary:
           "Nano Banana Pro brings Google's Gemini 3 Pro Image to text-to-image creation. The four lead stills are real Berryon outputs: a trail map, a bilingual tea tin, an annotated sneaker board, and a desk showing berryon.ai. Use the Berryon canvas for reference-based image edits.",
+        seoDescription:
+          "Nano Banana Pro brings Google's Gemini 3 Pro Image to text-to-image creation at 1K–4K. See real Berryon stills and open the canvas for reference edits.",
         capabilities: [
           {
             title: "Text that belongs in the design",
@@ -73,6 +75,8 @@ export const imageProfiles: ModelProfile[] = [
         headline: "実写：トレイルマップ、二言語缶、スニーカー図解、berryon.ai デスク。",
         summary:
           "Nano Banana Pro は Google の Gemini 3 Pro Image です。このページはテキストから画像を生成します。先頭の四枚は Berryon の実写です：トレイルマップ、二言語缶、スニーカー図解、画面の berryon.ai デスク。参考画像の編集は Berryon キャンバスで行います。",
+        seoDescription:
+          "Nano Banana Pro（Google Gemini 3 Pro Image）で 1K〜4K のテキスト画像生成。Berryon の実写サンプルを確認でき、参考画像編集はキャンバスで行えます。",
         capabilities: [
           {
             title: "デザインになじむ文字",
@@ -96,6 +100,8 @@ export const imageProfiles: ModelProfile[] = [
         headline: "실제 스틸: 트레일 맵, 이중언어 틴, 스니커 보드, berryon.ai 책상.",
         summary:
           "Nano Banana Pro는 Google의 Gemini 3 Pro Image입니다. 이 페이지는 텍스트 투 이미지입니다. 앞의 네 장은 Berryon의 실제 스틸입니다: 트레일 맵, 이중언어 틴, 스니커 보드, 화면에 berryon.ai가 있는 책상. 참고 이미지 편집은 Berryon 캔버스에서 진행합니다.",
+        seoDescription:
+          "Nano Banana Pro(Google Gemini 3 Pro Image)로 1K–4K 텍스트 이미지를 생성하세요. Berryon 실제 스틸 확인, 참고 편집은 캔버스에서.",
         capabilities: [
           {
             title: "디자인에 어울리는 글자",
@@ -143,6 +149,8 @@ export const imageProfiles: ModelProfile[] = [
         headline: "FLUX.2 Pro AI image generator",
         summary:
           "Text-to-image with FLUX.2 Pro in 1K and 2K. The lead stills are Berryon outputs: night fashion, a court line, a charge plaza, and a dessert card, each showing berryon.ai.",
+        seoDescription:
+          "Text-to-image with FLUX.2 Pro in 1K and 2K on Berryon. Explore real 16:9 outputs—night fashion, court line, charge plaza, dessert card—or edit in canvas.",
         capabilities: [
           { title: "16:9 stills", body: "The four lead images are 2048×1152 FLUX.2 Pro outputs." },
           { title: "1K or 2K", body: "This page generates from a text prompt at 1K or 2K." },

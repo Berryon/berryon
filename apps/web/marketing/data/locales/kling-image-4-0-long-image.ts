@@ -47,7 +47,7 @@ export type KlingLongImageCopy = {
 const en: KlingLongImageCopy = {
   title: "Kling Image 4.0 Long Image for product pages | Berryon",
   description:
-    "Make one tall product-detail or webpage image with Kling Image 4.0 Long Image. Product details need 1–3 photos. A webpage can add one style and one subject. 1K or 2K.",
+    "Make one tall product-detail or webpage image with Kling Image 4.0 Long Image at 1K or 2K. Use 1–3 product photos or combine one style and one subject.",
   h1: "Kling Image 4.0 Long Image, for a product page or a webpage",
   eyebrow: "Kling Image · one tall image",
   lede: "Describe the page, attach the product or the references, and Kling Image 4.0 Long Image returns one complete image. It is a picture of a product-detail page or a webpage. It is not HTML, and it is not Kling 4.0 video.",

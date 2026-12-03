@@ -14,7 +14,7 @@ import { toolPages } from "./tools";
 
 test("the directory preserves published tools while homepage choices stay curated", () => {
   const expected = new Set([
-    ...toolPages.map((page) => page.route),
+    ...toolPages.filter((page) => page.slug !== "photo-to-cartoon").map((page) => page.route),
     ...cartoonStylePages.map((page) => page.route),
     ...styleCollection.map((style) => style.route),
     ...browserImageToolPages.map((page) => page.route),
@@ -69,6 +69,7 @@ test("the directory preserves published tools while homepage choices stay curate
     assert.ok(styleStrip.includes("/ai-age-filter"));
     assert.equal(styleStrip.includes("/image-dithering"), false);
     assert.ok(!cards.some(({ href }) => href === "/ai-thumbnail-generator"));
+    assert.ok(!cards.some(({ href }) => href === "/photo-to-cartoon"));
     assert.ok(
       cards
         .filter(({ kind }) => kind === "local")

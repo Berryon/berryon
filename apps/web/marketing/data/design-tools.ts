@@ -211,7 +211,7 @@ export const designToolCopy: Record<
         description: "把照片变成字符画。调整细节和配色，下载清晰 PNG 或纯文本。",
         seoTitle: "免费 ASCII 字符画生成器 | Berryon",
         seoDescription:
-          "在浏览器中将图片转换为 ASCII 字符画，调整密度与配色，免费下载 PNG 或文本。",
+          "免费在线 ASCII 字符画生成器与图片转字符画工具：全程在浏览器本地运行，无需上传原图，自由调节字符密度与配色，导出清晰 PNG 或纯文本。",
         example: "使用黑鸟剪影示例",
         imageAlt: "由字符组成的黑鸟剪影",
       },
@@ -220,7 +220,8 @@ export const designToolCopy: Record<
         eyebrow: "精心设计的像素",
         description: "用有序网格或 Floyd–Steinberg 算法制作双色印刷质感，保留画面主体。",
         seoTitle: "免费图片抖动工具 | Berryon",
-        seoDescription: "在浏览器中使用有序网格或 Floyd–Steinberg 算法处理图片，预览并下载 PNG。",
+        seoDescription:
+          "免费在线图片抖动处理工具：在浏览器本地使用有序网格或 Floyd–Steinberg 算法制作复古双色像素与印刷网点效果，实时预览并下载 PNG。",
         example: "使用半面人像示例",
         imageAlt: "半面人像的双色抖动效果",
       },
@@ -229,7 +230,8 @@ export const designToolCopy: Record<
         eyebrow: "网格 / 图像 / 字体",
         description: "用自己的图片与文字，制作秩序鲜明的平面海报。每行文字都可编辑。",
         seoTitle: "免费瑞士风海报制作器 | Berryon",
-        seoDescription: "上传图片、编辑文字、选择比例，在浏览器中制作并下载瑞士风海报。",
+        seoDescription:
+          "免费在线瑞士风海报制作器：上传照片、自定义网格比例与多层字体文案，全程在浏览器本地实时排版预览，快速导出高清晰度瑞士国际主义海报 PNG。",
         example: "使用东京白色窗格示例",
         imageAlt: "东京白色窗格制作的瑞士风海报",
       },
@@ -238,7 +240,8 @@ export const designToolCopy: Record<
         eyebrow: "粗粝形式 / 醒目文字",
         description: "用硬朗边界、醒目图片和大字标题制作海报，导出前随时修改文案。",
         seoTitle: "免费粗野主义海报制作器 | Berryon",
-        seoDescription: "用自己的图片、标题与细节制作粗野主义海报，在浏览器中免费下载 PNG。",
+        seoDescription:
+          "免费在线粗野主义海报制作器：上传图片并自由编辑粗粝边框、醒目大字标题与细节信息，在浏览器本地实时预览，无需登录即可免费导出 PNG 海报。",
         example: "使用混凝土示例",
         imageAlt: "单色混凝土制作的粗野主义海报",
       },
@@ -287,7 +290,7 @@ export const designToolCopy: Record<
           "写真を文字のアートに変換。密度と配色を調整し、PNG またはテキストを保存できます。",
         seoTitle: "無料 ASCII アート生成 | Berryon",
         seoDescription:
-          "ブラウザ内で画像を ASCII アートに変換。文字密度と配色を選び、PNG またはテキストを無料保存。",
+          "ブラウザ完結の無料 ASCII アート生成ツール。画像はサーバーに送信せずローカル処理し、文字密度や配色を細かく調整して PNG やテキストで保存できます。",
         example: "黒い鳥のシルエットを使う",
         imageAlt: "文字で表現した黒い鳥のシルエット",
       },
@@ -297,7 +300,8 @@ export const designToolCopy: Record<
         description:
           "規則的なパターンか Floyd–Steinberg 方式で、被写体を生かした二色の印刷風画像に。",
         seoTitle: "無料画像ディザリング | Berryon",
-        seoDescription: "画像をブラウザでディザリング。方式と配色を選び、PNG を無料保存。",
+        seoDescription:
+          "ブラウザ内で完結する無料画像ディザリングツール。規則的パターンや Floyd–Steinberg 方式と配色を選び、レトロな二色印刷風の PNG を保存できます。",
         example: "顔の半分を写した写真を使う",
         imageAlt: "二色にディザリングした半顔の人物写真",
       },
@@ -306,7 +310,8 @@ export const designToolCopy: Record<
         eyebrow: "グリッド / 画像 / 文字",
         description: "画像と編集可能な文字から、整ったグラフィックポスターを作成できます。",
         seoTitle: "無料スイス風ポスター作成 | Berryon",
-        seoDescription: "画像と文字を使ってスイス風ポスターをブラウザ内で作成し、PNG で保存。",
+        seoDescription:
+          "グリッド構成とタイポグラフィが際立つスイス風ポスターをブラウザ内で無料作成。写真アップロード、比率変更、全テキスト編集に対応し PNG で保存できます。",
         example: "東京の白い窓格子を使う",
         imageAlt: "東京の白い窓格子を使ったスイス風ポスター",
       },
@@ -316,7 +321,8 @@ export const designToolCopy: Record<
         description:
           "力強い境界線と大きな文字で、印象的なポスターを作成。文言は保存直前まで編集可能です。",
         seoTitle: "無料ブルータリズム風ポスター作成 | Berryon",
-        seoDescription: "写真、見出し、詳細を編集し、ブルータリズム風ポスターを PNG で無料保存。",
+        seoDescription:
+          "大胆な枠線と大きな見出しでブルータリズム風ポスターをブラウザ内で無料制作。写真や見出し、補足テキストを直前まで編集し、そのまま PNG 保存できます。",
         example: "コンクリートの写真を使う",
         imageAlt: "モノクロのコンクリートを使ったブルータリズム風ポスター",
       },
@@ -365,7 +371,7 @@ export const designToolCopy: Record<
           "사진을 문자 아트로 바꾸세요. 밀도와 색상을 조정한 뒤 PNG나 텍스트로 저장할 수 있습니다.",
         seoTitle: "무료 ASCII 아트 생성기 | Berryon",
         seoDescription:
-          "브라우저에서 이미지를 ASCII 아트로 변환하고 문자 밀도와 색상을 조정해 무료로 저장하세요.",
+          "브라우저에서 이미지를 무료로 ASCII 아트로 변환하세요. 서버 업로드 없이 로컬에서 문자 밀도와 색상을 조절하고 선명한 PNG나 텍스트로 저장할 수 있습니다.",
         example: "검은 새 실루엣 예시 사용",
         imageAlt: "문자로 표현한 검은 새 실루엣",
       },
@@ -376,7 +382,7 @@ export const designToolCopy: Record<
           "규칙 패턴이나 Floyd–Steinberg 방식으로 피사체를 살린 두 가지 색의 인쇄 질감을 만드세요.",
         seoTitle: "무료 이미지 디더링 도구 | Berryon",
         seoDescription:
-          "브라우저에서 이미지를 디더링하고 방식과 색상을 선택해 PNG로 무료 저장하세요.",
+          "브라우저에서 무료로 이미지를 디더링해 복고풍 2색 인쇄 질감을 만드세요. 규칙 패턴과 Floyd–Steinberg 방식, 색상을 고르고 PNG로 바로 저장합니다.",
         example: "얼굴 절반 인물 예시 사용",
         imageAlt: "두 가지 색으로 디더링한 얼굴 절반 인물 사진",
       },
@@ -387,7 +393,7 @@ export const designToolCopy: Record<
           "내 이미지와 문구로 정돈된 그래픽 포스터를 만드세요. 모든 문구를 편집할 수 있습니다.",
         seoTitle: "무료 스위스 스타일 포스터 제작 | Berryon",
         seoDescription:
-          "이미지와 문구로 스위스 스타일 포스터를 브라우저에서 만들고 PNG로 저장하세요.",
+          "내 사진과 문구로 정돈된 스위스 스타일 그래픽 포스터를 브라우저에서 무료로 만드세요. 그리드 비율과 모든 텍스트를 편집하고 고화질 PNG로 저장할 수 있습니다.",
         example: "도쿄의 흰 창문 격자 예시 사용",
         imageAlt: "도쿄의 흰 창문 격자로 만든 스위스 스타일 포스터",
       },
@@ -397,7 +403,8 @@ export const designToolCopy: Record<
         description:
           "강한 선과 큰 글자로 개성 있는 포스터를 만드세요. 내보내기 전까지 문구를 편집할 수 있습니다.",
         seoTitle: "무료 브루탈리즘 포스터 제작 | Berryon",
-        seoDescription: "사진과 제목을 편집해 브루탈리즘 포스터를 만들고 PNG로 무료 저장하세요.",
+        seoDescription:
+          "강한 테두리와 굵은 타이포그래피로 브루탈리즘 포스터를 브라우저에서 무료 제작하세요. 사진, 제목, 세부 문구를 실시간 편집해 PNG로 즉시 다운로드합니다.",
         example: "콘크리트 예시 사용",
         imageAlt: "흑백 콘크리트로 만든 브루탈리즘 포스터",
       },

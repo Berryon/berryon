@@ -223,7 +223,7 @@ export const normalMapCopy: Record<MarketingLocale, NormalMapCopy> = {
     title: "法线贴图生成器",
     seoTitle: "免费法线贴图生成器｜任意图片，不上传",
     description:
-      "在浏览器里把照片或高度图转成 OpenGL 或 DirectX 法线贴图，图片不会上传。调节强度后下载 PNG。",
+      "免费在线法线贴图生成与图片转法线贴图工具：在浏览器本地把照片或高度图转为 OpenGL 或 DirectX 法线贴图，无需上传原图，调强度后直接下载 PNG。",
     eyebrow: "免费 · 在浏览器内完成",
     start: "生成法线贴图",
     editorTitle: "从高度到表面细节。",

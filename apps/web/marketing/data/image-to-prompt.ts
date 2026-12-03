@@ -165,7 +165,7 @@ export const imageToPromptCopy: Record<MarketingLocale, ImageToPromptCopy> = {
     remove: "Remove image",
     remixLabel: "Controlled remix",
     seoDescription:
-      "Analyze an image into editable visual observations and a reusable AI image prompt draft.",
+      "Analyze an image into structured visual observations and an editable AI image prompt draft. Separate visible facts from style cues, then remix in Canvas.",
     seoTitle: "Image to Prompt — Analyze an Image into an Editable Prompt | Berryon",
     subtitle: "Image analysis for creative direction",
     sourceLabel: "Source",
@@ -250,7 +250,8 @@ export const imageToPromptCopy: Record<MarketingLocale, ImageToPromptCopy> = {
     insufficientCredits: "此分析需要可用积分。",
     remove: "移除图片",
     remixLabel: "受控变化",
-    seoDescription: "将图片分析为可编辑的视觉观察和可复用的 AI 图片提示词草稿。",
+    seoDescription:
+      "在线图片分析提示词与图转提示词工具：上传一张照片即可反推 AI 提示词草稿，区分画面观察事实与风格推断，支持编辑复制或直接带入画布继续生成。",
     seoTitle: "图片转提示词：把图片分析成可编辑提示词 | Berryon",
     subtitle: "用于创作方向的图片分析",
     sourceLabel: "源图",
@@ -344,7 +345,7 @@ export const imageToPromptCopy: Record<MarketingLocale, ImageToPromptCopy> = {
     remove: "画像を削除",
     remixLabel: "制御したリミックス",
     seoDescription:
-      "画像を編集可能な視覚的観察と再利用できる AI 画像プロンプト下書きに分析します。",
+      "画像から AI プロンプトを自動分析・生成。被写体や構図、光など見える事実とスタイル推定を分けて整理し、編集可能なプロンプト下書きを Canvas で活用できます。",
     seoTitle: "Image to Prompt — 画像を編集可能なプロンプトに分析 | Berryon",
     subtitle: "クリエイティブディレクションのための画像分析",
     sourceLabel: "元画像",
@@ -439,7 +440,7 @@ export const imageToPromptCopy: Record<MarketingLocale, ImageToPromptCopy> = {
     remove: "이미지 제거",
     remixLabel: "제어된 리믹스",
     seoDescription:
-      "이미지를 편집 가능한 시각 관찰과 재사용 가능한 AI 이미지 프롬프트 초안으로 분석합니다.",
+      "이미지를 분석해 편집 가능한 시각 관찰 항목과 재사용 가능한 AI 이미지 프롬프트 초안을 만듭니다. 구도·조명·스타일 단서를 정리해 Canvas에서 바로 활용하세요.",
     seoTitle: "Image to Prompt — 이미지를 편집 가능한 프롬프트로 분석 | Berryon",
     subtitle: "크리에이티브 디렉션을 위한 이미지 분석",
     sourceLabel: "원본",

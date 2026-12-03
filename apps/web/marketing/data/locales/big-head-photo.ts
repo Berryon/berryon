@@ -127,7 +127,7 @@ export const bigHeadPhotoCopy = {
     title: "大头小身照片生成器",
     seoTitle: "大头小身照片生成器",
     intro: bigHeadPhotoStyle.copy["zh-CN"][1],
-    meta: "用一张照片生成大头小身效果。头部放大到约占身高一半，五官、衣服和背景仍是真实照片。",
+    meta: "大头小身照片生成器：上传单人或多人全身照，将头部自然放大至约占身高一半，保留真实五官、皮肤光线、服装与背景透视，不是卡通贴纸滤镜。",
     make: "生成我的大头照",
     gallery: "从原照到大头娃娃",
     galleryBody:
@@ -242,7 +242,7 @@ export const bigHeadPhotoCopy = {
     title: "頭でっかち写真メーカー",
     seoTitle: "頭でっかち・小さい体の写真メーカー",
     intro: bigHeadPhotoStyle.copy.ja[1],
-    meta: "一枚の写真から頭でっかち・小さい体の写真を作成。頭は身長の約半分まで大きくなり、顔や服、背景は写真のまま。",
+    meta: "写真 1 枚から頭でっかち・小さい体のリアルな写真を作成。頭を身長の約半分まで拡大しつつ、顔・服・背景・光の質感は本物の写真のまま自然に保ちます。",
     make: "写真で作る",
     gallery: "写真からボブルヘッドへ",
     galleryBody:

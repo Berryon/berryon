@@ -11,7 +11,7 @@ export const zhLegalDocuments = {
   privacy: {
     title: "隐私政策",
     description:
-      "阅读 Berryon 关于公开网站、AI 创意画布、生成工具、素材处理、账户数据和支付记录的隐私政策。",
+      "阅读 Berryon 隐私政策：详细说明公开网站、AI 创意画布、在线生成工具、上传素材处理、账户信息存储与支付结算记录的收集范围和保护方式。",
     updatedAt: "2026 年 9 月 18 日",
     intro:
       "本隐私政策说明当你使用 Berryon 的 AI 画布、生成、素材管理、Agent 对话、网站和相关服务时，我们如何收集、使用、共享、保存和保护信息。Berryon 由 DUMBOTECH LTD 运营。",
@@ -109,7 +109,7 @@ export const zhLegalDocuments = {
   terms: {
     title: "服务条款",
     description:
-      "阅读 Berryon 关于公开网站、AI 创意画布、生成任务、点数、支付和可接受使用的服务条款。",
+      "阅读 Berryon 服务条款：详细说明公开网站、AI 创意画布、图片与视频生成任务、积分点数规则、订阅支付以及合理使用规范等核心权利与义务。",
     updatedAt: "2026 年 9 月 18 日",
     intro:
       "本服务条款适用于你访问和使用 Berryon 的网站、AI 画布、生成、编辑、素材管理、Agent 对话、支付和相关服务。Berryon 由 DUMBOTECH LTD 运营。使用服务即表示你同意本条款和我们的隐私政策。",

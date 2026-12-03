@@ -4,6 +4,7 @@ import { createElement, Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   getLocalizedToolPages,
+  getToolPageBySlug,
   getToolPageStandardSections,
   toolPages,
 } from "../../../marketing/data";
@@ -160,7 +161,7 @@ test("SSR preserves every localized tool-page section asset, caption, item, FAQ,
         assertRendered(html, value, `${locale}/${page.slug} missing related copy: ${value}`);
       }
       for (const slug of page.relatedTools) {
-        const relatedPage = localizedPages.find((candidate) => candidate.slug === slug);
+        const relatedPage = getToolPageBySlug(slug, locale);
         assert.ok(relatedPage, `${locale}/${page.slug} missing related page ${slug}`);
         assertRendered(
           html,

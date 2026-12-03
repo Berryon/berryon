@@ -4,7 +4,7 @@ const en = {
   model: {
     title: "GPT Image 2.5: from a rough idea to a finished image",
     description:
-      "Generate and edit images with GPT Image 2.5 Flare and Sunburst. Compare sketch-to-photo results, follow multi-turn edits, explore four visual styles and try a typography poster brief.",
+      "Generate and edit images with GPT Image 2.5 Flare and Sunburst. Compare sketch-to-photo results, follow multi-turn edits, and try typography briefs.",
     seoTitle: "GPT Image 2.5 Image Generator & Editor | Berryon",
   },
   sketch: {
@@ -87,7 +87,7 @@ export const gpt25Copy = {
     sketch: {
       title: "画出构图，让想法成为真实画面",
       description:
-        "用 AI 将草图变成写实图片。上传手绘稿或打开草图板，描述材质与风格，生成结果后继续修改。",
+        "用 AI 将手绘草图变成写实图片与产品效果图：上传线稿或在画布中直接绘制，描述材质、光线与风格，使用 GPT Image 2.5 生成后可连续多轮修改。",
       seoTitle: "AI 草图生成图片工具 — 手绘草图转实拍效果 | Berryon",
     },
     draw: "在画布中绘制",

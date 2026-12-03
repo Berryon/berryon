@@ -20,6 +20,8 @@ export const nanoBanana21Profile: ModelProfile = {
       headline: "Keep your subject in view as the scene changes.",
       summary:
         "Nano Banana 2.1 is a separate model from Nano Banana 2 on Berryon. Create images with short, specified text here, or use references in the canvas to direct edits and develop consistent character and product visuals.",
+      seoDescription:
+        "Nano Banana 2.1 on Berryon (separate from Nano Banana 2): generate 1K–4K images with crisp text, or use up to 14 canvas references for consistent edits.",
       capabilities: [
         {
           title: "Reference-guided edits",

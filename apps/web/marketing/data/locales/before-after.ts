@@ -93,7 +93,7 @@ export const beforeAfterCopy: Record<MarketingLocale, BeforeAfterCopy> = {
     title: "前后对比图制作器",
     seoTitle: "免费前后对比图制作器：两张照片拼成一张 | Berryon",
     description:
-      "把两张照片左右并排或上下排列，添加自己的标签，直接下载一张对比图。免费使用，全程在浏览器本地完成。",
+      "免费在线前后对比图制作器：支持上下左右对比照片拼接，自定义文字标签、边框与比例，全程在浏览器本地处理不上传服务器，一键导出高清 PNG 对比图。",
     shortDescription: "两张照片，一眼看清变化。免费导出 PNG 或 JPG。",
     eyebrow: "免费 · 本地图片工具",
     start: "制作对比图",

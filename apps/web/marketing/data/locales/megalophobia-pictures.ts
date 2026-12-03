@@ -37,7 +37,7 @@ type Copy = {
 const en: Copy = {
   title: "Megalophobia Pictures – Generate Vast-Scale Trigger Stills | Berryon",
   description:
-    "Berryon generates megalophobia pictures: endless naves, crater-rim cities, deep shafts, monolith fields. Seedream stills on the canvas. Sign-in and credits required.",
+    "Generate megalophobia pictures on Berryon: endless naves, crater-rim cities, deep shafts, and monolith fields with Seedream on canvas. Credits required.",
   h1: "Generate megalophobia pictures: vast-scale trigger stills",
   eyebrow: "Image · vast-scale stills · canvas",
   lede: "Berryon generates megalophobia pictures as stills you can use right away: an endless nave, a crater-rim megacity, an orbital interior, a desert monolith field, a mine shaft looking up, or a submerged amphitheater. Sign in on the canvas, spend credits, and run Seedream for the trigger image.",

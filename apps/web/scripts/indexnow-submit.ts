@@ -30,7 +30,6 @@ export const DEFAULT_INDEXNOW_PATHS = [
   "/seedream-5-lite",
   "/styles",
   "/pricing",
-  "/photo-to-cartoon",
   "/photo-to-anime",
   "/photo-to-illustration",
   "/gpt-image-2",

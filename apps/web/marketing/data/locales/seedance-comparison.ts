@@ -3,7 +3,7 @@ import type { MarketingLocale } from "../../lib/i18n";
 const en = {
   title: "Seedance 2.5 vs 2.0: same prompts, real video results | Berryon",
   description:
-    "Watch two real production briefs generated with Seedance 2.0 and 2.5. Compare action timing, camera continuity and a final facial expression at matching timestamps.",
+    "Watch two production briefs generated with Seedance 2.0 and 2.5. Compare action timing, camera continuity, and facial expressions at matching timestamps.",
   eyebrow: "SAME BRIEF. TWO MODELS.",
   heading: "What changes when you switch to 2.5?",
   intro:

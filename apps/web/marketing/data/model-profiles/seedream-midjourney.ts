@@ -41,6 +41,8 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         headline: "保留主体，重新设计画面。",
         summary:
           "Seedream 4.5 注重参考图细节、多图编辑与清晰排版，适合探索产品视觉、材质替换和编辑风格海报。",
+        seoDescription:
+          "Seedream 4.5 AI 图片生成与编辑：注重参考图细节还原、多图融合与清晰海报排版，支持 2K 输出及单次最多 4 张，适合产品视觉与材质替换。",
         capabilities: [
           {
             title: "围绕参考图修改",
@@ -147,6 +149,8 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         headline: "把具体要求，组织成清楚的画面。",
         summary:
           "Seedream 5 Lite 将更强的视觉推理与指令理解用于生图，从演示文稿排版到带标注的图片编辑。",
+        seoDescription:
+          "Seedream 5.0 Lite AI 图片生成与编辑：支持 2K 与 3K 输出及单次最多 4 张，将更强的视觉推理用于演示文稿排版、信息图与带标注改图。",
         capabilities: [
           {
             title: "执行复杂画面要求",
@@ -253,6 +257,8 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         headline: "从信息排版，到光线材质。",
         summary:
           "Seedream 5 Pro 面向信息密集的版面、空间标注编辑与摄影材质表现，也支持多语言图像创作。",
+        seoDescription:
+          "Seedream 5.0 Pro AI 图片生成与编辑：支持 1K 与 2K 输出及最多 10 张参考图，面向信息密集排版、空间标注编辑与多语言视觉创作。",
         capabilities: [
           {
             title: "复杂信息，清晰层次",
@@ -338,6 +344,8 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
         headline: "Midjourney AI image generator",
         summary:
           "Night fashion, a strap watch, a harbor sign, and a sneaker wall. These four Berryon Midjourney 8.2 HD stills are 16:9. Only the night fashion lightbox shows berryon.ai. 8.1 and 8.2 can run HD; V7 is 1K. Each request returns four candidates.",
+        seoDescription:
+          "Generate four candidates per request with Midjourney V7 (1K) and V8.1/8.2 HD (2K) on Berryon. Inspect real 16:9 HD stills from Berryon runs.",
         capabilities: [
           {
             title: "16:9 HD stills",

@@ -5,6 +5,8 @@ export type ModelProfileCopy = {
   h1?: string;
   headline: string;
   summary: string;
+  /** Optional SERP-sized meta description when `summary` is longer or shorter than snippet limits. */
+  seoDescription?: string;
   capabilities: readonly { title: string; body: string }[];
   limits: string;
   useCases: readonly { title: string; body: string }[];

@@ -30,7 +30,7 @@ export const toolDiscoveryCopy: Record<MarketingLocale, ToolDiscoveryCopy> = {
     directoryBody: "Find a tool for the image you want to edit, restyle, or design.",
     seoTitle: "Image Editing and Design Tools | Berryon",
     seoDescription:
-      "Explore Berryon tools for editing images, restyling photos, and making designs.",
+      "Explore Berryon tools for editing images, restyling photos, and designing posters—from free local browser utilities to AI canvas workflows.",
     recommended: "Recommended",
     all: "All",
     browseAll: "View all tools",
@@ -52,7 +52,8 @@ export const toolDiscoveryCopy: Record<MarketingLocale, ToolDiscoveryCopy> = {
     directoryTitle: "全部创作工具",
     directoryBody: "无论是处理图片、转换画风还是制作设计，都能从这里开始。",
     seoTitle: "图片处理与设计工具 | Berryon",
-    seoDescription: "浏览 Berryon 的图片处理、照片画风转换和设计制作工具。",
+    seoDescription:
+      "浏览 Berryon 全套在线创作工具：包含浏览器本地免费的图片压缩、格式转换与裁剪，以及 AI 抠图、画风转换、海报设计与画布生成。",
     recommended: "推荐",
     all: "全部",
     browseAll: "查看全部工具",
@@ -74,7 +75,8 @@ export const toolDiscoveryCopy: Record<MarketingLocale, ToolDiscoveryCopy> = {
     directoryTitle: "すべての制作ツール",
     directoryBody: "画像の編集、写真の画風変更、デザイン制作に使えるツールを探せます。",
     seoTitle: "画像編集・デザインツール | Berryon",
-    seoDescription: "Berryon の画像編集、写真の画風変更、デザイン制作ツールを探しましょう。",
+    seoDescription:
+      "Berryon の制作ツール一覧。ブラウザ完結の無料画像圧縮・変換から、AI 背景透過、写真の画風変換、ポスターデザインまで用途別に探せます。",
     recommended: "おすすめ",
     all: "すべて",
     browseAll: "すべてのツールを見る",
@@ -96,7 +98,8 @@ export const toolDiscoveryCopy: Record<MarketingLocale, ToolDiscoveryCopy> = {
     directoryTitle: "모든 제작 도구",
     directoryBody: "이미지 편집, 사진 스타일 변경, 디자인 제작에 필요한 도구를 찾아보세요.",
     seoTitle: "이미지 편집 및 디자인 도구 | Berryon",
-    seoDescription: "Berryon의 이미지 편집, 사진 스타일 변경, 디자인 제작 도구를 살펴보세요.",
+    seoDescription:
+      "Berryon의 이미지 편집, 사진 스타일 변환, 디자인 도구를 한눈에 살펴보세요. 브라우저 무료 변환기부터 AI 배경 제거·포스터 제작까지 지원합니다.",
     recommended: "추천",
     all: "전체",
     browseAll: "모든 도구 보기",

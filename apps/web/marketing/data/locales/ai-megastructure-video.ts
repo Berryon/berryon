@@ -38,7 +38,7 @@ type Copy = {
 const en: Copy = {
   title: "AI Chinese Megastructure Video – Fly Through 中式巨构 | Berryon",
   description:
-    "Berryon makes 5–15s AI video of Chinese megastructures — cliff-palace flybys, temple-city crane-ups, jade-bridge glides — on Seedance or Kling. Canvas sign-in and credits required.",
+    "Make 5–15s AI video of Chinese megastructures—cliff-palace flybys, temple-city crane-ups, jade-bridge glides—on Seedance or Kling. Sign-in and credits.",
   h1: "AI Chinese megastructure video: fly through 中式巨构",
   eyebrow: "AI video · 中式巨构 fly-through · canvas",
   lede: "Berryon makes short AI video of Chinese megastructures: flybys over cliff palaces, crane-ups through mountain temple cities, and glides across jade bridges. Sign in on the canvas and spend credits on Seedance 2.5 or Kling 3.0, using a Seedream still as the first frame.",

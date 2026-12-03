@@ -191,7 +191,8 @@ export const pageCopy = {
     pricing: {
       seo: {
         title: "Berryon 价格 | 订阅套餐与 AI 创意算力",
-        description: "比较 Berryon Starter、Pro 订阅与按量算力包，适用于图片、视频和创意画布工作。",
+        description:
+          "查看 Berryon Starter、Pro 订阅方案与按量算力包价格对比：覆盖 AI 图片生成、视频创作、无限画布与图层工具，按实际创作频率灵活选择。",
       },
       jsonLdName: "Berryon 套餐与算力",
       jsonLdDescription: "用于 AI 图片、视频和创意画布工作的 Berryon 订阅与按量算力。",
@@ -236,7 +237,8 @@ export const pageCopy = {
     changelog: {
       seo: {
         title: "Berryon 更新日志 | 产品更新和模型上线",
-        description: "查看 Berryon 最新 AI 创意画布更新、模型上线、图片工具、视频功能和产品改进。",
+        description:
+          "查看 Berryon 产品更新日志：记录最新 AI 创意画布能力、前沿图片与视频模型上线、在线图像处理工具发布以及工作流与性能改进详情。",
       },
       jsonLdName: "Berryon 更新日志",
       jsonLdDescription: "Berryon AI 创意画布的产品更新和模型上线。",

@@ -371,7 +371,7 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "AI ヴィンテージポスターメーカー | Berryon",
       description:
-        "写真を限られたインク色とハーフトーンでレトロな印刷ポスターに変換し、Berryon で編集を続けられます。",
+        "写真を限られたインク色とハーフトーン網点のレトロ印刷ポスターへ変換する AI ヴィンテージポスターメーカー。生成後は Berryon キャンバスで編集できます。",
     },
   },
   "ai-80s-style": {

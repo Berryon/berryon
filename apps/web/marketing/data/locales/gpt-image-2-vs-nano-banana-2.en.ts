@@ -3,7 +3,7 @@ import type { GptImage2VsNanoBanana2Copy } from "./gpt-image-2-vs-nano-banana-2"
 export const enGptImage2VsNanoBanana2Copy = {
   seoTitle: "GPT Image 2 vs Nano Banana 2 | Berryon",
   seoDescription:
-    "GPT Image 2 vs Nano Banana on the same briefs: a titanium field watch, a night gallery, and harbor fog. Both models run on the Berryon canvas. No Elo and no win rate.",
+    "GPT Image 2 vs Nano Banana 2 on the same briefs: a field watch, night gallery, and harbor fog. Both models run on the Berryon canvas—no Elo, no win rate.",
   socialAlt:
     "Side-by-side GPT Image 2 and Nano Banana 2 stills of a titanium field watch on black basalt",
   h1: "GPT Image 2 vs Nano Banana 2",
