@@ -41,7 +41,7 @@ type Props = {
   showSubmitIcon?: boolean;
   statusMessage?: string | null;
   statusTestId?: string;
-  submitBadge?: string | null;
+  submitBadge?: ReactNode;
   submitDisabled: boolean;
   submitLabel: string;
   title: string;

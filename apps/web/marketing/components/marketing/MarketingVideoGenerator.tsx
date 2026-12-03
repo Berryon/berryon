@@ -1,11 +1,11 @@
 import {
-  MAGI_2_MAX_REFERENCE_AUDIOS,
-  MAGI_2_MAX_REFERENCE_IMAGES,
-  MAGI_2_MAX_REFERENCE_VIDEOS,
-  type Magi2Mode,
-  magi2AspectRatios,
   marketingVideoGenerateSchema,
+  type PublicVideoInputTab,
   quoteVideoCredits,
+  resolvePublicVideoInputTabs,
+  resolvePublicVideoMaxReferenceImages,
+  resolveVideoAspectRatiosForMode,
+  resolveVideoDuration,
   VIDEO_MODEL_REGISTRY,
   type VideoAspectRatio,
   type VideoModel,
@@ -13,16 +13,20 @@ import {
 } from "@repo/shared";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { insertPromptToken } from "@/components/public/insert-prompt-token";
-import type { PublicFrameSlotState } from "@/components/public/public-frame-pair-picker";
+import {
+  PublicFramePairPicker,
+  type PublicFrameSlotState,
+} from "@/components/public/public-frame-pair-picker";
 import { publicMediaUiCopy } from "@/components/public/public-media-copy";
 import {
   type PublicModelGeneratorModeTabs,
   type PublicModelGeneratorPaywall,
   PublicModelGeneratorShell,
 } from "@/components/public/public-model-generator-shell";
-import type {
-  PublicReferenceClipItem,
-  PublicReferenceImageItem,
+import {
+  type PublicReferenceClipItem,
+  type PublicReferenceImageItem,
+  PublicReferenceMediaDock,
 } from "@/components/public/public-reference-media-dock";
 import { MarketingSelect } from "@/components/ui/marketing-select";
 import { Switch } from "@/components/ui/switch";
@@ -37,11 +41,6 @@ import { layerizeUploadCopy } from "../../data/locales/layerize-upload";
 import type { MarketingLocale } from "../../lib/i18n";
 import { readStorage, removeStorage, writeStorage } from "../../lib/marketing-tools-api";
 import {
-  type Magi2ControlsCopy,
-  Magi2ReferenceControls,
-  readClipSeconds,
-} from "./Magi2ReferenceControls";
-import {
   type MarketingVideoPreview,
   MarketingVideoPreviewPanel,
 } from "./MarketingVideoPreviewPanel";
@@ -55,12 +54,6 @@ import {
 } from "./MarketingVideoPromptPresets";
 import { MarketingVideoReferenceSlots } from "./MarketingVideoReferenceSlots";
 import { MarketingVideoSettingsFields } from "./MarketingVideoSettingsFields";
-import {
-  buildMagi2MarketingRequest,
-  type Magi2Clip,
-  magi2GeneratorCredits,
-  magi2SubmitBlock,
-} from "./magi-2-generator";
 import { modelGeneratorCopy } from "./marketing-model-generator-copy";
 import { readReferenceImageFile } from "./marketing-tool-reference-image";
 import {
@@ -84,19 +77,43 @@ import {
   type VideoRequestBody,
 } from "./marketing-video-reference-upload";
 import { useMarketingGenerationTask } from "./use-marketing-generation-task";
+import {
+  buildCapabilityVideoRequest,
+  clampVideoSelectionForModel,
+  readClipSeconds,
+  resolveVideoCapabilitySubmitBlock,
+  type VideoCapabilityBlock,
+  type VideoClipRef,
+} from "./video-capability-request";
+
+export type VideoGeneratorCopyOverrides = {
+  audio?: string;
+  audioNote?: string;
+  duration?: string;
+  firstFrame?: string;
+  generatorTitle?: string;
+  lastFrame?: string;
+  modes?: Record<PublicVideoInputTab, string>;
+  prompt?: string;
+  promptPlaceholder?: string;
+  ratio?: string;
+  referenceNote?: string;
+  resolution?: string;
+  seconds?: string;
+};
 
 type RequestBody = VideoRequestBody;
 type PendingRequest = { key: string; body: RequestBody };
 type PromptPreset = MarketingVideoPromptPreset;
-type Magi2FrameItem = { previewUrl: string; uploading: boolean; url: string | null };
-type Magi2ImageItem = {
+type FrameItem = { previewUrl: string; uploading: boolean; url: string | null };
+type UploadedImageItem = {
   id: string;
   name: string;
   previewUrl: string;
   uploading: boolean;
   url: string | null;
 };
-type Magi2ClipItem = {
+type UploadedClipItem = {
   id: string;
   name: string;
   previewUrl: string;
@@ -105,8 +122,6 @@ type Magi2ClipItem = {
   url: string | null;
 };
 
-const MAGI_2_MODES: readonly Magi2Mode[] = ["text", "image", "reference"];
-
 export type MarketingVideoGeneratorProps = {
   initialAspectRatio?: VideoAspectRatio;
   initialDuration?: number;
@@ -114,11 +129,11 @@ export type MarketingVideoGeneratorProps = {
   initialResolution?: VideoResolution;
   className?: string;
   generateAudio?: boolean;
-  /** Shows the native-audio switch for models that support it. Off leaves the historical prop. */
+  /** Forces the native-audio switch on for audio-capable models even if generateAudio is false. */
   showAudioToggle?: boolean;
   locale: MarketingLocale;
-  /** Enables MAGI-2 multi-modal (text / first-last frame / reference media) controls. */
-  magi2Copy?: Magi2ControlsCopy;
+  /** Optional localized copy overrides (e.g. MAGI-2 page-specific helper notes). */
+  magi2Copy?: VideoGeneratorCopyOverrides;
   modelIds?: readonly VideoModel[];
   preview?: MarketingVideoPreview;
   promptPresets?: readonly PromptPreset[];
@@ -130,6 +145,11 @@ export type MarketingVideoGeneratorProps = {
   title?: string;
 };
 
+/**
+ * Unified, capability-driven public video generator.
+ * Derives input modes (Text / First frame / References), parameter controls, reference limits,
+ * audio toggles, validation, and pricing directly from `VIDEO_MODEL_REGISTRY[model]`.
+ */
 export function MarketingVideoGenerator({
   initialAspectRatio,
   initialDuration,
@@ -151,12 +171,12 @@ export function MarketingVideoGenerator({
 }: MarketingVideoGeneratorProps) {
   const generatorCopy = modelGeneratorCopy[locale];
   const copy = generatorCopy.video;
+  const mediaCopy = publicMediaUiCopy[locale];
   const { data: session, isPending, refetch } = useSession();
   const userId = session?.user.id;
   const storagePrefix = `berryon:${slug}`;
   const key = `${storagePrefix}:${userId ?? "guest"}`;
   const fallbackModel = modelIds[0] ?? "seedance-2.5";
-  const isMagi2 = Boolean(magi2Copy) && fallbackModel === "magi-2";
   const firstPreset = promptPresets[0];
   const initialSelection = firstPreset
     ? resolveVideoPresetSelection(firstPreset, fallbackModel, modelIds)
@@ -165,22 +185,19 @@ export function MarketingVideoGenerator({
   const initialConfig = VIDEO_MODEL_REGISTRY[initialModel];
 
   const [model, setModel] = useState<VideoModel>(initialModel);
+  const [inputMode, setInputMode] = useState<PublicVideoInputTab>("text");
   const [prompt, setPrompt] = useState(initialPrompt);
   const [duration, setDuration] = useState(
     initialSelection?.duration ??
       (initialDuration && initialConfig.supportedDurations.includes(initialDuration)
         ? initialDuration
-        : isMagi2
-          ? 5
-          : initialConfig.supportedDurations[0]),
+        : resolveVideoDuration(initialConfig)),
   );
   const [aspectRatio, setAspectRatio] = useState<VideoAspectRatio>(
     initialSelection?.aspectRatio ??
       (initialAspectRatio && initialConfig.supportedAspectRatios.includes(initialAspectRatio)
         ? initialAspectRatio
-        : isMagi2
-          ? "16:9"
-          : initialConfig.supportedAspectRatios[0]),
+        : initialConfig.supportedAspectRatios[0]),
   );
   const [resolution, setResolution] = useState<VideoResolution | undefined>(
     initialSelection?.resolution ??
@@ -198,24 +215,23 @@ export function MarketingVideoGenerator({
   const [paywall, setPaywall] = useState<PublicModelGeneratorPaywall>(false);
   const [authOpen, setAuthOpen] = useState(false);
 
-  // MAGI-2 multi-modal parameter state (pure UI inputs fed into the same task engine).
-  const [magi2Mode, setMagi2Mode] = useState<Magi2Mode>("text");
-  const [magi2FirstFrame, setMagi2FirstFrame] = useState<Magi2FrameItem | null>(null);
-  const [magi2LastFrame, setMagi2LastFrame] = useState<Magi2FrameItem | null>(null);
-  const [magi2Images, setMagi2Images] = useState<Magi2ImageItem[]>([]);
-  const [magi2Videos, setMagi2Videos] = useState<Magi2ClipItem[]>([]);
-  const [magi2Audios, setMagi2Audios] = useState<Magi2ClipItem[]>([]);
+  // Capability-driven frame & multimodal reference media state shared across all video models.
+  const [firstFrame, setFirstFrame] = useState<FrameItem | null>(null);
+  const [lastFrame, setLastFrame] = useState<FrameItem | null>(null);
+  const [refImages, setRefImages] = useState<UploadedImageItem[]>([]);
+  const [refVideos, setRefVideos] = useState<UploadedClipItem[]>([]);
+  const [refAudios, setRefAudios] = useState<UploadedClipItem[]>([]);
   const promptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const magi2FirstFrameRef = useRef(magi2FirstFrame);
-  magi2FirstFrameRef.current = magi2FirstFrame;
-  const magi2LastFrameRef = useRef(magi2LastFrame);
-  magi2LastFrameRef.current = magi2LastFrame;
-  const magi2ImagesRef = useRef(magi2Images);
-  magi2ImagesRef.current = magi2Images;
-  const magi2VideosRef = useRef(magi2Videos);
-  magi2VideosRef.current = magi2Videos;
-  const magi2AudiosRef = useRef(magi2Audios);
-  magi2AudiosRef.current = magi2Audios;
+  const firstFrameRef = useRef(firstFrame);
+  firstFrameRef.current = firstFrame;
+  const lastFrameRef = useRef(lastFrame);
+  lastFrameRef.current = lastFrame;
+  const refImagesRef = useRef(refImages);
+  refImagesRef.current = refImages;
+  const refVideosRef = useRef(refVideos);
+  refVideosRef.current = refVideos;
+  const refAudiosRef = useRef(refAudios);
+  refAudiosRef.current = refAudios;
 
   const {
     active,
@@ -242,6 +258,21 @@ export function MarketingVideoGenerator({
   const referenceOwner = useRef<string | undefined>(userId);
 
   const config = VIDEO_MODEL_REGISTRY[model];
+  const hasPageUploadFlow = Boolean(privateAvatar) || Boolean(referenceUpload);
+  const availableTabs: PublicVideoInputTab[] = hasPageUploadFlow
+    ? ["text"]
+    : resolvePublicVideoInputTabs(config);
+  const effectiveMode: PublicVideoInputTab = availableTabs.includes(inputMode) ? inputMode : "text";
+  const validAspectRatios = resolveVideoAspectRatiosForMode(config, effectiveMode);
+
+  const maxRefImages = resolvePublicVideoMaxReferenceImages(config);
+  const maxRefVideos = config.maxReferenceVideos ?? 0;
+  const maxRefAudios = config.maxReferenceAudios ?? 0;
+  const maxRefTotalSeconds = config.maxReferenceTotalSeconds;
+  const minClipSeconds = config.minReferenceClipSeconds ?? 2;
+  const maxClipSeconds = config.maxReferenceClipSeconds ?? 30;
+  const promptMaxLength = config.promptMaxLength ?? 6000;
+
   const referenceRunnerCopy = componentCopy[locale].marketingToolRunner;
   const referenceCopy = referenceRunnerCopy.referenceUpload;
   const photosMode = Boolean(privateAvatar) && privateAvatarMode === "photos";
@@ -249,13 +280,15 @@ export function MarketingVideoGenerator({
     ? privateAvatar
     : referenceUpload;
   const referenceSlotCount = resolveVideoReferenceSlotCount(slotConfig, model);
-  const magi2Uploading =
-    Boolean(magi2FirstFrame?.uploading) ||
-    Boolean(magi2LastFrame?.uploading) ||
-    magi2Images.some((item) => item.uploading) ||
-    magi2Videos.some((item) => item.uploading) ||
-    magi2Audios.some((item) => item.uploading);
-  const referenceUploading = referenceSlots.some((slot) => slot.uploading) || magi2Uploading;
+
+  const capabilityMediaUploading =
+    Boolean(firstFrame?.uploading) ||
+    Boolean(lastFrame?.uploading) ||
+    refImages.some((item) => item.uploading) ||
+    refVideos.some((item) => item.uploading) ||
+    refAudios.some((item) => item.uploading);
+  const referenceUploading =
+    referenceSlots.some((slot) => slot.uploading) || capabilityMediaUploading;
   const referenceImages = referenceSlots.map((slot) => slot.url);
   const referenceSubmitReady = isReferenceUploadReady({
     referenceImages,
@@ -271,39 +304,44 @@ export function MarketingVideoGenerator({
       })
     : true;
   const submitReady = photosMode ? privateAvatarSubmitReady : referenceSubmitReady;
-  const audioControl = showAudioToggle && config.supportsAudio;
+  const audioControl =
+    Boolean(config.supportsAudio) && (showAudioToggle || generateAudio !== false);
 
-  const magi2UploadedImages = magi2Images
+  const uploadedRefImages = refImages
     .map((item) => item.url)
     .filter((url): url is string => Boolean(url));
-  const magi2UploadedVideos: Magi2Clip[] = magi2Videos
-    .filter((item): item is Magi2ClipItem & { url: string } => Boolean(item.url))
+  const uploadedRefVideos: VideoClipRef[] = refVideos
+    .filter((item): item is UploadedClipItem & { url: string } => Boolean(item.url))
     .map((item) => ({ seconds: item.seconds, url: item.url }));
-  const magi2UploadedAudios: Magi2Clip[] = magi2Audios
-    .filter((item): item is Magi2ClipItem & { url: string } => Boolean(item.url))
+  const uploadedRefAudios: VideoClipRef[] = refAudios
+    .filter((item): item is UploadedClipItem & { url: string } => Boolean(item.url))
     .map((item) => ({ seconds: item.seconds, url: item.url }));
 
-  const magi2Ratios = isMagi2 ? magi2AspectRatios(magi2Mode) : [];
-  const magi2Block = isMagi2
-    ? magi2SubmitBlock({
-        prompt,
-        mode: magi2Mode,
-        duration,
+  const capabilityBlock = hasPageUploadFlow
+    ? null
+    : resolveVideoCapabilitySubmitBlock({
         aspectRatio,
-        generateAudio: audio,
-        firstFrameUrl: magi2FirstFrame?.url ?? null,
-        lastFrameUrl: magi2LastFrame?.url ?? null,
-        images: magi2UploadedImages,
-        videos: magi2UploadedVideos,
-        audios: magi2UploadedAudios,
-        uploading: magi2Uploading,
-      })
-    : null;
-  const mediaCopy = publicMediaUiCopy[locale];
+        audios: uploadedRefAudios,
+        duration,
+        firstFrameUrl: firstFrame?.url ?? null,
+        generateAudio: audioControl ? audio : generateAudio,
+        images: uploadedRefImages,
+        lastFrameUrl: lastFrame?.url ?? null,
+        mode: effectiveMode,
+        model,
+        prompt,
+        resolution,
+        uploading: capabilityMediaUploading,
+        videos: uploadedRefVideos,
+      });
 
-  const credits = isMagi2
-    ? magi2GeneratorCredits(duration)
-    : quoteVideoCredits({ modelId: model, duration, resolution }).finalCredits;
+  const credits = quoteVideoCredits({
+    duration,
+    modelId: model,
+    resolution: config.supportedResolutions?.length
+      ? (resolution ?? config.supportedResolutions[0])
+      : undefined,
+  }).finalCredits;
   const locked = taskLocked || Boolean(pending) || referenceUploading;
   const result =
     task?.status === "succeeded"
@@ -316,10 +354,10 @@ export function MarketingVideoGenerator({
     (hasPresetPreview ? undefined : preview);
 
   useEffect(() => {
-    if (isMagi2 && magi2Ratios.length && !magi2Ratios.includes(aspectRatio)) {
-      setAspectRatio(magi2Ratios[0]);
+    if (validAspectRatios.length && !validAspectRatios.includes(aspectRatio)) {
+      setAspectRatio(validAspectRatios.includes("16:9") ? "16:9" : validAspectRatios[0]);
     }
-  }, [aspectRatio, isMagi2, magi2Ratios]);
+  }, [aspectRatio, validAspectRatios]);
 
   useEffect(() => {
     setPaywall(false);
@@ -330,11 +368,20 @@ export function MarketingVideoGenerator({
     referenceOwner.current = userId;
     if (previousOwner && previousOwner !== userId) {
       for (const slot of referenceSlotsRef.current) {
-        if (slot.previewUrl && isBlobUrl(slot.previewUrl)) URL.revokeObjectURL(slot.previewUrl);
+        revokeBlobIfNeeded(slot.previewUrl);
       }
       setReferenceSlots([]);
+      revokeBlobIfNeeded(firstFrameRef.current?.previewUrl);
+      revokeBlobIfNeeded(lastFrameRef.current?.previewUrl);
+      for (const item of refImagesRef.current) revokeBlobIfNeeded(item.previewUrl);
+      for (const item of refVideosRef.current) revokeBlobIfNeeded(item.previewUrl);
+      for (const item of refAudiosRef.current) revokeBlobIfNeeded(item.previewUrl);
+      setFirstFrame(null);
+      setLastFrame(null);
+      setRefImages([]);
+      setRefVideos([]);
+      setRefAudios([]);
     }
-    if (isMagi2) return;
     const saved = readStorage(`${key}:pending`);
     if (saved) {
       try {
@@ -359,7 +406,7 @@ export function MarketingVideoGenerator({
         removeStorage(`${key}:pending`);
       }
     }
-  }, [isMagi2, key, userId]);
+  }, [key, userId]);
 
   const resumeReferenceUploads = useEffectEvent(() => {
     for (const [index, slot] of referenceSlotsRef.current.entries()) {
@@ -376,14 +423,12 @@ export function MarketingVideoGenerator({
 
   useEffect(
     () => () => {
-      for (const slot of referenceSlotsRef.current) {
-        if (slot.previewUrl && isBlobUrl(slot.previewUrl)) URL.revokeObjectURL(slot.previewUrl);
-      }
-      revokeBlobIfNeeded(magi2FirstFrameRef.current?.previewUrl);
-      revokeBlobIfNeeded(magi2LastFrameRef.current?.previewUrl);
-      for (const item of magi2ImagesRef.current) revokeBlobIfNeeded(item.previewUrl);
-      for (const item of magi2VideosRef.current) revokeBlobIfNeeded(item.previewUrl);
-      for (const item of magi2AudiosRef.current) revokeBlobIfNeeded(item.previewUrl);
+      for (const slot of referenceSlotsRef.current) revokeBlobIfNeeded(slot.previewUrl);
+      revokeBlobIfNeeded(firstFrameRef.current?.previewUrl);
+      revokeBlobIfNeeded(lastFrameRef.current?.previewUrl);
+      for (const item of refImagesRef.current) revokeBlobIfNeeded(item.previewUrl);
+      for (const item of refVideosRef.current) revokeBlobIfNeeded(item.previewUrl);
+      for (const item of refAudiosRef.current) revokeBlobIfNeeded(item.previewUrl);
     },
     [],
   );
@@ -407,8 +452,7 @@ export function MarketingVideoGenerator({
   function removeReferenceSlot(index: number) {
     if (taskLocked) return;
     clearPendingRetry();
-    const slot = referenceSlotsRef.current[index];
-    if (slot?.previewUrl && isBlobUrl(slot.previewUrl)) URL.revokeObjectURL(slot.previewUrl);
+    revokeBlobIfNeeded(referenceSlotsRef.current[index]?.previewUrl);
     setReferenceSlot(index, () => createReferenceSlot());
   }
 
@@ -446,10 +490,7 @@ export function MarketingVideoGenerator({
     }
     if (taskLocked) return;
     clearPendingRetry();
-    const existing = referenceSlotsRef.current[index];
-    if (existing?.previewUrl && isBlobUrl(existing.previewUrl)) {
-      URL.revokeObjectURL(existing.previewUrl);
-    }
+    revokeBlobIfNeeded(referenceSlotsRef.current[index]?.previewUrl);
     const token = crypto.randomUUID();
     setReferenceSlot(index, () => ({
       ...createReferenceSlot(),
@@ -502,16 +543,17 @@ export function MarketingVideoGenerator({
     }
   }
 
-  async function uploadMagi2Frame(slot: "first" | "last", file: File) {
+  async function uploadFrame(slot: "first" | "last", file: File) {
     if (taskLocked) return;
     if (!userId) {
       setAuthOpen(true);
       return;
     }
+    clearPendingRetry();
     const previewUrl = URL.createObjectURL(file);
-    const prev = slot === "first" ? magi2FirstFrameRef.current : magi2LastFrameRef.current;
+    const prev = slot === "first" ? firstFrameRef.current : lastFrameRef.current;
     revokeBlobIfNeeded(prev?.previewUrl);
-    const setFrame = slot === "first" ? setMagi2FirstFrame : setMagi2LastFrame;
+    const setFrame = slot === "first" ? setFirstFrame : setLastFrame;
     setFrame({ previewUrl, uploading: true, url: null });
     setError(null);
     try {
@@ -526,66 +568,70 @@ export function MarketingVideoGenerator({
     }
   }
 
-  function removeMagi2Frame(slot: "first" | "last") {
+  function removeFrame(slot: "first" | "last") {
     if (taskLocked) return;
+    clearPendingRetry();
     if (slot === "first") {
-      revokeBlobIfNeeded(magi2FirstFrameRef.current?.previewUrl);
-      setMagi2FirstFrame(null);
+      revokeBlobIfNeeded(firstFrameRef.current?.previewUrl);
+      setFirstFrame(null);
       return;
     }
-    revokeBlobIfNeeded(magi2LastFrameRef.current?.previewUrl);
-    setMagi2LastFrame(null);
+    revokeBlobIfNeeded(lastFrameRef.current?.previewUrl);
+    setLastFrame(null);
   }
 
-  function swapMagi2Frames() {
-    if (taskLocked || magi2FirstFrame?.uploading || magi2LastFrame?.uploading) return;
-    const first = magi2FirstFrameRef.current;
-    const last = magi2LastFrameRef.current;
-    setMagi2FirstFrame(last);
-    setMagi2LastFrame(first);
+  function swapFrames() {
+    if (taskLocked || firstFrame?.uploading || lastFrame?.uploading) return;
+    clearPendingRetry();
+    const first = firstFrameRef.current;
+    const last = lastFrameRef.current;
+    setFirstFrame(last);
+    setLastFrame(first);
   }
 
-  async function addMagi2Images(files: readonly File[]) {
+  async function addRefImages(files: readonly File[]) {
     if (taskLocked || files.length === 0) return;
     if (!userId) {
       setAuthOpen(true);
       return;
     }
-    const available = MAGI_2_MAX_REFERENCE_IMAGES - magi2ImagesRef.current.length;
+    clearPendingRetry();
+    const available = maxRefImages - refImagesRef.current.length;
     const batch = files.slice(0, Math.max(0, available));
     if (batch.length === 0) return;
     setError(null);
     for (const file of batch) {
       const id = crypto.randomUUID();
       const previewUrl = URL.createObjectURL(file);
-      setMagi2Images((current) => [
+      setRefImages((current) => [
         ...current,
         { id, name: file.name, previewUrl, uploading: true, url: null },
       ]);
       try {
         const url = await uploadMarketingToolImage(file);
-        setMagi2Images((current) =>
+        setRefImages((current) =>
           current.map((item) => (item.id === id ? { ...item, uploading: false, url } : item)),
         );
       } catch (uploadError) {
         revokeBlobIfNeeded(previewUrl);
-        setMagi2Images((current) => current.filter((item) => item.id !== id));
+        setRefImages((current) => current.filter((item) => item.id !== id));
         setError(uploadError instanceof Error ? uploadError.message : copy.error);
       }
     }
   }
 
-  async function addMagi2Clips(files: readonly File[], kind: "video" | "audio") {
+  async function addRefClips(files: readonly File[], kind: "video" | "audio") {
     if (taskLocked || files.length === 0) return;
     if (!userId) {
       setAuthOpen(true);
       return;
     }
-    const maxCount = kind === "video" ? MAGI_2_MAX_REFERENCE_VIDEOS : MAGI_2_MAX_REFERENCE_AUDIOS;
-    const currentList = kind === "video" ? magi2VideosRef.current : magi2AudiosRef.current;
+    clearPendingRetry();
+    const maxCount = kind === "video" ? maxRefVideos : maxRefAudios;
+    const currentList = kind === "video" ? refVideosRef.current : refAudiosRef.current;
     const batch = files.slice(0, Math.max(0, maxCount - currentList.length));
     if (batch.length === 0) return;
-    const setList = kind === "video" ? setMagi2Videos : setMagi2Audios;
+    const setList = kind === "video" ? setRefVideos : setRefAudios;
     setError(null);
 
     for (const file of batch) {
@@ -593,7 +639,7 @@ export function MarketingVideoGenerator({
       const previewUrl = URL.createObjectURL(file);
       try {
         const seconds = await readClipSeconds(file);
-        if (seconds < 2 || seconds > 30) {
+        if (seconds < minClipSeconds || seconds > maxClipSeconds) {
           revokeBlobIfNeeded(previewUrl);
           throw new Error(mediaCopy.clipLengthInvalid);
         }
@@ -613,22 +659,22 @@ export function MarketingVideoGenerator({
     }
   }
 
-  function removeMagi2Image(id: string) {
+  function removeRefImage(id: string) {
     if (taskLocked) return;
-    const target = magi2ImagesRef.current.find((item) => item.id === id);
-    revokeBlobIfNeeded(target?.previewUrl);
-    setMagi2Images((current) => current.filter((item) => item.id !== id));
+    clearPendingRetry();
+    revokeBlobIfNeeded(refImagesRef.current.find((item) => item.id === id)?.previewUrl);
+    setRefImages((current) => current.filter((item) => item.id !== id));
   }
 
-  function removeMagi2Clip(id: string, kind: "video" | "audio") {
+  function removeRefClip(id: string, kind: "video" | "audio") {
     if (taskLocked) return;
-    const list = kind === "video" ? magi2VideosRef.current : magi2AudiosRef.current;
-    const target = list.find((item) => item.id === id);
-    revokeBlobIfNeeded(target?.previewUrl);
+    clearPendingRetry();
+    const list = kind === "video" ? refVideosRef.current : refAudiosRef.current;
+    revokeBlobIfNeeded(list.find((item) => item.id === id)?.previewUrl);
     if (kind === "video") {
-      setMagi2Videos((current) => current.filter((item) => item.id !== id));
+      setRefVideos((current) => current.filter((item) => item.id !== id));
     } else {
-      setMagi2Audios((current) => current.filter((item) => item.id !== id));
+      setRefAudios((current) => current.filter((item) => item.id !== id));
     }
   }
 
@@ -643,17 +689,33 @@ export function MarketingVideoGenerator({
   }
 
   function selectModel(nextModel: VideoModel) {
-    const next = VIDEO_MODEL_REGISTRY[nextModel];
+    clearPendingRetry();
+    const clamped = clampVideoSelectionForModel(nextModel, {
+      aspectRatio,
+      duration,
+      mode: effectiveMode,
+      resolution,
+    });
     setModel(nextModel);
-    setDuration(next.supportedDurations[0]);
-    setAspectRatio(next.supportedAspectRatios[0]);
-    setResolution(getDefaultResolution(next.supportedResolutions));
+    setInputMode(clamped.mode);
+    setDuration(clamped.duration);
+    setAspectRatio(clamped.aspectRatio);
+    setResolution(clamped.resolution);
+
+    // Trim page-level reference slots if switching to a model with fewer slots.
     const nextSlotCount = resolveVideoReferenceSlotCount(referenceUpload, nextModel);
     const dropped = referenceSlotsRef.current.slice(nextSlotCount);
-    for (const slot of dropped) {
-      if (slot.previewUrl && isBlobUrl(slot.previewUrl)) URL.revokeObjectURL(slot.previewUrl);
-    }
+    for (const slot of dropped) revokeBlobIfNeeded(slot.previewUrl);
     if (dropped.length > 0) setReferenceSlots(referenceSlotsRef.current.slice(0, nextSlotCount));
+
+    // Trim capability reference images if switching to a model with a lower cap.
+    const nextMaxImages = resolvePublicVideoMaxReferenceImages(VIDEO_MODEL_REGISTRY[nextModel]);
+    if (refImagesRef.current.length > nextMaxImages && nextMaxImages > 0) {
+      for (const droppedImg of refImagesRef.current.slice(nextMaxImages)) {
+        revokeBlobIfNeeded(droppedImg.previewUrl);
+      }
+      setRefImages((current) => current.slice(0, nextMaxImages));
+    }
   }
 
   async function generate() {
@@ -662,23 +724,45 @@ export function MarketingVideoGenerator({
       setAuthOpen(true);
       return;
     }
-    if (isMagi2) {
-      if (magi2Block) return;
+
+    if (!hasPageUploadFlow) {
+      if (capabilityBlock) return;
       setPaywall(false);
       const body = marketingVideoGenerateSchema.parse(
-        buildMagi2MarketingRequest({
-          prompt,
-          mode: magi2Mode,
-          duration,
-          aspectRatio,
-          generateAudio: audio,
-          firstFrameUrl: magi2FirstFrame?.url ?? null,
-          lastFrameUrl: magi2LastFrame?.url ?? null,
-          images: magi2UploadedImages,
-          videos: magi2UploadedVideos,
-          audios: magi2UploadedAudios,
-          uploading: false,
-        }),
+        attributeToSlug
+          ? {
+              ...buildCapabilityVideoRequest({
+                aspectRatio,
+                audios: uploadedRefAudios,
+                duration,
+                firstFrameUrl: firstFrame?.url ?? null,
+                generateAudio: audioControl ? audio : generateAudio,
+                images: uploadedRefImages,
+                lastFrameUrl: lastFrame?.url ?? null,
+                mode: effectiveMode,
+                model,
+                prompt,
+                resolution,
+                uploading: false,
+                videos: uploadedRefVideos,
+              }),
+              toolSlug: slug,
+            }
+          : buildCapabilityVideoRequest({
+              aspectRatio,
+              audios: uploadedRefAudios,
+              duration,
+              firstFrameUrl: firstFrame?.url ?? null,
+              generateAudio: audioControl ? audio : generateAudio,
+              images: uploadedRefImages,
+              lastFrameUrl: lastFrame?.url ?? null,
+              mode: effectiveMode,
+              model,
+              prompt,
+              resolution,
+              uploading: false,
+              videos: uploadedRefVideos,
+            }),
       );
       await submitTask(
         (headers) => unwrap(api.api["marketing-tools"].video.$post({ json: body }, { headers })),
@@ -705,13 +789,13 @@ export function MarketingVideoGenerator({
     const request = pending ?? {
       key: crypto.randomUUID(),
       body: buildMarketingVideoRequestBody({
-        prompt: prompt.trim(),
-        model,
-        duration,
         aspectRatio,
-        resolution,
-        referenceImages: referenceSlots.slice(0, referenceSlotCount).map((slot) => slot.url),
+        duration,
         generateAudio: audioControl ? audio : generateAudio,
+        model,
+        prompt: prompt.trim(),
+        referenceImages: referenceSlots.slice(0, referenceSlotCount).map((slot) => slot.url),
+        resolution,
       }),
     };
     setPending(request);
@@ -720,14 +804,14 @@ export function MarketingVideoGenerator({
     if (privateAvatar && photosMode) {
       // Consent is not persisted with the pending request, so it is attached only at submit.
       const privateAvatarBody = buildPrivateAvatarRequestBody({
-        prompt: request.body.prompt,
-        model: request.body.model,
-        duration: request.body.duration,
         aspectRatio: request.body.aspectRatio,
-        resolution: request.body.resolution,
-        generateAudio: request.body.generateAudio,
-        referenceImages: request.body.referenceImages ?? [],
         consent,
+        duration: request.body.duration,
+        generateAudio: request.body.generateAudio,
+        model: request.body.model,
+        prompt: request.body.prompt,
+        referenceImages: request.body.referenceImages ?? [],
+        resolution: request.body.resolution,
         toolSlug: slug,
       });
       if (!privateAvatarBody) {
@@ -779,8 +863,8 @@ export function MarketingVideoGenerator({
       isPrivateAvatarSubmit && privateAvatar
         ? (resolvePrivateAvatarReviewFailure({
             code: apiError?.code,
-            status: apiError?.status,
             copy: privateAvatar,
+            status: apiError?.status,
           }) ??
           (isPrivateAvatarClientTimeout(generationError)
             ? {
@@ -819,16 +903,16 @@ export function MarketingVideoGenerator({
   }
   if (active) buttonText = copy.busy;
 
-  const submitDisabled = isMagi2
-    ? isPending || taskLocked || Boolean(magi2Block)
-    : isPending ||
+  const submitDisabled = hasPageUploadFlow
+    ? isPending ||
       taskLocked ||
       !prompt.trim() ||
-      (Boolean(userId) && (referenceUploading || !submitReady));
+      (Boolean(userId) && (referenceUploading || !submitReady))
+    : isPending || taskLocked || Boolean(capabilityBlock);
 
   const disabledHint = resolveVideoDisabledHint({
-    isMagi2,
-    magi2Block,
+    capabilityBlock,
+    hasPageUploadFlow,
     mediaCopy,
     prompt,
     referenceUploading,
@@ -836,33 +920,34 @@ export function MarketingVideoGenerator({
     submitReady,
   });
 
+  const modeLabels = magi2Copy?.modes ?? mediaCopy.modes;
   const modeTabs: PublicModelGeneratorModeTabs | undefined =
-    isMagi2 && magi2Copy
+    availableTabs.length > 1
       ? {
           disabled: locked,
-          items: MAGI_2_MODES.map((value) => ({ id: value, label: magi2Copy.modes[value] })),
-          onChange: (value) => setMagi2Mode(value as Magi2Mode),
-          testId: "magi-2-mode-tabs",
-          value: magi2Mode,
+          items: availableTabs.map((value) => ({ id: value, label: modeLabels[value] })),
+          onChange: (value) => setInputMode(value as PublicVideoInputTab),
+          testId: `${slug}-mode-tabs`,
+          value: effectiveMode,
         }
       : undefined;
 
-  const magi2FirstSlot: PublicFrameSlotState = {
-    previewUrl: magi2FirstFrame?.previewUrl ?? null,
-    uploading: magi2FirstFrame?.uploading,
+  const firstFrameSlot: PublicFrameSlotState = {
+    previewUrl: firstFrame?.previewUrl ?? null,
+    uploading: firstFrame?.uploading,
   };
-  const magi2LastSlot: PublicFrameSlotState = {
-    previewUrl: magi2LastFrame?.previewUrl ?? null,
-    uploading: magi2LastFrame?.uploading,
+  const lastFrameSlot: PublicFrameSlotState = {
+    previewUrl: lastFrame?.previewUrl ?? null,
+    uploading: lastFrame?.uploading,
   };
-  const magi2ImageItems: PublicReferenceImageItem[] = magi2Images.map((item, index) => ({
+  const refImageItems: PublicReferenceImageItem[] = refImages.map((item, index) => ({
     id: item.id,
     mentionToken: `@image${index + 1}`,
     name: item.name,
     previewUrl: item.previewUrl,
     uploading: item.uploading,
   }));
-  const magi2VideoItems: PublicReferenceClipItem[] = magi2Videos.map((item, index) => ({
+  const refVideoItems: PublicReferenceClipItem[] = refVideos.map((item, index) => ({
     id: item.id,
     mentionToken: `@video${index + 1}`,
     name: item.name,
@@ -870,7 +955,7 @@ export function MarketingVideoGenerator({
     seconds: item.seconds,
     uploading: item.uploading,
   }));
-  const magi2AudioItems: PublicReferenceClipItem[] = magi2Audios.map((item, index) => ({
+  const refAudioItems: PublicReferenceClipItem[] = refAudios.map((item, index) => ({
     id: item.id,
     mentionToken: `@audio${index + 1}`,
     name: item.name,
@@ -878,6 +963,11 @@ export function MarketingVideoGenerator({
     seconds: item.seconds,
     uploading: item.uploading,
   }));
+
+  const resolvedTitle = title ?? magi2Copy?.generatorTitle ?? config.name;
+  const resolvedResolution = config.supportedResolutions?.length
+    ? (resolution ?? config.supportedResolutions[0])
+    : undefined;
 
   return (
     <PublicModelGeneratorShell
@@ -908,166 +998,187 @@ export function MarketingVideoGenerator({
           configName={config.name}
           downloadLabel={copy.download}
           emptyLabel={copy.empty}
-          resolution={isMagi2 ? "1080p" : resolution}
+          resolution={resolvedResolution}
           resultUrl={result?.url}
           submitting={submitting}
         />
       }
       statusMessage={active ? copy.busy : null}
-      statusTestId={isMagi2 ? "magi-2-status" : `${slug}-status`}
-      submitBadge={userId ? `${credits} ${mediaCopy.creditsUnit}` : null}
+      statusTestId={`${slug}-status`}
+      submitBadge={
+        <>
+          <strong>{credits}</strong> {mediaCopy.creditsUnit}
+        </>
+      }
       submitDisabled={submitDisabled}
       submitLabel={buttonText}
-      title={title ?? (isMagi2 ? magi2Copy?.generatorTitle : undefined) ?? config.name}
+      title={resolvedTitle}
     >
-      {isMagi2 && magi2Copy ? (
-        <Magi2ReferenceControls
-          aspectRatio={aspectRatio}
-          audios={magi2AudioItems}
-          copy={magi2Copy}
-          credits={credits}
-          creditsLabel={generatorCopy.credits}
-          duration={duration}
-          firstFrame={magi2FirstSlot}
-          generateAudio={audio}
-          images={magi2ImageItems}
-          lastFrame={magi2LastSlot}
-          locked={locked}
-          mediaCopy={mediaCopy}
-          mode={magi2Mode}
-          onAddAudios={(files) => void addMagi2Clips(files, "audio")}
-          onAddImages={(files) => void addMagi2Images(files)}
-          onAddVideos={(files) => void addMagi2Clips(files, "video")}
-          onAspectRatioChange={setAspectRatio}
-          onDurationChange={setDuration}
-          onFirstFrameFile={(file) => void uploadMagi2Frame("first", file)}
-          onFirstFrameRemove={() => removeMagi2Frame("first")}
-          onGenerateAudioChange={setAudio}
-          onInsertMention={insertMentionIntoPrompt}
-          onLastFrameFile={(file) => void uploadMagi2Frame("last", file)}
-          onLastFrameRemove={() => removeMagi2Frame("last")}
-          onPromptChange={setPrompt}
-          onRemoveAudio={(id) => removeMagi2Clip(id, "audio")}
-          onRemoveImage={(id) => removeMagi2Image(id)}
-          onRemoveVideo={(id) => removeMagi2Clip(id, "video")}
-          onSwapFrames={swapMagi2Frames}
-          prompt={prompt}
-          promptTextareaRef={promptTextareaRef}
-          ratios={magi2Ratios}
-          videos={magi2VideoItems}
-        />
-      ) : (
-        <>
-          {privateAvatar ? (
-            <MarketingVideoPrivateAvatarModeToggle
-              config={privateAvatar}
-              disabled={taskLocked || referenceUploading}
-              mode={privateAvatarMode}
-              onModeChange={selectPrivateAvatarMode}
-            />
-          ) : null}
-          {modelIds.length > 1 ? (
-            <label className="mt-5 grid gap-2 text-sm" htmlFor={`${slug}-model`}>
-              {generatorCopy.model}
-              <MarketingSelect
-                disabled={locked}
-                id={`${slug}-model`}
-                onValueChange={(value) => selectModel(value as VideoModel)}
-                options={modelIds.map((modelId) => ({
-                  label: VIDEO_MODEL_REGISTRY[modelId].name,
-                  value: modelId,
-                }))}
-                value={model}
-              />
-            </label>
-          ) : null}
-          {!privateAvatar && slotConfig && referenceSlotCount > 0 ? (
-            <MarketingVideoReferenceSlots
-              copy={{ ...referenceCopy, body: slotConfig.body, title: slotConfig.title }}
-              disabled={locked}
-              locale={locale}
-              onFileChange={handleReferenceFileChange}
-              onInsertMention={insertMentionIntoPrompt}
-              onRemove={removeReferenceSlot}
-              removeAriaLabel={layerizeUploadCopy[locale].remove}
-              slotCount={referenceSlotCount}
-              slots={referenceSlots}
-              slug={slug}
-            />
-          ) : null}
-          {privateAvatar && photosMode ? (
-            <MarketingVideoPrivateAvatarUploads
-              config={privateAvatar}
-              consent={consent}
-              disabled={locked}
-              locale={locale}
-              onConsentChange={setConsent}
-              onFileChange={handleReferenceFileChange}
-              onInsertMention={insertMentionIntoPrompt}
-              onRemoveSlot={removeReferenceSlot}
-              referenceCopy={referenceCopy}
-              removeAriaLabel={layerizeUploadCopy[locale].remove}
-              reviewing={submitting}
-              slotCount={referenceSlotCount}
-              slots={referenceSlots}
-              slug={slug}
-            />
-          ) : null}
-          <label className="mt-4 grid gap-2 text-sm" htmlFor={`${slug}-prompt`}>
-            <span className="font-medium">{copy.prompt}</span>
-            <textarea
-              className="public-tool-textarea w-full rounded-xl border border-input bg-background p-3.5 text-sm leading-6 disabled:opacity-60"
-              disabled={locked}
-              id={`${slug}-prompt`}
-              maxLength={6000}
-              onChange={(event) => setPrompt(event.currentTarget.value)}
-              placeholder={copy.promptPlaceholder}
-              ref={promptTextareaRef}
-              required
-              value={prompt}
-            />
-          </label>
-          {promptPresets.length > 1 && (!photosMode || privateAvatar?.showPresetsInPhotosMode) ? (
-            <MarketingVideoPromptPresets
-              disabled={locked}
-              onSelect={applyPromptPreset}
-              presets={promptPresets}
-              selectedPresetId={selectedPresetId}
-            />
-          ) : null}
-          <MarketingVideoSettingsFields
-            aspectRatio={aspectRatio}
-            credits={credits}
-            creditsLabel={generatorCopy.credits}
-            duration={duration}
-            durationLabel={copy.duration}
-            locked={locked}
-            onAspectRatioChange={setAspectRatio}
-            onDurationChange={setDuration}
-            onResolutionChange={setResolution}
-            ratioLabel={copy.ratio}
-            resolution={resolution}
-            resolutionLabel={generatorCopy.resolution}
-            resolutions={config.supportedResolutions}
-            secondsLabel={copy.seconds}
-            supportedAspectRatios={config.supportedAspectRatios}
-            supportedDurations={config.supportedDurations}
+      {modelIds.length > 1 ? (
+        <label className="mt-4 grid gap-1.5 text-xs" htmlFor={`${slug}-model`}>
+          <span className="text-muted-foreground">{generatorCopy.model}</span>
+          <MarketingSelect
+            disabled={locked}
+            id={`${slug}-model`}
+            onValueChange={(value) => selectModel(value as VideoModel)}
+            options={modelIds.map((modelId) => ({
+              label: VIDEO_MODEL_REGISTRY[modelId].name,
+              value: modelId,
+            }))}
+            value={model}
           />
-          {audioControl ? (
-            <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-muted/55 px-3 py-2 text-sm">
-              <span id={`${slug}-audio-label`}>{copy.audio}</span>
-              <Switch
-                aria-labelledby={`${slug}-audio-label`}
-                checked={audio}
-                data-testid={`${slug}-audio`}
-                disabled={locked}
-                id={audioSwitchId}
-                onCheckedChange={setAudio}
-              />
-            </div>
-          ) : null}
-        </>
-      )}
+        </label>
+      ) : null}
+
+      {privateAvatar ? (
+        <MarketingVideoPrivateAvatarModeToggle
+          config={privateAvatar}
+          disabled={taskLocked || referenceUploading}
+          mode={privateAvatarMode}
+          onModeChange={selectPrivateAvatarMode}
+        />
+      ) : null}
+
+      {!hasPageUploadFlow && effectiveMode === "image" ? (
+        <PublicFramePairPicker
+          copy={mediaCopy}
+          disabled={locked}
+          firstFrame={firstFrameSlot}
+          firstFrameLabel={magi2Copy?.firstFrame ?? mediaCopy.firstFrame}
+          lastFrame={lastFrameSlot}
+          lastFrameLabel={magi2Copy?.lastFrame ?? mediaCopy.lastFrame}
+          onFirstFrameFile={(file) => void uploadFrame("first", file)}
+          onFirstFrameRemove={() => removeFrame("first")}
+          onLastFrameFile={(file) => void uploadFrame("last", file)}
+          onLastFrameRemove={() => removeFrame("last")}
+          onSwap={swapFrames}
+          testId={`${slug}-frames`}
+        />
+      ) : null}
+
+      {!hasPageUploadFlow && effectiveMode === "reference" ? (
+        <PublicReferenceMediaDock
+          acceptAudio={maxRefAudios > 0 ? "audio/mpeg,audio/mp4,audio/wav,audio/ogg" : undefined}
+          acceptImage="image/png,image/jpeg,image/webp"
+          acceptVideo={maxRefVideos > 0 ? "video/mp4,video/webm,video/quicktime" : undefined}
+          audios={refAudioItems}
+          copy={mediaCopy}
+          description={magi2Copy?.referenceNote ?? null}
+          disabled={locked}
+          images={refImageItems}
+          inputIdPrefix={`${slug}-ref`}
+          maxAudios={maxRefAudios}
+          maxImages={maxRefImages}
+          maxTotalSecondsPerType={maxRefTotalSeconds}
+          maxVideos={maxRefVideos}
+          onAddAudios={maxRefAudios > 0 ? (files) => void addRefClips(files, "audio") : undefined}
+          onAddImages={maxRefImages > 0 ? (files) => void addRefImages(files) : undefined}
+          onAddVideos={maxRefVideos > 0 ? (files) => void addRefClips(files, "video") : undefined}
+          onInsertMention={insertMentionIntoPrompt}
+          onRemoveAudio={maxRefAudios > 0 ? (id) => removeRefClip(id, "audio") : undefined}
+          onRemoveImage={(id) => removeRefImage(id)}
+          onRemoveVideo={maxRefVideos > 0 ? (id) => removeRefClip(id, "video") : undefined}
+          testId={`${slug}-references`}
+          videos={refVideoItems}
+        />
+      ) : null}
+
+      {!privateAvatar && slotConfig && referenceSlotCount > 0 ? (
+        <MarketingVideoReferenceSlots
+          copy={{ ...referenceCopy, body: slotConfig.body, title: slotConfig.title }}
+          disabled={locked}
+          locale={locale}
+          onFileChange={handleReferenceFileChange}
+          onInsertMention={insertMentionIntoPrompt}
+          onRemove={removeReferenceSlot}
+          removeAriaLabel={layerizeUploadCopy[locale].remove}
+          slotCount={referenceSlotCount}
+          slots={referenceSlots}
+          slug={slug}
+        />
+      ) : null}
+
+      {privateAvatar && photosMode ? (
+        <MarketingVideoPrivateAvatarUploads
+          config={privateAvatar}
+          consent={consent}
+          disabled={locked}
+          locale={locale}
+          onConsentChange={setConsent}
+          onFileChange={handleReferenceFileChange}
+          onInsertMention={insertMentionIntoPrompt}
+          onRemoveSlot={removeReferenceSlot}
+          referenceCopy={referenceCopy}
+          removeAriaLabel={layerizeUploadCopy[locale].remove}
+          reviewing={submitting}
+          slotCount={referenceSlotCount}
+          slots={referenceSlots}
+          slug={slug}
+        />
+      ) : null}
+
+      <label className="mt-4 grid gap-2 text-sm" htmlFor={`${slug}-prompt`}>
+        <span className="font-medium">{magi2Copy?.prompt ?? copy.prompt}</span>
+        <textarea
+          className="public-tool-textarea min-h-28 w-full rounded-xl border border-input bg-background p-3.5 text-sm leading-6 disabled:opacity-60"
+          disabled={locked}
+          id={`${slug}-prompt`}
+          maxLength={promptMaxLength}
+          onChange={(event) => setPrompt(event.currentTarget.value)}
+          placeholder={magi2Copy?.promptPlaceholder ?? copy.promptPlaceholder}
+          ref={promptTextareaRef}
+          required
+          value={prompt}
+        />
+      </label>
+
+      {promptPresets.length > 1 && (!photosMode || privateAvatar?.showPresetsInPhotosMode) ? (
+        <MarketingVideoPromptPresets
+          disabled={locked}
+          onSelect={applyPromptPreset}
+          presets={promptPresets}
+          selectedPresetId={selectedPresetId}
+        />
+      ) : null}
+
+      <MarketingVideoSettingsFields
+        aspectRatio={aspectRatio}
+        duration={duration}
+        durationLabel={magi2Copy?.duration ?? copy.duration}
+        locked={locked}
+        onAspectRatioChange={setAspectRatio}
+        onDurationChange={setDuration}
+        onResolutionChange={setResolution}
+        ratioLabel={magi2Copy?.ratio ?? copy.ratio}
+        resolution={resolvedResolution}
+        resolutionLabel={magi2Copy?.resolution ?? generatorCopy.resolution}
+        resolutions={config.supportedResolutions}
+        secondsLabel={magi2Copy?.seconds ?? copy.seconds}
+        slug={slug}
+        supportedAspectRatios={validAspectRatios}
+        supportedDurations={config.supportedDurations}
+      />
+
+      {audioControl ? (
+        <div className="mt-3.5 flex items-center justify-between gap-3 rounded-xl bg-muted/50 px-3 py-2.5 text-sm">
+          <span className="min-w-0" id={`${slug}-audio-label`}>
+            <span className="font-medium text-xs">{magi2Copy?.audio ?? copy.audio}</span>
+            {magi2Copy?.audioNote ? (
+              <span className="mt-0.5 block text-[11px] text-muted-foreground leading-4">
+                {magi2Copy.audioNote}
+              </span>
+            ) : null}
+          </span>
+          <Switch
+            aria-labelledby={`${slug}-audio-label`}
+            checked={audio}
+            data-testid={`${slug}-audio`}
+            disabled={locked}
+            id={audioSwitchId}
+            onCheckedChange={setAudio}
+          />
+        </div>
+      ) : null}
     </PublicModelGeneratorShell>
   );
 }
@@ -1116,20 +1227,20 @@ function revokeBlobIfNeeded(url: string | null | undefined) {
 }
 
 function resolveVideoDisabledHint(input: {
-  isMagi2: boolean;
-  magi2Block: string | null;
+  capabilityBlock: VideoCapabilityBlock;
+  hasPageUploadFlow: boolean;
   mediaCopy: (typeof publicMediaUiCopy)[MarketingLocale];
   prompt: string;
   referenceUploading: boolean;
   signedIn: boolean;
   submitReady: boolean;
 }): string | null {
-  if (input.isMagi2) {
-    if (input.magi2Block === "uploading") return input.mediaCopy.uploadingWait;
-    if (input.magi2Block === "first-frame") return input.mediaCopy.needFirstFrame;
-    if (input.magi2Block === "reference") return input.mediaCopy.needReference;
-    if (input.magi2Block === "clip-length") return input.mediaCopy.clipLengthInvalid;
-    if (input.magi2Block === "prompt") return input.mediaCopy.needPrompt;
+  if (!input.hasPageUploadFlow) {
+    if (input.capabilityBlock === "uploading") return input.mediaCopy.uploadingWait;
+    if (input.capabilityBlock === "first-frame") return input.mediaCopy.needFirstFrame;
+    if (input.capabilityBlock === "reference") return input.mediaCopy.needReference;
+    if (input.capabilityBlock === "clip-length") return input.mediaCopy.clipLengthInvalid;
+    if (input.capabilityBlock === "prompt") return input.mediaCopy.needPrompt;
     return null;
   }
   if (input.signedIn && input.referenceUploading) return input.mediaCopy.uploadingWait;

@@ -12,7 +12,15 @@ import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i
 import { getTaskAspectRatio, toCssAspectRatio } from "../../../marketing/lib/marketing-tools-api";
 import type { PublicLongImageReference } from "./long-image-public-controls";
 import { LongImagePublicControls } from "./long-image-public-controls";
-import { PublicModelGeneratorShell } from "./public-model-generator-shell";
+import { publicMediaUiCopy } from "./public-media-copy";
+import {
+  type PublicModelGeneratorModeTabs,
+  PublicModelGeneratorShell,
+} from "./public-model-generator-shell";
+import {
+  type PublicReferenceImageItem,
+  PublicReferenceMediaDock,
+} from "./public-reference-media-dock";
 
 type Copy = (typeof modelGeneratorCopy)[MarketingLocale];
 type RunnerCopy = (typeof componentCopy)[MarketingLocale]["marketingToolRunner"];
@@ -20,6 +28,7 @@ type ToolStatus = "idle" | "submitting" | "polling" | "succeeded" | "failed";
 
 export function ModelGeneratorFrame(props: {
   active: boolean;
+  addImageReferenceFiles: (files: readonly File[]) => void;
   addLongImageFiles: (files: FileList | readonly File[] | null) => void;
   applyModelSelection: (modelId: AIModel, prompt?: MarketingPrompt) => void;
   aspectAndCredits: ReactNode;
@@ -30,7 +39,10 @@ export function ModelGeneratorFrame(props: {
   changeLongImageSkill: (skill: KlingLongImageSkill) => void;
   controls?: ReactNode;
   copy: Copy;
+  creditsBadge?: ReactNode;
+  deleteImageReference: (id: string) => void;
   deleteLongImageReference: (id: string) => void;
+  disabledHint?: string | null;
   error: string | null;
   handleAuthenticated: () => Promise<void>;
   handleAuthOpenChange: (open: boolean) => void;
@@ -38,6 +50,8 @@ export function ModelGeneratorFrame(props: {
   handlePromptSelect: (slug: string) => void;
   hidePromptExamples: boolean;
   hydrated: boolean;
+  imageReferences: readonly PublicReferenceImageItem[];
+  insertMentionIntoPrompt: (token: string) => void;
   isContinuing: boolean;
   isLongImage: boolean;
   isPilotPresentation: boolean;
@@ -48,6 +62,7 @@ export function ModelGeneratorFrame(props: {
   longImageReferences: readonly PublicLongImageReference[];
   longImageRole: KlingLongImageRole;
   longImageSkill: KlingLongImageSkill;
+  maxReferenceImages: number;
   model: AIModel;
   page: Pick<MarketingModelPage, "modelId" | "route" | "slug" | "title">;
   preview?: { alt: string; src: string };
@@ -86,6 +101,21 @@ export function ModelGeneratorFrame(props: {
   }
 
   const busy = props.active || props.status === "submitting";
+  const mediaCopy = publicMediaUiCopy[props.locale];
+  const modeTabs: PublicModelGeneratorModeTabs | undefined =
+    props.isLongImage && copy.longImage
+      ? {
+          disabled: busy,
+          items: [
+            { id: "ecommerce", label: copy.longImage.ecommerce },
+            { id: "webpage", label: copy.longImage.webpage },
+          ],
+          onChange: (value) =>
+            props.changeLongImageSkill(value === "webpage" ? "webpage" : "ecommerce"),
+          testId: "long-image-mode-tabs",
+          value: props.longImageSkill,
+        }
+      : undefined;
 
   return (
     <PublicModelGeneratorShell
@@ -99,9 +129,11 @@ export function ModelGeneratorFrame(props: {
       consoleLabel={copy.console}
       dataHydrated={props.hydrated}
       dataModel={props.model}
+      disabledHint={props.disabledHint}
       formMode="button"
       isSignedIn={props.isSignedIn}
       locale={props.locale}
+      modeTabs={modeTabs}
       onAuthenticated={props.handleAuthenticated}
       onAuthOpenChange={props.handleAuthOpenChange}
       onSubmit={props.submitGeneration}
@@ -127,13 +159,14 @@ export function ModelGeneratorFrame(props: {
       }
       sectionRef={props.runnerRef}
       showSubmitIcon
+      submitBadge={props.creditsBadge}
       submitDisabled={!props.canSubmit || props.sessionPending}
       submitLabel={props.isSignedIn ? copy.generate : copy.signIn}
       title={page.title}
     >
       {props.availableModels.length > 1 ? (
-        <label className="mt-5 grid gap-2 text-sm" htmlFor={`${page.slug}-model`}>
-          {copy.model}
+        <label className="mt-4 grid gap-1.5 text-xs" htmlFor={`${page.slug}-model`}>
+          <span className="text-muted-foreground">{copy.model}</span>
           <MarketingSelect
             disabled={busy}
             id={`${page.slug}-model`}
@@ -148,15 +181,47 @@ export function ModelGeneratorFrame(props: {
           />
         </label>
       ) : null}
-      {props.controls ? <div className="mt-5">{props.controls}</div> : null}
-      <label className="mt-5 font-medium text-sm" htmlFor={`${page.slug}-prompt`}>
+      {props.controls ? <div className="mt-4">{props.controls}</div> : null}
+      {props.isLongImage && copy.longImage ? (
+        <LongImagePublicControls
+          copy={copy.longImage}
+          disabled={busy}
+          length={props.longImageLength}
+          locale={props.locale}
+          maxReferences={props.longImageSkill === "ecommerce" ? 3 : 2}
+          onAddFiles={(files) => void props.addLongImageFiles(files)}
+          onLength={props.setLongImageLength}
+          onRemove={props.deleteLongImageReference}
+          onRole={props.setLongImageRole}
+          referenceError={props.longImageReferenceError}
+          references={props.longImageReferences}
+          role={props.longImageRole}
+          skill={props.longImageSkill}
+        />
+      ) : null}
+      {!props.isLongImage && props.maxReferenceImages > 0 ? (
+        <PublicReferenceMediaDock
+          acceptImage="image/png,image/jpeg,image/webp"
+          copy={mediaCopy}
+          disabled={busy}
+          images={props.imageReferences}
+          inputIdPrefix={`${page.slug}-ref`}
+          maxImages={props.maxReferenceImages}
+          onAddImages={props.addImageReferenceFiles}
+          onInsertMention={props.insertMentionIntoPrompt}
+          onRemoveImage={props.deleteImageReference}
+          testId={`${page.slug}-references`}
+          title={`${mediaCopy.referenceImagesTitle} (${mediaCopy.optional})`}
+        />
+      ) : null}
+      <label className="mt-4 font-medium text-sm" htmlFor={`${page.slug}-prompt`}>
         {props.promptLabel ?? copy.prompt}
       </label>
       {props.promptHint ? (
         <p className="mt-1.5 text-muted-foreground text-xs leading-5">{props.promptHint}</p>
       ) : null}
       <textarea
-        className="public-tool-textarea mt-2 w-full rounded-xl border border-input bg-background p-4 text-sm leading-6"
+        className="public-tool-textarea mt-2 w-full rounded-xl border border-input bg-background p-3.5 text-sm leading-6"
         id={`${page.slug}-prompt`}
         maxLength={props.promptMaxLength}
         minLength={props.promptMinLength}
@@ -164,7 +229,7 @@ export function ModelGeneratorFrame(props: {
         ref={props.promptTextareaRef}
         value={props.prompt}
       />
-      {!props.hidePromptExamples && props.prompts.length > 1 ? (
+      {!props.hidePromptExamples && !props.isLongImage && props.prompts.length > 1 ? (
         <div className="mt-3 flex flex-wrap gap-2">
           {props.prompts.map((item) => (
             <button
@@ -198,25 +263,7 @@ export function ModelGeneratorFrame(props: {
           {runnerCopy.fillVariablesToGenerate}: {props.unresolvedVariables.join(", ")}
         </p>
       ) : null}
-      {props.isLongImage && copy.longImage ? (
-        <LongImagePublicControls
-          copy={copy.longImage}
-          disabled={busy}
-          length={props.longImageLength}
-          locale={props.locale}
-          maxReferences={props.longImageSkill === "ecommerce" ? 3 : 2}
-          onAddFiles={(files) => void props.addLongImageFiles(files)}
-          onLength={props.setLongImageLength}
-          onRemove={props.deleteLongImageReference}
-          onRole={props.setLongImageRole}
-          onSkill={props.changeLongImageSkill}
-          referenceError={props.longImageReferenceError}
-          references={props.longImageReferences}
-          role={props.longImageRole}
-          skill={props.longImageSkill}
-        />
-      ) : null}
-      <div className="mt-5">{props.aspectAndCredits}</div>
+      <div className="mt-4">{props.aspectAndCredits}</div>
     </PublicModelGeneratorShell>
   );
 }

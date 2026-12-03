@@ -233,6 +233,7 @@ export const aiVideoGenerator: VideoIntentPage = {
   modelIds: [
     "seedance-2.5",
     "seedance-2.0",
+    "magi-2",
     "kling-v3-pro",
     "veo-3.1-generate-preview",
     "veo-3.1-fast-generate-preview",

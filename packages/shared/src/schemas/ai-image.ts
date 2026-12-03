@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { IMAGE_MODEL_REGISTRY, isVideoDurationInRange } from "../config/model-registry";
+import {
+  IMAGE_MODEL_REGISTRY,
+  isVideoDurationInRange,
+  resolvePublicVideoMaxReferenceImages,
+  VIDEO_MODEL_REGISTRY,
+} from "../config/model-registry";
 import {
   GIF_DEFAULT_FRAME_COUNT,
   GIF_FRAME_DURATION_STEP_MS,
@@ -420,33 +425,51 @@ export const marketingVideoGenerateSchema = z
         path: ["duration"],
       });
     }
-    if (value.model !== "magi-2") {
-      if (value.prompt.length > 6000) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Prompt is too long",
-          path: ["prompt"],
-        });
-      }
-      if ((value.referenceImages?.length ?? 0) > 2) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Maximum 2 reference images allowed",
-          path: ["referenceImages"],
-        });
-      }
-      if (
-        value.referenceVideos?.length ||
-        value.referenceAudios?.length ||
-        value.startImage ||
-        value.endImage
-      ) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "This model does not accept MAGI-2 reference media",
-          path: ["model"],
-        });
-      }
+    const config = VIDEO_MODEL_REGISTRY[value.model];
+    const maxPromptLength = config.promptMaxLength ?? 6000;
+    if (value.prompt.length > maxPromptLength) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Prompt is too long",
+        path: ["prompt"],
+      });
+    }
+    const maxRefImages = resolvePublicVideoMaxReferenceImages(config);
+    if ((value.referenceImages?.length ?? 0) > maxRefImages) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Maximum ${maxRefImages} reference images allowed`,
+        path: ["referenceImages"],
+      });
+    }
+    if ((value.startImage || value.endImage) && !config.supportsStartEndFrames) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "This model does not support start/end frames",
+        path: ["startImage"],
+      });
+    }
+    const maxRefVideos = config.maxReferenceVideos ?? 0;
+    if ((value.referenceVideos?.length ?? 0) > maxRefVideos) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          maxRefVideos > 0
+            ? `Maximum ${maxRefVideos} reference videos allowed`
+            : "This model does not accept reference videos",
+        path: ["referenceVideos"],
+      });
+    }
+    const maxRefAudios = config.maxReferenceAudios ?? 0;
+    if ((value.referenceAudios?.length ?? 0) > maxRefAudios) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          maxRefAudios > 0
+            ? `Maximum ${maxRefAudios} reference audio clips allowed`
+            : "This model does not accept reference audio",
+        path: ["referenceAudios"],
+      });
     }
   });
 

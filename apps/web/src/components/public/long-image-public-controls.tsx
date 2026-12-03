@@ -42,7 +42,6 @@ export function LongImagePublicControls({
   onLength,
   onRemove,
   onRole,
-  onSkill,
   referenceError,
   references,
   role,
@@ -57,7 +56,6 @@ export function LongImagePublicControls({
   onLength: (length: KlingLongImageLength) => void;
   onRemove: (id: string) => void;
   onRole: (role: KlingLongImageRole) => void;
-  onSkill: (skill: KlingLongImageSkill) => void;
   referenceError: string | null;
   references: readonly PublicLongImageReference[];
   role: KlingLongImageRole;
@@ -77,36 +75,7 @@ export function LongImagePublicControls({
   }));
 
   return (
-    <div className="mt-5 grid gap-3">
-      <label className="grid min-w-0 gap-1.5 text-sm" htmlFor={`${inputId}-mode`}>
-        <span className="text-muted-foreground text-xs">{copy.mode}</span>
-        <MarketingSelect
-          disabled={disabled}
-          id={`${inputId}-mode`}
-          onValueChange={(value) => onSkill(value === "webpage" ? "webpage" : "ecommerce")}
-          options={[
-            { label: copy.ecommerce, value: "ecommerce" },
-            { label: copy.webpage, value: "webpage" },
-          ]}
-          value={skill}
-        />
-      </label>
-      {skill === "ecommerce" ? (
-        <label className="grid min-w-0 gap-1.5 text-sm" htmlFor={`${inputId}-length`}>
-          <span className="text-muted-foreground text-xs">{copy.length}</span>
-          <MarketingSelect
-            disabled={disabled}
-            id={`${inputId}-length`}
-            onValueChange={(value) => onLength(readLength(value))}
-            options={[
-              { label: copy.short, value: "short" },
-              { label: copy.medium, value: "medium" },
-              { label: copy.long, value: "long" },
-            ]}
-            value={length}
-          />
-        </label>
-      ) : null}
+    <div className="mt-4 grid gap-3">
       <div className="grid gap-1.5">
         <PublicReferenceMediaDock
           acceptImage="image/jpeg,image/png"
@@ -134,6 +103,22 @@ export function LongImagePublicControls({
                 { label: copy.subject, value: "subject" },
               ]}
               value={role}
+            />
+          </label>
+        ) : null}
+        {skill === "ecommerce" ? (
+          <label className="mt-1 grid min-w-0 gap-1.5 text-sm" htmlFor={`${inputId}-length`}>
+            <span className="text-muted-foreground text-xs">{copy.length}</span>
+            <MarketingSelect
+              disabled={disabled}
+              id={`${inputId}-length`}
+              onValueChange={(value) => onLength(readLength(value))}
+              options={[
+                { label: copy.short, value: "short" },
+                { label: copy.medium, value: "medium" },
+                { label: copy.long, value: "long" },
+              ]}
+              value={length}
             />
           </label>
         ) : null}

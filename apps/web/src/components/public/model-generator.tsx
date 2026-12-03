@@ -19,6 +19,7 @@ import {
   generateMarketingToolImage,
   getMarketingToolTask,
   type MarketingToolTask,
+  uploadMarketingToolImage,
 } from "@/lib/marketing-tool-client";
 import { pollTask } from "@/lib/poll-task";
 import { modelGeneratorCopy } from "../../../marketing/components/marketing/marketing-model-generator-copy";
@@ -36,6 +37,7 @@ import {
   writeStorage,
 } from "../../../marketing/lib/marketing-tools-api";
 import { extractPromptVariables } from "../../../marketing/lib/prompt-quality";
+import { insertPromptToken } from "./insert-prompt-token";
 import {
   appendLongImageReferences,
   type PublicLongImageReference,
@@ -44,6 +46,15 @@ import {
   uploadLongImageRequest,
 } from "./long-image-public-controls";
 import { ModelGeneratorFrame } from "./model-generator-frame";
+import { publicMediaUiCopy } from "./public-media-copy";
+import type { PublicReferenceImageItem } from "./public-reference-media-dock";
+
+type LocalImageReference = {
+  file: File;
+  id: string;
+  name: string;
+  previewUrl: string;
+};
 
 type PreparedPrompt = {
   prompt: string;
@@ -109,6 +120,10 @@ export function ModelGenerator({
   const [longImageRole, setLongImageRole] = useState<KlingLongImageRole>("style");
   const [longImageReferences, setLongImageReferences] = useState<PublicLongImageReference[]>([]);
   const [longImageReferenceError, setLongImageReferenceError] = useState<string | null>(null);
+  const [imageReferences, setImageReferences] = useState<LocalImageReference[]>([]);
+  const imageReferencesRef = useRef(imageReferences);
+  imageReferencesRef.current = imageReferences;
+  const maxReferenceImages = !isLongImage ? (activeConfig.maxReferenceImages ?? 0) : 0;
   const runnerRef = useRef<HTMLElement | null>(null);
   const promptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const autoSubmittedRef = useRef(false);
@@ -165,6 +180,11 @@ export function ModelGenerator({
       );
       setImageSize(getPromptImageSize(promptForRatio, nextModel.supportedSizes));
       setQuality("medium");
+      const nextMaxRefs = nextModel.longImage ? 0 : (nextModel.maxReferenceImages ?? 0);
+      setImageReferences((current) => {
+        for (const removed of current.slice(nextMaxRefs)) URL.revokeObjectURL(removed.previewUrl);
+        return current.slice(0, nextMaxRefs);
+      });
     },
     [],
   );
@@ -197,6 +217,7 @@ export function ModelGenerator({
       pendingGenerationTokenRef.current = null;
       submittingRef.current = false;
       removeStorage(pendingGenerateKey);
+      for (const ref of imageReferencesRef.current) URL.revokeObjectURL(ref.previewUrl);
     };
   }, [pendingGenerateKey]);
 
@@ -239,7 +260,26 @@ export function ModelGenerator({
         longImageReferences.length,
         longImageQuote,
       )
-    : estimateMarketingToolImageCredits(model, aspectRatio as AspectRatio, imageSize, quality, 0);
+    : estimateMarketingToolImageCredits(
+        model,
+        aspectRatio as AspectRatio,
+        imageSize,
+        quality,
+        imageReferences.length,
+      );
+  const mediaCopy = publicMediaUiCopy[locale];
+  const creditsBadge =
+    typeof credits === "number" ? (
+      <>
+        <strong>{credits}</strong> {mediaCopy.creditsUnit}
+      </>
+    ) : null;
+  let disabledHint: string | null = null;
+  if (isLongImage && longImageSkill === "ecommerce" && !longImageReferencesReady) {
+    disabledHint = mediaCopy.needLongImagePhotos;
+  } else if (prompt.trim().length < promptMinLength) {
+    disabledHint = mediaCopy.needPrompt;
+  }
   const activeTaskId = active ? task?.id : null;
   const isPilotPresentation = presentation === "pilot";
   const { trackMarketingToolEvent, trackResultReady } = useMarketingToolAnalytics({
@@ -320,6 +360,12 @@ export function ModelGenerator({
             skill: longImageSkill,
           })
         : null;
+      const uploadedImageRefs: string[] = [];
+      if (!isLongImage && imageReferences.length > 0) {
+        for (const reference of imageReferences) {
+          uploadedImageRefs.push(await uploadMarketingToolImage(reference.file));
+        }
+      }
       const data = await generateImage({
         aspectRatio: (isLongImage ? "1:1" : aspectRatio) as AspectRatio,
         imageSize: isLongImage && imageSize !== "2K" ? "1K" : imageSize,
@@ -331,7 +377,10 @@ export function ModelGenerator({
               longImage: longImageRequest.longImage,
               referenceImageUrls: longImageRequest.referenceImageUrls,
             }
-          : { quality }),
+          : {
+              quality,
+              ...(uploadedImageRefs.length > 0 ? { referenceImageUrls: uploadedImageRefs } : {}),
+            }),
         toolSlug: modelIds?.length ? "model-generator" : page.slug,
       });
       if (!mountedRef.current || generationRun !== generationRunRef.current) return;
@@ -373,6 +422,7 @@ export function ModelGenerator({
     aspectRatio,
     canSubmit,
     hydrated,
+    imageReferences,
     imageSize,
     isLongImage,
     isSignedIn,
@@ -603,6 +653,57 @@ export function ModelGenerator({
     setLongImageSkill(nextSkill);
     setLongImageReferenceError(null);
     setLongImageReferences((current) => trimLongImageReferences(current, nextSkill));
+    const matchingPrompt = prompts.find(
+      (item) => item.suggestedParams.longImageSkill === nextSkill,
+    );
+    if (matchingPrompt && matchingPrompt.slug !== selectedPromptSlug) {
+      handlePromptSelect(matchingPrompt.slug);
+    }
+  };
+
+  const addImageReferenceFiles = (files: readonly File[]) => {
+    if (maxReferenceImages <= 0 || files.length === 0) return;
+    setImageReferences((current) => {
+      const remaining = Math.max(0, maxReferenceImages - current.length);
+      if (remaining === 0) return current;
+      const next = [...current];
+      for (const file of files.slice(0, remaining)) {
+        if (!file.type.startsWith("image/")) continue;
+        next.push({
+          file,
+          id: crypto.randomUUID(),
+          name: file.name,
+          previewUrl: URL.createObjectURL(file),
+        });
+      }
+      return next;
+    });
+  };
+
+  const deleteImageReference = (id: string) => {
+    setImageReferences((current) => {
+      const removed = current.find((item) => item.id === id);
+      if (removed) URL.revokeObjectURL(removed.previewUrl);
+      return current.filter((item) => item.id !== id);
+    });
+  };
+
+  const insertMentionIntoPrompt = (token: string) => {
+    const textarea = promptTextareaRef.current;
+    const selection =
+      textarea &&
+      typeof textarea.selectionStart === "number" &&
+      typeof textarea.selectionEnd === "number"
+        ? { end: textarea.selectionEnd, start: textarea.selectionStart }
+        : null;
+    const { nextCursor, nextPrompt } = insertPromptToken(prompt, token, selection);
+    setPrompt(nextPrompt);
+    if (textarea) {
+      window.requestAnimationFrame(() => {
+        textarea.focus();
+        textarea.setSelectionRange(nextCursor, nextCursor);
+      });
+    }
   };
 
   const deleteLongImageReference = (id: string) => {
@@ -628,54 +729,67 @@ export function ModelGenerator({
       ? selectedPrompt
       : undefined;
 
-  const aspectAndCredits = (
-    <div className="grid grid-cols-2 gap-3 text-sm">
-      {isLongImage ? null : (
-        <label className="grid min-w-0 gap-1.5" htmlFor={`${page.slug}-aspect-ratio`}>
-          <span className="text-muted-foreground text-xs">{copy.aspectRatio}</span>
-          <MarketingSelect
-            id={`${page.slug}-aspect-ratio`}
-            onValueChange={setAspectRatio}
-            options={activeAspectRatios.map((ratio) => ({ label: ratio, value: ratio }))}
-            value={aspectRatio}
-          />
-        </label>
-      )}
-      {activeConfig.supportedSizes.length > 1 ? (
-        <label className="grid min-w-0 gap-1.5" htmlFor={`${page.slug}-image-size`}>
-          <span className="text-muted-foreground text-xs">{copy.resolution}</span>
-          <MarketingSelect
-            id={`${page.slug}-image-size`}
-            onValueChange={(value) => setImageSize(value as ImageSize)}
-            options={activeConfig.supportedSizes.map((size) => ({ label: size, value: size }))}
-            value={imageSize}
-          />
-        </label>
-      ) : null}
-      {activeConfig.supportsQuality ? (
-        <label className="grid min-w-0 gap-1.5" htmlFor={`${page.slug}-quality`}>
-          <span className="text-muted-foreground text-xs">{copy.quality}</span>
-          <MarketingSelect
-            id={`${page.slug}-quality`}
-            onValueChange={(value) => setQuality(value as ImageQuality)}
-            options={(["low", "medium", "high"] as const).map((value) => ({
-              label: value,
-              value,
-            }))}
-            value={quality}
-          />
-        </label>
-      ) : null}
-      <div className="grid min-w-0 gap-1.5 rounded-xl bg-muted/55 px-3 py-2">
-        <span className="text-muted-foreground text-xs">{copy.credits}</span>
-        <strong>{credits ?? "-"}</strong>
+  const imageReferenceItems: PublicReferenceImageItem[] = imageReferences.map((item, index) => ({
+    id: item.id,
+    mentionToken: `@image${index + 1}`,
+    name: item.name,
+    previewUrl: item.previewUrl,
+  }));
+
+  const parameterCount =
+    Number(!isLongImage) +
+    Number(activeConfig.supportedSizes.length > 1) +
+    Number(Boolean(activeConfig.supportsQuality));
+  let parameterGridCols = "grid-cols-2";
+  if (parameterCount === 1) parameterGridCols = "grid-cols-1";
+  else if (parameterCount >= 3) parameterGridCols = "grid-cols-3";
+
+  const aspectAndCredits =
+    parameterCount > 0 ? (
+      <div className={`grid ${parameterGridCols} gap-2.5 text-sm`}>
+        {isLongImage ? null : (
+          <label className="grid min-w-0 gap-1.5" htmlFor={`${page.slug}-aspect-ratio`}>
+            <span className="text-muted-foreground text-xs">{copy.aspectRatio}</span>
+            <MarketingSelect
+              id={`${page.slug}-aspect-ratio`}
+              onValueChange={setAspectRatio}
+              options={activeAspectRatios.map((ratio) => ({ label: ratio, value: ratio }))}
+              value={aspectRatio}
+            />
+          </label>
+        )}
+        {activeConfig.supportedSizes.length > 1 ? (
+          <label className="grid min-w-0 gap-1.5" htmlFor={`${page.slug}-image-size`}>
+            <span className="text-muted-foreground text-xs">{copy.resolution}</span>
+            <MarketingSelect
+              id={`${page.slug}-image-size`}
+              onValueChange={(value) => setImageSize(value as ImageSize)}
+              options={activeConfig.supportedSizes.map((size) => ({ label: size, value: size }))}
+              value={imageSize}
+            />
+          </label>
+        ) : null}
+        {activeConfig.supportsQuality ? (
+          <label className="grid min-w-0 gap-1.5" htmlFor={`${page.slug}-quality`}>
+            <span className="text-muted-foreground text-xs">{copy.quality}</span>
+            <MarketingSelect
+              id={`${page.slug}-quality`}
+              onValueChange={(value) => setQuality(value as ImageQuality)}
+              options={(["low", "medium", "high"] as const).map((value) => ({
+                label: value,
+                value,
+              }))}
+              value={quality}
+            />
+          </label>
+        ) : null}
       </div>
-    </div>
-  );
+    ) : null;
 
   return (
     <ModelGeneratorFrame
       active={active}
+      addImageReferenceFiles={addImageReferenceFiles}
       addLongImageFiles={addLongImageFiles}
       applyModelSelection={applyModelSelection}
       aspectAndCredits={aspectAndCredits}
@@ -686,7 +800,10 @@ export function ModelGenerator({
       changeLongImageSkill={changeLongImageSkill}
       controls={controls}
       copy={copy}
+      creditsBadge={creditsBadge}
+      deleteImageReference={deleteImageReference}
       deleteLongImageReference={deleteLongImageReference}
+      disabledHint={disabledHint}
       error={error}
       handleAuthenticated={handleAuthenticated}
       handleAuthOpenChange={handleAuthOpenChange}
@@ -694,6 +811,8 @@ export function ModelGenerator({
       handlePromptSelect={handlePromptSelect}
       hidePromptExamples={hidePromptExamples}
       hydrated={hydrated}
+      imageReferences={imageReferenceItems}
+      insertMentionIntoPrompt={insertMentionIntoPrompt}
       isContinuing={isContinuing}
       isLongImage={isLongImage}
       isPilotPresentation={isPilotPresentation}
@@ -704,6 +823,7 @@ export function ModelGenerator({
       longImageReferences={longImageReferences}
       longImageRole={longImageRole}
       longImageSkill={longImageSkill}
+      maxReferenceImages={maxReferenceImages}
       model={model}
       page={page}
       preview={preview}

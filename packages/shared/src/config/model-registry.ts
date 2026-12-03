@@ -57,12 +57,23 @@ export interface VideoModelConfig {
   provider: AIProvider;
   supportedDurations: number[];
   supportedAspectRatios: VideoAspectRatio[];
+  /** Optional aspect ratios specific to first/last-frame mode (e.g. MAGI-2 drops 21:9 and adds auto). */
+  imageModeAspectRatios?: VideoAspectRatio[];
   supportedResolutions?: VideoResolution[];
   supportsVideoEdit?: boolean;
   supportsStartEndFrames?: boolean;
   /** Provider exposes an audio on/off field for this model (VI05 audio switch). */
   supportsAudio?: boolean;
   maxReferenceImages?: number;
+  /** Public marketing reference-image cap (defaults to min(maxReferenceImages, 2) when unset). */
+  publicMaxReferenceImages?: number;
+  maxReferenceVideos?: number;
+  maxReferenceAudios?: number;
+  maxReferenceTotalSeconds?: number;
+  minReferenceClipSeconds?: number;
+  maxReferenceClipSeconds?: number;
+  /** Public prompt character cap (defaults to 6000). */
+  promptMaxLength?: number;
   /** Used when a saved duration is not legal for the model. */
   defaultDuration?: number;
 }
@@ -554,12 +565,65 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
     supportedDurations: Array.from({ length: 27 }, (_, index) => index + 4),
     defaultDuration: 5,
     supportedAspectRatios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
+    imageModeAspectRatios: ["auto", "16:9", "9:16", "1:1", "4:3", "3:4"],
     supportedResolutions: ["1080p"],
     supportsStartEndFrames: true,
     supportsAudio: true,
     maxReferenceImages: 10,
+    publicMaxReferenceImages: 10,
+    maxReferenceVideos: 5,
+    maxReferenceAudios: 5,
+    maxReferenceTotalSeconds: 30,
+    minReferenceClipSeconds: 2,
+    maxReferenceClipSeconds: 30,
+    promptMaxLength: 15_000,
   },
 };
+
+export type PublicVideoInputTab = "text" | "image" | "reference";
+
+/** Effective reference-image cap for public marketing video endpoints. */
+export function resolvePublicVideoMaxReferenceImages(
+  model: Pick<VideoModelConfig, "maxReferenceImages" | "publicMaxReferenceImages">,
+): number {
+  if (typeof model.publicMaxReferenceImages === "number") {
+    return Math.max(0, model.publicMaxReferenceImages);
+  }
+  const max = model.maxReferenceImages ?? 0;
+  return max > 0 ? Math.min(max, 2) : 0;
+}
+
+/** Valid aspect ratios for the given video model and public input mode. */
+export function resolveVideoAspectRatiosForMode(
+  model: Pick<VideoModelConfig, "supportedAspectRatios" | "imageModeAspectRatios">,
+  mode: PublicVideoInputTab,
+): VideoAspectRatio[] {
+  if (mode === "image" && model.imageModeAspectRatios?.length) {
+    return model.imageModeAspectRatios;
+  }
+  return model.supportedAspectRatios;
+}
+
+/** Supported public input tabs derived purely from a video model's capability metadata. */
+export function resolvePublicVideoInputTabs(
+  model: Pick<
+    VideoModelConfig,
+    | "supportsStartEndFrames"
+    | "maxReferenceImages"
+    | "publicMaxReferenceImages"
+    | "maxReferenceVideos"
+    | "maxReferenceAudios"
+  >,
+): PublicVideoInputTab[] {
+  const tabs: PublicVideoInputTab[] = ["text"];
+  if (model.supportsStartEndFrames) tabs.push("image");
+  const hasReferences =
+    resolvePublicVideoMaxReferenceImages(model) > 0 ||
+    (model.maxReferenceVideos ?? 0) > 0 ||
+    (model.maxReferenceAudios ?? 0) > 0;
+  if (hasReferences) tabs.push("reference");
+  return tabs;
+}
 
 /** supportedDurations is ascending. The range is inclusive; discrete lists are enforced separately. */
 export function resolveVideoDuration(

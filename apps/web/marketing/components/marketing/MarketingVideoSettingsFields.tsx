@@ -4,8 +4,6 @@ import { MarketingSelect } from "@/components/ui/marketing-select";
 
 type Props = {
   aspectRatio: VideoAspectRatio;
-  credits: number;
-  creditsLabel: string;
   duration: number;
   durationLabel: string;
   locked: boolean;
@@ -17,15 +15,14 @@ type Props = {
   resolutionLabel: string;
   resolutions: readonly VideoResolution[] | undefined;
   secondsLabel: string;
+  slug: string;
   supportedAspectRatios: readonly VideoAspectRatio[];
   supportedDurations: readonly number[];
 };
 
-/** Duration / ratio / resolution / credit quote fields of the video workbench. */
+/** Duration / ratio / resolution parameter row of the shared video workbench. */
 export function MarketingVideoSettingsFields({
   aspectRatio,
-  credits,
-  creditsLabel,
   duration,
   durationLabel,
   locked,
@@ -37,16 +34,20 @@ export function MarketingVideoSettingsFields({
   resolutionLabel,
   resolutions,
   secondsLabel,
+  slug,
   supportedAspectRatios,
   supportedDurations,
 }: Props) {
   const durationFieldId = useId();
   const ratioFieldId = useId();
   const resolutionFieldId = useId();
+  const hasResolution = Boolean(resolutions?.length);
+  const singleResolution = resolutions?.length === 1 ? resolutions[0] : null;
+
   return (
-    <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
+    <div className={`mt-4 grid gap-2.5 text-xs ${hasResolution ? "grid-cols-3" : "grid-cols-2"}`}>
       <label className="grid gap-1.5" htmlFor={durationFieldId}>
-        {durationLabel}
+        <span className="text-muted-foreground">{durationLabel}</span>
         <MarketingSelect
           disabled={locked}
           id={durationFieldId}
@@ -59,7 +60,7 @@ export function MarketingVideoSettingsFields({
         />
       </label>
       <label className="grid gap-1.5" htmlFor={ratioFieldId}>
-        {ratioLabel}
+        <span className="text-muted-foreground">{ratioLabel}</span>
         <MarketingSelect
           disabled={locked}
           id={ratioFieldId}
@@ -68,9 +69,20 @@ export function MarketingVideoSettingsFields({
           value={aspectRatio}
         />
       </label>
-      {resolutions?.length ? (
+      {singleResolution ? (
+        <div className="grid gap-1.5">
+          <span className="text-muted-foreground">{resolutionLabel}</span>
+          <p
+            className="flex h-11 items-center rounded-xl border border-input bg-muted/30 px-3 font-medium text-sm"
+            data-testid={`${slug}-resolution`}
+          >
+            {singleResolution}
+          </p>
+        </div>
+      ) : null}
+      {hasResolution && !singleResolution && resolutions ? (
         <label className="grid gap-1.5" htmlFor={resolutionFieldId}>
-          {resolutionLabel}
+          <span className="text-muted-foreground">{resolutionLabel}</span>
           <MarketingSelect
             disabled={locked}
             id={resolutionFieldId}
@@ -80,10 +92,6 @@ export function MarketingVideoSettingsFields({
           />
         </label>
       ) : null}
-      <div className="grid gap-1.5 rounded-xl bg-muted/55 px-3 py-2">
-        <span className="text-muted-foreground">{creditsLabel}</span>
-        <strong>{credits}</strong>
-      </div>
     </div>
   );
 }

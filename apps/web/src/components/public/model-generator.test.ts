@@ -22,6 +22,7 @@ function loadLocalModule(name: string, requireImpl: (name: string) => Value) {
   else if (name.includes("public-reference-media-dock"))
     fileName = "public-reference-media-dock.tsx";
   else if (name.includes("public-media-copy")) fileName = "public-media-copy.ts";
+  else if (name.includes("insert-prompt-token")) fileName = "insert-prompt-token.ts";
   else if (name.includes("frame")) fileName = "model-generator-frame.tsx";
   const cached = localModules.get(fileName);
   if (cached) return cached;
@@ -173,7 +174,8 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
       name.includes("long-image-public-controls") ||
       name.includes("public-model-generator-shell") ||
       name.includes("public-reference-media-dock") ||
-      name.includes("public-media-copy")
+      name.includes("public-media-copy") ||
+      name.includes("insert-prompt-token")
     ) {
       return loadLocalModule(name, requireModule);
     }
@@ -678,11 +680,9 @@ test("Kling long image sends webpage settings without length, aspect, or quality
       },
     ],
   });
-  const mode = h
-    .findAll("select")
-    .find((select) => select.options?.some((option: Value) => option.value === "webpage"));
-  assert.ok(mode);
-  assert.equal(mode.value, "webpage");
+  const webpageTab = h.findByTestId("long-image-mode-tabs-webpage");
+  assert.ok(webpageTab);
+  assert.equal(webpageTab["aria-selected"], true);
   assert.equal(
     h
       .findAll("select")

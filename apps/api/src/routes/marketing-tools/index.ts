@@ -70,7 +70,7 @@ const generateMarketingToolSchema = z
     imageSize: imageSizeSchema.default("1K"),
     numberOfImages: z.coerce.number().int().min(1).max(4).default(1),
     quality: imageQualitySchema.optional(),
-    referenceImages: z.array(marketingToolImageUrlSchema).max(3).optional(),
+    referenceImages: z.array(marketingToolImageUrlSchema).max(16).optional(),
     width: z.number().int().positive().optional(),
     height: z.number().int().positive().optional(),
     midjourneyOptions: midjourneyOptionsSchema.optional(),
@@ -148,6 +148,15 @@ function normalizeImageRequest(
   if (imageCount > modelConfig.maxImages) {
     throw new GenerationTaskSubmissionError(
       `Model ${modelConfig.name} supports at most ${modelConfig.maxImages} images per request`,
+      400,
+      "BAD_REQUEST",
+    );
+  }
+
+  const maxReferenceImages = Math.max(modelConfig.maxReferenceImages ?? 0, 3);
+  if ((data.referenceImages?.length ?? 0) > maxReferenceImages) {
+    throw new GenerationTaskSubmissionError(
+      `Model ${modelConfig.name} supports at most ${maxReferenceImages} reference images`,
       400,
       "BAD_REQUEST",
     );

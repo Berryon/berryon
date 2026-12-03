@@ -11,9 +11,13 @@ export type PublicMediaUiCopy = {
   creditsUnit: string;
   dropOrClick: string;
   dropReferencesHint: string;
+  firstFrame: string;
   imageLabel: string;
   insertMentionHint: string;
+  lastFrame: string;
+  modes: { image: string; reference: string; text: string };
   needFirstFrame: string;
+  needLongImagePhotos: string;
   needPrompt: string;
   needReference: string;
   needRequiredPhotos: string;
@@ -21,6 +25,7 @@ export type PublicMediaUiCopy = {
   pasteSupported: string;
   pauseAudio: string;
   playAudio: string;
+  referenceImagesTitle: string;
   remove: string;
   replace: string;
   slotsFull: string;
@@ -43,16 +48,21 @@ export const publicMediaUiCopy: Record<MarketingLocale, PublicMediaUiCopy> = {
     creditsUnit: "credits",
     dropOrClick: "Drop or click",
     dropReferencesHint: "Drop files, paste, or pick below",
+    firstFrame: "First frame",
     imageLabel: "Images",
     insertMentionHint: "Click any @tag to insert it into your prompt.",
+    lastFrame: "Last frame",
+    modes: { image: "First frame", reference: "References", text: "Text" },
     needFirstFrame: "Upload a first frame image to generate.",
+    needLongImagePhotos: "Upload 1–3 product photos to generate.",
     needPrompt: "Enter a prompt to generate.",
-    needReference: "Add at least one reference image, video, or audio clip.",
+    needReference: "Add at least one reference media item.",
     needRequiredPhotos: "Upload the required reference photo(s) to continue.",
     optional: "Optional",
     pasteSupported: "Drop, click, or paste",
     pauseAudio: "Pause audio preview",
     playAudio: "Play audio preview",
+    referenceImagesTitle: "Reference images",
     remove: "Remove",
     replace: "Replace",
     slotsFull: "Maximum references added",
@@ -73,16 +83,21 @@ export const publicMediaUiCopy: Record<MarketingLocale, PublicMediaUiCopy> = {
     creditsUnit: "积分",
     dropOrClick: "拖拽或点击",
     dropReferencesHint: "拖入素材、粘贴或从下方选择",
+    firstFrame: "首帧",
     imageLabel: "图片",
     insertMentionHint: "点击任意 @标签 可直接插入提示词光标处。",
+    lastFrame: "尾帧",
+    modes: { image: "首尾帧", reference: "参考素材", text: "文生视频" },
     needFirstFrame: "请先上传首帧图片后再生成。",
+    needLongImagePhotos: "商品详情需要上传 1–3 张商品参考图。",
     needPrompt: "请先填写提示词。",
-    needReference: "请至少上传 1 个参考图片、视频或音频。",
+    needReference: "请至少上传 1 个参考素材。",
     needRequiredPhotos: "请先上传所需参考图。",
     optional: "可选",
     pasteSupported: "支持拖拽、点击或粘贴",
     pauseAudio: "暂停试听",
     playAudio: "试听音频",
+    referenceImagesTitle: "参考图",
     remove: "移除",
     replace: "替换",
     slotsFull: "参考素材已达上限",
@@ -103,16 +118,21 @@ export const publicMediaUiCopy: Record<MarketingLocale, PublicMediaUiCopy> = {
     creditsUnit: "クレジット",
     dropOrClick: "ドロップ / 選択",
     dropReferencesHint: "ドロップ・貼り付け・下から選択",
+    firstFrame: "最初のフレーム",
     imageLabel: "画像",
     insertMentionHint: "@タグをクリックするとプロンプトに挿入されます。",
+    lastFrame: "最後のフレーム",
+    modes: { image: "フレーム", reference: "参照", text: "テキスト" },
     needFirstFrame: "生成するには最初のフレーム画像をアップロードしてください。",
+    needLongImagePhotos: "商品詳細には 1〜3 枚の商品画像をアップロードしてください。",
     needPrompt: "プロンプトを入力してください。",
-    needReference: "参照画像・動画・音声のいずれかを1つ以上追加してください。",
+    needReference: "参照メディアを1つ以上追加してください。",
     needRequiredPhotos: "必要な参照画像をアップロードしてください。",
     optional: "任意",
     pasteSupported: "ドロップ・選択・貼り付け対応",
     pauseAudio: "音声を一時停止",
     playAudio: "音声を再生",
+    referenceImagesTitle: "参照画像",
     remove: "削除",
     replace: "差し替え",
     slotsFull: "上限に達しました",
@@ -133,16 +153,21 @@ export const publicMediaUiCopy: Record<MarketingLocale, PublicMediaUiCopy> = {
     creditsUnit: "크레딧",
     dropOrClick: "드롭 또는 클릭",
     dropReferencesHint: "파일 드롭, 붙여넣기 또는 아래에서 선택",
+    firstFrame: "첫 프레임",
     imageLabel: "이미지",
     insertMentionHint: "@태그를 클릭하면 프롬프트에 바로 삽입됩니다.",
+    lastFrame: "마지막 프레임",
+    modes: { image: "프레임", reference: "레퍼런스", text: "텍스트" },
     needFirstFrame: "생성하려면 첫 프레임 이미지를 업로드하세요.",
+    needLongImagePhotos: "상품 상세에는 1–3장의 상품 사진을 업로드하세요.",
     needPrompt: "프롬프트를 입력하세요.",
-    needReference: "참고 이미지, 동영상 또는 오디오를 하나 이상 추가하세요.",
+    needReference: "참고 미디어를 하나 이상 추가하세요.",
     needRequiredPhotos: "필수 참고 이미지를 업로드하세요.",
     optional: "선택",
     pasteSupported: "드롭, 클릭 또는 붙여넣기",
     pauseAudio: "오디오 일시정지",
     playAudio: "오디오 미리듣기",
+    referenceImagesTitle: "참고 이미지",
     remove: "제거",
     replace: "교체",
     slotsFull: "최대 개수에 도달했습니다",

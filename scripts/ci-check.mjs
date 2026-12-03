@@ -142,8 +142,24 @@ const WEB_FOCUSED_TEST_MAP = new Map([
     ],
   ],
   [
-    "marketing/components/marketing/Magi2ReferenceControls.tsx",
+    "marketing/components/marketing/video-capability-request.ts",
+    [
+      "marketing/components/marketing/Magi2Generator.test.ts",
+      "marketing/components/marketing/MarketingVideoGenerator.test.ts",
+      "marketing/components/marketing/video-capability-request.test.ts",
+    ],
+  ],
+  [
+    "src/components/public/public-frame-pair-picker.tsx",
     ["marketing/components/marketing/Magi2Generator.test.ts", "src/pages/public/magi-2.test.tsx"],
+  ],
+  [
+    "src/components/public/public-reference-media-dock.tsx",
+    [
+      "marketing/components/marketing/Magi2Generator.test.ts",
+      "src/components/public/model-generator.test.ts",
+      "src/pages/public/ai-dance-generator.test.tsx",
+    ],
   ],
   [
     "src/components/public/public-model-generator.tsx",
