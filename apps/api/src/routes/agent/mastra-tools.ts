@@ -32,6 +32,7 @@ import {
   standardDecompositionAnswer,
 } from "./decompose-intent";
 import { briaDecompositionUnavailable } from "./decomposition-availability";
+import { imageCallOutputCount } from "./deliverables/image-output-count";
 import { type EmitActionContext, emitPreparedToolAction, prepareToolAction } from "./emit-action";
 import { isRedoSourceQuestion, prepareImageEditTarget } from "./image-edit-target";
 import { REFERENCE_NOT_FOUND } from "./image-reference-recovery";
@@ -49,6 +50,19 @@ const MODEL_LAYOUT_POSTCONDITION_UNMET = "MODEL_LAYOUT_POSTCONDITION_UNMET";
 const PRESENTATION_LAYOUT_REQUEST =
   /(?:一页|最终|最后|成稿|交付).{0,40}(?:提案|方案|画板|排版|展示|汇报)|(?:提案|方案|画板|展示|汇报).{0,40}(?:一页|最终|最后|整理|排好|排版)|\b(?:one[- ]page|final|presentation[- ]ready)\b.{0,60}\b(?:proposal|presentation|board|layout)\b|\b(?:proposal|presentation|board)\b.{0,60}\b(?:one[- ]page|final|arrange|layout)\b/i;
 
+export interface GenerationSiblingRepair extends SiblingRepairState {
+  rejected?: ReturnType<typeof generationRepairSlot>[];
+  unrepairable?: number;
+}
+
+export function generationRepairSlot(tool: ToolUseAction, ctx: EmitActionContext) {
+  return {
+    name: tool.name,
+    intent: normalizeArtifactIntent(tool.input),
+    count: tool.name === "generate_image" ? imageCallOutputCount(tool.input, ctx) : 1,
+  };
+}
+
 export function buildMastraTools(input: {
   request: AgentModelSessionRequest;
   emitCtx: EmitActionContext;
@@ -62,7 +76,7 @@ export function buildMastraTools(input: {
   /** Ends the turn after a submitted task, unless a sibling call still needs repair. */
   stopAfterSubmission?: () => void;
   /** Tracks already-submitted tasks and repair budget across sibling repair and question resumes. */
-  siblingRepair?: SiblingRepairState;
+  siblingRepair?: GenerationSiblingRepair;
   finishWithMessage?: (message: string) => void;
   block?: (reason: AgentSubscriptionRequired) => void;
   clearRequiredTool: (toolName: string) => void;
@@ -276,6 +290,19 @@ export function buildMastraTools(input: {
               if (duplicateNotice) return duplicateNotice;
             }
 
+            const rejected = input.siblingRepair?.rejected;
+            let repairIndex = -1;
+            if (definition.costsCredits && rejected?.length) {
+              const candidate = generationRepairSlot(rawAction, input.emitCtx);
+              repairIndex = rejected.findIndex(
+                (slot) =>
+                  slot.name === candidate.name &&
+                  slot.count === candidate.count &&
+                  (!slot.intent || slot.intent === candidate.intent),
+              );
+              if (repairIndex < 0)
+                return "Repair only a rejected piece, preserving its intent and number of outputs.";
+            }
             const startedAt = performance.now();
             const record: ToolRecord = {
               tool: prepared.action.tool,
@@ -333,6 +360,7 @@ export function buildMastraTools(input: {
               }
               if (status.generationTask && input.siblingRepair) {
                 recordSubmittedSiblingCall(rawAction, prepared.action.tool, input.siblingRepair);
+                if (repairIndex >= 0) rejected?.splice(repairIndex, 1);
               }
               let resultText = buildToolResult(prepared.action.tool, input.emitCtx.toolResultTexts);
               if (input.emitCtx.referenceRecovery?.exhausted) {

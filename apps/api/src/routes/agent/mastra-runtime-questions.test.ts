@@ -85,9 +85,24 @@ const second: AgentQuestionPrompt = {
   options: ["red", "blue"],
 };
 
-async function fixture(replies: unknown[][]) {
+async function fixture(replies: unknown[][], expectedImageCounts?: number[]) {
   const model = new MastraLanguageModelV2Mock({
     supportedUrls: { "image/*": [/^https:/] },
+    ...(expectedImageCounts && {
+      doGenerate: async () => ({
+        content: [
+          {
+            type: "tool-call" as const,
+            toolCallId: "count",
+            toolName: "count_requested_images",
+            input: JSON.stringify({ outputsPerDirection: expectedImageCounts }),
+          },
+        ],
+        finishReason: "tool-calls" as const,
+        usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
+        warnings: [],
+      }),
+    }),
     doStream: async (): Promise<{ stream: ReadableStream }> => {
       const parts = replies.shift();
       if (!parts) throw new Error("Unexpected extra model call");
@@ -777,3 +792,126 @@ it("suspends with byte-free pin references and restores the same model images fr
     ]);
   }
 });
+
+// The classifier is a native model boundary. Inject its structured verdict and
+// drive incorrect and corrected native batches through the real runtime.
+it.each([
+  ["做一张含三步教程的海报", [1], [1, 1, 1]],
+  ["做三张独立步骤图", [1, 1, 1], [3]],
+  ["A single four-panel storyboard sheet", [1], [4]],
+  ["Draw four separate storyboard sheets", [1, 1, 1, 1], [1, 1, 1]],
+  ["一张对比前后效果的图", [1], [1, 1]],
+  ["Export the before and after as separate illustrations", [1, 1], [1]],
+  ["Make a single dust jacket showing all three characters", [1], [3]],
+  ["Generate three separate cover images", [1, 1, 1], [1]],
+  ["Revise only the chosen invitation", [1], []],
+  ["Give me two variants of the chosen invitation", [2], [1]],
+] as const)(
+  "corrects the proposed count before any image submission for %s",
+  async (message, expected, proposed) => {
+    const isRevision = message === "Revise only the chosen invitation";
+    const batch = (counts: readonly number[], label: string) =>
+      counts.flatMap((numberOfImages, index) =>
+        call(label + index, "generate_image", {
+          prompt: `${label} artwork ${index}`,
+          numberOfImages,
+          ...(isRevision && { referenceIds: ["invitation"] }),
+        }),
+      );
+    const text = [
+      { type: "text-start", id: "t" },
+      { type: "text-delta", id: "t", delta: "<message>Understood.</message>" },
+      { type: "text-end", id: "t" },
+    ];
+    const { params, model, onSuspend } = await fixture(
+      [
+        ...(isRevision ? [call("read", "read_canvas", {})] : []),
+        proposed.length ? batch(proposed, "wrong") : text,
+        batch(expected, "correct"),
+      ],
+      [...expected],
+    );
+    params.enableCanvasHarness = isRevision;
+    params.request.tools = (await buildAgentTools({ includeV2CanvasTools: isRevision })).filter(
+      (tool) => tool.name === "generate_image" || (isRevision && tool.name === "read_canvas"),
+    );
+    if (isRevision)
+      params.referenceCatalog = [
+        {
+          id: "invitation",
+          url: publicMediaAssets["/background-remover/portrait-original.webp"].url,
+          label: "Invitation",
+          source: "attached",
+          currentTurn: true,
+        },
+      ];
+    params.userMessage = message;
+    params.request.initialMessages = [{ role: "user", content: message }];
+    await runMastraAgentRuntime(params);
+    expect(onSuspend).not.toHaveBeenCalled();
+    expect(failAgentRun).not.toHaveBeenCalled();
+    expect(model.doGenerateCalls).toHaveLength(1);
+    expect(model.doStreamCalls).toHaveLength(isRevision ? 3 : 2);
+    expect(vi.mocked(submitGenerationTask).mock.calls.map(([input]) => input.request)).toEqual(
+      expected.map((numberOfImages, index) =>
+        expect.objectContaining({
+          numberOfImages,
+          prompt: expect.stringContaining(`correct artwork ${index}`),
+        }),
+      ),
+    );
+  },
+);
+
+it.each(["INVALID_IMAGE_PARAMETERS", "INSUFFICIENT_CREDITS"])(
+  "only repairs correctable rejected generation siblings (%s)",
+  async (code) => {
+    const image = (id: string, title: string) =>
+      call(id, "generate_image", { prompt: title, artifactIntent: title });
+    const { params, model } = await fixture(
+      [
+        [...image("a", "Coast"), ...image("b", "Forest"), ...image("c", "Hill")],
+        [
+          ...image("a-again", "Coast"),
+          ...image("extra-before", "Extra"),
+          ...call("inflated", "generate_image", {
+            prompt: "Forest",
+            artifactIntent: "Forest",
+            numberOfImages: 3,
+          }),
+          ...image("b-repaired", "Forest"),
+          ...image("extra", "Extra"),
+        ],
+      ],
+      [1, 1, 1],
+    );
+    const { GenerationTaskSubmissionError } = await import(
+      "../../lib/generation-task-service-helpers"
+    );
+    vi.mocked(submitGenerationTask)
+      .mockResolvedValueOnce({ id: "a", status: "queued" } as never)
+      .mockRejectedValueOnce(
+        new GenerationTaskSubmissionError("Rejected before submission", 400, code),
+      );
+    params.request.tools = (await buildAgentTools()).filter(
+      (tool) => tool.name === "generate_image",
+    );
+    params.userMessage = "Generate three separate landscape prints: coast, forest and hill.";
+    params.request.initialMessages = [{ role: "user", content: params.userMessage }];
+    await runMastraAgentRuntime(params);
+    expect(model.doStreamCalls).toHaveLength(code === "INVALID_IMAGE_PARAMETERS" ? 2 : 1);
+    expect(finalizeAgentRun).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: code === "INVALID_IMAGE_PARAMETERS" ? "completed" : "failed",
+      }),
+    );
+    const prompts = vi
+      .mocked(submitGenerationTask)
+      .mock.calls.map(([input]) => (input.request as { prompt: string }).prompt);
+    expect(prompts).toEqual(
+      code === "INVALID_IMAGE_PARAMETERS"
+        ? ["Coast", "Forest", "Hill", "Forest"]
+        : ["Coast", "Forest", "Hill"],
+    );
+  },
+);

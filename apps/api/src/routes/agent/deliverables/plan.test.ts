@@ -10,6 +10,7 @@ import { readR2Bytes } from "../../../lib/r2";
 import merch from "../deliverable-skills/brand-merch-mockups.skill";
 import campaign from "../deliverable-skills/launch-campaign-pack.skill";
 import carousel from "../deliverable-skills/social-carousel-pack.skill";
+import { routeProductSkill } from "../skill-runtime";
 import { pricePlan, verifyBindings } from "./plan";
 
 vi.mock("../../../db", () => ({ db: {} }));
@@ -62,3 +63,24 @@ it("reports the overflowing carousel point even when its recipe length is allowe
   ).rejects.toThrow(/points\.2 for carousel/);
   await expect(quote(carousel, bindings)).resolves.toHaveProperty("slots.length", 5);
 });
+
+it.each(["false", "true"])(
+  "requires an explicit pack selection with the feature set to %s",
+  (enabled) => {
+    vi.stubEnv("AGENT_DELIVERABLE_SKILLS_ENABLED", enabled);
+    try {
+      const skills = [{ ...carousel, version: "fixture", snapshotVersion: 2 as const }];
+      for (const message of [
+        "Design one card with three sections.",
+        "做一张包含五个要点的社交海报",
+      ]) {
+        expect(routeProductSkill({ message, skills }).kind).toBe("none");
+        expect(routeProductSkill({ message, skills, selectedSkillId: carousel.id }).kind).toBe(
+          enabled === "true" ? "explicit" : "needs_choice",
+        );
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);

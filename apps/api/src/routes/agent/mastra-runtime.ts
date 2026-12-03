@@ -18,6 +18,10 @@ import {
 import { buildAssistantActionSegments } from "./assistant-action-segments";
 import { waitForCanvasActionAcks } from "./canvas-action-ack-wait";
 import { buildCanvasImageObservationMessage, CANVAS_READ_TOOL_NAME } from "./canvas-harness";
+import {
+  imageOutputCountProcessor,
+  readImageOutputCounts,
+} from "./deliverables/image-output-count";
 import { refreshProgress } from "./deliverables/ledger";
 import { reviewWithModel } from "./deliverables/narration-review";
 import {
@@ -38,7 +42,11 @@ import {
   snapshotQuestionExecutionState,
 } from "./mastra-question";
 import { buildAgentRuntimeFailure } from "./mastra-runtime-error";
-import { MAX_MASTRA_STEPS, recoverMastraRuntimeOutput } from "./mastra-runtime-recovery";
+import {
+  isRepairableGenerationFailure,
+  MAX_MASTRA_STEPS,
+  recoverMastraRuntimeOutput,
+} from "./mastra-runtime-recovery";
 import {
   buildAgentVisibleTextBoundary,
   buildIterationSnapshots,
@@ -53,8 +61,12 @@ import {
   toMastraMessages,
   writeTextSegment,
 } from "./mastra-runtime-result";
-import type { RunMastraAgentRuntimeParams, SiblingRepairState } from "./mastra-runtime-types";
-import { buildMastraTools } from "./mastra-tools";
+import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
+import {
+  buildMastraTools,
+  type GenerationSiblingRepair,
+  generationRepairSlot,
+} from "./mastra-tools";
 import {
   buildMastraProtocolProcessor,
   detectMastraProtocolViolation,
@@ -128,13 +140,16 @@ export async function runMastraAgentRuntime({
   const iterations: IterationSnapshot[] = [];
   const protocolViolations: string[] = [];
   let stopAfterIteration = false;
-  // A submitted task ends the turn. Any recoverable MODEL_* sibling failure gets one repair step first.
+  // A submitted task ends the turn. A rejected generation sibling gets one bounded parameter repair step first.
   let stopAfterSubmission = false;
-  const siblingRepair: SiblingRepairState = {
-    attempted: questionState?.siblingRepair?.attempted ?? false,
-    remainingSlots: questionState?.siblingRepair?.remainingSlots,
-    submittedSignatures: [...(questionState?.siblingRepair?.submittedSignatures ?? [])],
-    submittedIntents: [...(questionState?.siblingRepair?.submittedIntents ?? [])],
+  const savedRepair: GenerationSiblingRepair | undefined = questionState?.siblingRepair;
+  const siblingRepair: GenerationSiblingRepair = {
+    rejected: [...(savedRepair?.rejected ?? [])],
+    unrepairable: savedRepair?.unrepairable ?? 0,
+    attempted: savedRepair?.attempted ?? false,
+    remainingSlots: savedRepair?.remainingSlots,
+    submittedSignatures: [...(savedRepair?.submittedSignatures ?? [])],
+    submittedIntents: [...(savedRepair?.submittedIntents ?? [])],
   };
   let pendingRepairNotice: string | undefined;
   const stopRequested = () => stopAfterIteration || stopAfterSubmission;
@@ -271,10 +286,8 @@ export async function runMastraAgentRuntime({
         ...(hasSiblingRepairState
           ? {
               siblingRepair: {
-                attempted: siblingRepair.attempted,
-                ...(siblingRepair.remainingSlots !== undefined
-                  ? { remainingSlots: siblingRepair.remainingSlots }
-                  : {}),
+                ...siblingRepair,
+                rejected: siblingRepair.rejected?.slice(),
                 submittedSignatures: [...siblingRepair.submittedSignatures],
                 submittedIntents: [...siblingRepair.submittedIntents],
               },
@@ -426,6 +439,43 @@ export async function runMastraAgentRuntime({
     }
     const protocolProcessor = buildMastraProtocolProcessor(protocolProcessorInput);
     const questionGuard = questions ? guardQuestionStep(protocolProcessor, batch) : undefined;
+    const previousMessages = request.initialMessages
+      .slice(-5, -1)
+      .filter((message) => typeof message.content === "string");
+    const countProcessor = imageOutputCountProcessor({
+      context: emitCtx,
+      currentMessage: () => {
+        const current = emitCtx.userMessage ?? userMessage;
+        const answers = assistantSegments.flatMap((segment) =>
+          segment.type === "question" && segment.question.status === "answered"
+            ? [{ question: segment.question.question, answer: segment.question.answer }]
+            : [],
+        );
+        return JSON.stringify({ current, answers, previousMessages });
+      },
+      enabled: () =>
+        !assistantSegments.some((segment) => segment.type === "generation_task") &&
+        !requiredToolName &&
+        !request.inventoryRequested &&
+        !siblingRepair.attempted &&
+        request.tools.some((spec) => spec.name === "generate_image") &&
+        !toolRecords.some(
+          (record) =>
+            record.status.generationTask ||
+            (record.status.status === "error"
+              ? !isRepairableGenerationFailure(record)
+              : record.status.mutatesCanvas),
+        ),
+      readCounts: async (message) => {
+        try {
+          return await readImageOutputCounts({ model, identity }, message, abort.signal);
+        } catch {
+          abort.signal.throwIfAborted();
+          runtimeLogger.warn(logCtx, "Image count review unavailable");
+          return [];
+        }
+      },
+    });
     const agent = new Agent({
       id: "berryon-agent-v2",
       name: "Berryon Agent V2",
@@ -443,7 +493,7 @@ export async function runMastraAgentRuntime({
       model,
       skills: getNativeSkills(request.selectedSkill),
       tools,
-      outputProcessors: [questionGuard?.processor ?? protocolProcessor],
+      outputProcessors: [questionGuard?.processor ?? protocolProcessor, countProcessor],
       hooks: questionGuard?.hooks,
       maxProcessorRetries: MAX_AGENT_PROTOCOL_CORRECTIONS,
     });
@@ -573,15 +623,25 @@ export async function runMastraAgentRuntime({
         iterations.push({ ...iteration, durationMs: now - previousIterationAt });
         previousIterationAt = now;
         const iterationCallIds = new Set(iteration.toolCalls.map((call) => call.id));
-        const repairableFailures = toolRecords.filter(
-          (record) =>
-            iterationCallIds.has(record.tool.toolUseId) &&
-            record.status.status === "error" &&
-            Boolean(record.status.errorCode?.startsWith("MODEL_")),
+        const generationFailures = toolRecords.filter(
+          ({ tool, status }) =>
+            iterationCallIds.has(tool.toolUseId) &&
+            (tool.name === "generate_image" || tool.name === "generate_video") &&
+            status.status === "error" &&
+            !status.generationTask,
         );
+        const repairableFailures = generationFailures.filter(isRepairableGenerationFailure);
+        const submittedInBatch =
+          stopAfterSubmission &&
+          toolRecords.some(
+            (record) => iterationCallIds.has(record.tool.toolUseId) && record.status.generationTask,
+          );
+        if (submittedInBatch && !siblingRepair.attempted) {
+          siblingRepair.unrepairable = generationFailures.length;
+        }
         if (
           repairableFailures.length > 0 &&
-          stopAfterSubmission &&
+          submittedInBatch &&
           !stopAfterIteration &&
           !blockedReason &&
           !siblingRepair.attempted &&
@@ -591,6 +651,10 @@ export async function runMastraAgentRuntime({
           // Without this step the model never sees the sibling error and that request is silently lost.
           siblingRepair.attempted = true;
           siblingRepair.remainingSlots = repairableFailures.length;
+          siblingRepair.rejected = repairableFailures.map(({ tool }) =>
+            generationRepairSlot(tool, emitCtx),
+          );
+          siblingRepair.unrepairable = generationFailures.length - repairableFailures.length;
           stopAfterSubmission = false;
           const submittedSummary = toolRecords
             .filter((record) => record.status.generationTask)
@@ -613,7 +677,7 @@ export async function runMastraAgentRuntime({
             "Sibling repair step (server-owned): One or more tool calls in the previous step failed while another generation task was already submitted.",
             submittedSummary ? `Already submitted (DO NOT call again):\n${submittedSummary}` : "",
             `Failed call(s) to repair and reissue (at most ${repairableFailures.length}):\n${failedSummary}`,
-            "Reissue ONLY the failed call(s) with corrected parameters. Do not repeat any already-submitted task.",
+            "Reissue ONLY the failed call(s) with corrected parameters. Preserve each failed piece's artifactIntent and output count. Do not repeat any already-submitted task.",
           ]
             .filter(Boolean)
             .join("\n");
@@ -682,6 +746,13 @@ export async function runMastraAgentRuntime({
     abort.signal.throwIfAborted();
     if (emitCtx.referenceRecovery?.exhausted)
       throw referenceFailure(emitCtx.referenceRecovery.exhausted);
+    const missing = (siblingRepair.unrepairable ?? 0) + (siblingRepair.remainingSlots ?? 0);
+    if (!blockedReason && missing > 0) {
+      finalRunStatus = "failed";
+      finalToolGuidance = /[\u3400-\u9fff]/.test(userMessage)
+        ? `还有 ${missing} 个生成任务未能确认提交。已提交的任务可在画布上查看。`
+        : `The canvas shows the submitted tasks. I could not confirm submission for ${missing} more.`;
+    }
     const useInventoryAfterCorrection = () =>
       fullOutput.finishReason === "tripwire" &&
       request.deliverableLedger &&

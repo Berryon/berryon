@@ -22,6 +22,24 @@ export const MAX_MASTRA_STEPS = 20;
 const EMPTY_RESPONSE_RECOVERY_INSTRUCTION =
   "The previous model turn ended without a usable visible answer. Answer the current user request directly and concisely from the recent messages and existing read-only tool results. Do not call tools, describe future actions, or exceed six sentences.";
 
+// Only pre-submission input errors are safe to retry under a fresh tool-call ID.
+export function isRepairableGenerationFailure({ tool, status }: ToolRecord) {
+  if (status.status !== "error" || status.generationTask || !status.errorCode) return false;
+  if (tool.name !== "generate_image" && tool.name !== "generate_video") return false;
+  const code = status.errorCode;
+  return (
+    (code.startsWith("MODEL_") && code !== "MODEL_PROVIDER_UNAVAILABLE") ||
+    code.startsWith("KLING_LONG_IMAGE_") ||
+    [
+      "MIDJOURNEY_PROMPT_TOO_LONG",
+      "INVALID_GENERATION_MODEL",
+      "INVALID_IMAGE_PARAMETERS",
+      "INVALID_VIDEO_PARAMETERS",
+      "INVALID_EFFECT_SKILL_INPUT",
+    ].includes(code)
+  );
+}
+
 type MastraFullOutput = FullOutput<undefined>;
 
 export async function recoverMastraRuntimeOutput(input: {

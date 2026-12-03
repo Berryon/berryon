@@ -28,3 +28,20 @@ describe("agent image parameters for Kling long image", () => {
     );
   });
 });
+
+it("preserves implicit provider defaults and rejects an explicitly incompatible batch size", () => {
+  expect(resolveAgentImageParameters("midjourney-v8.2", {}).numberOfImages).toBe(4);
+  expect(() => resolveAgentImageParameters("midjourney-v8.2", { numberOfImages: 1 })).toThrow(
+    /always delivers 4/,
+  );
+  expect(resolveAgentImageParameters("midjourney-v8.2", { numberOfImages: 4 }).numberOfImages).toBe(
+    4,
+  );
+  expect(resolveAgentImageParameters("gpt-image-2.6-flare", {}).numberOfImages).toBe(1);
+  expect(
+    resolveAgentImageParameters("gpt-image-2.6-flare", { numberOfImages: 3 }).numberOfImages,
+  ).toBe(3);
+  expect(() => resolveAgentImageParameters("nano-banana-2", { numberOfImages: 3 })).toThrow(
+    /at most 1/,
+  );
+});

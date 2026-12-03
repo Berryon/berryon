@@ -40,6 +40,23 @@ export function resolveAgentImageParameters(model: AIModel, input: Record<string
     }
     return { aspectRatio: "1:1" as const, numberOfImages: 1, imageSize: size.data };
   }
+  const requestedCount = Number(input.numberOfImages ?? 1);
+  if (
+    input.numberOfImages !== undefined &&
+    config.fixedOutputCount &&
+    config.fixedOutputCount !== requestedCount
+  ) {
+    throw invalid(
+      `Model ${model} always delivers ${config.fixedOutputCount} images. Use a compatible allowed model for the requested quantity, or explain the model constraint if the user selected it.`,
+      "MODEL_IMAGE_COUNT_UNSUPPORTED",
+    );
+  }
+  if (requestedCount > config.maxImages) {
+    throw invalid(
+      `Model ${model} accepts at most ${config.maxImages} images per call. Split requested variants across calls.`,
+      "MODEL_IMAGE_COUNT_UNSUPPORTED",
+    );
+  }
   const supportedSizes = getAgentImageSizes(model);
   const defaultSize = supportedSizes.includes("1K") ? "1K" : supportedSizes[0];
   const size = imageSizeSchema.safeParse(input.imageSize ?? defaultSize);
@@ -100,12 +117,9 @@ export function resolveAgentImageParameters(model: AIModel, input: Record<string
       "MODEL_IMAGE_DIMENSIONS_REQUIRED",
     );
   }
-  const defaults = resolveAgentImageRequestDefaults(
-    model,
-    ratio.data,
-    Number(input.numberOfImages ?? 1),
-    { imageSize: size.data },
-  );
+  const defaults = resolveAgentImageRequestDefaults(model, ratio.data, requestedCount, {
+    imageSize: size.data,
+  });
   return {
     ...defaults,
     imageSize: size.data,
