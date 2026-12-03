@@ -8,6 +8,7 @@
     "dev:api": "corepack pnpm@12.5.1 --filter @repo/api dev",
     "dev:generation-runtime": "corepack pnpm@12.5.1 --filter @repo/generation-runtime dev",
     "dev:media-processor": "corepack pnpm@12.5.1 --filter @repo/media-processor dev",
+    "dev:media-processor:real-r2": "corepack pnpm@12.5.1 --filter @repo/media-processor dev:real-r2",
     "dev:worker": "corepack pnpm@12.5.1 --filter @repo/worker start",
     "build": "turbo run build",
     "publish:production": "bash scripts/publish-production.sh",
