@@ -1,4 +1,25 @@
+import type { TFunction } from "i18next";
 import type { Delivery, DeliverySlot, RedoQuote, SlotRedo } from "./ledger-adapter";
+
+export function deliveryStateKey(state: DeliverySlot["state"]) {
+  return `delivery.states.${state}` as const;
+}
+
+export function deliveryProgressText(
+  pack: Delivery,
+  languages: readonly string[],
+  t: TFunction<"canvas">,
+) {
+  return [
+    t("delivery.progress", {
+      ready: pack.slots.filter(acceptedSlot).length,
+      total: pack.slots.length,
+    }),
+    ...pack.slots.map(
+      (slot) => `- ${slotLabel(pack, slot, languages)} — ${t(deliveryStateKey(slot.state))}`,
+    ),
+  ].join("\n");
+}
 
 // A redo can still be running while every slot retains an accepted artifact.
 export function hasPendingDeliveryWork({ slots }: Delivery) {

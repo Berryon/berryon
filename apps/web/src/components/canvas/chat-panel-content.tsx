@@ -19,7 +19,7 @@ import { MessageBubble } from "./agent-message-bubble";
 import { getAgentRetryContent } from "./agent-message-retry";
 import { CHAT_MODE_CONTENT } from "./chat-mode-content";
 import { getVisibleAgentEvents } from "./chat-panel-visible-events";
-import { acceptedSlot, slotLabel } from "./deliverable/delivery-state";
+import { deliveryProgressText } from "./deliverable/delivery-state";
 import { useDeliveryStatus } from "./deliverable/ledger-adapter";
 
 const EMPTY_AGENT_EVENTS: AgentEvent[] = [];
@@ -293,16 +293,7 @@ export function ChatPanelContent({
                   segments: [
                     {
                       type: "text" as const,
-                      content: [
-                        t("delivery.progress", {
-                          ready: pack.slots.filter(acceptedSlot).length,
-                          total: pack.slots.length,
-                        }),
-                        ...pack.slots.map(
-                          (slot) =>
-                            `- ${slotLabel(pack, slot, i18n.languages)} — ${t(`delivery.states.${slot.state}`)}`,
-                        ),
-                      ].join("\n"),
+                      content: deliveryProgressText(pack, i18n.languages, t),
                     },
                   ],
                 }

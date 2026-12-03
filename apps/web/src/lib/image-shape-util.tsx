@@ -199,6 +199,16 @@ function CanvasImageBytes({ shape, url }: { shape: TLImageShape; url: string | n
   const { imgRef, attempt, state, retryLoad } = useMediaLoadState();
   const meta = shape.meta as ImageMeta;
   const status = imageDisplayState(meta.source, readGenerationBinding(meta)?.status, state);
+  if (meta.deliverableId && !meta.imageId) {
+    return (
+      <ShapeMediaPlaceholder
+        meta={meta}
+        mediaType="image"
+        frameWidth={shape.props.w}
+        frameHeight={shape.props.h}
+      />
+    );
+  }
   return (
     <div
       style={{

@@ -209,9 +209,11 @@ export async function statusTx(tx: Tx, pack: Pack): Promise<DeliverableStatus> {
       s.dependsOn.some((k) => !pack.slots.find((p) => p.key === k)?.acceptedAssetId)
     )
       state = "blocked";
+    const spec = pack.snapshot.slots.find((v) => v.key === s.role)!;
     slots.push({
       slotKey: s.key,
-      name: pack.snapshot.slots.find((v) => v.key === s.role)!.name,
+      name: spec.name,
+      finalPixels: spec.finalPixels,
       state,
       attempt: s.attempt,
       taskId: attempts.find((a) => a.slotKey === s.key && a.number === s.attempt)?.id ?? null,

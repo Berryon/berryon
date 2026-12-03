@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import JSZip from "jszip";
-import type { Editor, TLShape, TLShapeId } from "tldraw";
+import type { Editor, TLImageShape, TLShape, TLShapeId } from "tldraw";
 import { collectPendingGenerationBindings } from "../generation-task-sync-utils";
 import { deliveryFixture } from "./delivery.test.fixture";
 import { buildDeliveryZip, fetchSlotFile } from "./delivery-export";
@@ -198,4 +198,74 @@ test("status polling follows active attempts even when a redo retains a complete
   assert.equal(hasPendingDeliveryWork(withStates("failed", "blocked")), false);
   assert.equal(hasPendingDeliveryWork(withStates("paused", "pending")), false);
   assert.equal(quoteSlotRedo(withStates("ready", "running"), slot), null);
+});
+
+test("slot target pixels set ordered cell bounds and accepted pixels reshape only untouched slots", async () => {
+  const live = snapshotEditor();
+  const pack = deliveryFixture("p", "complete");
+  const targets = [
+    ["poster", 1200, 1600],
+    ["banner", 1920, 1080],
+    ["story", 1080, 1920],
+    ["cover", 1080, 1350],
+    ["listing", 1600, 1600],
+    ["merch", 1600, 1600],
+  ] as const;
+  pack.slots = targets.map(([role, width, height]) => ({
+    ...pack.slots[0],
+    slotKey: `${role}.1`,
+    finalPixels: { width, height },
+    artifact: null,
+    state: "pending",
+  }));
+  const ids = pack.slots.map((slot) => deliveryShapeId(pack.deliverableId, slot.slotKey));
+  function bounds(store: ReturnType<typeof snapshotEditor>, index: number) {
+    const shape = store.editor.getShape<TLImageShape>(ids[index]);
+    assert.ok(shape?.type === "image");
+    return { x: shape.x, y: shape.y, w: shape.props.w, h: shape.props.h };
+  }
+
+  await reconcileDelivery(live.editor, pack);
+  for (const [i, [, width, height]] of targets.entries()) {
+    const b = bounds(live, i);
+    assert.ok(Math.abs(b.w / b.h - width / height) < 1e-8);
+    const left = 20 + (i % 3) * 188;
+    const top = 20 + Math.floor(i / 3) * 188;
+    assert.ok(b.x >= left && b.x + b.w <= left + 168);
+    assert.ok(b.y >= top && b.y + b.h <= top + 168);
+  }
+  live.editor.updateShape({ id: ids[1], type: "image", x: 900 });
+  live.editor.updateShape({ id: ids[2], type: "image", props: { w: 110, h: 160 } });
+  const moved = bounds(live, 1);
+  const resized = bounds(live, 2);
+  const restored = snapshotEditor(live.save());
+  const results = deliveryFixture("p", "complete");
+  for (const [i, slot] of pack.slots.slice(0, 3).entries()) {
+    slot.artifact = { ...results.slots[i].artifact!, width: 1600, height: 1000 };
+    slot.state = "ready";
+  }
+  await reconcileDelivery(restored.editor, pack);
+  const result = bounds(restored, 0);
+  assert.equal(result.w / result.h, 1.6);
+  assert.deepEqual(bounds(restored, 1), moved);
+  assert.deepEqual(bounds(restored, 2), resized);
+  const reopened = snapshotEditor(restored.save());
+  assert.equal(await reconcileDelivery(reopened.editor, pack), false);
+  assert.deepEqual(reopened.save(), restored.save());
+});
+
+test("a legacy square with an already accepted portrait is corrected on refresh", async () => {
+  const pack = deliveryFixture("p", "complete");
+  const legacy = snapshotEditor();
+  await reconcileDelivery(legacy.editor, pack);
+  const restored = snapshotEditor(legacy.save());
+  const slot = pack.slots[0];
+  slot.artifact = { ...slot.artifact!, width: 1080, height: 1350 };
+  assert.ok(await reconcileDelivery(restored.editor, pack));
+  const shape = restored.editor.getShape<TLImageShape>(
+    deliveryShapeId(pack.deliverableId, slot.slotKey),
+  );
+  assert.ok(shape?.type === "image");
+  assert.equal(shape.props.w / shape.props.h, 4 / 5);
+  assert.equal(shape.meta.imageId, slot.artifact.assetId);
 });

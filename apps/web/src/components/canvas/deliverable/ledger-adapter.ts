@@ -43,6 +43,7 @@ export function useDeliveryStatus(projectId: string | null) {
       return result.deliverables;
     },
     staleTime: 0,
+    refetchOnMount: "always",
     refetchOnWindowFocus: true,
     refetchInterval: ({ state }) => {
       const active = state.data?.some(hasPendingDeliveryWork);

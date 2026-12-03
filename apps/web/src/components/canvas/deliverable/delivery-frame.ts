@@ -1,4 +1,5 @@
-import { createShapeId, type Editor, type TLShapeId } from "tldraw";
+import { createShapeId, type Editor, type TLImageShape, type TLShapeId } from "tldraw";
+import { normalizeAspectRatio } from "@/lib/aspect-ratio";
 import { findNonOverlappingPosition } from "@/lib/canvas-position";
 import { type GenerationBinding, sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { createPlaceholderShape, updatePlaceholderWithImage } from "@/lib/image-assets";
@@ -45,6 +46,37 @@ function bindingStatus(slot: DeliverySlot) {
 const tile = 168;
 const gap = 20;
 
+function tileBounds(index: number, columns: number, aspect: number) {
+  const w = tile * Math.min(aspect, 1);
+  const h = tile * Math.min(1 / aspect, 1);
+  return {
+    x: gap + (index % columns) * (tile + gap) + (tile - w) / 2,
+    y: gap + Math.floor(index / columns) * (tile + gap) + (tile - h) / 2,
+    w,
+    h,
+  };
+}
+
+// Previous snapshots store the aspect used at creation, including the original square default.
+function stillInSlot(shape: TLImageShape, frame: TLShapeId, index: number, columns: number) {
+  if (
+    shape.parentId !== frame ||
+    shape.rotation ||
+    shape.props.crop ||
+    typeof shape.meta.aspectRatio !== "string"
+  )
+    return false;
+  const [w, h] = shape.meta.aspectRatio.split(":").map(Number);
+  const bounds = tileBounds(index, columns, w / h);
+  const close = (a: number, b: number) => Math.abs(a - b) < 0.000001;
+  return (
+    close(shape.x, bounds.x) &&
+    close(shape.y, bounds.y) &&
+    close(shape.props.w, bounds.w) &&
+    close(shape.props.h, bounds.h)
+  );
+}
+
 // Existing shapes are found by document-wide ID, even after reparenting or moving pages.
 // Known pixel dimensions keep the placeholder swap synchronous inside the editor transaction.
 export async function reconcileDelivery(
@@ -86,12 +118,11 @@ export async function reconcileDelivery(
       for (const [i, slot] of delivery.slots.entries()) {
         const id = deliveryShapeId(delivery.deliverableId, slot.slotKey);
         if (!canPlace(id)) continue;
+        const pixels = slot.artifact ?? slot.finalPixels ?? { width: 1, height: 1 };
+        const aspectRatio = normalizeAspectRatio(`${pixels.width}:${pixels.height}`);
+        const box = tileBounds(i, columns, pixels.width / pixels.height);
         if (!editor.getShape(id)) {
           if (!editor.getShape(frame)) continue;
-          const pixels = slot.artifact ?? { width: tile, height: tile };
-          const ratio = Math.min(tile / pixels.width, tile / pixels.height);
-          const width = ratio * pixels.width;
-          const height = ratio * pixels.height;
           createPlaceholderShape(editor, {
             shapeId: id,
             parentId: frame,
@@ -102,19 +133,38 @@ export async function reconcileDelivery(
             modelId: "",
             modelName: "",
             imageSize: "",
-            aspectRatio: `${pixels.width}:${pixels.height}`,
-            displaySize: { width, height },
-            position: {
-              x: gap + (i % columns) * (tile + gap) + tile / 2,
-              y: gap + Math.floor(i / columns) * (tile + gap) + tile / 2,
-            },
+            aspectRatio,
+            displaySize: { width: box.w, height: box.h },
+            position: { x: box.x + box.w / 2, y: box.y + box.h / 2 },
           });
           changed = true;
         }
-        const shape = editor.getShape(id);
+        const shape = editor.getShape<TLImageShape>(id);
         if (shape?.type !== "image") continue;
         if (typeof shape.meta.attempt === "number" && shape.meta.attempt > slot.attempt) continue;
+        let layoutEdited = shape.meta.deliveryLayoutEdited === true;
+        if (
+          !layoutEdited &&
+          shape.meta.aspectRatio !== aspectRatio &&
+          shape.meta.deliverableId === delivery.deliverableId &&
+          shape.meta.slotKey === slot.slotKey
+        ) {
+          if (stillInSlot(shape, frame, i, columns)) {
+            editor.updateShape({
+              id,
+              type: "image",
+              x: box.x,
+              y: box.y,
+              props: { w: box.w, h: box.h },
+            });
+            changed = true;
+          } else {
+            layoutEdited = true;
+          }
+        }
         const meta = {
+          ...(layoutEdited && { deliveryLayoutEdited: true }),
+          aspectRatio,
           deliverableId: delivery.deliverableId,
           slotKey: slot.slotKey,
           attempt: slot.attempt,

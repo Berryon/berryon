@@ -6,6 +6,7 @@ import { createInstance } from "i18next";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
+import type { ImageMeta } from "@/lib/image-assets";
 import { canvas as en } from "@/locales/en/canvas";
 import { canvas as zh } from "@/locales/zh-CN/canvas";
 import { MediaPlaceholder } from "./media-placeholder";
@@ -76,4 +77,53 @@ test("only measured running jobs show progress and queue positions are one-based
   assert.doesNotMatch(render("generating"), /berry-media-progress/);
   assert.match(render("generating", 0.4), /width:40%/);
   assert.match(render("generating", 1.5), /width:100%/);
+});
+
+test("a queued generation task cannot override the ledger state shown in canvas and chat", async (t) => {
+  const { deliveryProgressText } = await import("./deliverable/delivery-state");
+  const { deliveryFixture } = await import("./deliverable/delivery.test.fixture");
+  const { ShapeMediaPlaceholder } = await import("./shape-media-placeholder");
+  const i18n = createInstance();
+  await i18n.init({ lng: "en", resources: { en: { canvas: en } } });
+  const pack = deliveryFixture("p", "partial");
+  const slot = pack.slots[4];
+  pack.slots = [slot];
+  const { useGenerationTaskStore } = await import("@/stores/use-generation-task-store");
+  t.mock.method(useGenerationTaskStore.getInitialState().tasks, "get", () => ({
+    status: "queued",
+    queuePosition: 1,
+  }));
+  const meta = {
+    source: "generating" as const,
+    taskId: slot.taskId!,
+    generation: {
+      version: 1 as const,
+      mediaType: "image" as const,
+      outputIndex: 0,
+      taskId: slot.taskId!,
+      status: "pending" as const,
+    },
+  };
+  const render = (extra: ImageMeta) =>
+    renderToStaticMarkup(
+      createElement(
+        I18nextProvider,
+        { i18n },
+        createElement(ShapeMediaPlaceholder, {
+          mediaType: "image",
+          frameWidth: 126,
+          frameHeight: 168,
+          meta: extra,
+        }),
+      ),
+    );
+  assert.match(render(meta), /#2 in queue/);
+  for (const state of ["pending", "running", "failed", "blocked"] as const) {
+    slot.state = state;
+    const chat = deliveryProgressText(pack, ["en"], i18n.getFixedT("en", "canvas"));
+    const label = en.delivery.states[state];
+    const markup = render({ ...meta, deliverableId: pack.deliverableId, deliveryState: state });
+    assert.ok(chat.endsWith(`— ${label}`));
+    assert.ok(markup.includes(`>${label}<`));
+  }
 });

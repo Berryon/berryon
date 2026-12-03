@@ -18,6 +18,7 @@ import {
   acceptedSlot,
   canConfirmRedo,
   completeManifest,
+  deliveryStateKey,
   quoteSlotRedo,
   slotLabel,
 } from "./delivery-state";
@@ -101,7 +102,9 @@ export function DeliveryStatus({
                 <span className="flex-1">
                   <span className="block font-medium">{label}</span>
                   <span className="text-muted-foreground">
-                    {slot.failureReason || t(`delivery.states.${slot.state}`)}
+                    {[t(deliveryStateKey(slot.state)), slot.failureReason]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                 </span>
                 {acceptedSlot(slot) && (

@@ -36,6 +36,7 @@ export const deliverableArtifactSchema = z.strictObject({
 });
 export const deliverableSlotStatusSchema = z.strictObject({
   slotKey: slotInstanceKeySchema,
+  finalPixels: z.strictObject({ width: z.int().positive(), height: z.int().positive() }).optional(),
   name: z.object({ en: z.string(), "zh-CN": z.string() }),
   state: z.enum(["pending", "running", "ready", "failed", "blocked", "paused"]),
   attempt: z.int().nonnegative(),
