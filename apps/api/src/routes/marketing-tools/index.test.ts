@@ -98,7 +98,7 @@ describe("marketing-tools route", () => {
     expect(response.status).toBe(201);
     const { data }: any = await response.json();
     expect(data.task.requestPayload.payload).toMatchObject({
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       numberOfImages: 1,
       aspectRatio: "9:16",
       referenceImages: [reference],
@@ -270,7 +270,7 @@ describe("marketing-tools route", () => {
         },
       },
       payload: {
-        model: "gpt-image-2.5-flare",
+        model: "gpt-image-2.6-flare",
         referenceImages: [referenceImage],
       },
     });
@@ -464,7 +464,7 @@ describe("marketing-tools route", () => {
     const res = await post(app, "/marketing-tools/generate", {
       toolSlug: "ai-watermark-remover",
       promptSlug: "automatic-watermark-cleanup",
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       aspectRatio: "4:3",
       imageSize: "1K",
       referenceImages: [referenceImage],
@@ -481,7 +481,7 @@ describe("marketing-tools route", () => {
       },
       payload: {
         aspectRatio: "4:3",
-        model: "gpt-image-2.5-flare",
+        model: "gpt-image-2.6-flare",
         referenceImages: [referenceImage],
       },
     });
@@ -516,7 +516,7 @@ describe("marketing-tools route", () => {
       },
       payload: {
         aspectRatio: "4:5",
-        model: "gpt-image-2.5-flare",
+        model: "gpt-image-2.6-flare",
         referenceImages: [referenceImage],
       },
     });

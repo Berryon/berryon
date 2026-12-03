@@ -18,7 +18,7 @@ describe("internal marketing tool prompts", () => {
         validateMarketingToolReferenceImages(toolSlug, ["https://cdn.berryon.ai/source.webp"]),
       ).toBeNull();
       expect(buildInternalMarketingToolPrompt({ toolSlug })).toMatchObject({
-        model: "gpt-image-2.5-flare",
+        model: "gpt-image-2.6-flare",
         aspectRatio: "auto",
         promptSlug: toolSlug,
       });
@@ -39,7 +39,7 @@ describe("internal marketing tool prompts", () => {
       }),
     ).toMatchObject({
       aspectRatio: "1:1",
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       promptSlug: "clumsy-scribble-ms-paint-redraw",
     });
     expect(
@@ -58,7 +58,7 @@ describe("internal marketing tool prompts", () => {
       }),
     ).toMatchObject({
       aspectRatio: "4:5",
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       promptSlug: "photo-to-vintage-poster",
     });
   });
@@ -71,7 +71,7 @@ describe("internal marketing tool prompts", () => {
       }),
     ).toMatchObject({
       aspectRatio: "4:5",
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       promptSlug: "photo-to-risograph",
     });
     expect(
@@ -90,7 +90,7 @@ describe("internal marketing tool prompts", () => {
       }),
     ).toMatchObject({
       aspectRatio: "4:5",
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       promptSlug: "photo-to-cyanotype",
     });
     expect(
@@ -109,7 +109,7 @@ describe("internal marketing tool prompts", () => {
       }),
     ).toMatchObject({
       aspectRatio: "4:5",
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       promptSlug: "photo-to-stipple",
     });
     expect(
@@ -128,7 +128,7 @@ describe("internal marketing tool prompts", () => {
       }),
     ).toMatchObject({
       aspectRatio: "4:5",
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       promptSlug: "photo-to-woodcut",
     });
     expect(
@@ -147,7 +147,7 @@ describe("internal marketing tool prompts", () => {
       }),
     ).toMatchObject({
       aspectRatio: "4:5",
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       promptSlug: "photo-to-etching",
     });
     expect(
@@ -175,7 +175,7 @@ describe("internal marketing tool prompts", () => {
       }),
     ).toMatchObject({
       aspectRatio: "4:5",
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       promptSlug: "photo-to-linocut",
     });
     expect(
@@ -203,7 +203,7 @@ describe("internal marketing tool prompts", () => {
       }),
     ).toMatchObject({
       aspectRatio: "4:5",
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       promptSlug: "photo-to-silkscreen",
     });
     expect(
@@ -234,7 +234,7 @@ describe("internal marketing tool prompts", () => {
     ] as const) {
       expect(buildInternalMarketingToolPrompt({ promptSlug, toolSlug })).toMatchObject({
         aspectRatio: "4:5",
-        model: "gpt-image-2.5-flare",
+        model: "gpt-image-2.6-flare",
         promptSlug,
       });
       expect(buildInternalMarketingToolPrompt({ promptSlug: "unknown", toolSlug })).toBeNull();
@@ -247,7 +247,7 @@ describe("internal marketing tool prompts", () => {
       ["ai-fauvism-generator", "photo-to-fauvism"],
     ] as const) {
       expect(buildInternalMarketingToolPrompt({ toolSlug, promptSlug })).toMatchObject({
-        model: "gpt-image-2.5-flare",
+        model: "gpt-image-2.6-flare",
         aspectRatio: "auto",
         promptSlug,
       });
@@ -273,7 +273,7 @@ describe("internal marketing tool prompts", () => {
       promptSlug: "photo-to-candy-cane",
     });
     expect(config).toMatchObject({
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       aspectRatio: "auto",
       promptSlug: "photo-to-candy-cane",
     });
@@ -295,7 +295,7 @@ describe("internal marketing tool prompts", () => {
       }),
     ).toMatchObject({
       aspectRatio: "auto",
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       promptSlug: "photo-to-game-camera",
     });
     const prompt = buildInternalMarketingToolPrompt({ toolSlug: "game-camera" })?.prompt ?? "";
@@ -321,7 +321,7 @@ describe("internal marketing tool prompts", () => {
       ).toBeNull();
       expect(buildInternalMarketingToolPrompt({ toolSlug })).toMatchObject({
         aspectRatio: "4:5",
-        model: "gpt-image-2.5-flare",
+        model: "gpt-image-2.6-flare",
       });
       expect(buildInternalMarketingToolPrompt({ toolSlug, promptSlug: "wrong-style" })).toBeNull();
     }
@@ -348,7 +348,7 @@ describe("internal marketing tool prompts", () => {
       ).toBeNull();
       expect(buildInternalMarketingToolPrompt({ toolSlug, promptSlug })).toMatchObject({
         aspectRatio,
-        model: "gpt-image-2.5-flare",
+        model: "gpt-image-2.6-flare",
         promptSlug,
       });
       expect(buildInternalMarketingToolPrompt({ toolSlug, promptSlug: "wrong-style" })).toBeNull();

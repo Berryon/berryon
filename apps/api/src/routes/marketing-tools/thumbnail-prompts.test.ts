@@ -17,7 +17,7 @@ describe("thumbnail generation boundary", () => {
   it("owns the prompt, pricing model and single-image policy; requires an uploaded reference", () => {
     const result = normalizeMarketingGenerationData(request);
     expect(result).toMatchObject({
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       numberOfImages: 1,
       quality: "medium",
       imageSize: "1K",

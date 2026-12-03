@@ -26,7 +26,7 @@ export function buildThumbnailPrompt(data: {
   const { mode, style, headline } = options.data;
   return {
     // Keep pricing and capability selection identical to the public quote.
-    model: "gpt-image-2.5-flare" as const,
+    model: "gpt-image-2.6-flare" as const,
     imageSize: "1K" as const,
     quality: "medium" as const,
     numberOfImages: 1,

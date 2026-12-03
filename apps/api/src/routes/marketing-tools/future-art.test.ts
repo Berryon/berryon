@@ -78,7 +78,7 @@ describe("Future Art marketing generation", () => {
         },
         request: expect.objectContaining({
           prompt: `${futureArtPrompt}\n\nUser refinements (preserve the effect): A ceramic coffee cup`,
-          model: "gpt-image-2.5-flare",
+          model: "gpt-image-2.6-flare",
           aspectRatio: "1:1",
           width: 1024,
           height: 1024,
@@ -102,7 +102,7 @@ describe("Future Art marketing generation", () => {
     });
     expect(response.status).toBe(201);
     expect(submitGenerationTask.mock.calls[0]![0].request).toMatchObject({
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       aspectRatio,
       width,
       height,

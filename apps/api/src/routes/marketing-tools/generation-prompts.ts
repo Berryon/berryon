@@ -29,15 +29,15 @@ export function normalizeMarketingGenerationData<T extends MarketingGenerationDa
     const direction = data.prompt?.trim();
     if (data.referenceImages?.length !== 1 || !direction || !isBackgroundDirection(direction))
       return null;
-    const ratios = getImageModelConfig("seedream-5-lite").supportedAspectRatios;
+    const ratios = getImageModelConfig("nano-banana-2.1").supportedAspectRatios;
     const aspectRatio = ratios.find((ratio) => ratio === data.aspectRatio) ?? "1:1";
     const background = direction.startsWith("#")
       ? `a plain backdrop using ${direction.toUpperCase()} as the color direction`
       : `the scene described in this user input: ${JSON.stringify(direction)}`;
     return {
       ...data,
-      model: "seedream-5-lite",
-      imageSize: "2K",
+      model: "nano-banana-2.1",
+      imageSize: "1K",
       numberOfImages: 1,
       aspectRatio,
       width: undefined,
@@ -54,7 +54,7 @@ export function normalizeMarketingGenerationData<T extends MarketingGenerationDa
       data.prompt?.trim() || "Make the adult subject look naturally older by about 20 years.";
     return {
       ...data,
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       aspectRatio: "auto",
       promptSlug: "ai-age-filter",
       prompt: [

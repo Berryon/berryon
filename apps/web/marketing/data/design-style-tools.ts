@@ -7,7 +7,7 @@ import type { ToolPageStandardSections } from "./tool-page-standard-sections";
 
 // Same quote the page shows: GPT Image 2.5, 1K, medium, auto, one image.
 const dreamcoreImageCredits = quoteImageCredits({
-  modelId: "gpt-image-2.5-flare",
+  modelId: "gpt-image-2.6-flare",
   aspectRatio: "auto",
   imageSize: "1K",
   numberOfImages: 1,

@@ -12,7 +12,7 @@ describe("age filter prompt normalization", () => {
     });
 
     expect(result).toMatchObject({
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       aspectRatio: "auto",
       promptSlug: "ai-age-filter",
     });

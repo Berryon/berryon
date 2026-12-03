@@ -80,7 +80,7 @@ export function useRunnerPreset(
     if (thumbnailRatio)
       return {
         ...preset,
-        recommendedModel: "gpt-image-2.5-flare",
+        recommendedModel: "gpt-image-2.6-flare",
         suggestedParams: { aspectRatio: thumbnailRatio },
       };
     if (logoModel) return { ...preset, recommendedModel: logoModel };

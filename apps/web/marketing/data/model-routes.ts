@@ -1,5 +1,7 @@
 // Versions share an introduction page when they belong to the same model family.
 export const modelPageRoutes: Record<string, string> = {
+  "gpt-image-2.6-flare": "/gpt-image-2-6",
+  "gpt-image-2.6-sunburst": "/gpt-image-2-6",
   "gpt-image-2.5-flare": "/gpt-image-2-5",
   "gpt-image-2.5-sunburst": "/gpt-image-2-5",
   "gpt-image-2": "/gpt-image-2",
@@ -34,6 +36,7 @@ export const modelPageRoutes: Record<string, string> = {
 };
 
 export const modelFamilyNames: Record<string, string> = {
+  "/gpt-image-2-6": "GPT Image 2.6",
   "/gpt-image-2-5": "GPT Image 2.5",
   "/midjourney": "Midjourney",
   "/veo-3-1": "Veo 3.1",

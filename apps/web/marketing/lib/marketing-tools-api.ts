@@ -206,7 +206,7 @@ export function buildMarketingToolGenerateRequest({
     toolSlug,
     ...(selectedPrompt?.slug ? { promptSlug: selectedPrompt.slug } : {}),
     ...(prompt?.trim() ? { prompt: prompt.trim() } : {}),
-    model: modelId ?? selectedPrompt?.recommendedModel ?? "gpt-image-2.5-flare",
+    model: modelId ?? selectedPrompt?.recommendedModel ?? "gpt-image-2.6-flare",
     aspectRatio: normalizeAspectRatio(aspectRatio) ?? getPromptAspectRatio(selectedPrompt),
     imageSize: "1K",
     numberOfImages: 1,

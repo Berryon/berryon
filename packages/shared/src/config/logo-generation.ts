@@ -20,7 +20,7 @@ export const LOGO_STYLE_DIRECTIONS = {
 
 export type LogoStyleSlug = keyof typeof LOGO_STYLE_DIRECTIONS;
 export const DEFAULT_LOGO_STYLE_SLUG: LogoStyleSlug = "logo-style-modular-geometric-wordmark";
-export const LOGO_MODELS = ["gpt-image-2.5-flare", "gpt-image-2"] as const;
+export const LOGO_MODELS = ["gpt-image-2.6-flare", "nano-banana-2.1"] as const;
 
 const legacyStyles: Record<string, LogoStyleSlug> = {
   "logo-style-minimal-geometric": "logo-style-modular-geometric-wordmark",

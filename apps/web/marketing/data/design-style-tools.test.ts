@@ -29,7 +29,7 @@ test("dreamcore and Fauvism use localized upload-driven fixed styles and distinc
       assert.equal(isFixedStyleMarketingTool(slug), true);
       assert.equal(prompt?.slug, page.promptPresetIds[0]);
       assert.equal(prompt?.prompt, "");
-      assert.equal(prompt?.recommendedModel, "gpt-image-2.5-flare");
+      assert.equal(prompt?.recommendedModel, "gpt-image-2.6-flare");
       assert.ok(example?.beforeSrc && example.afterSrc && example.note);
       assert.ok(getDesignStyleSections(slug, locale)?.steps.length);
       assert.ok(getDesignStyleTryExampleLabel(locale));
@@ -43,7 +43,7 @@ test("dreamcore and Fauvism use localized upload-driven fixed styles and distinc
 
 test("dreamcore lander copy matches Search queries and the real image quote", () => {
   const credits = quoteImageCredits({
-    modelId: "gpt-image-2.5-flare",
+    modelId: "gpt-image-2.6-flare",
     aspectRatio: "auto",
     imageSize: "1K",
     numberOfImages: 1,

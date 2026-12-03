@@ -14,7 +14,9 @@ async function getBackgroundAspectRatio(file: File): Promise<AspectRatio> {
   const bitmap = await createImageBitmap(file);
   const ratio = bitmap.width / bitmap.height;
   bitmap.close();
-  const supported = getImageModelConfig("seedream-5-lite").supportedAspectRatios;
+  const supported = getImageModelConfig("nano-banana-2.1").supportedAspectRatios.filter(
+    (value) => value !== "auto",
+  );
   function distance(value: string) {
     const [w, h] = value.split(":").map(Number);
     return Math.abs(Math.log(w / h / ratio));

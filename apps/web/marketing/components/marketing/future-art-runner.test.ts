@@ -14,7 +14,7 @@ test("Future Art sends one quoted image for each text format and an automaticall
   const reference = "https://example.test/uploads/reference.webp";
   assert.equal(isFixedStyleMarketingTool(futureArtSlug), false);
   assert.equal(preset.prompt, "");
-  assert.equal(preset.recommendedModel, "gpt-image-2.5-flare");
+  assert.equal(preset.recommendedModel, "gpt-image-2.6-flare");
   const intercepted = t.mock.method(globalThis, "fetch", async () =>
     Response.json({ success: true, data: { task: { id: "fixture-task" } } }),
   );
@@ -28,7 +28,7 @@ test("Future Art sends one quoted image for each text format and an automaticall
     assert.equal(
       quote,
       estimateMarketingToolImageCredits(
-        "gpt-image-2.5-flare",
+        "gpt-image-2.6-flare",
         ratio,
         "1K",
         "medium",
@@ -38,7 +38,7 @@ test("Future Art sends one quoted image for each text format and an automaticall
     await generateMarketingToolImage({
       toolSlug: futureArtSlug,
       promptSlug: preset.slug,
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       aspectRatio: ratio,
       prompt: photo ? "" : "A lunar rover",
       referenceImageUrl: photo ? reference : undefined,
@@ -50,7 +50,7 @@ test("Future Art sends one quoted image for each text format and an automaticall
       toolSlug: "ai-future-art-generator",
       promptSlug: "future-art",
       ...(photo ? { referenceImages: [reference] } : { prompt: "A lunar rover" }),
-      model: "gpt-image-2.5-flare",
+      model: "gpt-image-2.6-flare",
       aspectRatio: ratio,
       imageSize: "1K",
       numberOfImages: 1,

@@ -23,7 +23,7 @@ function fixture() {
   const request = {
     toolSlug: "ai-future-art-generator",
     promptSlug: "future-art",
-    model: "gpt-image-2.5-flare",
+    model: "gpt-image-2.6-flare",
     aspectRatio: "auto",
     prompt: "Preserve the earpads",
     referenceImageUrl: "https://example.test/confirmed.webp",
@@ -166,7 +166,7 @@ test("a retro poster retry retains the confirmed photo, fixed ratio and first re
       toolSlug: tool,
       promptSlug: "retro-geometric-poster",
       aspectRatio: "3:4" as const,
-      model: "gpt-image-2.5-flare" as const,
+      model: "gpt-image-2.6-flare" as const,
       referenceImageUrl: "https://example.test/confirmed-market.webp",
     }),
   };

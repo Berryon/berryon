@@ -82,7 +82,7 @@ describe("retro geometric poster submission", () => {
           request: expect.objectContaining({
             prompt: retroGeometricPosterPrompt,
             referenceImages: [reference],
-            model: "gpt-image-2.5-flare",
+            model: "gpt-image-2.6-flare",
             aspectRatio: "3:4",
             quality: "medium",
             imageSize: "1K",

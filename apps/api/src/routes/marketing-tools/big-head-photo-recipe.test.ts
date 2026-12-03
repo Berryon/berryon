@@ -98,7 +98,7 @@ describe("big head photo submission", () => {
           },
           request: expect.objectContaining({
             referenceImages: [reference],
-            model: "gpt-image-2.5-flare",
+            model: "gpt-image-2.6-flare",
             aspectRatio: "auto",
             quality: "medium",
             imageSize: "1K",

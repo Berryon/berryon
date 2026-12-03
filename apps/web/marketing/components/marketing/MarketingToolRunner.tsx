@@ -112,7 +112,7 @@ export function MarketingToolRunner({
   });
   const [futureArtRatio, setFutureArtRatio] = useState<FutureArtTextRatio>("1:1");
   const [thumbnailRatio, setThumbnailRatio] = useState<ThumbnailRatio>("16:9");
-  const thumbnailCredits = estimateMarketingToolImageCredits("gpt-image-2.5-flare", thumbnailRatio);
+  const thumbnailCredits = estimateMarketingToolImageCredits("gpt-image-2.6-flare", thumbnailRatio);
   const [logoModel, setLogoModel] = useState<AIModel>(LOGO_MODELS[0]);
   const isAutomaticWatermarkTool = page.slug === "ai-watermark-remover";
   const isFixedStyleTool = isFixedStyleMarketingTool(page.slug);
@@ -325,7 +325,7 @@ export function MarketingToolRunner({
         ...(isThumbnail ? { thumbnail } : {}),
         prompt: isInternalPromptTool ? undefined : trimmedPrompt,
         promptSlug: selectedPromptSlug,
-        model: (selectedPrompt?.recommendedModel ?? "gpt-image-2.5-flare") as AIModel,
+        model: (selectedPrompt?.recommendedModel ?? "gpt-image-2.6-flare") as AIModel,
         aspectRatio: getPromptAspectRatio(selectedPrompt) as AspectRatio,
       };
       let data: Awaited<ReturnType<typeof generateMarketingToolImage>>;

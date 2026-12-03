@@ -143,9 +143,9 @@ describe("background changer", () => {
         aspectRatio: "16:9",
       });
       expect(request).toMatchObject({
-        model: "seedream-5-lite",
+        model: "nano-banana-2.1",
         numberOfImages: 1,
-        imageSize: "2K",
+        imageSize: "1K",
         aspectRatio: "16:9",
         referenceImages,
         width: undefined,

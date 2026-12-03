@@ -14,7 +14,7 @@ import { retroPosterSlug } from "../../data/retro-geometric-poster";
 import { storageKey, writeStorage } from "../../lib/marketing-tools-api";
 
 const imageSettings = {
-  model: z.literal("gpt-image-2.5-flare"),
+  model: z.literal("gpt-image-2.6-flare"),
   imageSize: z.literal("1K"),
   numberOfImages: z.literal(1),
   quality: z.literal("medium"),
