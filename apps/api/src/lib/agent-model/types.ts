@@ -37,6 +37,8 @@ export interface AgentModelTool extends AgentModelToolSpec {
 }
 
 export interface AgentModelSessionRequest {
+  deliverableLedger?: import("../../routes/agent/deliverables/progress").PackProgress[];
+  inventoryRequested?: boolean;
   selectedSkill?: AgentSkillDefinition;
   system: AgentSystemBlock[];
   initialMessages: AgentTextMessage[];

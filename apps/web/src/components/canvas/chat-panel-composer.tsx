@@ -425,7 +425,7 @@ export function ChatPanelComposer({
         submittingRef.current = false;
         setIsSubmitting(false);
       };
-      const clearCapturedDraft = () => {
+      const clearCapturedDraft = (keepHomeReceipt = false) => {
         let cleared = false;
         if (
           canClearCapturedDraft(
@@ -437,7 +437,7 @@ export function ChatPanelComposer({
         ) {
           composerEditorRef.current?.clear();
           captureCanvasSelectionRef.current = true;
-          discardPendingGenerationDraft(projectId);
+          if (!keepHomeReceipt) discardPendingGenerationDraft(projectId);
           cleared = true;
         }
         return cleared;
@@ -492,7 +492,7 @@ export function ChatPanelComposer({
             onCaptured: () => {
               captured = true;
               if (!isWorking) useAgentStore.getState().requestChatScrollToBottom();
-              clearCapturedDraft();
+              clearCapturedDraft(Boolean(homeSubmission?.quoteToken));
               releaseCapture();
             },
           });
@@ -614,7 +614,7 @@ export function ChatPanelComposer({
 
   useHomeGenerationDraft({
     projectId,
-    disabled: disabled || isSessionPending || !session?.user.id,
+    disabled: disabled || !canvasEditor || isSessionPending || !session?.user.id,
     composer: composerEditorRef,
     onSend: handleSend,
     onInitialDraftHandled,

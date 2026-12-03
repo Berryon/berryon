@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import {
   createHomeComposerDocument,
   restoreHomeGenerationPreferences,
+  shouldRestoreQuotedSubmission,
 } from "@/lib/auto-generation-submit";
 import { shouldAutoSubmitPendingGenerationDraft } from "@/lib/generation-params";
 import {
@@ -28,32 +29,45 @@ export function useHomeGenerationDraft({
   onInitialDraftHandled?: () => void;
 }) {
   const loaded = useRef(false);
-  const [autoSubmit, setAutoSubmit] = useState(false);
+  const [queuedProject, setQueuedProject] = useState<string | null>(null);
   const { t } = useTranslation(["canvas", "projects"]);
   useEffect(() => {
-    if (loaded.current || disabled || !projectId || !composer.current?.getDocument()) return;
+    const current = composer.current?.getDocument();
+    if (loaded.current || disabled || !projectId || !current || !composer.current) return;
     loaded.current = true;
     const draft = readPendingGenerationDraft(projectId);
-    if (draft && (draft.autoSubmit !== false || !composer.current.getDocument()?.content.length)) {
+    const recover = draft && shouldRestoreQuotedSubmission(draft, current);
+    if (draft && (recover || draft.autoSubmit !== false || !current.content.length)) {
       restoreHomeGenerationPreferences(projectId, draft);
       composer.current.restore(
         createHomeComposerDocument(draft, (index) =>
           t("canvas:chat.referenceMentionLabel", { index }),
         ),
       );
-      // A reload while the request is in flight restores the draft without spending again.
-      const persisted = savePendingGenerationDraft(projectId, { ...draft, autoSubmit: false });
-      if (!persisted) toast.error(t("projects:home.draftSaveFailed"));
-      setAutoSubmit(
-        persisted && draft.autoSubmit !== false && shouldAutoSubmitPendingGenerationDraft(draft),
-      );
+      if (
+        (recover || draft.autoSubmit !== false) &&
+        shouldAutoSubmitPendingGenerationDraft(draft)
+      ) {
+        setQueuedProject(projectId);
+      }
     }
     onInitialDraftHandled?.();
   }, [composer, disabled, onInitialDraftHandled, projectId, t]);
 
   useEffect(() => {
-    if (!autoSubmit || disabled) return;
-    setAutoSubmit(false);
+    if (!queuedProject || queuedProject !== projectId || disabled) return;
+    setQueuedProject(null);
+    const draft = readPendingGenerationDraft(projectId);
+    if (!draft) return;
+    if (
+      !savePendingGenerationDraft(projectId, {
+        ...draft,
+        autoSubmit: false,
+      })
+    ) {
+      toast.error(t("projects:home.draftSaveFailed"));
+      return;
+    }
     void onSend();
-  }, [autoSubmit, disabled, onSend]);
+  }, [queuedProject, projectId, disabled, onSend, t]);
 }

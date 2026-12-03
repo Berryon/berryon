@@ -20,7 +20,7 @@ import { requireGenerationClearance } from "../../../middleware/generation-clear
 import { startAgentRun } from "../agent-run-persistence";
 import type { ChatRequest } from "../chat";
 import { getProductSkillMetadata } from "../skill-registry";
-import { redo, resumeRemaining, statusTx } from "./ledger";
+import { loadProjectDeliverables, redo, resumeRemaining } from "./ledger";
 import { fingerprint, prepareQuote, reject } from "./plan";
 
 const packScope = z.strictObject({ projectId: z.guid(), deliverableId: z.guid() });
@@ -47,31 +47,7 @@ export const deliverableRoutes = new Hono()
       const session = await getSessionOrMock(c);
       if (!session) return errors.unauthorized(c);
       const input = c.req.valid("json");
-      const results = await db.transaction(
-        async (tx) => {
-          const packs = await tx
-            .select({ pack: deliverables })
-            .from(deliverables)
-            .innerJoin(
-              projects,
-              and(
-                eq(projects.id, deliverables.projectId),
-                eq(projects.userId, deliverables.userId),
-                isNull(projects.deletedAt),
-              ),
-            )
-            .where(
-              and(
-                eq(deliverables.projectId, input.projectId),
-                eq(deliverables.userId, session.user.id),
-                input.deliverableId ? eq(deliverables.id, input.deliverableId) : undefined,
-              ),
-            )
-            .orderBy(deliverables.createdAt);
-          return Promise.all(packs.map(({ pack }) => statusTx(tx, pack)));
-        },
-        { isolationLevel: "repeatable read", accessMode: "read only" },
-      );
+      const results = await loadProjectDeliverables(input, session.user.id);
       return ok(c, { deliverables: results });
     },
   )

@@ -508,3 +508,29 @@ describe("agent protocol guard", () => {
     ).toBeNull();
   });
 });
+
+it("asks for native correction of implicit pack claims while allowing ordinary design advice", async () => {
+  const abort = vi.fn();
+  const reviewNarration = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  const guard = buildMastraProtocolProcessor({
+    getRequiredToolName: () => undefined,
+    deliverableLedger: [],
+    reviewNarration,
+    violations: [],
+  });
+  const check = (text: string) =>
+    guard.processOutputStep?.({
+      text,
+      toolCalls: [],
+      messageList: {},
+      retryCount: 0,
+      abort,
+    } as never);
+  await check("<message>Tu emblema saldrá tal cual lo enviaste.</message>");
+  expect(abort).toHaveBeenCalledWith(expect.stringContaining("ledger"), { retry: true });
+  abort.mockClear();
+  await check("<message>Try a pale background for the next draft.</message>");
+  expect(abort).not.toHaveBeenCalled();
+  await check("<message>[Deliverable inventory]</message>");
+  expect(reviewNarration).toHaveBeenCalledTimes(2);
+});

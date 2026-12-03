@@ -10,6 +10,15 @@ import {
   detectExactListViolation,
 } from "./definition-tool-guard";
 import {
+  needsNarrationReviewCorrection,
+  type ReviewNarration,
+} from "./deliverables/narration-review";
+import {
+  needsInventoryCorrection,
+  type PackProgress,
+  progressMarker,
+} from "./deliverables/progress";
+import {
   buildGenerationIdentityContinuityCorrection,
   buildGenerationProvenanceCorrection,
   detectGenerationIdentityContinuityViolation,
@@ -86,6 +95,7 @@ const AUTHORIZATION_DENIAL_AFTER_SUCCESS =
   /(?:你|用户).{0,8}(?:并没有|没有|未|并未).{0,12}(?:明确)?(?:说|要求|同意|授权|确认).{0,24}(?:移|移动|修改|改动|执行|操作|这么做|这样做)|\byou\s+(?:did not|didn't|have not|haven't)\s+(?:explicitly\s+)?(?:ask|approve|authorize|confirm)\b/i;
 
 export type AgentProtocolViolation =
+  | "UNGROUNDED_DELIVERABLE_CLAIM"
   | "SERVER_TASK_MARKER_WITHOUT_TOOL"
   | "TOOL_USE_STOP_BUT_NO_TOOLS"
   | "REQUIRED_TOOL_MISSING"
@@ -112,6 +122,9 @@ export function detectMastraProtocolViolation(
 }
 
 export function buildMastraProtocolProcessor(input: {
+  deliverableLedger?: PackProgress[];
+  inventoryRequested?: boolean;
+  reviewNarration?: ReviewNarration;
   getRequiredToolName: () => string | undefined;
   getCommittedIdentityAnchors?: () => string[][];
   getCommittedConstraintAnchors?: () => CommittedConstraintAnchor[];
@@ -125,6 +138,29 @@ export function buildMastraProtocolProcessor(input: {
     id: "berryon-agent-protocol",
     processOutputStep(args) {
       const toolNames = args.toolCalls?.map((tool) => tool.toolName) ?? [];
+      const rejectNarration = () => {
+        input.violations.push("UNGROUNDED_DELIVERABLE_CLAIM");
+        args.abort(buildAgentProtocolCorrectionText("UNGROUNDED_DELIVERABLE_CLAIM"), {
+          retry:
+            args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
+            input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
+        });
+        return args.messageList;
+      };
+      if (
+        needsInventoryCorrection(
+          args.text ?? "",
+          input.deliverableLedger,
+          input.inventoryRequested && !toolNames.length,
+        )
+      )
+        return rejectNarration();
+      const acceptNarration = () =>
+        input.deliverableLedger && input.reviewNarration
+          ? needsNarrationReviewCorrection(args.text ?? "", input.reviewNarration).then((reject) =>
+              reject ? rejectNarration() : args.messageList,
+            )
+          : args.messageList;
       const definitionViolation = detectDefinitionArtifactViolation(
         args.toolCalls,
         input.trustedUserText,
@@ -199,7 +235,7 @@ export function buildMastraProtocolProcessor(input: {
         toolNames.length > 0 &&
         toolNames.every((toolName) => input.preparatoryToolNames?.has(toolName))
       ) {
-        return args.messageList;
+        return acceptNarration();
       }
       const violation = detectMastraProtocolViolation({
         rawText: args.text ?? "",
@@ -208,7 +244,7 @@ export function buildMastraProtocolProcessor(input: {
         requiredToolName,
         hasSuccessfulToolResult: input.hasSuccessfulToolResult?.(),
       });
-      if (!violation) return args.messageList;
+      if (!violation) return acceptNarration();
       input.violations.push(violation);
       const correction =
         violation === "NATIVE_TOOL_MARKUP"
@@ -229,12 +265,22 @@ export function buildMastraProtocolProcessor(input: {
 }
 
 export function detectAgentProtocolViolation(input: {
+  deliverableLedger?: PackProgress[];
+  inventoryRequested?: boolean;
   rawText: string;
   stopReason: string;
   toolNames: string[];
   requiredToolName?: string;
   hasSuccessfulToolResult?: boolean;
 }): AgentProtocolViolation | null {
+  if (
+    needsInventoryCorrection(
+      input.rawText,
+      input.deliverableLedger,
+      input.inventoryRequested && !input.toolNames.length,
+    )
+  )
+    return "UNGROUNDED_DELIVERABLE_CLAIM";
   if (
     ["tool_use", "tool-calls", "tool_calls"].includes(input.stopReason) &&
     input.toolNames.length === 0
@@ -460,6 +506,8 @@ export function buildAgentProtocolCorrectionText(
   violation: AgentProtocolViolation,
   requiredToolName?: string,
 ): string {
+  if (violation === "UNGROUNDED_DELIVERABLE_CLAIM")
+    return `[System correction: The ledger owns all pack status. Do not infer progress, alignment, or fidelity. Reply exactly <message>${progressMarker}</message> for a delivery update.]`;
   if (violation === "MALFORMED_MESSAGE_ENVELOPE") {
     return "[System correction: Your previous conversational response was missing a complete <message> envelope. Return it again with all conversational text inside balanced <message> tags. Preserve any required tool call.]";
   }

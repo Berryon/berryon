@@ -33,6 +33,32 @@ export function createHomeComposerDocument(
   });
 }
 
+// A quoted replay is bound to the same server-side submission ID. Leave user edits alone.
+export function shouldRestoreQuotedSubmission(
+  draft: PendingGenerationDraft,
+  current: ReturnType<typeof serializeComposerDocument>,
+) {
+  if (
+    draft.autoSubmit !== false ||
+    draft.mode !== "agent" ||
+    !draft.skill ||
+    !draft.homeSubmission?.quoteToken
+  )
+    return false;
+  if (!current.content.length) return true;
+  const text = current.content
+    .flatMap((part) => (part.type === "text" ? [part.content] : []))
+    .join("")
+    .trim();
+  return (
+    current.skill?.skillId === draft.skill?.skillId &&
+    !current.pins.length &&
+    text === draft.prompt.trim() &&
+    JSON.stringify(current.references.map((ref) => ref.uploadedUrl || ref.url)) ===
+      JSON.stringify(draft.referenceImages ?? [])
+  );
+}
+
 export function restoreHomeGenerationPreferences(
   projectId: string,
   { params, mode }: PendingGenerationDraft,

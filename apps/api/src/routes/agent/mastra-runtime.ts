@@ -18,6 +18,14 @@ import {
 import { buildAssistantActionSegments } from "./assistant-action-segments";
 import { waitForCanvasActionAcks } from "./canvas-action-ack-wait";
 import { buildCanvasImageObservationMessage, CANVAS_READ_TOOL_NAME } from "./canvas-harness";
+import { refreshProgress } from "./deliverables/ledger";
+import { reviewWithModel } from "./deliverables/narration-review";
+import {
+  isInventoryReply,
+  progressInstructions,
+  progressMarker,
+  renderInventory,
+} from "./deliverables/progress";
 import type { EmitActionContext } from "./emit-action";
 import { ImageReferenceCorrectionError } from "./image-reference-recovery";
 import { createCanvasDispatchPersistence } from "./mastra-canvas-dispatch-persistence";
@@ -364,7 +372,12 @@ export async function runMastraAgentRuntime({
         pendingCanvasImages = images;
       },
     });
+    const originalLedgerBlock =
+      request.deliverableLedger && progressInstructions(request.deliverableLedger);
     const protocolProcessorInput = {
+      reviewNarration: reviewWithModel({ model, identity }, userMessage, abort.signal),
+      deliverableLedger: request.deliverableLedger,
+      inventoryRequested: request.inventoryRequested,
       getRequiredToolName: () => requiredToolName,
       getCommittedIdentityAnchors: () => extractCommittedIdentityAnchors(emitCtx.canvasContext),
       getCommittedConstraintAnchors: () => extractCommittedConstraintAnchors(emitCtx.canvasContext),
@@ -383,7 +396,9 @@ export async function runMastraAgentRuntime({
       id: "berryon-agent-v2",
       name: "Berryon Agent V2",
       instructions: [
-        ...request.system.map((block) => block.text),
+        ...request.system
+          .filter((block) => block.text !== originalLedgerBlock)
+          .map((block) => block.text),
         NATIVE_TOOL_INSTRUCTION,
         ...(questions
           ? [
@@ -425,6 +440,10 @@ export async function runMastraAgentRuntime({
           }
           throw error;
         }
+        if (request.deliverableLedger && (resume || stepNumber > 0)) {
+          await refreshProgress(request, projectId, userId);
+          protocolProcessorInput.deliverableLedger = request.deliverableLedger;
+        }
         const nextSkillBlock = selectedSkillBlock(request);
         const updatedSystemMessages =
           activeSkillBlock !== nextSkillBlock
@@ -438,6 +457,22 @@ export async function runMastraAgentRuntime({
               ]
             : undefined;
         activeSkillBlock = nextSkillBlock;
+        const system = updatedSystemMessages ?? systemMessages;
+        const ledgerBlock =
+          request.deliverableLedger && progressInstructions(request.deliverableLedger);
+        const currentSystem = ledgerBlock
+          ? [
+              ...system.filter(
+                (message) =>
+                  !(
+                    message.role === "system" &&
+                    typeof message.content === "string" &&
+                    message.content.startsWith("Deliverable ledger (server-owned).")
+                  ),
+              ),
+              { role: "system" as const, content: ledgerBlock },
+            ]
+          : updatedSystemMessages;
         if (steeringMessages.length > 0) {
           requiredToolName = request.requiredToolName;
           requiredObservationToolName = undefined;
@@ -446,7 +481,7 @@ export async function runMastraAgentRuntime({
         const canvasImages = pendingCanvasImages;
         pendingCanvasImages = [];
         const canvasObservation = {
-          ...(updatedSystemMessages ? { systemMessages: updatedSystemMessages } : {}),
+          ...(currentSystem ? { systemMessages: currentSystem } : {}),
           ...(canvasImages.length > 0 || steeringMessages.length > 0
             ? {
                 messages: [
@@ -547,18 +582,30 @@ export async function runMastraAgentRuntime({
     abort.signal.throwIfAborted();
     if (emitCtx.referenceRecovery?.exhausted)
       throw referenceFailure(emitCtx.referenceRecovery.exhausted);
-    if (!blockedReason && fullOutput.finishReason === "tripwire") {
+    const useInventoryAfterCorrection = () =>
+      fullOutput.finishReason === "tripwire" &&
+      request.deliverableLedger &&
+      !requiredToolName &&
+      protocolViolations.at(-1) === "UNGROUNDED_DELIVERABLE_CLAIM";
+    if (
+      !blockedReason &&
+      fullOutput.finishReason === "tripwire" &&
+      !useInventoryAfterCorrection()
+    ) {
       throw new Error("Agent V2 protocol violation: processor correction budget exhausted");
     }
     let finalText = iterations.at(-1)?.text || fullOutput.text;
+    if (useInventoryAfterCorrection()) finalText = progressMarker;
     let finalViolation = detectMastraProtocolViolation({
+      deliverableLedger: request.deliverableLedger,
+      inventoryRequested: request.inventoryRequested,
       rawText: finalText,
       stopReason: fullOutput.finishReason ?? "other",
       toolNames: iterations.at(-1)?.toolCalls.map((tool) => tool.name) ?? [],
       requiredToolName,
       hasSuccessfulToolResult: hasSuccessfulToolResult(),
     });
-    if (!blockedReason && !finalToolGuidance) {
+    if (!blockedReason && !finalToolGuidance && !useInventoryAfterCorrection()) {
       const recovery = await recoverMastraRuntimeOutput({
         model,
         identity,
@@ -595,7 +642,10 @@ export async function runMastraAgentRuntime({
       abort.signal.throwIfAborted();
       if (emitCtx.referenceRecovery?.exhausted)
         throw referenceFailure(emitCtx.referenceRecovery.exhausted);
-      if (!blockedReason && fullOutput.finishReason === "tripwire") {
+      if (useInventoryAfterCorrection()) {
+        finalText = progressMarker;
+        finalViolation = null;
+      } else if (!blockedReason && fullOutput.finishReason === "tripwire") {
         throw new Error("Agent V2 protocol violation: processor correction budget exhausted");
       }
       if (!blockedReason && finalViolation) {
@@ -619,6 +669,10 @@ export async function runMastraAgentRuntime({
     if (!blockedReason && finalFinishReason === "max_tokens") {
       finalRunStatus = "limit_reached";
       limitReason = "max_tokens";
+    }
+    if (request.deliverableLedger && isInventoryReply(finalText)) {
+      await refreshProgress(request, projectId, userId);
+      finalText = `<message>${renderInventory(request.deliverableLedger)}</message>`;
     }
     const textResult = await streamFinalText(
       finalToolGuidance ? `<message>${finalToolGuidance}</message>` : finalText,

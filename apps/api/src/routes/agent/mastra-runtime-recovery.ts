@@ -98,6 +98,8 @@ export async function recoverMastraRuntimeOutput(input: {
     stepResults = [...stepResults, ...fullOutput.steps];
     finalText = input.iterations.at(-1)?.text || fullOutput.text;
     finalViolation = detectMastraProtocolViolation({
+      deliverableLedger: input.request.deliverableLedger,
+      inventoryRequested: input.request.inventoryRequested,
       rawText: finalText,
       stopReason: fullOutput.finishReason ?? "other",
       toolNames: input.iterations.at(-1)?.toolCalls.map((tool) => tool.name) ?? [],
@@ -134,6 +136,12 @@ export async function recoverMastraRuntimeOutput(input: {
   const recoveryAgent = new Agent({
     id: "berryon-agent-v2-empty-response-recovery",
     name: "Berryon Agent V2 Empty Response Recovery",
+    ...(input.request.deliverableLedger
+      ? {
+          outputProcessors: [buildMastraProtocolProcessor(input.protocolProcessorInput)],
+          maxProcessorRetries: MAX_AGENT_PROTOCOL_CORRECTIONS,
+        }
+      : {}),
     instructions: [
       ...input.request.system.map((block) => block.text),
       EMPTY_RESPONSE_RECOVERY_INSTRUCTION,
@@ -162,6 +170,8 @@ export async function recoverMastraRuntimeOutput(input: {
   stepResults = [...stepResults, ...fullOutput.steps];
   finalText = input.iterations.at(-1)?.text || fullOutput.text;
   finalViolation = detectMastraProtocolViolation({
+    deliverableLedger: input.request.deliverableLedger,
+    inventoryRequested: input.request.inventoryRequested,
     rawText: finalText,
     stopReason: fullOutput.finishReason ?? "other",
     toolNames: input.iterations.at(-1)?.toolCalls.map((tool) => tool.name) ?? [],

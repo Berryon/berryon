@@ -30,12 +30,13 @@ export interface ProjectLedger {
   confirmRedo: (quote: RedoQuote) => Promise<void>;
 }
 
-export function useDeliveryLedger(projectId: string): ProjectLedger {
-  const client = useQueryClient();
+export function useDeliveryStatus(projectId: string | null) {
   const queryKey = ["deliverables", projectId];
-  const status = useQuery({
+  return useQuery({
+    enabled: Boolean(projectId),
     queryKey,
     queryFn: async ({ signal }) => {
+      if (!projectId) return [];
       const result = await unwrap(
         quietApi.api.agent.deliverables.status.$post({ json: { projectId } }, { init: { signal } }),
       );
@@ -50,7 +51,11 @@ export function useDeliveryLedger(projectId: string): ProjectLedger {
         : false;
     },
   });
-
+}
+export function useDeliveryLedger(projectId: string): ProjectLedger {
+  const client = useQueryClient();
+  const queryKey = ["deliverables", projectId];
+  const status = useDeliveryStatus(projectId);
   return {
     deliveries: status.data ?? [],
     async quoteRedo(slot) {

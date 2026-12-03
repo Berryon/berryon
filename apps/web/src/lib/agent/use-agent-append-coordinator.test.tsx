@@ -558,3 +558,144 @@ test("captured Auto preferences stay Auto after the mutable picker changes", asy
     await first;
   });
 });
+
+test("a listing handoff interrupted before capture restores its photo and submits the original quote once", async () => {
+  const { useHomeGenerationDraft } = await import("@/components/canvas/auto-generate-on-mount");
+  const { createDefaultGenerationParams, createPendingGenerationDraft } = await import(
+    "@/lib/generation-params"
+  );
+  const { readPendingGenerationDraft, savePendingGenerationDraft } = await import(
+    "@/lib/pending-generation-draft-storage"
+  );
+  const { createHomeComposerDocument } = await import("@/lib/auto-generation-submit");
+  const photo = "https://cdn.berryon.ai/uploads/product.png";
+  const homeSubmission = {
+    clientSubmissionId: crypto.randomUUID(),
+    quoteToken: "approved-quote",
+    catalogVersion: "1",
+    roleBindings: {
+      photo: [{ resource: photo, mediaType: "image/png" }],
+      points: ["Soft", "Durable"],
+    },
+  };
+  const draft = {
+    ...createPendingGenerationDraft("Make five listing images", createDefaultGenerationParams(), {
+      referenceImages: [photo],
+    }),
+    mode: "agent" as const,
+    skill: { skillId: "product-listing-pack", title: "Product listing pack" },
+    homeSubmission,
+  };
+  assert.equal(savePendingGenerationDraft(projectId, draft), true);
+  let document = createHomeComposerDocument(draft, () => "Product photo");
+  const composer = {
+    current: {
+      getDocument: () => document,
+      restore: (restored: typeof document) => {
+        document = restored;
+      },
+    },
+  } as Parameters<typeof useHomeGenerationDraft>[0]["composer"];
+  const { createInstance } = await import("i18next");
+  const { I18nextProvider } = await import("react-i18next");
+  const { createElement } = await import("react");
+  const i18n = createInstance();
+  await i18n.init({
+    lng: "en",
+    resources: {
+      en: { canvas: { chat: { referenceMentionLabel: "Photo {{index}}" } }, projects: {} },
+    },
+  });
+  assert.deepEqual(readPendingGenerationDraft(projectId)?.homeSubmission, homeSubmission);
+  const startup = (onSend: () => Promise<void>) =>
+    renderHook(() => useHomeGenerationDraft({ projectId, disabled: false, composer, onSend }), {
+      wrapper: ({ children }) => createElement(I18nextProvider, { i18n }, children),
+    });
+  let entered = false;
+  const first = startup(async () => {
+    assert.equal(readPendingGenerationDraft(projectId)?.autoSubmit, false);
+    entered = true;
+  });
+  await waitFor(() => assert.equal(entered, true));
+  first.unmount();
+  assert.equal(requests.length, 0);
+  const coordinator = mount();
+  const second = startup(async () => {
+    const restored = readPendingGenerationDraft(projectId);
+    assert.deepEqual(restored?.homeSubmission, homeSubmission);
+    await coordinator.result.current.submitDraft({
+      intent: "queue",
+      snapshot: { document, moodboardId: null, homeSubmission: restored?.homeSubmission },
+      onCaptured() {},
+    });
+  });
+  await waitFor(() => assert.equal(streams.length, 1));
+  await act(async () => finish(streams[0], "completed"));
+  assert.equal(requests[0].clientSubmissionId, homeSubmission.clientSubmissionId);
+  assert.deepEqual(
+    (requests[0] as unknown as { roleBindings: unknown }).roleBindings,
+    homeSubmission.roleBindings,
+  );
+  assert.equal(readPendingGenerationDraft(projectId), null);
+  second.unmount();
+  startup(async () => assert.fail("acknowledged quote was replayed"));
+  assert.equal(requests.length, 1);
+});
+
+test("lost quoted HTTP acknowledgement reuses the receipt and the hydrated conversation", async () => {
+  const { createHomeComposerDocument } = await import("@/lib/auto-generation-submit");
+  const { createDefaultGenerationParams } = await import("@/lib/generation-params");
+  const homeSubmission = {
+    clientSubmissionId: crypto.randomUUID(),
+    quoteToken: "approved-quote",
+    roleBindings: {
+      photo: [{ resource: "https://cdn.berryon.ai/uploads/product.png", mediaType: "image/png" }],
+    },
+  };
+  const document = createHomeComposerDocument(
+    {
+      mode: "agent",
+      skill: { skillId: "product-listing-pack", title: "Listing" },
+      homeSubmission,
+      prompt: "Make a listing pack",
+      params: createDefaultGenerationParams(),
+      referenceImages: [homeSubmission.roleBindings.photo[0].resource],
+    },
+    () => "Product photo",
+  );
+  const data = { document, homeSubmission, moodboardId: null };
+  const runId = crypto.randomUUID();
+  const owner = { userId, projectId };
+  hydrateAppendQueue(owner);
+  updateAppendQueue(owner, (s) => ({ ...s, activeSubmission: createAppendItem(data) }));
+  hydrateAppendQueue(null);
+  useAgentStore.getState().addMessage("user", "Make a listing pack");
+  useAgentStore.getState().appendNewerMessages(projectId, [
+    {
+      id: runId,
+      role: "assistant",
+      content: [{ type: "text", content: "Campaign status" }],
+      createdAt: new Date().toISOString(),
+      run: { runId, status: "completed" },
+    },
+  ]);
+  const before = useAgentStore.getState().chatHistory.map((message) => message.id);
+  const origFetch = globalThis.fetch;
+  const attempts: string[] = [];
+  globalThis.fetch = async (url, init) => {
+    if (!String(url).endsWith("/agent/chat")) return origFetch(url, init);
+    attempts.push(JSON.parse(String(init?.body)).clientSubmissionId);
+    return Response.json({ success: true, data: { duplicate: true, deliverableId: runId, runId } });
+  };
+  const hook = mount();
+  await act(async () =>
+    hook.result.current.submitDraft({ intent: "queue", snapshot: data, onCaptured() {} }),
+  );
+  assert.deepEqual(attempts, [homeSubmission.clientSubmissionId]);
+  assert.deepEqual(
+    useAgentStore.getState().chatHistory.map((message) => message.id),
+    before,
+  );
+  assert.equal(hook.result.current.items.length, 0);
+  assert.equal(hook.result.current.pendingSubmission, null);
+});

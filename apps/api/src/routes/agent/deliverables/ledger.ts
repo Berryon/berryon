@@ -13,8 +13,10 @@ import {
   projects,
 } from "../../../db/schema";
 import type { Attempt, ExpectedSlot, Pack } from "../../../db/schema-deliverables";
+import type { AgentModelSessionRequest } from "../../../lib/agent-model/types";
 import { getCreditsToReserve } from "../../../lib/generation-task-pricing";
 import { fingerprint, quoteSignature, reject, requireEnabled, verifyBindings } from "./plan";
+import { describeProgress, progressInstructions, progressMessage } from "./progress";
 import { describeSlot, nextEligible, type Predecessor, quotePredecessors } from "./slot-plan";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -162,6 +164,7 @@ export async function claimTool(scope: Scope, lease: string, input: unknown, too
       .update(deliverables)
       .set({ slots: pack.slots, modelFailures: 0 })
       .where(eq(deliverables.id, pack.id));
+    await publishProgress(tx, pack);
     return attempt!;
   });
 }
@@ -232,6 +235,50 @@ export async function statusTx(tx: Tx, pack: Pack): Promise<DeliverableStatus> {
     manifest: complete ? slots.flatMap((s) => (s.artifact ? [s.artifact] : [])) : [],
   };
 }
+export function loadProjectDeliverables(
+  input: { projectId: string; deliverableId?: string },
+  userId: string,
+) {
+  return db.transaction(
+    async (tx) => {
+      const packs = await tx
+        .select({ pack: deliverables })
+        .from(deliverables)
+        .innerJoin(
+          projects,
+          and(
+            eq(projects.id, deliverables.projectId),
+            eq(projects.userId, deliverables.userId),
+            isNull(projects.deletedAt),
+          ),
+        )
+        .where(
+          and(
+            eq(deliverables.projectId, input.projectId),
+            eq(deliverables.userId, userId),
+            input.deliverableId ? eq(deliverables.id, input.deliverableId) : undefined,
+          ),
+        )
+        .orderBy(deliverables.createdAt);
+      return Promise.all(packs.map(({ pack }) => statusTx(tx, pack)));
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
+}
+export async function refreshProgress(
+  request: AgentModelSessionRequest,
+  projectId: string,
+  userId: string,
+) {
+  if (!request.deliverableLedger) return;
+  const previous = progressInstructions(request.deliverableLedger);
+  const ledger = (await loadProjectDeliverables({ projectId }, userId)).map(describeProgress);
+  const current = progressInstructions(ledger);
+  request.deliverableLedger = ledger;
+  request.system = request.system.map((block) =>
+    block.text === previous ? { ...block, text: current } : block,
+  );
+}
 export async function reconcile(tx: Tx, pack: Pack) {
   const attempts = await tx
     .select()
@@ -294,11 +341,12 @@ export async function reconcile(tx: Tx, pack: Pack) {
 }
 export async function publishProgress(tx: Tx, pack: Pack) {
   const status = await statusTx(tx, pack);
-  const count = status.slots.filter((s) => s.artifact).length;
-  const problems = status.slots
-    .filter((s) => s.failureReason)
-    .map((s) => `${s.name.en}: ${s.failureReason}`);
-  const message = [`${count} of ${status.slots.length} ready.`, ...problems].join(" ");
+  const message = [
+    progressMessage(describeProgress(status)),
+    ...status.slots.flatMap((slot) =>
+      slot.failureReason ? [`${slot.name.en}: ${slot.failureReason}`] : [],
+    ),
+  ].join("\n");
   const [run] = await tx
     .select()
     .from(agentRuns)
@@ -373,6 +421,7 @@ export async function redo(scope: Scope, slotKey: string, token?: string) {
         .update(deliverables)
         .set({ slots: pack.slots, dueAt: new Date(), modelFailures: 0 })
         .where(eq(deliverables.id, pack.id));
+      await publishProgress(tx, pack);
     }
     return { credits, ...quote };
   });
@@ -432,6 +481,7 @@ export async function resumeRemaining(scope: Scope, token?: string) {
           dueAt: new Date(),
         })
         .where(eq(deliverables.id, pack.id));
+      await publishProgress(tx, pack);
     }
     return quote;
   });

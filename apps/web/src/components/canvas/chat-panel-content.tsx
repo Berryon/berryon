@@ -19,6 +19,8 @@ import { MessageBubble } from "./agent-message-bubble";
 import { getAgentRetryContent } from "./agent-message-retry";
 import { CHAT_MODE_CONTENT } from "./chat-mode-content";
 import { getVisibleAgentEvents } from "./chat-panel-visible-events";
+import { acceptedSlot, slotLabel } from "./deliverable/delivery-state";
+import { useDeliveryStatus } from "./deliverable/ledger-adapter";
 
 const EMPTY_AGENT_EVENTS: AgentEvent[] = [];
 const SCROLL_FOLLOW_THRESHOLD = 48;
@@ -72,7 +74,8 @@ export function ChatPanelContent({
   const pendingOlderAnchorRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
   const followRef = useRef(false);
   const [isFollowEnabled, setIsFollowEnabled] = useState(false);
-  const { t } = useTranslation("canvas");
+  const { t, i18n } = useTranslation("canvas");
+  const ledger = useDeliveryStatus(projectId);
   const queryClient = useQueryClient();
   const visibleAgentEvents = getVisibleAgentEvents(agentEvents, chatHistory.length > 0);
   const modeContent = CHAT_MODE_CONTENT[chatComposerMode];
@@ -281,10 +284,33 @@ export function ChatPanelContent({
               .reverse()
               .find((message) => message.role === "user")
               ?.segments.find((segment) => segment.type === "skill")?.skill;
+            const pack =
+              msg.role === "assistant" &&
+              ledger.data?.find((pack) => pack.runId === msg.run?.runId);
+            const message = pack
+              ? {
+                  ...msg,
+                  segments: [
+                    {
+                      type: "text" as const,
+                      content: [
+                        t("delivery.progress", {
+                          ready: pack.slots.filter(acceptedSlot).length,
+                          total: pack.slots.length,
+                        }),
+                        ...pack.slots.map(
+                          (slot) =>
+                            `- ${slotLabel(pack, slot, i18n.languages)} — ${t(`delivery.states.${slot.state}`)}`,
+                        ),
+                      ].join("\n"),
+                    },
+                  ],
+                }
+              : msg;
             return (
               <MessageBubble
                 key={msg.id}
-                message={msg}
+                message={message}
                 {...questionActions}
                 isWorking={
                   isWorking &&

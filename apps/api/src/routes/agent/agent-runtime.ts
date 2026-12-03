@@ -19,8 +19,12 @@ import type { AgentSteeringController } from "./agent-steering-controller";
 import { buildAssistantActionSegments } from "./assistant-action-segments";
 import { type CanvasActionAckResult, waitForCanvasActionAcks } from "./canvas-action-ack-wait";
 import type { ContextBudgetTelemetry } from "./context-budget";
+import { refreshProgress } from "./deliverables/ledger";
+import { reviewWithAdapter } from "./deliverables/narration-review";
+import { renderInventory } from "./deliverables/progress";
 import type { EmitActionContext, GenerationOverrides, ToolExecutionStatus } from "./emit-action";
 import { ImageReferenceCorrectionError } from "./image-reference-recovery";
+import { writeTextSegment } from "./mastra-runtime-result";
 import type { AgentReferenceCandidate } from "./prompt-messages";
 import {
   buildAgentProtocolCorrectionText,
@@ -180,6 +184,7 @@ export async function runAgentRuntime({
       modelMessageCount += steeringMessages.length;
       if (steeringMessages.length > 0) requiredToolName = request.requiredToolName;
       runtimeLogger.debug({ ...logCtx, turn }, "agent turn started");
+      if (turn > 0) await refreshProgress(request, projectId, userId);
       const turnResult = await streamAndEmitTurn({
         session: modelSession,
         identity: adapter.identity,
@@ -194,6 +199,13 @@ export async function runAgentRuntime({
         toolResults: pendingToolResults,
         userMessage: pendingUserMessage,
         userMessages: steeringMessages,
+        reviewNarration: reviewWithAdapter(
+          adapter,
+          emitCtx.userMessage ?? userMessage,
+          clientAbort.signal,
+        ),
+        deliverableLedger: request.deliverableLedger,
+        inventoryRequested: request.inventoryRequested,
         fallbackLanguageText: userMessage,
         requiredToolName,
         priorToolSignatures: completedToolSignatures,
@@ -222,6 +234,18 @@ export async function runAgentRuntime({
           consecutiveProtocolCorrections >=
           getAgentProtocolCorrectionLimit(turnResult.protocolViolation)
         ) {
+          if (
+            turnResult.protocolViolation === "UNGROUNDED_DELIVERABLE_CLAIM" &&
+            request.deliverableLedger &&
+            !requiredToolName
+          ) {
+            await refreshProgress(request, projectId, userId);
+            const text = renderInventory(request.deliverableLedger);
+            await writeTextSegment(stream, text);
+            allMessageTexts.push(text);
+            assistantSegments.push({ type: "text", content: text });
+            break;
+          }
           throw new Error("Agent repeatedly returned an invalid action protocol");
         }
         consecutiveProtocolCorrections++;

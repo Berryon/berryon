@@ -52,6 +52,8 @@ import {
   withConversationRevisions,
 } from "./conversation-image-revisions";
 import { briaDecompositionInformation, isBriaInformationQuestion } from "./decompose-intent";
+import { loadProjectDeliverables } from "./deliverables/ledger";
+import { describeProgress } from "./deliverables/progress";
 import { recoverChat, submitQuotedChat } from "./deliverables/routes";
 import { resolveGenerationPlaceholders } from "./generation-placeholders";
 import { loadRecentGenerationTaskContext } from "./generation-task-context";
@@ -480,11 +482,12 @@ chatRoute.post("/", async (c) => {
     return errors.internal(c, "Failed to load Brand Kit");
   }
   const brandContext = brandApplication?.context ?? null;
-  const [recentSteps, generationTaskContext, revisions, resolvedCanvas] = await Promise.all([
+  const [recentSteps, generationTaskContext, revisions, resolvedCanvas, packs] = await Promise.all([
     loadRecentAgentStepSummaries(body.projectId, session.user.id),
     loadRecentGenerationTaskContext(body.projectId, session.user.id),
     loadConversationImageRevisions(body.projectId, session.user.id, body.canvasContext),
     resolveGenerationPlaceholders(body.canvasContext, body.projectId, session.user.id),
+    loadProjectDeliverables({ projectId: body.projectId }, session.user.id),
   ]);
 
   const taskSummaries = generationTaskContext.summaries;
@@ -525,6 +528,7 @@ chatRoute.post("/", async (c) => {
       projectId: body.projectId,
     }),
     projectMemory: preparedMemory.memory?.content,
+    deliverableLedger: packs.length || discussingPack ? packs.map(describeProgress) : undefined,
     additionalSystemBlocks: skillSystemBlock ? [skillSystemBlock] : undefined,
     enableCanvasVision: Boolean(mastraModel),
     enableCanvasHarness: Boolean(mastraModel),

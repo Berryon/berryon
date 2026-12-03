@@ -5,12 +5,14 @@ import { deliverableToolInputSchema } from "@repo/shared";
 import type { Pack } from "../../../db/schema-deliverables";
 import { deepSeekStep, type MastraModelConfig } from "../mastra-model";
 import { toNativeSkill } from "../skill-registry";
+import type { PackProgress } from "./progress";
 
 export async function runSlotTurn(
   pack: Pick<Pack, "id" | "slots" | "snapshot">,
   slotKey: string,
   execute: (input: unknown, callId: string) => Promise<void>,
   { model, identity }: MastraModelConfig,
+  progress: PackProgress,
 ) {
   const skill = toNativeSkill(pack.snapshot);
   const agent = new Agent({
@@ -39,6 +41,7 @@ export async function runSlotTurn(
     JSON.stringify({
       deliverableId: pack.id,
       slotKey,
+      ledger: progress,
       predecessors: slot.dependsOn.map((key) => ({
         slotKey: key,
         assetId: pack.slots.find((s) => s.key === key)?.acceptedAssetId,

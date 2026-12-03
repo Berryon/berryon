@@ -24,10 +24,12 @@ import {
   publishProgress,
   reconcile,
   type Scope,
+  statusTx,
   verifyClaimInputs,
 } from "./ledger";
 import { runSlotTurn } from "./native-turn";
 import { reject, requireEnabled } from "./plan";
+import { describeProgress, type PackProgress } from "./progress";
 import { nextEligible } from "./slot-plan";
 
 const LEASE_MS = 120_000;
@@ -143,16 +145,18 @@ async function admit(pack: Pack, attempt: Attempt, lease: string) {
     },
   );
 }
+
 type Turn = typeof nativeTurn;
 async function nativeTurn(
   pack: Pack,
   slotKey: string,
   execute: (input: unknown, callId: string) => Promise<void>,
+  progress: PackProgress,
 ) {
   const { model, identity } = createMastraModel(DEFAULT_AGENT_V2_MODEL, env, {
     fetchModel: designEvalModelFetch(pack.userId),
   });
-  await runSlotTurn(pack, slotKey, execute, { model, identity });
+  await runSlotTurn(pack, slotKey, execute, { model, identity }, progress);
 }
 export async function consumeDeliverable(turn: Turn = nativeTurn, submit: typeof admit = admit) {
   const job = await leaseOne();
@@ -162,25 +166,33 @@ export async function consumeDeliverable(turn: Turn = nativeTurn, submit: typeof
   let dueAt: Date | null = new Date(Date.now() + 30_000);
   let failure: unknown;
   try {
-    const pack = await db.transaction(async (tx) => {
+    const { pack, progress } = await db.transaction(async (tx) => {
       const pack = await lockPack(tx, scope);
       await reconcile(tx, pack);
-      return pack;
+      return {
+        pack,
+        progress: nextEligible(pack.slots) ? describeProgress(await statusTx(tx, pack)) : null,
+      };
     });
     let current = pack.slots.find((s) => s.state === "running");
     if (!current) {
       const next = nextEligible(pack.slots);
-      if (!next) {
+      if (!next || !progress) {
         dueAt = null;
         return true;
       }
       if (process.env.AGENT_DELIVERABLE_SKILLS_ENABLED !== "true") return true;
       slotKey = next.key;
       let called = false;
-      await turn(pack, next.key, async (input, callId) => {
-        await claimTool(scope, lease, input, callId);
-        called = true;
-      });
+      await turn(
+        pack,
+        next.key,
+        async (input, callId) => {
+          await claimTool(scope, lease, input, callId);
+          called = true;
+        },
+        progress,
+      );
       if (!called) throw new Error("Agent did not claim the eligible slot");
       current = next;
     }

@@ -11,6 +11,12 @@ import type {
 } from "../../lib/agent-model/types";
 import { appLogger } from "../../lib/logger";
 import type { TurnLog } from "./agent-logger";
+import { loadProjectDeliverables } from "./deliverables/ledger";
+import {
+  needsNarrationReviewCorrection,
+  type ReviewNarration,
+} from "./deliverables/narration-review";
+import { describeProgress, isInventoryReply, renderInventory } from "./deliverables/progress";
 import type { EmitActionContext, ToolExecutionStatus } from "./emit-action";
 import {
   DECOMPOSITION_MODE_REQUIRED,
@@ -81,6 +87,9 @@ interface AgentTurnTelemetry {
 }
 
 interface StreamAndEmitTurnInput {
+  reviewNarration?: ReviewNarration;
+  deliverableLedger?: import("./deliverables/progress").PackProgress[];
+  inventoryRequested?: boolean;
   session: AgentModelSession;
   identity: AgentModelIdentity;
   stream: SSEStream;
@@ -121,6 +130,9 @@ export async function streamAndEmitTurn({
   toolResults,
   userMessage,
   userMessages,
+  deliverableLedger,
+  inventoryRequested,
+  reviewNarration,
   fallbackLanguageText,
   requiredToolName,
   priorToolSignatures,
@@ -157,13 +169,22 @@ export async function streamAndEmitTurn({
     name: toolCall.name,
     input: toolCall.input,
   }));
-  const protocolViolation = detectAgentProtocolViolation({
+  let protocolViolation = detectAgentProtocolViolation({
+    deliverableLedger,
+    inventoryRequested,
     rawText: textResult.rawText,
     stopReason: completion.providerFinishReason ?? completion.finishReason,
     toolNames: untrustedToolCalls.map((tool) => tool.name),
     requiredToolName,
     hasSuccessfulToolResult: toolResults?.some((result) => !result.isError),
   });
+  if (
+    !protocolViolation &&
+    deliverableLedger &&
+    reviewNarration &&
+    (await needsNarrationReviewCorrection(textResult.rawText, reviewNarration))
+  )
+    protocolViolation = "UNGROUNDED_DELIVERABLE_CLAIM";
   const repeatsOnlyCompletedActions =
     untrustedToolCalls.length > 0 &&
     untrustedToolCalls.every((tool) =>
@@ -204,7 +225,11 @@ export async function streamAndEmitTurn({
     );
   });
   const publishText = async () => {
-    if (containsInternalCanvasMetadata(textResult.rawText)) {
+    if (deliverableLedger && isInventoryReply(textResult.rawText)) {
+      const current = await loadProjectDeliverables({ projectId: ctx.projectId }, ctx.userId);
+      textResult.messageTexts = [renderInventory(current.map(describeProgress))];
+      await publishMessage(stream, textResult.messageTexts[0]!);
+    } else if (containsInternalCanvasMetadata(textResult.rawText)) {
       for (const text of textResult.messageTexts) await publishMessage(stream, text);
     } else {
       for (const event of bufferedTextEvents) await stream.writeSSE(event);

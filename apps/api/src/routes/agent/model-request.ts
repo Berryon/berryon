@@ -14,6 +14,7 @@ import type {
 import type { ProjectAgentMemoryContent } from "../../lib/project-agent-memory-repository";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import { shouldRouteDecompositionRequest } from "./decompose-intent";
+import { asksForInventory, progressInstructions } from "./deliverables/progress";
 import type { AgentPinPromptContext } from "./image-pins";
 import {
   type AgentModelPreferences,
@@ -26,7 +27,6 @@ import {
   type AgentReferenceCandidate,
   buildMessages,
 } from "./prompt-messages";
-
 import { buildTaskGuidanceBlocks } from "./prompt-task-guidance";
 
 interface BuildAgentSessionRequestInput {
@@ -43,6 +43,7 @@ interface BuildAgentSessionRequestInput {
   referenceImages?: string[];
   referenceCatalog?: AgentReferenceCandidate[];
   projectMemory?: ProjectAgentMemoryContent;
+  deliverableLedger?: AgentModelSessionRequest["deliverableLedger"];
   additionalSystemBlocks?: AgentSystemBlock[];
   enableCanvasVision?: boolean;
   enableCanvasHarness?: boolean;
@@ -82,6 +83,7 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
       buildStaticSystemBlock(),
       ...buildTaskGuidanceBlocks(input.currentMessage, modelCanvasContext),
       ...(input.additionalSystemBlocks ?? []),
+      ...(input.deliverableLedger ? [{ text: progressInstructions(input.deliverableLedger) }] : []),
     ],
     initialMessages: buildMessages(input.chatHistory, input.currentMessage, modelCanvasContext, {
       currentContent: input.persistedContent,
@@ -95,6 +97,10 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
     }),
     tools: input.tools,
   });
+  if (input.deliverableLedger) {
+    request.deliverableLedger = input.deliverableLedger;
+    request.inventoryRequested = asksForInventory(input.currentMessage);
+  }
   request.requiredToolName = requiredDecompositionTool(request.tools, {
     userMessage: input.currentMessage,
     referenceCatalog: input.referenceCatalog,

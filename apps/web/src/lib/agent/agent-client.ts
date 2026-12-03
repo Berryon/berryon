@@ -112,10 +112,13 @@ export async function sendAgentMessageDetailed({
   store.clearExecutedActions();
 
   // Add user message
-  store.addMessageSegments("user", toOptimisticMessageSegments(content, skillTitle));
+  const userMessageId = store.addMessageSegments(
+    "user",
+    toOptimisticMessageSegments(content, skillTitle),
+  );
 
   // Add empty assistant message that we'll stream into
-  store.addMessage("assistant", "");
+  const assistantMessageId = store.addMessage("assistant", "");
   let responseStarted = false;
 
   try {
@@ -183,6 +186,26 @@ export async function sendAgentMessageDetailed({
       store.setActiveRunId(json.data.runId);
       accepted = true;
       onAccepted?.(json.data.runId);
+      if (homeSubmission?.quoteToken && json.data.deliverableId === json.data.runId) {
+        // Quoted creation is committed atomically before the server acknowledges it.
+        // History may already contain the originating run after a lost acknowledgement.
+        if (
+          useAgentStore
+            .getState()
+            .chatHistory.some(
+              (message) =>
+                message.id !== assistantMessageId &&
+                message.role === "assistant" &&
+                message.run?.runId === runId,
+            )
+        ) {
+          store.removeMessage(userMessageId);
+          store.removeMessage(assistantMessageId);
+        } else {
+          store.updateRequestRun(requestId, { runId, status: "completed" });
+        }
+        return result("completed");
+      }
       return result();
     }
     if (!response.body) {

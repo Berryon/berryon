@@ -13,6 +13,10 @@ import { env } from "@/env";
 import { getCurrentUserId } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import {
+  discardPendingGenerationDraft,
+  readPendingGenerationDraft,
+} from "@/lib/pending-generation-draft-storage";
+import {
   type AgentAppendOwner,
   type AgentAppendPauseReason,
   type AgentAppendQueueItem,
@@ -267,6 +271,13 @@ export function useAgentAppendCoordinator(options: {
         generationOverrides: item.snapshot.generationOverrides,
         expectedUserId: expected.userId,
         onAccepted: (runId) => {
+          if (
+            item.snapshot.homeSubmission?.quoteToken &&
+            readPendingGenerationDraft(expected.projectId)?.homeSubmission?.clientSubmissionId ===
+              item.clientSubmissionId
+          )
+            discardPendingGenerationDraft(expected.projectId);
+
           if (!currentOwner(expected)) return;
           updateAppendQueue(expected, (value) => ({
             ...value,
@@ -481,12 +492,24 @@ export function useAgentAppendCoordinator(options: {
       const normalized = normalizeAppendSnapshot(snapshot);
       if (!normalized) return;
       const retained = useAgentAppendQueue.getState();
+      const submissions = retained.activeSubmission
+        ? [retained.activeSubmission, ...retained.items]
+        : retained.items;
       const unresolved = [
-        ...retained.items,
+        ...submissions,
         ...retained.pendingSteers.filter((item) => item.status !== "applied"),
-        ...(retained.activeSubmission ? [retained.activeSubmission] : []),
       ];
+      // Returning before HTTP acceptance can leave the same paid request in the queue.
+      // Only the original quoted ID may reclaim its unacknowledged item.
+      const replay = normalized.homeSubmission?.quoteToken
+        ? submissions.find(
+            (item) =>
+              item.clientSubmissionId === normalized.homeSubmission?.clientSubmissionId &&
+              appendSnapshotFingerprint(item.snapshot) === appendSnapshotFingerprint(normalized),
+          )
+        : undefined;
       if (
+        !replay &&
         unresolved.some(
           (item) =>
             appendSnapshotFingerprint(item.snapshot) === appendSnapshotFingerprint(normalized),
@@ -530,12 +553,13 @@ export function useAgentAppendCoordinator(options: {
         return;
       }
       if (agent.isWorking) {
-        if (!enqueueAppendSnapshot(expected, normalized)) return;
+        if (replay || !enqueueAppendSnapshot(expected, normalized)) return;
         onCaptured();
         return;
       }
       // An explicit idle draft starts its own turn, even when older queued work is paused.
-      if (running.current || useAgentAppendQueue.getState().activeSubmission) return;
+      const active = useAgentAppendQueue.getState().activeSubmission;
+      if (running.current || (active && (active.accepted || active.id !== replay?.id))) return;
       running.current = true;
       setIsDispatching(true);
       let completed = false;
@@ -545,8 +569,12 @@ export function useAgentAppendCoordinator(options: {
           return;
         }
         if (!currentOwner(expected) || useAgentStore.getState().isWorking) return;
-        const item = createAppendItem(normalized);
-        updateAppendQueue(expected, (current) => ({ ...current, activeSubmission: item }));
+        const item = replay ?? createAppendItem(normalized);
+        updateAppendQueue(expected, (current) => ({
+          ...current,
+          items: current.items.filter((entry) => entry.id !== item.id),
+          activeSubmission: item,
+        }));
         onCaptured();
         completed = await executeItem(expected, item);
       } catch {
