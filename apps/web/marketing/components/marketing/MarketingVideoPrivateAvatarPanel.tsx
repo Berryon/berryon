@@ -1,3 +1,4 @@
+import type { MarketingLocale } from "../../lib/i18n";
 import type { MarketingToolReferenceUploadCopy } from "./MarketingToolReferenceUpload";
 import { MarketingVideoReferenceSlots } from "./MarketingVideoReferenceSlots";
 import type { PrivateAvatarConfig, PrivateAvatarMode } from "./marketing-video-private-avatar";
@@ -51,8 +52,10 @@ type UploadsProps = {
   config: PrivateAvatarConfig;
   consent: boolean;
   disabled: boolean;
+  locale: MarketingLocale;
   onConsentChange: (checked: boolean) => void;
   onFileChange: (index: number, file: File | null) => void;
+  onInsertMention?: (token: string) => void;
   onRemoveSlot: (index: number) => void;
   referenceCopy: MarketingToolReferenceUploadCopy;
   removeAriaLabel: string;
@@ -67,8 +70,10 @@ export function MarketingVideoPrivateAvatarUploads({
   config,
   consent,
   disabled,
+  locale,
   onConsentChange,
   onFileChange,
+  onInsertMention,
   onRemoveSlot,
   referenceCopy,
   removeAriaLabel,
@@ -83,7 +88,9 @@ export function MarketingVideoPrivateAvatarUploads({
         <MarketingVideoReferenceSlots
           copy={{ ...referenceCopy, body: config.body, title: config.title }}
           disabled={disabled}
+          locale={locale}
           onFileChange={onFileChange}
+          onInsertMention={onInsertMention}
           onRemove={onRemoveSlot}
           removeAriaLabel={removeAriaLabel}
           slotCount={slotCount}

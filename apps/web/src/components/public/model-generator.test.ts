@@ -19,6 +19,9 @@ const code = transformSync(
 function loadLocalModule(name: string, requireImpl: (name: string) => Value) {
   let fileName = "long-image-public-controls.tsx";
   if (name.includes("public-model-generator-shell")) fileName = "public-model-generator-shell.tsx";
+  else if (name.includes("public-reference-media-dock"))
+    fileName = "public-reference-media-dock.tsx";
+  else if (name.includes("public-media-copy")) fileName = "public-media-copy.ts";
   else if (name.includes("frame")) fileName = "model-generator-frame.tsx";
   const cached = localModules.get(fileName);
   if (cached) return cached;
@@ -168,7 +171,9 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
     if (
       name.includes("model-generator-frame") ||
       name.includes("long-image-public-controls") ||
-      name.includes("public-model-generator-shell")
+      name.includes("public-model-generator-shell") ||
+      name.includes("public-reference-media-dock") ||
+      name.includes("public-media-copy")
     ) {
       return loadLocalModule(name, requireModule);
     }
@@ -229,6 +234,7 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
       return { promptFirstPurchase: () => state.promptPurchase() };
     if (name === "@/lib/marketing-tool-client") return client;
     if (name === "@/lib/poll-task") return { pollTask: () => () => {} };
+    if (name === "@/components/common/cdn-image") return { CdnImage: "img" };
     if (name === "@/components/ui/marketing-select") {
       // The harness renders one node per imported component, so keep the trigger
       // discoverable as a select and expose the same props the fake tree reads.

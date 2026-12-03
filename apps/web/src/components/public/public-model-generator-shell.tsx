@@ -1,4 +1,4 @@
-import { Sparkle } from "@phosphor-icons/react";
+import { Sparkle, WarningCircle } from "@phosphor-icons/react";
 import type { ReactNode, RefObject } from "react";
 import { BerryonLoader } from "@/components/common/berryon-loader";
 import { MarketingAuthModal } from "../../../marketing/components/marketing/MarketingAuthModal";
@@ -8,6 +8,14 @@ import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i
 
 export type PublicModelGeneratorPaywall = false | "credits" | "subscription";
 
+export type PublicModelGeneratorModeTabs = {
+  disabled?: boolean;
+  items: ReadonlyArray<{ id: string; label: string }>;
+  onChange: (id: string) => void;
+  testId?: string;
+  value: string;
+};
+
 type Props = {
   authModalOpen: boolean;
   busy: boolean;
@@ -16,11 +24,13 @@ type Props = {
   consoleLabel: string;
   dataHydrated?: boolean;
   dataModel?: string;
+  disabledHint?: string | null;
   error?: string | null;
   footer?: ReactNode;
   formMode?: "form" | "button";
   isSignedIn: boolean;
   locale: MarketingLocale;
+  modeTabs?: PublicModelGeneratorModeTabs;
   onAuthenticated: () => Promise<void>;
   onAuthOpenChange: (open: boolean) => void;
   onSubmit: () => void | Promise<void>;
@@ -31,6 +41,7 @@ type Props = {
   showSubmitIcon?: boolean;
   statusMessage?: string | null;
   statusTestId?: string;
+  submitBadge?: string | null;
   submitDisabled: boolean;
   submitLabel: string;
   title: string;
@@ -38,8 +49,9 @@ type Props = {
 
 /**
  * Single shared workbench shell for every public image and video model generator.
- * Owns layout, submit button locking/loading visuals, status/error/paywall banners,
- * and the sign-in modal so individual models only supply parameter controls and preview.
+ * Owns layout, top mode tabs, submit button locking/loading visuals, disabled hints,
+ * status/error/paywall banners, and the sign-in modal so individual models only supply
+ * parameter controls and preview.
  */
 export function PublicModelGeneratorShell({
   authModalOpen,
@@ -49,11 +61,13 @@ export function PublicModelGeneratorShell({
   consoleLabel,
   dataHydrated,
   dataModel,
+  disabledHint,
   error,
   footer,
   formMode = "form",
   isSignedIn,
   locale,
+  modeTabs,
   onAuthenticated,
   onAuthOpenChange,
   onSubmit,
@@ -64,19 +78,52 @@ export function PublicModelGeneratorShell({
   showSubmitIcon = false,
   statusMessage,
   statusTestId,
+  submitBadge,
   submitDisabled,
   submitLabel,
   title,
 }: Props) {
+  const showDisabledHint = Boolean(disabledHint) && submitDisabled && !busy && !error;
+
   const controlsContent = (
     <>
       <p className="font-bold text-[0.68rem] text-muted-foreground tracking-[0.18em]">
         {consoleLabel}
       </p>
       <h2 className="mt-2 font-serif text-3xl leading-tight">{title}</h2>
+      {modeTabs && modeTabs.items.length > 1 ? (
+        <div
+          className="mt-4 grid gap-1 rounded-xl border border-border/75 bg-muted/50 p-1 text-xs"
+          data-testid={modeTabs.testId ?? "model-generator-mode-tabs"}
+          role="tablist"
+          style={{ gridTemplateColumns: `repeat(${modeTabs.items.length}, minmax(0, 1fr))` }}
+        >
+          {modeTabs.items.map((item) => {
+            const active = item.id === modeTabs.value;
+            return (
+              <button
+                aria-selected={active}
+                className={
+                  active
+                    ? "rounded-lg bg-background px-2.5 py-2 font-semibold text-foreground shadow-xs transition-colors"
+                    : "rounded-lg px-2.5 py-2 font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+                }
+                data-testid={`${modeTabs.testId ?? "model-generator-mode"}-${item.id}`}
+                disabled={modeTabs.disabled}
+                key={item.id}
+                onClick={() => modeTabs.onChange(item.id)}
+                role="tab"
+                type="button"
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
       {children}
       <button
-        className="mt-5 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground text-sm disabled:cursor-not-allowed disabled:opacity-40"
+        className="mt-5 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 font-semibold text-primary-foreground text-sm transition-opacity disabled:cursor-not-allowed disabled:opacity-45"
         data-testid="model-generator-submit"
         disabled={submitDisabled}
         onClick={formMode === "button" ? () => void onSubmit() : undefined}
@@ -85,10 +132,24 @@ export function PublicModelGeneratorShell({
         {busy ? (
           <BerryonLoader size="inline" />
         ) : showSubmitIcon ? (
-          <Sparkle className="h-4 w-4" />
+          <Sparkle className="h-4 w-4 shrink-0" />
         ) : null}
         {submitLabel}
+        {submitBadge && !busy ? (
+          <span className="ml-1 rounded-full bg-primary-foreground/15 px-2 py-0.5 font-medium text-xs">
+            {submitBadge}
+          </span>
+        ) : null}
       </button>
+      {showDisabledHint ? (
+        <p
+          className="mt-2.5 flex items-center gap-1.5 text-muted-foreground text-xs leading-5"
+          data-testid="model-generator-disabled-hint"
+        >
+          <WarningCircle className="h-3.5 w-3.5 shrink-0" />
+          <span>{disabledHint}</span>
+        </p>
+      ) : null}
       {statusMessage ? (
         <p className="mt-3 text-muted-foreground text-sm" data-testid={statusTestId} role="status">
           {statusMessage}

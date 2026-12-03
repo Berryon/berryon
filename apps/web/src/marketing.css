@@ -193,13 +193,13 @@
 @container public-tool (min-width: 46rem) {
   .public-tool-grid {
     --public-tool-preview-height: min(36rem, 60dvh);
-    grid-template-columns: 20rem minmax(0, 1fr);
+    grid-template-columns: 22rem minmax(0, 1fr);
   }
 }
 
 @container public-tool (min-width: 64rem) {
   .public-tool-grid {
-    grid-template-columns: 22rem minmax(0, 1fr);
+    grid-template-columns: 25.5rem minmax(0, 1fr);
   }
 }
 

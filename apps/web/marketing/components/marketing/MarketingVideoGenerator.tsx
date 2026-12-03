@@ -12,10 +12,18 @@ import {
   type VideoResolution,
 } from "@repo/shared";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { insertPromptToken } from "@/components/public/insert-prompt-token";
+import type { PublicFrameSlotState } from "@/components/public/public-frame-pair-picker";
+import { publicMediaUiCopy } from "@/components/public/public-media-copy";
 import {
+  type PublicModelGeneratorModeTabs,
   type PublicModelGeneratorPaywall,
   PublicModelGeneratorShell,
 } from "@/components/public/public-model-generator-shell";
+import type {
+  PublicReferenceClipItem,
+  PublicReferenceImageItem,
+} from "@/components/public/public-reference-media-dock";
 import { MarketingSelect } from "@/components/ui/marketing-select";
 import { Switch } from "@/components/ui/switch";
 import { ApiError, api, unwrap } from "@/lib/api";
@@ -80,6 +88,24 @@ import { useMarketingGenerationTask } from "./use-marketing-generation-task";
 type RequestBody = VideoRequestBody;
 type PendingRequest = { key: string; body: RequestBody };
 type PromptPreset = MarketingVideoPromptPreset;
+type Magi2FrameItem = { previewUrl: string; uploading: boolean; url: string | null };
+type Magi2ImageItem = {
+  id: string;
+  name: string;
+  previewUrl: string;
+  uploading: boolean;
+  url: string | null;
+};
+type Magi2ClipItem = {
+  id: string;
+  name: string;
+  previewUrl: string;
+  seconds: number;
+  uploading: boolean;
+  url: string | null;
+};
+
+const MAGI_2_MODES: readonly Magi2Mode[] = ["text", "image", "reference"];
 
 export type MarketingVideoGeneratorProps = {
   initialAspectRatio?: VideoAspectRatio;
@@ -174,12 +200,22 @@ export function MarketingVideoGenerator({
 
   // MAGI-2 multi-modal parameter state (pure UI inputs fed into the same task engine).
   const [magi2Mode, setMagi2Mode] = useState<Magi2Mode>("text");
-  const [magi2FirstFrame, setMagi2FirstFrame] = useState<string | null>(null);
-  const [magi2LastFrame, setMagi2LastFrame] = useState<string | null>(null);
-  const [magi2Images, setMagi2Images] = useState<string[]>([]);
-  const [magi2Videos, setMagi2Videos] = useState<Magi2Clip[]>([]);
-  const [magi2Audios, setMagi2Audios] = useState<Magi2Clip[]>([]);
-  const [magi2Uploading, setMagi2Uploading] = useState(false);
+  const [magi2FirstFrame, setMagi2FirstFrame] = useState<Magi2FrameItem | null>(null);
+  const [magi2LastFrame, setMagi2LastFrame] = useState<Magi2FrameItem | null>(null);
+  const [magi2Images, setMagi2Images] = useState<Magi2ImageItem[]>([]);
+  const [magi2Videos, setMagi2Videos] = useState<Magi2ClipItem[]>([]);
+  const [magi2Audios, setMagi2Audios] = useState<Magi2ClipItem[]>([]);
+  const promptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const magi2FirstFrameRef = useRef(magi2FirstFrame);
+  magi2FirstFrameRef.current = magi2FirstFrame;
+  const magi2LastFrameRef = useRef(magi2LastFrame);
+  magi2LastFrameRef.current = magi2LastFrame;
+  const magi2ImagesRef = useRef(magi2Images);
+  magi2ImagesRef.current = magi2Images;
+  const magi2VideosRef = useRef(magi2Videos);
+  magi2VideosRef.current = magi2Videos;
+  const magi2AudiosRef = useRef(magi2Audios);
+  magi2AudiosRef.current = magi2Audios;
 
   const {
     active,
@@ -213,6 +249,12 @@ export function MarketingVideoGenerator({
     ? privateAvatar
     : referenceUpload;
   const referenceSlotCount = resolveVideoReferenceSlotCount(slotConfig, model);
+  const magi2Uploading =
+    Boolean(magi2FirstFrame?.uploading) ||
+    Boolean(magi2LastFrame?.uploading) ||
+    magi2Images.some((item) => item.uploading) ||
+    magi2Videos.some((item) => item.uploading) ||
+    magi2Audios.some((item) => item.uploading);
   const referenceUploading = referenceSlots.some((slot) => slot.uploading) || magi2Uploading;
   const referenceImages = referenceSlots.map((slot) => slot.url);
   const referenceSubmitReady = isReferenceUploadReady({
@@ -231,6 +273,16 @@ export function MarketingVideoGenerator({
   const submitReady = photosMode ? privateAvatarSubmitReady : referenceSubmitReady;
   const audioControl = showAudioToggle && config.supportsAudio;
 
+  const magi2UploadedImages = magi2Images
+    .map((item) => item.url)
+    .filter((url): url is string => Boolean(url));
+  const magi2UploadedVideos: Magi2Clip[] = magi2Videos
+    .filter((item): item is Magi2ClipItem & { url: string } => Boolean(item.url))
+    .map((item) => ({ seconds: item.seconds, url: item.url }));
+  const magi2UploadedAudios: Magi2Clip[] = magi2Audios
+    .filter((item): item is Magi2ClipItem & { url: string } => Boolean(item.url))
+    .map((item) => ({ seconds: item.seconds, url: item.url }));
+
   const magi2Ratios = isMagi2 ? magi2AspectRatios(magi2Mode) : [];
   const magi2Block = isMagi2
     ? magi2SubmitBlock({
@@ -239,14 +291,15 @@ export function MarketingVideoGenerator({
         duration,
         aspectRatio,
         generateAudio: audio,
-        firstFrameUrl: magi2FirstFrame,
-        lastFrameUrl: magi2LastFrame,
-        images: magi2Images,
-        videos: magi2Videos,
-        audios: magi2Audios,
+        firstFrameUrl: magi2FirstFrame?.url ?? null,
+        lastFrameUrl: magi2LastFrame?.url ?? null,
+        images: magi2UploadedImages,
+        videos: magi2UploadedVideos,
+        audios: magi2UploadedAudios,
         uploading: magi2Uploading,
       })
     : null;
+  const mediaCopy = publicMediaUiCopy[locale];
 
   const credits = isMagi2
     ? magi2GeneratorCredits(duration)
@@ -326,6 +379,11 @@ export function MarketingVideoGenerator({
       for (const slot of referenceSlotsRef.current) {
         if (slot.previewUrl && isBlobUrl(slot.previewUrl)) URL.revokeObjectURL(slot.previewUrl);
       }
+      revokeBlobIfNeeded(magi2FirstFrameRef.current?.previewUrl);
+      revokeBlobIfNeeded(magi2LastFrameRef.current?.previewUrl);
+      for (const item of magi2ImagesRef.current) revokeBlobIfNeeded(item.previewUrl);
+      for (const item of magi2VideosRef.current) revokeBlobIfNeeded(item.previewUrl);
+      for (const item of magi2AudiosRef.current) revokeBlobIfNeeded(item.previewUrl);
     },
     [],
   );
@@ -426,37 +484,151 @@ export function MarketingVideoGenerator({
     else setAuthOpen(true);
   }
 
-  async function uploadMagi2Image(file: File | undefined, assign: (url: string) => void) {
-    if (!file || locked) return;
-    setMagi2Uploading(true);
-    setError(null);
-    try {
-      assign(await uploadMarketingToolImage(file));
-    } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : copy.error);
-    } finally {
-      setMagi2Uploading(false);
+  function insertMentionIntoPrompt(token: string) {
+    const textarea = promptTextareaRef.current;
+    const selection =
+      textarea &&
+      typeof textarea.selectionStart === "number" &&
+      typeof textarea.selectionEnd === "number"
+        ? { end: textarea.selectionEnd, start: textarea.selectionStart }
+        : null;
+    const { nextCursor, nextPrompt } = insertPromptToken(prompt, token, selection);
+    setPrompt(nextPrompt);
+    if (textarea) {
+      window.requestAnimationFrame(() => {
+        textarea.focus();
+        textarea.setSelectionRange(nextCursor, nextCursor);
+      });
     }
   }
 
-  async function uploadMagi2Clip(file: File | undefined, kind: "video" | "audio") {
-    if (!file || locked) return;
-    setMagi2Uploading(true);
+  async function uploadMagi2Frame(slot: "first" | "last", file: File) {
+    if (taskLocked) return;
+    if (!userId) {
+      setAuthOpen(true);
+      return;
+    }
+    const previewUrl = URL.createObjectURL(file);
+    const prev = slot === "first" ? magi2FirstFrameRef.current : magi2LastFrameRef.current;
+    revokeBlobIfNeeded(prev?.previewUrl);
+    const setFrame = slot === "first" ? setMagi2FirstFrame : setMagi2LastFrame;
+    setFrame({ previewUrl, uploading: true, url: null });
     setError(null);
     try {
-      const seconds = await readClipSeconds(file);
-      if (seconds < 2 || seconds > 30) throw new Error(magi2Copy?.referenceNote || copy.rejected);
-      const url = await uploadMarketingReferenceMedia(file);
-      const clip = { seconds, url };
-      if (kind === "video") {
-        setMagi2Videos((current) => [...current, clip].slice(0, MAGI_2_MAX_REFERENCE_VIDEOS));
-      } else {
-        setMagi2Audios((current) => [...current, clip].slice(0, MAGI_2_MAX_REFERENCE_AUDIOS));
-      }
+      const url = await uploadMarketingToolImage(file);
+      setFrame((current) =>
+        current?.previewUrl === previewUrl ? { ...current, uploading: false, url } : current,
+      );
     } catch (uploadError) {
+      revokeBlobIfNeeded(previewUrl);
+      setFrame((current) => (current?.previewUrl === previewUrl ? null : current));
       setError(uploadError instanceof Error ? uploadError.message : copy.error);
-    } finally {
-      setMagi2Uploading(false);
+    }
+  }
+
+  function removeMagi2Frame(slot: "first" | "last") {
+    if (taskLocked) return;
+    if (slot === "first") {
+      revokeBlobIfNeeded(magi2FirstFrameRef.current?.previewUrl);
+      setMagi2FirstFrame(null);
+      return;
+    }
+    revokeBlobIfNeeded(magi2LastFrameRef.current?.previewUrl);
+    setMagi2LastFrame(null);
+  }
+
+  function swapMagi2Frames() {
+    if (taskLocked || magi2FirstFrame?.uploading || magi2LastFrame?.uploading) return;
+    const first = magi2FirstFrameRef.current;
+    const last = magi2LastFrameRef.current;
+    setMagi2FirstFrame(last);
+    setMagi2LastFrame(first);
+  }
+
+  async function addMagi2Images(files: readonly File[]) {
+    if (taskLocked || files.length === 0) return;
+    if (!userId) {
+      setAuthOpen(true);
+      return;
+    }
+    const available = MAGI_2_MAX_REFERENCE_IMAGES - magi2ImagesRef.current.length;
+    const batch = files.slice(0, Math.max(0, available));
+    if (batch.length === 0) return;
+    setError(null);
+    for (const file of batch) {
+      const id = crypto.randomUUID();
+      const previewUrl = URL.createObjectURL(file);
+      setMagi2Images((current) => [
+        ...current,
+        { id, name: file.name, previewUrl, uploading: true, url: null },
+      ]);
+      try {
+        const url = await uploadMarketingToolImage(file);
+        setMagi2Images((current) =>
+          current.map((item) => (item.id === id ? { ...item, uploading: false, url } : item)),
+        );
+      } catch (uploadError) {
+        revokeBlobIfNeeded(previewUrl);
+        setMagi2Images((current) => current.filter((item) => item.id !== id));
+        setError(uploadError instanceof Error ? uploadError.message : copy.error);
+      }
+    }
+  }
+
+  async function addMagi2Clips(files: readonly File[], kind: "video" | "audio") {
+    if (taskLocked || files.length === 0) return;
+    if (!userId) {
+      setAuthOpen(true);
+      return;
+    }
+    const maxCount = kind === "video" ? MAGI_2_MAX_REFERENCE_VIDEOS : MAGI_2_MAX_REFERENCE_AUDIOS;
+    const currentList = kind === "video" ? magi2VideosRef.current : magi2AudiosRef.current;
+    const batch = files.slice(0, Math.max(0, maxCount - currentList.length));
+    if (batch.length === 0) return;
+    const setList = kind === "video" ? setMagi2Videos : setMagi2Audios;
+    setError(null);
+
+    for (const file of batch) {
+      const id = crypto.randomUUID();
+      const previewUrl = URL.createObjectURL(file);
+      try {
+        const seconds = await readClipSeconds(file);
+        if (seconds < 2 || seconds > 30) {
+          revokeBlobIfNeeded(previewUrl);
+          throw new Error(mediaCopy.clipLengthInvalid);
+        }
+        setList((current) => [
+          ...current,
+          { id, name: file.name, previewUrl, seconds, uploading: true, url: null },
+        ]);
+        const url = await uploadMarketingReferenceMedia(file);
+        setList((current) =>
+          current.map((item) => (item.id === id ? { ...item, uploading: false, url } : item)),
+        );
+      } catch (uploadError) {
+        revokeBlobIfNeeded(previewUrl);
+        setList((current) => current.filter((item) => item.id !== id));
+        setError(uploadError instanceof Error ? uploadError.message : copy.error);
+      }
+    }
+  }
+
+  function removeMagi2Image(id: string) {
+    if (taskLocked) return;
+    const target = magi2ImagesRef.current.find((item) => item.id === id);
+    revokeBlobIfNeeded(target?.previewUrl);
+    setMagi2Images((current) => current.filter((item) => item.id !== id));
+  }
+
+  function removeMagi2Clip(id: string, kind: "video" | "audio") {
+    if (taskLocked) return;
+    const list = kind === "video" ? magi2VideosRef.current : magi2AudiosRef.current;
+    const target = list.find((item) => item.id === id);
+    revokeBlobIfNeeded(target?.previewUrl);
+    if (kind === "video") {
+      setMagi2Videos((current) => current.filter((item) => item.id !== id));
+    } else {
+      setMagi2Audios((current) => current.filter((item) => item.id !== id));
     }
   }
 
@@ -500,11 +672,11 @@ export function MarketingVideoGenerator({
           duration,
           aspectRatio,
           generateAudio: audio,
-          firstFrameUrl: magi2FirstFrame,
-          lastFrameUrl: magi2LastFrame,
-          images: magi2Images,
-          videos: magi2Videos,
-          audios: magi2Audios,
+          firstFrameUrl: magi2FirstFrame?.url ?? null,
+          lastFrameUrl: magi2LastFrame?.url ?? null,
+          images: magi2UploadedImages,
+          videos: magi2UploadedVideos,
+          audios: magi2UploadedAudios,
           uploading: false,
         }),
       );
@@ -654,6 +826,59 @@ export function MarketingVideoGenerator({
       !prompt.trim() ||
       (Boolean(userId) && (referenceUploading || !submitReady));
 
+  const disabledHint = resolveVideoDisabledHint({
+    isMagi2,
+    magi2Block,
+    mediaCopy,
+    prompt,
+    referenceUploading,
+    signedIn: Boolean(userId),
+    submitReady,
+  });
+
+  const modeTabs: PublicModelGeneratorModeTabs | undefined =
+    isMagi2 && magi2Copy
+      ? {
+          disabled: locked,
+          items: MAGI_2_MODES.map((value) => ({ id: value, label: magi2Copy.modes[value] })),
+          onChange: (value) => setMagi2Mode(value as Magi2Mode),
+          testId: "magi-2-mode-tabs",
+          value: magi2Mode,
+        }
+      : undefined;
+
+  const magi2FirstSlot: PublicFrameSlotState = {
+    previewUrl: magi2FirstFrame?.previewUrl ?? null,
+    uploading: magi2FirstFrame?.uploading,
+  };
+  const magi2LastSlot: PublicFrameSlotState = {
+    previewUrl: magi2LastFrame?.previewUrl ?? null,
+    uploading: magi2LastFrame?.uploading,
+  };
+  const magi2ImageItems: PublicReferenceImageItem[] = magi2Images.map((item, index) => ({
+    id: item.id,
+    mentionToken: `@image${index + 1}`,
+    name: item.name,
+    previewUrl: item.previewUrl,
+    uploading: item.uploading,
+  }));
+  const magi2VideoItems: PublicReferenceClipItem[] = magi2Videos.map((item, index) => ({
+    id: item.id,
+    mentionToken: `@video${index + 1}`,
+    name: item.name,
+    previewUrl: item.previewUrl,
+    seconds: item.seconds,
+    uploading: item.uploading,
+  }));
+  const magi2AudioItems: PublicReferenceClipItem[] = magi2Audios.map((item, index) => ({
+    id: item.id,
+    mentionToken: `@audio${index + 1}`,
+    name: item.name,
+    previewUrl: item.previewUrl,
+    seconds: item.seconds,
+    uploading: item.uploading,
+  }));
+
   return (
     <PublicModelGeneratorShell
       authModalOpen={authOpen}
@@ -661,10 +886,12 @@ export function MarketingVideoGenerator({
       className={className}
       consoleLabel={generatorCopy.console}
       dataModel={model}
+      disabledHint={disabledHint}
       error={error}
       formMode="form"
       isSignedIn={Boolean(session)}
       locale={locale}
+      modeTabs={modeTabs}
       onAuthenticated={async () => {
         await refetch();
         setAuthOpen(false);
@@ -688,6 +915,7 @@ export function MarketingVideoGenerator({
       }
       statusMessage={active ? copy.busy : null}
       statusTestId={isMagi2 ? "magi-2-status" : `${slug}-status`}
+      submitBadge={userId ? `${credits} ${mediaCopy.creditsUnit}` : null}
       submitDisabled={submitDisabled}
       submitLabel={buttonText}
       title={title ?? (isMagi2 ? magi2Copy?.generatorTitle : undefined) ?? config.name}
@@ -695,45 +923,38 @@ export function MarketingVideoGenerator({
       {isMagi2 && magi2Copy ? (
         <Magi2ReferenceControls
           aspectRatio={aspectRatio}
-          audios={magi2Audios}
+          audios={magi2AudioItems}
           copy={magi2Copy}
           credits={credits}
           creditsLabel={generatorCopy.credits}
           duration={duration}
-          firstFrameUrl={magi2FirstFrame}
+          firstFrame={magi2FirstSlot}
           generateAudio={audio}
-          images={magi2Images}
-          lastFrameUrl={magi2LastFrame}
+          images={magi2ImageItems}
+          lastFrame={magi2LastSlot}
           locked={locked}
+          mediaCopy={mediaCopy}
           mode={magi2Mode}
-          onAddAudio={(file) => void uploadMagi2Clip(file, "audio")}
-          onAddImage={(file) =>
-            void uploadMagi2Image(file, (url) =>
-              setMagi2Images((current) => [...current, url].slice(0, MAGI_2_MAX_REFERENCE_IMAGES)),
-            )
-          }
-          onAddVideo={(file) => void uploadMagi2Clip(file, "video")}
+          onAddAudios={(files) => void addMagi2Clips(files, "audio")}
+          onAddImages={(files) => void addMagi2Images(files)}
+          onAddVideos={(files) => void addMagi2Clips(files, "video")}
           onAspectRatioChange={setAspectRatio}
           onDurationChange={setDuration}
-          onFirstFrameFile={(file) => void uploadMagi2Image(file, setMagi2FirstFrame)}
-          onFirstFrameRemove={() => setMagi2FirstFrame(null)}
+          onFirstFrameFile={(file) => void uploadMagi2Frame("first", file)}
+          onFirstFrameRemove={() => removeMagi2Frame("first")}
           onGenerateAudioChange={setAudio}
-          onLastFrameFile={(file) => void uploadMagi2Image(file, setMagi2LastFrame)}
-          onLastFrameRemove={() => setMagi2LastFrame(null)}
-          onModeChange={setMagi2Mode}
+          onInsertMention={insertMentionIntoPrompt}
+          onLastFrameFile={(file) => void uploadMagi2Frame("last", file)}
+          onLastFrameRemove={() => removeMagi2Frame("last")}
           onPromptChange={setPrompt}
-          onRemoveAudio={(index) =>
-            setMagi2Audios((current) => current.filter((_, item) => item !== index))
-          }
-          onRemoveImage={(index) =>
-            setMagi2Images((current) => current.filter((_, item) => item !== index))
-          }
-          onRemoveVideo={(index) =>
-            setMagi2Videos((current) => current.filter((_, item) => item !== index))
-          }
+          onRemoveAudio={(id) => removeMagi2Clip(id, "audio")}
+          onRemoveImage={(id) => removeMagi2Image(id)}
+          onRemoveVideo={(id) => removeMagi2Clip(id, "video")}
+          onSwapFrames={swapMagi2Frames}
           prompt={prompt}
+          promptTextareaRef={promptTextareaRef}
           ratios={magi2Ratios}
-          videos={magi2Videos}
+          videos={magi2VideoItems}
         />
       ) : (
         <>
@@ -760,32 +981,13 @@ export function MarketingVideoGenerator({
               />
             </label>
           ) : null}
-          <label className="mt-5 grid gap-2 text-sm" htmlFor={`${slug}-prompt`}>
-            {copy.prompt}
-            <textarea
-              className="public-tool-textarea w-full rounded-xl border border-input bg-background p-4 text-sm leading-6 disabled:opacity-60"
-              disabled={locked}
-              id={`${slug}-prompt`}
-              maxLength={6000}
-              onChange={(event) => setPrompt(event.currentTarget.value)}
-              placeholder={copy.promptPlaceholder}
-              required
-              value={prompt}
-            />
-          </label>
-          {promptPresets.length > 1 && (!photosMode || privateAvatar?.showPresetsInPhotosMode) ? (
-            <MarketingVideoPromptPresets
-              disabled={locked}
-              onSelect={applyPromptPreset}
-              presets={promptPresets}
-              selectedPresetId={selectedPresetId}
-            />
-          ) : null}
           {!privateAvatar && slotConfig && referenceSlotCount > 0 ? (
             <MarketingVideoReferenceSlots
               copy={{ ...referenceCopy, body: slotConfig.body, title: slotConfig.title }}
               disabled={locked}
+              locale={locale}
               onFileChange={handleReferenceFileChange}
+              onInsertMention={insertMentionIntoPrompt}
               onRemove={removeReferenceSlot}
               removeAriaLabel={layerizeUploadCopy[locale].remove}
               slotCount={referenceSlotCount}
@@ -798,8 +1000,10 @@ export function MarketingVideoGenerator({
               config={privateAvatar}
               consent={consent}
               disabled={locked}
+              locale={locale}
               onConsentChange={setConsent}
               onFileChange={handleReferenceFileChange}
+              onInsertMention={insertMentionIntoPrompt}
               onRemoveSlot={removeReferenceSlot}
               referenceCopy={referenceCopy}
               removeAriaLabel={layerizeUploadCopy[locale].remove}
@@ -807,6 +1011,28 @@ export function MarketingVideoGenerator({
               slotCount={referenceSlotCount}
               slots={referenceSlots}
               slug={slug}
+            />
+          ) : null}
+          <label className="mt-4 grid gap-2 text-sm" htmlFor={`${slug}-prompt`}>
+            <span className="font-medium">{copy.prompt}</span>
+            <textarea
+              className="public-tool-textarea w-full rounded-xl border border-input bg-background p-3.5 text-sm leading-6 disabled:opacity-60"
+              disabled={locked}
+              id={`${slug}-prompt`}
+              maxLength={6000}
+              onChange={(event) => setPrompt(event.currentTarget.value)}
+              placeholder={copy.promptPlaceholder}
+              ref={promptTextareaRef}
+              required
+              value={prompt}
+            />
+          </label>
+          {promptPresets.length > 1 && (!photosMode || privateAvatar?.showPresetsInPhotosMode) ? (
+            <MarketingVideoPromptPresets
+              disabled={locked}
+              onSelect={applyPromptPreset}
+              presets={promptPresets}
+              selectedPresetId={selectedPresetId}
             />
           ) : null}
           <MarketingVideoSettingsFields
@@ -883,6 +1109,33 @@ export function resolveMarketingVideoSubmissionError(input: {
     message: input.definitive ? input.copy.rejected : input.copy.error,
     paywall: false,
   };
+}
+
+function revokeBlobIfNeeded(url: string | null | undefined) {
+  if (url && isBlobUrl(url)) URL.revokeObjectURL(url);
+}
+
+function resolveVideoDisabledHint(input: {
+  isMagi2: boolean;
+  magi2Block: string | null;
+  mediaCopy: (typeof publicMediaUiCopy)[MarketingLocale];
+  prompt: string;
+  referenceUploading: boolean;
+  signedIn: boolean;
+  submitReady: boolean;
+}): string | null {
+  if (input.isMagi2) {
+    if (input.magi2Block === "uploading") return input.mediaCopy.uploadingWait;
+    if (input.magi2Block === "first-frame") return input.mediaCopy.needFirstFrame;
+    if (input.magi2Block === "reference") return input.mediaCopy.needReference;
+    if (input.magi2Block === "clip-length") return input.mediaCopy.clipLengthInvalid;
+    if (input.magi2Block === "prompt") return input.mediaCopy.needPrompt;
+    return null;
+  }
+  if (input.signedIn && input.referenceUploading) return input.mediaCopy.uploadingWait;
+  if (input.signedIn && !input.submitReady) return input.mediaCopy.needRequiredPhotos;
+  if (!input.prompt.trim()) return input.mediaCopy.needPrompt;
+  return null;
 }
 
 function getDefaultResolution(resolutions: readonly VideoResolution[] | undefined) {

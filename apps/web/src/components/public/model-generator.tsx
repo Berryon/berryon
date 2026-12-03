@@ -610,7 +610,7 @@ export function ModelGenerator({
     setLongImageReferenceError(null);
   };
 
-  const addLongImageFiles = async (list: FileList | null) => {
+  const addLongImageFiles = async (list: FileList | readonly File[] | null) => {
     if (!copy.longImage) return;
     const next = await appendLongImageReferences({
       files: list,

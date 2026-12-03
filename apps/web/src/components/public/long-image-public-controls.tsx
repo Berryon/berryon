@@ -9,6 +9,11 @@ import { MarketingSelect } from "@/components/ui/marketing-select";
 import { uploadMarketingToolImage } from "@/lib/marketing-tool-client";
 import type { modelGeneratorCopy } from "../../../marketing/components/marketing/marketing-model-generator-copy";
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
+import { publicMediaUiCopy } from "./public-media-copy";
+import {
+  type PublicReferenceImageItem,
+  PublicReferenceMediaDock,
+} from "./public-reference-media-dock";
 
 export type PublicLongImageReference = {
   file: File;
@@ -48,7 +53,7 @@ export function LongImagePublicControls({
   length: KlingLongImageLength;
   locale: MarketingLocale;
   maxReferences: number;
-  onAddFiles: (files: FileList | null) => void;
+  onAddFiles: (files: FileList | readonly File[] | null) => void;
   onLength: (length: KlingLongImageLength) => void;
   onRemove: (id: string) => void;
   onRole: (role: KlingLongImageRole) => void;
@@ -59,6 +64,18 @@ export function LongImagePublicControls({
   skill: KlingLongImageSkill;
 }) {
   const inputId = `long-image-references-${locale}`;
+  const mediaCopy = {
+    ...publicMediaUiCopy[locale],
+    addImages: copy.add,
+    remove: copy.remove,
+  };
+  const dockImages: PublicReferenceImageItem[] = references.map((reference, index) => ({
+    badge: referenceLabel(copy, skill, role, index, references.length),
+    id: reference.id,
+    name: reference.name,
+    previewUrl: reference.previewUrl,
+  }));
+
   return (
     <div className="mt-5 grid gap-3">
       <label className="grid min-w-0 gap-1.5 text-sm" htmlFor={`${inputId}-mode`}>
@@ -91,56 +108,22 @@ export function LongImagePublicControls({
         </label>
       ) : null}
       <div className="grid gap-1.5">
-        <span className="text-muted-foreground text-xs">{copy.references}</span>
-        <p className="text-muted-foreground text-xs leading-5">
-          {skill === "ecommerce" ? copy.ecommerceHint : copy.webpageHint}
-        </p>
-        <label
-          className="inline-flex h-11 w-fit cursor-pointer items-center rounded-xl border border-border px-4 text-sm"
-          htmlFor={inputId}
-        >
-          {copy.add}
-          <input
-            accept="image/jpeg,image/png"
-            className="sr-only"
-            disabled={disabled || references.length >= maxReferences}
-            id={inputId}
-            multiple
-            onChange={(event) => {
-              onAddFiles(event.currentTarget.files);
-              event.currentTarget.value = "";
-            }}
-            type="file"
-          />
-        </label>
-        {references.length > 0 ? (
-          <ul className="grid gap-2">
-            {references.map((reference, index) => (
-              <li className="flex items-center gap-3" key={reference.id}>
-                <img // cdn-image-ok: previewUrl is a local blob URL from the selected file.
-                  alt=""
-                  className="h-14 w-14 rounded-lg object-cover"
-                  height={56}
-                  src={reference.previewUrl}
-                  width={56}
-                />
-                <span className="min-w-0 flex-1 truncate text-sm">
-                  {referenceLabel(copy, skill, role, index, references.length)} {reference.name}
-                </span>
-                <button
-                  className="text-sm underline underline-offset-4"
-                  disabled={disabled}
-                  onClick={() => onRemove(reference.id)}
-                  type="button"
-                >
-                  {copy.remove}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <PublicReferenceMediaDock
+          acceptImage="image/jpeg,image/png"
+          copy={mediaCopy}
+          description={skill === "ecommerce" ? copy.ecommerceHint : copy.webpageHint}
+          disabled={disabled}
+          error={referenceError}
+          images={dockImages}
+          inputIdPrefix={inputId}
+          maxImages={maxReferences}
+          onAddImages={(files) => onAddFiles(files)}
+          onRemoveImage={(id) => onRemove(id)}
+          testId="long-image-reference-dock"
+          title={copy.references}
+        />
         {skill === "webpage" && references.length === 1 ? (
-          <label className="grid min-w-0 gap-1.5 text-sm" htmlFor={`${inputId}-role`}>
+          <label className="mt-1 grid min-w-0 gap-1.5 text-sm" htmlFor={`${inputId}-role`}>
             <span className="text-muted-foreground text-xs">{copy.role}</span>
             <MarketingSelect
               disabled={disabled}
@@ -154,7 +137,6 @@ export function LongImagePublicControls({
             />
           </label>
         ) : null}
-        {referenceError ? <p className="text-destructive text-xs">{referenceError}</p> : null}
         <p className="text-muted-foreground text-xs leading-5">{copy.wait}</p>
       </div>
     </div>
@@ -180,7 +162,7 @@ export function removeLongImageReference(
 }
 
 export async function appendLongImageReferences(input: {
-  files: FileList | null;
+  files: FileList | readonly File[] | null;
   messages: ReferenceMessages;
   references: readonly PublicLongImageReference[];
   skill: KlingLongImageSkill;

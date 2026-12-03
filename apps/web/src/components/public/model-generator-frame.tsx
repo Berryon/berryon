@@ -20,7 +20,7 @@ type ToolStatus = "idle" | "submitting" | "polling" | "succeeded" | "failed";
 
 export function ModelGeneratorFrame(props: {
   active: boolean;
-  addLongImageFiles: (files: FileList | null) => void;
+  addLongImageFiles: (files: FileList | readonly File[] | null) => void;
   applyModelSelection: (modelId: AIModel, prompt?: MarketingPrompt) => void;
   aspectAndCredits: ReactNode;
   aspectRatio: string;
