@@ -58,6 +58,7 @@ import { describeProgress } from "./deliverables/progress";
 import { recoverChat, submitQuotedChat } from "./deliverables/routes";
 import { resolveGenerationPlaceholders } from "./generation-placeholders";
 import { loadRecentGenerationTaskContext } from "./generation-task-context";
+import { committedGenerationFacts } from "./generation-tool-guard";
 import { ImagePinError, prepareMessagePins } from "./image-pins";
 import {
   AGENT_V2_MODELS,
@@ -446,14 +447,6 @@ chatRoute.post("/", async (c) => {
     chatHistory,
     canvasContext: body.canvasContext,
   });
-  const trustedUserText = [
-    ...dbMessages
-      .filter((message) => message.role === "user")
-      .flatMap((message) =>
-        message.content.flatMap((segment) => (segment.type === "text" ? [segment.content] : [])),
-      ),
-    body.message,
-  ].join("\n");
   const preparedMemory = await prepareProjectMemory({
     projectId: body.projectId,
     userId: session.user.id,
@@ -493,6 +486,15 @@ chatRoute.post("/", async (c) => {
       : Promise.resolve([]),
   ]);
 
+  const trustedUserText = [
+    committedGenerationFacts(brandContext, resolvedCanvas),
+    ...dbMessages
+      .filter((message) => message.role === "user")
+      .flatMap((message) =>
+        message.content.flatMap((segment) => (segment.type === "text" ? [segment.content] : [])),
+      ),
+    body.message,
+  ].join("\n");
   const taskSummaries = generationTaskContext.summaries;
   const referenceImages = body.referenceImages;
   const catalog = buildConversationReferenceCatalog({

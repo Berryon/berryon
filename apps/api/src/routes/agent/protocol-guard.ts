@@ -22,7 +22,7 @@ import {
   buildGenerationIdentityContinuityCorrection,
   buildGenerationProvenanceCorrection,
   detectGenerationIdentityContinuityViolation,
-  detectGenerationProvenanceViolation,
+  unsupportedGenerationCopy,
 } from "./generation-tool-guard";
 
 export {
@@ -201,13 +201,13 @@ export function buildMastraProtocolProcessor(input: {
         });
         return args.messageList;
       }
-      const provenanceViolation = detectGenerationProvenanceViolation(
+      const unsupportedCopy = unsupportedGenerationCopy(
         args.toolCalls,
         input.trustedUserText ?? "",
       );
-      if (provenanceViolation) {
-        input.violations.push(provenanceViolation);
-        args.abort(buildGenerationProvenanceCorrection(), {
+      if (unsupportedCopy.length) {
+        input.violations.push("UNSUPPORTED_FACTUAL_MARKER");
+        args.abort(buildGenerationProvenanceCorrection(unsupportedCopy), {
           retry:
             args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
             input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,

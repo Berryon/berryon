@@ -1,9 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
+import { testBrandContext } from "./brand-context.fixture";
 import {
   buildGenerationIdentityContinuityCorrection,
+  committedGenerationFacts,
   detectGenerationIdentityContinuityViolation,
+  detectGenerationProvenanceViolation,
   extractCommittedIdentityAnchors,
   groundGenerationIdentityContinuity,
+  unsupportedGenerationCopy,
 } from "./generation-tool-guard";
 import {
   buildMastraProtocolProcessor,
@@ -516,5 +520,101 @@ describe("generation tool guard", () => {
     expect(abort).toHaveBeenCalledWith(expect.stringContaining("forbidden"), {
       retry: true,
     });
+  });
+});
+
+describe("printed copy grounding", () => {
+  const check = (prompt: string, source = "") =>
+    detectGenerationProvenanceViolation([{ toolName: "generate_image", args: { prompt } }], source);
+
+  it.each([
+    ["ramen menu", "¥28", "￥２８"],
+    ["tea menu", "RMB 38", "38元"],
+    ["coffee menu", "$19.99", "USD 19.99"],
+    ["bistro menu", "€15", "EUR 15.00"],
+    ["bakery window", "OPEN 09:00–17:00", "营业时间 9:00 AM - 5:00 PM"],
+    ["café card", "每日 8:00-20:00", "每天 8:00–20:00"],
+    ["book fair", "Sat–Sun", "Saturday to Sunday"],
+    ["bookstore poster", "周一至周五", "周一至周五"],
+    ["concert ticket", "May 12", "Play on May 12."],
+    ["author signing", "Oct 15–18", "October 15th-18th"],
+    ["summer festival", "12 May 2026", "2026年5月12日"],
+    ["poster copy", "printed date: May 12", "5月12日"],
+    ["gallery opening", "2026年5月1日", "2026-05-01"],
+    ["poetry reading", "10月1日", "10月1日"],
+    ["skincare launch", "50% OFF", "50% off"],
+    ["bakery card", "买一送一", "买一送一"],
+    ["lunch special", "全场8折", "全场8折"],
+    ["launch banner", "限时特惠", "限时特惠"],
+    ["online bookstore", "FREE SHIPPING", "Free shipping"],
+    ["cosmetics offer", "立减20", "立减20"],
+    ["concert flyer", "www.beat.test", "www.beat.test"],
+    ["album insert", "@nightshift", "@nightshift"],
+    ["ticket office", "box@beat.test", "box@beat.test"],
+    ["bakery map", "No. 18 Willow St.", "No. 18 Willow St."],
+    ["bookshop card", "(415) 555-0191", "415-555-0191"],
+    ["skincare label", "Made in France", "Made in France"],
+    ["bakery seal", "Est. 1981", "Founded in 1981"],
+  ])("checks supplied and invented lettering for %s (%s)", (artifact, claim, source) => {
+    const prompt = `Design a ${artifact}. Print “${claim}”.`;
+    expect(check(prompt)).toBe("UNSUPPORTED_FACTUAL_MARKER");
+    expect(check(prompt, source)).toBeNull();
+  });
+
+  it.each([
+    "3:4 portrait, 16:9 landscape, 1:1 crop, 9:16 aspect ratio. Export 1024x1024.",
+    "Use #68101E, 60% negative space, 50% opacity; 50mm f/2.8 at ISO 1600, 300dpi.",
+    "Use warm 5pm golden-hour sunlight or soft morning light. Show 3 steps and 2 cups.",
+    'Headline "Bloom", warm 5pm golden-hour sunlight, use reference image https://assets.example/a.png.',
+    "Remove the price ¥29. Do not print @newsletter.",
+    "Use 50% off-white negative space and a 1920x1080 canvas.",
+    "Use a 1970s-inspired composition in a 1024x1024 frame.",
+    "Use established design conventions since the photo is already cropped.",
+  ])("accepts art direction and exclusions: %s", (prompt) => {
+    expect(check(prompt)).toBeNull();
+  });
+
+  it("rejects changed facts while preserving the approved price and art direction", () => {
+    const calls = [
+      { toolName: "generate_image", args: { prompt: "Print ¥28 and USD 12 at 50% opacity." } },
+    ];
+    const correction = unsupportedGenerationCopy(calls, "28元 and USD 120").join("");
+    expect(correction).toContain("USD 12");
+    expect(correction).not.toContain("¥28");
+    expect(correction).not.toContain("opacity");
+  });
+
+  it("applies an explicit title-only constraint to a labeled extra line", () => {
+    expect(check('Title: "Bread". Footer: "Meet your baker".', "Title only: Bread")).toBe(
+      "UNSUPPORTED_FACTUAL_MARKER",
+    );
+    expect(check('Title: "Bread". Use a "rustic" finish.', "Title only: Bread")).toBeNull();
+    expect(
+      check('Footer: "Meet your baker".', "Title only: Bread\nNow add a friendly footer."),
+    ).toBeNull();
+  });
+
+  it("grounds committed text without copying asset metadata or kit exclusions", () => {
+    const source = committedGenerationFacts(
+      { ...testBrandContext, mustUse: ["Print ￥32."], avoid: ["FREE SHIPPING"] },
+      {
+        shapes: [
+          {
+            id: "menu",
+            type: "text",
+            x: 0,
+            y: 0,
+            w: 20,
+            h: 40,
+            props: { text: "周一至周五", src: "https://assets.example/cake.png" },
+          },
+        ],
+      },
+    );
+    expect(check("Print 32元 and 周一至周五.", source)).toBeNull();
+    expect(check("Print FREE SHIPPING.", source)).toBe("UNSUPPORTED_FACTUAL_MARKER");
+    expect(check('Print "https://assets.example/cake.png".', source)).toBe(
+      "UNSUPPORTED_FACTUAL_MARKER",
+    );
   });
 });

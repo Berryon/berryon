@@ -263,6 +263,39 @@ describe("agent protocol guard", () => {
     ).toBe("UNSUPPORTED_FACTUAL_MARKER");
   });
 
+  it("names unsupported copy in every affected generation call before retry", () => {
+    const abort = vi.fn();
+    const violations: string[] = [];
+    const processor = buildMastraProtocolProcessor({
+      getRequiredToolName: () => undefined,
+      trustedUserText: "Print ￥28",
+      violations,
+    });
+    processor.processOutputStep?.({
+      toolCalls: [
+        { toolName: "generate_image", args: { prompt: "Menu card: 28元." } },
+        { toolName: "generate_video", args: { prompt: 'End card: "OPEN 9:00-17:00".' } },
+        {
+          toolName: "create_character",
+          args: { imagePrompt: 'Shirt lettering: "FREE SHIPPING".' },
+        },
+        { toolName: "read_canvas", args: { prompt: "$123" } },
+      ],
+      retryCount: 0,
+      abort,
+      messageList: {},
+      state: {},
+    } as never);
+    expect(violations).toEqual(["UNSUPPORTED_FACTUAL_MARKER"]);
+    const [correction, options] = abort.mock.calls[0];
+    expect(correction).toContain("generate_video #2");
+    expect(correction).toContain("9:00-17:00");
+    expect(correction).toContain("create_character #3");
+    expect(correction).toContain("FREE SHIPPING");
+    expect(correction).not.toMatch(/28元|123/);
+    expect(options).toEqual({ retry: true });
+  });
+
   it("separates palette values from printed years in a generation brief", () => {
     const call = (prompt: string) => [{ toolName: "generate_image", args: { prompt } }];
     for (const palette of ["#BA1826", "#CD1826FF", "fill: #1826", "色号 #1826"]) {
