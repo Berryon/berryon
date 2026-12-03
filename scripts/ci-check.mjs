@@ -62,6 +62,13 @@ const WEB_BUILD_TEST_MAP = new Map([
     "src/lib/hosting-config.ts",
   ].map((file) => [file, ["src/lib/hosting-redirects.test.ts"]]),
   ["public-routes.ts", [...WEB_ROUTE_SMOKE_TESTS]],
+  [
+    "src/marketing.css",
+    [
+      "marketing/components/marketing/public-generator-contracts.test.ts",
+      "marketing/components/marketing/marketing-tool-presentation.test.tsx",
+    ],
+  ],
   ...[
     "src/components/review/review-presence.tsx",
     "src/components/review/review-presence-avatars.tsx",

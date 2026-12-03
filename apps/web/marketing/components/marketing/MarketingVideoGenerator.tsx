@@ -154,7 +154,7 @@ export function MarketingVideoGenerator({
   initialAspectRatio,
   initialDuration,
   initialPrompt = "",
-  className = "mx-auto my-12 w-full max-w-7xl scroll-mt-8 px-4 md:px-6",
+  className = "mx-auto my-12 w-full max-w-352 scroll-mt-8 px-4 md:px-6",
   generateAudio,
   showAudioToggle = false,
   initialResolution,
@@ -994,13 +994,17 @@ export function MarketingVideoGenerator({
         <MarketingVideoPreviewPanel
           active={active}
           activePreview={activePreview}
+          aspectRatio={aspectRatio}
           busyLabel={copy.busy}
           configName={config.name}
           downloadLabel={copy.download}
           emptyLabel={copy.empty}
+          previewStatusLabel={referenceRunnerCopy?.promptEvidence?.preview}
+          readyStatusLabel={referenceRunnerCopy?.status?.ready}
           resolution={resolvedResolution}
           resultUrl={result?.url}
           submitting={submitting}
+          succeededStatusLabel={referenceRunnerCopy?.status?.succeeded}
         />
       }
       statusMessage={active ? copy.busy : null}

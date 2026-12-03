@@ -51,6 +51,7 @@ export function ModelGeneratorFrame(props: {
   hidePromptExamples: boolean;
   hydrated: boolean;
   imageReferences: readonly PublicReferenceImageItem[];
+  imageSize?: string;
   insertMentionIntoPrompt: (token: string) => void;
   isContinuing: boolean;
   isLongImage: boolean;
@@ -102,6 +103,13 @@ export function ModelGeneratorFrame(props: {
 
   const busy = props.active || props.status === "submitting";
   const mediaCopy = publicMediaUiCopy[props.locale];
+  const specLabel = [
+    IMAGE_MODEL_REGISTRY[props.model].name,
+    props.imageSize,
+    props.isLongImage ? props.longImageLength : props.aspectRatio,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const modeTabs: PublicModelGeneratorModeTabs | undefined =
     props.isLongImage && copy.longImage
       ? {
@@ -123,8 +131,8 @@ export function ModelGeneratorFrame(props: {
       busy={busy}
       className={
         props.isPilotPresentation
-          ? "mx-auto w-full max-w-7xl scroll-mt-8 px-4 py-6 md:px-6 md:py-8"
-          : "mx-auto w-full max-w-7xl scroll-mt-8 px-4 py-16 md:px-6"
+          ? "mx-auto w-full max-w-352 scroll-mt-8 px-4 py-6 md:px-6 md:py-8"
+          : "mx-auto w-full max-w-352 scroll-mt-8 px-4 py-16 md:px-6"
       }
       consoleLabel={copy.console}
       dataHydrated={props.hydrated}
@@ -153,6 +161,7 @@ export function ModelGeneratorFrame(props: {
             props.isLongImage ? "1:1" : (getTaskAspectRatio(props.task) ?? props.aspectRatio),
           )}
           resultLayout={props.isLongImage ? "scroll" : "contain"}
+          specLabel={specLabel}
           status={props.status}
           task={props.task}
         />

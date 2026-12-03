@@ -41,7 +41,7 @@ export function VideoIntentLander({ pageId }: { pageId: VideoIntentPageId }) {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto max-w-6xl px-5 pt-8 pb-16 md:px-8"
+        className="mx-auto max-w-352 px-4 pt-8 pb-16 md:px-6"
         data-testid={page.slug}
       >
         <script

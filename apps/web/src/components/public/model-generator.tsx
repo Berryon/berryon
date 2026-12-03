@@ -812,6 +812,7 @@ export function ModelGenerator({
       hidePromptExamples={hidePromptExamples}
       hydrated={hydrated}
       imageReferences={imageReferenceItems}
+      imageSize={imageSize}
       insertMentionIntoPrompt={insertMentionIntoPrompt}
       isContinuing={isContinuing}
       isLongImage={isLongImage}
