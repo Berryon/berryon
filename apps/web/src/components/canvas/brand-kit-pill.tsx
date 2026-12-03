@@ -4,7 +4,6 @@ import {
   PaletteIcon,
   PencilSimpleIcon,
   PlusIcon,
-  SpinnerGapIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import type { BrandBrief, BrandColor } from "@repo/shared";
@@ -13,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { BrandKitDrawer } from "@/components/canvas/brand-kit-drawer";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -132,7 +132,7 @@ export function BrandKitChip({ projectId, brandBrief, brandBindingStatus }: Bran
   if (isLoading) {
     kitItems = (
       <DropdownMenuItem disabled>
-        <SpinnerGapIcon className="animate-spin" />
+        <BerryOrbit />
         {t("brandSetup.projectPicker.loading")}
       </DropdownMenuItem>
     );

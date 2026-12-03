@@ -1,6 +1,7 @@
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { PendingActionLabel } from "./pending-action-label";
 
 export interface DropdownOption<T extends string> {
   value: T;
@@ -54,7 +55,6 @@ export function ToolbarDropdownButton<T extends string>({
   }, [open]);
 
   const isDisabled = disabled || loading;
-  const displayLabel = loading && loadingLabel ? loadingLabel : label;
   const displayIcon = loading && loadingIcon ? loadingIcon : icon;
 
   return (
@@ -62,6 +62,7 @@ export function ToolbarDropdownButton<T extends string>({
       <button
         type="button"
         onClick={() => !isDisabled && setOpen((prev) => !prev)}
+        aria-busy={loading || undefined}
         disabled={isDisabled}
         className={cn(
           `flex h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
@@ -76,8 +77,12 @@ export function ToolbarDropdownButton<T extends string>({
         title={title}
       >
         {displayIcon}
-        <span>{displayLabel}</span>
-        {!loading && <CaretDownIcon className="h-3 w-3" />}
+        {loadingLabel ? (
+          <PendingActionLabel pending={loading} label={label} pendingLabel={loadingLabel} />
+        ) : (
+          <span>{label}</span>
+        )}
+        <CaretDownIcon className={cn("size-3", loading && "invisible")} />
       </button>
 
       {open && (

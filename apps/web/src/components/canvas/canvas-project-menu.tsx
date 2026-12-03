@@ -6,7 +6,6 @@ import {
   GearSixIcon,
   LightningIcon,
   PencilSimpleIcon,
-  SpinnerGapIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -14,6 +13,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { preloadGenerationTurnstile } from "@/components/auth/turnstile-widget";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { openSettingsModal } from "@/components/settings/settings-context";
 import {
   DropdownMenu,
@@ -67,13 +67,16 @@ function SaveStatusText({
   }
   const isBusy = isSaving || saveStatus === "saving";
   if (!isBusy && saveStatus !== "saved") return null;
-  const Icon = isBusy ? SpinnerGapIcon : CheckIcon;
   return (
     <span
       aria-live="polite"
       className="hidden shrink-0 items-center gap-1 pr-1 text-[11px] text-muted-foreground sm:inline-flex"
     >
-      <Icon aria-hidden="true" className={cn("h-3 w-3", isBusy && "animate-spin")} />
+      {isBusy ? (
+        <BerryOrbit className="size-3" />
+      ) : (
+        <CheckIcon aria-hidden="true" className="size-3" />
+      )}
       {t(isBusy ? "topBar.saving" : "topBar.saved")}
     </span>
   );

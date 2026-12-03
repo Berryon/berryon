@@ -2,7 +2,6 @@ import {
   ArrowClockwiseIcon,
   ImageIcon,
   LightningIcon,
-  SpinnerGapIcon,
   VideoCameraIcon,
   WarningCircleIcon,
   XIcon,
@@ -11,6 +10,7 @@ import type { GenerationTaskSummary } from "@repo/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
@@ -63,7 +63,7 @@ function TaskThumbnail({ task }: { task: CanvasGenerationTask }) {
         {isSubmissionUnknown ? (
           <WarningCircleIcon className="h-5 w-5 text-destructive" />
         ) : (
-          <SpinnerGapIcon className="h-5 w-5 animate-spin text-muted-foreground" />
+          <BerryOrbit className="size-5 text-muted-foreground" />
         )}
       </div>
     );

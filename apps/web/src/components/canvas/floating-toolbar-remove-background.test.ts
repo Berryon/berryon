@@ -31,5 +31,5 @@ test("background removal gives immediate feedback and prevents duplicate submiss
   assert.match(toolbarSource, /isRemovingBackground=\{isRemovingBackground\}/);
   assert.match(moreMenuSource, /disabled=\{isRemovingBackground\}/);
   assert.match(moreMenuSource, /aria-busy=\{isRemovingBackground\}/);
-  assert.match(moreMenuSource, /isRemovingBackground \? \(\s*<SpinnerGapIcon/);
+  assert.match(moreMenuSource, /isRemovingBackground\s*\?\s*\(?\s*<BerryOrbit/);
 });

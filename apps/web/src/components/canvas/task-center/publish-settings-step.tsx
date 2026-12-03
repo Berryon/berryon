@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, CheckIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, CheckIcon } from "@phosphor-icons/react";
 import type {
   ExplorePromptVisibility,
   ExploreReferencesVisibility,
@@ -21,6 +21,7 @@ import { useExploreCategories } from "@/hooks/use-explore";
 import { cn } from "@/lib/utils";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import { getGenerationTaskTitle } from "../generation-task-panel-utils";
+import { PendingActionLabel } from "../pending-action-label";
 import { getTaskResult } from "./task-center-utils";
 
 export interface PublishDraft {
@@ -277,11 +278,12 @@ export function PublishSettingsStep({
             <ArrowLeftIcon className="h-3.5 w-3.5" />
             {t("publish.backToSelection")}
           </Button>
-          <Button type="button" disabled={!canSubmit} onClick={onSubmit}>
-            {isSubmitting ? (
-              <SpinnerGapIcon className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : null}
-            {t("publish.publishSelected")}
+          <Button type="button" aria-busy={isSubmitting} disabled={!canSubmit} onClick={onSubmit}>
+            <PendingActionLabel
+              pending={isSubmitting}
+              label={t("publish.publishSelected")}
+              withOrbit
+            />
           </Button>
         </div>
       </div>

@@ -3,7 +3,6 @@ import {
   ArrowsClockwiseIcon,
   CaretUpIcon,
   LightningIcon,
-  SpinnerGapIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import type {
@@ -19,6 +18,7 @@ import type {
   VideoResolution,
 } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
 import type { MentionItem } from "@/hooks/use-mention-items";
 import type { SelectionState } from "@/hooks/use-selection-state";
@@ -384,17 +384,12 @@ export function FloatingActionBarSurface({
             <button
               type="button"
               onClick={handleInpaint}
+              aria-busy={isInpainting}
               disabled={!prompt.trim() || isInpainting}
               className="flex h-8 items-center gap-1.5 rounded-full bg-accent/80 px-3 text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
             >
-              {isInpainting ? (
-                <SpinnerGapIcon className="h-4 w-4 animate-spin" />
-              ) : (
-                <>
-                  <ArrowRightIcon className="h-4 w-4" />
-                  <span className="text-sm font-medium">{t("actionBar.inpaint")}</span>
-                </>
-              )}
+              {isInpainting ? <BerryOrbit /> : <ArrowRightIcon className="size-4" />}
+              <span className="text-sm font-medium">{t("actionBar.inpaint")}</span>
             </button>
           ) : (
             <button

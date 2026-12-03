@@ -1,7 +1,7 @@
-import { CircleNotchIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import type { ImageMeta } from "@/lib/image-assets";
 import { type UploadTask, useAIStore } from "@/stores/use-ai-store";
 
@@ -118,14 +118,7 @@ export function UploadingOverlay() {
 
             {/* Status */}
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-              {isUploading && (
-                <>
-                  <CircleNotchIcon className="h-6 w-6 animate-spin text-foreground" />
-                  <span className="text-xs font-medium text-foreground">
-                    {t("uploadOverlay.uploading")}
-                  </span>
-                </>
-              )}
+              {isUploading && <BerryonLoader size="region" label={t("uploadOverlay.uploading")} />}
 
               {isFailed && task && (
                 <>

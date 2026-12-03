@@ -1,15 +1,17 @@
-import { SpinnerGapIcon, XIcon } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
 import type { PublishExploreWork } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useShallow } from "zustand/react/shallow";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { usePublishExploreWork } from "@/hooks/use-explore";
 import { getExploreWorkRoute } from "@/lib/routes";
 import { selectGenerationTasks, useGenerationTaskStore } from "@/stores/use-generation-task-store";
+import { PendingActionLabel } from "../pending-action-label";
 import { getDefaultCoverMediaId, togglePublishAsset } from "../publish-task-list-utils";
 import { type PublishDraft, PublishSettingsStep } from "./publish-settings-step";
 import type { PublishStep, TaskCenterPurpose, TaskSelectionState } from "./task-center-types";
@@ -318,8 +320,7 @@ export function CanvasTaskListModal({
               <div className="min-h-0 overflow-y-auto pr-1">
                 {isLoadingTasks && projectTasks.length === 0 ? (
                   <div className="flex min-h-64 items-center justify-center rounded-lg border border-border bg-card/60 text-sm text-muted-foreground">
-                    <SpinnerGapIcon className="mr-2 h-4 w-4 animate-spin" />
-                    {t("publish.loadingTasks")}
+                    <BerryonLoader size="region" label={t("publish.loadingTasks")} />
                   </div>
                 ) : (
                   <TaskGroupList
@@ -357,17 +358,16 @@ export function CanvasTaskListModal({
                   <Button
                     type="button"
                     variant="outline"
+                    aria-busy={isLoadingMoreTasks}
                     disabled={isLoadingMoreTasks}
                     onClick={handleLoadMoreTasks}
                   >
-                    {isLoadingMoreTasks ? (
-                      <SpinnerGapIcon className="mr-2 h-4 w-4 animate-spin" />
-                    ) : null}
-                    {t(
-                      isLoadingMoreTasks
-                        ? "rail.taskCenter.loadingMore"
-                        : "rail.taskCenter.loadMore",
-                    )}
+                    <PendingActionLabel
+                      pending={isLoadingMoreTasks}
+                      label={t("rail.taskCenter.loadMore")}
+                      pendingLabel={t("rail.taskCenter.loadingMore")}
+                      withOrbit
+                    />
                   </Button>
                 ) : null}
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
@@ -389,8 +389,7 @@ export function CanvasTaskListModal({
               <div className="mx-auto w-full max-w-[1360px]">
                 {isLoadingTasks && projectTasks.length === 0 ? (
                   <div className="flex min-h-64 items-center justify-center rounded-lg border border-border bg-card/60 text-sm text-muted-foreground">
-                    <SpinnerGapIcon className="mr-2 h-4 w-4 animate-spin" />
-                    {t("publish.loadingTasks")}
+                    <BerryonLoader size="region" label={t("publish.loadingTasks")} />
                   </div>
                 ) : (
                   <TaskFeed
@@ -411,17 +410,16 @@ export function CanvasTaskListModal({
                   <Button
                     type="button"
                     variant="outline"
+                    aria-busy={isLoadingMoreTasks}
                     disabled={isLoadingMoreTasks}
                     onClick={handleLoadMoreTasks}
                   >
-                    {isLoadingMoreTasks ? (
-                      <SpinnerGapIcon className="mr-2 h-4 w-4 animate-spin" />
-                    ) : null}
-                    {t(
-                      isLoadingMoreTasks
-                        ? "rail.taskCenter.loadingMore"
-                        : "rail.taskCenter.loadMore",
-                    )}
+                    <PendingActionLabel
+                      pending={isLoadingMoreTasks}
+                      label={t("rail.taskCenter.loadMore")}
+                      pendingLabel={t("rail.taskCenter.loadingMore")}
+                      withOrbit
+                    />
                   </Button>
                 ) : null}
                 <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>

@@ -1,7 +1,8 @@
-import { ImagesSquareIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { ImagesSquareIcon } from "@phosphor-icons/react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { useSaveFromCanvas } from "@/hooks/use-assets";
 import { useAddMoodboardItems, useMoodboardList } from "@/hooks/use-moodboards";
 import { type DropdownOption, ToolbarDropdownButton } from "./toolbar-dropdown-button";
@@ -61,7 +62,7 @@ export function AddToMoodboardDropdown({
       onSelect={handleSelect}
       disabled={disabled || uniqueImageIds.length === 0 || (!isLoading && options.length === 0)}
       loading={isPending}
-      loadingIcon={<SpinnerGapIcon className="h-4 w-4 animate-spin" />}
+      loadingIcon={<BerryOrbit />}
       loadingLabel={t("floatingToolbar.addingToMoodboard")}
       buttonClassName={buttonClassName}
       title={

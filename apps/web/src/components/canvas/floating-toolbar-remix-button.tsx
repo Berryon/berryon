@@ -1,5 +1,6 @@
-import { ArrowsClockwiseIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { CanvasRemixStatus } from "./use-canvas-remix-session";
 
@@ -26,6 +27,7 @@ export function FloatingToolbarRemixButton({
       type="button"
       data-canvas-remix-trigger
       onClick={onActivate}
+      aria-busy={isChecking}
       disabled={isChecking}
       className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors ${
         isActive
@@ -35,11 +37,7 @@ export function FloatingToolbarRemixButton({
       aria-label={label}
       aria-pressed={isActive}
     >
-      {isChecking ? (
-        <SpinnerGapIcon className="h-4 w-4 animate-spin" />
-      ) : (
-        <ArrowsClockwiseIcon className="h-4 w-4" />
-      )}
+      {isChecking ? <BerryOrbit /> : <ArrowsClockwiseIcon className="h-4 w-4" />}
       {!compact && <span>{label}</span>}
     </button>
   );

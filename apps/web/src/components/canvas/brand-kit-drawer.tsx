@@ -1,4 +1,3 @@
-import { SpinnerGapIcon } from "@phosphor-icons/react";
 import type { BrandBrief } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,6 +14,7 @@ import {
 } from "@/components/ui/sheet";
 import { useUpdateBrandKit } from "@/hooks/use-brand-brief";
 import { prepareBrandKitContent } from "@/pages/brand-kits/model";
+import { PendingActionLabel } from "./pending-action-label";
 
 interface BrandKitDrawerProps {
   brief: BrandBrief;
@@ -80,17 +80,16 @@ export function BrandKitDrawer({ brief, open, onOpenChange }: BrandKitDrawerProp
           </Button>
           <Button
             type="button"
+            aria-busy={updateBrandKit.isPending}
             disabled={updateBrandKit.isPending}
             onClick={() => void handleSave()}
           >
-            {updateBrandKit.isPending ? (
-              <>
-                <SpinnerGapIcon className="h-4 w-4 animate-spin" />
-                {t("editor.saving")}
-              </>
-            ) : (
-              t("editor.save")
-            )}
+            <PendingActionLabel
+              pending={updateBrandKit.isPending}
+              label={t("editor.save")}
+              pendingLabel={t("editor.saving")}
+              withOrbit
+            />
           </Button>
         </SheetFooter>
       </SheetContent>

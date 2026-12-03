@@ -1,6 +1,5 @@
 import {
   CheckCircleIcon,
-  CircleNotchIcon,
   CursorClickIcon,
   ImageIcon,
   SparkleIcon,
@@ -15,6 +14,7 @@ import type {
   AgentToolStatusEvent,
 } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
 import { type AgentEventDisplayItem, getAgentEventDisplayItems } from "./agent-event-display";
@@ -121,7 +121,7 @@ function ToolStatusCard({
   }
   let icon = <CursorClickIcon className="h-3.5 w-3.5" />;
   if (event.payload.status === "pending" || event.payload.status === "retry") {
-    icon = <CircleNotchIcon className="h-3.5 w-3.5 animate-spin" />;
+    icon = <BerryOrbit className="size-3.5" />;
   } else if (event.payload.status === "success") {
     icon = <CheckCircleIcon className="h-3.5 w-3.5 text-[#22C55E]" />;
   } else if (event.payload.status === "error") {

@@ -1,8 +1,9 @@
-import { CheckIcon, SpinnerGapIcon, XIcon } from "@phosphor-icons/react";
+import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLImageShape, type TLShapeId, useEditor, useValue } from "tldraw";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import type { ImageMeta } from "@/lib/image-assets";
 import { applyImageCrop } from "@/lib/image-crop-handler";
@@ -15,6 +16,7 @@ import {
 } from "@/lib/image-crop-utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { focusAnnotationShape, getEditingViewport } from "./annotation-edit-overlay-layout";
+import { PendingActionLabel } from "./pending-action-label";
 
 interface ScreenBounds {
   x: number;
@@ -303,16 +305,17 @@ export function ImageCropOverlay({ projectId, shapeId, onClose }: ImageCropOverl
         </button>
         <button
           type="button"
+          aria-busy={isProcessing}
           disabled={isProcessing}
           onClick={handleConfirm}
           className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-70"
         >
-          {isProcessing ? (
-            <SpinnerGapIcon className="h-4 w-4 animate-spin" />
-          ) : (
-            <CheckIcon className="h-4 w-4" />
-          )}
-          {isProcessing ? t("crop.processing") : t("crop.confirm")}
+          {isProcessing ? <BerryOrbit /> : <CheckIcon className="h-4 w-4" />}
+          <PendingActionLabel
+            pending={isProcessing}
+            label={t("crop.confirm")}
+            pendingLabel={t("crop.processing")}
+          />
         </button>
       </div>
     </div>

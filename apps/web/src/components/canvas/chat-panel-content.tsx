@@ -1,15 +1,10 @@
-import {
-  ArrowDownIcon,
-  ArrowRightIcon,
-  CircleNotchIcon,
-  ImageIcon,
-  VideoCameraIcon,
-} from "@phosphor-icons/react";
+import { ArrowDownIcon, ArrowRightIcon, ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import type { AgentComposerSegment, AgentEvent } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { agentMessageKeys } from "@/hooks/use-agent-messages";
 import { useAgentQuestions } from "@/hooks/use-agent-questions";
@@ -266,10 +261,13 @@ export function ChatPanelContent({
     <div className="relative min-h-0 flex-1">
       {isLoadingOlder ? (
         <div className="pointer-events-none absolute inset-x-0 top-2 z-10 flex justify-center">
-          <div className="flex items-center gap-1.5 rounded-full border border-border/80 bg-popover/95 px-3 py-1 text-[11px] text-muted-foreground shadow-[0_8px_24px_hsl(var(--background)/0.25)]">
-            <CircleNotchIcon className="h-3 w-3 animate-spin" />
+          <output
+            aria-live="polite"
+            className="flex items-center gap-1.5 rounded-full border border-border/80 bg-popover/95 px-3 py-1 text-[11px] text-muted-foreground shadow-[0_8px_24px_hsl(var(--background)/0.25)]"
+          >
+            <BerryOrbit className="size-3" />
             {t("chat.loadingOlderMessages")}
-          </div>
+          </output>
         </div>
       ) : null}
       <div ref={scrollRef} onScroll={handleScroll} className="h-full overflow-y-auto px-4 py-4">

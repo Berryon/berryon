@@ -3,7 +3,6 @@ import {
   FrameCornersIcon,
   ImageIcon,
   LightningIcon,
-  SpinnerGapIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { quoteExpandCredits } from "@repo/shared";
@@ -11,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import {
   Select,
   SelectContent,
@@ -33,6 +33,7 @@ import {
   isNoopExpandGeometry,
   pageRectToScreen,
 } from "./image-expand-utils";
+import { PendingActionLabel } from "./pending-action-label";
 import { useSubmitImageExpand } from "./use-toolbar-expand";
 
 interface ImageExpandOverlayProps {
@@ -385,20 +386,19 @@ export function ImageExpandOverlay({ projectId, shapeId, onClose }: ImageExpandO
           <button
             type="button"
             onClick={handleGenerate}
+            aria-busy={isSubmitting}
             disabled={!canGenerate}
             className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-55"
           >
-            {isSubmitting ? (
-              <SpinnerGapIcon className="h-4 w-4 animate-spin" />
-            ) : (
-              <LightningIcon className="h-4 w-4" weight="fill" />
-            )}
-            <span>
-              {isSubmitting
-                ? t("floatingToolbar.expandGenerating")
-                : t("floatingToolbar.expandGenerate")}
+            {isSubmitting ? <BerryOrbit /> : <LightningIcon className="h-4 w-4" weight="fill" />}
+            <PendingActionLabel
+              pending={isSubmitting}
+              label={t("floatingToolbar.expandGenerate")}
+              pendingLabel={t("floatingToolbar.expandGenerating")}
+            />
+            <span className={isSubmitting ? "invisible" : "text-primary-foreground/70"}>
+              {credits}
             </span>
-            {!isSubmitting ? <span className="text-primary-foreground/70">{credits}</span> : null}
           </button>
         </div>
       </div>

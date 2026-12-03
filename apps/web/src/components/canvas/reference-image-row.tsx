@@ -19,11 +19,11 @@ import {
   CursorClickIcon,
   LockSimpleIcon,
   PlusIcon,
-  SpinnerGapIcon,
   UploadSimpleIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import {
   DropdownMenu,
@@ -94,12 +94,14 @@ function SortableReferenceImage({
         />
       </div>
       {isUploading ? (
-        <span
+        <output
+          aria-live="polite"
           className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-muted text-muted-foreground"
           title={uploadingLabel}
         >
-          <SpinnerGapIcon className="h-2.5 w-2.5 animate-spin" />
-        </span>
+          <BerryOrbit className="size-2.5" />
+          <span className="sr-only">{uploadingLabel}</span>
+        </output>
       ) : reference.locked ? (
         <span
           className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-muted text-muted-foreground"

@@ -1,10 +1,11 @@
-import { CaretDownIcon, SpinnerGapIcon, VideoCameraIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import type { VideoAspectRatio, VideoModel } from "@repo/shared";
 import { quoteVideoCredits, VIDEO_MODELS, type VideoModelConfig } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { useSession } from "@/lib/auth-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -17,6 +18,7 @@ import type {
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { AspectRatioIcon } from "../aspect-ratio-icon";
+import { PendingActionLabel } from "../pending-action-label";
 import { VideoDurationSlider } from "../video-duration-slider";
 
 // Only fal.ai video models for storyboard generation
@@ -304,16 +306,21 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
       <button
         type="button"
         onClick={handleGenerateVideo}
+        aria-busy={isGenerating}
         disabled={isGenerating || shape.props.rows.length === 0}
         className="flex h-8 items-center gap-1.5 rounded-full bg-primary px-3 text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
       >
         {isGenerating ? (
-          <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
+          <BerryOrbit className="size-3.5" />
         ) : (
           <VideoCameraIcon className="h-3.5 w-3.5" />
         )}
         <span className="text-xs font-medium">
-          {isGenerating ? t("storyboardBar.generating") : t("storyboardBar.generateVideo")}
+          <PendingActionLabel
+            pending={isGenerating}
+            label={t("storyboardBar.generateVideo")}
+            pendingLabel={t("storyboardBar.generating")}
+          />
         </span>
       </button>
     </>

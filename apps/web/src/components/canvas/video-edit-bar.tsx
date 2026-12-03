@@ -1,9 +1,10 @@
-import { ArrowRightIcon, LightningIcon, SpinnerGapIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, LightningIcon, XIcon } from "@phosphor-icons/react";
 import { getVideoModelConfig, quoteVideoEditCredits, type VideoResolution } from "@repo/shared";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
 import { useSession } from "@/lib/auth-client";
@@ -306,13 +307,14 @@ export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBa
             onClick={() => {
               void handleSubmit();
             }}
+            aria-busy={isSubmitting}
             disabled={submitDisabled}
             className="flex h-9 items-center overflow-hidden rounded-full bg-primary text-primary-foreground transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-muted-foreground/50 disabled:ring-1 disabled:ring-border/60 disabled:ring-inset"
             title={t("actionBar.videoEdit.submit")}
           >
             <span className="flex items-center gap-1.5 px-4">
               {isSubmitting ? (
-                <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
+                <BerryOrbit className="size-3.5" />
               ) : (
                 <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
               )}

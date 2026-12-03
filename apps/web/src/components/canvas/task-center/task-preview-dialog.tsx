@@ -1,13 +1,9 @@
-import {
-  ImageIcon,
-  SpinnerGapIcon,
-  VideoCameraIcon,
-  WarningCircleIcon,
-} from "@phosphor-icons/react";
+import { ImageIcon, VideoCameraIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import type { PlacedBox } from "@/lib/image-assets";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
@@ -27,7 +23,7 @@ function PreviewStatusMark({ task }: { task: CanvasGenerationTask }) {
     return <WarningCircleIcon className="h-10 w-10 text-destructive" />;
   }
   if (task.status === "queued" || task.status === "running") {
-    return <SpinnerGapIcon className="h-10 w-10 animate-spin text-muted-foreground" />;
+    return <BerryonLoader size="region" />;
   }
   return task.type === "video_generate" ? (
     <VideoCameraIcon className="h-10 w-10 text-muted-foreground" />

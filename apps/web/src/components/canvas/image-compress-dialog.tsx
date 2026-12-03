@@ -1,8 +1,9 @@
-import { DownloadSimpleIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -27,6 +28,7 @@ import {
 } from "@/lib/image-compress";
 import { createCompressedCanvasCopy } from "@/lib/image-compress-handler";
 import { cn } from "@/lib/utils";
+import { PendingActionLabel } from "./pending-action-label";
 
 interface ImageCompressDialogProps {
   projectId: string;
@@ -274,7 +276,7 @@ export function ImageCompressDialog({ projectId, shapeId, onClose }: ImageCompre
 
         {source.status === "loading" ? (
           <div className="flex h-36 items-center justify-center">
-            <SpinnerGapIcon className="h-5 w-5 animate-spin text-muted-foreground" />
+            <BerryonLoader size="region" />
           </div>
         ) : null}
 
@@ -432,7 +434,7 @@ export function ImageCompressDialog({ projectId, shapeId, onClose }: ImageCompre
                       )}
                     </>
                   ) : encoded.status === "encoding" ? (
-                    <SpinnerGapIcon className="h-4 w-4 animate-spin text-muted-foreground" />
+                    <BerryonLoader size="inline" />
                   ) : (
                     <span className="text-muted-foreground">—</span>
                   )}
@@ -481,17 +483,16 @@ export function ImageCompressDialog({ projectId, shapeId, onClose }: ImageCompre
                 {t("floatingToolbar.compressCancel")}
               </Button>
               <Button
+                aria-busy={saving}
                 disabled={saving || encoded.status !== "ready"}
                 onClick={() => void handleCreate()}
               >
-                {saving ? (
-                  <>
-                    <SpinnerGapIcon className="animate-spin" />
-                    {t("floatingToolbar.compressSaving")}
-                  </>
-                ) : (
-                  t("floatingToolbar.compressCreate")
-                )}
+                <PendingActionLabel
+                  pending={saving}
+                  label={t("floatingToolbar.compressCreate")}
+                  pendingLabel={t("floatingToolbar.compressSaving")}
+                  withOrbit
+                />
               </Button>
             </div>
           </>

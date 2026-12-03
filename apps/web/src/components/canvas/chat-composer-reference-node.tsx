@@ -1,7 +1,8 @@
-import { PencilSimpleIcon, SpinnerGapIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { PencilSimpleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { mergeAttributes, Node as TiptapNode } from "@tiptap/core";
 import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
 import { useTranslation } from "react-i18next";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -60,7 +61,10 @@ export function ComposerReferenceChip({
         <Tooltip>
           <TooltipTrigger asChild>
             <span className="inline-flex min-w-0 flex-1 items-center gap-1">
-              <span className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-muted">
+              <span
+                aria-busy={isUploading}
+                className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-muted"
+              >
                 {src ? (
                   <OptimizedCdnImage
                     src={src}
@@ -75,7 +79,7 @@ export function ComposerReferenceChip({
                 )}
                 {isUploading ? (
                   <span className="absolute inset-0 grid place-items-center bg-background/70">
-                    <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
+                    <BerryOrbit className="size-3.5" />
                   </span>
                 ) : null}
                 {isFailed ? (
@@ -86,7 +90,8 @@ export function ComposerReferenceChip({
               </span>
               <span className="truncate font-medium">{attrs.label}</span>
               <span className="sr-only" aria-live="polite">
-                {attrs.pending ? t("chat.referencePending") : ""}
+                {isUploading && t("uploadOverlay.uploading")}
+                {!isUploading && attrs.pending && t("chat.referencePending")}
               </span>
             </span>
           </TooltipTrigger>

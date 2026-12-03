@@ -7,13 +7,13 @@ import {
   FloppyDiskIcon,
   FrameCornersIcon,
   SelectionForegroundIcon,
-  SpinnerGapIcon,
   StackSimpleIcon,
 } from "@phosphor-icons/react";
 import { LAYERIZE_USER_CREDIT_CAP, quoteFixedOperationCredits } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMenuIsOpen } from "tldraw";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -179,7 +179,7 @@ export function FloatingToolbarMoreMenu({
   );
   const decomposeTriggerContent = (
     <>
-      {isDecomposing ? <SpinnerGapIcon className="animate-spin" /> : <StackSimpleIcon />}
+      {isDecomposing ? <BerryOrbit /> : <StackSimpleIcon />}
       <span className="flex-1">{t("floatingToolbar.decompose")}</span>
       {offer && (
         <span className="text-xs text-muted-foreground">
@@ -289,11 +289,7 @@ export function FloatingToolbarMoreMenu({
                   aria-busy={isRemovingBackground}
                   onSelect={onRemoveBackground}
                 >
-                  {isRemovingBackground ? (
-                    <SpinnerGapIcon className="animate-spin" />
-                  ) : (
-                    <SelectionForegroundIcon />
-                  )}
+                  {isRemovingBackground ? <BerryOrbit /> : <SelectionForegroundIcon />}
                   <span className="flex-1">{t("floatingToolbar.removeBackground")}</span>
                   <span className="text-xs text-muted-foreground">
                     {t("floatingToolbar.removeBackgroundCost", {
@@ -304,6 +300,7 @@ export function FloatingToolbarMoreMenu({
                 {isNarrow ? (
                   <DropdownMenuItem
                     ref={decomposeRef}
+                    aria-busy={isDecomposing}
                     disabled={isDecomposing}
                     onSelect={(event) => {
                       event.preventDefault();
@@ -314,7 +311,11 @@ export function FloatingToolbarMoreMenu({
                   </DropdownMenuItem>
                 ) : (
                   <DropdownMenuSub>
-                    <DropdownMenuSubTrigger ref={decomposeRef} disabled={isDecomposing}>
+                    <DropdownMenuSubTrigger
+                      ref={decomposeRef}
+                      aria-busy={isDecomposing}
+                      disabled={isDecomposing}
+                    >
                       {decomposeTriggerContent}
                     </DropdownMenuSubTrigger>
                     <DropdownMenuPortal>
@@ -346,8 +347,8 @@ export function FloatingToolbarMoreMenu({
               {t("floatingToolbar.duplicate")}
             </DropdownMenuItem>
             {canSaveToAssets && (
-              <DropdownMenuItem disabled={isSaving} onSelect={onSaveToAssets}>
-                {isSaving ? <SpinnerGapIcon className="animate-spin" /> : <FloppyDiskIcon />}
+              <DropdownMenuItem aria-busy={isSaving} disabled={isSaving} onSelect={onSaveToAssets}>
+                {isSaving ? <BerryOrbit /> : <FloppyDiskIcon />}
                 {t("floatingToolbar.saveToAssets")}
               </DropdownMenuItem>
             )}

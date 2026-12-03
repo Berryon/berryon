@@ -5,7 +5,6 @@ import {
   ImageIcon,
   PackageIcon,
   PushPinIcon,
-  SpinnerGapIcon,
   VideoCameraIcon,
   WarningCircleIcon,
   XIcon,
@@ -14,6 +13,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
@@ -118,7 +118,7 @@ function PreviewStage({ task, result }: { task: CanvasGenerationTask; result: Ta
   }
 
   if (task.status === "queued" || task.status === "running") {
-    return <SpinnerGapIcon className="h-10 w-10 animate-spin text-muted-foreground" />;
+    return <BerryonLoader size="region" />;
   }
 
   const Icon = task.type === "video_generate" ? VideoCameraIcon : ImageIcon;

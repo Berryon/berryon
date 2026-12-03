@@ -1,12 +1,6 @@
-import {
-  ArrowUpIcon,
-  AtIcon,
-  FilmStripIcon,
-  ImageIcon,
-  SpinnerGapIcon,
-  SquareIcon,
-} from "@phosphor-icons/react";
+import { ArrowUpIcon, AtIcon, FilmStripIcon, ImageIcon, SquareIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -119,7 +113,7 @@ export function ComposerControlRow({
             aria-label={t("chat.sendMessage")}
           >
             {isSubmitting ? (
-              <SpinnerGapIcon className="relative z-1 h-5 w-5 animate-spin" />
+              <BerryOrbit className="relative z-1 size-5" />
             ) : (
               <SendIcon
                 className="relative z-1 h-5 w-5"

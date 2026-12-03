@@ -1,8 +1,9 @@
-import { GridFourIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { GridFourIcon } from "@phosphor-icons/react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { stopEventPropagation, useEditor } from "tldraw";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { i18n } from "@/i18n";
 import { useSession } from "@/lib/auth-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
@@ -15,6 +16,7 @@ import type {
 } from "@/lib/shapes/storyboard-table/storyboard-table-types";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
+import { PendingActionLabel } from "../pending-action-label";
 
 const PANEL_COUNT_OPTIONS = [6, 9, 12, 15] as const;
 
@@ -181,16 +183,21 @@ export function GridMode({ shape, refImages }: GridModeProps) {
         <button
           type="button"
           onClick={handleGenerate}
+          aria-busy={isGenerating}
           disabled={isGenerating || shape.props.rows.length === 0}
           className="flex h-8 items-center gap-1.5 rounded-full bg-primary px-3 text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
         >
           {isGenerating ? (
-            <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
+            <BerryOrbit className="size-3.5" />
           ) : (
             <GridFourIcon className="h-3.5 w-3.5" />
           )}
           <span className="text-xs font-medium">
-            {isGenerating ? t("storyboardBar.generating") : t("storyboardBar.generateGrid")}
+            <PendingActionLabel
+              pending={isGenerating}
+              label={t("storyboardBar.generateGrid")}
+              pendingLabel={t("storyboardBar.generating")}
+            />
           </span>
         </button>
       </div>

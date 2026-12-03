@@ -1,12 +1,14 @@
-import { DownloadIcon, SpinnerGapIcon, StackIcon } from "@phosphor-icons/react";
+import { DownloadIcon, StackIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Editor, TLImageShape, TLVideoShape } from "tldraw";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { downloadFilesAsZip, type FileToDownload } from "@/lib/download-utils";
 import { runFlattenShapes } from "@/lib/flatten-shapes-handler";
 import type { ImageMeta } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
 import { AddToMoodboardDropdown } from "./add-to-moodboard-dropdown";
+import { PendingActionLabel } from "./pending-action-label";
 import { SelectionLayerMenu } from "./selection-layer-menu";
 
 type MediaShape = TLImageShape | TLVideoShape;
@@ -154,16 +156,17 @@ export function MultiSelectToolbar({ editor, shapes, position }: MultiSelectTool
         <button
           type="button"
           onClick={handleMerge}
+          aria-busy={isMerging}
           disabled={isMerging}
           className={`${toolbarButtonClassName} ${isMerging ? "cursor-wait opacity-60" : ""}`}
           title={t("floatingToolbar.merge")}
         >
-          {isMerging ? (
-            <SpinnerGapIcon className="h-4 w-4 animate-spin" />
-          ) : (
-            <StackIcon className="h-4 w-4" />
-          )}
-          <span>{isMerging ? t("floatingToolbar.merging") : t("floatingToolbar.merge")}</span>
+          {isMerging ? <BerryOrbit /> : <StackIcon className="h-4 w-4" />}
+          <PendingActionLabel
+            pending={isMerging}
+            label={t("floatingToolbar.merge")}
+            pendingLabel={t("floatingToolbar.merging")}
+          />
         </button>
       )}
 
@@ -179,18 +182,17 @@ export function MultiSelectToolbar({ editor, shapes, position }: MultiSelectTool
       <button
         type="button"
         onClick={handleBatchDownload}
+        aria-busy={isDownloading}
         disabled={isDownloading}
         className={`${toolbarButtonClassName} ${isDownloading ? "cursor-wait opacity-60" : ""}`}
         title={t("floatingToolbar.batchDownload")}
       >
-        {isDownloading ? (
-          <SpinnerGapIcon className="h-4 w-4 animate-spin" />
-        ) : (
-          <DownloadIcon className="h-4 w-4" />
-        )}
-        <span>
-          {isDownloading ? t("floatingToolbar.downloading") : t("floatingToolbar.batchDownload")}
-        </span>
+        {isDownloading ? <BerryOrbit /> : <DownloadIcon className="h-4 w-4" />}
+        <PendingActionLabel
+          pending={isDownloading}
+          label={t("floatingToolbar.batchDownload")}
+          pendingLabel={t("floatingToolbar.downloading")}
+        />
       </button>
     </div>
   );

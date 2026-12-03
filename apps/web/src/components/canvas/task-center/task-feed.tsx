@@ -5,7 +5,6 @@ import {
   ImageIcon,
   PackageIcon,
   PushPinIcon,
-  SpinnerGapIcon,
   TrashIcon,
   VideoCameraIcon,
   WarningCircleIcon,
@@ -15,6 +14,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { useConfirm } from "@/components/common/dialogs";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
@@ -54,7 +54,7 @@ function TaskStatusMark({ task }: { task: CanvasGenerationTask }) {
     return <WarningCircleIcon className="h-5 w-5 text-destructive" />;
   }
   if (task.status === "queued" || task.status === "running") {
-    return <SpinnerGapIcon className="h-5 w-5 animate-spin text-muted-foreground" />;
+    return <BerryonLoader size="region" />;
   }
   return task.type === "video_generate" ? (
     <VideoCameraIcon className="h-5 w-5 text-muted-foreground" />

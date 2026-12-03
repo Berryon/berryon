@@ -233,7 +233,7 @@ test("chat panel composer guards direct generation against double submit", () =>
   assert.match(source, /!isSubmitting &&/);
   assert.match(source, /setIsSubmitting\(true\)/);
   assert.match(source, /finally \{\s*releaseCapture\(\)/);
-  assert.match(controlsSource, /SpinnerGapIcon/);
+  assert.match(controlsSource, /isSubmitting \? \(\s*<BerryOrbit/);
   assert.match(controlsSource, /isSubmitting/);
 });
 

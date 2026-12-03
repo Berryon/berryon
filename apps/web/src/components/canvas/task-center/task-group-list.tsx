@@ -2,11 +2,11 @@ import {
   ClockIcon,
   ImageIcon,
   LightningIcon,
-  SpinnerGapIcon,
   VideoCameraIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { cn } from "@/lib/utils";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
@@ -39,7 +39,7 @@ function StatusIcon({ task }: { task: CanvasGenerationTask }) {
     return <WarningCircleIcon className="h-4 w-4 text-destructive" />;
   }
   if (task.status === "queued" || task.status === "running") {
-    return <SpinnerGapIcon className="h-4 w-4 animate-spin text-muted-foreground" />;
+    return <BerryOrbit className="size-4 text-muted-foreground" />;
   }
   return task.type === "video_generate" ? (
     <VideoCameraIcon className="h-4 w-4 text-muted-foreground" />

@@ -45,7 +45,13 @@ function Strata() {
   );
 }
 
-export function BerryOrbit({ region = false }: { region?: boolean }) {
+export function BerryOrbit({
+  region = false,
+  className,
+}: {
+  region?: boolean;
+  className?: string;
+}) {
   const id = useId();
   const width = region ? 28 : 16;
   const center = width / 2;
@@ -57,7 +63,7 @@ export function BerryOrbit({ region = false }: { region?: boolean }) {
       height={width}
       viewBox={`0 0 ${width} ${width}`}
       fill="none"
-      className="shrink-0"
+      className={cn("shrink-0", className)}
     >
       {region && (
         <defs>

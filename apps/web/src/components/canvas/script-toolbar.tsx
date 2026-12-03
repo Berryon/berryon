@@ -7,7 +7,6 @@ import {
   MinusIcon,
   ParagraphIcon,
   PenNibIcon,
-  SpinnerGapIcon,
   TableIcon,
   TextBIcon,
   TextHOneIcon,
@@ -20,11 +19,13 @@ import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { useExpandScript } from "@/lib/agent/use-expand-script";
 import { useGenerateAssets } from "@/lib/agent/use-generate-assets";
 import { useGenerateStoryboardTable } from "@/lib/agent/use-generate-storyboard-table";
 import { SCRIPT_SHAPE_TYPE, type TLScriptShape } from "@/lib/shapes/script/script-types";
 import { useAIStore } from "@/stores/use-ai-store";
+import { PendingActionLabel } from "./pending-action-label";
 import { scriptEditorMap } from "./script-editor/script-editor-store";
 
 function ToolbarButton({
@@ -289,50 +290,55 @@ export function ScriptToolbar() {
           e.preventDefault();
           if (selectedScriptId && !isExpanding) expandScript(selectedScriptId);
         }}
+        aria-busy={isExpanding}
         disabled={isExpanding}
         className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {isExpanding ? (
-          <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
-        ) : (
-          <PenNibIcon className="h-3.5 w-3.5" />
-        )}
-        <span>{isExpanding ? t("scriptToolbar.polishing") : t("scriptToolbar.polishExpand")}</span>
+        {isExpanding ? <BerryOrbit className="size-3.5" /> : <PenNibIcon className="h-3.5 w-3.5" />}
+        <PendingActionLabel
+          pending={isExpanding}
+          label={t("scriptToolbar.polishExpand")}
+          pendingLabel={t("scriptToolbar.polishing")}
+        />
       </button>
       <Separator />
       <StyleSelect />
       <button
         type="button"
         onClick={handleGenerateAssets}
+        aria-busy={isGeneratingAssets}
         disabled={isGeneratingAssets}
         className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isGeneratingAssets ? (
-          <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
+          <BerryOrbit className="size-3.5" />
         ) : (
           <ImagesIcon className="h-3.5 w-3.5" />
         )}
-        <span>
-          {isGeneratingAssets ? t("scriptToolbar.generating") : t("scriptToolbar.generateAssets")}
-        </span>
+        <PendingActionLabel
+          pending={isGeneratingAssets}
+          label={t("scriptToolbar.generateAssets")}
+          pendingLabel={t("scriptToolbar.generating")}
+        />
       </button>
       <Separator />
       <button
         type="button"
         onClick={handleGenerateTable}
+        aria-busy={isGeneratingTable}
         disabled={isGeneratingTable}
         className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isGeneratingTable ? (
-          <SpinnerGapIcon className="h-3.5 w-3.5 animate-spin" />
+          <BerryOrbit className="size-3.5" />
         ) : (
           <TableIcon className="h-3.5 w-3.5" />
         )}
-        <span>
-          {isGeneratingTable
-            ? t("scriptToolbar.generating")
-            : t("scriptToolbar.generateStoryboard")}
-        </span>
+        <PendingActionLabel
+          pending={isGeneratingTable}
+          label={t("scriptToolbar.generateStoryboard")}
+          pendingLabel={t("scriptToolbar.generating")}
+        />
       </button>
     </div>
   );

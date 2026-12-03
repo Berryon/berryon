@@ -7,15 +7,16 @@ import {
   MapPinIcon,
   PencilSimpleIcon,
   RectangleDashedIcon,
-  SpinnerGapIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
+import { cn } from "@/lib/utils";
 import { readAnnotationDraft } from "./annotation-edit-draft";
 import { AnnotationEditModelSelect } from "./annotation-edit-model-select";
 import {
@@ -47,6 +48,7 @@ import {
   AnnotationPromptEditor,
   type AnnotationPromptEditorHandle,
 } from "./annotation-prompt-editor";
+import { PendingActionLabel } from "./pending-action-label";
 import { useResponsiveAnnotationFocus } from "./use-responsive-annotation-focus";
 import { useSubmitAnnotationEdit } from "./use-submit-annotation-edit";
 
@@ -686,19 +688,24 @@ export function ImageAnnotationEditOverlay({
             <button
               type="button"
               onClick={() => void handleSubmit()}
+              aria-busy={isSubmitting}
               disabled={!canSubmit || !promptText.trim()}
               className="flex h-9 shrink-0 items-center gap-2 rounded-full bg-primary px-4 text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
             >
               {isSubmitting ? (
-                <SpinnerGapIcon className="h-4 w-4 animate-spin" />
+                <BerryOrbit className="size-3.5" />
               ) : (
                 <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
               )}
               <span className="text-xs font-medium">{credits}</span>
               <span className="text-sm font-semibold">
-                {isSubmitting ? t("annotationEdit.submitting") : t("annotationEdit.submit")}
+                <PendingActionLabel
+                  pending={isSubmitting}
+                  label={t("annotationEdit.submit")}
+                  pendingLabel={t("annotationEdit.submitting")}
+                />
               </span>
-              {!isSubmitting ? <ArrowRightIcon className="h-4 w-4" /> : null}
+              <ArrowRightIcon className={cn("size-4", isSubmitting && "invisible")} />
             </button>
           </div>
         </div>
