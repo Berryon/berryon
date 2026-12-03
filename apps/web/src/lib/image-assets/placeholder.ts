@@ -15,6 +15,8 @@ import { type ImageMeta, sanitizeMeta } from "./sanitize";
 export interface PlaceholderOptions {
   taskId: string;
   outputIndex?: number;
+  shapeId?: TLShapeId;
+  parentId?: TLShapeId;
   aspectRatio: string;
   modelId: string;
   modelName: string;
@@ -103,7 +105,7 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
     throw new Error(i18n.t("canvas:errors.generationCanvasFailed"));
 
   // Create placeholder shape
-  const shapeId = createShapeId();
+  const shapeId = options.shapeId ?? createShapeId();
   const generation =
     source === "generating"
       ? {
@@ -120,6 +122,7 @@ export const createPlaceholderShape = (editor: Editor, options: PlaceholderOptio
       editor,
       {
         id: shapeId,
+        parentId: options.parentId,
         type: "image",
         x: finalX,
         y: finalY,

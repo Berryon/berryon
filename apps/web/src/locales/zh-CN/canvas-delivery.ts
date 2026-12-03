@@ -1,0 +1,26 @@
+export const delivery = {
+  progress: "已就绪 {{ready}} / {{total}}",
+  slotFailed: "{{name}}生成失败",
+  downloadAll: "下载全部",
+  retryZip: "重试下载 ZIP",
+  downloadSlot: "下载{{name}}",
+  redoSlot: "重新生成{{name}}",
+  price_other: "{{count}} 积分",
+  confirmPrice_other: "重新生成这一项需要 {{count}} 积分。已有文件仍可下载。",
+  confirm: "确认重新生成",
+  restore: "恢复到画布",
+  retryCanvas: "画布更新失败，点击重试",
+  states: {
+    paused: "已暂停",
+    pending: "等待中",
+    running: "生成中",
+    ready: "已就绪",
+    failed: "失败",
+    blocked: "受阻",
+  },
+  errors: {
+    zip: "完整压缩包下载失败，请重试。",
+    file: "文件下载失败，请重试。",
+    redo: "重新生成请求失败，请确认当前价格后重试。",
+  },
+};

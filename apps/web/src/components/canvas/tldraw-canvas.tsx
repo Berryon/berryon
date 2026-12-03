@@ -51,6 +51,7 @@ import { CanvasTopBar } from "./canvas-top-bar";
 import { getDefaultCanvasUserPreferences } from "./canvas-user-preferences";
 import { ChatPanel } from "./chat-panel";
 import { CropAwareCanvasTools } from "./crop-aware-canvas-tools";
+import { CanvasDeliveries } from "./deliverable/canvas-deliveries";
 import { GeneratingOverlay } from "./generating-overlay";
 import { GenerationTaskSync } from "./generation-task-sync";
 import { ImagePinCanvasLayer } from "./image-pin-canvas-layer";
@@ -503,6 +504,7 @@ export function TldrawCanvas({
             canvasData={canvasData}
             onStarterSeedReady={() => setStarterSeedReadyKey(starterSeedKey)}
           />
+          {starterSeedReadyKey === starterSeedKey && <CanvasDeliveries projectId={projectId} />}
           {starterSeedReadyKey === starterSeedKey && <GenerationTaskSync projectId={projectId} />}
         </Tldraw>
         <ChatPanel

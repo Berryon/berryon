@@ -32,14 +32,15 @@ export const updatePlaceholderWithImage = async (
   imageId?: string,
   metaOverride?: Partial<ImageMeta>,
   knownDimensions?: { width: number; height: number },
+  presentation?: { preserveLayout: boolean; mimeType: string; filename: string },
 ): Promise<void> => {
   const initialShape = editor.getShape<TLImageShape>(shapeId as TLShapeId);
-  if (!initialShape || initialShape.type !== "image") return;
+  if (initialShape?.type !== "image") return;
 
   // Known task dimensions avoid decoding a multi-megabyte tall PNG in the browser.
   const dimensions = knownDimensions ?? (await getImageDimensions(imageUrl));
   const shape = editor.getShape<TLImageShape>(shapeId as TLShapeId);
-  if (!shape || shape.type !== "image") return;
+  if (shape?.type !== "image") return;
   if (shape.props.assetId !== initialShape.props.assetId) return;
   const initialMeta = initialShape.meta as ImageMeta;
   const currentMeta = shape.meta as ImageMeta;
@@ -61,11 +62,11 @@ export const updatePlaceholderWithImage = async (
           type: "image",
           typeName: "asset",
           props: {
-            name: "generated-image.png",
+            name: presentation?.filename ?? "generated-image.png",
             src: imageUrl,
             w: dimensions.width,
             h: dimensions.height,
-            mimeType: "image/png",
+            mimeType: presentation?.mimeType ?? "image/png",
             isAnimated: false,
           },
           meta: {},
@@ -78,34 +79,23 @@ export const updatePlaceholderWithImage = async (
 
   // Get current meta and update it
   const longImage = currentMeta.modelId === KLING_V4_LONG_IMAGE_MODEL_ID;
-  const frame =
-    currentMeta.modelId === "inpaint" || shape.props.crop
-      ? undefined
-      : longImage
-        ? getLongImageResultFrame(
-            {
-              x: shape.x,
-              y: shape.y,
-              w: shape.props.w,
-              h: shape.props.h,
-              rotation: shape.rotation,
-            },
-            dimensions,
-          )
-        : getResizedPlaceholderFrame(
-            {
-              x: shape.x,
-              y: shape.y,
-              w: shape.props.w,
-              h: shape.props.h,
-              rotation: shape.rotation,
-            },
-            {
-              aspectRatio: `${dimensions.width}:${dimensions.height}`,
-              mediaType: "image",
-              baseSize: Math.max(shape.props.w, shape.props.h),
-            },
-          );
+  let frame: { x: number; y: number; w: number; h: number } | undefined;
+  if (!presentation?.preserveLayout && currentMeta.modelId !== "inpaint" && !shape.props.crop) {
+    const bounds = {
+      x: shape.x,
+      y: shape.y,
+      w: shape.props.w,
+      h: shape.props.h,
+      rotation: shape.rotation,
+    };
+    frame = longImage
+      ? getLongImageResultFrame(bounds, dimensions)
+      : getResizedPlaceholderFrame(bounds, {
+          aspectRatio: `${dimensions.width}:${dimensions.height}`,
+          mediaType: "image",
+          baseSize: Math.max(bounds.w, bounds.h),
+        });
+  }
 
   const newMeta = sanitizeMeta({
     source: "ai-generated",
@@ -172,7 +162,7 @@ export const updatePlaceholderWithVideo = (
   dimensions?: { width: number; height: number },
 ): void => {
   const shape = editor.getShape(shapeId as TLShapeId);
-  if (!shape || shape.type !== "image") return;
+  if (shape?.type !== "image") return;
 
   const currentMeta = shape.meta as ImageMeta;
   const placeholderW = (shape.props as { w: number }).w || DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE;

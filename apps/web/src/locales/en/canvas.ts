@@ -6,6 +6,7 @@ import { brandSetup } from "./canvas-brand-setup";
 import { chat } from "./canvas-chat";
 import { debugShape } from "./canvas-debug-shape";
 import { canvasDefaults } from "./canvas-defaults";
+import { delivery } from "./canvas-delivery";
 import { canvasErrors } from "./canvas-errors";
 import { floatingToolbar } from "./canvas-floating-toolbar";
 import { modelDescriptions } from "./canvas-model-descriptions";
@@ -17,6 +18,7 @@ import { taskDetail } from "./canvas-task-detail";
 import { canvasTopBarMenu } from "./canvas-top-bar-menu";
 
 export const canvas = {
+  delivery,
   appendLab,
   newModel: "NEW",
   imagePreview: {

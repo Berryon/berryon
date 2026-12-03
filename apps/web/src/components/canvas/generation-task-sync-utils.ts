@@ -103,6 +103,8 @@ export function collectPendingGenerationBindings(
       return [];
     }
 
+    // Only the deliverable ledger can accept the final asset for a slot.
+    if (shape.meta && typeof shape.meta === "object" && "deliverableId" in shape.meta) return [];
     const binding = readGenerationBinding(shape.meta);
     if (
       binding?.status !== "pending" ||
