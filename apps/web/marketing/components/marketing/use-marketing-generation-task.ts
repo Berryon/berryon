@@ -103,6 +103,10 @@ export function useMarketingGenerationTask({
     async (
       send: (headers: Record<string, string>) => Promise<{ task: MarketingToolTaskSummary }>,
       onError: (submissionError: unknown) => string,
+      options?: {
+        idempotencyKey?: string;
+        onAccepted?: (task: MarketingToolTaskSummary) => void;
+      },
     ): Promise<MarketingToolTaskSummary | null> => {
       if (!userId || submittingRef.current || active) return null;
       submittingRef.current = true;
@@ -114,12 +118,17 @@ export function useMarketingGenerationTask({
         setTask(null);
         setTaskId(null);
         removeStorage(storageKey);
-        const response = await submitGenerationCommand(send, crypto.randomUUID());
+        const response = await submitGenerationCommand(
+          send,
+          options?.idempotencyKey ?? crypto.randomUUID(),
+        );
         if (ownerRef.current !== userId) return null;
         writeStorage(storageKey, response.task.id);
+        options?.onAccepted?.(response.task);
         setTask(response.task);
         setTaskId(response.task.id);
         if (response.task.status === "failed" || response.task.status === "cancelled") {
+          removeStorage(storageKey);
           setError(response.task.errorMessage || failedMessage);
         }
         return response.task;

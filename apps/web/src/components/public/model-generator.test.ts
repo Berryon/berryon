@@ -17,9 +17,9 @@ const code = transformSync(
 ).code;
 
 function loadLocalModule(name: string, requireImpl: (name: string) => Value) {
-  const fileName = name.includes("frame")
-    ? "model-generator-frame.tsx"
-    : "long-image-public-controls.tsx";
+  let fileName = "long-image-public-controls.tsx";
+  if (name.includes("public-model-generator-shell")) fileName = "public-model-generator-shell.tsx";
+  else if (name.includes("frame")) fileName = "model-generator-frame.tsx";
   const cached = localModules.get(fileName);
   if (cached) return cached;
   const compiled = transformSync(readFileSync(new URL(`./${fileName}`, import.meta.url), "utf8"), {
@@ -165,7 +165,11 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
   };
 
   const requireModule = (name: string): Value => {
-    if (name.includes("model-generator-frame") || name.includes("long-image-public-controls")) {
+    if (
+      name.includes("model-generator-frame") ||
+      name.includes("long-image-public-controls") ||
+      name.includes("public-model-generator-shell")
+    ) {
       return loadLocalModule(name, requireModule);
     }
     if (name === "@repo/shared") {
@@ -229,6 +233,9 @@ function harness(signedIn = false, extra: Record<string, Value> = {}) {
       // The harness renders one node per imported component, so keep the trigger
       // discoverable as a select and expose the same props the fake tree reads.
       return { MarketingSelect: "select" };
+    }
+    if (name.endsWith("/locales/account")) {
+      return { accountCopy: { en: { buyCredits: "Buy credits" } } };
     }
     if (name.endsWith("/MarketingAuthModal")) return { MarketingAuthModal: "MarketingAuthModal" };
     if (name.endsWith("/MarketingToolPromptVariables")) {
