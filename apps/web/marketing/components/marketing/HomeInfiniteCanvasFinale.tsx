@@ -7,7 +7,7 @@ import {
 } from "@phosphor-icons/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CdnImage } from "@/components/common/cdn-image";
 import { homeStudioStoryCopy, homeStudioStoryMedia } from "../../data/locales/home-studio-story";
 import type { MarketingLocale } from "../../lib/i18n";
@@ -55,6 +55,28 @@ export function HomeInfiniteCanvasFinale({ locale, launchHref }: Props) {
     if (!nextMuted) {
       void video.play().catch(() => {});
     }
+  }, []);
+
+  // Defer downloading and playing the 2.7 MB launch film until the finale nears the viewport.
+  useEffect(() => {
+    const section = sectionRef.current;
+    const video = videoRef.current;
+    if (!section || !video || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const isVisible = entries.some((entry) => entry.isIntersecting);
+        if (isVisible) {
+          void video.play().catch(() => {});
+          return;
+        }
+        video.pause();
+      },
+      { rootMargin: "300px 0px" },
+    );
+
+    observer.observe(section);
+    return () => observer.disconnect();
   }, []);
 
   useGSAP(
@@ -612,11 +634,10 @@ export function HomeInfiniteCanvasFinale({ locale, launchHref }: Props) {
                   src={marketingAssetUrl(homeStudioStoryMedia.launchTvc)}
                   poster={marketingAssetUrl(homeStudioStoryMedia.compareDark)}
                   className="h-full w-full object-cover"
-                  autoPlay
                   loop
                   muted
                   playsInline
-                  preload="metadata"
+                  preload="none"
                 />
                 <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1.5 rounded-full border border-white/14 bg-[#0a0b0d]/80 px-2.5 py-0.5 font-mono text-[10.5px] text-zinc-200 backdrop-blur-md">
                   <span className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--marketing-accent-stage))]" />

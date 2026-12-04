@@ -329,6 +329,8 @@ export function HomeStudioStory({ locale }: Props) {
                         src={homeStudioStoryMedia.refLight}
                         alt={copy.refCardSwatches[0]}
                         className="aspect-4/3 w-full rounded-lg object-cover"
+                        decoding="async"
+                        loading="lazy"
                         width={600}
                         height={448}
                       />
@@ -336,6 +338,8 @@ export function HomeStudioStory({ locale }: Props) {
                         src={homeStudioStoryMedia.refMaterial}
                         alt={copy.refCardSwatches[1]}
                         className="aspect-4/3 w-full rounded-lg object-cover"
+                        decoding="async"
+                        loading="lazy"
                         width={600}
                         height={448}
                       />
@@ -358,6 +362,8 @@ export function HomeStudioStory({ locale }: Props) {
                         src={homeStudioStoryMedia.prototype}
                         alt="MONO CNC silver aluminum and transparent acoustic over-ear headphone prototype"
                         className="aspect-square w-full object-cover"
+                        decoding="async"
+                        fetchPriority="high"
                         width={1024}
                         height={1024}
                       />
@@ -396,6 +402,8 @@ export function HomeStudioStory({ locale }: Props) {
                               src={imgSrc}
                               alt={`${pick.model} — ${pick.direction}`}
                               className="h-full w-full object-cover"
+                              decoding="async"
+                              loading="lazy"
                               width={1024}
                               height={1024}
                             />
@@ -428,6 +436,8 @@ export function HomeStudioStory({ locale }: Props) {
                             src={LOOKBOOK_IMAGES[idx] ?? LOOKBOOK_IMAGES[0]}
                             alt={card.alt}
                             className="h-full w-full object-cover"
+                            decoding="async"
+                            loading="lazy"
                             width={768}
                             height={1024}
                           />
@@ -452,6 +462,8 @@ export function HomeStudioStory({ locale }: Props) {
                         src={homeStudioStoryMedia.layerScene}
                         alt="MONO multi-object studio desk flat-lay before layer decomposition"
                         className="h-full w-full object-cover"
+                        decoding="async"
+                        loading="lazy"
                         width={1376}
                         height={768}
                       />
@@ -471,6 +483,8 @@ export function HomeStudioStory({ locale }: Props) {
                           src={plane.src}
                           alt={copy.layerTags[idx] ?? plane.id}
                           className="h-full w-full object-cover"
+                          decoding="async"
+                          loading="lazy"
                           width={1376}
                           height={768}
                         />
@@ -502,6 +516,8 @@ export function HomeStudioStory({ locale }: Props) {
                               src={plane.src}
                               alt=""
                               className="h-full w-full object-cover"
+                              decoding="async"
+                              loading="lazy"
                               width={1376}
                               height={768}
                             />

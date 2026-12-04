@@ -85,6 +85,15 @@ test("logout during deferred SDK import cannot restore the old user", async () =
   assert.deepEqual(h.users, [null, null]);
 });
 
+test("clearing an anonymous user before initSentry does not eagerly import the SDK", async () => {
+  const h = createHarness();
+  await h.api.setSentryUser(null);
+  assert.equal(h.imports(), 0);
+  await h.api.initSentry();
+  assert.equal(h.imports(), 1);
+  assert.deepEqual(h.users, [null]);
+});
+
 test("review events stay filtered and review URLs in breadcrumbs stay sanitized", async () => {
   const h = createHarness();
   await h.api.initSentry();

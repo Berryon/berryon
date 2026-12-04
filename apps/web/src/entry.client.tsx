@@ -5,7 +5,16 @@ import { initSentry } from "@/lib/sentry";
 import { rememberServerScreen } from "./components/common/loader-timing";
 import { i18nReady } from "./i18n";
 
-void initSentry();
+function scheduleSentryInit() {
+  const run = () => {
+    void initSentry();
+  };
+  if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(run, { timeout: 2500 });
+    return;
+  }
+  setTimeout(run, 1500);
+}
 
 async function hydrate() {
   await i18nReady;
@@ -16,6 +25,7 @@ async function hydrate() {
       <HydratedRouter />
     </StrictMode>,
   );
+  scheduleSentryInit();
 }
 
 void hydrate();

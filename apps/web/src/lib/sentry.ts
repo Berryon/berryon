@@ -72,6 +72,8 @@ export async function initSentry(): Promise<void> {
 export async function setSentryUser(userId: string | null): Promise<void> {
   if (!isSentryEnabled()) return;
   sentryUserId = userId;
+  // Avoid eagerly importing @sentry/react just to clear an anonymous session before initSentry() runs.
+  if (userId === null && sentryModulePromise === null) return;
   const Sentry = await loadSentry();
   // Read the latest identity after loading so a logout cannot restore an old user.
   Sentry.setUser(sentryUserId === null ? null : { id: sentryUserId });

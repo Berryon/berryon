@@ -1,4 +1,4 @@
-import { isValidElement, lazy, type ReactNode, Suspense } from "react";
+import { isValidElement, lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import {
   Links,
   Meta,
@@ -66,6 +66,9 @@ export const meta: MetaFunction = ({ matches }) => {
   ];
 };
 
+const MARKETING_SERIF_FONT_URL =
+  "https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap";
+
 export function Layout({ children }: { children: ReactNode }) {
   const pathname = useLocation().pathname;
   const isReview = isReviewUrl(pathname);
@@ -79,6 +82,11 @@ export function Layout({ children }: { children: ReactNode }) {
       const handle = match.handle as { indexable?: boolean; marketing?: boolean } | undefined;
       return handle?.indexable || handle?.marketing;
     });
+  const [marketingFontActive, setMarketingFontActive] = useState(false);
+
+  useEffect(() => {
+    if (isMarketing) setMarketingFontActive(true);
+  }, [isMarketing]);
   return (
     <html
       lang={locale}
@@ -97,10 +105,15 @@ export function Layout({ children }: { children: ReactNode }) {
           <>
             <link rel="preconnect" href="https://fonts.googleapis.com" />
             <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+            <link rel="preload" as="style" href={MARKETING_SERIF_FONT_URL} />
             <link
               rel="stylesheet"
-              href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap"
+              href={MARKETING_SERIF_FONT_URL}
+              media={marketingFontActive ? "all" : "print"}
             />
+            <noscript>
+              <link rel="stylesheet" href={MARKETING_SERIF_FONT_URL} />
+            </noscript>
           </>
         ) : (
           <link
