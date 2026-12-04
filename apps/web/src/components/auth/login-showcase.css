@@ -316,15 +316,15 @@
   }
 }
 
+/* Original holds briefly, then the divider sweeps right-to-left to reveal and hold the result. */
 @keyframes showcase-reveal {
   0%,
-  84%,
+  22% {
+    --showcase-before-share: 100%;
+  }
+  74%,
   100% {
     --showcase-before-share: 0%;
-  }
-  16%,
-  33% {
-    --showcase-before-share: 100%;
   }
 }
 

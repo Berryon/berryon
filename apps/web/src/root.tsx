@@ -67,7 +67,7 @@ export const meta: MetaFunction = ({ matches }) => {
 };
 
 const MARKETING_SERIF_FONT_URL =
-  "https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap";
+  "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap";
 
 export function Layout({ children }: { children: ReactNode }) {
   const pathname = useLocation().pathname;

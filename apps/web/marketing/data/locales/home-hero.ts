@@ -1,10 +1,10 @@
 export const enHomeHero = {
   proofEyebrow: "Berryon · AI canvas with a design agent",
-  proofTitle: "One prototype. One canvas. A complete product launch.",
+  proofTitle: "One prototype. One canvas. Complete visual design.",
   proofOpenCanvas: "Open canvas",
   proofEntryHint:
-    "Drop in a product shot. Your design agent builds the stills, lookbook, layers, and launch film on one canvas.",
-  proofScrollHint: "See how MONO was made",
+    "Drop in a product shot. Lock references, compare models side by side, remix scenes, and split editable PNG layers on one canvas.",
+  proofScrollHint: "Explore the canvas workflow",
   proofPreviewLabel: "Interactive Studio",
   availableModels: "Available generation models",
   proofItems: [
@@ -29,16 +29,17 @@ export const enHomeHero = {
   ],
   jobsTitle: "Built for art direction, not prompt roulette.",
   jobsBody:
-    "Bring a raw prototype onto one infinite canvas, compare models side by side, separate editable transparent layers, and finish with a commercial TVC.",
+    "Bring a raw prototype onto one infinite canvas, compare models side by side, remix scenes directly, and split editable transparent layers.",
   jobsCta: "Open canvas",
 } as const;
 
 export const zhCnHomeHero = {
   proofEyebrow: "Berryon · 内置设计 Agent 的 AI 画布",
-  proofTitle: "一台研发素机，在一张画布里做成整场新品发布。",
+  proofTitle: "在一张画布，完成全套视觉设计。",
   proofOpenCanvas: "打开画布",
-  proofEntryHint: "放进一张产品图，设计 Agent 在同一张画布上做出静物、Lookbook、分层和发布短片。",
-  proofScrollHint: "看 MONO 是怎么做出来的",
+  proofEntryHint:
+    "参考卡定调、多模型同屏比稿、设计 Agent 延展 Lookbook、直接 Remix 重绘并拆出透明图层——全部留在同一张画布。",
+  proofScrollHint: "看看画布是怎么工作的",
   proofPreviewLabel: "画布演进预览",
   availableModels: "可用的生成模型",
   proofItems: [
@@ -63,17 +64,17 @@ export const zhCnHomeHero = {
   ],
   jobsTitle: "为可控的视觉决策而生，告别盲目抽卡。",
   jobsBody:
-    "把产品样机与视觉参考放进同一张无限画布，跨模型比稿、延展真人 Lookbook、拆解独立透明图层并直出 15 秒品牌 TVC。",
+    "把产品样机与视觉参考放进同一张无限画布，跨模型比稿、延展真人 Lookbook、直接标注重绘并拆解独立透明图层。",
   jobsCta: "打开画布",
 } as const;
 
 export const jaHomeHero = {
   proofEyebrow: "Berryon · デザインエージェント搭載のAIキャンバス",
-  proofTitle: "1台の試作機から、ひとつのキャンバスで新製品発表まで。",
+  proofTitle: "1枚の商品写真から、ひとつのキャンバスでビジュアル制作を完結。",
   proofOpenCanvas: "キャンバスを開く",
   proofEntryHint:
-    "製品写真を1枚置くだけ。デザインエージェントが静物、ルックブック、レイヤー、ローンチ映像を1枚のキャンバスで仕上げます。",
-  proofScrollHint: "MONO ができるまでを見る",
+    "参照カードでトーンを固定し、複数モデルの比較・ルックブック展開・Remix編集・透過レイヤー分解まで1枚のキャンバスで仕上げます。",
+  proofScrollHint: "キャンバスの制作手順を見る",
   proofPreviewLabel: "スタジオプレビュー",
   availableModels: "利用可能な生成モデル",
   proofItems: [
@@ -98,17 +99,17 @@ export const jaHomeHero = {
   ],
   jobsTitle: "偶然任せではなく、コントロールできるアートディレクションを。",
   jobsBody:
-    "試作写真とリファレンスを無限キャンバスに並べ、複数モデルの比較・透過レイヤー分解・15秒TVCまで一貫して制作できます。",
+    "試作写真とリファレンスを無限キャンバスに並べ、複数モデルの比較・Remix編集・透過レイヤー分解まで一貫して制作できます。",
   jobsCta: "キャンバスを開く",
 } as const;
 
 export const koHomeHero = {
   proofEyebrow: "Berryon · 디자인 에이전트가 내장된 AI 캔버스",
-  proofTitle: "시제품 한 대로, 하나의 캔버스에서 신제품 론칭 전체를 완성.",
+  proofTitle: "제품 사진 한 장으로, 하나의 캔버스에서 비주얼 디자인을 완성.",
   proofOpenCanvas: "캔버스 열기",
   proofEntryHint:
-    "제품 사진 한 장을 올리면 디자인 에이전트가 스틸, 룩북, 레이어, 론칭 영상을 하나의 캔버스에서 완성합니다.",
-  proofScrollHint: "MONO가 만들어진 과정 보기",
+    "레퍼런스 고정부터 멀티 모델 비교, 에이전트 룩북, 직접 Remix 편집, 투명 레이어 분리까지 하나의 캔버스에서 끝냅니다.",
+  proofScrollHint: "캔버스 워크플로우 보기",
   proofPreviewLabel: "스튜디오 프리뷰",
   availableModels: "사용 가능한 생성 모델",
   proofItems: [
@@ -133,6 +134,6 @@ export const koHomeHero = {
   ],
   jobsTitle: "운에 맡기는 생성이 아니라, 통제 가능한 아트 디렉션.",
   jobsBody:
-    "시제품 사진과 레퍼런스를 무한 캔버스에 펼쳐 두고, 모델 비교·룩북·투명 레이어 분해·15초 TVC까지 끊김 없이 완성합니다.",
+    "시제품 사진과 레퍼런스를 무한 캔버스에 펼쳐 두고, 모델 비교·룩북·직접 Remix·투명 레이어 분해까지 끊김 없이 완성합니다.",
   jobsCta: "캔버스 열기",
 } as const;
