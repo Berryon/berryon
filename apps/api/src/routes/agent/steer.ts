@@ -1,9 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import {
-  agentSteerListRequestSchema,
-  agentSteerRequestSchema,
-  skillSubmissionIssues,
-} from "@repo/shared";
+import { agentSteerListRequestSchema, agentSteerRequestSchema } from "@repo/shared";
 import { type Context, Hono } from "hono";
 import { AgentChatRateLimitError } from "../../lib/agent-chat-rate-limit";
 import { assertMediaResourceAccess, collectMediaReferences } from "../../lib/media-resource-access";
@@ -93,19 +89,7 @@ const steerRoute = new Hono()
         }
         if ((skillId || body.selectedSkillVersion) && !skill)
           return errors.badRequest(c, "Skill version is not available");
-        if (skill && skill.category !== "style")
-          return errors.conflict(c, "Start a quoted skill submission to execute this pack");
         if (skill) {
-          const text = body.content
-            .flatMap((part) => (part.type === "text" ? [part.content] : []))
-            .join("");
-          const issues = skillSubmissionIssues(skill.inputs, text, normalized.referenceImages);
-          if (issues.length)
-            return errors.badRequest(
-              c,
-              "Complete the selected Skill inputs before creating.",
-              issues,
-            );
           const segment = {
             type: "skill" as const,
             skill: getProductSkillMetadata([skill])[0]!,

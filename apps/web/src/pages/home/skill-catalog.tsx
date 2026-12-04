@@ -49,15 +49,11 @@ export function SkillCatalog({
   catalog,
   locale,
   selected,
-  quotedSkillId,
-  quotedCredits,
   onUse,
 }: {
   catalog: ReturnType<typeof useHomeCatalog>;
   locale: AppLanguage;
   selected?: string;
-  quotedSkillId?: string;
-  quotedCredits?: number;
   onUse: (skill: AgentSkillCatalogEntry, title: string) => void;
 }) {
   // Skill names come from the canvas namespace, so load it with projects to keep cards, preview and chip in sync.
@@ -140,8 +136,6 @@ export function SkillCatalog({
     );
   }
 
-  const previewCredits = preview && quotedSkillId === preview.id ? quotedCredits : undefined;
-
   return (
     <div className="mt-7 space-y-6 pb-8">
       <HomeToolsRow />
@@ -166,7 +160,6 @@ export function SkillCatalog({
         skill={preview}
         title={preview ? titleFor(preview) : ""}
         locale={locale}
-        estimatedCredits={previewCredits}
         onOpenChange={(open) => {
           if (!open) setPreview(null);
         }}

@@ -16,7 +16,6 @@ import { toast } from "sonner";
 import { useValue } from "tldraw";
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
-import { assertSkillSubmission } from "@/lib/agent/skill-submission";
 import { useAgentAppendCoordinator } from "@/lib/agent/use-agent-append-coordinator";
 import { useSession } from "@/lib/auth-client";
 import { onComposerReferenceRequest } from "@/lib/canvas-events";
@@ -460,14 +459,6 @@ export function ChatPanelComposer({
           !homeSubmission
         )
           throw new Error(t("projects:home.catalog.requoteHome"));
-        if (snapshot.skill)
-          await assertSkillSubmission(
-            snapshot.skill.skillId,
-            text,
-            photos,
-            homeSubmission?.roleBindings,
-            homeSubmission?.catalogVersion,
-          );
         const directGeneration = !snapshot.skill && chatComposerMode !== "agent";
         if (directGeneration && (await promptFirstPurchase(session.user.id))) return;
         if (useAIStore.getState().projectId !== projectId) return;

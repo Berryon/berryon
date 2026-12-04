@@ -15,7 +15,6 @@ import {
   agentRunDoneSchema,
   type BrandContext,
   deliverableBindingsSchema,
-  isSkillCreationRequest,
   MAX_AGENT_COMPOSER_REFERENCES,
   mediaReferenceSchema,
 } from "@repo/shared";
@@ -309,13 +308,6 @@ chatRoute.post("/", async (c) => {
     selectedSkillId: body.selectedSkillId,
     ...(retrySkill ? { skills: [retrySkill] } : {}),
   });
-  if (skillRoute.inputIssues?.length) {
-    return errors.badRequest(
-      c,
-      "Complete the selected Skill inputs before creating.",
-      skillRoute.inputIssues,
-    );
-  }
   if (skillRoute.skill) {
     const skillSegment: AgentMessageSegment = {
       type: "skill",
@@ -389,17 +381,6 @@ chatRoute.post("/", async (c) => {
     return completeWithText("skill-router", buildProductSkillChoiceMessage(skillRoute));
   }
 
-  const discussingPack = skillRoute.skill && skillRoute.skill.category !== "style";
-  if (
-    discussingPack &&
-    isSkillCreationRequest(
-      body.content
-        ? body.content.flatMap((part) => (part.type === "text" ? [part.content] : [])).join("")
-        : body.message,
-    )
-  ) {
-    return errors.badRequest(c, "Approve the deliverable quote before creation");
-  }
   const questionContext = { userMessage: body.message };
   if (isBriaInformationQuestion(questionContext)) {
     return completeWithText("decomposition-info", briaDecompositionInformation(questionContext));
@@ -509,10 +490,11 @@ chatRoute.post("/", async (c) => {
     resolvedCanvas,
     body.message,
   );
+  const isDeliverableSkill = Boolean(skillRoute.skill && skillRoute.skill.category !== "style");
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
   const agentTools = await buildAgentTools({
     includeV2CanvasTools: Boolean(mastraModel),
-    allowPaidTools: !discussingPack,
+    allowPaidTools: true,
     includeWebResearch: includeAgentWebResearch(),
   });
   const sessionRequest = buildAgentSessionRequest({
@@ -533,7 +515,7 @@ chatRoute.post("/", async (c) => {
       projectId: body.projectId,
     }),
     projectMemory: preparedMemory.memory?.content,
-    deliverableLedger: packs.length || discussingPack ? packs.map(describeProgress) : undefined,
+    deliverableLedger: packs.length || isDeliverableSkill ? packs.map(describeProgress) : undefined,
     additionalSystemBlocks: skillSystemBlock ? [skillSystemBlock] : undefined,
     enableCanvasVision: Boolean(mastraModel),
     enableCanvasHarness: Boolean(mastraModel),

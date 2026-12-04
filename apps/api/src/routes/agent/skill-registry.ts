@@ -253,9 +253,13 @@ export function toNativeSkill(skill: ProductSkillDefinition) {
 }
 
 export function getNativeSkills(selected?: ProductSkillDefinition) {
-  return productSkillRegistry
+  const styles = productSkillRegistry
     .filter((skill) => skill.category === "style" && skillIsEnabled(skill))
     .map((skill) => toNativeSkill(selected?.id === skill.id ? selected : skill));
+  if (selected && selected.category !== "style" && skillIsEnabled(selected)) {
+    return [...styles, toNativeSkill(selected)];
+  }
+  return styles;
 }
 
 export function getProductSkillMetadata(

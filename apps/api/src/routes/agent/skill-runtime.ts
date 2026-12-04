@@ -62,9 +62,32 @@ export function buildProductSkillSystemBlock(
   if (routeResult.kind !== "explicit") return null;
   if (!routeResult.skill) return null;
 
+  const missingGuidance = formatMissingInputGuidance(routeResult.skill, routeResult.inputIssues);
   return {
-    text: `## User-selected Skill\n${formatSkillActivation(toNativeSkill(routeResult.skill))}`,
+    text: [
+      `## User-selected Skill\n${formatSkillActivation(toNativeSkill(routeResult.skill))}`,
+      missingGuidance,
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
   };
+}
+
+function formatMissingInputGuidance(
+  skill: ProductSkillDefinition,
+  issues: ProductSkillRouteResult["inputIssues"],
+): string {
+  if (!issues?.length) return "";
+  const roles = issues.map((issue) => {
+    const role = skill.inputs.find((item) => item.key === issue.role);
+    const label = role?.label.en ?? issue.role;
+    return `${label} (${role?.kind ?? "input"}, ${issue.reason})`;
+  });
+  return [
+    "### Missing or ambiguous required inputs",
+    `This turn has not yet confirmed all required inputs for ${skill.title}: ${roles.join(", ")}.`,
+    "Check the conversation and canvas references first. If any required input is still missing or unclear, call ask_user to ask the user for it before calling any image generation tool.",
+  ].join("\n");
 }
 
 export function buildProductSkillChoiceMessage(routeResult: ProductSkillRouteResult): string {

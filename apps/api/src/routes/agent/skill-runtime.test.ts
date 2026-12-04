@@ -33,6 +33,25 @@ describe("native skill runtime router", () => {
       routeProductSkill({ selectedSkillId, message: "How does this work?" }).inputIssues,
     ).toEqual([]);
   });
+  it("instructs the agent to use ask_user when required inputs are missing", () => {
+    const missing = routeProductSkill({
+      selectedSkillId: "ai-80s-style",
+      message: "Create an image",
+      photos: [],
+    });
+    const block = buildProductSkillSystemBlock(missing);
+    expect(block?.text).toContain("ask_user");
+    expect(block?.text).toContain("Source photo (image, missing)");
+
+    const complete = routeProductSkill({
+      selectedSkillId: "ai-80s-style",
+      message: "Create an image",
+      photos: ["https://cdn.example/portrait.jpg"],
+    });
+    expect(buildProductSkillSystemBlock(complete)?.text).not.toContain(
+      "Missing or ambiguous required inputs",
+    );
+  });
   it("does not force a Skill from keywords", () => {
     expect(routeProductSkill({ message: "帮我做一个 logo" })).toMatchObject({
       kind: "none",

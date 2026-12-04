@@ -1,13 +1,10 @@
-import type { AgentSkillCatalogEntry } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { MAX_VISIBLE_REFERENCE_STACK_ITEMS } from "@/components/canvas/reference-image-stack";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCreateProject } from "@/hooks/use-projects";
-import { assertSkillSubmission } from "@/lib/agent/skill-submission";
 import { createPendingGenerationDraft, type GenerationParams } from "@/lib/generation-params";
 import { readHomeAgentDraft, resolveHomeLaunch, saveHomeAgentDraft } from "@/lib/home-agent-draft";
 import { normalizeImageFile } from "@/lib/image-upload-file";
@@ -20,19 +17,9 @@ import { useAIStore } from "@/stores/use-ai-store";
 import { ExploreFeedSection } from "./explore-feed-section";
 import { HomePromptPanel } from "./home-prompt-panel";
 import { uploadHomeReferenceFile } from "./home-reference-upload";
-import { useHomeSkillQuote } from "./home-skill-quote";
 import { homeSkills } from "./home-skills";
 import { HomeSkillsSection } from "./home-skills-section";
 import { SkillCatalog, useHomeCatalog } from "./skill-catalog";
-import {
-  cleanTaskBindings,
-  selectTaskFields,
-  type TaskFields,
-  taskBindings,
-  taskIssues,
-  taskText,
-} from "./skill-task-draft";
-import { SkillTaskFields } from "./skill-task-fields";
 
 interface HomePageContentProps {
   isAuthenticated: boolean;
@@ -65,7 +52,6 @@ export function HomePageContent({
   const navigate = useNavigate();
   const location = useLocation();
   const catalog = useHomeCatalog(isAuthenticated);
-  const submissionId = useRef<string | null>(null);
   const createProject = useCreateProject();
   const submittingRef = useRef(false);
   const [isPreparing, setIsPreparing] = useState(false);
@@ -94,24 +80,7 @@ export function HomePageContent({
       status: "ready",
     })),
   );
-  const [fields, setFields] = useState<TaskFields | null>(() =>
-    launch.fresh ? null : (initialDraft?.taskFields ?? null),
-  );
-  const active =
-    isAuthenticated && fields?.skillId === selectedSkill?.skillId
-      ? catalog.data?.find((skill) => skill.id === selectedSkill?.skillId)
-      : undefined;
-  const bindings = active && fields ? taskBindings(active, fields, referenceFiles) : {};
-  const roleBindings = active ? cleanTaskBindings(bindings) : undefined;
   const locale = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
-  const brief = active
-    ? taskText(active, locale, bindings, currentPrompt, fields?.phrases)
-    : currentPrompt;
-  const editedTemplate = Object.keys(fields?.phrases ?? {}).some((key) =>
-    key.startsWith(`${locale}-`),
-  );
-  const direction = editedTemplate ? brief.trim() : currentPrompt.trim();
-  const quote = useHomeSkillQuote(active, roleBindings ?? {}, direction);
   const referenceFilesRef = useRef<HomeReferenceFile[]>([]);
   const referenceInputRef = useRef<HTMLInputElement>(null);
 
@@ -124,7 +93,6 @@ export function HomePageContent({
       launchIntent: launch.launchIntent,
       prompt: currentPrompt,
       skill: selectedSkill,
-      taskFields: fields ?? undefined,
       referenceTypes: Object.fromEntries(
         referenceFiles.flatMap((ref) =>
           ref.uploadedUrl && ref.mediaType ? [[ref.uploadedUrl, ref.mediaType]] : [],
@@ -134,7 +102,7 @@ export function HomePageContent({
         reference.uploadedUrl ? [reference.uploadedUrl] : [],
       ),
     });
-  }, [currentPrompt, selectedSkill, referenceFiles, launch.launchIntent, fields]);
+  }, [currentPrompt, selectedSkill, referenceFiles, launch.launchIntent]);
 
   useEffect(() => {
     if (isSessionPending || !launch.generationIntent) return;
@@ -294,15 +262,8 @@ export function HomePageContent({
       toast.error(t("home.referenceUpload.failed"));
       return;
     }
-    const selectedImages = active?.inputs
-      .filter((role) => role.kind === "image")
-      .flatMap((role) =>
-        (bindings[role.key] ?? []).map((value) =>
-          typeof value === "string" ? value : value.resource,
-        ),
-      );
-    const draft = createPendingGenerationDraft(brief, params, {
-      referenceImages: selectedImages ?? referenceImages,
+    const draft = createPendingGenerationDraft(prompt, params, {
+      referenceImages,
     });
     draft.mode = "agent";
     if (skill) draft.skill = skill;
@@ -316,28 +277,6 @@ export function HomePageContent({
     submittingRef.current = true;
     setIsPreparing(true);
     try {
-      if (fields && skill && fields.version !== active?.version)
-        throw new Error(t("home.catalog.changed"));
-      if (skill)
-        await assertSkillSubmission(
-          skill.skillId,
-          prompt,
-          draft.referenceImages ?? [],
-          active ? bindings : undefined,
-          active?.version,
-        );
-      if (active && active.category !== "style" && direction.length > 4000)
-        throw new Error(t("home.catalog.notesLimit"));
-      const quoteToken = quote.token();
-      if (quote.required && !quoteToken) throw new Error(t("home.catalog.refreshQuote"));
-      submissionId.current ??= crypto.randomUUID();
-      draft.homeSubmission = {
-        clientSubmissionId: submissionId.current,
-        catalogVersion: active?.version,
-        roleBindings,
-        direction: active && active.category !== "style" ? direction : undefined,
-        quoteToken,
-      };
       const project = pendingProjectRef.current
         ? { id: pendingProjectRef.current }
         : await createProject.mutateAsync({
@@ -351,7 +290,6 @@ export function HomePageContent({
       }
       setCurrentPrompt("");
       setSelectedSkill(null);
-      setFields(null);
       saveHomeAgentDraft(null);
       clearReferenceFiles();
       navigate(getCanvasRoute(project.id));
@@ -379,35 +317,7 @@ export function HomePageContent({
     });
   };
 
-  function handleUseSkill(skill: AgentSkillCatalogEntry, title: string) {
-    setFields((previous) => selectTaskFields(skill, locale, previous));
-    setSelectedSkill({ skillId: skill.id, title });
-    requestAnimationFrame(() => {
-      const input =
-        document.querySelector<HTMLElement>("[data-missing=true]") ??
-        document.querySelector<HTMLElement>("[data-home-prompt-input]");
-      input?.scrollIntoView({ block: "center" });
-      input?.focus({ preventScroll: true });
-    });
-  }
   const isCreatingProject = isPreparing || createProject.isPending;
-
-  let quoteMessage: string | undefined;
-  if (quote.changed || (active && fields?.version !== active.version))
-    quoteMessage = t("home.catalog.changed");
-  else if (quote.loading) quoteMessage = t("home.catalog.quoting");
-  else if (quote.error) quoteMessage = t("home.catalog.quoteFailed");
-  else if (quote.expired) quoteMessage = t("home.catalog.quoteExpired");
-  else if (quote.quote && !quote.quote.eligible) quoteMessage = t("home.catalog.planRequired");
-  else if (quote.quote && quote.quote.availableCredits < quote.quote.total)
-    quoteMessage = t("home.catalog.lowBalance", { count: quote.quote.availableCredits });
-  else if (quote.quote)
-    quoteMessage = t("home.catalog.expiresAt", {
-      time: new Date(quote.quote.expiresAt).toLocaleTimeString(locale, {
-        hour: "numeric",
-        minute: "2-digit",
-      }),
-    });
 
   return (
     <>
@@ -429,65 +339,7 @@ export function HomePageContent({
         currentPrompt={currentPrompt}
         setCurrentPrompt={setCurrentPrompt}
         selectedSkill={selectedSkill}
-        onSkillChange={(skill) => {
-          setSelectedSkill(skill);
-          if (!skill) setFields(null);
-        }}
-        taskValid={
-          fields && isAuthenticated
-            ? Boolean(
-                active &&
-                  fields.version === active.version &&
-                  !taskIssues(active, bindings).length &&
-                  (!quote.required || quote.ready),
-              )
-            : undefined
-        }
-        taskFields={
-          active &&
-          fields && (
-            <SkillTaskFields
-              skill={active}
-              locale={locale}
-              fields={fields}
-              bindings={bindings}
-              refs={referenceFiles}
-              onPhraseChange={(key, text) =>
-                setFields({ ...fields, phrases: { ...fields.phrases, [key]: text } })
-              }
-              onPick={openReferencePicker}
-              onChange={(key, values) =>
-                setFields({ ...fields, values: { ...fields.values, [key]: values } })
-              }
-            />
-          )
-        }
-        estimate={
-          quote.required && direction.length > 4000
-            ? t("home.catalog.notesLimit")
-            : quote.valid && (
-                <span
-                  className="inline-flex flex-wrap items-center justify-end gap-2"
-                  role="status"
-                >
-                  {quote.quote && (
-                    <strong>{t("home.catalog.credits", { count: quote.quote.total })}</strong>
-                  )}
-                  {quoteMessage}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={quote.loading}
-                    onClick={() => {
-                      if (quote.changed) void catalog.refetch();
-                      else quote.refresh();
-                    }}
-                  >
-                    {t("home.catalog.refreshQuote")}
-                  </Button>
-                </span>
-              )
-        }
+        onSkillChange={setSelectedSkill}
         isCreating={isCreatingProject}
         onCreate={handleQuickCreate}
         referenceFiles={referenceFiles}
@@ -499,10 +351,8 @@ export function HomePageContent({
         <SkillCatalog
           catalog={catalog}
           selected={selectedSkill?.skillId}
-          quotedSkillId={active?.id}
-          quotedCredits={quote.quote?.total}
           locale={locale}
-          onUse={handleUseSkill}
+          onUse={(skill, title) => handleSelectSkill({ skillId: skill.id, title })}
         />
       ) : (
         <Tabs defaultValue="skills" className="mt-3">

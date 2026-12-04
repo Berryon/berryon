@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import * as shared from "@repo/shared";
 import { transformSync } from "esbuild";
 import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
@@ -11,9 +10,10 @@ import type { HomePromptPanel } from "./home-prompt-panel";
 
 const source = readFileSync(resolve(import.meta.dirname, "./home-prompt-panel.tsx"), "utf8");
 
-test("home prompt panel keeps the composer clean without a featured model strip", () => {
+test("home prompt panel keeps the composer clean without a featured model strip or skill fields", () => {
   assert.doesNotMatch(source, /FEATURED_MODELS/);
   assert.doesNotMatch(source, /home\.poweredBy/);
+  assert.doesNotMatch(source, /taskFields|SkillTaskFields/);
   assert.match(source, /home\.brandKitIntro\.label/);
   assert.match(source, /to=\{ROUTES\.BRAND_KITS\}/);
 });
@@ -27,7 +27,6 @@ const noop = () => {};
 function loadPanel(label: string) {
   const module = { exports: {} as { HomePromptPanel: typeof HomePromptPanel } };
   const dependencies: Record<string, unknown> = {
-    "@repo/shared": shared,
     react: {
       ...React,
       useCallback: (callback: unknown) => callback,
@@ -123,7 +122,7 @@ for (const label of ["Create", "创建"]) {
               status: "ready" as const,
             })),
           },
-          enabled: skillId === "photo-to-crayon" || count === 1,
+          enabled: true,
         })),
       ),
       {

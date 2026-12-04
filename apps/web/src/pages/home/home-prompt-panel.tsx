@@ -1,5 +1,4 @@
 import { ArrowRightIcon, ArrowUp, ImageSquare, PaletteIcon } from "@phosphor-icons/react";
-import { skillSubmissionIssues, styleSkillInputs } from "@repo/shared";
 import type { DragEvent } from "react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,9 +16,6 @@ interface HomePromptReferenceFile {
   status: "uploading" | "ready" | "failed";
 }
 interface HomePromptPanelProps {
-  taskFields?: React.ReactNode;
-  estimate?: React.ReactNode;
-  taskValid?: boolean;
   currentPrompt: string;
   setCurrentPrompt: (value: string) => void;
   isCreating: boolean;
@@ -33,9 +29,6 @@ interface HomePromptPanelProps {
 }
 
 export function HomePromptPanel({
-  taskFields,
-  estimate,
-  taskValid,
   currentPrompt,
   setCurrentPrompt,
   isCreating,
@@ -50,19 +43,8 @@ export function HomePromptPanel({
   const { t } = useTranslation("projects");
   const [isDraggingReference, setIsDraggingReference] = useState(false);
   const readyCount = referenceFiles.filter((reference) => reference.status === "ready").length;
-  const inputs = styleSkillInputs(selectedSkill?.skillId);
-  const optionalPhoto = inputs.some((input) => input.kind === "image" && input.min === 0);
-  const photoIssues =
-    skillSubmissionIssues(
-      inputs,
-      currentPrompt,
-      referenceFiles
-        .filter((ref) => ref.status === "ready")
-        .map((ref) => ref.uploadedUrl ?? ref.id),
-    ).length > 0;
   const canCreate =
     !isCreating &&
-    (taskValid ?? !photoIssues) &&
     referenceFiles.every((reference) => reference.status === "ready") &&
     (Boolean(selectedSkill) || currentPrompt.trim().length > 0 || readyCount > 0);
   const handleDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
@@ -93,7 +75,6 @@ export function HomePromptPanel({
           onDragLeave={() => setIsDraggingReference(false)}
           onDrop={handleDrop}
         >
-          {taskFields}
           <div className="flex items-start gap-3 px-2 py-2">
             <div className="shrink-0 pt-0.5">
               <ReferenceUploadControl
@@ -110,7 +91,7 @@ export function HomePromptPanel({
               disabled={isCreating}
               canSubmit={canCreate}
               onSubmit={onCreate}
-              placeholder={t(taskFields ? "home.catalog.notes" : "home.promptPlaceholder")}
+              placeholder={t("home.promptPlaceholder")}
             />
           </div>
           {referenceFiles.some((reference) => reference.status === "uploading") && (
@@ -125,7 +106,6 @@ export function HomePromptPanel({
           )}
           <div className="mt-2 flex items-center justify-between gap-2 px-1">
             <p className="text-xs text-muted-foreground">{t("home.promptHint")}</p>
-            {estimate && <span className="ml-auto text-xs">{estimate}</span>}
             <button
               type="button"
               onClick={onCreate}
@@ -141,11 +121,6 @@ export function HomePromptPanel({
               )}
             </button>
           </div>
-          {!taskFields && selectedSkill && ((optionalPhoto && readyCount === 0) || photoIssues) ? (
-            <p className="mt-2 text-xs text-muted-foreground" role="status">
-              {t(photoIssues ? "home.skills.requiredPhoto" : "home.skills.optionalReference")}
-            </p>
-          ) : null}
         </div>
         <div className="mx-auto mt-2.5 flex w-fit max-w-full items-center gap-2 rounded-full border border-border/60 bg-card/60 px-3 py-1 text-xs text-muted-foreground">
           <PaletteIcon className="h-3.5 w-3.5 shrink-0 text-foreground" aria-hidden="true" />

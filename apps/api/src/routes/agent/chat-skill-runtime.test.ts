@@ -125,7 +125,7 @@ describe("Agent Chat Skill Runtime", () => {
     expect(call.system[1].text).toContain("recipe.md");
   });
 
-  it("answers missing and ambiguous creation inputs before opening a model stream", async () => {
+  it("forwards missing and ambiguous creation inputs to the agent with ask_user guidance", async () => {
     const photos = Object.values(publicMediaAssets)
       .filter((asset) => asset.contentType.startsWith("image/"))
       .slice(0, 2)
@@ -134,6 +134,7 @@ describe("Agent Chat Skill Runtime", () => {
       [0, "missing"],
       [2, "ambiguous"],
     ] as const) {
+      mockMessagesStream.mockClear();
       const res = await createTestApp().request("/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -144,10 +145,13 @@ describe("Agent Chat Skill Runtime", () => {
           referenceImages: photos.slice(0, count),
         }),
       });
-      expect(res.status).toBe(400);
-      expect(await res.json()).toMatchObject({ error: { issues: [{ role: "photo", reason }] } });
+      expect(res.status).toBe(200);
+      await res.text();
+      expect(mockMessagesStream).toHaveBeenCalledTimes(1);
+      const call = mockMessagesStream.mock.calls[0][0];
+      expect(call.system[1].text).toContain("ask_user");
+      expect(call.system[1].text).toContain(`Source photo (image, ${reason})`);
     }
-    expect(mockMessagesStream).not.toHaveBeenCalled();
   });
   it("restores an explicitly requested historical Skill version", async () => {
     const current = getProductSkillDefinition("photo-to-crayon")!;
